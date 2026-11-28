@@ -16,6 +16,10 @@
   html[data-posta-vensters-herstel] body .google-mail-attachment-preview > header {
     max-width: 100%; min-width: 0; box-sizing: border-box;
   }
+  html[data-posta-vensters-herstel] body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview > header :is(.bv2-titel, .weergave-titel, .mail-workbench-title) {
+    padding-left: calc(var(--canonical-command-inline-start, 58px) - 6px);
+    box-sizing: border-box;
+  }
   html[data-posta-vensters-herstel] body .google-mail-attachment-preview > header > * { min-width: 0; max-width: 100%; }
 }
 

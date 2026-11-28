@@ -331,6 +331,18 @@ export async function main(): Promise<number> {
       && bevestigTsx.includes("className='bevestig-toegang-onderwerpen'")
       && bevestigTsx.includes("className='bevestig-toegang-alt-icoon'")
       && bevestigCss.includes('.bevestig-toegang-alt ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'));
+
+    const bijlageV2Css = await readFile(join(root, 'src/bijlage-v2/bijlage-v2.css'), 'utf8');
+    const weergaveCss = await readFile(join(root, 'src/bijlage-weergave/weergave.css'), 'utf8');
+    const mailMobielPassendCss = await readFile(join(root, 'src/mail-mobiel-passend.css'), 'utf8');
+    const postaVenstersCss = await readFile(join(root, 'src/mail/posta-vensters.css'), 'utf8');
+    check('Шапка переглядача вкладень на мобільних пристроях (bijlage-v2.css / weergave.css / mail-mobiel-passend.css / posta-vensters.css): у режимі кнопки меню (.sidebar-drawer-mode) назва файла має лівий відступ під кнопку меню (☰), щоб текст не попадав під кнопку, а кнопки керування вирівнюються в окремий рядок під назвою',
+      bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{flex-wrap:wrap;row-gap:2px;padding:6px 6px 4px 12px}')
+      && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-titel{flex:1 1 100%;min-height:42px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px)}')
+      && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:flex-end}')
+      && weergaveCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-gedeelde-weergave] > .weergave-kop .weergave-titel { min-height: 40px; justify-content: center; padding-left: calc(var(--canonical-command-inline-start, 58px) - 4px); }')
+      && mailMobielPassendCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title{min-height:40px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px);box-sizing:border-box}')
+      && postaVenstersCss.includes('html[data-posta-vensters-herstel] body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview > header :is(.bv2-titel, .weergave-titel, .mail-workbench-title)'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

@@ -137,6 +137,9 @@ html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout
   .google-mail-attachment-preview[data-bijlage-v2][data-bv2-paneel='ai'] .mail-viewer-cache-panel:not([hidden]) .ai-vertaling-balk{top:auto;bottom:0;left:0;right:0;width:auto;max-height:calc(62dvh - 50px)}
   .google-mail-attachment-preview[data-bijlage-v2][data-bv2-paneel='details'] .mail-viewer-cache-panel:not([hidden]) .mail-pdf-profile-bar{left:0;right:0;width:auto;bottom:0}
   html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{padding-left:12px;gap:2px}
+  html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{flex-wrap:wrap;row-gap:2px;padding:6px 6px 4px 12px}
+  html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-titel{flex:1 1 100%;min-height:42px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px)}
+  html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:flex-end}
   .bv2-werkbalk{gap:0}
   .bv2-werkbalk>.bv2-groep+.bv2-groep{margin-left:1px;padding-left:2px}
   .google-mail-attachment-preview .bv2-pdfbalk{margin-top:6px;gap:2px;padding:1px 3px}
