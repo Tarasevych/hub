@@ -39,16 +39,16 @@
     "tak": "feature/site-001-20261125-232500",
     "basisCommit": "8890f85a1c34c9f12e945eb78bd2e8588cceb56a",
     "basisVersie": "20261105-061659",
-    "geinstalleerdeBasis": "e1277b93e3da0ee8ece4e8a6cd8fa54a05710337",
-    "geinstalleerdeVersie": "20261128-120634",
+    "geinstalleerdeBasis": "5bb634d5a845cdeb18baa674daa24dcb6f2154eb",
+    "geinstalleerdeVersie": "20261128-152913",
     "integratieBasis": "8890f85a1c34c9f12e945eb78bd2e8588cceb56a",
     "regelsVersie": "1.8.0",
     "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
     "samengevoegd": [
       {
-        "taak": "HERSTEL-001 (20261126-181653 @ c7561d0a4ee7507bc4e01bd2bd5fa39a76000a34) та встановлені на сервері випуски SITE-001 (20261127-103137 @ 5404c83b4c3143fe3383df2fc56d4eca62ab6c68, 20261127-145130 @ 4a67264fb55bd8c82e1d8efe907e8ae22edc0a53, 20261127-172549 @ c375e52920248d538dbda1f15f643cfeb8229695, 20261127-202535 @ fdcd024473d2c49dbf55e43914ab19a2d266d168, 20261127-224821 @ 60bd23ba65be5c848fb0de75fce6c9ba556c0bc2, 20261128-094858 @ 3680f3424581994e54a74dc8b95e9cf0920b9081 і 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337)",
-        "commit": "e1277b93e3da0ee8ece4e8a6cd8fa54a05710337",
-        "reden": "Пакет зібрано безпосередньо поверх актуальної встановленої на живому сервері версії 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337 для 100 % сумісності UITROL-BASIS без помилки BASIS_VEROUDERD."
+        "taak": "HERSTEL-001 (20261126-181653 @ c7561d0a4ee7507bc4e01bd2bd5fa39a76000a34) та встановлені на сервері випуски SITE-001 (20261127-103137 @ 5404c83b4c3143fe3383df2fc56d4eca62ab6c68, 20261127-145130 @ 4a67264fb55bd8c82e1d8efe907e8ae22edc0a53, 20261127-172549 @ c375e52920248d538dbda1f15f643cfeb8229695, 20261127-202535 @ fdcd024473d2c49dbf55e43914ab19a2d266d168, 20261127-224821 @ 60bd23ba65be5c848fb0de75fce6c9ba556c0bc2, 20261128-094858 @ 3680f3424581994e54a74dc8b95e9cf0920b9081, 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337 і 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb)",
+        "commit": "5bb634d5a845cdeb18baa674daa24dcb6f2154eb",
+        "reden": "Пакет зібрано безпосередньо поверх актуальної встановленої на живому сервері версії 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb для 100 % сумісності UITROL-BASIS без помилки BASIS_VEROUDERD."
       }
     ]
   },
@@ -92,19 +92,21 @@
     "83cb80e0143bf719c5895216c9788740a3a16894",
     "e1277b93e3da0ee8ece4e8a6cd8fa54a05710337",
     "fe3ad6c7502c9420b077ac30f27bb0d6965abb61",
+    "be5869c68392fa3e935a97d7e42d5b4a1ead2d3c",
     "e6bbcd9e3e5a8910cb07cb8c56e29b1c20fbb759",
-    "5bb634d5a8455079430aa1de661099e7d63386ef",
+    "5bb634d5a845cdeb18baa674daa24dcb6f2154eb",
     "e9314fdc1575cca43312b98f87212e3c6b352a01",
-    "ead2a6b5df08c6f3331b0e14358fa34987615693",
+    "ead2a6b5df08df9b4022e08dfca196c090482eb8",
     "377f53ce8b8a2aa50c2310f30dc5e658b30cf3a8",
-    "85634133e494f63087cd74ab4f9a82b57ac3509e",
+    "85634133e4940019c7e687af1325d34339bc68a7",
     "adc5c8821626f66a95e7eb96c04a96596265712a",
-    "6d19669d4864b4250275fd6a868b29b4528bb997",
-    "2f608d5b194847a373a48cc93b4eb860e8343bb0",
+    "6d19669d486491d4b3f5f875d9537f68b73d70ad",
+    "2f608d5b194847f1d96cac12a895f9ad882abc2e",
     "3a9eb50622ed9032349b376c6c755798470b23b1",
     "65c6db7eb2cead0c217ca1ff52891e527ad6f2c4",
     "654562c40e11468e2bcccd0e586c729ff5a667ca",
-    "9b7b0c5b0f3aa7aa1c17b83017b05f65a0ff3c99"
+    "9b7b0c5b0f3aa7aa1c17b83017b05f65a0ff3c99",
+    "5a567a826a35078aab7ff2bdc36b66d7584146ef"
   ],
   "tijdlijn": [
     {
@@ -214,8 +216,8 @@
       "reden": "Прямокутний білий фон .google-mail-list (background: var(--panel)) та .mail-row-block-stream (background: inherit; border-radius: 0) виступав білими трикутниками з-під заокруглених верхніх кутів першого листа; квадратне сповіщення .rw-dok-melding у RuimteDok.tsx висіло без таймера згасання, не зберігалося в історії панелі сповіщень і через z-index: 98901 перекривало відкриту шухляду бічного меню; розміщення <MaquetteAnkerRail /> у самому кінці контейнера після всього вмісту сторінки опускало кнопку розділів («☰ Огляд ▾») на саме дно сторінки; нерівні розміри width: 36px; height: 44px у mail-mobiel.css перетворювали круглі кнопки .mail-top-refresh і .mail-top-settings на вертикальні овали, відсутність @keyframes для .spin у пошті не обертала кнопку оновлення і користувач не бачив живого статусу запиту перевірки нових листів; на сторінці входу в темній темі main.canonical-chrome мав position: static; height: auto всередині #root з overflow: hidden, через що розгорнутий список «Інші способи входу» ховався за смугою згоди .mr-toestemming; кнопки «+» і «Увійти в обліковий запис» у меню облікових записів одразу перекидали лише на Google; а у вікні «Вхід у технічний простір» овали тривалості розпадалися на нерівні рядки (4+2) і глобальне мобільне правило min-height: 44px перетворювало 3 швидкі пропозиції причин на величезні роздуті кнопки."
     },
     {
-      "besluit": "Зібрати випуск поверх актуальної встановленої на живому сервері версії 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337 із повним обліком усіх трьох моделей ШІ (Claude Opus 5.5 (High), Gemini 4 Carbon High та Gemini 4 Argon High).",
-      "reden": "На живому сервері вже встановлено випуск 20261128-120634 @ e1277b93e3da, який є безпосереднім предком поточної гілки; встановлення UITROL-BASIS на 20261128-120634 усуває відхилення BASIS_VEROUDERD і точно фіксує авторство кожного з трьох етапів."
+      "besluit": "Зібрати випуск поверх актуальної встановленої на живому сервері версії 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb із повним обліком усіх трьох моделей ШІ (Claude Opus 5.5 (High), Gemini 4 Carbon High та Gemini 4 Argon High).",
+      "reden": "На живому сервері вже встановлено випуск 20261128-152913 @ 5bb634d5a845, який є безпосереднім предком поточної гілки; встановлення UITROL-BASIS на 20261128-152913 усуває відхилення BASIS_VEROUDERD і точно фіксує авторство кожного з трьох етапів."
     }
   ],
   "wijzigingen": [
@@ -247,7 +249,7 @@
     {
       "soort": "gewijzigd",
       "pad": "deploy/archief-herstellen.sh, deploy/archief-maken.sh, deploy/ВІДНОВЛЕННЯ.uk.md, deploy/HERSTEL.nl.md, .github/workflows/site-001-uitgave.yml, orchestratie/bijdragen/SITE-001/*.json, orchestratie/onderwerpen/*.json",
-      "omschrijving": "Узгоджено сценарії та посібники аварійного відновлення з PostgreSQL 18, зафіксовано повний облік внесків усіх трьох моделей ШІ за правилом BIJDRAGE-001 і налаштовано конвеєр перевірки й оприлюднення випуску SITE-001 поверх встановленої основи 20261128-120634."
+      "omschrijving": "Узгоджено сценарії та посібники аварійного відновлення з PostgreSQL 18, зафіксовано повний облік внесків усіх трьох моделей ШІ за правилом BIJDRAGE-001 і налаштовано конвеєр перевірки й оприлюднення випуску SITE-001 поверх встановленої основи 20261128-152913."
     }
   ],
   "risicoUitleg": [
@@ -278,22 +280,22 @@
     },
     {
       "pad": ".github/workflows/site-001-uitgave.yml",
-      "uk": "Ізольований конвеєр перевірки й оприлюднення випуску SITE-001 поверх живої встановленої основи сервера 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337: верхній рівень permissions: contents: read, усі дії закріплені 40-символьними відбитками SHA, persist-credentials: false, npm ci --ignore-scripts, без pull_request_target і без secrets.*, перевіряє всі 16 сторожів SITE-001, подвійні міграції 0001..0342, pakketVoorcontrole і root TRACE-001, ніколи не встановлює пакунок на живий сервер автоматично.",
-      "nl": "Geïsoleerde controle- en publicatiewerkstroom voor uitgave SITE-001 boven op de live serverbasis 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337: permissions: contents: read op topniveau, alle acties vastgepind op 40-tekens-SHA’s, persist-credentials: false, npm ci --ignore-scripts, zonder pull_request_target of secrets.*, toetst alle 16 SITE-001-bewakers, dubbele migraties 0001..0342, pakketVoorcontrole en root TRACE-001, en installeert nooit automatisch op de server."
+      "uk": "Ізольований конвеєр перевірки й оприлюднення випуску SITE-001 поверх живої встановленої основи сервера 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb: верхній рівень permissions: contents: read, усі дії закріплені 40-символьними відбитками SHA, persist-credentials: false, npm ci --ignore-scripts, без pull_request_target і без secrets.*, перевіряє всі 16 сторожів SITE-001, подвійні міграції 0001..0342, pakketVoorcontrole і root TRACE-001, ніколи не встановлює пакунок на живий сервер автоматично.",
+      "nl": "Geïsoleerde controle- en publicatiewerkstroom voor uitgave SITE-001 boven op de live serverbasis 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb: permissions: contents: read op topniveau, alle acties vastgepind op 40-tekens-SHA’s, persist-credentials: false, npm ci --ignore-scripts, zonder pull_request_target of secrets.*, toetst alle 16 SITE-001-bewakers, dubbele migraties 0001..0342, pakketVoorcontrole en root TRACE-001, en installeert nooit automatisch op de server."
     }
   ],
   "controles": [
     {
-      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen e1277b93e3da0ee8ece4e8a6cd8fa54a05710337 && node scripts/vaardigheden/valideer.mjs && node scripts/meldingen-register-controle.mjs && node scripts/zoek-ui-catalogus.mjs --controle && npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.json --noEmit",
-      "resultaat": "Замок правил 1.8.0 (VLAG-001), перевірка збереження всіх можливостей та внесків відносно живої встановленої основи 20261128-120634 (e1277b93e3da), сторож бази сповіщень MELDINGEN-REGISTER-001 (596 серверних кодів, 703 записи ACTIE_LABELS, 0 у 'overig'), пошуковий каталог (2448 елементів) та обидві перевірки типів TypeScript (клієнт і сервер) пройшли з 0 помилок."
+      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 5bb634d5a845cdeb18baa674daa24dcb6f2154eb && node scripts/vaardigheden/valideer.mjs && node scripts/meldingen-register-controle.mjs && node scripts/zoek-ui-catalogus.mjs --controle && npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.json --noEmit",
+      "resultaat": "Замок правил 1.8.0 (VLAG-001), перевірка збереження всіх можливостей та внесків відносно живої встановленої основи 20261128-152913 (5bb634d5a845), сторож бази сповіщень MELDINGEN-REGISTER-001 (596 серверних кодів, 703 записи ACTIE_LABELS, 0 у 'overig'), пошуковий каталог (2448 елементів) та обидві перевірки типів TypeScript (клієнт і сервер) пройшли з 0 помилок."
     },
     {
       "opdracht": "Прогін усіх 16 нових тестів-сторожів tests/eenheid/site-001-*.test.ts + тестів робочого столу werkblad-canvas-kern / werkblad-register-20261027 / werkblad-v3-normalisatie / werkblad-veld-zwevend-20261115 / werkblad-hoek-20261115 / klassiek-005a-werkblad / klassiek-006c-werkblad / mobiel-cascade-20261105 + тестів технічного простору klassiek-009c-technische-laag / tech-ruimtes-ui + тестів вікна підтвердження доступу bevestig-toegang-opmaak-20261025 / mailmob-001 / upd-011-telegram-3f-terugdraai-20261120 / upd-012-prestatie-ux-tg-vertaal-20261120 / stap-op-omschrijving-20261115 + тестів мобільного відображення листів і таблиць mobiel-mail / mail-beeld-tegel-20261116 / mail-beeld-maten-20261116 / lezer-context-20261024 / herstel-001-mail-weergave-twaalf-gebreken + тестів відправників і рядків пошти mail-afzenders / afzenders-wachtrij-20261026 / rest-20261026 / mail-rij-2026-10-18 / klassiek-002a-werkruimte / klassiek-002b-lezer-opstel / mail-rij-mobiel-20261021 / stroom-veilig-20261115 + тестів переглядача вкладень bijlage-viewer-v2-20261029 / bijlage-weergave-gedeeld / bijlage-weergave-etappe2 + тестів підменю розділів сторінки klassiek-001-kern / maquette-001-kern / unif-anker-001-20261116 / ankers-002-agenten-20261115 / gemini-004-agenten-ankers-20261117 + тестів сторінки входу aanmeld-plaatsing-20261109 / aanmelden-integ-20261103 / aanmeld-001-weergave / herstel-001-aanmelden-mobiel-vier-gebreken / herstel-001-telegram-aanmelden-tien-gebreken",
       "resultaat": "Усі 16 сторожів SITE-001 пройшли на 100 % (зокрема site-001-snelheid 42/42 для усунення обрізання полів та круглої кнопки налаштувань .wb3-instellen-icoon навпіл і пропорційного зменшення та збільшення боксів із пропорційним масштабуванням внутрішнього вмісту без обрізання на робочому столі WerkbladV3, усунення подвійного тла та подвійного обведення на контейнері .canonical-account-anchor навколо кнопки пошуку .zk-trigger-mobiel і поля пошуку .zk-trigger, захищеного лівого відступу назви файла від кнопки головного меню ☰ у шапці переглядача вкладень на мобільних пристроях та дворядкової розкладки header.bv2-kop, сучасної дизайнерської модернізації вікон «Вхід у технічний простір» та «Підтвердіть доступ» із піктограмами, візуальними предметами причин і наслідків та двоколонковою сіткою альтернативних способів, вбудованої картки всіх доступних способів входу AanmeldKeuzePaneel у меню облікових записів при натисканні «+» чи «Увійти в обліковий запис», адаптації висоти й автоопускання сторінки входу при натисканні кнопки «Інші способи входу», круглих кнопок оновлення й налаштувань пошти та живої верхньої капсули стану оновлення .mail-ververs-kapsel, розміщення кнопки-капсулки підменю розділів сторінки «☰ Огляд ▾» у верхній смузі між кнопкою меню та пошуком замість низу сторінки, цілісних заокруглених кутів картки списку листів без білих трикутників і розшарування лівої смужки, компактної капсули-пігулки сповіщення технічного простору .rw-dok-melding з автоматичним згасанням за 4 с, записом в історію панелі сповіщень і шаром під меню, компактного дизайнерського оформлення вікна «Підтвердіть доступ» з фото профілю, паспортом облікового запису та хронологією, нормалізації багатоколонкових таблиць і табличних підписів у HTML-листах на телефоні без розриву слів по 1–2 літери й без стискання логотипів, повного відображення значків відправників без обрізання та коректної класифікації офіційних доменів і службових імен, оформлення прочитаних і непрочитаних листів у списку пошти, єдиного об’єднаного переглядача вкладень Компактна панель v2 з усіма можливостями трьох переглядачів, компактної кнопки-капсулки розділів пошти у верхньому рядку, адаптивного поля пошуку, надійного надсилання листів і відповідей, фільтрації чернеток DRAFT, base64 MIME, міждоменної фонової черги mr_uitgaande_post_v1, спливного боксу сповіщення з кнопкою «Повторити надсилання» та збереження стану пошти й вкладень між піддоменами, а також site-001-toestemming 32/32 для mr_toestemming_v1), усі набори робочого столу, технічного контуру, вікна підтвердження доступу, мобільного відображення листів, відправників, пошти, переглядача вкладень, підменю розділів сторінки та сторінки входу (werkblad-canvas-kern 56/56, werkblad-register-20261027 38/38, werkblad-v3-normalisatie 28/28, werkblad-veld-zwevend-20261115 32/32, werkblad-hoek-20261115 9/9, klassiek-005a-werkblad 10/10, klassiek-006c-werkblad 12/12, mobiel-cascade-20261105 22/22, klassiek-009c-technische-laag 14/14, tech-ruimtes-ui 37/37, bevestig-toegang-opmaak-20261025 19/19, mail-rij-2026-10-18 42/42, mobiel-mail 47/47, klassiek-001-kern 8/8, klassiek-002a-werkruimte 8/8, stroom-veilig-20261115 16/16, unif-anker-001-20261116 14/14, aanmeld-plaatsing 29/29, aanmelden-integ-20261103 43/43, aanmeld-001-weergave 13/13) пройшли з 0 помилок."
     },
     {
-      "opdracht": "node scripts/orch.mjs pakket + pakket-controleer + backend/uitrol-voorcontrole.ts (pakketVoorcontrole проти дерева e1277b93e3da0ee8ece4e8a6cd8fa54a05710337) + перевірка root TRACE-001 після публікації GitHub Release",
-      "resultaat": "Узгоджено UITROL-BASIS із фактично встановленою на сервері версією 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337, зазначено всі три моделі ШІ (Claude Opus 5.5 (High), Gemini 4 Carbon High, Gemini 4 Argon High), перевірено прапорці VLAG-001 і всі пояснення risicoUitleg, пройдено pakketVoorcontrole (0 помилок) та перевірку root TRACE-001 із точним збігом SHA-256 оприлюдненого архіву."
+      "opdracht": "node scripts/orch.mjs pakket + pakket-controleer + backend/uitrol-voorcontrole.ts (pakketVoorcontrole проти дерева 5bb634d5a845cdeb18baa674daa24dcb6f2154eb) + перевірка root TRACE-001 після публікації GitHub Release",
+      "resultaat": "Узгоджено UITROL-BASIS із фактично встановленою на сервері версією 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb, зазначено всі три моделі ШІ (Claude Opus 5.5 (High), Gemini 4 Carbon High, Gemini 4 Argon High), перевірено прапорці VLAG-001 і всі пояснення risicoUitleg, пройдено pakketVoorcontrole (0 помилок) та перевірку root TRACE-001 із точним збігом SHA-256 оприлюдненого архіву."
     }
   ],
   "bronnen": [
@@ -314,6 +316,7 @@
     "orchestratie/bijdragen/SITE-001/20261128-092500-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261128-114000-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261128-145500-antigravity.json",
+    "orchestratie/bijdragen/SITE-001/20261128-212500-antigravity.json",
     "docs/site-001/ПЕРЕБІГ-РОБІТ.uk.md",
     "docs/site-001/VOORTGANG.nl.md",
     "https://hub.tarasevych.com/api/version"
