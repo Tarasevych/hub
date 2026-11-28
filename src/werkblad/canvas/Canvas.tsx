@@ -17,8 +17,9 @@ import './canvas.css';
 export type CanvasStatus = 'idle' | 'saving' | 'error' | 'conflict';
 export type CanvasProps = {
   layout: CanvasLayout;
-  render: (entry: DesktopEntry, ctx: { bewerken: boolean; schaal: number }) => ReactNode;
+  render: (entry: DesktopEntry, ctx: { bewerken: boolean; schaal: number; rect?: K.Rect }) => ReactNode;
   limieten?: K.LimietenFn;
+  standaardAfm?: (itemId: string) => { w: number; h: number } | undefined;
   onCommit: (layout: CanvasLayout) => void;
   editMode: boolean;
   /** «Додати»: zonder plek (menu) of met de logische plek waar de gebruiker iets wil toevoegen. */
@@ -166,6 +167,19 @@ export function Canvas(p: CanvasProps) {
       case 'hernoem': p.onRename?.(id); break;
       case 'plaats': zetPlaats(id); zeg(T.plaatsKies(t)); wortel.current?.focus({ preventScroll: true }); break;
       case 'formaat': zeg(T.hulp); focus(); break;
+      case 'kleiner': { const res = K.stapProportioneel(l, id, 0.85, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
+      case 'groter': { const res = K.stapProportioneel(l, id, 1.18, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
+      case 'standaardMaat': {
+        const e = K.zoek(l, id); const std = e && p.standaardAfm?.(e.itemId);
+        if (e && std) {
+          const w = Math.min(std.w, l.canvasWidth - e.x), h = std.h;
+          const d: K.Rect = { x: e.x, y: e.y, w, h };
+          let nieuw = K.vervang(l, id, d);
+          if (!beleidRef.current.overlap && K.botsingen(nieuw, id, d).length) nieuw = K.schuifLagereBurenOmlaag(nieuw, id, d);
+          voerUit({ ...nieuw, canvasHeight: K.benodigdeHoogte(nieuw) }, T.formaat(t, K.zoek(nieuw, id)!));
+        }
+        focus(); break;
+      }
       case 'voren': voerUit(K.stapNaarVoren(l, id), T.voorgrond(t)); focus(); break;
       case 'voorgrond': voerUit(K.naarVoorgrond(l, id), T.voorgrond(t)); focus(); break;
       case 'vast': { const n = K.wisselVergrendeling(l, id); voerUit(n, K.zoek(n, id)?.locked ? T.vergrendeld(t) : T.ontgrendeld(t)); focus(); break; }
@@ -240,7 +254,7 @@ export function Canvas(p: CanvasProps) {
             aria-label={p.editMode ? naam(e.instanceId) : undefined} aria-describedby={p.editMode ? helpId : undefined}
             onFocus={() => p.editMode && zetGekozen(e.instanceId)} onBlur={() => spoelToetsen()}
             onKeyDown={(ev) => opToets(ev, e.instanceId)}>
-            <div className="wbc-inhoud" inert={(p.editMode && !p.interactief?.(e)) || undefined}>{p.render(e, { bewerken: p.editMode, schaal })}</div>
+            <div className="wbc-inhoud" inert={(p.editMode && !p.interactief?.(e)) || undefined}>{p.render(e, { bewerken: p.editMode, schaal, rect: r })}</div>
             {p.editMode && !e.locked && K.RANDEN.map((rd) => (
               <span key={rd} className={`wbc-greep wbc-greep-${rd}`} data-wbc-rand={rd} aria-hidden="true" title={T.greep(rd)} />
             ))}
@@ -259,6 +273,9 @@ export function Canvas(p: CanvasProps) {
           {!menuItem.locked && menuItem.kind === 'folder' && p.onRename && <button role="menuitem" type="button" onClick={() => menuActie('hernoem')}>{T.menu.hernoem}</button>}
           {!menuItem.locked && <button role="menuitem" type="button" onClick={() => menuActie('plaats')}>{T.menu.plaats}</button>}
           {!menuItem.locked && <button role="menuitem" type="button" onClick={() => menuActie('formaat')}>{T.menu.formaat}</button>}
+          {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="kleiner" onClick={() => menuActie('kleiner')}>{T.menu.kleiner}</button>}
+          {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="groter" onClick={() => menuActie('groter')}>{T.menu.groter}</button>}
+          {!menuItem.locked && p.standaardAfm && <button role="menuitem" type="button" data-wbc-actie="standaard-maat" onClick={() => menuActie('standaardMaat')}>{T.menu.standaardMaat}</button>}
           <button role="menuitem" type="button" onClick={() => menuActie('voren')}>{T.menu.voren}</button>
           <button role="menuitem" type="button" onClick={() => menuActie('voorgrond')}>{T.menu.voorgrond}</button>
           <button role="menuitem" type="button" onClick={() => menuActie('vast')}>{menuItem.locked ? T.menu.los : T.menu.vast}</button>

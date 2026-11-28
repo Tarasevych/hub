@@ -73,9 +73,30 @@ function persoonlijkUit(lagen: Lagen, eigenLijst: readonly PersoonlijkInvoer[]):
   return [...uit.values()];
 }
 
+/** Standaardafmeting van een register-item op dit apparaat (voor 100 %-herstel en proportionele inhoudschaal). */
+export function standaardAfmVoor(itemId: string, klasse?: ApparaatKlasse | null): { w: number; h: number } | undefined {
+  const r = registerItemVoorEntry(itemId) ?? registerItem(itemId);
+  if (!r) return undefined;
+  if (klasse === 'telefoon' && r.kind === 'widget') return { w: 366, h: r.standaardAfm.h };
+  if (klasse === 'tablet' && r.kind === 'widget') return { w: Math.min(744, r.standaardAfm.w), h: r.standaardAfm.h };
+  return { ...r.standaardAfm };
+}
+
+/** Proportionele inhoudschaal: wanneer een blok kleiner (of in proportionele modus groter) wordt gemaakt dan zijn
+ *  standaardbreedte/-hoogte, schaalt de binnenkant vloeiend mee zodat tekst en knoppen niet worden afgekapt. */
+export function inhoudSchaalVoor(itemId: string, w: number, h: number, klasse: ApparaatKlasse | null, proportioneel: boolean): number {
+  const std = standaardAfmVoor(itemId, klasse);
+  if (!std || std.w <= 0 || std.h <= 0) return 1;
+  const fw = w / std.w, fh = h / std.h;
+  const f = Math.min(fw, fh);
+  if (f < 0.995) return Math.max(0.45, Math.min(1, Number(f.toFixed(3))));
+  if (proportioneel && f > 1.005) return Math.min(1.65, Number(f.toFixed(3)));
+  return 1;
+}
+
 /** Eén live widget op het canvas (zelfde inhoud en gegevensbron als v2, pas laden als in beeld). */
-function WidgetV3({ entry, lang, acties, basis, kolommen, bewerken, rctx, vak }: {
-  entry: DesktopEntry; vak?: React.ReactNode; lang: Lang; acties: Acties; kolommen: number; bewerken: boolean; rctx: RegisterContext;
+function WidgetV3({ entry, rect, inhoudSchaal, lang, acties, basis, kolommen, bewerken, rctx, vak }: {
+  entry: DesktopEntry; rect?: K.Rect; inhoudSchaal: number; vak?: React.ReactNode; lang: Lang; acties: Acties; kolommen: number; bewerken: boolean; rctx: RegisterContext;
   basis: { ctx: WerkbladContext; naam: string; ownerUserId: string; techProfiel: boolean; apiPlatform: boolean; eigenaar: boolean };
 }) {
   const id = entry.itemId.slice(4) as WerkbladWidgetId;
@@ -88,9 +109,14 @@ function WidgetV3({ entry, lang, acties, basis, kolommen, bewerken, rctx, vak }:
   const Icoon = def ? WIDGET_ICOON[id] : LayoutGrid;
   // legacy (oud-blok/snelkoppeling uit v2) blijft werken: alleen planned/denied (buiten legacy) tonen we als zodanig.
   const geblokkeerd = !t.ok && !reg?.legacy;
-  const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(entry.w / 100))), r: Math.max(1, Math.min(8, Math.round(entry.h / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, entry.w, entry.h, entry.config]);
+  const ew = rect?.w ?? entry.w, eh = rect?.h ?? entry.h;
+  const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(ew / 100))), r: Math.max(1, Math.min(8, Math.round(eh / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, ew, eh, entry.config]);
+  const schaalStijl: CSSProperties | undefined = inhoudSchaal !== 1
+    ? ({ '--wb3-inhoud-schaal': String(inhoudSchaal), zoom: inhoudSchaal } as CSSProperties)
+    : undefined;
   return (
-    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}`} data-wb3-widget={id} aria-label={titel} title={titel}>
+    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}`}
+      style={schaalStijl} data-wb3-widget={id} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel} title={titel}>
       {!kaal ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
       <div className='wb-tegel-inhoud'>
         {!def ? <p className='bib-leeg'>{tr(lang, 'Невідомий віджет.', 'Onbekende widget.')}</p>
@@ -113,6 +139,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const [achtergrondEigen, zetAchtergrondEigen] = useState('');
   const [status, zetStatus] = useState<CanvasStatus>('idle');
   const [bewerken, zetBewerken] = useState(false);
+  const [proportioneel, zetProportioneel] = useState(true);
   const [bib, zetBib] = useState(false);
   const [instellingen, zetInstellingen] = useState(false);
   const [bevestig, zetBevestig] = useState<'' | 'reset' | 'v2'>('');
@@ -328,12 +355,15 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const basis = { ctx: wctx, naam, ownerUserId, techProfiel, apiPlatform: rechten.apiPlatform, eigenaar: rechten.eigenaar };
   const kolommen = klasse === 'telefoon' ? 1 : klasse === 'tablet' ? 6 : 12;
 
-  const render = useCallback((e: DesktopEntry, c: { bewerken: boolean }) => {
-    if (e.kind === 'widget') return <WidgetV3 entry={e} lang={lang} acties={acties} basis={basis} kolommen={kolommen} bewerken={c.bewerken} rctx={rctx} vak={blk.aan && e.itemId === SNEL_TOEGANG ? blk.vakVoor(e, c.bewerken) : undefined} />;
+  const render = useCallback((e: DesktopEntry, c: { bewerken: boolean; schaal: number; rect?: K.Rect }) => {
+    const ew = c.rect?.w ?? e.w, eh = c.rect?.h ?? e.h;
+    const iSchaal = inhoudSchaalVoor(e.itemId, ew, eh, klasse, proportioneel);
+    if (e.kind === 'widget') return <WidgetV3 entry={e} rect={c.rect} inhoudSchaal={iSchaal} lang={lang} acties={acties} basis={basis} kolommen={kolommen} bewerken={c.bewerken} rctx={rctx} vak={blk.aan && e.itemId === SNEL_TOEGANG ? blk.vakVoor(e, c.bewerken) : undefined} />;
+    const tegelStijl: CSSProperties | undefined = iSchaal !== 1 ? ({ '--wb3-inhoud-schaal': String(iSchaal), zoom: iSchaal } as CSSProperties) : undefined;
     if (e.kind === 'folder' && blk.aan) {
       const bewerkNaam = blokMapHernoem?.id === e.instanceId;
       return (
-        <div className='wb3-tegel wb3-map-blok' data-wb3-map-blok={e.instanceId}>
+        <div className='wb3-tegel wb3-map-blok' style={tegelStijl} data-wb3-map-blok={e.instanceId} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}>
           {bewerkNaam && magBewerken ? (
             <form className='bib-map-hernoem' onSubmit={(ev) => { ev.preventDefault(); hernoemMap(e.instanceId, blokMapHernoem.waarde); zetBlokMapHernoem(null); }}>
               <input type='text' maxLength={60} autoFocus value={blokMapHernoem.waarde} aria-label={tr(lang, 'Нова назва теки', 'Nieuwe naam van de map')}
@@ -351,11 +381,11 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
         </div>
       );
     }
-    if (e.kind === 'shortcut' && blk.aan) { const los = blk.losseTegel(e, c.bewerken); if (los) return <div className='wb3-tegel'>{los}</div>; }
+    if (e.kind === 'shortcut' && blk.aan) { const los = blk.losseTegel(e, c.bewerken); if (los) return <div className='wb3-tegel' style={tegelStijl} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}>{los}</div>; }
     if (e.kind === 'folder') {
       const kinderen = (lagenRef.current[klasseRef.current!]?.layout.items || []).filter((x) => x.parent === e.instanceId);
       return (
-        <div className='wb3-tegel'>
+        <div className='wb3-tegel' style={tegelStijl} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}>
           <MapTegel map={e} kinderen={kinderen} lang={lang} ctx={rctx} persoonlijk={persoonlijk} instellen={c.bewerken}
             onUitnemen={magBewerken ? uitnemen : undefined}
             onHernoem={magBewerken ? hernoemMap : undefined}
@@ -363,13 +393,14 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
         </div>
       );
     }
-    return <div className='wb3-tegel'><ShortcutTegel itemId={e.itemId} lang={lang} ctx={rctx} titleOverride={e.titleOverride} iconOverride={e.iconOverride} persoonlijk={persoonlijk} instellen={c.bewerken} /></div>;
-  }, [lang, acties, kolommen, rctx, persoonlijk, magBewerken, uitnemen, hernoemMap, hernoemVerzoek, blokMapHernoem, lagen, blk]); // eslint-disable-line react-hooks/exhaustive-deps
+    return <div className='wb3-tegel' style={tegelStijl} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}><ShortcutTegel itemId={e.itemId} lang={lang} ctx={rctx} titleOverride={e.titleOverride} iconOverride={e.iconOverride} persoonlijk={persoonlijk} instellen={c.bewerken} /></div>;
+  }, [lang, acties, kolommen, rctx, persoonlijk, magBewerken, uitnemen, hernoemMap, hernoemVerzoek, blokMapHernoem, lagen, blk, klasse, proportioneel]); // eslint-disable-line react-hooks/exhaustive-deps
   const titel = useCallback((e: DesktopEntry) => {
     if (e.titleOverride) return e.titleOverride;
     const r = registerItemVoorEntry(e.itemId, e.config) ?? registerItem(e.itemId, persoonlijk);
     return r ? r.titel[lang] : e.itemId;
   }, [lang, persoonlijk]);
+  const stdAfm = useCallback((itemId: string) => standaardAfmVoor(itemId, klasseRef.current), []);
 
   const reset = async () => {
     zetBevestig('');
@@ -402,7 +433,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const leegOpCanvas = Boolean(klasse && laag && !bewerken && !laag.layout.items.some((e) => !e.parent));
   return (
     <section className={`werkblad wb3 wb-achtergrond-${achtergrond}${bewerken ? ' is-instellen' : ''}${isMaquette ? ' is-maquette' : ''}`} style={stijl} data-mq-dienst={isMaquette ? 'hub' : undefined} data-werkblad='klaar' data-werkblad-versie='3'
-      data-wb-ruimte={ruimte} data-wb-aantal={topAantal} data-wb3-klasse={klasse || ''} data-wb3-status={status} data-wb3-leeg={leegOpCanvas ? '1' : '0'} aria-labelledby='werkblad-kop'>
+      data-wb-ruimte={ruimte} data-wb-aantal={topAantal} data-wb3-klasse={klasse || ''} data-wb3-status={status} data-wb3-leeg={leegOpCanvas ? '1' : '0'} data-wb3-proportioneel={proportioneel ? '1' : '0'} aria-labelledby='werkblad-kop'>
       <div className='wb-balk'>
         <span id='werkblad-kop' className='sr-only'>{tr(lang, 'Робочий стіл', 'Werkblad')}</span>
         {ruimte === 'technisch' ? <span className='pil pil-info wb-ruimte-pil'><LayoutGrid aria-hidden='true' />{tr(lang, 'Технічний простір: окрема розкладка', 'Technische ruimte: eigen indeling')}</span>
@@ -411,6 +442,9 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
           {magBewerken ? (bewerken ? (
             <>
               <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib} onClick={() => zetBib((b) => !b)}><Library aria-hidden='true' />{tr(lang, 'Бібліотека', 'Bibliotheek')}</button>
+              <button type='button' className={`knop-stil is-klein${proportioneel ? ' is-actief' : ''}`} data-wb3='proportioneel' aria-pressed={proportioneel}
+                title={tr(lang, 'Режим пропорційного зменшення та збільшення блоків без обрізання вмісту', 'Modus voor proportioneel verkleinen en vergroten van blokken zonder inhoud af te snijden')}
+                onClick={() => zetProportioneel((v) => !v)}><LayoutGrid aria-hidden='true' /><span>{tr(lang, 'Пропорційно', 'Proportioneel')}</span></button>
               <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen} onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' /><span>{tr(lang, 'Параметри', 'Instellingen')}</span></button>
               <button type='button' className='knop-primair is-klein' data-wb3='klaar' onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
             </>
@@ -421,7 +455,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
               data-tooltip={tr(lang, 'Налаштувати робочий стіл: переставляти й змінювати розмір блоків, додавати нові з бібліотеки, змінити фон. Нічого не змінюється, доки ви не перетягнете чи не додасте блок.', 'Werkblad instellen: blokken verplaatsen en van formaat veranderen, nieuwe toevoegen uit de bibliotheek, de achtergrond wijzigen. Er verandert niets tot u een blok versleept of toevoegt.')}><Settings2 aria-hidden='true' /></button>) : null}
         </div>
       </div>
-      {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте об’єкти куди завгодно; краї й кути змінюють розмір. На телефоні — довге натискання. Клавіатура: стрілки, Shift+стрілки, Enter — меню, Ctrl+Z / Ctrl+Y — скасувати/повторити. Ярлик, покладений на теку, потрапляє в теку.', 'Sleep objecten waar u wilt; randen en hoeken wijzigen het formaat. Op de telefoon: lang indrukken. Toetsenbord: pijltjes, Shift+pijltjes, Enter — menu, Ctrl+Z / Ctrl+Y — ongedaan/opnieuw. Een snelkoppeling op een map gaat de map in.')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
+      {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте об’єкти куди завгодно; краї й кути змінюють розмір (режим «Пропорційно» масштабує блок разом із вмістом без обрізання). На телефоні — довге натискання (відкриває меню дій та пропорційного масштабування − / +). Клавіатура: стрілки, Shift+стрілки, Enter — меню, Ctrl+Z / Ctrl+Y — скасувати/повторити. Ярлик, покладений на теку, потрапляє в теку.', 'Sleep objecten waar u wilt; randen en hoeken wijzigen het formaat (modus «Proportioneel» schaalt het blok met inhoud zonder afsnijden). Op de telefoon: lang indrukken (opent het menu met acties en proportioneel schalen − / +). Toetsenbord: pijltjes, Shift+pijltjes, Enter — menu, Ctrl+Z / Ctrl+Y — ongedaan/opnieuw. Een snelkoppeling op een map gaat de map in.')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
       {bewerken && instellingen ? (
         <div className='wb3-instellingen' data-wb3-paneel='instellingen'>
           <label className='wb3-veld'><Image aria-hidden='true' />{tr(lang, 'Фон', 'Achtergrond')}
@@ -534,7 +568,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
             </div>
           </div>
         ) : klasse && laag ? (
-          <Canvas key={klasse} layout={laag.layout} editMode={bewerken && magBewerken} limieten={limietenV3} lang={lang} status={status}
+          <Canvas key={klasse} layout={laag.layout} editMode={bewerken && magBewerken} limieten={limietenV3} standaardAfm={stdAfm} beleid={proportioneel ? { proportioneel: true } : undefined} lang={lang} status={status}
             onCommit={opCommit} onRetry={opnieuw} onReload={() => void herladen()} onRequestAdd={() => zetBib(true)} onRename={magBewerken ? vraagMapHernoem : undefined} titel={titel} render={render}
             interactief={blk.aan ? heeftBlok : undefined} />
         ) : <Skelet rijen={4} />}

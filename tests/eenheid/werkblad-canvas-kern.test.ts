@@ -59,7 +59,7 @@ export async function main() {
   check('raster aan: (113,121) → (112,120)', j(K.rechthoek(K.zoek(e.layout, 'a')!)) === j({ x: 112, y: 120, w: 100, h: 80 }));
 
   // Overlapbeleid
-  const vm = L('flow', [it('a', 100, 100), it('b', 300, 100)]); const bvm = K.beleidVoor(vm);
+  const vm = L('flow', [it('a', 100, 100), it('b', 300, 100), it('c', 100, 220)]); const bvm = K.beleidVoor(vm);
   g = K.beweeg(K.startGebaar(vm, 'a', 0, 0)!, vm, 190, 0, bvm);
   check('vermijden: live volgt cursor (290,100)', g.live.x === 290);
   check('vermijden: doel = dichtstbijzijnde vrije plek, niet op buur', !!g.doel && !K.overlapt(g.doel, { x: 300, y: 100, w: 100, h: 80 }), j(g.doel));
@@ -67,6 +67,13 @@ export async function main() {
   check('vermijden: buur b schuift NIET', j(K.zoek(e.layout, 'b')) === j(K.zoek(vm, 'b')));
   const fz = K.beweeg(K.startGebaar(vm, 'a', 0, 0, 'e')!, vm, 250, 0, bvm, lim);
   check('vermijden: formaat tegen buur → ongeldig (veert terug)', fz.doel === null && !K.eindGebaar(fz, vm, bvm).gewijzigd);
+  const fOmlaag = K.eindGebaar(K.beweeg(K.startGebaar(vm, 'a', 0, 0, 's')!, vm, 0, 80, bvm, lim), vm, bvm);
+  check('vermijden: formaat omlaag schuift lagere buur c automatisch mee omlaag (12 px kier)', fOmlaag.gewijzigd && K.zoek(fOmlaag.layout, 'a')!.h === 160 && K.zoek(fOmlaag.layout, 'c')!.y === 272);
+  const bProp = K.beleidVoor(vm, { proportioneel: true });
+  const fProp = K.eindGebaar(K.beweeg(K.startGebaar(vm, 'a', 0, 0, 'se')!, vm, 60, 10, bProp, lim), vm, bProp);
+  check('proportioneel formaat: verhouding w:h (100:80 → 160:128) behouden en lagere buur schuift mee', fProp.gewijzigd && K.zoek(fProp.layout, 'a')!.w === 160 && K.zoek(fProp.layout, 'a')!.h === 128 && K.zoek(fProp.layout, 'c')!.y === 240);
+  const sProp = K.stapProportioneel(vm, 'a', 0.8, bvm, lim);
+  check('stapProportioneel: proportioneel verkleinen (100×80 → 80×64)', sProp.gewijzigd && K.zoek(sProp.layout, 'a')!.w === 80 && K.zoek(sProp.layout, 'a')!.h === 64);
   e = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0)!, vrij, 320, 10, bv), vrij, bv);
   check('free: overlap toegestaan, gesleepte tegel komt bovenop', K.zoek(e.layout, 'a')!.x === 420 && K.zoek(e.layout, 'a')!.z > K.zoek(e.layout, 'b')!.z);
 

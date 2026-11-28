@@ -347,6 +347,23 @@ export async function main(): Promise<number> {
     check('Верхній якір пошуку й облікового запису (maquette-oppervlakken.css / .canonical-account-anchor): контейнер не створює зайвого другого тла, другої рамки, тіні чи внутрішніх відступів навколо кнопки або поля пошуку (.zk-trigger-mobiel, .zk-trigger)',
       maqOppCss.includes('html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),\nhtml.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0;\n  border-radius: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  -webkit-backdrop-filter: none;\n  backdrop-filter: none;\n}')
       && !maqOppCss.includes('.canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account) {\n  -webkit-backdrop-filter: blur(22px)'));
+
+    const wbMaqCss = await readFile(join(root, 'src/werkblad/werkblad-maquette.css'), 'utf8');
+    const mobUxCss = await readFile(join(root, 'src/mobiel-ux.css'), 'utf8');
+    const wbV3Tsx = await readFile(join(root, 'src/werkblad/WerkbladV3.tsx'), 'utf8');
+    const canvasTsx = await readFile(join(root, 'src/werkblad/canvas/Canvas.tsx'), 'utf8');
+    const canvasKernTs = await readFile(join(root, 'src/werkblad/canvas/kern.ts'), 'utf8');
+    check('Робочий стіл hub/overzicht (werkblad-maquette.css / mobiel-ux.css / WerkbladV3.tsx / Canvas.tsx / kern.ts): скидання від’ємного margin-inline: 0 на .werkblad і scrollbar-gutter: auto на мобільних екранах без обрізання полів та круглої кнопки налаштувань навпіл, режим пропорційного зменшення/збільшення боксів із масштабуванням вмісту (inhoudSchaalVoor + stapProportioneel) та автоматичним зсувом нижніх сусідів (schuifLagereBurenOmlaag)',
+      wbMaqCss.includes('margin-inline: 0;\n  padding: 0;')
+      && mobUxCss.includes('html body .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px!important;padding-right:12px!important;scrollbar-gutter:auto}')
+      && wbV3Tsx.includes('export function inhoudSchaalVoor(')
+      && wbV3Tsx.includes("data-wb3='proportioneel'")
+      && wbV3Tsx.includes('beleid={proportioneel ? { proportioneel: true } : undefined}')
+      && canvasTsx.includes('data-wbc-actie="kleiner"')
+      && canvasTsx.includes('data-wbc-actie="groter"')
+      && canvasTsx.includes('data-wbc-actie="standaard-maat"')
+      && canvasKernTs.includes('export function stapProportioneel(')
+      && canvasKernTs.includes('export function schuifLagereBurenOmlaag('));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

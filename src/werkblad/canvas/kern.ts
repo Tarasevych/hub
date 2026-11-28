@@ -23,11 +23,13 @@ export type Beleid = {
   raster: number;
   /** true = overlappen mag (z-volgorde + «На передній план»); false = onbedoelde overlap vermijden. */
   overlap: boolean;
+  /** Proportioneel schalen bij formaatwijziging (verhouding w : h behouden). */
+  proportioneel?: boolean;
 };
 export const RASTER_STANDAARD = 8;
 /** free → overlap toegestaan, geen raster; snap → raster + geen overlap; flow → geen overlap. Overschrijfbaar per prop. */
 export function beleidVoor(l: CanvasLayout, o: Partial<Beleid> = {}): Beleid {
-  return { snap: o.snap ?? l.mode === 'snap', raster: Math.max(1, Math.round(o.raster ?? RASTER_STANDAARD)), overlap: o.overlap ?? l.mode === 'free' };
+  return { snap: o.snap ?? l.mode === 'snap', raster: Math.max(1, Math.round(o.raster ?? RASTER_STANDAARD)), overlap: o.overlap ?? l.mode === 'free', ...(o.proportioneel !== undefined ? { proportioneel: o.proportioneel } : {}) };
 }
 
 const L = WERKBLAD_V3_LIMIETEN;
@@ -141,13 +143,60 @@ export function beweeg(g: Gebaar, l: CanvasLayout, px: number, py: number, belei
   } else {
     const gr = grenzenVan(limieten, e.itemId, l.canvasWidth), r = g.rand!;
     let x = s.x, y = s.y, w = s.w, h = s.h;
-    if (r.includes('e')) w = klem(s.w + dx, gr.minW, Math.min(gr.maxW, l.canvasWidth - s.x));
-    if (r.includes('s')) h = klem(s.h + dy, gr.minH, gr.maxH);
-    if (r.includes('w')) { const rechts = s.x + s.w; w = klem(s.w - dx, gr.minW, Math.min(gr.maxW, rechts)); x = rechts - w; }
-    if (r.includes('n')) { const onder = s.y + s.h; h = klem(s.h - dy, gr.minH, Math.min(gr.maxH, onder)); y = onder - h; }
+    if (beleid.proportioneel && s.w > 0 && s.h > 0) {
+      const rechts = s.x + s.w, onder = s.y + s.h;
+      const maxW = r.includes('w') ? Math.min(gr.maxW, rechts) : r.includes('e') ? Math.min(gr.maxW, l.canvasWidth - s.x) : Math.min(gr.maxW, l.canvasWidth - s.x);
+      const maxH = r.includes('n') ? Math.min(gr.maxH, onder) : gr.maxH;
+      const minF = Math.max(gr.minW / s.w, gr.minH / s.h);
+      const maxF = Math.max(minF, Math.min(maxW / s.w, maxH / s.h));
+      const fx = r.includes('e') ? (s.w + dx) / s.w : r.includes('w') ? (s.w - dx) / s.w : null;
+      const fy = r.includes('s') ? (s.h + dy) / s.h : r.includes('n') ? (s.h - dy) / s.h : null;
+      const ruwF = fx !== null && fy !== null ? (Math.abs(fx - 1) >= Math.abs(fy - 1) ? fx : fy) : (fx ?? fy ?? 1);
+      const f = klem(ruwF, minF, maxF);
+      w = klem(rond(s.w * f), gr.minW, maxW);
+      h = klem(rond(s.h * f), gr.minH, maxH);
+      if (r.includes('w')) x = rechts - w;
+      if (r.includes('n')) y = onder - h;
+    } else {
+      if (r.includes('e')) w = klem(s.w + dx, gr.minW, Math.min(gr.maxW, l.canvasWidth - s.x));
+      if (r.includes('s')) h = klem(s.h + dy, gr.minH, gr.maxH);
+      if (r.includes('w')) { const rechts = s.x + s.w; w = klem(s.w - dx, gr.minW, Math.min(gr.maxW, rechts)); x = rechts - w; }
+      if (r.includes('n')) { const onder = s.y + s.h; h = klem(s.h - dy, gr.minH, Math.min(gr.maxH, onder)); y = onder - h; }
+    }
     live = { x: rond(x), y: rond(y), w: rond(w), h: rond(h) };
   }
   return { ...g, live, doel: losOp(g, live, l, beleid, limieten) };
+}
+
+/** Zouden bij een formaatwijziging alleen blokken ONDER het startkader (y >= start.y + start.h) geraakt worden?
+ *  In dat geval schuiven we die lagere blokken bij loslaten omlaag mee (zodat uitbreiden op telefoon/flow mogelijk is),
+ *  terwijl een zijdelingse botsing op dezelfde rij ongeldig blijft. */
+function kanOmlaagSchuiven(g: Gebaar, r: Rect, l: CanvasLayout): boolean {
+  const b = botsingen(l, g.id, r);
+  return b.length > 0 && b.every((e) => e.y >= g.start.y + g.start.h - 2);
+}
+
+/** Schuift blokken die door een hogere tegel `id` (met nieuwe rechthoek `r`) geraakt worden stapsgewijs omlaag (met 12 px tussenruimte). */
+export function schuifLagereBurenOmlaag(l: CanvasLayout, id: string, r: Rect, kier = 12): CanvasLayout {
+  let items = l.items.map((e) => ({ ...e }));
+  const gewijzigd = new Set<string>([id]);
+  let door = true;
+  while (door) {
+    door = false;
+    for (const bron of items) {
+      if (bron.parent || !gewijzigd.has(bron.instanceId)) continue;
+      const br = bron.instanceId === id ? r : rechthoek(bron);
+      for (const doel of items) {
+        if (doel.parent || doel.instanceId === bron.instanceId) continue;
+        if (overlapt(br, rechthoek(doel)) && doel.y < br.y + br.h) {
+          doel.y = Math.min(L.maxCanvas - doel.h, br.y + br.h + kier);
+          gewijzigd.add(doel.instanceId);
+          door = true;
+        }
+      }
+    }
+  }
+  return { ...l, items };
 }
 
 /** Raster + overlapbeleid op de live-rechthoek. */
@@ -165,8 +214,9 @@ function losOp(g: Gebaar, live: Rect, l: CanvasLayout, b: Beleid, limieten?: Lim
     }
   }
   if (b.overlap || !botsingen(l, g.id, r).length) return r;
-  // Formaat dat tegen een buur aanloopt: niet stiekem verschuiven — ongeldig (de tegel veert terug).
-  if (g.soort === 'formaat') return null;
+  // Formaat dat tegen een buur aanloopt: zijdelingse buur op dezelfde rij → ongeldig (veert terug);
+  // lagere buur onder het blok (bv. onder elkaar op telefoon/flow) → geldig, lagere buren schuiven bij eindGebaar omlaag.
+  if (g.soort === 'formaat') return kanOmlaagSchuiven(g, r, l) ? r : null;
   return vrijePlek(l, g.id, r, b.snap ? b.raster : RASTER_STANDAARD, 480);
 }
 
@@ -178,6 +228,7 @@ export function eindGebaar(g: Gebaar, l: CanvasLayout, beleid: Beleid): Eind {
   let nieuw = vervang(l, g.id, d);
   // Bij toegestane overlap komt de gesleepte tegel bovenop (anders zou hij onder de buur verdwijnen).
   if (beleid.overlap && botsingen(nieuw, g.id, d).length) nieuw = naarVoorgrond(nieuw, g.id);
+  else if (!beleid.overlap && g.soort === 'formaat' && botsingen(nieuw, g.id, d).length) nieuw = schuifLagereBurenOmlaag(nieuw, g.id, d);
   return { layout: { ...nieuw, canvasHeight: benodigdeHoogte(nieuw) }, gewijzigd: true };
 }
 
@@ -291,6 +342,29 @@ export function aanpassenVanaf(bron: CanvasLayout, doelBreedte: number, limieten
 /** Schaal waarmee logische px op het scherm komen: containerbreedte / canvasbreedte (nooit 0). */
 export const schaalVoor = (containerBreedte: number, l: CanvasLayout) => Math.max(0.05, containerBreedte / Math.max(1, l.canvasWidth));
 
+/** Eén proportionele schaalstap (bv. −12 % of +12 %) vanuit het contextmenu of de knoppen, binnen de registergrenzen en met
+ *  automatisch omlaag schuiven van lagere buren in flow/snap. */
+export function stapProportioneel(l: CanvasLayout, id: string, factor: number, beleid: Beleid, limieten?: LimietenFn): Eind {
+  const e = zoek(l, id); if (!e || e.locked) return { layout: l, gewijzigd: false };
+  const gr = grenzenVan(limieten, e.itemId, l.canvasWidth);
+  const maxW = Math.min(gr.maxW, l.canvasWidth - e.x);
+  const minF = Math.max(gr.minW / Math.max(1, e.w), gr.minH / Math.max(1, e.h));
+  const maxF = Math.max(minF, Math.min(maxW / Math.max(1, e.w), gr.maxH / Math.max(1, e.h)));
+  const f = klem(factor, minF, maxF);
+  let w = klem(rond(e.w * f), gr.minW, maxW);
+  let h = klem(rond(e.h * f), gr.minH, gr.maxH);
+  if (beleid.snap) {
+    w = klem(naarRaster(w, beleid.raster), gr.minW, maxW);
+    h = klem(naarRaster(h, beleid.raster), gr.minH, gr.maxH);
+  }
+  const d: Rect = { x: e.x, y: e.y, w, h };
+  if (d.w === e.w && d.h === e.h) return { layout: l, gewijzigd: false };
+  let nieuw = vervang(l, id, d);
+  if (beleid.overlap && botsingen(nieuw, id, d).length) nieuw = naarVoorgrond(nieuw, id);
+  else if (!beleid.overlap && botsingen(nieuw, id, d).length) nieuw = schuifLagereBurenOmlaag(nieuw, id, d);
+  return { layout: { ...nieuw, canvasHeight: benodigdeHoogte(nieuw) }, gewijzigd: true };
+}
+
 // ── Aankondigingen (aria-live) ────────────────────────────────────────────────────────────────────────────────────────────
 
 export type Taal = 'uk' | 'nl';
@@ -307,7 +381,7 @@ export const TEKST = {
     ongedaan: 'Скасовано останню зміну.', opnieuw: 'Повторено зміну.',
     status: { saving: 'Зберігаю…', error: 'Не вдалося зберегти. Зміни лишилися тут — спробуйте ще раз.', conflict: 'Стіл змінено в іншій вкладці чи на іншому пристрої. Оновіть, щоб побачити останню версію.' },
     opnieuwProberen: 'Спробувати ще раз', herladen: 'Оновити',
-    menu: { toevoegen: 'Додати', hernoem: 'Перейменувати', formaat: 'Змінити розмір', voren: 'Вперед', voorgrond: 'На передній план', vast: 'Зафіксувати', los: 'Відкріпити', verwijder: 'Видалити', plaats: 'Розмістити тут…' },
+    menu: { toevoegen: 'Додати', hernoem: 'Перейменувати', formaat: 'Змінити розмір', kleiner: 'Пропорційно зменшити (−)', groter: 'Пропорційно збільшити (+)', standaardMaat: 'Стандартний розмір (100 %)', voren: 'Вперед', voorgrond: 'На передній план', vast: 'Зафіксувати', los: 'Відкріпити', verwijder: 'Видалити', plaats: 'Розмістити тут…' },
     canvas: 'Робочий стіл', greep: (r: Rand) => `Змінити розмір: ${({ n: 'верх', s: 'низ', e: 'праворуч', w: 'ліворуч', ne: 'верх-праворуч', nw: 'верх-ліворуч', se: 'низ-праворуч', sw: 'низ-ліворуч' })[r]}`,
     hulp: 'Режим налаштування: стрілки — перемістити, Shift+стрілки — розмір, Ctrl — точно на 1 px, Enter або Shift+F10 — меню.',
     veld: {
@@ -332,7 +406,7 @@ export const TEKST = {
     ongedaan: 'Laatste wijziging ongedaan gemaakt.', opnieuw: 'Wijziging opnieuw uitgevoerd.',
     status: { saving: 'Opslaan…', error: 'Opslaan mislukt. De wijzigingen staan hier nog — probeer opnieuw.', conflict: 'Het werkblad is in een ander tabblad of op een ander apparaat gewijzigd. Vernieuw om de laatste versie te zien.' },
     opnieuwProberen: 'Opnieuw proberen', herladen: 'Vernieuwen',
-    menu: { toevoegen: 'Toevoegen', hernoem: 'Hernoemen', formaat: 'Formaat wijzigen', voren: 'Naar voren', voorgrond: 'Op de voorgrond', vast: 'Vastzetten', los: 'Losmaken', verwijder: 'Verwijderen', plaats: 'Hier plaatsen…' },
+    menu: { toevoegen: 'Toevoegen', hernoem: 'Hernoemen', formaat: 'Formaat wijzigen', kleiner: 'Proportioneel verkleinen (−)', groter: 'Proportioneel vergroten (+)', standaardMaat: 'Standaardformaat (100 %)', voren: 'Naar voren', voorgrond: 'Op de voorgrond', vast: 'Vastzetten', los: 'Losmaken', verwijder: 'Verwijderen', plaats: 'Hier plaatsen…' },
     canvas: 'Werkblad', greep: (r: Rand) => `Formaat wijzigen: ${({ n: 'boven', s: 'onder', e: 'rechts', w: 'links', ne: 'rechtsboven', nw: 'linksboven', se: 'rechtsonder', sw: 'linksonder' })[r]}`,
     hulp: 'Instelmodus: pijltjes = verplaatsen, Shift+pijltjes = formaat, Ctrl = 1 px precies, Enter of Shift+F10 = menu.',
     veld: {

@@ -170,10 +170,13 @@ function widgetRegel(w: WerkbladWidgetDef): RegisterRegel {
   const tech = w.cat === 'technisch';
   const beschikbaarheid: Beschikbaarheid = w.stand === 'klaar' ? 'ready' : 'planned';
   const dienst = WIDGET_DIENST[w.id];
+  const stdW = w.k * KOLOM_PX, stdH = w.r * RIJ_PX;
+  const minW = Math.min(stdW, Math.max(140, Math.round(w.minK * 60)));
+  const minH = Math.min(stdH, Math.max(RIJ_PX, Math.round(w.minR * 72)));
   return {
     id: `wdg:${w.id}`, kind: 'widget', ...(dienst ? { dienst } : {}), titel: { uk: w.titel[0], nl: w.titel[1] }, icoon: WIDGET_ICOON[w.id] || 'blocks',
     categorie: tech ? 'technisch' : 'widget', ruimtes: [...w.ruimtes], beschikbaarheid,
-    standaardAfm: { w: w.k * KOLOM_PX, h: w.r * RIJ_PX }, minAfm: { w: w.minK * KOLOM_PX, h: w.minR * RIJ_PX }, maxAfm: { w: 12 * KOLOM_PX + 400, h: 8 * RIJ_PX },
+    standaardAfm: { w: stdW, h: stdH }, minAfm: { w: minW, h: minH }, maxAfm: { w: 12 * KOLOM_PX + 400, h: 8 * RIJ_PX },
     apparaten: ALLE_APPARATEN, zoekwoorden: [w.id, w.cat, w.titel[0], w.titel[1], w.uitleg[0], w.uitleg[1]],
     ...(w.enkel ? { singleton: true } : {}), ...(w.bron ? { liveBron: w.bron } : {}), ...(dienst ? { accent: itemAccent(`svc:${dienst}`) } : {}),
     uitleg: { uk: w.uitleg[0], nl: w.uitleg[1] },

@@ -36,11 +36,12 @@ html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome:is(.
   --wb-glas-rand: var(--mq-border-outer);
 }
 
-/* Зняття плоского скидання оболонки для секції робочого столу й панелей v3 */
+/* Зняття плоского скидання оболонки та від'ємного поля для секції робочого столу й панелей v3 (SITE-001 P30: без горизонтального виходу за межі .canonical-content і без обрізання кнопок навпіл) */
 html.palet-maquette .canonical-chrome[data-surface-model="flat-content"] .canonical-content .werkblad:not(.canonical-empty):not(.auth-card):not(.modal):not(.mail-compose-modal):not(.cloud-modal):not(.canonical-account-sheet):not(.canonical-notification-panel):not(.canonical-sidebar-editor-modal):not([role="dialog"]):not([aria-modal="true"]):not(.is-kaal):not(.wb-kaart):not(.wb-leeg-stol):not(.ag-leeg):not(.nt-kaart) {
   background: transparent;
   border: 0;
   box-shadow: none;
+  margin-inline: 0;
   padding: 0;
 }
 
