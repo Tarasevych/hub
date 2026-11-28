@@ -1,7 +1,7 @@
 /* Venster «Підтвердіть доступ» / «Toegang bevestigen» (GitHub «Confirm access»-stijl). */
 body.bevestig-toegang-open{overflow:hidden}
 .bevestig-toegang-achter{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow-y:auto;padding:16px;background:rgba(10,14,20,.55);backdrop-filter:blur(4px)}
-.bevestig-toegang{position:relative;width:min(100%,380px);display:flex;flex-direction:column;gap:14px;padding:22px 20px 16px;border-radius:16px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:var(--boot-panel,var(--panel,#fff));color:inherit;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.bevestig-toegang{position:relative;width:min(100%,380px);display:flex;flex-direction:column;gap:12px;padding:18px 18px 14px;border-radius:16px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:var(--boot-panel,var(--panel,#fff));color:inherit;box-shadow:0 24px 70px rgba(0,0,0,.35);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .bevestig-toegang button{font:inherit;cursor:pointer}
 .bevestig-toegang button:disabled{opacity:.55;cursor:default}
 .bevestig-toegang-sluit{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--boot-muted,#6a7580)}
@@ -11,16 +11,16 @@ body.bevestig-toegang-open{overflow:hidden}
 .bevestig-toegang-kop-titel{display:flex;align-items:center;gap:7px}
 .bevestig-toegang-venster .bevestig-toegang-kop-titel{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .bevestig-toegang-logo{flex:0 0 auto;width:20px;height:20px;color:var(--boot-accent,#2f6f73)}
-.bevestig-toegang-kop h2{margin:0;font-size:1.05rem;font-weight:650;line-height:1.25}
-.bevestig-toegang-wie{display:flex;align-items:center;gap:10px;margin:0;padding:7px 11px;border-radius:11px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:rgba(127,127,127,.04);color:var(--muted,var(--boot-muted,#6a7580));font-size:.82rem}
+.bevestig-toegang-kop h2{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:1.05rem;font-weight:680;line-height:1.25}
+.bevestig-toegang-wie{display:flex;align-items:center;gap:10px;margin:0;padding:8px 11px;border-radius:12px;border:1px solid color-mix(in srgb,var(--boot-accent,#2f6f73) 20%,var(--boot-line,var(--line,#dce1e6)));background:color-mix(in srgb,var(--boot-accent,#2f6f73) 5%,var(--boot-panel,var(--panel,#fff)));color:var(--muted,var(--boot-muted,#6a7580));font-size:.82rem}
 .bevestig-toegang-account{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto;color:inherit}
-.bevestig-toegang-wie-label{display:flex;align-items:center;gap:5px;font-size:.73rem;font-weight:600;color:var(--muted,var(--boot-muted,#6a7580));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bevestig-toegang-wie-label{display:flex;align-items:center;gap:5px;font-size:.72rem;font-weight:650;color:var(--muted,var(--boot-muted,#6a7580));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bevestig-toegang-wie-label .bevestig-toegang-logo{width:14px;height:14px}
-.bevestig-toegang-naam{font-size:.86rem;font-weight:650;color:var(--text,var(--boot-text,inherit));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bevestig-toegang-account strong{color:var(--text,var(--boot-text,inherit));font-size:.81rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bevestig-toegang-account img,.bevestig-toegang-foto,.bevestig-toegang-initiaal{flex:0 0 auto;width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--boot-line,var(--line,#dce1e6))}
+.bevestig-toegang-naam{font-size:.85rem;font-weight:680;color:var(--text,var(--boot-text,inherit));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bevestig-toegang-account strong{color:var(--text,var(--boot-text,inherit));font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bevestig-toegang-account img,.bevestig-toegang-foto,.bevestig-toegang-initiaal{flex:0 0 auto;width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--boot-accent,#2f6f73) 32%,var(--boot-line,var(--line,#dce1e6)))}
 .bevestig-toegang-initiaal{display:grid;place-items:center;background:var(--accent,var(--boot-accent,#2f6f73));color:var(--text-on-accent,#fff);font-size:.9rem;font-weight:700}
-.bevestig-toegang-kaart{display:flex;flex-direction:column;gap:7px;padding:11px;border-radius:12px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:rgba(127,127,127,.04)}
+.bevestig-toegang-kaart{display:flex;flex-direction:column;gap:8px;padding:11px;border-radius:13px;border:1px solid color-mix(in srgb,var(--boot-line,var(--line,#dce1e6)) 85%,transparent);background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 60%,rgba(127,127,127,.05))}
 .bevestig-toegang-kaart form{display:flex;flex-direction:column;gap:8px}
 .bevestig-toegang-kaart label{font-weight:600;font-size:.9rem}
 /* 25.10.2026 (8.6): alleen de codevelden. Zonder :not() rekte deze regel ook het vinkje «Запам’ятати цей браузер» op tot 324 px
@@ -28,25 +28,28 @@ body.bevestig-toegang-open{overflow:hidden}
 .bevestig-toegang-kaart input:not([type=checkbox],[type=radio]){width:100%;box-sizing:border-box;padding:10px 12px;border-radius:9px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:var(--boot-panel,var(--panel,#fff));color:inherit;font-size:1.05rem;letter-spacing:.12em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 /* Uitleg in de kleur van het venster zelf (--muted hoort bij --panel, de achtergrond van .venster): ≥ 4.5:1 in elk palet;
    --boot-muted kwam in grifel-licht op de kaart maar op 4.50:1. */
-.bevestig-toegang-uitleg{margin:0;color:var(--muted,var(--boot-muted,#6a7580));font-size:.81rem;line-height:1.35}
+.bevestig-toegang-uitleg{margin:0;color:var(--muted,var(--boot-muted,#6a7580));font-size:.8rem;line-height:1.35}
 /* Tekstkleur op de accentknop volgt --ap-op-accent (donker in de donkere thema's, zie toegangslaag.css). */
-.bevestig-toegang-primair{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;padding:7px 14px;border-radius:10px;border:1px solid var(--boot-accent,#2f6f73);background:var(--boot-accent,#2f6f73);color:var(--ap-op-accent,#fff);font-size:.89rem;font-weight:650}
+.bevestig-toegang-primair{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;padding:8px 14px;border-radius:11px;border:1px solid var(--boot-accent,#2f6f73);background:var(--boot-accent,#2f6f73);color:var(--ap-op-accent,#fff);font-size:.88rem;font-weight:680;box-shadow:0 2px 8px color-mix(in srgb,var(--boot-accent,#2f6f73) 26%,transparent)}
 .bevestig-toegang-primair:hover:not(:disabled){filter:brightness(1.08)}
 .bevestig-toegang-primair:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .bevestig-toegang-primair svg{width:18px;height:18px}
 .bevestig-toegang-fout{margin:0;padding:8px 10px;border-radius:8px;background:rgba(200,60,40,.09);border:1px solid rgba(200,60,40,.3);font-size:.81rem}
-.bevestig-toegang-alt h3{margin:0 0 4px;font-size:.82rem;font-weight:650}
-.bevestig-toegang-alt ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+.bevestig-toegang-alt{display:flex;flex-direction:column;gap:5px}
+.bevestig-toegang-alt h3{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.01em;color:var(--muted,var(--boot-muted,#6a7580))}
+.bevestig-toegang-alt ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .bevestig-toegang-alt li{display:flex;min-width:0}
-html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-alt button,.bevestig-toegang-alt button{display:inline-flex;align-items:center;gap:5px;width:auto;min-height:30px;padding:4px 9px;border:1px solid var(--boot-line,var(--line,#dce1e6));border-radius:8px;background:rgba(127,127,127,.04);color:var(--boot-accent,#2f6f73);text-align:left;font-size:.76rem;font-weight:600;line-height:1.2}
-.bevestig-toegang-alt button:hover{background:rgba(127,127,127,.1)}
-.bevestig-toegang-alt svg{width:14px;height:14px;flex:0 0 auto}
+.bevestig-toegang-alt li:last-child:nth-child(odd){grid-column:1 / -1}
+html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-alt button,.bevestig-toegang-alt button{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:36px;padding:5px 9px;border:1px solid color-mix(in srgb,var(--boot-accent,#2f6f73) 22%,var(--boot-line,var(--line,#dce1e6)));border-radius:10px;background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 88%,rgba(127,127,127,.06));color:var(--text,var(--boot-text,inherit));text-align:left;font-size:.76rem;font-weight:650;line-height:1.2;box-sizing:border-box}
+.bevestig-toegang-alt button:hover{border-color:var(--boot-accent,#2f6f73);background:color-mix(in srgb,var(--boot-accent,#2f6f73) 10%,var(--boot-panel,var(--panel,#fff)))}
+.bevestig-toegang-alt-icoon{flex:0 0 auto;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--boot-accent,#2f6f73) 14%,transparent);color:var(--boot-accent,#2f6f73)}
+.bevestig-toegang-alt svg{width:13px;height:13px;flex:0 0 auto}
 .bevestig-toegang-tip{margin:0;padding:6px 8px;border-radius:8px;background:rgba(40,100,180,.08);border:1px solid rgba(40,100,180,.22);font-size:.75rem;line-height:1.34}
-.bevestig-toegang-voet{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
-.bevestig-toegang-voet-tip{flex:1 1 180px;min-width:0}
-html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-annuleer,.bevestig-toegang-annuleer{min-height:30px;padding:4px 12px;border-radius:8px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:transparent;color:inherit;font-size:.79rem;font-weight:600;margin-left:auto}
+.bevestig-toegang-voet{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;padding-top:2px;border-top:1px solid color-mix(in srgb,var(--boot-line,var(--line,#dce1e6)) 65%,transparent)}
+.bevestig-toegang-voet-tip{flex:1 1 170px;min-width:0}
+html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-annuleer,.bevestig-toegang-annuleer{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 12px;border-radius:9px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 80%,transparent);color:inherit;font-size:.78rem;font-weight:650;margin-left:auto}
+.bevestig-toegang-annuleer svg{width:13px;height:13px;flex:0 0 auto}
 .bevestig-toegang-melding{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1001;max-width:calc(100% - 32px);padding:10px 14px;border-radius:10px;background:#1d6b4a;color:#fff;font-size:.9rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-@media (max-width:480px){.bevestig-toegang-achter{align-items:end;padding:0}.bevestig-toegang{width:100%;border-radius:16px 16px 0 0}}
 
 html.theme-dark{--ap-op-accent:#10201f}
 html.theme-plum-dark{--ap-op-accent:#2a1024}
@@ -65,21 +68,32 @@ html.theme-plum-dark{--ap-op-accent:#2a1024}
 .bevestig-toegang-uitleg[data-onthoud-uitleg]{font-size:.77rem;color:var(--muted,var(--boot-muted,#5a6672))}
 .bevestig-toegang-uitleg[data-onthoud='nooit']{margin-top:5px;padding:6px 8px;border-radius:8px;background:rgba(180,120,30,.1);border:1px solid rgba(180,120,30,.28);font-size:.76rem;line-height:1.34}
 
-/* MAILMOB-001 + UPD-011 + SITE-001: компактний дизайнерський вигляд підтвердження на смартфоні з паспортом облікового запису і хронологією. */
-.bevestig-toegang-wat{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:12px;border:1px solid color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 28%,var(--boot-line,var(--line,#dce1e6)));background:color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 6%,var(--boot-panel,var(--panel,#fff)))}
-.bevestig-toegang-cat-kop{display:flex;align-items:flex-start;gap:9px}
-.bevestig-toegang-cat-icoon{flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--text-on-accent,#fff);background:var(--cat-kleur,var(--accent,#1d77b5))}
+/* MAILMOB-001 + UPD-011 + SITE-001: компактний дизайнерський вигляд підтвердження на смартфоні з паспортом облікового запису і візуальними предметами. */
+.bevestig-toegang-wat{display:flex;flex-direction:column;gap:7px;padding:10px 11px;border-radius:13px;border:1px solid color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 28%,var(--boot-line,var(--line,#dce1e6)));background:color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 6%,var(--boot-panel,var(--panel,#fff)))}
+.bevestig-toegang-cat-kop{display:flex;align-items:flex-start;gap:10px}
+.bevestig-toegang-cat-icoon{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--text-on-accent,#fff);background:var(--cat-kleur,var(--accent,#1d77b5));box-shadow:0 2px 6px color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 32%,transparent)}
 .bevestig-toegang-cat-icoon svg{width:17px;height:17px}
-.bevestig-toegang-cat-body{min-width:0;flex:1;display:grid;gap:2px}
-.bevestig-toegang-cat-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:1px}
+.bevestig-toegang-cat-body{min-width:0;flex:1;display:grid;gap:3px}
+.bevestig-toegang-cat-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .bevestig-toegang-cat-badge{display:inline-block;width:max-content;max-width:100%;padding:2px 7px;border-radius:999px;font-size:.65rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-on-accent,#fff);background:var(--cat-kleur,var(--accent,#1d77b5))}
 .bevestig-toegang-kroniek-pil{display:inline-block;max-width:100%;padding:1px 7px;border-radius:999px;font-size:.65rem;font-weight:600;color:var(--muted,var(--boot-muted,#6a7580));background:rgba(127,127,127,.09);border:1px solid var(--boot-line,var(--line,#dce1e6))}
-.bevestig-toegang-wat-regel{color:var(--text,var(--boot-text,inherit))}
+.bevestig-toegang-wat-regel{color:var(--text,var(--boot-text,inherit));font-size:.82rem}
+.bevestig-toegang-onderwerpen{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding-top:2px}
+.bevestig-toegang-onderwerp{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 18%,var(--boot-line,var(--line,#dce1e6)));background:color-mix(in srgb,var(--boot-panel,var(--panel,#fff)) 82%,transparent)}
+.bevestig-toegang-onderwerp-icoon{flex:0 0 auto;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 14%,transparent);color:var(--cat-kleur,var(--accent,#1d77b5));margin-top:1px}
+.bevestig-toegang-onderwerp-icoon svg{width:13px;height:13px}
 .bevestig-toegang-kroniek-tekst{font-size:.76rem}
-.bevestig-toegang-extra{border-radius:8px;border:1px solid var(--boot-line,var(--line,#dce1e6));background:rgba(127,127,127,.03);padding:3px 9px;font-size:.76rem}
-html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-toegang-extra>summary,.bevestig-toegang details.bevestig-toegang-extra>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;padding:1px 0;cursor:pointer;font-weight:600;font-size:.76rem;line-height:1.25;color:var(--muted,var(--boot-muted,#6a7580));list-style:none}
+.bevestig-toegang-extra{border-radius:9px;border:1px solid color-mix(in srgb,var(--boot-line,var(--line,#dce1e6)) 80%,transparent);background:rgba(127,127,127,.03);padding:3px 9px;font-size:.75rem}
+html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-toegang-extra>summary,.bevestig-toegang details.bevestig-toegang-extra>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;padding:1px 0;cursor:pointer;font-weight:600;font-size:.75rem;line-height:1.25;color:var(--muted,var(--boot-muted,#6a7580));list-style:none}
 .bevestig-toegang details.bevestig-toegang-extra>summary::-webkit-details-marker{display:none}
+.bevestig-toegang-extra-kop{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bevestig-toegang-extra-kop svg{width:13px;height:13px;flex:0 0 auto;color:var(--boot-accent,#2f6f73)}
 .bevestig-toegang-extra[open] summary{margin-bottom:5px}
+/* STAPOP-OMSCHR-001: технічна адреса дії без опису — дрібно, у згорнутих «Подробицях», не головним текстом. */
+.bevestig-toegang-details{margin:4px 0 0;font-size:.76rem;color:var(--muted,var(--boot-muted,#6a7580))}
+.bevestig-toegang-details summary{cursor:pointer;width:max-content;max-width:100%}
+.bevestig-toegang-details p{margin:4px 0 0;overflow-wrap:anywhere}
+.bevestig-toegang-details code{font-size:.74rem}
 @media(max-width:559px){
   html .venster.bevestig-toegang-venster.is-max{
     inset:auto calc(8px + var(--veilig-rechts,0px) + var(--venster-dok-rechts,0px))
@@ -94,12 +108,10 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-t
   .bevestig-toegang-venster .bevestig-toegang{padding:9px 11px 9px;gap:7px}
   .bevestig-toegang-venster .bevestig-toegang-kop{gap:4px}
   .bevestig-toegang-venster .bevestig-toegang-wie{padding:6px 10px;gap:9px}
+  .bevestig-toegang-venster .bevestig-toegang-wat{padding:8px 10px;gap:6px}
+  .bevestig-toegang-venster .bevestig-toegang-onderwerp{padding:5px 7px;gap:7px}
   .bevestig-toegang-venster .bevestig-toegang-kaart{padding:9px 10px;gap:6px}
   html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-primair{min-height:38px}
   .bevestig-toegang-venster .bevestig-toegang-tip{padding:5px 8px;font-size:.73rem}
 }
-/* STAPOP-OMSCHR-001: технічна адреса дії без опису — дрібно, у згорнутих «Подробицях», не головним текстом. */
-.bevestig-toegang-details{margin:4px 0 0;font-size:.76rem;color:var(--muted,var(--boot-muted,#6a7580))}
-.bevestig-toegang-details summary{cursor:pointer;width:max-content;max-width:100%}
-.bevestig-toegang-details p{margin:4px 0 0;overflow-wrap:anywhere}
-.bevestig-toegang-details code{font-size:.74rem}
+@media (max-width:480px){.bevestig-toegang-achter{align-items:end;padding:0}.bevestig-toegang{width:100%;border-radius:16px 16px 0 0}}

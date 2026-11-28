@@ -316,15 +316,21 @@ export async function main(): Promise<number> {
       && aanmeldAndereTsx.includes("lijst.closest('.canonical-account-panel')"));
 
     const startVensterTsx = await readFile(join(root, 'src/tech/ruimtes/StartVenster.tsx'), 'utf8');
-    check('Вікно «Вхід у технічний простір» (StartVenster.tsx / ruimtes.css): триколонкова сітка плиток тривалості (.rs-tijden 3×2), інформаційна плашка завершення сеансу (.rs-keuze), компактні бокси без обмеження за часом (.rs-kaart) та стильні компактні чипи-пропозиції причин (.rs-sjabloon.is-actief)',
+    check('Вікно «Вхід у технічний простір» (StartVenster.tsx / ruimtes.css) та вікно «Підтвердіть доступ» (bevestig-toegang): триколонкова сітка плиток тривалості з піктограмами (.rs-tijden 3×2 + .rs-chip-icoon), інформаційна плашка завершення сеансу (.rs-keuze-icoon), компактні бокси без обмеження за часом із медальйонами (.rs-kaart-icoon), візуальні предмети-картки причин (REDEN_SJABLONEN + .rs-sjabloon-icoon + .rs-sjabloon-onderwerp) та візуальні предмети наслідку й хронології з двоколонковою сіткою альтернативних способів у bevestig-toegang',
       ruimtesCss.includes('.rs-tijden{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}')
-      && ruimtesCss.includes('.rs-keuze{margin:2px 0 0;padding:7px 10px;border-radius:10px;')
-      && ruimtesCss.includes('.rs-kaart{display:grid;grid-template-columns:16px minmax(0,1fr);gap:9px;align-items:start;padding:9px 11px;border:1px solid var(--rw-rand);border-radius:12px;')
-      && ruimtesCss.includes('html body .venster .tech-venster.rs button.rs-sjabloon,.tech-venster.rs button.rs-sjabloon,.rs-sjabloon{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:30px;padding:4px 11px;')
+      && ruimtesCss.includes('.rs-keuze{margin:2px 0 0;padding:7px 10px;border-radius:11px;')
+      && ruimtesCss.includes('.rs-kaart{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;')
+      && ruimtesCss.includes('html body .venster .tech-venster.rs .rs-sjablonen,.tech-venster.rs .rs-sjablonen,.rs-sjablonen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px}')
       && ruimtesCss.includes("html .venster[data-venster='tech-ruimte-start'].is-max{")
+      && startVensterTsx.includes('REDEN_SJABLONEN')
+      && startVensterTsx.includes("className='rs-sjabloon-icoon'")
+      && startVensterTsx.includes("className='rs-sjabloon-onderwerp'")
       && startVensterTsx.includes("const actief = reden.trim() === x;")
       && startVensterTsx.includes("className={`rs-sjabloon${actief ? ' is-actief' : ''}`}")
-      && startVensterTsx.includes('aria-pressed={actief}'));
+      && startVensterTsx.includes('aria-pressed={actief}')
+      && bevestigTsx.includes("className='bevestig-toegang-onderwerpen'")
+      && bevestigTsx.includes("className='bevestig-toegang-alt-icoon'")
+      && bevestigCss.includes('.bevestig-toegang-alt ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
