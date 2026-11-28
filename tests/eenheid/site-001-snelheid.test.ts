@@ -343,6 +343,10 @@ export async function main(): Promise<number> {
       && weergaveCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-gedeelde-weergave] > .weergave-kop .weergave-titel { min-height: 40px; justify-content: center; padding-left: calc(var(--canonical-command-inline-start, 58px) - 4px); }')
       && mailMobielPassendCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title{min-height:40px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px);box-sizing:border-box}')
       && postaVenstersCss.includes('html[data-posta-vensters-herstel] body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview > header :is(.bv2-titel, .weergave-titel, .mail-workbench-title)'));
+
+    check('Верхній якір пошуку й облікового запису (maquette-oppervlakken.css / .canonical-account-anchor): контейнер не створює зайвого другого тла, другої рамки, тіні чи внутрішніх відступів навколо кнопки або поля пошуку (.zk-trigger-mobiel, .zk-trigger)',
+      maqOppCss.includes('html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),\nhtml.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0;\n  border-radius: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  -webkit-backdrop-filter: none;\n  backdrop-filter: none;\n}')
+      && !maqOppCss.includes('.canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account) {\n  -webkit-backdrop-filter: blur(22px)'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

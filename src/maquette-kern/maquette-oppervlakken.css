@@ -93,32 +93,25 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome[data
   box-shadow: inset 2px 0 0 var(--mq-tech-lijn);
 }
 
-/* Верхня смуга: делікатна скляна оправа капсули дій без створення блоку утримання на самому header.canonical-topbar */
+/* Верхня смуга (SITE-001 P29): контейнер .canonical-account-anchor та гостьовий блок меню є лише гнучкими тримачами,
+   оскільки поле/кнопка пошуку (.zk-trigger, .zk-trigger-mobiel), кнопка профілю (.canonical-avatar-trigger),
+   перемикачі мови/теми та гнізда сповіщень уже мають власне цілісне тло, рамку й тінь (без подвійного обведення). */
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--mq-rand);
-  background: var(--mq-bovenbalk-glas);
-  box-shadow: var(--mq-schaduw-zacht);
-}
-
-html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account) {
-  -webkit-backdrop-filter: blur(22px) saturate(1.25);
-  backdrop-filter: blur(22px) saturate(1.25);
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {
   margin-left: auto;
-}
-
-html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome[data-oppervlak="technisch"] .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),
-html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome[data-oppervlak="technisch"] .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {
-  border-color: var(--mq-tech-lijn);
-  box-shadow: 0 0 0 1px rgba(var(--mq-tech-markering-rgb), 0.14), var(--mq-schaduw-zacht);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
