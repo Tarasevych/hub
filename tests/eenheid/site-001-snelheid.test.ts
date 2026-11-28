@@ -314,6 +314,17 @@ export async function main(): Promise<number> {
       && canMenuTsx.includes('<AanmeldKeuzePaneel')
       && zonderGoogleTsx.includes("intent: 'login' | 'replace-tab' = 'login'")
       && aanmeldAndereTsx.includes("lijst.closest('.canonical-account-panel')"));
+
+    const startVensterTsx = await readFile(join(root, 'src/tech/ruimtes/StartVenster.tsx'), 'utf8');
+    check('Вікно «Вхід у технічний простір» (StartVenster.tsx / ruimtes.css): триколонкова сітка плиток тривалості (.rs-tijden 3×2), інформаційна плашка завершення сеансу (.rs-keuze), компактні бокси без обмеження за часом (.rs-kaart) та стильні компактні чипи-пропозиції причин (.rs-sjabloon.is-actief)',
+      ruimtesCss.includes('.rs-tijden{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}')
+      && ruimtesCss.includes('.rs-keuze{margin:2px 0 0;padding:7px 10px;border-radius:10px;')
+      && ruimtesCss.includes('.rs-kaart{display:grid;grid-template-columns:16px minmax(0,1fr);gap:9px;align-items:start;padding:9px 11px;border:1px solid var(--rw-rand);border-radius:12px;')
+      && ruimtesCss.includes('html body .venster .tech-venster.rs button.rs-sjabloon,.tech-venster.rs button.rs-sjabloon,.rs-sjabloon{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:30px;padding:4px 11px;')
+      && ruimtesCss.includes("html .venster[data-venster='tech-ruimte-start'].is-max{")
+      && startVensterTsx.includes("const actief = reden.trim() === x;")
+      && startVensterTsx.includes("className={`rs-sjabloon${actief ? ' is-actief' : ''}`}")
+      && startVensterTsx.includes('aria-pressed={actief}'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

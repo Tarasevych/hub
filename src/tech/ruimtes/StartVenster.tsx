@@ -104,7 +104,10 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
         {redenNodig ? (
           <div className='tech-veld'><label htmlFor='rs-reden'>{uk ? 'Причина (від 3 символів)' : 'Reden (minstens 3 tekens)'}</label>
             <input id='rs-reden' value={reden} onChange={(e) => setReden(e.target.value)} maxLength={300} minLength={3} required placeholder={uk ? 'напр. запит №42: пошта не синхронізується' : 'bijv. melding #42: mail synchroniseert niet'} data-rs-reden='1' />
-            <span className='rs-sjablonen'>{(uk ? ['Перевірка роботи сайту', 'Встановлення оновлення', 'Запит користувача'] : ['Controle van de site', 'Update installeren', 'Vraag van een gebruiker']).map((x) => <button key={x} type='button' className='rs-sjabloon' onClick={() => setReden(x)} data-rs-sjabloon='1'>{x}</button>)}</span></div>
+            <span className='rs-sjablonen'>{(uk ? ['Перевірка роботи сайту', 'Встановлення оновлення', 'Запит користувача'] : ['Controle van de site', 'Update installeren', 'Vraag van een gebruiker']).map((x) => {
+              const actief = reden.trim() === x;
+              return <button key={x} type='button' className={`rs-sjabloon${actief ? ' is-actief' : ''}`} aria-pressed={actief} onClick={() => setReden(x)} data-rs-sjabloon='1'>{x}</button>;
+            })}</span></div>
         ) : null}
         {statusFout ? <p className='tech-melding' role='alert' data-rs-statusfout='1'>{uk ? `Не вдалося отримати від сервера стан технічного простору${r.fout ? ` (${r.fout})` : ''}. Оновіть сторінку (Ctrl+F5); якщо не допоможе — увійдіть через hub.tarasevych.com.` : `De stand van de technische ruimte kwam niet van de server${r.fout ? ` (${r.fout})` : ''}. Vernieuw de pagina (Ctrl+F5); helpt dat niet, open dan via hub.tarasevych.com.`}</p> : null}
         {melding ? <p className={`tech-melding${melding.ok ? ' is-ok' : ''}`} role={melding.ok ? 'status' : 'alert'} data-rs-melding='1'>{melding.tekst}</p> : null}
