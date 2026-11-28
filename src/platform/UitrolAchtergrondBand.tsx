@@ -61,9 +61,12 @@ export default function UitrolAchtergrondBand() {
     );
   } else if (ghBezig) {
     soort = 'github';
-    pct = null;
-    titel = t(`Завантаження з GitHub (${ghBezig.tag || ghBezig.versie})`, `Ophalen uit GitHub (${ghBezig.tag || ghBezig.versie})`);
-    detail = (lang === 'uk' ? ghBezig.uk : ghBezig.nl) || t('Сервер завантажує й перевіряє випуск у фоні.', 'De server haalt de release op de achtergrond op en controleert die.');
+    pct = typeof ghBezig.pct === 'number' ? Math.max(0, Math.min(100, ghBezig.pct)) : null;
+    titel = t(`Завантаження з GitHub (${ghBezig.versie || ghBezig.tag})`, `Ophalen uit GitHub (${ghBezig.versie || ghBezig.tag})`);
+    const bytesTekst = ghBezig.totaalBytes && ghBezig.totaalBytes > 0
+      ? `${mb(ghBezig.ontvangenBytes || 0)} / ${mb(ghBezig.totaalBytes)} · `
+      : '';
+    detail = `${bytesTekst}${(lang === 'uk' ? ghBezig.uk : ghBezig.nl) || t('Сервер завантажує й перевіряє випуск у фоні.', 'De server haalt de release op de achtergrond op en controleert die.')}`;
   } else if (srvUpload) {
     soort = 'upload';
     pct = srvUpload.pct;

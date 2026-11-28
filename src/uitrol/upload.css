@@ -224,5 +224,20 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-vw-knoppen a:hover{text-decoration:underline}
 .ut-vw-tech>summary{cursor:pointer;font-size:.72rem;color:var(--ut-muted,inherit)}
 .ut-vw-tech code{display:block;font-size:.72rem;overflow-wrap:anywhere;margin-top:4px}
+/* Попередній показ визначеної останньої версії GitHub, спільна шкала поступу з таймером та чітке розмежування кнопок повторної спроби й нового пакета */
+.ut-gh-laatste-preview{display:grid;gap:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);font-size:.86rem}
+.ut-gh-laatste-info{display:grid;gap:5px;min-width:0}
+.ut-gh-laatste-badge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-weight:600;color:var(--ut-text)}
+.ut-gh-laatste-badge svg{width:15px;height:15px;color:var(--ut-info);flex:none}
+.ut-gh-laatste-badge b{padding:1px 8px;border-radius:999px;background:var(--ut-info-bg);color:var(--ut-info);font-size:.84rem}
+.ut-gh-laatste-status{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.84rem;color:var(--ut-muted)}
+.ut-gh-laatste-status svg{width:15px;height:15px;flex:none}
+.ut-gh-voortgang-blok{display:grid;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--ut-info);background:var(--ut-info-bg)}
+.ut-gh-voortgang-kop{display:flex;align-items:flex-start;gap:10px}
+.ut-gh-voortgang-kop>svg{width:20px;height:20px;color:var(--ut-info);flex:none;margin-top:2px}
+.ut-gh-voortgang-kop>div{display:grid;gap:3px;min-width:0;flex:1}
+.ut-hervat-keuze-rij{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px}
+.ut-laatste-archief-kaart{border-width:1.5px}
 /* Мобільний шар лишається в кінці файла · mobiele laag blijft onderaan */
-@media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}}
+@media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}.ut-hervat-keuze-rij{gap:10px}}
+

@@ -4,7 +4,7 @@
 // afgebroken poging; de reden van een afwijzing). «Спробувати знову» staat UIT met uitleg als na die poging een nieuwere release is
 // geïnstalleerd of als de poging ouder is dan de actieve versie (src/uitrol/geschiedenis-tijdlijn.ts). Mobiel: kaarten, tap ≥ 44 px.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { AlertTriangle, Archive, Bot, ChevronDown, ChevronLeft, ChevronRight, Globe, PlayCircle, RotateCcw, Search, Server, UserCheck } from 'lucide-react';
+import { AlertTriangle, Archive, Bot, ChevronDown, ChevronLeft, ChevronRight, FolderArchive, Globe, PlayCircle, RotateCcw, Search, Server, UserCheck } from 'lucide-react';
 import { api } from '../platform/client';
 import RunDetail from './RunDetail';
 import CommitTekst from './CommitTekst';
@@ -30,8 +30,12 @@ type Props = { lang: Lang; context: Record<string, unknown>; openId: string; onO
   /** UI-010 fase 2 (vlag uitrol-weergave-v2): groepen, deelnemers, herstelacties, filters op agent/model. */
   v2?: boolean; naarLog?: (runId: string) => void; naarDiagnose?: () => void; naarStroom?: (versie: string) => void };
 
-/** Manifest + uploader/goedkeurder van het voorstel achter een tijdlijnregel (run via voorstelId). */
-const voorstelVan = (it: TijdlijnItem, vs: readonly Voorstel[]): Voorstel | undefined => it.voorstel || (it.run?.voorstelId ? vs.find((v) => v.id === it.run!.voorstelId) : it.poging?.voorstelId ? vs.find((v) => v.id === it.poging!.voorstelId) : undefined);
+/** Manifest + uploader/goedkeurder van het voorstel achter een tijdlijnregel (run via voorstelId of versie). */
+const voorstelVan = (it: TijdlijnItem, vs: readonly Voorstel[]): Voorstel | undefined =>
+  it.voorstel
+  || (it.run?.voorstelId ? vs.find((v) => v.id === it.run!.voorstelId) : undefined)
+  || (it.poging?.voorstelId ? vs.find((v) => v.id === it.poging!.voorstelId) : undefined)
+  || (it.versie ? vs.find((v) => v.versie === it.versie && v.pakketAanwezig === true) || vs.find((v) => v.versie === it.versie) : undefined);
 const manifestVan = (v?: Voorstel): Manifest | null => ((v?.pakketMeta as { manifest?: Manifest | null } | null | undefined)?.manifest) || null;
 const hoofdDeelnemer = (v?: Voorstel): string => { const m = manifestVan(v); const ai = m?.deelnemers.find((d) => d.soort === 'ai'); return ai ? `${ai.naam}${ai.model?.id ? ` · ${ai.model.id}` : ''}` : m?.auteur || v?.pakketMeta?.agent || v?.pakketMeta?.auteur || ''; };
 
@@ -130,7 +134,7 @@ export default function Geschiedenis({ lang, context, openId, onOpenId, naarUplo
 
     {fout && <p className='ut-fout' role='alert'>{fout}</p>}
     <ol className='ut-tl' aria-label={tr(lang, 'Історія розгортань', 'Geschiedenis van uitrollen')} aria-busy={laadt} data-ut-tijdlijn={tijdlijn.length}>
-      {!v2 && tijdlijn.map((it) => <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} naarUpload={naarUpload} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />)}
+      {!v2 && tijdlijn.map((it) => { const v = voorstelVan(it, data?.voorstellen || []); return <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} naarUpload={naarUpload} voorstel={v} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />; })}
       {v2 && groepeer(tijdlijn).map((g) => {
         const regel = (it: TijdlijnItem) => { const v = voorstelVan(it, data?.voorstellen || []); return <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} naarUpload={naarUpload} v2 voorstel={v} hoofd={hoofdDeelnemer(v)} naarLog={naarLog} naarDiagnose={naarDiagnose} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />; };
         if (g.items.length === 1) return regel(g.items[0]);
@@ -165,11 +169,12 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
   // zodat het toetsenbord niet «verdwijnt» (vroeger: Esc sloot de la «Деталі розгортання» en focuste de sluitknop).
   const rij = useRef<HTMLButtonElement | null>(null);
   const opEsc = (e: ReactKeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onToggle(); window.setTimeout(() => rij.current?.focus(), 0); } };
+  const doelVoorstelId = it.voorstel?.id || it.run?.voorstelId || it.poging?.voorstelId || voorstel?.id || '';
   return <li className='ut-tl-item' data-tl-id={it.id} data-staat={it.staat} data-soort={it.soort} data-open={open || undefined}>
     <button ref={rij} type='button' className='ut-tl-rij' aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
       <span className='ut-tl-versie'><b className='ut-mono'>{it.versie || tr(lang, 'версія невідома', 'versie onbekend')}</b>
         {it.run?.commit && <small><CommitTekst lang={lang} commit={it.run.commit} kort /></small>}
-        {it.run?.pakket?.bewaard && <small className='ut-archief-merk' data-ut-archief-merk><Archive aria-hidden='true' />{tr(lang, 'архів', 'archief')}</small>}</span>
+        {(it.run?.pakket?.bewaard || voorstel?.pakketAanwezig) && <small className='ut-archief-merk' data-ut-archief-merk><Archive aria-hidden='true' />{tr(lang, 'архів', 'archief')}</small>}</span>
       <span className='ut-tl-staat'><i className='ut-badge' data-staat={it.staat === 'teruggedraaid' || it.staat === 'autoterug' ? 'afgebroken' : it.staat === 'afgewezen' || it.staat === 'verlopen' ? 'geweigerd' : it.staat} data-tl-staat={it.staat}>{tijdlijnStaatTekst(lang, it.staat)}</i></span>
       <span className='ut-tl-methode'>{it.soort === 'poging' ? (it.methode === 'browser' ? <><Globe aria-hidden='true' />{tr(lang, 'повідомлено браузером', 'door de browser gemeld')}</> : <><Server aria-hidden='true' />{tr(lang, 'виявлено сервером', 'door de server vastgesteld')}</>) : methodeTekst(lang, it.methode)}{wie && <small>{wie}</small>}</span>
       <span className='ut-tl-tijd'>{datum(lang, it.tijd)}{duur && <small>{duur}</small>}</span>
@@ -180,7 +185,7 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
       {it.soort === 'run' && it.run && <RunDetail lang={lang} context={context} runId={it.run.id} hoogte={360} naarStroom={naarStroom} />}
       {it.soort === 'poging' && it.poging && <PogingDetail lang={lang} p={it.poging} />}
       {v2 && <Betrokkenen lang={lang} it={it} v={voorstel} account={account} accounts={accounts} />}
-      {v2 && it.soort === 'poging' && it.poging && <Herstel lang={lang} acties={herstelActies(it.poging)} naarUpload={naarUpload ? (h) => naarUpload(h, it.poging?.voorstelId || '') : undefined} naarDiagnose={naarDiagnose} naarLog={naarLog && it.run ? () => naarLog(it.run!.id) : undefined} />}
+      {v2 && it.soort === 'poging' && it.poging && <Herstel lang={lang} acties={herstelActies(it.poging)} naarUpload={naarUpload ? (h) => naarUpload(h, doelVoorstelId) : undefined} naarDiagnose={naarDiagnose} naarLog={naarLog && it.run ? () => naarLog(it.run!.id) : undefined} />}
       {it.soort === 'voorstel' && it.voorstel && <dl className='ut-dl'>
         <dt>{tr(lang, 'Стан', 'Stand')}</dt><dd>{VOORSTEL_STATUS[it.voorstel.status] ? tr(lang, VOORSTEL_STATUS[it.voorstel.status][0], VOORSTEL_STATUS[it.voorstel.status][1]) : it.voorstel.status}{it.code ? ` · ${it.code}` : ''}</dd>
         <dt>{tr(lang, 'Підготував', 'Voorbereid door')}</dt><dd>{it.voorstel.voorbereider} · {datumLang(lang, it.voorstel.aangemaaktOp)}</dd>
@@ -193,10 +198,19 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
         <dt>{tr(lang, 'Розмір', 'Grootte')}</dt><dd>{mb(it.voorstel.bytes)}</dd>
         {it.voorstel.voorcontrole && <><dt>{tr(lang, 'Перевірка сайту', 'Voorcontrole')}</dt><dd><Voorcontrole lang={lang} v={it.voorstel.voorcontrole} /></dd></>}
       </dl>}
-      {MISLUKT_STATEN.has(it.staat) && naarUpload && !(v2 && it.soort === 'poging') && <div className='ut-tl-acties' data-tl-opnieuw={it.opnieuw.kan ? 'ja' : it.opnieuw.reden}>
-        <button type='button' className={`ut-knop${it.opnieuw.kan ? ' ut-knop-primair' : ''}`} disabled={!it.opnieuw.kan} aria-describedby={it.opnieuw.kan ? undefined : `${detailId}-waarom`} onClick={() => naarUpload(it.opnieuw.hervat, it.voorstel?.id || it.run?.voorstelId || it.poging?.voorstelId || '')}>
-          {it.opnieuw.hervat ? <><PlayCircle aria-hidden='true' />{tr(lang, 'Продовжити з місця зупинки', 'Hervatten waar het stopte')}</> : <><RotateCcw aria-hidden='true' />{tr(lang, 'Спробувати знову', 'Opnieuw proberen')}</>}
-        </button>
+      {MISLUKT_STATEN.has(it.staat) && naarUpload && !(v2 && it.soort === 'poging') && <div className='ut-tl-acties ut-hervat-keuze-rij' data-tl-opnieuw={it.opnieuw.kan ? 'ja' : it.opnieuw.reden}>
+        {it.opnieuw.hervat ? <>
+          <button type='button' className={`ut-knop${it.opnieuw.kan ? ' ut-knop-primair' : ''}`} data-ut-tl-hervat-archief disabled={!it.opnieuw.kan} aria-describedby={it.opnieuw.kan ? undefined : `${detailId}-waarom`} onClick={() => naarUpload(true, doelVoorstelId)} title={tr(lang, 'Використати вже завантажений на сервер архів без повторного завантаження', 'Het al op de server geladen archief gebruiken zonder opnieuw te uploaden')}>
+            <PlayCircle aria-hidden='true' />{tr(lang, `Спробувати знову з цим завантаженим архівом (${it.versie || 'без завантаження'})`, `Opnieuw proberen met dit geladen archief (${it.versie || 'zonder upload'})`)}
+          </button>
+          <button type='button' className='ut-knop' data-ut-tl-nieuw-pakket disabled={!it.opnieuw.kan} onClick={() => naarUpload(false, '')} title={tr(lang, 'Не брати збережений архів, а обрати новий пакет із пристрою чи GitHub', 'Het bewaarde archief niet gebruiken, maar een nieuw pakket kiezen vanaf apparaat of GitHub')}>
+            <FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}
+          </button>
+        </> : (
+          <button type='button' className={`ut-knop${it.opnieuw.kan ? ' ut-knop-primair' : ''}`} data-ut-tl-nieuw-pakket disabled={!it.opnieuw.kan} aria-describedby={it.opnieuw.kan ? undefined : `${detailId}-waarom`} onClick={() => naarUpload(false, doelVoorstelId)}>
+            <RotateCcw aria-hidden='true' />{tr(lang, 'Спробувати знову (обрати пакет)', 'Opnieuw proberen (pakket kiezen)')}
+          </button>
+        )}
         {!it.opnieuw.kan && it.opnieuw.reden && <p id={`${detailId}-waarom`} className='ut-tl-waarom'><AlertTriangle aria-hidden='true' /><span>{opnieuwRedenTekst(lang, it.opnieuw.reden)}</span></p>}
       </div>}
     </div>}

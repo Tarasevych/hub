@@ -91,7 +91,16 @@
     "src/bijlage-v2/bijlage-v2.css",
     "src/bijlage-weergave/weergave.css",
     "src/mail-mobiel-passend.css",
-    "src/mail/posta-vensters.css"
+    "src/mail/posta-vensters.css",
+    "backend/uitrol-github-ontvangen.ts",
+    "backend/uitrol-goedkeuring.ts",
+    "shared/uitrol-hervatten.ts",
+    "src/platform/UitrolAchtergrondBand.tsx",
+    "src/uitrol/upload.css",
+    "src/uitrol/GithubInstellingen.tsx",
+    "src/uitrol/geschiedenis-tijdlijn.ts",
+    "src/uitrol/Geschiedenis.tsx",
+    "src/BeheerUitrolWeergave.tsx"
   ],
   "werk": [
     {
@@ -317,6 +326,12 @@
       "uk": "Цілісні поля робочого столу й круглої кнопки налаштувань (.wb3-instellen-icoon) без обрізання навпіл (margin-inline: 0 у werkblad-maquette.css, scrollbar-gutter: auto на мобільному .canonical-workspace у mobiel-ux.css) та режим пропорційного зменшення й збільшення боксів .wbc-item на робочому столі WerkbladV3 (data-wb3=\"proportioneel\", stapProportioneel, schuifLagereBurenOmlaag, дії контекстного меню kleiner / groter / standaard-maat, minAfm.w від 140 px у werkblad-register.ts) із пропорційним масштабуванням внутрішнього вмісту inhoudSchaalVoor (zoom / --wb3-inhoud-schaal) без обрізання",
       "sinds": "SITE-001",
       "staat": "actief"
+    },
+    {
+      "id": "uitrol-github-laatste-voortgang-en-hervat-archief",
+      "uk": "Точне визначення останньої версії на GitHub за найбільшим номером YYYYMMDD-HHMMSS зі списку /releases?per_page=30 та /releases/latest (vindNieuwsteGithubRelease, haalLaatsteGithubReleaseInfo у backend/uitrol-github-ontvangen.ts та --latest у site-001-uitgave.yml), попередній показ визначеної останньої версії до натискання «Завантажити» (POST /api/owner/uitrol/github/laatste, .ut-gh-laatste-preview у Upload.tsx і GithubInstellingen.tsx), спільний крок 3 («Завантаження») покрокового майстра для пристрою та GitHub зі шкалою поступу % і МБ / МБ, живим таймером [data-ut-upload-timer], швидкістю МБ/с, кнопкою «Скасувати завантаження» (POST /api/owner/uitrol/github/annuleren) і кнопкою «Продовжити з місця зупинки» (HTTP Range: bytes=${bestaandeBytes}- по збереженому .deel-файлу з sha256BestandDeel), а також збереження останнього завантаженого на сервер архіву (laatstGeladenHervatbaarVoorstel у shared/uitrol-hervatten.ts, включно з VOORCONTROLE_MISLUKT / BASIS_VEROUDERD) і дві окремі кнопки з відступом .ut-hervat-keuze-rij («Спробувати знову з завантаженим архівом <versie> (без завантаження)» і «Обрати новий пакет»)",
+      "sinds": "SITE-001",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -488,6 +503,16 @@
         "Чотири кутові ручки зміни розміру (.wbc-greep) та три режими розкладки полотна («Потік», «Сітка», «Вільний») у WerkbladV3",
         "Чистий одиничний контур кнопки пошуку (.zk-trigger-mobiel) та поля пошуку (.zk-trigger) без подвійного тла на .canonical-account-anchor",
         "Кнопка-капсулка підменю розділів сторінки (.mq-anker-onderbalk) у верхньому рядку між кнопкою меню (☰) та кнопкою пошуку (🔍)"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Визначення й попередній показ останньої версії з GitHub до завантаження, спільна шкала поступу з таймером, скасуванням та продовженням з місця зупинки і дві окремі кнопки для повторної спроби з останнім завантаженим архівом без повторного завантаження та вибору нового пакета",
+      "uk": "Виправити визначення останньої версії випуску на GitHub за порожнього поля (щоб не підтягувався старий випуск), показувати визначену останню версію до натискання кнопки завантаження, використовувати спільний конвеєр завантаження зі шкалою поступу, таймером, скасуванням і продовженням з місця зупинки та додати можливість повторно спробувати з останньою вже завантаженою на сервер версією без повторного завантаження через дві окремі кнопки з відступом («Спробувати знову з завантаженим архівом» і «Обрати новий пакет»).",
+      "behouden": [
+        "Збереження обраного з пристрою архіву .tar.gz в IndexedDB (upload-indexeddb-herstel) та автоматичне продовження завантаження з пристрою по чанках",
+        "Перевірка походження TRACE-001, бази UITROL-BASIS та обов’язкове особисте підтвердження встановлення ключем доступу власника",
+        "Цілісні поля робочого столу й пропорційне масштабування боксів без обрізання вмісту в WerkbladV3"
       ]
     }
   ],

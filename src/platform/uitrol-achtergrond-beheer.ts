@@ -34,13 +34,48 @@ export type AchtergrondRun = {
   bijgewerkt: string;
 };
 
+export type AchtergrondGithubBezig = {
+  id: string;
+  repo: string;
+  tag: string;
+  versie: string;
+  assetNaam?: string;
+  ontvangenBytes?: number;
+  totaalBytes?: number;
+  pct?: number | null;
+  fase?: 'verbinden' | 'ophalen' | 'voorcontrole' | 'klaar' | 'geannuleerd' | 'fout' | string;
+  gestartOp?: string;
+  voorstelId?: string | null;
+  uk: string;
+  nl: string;
+  bijgewerktOp: string;
+};
+
+export type LaatsteGithubReleaseInfo = {
+  ok: boolean;
+  repo: string;
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  assetSha256: string;
+  gepubliceerdOp: string;
+  htmlUrl: string;
+  bepalingBron: 'expliciete-tag' | 'lijst-versie' | 'latest';
+  actieveVersie: string;
+  isNieuwerDanActief: boolean;
+  bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null;
+  hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null;
+};
+
 export type AchtergrondServerStand = {
   nu: string;
   actieveVersie: string;
   run: AchtergrondRun | null;
   goedgekeurd: Array<{ id: string; versie: string; beslistOp: string; beslistDoor: string }>;
   lopendeUploads: Array<{ id: string; versie: string; bytes: number; ontvangen: number; pct: number; voorbereider: string; bijgewerktOp: string }>;
-  githubBezig: Array<{ id: string; repo: string; tag: string; versie: string; uk: string; nl: string; bijgewerktOp: string }>;
+  githubBezig: AchtergrondGithubBezig[];
   wachtend: number;
   laatsteWachtendVersie: string;
 };
@@ -600,14 +635,43 @@ export async function voerLokaleUploadUit(params: {
 /** Запускає серверне фонове завантаження випуску з GitHub (триває на сервері навіть після переходу на інший піддомен). */
 export async function startGithubAchtergrondUpload(
   context: Record<string, unknown>,
-  invoer: { repo?: string; tag?: string },
+  invoer: { repo?: string; tag?: string; hervatOntvangstId?: string },
 ): Promise<{ ok: boolean; ontvangstId?: string; repo?: string; tag?: string }> {
   const res = await api.post('/api/owner/uitrol/github/ophalen', {
     ...context,
     repo: invoer.repo?.trim() || undefined,
     tag: invoer.tag?.trim() || undefined,
+    hervatOntvangstId: invoer.hervatOntvangstId?.trim() || undefined,
     achtergrond: true,
   });
   void verversServerAchtergrondStand();
   return res.data as { ok: boolean; ontvangstId?: string; repo?: string; tag?: string };
 }
+
+/** Отримує попередню інформацію про визначений останній (або вказаний за міткою) випуск на GitHub ДО початку завантаження. */
+export async function haalLaatsteGithubReleaseClient(
+  context: Record<string, unknown>,
+  invoer?: { repo?: string; tag?: string },
+): Promise<LaatsteGithubReleaseInfo> {
+  const res = await api.post('/api/owner/uitrol/github/laatste', {
+    ...context,
+    repo: invoer?.repo?.trim() || undefined,
+    tag: invoer?.tag?.trim() || undefined,
+  });
+  return res.data as LaatsteGithubReleaseInfo;
+}
+
+/** Скасовує (або призупиняє зі збереженням .deel для продовження з місця зупинки) активне завантаження з GitHub. */
+export async function annuleerGithubAchtergrondUpload(
+  context: Record<string, unknown>,
+  invoer?: { ontvangstId?: string; wisDeel?: boolean },
+): Promise<{ ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> }> {
+  const res = await api.post('/api/owner/uitrol/github/annuleren', {
+    ...context,
+    ontvangstId: invoer?.ontvangstId?.trim() || undefined,
+    wisDeel: invoer?.wisDeel === true,
+  });
+  void verversServerAchtergrondStand();
+  return res.data as { ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> };
+}
+

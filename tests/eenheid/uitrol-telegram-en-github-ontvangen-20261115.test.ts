@@ -569,6 +569,47 @@ export async function main(): Promise<number> {
     check('haalGithubReleaseOp: відхиляє інше сховище при налаштованому inst.repo (GITHUB_ONJUISTE_BRON)',
       verkeerdeBronErr === 'GITHUB_ONJUISTE_BRON');
 
+    const { haalLaatsteGithubReleaseInfo, annuleerGithubReleaseOp } = await import('../../backend/uitrol-github-ontvangen');
+    setUitrolGithubOntvangenDeps({
+      ghToken: async () => 'ghp_TestGeheimToken1234567890',
+      fetch: async (input) => {
+        const url = String(input);
+        if (url.includes('/releases/latest')) {
+          return new Response(JSON.stringify({
+            id: 100,
+            draft: false,
+            tag_name: 'uitrol-20261110-141448',
+            published_at: '2026-11-10T14:14:48Z',
+            assets: [{ id: 101, name: 'mijn-ruimte-20261110-141448.tar.gz', size: 1200, url: 'https://api.github.com/repos/Tarasevych/hub-test/releases/assets/101' }],
+          }), { status: 200 });
+        }
+        if (url.includes('/releases?per_page=')) {
+          return new Response(JSON.stringify([
+            {
+              id: 100,
+              draft: false,
+              tag_name: 'uitrol-20261110-141448',
+              published_at: '2026-11-10T14:14:48Z',
+              assets: [{ id: 101, name: 'mijn-ruimte-20261110-141448.tar.gz', size: 1200, url: 'https://api.github.com/repos/Tarasevych/hub-test/releases/assets/101' }],
+            },
+            {
+              id: 777,
+              draft: false,
+              tag_name: `uitrol-${v3}`,
+              published_at: '2026-11-15T03:00:00Z',
+              body: `sha256: \`${pak3.sha256}\``,
+              assets: [{ id: 501, name: `mijn-ruimte-${v3}.tar.gz`, size: pak3.bytes, url: 'https://api.github.com/repos/Tarasevych/hub-test/releases/assets/501' }],
+            },
+          ]), { status: 200 });
+        }
+        return new Response('Not found', { status: 404 });
+      },
+    });
+    const laatsteInfo = await haalLaatsteGithubReleaseInfo({ eigenaarId });
+    const annuleerLeeg = await annuleerGithubReleaseOp({ eigenaarId });
+    check('haalLaatsteGithubReleaseInfo + vindNieuwsteGithubRelease: обирає справді найновішу версію РРРРММДД-ГГХХСС зі списку випусків, навіть якщо /releases/latest на GitHub вказує на стару версію',
+      laatsteInfo.ok && laatsteInfo.versie === v3 && laatsteInfo.assetBytes === pak3.bytes && laatsteInfo.bepalingBron === 'lijst-versie' && annuleerLeeg.ok);
+
     // ---------------------------------------------------------------- 5. MCP-інструмент uitrol_github_ophalen у реєстрах
     const mcpTool = SITE_TOOL_BY_NAME.get('uitrol_github_ophalen');
     const mcpReq = mcpTool?.request({ repo: 'Tarasevych/hub', tag: 'uitrol-20261115-050000' });

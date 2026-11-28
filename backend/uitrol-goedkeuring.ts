@@ -606,6 +606,7 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
   if (!vc.resultaat.ok) {
     const foutLijst = vc.resultaat.controles.filter((c) => c.niveau === 'fout');
     await sys().query(`UPDATE app.uitrol_voorstellen SET voorcontrole = $2::jsonb, pakket_meta = $3::jsonb WHERE id = $1`, [row.id, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)]);
+    await copyFile(deel, pakketPad(row.id)).catch(() => undefined);
     await afbreken(row.id, 'VOORCONTROLE_MISLUKT');
     await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_voorcontrole_mislukt', 'denied', { voorstel: row.id, versie: row.versie, fouten: foutLijst.map((c) => c.id), voorbereider: grant.label });
     // UI-014: een geweigerd pakket (o.a. «versie niet nieuwer») gaf geen melding; nu wel, met de controles die faalden.
@@ -1410,12 +1411,20 @@ export async function achtergrondStand(eigenaarId: string) {
     `SELECT versie FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring' ORDER BY versie DESC LIMIT 20`,
   ).catch(() => ({ rows: [] as any[] }))).rows;
   const githubRows = (await sys().query(
-    `SELECT id, repo, tag, versie, status, samenvatting_uk, samenvatting_nl, bijgewerkt_op
+    `SELECT id, repo, tag, versie, asset_bytes, status, samenvatting_uk, samenvatting_nl, bijgewerkt_op
        FROM app.uitrol_github_ontvangen
       WHERE user_id = $1 AND status = 'ontvangen' AND bijgewerkt_op > now() - interval '30 minutes'
       ORDER BY bijgewerkt_op DESC LIMIT 3`,
     [eigenaarId],
   ).catch(() => ({ rows: [] as any[] }))).rows;
+
+  let actieveGhMap = new Map<string, { versie: string; ontvangenBytes: number; totaalBytes: number; pct: number; fase: string; gestartOp: number; assetNaam: string; voorstelId: string | null }>();
+  try {
+    const ghMod = await import('./uitrol-github-ontvangen');
+    for (const d of ghMod.leesActieveGithubDownloads(eigenaarId)) {
+      actieveGhMap.set(d.ontvangstId, d);
+    }
+  } catch { /* опційно */ }
 
   const run = live.run ? {
     id: live.run.id,
@@ -1453,15 +1462,26 @@ export async function achtergrondStand(eigenaarId: string) {
         bijgewerktOp: iso(r.bijgewerkt_op),
       };
     }),
-    githubBezig: githubRows.map((r) => ({
-      id: String(r.id),
-      repo: String(r.repo || ''),
-      tag: String(r.tag || ''),
-      versie: String(r.versie || ''),
-      uk: String(r.samenvatting_uk || ''),
-      nl: String(r.samenvatting_nl || ''),
-      bijgewerktOp: iso(r.bijgewerkt_op),
-    })),
+    githubBezig: githubRows.map((r) => {
+      const id = String(r.id);
+      const actief = actieveGhMap.get(id);
+      return {
+        id,
+        repo: String(r.repo || ''),
+        tag: String(r.tag || ''),
+        versie: actief?.versie || String(r.versie || ''),
+        assetNaam: actief?.assetNaam || '',
+        ontvangenBytes: actief?.ontvangenBytes ?? Number(r.asset_bytes || 0),
+        totaalBytes: actief?.totaalBytes ?? 0,
+        pct: actief ? actief.pct : null,
+        fase: actief?.fase || 'ophalen',
+        gestartOp: actief ? new Date(actief.gestartOp).toISOString() : iso(r.bijgewerkt_op),
+        voorstelId: actief?.voorstelId || null,
+        uk: String(r.samenvatting_uk || ''),
+        nl: String(r.samenvatting_nl || ''),
+        bijgewerktOp: iso(r.bijgewerkt_op),
+      };
+    }),
     wachtend: wachtRows.length,
     laatsteWachtendVersie: wachtRows[0] ? String(wachtRows[0].versie || '') : '',
   };

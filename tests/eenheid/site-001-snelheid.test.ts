@@ -364,6 +364,32 @@ export async function main(): Promise<number> {
       && canvasTsx.includes('data-wbc-actie="standaard-maat"')
       && canvasKernTs.includes('export function stapProportioneel(')
       && canvasKernTs.includes('export function schuifLagereBurenOmlaag('));
+
+    const ghOntvTs = await readFile(join(root, 'backend/uitrol-github-ontvangen.ts'), 'utf8');
+    const uploadTsx = await readFile(join(root, 'src/uitrol/Upload.tsx'), 'utf8');
+    const uploadCss = await readFile(join(root, 'src/uitrol/upload.css'), 'utf8');
+    const geschTsx = await readFile(join(root, 'src/uitrol/Geschiedenis.tsx'), 'utf8');
+    const beheerUitrolTsx = await readFile(join(root, 'src/BeheerUitrolWeergave.tsx'), 'utf8');
+    const hervatTs = await readFile(join(root, 'shared/uitrol-hervatten.ts'), 'utf8');
+    check('Отримання випуску з GitHub та повтор із завантаженим архівом (uitrol-github-ontvangen.ts / Upload.tsx / Geschiedenis.tsx / BeheerUitrolWeergave.tsx / uitrol-hervatten.ts): визначення найновішого випуску за номером версії РРРРММДД-ГГХХСС серед списку випусків (vindNieuwsteGithubRelease + haalLaatsteGithubReleaseInfo), показ визначеної останньої версії до завантаження (.ut-gh-laatste-preview), спільна шкала поступу з живим таймером (data-ut-upload-timer), кнопкою скасування (POST /api/owner/uitrol/github/annuleren), продовженням з місця зупинки через HTTP Range та дві чітко розрізнені кнопки («Спробувати знову з завантаженим архівом» і «Обрати новий пакет» з відступом .ut-hervat-keuze-rij)',
+      ghOntvTs.includes('export async function vindNieuwsteGithubRelease(')
+      && ghOntvTs.includes('export async function haalLaatsteGithubReleaseInfo(')
+      && ghOntvTs.includes('export async function annuleerGithubReleaseOp(')
+      && ghOntvTs.includes("headers.Range = `bytes=${bestaandeBytes}-`;")
+      && ghOntvTs.includes("'POST /api/owner/uitrol/github/laatste'")
+      && ghOntvTs.includes("'POST /api/owner/uitrol/github/annuleren'")
+      && uploadTsx.includes('data-ut-gh-laatste-preview')
+      && uploadTsx.includes('data-ut-gh-laatste-versie')
+      && uploadTsx.includes('data-ut-upload-timer')
+      && uploadTsx.includes('data-ut-gh-hervat-knop')
+      && uploadTsx.includes('data-ut-laatste-geladen-archief')
+      && uploadTsx.includes('data-ut-kies-nieuw-pakket-knop')
+      && uploadCss.includes('.ut-gh-laatste-preview{')
+      && uploadCss.includes('.ut-hervat-keuze-rij{display:flex;flex-wrap:wrap;align-items:center;gap:12px;')
+      && geschTsx.includes('data-ut-tl-hervat-archief')
+      && geschTsx.includes('data-ut-tl-nieuw-pakket')
+      && beheerUitrolTsx.includes('ut-hervat-keuze-rij')
+      && hervatTs.includes('export function laatstGeladenHervatbaarVoorstel'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
