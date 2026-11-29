@@ -475,6 +475,15 @@ export async function main(): Promise<number> {
       && cnc.includes('{active.expanded && active.explain ?')
       && cncCss.includes('border-radius:999px;')
       && cncCss.includes('grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important'));
+
+    const plaatsingCss = await readFile(join(root, 'src/plaatsing/plaatsing.css'), 'utf8');
+    const mailGeavZoekenCss = await readFile(join(root, 'src/mail-geavanceerd-zoeken.css'), 'utf8');
+    check('Вікно «Пошук і фільтри» та плаваюча кнопка створення листа (plaatsing.css / mail-geavanceerd-zoeken.css): під час розгортання поля «Пошук і фільтри» (.mail-advanced-search або .mail-search-filter-surface.open) кнопка «Написати» у стосі дій (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop="opstellen"]) ховається через visibility:hidden і не перекриває кнопки вікна пошуку на смартфоні чи комп’ютері, а спливні шари пошуку мають вищий z-index (462..465 > 460)',
+      plaatsingCss.includes("html body:has(.mail-advanced-search) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']")
+      && plaatsingCss.includes("html body:has(.mail-search-filter-surface.open) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']{visibility:hidden}")
+      && mailGeavZoekenCss.includes('.mail-search-filter-surface{position:fixed;z-index:462;')
+      && mailGeavZoekenCss.includes('.mail-advanced-search{position:fixed;z-index:465;')
+      && mailGeavZoekenCss.includes('.mail-live-search{position:absolute;z-index:464;'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
