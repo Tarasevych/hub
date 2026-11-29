@@ -63,6 +63,7 @@ import { useVlag } from './functievlag-lezen';
 import { leesMeldingWeergaveKeuze, useMeldingWeergaveKeuze } from './meldingen/weergave-keuze';
 import Merk from './merk/Merk';
 import { controleerUitgaandePostOpSubdomein, UITGAANDE_POST_COOKIE, UITGAANDE_POST_EVENT } from './mail/uitgaande-post-achtergrond';
+import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot } from './platform/uitrol-achtergrond-beheer';
 
 const naarMeldingSubdomein = (dienst: string): MeldingSubdomein => {
   const norm = dienst === 'identity' ? 'id' : dienst;
@@ -750,7 +751,24 @@ export default function CanonicalNotificationCenter(p: Props) {
     const alle = uniekOpId([...(p.serverItems || []), ...(p.techItems || [])]).filter((item) => !item.read);
     const unreadIds = new Set(alle.map((item) => item.id));
     if (serverKnown.current === null) { serverKnown.current = unreadIds; return; }
-    const added = alle.filter((item) => !serverKnown.current?.has(item.id) && vk(soortInfo(item.kind).type).tonen);
+    const uitrolSnap = getUitrolAchtergrondSnapshot().server;
+    const isVerouderdeUitrolWachtMelding = (item: CanonicalServerNotification): boolean => {
+      if (item.kind !== 'uitrol') return false;
+      const m = /(\d{8}-\d{6}).*(?:готовий до схвалення|чекає схвалення|klaar voor goedkeuring|wacht op goedkeuring)/i.exec(item.title || '');
+      if (!m) return false;
+      const v = m[1];
+      if (!uitrolSnap) return false;
+      if (uitrolSnap.actieveVersie && v <= uitrolSnap.actieveVersie) return true;
+      if (uitrolSnap.run && uitrolSnap.run.versie === v) return true;
+      if (uitrolSnap.goedgekeurd?.some((g) => g.versie === v)) return true;
+      return false;
+    };
+    for (const item of alle) {
+      if (isVerouderdeUitrolWachtMelding(item)) {
+        void propsRef.current.onReadServer?.(item.id);
+      }
+    }
+    const added = alle.filter((item) => !serverKnown.current?.has(item.id) && !isVerouderdeUitrolWachtMelding(item) && vk(soortInfo(item.kind).type).tonen);
     serverKnown.current = unreadIds;
     if (!added.length) return;
     // IDENTITEIT-015: тихі години — некритичні нові серверні сповіщення не спливають і не звучать, лише рахуються для підсумку.
@@ -778,6 +796,30 @@ export default function CanonicalNotificationCenter(p: Props) {
       playChime();
     }
   }, [[...(p.serverItems || []), ...(p.techItems || [])].map((item) => `${item.id}:${item.read ? 1 : 0}`).join('|')]);
+
+  // Якщо під час показу спливного сповіщення «готовий до схвалення / чекає схвалення» власник уже схвалив цей випуск і почалося встановлення — негайно прибираємо застаріле спливне сповіщення.
+  useEffect(() => {
+    const controleerActieveUitrolToast = () => {
+      const huidig = activeRef.current;
+      if (!huidig) return;
+      const m = /(\d{8}-\d{6}).*(?:готовий до схвалення|чекає схвалення|klaar voor goedkeuring|wacht op goedkeuring)/i.exec(huidig.text || '');
+      if (!m) return;
+      const v = m[1];
+      const srv = getUitrolAchtergrondSnapshot().server;
+      if (!srv) return;
+      if (
+        (srv.actieveVersie && v <= srv.actieveVersie) ||
+        (srv.run && srv.run.versie === v) ||
+        srv.goedgekeurd?.some((g) => g.versie === v)
+      ) {
+        const sid = huidig.serverId || (huidig.meldingId?.startsWith('s:') ? huidig.meldingId.slice(2) : '');
+        if (sid) void propsRef.current.onReadServer?.(sid);
+        dismissRef.current();
+      }
+    };
+    controleerActieveUitrolToast();
+    return abonneerUitrolAchtergrond(controleerActieveUitrolToast);
+  }, [active?.id]);
 
   useEffect(() => volgKader(() => setViewportRev((value) => value + 1)), []);
   useLayoutEffect(() => { setViewportRev((value) => value + 1); }, []);

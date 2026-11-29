@@ -749,10 +749,12 @@ async function afbreken(id: string, code: string) {
   await rm(`${pakketPad(id)}.deel`, { force: true });
   if (rows[0]) await wachtMeldingSluiten(rows[0].versie);
 }
-/** UITROL-001: «Оновлення X чекає схвалення» hoort weg zodra X niet meer wacht (geïnstalleerd, afgewezen, gestopt, mislukt, geannuleerd). */
-async function wachtMeldingSluiten(versie: unknown) {
+/** UITROL-001: «Оновлення X чекає схвалення» та «Випуск X із GitHub готовий до схвалення» hoort weg zodra X is goedgekeurd of niet meer wacht (goedgekeurd, geïnstalleerd, afgewezen, gestopt, mislukt, geannuleerd). */
+export async function wachtMeldingSluiten(versie: unknown) {
   const v = tekst(versie, 40);
-  if (v) await meldingenSluiten('uitrol', `${v} чекає схвалення`);
+  if (!v) return;
+  await meldingenSluiten('uitrol', `${v} чекає схвалення`);
+  await meldingenSluiten('uitrol', `Випуск ${v} із GitHub готовий до схвалення`);
 }
 export async function voorstelAnnuleren(onderwerpen: Onderwerp[], a: Record<string, unknown>) {
   const { row } = await eigenVoorstel(onderwerpen, a.id);
@@ -877,6 +879,12 @@ export async function synchroniseer() {
   await runsSynchroniseren();
   await rootUitkomstenOpnemen();
   await opruimenVoorstellen();
+  try {
+    const { rows: nietMeerWachtend } = await sys().query(
+      `SELECT DISTINCT versie FROM app.uitrol_voorstellen WHERE status IN ('goedgekeurd', 'geinstalleerd') AND bijgewerkt_op > now() - interval '24 hours' LIMIT 15`,
+    );
+    for (const r of nietMeerWachtend) await wachtMeldingSluiten(r.versie);
+  } catch { /* необов'язково */ }
   await sys().query(`DELETE FROM app.goedkeur_uitdagingen WHERE verloopt_ms < (extract(epoch FROM now()) * 1000)::bigint - 86400000`);
 }
 
@@ -1076,6 +1084,8 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
   ).catch(() => ({ rows: [] as Array<{ versie: string }> }));
   const omvatVersies = omvatRows.rows.map((x) => String(x.versie));
   await sys().query(`UPDATE app.uitrol_voorstellen SET status = 'goedgekeurd', beslist_op = now(), beslist_door = $2, bijgewerkt_op = now() WHERE id = $1`, [String(v.id), eigenaar.email || eigenaar.id]);
+  await wachtMeldingSluiten(v.versie);
+  for (const ov of omvatVersies) await wachtMeldingSluiten(ov);
   await auditeer(eigenaar.id, eigenaar.id, 'uitrol_voorstel_goedgekeurd', 'success', { voorstel: String(v.id), versie: String(v.versie), sha256: String(v.sha256), passkey: r.vingerafdruk.slice(0, 16), voorbereider: String(v.voorbereider_label), ...(omvatVersies.length ? { omvatVersies } : {}), ...(risicoVraag ? { rodeVlaggenBevestigd: (v.voorcontrole?.controles?.find((c: { id: string }) => c.id === 'risico')?.details?.length ?? 0) } : {}) });
   await passkeyGebruikVoorVingerafdruk(eigenaar.id, r.vingerafdruk, 'uitrol-goedkeuren', 'admin');
   await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(String(v.id), 'goedgekeurd', eigenaar.id)).catch(() => undefined);

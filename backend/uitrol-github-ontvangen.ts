@@ -1187,7 +1187,8 @@ export async function haalGithubReleaseOp(invoer: {
       if (String((err as { code?: string }).code) === '23505') {
         const bestRes = await sys().query(`SELECT id, status FROM app.uitrol_voorstellen WHERE versie = $1 ORDER BY aangemaakt_op DESC LIMIT 1`, [versie]).catch(() => ({ rows: [] as any[] }));
         const bestId = bestRes.rows[0] ? String(bestRes.rows[0].id) : null;
-        if (bestId) {
+        const bestStatus = bestRes.rows[0] ? String(bestRes.rows[0].status || '') : '';
+        if (bestId && bestStatus !== 'goedgekeurd' && bestStatus !== 'geinstalleerd') {
           await copyFile(tmpPad, pakketPad(bestId)).catch(() => undefined);
         }
         await bijwerk({
@@ -1243,13 +1244,22 @@ export async function haalGithubReleaseOp(invoer: {
       });
     }).catch(() => undefined);
 
-    await meld(
-      invoer.eigenaarId,
-      'uitrol',
-      `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`,
-      `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — відкрийте «Оновлення» й схваліть passkey. / ${repo}@${tag} ontvangen (${invoer.bron}). Voorcontrole geslaagd — open «Updates» en keur goed met uw passkey.`,
-      'https://admin.tarasevych.com/updates',
-    ).catch(() => undefined);
+    const actieveV = releaseInfo().versie || '';
+    const alVerder = (actieveV && versie <= actieveV) || Boolean(
+      (await sys().query(
+        `SELECT 1 FROM app.uitrol_runs WHERE versie = $1 AND staat IN ('bezig', 'klaar') LIMIT 1`,
+        [versie],
+      ).catch(() => ({ rows: [] as any[] }))).rows[0],
+    );
+    if (!alVerder) {
+      await meld(
+        invoer.eigenaarId,
+        'uitrol',
+        `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`,
+        `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — відкрийте «Оновлення» й схваліть passkey. / ${repo}@${tag} ontvangen (${invoer.bron}). Voorcontrole geslaagd — open «Updates» en keur goed met uw passkey.`,
+        'https://admin.tarasevych.com/updates',
+      ).catch(() => undefined);
+    }
 
     return {
       ok: true,

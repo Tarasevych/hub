@@ -484,6 +484,15 @@ export async function main(): Promise<number> {
       && mailGeavZoekenCss.includes('.mail-search-filter-surface{position:fixed;z-index:462;')
       && mailGeavZoekenCss.includes('.mail-advanced-search{position:fixed;z-index:465;')
       && mailGeavZoekenCss.includes('.mail-live-search{position:absolute;z-index:464;'));
+
+    const uitrolGoedkeuringTs = await readFile(join(root, 'backend/uitrol-goedkeuring.ts'), 'utf8');
+    check('Сповіщення розгортання з GitHub та пристрою (uitrol-goedkeuring.ts / uitrol-github-ontvangen.ts / CanoniekMeldingencentrum.tsx): wachtMeldingSluiten закриває і «чекає схвалення», і «Випуск X із GitHub готовий до схвалення» одразу під час схвалення ключем доступу (goedkeuren), синхронізації (synchroniseer) та завершення встановлення, а клієнтський центр сповіщень не показує спливне сповіщення «готовий до схвалення» для версії, що вже схвалена, встановлюється чи встановлена (isVerouderdeUitrolWachtMelding, controleerActieveUitrolToast)',
+      uitrolGoedkeuringTs.includes('await meldingenSluiten(\'uitrol\', `${v} чекає схвалення`);')
+      && uitrolGoedkeuringTs.includes('await meldingenSluiten(\'uitrol\', `Випуск ${v} із GitHub готовий до схвалення`);')
+      && uitrolGoedkeuringTs.includes('await wachtMeldingSluiten(v.versie);\n  for (const ov of omvatVersies) await wachtMeldingSluiten(ov);')
+      && ghOntvTs.includes("`SELECT 1 FROM app.uitrol_runs WHERE versie = $1 AND staat IN ('bezig', 'klaar') LIMIT 1`")
+      && cnc.includes('const isVerouderdeUitrolWachtMelding =')
+      && cnc.includes('const controleerActieveUitrolToast ='));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

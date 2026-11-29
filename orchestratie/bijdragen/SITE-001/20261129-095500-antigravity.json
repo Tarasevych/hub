@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-095500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T09:55:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Усунено перекриття спливного вікна «Пошук і фільтри» плаваючою кнопкою створення листа (+) на смартфоні та комп’ютері й усунено запізніле спливання сповіщення «Випуск … із GitHub готовий до схвалення» під час або після встановлення випуску поверх живої встановленої основи сервера 20261129-090802 @ 8821029d14f84dde4893db32ef50517b5968d323 (src/plaatsing/plaatsing.css, src/mail-geavanceerd-zoeken.css, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, src/CanoniekMeldingencentrum.tsx, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p37-zoek-filters-opstellen-voor.webp, docs/site-001/schermafdrukken/p37-zoek-filters-opstellen-na.webp, docs/site-001/schermafdrukken/p38-uitrol-wacht-melding-voor.webp, docs/site-001/schermafdrukken/p38-uitrol-wacht-melding-na.webp): 1) при відкритому спливному вікні «Пошук і фільтри» (.mail-advanced-search або .mail-search-filter-surface.open) плаваюча кнопка створення листа (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']) автоматично приховується через visibility:hidden, а z-index спливних шарів пошуку піднято до 462..465 вище за стос дій 460; 2) у wachtMeldingSluiten (backend/uitrol-goedkeuring.ts) додано закриття обох шаблонів заголовка («чекає схвалення» та «Випуск … із GitHub готовий до схвалення») одразу в момент схвалення ключем доступу (goedkeuren), під час synchroniseer() та після встановлення, а у CanoniekMeldingencentrum.tsx додано перевірку isVerouderdeUitrolWachtMelding та ефект controleerActieveUitrolToast із підпискою на abonneerUitrolAchtergrond, які миттєво позначають застаріле сповіщення прочитаним і прибирають тост, щойно випуск схвалено, він встановлюється або вже встановлений (сторож site-001-snelheid 50/50).",
+    "nl": "De overlapping van het pop-upvenster «Zoeken en filters» door de zwevende opstelknop (+) op smartphone en desktop verholpen en het vertraagd verschijnen van de melding «Release … uit GitHub klaar voor goedkeuring» tijdens of na de installatie opgelost boven op de live geinstalleerde serverbasis 20261129-090802 @ 8821029d14f84dde4893db32ef50517b5968d323 (src/plaatsing/plaatsing.css, src/mail-geavanceerd-zoeken.css, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, src/CanoniekMeldingencentrum.tsx, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p37-zoek-filters-opstellen-voor.webp, docs/site-001/schermafdrukken/p37-zoek-filters-opstellen-na.webp, docs/site-001/schermafdrukken/p38-uitrol-wacht-melding-voor.webp, docs/site-001/schermafdrukken/p38-uitrol-wacht-melding-na.webp): 1) bij een geopend venster «Zoeken en filters» (.mail-advanced-search of .mail-search-filter-surface.open) wordt de zwevende opstelknop (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']) automatisch verborgen via visibility:hidden en hebben de zoeklagen een hogere z-index (462..465 > 460); 2) in wachtMeldingSluiten (backend/uitrol-goedkeuring.ts) worden beide sjablonen («wacht op goedkeuring» en «Release … uit GitHub klaar voor goedkeuring») direct bij goedkeuring met de toegangssleutel (goedkeuren), tijdens synchroniseer() en na installatie gesloten, en in CanoniekMeldingencentrum.tsx voorkomen isVerouderdeUitrolWachtMelding en controleerActieveUitrolToast dat een verouderde wachtmelding boven op een lopende of voltooide installatie verschijnt (bewaker site-001-snelheid 50/50)."
+  },
+  "waarom": {
+    "uk": "При розгортанні поля «Пошук і фільтри» на смартфоні поверх нижніх кнопок вікна пошуку висіла плаваюча кнопка плюса (+), а сповіщення «Випуск … із GitHub готовий до схвалення» не закривалося функцією wachtMeldingSluiten і спливало із запізненням поверх уже активного встановлення (наприклад на 98%).",
+    "nl": "Bij het uitklappen van «Zoeken en filters» op de smartphone lag de zwevende plusknop (+) boven op de onderste knoppen van het zoekvenster, en de melding «Release … uit GitHub klaar voor goedkeuring» werd niet gesloten door wachtMeldingSluiten waardoor zij vertraagd boven op een al lopende installatie (bijv. bij 98%) verscheen."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "8821029d14f84dde4893db32ef50517b5968d323",
+    "5f7db3b44e76cac965eb11e6a9d88c41ed161e23",
+    "617eb19130373c864e5606c3fe96a1eacc943b84"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}
