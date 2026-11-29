@@ -129,7 +129,7 @@ export default function MailSnoozeControl({
       const minTop = viewportTop + 8;
       const maxTop = Math.max(minTop, viewportTop + viewportHeight - height - 8);
       const anchor = anchorRect;
-      const hasValidAnchor = Boolean(anchor && (anchor.width === undefined || anchor.right > anchor.left || anchor.bottom > anchor.top) && (anchor.right > 0 || anchor.bottom > 0));
+      const hasValidAnchor = Boolean(anchor && (anchor.right > anchor.left || anchor.bottom > anchor.top) && (anchor.right > 0 || anchor.bottom > 0));
       const left = hasValidAnchor && anchor ? Math.max(minLeft, Math.min(anchor.right - width, maxLeft)) : maxLeft;
       const below = hasValidAnchor && anchor ? anchor.bottom + 6 : minTop;
       const above = hasValidAnchor && anchor ? anchor.top - height - 6 : minTop;
