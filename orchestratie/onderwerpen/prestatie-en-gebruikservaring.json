@@ -332,6 +332,12 @@
       "uk": "Точне визначення останньої версії на GitHub за найбільшим номером YYYYMMDD-HHMMSS зі списку /releases?per_page=30 та /releases/latest (vindNieuwsteGithubRelease, haalLaatsteGithubReleaseInfo у backend/uitrol-github-ontvangen.ts та --latest у site-001-uitgave.yml), попередній показ визначеної останньої версії до натискання «Завантажити» (POST /api/owner/uitrol/github/laatste, .ut-gh-laatste-preview у Upload.tsx і GithubInstellingen.tsx), спільний крок 3 («Завантаження») покрокового майстра для пристрою та GitHub зі шкалою поступу % і МБ / МБ, живим таймером [data-ut-upload-timer], швидкістю МБ/с, кнопкою «Скасувати завантаження» (POST /api/owner/uitrol/github/annuleren) і кнопкою «Продовжити з місця зупинки» (HTTP Range: bytes=${bestaandeBytes}- по збереженому .deel-файлу з sha256BestandDeel), а також збереження останнього завантаженого на сервер архіву (laatstGeladenHervatbaarVoorstel у shared/uitrol-hervatten.ts, включно з VOORCONTROLE_MISLUKT / BASIS_VEROUDERD) і дві окремі кнопки з відступом .ut-hervat-keuze-rij («Спробувати знову з завантаженим архівом <versie> (без завантаження)» і «Обрати новий пакет»)",
       "sinds": "SITE-001",
       "staat": "actief"
+    },
+    {
+      "id": "mail-uitstel-kalender-en-gebeurtenis-isolatie",
+      "uk": "Стійке вікно відкладення листів та вбудований інтерактивний календар місяця без самовільного закриття (src/MailUitstelBediening.tsx, src/mail-uitstel-bediening.css, src/MailLezerWerkbalk.tsx, src/MailPlanningMenu.tsx): повне прибирання таймера закриття за відведенням вказівника onPointerLeave -> scheduleHoverClose (140 мс), повна ізоляція спливання подій React-порталу createPortal (stopBubble на onClick, onMouseDown, onMouseUp, onPointerDown, onPointerUp, onTouchStart, onTouchEnd, onContextMenu, onKeyDown), вбудований інтерактивний календар місяця (.mail-snooze-cal-grid із перемиканням місяців ‹ / › та вибором дня в один дотик), швидкі чипи часу (07:00, 09:00, 13:00, 18:00, 20:00), синхронізовані поля дати й часу з охоронцем nativePickerGuardUntilRef, розширена ширина 312 px та z-index: 760 вище панелі додаткових дій ⋮ і шапки читача",
+      "sinds": "SITE-001",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -514,10 +520,20 @@
         "Перевірка походження TRACE-001, бази UITROL-BASIS та обов’язкове особисте підтвердження встановлення ключем доступу власника",
         "Цілісні поля робочого столу й пропорційне масштабування боксів без обрізання вмісту в WerkbladV3"
       ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Усунення самовільного закриття вікна відкладення листів та сусідніх шарів при натисканні на календар",
+      "uk": "Виправити процес відкладення листів, у якому після відкриття меню «Відкласти» та спроби відкрити календар вибору дати й часу процес автоматично закривається і тягне за собою закриття інших шарів, щоб користувач міг вільно обрати дату в календарі й час та завершити відкладення.",
+      "behouden": [
+        "Швидкі варіанти відкладення («Завтра», «Через 3 дні», «На наступний тиждень», «На наступні вихідні») та кнопка «Скасувати відкладення»",
+        "Виклик відкладення як зі списку листів (MailRijSnelleActies), так і з верхньої/нижньої панелі та меню ⋮ відкритого листа (MailLezerWerkbalk)",
+        "Меню відкладеного відправлення «Надіслати пізніше» (MailPlanningMenu) у редакторі листів"
+      ]
     }
   ],
   "open": [
     "Подальше винесення інтерфейсу швидких налаштувань (MailSnelleInstellingen) та локального перегляду вкладених файлів із основного ядра GoogleMailWerkruimte.tsx за потреби подальшого зменшення нижче 500 кБ."
   ],
-  "bijgewerkt": "2026-11-28"
+  "bijgewerkt": "2026-11-29"
 }

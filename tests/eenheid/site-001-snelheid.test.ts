@@ -390,9 +390,28 @@ export async function main(): Promise<number> {
       && geschTsx.includes('data-ut-tl-nieuw-pakket')
       && beheerUitrolTsx.includes('ut-hervat-keuze-rij')
       && hervatTs.includes('export function laatstGeladenHervatbaarVoorstel'));
+
+    const uitstelTsx = await readFile(join(root, 'src/MailUitstelBediening.tsx'), 'utf8');
+    const uitstelCss = await readFile(join(root, 'src/mail-uitstel-bediening.css'), 'utf8');
+    const lezerWerkbalkTsx = await readFile(join(root, 'src/MailLezerWerkbalk.tsx'), 'utf8');
+    const planningTsx = await readFile(join(root, 'src/MailPlanningMenu.tsx'), 'utf8');
+    check('Вікно відкладення листів та вибір дати в календарі (MailUitstelBediening.tsx / mail-uitstel-bediening.css / MailLezerWerkbalk.tsx / MailPlanningMenu.tsx): повна відсутність автоматичного закриття за onPointerLeave/scheduleHoverClose, ізоляція спливання подій stopBubble на порталі .mail-snooze-popover, вбудований інтерактивний календар місяця (data-mail-snooze-calendar, .mail-snooze-cal-grid, .mail-snooze-time-chips), z-index: 760 вище панелі додаткових дій ⋮ і шапки читача та збереження відкритого стану при роботі з полями дати й часу',
+      !uitstelTsx.includes('scheduleHoverClose')
+      && !uitstelTsx.includes('onPointerLeave')
+      && uitstelTsx.includes("data-mail-snooze-calendar='true'")
+      && uitstelTsx.includes("className='mail-snooze-cal-grid'")
+      && uitstelTsx.includes("className='mail-snooze-time-chips'")
+      && uitstelTsx.includes('onClick={stopBubble}')
+      && uitstelTsx.includes('onMouseDown={stopBubble}')
+      && uitstelTsx.includes('onPointerDown={stopBubble}')
+      && uitstelCss.includes('.mail-snooze-popover{z-index:760;')
+      && uitstelCss.includes('.mail-snooze-popover.is-custom-open{width:min(312px,calc(100dvw - 16px))}')
+      && lezerWerkbalkTsx.includes("event.target.closest('.mail-snooze-popover')")
+      && planningTsx.includes('pickerGuardUntilRef'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
   return einde();
 }
+
 
