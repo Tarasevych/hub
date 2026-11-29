@@ -1,4 +1,4 @@
-// UPD-010 + SITE-001 (P43): глобальний плаваючий компактний індикатор фонового завантаження та встановлення оновлень.
+// UPD-010 + SITE-001 (P43): глобальний рухомий компактний індикатор фонового завантаження та встановлення оновлень.
 // Працює у власному корені React (src/main.tsx) на всіх піддоменах (hub, mail, admin, ai тощо),
 // тому процес оновлення не зникає при переході на іншу вкладку або інший піддомен.
 // Можливості P43:
@@ -163,13 +163,20 @@ export default function UitrolAchtergrondBand() {
   } else if (ghBezig) {
     soort = 'github';
     pct = typeof ghBezig.pct === 'number' ? Math.max(0, Math.min(100, ghBezig.pct)) : null;
-    titel = t(`Завантаження з GitHub (${ghBezig.versie || ghBezig.tag})`, `Ophalen uit GitHub (${ghBezig.versie || ghBezig.tag})`);
-    kortTitel = t(`GitHub ${ghBezig.versie || ghBezig.tag}`, `GitHub ${ghBezig.versie || ghBezig.tag}`);
+    const isVoorcontrole = ghBezig.fase === 'voorcontrole' || ghBezig.fase === 'klaar' || pct === 100;
+    titel = isVoorcontrole
+      ? t(`Перевірка сайту (${ghBezig.versie || ghBezig.tag})`, `Voorcontrole (${ghBezig.versie || ghBezig.tag})`)
+      : t(`Завантаження з GitHub (${ghBezig.versie || ghBezig.tag})`, `Ophalen uit GitHub (${ghBezig.versie || ghBezig.tag})`);
+    kortTitel = isVoorcontrole
+      ? t(`Перевірка ${ghBezig.versie || ghBezig.tag}`, `Controle ${ghBezig.versie || ghBezig.tag}`)
+      : t(`GitHub ${ghBezig.versie || ghBezig.tag}`, `GitHub ${ghBezig.versie || ghBezig.tag}`);
     const bytesTekst = ghBezig.totaalBytes && ghBezig.totaalBytes > 0
       ? `${mb(ghBezig.ontvangenBytes || 0)} / ${mb(ghBezig.totaalBytes)} · `
       : '';
-    detail = `${bytesTekst}${(lang === 'uk' ? ghBezig.uk : ghBezig.nl) || t('Сервер завантажує й перевіряє випуск у фоні.', 'De server haalt de release op de achtergrond op en controleert die.')}`;
-    kanEchtAnnuleren = true;
+    const liveSub = (lang === 'uk' ? (ghBezig.substapUk || ghBezig.uk) : (ghBezig.substapNl || ghBezig.nl))
+      || t('Сервер завантажує й перевіряє випуск у фоні.', 'De server haalt de release op de achtergrond op en controleert die.');
+    detail = `${bytesTekst}${liveSub}`;
+    kanEchtAnnuleren = !isVoorcontrole;
   } else if (srvUpload) {
     soort = 'upload';
     pct = srvUpload.pct;

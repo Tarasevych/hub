@@ -23,7 +23,7 @@ import Vereisten from './Vereisten';
 import { commitWeergave } from '../../shared/bron-commit';
 import { herkenBestand, type Pictogram, type Soort } from './bestandssoort';
 import { hervatKandidaat, hervatUitleg, hervatbareVoorstellen, laatstGeladenHervatbaarVoorstel, stapUitUitkomst } from '../../shared/uitrol-hervatten';
-import { annuleerGithubAchtergrondUpload, bepaalGithubVersieActieStaat, haalLaatsteGithubReleaseClient, meldLokaleUploadVoortgang, startGithubAchtergrondUpload, useUitrolAchtergrond, verversServerAchtergrondStand, wisLokaleUpload, zetLokaalDeel, type GithubReleaseOverzichtItem, type LaatsteGithubReleaseInfo } from '../platform/uitrol-achtergrond-beheer';
+import { annuleerGithubAchtergrondUpload, bepaalGithubOvergangStaat, bepaalGithubVersieActieStaat, haalLaatsteGithubReleaseClient, meldLokaleUploadVoortgang, startGithubAchtergrondUpload, useUitrolAchtergrond, verversServerAchtergrondStand, wisLokaleUpload, zetLokaalDeel, type GithubReleaseOverzichtItem, type LaatsteGithubReleaseInfo } from '../platform/uitrol-achtergrond-beheer';
 import { bewaarUploadConcept, leesUploadConcept, wisUploadConcept } from './upload-herstel-db';
 import { datum, duur, lopendTekst, mb, tr, VOORSTEL_STATUS, type Flow, type Lang, type LopendeInstallatie, type Overzicht, type Voorstel, type VoorcontroleUit } from './types';
 import './upload.css';
@@ -114,6 +114,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const [ghBlokkadeUitleg, setGhBlokkadeUitleg] = useState(false);
   const [ghBevestigAnnuleer, setGhBevestigAnnuleer] = useState(false);
   const [ghAnnuleerSec, setGhAnnuleerSec] = useState(5);
+  // Крок P46: живий перехідний стан між стартом/завершенням завантаження з GitHub та появою картки схвалення (щоб екран ніколи не завмирав у сірому стані).
+  const [ghOvergangVersie, setGhOvergangVersie] = useState('');
   const [klokNu, setKlokNu] = useState(() => Date.now());
   const [uploadStartMs, setUploadStartMs] = useState<number | null>(null);
   // UPD-012: плашка про відновлення обраного архіву з IndexedDB після вивантаження вкладки оглядачем.
@@ -143,6 +145,12 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
 
   const nieuw = useMemo(() => data.voorstellen.find((v) => v.id === nieuwId), [data.voorstellen, nieuwId]);
   const ghBezig = achtergrond.server?.githubBezig?.[0] || null;
+  const ghOvergang = useMemo(() => bepaalGithubOvergangStaat({
+    busyGhStart: busy === 'gh-achtergrond',
+    ghBezig,
+    overgangVersie: ghOvergangVersie,
+    doelVersie: ghTag.trim() || ghLaatste?.versie || '',
+  }), [busy, ghBezig, ghOvergangVersie, ghTag, ghLaatste?.versie]);
   // SEC-PAKKET-001: rode vlaggen vragen een eigen bevestiging vóór de passkey (червоні прапорці — окреме підтвердження).
   const vlaggenNieuw = rodeVlaggen(nieuw?.voorcontrole);
   const [rvBevestigd, setRvBevestigd] = useState('');
@@ -157,7 +165,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const grootte = hervatMeta?.bytes ?? bestand?.size ?? 0;
 
   // Живий секундний таймер під час завантаження з пристрою або з GitHub
-  const heeftActieveOverdracht = Boolean(voortgang !== null || ghBezig || busy === 'pakket' || busy === 'gh-achtergrond');
+  const heeftActieveOverdracht = Boolean(voortgang !== null || ghBezig || ghOvergang.actief || busy === 'pakket' || busy === 'gh-achtergrond');
   useEffect(() => {
     if (!heeftActieveOverdracht) return undefined;
     setKlokNu(Date.now());
@@ -215,30 +223,48 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghTag]);
 
-  // Швидке опитування (кожні 1.2 с) під час активного завантаження з GitHub та автоматичний перехід до кроку 4 (Схвалення) після завершення
+  // Швидке опитування (кожні 700 мс) під час активного завантаження/перевірки з GitHub та безперервний перехід до кроку 4 (Схвалення) без паузи
   const vorigGhBezigVersie = useRef<string>('');
   useEffect(() => {
     if (ghBezig) {
-      vorigGhBezigVersie.current = ghBezig.versie || ghBezig.tag || '';
+      const actV = ghBezig.versie || ghBezig.tag || '';
+      vorigGhBezigVersie.current = actV;
+      if (actV && ghOvergangVersie !== actV) {
+        setGhOvergangVersie(actV);
+      }
       const t = window.setInterval(() => {
         void verversServerAchtergrondStand();
-      }, 1200);
+      }, 700);
       return () => window.clearInterval(t);
     }
     if (vorigGhBezigVersie.current) {
       const doelVersie = vorigGhBezigVersie.current;
       vorigGhBezigVersie.current = '';
-      void laden().then(() => {
-        void verversGhLaatste();
-      });
-      const wachtVoorstel = data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' && (!doelVersie || v.versie === doelVersie || doelVersie.includes(v.versie)));
-      if (wachtVoorstel && !nieuwId) {
+      setGhOvergangVersie(doelVersie);
+      void laden()
+        .then(() => verversGhLaatste())
+        .finally(() => {
+          window.setTimeout(() => setGhOvergangVersie(''), 600);
+        });
+    }
+    return undefined;
+  }, [ghBezig, ghOvergangVersie, laden, verversGhLaatste]);
+
+  // Коли під час або одразу після ghOvergangVersie у списку пропозицій з'являється нова пропозиція 'wacht-op-goedkeuring' — миттєво відкриваємо її для схвалення
+  useEffect(() => {
+    if (!ghOvergangVersie && !vorigGhBezigVersie.current) return;
+    const doelV = ghOvergangVersie || vorigGhBezigVersie.current;
+    const wachtVoorstel = data.voorstellen.find(
+      (v) => v.status === 'wacht-op-goedkeuring' && (!doelV || v.versie === doelV || doelV.includes(v.versie)),
+    );
+    if (wachtVoorstel) {
+      if (nieuwId !== wachtVoorstel.id) {
         setNieuwId(wachtVoorstel.id);
         onNieuwId(wachtVoorstel.id);
       }
+      setGhOvergangVersie('');
     }
-    return undefined;
-  }, [ghBezig, data.voorstellen, laden, nieuwId, onNieuwId, setNieuwId, verversGhLaatste]);
+  }, [data.voorstellen, ghOvergangVersie, nieuwId, onNieuwId, setNieuwId]);
 
   // Problemen: wat tar-lezen vond + «niet nieuwer dan de actieve versie» vóórdat het pakket als voorstel op de server staat.
   // Zodra dit pakket zelf al als voorstel op de server staat (`nieuw`, of een zojuist geïnstalleerd voorstel met dezelfde sha256),
@@ -260,7 +286,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const zichtbareProblemen = problemen.filter((p) => p !== 'VEREISTEN_NIET_VOLDAAN');
 
   const actief: StapId = nieuw ? (nieuw.status === 'wacht-op-goedkeuring' ? 'goedkeuren' : 'installeren')
-    : ghBezig || ghAfgebrokenDeel ? 'upload'
+    : ghBezig || ghOvergang.actief || ghAfgebrokenDeel ? 'upload'
     : !bestand || !soort || !soort.ok ? 'bestand'
     : bezigLezen || !analyse || problemen.length || vereistenWachten ? 'controle'
     : 'upload';
@@ -501,16 +527,27 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     } finally { lopend.current = null; setUploadStartMs(null); zetLokaalDeel({ bezigUpload: false }); meldLokaleUploadVoortgang(null); }
   }).finally(() => setVoortgang(null)); };
 
-  const githubAchtergrondOphalen = (hervatOntvangstId?: string, explicieteTag?: string) => { void doe('gh-achtergrond', async () => {
+  const githubAchtergrondOphalen = (hervatOntvangstId?: string, explicieteTag?: string) => {
     const gekozenTag = (explicieteTag ?? ghTag).trim() || (ghLaatste?.tag || undefined);
+    const doelV = gekozenTag || ghLaatste?.versie || '';
+    if (doelV) setGhOvergangVersie(doelV);
     setUploadStartMs(Date.now());
     setGhAfgebrokenDeel(null);
-    const r = await startGithubAchtergrondUpload(context, { tag: gekozenTag, hervatOntvangstId });
-    setGhTag('');
-    return tr(lang, `Завантаження випуску ${r.tag || ghLaatste?.versie || 'останнього'} із GitHub запущено. Поступ, таймер і кнопка скасування відображаються нижче на спільній шкалі.`, `Ophalen van release ${r.tag || ghLaatste?.versie || 'nieuwste'} uit GitHub is gestart. Voortgang, timer en annuleerknop staan hieronder op de gedeelde balk.`);
-  }); };
+    void doe('gh-achtergrond', async () => {
+      try {
+        const r = await startGithubAchtergrondUpload(context, { tag: gekozenTag, hervatOntvangstId });
+        if (r.tag && r.tag !== 'latest') setGhOvergangVersie(r.tag);
+        setGhTag('');
+        return tr(lang, `Завантаження випуску ${r.tag || ghLaatste?.versie || 'останнього'} із GitHub запущено. Поступ, таймер і кнопка скасування відображаються нижче на спільній шкалі.`, `Ophalen van release ${r.tag || ghLaatste?.versie || 'nieuwste'} uit GitHub is gestart. Voortgang, timer en annuleerknop staan hieronder op de gedeelde balk.`);
+      } catch (e) {
+        setGhOvergangVersie('');
+        throw e;
+      }
+    });
+  };
 
   const githubAnnuleren = (ontvangstId?: string, wisDeel = false) => { void doe('gh-annuleer', async () => {
+    setGhOvergangVersie('');
     const r = await annuleerGithubAchtergrondUpload(context, { ontvangstId, wisDeel });
     const item = r.geannuleerd?.[0];
     if (!wisDeel && item && item.ontvangenBytes > 0) {
@@ -567,15 +604,25 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
 
   // ---- stand naar boven (de vier fasen bovenaan beginnen opnieuw voor dit bestand of GitHub-ontvangst)
   useEffect(() => {
-    const versie = ghBezig?.versie || ghBezig?.tag || analyse?.info.versie || '';
-    if (ghBezig) {
-      const ghPct = typeof ghBezig.pct === 'number' ? ghBezig.pct : null;
-      onFlow({ fase: 'voorbereiding', versie, stap: ghBezig.fase === 'voorcontrole' ? 'controle' : 'upload', stand: 'bezig', detail: ghPct !== null ? `${tr(lang, 'завантаження з GitHub', 'GitHub-upload')} ${ghPct}%` : tr(lang, 'завантаження з GitHub…', 'ophalen uit GitHub…') });
-    } else if (!bestand || !soort?.ok) onFlow({ fase: 'leeg', versie: '', detail: '' });
-    else if (actief === 'goedkeuren') onFlow({ fase: 'goedkeuring', versie: nieuw?.versie || versie, detail: '', stap: 'goedkeuring', stand: 'bezig' });
-    else if (actief === 'installeren') onFlow({ fase: 'leeg', versie: nieuw?.versie || versie, detail: '' });
-    else onFlow({ fase: 'voorbereiding', versie, stap: actief === 'controle' ? 'vereisten' : voortgang === 100 ? 'controle' : 'upload', stand: problemen.length || (serverCheck && !serverCheck.ok) ? 'fout' : bezigLezen || vereistenBezig || voortgang !== null ? 'bezig' : 'wacht', detail: voortgang !== null ? `${tr(lang, 'завантаження', 'upload')} ${voortgang}%` : actief === 'controle' ? tr(lang, 'перевіряю вміст пакета', 'inhoud van het pakket controleren') : actief === 'upload' ? (hervatArchief ? tr(lang, 'архів уже на сервері — завантажувати не треба', 'archief al op de server — geen upload nodig') : tr(lang, 'готово до завантаження', 'klaar om te uploaden')) : '' });
-  }, [ghBezig, bestand, soort, analyse, actief, nieuw?.versie, voortgang, lang, onFlow, problemen.length, serverCheck, bezigLezen, vereistenBezig, hervatArchief]);
+    const versie = ghOvergang.versie || ghBezig?.versie || ghBezig?.tag || analyse?.info.versie || '';
+    if (actief === 'goedkeuren') {
+      onFlow({ fase: 'goedkeuring', versie: nieuw?.versie || versie, detail: '', stap: 'goedkeuring', stand: 'bezig' });
+    } else if (actief === 'installeren') {
+      onFlow({ fase: 'leeg', versie: nieuw?.versie || versie, detail: '' });
+    } else if (ghOvergang.actief) {
+      onFlow({
+        fase: 'voorbereiding',
+        versie,
+        stap: ghOvergang.knoop,
+        stand: 'bezig',
+        detail: lang === 'uk' ? ghOvergang.detailUk : ghOvergang.detailNl,
+      });
+    } else if (!bestand || !soort?.ok) {
+      onFlow({ fase: 'leeg', versie: '', detail: '' });
+    } else {
+      onFlow({ fase: 'voorbereiding', versie, stap: actief === 'controle' ? 'vereisten' : voortgang === 100 ? 'controle' : 'upload', stand: problemen.length || (serverCheck && !serverCheck.ok) ? 'fout' : bezigLezen || vereistenBezig || voortgang !== null ? 'bezig' : 'wacht', detail: voortgang !== null ? `${tr(lang, 'завантаження', 'upload')} ${voortgang}%` : actief === 'controle' ? tr(lang, 'перевіряю вміст пакета', 'inhoud van het pakket controleren') : actief === 'upload' ? (hervatArchief ? tr(lang, 'архів уже на сервері — завантажувати не треба', 'archief al op de server — geen upload nodig') : tr(lang, 'готово до завантаження', 'klaar om te uploaden')) : '' });
+    }
+  }, [ghOvergang, ghBezig, bestand, soort, analyse, actief, nieuw?.versie, voortgang, lang, onFlow, problemen.length, serverCheck, bezigLezen, vereistenBezig, hervatArchief]);
 
   // ---- naar de volgende stap scrollen, de hoofdknop markeren en focus geven
   useEffect(() => {
@@ -707,7 +754,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
           hoogsteVersie,
           pakketAanwezigOpServer: pakketOpServer,
         });
-        const isLopendGh = Boolean(busy === 'gh-achtergrond' || ghBezig);
+        const isLopendGh = Boolean(busy === 'gh-achtergrond' || ghBezig || ghOvergang.actief);
         const tussenAantal = uitgavenLijst.filter((u) => u.rol === 'tussen').length;
 
         const rolLabel = (rol: GithubReleaseOverzichtItem['rol']) =>
@@ -870,7 +917,11 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                         data-ut-gh-bezig-rand='1'
                       >
                         <Loader2 aria-hidden='true' className='ut-draai' />
-                        <span>{tr(lang, `Завантажується ${ghBezig?.versie || doelVersie}…`, `Bezig met ophalen van ${ghBezig?.versie || doelVersie}…`)}</span>
+                        <span>
+                          {ghOvergang.knoop === 'controle'
+                            ? tr(lang, `Перевірка сайту ${ghOvergang.versie || doelVersie} (100%)…`, `Voorcontrole ${ghOvergang.versie || doelVersie} (100%)…`)
+                            : tr(lang, `Завантажується ${ghBezig?.versie || ghOvergang.versie || doelVersie}…`, `Bezig met ophalen van ${ghBezig?.versie || ghOvergang.versie || doelVersie}…`)}
+                        </span>
                       </button>
 
                       {!ghBevestigAnnuleer ? (
@@ -1074,29 +1125,34 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     </section>}
 
     {/* 3. Завантаження (спільний етап для пакета з пристрою та випуску з GitHub) */}
-    {((bestand && soort?.ok && analyse && !problemen.length && !vereistenWachten) || ghBezig || ghAfgebrokenDeel) && <section className='ut-wiz-stap' ref={(el) => { refs.current.upload = el; }} data-stap='upload' data-stand={stapStand(2)} data-puls={puls === 'upload' || undefined}>
+    {((bestand && soort?.ok && analyse && !problemen.length && !vereistenWachten) || ghBezig || ghOvergang.actief || ghAfgebrokenDeel) && <section className='ut-wiz-stap' ref={(el) => { refs.current.upload = el; }} data-stap='upload' data-stand={stapStand(2)} data-puls={puls === 'upload' || undefined}>
       {stapKop(2)}
-      {/* Охайна картка поступу завантаження з GitHub: переливна шкала, відсотки, МБ завантажено / всього, швидкість, залишок часу та компактний червоний хрестик із двокроковим підтвердженням */}
-      {(ghBezig || ghAfgebrokenDeel) && (() => {
-        const isActief = Boolean(ghBezig);
+      {/* Охайна картка поступу завантаження з GitHub: переливна шкала, відсотки, МБ завантажено / всього, швидкість, залишок часу, живий підетап перевірки сайту та компактний червоний хрестик із двокроковим підтвердженням */}
+      {(ghBezig || ghOvergang.actief || ghAfgebrokenDeel) && (() => {
+        const isActief = Boolean(ghBezig || ghOvergang.actief);
         const pct = isActief
-          ? (typeof ghBezig?.pct === 'number' ? ghBezig.pct : (ghBezig?.totaalBytes ? Math.min(100, Math.round(((ghBezig.ontvangenBytes || 0) / ghBezig.totaalBytes) * 100)) : 0))
+          ? (typeof ghOvergang.pct === 'number' ? ghOvergang.pct : (typeof ghBezig?.pct === 'number' ? ghBezig.pct : (ghBezig?.totaalBytes ? Math.min(100, Math.round(((ghBezig.ontvangenBytes || 0) / ghBezig.totaalBytes) * 100)) : 0)))
           : (ghAfgebrokenDeel?.pct ?? 0);
-        const ontv = isActief ? (ghBezig?.ontvangenBytes || 0) : (ghAfgebrokenDeel?.ontvangenBytes || 0);
+        const ontv = isActief ? (ghBezig?.ontvangenBytes || (pct === 100 ? (ghLaatste?.assetBytes || 0) : 0)) : (ghAfgebrokenDeel?.ontvangenBytes || 0);
         const tot = isActief ? (ghBezig?.totaalBytes || ghLaatste?.assetBytes || 0) : (ghAfgebrokenDeel?.totaalBytes || ghLaatste?.assetBytes || 0);
-        const ver = isActief ? (ghBezig?.versie || ghBezig?.tag || '') : (ghAfgebrokenDeel?.versie || ghAfgebrokenDeel?.tag || '');
-        const fase = isActief ? (ghBezig?.fase || 'ophalen') : 'geannuleerd';
-        const snelheidBps = isActief && actiefVerstrekenMs > 800 && ontv > 0 ? Math.round((ontv * 1000) / actiefVerstrekenMs) : 0;
+        const ver = isActief ? (ghOvergang.versie || ghBezig?.versie || ghBezig?.tag || '') : (ghAfgebrokenDeel?.versie || ghAfgebrokenDeel?.tag || '');
+        const fase = isActief ? (ghOvergang.knoop === 'controle' ? 'voorcontrole' : (ghBezig?.fase || 'ophalen')) : 'geannuleerd';
+        const snelheidBps = isActief && fase !== 'voorcontrole' && actiefVerstrekenMs > 800 && ontv > 0 ? Math.round((ontv * 1000) / actiefVerstrekenMs) : 0;
         const resterendMs = snelheidBps > 0 && tot > ontv ? Math.round(((tot - ontv) / snelheidBps) * 1000) : 0;
+        const substapTekst = isActief ? (lang === 'uk' ? ghOvergang.detailUk : ghOvergang.detailNl) : '';
         return <div className='ut-gh-voortgang-blok' data-ut-gh-voortgang={fase}>
           <div className='ut-gh-voortgang-kop'>
-            <CloudDownload aria-hidden='true' />
+            {fase === 'voorcontrole' ? <PackageCheck aria-hidden='true' /> : <CloudDownload aria-hidden='true' />}
             <div>
               <b>{isActief
-                ? (fase === 'voorcontrole'
-                  ? tr(lang, `Перевірка завантаженого з GitHub випуску ${ver}…`, `Opgehaalde GitHub-release ${ver} controleren…`)
-                  : tr(lang, `Завантаження випуску ${ver} із GitHub…`, `Release ${ver} uit GitHub ophalen…`))
+                ? (lang === 'uk' ? ghOvergang.titelUk : ghOvergang.titelNl)
                 : tr(lang, `Завантаження випуску ${ver} призупинено на ${pct}%`, `Ophalen van release ${ver} gepauzeerd op ${pct}%`)}</b>
+              {substapTekst && (
+                <p className='ut-gh-substap-regel' data-ut-gh-substap='1' role='status'>
+                  <Loader2 aria-hidden='true' className='ut-draai' />
+                  <span>{substapTekst}</span>
+                </p>
+              )}
               <div className='ut-gh-telemetrie-chips'>
                 <span className='ut-gh-tele-chip'>
                   <b>{pct}%</b>
@@ -1109,13 +1165,18 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                     {mb(snelheidBps)}/{tr(lang, 'с', 's')}
                   </span>
                 )}
+                {fase === 'voorcontrole' && (
+                  <span className='ut-gh-tele-chip is-voorcontrole-chip' data-ut-gh-voorcontrole-chip='1'>
+                    <ShieldCheck aria-hidden='true' className='ut-inline-icoon' /> {tr(lang, 'Перевірка сайту активна', 'Voorcontrole actief')}
+                  </span>
+                )}
                 <span className='ut-gh-tele-chip'>
                   <Clock aria-hidden='true' className='ut-inline-icoon' /> <span data-ut-upload-timer>{duur(actiefVerstrekenMs, lang)}</span>
                   {resterendMs > 0 ? ` (${tr(lang, 'ще ~', 'nog ~')}${duur(resterendMs, lang)})` : ''}
                 </span>
               </div>
             </div>
-            {isActief && !ghBevestigAnnuleer && (
+            {isActief && ghBezig && !ghBevestigAnnuleer && (
               <button
                 type='button'
                 className='ut-gh-x-knop'

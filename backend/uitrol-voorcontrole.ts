@@ -191,8 +191,12 @@ export const SQL_RISICO: Array<[RegExp, string, string]> = [
 
 /** UITROL-001: de proef vóór het uploaden (backend/uitrol-vereisten.ts → proefVoorArchief), met per migratie de SHA-256 van de geprobeerde SQL. */
 export type ProefVoorControle = { id: string; ok: boolean; status: string; sqlSha256: ReadonlyMap<string, string> };
-export async function pakketVoorcontrole(pakket: string, opties: { versie: string; actieveVersie?: string; toegepasteMigraties?: ReadonlySet<string> | null; tests?: { geslaagd?: number | null; mislukt?: number | null } | null; archiefToken?: string; archiefControle?: (ref: OntwikkelArchief, pakketSha: string) => Promise<ArchiefControle>; proef?: ProefVoorControle | null; geinstalleerd?: string | null }): Promise<VoorcontroleUitkomst> {
+export type VoorcontroleStapCallback = (stap: { id: string; uk: string; nl: string; pct: number }) => void;
+export async function pakketVoorcontrole(pakket: string, opties: { versie: string; actieveVersie?: string; toegepasteMigraties?: ReadonlySet<string> | null; tests?: { geslaagd?: number | null; mislukt?: number | null } | null; archiefToken?: string; archiefControle?: (ref: OntwikkelArchief, pakketSha: string) => Promise<ArchiefControle>; proef?: ProefVoorControle | null; geinstalleerd?: string | null; onStap?: VoorcontroleStapCallback }): Promise<VoorcontroleUitkomst> {
   const controles: Controle[] = [];
+  const meldStap = (id: string, pct: number, uk: string, nl: string) => {
+    try { opties.onStap?.({ id, uk, nl, pct }); } catch { /* ігноруємо помилку слухача */ }
+  };
   const voeg = (id: string, niveau: Niveau, uk: string, nl: string, details?: string[]) => { controles.push({ id, niveau, uk, nl, ...(details?.length ? { details: details.slice(0, id === 'tests' || id === 'manifest' ? 120 : id === 'risico' ? 40 : 12) } : {}) }); };
   // SEC-PAKKET-001: vlaggen uit eerdere stappen (bv. een met de hand geüpload GitHub-archief) die in «risico» meetellen.
   const extraVlaggen: string[] = [];
@@ -202,6 +206,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
   let werk = '';
   try {
     // ---- 1. structuur (lijst, nog niet uitpakken)
+    meldStap('structuur-lijst', 15, 'Перевірка структури та переліку файлів архіву…', 'Archiefstructuur en inhoudslijst controleren…');
     let regels: Regel[] = []; let onleesbaar = 0; let voorbeelden: string[] = [];
     try { ({ regels, onleesbaar, voorbeelden } = await lijst(pakket)); } catch (e) {
       // g01-5: de foutmelding van tar bevat de volledige opdrachtregel met het pad van de uploadmap — alleen naar het logboek van de
@@ -233,6 +238,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     if (slecht.length) { voeg('structuur', 'fout', 'Структура архіву небезпечна або некоректна.', 'De structuur van het archief is onveilig of onjuist.', slecht); return afronden(controles, meta); }
 
     // ---- uitpakken (alleen bestanden; geen uitvoering)
+    meldStap('uitpakken', 30, `Розпакування архіву (${meta.bestanden} файлів) у тимчасову теку…`, `Archief uitpakken (${meta.bestanden} bestanden) in tijdelijke map…`);
     werk = await mkdtemp(path.join(tmpdir(), 'uitrol-voorcontrole-'));
     await run(await eerste(TAR), ['--extract', '--gzip', '--no-same-owner', '--no-same-permissions', '--file', pakket, '-C', werk], { timeout: 90_000, maxBuffer: 8 * 1024 * 1024, env: { LC_ALL: 'C', PATH: '/usr/bin:/bin' } });
     // SEC-002: de map zelf nalopen vóór het eerste lezen — wat er werkelijk staat, telt; niet wat de lijst beweerde.
@@ -252,6 +258,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     const bestaat = async (p: string) => !!(await lstat(path.join(bron, p)).catch(() => null))?.isFile();
 
     // ---- 2. versie
+    meldStap('metadata-manifest', 45, 'Перевірка версії, метаданих та маніфесту випуску…', 'Versie, metadata en releasemanifest controleren…');
     const inhoudVersie = await leesMeta(bron, 'UITROL-VERSIE', 64).then((v) => v.replace(/\s+/g, ''));
     if (!inhoudVersie) voeg('versie', 'fout', 'У архіві немає файлу UITROL-VERSIE.', 'UITROL-VERSIE ontbreekt in het archief.');
     else if (!VERSIE.test(inhoudVersie)) voeg('versie', 'fout', `UITROL-VERSIE «${inhoudVersie.slice(0, 20)}» має бути РРРРММДД-ГГХХСС.`, `UITROL-VERSIE «${inhoudVersie.slice(0, 20)}» moet JJJJMMDD-UUMMSS zijn.`);
@@ -291,6 +298,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     // TRACE-001: het dossier én de exacte TAR.GZ moeten echt op GitHub staan.
     // Niet het URL-veld uit het pakket ophalen: uitsluitend canonieke GitHub API-routes.
     if (ontwikkelArchiefVerplicht(inhoudVersie)) {
+      meldStap('ontwikkelarchief', 58, 'Перевірка походження випуску та SHA-256 на GitHub (TRACE-001)…', 'Releaseherkomst en SHA-256 op GitHub controleren (TRACE-001)…');
       const tekst = await bestaat(ONTWIKKELARCHIEF_BESTAND)
         ? await leesMeta(bron, ONTWIKKELARCHIEF_BESTAND, ONTWIKKELARCHIEF_MAX + 1) : null;
       if (!tekst) {
@@ -327,6 +335,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     }
 
     // ---- 4. scripts (syntaxis)
+    meldStap('scripts-bouwen', 70, 'Перевірка синтаксису сценаріїв розгортання та файлів складання…', 'Syntaxis van uitrolscripts en bouwbestanden controleren…');
     const alle = await alleBestanden(bron);
     const scripts = alle.filter((f) => /^deploy\/.*\.sh$/.test(f.replace(/\\/g, '/')));
     const kapot: string[] = [];
@@ -352,6 +361,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     else voeg('bouwen', 'ok', 'Усі файли для збірки на місці (package.json, lock-файл, vite, серверна збірка).', 'Alle bouwbestanden aanwezig (package.json, lockbestand, vite, serverbundel).');
 
     // ---- 6. migraties
+    meldStap('migraties', 82, 'Перевірка SQL-міграцій бази даних…', 'SQL-databasemigraties controleren…');
     const mig = alle.map((f) => f.replace(/\\/g, '/')).filter((f) => /^migrations\/[^/]+\.sql$/.test(f)).sort();
     const migFout: string[] = []; const migNamen: string[] = []; const nummers = new Set<string>(); const nieuw: string[] = []; const risico: string[] = []; const nieuwSha = new Map<string, string>(); const nieuwSql = new Map<string, string>();
     for (const f of mig) {
@@ -416,6 +426,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     }
 
     // ---- 7. geheimen (alleen namen)
+    meldStap('geheimen-risico', 92, `Сканування ${alle.length} файлів на секрети та чутливі зміни…`, `${alle.length} bestanden scannen op geheimen en gevoelige wijzigingen…`);
     const gevonden: string[] = [];
     for (const f of alle) {
       const soort = pakketGeheimNaam(f);

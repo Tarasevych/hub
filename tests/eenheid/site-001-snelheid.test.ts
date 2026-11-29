@@ -478,7 +478,7 @@ export async function main(): Promise<number> {
 
     const plaatsingCss = await readFile(join(root, 'src/plaatsing/plaatsing.css'), 'utf8');
     const mailGeavZoekenCss = await readFile(join(root, 'src/mail-geavanceerd-zoeken.css'), 'utf8');
-    check('Вікно «Пошук і фільтри» та плаваюча кнопка створення листа (plaatsing.css / mail-geavanceerd-zoeken.css): під час розгортання поля «Пошук і фільтри» (.mail-advanced-search або .mail-search-filter-surface.open) кнопка «Написати» у стосі дій (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop="opstellen"]) ховається через visibility:hidden і не перекриває кнопки вікна пошуку на смартфоні чи комп’ютері, а спливні шари пошуку мають вищий z-index (462..465 > 460)',
+    check('Вікно «Пошук і фільтри» та рухома кнопка створення листа (plaatsing.css / mail-geavanceerd-zoeken.css): під час розгортання поля «Пошук і фільтри» (.mail-advanced-search або .mail-search-filter-surface.open) кнопка «Написати» у стосі дій (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop="opstellen"]) ховається через visibility:hidden і не перекриває кнопки вікна пошуку на смартфоні чи комп’ютері, а спливні шари пошуку мають вищий z-index (462..465 > 460)',
       plaatsingCss.includes("html body:has(.mail-advanced-search) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']")
       && plaatsingCss.includes("html body:has(.mail-search-filter-surface.open) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']{visibility:hidden}")
       && mailGeavZoekenCss.includes('.mail-search-filter-surface{position:fixed;z-index:462;')
@@ -754,7 +754,7 @@ export async function main(): Promise<number> {
       && verplaatst.y === 5,
       JSON.stringify({ stPotlood, stMarkeer, normRes, hoekSchaal, zijSchaalOost, zijSchaalZuid, verplaatst }));
 
-    const { bepaalGithubVersieActieStaat } = await import('../../src/platform/uitrol-achtergrond-beheer');
+    const { bepaalGithubOvergangStaat, bepaalGithubVersieActieStaat } = await import('../../src/platform/uitrol-achtergrond-beheer');
     const stActief = bepaalGithubVersieActieStaat({
       doelVersie: '20261129-125137',
       actieveVersie: '20261129-125137',
@@ -806,6 +806,83 @@ export async function main(): Promise<number> {
       && stLaatsteVrij.rol === 'laatste'
       && stLaatsteVrij.kanOphalen === true,
       JSON.stringify({ stActief, stOpServer, stTussenVrij, stLaatsteVrij }));
+
+    const voorcontroleTs = readFileSync(join(ROOT, 'backend/uitrol-voorcontrole.ts'), 'utf8');
+    const ovStart = bepaalGithubOvergangStaat({
+      busyGhStart: true,
+      ghBezig: null,
+      overgangVersie: '',
+      doelVersie: '20261129-140513',
+    });
+    const ovOphalen = bepaalGithubOvergangStaat({
+      busyGhStart: false,
+      ghBezig: {
+        id: 'gh-1',
+        repo: 'Tarasevych/hub',
+        tag: '20261129-140513',
+        versie: '20261129-140513',
+        ontvangenBytes: 34_000_000,
+        totaalBytes: 55_000_000,
+        pct: 62,
+        fase: 'ophalen',
+        substap: 'stream',
+        substapUk: 'Отримання потоку архіву з GitHub (62%)…',
+        substapNl: 'Archiefstroom uit GitHub ontvangen (62%)…',
+        uk: '',
+        nl: '',
+        bijgewerktOp: '2026-11-29T14:05:30Z',
+      },
+      overgangVersie: '20261129-140513',
+      doelVersie: '20261129-140513',
+    });
+    const ovVoorcontrole = bepaalGithubOvergangStaat({
+      busyGhStart: false,
+      ghBezig: {
+        id: 'gh-1',
+        repo: 'Tarasevych/hub',
+        tag: '20261129-140513',
+        versie: '20261129-140513',
+        ontvangenBytes: 55_000_000,
+        totaalBytes: 55_000_000,
+        pct: 100,
+        fase: 'voorcontrole',
+        substap: 'geheimen-risico',
+        substapUk: 'Сканування 2450 файлів на секрети та чутливі зміни…',
+        substapNl: '2450 bestanden scannen op geheimen en gevoelige wijzigingen…',
+        uk: '',
+        nl: '',
+        bijgewerktOp: '2026-11-29T14:05:38Z',
+      },
+      overgangVersie: '20261129-140513',
+      doelVersie: '20261129-140513',
+    });
+    const ovBrug = bepaalGithubOvergangStaat({
+      busyGhStart: false,
+      ghBezig: null,
+      overgangVersie: '20261129-140513',
+      doelVersie: '20261129-140513',
+    });
+    check('Безперервний живий процес завантаження та перевірки випуску з GitHub без «сірої паузи» в конвеєрі (Upload.tsx / uitrol-achtergrond-beheer.ts / uitrol-github-ontvangen.ts / uitrol-voorcontrole.ts): 1) bepaalGithubOvergangStaat веде конвеєр 8 етапів без розриву від «Вимоги» (knoop="vereisten" одразу після натискання кнопки) через «Завантаження» (knoop="upload" під час отримання потоку) до «Перевірка сайту» (knoop="controle" під час розпакування, звірки SHA-256, TRACE-001, міграцій і секретів та в перехідному мості до появи пропозиції wacht-op-goedkeuring); 2) pakketVoorcontrole звітує живі підетапи через onStap/meldStap (structuur-lijst, uitpakken, metadata-manifest, ontwikkelarchief, scripts-bouwen, migraties, geheimen-risico); 3) картка поступу виводить живий рядок поточного підетапу (data-ut-gh-substap="1") та чіп активної перевірки сайту (data-ut-gh-voorcontrole-chip="1")',
+      uploadTsx.includes('bepaalGithubOvergangStaat')
+      && uploadTsx.includes("data-ut-gh-substap='1'")
+      && uploadTsx.includes("data-ut-gh-voorcontrole-chip='1'")
+      && uploadCss.includes('.ut-gh-substap-regel{')
+      && voorcontroleTs.includes('onStap?: VoorcontroleStapCallback')
+      && voorcontroleTs.includes("meldStap('uitpakken'")
+      && voorcontroleTs.includes("meldStap('geheimen-risico'")
+      && ghOntvTs.includes('zetSubstap(')
+      && ovStart.actief === true
+      && ovStart.knoop === 'vereisten'
+      && ovOphalen.actief === true
+      && ovOphalen.knoop === 'upload'
+      && ovOphalen.pct === 62
+      && ovVoorcontrole.actief === true
+      && ovVoorcontrole.knoop === 'controle'
+      && ovVoorcontrole.pct === 100
+      && ovVoorcontrole.detailUk.includes('Сканування')
+      && ovBrug.actief === true
+      && ovBrug.knoop === 'controle',
+      JSON.stringify({ ovStart, ovOphalen, ovVoorcontrole, ovBrug }));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

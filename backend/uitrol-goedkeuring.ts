@@ -825,7 +825,7 @@ export async function voorstelStatus(onderwerpen: Onderwerp[], a: Record<string,
 }
 
 /**
- * UPD-010: після успішного встановлення новішої версії автоматично закриває всі старіші очікуючі пропозиції
+ * UPD-010: після успішного встановлення новішої версії автоматично закриває всі старіші очікувані пропозиції
  * у кумулятивній черзі як поглинуті (`ingehaald`), прибирає їхні тимчасові архіви та закриває сповіщення.
  */
 export async function sluitIngehaaldeVoorstellen(geinstalleerdeVersie: string): Promise<string[]> {
@@ -1428,7 +1428,7 @@ export async function achtergrondStand(eigenaarId: string) {
     [eigenaarId],
   ).catch(() => ({ rows: [] as any[] }))).rows;
 
-  let actieveGhMap = new Map<string, { versie: string; ontvangenBytes: number; totaalBytes: number; pct: number; fase: string; gestartOp: number; assetNaam: string; voorstelId: string | null }>();
+  let actieveGhMap = new Map<string, { versie: string; ontvangenBytes: number; totaalBytes: number; pct: number; fase: string; substap?: string; substapUk?: string; substapNl?: string; gestartOp: number; assetNaam: string; voorstelId: string | null }>();
   try {
     const ghMod = await import('./uitrol-github-ontvangen');
     for (const d of ghMod.leesActieveGithubDownloads(eigenaarId)) {
@@ -1485,10 +1485,13 @@ export async function achtergrondStand(eigenaarId: string) {
         totaalBytes: actief?.totaalBytes ?? 0,
         pct: actief ? actief.pct : null,
         fase: actief?.fase || 'ophalen',
+        substap: actief?.substap || '',
+        substapUk: actief?.substapUk || String(r.samenvatting_uk || ''),
+        substapNl: actief?.substapNl || String(r.samenvatting_nl || ''),
         gestartOp: actief ? new Date(actief.gestartOp).toISOString() : iso(r.bijgewerkt_op),
         voorstelId: actief?.voorstelId || null,
-        uk: String(r.samenvatting_uk || ''),
-        nl: String(r.samenvatting_nl || ''),
+        uk: actief?.substapUk || String(r.samenvatting_uk || ''),
+        nl: actief?.substapNl || String(r.samenvatting_nl || ''),
         bijgewerktOp: iso(r.bijgewerkt_op),
       };
     }),

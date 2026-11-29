@@ -266,6 +266,9 @@ export type ActieveGithubDownload = {
   totaalBytes: number;
   pct: number;
   fase: 'verbinden' | 'ophalen' | 'voorcontrole' | 'klaar' | 'geannuleerd' | 'fout';
+  substap: string;
+  substapUk: string;
+  substapNl: string;
   gestartOp: number;
   bijgewerktOp: number;
   voorstelId: string | null;
@@ -1082,6 +1085,9 @@ export async function haalGithubReleaseOp(invoer: {
     totaalBytes: relInfo.assetBytes,
     pct: 0,
     fase: 'ophalen',
+    substap: 'verbinden',
+    substapUk: 'З’єднання з GitHub Releases та початок завантаження архіву…',
+    substapNl: 'Verbinden met GitHub Releases en starten van archiefdownload…',
     gestartOp: Date.now(),
     bijgewerktOp: Date.now(),
     voorstelId: null,
@@ -1089,6 +1095,13 @@ export async function haalGithubReleaseOp(invoer: {
     controller,
   };
   actieveGithubDownloads.set(ontvangstId, actiefItem);
+
+  const zetSubstap = (substap: string, substapUk: string, substapNl: string) => {
+    actiefItem.substap = substap;
+    actiefItem.substapUk = substapUk;
+    actiefItem.substapNl = substapNl;
+    actiefItem.bijgewerktOp = Date.now();
+  };
 
   let schoonTmpInFinally = true;
   try {
@@ -1102,6 +1115,9 @@ export async function haalGithubReleaseOp(invoer: {
         actiefItem.ontvangenBytes = ontvangen;
         actiefItem.totaalBytes = totaal || relInfo.assetBytes || ontvangen;
         actiefItem.pct = actiefItem.totaalBytes > 0 ? Math.min(100, Math.round((ontvangen / actiefItem.totaalBytes) * 100)) : 0;
+        actiefItem.substap = 'stream';
+        actiefItem.substapUk = `Отримання потоку архіву з GitHub (${actiefItem.pct}%)…`;
+        actiefItem.substapNl = `Archiefstroom uit GitHub ontvangen (${actiefItem.pct}%)…`;
         actiefItem.bijgewerktOp = Date.now();
         if (actiefItem.bijgewerktOp - laatsteDbUpdate >= 1000) {
           laatsteDbUpdate = actiefItem.bijgewerktOp;
@@ -1117,7 +1133,20 @@ export async function haalGithubReleaseOp(invoer: {
     actiefItem.totaalBytes = dl.bytes;
     actiefItem.pct = 100;
     actiefItem.fase = 'voorcontrole';
-    actiefItem.bijgewerktOp = Date.now();
+    zetSubstap(
+      'sha256-verificatie',
+      'Завантаження завершено (100%). Звірка контрольної суми SHA-256 архіву…',
+      'Download voltooid (100%). SHA-256-controlesom van het archief verifiëren…',
+    );
+    void sys().query(
+      `UPDATE app.uitrol_github_ontvangen
+          SET asset_bytes = $2,
+              samenvatting_uk = $3,
+              samenvatting_nl = $4,
+              bijgewerkt_op = now()
+        WHERE id = $1 AND status = 'ontvangen'`,
+      [ontvangstId, dl.bytes, actiefItem.substapUk, actiefItem.substapNl],
+    ).catch(() => undefined);
 
     // Перевірка магічних байтів gzip
     const kop = Buffer.alloc(2);
@@ -1148,6 +1177,11 @@ export async function haalGithubReleaseOp(invoer: {
       throw new GithubOntvangstFout('GITHUB_SHA256_VERSCHILT', 422);
     }
 
+    zetSubstap(
+      'versie-lezen',
+      'SHA-256 підтверджено. Читання UITROL-VERSIE з архіву…',
+      'SHA-256 bevestigd. UITROL-VERSIE uit het archief lezen…',
+    );
     const versie = await leesVersieUitArchief(tmpPad, tag, assetNaam);
     if (!VERSIE_RE.test(versie)) {
       await bijwerk({
@@ -1173,6 +1207,9 @@ export async function haalGithubReleaseOp(invoer: {
       geinstalleerd: geinstalleerdeRelease(),
       ...(archiefControleOverride ? { archiefControle: archiefControleOverride } : {}),
       proef,
+      onStap: (st) => {
+        zetSubstap(st.id, st.uk, st.nl);
+      },
     });
 
     const grant = agentGrant || await eigenaarVoorbereiderGrant(invoer.eigenaarId);

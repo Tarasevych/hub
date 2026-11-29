@@ -44,12 +44,117 @@ export type AchtergrondGithubBezig = {
   totaalBytes?: number;
   pct?: number | null;
   fase?: 'verbinden' | 'ophalen' | 'voorcontrole' | 'klaar' | 'geannuleerd' | 'fout' | string;
+  substap?: string;
+  substapUk?: string;
+  substapNl?: string;
   gestartOp?: string;
   voorstelId?: string | null;
   uk: string;
   nl: string;
   bijgewerktOp: string;
 };
+
+export type GithubOvergangStaat = {
+  actief: boolean;
+  versie: string;
+  knoop: 'vereisten' | 'upload' | 'controle' | 'goedkeuring';
+  pct: number | null;
+  titelUk: string;
+  titelNl: string;
+  detailUk: string;
+  detailNl: string;
+};
+
+/**
+ * Чиста функція безперервного живого стану під час завантаження та перевірки випуску з GitHub (Крок P46):
+ * гарантує, що між натисканням кнопки «Завантажити», потоковим завантаженням, серверною перевіркою (voorcontrole)
+ * та появою вікна схвалення passkey конвеєр 8 етапів і картка поступу ніколи не завмирають у «сірому» стані.
+ */
+export function bepaalGithubOvergangStaat(invoer: {
+  busyGhStart: boolean;
+  ghBezig: AchtergrondGithubBezig | null;
+  overgangVersie: string;
+  doelVersie: string;
+}): GithubOvergangStaat {
+  const { busyGhStart, ghBezig, overgangVersie, doelVersie } = invoer;
+
+  if (ghBezig) {
+    const ver = ghBezig.versie || ghBezig.tag || doelVersie || overgangVersie || '';
+    const pct = typeof ghBezig.pct === 'number'
+      ? Math.max(0, Math.min(100, ghBezig.pct))
+      : (ghBezig.totaalBytes && ghBezig.totaalBytes > 0
+        ? Math.min(100, Math.round(((ghBezig.ontvangenBytes || 0) / ghBezig.totaalBytes) * 100))
+        : null);
+    const isVoorcontrole = ghBezig.fase === 'voorcontrole' || ghBezig.fase === 'klaar' || pct === 100;
+
+    if (isVoorcontrole) {
+      return {
+        actief: true,
+        versie: ver,
+        knoop: 'controle',
+        pct: 100,
+        titelUk: `Архів ${ver} завантажено (100%) — сервер виконує перевірку сайту…`,
+        titelNl: `Archief ${ver} opgehaald (100%) — server voert voorcontrole uit…`,
+        detailUk: ghBezig.substapUk || ghBezig.uk || 'Розпакування архіву, звірка SHA-256, метаданих, маніфесту, міграцій та безпеки перед схваленням…',
+        detailNl: ghBezig.substapNl || ghBezig.nl || 'Archief uitpakken, SHA-256, metadata, manifest, migraties en veiligheid controleren vóór goedkeuring…',
+      };
+    }
+
+    const isVerbinden = ghBezig.fase === 'verbinden' || (pct === null || pct === 0) && !(ghBezig.ontvangenBytes && ghBezig.ontvangenBytes > 0);
+    return {
+      actief: true,
+      versie: ver,
+      knoop: isVerbinden ? 'vereisten' : 'upload',
+      pct: pct ?? 0,
+      titelUk: isVerbinden
+        ? `Підготовка та з’єднання з GitHub Releases (${ver})…`
+        : `Завантаження випуску ${ver} із GitHub (${pct ?? 0}%)…`,
+      titelNl: isVerbinden
+        ? `Voorbereiden en verbinden met GitHub Releases (${ver})…`
+        : `Release ${ver} uit GitHub ophalen (${pct ?? 0}%)…`,
+      detailUk: ghBezig.substapUk || ghBezig.uk || (pct !== null ? `Завантаження з GitHub ${pct}%` : 'З’єднання з GitHub…'),
+      detailNl: ghBezig.substapNl || ghBezig.nl || (pct !== null ? `Ophalen uit GitHub ${pct}%` : 'Verbinden met GitHub…'),
+    };
+  }
+
+  if (busyGhStart) {
+    const ver = doelVersie || overgangVersie || '';
+    return {
+      actief: true,
+      versie: ver,
+      knoop: 'vereisten',
+      pct: 0,
+      titelUk: `Запуск отримання випуску ${ver} із GitHub…`,
+      titelNl: `Ophalen van release ${ver} uit GitHub starten…`,
+      detailUk: 'Перевірка повноважень та встановлення захищеного з’єднання з GitHub Releases…',
+      detailNl: 'Rechten controleren en beveiligde verbinding met GitHub Releases opzetten…',
+    };
+  }
+
+  if (overgangVersie) {
+    return {
+      actief: true,
+      versie: overgangVersie,
+      knoop: 'controle',
+      pct: 100,
+      titelUk: `Перевірку ${overgangVersie} завершено — відкриваємо схвалення ключем доступу…`,
+      titelNl: `Voorcontrole van ${overgangVersie} voltooid — goedkeuring met passkey openen…`,
+      detailUk: 'Сервер сформував пропозицію оновлення й підвантажує картку схвалення…',
+      detailNl: 'De server heeft het updatevoorstel aangemaakt en laadt de goedkeuringskaart…',
+    };
+  }
+
+  return {
+    actief: false,
+    versie: '',
+    knoop: 'vereisten',
+    pct: null,
+    titelUk: '',
+    titelNl: '',
+    detailUk: '',
+    detailNl: '',
+  };
+}
 
 export type GithubReleaseOverzichtItem = {
   tag: string;

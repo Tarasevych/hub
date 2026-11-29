@@ -275,11 +275,13 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-gh-voortgang-kop{display:flex;align-items:flex-start;gap:10px}
 .ut-gh-voortgang-kop>svg{width:20px;height:20px;color:var(--ut-info);flex:none;margin-top:2px}
 .ut-gh-voortgang-kop>div{display:grid;gap:5px;min-width:0;flex:1}
+.ut-gh-substap-regel{margin:0;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ut-info) 38%,var(--ut-line));background:var(--ut-bg);color:var(--ut-text);font-size:.79rem;font-weight:600;line-height:1.35}
+.ut-gh-substap-regel svg{width:14px;height:14px;color:var(--ut-info);flex:none}
 .ut-gh-telemetrie-chips{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 .ut-gh-tele-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font-size:.75rem;font-weight:650}
+.ut-gh-tele-chip.is-voorcontrole-chip{border-color:color-mix(in srgb,var(--ut-ok) 45%,var(--ut-line));background:var(--ut-ok-bg);color:var(--ut-ok)}
 .ut-gh-shimmer-voortgang .ut-voortgang-balk i{background:linear-gradient(90deg,var(--ut-info),var(--ut-ok),var(--ut-info));background-size:200% 100%;animation:ut-gh-rand-stroom 2s linear infinite}
 .ut-hervat-keuze-rij{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px}
 .ut-laatste-archief-kaart{border-width:1.5px}
 /* Мобільний шар лишається в кінці файла · mobiele laag blijft onderaan */
 @media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}.ut-hervat-keuze-rij{gap:8px}.ut-gh-hoofdknop{width:100%}.ut-gh-lopend-rij .ut-gh-hoofdknop{width:auto;flex:1}}
-
