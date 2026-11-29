@@ -1065,8 +1065,22 @@ export async function main(): Promise<number> {
       && canvasKernTs.includes('export function berekenRichtlijnen(')
       && canvasKernTs.includes('export function lijnSelectieUit(')
       && canvasKernTs.includes('export function zetBoxStijl(')
+      && canvasKernTs.includes('export const BOX_INHOUD_X =')
+      && canvasKernTs.includes('export const BOX_INHOUD_Y =')
+      && canvasTsx.includes('data-box-inhoud-x={boxInhoudX}')
+      && canvasTsx.includes('data-box-inhoud-y={boxInhoudY}')
+      && canvasTsx.includes('data-wbc-actie="inhoud-midden-beide"')
+      && canvasCss.includes('.wbc-item[data-box-inhoud-x="midden"] .wb-tegel-inhoud{align-items:center;text-align:center}')
+      && canvasCss.includes('.wbc-item[data-box-inhoud-y="midden"] .wb-tegel-inhoud{justify-content:center}')
+      && canvasCss.includes('.wbc [data-tooltip]::after{content:attr(data-tooltip);')
+      && canvasTsx.includes('data-tooltip={T.greep(rd)}')
+      && canvasTsx.includes("data-tooltip={T.duwGreep('s')}")
       && canvasCss.includes('.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus)!important')
       && wbCss.includes('.wb3 .wb3-widget.is-standaard-maat .wb-tegel-inhoud{overflow:hidden}')
+      && wbCss.includes('.wb3 .wb3-widget :is(.wb-begroeting,.wb-tip){flex:1 1 auto;width:100%;height:100%;min-height:0;box-sizing:border-box}')
+      && wbCss.includes('.werkblad :is(.wb-balk-acties,.wb3-instellingen,.wb3-snel-kapsel,.wb3-bibliotheek) [data-tooltip]::after{content:attr(data-tooltip);')
+      && wbV3Tsx.includes('if (actieveRand && !K.isHoekRand(actieveRand)) return 1;')
+      && wbV3Tsx.includes('const beideKleiner = fw < 0.985 && fh < 0.985;')
       && wbCss.includes('border-radius:50%!important'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));

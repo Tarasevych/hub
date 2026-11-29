@@ -470,11 +470,21 @@ export const BOX_VULLINGEN = ['standaard', 'glas', 'helder', 'solide'] as const;
 export type BoxVulling = typeof BOX_VULLINGEN[number];
 export const BOX_ANIMATIES = ['standaard', 'gloed', 'puls', 'stil'] as const;
 export type BoxAnimatie = typeof BOX_ANIMATIES[number];
+export const BOX_INHOUD_X = ['standaard', 'links', 'midden', 'rechts'] as const;
+export type BoxInhoudX = typeof BOX_INHOUD_X[number];
+export const BOX_INHOUD_Y = ['standaard', 'boven', 'midden', 'onder'] as const;
+export type BoxInhoudY = typeof BOX_INHOUD_Y[number];
 
 export function zetBoxStijl(
   l: CanvasLayout,
   ids: readonly string[],
-  stijl: { boxThema?: BoxThema; boxVulling?: BoxVulling; boxAnimatie?: BoxAnimatie } | 'reset',
+  stijl: {
+    boxThema?: BoxThema;
+    boxVulling?: BoxVulling;
+    boxAnimatie?: BoxAnimatie;
+    boxInhoudX?: BoxInhoudX;
+    boxInhoudY?: BoxInhoudY;
+  } | 'reset',
   alleBlokken = false,
 ): CanvasLayout {
   const doelIds = new Set(alleBlokken ? l.items.map((e) => e.instanceId) : ids);
@@ -487,6 +497,8 @@ export function zetBoxStijl(
         delete cfg.boxThema;
         delete cfg.boxVulling;
         delete cfg.boxAnimatie;
+        delete cfg.boxInhoudX;
+        delete cfg.boxInhoudY;
       } else {
         if (stijl.boxThema !== undefined) {
           if (stijl.boxThema === 'standaard') delete cfg.boxThema; else cfg.boxThema = stijl.boxThema;
@@ -496,6 +508,12 @@ export function zetBoxStijl(
         }
         if (stijl.boxAnimatie !== undefined) {
           if (stijl.boxAnimatie === 'standaard') delete cfg.boxAnimatie; else cfg.boxAnimatie = stijl.boxAnimatie;
+        }
+        if (stijl.boxInhoudX !== undefined) {
+          if (stijl.boxInhoudX === 'standaard') delete cfg.boxInhoudX; else cfg.boxInhoudX = stijl.boxInhoudX;
+        }
+        if (stijl.boxInhoudY !== undefined) {
+          if (stijl.boxInhoudY === 'standaard') delete cfg.boxInhoudY; else cfg.boxInhoudY = stijl.boxInhoudY;
         }
       }
       const schoonCfg = Object.keys(cfg).length ? cfg : undefined;
@@ -739,6 +757,20 @@ export const TEKST = {
         puls: 'Живий пульс',
         stil: 'Без анімації',
       },
+      inhoudUitlijning: 'Центрування та вирівнювання вмісту бокса',
+      inhoudMiddenBeide: 'По центру (горизонталь і вертикаль)',
+      inhoudX: {
+        standaard: 'Авто (ширина)',
+        links: 'Ліворуч',
+        midden: 'Центр по горизонталі',
+        rechts: 'Праворуч',
+      },
+      inhoudY: {
+        standaard: 'Авто (висота)',
+        boven: 'Зверху',
+        midden: 'Центр по вертикалі',
+        onder: 'Знизу',
+      },
     },
     canvas: 'Робочий стіл',
     greep: (r: Rand) => isHoekRand(r)
@@ -834,6 +866,20 @@ export const TEKST = {
         gloed: 'Zachte gloed',
         puls: 'Levende puls',
         stil: 'Geen animatie',
+      },
+      inhoudUitlijning: 'Inhoud van het blok centreren en uitlijnen',
+      inhoudMiddenBeide: 'Centreren (horizontaal en verticaal)',
+      inhoudX: {
+        standaard: 'Auto (breedte)',
+        links: 'Links',
+        midden: 'Horizontaal midden',
+        rechts: 'Rechts',
+      },
+      inhoudY: {
+        standaard: 'Auto (hoogte)',
+        boven: 'Bovenaan',
+        midden: 'Verticaal midden',
+        onder: 'Onderaan',
       },
     },
     canvas: 'Werkblad',

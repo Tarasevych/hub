@@ -21,7 +21,7 @@ export type ExtraMenuActie = { id: string; label: string; actief?: boolean };
 export type MenuTab = 'acties' | 'formaat' | 'stijl' | 'groep';
 export type CanvasProps = {
   layout: CanvasLayout;
-  render: (entry: DesktopEntry, ctx: { bewerken: boolean; schaal: number; rect?: K.Rect }) => ReactNode;
+  render: (entry: DesktopEntry, ctx: { bewerken: boolean; schaal: number; rect?: K.Rect; actieveRand?: K.Rand }) => ReactNode;
   limieten?: K.LimietenFn;
   standaardAfm?: (itemId: string) => { w: number; h: number } | undefined;
   onCommit: (layout: CanvasLayout) => void;
@@ -295,6 +295,25 @@ export function Canvas(p: CanvasProps) {
       voerUit(K.zetBoxStijl(l, ids, { boxAnimatie }));
       focus(); return;
     }
+    if (soort.startsWith('inhoud-x:')) {
+      const boxInhoudX = soort.slice(9) as K.BoxInhoudX;
+      const ids = actieveSelectieIds(id);
+      voerUit(K.zetBoxStijl(l, ids, { boxInhoudX }));
+      focus(); return;
+    }
+    if (soort.startsWith('inhoud-y:')) {
+      const boxInhoudY = soort.slice(9) as K.BoxInhoudY;
+      const ids = actieveSelectieIds(id);
+      voerUit(K.zetBoxStijl(l, ids, { boxInhoudY }));
+      focus(); return;
+    }
+    if (soort === 'inhoud-midden-beide') {
+      const ids = actieveSelectieIds(id);
+      const e = K.zoek(l, id);
+      const alMidden = e?.config?.boxInhoudX === 'midden' && e?.config?.boxInhoudY === 'midden';
+      voerUit(K.zetBoxStijl(l, ids, alMidden ? { boxInhoudX: 'standaard', boxInhoudY: 'standaard' } : { boxInhoudX: 'midden', boxInhoudY: 'midden' }));
+      focus(); return;
+    }
     switch (soort) {
       case 'bewerkenAan': p.onRequestEdit?.(); focus(); break;
       case 'toevoegen': { p.onRequestEdit?.(); const e = K.zoek(l, id); p.onRequestAdd?.(e ? { x: e.x, y: e.y + e.h + 8 } : undefined); break; }
@@ -370,11 +389,11 @@ export function Canvas(p: CanvasProps) {
       }
       case 'stijlHerstel': {
         const ids = actieveSelectieIds(id);
-        voerUit(K.zetBoxStijl(l, ids, { boxThema: 'standaard', boxVulling: 'standaard', boxAnimatie: 'standaard' }));
+        voerUit(K.zetBoxStijl(l, ids, 'reset'));
         focus(); break;
       }
       case 'stijlHerstelAlle': {
-        voerUit(K.zetBoxStijl(l, [], { boxThema: 'standaard', boxVulling: 'standaard', boxAnimatie: 'standaard' }, true));
+        voerUit(K.zetBoxStijl(l, [], 'reset', true));
         focus(); break;
       }
       case 'kiesAlle': {
@@ -463,13 +482,14 @@ export function Canvas(p: CanvasProps) {
       {p.editMode && aantalGekozen > 1 && (
         <div className="wbc-selectiebalk" role="toolbar" aria-label={T.menu.tabs.groep} data-wbc-selectiebalk="" onClick={(e) => e.stopPropagation()}>
           <span className="wbc-selectiebalk-teller">{lang === 'uk' ? `Обрано: ${aantalGekozen}` : `Gekozen: ${aantalGekozen}`}</span>
-          <button type="button" data-wbc-groep-actie="uitlijn-midden-canvas" onClick={() => voerUit(K.lijnSelectieUit(werkRef.current, [...geselecteerd], 'midden-canvas'))}>⌖ {T.menu.uitlijnMidden}</button>
-          <button type="button" data-wbc-groep-actie="uitlijn-links" onClick={() => voerUit(K.lijnSelectieUit(werkRef.current, [...geselecteerd], 'links'))}>⇤ {T.menu.uitlijnLinks}</button>
-          <button type="button" data-wbc-groep-actie="uitlijn-boven" onClick={() => voerUit(K.lijnSelectieUit(werkRef.current, [...geselecteerd], 'boven'))}>⤒ {T.menu.uitlijnBoven}</button>
-          <button type="button" data-wbc-groep-actie="stijl-herstel" onClick={() => voerUit(K.zetBoxStijl(werkRef.current, [...geselecteerd], { boxThema: 'standaard', boxVulling: 'standaard', boxAnimatie: 'standaard' }))}>↺ {T.menu.stijlResetEen}</button>
-          <button type="button" data-wbc-groep-actie="kies-alle" onClick={() => zetGeselecteerd(new Set(werkRef.current.items.filter((x) => !x.parent && !x.locked).map((x) => x.instanceId)))}>☑ {T.menu.kiesAlle}</button>
-          <button type="button" className="wbc-gevaar" data-wbc-groep-actie="verwijder-selectie" onClick={() => { let nieuw = werkRef.current; for (const id of geselecteerd) nieuw = K.verwijder(nieuw, id); voerUit(nieuw); zetGeselecteerd(new Set()); zetGekozen(null); }}>🗑 {T.menu.verwijderSelectie(aantalGekozen)}</button>
-          <button type="button" data-wbc-groep-actie="wis-selectie" onClick={() => { zetGeselecteerd(new Set()); zetGekozen(null); }}>✕ {T.menu.wisSelectie}</button>
+          <button type="button" data-wbc-groep-actie="uitlijn-midden-canvas" data-tooltip={T.menu.uitlijnMidden} onClick={() => voerUit(K.lijnSelectieUit(werkRef.current, [...geselecteerd], 'midden-canvas'))}>⌖ {T.menu.uitlijnMidden}</button>
+          <button type="button" data-wbc-groep-actie="uitlijn-links" data-tooltip={T.menu.uitlijnLinks} onClick={() => voerUit(K.lijnSelectieUit(werkRef.current, [...geselecteerd], 'links'))}>⇤ {T.menu.uitlijnLinks}</button>
+          <button type="button" data-wbc-groep-actie="uitlijn-boven" data-tooltip={T.menu.uitlijnBoven} onClick={() => voerUit(K.lijnSelectieUit(werkRef.current, [...geselecteerd], 'boven'))}>⤒ {T.menu.uitlijnBoven}</button>
+          <button type="button" data-wbc-groep-actie="inhoud-midden-beide" data-tooltip={T.menu.inhoudMiddenBeide} onClick={() => voerUit(K.zetBoxStijl(werkRef.current, [...geselecteerd], { boxInhoudX: 'midden', boxInhoudY: 'midden' }))}>⊞ {T.menu.inhoudMiddenBeide}</button>
+          <button type="button" data-wbc-groep-actie="stijl-herstel" data-tooltip={T.menu.stijlResetEen} onClick={() => voerUit(K.zetBoxStijl(werkRef.current, [...geselecteerd], 'reset'))}>↺ {T.menu.stijlResetEen}</button>
+          <button type="button" data-wbc-groep-actie="kies-alle" data-tooltip={T.menu.kiesAlle} onClick={() => zetGeselecteerd(new Set(werkRef.current.items.filter((x) => !x.parent && !x.locked).map((x) => x.instanceId)))}>☑ {T.menu.kiesAlle}</button>
+          <button type="button" className="wbc-gevaar" data-wbc-groep-actie="verwijder-selectie" data-tooltip={T.menu.verwijderSelectie(aantalGekozen)} onClick={() => { let nieuw = werkRef.current; for (const id of geselecteerd) nieuw = K.verwijder(nieuw, id); voerUit(nieuw); zetGeselecteerd(new Set()); zetGekozen(null); }}>🗑 {T.menu.verwijderSelectie(aantalGekozen)}</button>
+          <button type="button" data-wbc-groep-actie="wis-selectie" data-tooltip={T.menu.wisSelectie} onClick={() => { zetGeselecteerd(new Set()); zetGekozen(null); }}>✕ {T.menu.wisSelectie}</button>
         </div>
       )}
       {zichtbaar.map((e) => {
@@ -487,9 +507,12 @@ export function Canvas(p: CanvasProps) {
         const boxThema = typeof e.config?.boxThema === 'string' ? e.config.boxThema : undefined;
         const boxVulling = typeof e.config?.boxVulling === 'string' ? e.config.boxVulling : undefined;
         const boxAnimatie = typeof e.config?.boxAnimatie === 'string' ? e.config.boxAnimatie : undefined;
+        const boxInhoudX = typeof e.config?.boxInhoudX === 'string' ? e.config.boxInhoudX : undefined;
+        const boxInhoudY = typeof e.config?.boxInhoudY === 'string' ? e.config.boxInhoudY : undefined;
         return (
           <div key={e.instanceId} data-wbc-id={e.instanceId} data-kind={e.kind} data-wbc-ingeklapt={e.config?.ingeklapt ? '1' : undefined}
             data-box-thema={boxThema} data-box-vulling={boxVulling} data-box-animatie={boxAnimatie}
+            data-box-inhoud-x={boxInhoudX} data-box-inhoud-y={boxInhoudY}
             className={`wbc-item${bezig || groepsDelta ? ' wbc-bezig' : ''}${isGekozen ? ' wbc-gekozen' : ''}${e.locked ? ' wbc-vast' : ''}${e.config?.ingeklapt ? ' wbc-ingeklapt' : ''}`}
             style={{ left: r.x * schaal, top: r.y * schaal, width: r.w * schaal, height: r.h * schaal, zIndex: bezig ? 8100 : e.z }}
             tabIndex={p.editMode ? 0 : undefined} role={p.editMode ? 'button' : undefined}
@@ -497,16 +520,16 @@ export function Canvas(p: CanvasProps) {
             aria-label={p.editMode ? naam(e.instanceId) : undefined} aria-describedby={p.editMode ? helpId : undefined}
             onFocus={() => p.editMode && zetGekozen(e.instanceId)} onBlur={() => spoelToetsen()}
             onKeyDown={(ev) => opToets(ev, e.instanceId)}>
-            <div className="wbc-inhoud" inert={(p.editMode && !p.interactief?.(e)) || undefined}>{p.render(e, { bewerken: p.editMode, schaal, rect: r })}</div>
+            <div className="wbc-inhoud" inert={(p.editMode && !p.interactief?.(e)) || undefined}>{p.render(e, { bewerken: p.editMode, schaal, rect: r, actieveRand: bezig ? a?.g.rand : undefined })}</div>
             {p.editMode && !e.locked && K.RANDEN.map((rd) => (
               <span key={rd} className={`wbc-greep wbc-greep-${rd} ${K.isHoekRand(rd) ? 'wbc-greep-hoek' : 'wbc-greep-zijde'}`}
                 data-wbc-rand={rd} data-wbc-greep-soort={K.isHoekRand(rd) ? 'hoek-proportioneel' : 'zijde-vrij'}
-                aria-hidden="true" title={T.greep(rd)} />
+                aria-hidden="true" data-tooltip={T.greep(rd)} />
             ))}
             {p.editMode && !e.locked && (
               <>
-                <span className="wbc-greep wbc-duw-greep wbc-duw-s" data-wbc-rand="s" data-wbc-duw="1" data-wbc-greep-soort="zijde-duw" aria-hidden="true" title={T.duwGreep('s')}>⇊</span>
-                <span className="wbc-greep wbc-duw-greep wbc-duw-e" data-wbc-rand="e" data-wbc-duw="1" data-wbc-greep-soort="zijde-duw" aria-hidden="true" title={T.duwGreep('e')}>⇉</span>
+                <span className="wbc-greep wbc-duw-greep wbc-duw-s" data-wbc-rand="s" data-wbc-duw="1" data-wbc-greep-soort="zijde-duw" aria-hidden="true" data-tooltip={T.duwGreep('s')}>⇊</span>
+                <span className="wbc-greep wbc-duw-greep wbc-duw-e" data-wbc-rand="e" data-wbc-duw="1" data-wbc-greep-soort="zijde-duw" aria-hidden="true" data-tooltip={T.duwGreep('e')}>⇉</span>
               </>
             )}
             {e.locked && p.editMode && <span className="wbc-slot" aria-hidden="true">🔒</span>}
@@ -583,6 +606,34 @@ export function Canvas(p: CanvasProps) {
                 <button role="menuitem" type="button" data-wbc-actie="duw-rechts" onClick={() => menuActie('duwRechts')}><span className="wbc-mi-icoon" aria-hidden="true">⇉</span>{T.menu.duwRechts}</button>
               </>
             )}
+            <div className="wbc-menu-sectie-label">{T.menu.inhoudUitlijning}</div>
+            <button role="menuitem" type="button"
+              className={menuItem.config?.boxInhoudX === 'midden' && menuItem.config?.boxInhoudY === 'midden' ? 'is-actief' : ''}
+              data-wbc-actie="inhoud-midden-beide" onClick={() => menuActie('inhoud-midden-beide')}>
+              <span className="wbc-mi-icoon" aria-hidden="true">⊞</span>{T.menu.inhoudMiddenBeide}
+            </button>
+            <div className="wbc-menu-grid" data-wbc-inhoud-uitlijning-x="">
+              {K.BOX_INHOUD_X.map((ix) => {
+                const actief = (menuItem.config?.boxInhoudX || 'standaard') === ix;
+                return (
+                  <button key={`ix-${ix}`} role="menuitem" type="button" className={actief ? 'is-actief' : ''}
+                    data-wbc-inhoud-x={ix} aria-checked={actief} onClick={() => menuActie(`inhoud-x:${ix}`)}>
+                    {actief ? `✓ ${T.menu.inhoudX[ix]}` : T.menu.inhoudX[ix]}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="wbc-menu-grid" data-wbc-inhoud-uitlijning-y="">
+              {K.BOX_INHOUD_Y.map((iy) => {
+                const actief = (menuItem.config?.boxInhoudY || 'standaard') === iy;
+                return (
+                  <button key={`iy-${iy}`} role="menuitem" type="button" className={actief ? 'is-actief' : ''}
+                    data-wbc-inhoud-y={iy} aria-checked={actief} onClick={() => menuActie(`inhoud-y:${iy}`)}>
+                    {actief ? `✓ ${T.menu.inhoudY[iy]}` : T.menu.inhoudY[iy]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="wbc-menu-paneel" data-wbc-paneel="stijl" hidden={menuTab !== 'stijl'}>
@@ -666,13 +717,13 @@ export function Canvas(p: CanvasProps) {
         <div className={`wbc-veld${veldLive !== null ? ' wbc-veld-actief' : ''}`} data-wbc-veld="" onClick={(e) => e.stopPropagation()}>
           <span className="wbc-veld-greep" role="separator" aria-orientation="horizontal" tabIndex={0}
             aria-label={T.veld.greep} aria-valuemin={K.inhoudHoogte(werk)} aria-valuemax={WERKBLAD_V3_LIMIETEN.maxCanvas} aria-valuenow={Math.round(veldHoogte)}
-            aria-valuetext={T.veld.hoogte(Math.round(veldHoogte))} title={T.veld.tip} data-wbc-veld-greep=""
+            aria-valuetext={T.veld.hoogte(Math.round(veldHoogte))} data-tooltip={T.veld.tip} data-wbc-veld-greep=""
             onPointerDown={veldOpDown} onPointerMove={veldOpMove} onPointerUp={(e) => veldOpEinde(e)} onPointerCancel={(e) => veldOpEinde(e, true)}
             onKeyDown={veldOpToets} onBlur={() => spoelToetsen()}>
             <span className="wbc-veld-streep" aria-hidden="true" />
           </span>
           <button type="button" className="wbc-veld-passend" data-wbc-veld-passend="" aria-disabled={!legeStaart || undefined}
-            title={legeStaart ? T.veld.passendTip : T.veld.passendNiets} onClick={veldPassend}>{T.veld.passend}</button>
+            data-tooltip={legeStaart ? T.veld.passendTip : T.veld.passendNiets} onClick={veldPassend}>{T.veld.passend}</button>
         </div>
       )}
       <div className="wbc-sr" aria-live="polite" aria-atomic="true">{melding}</div>

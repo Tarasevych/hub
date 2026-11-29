@@ -295,7 +295,9 @@ html.palet-maquette .werkblad .wb-tegel-inhoud {
 }
 
 html.palet-maquette .werkblad .wb-tegel.is-kaal .wb-tegel-inhoud {
-  padding: 4px 2px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 html.palet-maquette .werkblad .wb-maat {

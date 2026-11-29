@@ -93,15 +93,32 @@ export function standaardAfmVoor(itemId: string, klasse?: ApparaatKlasse | null)
   return { w: r.standaardAfm.w, h: stdH };
 }
 
-/** Proportionele inhoudschaal: wanneer een blok kleiner (of in proportionele modus groter) wordt gemaakt dan zijn
- *  standaardbreedte/-hoogte, schaalt de binnenkant vloeiend mee zodat tekst en knoppen niet worden afgekapt. */
-export function inhoudSchaalVoor(itemId: string, w: number, h: number, klasse: ApparaatKlasse | null, proportioneel: boolean): number {
+/** Proportionele inhoudschaal: ALLEEN wanneer een blok langs BEIDE assen tegelijk kleiner (of in proportionele modus groter)
+ *  is gemaakt via een HOEKGREEP (nw, ne, sw, se) of de knoppen «Зменшити (−12 %) / Збільшити (+12 %)», schaalt de binnenkant
+ *  proportioneel mee. Bij het versmallen of verbreden aan een ZIJGREEP (links/rechts/boven/onder) blijft de tekstgrootte 100 %
+ *  en past het blok alleen zijn breedte of hoogte aan (met container-queries / flex-wrap). */
+export function inhoudSchaalVoor(
+  itemId: string,
+  w: number,
+  h: number,
+  klasse: ApparaatKlasse | null,
+  proportioneel: boolean,
+  actieveRand?: K.Rand,
+): number {
+  if (actieveRand && !K.isHoekRand(actieveRand)) return 1;
   const std = standaardAfmVoor(itemId, klasse);
   if (!std || std.w <= 0 || std.h <= 0) return 1;
   const fw = w / std.w, fh = h / std.h;
-  const f = Math.min(fw, fh);
-  if (f < 0.995) return Math.max(0.45, Math.min(1, Number(f.toFixed(3))));
-  if (proportioneel && f > 1.005) return Math.min(1.65, Number(f.toFixed(3)));
+  const beideKleiner = fw < 0.985 && fh < 0.985;
+  const beideGroter = fw > 1.015 && fh > 1.015;
+  if (beideKleiner) {
+    const f = Math.min(fw, fh);
+    return Math.max(0.45, Math.min(1, Number(f.toFixed(3))));
+  }
+  if (proportioneel && beideGroter) {
+    const f = Math.min(fw, fh);
+    return Math.min(1.65, Number(f.toFixed(3)));
+  }
   return 1;
 }
 
@@ -126,11 +143,11 @@ function WidgetV3({ entry, rect, inhoudSchaal, lang, acties, basis, kolommen, be
   const ingeklapt = Boolean(entry.config?.ingeklapt);
   const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(ew / 100))), r: Math.max(1, Math.min(8, Math.round(eh / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, ew, eh, entry.config]);
   const schaalStijl: CSSProperties | undefined = inhoudSchaal !== 1
-    ? ({ '--wb3-inhoud-schaal': String(inhoudSchaal), zoom: inhoudSchaal } as CSSProperties)
+    ? ({ '--wb3-inhoud-schaal': String(inhoudSchaal), zoom: inhoudSchaal, width: '100%', height: '100%' } as CSSProperties)
     : undefined;
   return (
     <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}${ingeklapt ? ' is-ingeklapt' : ''}${opStandaardMaat ? ' is-standaard-maat' : ''}`}
-      style={schaalStijl} data-wb3-widget={id} data-wb3-standaard-maat={opStandaardMaat ? '1' : undefined} data-wb3-ingeklapt={ingeklapt ? '1' : undefined} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel} title={titel}>
+      style={schaalStijl} data-wb3-widget={id} data-wb3-standaard-maat={opStandaardMaat ? '1' : undefined} data-wb3-ingeklapt={ingeklapt ? '1' : undefined} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel}>
       {(!kaal || ingeklapt) ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
       {!ingeklapt ? (
         <div className='wb-tegel-inhoud'>
@@ -371,11 +388,11 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const basis = { ctx: wctx, naam, ownerUserId, techProfiel, apiPlatform: rechten.apiPlatform, eigenaar: rechten.eigenaar };
   const kolommen = klasse === 'telefoon' ? 1 : klasse === 'tablet' ? 6 : 12;
 
-  const render = useCallback((e: DesktopEntry, c: { bewerken: boolean; schaal: number; rect?: K.Rect }) => {
+  const render = useCallback((e: DesktopEntry, c: { bewerken: boolean; schaal: number; rect?: K.Rect; actieveRand?: K.Rand }) => {
     const ew = c.rect?.w ?? e.w, eh = c.rect?.h ?? e.h;
-    const iSchaal = inhoudSchaalVoor(e.itemId, ew, eh, klasse, proportioneel);
+    const iSchaal = inhoudSchaalVoor(e.itemId, ew, eh, klasse, proportioneel, c.actieveRand);
     if (e.kind === 'widget') return <WidgetV3 entry={e} rect={c.rect} inhoudSchaal={iSchaal} lang={lang} acties={acties} basis={basis} kolommen={kolommen} bewerken={c.bewerken} rctx={rctx} vak={blk.aan && e.itemId === SNEL_TOEGANG ? blk.vakVoor(e, c.bewerken) : undefined} />;
-    const tegelStijl: CSSProperties | undefined = iSchaal !== 1 ? ({ '--wb3-inhoud-schaal': String(iSchaal), zoom: iSchaal } as CSSProperties) : undefined;
+    const tegelStijl: CSSProperties | undefined = iSchaal !== 1 ? ({ '--wb3-inhoud-schaal': String(iSchaal), zoom: iSchaal, width: '100%', height: '100%' } as CSSProperties) : undefined;
     if (e.kind === 'folder' && blk.aan) {
       const bewerkNaam = blokMapHernoem?.id === e.instanceId;
       return (
@@ -515,18 +532,24 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
         <div className='wb-balk-acties'>
           {magBewerken ? (bewerken ? (
             <>
-              <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib} onClick={() => zetBib((b) => !b)}><Library aria-hidden='true' />{tr(lang, 'Бібліотека', 'Bibliotheek')}</button>
+              <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib}
+                data-tooltip={tr(lang, 'Відкрити бібліотеку віджетів, тек і ярликів', 'Bibliotheek van widgets, mappen en snelkoppelingen openen')}
+                onClick={() => zetBib((b) => !b)}><Library aria-hidden='true' />{tr(lang, 'Бібліотека', 'Bibliotheek')}</button>
               <button type='button' className={`knop-stil is-klein${proportioneel ? ' is-actief' : ''}`} data-wb3='proportioneel' aria-pressed={proportioneel}
-                title={tr(lang, 'Кути змінюють розмір пропорційно без обрізання вмісту, а бокові сторони розтягують або звужують лише ширину чи висоту', 'Hoeken schalen proportioneel zonder inhoud af te snijden; zijden rekken of versmallen alleen de breedte of hoogte')}
+                data-tooltip={tr(lang, 'Кути змінюють розмір пропорційно без обрізання вмісту, а бокові сторони розтягують або звужують лише ширину чи висоту', 'Hoeken schalen proportioneel zonder inhoud af te snijden; zijden rekken of versmallen alleen de breedte of hoogte')}
                 onClick={() => zetProportioneel((v) => !v)}><LayoutGrid aria-hidden='true' /><span>{tr(lang, 'Кути пропорційно', 'Hoeken proportioneel')}</span></button>
-              <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen} onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' /><span>{tr(lang, 'Параметри', 'Instellingen')}</span></button>
-              <button type='button' className='knop-primair is-klein' data-wb3='klaar' onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
+              <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen}
+                data-tooltip={tr(lang, 'Фон робочого столу та відновлення розкладки', 'Achtergrond van het werkblad en herstel van de indeling')}
+                onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' /><span>{tr(lang, 'Параметри', 'Instellingen')}</span></button>
+              <button type='button' className='knop-primair is-klein' data-wb3='klaar'
+                data-tooltip={tr(lang, 'Завершити налаштування столу та зняти рамку виділення', 'Bewerken van het werkblad afronden en selectiekader wissen')}
+                onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
             </>
           ) : /* WB-HOEK-001: замість широкої кнопки з підписом — маленька піктограма в куті; назва й наслідок — у підказці та для читачів екрана.
              Klein icoon in de hoek i.p.v. een brede knop met tekst; naam en gevolg staan in de tooltip en voor schermlezers. */
             <button type='button' className='knop-stil is-klein wb3-instellen-icoon' data-wb3='instellen' onClick={() => zetBewerken(true)}
               aria-label={tr(lang, 'Налаштувати робочий стіл', 'Werkblad instellen')}
-              data-tooltip={tr(lang, 'Налаштувати робочий стіл: переставляти й змінювати розмір блоків, додавати нові з бібліотеки, змінити фон. Нічого не змінюється, доки ви не перетягнете чи не додасте блок.', 'Werkblad instellen: blokken verplaatsen en van formaat veranderen, nieuwe toevoegen uit de bibliotheek, de achtergrond wijzigen. Er verandert niets tot u een blok versleept of toevoegt.')}><Settings2 aria-hidden='true' /></button>) : null}
+              data-tooltip={tr(lang, 'Налаштувати робочий стіл: переставляти й змінювати розмір блоків, додавати нові з бібліотеки, змінити фон.', 'Werkblad instellen: blokken verplaatsen en van formaat veranderen, nieuwe toevoegen uit de bibliotheek, de achtergrond wijzigen.')}><Settings2 aria-hidden='true' /></button>) : null}
         </div>
       </div>
       {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте бокси куди завгодно: тягніть за КУТИ для пропорційного зменшення або збільшення бокса, а за БОКОВІ СТОРОНИ (вліво/вправо/вгору/вниз) — щоб розширити або звузити лише ширину чи висоту. Права кнопка миші або довге натискання й утримання на сенсорі відкриває меню управління боксом (додаткові опції бокса, сховати/згорнути, прибрати зі столу тощо).', 'Sleep blokken waar u wilt: trek aan de HOEKEN voor proportioneel verkleinen of vergroten, en aan de ZIJDEN (links/rechts/boven/onder) om alleen de breedte of hoogte uit te rekken of te versmallen. Rechtermuisknop of lang indrukken op het aanraakscherm opent het beheermenu van het blok (extra opties, inklappen/verbergen, van het werkblad halen enz.).')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
@@ -540,7 +563,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
           {/* «?» naast het veld, niet in het label: een klik op de knop mag de select niet openen. */}
           <HulpVraag k='werkblad.achtergrond' lang={lang} />
           <button type='button' className='knop-stil is-klein' data-wb3='reset' onClick={() => zetBevestig('reset')}><RotateCcw aria-hidden='true' />{tr(lang, 'Скинути стіл', 'Werkblad terugzetten')}</button>
-          {blk.aan ? <button type='button' className='knop-stil is-klein' data-wb3='blokken-herstellen' title={tr(lang, 'Повертає блоки зі збереженої копії — наприклад, після встановлення старішої версії сайту.', 'Zet de blokken terug uit de bewaarde kopie — bijvoorbeeld na het installeren van een oudere versie van de site.')} onClick={() => void blk.herstel('na')}><RotateCcw aria-hidden='true' />{tr(lang, 'Відновити блоки', 'Blokken herstellen')}</button> : null}
+          {blk.aan ? <button type='button' className='knop-stil is-klein' data-wb3='blokken-herstellen' data-tooltip={tr(lang, 'Повертає блоки зі збереженої копії — наприклад, після встановлення старішої версії сайту.', 'Zet de blokken terug uit de bewaarde kopie — bijvoorbeeld na het installeren van een oudere versie van de site.')} onClick={() => void blk.herstel('na')}><RotateCcw aria-hidden='true' />{tr(lang, 'Відновити блоки', 'Blokken herstellen')}</button> : null}
           {rechten.eigenaar ? <button type='button' className='knop-stil is-klein' data-wb3='naar-v2' onClick={() => zetBevestig('v2')}><Undo2 aria-hidden='true' />{tr(lang, 'Повернути розкладку v2', 'v2-indeling herstellen')}</button> : null}
           {bevestig ? (
             <div className='melding melding-warn wb3-bevestig' role='alertdialog' aria-label={tr(lang, 'Підтвердження', 'Bevestiging')} data-wb3-bevestig={bevestig}>
@@ -595,17 +618,17 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
                 ) : null}
                 <div className='wb3-snel-kapsel' role='toolbar' aria-label={tr(lang, 'Швидкі дії простору', 'Snelle acties van de ruimte')}>
                   {magBewerken ? (
-                    <button type='button' onClick={() => { zetBewerken(true); zetBib(true); }} aria-label={tr(lang, 'Відкрити бібліотеку віджетів', 'Widgetbibliotheek openen')} title={tr(lang, 'Бібліотека віджетів', 'Widgetbibliotheek')}>
+                    <button type='button' onClick={() => { zetBewerken(true); zetBib(true); }} aria-label={tr(lang, 'Відкрити бібліотеку віджетів', 'Widgetbibliotheek openen')} data-tooltip={tr(lang, 'Бібліотека віджетів', 'Widgetbibliotheek')}>
                       <Plus aria-hidden='true' />
                     </button>
                   ) : null}
-                  <button type='button' onClick={() => acties.dienst('mail')} aria-label={tr(lang, 'Відкрити пошту', 'E-mail openen')} title={tr(lang, 'Пошта', 'E-mail')}>
+                  <button type='button' onClick={() => acties.dienst('mail')} aria-label={tr(lang, 'Відкрити пошту', 'E-mail openen')} data-tooltip={tr(lang, 'Пошта', 'E-mail')}>
                     <Mail aria-hidden='true' />
                   </button>
-                  <button type='button' onClick={() => acties.hubTab('calendar')} aria-label={tr(lang, 'Відкрити календар', 'Agenda openen')} title={tr(lang, 'Календар', 'Agenda')}>
+                  <button type='button' onClick={() => acties.hubTab('calendar')} aria-label={tr(lang, 'Відкрити календар', 'Agenda openen')} data-tooltip={tr(lang, 'Календар', 'Agenda')}>
                     <CalendarDays aria-hidden='true' />
                   </button>
-                  <button type='button' onClick={() => acties.dienst('cloud')} aria-label={tr(lang, 'Відкрити хмарне сховище', 'Cloudopslag openen')} title={tr(lang, 'Хмара', 'Cloud')}>
+                  <button type='button' onClick={() => acties.dienst('cloud')} aria-label={tr(lang, 'Відкрити хмарне сховище', 'Cloudopslag openen')} data-tooltip={tr(lang, 'Хмара', 'Cloud')}>
                     <HardDrive aria-hidden='true' />
                   </button>
                 </div>

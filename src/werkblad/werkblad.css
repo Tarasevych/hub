@@ -47,6 +47,10 @@ html.theme-dark .canonical-chrome[data-achtergrond='eigen'],html.theme-plum-dark
    «Werkblad instellen» — zuiver rond icoon in de hoek (border-radius: 50% !important) met veilige marge tegen afkappen. */
 .wb-balk-acties .wb3-instellen-icoon{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;aspect-ratio:1/1;border-radius:50%!important;box-sizing:border-box}
 .wb-balk-acties .wb3-instellen-icoon svg{width:18px;height:18px}
+/* SITE-001 P52: Спливні підказки в стилі сайту на панелі керування робочим столом та в бібліотеці (.wb-balk-acties, .wb3-instellingen, .wb3-snel-kapsel, .wb3-bibliotheek) */
+.werkblad :is(.wb-balk-acties,.wb3-instellingen,.wb3-snel-kapsel,.wb3-bibliotheek) [data-tooltip]{position:relative}
+.werkblad :is(.wb-balk-acties,.wb3-instellingen,.wb3-snel-kapsel,.wb3-bibliotheek) [data-tooltip]::after{content:attr(data-tooltip);position:absolute;z-index:9200;top:calc(100% + 8px);right:0;width:max-content;max-width:260px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--panel) 94%,var(--bg));color:var(--text);box-shadow:0 10px 28px rgb(0 0 0/.26);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:.75rem;font-weight:600;line-height:1.35;text-align:left;white-space:normal;opacity:0;pointer-events:none;translate:0 -4px;transition:opacity .15s ease,translate .15s ease}
+.werkblad :is(.wb-balk-acties,.wb3-instellingen,.wb3-snel-kapsel,.wb3-bibliotheek) [data-tooltip]:hover::after,.werkblad :is(.wb-balk-acties,.wb3-instellingen,.wb3-snel-kapsel,.wb3-bibliotheek) [data-tooltip]:focus-visible::after{opacity:1;translate:0 0}
 .wb-uitleg{margin:0;color:var(--muted);font-size:var(--tekst-klein)}
 .wb-melding,.wb-fout-balk{display:flex;align-items:center;gap:var(--ruimte-2);margin:0;font-size:var(--tekst-klein)}
 .wb-melding .wb-tip-sluit{margin-left:auto}
@@ -430,8 +434,10 @@ html.theme-dark .canonical-chrome[data-achtergrond='eigen'],html.theme-plum-dark
   .wb3-mini-module,.wb3-mini-module.is-mod-1,.wb3-mini-module.is-mod-2,.wb3-mini-module.is-mod-3,.wb3-leeg-knop{transform:none;transition:none}
 }
 .werkblad.wb3{overflow:visible}
-.wb3 .wb3-widget{width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.wb3 .wb3-widget,.wb3 .wb3-tegel{width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
 .wb3 .wb3-widget .wb-tegel-inhoud{flex:1;min-height:0;overflow:auto}
+.wb3 .wb3-widget.is-kaal .wb-tegel-inhoud{display:flex;flex-direction:column;padding:0}
+.wb3 .wb3-widget :is(.wb-begroeting,.wb-tip){flex:1 1 auto;width:100%;height:100%;min-height:0;box-sizing:border-box}
 .wb3 .wb3-widget.is-standaard-maat .wb-tegel-inhoud{overflow:hidden}
 .wb3-niet{margin:.5rem;font-size:.85rem;opacity:.8}
 .wb3-bibliotheek{display:flex;box-sizing:border-box;width:100%;min-width:0;max-height:min(80vh,56rem);max-width:1180px;margin:0 auto .75rem;overflow:hidden;border-radius:18px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--panel)}

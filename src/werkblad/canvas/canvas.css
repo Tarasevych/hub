@@ -76,6 +76,30 @@
 @keyframes wbc-box-puls{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--box-accent,var(--accent)) 0%,transparent)}50%{box-shadow:0 0 22px 2px color-mix(in srgb,var(--box-accent,var(--accent)) 36%,transparent)}}
 .wbc-item[data-box-animatie="puls"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){animation:wbc-box-puls 3.2s ease-in-out infinite}
 .wbc-item[data-box-animatie="stil"],.wbc-item[data-box-animatie="stil"] *{transition:none!important;animation:none!important}
+/* SITE-001 P52: Центрування та вирівнювання вмісту всередині бокса по горизонталі (data-box-inhoud-x) та вертикалі (data-box-inhoud-y) */
+.wbc-item[data-box-inhoud-x] .wb-tegel-inhoud,.wbc-item[data-box-inhoud-y] .wb-tegel-inhoud{display:flex;flex-direction:column}
+.wbc-item[data-box-inhoud-y="boven"] .wb-tegel-inhoud{justify-content:flex-start}
+.wbc-item[data-box-inhoud-y="midden"] .wb-tegel-inhoud{justify-content:center}
+.wbc-item[data-box-inhoud-y="onder"] .wb-tegel-inhoud{justify-content:flex-end}
+.wbc-item[data-box-inhoud-y="boven"] :is(.wb-begroeting,.wb-tip){align-items:flex-start}
+.wbc-item[data-box-inhoud-y="midden"] :is(.wb-begroeting,.wb-tip){align-items:center}
+.wbc-item[data-box-inhoud-y="onder"] :is(.wb-begroeting,.wb-tip){align-items:flex-end}
+.wbc-item[data-box-inhoud-x="links"] .wb-tegel-inhoud{align-items:stretch;text-align:left}
+.wbc-item[data-box-inhoud-x="midden"] .wb-tegel-inhoud{align-items:center;text-align:center}
+.wbc-item[data-box-inhoud-x="rechts"] .wb-tegel-inhoud{align-items:flex-end;text-align:right}
+.wbc-item[data-box-inhoud-x="midden"] .wb-tegel-kop{justify-content:center;text-align:center}
+.wbc-item[data-box-inhoud-x="midden"] .wb-tegel-titel{flex:0 1 auto}
+.wbc-item[data-box-inhoud-x="rechts"] .wb-tegel-kop{justify-content:flex-end;text-align:right}
+.wbc-item[data-box-inhoud-x="rechts"] .wb-tegel-titel{flex:0 1 auto}
+.wbc-item[data-box-inhoud-x="midden"] .wb-begroeting{justify-content:center;text-align:center}
+.wbc-item[data-box-inhoud-x="midden"] .wb-begroeting-tekst{flex:0 1 auto;text-align:center}
+.wbc-item[data-box-inhoud-x="midden"] .wb-begroeting-tijd{align-items:center;text-align:center}
+.wbc-item[data-box-inhoud-x="links"] .wb-begroeting{justify-content:flex-start}
+.wbc-item[data-box-inhoud-x="links"] .wb-begroeting-tekst{flex:0 1 auto}
+.wbc-item[data-box-inhoud-x="rechts"] .wb-begroeting{justify-content:flex-end}
+.wbc-item[data-box-inhoud-x="rechts"] .wb-begroeting-tekst{flex:0 1 auto;text-align:right}
+.wbc-item[data-box-inhoud-x="midden"] .wb-snel{justify-content:center;justify-items:center;width:100%}
+.wbc-item[data-box-inhoud-y="midden"] .wb-snel{align-content:center}
 .wbc-status{position:sticky;top:8px;z-index:9100;display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px;padding:8px 12px;border-radius:10px;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 4px 12px rgb(0 0 0/.12)}
 .wbc-status-error,.wbc-status-conflict{border-color:var(--fout)}
 .wbc-status button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;font:inherit;cursor:pointer}
@@ -100,6 +124,17 @@
 @media (forced-colors:active){.wbc-veld-greep,.wbc-veld-passend{border:2px solid CanvasText}.wbc-veld:hover::before,.wbc-veld-actief::before{border-bottom-color:Highlight}}
 .wbc-item:is(:has([aria-expanded="true"]),:has(details[open])){z-index:8050!important}
 .wbc-item:is(:has([aria-expanded="true"]),:has(details[open])) :is(.wbc-inhoud,.wb-tegel){overflow:visible!important}
+/* SITE-001 P52: Фірмові спливні підказки в стилі сайту ([data-tooltip]) замість системних білих віконець браузера (title) */
+.wbc [data-tooltip]{position:relative}
+.wbc .wbc-greep[data-tooltip]{position:absolute}
+.wbc [data-tooltip]::after{content:attr(data-tooltip);position:absolute;z-index:9200;bottom:calc(100% + 8px);left:50%;translate:-50% 4px;width:max-content;max-width:260px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--focus) 38%,var(--line,currentColor));border-radius:10px;background:color-mix(in srgb,var(--panel) 94%,var(--bg,#0f172a));color:var(--text);box-shadow:0 10px 28px rgb(0 0 0/.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.75rem;font-weight:600;line-height:1.35;text-align:center;white-space:normal;opacity:0;pointer-events:none;transition:opacity .15s ease,translate .15s ease}
+.wbc [data-tooltip]:hover::after,.wbc [data-tooltip]:focus-visible::after{opacity:1;translate:-50% 0}
+.wbc-gebaar [data-tooltip]::after{opacity:0!important}
+.wbc :is(.wbc-greep-n,.wbc-greep-ne,.wbc-greep-nw)[data-tooltip]::after{bottom:auto;top:calc(100% + 8px)}
+.wbc :is(.wbc-greep-e,.wbc-duw-e,.wbc-greep-ne,.wbc-greep-se)[data-tooltip]::after{left:auto;right:0;translate:0 4px}
+.wbc :is(.wbc-greep-e,.wbc-duw-e,.wbc-greep-ne,.wbc-greep-se)[data-tooltip]:hover::after{translate:0 0}
+.wbc :is(.wbc-greep-w,.wbc-greep-nw,.wbc-greep-sw)[data-tooltip]::after{left:0;translate:0 4px}
+.wbc :is(.wbc-greep-w,.wbc-greep-nw,.wbc-greep-sw)[data-tooltip]:hover::after{translate:0 0}
 @media (prefers-reduced-motion:no-preference){.wbc-item:not(.wbc-bezig){transition:left .14s ease,top .14s ease,width .14s ease,height .14s ease}.wbc-geest{transition:left .08s,top .08s,width .08s,height .08s}}
-@media (prefers-reduced-motion:reduce){.wbc-item,.wbc-geest{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){.wbc-item,.wbc-geest,.wbc [data-tooltip]::after{transition:none!important;animation:none!important}}
 @media (forced-colors:active){.wbc-greep{background:Highlight;border-color:Canvas}.wbc-geest{border-color:Highlight}}

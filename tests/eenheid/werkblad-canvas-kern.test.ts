@@ -140,10 +140,10 @@ export async function main() {
   const uitLijnLay = K.lijnSelectieUit(duwLay, ['a', 'b'], 'midden-canvas');
   check('lijnSelectieUit (midden-canvas): centreert groep horizontaal op het canvas', K.zoek(uitLijnLay, 'a')!.x === 530 && K.zoek(uitLijnLay, 'b')!.x === 550);
 
-  const stijlLay = K.zetBoxStijl(duwLay, ['a'], { boxThema: 'smaragd', boxVulling: 'glas', boxAnimatie: 'gloed' });
-  check('zetBoxStijl: zet individueel kleurthema, vulling en animatie op geselecteerde box', K.zoek(stijlLay, 'a')!.config?.boxThema === 'smaragd' && K.zoek(stijlLay, 'a')!.config?.boxVulling === 'glas' && K.zoek(stijlLay, 'a')!.config?.boxAnimatie === 'gloed' && !K.zoek(stijlLay, 'b')!.config);
-  const stijlResetAlle = K.zetBoxStijl(stijlLay, [], { boxThema: 'standaard', boxVulling: 'standaard', boxAnimatie: 'standaard' }, true);
-  check('zetBoxStijl (alleBlokken=true): herstelt alle blokken naar de standaard van het sitethema', !K.zoek(stijlResetAlle, 'a')!.config?.boxThema && !K.zoek(stijlResetAlle, 'a')!.config?.boxVulling && !K.zoek(stijlResetAlle, 'a')!.config?.boxAnimatie);
+  const stijlLay = K.zetBoxStijl(duwLay, ['a'], { boxThema: 'smaragd', boxVulling: 'glas', boxAnimatie: 'gloed', boxInhoudX: 'midden', boxInhoudY: 'midden' });
+  check('zetBoxStijl: zet individueel kleurthema, vulling, animatie en inhoudsuitlijning (boxInhoudX/boxInhoudY) op geselecteerde box', K.zoek(stijlLay, 'a')!.config?.boxThema === 'smaragd' && K.zoek(stijlLay, 'a')!.config?.boxVulling === 'glas' && K.zoek(stijlLay, 'a')!.config?.boxAnimatie === 'gloed' && K.zoek(stijlLay, 'a')!.config?.boxInhoudX === 'midden' && K.zoek(stijlLay, 'a')!.config?.boxInhoudY === 'midden' && !K.zoek(stijlLay, 'b')!.config);
+  const stijlResetAlle = K.zetBoxStijl(stijlLay, [], 'reset', true);
+  check('zetBoxStijl (alleBlokken=true): herstelt alle blokken naar de standaard van het sitethema', !K.zoek(stijlResetAlle, 'a')!.config?.boxThema && !K.zoek(stijlResetAlle, 'a')!.config?.boxVulling && !K.zoek(stijlResetAlle, 'a')!.config?.boxAnimatie && !K.zoek(stijlResetAlle, 'a')!.config?.boxInhoudX && !K.zoek(stijlResetAlle, 'a')!.config?.boxInhoudY);
 
   const fout = res.filter((r) => !r.ok).length;
   console.log(`werkblad-canvas-kern: ${res.length - fout}/${res.length} geslaagd`);
