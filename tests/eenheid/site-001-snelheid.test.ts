@@ -807,7 +807,7 @@ export async function main(): Promise<number> {
       && stLaatsteVrij.kanOphalen === true,
       JSON.stringify({ stActief, stOpServer, stTussenVrij, stLaatsteVrij }));
 
-    const voorcontroleTs = readFileSync(join(ROOT, 'backend/uitrol-voorcontrole.ts'), 'utf8');
+    const voorcontroleTs = await readFile(join(root, 'backend/uitrol-voorcontrole.ts'), 'utf8');
     const ovStart = bepaalGithubOvergangStaat({
       busyGhStart: true,
       ghBezig: null,
