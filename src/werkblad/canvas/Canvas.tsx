@@ -15,6 +15,7 @@ import { useContainerBreedte, usePointerGestures, type Actief } from './hooks';
 import './canvas.css';
 
 export type CanvasStatus = 'idle' | 'saving' | 'error' | 'conflict';
+export type ExtraMenuActie = { id: string; label: string; actief?: boolean };
 export type CanvasProps = {
   layout: CanvasLayout;
   render: (entry: DesktopEntry, ctx: { bewerken: boolean; schaal: number; rect?: K.Rect }) => ReactNode;
@@ -24,6 +25,11 @@ export type CanvasProps = {
   editMode: boolean;
   /** «Додати»: zonder plek (menu) of met de logische plek waar de gebruiker iets wil toevoegen. */
   onRequestAdd?: (plek?: { x: number; y: number }) => void;
+  /** Bewerkmodus inschakelen vanuit het rechtermuisknopmenu buiten de bewerkmodus. */
+  onRequestEdit?: () => void;
+  /** Extra opties specifiek voor dit blok (bijv. «Відкрити розділ», «Тільки лічильники / Список», «Усі / Закріплені»). */
+  extraActies?: (entry: DesktopEntry) => ExtraMenuActie[];
+  onExtraActie?: (entry: DesktopEntry, actieId: string) => void;
   status?: CanvasStatus;
   onRetry?: () => void;
   onReload?: () => void;
@@ -162,19 +168,51 @@ export function Canvas(p: CanvasProps) {
   const menuActie = (soort: string) => {
     const id = menu!.id, t = naam(id), l = werkRef.current; zetMenu(null);
     const focus = () => requestAnimationFrame(() => wortel.current?.querySelector<HTMLElement>(`[data-wbc-id="${CSS.escape(id)}"]`)?.focus());
+    if (soort.startsWith('extra:')) {
+      const e = K.zoek(l, id);
+      if (e) p.onExtraActie?.(e, soort.slice(6));
+      focus(); return;
+    }
     switch (soort) {
-      case 'toevoegen': { const e = K.zoek(l, id); p.onRequestAdd?.(e ? { x: e.x, y: e.y + e.h + 8 } : undefined); break; }
+      case 'bewerkenAan': p.onRequestEdit?.(); focus(); break;
+      case 'toevoegen': { p.onRequestEdit?.(); const e = K.zoek(l, id); p.onRequestAdd?.(e ? { x: e.x, y: e.y + e.h + 8 } : undefined); break; }
       case 'hernoem': p.onRename?.(id); break;
-      case 'plaats': zetPlaats(id); zeg(T.plaatsKies(t)); wortel.current?.focus({ preventScroll: true }); break;
-      case 'formaat': zeg(T.hulp); focus(); break;
+      case 'inklappen': {
+        const e = K.zoek(l, id); if (!e || e.locked) break;
+        const gr = K.grenzenVan(p.limieten, e.itemId, l.canvasWidth);
+        const ingeklapt = Boolean(e.config?.ingeklapt);
+        if (!ingeklapt) {
+          const doelH = Math.max(gr.minH, Math.min(e.h, 64));
+          const cfg = { ...(e.config || {}), ingeklapt: true, vorigeH: e.h };
+          voerUit(K.vervang(l, id, { h: doelH, config: cfg }), T.ingeklapt(t));
+        } else {
+          const std = p.standaardAfm?.(e.itemId);
+          const herstelH = K.klem(typeof e.config?.vorigeH === 'number' ? Number(e.config.vorigeH) : (std?.h ?? e.h), gr.minH, gr.maxH);
+          const { ingeklapt: _i, vorigeH: _v, ...rest } = (e.config || {}) as Record<string, unknown>;
+          void _i; void _v;
+          const d: K.Rect = { x: e.x, y: e.y, w: e.w, h: herstelH };
+          let nieuw = K.vervang(l, id, { h: herstelH, config: Object.keys(rest).length ? rest : undefined });
+          if (!beleidRef.current.overlap && K.botsingen(nieuw, id, d).length) nieuw = K.schuifLagereBurenOmlaag(nieuw, id, d);
+          voerUit({ ...nieuw, canvasHeight: K.benodigdeHoogte(nieuw) }, T.uitgeklapt(t));
+        }
+        focus(); break;
+      }
+      case 'plaats': p.onRequestEdit?.(); zetPlaats(id); zeg(T.plaatsKies(t)); wortel.current?.focus({ preventScroll: true }); break;
+      case 'formaat': p.onRequestEdit?.(); zeg(T.hulp); focus(); break;
       case 'kleiner': { const res = K.stapProportioneel(l, id, 0.85, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
       case 'groter': { const res = K.stapProportioneel(l, id, 1.18, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
+      case 'smaller': { const res = K.stapZijde(l, id, -48, 0, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
+      case 'breder': { const res = K.stapZijde(l, id, 48, 0, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
+      case 'korter': { const res = K.stapZijde(l, id, 0, -48, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
+      case 'langer': { const res = K.stapZijde(l, id, 0, 48, beleidRef.current, p.limieten); if (res.gewijzigd) voerUit(res.layout, T.formaat(t, K.zoek(res.layout, id)!)); else zeg(T.geblokkeerd(t)); focus(); break; }
       case 'standaardMaat': {
         const e = K.zoek(l, id); const std = e && p.standaardAfm?.(e.itemId);
         if (e && std) {
           const w = Math.min(std.w, l.canvasWidth - e.x), h = std.h;
           const d: K.Rect = { x: e.x, y: e.y, w, h };
-          let nieuw = K.vervang(l, id, d);
+          const { ingeklapt: _i, vorigeH: _v, ...rest } = (e.config || {}) as Record<string, unknown>;
+          void _i; void _v;
+          let nieuw = K.vervang(l, id, { ...d, config: Object.keys(rest).length ? rest : undefined });
           if (!beleidRef.current.overlap && K.botsingen(nieuw, id, d).length) nieuw = K.schuifLagereBurenOmlaag(nieuw, id, d);
           voerUit({ ...nieuw, canvasHeight: K.benodigdeHoogte(nieuw) }, T.formaat(t, K.zoek(nieuw, id)!));
         }
@@ -182,6 +220,7 @@ export function Canvas(p: CanvasProps) {
       }
       case 'voren': voerUit(K.stapNaarVoren(l, id), T.voorgrond(t)); focus(); break;
       case 'voorgrond': voerUit(K.naarVoorgrond(l, id), T.voorgrond(t)); focus(); break;
+      case 'achtergrond': voerUit(K.naarAchtergrond(l, id), T.achteruit(t)); focus(); break;
       case 'vast': { const n = K.wisselVergrendeling(l, id); voerUit(n, K.zoek(n, id)?.locked ? T.vergrendeld(t) : T.ontgrendeld(t)); focus(); break; }
       case 'verwijder': voerUit(K.verwijder(l, id), T.verwijderd(t)); zetGekozen(null); wortel.current?.focus({ preventScroll: true }); break;
     }
@@ -230,11 +269,12 @@ export function Canvas(p: CanvasProps) {
   const veldHoogte = veldLive ?? (p.editMode ? K.benodigdeHoogte(werk) : K.inhoudHoogte(werk));
   const legeStaart = K.heeftLegeStaart(werk);
 
-  // Open menu: het canvas groeit mee zodat geen menu-item buiten beeld of onder de rand valt (7 × 44 px + marge).
-  const hoogte = Math.max(veldHoogte * schaal, a ? (a.g.live.y + a.g.live.h + 24) * schaal : 0, menu ? menu.y + 7 * 44 + 24 : 0);
+  // Open menu: het canvas groeit mee zodat geen menu-item buiten beeld of onder de rand valt (13 × 44 px + marge).
+  const hoogte = Math.max(veldHoogte * schaal, a ? (a.g.live.y + a.g.live.h + 24) * schaal : 0, menu ? menu.y + 13 * 44 + 24 : 0);
   const helpId = useMemo(() => `wbc-hulp-${Math.random().toString(36).slice(2, 8)}`, []);
   const zichtbaar = werk.items.filter((e) => !e.parent);
   const menuItem = menu ? K.zoek(werk, menu.id) : undefined;
+  const menuExtra = useMemo(() => (menuItem && p.extraActies ? p.extraActies(menuItem) : []), [menuItem, p]);
   const st = p.status && p.status !== 'idle' ? p.status : null;
 
   return (
@@ -246,8 +286,8 @@ export function Canvas(p: CanvasProps) {
       {zichtbaar.map((e) => {
         const bezig = a?.g.id === e.instanceId, r = bezig ? a!.g.live : K.rechthoek(e);
         return (
-          <div key={e.instanceId} data-wbc-id={e.instanceId} data-kind={e.kind}
-            className={`wbc-item${bezig ? ' wbc-bezig' : ''}${gekozen === e.instanceId ? ' wbc-gekozen' : ''}${e.locked ? ' wbc-vast' : ''}`}
+          <div key={e.instanceId} data-wbc-id={e.instanceId} data-kind={e.kind} data-wbc-ingeklapt={e.config?.ingeklapt ? '1' : undefined}
+            className={`wbc-item${bezig ? ' wbc-bezig' : ''}${gekozen === e.instanceId ? ' wbc-gekozen' : ''}${e.locked ? ' wbc-vast' : ''}${e.config?.ingeklapt ? ' wbc-ingeklapt' : ''}`}
             style={{ left: r.x * schaal, top: r.y * schaal, width: r.w * schaal, height: r.h * schaal, zIndex: bezig ? 8100 : e.z }}
             tabIndex={p.editMode ? 0 : undefined} role={p.editMode ? 'button' : undefined}
             aria-roledescription={p.editMode ? (lang === 'uk' ? 'об’єкт столу' : 'werkbladobject') : undefined}
@@ -256,7 +296,9 @@ export function Canvas(p: CanvasProps) {
             onKeyDown={(ev) => opToets(ev, e.instanceId)}>
             <div className="wbc-inhoud" inert={(p.editMode && !p.interactief?.(e)) || undefined}>{p.render(e, { bewerken: p.editMode, schaal, rect: r })}</div>
             {p.editMode && !e.locked && K.RANDEN.map((rd) => (
-              <span key={rd} className={`wbc-greep wbc-greep-${rd}`} data-wbc-rand={rd} aria-hidden="true" title={T.greep(rd)} />
+              <span key={rd} className={`wbc-greep wbc-greep-${rd} ${K.isHoekRand(rd) ? 'wbc-greep-hoek' : 'wbc-greep-zijde'}`}
+                data-wbc-rand={rd} data-wbc-greep-soort={K.isHoekRand(rd) ? 'hoek-proportioneel' : 'zijde-vrij'}
+                aria-hidden="true" title={T.greep(rd)} />
             ))}
             {e.locked && p.editMode && <span className="wbc-slot" aria-hidden="true">🔒</span>}
           </div>
@@ -268,18 +310,34 @@ export function Canvas(p: CanvasProps) {
       )}
       {menu && menuItem && (
         <div ref={menuRef} className="wbc-menu" role="menu" aria-label={naam(menu.id)} data-wbc-menu="" onKeyDown={menuToets}
-          style={{ left: Math.min(menu.x, Math.max(0, (breedte || 300) - 232)), top: menu.y }} onClick={(e) => e.stopPropagation()}>
+          style={{ left: Math.min(menu.x, Math.max(0, (breedte || 300) - 248)), top: menu.y }} onClick={(e) => e.stopPropagation()}>
+          <div className="wbc-menu-kop" aria-hidden="true">{naam(menu.id)}</div>
+          {menuExtra.map((act) => (
+            <button key={act.id} role="menuitem" type="button" data-wbc-extra={act.id} aria-checked={act.actief}
+              onClick={() => menuActie(`extra:${act.id}`)}>{act.actief ? `✓ ${act.label}` : act.label}</button>
+          ))}
+          {!p.editMode && p.onRequestEdit && <button role="menuitem" type="button" data-wbc-actie="bewerken-aan" onClick={() => menuActie('bewerkenAan')}>{T.menu.bewerkenAan}</button>}
           {p.onRequestAdd && <button role="menuitem" type="button" onClick={() => menuActie('toevoegen')}>{T.menu.toevoegen}</button>}
           {!menuItem.locked && menuItem.kind === 'folder' && p.onRename && <button role="menuitem" type="button" onClick={() => menuActie('hernoem')}>{T.menu.hernoem}</button>}
+          {!menuItem.locked && menuItem.kind === 'widget' && (
+            <button role="menuitem" type="button" data-wbc-actie="inklappen" onClick={() => menuActie('inklappen')}>
+              {menuItem.config?.ingeklapt ? T.menu.uitklappen : T.menu.inklappen}
+            </button>
+          )}
           {!menuItem.locked && <button role="menuitem" type="button" onClick={() => menuActie('plaats')}>{T.menu.plaats}</button>}
           {!menuItem.locked && <button role="menuitem" type="button" onClick={() => menuActie('formaat')}>{T.menu.formaat}</button>}
           {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="kleiner" onClick={() => menuActie('kleiner')}>{T.menu.kleiner}</button>}
           {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="groter" onClick={() => menuActie('groter')}>{T.menu.groter}</button>}
+          {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="smaller" onClick={() => menuActie('smaller')}>{T.menu.smaller}</button>}
+          {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="breder" onClick={() => menuActie('breder')}>{T.menu.breder}</button>}
+          {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="korter" onClick={() => menuActie('korter')}>{T.menu.korter}</button>}
+          {!menuItem.locked && <button role="menuitem" type="button" data-wbc-actie="langer" onClick={() => menuActie('langer')}>{T.menu.langer}</button>}
           {!menuItem.locked && p.standaardAfm && <button role="menuitem" type="button" data-wbc-actie="standaard-maat" onClick={() => menuActie('standaardMaat')}>{T.menu.standaardMaat}</button>}
           <button role="menuitem" type="button" onClick={() => menuActie('voren')}>{T.menu.voren}</button>
           <button role="menuitem" type="button" onClick={() => menuActie('voorgrond')}>{T.menu.voorgrond}</button>
+          <button role="menuitem" type="button" data-wbc-actie="achtergrond" onClick={() => menuActie('achtergrond')}>{T.menu.achtergrond}</button>
           <button role="menuitem" type="button" onClick={() => menuActie('vast')}>{menuItem.locked ? T.menu.los : T.menu.vast}</button>
-          <button role="menuitem" type="button" className="wbc-gevaar" onClick={() => menuActie('verwijder')}>{T.menu.verwijder}</button>
+          <button role="menuitem" type="button" className="wbc-gevaar" data-wbc-actie="verwijder" onClick={() => menuActie('verwijder')}>{T.menu.verwijder}</button>
         </div>
       )}
       {menu && <div className="wbc-menu-achter" aria-hidden="true" onPointerDown={(e) => { e.stopPropagation(); sluitMenu(); }} />}

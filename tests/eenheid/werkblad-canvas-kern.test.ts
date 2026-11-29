@@ -71,9 +71,15 @@ export async function main() {
   check('vermijden: formaat omlaag schuift lagere buur c automatisch mee omlaag (12 px kier)', fOmlaag.gewijzigd && K.zoek(fOmlaag.layout, 'a')!.h === 160 && K.zoek(fOmlaag.layout, 'c')!.y === 272);
   const bProp = K.beleidVoor(vm, { proportioneel: true });
   const fProp = K.eindGebaar(K.beweeg(K.startGebaar(vm, 'a', 0, 0, 'se')!, vm, 60, 10, bProp, lim), vm, bProp);
-  check('proportioneel formaat: verhouding w:h (100:80 → 160:128) behouden en lagere buur schuift mee', fProp.gewijzigd && K.zoek(fProp.layout, 'a')!.w === 160 && K.zoek(fProp.layout, 'a')!.h === 128 && K.zoek(fProp.layout, 'c')!.y === 240);
+  check('proportioneel formaat via hoek (se): verhouding w:h (100:80 → 160:128) behouden en lagere buur schuift mee', fProp.gewijzigd && K.zoek(fProp.layout, 'a')!.w === 160 && K.zoek(fProp.layout, 'a')!.h === 128 && K.zoek(fProp.layout, 'c')!.y === 240);
+  const fZijBreed = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0, 'e')!, vrij, 75, 40, K.beleidVoor(vrij, { proportioneel: true }), lim), vrij, K.beleidVoor(vrij, { proportioneel: true }));
+  check('zijde-greep (e) in proportionele modus: alleen breedte verandert (100×80 → 175×80), hoogte blijft gelijk', fZijBreed.gewijzigd && K.zoek(fZijBreed.layout, 'a')!.w === 175 && K.zoek(fZijBreed.layout, 'a')!.h === 80);
+  const fZijHoog = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0, 's')!, vrij, 40, 65, K.beleidVoor(vrij, { proportioneel: true }), lim), vrij, K.beleidVoor(vrij, { proportioneel: true }));
+  check('zijde-greep (s) in proportionele modus: alleen hoogte verandert (100×80 → 100×145), breedte blijft gelijk', fZijHoog.gewijzigd && K.zoek(fZijHoog.layout, 'a')!.w === 100 && K.zoek(fZijHoog.layout, 'a')!.h === 145);
   const sProp = K.stapProportioneel(vm, 'a', 0.8, bvm, lim);
   check('stapProportioneel: proportioneel verkleinen (100×80 → 80×64)', sProp.gewijzigd && K.zoek(sProp.layout, 'a')!.w === 80 && K.zoek(sProp.layout, 'a')!.h === 64);
+  const sZij = K.stapZijde(vrij, 'a', 48, 0, bv, lim);
+  check('stapZijde: alleen breedte +48 px (100×80 → 148×80)', sZij.gewijzigd && K.zoek(sZij.layout, 'a')!.w === 148 && K.zoek(sZij.layout, 'a')!.h === 80);
   e = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0)!, vrij, 320, 10, bv), vrij, bv);
   check('free: overlap toegestaan, gesleepte tegel komt bovenop', K.zoek(e.layout, 'a')!.x === 420 && K.zoek(e.layout, 'a')!.z > K.zoek(e.layout, 'b')!.z);
 

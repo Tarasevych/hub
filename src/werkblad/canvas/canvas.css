@@ -14,16 +14,18 @@
 .wbc-geest{position:absolute;z-index:8000;border:2px dashed var(--focus);border-radius:var(--radius-2,12px);background:color-mix(in srgb,var(--focus) 12%,transparent);pointer-events:none}
 .wbc-geest-ongeldig{border-color:var(--fout);background:color-mix(in srgb,var(--fout-vlak) 12%,transparent)}
 .wbc-plaatsen{cursor:crosshair}
-/* Grepen: zichtbaar 12 px, tikvlak ≥ 44 px (::before), alleen in de instelmodus. touch-action:none = direct formaat wijzigen. */
-.wbc-greep{position:absolute;z-index:2;width:12px;height:12px;border-radius:50%;background:var(--focus);border:2px solid var(--papier);box-sizing:border-box;touch-action:none}
+/* Grepen: hoeken (12×12 px rond) = proportioneel schalen; zijden (pil 22×8 / 8×22 px) = breedte of hoogte vrij rekken.
+   Tikvlak ≥ 44 px (::before), alleen in de instelmodus. touch-action:none = direct formaat wijzigen. */
+.wbc-greep{position:absolute;z-index:2;width:12px;height:12px;border-radius:999px;background:var(--focus);border:2px solid var(--papier);box-sizing:border-box;touch-action:none}
 .wbc-greep::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-.wbc-greep-n{top:-6px;left:calc(50% - 6px);cursor:ns-resize}.wbc-greep-s{bottom:-6px;left:calc(50% - 6px);cursor:ns-resize}
-.wbc-greep-e{right:-6px;top:calc(50% - 6px);cursor:ew-resize}.wbc-greep-w{left:-6px;top:calc(50% - 6px);cursor:ew-resize}
+.wbc-greep-n{top:-4px;left:calc(50% - 11px);width:22px;height:8px;cursor:ns-resize}.wbc-greep-s{bottom:-4px;left:calc(50% - 11px);width:22px;height:8px;cursor:ns-resize}
+.wbc-greep-e{right:-4px;top:calc(50% - 11px);width:8px;height:22px;cursor:ew-resize}.wbc-greep-w{left:-4px;top:calc(50% - 11px);width:8px;height:22px;cursor:ew-resize}
 .wbc-greep-ne{top:-6px;right:-6px;cursor:nesw-resize}.wbc-greep-sw{bottom:-6px;left:-6px;cursor:nesw-resize}
 .wbc-greep-nw{top:-6px;left:-6px;cursor:nwse-resize}.wbc-greep-se{bottom:-6px;right:-6px;cursor:nwse-resize}
 .wbc-slot{position:absolute;top:4px;right:4px;font-size:14px;pointer-events:none}
-.wbc-menu{position:absolute;z-index:9000;min-width:13rem;max-width:calc(100% - 16px);padding:4px;display:flex;flex-direction:column;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.22)}
-.wbc-menu button{min-height:44px;padding:0 12px;text-align:left;background:none;border:0;border-radius:8px;color:inherit;font:inherit;cursor:pointer}
+.wbc-menu{position:absolute;z-index:9000;min-width:14.5rem;max-width:calc(100% - 16px);padding:6px;display:flex;flex-direction:column;gap:2px;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.22)}
+.wbc-menu-kop{padding:6px 12px 4px;font-size:.78rem;font-weight:700;opacity:.72;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbc-menu button{min-height:40px;padding:0 12px;text-align:left;background:none;border:0;border-radius:8px;color:inherit;font:inherit;font-size:.9rem;cursor:pointer}
 .wbc-menu button:hover,.wbc-menu button:focus-visible{background:color-mix(in srgb,currentColor 10%,transparent);outline:2px solid var(--focus);outline-offset:-2px}
 .wbc-menu .wbc-gevaar{color:var(--fout)}
 .wbc-menu-achter{position:absolute;inset:0;z-index:8999}

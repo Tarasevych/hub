@@ -109,12 +109,15 @@ export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, 
     // Alleen tijdens een gebaar: scroll tegenhouden (anders stuurt de browser pointercancel zodra de vinger beweegt).
     const raak = (e: TouchEvent) => { if (actief.current && e.cancelable) e.preventDefault(); };
     const ctx = (e: MouseEvent) => {
-      if (!opt.current.bewerken) return;
-      const tegel = (e.target as HTMLElement).closest<HTMLElement>('[data-wbc-id]'); if (!tegel) return;
+      const doel = e.target as HTMLElement | null;
+      if (!doel || doel.closest('[data-wbc-menu],input,textarea,select,[contenteditable="true"]')) return;
+      const tegel = doel.closest<HTMLElement>('[data-wbc-id]'); if (!tegel || !w.contains(tegel)) return;
+      // Aanraken buiten de instelmodus: gewoon standaardgedrag; in de instelmodus komt ons menu bij lang indrukken.
+      const isTouch = (e as PointerEvent).pointerType === 'touch';
+      if (isTouch && !opt.current.bewerken) return;
       e.preventDefault();
-      // Aanraken: het systeemmenu van lang drukken onderdrukken; ons menu komt bij loslaten zonder bewegen.
       if (actief.current || wacht.current?.lang) return;
-      if ((e as PointerEvent).pointerType === 'touch' || wacht.current) return;
+      if (isTouch || wacht.current) return;
       opt.current.opMenu(tegel.dataset.wbcId!, e.clientX, e.clientY);
     };
     w.addEventListener('pointerdown', neer);

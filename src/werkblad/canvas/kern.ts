@@ -15,7 +15,11 @@ export type Afmetingsgrenzen = { minW: number; minH: number; maxW: number; maxH:
 /** Grenzen per register-item (itemId). Onbekend → algemene grenzen uit het contract. */
 export type LimietenFn = (itemId: string) => Partial<Afmetingsgrenzen> | undefined;
 export type Rand = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+export const HOEK_RANDEN: readonly Rand[] = ['ne', 'nw', 'se', 'sw'];
+export const ZIJ_RANDEN: readonly Rand[] = ['n', 's', 'e', 'w'];
 export const RANDEN: readonly Rand[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+/** Кути (ne, nw, se, sw) змінюють розмір пропорційно, а боки (n, s, e, w) — лише відповідну сторону (ширину або висоту). */
+export const isHoekRand = (r?: Rand): boolean => r === 'ne' || r === 'nw' || r === 'se' || r === 'sw';
 
 export type Beleid = {
   /** Uitlijnen op een raster (stap in logische px). */
@@ -23,7 +27,7 @@ export type Beleid = {
   raster: number;
   /** true = overlappen mag (z-volgorde + «На передній план»); false = onbedoelde overlap vermijden. */
   overlap: boolean;
-  /** Proportioneel schalen bij formaatwijziging (verhouding w : h behouden). */
+  /** Proportioneel schalen bij formaatwijziging via de hoeken (verhouding w : h behouden; standaard true voor hoekgrepen). */
   proportioneel?: boolean;
 };
 export const RASTER_STANDAARD = 8;
@@ -132,7 +136,9 @@ export function startGebaar(l: CanvasLayout, id: string, px: number, py: number,
   return { soort: rand ? 'formaat' : 'verplaats', id, rand, start: r, px0: px, py0: py, live: r, doel: r };
 }
 
-/** Nieuwe toestand van het gebaar voor pointer (px,py) in logische px. Puur. */
+/** Nieuwe toestand van het gebaar voor pointer (px,py) in logische px. Puur.
+ *  Hoekgrepen (ne, nw, se, sw) schalen proportioneel als beleid.proportioneel aan staat;
+ *  zijgrepen (e, w, n, s) rekken of krimpen ALTIJD alleen de betreffende breedte of hoogte. */
 export function beweeg(g: Gebaar, l: CanvasLayout, px: number, py: number, beleid: Beleid, limieten?: LimietenFn): Gebaar {
   const e = zoek(l, g.id);
   if (!e) return { ...g, doel: null };
@@ -143,7 +149,7 @@ export function beweeg(g: Gebaar, l: CanvasLayout, px: number, py: number, belei
   } else {
     const gr = grenzenVan(limieten, e.itemId, l.canvasWidth), r = g.rand!;
     let x = s.x, y = s.y, w = s.w, h = s.h;
-    if (beleid.proportioneel && s.w > 0 && s.h > 0) {
+    if (beleid.proportioneel && isHoekRand(r) && s.w > 0 && s.h > 0) {
       const rechts = s.x + s.w, onder = s.y + s.h;
       const maxW = r.includes('w') ? Math.min(gr.maxW, rechts) : r.includes('e') ? Math.min(gr.maxW, l.canvasWidth - s.x) : Math.min(gr.maxW, l.canvasWidth - s.x);
       const maxH = r.includes('n') ? Math.min(gr.maxH, onder) : gr.maxH;
@@ -365,6 +371,25 @@ export function stapProportioneel(l: CanvasLayout, id: string, factor: number, b
   return { layout: { ...nieuw, canvasHeight: benodigdeHoogte(nieuw) }, gewijzigd: true };
 }
 
+/** Eén niet-proportionele stap in breedte (dx) of hoogte (dy) vanuit het contextmenu, binnen de registergrenzen. */
+export function stapZijde(l: CanvasLayout, id: string, dx: number, dy: number, beleid: Beleid, limieten?: LimietenFn): Eind {
+  const e = zoek(l, id); if (!e || e.locked) return { layout: l, gewijzigd: false };
+  const gr = grenzenVan(limieten, e.itemId, l.canvasWidth);
+  const maxW = Math.min(gr.maxW, l.canvasWidth - e.x);
+  let w = klem(rond(e.w + dx), gr.minW, maxW);
+  let h = klem(rond(e.h + dy), gr.minH, gr.maxH);
+  if (beleid.snap) {
+    w = klem(naarRaster(w, beleid.raster), gr.minW, maxW);
+    h = klem(naarRaster(h, beleid.raster), gr.minH, gr.maxH);
+  }
+  const d: Rect = { x: e.x, y: e.y, w, h };
+  if (d.w === e.w && d.h === e.h) return { layout: l, gewijzigd: false };
+  let nieuw = vervang(l, id, d);
+  if (beleid.overlap && botsingen(nieuw, id, d).length) nieuw = naarVoorgrond(nieuw, id);
+  else if (!beleid.overlap && botsingen(nieuw, id, d).length) nieuw = schuifLagereBurenOmlaag(nieuw, id, d);
+  return { layout: { ...nieuw, canvasHeight: benodigdeHoogte(nieuw) }, gewijzigd: true };
+}
+
 // ── Aankondigingen (aria-live) ────────────────────────────────────────────────────────────────────────────────────────────
 
 export type Taal = 'uk' | 'nl';
@@ -376,14 +401,41 @@ export const TEKST = {
     geannuleerd: (t: string) => `${t}: скасовано, нічого не змінено.`,
     geblokkeerd: (t: string) => `${t}: там немає вільного місця, повернуто назад.`,
     vergrendeld: (t: string) => `${t} зафіксовано.`, ontgrendeld: (t: string) => `${t} відкріплено.`,
-    voorgrond: (t: string) => `${t} на передньому плані.`, verwijderd: (t: string) => `${t} видалено. Ctrl+Z — повернути.`,
+    voorgrond: (t: string) => `${t} на передньому плані.`, achteruit: (t: string) => `${t} переміщено на задній план.`,
+    ingeklapt: (t: string) => `${t} згорнуто.`, uitgeklapt: (t: string) => `${t} розгорнуто.`,
+    verwijderd: (t: string) => `${t} прибрано зі столу. Ctrl+Z — повернути.`,
     plaatsKies: (t: string) => `Розмістити «${t}»: клацніть або торкніться місця на столі. Escape — скасувати.`,
     ongedaan: 'Скасовано останню зміну.', opnieuw: 'Повторено зміну.',
     status: { saving: 'Зберігаю…', error: 'Не вдалося зберегти. Зміни лишилися тут — спробуйте ще раз.', conflict: 'Стіл змінено в іншій вкладці чи на іншому пристрої. Оновіть, щоб побачити останню версію.' },
     opnieuwProberen: 'Спробувати ще раз', herladen: 'Оновити',
-    menu: { toevoegen: 'Додати', hernoem: 'Перейменувати', formaat: 'Змінити розмір', kleiner: 'Пропорційно зменшити (−)', groter: 'Пропорційно збільшити (+)', standaardMaat: 'Стандартний розмір (100 %)', voren: 'Вперед', voorgrond: 'На передній план', vast: 'Зафіксувати', los: 'Відкріпити', verwijder: 'Видалити', plaats: 'Розмістити тут…' },
-    canvas: 'Робочий стіл', greep: (r: Rand) => `Змінити розмір: ${({ n: 'верх', s: 'низ', e: 'праворуч', w: 'ліворуч', ne: 'верх-праворуч', nw: 'верх-ліворуч', se: 'низ-праворуч', sw: 'низ-ліворуч' })[r]}`,
-    hulp: 'Режим налаштування: стрілки — перемістити, Shift+стрілки — розмір, Ctrl — точно на 1 px, Enter або Shift+F10 — меню.',
+    menu: {
+      openDienst: 'Відкрити розділ',
+      bewerkenAan: 'Режим редагування столу',
+      toevoegen: 'Додати поруч…',
+      hernoem: 'Перейменувати',
+      inklappen: 'Сховати вміст (згорнути)',
+      uitklappen: 'Показати вміст (розгорнути)',
+      formaat: 'Змінити розмір',
+      kleiner: 'Пропорційно зменшити (−)',
+      groter: 'Пропорційно збільшити (+)',
+      smaller: 'Звузити за шириною (←)',
+      breder: 'Розширити за шириною (→)',
+      korter: 'Зменшити за висотою (↑)',
+      langer: 'Подовжити за висотою (↓)',
+      standaardMaat: 'Стандартний розмір (100 %)',
+      voren: 'Вперед',
+      voorgrond: 'На передній план',
+      achtergrond: 'На задній план',
+      vast: 'Зафіксувати на місці',
+      los: 'Відкріпити',
+      verwijder: 'Прибрати зі столу',
+      plaats: 'Розмістити тут…',
+    },
+    canvas: 'Робочий стіл',
+    greep: (r: Rand) => isHoekRand(r)
+      ? `Пропорційно змінити розмір (кут: ${({ ne: 'верх-праворуч', nw: 'верх-ліворуч', se: 'низ-праворуч', sw: 'низ-ліворуч' } as Record<Rand, string>)[r]})`
+      : `Розтягнути або звузити сторону (${({ n: 'верх — висота', s: 'низ — висота', e: 'праворуч — ширина', w: 'ліворуч — ширина' } as Record<Rand, string>)[r]})`,
+    hulp: 'Режим налаштування: кути — пропорційний розмір, боки — ширина або висота, права кнопка миші або довге утримання — меню бокса.',
     veld: {
       greep: 'Висота робочого стола',
       tip: 'Тягніть вниз, щоб додати місця під блоками, або вгору, щоб прибрати порожнє. Вище за найнижчий блок поле не стиснеться, тож нічого не сховається. Розмір запам’ятовується для цього пристрою (ПК, планшет чи телефон окремо). Клавіатура: стрілки вгору/вниз, Shift — більшим кроком, Home — впритул до блоків.',
@@ -401,14 +453,41 @@ export const TEKST = {
     geannuleerd: (t: string) => `${t}: geannuleerd, niets gewijzigd.`,
     geblokkeerd: (t: string) => `${t}: daar is geen vrije plek, teruggezet.`,
     vergrendeld: (t: string) => `${t} vastgezet.`, ontgrendeld: (t: string) => `${t} losgemaakt.`,
-    voorgrond: (t: string) => `${t} naar voren.`, verwijderd: (t: string) => `${t} verwijderd. Ctrl+Z = terugzetten.`,
+    voorgrond: (t: string) => `${t} naar voren.`, achteruit: (t: string) => `${t} naar de achtergrond verplaatst.`,
+    ingeklapt: (t: string) => `${t} ingeklapt.`, uitgeklapt: (t: string) => `${t} uitgeklapt.`,
+    verwijderd: (t: string) => `${t} van het werkblad gehaald. Ctrl+Z = terugzetten.`,
     plaatsKies: (t: string) => `«${t}» plaatsen: klik of tik op een plek op het werkblad. Escape = annuleren.`,
     ongedaan: 'Laatste wijziging ongedaan gemaakt.', opnieuw: 'Wijziging opnieuw uitgevoerd.',
     status: { saving: 'Opslaan…', error: 'Opslaan mislukt. De wijzigingen staan hier nog — probeer opnieuw.', conflict: 'Het werkblad is in een ander tabblad of op een ander apparaat gewijzigd. Vernieuw om de laatste versie te zien.' },
     opnieuwProberen: 'Opnieuw proberen', herladen: 'Vernieuwen',
-    menu: { toevoegen: 'Toevoegen', hernoem: 'Hernoemen', formaat: 'Formaat wijzigen', kleiner: 'Proportioneel verkleinen (−)', groter: 'Proportioneel vergroten (+)', standaardMaat: 'Standaardformaat (100 %)', voren: 'Naar voren', voorgrond: 'Op de voorgrond', vast: 'Vastzetten', los: 'Losmaken', verwijder: 'Verwijderen', plaats: 'Hier plaatsen…' },
-    canvas: 'Werkblad', greep: (r: Rand) => `Formaat wijzigen: ${({ n: 'boven', s: 'onder', e: 'rechts', w: 'links', ne: 'rechtsboven', nw: 'linksboven', se: 'rechtsonder', sw: 'linksonder' })[r]}`,
-    hulp: 'Instelmodus: pijltjes = verplaatsen, Shift+pijltjes = formaat, Ctrl = 1 px precies, Enter of Shift+F10 = menu.',
+    menu: {
+      openDienst: 'Onderdeel openen',
+      bewerkenAan: 'Werkblad bewerken',
+      toevoegen: 'Hiernaast toevoegen…',
+      hernoem: 'Hernoemen',
+      inklappen: 'Inhoud verbergen (inklappen)',
+      uitklappen: 'Inhoud tonen (uitklappen)',
+      formaat: 'Formaat wijzigen',
+      kleiner: 'Proportioneel verkleinen (−)',
+      groter: 'Proportioneel vergroten (+)',
+      smaller: 'Smaller maken (←)',
+      breder: 'Breder maken (→)',
+      korter: 'Korter maken (↑)',
+      langer: 'Langer maken (↓)',
+      standaardMaat: 'Standaardformaat (100 %)',
+      voren: 'Naar voren',
+      voorgrond: 'Op de voorgrond',
+      achtergrond: 'Naar de achtergrond',
+      vast: 'Vastzetten op deze plek',
+      los: 'Losmaken',
+      verwijder: 'Van het werkblad halen',
+      plaats: 'Hier plaatsen…',
+    },
+    canvas: 'Werkblad',
+    greep: (r: Rand) => isHoekRand(r)
+      ? `Proportioneel schalen (hoek: ${({ ne: 'rechtsboven', nw: 'linksboven', se: 'rechtsonder', sw: 'linksonder' } as Record<Rand, string>)[r]})`
+      : `Zijde uitrekken of versmallen (${({ n: 'boven — hoogte', s: 'onder — hoogte', e: 'rechts — breedte', w: 'links — breedte' } as Record<Rand, string>)[r]})`,
+    hulp: 'Instelmodus: hoeken = proportioneel formaat, zijden = breedte of hoogte, rechtermuisknop of lang vasthouden = menu van het blok.',
     veld: {
       greep: 'Hoogte van het werkblad',
       tip: 'Sleep omlaag voor meer ruimte onder de blokken, of omhoog om lege ruimte weg te halen. Hoger dan het laagste blok krimpt het veld niet, dus er verdwijnt niets. De hoogte wordt per apparaatsoort onthouden (computer, tablet en telefoon apart). Toetsenbord: pijltjes omhoog/omlaag, Shift = grotere stap, Home = tot aan de blokken.',
@@ -420,3 +499,4 @@ export const TEKST = {
     },
   },
 } as const;
+

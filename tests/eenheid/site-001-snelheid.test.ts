@@ -493,10 +493,29 @@ export async function main(): Promise<number> {
       && ghOntvTs.includes("`SELECT 1 FROM app.uitrol_runs WHERE versie = $1 AND staat IN ('bezig', 'klaar') LIMIT 1`")
       && cnc.includes('const isVerouderdeUitrolWachtMelding =')
       && cnc.includes('const controleerActieveUitrolToast ='));
+
+    const canvasHooksTs = await readFile(join(root, 'src/werkblad/canvas/hooks.ts'), 'utf8');
+    const canvasCss = await readFile(join(root, 'src/werkblad/canvas/canvas.css'), 'utf8');
+    check('Взаємодія з боксами на робочому столі (kern.ts / Canvas.tsx / hooks.ts / WerkbladV3.tsx / canvas.css): кути (isHoekRand: ne, nw, se, sw) змінюють розмір пропорційно, а бокові сторони (e, w, n, s) розширюють або звужують лише ширину чи висоту (stapZijde, data-wbc-greep-soort="zijde-vrij"), права кнопка миші (як у звичайному режимі, так і в режимі редагування) та довге утримання на сенсорі в режимі редагування відкривають меню управління боксом із додатковими опціями бокса (extraActiesVoor), згортанням/приховуванням вмісту (inklappen) та прибиранням зі столу (verwijder)',
+      canvasKernTs.includes('export const isHoekRand = (r?: Rand): boolean => r === \'ne\' || r === \'nw\' || r === \'se\' || r === \'sw\';')
+      && canvasKernTs.includes('if (beleid.proportioneel && isHoekRand(r) && s.w > 0 && s.h > 0)')
+      && canvasKernTs.includes('export function stapZijde(')
+      && canvasTsx.includes("data-wbc-greep-soort={K.isHoekRand(rd) ? 'hoek-proportioneel' : 'zijde-vrij'}")
+      && canvasTsx.includes('data-wbc-actie="inklappen"')
+      && canvasTsx.includes('data-wbc-actie="smaller"')
+      && canvasTsx.includes('data-wbc-actie="breder"')
+      && canvasTsx.includes('data-wbc-actie="korter"')
+      && canvasTsx.includes('data-wbc-actie="langer"')
+      && canvasTsx.includes('data-wbc-actie="achtergrond"')
+      && canvasHooksTs.includes('if (isTouch && !opt.current.bewerken) return;')
+      && wbV3Tsx.includes('const extraActiesVoor = useCallback(')
+      && wbV3Tsx.includes('extraActies={extraActiesVoor} onExtraActie={voerExtraActieUit}')
+      && canvasCss.includes('.wbc-menu-kop{'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
   return einde();
 }
+
 
 

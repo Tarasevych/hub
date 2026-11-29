@@ -110,19 +110,22 @@ function WidgetV3({ entry, rect, inhoudSchaal, lang, acties, basis, kolommen, be
   // legacy (oud-blok/snelkoppeling uit v2) blijft werken: alleen planned/denied (buiten legacy) tonen we als zodanig.
   const geblokkeerd = !t.ok && !reg?.legacy;
   const ew = rect?.w ?? entry.w, eh = rect?.h ?? entry.h;
+  const ingeklapt = Boolean(entry.config?.ingeklapt);
   const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(ew / 100))), r: Math.max(1, Math.min(8, Math.round(eh / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, ew, eh, entry.config]);
   const schaalStijl: CSSProperties | undefined = inhoudSchaal !== 1
     ? ({ '--wb3-inhoud-schaal': String(inhoudSchaal), zoom: inhoudSchaal } as CSSProperties)
     : undefined;
   return (
-    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}`}
-      style={schaalStijl} data-wb3-widget={id} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel} title={titel}>
-      {!kaal ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
-      <div className='wb-tegel-inhoud'>
-        {!def ? <p className='bib-leeg'>{tr(lang, 'Невідомий віджет.', 'Onbekende widget.')}</p>
-          : geblokkeerd ? <p className='wb3-niet' data-wb3-stand={t.ok ? 'ready' : t.beschikbaarheid}>{t.ok ? '' : `${t.beschikbaarheid === 'planned' ? tr(lang, 'Скоро. ', 'Binnenkort. ') : ''}${t.reden[lang]}`}</p>
-            : vak ? vak : <Suspense fallback={<Skelet rijen={3} />}><Inhoud {...basis} lang={lang} item={item} acties={acties} zichtbaar={zichtbaar} kolommen={kolommen} /></Suspense>}
-      </div>
+    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}${ingeklapt ? ' is-ingeklapt' : ''}`}
+      style={schaalStijl} data-wb3-widget={id} data-wb3-ingeklapt={ingeklapt ? '1' : undefined} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel} title={titel}>
+      {(!kaal || ingeklapt) ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
+      {!ingeklapt ? (
+        <div className='wb-tegel-inhoud'>
+          {!def ? <p className='bib-leeg'>{tr(lang, 'Невідомий віджет.', 'Onbekende widget.')}</p>
+            : geblokkeerd ? <p className='wb3-niet' data-wb3-stand={t.ok ? 'ready' : t.beschikbaarheid}>{t.ok ? '' : `${t.beschikbaarheid === 'planned' ? tr(lang, 'Скоро. ', 'Binnenkort. ') : ''}${t.reden[lang]}`}</p>
+              : vak ? vak : <Suspense fallback={<Skelet rijen={3} />}><Inhoud {...basis} lang={lang} item={item} acties={acties} zichtbaar={zichtbaar} kolommen={kolommen} /></Suspense>}
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -402,6 +405,64 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   }, [lang, persoonlijk]);
   const stdAfm = useCallback((itemId: string) => standaardAfmVoor(itemId, klasseRef.current), []);
 
+  const extraActiesVoor = useCallback((e: DesktopEntry) => {
+    const lijst: Array<{ id: string; label: string; actief?: boolean }> = [];
+    const r = registerItemVoorEntry(e.itemId, e.config) ?? registerItem(e.itemId, persoonlijkRef.current);
+    const id = e.kind === 'widget' ? e.itemId.slice(4) : '';
+    const heeftOpen = Boolean(r?.doel) || ['post', 'agenda', 'taken', 'notities', 'bord', 'bestanden', 'opslag', 'zoek-recent', 'ai', 'github', 'tech-server', 'tech-updates', 'tech-diagnostiek'].includes(id);
+    if (heeftOpen) lijst.push({ id: 'open', label: tr(lang, 'Відкрити розділ', 'Onderdeel openen') });
+    if (id === 'post' || id === 'taken' || id === 'bord') {
+      const tellers = e.config?.weergave === 'tellers';
+      lijst.push({ id: 'weergave:lijst', label: tr(lang, 'Вигляд: список елементів', 'Weergave: lijst met items'), actief: !tellers });
+      lijst.push({ id: 'weergave:tellers', label: tr(lang, 'Вигляд: лише лічильники', 'Weergave: alleen tellers'), actief: tellers });
+    }
+    if (id === 'notities') {
+      const vast = e.config?.filter === 'vast';
+      lijst.push({ id: 'filter:alle', label: tr(lang, 'Показувати: усі нотатки', 'Tonen: alle notities'), actief: !vast });
+      lijst.push({ id: 'filter:vast', label: tr(lang, 'Показувати: лише закріплені', 'Tonen: alleen vastgezette'), actief: vast });
+    }
+    return lijst;
+  }, [lang]);
+
+  const voerExtraActieUit = useCallback((e: DesktopEntry, actieId: string) => {
+    if (actieId === 'open') {
+      const r = registerItemVoorEntry(e.itemId, e.config) ?? registerItem(e.itemId, persoonlijkRef.current);
+      if (r?.doel) {
+        if (r.doel.dienst === 'hub' && (r.doel.tab === 'calendar' || r.doel.tab === 'tasks' || r.doel.tab === 'notes' || r.doel.tab === 'recent' || r.doel.tab === 'photos')) {
+          acties.hubTab(r.doel.tab);
+        } else {
+          acties.dienst(r.doel.dienst as Dienst, r.doel.tab);
+        }
+        return;
+      }
+      const id = e.kind === 'widget' ? e.itemId.slice(4) : '';
+      if (id === 'post') acties.dienst('mail', 'inbox');
+      else if (id === 'agenda') acties.hubTab('calendar');
+      else if (id === 'taken') acties.hubTab('tasks');
+      else if (id === 'notities') acties.hubTab('notes');
+      else if (id === 'bord') acties.dienst('mcp', 'board');
+      else if (id === 'bestanden' || id === 'opslag') acties.dienst('cloud', 'overview');
+      else if (id === 'zoek-recent') acties.zoek();
+      else if (id === 'ai') acties.dienst('ai', 'workspace');
+      else if (id === 'github') acties.dienst('github', 'overview');
+      else if (id === 'tech-server') acties.dienst('admin', 'overview');
+      else if (id === 'tech-updates') acties.dienst('admin', 'updates');
+      else if (id === 'tech-diagnostiek') acties.dienst('admin', 'diagnostics');
+      return;
+    }
+    const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout;
+    if (!a || !l || !magBewerken) return;
+    if (actieId === 'weergave:tellers' || actieId === 'weergave:lijst') {
+      const cfg = { ...(e.config || {}) } as Record<string, unknown>;
+      if (actieId === 'weergave:tellers') cfg.weergave = 'tellers'; else delete cfg.weergave;
+      bewaar(a, K.vervang(l, e.instanceId, { config: Object.keys(cfg).length ? cfg : undefined }));
+    } else if (actieId === 'filter:vast' || actieId === 'filter:alle') {
+      const cfg = { ...(e.config || {}) } as Record<string, unknown>;
+      if (actieId === 'filter:vast') cfg.filter = 'vast'; else delete cfg.filter;
+      bewaar(a, K.vervang(l, e.instanceId, { config: Object.keys(cfg).length ? cfg : undefined }));
+    }
+  }, [acties, bewaar, magBewerken]);
+
   const reset = async () => {
     zetBevestig('');
     try {
@@ -443,8 +504,8 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
             <>
               <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib} onClick={() => zetBib((b) => !b)}><Library aria-hidden='true' />{tr(lang, 'Бібліотека', 'Bibliotheek')}</button>
               <button type='button' className={`knop-stil is-klein${proportioneel ? ' is-actief' : ''}`} data-wb3='proportioneel' aria-pressed={proportioneel}
-                title={tr(lang, 'Режим пропорційного зменшення та збільшення блоків без обрізання вмісту', 'Modus voor proportioneel verkleinen en vergroten van blokken zonder inhoud af te snijden')}
-                onClick={() => zetProportioneel((v) => !v)}><LayoutGrid aria-hidden='true' /><span>{tr(lang, 'Пропорційно', 'Proportioneel')}</span></button>
+                title={tr(lang, 'Кути змінюють розмір пропорційно без обрізання вмісту, а бокові сторони розтягують або звужують лише ширину чи висоту', 'Hoeken schalen proportioneel zonder inhoud af te snijden; zijden rekken of versmallen alleen de breedte of hoogte')}
+                onClick={() => zetProportioneel((v) => !v)}><LayoutGrid aria-hidden='true' /><span>{tr(lang, 'Кути пропорційно', 'Hoeken proportioneel')}</span></button>
               <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen} onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' /><span>{tr(lang, 'Параметри', 'Instellingen')}</span></button>
               <button type='button' className='knop-primair is-klein' data-wb3='klaar' onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
             </>
@@ -455,7 +516,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
               data-tooltip={tr(lang, 'Налаштувати робочий стіл: переставляти й змінювати розмір блоків, додавати нові з бібліотеки, змінити фон. Нічого не змінюється, доки ви не перетягнете чи не додасте блок.', 'Werkblad instellen: blokken verplaatsen en van formaat veranderen, nieuwe toevoegen uit de bibliotheek, de achtergrond wijzigen. Er verandert niets tot u een blok versleept of toevoegt.')}><Settings2 aria-hidden='true' /></button>) : null}
         </div>
       </div>
-      {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте об’єкти куди завгодно; краї й кути змінюють розмір (режим «Пропорційно» масштабує блок разом із вмістом без обрізання). На телефоні — довге натискання (відкриває меню дій та пропорційного масштабування − / +). Клавіатура: стрілки, Shift+стрілки, Enter — меню, Ctrl+Z / Ctrl+Y — скасувати/повторити. Ярлик, покладений на теку, потрапляє в теку.', 'Sleep objecten waar u wilt; randen en hoeken wijzigen het formaat (modus «Proportioneel» schaalt het blok met inhoud zonder afsnijden). Op de telefoon: lang indrukken (opent het menu met acties en proportioneel schalen − / +). Toetsenbord: pijltjes, Shift+pijltjes, Enter — menu, Ctrl+Z / Ctrl+Y — ongedaan/opnieuw. Een snelkoppeling op een map gaat de map in.')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
+      {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте бокси куди завгодно: тягніть за КУТИ для пропорційного зменшення або збільшення бокса, а за БОКОВІ СТОРОНИ (вліво/вправо/вгору/вниз) — щоб розширити або звузити лише ширину чи висоту. Права кнопка миші або довге натискання й утримання на сенсорі відкриває меню управління боксом (додаткові опції бокса, сховати/згорнути, прибрати зі столу тощо).', 'Sleep blokken waar u wilt: trek aan de HOEKEN voor proportioneel verkleinen of vergroten, en aan de ZIJDEN (links/rechts/boven/onder) om alleen de breedte of hoogte uit te rekken of te versmallen. Rechtermuisknop of lang indrukken op het aanraakscherm opent het beheermenu van het blok (extra opties, inklappen/verbergen, van het werkblad halen enz.).')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
       {bewerken && instellingen ? (
         <div className='wb3-instellingen' data-wb3-paneel='instellingen'>
           <label className='wb3-veld'><Image aria-hidden='true' />{tr(lang, 'Фон', 'Achtergrond')}
@@ -569,7 +630,10 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
           </div>
         ) : klasse && laag ? (
           <Canvas key={klasse} layout={laag.layout} editMode={bewerken && magBewerken} limieten={limietenV3} standaardAfm={stdAfm} beleid={proportioneel ? { proportioneel: true } : undefined} lang={lang} status={status}
-            onCommit={opCommit} onRetry={opnieuw} onReload={() => void herladen()} onRequestAdd={() => zetBib(true)} onRename={magBewerken ? vraagMapHernoem : undefined} titel={titel} render={render}
+            onCommit={opCommit} onRetry={opnieuw} onReload={() => void herladen()} onRequestAdd={() => zetBib(true)}
+            onRequestEdit={magBewerken ? () => zetBewerken(true) : undefined}
+            extraActies={extraActiesVoor} onExtraActie={voerExtraActieUit}
+            onRename={magBewerken ? vraagMapHernoem : undefined} titel={titel} render={render}
             interactief={blk.aan ? heeftBlok : undefined} />
         ) : <Skelet rijen={4} />}
       </div>

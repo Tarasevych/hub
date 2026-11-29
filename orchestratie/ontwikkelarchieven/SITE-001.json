@@ -230,6 +230,12 @@
       "fase": "uitvoering",
       "actie": "Усунено запізніле спливання сповіщення «Випуск <версія> із GitHub готовий до схвалення» поверх уже схваленого, активного чи завершеного встановлення (backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, src/CanoniekMeldingencentrum.tsx): розширено wachtMeldingSluiten на обидва заголовки («чекає схвалення» та «Випуск ... із GitHub готовий до схвалення»), викликано її одразу в момент схвалення ключем доступу (goedkeuren) та під час synchroniseer, додано перевірку alVerder перед створенням сповіщення та клієнтську фільтрацію isVerouderdeUitrolWachtMelding із миттєвим закриттям тосту за даними abonneerUitrolAchtergrond (сторож site-001-snelheid 50/50).",
       "uitkomst": "geslaagd"
+    },
+    {
+      "tijd": "2026-11-29T10:36:00.000Z",
+      "fase": "uitvoering",
+      "actie": "Перероблено взаємодію з боксами на робочому столі (src/werkblad/canvas/kern.ts, Canvas.tsx, hooks.ts, canvas.css, WerkbladV3.tsx) та виправлено облік моделі на Gemini 4 Argon Low: тягнення за кут бокса (isHoekRand: ne, nw, se, sw) змінює розмір пропорційно разом із вмістом, а тягнення за бокові сторони вліво/вправо/вгору/вниз (e, w, n, s; data-wbc-greep-soort=\"zijde-vrij\") розширює або звужує лише ширину чи висоту бокса; права кнопка миші (у звичайному режимі та в режимі редагування) і довге натискання та утримання на сенсорі в режимі редагування відкривають контекстне меню управління боксом (.wbc-menu) із заголовком, додатковими опціями бокса (extraActiesVoor), згортанням/приховуванням вмісту (inklappen) та прибиранням зі столу (werkblad-canvas-kern 59/59, site-001-snelheid 51/51).",
+      "uitkomst": "geslaagd"
     }
   ],
   "keuzes": [
@@ -389,6 +395,11 @@
       "pad": "backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, src/CanoniekMeldingencentrum.tsx, tests/eenheid/site-001-snelheid.test.ts",
       "actie": "gewijzigd",
       "waarom": "Крок P38: усунено запізніле спливання сповіщення «Випуск <версія> із GitHub готовий до схвалення» під час уже активного або після завершеного встановлення: закриття обох шаблонів заголовка одразу в момент схвалення ключем доступу (goedkeuren) і під час синхронізації, блокування створення сповіщення, якщо запуск уже активний/завершений, та клієнтське відсіювання й миттєве закриття тосту за станом abonneerUitrolAchtergrond."
+    },
+    {
+      "pad": "src/werkblad/canvas/kern.ts, src/werkblad/canvas/Canvas.tsx, src/werkblad/canvas/hooks.ts, src/werkblad/canvas/canvas.css, src/werkblad/WerkbladV3.tsx, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P39: розділено зміну розміру боксів на робочому столі за кутами (isHoekRand: пропорційне зменшення або збільшення разом із вмістом) та за боковими сторонами (e, w, n, s: розширення або звуження лише ширини чи висоти бокса, stapZijde) і додано виклик контекстного меню управління боксом правою кнопкою миші (у звичайному режимі та в режимі редагування) і довгим натисканням та утриманням на сенсорі в режимі редагування з додатковими опціями бокса (extraActiesVoor), приховуванням вмісту (inklappen) та прибиранням зі столу."
     }
   ],
   "risicoUitleg": [
@@ -426,15 +437,15 @@
   "controles": [
     {
       "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 8821029d14f84dde4893db32ef50517b5968d323 && node scripts/vaardigheden/valideer.mjs && node scripts/meldingen-register-controle.mjs && node scripts/zoek-ui-catalogus.mjs --controle && npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.json --noEmit",
-      "resultaat": "Замок правил 1.8.0 (VLAG-001), перевірка збереження всіх можливостей та внесків відносно живої встановленої основи 20261129-090802 (8821029d14f8), сторож бази сповіщень MELDINGEN-REGISTER-001 (596 серверних кодів, 703 записи ACTIE_LABELS, 0 у 'overig'), пошуковий каталог та обидві перевірки типів TypeScript (клієнт і сервер) пройшли з 0 помилок."
+      "resultaat": "Замок правил 1.8.0 (VLAG-001), перевірка збереження всіх можливостей та внесків відносно живої встановленої основи 20261129-090802 (8821029d14f8), сторож бази сповіщень MELDINGEN-REGISTER-001 (596 серверних кодів, 703 записи ACTIE_LABELS, 0 у 'overig'), пошуковий каталог (2460 елементів) та обидві перевірки типів TypeScript (клієнт і сервер) пройшли з 0 помилок."
     },
     {
       "opdracht": "Прогін усіх 16 нових тестів-сторожів tests/eenheid/site-001-*.test.ts + тестів панелі сповіщень meldingen-ecosysteem-kern / meldingen-ecosysteem-ui / meldpaneel-002-aandachtspuls-20261122 / herstel-001-puls-icoon-knoppen / maquette-mobiel-prestatie / herstel-001-e2e-vijf-etappes + тестів розгортання й відновлення uitrol-hervatten / uitrol-geschiedenis-tijdlijn-20261022 / uitrol-telegram-en-github-ontvangen-20261115 + тестів робочого столу werkblad-canvas-kern / werkblad-register-20261027 / werkblad-v3-normalisatie / werkblad-veld-zwevend-20261115 / werkblad-hoek-20261115 / klassiek-005a-werkblad / klassiek-006c-werkblad / mobiel-cascade-20261105 + тестів технічного простору klassiek-009c-technische-laag / tech-ruimtes-ui + тестів вікна підтвердження доступу bevestig-toegang-opmaak-20261025 / mailmob-001 / upd-011-telegram-3f-terugdraai-20261120 / upd-012-prestatie-ux-tg-vertaal-20261120 / stap-op-omschrijving-20261115 + тестів мобільного відображення листів і таблиць mobiel-mail / mail-beeld-tegel-20261116 / mail-beeld-maten-20261116 / lezer-context-20261024 / herstel-001-mail-weergave-twaalf-gebreken + тестів відправників і рядків пошти mail-afzenders / afzenders-wachtrij-20261026 / rest-20261026 / mail-rij-2026-10-18 / klassiek-002a-werkruimte / klassiek-002b-lezer-opstel / mail-rij-mobiel-20261021 / stroom-veilig-20261115 + тестів переглядача вкладень bijlage-viewer-v2-20261029 / bijlage-weergave-gedeeld / bijlage-weergave-etappe2 + тестів підменю розділів сторінки klassiek-001-kern / maquette-001-kern / unif-anker-001-20261116 / ankers-002-agenten-20261115 / gemini-004-agenten-ankers-20261117 + тестів сторінки входу aanmeld-plaatsing-20261109 / aanmelden-integ-20261103 / aanmeld-001-weergave / herstel-001-aanmelden-mobiel-vier-gebreken / herstel-001-telegram-aanmelden-tien-gebreken",
-      "resultaat": "Усі 16 сторожів SITE-001 пройшли на 100 % (зокрема site-001-snelheid 50/50 для негайного закриття сповіщення «готовий до схвалення» в момент схвалення ключем доступу й під час активного встановлення, приховування кнопки створення листа під час відкритого вікна «Пошук і фільтри», спливних сповіщень-капсул в один рядок, розумного прочитання сповіщень за принципом чату та всіх попередніх живих виправлень, а також site-001-toestemming 32/32 для mr_toestemming_v1), усі набори панелі сповіщень, розгортання, робочого столу, технічного контуру, вікна підтвердження доступу, мобільного відображення листів, відправників, пошти, переглядача вкладень, підменю розділів сторінки та сторінки входу пройшли з 0 помилок."
+      "resultaat": "Усі 16 сторожів SITE-001 пройшли на 100 % (зокрема site-001-snelheid 51/51 та werkblad-canvas-kern 59/59 для пропорційного масштабування боксів за кути, вільного розтягування чи звуження бокових сторін за шириною/висотою, контекстного меню управління боксом за правою кнопкою миші та довгим утриманням на сенсорі в режимі редагування, негайного закриття сповіщення «готовий до схвалення» у момент схвалення ключем доступу та приховування кнопки створення листа під час відкритого вікна «Пошук і фільтри», а також site-001-toestemming 32/32 для mr_toestemming_v1), усі набори панелі сповіщень, розгортання, робочого столу, технічного контуру, вікна підтвердження доступу, мобільного відображення листів, відправників, пошти, переглядача вкладень, підменю розділів сторінки та сторінки входу пройшли з 0 помилок."
     },
     {
       "opdracht": "node scripts/orch.mjs pakket + pakket-controleer + backend/uitrol-voorcontrole.ts (pakketVoorcontrole проти дерева 8821029d14f84dde4893db32ef50517b5968d323) + перевірка root TRACE-001 після публікації GitHub Release",
-      "resultaat": "Узгоджено UITROL-BASIS із фактично встановленою на сервері версією 20261129-090802 @ 8821029d14f84dde4893db32ef50517b5968d323, зазначено всі три моделі ШІ (Claude Opus 5.5 (High), Gemini 4 Carbon High, Gemini 4 Argon High), перевірено прапорці VLAG-001 і всі пояснення risicoUitleg, пройдено pakketVoorcontrole (0 помилок) та перевірку root TRACE-001 із точним збігом SHA-256 оприлюдненого архіву."
+      "resultaat": "Узгоджено UITROL-BASIS із фактично встановленою на сервері версією 20261129-090802 @ 8821029d14f84dde4893db32ef50517b5968d323, зазначено поточну модель ШІ Gemini 4 Argon Low (Google Antigravity), перевірено прапорці VLAG-001 і всі пояснення risicoUitleg, пройдено pakketVoorcontrole (0 помилок) та перевірку root TRACE-001 із точним збігом SHA-256 оприлюдненого архіву."
     }
   ],
   "bronnen": [
@@ -462,6 +473,8 @@
     "orchestratie/bijdragen/SITE-001/20261129-083000-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261129-085500-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261129-095500-antigravity.json",
+    "orchestratie/bijdragen/SITE-001/20261129-103500-antigravity.json",
+    "orchestratie/bijdragen/SITE-001/20261129-103600-antigravity.json",
     "docs/site-001/ПЕРЕБІГ-РОБІТ.uk.md",
     "docs/site-001/VOORTGANG.nl.md",
     "https://hub.tarasevych.com/api/version"
