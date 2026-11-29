@@ -883,8 +883,101 @@ export async function main(): Promise<number> {
       && ovBrug.actief === true
       && ovBrug.knoop === 'controle',
       JSON.stringify({ ovStart, ovOphalen, ovVoorcontrole, ovBrug }));
+
+    const tgUitlegMod = await import('../../backend/uitrol-telegram-uitleg');
+    const tgBotTs = await readFile(join(root, 'backend/uitrol-telegram.ts'), 'utf8');
+    const tgArchiefTsx = await readFile(join(root, 'src/uitrol/TelegramArchief.tsx'), 'utf8');
+    const pakketActiesTsx = await readFile(join(root, 'src/uitrol/PakketActies.tsx'), 'utf8');
+    const geschiedenisTsx = await readFile(join(root, 'src/uitrol/Geschiedenis.tsx'), 'utf8');
+
+    const proefManifestInfo = {
+      versie: '20261129-151000',
+      commit: '70d46d9d73c173d47451b136345d0cb061db1a08',
+      commitStatus: 'git' as const,
+      zonderGitReden: null,
+      releaseCommit: '70d46d9d73c173d47451b136345d0cb061db1a08',
+      auteur: 'Tarasevych Pavlo <tarasevych.pavlo@gmail.com>',
+      agent: 'gemini',
+      samenvatting: 'Центр керування оновленнями в Telegram-боті',
+      manifest: {
+        schema: 1 as const,
+        versie: '20261129-151000',
+        aangemaakt: '2026-11-29T15:10:00Z',
+        herkomst: 'Tarasevych/hub@feature/site-001-20261125-232500',
+        auteur: 'Tarasevych Pavlo <tarasevych.pavlo@gmail.com>',
+        zonderAi: false,
+        deelnemers: [
+          { soort: 'mens' as const, naam: 'Tarasevych Pavlo', rollen: ['auteur' as const, 'controle' as const] },
+          {
+            soort: 'ai' as const,
+            naam: 'gemini',
+            platform: 'Google Antigravity',
+            tool: 'Antigravity',
+            model: { id: 'Gemini 4 Argon Low', versie: '2026-11', bron: 'omgeving' as const },
+            rollen: ['ontwikkeling' as const, 'testen' as const, 'verpakken' as const],
+          },
+        ],
+        beschrijving: {
+          uk: {
+            titel: 'Інтерактивний бот оновлень та архівів у Telegram',
+            samenvatting: 'Додано багату публікацію випусків, меню вибору з GitHub, приймання .tar.gz та захист від чужих чатів.',
+            wijzigingen: ['Блок Де результат і фото До/Після'],
+            fixes: ['Захист leaveChat від чужих каналів'],
+            beperkingen: [],
+            instructies: 'Перевірте меню /menu у боті.',
+          },
+          nl: {
+            titel: 'Interactieve update- en archiefbot in Telegram',
+            samenvatting: 'Rijke uitgavekaart, GitHub-keuzemenu, .tar.gz-ontvangst en bescherming tegen vreemde chats toegevoegd.',
+            wijzigingen: ['Resultaatblok en foto’s Vóór/Na'],
+            fixes: ['Bescherming met leaveChat tegen vreemde kanalen'],
+            beperkingen: [],
+            instructies: 'Controleer het /menu in de bot.',
+          },
+        },
+        bijdragen: [
+          {
+            taakId: 'SITE-001',
+            tijd: '2026-11-29T15:10:00Z',
+            soort: 'herwerkt' as const,
+            wie: { soort: 'ai' as const, naam: 'gemini', model: 'Gemini 4 Argon Low', platform: 'Google Antigravity' },
+            wat: { uk: 'Розширено центр керування оновленнями в Telegram-боті' },
+            tak: 'feature/site-001-20261125-232500',
+            pr: 214,
+          },
+        ],
+      },
+    };
+    const rijkeKaart = tgUitlegMod.bouwRijkeTelegramUitgaveKaart(proefManifestInfo, {
+      pakketSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      pakketBytes: 56_623_104,
+      tussenUitgaven: [{ versie: '20261129-144345', titelUk: 'Живий поступ перевірки конвеєра' }],
+      schermafdrukken: [{ voorNaam: 'p47-telegram-uitrol-bot-voor.png', naNaam: 'p47-telegram-uitrol-bot-na.png' }],
+    });
+
+    check('Інтерактивний центр керування оновленнями та публікаціями в Telegram-боті @Tarasevych_MijnRuimte_UitrolBot (uitrol-telegram-uitleg.ts / uitrol-telegram.ts / TelegramArchief.tsx / PakketActies.tsx / Geschiedenis.tsx): 1) bouwRijkeTelegramUitgaveKaart формує охайне повідомлення з графами «Де результат», «Гілка та запит на злиття», «Випуск на GitHub Releases», «Архів установлення», «Контрольна сума (SHA-256)», «Пакет передачі», проміжними випусками та фотографіями «До і Після»; 2) бот підтримує інтерактивне меню (/menu, /releases, /archieven, /upload, ut:gh_lijst, ut:gh_haal:*, ut:arch_lijst, ut:upload_hulp), приймає надісланий власником архів .tar.gz (verwerkTelegramPakketUpload + pakketVoorcontrole) та захищений режимами дозволів (volledig_beheer / alleen_publicatie), перевіркою Telegram user_id власника й автоматичним виходом із чужих чатів (leaveChat); 3) в Історії розгортань та діях пакета відображається статус і кнопки публікації в Telegram поруч із GitHub',
+      rijkeKaart.includes('Де результат / Waar is het resultaat:')
+      && rijkeKaart.includes('Гілка та запит на злиття / Tak en samenvoegingsverzoek: feature/site-001-20261125-232500 · запит на злиття № 214 (https://github.com/Tarasevych/hub/pull/214)')
+      && rijkeKaart.includes('Випуск на GitHub Releases / Uitgave op GitHub Releases: https://github.com/Tarasevych/hub/releases/tag/20261129-151000')
+      && rijkeKaart.includes('Архів установлення / Installatiearchief: mijn-ruimte-20261129-151000.tar.gz')
+      && rijkeKaart.includes('Контрольна сума / Controlesom (SHA-256): e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+      && rijkeKaart.includes('Пакет передачі / Overdrachtspakket: mijn-ruimte-20261129-151000-gemini-overdracht.zip')
+      && rijkeKaart.includes('Також охоплює попередні проміжні випуски (1)')
+      && rijkeKaart.includes('p47-telegram-uitrol-bot-voor.png')
+      && rijkeKaart.includes('Gemini 4 Argon Low')
+      && tgBotTs.includes('verwerkTelegramPakketUpload')
+      && tgBotTs.includes('verlaatVreemdeChatIndienNodig')
+      && tgBotTs.includes("'leaveChat'")
+      && tgBotTs.includes("knop.startsWith('ut:gh_haal:')")
+      && tgBotTs.includes('vindLaatsteSchermafdrukkenParen')
+      && tgArchiefTsx.includes('data-ut-tg-beveiliging-modus')
+      && tgArchiefTsx.includes('data-ut-tg-auto-verlaat')
+      && tgArchiefTsx.includes('data-ut-tg-voorbeeld-kaart')
+      && pakketActiesTsx.includes('data-ut-tg-publiceer-run')
+      && geschiedenisTsx.includes('data-ut-telegram-merk'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
   return einde();
 }
+

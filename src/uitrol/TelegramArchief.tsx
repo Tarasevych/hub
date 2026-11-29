@@ -61,6 +61,13 @@ type TelegramStand = {
   klaar: boolean;
   blokkade: { geblokkeerd: false } | { geblokkeerd: true; code: 'TELEGRAM_ARCHIEF_VEREIST'; huidigeVersie: string; huidigeRunId: string };
   archieven: TelegramArchiefItem[];
+  beveiligingModus?: 'volledig_beheer' | 'alleen_publicatie';
+  toegestaneAdminTgIds?: string[];
+  gekoppeldEigenaarTgIds?: string[];
+  autoVerlaatVreemdeChats?: boolean;
+  autoPubliceerNaInstallatie?: boolean;
+  metSchermafdrukken?: boolean;
+  voorbeeldKaart?: string;
 };
 
 const UITROL_BOT_EMBLEEM_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
@@ -90,6 +97,11 @@ export default function TelegramArchief({
   const [threadId, setThreadId] = useState('');
   const [actief, setActief] = useState(false);
   const [verplicht, setVerplicht] = useState(false);
+  const [beveiligingModus, setBeveiligingModus] = useState<'volledig_beheer' | 'alleen_publicatie'>('volledig_beheer');
+  const [adminTgIdsTekst, setAdminTgIdsTekst] = useState('');
+  const [autoVerlaatVreemdeChats, setAutoVerlaatVreemdeChats] = useState(true);
+  const [autoPubliceerNaInstallatie, setAutoPubliceerNaInstallatie] = useState(true);
+  const [metSchermafdrukken, setMetSchermafdrukken] = useState(true);
   const [botToken, setBotToken] = useState('');
   const [archiefSleutel, setArchiefSleutel] = useState('');
   const [eenmaligSleutel, setEenmaligSleutel] = useState('');
@@ -108,6 +120,11 @@ export default function TelegramArchief({
       setThreadId(d.messageThreadId != null ? String(d.messageThreadId) : '');
       setActief(Boolean(d.actief));
       setVerplicht(Boolean(d.verplichtVoorInstallatie));
+      setBeveiligingModus(d.beveiligingModus === 'alleen_publicatie' ? 'alleen_publicatie' : 'volledig_beheer');
+      setAdminTgIdsTekst((d.toegestaneAdminTgIds || []).join(', '));
+      setAutoVerlaatVreemdeChats(d.autoVerlaatVreemdeChats !== false);
+      setAutoPubliceerNaInstallatie(d.autoPubliceerNaInstallatie !== false);
+      setMetSchermafdrukken(d.metSchermafdrukken !== false);
       setLaadFout('');
     } catch (e) {
       setLaadFout(foutTekst(lang, foutCode(e)));
@@ -136,6 +153,11 @@ export default function TelegramArchief({
         messageThreadId: threadId.trim() ? Number(threadId.trim()) : '',
         actief,
         verplichtVoorInstallatie: verplicht,
+        beveiligingModus,
+        toegestaneAdminTgIds: adminTgIdsTekst,
+        autoVerlaatVreemdeChats,
+        autoPubliceerNaInstallatie,
+        metSchermafdrukken,
         ...(botToken.trim() ? { botToken: botToken.trim() } : {}),
         ...(genereerSleutel ? { genereerSleutel: true } : archiefSleutel.trim() ? { archiefSleutel: archiefSleutel.trim() } : {}),
       })).data as TelegramStand & { eenmaligeSleutel?: string };
@@ -146,7 +168,7 @@ export default function TelegramArchief({
         soort: 'ok',
         tekst: genereerSleutel
           ? tr(lang, 'Новий 256-бітний ключ згенеровано та зашифровано у Сховищі секретів. Обов’язково збережіть його копію нижче.', 'Nieuwe 256-bits sleutel gegenereerd en versleuteld in het Geheimenkluis opgeslagen. Bewaar een kopie hieronder.')
-          : tr(lang, 'Налаштування архівування в Telegram збережено.', 'Instellingen voor Telegram-archivering opgeslagen.'),
+          : tr(lang, 'Налаштування бота @Tarasevych_MijnRuimte_UitrolBot, режимів безпеки та архівування збережено.', 'Instellingen van @Tarasevych_MijnRuimte_UitrolBot, beveiligingsmodus en archivering opgeslagen.'),
       });
       await laden();
       onGewijzigd?.();
@@ -177,17 +199,22 @@ export default function TelegramArchief({
     setBezig('publiceer');
     setMelding(null);
     try {
-      const r = (await api.post('/api/owner/uitrol/telegram/publiceren', context)).data as {
+      const r = (await api.post('/api/owner/uitrol/telegram/publiceren', {
+        ...context,
+        runId: gekozenRun || undefined,
+        metSchermafdrukken,
+      })).data as {
         versie?: string;
         messageId?: number;
         tekens?: number;
+        fotoBerichten?: number[];
       };
       setMelding({
         soort: 'ok',
         tekst: tr(
           lang,
-          `Пояснення випуску ${r.versie || ''} опубліковано в погодженій темі (${r.tekens || 0} символів).`,
-          `De uitleg van uitgave ${r.versie || ''} is in het ingestelde topic gepubliceerd (${r.tekens || 0} tekens).`,
+          `Повну картку випуску ${r.versie || ''} (Де результат, Гілка та PR, GitHub Releases, .tar.gz, SHA-256, пакет передачі .zip${r.fotoBerichten?.length ? ` + ${r.fotoBerichten.length} фото До/Після` : ''}) опубліковано в погодженій гілці (${r.tekens || 0} символів).`,
+          `Volledige uitgavekaart ${r.versie || ''} (Waar is het resultaat, Tak en PR, GitHub Releases, .tar.gz, SHA-256, overdrachtspakket .zip${r.fotoBerichten?.length ? ` + ${r.fotoBerichten.length} foto's Vóór/Na` : ''}) in het ingestelde onderwerp gepubliceerd (${r.tekens || 0} tekens).`,
         ),
       });
       await laden();
@@ -579,6 +606,16 @@ export default function TelegramArchief({
                 <span>{tr(lang, 'Обов’язкове збереження: заборонити схвалення наступного оновлення, доки поточний випуск не в Telegram', 'Verplichte reservekopie: goedkeuring van een volgende update blokkeren totdat de huidige release in Telegram staat')}</span>
               </label>
 
+              <label className='ut-schakel'>
+                <input type='checkbox' checked={autoPubliceerNaInstallatie} onChange={(e) => setAutoPubliceerNaInstallatie(e.target.checked)} data-ut-tg-autopubliceer />
+                <span>{tr(lang, 'Автоматично публікувати повну картку випуску («Де результат», Гілка та PR, GitHub Releases, .tar.gz, SHA-256, пакет передачі .zip) після встановлення', 'Na elke installatie automatisch de volledige uitgavekaart («Waar is het resultaat», Tak en PR, GitHub Releases, .tar.gz, SHA-256, overdrachtspakket .zip) publiceren')}</span>
+              </label>
+
+              <label className='ut-schakel'>
+                <input type='checkbox' checked={metSchermafdrukken} onChange={(e) => setMetSchermafdrukken(e.target.checked)} data-ut-tg-schermafdrukken />
+                <span>{tr(lang, 'Додавати до публікації фотографії порівняння «До і Після» (voor / na)', 'Vergelijkingsfoto’s «Vóór en Na» (voor / na) bij de publicatie meesturen')}</span>
+              </label>
+
               <div className='ut-pakket-knoppen'>
                 <button type='button' className='ut-knop ut-knop-primair' disabled={Boolean(bezig)} onClick={() => void opslaan(false)} data-ut-tg-opslaan>
                   {bezig === 'opslaan' ? <Loader2 className='ut-draai' aria-hidden='true' /> : <Save aria-hidden='true' />}
@@ -602,6 +639,77 @@ export default function TelegramArchief({
                 </p>
               )}
             </div>
+          </div>
+
+          <div className='ut-gh-blok' data-ut-tg-beveiliging='1'>
+            <h3><ShieldCheck aria-hidden='true' /> {tr(lang, 'Безпека бота @Tarasevych_MijnRuimte_UitrolBot, режими дозволів і захист від чужих чатів', 'Beveiliging van @Tarasevych_MijnRuimte_UitrolBot, rechtenmodus en bescherming tegen vreemde chats')}</h3>
+            <p className='ut-hint'>
+              {tr(
+                lang,
+                'Суворий захист від витоку персональних і системних даних: бот перевіряє не лише chat_id і гілку (message_thread_id), а й особистий Telegram user_id власника. Якщо бота випадково або зловмисно додадуть у сторонній («лівий») канал чи групу, він нічого туди не публікує, фіксує спробу в журналі безпеки й автоматично покидає чужий чат (leaveChat).',
+                'Strikte bescherming tegen datalekken: de bot controleert niet alleen chat_id en onderwerp (message_thread_id), maar ook het persoonlijke Telegram-user_id van de eigenaar. Wordt de bot aan een vreemd kanaal of een onbekende groep toegevoegd, dan publiceert hij niets, legt hij het vast in het beveiligingslogboek en verlaat hij de chat automatisch (leaveChat).',
+              )}
+            </p>
+            <div className='ut-gh-raster'>
+              <label className='ut-veld'>
+                <span>{tr(lang, 'Режим дозволів для підключеного чату / гілки', 'Rechtenmodus voor de gekoppelde chat / het onderwerp')}</span>
+                <select
+                  value={beveiligingModus}
+                  onChange={(e) => setBeveiligingModus(e.target.value === 'alleen_publicatie' ? 'alleen_publicatie' : 'volledig_beheer')}
+                  data-ut-tg-beveiliging-modus
+                  data-hulp-vrij='keuze'
+                >
+                  <option value='volledig_beheer'>
+                    {tr(lang, 'Повне керування для власника (volledig_beheer: меню /menu, завантаження з GitHub /releases, приймання .tar.gz)', 'Volledig beheer voor eigenaar (volledig_beheer: /menu, GitHub /releases, .tar.gz-upload)')}
+                  </option>
+                  <option value='alleen_publicatie'>
+                    {tr(lang, 'Лише публікація оголошень про випуски (alleen_publicatie: безпечно для інформаційного каналу)', 'Alleen publicatie van uitgaveberichten (alleen_publicatie: veilig voor informatiekanaal)')}
+                  </option>
+                </select>
+              </label>
+
+              <label className='ut-veld'>
+                <span>{tr(lang, 'Дозволені Telegram user_id адміністратора (через кому)', 'Toegestane Telegram-user_id’s van beheerder (komma-gescheiden)')}</span>
+                <input
+                  type='text'
+                  value={adminTgIdsTekst}
+                  onChange={(e) => setAdminTgIdsTekst(e.target.value.replace(/[^\d,\s]/g, ''))}
+                  placeholder={stand.gekoppeldEigenaarTgIds?.length ? stand.gekoppeldEigenaarTgIds.join(', ') : '123456789'}
+                  maxLength={180}
+                  inputMode='numeric'
+                  data-ut-tg-admin-ids
+                />
+                <small className='ut-hint'>
+                  {stand.gekoppeldEigenaarTgIds?.length
+                    ? tr(
+                        lang,
+                        `Автоматично розпізнано ваш прив’язаний Telegram ID власника: ${stand.gekoppeldEigenaarTgIds.join(', ')}. Сторонні користувачі заблоковані.`,
+                        `Uw gekoppelde Telegram-ID van de eigenaar is automatisch herkend: ${stand.gekoppeldEigenaarTgIds.join(', ')}. Vreemde gebruikers worden geweigerd.`,
+                      )
+                    : tr(
+                        lang,
+                        'Вкажіть ваш числовий Telegram user_id (або прив’яжіть Telegram у «Способах входу»), щоб лише ви могли керувати ботом.',
+                        'Geef uw numerieke Telegram-user_id op (of koppel Telegram in «Aanmeldmethoden»), zodat alleen u de bot kunt bedienen.',
+                      )}
+                </small>
+              </label>
+            </div>
+
+            <label className='ut-schakel'>
+              <input
+                type='checkbox'
+                checked={autoVerlaatVreemdeChats}
+                onChange={(e) => setAutoVerlaatVreemdeChats(e.target.checked)}
+                data-ut-tg-auto-verlaat
+              />
+              <span>
+                {tr(
+                  lang,
+                  'Автоматично блокувати та покидати (leaveChat) будь-які несанкціоновані («ліві») канали чи групи',
+                  'Ongeautoriseerde («vreemde») kanalen of groepen automatisch blokkeren en direct verlaten (leaveChat)',
+                )}
+              </span>
+            </label>
           </div>
 
           <div className='ut-gh-blok' data-ut-tg-sleutel-uitleg='1'>
@@ -632,12 +740,12 @@ export default function TelegramArchief({
                 <rect x='52' y='75' width='24' height='6' rx='3' fill='#bfdbfe' />
               </svg>
               <div>
-                <h3>{tr(lang, 'Вхідний приймач команд читання (/status, /laatste, /help) та емблема бота', 'Webhook voor leesopdrachten (/status, /laatste, /help) en bot-embleem')}</h3>
+                <h3>{tr(lang, 'Інтерактивний приймач @Tarasevych_MijnRuimte_UitrolBot (/menu, /status, /laatste, /releases, /archieven, /upload)', 'Interactieve webhook @Tarasevych_MijnRuimte_UitrolBot (/menu, /status, /laatste, /releases, /archieven, /upload)')}</h3>
                 <p className='ut-hint'>
                   {tr(
                     lang,
-                    'Бот надсилає повний перебіг подій випусків і відповідає виключно на команди й кнопки читання (/status, /laatste, /help) лише в погодженій групі та темі. Схвалення чи встановлення через Telegram неможливе.',
-                    'De bot meldt alle stappen van de uitgavecyclus en reageert uitsluitend op leesopdrachten en statusknoppen (/status, /laatste, /help) in de ingestelde groep en het topic. Goedkeuren of installeren via Telegram is onmogelijk.',
+                    'Дозволяє власникові прямо з Telegram переглядати стан і картку останнього випуску, обирати випуски з GitHub Releases для завантаження на сервер, отримувати паспорти зашифрованих архівів або надсилати файл mijn-ruimte-<версія>.tar.gz у чат бота для передпускової перевірки (voorcontrole) перед підписанням ключем доступу на сайті.',
+                    'Laat de eigenaar direct vanuit Telegram de status en laatste uitgavekaart bekijken, GitHub Releases kiezen om naar de server te halen, archiefpaspoorten opvragen of een mijn-ruimte-<versie>.tar.gz-bestand naar de bot sturen voor voorcontrole vóór passkey-ondertekening op de site.',
                   )}
                 </p>
               </div>
@@ -666,7 +774,7 @@ export default function TelegramArchief({
               >
                 {bezig === 'webhook' ? <Loader2 className='ut-draai' aria-hidden='true' /> : <Send aria-hidden='true' />}
                 {stand.webhookGeheimAanwezig
-                  ? tr(lang, 'Підключити / перевірити приймач бота', 'Bot-webhook activeren / vernieuwen')
+                  ? tr(lang, 'Підключити / оновити меню та приймач бота', 'Bot-menu en webhook activeren / vernieuwen')
                   : tr(lang, 'Підключити приймач бота', 'Bot-webhook activeren')}
               </button>
               {stand.webhookGeheimAanwezig && (
@@ -739,14 +847,20 @@ export default function TelegramArchief({
           )}
 
           <div className='ut-gh-blok' data-ut-tg-publiceren>
-            <h3><Send aria-hidden='true' /> {tr(lang, 'Пояснення випуску для учасників', 'Uitleg van de uitgave voor de leden')}</h3>
+            <h3><Send aria-hidden='true' /> {tr(lang, 'Публікація багатої картки випуску в Telegram («Де результат» + фото «До і Після»)', 'Publicatie van rijke uitgavekaart in Telegram («Waar is het resultaat» + foto’s «Vóór en Na»)')}</h3>
             <p className='ut-hint'>
               {tr(
                 lang,
-                'Надсилає в погоджену тему двомовний опис поточного встановленого випуску з UITROL-MANIFEST.json: назва, підсумок, зміни, виправлення, обмеження та настанови. Нічого не змінює на сервері.',
-                'Stuurt naar het ingestelde topic een tweetalige beschrijving van de huidige geïnstalleerde uitgave uit UITROL-MANIFEST.json: titel, samenvatting, wijzigingen, verbeteringen, beperkingen en instructies. Wijzigt niets op de server.',
+                'Формує та надсилає в погоджену гілку охайне повідомлення про випуск: що включено безпосередньо в останній випуск, які проміжні випуски охоплено, блок «Де результат» (Гілка та запит на злиття, Випуск на GitHub Releases, Архів установлення .tar.gz, Контрольна сума SHA-256, Пакет передачі -overdracht.zip) та фотографії «До і Після».',
+                'Vormt en stuurt naar het ingestelde onderwerp een gestructureerd uitgavebericht: wat direct in de laatste uitgave zit, tussenliggende uitgaven, het blok «Waar is het resultaat» (Tak en samenvoegingsverzoek, Uitgave op GitHub Releases, Installatiearchief .tar.gz, Controlesom SHA-256, Overdrachtspakket -overdracht.zip) en de foto’s «Vóór en Na».',
               )}
             </p>
+            {stand.voorbeeldKaart && (
+              <details className='ut-gh-log' data-ut-tg-voorbeeld-kaart>
+                <summary>{tr(lang, 'Попередній перегляд оформленого повідомлення для Telegram', 'Voorbeeldweergave van het opgemaakte Telegram-bericht')}</summary>
+                <pre className='ut-pre'>{stand.voorbeeldKaart}</pre>
+              </details>
+            )}
             <button
               type='button'
               className='ut-knop ut-knop-primair'
@@ -755,7 +869,7 @@ export default function TelegramArchief({
               data-ut-tg-publiceer
             >
               {bezig === 'publiceer' ? <Loader2 className='ut-draai' aria-hidden='true' /> : <Send aria-hidden='true' />}
-              {tr(lang, 'Опублікувати пояснення поточного випуску', 'Uitleg van de huidige uitgave publiceren')}
+              {tr(lang, 'Опублікувати повну картку випуску в Telegram', 'Volledige uitgavekaart in Telegram publiceren')}
             </button>
           </div>
 

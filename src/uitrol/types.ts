@@ -11,9 +11,10 @@ export type Run = {
   wie: string; adres: string; logRegels: number; gestart: string; bijgewerkt: string; geeindigd: string;
   /** Bij een mislukking: de eerste echte foutregel en de regels eromheen (root, audit 18.10.2026). */
   reden?: string; context?: string[];
-  /** Blijvend archief (audit 18.10.2026, punt 4): bewaard?, sha256, grootte; en de publicatie op GitHub. */
+  /** Blijvend archief (audit 18.10.2026, punt 4): bewaard?, sha256, grootte; en de publicatie op GitHub en Telegram. */
   pakket?: { bewaard: boolean; sha256: string; grootte: number; geleverdSha256?: string; herkomst?: '' | 'geleverd' | 'opnieuw-ingepakt' };
   github?: { url: string; fout: string; pogingen: number; op: string };
+  telegram?: { gearchiveerd: boolean; archiefId: string; status: string; chatId: string; messageThreadId: number | null; aantalDelen: number; manifestMsgId: number | null; voltooidOp: string } | null;
 };
 export type Regel = { nr: number; tijd: string; niveau: 'info' | 'ok' | 'warn' | 'error'; tekst: string };
 export type Gebeurtenis = { id: string; tijd: string; code: string; niveau: string; uk: string; nl: string };

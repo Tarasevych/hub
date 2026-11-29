@@ -19,7 +19,12 @@ import { schrijfBeheerAudit } from './audit-gebeurtenis';
 import { SERVICE_HOSTS } from './deployment-identiteit';
 import { releaseInfo } from './uitgave-info';
 import { pakkettenDir } from './uitrol-github';
-import { bouwUitgaveUitleg } from './uitrol-telegram-uitleg';
+import {
+  bouwRijkeTelegramUitgaveKaart,
+  bouwUitgaveUitleg,
+  extraheerHerkomstUitManifest,
+  type TelegramUitgaveExtraContext,
+} from './uitrol-telegram-uitleg';
 
 const VERSIE_RE = /^\d{8}-\d{6}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,10 +32,12 @@ const RUN_ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const CHAT_ID_RE = /^(?:-?\d{4,20}|@[A-Za-z][A-Za-z0-9_]{3,60})$/;
 const BOT_TOKEN_RE = /^\d{5,20}:[A-Za-z0-9_-]{20,100}$/;
+const TG_USER_ID_RE = /^\d{4,20}$/;
 
 export const VAULT_TELEGRAM_BOT_NAAM = 'TELEGRAM_UITROL_BOT_TOKEN';
 export const VAULT_TELEGRAM_SLEUTEL_NAAM = 'UITROL_ARCHIEF_SLEUTEL';
 export const VAULT_TELEGRAM_WEBHOOK_GEHEIM_NAAM = 'TELEGRAM_UITROL_WEBHOOK_GEHEIM';
+export const VAULT_TELEGRAM_BOT_BELEID_NAAM = 'UITROL_TELEGRAM_BOT_BELEID';
 
 // HERSTEL-001 (24.11.2026): менші частини (15 МБ замість 45 МБ) і суто потокове надсилання без копій Buffer/Blob.
 const STANDAARD_DEEL_BYTES = 15 * 1024 * 1024;
@@ -63,6 +70,16 @@ export type TelegramDeelInfo = {
   fileUniqueId: string;
 };
 
+export type TelegramBotBeveiligingModus = 'volledig_beheer' | 'alleen_publicatie';
+
+export type TelegramBotBeleid = {
+  beveiligingModus: TelegramBotBeveiligingModus;
+  toegestaneAdminTgIds: string[];
+  autoVerlaatVreemdeChats: boolean;
+  autoPubliceerNaInstallatie: boolean;
+  metSchermafdrukken: boolean;
+};
+
 export type TelegramArchiefInstellingen = {
   chatId: string;
   messageThreadId: number | null;
@@ -72,6 +89,12 @@ export type TelegramArchiefInstellingen = {
   laatsteTestOk: boolean;
   laatsteTestFout: string;
   bijgewerktOp: string;
+  beveiligingModus: TelegramBotBeveiligingModus;
+  toegestaneAdminTgIds: string[];
+  gekoppeldEigenaarTgIds: string[];
+  autoVerlaatVreemdeChats: boolean;
+  autoPubliceerNaInstallatie: boolean;
+  metSchermafdrukken: boolean;
 };
 
 type BotTokenBron = (eigenaarId: string) => Promise<{ token: string; bron: 'kluis' | 'omgeving' } | null>;
@@ -441,8 +464,76 @@ async function stuurDocument(
   };
 }
 
-// ------------------------------------------------------------------------------------------------ налаштування й стан
+// ------------------------------------------------------------------------------------------------ налаштування, безпека бота й стан
+const STANDAARD_BOT_BELEID: TelegramBotBeleid = {
+  beveiligingModus: 'volledig_beheer',
+  toegestaneAdminTgIds: [],
+  autoVerlaatVreemdeChats: true,
+  autoPubliceerNaInstallatie: true,
+  metSchermafdrukken: true,
+};
+
+function normaliseerAdminTgIds(invoer: unknown): string[] {
+  const ruw = Array.isArray(invoer)
+    ? invoer.map((x) => String(x ?? '').trim())
+    : typeof invoer === 'string'
+      ? invoer.split(/[\s,;]+/).map((x) => x.trim())
+      : [];
+  const uniek = new Set<string>();
+  for (const id of ruw) {
+    if (!id) continue;
+    const schoonId = id.replace(/^id:/i, '').trim();
+    if (!TG_USER_ID_RE.test(schoonId)) throw new TelegramArchiefFout('TELEGRAM_ADMIN_ID_ONGELDIG', 400);
+    uniek.add(schoonId);
+  }
+  return [...uniek].slice(0, 20);
+}
+
+async function leesTelegramBotBeleid(eigenaarId: string): Promise<TelegramBotBeleid> {
+  try {
+    const items = await apiPlatformVaultItems(eigenaarId);
+    const item = items.find((i) => i.keyName === VAULT_TELEGRAM_BOT_BELEID_NAAM);
+    if (item) {
+      const val = (await readOwnerVaultPlaintext(eigenaarId, item.keyName, item.purpose)).trim();
+      if (val) {
+        const j = JSON.parse(val) as Partial<TelegramBotBeleid>;
+        return {
+          beveiligingModus: j.beveiligingModus === 'alleen_publicatie' ? 'alleen_publicatie' : 'volledig_beheer',
+          toegestaneAdminTgIds: Array.isArray(j.toegestaneAdminTgIds)
+            ? j.toegestaneAdminTgIds.map((x) => String(x || '').trim()).filter((x) => TG_USER_ID_RE.test(x)).slice(0, 20)
+            : [],
+          autoVerlaatVreemdeChats: j.autoVerlaatVreemdeChats !== false,
+          autoPubliceerNaInstallatie: j.autoPubliceerNaInstallatie !== false,
+          metSchermafdrukken: j.metSchermafdrukken !== false,
+        };
+      }
+    }
+  } catch { /* використовуємо типові безпечні налаштування */ }
+  return { ...STANDAARD_BOT_BELEID };
+}
+
+async function leesGekoppeldeEigenaarTgIds(eigenaarId: string): Promise<string[]> {
+  try {
+    const { rows } = await sys().query(
+      `SELECT telegram_id FROM app.tg_koppelingen WHERE user_id = $1 AND stand <> 'uitgeschakeld' ORDER BY laatst_gebruikt_op DESC NULLS LAST LIMIT 10`,
+      [eigenaarId],
+    );
+    const uniek = new Set<string>();
+    for (const r of rows) {
+      const tid = String(r.telegram_id || '').trim();
+      if (TG_USER_ID_RE.test(tid)) uniek.add(tid);
+    }
+    return [...uniek];
+  } catch {
+    return [];
+  }
+}
+
 export async function telegramInstellingenVan(eigenaarId: string): Promise<TelegramArchiefInstellingen> {
+  const [beleid, gekoppeldEigenaarTgIds] = await Promise.all([
+    leesTelegramBotBeleid(eigenaarId),
+    leesGekoppeldeEigenaarTgIds(eigenaarId),
+  ]);
   try {
     const r = await sys().query(
       `SELECT chat_id, message_thread_id, actief, verplicht_voor_installatie, laatst_getest_op, laatste_test_ok, laatste_test_fout, bijgewerkt_op
@@ -454,6 +545,8 @@ export async function telegramInstellingenVan(eigenaarId: string): Promise<Teleg
       return {
         chatId: '', messageThreadId: null, actief: false, verplichtVoorInstallatie: false,
         laatstGetestOp: '', laatsteTestOk: false, laatsteTestFout: '', bijgewerktOp: '',
+        ...beleid,
+        gekoppeldEigenaarTgIds,
       };
     }
     return {
@@ -465,12 +558,16 @@ export async function telegramInstellingenVan(eigenaarId: string): Promise<Teleg
       laatsteTestOk: Boolean(row.laatste_test_ok),
       laatsteTestFout: String(row.laatste_test_fout || ''),
       bijgewerktOp: row.bijgewerkt_op ? new Date(row.bijgewerkt_op).toISOString() : '',
+      ...beleid,
+      gekoppeldEigenaarTgIds,
     };
   } catch (e) {
     if (isOntbrekendeTabel(e)) {
       return {
         chatId: '', messageThreadId: null, actief: false, verplichtVoorInstallatie: false,
         laatstGetestOp: '', laatsteTestOk: false, laatsteTestFout: '', bijgewerktOp: '',
+        ...beleid,
+        gekoppeldEigenaarTgIds,
       };
     }
     throw e;
@@ -519,6 +616,8 @@ export async function telegramStand(eigenaarId: string) {
 
   const whGeheim = await leesTelegramWebhookGeheim(eigenaarId);
   const blokkade = await controleerTelegramBlokkade(eigenaarId).catch(() => ({ geblokkeerd: false as const }));
+  const info = releaseInfo();
+  const voorbeeldKaart = bouwRijkeTelegramUitgaveKaart(info);
   return {
     ...inst,
     botAanwezig: Boolean(bot?.token),
@@ -529,6 +628,7 @@ export async function telegramStand(eigenaarId: string) {
     klaar: Boolean(bot?.token && sleutel && inst.chatId),
     blokkade,
     archieven,
+    voorbeeldKaart,
   };
 }
 
@@ -542,6 +642,11 @@ export async function telegramInstellingenOpslaan(
     botToken?: unknown;
     archiefSleutel?: unknown;
     genereerSleutel?: unknown;
+    beveiligingModus?: unknown;
+    toegestaneAdminTgIds?: unknown;
+    autoVerlaatVreemdeChats?: unknown;
+    autoPubliceerNaInstallatie?: unknown;
+    metSchermafdrukken?: unknown;
   },
 ) {
   const voor = await telegramInstellingenVan(eigenaar.id);
@@ -575,6 +680,52 @@ export async function telegramInstellingenOpslaan(
     await ownerVaultBewarenIntern(eigenaar.id, VAULT_TELEGRAM_SLEUTEL_NAAM, 'other', 'Uitrol-Telegram-archief-AES256', archiefSleutel);
   }
 
+  const beveiligingModus: TelegramBotBeveiligingModus =
+    invoer.beveiligingModus === undefined
+      ? voor.beveiligingModus
+      : invoer.beveiligingModus === 'alleen_publicatie'
+        ? 'alleen_publicatie'
+        : 'volledig_beheer';
+  const toegestaneAdminTgIds =
+    invoer.toegestaneAdminTgIds === undefined
+      ? voor.toegestaneAdminTgIds
+      : normaliseerAdminTgIds(invoer.toegestaneAdminTgIds);
+  const autoVerlaatVreemdeChats =
+    invoer.autoVerlaatVreemdeChats === undefined
+      ? voor.autoVerlaatVreemdeChats
+      : invoer.autoVerlaatVreemdeChats !== false;
+  const autoPubliceerNaInstallatie =
+    invoer.autoPubliceerNaInstallatie === undefined
+      ? voor.autoPubliceerNaInstallatie
+      : invoer.autoPubliceerNaInstallatie !== false;
+  const metSchermafdrukken =
+    invoer.metSchermafdrukken === undefined
+      ? voor.metSchermafdrukken
+      : invoer.metSchermafdrukken !== false;
+
+  const nieuwBeleid: TelegramBotBeleid = {
+    beveiligingModus,
+    toegestaneAdminTgIds,
+    autoVerlaatVreemdeChats,
+    autoPubliceerNaInstallatie,
+    metSchermafdrukken,
+  };
+  if (
+    invoer.beveiligingModus !== undefined
+    || invoer.toegestaneAdminTgIds !== undefined
+    || invoer.autoVerlaatVreemdeChats !== undefined
+    || invoer.autoPubliceerNaInstallatie !== undefined
+    || invoer.metSchermafdrukken !== undefined
+  ) {
+    await ownerVaultBewarenIntern(
+      eigenaar.id,
+      VAULT_TELEGRAM_BOT_BELEID_NAAM,
+      'other',
+      'Uitrol-Telegram-bot-beleid',
+      JSON.stringify(nieuwBeleid),
+    );
+  }
+
   const actief = invoer.actief === undefined ? voor.actief : invoer.actief === true;
   const verplicht = invoer.verplichtVoorInstallatie === undefined ? voor.verplichtVoorInstallatie : invoer.verplichtVoorInstallatie === true;
 
@@ -594,8 +745,25 @@ export async function telegramInstellingenOpslaan(
     actor: eigenaar,
     actie: 'owner.uitrol.telegram.instellingen',
     doel: { soort: 'telegram', id: chatId || '—' },
-    voor: { chatId: voor.chatId, actief: voor.actief, verplicht: voor.verplichtVoorInstallatie },
-    na: { chatId, actief, verplicht, sleutelGewijzigd: Boolean(eenmaligeSleutel || archiefSleutel), botGewijzigd: Boolean(botToken) },
+    voor: {
+      chatId: voor.chatId,
+      actief: voor.actief,
+      verplicht: voor.verplichtVoorInstallatie,
+      beveiligingModus: voor.beveiligingModus,
+      autoVerlaatVreemdeChats: voor.autoVerlaatVreemdeChats,
+    },
+    na: {
+      chatId,
+      actief,
+      verplicht,
+      beveiligingModus,
+      toegestaneAdminAantal: toegestaneAdminTgIds.length,
+      autoVerlaatVreemdeChats,
+      autoPubliceerNaInstallatie,
+      metSchermafdrukken,
+      sleutelGewijzigd: Boolean(eenmaligeSleutel || archiefSleutel),
+      botGewijzigd: Boolean(botToken),
+    },
     service: 'admin',
   });
 
@@ -1002,6 +1170,10 @@ export function naInstallatieTelegram(runId: string) {
         const eigenaarId = r.rows[0]?.user_id ? String(r.rows[0].user_id) : '';
         if (!eigenaarId) return;
         await archiveerRunNaarTelegram('automatisch', runId, eigenaarId);
+        const inst = await telegramInstellingenVan(eigenaarId);
+        if (inst.autoPubliceerNaInstallatie) {
+          await publiceerUitgaveUitleg({ id: eigenaarId }, { runId }).catch(() => undefined);
+        }
       } catch (err) {
         if (!isOntbrekendeTabel(err)) console.error('[uitrol-telegram] wachtrij:', (err as Error).message);
       }
@@ -1267,17 +1439,84 @@ function korteUitgaveUitleg(versie: string): string {
   return bouwUitgaveUitleg(info).slice(0, 1800);
 }
 
-function bouwUitrolToetsenbord(metLaatste = true) {
+function bouwUitrolToetsenbord(metLaatste = true, modus: TelegramBotBeveiligingModus = 'volledig_beheer') {
   const acties: Array<{ text: string; callback_data: string }> = [
-    { text: '📊 Оновити стан / Status', callback_data: 'ut:status' },
+    { text: '📊 Стан / Status', callback_data: 'ut:status' },
   ];
-  if (metLaatste) acties.push({ text: '📦 Останній випуск / Laatste', callback_data: 'ut:laatste' });
-  return {
-    inline_keyboard: [
-      [{ text: '🌐 Сторінка оновлень / Updates', url: UPDATES_URL() }],
-      acties,
-    ],
-  };
+  if (metLaatste) acties.push({ text: '📦 Останній / Laatste', callback_data: 'ut:laatste' });
+  const rijen: Array<Array<{ text: string; callback_data?: string; url?: string }>> = [
+    [{ text: '🌐 Сторінка оновлень / Updates (Passkey)', url: UPDATES_URL() }],
+    acties,
+  ];
+  if (modus === 'volledig_beheer') {
+    rijen.push([
+      { text: '☁️ GitHub випуски / Releases', callback_data: 'ut:gh_lijst' },
+      { text: '🗄 Архіви / Archieven', callback_data: 'ut:arch_lijst' },
+    ]);
+    rijen.push([
+      { text: '📤 Надіслати .tar.gz / Upload', callback_data: 'ut:upload_hulp' },
+      { text: '🧭 Меню / Menu', callback_data: 'ut:menu' },
+    ]);
+  }
+  return { inline_keyboard: rijen };
+}
+
+/** Шукає останню пару знімків порівняння «До і Після» (voor / na) у docs/site-001/schermafdrukken. */
+async function vindLaatsteSchermafdrukkenParen(): Promise<
+  Array<{ voorNaam: string; voorPad: string; naNaam: string; naPad: string; stapCode: string }>
+> {
+  const kandidatenDirs = [
+    path.resolve(process.cwd(), 'docs/site-001/schermafdrukken'),
+    path.resolve(process.env.DIST_DIR || path.join(process.cwd(), 'dist'), '..', 'docs/site-001/schermafdrukken'),
+  ];
+  for (const dir of kandidatenDirs) {
+    const bestanden = await readdir(dir).catch(() => [] as string[]);
+    if (!bestanden.length) continue;
+    const voorBestanden = bestanden
+      .filter((f) => /^p\d+-.+-voor\.png$/i.test(f))
+      .sort((a, b) => {
+        const na = Number(/^p(\d+)-/i.exec(a)?.[1] || 0);
+        const nb = Number(/^p(\d+)-/i.exec(b)?.[1] || 0);
+        return nb - na || b.localeCompare(a);
+      });
+    const paren: Array<{ voorNaam: string; voorPad: string; naNaam: string; naPad: string; stapCode: string }> = [];
+    for (const vf of voorBestanden) {
+      const nf = vf.replace(/-voor\.png$/i, '-na.png');
+      if (!bestanden.includes(nf)) continue;
+      const stapCode = (/^(p\d+)-/i.exec(vf)?.[1] || 'p').toUpperCase();
+      paren.push({
+        voorNaam: vf,
+        voorPad: path.join(dir, vf),
+        naNaam: nf,
+        naPad: path.join(dir, nf),
+        stapCode,
+      });
+      if (paren.length >= 2) break;
+    }
+    if (paren.length > 0) return paren;
+  }
+  return [];
+}
+
+async function stuurFotoBestand(
+  token: string,
+  chatId: string,
+  messageThreadId: number | null,
+  naam: string,
+  pad: string,
+  caption: string,
+): Promise<number> {
+  const st = await stat(pad).catch(() => null);
+  if (!st || !st.isFile() || st.size <= 0 || st.size > 10 * 1024 * 1024) return 0;
+  const buf = await import('node:fs/promises').then((fs) => fs.readFile(pad));
+  const form = new FormData();
+  form.append('chat_id', chatId);
+  if (messageThreadId) form.append('message_thread_id', String(messageThreadId));
+  form.append('disable_notification', 'true');
+  form.append('caption', caption.slice(0, 900));
+  form.append('photo', new Blob([new Uint8Array(buf)], { type: 'image/png' }), naam);
+  const res = await tgApi<{ message_id?: number }>(token, 'sendPhoto', form).catch(() => null);
+  return Number(res?.message_id || 0);
 }
 
 function bouwGebeurtenisTekst(g: TelegramUitrolGebeurtenis): string {
@@ -1395,18 +1634,9 @@ export async function stuurTelegramUitrolGebeurtenis(
       const row = r.rows[0];
       if (!row) return { verzonden: false, reden: 'niet-actief' };
       eigenaarId = String(row.user_id || '');
-      inst = {
-        chatId: String(row.chat_id || ''),
-        messageThreadId: row.message_thread_id != null ? Number(row.message_thread_id) : null,
-        actief: Boolean(row.actief),
-        verplichtVoorInstallatie: Boolean(row.verplicht_voor_installatie),
-        laatstGetestOp: '',
-        laatsteTestOk: Boolean(row.laatste_test_ok),
-        laatsteTestFout: '',
-        bijgewerktOp: '',
-      };
+      inst = await telegramInstellingenVan(eigenaarId);
     }
-    if (!eigenaarId || !inst.actief || !inst.chatId) return { verzonden: false, reden: 'niet-actief' };
+    if (!eigenaarId || !inst || !inst.actief || !inst.chatId) return { verzonden: false, reden: 'niet-actief' };
     const bot = await leesBotToken(eigenaarId);
     if (!bot?.token) return { verzonden: false, reden: 'geen-bot' };
 
@@ -1416,7 +1646,7 @@ export async function stuurTelegramUitrolGebeurtenis(
       ...(inst.messageThreadId != null ? { message_thread_id: inst.messageThreadId } : {}),
       disable_notification: gebeurtenis.soort === 'goedgekeurd' || gebeurtenis.soort === 'geinstalleerd',
       text: bouwGebeurtenisTekst(gebeurtenis),
-      reply_markup: bouwUitrolToetsenbord(metLaatste),
+      reply_markup: bouwUitrolToetsenbord(metLaatste, inst.beveiligingModus),
     });
     return { verzonden: true };
   } catch (err) {
@@ -1427,7 +1657,7 @@ export async function stuurTelegramUitrolGebeurtenis(
   }
 }
 
-// ------------------------------------------------------------------------------------------------ приймач команд бота випусків (/status, /laatste, /help і кнопки читання)
+// ------------------------------------------------------------------------------------------------ інтерактивний центр керування бота випусків (@Tarasevych_MijnRuimte_UitrolBot)
 export async function telegramWebhookInstellen(
   eigenaar: { id: string; email?: string },
   invoer?: { vernieuwGeheim?: boolean },
@@ -1451,14 +1681,18 @@ export async function telegramWebhookInstellen(
   await tgApi(bot.token, 'setWebhook', {
     url: webhookUrl,
     secret_token: secret,
-    allowed_updates: ['message', 'callback_query'],
+    allowed_updates: ['message', 'callback_query', 'my_chat_member'],
   });
 
   // Меню команд у Telegram: необов’язковий крок, помилки не блокують активацію приймача.
   const opdrachten = [
-    { command: 'status', description: 'Стан випусків / Releasestatus' },
-    { command: 'laatste', description: 'Останній випуск / Laatste uitgave' },
-    { command: 'help', description: 'Довідка / Help' },
+    { command: 'menu', description: 'Центр керування випусками / Uitrolmenu' },
+    { command: 'status', description: 'Стан випусків і черги / Releasestatus' },
+    { command: 'laatste', description: 'Останній випуск і посилання / Laatste uitgave' },
+    { command: 'releases', description: 'Випуски на GitHub / GitHub Releases' },
+    { command: 'archieven', description: 'Зашифровані архіви / Archieven' },
+    { command: 'upload', description: 'Завантажити свій .tar.gz / Eigen .tar.gz sturen' },
+    { command: 'help', description: 'Довідка та безпека / Help en beveiliging' },
   ];
   for (const scope of [undefined, { type: 'all_group_chats' }] as const) {
     await tgApi(bot.token, 'setMyCommands', { commands: opdrachten, ...(scope ? { scope } : {}) }).catch(() => undefined);
@@ -1479,41 +1713,49 @@ export async function telegramWebhookInstellen(
   };
 }
 
-function bouwHelpTekst(): string {
-  return [
-    'Mijn Ruimte — бот випусків та архіву (лише читання):',
-    '/status — активна версія сайту, черга схвалення та стан останнього архіву в Telegram',
-    '/laatste — подробиці останнього випуску й черги',
-    '/help — перелік безпечних команд',
-    'Усі схвалення й установлення виконуються виключно через сайт із ключем доступу власника.',
+function bouwHelpTekst(modus: TelegramBotBeveiligingModus = 'volledig_beheer'): string {
+  const basis = [
+    '🛡 Mijn Ruimte · @Tarasevych_MijnRuimte_UitrolBot',
+    'Інтерактивний центр керування оновленнями, публікаціями та резервними архівами:',
+    '• /menu — головне інтерактивне меню з кнопками керування',
+    '• /status — активна версія сайту, черга пропозицій та стан архіву в Telegram',
+    '• /laatste — повна картка останнього випуску з блоком «Де результат», гілкою, запитом на злиття, посиланнями на GitHub Releases, .tar.gz, SHA-256 та пакетом передачі .zip',
+    '• /releases — список випусків на GitHub (Останній / Проміжні / Встановлений) із кнопками завантаження на сервер',
+    '• /archieven — список зашифрованих архівів у Telegram із миттєвим надсиланням у бесіду',
+    '• /upload — надішліть у чат файл mijn-ruimte-<версія>.tar.gz, і бот перевірить його (voorcontrole) та підготує до встановлення на сайті',
+    `• Режим безпеки чату: ${modus === 'alleen_publicatie' ? 'Лише публікація оголошень (alleen_publicatie)' : 'Повне керування для власника (volledig_beheer)'}`,
+    '🔐 Остаточне схвалення встановлення завжди захищене ключем доступу власника на сайті.',
     '',
-    'Mijn Ruimte — release- en archiefbot (alleen lezen):',
-    '/status — actieve siteversie, goedkeuringswachtrij en laatste Telegram-archief',
-    '/laatste — details van de laatste uitgave en wachtrij',
-    '/help — overzicht van veilige opdrachten',
-    'Goedkeuren en installeren gebeurt uitsluitend op de site met de passkey van de eigenaar.',
-  ].join('\n');
+    '🛡 Mijn Ruimte · @Tarasevych_MijnRuimte_UitrolBot (NL):',
+    '• /menu — interactief hoofdmenu met bedieningsknoppen',
+    '• /status — actieve siteversie, wachtrij en laatste Telegram-archief',
+    '• /laatste — volledige kaart van de laatste uitgave («Waar is het resultaat», tak, PR, GitHub Releases, .tar.gz, SHA-256, overdrachtspakket .zip)',
+    '• /releases — lijst van GitHub Releases (Laatste / Tussenliggend / Geïnstalleerd) om naar de server te halen',
+    '• /archieven — versleutelde archieven in Telegram',
+    '• /upload — stuur een mijn-ruimte-<versie>.tar.gz-bestand naar deze chat voor voorcontrole en voorbereiding',
+  ];
+  return basis.join('\n');
 }
 
 async function bouwStatusOverzicht(eigenaarId: string) {
   const actieveVersie = releaseInfo().versie || '—';
   const wachtQ = await sys().query(
-    `SELECT count(*)::int AS aantal FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring'`,
-  );
-  const wachtAantal = Number(wachtQ.rows[0]?.aantal || 0);
+    `SELECT id, versie, voorbereider_label FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring' ORDER BY aangemaakt_op DESC LIMIT 5`,
+  ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+  const wachtAantal = wachtQ.rows.length;
   const archQ = await sys().query(
-    `SELECT versie, status, voltooid_op, aangemaakt_op, aantal_delen
+    `SELECT versie, status, voltooid_op, aangemaakt_op, aantal_delen, origineel_sha256
        FROM app.uitrol_telegram_archief
       WHERE user_id = $1
       ORDER BY aangemaakt_op DESC
       LIMIT 1`,
     [eigenaarId],
-  );
+  ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
   const laatst = archQ.rows[0];
   const laatstTijd = laatst?.voltooid_op
-    ? new Date(laatst.voltooid_op).toISOString()
+    ? new Date(String(laatst.voltooid_op)).toISOString()
     : laatst?.aangemaakt_op
-      ? new Date(laatst.aangemaakt_op).toISOString()
+      ? new Date(String(laatst.aangemaakt_op)).toISOString()
       : '—';
   const laatstInfoUk = laatst
     ? `${String(laatst.versie)} (${String(laatst.status)}, ${Number(laatst.aantal_delen || 1)} част., ${laatstTijd})`
@@ -1522,31 +1764,80 @@ async function bouwStatusOverzicht(eigenaarId: string) {
     ? `${String(laatst.versie)} (${String(laatst.status)}, ${Number(laatst.aantal_delen || 1)} delen, ${laatstTijd})`
     : 'nog geen';
 
-  const statusTekst = [
-    'Mijn Ruimte · Стан випусків / Releasestatus',
+  const regels = [
+    '📊 Mijn Ruimte · Стан випусків / Releasestatus',
     `• Активна версія / Actieve versie: ${actieveVersie}`,
     `• Очікує схвалення / Wacht op goedkeuring: ${wachtAantal}`,
     `• Останній архів Telegram / Laatste Telegram-archief: ${laatstInfoUk} | ${laatstInfoNl}`,
-  ].join('\n');
+  ];
+  if (wachtQ.rows.length > 0) {
+    regels.push('', '⏳ Готові пропозиції для схвалення на сайті / Klaar voor goedkeuring op de site:');
+    for (const w of wachtQ.rows) {
+      regels.push(`  • ${String(w.versie || '—')} (${schoonRegel(w.voorbereider_label, 50) || '—'})`);
+    }
+  }
+  const statusTekst = regels.join('\n');
 
   return { actieveVersie, wachtAantal, statusTekst };
 }
 
-async function bouwLaatsteTekst(): Promise<string> {
+async function verzamelExtraUitgaveContext(eigenaarId: string, runIdHint?: string): Promise<TelegramUitgaveExtraContext> {
+  const info = releaseInfo();
+  const versie = String(info.versie || '').trim();
+  let pakketSha256 = '';
+  let pakketBytes = 0;
+  try {
+    const r = runIdHint
+      ? await sys().query(`SELECT pakket_sha256, sha256, pakket_grootte, bytes FROM app.uitrol_runs WHERE id = $1 LIMIT 1`, [runIdHint])
+      : versie
+        ? await sys().query(`SELECT pakket_sha256, sha256, pakket_grootte, bytes FROM app.uitrol_runs WHERE versie = $1 ORDER BY gestart_op DESC LIMIT 1`, [versie])
+        : { rows: [] as Array<Record<string, unknown>> };
+    const row = r.rows[0];
+    if (row) {
+      pakketSha256 = String(row.pakket_sha256 || row.sha256 || '');
+      pakketBytes = Number(row.pakket_grootte || row.bytes || 0);
+    }
+    if (!pakketSha256 && versie) {
+      const arch = await sys().query(
+        `SELECT origineel_sha256, origineel_bytes FROM app.uitrol_telegram_archief WHERE user_id = $1 AND versie = $2 ORDER BY aangemaakt_op DESC LIMIT 1`,
+        [eigenaarId, versie],
+      );
+      if (arch.rows[0]) {
+        pakketSha256 = String(arch.rows[0].origineel_sha256 || '');
+        pakketBytes = Number(arch.rows[0].origineel_bytes || 0);
+      }
+    }
+  } catch { /* необов'язково */ }
+
+  const paren = await vindLaatsteSchermafdrukkenParen().catch(() => []);
+  return {
+    pakketSha256,
+    pakketBytes,
+    schermafdrukken: paren.map((p) => ({ voorNaam: p.voorNaam, naNaam: p.naNaam, label: p.stapCode })),
+  };
+}
+
+async function bouwLaatsteTekst(eigenaarId?: string): Promise<string> {
   const runQ = await sys().query(
-    `SELECT versie, methode, staat, code, bron_commit, gestart_op, geeindigd_op
+    `SELECT id, versie, methode, staat, code, bron_commit, pakket_sha256, sha256, pakket_grootte, bytes, gestart_op, geeindigd_op
        FROM app.uitrol_runs
       ORDER BY gestart_op DESC
       LIMIT 1`,
   ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
   const voorstelQ = await sys().query(
-    `SELECT versie, status, voorbereider_label, bron_commit, aangemaakt_op
+    `SELECT versie, status, voorbereider_label, bron_commit, sha256, bytes, aangemaakt_op
        FROM app.uitrol_voorstellen
       ORDER BY aangemaakt_op DESC
       LIMIT 1`,
   ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
   const r = runQ.rows[0];
   const v = voorstelQ.rows[0];
+  const info = releaseInfo();
+  const h = extraheerHerkomstUitManifest(info, {
+    pakketSha256: String(r?.pakket_sha256 || r?.sha256 || v?.sha256 || ''),
+    pakketBytes: Number(r?.pakket_grootte || r?.bytes || v?.bytes || 0),
+  });
+  const sha = String(r?.pakket_sha256 || r?.sha256 || v?.sha256 || '');
   const lijnen = ['Mijn Ruimte · Останній випуск / Laatste uitgave'];
   if (r) {
     const tijd = r.geeindigd_op ? new Date(String(r.geeindigd_op)).toISOString() : r.gestart_op ? new Date(String(r.gestart_op)).toISOString() : '—';
@@ -1558,22 +1849,42 @@ async function bouwLaatsteTekst(): Promise<string> {
   if (v) {
     lijnen.push(`• Остання пропозиція / Laatste voorstel: ${String(v.versie || '—')} · ${String(v.status || '—')} (${schoonRegel(v.voorbereider_label, 60) || '—'})`);
   }
-  lijnen.push('🔐 Управління виключно на сайті з ключем доступу / Beheer uitsluitend op de site met toegangssleutel.');
-  return lijnen.join('\n');
+  lijnen.push(
+    '',
+    '📍 Де результат / Waar is het resultaat:',
+    `• Гілка та запит на злиття: ${h.tak}${h.pr ? ` · PR #${h.pr} (${h.prUrl})` : ''}`,
+    `• Випуск на GitHub Releases: ${h.releaseUrl}`,
+    `• Архів установлення: ${h.pakketNaam} — ${h.pakketUrl}`,
+    `• Контрольна сума: ${sha || '—'}`,
+    `• Пакет передачі: ${h.overdrachtNaam} — ${h.overdrachtUrl}`,
+  );
+  if (eigenaarId) {
+    const extra = await verzamelExtraUitgaveContext(eigenaarId).catch(() => null);
+    const kaart = extra ? bouwRijkeTelegramUitgaveKaart(info, extra) : '';
+    if (kaart) {
+      lijnen.push('', '────────────────────', kaart);
+    }
+  }
+  lijnen.push('', '🔐 Управління виключно на сайті з ключем доступу / Beheer uitsluitend op de site met toegangssleutel.');
+  return lijnen.join('\n').slice(0, 3900);
 }
 
 /**
- * Публікує в погоджену групу/тему повне двомовне пояснення поточного встановленого випуску
- * (назва, підсумок, зміни, виправлення, обмеження, настанови) з UITROL-MANIFEST.json.
- * Нічого не змінює на сервері — лише надсилає текст у Telegram.
+ * Публікує в погоджену групу/тему повну багату картку встановленого (або вказаного) випуску
+ * з блоком «Де результат», гілкою, запитом на злиття, посиланнями на GitHub Releases, .tar.gz,
+ * контрольною сумою SHA-256, пакетом передачі -overdracht.zip та знімками порівняння «До і Після».
  */
-export async function publiceerUitgaveUitleg(eigenaar: { id: string; email?: string }) {
+export async function publiceerUitgaveUitleg(
+  eigenaar: { id: string; email?: string },
+  opties?: { runId?: string; metSchermafdrukken?: boolean },
+) {
   const inst = await telegramInstellingenVan(eigenaar.id);
   const bot = await leesBotToken(eigenaar.id);
   if (!bot || !inst.chatId) throw new TelegramArchiefFout('TELEGRAM_CHAT_ONTBREEKT', 400);
 
   const info = releaseInfo();
-  const tekst = bouwUitgaveUitleg(info);
+  const extra = await verzamelExtraUitgaveContext(eigenaar.id, opties?.runId);
+  const tekst = bouwUitgaveUitleg(info, extra);
   if (!tekst) throw new TelegramArchiefFout('UITGAVE_UITLEG_ONTBREEKT', 400);
 
   const res = await tgApi<{ message_id?: number }>(bot.token, 'sendMessage', {
@@ -1581,14 +1892,45 @@ export async function publiceerUitgaveUitleg(eigenaar: { id: string; email?: str
     ...(inst.messageThreadId ? { message_thread_id: inst.messageThreadId } : {}),
     disable_notification: true,
     text: tekst,
-    reply_markup: bouwUitrolToetsenbord(true),
+    reply_markup: bouwUitrolToetsenbord(true, inst.beveiligingModus),
   });
+
+  const stuurFotos = opties?.metSchermafdrukken !== undefined ? opties.metSchermafdrukken : inst.metSchermafdrukken;
+  const fotoBerichten: number[] = [];
+  if (stuurFotos) {
+    const paren = await vindLaatsteSchermafdrukkenParen().catch(() => []);
+    for (const p of paren.slice(0, 1)) {
+      const mVoor = await stuurFotoBestand(
+        bot.token,
+        inst.chatId,
+        inst.messageThreadId,
+        p.voorNaam,
+        p.voorPad,
+        `🖼 До змін / Vóór (${p.stapCode}) · ${String(info.versie || '')}: ${p.voorNaam}`,
+      );
+      if (mVoor) fotoBerichten.push(mVoor);
+      const mNa = await stuurFotoBestand(
+        bot.token,
+        inst.chatId,
+        inst.messageThreadId,
+        p.naNaam,
+        p.naPad,
+        `✨ Після змін / Na (${p.stapCode}) · ${String(info.versie || '')}: ${p.naNaam}`,
+      );
+      if (mNa) fotoBerichten.push(mNa);
+    }
+  }
 
   await schrijfBeheerAudit({
     actor: eigenaar,
     actie: 'owner.uitrol.telegram.gepubliceerd',
     doel: { soort: 'release', id: String(info.versie || '—') },
-    details: { messageId: Number(res?.message_id || 0), tekens: tekst.length, thread: inst.messageThreadId },
+    details: {
+      messageId: Number(res?.message_id || 0),
+      tekens: tekst.length,
+      thread: inst.messageThreadId,
+      fotoBerichten,
+    },
     service: 'admin',
   });
 
@@ -1597,7 +1939,288 @@ export async function publiceerUitgaveUitleg(eigenaar: { id: string; email?: str
     versie: String(info.versie || ''),
     messageId: Number(res?.message_id || 0),
     tekens: tekst.length,
+    fotoBerichten,
   };
+}
+
+/** Будує інтерактивний список випусків із GitHub Releases для меню бота. */
+async function bouwTelegramGithubLijst(eigenaarId: string): Promise<{
+  tekst: string;
+  reply_markup: { inline_keyboard: Array<Array<{ text: string; callback_data?: string; url?: string }>> };
+}> {
+  const gh = await import('./uitrol-github-ontvangen');
+  const overzicht = await gh.haalLaatsteGithubReleaseInfo({ eigenaarId }).catch(() => null);
+  if (!overzicht || !overzicht.uitgaven?.length) {
+    return {
+      tekst: [
+        '☁️ Випуски на GitHub Releases / Uitgaven op GitHub Releases:',
+        'Наразі не вдалося отримати список випусків із GitHub або список порожній.',
+        'Перевірте підключення токена GitHub на сторінці «Оновлення → Налаштування».',
+      ].join('\n'),
+      reply_markup: bouwUitrolToetsenbord(true, 'volledig_beheer'),
+    };
+  }
+  const regels: string[] = [
+    `☁️ Випуски на GitHub (${overzicht.repo}) / GitHub Releases:`,
+    `• Встановлена на сервері версія / Actieve versie: ${overzicht.actieveVersie || '—'}`,
+    `• Найновіший випуск / Nieuwste uitgave: ${overzicht.versie}`,
+    '',
+    'Оберіть випуск нижче, щоб запустити його фонове завантаження та передпускову перевірку (voorcontrole) на сервері:',
+  ];
+  const knoppen: Array<Array<{ text: string; callback_data?: string; url?: string }>> = [];
+  for (const u of overzicht.uitgaven.slice(0, 6)) {
+    const rolLabel =
+      u.rol === 'laatste'
+        ? '★ Останній'
+        : u.rol === 'tussen'
+          ? '🔹 Проміжний'
+          : u.rol === 'geinstalleerd'
+            ? '✓ Встановлено'
+            : 'Попередній';
+    const grootte = u.assetBytes > 0 ? ` · ${(u.assetBytes / (1024 * 1024)).toFixed(1)} МБ` : '';
+    const opServer = u.pakketAanwezig ? ' [вже на сервері]' : '';
+    regels.push(`• ${u.versie} — ${rolLabel}${grootte}${opServer}`);
+    if (u.rol !== 'geinstalleerd' && !u.pakketAanwezig && VERSIE_RE.test(u.versie)) {
+      knoppen.push([
+        {
+          text: `⬇️ Завантажити на сервер ${u.versie} (${rolLabel})`,
+          callback_data: `ut:gh_haal:${u.versie}`,
+        },
+      ]);
+    }
+  }
+  knoppen.push([
+    { text: '🌐 Відкрити сторінку схвалення / Updates', url: UPDATES_URL() },
+  ]);
+  knoppen.push([
+    { text: '📊 Стан / Status', callback_data: 'ut:status' },
+    { text: '🧭 Головне меню / Menu', callback_data: 'ut:menu' },
+  ]);
+  return {
+    tekst: regels.join('\n').slice(0, 3900),
+    reply_markup: { inline_keyboard: knoppen },
+  };
+}
+
+/** Будує інтерактивний список збережених архівів у Telegram для меню бота. */
+async function bouwTelegramArchievenLijst(eigenaarId: string): Promise<{
+  tekst: string;
+  reply_markup: { inline_keyboard: Array<Array<{ text: string; callback_data?: string; url?: string }>> };
+}> {
+  const { rows } = await sys().query(
+    `SELECT id, versie, origineel_sha256, origineel_bytes, aantal_delen, status, voltooid_op, aangemaakt_op
+       FROM app.uitrol_telegram_archief
+      WHERE user_id = $1 AND status = 'voltooid'
+      ORDER BY aangemaakt_op DESC
+      LIMIT 6`,
+    [eigenaarId],
+  ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+
+  const regels: string[] = [
+    '🗄 Зашифровані резервні архіви в Telegram (AES-256-GCM):',
+  ];
+  const knoppen: Array<Array<{ text: string; callback_data?: string; url?: string }>> = [];
+  if (!rows.length) {
+    regels.push('Ще немає завершених зашифрованих архівів у Telegram.');
+  } else {
+    for (const r of rows) {
+      const v = String(r.versie || '');
+      const mbStr = ((Number(r.origineel_bytes || 0)) / (1024 * 1024)).toFixed(1);
+      const shaKort = String(r.origineel_sha256 || '').slice(0, 12);
+      regels.push(`• ${v} · ${mbStr} МБ · ${Number(r.aantal_delen || 1)} част. · SHA-256: ${shaKort}…`);
+      if (VERSIE_RE.test(v)) {
+        knoppen.push([
+          { text: `📩 Показати паспорт і посилання ${v}`, callback_data: `ut:arch_stuur:${v}` },
+        ]);
+      }
+    }
+  }
+  knoppen.push([
+    { text: '🌐 Сторінка оновлень / Updates', url: UPDATES_URL() },
+    { text: '🧭 Меню / Menu', callback_data: 'ut:menu' },
+  ]);
+  return {
+    tekst: regels.join('\n').slice(0, 3900),
+    reply_markup: { inline_keyboard: knoppen },
+  };
+}
+
+/** Приймає надісланий авторизованим власником у чат бота файл mijn-ruimte-<версія>.tar.gz, завантажує на сервер і виконує pakketVoorcontrole. */
+async function verwerkTelegramPakketUpload(invoer: {
+  eigenaarId: string;
+  botToken: string;
+  doelChat: string;
+  threadOpt: { message_thread_id?: number };
+  doc: { file_id?: string; file_name?: string; file_size?: number };
+  afzenderTgId: string;
+}): Promise<{ ok: boolean; versie: string; voorstelId?: string; foutCode?: string }> {
+  const bestandsnaam = String(invoer.doc.file_name || '').trim();
+  const mVersie = /^mijn-ruimte-(\d{8}-\d{6})\.tar\.gz$/i.exec(bestandsnaam) || /(\d{8}-\d{6})\.tar\.gz$/i.exec(bestandsnaam);
+  if (!mVersie) {
+    await tgApi(invoer.botToken, 'sendMessage', {
+      chat_id: invoer.doelChat,
+      ...invoer.threadOpt,
+      disable_notification: true,
+      text: [
+        '⚠️ Непідтримувана назва архіву / Niet-ondersteunde bestandsnaam:',
+        `Отримано: ${schoonRegel(bestandsnaam, 120) || '—'}`,
+        'Очікується офіційний пакет формату: mijn-ruimte-YYYYMMDD-HHMMSS.tar.gz',
+      ].join('\n'),
+    });
+    return { ok: false, versie: '', foutCode: 'BESTANDSNAAM_ONGELDIG' };
+  }
+  const versie = mVersie[1];
+  const fileId = String(invoer.doc.file_id || '').trim();
+  const fileSize = Number(invoer.doc.file_size || 0);
+  if (!fileId || fileSize > 50 * 1024 * 1024) {
+    await tgApi(invoer.botToken, 'sendMessage', {
+      chat_id: invoer.doelChat,
+      ...invoer.threadOpt,
+      disable_notification: true,
+      text: '⚠️ Файл завеликий для Bot API (> 50 МБ) або відсутній file_id. Скористайтеся завантаженням із GitHub Releases у меню /releases.',
+    });
+    return { ok: false, versie, foutCode: 'BESTAND_TE_GROOT' };
+  }
+
+  const fMeta = await tgApi<{ file_path?: string }>(invoer.botToken, 'getFile', { file_id: fileId });
+  const filePath = String(fMeta?.file_path || '');
+  if (!filePath || filePath.includes('..')) {
+    throw new TelegramArchiefFout('TELEGRAM_HERSTEL_INTEGRITEIT', 422);
+  }
+
+  const voorstelDir = process.env.UITROL_VOORSTEL_DIR || path.join(uploadsDir(), 'uitrol-voorstellen');
+  await mkdir(voorstelDir, { recursive: true, mode: 0o750 });
+  const tmpPad = path.join(voorstelDir, `tg-upload-${versie}-${randomBytes(6).toString('hex')}.tar.gz`);
+
+  try {
+    const res = await doFetch(`${telegramBasis()}/file/bot${invoer.botToken}/${filePath.replace(/^\/+/, '')}`, {
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!res.ok) throw new TelegramArchiefFout(`TELEGRAM_HTTP_${res.status}`, 502);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 32 || buf[0] !== 0x1f || buf[1] !== 0x8b) {
+      await tgApi(invoer.botToken, 'sendMessage', {
+        chat_id: invoer.doelChat,
+        ...invoer.threadOpt,
+        disable_notification: true,
+        text: `⛔ Файл ${bestandsnaam} не є дійсним архівом gzip.`,
+      });
+      return { ok: false, versie, foutCode: 'GEEN_GZIP' };
+    }
+    await writeFile(tmpPad, buf, { mode: 0o600 });
+    const sha256 = createHash('sha256').update(buf).digest('hex');
+
+    const [{ pakketVoorcontrole }, { geinstalleerdeRelease }, { proefVoorArchief }, { uitrolArchiefToken }] = await Promise.all([
+      import('./uitrol-voorcontrole'),
+      import('./uitrol-risico'),
+      import('./uitrol-vereisten'),
+      import('./uitrol-github'),
+    ]);
+    let toegepast: Set<string> | null = null;
+    try {
+      toegepast = new Set((await sys().query('SELECT version FROM app.schema_migrations')).rows.map((r: { version: string }) => String(r.version)));
+    } catch { toegepast = null; }
+    const token = await uitrolArchiefToken(invoer.eigenaarId).catch(() => undefined);
+    const vc = await pakketVoorcontrole(tmpPad, {
+      versie,
+      actieveVersie: releaseInfo().versie || undefined,
+      toegepasteMigraties: toegepast,
+      archiefToken: token,
+      geinstalleerd: geinstalleerdeRelease(),
+      proef: proefVoorArchief(sha256),
+    });
+
+    const uRes = await sys().query(`SELECT data->>'email' AS email FROM app.records WHERE tbl = 'users' AND id = $1 LIMIT 1`, [invoer.eigenaarId]).catch(() => ({ rows: [] as any[] }));
+    const label = schoonRegel(uRes.rows[0]?.email || 'eigenaar', 80);
+    const gRes = await sys().query(
+      `SELECT id FROM app.uitrol_voorbereiders WHERE soort = 'account' AND onderwerp = $1 AND account_id = $1 AND ingetrokken_op IS NULL AND verloopt_op > now() ORDER BY verloopt_op DESC LIMIT 1`,
+      [invoer.eigenaarId],
+    ).catch(() => ({ rows: [] as any[] }));
+    let grantId = gRes.rows[0] ? String(gRes.rows[0].id) : '';
+    if (!grantId) {
+      const insG = await sys().query(
+        `INSERT INTO app.uitrol_voorbereiders (soort, onderwerp, account_id, label, gegeven_door, verloopt_op, onbepaald, bron)
+         VALUES ('account', $1, $1, $2, 'telegram-bot', now() + interval '7 days', false, 'handmatig') RETURNING id`,
+        [invoer.eigenaarId, label],
+      );
+      grantId = String(insG.rows[0].id);
+    }
+
+    const voorbereiderLabel = `Telegram-бот (ID ${invoer.afzenderTgId || 'власник'})`;
+    const commit = vc.meta.commit && /^[0-9a-f]{7,64}$/i.test(vc.meta.commit) ? vc.meta.commit.toLowerCase() : null;
+    const status = vc.resultaat.ok ? 'wacht-op-goedkeuring' : 'afgebroken';
+    const uitkomstCode = vc.resultaat.ok ? '' : 'VOORCONTROLE_MISLUKT';
+
+    let voorstelId = '';
+    const best = await sys().query(`SELECT id, status FROM app.uitrol_voorstellen WHERE versie = $1 LIMIT 1`, [versie]).catch(() => ({ rows: [] as any[] }));
+    if (best.rows[0]) {
+      voorstelId = String(best.rows[0].id);
+      if (best.rows[0].status !== 'goedgekeurd' && best.rows[0].status !== 'geinstalleerd') {
+        await sys().query(
+          `UPDATE app.uitrol_voorstellen
+              SET status = $2, bytes = $3, sha256 = $4, ontvangen = $3, voorbereider_label = $5,
+                  uitkomst_code = $6, voorcontrole = $7::jsonb, pakket_meta = $8::jsonb, bijgewerkt_op = now()
+            WHERE id = $1`,
+          [voorstelId, status, buf.length, sha256, voorbereiderLabel, uitkomstCode, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)],
+        );
+      }
+    } else {
+      const insV = await sys().query(
+        `INSERT INTO app.uitrol_voorstellen
+           (versie, status, bytes, sha256, ontvangen, voorbereider_id, voorbereider_label, account_id, bron_commit, wijzigingen, tests, diff_samenvatting, uitkomst_code, voorcontrole, pakket_meta)
+         VALUES ($1, $2, $3, $4, $3, $5, $6, $7, $8, $9, '{}'::jsonb, '', $10, $11::jsonb, $12::jsonb)
+         RETURNING id`,
+        [versie, status, buf.length, sha256, grantId, voorbereiderLabel, invoer.eigenaarId, commit, (vc.meta.samenvatting || '').slice(0, 8000), uitkomstCode, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)],
+      );
+      voorstelId = String(insV.rows[0].id);
+    }
+
+    const doelPakketPad = path.join(voorstelDir, `${voorstelId}.tar.gz`);
+    await writeFile(doelPakketPad, buf, { mode: 0o600 });
+
+    await schrijfBeheerAudit({
+      actor: null,
+      eigenaar: invoer.eigenaarId,
+      actie: 'owner.uitrol.telegram.pakket_ontvangen',
+      doel: { soort: 'release', id: versie },
+      details: { voorstelId, sha256, bytes: buf.length, voorcontroleOk: vc.resultaat.ok, afzenderTgId: invoer.afzenderTgId },
+      service: 'admin',
+    });
+
+    const foutControles = vc.resultaat.controles.filter((c) => c.niveau === 'fout').map((c) => c.id);
+    await tgApi(invoer.botToken, 'sendMessage', {
+      chat_id: invoer.doelChat,
+      ...invoer.threadOpt,
+      disable_notification: true,
+      text: vc.resultaat.ok
+        ? [
+            `✅ Архів ${bestandsnaam} прийнято та перевірено!`,
+            `• Версія / Versie: ${versie}`,
+            `• Розмір / Grootte: ${(buf.length / (1024 * 1024)).toFixed(2)} МБ`,
+            `• Контрольна сума (SHA-256): ${sha256}`,
+            `• Передпускова перевірка (voorcontrole): УСПІШНО (${vc.resultaat.controles.length} перевірок)`,
+            `• Стан пропозиції: Чекає схвалення ключем доступу (wacht-op-goedkeuring)`,
+            '',
+            '🔐 Натисніть кнопку нижче, щоб відкрити сторінку оновлень і підписати встановлення ключем доступу:',
+          ].join('\n')
+        : [
+            `⛔ Архів ${bestandsnaam} завантажено, але передпускова перевірка (voorcontrole) виявила помилки:`,
+            `• Версія / Versie: ${versie}`,
+            `• SHA-256: ${sha256}`,
+            `• Відхилені перевірки: ${foutControles.join(', ') || 'невідомо'}`,
+            'Архів збережено у списку пропозицій для діагностики на сайті.',
+          ].join('\n'),
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '🔐 Відкрити сайт для схвалення (Passkey)', url: UPDATES_URL() }],
+          [{ text: '📊 Оновити стан / Status', callback_data: 'ut:status' }],
+        ],
+      },
+    });
+    return { ok: vc.resultaat.ok, versie, voorstelId };
+  } finally {
+    await rm(tmpPad, { force: true }).catch(() => undefined);
+  }
 }
 
 export async function verwerkTelegramUitrolWebhook(invoer: {
@@ -1645,7 +2268,13 @@ export async function verwerkTelegramUitrolWebhook(invoer: {
     return { ok: false, fout: 'TELEGRAM_WEBHOOK_ONGELDIG', status: 400 };
   }
 
-  const bronChatId = String(payload?.message?.chat?.id ?? payload?.callback_query?.message?.chat?.id ?? '').slice(0, 80);
+  const bronChatObj =
+    payload?.message?.chat
+    ?? payload?.callback_query?.message?.chat
+    ?? payload?.my_chat_member?.chat
+    ?? payload?.channel_post?.chat
+    ?? null;
+  const bronChatId = String(bronChatObj?.id ?? '').slice(0, 80);
 
   // Атомарна повторостійкість за update_id: повторний виклик Telegram не виконує команду вдруге.
   const ins = await sys().query(
@@ -1666,6 +2295,7 @@ export async function verwerkTelegramUitrolWebhook(invoer: {
     ).catch(() => undefined);
   };
 
+  const instVolledig = await telegramInstellingenVan(eigenaarId);
   const doelChat = String(matchedInst.chat_id || '').trim();
   const threadOpt = matchedInst.message_thread_id != null ? { message_thread_id: Number(matchedInst.message_thread_id) } : {};
 
@@ -1680,7 +2310,52 @@ export async function verwerkTelegramUitrolWebhook(invoer: {
     return 'ok';
   };
 
-  // Обробка вбудованих кнопок читання стану (ut:status, ut:laatste, ut:help) — жодного обходу ключа доступу!
+  // Захист від додавання бота в чужий («лівий») канал або сторонню групу:
+  // ніколи не публікуємо туди жодних даних і за увімкненого autoVerlaatVreemdeChats автоматично викликаємо leaveChat.
+  const verlaatVreemdeChatIndienNodig = async (chatObj: any, reden: string) => {
+    const cid = String(chatObj?.id ?? '').trim();
+    const ctype = String(chatObj?.type ?? '').toLowerCase();
+    await schrijfBeheerAudit({
+      actor: null,
+      eigenaar: eigenaarId,
+      actie: 'owner.uitrol.telegram.vreemde_chat_geblokkeerd',
+      doel: { soort: 'telegram', id: cid || 'onbekend' },
+      resultaat: 'denied',
+      details: { reden, chatType: ctype, autoVerlaat: instVolledig.autoVerlaatVreemdeChats },
+      service: 'admin',
+    }).catch(() => undefined);
+    if (instVolledig.autoVerlaatVreemdeChats && cid && ctype !== 'private') {
+      const bot = await leesBotToken(eigenaarId);
+      if (bot?.token) {
+        await tgApi(bot.token, 'leaveChat', { chat_id: cid }).catch(() => undefined);
+      }
+    }
+  };
+
+  if (payload?.my_chat_member) {
+    const mcm = payload.my_chat_member;
+    const checkMcm = controleerChatEnTopic(mcm.chat, null);
+    if (checkMcm === 'ander-chat-genegeerd') {
+      await verlaatVreemdeChatIndienNodig(mcm.chat, 'my_chat_member_vreemde_chat');
+      await markeer('vreemde-chat-verlaten');
+      return { ok: true, resultaat: { ok: true, overgeslagen: true, vreemdeChatVerlaten: true } };
+    }
+    await markeer('chat-member-ok');
+    return { ok: true, resultaat: { ok: true } };
+  }
+
+  // Перевірка авторизації відправника за Telegram user_id (якщо налаштовано або прив'язано Telegram-обліковий запис власника).
+  const toegestaneSet = new Set<string>([
+    ...instVolledig.toegestaneAdminTgIds,
+    ...instVolledig.gekoppeldEigenaarTgIds,
+  ]);
+  const isAfzenderGeautoriseerd = (fromObj: any): boolean => {
+    if (toegestaneSet.size === 0) return true; // якщо список ще порожній, покладаємося на секрет webhook і chat_id+thread_id
+    const fid = String(fromObj?.id ?? '').trim();
+    return Boolean(fid && toegestaneSet.has(fid));
+  };
+
+  // Обробка вбудованих кнопок інтерактивного меню (ut:status, ut:laatste, ut:help, ut:menu, ut:gh_lijst, ut:gh_haal:*, ut:arch_lijst, ut:arch_stuur:*, ut:upload_hulp)
   const cq = payload?.callback_query;
   if (cq) {
     const cqId = String(cq.id || '').trim();
@@ -1691,50 +2366,176 @@ export async function verwerkTelegramUitrolWebhook(invoer: {
     }
     const check = controleerChatEnTopic(cqMsg.chat, cqMsg.message_thread_id);
     if (check !== 'ok') {
+      if (check === 'ander-chat-genegeerd') {
+        await verlaatVreemdeChatIndienNodig(cqMsg.chat, 'callback_vreemde_chat');
+      }
       await markeer(check);
       return { ok: true, resultaat: { ok: true, overgeslagen: true } };
     }
+    if (!isAfzenderGeautoriseerd(cq.from)) {
+      await markeer('afzender-niet-geautoriseerd');
+      return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'AFZENDER_GEWEIGERD' } };
+    }
+
     const knop = String(cq.data || '').trim();
-    if (knop !== 'ut:status' && knop !== 'ut:laatste' && knop !== 'ut:help') {
+    const isBeheerKnop =
+      knop === 'ut:menu'
+      || knop === 'ut:gh_lijst'
+      || knop.startsWith('ut:gh_haal:')
+      || knop === 'ut:arch_lijst'
+      || knop.startsWith('ut:arch_stuur:')
+      || knop === 'ut:upload_hulp';
+
+    if (instVolledig.beveiligingModus === 'alleen_publicatie' && isBeheerKnop) {
+      await markeer('alleen-publicatie-geblokkeerd');
+      return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'ALLEEN_PUBLICATIE' } };
+    }
+
+    const isBekendeKnop =
+      knop === 'ut:status'
+      || knop === 'ut:laatste'
+      || knop === 'ut:help'
+      || isBeheerKnop;
+    if (!isBekendeKnop) {
       await markeer('onbekende-knop');
       return { ok: true, resultaat: { ok: true, overgeslagen: true } };
     }
+
     const bot = await leesBotToken(eigenaarId);
     if (!bot) {
       await markeer('geen-bottoken');
       return { ok: true, resultaat: { ok: true, overgeslagen: true } };
     }
     await tgApi(bot.token, 'answerCallbackQuery', { callback_query_id: cqId }).catch(() => undefined);
-    if (knop === 'ut:help') {
+
+    if (knop === 'ut:help' || knop === 'ut:menu') {
       await tgApi(bot.token, 'sendMessage', {
         chat_id: doelChat,
         ...threadOpt,
         disable_notification: true,
-        text: bouwHelpTekst(),
-        reply_markup: bouwUitrolToetsenbord(true),
+        text: bouwHelpTekst(instVolledig.beveiligingModus),
+        reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
       });
-      await markeer('callback-help');
-      return { ok: true, resultaat: { ok: true, callback: 'ut:help' } };
+      await markeer(knop === 'ut:menu' ? 'callback-menu' : 'callback-help');
+      return { ok: true, resultaat: { ok: true, callback: knop } };
     }
     if (knop === 'ut:laatste') {
-      const tekstLaatste = await bouwLaatsteTekst();
+      const tekstLaatste = await bouwLaatsteTekst(eigenaarId);
       await tgApi(bot.token, 'sendMessage', {
         chat_id: doelChat,
         ...threadOpt,
         disable_notification: true,
         text: tekstLaatste,
-        reply_markup: bouwUitrolToetsenbord(false),
+        reply_markup: bouwUitrolToetsenbord(false, instVolledig.beveiligingModus),
       });
       await markeer('callback-laatste');
       return { ok: true, resultaat: { ok: true, callback: 'ut:laatste' } };
     }
+    if (knop === 'ut:gh_lijst') {
+      const ghMenu = await bouwTelegramGithubLijst(eigenaarId);
+      await tgApi(bot.token, 'sendMessage', {
+        chat_id: doelChat,
+        ...threadOpt,
+        disable_notification: true,
+        text: ghMenu.tekst,
+        reply_markup: ghMenu.reply_markup,
+      });
+      await markeer('callback-gh-lijst');
+      return { ok: true, resultaat: { ok: true, callback: 'ut:gh_lijst' } };
+    }
+    if (knop.startsWith('ut:gh_haal:')) {
+      const doelVersie = knop.slice('ut:gh_haal:'.length).trim();
+      if (!VERSIE_RE.test(doelVersie)) {
+        await markeer('ongeldige-versie');
+        return { ok: true, resultaat: { ok: true, overgeslagen: true } };
+      }
+      const gh = await import('./uitrol-github-ontvangen');
+      const gestart = await gh.startGithubReleaseAchtergrond({
+        eigenaarId,
+        actor: null,
+        bron: 'handmatig',
+        tag: doelVersie,
+      });
+      await tgApi(bot.token, 'sendMessage', {
+        chat_id: doelChat,
+        ...threadOpt,
+        disable_notification: true,
+        text: [
+          `🚀 Запущено фонове завантаження випуску ${doelVersie} із GitHub (${gestart.repo}) на сервер!`,
+          'Після завершення завантаження сервер автоматично виконає всі 6 перевірок pakketVoorcontrole та надішле сповіщення про готовність до схвалення ключем доступу.',
+        ].join('\n'),
+        reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
+      });
+      await markeer(`callback-gh-haal-${doelVersie}`);
+      return { ok: true, resultaat: { ok: true, callback: knop, versie: doelVersie, ontvangstId: gestart.ontvangstId } };
+    }
+    if (knop === 'ut:arch_lijst') {
+      const archMenu = await bouwTelegramArchievenLijst(eigenaarId);
+      await tgApi(bot.token, 'sendMessage', {
+        chat_id: doelChat,
+        ...threadOpt,
+        disable_notification: true,
+        text: archMenu.tekst,
+        reply_markup: archMenu.reply_markup,
+      });
+      await markeer('callback-arch-lijst');
+      return { ok: true, resultaat: { ok: true, callback: 'ut:arch_lijst' } };
+    }
+    if (knop.startsWith('ut:arch_stuur:')) {
+      const doelVersie = knop.slice('ut:arch_stuur:'.length).trim();
+      const { rows } = await sys().query(
+        `SELECT id, versie, origineel_sha256, origineel_bytes, versleuteld_sha256, aantal_delen, manifest_msg_id
+           FROM app.uitrol_telegram_archief
+          WHERE user_id = $1 AND versie = $2 AND status = 'voltooid'
+          ORDER BY aangemaakt_op DESC LIMIT 1`,
+        [eigenaarId, doelVersie],
+      ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+      const arch = rows[0];
+      const info = releaseInfo();
+      const h = extraheerHerkomstUitManifest({ ...info, versie: doelVersie });
+      await tgApi(bot.token, 'sendMessage', {
+        chat_id: doelChat,
+        ...threadOpt,
+        disable_notification: true,
+        text: arch
+          ? [
+              `🗄 Паспорт архіву випуску ${doelVersie}:`,
+              `• Статус у Telegram: Збережено (${Number(arch.aantal_delen || 1)} част., AES-256-GCM)`,
+              `• SHA-256 оригіналу (.tar.gz): ${String(arch.origineel_sha256)}`,
+              `• SHA-256 шифротексту (.enc): ${String(arch.versleuteld_sha256)}`,
+              `• Пряме посилання GitHub Releases (.tar.gz): ${h.pakketUrl}`,
+              `• Пакет передачі (-overdracht.zip): ${h.overdrachtUrl}`,
+            ].join('\n')
+          : `Архів версії ${doelVersie} ще не знайдено у таблиці зашифрованих архівів.`,
+        reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
+      });
+      await markeer(`callback-arch-stuur-${doelVersie}`);
+      return { ok: true, resultaat: { ok: true, callback: knop, versie: doelVersie } };
+    }
+    if (knop === 'ut:upload_hulp') {
+      await tgApi(bot.token, 'sendMessage', {
+        chat_id: doelChat,
+        ...threadOpt,
+        disable_notification: true,
+        text: [
+          '📤 Завантаження пакета випуску безпосередньо через Telegram-бота:',
+          '1. Прикріпіть і надішліть у цю гілку файл формату `mijn-ruimte-YYYYMMDD-HHMMSS.tar.gz`.',
+          '2. Бот перевірить ваш особистий Telegram ID власника, завантажить архів на сервер і автоматично запустить 6 етапів `pakketVoorcontrole` (структура, маніфест, контрольні суми, міграції PostgreSQL 18.6, походження TRACE-001).',
+          '3. Після перевірки ви отримаєте пряме посилання для миттєвого підписання встановлення ключем доступу на сайті.',
+        ].join('\n'),
+        reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
+      });
+      await markeer('callback-upload-hulp');
+      return { ok: true, resultaat: { ok: true, callback: 'ut:upload_hulp' } };
+    }
+
     const { actieveVersie, wachtAantal, statusTekst } = await bouwStatusOverzicht(eigenaarId);
     await tgApi(bot.token, 'sendMessage', {
       chat_id: doelChat,
       ...threadOpt,
       disable_notification: true,
       text: statusTekst,
-      reply_markup: bouwUitrolToetsenbord(true),
+      reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
     });
     await markeer('callback-status');
     return { ok: true, resultaat: { ok: true, callback: 'ut:status', actieveVersie, wachtAantal } };
@@ -1748,45 +2549,120 @@ export async function verwerkTelegramUitrolWebhook(invoer: {
 
   const checkMsg = controleerChatEnTopic(msg.chat, msg.message_thread_id);
   if (checkMsg !== 'ok') {
+    if (checkMsg === 'ander-chat-genegeerd') {
+      await verlaatVreemdeChatIndienNodig(msg.chat, 'bericht_vreemde_chat');
+    }
     await markeer(checkMsg);
     return { ok: true, resultaat: { ok: true, overgeslagen: true } };
   }
 
+  if (!isAfzenderGeautoriseerd(msg.from)) {
+    await markeer('afzender-niet-geautoriseerd');
+    return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'AFZENDER_GEWEIGERD' } };
+  }
+
+  // Якщо власник надіслав боту документ (.tar.gz) у режимі volledig_beheer
+  if (msg.document && instVolledig.beveiligingModus === 'volledig_beheer') {
+    const bot = await leesBotToken(eigenaarId);
+    if (!bot) {
+      await markeer('geen-bottoken');
+      return { ok: true, resultaat: { ok: true, overgeslagen: true } };
+    }
+    const upRes = await verwerkTelegramPakketUpload({
+      eigenaarId,
+      botToken: bot.token,
+      doelChat,
+      threadOpt,
+      doc: msg.document,
+      afzenderTgId: String(msg.from?.id ?? ''),
+    });
+    await markeer(upRes.ok ? 'pakket-upload-ok' : `pakket-upload-${upRes.foutCode || 'fout'}`);
+    return { ok: true, resultaat: { ok: true, pakketUpload: upRes } };
+  }
+
   const tekst = String(msg.text || '').trim();
   const eerste = tekst.split(/\s+/)[0] || '';
-  const cmdMatch = /^\/(status|laatste|help|start)(?:@[A-Za-z0-9_]{3,64})?$/i.exec(eerste);
+  const cmdMatch = /^\/(status|laatste|help|start|menu|releases|archieven|upload)(?:@[A-Za-z0-9_]{3,64})?$/i.exec(eerste);
   if (!cmdMatch) {
     await markeer('geen-commando');
     return { ok: true, resultaat: { ok: true, overgeslagen: true } };
   }
 
   const commando = cmdMatch[1].toLowerCase();
+  const isBeheerCommando = ['menu', 'releases', 'archieven', 'upload'].includes(commando);
+  if (instVolledig.beveiligingModus === 'alleen_publicatie' && isBeheerCommando) {
+    await markeer('alleen-publicatie-geblokkeerd');
+    return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'ALLEEN_PUBLICATIE' } };
+  }
+
   const bot = await leesBotToken(eigenaarId);
   if (!bot) {
     await markeer('geen-bottoken');
     return { ok: true, resultaat: { ok: true, overgeslagen: true } };
   }
 
-  if (commando === 'help' || commando === 'start') {
+  if (commando === 'help' || commando === 'start' || commando === 'menu') {
     await tgApi(bot.token, 'sendMessage', {
       chat_id: doelChat,
       ...threadOpt,
       disable_notification: true,
-      text: bouwHelpTekst(),
-      reply_markup: bouwUitrolToetsenbord(true),
+      text: bouwHelpTekst(instVolledig.beveiligingModus),
+      reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
     });
-    await markeer('help-beantwoord');
-    return { ok: true, resultaat: { ok: true, commando: 'help' } };
+    await markeer(commando === 'menu' ? 'menu-beantwoord' : 'help-beantwoord');
+    return { ok: true, resultaat: { ok: true, commando: commando === 'menu' ? 'menu' : 'help' } };
+  }
+
+  if (commando === 'releases') {
+    const ghMenu = await bouwTelegramGithubLijst(eigenaarId);
+    await tgApi(bot.token, 'sendMessage', {
+      chat_id: doelChat,
+      ...threadOpt,
+      disable_notification: true,
+      text: ghMenu.tekst,
+      reply_markup: ghMenu.reply_markup,
+    });
+    await markeer('releases-beantwoord');
+    return { ok: true, resultaat: { ok: true, commando: 'releases' } };
+  }
+
+  if (commando === 'archieven') {
+    const archMenu = await bouwTelegramArchievenLijst(eigenaarId);
+    await tgApi(bot.token, 'sendMessage', {
+      chat_id: doelChat,
+      ...threadOpt,
+      disable_notification: true,
+      text: archMenu.tekst,
+      reply_markup: archMenu.reply_markup,
+    });
+    await markeer('archieven-beantwoord');
+    return { ok: true, resultaat: { ok: true, commando: 'archieven' } };
+  }
+
+  if (commando === 'upload') {
+    await tgApi(bot.token, 'sendMessage', {
+      chat_id: doelChat,
+      ...threadOpt,
+      disable_notification: true,
+      text: [
+        '📤 Завантаження пакета випуску через Telegram-бота:',
+        'Прикріпіть і надішліть у цей чат файл `mijn-ruimte-YYYYMMDD-HHMMSS.tar.gz`.',
+        'Бот завантажить його на сервер, виконає `pakketVoorcontrole` і підготує пропозицію для схвалення ключем доступу на сайті.',
+      ].join('\n'),
+      reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
+    });
+    await markeer('upload-hulp-beantwoord');
+    return { ok: true, resultaat: { ok: true, commando: 'upload' } };
   }
 
   if (commando === 'laatste') {
-    const tekstLaatste = await bouwLaatsteTekst();
+    const tekstLaatste = await bouwLaatsteTekst(eigenaarId);
     await tgApi(bot.token, 'sendMessage', {
       chat_id: doelChat,
       ...threadOpt,
       disable_notification: true,
       text: tekstLaatste,
-      reply_markup: bouwUitrolToetsenbord(false),
+      reply_markup: bouwUitrolToetsenbord(false, instVolledig.beveiligingModus),
     });
     await markeer('laatste-beantwoord');
     return { ok: true, resultaat: { ok: true, commando: 'laatste' } };
@@ -1799,7 +2675,7 @@ export async function verwerkTelegramUitrolWebhook(invoer: {
     ...threadOpt,
     disable_notification: true,
     text: statusTekst,
-    reply_markup: bouwUitrolToetsenbord(true),
+    reply_markup: bouwUitrolToetsenbord(true, instVolledig.beveiligingModus),
   });
   await markeer('status-beantwoord');
   return { ok: true, resultaat: { ok: true, commando: 'status', actieveVersie, wachtAantal } };
@@ -1852,6 +2728,11 @@ export function uitrolTelegramRoutes(deps: TelegramRouteDeps): Record<string, Ro
         botToken: b.botToken,
         archiefSleutel: b.archiefSleutel,
         genereerSleutel: b.genereerSleutel,
+        beveiligingModus: b.beveiligingModus,
+        toegestaneAdminTgIds: b.toegestaneAdminTgIds,
+        autoVerlaatVreemdeChats: b.autoVerlaatVreemdeChats,
+        autoPubliceerNaInstallatie: b.autoPubliceerNaInstallatie,
+        metSchermafdrukken: b.metSchermafdrukken,
       });
     })],
     'POST /api/owner/uitrol/telegram/testen': [eigenaar({ sterk: true }, async (_c, a) => {
@@ -1872,10 +2753,14 @@ export function uitrolTelegramRoutes(deps: TelegramRouteDeps): Record<string, Ro
       const b = lichaam(c.body);
       return archiveerRunNaarTelegram(wie(a), String(b.runId || b.run || ''));
     })],
-    'POST /api/owner/uitrol/telegram/publiceren': [eigenaar({ sterk: true }, async (_c, a) => {
+    'POST /api/owner/uitrol/telegram/publiceren': [eigenaar({ sterk: true }, async (c, a) => {
       const limiet = await rateLimit(`uitrol-telegram-publiceer:${a.user.id}`, 10, 3600);
       if (!limiet.ok) return error('RATE_LIMITED', 429);
-      return publiceerUitgaveUitleg(wie(a));
+      const b = lichaam(c.body);
+      return publiceerUitgaveUitleg(wie(a), {
+        runId: b.runId ? String(b.runId) : (b.run ? String(b.run) : undefined),
+        metSchermafdrukken: b.metSchermafdrukken !== undefined ? b.metSchermafdrukken === true : undefined,
+      });
     })],
     'POST /api/owner/uitrol/telegram/archief/:id/herstel': [eigenaar({ sterk: true }, async (c, a) => {
       const limiet = await rateLimit(`uitrol-telegram-herstel:${a.user.id}`, 10, 3600);

@@ -147,6 +147,11 @@
       "sha": "106959a531c15c73d1b65db289e7c21bdc7a4221",
       "boodschap": "SITE-001 (P39): пропорційне масштабування боксів за кути, вільні бокові сторони за шириною/висотою, меню бокса правою кнопкою миші та облік моделі Gemini 4 Argon Low",
       "datum": "2026-11-29T10:43:35.000Z"
+    },
+    {
+      "sha": "70d46d9d73c173d47451b136345d0cb061db1a08",
+      "boodschap": "SITE-001 (P46): живий поступ перевірки конвеєра під час завантаження з GitHub без сірої паузи та виправлення імпорту readFile у site-001-snelheid.test.ts",
+      "datum": "2026-11-29T14:35:00.000Z"
     }
   ],
   "tijdlijn": [
@@ -405,6 +410,11 @@
       "pad": "src/werkblad/canvas/kern.ts, src/werkblad/canvas/Canvas.tsx, src/werkblad/canvas/hooks.ts, src/werkblad/canvas/canvas.css, src/werkblad/WerkbladV3.tsx, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts",
       "actie": "gewijzigd",
       "waarom": "Крок P39: розділено зміну розміру боксів на робочому столі за кутами (isHoekRand: пропорційне зменшення або збільшення разом із вмістом) та за боковими сторонами (e, w, n, s: розширення або звуження лише ширини чи висоти бокса, stapZijde) і додано виклик контекстного меню управління боксом правою кнопкою миші (у звичайному режимі та в режимі редагування) і довгим натисканням та утриманням на сенсорі в режимі редагування з додатковими опціями бокса (extraActiesVoor), приховуванням вмісту (inklappen) та прибиранням зі столу."
+    },
+    {
+      "pad": "backend/uitrol-telegram-uitleg.ts, backend/uitrol-telegram.ts, backend/uitrol-runs.ts, src/uitrol/TelegramArchief.tsx, src/uitrol/PakketActies.tsx, src/uitrol/Geschiedenis.tsx, src/uitrol/types.ts, shared/beheer-journaal.ts, tests/eenheid/site-001-snelheid.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P47 (модель Gemini 4 Argon Low): реалізовано інтерактивний центр керування оновленнями та багатими публікаціями в Telegram-боті @Tarasevych_MijnRuimte_UitrolBot із блоком «Де результат» (Гілка та запит на злиття, Випуск на GitHub Releases, Архів установлення .tar.gz, Контрольна сума SHA-256, Пакет передачі -overdracht.zip), проміжними випусками, фотографіями «До і Після», меню вибору випусків із GitHub (/releases, ut:gh_haal:*), прийманням архіву .tar.gz у чаті бота з pakketVoorcontrole, режимами безпеки (volledig_beheer / alleen_publicatie), перевіркою Telegram user_id власника, автоматичним виходом із чужих чатів (leaveChat) та відображенням публікацій Telegram в Історії розгортань поруч із GitHub."
     }
   ],
   "risicoUitleg": [

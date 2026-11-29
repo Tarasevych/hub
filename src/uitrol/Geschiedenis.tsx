@@ -174,7 +174,9 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
     <button ref={rij} type='button' className='ut-tl-rij' aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
       <span className='ut-tl-versie'><b className='ut-mono'>{it.versie || tr(lang, 'версія невідома', 'versie onbekend')}</b>
         {it.run?.commit && <small><CommitTekst lang={lang} commit={it.run.commit} kort /></small>}
-        {(it.run?.pakket?.bewaard || voorstel?.pakketAanwezig) && <small className='ut-archief-merk' data-ut-archief-merk><Archive aria-hidden='true' />{tr(lang, 'архів', 'archief')}</small>}</span>
+        {(it.run?.pakket?.bewaard || voorstel?.pakketAanwezig) && <small className='ut-archief-merk' data-ut-archief-merk><Archive aria-hidden='true' />{tr(lang, 'архів', 'archief')}</small>}
+        {it.run?.github?.url && <small className='ut-archief-merk' data-ut-github-merk title={it.run.github.url}>GitHub</small>}
+        {it.run?.telegram?.gearchiveerd && <small className='ut-archief-merk' data-ut-telegram-merk title={`${it.run.telegram.chatId}${it.run.telegram.messageThreadId ? ` · #${it.run.telegram.messageThreadId}` : ''}`}>Telegram ({it.run.telegram.aantalDelen})</small>}</span>
       <span className='ut-tl-staat'><i className='ut-badge' data-staat={it.staat === 'teruggedraaid' || it.staat === 'autoterug' ? 'afgebroken' : it.staat === 'afgewezen' || it.staat === 'verlopen' ? 'geweigerd' : it.staat} data-tl-staat={it.staat}>{tijdlijnStaatTekst(lang, it.staat)}</i></span>
       <span className='ut-tl-methode'>{it.soort === 'poging' ? (it.methode === 'browser' ? <><Globe aria-hidden='true' />{tr(lang, 'повідомлено браузером', 'door de browser gemeld')}</> : <><Server aria-hidden='true' />{tr(lang, 'виявлено сервером', 'door de server vastgesteld')}</>) : methodeTekst(lang, it.methode)}{wie && <small>{wie}</small>}</span>
       <span className='ut-tl-tijd'>{datum(lang, it.tijd)}{duur && <small>{duur}</small>}</span>
