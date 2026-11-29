@@ -80,7 +80,7 @@ export async function main(): Promise<number> {
   check('toast: geen vaste «Пауза…»-tekst meer, alleen voor schermlezers tijdens pauze', centrum2.split('\n').filter((r) => r.includes("t('Пауза")).every((r) => r.includes("className='mr-sr'")) && centrum2.includes("className='mr-sr'"));
   const css2 = lees('src/canoniek-meldingencentrum.css');
   check('toast: animatie uit bij prefers-reduced-motion', /prefers-reduced-motion:reduce\)\{[^}]*mr-toast/.test(css2));
-  check('toast: eigen raster wint ook met has-action (telefoon)', css2.includes('.canonical-notification-toast.mr-toast.has-action{grid-template-columns:36px'));
+  check('toast: eigen raster wint ook met has-action (telefoon)', css2.includes('.canonical-notification-toast.mr-toast.has-action{grid-template-columns:24px'));
   check('regels: kaarten krimpen niet in de compacte panel', /\.mv2-regels\{display:flex;flex-direction:column/.test(lees('src/meldingen/v2/meldingen-v2.css')));
 
   return einde();

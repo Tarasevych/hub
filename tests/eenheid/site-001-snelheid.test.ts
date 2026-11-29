@@ -461,6 +461,20 @@ export async function main(): Promise<number> {
       && mailWerkruimteTsx.includes("if(tabName==='mailboxes'){")
       && mailWerkruimteTsx.includes("tab==='mailboxes'?snapshot.accounts.map(item=>item.id):[accountId]")
       && mailWerkruimteTsx.includes("(searchScope==='all'||tab==='mailboxes')"));
+
+    const cncCss = await readFile(join(root, 'src/canoniek-meldingencentrum.css'), 'utf8');
+    const aftellingTs = await readFile(join(root, 'src/meldingen/aftelling.ts'), 'utf8');
+    check('Спливні сповіщення як компактна однорядкова капсула (CanoniekMeldingencentrum.tsx / canoniek-meldingencentrum.css / aftelling.ts): у згорнутому стані — в один рядок (border-radius: 999px, data-kapsel-vorm="een-regel", grid-template-columns: 24px minmax(0,1fr) repeat(2,auto)) з однією кнопкою-піктограмою дії (data-qa-id="toast-actie-icoon") та кнопкою розгортання (data-qa-id="toast-uitklap-knop"), розгортання деталей і за натисканням кнопки, і за натисканням на саму капсулу з автоматичним призупиненням таймера (pauzeer("uitgeklapt", next.expanded)) та прибиранням змахом (свайпом)',
+      aftellingTs.includes("export type PauzeBron = 'muis' | 'aanraking' | 'toets' | 'verborgen' | 'uitgeklapt';")
+      && cnc.includes("data-kapsel-vorm='een-regel'")
+      && cnc.includes("className={`canonical-notification-toast mr-toast mr-toast-kapsel")
+      && cnc.includes("pauzeer('uitgeklapt', next.expanded);")
+      && cnc.includes("data-qa-id='toast-actie-icoon'")
+      && cnc.includes("data-qa-id='toast-uitklap-knop'")
+      && cnc.includes('{active.expanded && toastSectie ?')
+      && cnc.includes('{active.expanded && active.explain ?')
+      && cncCss.includes('border-radius:999px;')
+      && cncCss.includes('grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
