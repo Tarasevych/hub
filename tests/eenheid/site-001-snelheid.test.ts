@@ -430,6 +430,16 @@ export async function main(): Promise<number> {
       && ecoCss.includes('.puls-laad-kapsel {')
       && ecoCss.includes('.puls-bevestig-pil.is-actie-verouderd {')
       && ecoCss.includes('.mel-verouderd-reden {'));
+
+    check('Спливне вікно інформації про відправника біля імені в пошті (AfzenderBadge.tsx / afzenders.css): розділення взаємодії для миші та сенсора — відведення курсора миші (pointerType === "mouse") ховає вікно, тоді як на сенсорному екрані вікно закріплюється (vastDoorAanraking, data-vast-aanraking) і не пропадає при відведенні пальця, дозволяючи натискати кнопки взаємодії, а закривається повторним натисканням на піктограму, свайпом картки (bijTipPointerMove / bijTipPointerUp), кнопкою закриття (data-qa-id="afzender-tip-sluit") або торканням поза вікном',
+      afzBadgeTsx.includes('const [vastDoorAanraking, setVastDoorAanraking] = useState(false);')
+      && afzBadgeTsx.includes("if (soort !== 'mouse' || vastDoorAanraking) return;")
+      && afzBadgeTsx.includes("data-qa-id='afzender-badge-popover'")
+      && afzBadgeTsx.includes("data-vast-aanraking={vastDoorAanraking ? 'true' : 'false'}")
+      && afzBadgeTsx.includes("data-qa-id='afzender-tip-sluit'")
+      && afzBadgeTsx.includes('if (Math.abs(dx) >= 48 || Math.abs(dy) >= 44)')
+      && afzCss.includes('.afz-tip.is-vast-aanraking')
+      && afzCss.includes('.afz-tip-sluit'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
