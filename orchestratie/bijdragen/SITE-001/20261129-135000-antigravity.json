@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-135000-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T13:50:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено розділ «Завантаження з GitHub Releases» на розумний мінімалістичний інтерфейс (Крок P45 · src/uitrol/Upload.tsx, src/uitrol/upload.css, backend/uitrol-github-ontvangen.ts, src/platform/uitrol-achtergrond-beheer.ts, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) великі описи й інструкції сховані під маленьку кнопку-капсулу «ⓘ i» (data-ut-gh-info-knop=\"1\"); 2) серверний маршрут /api/owner/uitrol/github/laatste повертає впорядкований перелік випусків uitgaven із чітким розрізненням ролей («Останній», «Проміжний», «Встановлено», «Старіший» — data-ut-gh-actief-chip, data-ut-gh-rol-chip), а в інтерфейсі додано компактний згортаний список вибору проміжних та останнього випусків без потреби вводити мітку вручну (data-ut-gh-lijst-knop=\"1\", .ut-gh-versie-lijst з max-height: 176px); 3) додано розумний захист від повторного завантаження вже встановленої або вже завантаженої на сервер версії (bepaalGithubVersieActieStaat): кнопка завантаження стає сірою (data-ut-gh-grijs-knop=\"1\") із зрозумілим поясненням (data-ut-gh-blokkade-uitleg=\"1\") та логічною послідовністю дій — одразу встановити вже завантажений архів без витрати трафіку або спочатку видалити збережений архів із сервера (data-ut-gh-verwijder-eerst=\"1\"), щоб дозволити повторне завантаження; 4) головна кнопка завантаження оформлена в стилі GitHub і під час активного завантаження стає сірою та отримує тонкий переливний різнокольоровий кантик (.ut-gh-hoofdknop.is-bezig-rand, data-ut-gh-bezig-rand=\"1\"), поруч розташовано компактний червоний хрестик скасування (.ut-gh-x-knop) із двокроковою овальною капсулою підтвердження («Натисніть повторно, щоб скасувати: [Скасувати (5с)] [Ні]», data-ut-gh-bevestig-pil=\"1\") і повною телеметрією відсотків, мегабайтів та швидкості МБ/с (data-ut-gh-mb-teller, data-ut-gh-snelheid; site-001-snelheid 58/58).",
+    "nl": "De sectie «Ophalen uit GitHub Releases» is herwerkt tot een slimme minimalistische interface (Stap P45 · src/uitrol/Upload.tsx, src/uitrol/upload.css, backend/uitrol-github-ontvangen.ts, src/platform/uitrol-achtergrond-beheer.ts, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) lange uitlegteksten zijn ingeklapt achter een kleine «ⓘ i»-capsuleknop (data-ut-gh-info-knop=\"1\"); 2) de serverroute /api/owner/uitrol/github/laatste levert een geordende lijst uitgaven met duidelijke rollen («Nieuwste», «Tussentijds», «Geïnstalleerd», «Ouder» — data-ut-gh-actief-chip, data-ut-gh-rol-chip) en een compacte inklapbare keuzelijst voor tussentijdse en nieuwste releases zonder handmatige taginvoer (data-ut-gh-lijst-knop=\"1\", .ut-gh-versie-lijst met max-height: 176px); 3) slimme beveiliging tegen dubbel ophalen van een al geïnstalleerde of al op de server aanwezige versie (bepaalGithubVersieActieStaat): de ophaalknop wordt grijs (data-ut-gh-grijs-knop=\"1\") met heldere uitleg (data-ut-gh-blokkade-uitleg=\"1\") en een logische volgorde — direct het geladen archief installeren zonder dataverkeer of eerst het bewaarde archief van de server verwijderen (data-ut-gh-verwijder-eerst=\"1\"); 4) de hoofdknop in GitHub-stijl krijgt tijdens het ophalen een geanimeerde meerkleurige rand (.ut-gh-hoofdknop.is-bezig-rand, data-ut-gh-bezig-rand=\"1\"), een compacte rode kruisknop (.ut-gh-x-knop) met tweestaps ovale bevestigingscapsule (5s, data-ut-gh-bevestig-pil=\"1\") en volledige telemetrie voor procenten, MB en snelheid MB/s (data-ut-gh-mb-teller, data-ut-gh-snelheid; site-001-snelheid 58/58)."
+  },
+  "waarom": {
+    "uk": "У розділі завантаження з GitHub проміжні версії можна було обрати лише ручним введенням у текстове поле, кнопка «Завантажити» залишалася зеленою навіть для вже встановленої або вже завантаженої на сервер версії, довгі описи займали багато місця, а під час завантаження бракувало переливного кантика активності на кнопці та компактного червоного хрестика скасування з двокроковим підтвердженням.",
+    "nl": "In de GitHub-ophaalsectie konden tussentijdse versies alleen handmatig in een tekstveld worden ingevoerd, bleef de ophaalknop groen voor een al geïnstalleerde of al geladen versie, namen lange beschrijvingen veel ruimte in en ontbraken een geanimeerde voortgangsrand op de knop en een compacte rode kruisknop met tweestaps-bevestiging."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-133000-antigravity",
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "752dbe3927aa1dfcb01a08d7b9aff058709e66af"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

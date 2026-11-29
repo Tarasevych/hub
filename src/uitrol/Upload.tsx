@@ -23,7 +23,7 @@ import Vereisten from './Vereisten';
 import { commitWeergave } from '../../shared/bron-commit';
 import { herkenBestand, type Pictogram, type Soort } from './bestandssoort';
 import { hervatKandidaat, hervatUitleg, hervatbareVoorstellen, laatstGeladenHervatbaarVoorstel, stapUitUitkomst } from '../../shared/uitrol-hervatten';
-import { annuleerGithubAchtergrondUpload, haalLaatsteGithubReleaseClient, meldLokaleUploadVoortgang, startGithubAchtergrondUpload, useUitrolAchtergrond, verversServerAchtergrondStand, wisLokaleUpload, zetLokaalDeel, type LaatsteGithubReleaseInfo } from '../platform/uitrol-achtergrond-beheer';
+import { annuleerGithubAchtergrondUpload, bepaalGithubVersieActieStaat, haalLaatsteGithubReleaseClient, meldLokaleUploadVoortgang, startGithubAchtergrondUpload, useUitrolAchtergrond, verversServerAchtergrondStand, wisLokaleUpload, zetLokaalDeel, type GithubReleaseOverzichtItem, type LaatsteGithubReleaseInfo } from '../platform/uitrol-achtergrond-beheer';
 import { bewaarUploadConcept, leesUploadConcept, wisUploadConcept } from './upload-herstel-db';
 import { datum, duur, lopendTekst, mb, tr, VOORSTEL_STATUS, type Flow, type Lang, type LopendeInstallatie, type Overzicht, type Voorstel, type VoorcontroleUit } from './types';
 import './upload.css';
@@ -108,6 +108,12 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const [ghLaatsteLaadt, setGhLaatsteLaadt] = useState(false);
   const [ghLaatsteFout, setGhLaatsteFout] = useState('');
   const [ghAfgebrokenDeel, setGhAfgebrokenDeel] = useState<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number } | null>(null);
+  const [ghInfoOpen, setGhInfoOpen] = useState(false);
+  const [ghLijstOpen, setGhLijstOpen] = useState(false);
+  const [ghHandmatigOpen, setGhHandmatigOpen] = useState(false);
+  const [ghBlokkadeUitleg, setGhBlokkadeUitleg] = useState(false);
+  const [ghBevestigAnnuleer, setGhBevestigAnnuleer] = useState(false);
+  const [ghAnnuleerSec, setGhAnnuleerSec] = useState(5);
   const [klokNu, setKlokNu] = useState(() => Date.now());
   const [uploadStartMs, setUploadStartMs] = useState<number | null>(null);
   // UPD-012: плашка про відновлення обраного архіву з IndexedDB після вивантаження вкладки оглядачем.
@@ -158,6 +164,25 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     const t = window.setInterval(() => setKlokNu(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [heeftActieveOverdracht]);
+
+  // 5-секундний таймер автоскидання двокрокового підтвердження скасування завантаження з GitHub (Крок P45)
+  useEffect(() => {
+    if (!ghBevestigAnnuleer) {
+      setGhAnnuleerSec(5);
+      return undefined;
+    }
+    setGhAnnuleerSec(5);
+    const t = window.setInterval(() => {
+      setGhAnnuleerSec((s) => {
+        if (s <= 1) {
+          setGhBevestigAnnuleer(false);
+          return 5;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [ghBevestigAnnuleer]);
 
   // Автоматичне визначення останнього випуску з GitHub ДО натискання кнопки «Завантажити»
   const verversGhLaatste = useCallback(async (tagOverride?: string) => {
@@ -663,44 +688,333 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
         <button type='button' className='ut-knop ut-knop-primair' data-ut-hoofdactie disabled={!!busy} onClick={() => invoer.current?.click()}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати файл', 'Bestand kiezen')}</button>
         <ul className='ut-chips' aria-label={tr(lang, 'Підтримується', 'Ondersteund')}><li><FileArchive aria-hidden='true' />.tar.gz / .tgz</li><li><HardDrive aria-hidden='true' />{tr(lang, 'до', 'tot')} {mb(maxBytes)}</li><li><ShieldCheck aria-hidden='true' />{tr(lang, 'нічого не запускається без вашого ключа доступу', 'niets draait zonder uw passkey')}</li></ul>
       </div>}
-      {!bestand && <div className='ut-gh-achtergrond' data-ut-gh-achtergrond>
-        <div className='ut-gh-achtergrond-kop'><CloudDownload aria-hidden='true' /><div><b>{tr(lang, 'Або завантажити з GitHub у фоні на сервер', 'Of op de achtergrond uit GitHub op de server ophalen')}</b><small>{tr(lang, 'Система визначає найновіший випуск за номером версії РРРРММДД-ГГХХСС серед усіх оприлюднених випусків (незалежно від застарілої мітки Latest) і показує його до початку завантаження.', 'Het systeem bepaalt de nieuwste release op basis van het versienummer JJJJMMDD-UUMMSS uit alle gepubliceerde releases (onafhankelijk van een verouderd Latest-label) en toont deze vóór het ophalen.')}</small></div></div>
-        {/* Попередній показ визначеної останньої версії на GitHub ДО натискання «Завантажити» */}
-        <div className='ut-gh-laatste-preview' data-ut-gh-laatste-preview={ghLaatste?.versie || (ghLaatsteLaadt ? 'laden' : 'leeg')}>
-          {ghLaatsteLaadt && !ghLaatste ? (
-            <span className='ut-gh-laatste-status'><Loader2 aria-hidden='true' className='ut-draai' />{tr(lang, 'Визначаємо останню версію на GitHub…', 'Nieuwste versie op GitHub bepalen…')}</span>
-          ) : ghLaatste ? (
-            <div className='ut-gh-laatste-info'>
-              <span className='ut-gh-laatste-badge'><Tag aria-hidden='true' />{ghTag.trim() ? tr(lang, 'Обраний випуск на GitHub:', 'Gekozen release op GitHub:') : tr(lang, 'Визначена остання версія на GitHub:', 'Vastgestelde nieuwste versie op GitHub:')} <b className='ut-mono' data-ut-gh-laatste-versie>{ghLaatste.versie}</b></span>
-              <small className='ut-sub'>
-                {ghLaatste.assetBytes > 0 ? `${mb(ghLaatste.assetBytes)} · ` : ''}
-                {ghLaatste.gepubliceerdOp ? `${datum(lang, ghLaatste.gepubliceerdOp)} · ` : ''}
-                {ghLaatste.isNieuwerDanActief
-                  ? tr(lang, `новіша за встановлену (${ghLaatste.actieveVersie || '—'})`, `nieuwer dan geïnstalleerd (${ghLaatste.actieveVersie || '—'})`)
-                  : tr(lang, `встановлено: ${ghLaatste.actieveVersie || '—'}`, `geïnstalleerd: ${ghLaatste.actieveVersie || '—'}`)}
-              </small>
-              <div className='ut-acties ut-hervat-keuze-rij'>
-                {ghLaatste.bestaandVoorstel?.pakketAanwezig ? (
-                  <button type='button' className='ut-knop ut-knop-primair ut-knop-klein' disabled={!!busy} data-ut-gh-laatste-hervat onClick={() => {
-                    const v = data.voorstellen.find((x) => x.id === ghLaatste.bestaandVoorstel?.id);
-                    if (v) hervatten(v);
-                  }}><PlayCircle aria-hidden='true' />{tr(lang, `Вже на сервері — використати ${ghLaatste.versie} без завантаження`, `Al op de server — ${ghLaatste.versie} gebruiken zonder upload`)}</button>
-                ) : ghLaatste.hervatOntvangst && ghLaatste.hervatOntvangst.ontvangenBytes > 0 ? (
-                  <button type='button' className='ut-knop ut-knop-primair ut-knop-klein' disabled={!!busy || Boolean(ghBezig)} data-ut-gh-laatste-verder onClick={() => githubAchtergrondOphalen(ghLaatste.hervatOntvangst!.id, ghLaatste.tag)}><PlayCircle aria-hidden='true' />{tr(lang, `Продовжити завантаження ${ghLaatste.versie} з місця зупинки (${mb(ghLaatste.hervatOntvangst.ontvangenBytes)})`, `Ophalen van ${ghLaatste.versie} hervatten (${mb(ghLaatste.hervatOntvangst.ontvangenBytes)})`)}</button>
-                ) : null}
-                <button type='button' className='ut-knop ut-knop-klein' disabled={ghLaatsteLaadt} data-ut-gh-laatste-ververs onClick={() => void verversGhLaatste()} title={tr(lang, 'Перевірити найновіший випуск на GitHub зараз', 'Nieuwste release op GitHub nu controleren')}><RefreshCw aria-hidden='true' className={ghLaatsteLaadt ? 'ut-draai' : undefined} />{tr(lang, 'Перевірити актуальність', 'Actualiteit controleren')}</button>
-              </div>
+      {!bestand && (() => {
+        const uitgavenLijst: GithubReleaseOverzichtItem[] = ghLaatste?.uitgaven || [];
+        const hoogsteVersie = uitgavenLijst.find((u) => u.rol === 'laatste')?.versie || ghLaatste?.versie || '';
+        const doelVersie = ghTag.trim() || ghLaatste?.versie || '';
+        const gekozenUitgave = uitgavenLijst.find((u) => u.versie === doelVersie || u.tag === doelVersie) || null;
+        const voorstelOpServer = data.voorstellen.find(
+          (v) => v.versie === doelVersie && (v.pakketAanwezig === true || v.id === ghLaatste?.bestaandVoorstel?.id),
+        );
+        const pakketOpServer = Boolean(
+          gekozenUitgave?.pakketAanwezig ||
+          (ghLaatste && ghLaatste.versie === doelVersie && ghLaatste.bestaandVoorstel?.pakketAanwezig) ||
+          voorstelOpServer?.pakketAanwezig,
+        );
+        const actieStaat = bepaalGithubVersieActieStaat({
+          doelVersie,
+          actieveVersie: ghLaatste?.actieveVersie || actieveVersie,
+          hoogsteVersie,
+          pakketAanwezigOpServer: pakketOpServer,
+        });
+        const isLopendGh = Boolean(busy === 'gh-achtergrond' || ghBezig);
+        const tussenAantal = uitgavenLijst.filter((u) => u.rol === 'tussen').length;
+
+        const rolLabel = (rol: GithubReleaseOverzichtItem['rol']) =>
+          rol === 'laatste'
+            ? tr(lang, 'Останній', 'Nieuwste')
+            : rol === 'tussen'
+              ? tr(lang, 'Проміжний', 'Tussentijds')
+              : rol === 'geinstalleerd'
+                ? tr(lang, 'Встановлено', 'Geïnstalleerd')
+                : tr(lang, 'Старіший', 'Ouder');
+
+        return <div className='ut-gh-achtergrond' data-ut-gh-achtergrond>
+          {/* Мінімалістична шапка з маленькою капсульною кнопкою «ⓘ i» замість громіздких описів */}
+          <div className='ut-gh-achtergrond-kop'>
+            <CloudDownload aria-hidden='true' />
+            <div className='ut-gh-kop-titel-rij'>
+              <b>{tr(lang, 'Завантаження з GitHub Releases', 'Ophalen uit GitHub Releases')}</b>
+              <button
+                type='button'
+                className={`ut-gh-info-pil${ghInfoOpen ? ' is-open' : ''}`}
+                data-ut-gh-info-knop='1'
+                aria-expanded={ghInfoOpen}
+                title={tr(lang, 'Показати або сховати пояснення як працює завантаження з GitHub', 'Uitleg over ophalen uit GitHub tonen of verbergen')}
+                onClick={() => setGhInfoOpen((v) => !v)}
+              >
+                ⓘ i
+              </button>
+              <button
+                type='button'
+                className='ut-gh-ververs-pil'
+                disabled={ghLaatsteLaadt}
+                data-ut-gh-laatste-ververs
+                onClick={() => void verversGhLaatste()}
+                title={tr(lang, 'Перевірити найновіший випуск на GitHub зараз', 'Nieuwste release op GitHub nu controleren')}
+              >
+                <RefreshCw aria-hidden='true' className={ghLaatsteLaadt ? 'ut-draai' : undefined} />
+              </button>
             </div>
-          ) : ghLaatsteFout ? (
-            <span className='ut-gh-laatste-status ut-sub'>{tr(lang, `Не вдалося попередньо зчитати список випусків (${ghLaatsteFout}) — можна ввести мітку вручну або натиснути «Завантажити».`, `Kon releaselijst niet vooraf lezen (${ghLaatsteFout}) — u kunt een tag invoeren of op «Ophalen» klikken.`)} <button type='button' className='ut-knop ut-knop-klein' onClick={() => void verversGhLaatste()}><RefreshCw aria-hidden='true' />{tr(lang, 'Повторити', 'Opnieuw')}</button></span>
-          ) : null}
-        </div>
-        <div className='ut-gh-achtergrond-rij'>
-          <input type='text' value={ghTag} onChange={(e) => setGhTag(e.target.value)} placeholder={ghLaatste?.versie ? tr(lang, `Мітка випуску (порожньо = останній: ${ghLaatste.versie})`, `Releasetag (leeg = nieuwste: ${ghLaatste.versie})`) : tr(lang, 'Мітка випуску (порожньо = останній)', 'Releasetag (leeg = nieuwste)')} aria-label={tr(lang, 'Мітка випуску GitHub', 'GitHub-releasetag')} maxLength={120} disabled={!!busy || Boolean(ghBezig)} />
-          <button type='button' className='ut-knop ut-knop-primair' disabled={!!busy || Boolean(ghBezig)} data-ut-gh-achtergrond-knop onClick={() => githubAchtergrondOphalen()}><CloudDownload aria-hidden='true' />{busy === 'gh-achtergrond' || ghBezig ? tr(lang, 'Завантажується…', 'Bezig met ophalen…') : tr(lang, `Завантажити ${ghTag.trim() || ghLaatste?.versie || 'останній випуск'}`, `${ghTag.trim() || ghLaatste?.versie || 'Nieuwste release'} ophalen`)}</button>
-          {ghBezig && <button type='button' className='ut-knop ut-knop-gevaar' disabled={busy === 'gh-annuleer'} data-ut-gh-annuleer-knop onClick={() => githubAnnuleren(ghBezig.id, false)}><X aria-hidden='true' />{tr(lang, 'Скасувати завантаження', 'Ophalen annuleren')}</button>}
-        </div>
-      </div>}
+          </div>
+
+          {ghInfoOpen && (
+            <div className='ut-gh-info-uitklap' data-ut-gh-info-paneel='1' role='note'>
+              {tr(
+                lang,
+                'Система автоматично визначає найновіший випуск за номером версії РРРРММДД-ГГХХСС серед усіх оприлюднених випусків (незалежно від мітки Latest), виділяє проміжні й встановлену версії та захищає від повторного завантаження вже наявного пакета.',
+                'Het systeem bepaalt automatisch de nieuwste release op versienummer JJJJMMDD-UUMMSS uit alle gepubliceerde releases, markeert tussentijdse en geïnstalleerde versies en voorkomt dubbel ophalen van een al aanwezig pakket.',
+              )}
+            </div>
+          )}
+
+          {/* Зведення версій: Встановлено на сервері vs Обраний / Останній випуск на GitHub */}
+          <div className='ut-gh-laatste-preview' data-ut-gh-laatste-preview={ghLaatste?.versie || (ghLaatsteLaadt ? 'laden' : 'leeg')}>
+            {ghLaatsteLaadt && !ghLaatste ? (
+              <span className='ut-gh-laatste-status'>
+                <Loader2 aria-hidden='true' className='ut-draai' />
+                {tr(lang, 'Визначаємо доступні версії на GitHub…', 'Beschikbare versies op GitHub bepalen…')}
+              </span>
+            ) : ghLaatste ? (
+              <div className='ut-gh-laatste-info'>
+                <div className='ut-gh-status-overzicht'>
+                  <span className='ut-gh-rol-chip is-geinstalleerd' data-ut-gh-actief-chip>
+                    <CheckCircle2 aria-hidden='true' />
+                    {tr(lang, 'Встановлено:', 'Geïnstalleerd:')} <b className='ut-mono'>{ghLaatste.actieveVersie || actieveVersie || '—'}</b>
+                  </span>
+                  <span className={`ut-gh-rol-chip is-${actieStaat.rol}`} data-ut-gh-rol-chip={actieStaat.rol}>
+                    <Tag aria-hidden='true' />
+                    {rolLabel(actieStaat.rol)}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
+                    {pakketOpServer && <em> · {tr(lang, 'вже на сервері', 'al op server')}</em>}
+                  </span>
+                  {(gekozenUitgave?.assetBytes || ghLaatste.assetBytes) > 0 && (
+                    <small className='ut-gh-meta-pil'>
+                      {mb(gekozenUitgave?.assetBytes || ghLaatste.assetBytes)}
+                      {(gekozenUitgave?.gepubliceerdOp || ghLaatste.gepubliceerdOp) ? ` · ${datum(lang, gekozenUitgave?.gepubliceerdOp || ghLaatste.gepubliceerdOp)}` : ''}
+                    </small>
+                  )}
+                </div>
+
+                {/* Кнопка розгортання розумного компактного списку версій (Останній / Проміжні / Встановлений) */}
+                {uitgavenLijst.length > 0 && (
+                  <div className='ut-gh-keuze-balk'>
+                    <button
+                      type='button'
+                      className={`ut-gh-lijst-schakelaar${ghLijstOpen ? ' is-open' : ''}`}
+                      data-ut-gh-lijst-knop='1'
+                      aria-expanded={ghLijstOpen}
+                      onClick={() => setGhLijstOpen((v) => !v)}
+                    >
+                      <Tag aria-hidden='true' />
+                      <span>
+                        {tussenAantal > 0
+                          ? tr(lang, `Обрати версію (остання та ${tussenAantal} проміжн.)`, `Versie kiezen (nieuwste en ${tussenAantal} tussentijds)`)
+                          : tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)}
+                      </span>
+                      <i>{ghLijstOpen ? '▴' : '▾'}</i>
+                    </button>
+                    <button
+                      type='button'
+                      className='ut-gh-handmatig-schakelaar'
+                      data-ut-gh-handmatig-knop='1'
+                      onClick={() => setGhHandmatigOpen((v) => !v)}
+                    >
+                      {ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}
+                    </button>
+                  </div>
+                )}
+
+                {/* Згортаний прокручуваний список версій (обмежений за висотою, не розтягує сторінку на 100 рядків) */}
+                {ghLijstOpen && uitgavenLijst.length > 0 && (
+                  <ul className='ut-gh-versie-lijst' data-ut-gh-versie-lijst='1' role='listbox' aria-label={tr(lang, 'Доступні випуски на GitHub', 'Beschikbare releases op GitHub')}>
+                    {uitgavenLijst.map((u) => {
+                      const isGekozen = u.versie === doelVersie || u.tag === doelVersie;
+                      const isOpSrv = u.pakketAanwezig || data.voorstellen.some((v) => v.versie === u.versie && v.pakketAanwezig);
+                      return (
+                        <li key={u.tag || u.versie}>
+                          <button
+                            type='button'
+                            className={`ut-gh-versie-rij${isGekozen ? ' is-gekozen' : ''}`}
+                            data-ut-gh-versie-optie={u.versie}
+                            data-ut-gh-versie-rol={u.rol}
+                            onClick={() => {
+                              setGhTag(u.versie === hoogsteVersie ? '' : u.versie);
+                              setGhBlokkadeUitleg(false);
+                              setGhLijstOpen(false);
+                            }}
+                          >
+                            <b className='ut-mono'>{u.versie}</b>
+                            <span className={`ut-gh-rol-badge is-${u.rol}`}>{rolLabel(u.rol)}</span>
+                            {isOpSrv && <span className='ut-gh-op-server-badge'>{tr(lang, 'Завантажено', 'Op server')}</span>}
+                            <small>{u.assetBytes > 0 ? mb(u.assetBytes) : ''}{u.gepubliceerdOp ? ` · ${datum(lang, u.gepubliceerdOp)}` : ''}</small>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {ghHandmatigOpen && (
+                  <div className='ut-gh-handmatig-veld'>
+                    <input
+                      type='text'
+                      value={ghTag}
+                      onChange={(e) => { setGhTag(e.target.value); setGhBlokkadeUitleg(false); }}
+                      placeholder={ghLaatste?.versie ? tr(lang, `Мітка випуску (порожньо = останній: ${ghLaatste.versie})`, `Releasetag (leeg = nieuwste: ${ghLaatste.versie})`) : tr(lang, 'Мітка випуску (порожньо = останній)', 'Releasetag (leeg = nieuwste)')}
+                      aria-label={tr(lang, 'Мітка випуску GitHub', 'GitHub-releasetag')}
+                      maxLength={120}
+                      disabled={!!busy || Boolean(ghBezig)}
+                    />
+                  </div>
+                )}
+
+                {/* Головна панель дій у стилі GitHub: кнопка з переливним кантиком під час роботи, сірий захищений стан для вже встановленої/завантаженої версії та компактний червоний хрестик скасування */}
+                <div className='ut-gh-actie-balk'>
+                  {isLopendGh ? (
+                    <div className='ut-gh-lopend-rij'>
+                      <button
+                        type='button'
+                        className='ut-gh-hoofdknop is-bezig-rand'
+                        disabled
+                        data-ut-gh-achtergrond-knop
+                        data-ut-gh-bezig-rand='1'
+                      >
+                        <Loader2 aria-hidden='true' className='ut-draai' />
+                        <span>{tr(lang, `Завантажується ${ghBezig?.versie || doelVersie}…`, `Bezig met ophalen van ${ghBezig?.versie || doelVersie}…`)}</span>
+                      </button>
+
+                      {!ghBevestigAnnuleer ? (
+                        <button
+                          type='button'
+                          className='ut-gh-x-knop'
+                          data-ut-gh-annuleer-knop
+                          data-ut-gh-x-sluit='1'
+                          disabled={busy === 'gh-annuleer'}
+                          title={tr(lang, 'Скасувати завантаження (з підтвердженням)', 'Ophalen annuleren (met bevestiging)')}
+                          aria-label={tr(lang, 'Скасувати завантаження', 'Ophalen annuleren')}
+                          onClick={() => setGhBevestigAnnuleer(true)}
+                        >
+                          <X aria-hidden='true' />
+                        </button>
+                      ) : (
+                        <div className='ut-gh-bevestig-pil' data-ut-gh-bevestig-pil='1' role='group' aria-label={tr(lang, 'Підтвердження скасування завантаження', 'Bevestiging van annuleren')}>
+                          <span>{tr(lang, 'Натисніть повторно, щоб скасувати:', 'Klik nogmaals om te annuleren:')}</span>
+                          <button
+                            type='button'
+                            className='ut-gh-bevestig-ja'
+                            data-ut-gh-bevestig-ja='1'
+                            disabled={busy === 'gh-annuleer'}
+                            onClick={() => {
+                              setGhBevestigAnnuleer(false);
+                              githubAnnuleren(ghBezig?.id, false);
+                            }}
+                          >
+                            {tr(lang, `Скасувати (${ghAnnuleerSec}с)`, `Annuleren (${ghAnnuleerSec}s)`)}
+                          </button>
+                          <button
+                            type='button'
+                            className='ut-gh-bevestig-nee'
+                            data-ut-gh-bevestig-nee='1'
+                            onClick={() => setGhBevestigAnnuleer(false)}
+                          >
+                            {tr(lang, 'Ні', 'Nee')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : actieStaat.kanOphalen ? (
+                    <div className='ut-gh-start-rij'>
+                      {ghLaatste.hervatOntvangst && ghLaatste.hervatOntvangst.ontvangenBytes > 0 && ghLaatste.versie === doelVersie ? (
+                        <button
+                          type='button'
+                          className='ut-gh-hoofdknop'
+                          disabled={!!busy}
+                          data-ut-gh-laatste-verder
+                          onClick={() => githubAchtergrondOphalen(ghLaatste.hervatOntvangst!.id, ghLaatste.tag)}
+                        >
+                          <PlayCircle aria-hidden='true' />
+                          <span>{tr(lang, `Продовжити ${doelVersie} (${mb(ghLaatste.hervatOntvangst.ontvangenBytes)})`, `Hervatten ${doelVersie} (${mb(ghLaatste.hervatOntvangst.ontvangenBytes)})`)}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type='button'
+                          className='ut-gh-hoofdknop'
+                          disabled={!!busy}
+                          data-ut-gh-achtergrond-knop
+                          onClick={() => githubAchtergrondOphalen(undefined, doelVersie)}
+                        >
+                          <CloudDownload aria-hidden='true' />
+                          <span>
+                            {actieStaat.rol === 'tussen'
+                              ? tr(lang, `Завантажити проміжний ${doelVersie}`, `Tussentijdse ${doelVersie} ophalen`)
+                              : tr(lang, `Завантажити останній ${doelVersie}`, `Nieuwste ${doelVersie} ophalen`)}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    /* Захист від повторного завантаження вже встановленої або вже завантаженої версії: сіра кнопка з поясненням і логічною послідовністю дій */
+                    <div className='ut-gh-geblokkeerd-blok' data-ut-gh-blokkade={actieStaat.blokkadeReden}>
+                      <div className='ut-gh-geblokkeerd-rij'>
+                        <button
+                          type='button'
+                          className='ut-gh-hoofdknop is-grijs-geblokkeerd'
+                          data-ut-gh-achtergrond-knop
+                          data-ut-gh-grijs-knop='1'
+                          aria-disabled='true'
+                          onClick={() => setGhBlokkadeUitleg(true)}
+                        >
+                          <CloudDownload aria-hidden='true' />
+                          <span>
+                            {actieStaat.blokkadeReden === 'al-geinstalleerd'
+                              ? tr(lang, `${doelVersie} вже встановлено на сервері`, `${doelVersie} is al geïnstalleerd`)
+                              : actieStaat.blokkadeReden === 'al-op-server'
+                                ? tr(lang, `${doelVersie} вже завантажено на сервер`, `${doelVersie} staat al op de server`)
+                                : tr(lang, `${doelVersie} старіша за встановлену`, `${doelVersie} is ouder dan geïnstalleerd`)}
+                          </span>
+                        </button>
+
+                        {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (
+                          <button
+                            type='button'
+                            className='ut-knop ut-knop-primair ut-knop-klein'
+                            disabled={!!busy}
+                            data-ut-gh-laatste-hervat
+                            onClick={() => hervatten(voorstelOpServer)}
+                          >
+                            <PlayCircle aria-hidden='true' />
+                            {tr(lang, `Встановити завантажений ${doelVersie}`, `Geladen ${doelVersie} installeren`)}
+                          </button>
+                        )}
+
+                        {actieStaat.kanVerwijderenVanServer && voorstelOpServer && (
+                          <button
+                            type='button'
+                            className='ut-knop ut-knop-klein ut-gh-verwijder-archief'
+                            disabled={!!busy}
+                            data-ut-gh-verwijder-eerst='1'
+                            title={tr(lang, 'Видалити збережений архів із сервера, щоб дозволити повторне завантаження з GitHub', 'Bewaard archief van de server verwijderen om opnieuw ophalen uit GitHub toe te staan')}
+                            onClick={() => {
+                              pakketVerwijderen(voorstelOpServer.id);
+                              window.setTimeout(() => void verversGhLaatste(), 400);
+                            }}
+                          >
+                            <X aria-hidden='true' />
+                            {tr(lang, 'Видалити з сервера для перезавантаження', 'Verwijderen om opnieuw op te halen')}
+                          </button>
+                        )}
+                      </div>
+
+                      {(ghBlokkadeUitleg || actieStaat.blokkadeReden === 'al-geinstalleerd' || actieStaat.blokkadeReden === 'al-op-server') && (
+                        <p className='ut-gh-blokkade-uitleg' data-ut-gh-blokkade-uitleg='1' role='status'>
+                          {lang === 'uk' ? actieStaat.uitlegUk : actieStaat.uitlegNl}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : ghLaatsteFout ? (
+              <span className='ut-gh-laatste-status ut-sub'>
+                {tr(lang, `Не вдалося попередньо зчитати список випусків (${ghLaatsteFout}).`, `Kon releaselijst niet vooraf lezen (${ghLaatsteFout}).`)}{' '}
+                <button type='button' className='ut-knop ut-knop-klein' onClick={() => void verversGhLaatste()}>
+                  <RefreshCw aria-hidden='true' />{tr(lang, 'Повторити', 'Opnieuw')}
+                </button>
+              </span>
+            ) : null}
+          </div>
+        </div>;
+      })()}
       {bestand && <div className='ut-bestand' data-ok={soort ? (soort.ok ? 'ja' : 'nee') : 'wacht'}>
         <span className='ut-bestand-pict'><Pict aria-hidden='true' /></span>
         <span className='ut-bestand-tekst'><b title={bestand.name}>{bestand.name}</b><small>{mb(grootte)}{hervatMeta ? tr(lang, ' · архів із сервера (без повторного завантаження)', ' · archief van de server (zonder nieuwe upload)') : bestand.lastModified ? ` · ${datum(lang, new Date(bestand.lastModified).toISOString())}` : ''}</small></span>
@@ -762,7 +1076,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     {/* 3. Завантаження (спільний етап для пакета з пристрою та випуску з GitHub) */}
     {((bestand && soort?.ok && analyse && !problemen.length && !vereistenWachten) || ghBezig || ghAfgebrokenDeel) && <section className='ut-wiz-stap' ref={(el) => { refs.current.upload = el; }} data-stap='upload' data-stand={stapStand(2)} data-puls={puls === 'upload' || undefined}>
       {stapKop(2)}
-      {/* Спільна розумна шкала поступу, таймер, скасування і продовження з місця зупинки для завантаження з GitHub */}
+      {/* Охайна картка поступу завантаження з GitHub: переливна шкала, відсотки, МБ завантажено / всього, швидкість, залишок часу та компактний червоний хрестик із двокроковим підтвердженням */}
       {(ghBezig || ghAfgebrokenDeel) && (() => {
         const isActief = Boolean(ghBezig);
         const pct = isActief
@@ -781,34 +1095,79 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
               <b>{isActief
                 ? (fase === 'voorcontrole'
                   ? tr(lang, `Перевірка завантаженого з GitHub випуску ${ver}…`, `Opgehaalde GitHub-release ${ver} controleren…`)
-                  : tr(lang, `Завантаження випуску ${ver} із GitHub на сервер…`, `Release ${ver} uit GitHub naar de server ophalen…`))
-                : tr(lang, `Завантаження випуску ${ver} із GitHub призупинено на ${pct}%`, `Ophalen van release ${ver} uit GitHub gepauzeerd op ${pct}%`)}</b>
-              <small className='ut-sub'>
-                <Clock aria-hidden='true' className='ut-inline-icoon' /> {tr(lang, 'Час:', 'Tijd:')} <span data-ut-upload-timer>{duur(actiefVerstrekenMs, lang)}</span>
-                {snelheidBps > 0 ? ` · ${mb(snelheidBps)}/${tr(lang, 'с', 's')}` : ''}
-                {resterendMs > 0 ? ` · ${tr(lang, 'залишилося ~', 'resterend ~')}${duur(resterendMs, lang)}` : ''}
-              </small>
+                  : tr(lang, `Завантаження випуску ${ver} із GitHub…`, `Release ${ver} uit GitHub ophalen…`))
+                : tr(lang, `Завантаження випуску ${ver} призупинено на ${pct}%`, `Ophalen van release ${ver} gepauzeerd op ${pct}%`)}</b>
+              <div className='ut-gh-telemetrie-chips'>
+                <span className='ut-gh-tele-chip'>
+                  <b>{pct}%</b>
+                </span>
+                <span className='ut-gh-tele-chip' data-ut-gh-mb-teller>
+                  {tot > 0 ? `${mb(ontv)} / ${mb(tot)}` : (ontv > 0 ? mb(ontv) : tr(lang, 'з’єднання…', 'verbinden…'))}
+                </span>
+                {snelheidBps > 0 && (
+                  <span className='ut-gh-tele-chip' data-ut-gh-snelheid>
+                    {mb(snelheidBps)}/{tr(lang, 'с', 's')}
+                  </span>
+                )}
+                <span className='ut-gh-tele-chip'>
+                  <Clock aria-hidden='true' className='ut-inline-icoon' /> <span data-ut-upload-timer>{duur(actiefVerstrekenMs, lang)}</span>
+                  {resterendMs > 0 ? ` (${tr(lang, 'ще ~', 'nog ~')}${duur(resterendMs, lang)})` : ''}
+                </span>
+              </div>
             </div>
+            {isActief && !ghBevestigAnnuleer && (
+              <button
+                type='button'
+                className='ut-gh-x-knop'
+                data-ut-annuleer-upload
+                disabled={busy === 'gh-annuleer'}
+                onClick={() => setGhBevestigAnnuleer(true)}
+                title={tr(lang, 'Скасувати завантаження (натисніть для підтвердження)', 'Ophalen annuleren (klik om te bevestigen)')}
+                aria-label={tr(lang, 'Скасувати завантаження', 'Ophalen annuleren')}
+              >
+                <X aria-hidden='true' />
+              </button>
+            )}
           </div>
-          <div className='ut-voortgang' role='progressbar' aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={tr(lang, 'Завантаження архіву з GitHub', 'Archief uit GitHub ophalen')}>
+          <div className='ut-voortgang ut-gh-shimmer-voortgang' role='progressbar' aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={tr(lang, 'Завантаження архіву з GitHub', 'Archief uit GitHub ophalen')}>
             <div className='ut-voortgang-balk'><i style={{ width: `${pct}%` }} /></div>
-            <b>{pct}%</b>
-            <small>{tot > 0 ? `${mb(ontv)} / ${mb(tot)}` : (ontv > 0 ? mb(ontv) : tr(lang, 'з’єднання…', 'verbinden…'))}</small>
           </div>
-          <div className='ut-acties ut-hervat-keuze-rij'>
-            {isActief ? (
-              <button type='button' className='ut-knop ut-knop-gevaar' data-ut-annuleer-upload disabled={busy === 'gh-annuleer'} onClick={() => githubAnnuleren(ghBezig?.id, false)} title={tr(lang, 'Зупинити завантаження з GitHub; завантажена частина збережеться на сервері для продовження з місця зупинки', 'Het ophalen uit GitHub stoppen; het ontvangen deel blijft op de server bewaard om te hervatten')}>
-                <X aria-hidden='true' />{tr(lang, 'Скасувати завантаження', 'Ophalen annuleren')}
+          {isActief && ghBevestigAnnuleer && (
+            <div className='ut-gh-bevestig-pil' data-ut-gh-bevestig-pil='1' role='group'>
+              <span>{tr(lang, 'Натисніть повторно, щоб скасувати завантаження:', 'Klik nogmaals om het ophalen te annuleren:')}</span>
+              <button
+                type='button'
+                className='ut-gh-bevestig-ja'
+                data-ut-gh-bevestig-ja='1'
+                disabled={busy === 'gh-annuleer'}
+                onClick={() => {
+                  setGhBevestigAnnuleer(false);
+                  githubAnnuleren(ghBezig?.id, false);
+                }}
+              >
+                {tr(lang, `Скасувати (${ghAnnuleerSec}с)`, `Annuleren (${ghAnnuleerSec}s)`)}
               </button>
-            ) : ghAfgebrokenDeel ? <>
-              <button type='button' className='ut-knop ut-knop-primair' data-ut-hoofdactie data-ut-gh-hervat-knop disabled={!!busy} onClick={() => githubAchtergrondOphalen(ghAfgebrokenDeel.ontvangstId, ghAfgebrokenDeel.tag)}>
-                <PlayCircle aria-hidden='true' />{tr(lang, `Продовжити з місця зупинки (${pct}% · ${mb(ontv)})`, `Hervatten vanaf het stoppunt (${pct}% · ${mb(ontv)})`)}
+              <button
+                type='button'
+                className='ut-gh-bevestig-nee'
+                data-ut-gh-bevestig-nee='1'
+                onClick={() => setGhBevestigAnnuleer(false)}
+              >
+                {tr(lang, 'Ні', 'Nee')}
               </button>
-              <button type='button' className='ut-knop' disabled={!!busy} onClick={() => githubAnnuleren(ghAfgebrokenDeel.ontvangstId, true)}>
-                <X aria-hidden='true' />{tr(lang, 'Скасувати й прибрати частину', 'Annuleren en deel verwijderen')}
+            </div>
+          )}
+          {!isActief && ghAfgebrokenDeel && (
+            <div className='ut-acties ut-hervat-keuze-rij'>
+              <button type='button' className='ut-gh-hoofdknop' data-ut-hoofdactie data-ut-gh-hervat-knop disabled={!!busy} onClick={() => githubAchtergrondOphalen(ghAfgebrokenDeel.ontvangstId, ghAfgebrokenDeel.tag)}>
+                <PlayCircle aria-hidden='true' />
+                <span>{tr(lang, `Продовжити з місця зупинки (${pct}% · ${mb(ontv)})`, `Hervatten vanaf het stoppunt (${pct}% · ${mb(ontv)})`)}</span>
               </button>
-            </> : null}
-          </div>
+              <button type='button' className='ut-gh-x-knop' disabled={!!busy} title={tr(lang, 'Скасувати й прибрати завантажену частину', 'Annuleren en ontvangen deel verwijderen')} onClick={() => githubAnnuleren(ghAfgebrokenDeel.ontvangstId, true)}>
+                <X aria-hidden='true' />
+              </button>
+            </div>
+          )}
         </div>;
       })()}
       {bestand && hervatArchief && !nieuw && !(serverCheck && !serverCheck.ok) && (() => { const u = hervatUitleg(lang, hervatArchief, datum(lang, hervatArchief.bijgewerktOp || hervatArchief.beslistOp || hervatArchief.aangemaaktOp)); return <div className='ut-hervat' role='status' data-ut-hervat-archief={hervatArchief.id}><PackageCheck aria-hidden='true' /><div>

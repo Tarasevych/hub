@@ -753,6 +753,59 @@ export async function main(): Promise<number> {
       && verplaatst.x === 90
       && verplaatst.y === 5,
       JSON.stringify({ stPotlood, stMarkeer, normRes, hoekSchaal, zijSchaalOost, zijSchaalZuid, verplaatst }));
+
+    const { bepaalGithubVersieActieStaat } = await import('../../src/platform/uitrol-achtergrond-beheer');
+    const stActief = bepaalGithubVersieActieStaat({
+      doelVersie: '20261129-125137',
+      actieveVersie: '20261129-125137',
+      hoogsteVersie: '20261129-133901',
+      pakketAanwezigOpServer: false,
+    });
+    const stOpServer = bepaalGithubVersieActieStaat({
+      doelVersie: '20261129-131406',
+      actieveVersie: '20261129-125137',
+      hoogsteVersie: '20261129-133901',
+      pakketAanwezigOpServer: true,
+    });
+    const stTussenVrij = bepaalGithubVersieActieStaat({
+      doelVersie: '20261129-131406',
+      actieveVersie: '20261129-125137',
+      hoogsteVersie: '20261129-133901',
+      pakketAanwezigOpServer: false,
+    });
+    const stLaatsteVrij = bepaalGithubVersieActieStaat({
+      doelVersie: '20261129-133901',
+      actieveVersie: '20261129-125137',
+      hoogsteVersie: '20261129-133901',
+      pakketAanwezigOpServer: false,
+    });
+    check('Розумний мінімалістичний розділ завантаження з GitHub Releases (Upload.tsx / upload.css / uitrol-github-ontvangen.ts / uitrol-achtergrond-beheer.ts): 1) приховування громіздкого опису під кнопку-капсулу «і» (data-ut-gh-info-knop="1"); 2) чіткі мітки встановленої (data-ut-gh-actief-chip), останньої та проміжних версій (data-ut-gh-rol-chip) і компактний згортаний список вибору проміжних та останнього випусків без ручного введення (data-ut-gh-lijst-knop="1", .ut-gh-versie-lijst з max-height: 176px); 3) захист від повторного завантаження вже встановленої або вже завантаженої на сервер версії (bepaalGithubVersieActieStaat, сіра кнопка data-ut-gh-grijs-knop="1", пояснення data-ut-gh-blokkade-uitleg="1" та послідовність видалення збереженого архіву перед перезавантаженням data-ut-gh-verwijder-eerst="1"); 4) кнопка в стилі GitHub з переливним різнокольоровим кантиком під час завантаження (.ut-gh-hoofdknop.is-bezig-rand, data-ut-gh-bezig-rand="1"), компактний червоний хрестик скасування (.ut-gh-x-knop) із двокроковою овальною капсулою підтвердження та 5-секундним таймером (data-ut-gh-bevestig-pil="1", data-ut-gh-bevestig-ja="1") і телеметрією відсотків, мегабайтів та швидкості (data-ut-gh-mb-teller, data-ut-gh-snelheid)',
+      uploadTsx.includes("data-ut-gh-info-knop='1'")
+      && uploadTsx.includes('data-ut-gh-actief-chip')
+      && uploadTsx.includes('data-ut-gh-rol-chip')
+      && uploadTsx.includes("data-ut-gh-lijst-knop='1'")
+      && uploadTsx.includes("data-ut-gh-versie-lijst='1'")
+      && uploadTsx.includes("data-ut-gh-bezig-rand='1'")
+      && uploadTsx.includes("data-ut-gh-grijs-knop='1'")
+      && uploadTsx.includes("data-ut-gh-verwijder-eerst='1'")
+      && uploadTsx.includes("data-ut-gh-bevestig-pil='1'")
+      && uploadTsx.includes('data-ut-gh-mb-teller')
+      && uploadCss.includes('.ut-gh-hoofdknop.is-bezig-rand{')
+      && uploadCss.includes('.ut-gh-versie-lijst{')
+      && ghOntvTs.includes('uitgaven,')
+      && stActief.rol === 'geinstalleerd'
+      && stActief.kanOphalen === false
+      && stActief.blokkadeReden === 'al-geinstalleerd'
+      && stOpServer.rol === 'tussen'
+      && stOpServer.kanOphalen === false
+      && stOpServer.kanHervattenZonderDownload === true
+      && stOpServer.kanVerwijderenVanServer === true
+      && stOpServer.blokkadeReden === 'al-op-server'
+      && stTussenVrij.rol === 'tussen'
+      && stTussenVrij.kanOphalen === true
+      && stLaatsteVrij.rol === 'laatste'
+      && stLaatsteVrij.kanOphalen === true,
+      JSON.stringify({ stActief, stOpServer, stTussenVrij, stLaatsteVrij }));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

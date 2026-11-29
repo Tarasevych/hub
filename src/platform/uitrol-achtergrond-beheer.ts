@@ -51,6 +51,19 @@ export type AchtergrondGithubBezig = {
   bijgewerktOp: string;
 };
 
+export type GithubReleaseOverzichtItem = {
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  gepubliceerdOp: string;
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  voorstelId: string | null;
+  voorstelStatus: string | null;
+  pakketAanwezig: boolean;
+};
+
 export type LaatsteGithubReleaseInfo = {
   ok: boolean;
   repo: string;
@@ -67,7 +80,90 @@ export type LaatsteGithubReleaseInfo = {
   isNieuwerDanActief: boolean;
   bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null;
   hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null;
+  uitgaven?: GithubReleaseOverzichtItem[];
 };
+
+export type GithubVersieActieStaat = {
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  kanOphalen: boolean;
+  kanHervattenZonderDownload: boolean;
+  kanVerwijderenVanServer: boolean;
+  blokkadeReden: '' | 'al-geinstalleerd' | 'al-op-server' | 'ouder-dan-actief';
+  uitlegUk: string;
+  uitlegNl: string;
+};
+
+/**
+ * Чиста функція розумного захисту розділу GitHub Releases (Крок P45):
+ * визначає статус обраної версії (остання, проміжна, встановлена, старіша) та блокує повторне завантаження
+ * вже встановленої або вже завантаженої на сервер версії з зрозумілим поясненням і послідовністю дій.
+ */
+export function bepaalGithubVersieActieStaat(invoer: {
+  doelVersie: string;
+  actieveVersie: string;
+  hoogsteVersie: string;
+  pakketAanwezigOpServer: boolean;
+}): GithubVersieActieStaat {
+  const doel = String(invoer.doelVersie || '').trim();
+  const actief = String(invoer.actieveVersie || '').trim();
+  const hoogste = String(invoer.hoogsteVersie || doel).trim();
+  const opServer = Boolean(invoer.pakketAanwezigOpServer);
+
+  const rol: GithubVersieActieStaat['rol'] =
+    actief && doel === actief
+      ? 'geinstalleerd'
+      : doel === hoogste
+        ? 'laatste'
+        : !actief || doel > actief
+          ? 'tussen'
+          : 'ouder';
+
+  if (rol === 'geinstalleerd') {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: opServer,
+      blokkadeReden: 'al-geinstalleerd',
+      uitlegUk: `Версія ${doel} уже встановлена й зараз працює на сервері. Повторно завантажувати її не потрібно — оберіть новіший або проміжний випуск.`,
+      uitlegNl: `Versie ${doel} is al geïnstalleerd en draait nu op de server. Opnieuw ophalen is niet nodig — kies een nieuwere of tussentijdse uitgave.`,
+    };
+  }
+
+  if (opServer) {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: true,
+      kanVerwijderenVanServer: true,
+      blokkadeReden: 'al-op-server',
+      uitlegUk: `Архів версії ${doel} уже завантажений на сервер. Використайте його одразу для схвалення без витрати трафіку, або спочатку видаліть збережений архів із сервера, якщо потрібно завантажити файл заново.`,
+      uitlegNl: `Het archief van versie ${doel} staat al op de server. Gebruik het direct voor goedkeuring zonder extra dataverkeer, of verwijder eerst het bewaarde archief van de server als u het opnieuw wilt ophalen.`,
+    };
+  }
+
+  if (rol === 'ouder') {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: false,
+      blokkadeReden: 'ouder-dan-actief',
+      uitlegUk: `Версія ${doel} старіша за встановлену на сервері (${actief}). Встановлювач відхилить старіший пакет — для повернення використовуйте розділ «Відкат».`,
+      uitlegNl: `Versie ${doel} is ouder dan de geïnstalleerde versie op de server (${actief}). De installer weigert een ouder pakket — gebruik «Terugdraaien» voor herstel.`,
+    };
+  }
+
+  return {
+    rol,
+    kanOphalen: true,
+    kanHervattenZonderDownload: false,
+    kanVerwijderenVanServer: false,
+    blokkadeReden: '',
+    uitlegUk: '',
+    uitlegNl: '',
+  };
+}
 
 export type AchtergrondServerStand = {
   nu: string;

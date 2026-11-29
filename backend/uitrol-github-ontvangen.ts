@@ -336,8 +336,21 @@ export function extraheerReleaseVersieEnAsset(release: Record<string, any> | nul
   return { tag, versie, asset, assetNaam, assetBytes, gepubliceerdOp };
 }
 
+export type GithubReleaseOverzichtItem = {
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  gepubliceerdOp: string;
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  voorstelId: string | null;
+  voorstelStatus: string | null;
+  pakketAanwezig: boolean;
+};
+
 /**
- * Знаходить справді найновіший випуск на GitHub:
+ * Знаходить справді найновіший випуск на GitHub та повертає відсортований перелік доступних випусків:
  * запитує список /releases?per_page=30 та /releases/latest паралельно, відкидає чернетки і випуски без .tar.gz,
  * і сортує за номером версії РРРРММДД-ГГХХСС за спаданням (а за рівності — за часом оприлюднення),
  * щоб застарілий прапорець Latest на GitHub або старі теги uitrol-* ніколи не підсовували стару версію.
@@ -346,7 +359,12 @@ export async function vindNieuwsteGithubRelease(
   token: string | undefined,
   repo: string,
   toegestaneTagPrefix = '',
-): Promise<{ status: number; release: Record<string, any> | null; bron: 'lijst-versie' | 'latest' | 'geen' }> {
+): Promise<{
+  status: number;
+  release: Record<string, any> | null;
+  alleReleases: Array<Record<string, any>>;
+  bron: 'lijst-versie' | 'latest' | 'geen';
+}> {
   const [lijstRes, latestRes] = await Promise.all([
     ghApiJson(token, `${API}/repos/${repo}/releases?per_page=30`).catch(() => ({ status: 0, data: null })),
     ghApiJson(token, `${API}/repos/${repo}/releases/latest`).catch(() => ({ status: 0, data: null })),
@@ -387,17 +405,33 @@ export async function vindNieuwsteGithubRelease(
     return b.tijdMs - a.tijdMs;
   });
 
+  // Прибираємо дублікати тієї самої версії (наприклад, прямий випуск і його uitrol-копія)
+  const gezienVersie = new Set<string>();
+  const uniek: Array<Record<string, any>> = [];
+  for (const g of geschikt) {
+    const k = g.versie || String(g.rel.tag_name || '');
+    if (k && gezienVersie.has(k)) continue;
+    if (k) gezienVersie.add(k);
+    uniek.push(g.rel);
+  }
+
   if (geschikt.length > 0) {
-    return { status: 200, release: geschikt[0].rel, bron: lijstRes.status === 200 ? 'lijst-versie' : 'latest' };
+    return {
+      status: 200,
+      release: geschikt[0].rel,
+      alleReleases: uniek.slice(0, 18),
+      bron: lijstRes.status === 200 ? 'lijst-versie' : 'latest',
+    };
   }
   const foutStatus = latestRes.status || lijstRes.status || 502;
-  return { status: foutStatus, release: null, bron: 'geen' };
+  return { status: foutStatus, release: null, alleReleases: [], bron: 'geen' };
 }
 
 /**
  * Попередній перегляд випуску на GitHub ДО початку завантаження:
  * показує власникові, яку саме версію система вважає останньою (або за вказаною міткою), її розмір, дату,
- * чи вже є цей архів або частково завантажений .deel-файл на сервері.
+ * чи вже є цей архів або частково завантажений .deel-файл на сервері, а також повертає компактний
+ * перелік останніх випусків (останній, проміжні, встановлений, попередні).
  */
 export async function haalLaatsteGithubReleaseInfo(invoer: {
   eigenaarId: string;
@@ -420,17 +454,26 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   const gevraagdeTag = schoonGithubReleaseTag(invoer.tag);
   if (gevraagdeTag && !TAG_RE.test(gevraagdeTag)) throw new GithubOntvangstFout('TAG_ONGELDIG', 400);
 
+  const gevonden = await vindNieuwsteGithubRelease(token, repo, inst.toegestaneTagPrefix);
   let release: Record<string, any> | null = null;
   let bepalingBron: 'expliciete-tag' | 'lijst-versie' | 'latest' = 'lijst-versie';
   if (gevraagdeTag) {
-    const res = await ghApiJson(token, `${API}/repos/${repo}/releases/tags/${encodeURIComponent(gevraagdeTag)}`);
-    if (res.status < 200 || res.status >= 300 || !res.data) {
-      throw new GithubOntvangstFout(`GITHUB_HTTP_${res.status || 502}`, res.status === 404 ? 404 : 502);
+    const uitLijst = gevonden.alleReleases.find((r) => {
+      const inf = extraheerReleaseVersieEnAsset(r);
+      return inf.tag === gevraagdeTag || inf.versie === gevraagdeTag;
+    });
+    if (uitLijst) {
+      release = uitLijst;
+      bepalingBron = 'expliciete-tag';
+    } else {
+      const res = await ghApiJson(token, `${API}/repos/${repo}/releases/tags/${encodeURIComponent(gevraagdeTag)}`);
+      if (res.status < 200 || res.status >= 300 || !res.data) {
+        throw new GithubOntvangstFout(`GITHUB_HTTP_${res.status || 502}`, res.status === 404 ? 404 : 502);
+      }
+      release = res.data as Record<string, any>;
+      bepalingBron = 'expliciete-tag';
     }
-    release = res.data as Record<string, any>;
-    bepalingBron = 'expliciete-tag';
   } else {
-    const gevonden = await vindNieuwsteGithubRelease(token, repo, inst.toegestaneTagPrefix);
     if (!gevonden.release) {
       throw new GithubOntvangstFout(`GITHUB_HTTP_${gevonden.status || 502}`, gevonden.status === 404 ? 404 : 502);
     }
@@ -444,51 +487,95 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   const digestRaw = String(info.asset?.digest || '');
   const mDigest = /^sha256:([0-9a-f]{64})$/i.exec(digestRaw);
   const assetSha256 = (mDigest?.[1] || mSha?.[1] || '').toLowerCase();
+  const actieveVersie = releaseInfo().versie || '';
+  const nieuwsteInfo = gevonden.release ? extraheerReleaseVersieEnAsset(gevonden.release) : info;
+  const hoogsteVersie = nieuwsteInfo.versie || info.versie;
 
-  // Перевіряємо, чи вже є цей випуск на сервері або частково завантажений .deel-файл
+  // Збираємо стан пропозицій на сервері для всіх випусків зі списку
+  const versieLijst = Array.from(
+    new Set(
+      [info.versie, ...gevonden.alleReleases.map((r) => extraheerReleaseVersieEnAsset(r).versie)].filter(Boolean),
+    ),
+  );
+  const voorstelPerVersie = new Map<
+    string,
+    { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean }
+  >();
   let bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null = null;
   let hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null = null;
-  if (info.versie) {
+  if (versieLijst.length > 0) {
     try {
       const vRes = await sys().query(
-        `SELECT id, status, bytes, ontvangen FROM app.uitrol_voorstellen WHERE versie = $1 ORDER BY aangemaakt_op DESC LIMIT 1`,
-        [info.versie],
+        `SELECT id, versie, status, bytes, ontvangen FROM app.uitrol_voorstellen WHERE versie = ANY($1::text[]) ORDER BY aangemaakt_op DESC`,
+        [versieLijst],
       );
-      if (vRes.rows[0]) {
-        const vid = String(vRes.rows[0].id);
-        const vbytes = Number(vRes.rows[0].bytes || 0);
+      for (const row of vRes.rows) {
+        const ver = String(row.versie || '');
+        if (!ver || voorstelPerVersie.has(ver)) continue;
+        const vid = String(row.id);
+        const vbytes = Number(row.bytes || 0);
         const st = await stat(pakketPad(vid)).catch(() => null);
-        bestaandVoorstel = {
+        voorstelPerVersie.set(ver, {
           id: vid,
-          status: String(vRes.rows[0].status),
+          status: String(row.status),
           bytes: vbytes,
-          ontvangen: Number(vRes.rows[0].ontvangen || 0),
+          ontvangen: Number(row.ontvangen || 0),
           pakketAanwezig: Boolean(st && st.isFile() && (vbytes === 0 || st.size === vbytes)),
-        };
+        });
       }
-      const oRes = await sys().query(
-        `SELECT id, asset_bytes, status FROM app.uitrol_github_ontvangen
-          WHERE user_id = $1 AND repo = $2 AND (tag = $3 OR versie = $4)
-          ORDER BY bijgewerkt_op DESC LIMIT 3`,
-        [invoer.eigenaarId, repo, info.tag, info.versie],
-      );
-      for (const r of oRes.rows) {
-        const oid = String(r.id);
-        const deelSt = await stat(path.join(voorstelDir(), `gh-${oid}.deel`)).catch(() => null);
-        if (deelSt && deelSt.isFile() && deelSt.size > 0) {
-          hervatOntvangst = {
-            id: oid,
-            ontvangenBytes: deelSt.size,
-            totaalBytes: info.assetBytes || Number(r.asset_bytes || 0),
-            status: String(r.status || ''),
-          };
-          break;
+      if (info.versie) {
+        bestaandVoorstel = voorstelPerVersie.get(info.versie) || null;
+      }
+      if (info.versie) {
+        const oRes = await sys().query(
+          `SELECT id, asset_bytes, status FROM app.uitrol_github_ontvangen
+            WHERE user_id = $1 AND repo = $2 AND (tag = $3 OR versie = $4)
+            ORDER BY bijgewerkt_op DESC LIMIT 3`,
+          [invoer.eigenaarId, repo, info.tag, info.versie],
+        );
+        for (const r of oRes.rows) {
+          const oid = String(r.id);
+          const deelSt = await stat(path.join(voorstelDir(), `gh-${oid}.deel`)).catch(() => null);
+          if (deelSt && deelSt.isFile() && deelSt.size > 0) {
+            hervatOntvangst = {
+              id: oid,
+              ontvangenBytes: deelSt.size,
+              totaalBytes: info.assetBytes || Number(r.asset_bytes || 0),
+              status: String(r.status || ''),
+            };
+            break;
+          }
         }
       }
     } catch { /* таблиця необов'язкова */ }
   }
 
-  const actieveVersie = releaseInfo().versie || '';
+  const uitgaven: GithubReleaseOverzichtItem[] = gevonden.alleReleases.map((rel) => {
+    const rInfo = extraheerReleaseVersieEnAsset(rel);
+    const v = rInfo.versie || rInfo.tag;
+    const vst = voorstelPerVersie.get(v) || null;
+    const rol: GithubReleaseOverzichtItem['rol'] =
+      actieveVersie && v === actieveVersie
+        ? 'geinstalleerd'
+        : v === hoogsteVersie
+          ? 'laatste'
+          : !actieveVersie || v > actieveVersie
+            ? 'tussen'
+            : 'ouder';
+    return {
+      tag: rInfo.tag,
+      versie: v,
+      naam: tekst(rel.name || rInfo.tag, 200),
+      assetNaam: rInfo.assetNaam,
+      assetBytes: rInfo.assetBytes,
+      gepubliceerdOp: rInfo.gepubliceerdOp,
+      rol,
+      voorstelId: vst?.id || null,
+      voorstelStatus: vst?.status || null,
+      pakketAanwezig: vst?.pakketAanwezig || false,
+    };
+  });
+
   return {
     ok: true,
     repo,
@@ -505,6 +592,7 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
     isNieuwerDanActief: Boolean(info.versie && (!actieveVersie || info.versie > actieveVersie)),
     bestaandVoorstel,
     hervatOntvangst,
+    uitgaven,
   };
 }
 
