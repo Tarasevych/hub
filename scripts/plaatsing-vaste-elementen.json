@@ -442,6 +442,10 @@
   {
    "sleutel": "src/maquette-kern/maquette-oppervlakken.css :: @media (max-width: 700px) .canonical-chrome:not([data-active-service=\"mail\"]) .canonical-workspace .mq-anker-onderbalk",
    "reden": "SITE-001: на мобільних екранах (<= 700px) верхня підсмуга-капсулка розділів сторінки MaquetteAnkerRail (.mq-anker-onderbalk) фіксується у верхній смузі навігації (top: 10px; left: 58px) безпосередньо між кнопкою меню та кнопкою пошуку (на місці .canonical-mobile-crumb, за тим самим принципом, що й у пошті); верхня панель розділів сторінки, не плаваюча кнопка."
+  },
+  {
+   "sleutel": "src/bijlage-v2/bijlage-v2.css :: .bv2-pagina-onderpil",
+   "reden": "SITE-001 (P41): нижній центральний розумний індикатор і перемикач сторінок PDF-документа (1 / N) усередині відкритого переглядача вкладень; автоматично ховається через 3,8 с спокою (pointer-events:none) і фіксується відкритим під час введення номера сторінки. Панель сторінок переглядача документа, не плаваюча кнопка."
   }
  ],
  "kopReserves": [
