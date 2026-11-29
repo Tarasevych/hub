@@ -1022,6 +1022,17 @@ export async function main(): Promise<number> {
       && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="telegram"],')
       && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-sorteer-en-ruim select.puls-sorteer-select,')
       && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .puls-rustig-overzicht .mel-knop.puls-knop-overzicht,'));
+
+    check('Реорганізоване компактне вікно «Підтвердіть доступ» без роздутих кнопок інформації та без дублювання підписів (bevestig-toegang.tsx / bevestig-toegang.css): 1) кнопки інформації (.bevestig-toegang-info-pil) захищені селектором високої специфічності (html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-info-pil) від роздування до 44 px на смартфоні й мають компактний круглий розмір 24×24 px (width:24px;height:24px;min-height:24px) без подвійної літери «ⓘ i» (.bevestig-toegang-info-pil span приховано для зору); 2) у картці дії (.bevestig-toegang-cat-kop) кнопку «ⓘ» винесено третьою колонкою праворуч поза .bevestig-toegang-cat-body, щоб рядок «Що ви підтверджуєте» щільно прилягав під заголовком дії без порожньої дірки; 3) для основної кнопки підтвердження (passkey / google) прибрано дубльований текстовий рядок над кнопкою, а кружечок «ⓘ» розміщено компактно в одному спільному ряду з головною кнопкою (.bevestig-toegang-primair-rij, data-primair-rij="1"); 4) кнопка імені профілю (.bevestig-toegang-naam-knop, min-height:20px) та кнопки альтернативних способів (min-height:33px;height:33px) захищені високою специфічністю від роздування на мобільному екрані',
+      bevestigTsx.includes("className='bevestig-toegang-primair-rij'")
+      && bevestigTsx.includes("data-primair-rij='1'")
+      && bevestigTsx.includes("info && weergave && weergave !== 'passkey' && weergave !== 'google'")
+      && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-info-pil,.bevestig-toegang-info-pil{')
+      && bevestigCss.includes('width:24px;min-width:24px;height:24px;min-height:24px;max-height:24px;')
+      && bevestigCss.includes('.bevestig-toegang-info-pil span{position:absolute;width:1px;height:1px;')
+      && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-naam-knop,.bevestig-toegang-naam-knop{')
+      && bevestigCss.includes('.bevestig-toegang-primair-rij{display:flex;align-items:center;gap:7px;width:100%}')
+      && bevestigCss.includes('min-height:33px;height:33px;'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

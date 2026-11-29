@@ -425,6 +425,11 @@
       "pad": "shared/meldingen-puls/kern.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, tests/eenheid/site-001-snelheid.test.ts",
       "actie": "gewijzigd",
       "waarom": "Крок P48 (модель Gemini 4 Argon Low): перероблено блок фільтрів у панелі сповіщень на тонкі кнопки-капсули заввишки 25 px (у стилі капсули завантаження .puls-laad-kapsel), згортану однорядкову панель за замовчуванням із капсулою-тригером активного виду (data-qa-id=puls-type-trekker), компактною капсулою сортування («За часом ▾») і капсулою «Очистити (N)» та розкривною палітрою всіх 15 видів/служб (PULS_TYPE_FILTERS) із автоматичним згортанням після обрання будь-якого фільтра (setTypeFilterOpen(false)) і брендовим оформленням з офіційними піктограмами <Merk> (зокрема стильова кнопка GitHub, Telegram, Gmail, ШІ, Оновлення)."
+    },
+    {
+      "pad": "src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, tests/eenheid/site-001-snelheid.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P49 (модель Gemini 4 Argon Low): реорганізовано вікно «Підтвердіть доступ» у компактну 3-колонкову структуру без роздутих кнопок інформації та без порожніх дірок і дубльованих підписів: кружечки «ⓘ» (.bevestig-toegang-info-pil, 24×24 px) та кнопку імені профілю (.bevestig-toegang-naam-knop, min-height: 20px) захищено високою специфічністю від розтягування до 44 px на смартфоні, прибрано подвійну літерацію «ⓘ i», у картці дії кнопку «ⓘ» винесено третьою колонкою праворуч поза блок тексту, а для головної кнопки підтвердження (passkey / google) прибрано дубльований текстовий рядок зверху й розміщено кружечок «ⓘ» в одному ряду з головною кнопкою (.bevestig-toegang-primair-rij)."
     }
   ],
   "risicoUitleg": [

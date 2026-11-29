@@ -432,21 +432,21 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
             <div className='bevestig-toegang-cat-meta'>
               <span className='bevestig-toegang-cat-badge'>{lang === 'nl' ? cat.badgeNl : cat.badgeUk}</span>
               <strong className='bevestig-toegang-focus-titel' data-focus-titel='1'>{kortFocusTitel}</strong>
-              <button
-                type='button'
-                className='bevestig-toegang-info-pil'
-                aria-expanded={actieInfoOpen || !wat.bekend}
-                aria-label={t('actieInfoKnop')}
-                title={t('actieInfoKnop')}
-                data-info-knop='actie'
-                onClick={() => setActieInfoOpen((v) => !v)}
-              >
-                <Info aria-hidden='true' />
-                <span>i</span>
-              </button>
             </div>
             <p className={!wat.bekend ? 'bevestig-toegang-fout' : 'bevestig-toegang-uitleg bevestig-toegang-wat-regel'}><strong>{!wat.bekend ? '⚠ ' : ''}{t('watKop')}:</strong> {lang === 'nl' ? wat.nl : wat.uk}</p>
           </div>
+          <button
+            type='button'
+            className='bevestig-toegang-info-pil'
+            aria-expanded={actieInfoOpen || !wat.bekend}
+            aria-label={t('actieInfoKnop')}
+            title={t('actieInfoKnop')}
+            data-info-knop='actie'
+            onClick={() => setActieInfoOpen((v) => !v)}
+          >
+            <Info aria-hidden='true' />
+            <span>i</span>
+          </button>
         </div>
         <div className='bevestig-toegang-onderwerpen' data-stap-op-onderwerpen='1' hidden={!actieInfoOpen && wat.bekend}>
           <div className='bevestig-toegang-onderwerp' data-onderwerp='gevolg'>
@@ -468,9 +468,9 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
         {!info && <p className='bevestig-toegang-uitleg'>{t('laden')}</p>}
         {info && !weergave && <p className='bevestig-toegang-fout' role='alert'>{t('geenMethode')}</p>}
 
-        {info && weergave && <div className='bevestig-toegang-methode-kop'>
+        {info && weergave && weergave !== 'passkey' && weergave !== 'google' && <div className='bevestig-toegang-methode-kop'>
           <span className='bevestig-toegang-methode-label'>
-            {weergave === 'passkey' ? t('passkeyKnop') : weergave === 'totp' ? t('totpLabel') : weergave === 'herstelcode' ? t('herstelLabel') : weergave === 'google' ? t('altGoogle') : weergave === 'telegram' ? t('altTelegram') : weergave === 'apparaat' ? t('altApparaat') : t('codewoordLabel')}
+            {weergave === 'totp' ? t('totpLabel') : weergave === 'herstelcode' ? t('herstelLabel') : weergave === 'telegram' ? t('altTelegram') : weergave === 'apparaat' ? t('altApparaat') : t('codewoordLabel')}
           </span>
           <button
             type='button'
@@ -486,12 +486,24 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
           </button>
         </div>}
 
-        {weergave === 'passkey' && <>
+        {weergave === 'passkey' && <div className='bevestig-toegang-primair-rij' data-primair-rij='1'>
           <button type='button' className='bevestig-toegang-primair' data-methode='passkey' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metPasskey()}><Fingerprint />{bezig === 'passkey' ? t('passkeyBezig') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('passkeyKnop')}</button>
-        </>}
+          <button
+            type='button'
+            className='bevestig-toegang-info-pil'
+            aria-expanded={methodeInfoOpen}
+            aria-label={t('methodeInfoKnop')}
+            title={t('methodeInfoKnop')}
+            data-info-knop='methode'
+            onClick={() => setMethodeInfoOpen((v) => !v)}
+          >
+            <Info aria-hidden='true' />
+            <span>i</span>
+          </button>
+        </div>}
 
         {(weergave === 'totp' || weergave === 'herstelcode') && <form onSubmit={(e) => { e.preventDefault(); void metCode(weergave); }}>
-          <label htmlFor='bevestig-toegang-code'>{weergave === 'totp' ? t('totpLabel') : t('herstelLabel')}</label>
+          <label htmlFor='bevestig-toegang-code' className='bevestig-toegang-sr'>{weergave === 'totp' ? t('totpLabel') : t('herstelLabel')}</label>
           {weergave === 'totp'
             ? <input id='bevestig-toegang-code' ref={invoer} autoFocus inputMode='numeric' autoComplete='one-time-code' pattern='[0-9 ]*' maxLength={7} placeholder='123456' value={code}
               onChange={(e) => { const v = e.target.value.replace(/[^\d ]/g, ''); setCode(v); if (v.replace(/\D/g, '').length === 6 && !bezig && !pauze.actief) window.setTimeout(() => (e.target.form as HTMLFormElement | null)?.requestSubmit(), 0); }} />
@@ -502,7 +514,21 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
 
         {weergave === 'google' && <>
           {alleenGoogle && <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen}>{t('alleenGoogle')}</p>}
-          <button type='button' className='bevestig-toegang-primair' data-methode='google' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metGoogle()}><MethodeIcoon methode='google' maat={18} />{bezig === 'google' ? t('doorsturen') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('googleKnop')}</button>
+          <div className='bevestig-toegang-primair-rij' data-primair-rij='1'>
+            <button type='button' className='bevestig-toegang-primair' data-methode='google' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metGoogle()}><MethodeIcoon methode='google' maat={18} />{bezig === 'google' ? t('doorsturen') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('googleKnop')}</button>
+            <button
+              type='button'
+              className='bevestig-toegang-info-pil'
+              aria-expanded={methodeInfoOpen}
+              aria-label={t('methodeInfoKnop')}
+              title={t('methodeInfoKnop')}
+              data-info-knop='methode'
+              onClick={() => setMethodeInfoOpen((v) => !v)}
+            >
+              <Info aria-hidden='true' />
+              <span>i</span>
+            </button>
+          </div>
           <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen} data-google-hervat={opties.hervat?.actie ? 'automatisch' : 'herhalen'}>{opties.hervat?.actie ? t('googleUitleg') : t('googleUitlegHerhalen')}</p>
         </>}
 
@@ -511,7 +537,7 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
         </Suspense>}
 
         {weergave === 'codewoord' && <form onSubmit={(e) => { e.preventDefault(); void metCodewoord(); }}>
-          <label htmlFor='bevestig-toegang-codewoord'>{t('codewoordLabel')}</label>
+          <label htmlFor='bevestig-toegang-codewoord' className='bevestig-toegang-sr'>{t('codewoordLabel')}</label>
           <GeheimInvoer lang={lang} id='bevestig-toegang-codewoord' value={code} onChange={setCode} autoFocus />
           <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen}>{t('codewoordUitleg')}</p>
           <button type='submit' className='bevestig-toegang-primair' data-methode='codewoord' disabled={!!bezig || pauze.actief || code.trim().length < 4}><KeyRound />{pauze.actief && pauzeTekst ? pauzeTekst.knop : t('bevestigen')}</button>
@@ -554,7 +580,7 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
                 <li key={m}>
                   <button type='button' className='bevestig-toegang-alt-pil' data-methode={m} disabled={!!bezig} onClick={() => setWeergave(m)}>
                     <span className='bevestig-toegang-alt-icoon' data-methode={m} aria-hidden='true'>
-                      <MethodeIcoon methode={m} maat={16} />
+                      <MethodeIcoon methode={m} maat={15} />
                     </span>
                     <span>{t(k)}</span>
                   </button>
