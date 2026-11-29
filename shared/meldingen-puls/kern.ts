@@ -238,9 +238,17 @@ export function subdomeinMenselijkLabel(sub: MeldingSubdomein, lang: Taal): stri
   return lang === 'nl' ? paar[1] : paar[0];
 }
 
+const KANAAL_STANDAARD_MERK: Partial<Record<MeldingKanaal, string>> = {
+  github: 'github',
+  mail: 'gmail',
+  cloud: 'googledrive',
+  huis: 'homeassistant',
+  beveiliging: 'passkey',
+};
+
 export function kanaalVisueelAnker(kanaal: MeldingKanaal, lang: Taal): PulsVisueelAnker {
   const basis = KANAAL_ANKERS[kanaal] || KANAAL_ANKERS.app;
-  const merkSleutel = kanaal === 'github' ? 'github' : null;
+  const merkSleutel = KANAAL_STANDAARD_MERK[kanaal] ?? null;
   return {
     merkSleutel,
     icoon: basis.icoon,
@@ -1010,3 +1018,59 @@ export function registreerWeggekliktZonderOpenen(
     },
   };
 }
+
+export type PulsTypeFilterSleutel = MeldingKanaal | 'alle' | 'telegram' | 'uitrol';
+
+export type PulsTypeFilterDef = {
+  sleutel: PulsTypeFilterSleutel;
+  uk: string;
+  nl: string;
+  merkSleutel: string | null;
+  icoon: PulsIcoonSoort;
+  toon: PulsKleurToon;
+  stijl: 'github' | 'telegram' | 'gmail' | 'uitrol' | 'ai' | 'beveiliging' | 'systeem' | 'standaard';
+};
+
+export const PULS_TYPE_FILTERS: readonly PulsTypeFilterDef[] = [
+  { sleutel: 'alle', uk: 'Усі типи', nl: 'Alle soorten', merkSleutel: null, icoon: 'bel', toon: 'systeem', stijl: 'standaard' },
+  { sleutel: 'beveiliging', uk: 'Безпека', nl: 'Beveiliging', merkSleutel: 'passkey', icoon: 'schild-alarm', toon: 'gevaar', stijl: 'beveiliging' },
+  { sleutel: 'telegram', uk: 'Telegram', nl: 'Telegram', merkSleutel: 'telegram', icoon: 'schild-ok', toon: 'beveiliging', stijl: 'telegram' },
+  { sleutel: 'github', uk: 'GitHub', nl: 'GitHub', merkSleutel: 'github', icoon: 'code', toon: 'code', stijl: 'github' },
+  { sleutel: 'uitrol', uk: 'Оновлення', nl: 'Uitrol', merkSleutel: null, icoon: 'systeem', toon: 'besluit', stijl: 'uitrol' },
+  { sleutel: 'mail', uk: 'Пошта', nl: 'Post', merkSleutel: 'gmail', icoon: 'post', toon: 'post', stijl: 'gmail' },
+  { sleutel: 'ai', uk: 'ШІ-агенти', nl: 'AI-agenten', merkSleutel: 'gemini', icoon: 'ai', toon: 'ai', stijl: 'ai' },
+  { sleutel: 'systeem', uk: 'Система', nl: 'Systeem', merkSleutel: 'docker', icoon: 'systeem', toon: 'systeem', stijl: 'systeem' },
+  { sleutel: 'cloud', uk: 'Хмара й файли', nl: 'Cloud & bestanden', merkSleutel: 'googledrive', icoon: 'wolk', toon: 'wolk', stijl: 'standaard' },
+  { sleutel: 'mcp', uk: 'Пристрої й MCP', nl: 'Apparaten & MCP', merkSleutel: null, icoon: 'sleutel', toon: 'besluit', stijl: 'standaard' },
+  { sleutel: 'huis', uk: 'Розумний дім', nl: 'Slimme woning', merkSleutel: 'homeassistant', icoon: 'huis', toon: 'huis', stijl: 'standaard' },
+  { sleutel: 'pc_agent', uk: 'Вузол ПК', nl: 'Pc-knoop', merkSleutel: null, icoon: 'laptop', toon: 'systeem', stijl: 'standaard' },
+  { sleutel: 'extensie', uk: 'Розширення', nl: 'Extensie', merkSleutel: null, icoon: 'puzzel', toon: 'systeem', stijl: 'standaard' },
+  { sleutel: 'app', uk: 'Мій простір', nl: 'Mijn Ruimte', merkSleutel: null, icoon: 'bel', toon: 'systeem', stijl: 'standaard' },
+  { sleutel: 'pagina', uk: 'Сторінки', nl: 'Pagina’s', merkSleutel: null, icoon: 'bel', toon: 'systeem', stijl: 'standaard' },
+] as const;
+
+export function pasPulsTypeFilterToe(
+  g: Pick<MeldingEcosysteemGebeurtenis, 'kanaal' | 'bron' | 'titel' | 'bericht' | 'contextLabel' | 'subdomein'>,
+  filter: PulsTypeFilterSleutel,
+): boolean {
+  if (filter === 'alle') return true;
+  if (filter === 'telegram') {
+    const tekst = `${g.bron || ''} ${g.titel || ''} ${g.bericht || ''} ${g.contextLabel || ''}`.toLowerCase();
+    return tekst.includes('telegram') || tekst.includes('uitrolbot') || (g.bron || '').toLowerCase().startsWith('telegram');
+  }
+  if (filter === 'uitrol') {
+    const bronL = (g.bron || '').toLowerCase();
+    const tekst = `${bronL} ${g.titel || ''} ${g.contextLabel || ''}`.toLowerCase();
+    return (
+      bronL.includes('uitrol') ||
+      bronL.includes('release') ||
+      bronL.includes('deploy') ||
+      tekst.includes('випуск') ||
+      tekst.includes('розгортан') ||
+      tekst.includes('оновлен') ||
+      tekst.includes('uitrol')
+    );
+  }
+  return g.kanaal === filter;
+}
+

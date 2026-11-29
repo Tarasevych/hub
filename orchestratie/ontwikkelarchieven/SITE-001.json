@@ -420,6 +420,11 @@
       "pad": "backend/uitrol-telegram-uitleg.ts, backend/uitrol-telegram.ts, backend/uitrol-runs.ts, src/uitrol/TelegramArchief.tsx, src/uitrol/PakketActies.tsx, src/uitrol/Geschiedenis.tsx, src/uitrol/types.ts, shared/beheer-journaal.ts, tests/eenheid/site-001-snelheid.test.ts",
       "actie": "gewijzigd",
       "waarom": "Крок P47 (модель Gemini 4 Argon Low): реалізовано інтерактивний центр керування оновленнями та багатими публікаціями в Telegram-боті @Tarasevych_MijnRuimte_UitrolBot із блоком «Де результат» (Гілка та запит на злиття, Випуск на GitHub Releases, Архів установлення .tar.gz, Контрольна сума SHA-256, Пакет передачі -overdracht.zip), проміжними випусками, фотографіями «До і Після», меню вибору випусків із GitHub (/releases, ut:gh_haal:*), прийманням архіву .tar.gz у чаті бота з pakketVoorcontrole, режимами безпеки (volledig_beheer / alleen_publicatie), перевіркою Telegram user_id власника, автоматичним виходом із чужих чатів (leaveChat) та відображенням публікацій Telegram в Історії розгортань поруч із GitHub."
+    },
+    {
+      "pad": "shared/meldingen-puls/kern.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, tests/eenheid/site-001-snelheid.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P48 (модель Gemini 4 Argon Low): перероблено блок фільтрів у панелі сповіщень на тонкі кнопки-капсули заввишки 25 px (у стилі капсули завантаження .puls-laad-kapsel), згортану однорядкову панель за замовчуванням із капсулою-тригером активного виду (data-qa-id=puls-type-trekker), компактною капсулою сортування («За часом ▾») і капсулою «Очистити (N)» та розкривною палітрою всіх 15 видів/служб (PULS_TYPE_FILTERS) із автоматичним згортанням після обрання будь-якого фільтра (setTypeFilterOpen(false)) і брендовим оформленням з офіційними піктограмами <Merk> (зокрема стильова кнопка GitHub, Telegram, Gmail, ШІ, Оновлення)."
     }
   ],
   "risicoUitleg": [

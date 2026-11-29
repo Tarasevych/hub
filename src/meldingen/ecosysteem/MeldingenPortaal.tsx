@@ -22,6 +22,8 @@ import {
   BookOpen,
   CheckCheck,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ChevronsDownUp,
   ChevronsUpDown,
   Clock3,
@@ -47,9 +49,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  KANALEN,
   MELDING_KAPSEL_AFLEVERING_VLAG,
-  contextVoorSubdomein,
   kanaalLabel,
   klemVenster,
   maatVanModus,
@@ -69,13 +69,16 @@ import {
 } from '../../../shared/meldingen-ecosysteem';
 import type { MeldingType, TypeVoorkeur } from '../../../shared/melding-typen';
 import {
+  PULS_TYPE_FILTERS,
   bouwRustigOverzicht,
   bundelOorzaakKetens,
-  kanaalVisueelAnker,
+  pasPulsTypeFilterToe,
   subdomeinMenselijkLabel,
   uitstelKeuzeLabel,
   verrijkGebeurtenisVoorPuls,
   type PulsOorzaakKeten,
+  type PulsTypeFilterDef,
+  type PulsTypeFilterSleutel,
   type VoorwaardelijkUitstelSoort,
 } from '../../../shared/meldingen-puls/kern';
 import { canonicalNavigationUrl } from '../../canoniek-navigatie';
@@ -202,6 +205,8 @@ export function vindZichtbareBel(): DOMRect | null {
 
 type StatusFilter = 'actief' | 'nieuw' | 'uitgesteld' | 'opgelost' | 'archief' | 'alle';
 
+export { PULS_TYPE_FILTERS, pasPulsTypeFilterToe, type PulsTypeFilterDef, type PulsTypeFilterSleutel };
+
 type OngedaanMakenStaat = {
   id: string;
   tekst: string;
@@ -280,7 +285,6 @@ export default function MeldingenPortaal({
   onOpenVensterModus,
 }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
-  const ctx = useMemo(() => contextVoorSubdomein(subdomeinNu, ruimte), [subdomeinNu, ruimte]);
 
   const [geo, setGeo] = useState<VensterGeometrie>(() => {
     const scherm = leesScherm();
@@ -301,8 +305,9 @@ export default function MeldingenPortaal({
   const [schermBreedte, setSchermBreedte] = useState<number>(() => leesScherm().breedte);
   const [zoek, setZoek] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [typeFilterOpen, setTypeFilterOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('actief');
-  const [kanaalFilter, setKanaalFilter] = useState<MeldingKanaal | 'alle'>('alle');
+  const [kanaalFilter, setKanaalFilter] = useState<PulsTypeFilterSleutel>('alle');
   const [sorteerVolgorde, setSorteerVolgorde] = useState<'tijd' | 'focus' | 'kanaal'>('tijd');
   const [gelezenInSessieIds, setGelezenInSessieIds] = useState<Set<string>>(() => new Set());
   const [handmatigOngelezenIds, setHandmatigOngelezenIds] = useState<Set<string>>(() => new Set());
@@ -631,7 +636,7 @@ export default function MeldingenPortaal({
       window.removeEventListener('resize', meetAlles);
       obs?.disconnect();
     };
-  }, [open, isMobielLangscroll, toonVoorkeuren, filterOpen, zoek, statusFilter, kanaalFilter, stroom.length, geo.hoogte, geo.modus, werkScrollStaatBij]);
+  }, [open, isMobielLangscroll, toonVoorkeuren, filterOpen, typeFilterOpen, zoek, statusFilter, kanaalFilter, stroom.length, geo.hoogte, geo.modus, werkScrollStaatBij]);
 
   const springSchuifNaarClientY = useCallback(
     (clientY: number) => {
@@ -1000,7 +1005,7 @@ export default function MeldingenPortaal({
       } else if (statusFilter !== 'alle' && g.status !== statusFilter) {
         return false;
       }
-      if (kanaalFilter !== 'alle' && g.kanaal !== kanaalFilter) return false;
+      if (kanaalFilter !== 'alle' && !pasPulsTypeFilterToe(g, kanaalFilter)) return false;
       if (alleenDitSubdomein && g.subdomein !== subdomeinNu) return false;
       if (q) {
         const hay = `${g.titel} ${g.bericht} ${g.contextLabel} ${g.subdomein} ${g.bron}`.toLowerCase();
@@ -1068,20 +1073,31 @@ export default function MeldingenPortaal({
     let nieuw = 0;
     let kritiek = 0;
     let uitgesteld = 0;
+    let actiefTotaal = 0;
     const perKanaal: Partial<Record<MeldingKanaal, number>> = {};
+    const perType: Partial<Record<PulsTypeFilterSleutel, number>> = {};
     const gelezenVoorOpruimen: MeldingEcosysteemGebeurtenis[] = [];
     for (const g of stroom) {
       if (g.status === 'nieuw') nieuw += 1;
       if (g.status === 'nieuw' && g.prioriteit === 'kritiek') kritiek += 1;
       if (g.status === 'uitgesteld') uitgesteld += 1;
       if (g.status !== 'archief' && g.status !== 'opgelost') {
+        actiefTotaal += 1;
         perKanaal[g.kanaal] = (perKanaal[g.kanaal] || 0) + 1;
+        perType[g.kanaal] = (perType[g.kanaal] || 0) + 1;
+        if (pasPulsTypeFilterToe(g, 'telegram')) {
+          perType.telegram = (perType.telegram || 0) + 1;
+        }
+        if (pasPulsTypeFilterToe(g, 'uitrol')) {
+          perType.uitrol = (perType.uitrol || 0) + 1;
+        }
       }
       if (g.status === 'gelezen') {
         gelezenVoorOpruimen.push(g);
       }
     }
-    return { nieuw, kritiek, uitgesteld, totaal: stroom.length, perKanaal, gelezenVoorOpruimen };
+    perType.alle = actiefTotaal;
+    return { nieuw, kritiek, uitgesteld, totaal: stroom.length, actiefTotaal, perKanaal, perType, gelezenVoorOpruimen };
   }, [stroom]);
 
   const isBreed =
@@ -1641,91 +1657,169 @@ export default function MeldingenPortaal({
                 />
               </div>
 
-              {/* Наочна смуга швидких вкладок за типом сповіщення, сортуванням та розумним очищенням прочитаних */}
-              <div className='puls-type-sorteer-rij' data-qa-id='puls-type-sorteer-rij'>
-                <div className='puls-type-tabs' role='group' aria-label={t('Фільтр за типом сповіщення', 'Filter op meldingssoort')}>
-                  <button
-                    type='button'
-                    className={`mel-kanaal-chip puls-chip puls-type-tab${kanaalFilter === 'alle' ? ' is-actief' : ''}`}
-                    data-qa-id='puls-type-tab-alle'
-                    onClick={() => setKanaalFilter('alle')}
-                  >
-                    <Layers aria-hidden='true' />
-                    <span>{t('Усі типи', 'Alle soorten')}</span>
-                  </button>
-
-                  {(['beveiliging', 'mail', 'ai', 'systeem', 'cloud', 'github', 'mcp'] as const)
-                    .filter((k) => k === kanaalFilter || k === 'beveiliging' || k === 'mail' || k === 'ai' || k === 'systeem' || (tellers.perKanaal[k] || 0) > 0)
-                    .map((k) => {
-                      const ka = kanaalVisueelAnker(k, lang);
-                      const aantal = tellers.perKanaal[k] || 0;
-                      const kortLabel: Record<string, [string, string]> = {
-                        beveiliging: ['Безпека', 'Beveiliging'],
-                        mail: ['Пошта', 'Post'],
-                        ai: ['ШІ', 'AI'],
-                        systeem: ['Система', 'Systeem'],
-                        cloud: ['Хмара', 'Cloud'],
-                        github: ['GitHub', 'GitHub'],
-                        mcp: ['Пристрої', 'Apparaten'],
-                      };
-                      const naam = kortLabel[k] ? (lang === 'nl' ? kortLabel[k][1] : kortLabel[k][0]) : kanaalLabel(k, lang);
-                      return (
-                        <button
-                          key={k}
-                          type='button'
-                          className={`mel-kanaal-chip puls-chip puls-type-tab is-toon-${ka.toon}${kanaalFilter === k ? ' is-actief' : ''}`}
-                          data-qa-id={`puls-type-tab-${k}`}
-                          onClick={() => setKanaalFilter((cur) => (cur === k ? 'alle' : k))}
-                        >
-                          {ka.merkSleutel ? <Merk merk={ka.merkSleutel} naam={ka.label} maat={13} vorm='rond' /> : <PulsIcoon soort={ka.icoon} />}
-                          <span>{naam}</span>
-                          {aantal > 0 && <b className='puls-type-tab-teller'>{aantal}</b>}
-                        </button>
-                      );
-                    })}
-                </div>
-
-                <div className='puls-sorteer-en-ruim'>
-                  <select
-                    className='mel-kanaal-select puls-sorteer-select'
-                    data-qa-id='puls-sorteer-select'
-                    aria-label={t('Порядок сортування сповіщень', 'Sorteervolgorde van meldingen')}
-                    value={sorteerVolgorde}
-                    onChange={(e) => setSorteerVolgorde(e.target.value as 'tijd' | 'focus' | 'kanaal')}
-                  >
-                    <option value='tijd'>{t('За часом (нові)', 'Op tijd (nieuwste)')}</option>
-                    <option value='focus'>{t('Непрочитані й важливі', 'Ongelezen en prioriteit')}</option>
-                    <option value='kanaal'>{t('За типом служби', 'Op dienstsoort')}</option>
-                  </select>
-
-                  {tellers.gelezenVoorOpruimen.length > 0 && statusFilter !== 'archief' && statusFilter !== 'opgelost' && (
-                    <button
-                      type='button'
-                      className='mel-kanaal-chip puls-ruim-gelezen-knop'
-                      data-qa-id='puls-ruim-gelezen-op'
-                      title={t(
-                        `Розумне очищення: перенести вже переглянуті сповіщення (${tellers.gelezenVoorOpruimen.length}) в архів`,
-                        `Slim opruimen: reeds bekeken meldingen (${tellers.gelezenVoorOpruimen.length}) naar het archief verplaatsen`,
-                      )}
-                      onClick={() => {
-                        const teArchiveren = tellers.gelezenVoorOpruimen;
-                        setGelezenInSessieIds(new Set());
-                        void registreerActieMetOngedaan(
-                          teArchiveren,
-                          'archief',
-                          t(
-                            `Очищено переглянуті сповіщення в архів (${teArchiveren.length})`,
-                            `Gelezen meldingen opgeruimd naar archief (${teArchiveren.length})`,
-                          ),
-                        );
-                      }}
+              {/* Компактна однорядкова смуга керування типом, сортуванням та очищенням прочитаних + згортана палітра всіх типів */}
+              {(() => {
+                const actiefTypeDef = PULS_TYPE_FILTERS.find((item) => item.sleutel === kanaalFilter) ?? PULS_TYPE_FILTERS[0];
+                const actiefTypeNaam = lang === 'nl' ? actiefTypeDef.nl : actiefTypeDef.uk;
+                const actiefTypeAantal = kanaalFilter === 'alle' ? tellers.actiefTotaal : (tellers.perType[kanaalFilter] || 0);
+                const aantalActieveSoorten = PULS_TYPE_FILTERS.filter((item) => item.sleutel !== 'alle' && (tellers.perType[item.sleutel] || 0) > 0).length;
+                return (
+                  <>
+                    <div
+                      className={`puls-type-sorteer-rij is-kapsel-balk${typeFilterOpen ? ' is-open' : ' is-ingeklapt'}`}
+                      data-qa-id='puls-type-sorteer-rij'
+                      data-type-lade-open={typeFilterOpen ? 'ja' : 'nee'}
                     >
-                      <Archive aria-hidden='true' />
-                      <span>{t(`Очистити прочитані (${tellers.gelezenVoorOpruimen.length})`, `Gelezen opruimen (${tellers.gelezenVoorOpruimen.length})`)}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+                      <button
+                        type='button'
+                        className={`mel-kanaal-chip puls-chip puls-type-tab puls-type-trekker is-stijl-${actiefTypeDef.stijl} is-toon-${actiefTypeDef.toon}${kanaalFilter !== 'alle' ? ' is-actief' : ''}${typeFilterOpen ? ' is-open' : ''}`}
+                        data-qa-id='puls-type-trekker'
+                        data-actief-type={kanaalFilter}
+                        data-kanaal-stijl={actiefTypeDef.stijl}
+                        aria-expanded={typeFilterOpen}
+                        title={
+                          typeFilterOpen
+                            ? t('Згорнути список видів сповіщень', 'Soortenlijst inklappen')
+                            : t('Розгорнути фільтр за видом і службою сповіщень', 'Filter op meldingssoort en dienst uitklappen')
+                        }
+                        onClick={() => setTypeFilterOpen((v) => !v)}
+                      >
+                        {actiefTypeDef.sleutel === 'alle' ? (
+                          <Layers aria-hidden='true' />
+                        ) : actiefTypeDef.merkSleutel ? (
+                          <Merk merk={actiefTypeDef.merkSleutel} naam={actiefTypeNaam} maat={13} vorm='rond' />
+                        ) : (
+                          <PulsIcoon soort={actiefTypeDef.icoon} />
+                        )}
+                        <span className='puls-type-trekker-tekst'>{actiefTypeNaam}</span>
+                        {kanaalFilter !== 'alle' ? (
+                          <b className='puls-type-tab-teller'>{actiefTypeAantal}</b>
+                        ) : aantalActieveSoorten > 0 ? (
+                          <b className='puls-type-tab-teller is-subtiel'>{aantalActieveSoorten}</b>
+                        ) : null}
+                        {typeFilterOpen ? <ChevronUp className='puls-type-pijl' aria-hidden='true' /> : <ChevronDown className='puls-type-pijl' aria-hidden='true' />}
+                      </button>
+
+                      {kanaalFilter !== 'alle' && !typeFilterOpen && (
+                        <button
+                          type='button'
+                          className='mel-kanaal-chip puls-chip puls-type-tab puls-type-wis-knop'
+                          data-qa-id='puls-type-wis'
+                          title={t('Скинути фільтр виду (показати всі типи)', 'Soortfilter wissen (alle soorten tonen)')}
+                          onClick={() => setKanaalFilter('alle')}
+                        >
+                          <X aria-hidden='true' />
+                        </button>
+                      )}
+
+                      <div className='puls-sorteer-en-ruim'>
+                        <select
+                          className='mel-kanaal-select puls-sorteer-select'
+                          data-qa-id='puls-sorteer-select'
+                          aria-label={t('Порядок сортування сповіщень', 'Sorteervolgorde van meldingen')}
+                          value={sorteerVolgorde}
+                          onChange={(e) => setSorteerVolgorde(e.target.value as 'tijd' | 'focus' | 'kanaal')}
+                        >
+                          <option value='tijd'>{t('За часом ▾', 'Op tijd ▾')}</option>
+                          <option value='focus'>{t('Важливі ▾', 'Prioriteit ▾')}</option>
+                          <option value='kanaal'>{t('За службою ▾', 'Op dienst ▾')}</option>
+                        </select>
+
+                        {tellers.gelezenVoorOpruimen.length > 0 && statusFilter !== 'archief' && statusFilter !== 'opgelost' && (
+                          <button
+                            type='button'
+                            className='mel-kanaal-chip puls-ruim-gelezen-knop'
+                            data-qa-id='puls-ruim-gelezen-op'
+                            title={t(
+                              `Розумне очищення: перенести вже переглянуті сповіщення (${tellers.gelezenVoorOpruimen.length}) в архів`,
+                              `Slim opruimen: reeds bekeken meldingen (${tellers.gelezenVoorOpruimen.length}) naar het archief verplaatsen`,
+                            )}
+                            onClick={() => {
+                              const teArchiveren = tellers.gelezenVoorOpruimen;
+                              setGelezenInSessieIds(new Set());
+                              void registreerActieMetOngedaan(
+                                teArchiveren,
+                                'archief',
+                                t(
+                                  `Очищено переглянуті сповіщення в архів (${teArchiveren.length})`,
+                                  `Gelezen meldingen opgeruimd naar archief (${teArchiveren.length})`,
+                                ),
+                              );
+                            }}
+                          >
+                            <Archive aria-hidden='true' />
+                            <span>
+                              {t(
+                                `Очистити (${tellers.gelezenVoorOpruimen.length})`,
+                                `Opruimen (${tellers.gelezenVoorOpruimen.length})`,
+                              )}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {typeFilterOpen && (
+                      <div
+                        className='puls-type-lade'
+                        data-qa-id='puls-type-lade'
+                        role='group'
+                        aria-label={t('Вибір виду або служби сповіщень', 'Keuze van meldingssoort of dienst')}
+                      >
+                        <div className='puls-type-lade-kop'>
+                          <span>
+                            {t(
+                              'Оберіть вид або службу (панель автоматично згорнеться):',
+                              'Kies een soort of dienst (paneel klapt automatisch in):',
+                            )}
+                          </span>
+                          <button
+                            type='button'
+                            className='puls-type-lade-sluit'
+                            data-qa-id='puls-type-lade-sluit'
+                            onClick={() => setTypeFilterOpen(false)}
+                          >
+                            <ChevronUp aria-hidden='true' />
+                            <span>{t('Згорнути', 'Inklappen')}</span>
+                          </button>
+                        </div>
+
+                        <div className='puls-type-tabs' role='group' aria-label={t('Фільтр за типом сповіщення', 'Filter op meldingssoort')}>
+                          {PULS_TYPE_FILTERS.map((item) => {
+                            const aantal = item.sleutel === 'alle' ? tellers.actiefTotaal : (tellers.perType[item.sleutel] || 0);
+                            const naam = lang === 'nl' ? item.nl : item.uk;
+                            const isActief = kanaalFilter === item.sleutel;
+                            return (
+                              <button
+                                key={item.sleutel}
+                                type='button'
+                                className={`mel-kanaal-chip puls-chip puls-type-tab is-stijl-${item.stijl} is-toon-${item.toon}${isActief ? ' is-actief' : ''}${aantal === 0 && item.sleutel !== 'alle' ? ' is-nul' : ''}`}
+                                data-qa-id={`puls-type-tab-${item.sleutel}`}
+                                data-kanaal-stijl={item.stijl}
+                                aria-pressed={isActief}
+                                onClick={() => {
+                                  setKanaalFilter((cur) => (item.sleutel === 'alle' ? 'alle' : cur === item.sleutel ? 'alle' : item.sleutel));
+                                  setTypeFilterOpen(false);
+                                }}
+                              >
+                                {item.sleutel === 'alle' ? (
+                                  <Layers aria-hidden='true' />
+                                ) : item.merkSleutel ? (
+                                  <Merk merk={item.merkSleutel} naam={naam} maat={13} vorm='rond' />
+                                ) : (
+                                  <PulsIcoon soort={item.icoon} />
+                                )}
+                                <span>{naam}</span>
+                                {(aantal > 0 || item.sleutel === 'alle') && <b className='puls-type-tab-teller'>{aantal}</b>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {!filterOpen && alleenDitSubdomein && (
                 <div className='puls-actieve-filters'>
@@ -1773,7 +1867,7 @@ export default function MeldingenPortaal({
                 <div className='mel-kanaal-chips puls-kanaal-chips'>
                   <button
                     type='button'
-                    className={`mel-kanaal-chip puls-chip${alleenDitSubdomein ? ' is-actief' : ''}`}
+                    className={`mel-kanaal-chip puls-chip puls-type-tab${alleenDitSubdomein ? ' is-actief' : ''}`}
                     onClick={() => setAlleenDitSubdomein((v) => !v)}
                   >
                     <Sparkles aria-hidden='true' />
@@ -1784,43 +1878,32 @@ export default function MeldingenPortaal({
                     </span>
                   </button>
 
-                  <button
-                    type='button'
-                    className={`mel-kanaal-chip puls-chip${kanaalFilter === 'alle' ? ' is-actief' : ''}`}
-                    onClick={() => setKanaalFilter('alle')}
-                  >
-                    <Layers aria-hidden='true' />
-                    <span>{t('Усі канали', 'Alle kanalen')}</span>
-                  </button>
-
-                  {ctx.snelFilters.map((k) => {
-                    const ka = kanaalVisueelAnker(k, lang);
+                  {PULS_TYPE_FILTERS.map((item) => {
+                    const naam = lang === 'nl' ? item.nl : item.uk;
+                    const aantal = item.sleutel === 'alle' ? tellers.actiefTotaal : (tellers.perType[item.sleutel] || 0);
                     return (
                       <button
-                        key={k}
+                        key={item.sleutel}
                         type='button'
-                        className={`mel-kanaal-chip puls-chip is-toon-${ka.toon}${kanaalFilter === k ? ' is-actief' : ''}`}
-                        onClick={() => setKanaalFilter((cur) => (cur === k ? 'alle' : k))}
+                        className={`mel-kanaal-chip puls-chip puls-type-tab is-stijl-${item.stijl} is-toon-${item.toon}${kanaalFilter === item.sleutel ? ' is-actief' : ''}`}
+                        data-kanaal-stijl={item.stijl}
+                        onClick={() => {
+                          setKanaalFilter((cur) => (item.sleutel === 'alle' ? 'alle' : cur === item.sleutel ? 'alle' : item.sleutel));
+                          setTypeFilterOpen(false);
+                        }}
                       >
-                        {ka.merkSleutel ? <Merk merk={ka.merkSleutel} naam={ka.label} maat={13} vorm='rond' /> : <PulsIcoon soort={ka.icoon} />}
-                        <span>{kanaalLabel(k, lang)}</span>
+                        {item.sleutel === 'alle' ? (
+                          <Layers aria-hidden='true' />
+                        ) : item.merkSleutel ? (
+                          <Merk merk={item.merkSleutel} naam={naam} maat={13} vorm='rond' />
+                        ) : (
+                          <PulsIcoon soort={item.icoon} />
+                        )}
+                        <span>{naam}</span>
+                        {aantal > 0 && <b className='puls-type-tab-teller'>{aantal}</b>}
                       </button>
                     );
                   })}
-
-                  <select
-                    className='mel-kanaal-select'
-                    aria-label={t('Обрати будь-який канал', 'Kies willekeurig kanaal')}
-                    value={kanaalFilter}
-                    onChange={(e) => setKanaalFilter(e.target.value as MeldingKanaal | 'alle')}
-                  >
-                    <option value='alle'>{t('Інший канал…', 'Ander kanaal…')}</option>
-                    {KANALEN.map((k) => (
-                      <option key={k} value={k}>
-                        {kanaalLabel(k, lang)}
-                      </option>
-                    ))}
-                  </select>
                 </div>
               </div>
             </div>

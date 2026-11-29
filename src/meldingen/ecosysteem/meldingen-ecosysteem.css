@@ -3801,14 +3801,19 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 /* ============================================================================
-   SITE-001 (Крок P33): Наочна смуга вкладок за типом сповіщення, сортування,
-   розумне очищення прочитаних, жива капсула завантаження та сірі неактуальні
-   кнопки дій із поясненням причини при натисканні.
+   SITE-001 (Крок P33 + Крок P48): Тонка капсульна смуга фільтрів сповіщень
+   (заввишки 25 px, у стилі капсули завантаження .puls-laad-kapsel), згортана
+   палітра всіх видів/служб сповіщень з автозгортанням після вибору, брендові
+   стилі кнопок (зокрема стильова кнопка GitHub з офіційним логотипом <Merk>,
+   Telegram, Пошта/Gmail, ШІ, Оновлення), компактна капсула сортування без
+   розтягування на 100% екрана та висока специфічність (0,4,0)+ проти
+   глобальних мобільних правил min-height: 44px із src/ontwerp/mobiel.css.
    ============================================================================ */
 
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-type-sorteer-rij,
 .puls-type-sorteer-rij {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 5px;
@@ -3827,83 +3832,274 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   flex: 1 1 auto;
 }
 
+/* Тонкі витончені кнопки-капсули фільтрів (25 px, як боксик завантаження .puls-laad-kapsel) */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab,
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-chip,
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-actief-filter-pil,
 .puls-type-tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  height: 26px;
+  justify-content: center;
+  gap: 4.5px;
+  min-height: 25px;
+  height: 25px;
+  max-height: 25px;
+  width: auto;
   padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
   border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
+  background: color-mix(in srgb, var(--panel) 88%, var(--surface));
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 640;
+  line-height: 1;
+  white-space: nowrap;
   flex: 0 0 auto;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
 }
 
-.puls-type-tab > svg {
-  width: 13px;
-  height: 13px;
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab:hover,
+.puls-type-tab:hover {
+  border-color: color-mix(in srgb, var(--mel-accent, var(--accent)) 45%, var(--line));
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 10%, var(--panel));
+}
+
+.puls-type-tab > svg,
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab > svg {
+  width: 12.5px;
+  height: 12.5px;
   flex: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab.is-nul {
+  opacity: 0.68;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab.is-actief,
+.puls-type-tab.is-actief {
+  border-color: color-mix(in srgb, var(--mel-accent, var(--accent)) 55%, var(--line));
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 15%, var(--panel));
+  color: var(--text);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--mel-accent, var(--accent)) 18%, transparent);
+}
+
+/* Головна компактна капсула-тригер вибору типу/служби у згорнутій однорядковій панелі */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab.puls-type-trekker,
+.puls-type-trekker {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 168px;
+  padding: 0 8px 0 9px;
+  border-color: color-mix(in srgb, var(--mel-accent, var(--accent)) 36%, var(--line));
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 9%, var(--panel));
+}
+
+.puls-type-trekker-tekst {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.puls-type-pijl {
+  width: 12px;
+  height: 12px;
+  opacity: 0.78;
+  flex: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab.puls-type-wis-knop {
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+  color: var(--muted);
+}
+
+/* Фірмовий стиль кнопки-капсули GitHub з офіційною піктограмою <Merk merk="github"> */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="github"],
+.puls-type-tab[data-kanaal-stijl="github"] {
+  border-color: color-mix(in srgb, var(--text) 34%, var(--line));
+  background: color-mix(in srgb, var(--text) 10%, var(--panel));
+  color: var(--text);
+  font-weight: 700;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="github"]:hover,
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="github"].is-actief {
+  border-color: color-mix(in srgb, var(--text) 62%, var(--accent));
+  background: color-mix(in srgb, var(--text) 16%, var(--panel));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--shadow) 38%, transparent);
+}
+
+/* Фірмовий стиль кнопки-капсули Telegram з офіційною піктограмою <Merk merk="telegram"> */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="telegram"],
+.puls-type-tab[data-kanaal-stijl="telegram"] {
+  border-color: color-mix(in srgb, var(--info, var(--accent)) 42%, var(--line));
+  background: color-mix(in srgb, var(--info, var(--accent)) 10%, var(--panel));
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="telegram"].is-actief {
+  border-color: color-mix(in srgb, var(--info, var(--accent)) 68%, var(--line));
+  background: color-mix(in srgb, var(--info, var(--accent)) 18%, var(--panel));
+}
+
+/* Фірмовий стиль кнопки-капсули Пошти / Gmail та Оновлень */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="gmail"] {
+  border-color: color-mix(in srgb, var(--staat-fout, var(--danger)) 32%, var(--line));
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="uitrol"] {
+  border-color: color-mix(in srgb, var(--staat-goed) 38%, var(--line));
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="beveiliging"] {
+  border-color: color-mix(in srgb, var(--staat-let) 38%, var(--line));
 }
 
 .puls-type-tab-teller {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4.5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 18%, var(--surface));
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 20%, var(--surface));
   color: var(--text);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   line-height: 1;
 }
 
-.puls-sorteer-en-ruim {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
+.puls-type-tab-teller.is-subtiel {
+  background: color-mix(in srgb, var(--muted) 18%, var(--surface));
+  color: var(--muted);
 }
 
-.puls-sorteer-select {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11px;
+/* Розкривна компактна палітра всіх видів і служб сповіщень (автоматично згортається після вибору) */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-type-lade,
+.puls-type-lade {
+  display: grid;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--mel-accent, var(--accent)) 30%, var(--line));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--panel) 94%, var(--surface));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--shadow) 32%, transparent);
+}
+
+.puls-type-lade-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
   font-weight: 600;
-  background: var(--panel);
   color: var(--muted);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-type-lade .puls-type-lade-sluit,
+.puls-type-lade-sluit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 20px;
+  height: 20px;
+  width: auto;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
   cursor: pointer;
 }
 
+.puls-type-lade-sluit > svg {
+  width: 11px;
+  height: 11px;
+}
+
+.puls-sorteer-en-ruim {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* Тонка капсула сортування (25 px, ширина за вмістом замість 100% на смартфоні) */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-sorteer-en-ruim select.puls-sorteer-select,
+.mel-ecosysteem-portaal.puls-portaal .mel-filters select.mel-kanaal-select,
+.puls-sorteer-select {
+  width: auto;
+  max-width: 122px;
+  min-height: 25px;
+  height: 25px;
+  max-height: 25px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 640;
+  line-height: 1;
+  background: color-mix(in srgb, var(--panel) 88%, var(--surface));
+  color: var(--muted);
+  cursor: pointer;
+  flex: 0 1 auto;
+}
+
+/* Тонка капсула «Очистити (N)» у тому самому рядку (25 px) */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-sorteer-en-ruim .puls-ruim-gelezen-knop,
 .puls-ruim-gelezen-knop {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  min-height: 26px;
-  padding: 0 10px;
+  gap: 4px;
+  width: auto;
+  height: 25px;
+  min-height: 25px;
+  max-height: 25px;
+  padding: 0 8.5px;
+  border: 1px solid color-mix(in srgb, var(--staat-goed) 42%, var(--line));
   border-radius: 999px;
-  border-color: color-mix(in srgb, var(--staat-goed) 42%, var(--line));
-  background: color-mix(in srgb, var(--staat-goed) 12%, var(--panel));
+  background: color-mix(in srgb, var(--staat-goed) 11%, var(--panel));
   color: var(--text);
   font-size: 11px;
   font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .puls-ruim-gelezen-knop > svg {
-  width: 12.5px;
-  height: 12.5px;
+  width: 11.5px;
+  height: 11.5px;
   color: var(--staat-goed);
   flex: none;
 }
 
 .puls-ruim-gelezen-knop:hover {
   background: color-mix(in srgb, var(--staat-goed) 20%, var(--panel));
+}
+
+/* Тонка капсульна кнопка «Згорнути N виконаних» у блоці Спокійного зведення */
+.mel-ecosysteem-portaal.puls-portaal .puls-rustig-overzicht .mel-knop.puls-knop-overzicht,
+.mel-ecosysteem-portaal.puls-portaal .puls-stilte-suggestie .mel-knop {
+  min-height: 25px;
+  height: 25px;
+  max-height: 26px;
+  width: auto;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
 }
 
 /* Верхня компактна капсула завантаження всередині панелі сповіщень */
@@ -3917,20 +4113,21 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 27px;
-  padding: 3px 12px;
+  min-height: 25px;
+  height: 25px;
+  padding: 0 11px;
   border: 1px solid color-mix(in srgb, var(--mel-accent, var(--accent)) 38%, var(--line));
   border-radius: 999px;
   background: color-mix(in srgb, var(--mel-accent, var(--accent)) 12%, var(--panel));
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 650;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 35%, transparent);
 }
 
 .puls-laad-kapsel > svg {
-  width: 13px;
-  height: 13px;
+  width: 12.5px;
+  height: 12.5px;
   color: var(--mel-accent, var(--accent));
   flex: none;
 }
@@ -3970,5 +4167,6 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   color: var(--staat-let);
   flex: none;
 }
+
 
 

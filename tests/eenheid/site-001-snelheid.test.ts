@@ -975,6 +975,53 @@ export async function main(): Promise<number> {
       && tgArchiefTsx.includes('data-ut-tg-voorbeeld-kaart')
       && pakketActiesTsx.includes('data-ut-tg-publiceer-run')
       && geschiedenisTsx.includes('data-ut-telegram-merk'));
+
+    const { PULS_TYPE_FILTERS, pasPulsTypeFilterToe } = await import('../../shared/meldingen-puls/kern');
+    const proefTgGeb = {
+      kanaal: 'beveiliging' as const,
+      bron: 'telegram.aanmelden',
+      titel: 'Підтвердження входу через Telegram',
+      bericht: '',
+      contextLabel: 'Telegram',
+      subdomein: 'id' as const,
+    };
+    const proefUitrolGeb = {
+      kanaal: 'systeem' as const,
+      bron: 'uitrol.github',
+      titel: 'Випуск 20261129-152155 готовий до схвалення',
+      bericht: '',
+      contextLabel: 'Система',
+      subdomein: 'admin' as const,
+    };
+    const proefGhGeb = {
+      kanaal: 'github' as const,
+      bron: 'github.release',
+      titel: 'GitHub Release 20261129-152155',
+      bericht: '',
+      contextLabel: 'GitHub',
+      subdomein: 'github' as const,
+    };
+
+    check('Тонкі капсульні кнопки фільтрів сповіщень (25 px), згортана палітра всіх 15 видів/служб з автозгортанням при виборі та брендове оформлення кнопок GitHub/Telegram/Gmail (MeldingenPortaal.tsx / meldingen-ecosysteem.css / shared/meldingen-puls/kern.ts): 1) за замовчуванням панель фільтрів згорнута в один тонкий рядок (typeFilterOpen=false, data-type-lade-open, data-qa-id="puls-type-trekker") із компактною капсулою сортування (width: auto; max-width: 122px; min-height: 25px) та капсулою очищення прочитаних (height: 25px); 2) розкривна палітра PULS_TYPE_FILTERS (15 видів і служб: alle, beveiliging, telegram, github, uitrol, mail, ai, systeem, cloud, mcp, huis, pc_agent, extensie, app, pagina) використовує офіційні логотипи <Merk> (github, telegram, gmail, gemini, docker, googledrive, homeassistant, passkey) та автоматично згортається після вибору будь-якого фільтра (setTypeFilterOpen(false)); 3) селектори підвищеної специфічності (.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab) захищають кнопки-капсули та кнопку Спокійного зведення (.puls-knop-overzicht) від роздування до 44 px на мобільному екрані',
+      PULS_TYPE_FILTERS.length === 15
+      && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'github' && f.merkSleutel === 'github' && f.stijl === 'github')
+      && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'telegram' && f.merkSleutel === 'telegram' && f.stijl === 'telegram')
+      && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'uitrol' && f.stijl === 'uitrol')
+      && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'mail' && f.merkSleutel === 'gmail' && f.stijl === 'gmail')
+      && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'huis' && f.merkSleutel === 'homeassistant')
+      && pasPulsTypeFilterToe(proefTgGeb, 'telegram') === true
+      && pasPulsTypeFilterToe(proefTgGeb, 'github') === false
+      && pasPulsTypeFilterToe(proefUitrolGeb, 'uitrol') === true
+      && pasPulsTypeFilterToe(proefGhGeb, 'github') === true
+      && portaalTsx.includes('const [typeFilterOpen, setTypeFilterOpen] = useState(false);')
+      && portaalTsx.includes("data-qa-id='puls-type-trekker'")
+      && portaalTsx.includes("data-qa-id='puls-type-lade'")
+      && portaalTsx.includes('setTypeFilterOpen(false);')
+      && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab,')
+      && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="github"],')
+      && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab[data-kanaal-stijl="telegram"],')
+      && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .mel-filters .puls-sorteer-en-ruim select.puls-sorteer-select,')
+      && ecoCss.includes('.mel-ecosysteem-portaal.puls-portaal .puls-rustig-overzicht .mel-knop.puls-knop-overzicht,'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
