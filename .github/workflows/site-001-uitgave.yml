@@ -1,9 +1,9 @@
 name: 'SITE-001 · Випуск готовності сайту «Мій простір» за всіма 25 пунктами, мовного очищення та 16 сторожів'
 
 # Ніколи не встановлює пакунок на живий сервер автоматично. Перед оприлюдненням звіряє живу встановлену основу на сервері
-# (20261127-172549 @ c375e52920248d538dbda1f15f643cfeb8229695), правила координації 1.8.0 (B-027 / VLAG-001), облік BIJDRAGE-001
-# усіх трьох моделей ШІ (Claude Opus 5.5 (High) через Antigravity Google, Gemini 4 Carbon High від Google Antigravity та
-# Gemini 4 Argon High від Google Antigravity), сторож бази сповіщень MELDINGEN-REGISTER-001, типи клієнта й сервера,
+# (20261129-101535 @ 3fa7642b5df4eed72b9bf74f20acd2dc173abc93), правила координації 1.8.0 (B-027 / VLAG-001), облік BIJDRAGE-001
+# усіх моделей ШІ (Claude Opus 5.5 (High) через Antigravity Google, Gemini 4 Carbon High від Google Antigravity,
+# Gemini 4 Argon High та Gemini 4 Argon Low від Google Antigravity), сторож бази сповіщень MELDINGEN-REGISTER-001, типи клієнта й сервера,
 # статичні сторожі, TRACE-001, 12 стендів «Плюща» на Node 24, 20 хмарних випробувань, подвійний прогін усіх міграцій 0001..0342
 # на PostgreSQL із трьома ролями, усі 16 нових тестів-сторожів SITE-001 та ключові регресійні випробування, повне складання
 # з CRX3 0.9.7, pakketVoorcontrole і перевірку root TRACE-001.

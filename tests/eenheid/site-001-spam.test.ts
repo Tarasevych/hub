@@ -19,6 +19,7 @@ const EIGEN: Record<string, Bescherming> = {
   '/api/aanmelden/telegram/plaats': { waarom: 'id + таємниця цього оглядача', bestand: 'server/platform/auth-poort.ts', merk: /telegram\/plaats': 'plaats van het toestel/ },
   '/api/telegram/webhook': { waarom: 'таємний заголовок Telegram', bestand: 'server/platform/auth-poort.ts', merk: /X-Telegram-Bot-Api-Secret-To/ },
   '/api/telegram/venster/kies': { waarom: 'підписане посилання + initData', bestand: 'server/platform/auth-poort.ts', merk: /venster\/kies': 'pictogram kiezen in het Telegram-venster \(ondertekende verwijzing/ },
+  '/api/telegram/venster/plaats': { waarom: 'підписане посилання + initData', bestand: 'server/platform/auth-poort.ts', merk: /venster\/plaats': 'plaats van het toestel rechtstreeks in het Telegram-venster/ },
   '/api/telegram/venster/code': { waarom: 'лічильник невдалих спроб, пауза й вимкнення коду (резервування спроби до перевірки)', bestand: 'backend/telegram-aanmelden/code.ts', merk: /pauzeNa[\s\S]*uitNa/ },
   '/api/telegram/venster/weigeren': { waarom: 'підписане посилання + initData', bestand: 'server/platform/auth-poort.ts', merk: /venster\/weigeren': '«Це не я» in het Telegram-venster \(ondertekende verwijzing/ },
   '/api/owner/session/logout-current': { waarom: 'вихід без наслідків для інших (ідемпотентно)', bestand: 'server/platform/auth-poort.ts', merk: /logout-current': 'afmelden is altijd toegestaan \(idempotent\)/ },
