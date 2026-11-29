@@ -1033,6 +1033,20 @@ export async function main(): Promise<number> {
       && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-naam-knop,.bevestig-toegang-naam-knop{')
       && bevestigCss.includes('.bevestig-toegang-primair-rij{display:flex;align-items:center;gap:7px;width:100%}')
       && bevestigCss.includes('min-height:33px;height:33px;'));
+
+    const icoonKnopTsx = await readFile(join(root, 'src/meldingen/IcoonActieKnop.tsx'), 'utf8');
+    check('Вікно сповіщень поверх бічних меню якорів, плавне перетягування без стрибків, перетягувана середня стінка двох колонок та спливні підказки кожної кнопки (MaquetteAnkerRail.tsx / MeldingenPortaal.tsx / IcoonActieKnop.tsx / meldingen-ecosysteem.css): 1) MaquetteAnkerRail монтує портал у .canonical-chrome (з резервом document.body), тому бічні меню якорів (z-index: 90) більше не перекривають вікно сповіщень (z-index: 105000 / 105100); 2) під час перетягування вікна сповіщень координати --mel-x/--mel-y/--mel-w/--mel-h оновлюються напряму в DOM (pasDomGeoDirectToe) із тимчасовим вимкненням важкого backdrop-filter (.mel-ecosysteem-portaal.is-sleept), а в повноекранному режимі (volledig) вікно залишає вільним верхній ряд кнопок; 3) у двоколонковому режимі додано перетягувану середню стінку (.mel-kolom-schot, data-qa-id="mel-kolom-schot", role="separator", --mel-kolom-links) із діапазоном 25%..75% і збереженням у localStorage; 4) усі піктограмні кнопки IcoonActieKnop мають миттєві спливні підказки за наведенням миші (onMouseEnter + onPointerEnter, також для disabled) та рідний резерв title={label}',
+      ankerRailTsx.includes("createPortal(vasteLagen, document.querySelector<HTMLElement>('.canonical-chrome') || document.body)")
+      && portaalTsx.includes('const pasDomGeoDirectToe = useCallback(')
+      && portaalTsx.includes("data-qa-id='mel-kolom-schot'")
+      && portaalTsx.includes('const startKolomSchotSleep =')
+      && portaalTsx.includes("['--mel-kolom-links' as string]:")
+      && ecoCss.includes('.mel-ecosysteem-portaal.is-voorop')
+      && ecoCss.includes('.mel-ecosysteem-portaal.is-sleept,')
+      && ecoCss.includes('.mel-kolom-schot {')
+      && icoonKnopTsx.includes('title: label,')
+      && icoonKnopTsx.includes('onMouseEnter: opMouseEnter,')
+      && icoonKnopTsx.includes('onMouseLeave: opMouseLeave,'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

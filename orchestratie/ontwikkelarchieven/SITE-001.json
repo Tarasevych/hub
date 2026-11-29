@@ -430,6 +430,11 @@
       "pad": "src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, tests/eenheid/site-001-snelheid.test.ts",
       "actie": "gewijzigd",
       "waarom": "Крок P49 (модель Gemini 4 Argon Low): реорганізовано вікно «Підтвердіть доступ» у компактну 3-колонкову структуру без роздутих кнопок інформації та без порожніх дірок і дубльованих підписів: кружечки «ⓘ» (.bevestig-toegang-info-pil, 24×24 px) та кнопку імені профілю (.bevestig-toegang-naam-knop, min-height: 20px) захищено високою специфічністю від розтягування до 44 px на смартфоні, прибрано подвійну літерацію «ⓘ i», у картці дії кнопку «ⓘ» винесено третьою колонкою праворуч поза блок тексту, а для головної кнопки підтвердження (passkey / google) прибрано дубльований текстовий рядок зверху й розміщено кружечок «ⓘ» в одному ряду з головною кнопкою (.bevestig-toegang-primair-rij)."
+    },
+    {
+      "pad": "src/maquette-kern/MaquetteAnkerRail.tsx, src/meldingen/IcoonActieKnop.tsx, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, tests/eenheid/site-001-snelheid.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P50 (модель Gemini 4 Argon Low): переведено createPortal бічного меню якорів (MaquetteAnkerRail) у .canonical-chrome, щоб вікно сповіщень (MeldingenPortaal, z-index: 105000 / 105100) завжди лежало поверх бічних меню якорів (z-index: 90); усунено стрибки під час перетягування та зміни розміру вікна сповіщень завдяки прямому оновленню CSS-змінних DOM (pasDomGeoDirectToe) та вимкненню backdrop-filter на час руху (.is-sleept); додано перетягувану середню стінку між двома колонками сповіщень (.mel-kolom-schot, data-qa-id=mel-kolom-schot, --mel-kolom-links у межах 25%..75%) та миттєві спливні підказки при наведенні на кожну кнопку (IcoonActieKnop з onMouseEnter/onPointerEnter та title={label})."
     }
   ],
   "risicoUitleg": [

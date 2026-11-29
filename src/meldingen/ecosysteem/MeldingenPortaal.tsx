@@ -105,12 +105,46 @@ import MeldingVeegKaart, { schoonKaartTitel } from './MeldingVeegKaart';
 const RANDEN: readonly RandRichting[] = ['n', 'z', 'w', 'o', 'nw', 'no', 'zw', 'zo'];
 const DND_KEUZES_MIN = [30, 60, 120, 480] as const;
 const COMPACT_MAAT_SLEUTEL = 'mr:puls:compact-maat:v1';
+const KOLOM_BREUK_SLEUTEL = 'mr:puls:kolom-breuk:v1';
 const STANDAARD_COMPACT_BREEDTE = 468;
 const STANDAARD_COMPACT_HOOGTE = 660;
+const STANDAARD_KOLOM_BREUK = 0.477;
+const MIN_KOLOM_BREUK = 0.25;
+const MAX_KOLOM_BREUK = 0.75;
 
 const useIsomorfLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-function leesScherm() {
+function klemKolomBreuk(waarde: number): number {
+  if (!Number.isFinite(waarde)) return STANDAARD_KOLOM_BREUK;
+  return Math.round(Math.min(MAX_KOLOM_BREUK, Math.max(MIN_KOLOM_BREUK, waarde)) * 1000) / 1000;
+}
+
+function leesKolomBreuk(): number {
+  if (typeof window === 'undefined') return STANDAARD_KOLOM_BREUK;
+  try {
+    const rauw = window.localStorage.getItem(KOLOM_BREUK_SLEUTEL);
+    if (rauw) {
+      const n = Number(rauw);
+      if (Number.isFinite(n) && n >= MIN_KOLOM_BREUK && n <= MAX_KOLOM_BREUK) {
+        return klemKolomBreuk(n);
+      }
+    }
+  } catch {
+    /* сховище недоступне */
+  }
+  return STANDAARD_KOLOM_BREUK;
+}
+
+function bewaarKolomBreuk(breuk: number) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(KOLOM_BREUK_SLEUTEL, String(klemKolomBreuk(breuk)));
+  } catch {
+    /* сховище недоступне */
+  }
+}
+
+function leesScherm(voorVolledig = false) {
   if (typeof window === 'undefined') {
     return { breedte: 1280, hoogte: 800, dokBoven: 0, dokOnder: 0, dokLinks: 0, dokRechts: 0 };
   }
@@ -125,6 +159,17 @@ function leesScherm() {
     dokOnder = n('--venster-dok-onder');
     dokLinks = n('--venster-dok-links');
     dokRechts = n('--venster-dok-rechts');
+    if (voorVolledig) {
+      const bel = vindZichtbareBel();
+      const topAnker = document.querySelector<HTMLElement>('.canonical-account-anchor, .canonical-topbar');
+      const topOnder = Math.max(
+        bel ? Math.round(bel.bottom + 4) : 0,
+        topAnker ? Math.round(topAnker.getBoundingClientRect().bottom + 4) : 0,
+      );
+      if (topOnder > 0 && topOnder < 120) {
+        dokBoven = Math.max(dokBoven, topOnder);
+      }
+    }
   } catch {
     /* без обчислених змінних */
   }
@@ -287,7 +332,7 @@ export default function MeldingenPortaal({
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
 
   const [geo, setGeo] = useState<VensterGeometrie>(() => {
-    const scherm = leesScherm();
+    const scherm = leesScherm(false);
     if (compactBijBel) {
       const m = leesCompactMaat();
       const r = vindZichtbareBel();
@@ -301,6 +346,15 @@ export default function MeldingenPortaal({
   laatsteGeoRef.current = geo;
   const vorigeVoorVolledigRef = useRef<VensterGeometrie | null>(null);
   const compactMaatDoorGebruikerRef = useRef<{ breedte: number; hoogte: number } | null>(null);
+
+  const [kolomBreuk, setKolomBreuk] = useState<number>(() => leesKolomBreuk());
+  const laatsteKolomBreukRef = useRef<number>(kolomBreuk);
+  laatsteKolomBreukRef.current = kolomBreuk;
+  const [schotActief, setSchotActief] = useState(false);
+  const [vensterScherpVoorop, setVensterScherpVoorop] = useState(true);
+  const [vensterSleept, setVensterSleept] = useState(false);
+  const schotSleepRef = useRef<{ pointerId: number } | null>(null);
+  const lichaamRef = useRef<HTMLDivElement | null>(null);
 
   const [schermBreedte, setSchermBreedte] = useState<number>(() => leesScherm().breedte);
   const [zoek, setZoek] = useState('');
@@ -360,6 +414,8 @@ export default function MeldingenPortaal({
     if (!open) {
       setGelezenInSessieIds((oud) => (oud.size ? new Set() : oud));
       setHandmatigOngelezenIds((oud) => (oud.size ? new Set() : oud));
+    } else {
+      setVensterScherpVoorop(true);
     }
   }, [open]);
 
@@ -459,8 +515,8 @@ export default function MeldingenPortaal({
   // Синхронізуємо геометрію віконного режиму з профілем облікового запису (не збиваючи прив’язку компактної панелі до дзвіночка).
   useEffect(() => {
     if (compactBijBel) return;
-    const scherm = leesScherm();
     const g = profiel.geometrie;
+    const scherm = leesScherm(g.modus === 'volledig');
     if (g.modus !== 'volledig' && g.x === 24 && g.y === 72) {
       const r = vindZichtbareBel();
       if (r) {
@@ -507,10 +563,11 @@ export default function MeldingenPortaal({
 
   useEffect(() => {
     const onResize = () => {
-      const scherm = leesScherm();
-      setSchermBreedte(scherm.breedte);
+      const basisScherm = leesScherm();
+      setSchermBreedte(basisScherm.breedte);
       if (sleepStaat.current) return;
       setGeo((h) => {
+        const scherm = leesScherm(!compactBijBel && h.modus === 'volledig');
         if (compactBijBel) {
           const m = compactMaatDoorGebruikerRef.current ?? leesCompactMaat();
           const r = vindZichtbareBel();
@@ -778,35 +835,56 @@ export default function MeldingenPortaal({
     startY: number;
     startGeo: VensterGeometrie;
     compactModus: boolean;
+    scherm: ReturnType<typeof leesScherm>;
   } | null>(null);
 
-  const pasSleepBewegingToe = useCallback((clientX: number, clientY: number) => {
-    const s = sleepStaat.current;
-    if (!s) return null;
-    const dx = clientX - s.startX;
-    const dy = clientY - s.startY;
-    const scherm = leesScherm();
-    const volgende =
-      s.soort === 'verplaats'
-        ? klemVenster({ ...s.startGeo, x: s.startGeo.x + dx, y: s.startGeo.y + dy }, scherm)
-        : s.richting
-          ? pasVensterMaatAan(s.startGeo, s.richting, dx, dy, scherm)
-          : null;
-    if (volgende) {
-      const genormaliseerd = s.compactModus ? { ...volgende, modus: 'normaal' as const } : volgende;
-      laatsteGeoRef.current = genormaliseerd;
-      setGeo(genormaliseerd);
-      return genormaliseerd;
-    }
-    return null;
+  const pasDomGeoDirectToe = useCallback((volgende: VensterGeometrie) => {
+    const el = vensterRef.current;
+    if (!el) return;
+    el.style.setProperty('--mel-x', `${volgende.x}px`);
+    el.style.setProperty('--mel-y', `${volgende.y}px`);
+    el.style.setProperty('--mel-w', `${volgende.breedte}px`);
+    el.style.setProperty('--mel-h', `${volgende.hoogte}px`);
   }, []);
+
+  const pasSleepBewegingToe = useCallback(
+    (clientX: number, clientY: number, commitState = false) => {
+      const s = sleepStaat.current;
+      if (!s) return null;
+      const dx = clientX - s.startX;
+      const dy = clientY - s.startY;
+      const scherm = s.scherm;
+      const volgende =
+        s.soort === 'verplaats'
+          ? klemVenster({ ...s.startGeo, x: s.startGeo.x + dx, y: s.startGeo.y + dy }, scherm)
+          : s.richting
+            ? pasVensterMaatAan(s.startGeo, s.richting, dx, dy, scherm)
+            : null;
+      if (volgende) {
+        const genormaliseerd = s.compactModus ? { ...volgende, modus: 'normaal' as const } : volgende;
+        const vorige = laatsteGeoRef.current;
+        laatsteGeoRef.current = genormaliseerd;
+        pasDomGeoDirectToe(genormaliseerd);
+        const wisselBreed =
+          (vorige.breedte >= 680) !== (genormaliseerd.breedte >= 680) || vorige.modus !== genormaliseerd.modus;
+        if (commitState || wisselBreed) {
+          setGeo(genormaliseerd);
+        }
+        return genormaliseerd;
+      }
+      return null;
+    },
+    [pasDomGeoDirectToe],
+  );
 
   const rondSleepAf = useCallback(
     (clientX: number, clientY: number) => {
       const s = sleepStaat.current;
       if (!s) return;
+      const eindGeo = pasSleepBewegingToe(clientX, clientY, true) ?? laatsteGeoRef.current;
       sleepStaat.current = null;
-      const eindGeo = pasSleepBewegingToe(clientX, clientY) ?? laatsteGeoRef.current;
+      setVensterSleept(false);
+      setGeo(eindGeo);
       if (s.compactModus) {
         compactMaatDoorGebruikerRef.current = { breedte: Math.round(eindGeo.breedte), hoogte: Math.round(eindGeo.hoogte) };
         bewaarCompactMaat(eindGeo.breedte, eindGeo.hoogte);
@@ -822,7 +900,7 @@ export default function MeldingenPortaal({
     const opMove = (e: PointerEvent) => {
       const s = sleepStaat.current;
       if (!s || s.pointerId !== e.pointerId) return;
-      pasSleepBewegingToe(e.clientX, e.clientY);
+      pasSleepBewegingToe(e.clientX, e.clientY, false);
     };
     const opUp = (e: PointerEvent) => {
       const s = sleepStaat.current;
@@ -840,6 +918,7 @@ export default function MeldingenPortaal({
   }, [pasSleepBewegingToe, rondSleepAf]);
 
   const startVerplaats = (e: ReactPointerEvent<HTMLElement>) => {
+    setVensterScherpVoorop(true);
     if (isMobielLangscroll || compactBijBel || e.button > 0 || geo.modus === 'volledig') return;
     const el = e.target as HTMLElement | null;
     if (el?.closest('button,a,input,select')) return;
@@ -849,6 +928,7 @@ export default function MeldingenPortaal({
     } catch {
       /* без перехоплення вказівника */
     }
+    setVensterSleept(true);
     sleepStaat.current = {
       soort: 'verplaats',
       pointerId: e.pointerId,
@@ -856,11 +936,13 @@ export default function MeldingenPortaal({
       startY: e.clientY,
       startGeo: laatsteGeoRef.current,
       compactModus: false,
+      scherm: leesScherm(false),
     };
   };
 
   // Гнучке розтягування працює за всі 8 країв і кутів як у віконному, так і в компактному режимі (крім повного екрана та мобільного потоку).
   const startMaat = (richting: RandRichting, e: ReactPointerEvent<HTMLElement>) => {
+    setVensterScherpVoorop(true);
     if (isMobielLangscroll || e.button > 0 || (!compactBijBel && geo.modus === 'volledig')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -869,6 +951,7 @@ export default function MeldingenPortaal({
     } catch {
       /* без перехоплення вказівника */
     }
+    setVensterSleept(true);
     sleepStaat.current = {
       soort: 'maat',
       richting,
@@ -877,13 +960,14 @@ export default function MeldingenPortaal({
       startY: e.clientY,
       startGeo: laatsteGeoRef.current,
       compactModus: compactBijBel,
+      scherm: leesScherm(false),
     };
   };
 
   const beweegVenster = (e: ReactPointerEvent<HTMLElement>) => {
     const s = sleepStaat.current;
     if (!s || s.pointerId !== e.pointerId) return;
-    pasSleepBewegingToe(e.clientX, e.clientY);
+    pasSleepBewegingToe(e.clientX, e.clientY, false);
   };
 
   const eindigVensterSleep = (e: ReactPointerEvent<HTMLElement>) => {
@@ -897,8 +981,67 @@ export default function MeldingenPortaal({
     rondSleepAf(e.clientX, e.clientY);
   };
 
+  // Перетягування середньої стінки розділення двох колонок (список ліворуч ↔ подробиці праворуч)
+  const werkKolomBreukBij = useCallback((clientX: number, commitState = false) => {
+    const kader = lichaamRef.current ?? vensterRef.current;
+    if (!kader) return STANDAARD_KOLOM_BREUK;
+    const rect = kader.getBoundingClientRect();
+    if (rect.width <= 120) return laatsteKolomBreukRef.current;
+    const nieuweBreuk = klemKolomBreuk((clientX - rect.left) / rect.width);
+    laatsteKolomBreukRef.current = nieuweBreuk;
+    if (vensterRef.current) {
+      vensterRef.current.style.setProperty('--mel-kolom-links', `${Math.round(nieuweBreuk * 1000) / 10}%`);
+    }
+    if (commitState) {
+      setKolomBreuk(nieuweBreuk);
+      bewaarKolomBreuk(nieuweBreuk);
+    }
+    return nieuweBreuk;
+  }, []);
+
+  const startKolomSchotSleep = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    schotSleepRef.current = { pointerId: e.pointerId };
+    setSchotActief(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* без перехоплення вказівника */
+    }
+    werkKolomBreukBij(e.clientX, false);
+  };
+
+  const beweegKolomSchotSleep = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (schotSleepRef.current?.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    werkKolomBreukBij(e.clientX, false);
+  };
+
+  const eindigKolomSchotSleep = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (schotSleepRef.current?.pointerId !== e.pointerId) return;
+    schotSleepRef.current = null;
+    setSchotActief(false);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* без перехоплення вказівника */
+    }
+    werkKolomBreukBij(e.clientX, true);
+  };
+
+  const herstelStandaardKolomBreuk = () => {
+    laatsteKolomBreukRef.current = STANDAARD_KOLOM_BREUK;
+    setKolomBreuk(STANDAARD_KOLOM_BREUK);
+    bewaarKolomBreuk(STANDAARD_KOLOM_BREUK);
+    if (vensterRef.current) {
+      vensterRef.current.style.setProperty('--mel-kolom-links', `${Math.round(STANDAARD_KOLOM_BREUK * 1000) / 10}%`);
+    }
+  };
+
   const pasModusToe = (modus: VensterModus) => {
-    const scherm = leesScherm();
+    const scherm = leesScherm(modus === 'volledig');
     const huidige = laatsteGeoRef.current;
 
     if (modus === 'volledig') {
@@ -1047,8 +1190,12 @@ export default function MeldingenPortaal({
 
   const geselecteerd = useMemo(() => {
     if (!gefilterd.length) return null;
-    return gefilterd.find((g) => g.id === geselecteerdId) ?? gefilterd[0];
-  }, [gefilterd, geselecteerdId]);
+    if (geselecteerdId) {
+      const gevonden = gefilterd.find((g) => g.id === geselecteerdId);
+      if (gevonden) return gevonden;
+    }
+    return stroom.find((g) => gefilterd.includes(g)) ?? gefilterd[0];
+  }, [gefilterd, geselecteerdId, stroom]);
 
   const geselecteerdVerrijkt = useMemo(
     () => (geselecteerd ? verrijkGebeurtenisVoorPuls(geselecteerd, lang) : null),
@@ -1341,7 +1488,7 @@ export default function MeldingenPortaal({
       {open && (
         <section
           ref={vensterRef}
-          className={`mel-ecosysteem-portaal puls-portaal is-modus-${compactBijBel ? 'kompakt' : geo.modus}${isBreed ? ' is-tweekolom' : ''}${compactBijBel ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${
+          className={`mel-ecosysteem-portaal puls-portaal is-modus-${compactBijBel ? 'kompakt' : geo.modus}${isBreed ? ' is-tweekolom' : ''}${compactBijBel ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
             isMobielLangscroll && typeof document !== 'undefined'
               ? (() => {
                   const bron = document.querySelector('.canonical-chrome') || document.documentElement;
@@ -1361,12 +1508,14 @@ export default function MeldingenPortaal({
           role='dialog'
           tabIndex={-1}
           aria-label={t('Екосистема сповіщень', 'Meldingen-ecosysteem')}
+          onPointerDownCapture={() => setVensterScherpVoorop(true)}
           onKeyDown={opPaneelToets}
           style={{
             ['--mel-x' as string]: `${geo.x}px`,
             ['--mel-y' as string]: `${geo.y}px`,
             ['--mel-w' as string]: `${geo.breedte}px`,
             ['--mel-h' as string]: `${geo.hoogte}px`,
+            ['--mel-kolom-links' as string]: `${Math.round(kolomBreuk * 1000) / 10}%`,
             ['--mel-alleen-kop-h' as string]: `${bovenMaten.alleenKop}px`,
             ['--mel-kop-h' as string]: `${bovenMaten.kopMetDnd}px`,
             ['--mel-boven-h' as string]: `${bovenMaten.totaalBoven}px`,
@@ -1909,7 +2058,7 @@ export default function MeldingenPortaal({
             </div>
           )}
 
-          <div className='mel-lichaam mel-inhoud'>
+          <div ref={lichaamRef} className='mel-lichaam mel-inhoud'>
             {toonVoorkeuren ? (
               <div className='mel-voorkeuren-kader'>
                 <section className='puls-kapsel-voorkeuren' data-qa-id='puls-kapsel-voorkeuren'>
@@ -2125,6 +2274,51 @@ export default function MeldingenPortaal({
                 </div>
 
                 {isBreed && geselecteerd && geselecteerdVerrijkt && (
+                  <>
+                    <div
+                      className={`mel-kolom-schot${schotActief ? ' is-actief' : ''}`}
+                      data-qa-id='mel-kolom-schot'
+                      data-geen-veeg='1'
+                      role='separator'
+                      tabIndex={0}
+                      aria-orientation='vertical'
+                      aria-valuemin={25}
+                      aria-valuemax={75}
+                      aria-valuenow={Math.round(kolomBreuk * 100)}
+                      aria-label={t(
+                        'Потягніть ліворуч або праворуч, щоб змінити ширину колонок (подвійний натиск — порівну)',
+                        'Sleep naar links of rechts om de kolombreedte aan te passen (dubbelklik — standaard)',
+                      )}
+                      title={t(
+                        'Потягніть ліворуч або праворуч, щоб змінити ширину колонок (подвійний натиск — порівну)',
+                        'Sleep naar links of rechts om de kolombreedte aan te passen (dubbelklik — standaard)',
+                      )}
+                      onPointerDown={startKolomSchotSleep}
+                      onPointerMove={beweegKolomSchotSleep}
+                      onPointerUp={eindigKolomSchotSleep}
+                      onPointerCancel={eindigKolomSchotSleep}
+                      onDoubleClick={herstelStandaardKolomBreuk}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const delta = e.key === 'ArrowLeft' ? -0.03 : 0.03;
+                          const volgende = klemKolomBreuk(laatsteKolomBreukRef.current + delta);
+                          laatsteKolomBreukRef.current = volgende;
+                          setKolomBreuk(volgende);
+                          bewaarKolomBreuk(volgende);
+                          if (vensterRef.current) {
+                            vensterRef.current.style.setProperty('--mel-kolom-links', `${Math.round(volgende * 1000) / 10}%`);
+                          }
+                        } else if (e.key === 'Home' || e.key === 'Enter') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          herstelStandaardKolomBreuk();
+                        }
+                      }}
+                    >
+                      <span className='mel-kolom-schot-greep' aria-hidden='true' />
+                    </div>
                   <aside className='mel-detail-kolom puls-detail-kolom' aria-label={t('Інспектор події', 'Gebeurtenisinspectie')}>
                     <div className='mel-detail-kop puls-detail-kop'>
                       <div className='puls-detail-boven'>
@@ -2247,6 +2441,7 @@ export default function MeldingenPortaal({
                       onOntleden={(modus, aanbieder) => onOntleden(geselecteerd, modus, aanbieder)}
                     />
                   </aside>
+                  </>
                 )}
               </>
             )}

@@ -265,18 +265,28 @@ export default function IcoonActieKnop({
   };
 
   const opPointerEnter = (e: ReactPointerEvent<HTMLButtonElement | HTMLAnchorElement>) => {
-    if (disabled || e.pointerType !== 'mouse') return;
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     openTip(undefined, false);
   };
 
   const opPointerLeave = (e: ReactPointerEvent<HTMLButtonElement | HTMLAnchorElement>) => {
     wisLangDrukTimer();
-    if (e.pointerType !== 'mouse' || aanraakActief) return;
+    if ((e.pointerType && e.pointerType !== 'mouse') || aanraakActief) return;
+    sluitTipVolledig();
+  };
+
+  const opMouseEnter = () => {
+    if (pointerSoortRef.current === 'touch' && Date.now() - laatsteAanrakingTsRef.current < 1500) return;
+    openTip(undefined, false);
+  };
+
+  const opMouseLeave = () => {
+    wisLangDrukTimer();
+    if (aanraakActief) return;
     sluitTipVolledig();
   };
 
   const opFocus = (_e: ReactFocusEvent<HTMLButtonElement | HTMLAnchorElement>) => {
-    if (disabled) return;
     if (Date.now() - laatstePointerDownTsRef.current > 250) {
       openTip(undefined, false);
     }
@@ -356,6 +366,7 @@ export default function IcoonActieKnop({
     className: samengesteldeKlassen,
     style,
     role,
+    title: label,
     'aria-label': ariaLabel ?? label,
     'aria-describedby': tipOpen ? tipDomId : undefined,
     'data-puls-icoon-knop': modus,
@@ -368,6 +379,8 @@ export default function IcoonActieKnop({
     onTouchCancel: opTouchEnd,
     onPointerEnter: opPointerEnter,
     onPointerLeave: opPointerLeave,
+    onMouseEnter: opMouseEnter,
+    onMouseLeave: opMouseLeave,
     onFocus: opFocus,
     onBlur: opBlur,
     onClick: opKlik,

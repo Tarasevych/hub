@@ -4168,5 +4168,102 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   flex: none;
 }
 
+/* ============================================================================
+   SITE-001 (Крок P50): Першість шару активного вікна сповіщень поверх бічних
+   меню якорів (.is-voorop), плавне перетягування вікна на 60 кадр/с без стрибків
+   (.is-sleept вимикає важке розмиття тла під час руху миші) та перетягувана
+   середня стінка двоколонкового поділу (.mel-kolom-schot, --mel-kolom-links).
+   ============================================================================ */
+
+.mel-ecosysteem-portaal.is-voorop {
+  z-index: 105100;
+}
+
+.mel-ecosysteem-portaal.is-sleept,
+.mel-ecosysteem-portaal.is-schot-sleept {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  will-change: left, top, width, height;
+  transition: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mel-ecosysteem-portaal.is-tweekolom:has(.mel-kolom-schot) .mel-lichaam {
+  grid-template-columns:
+    minmax(220px, var(--mel-kolom-links, 47.7%))
+    10px
+    minmax(220px, 1fr);
+}
+
+.mel-ecosysteem-portaal.is-tweekolom:has(.mel-kolom-schot) .mel-detail-kolom {
+  border-left: 0;
+}
+
+.mel-kolom-schot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  min-height: 0;
+  background: color-mix(in srgb, var(--surface) 42%, transparent);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.14s ease;
+}
+
+.mel-kolom-schot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--line);
+  transition: background-color 0.14s ease, width 0.14s ease;
+}
+
+.mel-kolom-schot-greep {
+  position: relative;
+  z-index: 1;
+  width: 4px;
+  height: 36px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 42%, var(--line));
+  transition: background-color 0.14s ease, height 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mel-kolom-schot:hover,
+.mel-kolom-schot:focus-visible,
+.mel-kolom-schot.is-actief {
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 12%, transparent);
+  outline: none;
+}
+
+.mel-kolom-schot:hover::before,
+.mel-kolom-schot:focus-visible::before,
+.mel-kolom-schot.is-actief::before {
+  width: 2px;
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 72%, var(--line));
+}
+
+.mel-kolom-schot:hover .mel-kolom-schot-greep,
+.mel-kolom-schot:focus-visible .mel-kolom-schot-greep,
+.mel-kolom-schot.is-actief .mel-kolom-schot-greep {
+  height: 48px;
+  background: var(--mel-accent, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mel-accent, var(--accent)) 24%, transparent);
+}
+
+@media (max-width: 640px) {
+  .mel-kolom-schot {
+    display: none;
+  }
+}
+
 
 

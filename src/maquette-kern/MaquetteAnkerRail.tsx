@@ -1188,7 +1188,9 @@ export function MaquetteAnkerRail({
         </div>
       </div>
 
-      {typeof document !== 'undefined' ? createPortal(vasteLagen, document.body) : vasteLagen}
+      {typeof document !== 'undefined' && document.body
+        ? createPortal(vasteLagen, document.querySelector<HTMLElement>('.canonical-chrome') || document.body)
+        : vasteLagen}
     </>
   );
 }
