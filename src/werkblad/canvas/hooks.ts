@@ -27,6 +27,12 @@ export type GebaarOpties = {
   layout: () => CanvasLayout;           // indeling bij de start van een gebaar (synchroon gelezen)
   beleid: () => K.Beleid;
   limieten?: K.LimietenFn;
+  /** Множина обраних боксів (для групового перетягування). */
+  geselecteerd?: () => ReadonlySet<string>;
+  /** Перемикання вибору бокса (Shift/Ctrl+клік або звичайний клік у режимі редагування). */
+  opWisselKeuze?: (id: string, bijvoegen: boolean) => void;
+  /** Виділення рамкою захоплення (marquee) на порожньому місці полотна. */
+  opKaderSelectie?: (kader: K.Rect | null, klaar: boolean, bijvoegen: boolean) => void;
   /** clientX/Y → logische px in het canvas. */
   naarLogisch: (cx: number, cy: number) => { x: number; y: number };
   opStart: (a: Actief) => void;
@@ -45,17 +51,19 @@ export type GebaarOpties = {
  */
 export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, o: GebaarOpties) {
   const opt = useRef(o); opt.current = o;
-  const wacht = useRef<Wacht | null>(null);
+  const wacht = useRef<(Wacht & { shift?: boolean }) | null>(null);
   const actief = useRef<Actief | null>(null);
+  const kaderRef = useRef<{ pointerId: number; x0: number; y0: number; rect: K.Rect; shift: boolean; bewogen: boolean } | null>(null);
 
   const ruimOp = () => { const w = wacht.current; if (w?.timer) clearTimeout(w.timer); wacht.current = null; };
   const laatLos = (a: Actief) => { try { if (a.el.hasPointerCapture(a.pointerId)) a.el.releasePointerCapture(a.pointerId); } catch { /* al los */ } };
   const eindig = (uitkomst: 'klaar' | 'geannuleerd') => {
     const a = actief.current; if (!a) return; actief.current = null; laatLos(a); opt.current.opEinde(a, uitkomst);
   };
-  const begin = (id: string, pointerId: number, el: HTMLElement, cx: number, cy: number, soort: string, rand?: K.Rand, lang = false) => {
+  const begin = (id: string, pointerId: number, el: HTMLElement, cx: number, cy: number, soort: string, rand?: K.Rand, lang = false, duwen = false) => {
     const l = opt.current.layout(); const p = opt.current.naarLogisch(cx, cy);
-    const g = K.startGebaar(l, id, p.x, p.y, rand); if (!g) return false;
+    const groepIds = opt.current.geselecteerd?.();
+    const g = K.startGebaar(l, id, p.x, p.y, rand, { duwen, groepIds }); if (!g) return false;
     try { el.setPointerCapture(pointerId); } catch { /* pointer al weg */ }
     actief.current = { g, pointerId, el, start: l, soort, lang };
     opt.current.opStart(actief.current);
@@ -67,13 +75,28 @@ export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, 
     const neer = (e: PointerEvent) => {
       if (!opt.current.bewerken || actief.current || !e.isPrimary) return;
       const doel = e.target as HTMLElement;
-      const tegel = doel.closest<HTMLElement>('[data-wbc-id]'); if (!tegel || !w.contains(tegel)) return;
-      if (doel.closest('[data-wbc-menu]')) return;
-      const id = tegel.dataset.wbcId!; const greep = doel.closest<HTMLElement>('[data-wbc-rand]');
+      if (doel.closest('[data-wbc-menu],[data-wbc-veld],[data-wbc-selectiebalk]')) return;
+      const tegel = doel.closest<HTMLElement>('[data-wbc-id]');
+      if (!tegel || !w.contains(tegel)) {
+        // Клік/тягнення по порожньому полотну в режимі редагування → рамка групового виділення (marquee)
+        if (e.pointerType === 'mouse' && e.button === 0 && opt.current.opKaderSelectie) {
+          const p = opt.current.naarLogisch(e.clientX, e.clientY);
+          kaderRef.current = { pointerId: e.pointerId, x0: p.x, y0: p.y, rect: { x: p.x, y: p.y, w: 0, h: 0 }, shift: e.shiftKey || e.ctrlKey || e.metaKey, bewogen: false };
+        }
+        return;
+      }
+      const id = tegel.dataset.wbcId!;
+      const greep = doel.closest<HTMLElement>('[data-wbc-rand]');
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (greep) { e.preventDefault(); begin(id, e.pointerId, greep, e.clientX, e.clientY, e.pointerType, greep.dataset.wbcRand as K.Rand); return; }
+      const bijvoegen = e.shiftKey || e.ctrlKey || e.metaKey;
+      if (greep) {
+        e.preventDefault();
+        const isDuw = greep.dataset.wbcDuw === '1' || e.altKey;
+        begin(id, e.pointerId, greep, e.clientX, e.clientY, e.pointerType, greep.dataset.wbcRand as K.Rand, false, isDuw);
+        return;
+      }
       ruimOp();
-      const nw: Wacht = { id, pointerId: e.pointerId, soort: e.pointerType, cx: e.clientX, cy: e.clientY, el: tegel };
+      const nw: Wacht & { shift?: boolean } = { id, pointerId: e.pointerId, soort: e.pointerType, cx: e.clientX, cy: e.clientY, el: tegel, shift: bijvoegen };
       if (e.pointerType !== 'mouse') nw.timer = window.setTimeout(() => {
         if (wacht.current !== nw) return; nw.lang = true; wacht.current = null;
         if (begin(id, nw.pointerId, tegel, nw.cx, nw.cy, nw.soort, undefined, true)) navigator.vibrate?.(10);
@@ -81,6 +104,16 @@ export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, 
       wacht.current = nw;
     };
     const beweeg = (e: PointerEvent) => {
+      const kd = kaderRef.current;
+      if (kd && e.pointerId === kd.pointerId) {
+        const p = opt.current.naarLogisch(e.clientX, e.clientY);
+        const x = Math.min(kd.x0, p.x), y = Math.min(kd.y0, p.y);
+        const kw = Math.abs(p.x - kd.x0), kh = Math.abs(p.y - kd.y0);
+        if (kw > 4 || kh > 4) kd.bewogen = true;
+        kd.rect = { x: Math.round(x), y: Math.round(y), w: Math.round(kw), h: Math.round(kh) };
+        if (kd.bewogen) opt.current.opKaderSelectie?.(kd.rect, false, kd.shift);
+        return;
+      }
       const wt = wacht.current;
       if (wt && e.pointerId === wt.pointerId) {
         const d = Math.hypot(e.clientX - wt.cx, e.clientY - wt.cy);
@@ -95,15 +128,29 @@ export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, 
       }
     };
     const op = (e: PointerEvent) => {
+      const kd = kaderRef.current;
+      if (kd && e.pointerId === kd.pointerId) {
+        kaderRef.current = null;
+        opt.current.opKaderSelectie?.(kd.bewogen ? kd.rect : null, true, kd.shift);
+        return;
+      }
       const a = actief.current;
       if (a && e.pointerId === a.pointerId) {
         // Lang ingedrukt en niet bewogen → menu in plaats van een lege commit.
         if (a.lang && a.g.live.x === a.g.start.x && a.g.live.y === a.g.start.y) { const id = a.g.id; eindig('geannuleerd'); opt.current.opMenu(id, e.clientX, e.clientY); return; }
         eindig('klaar'); return;
       }
-      if (wacht.current && e.pointerId === wacht.current.pointerId) ruimOp();
+      if (wacht.current && e.pointerId === wacht.current.pointerId) {
+        const wt = wacht.current;
+        ruimOp();
+        opt.current.opWisselKeuze?.(wt.id, Boolean(wt.shift));
+      }
     };
-    const annuleer = (e: PointerEvent) => { if (actief.current && e.pointerId === actief.current.pointerId) eindig('geannuleerd'); if (wacht.current?.pointerId === e.pointerId) ruimOp(); };
+    const annuleer = (e: PointerEvent) => {
+      if (kaderRef.current?.pointerId === e.pointerId) { kaderRef.current = null; opt.current.opKaderSelectie?.(null, true, false); }
+      if (actief.current && e.pointerId === actief.current.pointerId) eindig('geannuleerd');
+      if (wacht.current?.pointerId === e.pointerId) ruimOp();
+    };
     const kwijt = (e: PointerEvent) => { if (actief.current && e.pointerId === actief.current.pointerId) eindig('geannuleerd'); };
     const toets = (e: KeyboardEvent) => { if (e.key === 'Escape' && actief.current) { e.preventDefault(); e.stopPropagation(); eindig('geannuleerd'); } };
     // Alleen tijdens een gebaar: scroll tegenhouden (anders stuurt de browser pointercancel zodra de vinger beweegt).
@@ -129,7 +176,7 @@ export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, 
     w.addEventListener('touchmove', raak, { passive: false });
     w.addEventListener('contextmenu', ctx);
     return () => {
-      ruimOp(); if (actief.current) { laatLos(actief.current); actief.current = null; }
+      ruimOp(); kaderRef.current = null; if (actief.current) { laatLos(actief.current); actief.current = null; }
       w.removeEventListener('pointerdown', neer); window.removeEventListener('pointermove', beweeg); window.removeEventListener('pointerup', op);
       window.removeEventListener('pointercancel', annuleer); w.removeEventListener('lostpointercapture', kwijt); window.removeEventListener('keydown', toets, true);
       w.removeEventListener('touchmove', raak); w.removeEventListener('contextmenu', ctx);
@@ -137,6 +184,6 @@ export function usePointerGestures(wortel: React.RefObject<HTMLElement | null>, 
   }, [wortel]);
 
   // Instelmodus uit midden in een gebaar → annuleren, niets opslaan.
-  useEffect(() => { if (!o.bewerken) { ruimOp(); if (actief.current) eindig('geannuleerd'); } }, [o.bewerken]);
+  useEffect(() => { if (!o.bewerken) { ruimOp(); kaderRef.current = null; if (actief.current) eindig('geannuleerd'); } }, [o.bewerken]);
   return { actief, annuleer: () => eindig('geannuleerd') };
 }

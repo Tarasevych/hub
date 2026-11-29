@@ -35,16 +35,17 @@ html.theme-dark .canonical-chrome[data-achtergrond='eigen'],html.theme-plum-dark
 .canonical-chrome[data-achtergrond] .werkblad::before,.canonical-chrome[data-achtergrond] .werkblad.wb-achtergrond-eigen::after{background:none}
 
 /* ---------------------------------------------------------------- balk */
-.wb-balk{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--ruimte-2) var(--ruimte-3);min-height:var(--tik-hoogte)}
+.wb-balk{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--ruimte-2) var(--ruimte-3);min-height:var(--tik-hoogte);padding:3px 4px;overflow:visible}
 .wb-ruimte-pil{display:inline-flex;align-items:center;gap:6px;margin-right:auto}
 .wb-ruimte-pil svg{width:14px;height:14px}
 .wb-balk h2{display:flex;align-items:center;gap:var(--ruimte-2);margin:0;font-size:1.05rem;color:var(--text)}
 .wb-balk h2 svg{width:18px;height:18px;color:var(--accent)}
-.wb-balk-acties{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ruimte-2);margin-left:auto}
+.wb-balk-acties{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ruimte-2);margin-left:auto;padding:2px;overflow:visible}
+.wb-balk-acties :is(.knop-primair,.knop-secundair,.knop-stil):not(.wb3-instellen-icoon){border-radius:999px!important}
 .wb-balk-acties .knop-stil,.wb-balk-acties .knop-secundair{background:var(--wb-glas);border-color:var(--wb-glas-rand)}
-/* WB-HOEK-001: «Налаштувати робочий стіл» — кругла піктограма в куті замість широкої кнопки з підписом.
-   «Werkblad instellen» — rond icoon in de hoek i.p.v. een brede knop met tekst. */
-.wb-balk-acties .wb3-instellen-icoon{display:inline-grid;place-items:center;flex:0 0 auto;width:var(--tik-hoogte);min-width:var(--tik-hoogte);height:var(--tik-hoogte);padding:0;border-radius:999px}
+/* WB-HOEK-001 / SITE-001 P51: «Налаштувати робочий стіл» — ідеально кругла піктограма в куті (border-radius: 50% !important) із захищеним відступом без обрізання краєм столу.
+   «Werkblad instellen» — zuiver rond icoon in de hoek (border-radius: 50% !important) met veilige marge tegen afkappen. */
+.wb-balk-acties .wb3-instellen-icoon{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;aspect-ratio:1/1;border-radius:50%!important;box-sizing:border-box}
 .wb-balk-acties .wb3-instellen-icoon svg{width:18px;height:18px}
 .wb-uitleg{margin:0;color:var(--muted);font-size:var(--tekst-klein)}
 .wb-melding,.wb-fout-balk{display:flex;align-items:center;gap:var(--ruimte-2);margin:0;font-size:var(--tekst-klein)}
@@ -428,8 +429,10 @@ html.theme-dark .canonical-chrome[data-achtergrond='eigen'],html.theme-plum-dark
 @media (prefers-reduced-motion:reduce){
   .wb3-mini-module,.wb3-mini-module.is-mod-1,.wb3-mini-module.is-mod-2,.wb3-mini-module.is-mod-3,.wb3-leeg-knop{transform:none;transition:none}
 }
+.werkblad.wb3{overflow:visible}
 .wb3 .wb3-widget{width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
 .wb3 .wb3-widget .wb-tegel-inhoud{flex:1;min-height:0;overflow:auto}
+.wb3 .wb3-widget.is-standaard-maat .wb-tegel-inhoud{overflow:hidden}
 .wb3-niet{margin:.5rem;font-size:.85rem;opacity:.8}
 .wb3-bibliotheek{display:flex;box-sizing:border-box;width:100%;min-width:0;max-height:min(80vh,56rem);max-width:1180px;margin:0 auto .75rem;overflow:hidden;border-radius:18px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--panel)}
 /* BIB-002: één kader — het paneel binnenin heeft geen eigen rand/achtergrond meer (geen dubbele omlijsting); de plank scrolt, kop blijft. */

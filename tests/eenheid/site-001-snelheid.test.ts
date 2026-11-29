@@ -1047,6 +1047,27 @@ export async function main(): Promise<number> {
       && icoonKnopTsx.includes('title: label,')
       && icoonKnopTsx.includes('onMouseEnter: opMouseEnter,')
       && icoonKnopTsx.includes('onMouseLeave: opMouseLeave,'));
+
+    const wbCss = await readFile(join(root, 'src/werkblad/werkblad.css'), 'utf8');
+    check('Комплексне вдосконалення робочого столу (WerkbladV3 / Canvas) та передпускової перевірки UITROL-BASIS (uitrol-voorcontrole.ts / Canvas.tsx / kern.ts / hooks.ts / canvas.css / werkblad.css / werkblad-maquette.css): 1) pakketVoorcontrole звіряє UITROL-BASIS проти живої встановленої версії та фіксації змін сервера й відхиляє застарілу базу (BASIS_VEROUDERD / BASIS_COMMIT_VERSCHILT) ще до схвалення ключем доступу; 2) «Стандартний розмір (100 %)» враховує міжрядкові проміжки й фактичний scrollHeight вмісту та прибирає внутрішню смугу прокручування (.is-standaard-maat); 3) кругла кнопка налаштувань (.wb3-instellen-icoon) має захищений border-radius: 50% без обрізання краєм столу; 4) спеціальні ручки зсуву (.wbc-duw-greep, data-wbc-duw="1", ⇊ / ⇉) розтягують бокс із автоматичним каскадним зсувом сусідніх боксів (schuifBurenInRichting); 5) групове виділення рамкою захоплення (.wbc-selectiekader), Shift/Ctrl+кліком та плаваючою панеллю (.wbc-selectiebalk) з вирівнюванням за лініями-орієнтирами (.wbc-richtlijn); 6) індивідуальний колір/тема, прозорість та анімація бокса (zetBoxStijl) у вкладковому контекстному меню з 4 вкладками та автоматичне зняття рамки виділення (.wbc-bewerken .wbc-item.wbc-gekozen) після виходу з режиму редагування',
+      voorcontroleTs.includes('BASIS_VEROUDERD:')
+      && voorcontroleTs.includes('BASIS_COMMIT_VERSCHILT:')
+      && ghOntvTs.includes('actieveCommit: releaseInfo().commit || undefined,')
+      && canvasTsx.includes('data-wbc-menu-tabs=""')
+      && canvasTsx.includes('data-wbc-selectiebalk=""')
+      && canvasTsx.includes('data-wbc-selectiekader=""')
+      && canvasTsx.includes('data-wbc-duw="1"')
+      && canvasTsx.includes('data-wbc-richtlijn=')
+      && canvasTsx.includes('if (!p.editMode) {')
+      && canvasHooksTs.includes('opKaderSelectie')
+      && canvasHooksTs.includes('greep.dataset.wbcDuw')
+      && canvasKernTs.includes('export function schuifBurenInRichting(')
+      && canvasKernTs.includes('export function berekenRichtlijnen(')
+      && canvasKernTs.includes('export function lijnSelectieUit(')
+      && canvasKernTs.includes('export function zetBoxStijl(')
+      && canvasCss.includes('.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus)!important')
+      && wbCss.includes('.wb3 .wb3-widget.is-standaard-maat .wb-tegel-inhoud{overflow:hidden}')
+      && wbCss.includes('border-radius:50%!important'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

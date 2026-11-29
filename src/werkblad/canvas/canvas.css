@@ -7,35 +7,80 @@
 .wbc-bewerken{background-image:radial-gradient(color-mix(in srgb,currentColor 14%,transparent) 1px,transparent 1px);background-size:16px 16px}
 .wbc-bewerken .wbc-item{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;outline:1px dashed color-mix(in srgb,currentColor 35%,transparent);outline-offset:2px}
 .wbc-bewerken .wbc-item img{-webkit-user-drag:none}
-.wbc-bewerken .wbc-item:focus-visible,.wbc-gekozen{outline:3px solid var(--focus)!important;outline-offset:2px}
+/* SITE-001 P51: Selectiegloed (.wbc-gekozen) uitsluitend in de bewerkmodus (.wbc-bewerken), zodat na klikken op «Готово» geen enkel blok nog oplicht. */
+.wbc-bewerken .wbc-item:focus-visible,.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus)!important;outline-offset:2px}
 .wbc-vast{cursor:default!important}
 .wbc-bezig{cursor:grabbing!important;box-shadow:0 12px 32px rgb(0 0 0/.28);opacity:.94}
 .wbc-gebaar,.wbc-gebaar *{user-select:none;-webkit-user-select:none}
 .wbc-geest{position:absolute;z-index:8000;border:2px dashed var(--focus);border-radius:var(--radius-2,12px);background:color-mix(in srgb,var(--focus) 12%,transparent);pointer-events:none}
 .wbc-geest-ongeldig{border-color:var(--fout);background:color-mix(in srgb,var(--fout-vlak) 12%,transparent)}
 .wbc-plaatsen{cursor:crosshair}
+/* SITE-001 P51: Slimme uitlijningsrichtlijnen (.wbc-richtlijn) en selectiekader (.wbc-selectiekader) */
+.wbc-richtlijn{position:absolute;z-index:8080;pointer-events:none}
+.wbc-richtlijn-x{width:0;border-left:1.5px dashed var(--focus);box-shadow:0 0 8px color-mix(in srgb,var(--focus) 45%,transparent)}
+.wbc-richtlijn-y{height:0;border-top:1.5px dashed var(--focus);box-shadow:0 0 8px color-mix(in srgb,var(--focus) 45%,transparent)}
+.wbc-richtlijn.is-midden{border-color:var(--accent);border-width:2px}
+.wbc-selectiekader{position:absolute;z-index:8080;border:1.5px dashed var(--focus);border-radius:8px;background:color-mix(in srgb,var(--focus) 14%,transparent);pointer-events:none}
+.wbc-selectiebalk{position:sticky;top:8px;z-index:8900;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 10px;border-radius:999px;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,var(--focus) 45%,transparent);box-shadow:0 8px 24px rgb(0 0 0/.18)}
+.wbc-selectiebalk-teller{padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--focus) 16%,transparent);font-size:.78rem;font-weight:700}
+.wbc-selectiebalk button{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,var(--panel) 88%,transparent);color:inherit;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
+.wbc-selectiebalk button:hover,.wbc-selectiebalk button:focus-visible{border-color:var(--focus);background:color-mix(in srgb,var(--focus) 14%,transparent)}
+.wbc-selectiebalk .wbc-gevaar{color:var(--fout);border-color:color-mix(in srgb,var(--fout) 35%,transparent)}
 /* Grepen: hoeken (12×12 px rond) = proportioneel schalen; zijden (pil 22×8 / 8×22 px) = breedte of hoogte vrij rekken.
-   Tikvlak ≥ 44 px (::before), alleen in de instelmodus. touch-action:none = direct formaat wijzigen. */
+   Speciale duw-grepen (.wbc-duw-greep): rekken én naburige blokken automatisch meeschuiven. */
 .wbc-greep{position:absolute;z-index:2;width:12px;height:12px;border-radius:999px;background:var(--focus);border:2px solid var(--papier);box-sizing:border-box;touch-action:none}
 .wbc-greep::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .wbc-greep-n{top:-4px;left:calc(50% - 11px);width:22px;height:8px;cursor:ns-resize}.wbc-greep-s{bottom:-4px;left:calc(50% - 11px);width:22px;height:8px;cursor:ns-resize}
 .wbc-greep-e{right:-4px;top:calc(50% - 11px);width:8px;height:22px;cursor:ew-resize}.wbc-greep-w{left:-4px;top:calc(50% - 11px);width:8px;height:22px;cursor:ew-resize}
 .wbc-greep-ne{top:-6px;right:-6px;cursor:nesw-resize}.wbc-greep-sw{bottom:-6px;left:-6px;cursor:nesw-resize}
 .wbc-greep-nw{top:-6px;left:-6px;cursor:nwse-resize}.wbc-greep-se{bottom:-6px;right:-6px;cursor:nwse-resize}
+.wbc-duw-greep{display:inline-grid;place-items:center;width:20px;height:18px;border-radius:999px;background:var(--panel);color:var(--focus);border:1.5px solid var(--focus);font-size:11px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgb(0 0 0/.22)}
+.wbc-duw-greep:hover{background:var(--focus);color:var(--papier)}
+.wbc-duw-s{bottom:-9px;left:calc(50% + 18px);cursor:ns-resize}
+.wbc-duw-e{right:-10px;top:calc(50% + 18px);cursor:ew-resize}
 .wbc-slot{position:absolute;top:4px;right:4px;font-size:14px;pointer-events:none}
-.wbc-menu{position:absolute;z-index:9000;min-width:14.5rem;max-width:calc(100% - 16px);padding:6px;display:flex;flex-direction:column;gap:2px;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.22)}
-.wbc-menu-kop{padding:6px 12px 4px;font-size:.78rem;font-weight:700;opacity:.72;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wbc-menu button{min-height:40px;padding:0 12px;text-align:left;background:none;border:0;border-radius:8px;color:inherit;font:inherit;font-size:.9rem;cursor:pointer}
-.wbc-menu button:hover,.wbc-menu button:focus-visible{background:color-mix(in srgb,currentColor 10%,transparent);outline:2px solid var(--focus);outline-offset:-2px}
+/* SITE-001 P51: Compact contextmenu met 4 tabbladen, iconen en tegelrooster */
+.wbc-menu{position:absolute;z-index:9000;width:18rem;min-width:16.5rem;max-width:calc(100% - 16px);padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:14px;box-shadow:0 14px 36px rgb(0 0 0/.26)}
+.wbc-menu-kop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 6px;font-size:.8rem;font-weight:700;opacity:.85;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbc-menu-kop-titel{overflow:hidden;text-overflow:ellipsis}
+.wbc-menu-kop-badge{padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--focus) 20%,transparent);font-size:.72rem}
+.wbc-menu-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent)}
+.wbc-menu-tabs button{min-height:28px;padding:2px 4px;text-align:center;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:.72rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;opacity:.76}
+.wbc-menu-tabs button.is-actief{background:var(--panel);opacity:1;box-shadow:0 1px 4px rgb(0 0 0/.14)}
+.wbc-menu-paneel{display:flex;flex-direction:column;gap:3px}
+.wbc-menu-paneel[hidden]{display:none!important}
+.wbc-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.wbc-menu-sectie-label{padding:4px 6px 2px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;opacity:.68}
+.wbc-menu-paneel button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;text-align:left;background:color-mix(in srgb,currentColor 4%,transparent);border:1px solid transparent;border-radius:8px;color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.wbc-menu-paneel button.is-actief{border-color:var(--focus);background:color-mix(in srgb,var(--focus) 14%,transparent);font-weight:650}
+.wbc-menu button:hover,.wbc-menu button:focus-visible{background:color-mix(in srgb,currentColor 11%,transparent);outline:2px solid var(--focus);outline-offset:-2px}
+.wbc-mi-icoon{display:inline-grid;place-items:center;width:16px;flex:0 0 16px;font-size:.86rem;opacity:.85}
+.wbc-stijl-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.wbc-stijl-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 8px;border-radius:8px;font-size:.78rem}
+.wbc-kleur-stip{width:11px;height:11px;border-radius:50%;flex:0 0 11px;border:1px solid rgb(255 255 255/.35)}
 .wbc-menu .wbc-gevaar{color:var(--fout)}
 .wbc-menu-achter{position:absolute;inset:0;z-index:8999}
+/* SITE-001 P51: Individuele box-kleurthema's, transparantie (vulling) en animatie per blok */
+.wbc-item[data-box-thema="oceaan"]{--box-accent:#0ea5e9}
+.wbc-item[data-box-thema="smaragd"]{--box-accent:#10b981}
+.wbc-item[data-box-thema="amber"]{--box-accent:#f59e0b}
+.wbc-item[data-box-thema="violet"]{--box-accent:#8b5cf6}
+.wbc-item[data-box-thema="robijn"]{--box-accent:#f43f5e}
+.wbc-item[data-box-thema="grafiet"]{--box-accent:#64748b}
+.wbc-item[data-box-thema] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok,.map-tegel,.sc-tegel){border-color:color-mix(in srgb,var(--box-accent) 52%,var(--wb-glas-rand,currentColor))!important;background:linear-gradient(155deg,color-mix(in srgb,var(--box-accent) 18%,var(--panel)) 0%,color-mix(in srgb,var(--box-accent) 7%,var(--panel)) 100%)!important}
+.wbc-item[data-box-thema] :is(.wb-tegel-icoon,.wb-snel-icoon){color:var(--box-accent)!important;border-color:color-mix(in srgb,var(--box-accent) 42%,transparent)!important;background:color-mix(in srgb,var(--box-accent) 15%,transparent)!important}
+.wbc-item[data-box-vulling="glas"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 12%,color-mix(in srgb,var(--panel) 72%,transparent))!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important}
+.wbc-item[data-box-vulling="helder"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 10%,color-mix(in srgb,var(--panel) 38%,transparent))!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+.wbc-item[data-box-vulling="solide"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 16%,var(--panel))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.wbc-item[data-box-animatie="gloed"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){box-shadow:0 0 24px color-mix(in srgb,var(--box-accent,var(--accent)) 34%,transparent),var(--schaduw-1)!important}
+@keyframes wbc-box-puls{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--box-accent,var(--accent)) 0%,transparent)}50%{box-shadow:0 0 22px 2px color-mix(in srgb,var(--box-accent,var(--accent)) 36%,transparent)}}
+.wbc-item[data-box-animatie="puls"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){animation:wbc-box-puls 3.2s ease-in-out infinite}
+.wbc-item[data-box-animatie="stil"],.wbc-item[data-box-animatie="stil"] *{transition:none!important;animation:none!important}
 .wbc-status{position:sticky;top:8px;z-index:9100;display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px;padding:8px 12px;border-radius:10px;background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 4px 12px rgb(0 0 0/.12)}
 .wbc-status-error,.wbc-status-conflict{border-color:var(--fout)}
 .wbc-status button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;font:inherit;cursor:pointer}
 .wbc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* VELD-001 (15.11.2026): висота поля — ручка одразу під нижнім краєм (тягнути) + «Прибрати порожнє». Лише в режимі налаштування.
-   Ручка стоїть ПІД краєм, а не на ньому: так вона не накладається на ручки розміру нижніх блоків (.wbc-greep-s). Під полем —
-   місце для неї (margin-bottom). Тикова зона ручки ≥ 44 px (телефон), touch-action:none — тягнення не прокручує сторінку. Пунктирна лінія = край поля. */
+/* VELD-001 (15.11.2026): висота поля — ручка одразу під нижнім краєм (тягнути) + «Прибрати порожнє». Лише в режимі налаштування. */
 .wbc-bewerken{margin-bottom:56px}
 .wbc-veld{position:absolute;left:0;right:0;bottom:0;z-index:9050;height:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none}
 .wbc-veld::before{content:"";position:absolute;left:12px;right:12px;bottom:0;border-bottom:2px dashed transparent;transition:border-color .15s ease}
@@ -53,11 +98,7 @@
 .wbc-veld-actief{cursor:ns-resize}
 @media (pointer:coarse){.wbc-veld-greep{width:88px;height:28px}.wbc-veld-passend{min-height:36px}}
 @media (forced-colors:active){.wbc-veld-greep,.wbc-veld-passend{border:2px solid CanvasText}.wbc-veld:hover::before,.wbc-veld-actief::before{border-bottom-color:Highlight}}
-/* Спливні меню, підказки й випадні списки всередині блоку: блок із відкритим меню стає поверх сусідів і не обрізає вміст
-   (раніше меню ховалося за елементами свого ж блоку й за сусідніми блоками — знімок власника 15.11.2026). */
 .wbc-item:is(:has([aria-expanded="true"]),:has(details[open])){z-index:8050!important}
-/* Обгортки блоку (.wbc-inhoud і картка віджета .wb-tegel) на час відкритого меню не обрізають його (!important: картки в «Макеті»
-   й класиці мають overflow:hidden із сильнішими селекторами). Закрилося меню — все знову обрізається, як було. */
 .wbc-item:is(:has([aria-expanded="true"]),:has(details[open])) :is(.wbc-inhoud,.wb-tegel){overflow:visible!important}
 @media (prefers-reduced-motion:no-preference){.wbc-item:not(.wbc-bezig){transition:left .14s ease,top .14s ease,width .14s ease,height .14s ease}.wbc-geest{transition:left .08s,top .08s,width .08s,height .08s}}
 @media (prefers-reduced-motion:reduce){.wbc-item,.wbc-geest{transition:none!important;animation:none!important}}

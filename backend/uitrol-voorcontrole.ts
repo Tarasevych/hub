@@ -192,7 +192,7 @@ export const SQL_RISICO: Array<[RegExp, string, string]> = [
 /** UITROL-001: de proef vóór het uploaden (backend/uitrol-vereisten.ts → proefVoorArchief), met per migratie de SHA-256 van de geprobeerde SQL. */
 export type ProefVoorControle = { id: string; ok: boolean; status: string; sqlSha256: ReadonlyMap<string, string> };
 export type VoorcontroleStapCallback = (stap: { id: string; uk: string; nl: string; pct: number }) => void;
-export async function pakketVoorcontrole(pakket: string, opties: { versie: string; actieveVersie?: string; toegepasteMigraties?: ReadonlySet<string> | null; tests?: { geslaagd?: number | null; mislukt?: number | null } | null; archiefToken?: string; archiefControle?: (ref: OntwikkelArchief, pakketSha: string) => Promise<ArchiefControle>; proef?: ProefVoorControle | null; geinstalleerd?: string | null; onStap?: VoorcontroleStapCallback }): Promise<VoorcontroleUitkomst> {
+export async function pakketVoorcontrole(pakket: string, opties: { versie: string; actieveVersie?: string; actieveCommit?: string; toegepasteMigraties?: ReadonlySet<string> | null; tests?: { geslaagd?: number | null; mislukt?: number | null } | null; archiefToken?: string; archiefControle?: (ref: OntwikkelArchief, pakketSha: string) => Promise<ArchiefControle>; proef?: ProefVoorControle | null; geinstalleerd?: string | null; onStap?: VoorcontroleStapCallback }): Promise<VoorcontroleUitkomst> {
   const controles: Controle[] = [];
   const meldStap = (id: string, pct: number, uk: string, nl: string) => {
     try { opties.onStap?.({ id, uk, nl, pct }); } catch { /* ігноруємо помилку слухача */ }
@@ -257,14 +257,34 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     const leesMeta = async (_dir: string, naam: string, max: number) => { const b = await lees(naam, max); return b ? kaal(b.toString('utf8')) : ''; };
     const bestaat = async (p: string) => !!(await lstat(path.join(bron, p)).catch(() => null))?.isFile();
 
-    // ---- 2. versie
-    meldStap('metadata-manifest', 45, 'Перевірка версії, метаданих та маніфесту випуску…', 'Versie, metadata en releasemanifest controleren…');
+    // ---- 2. versie en UITROL-BASIS (tegen de geïnstalleerde basis van de server, zodat een verouderde basis al vóór de passkey wordt geweigerd)
+    meldStap('metadata-manifest', 45, 'Перевірка версії, базової основи UITROL-BASIS, метаданих та маніфесту випуску…', 'Versie, UITROL-BASIS, metadata en releasemanifest controleren…');
     const inhoudVersie = await leesMeta(bron, 'UITROL-VERSIE', 64).then((v) => v.replace(/\s+/g, ''));
     if (!inhoudVersie) voeg('versie', 'fout', 'У архіві немає файлу UITROL-VERSIE.', 'UITROL-VERSIE ontbreekt in het archief.');
     else if (!VERSIE.test(inhoudVersie)) voeg('versie', 'fout', `UITROL-VERSIE «${inhoudVersie.slice(0, 20)}» має бути РРРРММДД-ГГХХСС.`, `UITROL-VERSIE «${inhoudVersie.slice(0, 20)}» moet JJJJMMDD-UUMMSS zijn.`);
     else if (inhoudVersie !== opties.versie) voeg('versie', 'fout', `Версія в архіві (${inhoudVersie}) не збігається із заявленою (${opties.versie}).`, `Versie in het archief (${inhoudVersie}) wijkt af van de opgegeven versie (${opties.versie}).`);
     else if (opties.actieveVersie && VERSIE.test(opties.actieveVersie) && !(inhoudVersie > opties.actieveVersie)) voeg('versie', 'fout', `Версія ${inhoudVersie} не новіша за встановлену (${opties.actieveVersie}) — сервер відхилить такий пакет.`, `Versie ${inhoudVersie} is niet nieuwer dan de geïnstalleerde (${opties.actieveVersie}) — de server weigert zo’n pakket.`);
     else voeg('versie', 'ok', `Версія ${inhoudVersie}${opties.actieveVersie ? ` новіша за встановлену (${opties.actieveVersie})` : ''}.`, `Versie ${inhoudVersie}${opties.actieveVersie ? ` is nieuwer dan de geïnstalleerde (${opties.actieveVersie})` : ''}.`);
+
+    // ---- 2b. UITROL-BASIS (ORCH-001 / SITE-001 P51): controleert of het pakket op de actuele geïnstalleerde versie en commit van de server is gebouwd,
+    // zodat een pakket met een oudere basis al tijdens de voorcontrole (bijv. bij download uit GitHub) wordt geweigerd vóórdat de eigenaar om goedkeuring wordt gevraagd.
+    if (await bestaat('UITROL-BASIS')) {
+      const basisRuw = await leesMeta(bron, 'UITROL-BASIS', 1024);
+      const mVer = /^versie=([0-9]{8}-[0-9]{6})$/m.exec(basisRuw);
+      const mCom = /^commit=([0-9a-f]{40})$/im.exec(basisRuw);
+      const basisVersie = mVer ? mVer[1] : '';
+      const basisCommit = mCom ? mCom[1].toLowerCase() : '';
+      const actCom = opties.actieveCommit && /^[0-9a-f]{40}$/i.test(opties.actieveCommit) ? opties.actieveCommit.toLowerCase() : '';
+      if (!basisVersie || !basisCommit) {
+        voeg('basis', 'fout', 'BASIS_ONGELDIG: файл UITROL-BASIS у пакеті неповний (потрібні versie=РРРРММДД-ГГХХСС і commit=<40 hex>). Випуск відхилено до схвалення.', 'BASIS_ONGELDIG: UITROL-BASIS in het pakket is onvolledig (versie=JJJJMMDD-UUMMSS en commit=<40 hex> zijn nodig). Release geweigerd vóór goedkeuring.');
+      } else if (opties.actieveVersie && VERSIE.test(opties.actieveVersie) && opties.actieveVersie > basisVersie) {
+        voeg('basis', 'fout', `BASIS_VEROUDERD: Пакет зібрано на базі ${basisVersie}, але на сервері вже встановлено новішу ${opties.actieveVersie} (хтось установив між збіркою й цим пакетом). Перебазуйте зміни на встановлену версію й зберіть знову. Випуск відхилено ще до схвалення.`, `BASIS_VEROUDERD: Het pakket is gebouwd op basis ${basisVersie}, maar op de server staat al de nieuwere ${opties.actieveVersie}. Rebase op de geïnstalleerde versie en bouw opnieuw. Release geweigerd vóór goedkeuring.`);
+      } else if (actCom && actCom !== basisCommit) {
+        voeg('basis', 'fout', `BASIS_COMMIT_VERSCHILT: Базова фіксація змін пакета (${basisCommit.slice(0, 12)}) не збігається зі встановленою на сервері (${actCom.slice(0, 12)}). Випуск відхилено ще до схвалення.`, `BASIS_COMMIT_VERSCHILT: De basiscommit van het pakket (${basisCommit.slice(0, 12)}) komt niet overeen met de geïnstalleerde (${actCom.slice(0, 12)}). Release geweigerd vóór goedkeuring.`);
+      } else {
+        voeg('basis', 'ok', `Базова основа пакета (${basisVersie} @ ${basisCommit.slice(0, 12)}) точно відповідає встановленій на сервері версії.`, `Basis van het pakket (${basisVersie} @ ${basisCommit.slice(0, 12)}) komt exact overeen met de geïnstalleerde serverversie.`);
+      }
+    }
 
     // ---- 3. metadata (zelfde regels als root)
     meta.auteur = await leesMeta(bron, 'AUTEUR', 200);

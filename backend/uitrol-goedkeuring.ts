@@ -600,7 +600,7 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
   try { archiefToken = await uitrolArchiefToken(grant.accountId); } catch { /* Geen kluis: een publiek dossier kan nog bevestigd worden. */ }
   // UITROL-001: de proef van vóór het uploaden (zelfde sha256) wordt aan dit archief gebonden: de SQL in het archief moet gelijk zijn aan de geprobeerde.
   const proef = proefVoorArchief(String(row.sha256));
-  const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), actieveVersie: releaseInfo().versie || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
+  const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), actieveVersie: releaseInfo().versie || undefined, actieveCommit: releaseInfo().commit || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
   // De beschrijving komt uit het pakket zelf (SAMENVATTING): wat de voorbereider bij het begin opgaf, is niet leidend.
   const beschrijving = vc.meta.samenvatting.slice(0, 8000);
   if (!vc.resultaat.ok) {

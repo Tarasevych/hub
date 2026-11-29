@@ -123,6 +123,28 @@ export async function main() {
   check('schaal: containerbreedte/canvasbreedte (zoom 200% → 0,5)', K.schaalVoor(640, pc) === 0.5);
   check('teksten uk + nl compleet', Object.keys(K.TEKST.uk).sort().join() === Object.keys(K.TEKST.nl).sort().join());
 
+  // SITE-001 P51: duw-greep (schuifBurenInRichting), richtlijnen (berekenRichtlijnen), groepsuitlijning (lijnSelectieUit) en box-stijl (zetBoxStijl)
+  const duwLay = L('free', [it('a', 100, 100, 200, 100), it('b', 120, 220, 200, 100), it('c', 320, 100, 180, 100)]);
+  let gDuwS = K.startGebaar(duwLay, 'a', 0, 0, 's', { duwen: true })!;
+  gDuwS = K.beweeg(gDuwS, duwLay, 0, 60, bv, lim);
+  const eDuwS = K.eindGebaar(gDuwS, duwLay, bv);
+  check('duw-greep (s): ook in free-modus schuift onderliggende buur b automatisch mee omlaag (y 220 → 272)', eDuwS.gewijzigd && K.zoek(eDuwS.layout, 'a')!.h === 160 && K.zoek(eDuwS.layout, 'b')!.y === 272);
+  let gDuwE = K.startGebaar(duwLay, 'a', 0, 0, 'e', { duwen: true })!;
+  gDuwE = K.beweeg(gDuwE, duwLay, 60, 0, bv, lim);
+  const eDuwE = K.eindGebaar(gDuwE, duwLay, bv);
+  check('duw-greep (e): rechterbuur c schuift automatisch mee naar rechts (x 320 → 372)', eDuwE.gewijzigd && K.zoek(eDuwE.layout, 'a')!.w === 260 && K.zoek(eDuwE.layout, 'c')!.x === 372);
+
+  const rlRes = K.berekenRichtlijnen(duwLay, 'a', { x: 542, y: 100, w: 200, h: 100 }, 'verplaats');
+  check('berekenRichtlijnen: trekt aan op midden van canvas (1280/2 = 640 → x = 540) en geeft richtlijn x', rlRes.rect.x === 540 && rlRes.lijnen.some((l) => l.as === 'x' && l.soort === 'midden' && l.pos === 640));
+
+  const uitLijnLay = K.lijnSelectieUit(duwLay, ['a', 'b'], 'midden-canvas');
+  check('lijnSelectieUit (midden-canvas): centreert groep horizontaal op het canvas', K.zoek(uitLijnLay, 'a')!.x === 530 && K.zoek(uitLijnLay, 'b')!.x === 550);
+
+  const stijlLay = K.zetBoxStijl(duwLay, ['a'], { boxThema: 'smaragd', boxVulling: 'glas', boxAnimatie: 'gloed' });
+  check('zetBoxStijl: zet individueel kleurthema, vulling en animatie op geselecteerde box', K.zoek(stijlLay, 'a')!.config?.boxThema === 'smaragd' && K.zoek(stijlLay, 'a')!.config?.boxVulling === 'glas' && K.zoek(stijlLay, 'a')!.config?.boxAnimatie === 'gloed' && !K.zoek(stijlLay, 'b')!.config);
+  const stijlResetAlle = K.zetBoxStijl(stijlLay, [], { boxThema: 'standaard', boxVulling: 'standaard', boxAnimatie: 'standaard' }, true);
+  check('zetBoxStijl (alleBlokken=true): herstelt alle blokken naar de standaard van het sitethema', !K.zoek(stijlResetAlle, 'a')!.config?.boxThema && !K.zoek(stijlResetAlle, 'a')!.config?.boxVulling && !K.zoek(stijlResetAlle, 'a')!.config?.boxAnimatie);
+
   const fout = res.filter((r) => !r.ok).length;
   console.log(`werkblad-canvas-kern: ${res.length - fout}/${res.length} geslaagd`);
   return fout ? 1 : 0;

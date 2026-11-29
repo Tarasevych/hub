@@ -73,13 +73,24 @@ function persoonlijkUit(lagen: Lagen, eigenLijst: readonly PersoonlijkInvoer[]):
   return [...uit.values()];
 }
 
-/** Standaardafmeting van een register-item op dit apparaat (voor 100 %-herstel en proportionele inhoudschaal). */
+/** Standaardafmeting van een register-item op dit apparaat (voor 100 %-herstel en proportionele inhoudschaal).
+ *  Voor v2-widgets telt naast r × 96 ook de v2-rijtussenruimte (r - 1) × 12 px + 14 px ademruimte voor kaarten
+ *  zodat «Стандартний розмір (100 %)» altijd het volledige blok zonder interne schuifbalk toont. */
 export function standaardAfmVoor(itemId: string, klasse?: ApparaatKlasse | null): { w: number; h: number } | undefined {
   const r = registerItemVoorEntry(itemId) ?? registerItem(itemId);
   if (!r) return undefined;
-  if (klasse === 'telefoon' && r.kind === 'widget') return { w: 366, h: r.standaardAfm.h };
-  if (klasse === 'tablet' && r.kind === 'widget') return { w: Math.min(744, r.standaardAfm.w), h: r.standaardAfm.h };
-  return { ...r.standaardAfm };
+  let stdH = r.standaardAfm.h;
+  if (r.kind === 'widget') {
+    const wid = itemId.slice(4) as WerkbladWidgetId;
+    const def = werkbladWidget(wid);
+    if (def) {
+      const kaal = KAAL.has(wid);
+      stdH = Math.max(stdH, def.r * 96 + Math.max(0, def.r - 1) * 12 + (kaal ? 8 : 16));
+    }
+  }
+  if (klasse === 'telefoon' && r.kind === 'widget') return { w: 366, h: stdH };
+  if (klasse === 'tablet' && r.kind === 'widget') return { w: Math.min(744, r.standaardAfm.w), h: stdH };
+  return { w: r.standaardAfm.w, h: stdH };
 }
 
 /** Proportionele inhoudschaal: wanneer een blok kleiner (of in proportionele modus groter) wordt gemaakt dan zijn
@@ -110,14 +121,16 @@ function WidgetV3({ entry, rect, inhoudSchaal, lang, acties, basis, kolommen, be
   // legacy (oud-blok/snelkoppeling uit v2) blijft werken: alleen planned/denied (buiten legacy) tonen we als zodanig.
   const geblokkeerd = !t.ok && !reg?.legacy;
   const ew = rect?.w ?? entry.w, eh = rect?.h ?? entry.h;
+  const std = standaardAfmVoor(entry.itemId, null);
+  const opStandaardMaat = Boolean(std && ew >= std.w - 2 && eh >= std.h - 2);
   const ingeklapt = Boolean(entry.config?.ingeklapt);
   const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(ew / 100))), r: Math.max(1, Math.min(8, Math.round(eh / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, ew, eh, entry.config]);
   const schaalStijl: CSSProperties | undefined = inhoudSchaal !== 1
     ? ({ '--wb3-inhoud-schaal': String(inhoudSchaal), zoom: inhoudSchaal } as CSSProperties)
     : undefined;
   return (
-    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}${ingeklapt ? ' is-ingeklapt' : ''}`}
-      style={schaalStijl} data-wb3-widget={id} data-wb3-ingeklapt={ingeklapt ? '1' : undefined} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel} title={titel}>
+    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}${ingeklapt ? ' is-ingeklapt' : ''}${opStandaardMaat ? ' is-standaard-maat' : ''}`}
+      style={schaalStijl} data-wb3-widget={id} data-wb3-standaard-maat={opStandaardMaat ? '1' : undefined} data-wb3-ingeklapt={ingeklapt ? '1' : undefined} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel} title={titel}>
       {(!kaal || ingeklapt) ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
       {!ingeklapt ? (
         <div className='wb-tegel-inhoud'>

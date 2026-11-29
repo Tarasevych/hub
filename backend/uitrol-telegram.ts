@@ -2125,6 +2125,7 @@ async function verwerkTelegramPakketUpload(invoer: {
     const vc = await pakketVoorcontrole(tmpPad, {
       versie,
       actieveVersie: releaseInfo().versie || undefined,
+      actieveCommit: releaseInfo().commit || undefined,
       toegepasteMigraties: toegepast,
       archiefToken: token,
       geinstalleerd: geinstalleerdeRelease(),

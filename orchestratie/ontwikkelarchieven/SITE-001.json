@@ -435,6 +435,11 @@
       "pad": "src/maquette-kern/MaquetteAnkerRail.tsx, src/meldingen/IcoonActieKnop.tsx, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, tests/eenheid/site-001-snelheid.test.ts",
       "actie": "gewijzigd",
       "waarom": "Крок P50 (модель Gemini 4 Argon Low): переведено createPortal бічного меню якорів (MaquetteAnkerRail) у .canonical-chrome, щоб вікно сповіщень (MeldingenPortaal, z-index: 105000 / 105100) завжди лежало поверх бічних меню якорів (z-index: 90); усунено стрибки під час перетягування та зміни розміру вікна сповіщень завдяки прямому оновленню CSS-змінних DOM (pasDomGeoDirectToe) та вимкненню backdrop-filter на час руху (.is-sleept); додано перетягувану середню стінку між двома колонками сповіщень (.mel-kolom-schot, data-qa-id=mel-kolom-schot, --mel-kolom-links у межах 25%..75%) та миттєві спливні підказки при наведенні на кожну кнопку (IcoonActieKnop з onMouseEnter/onPointerEnter та title={label})."
+    },
+    {
+      "pad": "orchestratie/geinstalleerd.json, .github/workflows/site-001-uitgave.yml, backend/uitrol-voorcontrole.ts, backend/uitrol-github-ontvangen.ts, backend/uitrol-goedkeuring.ts, backend/uitrol-telegram.ts, src/werkblad/WerkbladV3.tsx, src/werkblad/canvas/Canvas.tsx, src/werkblad/canvas/kern.ts, src/werkblad/canvas/hooks.ts, src/werkblad/canvas/canvas.css, src/werkblad/werkblad.css, src/werkblad/werkblad-maquette.css, tests/eenheid/uitrol-voorcontrole.test.ts, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P51 (модель Gemini 4 Argon Low): узгоджено встановлену базу сервера 20261129-161506 (@ d2cb2442cce4) у geinstalleerd.json та ROOT_BASIS_VERSIE, додано обов'язкову перевірку UITROL-BASIS (BASIS_VEROUDERD / BASIS_COMMIT_VERSCHILT) у pakketVoorcontrole до схвалення ключем доступу та комплексно вдосконалено робочий стіл WerkbladV3 / Canvas (Стандартний розмір 100 % без внутрішньої смуги прокручування, кругла кнопка налаштувань 50 %, ручки розтягування зі зсувом сусідніх боксів ⇊/⇉, групове виділення рамкою захоплення та масові дії, індивідуальний колір/прозорість/анімація бокса зі скиданням до теми сайту, вкладкове контекстне меню з 4 вкладками, лінії-орієнтири вирівнювання та автоматичне зняття рамки виділення поза режимом редагування)."
     }
   ],
   "risicoUitleg": [
@@ -510,6 +515,7 @@
     "orchestratie/bijdragen/SITE-001/20261129-095500-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261129-103500-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261129-103600-antigravity.json",
+    "orchestratie/bijdragen/SITE-001/20261129-181500-antigravity.json",
     "docs/site-001/ПЕРЕБІГ-РОБІТ.uk.md",
     "docs/site-001/VOORTGANG.nl.md",
     "https://hub.tarasevych.com/api/version"
