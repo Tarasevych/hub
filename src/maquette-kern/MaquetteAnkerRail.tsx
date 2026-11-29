@@ -803,12 +803,17 @@ export function MaquetteAnkerRail({
   };
 
   const kiesOnderdeel = (item: MaquetteAnkerItem) => {
+    const alActief = heeftExactActief(item, actief);
     if (item.onActie) {
       item.onActie();
     } else {
       onKies(item.id);
     }
     setMobielOpen(false);
+    setPopoverOpen(false);
+    if (alActief && isKlassiek && !ingeklapt) {
+      pasIngeklaptToe(true);
+    }
   };
 
   const klikGroep = (item: MaquetteAnkerItem) => {

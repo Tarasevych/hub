@@ -7,13 +7,14 @@ import { gezienStaat } from '../mail-gezien';
 
 export type MailNavZone = 'primary' | 'more' | 'labels';
 export type MailNavId =
-  | 'inbox' | 'unread' | 'starred' | 'snoozed' | 'sent' | 'drafts' | 'all' | 'contacts'
+  | 'mailboxes' | 'inbox' | 'unread' | 'starred' | 'snoozed' | 'sent' | 'drafts' | 'all' | 'contacts'
   | 'important' | 'spam' | 'trash' | 'scheduled' | 'subscriptions' | 'archive' | 'accounts';
 
 export interface MailNavDefinitie { id: MailNavId; uk: string; nl: string; zone: MailNavZone; order: number }
 
 /** Вбудовані пункти лівого меню пошти в типовому порядку. / Ingebouwde menu-items in de standaardvolgorde. */
 export const MAIL_NAV_DEFINITIES: ReadonlyArray<MailNavDefinitie> = [
+  { id: 'mailboxes', uk: 'Усі поштові скриньки', nl: 'Alle postbussen', zone: 'primary', order: 5 },
   { id: 'inbox', uk: 'Вхідні', nl: 'Postvak IN', zone: 'primary', order: 10 },
   { id: 'unread', uk: 'Непрочитані', nl: 'Ongelezen', zone: 'primary', order: 20 },
   { id: 'starred', uk: 'Із зірочкою', nl: 'Met ster', zone: 'primary', order: 30 },

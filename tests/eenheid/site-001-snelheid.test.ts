@@ -440,6 +440,27 @@ export async function main(): Promise<number> {
       && afzBadgeTsx.includes('if (Math.abs(dx) >= 48 || Math.abs(dy) >= 44)')
       && afzCss.includes('.afz-tip.is-vast-aanraking')
       && afzCss.includes('.afz-tip-sluit'));
+
+    const menuSnelheidTs = await readFile(join(root, 'shared/menu-snelheid.ts'), 'utf8');
+    const menuInstVensterTsx = await readFile(join(root, 'src/MenuInstellingenVenster.tsx'), 'utf8');
+    const zijbalkInstTsx = await readFile(join(root, 'src/ZijbalkInstellingen.tsx'), 'utf8');
+    const mailNavModelTs = await readFile(join(root, 'src/mail/mail-navigatie-model.ts'), 'utf8');
+    const mailZijbalkNavTsx = await readFile(join(root, 'src/MailZijbalkNavigatie.tsx'), 'utf8');
+    const ankerRailTsx = await readFile(join(root, 'src/maquette-kern/MaquetteAnkerRail.tsx'), 'utf8');
+    const omlijstingTsx = await readFile(join(root, 'src/CanoniekOmlijsting.tsx'), 'utf8');
+    const mailWerkruimteTsx = await readFile(join(root, 'src/GoogleMailWerkruimte.tsx'), 'utf8');
+    check('Меню сайту та пошти (CanoniekOmlijsting.tsx / MailZijbalkNavigatie.tsx / MaquetteAnkerRail.tsx / menu-snelheid.ts / mail-navigatie-model.ts / GoogleMailWerkruimte.tsx): опція автоматичного згортання меню при повторному натисканні на поточний розділ (sluitBijActief, tsv:canonical-sidebar-collapse, data-meld-schakel="sluit-bij-actief") та найперша кнопка «Усі поштові скриньки» (id: "mailboxes", order: 5, вище над «Вхідні») з об’єднаним хронологічним списком листів з усіх підключених поштових скриньок, пошуком по всіх скриньках та індивідуальними діями за sourceAccountId кожного листа',
+      menuSnelheidTs.includes('sluitBijActief: true')
+      && menuInstVensterTsx.includes("data-meld-schakel='sluit-bij-actief'")
+      && zijbalkInstTsx.includes("schakel('sluit-bij-actief'")
+      && omlijstingTsx.includes('const sluitBijActiefKlik=')
+      && omlijstingTsx.includes("'tsv:canonical-sidebar-collapse'")
+      && mailZijbalkNavTsx.includes("new CustomEvent('tsv:canonical-sidebar-collapse')")
+      && ankerRailTsx.includes('if (alActief && isKlassiek && !ingeklapt)')
+      && mailNavModelTs.includes("{ id: 'mailboxes', uk: 'Усі поштові скриньки', nl: 'Alle postbussen', zone: 'primary', order: 5 }")
+      && mailWerkruimteTsx.includes("if(tabName==='mailboxes'){")
+      && mailWerkruimteTsx.includes("tab==='mailboxes'?snapshot.accounts.map(item=>item.id):[accountId]")
+      && mailWerkruimteTsx.includes("(searchScope==='all'||tab==='mailboxes')"));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

@@ -39,16 +39,16 @@
     "tak": "feature/site-001-20261125-232500",
     "basisCommit": "8890f85a1c34c9f12e945eb78bd2e8588cceb56a",
     "basisVersie": "20261105-061659",
-    "geinstalleerdeBasis": "3704934f3d3a294cd832941291ae02070f7923ab",
-    "geinstalleerdeVersie": "20261128-232455",
+    "geinstalleerdeBasis": "34844890f274c0598c643791f7a400514d9e7b97",
+    "geinstalleerdeVersie": "20261129-074232",
     "integratieBasis": "8890f85a1c34c9f12e945eb78bd2e8588cceb56a",
     "regelsVersie": "1.8.0",
     "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
     "samengevoegd": [
       {
-        "taak": "HERSTEL-001 (20261126-181653 @ c7561d0a4ee7507bc4e01bd2bd5fa39a76000a34) та встановлені на сервері випуски SITE-001 (20261127-103137 @ 5404c83b4c3143fe3383df2fc56d4eca62ab6c68, 20261127-145130 @ 4a67264fb55bd8c82e1d8efe907e8ae22edc0a53, 20261127-172549 @ c375e52920248d538dbda1f15f643cfeb8229695, 20261127-202535 @ fdcd024473d2c49dbf55e43914ab19a2d266d168, 20261127-224821 @ 60bd23ba65be5c848fb0de75fce6c9ba556c0bc2, 20261128-094858 @ 3680f3424581994e54a74dc8b95e9cf0920b9081, 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337, 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb, 20261128-213511 @ 742aa3bebc31fa8ef798f977f08a3dbdd77f5e07 і 20261128-232455 @ 3704934f3d3a294cd832941291ae02070f7923ab)",
-        "commit": "3704934f3d3a294cd832941291ae02070f7923ab",
-        "reden": "Пакет зібрано безпосередньо поверх актуальної встановленої на живому сервері версії 20261128-232455 @ 3704934f3d3a294cd832941291ae02070f7923ab для 100 % сумісності UITROL-BASIS без помилки BASIS_VEROUDERD."
+        "taak": "HERSTEL-001 (20261126-181653 @ c7561d0a4ee7507bc4e01bd2bd5fa39a76000a34) та встановлені на сервері випуски SITE-001 (20261127-103137 @ 5404c83b4c3143fe3383df2fc56d4eca62ab6c68, 20261127-145130 @ 4a67264fb55bd8c82e1d8efe907e8ae22edc0a53, 20261127-172549 @ c375e52920248d538dbda1f15f643cfeb8229695, 20261127-202535 @ fdcd024473d2c49dbf55e43914ab19a2d266d168, 20261127-224821 @ 60bd23ba65be5c848fb0de75fce6c9ba556c0bc2, 20261128-094858 @ 3680f3424581994e54a74dc8b95e9cf0920b9081, 20261128-120634 @ e1277b93e3da0ee8ece4e8a6cd8fa54a05710337, 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb, 20261128-213511 @ 742aa3bebc31fa8ef798f977f08a3dbdd77f5e07, 20261128-232455 @ 3704934f3d3a294cd832941291ae02070f7923ab, 20261129-065621 @ c374037fe3ea3331fda3c794f262fb7b9e716456 і 20261129-074232 @ 34844890f274c0598c643791f7a400514d9e7b97)",
+        "commit": "34844890f274c0598c643791f7a400514d9e7b97",
+        "reden": "Пакет зібрано безпосередньо поверх актуальної встановленої на живому сервері версії 20261129-074232 @ 34844890f274c0598c643791f7a400514d9e7b97 для 100 % сумісності UITROL-BASIS без помилки BASIS_VEROUDERD."
       }
     ]
   },
@@ -185,6 +185,12 @@
       "tijd": "2026-11-29T07:50:00.000Z",
       "fase": "uitvoering",
       "actie": "Розділено взаємодію зі спливним віконечком відправника (.afz-tip) у src/afzenders/AfzenderBadge.tsx та src/afzenders/afzenders.css для миші та сенсора: відведення курсора миші ховає вікно, а на сенсорі натискання закріплює вікно (vastDoorAanraking = true) до повторного натискання на піктограму, свайпу картки, кнопки закриття × або торкання поза вікном (сторож site-001-snelheid 46/46).",
+      "uitkomst": "geslaagd"
+    },
+    {
+      "tijd": "2026-11-29T08:30:00.000Z",
+      "fase": "uitvoering",
+      "actie": "Додано опцію автоматичного згортання меню сайту при натисканні на активний розділ (sluitBijActief: true у SnelheidVoorkeuren, перемикач data-meld-schakel=\"sluit-bij-actief\", sluitBijActiefKlik та tsv:canonical-sidebar-collapse) і найпершу кнопку «Усі поштові скриньки» (id: \"mailboxes\", order: 5, вище над «Вхідні») з об’єднаним хронологічним списком листів з усіх підключених поштових скриньок, пошуком по всіх скриньках, позначками скриньок і діями за sourceAccountId кожного листа (сторож site-001-snelheid 47/47, mailanker-001-model 12/12).",
       "uitkomst": "geslaagd"
     }
   ],
@@ -325,6 +331,11 @@
       "pad": "src/afzenders/afzenders.css",
       "actie": "gewijzigd",
       "waarom": "Крок P34: додано стилі заголовка .afz-tip-kop, кнопки закриття .afz-tip-sluit та закріпленого на сенсорі вікна .afz-tip.is-vast-aanraking."
+    },
+    {
+      "pad": "shared/menu-snelheid.ts, src/MenuInstellingenVenster.tsx, src/ZijbalkInstellingen.tsx, src/CanoniekOmlijsting.tsx, src/MailZijbalkNavigatie.tsx, src/maquette-kern/MaquetteAnkerRail.tsx, src/mail/mail-navigatie-model.ts, shared/menu-model.ts, public/canonical-service.js, shared/melding-link.ts, src/dienst-tab-labels.ts, src/menu-voorkeuren.tsx, shared/werkblad-register.ts, src/VerenigdDienstApp.tsx, src/GoogleMailWerkruimte.tsx, tests/eenheid/mailanker-001-model.test.ts",
+      "actie": "gewijzigd",
+      "waarom": "Крок P35: додано опцію автоматичного згортання меню при натисканні на активний розділ (sluitBijActief: true, перемикач data-meld-schakel=\"sluit-bij-actief\", sluitBijActiefKlik та tsv:canonical-sidebar-collapse) та найпершу кнопку «Усі поштові скриньки» (id: \"mailboxes\", order: 5, вище над «Вхідні») з об’єднаним хронологічним списком листів з усіх підключених поштових скриньок, пошуком по всіх скриньках, позначкою скриньки accountLabel та діями за sourceAccountId кожного листа."
     }
   ],
   "risicoUitleg": [
@@ -395,6 +406,7 @@
     "orchestratie/bijdragen/SITE-001/20261128-231500-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261129-063500-antigravity.json",
     "orchestratie/bijdragen/SITE-001/20261129-073000-antigravity.json",
+    "orchestratie/bijdragen/SITE-001/20261129-083000-antigravity.json",
     "docs/site-001/ПЕРЕБІГ-РОБІТ.uk.md",
     "docs/site-001/VOORTGANG.nl.md",
     "https://hub.tarasevych.com/api/version"

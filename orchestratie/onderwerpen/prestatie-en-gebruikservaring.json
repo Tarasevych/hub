@@ -109,7 +109,18 @@
     "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
     "src/meldingen/ecosysteem/MeldingVeegKaart.tsx",
     "src/meldingen/ecosysteem/meldingen-ecosysteem.css",
-    "src/identiteit/melding/MeldingEcosysteemPagina.tsx"
+    "src/identiteit/melding/MeldingEcosysteemPagina.tsx",
+    "shared/menu-snelheid.ts",
+    "src/MenuInstellingenVenster.tsx",
+    "src/ZijbalkInstellingen.tsx",
+    "src/MailZijbalkNavigatie.tsx",
+    "src/maquette-kern/MaquetteAnkerRail.tsx",
+    "src/mail/mail-navigatie-model.ts",
+    "shared/menu-model.ts",
+    "public/canonical-service.js",
+    "shared/melding-link.ts",
+    "src/dienst-tab-labels.ts",
+    "src/menu-voorkeuren.tsx"
   ],
   "werk": [
     {
@@ -359,6 +370,12 @@
       "uk": "Розділення взаємодії зі спливним віконечком інформації про відправника (.afz-tip у AfzenderBadge.tsx) для миші та сенсора: автоматичне прибирання при відведенні курсора миші (pointerType === mouse) та закріплення вікна на сенсорному екрані (vastDoorAanraking = true) без зникнення при відведенні пальця — для зручного натискання внутрішніх кнопок із закриттям повторним натисканням на піктограму, свайпом вікна, кнопкою × або торканням поза ним",
       "sinds": "SITE-001",
       "staat": "actief"
+    },
+    {
+      "id": "menu-sluit-bij-actief-en-alle-postbussen",
+      "uk": "Опція автоматичного згортання меню сайту при натисканні на вже активний розділ (sluitBijActief: true у SnelheidVoorkeuren, перемикач data-meld-schakel=\"sluit-bij-actief\", sluitBijActiefKlik та tsv:canonical-sidebar-collapse у CanoniekOmlijsting.tsx, MailZijbalkNavigatie.tsx і MaquetteAnkerRail.tsx) та найперша кнопка «Усі поштові скриньки» (id: \"mailboxes\", order: 5, вище над «Вхідні») для перегляду об’єднаного хронологічного списку листів з усіх підключених поштових скриньок із пошуком за всіма скриньками, позначкою скриньки accountLabel та індивідуальним виконанням дій над листом за його власним sourceAccountId",
+      "sinds": "SITE-001",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -570,6 +587,16 @@
         "Відкриття віконечка при наведенні миші та автоматичне прибирання після відведення курсора миші з області піктограми й вікна на комп'ютері",
         "Криптографічні пігулки перевірки домену (✓ SPF, ✓ DKIM, ✓ DMARC) та кнопки «Перевірити вручну і зберегти в контакти» / «Усі контакти й докази перевірки»",
         "Усі 6 удосконалень панелі перегляду сповіщень (крок P33)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Автоматичне згортання меню при натисканні на активний розділ та найперша кнопка «Усі поштові скриньки» вище над «Вхідні» з об’єднаним хронологічним потоком листів",
+      "uk": "Переробити й доповнити функцію роботи меню сайту: додати опцію автоматичного згортання меню, якщо користувач натискає на те меню/розділ, у якому він і так зараз перебуває (щоб меню згорталося й давало зрозуміти, що він уже в цьому розділі), а також залишити кнопку «Уся пошта» для перегляду всіх листів виключно в поточній поштовій скриньці й додати найпершою вище над папкою «Вхідні» кнопку «Усі поштові скриньки» для перегляду об’єднаного хронологічного списку листів з усіх підключених поштових скриньок із взаємозалежним пошуком по всіх скриньках та індивідуальною взаємодією з кожним листом за його конкретною поштовою скринькою.",
+      "behouden": [
+        "Кнопка «Уся пошта» (id: \"all\") для перегляду всіх листів виключно в поточній активній поштовій скриньці",
+        "Закріплення спливного віконечка інформації про відправника на сенсорних екранах при збереженні закриття відведенням миші (крок P34)",
+        "Повна синхронізація всіх реєстрів навігації (MENU_PAGINAS, MENU_CATALOG, DIENST_DEF, canonical-service.js, TAB_SLUG, werkblad-register)"
       ]
     }
   ],
