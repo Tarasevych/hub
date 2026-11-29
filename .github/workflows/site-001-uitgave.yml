@@ -7,9 +7,9 @@ name: 'SITE-001 · Випуск готовності сайту «Мій про�
 # статичні сторожі, TRACE-001, 12 стендів «Плюща» на Node 24, 20 хмарних випробувань, подвійний прогін усіх міграцій 0001..0342
 # на PostgreSQL із трьома ролями, усі 16 нових тестів-сторожів SITE-001 та ключові регресійні випробування, повне складання
 # з CRX3 0.9.7, pakketVoorcontrole і перевірку root TRACE-001.
-# Installeert nooit automatisch. Controleert vooraf de live serverbasis (20261127-172549 @ c375e5292024), regels 1.8.0 (VLAG-001),
-# BIJDRAGE-001 voor alle drie AI-modellen (Claude Opus 5.5 (High) via Antigravity Google, Gemini 4 Carbon High van Google Antigravity
-# en Gemini 4 Argon High van Google Antigravity), MELDINGEN-REGISTER-001, client- en servertypen, statische bewakers, TRACE-001,
+# Installeert nooit automatisch. Controleert vooraf de live serverbasis (20261129-101535 @ 3fa7642b5df4), regels 1.8.0 (VLAG-001),
+# BIJDRAGE-001 voor alle drie AI-modellen (Claude Opus 5.5 (High) via Antigravity Google, Gemini 4 Carbon High van Google Antigravity,
+# Gemini 4 Argon High en Gemini 4 Argon Low van Google Antigravity), MELDINGEN-REGISTER-001, client- en servertypen, statische bewakers, TRACE-001,
 # 12 Klimop-proeven, 20 cloudtests, dubbele migraties 0001..0342 met drie rollen, alle 16 SITE-001-bewakers, volledige productiebouw
 # met CRX3 0.9.7, pakketVoorcontrole en root TRACE-001.
 on:
