@@ -3800,3 +3800,175 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   }
 }
 
+/* ============================================================================
+   SITE-001 (Крок P33): Наочна смуга вкладок за типом сповіщення, сортування,
+   розумне очищення прочитаних, жива капсула завантаження та сірі неактуальні
+   кнопки дій із поясненням причини при натисканні.
+   ============================================================================ */
+
+.puls-type-sorteer-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.puls-type-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+}
+
+.puls-type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.puls-type-tab > svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.puls-type-tab-teller {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 18%, var(--surface));
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.puls-sorteer-en-ruim {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.puls-sorteer-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.puls-ruim-gelezen-knop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--staat-goed) 42%, var(--line));
+  background: color-mix(in srgb, var(--staat-goed) 12%, var(--panel));
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.puls-ruim-gelezen-knop > svg {
+  width: 12.5px;
+  height: 12.5px;
+  color: var(--staat-goed);
+  flex: none;
+}
+
+.puls-ruim-gelezen-knop:hover {
+  background: color-mix(in srgb, var(--staat-goed) 20%, var(--panel));
+}
+
+/* Верхня компактна капсула завантаження всередині панелі сповіщень */
+.puls-laad-kapsel-rij {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 4px;
+}
+
+.puls-laad-kapsel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 27px;
+  padding: 3px 12px;
+  border: 1px solid color-mix(in srgb, var(--mel-accent, var(--accent)) 38%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 12%, var(--panel));
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 35%, transparent);
+}
+
+.puls-laad-kapsel > svg {
+  width: 13px;
+  height: 13px;
+  color: var(--mel-accent, var(--accent));
+  flex: none;
+}
+
+/* Неактуальні (сірі) функціональні кнопки в розгорнутому сповіщенні та блок причини */
+.puls-bevestig-pil.is-actie-verouderd {
+  border-color: color-mix(in srgb, var(--line) 85%, transparent);
+  background: color-mix(in srgb, var(--muted) 12%, var(--panel));
+  color: var(--muted);
+  opacity: 0.72;
+  cursor: help;
+}
+
+.puls-bevestig-pil.is-actie-verouderd:hover {
+  opacity: 0.92;
+  background: color-mix(in srgb, var(--muted) 18%, var(--panel));
+}
+
+.mel-verouderd-reden {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--staat-let) 38%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--staat-let) 11%, var(--panel));
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+.mel-verouderd-reden > svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--staat-let);
+  flex: none;
+}
+
+

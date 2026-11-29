@@ -19,7 +19,7 @@ export type MeldingGebeurtenisStatus = (typeof GEBEURTENIS_STATUSSEN)[number];
 export const VENSTER_MODI = ['kompakt', 'normaal', 'breed', 'volledig'] as const;
 export type VensterModus = (typeof VENSTER_MODI)[number];
 
-export const VEEG_ACTIES = ['gelezen', 'archief', 'uitstellen', 'uitklappen', 'geen'] as const;
+export const VEEG_ACTIES = ['gelezen', 'ongelezen', 'archief', 'uitstellen', 'uitklappen', 'geen'] as const;
 export type VeegActie = (typeof VEEG_ACTIES)[number];
 
 export const AI_MODI = ['beide', 'intern', 'extern', 'uit'] as const;
@@ -58,6 +58,10 @@ export type MeldingActie = {
   tab?: string;
   uitstelMinuten?: number;
   bevestigingNodig?: boolean;
+  verlooptOp?: number | null;
+  alUitgevoerd?: boolean;
+  verouderdRedenUk?: string;
+  verouderdRedenNl?: string;
 };
 
 export type MeldingAiSamenvatting = {
@@ -244,7 +248,7 @@ export function standaardKanaalVoorkeuren(): Record<MeldingKanaal, KanaalVoorkeu
 
 export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosysteemProfiel {
   return {
-    versie: 2,
+    versie: 3,
     ruimte,
     geometrie: {
       x: 24,
@@ -259,7 +263,7 @@ export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosystee
       actief: true,
       drempelPx: 72,
       links: 'archief',
-      rechts: 'archief',
+      rechts: 'ongelezen',
       trilling: true,
     },
     standaardUitgeklapt: false,
@@ -320,12 +324,12 @@ export function normaliseerProfiel(raw: unknown, ruimte: RuimteType = 'prive'): 
 
   const rawVersie = begrensGetal(raw.versie, 1, 10, 1);
   const rechtsNorm =
-    rawVersie < 2 && vRaw.links === 'archief' && vRaw.rechts === 'gelezen'
-      ? 'archief'
+    rawVersie < 3 && vRaw.links === 'archief' && (vRaw.rechts === 'gelezen' || vRaw.rechts === 'archief')
+      ? 'ongelezen'
       : kiesEnum(vRaw.rechts, VEEG_ACTIES, def.veeg.rechts);
 
   return {
-    versie: 2,
+    versie: 3,
     ruimte: raw.ruimte === 'technisch' || ruimte === 'technisch' ? (ruimte === 'technisch' ? 'technisch' : 'prive') : 'prive',
     geometrie: {
       x: begrensGetal(gRaw.x, 0, 4000, def.geometrie.x),
@@ -410,6 +414,7 @@ export function normaliseerActies(raw: unknown, hint: { soort?: string; subdomei
     if (!id || (!labelUk && !labelNl)) continue;
     // Лише «navigeer» веде на сторінку сайту; «api» — це адреса запиту, її не переписуємо.
     const veiligHref = item.soort === 'navigeer' ? veiligePaginaLink(item.href, hint, 500) : veiligeMeldingUrl(item.href, 500);
+    const verlooptRaw = Number(item.verlooptOp ?? item.expiresAt);
     uit.push({
       id,
       labelUk: labelUk || labelNl,
@@ -420,6 +425,14 @@ export function normaliseerActies(raw: unknown, hint: { soort?: string; subdomei
       ...(typeof item.tab === 'string' && item.tab.trim() ? { tab: item.tab.trim().slice(0, 64) } : {}),
       ...(Number.isFinite(Number(item.uitstelMinuten)) ? { uitstelMinuten: begrensGetal(item.uitstelMinuten, 1, 43_200, 30) } : {}),
       ...(item.bevestigingNodig ? { bevestigingNodig: true } : {}),
+      ...(Number.isFinite(verlooptRaw) && verlooptRaw > 0 ? { verlooptOp: Math.trunc(verlooptRaw) } : {}),
+      ...(item.alUitgevoerd === true ? { alUitgevoerd: true } : {}),
+      ...(typeof item.verouderdRedenUk === 'string' && item.verouderdRedenUk.trim()
+        ? { verouderdRedenUk: item.verouderdRedenUk.trim().slice(0, 240) }
+        : {}),
+      ...(typeof item.verouderdRedenNl === 'string' && item.verouderdRedenNl.trim()
+        ? { verouderdRedenNl: item.verouderdRedenNl.trim().slice(0, 240) }
+        : {}),
     });
   }
   return uit;
@@ -522,6 +535,142 @@ export function isMeldingOngelezen(
   if (geb.status === 'gelezen' || geb.status === 'opgelost' || geb.status === 'archief') return false;
   if (typeof geb.gelezenOp === 'number' && geb.gelezenOp > 0 && geb.status !== 'nieuw') return false;
   return geb.status === 'nieuw';
+}
+
+export type ActieBeschikbaarheid = {
+  beschikbaar: boolean;
+  redenUk: string;
+  redenNl: string;
+};
+
+/**
+ * Перевіряє, чи функціональна кнопка пропозиції або дії сповіщення ще актуальна.
+ * Якщо дія вже виконана, сповіщення вирішене/заархівоване, термін дії минув або з’явилася новіша подія,
+ * яка закрила цю пропозицію — повертає `beschikbaar: false` і людське пояснення причини (`redenUk`, `redenNl`).
+ */
+export function bepaalActieBeschikbaarheid(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'id' | 'externeSleutel' | 'status' | 'kanaal' | 'subdomein' | 'bron' | 'titel' | 'bericht' | 'bijgewerktOp' | 'meta'>,
+  actie?: Pick<MeldingActie, 'id' | 'soort' | 'statusDoel' | 'verlooptOp' | 'alUitgevoerd' | 'verouderdRedenUk' | 'verouderdRedenNl'> | null,
+  opties?: {
+    uitgevoerdeSleutels?: ReadonlySet<string>;
+    stroom?: ReadonlyArray<Pick<MeldingEcosysteemGebeurtenis, 'id' | 'kanaal' | 'subdomein' | 'bron' | 'status' | 'bijgewerktOp' | 'meta'>>;
+    nu?: number;
+  },
+): ActieBeschikbaarheid {
+  const nu = typeof opties?.nu === 'number' ? opties.nu : Date.now();
+  const actieId = actie?.id || 'bevestig';
+  const sleutels = [
+    `${geb.id}::${actieId}`,
+    geb.externeSleutel ? `${geb.externeSleutel}::${actieId}` : '',
+    `${geb.id}::*`,
+    geb.externeSleutel ? `${geb.externeSleutel}::*` : '',
+  ].filter(Boolean);
+
+  if (actie?.verouderdRedenUk || actie?.verouderdRedenNl) {
+    return {
+      beschikbaar: false,
+      redenUk: actie.verouderdRedenUk || actie.verouderdRedenNl || 'Ця пропозиція більше не актуальна.',
+      redenNl: actie.verouderdRedenNl || actie.verouderdRedenUk || 'Dit voorstel is niet meer actueel.',
+    };
+  }
+
+  if (
+    actie?.alUitgevoerd === true ||
+    geb.meta?.actieUitgevoerd === true ||
+    geb.meta?.verouderd === true ||
+    (opties?.uitgevoerdeSleutels && sleutels.some((s) => opties.uitgevoerdeSleutels!.has(s)))
+  ) {
+    return {
+      beschikbaar: false,
+      redenUk:
+        typeof geb.meta?.verouderdRedenUk === 'string' && geb.meta.verouderdRedenUk.trim()
+          ? geb.meta.verouderdRedenUk.trim()
+          : 'Цю дію вже було виконано раніше.',
+      redenNl:
+        typeof geb.meta?.verouderdRedenNl === 'string' && geb.meta.verouderdRedenNl.trim()
+          ? geb.meta.verouderdRedenNl.trim()
+          : 'Deze actie is al eerder uitgevoerd.',
+    };
+  }
+
+  if (geb.status === 'opgelost') {
+    return {
+      beschikbaar: false,
+      redenUk: 'Це сповіщення вже позначено вирішеним, тому повторне виконання дії не потрібне.',
+      redenNl: 'Deze melding is al als opgelost gemarkeerd; opnieuw uitvoeren is niet nodig.',
+    };
+  }
+
+  if (geb.status === 'archief') {
+    return {
+      beschikbaar: false,
+      redenUk: 'Сповіщення вже перенесено в архів. Поверніть його з архіву, якщо потрібно відновити дію.',
+      redenNl: 'Deze melding staat al in het archief. Zet haar terug uit het archief om de actie te hervatten.',
+    };
+  }
+
+  const verlooptOp =
+    (typeof actie?.verlooptOp === 'number' && actie.verlooptOp > 0 ? actie.verlooptOp : null) ??
+    (typeof geb.meta?.actionExpiresAt === 'number' && geb.meta.actionExpiresAt > 0 ? geb.meta.actionExpiresAt : null) ??
+    (typeof geb.meta?.verlooptOp === 'number' && geb.meta.verlooptOp > 0 ? geb.meta.verlooptOp : null);
+  if (verlooptOp !== null && verlooptOp <= nu) {
+    return {
+      beschikbaar: false,
+      redenUk: 'Термін дії цієї пропозиції вже минув.',
+      redenNl: 'De geldigheidsduur van dit voorstel is verstreken.',
+    };
+  }
+
+  if (geb.meta?.hersteldOp && typeof geb.meta.hersteldOp === 'number' && geb.meta.hersteldOp > 0 && actie?.soort === 'api') {
+    return {
+      beschikbaar: false,
+      redenUk: 'З’єднання вже успішно відновлено автоматично.',
+      redenNl: 'De verbinding is al automatisch hersteld.',
+    };
+  }
+
+  if (opties?.stroom && opties.stroom.length > 1) {
+    const bronNorm = (geb.bron || '').toLowerCase();
+    const isTijdelijkVoorstel =
+      bronNorm.includes('apparaat.nieuw') ||
+      bronNorm.includes('apparaat.aangevraagd') ||
+      bronNorm.includes('plaats-nodig') ||
+      bronNorm.includes('uitrol') ||
+      bronNorm.includes('nieuwe-versie') ||
+      bronNorm.includes('extensie-update') ||
+      actie?.soort === 'api';
+    if (isTijdelijkVoorstel) {
+      const heeftNieuwereAfhandeling = opties.stroom.some((ander) => {
+        if (ander.id === geb.id) return false;
+        if (ander.bijgewerktOp <= geb.bijgewerktOp) return false;
+        if (ander.subdomein !== geb.subdomein || ander.kanaal !== geb.kanaal) return false;
+        const aBron = (ander.bron || '').toLowerCase();
+        if (
+          (bronNorm.includes('apparaat.nieuw') || bronNorm.includes('apparaat.aangevraagd')) &&
+          (aBron.includes('apparaat.bevestigd') || aBron.includes('apparaat.niet-ik') || ander.status === 'opgelost')
+        ) {
+          return true;
+        }
+        if (aBron === bronNorm && (ander.status === 'opgelost' || ander.bijgewerktOp > geb.bijgewerktOp + 1000)) {
+          return true;
+        }
+        return false;
+      });
+      if (heeftNieuwereAfhandeling) {
+        return {
+          beschikbaar: false,
+          redenUk: 'Ця пропозиція вже не актуальна, оскільки з’явилася новіша подія або її вже опрацьовано.',
+          redenNl: 'Dit voorstel is niet meer actueel omdat er een nieuwere gebeurtenis of afhandeling is.',
+        };
+      }
+    }
+  }
+
+  return {
+    beschikbaar: true,
+    redenUk: '',
+    redenNl: '',
+  };
 }
 
 export type MeldingGeluidContext = {

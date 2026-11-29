@@ -224,6 +224,16 @@ export default function CanonicalNotificationCenter(p: Props) {
     };
   }, [aangemeld, p.lang]);
 
+  // Фонове попереднє підвантаження MeldingenPortaal після завершення першого відмальовування сторінки,
+  // щоб натискання на дзвоник розгортало панель миттєво без мережевої затримки чанка.
+  useEffect(() => {
+    if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return undefined;
+    const tId = window.setTimeout(() => {
+      void import('./meldingen/ecosysteem/MeldingenPortaal');
+    }, 900);
+    return () => window.clearTimeout(tId);
+  }, [aangemeld, ecosysteemActief]);
+
   /* ---------- Opslag van de lijst (altijd via de ref, zodat herhalingen elkaar direct zien) ---------- */
 
   /* De opslag is de bron van waarheid (gedeeld door de tabbladen van dit subdomein); het geheugen is alleen een kopie. Elke wijziging
@@ -1260,6 +1270,15 @@ export default function CanonicalNotificationCenter(p: Props) {
               data-vorm={vorm}
               aria-expanded={panelOpen}
               aria-label={unreadCount ? t(`Непрочитаних сповіщень: ${unreadCount}`, `Ongelezen meldingen: ${unreadCount}`) : historyCount ? t(`Історія сповіщень: ${historyCount}`, `Meldingsgeschiedenis: ${historyCount}`) : t('Сповіщення', 'Meldingen')}
+              onPointerEnter={() => {
+                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              }}
+              onTouchStart={() => {
+                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              }}
+              onFocus={() => {
+                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              }}
               onClick={toggleBell}
             >
               <Bell aria-hidden='true' />

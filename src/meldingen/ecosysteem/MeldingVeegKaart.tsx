@@ -14,6 +14,7 @@ import {
   ExternalLink,
   FileText,
   Filter,
+  Info,
   KeyRound,
   Paperclip,
   RotateCcw,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { MELDING_SCHEMAS, type MeldingNiveau } from '../../../shared/meldingen-catalogus';
 import {
+  bepaalActieBeschikbaarheid,
   bepaalKapselTellerStaat,
   bepaalOntvangstStaat,
   evalueerVeeg,
@@ -134,6 +136,7 @@ function duurTekst(ms: number, lang: 'uk' | 'nl'): string {
 function veegLabel(actie: VeegActie, lang: 'uk' | 'nl'): string {
   const map: Record<VeegActie, [string, string]> = {
     gelezen: ['Прочитано', 'Gelezen'],
+    ongelezen: ['Непрочитане', 'Ongelezen'],
     archief: ['В архів', 'Archiveren'],
     uitstellen: ['На 30 хв', '30 min uitstel'],
     uitklappen: ['Детальніше', 'Uitklappen'],
@@ -180,9 +183,14 @@ type Props = {
   standaardOpen?: boolean;
   geforceerdOpen?: boolean;
   zichtActief?: boolean;
+  handmatigOngelezen?: boolean;
+  uitgevoerdeActieSleutels?: ReadonlySet<string>;
+  stroomVoorBeschikbaarheid?: ReadonlyArray<MeldingEcosysteemGebeurtenis>;
   bijlageVoorkeur: BijlageWeergaveVoorkeur;
   onSelect?: () => void;
   onZichtGelezen?: () => void;
+  onHandmatigOngelezen?: () => void;
+  onRegistreerUitgevoerdeActie?: (actieId: string) => void;
   onStatus: (status: MeldingGebeurtenisStatus, uitstelMinuten?: number) => Promise<void> | void;
   onVoorwaardelijkUitstel?: (soort: VoorwaardelijkUitstelSoort) => void;
   onOntleden: (modus: 'intern' | 'extern', aanbieder?: AiAanbiederKeuze) => Promise<MeldingAiSamenvatting>;
@@ -199,9 +207,14 @@ export default function MeldingVeegKaart({
   standaardOpen = false,
   geforceerdOpen,
   zichtActief = false,
+  handmatigOngelezen = false,
+  uitgevoerdeActieSleutels,
+  stroomVoorBeschikbaarheid,
   bijlageVoorkeur,
   onSelect,
   onZichtGelezen,
+  onHandmatigOngelezen,
+  onRegistreerUitgevoerdeActie,
   onStatus,
   onVoorwaardelijkUitstel,
   onOntleden,
@@ -217,6 +230,9 @@ export default function MeldingVeegKaart({
   const [mandaatDuur, setMandaatDuur] = useState<'eenmalig' | '15m'>('eenmalig');
   const [offsetX, setOffsetX] = useState(0);
   const [beschermHint, setBeschermHint] = useState('');
+  const [verouderdHint, setVerouderdHint] = useState('');
+  const [lokaalUitgevoerd, setLokaalUitgevoerd] = useState<Set<string>>(() => new Set());
+  const [lokaalHandmatigOngelezen, setLokaalHandmatigOngelezen] = useState(false);
   const [uitvoerBezig, setUitvoerBezig] = useState('');
   const kaartRef = useRef<HTMLElement | null>(null);
 
@@ -236,14 +252,13 @@ export default function MeldingVeegKaart({
   const ontvangstStaat = bepaalOntvangstStaat(gebeurtenis);
   const ongelezen = isMeldingOngelezen(gebeurtenis);
   const tellerStaat = bepaalKapselTellerStaat(gebeurtenis, geluidContext ?? { profiel });
-  const vereistBevestiging =
-    (verrijkt.niveau === 'gevaar' || verrijkt.niveau === 'besluit') &&
-    gebeurtenis.status !== 'opgelost' &&
-    gebeurtenis.status !== 'archief';
+  const isFocushoudendOngelezen = handmatigOngelezen || lokaalHandmatigOngelezen;
 
   // Автоматичне позначення прочитаним при реальній появі капсули на очах у стрічці (IntersectionObserver).
+  // Якщо користувач вручну позначив сповіщення як непрочитане (свайпом направо або кнопкою) для збереження фокуса,
+  // автопрочитання призупиняється до наступного відкриття панелі.
   useEffect(() => {
-    if (!zichtActief || profiel.autoGelezenBijZicht === false || !onZichtGelezen) return undefined;
+    if (!zichtActief || profiel.autoGelezenBijZicht === false || !onZichtGelezen || isFocushoudendOngelezen) return undefined;
     if (!ongelezen && ontvangstStaat === 'gelezen') return undefined;
     const el = kaartRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
@@ -276,7 +291,7 @@ export default function MeldingVeegKaart({
       if (zichtTimer !== undefined) window.clearTimeout(zichtTimer);
       obs.disconnect();
     };
-  }, [zichtActief, profiel.autoGelezenBijZicht, ongelezen, ontvangstStaat, onZichtGelezen]);
+  }, [zichtActief, profiel.autoGelezenBijZicht, ongelezen, ontvangstStaat, onZichtGelezen, isFocushoudendOngelezen]);
 
   const sleep = useRef<{
     actief: boolean;
@@ -381,12 +396,65 @@ export default function MeldingVeegKaart({
     }
 
     if (res.actie === 'gelezen') void onStatus('gelezen');
-    else if (res.actie === 'archief') void onStatus('archief');
+    else if (res.actie === 'ongelezen') {
+      setLokaalHandmatigOngelezen(true);
+      onHandmatigOngelezen?.();
+      void onStatus('nieuw');
+    } else if (res.actie === 'archief') void onStatus('archief');
     else if (res.actie === 'uitstellen') void onStatus('uitgesteld', 30);
     else if (res.actie === 'uitklappen') setOpen((v) => !v);
   };
 
+  const samengevoegdeUitgevoerdeSleutels = useMemo(() => {
+    if (!lokaalUitgevoerd.size && !uitgevoerdeActieSleutels?.size) return undefined;
+    const s = new Set<string>(uitgevoerdeActieSleutels ? Array.from(uitgevoerdeActieSleutels) : []);
+    for (const k of lokaalUitgevoerd) s.add(k);
+    return s;
+  }, [lokaalUitgevoerd, uitgevoerdeActieSleutels]);
+
+  const markeerActieLokaalUitgevoerd = (actieId: string) => {
+    setLokaalUitgevoerd((oud) => {
+      const volgende = new Set(oud);
+      volgende.add(`${gebeurtenis.id}::${actieId}`);
+      if (gebeurtenis.externeSleutel) volgende.add(`${gebeurtenis.externeSleutel}::${actieId}`);
+      return volgende;
+    });
+    onRegistreerUitgevoerdeActie?.(actieId);
+  };
+
+  const toonVerouderdReden = (redenUk: string, redenNl: string) => {
+    const tekst = lang === 'nl' ? redenNl : redenUk;
+    setVerouderdHint(tekst);
+    if (hintTimerRef.current !== undefined) window.clearTimeout(hintTimerRef.current);
+    hintTimerRef.current = window.setTimeout(() => setVerouderdHint(''), 5200);
+  };
+
+  const bevestigingBeschikbaarheid = useMemo(
+    () =>
+      bepaalActieBeschikbaarheid(gebeurtenis, { id: 'bevestig', soort: 'api' }, {
+        uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
+        stroom: stroomVoorBeschikbaarheid,
+      }),
+    [gebeurtenis, samengevoegdeUitgevoerdeSleutels, stroomVoorBeschikbaarheid],
+  );
+
+  const heeftBevestigingsNiveau = verrijkt.niveau === 'gevaar' || verrijkt.niveau === 'besluit';
+  const vereistBevestiging =
+    heeftBevestigingsNiveau &&
+    gebeurtenis.status !== 'opgelost' &&
+    gebeurtenis.status !== 'archief' &&
+    bevestigingBeschikbaarheid.beschikbaar;
+
   const voerActie = async (actie: MeldingActie) => {
+    const beschik = bepaalActieBeschikbaarheid(gebeurtenis, actie, {
+      uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
+      stroom: stroomVoorBeschikbaarheid,
+    });
+    if (!beschik.beschikbaar) {
+      setOpen(true);
+      toonVerouderdReden(beschik.redenUk, beschik.redenNl);
+      return;
+    }
     if (actie.id.startsWith('ps:')) {
       const delen = actie.id.split(':');
       const sigId = delen.slice(1, -1).join(':');
@@ -394,6 +462,7 @@ export default function MeldingVeegKaart({
       setUitvoerBezig(actie.id);
       try {
         await voerPaginaSignaalActieUit(sigId, actId);
+        markeerActieLokaalUitgevoerd(actie.id);
       } finally {
         setUitvoerBezig('');
       }
@@ -412,8 +481,12 @@ export default function MeldingVeegKaart({
       return;
     }
     if (actie.soort === 'status' && actie.statusDoel) {
+      markeerActieLokaalUitgevoerd(actie.id);
       await onStatus(actie.statusDoel, actie.uitstelMinuten);
       return;
+    }
+    if (actie.soort === 'api') {
+      markeerActieLokaalUitgevoerd(actie.id);
     }
     const veiligeHref = veiligeMeldingUrl(actie.href, 500);
     if (veiligeHref) {
@@ -425,7 +498,7 @@ export default function MeldingVeegKaart({
   const wisselKapselOpen = () => {
     onSelect?.();
     setOpen((v) => !v);
-    if (ongelezen || ontvangstStaat !== 'gelezen') {
+    if (!isFocushoudendOngelezen && (ongelezen || ontvangstStaat !== 'gelezen')) {
       if (onZichtGelezen) onZichtGelezen();
       else if (gebeurtenis.status === 'nieuw') void onStatus('gelezen');
     }
@@ -447,10 +520,27 @@ export default function MeldingVeegKaart({
       ),
     [gebeurtenis.acties, gebeurtenis.subdomein],
   );
+  const eigenActiesMetStaat = useMemo(
+    () =>
+      eigenActies.map((actie) => ({
+        actie,
+        staat: bepaalActieBeschikbaarheid(gebeurtenis, actie, {
+          uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
+          stroom: stroomVoorBeschikbaarheid,
+        }),
+      })),
+    [eigenActies, gebeurtenis, samengevoegdeUitgevoerdeSleutels, stroomVoorBeschikbaarheid],
+  );
+  const actueleEigenActies = useMemo(
+    () => eigenActiesMetStaat.filter((x) => x.staat.beschikbaar).map((x) => x.actie),
+    [eigenActiesMetStaat],
+  );
   const heeftActieveBijlageOfActie =
     gebeurtenis.status !== 'opgelost' &&
     gebeurtenis.status !== 'archief' &&
-    (gebeurtenis.bijlagen.length > 0 || eigenActies.length > 0);
+    (gebeurtenis.bijlagen.length > 0 || actueleEigenActies.length > 0);
+  // У згорнутому стані показуємо нижній ряд кнопок ТІЛЬКИ якщо є актуальні дії або вкладення;
+  // неактуальні (сірі) кнопки під згорнутою капсулою автоматично ховаються і стають видимими лише при розгортанні сповіщення.
   const toonOnderKapsels = !open && (vereistBevestiging || heeftActieveBijlageOfActie);
   const kaartStaat = bepaalKaartStaat(gebeurtenis, verrijkt.niveau);
   const schemaNaam = MELDING_SCHEMAS[verrijkt.schemaId]?.naam[lang === 'nl' ? 1 : 0] || verrijkt.schemaNaam;
@@ -501,6 +591,11 @@ export default function MeldingVeegKaart({
     typeof gebeurtenis.meta?.foutCode === 'string' ? gebeurtenis.meta.foutCode.trim() : '';
 
   const bevestigDitWasIk = async () => {
+    if (!bevestigingBeschikbaarheid.beschikbaar) {
+      setOpen(true);
+      toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl);
+      return;
+    }
     const apparaatId = vindApparaatIdVoorBevestiging(gebeurtenis);
     if (apparaatId && typeof fetch === 'function') {
       try {
@@ -514,6 +609,7 @@ export default function MeldingVeegKaart({
         /* мережевий збій не блокує локальне вирішення картки */
       }
     }
+    markeerActieLokaalUitgevoerd('bevestig');
     await onStatus('opgelost');
   };
 
@@ -541,7 +637,7 @@ export default function MeldingVeegKaart({
     } else {
       onOpenBijlageModaal(idx);
     }
-    if (ongelezen || ontvangstStaat !== 'gelezen') {
+    if (!isFocushoudendOngelezen && (ongelezen || ontvangstStaat !== 'gelezen')) {
       if (onZichtGelezen) onZichtGelezen();
       else if (gebeurtenis.status === 'nieuw') void onStatus('gelezen');
     }
@@ -732,41 +828,105 @@ export default function MeldingVeegKaart({
             ) : null}
 
             <div className='puls-actie-groep puls-kaart-knoppen-rij'>
-              {verrijkt.niveau === 'gevaar' && gebeurtenis.status !== 'opgelost' && gebeurtenis.status !== 'archief' ? (
-                <>
-                  <IcoonActieKnop
-                    href={primaireActieHref || undefined}
-                    toon='primair-fout'
-                    icoon={<ShieldAlert aria-hidden='true' />}
-                    label={verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}
-                    stopPropagatie
-                    onClick={primaireActieHref ? undefined : () => setOpen(true)}
-                  />
-                  <IcoonActieKnop
-                    toon='primair-goed'
-                    icoon={<ShieldCheck aria-hidden='true' />}
-                    label={verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')}
-                    stopPropagatie
-                    onClick={() => void bevestigDitWasIk()}
-                  />
-                </>
-              ) : verrijkt.niveau === 'besluit' && gebeurtenis.status !== 'opgelost' && gebeurtenis.status !== 'archief' ? (
-                <>
-                  <IcoonActieKnop
-                    icoon={<XCircle aria-hidden='true' />}
-                    label={verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')}
-                    stopPropagatie
-                    onClick={() => void onStatus('archief')}
-                  />
-                  <IcoonActieKnop
-                    href={primaireActieHref || undefined}
-                    toon='primair-let'
-                    icoon={<KeyRound aria-hidden='true' />}
-                    label={verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}
-                    stopPropagatie
-                    onClick={primaireActieHref ? undefined : () => void onStatus('opgelost')}
-                  />
-                </>
+              {verrijkt.niveau === 'gevaar' ? (
+                bevestigingBeschikbaarheid.beschikbaar ? (
+                  <>
+                    <IcoonActieKnop
+                      href={primaireActieHref || undefined}
+                      toon='primair-fout'
+                      icoon={<ShieldAlert aria-hidden='true' />}
+                      label={verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}
+                      stopPropagatie
+                      onClick={primaireActieHref ? undefined : () => setOpen(true)}
+                    />
+                    <IcoonActieKnop
+                      toon='primair-goed'
+                      icoon={<ShieldCheck aria-hidden='true' />}
+                      label={verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')}
+                      stopPropagatie
+                      onClick={() => void bevestigDitWasIk()}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type='button'
+                      className='puls-bevestig-pil is-actie-verouderd'
+                      aria-disabled='true'
+                      data-qa-id='puls-actie-verouderd'
+                      title={`${verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')} — ${t(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}`}
+                      onClick={() => toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}
+                    >
+                      <ShieldAlert aria-hidden='true' />
+                      <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
+                    </button>
+                    <button
+                      type='button'
+                      className='puls-bevestig-pil is-actie-verouderd'
+                      aria-disabled='true'
+                      data-qa-id='puls-actie-verouderd'
+                      title={`${verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')} — ${t(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}`}
+                      onClick={() => toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}
+                    >
+                      <ShieldCheck aria-hidden='true' />
+                      <span>{verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')}</span>
+                    </button>
+                  </>
+                )
+              ) : verrijkt.niveau === 'besluit' ? (
+                bevestigingBeschikbaarheid.beschikbaar ? (
+                  <>
+                    <IcoonActieKnop
+                      icoon={<XCircle aria-hidden='true' />}
+                      label={verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')}
+                      stopPropagatie
+                      onClick={() => {
+                        markeerActieLokaalUitgevoerd('bevestig');
+                        void onStatus('archief');
+                      }}
+                    />
+                    <IcoonActieKnop
+                      href={primaireActieHref || undefined}
+                      toon='primair-let'
+                      icoon={<KeyRound aria-hidden='true' />}
+                      label={verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}
+                      stopPropagatie
+                      onClick={
+                        primaireActieHref
+                          ? undefined
+                          : () => {
+                              markeerActieLokaalUitgevoerd('bevestig');
+                              void onStatus('opgelost');
+                            }
+                      }
+                    />
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type='button'
+                      className='puls-bevestig-pil is-actie-verouderd'
+                      aria-disabled='true'
+                      data-qa-id='puls-actie-verouderd'
+                      title={`${verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')} — ${t(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}`}
+                      onClick={() => toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}
+                    >
+                      <XCircle aria-hidden='true' />
+                      <span>{verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')}</span>
+                    </button>
+                    <button
+                      type='button'
+                      className='puls-bevestig-pil is-actie-verouderd'
+                      aria-disabled='true'
+                      data-qa-id='puls-actie-verouderd'
+                      title={`${verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')} — ${t(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}`}
+                      onClick={() => toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}
+                    >
+                      <KeyRound aria-hidden='true' />
+                      <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
+                    </button>
+                  </>
+                )
               ) : (
                 <>
                   {gebeurtenis.acties
@@ -775,6 +935,26 @@ export default function MeldingVeegKaart({
                     .map((actie) => {
                       const veiligeHref = veiligeMeldingUrl(actie.href, 500);
                       const actieLabel = lang === 'nl' ? actie.labelNl : actie.labelUk;
+                      const beschik = bepaalActieBeschikbaarheid(gebeurtenis, actie, {
+                        uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
+                        stroom: stroomVoorBeschikbaarheid,
+                      });
+                      if (!beschik.beschikbaar) {
+                        return (
+                          <button
+                            key={actie.id}
+                            type='button'
+                            className='puls-bevestig-pil is-actie-verouderd'
+                            aria-disabled='true'
+                            data-qa-id='puls-actie-verouderd'
+                            title={`${actieLabel} — ${t(beschik.redenUk, beschik.redenNl)}`}
+                            onClick={() => toonVerouderdReden(beschik.redenUk, beschik.redenNl)}
+                          >
+                            <Zap aria-hidden='true' />
+                            <span>{actieLabel}</span>
+                          </button>
+                        );
+                      }
                       return veiligeHref ? (
                         <IcoonActieKnop
                           key={actie.id}
@@ -911,10 +1091,21 @@ export default function MeldingVeegKaart({
                   label={t('Позначити як непрочитане', 'Als ongelezen markeren')}
                   data-mel-ongelezen='1'
                   stopPropagatie
-                  onClick={() => void onStatus('nieuw')}
+                  onClick={() => {
+                    setLokaalHandmatigOngelezen(true);
+                    onHandmatigOngelezen?.();
+                    void onStatus('nieuw');
+                  }}
                 />
               )}
             </div>
+
+            {verouderdHint && (
+              <div className='mel-verouderd-reden' role='status' data-qa-id='puls-verouderd-reden'>
+                <Info aria-hidden='true' />
+                <span>{verouderdHint}</span>
+              </div>
+            )}
           </div>
 
           {/* Прогресивне розкриття значків-питань X4 та квитанції доставки у відкритому стані */}
@@ -1037,7 +1228,8 @@ export default function MeldingVeegKaart({
       </article>
       </div>
 
-      {/* Однорядкові круглі кнопки-капсули, прив’язані знизу до сповіщення (для вибору «Це не я / Це я», дозволу ШІ, відкриття файла чи спеціальної дії) */}
+      {/* Однорядкові круглі кнопки-капсули, прив’язані знизу до сповіщення (для вибору «Це не я / Це я», дозволу ШІ, відкриття файла чи спеціальної дії).
+          У згорнутому стані тут відображаються ЛИШЕ актуальні дії; неактуальні автоматично ховаються. */}
       {toonOnderKapsels && (
         <div
           className='puls-kapsel-onder-rij'
@@ -1068,7 +1260,14 @@ export default function MeldingVeegKaart({
               </>
             ) : (
               <>
-                <button type='button' className='puls-bevestig-pil is-zacht' onClick={() => void onStatus('archief')}>
+                <button
+                  type='button'
+                  className='puls-bevestig-pil is-zacht'
+                  onClick={() => {
+                    markeerActieLokaalUitgevoerd('bevestig');
+                    void onStatus('archief');
+                  }}
+                >
                   <XCircle aria-hidden='true' />
                   <span>{verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')}</span>
                 </button>
@@ -1078,7 +1277,14 @@ export default function MeldingVeegKaart({
                     <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
                   </a>
                 ) : (
-                  <button type='button' className='puls-bevestig-pil is-let' onClick={() => void onStatus('opgelost')}>
+                  <button
+                    type='button'
+                    className='puls-bevestig-pil is-let'
+                    onClick={() => {
+                      markeerActieLokaalUitgevoerd('bevestig');
+                      void onStatus('opgelost');
+                    }}
+                  >
                     <KeyRound aria-hidden='true' />
                     <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
                   </button>
@@ -1105,7 +1311,7 @@ export default function MeldingVeegKaart({
                 </button>
               )}
 
-              {eigenActies.slice(0, gebeurtenis.bijlagen.length > 0 ? 1 : 2).map((act) => {
+              {actueleEigenActies.slice(0, gebeurtenis.bijlagen.length > 0 ? 1 : 2).map((act) => {
                 const actHref = veiligeMeldingUrl(act.href, 500);
                 const actLabel = lang === 'nl' ? act.labelNl : act.labelUk;
                 return actHref ? (
@@ -1132,7 +1338,7 @@ export default function MeldingVeegKaart({
                 );
               })}
 
-              {gebeurtenis.bijlagen.length > 0 && eigenActies.length === 0 && paginaLink && (
+              {gebeurtenis.bijlagen.length > 0 && actueleEigenActies.length === 0 && paginaLink && (
                 <a className='puls-bevestig-pil is-zacht' href={paginaLink}>
                   <ExternalLink aria-hidden='true' />
                   <span>{t('Відкрити', 'Openen')}</span>

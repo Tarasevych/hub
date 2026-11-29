@@ -100,7 +100,16 @@
     "src/uitrol/GithubInstellingen.tsx",
     "src/uitrol/geschiedenis-tijdlijn.ts",
     "src/uitrol/Geschiedenis.tsx",
-    "src/BeheerUitrolWeergave.tsx"
+    "src/BeheerUitrolWeergave.tsx",
+    "src/MailUitstelBediening.tsx",
+    "src/mail-uitstel-bediening.css",
+    "src/MailLezerWerkbalk.tsx",
+    "src/MailPlanningMenu.tsx",
+    "shared/meldingen-ecosysteem/model.ts",
+    "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+    "src/meldingen/ecosysteem/MeldingVeegKaart.tsx",
+    "src/meldingen/ecosysteem/meldingen-ecosysteem.css",
+    "src/identiteit/melding/MeldingEcosysteemPagina.tsx"
   ],
   "werk": [
     {
@@ -338,6 +347,12 @@
       "uk": "Стійке вікно відкладення листів та вбудований інтерактивний календар місяця без самовільного закриття (src/MailUitstelBediening.tsx, src/mail-uitstel-bediening.css, src/MailLezerWerkbalk.tsx, src/MailPlanningMenu.tsx): повне прибирання таймера закриття за відведенням вказівника onPointerLeave -> scheduleHoverClose (140 мс), повна ізоляція спливання подій React-порталу createPortal (stopBubble на onClick, onMouseDown, onMouseUp, onPointerDown, onPointerUp, onTouchStart, onTouchEnd, onContextMenu, onKeyDown), вбудований інтерактивний календар місяця (.mail-snooze-cal-grid із перемиканням місяців ‹ / › та вибором дня в один дотик), швидкі чипи часу (07:00, 09:00, 13:00, 18:00, 20:00), синхронізовані поля дати й часу з охоронцем nativePickerGuardUntilRef, розширена ширина 312 px та z-index: 760 вище панелі додаткових дій ⋮ і шапки читача",
       "sinds": "SITE-001",
       "staat": "actief"
+    },
+    {
+      "id": "meldingen-chat-lezen-verouderde-knoppen-type-tabs-en-laadkapsel",
+      "uk": "Розумна взаємодія з панеллю перегляду сповіщень (shared/meldingen-ecosysteem/model.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/MeldingVeegKaart.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/CanoniekMeldingencentrum.tsx): 1) прочитання сповіщень за принципом чату (✓✓ через gelezenInSessieIds без автоматичного зникнення карток із відкритої вкладки «Увага» чи «Нові») та кнопка розумного очищення «Очистити прочитані (N)» (data-qa-id=\"puls-ruim-gelezen-op\") із поверненням; 2) визначення актуальності функціональних кнопок bepaalActieBeschikbaarheid із приховуванням неактуальних кнопок під згорнутою капсулою (actueleEigenActies) та сірим станом (.is-actie-verouderd) із поясненням причини (.mel-verouderd-reden) при розгортанні картки; 3) наочна смуга вкладок за типами сповіщень (.puls-type-tabs) із лічильниками та перемикач сортування (sorteerVolgorde); 4) змах наліво «В архів» (links: 'archief') та змах направо «Непрочитане» (rechts: 'ongelezen') зі збереженням фокуса handmatigOngelezenIds до повторного відкриття панелі; 5) фонове попереднє підвантаження MeldingenPortaal для миттєвого відкриття без затримки та верхня капсула завантаження .puls-laad-kapsel",
+      "sinds": "SITE-001",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -529,6 +544,16 @@
         "Швидкі варіанти відкладення («Завтра», «Через 3 дні», «На наступний тиждень», «На наступні вихідні») та кнопка «Скасувати відкладення»",
         "Виклик відкладення як зі списку листів (MailRijSnelleActies), так і з верхньої/нижньої панелі та меню ⋮ відкритого листа (MailLezerWerkbalk)",
         "Меню відкладеного відправлення «Надіслати пізніше» (MailPlanningMenu) у редакторі листів"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Розумне прочитання сповіщень як у чаті без автозникнення, сірі неактуальні кнопки дій із поясненням причини й приховуванням у згорнутій капсулі, вкладки за типами й сортування, змах наліво «В архів» та направо «Непрочитане», миттєве відкриття панелі й верхня капсула завантаження",
+      "uk": "Усунути автоматичне зникнення сповіщень із відкритої панелі після перегляду (позначати прочитаними як у чаті й очищувати розумно), зробити неактуальні або вже виконані функціональні кнопки сірими з показом причини при натисканні та автоматично ховати їх у згорнутій капсулі (залишаючи видимими лише актуальні кнопки), додати зручні вкладки за типами сповіщень і сортування, налаштувати змах наліво як архівування та змах направо як позначення непрочитаним для збереження фокуса, забезпечити миттєве відкриття панелі без затримки та показувати зверху компактну капсулу завантаження під час підтягування даних.",
+      "behouden": [
+        "Подвійні галочки прочитання ✓✓ та квитанції часу доставки й прочитання (MELDING_KAPSEL_AFLEVERING_VLAG)",
+        "Захист критичних непрочитаних сповіщень безпеки від випадкового змаху в архів",
+        "Стійке вікно відкладення листів із вбудованим інтерактивним календарем місяця та ізоляцією подій"
       ]
     }
   ],

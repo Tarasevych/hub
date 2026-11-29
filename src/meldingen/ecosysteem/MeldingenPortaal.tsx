@@ -303,6 +303,22 @@ export default function MeldingenPortaal({
   const [filterOpen, setFilterOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('actief');
   const [kanaalFilter, setKanaalFilter] = useState<MeldingKanaal | 'alle'>('alle');
+  const [sorteerVolgorde, setSorteerVolgorde] = useState<'tijd' | 'focus' | 'kanaal'>('tijd');
+  const [gelezenInSessieIds, setGelezenInSessieIds] = useState<Set<string>>(() => new Set());
+  const [handmatigOngelezenIds, setHandmatigOngelezenIds] = useState<Set<string>>(() => new Set());
+  const [uitgevoerdeActieSleutels, setUitgevoerdeActieSleutels] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set();
+    try {
+      const rauw = window.localStorage.getItem(`mr:puls:uitgevoerd:${scope}:${ruimte}`);
+      if (rauw) {
+        const parsed = JSON.parse(rauw);
+        if (Array.isArray(parsed)) return new Set(parsed.filter((x): x is string => typeof x === 'string'));
+      }
+    } catch {
+      /* сховище недоступне */
+    }
+    return new Set();
+  });
   const [alleenDitSubdomein, setAlleenDitSubdomein] = useState(false);
   const [toonVoorkeuren, setToonVoorkeuren] = useState(false);
   const [dndMenuOpen, setDndMenuOpen] = useState(false);
@@ -334,6 +350,35 @@ export default function MeldingenPortaal({
   const schuifSpoorRef = useRef<HTMLDivElement | null>(null);
   const schuifPointerIdRef = useRef<number | null>(null);
   const zoekInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setGelezenInSessieIds((oud) => (oud.size ? new Set() : oud));
+      setHandmatigOngelezenIds((oud) => (oud.size ? new Set() : oud));
+    }
+  }, [open]);
+
+  const registreerUitgevoerdeActie = useCallback(
+    (geb: MeldingEcosysteemGebeurtenis, actieId: string) => {
+      setUitgevoerdeActieSleutels((oud) => {
+        const volgende = new Set(oud);
+        volgende.add(`${geb.id}::${actieId}`);
+        if (geb.externeSleutel) volgende.add(`${geb.externeSleutel}::${actieId}`);
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(
+              `mr:puls:uitgevoerd:${scope}:${ruimte}`,
+              JSON.stringify(Array.from(volgende).slice(-300)),
+            );
+          } catch {
+            /* сховище недоступне */
+          }
+        }
+        return volgende;
+      });
+    },
+    [scope, ruimte],
+  );
 
   const isMobielLangscroll = open && schermBreedte <= 768 && !compactBijBel;
   const isAanraakScherm = leesIsAanraakApparaat() || schermBreedte <= 768;
@@ -943,12 +988,15 @@ export default function MeldingenPortaal({
 
   const gefilterd = useMemo(() => {
     const q = zoek.trim().toLowerCase();
-    return stroom.filter((g) => {
+    const lijst = stroom.filter((g) => {
       if (statusFilter === 'actief') {
         if (g.status === 'archief' || g.status === 'opgelost' || g.status === 'uitgesteld') return false;
         const v = verrijkingPerId.get(g.id) ?? verrijkGebeurtenisVoorPuls(g, lang);
         const vereistBevestiging = v.niveau === 'gevaar' || v.niveau === 'besluit';
-        if (g.status !== 'nieuw' && !vereistBevestiging) return false;
+        const gelezenInDezeSessie = gelezenInSessieIds.has(g.id);
+        if (g.status !== 'nieuw' && !vereistBevestiging && !gelezenInDezeSessie) return false;
+      } else if (statusFilter === 'nieuw') {
+        if (g.status !== 'nieuw' && !gelezenInSessieIds.has(g.id)) return false;
       } else if (statusFilter !== 'alle' && g.status !== statusFilter) {
         return false;
       }
@@ -960,7 +1008,28 @@ export default function MeldingenPortaal({
       }
       return true;
     });
-  }, [stroom, verrijkingPerId, lang, statusFilter, kanaalFilter, alleenDitSubdomein, subdomeinNu, zoek]);
+
+    if (sorteerVolgorde === 'tijd') {
+      return [...lijst].sort((a, b) => b.bijgewerktOp - a.bijgewerktOp);
+    }
+    if (sorteerVolgorde === 'kanaal') {
+      return [...lijst].sort((a, b) => {
+        const kCmp = a.kanaal.localeCompare(b.kanaal);
+        if (kCmp !== 0) return kCmp;
+        return b.bijgewerktOp - a.bijgewerktOp;
+      });
+    }
+    // sorteerVolgorde === 'focus': спочатку непрочитані та важливі, всередині — за часом
+    const prioRang: Record<string, number> = { kritiek: 0, hoog: 1, normaal: 2, laag: 3 };
+    return [...lijst].sort((a, b) => {
+      const aOngelezen = a.status === 'nieuw' ? 0 : 1;
+      const bOngelezen = b.status === 'nieuw' ? 0 : 1;
+      if (aOngelezen !== bOngelezen) return aOngelezen - bOngelezen;
+      const pDiff = (prioRang[a.prioriteit] ?? 2) - (prioRang[b.prioriteit] ?? 2);
+      if (pDiff !== 0) return pDiff;
+      return b.bijgewerktOp - a.bijgewerktOp;
+    });
+  }, [stroom, verrijkingPerId, lang, statusFilter, kanaalFilter, alleenDitSubdomein, subdomeinNu, zoek, gelezenInSessieIds, sorteerVolgorde]);
 
   const stroomEenheden = useMemo(() => {
     if (zoek.trim() || (statusFilter !== 'actief' && statusFilter !== 'nieuw')) {
@@ -999,12 +1068,20 @@ export default function MeldingenPortaal({
     let nieuw = 0;
     let kritiek = 0;
     let uitgesteld = 0;
+    const perKanaal: Partial<Record<MeldingKanaal, number>> = {};
+    const gelezenVoorOpruimen: MeldingEcosysteemGebeurtenis[] = [];
     for (const g of stroom) {
       if (g.status === 'nieuw') nieuw += 1;
       if (g.status === 'nieuw' && g.prioriteit === 'kritiek') kritiek += 1;
       if (g.status === 'uitgesteld') uitgesteld += 1;
+      if (g.status !== 'archief' && g.status !== 'opgelost') {
+        perKanaal[g.kanaal] = (perKanaal[g.kanaal] || 0) + 1;
+      }
+      if (g.status === 'gelezen') {
+        gelezenVoorOpruimen.push(g);
+      }
     }
-    return { nieuw, kritiek, uitgesteld, totaal: stroom.length };
+    return { nieuw, kritiek, uitgesteld, totaal: stroom.length, perKanaal, gelezenVoorOpruimen };
   }, [stroom]);
 
   const isBreed =
@@ -1148,13 +1225,46 @@ export default function MeldingenPortaal({
             : undefined
       }
       zichtActief={open && !toonVoorkeuren}
+      handmatigOngelezen={handmatigOngelezenIds.has(geb.id)}
+      uitgevoerdeActieSleutels={uitgevoerdeActieSleutels}
+      stroomVoorBeschikbaarheid={stroom}
       bijlageVoorkeur={profiel.bijlageWeergave}
       onSelect={() => setGeselecteerdId(geb.id)}
       onZichtGelezen={() => {
+        if (handmatigOngelezenIds.has(geb.id)) return;
+        setGelezenInSessieIds((oud) => {
+          if (oud.has(geb.id)) return oud;
+          const volgende = new Set(oud);
+          volgende.add(geb.id);
+          return volgende;
+        });
         if (onRegistreerZichtGelezen) onRegistreerZichtGelezen(geb);
         else if (geb.status === 'nieuw') void behandelKaartStatus(geb, 'gelezen');
       }}
-      onStatus={(st, min) => behandelKaartStatus(geb, st, min)}
+      onHandmatigOngelezen={() => {
+        setHandmatigOngelezenIds((oud) => {
+          const volgende = new Set(oud);
+          volgende.add(geb.id);
+          return volgende;
+        });
+        setGelezenInSessieIds((oud) => {
+          if (!oud.has(geb.id)) return oud;
+          const volgende = new Set(oud);
+          volgende.delete(geb.id);
+          return volgende;
+        });
+      }}
+      onRegistreerUitgevoerdeActie={(actieId) => registreerUitgevoerdeActie(geb, actieId)}
+      onStatus={(st, min) => {
+        if (st === 'nieuw') {
+          setHandmatigOngelezenIds((oud) => {
+            const volgende = new Set(oud);
+            volgende.add(geb.id);
+            return volgende;
+          });
+        }
+        return behandelKaartStatus(geb, st, min);
+      }}
       onVoorwaardelijkUitstel={(soort) => behandelVoorwaardelijkUitstel(geb, soort)}
       onOntleden={(modus, aanbieder) => onOntleden(geb, modus, aanbieder)}
       onOpenBijlageModaal={(idx) => setModaalBijlage({ gebeurtenis: geb, index: idx })}
@@ -1531,28 +1641,102 @@ export default function MeldingenPortaal({
                 />
               </div>
 
-              {!filterOpen && (kanaalFilter !== 'alle' || alleenDitSubdomein) && (
+              {/* Наочна смуга швидких вкладок за типом сповіщення, сортуванням та розумним очищенням прочитаних */}
+              <div className='puls-type-sorteer-rij' data-qa-id='puls-type-sorteer-rij'>
+                <div className='puls-type-tabs' role='group' aria-label={t('Фільтр за типом сповіщення', 'Filter op meldingssoort')}>
+                  <button
+                    type='button'
+                    className={`mel-kanaal-chip puls-chip puls-type-tab${kanaalFilter === 'alle' ? ' is-actief' : ''}`}
+                    data-qa-id='puls-type-tab-alle'
+                    onClick={() => setKanaalFilter('alle')}
+                  >
+                    <Layers aria-hidden='true' />
+                    <span>{t('Усі типи', 'Alle soorten')}</span>
+                  </button>
+
+                  {(['beveiliging', 'mail', 'ai', 'systeem', 'cloud', 'github', 'mcp'] as const)
+                    .filter((k) => k === kanaalFilter || k === 'beveiliging' || k === 'mail' || k === 'ai' || k === 'systeem' || (tellers.perKanaal[k] || 0) > 0)
+                    .map((k) => {
+                      const ka = kanaalVisueelAnker(k, lang);
+                      const aantal = tellers.perKanaal[k] || 0;
+                      const kortLabel: Record<string, [string, string]> = {
+                        beveiliging: ['Безпека', 'Beveiliging'],
+                        mail: ['Пошта', 'Post'],
+                        ai: ['ШІ', 'AI'],
+                        systeem: ['Система', 'Systeem'],
+                        cloud: ['Хмара', 'Cloud'],
+                        github: ['GitHub', 'GitHub'],
+                        mcp: ['Пристрої', 'Apparaten'],
+                      };
+                      const naam = kortLabel[k] ? (lang === 'nl' ? kortLabel[k][1] : kortLabel[k][0]) : kanaalLabel(k, lang);
+                      return (
+                        <button
+                          key={k}
+                          type='button'
+                          className={`mel-kanaal-chip puls-chip puls-type-tab is-toon-${ka.toon}${kanaalFilter === k ? ' is-actief' : ''}`}
+                          data-qa-id={`puls-type-tab-${k}`}
+                          onClick={() => setKanaalFilter((cur) => (cur === k ? 'alle' : k))}
+                        >
+                          {ka.merkSleutel ? <Merk merk={ka.merkSleutel} naam={ka.label} maat={13} vorm='rond' /> : <PulsIcoon soort={ka.icoon} />}
+                          <span>{naam}</span>
+                          {aantal > 0 && <b className='puls-type-tab-teller'>{aantal}</b>}
+                        </button>
+                      );
+                    })}
+                </div>
+
+                <div className='puls-sorteer-en-ruim'>
+                  <select
+                    className='mel-kanaal-select puls-sorteer-select'
+                    data-qa-id='puls-sorteer-select'
+                    aria-label={t('Порядок сортування сповіщень', 'Sorteervolgorde van meldingen')}
+                    value={sorteerVolgorde}
+                    onChange={(e) => setSorteerVolgorde(e.target.value as 'tijd' | 'focus' | 'kanaal')}
+                  >
+                    <option value='tijd'>{t('За часом (нові)', 'Op tijd (nieuwste)')}</option>
+                    <option value='focus'>{t('Непрочитані й важливі', 'Ongelezen en prioriteit')}</option>
+                    <option value='kanaal'>{t('За типом служби', 'Op dienstsoort')}</option>
+                  </select>
+
+                  {tellers.gelezenVoorOpruimen.length > 0 && statusFilter !== 'archief' && statusFilter !== 'opgelost' && (
+                    <button
+                      type='button'
+                      className='mel-kanaal-chip puls-ruim-gelezen-knop'
+                      data-qa-id='puls-ruim-gelezen-op'
+                      title={t(
+                        `Розумне очищення: перенести вже переглянуті сповіщення (${tellers.gelezenVoorOpruimen.length}) в архів`,
+                        `Slim opruimen: reeds bekeken meldingen (${tellers.gelezenVoorOpruimen.length}) naar het archief verplaatsen`,
+                      )}
+                      onClick={() => {
+                        const teArchiveren = tellers.gelezenVoorOpruimen;
+                        setGelezenInSessieIds(new Set());
+                        void registreerActieMetOngedaan(
+                          teArchiveren,
+                          'archief',
+                          t(
+                            `Очищено переглянуті сповіщення в архів (${teArchiveren.length})`,
+                            `Gelezen meldingen opgeruimd naar archief (${teArchiveren.length})`,
+                          ),
+                        );
+                      }}
+                    >
+                      <Archive aria-hidden='true' />
+                      <span>{t(`Очистити прочитані (${tellers.gelezenVoorOpruimen.length})`, `Gelezen opruimen (${tellers.gelezenVoorOpruimen.length})`)}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {!filterOpen && alleenDitSubdomein && (
                 <div className='puls-actieve-filters'>
-                  {alleenDitSubdomein && (
-                    <button
-                      type='button'
-                      className='puls-actief-filter-pil'
-                      onClick={() => setAlleenDitSubdomein(false)}
-                    >
-                      <span>{subdomeinMenselijkLabel(subdomeinNu, lang)}</span>
-                      <X aria-hidden='true' />
-                    </button>
-                  )}
-                  {kanaalFilter !== 'alle' && (
-                    <button
-                      type='button'
-                      className='puls-actief-filter-pil'
-                      onClick={() => setKanaalFilter('alle')}
-                    >
-                      <span>{kanaalLabel(kanaalFilter, lang)}</span>
-                      <X aria-hidden='true' />
-                    </button>
-                  )}
+                  <button
+                    type='button'
+                    className='puls-actief-filter-pil'
+                    onClick={() => setAlleenDitSubdomein(false)}
+                  >
+                    <span>{subdomeinMenselijkLabel(subdomeinNu, lang)}</span>
+                    <X aria-hidden='true' />
+                  </button>
                 </div>
               )}
 
@@ -1721,6 +1905,20 @@ export default function MeldingenPortaal({
                     className='mel-stroom-kolom mel-lijst'
                     onScroll={werkScrollStaatBij}
                   >
+                    {/* Компактна жива капсула завантаження зверху списку сповіщень (за аналогією з капсулою завантаження сторінки) */}
+                    {laden && (
+                      <div className='puls-laad-kapsel-rij' role='status' aria-live='polite'>
+                        <div className='puls-laad-kapsel' data-qa-id='puls-laad-kapsel'>
+                          <RefreshCw className='mel-draai' aria-hidden='true' />
+                          <span>
+                            {stroom.length > 0
+                              ? t('Підтягуємо нові сповіщення…', 'Nieuwe meldingen ophalen…')
+                              : t('Завантажуємо потік сповіщень…', 'Meldingenstroom laden…')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
                     {/* 15-секундне Спокійне зведення у потоці прокручування (не відбирає постійну висоту вікна) */}
                     {statusFilter === 'actief' && !zoek.trim() && rustigOverzicht.toon && (
                       <div className='puls-rustig-overzicht' data-puls-overzicht='1'>

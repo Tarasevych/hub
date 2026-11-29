@@ -408,6 +408,28 @@ export async function main(): Promise<number> {
       && uitstelCss.includes('.mail-snooze-popover.is-custom-open{width:min(312px,calc(100dvw - 16px))}')
       && lezerWerkbalkTsx.includes("event.target.closest('.mail-snooze-popover')")
       && planningTsx.includes('pickerGuardUntilRef'));
+
+    const ecoModelTs = await readFile(join(root, 'shared/meldingen-ecosysteem/model.ts'), 'utf8');
+    const portaalTsx = await readFile(join(root, 'src/meldingen/ecosysteem/MeldingenPortaal.tsx'), 'utf8');
+    const veegKaartTsx = await readFile(join(root, 'src/meldingen/ecosysteem/MeldingVeegKaart.tsx'), 'utf8');
+    const ecoCss = await readFile(join(root, 'src/meldingen/ecosysteem/meldingen-ecosysteem.css'), 'utf8');
+    check('Панель перегляду сповіщень (MeldingenPortaal.tsx / MeldingVeegKaart.tsx / model.ts / CanoniekMeldingencentrum.tsx / meldingen-ecosysteem.css): прочитання сповіщень за принципом чату без автозникнення з відкритої вкладки (gelezenInSessieIds + кнопка розумного очищення прочитаних data-qa-id="puls-ruim-gelezen-op"), визначення актуальності функціональних кнопок (bepaalActieBeschikbaarheid) із приховуванням неактуальних під згорнутою капсулою (actueleEigenActies) та сірим станом (.is-actie-verouderd) з поясненням причини (.mel-verouderd-reden) при розгортанні, наочна смуга вкладок за типами (.puls-type-tabs) і сортування (sorteerVolgorde), змах наліво «В архів» і направо «Непрочитане» (rechts: \'ongelezen\' + handmatigOngelezen), миттєве відкриття без затримки та верхня капсула завантаження (.puls-laad-kapsel)',
+      ecoModelTs.includes("export const VEEG_ACTIES = ['gelezen', 'ongelezen', 'archief', 'uitstellen', 'uitklappen', 'geen'] as const;")
+      && ecoModelTs.includes("links: 'archief',\n      rechts: 'ongelezen',")
+      && ecoModelTs.includes('export function bepaalActieBeschikbaarheid(')
+      && portaalTsx.includes('const gelezenInDezeSessie = gelezenInSessieIds.has(g.id);')
+      && portaalTsx.includes("if (g.status !== 'nieuw' && !vereistBevestiging && !gelezenInDezeSessie) return false;")
+      && portaalTsx.includes("data-qa-id='puls-type-sorteer-rij'")
+      && portaalTsx.includes("data-qa-id='puls-ruim-gelezen-op'")
+      && portaalTsx.includes("data-qa-id='puls-laad-kapsel'")
+      && veegKaartTsx.includes('const actueleEigenActies = useMemo(')
+      && veegKaartTsx.includes("className='puls-bevestig-pil is-actie-verouderd'")
+      && veegKaartTsx.includes("className='mel-verouderd-reden'")
+      && veegKaartTsx.includes("else if (res.actie === 'ongelezen')")
+      && cnc.includes("if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');")
+      && ecoCss.includes('.puls-laad-kapsel {')
+      && ecoCss.includes('.puls-bevestig-pil.is-actie-verouderd {')
+      && ecoCss.includes('.mel-verouderd-reden {'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

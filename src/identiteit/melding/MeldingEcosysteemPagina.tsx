@@ -216,6 +216,7 @@ const MODUS_LABELS: Record<VensterModus, [string, string]> = {
 
 const VEEG_LABELS: Record<VeegActie, [string, string]> = {
   gelezen: ['Позначити прочитаним', 'Als gelezen markeren'],
+  ongelezen: ['Позначити як непрочитане', 'Als ongelezen markeren'],
   archief: ['Перенести в архів', 'Archiveren'],
   uitstellen: ['Відкласти на 30 хв', '30 min uitstellen'],
   uitklappen: ['Розгорнути деталі', 'Details uitklappen'],
