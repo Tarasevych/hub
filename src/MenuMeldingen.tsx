@@ -12,6 +12,7 @@
 import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type FocusEvent as RFocusEvent,type KeyboardEvent as RKeyboardEvent,type MouseEvent as RMouseEvent,type PointerEvent as RPointerEvent} from 'react';
 import {Bell,Calendar,Check,CheckCheck,Cloud,Cpu,ExternalLink,Info,KeyRound,Mail,ShieldAlert,ShieldCheck,Sparkles,Users,X} from 'lucide-react';
 import {MELDINGEN,MELDING_SCHEMAS,type MeldingSchemaId} from '../shared/meldingen-catalogus';
+import {bepaalInlogBevestigingsStaat} from '../shared/meldingen-ecosysteem';
 import {CATEGORIE_TEKST,badgeTekst,type Badge,type BadgeStijl,type MenuMelding} from '../shared/menu-meldingen';
 import {MELDINGEN_OPENEN_EVENT} from './canoniek-meldingen';
 import MerkLogo from './merk/MerkLogo';
@@ -503,10 +504,13 @@ export function MeldingBellen({lang,label,badge,anker,onSluit,onOpen,onAllesWeg,
           <button type='button' className='menu-bel-titel' onClick={()=>onOpen(m)}>{info.schoonTitel}</button>
           {m.tekst&&<p>{m.tekst}</p>}
         </div>
-        {apparaatIds.length>0&&<div className='menu-bel-bevestig'>
-          <a className='menu-bel-keuze is-fout' href={m.link||'https://id.tarasevych.com/sessions'} data-menu-bel-niet-ik='1' onClick={()=>(onSluitVenster||onEsc)()}><ShieldAlert aria-hidden='true'/><span>{tr(lang,'Це не я','Dit was ik niet')}</span></a>
-          <button type='button' className='menu-bel-keuze is-goed' data-menu-bel-was-ik='1' onClick={()=>{void bevestigApparaatBekend(apparaatIds);for(const lid of groepLeden)onSluit(lid)}}><ShieldCheck aria-hidden='true'/><span>{tr(lang,'Це був я','Dit was ik')}</span></button>
-        </div>}
+        {apparaatIds.length>0&&(()=>{
+          const bevStaat=bepaalInlogBevestigingsStaat({id:m.id,titel:m.titel,bericht:m.tekst||'',aangemaaktOp:m.op||0,bijgewerktOp:m.op||0,meta:{link:m.link}},{apparaatId:apparaatIds[0]});
+          return <div className='menu-bel-bevestig'>
+            <a className='menu-bel-keuze is-fout' href={m.link||'https://id.tarasevych.com/sessions'} data-menu-bel-niet-ik='1' onClick={()=>(onSluitVenster||onEsc)()}><ShieldAlert aria-hidden='true'/><span>{tr(lang,'Це не я','Dit was ik niet')}</span></a>
+            {bevStaat.toonDitWasIk&&<button type='button' className='menu-bel-keuze is-goed' data-menu-bel-was-ik='1' onClick={()=>{void bevestigApparaatBekend(apparaatIds);for(const lid of groepLeden)onSluit(lid)}}><ShieldCheck aria-hidden='true'/><span>{tr(lang,'Це був я','Dit was ik')}</span></button>}
+          </div>;
+        })()}
       </div>
     </li>)}</ul>
     <div className='menu-bellen-voet'>

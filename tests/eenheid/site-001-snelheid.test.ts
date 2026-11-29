@@ -511,11 +511,140 @@ export async function main(): Promise<number> {
       && wbV3Tsx.includes('const extraActiesVoor = useCallback(')
       && wbV3Tsx.includes('extraActies={extraActiesVoor} onExtraActie={voerExtraActieUit}')
       && canvasCss.includes('.wbc-menu-kop{'));
+
+    const tgInloggenTs = await readFile(join(root, 'backend/telegram-aanmelden/inloggen.ts'), 'utf8');
+    const tgVensterTs = await readFile(join(root, 'backend/telegram-aanmelden/venster.ts'), 'utf8');
+    const tgBevestigenTsx = await readFile(join(root, 'src/telegram-aanmelden/Bevestigen.tsx'), 'utf8');
+    const tgAanmeldTsx = await readFile(join(root, 'src/telegram-aanmelden/AanmeldTelegram.tsx'), 'utf8');
+    const meldUitlegTsx = await readFile(join(root, 'src/meldingen/v2/MeldingUitleg.tsx'), 'utf8');
+    const meldV2Css = await readFile(join(root, 'src/meldingen/v2/meldingen-v2.css'), 'utf8');
+    const { vergelijkInlogEnBevestigContext } = await import('../../backend/telegram-aanmelden/inloggen');
+    const { paginaHtml } = await import('../../backend/telegram-aanmelden/venster');
+    const { bepaalInlogBevestigingsStaat, MAX_INLOG_BEVESTIG_MS } = await import('../../shared/meldingen-ecosysteem/model');
+
+    const vglZelfde = vergelijkInlogEnBevestigContext(
+      { ip: '198.51.100.10', toestel: 'Chrome 131 · Android 15', plaats: 'Brussels', land: 'BE' },
+      { ip: '198.51.100.10', toestel: 'Telegram WebView · Android 15', plaats: 'Brussels', land: 'BE' },
+    );
+    const vglAnderToestel = vergelijkInlogEnBevestigContext(
+      { ip: '198.51.100.10', toestel: 'Chrome 131 · Windows 11', plaats: 'Brussels', land: 'BE' },
+      { ip: '203.0.113.55', toestel: 'Telegram · Android 15', plaats: 'Antwerp', land: 'BE' },
+    );
+    const htmlVensterAnder = paginaHtml(
+      {
+        soort: 'i',
+        titel: 'Запит на вхід',
+        wat: 'Вхід у «Мій простір»',
+        dienst: 'hub.tarasevych.com',
+        terugUrl: 'https://hub.tarasevych.com/?tg_inlog=abcdefghijkl',
+        accounts: [{ koppelingId: 'kp1', naam: 'Павло', email: 'pavlo@voorbeeld.test', foto: '', letter: 'П' }],
+        toestel: 'Chrome 131 · Windows 11',
+        apparaat: 'Chrome/Windows',
+        plaats: 'Brussels',
+        land: 'BE',
+        ip: '198.51.100.10',
+        zelfdeToestel: false,
+        anderToestelOfIp: true,
+        bevestigToestel: 'Telegram · Android 15',
+        bevestigPlaats: 'Antwerp',
+        bevestigLand: 'BE',
+        bevestigIp: '203.0.113.55',
+        kandidaten: [2, 14, 29],
+        aangemaaktOp: '2026-11-29T08:17:00+01:00',
+        verlooptOp: '2026-11-29T08:20:00+01:00',
+        stap: 'kiezen',
+      } as never,
+      'uk',
+    );
+    check('Вхід і підтвердження через Telegram та геолокація на одному чи різних пристроях (inloggen.ts / venster.ts / Bevestigen.tsx / AanmeldTelegram.tsx): vergelijkInlogEnBevestigContext розрізняє вхід і підтвердження на тому самому пристрої (zelfdeToestel=true) та на різних пристроях/IP (zelfdeToestel=false, anderToestelOfIp=true); вікно підтвердження дозволяє надати геолокацію прямо у внутрішньому оглядачі Telegram (POST /api/telegram/venster/plaats, id="plaats-hier") і супроводжує кнопкою «Повернутися на сайт» (id="terug-naar-site"), згортає додаткові варіанти під «Запропонувати ще опції» (data-meer-opties="1", data-meer-opties-knop="1") та окремо показує пристрій/IP входу і пристрій/IP підтвердження (data-inlog-herkomst="1", data-bevestig-herkomst="1")',
+      vglZelfde.zelfdeToestel === true
+      && vglZelfde.anderToestelOfIp === false
+      && vglAnderToestel.zelfdeToestel === false
+      && vglAnderToestel.anderToestelOfIp === true
+      && tgInloggenTs.includes('export async function inlogVensterPlaats(')
+      && tgVensterTs.includes("'POST /api/telegram/venster/plaats'")
+      && tgVensterTs.includes('id="plaats-hier"')
+      && tgVensterTs.includes('id="terug-naar-site"')
+      && tgVensterTs.includes('data-meer-opties="1"')
+      && htmlVensterAnder.includes('data-inlog-herkomst="1"')
+      && htmlVensterAnder.includes('data-bevestig-herkomst="1"')
+      && htmlVensterAnder.includes('Підтвердження з')
+      && htmlVensterAnder.includes('198.51.100.10')
+      && htmlVensterAnder.includes('203.0.113.55')
+      && tgBevestigenTsx.includes("data-meer-opties-knop='1'")
+      && tgAanmeldTsx.includes('Повернутися на сайт'));
+
+    const nuTest = 1_800_000_000_000;
+    const staatVers = bepaalInlogBevestigingsStaat(
+      {
+        id: 'm-vers',
+        titel: 'Новий вхід на новому пристрої',
+        bericht: 'Вхід — спосіб: Google',
+        aangemaaktOp: nuTest - 10 * 60_000,
+        meta: { link: 'https://id.tarasevych.com/sessions?apparaat=11111111-2222-3333-4444-555555555555' },
+      },
+      { nu: nuTest },
+    );
+    const staatOud = bepaalInlogBevestigingsStaat(
+      {
+        id: 'm-oud',
+        titel: 'Новий вхід на новому пристрої',
+        bericht: 'Вхід — спосіб: Google',
+        aangemaaktOp: nuTest - MAX_INLOG_BEVESTIG_MS - 60_000,
+      },
+      { nu: nuTest },
+    );
+    const staatOvergang = bepaalInlogBevestigingsStaat(
+      {
+        id: 'm-overgang',
+        titel: 'Перший вхід на цьому пристрої після оновлення безпеки',
+        bericht: 'Пристрій ви вже використовували раніше.',
+        aangemaaktOp: nuTest - 5 * 60_000,
+      },
+      { nu: nuTest },
+    );
+    const staatLatereAct = bepaalInlogBevestigingsStaat(
+      {
+        id: 'm-1',
+        titel: 'Новий вхід на новому пристрої',
+        aangemaaktOp: nuTest - 60_000,
+        meta: { apparaatId: '11111111-2222-3333-4444-555555555555' },
+      },
+      {
+        nu: nuTest,
+        stroom: [
+          {
+            id: 'm-2',
+            titel: 'Пристрій підтверджено',
+            bron: 'apparaat.bevestigd',
+            aangemaaktOp: nuTest - 10_000,
+            meta: { apparaatId: '11111111-2222-3333-4444-555555555555' },
+          },
+        ],
+      },
+    );
+    const menuMeldTsx = await readFile(join(root, 'src/MenuMeldingen.tsx'), 'utf8');
+    check('Розумні сповіщення безпеки про вхід («Це були ви?») та кольорові кнопки «Це я» (зелена) / «Це не я» (червона) (model.ts / MeldingVeegKaart.tsx / MenuMeldingen.tsx / MeldingUitleg.tsx / meldingen-v2.css): bepaalInlogBevestigingsStaat показує обидві кнопки (toonDitWasIk=true, toonNietIk=true) для свіжого нового пристрою, але прибирає зайву кнопку «Це я» (toonDitWasIk=false, залишаючи лише червону захисну кнопку «Це не я» toonNietIk=true) для вже відомих/постійних пристроїв, після пізнішої підтвердженої активності або після 24 годин; кнопки узгоджені кольорами (зелена is-goed для «Це я» та червона is-fout/is-gevaar для «Це не я»)',
+      staatVers.toonDitWasIk === true
+      && staatVers.toonNietIk === true
+      && staatOud.toonDitWasIk === false
+      && staatOud.toonNietIk === true
+      && staatOud.redenGeenDitWasIk === 'verlopen-venster'
+      && staatOvergang.toonDitWasIk === false
+      && staatOvergang.toonNietIk === true
+      && staatOvergang.redenGeenDitWasIk === 'al-bekend'
+      && staatLatereAct.toonDitWasIk === false
+      && staatLatereAct.toonNietIk === true
+      && staatLatereAct.redenGeenDitWasIk === 'latere-activiteit'
+      && veegKaartTsx.includes('inlogBevestigingsStaat.toonDitWasIk')
+      && veegKaartTsx.includes("data-qa-id='puls-kaart-niet-ik'")
+      && veegKaartTsx.includes("data-qa-id='puls-kaart-was-ik'")
+      && menuMeldTsx.includes('bevStaat.toonDitWasIk&&')
+      && meldUitlegTsx.includes("className='mv2u-actie is-goed'")
+      && meldV2Css.includes('.mv2u-actie.is-goed{'),
+      JSON.stringify({ staatVers, staatOud, staatOvergang, staatLatereAct }));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
   return einde();
 }
-
-
-

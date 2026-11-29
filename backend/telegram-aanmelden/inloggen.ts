@@ -480,21 +480,138 @@ export async function vensterAccounts(id: string, tg: string): Promise<Array<{ k
   }
   return uit;
 }
+export type BevestigContextMeta = {
+  ip?: string;
+  toestel?: string;
+  apparaat?: string;
+  os?: string;
+  apparaatType?: string;
+  plaats?: string;
+  land?: string;
+  apparaatCookie?: string | null;
+};
+
+export type InlogBevestigVergelijking = {
+  zelfdeToestel: boolean;
+  zelfdeIp: boolean;
+  zelfdePlaats: boolean;
+  anderToestelOfIp: boolean;
+  reden: 'cookie' | 'ip-en-toestel' | 'ander-toestel' | 'ander-ip';
+};
+
+function leidPlatformAf(tekst: string): { os: string; soort: 'mobiel' | 'tablet' | 'computer' | '' } {
+  const s = String(tekst || '');
+  const os = /iPhone|iPad|iPod|iOS/i.test(s)
+    ? 'iOS'
+    : /Android/i.test(s)
+      ? 'Android'
+      : /Windows/i.test(s)
+        ? 'Windows'
+        : /Mac OS|macOS|Macintosh/i.test(s)
+          ? 'macOS'
+          : /Linux/i.test(s)
+            ? 'Linux'
+            : '';
+  const soort: 'mobiel' | 'tablet' | 'computer' | '' = /iPad|Tablet/i.test(s)
+    ? 'tablet'
+    : /Mobile|iPhone|Android/i.test(s)
+      ? 'mobiel'
+      : os
+        ? 'computer'
+        : '';
+  return { os, soort };
+}
+
+/**
+ * Порівнює контекст пристрою, який розпочав вхід, із контекстом пристрою, який відкрив захищене вікно підтвердження Telegram.
+ * Дозволяє розумно визначити, чи користувач підтверджує вхід на тому самому пристрої (і може надати місце та повернутися на сайт одним натиском),
+ * чи на іншому пристрої / іншій IP-адресі (і тоді потрібно показати обидва контексти окремо та запропонувати покроковий супровід).
+ */
+export function vergelijkInlogEnBevestigContext(
+  inlogCtx: {
+    ip?: string | null;
+    toestel?: string | null;
+    apparaat?: string | null;
+    os?: string | null;
+    apparaat_type?: string | null;
+    plaats?: string | null;
+    land?: string | null;
+    apparaat_sleutel?: string | null;
+  },
+  bevestigCtx?: BevestigContextMeta | null,
+): InlogBevestigVergelijking {
+  if (!bevestigCtx) {
+    return { zelfdeToestel: true, zelfdeIp: true, zelfdePlaats: true, anderToestelOfIp: false, reden: 'ip-en-toestel' };
+  }
+  const inlogCookie = isApparaatHash(inlogCtx.apparaat_sleutel) ? inlogCtx.apparaat_sleutel : '';
+  const bevCookie = isApparaatHash(bevestigCtx.apparaatCookie) ? bevestigCtx.apparaatCookie : '';
+  if (inlogCookie && bevCookie && inlogCookie === bevCookie) {
+    return { zelfdeToestel: true, zelfdeIp: true, zelfdePlaats: true, anderToestelOfIp: false, reden: 'cookie' };
+  }
+  const inlogIp = String(inlogCtx.ip || '').trim();
+  const bevIp = String(bevestigCtx.ip || '').trim();
+  const zelfdeIp = !inlogIp || !bevIp || inlogIp === bevIp;
+  const inlogPlaats = `${String(inlogCtx.plaats || '').trim().toLowerCase()}|${String(inlogCtx.land || '').trim().toUpperCase()}`;
+  const bevPlaats = `${String(bevestigCtx.plaats || '').trim().toLowerCase()}|${String(bevestigCtx.land || '').trim().toUpperCase()}`;
+  const zelfdePlaats = !bevestigCtx.plaats && !bevestigCtx.land ? true : inlogPlaats === bevPlaats;
+
+  const pIn = leidPlatformAf(`${inlogCtx.os || ''} ${inlogCtx.apparaat_type || ''} ${inlogCtx.toestel || ''} ${inlogCtx.apparaat || ''}`);
+  const pBev = leidPlatformAf(`${bevestigCtx.os || ''} ${bevestigCtx.apparaatType || ''} ${bevestigCtx.toestel || ''} ${bevestigCtx.apparaat || ''}`);
+  const osGelijk = !pIn.os || !pBev.os || pIn.os === pBev.os;
+  const soortGelijk = !pIn.soort || !pBev.soort || pIn.soort === pBev.soort;
+  const toestelGelijk = osGelijk && soortGelijk;
+
+  if (!toestelGelijk) {
+    return { zelfdeToestel: false, zelfdeIp, zelfdePlaats, anderToestelOfIp: true, reden: 'ander-toestel' };
+  }
+  if (!zelfdeIp && !zelfdePlaats) {
+    return { zelfdeToestel: false, zelfdeIp: false, zelfdePlaats: false, anderToestelOfIp: true, reden: 'ander-ip' };
+  }
+  return {
+    zelfdeToestel: true,
+    zelfdeIp,
+    zelfdePlaats,
+    anderToestelOfIp: !zelfdeIp,
+    reden: 'ip-en-toestel',
+  };
+}
+
 /** Wat het venster toont (geen geheimen: de kandidaten zijn openbaar, welk pictogram juist is NIET). */
-export async function inlogVoorVenster(id: string, tg: string): Promise<{ stand: string; apparaat: string; toestel: string; plaats: string; land: string; dienst: string; terugUrl: string; ipPunt: Punt | null; geoPunt: Punt | null; geoStand: GeoStand; geoNauwkeurig: number | null; kandidaten: number[]; aangemaaktOp: string; verlooptOp: string; codeNodig: boolean; symboolOk: boolean; codeOk: boolean } | null> {
+export async function inlogVoorVenster(id: string, tg: string, bevestigCtx?: BevestigContextMeta): Promise<{ stand: string; apparaat: string; toestel: string; plaats: string; land: string; ip: string; dienst: string; terugUrl: string; ipPunt: Punt | null; geoPunt: Punt | null; geoStand: GeoStand; geoNauwkeurig: number | null; kandidaten: number[]; aangemaaktOp: string; verlooptOp: string; codeNodig: boolean; symboolOk: boolean; codeOk: boolean; zelfdeToestel: boolean; anderToestelOfIp: boolean } | null> {
   const r = await inlog(id);
   if (!r || r.telegram_id !== tg || !r.kandidaten) return null;
   const stand = (r.stand === 'wacht' || r.stand === 'goedgekeurd') && verlopen(r) ? 'verlopen' : r.stand;
   const terugUrl = await inlogTerugUrl(r.id, r).catch(() => '');
   const aangemaaktOp = r.aangemaakt_op ? new Date(r.aangemaakt_op).toISOString() : new Date().toISOString();
-  return { stand, apparaat: r.apparaat, toestel: r.toestel, plaats: r.plaats, land: r.land, dienst: paginaWeergave(r), terugUrl,
+  const vgl = vergelijkInlogEnBevestigContext(r, bevestigCtx);
+  return { stand, apparaat: r.apparaat, toestel: r.toestel, plaats: r.plaats, land: r.land, ip: String(r.ip || ''), dienst: paginaWeergave(r), terugUrl,
     ipPunt: geldigPunt(r.ip_lat, r.ip_lon), geoPunt: r.geo_stand === 'gegeven' ? geldigPunt(r.geo_lat, r.geo_lon) : null, geoStand: r.geo_stand || '', geoNauwkeurig: r.geo_nauwkeurig ?? null,
-    kandidaten: r.kandidaten.map(Number), aangemaaktOp, verlooptOp: new Date(r.verloopt_op).toISOString(), codeNodig: r.code_nodig, symboolOk: r.symbool_ok, codeOk: r.code_ok };
+    kandidaten: r.kandidaten.map(Number), aangemaaktOp, verlooptOp: new Date(r.verloopt_op).toISOString(), codeNodig: r.code_nodig, symboolOk: r.symbool_ok, codeOk: r.code_ok,
+    zelfdeToestel: vgl.zelfdeToestel, anderToestelOfIp: vgl.anderToestelOfIp };
+}
+
+/**
+ * Дозволяє передати місце пристрою безпосередньо із захищеного вікна підтвердження Telegram (за підписаним токеном вікна),
+ * щоб користувачеві на тому самому пристрої не потрібно було повертатися на початкову вкладку для надання геолокації.
+ */
+export async function inlogVensterPlaats(id: string, tg: string, d: { stand?: unknown; lat?: unknown; lon?: unknown; nauwkeurig?: unknown }): Promise<{ ok: boolean; stand: GeoStand }> {
+  const r = await inlog(id);
+  if (!r || r.telegram_id !== tg || verlopen(r)) return { ok: false, stand: '' };
+  if (r.stand !== 'wacht' || r.geo_stand === 'gegeven') return { ok: r.geo_stand === 'gegeven', stand: r.geo_stand || '' };
+  const punt = d.stand === 'gegeven' ? geldigPunt(typeof d.lat === 'number' ? d.lat : NaN, typeof d.lon === 'number' ? d.lon : NaN) : null;
+  const stand: GeoStand = punt ? 'gegeven' : d.stand === 'geweigerd' ? 'geweigerd' : 'mislukt';
+  const nauwkeurig = punt && typeof d.nauwkeurig === 'number' && Number.isFinite(d.nauwkeurig) ? Math.max(0, Math.min(1_000_000, Math.round(d.nauwkeurig))) : null;
+  const rijen = await sql<{ id: string }>(
+    "UPDATE app.tg_inlog_verzoeken SET geo_stand = $2, geo_lat = $3, geo_lon = $4, geo_nauwkeurig = $5 WHERE id = $1 AND stand = 'wacht' AND geo_stand <> 'gegeven' RETURNING id",
+    [id, stand, punt ? Math.round(punt.lat * 100) / 100 : null, punt ? Math.round(punt.lon * 100) / 100 : null, nauwkeurig],
+  );
+  if (rijen.length) await audit(r.user_id, 'inlog.plaats', 'success', { stand, bron: 'venster' }).catch(() => undefined);
+  return { ok: rijen.length > 0, stand: rijen.length ? stand : r.geo_stand || '' };
 }
 
 export type VensterKeuze = 'ok' | 'code' | 'passkey-nodig' | 'verlopen' | 'geweigerd' | 'fout-symbool' | 'plaats-nodig';
 /** Keuze in het venster: account + positie van het pictogram. Eén poging; een verkeerd pictogram sluit het verzoek. */
-export async function inlogVensterKiezen(id: string, tg: string, koppelingId: string, pos: number, bron: 'telegram' | 'browser'): Promise<VensterKeuze> {
+export async function inlogVensterKiezen(id: string, tg: string, koppelingId: string, pos: number, bron: 'telegram' | 'browser', bevestigCtx?: BevestigContextMeta): Promise<VensterKeuze> {
   const r = await inlog(id);
   if (!r || r.stand !== 'wacht' || verlopen(r) || r.telegram_id !== tg || !r.kandidaten || r.juist === null) return 'verlopen';
   if (!Number.isInteger(pos) || pos < 0 || pos >= r.kandidaten.length) return 'verlopen';
@@ -530,9 +647,33 @@ export async function inlogVensterKiezen(id: string, tg: string, koppelingId: st
   const codeNodig = e.code || (await codeActief(k.user_id));
   const upd = await sql("UPDATE app.tg_inlog_verzoeken SET stand = 'goedgekeurd', user_id = $2, koppeling_id = $3, code_nodig = $4, symbool_ok = true, code_plek = 'venster', methode = 'miniapp', afgehandeld_op = now() WHERE id = $1 AND stand = 'wacht' RETURNING id", [id, k.user_id, k.id, codeNodig]);
   if (!upd.length) return 'verlopen';
+  const vgl = vergelijkInlogEnBevestigContext(r, bevestigCtx);
+  const bevLoc = bevestigCtx ? [bevestigCtx.land, bevestigCtx.plaats].filter(Boolean).join(', ') : '';
+  const samengesteldeIp = vgl.anderToestelOfIp && bevestigCtx?.ip && bevestigCtx.ip !== r.ip
+    ? `${String(r.ip || '').slice(0, 30)} (вхід) · ${String(bevestigCtx.ip).slice(0, 26)} (підтв.)`.slice(0, 64)
+    : String(r.ip || '').slice(0, 64);
+  const samengesteldeLoc = vgl.anderToestelOfIp && bevLoc && bevLoc !== r.locatie
+    ? `${String(r.locatie || r.plaats || '').slice(0, 70)} → підтв.: ${bevLoc.slice(0, 70)}`.slice(0, 160)
+    : String(r.locatie || '').slice(0, 160);
+  const samengesteldApp = vgl.anderToestelOfIp && (bevestigCtx?.toestel || bevestigCtx?.apparaat) && (bevestigCtx.toestel || bevestigCtx.apparaat) !== r.apparaat
+    ? `${String(r.apparaat || '').slice(0, 52)} · підтв.: ${String(bevestigCtx.toestel || bevestigCtx.apparaat || '').slice(0, 52)}`.slice(0, 120)
+    : String(r.apparaat || '').slice(0, 120);
   await sql('UPDATE app.tg_koppelingen SET laatst_gebruikt_op = now(), laatst_ip = $2, laatst_locatie = $3, laatst_apparaat = $4 WHERE id = $1',
-    [k.id, String(r.ip || '').slice(0, 64), String(r.locatie || '').slice(0, 160), String(r.apparaat || '').slice(0, 120)]);
-  await audit(k.user_id, 'aanmelden.goedgekeurd', 'success', { koppeling: k.id, apparaat: r.apparaat, ip: r.ip || '', dienst: r.dienst || '', nieuwApparaat: e.nieuwApparaat, code: codeNodig, venster: bron });
+    [k.id, samengesteldeIp, samengesteldeLoc, samengesteldApp]);
+  await audit(k.user_id, 'aanmelden.goedgekeurd', 'success', {
+    koppeling: k.id,
+    apparaat: r.apparaat,
+    ip: r.ip || '',
+    bevestigIp: bevestigCtx?.ip || '',
+    bevestigToestel: bevestigCtx?.toestel || bevestigCtx?.apparaat || '',
+    bevestigPlaats: bevestigCtx?.plaats || '',
+    bevestigLand: bevestigCtx?.land || '',
+    zelfdeToestel: vgl.zelfdeToestel,
+    dienst: r.dienst || '',
+    nieuwApparaat: e.nieuwApparaat,
+    code: codeNodig,
+    venster: bron,
+  });
   return codeNodig ? 'code' : 'ok';
 }
 

@@ -18,7 +18,7 @@ import { json } from '../../server/platform';
 import { initDataControle } from './cryptografie';
 import { botSleutel } from './sleutels';
 import { vensterTokenLezen, type VensterToken } from './venster-sleutel';
-import { inlogVensterCode, inlogVensterKiezen, inlogVoorVenster, inlogWeigeren, vensterAccounts } from './inloggen';
+import { inlogVensterCode, inlogVensterKiezen, inlogVensterPlaats, inlogVoorVenster, inlogWeigeren, vensterAccounts, type BevestigContextMeta } from './inloggen';
 import { bevestigingSymbool, bevestigingVanBot, bevestigingVensterCode, bevestigingVoorVenster } from './bevestigen';
 import { soortVan } from './beleid-poort';
 import { audit, tijdTekst } from './meldingen';
@@ -28,6 +28,8 @@ import { pictogramSvg, pictogramTegel, stijlTekst, tegelStijlen } from '../../sh
 import { categorieSvg, categorieVoorActie } from '../../shared/bevestig-categorie';
 import { tekstIn } from '../../shared/telegram-aanmelden/model';
 import { fotoBijwerken } from './fotos';
+import { herkenning } from './herkenning';
+import { apparaatCookieHash } from '../apparaat-cookie';
 
 type Taal = 'uk' | 'nl';
 const tr = (taal: Taal, uk: string, nl: string): string => (taal === 'nl' ? nl : uk);
@@ -37,6 +39,27 @@ export const VENSTER_CSP = ["default-src 'none'", "script-src 'self'", "connect-
   "base-uri 'none'", "form-action 'none'", 'frame-ancestors https://web.telegram.org'].join('; ');
 const KOPPEN = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': VENSTER_CSP,
   'Referrer-Policy': 'no-referrer', 'X-Frame-Options': '' /* leeg = weglaten (server/start.ts): frame-ancestors beslist */ };
+
+function bevestigContextVan(rc?: RouterContext): BevestigContextMeta | undefined {
+  if (!rc?.event) return undefined;
+  const ev = rc.event as unknown as { requestContext?: { http?: { userAgent?: string; sourceIp?: string } }; headers?: Record<string, string> };
+  const h: Record<string, string> = {};
+  for (const [k, v] of Object.entries(ev?.headers || {})) if (typeof v === 'string') h[k.toLowerCase()] = v;
+  const ua = String(ev?.requestContext?.http?.userAgent || h['user-agent'] || '');
+  const ipRuw = h['cf-connecting-ip'] || h['x-real-ip'] || (h['x-forwarded-for'] ? h['x-forwarded-for'].split(',')[0] : '') || ev?.requestContext?.http?.sourceIp || '';
+  const ip = String(ipRuw || '').trim().slice(0, 64);
+  const hk = herkenning(ua, (ev?.headers || {}) as Record<string, unknown>);
+  const cookie = apparaatCookieHash(rc.event as unknown as Record<string, unknown>);
+  if (!ua && !ip && !hk.toestel && !hk.plaats && !hk.land && !cookie) return undefined;
+  return {
+    ip,
+    toestel: hk.toestel,
+    apparaat: hk.toestel,
+    plaats: hk.plaats,
+    land: hk.land,
+    apparaatCookie: cookie,
+  };
+}
 
 // ------------------------------------------------------------------------------------------------ toegang
 type Toegang = { tok: VensterToken; bron: 'telegram' | 'browser' };
@@ -55,15 +78,20 @@ async function toegang(d: Record<string, unknown>): Promise<Toegang | null> {
 }
 
 // ------------------------------------------------------------------------------------------------ API
-export async function vensterKiezen(d: Record<string, unknown>): Promise<{ uitkomst: string }> {
+export async function vensterKiezen(d: Record<string, unknown>, bevestigCtx?: BevestigContextMeta): Promise<{ uitkomst: string }> {
   const a = await toegang(d);
   if (!a) return { uitkomst: 'verlopen' };
   const pos = Number(d.pos);
-  if (a.tok.soort === 'i') return { uitkomst: await inlogVensterKiezen(a.tok.id, a.tok.tg, String(d.koppeling || '').slice(0, 40), pos, a.bron) };
+  if (a.tok.soort === 'i') return { uitkomst: await inlogVensterKiezen(a.tok.id, a.tok.tg, String(d.koppeling || '').slice(0, 40), pos, a.bron, bevestigCtx) };
   const b = await bevestigingVoorVenster(a.tok.id, a.tok.tg);
   if (!b || b.stand !== 'wacht' || b.symboolOk) return { uitkomst: 'verlopen' };
   const r = await bevestigingSymbool(`${a.tok.id}:${b.koppelingId}:${Number.isInteger(pos) ? pos : -1}`, a.tok.tg, { venster: true });
   return { uitkomst: r === 'bevestigd' ? 'ok' : r };
+}
+export async function vensterPlaats(d: Record<string, unknown>): Promise<{ ok: boolean; stand: GeoStand }> {
+  const a = await toegang(d);
+  if (!a || a.tok.soort !== 'i') return { ok: false, stand: '' };
+  return inlogVensterPlaats(a.tok.id, a.tok.tg, { stand: d.stand, lat: d.lat, lon: d.lon, nauwkeurig: d.nauwkeurig });
 }
 export async function vensterCode(d: Record<string, unknown>): Promise<{ ok: boolean; uitkomst: string }> {
   const a = await toegang(d);
@@ -82,9 +110,11 @@ export async function vensterWeigeren(d: Record<string, unknown>): Promise<{ uit
 
 // ------------------------------------------------------------------------------------------------ pagina
 type Weergave = {
-  soort: 'i' | 'b'; actieCode?: string; titel: string; wat: string; dienst?: string; terugUrl?: string; accounts: Array<{ koppelingId: string; naam: string; email?: string; foto?: string; letter?: string }>; toestel: string; apparaat: string; plaats: string; land: string;
+  soort: 'i' | 'b'; actieCode?: string; titel: string; wat: string; dienst?: string; terugUrl?: string; accounts: Array<{ koppelingId: string; naam: string; email?: string; foto?: string; letter?: string }>; toestel: string; apparaat: string; plaats: string; land: string; ip?: string;
   /** TELEGRAM-004: punt volgens het IP-adres en volgens het toestel (alleen bij aanmelden; bij een bevestiging is er geen geolocatie gevraagd). */
   ipPunt?: Punt | null; geoPunt?: Punt | null; geoStand?: GeoStand;
+  /** Контекст пристрою підтвердження (якщо відрізняється від пристрою/IP входу) та ознака того самого пристрою. */
+  zelfdeToestel?: boolean; anderToestelOfIp?: boolean; bevestigToestel?: string; bevestigPlaats?: string; bevestigLand?: string; bevestigIp?: string;
   /** TELEGRAM-002: de Telegram-account die dit venster opent (naam, @naam, foto) — visueel kenmerk naast het site-account. */
   telegram?: { naam: string; gebruikersnaam: string; foto: string; letter: string } | null;
   kandidaten: number[]; aangemaaktOp?: string; verlooptOp: string; stap: 'kiezen' | 'code' | 'klaar' | 'verlopen' | 'geweigerd';
@@ -95,15 +125,21 @@ async function tgBeeld(tg: string): Promise<Weergave['telegram']> {
   return k ? telegramBeeld(k) : null;
 }
 
-async function weergave(tok: VensterToken, taal: Taal): Promise<Weergave | null> {
+async function weergave(tok: VensterToken, taal: Taal, bevestigCtx?: BevestigContextMeta): Promise<Weergave | null> {
   if (tok.soort === 'i') {
-    const r = await inlogVoorVenster(tok.id, tok.tg);
+    const r = await inlogVoorVenster(tok.id, tok.tg, bevestigCtx);
     if (!r) return null;
     const ruw = r.stand === 'wacht' ? (await vensterAccounts(tok.id, tok.tg)) ?? [] : [];
     const accounts = await Promise.all(ruw.map(async (a) => { const beeld = await accountBeeld(a.userId); return { koppelingId: a.koppelingId, naam: a.naam, email: beeld.email, foto: beeld.foto, letter: beeld.letter }; }));
     const stap = r.stand === 'wacht' ? 'kiezen' : r.stand === 'goedgekeurd' && r.codeNodig && !r.codeOk ? 'code' : r.stand === 'goedgekeurd' || r.stand === 'ingewisseld' ? 'klaar' : r.stand === 'verlopen' ? 'verlopen' : 'geweigerd';
     return { soort: 'i', actieCode: 'inloggen', titel: tr(taal, 'Запит на вхід', 'Aanmeldverzoek'), wat: tr(taal, 'Вхід у «Мій простір»', 'Aanmelden bij «Mijn Ruimte»'), dienst: r.dienst, terugUrl: r.terugUrl, accounts,
-      toestel: r.toestel, apparaat: r.apparaat, plaats: r.plaats, land: r.land, ipPunt: r.ipPunt, geoPunt: r.geoPunt, geoStand: r.geoStand, kandidaten: r.kandidaten, aangemaaktOp: r.aangemaaktOp, verlooptOp: r.verlooptOp, stap, telegram: await tgBeeld(tok.tg) };
+      toestel: r.toestel, apparaat: r.apparaat, plaats: r.plaats, land: r.land, ip: r.ip, ipPunt: r.ipPunt, geoPunt: r.geoPunt, geoStand: r.geoStand,
+      zelfdeToestel: r.zelfdeToestel, anderToestelOfIp: r.anderToestelOfIp,
+      bevestigToestel: bevestigCtx?.toestel || bevestigCtx?.apparaat || '',
+      bevestigPlaats: bevestigCtx?.plaats || '',
+      bevestigLand: bevestigCtx?.land || '',
+      bevestigIp: bevestigCtx?.ip || '',
+      kandidaten: r.kandidaten, aangemaaktOp: r.aangemaaktOp, verlooptOp: r.verlooptOp, stap, telegram: await tgBeeld(tok.tg) };
   }
   const b = await bevestigingVoorVenster(tok.id, tok.tg);
   if (!b) return null;
@@ -150,7 +186,11 @@ h1{font-size:1rem;line-height:1.25;margin:0;overflow-wrap:anywhere}h2{font-size:
 .waarschuwing{border-left:3px solid var(--gevaar);padding:6px 9px;background:color-mix(in srgb,var(--gevaar) 8%,transparent);border-radius:7px;font-size:.79rem;margin:0;line-height:1.32}
 .knop,a.knop{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;overflow-wrap:anywhere;text-decoration:none;text-align:center;border:1px solid var(--rand);background:var(--kaart);color:var(--tekst);border-radius:999px;min-height:44px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;width:100%}
 .knop.hoofd,a.knop.hoofd{background:var(--accent);border-color:var(--accent);color:var(--op-accent)}.knop.nee{color:var(--gevaar);background:color-mix(in srgb,var(--gevaar) 6%,var(--kaart))}
-.plaats-acties{display:grid;gap:7px;margin-top:4px}
+.plaats-acties{display:grid;gap:7px;margin-top:4px}.terug-acties{display:grid;gap:7px;margin-top:4px}
+.meer-opties{border-top:1px dashed var(--rand);padding-top:6px;margin-top:2px}
+.meer-opties summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.82rem;list-style:none;text-align:center;padding:4px 8px}
+.meer-opties summary::-webkit-details-marker{display:none}
+.meer-opties-inhoud{display:grid;gap:6px;margin-top:6px}
 input[type=password],input[type=text]{width:100%;min-height:44px;font:inherit;font-size:1.15rem;letter-spacing:.15em;padding:7px 10px;border-radius:11px;border:1px solid var(--rand);background:var(--bg);color:var(--tekst);text-align:center}
 .uitkomst{font-weight:600;text-align:center;margin:0;font-size:.9rem}.uitkomst.goed{color:var(--ok)}.uitkomst.slecht{color:var(--gevaar)}[hidden]{display:none!important}
 @media (max-width:360px){body{padding:8px 8px 14px}.kaart{padding:9px 10px}.raster{gap:6px}.label{min-width:5.2em}}`;
@@ -158,9 +198,10 @@ input[type=password],input[type=text]{width:100%;min-height:44px;font:inherit;fo
 export async function vensterPagina(rc: RouterContext): Promise<RouterResponse> {
   const taal: Taal = rc.query.taal === 'nl' ? 'nl' : 'uk';
   const tok = await vensterTokenLezen(rc.query.t);
-  const w = tok ? await weergave(tok, taal) : null;
+  const bevCtx = bevestigContextVan(rc);
+  const w = tok ? await weergave(tok, taal, bevCtx) : null;
   if (tok && w) {
-    await audit(null, 'venster.geopend', 'pending', { soort: tok.soort, stap: w.stap }).catch(() => undefined);
+    await audit(null, 'venster.geopend', 'pending', { soort: tok.soort, stap: w.stap, zelfdeToestel: w.zelfdeToestel ?? true }).catch(() => undefined);
     void fotoBijwerken(tok.tg).catch(() => undefined); // TELEGRAM-002: foto bij elke interactie bijwerken
   }
   return { statusCode: 200, headers: { ...KOPPEN }, body: paginaHtml(w, taal) };
@@ -179,6 +220,7 @@ export function paginaHtml(w: Weergave | null, taal: Taal): string {
   const aangemaaktMs = w.aangemaaktOp ? Date.parse(w.aangemaaktOp) : NaN;
   const tijd = Number.isFinite(aangemaaktMs) ? tijdTekst(taal, aangemaaktMs) : tijdTekst(taal);
   const dienst = w.dienst || SITE_BASIS().replace(/^https?:\/\//, '');
+  const zelfdeToestel = w.zelfdeToestel !== false;
   // TELEGRAM-002 + UPD-011: компактний аватар облікового запису в основній картці; додаткові реквізити й Telegram у розгортуваному блоці без дублювання.
   const rond = (foto: string | undefined, letter: string | undefined, alt: string) => (foto
     ? `<img class="rond" src="${esc(foto)}" alt="${esc(alt)}" referrerpolicy="no-referrer">`
@@ -213,7 +255,23 @@ export function paginaHtml(w: Weergave | null, taal: Taal): string {
     : vg.oordeel === 'gelijk' ? `<p class="zacht geo-ok">${t('Місце пристрою узгоджується з місцем за IP-адресою. Це не доказ: звіряйте також пристрій і час.', 'De plaats van het apparaat past bij de plaats volgens het IP-adres. Dit is geen bewijs: controleer ook het apparaat en de tijd.')}</p>` : '';
   const geoRij = w.soort === 'i' ? `<div class="rij"><span class="label">${t('Пристрій каже', 'Apparaat meldt')}</span><span>${geoInhoud}</span></div>${vg.oordeel === 'gelijk' ? geoWaarschuwing : ''}` : '';
 
-  const info = `<section class="kaart" aria-labelledby="titel" data-categorie="${esc(cat.id)}" style="--cat-kleur:${esc(cat.kleur)}">
+  // Чітке розділення інформації про пристрій/IP входу та пристрій/IP підтвердження, коли вони відрізняються (не дублюючи місто входу, якщо воно однакове).
+  const bevPlaatsTekst = w.bevestigPlaats || w.bevestigLand ? plaatsTekst(w.bevestigPlaats || '', w.bevestigLand || '', taal) : '';
+  const bevPlaatsVerschilt = Boolean(bevPlaatsTekst && bevPlaatsTekst !== bekendePlaats);
+  const bevIpVerschilt = Boolean(w.bevestigIp && w.ip && w.bevestigIp !== w.ip);
+  const bevToestelVerschilt = Boolean(w.bevestigToestel && w.bevestigToestel !== toestel);
+  const toonBevestigRij = Boolean(w.anderToestelOfIp && (bevToestelVerschilt || bevIpVerschilt || bevPlaatsVerschilt));
+  const bevestigSamenvatting = [
+    w.bevestigToestel || '',
+    bevPlaatsVerschilt ? bevPlaatsTekst : '',
+    bevIpVerschilt ? `IP: ${w.bevestigIp}` : '',
+  ].filter(Boolean).join(' · ');
+  const bevestigRij = toonBevestigRij && bevestigSamenvatting
+    ? `<div class="rij" data-bevestig-herkomst="1"><span class="label">${t('Підтвердження з', 'Bevestigd vanaf')}</span>${w.bevestigLand && w.bevestigLand !== w.land ? logo(vlag(w.bevestigLand), w.bevestigLand, 'vlag') : ''}<span><b>${esc(bevestigSamenvatting)}</b><small class="bron">${t('Пристрій і мережа, де відкрито це вікно підтвердження (окремо від пристрою входу)', 'Apparaat en netwerk waar dit bevestigingsvenster is geopend (los van het aanmeldapparaat)')}</small></span></div>`
+    : '';
+  const inlogIpExtra = bevIpVerschilt && w.ip ? ` · IP: ${esc(w.ip)}` : '';
+
+  const info = `<section class="kaart" aria-labelledby="titel" data-categorie="${esc(cat.id)}" data-zelfde-toestel="${zelfdeToestel ? '1' : '0'}" style="--cat-kleur:${esc(cat.kleur)}">
 <div class="actie-kop">
   <div class="actie-icoon" style="background:${esc(cat.kleur)}">${categorieSvg(cat, 22)}</div>
   <div class="actie-tekst">
@@ -227,7 +285,8 @@ ${w.soort === 'i' && vg.oordeel === 'afwijkend' ? geoWaarschuwing : ''}
 <details class="meer-details"><summary>${t('Деталі запиту й Telegram', 'Details van verzoek en Telegram')} <span>▾</span></summary><div class="meer-inhoud">
 ${wieDetail}
 <div class="rij"><span class="label">${t('Цільовий розділ', 'Doelpagina')}</span><span>${esc(dienst)}</span></div>
-<div class="rij"><span class="label">${t('Звідки', 'Vanwaar')}</span>${logo(vlag(w.land), w.land, 'vlag')}<span>${bekendePlaats ? `<b>${esc(bekendePlaats)}</b><small class="bron">${t('Визначено за IP-адресою — приблизно', 'Bepaald via het IP-adres — bij benadering')}</small>` : esc(plaats)}</span></div>
+<div class="rij" data-inlog-herkomst="1"><span class="label">${t('Звідки', 'Vanwaar')}</span>${logo(vlag(w.land), w.land, 'vlag')}<span>${bekendePlaats ? `<b>${esc(bekendePlaats)}${inlogIpExtra}</b><small class="bron">${t('Визначено за IP-адресою — приблизно', 'Bepaald via het IP-adres — bij benadering')}</small>` : `${esc(plaats)}${inlogIpExtra}`}</span></div>
+${bevestigRij}
 ${geoRij}
 </div></details></section>`;
   const kiezen = `<section class="kaart" id="stap-kiezen"${w.stap === 'kiezen' ? '' : ' hidden'}><h2>${t('Яку піктограму показує сайт?', 'Welk pictogram toont de site?')}</h2>
@@ -236,6 +295,12 @@ ${accounts}<div class="raster">${tegels}</div>
   const code = `<section class="kaart" id="stap-code"${w.stap === 'code' ? '' : ' hidden'}><h2>${t('Ваш таємний код', 'Uw geheime code')}</h2>
 <p class="zacht">${t('Введіть таємний код тут — ніколи не в бесіді.', 'Vul uw geheime code hier in — nooit in de chat.')}</p>
 <form id="code-form" autocomplete="off"><input type="password" id="code" maxlength="64" minlength="4" required aria-label="${t('Таємний код', 'Geheime code')}" autocomplete="off"><p style="margin:6px 0 0"></p><button class="knop hoofd" type="submit">${t('Підтвердити', 'Bevestigen')}</button></form></section>`;
+  const plaatsNodigTekstUk = zelfdeToestel
+    ? 'Піктограма правильна, але цей обліковий запис вимагає місце пристрою. Оскільки ви входите на цьому самому пристрої, надайте доступ до місця прямо тут кнопкою нижче або завершіть вхід на сторінці сайту — повторно шукати піктограму не потрібно.'
+    : 'Піктограма правильна, але цей обліковий запис вимагає місце пристрою. Оскільки ви підтверджуєте вхід з іншого пристрою, надайте доступ до місця на сторінці входу (на тому пристрої, де ви почали вхід) і натисніть кнопку завершення нижче — повторно шукати піктограму не потрібно.';
+  const plaatsNodigTekstNl = zelfdeToestel
+    ? 'Het pictogram klopt, maar dit account eist de plaats van het apparaat. Omdat u zich op ditzelfde apparaat aanmeldt, kunt u de locatie direct hier delen met de knop hieronder of op het aanmeldscherm afronden — u hoeft het pictogram niet opnieuw te kiezen.'
+    : 'Het pictogram klopt, maar dit account eist de plaats van het apparaat. Omdat u vanaf een ander apparaat bevestigt, deelt u de locatie op het aanmeldscherm (op het apparaat waar u begon) en drukt u hieronder op afronden — u hoeft het pictogram niet opnieuw te kiezen.';
   const meldingen: Array<[string, string, string, boolean]> = [
     ['ok', 'Готово. Поверніться на сайт — він продовжить сам.', 'Klaar. Ga terug naar de site — die gaat vanzelf verder.', true],
     ['klaar', 'Уже підтверджено. Поверніться на сайт.', 'Al bevestigd. Ga terug naar de site.', true],
@@ -247,17 +312,25 @@ ${accounts}<div class="raster">${tegels}</div>
     ['pauze', 'Забагато невдалих спроб — код призупинено. Запит скасовано.', 'Te veel mislukte pogingen — de code is gepauzeerd. Het verzoek is geannuleerd.', false],
     ['uit', 'Код вимкнено після забагатьох помилок. Відновіть його на сайті ключем доступу.', 'De code is uitgeschakeld na te veel fouten. Herstel hem op de site met uw toegangssleutel.', false],
     ['netwerk', 'Немає зв’язку із сайтом. Спробуйте ще раз.', 'Geen verbinding met de site. Probeer opnieuw.', false],
-    ['plaats-nodig', 'Піктограма правильна, але цей обліковий запис вимагає місце пристрою. Надайте доступ до місця на сторінці входу й натисніть кнопку завершення нижче — повторно шукати піктограму не потрібно.', 'Het pictogram klopt, maar dit account eist de plaats van het apparaat. Deel de locatie op het aanmeldscherm en druk hieronder op afronden — u hoeft het pictogram niet opnieuw te kiezen.', false],
+    ['plaats-nodig', plaatsNodigTekstUk, plaatsNodigTekstNl, false],
     ['account', 'Спершу оберіть обліковий запис.', 'Kies eerst een account.', false],
   ];
   const beginStap = w.stap === 'klaar' ? 'klaar' : w.stap === 'verlopen' ? 'verlopen' : w.stap === 'geweigerd' ? 'geweigerd' : '';
   const uitkomsten = meldingen.map(([id, uk, nl, goed]) => `<p class="uitkomst ${goed ? 'goed' : 'slecht'}" id="m-${id}"${beginStap === id ? '' : ' hidden'} role="status">${esc(tr(taal, uk, nl))}</p>`).join('');
-  const veiligTerugKnop = w.terugUrl && /^https:\/\/([a-z0-9-]+\.)?tarasevych\.com(\/|$)/i.test(w.terugUrl)
-    ? `<a class="knop" href="${esc(w.terugUrl)}" target="_blank" rel="noopener noreferrer">↩️ ${t('Відкрити сторінку входу для надання місця', 'Aanmeldpagina openen om locatie te delen')}</a>`
+  const veiligTerugUrl = w.terugUrl && /^https:\/\/([a-z0-9-]+\.)?tarasevych\.com(\/|$)/i.test(w.terugUrl) ? w.terugUrl : '';
+  const veiligTerugKnop = veiligTerugUrl
+    ? `<a class="knop" href="${esc(veiligTerugUrl)}" target="_blank" rel="noopener noreferrer">↩️ ${t('Відкрити сторінку входу для надання місця', 'Aanmeldpagina openen om locatie te delen')}</a>`
     : '';
-  const plaatsActies = `<div class="plaats-acties" id="plaats-acties" hidden><button type="button" class="knop hoofd" id="plaats-opnieuw">✅ ${t('Місце надано на сайті — завершити вхід', 'Locatie op de site gedeeld — aanmelding afronden')}</button>${veiligTerugKnop}</div>`;
+  const terugNaarSiteKnop = veiligTerugUrl
+    ? `<div class="terug-acties" id="terug-acties"${beginStap === 'klaar' ? '' : ' hidden'}><a class="knop hoofd" id="terug-naar-site" href="${esc(veiligTerugUrl)}">↩️ ${t('Повернутися на сайт', 'Terug naar de site')}</a></div>`
+    : '';
+  const plaatsHierKnop = `<button type="button" class="knop${zelfdeToestel ? ' hoofd' : ''}" id="plaats-hier">📍 ${t('Надати місце пристрою тут і завершити вхід', 'Locatie van dit apparaat hier delen en aanmelding afronden')}</button>`;
+  const plaatsOpnieuwKnop = `<button type="button" class="knop${zelfdeToestel ? '' : ' hoofd'}" id="plaats-opnieuw">✅ ${t('Місце надано на сайті — завершити вхід', 'Locatie op de site gedeeld — aanmelding afronden')}</button>`;
+  const plaatsActies = zelfdeToestel
+    ? `<div class="plaats-acties" id="plaats-acties" hidden>${plaatsHierKnop}<details class="meer-opties" data-meer-opties="1"><summary>${t('Запропонувати ще опції', 'Meer opties voorstellen')} ▾</summary><div class="meer-opties-inhoud">${plaatsOpnieuwKnop}${veiligTerugKnop}</div></details></div>`
+    : `<div class="plaats-acties" id="plaats-acties" hidden>${plaatsOpnieuwKnop}<details class="meer-opties" data-meer-opties="1"><summary>${t('Запропонувати ще опції', 'Meer opties voorstellen')} ▾</summary><div class="meer-opties-inhoud">${plaatsHierKnop}${veiligTerugKnop}</div></details></div>`;
   const nee = `<button type="button" class="knop nee" id="nee"${w.stap === 'kiezen' || w.stap === 'code' ? '' : ' hidden'}>⛔ ${t('Це не я', 'Dit ben ik niet')}</button>`;
-  return document(taal, `${kop}${info}${kiezen}${code}<section class="kaart" aria-live="polite">${uitkomsten}${plaatsActies}${nee}</section>`);
+  return document(taal, `${kop}${info}${kiezen}${code}<section class="kaart" aria-live="polite">${uitkomsten}${terugNaarSiteKnop}${plaatsActies}${nee}</section>`);
 }
 
 function document(taal: Taal, inhoud: string): string {
@@ -276,7 +349,7 @@ const wisKeuze=()=>{try{sessionStorage.removeItem(opslagSleutel)}catch(e){}};
 const tgGebeurtenis=(ev,data)=>{try{const p=JSON.stringify(data||{});if(window.TelegramWebviewProxy&&window.TelegramWebviewProxy.postEvent)window.TelegramWebviewProxy.postEvent(ev,p);else if(window.external&&'notify'in window.external)window.external.notify(JSON.stringify({eventType:ev,eventData:data||{}}));else if(window.parent!==window)window.parent.postMessage(JSON.stringify({eventType:ev,eventData:data||{}}),'https://web.telegram.org')}catch(e){}};
 tgGebeurtenis('web_app_ready');tgGebeurtenis('web_app_expand');
 const $=(id)=>document.getElementById(id);
-const toon=(id)=>{document.querySelectorAll('.uitkomst').forEach(e=>{e.hidden=e.id!=='m-'+id});const pa=$('plaats-acties');if(pa)pa.hidden=id!=='plaats-nodig';};
+const toon=(id)=>{document.querySelectorAll('.uitkomst').forEach(e=>{e.hidden=e.id!=='m-'+id});const pa=$('plaats-acties');if(pa)pa.hidden=id!=='plaats-nodig';const ta=$('terug-acties');if(ta)ta.hidden=id!=='ok'&&id!=='klaar';};
 const api=async(pad,body)=>{try{const r=await fetch('/api/telegram/venster/'+pad,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:t,initData:init},body))});return await r.json()}catch(e){return{uitkomst:'netwerk'}}};
 const einde=(id,sluiten)=>{wisKeuze();toon(id);$('stap-kiezen').hidden=true;$('stap-code').hidden=true;$('nee').hidden=true;if(sluiten)setTimeout(()=>tgGebeurtenis('web_app_close'),2500);};
 let bezig=false,laatstePos=-1,laatsteAcc='';
@@ -309,6 +382,19 @@ document.querySelectorAll('.keuze').forEach(k=>k.addEventListener('click',()=>{
   void kiesUitvoeren(Number(k.dataset.pos),acc.value,k);
 }));
 const po=$('plaats-opnieuw');if(po)po.addEventListener('click',()=>{if(laatstePos>=0&&laatsteAcc)void kiesUitvoeren(laatstePos,laatsteAcc,document.querySelector('.keuze[data-pos="'+laatstePos+'"]'));});
+const ph=$('plaats-hier');if(ph)ph.addEventListener('click',()=>{
+  if(bezig||!navigator.geolocation)return;
+  bezig=true;ph.disabled=true;
+  navigator.geolocation.getCurrentPosition(async(p)=>{
+    const pr=await api('plaats',{stand:'gegeven',lat:p.coords.latitude,lon:p.coords.longitude,nauwkeurig:p.coords.accuracy});
+    bezig=false;ph.disabled=false;
+    if(pr&&pr.ok&&laatstePos>=0&&laatsteAcc){void kiesUitvoeren(laatstePos,laatsteAcc,document.querySelector('.keuze[data-pos="'+laatstePos+'"]'));}
+  },async(err)=>{
+    await api('plaats',{stand:err&&err.code===1?'geweigerd':'mislukt'});
+    bezig=false;ph.disabled=false;
+  },{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+});
+const ts=$('terug-naar-site');if(ts)ts.addEventListener('click',()=>{try{tgGebeurtenis('web_app_close')}catch(e){}});
 const f=$('code-form'),fb=f?f.querySelector('button[type=submit]'):null;if(f)f.addEventListener('submit',async(e)=>{e.preventDefault();if(bezig)return;bezig=true;if(fb)fb.disabled=true;const v=$('code').value;
   const r=await api('code',{code:v});bezig=false;if(fb)fb.disabled=false;$('code').value='';
   if(r.ok){einde('ok',true);return}
@@ -323,8 +409,10 @@ export function vensterRoutes(openbaar: (run: (rc: RouterContext) => Promise<Rou
   return {
     'GET /api/telegram/venster': openbaar((rc) => vensterPagina(rc)),
     'GET /api/telegram/venster.js': openbaar(async () => ({ statusCode: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }, body: VENSTER_JS })),
-    'POST /api/telegram/venster/kies': openbaar(async (rc) => json(await vensterKiezen(lichaam(rc)))),
+    'POST /api/telegram/venster/kies': openbaar(async (rc) => json(await vensterKiezen(lichaam(rc), bevestigContextVan(rc)))),
+    'POST /api/telegram/venster/plaats': openbaar(async (rc) => json(await vensterPlaats(lichaam(rc)))),
     'POST /api/telegram/venster/code': openbaar(async (rc) => json(await vensterCode(lichaam(rc)))),
     'POST /api/telegram/venster/weigeren': openbaar(async (rc) => json(await vensterWeigeren(lichaam(rc)))),
   };
 }
+

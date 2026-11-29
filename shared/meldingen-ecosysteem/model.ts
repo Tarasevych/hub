@@ -673,6 +673,131 @@ export function bepaalActieBeschikbaarheid(
   };
 }
 
+/** Максимальне вікно актуальності запитання «Це були ви? → Це я» (24 години). Після цього або на вже відомому пристрої лишається тільки захисна кнопка «Це не я». */
+export const MAX_INLOG_BEVESTIG_MS = 24 * 60 * 60 * 1000;
+
+export type InlogBevestigingsStaat = {
+  isInlogOfApparaat: boolean;
+  toonDitWasIk: boolean;
+  toonNietIk: boolean;
+  redenGeenDitWasIk: '' | 'al-bekend' | 'latere-activiteit' | 'verlopen-venster';
+};
+
+/**
+ * Визначає, які кнопки підтвердження входу («Це я» / «Це не я») доречно показувати для сповіщення безпеки.
+ * Принцип «дорога ложка до обіду»:
+ * - якщо це свіжий вхід із нового пристрою (≤ 24 год) і пристрій ще не підтверджений та не має пізніших підтверджених входів —
+ *   показуються обидві кнопки: компактна зелена «Це я» та компактна червона «Це не я»;
+ * - якщо пристрій уже відомий/постійний, або з нього вже були пізніші входи, або минуло понад 24 години —
+ *   кнопка «Це я» більше не набридає користувачеві (`toonDitWasIk: false`), а для безпеки залишається лише компактна червона кнопка «Це не я» (`toonNietIk: true`).
+ */
+export function bepaalInlogBevestigingsStaat(
+  geb: {
+    id?: string;
+    bron?: string;
+    titel?: string;
+    bericht?: string;
+    aangemaaktOp?: number;
+    bijgewerktOp?: number;
+    status?: string;
+    meta?: Record<string, unknown>;
+  },
+  opties?: {
+    nu?: number;
+    apparaatId?: string;
+    stroom?: ReadonlyArray<{
+      id?: string;
+      bron?: string;
+      titel?: string;
+      bericht?: string;
+      aangemaaktOp?: number;
+      bijgewerktOp?: number;
+      status?: string;
+      meta?: Record<string, unknown>;
+    }>;
+  },
+): InlogBevestigingsStaat {
+  const nu = typeof opties?.nu === 'number' ? opties.nu : Date.now();
+  const samenvatting = `${geb.bron || ''} ${geb.titel || ''} ${geb.bericht || ''}`;
+  const samenvattingKlein = samenvatting.toLowerCase();
+  const isOvergangBekend =
+    samenvattingKlein.includes('перший вхід на цьому пристрої після оновлення безпеки') ||
+    samenvattingKlein.includes('eerste aanmelding op dit apparaat na de beveiligingsupdate') ||
+    samenvattingKlein.includes('ви вже використовували раніше') ||
+    samenvattingKlein.includes('gebruikte u al eerder');
+  const isInlogOfApparaat =
+    isOvergangBekend ||
+    samenvattingKlein.includes('новий вхід') ||
+    samenvattingKlein.includes('nieuwe aanmelding') ||
+    samenvattingKlein.includes('apparaat.nieuw') ||
+    samenvattingKlein.includes('aanmelden.') ||
+    samenvattingKlein.includes('вхід через') ||
+    samenvattingKlein.includes('aanmelding') ||
+    samenvattingKlein.includes('підозріл') ||
+    samenvattingKlein.includes('verdacht') ||
+    samenvattingKlein.includes('сеанс') ||
+    samenvattingKlein.includes('sessie');
+
+  if (geb.status === 'opgelost' || geb.status === 'archief') {
+    return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: false, redenGeenDitWasIk: 'al-bekend' };
+  }
+
+  if (
+    isOvergangBekend ||
+    geb.meta?.apparaatBekend === true ||
+    geb.meta?.alBevestigd === true ||
+    geb.meta?.actieUitgevoerd === true
+  ) {
+    return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: true, redenGeenDitWasIk: 'al-bekend' };
+  }
+
+  const tijdstip =
+    (typeof geb.aangemaaktOp === 'number' && geb.aangemaaktOp > 0 ? geb.aangemaaktOp : null) ??
+    (typeof geb.bijgewerktOp === 'number' && geb.bijgewerktOp > 0 ? geb.bijgewerktOp : null);
+
+  if (tijdstip !== null && nu - tijdstip > MAX_INLOG_BEVESTIG_MS) {
+    return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: true, redenGeenDitWasIk: 'verlopen-venster' };
+  }
+
+  const zoekApparaatId =
+    opties?.apparaatId ||
+    (typeof geb.meta?.apparaatId === 'string' ? geb.meta.apparaatId : '') ||
+    /[?&]apparaat=([0-9a-f-]{36})/i.exec(String(geb.meta?.link || ''))?.[1] ||
+    '';
+
+  if (opties?.stroom && opties.stroom.length > 0 && tijdstip !== null) {
+    const heeftLatereActiviteit = opties.stroom.some((ander) => {
+      if (!ander || (geb.id && ander.id === geb.id)) return false;
+      const anderTijd =
+        (typeof ander.bijgewerktOp === 'number' && ander.bijgewerktOp > 0 ? ander.bijgewerktOp : null) ??
+        (typeof ander.aangemaaktOp === 'number' && ander.aangemaaktOp > 0 ? ander.aangemaaktOp : null);
+      if (anderTijd === null || anderTijd <= tijdstip + 1000) return false;
+      const anderAppId =
+        (typeof ander.meta?.apparaatId === 'string' ? ander.meta.apparaatId : '') ||
+        /[?&]apparaat=([0-9a-f-]{36})/i.exec(String(ander.meta?.link || ''))?.[1] ||
+        '';
+      if (zoekApparaatId && anderAppId && zoekApparaatId === anderAppId) {
+        return true;
+      }
+      const aBron = `${ander.bron || ''} ${ander.titel || ''}`.toLowerCase();
+      if (aBron.includes('apparaat.bevestigd') || (aBron.includes('apparaat.nieuw') && ander.status === 'opgelost')) {
+        return !zoekApparaatId || !anderAppId || zoekApparaatId === anderAppId;
+      }
+      return false;
+    });
+    if (heeftLatereActiviteit) {
+      return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: true, redenGeenDitWasIk: 'latere-activiteit' };
+    }
+  }
+
+  return {
+    isInlogOfApparaat,
+    toonDitWasIk: true,
+    toonNietIk: true,
+    redenGeenDitWasIk: '',
+  };
+}
+
 export type MeldingGeluidContext = {
   profiel?: Pick<MeldingEcosysteemProfiel, 'geluidGlobaal' | 'stilleUren' | 'kanalen'>;
   geluidGlobaal?: boolean;

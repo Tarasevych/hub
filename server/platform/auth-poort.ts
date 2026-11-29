@@ -51,6 +51,7 @@ export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'GET /api/telegram/venster': 'beveiligd Telegram-venster (ondertekende verwijzing; eigen smalle CSP, alleen in Telegram Web als frame)',
   'GET /api/telegram/venster.js': 'het ene script van het beveiligde Telegram-venster (geen gegevens)',
   'POST /api/telegram/venster/kies': 'pictogram kiezen in het Telegram-venster (ondertekende verwijzing + initData van Telegram; één poging)',
+  'POST /api/telegram/venster/plaats': 'plaats van het toestel rechtstreeks in het Telegram-venster delen op hetzelfde apparaat (ondertekende verwijzing + initData)',
   'POST /api/telegram/venster/code': 'geheime code in het Telegram-venster (ondertekende verwijzing + initData; tellers en pauzes)',
   'POST /api/telegram/venster/weigeren': '«Це не я» in het Telegram-venster (ondertekende verwijzing + initData)',
   'POST /api/owner/identity/transactions/create': 'aanmeldtransactie starten (vóór de sessie)',

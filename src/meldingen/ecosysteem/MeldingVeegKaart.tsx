@@ -26,6 +26,7 @@ import {
 import { MELDING_SCHEMAS, type MeldingNiveau } from '../../../shared/meldingen-catalogus';
 import {
   bepaalActieBeschikbaarheid,
+  bepaalInlogBevestigingsStaat,
   bepaalKapselTellerStaat,
   bepaalOntvangstStaat,
   evalueerVeeg,
@@ -438,6 +439,15 @@ export default function MeldingVeegKaart({
     [gebeurtenis, samengevoegdeUitgevoerdeSleutels, stroomVoorBeschikbaarheid],
   );
 
+  const inlogBevestigingsStaat = useMemo(
+    () =>
+      bepaalInlogBevestigingsStaat(gebeurtenis, {
+        apparaatId: vindApparaatIdVoorBevestiging(gebeurtenis),
+        stroom: stroomVoorBeschikbaarheid,
+      }),
+    [gebeurtenis, stroomVoorBeschikbaarheid],
+  );
+
   const heeftBevestigingsNiveau = verrijkt.niveau === 'gevaar' || verrijkt.niveau === 'besluit';
   const vereistBevestiging =
     heeftBevestigingsNiveau &&
@@ -831,21 +841,44 @@ export default function MeldingVeegKaart({
               {verrijkt.niveau === 'gevaar' ? (
                 bevestigingBeschikbaarheid.beschikbaar ? (
                   <>
-                    <IcoonActieKnop
-                      href={primaireActieHref || undefined}
-                      toon='primair-fout'
-                      icoon={<ShieldAlert aria-hidden='true' />}
-                      label={verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}
-                      stopPropagatie
-                      onClick={primaireActieHref ? undefined : () => setOpen(true)}
-                    />
-                    <IcoonActieKnop
-                      toon='primair-goed'
-                      icoon={<ShieldCheck aria-hidden='true' />}
-                      label={verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')}
-                      stopPropagatie
-                      onClick={() => void bevestigDitWasIk()}
-                    />
+                    {primaireActieHref ? (
+                      <a
+                        className='puls-bevestig-pil is-fout'
+                        href={primaireActieHref}
+                        data-qa-id='puls-kaart-niet-ik'
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ShieldAlert aria-hidden='true' />
+                        <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
+                      </a>
+                    ) : (
+                      <button
+                        type='button'
+                        className='puls-bevestig-pil is-fout'
+                        data-qa-id='puls-kaart-niet-ik'
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpen(true);
+                        }}
+                      >
+                        <ShieldAlert aria-hidden='true' />
+                        <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
+                      </button>
+                    )}
+                    {inlogBevestigingsStaat.toonDitWasIk && (
+                      <button
+                        type='button'
+                        className='puls-bevestig-pil is-goed'
+                        data-qa-id='puls-kaart-was-ik'
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void bevestigDitWasIk();
+                        }}
+                      >
+                        <ShieldCheck aria-hidden='true' />
+                        <span>{verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')}</span>
+                      </button>
+                    )}
                   </>
                 ) : (
                   <>
@@ -860,17 +893,19 @@ export default function MeldingVeegKaart({
                       <ShieldAlert aria-hidden='true' />
                       <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
                     </button>
-                    <button
-                      type='button'
-                      className='puls-bevestig-pil is-actie-verouderd'
-                      aria-disabled='true'
-                      data-qa-id='puls-actie-verouderd'
-                      title={`${verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')} — ${t(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}`}
-                      onClick={() => toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}
-                    >
-                      <ShieldCheck aria-hidden='true' />
-                      <span>{verrijkt.knoppenPaar?.[1] || t('Це мій вхід', 'Dit was ik')}</span>
-                    </button>
+                    {inlogBevestigingsStaat.toonDitWasIk && (
+                      <button
+                        type='button'
+                        className='puls-bevestig-pil is-actie-verouderd'
+                        aria-disabled='true'
+                        data-qa-id='puls-actie-verouderd'
+                        title={`${verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')} — ${t(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}`}
+                        onClick={() => toonVerouderdReden(bevestigingBeschikbaarheid.redenUk, bevestigingBeschikbaarheid.redenNl)}
+                      >
+                        <ShieldCheck aria-hidden='true' />
+                        <span>{verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')}</span>
+                      </button>
+                    )}
                   </>
                 )
               ) : verrijkt.niveau === 'besluit' ? (
@@ -1243,20 +1278,22 @@ export default function MeldingVeegKaart({
             verrijkt.niveau === 'gevaar' ? (
               <>
                 {primaireActieHref ? (
-                  <a className='puls-bevestig-pil is-fout' href={primaireActieHref}>
+                  <a className='puls-bevestig-pil is-fout' href={primaireActieHref} data-qa-id='puls-onder-niet-ik'>
                     <ShieldAlert aria-hidden='true' />
                     <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
                   </a>
                 ) : (
-                  <button type='button' className='puls-bevestig-pil is-fout' onClick={() => setOpen(true)}>
+                  <button type='button' className='puls-bevestig-pil is-fout' data-qa-id='puls-onder-niet-ik' onClick={() => setOpen(true)}>
                     <ShieldAlert aria-hidden='true' />
                     <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
                   </button>
                 )}
-                <button type='button' className='puls-bevestig-pil is-goed' onClick={() => void bevestigDitWasIk()}>
-                  <ShieldCheck aria-hidden='true' />
-                  <span>{verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')}</span>
-                </button>
+                {inlogBevestigingsStaat.toonDitWasIk && (
+                  <button type='button' className='puls-bevestig-pil is-goed' data-qa-id='puls-onder-was-ik' onClick={() => void bevestigDitWasIk()}>
+                    <ShieldCheck aria-hidden='true' />
+                    <span>{verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')}</span>
+                  </button>
+                )}
               </>
             ) : (
               <>

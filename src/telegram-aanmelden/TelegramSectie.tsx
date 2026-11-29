@@ -324,7 +324,7 @@ function IdentiteitVergelijking({ lang, site, tg, fotoUrl }: { lang: Lang; site:
           {tg.aangemaaktOp && <><dt>{tr(lang, 'Прив’язано', 'Gekoppeld')}</dt><dd>{tijdVolledig(tg.aangemaaktOp, lang)}</dd></>}
           {tg.laatstGebruiktOp !== undefined && <><dt>{tr(lang, 'Останній вхід або дія', 'Laatste aanmelding of actie')}</dt><dd>{tijdVolledig(tg.laatstGebruiktOp, lang)}</dd></>}
           {(tg.laatstApparaat || tg.laatstIp || tg.laatstLocatie) && <>
-            <dt>{tr(lang, 'Останній пристрій, IP та місце', 'Laatste apparaat, IP en plaats')}</dt>
+            <dt>{tr(lang, 'Останній пристрій, IP та місце (вхід і підтвердження)', 'Laatste apparaat, IP en plaats (aanmelding en bevestiging)')}</dt>
             <dd className='tga-mono'>{[tg.laatstApparaat, tg.laatstIp, tg.laatstLocatie].filter(Boolean).join(' · ')}</dd>
           </>}
         </dl>

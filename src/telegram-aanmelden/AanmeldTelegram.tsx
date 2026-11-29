@@ -479,7 +479,7 @@ export default function AanmeldTelegram({
         <b>{tr(lang, '❗ Цей обліковий запис вимагає місце пристрою', '❗ Dit account eist de plaats van het apparaat')}</b>
         <p className='tga-klein'>{geo === 'geweigerd'
           ? tr(lang, 'Дозвольте доступ до місця в налаштуваннях оглядача й натисніть кнопку знову, або увійдіть іншим способом.', 'Sta locatie toe in de browserinstellingen en probeer opnieuw, of kies een andere aanmeldmethode.')
-          : tr(lang, 'Натисніть кнопку нижче, щоб оглядач запитав дозвіл, і завершіть вхід у вікні Telegram.', 'Druk hieronder zodat de browser om toestemming vraagt en rond af in het Telegram-venster.')}</p>
+          : tr(lang, 'Якщо ви підтверджуєте вхід на цьому самому пристрої, надайте місце прямо у вікні Telegram і натисніть там «Повернутися на сайт». Якщо ви підтверджуєте з іншого пристрою — натисніть кнопку нижче на цьому пристрої.', 'Bevestigt u op ditzelfde apparaat, deel de locatie dan direct in het Telegram-venster en tik daar op «Terug naar de site». Bevestigt u op een ander apparaat, druk dan hieronder op dit apparaat.')}</p>
         {geo !== 'bezig' && <button type='button' className='tga-aanmeld-knop tga-plaats-knop' onClick={() => plaatsDelen(lopend)}>
           <span className='tga-aanmeld-logo' aria-hidden='true'><MapPin size={18} aria-hidden='true' /></span>
           <span className='tga-aanmeld-tekst'>{tr(lang, 'Надати місце пристрою', 'Plaats van het apparaat delen')}</span>
