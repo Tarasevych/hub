@@ -3,9 +3,10 @@
 // Toont alleen manieren die deze gebruiker heeft (POST /api/owner/access/stap-op/methoden); fouten in het venster, geen alerts.
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ArrowRight, Bell, Bot, Clock, Fingerprint, FolderOpen, KeyRound, LifeBuoy, Lock, LogIn, PackageCheck, Send, ShieldCheck, Smartphone, Terminal, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bell, Bot, ChevronDown, Clock, Fingerprint, FolderOpen, Info, KeyRound, LifeBuoy, Lock, LogIn, PackageCheck, Send, ShieldCheck, Smartphone, Terminal, Trash2, X } from 'lucide-react';
 // APPARAAT-001: tabbladen «Інший пристрій» en «У Telegram» (lui geladen; alleen als de server ze aanbiedt).
 const StapOpKanaal = lazy(() => import('../apparaat-bevestiging/StapOpKanaal'));
+import MethodeMerk from '../merk/MethodeMerk';
 import { kanPasskey } from './webauthn';
 import { bewaarHervat, bewaarOnthoudKeuze, neemTerugMelding, paginaTaal, passkeyStapOpCode, type BevestigOpties, type StapOpMethode, type StapOpUitkomst } from './stap-op';
 import { Venster as VensterLaag } from './vensters';
@@ -87,6 +88,9 @@ const T = {
   doorsturen: ['Перехід до Google…', 'Doorsturen naar Google…'],
   sterk: ['Для цієї дії потрібен надійніший спосіб: ключ доступу, код із застосунку-автентифікатора або код відновлення. Повторного входу через Google недостатньо.', 'Voor deze actie is een sterkere manier nodig: toegangssleutel, code uit de authenticator-app of een herstelcode. Opnieuw inloggen bij Google is niet genoeg.'],
   sterkTelegram: ['Для цієї дії потрібен надійніший спосіб: ключ доступу, код із застосунку-автентифікатора, код відновлення або Telegram (ви самі дозволили Telegram для таких дій). Повторного входу через Google недостатньо.', 'Voor deze actie is een sterkere manier nodig: toegangssleutel, app-code, herstelcode of Telegram (u stond Telegram zelf toe voor zulke handelingen). Opnieuw inloggen bij Google is niet genoeg.'],
+  actieInfoKnop: ['Подробиці про дію та наслідок', 'Details over actie en gevolg'],
+  methodeInfoKnop: ['Вимоги та правила підтвердження', 'Vereisten en bevestigingsregels'],
+  emailTonenKnop: ['Показати або сховати електронну пошту облікового запису', 'E-mailadres van het account tonen of verbergen'],
 } as const;
 const FOUT: Record<string, readonly [string, string]> = {
   NotAllowedError: ['Підтвердження ключем доступу скасовано або час вийшов. Спробуйте ще раз або виберіть інший спосіб.', 'Passkey-bevestiging geannuleerd of de tijd is verstreken. Probeer opnieuw of kies een andere manier.'],
@@ -143,6 +147,30 @@ export function primaireMethode(beschikbaar: StapOpMethode[]): StapOpMethode | n
 }
 export function beschikbareMethoden(m: Methoden, toegestaan: StapOpMethode[], webauthn: boolean): StapOpMethode[] {
   return ALLE.filter((x) => toegestaan.includes(x) && !!m[x] && (x !== 'passkey' || webauthn));
+}
+
+/** Коротке фокусоване гасло дії (2–3 слова) за категорією, щоб вікно мало миттєвий візуальний фокус без зайвого шуму. */
+export const KORT_FOCUS_TITEL: Record<BevestigCategorieId, readonly [string, string]> = {
+  uitrol: ['Підтвердження оновлення', 'Update bevestigen'],
+  aanmelden: ['Підтвердження входу', 'Aanmelding bevestigen'],
+  rechten: ['Підтвердження прав', 'Rechten bevestigen'],
+  verwijderen: ['Підтвердження видалення', 'Verwijdering bevestigen'],
+  kluis: ['Доступ до сховища', 'Kluistoegang bevestigen'],
+  ai: ['Дія штучного інтелекту', 'AI-handeling bevestigen'],
+  server: ['Дія на сервері', 'Serveractie bevestigen'],
+  beveiliging: ['Захист і безпека', 'Beveiliging bevestigen'],
+  gegevens: ['Доступ до даних', 'Gegevenstoegang bevestigen'],
+  algemeen: ['Підтвердження дії', 'Handeling bevestigen'],
+};
+
+/** Офіційна піктограма способу підтвердження: для брендових способів (Telegram, Google) — з єдиного реєстру src/merk/MethodeMerk. */
+export function MethodeIcoon({ methode, maat = 17 }: { methode: StapOpMethode; maat?: number }) {
+  if (methode === 'telegram') return <MethodeMerk merk='telegram' naam='Telegram' maat={maat} terugval={<Send />} />;
+  if (methode === 'google') return <MethodeMerk merk='google' naam='Google' maat={maat} terugval={<LogIn />} />;
+  if (methode === 'passkey') return <Fingerprint />;
+  if (methode === 'herstelcode') return <LifeBuoy />;
+  if (methode === 'apparaat') return <Smartphone />;
+  return <KeyRound />;
 }
 
 /** Коротке чесне пояснення двома мовами, чому зараз немає альтернативних способів підтвердження. */
@@ -236,6 +264,9 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
   const [code, setCode] = useState('');
   const [onthoud, setOnthoud] = useState(false);
   const [bezig, setBezig] = useState('');
+  const [emailUitgeklapt, setEmailUitgeklapt] = useState(false);
+  const [actieInfoOpen, setActieInfoOpen] = useState(false);
+  const [methodeInfoOpen, setMethodeInfoOpen] = useState(false);
   // Terug van Google maar nog niet bevestigd: meteen de reden tonen (geen stille lus).
   const [fout, setFout] = useState(() => { const r = neemTerugMelding(); return r ? foutTekst(paginaTaal(), r) : ''; });
   const eersteWeergave = useRef(true);
@@ -356,9 +387,11 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
   const onthoudLabel = ruimtesV2Nu() ? WOORDEN.onthoud[lang === 'nl' ? 'nl' : 'uk'].replace('{u}', String(info?.onthoudUren || 12)) : lang === 'nl' ? 'Onthoud deze browser (niet opnieuw vragen tot uitloggen)' : 'Запам’ятати цей браузер (не питати знову до виходу)';
   const cat = categorieVoorActie(opties.actie, opties.pad, lang === 'nl' ? wat.nl : wat.uk);
   const CatIcoon = CAT_ICOON[cat.id];
+  const kortFocusTitel = KORT_FOCUS_TITEL[cat.id][lang === 'nl' ? 1 : 0];
   const accountEmail = (info?.email || lokaalAccount.email).trim();
   const accountNaam = (info?.naam || lokaalAccount.naam).trim();
   const accountFoto = (info?.foto || lokaalAccount.foto).trim();
+  const heeftAparteNaam = Boolean(accountNaam && accountNaam.toLowerCase() !== accountEmail.toLowerCase());
 
   // Kritiek venster in de gezamenlijke laag: altijd boven elk ander venster (ook boven het venster dat erom vroeg).
   return <VensterLaag id='bevestig-toegang' titel={t('titel')} prioriteit='kritiek' breedte={400} onSluit={() => klaar({ ok: false, reden: 'geannuleerd' })} sluitenUit={!!bezig} labelledBy='bevestig-toegang-titel' lang={lang} className='bevestig-toegang-venster'>
@@ -368,39 +401,61 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
           <ShieldCheck className='bevestig-toegang-logo' />
           <h2 id='bevestig-toegang-titel'>{t('titel')}</h2>
         </div>
-        {accountEmail && <div className='bevestig-toegang-wie' data-bevestigend-account='1'>
+        {accountEmail && <div className='bevestig-toegang-wie' data-bevestigend-account='1' data-email-open={emailUitgeklapt || !heeftAparteNaam ? '1' : '0'}>
           {accountFoto
             ? <img className='bevestig-toegang-foto' src={accountFoto} alt='' referrerPolicy='no-referrer' />
             : <span className='bevestig-toegang-initiaal' aria-hidden='true'>{(accountNaam || accountEmail).slice(0, 1).toUpperCase()}</span>}
           <div className='bevestig-toegang-account'>
             <span className='bevestig-toegang-wie-label'><ShieldCheck className='bevestig-toegang-logo' aria-hidden='true' /><span>{t('ingelogd')} · {t('bevestigendAccount')}</span></span>
-            {accountNaam && accountNaam.toLowerCase() !== accountEmail.toLowerCase()
-              ? <span className='bevestig-toegang-naam'>{accountNaam}</span>
-              : null}
-            <strong>{accountEmail}</strong>
+            {heeftAparteNaam ? (
+              <button
+                type='button'
+                className='bevestig-toegang-naam-knop'
+                aria-expanded={emailUitgeklapt}
+                aria-label={t('emailTonenKnop')}
+                data-account-naam-knop='1'
+                onClick={() => setEmailUitgeklapt((v) => !v)}
+              >
+                <span className='bevestig-toegang-naam'>{accountNaam}</span>
+                <ChevronDown className='bevestig-toegang-naam-pijl' aria-hidden='true' />
+              </button>
+            ) : null}
+            <strong className='bevestig-toegang-email' hidden={heeftAparteNaam && !emailUitgeklapt}>{accountEmail}</strong>
           </div>
         </div>}
       </div>
 
-      <div className='bevestig-toegang-wat' data-stap-op-wat={wat.bekend ? 'bekend' : 'onbekend'} data-sterk={opties.sterk ? '1' : undefined} data-categorie={cat.id} style={{ ['--cat-kleur' as string]: cat.kleur }} role='note'>
+      <div className='bevestig-toegang-wat' data-stap-op-wat={wat.bekend ? 'bekend' : 'onbekend'} data-sterk={opties.sterk ? '1' : undefined} data-categorie={cat.id} data-actie-info-open={actieInfoOpen || !wat.bekend ? '1' : '0'} style={{ ['--cat-kleur' as string]: cat.kleur }} role='note'>
         <div className='bevestig-toegang-cat-kop'>
-          <span className='bevestig-toegang-cat-icoon' aria-hidden='true'><CatIcoon /></span>
+          <span className='bevestig-toegang-cat-icoon is-groot' aria-hidden='true'><CatIcoon /></span>
           <div className='bevestig-toegang-cat-body'>
             <div className='bevestig-toegang-cat-meta'>
               <span className='bevestig-toegang-cat-badge'>{lang === 'nl' ? cat.badgeNl : cat.badgeUk}</span>
-              <span className='bevestig-toegang-kroniek-pil' data-stap-op-kroniek='1'>{t('kroniekPil')}</span>
+              <strong className='bevestig-toegang-focus-titel' data-focus-titel='1'>{kortFocusTitel}</strong>
+              <button
+                type='button'
+                className='bevestig-toegang-info-pil'
+                aria-expanded={actieInfoOpen || !wat.bekend}
+                aria-label={t('actieInfoKnop')}
+                title={t('actieInfoKnop')}
+                data-info-knop='actie'
+                onClick={() => setActieInfoOpen((v) => !v)}
+              >
+                <Info aria-hidden='true' />
+                <span>i</span>
+              </button>
             </div>
             <p className={!wat.bekend ? 'bevestig-toegang-fout' : 'bevestig-toegang-uitleg bevestig-toegang-wat-regel'}><strong>{!wat.bekend ? '⚠ ' : ''}{t('watKop')}:</strong> {lang === 'nl' ? wat.nl : wat.uk}</p>
           </div>
         </div>
-        <div className='bevestig-toegang-onderwerpen' data-stap-op-onderwerpen='1'>
+        <div className='bevestig-toegang-onderwerpen' data-stap-op-onderwerpen='1' hidden={!actieInfoOpen && wat.bekend}>
           <div className='bevestig-toegang-onderwerp' data-onderwerp='gevolg'>
             <span className='bevestig-toegang-onderwerp-icoon' aria-hidden='true'><ArrowRight /></span>
             <p className='bevestig-toegang-uitleg'><strong>{t('gevolgKop')}:</strong> {lang === 'nl' ? wat.gevolgNl : wat.gevolgUk}</p>
           </div>
           <div className='bevestig-toegang-onderwerp' data-onderwerp='kroniek'>
             <span className='bevestig-toegang-onderwerp-icoon' aria-hidden='true'><Bell /></span>
-            <p className='bevestig-toegang-uitleg bevestig-toegang-kroniek-tekst'><strong>{t('kroniekKop')}:</strong> {t('kroniekTekst')}</p>
+            <p className='bevestig-toegang-uitleg bevestig-toegang-kroniek-tekst'><span className='bevestig-toegang-kroniek-pil' data-stap-op-kroniek='1'>{t('kroniekPil')}</span> <strong>{t('kroniekKop')}:</strong> {t('kroniekTekst')}</p>
           </div>
         </div>
         {wat.technisch && <details className='bevestig-toegang-details' data-stap-op-technisch=''>
@@ -409,14 +464,30 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
         </details>}
       </div>
 
-      <div className='bevestig-toegang-kaart' {...geenAi}>
+      <div className='bevestig-toegang-kaart' data-methode-info-open={methodeInfoOpen ? '1' : '0'} {...geenAi}>
         {!info && <p className='bevestig-toegang-uitleg'>{t('laden')}</p>}
-        {info && opties.sterk && <p className='bevestig-toegang-uitleg' data-sterk='1'>{t(info.telegramSterk ? 'sterkTelegram' : 'sterk')}</p>}
         {info && !weergave && <p className='bevestig-toegang-fout' role='alert'>{t('geenMethode')}</p>}
 
+        {info && weergave && <div className='bevestig-toegang-methode-kop'>
+          <span className='bevestig-toegang-methode-label'>
+            {weergave === 'passkey' ? t('passkeyKnop') : weergave === 'totp' ? t('totpLabel') : weergave === 'herstelcode' ? t('herstelLabel') : weergave === 'google' ? t('altGoogle') : weergave === 'telegram' ? t('altTelegram') : weergave === 'apparaat' ? t('altApparaat') : t('codewoordLabel')}
+          </span>
+          <button
+            type='button'
+            className='bevestig-toegang-info-pil'
+            aria-expanded={methodeInfoOpen}
+            aria-label={t('methodeInfoKnop')}
+            title={t('methodeInfoKnop')}
+            data-info-knop='methode'
+            onClick={() => setMethodeInfoOpen((v) => !v)}
+          >
+            <Info aria-hidden='true' />
+            <span>i</span>
+          </button>
+        </div>}
+
         {weergave === 'passkey' && <>
-          <p className='bevestig-toegang-uitleg'>{t('passkeyUitleg')}</p>
-          <button type='button' className='bevestig-toegang-primair' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metPasskey()}><Fingerprint />{bezig === 'passkey' ? t('passkeyBezig') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('passkeyKnop')}</button>
+          <button type='button' className='bevestig-toegang-primair' data-methode='passkey' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metPasskey()}><Fingerprint />{bezig === 'passkey' ? t('passkeyBezig') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('passkeyKnop')}</button>
         </>}
 
         {(weergave === 'totp' || weergave === 'herstelcode') && <form onSubmit={(e) => { e.preventDefault(); void metCode(weergave); }}>
@@ -425,14 +496,14 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
             ? <input id='bevestig-toegang-code' ref={invoer} autoFocus inputMode='numeric' autoComplete='one-time-code' pattern='[0-9 ]*' maxLength={7} placeholder='123456' value={code}
               onChange={(e) => { const v = e.target.value.replace(/[^\d ]/g, ''); setCode(v); if (v.replace(/\D/g, '').length === 6 && !bezig && !pauze.actief) window.setTimeout(() => (e.target.form as HTMLFormElement | null)?.requestSubmit(), 0); }} />
             : <input id='bevestig-toegang-code' ref={invoer} autoFocus autoComplete='off' autoCapitalize='characters' spellCheck={false} maxLength={20} placeholder='XXXX-XXXX-XXXX' value={code} onChange={(e) => setCode(e.target.value)} />}
-          <p className='bevestig-toegang-uitleg'>{weergave === 'totp' ? t('totpUitleg') : t('herstelUitleg')}</p>
-          <button type='submit' className='bevestig-toegang-primair' disabled={!!bezig || pauze.actief || (weergave === 'totp' ? code.replace(/\D/g, '').length !== 6 : code.replace(/[\s-]/g, '').length < 8)}><KeyRound />{pauze.actief && pauzeTekst ? pauzeTekst.knop : t('bevestigen')}</button>
+          <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen}>{weergave === 'totp' ? t('totpUitleg') : t('herstelUitleg')}</p>
+          <button type='submit' className='bevestig-toegang-primair' data-methode={weergave} disabled={!!bezig || pauze.actief || (weergave === 'totp' ? code.replace(/\D/g, '').length !== 6 : code.replace(/[\s-]/g, '').length < 8)}><KeyRound />{pauze.actief && pauzeTekst ? pauzeTekst.knop : t('bevestigen')}</button>
         </form>}
 
         {weergave === 'google' && <>
-          {alleenGoogle && <p className='bevestig-toegang-uitleg'>{t('alleenGoogle')}</p>}
-          <button type='button' className='bevestig-toegang-primair' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metGoogle()}><LogIn />{bezig === 'google' ? t('doorsturen') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('googleKnop')}</button>
-          <p className='bevestig-toegang-uitleg' data-google-hervat={opties.hervat?.actie ? 'automatisch' : 'herhalen'}>{opties.hervat?.actie ? t('googleUitleg') : t('googleUitlegHerhalen')}</p>
+          {alleenGoogle && <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen}>{t('alleenGoogle')}</p>}
+          <button type='button' className='bevestig-toegang-primair' data-methode='google' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metGoogle()}><MethodeIcoon methode='google' maat={18} />{bezig === 'google' ? t('doorsturen') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('googleKnop')}</button>
+          <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen} data-google-hervat={opties.hervat?.actie ? 'automatisch' : 'herhalen'}>{opties.hervat?.actie ? t('googleUitleg') : t('googleUitlegHerhalen')}</p>
         </>}
 
         {(weergave === 'apparaat' || weergave === 'telegram') && <Suspense fallback={<p className='bevestig-toegang-uitleg'>{t('laden')}</p>}>
@@ -442,26 +513,55 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
         {weergave === 'codewoord' && <form onSubmit={(e) => { e.preventDefault(); void metCodewoord(); }}>
           <label htmlFor='bevestig-toegang-codewoord'>{t('codewoordLabel')}</label>
           <GeheimInvoer lang={lang} id='bevestig-toegang-codewoord' value={code} onChange={setCode} autoFocus />
-          <p className='bevestig-toegang-uitleg'>{t('codewoordUitleg')}</p>
-          <button type='submit' className='bevestig-toegang-primair' disabled={!!bezig || pauze.actief || code.trim().length < 4}><KeyRound />{pauze.actief && pauzeTekst ? pauzeTekst.knop : t('bevestigen')}</button>
+          <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen}>{t('codewoordUitleg')}</p>
+          <button type='submit' className='bevestig-toegang-primair' data-methode='codewoord' disabled={!!bezig || pauze.actief || code.trim().length < 4}><KeyRound />{pauze.actief && pauzeTekst ? pauzeTekst.knop : t('bevestigen')}</button>
         </form>}
 
         {pauzeTekst && <p className={pauze.actief ? 'bevestig-toegang-fout' : 'bevestig-toegang-uitleg'} role='status' aria-live='polite'>{pauze.actief ? `${pauzeTekst.kop}. ${pauzeTekst.uitleg}` : pauzeTekst.vrij}</p>}
         {fout && !pauze.actief && <p className='bevestig-toegang-fout' role='alert'>{fout}</p>}
 
-        {info && weergave && (onthoudMag
-          ? <><label className='bevestig-toegang-onthoud' data-onthoud='kan'>
-              <input type='checkbox' checked={onthoud} disabled={!!bezig} onClick={(e) => { if (!doorMens(e)) e.preventDefault(); }} onChange={(e) => setOnthoud(e.target.checked)} />
-              <span>{onthoudLabel}</span>
-            </label>
-            <p className='bevestig-toegang-uitleg' data-onthoud-uitleg='1'>{t('onthoudUitleg').replace('{u}', String(info.onthoudUren || 12))}</p></>
-          : <details className='bevestig-toegang-extra'><summary><span className='bevestig-toegang-extra-kop'><Lock aria-hidden='true' /><span>{lang === 'nl' ? 'Waarom kan deze actie niet onthouden worden?' : 'Чому цю дію не можна запам’ятати?'}</span></span></summary><p className='bevestig-toegang-uitleg' data-onthoud='nooit'>{nietDirect && info.onthoudMag && !opties.sterk ? t('onthoudNietDirect') : weergave === 'codewoord' && info.onthoudMag ? t('onthoudCodewoord') : t('onthoudNooit')}</p></details>)}
+        {info && weergave && onthoudMag && <>
+          <label className='bevestig-toegang-onthoud' data-onthoud='kan'>
+            <input type='checkbox' checked={onthoud} disabled={!!bezig} onClick={(e) => { if (!doorMens(e)) e.preventDefault(); }} onChange={(e) => setOnthoud(e.target.checked)} />
+            <span>{onthoudLabel}</span>
+          </label>
+          <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen} data-onthoud-uitleg='1'>{t('onthoudUitleg').replace('{u}', String(info.onthoudUren || 12))}</p>
+        </>}
+
+        {info && <div className='bevestig-toegang-info-overzicht' data-info-overzicht='methode' hidden={!methodeInfoOpen}>
+          {weergave === 'passkey' && <p className='bevestig-toegang-uitleg'>{t('passkeyUitleg')}</p>}
+          {opties.sterk && <p className='bevestig-toegang-uitleg' data-sterk='1'>{t(info.telegramSterk ? 'sterkTelegram' : 'sterk')}</p>}
+          {weergave && !onthoudMag && (
+            <details className='bevestig-toegang-extra' open>
+              <summary><span className='bevestig-toegang-extra-kop'><Lock aria-hidden='true' /><span>{lang === 'nl' ? 'Waarom kan deze actie niet onthouden worden?' : 'Чому цю дію не можна запам’ятати?'}</span></span></summary>
+              <p className='bevestig-toegang-uitleg' data-onthoud='nooit'>{nietDirect && info.onthoudMag && !opties.sterk ? t('onthoudNietDirect') : weergave === 'codewoord' && info.onthoudMag ? t('onthoudCodewoord') : t('onthoudNooit')}</p>
+            </details>
+          )}
+          <details className='bevestig-toegang-extra bevestig-toegang-voet-tip' open>
+            <summary><span className='bevestig-toegang-extra-kop'><Clock aria-hidden='true' /><span>{lang === 'nl' ? 'Tip over geldigheid (5 min)' : 'Порада про дію підтвердження (5 хв)'}</span></span></summary>
+            <p className='bevestig-toegang-tip'>{t('tip')}</p>
+          </details>
+        </div>}
       </div>
 
       {info && (alternatieven.length > 0 ? (
         <div className='bevestig-toegang-alt'>
           <h3>{t('problemen')}</h3>
-          <ul>{alternatieven.map((m) => { const [k, Icoon] = ALT[m]; return <li key={m}><button type='button' disabled={!!bezig} onClick={() => setWeergave(m)}><span className='bevestig-toegang-alt-icoon' aria-hidden='true'><Icoon /></span><span>{t(k)}</span></button></li>; })}</ul>
+          <ul>
+            {alternatieven.map((m) => {
+              const [k] = ALT[m];
+              return (
+                <li key={m}>
+                  <button type='button' className='bevestig-toegang-alt-pil' data-methode={m} disabled={!!bezig} onClick={() => setWeergave(m)}>
+                    <span className='bevestig-toegang-alt-icoon' data-methode={m} aria-hidden='true'>
+                      <MethodeIcoon methode={m} maat={16} />
+                    </span>
+                    <span>{t(k)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       ) : (
         <div className='bevestig-toegang-alt' data-geen-alternatieven='1'>
@@ -473,8 +573,7 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
       ))}
 
       <div className='bevestig-toegang-voet'>
-        <details className='bevestig-toegang-extra bevestig-toegang-voet-tip'><summary><span className='bevestig-toegang-extra-kop'><Clock aria-hidden='true' /><span>{lang === 'nl' ? 'Tip over geldigheid (5 min)' : 'Порада про дію підтвердження (5 хв)'}</span></span></summary><p className='bevestig-toegang-tip'>{t('tip')}</p></details>
-        <button type='button' className='bevestig-toegang-annuleer' disabled={!!bezig} onClick={() => klaar({ ok: false, reden: 'geannuleerd' })}><X aria-hidden='true' /><span>{t('annuleren')}</span></button>
+        <button type='button' className='bevestig-toegang-annuleer is-gevaar' data-actie='annuleer' disabled={!!bezig} onClick={() => klaar({ ok: false, reden: 'geannuleerd' })}><X aria-hidden='true' /><span>{t('annuleren')}</span></button>
       </div>
     </div>
   </VensterLaag>;

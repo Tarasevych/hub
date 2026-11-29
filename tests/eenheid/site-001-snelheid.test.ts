@@ -330,7 +330,7 @@ export async function main(): Promise<number> {
       && startVensterTsx.includes('aria-pressed={actief}')
       && bevestigTsx.includes("className='bevestig-toegang-onderwerpen'")
       && bevestigTsx.includes("className='bevestig-toegang-alt-icoon'")
-      && bevestigCss.includes('.bevestig-toegang-alt ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'));
+      && bevestigCss.includes('.bevestig-toegang-alt ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}'));
 
     const bijlageV2Css = await readFile(join(root, 'src/bijlage-v2/bijlage-v2.css'), 'utf8');
     const weergaveCss = await readFile(join(root, 'src/bijlage-weergave/weergave.css'), 'utf8');
@@ -660,6 +660,24 @@ export async function main(): Promise<number> {
       && begrensPaginaNummer('25', 10, 3) === 10
       && begrensPaginaNummer('0', 10, 3) === 3
       && begrensPaginaNummer('7', 10, 1) === 7);
+
+    check('Чисте фокусоване вікно «Підтвердіть доступ» (bevestig-toegang.tsx / bevestig-toegang.css): офіційні брендові логотипи способів підтвердження через MethodeMerk із єдиного реєстру src/merk (MethodeIcoon для telegram та google), приховування електронної пошти за замовчуванням із розгортанням за натисканням на ім’я профілю (data-account-naam-knop="1", .bevestig-toegang-naam-knop), більша піктограма дії (44×44 px, .bevestig-toegang-cat-icoon.is-groot) із коротким гаслом у 2–3 слова (KORT_FOCUS_TITEL, data-focus-titel="1") та згортанням наслідку/хронології під маленьку кнопку-капсулу «і» (data-info-knop="actie"), приховування великих текстів попереджень і порад під кнопку-капсулу «і» способу підтвердження (data-info-knop="methode", data-info-overzicht="methode"), тонкі заокруглені капсульні кнопки альтернативних способів у рядок (.bevestig-toegang-alt-pil, border-radius: 999px) із фірмовим оформленням Telegram/Google та виразна червона капсульна кнопка «Скасувати» (.bevestig-toegang-annuleer.is-gevaar)',
+      bevestigTsx.includes("import MethodeMerk from '../merk/MethodeMerk';")
+      && bevestigTsx.includes("export function MethodeIcoon({ methode, maat = 17 }")
+      && bevestigTsx.includes("<MethodeMerk merk='telegram' naam='Telegram'")
+      && bevestigTsx.includes("<MethodeMerk merk='google' naam='Google'")
+      && bevestigTsx.includes("data-account-naam-knop='1'")
+      && bevestigTsx.includes("data-focus-titel='1'")
+      && bevestigTsx.includes("data-info-knop='actie'")
+      && bevestigTsx.includes("data-info-knop='methode'")
+      && bevestigTsx.includes("data-info-overzicht='methode'")
+      && bevestigTsx.includes("className='bevestig-toegang-annuleer is-gevaar'")
+      && bevestigTsx.includes("uitrol: ['Підтвердження оновлення', 'Update bevestigen']")
+      && bevestigTsx.includes("aanmelden: ['Підтвердження входу', 'Aanmelding bevestigen']")
+      && bevestigCss.includes('.bevestig-toegang-info-pil{')
+      && bevestigCss.includes(".bevestig-toegang-alt button[data-methode='telegram']{")
+      && bevestigCss.includes(".bevestig-toegang-alt button[data-methode='google']{")
+      && bevestigCss.includes('border:1px solid color-mix(in srgb,var(--danger,#d4383b) 48%'));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
