@@ -152,6 +152,11 @@
       "sha": "70d46d9d73c173d47451b136345d0cb061db1a08",
       "boodschap": "SITE-001 (P46): живий поступ перевірки конвеєра під час завантаження з GitHub без сірої паузи та виправлення імпорту readFile у site-001-snelheid.test.ts",
       "datum": "2026-11-29T14:35:00.000Z"
+    },
+    {
+      "sha": "2ee4e0eee8f4",
+      "boodschap": "SITE-001 (P47): інтерактивний центр керування та публікацій @Tarasevych_MijnRuimte_UitrolBot (Де результат, фото До/Після, вибір із GitHub, приймання .tar.gz, захист leaveChat та Історія)",
+      "datum": "2026-11-29T15:11:00.000Z"
     }
   ],
   "tijdlijn": [

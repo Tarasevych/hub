@@ -1733,6 +1733,7 @@ function bouwHelpTekst(modus: TelegramBotBeveiligingModus = 'volledig_beheer'): 
     '• /releases — lijst van GitHub Releases (Laatste / Tussenliggend / Geïnstalleerd) om naar de server te halen',
     '• /archieven — versleutelde archieven in Telegram',
     '• /upload — stuur een mijn-ruimte-<versie>.tar.gz-bestand naar deze chat voor voorcontrole en voorbereiding',
+    '🔐 Goedkeuren en installeren gebeurt uitsluitend op de site met de passkey (toegangssleutel) van de eigenaar.',
   ];
   return basis.join('\n');
 }
