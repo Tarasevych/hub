@@ -698,6 +698,61 @@ export async function main(): Promise<number> {
       && pBegrensd.x === 142
       && pBegrensd.y === 8,
       JSON.stringify(pBegrensd));
+
+    const mailDocTsx = await readFile(join(root, 'src/MailDocumentBewerker.tsx'), 'utf8');
+    const mailDocCss = await readFile(join(root, 'src/mail-document.css'), 'utf8');
+    const {
+      PEN_SOORTEN,
+      HANDTEKENING_KLEUREN,
+      berekenPenStijl,
+      normaliseerPaginaStreken,
+      verplaatsHandtekeningKader,
+      herschaalHandtekeningKader,
+    } = await import('../../src/mail-handtekening-gereedschap');
+    const stPotlood = berekenPenStijl('potlood', 4, 90);
+    const stMarkeer = berekenPenStijl('markeerstift', 4, 90);
+    const normRes = normaliseerPaginaStreken(
+      [{ punten: [{ x: 20, y: 30 }, { x: 40, y: 38 }] }],
+      0.7,
+    );
+    const startKader = { x: 50, y: 50, w: 20, h: 10 };
+    const hoekSchaal = herschaalHandtekeningKader(startKader, 'se', 10, 5);
+    const zijSchaalOost = herschaalHandtekeningKader(startKader, 'e', 12, 8);
+    const zijSchaalZuid = herschaalHandtekeningKader(startKader, 's', 12, 6);
+    const verplaatst = verplaatsHandtekeningKader(startKader, 80, -80);
+    check('Повноцінна система накладання підпису безпосередньо на сторінці документа (MailDocumentBewerker.tsx / mail-handtekening-gereedschap.ts / mail-document.css): 1) прибрано окреме бічне поле малювання (.mail-signature-pad) — розпис виконується мишкою або пальцем прямо на аркуші документа (.mail-doc-page.is-direct-tekenen, .mail-doc-live-tekening); 2) вибір типу інструмента письма (олівець, ручка, фломастер, маркер — data-pen-soort, PEN_SOORTEN), клиноподібний повзунок товщини з реальною градацією від вузького до широкого (.mail-taper-wedge, data-pen-dikte-schuif="1") та кружечком живої товщини (data-pen-dikte-stip="1"), інтенсивність (data-pen-intensiteit-schuif="1"), палітра кольорів і масштаб документа (data-doc-zoom-in="1", data-doc-zoom-uit="1"); 3) після розпису підпис стає інтерактивним боксом (data-handtekening-kader="1") із верхньою ручкою з трьома смужками (data-handtekening-verplaats-greep="1", .mail-doc-drie-streepjes), кнопкою зміни кольору вже поставленого підпису (data-handtekening-kleur-knop="1", data-handtekening-kleur-menu="1"), пропорційним масштабуванням за 4 кути (nw, ne, sw, se) та розширенням/звуженням за боки (w, e, n, s)',
+      !mailDocTsx.includes("className='mail-signature-pad'")
+      && !mailDocTsx.includes('className="mail-signature-pad"')
+      && mailDocTsx.includes('is-direct-tekenen')
+      && mailDocTsx.includes('data-pen-soort-groep="1"')
+      && mailDocTsx.includes('data-pen-dikte-schuif="1"')
+      && mailDocTsx.includes('data-pen-dikte-stip="1"')
+      && mailDocTsx.includes('className="mail-taper-wedge"')
+      && mailDocTsx.includes('data-pen-intensiteit-schuif="1"')
+      && mailDocTsx.includes('data-doc-zoom-groep="1"')
+      && mailDocTsx.includes('data-handtekening-kader="1"')
+      && mailDocTsx.includes('data-handtekening-verplaats-greep="1"')
+      && mailDocTsx.includes('className="mail-doc-drie-streepjes"')
+      && mailDocTsx.includes('data-handtekening-kleur-knop="1"')
+      && mailDocTsx.includes('data-handtekening-kleur-menu="1"')
+      && mailDocCss.includes('.mail-taper-wedge')
+      && mailDocCss.includes('.mail-doc-kader-greep.is-se')
+      && mailDocCss.includes('.mail-doc-kader-greep.is-e')
+      && PEN_SOORTEN.length === 4
+      && HANDTEKENING_KLEUREN.length >= 6
+      && stMarkeer.lijnDiktePx > stPotlood.lijnDiktePx
+      && stMarkeer.alfa < stPotlood.alfa
+      && normRes !== null
+      && normRes.kader.x === 30
+      && Math.abs(hoekSchaal.w / hoekSchaal.h - startKader.w / startKader.h) < 0.05
+      && hoekSchaal.w > startKader.w
+      && zijSchaalOost.w === 32
+      && zijSchaalOost.h === startKader.h
+      && zijSchaalZuid.w === startKader.w
+      && zijSchaalZuid.h === 16
+      && verplaatst.x === 90
+      && verplaatst.y === 5,
+      JSON.stringify({ stPotlood, stMarkeer, normRes, hoekSchaal, zijSchaalOost, zijSchaalZuid, verplaatst }));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
