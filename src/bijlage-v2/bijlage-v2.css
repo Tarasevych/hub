@@ -95,16 +95,49 @@ html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout
 .bv2-segment:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
 .bv2-pict-tekst{font-size:11.5px;font-weight:800;letter-spacing:-.02em}
 
-/* ── PDF-balk v2 (in het document, blijft bovenaan) ── */
+/* ── PDF-balk v2 (in de ene bovenste knoppenrij of als compacte terugval) ── */
+.bv2-werkbalk-pdf-slot{display:inline-flex;align-items:center;flex:0 0 auto;min-width:0}
+.bv2-werkbalk-pdf-slot:empty{display:none}
 .google-mail-attachment-preview .bv2-pdfbalk{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:calc(100% - 16px);
   margin:8px auto 0;padding:2px 6px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;
   background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 6px 18px color-mix(in srgb,#000 14%,transparent);justify-self:center}
+.google-mail-attachment-preview .bv2-pdfbalk.is-in-kop{position:static;top:auto;z-index:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none;box-shadow:none;max-width:none;gap:3px}
 .bv2-pdfbalk>.bv2-groep+.bv2-groep,.bv2-pdfbalk>.bv2-segmenten,.bv2-pdfbalk>.bv2-zoom{margin-left:2px}
 .bv2-pdfbalk.is-ingeklapt{padding:0 2px 0 10px;gap:0;border-radius:999px}
+.bv2-pdfbalk.is-in-kop.is-ingeklapt{padding:0}
 .bv2-pagina{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bv2-pagina input{width:38px;height:32px;padding:0;border:1px solid transparent;border-radius:7px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);font:inherit;font-weight:650;text-align:center}
 .bv2-pagina input:focus{outline:none;border-color:var(--accent);background:var(--panel)}
 .bv2-pdfbalk .bv2-tip{top:calc(100% + 4px)}
+/* ── Onderste zwevende paginacapsule (midden-onderaan, slim automatisch verbergen, pauzeert bij typen) ── */
+.bv2-pagina-onderpil{
+  position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0);z-index:48;
+  display:inline-flex;align-items:center;gap:3px;height:32px;padding:2px 7px;box-sizing:border-box;
+  border:1px solid color-mix(in srgb,var(--line) 78%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(12px);
+  box-shadow:0 6px 20px color-mix(in srgb,#000 22%,transparent);
+  opacity:1;transition:opacity .22s ease,transform .22s ease,border-color .16s ease,box-shadow .16s ease}
+.bv2-pagina-onderpil[data-zichtbaar='nee']:not([data-invoer-actief='ja']){
+  opacity:0;pointer-events:none;transform:translate3d(-50%,10px,0)}
+.bv2-pagina-onderpil[data-invoer-actief='ja']{
+  opacity:1!important;pointer-events:auto!important;transform:translate3d(-50%,0,0)!important;
+  border-color:color-mix(in srgb,var(--accent) 65%,var(--line));
+  box-shadow:0 8px 24px color-mix(in srgb,#000 28%,transparent),0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+.bv2-onderpil-knop{
+  display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin:0;
+  border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;touch-action:manipulation;
+  transition:background-color .14s ease,color .14s ease}
+.bv2-onderpil-knop:hover:not(:disabled),.bv2-onderpil-knop:focus-visible{
+  color:var(--text);background:color-mix(in srgb,var(--text) 10%,transparent);outline:none}
+.bv2-onderpil-knop:disabled{opacity:.38;cursor:default}
+.bv2-onderpil-form{display:inline-flex;align-items:center;gap:4px;margin:0;padding:0 2px}
+.bv2-onderpil-form input{
+  width:34px;height:24px;padding:0 3px;border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:6px;
+  background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text);font:inherit;font-size:12px;font-weight:700;
+  font-variant-numeric:tabular-nums;text-align:center}
+.bv2-onderpil-form input:focus{
+  outline:none;border-color:var(--accent);background:var(--panel)}
+.bv2-onderpil-totaal{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* oude stilte rond de pagina's: minder lucht */
 .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout='page'] .mail-pdf-preview{padding:0 12px 28px;gap:14px}
 
@@ -139,15 +172,17 @@ html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout
   html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{padding-left:12px;gap:2px}
   html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{flex-wrap:wrap;row-gap:2px;padding:6px 6px 4px 12px}
   html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-titel{flex:1 1 100%;min-height:42px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px)}
-  html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:flex-end}
+  html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:space-between;flex-wrap:nowrap}
   .bv2-werkbalk{gap:0}
   .bv2-werkbalk>.bv2-groep+.bv2-groep{margin-left:1px;padding-left:2px}
   .google-mail-attachment-preview .bv2-pdfbalk{margin-top:6px;gap:2px;padding:1px 3px}
+  .google-mail-attachment-preview .bv2-pdfbalk.is-in-kop{margin-top:0;padding:0;gap:2px}
   .bv2-pdf-extra{display:none}
-  .bv2-segmenten{grid-auto-columns:minmax(36px,auto)}
-  .bv2-segment{min-width:36px;padding:0 6px}
+  .bv2-segmenten{grid-auto-columns:minmax(32px,auto);height:32px}
+  .bv2-segment{min-width:32px;height:28px;padding:0 5px}
+  .bv2-knop{--bv2-h:38px}
 }
-@media (max-width:400px){.bv2-pdfbalk .bv2-zoom .bv2-knop{min-width:38px}.bv2-zoom-waarde{min-width:44px}.bv2-teller{min-width:28px}}
+@media (max-width:400px){.bv2-pdfbalk .bv2-zoom .bv2-knop{min-width:32px}.bv2-zoom-waarde{min-width:40px;padding:0 4px}.bv2-teller{min-width:26px}}
 @media (prefers-reduced-motion:reduce){
   .google-mail-attachment-preview[data-bijlage-v2] *,.bv2-zwevend,.bv2-paneel{animation:none!important;transition:none!important}
 }
@@ -172,9 +207,8 @@ html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop .bv2-t
 /* Smal (telefoon of smal venster): titel houdt minstens ~72 px; ⓘ en de download-varianten staan dan in «•••». */
 .bv2-kop[data-bv2-niveau='smal'] .bv2-titel{min-width:60px}
 @media (max-width:400px){
-  .bv2-pdfbalk [data-bv2='pdf-vorige'],.bv2-pdfbalk [data-bv2='pdf-volgende']{display:none}
   .bv2-pagina{padding-left:4px}
-  .bv2-pdfbalk .bv2-zoom .bv2-knop{min-width:36px}
+  .bv2-pdfbalk .bv2-zoom .bv2-knop{min-width:32px}
 }
 [data-bijlage-v2]:not([data-bv2-paneel='details']) .mail-graphics-preview>header{display:none}
 [data-bijlage-v2]:not([data-bv2-paneel='details']) .mail-graphics-preview dl{display:none}

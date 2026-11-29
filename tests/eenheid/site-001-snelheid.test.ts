@@ -336,10 +336,10 @@ export async function main(): Promise<number> {
     const weergaveCss = await readFile(join(root, 'src/bijlage-weergave/weergave.css'), 'utf8');
     const mailMobielPassendCss = await readFile(join(root, 'src/mail-mobiel-passend.css'), 'utf8');
     const postaVenstersCss = await readFile(join(root, 'src/mail/posta-vensters.css'), 'utf8');
-    check('Шапка переглядача вкладень на мобільних пристроях (bijlage-v2.css / weergave.css / mail-mobiel-passend.css / posta-vensters.css): у режимі кнопки меню (.sidebar-drawer-mode) назва файла має лівий відступ під кнопку меню (☰), щоб текст не попадав під кнопку, а кнопки керування вирівнюються в окремий рядок під назвою',
+    check('Шапка переглядача вкладень на мобільних пристроях (bijlage-v2.css / weergave.css / mail-mobiel-passend.css / posta-vensters.css): у режимі кнопки меню (.sidebar-drawer-mode) назва файла має лівий відступ під кнопку меню (☰), щоб текст не попадав під кнопку, а всі функціональні кнопки вирівнюються в один спільний рядок під назвою',
       bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{flex-wrap:wrap;row-gap:2px;padding:6px 6px 4px 12px}')
       && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-titel{flex:1 1 100%;min-height:42px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px)}')
-      && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:flex-end}')
+      && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:space-between;flex-wrap:nowrap}')
       && weergaveCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-gedeelde-weergave] > .weergave-kop .weergave-titel { min-height: 40px; justify-content: center; padding-left: calc(var(--canonical-command-inline-start, 58px) - 4px); }')
       && mailMobielPassendCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title{min-height:40px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px);box-sizing:border-box}')
       && postaVenstersCss.includes('html[data-posta-vensters-herstel] body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview > header :is(.bv2-titel, .weergave-titel, .mail-workbench-title)'));
@@ -643,6 +643,23 @@ export async function main(): Promise<number> {
       && meldUitlegTsx.includes("className='mv2u-actie is-goed'")
       && meldV2Css.includes('.mv2u-actie.is-goed{'),
       JSON.stringify({ staatVers, staatOud, staatOvergang, staatLatereAct }));
+
+    const bijlageWerkbalkTsx = await readFile(join(root, 'src/bijlage-v2/BijlageWerkbalk.tsx'), 'utf8');
+    const pdfWerkbalkTsx = await readFile(join(root, 'src/bijlage-v2/PdfWerkbalk.tsx'), 'utf8');
+    const { begrensPaginaNummer } = await import('../../src/bijlage-v2/PdfWerkbalk');
+    check('Об’єднаний єдиний рядок функціональних кнопок шапки переглядача документів та нижній центральний розумний боксик сторінок (BijlageWerkbalk.tsx / PdfWerkbalk.tsx / bijlage-v2.css): кнопки масштабу та підгонки PDF вбудовуються через портал у слот .bv2-werkbalk-pdf-slot в одному спільному ряду з діями вкладення (.bv2-werkbalk) без третього верхнього рядка, а показник і перемикач сторінок (1 / N) винесено в компактний боксик унизу по центру (.bv2-pagina-onderpil) з автоматичним обмеженням номера сторінки діапазоном 1..totaal (begrensPaginaNummer), плавним автоприховуванням під час читання та повним блокуванням зникнення під час введення номера сторінки (data-invoer-actief="ja")',
+      bijlageWerkbalkTsx.includes("<div className='bv2-werkbalk-pdf-slot' data-bv2='pdf-kop-slot' />")
+      && pdfWerkbalkTsx.includes('createPortal(bovenGereedschap, kopSlot)')
+      && pdfWerkbalkTsx.includes("className='bv2-pagina-onderpil'")
+      && pdfWerkbalkTsx.includes("data-bv2='pdf-pagina-onderpil'")
+      && pdfWerkbalkTsx.includes("data-zichtbaar={zichtbaar ? 'ja' : 'nee'}")
+      && pdfWerkbalkTsx.includes("data-invoer-actief={invoerFocus ? 'ja' : 'nee'}")
+      && bijlageV2Css.includes('.bv2-pagina-onderpil{')
+      && bijlageV2Css.includes(".bv2-pagina-onderpil[data-zichtbaar='nee']:not([data-invoer-actief='ja']){")
+      && bijlageV2Css.includes(".bv2-pagina-onderpil[data-invoer-actief='ja']{")
+      && begrensPaginaNummer('25', 10, 3) === 10
+      && begrensPaginaNummer('0', 10, 3) === 3
+      && begrensPaginaNummer('7', 10, 1) === 7);
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

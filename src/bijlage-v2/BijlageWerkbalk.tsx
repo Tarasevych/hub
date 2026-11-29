@@ -180,6 +180,7 @@ export default function BijlageWerkbalk(p: WerkbalkProps) {
       {!smal && <IconKnop label={t('Про файл', 'Over het bestand')} actief={paneel === 'details'} onClick={() => setPaneel(paneel === 'details' ? null : 'details')} data='details'><Info size={17} /></IconKnop>}
     </div>
     <div className='bv2-werkbalk' role='toolbar' aria-label={t('Дії вкладення', 'Bijlageacties')} data-mail-viewer-toolbar='content'>
+      <div className='bv2-werkbalk-pdf-slot' data-bv2='pdf-kop-slot' />
       {p.nav && p.nav.totaal > 1 && <div className='bv2-groep' role='group' aria-label={t('Вкладення', 'Bijlagen')}>
         <IconKnop label={t('Попереднє вкладення', 'Vorige bijlage')} uit={p.nav.index <= 0} onClick={p.onVorige} data='vorige'><ChevronLeft size={18} /></IconKnop>
         {!smal && <span className='bv2-teller' aria-live='polite'>{p.nav.index + 1}/{p.nav.totaal}</span>}
