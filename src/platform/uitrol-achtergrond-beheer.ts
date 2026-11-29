@@ -233,6 +233,24 @@ export function verbergBandEven(ms = 60_000) {
   zetSnapshot({ verborgenTot: Date.now() + ms });
 }
 
+export type BandPlek = { x: number; y: number };
+
+export function begrensBandPlek(
+  plek: BandPlek,
+  vensterB: number,
+  vensterH: number,
+  bandB = 260,
+  bandH = 44,
+): BandPlek {
+  const marge = 8;
+  const maxB = Math.max(marge, vensterB - Math.min(bandB, vensterB - marge * 2) - marge);
+  const maxH = Math.max(marge, vensterH - Math.min(bandH, vensterH - marge * 2) - marge);
+  return {
+    x: Math.round(Math.min(maxB, Math.max(marge, plek.x))),
+    y: Math.round(Math.min(maxH, Math.max(marge, plek.y))),
+  };
+}
+
 export function meldLokaleUploadVoortgang(
   data: null | { versie: string; bestandNaam: string; pct: number; verzonden: number; bytes: number },
 ) {

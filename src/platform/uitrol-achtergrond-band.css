@@ -1,40 +1,75 @@
-/* UPD-010: глобальний плаваючий індикатор фонового завантаження та встановлення оновлень.
-   Усі кольори лише через змінні оформлення (--surface, --border, --text, --accent тощо). */
+/* UPD-010 + SITE-001 (P43): глобальний плаваючий компактний індикатор фонового завантаження та встановлення оновлень.
+   Усі кольори лише через змінні оформлення (--surface, --border, --text, --accent, --danger тощо). */
 
 .ut-bg-band {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: 640;
-  max-width: min(410px, calc(100vw - 28px));
-  background: var(--mq-oppervlak, var(--surface, var(--panel)));
+  width: max-content;
+  max-width: min(264px, calc(100vw - 20px));
+  background: color-mix(in srgb, var(--mq-oppervlak, var(--surface, var(--panel))) 92%, transparent);
+  backdrop-filter: blur(12px);
   color: var(--mq-tekst, var(--text, var(--ink)));
   border: 1px solid var(--mq-rand, var(--border));
-  border-radius: 14px;
-  box-shadow: var(--shadow-lg, 0 12px 30px color-mix(in srgb, var(--text, currentColor) 14%, transparent));
-  padding: 12px 14px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg, 0 10px 26px color-mix(in srgb, var(--text, currentColor) 16%, transparent));
+  padding: 7px 10px;
   display: grid;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.4;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.3;
+  box-sizing: border-box;
+  user-select: none;
+  touch-action: none;
+}
+
+.ut-bg-band[data-sleep-actief='ja'] {
+  cursor: grabbing;
+  border-color: var(--mq-accent, var(--accent));
 }
 
 .ut-bg-band[data-ingeklapt='ja'] {
-  padding: 6px 12px;
+  padding: 3px 8px 3px 6px;
   border-radius: 999px;
-  max-width: min(290px, calc(100vw - 24px));
+  max-width: min(238px, calc(100vw - 20px));
+}
+
+.ut-bg-kapsel-rij {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ut-bg-greep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--mq-tekst-2, var(--muted));
+  cursor: grab;
+  border-radius: 999px;
+}
+
+.ut-bg-greep:hover {
+  color: var(--mq-tekst, var(--text, var(--ink)));
+  background: color-mix(in srgb, var(--mq-tekst, var(--text, currentColor)) 8%, transparent);
 }
 
 .ut-bg-kop {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
 }
 
 .ut-bg-icoon {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   color: var(--mq-accent, var(--accent));
 }
@@ -49,10 +84,12 @@
   }
 }
 
-.ut-bg-titel {
+.ut-bg-titel,
+.ut-bg-chip-tekst {
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 650;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,19 +98,24 @@
 .ut-bg-pct {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  font-size: 11.5px;
   color: var(--mq-accent, var(--accent));
   flex-shrink: 0;
 }
 
 .ut-bg-sub {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--mq-tekst-2, var(--muted));
   word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .ut-bg-balk {
-  height: 6px;
+  height: 4px;
   width: 100%;
   border-radius: 999px;
   background: var(--mq-oppervlak-2, var(--surface-2, var(--surface)));
@@ -106,80 +148,140 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .ut-bg-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 4px 10px;
-  border-radius: 9px;
+  gap: 4px;
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
   background: var(--mq-accent, var(--accent));
   color: var(--mq-accent-op, var(--text-on-accent));
   text-decoration: none;
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 650;
+  font-size: 11px;
   border: 0;
   cursor: pointer;
 }
 
-.ut-bg-knop {
+.ut-bg-knop,
+.ut-bg-mini-knop {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  gap: 3px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 999px;
   border: 1px solid var(--mq-rand, var(--border));
   background: transparent;
   color: inherit;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11px;
+  flex-shrink: 0;
 }
 
 .ut-bg-knop:hover,
-.ut-bg-knop:focus-visible {
+.ut-bg-knop:focus-visible,
+.ut-bg-mini-knop:hover,
+.ut-bg-mini-knop:focus-visible {
   background: var(--mq-oppervlak-2, var(--surface-2, var(--surface)));
+}
+
+.ut-bg-mini-knop.is-sluit {
+  border-color: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 42%, var(--mq-rand, var(--border)));
+  color: var(--staat-fout, var(--danger, inherit));
+}
+
+.ut-bg-mini-knop.is-sluit:hover,
+.ut-bg-mini-knop.is-sluit:focus-visible {
+  background: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 16%, transparent);
 }
 
 .ut-bg-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 34px;
+  gap: 5px;
+  min-height: 26px;
+  min-width: 0;
+  flex: 1 1 auto;
   border: 0;
   background: transparent;
   color: inherit;
   cursor: pointer;
-  padding: 0;
+  padding: 0 2px;
   font: inherit;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 650;
 }
 
-@media (pointer: coarse) {
-  .ut-bg-knop,
-  .ut-bg-link,
-  .ut-bg-chip {
-    min-height: 44px;
-    min-width: 44px;
-  }
+.ut-bg-bevestig-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 12%, var(--mq-oppervlak, var(--surface, var(--panel))));
+  border: 1px solid color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 45%, var(--mq-rand, var(--border)));
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ut-bg-bevestig-tekst {
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 4px;
+}
+
+.ut-bg-bevestig-ja,
+.ut-bg-bevestig-nee {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ut-bg-bevestig-ja {
+  border: 1px solid color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 55%, var(--mq-rand, var(--border)));
+  background: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 22%, var(--mq-oppervlak, var(--surface, var(--panel))));
+  color: var(--mq-tekst, var(--text, var(--ink)));
+}
+
+.ut-bg-bevestig-nee {
+  border: 1px solid var(--mq-rand, var(--border));
+  background: var(--mq-oppervlak, var(--surface, var(--panel)));
+  color: var(--mq-tekst, var(--text, var(--ink)));
 }
 
 @media (max-width: 640px) {
   .ut-bg-band {
     right: 10px;
-    left: 10px;
-    bottom: 12px;
-    max-width: none;
+    left: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: min(252px, calc(100vw - 20px));
   }
   .ut-bg-band[data-ingeklapt='ja'] {
     left: auto;
-    right: 12px;
-    max-width: calc(100vw - 24px);
+    right: 10px;
+    max-width: min(232px, calc(100vw - 20px));
   }
 }
+

@@ -678,6 +678,26 @@ export async function main(): Promise<number> {
       && bevestigCss.includes(".bevestig-toegang-alt button[data-methode='telegram']{")
       && bevestigCss.includes(".bevestig-toegang-alt button[data-methode='google']{")
       && bevestigCss.includes('border:1px solid color-mix(in srgb,var(--danger,#d4383b) 48%'));
+
+    const uitrolBandTsx = await readFile(join(root, 'src/platform/UitrolAchtergrondBand.tsx'), 'utf8');
+    const uitrolBandCss = await readFile(join(root, 'src/platform/uitrol-achtergrond-band.css'), 'utf8');
+    const { begrensBandPlek } = await import('../../src/platform/uitrol-achtergrond-beheer');
+    const pBegrensd = begrensBandPlek({ x: 9999, y: -50 }, 390, 800, 240, 44);
+    check('Компактна переміщувана капсула фонового оновлення з двокроковою кнопкою скасування/приховування (UitrolAchtergrondBand.tsx / uitrol-achtergrond-band.css): вузький овальний розмір капсули (max-width: min(264px, calc(100vw - 20px)), у згорнутому стані — min(238px, calc(100vw - 20px))), вільне перетягування по вікну за ручку/край (data-ut-band-greep="1", begrensBandPlek, збереження в sessionStorage) із швидким поверненням на початкове місце (data-ut-band-herstel-plek="1" або подвійне натискання) та кнопка хрестика (data-ut-band-sluit-knop="1"), яка при першому натисканні розгортає вузьку овальну капсулу підтвердження з 5-секундним таймером (data-ut-band-bevestig="ja", data-ut-band-bevestig-ja="1", data-ut-band-bevestig-nee="1") для захисту від випадкового скасування',
+      uitrolBandTsx.includes('export { begrensBandPlek, type BandPlek };')
+      && uitrolBandTsx.includes("data-ut-band-greep='1'")
+      && uitrolBandTsx.includes("data-ut-band-herstel-plek='1'")
+      && uitrolBandTsx.includes("data-ut-band-sluit-knop='1'")
+      && uitrolBandTsx.includes("data-ut-band-bevestig='ja'")
+      && uitrolBandTsx.includes("data-ut-band-bevestig-ja='1'")
+      && uitrolBandTsx.includes("data-ut-band-bevestig-nee='1'")
+      && uitrolBandCss.includes('max-width: min(264px, calc(100vw - 20px));')
+      && uitrolBandCss.includes('max-width: min(238px, calc(100vw - 20px));')
+      && uitrolBandCss.includes('.ut-bg-bevestig-pil {')
+      && !/#[0-9a-f]{3,8}\b/i.test(uitrolBandCss)
+      && pBegrensd.x === 142
+      && pBegrensd.y === 8,
+      JSON.stringify(pBegrensd));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }
