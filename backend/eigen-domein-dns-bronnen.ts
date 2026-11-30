@@ -1,0 +1,51 @@
+// DOMEIN-001, Віха 4, частина 4.3 — справжні джерела для маршрутів DNS: база (FORCE RLS за людиною й простором), межа частоти, журнал.
+// DOMEIN-001, mijlpaal 4, deel 4.3 — echte bronnen voor de DNS-routes: database (FORCE RLS per mens en ruimte), frequentiegrens, journaal.
+import { auditToevoegen } from '../server/platform/audit';
+import { rateLimit } from '../server/platform/beveiliging';
+import { DnsFout, type DnsAanbieder, type DnsRecord } from './dns-aanbieders/poort';
+import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
+import { inDomeinRuimte } from './eigen-domeinen-sleutelkluis';
+import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
+
+const RUIMTES = ['prive', 'technisch'] as const;
+
+/** Перехідник постачальника за з'єднувачем; поки реєстру немає — null для ручного режиму. · Koppeling → aanbieder. */
+export type AanbiederFabriek = (d: DomeinRij) => Promise<DnsAanbieder | null>;
+export const geenKoppelingen: AanbiederFabriek = async (d) => {
+  if (d.dnsKoppelingId) throw new DnsFout('DNS_AANBIEDER_NIET_BESCHIKBAAR', 501);
+  return null;
+};
+
+export function pgDnsBronnen(fabriek: AanbiederFabriek = geenKoppelingen): DnsBronnen {
+  return {
+    vlagAan: eigenDomeinenVlagAan,
+    domein: async (userId, id) => {
+      for (const ruimte of RUIMTES) {
+        const rij = await inDomeinRuimte(userId, ruimte, async (q) => (await q(
+          'SELECT id::text, user_id, ruimte, domein_ascii, status, dns_koppeling_id::text AS koppeling FROM app.eigen_domeinen WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3',
+          [id, userId, ruimte])).rows[0] as Record<string, string | null> | undefined);
+        // Простір — із рядка, а не з циклу: без ролі застосунку політика RLS не звужує вибірку. · Ruimte uit de rij zelf.
+        if (rij && rij.ruimte === ruimte) return { id: String(rij.id), userId: String(rij.user_id), ruimte, domeinAscii: String(rij.domein_ascii), status: String(rij.status), dnsKoppelingId: rij.koppeling ? String(rij.koppeling) : null };
+      }
+      return null;
+    },
+    aanbieder: fabriek,
+    momentopnameOpslaan: (d, bron, records, samenvatting) => inDomeinRuimte(d.userId, d.ruimte, async (q) => String((await q(
+      'INSERT INTO app.eigen_domein_dns_momentopnamen (domein_id, user_id, ruimte, bron, records_json, samenvatting) VALUES ($1::uuid, $2, $3, $4, $5::jsonb, $6) RETURNING id::text AS id',
+      [d.id, d.userId, d.ruimte, bron, JSON.stringify(records), samenvatting.slice(0, 240)])).rows[0]?.id || '')),
+    momentopname: (d, id) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      const r = (await q('SELECT records_json FROM app.eigen_domein_dns_momentopnamen WHERE id = $1::uuid AND domein_id = $2::uuid', [id, d.id])).rows[0] as { records_json?: DnsRecord[] } | undefined;
+      return r ? (r.records_json ?? []) : null;
+    }),
+    laatsteMomentopname: (d) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      const r = (await q('SELECT records_json FROM app.eigen_domein_dns_momentopnamen WHERE domein_id = $1::uuid ORDER BY volgnr DESC LIMIT 1', [d.id])).rows[0] as { records_json?: DnsRecord[] } | undefined;
+      return r ? (r.records_json ?? []) : null;
+    }),
+    momentopnamen: (d) => inDomeinRuimte(d.userId, d.ruimte, async (q) => ((await q(
+      `SELECT id::text, bron, samenvatting, to_char(aangemaakt_op AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS op, jsonb_array_length(records_json) AS aantal
+         FROM app.eigen_domein_dns_momentopnamen WHERE domein_id = $1::uuid ORDER BY volgnr DESC LIMIT 50`, [d.id])).rows as Array<Record<string, unknown>>)
+      .map((r): MomentopnameRij => ({ id: String(r.id), bron: String(r.bron), samenvatting: String(r.samenvatting), aangemaaktOp: String(r.op), aantal: Number(r.aantal) }))),
+    rateLimit: (sleutel, max, venster) => rateLimit(sleutel, max, venster, { failClosed: true }),
+    audit: async (userId, actie, uitslag, details) => { await auditToevoegen({ ownerId: userId, actorId: userId, action: actie, type: 'beveiliging', result: uitslag, details }).catch(() => undefined); },
+  };
+}

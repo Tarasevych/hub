@@ -54,16 +54,18 @@ export function zoneBestandLezen(tekst: string, zone: string): { records: DnsRec
   for (const regel of logisch) {
     const begintMetRuimte = /^\s/.test(regel);
     const tokens = regel.trim().match(/"(?:[^"\\]|\\.)*"|\S+/g) || [];
-    if (!tokens.length) continue;
-    if (tokens[0].toUpperCase() === '$ORIGIN') { origin = zoneAscii(tokens[1] || origin); continue; }
-    if (tokens[0].toUpperCase() === '$TTL') { standaardTtl = Number(tokens[1]) || standaardTtl; continue; }
-    if (tokens[0].startsWith('$')) { overgeslagen++; continue; }
+    const eerste = tokens[0];
+    if (eerste === undefined) continue;
+    if (eerste.toUpperCase() === '$ORIGIN') { origin = zoneAscii(tokens[1] || origin); continue; }
+    if (eerste.toUpperCase() === '$TTL') { standaardTtl = Number(tokens[1]) || standaardTtl; continue; }
+    if (eerste.startsWith('$')) { overgeslagen++; continue; }
     let i = 0;
     let naam = vorigeNaam;
-    if (!begintMetRuimte) { naam = tokens[0] === '@' ? origin : tokens[0].endsWith('.') ? tokens[0] : `${tokens[0]}.${origin}.`; i = 1; }
+    if (!begintMetRuimte) { naam = eerste === '@' ? origin : eerste.endsWith('.') ? eerste : `${eerste}.${origin}.`; i = 1; }
     let ttl = standaardTtl;
     for (let k = 0; k < 2 && i < tokens.length; k++) {
-      if (/^\d+$/.test(tokens[i])) { ttl = Number(tokens[i]); i++; } else if (/^(IN|CH|HS)$/i.test(tokens[i])) i++;
+      const t = tokens[i] ?? '';
+      if (/^\d+$/.test(t)) { ttl = Number(t); i++; } else if (/^(IN|CH|HS)$/i.test(t)) i++;
     }
     const type = (tokens[i++] || '').toUpperCase();
     const rest = tokens.slice(i);
@@ -76,7 +78,7 @@ export function zoneBestandLezen(tekst: string, zone: string): { records: DnsRec
       if (type === 'SRV') { records.push(normaliseerRecord({ naam, type, prioriteit: Number(rest[0]), waarde: [...rest.slice(1, 3), doel(rest[3])].join(' ').replace(/\.$/, ''), ttl }, zone)); continue; }
       if (type === 'TXT') { records.push(normaliseerRecord({ naam, type, waarde: rest.join(' '), ttl }, zone)); continue; }
       if (type === 'CAA') { records.push(normaliseerRecord({ naam, type, waarde: rest.join(' '), ttl }, zone)); continue; }
-      records.push(normaliseerRecord({ naam, type, waarde: type === 'CNAME' || type === 'NS' ? doel(rest[0]) : rest[0], ttl }, zone));
+      records.push(normaliseerRecord({ naam, type: type as DnsRecord['type'], waarde: type === 'CNAME' || type === 'NS' ? doel(rest[0]) : (rest[0] ?? ''), ttl }, zone));
     } catch (e) { if (e instanceof DnsFout) overgeslagen++; else throw e; }
   }
   return { records, overgeslagen };

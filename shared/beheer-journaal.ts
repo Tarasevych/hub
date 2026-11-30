@@ -20,7 +20,7 @@ export type Categorie = { id: CategorieId; uk: string; nl: string; patroon: stri
 /** Volgorde telt: de eerste die past wint. Patronen zijn bewust eenvoudig (werken identiek in JS en in PostgreSQL ~). */
 export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'uitrol', uk: 'Оновлення сайту', nl: 'Uitrol', patroon: '^(uitrol_|uitrol\\.|owner\\.uitrol\\.|goedkeur_|owner\\.admin\\.updates|mcp_server_opdracht_|server\\.)' },
-  { id: 'tech', uk: 'Технічний профіль', nl: 'Technisch profiel', patroon: '^(owner\\.tech\\.|owner\\.ruimte\\.|owner\\.flags\\.|owner\\.ondersteuning\\.|owner\\.impersonatie\\.|klimop_|verdeelde_opslag\\.|orch_|eigenaar_besluit_|owner\\.beleid\\.)' },
+  { id: 'tech', uk: 'Технічний профіль', nl: 'Technisch profiel', patroon: '^(owner\\.tech\\.|owner\\.ruimte\\.|owner\\.flags\\.|owner\\.ondersteuning\\.|owner\\.impersonatie\\.|klimop_|verdeelde_opslag\\.|orch_|eigenaar_besluit_|owner\\.beleid\\.|owner\\.domein\\.(dns|rdap)\\.)' },
   { id: 'geheimen', uk: 'Секрети та ключі', nl: 'Geheimen en sleutels', patroon: '(^secret\\.|^sleutelkluis\\.|vault|google-contour|owner\\.app\\.geheim|owner\\.api\\.|api-platform|mcp_(console|backup|archive))' },
   { id: 'ai', uk: 'ШІ та агенти', nl: 'AI en agenten', patroon: '^(ai_|owner\\.mcp\\.|externe-mcp\\.|owner\\.ai\\.|owner\\.agent\\.|agent\\.(grant|policy)\\.|owner\\.connector|agent_|agent\\.|beheer\\.agent\\.|browser\\.invoke|ai_beleid|owner\\.extensie\\.|owner\\.vaardigheden\\.|koppeling_gewijzigd$)' },
   { id: 'apparaten', uk: 'Пристрої та термінал', nl: 'Apparaten en terminal', patroon: '^(owner\\.terminal\\.|owner\\.remote\\.|owner\\.apparaat\\.|apparaat\\.|owner\\.ssh-ca\\.|owner\\.browser\\.(enabled|grant)|owner\\.admin\\.device)' },
@@ -530,6 +530,10 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.domein.passkey.toegevoegd': ['Додано прямий ключ доступу для власного домену', 'Directe passkey voor eigen domein toegevoegd'],
   'owner.domein.passkey.geweigerd': ['Відхилено прямий ключ доступу власного домену', 'Directe passkey voor eigen domein geweigerd'],
   'owner.domein.passkey.aanmelden': ['Вхід прямим ключем доступу на власному домені', 'Aanmelding met directe passkey op eigen domein'],
+  'owner.domein.dns.toegepast': ['Застосовано зміни DNS власного домену (зі знімком до зміни)', 'DNS-wijzigingen van eigen domein toegepast (met momentopname vooraf)'],
+  'owner.domein.dns.hersteld': ['Зону DNS власного домену повернуто до знімка', 'DNS-zone van eigen domein teruggezet naar momentopname'],
+  'owner.domein.dns.bind_gelezen': ['Прочитано файл зони BIND власного домену (без запису)', 'BIND-zonebestand van eigen domein gelezen (zonder schrijven)'],
+  'owner.domein.rdap.gecontroleerd': ['Перевірено, чи зайнятий домен (DNS і RDAP)', 'Beschikbaarheid van een domein gecontroleerd (DNS en RDAP)'],
   'owner.session.handoff.redeemed': ['Сеанс безпечно передано між службами простору', 'Sessie veilig overgedragen tussen diensten'],
   'owner.session.handoff.reused': ['Відхилено повторне використання одноразового квитка переходу', 'Hergebruik van eenmalig sessieticket geweigerd'],
   'owner.session.handoff.unbound': ['Відхилено квиток переходу через невідповідність сеансу', 'Sessieticket geweigerd wegens afwijkende sessiebinding'],

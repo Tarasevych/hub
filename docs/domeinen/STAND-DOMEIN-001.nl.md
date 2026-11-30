@@ -190,6 +190,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 |---|---|---|
 | 4.1 Eén DNS-poort: recordmodel, verschil alleen voor eigen paren, grens van 0 euro, pijplijn «lezen → momentopname → toepassen → controle», handmatige modus `BIND` | `backend/dns-aanbieders/poort.ts`, `backend/dns-aanbieders/bind.ts`, `tests/eenheid/domein-001-dns-poort.test.ts` | klaar, 60/60; nog niet aan routes en database gekoppeld |
 | 4.2 Kosteloze domeincontrole: DNS (`NS`/`SOA`), dan RDAP van het officiële register uit IANA; `rdap.hostmaster.ua`, `.dp.ua`, gespiegelde reservering `.kyiv.ua`/`.kiev.ua`, `.укр` alleen via DNS | `backend/domein-rdap.ts`, `tests/eenheid/domein-001-rdap-ua-ukr.test.ts` | klaar, 26/26; nog niet aan routes gekoppeld |
+| 4.3a Grens voor zone-momentopnamen (migratie 0347), routes `dns/{plan,toepassen,herstel,bind,momentopnamen}` en `beschikbaarheid` met frequentiegrenzen en journaal | `migrations/0347_eigen_domein_dns_momentopnamen_grens.sql`, `backend/eigen-domein-dns.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/index.ts`, `backend/eigen-domein-brug.ts`, `shared/beheer-journaal.ts`, `tests/eenheid/domein-001-dns-routes.test.ts` | klaar achter de vlag, 38/38 |
 
 ### 4B.1. Deel 4.1 — één DNS-poort en handmatige modus `BIND`
 
@@ -217,10 +218,25 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `domein-001-rdap-ua-ukr.test.ts` — 26/26 op geanonimiseerde vormen van echte antwoorden (IANA-tabel, langste overeenkomst, DNS eerst, vrij `.com.ua`, reservering `.kyiv.ua`, DNS-storing bij bekend register, `.dp.ua` via 302, weigering van doorverwijzing naar `http`, doorverwijzingslus, 501, onbereikbaar register, `.укр` in cyrillisch, `.be` met DNS-storing, geheugen van 24 uur, ongeldige invoer zonder netwerk). De live-modus `DOMEIN_001_LIVE=1` kan in deze omgeving niet slagen: de DNS van de zandbak geeft het adres `198.18.0.1`, en `pinnedFetch` weigert dat terecht als privé-adres.
 - Niet gedaan: route, frequentiegrens, journaalregel `owner.domein.rdap.gecontroleerd`, venster in `src/domeinen/`.
 
+### 4B.3. Deel 4.3a — zone-momentopnamen, DNS-routes en domeincontrole
+- `migrations/0347_eigen_domein_dns_momentopnamen_grens.sql` (herhaalbaar): kolom `volgnr` voor een vaste volgorde en een trigger na invoegen die per domein hoogstens `max_momentopnamen_per_domein` (standaard 20) nieuwste momentopnamen bewaart. De functie is `SECURITY DEFINER` met een vaste `search_path`: de app-rol leest de quotatabel niet, maar de grens geldt evengoed. De migratie is uitgevoerd met de echte runner `dist-server/migrate.mjs`.
+- `backend/eigen-domein-dns.ts` — routes `POST /api/owner/domeinen/dns/{plan,toepassen,herstel,bind,momentopnamen}` en `POST /api/owner/domeinen/beschikbaarheid`:
+  - vlag uit — 404 nog vóór de sterke bevestiging;
+  - alleen het systeemdomein: een sessie van een eigen domein — 404, en de brug `eigen-domein-brug.ts` laat deze paden op een eigen domein niet door; alleen de diensten `identity`, `hub`, `admin`;
+  - «Toepassen» en «Terugzetten» — met sterke bevestiging (`sterkeStapOpVereist`) en alleen met de precieze samenvatting van het verschil dat de mens zag (`verwacht`), anders 409 `DNS_PLAN_VEROUDERD` met het actuele verschil;
+  - een momentopname vóór elke schrijfactie (`voor_wijziging`, `herstel`); zonder momentopname — 500 en niets geschreven;
+  - zonder koppeling — handmatige modus: de zone komt uit de laatste momentopname en het antwoord bevat kopieerkaarten; een koppeling zonder adapter — 501 `DNS_AANBIEDER_NIET_BESCHIKBAAR`;
+  - `bind`: «uitvoer» geeft het zonebestand, «invoer» bewaart alleen een momentopname `bind_import` en toont het verschil, schrijft niets;
+  - frequentiegrenzen per mens: bekijken 60 per 10 minuten, schrijven 10 per 10 minuten, domeincontrole 20 per 10 minuten;
+  - journaal: `owner.domein.dns.toegepast`, `owner.domein.dns.hersteld`, `owner.domein.dns.bind_gelezen`, `owner.domein.rdap.gecontroleerd` (categorie «Technisch profiel») — alleen codes, tellers en de ASCII-domeinnaam, geen recordwaarden.
+- `backend/eigen-domein-dns-bronnen.ts`: echte bronnen onder `inDomeinRuimte` (FORCE RLS per mens en ruimte). De test vond en herstelde een fout: de ruimte van het domein kwam uit de lus in plaats van uit de rij, waardoor een momentopname voor een domein in de ruimte «technisch» niet werd opgeslagen.
+- Gecontroleerd: `domein-001-dns-routes.test.ts` — 38/38. Deel A — nepbronnen: vlag uit, frequentiegrens, domein van een ander, handmatige modus, volgorde «momentopname → schrijven → controle», andermans `MX` blijft, journaal zonder waarden, mislukte momentopname, terugzetten, BIND, 501, sterke bevestiging, verbod op een eigen domein. Deel B — echte PostgreSQL 17: 25 momentopnamen → 20, de oudste vervallen, de grens volgt het beleid (5), functie `SECURITY DEFINER`, plan in handmatige modus op de echte tabel. Ook `migraties-pg16` 24/24, `migraties-terugdraaibaar` 56/56, `beheer-journaal` 48/48, brug 48/48.
+- Niet gecontroleerd: rij-isolatie onder de rol `mijnruimte_app` (die rol ontbreekt in deze omgeving), venster in `src/domeinen/`.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: mijlpaal 3 is binnen de opdracht af (delen 3.1–3.6); van mijlpaal 4 staan deel 4.1 (één DNS-poort, grens van 0 euro, handmatige modus `BIND`) en deel 4.2 (domeincontrole DNS + RDAP) op GitHub. Alles achter de vlag `eigen-domeinen-v1` (uit), nog niet aan routes gekoppeld.
-- Volgende stap: mijlpaal 4, deel 4.3 — tabel voor zone-momentopnamen (migratie, hoogstens 20 per domein) en de routes `owner/domeinen/<id>/dns/{plan,toepassen,herstel,bind}` en `…/beschikbaarheid` met frequentiegrens en journaal; daarna de koppelingen met aanbieders (eerst `desec` en `cloudflare`) op geanonimiseerde antwoordvormen en `src/merk/` voor hun beeldmerken.
+- Gebleven: mijlpaal 3 is af (3.1–3.6); van mijlpaal 4 staan 4.1 (DNS-poort, grens van 0 euro, `BIND`), 4.2 (domeincontrole DNS + RDAP) en 4.3a (grens voor momentopnamen, DNS-routes en `beschikbaarheid`) op GitHub. Alles achter de vlag `eigen-domeinen-v1` (uit).
+- Volgende stap: mijlpaal 4, deel 4.3b — de adapters `desec` en `cloudflare` op geanonimiseerde antwoordvormen en het openen van hun sleutels uit de envelop `dek1.`; daarna 4.3c — beeldmerken van de aanbieders in `src/merk/`, dan de overige adapters in kleine groepen.
 - Open besluit voor mijlpaal 3: hoe de uitgifte van de `DEK` voor de envelop van een directe passkey op een eigen domein veilig te bevestigen (zie 4A.6); controle van het hele aanmelden in een echte browser op een testmachine.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.
