@@ -1,4 +1,5 @@
-// Huis vNext — de ENIGE adapter van deze release: Home Assistant via zijn REST-API (uitgaand vanaf de server, langlevend token).
+// Huis vNext — adapter Home Assistant via zijn REST-API (uitgaand vanaf de server, langlevend token).
+// ThinQ Connect staat apart in backend/huis-adapter-thinq.ts en is niet «beschikbaar» in de catalogus.
 //   https://developers.home-assistant.io/docs/api/rest/
 // Wat hij doet: verbinding testen (/api/, /api/config), alle entiteiten lezen (/api/states) en vertalen naar mogelijkheden en
 // waargenomen toestanden, een opdracht sturen (/api/services/<domein>/<dienst>) en daarna de toestand opnieuw lezen (de ACK),
@@ -15,7 +16,7 @@ import type { Mogelijkheid, MogelijkheidSoort, Toestand } from '../shared/huis-m
 import { knipTekst, tekstVeilig } from '../server/platform/json-veilig';
 
 export type HaEntiteit = { entity_id: string; state: string; attributes: Record<string, unknown>; last_changed?: string; last_updated?: string };
-export type OntdektApparaat = { bronId: string; naam: string; soort: string; fabrikant: string; model: string; mogelijkheden: Mogelijkheid[]; kritiek: boolean; online: boolean; laatstGezien: string | null; toestanden: Omit<Toestand, 'ontvangenOp'>[] };
+export type OntdektApparaat = { bronId: string; naam: string; soort: string; fabrikant: string; model: string; mogelijkheden: Mogelijkheid[]; kritiek: boolean; online: boolean | null; laatstGezien: string | null; toestanden: Omit<Toestand, 'ontvangenOp'>[] };
 export type HaFout = 'ADRES_ONGELDIG' | 'ADRES_GEWEIGERD' | 'TOESTEL_NIET_VERTROUWD' | 'TOKEN_GEWEIGERD' | 'GEEN_ANTWOORD' | 'ANTWOORD_ONGELDIG' | 'TE_GROOT' | 'ONBEKEND';
 export type VertrouwdToestelRegel = { protocol: 'http:' | 'https:' | null; host: string; poort: number | null; patroon: string };
 

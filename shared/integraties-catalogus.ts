@@ -195,6 +195,9 @@ const RIJEN: Rij[] = [
   ['reddit', 'Reddit', 'sociaal', ['oauth'], 'binnenkort', 'reddit', 'https://www.reddit.com'],
   // — Розумний дім —
   ['home-assistant', 'Home Assistant', 'smarthome', ['apikey'], 'klaar', 'homeassistant', 'https://www.home-assistant.io', { uk: 'Long-lived токен зберігається лише в сховищі секретів.', nl: 'Long-lived token alleen in de geheimenkluis.', doel: P('api', 'vault'), levend: 'home-assistant' }],
+  ['lg-thinq', 'LG ThinQ', 'smarthome', ['apikey'], 'klaar', '', 'https://smartsolution.developer.lge.com/en/apiManage/thinq_connect', { uk: 'Особистий PAT перевіряється на сервері й шифрується. Кнопки лише з профілю пристрою.', nl: 'Persoonlijke PAT wordt op de server gecontroleerd en versleuteld. Knoppen alleen uit het apparaatprofiel.', doel: P('huis', 'integrations') }],
+  ['lg-thinq-business', 'LG ThinQ Business', 'smarthome', ['apikey'], 'binnenkort', '', 'https://smartsolution.developer.lge.com'],
+  ['athom-homey', 'Athom Homey', 'smarthome', ['apikey'], 'binnenkort', '', 'https://homey.app'],
   ['philips-hue', 'Philips Hue', 'smarthome', ['oauth', 'apikey'], 'binnenkort', 'philipshue', 'https://www.philips-hue.com'],
   ['google-home', 'Google Home', 'smarthome', ['oauth'], 'binnenkort', 'googlehome', 'https://home.google.com'],
   ['homekit', 'Apple Home', 'smarthome', ['handmatig'], 'binnenkort', 'apple', 'https://www.apple.com/home-app/'],

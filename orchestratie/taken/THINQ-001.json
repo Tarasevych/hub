@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "THINQ-001",
+  "agent": "grok",
+  "tak": "feature/thinq-001-20261130-151523",
+  "basisCommit": "30edd5e3081ed53d6490a37d2270f4ac6b33cd46",
+  "basisVersie": "20261105-061659",
+  "regelsVersie": "1.4.14",
+  "regelsHash": "568ee500104c2c628d9e26dc6941a61575f5543f3c1fe5a2f3fae4b0063ae3a3",
+  "staat": "in_progress",
+  "gestart": "2026-11-30T14:15:23.000Z",
+  "bijgewerkt": "2026-11-30T15:53:52.000Z",
+  "omschrijving": "LG ThinQ Personal у спільній моделі дому (PAT, профіль, команди після підтвердження). Business лишається niet_ondersteund: немає публічного шлюзу.",
+  "kanaal": "github",
+  "overdrachten": []
+}
