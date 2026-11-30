@@ -189,6 +189,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | Deel | Bestanden | Stand |
 |---|---|---|
 | 4.1 Eén DNS-poort: recordmodel, verschil alleen voor eigen paren, grens van 0 euro, pijplijn «lezen → momentopname → toepassen → controle», handmatige modus `BIND` | `backend/dns-aanbieders/poort.ts`, `backend/dns-aanbieders/bind.ts`, `tests/eenheid/domein-001-dns-poort.test.ts` | klaar, 60/60; nog niet aan routes en database gekoppeld |
+| 4.2 Kosteloze domeincontrole: DNS (`NS`/`SOA`), dan RDAP van het officiële register uit IANA; `rdap.hostmaster.ua`, `.dp.ua`, gespiegelde reservering `.kyiv.ua`/`.kiev.ua`, `.укр` alleen via DNS | `backend/domein-rdap.ts`, `tests/eenheid/domein-001-rdap-ua-ukr.test.ts` | klaar, 26/26; nog niet aan routes gekoppeld |
 
 ### 4B.1. Deel 4.1 — één DNS-poort en handmatige modus `BIND`
 
@@ -202,10 +203,24 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `domein-001-dns-poort.test.ts` — 60/60 (namen en punycode, TXT, verschil zonder andermans paren, herstel, 23 controles van de grens van 0 euro waarbij een verboden verzoek het netwerk niet bereikt, volgorde van de pijplijn, stoppen zonder momentopname, modus «alleen bekijken», controle na toepassen, `BIND`-bestand «maken → lezen», handgeschreven bestand met haakjes en commentaar, kaarten).
 - Niet gedaan: tabel voor momentopnamen in de database, routes, koppelingen met aanbieders en controle van hun API-paden op echte accounts; er is geen enkel verzoek naar een echte aanbieder gedaan.
 
+### 4B.2. Deel 4.2 — beschikbaarheidscontrole (DNS + RDAP)
+
+- `backend/domein-rdap.ts`, `controleerBeschikbaarheid`:
+  1) DNS: `NS` of `SOA` aanwezig — «bezet», geen RDAP-verzoek;
+  2) anders — de registerserver uit de IANA-tabel `https://data.iana.org/rdap/dns.json` (24 uur in geheugen, langste passende zone) en het verzoek `…/domain/<ASCII-naam>` zonder andere gegevens;
+  3) hoogstens 3 doorverwijzingen, alleen naar HTTPS; netwerk alleen via `pinnedFetch` (geen privé-adressen).
+- Standen: `bezet`, `vrij`, `gereserveerd`, `onbekend`, `niet_ondersteund`. Een storing van netwerk, DNS of register geeft nooit «vrij».
+- De vormen van de antwoorden zijn op 30.11.2026 gecontroleerd met alleen-lezen-verzoeken aan de openbare `data.iana.org` en `rdap.hostmaster.ua`, en ze wijken af van de aannames in het plan:
+  - de gespiegelde reservering `.kyiv.ua`/`.kiev.ua` komt met HTTP 200 (niet 404) en `errorCode: 404` in het lichaam met de beschrijving «Domain name reserved for registrant …» — de duiding kijkt naar het lichaam, niet alleen naar de code;
+  - `.dp.ua` — doorverwijzing 302 naar `rdap.dp.ua`, daarna een gewoon antwoord;
+  - de IANA-tabel bevat `.ua`, `.nl`, `.com`, `.org`, maar niet `.укр` (`xn--j1amh`), `.be`, `.de`, `.eu`: daarvoor alleen DNS, en zonder `NS` is de uitslag «onbekend» (`GEEN_RDAP_VOOR_ZONE`). Een opvraging bij `whois.dotukr.com` (poort 43) is niet gedaan.
+- Gecontroleerd: `domein-001-rdap-ua-ukr.test.ts` — 26/26 op geanonimiseerde vormen van echte antwoorden (IANA-tabel, langste overeenkomst, DNS eerst, vrij `.com.ua`, reservering `.kyiv.ua`, DNS-storing bij bekend register, `.dp.ua` via 302, weigering van doorverwijzing naar `http`, doorverwijzingslus, 501, onbereikbaar register, `.укр` in cyrillisch, `.be` met DNS-storing, geheugen van 24 uur, ongeldige invoer zonder netwerk). De live-modus `DOMEIN_001_LIVE=1` kan in deze omgeving niet slagen: de DNS van de zandbak geeft het adres `198.18.0.1`, en `pinnedFetch` weigert dat terecht als privé-adres.
+- Niet gedaan: route, frequentiegrens, journaalregel `owner.domein.rdap.gecontroleerd`, venster in `src/domeinen/`.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: mijlpaal 3 is binnen de opdracht af (delen 3.1–3.6); van mijlpaal 4 staat deel 4.1 op GitHub — één DNS-poort, grens van 0 euro en handmatige modus `BIND`. Alles achter de vlag `eigen-domeinen-v1` (uit).
-- Volgende stap: mijlpaal 4, deel 4.2 — `backend/domein-rdap.ts` (eerst DNS `NS`/`SOA`, dan het IANA-register voor RDAP; aparte gevallen `hostmaster.ua`, `.укр` alleen via DNS), daarna een tabel voor zone-momentopnamen en routes, koppelingen met aanbieders en `src/merk/`.
+- Gebleven: mijlpaal 3 is binnen de opdracht af (delen 3.1–3.6); van mijlpaal 4 staan deel 4.1 (één DNS-poort, grens van 0 euro, handmatige modus `BIND`) en deel 4.2 (domeincontrole DNS + RDAP) op GitHub. Alles achter de vlag `eigen-domeinen-v1` (uit), nog niet aan routes gekoppeld.
+- Volgende stap: mijlpaal 4, deel 4.3 — tabel voor zone-momentopnamen (migratie, hoogstens 20 per domein) en de routes `owner/domeinen/<id>/dns/{plan,toepassen,herstel,bind}` en `…/beschikbaarheid` met frequentiegrens en journaal; daarna de koppelingen met aanbieders (eerst `desec` en `cloudflare`) op geanonimiseerde antwoordvormen en `src/merk/` voor hun beeldmerken.
 - Open besluit voor mijlpaal 3: hoe de uitgifte van de `DEK` voor de envelop van een directe passkey op een eigen domein veilig te bevestigen (zie 4A.6); controle van het hele aanmelden in een echte browser op een testmachine.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.
