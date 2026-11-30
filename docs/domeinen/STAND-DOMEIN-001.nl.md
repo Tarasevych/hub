@@ -46,7 +46,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `node scripts/eenheidstests.mjs domein-001-idna.test.ts` — 81/81. Referentie is de ingebouwde Node-functie `url.domainToASCII`.
 - Gecontroleerd: `node scripts/klant-servergrens-controle.mjs` — in orde; aparte strikte typecontrole van de module — zonder fouten.
 - Grens: de volledige UTS #46-tabellen zijn niet ingebouwd. Alleen letters, tekens, cijfers en koppelteken mogen, dus de module is strenger dan UTS #46.
-- Onnauwkeurigheid in het plan: paragraaf 8.2 noemt voor «пошта» de waarde `xn--80a1acny`. Juist is `xn--80a1acn3a`, en de test controleert precies die waarde.
+- Onnauwkeurigheid in het plan: paragraaf 8.2 noemde voor «пошта» de waarde `xn--80a1acny`. Juist is `xn--80a1acn3a`, de test controleert precies die waarde. Het plan is aan het begin van mijlpaal 3 verbeterd.
 - De module is nog nergens aangesloten. `shared/app-domein.ts` en `backend/mail-afzender-bronnen.ts` zijn nog niet gewijzigd.
 
 ### 4.2. Deel 2.2 — wat gedaan en gecontroleerd is
@@ -101,9 +101,20 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `domein-001-controle.test.ts` — 21/21, waarvan 2 controles op een echte database; DNS is in de test nep. `node dist-server/cron.mjs eigen-domein-controle` gaf op de tijdelijke database `VLAG_UIT`. `diagnostiek-account.test.ts` — 44/44, `site-001-backups.test.ts` — 6/6.
 - **Niet gedaan:** de subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask … }`, routes `:80`/`:443`, kop `X-MijnRuimte-Direct-Ip`). Hier is geen Caddy, dus controle is onmogelijk. Bovendien wijzigt dit het productie-installatiescript, dus dat gebeurt beter als aparte stap met een controle op een testmachine met Caddy 2.11.
 
+## 4A. Mijlpaal 3 — voortgang
+
+| Deel | Bestanden | Stand |
+|---|---|---|
+| 3.1 Zuivere aanmeldkern: PKCE, ondertekende cookie `__Host-tsv_domein_pkce`, eenmalig kaartje, cookie `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts` | nog niet begonnen |
+| 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/api-platform-tokens.ts` of `backend/index.ts`, `server/start.ts` | nog niet begonnen |
+| 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | nog niet begonnen |
+| 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | clientcode `src/` | nog niet begonnen |
+
+- Plan verbeterd: in paragraaf 3 en 8.2 van beide planbestanden staat het label «пошта» nu juist als `xn--80a1acn3a`.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 2.1–2.5 zijn af, deel 2.6 is gedaan behalve de Caddy-inrichting. Alles staat op GitHub.
-- Volgende stap, 1 van 2: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh`. Ze moet herhaalbaar zijn en alleen met de hand draaien, niet bij een gewone installatie. Ze zet in de globale sectie van `/etc/caddy/Caddyfile` het blok `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` en routes voor eigen domeinen op `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, met een reservekopie en `caddy validate` vóór het herladen. Controleren op een testmachine met Caddy.
-- Volgende stap, 2 van 2: mijlpaal 3 (aanmelden op een eigen domein). Pas daarna kan een eigen domein de app zelf leveren, en niet alleen `mta-sts.txt` en `/__domein-kaart.js`. Dan moeten in `server/start.ts` ook `onbekendEigenDomeinPad`, de `Origin`-controle en de CSP voor eigen domeinen worden aangesloten.
+- Gebleven: mijlpaal 2 is af, behalve de Caddy-inrichting. Mijlpaal 3 is begonnen: plan verbeterd (8.2), delen 3.1–3.4 beschreven. Alles staat op GitHub.
+- Volgende stap: deel 3.1 — zuivere kern `backend/eigen-domein-aanmelden.ts` met een eenheidstest.
+- Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.

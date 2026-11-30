@@ -341,7 +341,7 @@ De laatste bestaande migratie in de opslagplaats heeft nummer `0342_tg_rechtstre
      - `domein_id uuid NOT NULL REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE`
      - `user_id text NOT NULL`
      - `ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch'))`
-     - `subdomein_ascii text NOT NULL DEFAULT '' CHECK (length(subdomein_ascii) <= 120)` *(`''` = wortel van het domein, of label `xn--80a1acny` / `post`)*
+     - `subdomein_ascii text NOT NULL DEFAULT '' CHECK (length(subdomein_ascii) <= 120)` *(`''` = wortel van het domein, of label `xn--80a1acn3a` / `post`)*
      - `subdomein_unicode text NOT NULL DEFAULT '' CHECK (length(subdomein_unicode) <= 120)`
      - `pad_voorvoegsel text NOT NULL DEFAULT '' CHECK (length(pad_voorvoegsel) <= 80 AND pad_voorvoegsel !~ '^/(api|assets|__|\.well-known)(/|$)')`
      - `doel_dienst text NOT NULL CHECK (doel_dienst IN ('hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine'))`
@@ -686,7 +686,7 @@ Elke testlaag wordt geautomatiseerd uitgevoerd met vastlegging van exacte opdrac
    - *Controle van `RDAP` + `DNS`*: verwerking van `302`-doorverwijzing, herkenning van gespiegelde reservering `"Domain name reserved for registrant"` in een `404`-antwoord van `rdap.hostmaster.ua` voor `.kyiv.ua`/`.kiev.ua` (`gereserveerd`), status `501` voor `.dp.ua` en modus zonder `RDAP` voor `` `.укр` `` (`xn--j1amh`).
 
 2. **Proeven voor `IDNA 2008`, drie routeringsmodi, zelfstandige aanmelding en e-mail — `domein-001-idna-en-routes.test.ts`, `domein-001-aanmelden-pkce-toegangssleutel.test.ts`, `domein-001-mail-mtasts-dkim-smtputf8.test.ts`**:
-   - Omzetting van cyrillische domeinen en subdomeinen (`` `пошта.мійпростір.укр` `` ↔ `xn--80a1acny.xn--...xn--j1amh`), weigering van gemengde Latijns-cyrillische homografen (`DOMEIN_GEMENGD_SCHRIFT`), exacte werking van modi A, B en C in `canonical-service.js` en `404`-teruggave in `onbekend-pad.ts` met volledig behoud van `*.tarasevych.com`.
+   - Omzetting van cyrillische domeinen en subdomeinen (`` `пошта.мійпростір.укр` `` ↔ `xn--80a1acn3a.xn--...xn--j1amh`), weigering van gemengde Latijns-cyrillische homografen (`DOMEIN_GEMENGD_SCHRIFT`), exacte werking van modi A, B en C in `canonical-service.js` en `404`-teruggave in `onbekend-pad.ts` met volledig behoud van `*.tarasevych.com`.
    - Bescherming van het interne punt `/api/_intern/tls-toestaan`: weigering met `403` voor onbevestigde domeinen en bij aanwezigheid van kopregel `cf-connecting-ip` (nabootsing van een tunnelaanval).
    - Tweefasige sessie-uitwisseling met `PKCE` (weigering bij vervalste `code_verifier`, hergebruik of verlopen kaartje > 60 s), gelijktijdige intrekking bij afmelden en registratie van een directe toegangssleutel met `rp_id` van het eigen domein en `omslag1.`-omslag van dezelfde `DEK`.
    - E-mail: gesplitste `UTF-8`-netwerkdelen in `IMAPS`/`SMTP` (`MAIL-IMAP-LEZEN-001`), controle van `250-SMTPUTF8` en `ENABLE UTF8=ACCEPT` voor `` `олена@мійдомен.укр` ``, levering van `https://mta-sts.<domein>/.well-known/mta-sts.txt` met status `200` zonder `3xx`, lengtecontrole van de `DKIM Ed25519`-sleutel (exact 44 `Base64`-tekens van de ruwe 32 bytes zonder `DER`!) en splitsing van `RSA-2048` in stukken `<= 250` bytes, plus beide generaties van `Stalwart` (`POST /jmap/` voor `v0.16+/v1.0` en `/api/principal` met `enabledPermissions` voor `<= v0.15`).

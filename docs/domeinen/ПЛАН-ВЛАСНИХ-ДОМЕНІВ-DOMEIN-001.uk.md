@@ -341,7 +341,7 @@ flowchart TB
      - `domein_id uuid NOT NULL REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE`
      - `user_id text NOT NULL`
      - `ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch'))`
-     - `subdomein_ascii text NOT NULL DEFAULT '' CHECK (length(subdomein_ascii) <= 120)` *(`''` = корінь домену, або мітка `xn--80a1acny` / `post`)*
+     - `subdomein_ascii text NOT NULL DEFAULT '' CHECK (length(subdomein_ascii) <= 120)` *(`''` = корінь домену, або мітка `xn--80a1acn3a` / `post`)*
      - `subdomein_unicode text NOT NULL DEFAULT '' CHECK (length(subdomein_unicode) <= 120)`
      - `pad_voorvoegsel text NOT NULL DEFAULT '' CHECK (length(pad_voorvoegsel) <= 80 AND pad_voorvoegsel !~ '^/(api|assets|__|\.well-known)(/|$)')`
      - `doel_dienst text NOT NULL CHECK (doel_dienst IN ('hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine'))`
@@ -686,7 +686,7 @@ flowchart TB
    - *Перевірка `RDAP` + `DNS`*: обробка перенаправлення `302`, розпізнавання дзеркального резерву `Domain name reserved for registrant` у відповіді `404` від `rdap.hostmaster.ua` для `.kyiv.ua`/`.kiev.ua` (`gereserveerd`), коду `501` для `.dp.ua` та режиму без `RDAP` для `.укр` (`xn--j1amh`).
 
 2. **Випробування `IDNA 2008`, трьох режимів маршрутизації, самодостатнього входу та пошти — `domein-001-idna-en-routes.test.ts`, `domein-001-aanmelden-pkce-toegangssleutel.test.ts`, `domein-001-mail-mtasts-dkim-smtputf8.test.ts`**:
-   - Перетворення кириличних доменів і піддоменів (`пошта.мійпростір.укр` ↔ `xn--80a1acny.xn--...xn--j1amh`), блокування змішаних латинсько-кириличних омографів (`DOMEIN_GEMENGD_SCHRIFT`), точна робота режимів А, Б, В у `canonical-service.js` та повернення `404` у `onbekend-pad.ts` зі збереженням незмінного `*.tarasevych.com`.
+   - Перетворення кириличних доменів і піддоменів (`пошта.мійпростір.укр` ↔ `xn--80a1acn3a.xn--...xn--j1amh`), блокування змішаних латинсько-кириличних омографів (`DOMEIN_GEMENGD_SCHRIFT`), точна робота режимів А, Б, В у `canonical-service.js` та повернення `404` у `onbekend-pad.ts` зі збереженням незмінного `*.tarasevych.com`.
    - Захист внутрішньої точки `/api/_intern/tls-toestaan`: відмова `403` для непідтверджених доменів і при наявності заголовка `cf-connecting-ip` (імітація атаки через тунель).
    - Двофазний обмін сеансом із `PKCE` (відмова при підміні `code_verifier`, повторному використанні або простроченні квитка > 60 с), одночасне відкликання сеансів при виході та реєстрація прямого ключа доступу із `rp_id` власного домену й конвертом `omslag1.` того самого `DEK`.
    - Пошта: розрізані мережеві фрагменти `UTF-8` у `IMAPS`/`SMTP` (`MAIL-IMAP-LEZEN-001`), перевірка `250-SMTPUTF8` та `ENABLE UTF8=ACCEPT` для `олена@мійдомен.укр`, віддача `https://mta-sts.<домен>/.well-known/mta-sts.txt` зі статусом `200` без `3xx`, перевірка довжини ключа `DKIM Ed25519` (рівно 44 символи `Base64` сирих 32 байтів без `DER`!) і розбиття `RSA-2048` по `<= 250` байтів, а також обидва покоління `Stalwart` (`POST /jmap/` для `v0.16+/v1.0` та `/api/principal` з `enabledPermissions` для `<= v0.15`).
