@@ -49,6 +49,7 @@ import { schakelaarsVerversen } from './platform/schakelaars';
 import { procesVangnetInstellen } from './platform/proces-vangnet';
 import { statischDoel } from './platform/statisch-pad'; /* SEC-002 http-rand-04 */
 import { onbekendAppPad } from './platform/onbekend-pad'; /* SITE-001 пункт 15: справжня 404 */
+import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet, eigenDomeinAntwoord, standaardKaartAntwoord, tlsToestaanBeslissing } from './platform/eigen-domein-poort'; /* DOMEIN-001 Віха 2 */
 import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
@@ -556,6 +557,16 @@ export async function rateLimitAfwijzing(method: string, pathname: string, ip: s
   return (await rateLimitAfwijzingDetail(method, pathname, ip))?.retryAfter ?? 0;
 }
 
+// DOMEIN-001, Віха 2 (частина 2.3): сховище власних доменів у пам'яті та обмеження випуску сертифікатів.
+// Поки прапорець eigen-domeinen-v1 не зчитано (частина 2.5), стан «вимкнено»: усе працює як раніше.
+// nl: geheugenregister van eigen domeinen en uitgiftelimiet; tot deel 2.5 de vlag leest, staat alles UIT (oud gedrag).
+const eigenDomeinRegister = new EigenDomeinRegister();
+const uitgifteLimiet = new UitgifteLimiet();
+let eigenDomeinenVlagAan = false;
+/** Для частини 2.5 і тестів: загальний стан прапорця. · Voor deel 2.5 en tests: algemene vlagstand. */
+export function zetEigenDomeinenVlag(aan: boolean): void { eigenDomeinenVlagAan = aan === true; }
+export const eigenDomeinenRegister = (): EigenDomeinRegister => eigenDomeinRegister;
+
 // ---------------------------------------------------------------------------------------------
 // Request-afhandeling
 // ---------------------------------------------------------------------------------------------
@@ -576,6 +587,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return sendJson(res, status, inhoud);
   }
 
+  // DOMEIN-001 (частина 2.3): запит Caddy «ask» перед випуском сертифіката. Лише за ввімкненого прапорця; інакше шлях іде
+  // далі, як і раніше (будь-яка відповідь, крім 2xx, для Caddy означає відмову). Перевірки — server/platform/eigen-domein-poort.ts.
+  // nl: Caddy-«ask» vóór TLS-uitgifte, alleen met de vlag aan; anders ongewijzigd gedrag.
+  if (eigenDomeinenVlagAan && url.pathname === TLS_TOESTAAN_PAD) {
+    const b = tlsToestaanBeslissing({ remoteAddress: String(req.socket?.remoteAddress || ''), headers: req.headers, zoekParams: url.searchParams, methode: String(req.method || 'GET').toUpperCase() }, eigenDomeinRegister, uitgifteLimiet, eigenDomeinenVlagAan);
+    return sendText(res, b.status, b.code);
+  }
+
   if (host === DASHBOARD_HOST) {
     if (url.pathname.startsWith('/api/')) return sendText(res, 404, 'Niet gevonden');
     // Geen open beheerpagina zonder aanmelding (diagnose Б6/С4): naar Beheer → Діагностика, waar de eigenaar zich aanmeldt.
@@ -583,8 +602,13 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return serveStatic(req, res, url, DASHBOARD_DIR, false, DASHBOARD_CSP);
   }
   if (!APP_HOSTS.has(host)) {
+    // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
+    const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
+    if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
     return sendText(res, LOCAL_HOSTS.has(host) ? 404 : 421, 'Onbekende host');
   }
+  // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
+  if (url.pathname === DOMEIN_KAART_PAD) { const a = standaardKaartAntwoord(); return send(res, a.status, a.headers, String(req.method).toUpperCase() === 'HEAD' ? '' : a.body); }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
   if (JURIDISCHE_PADEN.has(url.pathname)) {

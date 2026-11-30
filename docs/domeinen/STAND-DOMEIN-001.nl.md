@@ -35,7 +35,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 |---|---|---|
 | 2.1 IDNA 2008-kern | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | klaar, 81/81 controles geslaagd |
 | 2.2 Model van modi A/B/C | `shared/eigen-domeinen-model.ts`, `tests/eenheid/domein-001-model.test.ts` | klaar, 38/38 controles geslaagd |
-| 2.3 Toegangspoort | `tls-toestaan`, `mta-sts.txt`, `/__domein-kaart.js` in `server/` | nog niet begonnen |
+| 2.3 Toegangspoort | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | klaar achter de vlag, 38/38 controles geslaagd |
 | 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | nog niet begonnen |
 | 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/start.ts` | nog niet begonnen |
 | 2.6 Uitrol | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | nog niet begonnen |
@@ -58,7 +58,17 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - De woorden in de sets zijn een voorstel. De eigenaar moet de definitieve woorden goedkeuren.
 - De module is nog nergens aangesloten.
 
+### 4.3. Deel 2.3 — wat gedaan en gecontroleerd is
+
+- Module `server/platform/eigen-domein-poort.ts`: geheugenregister van actieve domeinen (`EigenDomeinRegister`), limiet op nieuwe hosts (`UitgifteLimiet`: 10 per uur per gebruiker, 60 per server), beslissing `tlsToestaanBeslissing`, beleidstekst `mtaStsBeleid` (RFC 8461, zonder doorverwijzing), antwoorden `eigenDomeinAntwoord` en `standaardKaartAntwoord`.
+- `tls-toestaan` laat alleen een socket vanaf 127.0.0.1, ::1 of ::ffff:127.0.0.1 door (een leeg adres telt niet), zonder tunnelkoppen `cf-connecting-ip`, `cf-ray`, `x-forwarded-for`, `cf-ipcountry`, `cdn-loop`, met `Host` 127.0.0.1:8080 of localhost:8080, en alleen voor een host van een actief domein met bevestigde TXT.
+- `server/start.ts`: drie kleine invoegingen. Het pad `tls-toestaan` wordt alleen met de vlag aan onderschept. Een eigen domein krijgt alleen `mta-sts.txt` en `/__domein-kaart.js`, al het andere krijgt zoals voorheen 421. Op `*.tarasevych.com` levert `/__domein-kaart.js` een leeg commentaar `/* standaard */`.
+- De vlag in `server/start.ts` staat voorlopig altijd uit (`eigenDomeinenVlagAan = false`). Het register blijft leeg tot deel 2.5 de database leest. Op de productieserver verandert dus niets, behalve het nieuwe pad `/__domein-kaart.js` met een leeg commentaar.
+- Gecontroleerd: `domein-001-poort.test.ts` — 38/38; `npm run typecheck:server` — zonder fouten; `node scripts/build-server.mjs` — bundel gebouwd; bewakers `kaart-controle`, `stap-op-register-controle`, `meldingen-register-controle`, `plaatsing-controle`, `hulp-vraagtekens-controle`, `l002-audit`, `klant-servergrens-controle` — zonder fouten.
+- Bestaande eenheidstests die `server/start.ts` lezen en geen database nodig hebben, geven hetzelfde resultaat als op de vorige commit. Tests die een database nodig hebben (`DATABASE_URL`), zijn hier niet gedraaid.
+- Nog niet gecontroleerd: een echt Caddy-verzoek naar `tls-toestaan` en een echt certificaat. Dat kan alleen op een server met Caddy.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 2.1 en 2.2 zijn af en staan op GitHub.
-- Volgende stap: deel 2.3, toegangspoort in `server/`: zuivere beslissing `tls-toestaan` (alleen 127.0.0.1/::1, zonder tunnelkoppen, alleen bevestigde TXT), levering van `mta-sts.txt` en `/__domein-kaart.js`, alles achter de vlag `eigen-domeinen-v1`.
+- Gebleven: delen 2.1, 2.2 en 2.3 zijn af en staan op GitHub.
+- Volgende stap: deel 2.5, de vlag en actieve domeinen uit de database in `EigenDomeinRegister` lezen onder de systeemrol, verversen via `LISTEN/NOTIFY` met een reserve-herlezing elke minuut (voorbeeld: `backend/mail-utf8-terugval-vlag.ts`). Daarna deel 2.4: `/__domein-kaart.js` aansluiten in `index.html` en `public/canonical-service.js`.

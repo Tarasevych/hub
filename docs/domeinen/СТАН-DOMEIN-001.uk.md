@@ -35,7 +35,7 @@
 |---|---|---|
 | 2.1 Ядро IDNA 2008 | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | готово, 81/81 перевірок пройдено |
 | 2.2 Модель режимів А/Б/В | `shared/eigen-domeinen-model.ts`, `tests/eenheid/domein-001-model.test.ts` | готово, 38/38 перевірок пройдено |
-| 2.3 Вхідний поріг | `tls-toestaan`, `mta-sts.txt`, `/__domein-kaart.js` у `server/` | ще не почато |
+| 2.3 Вхідний поріг | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | готово за прапорцем, 38/38 перевірок пройдено |
 | 2.4 Маршрутизація в клієнті | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | ще не почато |
 | 2.5 Карта доменів із `LISTEN/NOTIFY` | `server/start.ts` | ще не почато |
 | 2.6 Розгортання | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | ще не почато |
@@ -58,7 +58,17 @@
 - Слова наборів (`розробка`, `клієнти`, `дім` тощо) — пропозиція. Остаточні слова має затвердити власник.
 - Модуль ще ніде не підключено.
 
+### 4.3. Частина 2.3 — що зроблено й перевірено
+
+- Модуль `server/platform/eigen-domein-poort.ts`: сховище активних доменів у пам'яті (`EigenDomeinRegister`), обмеження нових хостів (`UitgifteLimiet`: 10 на годину на користувача, 60 на сервер), рішення `tlsToestaanBeslissing`, текст політики `mtaStsBeleid` (RFC 8461, без перенаправлень), відповіді `eigenDomeinAntwoord` і `standaardKaartAntwoord`.
+- `tls-toestaan` пропускає лише сокет 127.0.0.1, ::1 або ::ffff:127.0.0.1 (порожня адреса не рахується), без заголовків тунелю `cf-connecting-ip`, `cf-ray`, `x-forwarded-for`, `cf-ipcountry`, `cdn-loop`, з `Host` 127.0.0.1:8080 або localhost:8080, і лише для хоста активного домену з підтвердженим TXT.
+- `server/start.ts`: три невеликі вставки. Шлях `tls-toestaan` перехоплюється лише за ввімкненого прапорця. Власний домен отримує лише `mta-sts.txt` і `/__domein-kaart.js`, решта, як і раніше, отримує 421. На `*.tarasevych.com` шлях `/__domein-kaart.js` віддає порожній коментар `/* standaard */`.
+- Прапорець у `server/start.ts` поки завжди вимкнений (`eigenDomeinenVlagAan = false`). Сховище порожнє, доки частина 2.5 не почне читати базу. Тож на робочому сервері поведінка не змінюється, окрім нового шляху `/__domein-kaart.js` з порожнім коментарем.
+- Перевірено: `domein-001-poort.test.ts` — 38/38; `npm run typecheck:server` — без помилок; `node scripts/build-server.mjs` — складання пройшло; сторожі `kaart-controle`, `stap-op-register-controle`, `meldingen-register-controle`, `plaatsing-controle`, `hulp-vraagtekens-controle`, `l002-audit`, `klant-servergrens-controle` — без помилок.
+- Наявні модульні випробування, які читають `server/start.ts` і не потребують бази, пройшли так само, як на попередній фіксації змін. Ті, що потребують бази (`DATABASE_URL`), тут не запускались.
+- Ще не перевірено: справжній запит Caddy до `tls-toestaan` і реальний сертифікат. Це можна перевірити лише на сервері з Caddy.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: частини 2.1 і 2.2 завершено й надіслано на GitHub.
-- Наступний крок: частина 2.3, вхідний поріг у `server/`: чисте рішення `tls-toestaan` (лише 127.0.0.1/::1, без заголовків тунелю, лише підтверджений TXT), віддача `mta-sts.txt` і `/__domein-kaart.js`, усе за прапорцем `eigen-domeinen-v1`.
+- Зупинились: частини 2.1, 2.2 і 2.3 завершено й надіслано на GitHub.
+- Наступний крок: частина 2.5, читання прапорця й активних доменів із бази в `EigenDomeinRegister` під системною роллю, оновлення через `LISTEN/NOTIFY` і запасне перечитування раз на хвилину (зразок: `backend/mail-utf8-terugval-vlag.ts`). Після неї частина 2.4: підключити `/__domein-kaart.js` в `index.html` і `public/canonical-service.js`.
