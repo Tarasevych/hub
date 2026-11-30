@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS app.eigen_domein_dns_koppeling (
   verloopt_op timestamptz,
   ingetrokken_op timestamptz,
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
-  bijgewerkt_op timestamptz NOT NULL DEFAULT now()
+  bijgewerkt_op timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT eigen_domein_dns_koppeling_id_eigenaar_ruimte_uniek UNIQUE (id, user_id, ruimte)
 );
 
 CREATE INDEX IF NOT EXISTS eigen_domein_dns_koppeling_gebruiker_ruimte_idx
@@ -33,7 +34,9 @@ BEGIN
   ) THEN
     ALTER TABLE app.eigen_domeinen
       ADD CONSTRAINT eigen_domeinen_dns_koppeling_fk
-      FOREIGN KEY (dns_koppeling_id) REFERENCES app.eigen_domein_dns_koppeling(id) ON DELETE SET NULL;
+      FOREIGN KEY (dns_koppeling_id, user_id, ruimte)
+      REFERENCES app.eigen_domein_dns_koppeling(id, user_id, ruimte)
+      ON DELETE SET NULL (dns_koppeling_id);
   END IF;
 END
 $fk$;
@@ -45,14 +48,15 @@ CREATE INDEX IF NOT EXISTS eigen_domeinen_dns_koppeling_idx
 -- Знімки зони імен перед кожною зміною для перевірки різниці, миттєвого повернення стану та експорту BIND.
 CREATE TABLE IF NOT EXISTS app.eigen_domein_dns_momentopnamen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  domein_id uuid NOT NULL REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE,
+  domein_id uuid NOT NULL,
   user_id text NOT NULL,
   ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch')),
   bron text NOT NULL CHECK (bron IN ('voor_wijziging', 'handmatig', 'bind_import', 'herstel')),
   records_json jsonb NOT NULL CHECK (jsonb_typeof(records_json) = 'array' AND pg_column_size(records_json) <= 262144),
   bind_tekst text NOT NULL DEFAULT '' CHECK (length(bind_tekst) <= 262144),
   samenvatting text NOT NULL DEFAULT '' CHECK (length(samenvatting) <= 240),
-  aangemaakt_op timestamptz NOT NULL DEFAULT now()
+  aangemaakt_op timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT eigen_domein_dns_momentopnamen_domein_fk FOREIGN KEY (domein_id, user_id, ruimte) REFERENCES app.eigen_domeinen(id, user_id, ruimte) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS eigen_domein_dns_momentopnamen_domein_idx

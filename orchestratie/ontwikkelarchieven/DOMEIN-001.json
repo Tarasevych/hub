@@ -33,6 +33,10 @@
     {
       "stap": "3) Віха 1: втілення міграцій 0343–0346, розподілу прав у rechten.sql, реєстрації прапорця eigen-domeinen-v1, записів у SLEUTELKLUIS_REGISTER та криптографічного модуля backend/eigen-domeinen-sleutelkluis.ts із живою подвійною перевіркою на PostgreSQL 18 у Docker.",
       "resultaat": "Створено чотири повторостійкі міграції 0343–0346 без жодних червоних прапорців SQL_RECHTEN чи конструкцій VERSIE_SPECIFIEK, налаштовано примусовий захист рядків FORCE ROW LEVEL SECURITY за (user_id, ruimte) на всіх 7 користувацьких таблицях і повну заборону mijnruimte_app на системній таблиці квот app.eigen_domein_beleid, реалізовано спускові обробники bijgewerkt_op та pg_notify('eigen_domeinen_gewijzigd', ...), підключено криптографічний модуль запечатування й перешифрування під dek1. та підтверджено всі інваріанти і 15 наборів модульних випробувань на живому контейнері PostgreSQL 18."
+    },
+    {
+      "stap": "4) Ітерація 2 Віхи 1: зміцнення реляційної ізоляції складеними зовнішніми ключами за (id, user_id, ruimte) зі стовпцевим ON DELETE SET NULL, посилення обмежень CHECK у міграціях 0344–0346, сувора відмова 400 ONGELDIGE_RUIMTE у domeinRuimte та автономність OWNER_EMAIL у beveiliging-schakelaars.test.ts.",
+      "resultaat": "За результатами незалежної змагальної перевірки унеможливлено будь-яке міжкористувацьке й міжпросторове приєднання дочірніх записів під mijnruimte_app (SQLSTATE=23503 на всіх 7 зв'язках), заблоковано обхід зарезервованих системних префіксів у pad_voorvoegsel та неузгоджені кириличні псевдоніми без SMTPUTF8 (SQLSTATE=23514), а всі 71 живі змагальні перевірки та 15 модульних наборів (включно з автономним запуском beveiliging-schakelaars.test.ts 82/82 без OWNER_EMAIL) пройдено з кодом 0 на PostgreSQL 18."
     }
   ],
   "keuzes": [
@@ -47,6 +51,10 @@
     {
       "besluit": "Оформити у Вісі 1 суворе обмеження CHECK (... ~ '^dek1\\.') на рівні СУБД для всіх ключів постачальників DNS і поштових профілів та вже у Вісі 1 реалізувати й підключити повноцінний модуль backend/eigen-domeinen-sleutelkluis.ts із реєстрацією перешифровувачів обох таблиць і чистими функціями спускових обробників без SECURITY DEFINER.",
       "reden": "Унеможливлює збереження ключів постачальників користувача під серверним ключем навіть теоретично, забезпечує нуль попереджень sqlRechtenVlaggen, дозволяє одноразовій пробі міграцій з NOBYPASSRLS проходити без помилки прав і тримає всі модульні випробування Sleutelkluis, прапорців та стирання облікового запису на 100% зеленими вже на проміжній фіксації Віхи 1."
+    },
+    {
+      "besluit": "Застосувати в міграціях 0344–0346 складені унікальні обмеження UNIQUE (id, user_id, ruimte) та складені зовнішні ключі FOREIGN KEY (..., user_id, ruimte) зі стовпцевим ON DELETE SET NULL (dns_koppeling_id) і ON DELETE SET NULL (eigen_domein_id).",
+      "reden": "Оскільки в PostgreSQL системна перевірка цілісності зовнішнього ключа виконується від імені власника таблиці (mijnruimte_migrator) поверх політик RLS клієнтської ролі, лише складений зовнішній ключ із включенням (user_id, ruimte) гарантує неможливість прив'язки рядка до чужого домену чи до сусіднього простору того самого користувача, зберігаючи при цьому чистоту стовпців NOT NULL під час видалення батьківських записів."
     }
   ],
   "wijzigingen": [
@@ -97,23 +105,28 @@
     },
     {
       "soort": "toegevoegd",
+      "pad": "orchestratie/bijdragen/DOMEIN-001/20261130-083045-antigravity.json",
+      "omschrijving": "Записано внесок Ітерації 2 Віхи 1 задачі DOMEIN-001 (складені зовнішні ключі за користувачем і простором, посилені обмеження CHECK, сувора відмова 400 ONGELDIGE_RUIMTE та автономність OWNER_EMAIL у випробуваннях) за правилом BIJDRAGE-001."
+    },
+    {
+      "soort": "toegevoegd",
       "pad": "migrations/0343_eigen_domeinen_vlag.sql",
       "omschrijving": "Зареєстровано прапорець можливості eigen-domeinen-v1 у таблиці app.feature_flags у початково вимкненому стані (false, false) з двомовним описом до 300 символів за правилом VLAG-001."
     },
     {
       "soort": "toegevoegd",
       "pad": "migrations/0344_eigen_domeinen_kern_en_routes.sql",
-      "omschrijving": "Створено таблиці app.eigen_domeinen, app.eigen_domein_routes, app.eigen_domein_sessie_kaartjes і системну таблицю квот app.eigen_domein_beleid, додано колонку rp_id до app.passkeys, ввімкнено примусову ізоляцію рядків за (user_id, ruimte) та створено чисті спускові обробники bijgewerkt_op і pg_notify('eigen_domeinen_gewijzigd', ...)."
+      "omschrijving": "Створено таблиці app.eigen_domeinen (із UNIQUE (id, user_id, ruimte)), app.eigen_domein_routes, app.eigen_domein_sessie_kaartjes і системну таблицю квот app.eigen_domein_beleid зі складеними зовнішніми ключами за (domein_id, user_id, ruimte), суворими обмеженнями CHECK для pad_voorvoegsel, subdomein_ascii, host_ascii та rp_id у app.passkeys, примусовою ізоляцією рядків і спусковими обробниками bijgewerkt_op та pg_notify('eigen_domeinen_gewijzigd', ...)."
     },
     {
       "soort": "toegevoegd",
       "pad": "migrations/0345_eigen_domein_dns_aanbieders.sql",
-      "omschrijving": "Створено таблиці зашифрованих з’єднувачів 10 постачальників DNS app.eigen_domein_dns_koppeling із суворим обмеженням dek1. на рівні СУБД і знімків повернення стану зони app.eigen_domein_dns_momentopnamen та приєднано зовнішній ключ dns_koppeling_id (ON DELETE SET NULL)."
+      "omschrijving": "Створено таблиці зашифрованих з’єднувачів 10 постачальників DNS app.eigen_domein_dns_koppeling (із UNIQUE (id, user_id, ruimte) та суворим обмеженням dek1.) і знімків повернення стану зони app.eigen_domein_dns_momentopnamen зі складеними зовнішніми ключами за (user_id, ruimte) та стовпцевим ON DELETE SET NULL (dns_koppeling_id)."
     },
     {
       "soort": "toegevoegd",
       "pad": "migrations/0346_eigen_domein_mail_en_mtasts.sql",
-      "omschrijving": "Створено таблиці поштових профілів app.eigen_domein_mail_profiel (MTA-STS, TLS-RPT, DKIM під dek1.) та поштових псевдонімів app.eigen_domein_mail_aliassen і доповнено app.mail_imap_koppeling сімома окремими інструкціями ALTER TABLE для серверів власних доменів і підтримки SMTPUTF8."
+      "omschrijving": "Створено таблиці поштових профілів app.eigen_domein_mail_profiel (MTA-STS, TLS-RPT, DKIM під dek1.) та поштових псевдонімів app.eigen_domein_mail_aliassen (із перевіркою узгодженості lokaal_deel та vereist_smtputf8 і забороною керівних символів) зі складеними зовнішніми ключами за (domein_id, user_id, ruimte) і доповнено app.mail_imap_koppeling сімома інструкціями ALTER TABLE та стовпцевим ON DELETE SET NULL (eigen_domein_id)."
     },
     {
       "soort": "gewijzigd",
@@ -133,7 +146,7 @@
     {
       "soort": "toegevoegd",
       "pad": "backend/eigen-domeinen-sleutelkluis.ts",
-      "omschrijving": "Реалізовано виробничий криптографічний модуль побудови автентифікованих контекстів AAD, запечатування й розпечатування суворо під особистим ключем простору DEK (verzegelAlleenMetDek / ontzegelAlleenMetDek) та живі перешифровувачі registreerHerversleutelaar для обох таблиць."
+      "omschrijving": "Реалізовано виробничий криптографічний модуль побудови автентифікованих контекстів AAD із суворою перевіркою простору (400 ONGELDIGE_RUIMTE), запечатування й розпечатування суворо під особистим ключем простору DEK (verzegelAlleenMetDek / ontzegelAlleenMetDek) та живі перешифровувачі registreerHerversleutelaar для обох таблиць."
     },
     {
       "soort": "gewijzigd",
@@ -143,26 +156,26 @@
     {
       "soort": "gewijzigd",
       "pad": "tests/eenheid/beveiliging-schakelaars.test.ts",
-      "omschrijving": "Виправлено спадковий контекст активації v1 через штатну обгортку beginV1TechKader() після міграції 0335 за правилом AGENTS.md §3, що забезпечує повне виконання всіх 82 перевірок включно з живою пробою ізоляції нових таблиць."
+      "omschrijving": "Виправлено спадковий контекст активації v1 через штатну обгортку beginV1TechKader() після міграції 0335 та забезпечено збереження, встановлення і відновлення OWNER_EMAIL для автономного проходження всіх 82 перевірок на чистій базі."
     },
     {
       "soort": "toegevoegd",
       "pad": "orchestratie/ontwikkelarchieven/DOMEIN-001.json",
-      "omschrijving": "Оновлено досьє походження розробки DOMEIN-001 результатами реалізації та судової перевірки Віхи 1 за контрактом TRACE-001."
+      "omschrijving": "Оновлено досьє походження розробки DOMEIN-001 результатами реалізації та судової перевірки Ітерацій 1 і 2 Віхи 1 за контрактом TRACE-001."
     }
   ],
   "controles": [
     {
-      "opdracht": "Подвійний прогін dist-server/migrate.mjs (0001..0346 + rechten.sql) на контейнері PostgreSQL 18.7 у Docker із розгортанням трьох ролей через deploy/db-rollen.sql, пробою dist-server/migratie-proef.mjs під одноразовою роллю NOBYPASSRLS та дворазовим прямим прогоном файлів 0343..0346 і rechten.sql під mijnruimte_migrator.",
-      "resultaat": "Усі 219 нумерованих міграцій (включно з 0343–0346), одноразова проба міграцій встановлювача та повторний прямий прогін виконані з кодом 0 без жодної помилки дублювання об’єктів і з 0 попереджень у sqlRechtenVlaggen та SQL_RISICO; тимчасовий контейнер Docker гарантовано видалено."
+      "opdracht": "Подвійний прогін dist-server/migrate.mjs (0001..0346 + rechten.sql) на контейнері PostgreSQL 18 у Docker із розгортанням трьох ролей через deploy/db-rollen.sql, пробою dist-server/migratie-proef.mjs під одноразовою роллю NOBYPASSRLS та дворазовим прямим прогоном файлів 0343..0346 і rechten.sql під mijnruimte_migrator.",
+      "resultaat": "Усі 219 нумерованих міграцій (включно з 0343–0346), одноразова проба міграцій встановлювача (ok: true для 0343–0346) та дворазовий прямий прогін виконані з кодом 0 без жодної помилки дублювання об’єктів і з 0 попереджень у sqlRechtenVlaggen та SQL_RISICO; тимчасовий контейнер Docker гарантовано видалено."
     },
     {
-      "opdracht": "Жива перевірка під ролями mijnruimte_app і mijnruimte_system на PostgreSQL 18.7: ізоляція між користувачами А та Б і між просторами prive та technisch у всіх 7 таблицях, відмова 23514 на v1.-конверти й *.tarasevych.com, запис Punycode xn--d1acpjx3f.xn--j1amh, відмова 42501 на eigen_domein_beleid, сповіщення LISTEN eigen_domeinen_gewijzigd та модуль eigen-domeinen-sleutelkluis.ts.",
-      "resultaat": "Усі живі судові інваріанти підтверджені на 100%: чужі рядки й сусідній простір невидимі (0 рядків) і захищені кодом 42501, серверні конверти v1. і системні домени блокуються кодом 23514, сповіщення pg_notify надходять з усіх 4 таблиць, а herversleutelen перевіряє обидві таблиці без помилок."
+      "opdracht": "Жива змагальна перевірка (71/71) під ролями mijnruimte_app і mijnruimte_system на PostgreSQL 18: відмова 23503 на всі 14 міжкористувацьких та міжпросторових спроб прив’язки чужих domein_id і dns_koppeling_id, відмова 23514 на обхід зарезервованих системних шляхів у pad_voorvoegsel, недійсні subdomein_ascii, host_ascii, passkeys.rp_id і кириличні псевдоніми з vereist_smtputf8=false, стовпцеве обнулення ON DELETE SET NULL, повне стирання accountMeteenWissen у двох просторах та відмова 400 ONGELDIGE_RUIMTE у domeinRuimte.",
+      "resultaat": "Усі 71 живі змагальні інваріанти Ітерації 2 пройдено без жодної похибки: міжкористувацькі й міжпросторові прив’язки заблоковано кодом 23503, заборонені системні шляхи й ненормалізовані поля заблоковано кодом 23514, стовпцеве обнулення не чіпає user_id і ruimte, а accountMeteenWissen стирає 100% даних у двох просторах."
     },
     {
-      "opdracht": "node scripts/eenheidstests.mjs для sleutelkluis-20261020 (63/63), account-wissen-20261026 (30/30), account-wissen-db-20261113 (18/18), migraties-pg16-20261021, migraties-terugdraaibaar-20261117, consol-m5b-vlaggen-20261123, identiteit-maquette, vlaggen, vlag-001-pakket, mail-koppelen-20261020, consolidatie-001-laag2-grenzen, beveiliging-schakelaars (82/82), klimop-002 (19/19) та klimop-022 (11/11) на PostgreSQL 18.7.",
-      "resultaat": "Усі 14 цільових і суміжних модульних наборів випробувань на живому PostgreSQL 18.7 та перевірка відсутності секретів у всіх відстежуваних файлах гілки пройдені успішно з кодом 0."
+      "opdracht": "node scripts/eenheidstests.mjs для sleutelkluis-20261020 (63/63), account-wissen-20261026 (30/30), account-wissen-db-20261113 (18/18), migraties-pg16-20261021 (24/24), migraties-terugdraaibaar-20261117 (55/55), consol-m5b-vlaggen-20261123 (9/9), identiteit-maquette (56/56), vlaggen (54/54), vlag-001-pakket (11/11), mail-koppelen-20261020 (25/25), consolidatie-001-laag2-grenzen, beveiliging-schakelaars (82/82 включно з автономним запуском без OWNER_EMAIL), pakket-geheimen-20261116 (146/146), klimop-002 (19/19) та klimop-022 (11/11) на PostgreSQL 18.",
+      "resultaat": "Усі 15 цільових і суміжних модульних наборів випробувань на живому PostgreSQL 18 (включно з автономним запуском beveiliging-schakelaars.test.ts без попередньо заданого OWNER_EMAIL) та перевірка відсутності секретів у всіх відстежуваних файлах гілки пройдені успішно з кодом 0."
     },
     {
       "opdracht": "npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && node scripts/kaart-controle.mjs --stil && node scripts/meldingen-register-controle.mjs --stil && node scripts/zoek-ui-catalogus.mjs --controle && node scripts/klant-servergrens-controle.mjs && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen be1a04125032bce5480c0d4d789a5a5bb2df574f",

@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS app.eigen_domeinen (
   doel_knooppunten jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(doel_knooppunten) = 'array' AND pg_column_size(doel_knooppunten) <= 4096),
   dns_koppeling_id uuid,
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
-  bijgewerkt_op timestamptz NOT NULL DEFAULT now()
+  bijgewerkt_op timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT eigen_domeinen_id_eigenaar_ruimte_uniek UNIQUE (id, user_id, ruimte)
 );
 
 CREATE INDEX IF NOT EXISTS eigen_domeinen_gebruiker_ruimte_idx
@@ -36,20 +37,35 @@ CREATE INDEX IF NOT EXISTS eigen_domeinen_actief_status_idx
 -- Таблиця піддоменів, мовних префіксів шляхів і цільових прив'язок для режимів А, Б і В.
 CREATE TABLE IF NOT EXISTS app.eigen_domein_routes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  domein_id uuid NOT NULL REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE,
+  domein_id uuid NOT NULL,
   user_id text NOT NULL,
   ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch')),
-  subdomein_ascii text NOT NULL DEFAULT '' CHECK (length(subdomein_ascii) <= 120),
+  subdomein_ascii text NOT NULL DEFAULT '' CHECK (
+    length(subdomein_ascii) <= 120
+    AND (
+      subdomein_ascii = ''
+      OR subdomein_ascii ~ '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$'
+    )
+  ),
   subdomein_unicode text NOT NULL DEFAULT '' CHECK (length(subdomein_unicode) <= 120),
   pad_voorvoegsel text NOT NULL DEFAULT '' CHECK (
     length(pad_voorvoegsel) <= 80
-    AND pad_voorvoegsel !~ '^/(api|assets|__|\.well-known)(/|$)'
+    AND (
+      pad_voorvoegsel = ''
+      OR (
+        pad_voorvoegsel ~ '^/[^[:space:]?#]+$'
+        AND pad_voorvoegsel !~ '//'
+        AND pad_voorvoegsel !~ '/$'
+      )
+    )
+    AND pad_voorvoegsel !~* '^/(?:(?:api|assets|downloads|\.well-known)(?:/|$)|__)'
   ),
   doel_dienst text NOT NULL CHECK (doel_dienst IN ('hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine')),
   vaste_tab text NOT NULL DEFAULT '' CHECK (length(vaste_tab) <= 60),
   doel_pad_code text NOT NULL DEFAULT '' CHECK (length(doel_pad_code) <= 120),
   tab_aliassen jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(tab_aliassen) = 'object' AND pg_column_size(tab_aliassen) <= 8192),
   actief boolean NOT NULL DEFAULT true,
+  CONSTRAINT eigen_domein_routes_domein_fk FOREIGN KEY (domein_id, user_id, ruimte) REFERENCES app.eigen_domeinen(id, user_id, ruimte) ON DELETE CASCADE,
   UNIQUE (domein_id, subdomein_ascii, pad_voorvoegsel)
 );
 
@@ -61,8 +77,11 @@ CREATE TABLE IF NOT EXISTS app.eigen_domein_sessie_kaartjes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id text NOT NULL,
   ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch')),
-  domein_id uuid NOT NULL REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE,
-  host_ascii text NOT NULL CHECK (length(host_ascii) BETWEEN 4 AND 253),
+  domein_id uuid NOT NULL,
+  host_ascii text NOT NULL CHECK (
+    length(host_ascii) BETWEEN 4 AND 253
+    AND host_ascii ~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,58}[a-z0-9])$'
+  ),
   kaartje_hash text NOT NULL UNIQUE CHECK (kaartje_hash ~ '^[0-9a-f]{64}$'),
   pkce_challenge text NOT NULL CHECK (pkce_challenge ~ '^[A-Za-z0-9_-]{43}$'),
   state_waarde text NOT NULL CHECK (state_waarde ~ '^[A-Za-z0-9_-]{22,64}$'),
@@ -71,7 +90,8 @@ CREATE TABLE IF NOT EXISTS app.eigen_domein_sessie_kaartjes (
   ua_hash text NOT NULL CHECK (ua_hash ~ '^[0-9a-f]{64}$'),
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
   verloopt_op timestamptz NOT NULL,
-  gebruikt_op timestamptz
+  gebruikt_op timestamptz,
+  CONSTRAINT eigen_domein_sessie_kaartjes_domein_fk FOREIGN KEY (domein_id, user_id, ruimte) REFERENCES app.eigen_domeinen(id, user_id, ruimte) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS eigen_domein_sessie_kaartjes_verloopt_idx
@@ -101,8 +121,14 @@ ON CONFLICT (sleutel) DO NOTHING;
 -- Доповнювальне розширення ключів доступу WebAuthn ідентифікатором довіреної сторони (rp_id) для автономного входу на власному домені.
 ALTER TABLE app.passkeys ADD COLUMN IF NOT EXISTS rp_id text NOT NULL DEFAULT 'tarasevych.com';
 ALTER TABLE app.passkeys DROP CONSTRAINT IF EXISTS passkeys_rp_id_check;
-ALTER TABLE app.passkeys ADD CONSTRAINT passkeys_rp_id_check
-  CHECK (length(rp_id) BETWEEN 4 AND 253 AND rp_id = lower(rp_id));
+ALTER TABLE app.passkeys ADD CONSTRAINT passkeys_rp_id_check CHECK (
+  length(rp_id) BETWEEN 4 AND 253
+  AND rp_id = lower(rp_id)
+  AND (
+    rp_id = 'localhost'
+    OR rp_id ~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,58}[a-z0-9])$'
+  )
+);
 CREATE INDEX IF NOT EXISTS passkeys_user_rpid_idx
   ON app.passkeys (user_id, rp_id);
 

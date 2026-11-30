@@ -31,8 +31,10 @@ const SERVER_SLEUTEL_KANDIDATEN = [
   'TOTP_ENCRYPTION_KEY_V1',
 ] as const;
 
-export const domeinRuimte = (ruimte: unknown): AiRuimte =>
-  ruimte === 'technisch' ? 'technisch' : 'prive';
+export const domeinRuimte = (ruimte: unknown): AiRuimte => {
+  if (ruimte === 'prive' || ruimte === 'technisch') return ruimte;
+  throw new SleutelkluisFout('ONGELDIGE_RUIMTE', 400);
+};
 
 function veiligeAadSleutel(waarde: string, veld: string): string {
   const schoon = String(waarde ?? '').trim();
@@ -85,6 +87,7 @@ export async function verzegelAlleenMetDek(
   klartekst: string,
   aad: string,
 ): Promise<string> {
+  domeinRuimte(lade.ruimte);
   if (!(await isIngeschakeld(lade))) {
     throw new SleutelkluisFout('SLEUTELKLUIS_UIT', 409);
   }
@@ -104,6 +107,7 @@ export async function ontzegelAlleenMetDek(
   envelop: string,
   aad: string,
 ): Promise<string> {
+  domeinRuimte(lade.ruimte);
   if (!isDekEnvelop(envelop)) {
     throw new SleutelkluisFout('ENVELOP_ONGELDIG', 400);
   }

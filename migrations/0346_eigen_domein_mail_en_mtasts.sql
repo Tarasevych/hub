@@ -3,7 +3,7 @@
 
 -- Профіль поштової служби власного домену (налаштування MTA-STS, TLS-RPT, селекторів і ключів DKIM під dek1.).
 CREATE TABLE IF NOT EXISTS app.eigen_domein_mail_profiel (
-  domein_id uuid PRIMARY KEY REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE,
+  domein_id uuid PRIMARY KEY,
   user_id text NOT NULL,
   ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch')),
   modus text NOT NULL DEFAULT 'geen' CHECK (modus IN ('geen', 'externe_dienst', 'eigen_knooppunt_stalwart')),
@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS app.eigen_domein_mail_profiel (
   tls_rpt_rua text NOT NULL DEFAULT '' CHECK (length(tls_rpt_rua) <= 320),
   laatste_dns_diagnose jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(laatste_dns_diagnose) = 'object'),
   gecontroleerd_op timestamptz,
-  bijgewerkt_op timestamptz NOT NULL DEFAULT now()
+  bijgewerkt_op timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT eigen_domein_mail_profiel_domein_fk FOREIGN KEY (domein_id, user_id, ruimte) REFERENCES app.eigen_domeinen(id, user_id, ruimte) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS eigen_domein_mail_profiel_gebruiker_ruimte_idx
@@ -27,16 +28,18 @@ CREATE INDEX IF NOT EXISTS eigen_domein_mail_profiel_gebruiker_ruimte_idx
 -- Облік поштових скриньок, псевдонімів і правил пересилання власного (зокрема кириличного) домену.
 CREATE TABLE IF NOT EXISTS app.eigen_domein_mail_aliassen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  domein_id uuid NOT NULL REFERENCES app.eigen_domeinen(id) ON DELETE CASCADE,
+  domein_id uuid NOT NULL,
   user_id text NOT NULL,
   ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch')),
-  lokaal_deel text NOT NULL CHECK (length(lokaal_deel) BETWEEN 1 AND 64 AND lokaal_deel !~ '[[:space:]@]'),
+  lokaal_deel text NOT NULL CHECK (length(lokaal_deel) BETWEEN 1 AND 64 AND lokaal_deel !~ '[[:space:]@[:cntrl:]]'),
   vereist_smtputf8 boolean NOT NULL DEFAULT false,
   soort text NOT NULL CHECK (soort IN ('postvak', 'alias', 'doorsturen', 'vangnet')),
   doel_adressen jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(doel_adressen) = 'array'),
   externe_regel_ref text NOT NULL DEFAULT '' CHECK (length(externe_regel_ref) <= 200),
   actief boolean NOT NULL DEFAULT true,
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT eigen_domein_mail_aliassen_domein_fk FOREIGN KEY (domein_id, user_id, ruimte) REFERENCES app.eigen_domeinen(id, user_id, ruimte) ON DELETE CASCADE,
+  CONSTRAINT eigen_domein_mail_aliassen_smtputf8_check CHECK (vereist_smtputf8 = true OR octet_length(lokaal_deel) = char_length(lokaal_deel)),
   UNIQUE (domein_id, lokaal_deel)
 );
 
@@ -62,7 +65,9 @@ BEGIN
   ) THEN
     ALTER TABLE app.mail_imap_koppeling
       ADD CONSTRAINT mail_imap_koppeling_eigen_domein_fk
-      FOREIGN KEY (eigen_domein_id) REFERENCES app.eigen_domeinen(id) ON DELETE SET NULL;
+      FOREIGN KEY (eigen_domein_id, user_id, ruimte)
+      REFERENCES app.eigen_domeinen(id, user_id, ruimte)
+      ON DELETE SET NULL (eigen_domein_id);
   END IF;
 END
 $mail_imap_eigen_domein$;
