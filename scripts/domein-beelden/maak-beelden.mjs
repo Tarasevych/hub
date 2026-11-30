@@ -129,6 +129,15 @@ for (const [scene, palet, thema, label] of taken) for (const [w, h] of MATEN) {
     if (licht.id !== 'edd-vrij-veld' || licht.focus !== 'edd-vrij-veld') log.push(`verwijzing lichtte niet het veld op: ${JSON.stringify(licht)}`);
     await p.click(knop); await p.click('.info-kaart .edd-hulp-naar >> nth=1'); await p.waitForSelector('.amv-laag .edd-paneel #edd-gereed.edd-licht', { timeout: 3000 }).catch(() => log.push('verwijzing opende de tab «Зміни» niet met oplichten'));
   }
+  // Довідка в бічній панелі: Esc закриває лише картку, панель лишається; посилання підсвічує готові записи.
+  if (scene === 'hulpzone' && palet === 'maquette') {
+    await p.keyboard.press('Escape'); await p.waitForTimeout(80);
+    const na = await p.evaluate(() => ({ kaart: !!document.querySelector('.info-kaart'), paneel: !!document.querySelector('.amv-laag .edd-paneel') }));
+    if (na.kaart || !na.paneel) log.push(`Esc in het paneel: ${JSON.stringify(na)}`);
+    await p.click('#edd-kop-zone + .info-tip .info-tip-knop'); await p.click('.info-kaart .edd-hulp-naar');
+    await p.waitForSelector('#edd-gereed.edd-licht', { timeout: 3000 }).catch(() => log.push('verwijzing «Готові записи» lichtte niet op'));
+    if (!(await p.$('.amv-laag .edd-paneel'))) log.push('paneel sloot na een verwijzing');
+  }
   if (log.length) fouten.push(`${naam}: ${log.join(' | ')}`);
   await ctx.close();
 }
