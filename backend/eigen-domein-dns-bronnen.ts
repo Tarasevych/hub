@@ -14,7 +14,8 @@ import { NamecheapAanbieder } from './dns-aanbieders/namecheap';
 import { AdmtoolsAanbieder } from './dns-aanbieders/admtools';
 import { NicuaAanbieder, maakNicuaResolver, type NicuaResolver } from './dns-aanbieders/nicua';
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
-import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
+import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek, verzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
+import type { KoppelingBronnen } from './eigen-domein-dns-koppeling';
 import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
 
 const RUIMTES = ['prive', 'technisch'] as const;
@@ -107,5 +108,40 @@ export function pgDnsBronnen(fabriek: AanbiederFabriek = pgKoppelingFabriek()): 
       .map((r): MomentopnameRij => ({ id: String(r.id), bron: String(r.bron), samenvatting: String(r.samenvatting), aangemaaktOp: String(r.op), aantal: Number(r.aantal) }))),
     rateLimit: (sleutel, max, venster) => rateLimit(sleutel, max, venster, { failClosed: true }),
     audit: async (userId, actie, uitslag, details) => { await auditToevoegen({ ownerId: userId, actorId: userId, action: actie, type: 'beveiliging', result: uitslag, details }).catch(() => undefined); },
+  };
+}
+
+/** Справжні джерела для з'єднувача (частина 4.8). · Echte bronnen voor de koppeling. */
+export function pgKoppelingBronnen(fabriek: AanbiederFabriek = pgKoppelingFabriek()): KoppelingBronnen {
+  const dns = pgDnsBronnen(fabriek);
+  return {
+    vlagAan: dns.vlagAan, domein: dns.domein, rateLimit: dns.rateLimit, audit: dns.audit, fabriek,
+    verzegel: (d, id, klartekst) => verzegelAlleenMetDek({ userId: d.userId, ruimte: d.ruimte }, klartekst, domeinDnsKoppelingAad(d.userId, d.ruimte, id)),
+    opslaan: (d, k) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      await q(`UPDATE app.eigen_domein_dns_koppeling SET ingetrokken_op = now(), bijgewerkt_op = now()
+        WHERE id = (SELECT dns_koppeling_id FROM app.eigen_domeinen WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3) AND ingetrokken_op IS NULL`, [d.id, d.userId, d.ruimte]);
+      await q('INSERT INTO app.eigen_domein_dns_koppeling (id, user_id, ruimte, aanbieder, etiket, openbare_config, geheim_envelop) VALUES ($1::uuid, $2, $3, $4, $5, $6::jsonb, $7)',
+        [k.id, d.userId, d.ruimte, k.aanbieder, k.etiket, JSON.stringify(k.openbareConfig), k.geheimEnvelop]);
+      const r = await q('UPDATE app.eigen_domeinen SET dns_koppeling_id = $1::uuid WHERE id = $2::uuid AND user_id = $3 AND ruimte = $4', [k.id, d.id, d.userId, d.ruimte]);
+      if (Number((r as { rowCount?: number }).rowCount ?? 1) !== 1) throw new DnsFout('DOMEIN_ONBEKEND', 404);
+    }),
+    intrekken: (d) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      const r = await q(`UPDATE app.eigen_domein_dns_koppeling SET ingetrokken_op = now(), bijgewerkt_op = now()
+        WHERE id = (SELECT dns_koppeling_id FROM app.eigen_domeinen WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3) AND user_id = $2 AND ruimte = $3 AND ingetrokken_op IS NULL`, [d.id, d.userId, d.ruimte]);
+      await q('UPDATE app.eigen_domeinen SET dns_koppeling_id = NULL WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3', [d.id, d.userId, d.ruimte]);
+      return Number((r as { rowCount?: number }).rowCount ?? 0) > 0;
+    }),
+    stand: (d) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      const r = (await q(`SELECT k.id::text, k.aanbieder, k.etiket, k.openbare_config, k.laatst_goed_op, k.laatste_fout, k.aangemaakt_op
+        FROM app.eigen_domeinen e JOIN app.eigen_domein_dns_koppeling k ON k.id = e.dns_koppeling_id AND k.user_id = e.user_id AND k.ruimte = e.ruimte
+        WHERE e.id = $1::uuid AND e.user_id = $2 AND e.ruimte = $3 AND k.ingetrokken_op IS NULL`, [d.id, d.userId, d.ruimte])).rows[0] as Record<string, unknown> | undefined;
+      if (!r) return null;
+      const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? String(v) : null);
+      return { id: String(r.id), aanbieder: String(r.aanbieder), etiket: String(r.etiket), openbareConfig: (r.openbare_config || {}) as Record<string, unknown>, laatstGoedOp: iso(r.laatst_goed_op), laatsteFout: String(r.laatste_fout || ''), aangemaaktOp: iso(r.aangemaakt_op) || '' };
+    }),
+    controleUitslag: (d, id, goed, code) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      await q(`UPDATE app.eigen_domein_dns_koppeling SET laatst_goed_op = CASE WHEN $4 THEN now() ELSE laatst_goed_op END, laatste_fout = $5, bijgewerkt_op = now()
+        WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3`, [id, d.userId, d.ruimte, goed, code.slice(0, 200)]);
+    }),
   };
 }

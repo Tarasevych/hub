@@ -73,7 +73,8 @@ installeerRuimteKoppen(); /* ruimtes-scheiding (0123): no-store + Vary: Cookie +
 import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
-import { pgDnsBronnen } from './eigen-domein-dns-bronnen';
+import { pgDnsBronnen, pgKoppelingBronnen } from './eigen-domein-dns-bronnen';
+import { eigenDomeinDnsKoppelingRoutes } from './eigen-domein-dns-koppeling'; /* DOMEIN-001 Віха 4, частина 4.8 */
 import { apparatenVergetenVoorGebruiker, journaalTellen, kluisGeslotenVoorGebruiker, sleutelSluitenVoorHouder, sleutelVergrendelenVoorGebruiker } from './sleutelkluis';
 // 0082: gescheiden gegevensruimtes — hier alleen om de bevriezing bij rechtenverlies aan te roepen (de poort zelf zit in de diensten).
 import { rechtenVerloren as ruimteRechtenVerloren } from './ruimte-scheiding';
@@ -890,6 +891,8 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...createEigenDomeinAanmeldenRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,body:ownerBody}),
   /* DOMEIN-001 Віха 4, частина 4.3: DNS власного домену (план, застосування й повернення з сильним підтвердженням, BIND, знімки) і перевірка доменів. */
   ...eigenDomeinDnsRoutes({requireSession:ownerRequireSession as never,sterkeStapOp:sterkeStapOpVereist as never,respond:ownerResponse as never,fail:((m:string,st?:number,extra?:Record<string,unknown>)=>error(m,st,extra as never)) as never,body:ownerBody,bronnen:()=>pgDnsBronnen()}),
+  /* DOMEIN-001 Віха 4, частина 4.8: з'єднувач постачальника DNS (ключ лише в dek1., створення й відкликання з сильним підтвердженням). */
+  ...eigenDomeinDnsKoppelingRoutes({requireSession:ownerRequireSession as never,sterkeStapOp:sterkeStapOpVereist as never,respond:ownerResponse as never,fail:((m:string,st?:number,extra?:Record<string,unknown>)=>error(m,st,extra as never)) as never,body:ownerBody,bronnen:()=>pgKoppelingBronnen()}),
   ...createApiPlatformRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,audit:ownerAudit,body:ownerBody,leesScopesVlagAan:async(u)=>(await flagsBerekenen(u as never,['api-platform-lees-v1']))[0]?.value===true}),
   ...createApiPlatformVaultRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,audit:ownerAudit,body:ownerBody}),
   ...geheimenRoutes({ requireSession: ownerRequireSession as never }),

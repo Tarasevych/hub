@@ -52,7 +52,7 @@ const ok = (data: Record<string, unknown>): DnsAntwoord => ({ status: 200, data 
 const fout = (status: number, code: string, extra: Record<string, unknown> = {}): DnsAntwoord => ({ status, data: { error: code, ...extra } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Ctx = { userId: string; body: Record<string, unknown> };
+export type Ctx = { userId: string; body: Record<string, unknown> };
 
 async function grens(b: DnsBronnen, soort: keyof typeof DNS_GRENZEN, userId: string): Promise<DnsAntwoord | null> {
   const [max, venster] = DNS_GRENZEN[soort];
@@ -60,7 +60,7 @@ async function grens(b: DnsBronnen, soort: keyof typeof DNS_GRENZEN, userId: str
   return r.ok ? null : fout(429, 'RATE_LIMITED', { retryAfter: r.retryAfter ?? venster });
 }
 
-async function laadDomein(b: DnsBronnen, c: Ctx): Promise<DomeinRij | DnsAntwoord> {
+export async function laadDomein(b: Pick<DnsBronnen, 'domein'>, c: Ctx): Promise<DomeinRij | DnsAntwoord> {
   const id = String(c.body.domeinId ?? '');
   if (!UUID.test(id)) return fout(400, 'DOMEIN_ID_ONGELDIG');
   const d = await b.domein(c.userId, id);
@@ -90,7 +90,7 @@ const planUit = (zone: string, p: DnsWijzigingPlan, handmatig: boolean) => ({
   handmatig, ...(handmatig ? { kaarten: kopieerKaarten(zone, p) } : {}),
 });
 
-async function veilig(run: () => Promise<DnsAntwoord>): Promise<DnsAntwoord> {
+export async function veilig(run: () => Promise<DnsAntwoord>): Promise<DnsAntwoord> {
   try { return await run(); }
   catch (e) {
     if (e instanceof DnsFout) return fout(e.status, e.code);
@@ -178,7 +178,7 @@ export function maakDnsDienst(b: DnsBronnen) {
 }
 
 // ------------------------------------------------------------------------------------------- маршрути · routes
-type Auth = { user: { id: string; status?: string; role?: string }; service?: string; session?: { scope?: string; eigenDomeinId?: string } | null } | { errorCode: string };
+export type Auth = { user: { id: string; status?: string; role?: string }; service?: string; session?: { scope?: string; eigenDomeinId?: string } | null } | { errorCode: string };
 export type DnsRouteDeps = {
   requireSession: (event: Record<string, unknown>, body: unknown) => Promise<Auth>;
   sterkeStapOp: (ctx: unknown, auth: never) => Promise<unknown | null>;
