@@ -29,6 +29,7 @@ import {ruimtesVernieuwen} from './tech/ruimtes/ruimtes-opslag';
 const UnifiedServiceApp = lazyZoek(() => import('./VerenigdDienstApp'));
 import CodewoordPoort from './geheim/CodewoordPoort';
 import TweedeFactorPoort from './geheim/TweedeFactorPoort'; /* IDENTITEIT-015 */
+import EigenDomeinOverdracht from './domeinen/EigenDomeinOverdracht'; /* DOMEIN-001 Віха 3, частина 3.4 */
 import GeheimInvoer from './geheim/GeheimInvoer';
 import OwnerIdentityAuthorize from './EigenaarIdentiteitAutoriseer';
 import OwnerIdentityCallback from './EigenaarIdentiteitTerug';
@@ -268,5 +269,5 @@ function HubApp({active=true}:{active?:boolean}) {
   </>);
 }
 function CanonicalRoutedApp(){const[route,setRoute]=useState(resolveCanonicalRoute);useEffect(()=>installVisibleLinkPrefetch(),[]);useEffect(()=>{const sync=()=>setRoute(resolveCanonicalRoute());window.addEventListener('popstate',sync);window.addEventListener('pageshow',sync);return()=>{window.removeEventListener('popstate',sync);window.removeEventListener('pageshow',sync)}},[]);return route.service==='hub'?<HubApp active/>:<Suspense fallback={null}><UnifiedServiceApp active/></Suspense>}
-function App(){const query=new URLSearchParams(location.search);const host=location.hostname.toLowerCase();const callbackState=query.get('state')||'';const knownGoogleState=/^(?:v2|mailg\.v1|mailm\.v1|cloudg\.v1|gsuite\.v2)\./.test(callbackState);const googleReturn=host==='id.tarasevych.com'&&knownGoogleState&&(query.has('code')||query.has('error'));const customCallback=googleReturn;if(customCallback)markeerOauthTerug();/* IDENTITEIT-015: фонові запити чекають наступної сторінки */const customAuthorize=host==='id.tarasevych.com'&&query.get('tab')==='authorize';const content=customCallback?<OwnerIdentityCallback/>:customAuthorize?<OwnerIdentityAuthorize lang={query.get('lang')==='nl'?'nl':'uk'}/>:<CanonicalRoutedApp/>;return <>{content}<CodewoordPoort /><TweedeFactorPoort /></>}
+function App(){const query=new URLSearchParams(location.search);const host=location.hostname.toLowerCase();const callbackState=query.get('state')||'';const knownGoogleState=/^(?:v2|mailg\.v1|mailm\.v1|cloudg\.v1|gsuite\.v2)\./.test(callbackState);const googleReturn=host==='id.tarasevych.com'&&knownGoogleState&&(query.has('code')||query.has('error'));const customCallback=googleReturn;if(customCallback)markeerOauthTerug();/* IDENTITEIT-015: фонові запити чекають наступної сторінки */const customAuthorize=host==='id.tarasevych.com'&&query.get('tab')==='authorize';const content=customCallback?<OwnerIdentityCallback/>:customAuthorize?<OwnerIdentityAuthorize lang={query.get('lang')==='nl'?'nl':'uk'}/>:<CanonicalRoutedApp/>;return <>{content}<CodewoordPoort /><TweedeFactorPoort /><EigenDomeinOverdracht /></>}
 export default App;

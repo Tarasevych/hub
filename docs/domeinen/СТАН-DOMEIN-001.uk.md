@@ -108,7 +108,7 @@
 | 3.1 Чисте ядро входу: PKCE, підписаний реп'яшок `__Host-tsv_domein_pkce`, одноразовий квиток, реп'яшок `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | готово, 43/43 |
 | 3.2 Квиток на `id.tarasevych.com`, обмін на власному домені, сеанс зі спільним `grantId`, шлях 404/421 у `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | готово за прапорцем, 48/48 |
 | 3.3 Прямий ключ доступу для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` | `backend/eigen-domein-sleutel.ts`, `server/start.ts`, `tests/eenheid/domein-001-sleutel.test.ts` | серверна частина готова за прапорцем, 32/32; клієнтська частина — разом із застосунком на власному домені |
-| 3.4 Підтвердження входу на `id.tarasevych.com/toegang?domein_overdracht=…` | клієнтський код `src/` | ще не почато |
+| 3.4 Підтвердження входу на `id.tarasevych.com/toegang?domein_overdracht=…` | `src/domeinen/eigen-domein-overdracht.ts`, `src/domeinen/EigenDomeinOverdracht.tsx`, `src/App.tsx`, `tests/eenheid/domein-001-overdracht.test.ts` | готово, 24/24; у справжньому браузері не перевірено |
 
 - Виправлено план: у розділах 3 і 8.2 обох файлів плану мітку «пошта» тепер записано правильно — `xn--80a1acn3a`.
 
@@ -145,10 +145,18 @@
 - Перевірено: `domein-001-sleutel.test.ts` — 32/32 зі справжніми підписами WebAuthn (ES256 і Ed25519 з `tests/eenheid/hulp/nep-toegangssleutel.ts`), зокрема відмова для `rpId tarasevych.com`, чужої `origin`, чужого сеансу, повторного виклику, лічильника назад, чужого `userHandle`; на тимчасовій базі — одночасне погашення виклику, `rp_id`, межа 10 ключів. `domein-001-aanmelden-wissel.test.ts` тепер 50/50 (читання тіла `POST` у `server/start.ts`).
 - Не зроблено: клієнтська частина (кнопка «Додати прямий ключ доступу для цього домену», `navigator.credentials.create/get`, запечатування DEK у `src/platform/sleutelkluis-client.ts`) — бо застосунок ще не віддається на власному домені. Конверт створюється лише для простору `prive`. Наявні сторінки `tarasevych.com` («Способи входу», відкриття сховища) показують ключі власного домену в загальному списку й рахують їх у загальну межу 10 ключів; фільтр за `rp_id` там ще не додано.
 
+### 4А.4. Частина 3.4 — що зроблено й перевірено
+
+- `src/domeinen/eigen-domein-overdracht.ts` (чисте ядро): читає `domein_overdracht`, `state`, `challenge` з адреси лише на `id.tarasevych.com`; домен проходить ту саму перевірку `canoniekDomein`, що й на сервері (системні домени, IP-адреси й змішане письмо відхиляються). Параметри зберігаються в `sessionStorage` цієї вкладки на 10 хв, щоб не загубитися, якщо людині спершу треба увійти на `id.tarasevych.com`.
+- `src/domeinen/EigenDomeinOverdracht.tsx`: модальне вікно «Вхід на власному домені» з назвою домену в Unicode (і Punycode поруч, якщо вони різні), застереженням «Підтверджуйте лише тоді, коли самі щойно натиснули «Увійти» на цьому домені» і кнопками «Увійти» / «Скасувати». Лише після «Увійти» надсилається `POST /api/owner/domeinen/aanmelden/kaartje`; перехід дозволено лише на `https://<той самий хост>/api/owner/domeinen/aanmelden/wissel` без порту. Помилки 401/410, 403, 404 (прапорець вимкнено), 429 мають зрозумілі тексти uk/nl.
+- `src/App.tsx`: вікно додано поруч із `CodewoordPoort` і `TweedeFactorPoort`; без параметра `domein_overdracht` воно нічого не показує.
+- Перевірено: `domein-001-overdracht.test.ts` — 24/24 (адреса з `idOverdrachtUrl` і `wisselUrl` сервера туди й назад, відмови для підміни хоста, `http:`, іншого шляху, порту, `javascript:`, підробленого сховища). Повне `npm run build` (усі сторожі, `vite build`, `tech-bundels-controle`, серверний пакунок) — гаразд. 20 наявних випробувань, що читають `src/App.tsx`: ті, що не проходять, так само не проходять на `019c3db1`.
+- Не перевірено: справжній браузер (відкриття вікна після входу на `id.tarasevych.com`, перехід на власний домен).
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: частини 3.1, 3.2 і серверна частина 3.3 завершені й надіслані на GitHub.
-- Наступний крок: частина 3.4 — сторінка підтвердження на `id.tarasevych.com/toegang?domein_overdracht=…` (запит `POST /api/owner/domeinen/aanmelden/kaartje` і перехід на адресу `wissel`).
-- Після неї: віддавати застосунок на власному домені (CSP, `Origin`, сеанс `__Secure-tsv_eigen_sessie` у `ownerRequireAnchor`), клієнтська частина ключа доступу 3.3, фільтр `rp_id` на сторінках `tarasevych.com`.
+- Зупинились: Віха 3 у межах цього доручення завершена: частини 3.1, 3.2, серверна частина 3.3 і 3.4 надіслані на GitHub, усе за прапорцем `eigen-domeinen-v1` (вимкнено).
+- Наступний крок: віддавати застосунок на власному домені (CSP, `Origin`, сеанс `__Secure-tsv_eigen_sessie` у `ownerRequireAnchor`), щоб відомі шляхи давали сторінку замість 421; кнопка «Увійти» на власному домені веде на `GET /api/owner/domeinen/aanmelden/start`.
+- Після нього: клієнтська частина ключа доступу 3.3, фільтр `rp_id` на сторінках `tarasevych.com`, перевірка всього входу в справжньому браузері на тестовій машині.
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.

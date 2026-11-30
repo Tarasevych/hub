@@ -108,7 +108,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | 3.1 Zuivere aanmeldkern: PKCE, ondertekende cookie `__Host-tsv_domein_pkce`, eenmalig kaartje, cookie `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | klaar, 43/43 |
 | 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | klaar achter de vlag, 48/48 |
 | 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts`, `server/start.ts`, `tests/eenheid/domein-001-sleutel.test.ts` | serverdeel klaar achter de vlag, 32/32; clientdeel — samen met de app op het eigen domein |
-| 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | clientcode `src/` | nog niet begonnen |
+| 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | `src/domeinen/eigen-domein-overdracht.ts`, `src/domeinen/EigenDomeinOverdracht.tsx`, `src/App.tsx`, `tests/eenheid/domein-001-overdracht.test.ts` | klaar, 24/24; niet in een echte browser gecontroleerd |
 
 - Plan verbeterd: in paragraaf 3 en 8.2 van beide planbestanden staat het label «пошта» nu juist als `xn--80a1acn3a`.
 
@@ -145,10 +145,18 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `domein-001-sleutel.test.ts` — 32/32 met echte WebAuthn-handtekeningen (ES256 en Ed25519 uit `tests/eenheid/hulp/nep-toegangssleutel.ts`), onder meer weigering voor `rpId tarasevych.com`, een vreemde `origin`, een vreemde sessie, een herhaalde uitdaging, een teruglopende teller, een vreemde `userHandle`; op een tijdelijke database — gelijktijdig innemen van een uitdaging, `rp_id`, grens van 10 sleutels. `domein-001-aanmelden-wissel.test.ts` nu 50/50 (lezen van de `POST`-body in `server/start.ts`).
 - Niet gedaan: het clientdeel (knop «Directe passkey voor dit domein toevoegen», `navigator.credentials.create/get`, verzegelen van de DEK in `src/platform/sleutelkluis-client.ts`) — omdat de app nog niet op het eigen domein geleverd wordt. De envelop wordt alleen voor de ruimte `prive` gemaakt. Bestaande pagina's op `tarasevych.com` («Aanmeldmethoden», kluis openen) tonen sleutels van het eigen domein in de gewone lijst en tellen ze mee in de gewone grens van 10 sleutels; een filter op `rp_id` is daar nog niet toegevoegd.
 
+### 4A.4. Deel 3.4 — wat gedaan en gecontroleerd is
+
+- `src/domeinen/eigen-domein-overdracht.ts` (zuivere kern): leest `domein_overdracht`, `state`, `challenge` uit het adres, alleen op `id.tarasevych.com`; het domein gaat door dezelfde controle `canoniekDomein` als op de server (systeemdomeinen, IP-adressen en gemengd schrift worden geweigerd). De parameters blijven 10 min in `sessionStorage` van deze tab, zodat ze niet verloren gaan als men zich eerst op `id.tarasevych.com` moet aanmelden.
+- `src/domeinen/EigenDomeinOverdracht.tsx`: modaal venster «Aanmelden op eigen domein» met de domeinnaam in Unicode (en Punycode ernaast als die verschilt), de waarschuwing «Bevestig alleen als u zelf net op «Aanmelden» op dit domein hebt geklikt» en de knoppen «Aanmelden» / «Annuleren». Pas na «Aanmelden» gaat `POST /api/owner/domeinen/aanmelden/kaartje`; de overgang is alleen toegestaan naar `https://<dezelfde host>/api/owner/domeinen/aanmelden/wissel` zonder poort. Fouten 401/410, 403, 404 (vlag uit), 429 hebben begrijpelijke teksten in uk/nl.
+- `src/App.tsx`: het venster staat naast `CodewoordPoort` en `TweedeFactorPoort`; zonder de parameter `domein_overdracht` toont het niets.
+- Gecontroleerd: `domein-001-overdracht.test.ts` — 24/24 (adres van `idOverdrachtUrl` en `wisselUrl` van de server heen en terug, weigering bij vervangen host, `http:`, ander pad, poort, `javascript:`, vervalste opslag). Volledige `npm run build` (alle wachters, `vite build`, `tech-bundels-controle`, serverbundel) — in orde. 20 bestaande tests die `src/App.tsx` lezen: wie faalt, faalt net zo op `019c3db1`.
+- Niet gecontroleerd: een echte browser (venster na aanmelding op `id.tarasevych.com`, overgang naar het eigen domein).
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 3.1, 3.2 en het serverdeel van 3.3 zijn af en staan op GitHub.
-- Volgende stap: deel 3.4 — bevestigingspagina op `id.tarasevych.com/toegang?domein_overdracht=…` (verzoek `POST /api/owner/domeinen/aanmelden/kaartje` en overgang naar het `wissel`-adres).
-- Daarna: de app op het eigen domein leveren (CSP, `Origin`, sessie `__Secure-tsv_eigen_sessie` in `ownerRequireAnchor`), clientdeel van de passkey uit 3.3, filter op `rp_id` op de pagina's van `tarasevych.com`.
+- Gebleven: mijlpaal 3 is binnen deze opdracht af: delen 3.1, 3.2, het serverdeel van 3.3 en 3.4 staan op GitHub, alles achter de vlag `eigen-domeinen-v1` (uit).
+- Volgende stap: de app op het eigen domein leveren (CSP, `Origin`, sessie `__Secure-tsv_eigen_sessie` in `ownerRequireAnchor`), zodat bekende paden een pagina geven in plaats van 421; de knop «Aanmelden» op het eigen domein leidt naar `GET /api/owner/domeinen/aanmelden/start`.
+- Daarna: clientdeel van de passkey uit 3.3, filter op `rp_id` op de pagina's van `tarasevych.com`, controle van de hele aanmelding in een echte browser op een testmachine.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.
