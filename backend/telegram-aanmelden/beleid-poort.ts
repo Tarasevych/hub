@@ -85,7 +85,7 @@ export async function beschikbaarVoor(userId: string, rol?: string): Promise<Set
   // Te veel foute codes of een code in de chat gezien: Telegram-bevestiging staat uit tot een aanmelding met toegangssleutel (punt F).
   const telegramGesloten = !!c && c.uitgeschakeld && (c.reden === 'te-veel-pogingen' || c.reden === 'in-chat-gezien' || c.reden === 'alarm');
   if (inst.aan && Number(tg?.n || 0) > 0 && telegramWerkt && !telegramGesloten) uit.add('telegram');
-  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1', [userId]).catch(() => [{ n: 0 }]);
+  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId]).catch(() => [{ n: 0 }]);
   if (Number(pk?.n || 0) > 0) uit.add('passkey');
   if (c && !c.uitgeschakeld && (!c.pauze_tot || new Date(c.pauze_tot).getTime() < Date.now())) uit.add('code');
   return uit;

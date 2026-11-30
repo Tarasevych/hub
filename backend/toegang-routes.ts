@@ -24,7 +24,7 @@ const fout = (code: string, status = 400, retryAfter?: number): never => { throw
 async function stand(userId: string, fp: string) {
   if (!/^[0-9a-f]{64}$/.test(fp)) return null;
   const [b, lopend, rij] = await Promise.all([leesSleutels(), intrekkenLopend(fp),
-    alsGebruiker(userId, async (q) => (await q('SELECT id, naam FROM app.passkeys WHERE user_id = $1 AND vingerafdruk = $2', [userId, fp])).rows[0] as { id: string; naam: string } | undefined)]);
+    alsGebruiker(userId, async (q) => (await q('SELECT id, naam FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\' AND vingerafdruk = $2', [userId, fp])).rows[0] as { id: string; naam: string } | undefined)]);
   const inRoot = b.sleutels.some((s) => s.vingerafdruk === fp);
   return { recht: lopend ? 'wordt-ingetrokken' : inRoot ? 'kan-goedkeuren' : 'ingetrokken', passkeyAanwezig: !!rij, passkeyId: rij ? String(rij.id) : null, sshOpdracht: sshOpdracht(fp) };
 }
@@ -47,7 +47,7 @@ export async function wijzigingTerugdraaien(auth: SessionOk, id: unknown) {
   const nu = await stand(auth.user.id, fp);
   if (geannuleerd || nu?.recht === 'kan-goedkeuren') uitkomst.recht = 'behouden';
   else if (fp && nu?.passkeyAanwezig) {
-    const p = await alsGebruiker(auth.user.id, async (q) => (await q('SELECT credential_id, alg, jwk, naam, aaguid FROM app.passkeys WHERE user_id = $1 AND vingerafdruk = $2', [auth.user.id, fp])).rows[0]);
+    const p = await alsGebruiker(auth.user.id, async (q) => (await q('SELECT credential_id, alg, jwk, naam, aaguid FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\' AND vingerafdruk = $2', [auth.user.id, fp])).rows[0]);
     try {
       if (p) await aanmeldingSchrijven({ id: auth.user.id, email: auth.user.email }, { credentialId: p.credential_id, alg: p.alg, jwk: p.jwk, label: p.naam, aaguid: p.aaguid });
       uitkomst.recht = 'ssh-nodig'; uitkomst.sshOpdracht = sshOpdracht(fp);
