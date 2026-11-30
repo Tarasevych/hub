@@ -167,7 +167,7 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
         <InfoTip label={t('Як вписувати', 'Hoe invullen')} kaart={t('Як змінити записи', 'Zo wijzigt u records')} sluitLabel={t('Закрити', 'Sluiten')}>
           <Stappen stappen={[
             { icoon: 'kopie', tekst: variabelen.ipv4 || variabelen.cnameDoel
-              ? t(`Візьміть готовий запис: адреса нашого сервера ${variabelen.ipv4 || '—'}${variabelen.cnameDoel ? `, ціль CNAME ${variabelen.cnameDoel}` : ''}.`, `Neem een kant-en-klaar record: adres van onze server ${variabelen.ipv4 || '—'}${variabelen.cnameDoel ? `, CNAME-doel ${variabelen.cnameDoel}` : ''}.`)
+              ? t(`Візьміть готовий запис: адреса нашого сервера «${variabelen.ipv4 || '—'}»${variabelen.cnameDoel ? `, ціль CNAME «${variabelen.cnameDoel}»` : ''} — уже підставлені.`, `Neem een kant-en-klaar record: adres van onze server «${variabelen.ipv4 || '—'}»${variabelen.cnameDoel ? `, CNAME-doel «${variabelen.cnameDoel}»` : ''} — al ingevuld.`)
               : t('Готових записів немає: сервер не знає своєї адреси (EIGEN_DOMEINEN_DOEL_IPV4).', 'Geen kant-en-klare records: de server kent zijn adres niet (EIGEN_DOMEINEN_DOEL_IPV4).'),
               naar: { veld: 'edd-gereed', label: t('Готові записи', 'Kant-en-klare records') } },
             { icoon: 'dns', tekst: <>{t('Або впишіть самі, один на рядок: ', 'Of typ zelf, één per regel: ')}<code>@ A 192.0.2.10</code>{t('. «@» — сам домен, «ttl=300» у кінці — TTL.', '. «@» is het domein zelf, «ttl=300» aan het eind de TTL.')}</>,

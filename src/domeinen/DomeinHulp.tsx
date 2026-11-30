@@ -55,7 +55,7 @@ export function Stappen({ stappen, tip }: { stappen: Stap[]; tip?: ReactNode }) 
           </li>
         ))}
       </ol>
-      {tip ? <p className='edd-hulp-tip'><Teken naam='vink' maat={14} />{tip}</p> : null}
+      {tip ? <p className='edd-hulp-tip'><Teken naam='vink' maat={14} /><span>{tip}</span></p> : null}
     </div>
   );
 }

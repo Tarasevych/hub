@@ -34,7 +34,7 @@ button.info-tip-knop.info-tip-knop:hover,.info-tip[data-open] button.info-tip-kn
 
 /* DOMEIN-001 (30.11.2026), deel 4.10: rijke kaart van InfoTip (prop `kaart`). Alleen thematokens. Breed: zwevende kaart bij de knop;
    smal (≤700 px): onderblad met donkere achtergrond (--overlay), afgeronde bovenhoeken en een greep. */
-.info-kaart{display:flex;flex-direction:column;padding:0;width:min(380px,calc(100vw - 24px));max-width:none;overflow:hidden;z-index:1200;border-radius:14px}
+.info-kaart{box-sizing:border-box;display:flex;flex-direction:column;padding:0;width:min(380px,calc(100vw - 24px));max-width:none;overflow:hidden;z-index:1200;border-radius:14px}
 .info-kaart-kop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line);font-size:.92rem}
 .info-kaart-kop strong{flex:1;min-width:0;font-weight:650;line-height:1.3}
 .info-kaart-teken{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-soft,var(--surface2));color:var(--accent)}
