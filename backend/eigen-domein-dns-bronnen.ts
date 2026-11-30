@@ -7,6 +7,8 @@ import { DesecAanbieder } from './dns-aanbieders/desec';
 import { CloudflareAanbieder } from './dns-aanbieders/cloudflare';
 import { HetznerAanbieder } from './dns-aanbieders/hetzner';
 import { DigitaloceanAanbieder } from './dns-aanbieders/digitalocean';
+import { PorkbunAanbieder } from './dns-aanbieders/porkbun';
+import { TransipAanbieder } from './dns-aanbieders/transip';
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
 import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
 import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
@@ -24,8 +26,8 @@ export const geenKoppelingen: AanbiederFabriek = async (d) => {
 export type KoppelingRij = { id: string; aanbieder: string; openbareConfig: Record<string, unknown>; geheimEnvelop: string; ingetrokken: boolean };
 export type KoppelingDeps = { lees: (d: DomeinRij) => Promise<KoppelingRij | null>; ontzegel: (d: DomeinRij, k: KoppelingRij) => Promise<string>; fetcher?: DnsFetch };
 
-/** Перехідники, що вже є: deSEC, Cloudflare, Hetzner, DigitalOcean; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
-export const ADAPTERS_KLAAR = ['desec', 'cloudflare', 'hetzner', 'digitalocean'] as const;
+/** Перехідники, що вже є: deSEC, Cloudflare, Hetzner, DigitalOcean, Porkbun, TransIP; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
+export const ADAPTERS_KLAAR = ['desec', 'cloudflare', 'hetzner', 'digitalocean', 'porkbun', 'transip'] as const;
 
 /**
  * Перехідник за з'єднувачем домену. Ключ розпечатується лише конвертом `dek1.` особистого ключа даних (закрите сховище — 423)
@@ -39,7 +41,11 @@ export function koppelingFabriek(deps: KoppelingDeps): AanbiederFabriek {
     if (!(ADAPTERS_KLAAR as readonly string[]).includes(k.aanbieder)) throw new DnsFout('DNS_AANBIEDER_NIET_BESCHIKBAAR', 501);
     const geheim = await deps.ontzegel(d, k);
     let token = geheim;
-    try { const j = JSON.parse(geheim) as { token?: unknown }; if (j && typeof j.token === 'string') token = j.token; } catch { /* gewone tekst */ }
+    let j: Record<string, unknown> = {};
+    try { const p = JSON.parse(geheim) as unknown; if (p && typeof p === 'object') j = p as Record<string, unknown>; if (typeof j.token === 'string') token = j.token; } catch { /* gewone tekst */ }
+    const veld = (n: string) => (typeof j[n] === 'string' ? (j[n] as string) : '');
+    if (k.aanbieder === 'porkbun') return new PorkbunAanbieder(veld('apikey'), veld('secretapikey'), deps.fetcher);
+    if (k.aanbieder === 'transip') return new TransipAanbieder(veld('login'), veld('privateKey'), deps.fetcher);
     if (k.aanbieder === 'desec') return new DesecAanbieder(token, deps.fetcher);
     if (k.aanbieder === 'hetzner') return new HetznerAanbieder(token, deps.fetcher);
     if (k.aanbieder === 'digitalocean') return new DigitaloceanAanbieder(token, deps.fetcher);

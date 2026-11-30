@@ -194,6 +194,7 @@
 | 4.3б Перехідники `desec` і `cloudflare`, ключі лише з конверта `dek1.` | `backend/dns-aanbieders/desec.ts`, `backend/dns-aanbieders/cloudflare.ts`, `backend/dns-aanbieders/http.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/eigen-domein-dns.ts`, `tests/eenheid/domein-001-dns-desec-cloudflare.test.ts` | готово за прапорцем, 46/46; справжніх звернень до постачальників не було |
 | 4.3в Знаки постачальників DNS у `src/merk/` | `scripts/merk-officieel-maken.mjs`, `src/merk/officieel/{namecheap,porkbun}.svg`, `src/merk/officieel/HERKOMST.json`, `src/merk/merk-officieel.ts`, `src/merk/officieel-sleutels.ts`, `src/merk/merk-galerij.ts`, `shared/dns-aanbieders-merk.ts`, `tests/eenheid/domein-001-dns-merk.test.ts` | 6 із 10 зі справжнім знаком, 30/30; 4 — відкрите рішення |
 | 4.4 Перехідники `hetzner` і `digitalocean` | `backend/dns-aanbieders/hetzner.ts`, `backend/dns-aanbieders/digitalocean.ts`, `backend/dns-aanbieders/desec.ts`, `backend/eigen-domein-dns-bronnen.ts`, `tests/eenheid/domein-001-dns-hetzner-digitalocean.test.ts` | 45/45, без справжніх звернень |
+| 4.5 Перехідники `porkbun` і `transip` | `backend/dns-aanbieders/porkbun.ts`, `backend/dns-aanbieders/transip.ts`, `backend/eigen-domein-dns-bronnen.ts`, `tests/eenheid/domein-001-dns-porkbun-transip.test.ts` | 42/42, без справжніх звернень |
 
 ### 4Б.1. Частина 4.1 — єдиний порт DNS і ручний режим `BIND`
 
@@ -262,10 +263,16 @@
 - Форми відповідей — з публічної документації й відкритих клієнтських бібліотек (лише читання), знеособлені; звернень до Hetzner і DigitalOcean не було.
 - Перевірено: `domein-001-dns-hetzner-digitalocean.test.ts` — 45/45; також `dns-desec-cloudflare` 46/46, `dns-poort` 60/60, `dns-routes` 38/38, `dns-merk` 30/30; охоронці, `tsc` і ORCH — гаразд.
 
+### 4Б.7. Частина 4.5 — перехідники Porkbun і TransIP
+- Porkbun (`backend/dns-aanbieders/porkbun.ts`): `https://api.porkbun.com/api/json/v3`, ключі `apikey` і `secretapikey` лише в тілі POST (не в адресі й не в заголовках). `dns/retrieve/<домен>` — усі записи (повні імена, TTL текстом, `prio`); `dns/create/<домен>` — один запис із відносним ім'ям; `dns/delete/<домен>/<id>`. Найменший TTL — 600. Відповідь `status: "ERROR"` — `DNS_AANBIEDER_FOUT` без тіла й без ключів. Без `id` нічого не видаляється.
+- TransIP (`backend/dns-aanbieders/transip.ts`): вхід `POST /v6/auth` з тілом {login, nonce, read_only, expiration_time, label, global_key} і заголовком `Signature` — підпис цього тіла RSA-SHA512 приватним ключем (base64). Отриманий токен «Bearer» — лише в пам'яті й один на весь конвеєр. Приватний ключ розпечатується з `dek1.` і нікуди не надсилається (тест перевіряє всі звернення). Читання `GET /v6/domains/<домен>/dns`; додавання — `POST` одного `dnsEntry`; видалення — `DELETE` з точною прочитаною формою запису. TTL (`expire`) — лише зі списку TransIP (60, 300, 3600, 14400, 28800, 57600, 86400). Цілі з відносними іменами й «@» читаються правильно.
+- Секрет з'єднувача — JSON: для Porkbun {apikey, secretapikey}, для TransIP {login, privateKey}; інші — {token} або сам токен. Ключ RSA у тесті створюється на місці, справжніх ключів у сховищі немає.
+- Перевірено: `domein-001-dns-porkbun-transip.test.ts` — 42/42; також `dns-desec-cloudflare` 46/46, `dns-hetzner-digitalocean` 45/45, `dns-poort` 60/60, `dns-routes` 38/38; охоронці, `tsc` і ORCH — гаразд.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: Віха 3 завершена (3.1–3.6); з Віхи 4 надіслано 4.1, 4.2, 4.3а (межа знімків, маршрути DNS і `beschikbaarheid`), 4.3б (`desec`, `cloudflare`), 4.3в (знаки постачальників DNS, 6 із 10) і 4.4 (`hetzner`, `digitalocean`). Усе за прапорцем `eigen-domeinen-v1` (вимкнено).
-- Наступний крок: Віха 4, частина 4.5 — перехідники `porkbun` і `transip` на знеособлених формах відповідей; далі `ovh`, `namecheap`, `admtools`, `nicua`; маршрут створення з'єднувача з ключем у `dek1.`; рішення власника щодо знаків TransIP, deSEC, NIC.UA, adm.tools.
+- Зупинились: Віха 3 завершена (3.1–3.6); з Віхи 4 надіслано 4.1, 4.2, 4.3а–в, 4.4 (`hetzner`, `digitalocean`) і 4.5 (`porkbun`, `transip`). Усе за прапорцем `eigen-domeinen-v1` (вимкнено). Відкрите рішення власника: знаки TransIP, deSEC, NIC.UA, adm.tools — поки лише назва.
+- Наступний крок: Віха 4, частина 4.6 — перехідники `ovh` і `namecheap`; далі `admtools` і `nicua`; маршрут створення з'єднувача з ключем у `dek1.`; повне `npm run build` і широке порівняння тестів.
 - Відкрите рішення для Віхи 3: як безпечно підтвердити видачу `DEK` для конверта прямого ключа на власному домені (див. 4А.6); перевірка всього входу в справжньому браузері на тестовій машині.
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.
