@@ -46,7 +46,15 @@
     "backend/domein-ai-voorstel.ts",
     "backend/dns-aanbieders/",
     "backend/domein-mail-aanbieders/",
-    "src/domeinen/"
+    "src/domeinen/",
+    "migrations/0343_eigen_domeinen_vlag.sql",
+    "migrations/0344_eigen_domeinen_kern_en_routes.sql",
+    "migrations/0345_eigen_domein_dns_aanbieders.sql",
+    "migrations/0346_eigen_domein_mail_en_mtasts.sql",
+    "migrations/rechten.sql",
+    "shared/vlaggen.ts",
+    "shared/sleutelkluis.ts",
+    "backend/eigen-domeinen-sleutelkluis.ts"
   ],
   "werk": [
     {
@@ -55,7 +63,7 @@
       "agent": "antigravity",
       "model": "Gemini 3.1 Pro (Google Antigravity)",
       "datum": "2026-11-30",
-      "uk": "Проведено повну розвідку кодової бази, узгоджено з власником усі 8 архітектурних рішень під час покрокового опитування та збережено двомовний технічний план DOMEIN-001 на GitHub для перегляду й затвердження власником до початку змін коду."
+      "uk": "Узгоджено й затверджено власником двомовний технічний план DOMEIN-001 (8 архітектурних рішень) та виконано Віху 1: створено повторостійкі міграції 0343–0346, оновлено rechten.sql, словник прапорців vlaggen.ts, реєстр sleutelkluis.ts і криптографічний модуль eigen-domeinen-sleutelkluis.ts з подвійною перевіркою на PostgreSQL 18."
     }
   ],
   "mogelijkheden": [
@@ -117,7 +125,7 @@
   ],
   "open": [
     {
-      "uk": "Очікується перегляд і затвердження двомовного технічного плану власником у чернетці запиту на злиття перед початком реалізації вихідного коду та міграцій 0343–0346."
+      "uk": "Віху 1 (міграції 0343–0346, rechten.sql, прапорець eigen-domeinen-v1 та Sleutelkluis) завершено й перевірено на PostgreSQL 18; триває послідовне втілення Віх 2–7 за затвердженим власником планом із проміжним збереженням кожного етапу на GitHub."
     }
   ],
   "bijgewerkt": "2026-11-30"

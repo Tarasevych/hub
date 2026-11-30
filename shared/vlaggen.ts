@@ -483,6 +483,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Типово увімкнено для чистого візуального сприйняття сповіщень і прозорого контролю доставки (зокрема автоматично заархівованих за правилами фільтрів).', 'Standaard ingeschakeld voor een rustig meldingsbeeld en inzicht in aflevering en lezing (ook bij automatisch gearchiveerde meldingen).'],
     gevolg: ['Вимкнення повертає розгорнутий картковий вигляд без видалення вже збережених у базі даних міток доставки й прочитання.', 'Uitschakelen herstelt de uitgeklapte kaartweergave zonder eerder opgeslagen aflever- en leestijdstippen te wissen.'],
   },
+  'eigen-domeinen-v1': {
+    naam: ['Власні латинські та кириличні домени, мовні шляхи, пошта й постачальники DNS', 'Eigen Latijnse en cyrillische domeinen, taalpaden, e-mail en DNS-aanbieders'],
+    wat: ['Дозволяє прив’язувати власні латинські та кириличні домени користувачів з випуском сертифікатів за запитом після підтвердження DNS TXT, налаштовувати піддомени й мовні шляхи сторінок, входити через PKCE або прямий ключ доступу домену, підключати пошту зі своїм доменом і керувати 10 постачальниками DNS та зоною BIND.', 'Maakt het mogelijk eigen Latijnse en cyrillische gebruikersdomeinen te koppelen met TLS-uitgifte op aanvraag na DNS-TXT-bevestiging, subdomeinen en taalpaden in te stellen, aan te melden via PKCE of een rechtstreekse domein-passkey, e-mail op eigen domein te verbinden en 10 DNS-aanbieders plus BIND-zones te beheren.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити майстер прив’язки доменів, поштовий перевіряльник та редактор зони, а потім відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om de domeinkoppeling, e-mailcontrole en zonebewerker te toetsen en stel daarna open voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення приховує керування доменами в інтерфейсі та призупиняє приймання нових запитів на власних доменах без видалення збережених доменів, маршрутів, знімків зони чи ключів у Sleutelkluis; системний контур *.tarasevych.com не змінюється.', 'Uitschakelen verbergt het domeinbeheer in de weergave en pauzeert nieuwe verzoeken op eigen domeinen zonder bewaarde domeinen, routes, zonemomentopnamen of sleutels in de Sleutelkluis te wissen; de systeemomgeving *.tarasevych.com blijft ongewijzigd.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {

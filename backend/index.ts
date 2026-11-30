@@ -97,6 +97,7 @@ import './json-weigering'; /* SEC-002 (slot s): spoor van 415 JSON_VEREIST — j
 import { merkBronRoutes } from './merk-bron'; // 21.10.2026: logo's van domeinen (BIMI/website) en foto's van afzenders (migratie 0097)
 import { adminIntegratieRoutes } from './beheer-integraties';
 import { integratiesKoppelingenRoutes } from './integraties-koppelingen';
+import './eigen-domeinen-sleutelkluis'; // DOMEIN-001 (30.11.2026): реєстрація перешифровувачів Sleutelkluis для ключів DNS і поштових профілів власних доменів (0345–0346)
 import { afdwingAdmin, schaduwAdmin } from './beleid';
 import { ondersteuningRoutes } from './ondersteuning-routes';
 import { impersonatieRoutes } from './impersonatie-routes';

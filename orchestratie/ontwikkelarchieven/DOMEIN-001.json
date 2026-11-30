@@ -3,9 +3,9 @@
   "taakId": "DOMEIN-001",
   "datum": "2026-11-30",
   "taal": "uk",
-  "fase": "plan-ter-goedkeuring",
-  "titel": "DOMEIN-001 · Проміжний етап узгодження плану: власні латинські й кириличні домени користувачів, мовні піддомени й шляхи, самодостатній вхід, пошта на власному домені та 10 постачальників DNS",
-  "opdracht": "За дорученням власника розробити та зберегти у сховищі Tarasevych/hub на GitHub вичерпний двомовний технічний план завдання DOMEIN-001 (прив’язка власних латинських і кириличних доменів користувачів до платформи «Мій простір», три режими маршрутизації мовних і користувацьких піддоменів та шляхів, самодостатній вхід через обмін PKCE та автономний ключ доступу WebAuthn зі Sleutelkluis, пошта зі своїм доменом без відкриття порту 25 на основній ВМ і пряме керування 10 постачальниками DNS та зоною BIND за правила 0 євро витрат) без зміни вихідного коду програми чи міграцій бази даних до затвердження плану власником.",
+  "fase": "m1-database-voltooid",
+  "titel": "DOMEIN-001 · Проміжний етап (Віха 1 завершена): прапорець eigen-domeinen-v1, міграції 0343–0346, примусова ізоляція рядків та інтеграція зі сховищем ключів",
+  "opdracht": "За прямим затвердженням плану та дозволом власника на автономну поетапну розробку із збереженням кожної проміжної віхи на GitHub втілити підсистему власних латинських і кириличних доменів користувачів у платформі «Мій простір» (три режими маршрутизації мовних і користувацьких піддоменів та шляхів, самодостатній вхід через обмін PKCE та прямий ключ доступу WebAuthn зі Sleutelkluis, пошта зі своїм доменом без відкриття порту 25 на основній ВМ і пряме керування 10 постачальниками DNS та зоною BIND за правила 0 євро витрат) і завершити оновленням для сайту.",
   "herkomst": {
     "eigenaar": "Тарасевич Павло",
     "agent": "antigravity",
@@ -29,6 +29,10 @@
     {
       "stap": "2) Складання повного двомовного технічного плану DOMEIN-001 та збереження проміжного стану планування і записів пам’яті проєкту в робочій гілці feature/domein-001-20261130-053646 на GitHub.",
       "resultaat": "Створено український і нідерландський парні документи плану в docs/domeinen/, синхронно доповнено покажчики документації (включно з побайтовим дзеркалом docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md) та зафіксовано декларацію задачі, досьє функції зі станом in-ontwikkeling, запис авторства і початкове досьє походження без жодної зміни вихідного коду."
+    },
+    {
+      "stap": "3) Віха 1: втілення міграцій 0343–0346, розподілу прав у rechten.sql, реєстрації прапорця eigen-domeinen-v1, записів у SLEUTELKLUIS_REGISTER та криптографічного модуля backend/eigen-domeinen-sleutelkluis.ts із живою подвійною перевіркою на PostgreSQL 18 у Docker.",
+      "resultaat": "Створено чотири повторостійкі міграції 0343–0346 без жодних червоних прапорців SQL_RECHTEN чи конструкцій VERSIE_SPECIFIEK, налаштовано примусовий захист рядків FORCE ROW LEVEL SECURITY за (user_id, ruimte) на всіх 7 користувацьких таблицях і повну заборону mijnruimte_app на системній таблиці квот app.eigen_domein_beleid, реалізовано спускові обробники bijgewerkt_op та pg_notify('eigen_domeinen_gewijzigd', ...), підключено криптографічний модуль запечатування й перешифрування під dek1. та підтверджено всі інваріанти і 15 наборів модульних випробувань на живому контейнері PostgreSQL 18."
     }
   ],
   "keuzes": [
@@ -39,6 +43,10 @@
     {
       "besluit": "Закріпити в плані поєднання незмінного тунелю cloudflared для *.tarasevych.com із захищеним контуром Caddy on_demand_tls після підтвердження DNS TXT, три режими маршрутизації (А, Б, В), шифрування ключів постачальників у Sleutelkluis (dek1.) та межу 0 євро витрат.",
       "reden": "Виконує всі 8 відповідей власника під час узгодження архітектури, зберігає повну працездатність системного контуру й відповідає 15 питанням перевірки маніфесту «Плющ» (KLIMOP-001)."
+    },
+    {
+      "besluit": "Оформити у Вісі 1 суворе обмеження CHECK (... ~ '^dek1\\.') на рівні СУБД для всіх ключів постачальників DNS і поштових профілів та вже у Вісі 1 реалізувати й підключити повноцінний модуль backend/eigen-domeinen-sleutelkluis.ts із реєстрацією перешифровувачів обох таблиць і чистими функціями спускових обробників без SECURITY DEFINER.",
+      "reden": "Унеможливлює збереження ключів постачальників користувача під серверним ключем навіть теоретично, забезпечує нуль попереджень sqlRechtenVlaggen, дозволяє одноразовій пробі міграцій з NOBYPASSRLS проходити без помилки прав і тримає всі модульні випробування Sleutelkluis, прапорців та стирання облікового запису на 100% зеленими вже на проміжній фіксації Віхи 1."
     }
   ],
   "wijzigingen": [
@@ -75,7 +83,7 @@
     {
       "soort": "toegevoegd",
       "pad": "orchestratie/onderwerpen/eigen-domeinen.json",
-      "omschrijving": "Створено досьє нової функції eigen-domeinen із шістьма запланованими можливостями у стані in-ontwikkeling та зафіксованими вимогами власника."
+      "omschrijving": "Створено й доповнено шляхами Віхи 1 досьє функції eigen-domeinen із шістьма можливостями та зафіксованими вимогами власника."
     },
     {
       "soort": "toegevoegd",
@@ -84,18 +92,81 @@
     },
     {
       "soort": "toegevoegd",
+      "pad": "orchestratie/bijdragen/DOMEIN-001/20261130-070810-antigravity.json",
+      "omschrijving": "Записано внесок реалізації та живої перевірки Віхи 1 задачі DOMEIN-001 на PostgreSQL 18 за правилом BIJDRAGE-001."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0343_eigen_domeinen_vlag.sql",
+      "omschrijving": "Зареєстровано прапорець можливості eigen-domeinen-v1 у таблиці app.feature_flags у початково вимкненому стані (false, false) з двомовним описом до 300 символів за правилом VLAG-001."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0344_eigen_domeinen_kern_en_routes.sql",
+      "omschrijving": "Створено таблиці app.eigen_domeinen, app.eigen_domein_routes, app.eigen_domein_sessie_kaartjes і системну таблицю квот app.eigen_domein_beleid, додано колонку rp_id до app.passkeys, ввімкнено примусову ізоляцію рядків за (user_id, ruimte) та створено чисті спускові обробники bijgewerkt_op і pg_notify('eigen_domeinen_gewijzigd', ...)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0345_eigen_domein_dns_aanbieders.sql",
+      "omschrijving": "Створено таблиці зашифрованих з’єднувачів 10 постачальників DNS app.eigen_domein_dns_koppeling із суворим обмеженням dek1. на рівні СУБД і знімків повернення стану зони app.eigen_domein_dns_momentopnamen та приєднано зовнішній ключ dns_koppeling_id (ON DELETE SET NULL)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0346_eigen_domein_mail_en_mtasts.sql",
+      "omschrijving": "Створено таблиці поштових профілів app.eigen_domein_mail_profiel (MTA-STS, TLS-RPT, DKIM під dek1.) та поштових псевдонімів app.eigen_domein_mail_aliassen і доповнено app.mail_imap_koppeling сімома окремими інструкціями ALTER TABLE для серверів власних доменів і підтримки SMTPUTF8."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql",
+      "omschrijving": "Додано повторостійке надання прав mijnruimte_app і mijnruimte_system на 7 користувацьких таблиць і тригерні функції та явне відкликання всіх прав mijnruimte_app на системній таблиці квот app.eigen_domein_beleid."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Додано повне чотиришарове двомовне пояснення (naam, wat, wanneer, gevolg) для прапорця eigen-domeinen-v1 у VLAG_UITLEG."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sleutelkluis.ts",
+      "omschrijving": "Зареєстровано таблиці app.eigen_domein_dns_koppeling та app.eigen_domein_mail_profiel зі станом dek і класом geheim у SLEUTELKLUIS_REGISTER."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/eigen-domeinen-sleutelkluis.ts",
+      "omschrijving": "Реалізовано виробничий криптографічний модуль побудови автентифікованих контекстів AAD, запечатування й розпечатування суворо під особистим ключем простору DEK (verzegelAlleenMetDek / ontzegelAlleenMetDek) та живі перешифровувачі registreerHerversleutelaar для обох таблиць."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/index.ts",
+      "omschrijving": "Додано статичний імпорт backend/eigen-domeinen-sleutelkluis для гарантованої реєстрації перешифровувачів під час старту сервера."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/beveiliging-schakelaars.test.ts",
+      "omschrijving": "Виправлено спадковий контекст активації v1 через штатну обгортку beginV1TechKader() після міграції 0335 за правилом AGENTS.md §3, що забезпечує повне виконання всіх 82 перевірок включно з живою пробою ізоляції нових таблиць."
+    },
+    {
+      "soort": "toegevoegd",
       "pad": "orchestratie/ontwikkelarchieven/DOMEIN-001.json",
-      "omschrijving": "Створено початкове досьє походження розробки DOMEIN-001 для етапу узгодження плану відповідно до контракту TRACE-001."
+      "omschrijving": "Оновлено досьє походження розробки DOMEIN-001 результатами реалізації та судової перевірки Віхи 1 за контрактом TRACE-001."
     }
   ],
   "controles": [
     {
-      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs versheid --taak DOMEIN-001 --fase start && node scripts/orch.mjs versheid --taak DOMEIN-001 --fase overdracht && node scripts/orch.mjs behoud --tegen be1a04125032bce5480c0d4d789a5a5bb2df574f && node scripts/vaardigheden/valideer.mjs",
-      "resultaat": "Усі перевірки координації правил 1.8.0, свіжості бази, збереження можливостей і внесків, каталогу навичок та мовного закону пройдено з 0 помилок."
+      "opdracht": "Подвійний прогін dist-server/migrate.mjs (0001..0346 + rechten.sql) на контейнері PostgreSQL 18.7 у Docker із розгортанням трьох ролей через deploy/db-rollen.sql, пробою dist-server/migratie-proef.mjs під одноразовою роллю NOBYPASSRLS та дворазовим прямим прогоном файлів 0343..0346 і rechten.sql під mijnruimte_migrator.",
+      "resultaat": "Усі 219 нумерованих міграцій (включно з 0343–0346), одноразова проба міграцій встановлювача та повторний прямий прогін виконані з кодом 0 без жодної помилки дублювання об’єктів і з 0 попереджень у sqlRechtenVlaggen та SQL_RISICO; тимчасовий контейнер Docker гарантовано видалено."
     },
     {
-      "opdracht": "cmp -s docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.uk.md docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md && node scripts/kaart-controle.mjs --stil && node scripts/meldingen-register-controle.mjs --stil && node scripts/zoek-ui-catalogus.mjs --controle && node scripts/eenheidstests.mjs klimop-022-sluit-audit003-restbevindingen-20261121.test.ts",
-      "resultaat": "Побайтова рівність покажчиків, структурна симетрія обох документів плану, відсутність секретів і заборонених мовних конструкцій та модульні випробування пройдено успішно."
+      "opdracht": "Жива перевірка під ролями mijnruimte_app і mijnruimte_system на PostgreSQL 18.7: ізоляція між користувачами А та Б і між просторами prive та technisch у всіх 7 таблицях, відмова 23514 на v1.-конверти й *.tarasevych.com, запис Punycode xn--d1acpjx3f.xn--j1amh, відмова 42501 на eigen_domein_beleid, сповіщення LISTEN eigen_domeinen_gewijzigd та модуль eigen-domeinen-sleutelkluis.ts.",
+      "resultaat": "Усі живі судові інваріанти підтверджені на 100%: чужі рядки й сусідній простір невидимі (0 рядків) і захищені кодом 42501, серверні конверти v1. і системні домени блокуються кодом 23514, сповіщення pg_notify надходять з усіх 4 таблиць, а herversleutelen перевіряє обидві таблиці без помилок."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs для sleutelkluis-20261020 (63/63), account-wissen-20261026 (30/30), account-wissen-db-20261113 (18/18), migraties-pg16-20261021, migraties-terugdraaibaar-20261117, consol-m5b-vlaggen-20261123, identiteit-maquette, vlaggen, vlag-001-pakket, mail-koppelen-20261020, consolidatie-001-laag2-grenzen, beveiliging-schakelaars (82/82), klimop-002 (19/19) та klimop-022 (11/11) на PostgreSQL 18.7.",
+      "resultaat": "Усі 14 цільових і суміжних модульних наборів випробувань на живому PostgreSQL 18.7 та перевірка відсутності секретів у всіх відстежуваних файлах гілки пройдені успішно з кодом 0."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && node scripts/kaart-controle.mjs --stil && node scripts/meldingen-register-controle.mjs --stil && node scripts/zoek-ui-catalogus.mjs --controle && node scripts/klant-servergrens-controle.mjs && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen be1a04125032bce5480c0d4d789a5a5bb2df574f",
+      "resultaat": "Усі перевірки типів клієнта й сервера, карти файлів, бази сповіщень, каталогу пошуку, межі клієнт-сервер, навичок, правил координації 1.8.0 та збереження попередніх напрацювань пройдено з 0 помилок."
     }
   ],
   "bronnen": [
@@ -110,11 +181,11 @@
     "https://hub.tarasevych.com/api/version"
   ],
   "beperkingen": [
-    "Ця фіксація є виключно проміжним етапом збереження технічного плану на GitHub для перегляду та затвердження власником: жоден файл вихідного коду (src/, backend/, server/, shared/, public/, deploy/, scripts/) і жодна міграція бази даних (migrations/) свідомо не змінювалися.",
-    "Пакунок випуску mijn-ruimte-<versie>.tar.gz та випуск GitHub на етапі узгодження плану не створювалися; їх збирання за протоколом TRACE-001 відбудеться лише після схвалення плану власником і повного втілення та перевірки програмних змін."
+    "Це проміжна фіксація завершеної Віхи 1 (реляційна схема 0343–0346, розподіл прав ролей, прапорець можливості та криптографічна інтеграція зі Sleutelkluis); серверні перехідники маршрутизації, входу, 10 постачальників DNS, пошти та інтерфейс користувача реалізуються у наступних Віхах 2–7.",
+    "Пакунок випуску mijn-ruimte-<versie>.tar.gz та випуск GitHub на проміжному кроці Віхи 1 ще не збираються; їх збирання за протоколом TRACE-001 відбудеться після завершення й наскрізної перевірки всіх семи віх завдання DOMEIN-001."
   ],
   "privacy": {
     "geheimenUitgesloten": true,
-    "toelichting": "До досьє та документів плану включено виключно відкриті проєктні рішення, схеми даних і публічні метадані координації; жодних паролів, закритих ключів, маркерів доступу, особистих листів чи прихованих внутрішніх міркувань моделі не використано."
+    "toelichting": "До досьє, міграцій та програмного коду включено виключно відкриті схеми таблиць, обмеження ізоляції та логіку шифрування під особистим ключем користувача; жодних паролів, закритих ключів, маркерів доступу, особистих листів чи прихованих внутрішніх міркувань моделі не збережено."
   }
 }

@@ -277,6 +277,35 @@ BEGIN
     IF to_regclass('app.integratie_adapter_koppeling') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.integratie_adapter_koppeling TO mijnruimte_app;
     END IF;
+    -- 0344..0346 (DOMEIN-001): власні домени, маршрути, квитки сеансу PKCE, постачальники DNS, знімки зони та поштові профілі й псевдоніми під примусовим FORCE RLS за (user_id, ruimte); політика квот — лише системна роль.
+    IF to_regclass('app.eigen_domeinen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.eigen_domeinen,
+        app.eigen_domein_routes,
+        app.eigen_domein_sessie_kaartjes
+      TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.eigen_domein_beleid') IS NOT NULL THEN
+      REVOKE ALL ON app.eigen_domein_beleid FROM mijnruimte_app;
+    END IF;
+    IF to_regclass('app.eigen_domein_dns_koppeling') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.eigen_domein_dns_koppeling,
+        app.eigen_domein_dns_momentopnamen
+      TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.eigen_domein_mail_profiel') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.eigen_domein_mail_profiel,
+        app.eigen_domein_mail_aliassen
+      TO mijnruimte_app;
+    END IF;
+    IF to_regprocedure('app.eigen_domeinen_zet_bijgewerkt_op()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.eigen_domeinen_zet_bijgewerkt_op() TO mijnruimte_app;
+    END IF;
+    IF to_regprocedure('app.eigen_domeinen_meld_wijziging()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.eigen_domeinen_meld_wijziging() TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -323,6 +352,34 @@ BEGIN
     END IF;
     IF to_regclass('app.klantrelatieboek') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.klantrelatieboek TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.eigen_domeinen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.eigen_domeinen,
+        app.eigen_domein_routes,
+        app.eigen_domein_sessie_kaartjes
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.eigen_domein_beleid') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.eigen_domein_beleid TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.eigen_domein_dns_koppeling') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.eigen_domein_dns_koppeling,
+        app.eigen_domein_dns_momentopnamen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.eigen_domein_mail_profiel') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.eigen_domein_mail_profiel,
+        app.eigen_domein_mail_aliassen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regprocedure('app.eigen_domeinen_zet_bijgewerkt_op()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.eigen_domeinen_zet_bijgewerkt_op() TO mijnruimte_system;
+    END IF;
+    IF to_regprocedure('app.eigen_domeinen_meld_wijziging()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.eigen_domeinen_meld_wijziging() TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.
