@@ -34,7 +34,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | Deel | Bestanden | Stand |
 |---|---|---|
 | 2.1 IDNA 2008-kern | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | klaar, 81/81 controles geslaagd |
-| 2.2 Model van modi A/B/C | `shared/eigen-domeinen-model.ts`, test | nog niet begonnen |
+| 2.2 Model van modi A/B/C | `shared/eigen-domeinen-model.ts`, `tests/eenheid/domein-001-model.test.ts` | klaar, 38/38 controles geslaagd |
 | 2.3 Toegangspoort | `tls-toestaan`, `mta-sts.txt`, `/__domein-kaart.js` in `server/` | nog niet begonnen |
 | 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | nog niet begonnen |
 | 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/start.ts` | nog niet begonnen |
@@ -49,7 +49,16 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Onnauwkeurigheid in het plan: paragraaf 8.2 noemt voor «пошта» de waarde `xn--80a1acny`. Juist is `xn--80a1acn3a`, en de test controleert precies die waarde.
 - De module is nog nergens aangesloten. `shared/app-domein.ts` en `backend/mail-afzender-bronnen.ts` zijn nog niet gewijzigd.
 
+### 4.2. Deel 2.2 — wat gedaan en gecontroleerd is
+
+- Module `shared/eigen-domeinen-model.ts`: kant-en-klare taalsets `uk` en `nl` (subdomeinen van diensten en woorden voor tabbladen), opbouw van de kaart `bouwDomeinKaart` uit rijen van `app.eigen_domeinen` en `app.eigen_domein_routes`, herkenning van een adres `herkenAdres` voor de modi A, B en C, terugweg `adresVoor`, veilige body van `/__domein-kaart.js` (`domeinKaartScript`).
+- Afspraak: `tab_aliassen` in de database heeft de vorm `{ tabblad-id: eigen woord }`, bijvoorbeeld `{ "inbox": "головні" }`. De migratie legt dat niet vast, dus de afspraak geldt vanuit deze module.
+- De Nederlandse `TAB_SLUG`-segmenten blijven geldige synoniemen. De test haalt ze rechtstreeks uit `public/canonical-service.js`, zonder kopie.
+- Gecontroleerd: `node scripts/eenheidstests.mjs domein-001-model.test.ts` — 38/38; aparte strikte typecontrole van de module — zonder fouten.
+- De woorden in de sets zijn een voorstel. De eigenaar moet de definitieve woorden goedkeuren.
+- De module is nog nergens aangesloten.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: deel 2.1 is af en staat op GitHub.
-- Volgende stap: deel 2.2, model van modi A/B/C `shared/eigen-domeinen-model.ts` met kant-en-klare padsets `uk`/`nl` en een zuivere functie die een adres herkent.
+- Gebleven: delen 2.1 en 2.2 zijn af en staan op GitHub.
+- Volgende stap: deel 2.3, toegangspoort in `server/`: zuivere beslissing `tls-toestaan` (alleen 127.0.0.1/::1, zonder tunnelkoppen, alleen bevestigde TXT), levering van `mta-sts.txt` en `/__domein-kaart.js`, alles achter de vlag `eigen-domeinen-v1`.
