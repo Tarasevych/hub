@@ -212,8 +212,8 @@ export async function main() {
     const cf = koppelingFabriek({ lees: async () => k('cloudflare', { openbareConfig: { zoneId: ZONE_ID } }), ontzegel: async () => CF_PROEF });
     check('fabriek: Cloudflare met zoneId uit de openbare configuratie', (await cf(d))?.id === 'cloudflare');
     let ontzegeld = 0;
-    const hz = koppelingFabriek({ lees: async () => k('ovh'), ontzegel: async () => { ontzegeld++; return 'x'; } });
-    check('fabriek: nog geen adapter (ovh) → 501 zonder het geheim te openen', await codeVan(() => hz(d)) === 'DNS_AANBIEDER_NIET_BESCHIKBAAR' && ontzegeld === 0);
+    const hz = koppelingFabriek({ lees: async () => k('onbekend'), ontzegel: async () => { ontzegeld++; return 'x'; } });
+    check('fabriek: onbekende aanbieder zonder adapter → 501 zonder het geheim te openen', await codeVan(() => hz(d)) === 'DNS_AANBIEDER_NIET_BESCHIKBAAR' && ontzegeld === 0);
     const weg = koppelingFabriek({ lees: async () => k('desec', { ingetrokken: true }), ontzegel: async () => DESEC_PROEF });
     check('fabriek: ingetrokken koppeling → DNS_KOPPELING_INGETROKKEN', await codeVan(() => weg(d)) === 'DNS_KOPPELING_INGETROKKEN');
   }

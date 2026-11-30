@@ -196,6 +196,7 @@
 | 4.4 Перехідники `hetzner` і `digitalocean` | `backend/dns-aanbieders/hetzner.ts`, `backend/dns-aanbieders/digitalocean.ts`, `backend/dns-aanbieders/desec.ts`, `backend/eigen-domein-dns-bronnen.ts`, `tests/eenheid/domein-001-dns-hetzner-digitalocean.test.ts` | 45/45, без справжніх звернень |
 | 4.5 Перехідники `porkbun` і `transip` | `backend/dns-aanbieders/porkbun.ts`, `backend/dns-aanbieders/transip.ts`, `backend/eigen-domein-dns-bronnen.ts`, `tests/eenheid/domein-001-dns-porkbun-transip.test.ts` | 42/42, без справжніх звернень |
 | 4.6 Перехідники `ovh` і `namecheap` | `backend/dns-aanbieders/ovh.ts`, `backend/dns-aanbieders/namecheap.ts`, `backend/dns-aanbieders/http.ts`, `backend/eigen-domein-dns-bronnen.ts`, `tests/eenheid/domein-001-dns-ovh-namecheap.test.ts` | 42/42, без справжніх звернень |
+| 4.7 Перехідник `admtools` і режим `nicua` | `backend/dns-aanbieders/admtools.ts`, `backend/dns-aanbieders/nicua.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/eigen-domein-dns.ts`, `tests/eenheid/domein-001-dns-admtools-nicua.test.ts` | 38/38; усі 10 постачальників мають перехідник |
 
 ### 4Б.1. Частина 4.1 — єдиний порт DNS і ручний режим `BIND`
 
@@ -277,10 +278,18 @@
 - Секрет з'єднувача: OVH {applicationKey, applicationSecret, consumerKey}; Namecheap {apiUser, apiKey, userName}.
 - Перевірено: `domein-001-dns-ovh-namecheap.test.ts` — 42/42 (зокрема: команда `namecheap.domains.create` і шлях замовлення OVH відхиляються ще до мережі); також `dns-desec-cloudflare` 46/46, `dns-hetzner-digitalocean` 45/45, `dns-porkbun-transip` 42/42, `dns-poort` 60/60, `dns-routes` 38/38; охоронці, `tsc` і ORCH — гаразд.
 
+### 4Б.9. Частина 4.7 — adm.tools і NIC.UA
+- adm.tools (`backend/dns-aanbieders/admtools.ts`): `https://adm.tools/action/…/`, «Bearer», тіло form-urlencoded; успіх — лише `result: true`. `dns/list` знаходить `domain_id` за назвою домену (або береться `domainId` із з'єднувача), `dns/records_list`, `dns/record_add` {domain_id, type, record, data, priority}, `dns/record_delete` {subdomain_id — id самого запису}. TTL цей API не задає: зміна лише TTL не надсилає нічого. Коли `X-RateLimit-Remaining` падає до 2, перехідник зупиняється з `DNS_AANBIEDER_TE_VEEL`, щоб власник не отримував попереджень. SRV читається, але запис SRV — `DNS_TYPE_NIET_ONDERSTEUND` ще до будь-якого запису: поля окремої дії `dns/srv_add/` публічно не описані, і я їх не вгадую. `domain/register` і `billing/*` відхиляються ще до мережі.
+- NIC.UA (`backend/dns-aanbieders/nicua.ts`): відкритого REST API в порталу немає, партнерський `api.nic.ua` у білому списку закрито — HTTP-звернень до NIC.UA немає взагалі. Зона читається запитами DNS до `ns10/ns11/ns12.uadns.com` за відомими іменами (стандартні `@`, `www`, `mail`, `_dmarc`, `_imaps._tcp` тощо плюс `namen` із відкритих налаштувань). REFUSED — замовлення «Сервери імен (NS)» ще не активоване: `DNS_NICUA_NS_NIET_ACTIEF` (409). «Застосування» — лише картки для копіювання, як у ручному режимі: план повертається з `handmatig: true` і `kaarten`, перевірка показує, що ще не внесено. Секрет для NIC.UA не відкривається.
+- `backend/eigen-domein-dns.ts`: ознака «лише картки» тепер і для перехідника з `alleenKaarten` (NIC.UA), не лише для ручного режиму.
+- Тепер перехідник мають усі 10 постачальників; 501 лишається лише для невідомого постачальника (тест оновлено).
+- Не перевірено на справжньому обліковому записі: точна форма поля `record` в adm.tools («@» чи порожнє — читаються обидва) і чи приймає adm.tools ціль із крапкою в кінці; поля `dns/srv_add/`; відповіді справжніх серверів uadns.com.
+- Перевірено: `domein-001-dns-admtools-nicua.test.ts` — 38/38; також усі інші тести DNS зелені; охоронці, `tsc` і ORCH — гаразд.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: Віха 3 завершена (3.1–3.6); з Віхи 4 надіслано 4.1, 4.2, 4.3а–в, 4.4 (`hetzner`, `digitalocean`), 4.5 (`porkbun`, `transip`) і 4.6 (`ovh`, `namecheap`). Усе за прапорцем `eigen-domeinen-v1` (вимкнено). Відкрите рішення власника: знаки TransIP, deSEC, NIC.UA, adm.tools — поки лише назва.
-- Наступний крок: Віха 4, частина 4.7 — перехідники `admtools` і `nicua`; далі маршрут створення з'єднувача з ключем у `dek1.`; повне `npm run build` і широке порівняння тестів.
+- Зупинились: Віха 3 завершена (3.1–3.6); з Віхи 4 надіслано 4.1, 4.2, 4.3а–в і 4.4–4.7 — перехідники всіх 10 постачальників. Усе за прапорцем `eigen-domeinen-v1` (вимкнено). Відкрите рішення власника: знаки TransIP, deSEC, NIC.UA, adm.tools — поки лише назва.
+- Наступний крок: Віха 4, частина 4.8 — маршрут створення з'єднувача з ключем у `dek1.`; потім повне `npm run build` і широке порівняння тестів.
 - Відкрите рішення для Віхи 3: як безпечно підтвердити видачу `DEK` для конверта прямого ключа на власному домені (див. 4А.6); перевірка всього входу в справжньому браузері на тестовій машині.
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.

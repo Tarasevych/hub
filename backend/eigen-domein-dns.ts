@@ -69,6 +69,9 @@ async function laadDomein(b: DnsBronnen, c: Ctx): Promise<DomeinRij | DnsAntwoor
   return d;
 }
 
+/** Handmatig of alleen kaarten (NIC.UA): toepassen = kaarten voor de mens. · Ручний режим або лише картки. */
+const alleenKaarten = (a: DnsAanbieder) => a.id === 'handmatig' || (a as { alleenKaarten?: boolean }).alleenKaarten === true;
+
 /** Aanbieder of handmatige modus op basis van de laatste momentopname. */
 async function aanbiederVoor(b: DnsBronnen, d: DomeinRij): Promise<DnsAanbieder> {
   const a = await b.aanbieder(d);
@@ -110,17 +113,17 @@ export function maakDnsDienst(b: DnsBronnen) {
       const zone = zoneAscii(d.domeinAscii);
       const a = await aanbiederVoor(b, d);
       const u = await voerPlanUit({ aanbieder: a, zone, gewenst: gewenstUit(c.body, zone), alleenVoorbeeld: true, momentopname: async () => '' });
-      return ok({ plan: planUit(zone, u.plan, a.id === 'handmatig') });
+      return ok({ plan: planUit(zone, u.plan, alleenKaarten(a)) });
     }),
     toepassen: metDomein('schrijven', async (c, d) => {
       const zone = zoneAscii(d.domeinAscii);
       const a = await aanbiederVoor(b, d);
       const gewenst = gewenstUit(c.body, zone);
       const voorbeeld = berekenPlan((await a.leesZone(zone)).map((r) => normaliseerRecord(r, zone)), gewenst);
-      if (String(c.body.verwacht ?? '') !== voorbeeld.samenvatting) return fout(409, 'DNS_PLAN_VEROUDERD', { plan: planUit(zone, voorbeeld, a.id === 'handmatig') });
+      if (String(c.body.verwacht ?? '') !== voorbeeld.samenvatting) return fout(409, 'DNS_PLAN_VEROUDERD', { plan: planUit(zone, voorbeeld, alleenKaarten(a)) });
       const u = await voerPlanUit({ aanbieder: a, zone, gewenst, momentopname: (huidig, p) => b.momentopnameOpslaan(d, 'voor_wijziging', huidig, p.samenvatting) });
       await b.audit(c.userId, 'owner.domein.dns.toegepast', 'success', { domein: d.domeinAscii, aanbieder: a.id, samenvatting: u.plan.samenvatting, gecontroleerd: u.gecontroleerd, ontbrekend: u.ontbrekend.length });
-      return ok({ plan: planUit(zone, u.plan, a.id === 'handmatig'), momentopnameId: u.momentopnameId, toegepast: u.toegepast, gecontroleerd: u.gecontroleerd, ontbrekend: u.ontbrekend });
+      return ok({ plan: planUit(zone, u.plan, alleenKaarten(a)), momentopnameId: u.momentopnameId, toegepast: u.toegepast, gecontroleerd: u.gecontroleerd, ontbrekend: u.ontbrekend });
     }),
     herstel: metDomein('schrijven', async (c, d) => {
       const zone = zoneAscii(d.domeinAscii);
@@ -131,8 +134,8 @@ export function maakDnsDienst(b: DnsBronnen) {
       const a = await aanbiederVoor(b, d);
       const huidig = (await a.leesZone(zone)).map((r) => normaliseerRecord(r, zone));
       const plan = herstelPlan(huidig, doel);
-      if (String(c.body.verwacht ?? '') !== plan.samenvatting) return fout(409, 'DNS_PLAN_VEROUDERD', { plan: planUit(zone, plan, a.id === 'handmatig') });
-      if (!plan.toevoegen.length && !plan.verwijderen.length) return ok({ plan: planUit(zone, plan, a.id === 'handmatig'), toegepast: false, gecontroleerd: true, ontbrekend: [] });
+      if (String(c.body.verwacht ?? '') !== plan.samenvatting) return fout(409, 'DNS_PLAN_VEROUDERD', { plan: planUit(zone, plan, alleenKaarten(a)) });
+      if (!plan.toevoegen.length && !plan.verwijderen.length) return ok({ plan: planUit(zone, plan, alleenKaarten(a)), toegepast: false, gecontroleerd: true, ontbrekend: [] });
       let nieuwId = '';
       try { nieuwId = await b.momentopnameOpslaan(d, 'herstel', huidig, plan.samenvatting); } catch { /* hieronder */ }
       if (!nieuwId) return fout(500, 'DNS_MOMENTOPNAME_MISLUKT');
@@ -140,7 +143,7 @@ export function maakDnsDienst(b: DnsBronnen) {
       const na = new Set((await a.leesZone(zone)).map((r) => recordSleutel(normaliseerRecord(r, zone))));
       const ontbrekend = doel.filter((r) => !na.has(recordSleutel(r)));
       await b.audit(c.userId, 'owner.domein.dns.hersteld', 'success', { domein: d.domeinAscii, aanbieder: a.id, samenvatting: plan.samenvatting, gecontroleerd: ontbrekend.length === 0 });
-      return ok({ plan: planUit(zone, plan, a.id === 'handmatig'), momentopnameId: nieuwId, toegepast: true, gecontroleerd: ontbrekend.length === 0, ontbrekend });
+      return ok({ plan: planUit(zone, plan, alleenKaarten(a)), momentopnameId: nieuwId, toegepast: true, gecontroleerd: ontbrekend.length === 0, ontbrekend });
     }),
     bind: metDomein('plan', async (c, d) => {
       const zone = zoneAscii(d.domeinAscii);
@@ -159,7 +162,7 @@ export function maakDnsDienst(b: DnsBronnen) {
       const plan = herstelPlan((await a.leesZone(zone)).map((r) => normaliseerRecord(r, zone)), records);
       const id = await b.momentopnameOpslaan(d, 'bind_import', records, plan.samenvatting);
       await b.audit(c.userId, 'owner.domein.dns.bind_gelezen', 'success', { domein: d.domeinAscii, records: records.length, overgeslagen });
-      return ok({ records, overgeslagen, momentopnameId: id, plan: planUit(zone, plan, a.id === 'handmatig') });
+      return ok({ records, overgeslagen, momentopnameId: id, plan: planUit(zone, plan, alleenKaarten(a)) });
     }),
     momentopnamen: metDomein('plan', async (_c, d) => ok({ momentopnamen: await b.momentopnamen(d) })),
     beschikbaarheid: async (c: Ctx): Promise<DnsAntwoord> => {
