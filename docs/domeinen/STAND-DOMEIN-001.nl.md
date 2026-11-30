@@ -184,10 +184,28 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `domein-001-eigen-client.test.ts` — 23/23 (kaart, beveiliging van het terugkeeradres, omzetten van de aanmaakopties, envelop openen met echte WebCrypto, vorm van de verzoeken bij aanmelden met een directe passkey, controle van alle gewijzigde vragen op het `rp_id`-filter); `domein-001-brug.test.ts` controleert op de echte tabel dat de algemene telling alleen de sleutel van het systeemdomein ziet en dat `status` de directe sleutels van het domein toont. Volledige `npm run build` — in orde.
 - Niet gedaan: de envelop `omslag1.` voor een nieuwe directe passkey. De AAD bevat het sleutel-id, dat pas na de registratie bekend is, en de `DEK` zelf wordt op `tarasevych.com` alleen na een sterke bevestiging (`sterk`) uitgegeven, die er op een eigen domein niet is. Er is een apart besluit nodig over een veilige bevestiging van de `DEK`-uitgifte op een eigen domein; tot dan werkt aanmelden met een directe passkey en opent de kluis op de gewone manier.
 
+## 4B. Mijlpaal 4 — voortgang
+
+| Deel | Bestanden | Stand |
+|---|---|---|
+| 4.1 Eén DNS-poort: recordmodel, verschil alleen voor eigen paren, grens van 0 euro, pijplijn «lezen → momentopname → toepassen → controle», handmatige modus `BIND` | `backend/dns-aanbieders/poort.ts`, `backend/dns-aanbieders/bind.ts`, `tests/eenheid/domein-001-dns-poort.test.ts` | klaar, 60/60; nog niet aan routes en database gekoppeld |
+
+### 4B.1. Deel 4.1 — één DNS-poort en handmatige modus `BIND`
+
+- `backend/dns-aanbieders/poort.ts`:
+  - één recordvorm voor alle aanbieders (`A`, `AAAA`, `CNAME`, `MX`, `TXT`, `SRV`, `CAA`, `NS`): naam altijd volledig, in kleine letters, cyrillisch in punycode (`пошта.укр` → `xn--80a1acn3a.xn--j1amh`), zonder eindpunt; naam buiten de zone — geweigerd; TTL van 60 tot 86400;
+  - TXT langer dan 255 octetten wordt in stukken verdeeld zonder een teken te breken (cyrillisch — twee octetten);
+  - `berekenPlan` raakt alleen de paren (naam, type) die de app beheert: andermans `MX`, `SPF` en andere records blijven staan; `herstelPlan` zet de zone terug naar de momentopname;
+  - grens van 0 euro: voor elk van de 10 aanbieders (`cloudflare`, `desec`, `hetzner`, `transip`, `porkbun`, `namecheap`, `ovh`, `digitalocean`, `admtools`, `nicua`) een toegestane lijst van host, methoden en paden alleen voor zonerecords; daarnaast is alles verboden wat lijkt op registreren, verlengen, verhuizen, bestellen, facturen, certificaten of servers. De weigering `BETAALDE_ACTIE_GEBLOKKEERD` komt vóór elk netwerkverzoek (`veiligDnsVerzoek`). Voor `nicua` is de lijst voorlopig leeg, tot de paden van de API gecontroleerd zijn;
+  - `voerPlanUit` — één pijplijn: zone lezen → verschil → momentopname vóór de eerste schrijfactie (zonder momentopname — `DNS_MOMENTOPNAME_MISLUKT`, niets geschreven) → toepassen → opnieuw lezen en controleren; de modus «alleen bekijken» schrijft niets.
+- `backend/dns-aanbieders/bind.ts` — handmatige modus voor elke registrar: zonebestand volgens RFC 1035 (`$ORIGIN`, `$TTL`, haakjes over meerdere regels, commentaar, aanhalingstekens, geërfde naam, relatieve doelen aangevuld met `$ORIGIN`; `SOA`, `$INCLUDE` en records buiten de zone worden overgeslagen), kopieerkaarten (naam relatief aan de zone, type, waarde, TTL, prioriteit) en `HandmatigeAanbieder` voor dezelfde pijplijn: na het toepassen wacht de controle tot de mens de records heeft ingevoerd.
+- Gecontroleerd: `domein-001-dns-poort.test.ts` — 60/60 (namen en punycode, TXT, verschil zonder andermans paren, herstel, 23 controles van de grens van 0 euro waarbij een verboden verzoek het netwerk niet bereikt, volgorde van de pijplijn, stoppen zonder momentopname, modus «alleen bekijken», controle na toepassen, `BIND`-bestand «maken → lezen», handgeschreven bestand met haakjes en commentaar, kaarten).
+- Niet gedaan: tabel voor momentopnamen in de database, routes, koppelingen met aanbieders en controle van hun API-paden op echte accounts; er is geen enkel verzoek naar een echte aanbieder gedaan.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: mijlpaal 3 is binnen de opdracht af: delen 3.1–3.6 staan op GitHub, alles achter de vlag `eigen-domeinen-v1` (uit).
-- Volgende stap: mijlpaal 4 — `backend/dns-aanbieders/poort.ts` (één pijplijn: zone lezen → momentopname → verschil → toepassen → controle, grens van 0 euro `NUL_EURO_GRENS`), handmatige modus `BIND`, `backend/domein-rdap.ts`, daarna de koppelingen met aanbieders en `src/merk/`.
+- Gebleven: mijlpaal 3 is binnen de opdracht af (delen 3.1–3.6); van mijlpaal 4 staat deel 4.1 op GitHub — één DNS-poort, grens van 0 euro en handmatige modus `BIND`. Alles achter de vlag `eigen-domeinen-v1` (uit).
+- Volgende stap: mijlpaal 4, deel 4.2 — `backend/domein-rdap.ts` (eerst DNS `NS`/`SOA`, dan het IANA-register voor RDAP; aparte gevallen `hostmaster.ua`, `.укр` alleen via DNS), daarna een tabel voor zone-momentopnamen en routes, koppelingen met aanbieders en `src/merk/`.
 - Open besluit voor mijlpaal 3: hoe de uitgifte van de `DEK` voor de envelop van een directe passkey op een eigen domein veilig te bevestigen (zie 4A.6); controle van het hele aanmelden in een echte browser op een testmachine.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.
