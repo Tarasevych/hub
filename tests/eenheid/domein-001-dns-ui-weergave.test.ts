@@ -37,11 +37,12 @@ export async function main() {
   const uit = renderToString(createElement(EigenDomeinenDns, { ...basis, vlagAan: false }));
   check('vlag uit: niets getekend', uit === '');
   const aan = renderToString(createElement(EigenDomeinenDns, { ...basis, vlagAan: true }));
-  check('vlag aan: twee blokken met kop', (aan.match(/class="edd-blok"/g) || []).length === 2 && aan.includes('Власні домени й DNS') && aan.includes('Перевірка доступності'));
-  check('vlag aan: één (?) per blok', (aan.match(/aria-describedby|hulp-knop|aria-expanded/g) || []).length >= 2 && (aan.match(/aria-expanded/g) || []).length === 2, String((aan.match(/aria-expanded/g) || []).length));
+  // Редизайн: заголовок сторінки з одним «?»; перевірка доступності — у панелі «Додати домен». · Herontwerp: kop met één «?».
+  check('vlag aan: kop, omschrijving en «Додати домен»', aan.includes('Власні домени') && aan.includes('Керування доменами') && aan.includes('Додати домен'));
+  check('vlag aan: één (?) op de pagina', (aan.match(/aria-expanded/g) || []).length === 1, String((aan.match(/aria-expanded/g) || []).length));
   check('vlag aan: eerst laden, nog geen verzoek tijdens tekenen', aan.includes('Завантаження доменів') && aanroepen.length === 0);
   const aanNl = renderToString(createElement(EigenDomeinenDns, { ...basis, lang: 'nl', vlagAan: true }));
-  check('nl: Nederlandse koppen, geen Cyrillisch', aanNl.includes('Eigen domeinen en DNS') && !/\p{Script=Cyrillic}/u.test(aanNl));
+  check('nl: Nederlandse koppen, geen Cyrillisch', aanNl.includes('Eigen domeinen') && aanNl.includes('Domein toevoegen') && !/\p{Script=Cyrillic}/u.test(aanNl));
 
   const plan: PlanUi = {
     samenvatting: '+2 −1 =4', ongewijzigd: 4, handmatig: false,

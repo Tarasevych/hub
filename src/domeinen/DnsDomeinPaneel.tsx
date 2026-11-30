@@ -20,7 +20,8 @@ import {
   type DnsClient, type DomeinUi, type PlanUi, type UitvoerUi, type MomentopnameUi, type KoppelingStandUi, type LeesFout, type KaartUi,
 } from './eigen-domein-dns-client';
 import { gereedRecords, recordRegel, toonNaam, isPunycode, GEEN_VARIABELEN, type VariabelenUi } from './eigen-domein-stand-client';
-import { Stappen } from './DomeinHulp';
+import { Stappen, lichtOp } from './DomeinHulp';
+import DnsRecords from './DnsRecords';
 
 export type PaneelTab = 'zone' | 'momentopnamen' | 'bind' | 'koppeling';
 type T = (uk: string, nl: string) => string;
@@ -32,7 +33,7 @@ const smal = () => typeof window !== 'undefined' && typeof window.matchMedia ===
 
 export default function DnsDomeinPaneel(p: Props) {
   const { t } = p;
-  const tabs: Array<[PaneelTab, string]> = [['zone', t('Зміни', 'Wijzigingen')], ['momentopnamen', t('Знімки', 'Momentopnamen')], ['bind', 'BIND'], ['koppeling', t('З’єднувач', 'Koppeling')]];
+  const tabs: Array<[PaneelTab, string]> = [['zone', t('Записи', 'Records')], ['momentopnamen', t('Знімки', 'Momentopnamen')], ['bind', 'BIND'], ['koppeling', t('З’єднувач', 'Koppeling')]];
   return (
     <Laag lang={p.lang} soort={smal() ? 'scherm' : 'paneel'} titel={p.domein.domeinUnicode} onSluit={p.onSluit} data={{ 'edd-paneel': p.domein.domeinAscii }}>
       <div className='edd edd-paneel'>
@@ -163,9 +164,10 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
   return (
     <section className='edd-blok' aria-labelledby='edd-kop-zone'>
       <header className='edd-blok-kop'>
-        <h3 id='edd-kop-zone'>{t('Зміни записів', 'Records wijzigen')}</h3>
-        <InfoTip label={t('Як вписувати', 'Hoe invullen')} kaart={t('Як змінити записи', 'Zo wijzigt u records')} sluitLabel={t('Закрити', 'Sluiten')}>
+        <h3 id='edd-kop-zone'>{t('Записи зони', 'Records van de zone')}</h3>
+        <InfoTip label={t('Як вписувати', 'Hoe invullen')} kaart={t('Записи: переглянути й змінити', 'Records: bekijken en wijzigen')} sluitLabel={t('Закрити', 'Sluiten')}>
           <Stappen stappen={[
+            { icoon: 'tabel', tekst: t('Угорі — поточні записи зони. Фільтруйте за типом, ховайте колонки; «Змінити» переносить запис у список нижче.', 'Bovenaan staan de huidige records. Filter per type, verberg kolommen; «Wijzigen» zet een record in de lijst hieronder.'), naar: { veld: 'edd-records-zoek', label: t('До пошуку записів', 'Naar zoeken in records') } },
             { icoon: 'kopie', tekst: variabelen.ipv4 || variabelen.cnameDoel
               ? t(`Візьміть готовий запис: адреса нашого сервера «${variabelen.ipv4 || '—'}»${variabelen.cnameDoel ? `, ціль CNAME «${variabelen.cnameDoel}»` : ''} — уже підставлені.`, `Neem een kant-en-klaar record: adres van onze server «${variabelen.ipv4 || '—'}»${variabelen.cnameDoel ? `, CNAME-doel «${variabelen.cnameDoel}»` : ''} — al ingevuld.`)
               : t('Готових записів немає: сервер не знає своєї адреси (EIGEN_DOMEINEN_DOEL_IPV4).', 'Geen kant-en-klare records: de server kent zijn adres niet (EIGEN_DOMEINEN_DOEL_IPV4).'),
@@ -177,6 +179,7 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
           ]} tip={t('Інші записи вашої зони не чіпаються: змінюються лише пари «ім’я + тип» зі списку.', 'Andere records in uw zone blijven: alleen paren «naam + type» uit de lijst wijzigen.')} />
         </InfoTip>
       </header>
+      <DnsRecords t={t} c={c} domein={domein} onBewerk={(regel) => { voeg(regel); lichtOp('edd-gewenst'); }} />
       <Gereed domein={domein} variabelen={variabelen} t={t} onVoeg={voeg} />
       <label className='edd-verborgen' htmlFor='edd-gewenst'>{t('Бажані записи', 'Gewenste records')}</label>
       <textarea id='edd-gewenst' className='edd-veld edd-tekstvak' rows={5} spellCheck={false} value={tekst} onChange={(e) => setTekst(e.target.value)}

@@ -3,11 +3,14 @@
 // Натиск на кнопку стану — повторна перевірка на сервері й конкретна причина під рядком.
 // DOMEIN-001, mijlpaal 4, deel 4.10 — domeinboom: favicon, live standknoppen met stip en «Nu: …», subdomeinen met
 // verticale lijn en snel een subdomein toevoegen. Tikken op een standknop: opnieuw controleren en de concrete oorzaak.
-import { useEffect, useRef, useState } from 'react';
+// Редизайн (за прототипом Павла, docs/domeinen/ontwerp/): живі стани зберігаються на рівні сторінки (useLiveStanden), щоб
+// зведення, фільтри й картки бачили ті самі дані; StandChips — лише вигляд; HostStand — пігулки й примітка з порадою.
+// Herontwerp: live standen op paginaniveau; StandChips is alleen weergave; HostStand toont pillen en een notitie met advies.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Merk from '../merk/Merk';
 import {
-  standTekst, dienstLabel, beginLetter, toonNaam, isPunycode, SOORT_LABELS, DIENST_LABELS,
-  type StandClient, type StandUi, type StandSoortUi, type FaviconUi,
+  standTekst, dienstLabel, beginLetter, toonNaam, isPunycode, SOORT_LABELS, DIENST_LABELS, HERSTEL, standSleutel, domeinHosts, eersteProbleem,
+  type StandClient, type StandUi, type StandSoortUi, type FaviconUi, type StandWaarde,
 } from './eigen-domein-stand-client';
 import { foutTekst } from './eigen-domein-dns-client';
 import { Teken } from './DomeinHulp';
@@ -25,7 +28,7 @@ function inRij<R>(taak: () => Promise<R>): Promise<R> {
 const faviconKas = new Map<string, Promise<FaviconUi | null>>();
 
 /** Значок сайту з сервера; замінник — логотип постачальника або літера. · Favicon; anders logo of letter. */
-export function Favicoon({ s, domeinId, sub = '', naam, merk, merkNaam, auto = true }: { s: StandClient; domeinId: string; sub?: string; naam: string; merk?: string; merkNaam?: string; auto?: boolean }) {
+export function Favicoon({ s, domeinId, sub = '', naam, merk, merkNaam, auto = true, groot = false }: { s: StandClient; domeinId: string; sub?: string; naam: string; merk?: string; merkNaam?: string; auto?: boolean; groot?: boolean }) {
   const [data, setData] = useState('');
   useEffect(() => {
     if (!auto) return;
@@ -35,9 +38,10 @@ export function Favicoon({ s, domeinId, sub = '', naam, merk, merkNaam, auto = t
     void faviconKas.get(sleutel)!.then((f) => { if (!weg && f && 'data' in f && f.data.startsWith('data:image/')) setData(f.data); });
     return () => { weg = true; };
   }, [s, domeinId, sub, auto]);
-  if (data) return <img className='edd-favicon' src={data} alt='' width={20} height={20} />;
-  if (merk) return <span className='edd-favicon is-merk'><Merk merk={merk} naam={merkNaam || naam} maat={14} vorm='gliefje' terugval={<span>{beginLetter(naam)}</span>} /></span>;
-  return <span className='edd-favicon is-letter' aria-hidden='true'>{beginLetter(naam)}</span>;
+  const g = groot ? ' is-groot' : '';
+  if (data) return <span className={`edd-favicon is-beeld${g}`}><img src={data} alt='' width={groot ? 22 : 16} height={groot ? 22 : 16} /></span>;
+  if (merk) return <span className={`edd-favicon is-merk${g}`}><Merk merk={merk} naam={merkNaam || naam} maat={groot ? 18 : 14} vorm='gliefje' terugval={<span>{beginLetter(naam)}</span>} /></span>;
+  return <span className={`edd-favicon is-letter${g}`} aria-hidden='true'>{beginLetter(naam)}</span>;
 }
 
 /** Ряд живих кнопок стану для одного хоста. · Rij live standknoppen voor één host. */
@@ -126,3 +130,93 @@ export function Naam({ ascii, unicode, zone }: { ascii: string; unicode?: string
   );
 }
 export { Teken };
+
+// ---------------------------------------------------------------------------------------------- живі стани сторінки
+type DomeinVoorStand = { id: string; status: string; domeinAscii: string; domeinUnicode: string; ruimte: string; aanbieder: string | null; etiket: string | null; subdomeinen?: Array<{ ascii: string; unicode: string; dienst: string }> };
+/** Сховище живих станів сторінки: сама перевіряє активні домени (до 12 хостів), решта — на натиск. · Opslag van live standen. */
+export function useLiveStanden(s: StandClient, t: T, domeinen: DomeinVoorStand[] | null, auto = true) {
+  const [standen, setStanden] = useState<Record<string, StandWaarde>>({});
+  const [laatste, setLaatste] = useState<string | null>(null);
+  const gevraagd = useRef(new Set<string>());
+  const controleer = useCallback(async (domeinId: string, sub: string, soort: StandSoortUi) => {
+    const k = standSleutel(domeinId, sub, soort);
+    gevraagd.current.add(k);
+    setStanden((x) => ({ ...x, [k]: 'bezig' }));
+    try {
+      const u = await inRij(() => s.status(domeinId, soort, sub));
+      setStanden((x) => ({ ...x, [k]: u })); setLaatste(u.gecontroleerdOp || new Date().toISOString());
+    } catch (e) { setStanden((x) => ({ ...x, [k]: { fout: foutTekst(e, t) } })); }
+  }, [s, t]);
+  const controleerDomein = useCallback((d: DomeinVoorStand) => {
+    for (const h of domeinHosts(d)) for (const soort of h.soorten) void controleer(d.id, h.sub, soort);
+  }, [controleer]);
+  useEffect(() => {
+    if (!auto || !domeinen) return;
+    let hosts = 0;
+    for (const d of domeinen) {
+      if (d.status !== 'actief') continue;
+      for (const h of domeinHosts(d)) {
+        if (++hosts > 12) return;
+        for (const soort of h.soorten) if (!gevraagd.current.has(standSleutel(d.id, h.sub, soort))) void controleer(d.id, h.sub, soort);
+      }
+    }
+  }, [auto, domeinen, controleer]);
+  return { standen, laatste, controleer, controleerDomein };
+}
+
+/** Пігулки станів — лише вигляд. · Standpillen, alleen weergave. */
+export function StandChips({ t, soorten, waarden, gekozen, onKies }: { t: T; soorten: StandSoortUi[]; waarden: Partial<Record<StandSoortUi, StandWaarde>>; gekozen?: StandSoortUi | null; onKies: (s: StandSoortUi) => void }) {
+  return (
+    <div className='edd-standen-rij' role='group' aria-label={t('Стан зараз', 'Stand nu')}>
+      {soorten.map((soort) => {
+        const w = waarden[soort];
+        const toon = w === 'bezig' ? 'bezig' : !w ? 'stil' : 'fout' in w ? 'fout' : w.toon;
+        const kort = w === 'bezig' ? t('Перевіряю…', 'Controleren…') : w && 'fout' in w ? t('Не вдалося перевірити', 'Controle mislukt') : standTekst((w as StandUi) ?? null, t).kort;
+        const label = t(SOORT_LABELS[soort][0], SOORT_LABELS[soort][1]);
+        return (
+          <button key={soort} type='button' className={`edd-chip is-${toon}${gekozen === soort ? ' is-gekozen' : ''}`} data-stand={soort}
+            aria-pressed={gekozen === soort} title={t(`Зараз: ${kort}. Натисніть, щоб перевірити ще раз`, `Nu: ${kort}. Tik om opnieuw te controleren`)}
+            aria-label={t(`${label}: зараз ${kort}. Натисніть, щоб перевірити ще раз`, `${label}: nu ${kort}. Tik om opnieuw te controleren`)}
+            onClick={() => onKies(soort)}>
+            <span className='edd-stip' aria-hidden='true' /><span className='edd-chip-soort'>{label}</span><span className='edd-chip-nu'>{kort}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Пігулки й примітка одного хоста. Примітка видно одразу для першої проблеми (спершу DNS) з порадою й кнопками; натиск на
+ * пігулку — повторна перевірка й показ саме її причини. · Pillen en notitie van één host.
+ */
+export function HostStand({ t, domeinId, sub = '', soorten, standen, controleer, onGereed }: { t: T; domeinId: string; sub?: string; soorten: StandSoortUi[];
+  standen: Readonly<Record<string, StandWaarde>>; controleer: (domeinId: string, sub: string, soort: StandSoortUi) => void; onGereed: () => void }) {
+  const [gekozen, setGekozen] = useState<StandSoortUi | null>(null);
+  const waarden = Object.fromEntries(soorten.map((x) => [x, standen[standSleutel(domeinId, sub, x)]])) as Partial<Record<StandSoortUi, StandWaarde>>;
+  const toon = gekozen ?? eersteProbleem(waarden, soorten);
+  const w = toon ? waarden[toon] : undefined;
+  let notitie: { soort: string; kop: string; reden: string; herstel?: readonly [string, string, string] } | null = null;
+  if (toon && w) {
+    const label = t(SOORT_LABELS[toon][0], SOORT_LABELS[toon][1]);
+    if (w === 'bezig') notitie = { soort: 'bezig', kop: label, reden: t('Перевіряю…', 'Controleren…') };
+    else if ('fout' in w) notitie = { soort: 'fout', kop: label, reden: w.fout };
+    else { const tk = standTekst(w, t); notitie = { soort: w.toon, kop: `${label}: ${tk.kort}`, reden: tk.reden, herstel: w.toon === 'fout' || w.toon === 'wacht' ? HERSTEL[w.code] : undefined }; }
+  }
+  return (
+    <div className='edd-standen'>
+      <StandChips t={t} soorten={soorten} waarden={waarden} gekozen={gekozen} onKies={(x) => { setGekozen(x); controleer(domeinId, sub, x); }} />
+      {notitie ? (
+        <div className={`edd-notitie is-${notitie.soort}`} role='status'>
+          <p><strong>{notitie.kop}.</strong> {notitie.reden}{notitie.herstel ? <> {t(notitie.herstel[0], notitie.herstel[1])}</> : null}</p>
+          {notitie.soort === 'fout' || notitie.soort === 'wacht' ? (
+            <span className='edd-acties'>
+              {notitie.herstel?.[2] === 'gereed' ? <button type='button' className='edd-knop is-klein is-hoofd' onClick={onGereed}>{t('Виправити: готові записи', 'Herstellen: kant-en-klare records')}</button> : null}
+              <button type='button' className='edd-knop is-klein' onClick={() => toon && controleer(domeinId, sub, toon)}>{t('Перевірити ще раз', 'Opnieuw controleren')}</button>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useInfoTipSluit } from '../InfoTip';
 import type { PaneelTab } from './DnsDomeinPaneel';
 
-export type Doel = { veld: string; tab?: PaneelTab; domeinId?: string };
+export type Doel = { veld: string; tab?: PaneelTab; domeinId?: string; toevoegen?: boolean };
 export const NavContext = createContext<(d: Doel) => void>(() => {});
 
 /** Гортає до елемента, ставить фокус і ненадовго підсвічує. · Scrolt naar het element, focust en licht het even op. */
@@ -33,6 +33,10 @@ const PAD: Record<string, string> = {
   boom: 'M6 4v16M6 9h7M6 16h7M15 7h5v4h-5zM15 14h5v4h-5z',
   plus: 'M12 5v14M5 12h14',
   oog: 'M2 12s4-7 10-7s10 7 10 7s-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+  zoek: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  pijl: 'M9 6l6 6l-6 6',
+  tabel: 'M4 5h16v14H4zM4 10h16M10 10v9',
 };
 export type Icoon = keyof typeof PAD;
 export function Teken({ naam, maat = 16 }: { naam: Icoon; maat?: number }) {

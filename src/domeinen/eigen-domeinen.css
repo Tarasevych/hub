@@ -201,3 +201,191 @@ select.edd-veld { appearance: auto; }
   .edd-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 0; min-height: 0; padding: 5px 10px; border-radius: var(--straal-m); }
   .edd-chip-nu { grid-column: 1 / -1; white-space: normal; font-size: 11.5px; }
 }
+
+/* Редизайн за прототипом Павла (docs/domeinen/ontwerp/): спокійні площини з тонкою рамкою й легкою тінню, м’які радіуси,
+   пігулки станів, тонкі лінії дерева, таблиця записів як у новій сторінці DNS у Cloudflare. Лише змінні теми — у світлій
+   темі це світло-фіалковий вигляд прототипу, у решті палітр ті самі пропорції з їхніми кольорами.
+   Herontwerp naar het prototype: rustige vlakken, dunne rand, lichte schaduw, zachte radii; alleen themavariabelen. */
+.edd-pagina { max-width: 980px; gap: var(--ruimte-3); }
+.edd-vlak { background: var(--panel); border: 1px solid var(--line); border-radius: var(--straal-l); box-shadow: 0 8px 24px -18px var(--shadow); }
+
+/* 1. Заголовок · kop */
+.edd-kop { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ruimte-3); flex-wrap: wrap; padding: 2px 0 4px; }
+.edd-kop-tekst { min-width: 0; display: grid; gap: 4px; }
+.edd-boven { margin: 0; color: var(--muted); font-size: var(--tekst-mini); font-weight: 600; }
+.edd-kop h1 { margin: 0; font-size: clamp(22px, 2.4vw, 27px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; }
+.edd-opschrift { margin: 0; color: var(--muted); font-size: var(--tekst-klein); }
+.edd-kop-knop { min-height: 38px; padding: 6px 14px; border-radius: var(--straal-m); }
+
+/* 2. Зведення · overzicht */
+.edd-overzicht { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: var(--ruimte-3); }
+.edd-overzicht > .edd-vlak { display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-width: 0; }
+.edd-overzicht-icoon { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); }
+.edd-overzicht-tekst { min-width: 0; display: grid; gap: 6px; }
+.edd-overzicht-kop { margin: 0; font-weight: 700; font-size: var(--tekst-klein); }
+.edd-tellers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: var(--tekst-mini); }
+.edd-tellers b { color: var(--text); font-weight: 750; font-size: var(--tekst-klein); }
+.edd-tellers .is-fout, .edd-tellers .is-fout b { color: var(--fout); }
+.edd-gezond > div { min-width: 0; display: grid; gap: 3px; }
+.edd-ring { flex: 0 0 auto; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: conic-gradient(var(--ok) var(--edd-deel), var(--surface2) 0); }
+.edd-ring.is-fout { background: conic-gradient(var(--ok) var(--edd-deel), var(--fout) 0); }
+.edd-ring.is-leeg { background: var(--surface2); }
+.edd-ring > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--panel); font-weight: 750; font-size: var(--tekst-mini); }
+.edd-gezond-regel { margin: 0; display: flex; align-items: center; gap: 7px; font-size: var(--tekst-mini); font-weight: 600; }
+.edd-gezond-regel.is-fout { color: var(--fout); }
+.edd-gezond-regel.is-goed { color: var(--ok); }
+
+/* 3. Пошук і фільтри · zoeken en filters */
+.edd-gereedschap { display: grid; gap: var(--ruimte-2); }
+.edd-balk { display: flex; gap: var(--ruimte-2); align-items: center; }
+.edd-zoek { position: relative; flex: 1 1 auto; min-width: 0; display: block; }
+.edd-zoek > .edd-teken { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.edd-zoek .edd-veld { min-height: 40px; padding-inline-start: 36px; border-radius: var(--straal-m); background: var(--panel); }
+.edd-zoek.is-klein .edd-veld { min-height: 34px; padding-inline-start: 32px; }
+.edd-zoek.is-klein > .edd-teken { inset-inline-start: 10px; }
+.edd-balk > .edd-knop { min-height: 40px; border-radius: var(--straal-m); background: var(--panel); }
+.edd-knop.is-actief { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.edd-filterpaneel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ruimte-3) var(--ruimte-4); padding: 12px 14px; }
+.edd-filterpaneel fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.edd-filterpaneel legend { padding: 0 0 4px; font-size: var(--tekst-mini); font-weight: 650; color: var(--muted); }
+.edd-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.edd-filter { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: var(--tekst-mini); font-weight: 600; white-space: nowrap; }
+.edd-filter:hover { color: var(--text); background: var(--surface); }
+.edd-filter.is-actief { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.edd-filters.is-klein .edd-filter { min-height: 26px; padding: 2px 10px; }
+.edd-stip.is-stil { background: var(--faint); box-shadow: none; }
+@media (pointer: coarse) { .edd-filter { min-height: 36px; } }
+
+/* 4. Картки доменів · domeinkaarten */
+.edd-domeinen { display: grid; gap: var(--ruimte-3); }
+.edd-domeinkaart { display: grid; min-width: 0; overflow: hidden; }
+.edd-domeinkop { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; min-width: 0; }
+.edd-domeinnaam { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; padding: 0; border: 0; background: transparent; text-align: start; }
+.edd-domeinnaam .edd-rij-naam { font-size: 15px; font-weight: 750; }
+.edd-domeinnaam:hover .edd-rij-naam { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.edd-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.edd-pil { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: var(--tekst-mini); font-weight: 650; color: var(--text); white-space: nowrap; }
+.edd-pil.is-fout { color: var(--fout); background: var(--fout-zacht); border-color: transparent; }
+.edd-pil.is-goed { color: var(--ok); background: var(--ok-zacht); border-color: transparent; }
+.edd-pil.is-wacht { color: var(--warn); background: var(--warn-zacht); border-color: transparent; }
+.edd-pil.is-stil { color: var(--muted); }
+.is-stil > .edd-stip { background: var(--faint); }
+.edd-domeinstand { padding: 0 16px 12px; }
+.edd-domeinkaart > .edd-notitie { margin: 0 16px 14px; }
+.edd-favicon.is-groot { width: 36px; height: 36px; margin-top: 0; border-radius: 11px; font-size: 15px; }
+.edd-favicon.is-beeld { background: var(--surface); border: 1px solid var(--line); }
+.edd-favicon > img { display: block; object-fit: contain; }
+
+/* Пігулки станів — як у прототипі · standpillen */
+.edd-chip { min-height: 28px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--surface); gap: 6px; }
+.edd-chip-soort { font-weight: 700; }
+.edd-chip-nu { color: var(--muted); }
+.edd-chip.is-goed .edd-chip-nu, .edd-chip.is-wacht .edd-chip-nu { color: var(--muted); }
+.edd-chip.is-fout { border-color: color-mix(in srgb, var(--fout) 35%, var(--line)); }
+.edd-chip.is-fout .edd-chip-nu { color: var(--fout); font-weight: 600; }
+.edd-stip { width: 7px; height: 7px; }
+
+/* 7. Примітка з порадою · notitie met advies */
+.edd-notitie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0; padding: 8px 10px 8px 12px; border-radius: var(--straal-s); border-inline-start: 3px solid var(--line); background: var(--surface); font-size: var(--tekst-mini); line-height: 1.45; }
+.edd-notitie > p { margin: 0; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.edd-notitie.is-fout { border-inline-start-color: var(--fout); background: var(--fout-zacht); }
+.edd-notitie.is-fout strong { color: var(--fout); }
+.edd-notitie.is-wacht { border-inline-start-color: var(--warn); background: var(--warn-zacht); }
+.edd-notitie.is-goed { border-inline-start-color: var(--ok); }
+.edd-notitie.is-bezig { border-inline-start-color: var(--accent); }
+.edd-notitie .edd-acties { gap: 6px; }
+
+/* 5. Дерево піддоменів — тонкі лінії · subdomeinboom met dunne lijnen */
+.edd-domeinkaart .edd-boom { margin: 0 16px 6px 33px; padding: 0 0 0 18px; border-inline-start: 1px solid var(--line); gap: 0; }
+.edd-domeinkaart .edd-tak { padding: 8px 0; gap: 6px; border-top: 1px solid var(--line); }
+.edd-domeinkaart .edd-tak:first-child { border-top: 0; }
+.edd-domeinkaart .edd-tak::before { inset-inline-start: -18px; top: 20px; width: 12px; border-top: 1px solid var(--line); }
+.edd-tak .edd-favicon { width: 25px; height: 25px; border-radius: 8px; }
+.edd-tak-kop .edd-rij-hoofd { flex: 1 1 auto; }
+.edd-tak .edd-meta { font-size: 11px; }
+
+/* 8. Керування · beheer */
+.edd-domeinvoet { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.edd-domeinvoet > .edd-subvorm { flex: 1 1 100%; background: var(--panel); }
+.edd-domeinacties { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.edd-link { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 0; border: 0; background: transparent; color: var(--accent); font-weight: 650; font-size: var(--tekst-mini); }
+.edd-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) { .edd-link { min-height: 36px; } }
+.edd-leeg { display: grid; justify-items: start; gap: var(--ruimte-2); padding: 16px; }
+.edd-leeg > p { margin: 0; color: var(--muted); }
+.edd-voet { margin: 0; color: var(--faint); font-size: var(--tekst-mini); text-align: center; }
+.edd-schakelaar { width: 34px; height: 18px; }
+.edd-schuif { top: 1px; left: 1px; width: 14px; height: 14px; }
+.edd-schakelaar.is-aan .edd-schuif { left: 17px; }
+
+/* Панель: вкладки з підкресленням · paneel: tabs met onderstreping */
+.edd-tabs { gap: 2px; padding: 0; border-radius: 0; background: transparent; border-bottom: 1px solid var(--line); }
+.edd-tab { flex: 0 0 auto; border-radius: 0; padding: 6px 10px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.edd-tab:hover { color: var(--text); }
+.edd-tab.is-actief { background: transparent; box-shadow: none; color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Таблиця записів · recordtabel */
+.edd-records { display: grid; gap: var(--ruimte-2); min-width: 0; }
+.edd-records-balk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.edd-records-balk .edd-zoek { flex: 1 1 200px; }
+.edd-kolommen { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--straal-s); background: var(--surface); }
+.edd-tabel { width: 100%; border-collapse: collapse; table-layout: auto; font-size: var(--tekst-mini); }
+.edd-tabel th { padding: 6px 8px; text-align: start; color: var(--muted); font-weight: 650; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.edd-tabel td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 0; }
+.edd-records.is-compact .edd-tabel td { padding: 4px 8px; }
+.edd-tabel tbody tr:hover { background: var(--surface); }
+.edd-tabel-waarde { overflow-wrap: anywhere; word-break: break-word; }
+.edd-tabel-naam code { overflow-wrap: break-word; word-break: normal; }
+.edd-tabel-naam code, .edd-tabel-waarde code { font-size: var(--tekst-mini); }
+.edd-tabel-ttl, .edd-tabel-prio { color: var(--muted); white-space: nowrap; }
+.edd-tabel-acties { white-space: nowrap; text-align: end; }
+.edd-tabel-acties .edd-knop { margin-inline-start: 4px; }
+.edd-records.is-compact .edd-tabel-acties .edd-knop { min-height: 24px; padding: 0 8px; }
+.edd-knop.is-icoon .edd-knop-tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.edd-records-tel { font-size: var(--tekst-mini); }
+
+@media (max-width: 860px) {
+  .edd-overzicht { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .edd-kop { align-items: stretch; flex-direction: column; }
+  .edd-kop-knop { align-self: flex-start; }
+  .edd-domeinkop { flex-wrap: wrap; padding: 12px 12px 8px; gap: 10px; }
+  .edd-domeinnaam { flex: 1 1 calc(100% - 100px); }
+  .edd-domeinkop .edd-pil { order: 3; margin-inline-start: 46px; }
+  .edd-domeinstand { padding: 0 12px 10px; }
+  .edd-domeinkaart > .edd-notitie { margin: 0 12px 12px; }
+  .edd-domeinkaart .edd-boom { margin: 0 12px 4px; padding: 0; border-inline-start: 0; }
+  .edd-domeinkaart .edd-tak::before { display: none; }
+  .edd-domeinvoet { padding: 8px 12px; }
+  .edd-overzicht > .edd-vlak { padding: 12px; }
+  /* Пігулки на телефоні — як у прототипі: в рядок із перенесенням, не сітка 4.10 · pillen lopen door, geen raster */
+  .edd-standen-rij { display: flex; flex-wrap: wrap; gap: 6px; }
+  .edd-chip { display: inline-flex; padding: 3px 9px 3px 7px; border-radius: 999px; min-height: 28px; }
+  .edd-chip-nu { grid-column: auto; white-space: nowrap; font-size: inherit; }
+  .edd-filter { padding: 3px 10px; font-size: 12px; }
+  .edd-chip { font-size: 11.5px; gap: 5px; }
+  .edd-standen-rij { gap: 5px; }
+  .edd-records-balk .edd-zoek { flex-basis: 100%; }
+  /* Таблиця на телефоні — стиснуті рядки «тип · ім’я / значення / дії» · tabel op de telefoon als compacte rijen */
+  .edd-tabel, .edd-tabel tbody, .edd-tabel tr, .edd-tabel td { display: block; }
+  .edd-tabel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .edd-tabel tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+  .edd-tabel td, .edd-records.is-compact .edd-tabel td { padding: 0; border: 0; }
+  .edd-tabel-type { grid-column: 1; grid-row: 1; }
+  .edd-tabel-naam { grid-column: 2; grid-row: 1; min-width: 0; }
+  .edd-tabel-ttl { grid-column: 3; grid-row: 1; font-size: 11px; }
+  .edd-tabel-prio { grid-column: 3; grid-row: 2; font-size: 11px; }
+  .edd-tabel-waarde { grid-column: 1 / 3; grid-row: 2; padding-top: 2px; color: var(--muted); }
+  .edd-tabel-acties { grid-column: 1 / -1; grid-row: 3; text-align: start; padding-top: 4px; display: flex; gap: 6px; }
+  .edd-tabel-acties .edd-knop { margin: 0; }
+  .edd-records.is-compact .edd-tabel-acties { grid-column: 3; grid-row: 2; padding-top: 0; justify-content: flex-end; }
+  .edd-records.is-compact .edd-tabel-ttl { display: none; }
+  .edd-records.is-compact .edd-tabel tr { padding: 6px 2px; }
+}
+@media (max-width: 380px) {
+  .edd-balk > .edd-knop { padding: 4px 10px; }
+  .edd-kop-knop { align-self: stretch; }
+}
+/* Контраст AA: --faint у макетній темі блідий для дрібного тексту · AA-contrast: --faint is te bleek voor kleine tekst */
+.edd-puny, .edd-voet { color: var(--muted); }

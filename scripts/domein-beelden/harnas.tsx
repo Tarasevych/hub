@@ -1,7 +1,8 @@
 // DOMEIN-001, частина 4.9 — макетна сторінка для знімків екрана: справжні компоненти, підставний клієнт, без мережі.
 // DOMEIN-001, deel 4.9 — maquettepagina voor schermbeelden: echte componenten, nepclient, geen netwerk.
 // Адреса: index.html?thema=light|dark&palet=maquette|klassiek-wit|klassiek-zwart|violet|kleur|grifel|puur
-//         &scene=overzicht|zone|kaarten|momentopnamen|koppeling|bind|boom|hulp|hulpzone|subvorm&taal=uk|nl
+//         &scene=overzicht|aandacht|filters|zone|records|kaarten|momentopnamen|koppeling|bind|hulp|hulpzone|subvorm|toevoegen&taal=uk|nl
+// Редизайн: багатша зона для таблиці записів (кілька типів, піддомен .укр), сцена «toevoegen» — панель «Додати домен».
 // Частина 4.10: піддомени, живі стани (підставні), значки сайтів, усі палітри сайту (src/thema/kern.ts PALETTEN).
 import { createRoot } from 'react-dom/client';
 import { Suspense } from 'react';
@@ -59,6 +60,14 @@ const PLAN_HANDMATIG: PlanUi = {
 const nu = Date.parse('2026-11-30T12:40:00Z');
 const wacht = () => new Promise((ok) => setTimeout(ok, 30));
 const VARIABELEN = { ipv4: '198.51.100.24', ipv6: '2001:db8::24', cnameDoel: 'app.mijnruimte.example.', appNaam: ['Мій простір', 'Mijn ruimte'] as [string, string] };
+// Зони у форматі серверного експорту (backend/dns-aanbieders/bind.ts): ім’я, TTL, IN, тип, значення через табуляцію.
+const ZONES: Record<string, string> = {
+  d1: [`$ORIGIN ${Z}.`, '$TTL 3600', '@\t300\tIN\tA\t198.51.100.24', '@\t300\tIN\tAAAA\t2001:db8::24', 'www\t3600\tIN\tCNAME\ttarasevych.nl.',
+    'shop\t3600\tIN\tA\t203.0.113.50', '@\t3600\tIN\tMX\t10 mx1.mail.example.', '@\t3600\tIN\tMX\t20 mx2.mail.example.',
+    '@\t3600\tIN\tTXT\t"v=spf1 include:_spf.mail.example -all"', '_dmarc\t3600\tIN\tTXT\t"v=DMARC1; p=quarantine; rua=mailto:dmarc@tarasevych.nl"',
+    'mijnruimte-dkim._domainkey\t3600\tIN\tTXT\t"v=DKIM1; k=ed25519; p=11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="', '@\t3600\tIN\tCAA\t0 issue "letsencrypt.org"'].join('\n'),
+  d2: [`$ORIGIN ${U}.`, '$TTL 3600', '@\t3600\tIN\tA\t198.51.100.40', 'xn--80a1acn3a\t3600\tIN\tMX\t10 mx.mail.example.', '@\t3600\tIN\tTXT\t"mijnruimte-verificatie=7f3a"'].join('\n'),
+};
 const client: DnsClient = {
   lijst: async () => { await wacht(); return DOMEINEN; },
   overzicht: async () => { await wacht(); return { domeinen: DOMEINEN, variabelen: VARIABELEN }; },
@@ -71,7 +80,7 @@ const client: DnsClient = {
   ]; },
   herstelVoorbeeld: async () => { await wacht(); return { samenvatting: '+2 −3 =8', ongewijzigd: 8, handmatig: false, toevoegen: [r(Z, 'A', '203.0.113.10'), r(`www.${Z}`, 'CNAME', 'oud.hosting.example.')], verwijderen: [r(Z, 'A', '198.51.100.24', 300), r(`www.${Z}`, 'CNAME', `${Z}.`), r(Z, 'TXT', 'v=spf1 include:_spf.mail.example -all')] }; },
   herstel: async () => ({ plan: PLAN, toegepast: true, gecontroleerd: true, ontbrekend: [] }),
-  bindUit: async () => ({ bestandsnaam: `${Z}.zone`, tekst: `$ORIGIN ${Z}.\n$TTL 3600\n@ 300 IN A 198.51.100.24\nwww IN CNAME ${Z}.\n@ IN MX 10 mail.${Z}.\n@ IN TXT "v=spf1 include:_spf.mail.example -all"` }),
+  bindUit: async (id) => { await wacht(); const zone = id === 'd2' ? U : Z; return { bestandsnaam: `${zone}.zone`, tekst: ZONES[id] ?? `$ORIGIN ${zone}.\n$TTL 3600\n@\t3600\tIN\tA\t198.51.100.24` }; },
   bindIn: async () => ({ records: [], overgeslagen: 0, momentopnameId: 'm4', plan: PLAN }),
   beschikbaarheid: async (domein) => { await wacht(); return { domein, stand: 'vrij', bron: 'rdap', rdapServer: 'rdap.sidn.nl' }; },
   koppelingStand: async (id) => { await wacht(); return id === 'd1' ? { id: 'k1', aanbieder: 'desec', etiket: 'Особистий deSEC', openbareConfig: {}, laatstGoedOp: new Date(nu - 18e5).toISOString(), laatsteFout: '', aangemaaktOp: new Date(nu - 3 * 864e5).toISOString() } : null; },
@@ -102,7 +111,7 @@ const standClient: StandClient = {
 };
 
 const panelen: Record<string, { domeinId: string; tab: PaneelTab } | undefined> = {
-  zone: { domeinId: 'd1', tab: 'zone' }, kaarten: { domeinId: 'd2', tab: 'zone' },
+  zone: { domeinId: 'd1', tab: 'zone' }, records: { domeinId: 'd1', tab: 'zone' }, kaarten: { domeinId: 'd2', tab: 'zone' },
   momentopnamen: { domeinId: 'd1', tab: 'momentopnamen' }, koppeling: { domeinId: 'd1', tab: 'koppeling' }, bind: { domeinId: 'd1', tab: 'bind' },
   hulpzone: { domeinId: 'd1', tab: 'zone' },
 };
@@ -119,7 +128,7 @@ function Pagina() {
       </header>
       <main className='harnas-inhoud'>
         <Suspense fallback={null}>
-          <EigenDomeinenDns lang={lang} tabContext='maquette' sourceOrigin={location.origin} vlagAan client={client} standClient={standClient} beginPaneel={panelen[scene]} beginSub={scene === 'subvorm' ? 'd2' : undefined} />
+          <EigenDomeinenDns lang={lang} tabContext='maquette' sourceOrigin={location.origin} vlagAan client={client} standClient={standClient} beginPaneel={panelen[scene]} beginSub={scene === 'subvorm' ? 'd2' : undefined} beginToevoegen={scene === 'toevoegen'} />
         </Suspense>
       </main>
     </div>

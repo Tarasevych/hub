@@ -86,7 +86,7 @@ export async function main() {
 
   const standen = renderToString(createElement(Standen, { s: sc, t: uk, domeinId: 'd1', soorten: ['dns', 'tls', 'mail'], auto: false,
     begin: { dns: s('STAND_DNS_WIJST_HIER', ['198.51.100.24']), tls: s('STAND_TLS_BIJNA_VERLOPEN', [], { toon: 'wacht', soort: 'tls', dagen: 6 }) } }));
-  check('standen: stip en «Зараз: …» per soort', (standen.match(/class="edd-stip"/g) || []).length === 3 && standen.includes('Зараз: <!-- -->вказує сюди') && standen.includes('скоро сплине'));
+  check('standen: stip en «Зараз: …» per soort', (standen.match(/class="edd-stip"/g) || []).length === 3 && standen.includes('Зараз: <!-- -->Вказує сюди') && standen.includes('Скоро спливе'));
   check('standen: kleur per toon, niet gecontroleerd = stil', standen.includes('edd-chip is-goed') && standen.includes('edd-chip is-wacht') && standen.includes('edd-chip is-stil') && standen.includes('ще не перевірено'));
   check('standen: knop zegt dat tikken opnieuw controleert', standen.includes('Натисніть, щоб перевірити ще раз'));
 
@@ -111,7 +111,7 @@ export async function main() {
   check('css 4.10: geen !important, geen position: fixed', !/!important|position:\s*fixed/.test(deel));
   check('css: GeheimInvoer krijgt themakleuren binnen .edd', /\.edd \.geheim-invoer input[^{]*\{[^}]*background: var\(--bg\)[^}]*color: var\(--text\)/.test(deel) && /\[data-scherm-toetsenbord\][^{]*\{[^}]*var\(--surface\)/.test(deel));
   check('css kaart: onderblad op smal scherm', /\.info-kaart\.is-blad\{[^}]*bottom:0/.test(kaartCss));
-  const pagina = readFileSync('src/domeinen/EigenDomeinenDns.tsx', 'utf8') + readFileSync('src/domeinen/DnsDomeinPaneel.tsx', 'utf8');
+  const pagina = readFileSync('src/domeinen/EigenDomeinenDns.tsx', 'utf8') + readFileSync('src/domeinen/DnsDomeinPaneel.tsx', 'utf8') + readFileSync('src/domeinen/DnsRecords.tsx', 'utf8');
   check('bron: elke InfoTip op de pagina is een kaart', (pagina.match(/<InfoTip /g) || []).length === 6 && (pagina.match(/<InfoTip [^>]*kaart=/g) || []).length === 6);
   check('bron: verwijzingen wijzen naar bestaande id’s', [...pagina.matchAll(/veld: '([a-z-]+)'/g)].map((x) => x[1]!).every((id) => id === 'edd-sub-veld' || (id.startsWith('edd-tab-') && pagina.includes('id={`edd-tab-${id}`}')) || pagina.includes(`id='${id}'`) || pagina.includes(`id={\`${id}`)));
 
