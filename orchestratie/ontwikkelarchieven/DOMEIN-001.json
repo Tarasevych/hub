@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "taakId": "DOMEIN-001",
+  "datum": "2026-11-30",
+  "taal": "uk",
+  "fase": "plan-ter-goedkeuring",
+  "titel": "DOMEIN-001 · Проміжний етап узгодження плану: власні латинські й кириличні домени користувачів, мовні піддомени й шляхи, самодостатній вхід, пошта на власному домені та 10 постачальників DNS",
+  "opdracht": "За дорученням власника розробити та зберегти у сховищі Tarasevych/hub на GitHub вичерпний двомовний технічний план завдання DOMEIN-001 (прив’язка власних латинських і кириличних доменів користувачів до платформи «Мій простір», три режими маршрутизації мовних і користувацьких піддоменів та шляхів, самодостатній вхід через обмін PKCE та автономний ключ доступу WebAuthn зі Sleutelkluis, пошта зі своїм доменом без відкриття порту 25 на основній ВМ і пряме керування 10 постачальниками DNS та зоною BIND за правила 0 євро витрат) без зміни вихідного коду програми чи міграцій бази даних до затвердження плану власником.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "antigravity",
+    "model": "Gemini 3.1 Pro (Google Antigravity)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/domein-001-20261130-053646",
+    "basisCommit": "be1a04125032bce5480c0d4d789a5a5bb2df574f",
+    "basisVersie": "20261105-061659",
+    "geinstalleerdeBasis": "be1a04125032bce5480c0d4d789a5a5bb2df574f",
+    "geinstalleerdeVersie": "20261129-191312",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+    "pakketGebouwd": false,
+    "githubReleaseAangemaakt": false
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Повна розвідка кодової бази «Мого простору» та покрокове узгодження всіх 8 архітектурних рішень із власником.",
+      "resultaat": "Досліджено вхідний контур server/start.ts, маршрутизацію canonical-service.js, Sleutelkluis, ізоляцію рядків PostgreSQL 18.6, поштове ядро, реєстр знаків src/merk/, базу сповіщень MELDINGEN-REGISTER-001 та 15 вимог екосистеми «Плющ»; затверджено всі 8 архітектурних рішень власника."
+    },
+    {
+      "stap": "2) Складання повного двомовного технічного плану DOMEIN-001 та збереження проміжного стану планування і записів пам’яті проєкту в робочій гілці feature/domein-001-20261130-053646 на GitHub.",
+      "resultaat": "Створено український і нідерландський парні документи плану в docs/domeinen/, синхронно доповнено покажчики документації (включно з побайтовим дзеркалом docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md) та зафіксовано декларацію задачі, досьє функції зі станом in-ontwikkeling, запис авторства і початкове досьє походження без жодної зміни вихідного коду."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Зберегти проміжний стан планування на GitHub у власній гілці feature/domein-001-20261130-053646 від живої основи 20261129-191312 (be1a04125032bce5480c0d4d789a5a5bb2df574f) та відкрити чернетку запиту на злиття до integratie без зміни коду і без складання пакунка випуску.",
+      "reden": "Надає власникові прямий доступ до повного плану на GitHub після збою віддаленого переглядача клієнта та забезпечує повну спадкоємність контексту для будь-якого уповноваженого ШІ-агента, який має доступ лише до сховища GitHub."
+    },
+    {
+      "besluit": "Закріпити в плані поєднання незмінного тунелю cloudflared для *.tarasevych.com із захищеним контуром Caddy on_demand_tls після підтвердження DNS TXT, три режими маршрутизації (А, Б, В), шифрування ключів постачальників у Sleutelkluis (dek1.) та межу 0 євро витрат.",
+      "reden": "Виконує всі 8 відповідей власника під час узгодження архітектури, зберігає повну працездатність системного контуру й відповідає 15 питанням перевірки маніфесту «Плющ» (KLIMOP-001)."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "docs/domeinen/ПЛАН-ВЛАСНИХ-ДОМЕНІВ-DOMEIN-001.uk.md",
+      "omschrijving": "Створено канонічний український технічний план реалізації та випробувань підсистеми власних доменів з підсумком розвідки кодової бази, 8 рішеннями власника, схемою взаємодії mermaid, описом міграцій 0343–0346, 10 постачальниками DNS, поштовим контуром, реєстром знаків src/merk/, базою сповіщень MELDINGEN-REGISTER-001 та 15-пунктовою перевіркою «Плюща»."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "docs/domeinen/PLAN-EIGEN-DOMEINEN-DOMEIN-001.nl.md",
+      "omschrijving": "Створено повністю симетричний і рівнозначний нідерландський парний документ технічного плану DOMEIN-001 за вимогами двомовності та Абсолютного мовного закону."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.uk.md",
+      "omschrijving": "Додано двомовне посилання на технічний план DOMEIN-001 у Розділ 5 українського покажчика документації."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md",
+      "omschrijving": "Синхронізовано побайтове дзеркало українського покажчика документації для збереження інваріанта тотожності в інтеграційних випробуваннях klimop-007..022."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/INDEX.nl.md",
+      "omschrijving": "Додано парне двомовне посилання на технічний план DOMEIN-001 у Розділ 5 нідерландського покажчика документації зі збереженням порядку мовних стовпців."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/taken/DOMEIN-001.json",
+      "omschrijving": "Зареєстровано декларацію задачі DOMEIN-001 у стані in_progress на живій основі be1a04125032bce5480c0d4d789a5a5bb2df574f через orch.mjs taak-start."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/onderwerpen/eigen-domeinen.json",
+      "omschrijving": "Створено досьє нової функції eigen-domeinen із шістьма запланованими можливостями у стані in-ontwikkeling та зафіксованими вимогами власника."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/bijdragen/DOMEIN-001/20261130-055352-antigravity.json",
+      "omschrijving": "Записано проміжний внесок планування задачі DOMEIN-001 із конкретною моделлю середовища та двомовним описом за правилом BIJDRAGE-001."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/ontwikkelarchieven/DOMEIN-001.json",
+      "omschrijving": "Створено початкове досьє походження розробки DOMEIN-001 для етапу узгодження плану відповідно до контракту TRACE-001."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs versheid --taak DOMEIN-001 --fase start && node scripts/orch.mjs versheid --taak DOMEIN-001 --fase overdracht && node scripts/orch.mjs behoud --tegen be1a04125032bce5480c0d4d789a5a5bb2df574f && node scripts/vaardigheden/valideer.mjs",
+      "resultaat": "Усі перевірки координації правил 1.8.0, свіжості бази, збереження можливостей і внесків, каталогу навичок та мовного закону пройдено з 0 помилок."
+    },
+    {
+      "opdracht": "cmp -s docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.uk.md docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md && node scripts/kaart-controle.mjs --stil && node scripts/meldingen-register-controle.mjs --stil && node scripts/zoek-ui-catalogus.mjs --controle && node scripts/eenheidstests.mjs klimop-022-sluit-audit003-restbevindingen-20261121.test.ts",
+      "resultaat": "Побайтова рівність покажчиків, структурна симетрія обох документів плану, відсутність секретів і заборонених мовних конструкцій та модульні випробування пройдено успішно."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "ANTIGRAVITY.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    ".agents/skills/klimop-architectuur/SKILL.md",
+    "docs/domeinen/ПЛАН-ВЛАСНИХ-ДОМЕНІВ-DOMEIN-001.uk.md",
+    "docs/domeinen/PLAN-EIGEN-DOMEINEN-DOMEIN-001.nl.md",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Ця фіксація є виключно проміжним етапом збереження технічного плану на GitHub для перегляду та затвердження власником: жоден файл вихідного коду (src/, backend/, server/, shared/, public/, deploy/, scripts/) і жодна міграція бази даних (migrations/) свідомо не змінювалися.",
+    "Пакунок випуску mijn-ruimte-<versie>.tar.gz та випуск GitHub на етапі узгодження плану не створювалися; їх збирання за протоколом TRACE-001 відбудеться лише після схвалення плану власником і повного втілення та перевірки програмних змін."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "До досьє та документів плану включено виключно відкриті проєктні рішення, схеми даних і публічні метадані координації; жодних паролів, закритих ключів, маркерів доступу, особистих листів чи прихованих внутрішніх міркувань моделі не використано."
+  }
+}

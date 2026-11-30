@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "naam": "eigen-domeinen",
+  "titel": {
+    "uk": "Власні латинські й кириличні домени користувачів, мовні маршрути, самодостатній вхід, пошта та постачальники DNS",
+    "nl": "Eigen Latijnse en cyrillische gebruikersdomeinen, taalroutes, zelfstandige aanmelding, e-mail en DNS-aanbieders"
+  },
+  "samenvatting": {
+    "uk": "Підсистема прив’язки власних латинських і кириличних (IDNA 2008 / Punycode) доменів до особистого й технічного просторів користувачів «Мого простору» з випуском сертифікатів TLS за запитом через Caddy після підтвердження володіння DNS TXT, трьома режимами маршрутизації піддоменів і мовних шляхів, поєднаним входом через обмін PKCE та прямий ключ доступу WebAuthn зі Sleutelkluis, поштою на власному домені й керуванням 10 постачальниками DNS за правила 0 євро витрат.",
+    "nl": "Deelsysteem voor koppeling van eigen Latijnse en cyrillische (IDNA 2008 / Punycode) domeinen aan de persoonlijke en technische ruimtes van Mijn Ruimte met TLS-uitgifte op aanvraag via Caddy na DNS-TXT-bevestiging, drie routeringsmodi voor subdomeinen en taalpaden, gecombineerde PKCE- en WebAuthn-aanmelding met Sleutelkluis, e-mail op eigen domein en beheer van 10 DNS-aanbieders tegen 0 euro kosten."
+  },
+  "termen": {
+    "uk": [
+      "власні домени",
+      "кириличні домени",
+      "піддомени",
+      "мовні шляхи",
+      "постачальники dns",
+      "пошта на власному домені",
+      "редактор зони bind",
+      "перевірка rdap"
+    ],
+    "nl": [
+      "eigen domeinen",
+      "cyrillische domeinen",
+      "subdomeinen",
+      "taalpaden",
+      "dns aanbieders",
+      "e-mail eigen domein",
+      "bind zonebewerker",
+      "rdap controle"
+    ]
+  },
+  "paden": [
+    "docs/domeinen/ПЛАН-ВЛАСНИХ-ДОМЕНІВ-DOMEIN-001.uk.md",
+    "docs/domeinen/PLAN-EIGEN-DOMEINEN-DOMEIN-001.nl.md",
+    "docs/domeinen/",
+    "shared/domein-idna.ts",
+    "shared/eigen-domeinen-model.ts",
+    "shared/hulp-domeinen.ts",
+    "backend/eigen-domeinen-kern.ts",
+    "backend/eigen-domeinen-routes.ts",
+    "backend/eigen-domein-aanmelden.ts",
+    "backend/domein-rdap.ts",
+    "backend/domein-dns-koppelingen.ts",
+    "backend/domein-ai-voorstel.ts",
+    "backend/dns-aanbieders/",
+    "backend/domein-mail-aanbieders/",
+    "src/domeinen/"
+  ],
+  "werk": [
+    {
+      "taakId": "DOMEIN-001",
+      "tak": "feature/domein-001-20261130-053646",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-11-30",
+      "uk": "Проведено повну розвідку кодової бази, узгоджено з власником усі 8 архітектурних рішень під час покрокового опитування та збережено двомовний технічний план DOMEIN-001 на GitHub для перегляду й затвердження власником до початку змін коду."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "caddy-tls-op-aanvraag-na-dns-txt",
+      "uk": "Захищений вхід зовнішніх доменів через Caddy on_demand_tls із випуском сертифікатів лише після підтвердження володіння DNS TXT та повною сумісністю з тунелем cloudflared і шлюзовими вузлами «Плюща»",
+      "nl": "Beveiligde toegang voor externe domeinen via Caddy on_demand_tls uitsluitend na DNS-TXT-eigendomsbevestiging, verenigbaar met cloudflared en Klimop-knooppunten",
+      "sinds": "DOMEIN-001",
+      "staat": "in-ontwikkeling"
+    },
+    {
+      "id": "idna2008-cyrillisch-en-drie-routemodi",
+      "uk": "Двостороння канонізація латинських і кириличних доменів IDNA 2008 (Punycode) із захистом від змішування абеток та три режими маршрутизації (мовні або власні піддомени й шляхи, єдиний домен без піддоменів, цільова прив’язка)",
+      "nl": "Tweezijdige IDNA 2008-canonicalisatie met bescherming tegen gemengd schrift en drie routeringsmodi voor subdomeinen en taalpaden",
+      "sinds": "DOMEIN-001",
+      "staat": "in-ontwikkeling"
+    },
+    {
+      "id": "zelfstandige-aanmelding-pkce-en-passkey",
+      "uk": "Поєднаний вхід на власному домені через одноразовий криптографічний обмін сеансом PKCE з id.tarasevych.com та пряму реєстрацію автономного ключа доступу WebAuthn для цього домену з конвертом у Sleutelkluis",
+      "nl": "Gecombineerde aanmelding op eigen domein via eenmalige PKCE-sessie-uitwisseling en rechtstreekse WebAuthn-toegangssleutel met Sleutelkluis-omslag",
+      "sinds": "DOMEIN-001",
+      "staat": "in-ontwikkeling"
+    },
+    {
+      "id": "eigen-domein-mail-mtasts-dkim-smtputf8",
+      "uk": "Пошта зі своїм латинським і кириличним доменом без відкриття порту 25 на основній ВМ: IMAPS/SMTP, перевіряльник MX/SPF/DKIM (Ed25519+RSA)/DMARC/MTA-STS/TLS-RPT/BIMI, керування скриньками й псевдонімами та профіль вузла Stalwart",
+      "nl": "E-mail op eigen Latijns en cyrillisch domein zonder poort 25 op de hoofd-VM: IMAPS/SMTP, controle van MX/SPF/DKIM/DMARC/MTA-STS/TLS-RPT/BIMI, aliasbeheer en Stalwart-profiel",
+      "sinds": "DOMEIN-001",
+      "staat": "in-ontwikkeling"
+    },
+    {
+      "id": "tien-dns-aanbieders-bind-en-nul-euro",
+      "uk": "Пряме керування 10 постачальниками DNS (Cloudflare, TransIP, NIC.UA, Adm.tools, Namecheap, Porkbun, Hetzner, deSEC, OVH, DigitalOcean), редактор зони BIND зі знімками повернення стану, перевірка вільності RDAP та суворе правило 0 євро витрат",
+      "nl": "Rechtstreeks beheer van 10 DNS-aanbieders, BIND-zonebewerker met herstelmomentopnamen, kosteloze RDAP-beschikbaarheidscontrole en strikte 0-euro-grens",
+      "sinds": "DOMEIN-001",
+      "staat": "in-ontwikkeling"
+    },
+    {
+      "id": "domeinen-centrum-sleutelkluis-en-mcp",
+      "uk": "Вкладка «Домени» у Центрі облікового запису (Простий/Розширений режими), оглядова панель адміністратора, ізоляція рядків PostgreSQL 18.6 за просторами, шифрування ключів у Sleutelkluis (dek1.) та чернетки змін ШІ через MCP під схвалення ключем доступу",
+      "nl": "Tabblad Domeinen in het accountcentrum (Eenvoudig/Uitgebreid), beheerdersoverzicht, PostgreSQL 18.6-rij-isolatie, Sleutelkluis-versleuteling (dek1.) en MCP-conceptvoorstellen onder goedkeuring met toegangssleutel",
+      "sinds": "DOMEIN-001",
+      "staat": "in-ontwikkeling"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-11-30",
+      "betreft": "Повноцінне приєднання власних латинських і кириличних доменів та збереження проміжного плану на GitHub",
+      "uk": "Дати змогу людині прив’язувати власний латинський або кириличний домен для сторінок із власними чи мовними піддоменами й шляхами, входу, пошти на своєму домені та прямого керування постачальниками DNS від простих до професійних засобів із 0 євро витрат, а всі проміжні результати включно з планом зберігати на GitHub для неперервності роботи агентів.",
+      "behouden": [
+        "Незмінна робота системного домену *.tarasevych.com через тунель cloudflared та чинних нідерландських системних шляхів",
+        "Шифрування всіх ключів постачальників виключно особистим ключем простору Sleutelkluis (dek1.) без доступу власника сервера",
+        "Суворе правило 0 євро нових витрат і заборона змінювати робочий код або міграції до затвердження плану власником"
+      ],
+      "bron": "Прямі звернення та 8 узгоджених рішень власника від 30.11.2026"
+    }
+  ],
+  "open": [
+    {
+      "uk": "Очікується перегляд і затвердження двомовного технічного плану власником у чернетці запиту на злиття перед початком реалізації вихідного коду та міграцій 0343–0346."
+    }
+  ],
+  "bijgewerkt": "2026-11-30"
+}
