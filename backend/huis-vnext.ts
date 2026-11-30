@@ -19,6 +19,8 @@ import type { RouterMiddleware } from '../server/platform/router';
 import { alsGebruiker } from './ai-toestemmingen';
 import { denyMutation } from './rbac';
 import { haDienstVoor, haGeschiedenis, haLezen, haOntdekken, haStuur, haVerbinden, komtOvereen, parseVertrouwdToestel, veiligAdres, vertrouwdeToestellenUitEnv, zetVertrouwdeToestellenBron, type OntdektApparaat } from './huis-adapter-thuis-assistent';
+import { thinqBedienen, thinqLezen, thinqOntdekken, thinqProef } from './huis-adapter-thinq';
+import { thinqPayload } from '../shared/thinq-model';
 import {
   KRITIEKE_SOORTEN, MAX_RUIMTES, MAX_WONINGEN, OPDRACHT_DEADLINE_MS, OPDRACHT_EIND, droogloop, magOvergang, schoneOpdrachtWaarde, schoneRegel, schoneScene,
   type Apparaat, type Automatisering, type Gebeurtenis, type Integratie, type Lid, type Mogelijkheid, type MogelijkheidSoort, type Opdracht, type OpdrachtStand, type Ruimte, type Scene, type Toestand, type Voorstel, type Waarnemingen, type Woning,
@@ -152,6 +154,16 @@ async function integratieMetGeheim(q: Q, woningId: string, integratieId: string)
   if (!rij) return null;
   try { return { rij, token: rij.geheim ? openWithEnvKey(SLEUTEL(), rij.geheim, aad(woningId, String(rij.id))) : '' }; } catch { return { rij, token: '' }; }
 }
+async function bronOntdekken(i: { rij: any; token: string }): Promise<{ ok: true; apparaten: OntdektApparaat[]; overgeslagen: number } | { ok: false; fout: string }> {
+  if (i.rij.soort === 'lg-thinq-business') return { ok: false, fout: 'PARTNER_VEREIST' };
+  if (i.rij.soort === 'lg-thinq') {
+    const info = i.rij.info && typeof i.rij.info === 'object' ? i.rij.info as Record<string, unknown> : {};
+    const r = await thinqOntdekken({ pat: i.token, land: String(info.land || ''), clientId: String(info.clientId || '') });
+    if (!r.ok) return r;
+    return { ok: true, overgeslagen: r.overgeslagen, apparaten: r.apparaten };
+  }
+  return haOntdekken(i.rij.adres, i.token);
+}
 async function toestandenOpslaan(q: Q, woningId: string, apparaatId: string, toestanden: OntdektApparaat['toestanden']) {
   for (const t of toestanden) {
     await q(`INSERT INTO app.huis_toestanden (apparaat_id, woning_id, kenmerk, waarde, eenheid, waargenomen_op, ontvangen_op, kwaliteit, versie) VALUES ($1,$2,$3,$4::jsonb,$5,$6,now(),$7,1)
@@ -175,12 +187,32 @@ export async function integratieInstellen(userId: string, woningId: string, v: {
     return integratieUit(rows[0]);
   });
 }
+/** LG ThinQ Personal: PAT blijft in de envelop. Land en client-id staan in info, niet in het geheim. */
+export async function thinqInstellen(userId: string, woningId: string, v: { land: string; pat: string; clientId?: string; naam?: string }) {
+  const land = String(v.land ?? '').trim().toUpperCase();
+  const pat = String(v.pat ?? '').trim();
+  const clientId = (typeof v.clientId === 'string' && v.clientId.trim()) || randomUUID();
+  return alsGebruiker(userId, async (q) => {
+    const lid = await lidVan(q, userId, woningId); if (!lid || !lid.eigenaar) return { fout: 'ALLEEN_EIGENAAR' as const };
+    const proef = await thinqProef({ pat, land, clientId });
+    if (!proef.ok) {
+      await gebeurtenis(q, woningId, { bron: 'lg-thinq', soort: 'integratie', ernst: 'belangrijk', bericht: `LG ThinQ: verbinding mislukt (${proef.fout})`, gegevens: { land } });
+      return { fout: proef.fout };
+    }
+    const id = randomUUID();
+    let envelop: string; try { envelop = sealWithEnvKey(SLEUTEL(), pat, aad(woningId, id)); } catch { return { fout: 'SLEUTEL_ONTBREEKT' as const }; }
+    const { rows } = await q(`INSERT INTO app.huis_integraties (id, woning_id, soort, naam, adres, geheim, stand, hartslag, info) VALUES ($1,$2,'lg-thinq',$3,$4,$5,'verbonden',now(),$6::jsonb) RETURNING *`,
+      [id, woningId, String(v.naam || 'LG ThinQ').slice(0, 80), proef.basis, envelop, JSON.stringify({ land, regio: proef.regio, clientId, gezien: proef.aantal })]);
+    await gebeurtenis(q, woningId, { bron: 'lg-thinq', soort: 'integratie', bericht: `LG ThinQ verbonden (${proef.regio}, ${proef.aantal} apparaten gezien, nog niets geïmporteerd)`, gegevens: { integratieId: id, land } });
+    return integratieUit(rows[0]);
+  });
+}
 /** Stap 2: alleen-lezen ontdekking — wat zou er binnenkomen. Schrijft niets. */
 export async function integratieOntdekken(userId: string, woningId: string, integratieId: string) {
   return alsGebruiker(userId, async (q) => {
     const lid = await lidVan(q, userId, woningId); if (!lid || !lid.eigenaar) return { fout: 'ALLEEN_EIGENAAR' as const };
     const i = await integratieMetGeheim(q, woningId, integratieId); if (!i) return { fout: 'NIET_GEVONDEN' as const };
-    const r = await haOntdekken(i.rij.adres, i.token);
+    const r = await bronOntdekken(i);
     if (!r.ok) return { fout: r.fout };
     const bestaand = new Set((await q(`SELECT bron_id FROM app.huis_apparaten WHERE woning_id = $1 AND integratie_id = $2`, [woningId, integratieId])).rows.map((x) => String(x.bron_id)));
     return { apparaten: r.apparaten.map((a) => ({ ...a, bestaat: bestaand.has(a.bronId) })), overgeslagen: r.overgeslagen };
@@ -191,7 +223,7 @@ export async function integratieImporteren(userId: string, woningId: string, int
   return alsGebruiker(userId, async (q) => {
     const lid = await lidVan(q, userId, woningId); if (!lid || !lid.eigenaar) return { fout: 'ALLEEN_EIGENAAR' as const };
     const i = await integratieMetGeheim(q, woningId, integratieId); if (!i) return { fout: 'NIET_GEVONDEN' as const };
-    const r = await haOntdekken(i.rij.adres, i.token);
+    const r = await bronOntdekken(i);
     if (!r.ok) { await q(`UPDATE app.huis_integraties SET stand = 'verzwakt', fout = $3, updated_at = now() WHERE id::text = $2 AND woning_id = $1`, [woningId, integratieId, r.fout]); return { fout: r.fout }; }
     const keuze = bronIds ? new Set(bronIds) : null;
     let nieuw = 0, bijgewerkt = 0;
@@ -205,7 +237,7 @@ export async function integratieImporteren(userId: string, woningId: string, int
       await toestandenOpslaan(q, woningId, String(rows[0].id), a.toestanden);
     }
     await q(`UPDATE app.huis_integraties SET stand = 'verbonden', fout = '', laatste_sync = now(), hartslag = now(), updated_at = now() WHERE id::text = $2 AND woning_id = $1`, [woningId, integratieId]);
-    await gebeurtenis(q, woningId, { bron: 'home-assistant', soort: 'integratie', bericht: `Import: ${nieuw} nieuw, ${bijgewerkt} bijgewerkt, ${r.overgeslagen} overgeslagen (geen apparaat)`, gegevens: { integratieId } });
+    await gebeurtenis(q, woningId, { bron: i.rij.soort === 'lg-thinq' ? 'lg-thinq' : 'home-assistant', soort: 'integratie', bericht: `Import: ${nieuw} nieuw, ${bijgewerkt} bijgewerkt, ${r.overgeslagen} overgeslagen (geen apparaat)`, gegevens: { integratieId } });
     return { nieuw, bijgewerkt, overgeslagen: r.overgeslagen };
   });
 }
@@ -214,8 +246,8 @@ export async function integratieSynchroniseren(userId: string, woningId: string,
   return alsGebruiker(userId, async (q) => {
     const lid = await lidVan(q, userId, woningId); if (!lid) return { fout: 'GEEN_TOEGANG' as const };
     const i = await integratieMetGeheim(q, woningId, integratieId); if (!i) return { fout: 'NIET_GEVONDEN' as const };
-    const r = await haOntdekken(i.rij.adres, i.token);
-    if (!r.ok) { await q(`UPDATE app.huis_integraties SET stand = CASE WHEN $3 = 'TOKEN_GEWEIGERD' THEN 'geweigerd' ELSE 'verzwakt' END, fout = $3, updated_at = now() WHERE id::text = $2 AND woning_id = $1`, [woningId, integratieId, r.fout]); await gebeurtenis(q, woningId, { bron: 'home-assistant', soort: 'integratie', ernst: 'belangrijk', bericht: `Synchronisatie mislukt (${r.fout})` }); return { fout: r.fout }; }
+    const r = await bronOntdekken(i);
+    if (!r.ok) { await q(`UPDATE app.huis_integraties SET stand = CASE WHEN $3 IN ('TOKEN_GEWEIGERD','PAT_GEWEIGERD') THEN 'geweigerd' ELSE 'verzwakt' END, fout = $3, updated_at = now() WHERE id::text = $2 AND woning_id = $1`, [woningId, integratieId, r.fout]); await gebeurtenis(q, woningId, { bron: i.rij.soort === 'lg-thinq' ? 'lg-thinq' : 'home-assistant', soort: 'integratie', ernst: 'belangrijk', bericht: `Synchronisatie mislukt (${r.fout})` }); return { fout: r.fout }; }
     const per = new Map(r.apparaten.map((a) => [a.bronId, a]));
     const rijen = (await q(`SELECT id, bron_id FROM app.huis_apparaten WHERE woning_id = $1 AND integratie_id = $2`, [woningId, integratieId])).rows;
     let bijgewerkt = 0, weg = 0;
@@ -235,16 +267,16 @@ export async function integratieSchrijven(userId: string, woningId: string, inte
     const lid = await lidVan(q, userId, woningId); if (!lid || !lid.eigenaar) return { fout: 'ALLEEN_EIGENAAR' as const };
     const { rows } = await q(`UPDATE app.huis_integraties SET schrijven = $3, updated_at = now() WHERE id::text = $2 AND woning_id = $1 RETURNING *`, [woningId, integratieId, aan]);
     if (!rows[0]) return { fout: 'NIET_GEVONDEN' as const };
-    await gebeurtenis(q, woningId, { soort: 'integratie', ernst: 'belangrijk', bericht: aan ? 'Schrijftoestemming voor Home Assistant AANGEZET' : 'Schrijftoestemming voor Home Assistant uitgezet', gegevens: { integratieId } });
+    await gebeurtenis(q, woningId, { soort: 'integratie', ernst: 'belangrijk', bericht: aan ? `Schrijftoestemming voor ${rows[0].naam} AANGEZET` : `Schrijftoestemming voor ${rows[0].naam} uitgezet`, gegevens: { integratieId } });
     return integratieUit(rows[0]);
   });
 }
 export async function integratieVerwijderen(userId: string, woningId: string, integratieId: string) {
   return alsGebruiker(userId, async (q) => {
     const lid = await lidVan(q, userId, woningId); if (!lid || !lid.eigenaar) return { fout: 'ALLEEN_EIGENAAR' as const };
-    const r = (await q(`DELETE FROM app.huis_integraties WHERE id::text = $2 AND woning_id = $1 RETURNING id`, [woningId, integratieId])).rows[0];
+    const r = (await q(`DELETE FROM app.huis_integraties WHERE id::text = $2 AND woning_id = $1 RETURNING id, naam`, [woningId, integratieId])).rows[0];
     if (!r) return { fout: 'NIET_GEVONDEN' as const };
-    await gebeurtenis(q, woningId, { soort: 'integratie', ernst: 'belangrijk', bericht: 'Home Assistant losgekoppeld; apparaten en toestanden verwijderd, token gewist' });
+    await gebeurtenis(q, woningId, { soort: 'integratie', ernst: 'belangrijk', bericht: `${r.naam} losgekoppeld; apparaten en toestanden verwijderd, geheim gewist` });
     return { verwijderd: true };
   });
 }
@@ -283,33 +315,44 @@ export async function opdrachtGeven(userId: string, woningId: string, v: Opdrach
     const integ = app.integratie_id ? await integratieMetGeheim(q, woningId, String(app.integratie_id)) : null;
     if (!integ) return weiger('GEEN_INTEGRATIE');
     if (!integ.rij.schrijven) return weiger('SCHRIJVEN_NIET_TOEGESTAAN');
-    const dienst = haDienstVoor(String(app.bron_id), v.mogelijkheid, w.waarde);
-    if (!dienst) return weiger('DIENST_ONBEKEND');
+    if (integ.rij.soort === 'lg-thinq-business') return weiger('PARTNER_VEREIST');
+    const thinq = integ.rij.soort === 'lg-thinq';
+    const info = thinq && integ.rij.info && typeof integ.rij.info === 'object' ? integ.rij.info as Record<string, unknown> : {};
+    const dienst = thinq ? null : haDienstVoor(String(app.bron_id), v.mogelijkheid, w.waarde);
+    if (thinq ? !thinqPayload(mog?.klasse, v.mogelijkheid, w.waarde) : !dienst) return weiger('DIENST_ONBEKEND');
     let o = await nieuw('verzocht');
     await auditToevoegen({ ownerId: userId, actorId: userId, action: 'huis.opdracht', type: 'huis', result: 'ok', details: { woningId, opdrachtId: o.id, apparaat: app.bron_id, mogelijkheid: v.mogelijkheid, kritiek, via: v.via || 'site' } }).catch(() => undefined);
     o = (await standZetten(q, o.id, 'verzocht', 'aanvaard'))!;
-    const stuur = await haStuur(integ.rij.adres, integ.token, dienst);
+    const stuur = thinq
+      ? await thinqBedienen({ pat: integ.token, land: String(info.land || ''), clientId: String(info.clientId || ''), deviceId: String(app.bron_id), klasse: mog?.klasse, soort: v.mogelijkheid, waarde: w.waarde })
+      : await haStuur(integ.rij.adres, integ.token, dienst!);
     if (!stuur.ok) {
       o = (await standZetten(q, o.id, 'aanvaard', stuur.fout === 'GEEN_ANTWOORD' ? 'offline' : 'mislukt', { fout: stuur.fout }))!;
       await q(`UPDATE app.huis_integraties SET stand = 'verzwakt', fout = $2, updated_at = now() WHERE id = $1`, [integ.rij.id, stuur.fout]);
-      await gebeurtenis(q, woningId, { bron: 'home-assistant', soort: 'opdracht', ernst: 'belangrijk', apparaatId: String(app.id), opdrachtId: o.id, bericht: `Opdracht niet verzonden (${stuur.fout})`, correlatie });
+      await gebeurtenis(q, woningId, { bron: thinq ? 'lg-thinq' : 'home-assistant', soort: 'opdracht', ernst: 'belangrijk', apparaatId: String(app.id), opdrachtId: o.id, bericht: `Opdracht niet verzonden (${stuur.fout})`, correlatie });
       return { ok: false as const, fout: stuur.fout, opdracht: o };
     }
     o = (await standZetten(q, o.id, 'aanvaard', 'verzonden'))!;
-    await gebeurtenis(q, woningId, { soort: 'opdracht', apparaatId: String(app.id), opdrachtId: o.id, bericht: `${app.naam}: ${v.mogelijkheid} ${JSON.stringify(w.waarde)} verzonden`, correlatie });
-    // Korte wachttijd op de waarneming (de ACK): hoogstens drie keer lezen; daarna poolt opdrachtLezen verder tot de deadline.
+    await gebeurtenis(q, woningId, { bron: thinq ? 'lg-thinq' : 'site', soort: 'opdracht', apparaatId: String(app.id), opdrachtId: o.id, bericht: `${app.naam}: ${v.mogelijkheid} verzonden`, correlatie });
     for (let i = 0; i < 3; i++) {
       await new Promise((r) => setTimeout(r, 500));
-      const na = await ackControleren(q, woningId, o, integ.rij.adres, integ.token, app);
+      const na = await ackControleren(q, woningId, o, integ.rij.adres, integ.token, app, thinq ? 'thinq' : 'ha');
       if (na) { o = na; if (OPDRACHT_EIND.includes(o.stand)) break; }
     }
     return { ok: true as const, opdracht: o };
   });
 }
 /** De waarneming na een opdracht: lees de entiteit, sla de toestand op, en zet de opdracht op bevestigd/waargenomen/voltooid of verlopen. */
-async function ackControleren(q: Q, woningId: string, o: Opdracht, adres: string, token: string, app: any): Promise<Opdracht | null> {
+async function ackControleren(q: Q, woningId: string, o: Opdracht, adres: string, token: string, app: any, bron: 'ha' | 'thinq' = 'ha'): Promise<Opdracht | null> {
   if (o.stand !== 'verzonden' && o.stand !== 'bevestigd' && o.stand !== 'waargenomen') return null;
-  const gelezen = await haLezen(adres, token, String(app.bron_id));
+  const gelezen = bron === 'thinq'
+    ? await (async () => {
+        const info = app.info && typeof app.info === 'object' ? app.info as Record<string, unknown> : {};
+        const integInfo = (await q(`SELECT info FROM app.huis_integraties WHERE id = $1`, [app.integratie_id])).rows[0]?.info ?? {};
+        const meta = integInfo && typeof integInfo === 'object' ? integInfo as Record<string, unknown> : info;
+        return thinqLezen({ pat: token, land: String(meta.land || ''), clientId: String(meta.clientId || ''), deviceId: String(app.bron_id), mogelijkheden: Array.isArray(app.mogelijkheden) ? app.mogelijkheden : [] });
+      })()
+    : await haLezen(adres, token, String(app.bron_id));
   if (gelezen === 'fout' || gelezen === null) { if (o.deadline && Date.parse(o.deadline) < Date.now()) return standZetten(q, o.id, o.stand === 'waargenomen' ? 'waargenomen' : o.stand, o.stand === 'waargenomen' ? 'gedeeltelijk' : 'verlopen', { fout: 'GEEN_WAARNEMING' }); return null; }
   await toestandenOpslaan(q, woningId, String(app.id), gelezen.toestanden);
   await q(`UPDATE app.huis_apparaten SET online = $2, laatst_gezien = $3, updated_at = now() WHERE id = $1`, [app.id, gelezen.online, gelezen.laatstGezien]);
@@ -318,12 +361,12 @@ async function ackControleren(q: Q, woningId: string, o: Opdracht, adres: string
   if (komtOvereen(cur.mogelijkheid, cur.verzocht, gelezen.toestanden)) {
     if (cur.stand === 'bevestigd') cur = (await standZetten(q, cur.id, 'bevestigd', 'waargenomen')) ?? cur;
     if (cur.stand === 'waargenomen') cur = (await standZetten(q, cur.id, 'waargenomen', 'voltooid', { uitkomst: Object.fromEntries(gelezen.toestanden.map((t) => [t.kenmerk, t.waarde])) })) ?? cur;
-    await gebeurtenis(q, woningId, { bron: 'home-assistant', soort: 'opdracht', apparaatId: String(app.id), opdrachtId: cur.id, bericht: `${app.naam}: bevestigd en waargenomen`, correlatie: cur.correlatie });
+    await gebeurtenis(q, woningId, { bron: bron === 'thinq' ? 'lg-thinq' : 'home-assistant', soort: 'opdracht', apparaatId: String(app.id), opdrachtId: cur.id, bericht: `${app.naam}: bevestigd en waargenomen`, correlatie: cur.correlatie });
     return cur;
   }
   if (cur.deadline && Date.parse(cur.deadline) < Date.now()) {
     cur = (await standZetten(q, cur.id, cur.stand as 'bevestigd', cur.stand === 'bevestigd' ? 'verlopen' : 'gedeeltelijk', { fout: 'GEEN_ACK', uitkomst: Object.fromEntries(gelezen.toestanden.map((t) => [t.kenmerk, t.waarde])) })) ?? cur;
-    await gebeurtenis(q, woningId, { bron: 'home-assistant', soort: 'opdracht', ernst: 'belangrijk', apparaatId: String(app.id), opdrachtId: cur.id, bericht: `${app.naam}: geen bevestiging binnen de tijd`, correlatie: cur.correlatie });
+    await gebeurtenis(q, woningId, { bron: bron === 'thinq' ? 'lg-thinq' : 'home-assistant', soort: 'opdracht', ernst: 'belangrijk', apparaatId: String(app.id), opdrachtId: cur.id, bericht: `${app.naam}: geen bevestiging binnen de tijd`, correlatie: cur.correlatie });
   }
   return cur;
 }
@@ -336,7 +379,7 @@ export async function opdrachtLezen(userId: string, woningId: string, id: string
     const app = (await q(`SELECT * FROM app.huis_apparaten WHERE id::text = $1`, [o.apparaatId])).rows[0];
     const integ = app?.integratie_id ? await integratieMetGeheim(q, woningId, String(app.integratie_id)) : null;
     if (!app || !integ) return o;
-    return (await ackControleren(q, woningId, o, integ.rij.adres, integ.token, app)) ?? o;
+    return (await ackControleren(q, woningId, o, integ.rij.adres, integ.token, app, integ.rij.soort === 'lg-thinq' ? 'thinq' : 'ha')) ?? o;
   });
 }
 export async function opdrachtenLijst(userId: string, woningId: string, limiet = 50): Promise<Opdracht[] | null> {
@@ -593,6 +636,7 @@ export function huisRoutes(requireSession: RequireSession, deps: HuisDeps = {}):
     }),
     'POST /api/huis/apparaten/wijzig': route(async (_c, a, d) => schrijfGeweigerd(a) || (w(d) && isUuid(d.id) ? uit(await apparaatWijzigen(a.user.id, w(d), d.id, { naam: typeof d.naam === 'string' ? d.naam : undefined, ruimteId: d.ruimteId === null ? null : isUuid(d.ruimteId) ? d.ruimteId : undefined, verborgen: typeof d.verborgen === 'boolean' ? d.verborgen : undefined }), 'apparaat') : error('ID_ONGELDIG', 400))),
     'POST /api/huis/integraties/instellen': route(async (_c, a, d) => schrijfGeweigerd(a) || (w(d) ? uit(await integratieInstellen(a.user.id, w(d), { adres: String(d.adres ?? ''), token: String(d.token ?? ''), naam: typeof d.naam === 'string' ? d.naam : undefined }), 'integratie') : error('WONING_ONGELDIG', 400))),
+    'POST /api/huis/integraties/thinq': route(async (_c, a, d) => schrijfGeweigerd(a) || (w(d) ? uit(await thinqInstellen(a.user.id, w(d), { land: String(d.land ?? ''), pat: String(d.pat ?? ''), clientId: typeof d.clientId === 'string' ? d.clientId : undefined, naam: typeof d.naam === 'string' ? d.naam : undefined }), 'integratie') : error('WONING_ONGELDIG', 400))),
     'POST /api/huis/integraties/ontdekken': route(async (_c, a, d) => w(d) && isUuid(d.integratieId) ? uit(await integratieOntdekken(a.user.id, w(d), d.integratieId)) : error('ID_ONGELDIG', 400)),
     'POST /api/huis/integraties/importeren': route(async (_c, a, d) => schrijfGeweigerd(a) || (w(d) && isUuid(d.integratieId) ? uit(await integratieImporteren(a.user.id, w(d), d.integratieId, Array.isArray(d.bronIds) ? d.bronIds.map(String).slice(0, 2000) : null)) : error('ID_ONGELDIG', 400))),
     'POST /api/huis/integraties/synchroniseren': route(async (_c, a, d) => w(d) && isUuid(d.integratieId) ? uit(await integratieSynchroniseren(a.user.id, w(d), d.integratieId)) : error('ID_ONGELDIG', 400)),

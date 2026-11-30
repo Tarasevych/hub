@@ -15,7 +15,7 @@ async function roep<T>(pad: string, data: Record<string, unknown> = {}): Promise
   }
 }
 export type Overzicht = { woning: Woning; lid: Lid; ruimtes: Ruimte[]; integraties: Integratie[]; apparaten: Apparaat[]; scenes: Scene[]; gebeurtenissen: Gebeurtenis[]; openOpdrachten: Opdracht[]; voorstellenWacht: number };
-export type OntdektApparaatUit = { bronId: string; naam: string; soort: string; mogelijkheden: Apparaat['mogelijkheden']; kritiek: boolean; online: boolean; bestaat: boolean; toestanden: Array<{ kenmerk: string; waarde: unknown; eenheid: string; kwaliteit: string }> };
+export type OntdektApparaatUit = { bronId: string; naam: string; soort: string; mogelijkheden: Apparaat['mogelijkheden']; kritiek: boolean; online: boolean | null; bestaat: boolean; toestanden: Array<{ kenmerk: string; waarde: unknown; eenheid: string; kwaliteit: string }> };
 export type LidUit = { userId: string; rol: string; geldigTot: string | null; email: string; naam: string };
 
 export const huisClient = {
@@ -28,6 +28,7 @@ export const huisClient = {
   ruimteVerwijder: (woningId: string, id: string) => roep<{ verwijderd: boolean }>('/api/huis/ruimtes', { woningId, actie: 'verwijder', id }),
   apparaatWijzig: (woningId: string, id: string, v: { naam?: string; ruimteId?: string | null; verborgen?: boolean }) => roep<{ apparaat: Apparaat }>('/api/huis/apparaten/wijzig', { woningId, id, ...v }).then((d) => d.apparaat),
   integratieInstellen: (woningId: string, adres: string, token: string, naam?: string) => roep<{ integratie: Integratie }>('/api/huis/integraties/instellen', { woningId, adres, token, naam }).then((d) => d.integratie),
+  thinqInstellen: (woningId: string, land: string, pat: string, naam?: string) => roep<{ integratie: Integratie }>('/api/huis/integraties/thinq', { woningId, land, pat, naam }).then((d) => d.integratie),
   integratieOntdekken: (woningId: string, integratieId: string) => roep<{ apparaten: OntdektApparaatUit[]; overgeslagen: number }>('/api/huis/integraties/ontdekken', { woningId, integratieId }),
   integratieImporteren: (woningId: string, integratieId: string, bronIds: string[] | null) => roep<{ nieuw: number; bijgewerkt: number; overgeslagen: number }>('/api/huis/integraties/importeren', { woningId, integratieId, bronIds }),
   integratieSynchroniseren: (woningId: string, integratieId: string) => roep<{ bijgewerkt: number; weg: number; nieuwBeschikbaar: number }>('/api/huis/integraties/synchroniseren', { woningId, integratieId }),

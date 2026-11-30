@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "taakId": "THINQ-001",
+  "datum": "2026-11-30",
+  "taal": "uk",
+  "opdracht": "Дослідити офіційні ThinQ Personal і ThinQ Business і вбудувати підтверджену частину в спільну модель дому Mijn Ruimte: PAT на сервері, можливості лише з профілю, Business без вигаданого шлюзу, без мержу в voornaamst.",
+  "herkomst": {
+    "agent": "grok",
+    "basisTak": "voornaamst",
+    "basisCommit": "30edd5e3081ed53d6490a37d2270f4ac6b33cd46",
+    "beleidBasis": "f3f3fabb2f3b5209b1ee8eba3078e403de831844",
+    "beleidVersie": "20261105-061659",
+    "regelsVersie": "1.4.14",
+    "tak": "feature/thinq-001-20261130-151523"
+  },
+  "bronnen": [
+    { "soort": "офіційний пресреліз", "omschrijving": "LG 2024-12-17: Personal і Business розділені; Athom придбано, це не шлюз для сайту.", "url": "https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-opens-thinq-api-to-foster-smart-home-innovation/", "inhoudGepubliceerd": true },
+    { "soort": "офіційний SDK", "omschrijving": "thinq-connect/pythinqconnect, Apache-2.0, LG Electronics: country.py, thinq_api.py, const.py, connect_device.py.", "url": "https://github.com/thinq-connect/pythinqconnect", "inhoudGepubliceerd": true },
+    { "soort": "непідтверджена сторінка", "omschrijving": "Сторінка PAT thinq.developer.lge.com 2026-11-30 віддала HTTP 503. Вторинно: connect-pat.lgthinq.com у документації інтеграторів.", "inhoudGepubliceerd": true }
+  ],
+  "tijdlijn": [
+    { "volgorde": 1, "stap": "Прочитано AGENTS.md, beleid 1.4.14, GROK.md як вказівник, шаблон ORCH, модель дому й адаптер Home Assistant. Гілку створено від поточного voornaamst, не від застарілого замка бази.", "bewijzen": ["AGENTS.md", "orchestratie/beleid.json"] },
+    { "volgorde": 2, "stap": "Регіони й шляхи взято з SDK LG. Невідома країна не стає eic. wideq не використовувався.", "bewijzen": ["shared/thinq-model.ts", "docs/thinq/ДОСЛІДЖЕННЯ.uk.md"] },
+    { "volgorde": 3, "stap": "Адаптер Personal, маршрут, міграція 0200, майстер без фальшивого вікна LG, віджет за можливістю. Business завжди PARTNER_VEREIST.", "bewijzen": ["backend/huis-adapter-thinq.ts", "backend/huis-vnext.ts", "migrations/0200_huis_thinq_soort.sql"] },
+    { "volgorde": 4, "stap": "Юніт-тест 32/32 із підміненими fetch і DNS. Повний набір і typecheck не запускались.", "bewijzen": ["tests/eenheid/thinq-001.test.ts", "docs/thinq/TESTRESULTATEN.json"] }
+  ],
+  "keuzes": [
+    { "stap": "PAT, не OAuth-вікно сайту", "reden": "Офіційний особистий доступ — токен, який користувач створює сам. Вікно «входу LG» було б імітацією." },
+    { "stap": "Той самий конверт секретів дому", "reden": "Нове сховище порушило б Плющ і чинний AAD. Код Плюща не копіювався." },
+    { "stap": "Реєстр werkend при картці дому beperkt", "reden": "Тест каталогу вимагає: klaar на сайті лише якщо шлях у коді повний. Картка дому не стає beschikbaar без живого акаунта." }
+  ],
+  "wijzigingen": [
+    { "pad": "backend/huis-adapter-thinq.ts", "wat": "Виклик Personal, SSRF лише на три хости LG, Business без мережі." },
+    { "pad": "backend/huis-vnext.ts", "wat": "thinqInstellen і відгалуження відкриття, імпорту, синхронізації й команд." },
+    { "pad": "shared/thinq-model.ts", "wat": "Регіони, профіль mode r/w, payload, віджет." },
+    { "pad": "migrations/0200_huis_thinq_soort.sql", "wat": "CHECK soort: home-assistant, lg-thinq, lg-thinq-business." }
+  ],
+  "controles": [
+    { "naam": "thinq-001.test.ts", "resultaat": "32/32 geslaagd, 2026-11-30" },
+    { "naam": "esbuild синтаксис змінених файлів", "resultaat": "без помилок розбору" },
+    { "naam": "typecheck:server", "resultaat": "не запускався" },
+    { "naam": "повний eenheidstests", "resultaat": "не запускався" }
+  ],
+  "beperkingen": [
+    "Живий PAT не викликався.",
+    "Push, event, MQTT і окреме energy usage не підключені.",
+    "Business не має публічного шлюзу.",
+    "Міграція 0200 не застосована на сервері.",
+    "voornaamst не змінювався і гілка не злита."
+  ],
+  "privacy": { "geheimenUitgesloten": true }
+}
