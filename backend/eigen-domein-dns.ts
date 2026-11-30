@@ -36,7 +36,9 @@ export const MAX_BIND_TEKST = 262144;
 
 export type DomeinRij = { id: string; userId: string; ruimte: 'prive' | 'technisch'; domeinAscii: string; status: string; dnsKoppelingId: string | null };
 /** Рядок переліку доменів для інтерфейсу, без секретів. · Rij voor de domeinlijst, zonder geheimen. */
-export type DomeinOverzicht = { id: string; domeinAscii: string; domeinUnicode: string; status: string; ruimte: 'prive' | 'technisch'; aanbieder: string | null; etiket: string | null };
+export type DomeinOverzicht = { id: string; domeinAscii: string; domeinUnicode: string; status: string; ruimte: 'prive' | 'technisch'; aanbieder: string | null; etiket: string | null;
+  /** Частина 4.10: стан TLS і піддомени (маршрути режиму А). · TLS-stand en subdomeinen. */
+  tls?: { status: string; verlooptOp: string | null; fout: string }; subdomeinen?: Array<{ ascii: string; unicode: string; dienst: string; actief: boolean }> };
 export type MomentopnameRij = { id: string; bron: string; samenvatting: string; aangemaaktOp: string; aantal: number };
 export type DnsBronnen = {
   vlagAan: () => Promise<boolean>;
@@ -52,6 +54,8 @@ export type DnsBronnen = {
   beschikbaarheid?: (domein: string) => Promise<RdapUitslag>;
   /** Власні домени людини в обох просторах (частина 4.9). · Eigen domeinen in beide ruimtes. */
   domeinen?: (userId: string) => Promise<DomeinOverzicht[]>;
+  /** Змінні для готових записів (частина 4.10). · Variabelen voor kant-en-klare records. */
+  variabelen?: () => { ipv4: string; ipv6: string; cnameDoel: string; appNaam: [string, string] };
 };
 export type DnsAntwoord = { status: number; data: Record<string, unknown> };
 const ok = (data: Record<string, unknown>): DnsAntwoord => ({ status: 200, data });
@@ -174,7 +178,7 @@ export function maakDnsDienst(b: DnsBronnen) {
     lijst: async (c: Ctx): Promise<DnsAntwoord> => {
       if (!(await b.vlagAan().catch(() => false))) return fout(404, 'NOT_FOUND');
       const g = await grens(b, 'plan', c.userId); if (g) return g;
-      return veilig(async () => ok({ domeinen: b.domeinen ? await b.domeinen(c.userId) : [] }));
+      return veilig(async () => ok({ domeinen: b.domeinen ? await b.domeinen(c.userId) : [], variabelen: b.variabelen ? b.variabelen() : { ipv4: '', ipv6: '', cnameDoel: '', appNaam: ['Мій простір', 'Mijn ruimte'] } }));
     },
     beschikbaarheid: async (c: Ctx): Promise<DnsAntwoord> => {
       if (!(await b.vlagAan().catch(() => false))) return fout(404, 'NOT_FOUND');

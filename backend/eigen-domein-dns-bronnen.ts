@@ -16,6 +16,7 @@ import { NicuaAanbieder, maakNicuaResolver, type NicuaResolver } from './dns-aan
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
 import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek, verzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
 import type { KoppelingBronnen } from './eigen-domein-dns-koppeling';
+import { maakDomeinNet, variabelenUitOmgeving, type DomeinNet, type StandBronnen } from './eigen-domein-stand';
 import type { DnsBronnen, DomeinOverzicht, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
 
 const RUIMTES = ['prive', 'technisch'] as const;
@@ -91,15 +92,20 @@ export function pgDnsBronnen(fabriek: AanbiederFabriek = pgKoppelingFabriek()): 
       return null;
     },
     aanbieder: fabriek,
+    variabelen: () => variabelenUitOmgeving(),
     domeinen: async (userId) => {
       const uit: DomeinOverzicht[] = [];
       for (const ruimte of RUIMTES) {
         const rijen = await inDomeinRuimte(userId, ruimte, async (q) => (await q(
-          `SELECT e.id::text, e.domein_ascii, e.domein_unicode, e.status, e.ruimte, k.aanbieder, k.etiket
+          `SELECT e.id::text, e.domein_ascii, e.domein_unicode, e.status, e.ruimte, k.aanbieder, k.etiket, e.tls_status, e.tls_verloopt_op, e.tls_laatste_fout,
+                  COALESCE((SELECT json_agg(json_build_object('ascii', r.subdomein_ascii, 'unicode', r.subdomein_unicode, 'dienst', r.doel_dienst, 'actief', r.actief) ORDER BY r.subdomein_ascii)
+                     FROM app.eigen_domein_routes r WHERE r.domein_id = e.id AND r.user_id = e.user_id AND r.ruimte = e.ruimte AND r.subdomein_ascii <> '' AND r.pad_voorvoegsel = ''), '[]'::json) AS subdomeinen
              FROM app.eigen_domeinen e
              LEFT JOIN app.eigen_domein_dns_koppeling k ON k.id = e.dns_koppeling_id AND k.user_id = e.user_id AND k.ruimte = e.ruimte AND k.ingetrokken_op IS NULL
-            WHERE e.user_id = $1 AND e.ruimte = $2 ORDER BY e.domein_ascii LIMIT 100`, [userId, ruimte])).rows as Array<Record<string, string | null>>);
-        for (const r of rijen) if (r.ruimte === ruimte) uit.push({ id: String(r.id), domeinAscii: String(r.domein_ascii), domeinUnicode: String(r.domein_unicode || r.domein_ascii), status: String(r.status), ruimte, aanbieder: r.aanbieder ? String(r.aanbieder) : null, etiket: r.etiket ? String(r.etiket) : null });
+            WHERE e.user_id = $1 AND e.ruimte = $2 ORDER BY e.domein_ascii LIMIT 100`, [userId, ruimte])).rows as Array<Record<string, unknown>>);
+        for (const r of rijen) if (r.ruimte === ruimte) uit.push({ id: String(r.id), domeinAscii: String(r.domein_ascii), domeinUnicode: String(r.domein_unicode || r.domein_ascii), status: String(r.status), ruimte, aanbieder: r.aanbieder ? String(r.aanbieder) : null, etiket: r.etiket ? String(r.etiket) : null,
+          tls: { status: String(r.tls_status || 'wacht'), verlooptOp: r.tls_verloopt_op ? new Date(String(r.tls_verloopt_op)).toISOString() : null, fout: String(r.tls_laatste_fout || '') },
+          subdomeinen: (Array.isArray(r.subdomeinen) ? r.subdomeinen as Array<Record<string, unknown>> : []).map((x) => ({ ascii: String(x.ascii), unicode: String(x.unicode || x.ascii), dienst: String(x.dienst), actief: x.actief !== false })) });
       }
       return uit;
     },
@@ -154,6 +160,23 @@ export function pgKoppelingBronnen(fabriek: AanbiederFabriek = pgKoppelingFabrie
     controleUitslag: (d, id, goed, code) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
       await q(`UPDATE app.eigen_domein_dns_koppeling SET laatst_goed_op = CASE WHEN $4 THEN now() ELSE laatst_goed_op END, laatste_fout = $5, bijgewerkt_op = now()
         WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3`, [id, d.userId, d.ruimte, goed, code.slice(0, 200)]);
+    }),
+  };
+}
+
+/** Джерела живих станів і піддоменів (частина 4.10). · Bronnen voor live standen en subdomeinen. */
+export function pgStandBronnen(net: DomeinNet = maakDomeinNet()): StandBronnen {
+  const dns = pgDnsBronnen();
+  return {
+    vlagAan: dns.vlagAan, domein: dns.domein, rateLimit: dns.rateLimit, audit: dns.audit, net, variabelen: () => variabelenUitOmgeving(),
+    subdomeinen: (d) => inDomeinRuimte(d.userId, d.ruimte, async (q) => ((await q(
+      `SELECT subdomein_ascii, subdomein_unicode, doel_dienst FROM app.eigen_domein_routes
+        WHERE domein_id = $1::uuid AND user_id = $2 AND ruimte = $3 AND subdomein_ascii <> '' AND pad_voorvoegsel = '' ORDER BY subdomein_ascii LIMIT 100`, [d.id, d.userId, d.ruimte])).rows as Array<Record<string, string>>)
+      .map((r) => ({ ascii: r.subdomein_ascii!, unicode: r.subdomein_unicode || r.subdomein_ascii!, dienst: r.doel_dienst! }))),
+    subdomeinToevoegen: (d, sub) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+      const r = await q(`INSERT INTO app.eigen_domein_routes (domein_id, user_id, ruimte, subdomein_ascii, subdomein_unicode, doel_dienst)
+        VALUES ($1::uuid, $2, $3, $4, $5, $6) ON CONFLICT (domein_id, subdomein_ascii, pad_voorvoegsel) DO NOTHING`, [d.id, d.userId, d.ruimte, sub.ascii, sub.unicode, sub.dienst]);
+      return Number((r as { rowCount?: number }).rowCount ?? 0) === 1 ? 'ok' : 'bestaat';
     }),
   };
 }

@@ -73,7 +73,8 @@ installeerRuimteKoppen(); /* ruimtes-scheiding (0123): no-store + Vary: Cookie +
 import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
-import { pgDnsBronnen, pgKoppelingBronnen } from './eigen-domein-dns-bronnen';
+import { pgDnsBronnen, pgKoppelingBronnen, pgStandBronnen } from './eigen-domein-dns-bronnen';
+import { eigenDomeinStandRoutes } from './eigen-domein-stand'; /* DOMEIN-001 Віха 4, частина 4.10 */
 import { eigenDomeinDnsKoppelingRoutes } from './eigen-domein-dns-koppeling'; /* DOMEIN-001 Віха 4, частина 4.8 */
 import { apparatenVergetenVoorGebruiker, journaalTellen, kluisGeslotenVoorGebruiker, sleutelSluitenVoorHouder, sleutelVergrendelenVoorGebruiker } from './sleutelkluis';
 // 0082: gescheiden gegevensruimtes — hier alleen om de bevriezing bij rechtenverlies aan te roepen (de poort zelf zit in de diensten).
@@ -893,6 +894,8 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...eigenDomeinDnsRoutes({requireSession:ownerRequireSession as never,sterkeStapOp:sterkeStapOpVereist as never,respond:ownerResponse as never,fail:((m:string,st?:number,extra?:Record<string,unknown>)=>error(m,st,extra as never)) as never,body:ownerBody,bronnen:()=>pgDnsBronnen()}),
   /* DOMEIN-001 Віха 4, частина 4.8: з'єднувач постачальника DNS (ключ лише в dek1., створення й відкликання з сильним підтвердженням). */
   ...eigenDomeinDnsKoppelingRoutes({requireSession:ownerRequireSession as never,sterkeStapOp:sterkeStapOpVereist as never,respond:ownerResponse as never,fail:((m:string,st?:number,extra?:Record<string,unknown>)=>error(m,st,extra as never)) as never,body:ownerBody,bronnen:()=>pgKoppelingBronnen()}),
+  /* DOMEIN-001 Віха 4, частина 4.10: живі стани, значок сайту, піддомени (лише власні домени, захист від SSRF). */
+  ...eigenDomeinStandRoutes({requireSession:ownerRequireSession as never,respond:ownerResponse as never,fail:((m:string,st?:number,extra?:Record<string,unknown>)=>error(m,st,extra as never)) as never,body:ownerBody,bronnen:()=>pgStandBronnen()}),
   ...createApiPlatformRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,audit:ownerAudit,body:ownerBody,leesScopesVlagAan:async(u)=>(await flagsBerekenen(u as never,['api-platform-lees-v1']))[0]?.value===true}),
   ...createApiPlatformVaultRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,audit:ownerAudit,body:ownerBody}),
   ...geheimenRoutes({ requireSession: ownerRequireSession as never }),
