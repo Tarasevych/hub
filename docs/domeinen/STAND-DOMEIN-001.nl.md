@@ -109,6 +109,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | klaar achter de vlag, 48/48 |
 | 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts`, `server/start.ts`, `tests/eenheid/domein-001-sleutel.test.ts` | serverdeel klaar achter de vlag, 32/32; clientdeel — samen met de app op het eigen domein |
 | 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | `src/domeinen/eigen-domein-overdracht.ts`, `src/domeinen/EigenDomeinOverdracht.tsx`, `src/App.tsx`, `tests/eenheid/domein-001-overdracht.test.ts` | klaar, 24/24; niet in een echte browser gecontroleerd |
+| 3.5 De app op een eigen domein in plaats van 421: brug `/api/*`, eigen-domeinsessie in `ownerRequireAnchor`, «afmelden» | `backend/eigen-domein-brug.ts`, `backend/index.ts`, `server/start.ts`, `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-brug.test.ts` | serverdeel klaar achter de vlag, 48/48 |
 
 - Plan verbeterd: in paragraaf 3 en 8.2 van beide planbestanden staat het label «пошта» nu juist als `xn--80a1acn3a`.
 
@@ -153,10 +154,28 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: `domein-001-overdracht.test.ts` — 24/24 (adres van `idOverdrachtUrl` en `wisselUrl` van de server heen en terug, weigering bij vervangen host, `http:`, ander pad, poort, `javascript:`, vervalste opslag). Volledige `npm run build` (alle wachters, `vite build`, `tech-bundels-controle`, serverbundel) — in orde. 20 bestaande tests die `src/App.tsx` lezen: wie faalt, faalt net zo op `019c3db1`.
 - Niet gecontroleerd: een echte browser (venster na aanmelding op `id.tarasevych.com`, overgang naar het eigen domein).
 
+### 4A.5. Deel 3.5 — de app op een eigen domein (serverdeel)
+
+- `server/start.ts`: op een host uit de kaart (alleen met de vlag aan) geven bekende paden dezelfde app (`index.html` uit de build) met dezelfde CSP `APP_CSP` (alles alleen `'self'`, `frame-ancestors 'none'`); onbekende — 404 zoals voorheen. Vlag uit of host niet in de kaart — 421.
+- `backend/eigen-domein-brug.ts` — brug voor de overige `/api/*` van een eigen domein naar de bestaande router:
+  - een staatswijzigend verzoek alleen met `Origin` van deze host; anders 403;
+  - zonder geldige `__Secure-tsv_eigen_sessie` — 401 `OWNER_SESSION_INVALID`, het verzoek bereikt de router niet;
+  - aanmeld- en sessie-overdrachtspaden van het systeemdomein, AI-connectoren, serverbeheer, geheimen, terminal, impersonatie, interne paden en webhooks — 404;
+  - toegestane diensten komen uit de kaart (modi A en C — het doel van de host; modus B op de basis — `hub` en de diensten van de paden), maar nooit `identity`, `admin`, `mcp`, `api`: aanmelden, sleutels, rechten en connectoren blijven op `*.tarasevych.com`;
+  - «afmelden» in de app (`/api/owner/session/logout*`) sluit de eigen-domeinsessie en wist de cookie; «sessie vernieuwen» bevestigt alleen dat ze geldig is.
+- De router krijgt twee interne koppen (`x-tsv-eigen-sessie`, `x-tsv-eigen-diensten`). `server/start.ts` wist ze bij elk binnenkomend verzoek, dus van buiten zijn ze niet te vervalsen.
+- `backend/index.ts`:
+  - `ownerService` aanvaardt op een eigen domein alleen een dienst uit de lijst van de brug;
+  - `ownerRequireAnchor` leest in brugmodus `__Secure-tsv_eigen_sessie` en eist `scope = 'eigen_domein'` en hetzelfde sessie-id;
+  - `ownerFindSession` onderscheidt sessies op het veld `eigenDomeinId`: een eigen-domeinsessie geldt nooit als sessie van `*.tarasevych.com`, ook niet als men haar waarde in de cookie van het systeemdomein zet;
+  - een bij het testen gevonden fout hersteld: `POST /api/owner/session/bootstrap` herschreef `scope` naar `'ecosystem'`; nu behoudt een eigen-domeinsessie `scope = 'eigen_domein'`.
+- `GET …/aanmelden/status` geeft nu ook `directeSleutels` (hoeveel directe passkeys dit domein heeft).
+- Gecontroleerd: `domein-001-brug.test.ts` — 48/48. Deel A — nepbronnen; deel B — echte PostgreSQL 17.12-database en echte HTTP-server: `/` → 200 met CSP, `bootstrap` zonder sessie → 401, met eigen-domeinsessie → 200 en de juiste persoon, na `bootstrap` blijft de sessie `eigen_domein`, vervalste koppen op het systeemdomein gewist, hetzelfde token als cookie van `tarasevych.com` → geweigerd, «afmelden» → sessie in de database gesloten. `domein-001-aanmelden-wissel.test.ts` — 51/51 (bijgewerkt voor de brug).
+- Niet gecontroleerd: een echte browser; de stroom `GET /api/owner/stroom` (open verbinding) is op een eigen domein niet aangesloten; het venster «toegang bevestigen» (passkey van `tarasevych.com`) werkt op een eigen domein niet, dus acties met sterke bevestiging zijn daar niet beschikbaar.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: mijlpaal 3 is binnen deze opdracht af: delen 3.1, 3.2, het serverdeel van 3.3 en 3.4 staan op GitHub, alles achter de vlag `eigen-domeinen-v1` (uit).
-- Volgende stap: de app op het eigen domein leveren (CSP, `Origin`, sessie `__Secure-tsv_eigen_sessie` in `ownerRequireAnchor`), zodat bekende paden een pagina geven in plaats van 421; de knop «Aanmelden» op het eigen domein leidt naar `GET /api/owner/domeinen/aanmelden/start`.
-- Daarna: clientdeel van de passkey uit 3.3, filter op `rp_id` op de pagina's van `tarasevych.com`, controle van de hele aanmelding in een echte browser op een testmachine.
+- Gebleven: delen 3.1–3.4 en het serverdeel van 3.5 staan op GitHub, alles achter de vlag `eigen-domeinen-v1` (uit).
+- Volgende stap: het clientdeel — de knop «Aanmelden» op het eigen domein (`GET /api/owner/domeinen/aanmelden/start`), aanmelden en toevoegen van een directe passkey uit 3.3, filter op `rp_id` op de pagina's van `tarasevych.com`.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.

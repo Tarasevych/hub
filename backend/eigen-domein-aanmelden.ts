@@ -211,6 +211,8 @@ export type HostContext = { host: string; domeinId: string; userId: string; basi
 
 /** Залежності (у випробуваннях — підставні). · Afhankelijkheden (in tests nep). */
 export type AanmeldBronnen = {
+  /** Частина 3.5 (необов'язково): кількість прямих ключів доступу цього домену для сторінки входу. · Aantal directe passkeys. */
+  directeSleutelAantal?: (userId: string, basisAscii: string) => Promise<number>;
   sleutel: () => Buffer | null;
   kaartjeInwisselen: (hash: string, host: string) => Promise<IngewisseldKaartje | null>;
   gebruiker: (userId: string) => Promise<{ status: string; retiredAt?: number } | null>;
@@ -317,7 +319,9 @@ export async function eigenDomeinApiAntwoord(v: { methode: string; pad: string; 
   if (v.pad === AANMELDEN_PADEN.status) {
     if (!leesMethode) return fout(405, 'METHODE');
     const s = await eigenSessieGeldig(v.headers, ctx, b);
-    return jsonAntwoord(200, s ? { aangemeld: true, gebruiker: { id: s.record.userId }, verlooptOp: s.record.absoluteExpiresAt } : { aangemeld: false });
+    // Частина 3.5: чи є прямі ключі доступу цього домену (сторінка входу показує кнопку «Увійти ключем доступу»). · Directe passkeys?
+    const directeSleutels = b.directeSleutelAantal ? await b.directeSleutelAantal(ctx.userId, ctx.basisAscii).catch(() => 0) : 0;
+    return jsonAntwoord(200, s ? { aangemeld: true, gebruiker: { id: s.record.userId }, verlooptOp: s.record.absoluteExpiresAt, directeSleutels, authMethode: s.record.authMethod } : { aangemeld: false, directeSleutels });
   }
   if (v.pad === AANMELDEN_PADEN.uit) {
     if (v.methode !== 'POST') return fout(405, 'METHODE');

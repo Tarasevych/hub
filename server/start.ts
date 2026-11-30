@@ -53,6 +53,7 @@ import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet
 import { startEigenDomeinLader } from './platform/eigen-domein-lader'; /* DOMEIN-001 Віха 2, частина 2.5 */
 import { databaseAanmeldBronnen, eigenDomeinApiAntwoord } from '../backend/eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3, частина 3.2 */
 import { databaseSleutelBronnen, eigenDomeinSleutelAntwoord } from '../backend/eigen-domein-sleutel'; /* DOMEIN-001 Віха 3, частина 3.3 */
+import { eigenBrugBesluit, eigenKoppenWissen } from '../backend/eigen-domein-brug'; /* DOMEIN-001 Віха 3, частина 3.5 */
 import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
@@ -310,7 +311,7 @@ const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
 // Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
 // (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
 
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string) {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
   // SEC-002 (http-rand-04): ÉÉN keer decoderen en normaliseren (server/platform/statisch-pad.ts); elke beslissing hieronder én het
   // bestand zelf komen uit dat ene resultaat — vroeger besliste de poort op het ruwe pad («/assets/%74ech/…» was geen techbundel).
@@ -332,7 +333,8 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
   // SPA-fallback: alleen voor "pagina"-paden zonder extensie (tabpaden zoals /inbox).
   if (spa && !path.posix.extname(doel.pad)) {
     // SITE-001 (пункт 15): адреса, якої застосунок не знає (та сама перевірка, що в оглядачі), — код 404 замість «м'якої» 200.
-    const status = onbekendAppPad(root, String(req.headers.host || ''), url) ? 404 : 200;
+    // DOMEIN-001: на власному домені невідомі шляхи вже відсіяно (onbekendEigenDomeinPad). · Eigen domein: al gecontroleerd.
+    const status = systeemPadControle && onbekendAppPad(root, String(req.headers.host || ''), url) ? 404 : 200;
     if (await serveFile(req, res, path.join(root, 'index.html'), csp, false, undefined, status)) return;
   }
   return sendText(res, 404, 'Niet gevonden');
@@ -576,6 +578,9 @@ export const eigenDomeinenRegister = (): EigenDomeinRegister => eigenDomeinRegis
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
+  // DOMEIN-001 (Віха 3, частина 3.5): внутрішні заголовки мосту власного домену ставить лише цей сервер — ззовні їх стираємо завжди.
+  // nl: de interne koppen van de eigen-domeinbrug zet alleen deze server; van buiten altijd gewist.
+  eigenKoppenWissen(req.headers as Record<string, unknown>);
 
   // Gezondheidscontrole voor systemd/monitoring, los van de Host-allow-list.
   if (url.pathname === '/__gezondheid') {
@@ -608,9 +613,9 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
     const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
     if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
-    // DOMEIN-001 (Віха 3, частина 3.2): вхід на власному домені (/api/owner/domeinen/aanmelden/*), решта /api/ — 404 JSON;
-    // невідомий шлях застосунку — 404; відомі шляхи — 421, доки застосунок не віддається на власному домені.
-    // nl: aanmelden op een eigen domein; overige /api/ — 404; onbekend app-pad — 404; bekende paden — 421 tot de app hier draait.
+    // DOMEIN-001 (Віха 3): вхід на власному домені (/api/owner/domeinen/aanmelden/*, ключ доступу), решта /api/ — міст (частина 3.5);
+    // невідомий шлях застосунку — 404; відомі шляхи — застосунок. Прапорець вимкнено або хоста немає в карті — 421, як раніше.
+    // nl: aanmelden en passkey op een eigen domein, overige /api/ via de brug; onbekend pad — 404; bekend pad — de app; anders 421.
     const eigenCtx = eigenDomeinenVlagAan ? eigenDomeinRegister.contextVoor(host) : null;
     if (eigenCtx) {
       if (url.pathname.startsWith('/api/')) {
@@ -619,16 +624,29 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         const afwijzing = await rateLimitAfwijzingDetail(methode, url.pathname, clientIp(req));
         if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
         let ruw = '';
-        try { ruw = methode === 'POST' ? await readBody(req, url.pathname, clientIp(req)) : ''; }
+        try { ruw = methode !== 'GET' && methode !== 'HEAD' ? await readBody(req, url.pathname, clientIp(req)) : ''; }
         catch (err) { return bodyWeigeren(req, res, err); }
         let lichaam: Record<string, unknown> = {};
         try { const j = ruw ? JSON.parse(ruw) : {}; if (j && typeof j === 'object' && !Array.isArray(j)) lichaam = j; } catch { return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' }); }
-        const bronnen = { ...databaseAanmeldBronnen(), ...databaseSleutelBronnen() };
-        const a = (await eigenDomeinSleutelAntwoord({ methode, pad: url.pathname, headers: req.headers, body: lichaam, ctx: eigenCtx }, bronnen))
-          ?? await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, bronnen);
-        return send(res, a.status, a.headers, methode === 'HEAD' ? '' : a.body);
+        const sb = databaseSleutelBronnen();
+        const bronnen = { ...databaseAanmeldBronnen(), ...sb, directeSleutelAantal: async (u: string, basis: string) => (await sb.sleutelsVoor(u, basis)).length };
+        const sleutelA = await eigenDomeinSleutelAntwoord({ methode, pad: url.pathname, headers: req.headers, body: lichaam, ctx: eigenCtx }, bronnen);
+        if (sleutelA) return send(res, sleutelA.status, sleutelA.headers, methode === 'HEAD' ? '' : sleutelA.body);
+        if (url.pathname.startsWith('/api/owner/domeinen/aanmelden/')) {
+          const a = await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, bronnen);
+          return send(res, a.status, a.headers, methode === 'HEAD' ? '' : a.body);
+        }
+        // Частина 3.5: решта /api/ — через міст до наявного маршрутизатора, лише з дійсним сеансом власного домену.
+        const besluit = await eigenBrugBesluit({ methode, pad: url.pathname, headers: req.headers, ctx: eigenCtx, kaart: eigenDomeinRegister.kaartVoor(host) }, bronnen);
+        if (besluit.soort === 'antwoord') return send(res, besluit.antwoord.status, besluit.antwoord.headers, methode === 'HEAD' ? '' : besluit.antwoord.body);
+        Object.assign(req.headers, besluit.koppen);
+        const response = await handler(buildEvent(req, url, ruw, clientIp(req)) as never) as RouterResponse;
+        return writeRouterResponse(res, response);
       }
       if (onbekendEigenDomeinPad(DIST_DIR, eigenDomeinRegister.kaartVoor(host), host, url)) return sendText(res, 404, 'Niet gevonden');
+      // Частина 3.5: відомий шлях — той самий застосунок і та сама політика безпеки вмісту (усе лише 'self').
+      // nl: bekend pad — dezelfde app met dezelfde CSP (alles alleen 'self').
+      return serveStatic(req, res, url, DIST_DIR, true, APP_CSP, false);
     }
     return sendText(res, LOCAL_HOSTS.has(host) ? 404 : 421, 'Onbekende host');
   }

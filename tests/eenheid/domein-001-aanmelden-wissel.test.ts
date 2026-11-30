@@ -233,14 +233,16 @@ export async function main() {
       const s = await vraag(basis, AANMELDEN_PADEN.start);
       check('C vlag aan: start → 303 naar id.tarasevych.com met __Host-cookie', s.status === 303 && String(s.headers.get('location')).startsWith('https://id.tarasevych.com/toegang?') && String(s.headers.get('set-cookie')).includes(PKCE_COOKIE));
       const api = await vraag(basis, '/api/owner/mail/berichten');
-      check('C ander /api-pad op eigen domein → 404 JSON', api.status === 404 && (await api.json()).reasonCode === 'EIGEN_DOMEIN_PAD_ONBEKEND');
+      check('C ander /api-pad zonder sessie → 401 via de brug (deel 3.5)', api.status === 401 && (await api.json()).reasonCode === 'OWNER_SESSION_INVALID');
+      const verb = await vraag(basis, '/api/owner/identity/transactions/redeem');
+      check('C verboden /api-pad op eigen domein → 404 JSON', verb.status === 404 && (await verb.json()).reasonCode === 'EIGEN_DOMEIN_PAD_ONBEKEND');
       check('C niet-canoniek /api-pad → 404', (await vraag(basis, '/api//owner')).status === 404);
       const { existsSync } = await import('node:fs');
       if (existsSync(`${process.env.DIST_DIR}/canonical-service.js`)) {
         const onbekend = await vraag(basis, '/geen-dienst-zo/x');
         check('C onbekend app-pad → 404', onbekend.status === 404, String(onbekend.status));
       } else console.log('OVERGESLAGEN C onbekend app-pad: geen dist/ (eerst npm run build)');
-      check('C bekend app-pad (wortel) → nog 421 tot de app hier draait', (await vraag(basis, '/')).status === 421);
+      check('C bekend app-pad (wortel) → de app (deel 3.5)', (await vraag(basis, '/')).status === 200);
       check('C POST sleutel/opties zonder sessie → 401 (lichaam gelezen)', (await vraag(basis, '/api/owner/domeinen/sleutel/opties', 'POST', { origin: `https://${basis}`, 'content-type': 'application/json' }, '{}')).status === 401);
       check('C POST met ongeldige JSON → 400', (await vraag(basis, '/api/owner/domeinen/sleutel/opties', 'POST', { origin: `https://${basis}`, 'content-type': 'application/json' }, '{kapot')).status === 400);
       check('C onbekende host blijft 421', (await vraag('vreemd.nl', AANMELDEN_PADEN.start)).status === 421);
