@@ -38,7 +38,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | 2.3 Toegangspoort | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | klaar achter de vlag, 38/38 controles geslaagd |
 | 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `public/__domein-kaart.js`, `server/platform/onbekend-pad.ts`, `tests/eenheid/domein-001-canoniek.test.ts` | klaar, 33/33 controles geslaagd |
 | 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/platform/eigen-domein-lader.ts`, `server/start.ts`, `tests/eenheid/domein-001-lader.test.ts` | klaar achter de vlag, 18/18 controles geslaagd (ook op een echte database) |
-| 2.6 Uitrol | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | nog niet begonnen |
+| 2.6 Uitrol | `backend/eigen-domein-controle.ts`, `cron.json`, `deploy/mijn-ruimte-domein-controle.timer`, `tests/eenheid/domein-001-controle.test.ts` — klaar, 21/21; `deploy/installeer-app.sh` (Caddy) — **nog niet begonnen** | gedeeltelijk |
 
 ### 4.1. Deel 2.1 — wat gedaan en gecontroleerd is
 
@@ -93,7 +93,17 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: alle stappen van `npm run build` een voor een (bewakers, `vite build`, `huis-maquette`, `tech-bundels-controle`, `bouw-extensie`, `build:server`) — zonder fouten.
 - Kosten voor de productiesite na installatie: één klein extra verzoek `/__domein-kaart.js` in de kop van de pagina, met een uur cache.
 
+### 4.7. Deel 2.6 — wat gedaan is en wat niet
+
+- Gedaan: `backend/eigen-domein-controle.ts`, achtergrondcontrole van het record `_mijnruimte-bevestiging.<domein>`. Een domein in `wacht_op_txt` met het juiste token wordt `actief` en krijgt `txt_bevestigd_op = now()` en `tls_status = 'gereed_voor_uitgifte'`. De databasemelding ververst de poort meteen. Verdwijnt het token bij een actief domein, dan wordt het domein niet uitgeschakeld, alleen `tls_laatste_fout = 'TXT_ONTBREEKT'` wordt gezet. Een DNS-storing verandert niets. Tokens komen niet in logboeken of antwoorden.
+- Gedaan: taak `eigen-domein-controle` in `cron.json` elke tien minuten en `deploy/mijn-ruimte-domein-controle.timer`. De timer start het bestaande sjabloon `mijn-ruimte-cron@.service`, dat al `RestrictSUIDSGID=no` heeft (B-009). Een aparte `mijn-ruimte-domein-controle.service` zoals in het plan is niet gemaakt, omdat het sjabloon hetzelfde doet.
+- De timer wordt bij een gewone installatie gekopieerd maar **niet ingeschakeld**, want hij staat niet in `TIMERS`. Inschakelen kan alleen met akkoord van de eigenaar: `systemctl enable --now mijn-ruimte-domein-controle.timer`. Zonder vlag doet de taak niets.
+- Gecontroleerd: `domein-001-controle.test.ts` — 21/21, waarvan 2 controles op een echte database; DNS is in de test nep. `node dist-server/cron.mjs eigen-domein-controle` gaf op de tijdelijke database `VLAG_UIT`. `diagnostiek-account.test.ts` — 44/44, `site-001-backups.test.ts` — 6/6.
+- **Niet gedaan:** de subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask … }`, routes `:80`/`:443`, kop `X-MijnRuimte-Direct-Ip`). Hier is geen Caddy, dus controle is onmogelijk. Bovendien wijzigt dit het productie-installatiescript, dus dat gebeurt beter als aparte stap met een controle op een testmachine met Caddy 2.11.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 2.1–2.5 zijn af en staan op GitHub.
-- Volgende stap: deel 2.6, uitrol. In `deploy/installeer-app.sh` moet een herhaalbare subopdracht `eigen-domeinen-inrichten` komen (blok `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` en routes `:80`/`:443` voor eigen domeinen), en `deploy/mijn-ruimte-domein-controle.service` met `.timer` moeten worden aangemaakt, met `RestrictSUIDSGID=no`.
+- Gebleven: delen 2.1–2.5 zijn af, deel 2.6 is gedaan behalve de Caddy-inrichting. Alles staat op GitHub.
+- Volgende stap, 1 van 2: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh`. Ze moet herhaalbaar zijn en alleen met de hand draaien, niet bij een gewone installatie. Ze zet in de globale sectie van `/etc/caddy/Caddyfile` het blok `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` en routes voor eigen domeinen op `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, met een reservekopie en `caddy validate` vóór het herladen. Controleren op een testmachine met Caddy.
+- Volgende stap, 2 van 2: mijlpaal 3 (aanmelden op een eigen domein). Pas daarna kan een eigen domein de app zelf leveren, en niet alleen `mta-sts.txt` en `/__domein-kaart.js`. Dan moeten in `server/start.ts` ook `onbekendEigenDomeinPad`, de `Origin`-controle en de CSP voor eigen domeinen worden aangesloten.
+- Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.

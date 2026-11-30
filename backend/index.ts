@@ -1379,6 +1379,8 @@ export {opruimCron} from './opruimen';
 export {diagnostiekServerCron} from './beheer-diagnostiek';
 /* Z2 22.10.2026: zoekindex (cron.json «zoek-index», elke 5 min; ook in de achtergrondronde van server/start.ts). */
 export {zoekIndexCron} from './zoek/bronnen';
+/* DOMEIN-001 Віха 2, частина 2.6: перевірка DNS TXT власних доменів (cron.json «eigen-domein-controle»; нічого не робить, поки прапорець eigen-domeinen-v1 вимкнено). */
+export {eigenDomeinControleCron} from './eigen-domein-controle';
 
 /** Cron-taak (elke minuut): uitgestelde mail uit app.mail_queue versturen. Zie backend/mail-opstel.ts en migratie 0016. */
 export const mailQueueCron = async (): Promise<{ statusCode: number; body: string }> => {

@@ -38,7 +38,7 @@
 | 2.3 Вхідний поріг | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | готово за прапорцем, 38/38 перевірок пройдено |
 | 2.4 Маршрутизація в клієнті | `public/canonical-service.js`, `index.html`, `public/__domein-kaart.js`, `server/platform/onbekend-pad.ts`, `tests/eenheid/domein-001-canoniek.test.ts` | готово, 33/33 перевірок пройдено |
 | 2.5 Карта доменів із `LISTEN/NOTIFY` | `server/platform/eigen-domein-lader.ts`, `server/start.ts`, `tests/eenheid/domein-001-lader.test.ts` | готово за прапорцем, 18/18 перевірок пройдено (зокрема на справжній базі) |
-| 2.6 Розгортання | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | ще не почато |
+| 2.6 Розгортання | `backend/eigen-domein-controle.ts`, `cron.json`, `deploy/mijn-ruimte-domein-controle.timer`, `tests/eenheid/domein-001-controle.test.ts` — готово, 21/21; `deploy/installeer-app.sh` (Caddy) — **ще не почато** | частково |
 
 ### 4.1. Частина 2.1 — що зроблено й перевірено
 
@@ -93,7 +93,17 @@
 - Перевірено: усі кроки `npm run build` по черзі (сторожі, `vite build`, `huis-maquette`, `tech-bundels-controle`, `bouw-extensie`, `build:server`) — без помилок.
 - Ціна для робочого сайту після встановлення: один маленький додатковий запит `/__domein-kaart.js` у шапці сторінки, з кешем на годину.
 
+### 4.7. Частина 2.6 — що зроблено, що ні
+
+- Зроблено: `backend/eigen-domein-controle.ts`, фонова перевірка запису `_mijnruimte-bevestiging.<домен>`. Домен у стані `wacht_op_txt` з правильним маркером переходить у `actief`, отримує `txt_bevestigd_op = now()` і `tls_status = 'gereed_voor_uitgifte'`. Сповіщення з бази одразу оновлює поріг. Якщо в активного домену маркер зник, домен не вимикається, записується лише `tls_laatste_fout = 'TXT_ONTBREEKT'`. Збій DNS нічого не змінює. Маркери не потрапляють ні в журнали, ні у відповіді.
+- Зроблено: завдання `eigen-domein-controle` у `cron.json` щодесять хвилин і `deploy/mijn-ruimte-domein-controle.timer`. Таймер запускає наявний шаблон `mijn-ruimte-cron@.service`, де вже є `RestrictSUIDSGID=no` (B-009). Окремого `mijn-ruimte-domein-controle.service`, як було в плані, не створено, бо шаблон робить те саме.
+- Таймер копіюється звичайним встановленням, але **не вмикається**, бо його немає в `TIMERS`. Увімкнути його можна лише за згодою власника: `systemctl enable --now mijn-ruimte-domein-controle.timer`. Без прапорця завдання нічого не робить.
+- Перевірено: `domein-001-controle.test.ts` — 21/21, з них 2 перевірки на справжній базі; DNS у тесті підставний. `node dist-server/cron.mjs eigen-domein-controle` на тимчасовій базі відповів `VLAG_UIT`. `diagnostiek-account.test.ts` — 44/44, `site-001-backups.test.ts` — 6/6.
+- **Не зроблено:** підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask … }`, маршрути `:80`/`:443`, заголовок `X-MijnRuimte-Direct-Ip`). Тут немає Caddy, тож перевірити це неможливо. Крім того, це зміна робочого встановлювача, тому її краще робити окремим кроком з перевіркою на тестовій машині з Caddy 2.11.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: частини 2.1–2.5 завершено й надіслано на GitHub.
-- Наступний крок: частина 2.6, розгортання. Треба додати в `deploy/installeer-app.sh` повторостійку підкоманду `eigen-domeinen-inrichten` (блок `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` і маршрути `:80`/`:443` для власних доменів), а також створити `deploy/mijn-ruimte-domein-controle.service` і `.timer` з `RestrictSUIDSGID=no`.
+- Зупинились: частини 2.1–2.5 завершено, частину 2.6 зроблено, крім налаштування Caddy. Усе надіслано на GitHub.
+- Наступний крок, 1 з 2: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh`. Вона має бути повторостійкою і запускатися лише вручну, а не під час звичайного встановлення. Вона додає в глобальну секцію `/etc/caddy/Caddyfile` блок `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` і маршрути власних доменів на `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, з резервною копією й `caddy validate` перед перезавантаженням. Перевіряти треба на тестовій машині з Caddy.
+- Наступний крок, 2 з 2: Віха 3 (вхід на власному домені). Лише після неї власний домен може віддавати сам застосунок, а не тільки `mta-sts.txt` і `/__domein-kaart.js`. Тоді ж у `server/start.ts` треба підключити `onbekendEigenDomeinPad`, перевірку `Origin` і CSP для власних доменів.
+- Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.
