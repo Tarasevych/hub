@@ -1,0 +1,10 @@
+/* Рамка макетної сторінки (лише для знімків екрана). · Kader van de maquettepagina (alleen voor schermbeelden). */
+html, body { margin: 0; min-height: 100%; background: var(--bg); }
+body { font-family: 'Trebuchet MS', Verdana, 'DejaVu Sans', sans-serif; font-size: 16px; line-height: 1.35; }
+.harnas { min-height: 100vh; background: var(--bg); color: var(--text); }
+.harnas-kop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.harnas-merk { font-weight: 700; }
+.harnas-tabs { display: flex; gap: 14px; overflow-x: auto; color: var(--muted); font-size: 14px; }
+.harnas-tabs .is-actief { color: var(--text); font-weight: 650; border-bottom: 2px solid var(--accent); }
+.harnas-inhoud { padding: 16px; display: grid; justify-content: center; grid-template-columns: minmax(0, 760px); }
+@media (max-width: 700px) { .harnas-inhoud { padding: 12px; } }
