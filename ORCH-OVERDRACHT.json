@@ -1,62 +1,37 @@
 {
   "schema": 1,
-  "taakId": "DESIGN-003",
-  "agent": "codex",
-  "agentPlatform": "ChatGPT Codex",
-  "model": {
-    "id": null,
-    "versie": null,
-    "bron": "onbekend"
-  },
-  "basisCommit": "b14a59e3c4b259b57d413be498281d49f1e6969c",
-  "basisVersie": "20261106-141500",
-  "installatie": {
-    "versie": "20261106-141500",
-    "commit": "b14a59e3c4b259b57d413be498281d49f1e6969c",
-    "bron": "/api/version · 2026-11-06"
-  },
-  "regelsVersie": "1.4.10",
-  "regelsHash": "beb437706865e56735ee15f56f75422968d3b133221148282986b23645078847",
-  "tak": "feature/design-003-20261106-103743",
-  "kanaal": "github_pr",
-  "zonderGit": null,
-  "commits": [
-    "6f4af07eaa151eba445a124ba7d02083ba226653"
-  ],
+  "taakId": "THINQ-HUIS-001",
+  "agent": "grok",
+  "agentPlatform": "Grok",
+  "model": { "id": "grok-build", "versie": null, "bron": "app-builder" },
+  "basisCommit": "30edd5e3081ed53d6490a37d2270f4ac6b33cd46",
+  "tak": "feature/thinq-huis-20261130",
+  "kanaal": "github_branch",
   "bestanden": {
-    "gewijzigd": [
-      "src/agenten/AgentBord.tsx",
-      "src/agenten/agenten.css",
-      "ORCH-OVERDRACHT.json"
-    ],
+    "gewijzigd": ["ORCH-OVERDRACHT.json"],
     "toegevoegd": [
-      "orchestratie/taken/DESIGN-003.json",
-      "tests/visueel/design-003-agenten.html",
-      "tests/visueel/design-003-agenten.tsx",
-      "tests/visueel/design-003-controle.mjs",
-      "orchestratie/ontwikkelarchieven/DESIGN-003.json",
-      ".github/workflows/design-003-release.yml",
-      "tests/uitrol/design-003-pakket.py"
+      ".agents/skills/thinq-huis/SKILL.md",
+      ".agents/skills/thinq-huis/VAARDIGHEID.nl.md",
+      "shared/thinq-model.ts",
+      "backend/huis-adapter-thinq.ts",
+      "docs/thinq/ПРОДОВЖЕННЯ.uk.md"
     ],
     "verwijderd": []
   },
   "samenvatting": {
-    "uk": "Панель агента розгортається під усім вибраним рядком. Записи CLI, кнопки й чотири канали Antigravity підлаштовуються під ширину профілю.",
-    "nl": "Het agentpaneel opent onder de gekozen rij. CLI-opdrachten, knoppen en de vier Antigravity-kanalen passen zich aan de profielbreedte aan."
-  },
-  "tests": {
-    "geslaagd": 5,
-    "mislukt": 0,
-    "falend": [],
-    "uitleg": {
-      "uk": "Браузерний стенд пройшов сценарій дошки й чотири розміри профілю з перемиканням усіх каналів (320–1280 px). Повні результати збірки додаються в TESTRESULTATEN.",
-      "nl": "De bordproef en vier profielbreedten met alle kanalen zijn in Chromium geslaagd (320–1280 px). De bouw levert de verdere controles in TESTRESULTATEN."
-    }
+    "uk": "На гілці лежать навичка, модель і вихідний адаптер ThinQ (особистий і Business) та Athom. Майстер на сторінці дому ще не підключений. voornaamst не чіпали.",
+    "nl": "Op de tak staan de vaardigheid, het model en de uitgaande ThinQ-adapter (persoonlijk en Business) plus Athom. De wizard op de huis-pagina is nog niet aangesloten. voornaamst is niet aangeraakt."
   },
   "nietGedaan": {
-    "uk": "Перевірки підключень виконано з тестовими відповідями. Робочі облікові записи й особисті дані власника не використовувалися.",
-    "nl": "De verbindingen zijn met testantwoorden gecontroleerd. Er zijn geen productieaccounts of privégegevens gebruikt."
+    "uk": "Не вклеєно в INTEGRATIE_CATALOGUS, PAT не в сховищі секретів, немає тестів і мержу. Консоль у прев’ю Grok живе окремо від цього репозиторію.",
+    "nl": "Nog niet in INTEGRATIE_CATALOGUS, PAT niet in de kluis, geen tests en geen merge. De console in de Grok-preview staat los van deze repository."
   },
-  "conflicten": [],
-  "aangemaakt": "2026-11-06T14:26:04.381Z"
+  "volgende": [
+    "THINQ_KAARTEN toevoegen aan INTEGRATIE_CATALOGUS",
+    "PAT versleutelen zoals HUIS_ADAPTER_SLEUTEL_V1",
+    "Wizard in src/huis/onderdelen/Integraties.tsx op thinqOntdekken",
+    "Tests: BE→eic, privé-adres, lege PAT",
+    "Geen merge naar voornaamst zonder eigenaar"
+  ],
+  "aangemaakt": "2026-11-30T12:00:00.000Z"
 }
