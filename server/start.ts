@@ -50,6 +50,7 @@ import { procesVangnetInstellen } from './platform/proces-vangnet';
 import { statischDoel } from './platform/statisch-pad'; /* SEC-002 http-rand-04 */
 import { onbekendAppPad } from './platform/onbekend-pad'; /* SITE-001 пункт 15: справжня 404 */
 import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet, eigenDomeinAntwoord, standaardKaartAntwoord, tlsToestaanBeslissing } from './platform/eigen-domein-poort'; /* DOMEIN-001 Віха 2 */
+import { startEigenDomeinLader } from './platform/eigen-domein-lader'; /* DOMEIN-001 Віха 2, частина 2.5 */
 import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
@@ -770,6 +771,9 @@ if (isMain) {
   setInterval(telegramRonde, 60_000).unref();
   // MAIL-TEKST-UTF8-TERUGVAL v1 (vlag mail-tekst-utf8-terugval-v1, standaard UIT): algemene stand elke minuut lezen; fout = uit.
   startMailUtf8TerugvalVlag();
+  // DOMEIN-001 (частина 2.5, прапорець eigen-domeinen-v1, типово ВИМКНЕНО): прапорець щохвилини, домени з бази, зміни через LISTEN/NOTIFY.
+  // nl: vlag elke minuut, domeinen uit de database, wijzigingen via LISTEN/NOTIFY; vlag uit of fout = leeg register (oud gedrag).
+  startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag);
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
   const apparaatRonde = () => achtergrond('apparaat-bevestiging', () => apparaatOpruimen())
     .catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));

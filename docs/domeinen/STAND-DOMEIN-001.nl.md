@@ -22,7 +22,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 
 - **De matrix van end-to-endtests `TEST_INFRA.md` (volgens verslagen 218 scenario's, meer dan 350 kB) staat niet op GitHub.** Niet in de tak, niet in samenvoegverzoek nr. 215, in geen enkel bestand. Waarschijnlijk is ze achtergebleven op de machine van de vorige assistent, die niet meer bereikbaar is. De inhoud wordt hier **niet nagemaakt of verzonnen**. De end-to-endtests van mijlpaal 7 moeten opnieuw worden opgesteld volgens paragraaf 8.2 van het plan.
 - Ook de verslagen van de onafhankelijke controleurs (`GATE_STATUS.md`, `progress.md`) ontbreken.
-- De in de verslagen genoemde migratieruns op PostgreSQL 18.7 zijn niet met logboeken in de opslagplaats vastgelegd. Beschouw ze als ongecontroleerd tot iemand de run herhaalt.
+- De in de verslagen genoemde migratieruns op PostgreSQL 18.7 zijn niet met logboeken in de opslagplaats vastgelegd. Grok Bot heeft ze deels herhaald op PostgreSQL 17.12, zie paragraaf 4.5. Op PostgreSQL 18 is nog niet opnieuw gedraaid.
 
 ## 3. Wie deed wat
 
@@ -37,7 +37,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | 2.2 Model van modi A/B/C | `shared/eigen-domeinen-model.ts`, `tests/eenheid/domein-001-model.test.ts` | klaar, 38/38 controles geslaagd |
 | 2.3 Toegangspoort | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | klaar achter de vlag, 38/38 controles geslaagd |
 | 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | nog niet begonnen |
-| 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/start.ts` | nog niet begonnen |
+| 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/platform/eigen-domein-lader.ts`, `server/start.ts`, `tests/eenheid/domein-001-lader.test.ts` | klaar achter de vlag, 18/18 controles geslaagd (ook op een echte database) |
 | 2.6 Uitrol | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | nog niet begonnen |
 
 ### 4.1. Deel 2.1 — wat gedaan en gecontroleerd is
@@ -68,7 +68,22 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Bestaande eenheidstests die `server/start.ts` lezen en geen database nodig hebben, geven hetzelfde resultaat als op de vorige commit. Tests die een database nodig hebben (`DATABASE_URL`), zijn hier niet gedraaid.
 - Nog niet gecontroleerd: een echt Caddy-verzoek naar `tls-toestaan` en een echt certificaat. Dat kan alleen op een server met Caddy.
 
+### 4.4. Deel 2.5 — wat gedaan en gecontroleerd is
+
+- Module `server/platform/eigen-domein-lader.ts`: leest elke minuut de algemene stand van de vlag `eigen-domeinen-v1`. Met de vlag aan leest het onder de systeemrol alleen actieve domeinen met bevestigde TXT, hun routes en MTA-STS-instellingen, zonder `dek1.`-enveloppen en zonder tokens. Een aparte verbinding luistert op het kanaal `eigen_domeinen_gewijzigd` (de triggers uit migraties 0344 en 0346 bestaan al) en herleest hoogstens eens per 250 ms. Bij een verbroken verbinding volgt na 5 s een nieuwe poging.
+- Vlag uit of een leesfout: het register is leeg en de poort staat uit. Een verouderde kaart komt niet voor.
+- In `server/start.ts` is `startEigenDomeinLader` toegevoegd naast `startMailUtf8TerugvalVlag`.
+- Gecontroleerd: `domein-001-lader.test.ts` — 18/18. Daarvan 10 controles met nepbronnen en 8 op een echte database: vlag, alleen actieve domeinen, MTA-STS, modus B, `LISTEN`, verversen na een nieuwe route en na opschorting zonder handmatige aanroep. `npm run typecheck:server` — zonder fouten.
+
+### 4.5. Controle van mijlpaal 1 op een echte database (Grok Bot, PostgreSQL 17.12)
+
+- Tijdelijke database op de machine van Grok Bot, superuser, zonder aparte rollen. `node dist-server/migrate.mjs` draaide alle migraties `0001`–`0346` zonder fouten, een tweede run meldde «niets te doen». Het opnieuw uitvoeren van `0343`–`0346` en `rechten.sql` op het bestaande schema gaf geen fouten, dus ze zijn herhaalbaar.
+- De vlag `eigen-domeinen-v1` staat na de migraties uit (`aan = false`).
+- `sleutelkluis-20261020.test.ts` — 63/63, `account-wissen-20261026.test.ts` — 30/30.
+- `beveiliging-schakelaars.test.ts` — 77/78. De enige mislukking: in de tijdelijke database ontbreekt de rol `mijnruimte_app`. Dat ligt aan de testomgeving, niet aan de code.
+- Niet gecontroleerd: rij-isolatie onder de rol `mijnruimte_app` (een superuser omzeilt die) en PostgreSQL 18.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 2.1, 2.2 en 2.3 zijn af en staan op GitHub.
-- Volgende stap: deel 2.5, de vlag en actieve domeinen uit de database in `EigenDomeinRegister` lezen onder de systeemrol, verversen via `LISTEN/NOTIFY` met een reserve-herlezing elke minuut (voorbeeld: `backend/mail-utf8-terugval-vlag.ts`). Daarna deel 2.4: `/__domein-kaart.js` aansluiten in `index.html` en `public/canonical-service.js`.
+- Gebleven: delen 2.1, 2.2, 2.3 en 2.5 zijn af en staan op GitHub.
+- Volgende stap: deel 2.4. `<script src="./__domein-kaart.js"></script>` moet in `index.html` vóór `canonical-service.js` komen, `public/canonical-service.js` moet `window.__TSV_DOMEIN_KAART__` leren lezen (dezelfde regels als `herkenAdres`) en `server/platform/onbekend-pad.ts` moet de kaart aan de `vm` doorgeven. Zonder kaart moet het gedrag precies blijven zoals nu.
