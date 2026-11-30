@@ -2,6 +2,9 @@
 // (ручний режим і NIC.UA), знімки з відновленням, файл BIND, з'єднувач. На вузькому екрані — на весь екран.
 // DOMEIN-001, mijlpaal 4, deel 4.9 — zijpaneel van een domein: plan «was → wordt» en toepassen, kopieerkaarten,
 // momentopnamen met herstel, BIND-bestand, koppeling. Op een smal scherm beeldvullend.
+// Частина 4.10: довідка «?» як картка з кроками й посиланнями на поля; готові записи зі змінних сервера (копіювати / вставити
+// в список); назви в картках Unicode, Punycode — дрібна технічна мітка. · Deel 4.10: hulpkaarten met stappen en verwijzingen;
+// kant-en-klare records uit servervariabelen; namen in Unicode, Punycode als kleine technische label.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Laag from '../aanmeld-vnext/Laag';
 import '../aanmeld-vnext/aanmeld-vnext.css';
@@ -16,10 +19,14 @@ import {
   foutTekst, planUitFout, verschilRijen, gewenstLezen, aanbiederNaam, bronLabel, relatieveNaam,
   type DnsClient, type DomeinUi, type PlanUi, type UitvoerUi, type MomentopnameUi, type KoppelingStandUi, type LeesFout, type KaartUi,
 } from './eigen-domein-dns-client';
+import { gereedRecords, recordRegel, toonNaam, isPunycode, GEEN_VARIABELEN, type VariabelenUi } from './eigen-domein-stand-client';
+import { Stappen } from './DomeinHulp';
 
 export type PaneelTab = 'zone' | 'momentopnamen' | 'bind' | 'koppeling';
 type T = (uk: string, nl: string) => string;
-type Props = { lang: 'uk' | 'nl'; t: T; c: DnsClient; domein: DomeinUi; tab: PaneelTab; onTab: (t: PaneelTab) => void; onSluit: () => void; onGewijzigd: () => void };
+type Props = { lang: 'uk' | 'nl'; t: T; c: DnsClient; domein: DomeinUi; tab: PaneelTab; onTab: (t: PaneelTab) => void; onSluit: () => void; onGewijzigd: () => void;
+  /** Змінні сервера для готових записів. · Servervariabelen. */ variabelen?: VariabelenUi;
+  /** Початковий текст списку (напр. запис нового піддомена). · Begintekst van de lijst. */ voorvullen?: string };
 
 const smal = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 700px)').matches;
 
@@ -31,7 +38,7 @@ export default function DnsDomeinPaneel(p: Props) {
       <div className='edd edd-paneel'>
         <div className='edd-tabs' role='tablist' aria-label={t('Розділи домену', 'Onderdelen van het domein')}>
           {tabs.map(([id, label]) => (
-            <button key={id} type='button' role='tab' aria-selected={p.tab === id} className={`edd-tab${p.tab === id ? ' is-actief' : ''}`} onClick={() => p.onTab(id)}>{label}</button>
+            <button key={id} id={`edd-tab-${id}`} type='button' role='tab' aria-selected={p.tab === id} className={`edd-tab${p.tab === id ? ' is-actief' : ''}`} onClick={() => p.onTab(id)}>{label}</button>
           ))}
         </div>
         {p.tab === 'zone' ? <ZoneTab {...p} /> : p.tab === 'momentopnamen' ? <MomentTab {...p} /> : p.tab === 'bind' ? <BindTab {...p} /> : <KoppelingTab {...p} />}
@@ -73,7 +80,7 @@ function Kaarten({ kaarten, t }: { kaarten: KaartUi[]; t: T }) {
         return (
           <li key={s} className={`edd-kaart is-${k.actie}`}>
             <span className='edd-soort'>{k.actie === 'toevoegen' ? t('Додати', 'Toevoegen') : t('Видалити', 'Verwijderen')} · {k.type} · TTL {k.ttl}</span>
-            <span className='edd-kaart-veld'><small>{t('Ім’я', 'Naam')}</small><code>{k.naamRelatief}</code>
+            <span className='edd-kaart-veld'><small>{t('Ім’я', 'Naam')}</small><span className='edd-naamcel'><code>{toonNaam(k.naamRelatief)}</code>{isPunycode(k.naamRelatief) ? <small className='edd-puny' title='Punycode'>{k.naamRelatief}</small> : null}</span>
               <button type='button' className='edd-knop is-klein' onClick={() => void kopieer(`${s}n`, k.naamRelatief)}>{gekopieerd === `${s}n` ? t('Скопійовано', 'Gekopieerd') : t('Копіювати', 'Kopiëren')}</button></span>
             <span className='edd-kaart-veld'><small>{t('Значення', 'Waarde')}</small><code>{waarde}</code>
               <button type='button' className='edd-knop is-klein' onClick={() => void kopieer(`${s}w`, waarde)}>{gekopieerd === `${s}w` ? t('Скопійовано', 'Gekopieerd') : t('Копіювати', 'Kopiëren')}</button></span>
@@ -96,9 +103,40 @@ function Uitslag({ u, zone, t }: { u: UitvoerUi; zone: string; t: T }) {
   );
 }
 
-function ZoneTab({ lang, t, c, domein, onGewijzigd }: Props) {
+/** Готові записи зі змінних сервера: копіювати або вставити в список. · Kant-en-klare records: kopiëren of invoegen. */
+function Gereed({ domein, variabelen, t, onVoeg }: { domein: DomeinUi; variabelen: VariabelenUi; t: T; onVoeg: (regel: string) => void }) {
+  const { records, ontbreekt } = gereedRecords(domein.domeinAscii, variabelen, domein.subdomeinen ?? []);
+  const [gekopieerd, setGekopieerd] = useState('');
+  return (
+    <div className='edd-gereed' id='edd-gereed'>
+      <span className='edd-gereed-kop'>{t('Готові записи для «', 'Kant-en-klare records voor «')}{t(variabelen.appNaam[0], variabelen.appNaam[1])}»</span>
+      {records.length ? (
+        <ul className='edd-kaarten'>
+          {records.map((r) => (
+            <li key={r.sleutel} className='edd-kaart is-gereed'>
+              <span className='edd-soort'>{t(r.uitleg[0], r.uitleg[1])}</span>
+              <span className='edd-gereed-rij'>
+                <code>{toonNaam(r.naam)} <span className='edd-type'>{r.type}</span> {r.waarde}</code>
+                <span className='edd-acties'>
+                  <button type='button' className='edd-knop is-klein' onClick={async () => setGekopieerd((await kopieerTekst(recordRegel(r))) ? r.sleutel : '')}>{gekopieerd === r.sleutel ? t('Скопійовано', 'Gekopieerd') : t('Копіювати', 'Kopiëren')}</button>
+                  <button type='button' className='edd-knop is-klein' onClick={() => onVoeg(recordRegel(r))}>{t('У список', 'In de lijst')}</button>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {ontbreekt.length === 3 ? <p className='edd-melding is-fout'>{t(`Сервер не задав своєї адреси (${ontbreekt.join(', ')}), тож готових записів немає. Попросіть адміністратора задати ці змінні.`, `De server heeft geen eigen adres ingesteld (${ontbreekt.join(', ')}), dus er zijn geen kant-en-klare records. Vraag de beheerder deze variabelen in te stellen.`)}</p>
+        : ontbreekt.length ? <p className='edd-stil'>{t(`Не задано: ${ontbreekt.join(', ')} — відповідні записи пропущено.`, `Niet ingesteld: ${ontbreekt.join(', ')} — die records zijn overgeslagen.`)}</p> : null}
+    </div>
+  );
+}
+
+function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN, voorvullen = '' }: Props) {
   const zone = domein.domeinAscii;
-  const [tekst, setTekst] = useState('');
+  const [tekst, setTekst] = useState(voorvullen);
+  useEffect(() => { if (voorvullen) setTekst(voorvullen); }, [voorvullen]);
+  const voeg = (regel: string) => { setTekst((x) => (x.split(/\r?\n/).includes(regel) ? x : `${x.replace(/\s+$/, '')}${x.trim() ? '\n' : ''}${regel}`)); };
   const [fouten, setFouten] = useState<LeesFout[]>([]);
   const [plan, setPlan] = useState<PlanUi | null>(null);
   const [fout, setFout] = useState('');
@@ -126,17 +164,26 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd }: Props) {
     <section className='edd-blok' aria-labelledby='edd-kop-zone'>
       <header className='edd-blok-kop'>
         <h3 id='edd-kop-zone'>{t('Зміни записів', 'Records wijzigen')}</h3>
-        <InfoTip label={t('Як вписувати', 'Hoe invullen')}>
-          {t('Один запис на рядок: «ім’я тип значення», для MX і SRV спершу пріоритет; «@» — сам домен; «ttl=300» у кінці змінює TTL (типово 3600). Для кожної пари «ім’я + тип» ваш список замінює поточні значення, інші записи не чіпаються. Спершу перегляд «було → стане», потім застосування з підтвердженням.',
-            'Eén record per regel: «naam type waarde», bij MX en SRV eerst de prioriteit; «@» is het domein zelf; «ttl=300» aan het eind zet de TTL (standaard 3600). Per paar «naam + type» vervangt uw lijst de huidige waarden; andere records blijven. Eerst het voorbeeld «was → wordt», dan toepassen met bevestiging.')}
+        <InfoTip label={t('Як вписувати', 'Hoe invullen')} kaart={t('Як змінити записи', 'Zo wijzigt u records')} sluitLabel={t('Закрити', 'Sluiten')}>
+          <Stappen stappen={[
+            { icoon: 'kopie', tekst: variabelen.ipv4 || variabelen.cnameDoel
+              ? t(`Візьміть готовий запис: адреса нашого сервера ${variabelen.ipv4 || '—'}${variabelen.cnameDoel ? `, ціль CNAME ${variabelen.cnameDoel}` : ''}.`, `Neem een kant-en-klaar record: adres van onze server ${variabelen.ipv4 || '—'}${variabelen.cnameDoel ? `, CNAME-doel ${variabelen.cnameDoel}` : ''}.`)
+              : t('Готових записів немає: сервер не знає своєї адреси (EIGEN_DOMEINEN_DOEL_IPV4).', 'Geen kant-en-klare records: de server kent zijn adres niet (EIGEN_DOMEINEN_DOEL_IPV4).'),
+              naar: { veld: 'edd-gereed', label: t('Готові записи', 'Kant-en-klare records') } },
+            { icoon: 'dns', tekst: <>{t('Або впишіть самі, один на рядок: ', 'Of typ zelf, één per regel: ')}<code>@ A 192.0.2.10</code>{t('. «@» — сам домен, «ttl=300» у кінці — TTL.', '. «@» is het domein zelf, «ttl=300» aan het eind de TTL.')}</>,
+              naar: { veld: 'edd-gewenst', label: t('До списку', 'Naar de lijst') } },
+            { icoon: 'oog', tekst: t('Натисніть «Показати «було → стане»»: побачите кожну зміну до запису.', 'Tik op «Toon «was → wordt»»: u ziet elke wijziging vooraf.'), naar: { veld: 'edd-bekijk', label: t('Кнопка перегляду', 'Knop voorbeeld') } },
+            { icoon: 'vink', tekst: t('«Застосувати» — і підтвердьте. Перед зміною зберігається знімок, тож усе можна відкотити.', '«Toepassen» — en bevestig. Vooraf wordt een momentopname bewaard, dus terugdraaien kan.') },
+          ]} tip={t('Інші записи вашої зони не чіпаються: змінюються лише пари «ім’я + тип» зі списку.', 'Andere records in uw zone blijven: alleen paren «naam + type» uit de lijst wijzigen.')} />
         </InfoTip>
       </header>
+      <Gereed domein={domein} variabelen={variabelen} t={t} onVoeg={voeg} />
       <label className='edd-verborgen' htmlFor='edd-gewenst'>{t('Бажані записи', 'Gewenste records')}</label>
       <textarea id='edd-gewenst' className='edd-veld edd-tekstvak' rows={5} spellCheck={false} value={tekst} onChange={(e) => setTekst(e.target.value)}
         placeholder={'@ A 192.0.2.10\nwww CNAME @\n@ MX 10 mail\n@ TXT "v=spf1 -all" ttl=300'} />
       {fouten.length ? <ul className='edd-melding is-fout' role='alert'>{fouten.map((f) => <li key={f.regel}>{f.tekst}</li>)}</ul> : null}
       <div className='edd-acties'>
-        <button type='button' className='edd-knop' onClick={() => void bekijk()} disabled={bezig}>{t('Показати «було → стане»', 'Toon «was → wordt»')}</button>
+        <button type='button' id='edd-bekijk' className='edd-knop' onClick={() => void bekijk()} disabled={bezig}>{t('Показати «було → стане»', 'Toon «was → wordt»')}</button>
         {plan && !plan.handmatig && aantal > 0 ? <button type='button' className='edd-knop is-hoofd' disabled={bezig || opgeschort} onClick={() => setBevestig(true)}>{t(`Застосувати (${aantal})`, `Toepassen (${aantal})`)}</button> : null}
       </div>
       {opgeschort ? <p className='edd-melding is-fout'>{t('Домен не активний, тому застосувати зміни не можна.', 'Het domein is niet actief, dus toepassen kan niet.')}</p> : null}
@@ -190,9 +237,12 @@ function MomentTab({ lang, t, c, domein, onGewijzigd }: Props) {
     <section className='edd-blok' aria-labelledby='edd-kop-moment'>
       <header className='edd-blok-kop'>
         <h3 id='edd-kop-moment'>{t('Знімки зони', 'Momentopnamen van de zone')}</h3>
-        <InfoTip label={t('Що таке знімок', 'Wat is een momentopname')}>
-          {t('Знімок — копія всієї зони. Він з’являється сам перед кожною зміною, перед відновленням і після читання файлу BIND. Зберігаються 20 останніх. «Переглянути» показує, що саме зміниться при відновленні; відновлення теж спершу зберігає знімок.',
-            'Een momentopname is een kopie van de hele zone. Hij ontstaat vanzelf vóór elke wijziging, vóór herstel en na het lezen van een BIND-bestand. De laatste 20 blijven. «Bekijken» toont wat herstel precies wijzigt; ook herstel bewaart eerst een momentopname.')}
+        <InfoTip label={t('Що таке знімок', 'Wat is een momentopname')} kaart={t('Знімки: кнопка «назад»', 'Momentopnamen: de knop «terug»')} sluitLabel={t('Закрити', 'Sluiten')}>
+          <Stappen stappen={[
+            { icoon: 'kopie', tekst: t('Знімок — копія всієї зони. Він робиться сам перед кожною зміною.', 'Een momentopname is een kopie van de hele zone. Hij ontstaat vanzelf vóór elke wijziging.') },
+            { icoon: 'oog', tekst: t('«Переглянути» показує, що саме зміниться при відновленні.', '«Bekijken» toont wat herstel precies wijzigt.') },
+            { icoon: 'vink', tekst: t('«Відновити» повертає зону; перед цим теж зберігається знімок.', '«Herstellen» zet de zone terug; ook dan wordt eerst een momentopname bewaard.') },
+          ]} tip={t('Зберігаються 20 останніх знімків.', 'De laatste 20 momentopnamen blijven bewaard.')} />
         </InfoTip>
       </header>
       {fout ? <p className='edd-melding is-fout' role='alert'>{fout}</p> : null}
@@ -253,9 +303,12 @@ function BindTab({ t, c, domein }: Props) {
     <section className='edd-blok' aria-labelledby='edd-kop-bind'>
       <header className='edd-blok-kop'>
         <h3 id='edd-kop-bind'>{t('Файл зони BIND', 'BIND-zonebestand')}</h3>
-        <InfoTip label={t('Навіщо BIND', 'Waarvoor BIND')}>
-          {t('Експорт — файл усієї поточної зони для резервної копії або переїзду до іншого постачальника. Імпорт нічого не записує: файл зберігається як знімок, і ви бачите різницю з поточною зоною; застосувати його можна у «Знімках».',
-            'Export — een bestand van de hele huidige zone als reservekopie of voor een overstap. Import schrijft niets: het bestand wordt een momentopname en u ziet het verschil met de huidige zone; toepassen kan via «Momentopnamen».')}
+        <InfoTip label={t('Навіщо BIND', 'Waarvoor BIND')} kaart={t('Файл BIND: копія й переїзд', 'BIND-bestand: kopie en overstap')} sluitLabel={t('Закрити', 'Sluiten')}>
+          <Stappen stappen={[
+            { icoon: 'kopie', tekst: t('«Експорт» — файл усієї зони: резервна копія чи переїзд до іншого постачальника.', '«Exporteren» — een bestand van de hele zone: reservekopie of overstap.') },
+            { icoon: 'dns', tekst: t('Вставте файл від старого постачальника — нічого не запишеться, лише з’явиться знімок і різниця.', 'Plak het bestand van de oude aanbieder — er wordt niets geschreven, u krijgt een momentopname en het verschil.'), naar: { veld: 'edd-bind-in', label: t('До поля файлу', 'Naar het bestandsveld') } },
+            { icoon: 'vink', tekst: t('Застосувати можна у вкладці «Знімки».', 'Toepassen kan in het tabblad «Momentopnamen».'), naar: { veld: 'edd-tab-momentopnamen', tab: 'momentopnamen', label: t('Знімки', 'Momentopnamen') } },
+          ]} />
         </InfoTip>
       </header>
       {fout ? <p className='edd-melding is-fout' role='alert'>{fout}</p> : null}
@@ -325,9 +378,13 @@ function KoppelingTab({ lang, t, c, domein, onGewijzigd }: Props) {
     <section className='edd-blok' aria-labelledby='edd-kop-koppeling'>
       <header className='edd-blok-kop'>
         <h3 id='edd-kop-koppeling'>{t('З’єднувач із постачальником DNS', 'Koppeling met de DNS-aanbieder')}</h3>
-        <InfoTip label={t('Як працює з’єднувач', 'Hoe werkt de koppeling')}>
-          {t('Ключ API шифрується ключем вашого сховища й ніколи не показується знову. Дайте ключу лише право на DNS цього домену. Збереження потребує повторного підтвердження ключем доступу. «Одразу перевірити» один раз читає зону, нічого не змінюючи. NIC.UA не має API для запису: зміни приходять як картки. Новий з’єднувач замінює попередній.',
-            'De API-sleutel wordt versleuteld met de sleutel van uw kluis en nooit meer getoond. Geef de sleutel alleen DNS-recht voor dit domein. Bewaren vraagt opnieuw bevestigen met een passkey. «Meteen controleren» leest de zone één keer, zonder iets te wijzigen. NIC.UA heeft geen schrijf-API: wijzigingen komen als kaarten. Een nieuwe koppeling vervangt de vorige.')}
+        <InfoTip label={t('Як працює з’єднувач', 'Hoe werkt de koppeling')} kaart={t('Підключити постачальника DNS', 'De DNS-aanbieder koppelen')} sluitLabel={t('Закрити', 'Sluiten')}>
+          <Stappen stappen={[
+            { icoon: 'dns', tekst: t('Оберіть свого постачальника DNS — там, де куплено домен або де лежить зона.', 'Kies uw DNS-aanbieder — waar het domein gekocht is of waar de zone staat.'), naar: { veld: 'edd-aanbieders', label: t('До списку постачальників', 'Naar de aanbieders') } },
+            { icoon: 'sleutel', tekst: t('У кабінеті постачальника створіть ключ API лише з правом на DNS цього домену й вставте сюди.', 'Maak in het portaal van de aanbieder een API-sleutel met alleen DNS-recht voor dit domein en plak hem hier.'), naar: { veld: 'edd-geheim-velden', label: t('До поля ключа', 'Naar het sleutelveld') } },
+            { icoon: 'slot', tekst: t('Ключ шифрується ключем вашого сховища й більше ніколи не показується. Збереження просить ключ доступу.', 'De sleutel wordt versleuteld met uw kluissleutel en nooit meer getoond. Bewaren vraagt uw passkey.') },
+            { icoon: 'oog', tekst: t('«Одразу перевірити» лише читає зону, нічого не змінює.', '«Meteen controleren» leest de zone alleen, er wijzigt niets.') },
+          ]} tip={t('NIC.UA без API для запису: зміни прийдуть як картки для копіювання. Новий з’єднувач замінює попередній.', 'NIC.UA heeft geen schrijf-API: wijzigingen komen als kaarten om te kopiëren. Een nieuwe koppeling vervangt de vorige.')} />
         </InfoTip>
       </header>
       {stand === undefined ? <p className='edd-stil'>{t('Завантаження стану…', 'Stand laden…')}</p> : stand ? (
@@ -342,7 +399,7 @@ function KoppelingTab({ lang, t, c, domein, onGewijzigd }: Props) {
       ) : <p className='edd-stil'>{t('З’єднувача немає — домен у ручному режимі.', 'Geen koppeling — het domein staat op handmatig.')}</p>}
       {melding ? <p className='edd-melding is-goed' role='status'>{melding}</p> : null}
       <form className='edd-vorm' onSubmit={maak}>
-        <div className='edd-aanbieders' role='radiogroup' aria-label={t('Постачальник', 'Aanbieder')}>
+        <div className='edd-aanbieders' id='edd-aanbieders' role='radiogroup' aria-label={t('Постачальник', 'Aanbieder')}>
           {Object.keys(DNS_AANBIEDER_INFO).map((id) => (
             <button key={id} type='button' role='radio' aria-checked={aanbieder === id} className={`edd-aanbieder${aanbieder === id ? ' is-actief' : ''}`} onClick={() => kies(id)}>
               {info(id).merk ? <Merk merk={info(id).merk} naam={info(id).naam} maat={16} vorm='gliefje' terugval={null} /> : null}<span>{info(id).naam}</span>
@@ -351,6 +408,7 @@ function KoppelingTab({ lang, t, c, domein, onGewijzigd }: Props) {
         </div>
         <label className='edd-veldrij'><span>{t('Назва з’єднувача', 'Naam van de koppeling')}</span>
           <input className='edd-veld' value={etiket} maxLength={80} onChange={(e) => setEtiket(e.target.value)} placeholder={info(aanbieder)?.naam} /></label>
+        <div id='edd-geheim-velden' className='edd-vorm'>
         {gVelden.map((v) => {
           const n = veldNaam(v); const pem = PEM_VELDEN.includes(n);
           return (
@@ -361,6 +419,7 @@ function KoppelingTab({ lang, t, c, domein, onGewijzigd }: Props) {
             </div>
           );
         })}
+        </div>
         {oVelden.map((v) => {
           const n = veldNaam(v);
           return (

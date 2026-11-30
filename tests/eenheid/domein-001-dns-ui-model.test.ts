@@ -21,12 +21,12 @@ const Z = 'voorbeeld.nl';
 
 /** Коди помилок, які сервер DNS справді повертає. · Foutcodes die de DNS-server echt teruggeeft. */
 function servercodes(): string[] {
-  const bestanden = ['backend/eigen-domein-dns.ts', 'backend/eigen-domein-dns-koppeling.ts', 'backend/eigen-domein-dns-bronnen.ts', 'backend/domein-rdap.ts',
+  const bestanden = ['backend/eigen-domein-dns.ts', 'backend/eigen-domein-dns-koppeling.ts', 'backend/eigen-domein-dns-bronnen.ts', 'backend/domein-rdap.ts', 'backend/eigen-domein-stand.ts',
     ...readdirSync('backend/dns-aanbieders').filter((f) => f.endsWith('.ts')).map((f) => join('backend/dns-aanbieders', f))];
   const codes = new Set<string>();
   for (const f of bestanden) {
     const s = readFileSync(f, 'utf8');
-    for (const m of s.matchAll(/'((?:DNS|DOMEIN|MOMENTOPNAME|BIND|RDAP|ENVELOP|SLEUTELKLUIS)_[A-Z_]+|NOT_FOUND|RATE_LIMITED)'/g)) codes.add(m[1]!);
+    for (const m of s.matchAll(/'((?:DNS|DOMEIN|MOMENTOPNAME|BIND|RDAP|ENVELOP|SLEUTELKLUIS|SUBDOMEIN|STAND_SOORT)_[A-Z_]+|NOT_FOUND|RATE_LIMITED)'/g)) codes.add(m[1]!);
   }
   return [...codes].filter((c) => !/^RDAP_(STAND|BRON)/.test(c));
 }

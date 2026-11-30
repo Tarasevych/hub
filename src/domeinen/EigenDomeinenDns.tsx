@@ -3,6 +3,8 @@
 // (src/aanmeld-vnext/Laag.tsx). Один «?» на блок. Кожне повідомлення називає конкретну причину (eigen-domein-dns-client.ts).
 // DOMEIN-001, mijlpaal 4, deel 4.9 — pagina «Eigen domeinen · DNS» achter de vlag; rij = naam, korte stand, één smalle
 // schakelaar; details in het zijpaneel; één «?» per blok; elke melding noemt de oorzaak.
+// Частина 4.10: дерево піддоменів під кожним доменом, живі кнопки стану, значки сайтів, довідка-картка з кроками й
+// посиланнями «перейти до поля». · Deel 4.10: subdomeinboom, live standknoppen, favicons, hulpkaart met verwijzingen.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InfoTip } from '../InfoTip';
 import Merk from '../merk/Merk';
@@ -14,6 +16,9 @@ import {
   type DnsClient, type DomeinUi, type RdapUi,
 } from './eigen-domein-dns-client';
 import DnsDomeinPaneel, { type PaneelTab } from './DnsDomeinPaneel';
+import { maakStandClient, dienstLabel, GEEN_VARIABELEN, type StandClient, type StandSoortUi, type VariabelenUi } from './eigen-domein-stand-client';
+import { Favicoon, Standen, SubdomeinVorm, Naam } from './DomeinBoom';
+import { NavContext, Stappen, Teken, lichtOp, type Doel } from './DomeinHulp';
 import './eigen-domeinen.css';
 
 type Lang = 'uk' | 'nl';
@@ -25,6 +30,10 @@ type Props = {
   vlagAan?: boolean;
   /** Відкрити панель одразу (макет). · Paneel meteen openen. */
   beginPaneel?: { domeinId: string; tab: PaneelTab };
+  /** Підставний клієнт станів (макет). · Nepclient voor standen. */
+  standClient?: StandClient;
+  /** Відкрити форму піддомена (макет). · Subdomeinformulier openen. */
+  beginSub?: string;
 };
 
 export default function EigenDomeinenDns(p: Props) {
@@ -34,10 +43,14 @@ export default function EigenDomeinenDns(p: Props) {
   return <DnsPagina {...p} />;
 }
 
-function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', client, beginPaneel }: Props) {
+function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', client, beginPaneel, standClient, beginSub }: Props) {
   const t = useCallback((uk: string, nl: string) => (lang === 'nl' ? nl : uk), [lang]);
   const c = useMemo(() => client ?? maakDnsClient({ service, tabContext, sourceOrigin }), [client, service, tabContext, sourceOrigin]);
+  const sc = useMemo(() => standClient ?? maakStandClient({ service, tabContext, sourceOrigin }), [standClient, service, tabContext, sourceOrigin]);
   const [domeinen, setDomeinen] = useState<DomeinUi[] | null>(null);
+  const [variabelen, setVariabelen] = useState<VariabelenUi>(GEEN_VARIABELEN);
+  const [subVorm, setSubVorm] = useState<string | null>(beginSub ?? null);
+  const [voorvullen, setVoorvullen] = useState('');
   const [fout, setFout] = useState('');
   const [paneel, setPaneel] = useState<{ domeinId: string; tab: PaneelTab } | null>(beginPaneel ?? null);
   const [intrekken, setIntrekken] = useState<DomeinUi | null>(null);
@@ -45,11 +58,28 @@ function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', clien
   const [melding, setMelding] = useState('');
 
   const laad = useCallback(async () => {
-    try { setDomeinen(await c.lijst()); setFout(''); } catch (e) { setFout(foutTekst(e, t)); setDomeinen([]); }
+    try {
+      const o = c.overzicht ? await c.overzicht() : { domeinen: await c.lijst(), variabelen: undefined };
+      setDomeinen(o.domeinen); if (o.variabelen) setVariabelen(o.variabelen); setFout('');
+    } catch (e) { setFout(foutTekst(e, t)); setDomeinen([]); }
   }, [c, t]);
   useEffect(() => { void laad(); }, [laad]);
 
   const open = domeinen?.find((d) => d.id === paneel?.domeinId) ?? null;
+  const eersteActief = domeinen?.find((d) => d.status === 'actief') ?? null;
+  /** Перехід із довідки: відкрити вкладку (за потреби) і підсвітити поле. · Vanuit de hulp naar een tab en veld. */
+  const ga = useCallback((d: Doel) => {
+    const id = d.domeinId ?? paneel?.domeinId ?? eersteActief?.id;
+    if (d.tab && id) setPaneel({ domeinId: id, tab: d.tab });
+    if (d.veld.startsWith('edd-sub-veld') && eersteActief) { setSubVorm(eersteActief.id); lichtOp(`edd-sub-veld-${eersteActief.id}`); return; }
+    lichtOp(d.veld);
+  }, [paneel, eersteActief]);
+  const subKlaar = async (d: DomeinUi, r: { unicode: string; regel: string }) => {
+    setSubVorm(null);
+    setMelding(t(`Піддомен ${r.unicode}.${d.domeinUnicode} додано. Залишився один запис DNS — він уже вписаний у список нижче.`, `Subdomein ${r.unicode}.${d.domeinUnicode} toegevoegd. Er rest één DNS-record — het staat al in de lijst.`));
+    setVoorvullen(r.regel); setPaneel({ domeinId: d.id, tab: 'zone' }); await laad();
+    lichtOp('edd-gewenst');
+  };
   const schakel = (d: DomeinUi, aan: boolean) => { setMelding(''); if (aan) setPaneel({ domeinId: d.id, tab: 'koppeling' }); else setIntrekken(d); };
   const trekIn = async () => {
     if (!intrekken) return;
@@ -63,13 +93,18 @@ function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', clien
   };
 
   return (
+    <NavContext.Provider value={ga}>
     <div className='edd' data-eigen-domeinen-dns=''>
       <section className='edd-blok' aria-labelledby='edd-kop-domeinen'>
         <header className='edd-blok-kop'>
           <h2 id='edd-kop-domeinen'>{t('Власні домени й DNS', 'Eigen domeinen en DNS')}</h2>
-          <InfoTip label={t('Що тут', 'Wat is dit')}>
-            {t('Тут видно ваші домени. Перемикач вмикає з’єднувач із постачальником DNS: тоді зміни записуються через його API. Без з’єднувача — ручний режим: ви отримуєте картки для копіювання. Натисніть на назву, щоб побачити план змін «було → стане», знімки, файл BIND і з’єднувач. Перед кожною зміною зберігається знімок, тож її можна відкотити.',
-              'Hier staan uw domeinen. De schakelaar zet de koppeling met de DNS-aanbieder aan: wijzigingen gaan dan via zijn API. Zonder koppeling — handmatig: u krijgt kaarten om te kopiëren. Tik op de naam voor het plan «was → wordt», momentopnamen, het BIND-bestand en de koppeling. Vóór elke wijziging wordt een momentopname bewaard, dus terugdraaien kan.')}
+          <InfoTip label={t('Що тут і з чого почати', 'Wat is dit en waar begin ik')} kaart={t('Свій домен за 4 кроки', 'Uw eigen domein in 4 stappen')} sluitLabel={t('Закрити', 'Sluiten')}>
+            <Stappen stappen={[
+              { icoon: 'wereld', tekst: t('Домен має бути підтверджений записом TXT — тоді він «Активний».', 'Het domein moet bevestigd zijn met een TXT-record — dan staat het op «Actief».'), naar: { veld: 'edd-vrij-veld', label: t('Перевірити назву', 'Naam controleren') } },
+              { icoon: 'kopie', tekst: t('Відкрийте домен і візьміть готові записи: адреса сервера вже підставлена.', 'Open het domein en neem de kant-en-klare records: het serveradres staat er al in.'), naar: { veld: 'edd-gereed', tab: 'zone', label: t('Готові записи', 'Kant-en-klare records') } },
+              { icoon: 'sleutel', tekst: t('Хочете без копіювання? Увімкніть перемикач — і підключіть постачальника DNS.', 'Liever zonder kopiëren? Zet de schakelaar aan en koppel de DNS-aanbieder.'), naar: { veld: 'edd-aanbieders', tab: 'koppeling', label: t('З’єднувач', 'Koppeling') } },
+              { icoon: 'boom', tekst: t('Піддомен (наприклад «пошта») — кнопка «+ Піддомен» під доменом.', 'Een subdomein (bijv. «shop») — de knop «+ Subdomein» onder het domein.'), naar: { veld: 'edd-sub-veld', label: t('Додати піддомен', 'Subdomein toevoegen') } },
+            ]} tip={<>{t('Крапки показують стан зараз: ', 'De stippen tonen de stand nu: ')}<span className='edd-stip is-goed' />{t(' гаразд, ', ' in orde, ')}<span className='edd-stip is-wacht' />{t(' чекає, ', ' wacht, ')}<span className='edd-stip is-fout' />{t(' проблема. Натисніть кнопку — перевірка повториться й буде видно причину.', ' probleem. Tik op de knop — de controle herhaalt zich en u ziet de oorzaak.')}</>} />
           </InfoTip>
         </header>
         {fout ? <p className='edd-melding is-fout' role='alert'>{fout}</p> : null}
@@ -79,17 +114,19 @@ function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', clien
             : (
               <ul className='edd-rijen'>
                 {domeinen.map((d) => {
-                  const s = domeinStandKort(d, t);
+                  const st = domeinStandKort(d, t);
                   const merk = d.aanbieder ? (DNS_AANBIEDER_INFO as Record<string, { merk: string }>)[d.aanbieder]?.merk : '';
                   const kan = d.status === 'actief';
+                  const subs = d.subdomeinen ?? [];
                   return (
-                    <li key={d.id} className='edd-rij' data-domein={d.domeinAscii}>
-                      <button type='button' className='edd-rij-hoofd' onClick={() => setPaneel({ domeinId: d.id, tab: 'zone' })}
+                    <li key={d.id} className='edd-rij edd-domein' data-domein={d.domeinAscii}>
+                      <Favicoon s={sc} domeinId={d.id} naam={d.domeinUnicode} merk={merk || undefined} merkNaam={aanbiederNaam(d.aanbieder)} auto={kan} />
+                      <button type='button' className='edd-rij-hoofd' onClick={() => { setVoorvullen(''); setPaneel({ domeinId: d.id, tab: 'zone' }); }}
                         aria-label={t(`${d.domeinUnicode}: подробиці`, `${d.domeinUnicode}: details`)}>
-                        <span className='edd-rij-naam'>{d.domeinUnicode}</span>
-                        <span className={`edd-stand is-${s.toon}`}>
+                        <Naam ascii={d.domeinAscii} unicode={d.domeinUnicode} />
+                        <span className={`edd-stand is-${st.toon}`}>
                           {merk ? <Merk merk={merk} naam={aanbiederNaam(d.aanbieder)} maat={14} vorm='gliefje' terugval={null} /> : null}
-                          {s.tekst}{d.ruimte === 'technisch' ? t(' · технічний простір', ' · technische ruimte') : ''}
+                          {st.tekst}{d.ruimte === 'technisch' ? t(' · технічний простір', ' · technische ruimte') : ''}
                         </span>
                       </button>
                       <button type='button' role='switch' aria-checked={!!d.aanbieder} disabled={!kan}
@@ -99,6 +136,34 @@ function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', clien
                         onClick={() => schakel(d, !d.aanbieder)}>
                         <span className='edd-schuif' aria-hidden='true' />
                       </button>
+                      {kan ? (
+                        <div className='edd-rij-onder'>
+                          <Standen s={sc} t={t} domeinId={d.id} soorten={['dns', 'tls', 'bereik', 'mail']} />
+                          <ul className='edd-boom' aria-label={t(`Піддомени ${d.domeinUnicode}`, `Subdomeinen van ${d.domeinUnicode}`)}>
+                            {subs.map((x) => {
+                              const soorten: StandSoortUi[] = x.dienst === 'mail' ? ['dns', 'tls', 'mail'] : ['dns', 'tls', 'bereik'];
+                              return (
+                                <li key={x.ascii} className='edd-tak' data-subdomein={x.ascii}>
+                                  <div className='edd-tak-kop'>
+                                    <Favicoon s={sc} domeinId={d.id} sub={x.ascii} naam={x.unicode} />
+                                    <button type='button' className='edd-rij-hoofd' onClick={() => { setVoorvullen(''); setPaneel({ domeinId: d.id, tab: 'zone' }); }}
+                                      aria-label={t(`${x.unicode}.${d.domeinUnicode}: подробиці`, `${x.unicode}.${d.domeinUnicode}: details`)}>
+                                      <Naam ascii={`${x.ascii}.${d.domeinAscii}`} unicode={x.unicode} zone={d.domeinUnicode} />
+                                      <span className='edd-stand'><Teken naam='wereld' maat={12} />{dienstLabel(x.dienst, t)}{x.actief ? '' : t(' · вимкнено', ' · uit')}</span>
+                                    </button>
+                                  </div>
+                                  <Standen s={sc} t={t} domeinId={d.id} sub={x.ascii} soorten={soorten} />
+                                </li>
+                              );
+                            })}
+                            <li className='edd-tak is-nieuw'>
+                              {subVorm === d.id
+                                ? <SubdomeinVorm s={sc} t={t} domeinId={d.id} domeinUnicode={d.domeinUnicode} onKlaar={(r) => void subKlaar(d, r)} onAnnuleer={() => setSubVorm(null)} />
+                                : <button type='button' className='edd-knop is-klein is-plat' onClick={() => setSubVorm(d.id)}><Teken naam='plus' maat={14} />{t('Піддомен', 'Subdomein')}</button>}
+                            </li>
+                          </ul>
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -109,7 +174,7 @@ function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', clien
       <Beschikbaarheid c={c} t={t} />
 
       {open ? <DnsDomeinPaneel key={open.id} lang={lang} t={t} c={c} domein={open} tab={paneel!.tab} onTab={(tab) => setPaneel({ domeinId: open.id, tab })}
-        onSluit={() => setPaneel(null)} onGewijzigd={() => void laad()} /> : null}
+        onSluit={() => { setPaneel(null); setVoorvullen(''); }} onGewijzigd={() => void laad()} variabelen={variabelen} voorvullen={voorvullen} /> : null}
 
       <BevestigDialoog open={!!intrekken} lang={lang} gevaarlijk bezig={bezig} id='edd-intrekken'
         titel={t(`Відкликати з’єднувач для ${intrekken?.domeinUnicode ?? ''}?`, `Koppeling voor ${intrekken?.domeinUnicode ?? ''} intrekken?`)}
@@ -118,6 +183,7 @@ function DnsPagina({ lang, tabContext, sourceOrigin, service = 'identity', clien
         bevestigTekst={t('Відкликати', 'Intrekken')} annuleerTekst={t('Скасувати', 'Annuleren')}
         onBevestig={trekIn} onAnnuleer={() => setIntrekken(null)} />
     </div>
+    </NavContext.Provider>
   );
 }
 
@@ -138,9 +204,12 @@ function Beschikbaarheid({ c, t }: { c: DnsClient; t: (uk: string, nl: string) =
     <section className='edd-blok' aria-labelledby='edd-kop-vrij'>
       <header className='edd-blok-kop'>
         <h2 id='edd-kop-vrij'>{t('Перевірка доступності', 'Beschikbaarheid controleren')}</h2>
-        <InfoTip label={t('Як перевіряється', 'Hoe wordt gecontroleerd')}>
-          {t('Спершу DNS: якщо домен уже має сервери імен, він зайнятий. Інакше — запит RDAP до реєстру зони за довідником IANA. Для зон без RDAP (наприклад, частина .ua) відповідь «зона без RDAP»: перевірте на сайті реєстру. Нічого не купується й не бронюється.',
-            'Eerst DNS: heeft het domein al naamservers, dan is het bezet. Anders een RDAP-vraag aan het register van de zone via de IANA-lijst. Voor zones zonder RDAP (zoals een deel van .ua) is het antwoord «zone zonder RDAP»: controleer op de site van het register. Er wordt niets gekocht of gereserveerd.')}
+        <InfoTip label={t('Як перевіряється', 'Hoe wordt gecontroleerd')} kaart={t('Чи вільна назва', 'Is de naam vrij')} sluitLabel={t('Закрити', 'Sluiten')}>
+          <Stappen stappen={[
+            { icoon: 'wereld', tekst: t('Впишіть повну назву, наприклад «приклад.укр» — кирилицею теж можна.', 'Vul de volledige naam in, bijvoorbeeld «voorbeeld.nl».'), naar: { veld: 'edd-vrij-veld', label: t('До поля', 'Naar het veld') } },
+            { icoon: 'dns', tekst: t('Спершу дивимося DNS: є сервери імен — назва зайнята.', 'Eerst DNS: zijn er naamservers, dan is de naam bezet.') },
+            { icoon: 'oog', tekst: t('Інакше питаємо реєстр зони (RDAP). Деякі зони .ua RDAP не мають — тоді перевірте на сайті реєстру.', 'Anders vragen we het register van de zone (RDAP). Sommige .ua-zones hebben geen RDAP — controleer dan op de site van het register.') },
+          ]} tip={t('Нічого не купується й не бронюється.', 'Er wordt niets gekocht of gereserveerd.')} />
         </InfoTip>
       </header>
       <form className='edd-rij edd-rij-vorm' onSubmit={controleer}>

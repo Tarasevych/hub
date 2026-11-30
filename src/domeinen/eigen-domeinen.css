@@ -104,3 +104,97 @@ button.edd-rij-hoofd:hover .edd-rij-naam { text-decoration: underline; text-unde
   .edd-kaart-veld { grid-template-columns: minmax(0, 1fr) auto; }
   .edd-kaart-veld small { grid-column: 1 / -1; }
 }
+
+/* Частина 4.10 — дерево піддоменів, живі стани, значки сайтів, готові записи, довідка-картка, підсвічування поля.
+   Лише змінні теми (--text --muted --faint --line --surface --surface2 --panel --bg --accent --accentText --accent-soft
+   --ok/--warn/--fout і -zacht, --focus), тож однаково в усіх палітрах: класика, макет, грифель, чиста, фіалкова, кольорова.
+   Deel 4.10 — subdomeinboom, live standen, favicons, kant-en-klare records, hulpkaart, oplichten; alleen themavariabelen. */
+.edd-domein { align-items: flex-start; }
+.edd-domein > .edd-rij-hoofd { padding-top: 1px; }
+.edd-naam { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.edd-zone { color: var(--muted); font-weight: 400; }
+.edd-puny { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; color: var(--faint); padding: 0 5px; border: 1px solid var(--line); border-radius: 999px; line-height: 1.5; overflow-wrap: anywhere; }
+.edd-naamcel { display: grid; gap: 2px; min-width: 0; }
+
+.edd-favicon { flex: 0 0 auto; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-top: 2px; border-radius: 7px; background: var(--surface2); color: var(--text); font-weight: 700; font-size: 12px; overflow: hidden; }
+img.edd-favicon { padding: 2px; object-fit: contain; background: var(--surface); border: 1px solid var(--line); }
+.edd-favicon.is-letter { background: var(--accent-soft); color: var(--accent); }
+.edd-tak .edd-favicon { width: 20px; height: 20px; font-size: 11px; border-radius: 6px; margin-top: 0; }
+
+/* Живі стани · live standen */
+.edd-standen { display: grid; gap: 6px; min-width: 0; }
+.edd-standen-rij { display: flex; flex-wrap: wrap; gap: 6px; }
+.edd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; max-width: 100%; padding: 2px 10px 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: var(--tekst-mini); line-height: 1.2; text-align: start; }
+.edd-chip:hover { background: var(--surface2); }
+.edd-chip.is-gekozen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.edd-chip-soort { font-weight: 650; color: var(--text); }
+.edd-chip-nu { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edd-chip.is-goed .edd-chip-nu { color: var(--ok); }
+.edd-chip.is-wacht .edd-chip-nu { color: var(--warn); }
+.edd-chip.is-fout .edd-chip-nu { color: var(--fout); }
+@media (pointer: coarse) { .edd-chip { min-height: 36px; } }
+.edd-stip { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); vertical-align: middle; }
+.is-goed > .edd-stip, .edd-stip.is-goed { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-zacht); }
+.is-wacht > .edd-stip, .edd-stip.is-wacht { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-zacht); }
+.is-fout > .edd-stip, .edd-stip.is-fout { background: var(--fout); box-shadow: 0 0 0 3px var(--fout-zacht); }
+.is-bezig > .edd-stip { background: var(--accent); animation: edd-puls 1s ease-in-out infinite; }
+@keyframes edd-puls { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .is-bezig > .edd-stip { animation: none; } }
+.edd-oorzaak { margin: 0; padding: 6px 10px; border-radius: var(--straal-s); background: var(--surface); border-inline-start: 3px solid var(--line); font-size: var(--tekst-mini); color: var(--text); }
+.edd-oorzaak.is-goed { border-inline-start-color: var(--ok); }
+.edd-oorzaak.is-wacht { border-inline-start-color: var(--warn); }
+.edd-oorzaak.is-fout { border-inline-start-color: var(--fout); }
+
+/* Дерево піддоменів · subdomeinboom */
+.edd-boom { list-style: none; margin: 4px 0 0 11px; padding: 0 0 0 14px; border-inline-start: 2px solid var(--line); display: grid; gap: 2px; }
+.edd-tak { position: relative; display: grid; gap: 6px; padding: 6px 0; }
+.edd-tak::before { content: ''; position: absolute; inset-inline-start: -14px; top: 17px; width: 10px; border-top: 2px solid var(--line); }
+.edd-tak-kop { display: flex; align-items: center; gap: var(--ruimte-2); min-width: 0; }
+.edd-tak .edd-rij-naam { font-weight: 600; }
+.edd-tak.is-nieuw { padding-top: 4px; }
+.edd-knop.is-plat { background: transparent; border-style: dashed; color: var(--accent); }
+.edd-teken { flex: 0 0 auto; vertical-align: middle; }
+.edd-subvorm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-2); padding: 8px; border-radius: var(--straal-s); background: var(--surface); }
+.edd-subvorm-naam { flex: 1 1 220px; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.edd-subvorm-naam .edd-veld { flex: 1 1 auto; min-width: 80px; }
+.edd-subvorm-zone { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.edd-subvorm-dienst { flex: 1 1 160px; }
+.edd-subvorm .edd-melding { flex-basis: 100%; }
+select.edd-veld { appearance: auto; }
+
+/* Готові записи · kant-en-klare records */
+.edd-gereed { display: grid; gap: 6px; border-radius: var(--straal-s); }
+.edd-gereed-kop { font-size: var(--tekst-mini); font-weight: 650; color: var(--muted); }
+.edd-kaart.is-gereed { border-inline-start-color: var(--accent); }
+.edd-gereed-rij { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px var(--ruimte-2); }
+.edd-gereed-rij code { min-width: 0; }
+
+/* Підсвічування поля після переходу з довідки · oplichten na een verwijzing */
+.edd-licht { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--straal-s); background-color: var(--accent-soft); transition: background-color .6s ease, outline-color .6s ease; }
+
+/* Уміст довідки-картки · inhoud van de hulpkaart */
+.edd-hulp { display: grid; gap: 10px; color: var(--text); }
+.edd-hulp-stappen { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: stap; }
+.edd-hulp-stappen li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; counter-increment: stap; }
+.edd-hulp-icoon { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.edd-hulp-icoon::after { content: counter(stap); position: absolute; right: -5px; bottom: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px; background: var(--accent); color: var(--accentText); font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; }
+.edd-hulp-tekst { display: grid; gap: 4px; font-size: .86rem; line-height: 1.45; }
+.edd-hulp-tekst code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .78rem; padding: 0 4px; border-radius: 4px; background: var(--surface2); }
+.edd-hulp-naar { justify-self: start; padding: 2px 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 650; font-size: .82rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.edd-hulp-naar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.edd-hulp-tip { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface); color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.edd-hulp-tip .edd-teken { color: var(--ok); margin-top: 2px; }
+.edd-hulp-tip .edd-stip { margin: 0 2px; }
+
+/* GeheimInvoer у темних темах: поле й кнопка «АБВ» беруть кольори теми · GeheimInvoer in donkere thema's */
+.edd .geheim-invoer input, .edd .geheim-invoer textarea { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--straal-s); background: var(--bg); color: var(--text); font: inherit; caret-color: var(--text); }
+.edd .geheim-invoer textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--tekst-mini); }
+.edd .geheim-invoer input::placeholder, .edd .geheim-invoer textarea::placeholder { color: var(--faint); }
+.edd .geheim-invoer [data-scherm-toetsenbord] { min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--straal-s); background: var(--surface); color: var(--muted); font-size: var(--tekst-mini); font-weight: 650; }
+.edd .geheim-invoer [data-scherm-toetsenbord]:hover { background: var(--surface2); color: var(--text); }
+
+@media (max-width: 700px) {
+  .edd-boom { margin-inline-start: 9px; padding-inline-start: 12px; }
+  .edd-tak::before { inset-inline-start: -12px; width: 8px; }
+  .edd-chip-nu { max-width: 52vw; }
+}

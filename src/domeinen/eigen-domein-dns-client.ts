@@ -26,7 +26,9 @@ export type KaartUi = { actie: 'toevoegen' | 'verwijderen'; naam: string; naamRe
 export type PlanUi = { samenvatting: string; toevoegen: DnsRecordUi[]; verwijderen: DnsRecordUi[]; ongewijzigd: number; handmatig: boolean; kaarten?: KaartUi[] };
 export type UitvoerUi = { plan: PlanUi; momentopnameId?: string | null; toegepast: boolean; gecontroleerd: boolean; ontbrekend: DnsRecordUi[] };
 export type MomentopnameUi = { id: string; bron: string; samenvatting: string; aangemaaktOp: string; aantal: number };
-export type DomeinUi = { id: string; domeinAscii: string; domeinUnicode: string; status: string; ruimte: 'prive' | 'technisch'; aanbieder: string | null; etiket: string | null };
+export type DomeinUi = { id: string; domeinAscii: string; domeinUnicode: string; status: string; ruimte: 'prive' | 'technisch'; aanbieder: string | null; etiket: string | null;
+  /** Частина 4.10: стан TLS і піддомени. · Deel 4.10: TLS-stand en subdomeinen. */
+  tls?: { status: string; verlooptOp: string | null; fout: string }; subdomeinen?: Array<{ ascii: string; unicode: string; dienst: string; actief: boolean }> };
 export type RdapUi = { domein: string; stand: 'bezet' | 'vrij' | 'gereserveerd' | 'onbekend' | 'niet_ondersteund'; bron: 'dns' | 'rdap' | 'geen'; reden?: string; rdapServer?: string };
 export type KoppelingStandUi = { id: string; aanbieder: string; etiket: string; openbareConfig: Record<string, unknown>; laatstGoedOp: string | null; laatsteFout: string; aangemaaktOp: string } | null;
 export type KoppelingMakenUi = { koppeling: { id: string; aanbieder: string; etiket: string }; controle?: { goed: true; records: number } | { goed: false; code: string } };
@@ -41,6 +43,8 @@ export function maakDnsClient(ctx: Context, post: Post = standaardPost) {
   const p = async <T>(url: string, data: Record<string, unknown> = {}): Promise<T> => (await post(url, { ...ctx, ...data })).data as T;
   return {
     lijst: async () => (await p<{ domeinen: DomeinUi[] }>(DNS_API.lijst)).domeinen,
+    /** Домени разом зі змінними сервера (частина 4.10). · Domeinen samen met servervariabelen. */
+    overzicht: async () => p<{ domeinen: DomeinUi[]; variabelen?: { ipv4: string; ipv6: string; cnameDoel: string; appNaam: [string, string] } }>(DNS_API.lijst),
     plan: async (domeinId: string, gewenst: DnsRecordUi[]) => (await p<{ plan: PlanUi }>(DNS_API.plan, { domeinId, gewenst })).plan,
     toepassen: (domeinId: string, gewenst: DnsRecordUi[], verwacht: string) => p<UitvoerUi>(DNS_API.toepassen, { domeinId, gewenst, verwacht }),
     momentopnamen: async (domeinId: string) => (await p<{ momentopnamen: MomentopnameUi[] }>(DNS_API.momentopnamen, { domeinId })).momentopnamen,
@@ -131,6 +135,12 @@ export const FOUT_TEKSTEN: Readonly<Record<string, readonly [string, string]>> =
   RDAP_DOORVERWIJZING_ONGELDIG: ['Реєстр переслав запит на недопустиму адресу.', 'Het register verwees door naar een ongeldig adres.'],
   RDAP_TE_VEEL_DOORVERWIJZINGEN: ['Реєстр пересилав запит забагато разів.', 'Het register verwees te vaak door.'],
   RDAP_TE_VEEL: ['Реєстр обмежив кількість запитів.', 'Het register beperkt het aantal verzoeken.'],
+  STAND_SOORT_ONGELDIG: ['Невідомий вид перевірки: можливі DNS, сертифікат, доступність і пошта.', 'Onbekende soort controle: mogelijk zijn DNS, certificaat, bereikbaarheid en post.'],
+  SUBDOMEIN_ONGELDIG: ['Назва піддомена неправильна: лише літери, цифри й дефіс, щонайбільше 3 частини через крапку.', 'De naam van het subdomein is ongeldig: alleen letters, cijfers en koppelteken, hoogstens 3 delen met punten.'],
+  SUBDOMEIN_DIENST_ONGELDIG: ['Оберіть службу зі списку, куди вестиме піддомен.', 'Kies uit de lijst de dienst waarheen het subdomein leidt.'],
+  SUBDOMEIN_BESTAAT: ['Такий піддомен уже є в цього домену.', 'Dit subdomein bestaat al bij dit domein.'],
+  SUBDOMEIN_TE_VEEL: ['У домену вже 50 піддоменів — це найбільше.', 'Het domein heeft al 50 subdomeinen — het maximum.'],
+  DOMEIN_NIET_ACTIEF: ['Домен ще не підтверджено записом TXT, тому піддомен додати не можна.', 'Het domein is nog niet bevestigd met een TXT-record, dus een subdomein toevoegen kan niet.'],
   RDAP_GESPIEGELD_GERESERVEERD: ['Ця назва зарезервована реєстром.', 'Deze naam is gereserveerd door het register.'],
 });
 
