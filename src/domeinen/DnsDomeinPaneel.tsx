@@ -16,12 +16,13 @@ import { kopieerTekst, KOPIEER_MISLUKT } from '../platform/klembord';
 import { DNS_AANBIEDER_INFO } from '../../shared/dns-aanbieders-merk';
 import { GEHEIM_VELDEN, OPEN_VELDEN, PEM_VELDEN, veldNaam, veldVerplicht } from '../../shared/dns-koppeling-velden';
 import {
-  foutTekst, planUitFout, verschilRijen, gewenstLezen, aanbiederNaam, bronLabel, relatieveNaam,
+  foutTekst, planUitFout, verschilRijen, gewenstLezen, gewenstTekst, aanbiederNaam, bronLabel, relatieveNaam,
   type DnsClient, type DomeinUi, type PlanUi, type UitvoerUi, type MomentopnameUi, type KoppelingStandUi, type LeesFout, type KaartUi,
 } from './eigen-domein-dns-client';
 import { gereedRecords, recordRegel, toonNaam, isPunycode, GEEN_VARIABELEN, type VariabelenUi } from './eigen-domein-stand-client';
 import { Stappen, lichtOp } from './DomeinHulp';
 import DnsRecords from './DnsRecords';
+import { lijstMetSets, type PaarSet } from './dns-recordvorm';
 
 export type PaneelTab = 'zone' | 'momentopnamen' | 'bind' | 'koppeling';
 type T = (uk: string, nl: string) => string;
@@ -136,7 +137,8 @@ function Gereed({ domein, variabelen, t, onVoeg }: { domein: DomeinUi; variabele
 function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN, voorvullen = '' }: Props) {
   const zone = domein.domeinAscii;
   const [tekst, setTekst] = useState(voorvullen);
-  useEffect(() => { if (voorvullen) setTekst(voorvullen); }, [voorvullen]);
+  const [geavanceerd, setGeavanceerd] = useState(!!voorvullen);
+  useEffect(() => { if (voorvullen) { setTekst(voorvullen); setGeavanceerd(true); } }, [voorvullen]); // eslint-disable-line react-hooks/exhaustive-deps
   const voeg = (regel: string) => { setTekst((x) => (x.split(/\r?\n/).includes(regel) ? x : `${x.replace(/\s+$/, '')}${x.trim() ? '\n' : ''}${regel}`)); };
   const [fouten, setFouten] = useState<LeesFout[]>([]);
   const [plan, setPlan] = useState<PlanUi | null>(null);
@@ -146,13 +148,23 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
   const [uitslag, setUitslag] = useState<UitvoerUi | null>(null);
   const gelezen = useMemo(() => gewenstLezen(tekst, zone, t), [tekst, zone, t]);
   const opgeschort = domein.status !== 'actief';
-  const bekijk = async () => {
-    setFout(''); setUitslag(null); setPlan(null); setFouten(gelezen.fouten);
-    if (gelezen.fouten.length) return;
-    if (!gelezen.records.length) { setFout(t('Список порожній: впишіть хоча б один запис.', 'De lijst is leeg: vul minstens één record in.')); return; }
+  const bekijk = async (records = gelezen.records, leesFouten = gelezen.fouten) => {
+    setFout(''); setUitslag(null); setPlan(null); setFouten(leesFouten);
+    if (leesFouten.length) return;
+    if (!records.length) { setFout(t('Список порожній: додайте хоча б один запис.', 'De lijst is leeg: voeg minstens één record toe.')); return; }
     setBezig(true);
-    try { setPlan(await c.plan(domein.id, gelezen.records)); } catch (e) { setFout(foutTekst(e, t)); } finally { setBezig(false); }
+    try { setPlan(await c.plan(domein.id, records)); } catch (e) { setFout(foutTekst(e, t)); } finally { setBezig(false); }
   };
+  // Частина 4.12: результат форми — у той самий список; «було → стане» показується одразу. · Formulier → dezelfde lijst, meteen het voorbeeld.
+  const [laatste, setLaatste] = useState('');
+  const paar = (sets: PaarSet[], wat: 'nieuw' | 'gewijzigd' | 'weg') => {
+    if (gelezen.fouten.length) { setGeavanceerd(true); setFouten(gelezen.fouten); setFout(t('Спершу виправте рядки в розділі «Для досвідчених».', 'Verbeter eerst de regels in «Voor gevorderden».')); return; }
+    const records = lijstMetSets(gelezen.records, sets);
+    setTekst(gewenstTekst(records, zone));
+    setLaatste(wat === 'weg' ? t('Видалення додано до списку змін.', 'Verwijdering in de lijst gezet.') : wat === 'nieuw' ? t('Новий запис додано до списку змін.', 'Nieuw record in de lijst gezet.') : t('Зміну додано до списку змін.', 'Wijziging in de lijst gezet.'));
+    void bekijk(records, []);
+  };
+  const leeg = () => { setTekst(''); setPlan(null); setFouten([]); setFout(''); setUitslag(null); setLaatste(''); };
   // Після «Застосувати» таблиця поточних записів читає зону заново. · Na «Toepassen» leest de tabel de zone opnieuw.
   const [versie, setVersie] = useState(0);
   const pasToe = async () => {
@@ -169,26 +181,32 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
         <h3 id='edd-kop-zone'>{t('Записи зони', 'Records van de zone')}</h3>
         <InfoTip label={t('Як вписувати', 'Hoe invullen')} kaart={t('Записи: переглянути й змінити', 'Records: bekijken en wijzigen')} sluitLabel={t('Закрити', 'Sluiten')}>
           <Stappen stappen={[
-            { icoon: 'tabel', tekst: t('Угорі — поточні записи зони. Фільтруйте за типом, ховайте колонки; «Змінити» переносить запис у список нижче.', 'Bovenaan staan de huidige records. Filter per type, verberg kolommen; «Wijzigen» zet een record in de lijst hieronder.'), naar: { veld: 'edd-records-zoek', label: t('До пошуку записів', 'Naar zoeken in records') } },
+            { icoon: 'tabel', tekst: t('Угорі — поточні записи зони. Фільтруйте за типом, ховайте колонки; натиск на рядок розгортає форму зміни на місці.', 'Bovenaan staan de huidige records. Filter per type, verberg kolommen; een tik op een rij opent het formulier ter plekke.'), naar: { veld: 'edd-records-zoek', label: t('До пошуку записів', 'Naar zoeken in records') } },
+            { icoon: 'plus', tekst: t('«Додати запис» відкриває форму: тип і TTL — зі списку, вручну лише ім’я та значення.', '«Record toevoegen» opent het formulier: type en TTL uit een lijst, alleen naam en waarde typt u zelf.'), naar: { veld: 'edd-record-nieuw', label: t('Кнопка «Додати запис»', 'Knop «Record toevoegen»') } },
             { icoon: 'kopie', tekst: variabelen.ipv4 || variabelen.cnameDoel
               ? t(`Візьміть готовий запис: адреса нашого сервера «${variabelen.ipv4 || '—'}»${variabelen.cnameDoel ? `, ціль CNAME «${variabelen.cnameDoel}»` : ''} — уже підставлені.`, `Neem een kant-en-klaar record: adres van onze server «${variabelen.ipv4 || '—'}»${variabelen.cnameDoel ? `, CNAME-doel «${variabelen.cnameDoel}»` : ''} — al ingevuld.`)
               : t('Готових записів немає: сервер не знає своєї адреси (EIGEN_DOMEINEN_DOEL_IPV4).', 'Geen kant-en-klare records: de server kent zijn adres niet (EIGEN_DOMEINEN_DOEL_IPV4).'),
               naar: { veld: 'edd-gereed', label: t('Готові записи', 'Kant-en-klare records') } },
-            { icoon: 'dns', tekst: <>{t('Або впишіть самі, один на рядок: ', 'Of typ zelf, één per regel: ')}<code>@ A 192.0.2.10</code>{t('. «@» — сам домен, «ttl=300» у кінці — TTL.', '. «@» is het domein zelf, «ttl=300» aan het eind de TTL.')}</>,
-              naar: { veld: 'edd-gewenst', label: t('До списку', 'Naar de lijst') } },
-            { icoon: 'oog', tekst: t('Натисніть «Показати «було → стане»»: побачите кожну зміну до запису.', 'Tik op «Toon «was → wordt»»: u ziet elke wijziging vooraf.'), naar: { veld: 'edd-bekijk', label: t('Кнопка перегляду', 'Knop voorbeeld') } },
+            { icoon: 'oog', tekst: <>{t('Після «Зберегти» одразу видно «було → стане». Для досвідчених — рядки на зразок ', 'Na «Bewaren» ziet u meteen «was → wordt». Voor gevorderden: regels als ')}<code>@ A 192.0.2.10</code>{t(' у згорнутому розділі нижче.', ' in het ingeklapte deel hieronder.')}</>,
+              naar: { veld: 'edd-gevorderd', label: t('Розділ «Для досвідчених»', 'Deel «Voor gevorderden»') } },
             { icoon: 'vink', tekst: t('«Застосувати» — і підтвердьте. Перед зміною зберігається знімок, тож усе можна відкотити.', '«Toepassen» — en bevestig. Vooraf wordt een momentopname bewaard, dus terugdraaien kan.') },
           ]} tip={t('Інші записи вашої зони не чіпаються: змінюються лише пари «ім’я + тип» зі списку.', 'Andere records in uw zone blijven: alleen paren «naam + type» uit de lijst wijzigen.')} />
         </InfoTip>
       </header>
-      <DnsRecords t={t} c={c} domein={domein} versie={versie} onBewerk={(regel) => { voeg(regel); lichtOp('edd-gewenst'); }} />
-      <Gereed domein={domein} variabelen={variabelen} t={t} onVoeg={voeg} />
-      <label className='edd-verborgen' htmlFor='edd-gewenst'>{t('Бажані записи', 'Gewenste records')}</label>
-      <textarea id='edd-gewenst' className='edd-veld edd-tekstvak' rows={5} spellCheck={false} value={tekst} onChange={(e) => setTekst(e.target.value)}
-        placeholder={'@ A 192.0.2.10\nwww CNAME @\n@ MX 10 mail\n@ TXT "v=spf1 -all" ttl=300'} />
+      <DnsRecords t={t} c={c} domein={domein} versie={versie} lang={lang} variabelen={variabelen} gewenst={gelezen.records} onPaar={paar} opgeschort={opgeschort} />
+      <Gereed domein={domein} variabelen={variabelen} t={t} onVoeg={(regel) => { voeg(regel); setGeavanceerd(true); lichtOp('edd-gewenst'); }} />
+      {laatste ? <p className='edd-melding is-goed' role='status'>{laatste}</p> : null}
+      <details className='edd-gevorderd' id='edd-gevorderd' open={geavanceerd} onToggle={(e) => setGeavanceerd((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>{t('Для досвідчених: вставити рядки', 'Voor gevorderden: regels plakken')}{gelezen.records.length ? ` · ${gelezen.records.length}` : ''}</summary>
+        <label className='edd-verborgen' htmlFor='edd-gewenst'>{t('Бажані записи', 'Gewenste records')}</label>
+        <textarea id='edd-gewenst' className='edd-veld edd-tekstvak' rows={5} spellCheck={false} value={tekst} onChange={(e) => setTekst(e.target.value)}
+          placeholder={'@ A 192.0.2.10\nwww CNAME @\n@ MX 10 mail\n@ TXT "v=spf1 -all" ttl=300'} />
+        <p className='edd-stil'>{t('Один запис на рядок: ім’я, тип, значення; «ttl=300» у кінці — TTL. Пара «ім’я + тип» зі списку замінює такі самі в зоні.', 'Eén record per regel: naam, type, waarde; «ttl=300» aan het eind is de TTL. Een paar «naam + type» vervangt dezelfde in de zone.')}</p>
+      </details>
       {fouten.length ? <ul className='edd-melding is-fout' role='alert'>{fouten.map((f) => <li key={f.regel}>{f.tekst}</li>)}</ul> : null}
       <div className='edd-acties'>
         <button type='button' id='edd-bekijk' className='edd-knop' onClick={() => void bekijk()} disabled={bezig}>{t('Показати «було → стане»', 'Toon «was → wordt»')}</button>
+        {tekst.trim() ? <button type='button' className='edd-knop' onClick={leeg} disabled={bezig}>{t('Очистити список', 'Lijst wissen')}</button> : null}
         {plan && !plan.handmatig && aantal > 0 ? <button type='button' className='edd-knop is-hoofd' disabled={bezig || opgeschort} onClick={() => setBevestig(true)}>{t(`Застосувати (${aantal})`, `Toepassen (${aantal})`)}</button> : null}
       </div>
       {opgeschort ? <p className='edd-melding is-fout'>{t('Домен не активний, тому застосувати зміни не можна.', 'Het domein is niet actief, dus toepassen kan niet.')}</p> : null}

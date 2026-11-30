@@ -40,8 +40,8 @@ const FOTO = [[390, 844], [1440, 900]];
 const EXTRA = [[320, 640], [360, 740], [768, 1024]];
 const BASIS = [['maquette', 'light', 'light'], ['maquette', 'dark', 'dark']];
 const PALETTEN = [['klassiek-wit', 'light', 'klassiek-wit'], ['klassiek-zwart', 'dark', 'klassiek-zwart'], ['violet', 'light', 'violet-light'], ['violet', 'dark', 'violet-dark'], ['kleur', 'light', 'kleur-light'], ['grifel', 'dark', 'grifel-dark']];
-const SCENES = ['overzicht', 'aandacht', 'filters', 'zone', 'records', 'kaarten', 'momentopnamen', 'koppeling', 'bind', 'hulp', 'hulpzone', 'subvorm', 'toevoegen'];
-const BREED_GETEST = ['overzicht', 'filters', 'zone', 'records', 'toevoegen', 'hulp', 'subvorm'];
+const SCENES = ['overzicht', 'aandacht', 'filters', 'zone', 'records', 'kaarten', 'momentopnamen', 'koppeling', 'bind', 'hulp', 'hulpzone', 'subvorm', 'toevoegen', 'vormtype', 'vormttl', 'vormwijzig'];
+const BREED_GETEST = ['overzicht', 'filters', 'zone', 'records', 'toevoegen', 'hulp', 'subvorm', 'vormtype', 'vormttl', 'vormwijzig'];
 const taken = [];
 for (const scene of SCENES) {
   for (const t of BASIS) for (const m of FOTO) taken.push({ scene, t, m, foto: true });
@@ -151,9 +151,18 @@ for (const { scene, t: [palet, thema, label], m: [w, h], foto } of werk) {
     await p.fill('#edd-vrij-veld', 'mijnruimte.nl'); await p.click('form.edd-rij-vorm button[type=submit]'); await p.waitForSelector('.edd-uitslag');
   } else if (scene !== 'overzicht') {
     await p.waitForSelector('.amv-laag .edd-paneel');
-    if (scene === 'zone' || scene === 'records' || scene === 'kaarten') await p.waitForSelector('.edd-tabel tbody tr');
+    if (scene === 'zone' || scene === 'records' || scene === 'kaarten' || scene.startsWith('vorm')) await p.waitForSelector('.edd-tabel tbody tr');
+    // Частина 4.12: форма з відкритим списком типів / TTL, зміна на місці · formulier met open typelijst / TTL, wijzigen ter plekke
+    const naarVorm = () => p.evaluate(() => document.querySelector('.edd-vorm')?.scrollIntoView({ block: 'start' }));
+    if (scene === 'vormtype') { await p.click('#edd-record-nieuw'); await p.fill('.edd-vorm [id$="-naam"]', 'blog'); await p.click('.edd-vorm [data-keuze$="-type"] .edd-keuze-knop'); await p.waitForSelector('.edd-keuze-lijst[role=listbox]'); await naarVorm(); }
+    if (scene === 'vormttl') {
+      await p.click('#edd-record-nieuw'); await p.fill('.edd-vorm [id$="-naam"]', 'api'); await p.fill('.edd-vorm [id$="-waarde"]', '198.51.100');
+      await p.click('.edd-vorm [data-keuze$="-ttl"] .edd-keuze-knop'); await p.waitForSelector('.edd-keuze-lijst[role=listbox]'); await naarVorm();
+    }
+    if (scene === 'vormwijzig') { await p.click('[data-record-type="MX"] .edd-tabel-acties .edd-knop >> nth=1'); await p.waitForSelector('tr.edd-vorm-rij .edd-vorm'); await naarVorm(); }
     if (scene === 'records') { await p.click('.edd-filter[data-type="TXT"]'); await p.click('.edd-records-balk .edd-knop >> nth=0'); await p.waitForSelector('.edd-kolommen'); }
     if (scene === 'kaarten') {
+      await p.click('#edd-gevorderd > summary');
       await p.fill('#edd-gewenst', '@ A 198.51.100.40\n@ MX 10 mail'); await p.click('#edd-bekijk'); await p.waitForSelector('.edd-kaart.is-toevoegen');
       await p.evaluate(() => document.querySelector('.edd-kaart.is-toevoegen')?.scrollIntoView({ block: 'center' }));
     }
@@ -263,10 +272,17 @@ async function acties(p, scene, w, h, log) {
     if (w >= 700 && !(await p.$$eval('.edd-tabel th', (x) => x.map((e) => e.textContent).join('|'))).includes('Пріоритет')) log.push('kolom «Пріоритет» verscheen niet');
     await p.click('.edd-records-balk .edd-knop >> nth=1');
     if (await p.$('.edd-records.is-compact')) log.push('«Компактно» schakelde niet uit');
+    // Частина 4.12: «Змінити» розгортає форму на місці; «Зберегти» кладе зміну в список і показує «було → стане».
     await p.click('[data-record-type="CAA"] .edd-tabel-acties .edd-knop >> nth=1');
-    const g = await p.inputValue('#edd-gewenst');
-    if (!/CAA 0 issue "letsencrypt.org"/.test(g)) log.push(`«Змінити» zette het record niet in de lijst: ${g}`);
-    await moet('#edd-gewenst.edd-licht', 'lijst lichtte niet op na «Змінити»');
+    await moet('tr.edd-vorm-rij .edd-vorm[data-record-vorm="wijzig"]', '«Змінити» opende het formulier niet ter plekke');
+    if ((await p.inputValue('tr.edd-vorm-rij [id$="-waarde"]').catch(() => '')) !== 'letsencrypt.org') log.push('CAA-waarde niet in het formulier');
+    await p.fill('tr.edd-vorm-rij [id$="-waarde"]', 'sectigo.com'); await p.click('tr.edd-vorm-rij button[type=submit]');
+    await moet('.edd-verschil-rij', 'na «Зберегти» geen «було → стане»', 4000);
+    const g = await p.inputValue('#edd-gewenst').catch(() => '');
+    if (!/CAA 0 issue "sectigo.com"/.test(g)) log.push(`«Зберегти» zette het record niet in de lijst: ${g}`);
+    if (await p.$('#edd-gevorderd[open]')) log.push('«Для досвідчених» stond open zonder reden');
+    // Натиск на рядок теж розгортає форму · een tik op de rij opent ook
+    await p.click('[data-record-type="AAAA"] .edd-tabel-waarde'); await moet('tr.edd-vorm-rij .edd-vorm', 'tik op een rij opende het formulier niet');
   }
   if (scene === 'hulp') {
     const knop = '#edd-kop-domeinen + .info-tip .info-tip-knop';
@@ -287,6 +303,54 @@ async function acties(p, scene, w, h, log) {
     await p.click('#edd-kop-zone + .info-tip .info-tip-knop'); await p.click('.info-kaart .edd-hulp-naar');
     await moet('#edd-records-zoek.edd-licht', 'verwijzing naar zoeken in records lichtte niet op');
     if (!(await p.$('.amv-laag .edd-paneel'))) log.push('paneel sloot na een verwijzing');
+  }
+  if (scene === 'vormtype') {
+    const lijst = '.edd-vorm .edd-keuze-lijst';
+    const n = await p.$$eval(`${lijst} [role=option]`, (x) => x.length).catch(() => 0);
+    const uit = await p.$$eval(`${lijst} [role=option][aria-disabled=true]`, (x) => x.length).catch(() => 0);
+    if (n !== 21 || uit !== 13) log.push(`typelijst: ${n} typen, ${uit} uit (verwacht 21 / 13)`);
+    if (!/зворотній зоні/.test(await p.textContent(`${lijst} [data-waarde=PTR]`).catch(() => ''))) log.push('PTR zonder reden');
+    if ((await p.getAttribute(`${lijst} [data-waarde=A]`, 'aria-selected')) !== 'true') log.push('vinkje bij het gekozen type ontbreekt');
+    await p.click(`${lijst} [data-waarde=PTR]`, { force: true }); if (!(await p.$(lijst))) log.push('klik op een uitgeschakeld type sloot de lijst');
+    await p.keyboard.press('End'); await p.keyboard.press('Home'); await p.keyboard.press('m'); await p.keyboard.press('Enter');
+    if (await p.$(lijst)) log.push('Enter sloot de lijst niet');
+    if (!/MX/.test(await p.textContent('.edd-vorm [data-keuze$="-type"] .edd-keuze-knop'))) log.push('letter «m» + Enter koos geen MX');
+    if (!(await p.evaluate(() => document.activeElement?.classList.contains('edd-keuze-knop')))) log.push('focus niet terug op de keuzeknop');
+    await moet('.edd-vorm [id$="-prioriteit"]', 'MX zonder veld «Пріоритет»');
+    await p.fill('.edd-vorm [id$="-naam"]', '@'); await p.fill('.edd-vorm [id$="-waarde"]', '192.0.2.5');
+    if (!/не IP-адреса/.test(await p.textContent('.edd-vorm').catch(() => ''))) log.push('MX met IP zonder concrete reden');
+    await p.fill('.edd-vorm [id$="-waarde"]', 'mx3.mail.example'); await p.fill('.edd-vorm [id$="-prioriteit"]', '30');
+    await p.keyboard.press('Enter');
+    await moet('.edd-verschil-rij', 'MX opslaan gaf geen «було → стане»', 4000);
+    const g = await p.inputValue('#edd-gewenst').catch(() => '');
+    if (!/MX 30 mx3\.mail\.example/.test(g) || !/MX 10 mx1\.mail\.example/.test(g) || !/MX 20 mx2\.mail\.example/.test(g)) log.push(`MX-paar onvolledig in de lijst: ${g}`);
+    // Esc sluit de lijst, niet het paneel · Esc закриває список, а не панель
+    await p.click('#edd-record-nieuw'); await p.click('.edd-vorm [data-keuze$="-type"] .edd-keuze-knop'); await p.keyboard.press('Escape');
+    if (await p.$(lijst)) log.push('Esc sloot de typelijst niet');
+    if (!(await p.$('.amv-laag .edd-paneel'))) log.push('Esc in de lijst sloot het paneel');
+  }
+  if (scene === 'vormttl') {
+    const v = '.edd-vorm';
+    if (!/Це не IPv4-адреса/.test(await p.textContent(v).catch(() => ''))) log.push('kapot IPv4 zonder concrete reden');
+    const ttl = `${v} .edd-keuze-lijst`;
+    if ((await p.$$eval(`${ttl} [role=option]`, (x) => x.length).catch(() => 0)) !== 12) log.push('TTL-lijst heeft geen 12 keuzes');
+    if ((await p.getAttribute(`${ttl} [data-waarde="300"]`, 'aria-disabled')) !== 'true' || !/deSEC/.test(await p.textContent(`${ttl} [data-waarde="300"]`))) log.push('deSEC: 5 хв niet uit met reden');
+    await p.click(`${ttl} [data-waarde="7200"]`);
+    if (!/2 год/.test(await p.textContent(`${v} [data-keuze$="-ttl"] .edd-keuze-knop`))) log.push('TTL «2 год» niet gekozen');
+    await p.click(`${v} .edd-snel .edd-knop`);
+    if ((await p.inputValue(`${v} [id$="-waarde"]`)) !== '198.51.100.24' || /Це не IPv4-адреса/.test(await p.textContent(v))) log.push('snelle keuze vulde het serveradres niet in');
+    await p.click(`${v} .edd-vorm-acties .edd-knop >> nth=1`); if (await p.$(v)) log.push('«Скасувати» sloot het formulier niet');
+  }
+  if (scene === 'vormwijzig') {
+    const v = 'tr.edd-vorm-rij .edd-vorm';
+    if ((await p.inputValue(`${v} [id$="-prioriteit"]`)) !== '10' || (await p.inputValue(`${v} [id$="-waarde"]`)) !== 'mx1.mail.example') log.push('MX-velden niet ingevuld');
+    await p.click(`${v} .edd-vorm-weg`); await moet('[data-venster="edd-record-weg"]', '«Видалити» vroeg geen bevestiging');
+    await p.click('[data-venster="edd-record-weg"] button:has-text("Видалити")');
+    await moet('.edd-verschil-rij.is-gewijzigd, .edd-verschil-rij.is-weg', 'verwijderen gaf geen «було → стане»', 4000);
+    const g = await p.inputValue('#edd-gewenst').catch(() => '');
+    if (/mx1\.mail/.test(g) || !/MX 20 mx2/.test(g)) log.push(`verwijderen: lijst klopt niet: ${g}`);
+    await p.click('[data-record-type="A"] .edd-tabel-acties .edd-knop >> nth=1');
+    if (!(await p.$(`${v} .edd-vorm-weg:disabled`)) || !/останній запис/.test(await p.textContent(v).catch(() => ''))) log.push('laatste record: «Видалити» niet uit met reden');
   }
   if (scene === 'toevoegen') {
     const t = await p.textContent('.amv-laag').catch(() => '');

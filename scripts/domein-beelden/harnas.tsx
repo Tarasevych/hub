@@ -1,7 +1,7 @@
 // DOMEIN-001, частина 4.9 — макетна сторінка для знімків екрана: справжні компоненти, підставний клієнт, без мережі.
 // DOMEIN-001, deel 4.9 — maquettepagina voor schermbeelden: echte componenten, nepclient, geen netwerk.
 // Адреса: index.html?thema=light|dark&palet=maquette|klassiek-wit|klassiek-zwart|violet|kleur|grifel|puur
-//         &scene=overzicht|aandacht|filters|zone|records|kaarten|momentopnamen|koppeling|bind|hulp|hulpzone|subvorm|toevoegen&taal=uk|nl
+//         &scene=overzicht|aandacht|filters|zone|records|kaarten|momentopnamen|koppeling|bind|hulp|hulpzone|subvorm|toevoegen|vormtype|vormttl|vormwijzig&taal=uk|nl
 // Редизайн: багатша зона для таблиці записів (кілька типів, піддомен .укр), сцена «toevoegen» — панель «Додати домен».
 // Частина 4.10: піддомени, живі стани (підставні), значки сайтів, усі палітри сайту (src/thema/kern.ts PALETTEN).
 import { createRoot } from 'react-dom/client';
@@ -67,6 +67,8 @@ const panelen: Record<string, { domeinId: string; tab: PaneelTab } | undefined> 
   zone: { domeinId: 'd1', tab: 'zone' }, records: { domeinId: 'd1', tab: 'zone' }, kaarten: { domeinId: 'd2', tab: 'zone' },
   momentopnamen: { domeinId: 'd1', tab: 'momentopnamen' }, koppeling: { domeinId: 'd1', tab: 'koppeling' }, bind: { domeinId: 'd1', tab: 'bind' },
   hulpzone: { domeinId: 'd1', tab: 'zone' },
+  // Частина 4.12: форма запису · deel 4.12: recordformulier
+  vormtype: { domeinId: 'd1', tab: 'zone' }, vormttl: { domeinId: 'd1', tab: 'zone' }, vormwijzig: { domeinId: 'd1', tab: 'zone' },
 };
 
 function Pagina() {

@@ -62,10 +62,26 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
     await p.click('.edd-filter[data-type="MX"]'); if ((await p.$$eval('.edd-tabel tbody tr', (x) => x.length)) !== 2) throw new Error('MX');
     await p.click('.edd-filters.is-klein .edd-filter >> nth=0');
     await p.click('.edd-records-balk .edd-knop >> nth=0'); await p.uncheck('.edd-kolommen input >> nth=0'); await p.click('.edd-records-balk .edd-knop >> nth=1');
-    await p.fill('#edd-gewenst', 'proef A 198.51.100.24'); await p.click('#edd-bekijk'); await p.waitForSelector('.edd-verschil-rij');
-    await p.click('.amv-laag button.is-hoofd:has-text("Застосувати")'); await p.waitForSelector('[data-venster="edd-toepassen"]');
-    await p.click('[data-venster="edd-toepassen"] button:has-text("Застосувати")');
+    // Частина 4.12: новий запис через форму (тип і TTL зі списку) · nieuw record via het formulier
+    const toepassen = async () => {
+      await p.waitForSelector('.edd-verschil-rij');
+      await p.click('.amv-laag button.is-hoofd:has-text("Застосувати")'); await p.waitForSelector('[data-venster="edd-toepassen"]');
+      await p.click('[data-venster="edd-toepassen"] button:has-text("Застосувати")'); await p.waitForSelector('.edd-melding.is-goed:has-text("Застосовано")');
+    };
+    await p.click('#edd-record-nieuw'); await p.fill('.edd-vorm [id$="-naam"]', 'proef'); await p.click('.edd-vorm .edd-snel .edd-knop');
+    await p.click('.edd-vorm [data-keuze$="-ttl"] .edd-keuze-knop'); await p.click('.edd-vorm .edd-keuze-lijst [data-waarde="7200"]');
+    await p.click('.edd-vorm button[type=submit]'); await toepassen();
     await p.waitForFunction((n) => document.querySelectorAll('.edd-tabel tbody tr').length === n + 1, voor, { timeout: 5000 });
+    // Зміна на місці: shop A → адреса сервера · wijzigen ter plekke
+    await p.click('[data-record-type="A"]:has-text("shop") .edd-tabel-waarde'); await p.waitForSelector('tr.edd-vorm-rij .edd-vorm');
+    await p.click('tr.edd-vorm-rij .edd-snel .edd-knop'); await p.click('tr.edd-vorm-rij button[type=submit]'); await toepassen();
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-record-type="A"]')].some((r) => /shop/.test(r.textContent) && /198\.51\.100\.24/.test(r.textContent)), null, { timeout: 5000 });
+    // Видалити один із двох MX з підтвердженням · een van twee MX verwijderen
+    await p.click('[data-record-type="MX"]:has-text("mx2") .edd-tabel-waarde'); await p.click('tr.edd-vorm-rij .edd-vorm-weg');
+    await p.waitForSelector('[data-venster="edd-record-weg"]'); await p.click('[data-venster="edd-record-weg"] button:has-text("Видалити")'); await toepassen();
+    await p.waitForFunction(() => document.querySelectorAll('[data-record-type="MX"]').length === 1, null, { timeout: 5000 });
+    // Рядки для досвідчених лишилися · regels voor gevorderden blijven
+    await p.click('#edd-gevorderd > summary'); await p.fill('#edd-gewenst', 'proef2 TXT "x"'); await p.click('#edd-bekijk'); await p.waitForSelector('.edd-verschil-rij');
   });
   await stap('tab знімки + herstel-voorbeeld', async () => { await p.click('#edd-tab-momentopnamen'); await p.waitForSelector('.edd-paneel .edd-rij .edd-knop'); await p.click('.edd-paneel .edd-rij .edd-knop'); await p.waitForSelector('.edd-verschil-rij'); });
   await stap('tab BIND', async () => {

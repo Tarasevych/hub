@@ -34,12 +34,13 @@ if (rest.length) throw new Error(`niet ingebouwde bestanden: ${rest.join(', ')}`
 // Службова карта без справжніх адрес · servicekaart zonder echte adressen
 const dienst = readFileSync(join(WORTEL, 'public/canonical-service.js'), 'utf8').replace(/([a-z0-9-]+)\.tarasevych\.com/g, '$1.voorbeeld.invalid');
 const veilig = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-html = html.replace(/<script[^>]*src="[^"]*canonical-service\.js"[^>]*><\/script>/, `<script>${veilig(dienst)}</script>`);
+// Заміна — функцією: інакше «$&» у зібраному коді (напр. «$&&f($)») розгорнулося б у збіг. · Vervanging via een functie: anders wordt «$&» uit de bundel het patroon.
+html = html.replace(/<script[^>]*src="[^"]*canonical-service\.js"[^>]*><\/script>/, () => `<script>${veilig(dienst)}</script>`);
 html = html.replace(/<script type="module"[^>]*src="[^"]*"[^>]*><\/script>/, '');
 html = html.replace(/<link rel="stylesheet"[^>]*>/g, '');
 const stijl = css.map((f) => readFileSync(f, 'utf8')).join('\n').replace(/<\/style/gi, '<\\/style');
-html = html.replace('</head>', `<style>${stijl}</style>\n</head>`);
-html = html.replace('</body>', `<script type="module">${veilig(readFileSync(js[0], 'utf8'))}</script>\n</body>`);
+html = html.replace('</head>', () => `<style>${stijl}</style>\n</head>`);
+html = html.replace('</body>', () => `<script type="module">${veilig(readFileSync(js[0], 'utf8'))}</script>\n</body>`);
 if (/src="\.?\/?assets\/|href="\.?\/?assets\//.test(html)) throw new Error('verwijzing naar assets/ blijft over');
 // Адреси сайту в спільному коді (домен кукі, посилання на вхід) — у перегляді не потрібні: заміна на voorbeeld.invalid.
 // Решта адрес у тексті (каталог знаків, довідкові посилання постачальників) — лише рядки, запитів до них немає.

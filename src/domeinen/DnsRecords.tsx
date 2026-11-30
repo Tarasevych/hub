@@ -3,17 +3,27 @@
 // рядок «тип · ім’я · значення» з діями. Дані — з експорту BIND, який уже робить сервер (сервер не змінюється).
 // DOMEIN-001, herontwerp — tabel met de huidige records: zoeken, filter per type, kolommen verbergen, compacte weergave;
 // op de telefoon een compacte rij per record. Gegevens uit de bestaande BIND-export.
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+// Частина 4.12: «+ Додати запис» відкриває форму над таблицею, натиск на рядок розгортає її на місці (як у Cloudflare).
+// Deel 4.12: «+ Record toevoegen» opent het formulier boven de tabel, een tik op een rij klapt het ter plekke open.
+import { Fragment, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { kopieerTekst } from '../platform/klembord';
-import { foutTekst, relatieveNaam, type DnsClient, type DomeinUi } from './eigen-domein-dns-client';
-import { zoneTekstLezen, toonNaam, isPunycode, meervoud } from './eigen-domein-stand-client';
+import { foutTekst, relatieveNaam, type DnsClient, type DomeinUi, type DnsRecordUi } from './eigen-domein-dns-client';
+import { zoneTekstLezen, toonNaam, isPunycode, meervoud, GEEN_VARIABELEN, type VariabelenUi } from './eigen-domein-stand-client';
 import { Teken } from './DomeinHulp';
+import DnsRecordVorm from './DnsRecordVorm';
+import type { PaarSet } from './dns-recordvorm';
 
 type T = (uk: string, nl: string) => string;
 type Rij = ReturnType<typeof zoneTekstLezen>[number];
 type Kolom = 'ttl' | 'prioriteit';
 
-export default function DnsRecords({ t, c, domein, onBewerk, versie = 0 }: { t: T; c: DnsClient; domein: DomeinUi; onBewerk: (regel: string) => void; /** Зміна — перечитати зону. · Wijziging — zone opnieuw lezen. */ versie?: number }) {
+type Props = { t: T; c: DnsClient; domein: DomeinUi; /** Зміна — перечитати зону. · Wijziging — zone opnieuw lezen. */ versie?: number;
+  lang?: 'uk' | 'nl'; variabelen?: VariabelenUi; /** Поточний список змін. · Huidige lijst. */ gewenst?: readonly DnsRecordUi[];
+  /** Результат форми: нові набори пар. · Resultaat van het formulier. */ onPaar?: (sets: PaarSet[], wat: 'nieuw' | 'gewijzigd' | 'weg') => void; opgeschort?: boolean };
+
+export default function DnsRecords({ t, c, domein, versie = 0, lang = 'uk', variabelen = GEEN_VARIABELEN, gewenst = [], onPaar, opgeschort }: Props) {
+  // Відкрита форма: «nieuw» або індекс рядка. · Open formulier: «nieuw» of rijsleutel.
+  const [bewerk, setBewerk] = useState<string | null>(null);
   const [rijen, setRijen] = useState<Rij[] | null>(null);
   const [fout, setFout] = useState('');
   const [zoek, setZoek] = useState('');
@@ -43,6 +53,12 @@ export default function DnsRecords({ t, c, domein, onBewerk, versie = 0 }: { t: 
   const waardeVan = (r: Rij) => (verborgen.prioriteit && r.prioriteit !== undefined ? `${r.prioriteit} ${r.waarde}` : r.waarde);
   const regelVan = (r: Rij) => `${naamVan(r)} ${r.type} ${r.prioriteit !== undefined ? `${r.prioriteit} ` : ''}${r.type === 'TXT' ? `"${r.waarde}"` : r.waarde}${r.ttl !== 3600 ? ` ttl=${r.ttl}` : ''}`;
   const kopieer = async (sleutel: string, tekst: string) => setGekopieerd((await kopieerTekst(tekst)) ? sleutel : '');
+  const vorm = (oud: Rij | null) => (
+    <DnsRecordVorm key={oud ? `${oud.naam}|${oud.type}|${oud.waarde}` : 'nieuw'} t={t} lang={lang} zone={zone} zoneUnicode={domein.domeinUnicode} aanbieder={domein.aanbieder} variabelen={variabelen}
+      rijen={rijen ?? []} gewenst={gewenst} oud={oud} opgeschort={opgeschort}
+      onOpslaan={(sets, wat) => { onPaar?.(sets, wat); setBewerk(null); }} onSluit={() => setBewerk(null)} />
+  );
+  const kolommen = 4 + (verborgen.prioriteit ? 0 : 1) + (verborgen.ttl ? 0 : 1);
 
   return (
     <div className={`edd-records${compact ? ' is-compact' : ''}`} id='edd-records'>
@@ -56,7 +72,9 @@ export default function DnsRecords({ t, c, domein, onBewerk, versie = 0 }: { t: 
           {t('Колонки', 'Kolommen')}{verborgen.ttl || !verborgen.prioriteit ? ' ·' : ''}
         </button>
         <button type='button' className='edd-knop is-klein' aria-pressed={compact} onClick={() => setCompact((x) => !x)}>{t('Компактно', 'Compact')}</button>
+        {onPaar ? <button type='button' id='edd-record-nieuw' className='edd-knop is-klein is-hoofd' aria-expanded={bewerk === 'nieuw'} onClick={() => setBewerk((b) => (b === 'nieuw' ? null : 'nieuw'))}><Teken naam='plus' maat={14} />{t('Додати запис', 'Record toevoegen')}</button> : null}
       </div>
+      {bewerk === 'nieuw' && onPaar ? vorm(null) : null}
       {kolommenOpen ? (
         <fieldset className='edd-kolommen' id={`${id}-kolommen`}>
           <legend className='edd-verborgen'>{t('Колонки таблиці', 'Kolommen van de tabel')}</legend>
@@ -90,9 +108,12 @@ export default function DnsRecords({ t, c, domein, onBewerk, versie = 0 }: { t: 
             <tbody>
               {zichtbaar.map((r, i) => {
                 const n = naamVan(r);
-                const k = `${i}`;
+                const k = `${r.naam}|${r.type}|${r.prioriteit ?? ''}|${r.waarde}`;
+                const open = bewerk === k;
                 return (
-                  <tr key={`${r.naam}|${r.type}|${r.waarde}|${i}`} data-record-type={r.type}>
+                  <Fragment key={`${k}|${i}`}>
+                  <tr data-record-type={r.type} className={`${onPaar ? 'is-klikbaar' : ''}${open ? ' is-open' : ''}`}
+                    onClick={(e) => { if (onPaar && !(e.target as HTMLElement).closest('button, a, input')) setBewerk(open ? null : k); }}>
                     <td className='edd-tabel-type'><span className='edd-type'>{r.type}</span></td>
                     <td className='edd-tabel-naam'><span className='edd-naamcel'><code>{toonNaam(n)}</code>{isPunycode(n) ? <small className='edd-puny' title='Punycode'>{n}</small> : null}</span></td>
                     {!verborgen.prioriteit ? <td className='edd-tabel-prio'>{r.prioriteit ?? '—'}</td> : null}
@@ -102,9 +123,11 @@ export default function DnsRecords({ t, c, domein, onBewerk, versie = 0 }: { t: 
                       <button type='button' className='edd-knop is-klein is-icoon' onClick={() => void kopieer(k, regelVan(r))} aria-label={t(`Копіювати запис ${toonNaam(n)} ${r.type}`, `Record ${toonNaam(n)} ${r.type} kopiëren`)}>
                         <Teken naam={gekopieerd === k ? 'vink' : 'kopie'} maat={14} /><span className='edd-knop-tekst'>{gekopieerd === k ? t('Скопійовано', 'Gekopieerd') : t('Копіювати', 'Kopiëren')}</span>
                       </button>
-                      <button type='button' className='edd-knop is-klein' onClick={() => onBewerk(regelVan(r))} aria-label={t(`Змінити запис ${toonNaam(n)} ${r.type}`, `Record ${toonNaam(n)} ${r.type} wijzigen`)}>{t('Змінити', 'Wijzigen')}</button>
+                      {onPaar ? <button type='button' className='edd-knop is-klein' aria-expanded={open} onClick={() => setBewerk(open ? null : k)} aria-label={t(`Змінити запис ${toonNaam(n)} ${r.type}`, `Record ${toonNaam(n)} ${r.type} wijzigen`)}>{t('Змінити', 'Wijzigen')}</button> : null}
                     </td>
                   </tr>
+                  {open ? <tr className='edd-vorm-rij'><td colSpan={kolommen}>{vorm(r)}</td></tr> : null}
+                  </Fragment>
                 );
               })}
             </tbody>
