@@ -200,5 +200,17 @@
   "privacy": {
     "geheimenUitgesloten": true,
     "toelichting": "До досьє, міграцій та програмного коду включено виключно відкриті схеми таблиць, обмеження ізоляції та логіку шифрування під особистим ключем користувача; жодних паролів, закритих ключів, маркерів доступу, особистих листів чи прихованих внутрішніх міркувань моделі не збережено."
-  }
+  },
+  "risicoUitleg": [
+    {
+      "pad": "0347_eigen_domein_dns_momentopnamen_grens",
+      "uk": "Міграція 0347 лише обмежує знімки зони DNS: щонайбільше 20 на один домен, найстаріші знімки того самого домену прибирає тригер після нового запису. Функція виконується з правами власника, бо роль застосунку не читає таблицю квот, і права PUBLIC відкликано. Ключів постачальників вона не читає. Поки прапорець eigen-domeinen-v1 вимкнений, нових знімків немає і тригер нічого не робить.",
+      "nl": "Migratie 0347 begrenst alleen DNS-zonemomentopnamen: hoogstens 20 per domein; de oudste van datzelfde domein verwijdert een trigger na een nieuwe rij. De functie draait als eigenaar omdat de app-rol de quotatabel niet leest, en PUBLIC is ingetrokken. Aanbiederstokens leest zij niet. Zolang de vlag eigen-domeinen-v1 uit staat, zijn er geen nieuwe momentopnamen en doet de trigger niets."
+    },
+    {
+      "pad": "deploy/mijn-ruimte-domein-controle.timer",
+      "uk": "Це таймер systemd на перевірку DNS TXT щодесять хвилин через уже наявний шаблон mijn-ruimte-cron@.service. Встановлювач лише копіює файл і не вмикає його: таймера немає в списку TIMERS. Без окремої команди власника й без прапорця eigen-domeinen-v1 завдання не запускається і нічого не змінює.",
+      "nl": "Dit is een systemd-timer voor de DNS-TXT-controle om de tien minuten via het bestaande sjabloon mijn-ruimte-cron@.service. De installer kopieert het bestand alleen en schakelt het niet in: de timer staat niet in TIMERS. Zonder een aparte opdracht van de eigenaar en zonder de vlag eigen-domeinen-v1 start de taak niet en wijzigt zij niets."
+    }
+  ]
 }

@@ -12,7 +12,8 @@ const resultaten: Array<{ naam: string; ok: boolean }> = [];
 const check = (naam: string, ok: boolean, info = '') => { resultaten.push({ naam, ok }); console.log(`${ok ? 'OK  ' : 'FOUT'} ${naam}${info ? ` — ${info}` : ''}`); };
 const Z = 'voorbeeld.nl';
 const HZ_PROEF = 'proefsleutelhetzner000000000000000000000000000000000000000000000';
-const DO_PROEF = 'dop_v1_0000000000000000000000000000000000000000000000000000000000000000';
+// Не форма dop_v1_ + 64 hex: сканер пакета вважає її справжнім токеном навіть із самих нулів.
+const DO_PROEF = 'proef-digitalocean-geen-echte-sleutel';
 type Oproep = { methode: string; url: string; koppen: Record<string, string>; body: any };
 const codeVan = async (f: () => Promise<unknown>) => { try { await f(); return ''; } catch (e) { return e instanceof DnsFout ? e.code : `ANDERS:${(e as Error).message}`; } };
 const antwoord = (status: number, json: unknown) => ({ status, text: async () => (json === undefined ? '' : JSON.stringify(json)), headers: { get: () => null } });
