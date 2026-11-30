@@ -534,7 +534,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.domein.dns.hersteld': ['Зону DNS власного домену повернуто до знімка', 'DNS-zone van eigen domein teruggezet naar momentopname'],
   'owner.domein.dns.koppeling_gemaakt': ['Створено з\'єднувач постачальника DNS власного домену (ключ лише в dek1.)', 'Koppeling met DNS-aanbieder van eigen domein aangemaakt (sleutel alleen in dek1.)'],
   'owner.domein.dns.koppeling_ingetrokken': ['Відкликано з\'єднувач постачальника DNS власного домену', 'Koppeling met DNS-aanbieder van eigen domein ingetrokken'],
-  'owner.domein.subdomein_toegevoegd': ['Додано піддомен власного домену', 'Subdomein van eigen domein toegevoegd'],
+  'owner.domein.dns.subdomein_toegevoegd': ['Додано піддомен власного домену', 'Subdomein van eigen domein toegevoegd'],
   'owner.domein.dns.bind_gelezen': ['Прочитано файл зони BIND власного домену (без запису)', 'BIND-zonebestand van eigen domein gelezen (zonder schrijven)'],
   'owner.domein.rdap.gecontroleerd': ['Перевірено, чи зайнятий домен (DNS і RDAP)', 'Beschikbaarheid van een domein gecontroleerd (DNS en RDAP)'],
   'owner.session.handoff.redeemed': ['Сеанс безпечно передано між службами простору', 'Sessie veilig overgedragen tussen diensten'],

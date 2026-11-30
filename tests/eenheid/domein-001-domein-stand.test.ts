@@ -155,7 +155,7 @@ export async function main() {
     const s = u.data.subdomein as { ascii: string; unicode: string }; const v = u.data.voorstel as { naam: string; type: string; waarde: string };
     check('subdomein: Cyrillisch toegevoegd (ascii + unicode)', u.status === 200 && s.ascii === 'xn--80a1acn3a' && s.unicode === 'пошта' && subs.length === 2);
     check('subdomein: voorstel CNAME naar het doel uit de variabelen', v.type === 'CNAME' && v.naam === 'xn--80a1acn3a' && v.waarde === 'doel.mijnruimte.example.');
-    check('subdomein: journaal en label', audits.includes('owner.domein.subdomein_toegevoegd') && !!ACTIE_LABELS['owner.domein.subdomein_toegevoegd']);
+    check('subdomein: journaal en label', audits.includes('owner.domein.dns.subdomein_toegevoegd') && !!ACTIE_LABELS['owner.domein.dns.subdomein_toegevoegd']);
     check('subdomein: bestaat al → 409', (await roep(b, 'subdomein', { subdomein: 'app', dienst: 'hub' })).data.error === 'SUBDOMEIN_BESTAAT');
     check('subdomein: leeg of ongeldig → 400', (await roep(b, 'subdomein', { subdomein: '', dienst: 'hub' })).data.error === 'SUBDOMEIN_ONGELDIG' && (await roep(b, 'subdomein', { subdomein: 'a_b!', dienst: 'hub' })).data.error === 'SUBDOMEIN_ONGELDIG');
     check('subdomein: onbekende dienst → 400', (await roep(b, 'subdomein', { subdomein: 'x', dienst: 'wiki' })).data.error === 'SUBDOMEIN_DIENST_ONGELDIG');

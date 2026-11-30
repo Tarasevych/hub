@@ -198,7 +198,7 @@ export function maakStandDienst(b: StandBronnen) {
       if (bestaand.length >= MAX_SUBDOMEINEN) return fout(409, 'SUBDOMEIN_TE_VEEL');
       const r = await b.subdomeinToevoegen(d, { ascii: s.ascii, unicode: s.unicode, dienst });
       if (r === 'bestaat') return fout(409, 'SUBDOMEIN_BESTAAT');
-      await b.audit(c.userId, 'owner.domein.subdomein_toegevoegd', 'success', { domein: d.domeinAscii, subdomein: s.ascii, dienst });
+      await b.audit(c.userId, 'owner.domein.dns.subdomein_toegevoegd', 'success', { domein: d.domeinAscii, subdomein: s.ascii, dienst });
       const v = b.variabelen();
       return ok({ subdomein: { ascii: s.ascii, unicode: s.unicode, dienst }, voorstel: { naam: s.ascii, type: 'CNAME', waarde: v.cnameDoel || `${d.domeinAscii}.` } });
     }),
