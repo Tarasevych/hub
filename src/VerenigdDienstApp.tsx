@@ -65,6 +65,7 @@ const McpServiceView=lazy(()=>import('./McpDienstWeergave'));
 const MailFunctionalView=lazy(()=>import('./MailFunctioneelWeergave'));
 const SettingsCenterView=lazy(()=>import('./InstellingencentrumWeergave'));
 const SocialOverzicht=lazy(()=>import('./social/SocialOverzicht'));
+const EigenDomeinenDns=lazy(()=>import('./domeinen/EigenDomeinenDns')); /* DOMEIN-001 4.9: lui, alleen met de vlag eigen-domeinen-v1 */
 
 // Het blok van de dienst die nu open is alvast ophalen, parallel aan de eerste weergave (anders volgt het pas na de hoofdbundel).
 // Alleen voor een bekende sessie; anoniem toont alleen het aanmeldscherm.
@@ -185,6 +186,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   const techRuimte=techRuimteBijLaden(tech,weergaveRuimteNu(),state!=='authorized'&&state!=='checking');
   const klantVlag=useVlag('klantrelatiebeheer-v1',false);
   const socialVlag=useVlag('social-overzicht-v1',false);
+  const domeinVlag=useVlag('eigen-domeinen-v1',false);/* DOMEIN-001 4.9: tabblad «Власні домени» alleen met de vlag */
   const[knownAccounts,setKnownAccounts]=useState<RememberedAccount[]>(()=>initialCached?.knownAccounts||[]);
   const[sessionLikely,setSessionLikely]=useState(()=>Boolean(initialCached?.user)||ecosystemSessionLikely());
   const[workspaces,setWorkspaces]=useState<Workspace[]>(()=>initialCached?.workspaces||[]);
@@ -365,7 +367,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       huis:[{id:'overview',label:tr('Огляд','Overzicht')},{id:'rooms',label:tr('Кімнати','Kamers')},{id:'devices',label:tr('Пристрої','Apparaten')},{id:'scenes',label:tr('Сцени','Scènes')},{id:'automations',label:tr('Автоматизації','Automatiseringen')},{id:'security',label:tr('Безпека','Beveiliging')},{id:'energy',label:tr('Енергія','Energie')},{id:'activity',label:tr('Події','Gebeurtenissen')},{id:'integrations',label:tr('Інтеграції','Integraties')},{id:'assistant',label:tr('ШІ-помічник','AI-assistent')},{id:'settings',label:tr('Налаштування','Instellingen')},{id:'showroom',label:tr('Вітрина','Toonzaal')},{id:'planner',label:tr('Калькулятор','Planner')}],
       mcp:[{id:'overview',label:tr('Огляд','Overzicht')},{id:'dashboard',label:tr('Панель розгортання','Deploy-dashboard')},{id:'services',label:tr('Сервіси','Diensten')},{id:'tools',label:tr('Інструменти','Hulpmiddelen')},{id:'board',label:tr('Дошка','Bord')},{id:'agents',label:tr('Підключення ШІ','AI-koppelingen')},{id:'apps',label:tr('Додатки','Apps')},{id:'playground',label:tr('Пісочниця','Zandbak')},{id:'traffic',label:tr('Трафік','Verkeer')},{id:'connect',label:tr('Підключити','Verbinden')},{id:'roadmap',label:tr('Що далі','Wat hierna')},{id:'download',label:tr('Архів на ПК','Archief op de pc')},{id:'verbindingen',label:tr('Технічні підключення','Technische verbindingen')}],
       github:[{id:'overview',label:tr('Огляд','Overzicht')},{id:'repositories',label:tr('Сховища','Repositories')},{id:'code',label:tr('Код і редактор','Code en editor')},{id:'issues',label:tr('Задачі','Vraagstukken')},{id:'pulls',label:tr('Запити на злиття','Samenvoegingen')},{id:'actions',label:tr('Конвеєри CI','CI-werkstromen')},{id:'releases',label:tr('Випуски','Uitgaven')},{id:'sync',label:tr('Дзеркало й пристрої','Spiegel en apparaten')},{id:'projects',label:tr('Проєкти','Projecten')},{id:'documentation',label:tr('Документація','Documentatie')},{id:'research',label:tr('Пошук','Onderzoek')},{id:'activity',label:tr('Активність','Activiteit')},{id:'accounts',label:tr('Підключення','Accounts')}],
-      identity:[{id:'personalization',label:tr('Персоналізація','Personalisatie')},{id:'menu',label:tr('Меню','Menu')},{id:'themes',label:tr('Вигляд і кольори','Weergave en kleuren')},{id:'languages',label:tr('Мови','Talen')},{id:'widgets',label:tr('Блоки','Blokken')},{id:'melding',label:tr('Сповіщення','Meldingen')},{id:'sharing',label:tr('Доступ','Toegang')},{id:'identity',label:tr('Ідентичність','Identiteit')},{id:'account',label:tr('Обліковий запис','Account')},{id:'sessions',label:tr('Сесії','Sessies')},{id:'methods',label:tr('Способи входу','Aanmeldmethoden')},{id:'security',label:tr('Безпека','Beveiliging')},{id:'recovery',label:tr('Відновлення','Herstel')},{id:'netwerken',label:tr('Соціальні мережі','Sociale netwerken')}],
+      identity:[{id:'personalization',label:tr('Персоналізація','Personalisatie')},{id:'menu',label:tr('Меню','Menu')},{id:'themes',label:tr('Вигляд і кольори','Weergave en kleuren')},{id:'languages',label:tr('Мови','Talen')},{id:'widgets',label:tr('Блоки','Blokken')},{id:'melding',label:tr('Сповіщення','Meldingen')},{id:'sharing',label:tr('Доступ','Toegang')},{id:'identity',label:tr('Ідентичність','Identiteit')},{id:'account',label:tr('Обліковий запис','Account')},{id:'sessions',label:tr('Сесії','Sessies')},{id:'methods',label:tr('Способи входу','Aanmeldmethoden')},{id:'security',label:tr('Безпека','Beveiliging')},{id:'recovery',label:tr('Відновлення','Herstel')},{id:'netwerken',label:tr('Соціальні мережі','Sociale netwerken')},...(domeinVlag?[{id:'domeinen',label:tr('Власні домени','Eigen domeinen')}]:[])],
       api:[{id:'verbindingen',label:tr('Підключення до API','API-koppelingen')},{id:'vault',label:tr('Сховище секретів','Geheimenkluis')},{id:'access',label:tr('API-доступ','API-toegang')},{id:'reconciliation',label:tr('Фактична реалізація','Feitelijke implementatie')}],
       admin:[{id:'overview',label:tr('Огляд','Overzicht')},{id:'access',label:tr('Користувачі та доступ','Gebruikers en toegang')},{id:'ai',label:tr('Доступ ШІ','AI-toegang')},{id:'contour',label:tr('Секрети й ключі','Geheimen en sleutels')},{id:'updates',label:tr('Оновлення','Updates')},{id:'apps',label:tr('Додатки та OAuth','Apps en OAuth')},{id:'devices',label:tr('Пристрої','Apparaten')},{id:'sso',label:tr('Єдиний вхід','Eenmalige aanmelding')},{id:'directories',label:tr('Інтеграції','Integraties')},{id:'roles',label:tr('Ролі','Rollen')},{id:'diagnostics',label:tr('Діагностика','Diagnostiek')},{id:'audit',label:tr('Журнал','Logboek')}],
     };
@@ -375,7 +377,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     if(techRuimte)return lijst;
     const modus=huidigeModus(weergave);
     return modus?lijst.filter(item=>zichtbaar(service,item.id,modus)):lijst;
-  },[service,tab,lang,weergave,tech,fotoVlaggen]);
+  },[service,tab,lang,weergave,tech,fotoVlaggen,domeinVlag]);
 
   /* UI-002: oude adressen cloud/calendar en cloud/photos sturen door naar «Мій простір» zodra de menuvlag aan staat. */
   useEffect(()=>{const doel=doorverwijzing(service,tab,fotoVlaggen.menu);if(doel)location.replace(fotoNavUrl('hub',doel.pagina,lang))},[service,tab,lang,fotoVlaggen.menu]);
@@ -972,6 +974,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     if(service==='mcp')return <McpServiceView lang={lang} tab={tab}/>;
     if(service==='api')return <ApiServiceView lang={lang} tab={tab} tr={tr}/>;
     if(service==='admin')return <TechBundelGrens lang={lang}><AdminConsoleView lang={lang} tab={tab} userId={user.id} sourceOrigin={sourceOrigin} tabContext={tabContext()}/></TechBundelGrens>;
+    if(service==='identity'&&tab==='domeinen'&&domeinVlag)return <EigenDomeinenDns lang={lang} tabContext={tabContext()} sourceOrigin={sourceOrigin} vlagAan={domeinVlag}/>;
     if(service==='identity'&&tab==='netwerken'){
       return (
         <SocialOverzicht

@@ -1,0 +1,106 @@
+/* DOMEIN-001, Віха 4, частина 4.9 — стилі сторінки «Власні домени · DNS». Лише змінні src/ontwerp/tokens.css, тож світла,
+   темна й сливова теми однакові за будовою. Без !important і без position: fixed (бічна панель — .amv-laag з aanmeld-vnext).
+   DOMEIN-001, mijlpaal 4, deel 4.9 — stijlen; alleen variabelen uit tokens.css; geen !important en geen position: fixed. */
+.edd, .edd * { box-sizing: border-box; }
+.edd { display: grid; gap: var(--ruimte-4); max-width: 760px; color: var(--text); font-size: var(--tekst-klein); }
+.edd :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.edd button { font: inherit; color: inherit; cursor: pointer; }
+.edd button:disabled { opacity: .55; cursor: not-allowed; }
+.edd code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--tekst-mini); overflow-wrap: anywhere; }
+
+.edd-blok { display: grid; gap: var(--ruimte-2); background: var(--panel); border: 1px solid var(--line); border-radius: var(--straal-l); padding: var(--ruimte-3) var(--ruimte-4); }
+.edd-paneel .edd-blok { border: 0; padding: 0; background: transparent; }
+.edd-blok-kop { display: flex; align-items: center; gap: var(--ruimte-2); min-height: 28px; }
+.edd-blok-kop h2, .edd-blok-kop h3 { margin: 0; font-size: var(--tekst-basis); font-weight: 650; line-height: 1.25; }
+.edd-blok-kop h3 { font-size: var(--tekst-klein); }
+
+.edd-rijen { list-style: none; margin: 0; padding: 0; display: grid; }
+.edd-rij { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ruimte-2) var(--ruimte-3); min-height: var(--tik-hoogte); padding: var(--ruimte-2) 0; border-top: 1px solid var(--line); }
+.edd-rijen > .edd-rij:first-child { border-top: 0; }
+.edd-rij-hoofd { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; padding: 0; border: 0; background: transparent; text-align: start; }
+button.edd-rij-hoofd:hover .edd-rij-naam { text-decoration: underline; text-underline-offset: 3px; }
+.edd-rij-naam { font-weight: 600; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
+.edd-rij-onder { flex-basis: 100%; display: grid; gap: var(--ruimte-2); padding: var(--ruimte-2) 0 0; }
+.edd-stand { color: var(--muted); font-size: var(--tekst-mini); display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.edd-stand.is-goed { color: var(--ok); }
+.edd-stand.is-wacht { color: var(--warn); }
+.edd-stand.is-fout { color: var(--fout); }
+.edd-stil { margin: 0; color: var(--muted); }
+
+/* Тонкий перемикач · smalle schakelaar */
+.edd-schakelaar { flex: 0 0 auto; position: relative; width: 36px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface2); }
+.edd-schakelaar::before { content: ''; position: absolute; inset: -12px -4px; }
+.edd-schuif { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: left .15s ease; }
+.edd-schakelaar.is-aan { background: var(--accent); border-color: var(--accent); }
+.edd-schakelaar.is-aan .edd-schuif { left: 18px; background: var(--accentText); }
+@media (prefers-reduced-motion: reduce) { .edd-schuif { transition: none; } }
+
+.edd-knop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--straal-s); background: var(--surface); font-weight: 600; white-space: nowrap; }
+.edd-knop:hover:not(:disabled) { background: var(--surface2); }
+.edd-knop.is-hoofd { background: var(--accent); border-color: var(--accent); color: var(--accentText); }
+.edd-knop.is-hoofd:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
+.edd-knop.is-gevaar { border-color: var(--fout); color: var(--fout); background: transparent; }
+.edd-knop.is-klein { min-height: 28px; padding: 2px 10px; font-size: var(--tekst-mini); }
+@media (pointer: coarse) { .edd-knop, .edd-knop.is-klein { min-height: 40px; } }
+.edd-acties { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
+
+.edd-veld { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--straal-s); background: var(--bg); color: var(--text); font: inherit; }
+.edd-veld::placeholder { color: var(--faint); }
+.edd-rij-vorm { border-top: 0; flex-wrap: nowrap; }
+.edd-rij-vorm .edd-veld { flex: 1 1 auto; min-width: 0; }
+.edd-tekstvak { min-height: 96px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--tekst-mini); resize: vertical; }
+.edd-veldrij { display: grid; gap: 4px; }
+.edd-veldrij > span { font-size: var(--tekst-mini); color: var(--muted); font-weight: 600; }
+.edd-vink { display: flex; align-items: center; gap: var(--ruimte-2); }
+.edd-vorm { display: grid; gap: var(--ruimte-3); }
+.edd-verborgen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.edd-melding { margin: 0; padding: 8px 12px; border-radius: var(--straal-s); background: var(--surface); border: 1px solid var(--line); }
+.edd-melding.is-goed { background: var(--ok-zacht); border-color: transparent; color: var(--ok); }
+.edd-melding.is-fout { background: var(--fout-zacht); border-color: transparent; color: var(--fout); }
+.edd-melding ul, ul.edd-melding { margin: 0; padding-inline-start: 18px; }
+.edd-uitslag { border-top: 0; padding: 8px 12px; border-radius: var(--straal-s); background: var(--surface); }
+.edd-uitslag.is-vrij { background: var(--ok-zacht); }
+.edd-uitslag.is-vrij strong { color: var(--ok); }
+.edd-uitslag.is-bezet strong, .edd-uitslag.is-gereserveerd strong { color: var(--fout); }
+
+/* Панель · paneel */
+.edd-paneel { max-width: none; gap: var(--ruimte-3); }
+.edd-tabs { display: flex; gap: 4px; padding: 3px; border-radius: var(--straal-m); background: var(--surface); overflow-x: auto; scrollbar-width: none; }
+.edd-tab { flex: 1 0 auto; min-height: 30px; padding: 4px 10px; border: 0; border-radius: var(--straal-s); background: transparent; color: var(--muted); font-weight: 600; font-size: var(--tekst-mini); }
+.edd-tab.is-actief { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px var(--shadow); }
+
+.edd-verschil { display: grid; gap: var(--ruimte-2); }
+.edd-verschil-rij { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px var(--ruimte-2); align-items: start; padding: 8px 10px; border-radius: var(--straal-s); background: var(--surface); margin-top: 4px; }
+.edd-verschil-kop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.edd-verschil-was, .edd-verschil-wordt { display: grid; gap: 2px; min-width: 0; }
+.edd-verschil-was code { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--fout); }
+.edd-verschil-wordt code { color: var(--text); }
+.edd-verschil-rij small { color: var(--faint); font-size: 11px; }
+.edd-verschil-rij em { color: var(--faint); font-style: normal; }
+.edd-pijl { color: var(--muted); padding-top: 1px; }
+.edd-type { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; background: var(--surface2); color: var(--text); }
+.edd-soort { font-size: 11px; color: var(--muted); }
+.edd-verschil-rij.is-nieuw .edd-soort { color: var(--ok); }
+.edd-verschil-rij.is-weg .edd-soort { color: var(--fout); }
+.edd-verschil-rij.is-gewijzigd .edd-soort { color: var(--warn); }
+
+.edd-kaarten { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ruimte-2); }
+.edd-kaart { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--straal-s); border: 1px solid var(--line); background: var(--surface); border-inline-start: 3px solid var(--ok); }
+.edd-kaart.is-verwijderen { border-inline-start-color: var(--fout); }
+.edd-kaart-veld { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--ruimte-2); }
+.edd-kaart-veld small { color: var(--muted); font-size: 11px; }
+
+.edd-voorbeeld { margin: 0; max-height: 200px; overflow: auto; padding: 8px 10px; border-radius: var(--straal-s); background: var(--surface); font-size: 11px; line-height: 1.5; white-space: pre; }
+
+.edd-aanbieders { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.edd-aanbieder { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--straal-s); background: var(--bg); text-align: start; font-size: var(--tekst-mini); }
+.edd-aanbieder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edd-aanbieder.is-actief { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+
+@media (max-width: 700px) {
+  .edd-blok { border-radius: var(--straal-m); padding: var(--ruimte-3); }
+  .edd-aanbieders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edd-kaart-veld { grid-template-columns: minmax(0, 1fr) auto; }
+  .edd-kaart-veld small { grid-column: 1 / -1; }
+}
