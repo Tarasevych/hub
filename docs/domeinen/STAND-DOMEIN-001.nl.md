@@ -33,14 +33,23 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 
 | Deel | Bestanden | Stand |
 |---|---|---|
-| 2.1 IDNA 2008-kern | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | nog niet begonnen |
+| 2.1 IDNA 2008-kern | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | klaar, 81/81 controles geslaagd |
 | 2.2 Model van modi A/B/C | `shared/eigen-domeinen-model.ts`, test | nog niet begonnen |
 | 2.3 Toegangspoort | `tls-toestaan`, `mta-sts.txt`, `/__domein-kaart.js` in `server/` | nog niet begonnen |
 | 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | nog niet begonnen |
 | 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/start.ts` | nog niet begonnen |
 | 2.6 Uitrol | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | nog niet begonnen |
 
+### 4.1. Deel 2.1 — wat gedaan en gecontroleerd is
+
+- Module `shared/domein-idna.ts`: normalisatie NFC, kleine letters, ideografische punten, eigen Punycode-omzetter in twee richtingen (RFC 3492), weigering `DOMEIN_GEMENGD_SCHRIFT` met posities van verdachte tekens, verbod op `tarasevych.com`, EAI-e-mailadres met SMTPUTF8-vlag.
+- Gecontroleerd: `node scripts/eenheidstests.mjs domein-001-idna.test.ts` — 81/81. Referentie is de ingebouwde Node-functie `url.domainToASCII`.
+- Gecontroleerd: `node scripts/klant-servergrens-controle.mjs` — in orde; aparte strikte typecontrole van de module — zonder fouten.
+- Grens: de volledige UTS #46-tabellen zijn niet ingebouwd. Alleen letters, tekens, cijfers en koppelteken mogen, dus de module is strenger dan UTS #46.
+- Onnauwkeurigheid in het plan: paragraaf 8.2 noemt voor «пошта» de waarde `xn--80a1acny`. Juist is `xn--80a1acn3a`, en de test controleert precies die waarde.
+- De module is nog nergens aangesloten. `shared/app-domein.ts` en `backend/mail-afzender-bronnen.ts` zijn nog niet gewijzigd.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: stand gecontroleerd, standdocument aangemaakt.
-- Volgende stap: deel 2.1, kern `shared/domein-idna.ts` met eenheidstest.
+- Gebleven: deel 2.1 is af en staat op GitHub.
+- Volgende stap: deel 2.2, model van modi A/B/C `shared/eigen-domeinen-model.ts` met kant-en-klare padsets `uk`/`nl` en een zuivere functie die een adres herkent.

@@ -33,14 +33,23 @@
 
 | Частина | Файли | Стан |
 |---|---|---|
-| 2.1 Ядро IDNA 2008 | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | ще не почато |
+| 2.1 Ядро IDNA 2008 | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | готово, 81/81 перевірок пройдено |
 | 2.2 Модель режимів А/Б/В | `shared/eigen-domeinen-model.ts`, тест | ще не почато |
 | 2.3 Вхідний поріг | `tls-toestaan`, `mta-sts.txt`, `/__domein-kaart.js` у `server/` | ще не почато |
 | 2.4 Маршрутизація в клієнті | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | ще не почато |
 | 2.5 Карта доменів із `LISTEN/NOTIFY` | `server/start.ts` | ще не почато |
 | 2.6 Розгортання | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | ще не почато |
 
+### 4.1. Частина 2.1 — що зроблено й перевірено
+
+- Модуль `shared/domein-idna.ts`: нормалізація NFC, малі літери, ідеографічні крапки, власний перетворювач Punycode в обидва боки (RFC 3492), відмова `DOMEIN_GEMENGD_SCHRIFT` з позиціями підозрілих знаків, заборона `tarasevych.com`, поштова адреса EAI з ознакою SMTPUTF8.
+- Перевірено: `node scripts/eenheidstests.mjs domein-001-idna.test.ts` — 81/81. Еталоном слугує вбудований у Node `url.domainToASCII`.
+- Перевірено: `node scripts/klant-servergrens-controle.mjs` — гаразд; окрема перевірка типів модуля в суворому режимі — без помилок.
+- Межа: повні таблиці UTS #46 не вбудовано. Дозволено лише літери, знаки, цифри й дефіс, тож модуль суворіший за UTS #46.
+- Неточність плану: у розділі 8.2 плану написано, що «пошта» дає `xn--80a1acny`. Насправді правильне значення `xn--80a1acn3a`, і тест перевіряє саме його.
+- Модуль ще ніде не підключено. `shared/app-domein.ts` і `backend/mail-afzender-bronnen.ts` поки не змінено.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: стан перевірено, документ стану створено.
-- Наступний крок: частина 2.1, ядро `shared/domein-idna.ts` з модульним тестом.
+- Зупинились: частину 2.1 завершено й надіслано на GitHub.
+- Наступний крок: частина 2.2, модель режимів А/Б/В `shared/eigen-domeinen-model.ts` з готовими наборами шляхів `uk`/`nl` і чистою функцією розпізнавання адреси.
