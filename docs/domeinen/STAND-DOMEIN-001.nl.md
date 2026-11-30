@@ -105,16 +105,25 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 
 | Deel | Bestanden | Stand |
 |---|---|---|
-| 3.1 Zuivere aanmeldkern: PKCE, ondertekende cookie `__Host-tsv_domein_pkce`, eenmalig kaartje, cookie `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts` | nog niet begonnen |
+| 3.1 Zuivere aanmeldkern: PKCE, ondertekende cookie `__Host-tsv_domein_pkce`, eenmalig kaartje, cookie `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | klaar, 43/43 |
 | 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/api-platform-tokens.ts` of `backend/index.ts`, `server/start.ts` | nog niet begonnen |
 | 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | nog niet begonnen |
 | 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | clientcode `src/` | nog niet begonnen |
 
 - Plan verbeterd: in paragraaf 3 en 8.2 van beide planbestanden staat het label «пошта» nu juist als `xn--80a1acn3a`.
 
+### 4A.1. Deel 3.1 — wat gedaan en gecontroleerd is
+
+- `backend/eigen-domein-aanmelden.ts`, alleen zuivere functies zonder database. PKCE volgens RFC 7636 (S256), `code_verifier` 32 bytes, `state` 16 bytes.
+- Cookie `__Host-tsv_domein_pkce` (10 min, `HttpOnly; Secure; SameSite=Lax; Path=/`, zonder `Domain`) bevat het pakket `v1.<inhoud>.<handtekening>` met HMAC-SHA-256. De sleutel komt uit `EIGEN_DOMEIN_PKCE_SLEUTEL_V1` of wordt afgeleid van de bestaande `TOTP_ENCRYPTION_KEY_V1`; zonder sleutel geen aanmelding op een eigen domein. Er staan geen sleutels in de repository.
+- Cookie `__Secure-tsv_eigen_sessie`: in modus A met `Domain=<basis in Punycode>`, in modus B en C zonder `Domain`. `Domain=tarasevych.com` is onmogelijk.
+- Het terugkeerpad na aanmelding is alleen een relatief pad op dezelfde host (geen `//`, geen `/api/`).
+- Controle van een ingewisseld kaartje: host, `state`, `SHA256(code_verifier) = code_challenge`, hash van `User-Agent`; alle vergelijkingen in constante tijd.
+- Gecontroleerd: `domein-001-aanmelden.test.ts` — 43/43, waaronder de referentiewaarde uit RFC 7636, bijlage B. Bouwwachters, `tsc -p tsconfig.server.json` en `orch controleer` — in orde.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: mijlpaal 2 is af, behalve de Caddy-inrichting. Mijlpaal 3 is begonnen: plan verbeterd (8.2), delen 3.1–3.4 beschreven. Alles staat op GitHub.
-- Volgende stap: deel 3.1 — zuivere kern `backend/eigen-domein-aanmelden.ts` met een eenheidstest.
+- Gebleven: deel 3.1 (zuivere aanmeldkern) is af en staat op GitHub.
+- Volgende stap: deel 3.2 — uitgifte van het kaartje op `id.tarasevych.com` (`POST /api/owner/domeinen/aanmelden/kaartje`), inwisselen op het eigen domein (`start`, `wissel`, `status`, `uit`), sessie in `owner_service_sessions_v1` met dezelfde `grantId`, aansluiting in `server/start.ts` samen met het pad 404/421 voor eigen domeinen.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.

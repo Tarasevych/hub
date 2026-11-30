@@ -105,16 +105,25 @@
 
 | Частина | Файли | Стан |
 |---|---|---|
-| 3.1 Чисте ядро входу: PKCE, підписаний реп'яшок `__Host-tsv_domein_pkce`, одноразовий квиток, реп'яшок `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts` | ще не почато |
+| 3.1 Чисте ядро входу: PKCE, підписаний реп'яшок `__Host-tsv_domein_pkce`, одноразовий квиток, реп'яшок `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | готово, 43/43 |
 | 3.2 Квиток на `id.tarasevych.com`, обмін на власному домені, сеанс зі спільним `grantId`, шлях 404/421 у `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/api-platform-tokens.ts` або `backend/index.ts`, `server/start.ts` | ще не почато |
 | 3.3 Прямий ключ доступу для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | ще не почато |
 | 3.4 Підтвердження входу на `id.tarasevych.com/toegang?domein_overdracht=…` | клієнтський код `src/` | ще не почато |
 
 - Виправлено план: у розділах 3 і 8.2 обох файлів плану мітку «пошта» тепер записано правильно — `xn--80a1acn3a`.
 
+### 4А.1. Частина 3.1 — що зроблено й перевірено
+
+- `backend/eigen-domein-aanmelden.ts`, лише чисті функції без бази. PKCE за RFC 7636 (S256), `code_verifier` 32 байти, `state` 16 байтів.
+- Реп'яшок `__Host-tsv_domein_pkce` (10 хв, `HttpOnly; Secure; SameSite=Lax; Path=/`, без `Domain`) містить пакунок `v1.<вміст>.<підпис>` з HMAC-SHA-256. Ключ підпису береться з `EIGEN_DOMEIN_PKCE_SLEUTEL_V1` або виводиться з наявного `TOTP_ENCRYPTION_KEY_V1`; без ключа вхід на власному домені недоступний. Ключів у сховищі коду немає.
+- Реп'яшок `__Secure-tsv_eigen_sessie`: у режимі А з `Domain=<основа в Punycode>`, у режимах Б і В без `Domain`. `Domain=tarasevych.com` неможливий.
+- Шлях повернення після входу — лише відносний шлях на тому самому хості (не `//`, не `/api/`).
+- Перевірка погашеного квитка: хост, `state`, `SHA256(code_verifier) = code_challenge`, хеш `User-Agent`; усі порівняння в сталому часі.
+- Перевірено: `domein-001-aanmelden.test.ts` — 43/43, зокрема еталонне значення з RFC 7636, додаток B. Сторожі складання, `tsc -p tsconfig.server.json` і `orch controleer` — гаразд.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: Віха 2 готова, крім налаштування Caddy. Почато Віху 3: виправлено план (8.2), описано частини 3.1–3.4. Усе надіслано на GitHub.
-- Наступний крок: частина 3.1 — чисте ядро `backend/eigen-domein-aanmelden.ts` з модульним випробуванням.
+- Зупинились: частину 3.1 (чисте ядро входу) завершено й надіслано на GitHub.
+- Наступний крок: частина 3.2 — видача квитка на `id.tarasevych.com` (`POST /api/owner/domeinen/aanmelden/kaartje`), обмін на власному домені (`start`, `wissel`, `status`, `uit`), сеанс у `owner_service_sessions_v1` з тим самим `grantId`, підключення в `server/start.ts` разом зі шляхом 404/421 для власних доменів.
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.
