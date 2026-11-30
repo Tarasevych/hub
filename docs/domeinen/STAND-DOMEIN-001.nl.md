@@ -36,7 +36,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | 2.1 IDNA 2008-kern | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | klaar, 81/81 controles geslaagd |
 | 2.2 Model van modi A/B/C | `shared/eigen-domeinen-model.ts`, `tests/eenheid/domein-001-model.test.ts` | klaar, 38/38 controles geslaagd |
 | 2.3 Toegangspoort | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | klaar achter de vlag, 38/38 controles geslaagd |
-| 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | nog niet begonnen |
+| 2.4 Routering in de client | `public/canonical-service.js`, `index.html`, `public/__domein-kaart.js`, `server/platform/onbekend-pad.ts`, `tests/eenheid/domein-001-canoniek.test.ts` | klaar, 33/33 controles geslaagd |
 | 2.5 Domeinkaart met `LISTEN/NOTIFY` | `server/platform/eigen-domein-lader.ts`, `server/start.ts`, `tests/eenheid/domein-001-lader.test.ts` | klaar achter de vlag, 18/18 controles geslaagd (ook op een echte database) |
 | 2.6 Uitrol | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | nog niet begonnen |
 
@@ -83,7 +83,17 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - `beveiliging-schakelaars.test.ts` — 77/78. De enige mislukking: in de tijdelijke database ontbreekt de rol `mijnruimte_app`. Dat ligt aan de testomgeving, niet aan de code.
 - Niet gecontroleerd: rij-isolatie onder de rol `mijnruimte_app` (een superuser omzeilt die) en PostgreSQL 18.
 
+### 4.6. Deel 2.4 — wat gedaan en gecontroleerd is
+
+- `index.html`: vóór `canonical-service.js` staat nu `<script src="./__domein-kaart.js"></script>`. Het bestand `public/__domein-kaart.js` bevat alleen `/* standaard */`, dus in de bundel en op `*.tarasevych.com` is de kaart leeg.
+- `public/canonical-service.js`: als `window.__TSV_DOMEIN_KAART__` bestaat en de host in de kaart staat, bepaalt `resolve()` dienst en tabblad met de kaart (`resolveEigen`, dezelfde regels als `herkenAdres`), geeft `eigenDomein: true` en `production: false` terug, en volgt er geen doorverwijzing. Zonder kaart loopt de code langs de oude weg.
+- `server/platform/onbekend-pad.ts`: de nieuwe functie `onbekendEigenDomeinPad` geeft een echte 404 voor onbekende adressen op een eigen domein, met dezelfde regels. Zolang eigen domeinen tot mijlpaal 3 een 421 krijgen, wordt ze nog nergens aangeroepen.
+- Gecontroleerd: `domein-001-canoniek.test.ts` — 33/33. De test vergelijkt de browserbeslissing, `herkenAdres` en de server-404 voor de modi A en B en de set `nl`. Ook controleert hij dat het systeemdomein zonder kaart hetzelfde gedrag houdt.
+- Gecontroleerd: 111 bestaande eenheidstests die `canonical-service.js`, `index.html` of `onbekend-pad.ts` lezen, zijn zonder database hier en op de vorige commit gedraaid. Er zijn geen nieuwe mislukkingen. Verschillen zitten alleen in willekeurige tijdelijke paden en in meer controles waar de map `dist` al bestaat. De mislukking in `ui-audit-g` (punt 8c) bestond al.
+- Gecontroleerd: alle stappen van `npm run build` een voor een (bewakers, `vite build`, `huis-maquette`, `tech-bundels-controle`, `bouw-extensie`, `build:server`) — zonder fouten.
+- Kosten voor de productiesite na installatie: één klein extra verzoek `/__domein-kaart.js` in de kop van de pagina, met een uur cache.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 2.1, 2.2, 2.3 en 2.5 zijn af en staan op GitHub.
-- Volgende stap: deel 2.4. `<script src="./__domein-kaart.js"></script>` moet in `index.html` vóór `canonical-service.js` komen, `public/canonical-service.js` moet `window.__TSV_DOMEIN_KAART__` leren lezen (dezelfde regels als `herkenAdres`) en `server/platform/onbekend-pad.ts` moet de kaart aan de `vm` doorgeven. Zonder kaart moet het gedrag precies blijven zoals nu.
+- Gebleven: delen 2.1–2.5 zijn af en staan op GitHub.
+- Volgende stap: deel 2.6, uitrol. In `deploy/installeer-app.sh` moet een herhaalbare subopdracht `eigen-domeinen-inrichten` komen (blok `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` en routes `:80`/`:443` voor eigen domeinen), en `deploy/mijn-ruimte-domein-controle.service` met `.timer` moeten worden aangemaakt, met `RestrictSUIDSGID=no`.

@@ -14,9 +14,10 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { SITE_TERUG_PAD } from '../../shared/ai-verbinding';
+import { herkenAdres, type DomeinKaart } from '../../shared/eigen-domeinen-model'; /* DOMEIN-001 Віха 2, частина 2.4 */
 
 type Ontleed = { onbekend?: boolean; service?: string };
-type Uitvoering = { resolve: (loc: { hostname: string; pathname: string; search: string }) => Ontleed };
+type Uitvoering = { resolve: (loc: { hostname: string; pathname: string; search: string }) => Ontleed; tabs?: Record<string, string[]>; tabSlug?: (id: string) => string };
 
 let bewaard: { bestand: string; stempel: number; gecontroleerd: number; uitvoering: Uitvoering | null } | null = null;
 
@@ -62,5 +63,24 @@ export function onbekendAppPad(root: string, host: string, url: URL): boolean {
     const r = uitvoering.resolve({ hostname, pathname: url.pathname, search: url.search });
     if (r?.onbekend !== true) return false;
     return !OSOBLYVI(String(r.service || ''), url.pathname);
+  } catch { return false; }
+}
+
+/**
+ * DOMEIN-001 (Віха 2, частина 2.4): те саме рішення для власного домену. Карта приходить зі сховища в пам'яті
+ * (server/platform/eigen-domein-poort.ts → kaartVoor), перелік вкладок і нідерландські синоніми — з того самого
+ * canonical-service.js. Без карти або за будь-якої вади — `false` (без 404). Поки власні домени отримують 421 до Віхи 3,
+ * ця функція ще ніде не викликається.
+ * nl: dezelfde beslissing voor een eigen domein; zonder kaart of bij een fout `false`. Nog nergens aangeroepen tot mijlpaal 3.
+ */
+export function onbekendEigenDomeinPad(root: string, kaart: DomeinKaart | null, host: string, url: URL): boolean {
+  if (!kaart) return false;
+  const uitvoering = laad(root);
+  if (!uitvoering?.tabs || typeof uitvoering.tabSlug !== 'function') return false;
+  try {
+    const synoniemen: Record<string, string> = {};
+    for (const lijst of Object.values(uitvoering.tabs)) for (const id of lijst) { const slug = uitvoering.tabSlug(id); if (slug && slug !== id) synoniemen[slug] = id; }
+    const r = herkenAdres(kaart, host, url.pathname, synoniemen, uitvoering.tabs);
+    return r.soort === 'dienst' && r.onbekend && !OSOBLYVI(r.dienst, url.pathname);
   } catch { return false; }
 }

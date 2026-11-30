@@ -36,7 +36,7 @@
 | 2.1 Ядро IDNA 2008 | `shared/domein-idna.ts`, `tests/eenheid/domein-001-idna.test.ts` | готово, 81/81 перевірок пройдено |
 | 2.2 Модель режимів А/Б/В | `shared/eigen-domeinen-model.ts`, `tests/eenheid/domein-001-model.test.ts` | готово, 38/38 перевірок пройдено |
 | 2.3 Вхідний поріг | `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-poort.test.ts` | готово за прапорцем, 38/38 перевірок пройдено |
-| 2.4 Маршрутизація в клієнті | `public/canonical-service.js`, `index.html`, `server/platform/onbekend-pad.ts` | ще не почато |
+| 2.4 Маршрутизація в клієнті | `public/canonical-service.js`, `index.html`, `public/__domein-kaart.js`, `server/platform/onbekend-pad.ts`, `tests/eenheid/domein-001-canoniek.test.ts` | готово, 33/33 перевірок пройдено |
 | 2.5 Карта доменів із `LISTEN/NOTIFY` | `server/platform/eigen-domein-lader.ts`, `server/start.ts`, `tests/eenheid/domein-001-lader.test.ts` | готово за прапорцем, 18/18 перевірок пройдено (зокрема на справжній базі) |
 | 2.6 Розгортання | `deploy/installeer-app.sh`, `deploy/mijn-ruimte-domein-controle.service` + `.timer` | ще не почато |
 
@@ -83,7 +83,17 @@
 - `beveiliging-schakelaars.test.ts` — 77/78. Єдина невдача: у тимчасовій базі немає ролі `mijnruimte_app`. Це вада середовища перевірки, а не коду.
 - Не перевірено: ізоляція рядків під роллю `mijnruimte_app` (суперкористувач її обходить) і PostgreSQL 18.
 
+### 4.6. Частина 2.4 — що зроблено й перевірено
+
+- `index.html`: перед `canonical-service.js` додано `<script src="./__domein-kaart.js"></script>`. Файл `public/__domein-kaart.js` містить лише `/* standaard */`, тож і в складанні, і на `*.tarasevych.com` карта порожня.
+- `public/canonical-service.js`: якщо є `window.__TSV_DOMEIN_KAART__` і хост є в карті, `resolve()` визначає службу й вкладку за картою (`resolveEigen`, ті самі правила, що в `herkenAdres`), повертає `eigenDomein: true`, `production: false`, і перенаправлень не буває. Без карти код іде старим шляхом.
+- `server/platform/onbekend-pad.ts`: нова функція `onbekendEigenDomeinPad` дає справжню відповідь 404 для невідомих адрес власного домену за тими самими правилами. Поки власні домени до Віхи 3 отримують 421, її ще ніде не викликано.
+- Перевірено: `domein-001-canoniek.test.ts` — 33/33. Тест звіряє рішення оглядача, `herkenAdres` і серверну 404 для режимів А і Б та набору `nl`. Також він перевіряє, що без карти системний домен поводиться як раніше.
+- Перевірено: 111 наявних модульних випробувань, які читають `canonical-service.js`, `index.html` або `onbekend-pad.ts`, прогнано без бази тут і на попередній фіксації змін. Нових невдач немає. Відмінності лише у випадкових тимчасових шляхах і в більшій кількості перевірок там, де вже є тека `dist`. Невдача `ui-audit-g` (пункт 8c) була й раніше.
+- Перевірено: усі кроки `npm run build` по черзі (сторожі, `vite build`, `huis-maquette`, `tech-bundels-controle`, `bouw-extensie`, `build:server`) — без помилок.
+- Ціна для робочого сайту після встановлення: один маленький додатковий запит `/__domein-kaart.js` у шапці сторінки, з кешем на годину.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: частини 2.1, 2.2, 2.3 і 2.5 завершено й надіслано на GitHub.
-- Наступний крок: частина 2.4. Треба підключити `<script src="./__domein-kaart.js"></script>` в `index.html` перед `canonical-service.js` і навчити `public/canonical-service.js` читати `window.__TSV_DOMEIN_KAART__` (ті самі правила, що в `herkenAdres`), а `server/platform/onbekend-pad.ts` — передавати карту у `vm`. Без карти поведінка має лишитися точно такою, як зараз.
+- Зупинились: частини 2.1–2.5 завершено й надіслано на GitHub.
+- Наступний крок: частина 2.6, розгортання. Треба додати в `deploy/installeer-app.sh` повторостійку підкоманду `eigen-domeinen-inrichten` (блок `on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }` і маршрути `:80`/`:443` для власних доменів), а також створити `deploy/mijn-ruimte-domein-controle.service` і `.timer` з `RestrictSUIDSGID=no`.

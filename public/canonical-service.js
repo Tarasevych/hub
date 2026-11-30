@@ -17,9 +17,30 @@
   const aliasTab=idForTab;
   const safeTab=(service,value)=>{const v=idForTab(value);return tabs[service]?.includes(v)?v:defaults[service]||defaults.hub;};
   const pathParts=pathname=>String(pathname||'/').split('/').filter(Boolean).map(value=>decodeURIComponent(value));
+  // DOMEIN-001 (Віха 2, частина 2.4): карта власного домену з /__domein-kaart.js. Без карти (системний домен) усе як раніше.
+  // Правила ті самі, що в shared/eigen-domeinen-model.ts → herkenAdres; тест domein-001-canoniek звіряє обидва.
+  // nl: kaart van een eigen domein; zonder kaart blijft alles gelijk. Zelfde regels als herkenAdres (test domein-001-canoniek).
+  const domeinKaart=(()=>{try{const k=window.__TSV_DOMEIN_KAART__;return k&&k.versie===1&&k.hosts&&typeof k.hosts==='object'?k:null}catch{return null}})();
+  const normSeg=v=>{let x=String(v||'');try{x=decodeURIComponent(x)}catch{}return x.normalize('NFC').trim().toLowerCase()};
+  const resolveEigen=(host,pathname)=>{
+    if(!domeinKaart||!Object.prototype.hasOwnProperty.call(domeinKaart.hosts,host))return null;
+    let doel=domeinKaart.hosts[host];const delen=String(pathname||'/').split('/').filter(Boolean);
+    if(domeinKaart.modus==='B'&&host===domeinKaart.basisAscii&&doel.dienst==='hub'&&delen.length){const d=domeinKaart.padNaarDienst[normSeg(delen[0])];if(d){doel={dienst:d,vasteTab:'',doelPadCode:''};delen.shift()}}
+    const dienst=doel.dienst;
+    if(dienst==='gedeeld_map')return{dienst,service:'cloud',tab:'shared',woord:'',onbekend:false};
+    if(dienst==='vitrine')return{dienst,service:'hub',tab:'',woord:'',onbekend:false};
+    const service=isService(dienst)?dienst:'hub';
+    if(doel.vasteTab)return{dienst,service,tab:doel.vasteTab,woord:'',onbekend:false};
+    const woord=delen.length?normSeg(delen[0]):'';
+    const eigenTab=woord?((domeinKaart.padNaarTab[dienst]||{})[woord]):undefined;
+    const tab=woord?(eigenTab!==undefined?eigenTab:idForTab(woord)):'';
+    return{dienst,service,tab,woord,onbekend:Boolean(woord)&&!(tabs[service]||[]).includes(tab)};
+  };
   const resolve=(loc=location)=>{
     const host=String(loc.hostname||'').toLowerCase();
     const productionService=serviceForHostname(host);
+    const eigen=productionService?null:resolveEigen(host,loc.pathname||'/');
+    if(eigen){const q=new URLSearchParams(loc.search||''),el=['uk','nl'].includes(q.get('lang')||'')?q.get('lang'):'';return{service:eigen.service,tab:safeTab(eigen.service,eigen.tab),lang:el,explicitLang:el,host,path:loc.pathname||'/',pathTab:eigen.woord,production:false,eigenDomein:true,onbekend:eigen.onbekend}}
     const query=new URLSearchParams(loc.search||'');
     const parts=pathParts(loc.pathname||'/');
     let service='hub',pathTab='';
@@ -90,5 +111,5 @@
     const zonderPauze=(a,nu)=>{if(a.soort==='interval'){if(a.van===a.tot)return{donker:false,volgende:middernacht(nu)};const g=[];for(const d of[-1,0,1,2])g.push({t:opUur(nu,a.van,d),donker:true},{t:opUur(nu,a.tot,d),donker:false});g.sort((x,y)=>x.t-y.t);let donker=false,volgende=middernacht(nu);for(const x of g){if(x.t<=nu)donker=x.donker;else{volgende=x.t;break}}return{donker,volgende}}const lat=a.lat??50.8,lon=a.lon??4.4,d=new Date(nu),v=zon(d,lat,lon);if(v==='nacht')return{donker:true,volgende:middernacht(nu)};if(v==='dag')return{donker:false,volgende:middernacht(nu)};if(nu<v.op)return{donker:true,volgende:v.op};if(nu<v.onder)return{donker:false,volgende:v.onder};const m=zon(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),lat,lon);return{donker:true,volgende:typeof m==='object'?m.op:middernacht(nu)}};
     const isModus=v=>v==='light'||v==='dark'||v==='device'||v==='auto',isPalet=v=>v==='grifel'||v==='puur'||v==='violet'||v==='kleur'||v==='maquette'||v==='klassiek-wit'||v==='klassiek-zwart';
     return(o)=>{const t=o.theme;let modus,palet;if(t==='plum-dark'||t==='plum-light'||t==='plum'){modus=t==='plum-dark'?'dark':'light';palet='violet'}else{modus=isModus(t)?t:'device';palet=isPalet(o.palet)?o.palet:'kleur'}if(palet==='violet'&&o.violetToegestaan===false)palet='grifel';if(palet==='klassiek-wit')return{donker:false,palet,presentatie:'light',volgende:null,gepauzeerd:false};if(palet==='klassiek-zwart')return{donker:true,palet,presentatie:'dark',volgende:null,gepauzeerd:false};let donker=false,volgende=null,gepauzeerd=false;if(modus==='dark')donker=true;else if(modus==='device')donker=Boolean(o.apparaatDonker);else if(modus==='auto'){const a=normaalAuto(o.auto);if(a.pauzeTot&&a.pauzeModus&&o.nu<a.pauzeTot){donker=a.pauzeModus==='dark';volgende=a.pauzeTot;gepauzeerd=true}else{const r=zonderPauze(a,o.nu);donker=r.donker;volgende=r.volgende}}return{donker,palet,presentatie:palet==='violet'?(donker?'plum-dark':'plum-light'):(donker?'dark':'light'),volgende,gepauzeerd}}})();
-  window.__TSV_CANONICAL_SERVICE__={serviceIds,publicServiceIds,domains,defaults,tabs,isService,serviceForHostname,safeTab,resolve,canonicalUrl,replaceLegacy,thema,idForTab,tabSlug};
+  window.__TSV_CANONICAL_SERVICE__={serviceIds,publicServiceIds,domains,defaults,tabs,isService,serviceForHostname,safeTab,resolve,canonicalUrl,replaceLegacy,thema,idForTab,tabSlug,domeinKaart,resolveEigen};
 })();
