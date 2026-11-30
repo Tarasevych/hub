@@ -5,6 +5,8 @@ import { rateLimit } from '../server/platform/beveiliging';
 import { DnsFout, type DnsAanbieder, type DnsFetch, type DnsRecord } from './dns-aanbieders/poort';
 import { DesecAanbieder } from './dns-aanbieders/desec';
 import { CloudflareAanbieder } from './dns-aanbieders/cloudflare';
+import { HetznerAanbieder } from './dns-aanbieders/hetzner';
+import { DigitaloceanAanbieder } from './dns-aanbieders/digitalocean';
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
 import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
 import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
@@ -22,8 +24,8 @@ export const geenKoppelingen: AanbiederFabriek = async (d) => {
 export type KoppelingRij = { id: string; aanbieder: string; openbareConfig: Record<string, unknown>; geheimEnvelop: string; ingetrokken: boolean };
 export type KoppelingDeps = { lees: (d: DomeinRij) => Promise<KoppelingRij | null>; ontzegel: (d: DomeinRij, k: KoppelingRij) => Promise<string>; fetcher?: DnsFetch };
 
-/** Перехідники, що вже є: deSEC і Cloudflare; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
-export const ADAPTERS_KLAAR = ['desec', 'cloudflare'] as const;
+/** Перехідники, що вже є: deSEC, Cloudflare, Hetzner, DigitalOcean; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
+export const ADAPTERS_KLAAR = ['desec', 'cloudflare', 'hetzner', 'digitalocean'] as const;
 
 /**
  * Перехідник за з'єднувачем домену. Ключ розпечатується лише конвертом `dek1.` особистого ключа даних (закрите сховище — 423)
@@ -39,6 +41,8 @@ export function koppelingFabriek(deps: KoppelingDeps): AanbiederFabriek {
     let token = geheim;
     try { const j = JSON.parse(geheim) as { token?: unknown }; if (j && typeof j.token === 'string') token = j.token; } catch { /* gewone tekst */ }
     if (k.aanbieder === 'desec') return new DesecAanbieder(token, deps.fetcher);
+    if (k.aanbieder === 'hetzner') return new HetznerAanbieder(token, deps.fetcher);
+    if (k.aanbieder === 'digitalocean') return new DigitaloceanAanbieder(token, deps.fetcher);
     const zoneId = typeof k.openbareConfig.zoneId === 'string' ? k.openbareConfig.zoneId : null;
     return new CloudflareAanbieder(token, zoneId, deps.fetcher);
   };

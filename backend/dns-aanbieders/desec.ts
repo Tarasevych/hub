@@ -39,7 +39,7 @@ export function naarDesecWaarde(r: DnsRecord): string {
 }
 
 /** Plan → RRset-wijzigingen: voor elke geraakte pair de volledige nieuwe set. */
-export function rrsetWijzigingen(huidig: readonly DnsRecord[], plan: DnsWijzigingPlan, zone: string): RRset[] {
+export function rrsetWijzigingen(huidig: readonly DnsRecord[], plan: DnsWijzigingPlan, zone: string, minTtl = DESEC_MIN_TTL): RRset[] {
   const sleutel = (r: DnsRecord) => `${r.naam}|${r.type}`;
   const weg = new Set(plan.verwijderen.map((r) => `${sleutel(r)}|${naarDesecWaarde(r)}`));
   const geraakt = new Set([...plan.toevoegen, ...plan.verwijderen].map(sleutel));
@@ -58,7 +58,7 @@ export function rrsetWijzigingen(huidig: readonly DnsRecord[], plan: DnsWijzigin
     if (!s.records.includes(w)) s.records.push(w);
     s.ttl = Math.max(s.ttl, r.ttl);
   }
-  return [...sets.values()].map((s) => ({ subname: relatief(s.naam, zone), type: s.type, ttl: Math.max(DESEC_MIN_TTL, s.ttl || DESEC_MIN_TTL), records: s.records.sort() }));
+  return [...sets.values()].map((s) => ({ subname: relatief(s.naam, zone), type: s.type, ttl: Math.max(minTtl, s.ttl || minTtl), records: s.records.sort() }));
 }
 
 export class DesecAanbieder implements DnsAanbieder {
