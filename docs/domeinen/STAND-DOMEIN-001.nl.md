@@ -305,7 +305,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 ## 5. Waar we gebleven zijn / Volgende stap
 
 - Gebleven: mijlpaal 3 is af (3.1–3.6); van mijlpaal 4 staan 4.1, 4.2, 4.3a–c, 4.4–4.7 (adapters voor alle 10 aanbieders) en 4.8 (koppelingsroutes met sleutel in `dek1.`) op GitHub; volledige build en brede vergelijking — geen nieuwe fouten. Alles achter de vlag `eigen-domeinen-v1` (uit). Open besluit van de eigenaar: beeldmerken van TransIP, deSEC, NIC.UA, adm.tools — voorlopig alleen de naam.
-- Volgende stap: volledige `npm run build` en brede vergelijking van de tests met de basis; daarna mijlpaal 4, deel 4.9 — interface `src/domeinen/` voor DNS en koppeling (plan, kaarten, toepassen, momentopnamen) achter de uitgeschakelde vlag.
+- Volgende stap: mijlpaal 4, deel 4.9 — interface `src/domeinen/` voor DNS en koppeling (plan, kaarten, toepassen, momentopnamen) achter de uitgeschakelde vlag.
 - Open besluit voor mijlpaal 3: hoe de uitgifte van de `DEK` voor de envelop van een directe passkey op een eigen domein veilig te bevestigen (zie 4A.6); controle van het hele aanmelden in een echte browser op een testmachine.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.
