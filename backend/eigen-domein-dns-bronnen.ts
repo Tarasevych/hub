@@ -16,7 +16,7 @@ import { NicuaAanbieder, maakNicuaResolver, type NicuaResolver } from './dns-aan
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
 import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek, verzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
 import type { KoppelingBronnen } from './eigen-domein-dns-koppeling';
-import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
+import type { DnsBronnen, DomeinOverzicht, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
 
 const RUIMTES = ['prive', 'technisch'] as const;
 
@@ -91,6 +91,18 @@ export function pgDnsBronnen(fabriek: AanbiederFabriek = pgKoppelingFabriek()): 
       return null;
     },
     aanbieder: fabriek,
+    domeinen: async (userId) => {
+      const uit: DomeinOverzicht[] = [];
+      for (const ruimte of RUIMTES) {
+        const rijen = await inDomeinRuimte(userId, ruimte, async (q) => (await q(
+          `SELECT e.id::text, e.domein_ascii, e.domein_unicode, e.status, e.ruimte, k.aanbieder, k.etiket
+             FROM app.eigen_domeinen e
+             LEFT JOIN app.eigen_domein_dns_koppeling k ON k.id = e.dns_koppeling_id AND k.user_id = e.user_id AND k.ruimte = e.ruimte AND k.ingetrokken_op IS NULL
+            WHERE e.user_id = $1 AND e.ruimte = $2 ORDER BY e.domein_ascii LIMIT 100`, [userId, ruimte])).rows as Array<Record<string, string | null>>);
+        for (const r of rijen) if (r.ruimte === ruimte) uit.push({ id: String(r.id), domeinAscii: String(r.domein_ascii), domeinUnicode: String(r.domein_unicode || r.domein_ascii), status: String(r.status), ruimte, aanbieder: r.aanbieder ? String(r.aanbieder) : null, etiket: r.etiket ? String(r.etiket) : null });
+      }
+      return uit;
+    },
     momentopnameOpslaan: (d, bron, records, samenvatting) => inDomeinRuimte(d.userId, d.ruimte, async (q) => String((await q(
       'INSERT INTO app.eigen_domein_dns_momentopnamen (domein_id, user_id, ruimte, bron, records_json, samenvatting) VALUES ($1::uuid, $2, $3, $4, $5::jsonb, $6) RETURNING id::text AS id',
       [d.id, d.userId, d.ruimte, bron, JSON.stringify(records), samenvatting.slice(0, 240)])).rows[0]?.id || '')),

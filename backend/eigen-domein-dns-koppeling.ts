@@ -13,6 +13,7 @@
 //   • ні відповідь, ні журнал, ні повідомлення про помилку не містять ключа; у журналі — лише код постачальника й ASCII-ім'я домену;
 //   • новий з'єднувач відкликає попередній з'єднувач цього домену (один діючий на домен);
 //   • прапорець eigen-domeinen-v1 вимкнено — 404 ще до сильного підтвердження; на власному домені — 404 (міст ці шляхи не пропускає).
+import { GEHEIM_VELDEN, OPEN_VELDEN } from '../shared/dns-koppeling-velden';
 import { randomUUID } from 'node:crypto';
 import { DNS_AANBIEDERS, DnsFout, zoneAscii, type DnsAanbiederId, type DnsFetch } from './dns-aanbieders/poort';
 import { koppelingFabriek, type AanbiederFabriek, type KoppelingRij } from './eigen-domein-dns-bronnen';
@@ -26,17 +27,7 @@ export const KOPPELING_PADEN = {
 } as const;
 
 /** Поля секрету для кожного постачальника; «?» — необов'язкове. · Velden van het geheim per aanbieder. */
-export const GEHEIM_VELDEN: Readonly<Record<DnsAanbiederId, readonly string[]>> = {
-  cloudflare: ['token'], desec: ['token'], hetzner: ['token'], digitalocean: ['token'],
-  porkbun: ['apikey', 'secretapikey'], transip: ['login', 'privateKey'],
-  ovh: ['applicationKey', 'applicationSecret', 'consumerKey'], namecheap: ['apiUser', 'apiKey', 'userName?'],
-  admtools: ['authToken', 'domainId?'], nicua: [],
-};
-/** Відкриті (не секретні) налаштування. · Openbare instellingen. */
-export const OPEN_VELDEN: Readonly<Record<DnsAanbiederId, readonly string[]>> = {
-  cloudflare: ['zoneId?'], desec: [], hetzner: [], digitalocean: [], porkbun: [], transip: [],
-  ovh: ['eindpunt?'], namecheap: ['clientIp'], admtools: ['domainId?'], nicua: ['namen?'],
-};
+export { GEHEIM_VELDEN, OPEN_VELDEN };
 const MAX_VELD = 512;
 const MAX_PEM = 8192;
 

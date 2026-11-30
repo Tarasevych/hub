@@ -131,7 +131,7 @@ export async function main() {
     }) as unknown as Record<string, Array<(c: unknown) => Promise<{ status: number; error?: string }>>>;
     const roep = (pad: string, auth: unknown, body: unknown = { domeinId: DID, gewenst }) => routes[`POST ${pad}`]![0]!({ event: { auth }, body });
     const goed = { user: { id: 'u1', status: 'approved' }, service: 'hub', session: { scope: 'ecosystem' } };
-    check('routes: zes paden geregistreerd', Object.keys(routes).length === 6 && Object.values(DNS_PADEN).every((p) => routes[`POST ${p}`]));
+    check('routes: zeven paden geregistreerd (ook lijst, deel 4.9)', Object.keys(routes).length === 7 && Object.values(DNS_PADEN).every((p) => routes[`POST ${p}`]));
     check('route: sessie van een eigen domein → 404', (await roep(DNS_PADEN.plan, { ...goed, session: { scope: 'eigen_domein', eigenDomeinId: DID } })).status === 404);
     check('route: dienst mail → 403', (await roep(DNS_PADEN.plan, { ...goed, service: 'mail' })).status === 403);
     check('route: zonder sessie → 401', (await roep(DNS_PADEN.plan, { errorCode: 'OWNER_SESSION_INVALID' })).status === 401);

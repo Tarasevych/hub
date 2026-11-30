@@ -7,6 +7,7 @@
 //   POST /api/owner/domeinen/dns/bind            — файл зони: вивантажити або прочитати завантажений · zonebestand uit/in
 //   POST /api/owner/domeinen/dns/momentopnamen   — список знімків (щонайбільше 20, міграція 0347) · lijst momentopnamen
 //   POST /api/owner/domeinen/beschikbaarheid     — DNS + RDAP (backend/domein-rdap.ts) · beschikbaarheid
+//   POST /api/owner/domeinen/lijst               — власні домени людини з постачальником (частина 4.9) · eigen domeinen met aanbieder
 //
 // Правила · Regels:
 //   • прапорець eigen-domeinen-v1 вимкнено — 404 для всіх шляхів; vlag uit = 404;
@@ -27,12 +28,15 @@ export const DNS_PADEN = {
   bind: '/api/owner/domeinen/dns/bind',
   momentopnamen: '/api/owner/domeinen/dns/momentopnamen',
   beschikbaarheid: '/api/owner/domeinen/beschikbaarheid',
+  lijst: '/api/owner/domeinen/lijst',
 } as const;
 export const DNS_GRENZEN = { plan: [60, 600], schrijven: [10, 600], beschikbaarheid: [20, 600] } as const;
 export const MAX_GEWENSTE_RECORDS = 200;
 export const MAX_BIND_TEKST = 262144;
 
 export type DomeinRij = { id: string; userId: string; ruimte: 'prive' | 'technisch'; domeinAscii: string; status: string; dnsKoppelingId: string | null };
+/** Рядок переліку доменів для інтерфейсу, без секретів. · Rij voor de domeinlijst, zonder geheimen. */
+export type DomeinOverzicht = { id: string; domeinAscii: string; domeinUnicode: string; status: string; ruimte: 'prive' | 'technisch'; aanbieder: string | null; etiket: string | null };
 export type MomentopnameRij = { id: string; bron: string; samenvatting: string; aangemaaktOp: string; aantal: number };
 export type DnsBronnen = {
   vlagAan: () => Promise<boolean>;
@@ -46,6 +50,8 @@ export type DnsBronnen = {
   rateLimit: (sleutel: string, max: number, vensterSec: number) => Promise<{ ok: boolean; retryAfter?: number }>;
   audit: (userId: string, actie: string, uitslag: 'success' | 'denied' | 'failure', details: Record<string, unknown>) => Promise<void>;
   beschikbaarheid?: (domein: string) => Promise<RdapUitslag>;
+  /** Власні домени людини в обох просторах (частина 4.9). · Eigen domeinen in beide ruimtes. */
+  domeinen?: (userId: string) => Promise<DomeinOverzicht[]>;
 };
 export type DnsAntwoord = { status: number; data: Record<string, unknown> };
 const ok = (data: Record<string, unknown>): DnsAntwoord => ({ status: 200, data });
@@ -165,6 +171,11 @@ export function maakDnsDienst(b: DnsBronnen) {
       return ok({ records, overgeslagen, momentopnameId: id, plan: planUit(zone, plan, alleenKaarten(a)) });
     }),
     momentopnamen: metDomein('plan', async (_c, d) => ok({ momentopnamen: await b.momentopnamen(d) })),
+    lijst: async (c: Ctx): Promise<DnsAntwoord> => {
+      if (!(await b.vlagAan().catch(() => false))) return fout(404, 'NOT_FOUND');
+      const g = await grens(b, 'plan', c.userId); if (g) return g;
+      return veilig(async () => ok({ domeinen: b.domeinen ? await b.domeinen(c.userId) : [] }));
+    },
     beschikbaarheid: async (c: Ctx): Promise<DnsAntwoord> => {
       if (!(await b.vlagAan().catch(() => false))) return fout(404, 'NOT_FOUND');
       const g = await grens(b, 'beschikbaarheid', c.userId); if (g) return g;
@@ -212,5 +223,6 @@ export function eigenDomeinDnsRoutes(deps: DnsRouteDeps) {
     [`POST ${DNS_PADEN.bind}`]: route(false, (d) => d.bind),
     [`POST ${DNS_PADEN.momentopnamen}`]: route(false, (d) => d.momentopnamen),
     [`POST ${DNS_PADEN.beschikbaarheid}`]: route(false, (d) => d.beschikbaarheid),
+    [`POST ${DNS_PADEN.lijst}`]: route(false, (d) => d.lijst),
   };
 }

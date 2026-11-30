@@ -31,7 +31,7 @@ export const EIGEN_API_VERBODEN = new RegExp([
   '^/api/owner/identity/', '^/api/owner/session/(?:handoff|replace-tab)', '^/api/owner/(?:auth|aanmeld)(?:/|-|$)', '^/api/(?:aanmelden|aanmeld|auth|ecosystem/auth)/',
   '^/api/service-handoff/', '^/api/gast/', '^/api/owner/domeinen/aanmelden/kaartje$',
   // керування DNS і перевірка доменів — лише на системному домені · DNS-beheer en domeincontrole alleen op het systeemdomein
-  '^/api/owner/domeinen/(?:dns|beschikbaarheid)(?:/|$)',
+  '^/api/owner/domeinen/(?:dns|beschikbaarheid|lijst)(?:/|$)',
   // сполучники ШІ та агенти · AI-connectoren en agenten
   '^/api/mcp', '^/api/connector-v2/', '^/api/mcp-connector/', '^/api/owner/(?:mcp-connector|connector-v2|externe-mcp)/', '^/api/owner/agents/(?:pair|extensie|diagnostics|ontgrendeling)',
   // керування сервером, секрети, термінал, підміна користувача · serverbeheer, geheimen, terminal, impersonatie
