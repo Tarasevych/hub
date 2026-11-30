@@ -192,6 +192,7 @@
 | 4.2 Безкоштовна перевірка домену: DNS (`NS`/`SOA`), потім RDAP офіційного реєстру з IANA; `rdap.hostmaster.ua`, `.dp.ua`, дзеркальне резервування `.kyiv.ua`/`.kiev.ua`, `.укр` лише через DNS | `backend/domein-rdap.ts`, `tests/eenheid/domein-001-rdap-ua-ukr.test.ts` | готово, 26/26; ще не підключено до маршрутів |
 | 4.3а Межа знімків зони (міграція 0347), маршрути `dns/{plan,toepassen,herstel,bind,momentopnamen}` і `beschikbaarheid` з межами частоти й журналом | `migrations/0347_eigen_domein_dns_momentopnamen_grens.sql`, `backend/eigen-domein-dns.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/index.ts`, `backend/eigen-domein-brug.ts`, `shared/beheer-journaal.ts`, `tests/eenheid/domein-001-dns-routes.test.ts` | готово за прапорцем, 38/38 |
 | 4.3б Перехідники `desec` і `cloudflare`, ключі лише з конверта `dek1.` | `backend/dns-aanbieders/desec.ts`, `backend/dns-aanbieders/cloudflare.ts`, `backend/dns-aanbieders/http.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/eigen-domein-dns.ts`, `tests/eenheid/domein-001-dns-desec-cloudflare.test.ts` | готово за прапорцем, 46/46; справжніх звернень до постачальників не було |
+| 4.3в Знаки постачальників DNS у `src/merk/` | `scripts/merk-officieel-maken.mjs`, `src/merk/officieel/{namecheap,porkbun}.svg`, `src/merk/officieel/HERKOMST.json`, `src/merk/merk-officieel.ts`, `src/merk/officieel-sleutels.ts`, `src/merk/merk-galerij.ts`, `shared/dns-aanbieders-merk.ts`, `tests/eenheid/domein-001-dns-merk.test.ts` | 6 із 10 зі справжнім знаком, 30/30; 4 — відкрите рішення |
 
 ### 4Б.1. Частина 4.1 — єдиний порт DNS і ручний режим `BIND`
 
@@ -242,10 +243,20 @@
 - Перевірено: `domein-001-dns-desec-cloudflare.test.ts` — 46/46 на знеособлених формах відповідей із публічної документації (мережа — підставна функція): читання всіх типів, DKIM зі шматків, SRV, CAA, сторінки, чужий `next`, увесь конвеєр «знімок → запис → перевірка» для обох постачальників, вміст `PATCH` і `batch`, мінімальний TTL deSEC, проксі Cloudflare, коди помилок без ключа в повідомленні, бар'єр 0 євро для всіх звернень, фабрика з'єднувачів і закрите сховище. Також `domein-001-dns-routes` 38/38, `domein-001-dns-poort` 60/60.
 - Не перевірено: справжні облікові записи deSEC і Cloudflare (свідомо без звернень); створення з'єднувача й збереження ключа в `app.eigen_domein_dns_koppeling` (маршрут ще не зроблено).
 
+### 4Б.5. Частина 4.3в — знаки постачальників DNS
+- `shared/dns-aanbieders-merk.ts`: для кожного з 10 постачальників — назва, ключ знака й власний сайт. Знак показується лише через `<Merk>` з реєстру `src/merk/`, без намальованих форм.
+- Справжні знаки з відкритих пакетів: Cloudflare, Hetzner, OVH, DigitalOcean (уже були в `src/merk/officieel/`) і нові Namecheap та Porkbun (`simple-icons` 15.22.0, CC0-1.0) — через генератор `scripts/merk-officieel-maken.mjs`, з `sha256` у `HERKOMST.json`; решта 83 знаки не змінилися.
+- Галерея «Логотипи сервісів» отримала каталог «постачальники DNS» (`src/merk/merk-galerij.ts`), а Namecheap і Porkbun — людські назви.
+- Відкрите рішення: TransIP, deSEC, NIC.UA і adm.tools знака у відкритих пакетах не мають. На їхніх сайтах (запити лише на читання 30.11.2026) є лише: значок TransIP 32×32 PNG, текстовий знак adm.tools 960×216, `favicon.svg` deSEC; у NIC.UA SVG немає. Вибір справжнього файла (`--ua`, `soort: 'officiele-site'`) лишаю власникові: зараз для них `merk` порожній і показується лише назва, без плитки з літерами.
+- Від двох кроків плану свідомо відмовився, бо вони ламають чинні правила реєстру:
+  - синоніми `hetznerdns`, `ovhcloud` тощо в `MERK_ALIAS` — `merk-register.test.ts` дозволяє синонім лише для знака з `merk-tabel.ts`;
+  - вилучення `zoho` і `protonmail` з `merk-logos.ts` — ці ключі використовують каталоги пошти, календаря й сховищ (`mail-accounts-beheer`, `merk-galerij-volledig`), тож це окрема поштова частина плану.
+- Перевірено: `domein-001-dns-merk.test.ts` — 30/30. Також `merk-officieel` 45/45, `merk-een-register` 12/12, `merk-galerij-volledig` 9/9, `merk-register` 38/38, `merk-bron` 56/56, `merk-gebruiker` 13/13, `mail-accounts-beheer` 52/52. Повне `npm run build` — гаразд.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: Віха 3 завершена (3.1–3.6); з Віхи 4 надіслано 4.1 (порт DNS, бар'єр 0 євро, `BIND`), 4.2 (DNS + RDAP), 4.3а (межа знімків, маршрути DNS і `beschikbaarheid`) і 4.3б (перехідники `desec` і `cloudflare`). Усе за прапорцем `eigen-domeinen-v1` (вимкнено).
-- Наступний крок: Віха 4, частина 4.3в — знаки постачальників DNS у `src/merk/` (реєстр і офіційні знаки, без `zoho` і `protonmail` у `merk-logos.ts`); далі решта перехідників невеликими групами (`hetzner`, `digitalocean`, потім `porkbun`, `transip`, `ovh`, `namecheap`, `admtools`, `nicua`) і маршрут створення з'єднувача з ключем у `dek1.`.
+- Зупинились: Віха 3 завершена (3.1–3.6); з Віхи 4 надіслано 4.1, 4.2, 4.3а (межа знімків, маршрути DNS і `beschikbaarheid`), 4.3б (перехідники `desec` і `cloudflare`) і 4.3в (знаки постачальників DNS, 6 із 10). Усе за прапорцем `eigen-domeinen-v1` (вимкнено).
+- Наступний крок: Віха 4, частина 4.4 — перехідники `hetzner` і `digitalocean` на знеособлених формах відповідей; далі `porkbun` і `transip`, потім `ovh`, `namecheap`, `admtools`, `nicua`; маршрут створення з'єднувача з ключем у `dek1.`; рішення власника щодо знаків TransIP, deSEC, NIC.UA, adm.tools.
 - Відкрите рішення для Віхи 3: як безпечно підтвердити видачу `DEK` для конверта прямого ключа на власному домені (див. 4А.6); перевірка всього входу в справжньому браузері на тестовій машині.
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.

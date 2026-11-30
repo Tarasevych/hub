@@ -116,6 +116,10 @@ const KEUZE = [
   { sleutel: 'orange', pakket: 'simple-icons', icoon: 'siOrange' },
   { sleutel: 'cloudflare', pakket: '@iconify-json/logos', icoon: 'cloudflare-icon' },
   { sleutel: 'digitalocean', pakket: '@iconify-json/logos', icoon: 'digital-ocean-icon' },
+  // DOMEIN-001 (Віха 4, 30.11.2026): постачальники DNS — справжні знаки з того самого пакета CC0 (simple-icons 15.22.0).
+  // DNS-aanbieders: echte beeldmerken uit hetzelfde CC0-pakket. TransIP, deSEC, NIC.UA і adm.tools у відкритих пакетах немає — поки без знака (див. СТАН, 4Б.5).
+  { sleutel: 'namecheap', pakket: 'simple-icons', icoon: 'siNamecheap' },
+  { sleutel: 'porkbun', pakket: 'simple-icons', icoon: 'siPorkbun' },
   { sleutel: 'aws', pakket: '@iconify-json/logos', icoon: 'aws', opmerking: 'woordmerk met de «smile» van Amazon Web Services' },
 ];
 /** Merken zonder bestand in een open pakket (gecontroleerd: @iconify-json/logos 1.2.17, vscode-icons 1.2.92, skill-icons 1.2.4,

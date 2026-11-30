@@ -891,6 +891,25 @@
       "richtlijnen": "https://mullvad.net/press"
     },
     {
+      "sleutel": "namecheap",
+      "bestand": "namecheap.svg",
+      "soort": "pakket",
+      "pakket": "simple-icons",
+      "versie": "15.22.0",
+      "integriteit": "sha512-i/w5Ie4tENfGYbdCo2iJ+oies0vOFd8QXWHopKOUzudfLCvnmeheF2PpHp89Z2azpc+c2su3lMiWO/SpP+429A==",
+      "icoon": "namecheap",
+      "verzameling": "Simple Icons",
+      "auteur": "Simple Icons Collaborators",
+      "bronUrl": "https://www.namecheap.com",
+      "licentie": "CC0-1.0",
+      "licentieUrl": "https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md",
+      "merkkleur": "#DE3723",
+      "mime": "image/svg+xml",
+      "bytes": 692,
+      "sha256": "56f19a5b27dd43d4ddd708cd6405e629321c4b9231b3fd689c7de08f40f7da8d",
+      "ondergrond": "vrij"
+    },
+    {
       "sleutel": "node",
       "bestand": "node.svg",
       "soort": "pakket",
@@ -1073,6 +1092,26 @@
       "sha256": "4a7e4189692fc1ff78cbbab844b16b6b5d4411e5c3c805d494fa8ee258acaca9",
       "ondergrond": "licht",
       "opmerking": "woordmerk"
+    },
+    {
+      "sleutel": "porkbun",
+      "bestand": "porkbun.svg",
+      "soort": "pakket",
+      "pakket": "simple-icons",
+      "versie": "15.22.0",
+      "integriteit": "sha512-i/w5Ie4tENfGYbdCo2iJ+oies0vOFd8QXWHopKOUzudfLCvnmeheF2PpHp89Z2azpc+c2su3lMiWO/SpP+429A==",
+      "icoon": "porkbun",
+      "verzameling": "Simple Icons",
+      "auteur": "Simple Icons Collaborators",
+      "bronUrl": "https://porkbun.design",
+      "licentie": "CC0-1.0",
+      "licentieUrl": "https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md",
+      "merkkleur": "#EF7878",
+      "mime": "image/svg+xml",
+      "bytes": 1425,
+      "sha256": "cb6c73933600abde7586e3914ada6d33835cfcede0b4e04b317da4ceb3946d7d",
+      "ondergrond": "vrij",
+      "richtlijnen": "https://porkbun.design/guidelines.html"
     },
     {
       "sleutel": "protonvpn",
