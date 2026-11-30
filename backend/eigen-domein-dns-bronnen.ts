@@ -2,9 +2,11 @@
 // DOMEIN-001, mijlpaal 4, deel 4.3 — echte bronnen voor de DNS-routes: database (FORCE RLS per mens en ruimte), frequentiegrens, journaal.
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
-import { DnsFout, type DnsAanbieder, type DnsRecord } from './dns-aanbieders/poort';
+import { DnsFout, type DnsAanbieder, type DnsFetch, type DnsRecord } from './dns-aanbieders/poort';
+import { DesecAanbieder } from './dns-aanbieders/desec';
+import { CloudflareAanbieder } from './dns-aanbieders/cloudflare';
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
-import { inDomeinRuimte } from './eigen-domeinen-sleutelkluis';
+import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
 import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
 
 const RUIMTES = ['prive', 'technisch'] as const;
@@ -16,7 +18,42 @@ export const geenKoppelingen: AanbiederFabriek = async (d) => {
   return null;
 };
 
-export function pgDnsBronnen(fabriek: AanbiederFabriek = geenKoppelingen): DnsBronnen {
+/** Рядок з'єднувача без секрету. · Koppelingsrij zonder geheim in klare tekst. */
+export type KoppelingRij = { id: string; aanbieder: string; openbareConfig: Record<string, unknown>; geheimEnvelop: string; ingetrokken: boolean };
+export type KoppelingDeps = { lees: (d: DomeinRij) => Promise<KoppelingRij | null>; ontzegel: (d: DomeinRij, k: KoppelingRij) => Promise<string>; fetcher?: DnsFetch };
+
+/** Перехідники, що вже є: deSEC і Cloudflare; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
+export const ADAPTERS_KLAAR = ['desec', 'cloudflare'] as const;
+
+/**
+ * Перехідник за з'єднувачем домену. Ключ розпечатується лише конвертом `dek1.` особистого ключа даних (закрите сховище — 423)
+ * і живе тільки в пам'яті на час одного запиту. · Sleutel alleen uit `dek1.`, alleen in geheugen voor één verzoek.
+ */
+export function koppelingFabriek(deps: KoppelingDeps): AanbiederFabriek {
+  return async (d) => {
+    if (!d.dnsKoppelingId) return null;
+    const k = await deps.lees(d);
+    if (!k || k.ingetrokken) throw new DnsFout('DNS_KOPPELING_INGETROKKEN', 409);
+    if (!(ADAPTERS_KLAAR as readonly string[]).includes(k.aanbieder)) throw new DnsFout('DNS_AANBIEDER_NIET_BESCHIKBAAR', 501);
+    const geheim = await deps.ontzegel(d, k);
+    let token = geheim;
+    try { const j = JSON.parse(geheim) as { token?: unknown }; if (j && typeof j.token === 'string') token = j.token; } catch { /* gewone tekst */ }
+    if (k.aanbieder === 'desec') return new DesecAanbieder(token, deps.fetcher);
+    const zoneId = typeof k.openbareConfig.zoneId === 'string' ? k.openbareConfig.zoneId : null;
+    return new CloudflareAanbieder(token, zoneId, deps.fetcher);
+  };
+}
+
+export const pgKoppelingFabriek = (): AanbiederFabriek => koppelingFabriek({
+  lees: (d) => inDomeinRuimte(d.userId, d.ruimte, async (q) => {
+    const r = (await q('SELECT id::text, aanbieder, openbare_config, geheim_envelop, ingetrokken_op IS NOT NULL AS ingetrokken FROM app.eigen_domein_dns_koppeling WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3',
+      [d.dnsKoppelingId, d.userId, d.ruimte])).rows[0] as Record<string, unknown> | undefined;
+    return r ? { id: String(r.id), aanbieder: String(r.aanbieder), openbareConfig: (r.openbare_config || {}) as Record<string, unknown>, geheimEnvelop: String(r.geheim_envelop), ingetrokken: r.ingetrokken === true } : null;
+  }),
+  ontzegel: (d, k) => ontzegelAlleenMetDek({ userId: d.userId, ruimte: d.ruimte }, k.geheimEnvelop, domeinDnsKoppelingAad(d.userId, d.ruimte, k.id)),
+});
+
+export function pgDnsBronnen(fabriek: AanbiederFabriek = pgKoppelingFabriek()): DnsBronnen {
   return {
     vlagAan: eigenDomeinenVlagAan,
     domein: async (userId, id) => {

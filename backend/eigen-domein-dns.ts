@@ -92,7 +92,8 @@ async function veilig(run: () => Promise<DnsAntwoord>): Promise<DnsAntwoord> {
   catch (e) {
     if (e instanceof DnsFout) return fout(e.status, e.code);
     const code = String((e as { code?: string })?.code || '');
-    if (/^(SLEUTELKLUIS_UIT|SLEUTEL_GESLOTEN|ENVELOP_ONGELDIG)/.test(code)) return fout(423, code);
+    // Сховище ключів вимкнене (409) або закрите (423), конверт пошкоджений — чесний код без подробиць.
+    if (/^(SLEUTELKLUIS_|ENVELOP_)/.test(code)) return fout(code === 'SLEUTELKLUIS_UIT' ? 409 : 423, code);
     console.error('[eigen-domein-dns]', (e as Error)?.message);
     return fout(500, 'DNS_FOUT');
   }
