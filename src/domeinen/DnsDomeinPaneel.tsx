@@ -153,10 +153,12 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
     setBezig(true);
     try { setPlan(await c.plan(domein.id, gelezen.records)); } catch (e) { setFout(foutTekst(e, t)); } finally { setBezig(false); }
   };
+  // Після «Застосувати» таблиця поточних записів читає зону заново. · Na «Toepassen» leest de tabel de zone opnieuw.
+  const [versie, setVersie] = useState(0);
   const pasToe = async () => {
     if (!plan) return;
     setBezig(true);
-    try { const u = await c.toepassen(domein.id, gelezen.records, plan.samenvatting); setUitslag(u); setPlan(u.plan); setBevestig(false); onGewijzigd(); }
+    try { const u = await c.toepassen(domein.id, gelezen.records, plan.samenvatting); setUitslag(u); setPlan(u.plan); setBevestig(false); setVersie((v) => v + 1); onGewijzigd(); }
     catch (e) { const nieuw = planUitFout(e); if (nieuw) setPlan(nieuw); setFout(foutTekst(e, t)); setBevestig(false); }
     finally { setBezig(false); }
   };
@@ -179,7 +181,7 @@ function ZoneTab({ lang, t, c, domein, onGewijzigd, variabelen = GEEN_VARIABELEN
           ]} tip={t('Інші записи вашої зони не чіпаються: змінюються лише пари «ім’я + тип» зі списку.', 'Andere records in uw zone blijven: alleen paren «naam + type» uit de lijst wijzigen.')} />
         </InfoTip>
       </header>
-      <DnsRecords t={t} c={c} domein={domein} onBewerk={(regel) => { voeg(regel); lichtOp('edd-gewenst'); }} />
+      <DnsRecords t={t} c={c} domein={domein} versie={versie} onBewerk={(regel) => { voeg(regel); lichtOp('edd-gewenst'); }} />
       <Gereed domein={domein} variabelen={variabelen} t={t} onVoeg={voeg} />
       <label className='edd-verborgen' htmlFor='edd-gewenst'>{t('Бажані записи', 'Gewenste records')}</label>
       <textarea id='edd-gewenst' className='edd-veld edd-tekstvak' rows={5} spellCheck={false} value={tekst} onChange={(e) => setTekst(e.target.value)}

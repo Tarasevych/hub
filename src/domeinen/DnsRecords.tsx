@@ -13,7 +13,7 @@ type T = (uk: string, nl: string) => string;
 type Rij = ReturnType<typeof zoneTekstLezen>[number];
 type Kolom = 'ttl' | 'prioriteit';
 
-export default function DnsRecords({ t, c, domein, onBewerk }: { t: T; c: DnsClient; domein: DomeinUi; onBewerk: (regel: string) => void }) {
+export default function DnsRecords({ t, c, domein, onBewerk, versie = 0 }: { t: T; c: DnsClient; domein: DomeinUi; onBewerk: (regel: string) => void; /** Зміна — перечитати зону. · Wijziging — zone opnieuw lezen. */ versie?: number }) {
   const [rijen, setRijen] = useState<Rij[] | null>(null);
   const [fout, setFout] = useState('');
   const [zoek, setZoek] = useState('');
@@ -28,7 +28,7 @@ export default function DnsRecords({ t, c, domein, onBewerk }: { t: T; c: DnsCli
     setFout(''); setRijen(null);
     try { setRijen(zoneTekstLezen((await c.bindUit(domein.id)).tekst, zone)); } catch (e) { setFout(foutTekst(e, t)); setRijen([]); }
   }, [c, domein.id, zone, t]);
-  useEffect(() => { void laad(); }, [laad]);
+  useEffect(() => { void laad(); }, [laad, versie]);
   const types = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of rijen ?? []) m.set(r.type, (m.get(r.type) ?? 0) + 1);
