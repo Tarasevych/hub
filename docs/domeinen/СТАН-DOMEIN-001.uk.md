@@ -106,7 +106,7 @@
 | Частина | Файли | Стан |
 |---|---|---|
 | 3.1 Чисте ядро входу: PKCE, підписаний реп'яшок `__Host-tsv_domein_pkce`, одноразовий квиток, реп'яшок `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | готово, 43/43 |
-| 3.2 Квиток на `id.tarasevych.com`, обмін на власному домені, сеанс зі спільним `grantId`, шлях 404/421 у `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/api-platform-tokens.ts` або `backend/index.ts`, `server/start.ts` | ще не почато |
+| 3.2 Квиток на `id.tarasevych.com`, обмін на власному домені, сеанс зі спільним `grantId`, шлях 404/421 у `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | готово за прапорцем, 48/48 |
 | 3.3 Прямий ключ доступу для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | ще не почато |
 | 3.4 Підтвердження входу на `id.tarasevych.com/toegang?domein_overdracht=…` | клієнтський код `src/` | ще не почато |
 
@@ -121,9 +121,21 @@
 - Перевірка погашеного квитка: хост, `state`, `SHA256(code_verifier) = code_challenge`, хеш `User-Agent`; усі порівняння в сталому часі.
 - Перевірено: `domein-001-aanmelden.test.ts` — 43/43, зокрема еталонне значення з RFC 7636, додаток B. Сторожі складання, `tsc -p tsconfig.server.json` і `orch controleer` — гаразд.
 
+### 4А.2. Частина 3.2 — що зроблено й перевірено
+
+- `POST /api/owner/domeinen/aanmelden/kaartje` (лише сеанс служби `identity`, тобто `id.tarasevych.com`, лише схвалений обліковий запис, лише за ввімкненого прапорця): квиток видається тільки власникові активного домену з підтвердженим TXT і тільки для хоста з карти цього домену. У базі зберігається лише SHA-256 квитка, строк дії 60 с, не більше 10 квитків за хвилину на людину. Відповідь: адреса `https://<власний-домен>/api/owner/domeinen/aanmelden/wissel?kaartje=…&state=…`.
+- Агент ШІ не може просити квиток: шлях `/api/owner/domeinen/aanmelden/` додано до `AGENT_VERBODEN` у `backend/agent-namens.ts`.
+- На власному домені (`server/start.ts`, лише за ввімкненого прапорця і лише для хоста з карти): `GET …/start` — PKCE і перенаправлення 303 на `id.tarasevych.com/toegang`; `GET …/wissel` — атомарне погашення квитка (`UPDATE … WHERE gebruikt_op IS NULL AND verloopt_op > now() RETURNING`), перевірка PKCE, `state`, хоста, `User-Agent`, власника домену, стану облікового запису й «Вийти всюди»; `GET …/status`; `POST …/uit` лише з `Origin` того самого хоста. Обмеження частоти запитів — той самий механізм, що й для `/api/` системного домену.
+- Сеанс записується в `owner_service_sessions_v1` з `scope = 'eigen_domein'` і тим самим `grantId`. Через це `grantsIntrekkenMetSessie` («Вийти» з забуттям оглядача) і підвищення `revocationEpoch` («Вийти всюди») закривають і сеанс на власному домені. Сеанс власного домену не діє на `*.tarasevych.com`, бо `ownerRequireAnchor` приймає лише `scope = 'ecosystem'`.
+- Шлях 404/421: на власному домені решта `/api/` дає 404 JSON `EIGEN_DOMEIN_PAD_ONBEKEND`; невідомий шлях застосунку дає 404 через `onbekendEigenDomeinPad`; відомі шляхи застосунку поки дають 421; прапорець вимкнено — усе як раніше (421).
+- Коди журналу `owner.domein.aanmelden.kaartje`, `.gewisseld`, `.geweigerd`, `.afgemeld` з назвами uk/nl, категорія «Способи входу та доступ» (`shared/beheer-journaal.ts`).
+- Перевірено: `domein-001-aanmelden-wissel.test.ts` — 48/48 на тимчасовій базі PostgreSQL 17.12 (36/36 без бази). Серед перевірок: підкинутий квиток в іншому оглядачі (захист від примусового входу), повторне й одночасне погашення (рівно одне вдале), квиток старший за 60 с, чужий власник, «Вийти всюди», вихід через спільний `grantId` на справжній базі, справжній HTTP-сервер для 303/404/421.
+- Перевірено: 57 наявних випробувань, які читають змінені файли. Ті, що не проходять, так само не проходять і на `019c3db1` (до Віхи 3); поява нових вад не виявлена. Сторожі складання, `tsc`, `npm run build:server` і `orch controleer` — гаразд.
+- Не зроблено в цій частині: застосунок на власному домені ще не віддається (відомі шляхи — 421), тож після входу сторінка повернення поки показує 421. Сторінка підтвердження на `id.tarasevych.com/toegang?domein_overdracht=…` — частина 3.4.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: частину 3.1 (чисте ядро входу) завершено й надіслано на GitHub.
-- Наступний крок: частина 3.2 — видача квитка на `id.tarasevych.com` (`POST /api/owner/domeinen/aanmelden/kaartje`), обмін на власному домені (`start`, `wissel`, `status`, `uit`), сеанс у `owner_service_sessions_v1` з тим самим `grantId`, підключення в `server/start.ts` разом зі шляхом 404/421 для власних доменів.
+- Зупинились: частини 3.1 і 3.2 завершено й надіслано на GitHub.
+- Наступний крок: частина 3.3 — прямий ключ доступу WebAuthn для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` (`backend/eigen-domein-sleutel.ts`, з повторним використанням `deploy/goedkeuring/webauthn-kern.mjs` і `passkeyAanmeldOmslagOpslaan`).
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.

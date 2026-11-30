@@ -69,9 +69,9 @@ export function onbekendAppPad(root: string, host: string, url: URL): boolean {
 /**
  * DOMEIN-001 (Віха 2, частина 2.4): те саме рішення для власного домену. Карта приходить зі сховища в пам'яті
  * (server/platform/eigen-domein-poort.ts → kaartVoor), перелік вкладок і нідерландські синоніми — з того самого
- * canonical-service.js. Без карти або за будь-якої вади — `false` (без 404). Поки власні домени отримують 421 до Віхи 3,
- * ця функція ще ніде не викликається.
- * nl: dezelfde beslissing voor een eigen domein; zonder kaart of bij een fout `false`. Nog nergens aangeroepen tot mijlpaal 3.
+ * canonical-service.js. Без карти або за будь-якої вади — `false` (без 404). Відомі шляхи власного домену поки отримують 421;
+ * з Віхи 3 (частина 3.2) її викликає server/start.ts для невідомих шляхів власного домену.
+ * nl: dezelfde beslissing voor een eigen domein; zonder kaart of bij een fout `false`. Sinds mijlpaal 3 (deel 3.2) aangeroepen door server/start.ts.
  */
 export function onbekendEigenDomeinPad(root: string, kaart: DomeinKaart | null, host: string, url: URL): boolean {
   if (!kaart) return false;

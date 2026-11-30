@@ -46,6 +46,7 @@ export const AGENT_VERBODEN: readonly RegExp[] = Object.freeze([
   /^[A-Z]+ \/api\/owner\/identity\/admin\//,            // rollen van anderen
   /^[A-Z]+ \/api\/owner\/identity\/codewoord(\/|$)/,    // codewoord instellen/wijzigen
   /^[A-Z]+ \/api\/owner\/access\//,                     // aanmeldmethoden, passkeys, TOTP, herstelcodes, rollen, beleid
+  /^[A-Z]+ \/api\/owner\/domeinen\/aanmelden\//,      // DOMEIN-001: aanmelden op een eigen domein (sessie-uitgifte)
   /^[A-Z]+ \/api\/owner\/admin\/(users|roles|access|access-requests)(\/|$)/, // SEC-002 aanv-gat-a-01: ook besluiten over toegangsverzoeken
   /^[A-Z]+ \/api\/owner\/agent-namens\//,               // namens-sessies zelf
   /^[A-Z]+ \/api\/owner\/uitrol\/voorbereiders(\/|$)/,  // wie updates mag voorbereiden (grants)

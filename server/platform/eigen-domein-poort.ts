@@ -73,6 +73,14 @@ export class EigenDomeinRegister {
     const item = this.zoek(host);
     return item && item.soort === 'mta-sts' ? this.mtaSts.get(item.basisAscii) ?? null : null;
   }
+  /** Віха 3: контекст хоста служби для входу на власному домені. · Mijlpaal 3: hostcontext voor aanmelden. */
+  contextVoor(host: string): { host: string; domeinId: string; userId: string; basisAscii: string; modus: DomeinKaart['modus'] } | null {
+    const h = canoniekDomein(String(host || '').split(':')[0]);
+    if (!h.ok) return null;
+    const item = this.hosts.get(h.ascii);
+    const kaart = item && item.soort === 'dienst' ? this.kaarten.get(item.basisAscii) : undefined;
+    return item && kaart ? { host: h.ascii, domeinId: item.domeinId, userId: item.userId, basisAscii: item.basisAscii, modus: kaart.modus } : null;
+  }
   get aantalHosts(): number { return this.hosts.size; }
 }
 

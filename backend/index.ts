@@ -33,6 +33,7 @@ import { meldingenLade, meldingenVanLade, ruimteVoorNieuweMelding, sfeerVoorNieu
 import { meldingenInLade } from '../shared/meldingen-ruimte'
 import { auditControle, auditToevoegen, auditVoorWeergave, auditVerwijderen, ipHash as auditIpHash, zetAuditContextBron } from '../server/platform/audit';
 import { createHash, createHmac, createPublicKey, randomBytes, verify } from 'node:crypto';
+import {createEigenDomeinAanmeldenRoutes} from './eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3 */
 import {API_COOKIE_PATH, COOKIE_DOMAIN as OWNER_COOKIE_DOMAIN, COOKIE_SCOPE as OWNER_COOKIE_SCOPE, ECOSYSTEM_COOKIE, REDIRECT_COOKIE} from './deployment-identiteit';
 import {googleClientSecret,resolveGoogleContour} from './google-contour';
 import {MAIL_JOB_TYPES,MAIL_PROVIDER_SCOPES,decryptMailToken,encryptMailToken,mailGoogleAuthorizationUrl,mailGoogleStateParts,mailGoogleStateValue,mailJobIdempotencyKey,mailPlatformPolicySelfTest,mailProviderReadiness,type MailJobRecord,type MailTokenEnvelope} from './mail-platform';
@@ -881,6 +882,8 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...sleutelkluisRoutes({ requireSession: ownerRequireSession as never, sterkeStapOp: sterkeStapOpVereist as never, stapOpEenmalig: (a, actie) => metStapOpEenmalig(a as never, sterkeStapOpGeldig, actie) }),
   ...toegangRoutes({ requireSession: ownerRequireSession as never, sterkeStapOp: sterkeStapOpVereist as never }),
   ...toegangscodeRoutes({ requireSession: ownerRequireSession as never, sterkeStapOp: sterkeStapOpVereist as never, gastcodesVoor: (id) => aanmeldVlagAan(id, 'gastcodes-iedereen') }), /* IDENTITEIT-015: коди доступу й для схвалених інших (прапорець) */
+  /* DOMEIN-001 Віха 3, частина 3.2: квиток входу на власному домені (лише id.tarasevych.com, прапорець eigen-domeinen-v1). */
+  ...createEigenDomeinAanmeldenRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,body:ownerBody}),
   ...createApiPlatformRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,audit:ownerAudit,body:ownerBody,leesScopesVlagAan:async(u)=>(await flagsBerekenen(u as never,['api-platform-lees-v1']))[0]?.value===true}),
   ...createApiPlatformVaultRoutes({requireSession:ownerRequireSession,respond:ownerResponse,fail:error,audit:ownerAudit,body:ownerBody}),
   ...geheimenRoutes({ requireSession: ownerRequireSession as never }),

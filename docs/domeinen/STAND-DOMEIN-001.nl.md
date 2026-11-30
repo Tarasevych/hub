@@ -106,7 +106,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | Deel | Bestanden | Stand |
 |---|---|---|
 | 3.1 Zuivere aanmeldkern: PKCE, ondertekende cookie `__Host-tsv_domein_pkce`, eenmalig kaartje, cookie `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | klaar, 43/43 |
-| 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/api-platform-tokens.ts` of `backend/index.ts`, `server/start.ts` | nog niet begonnen |
+| 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | klaar achter de vlag, 48/48 |
 | 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | nog niet begonnen |
 | 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | clientcode `src/` | nog niet begonnen |
 
@@ -121,9 +121,21 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Controle van een ingewisseld kaartje: host, `state`, `SHA256(code_verifier) = code_challenge`, hash van `User-Agent`; alle vergelijkingen in constante tijd.
 - Gecontroleerd: `domein-001-aanmelden.test.ts` — 43/43, waaronder de referentiewaarde uit RFC 7636, bijlage B. Bouwwachters, `tsc -p tsconfig.server.json` en `orch controleer` — in orde.
 
+### 4A.2. Deel 3.2 — wat gedaan en gecontroleerd is
+
+- `POST /api/owner/domeinen/aanmelden/kaartje` (alleen een sessie van de dienst `identity`, dus `id.tarasevych.com`, alleen een goedgekeurd account, alleen met de vlag aan): een kaartje gaat alleen naar de eigenaar van een actief domein met bevestigde TXT en alleen voor een host uit de kaart van dat domein. De database bewaart alleen de SHA-256 van het kaartje, geldig 60 s, hooguit 10 kaartjes per minuut per persoon. Antwoord: het adres `https://<eigen-domein>/api/owner/domeinen/aanmelden/wissel?kaartje=…&state=…`.
+- Een AI-agent kan geen kaartje vragen: het pad `/api/owner/domeinen/aanmelden/` staat nu in `AGENT_VERBODEN` in `backend/agent-namens.ts`.
+- Op het eigen domein (`server/start.ts`, alleen met de vlag aan en alleen voor een host uit de kaart): `GET …/start` — PKCE en doorsturing 303 naar `id.tarasevych.com/toegang`; `GET …/wissel` — atomisch inwisselen (`UPDATE … WHERE gebruikt_op IS NULL AND verloopt_op > now() RETURNING`), controle van PKCE, `state`, host, `User-Agent`, eigenaar van het domein, accountstatus en «overal afmelden»; `GET …/status`; `POST …/uit` alleen met de `Origin` van dezelfde host. Snelheidsbegrenzing — hetzelfde mechanisme als voor `/api/` op het systeemdomein.
+- De sessie komt in `owner_service_sessions_v1` met `scope = 'eigen_domein'` en dezelfde `grantId`. Daardoor sluiten `grantsIntrekkenMetSessie` («afmelden» met browser vergeten) en een hogere `revocationEpoch` («overal afmelden») ook de sessie op het eigen domein. Een sessie van het eigen domein geldt niet op `*.tarasevych.com`, want `ownerRequireAnchor` aanvaardt alleen `scope = 'ecosystem'`.
+- Pad 404/421: op het eigen domein geeft de rest van `/api/` 404 JSON `EIGEN_DOMEIN_PAD_ONBEKEND`; een onbekend app-pad geeft 404 via `onbekendEigenDomeinPad`; bekende app-paden geven voorlopig 421; vlag uit — alles als vroeger (421).
+- Logboekcodes `owner.domein.aanmelden.kaartje`, `.gewisseld`, `.geweigerd`, `.afgemeld` met uk/nl-namen, categorie «Aanmeldmethoden en toegang» (`shared/beheer-journaal.ts`).
+- Gecontroleerd: `domein-001-aanmelden-wissel.test.ts` — 48/48 op een tijdelijke PostgreSQL 17.12-database (36/36 zonder database). Onder meer: een ondergeschoven kaartje in een andere browser (login-CSRF), herhaald en gelijktijdig inwisselen (precies één slaagt), kaartje ouder dan 60 s, vreemde eigenaar, «overal afmelden», afmelden via dezelfde `grantId` op een echte database, een echte HTTP-server voor 303/404/421.
+- Gecontroleerd: 57 bestaande tests die de gewijzigde bestanden lezen. Wat faalt, faalt evengoed op `019c3db1` (vóór mijlpaal 3); geen nieuwe fouten gevonden. Bouwwachters, `tsc`, `npm run build:server` en `orch controleer` — in orde.
+- Niet gedaan in dit deel: de app wordt op het eigen domein nog niet geleverd (bekende paden — 421), dus na aanmelding toont de terugkeerpagina voorlopig 421. De bevestigingspagina op `id.tarasevych.com/toegang?domein_overdracht=…` is deel 3.4.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: deel 3.1 (zuivere aanmeldkern) is af en staat op GitHub.
-- Volgende stap: deel 3.2 — uitgifte van het kaartje op `id.tarasevych.com` (`POST /api/owner/domeinen/aanmelden/kaartje`), inwisselen op het eigen domein (`start`, `wissel`, `status`, `uit`), sessie in `owner_service_sessions_v1` met dezelfde `grantId`, aansluiting in `server/start.ts` samen met het pad 404/421 voor eigen domeinen.
+- Gebleven: delen 3.1 en 3.2 zijn af en staan op GitHub.
+- Volgende stap: deel 3.3 — directe WebAuthn-passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` (`backend/eigen-domein-sleutel.ts`, met hergebruik van `deploy/goedkeuring/webauthn-kern.mjs` en `passkeyAanmeldOmslagOpslaan`).
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.

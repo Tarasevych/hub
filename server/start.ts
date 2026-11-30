@@ -48,9 +48,10 @@ import { isCanoniekPad, type LambdaEvent, type RouterResponse } from './platform
 import { schakelaarsVerversen } from './platform/schakelaars';
 import { procesVangnetInstellen } from './platform/proces-vangnet';
 import { statischDoel } from './platform/statisch-pad'; /* SEC-002 http-rand-04 */
-import { onbekendAppPad } from './platform/onbekend-pad'; /* SITE-001 пункт 15: справжня 404 */
+import { onbekendAppPad, onbekendEigenDomeinPad } from './platform/onbekend-pad'; /* SITE-001 пункт 15: справжня 404; DOMEIN-001 Віха 3 */
 import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet, eigenDomeinAntwoord, standaardKaartAntwoord, tlsToestaanBeslissing } from './platform/eigen-domein-poort'; /* DOMEIN-001 Віха 2 */
 import { startEigenDomeinLader } from './platform/eigen-domein-lader'; /* DOMEIN-001 Віха 2, частина 2.5 */
+import { databaseAanmeldBronnen, eigenDomeinApiAntwoord } from '../backend/eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3, частина 3.2 */
 import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
@@ -606,6 +607,21 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
     const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
     if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
+    // DOMEIN-001 (Віха 3, частина 3.2): вхід на власному домені (/api/owner/domeinen/aanmelden/*), решта /api/ — 404 JSON;
+    // невідомий шлях застосунку — 404; відомі шляхи — 421, доки застосунок не віддається на власному домені.
+    // nl: aanmelden op een eigen domein; overige /api/ — 404; onbekend app-pad — 404; bekende paden — 421 tot de app hier draait.
+    const eigenCtx = eigenDomeinenVlagAan ? eigenDomeinRegister.contextVoor(host) : null;
+    if (eigenCtx) {
+      if (url.pathname.startsWith('/api/')) {
+        if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
+        const methode = String(req.method || 'GET').toUpperCase();
+        const afwijzing = await rateLimitAfwijzingDetail(methode, url.pathname, clientIp(req));
+        if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+        const a = await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, databaseAanmeldBronnen());
+        return send(res, a.status, a.headers, methode === 'HEAD' ? '' : a.body);
+      }
+      if (onbekendEigenDomeinPad(DIST_DIR, eigenDomeinRegister.kaartVoor(host), host, url)) return sendText(res, 404, 'Niet gevonden');
+    }
     return sendText(res, LOCAL_HOSTS.has(host) ? 404 : 421, 'Onbekende host');
   }
   // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
