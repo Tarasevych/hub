@@ -1,5 +1,6 @@
 {
   "schema": 1,
+<<<<<<< HEAD
   "taakId": "IDENTITEIT-015",
   "agent": "claude",
   "agentPlatform": "Claude Code",
@@ -287,17 +288,72 @@
       "tests/eenheid/identiteit-015-sleutels-gasten.test.ts",
       "tests/eenheid/identiteit-015-stille-uren.test.ts",
       "tests/eenheid/identiteit-015-vormgeving.test.ts"
+=======
+  "taakId": "THINQ-001",
+  "agent": "grok",
+  "agentPlatform": "Grok",
+  "model": { "id": "grok-build", "versie": null, "bron": "xai" },
+  "basisCommit": "30edd5e3081ed53d6490a37d2270f4ac6b33cd46",
+  "basisVersie": "20261105-061659",
+  "installatie": {
+    "versie": "20261105-061659",
+    "commit": "f3f3fabb2f3b5209b1ee8eba3078e403de831844",
+    "bron": "orchestratie/beleid.json — geinstalleerd.json у репозиторії немає"
+  },
+  "regelsVersie": "1.4.14",
+  "regelsHash": "568ee500104c2c628d9e26dc6941a61575f5543f3c1fe5a2f3fae4b0063ae3a3",
+  "tak": "feature/thinq-001-20261130-151523",
+  "kanaal": "github",
+  "zonderGit": null,
+  "commits": ["f664fa1eb98e83e70cc8933ba81be1a0a24ac80b"],
+  "bestanden": {
+    "gewijzigd": [
+      "backend/huis-adapter-thuis-assistent.ts",
+      "backend/huis-vnext.ts",
+      "shared/huis-model.ts",
+      "shared/integraties-catalogus.ts",
+      "shared/integraties-register.ts",
+      "src/huis/ApparaatBediening.tsx",
+      "src/huis/huis-client.ts",
+      "src/huis/onderdelen/Integraties.tsx",
+      "src/huis/tekst.ts",
+      "tests/eenheid/integraties-catalogus-v2-20261029.test.ts",
+      "ORCH-OVERDRACHT.json"
+    ],
+    "toegevoegd": [
+      ".agents/skills/lg-thinq-integratie/SKILL.md",
+      ".agents/skills/lg-thinq-integratie/VAARDIGHEID.nl.md",
+      "backend/huis-adapter-thinq.ts",
+      "docs/thinq/TESTRESULTATEN.json",
+      "docs/thinq/ДОСЛІДЖЕННЯ.uk.md",
+      "docs/thinq/ПРОДОВЖЕННЯ.uk.md",
+      "migrations/0200_huis_thinq_soort.sql",
+      "orchestratie/ontwikkelarchieven/THINQ-001.json",
+      "orchestratie/taken/THINQ-001.json",
+      "shared/huis-widget.ts",
+      "shared/thinq-model.ts",
+      "tests/eenheid/thinq-001.test.ts"
+>>>>>>> 83575b93 (THINQ-001: передача ORCH-OVERDRACHT)
     ],
     "verwijderd": []
   },
   "samenvatting": {
+<<<<<<< HEAD
     "uk": "Центр облікового запису в погодженому оформленні v49: звірено 153 позиції (302 дій), під’єднано чинне, реалізовано відсутнє (входи без Google, строк і перелік посилань, довіра до ключа, вивантаження ZIP/CSV, новий пристрій, тихі години, повторне шифрування з продовженням), перевірено з боку кожної людини. Поверх 20261114-111234.",
     "nl": "Accountcentrum in het goedgekeurde ontwerp v49: 153 posities gecontroleerd, bestaande functies aangesloten, ontbrekende gebouwd en vanuit elke betrokken persoon getest. Bovenop 20261114-111234."
   },
   "tests": {
     "geslaagd": 58,
+=======
+    "uk": "Особистий LG ThinQ вбудовано в дім: PAT перевіряється на сервері й шифрується, можливості беруться лише з профілю, Business без шлюзу. Картка дому лишається beperkt.",
+    "nl": "Persoonlijke LG ThinQ zit in huis: de PAT wordt op de server gecontroleerd en versleuteld, mogelijkheden komen alleen uit het profiel, Business heeft geen gateway. De huiskaart blijft beperkt."
+  },
+  "tests": {
+    "geslaagd": 32,
+>>>>>>> 83575b93 (THINQ-001: передача ORCH-OVERDRACHT)
     "mislukt": 0,
     "uitleg": {
+<<<<<<< HEAD
       "uk": "модульні набори зелені; e2e у Chromium по всіх 11 лініях приймання",
       "nl": "unitsuites groen; e2e in Chromium voor alle 11 acceptatielijnen"
     },
@@ -309,4 +365,18 @@
   },
   "conflicten": [],
   "aangemaakt": "2026-11-14T17:34:47.131Z"
+=======
+      "uk": "Лише thinq-001.test.ts: 32/32 із підміненими fetch і DNS. Повний eenheidstests і typecheck:server не запускались (немає server/platform, Node 22 замість ≥24). orch pakket не збирався.",
+      "nl": "Alleen thinq-001.test.ts: 32/32 met nagebootste fetch en DNS. Volledige eenheidstests en typecheck:server niet gedraaid (geen server/platform, Node 22 i.p.v. ≥24). orch pakket niet gebouwd."
+    }
+  },
+  "nietGedaan": {
+    "uk": "Немає живого PAT, push/MQTT/energy, шлюзу Business, мержу, застосованої міграції 0200 і підписаного пакета випуску. Замок правил не оновлювався.",
+    "nl": "Geen live PAT, geen push/MQTT/energy, geen Business-gateway, geen merge, migratie 0200 niet toegepast en geen ondertekend uitrolpakket. Het regelslot is niet bijgewerkt."
+  },
+  "conflicten": [
+    "beleid.basis лишається f3f3fabb / 20261105-061659, а voornaamst уже 30edd5e (SEC-003). Гілку створено від поточного voornaamst. Замок агент не змінював."
+  ],
+  "aangemaakt": "2026-11-30T15:53:52Z"
+>>>>>>> 83575b93 (THINQ-001: передача ORCH-OVERDRACHT)
 }
