@@ -9,6 +9,8 @@ import { HetznerAanbieder } from './dns-aanbieders/hetzner';
 import { DigitaloceanAanbieder } from './dns-aanbieders/digitalocean';
 import { PorkbunAanbieder } from './dns-aanbieders/porkbun';
 import { TransipAanbieder } from './dns-aanbieders/transip';
+import { OvhAanbieder } from './dns-aanbieders/ovh';
+import { NamecheapAanbieder } from './dns-aanbieders/namecheap';
 import { eigenDomeinenVlagAan } from './eigen-domein-aanmelden';
 import { domeinDnsKoppelingAad, inDomeinRuimte, ontzegelAlleenMetDek } from './eigen-domeinen-sleutelkluis';
 import type { DnsBronnen, DomeinRij, MomentopnameRij } from './eigen-domein-dns';
@@ -26,8 +28,8 @@ export const geenKoppelingen: AanbiederFabriek = async (d) => {
 export type KoppelingRij = { id: string; aanbieder: string; openbareConfig: Record<string, unknown>; geheimEnvelop: string; ingetrokken: boolean };
 export type KoppelingDeps = { lees: (d: DomeinRij) => Promise<KoppelingRij | null>; ontzegel: (d: DomeinRij, k: KoppelingRij) => Promise<string>; fetcher?: DnsFetch };
 
-/** Перехідники, що вже є: deSEC, Cloudflare, Hetzner, DigitalOcean, Porkbun, TransIP; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
-export const ADAPTERS_KLAAR = ['desec', 'cloudflare', 'hetzner', 'digitalocean', 'porkbun', 'transip'] as const;
+/** Перехідники, що вже є: deSEC, Cloudflare, Hetzner, DigitalOcean, Porkbun, TransIP, OVH, Namecheap; інші — 501, доки їх не зроблено. · Beschikbare adapters. */
+export const ADAPTERS_KLAAR = ['desec', 'cloudflare', 'hetzner', 'digitalocean', 'porkbun', 'transip', 'ovh', 'namecheap'] as const;
 
 /**
  * Перехідник за з'єднувачем домену. Ключ розпечатується лише конвертом `dek1.` особистого ключа даних (закрите сховище — 423)
@@ -46,6 +48,9 @@ export function koppelingFabriek(deps: KoppelingDeps): AanbiederFabriek {
     const veld = (n: string) => (typeof j[n] === 'string' ? (j[n] as string) : '');
     if (k.aanbieder === 'porkbun') return new PorkbunAanbieder(veld('apikey'), veld('secretapikey'), deps.fetcher);
     if (k.aanbieder === 'transip') return new TransipAanbieder(veld('login'), veld('privateKey'), deps.fetcher);
+    const open = (n: string) => (typeof k.openbareConfig[n] === 'string' ? (k.openbareConfig[n] as string) : '');
+    if (k.aanbieder === 'ovh') return new OvhAanbieder({ applicationKey: veld('applicationKey'), applicationSecret: veld('applicationSecret'), consumerKey: veld('consumerKey') }, open('eindpunt') || 'eu', deps.fetcher);
+    if (k.aanbieder === 'namecheap') return new NamecheapAanbieder({ apiUser: veld('apiUser'), apiKey: veld('apiKey'), userName: veld('userName') || undefined }, open('clientIp'), deps.fetcher);
     if (k.aanbieder === 'desec') return new DesecAanbieder(token, deps.fetcher);
     if (k.aanbieder === 'hetzner') return new HetznerAanbieder(token, deps.fetcher);
     if (k.aanbieder === 'digitalocean') return new DigitaloceanAanbieder(token, deps.fetcher);
