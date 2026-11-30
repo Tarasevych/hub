@@ -199,6 +199,10 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 | 4.7 Adapter `admtools` en modus `nicua` | `backend/dns-aanbieders/admtools.ts`, `backend/dns-aanbieders/nicua.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/eigen-domein-dns.ts`, `tests/eenheid/domein-001-dns-admtools-nicua.test.ts` | 38/38; alle 10 aanbieders hebben een adapter |
 | 4.8 Routes voor de koppeling met een DNS-aanbieder | `backend/eigen-domein-dns-koppeling.ts`, `backend/eigen-domein-dns-bronnen.ts`, `backend/eigen-domein-dns.ts`, `backend/index.ts`, `shared/beheer-journaal.ts`, `tests/eenheid/domein-001-dns-koppeling.test.ts` | 50/50, deel B op de echte database |
 | 4.8b Volledige build en brede vergelijking van de tests | `npm run build`, 216 eenheidstests | build in orde; 160 groen, 56 rood — dezelfde als op de basis `7182b649` |
+| 4.9a Client van de interface, domeinlijst, gedeelde velden | `src/domeinen/eigen-domein-dns-client.ts`, `POST /api/owner/domeinen/lijst`, `shared/dns-koppeling-velden.ts` | `4bab2473`; 49/49 |
+| 4.9b Pagina DNS en koppeling achter de vlag | `EigenDomeinenDns.tsx`, `DnsDomeinPaneel.tsx`, `eigen-domeinen.css`, tabblad `identity/domeinen` | `344e7fa1`; 19/19 |
+| 4.9c Schermbeelden op maquettegegevens | `scripts/domein-beelden/`, 24 PNG in `docs/domeinen/beelden/` | `d007c9b0`; alle controles bij het maken in orde |
+| 4.9d Volledige build en brede vergelijking | `npm run build`, 218 eenheidstests | build in orde; 162 groen, 56 rood |
 
 ### 4B.1. Deel 4.1 — één DNS-poort en handmatige modus `BIND`
 
@@ -302,10 +306,20 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Brede vergelijking: dezelfde lijst van 205 eenheidstests als eerder, plus alle tests `domein-001-*` (samen 216). Groen — 160, rood — 56. De rode set is regel voor regel gelijk aan de basis `7182b649`: geen nieuwe fouten, geen eerder rode test is groen geworden. Alle 22 tests `domein-001-*` zijn groen.
 - De oorzaken van de 56 rode tests op de basis (buiten DOMEIN-001) heb ik niet onderzocht: ze zijn gelijk voor en na de wijzigingen.
 
+### 4B.12. Interface voor DNS en koppeling (deel 4.9)
+- Nieuwe route `POST /api/owner/domeinen/lijst` (achter de vlag, frequentiegrens «plan»): eigen domeinen uit beide ruimtes met naam van de aanbieder en etiket van de geldige koppeling; geen enveloppen of geheimen in het antwoord. Het pad is verboden op een eigen domein (`EIGEN_API_VERBODEN`).
+- `shared/dns-koppeling-velden.ts` — velden van het geheim en openbare instellingen per aanbieder; gedeeld door server en formulier.
+- `src/domeinen/eigen-domein-dns-client.ts` — verzoeken, verschil «was → wordt» per paar «naam + type», gewenste records uit tekst (elke fout met regelnummer), meldingen uk en nl voor elke code die de DNS-server teruggeeft (de test vergelijkt met de servercode).
+- `src/domeinen/EigenDomeinenDns.tsx` en `DnsDomeinPaneel.tsx` — rij: naam, korte stand, smalle schakelaar; details in het zijpaneel (`aanmeld-vnext/Laag`): «Wijzigingen» (plan, toepassen via `BevestigDialoog`, kopieerkaarten handmatig en voor NIC.UA), «Momentopnamen» (voorbeeld van herstel uit het 409-antwoord en herstel), «BIND» (export als bestand, import alleen als momentopname), «Koppeling» (10 aanbieders, `GeheimInvoer`, zonecontrole met één lezing). Eén «?» per blok; stijlen in `eigen-domeinen.css` alleen op themavariabelen, zonder `!important` en `position: fixed`.
+- Het tabblad `identity/domeinen` verschijnt alleen met de vlag `eigen-domeinen-v1`; in de database staat die uit.
+- Schermbeelden op maquettegegevens (`scripts/domein-beelden/`, Vite + Chromium, netwerk naar buiten geblokkeerd): 6 scènes × 390x844 en 1440x900 × licht en donker, taal uk — 24 PNG in `docs/domeinen/beelden/`. Tijdens het maken gecontroleerd: één «?» per blok, geen horizontaal scrollen, paneel op de telefoon schermbreed, tekstkleur past bij het thema, geen paginafouten.
+- Tests: `domein-001-dns-ui-model` 49/49 (deel B op de echte database), `domein-001-dns-ui-weergave` 19/19, `domein-001-dns-routes` 38/38 (zeven routes). Volledige `npm run build` — in orde. Brede vergelijking: 218 tests, groen 162, rood 56; de rode set is gelijk aan de basis `7182b649`, geen nieuwe fouten.
+- Niet gecontroleerd: echt aanmelden en bevestigen met een passkey in de browser, echte aanbieders, tonen van het tabblad in het menu (het staat nog niet in `shared/menu-model.ts` — het menu kan het in de eenvoudige modus verbergen), Unicode in plaats van Punycode in kaartwaarden voor .укр-domeinen.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: mijlpaal 3 is af (3.1–3.6); van mijlpaal 4 staan 4.1, 4.2, 4.3a–c, 4.4–4.7 (adapters voor alle 10 aanbieders) en 4.8 (koppelingsroutes met sleutel in `dek1.`) op GitHub; volledige build en brede vergelijking — geen nieuwe fouten. Alles achter de vlag `eigen-domeinen-v1` (uit). Open besluit van de eigenaar: beeldmerken van TransIP, deSEC, NIC.UA, adm.tools — voorlopig alleen de naam.
-- Volgende stap: mijlpaal 4, deel 4.9 — interface `src/domeinen/` voor DNS en koppeling (plan, kaarten, toepassen, momentopnamen) achter de uitgeschakelde vlag.
+- Gebleven: mijlpaal 3 is af (3.1–3.6); van mijlpaal 4 staan 4.1–4.8 (adapters voor alle 10 aanbieders, koppelingsroutes) en 4.9 (interface voor DNS en koppeling, schermbeelden in `docs/domeinen/beelden/`) op GitHub. Alles achter de vlag `eigen-domeinen-v1` (uit). Open besluit van de eigenaar: beeldmerken van TransIP, deSEC, NIC.UA, adm.tools — voorlopig alleen de naam; beoordeling van de schermbeelden door de eigenaar.
+- Volgende stap: de eigenaar bekijkt de schermbeelden in `docs/domeinen/beelden/` en geeft opmerkingen over de weergave; daarna mijlpaal 5 (mailcontour van het eigen domein). Het menu-item `domeinen` in `shared/menu-model.ts` en de registers van de wachters horen volgens het plan bij mijlpaal 6.
 - Open besluit voor mijlpaal 3: hoe de uitgifte van de `DEK` voor de envelop van een directe passkey op een eigen domein veilig te bevestigen (zie 4A.6); controle van het hele aanmelden in een echte browser op een testmachine.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.
