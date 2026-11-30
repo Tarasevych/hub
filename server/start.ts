@@ -52,6 +52,7 @@ import { onbekendAppPad, onbekendEigenDomeinPad } from './platform/onbekend-pad'
 import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet, eigenDomeinAntwoord, standaardKaartAntwoord, tlsToestaanBeslissing } from './platform/eigen-domein-poort'; /* DOMEIN-001 Віха 2 */
 import { startEigenDomeinLader } from './platform/eigen-domein-lader'; /* DOMEIN-001 Віха 2, частина 2.5 */
 import { databaseAanmeldBronnen, eigenDomeinApiAntwoord } from '../backend/eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3, частина 3.2 */
+import { databaseSleutelBronnen, eigenDomeinSleutelAntwoord } from '../backend/eigen-domein-sleutel'; /* DOMEIN-001 Віха 3, частина 3.3 */
 import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
@@ -617,7 +618,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         const methode = String(req.method || 'GET').toUpperCase();
         const afwijzing = await rateLimitAfwijzingDetail(methode, url.pathname, clientIp(req));
         if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
-        const a = await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, databaseAanmeldBronnen());
+        let ruw = '';
+        try { ruw = methode === 'POST' ? await readBody(req, url.pathname, clientIp(req)) : ''; }
+        catch (err) { return bodyWeigeren(req, res, err); }
+        let lichaam: Record<string, unknown> = {};
+        try { const j = ruw ? JSON.parse(ruw) : {}; if (j && typeof j === 'object' && !Array.isArray(j)) lichaam = j; } catch { return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' }); }
+        const bronnen = { ...databaseAanmeldBronnen(), ...databaseSleutelBronnen() };
+        const a = (await eigenDomeinSleutelAntwoord({ methode, pad: url.pathname, headers: req.headers, body: lichaam, ctx: eigenCtx }, bronnen))
+          ?? await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, bronnen);
         return send(res, a.status, a.headers, methode === 'HEAD' ? '' : a.body);
       }
       if (onbekendEigenDomeinPad(DIST_DIR, eigenDomeinRegister.kaartVoor(host), host, url)) return sendText(res, 404, 'Niet gevonden');

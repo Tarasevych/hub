@@ -241,6 +241,8 @@ export async function main() {
         check('C onbekend app-pad → 404', onbekend.status === 404, String(onbekend.status));
       } else console.log('OVERGESLAGEN C onbekend app-pad: geen dist/ (eerst npm run build)');
       check('C bekend app-pad (wortel) → nog 421 tot de app hier draait', (await vraag(basis, '/')).status === 421);
+      check('C POST sleutel/opties zonder sessie → 401 (lichaam gelezen)', (await vraag(basis, '/api/owner/domeinen/sleutel/opties', 'POST', { origin: `https://${basis}`, 'content-type': 'application/json' }, '{}')).status === 401);
+      check('C POST met ongeldige JSON → 400', (await vraag(basis, '/api/owner/domeinen/sleutel/opties', 'POST', { origin: `https://${basis}`, 'content-type': 'application/json' }, '{kapot')).status === 400);
       check('C onbekende host blijft 421', (await vraag('vreemd.nl', AANMELDEN_PADEN.start)).status === 421);
       check('C systeemdomein ongemoeid: kaartje-route vraagt een sessie', [401, 403].includes((await vraag('id.tarasevych.com', AANMELDEN_PADEN.kaartje, 'POST', { origin: 'https://id.tarasevych.com', 'content-type': 'application/json' }, '{}')).status));
     } finally {

@@ -107,7 +107,7 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 |---|---|---|
 | 3.1 Zuivere aanmeldkern: PKCE, ondertekende cookie `__Host-tsv_domein_pkce`, eenmalig kaartje, cookie `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | klaar, 43/43 |
 | 3.2 Kaartje op `id.tarasevych.com`, inwisselen op het eigen domein, sessie met dezelfde `grantId`, pad 404/421 in `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | klaar achter de vlag, 48/48 |
-| 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | nog niet begonnen |
+| 3.3 Directe passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` | `backend/eigen-domein-sleutel.ts`, `server/start.ts`, `tests/eenheid/domein-001-sleutel.test.ts` | serverdeel klaar achter de vlag, 32/32; clientdeel — samen met de app op het eigen domein |
 | 3.4 Bevestiging van de aanmelding op `id.tarasevych.com/toegang?domein_overdracht=…` | clientcode `src/` | nog niet begonnen |
 
 - Plan verbeterd: in paragraaf 3 en 8.2 van beide planbestanden staat het label «пошта» nu juist als `xn--80a1acn3a`.
@@ -133,9 +133,22 @@ Dit document is het enige vertrekpunt om verder te werken. Wie alleen GitHub-toe
 - Gecontroleerd: 57 bestaande tests die de gewijzigde bestanden lezen. Wat faalt, faalt evengoed op `019c3db1` (vóór mijlpaal 3); geen nieuwe fouten gevonden. Bouwwachters, `tsc`, `npm run build:server` en `orch controleer` — in orde.
 - Niet gedaan in dit deel: de app wordt op het eigen domein nog niet geleverd (bekende paden — 421), dus na aanmelding toont de terugkeerpagina voorlopig 421. De bevestigingspagina op `id.tarasevych.com/toegang?domein_overdracht=…` is deel 3.4.
 
+### 4A.3. Deel 3.3 — wat gedaan en gecontroleerd is
+
+- `backend/eigen-domein-sleutel.ts`, alleen op het eigen domein, alleen `POST` met de `Origin` van dezelfde host:
+  - `…/sleutel/opties` en `…/sleutel/registreren` — alleen met een geldige sessie op het eigen domein. `rp.id` is de basis van het domein in Punycode, `origin` is `https://<deze host>`. De sleutel komt in `app.passkeys` met `rp_id = <basis>`, hooguit 10 sleutels per domein. De browser kan meteen een envelop `omslag1.` meegeven (DEK van de ruimte `prive` onder de PRF van deze sleutel met `AANMELD_PRF_ZOUT`); de server bewaart die via de bestaande `passkeyAanmeldOmslagOpslaan` (`soort = 'passkey-aanmelden'`, `houder = passkey.id`). Een foute envelop maakt de registratie niet ongedaan, geeft alleen `omslagFout`.
+  - `…/sleutel/aanmelden/opties` en `…/sleutel/aanmelden` — aanmelden zonder enige oproep naar `id.tarasevych.com`: alleen sleutels van de eigenaar van dit domein met `rp_id = <basis>`, controle van `userHandle`, handtekeningteller en accountstatus. Daarna een nieuwe sessie `__Secure-tsv_eigen_sessie` en, zoals op `tarasevych.com`, de envelop met een eenmalig token (`naPasskeyAanmelding`).
+  - `…/sleutel/ontgrendelen` — de browser opende de envelop en stuurt de DEK (`aanmeldTokenGebruiken`), alleen met een geldige sessie op het eigen domein.
+- Uitdagingen zijn eenmalig, in de bestaande tabel `app.aanmeld_uitdagingen` (`soort = 'passkey'`), gebonden aan de sessie (registratie) of aan domein en host (aanmelden). Geen nieuwe migraties.
+- Afmelden van een sessie op het eigen domein haalt haar ook weg als houder van een open kluissleutel (`sleutelSluitenVoorHouder`).
+- Logboekcodes `owner.domein.passkey.toegevoegd`, `.geweigerd`, `.aanmelden` met uk/nl-namen.
+- Gecontroleerd: `domein-001-sleutel.test.ts` — 32/32 met echte WebAuthn-handtekeningen (ES256 en Ed25519 uit `tests/eenheid/hulp/nep-toegangssleutel.ts`), onder meer weigering voor `rpId tarasevych.com`, een vreemde `origin`, een vreemde sessie, een herhaalde uitdaging, een teruglopende teller, een vreemde `userHandle`; op een tijdelijke database — gelijktijdig innemen van een uitdaging, `rp_id`, grens van 10 sleutels. `domein-001-aanmelden-wissel.test.ts` nu 50/50 (lezen van de `POST`-body in `server/start.ts`).
+- Niet gedaan: het clientdeel (knop «Directe passkey voor dit domein toevoegen», `navigator.credentials.create/get`, verzegelen van de DEK in `src/platform/sleutelkluis-client.ts`) — omdat de app nog niet op het eigen domein geleverd wordt. De envelop wordt alleen voor de ruimte `prive` gemaakt. Bestaande pagina's op `tarasevych.com` («Aanmeldmethoden», kluis openen) tonen sleutels van het eigen domein in de gewone lijst en tellen ze mee in de gewone grens van 10 sleutels; een filter op `rp_id` is daar nog niet toegevoegd.
+
 ## 5. Waar we gebleven zijn / Volgende stap
 
-- Gebleven: delen 3.1 en 3.2 zijn af en staan op GitHub.
-- Volgende stap: deel 3.3 — directe WebAuthn-passkey voor de `rp.id` van het eigen domein met envelop `omslag1.` in `Sleutelkluis` (`backend/eigen-domein-sleutel.ts`, met hergebruik van `deploy/goedkeuring/webauthn-kern.mjs` en `passkeyAanmeldOmslagOpslaan`).
+- Gebleven: delen 3.1, 3.2 en het serverdeel van 3.3 zijn af en staan op GitHub.
+- Volgende stap: deel 3.4 — bevestigingspagina op `id.tarasevych.com/toegang?domein_overdracht=…` (verzoek `POST /api/owner/domeinen/aanmelden/kaartje` en overgang naar het `wissel`-adres).
+- Daarna: de app op het eigen domein leveren (CSP, `Origin`, sessie `__Secure-tsv_eigen_sessie` in `ownerRequireAnchor`), clientdeel van de passkey uit 3.3, filter op `rp_id` op de pagina's van `tarasevych.com`.
 - Uitgesteld, vastgelegd als volgende stap na mijlpaal 3: subopdracht `eigen-domeinen-inrichten` in `deploy/installeer-app.sh` voor Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, routes `:80`/`:443` met `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, reservekopie en `caddy validate`). Hier is geen Caddy; controleren op een testmachine.
 - Apart: rij-isolatie onder de rol `mijnruimte_app` op PostgreSQL 18 controleren en de matrix van end-to-endtests opnieuw opstellen in plaats van de verloren `TEST_INFRA.md`.

@@ -22,6 +22,7 @@ import { DOMEINEN_SQL, EIGEN_DOMEINEN_VLAG, rijNaarInvoer } from '../server/plat
 import { EigenDomeinRegister } from '../server/platform/eigen-domein-poort';
 import type { RouteringModus } from '../shared/eigen-domeinen-model';
 import { SERVICE_HOSTS } from './deployment-identiteit';
+import { sleutelSluitenVoorHouder } from './sleutelkluis';
 
 export const PKCE_COOKIE = '__Host-tsv_domein_pkce';
 export const EIGEN_SESSIE_COOKIE = '__Secure-tsv_eigen_sessie';
@@ -223,8 +224,8 @@ export type AanmeldBronnen = {
 
 export type EigenAntwoord = { status: number; headers: Record<string, string | string[]>; body: string };
 const JSON_KOP = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
-const jsonAntwoord = (status: number, data: unknown, extra: Record<string, string | string[]> = {}): EigenAntwoord => ({ status, headers: { ...JSON_KOP, ...extra }, body: JSON.stringify(data) });
-const fout = (status: number, code: string, extra: Record<string, string | string[]> = {}) => jsonAntwoord(status, { error: code, reasonCode: code }, extra);
+export const jsonAntwoord = (status: number, data: unknown, extra: Record<string, string | string[]> = {}): EigenAntwoord => ({ status, headers: { ...JSON_KOP, ...extra }, body: JSON.stringify(data) });
+export const fout = (status: number, code: string, extra: Record<string, string | string[]> = {}) => jsonAntwoord(status, { error: code, reasonCode: code }, extra);
 const doorsturen = (naar: string, cookies: string[]): EigenAntwoord => ({ status: 303, headers: { Location: naar, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }, body: '' });
 
 /** Коротка ознака без даних. · Korte aanduiding zonder gegevens. */
@@ -252,6 +253,20 @@ export async function eigenSessieGeldig(headers: Readonly<Record<string, string 
   const g = await b.gebruiker(record.userId);
   if (!g || g.status === 'blocked' || g.status === 'deleted' || Number(g.retiredAt || 0) > 0) return null;
   return { id: delen.id, record };
+}
+
+/** Новий сеанс власного домену (обмін квитка або прямий ключ доступу). · Nieuwe sessie op het eigen domein. */
+export async function eigenSessieUitgeven(ctx: HostContext, v: { userId: string; grantId: string; authMethode: string; revocationEpoch: number }, b: AanmeldBronnen): Promise<{ id: string; record: EigenSessieRecord; cookie: string } | null> {
+  const nu = (b.nu ?? Date.now)();
+  const token = willekeurig(32);
+  const record: EigenSessieRecord = {
+    tokenHash: sha256hex(token), userId: v.userId, service: 'hub', sourceOrigin: `https://${ctx.host}`, tabHash: sha256hex('eigen-domein'), grantId: v.grantId,
+    createdAt: nu, authenticatedAt: nu, lastSeenAt: nu, idleExpiresAt: nu + EIGEN_SESSIE_IDLE_MS, absoluteExpiresAt: nu + EIGEN_SESSIE_ABSOLUUT_MS,
+    rotation: 0, version: 1, revocationEpoch: v.revocationEpoch, authMethod: v.authMethode, scope: EIGEN_SESSIE_SCOPE,
+    eigenDomeinId: ctx.domeinId, eigenDomeinBasis: ctx.basisAscii, eigenDomeinHost: ctx.host, eigenDomeinModus: ctx.modus,
+  };
+  const id = await b.sessieMaken(record);
+  return id ? { id, record, cookie: eigenSessieCookie(eigenSessieWaarde(id, token), sessieDomein(ctx.modus, ctx.basisAscii)) } : null;
 }
 
 /**
@@ -294,18 +309,10 @@ export async function eigenDomeinApiAntwoord(v: { methode: string; pad: string; 
     // Квиток, виданий до «Вийти всюди», не діє. · Een kaartje van vóór «overal afmelden» geldt niet.
     const stand = await b.intrekking(rij.user_id);
     if (stand.updatedAt && rij.aangemaakt_op <= stand.updatedAt) return fout(401, 'KAARTJE_INGETROKKEN', { 'Set-Cookie': wissen });
-    const token = willekeurig(32);
-    const record: EigenSessieRecord = {
-      tokenHash: sha256hex(token), userId: rij.user_id, service: 'hub', sourceOrigin: `https://${ctx.host}`, tabHash: sha256hex('eigen-domein'),
-      grantId: rij.grant_ref.startsWith('sessie:') ? '' : rij.grant_ref,
-      createdAt: nu, authenticatedAt: nu, lastSeenAt: nu, idleExpiresAt: nu + EIGEN_SESSIE_IDLE_MS, absoluteExpiresAt: nu + EIGEN_SESSIE_ABSOLUUT_MS,
-      rotation: 0, version: 1, revocationEpoch: stand.epoch, authMethod: rij.auth_methode, scope: EIGEN_SESSIE_SCOPE,
-      eigenDomeinId: ctx.domeinId, eigenDomeinBasis: ctx.basisAscii, eigenDomeinHost: ctx.host, eigenDomeinModus: ctx.modus,
-    };
-    const id = await b.sessieMaken(record);
-    if (!id) return fout(500, 'SESSIE_MISLUKT', { 'Set-Cookie': wissen });
-    await b.audit(rij.user_id, 'owner.domein.aanmelden.gewisseld', 'success', { domein: kort(ctx.domeinId), modus: ctx.modus, sessie: kort(id), gedeeldeGrant: Boolean(record.grantId) });
-    return doorsturen(pk.pakket.terug, [eigenSessieCookie(eigenSessieWaarde(id, token), sessieDomein(ctx.modus, ctx.basisAscii)), ...wissen]);
+    const nieuw = await eigenSessieUitgeven(ctx, { userId: rij.user_id, grantId: rij.grant_ref.startsWith('sessie:') ? '' : rij.grant_ref, authMethode: rij.auth_methode, revocationEpoch: stand.epoch }, b);
+    if (!nieuw) return fout(500, 'SESSIE_MISLUKT', { 'Set-Cookie': wissen });
+    await b.audit(rij.user_id, 'owner.domein.aanmelden.gewisseld', 'success', { domein: kort(ctx.domeinId), modus: ctx.modus, sessie: kort(nieuw.id), gedeeldeGrant: Boolean(nieuw.record.grantId) });
+    return doorsturen(pk.pakket.terug, [nieuw.cookie, ...wissen]);
   }
   if (v.pad === AANMELDEN_PADEN.status) {
     if (!leesMethode) return fout(405, 'METHODE');
@@ -347,7 +354,7 @@ export function databaseAanmeldBronnen(): AanmeldBronnen {
     },
     sessieMaken: async (r) => (await db.add(OWNER_SESSIE_TABEL, [r]))[0] ?? null,
     sessieLezen: async (id) => { const [r] = await db.get<EigenSessieRecord>(OWNER_SESSIE_TABEL, [id]); return r ?? null; },
-    sessieIntrekken: async (id, r) => { await db.update(OWNER_SESSIE_TABEL, [{ id, record: { ...r, revokedAt: Date.now() } }]); },
+    sessieIntrekken: async (id, r) => { await db.update(OWNER_SESSIE_TABEL, [{ id, record: { ...r, revokedAt: Date.now() } }]); sleutelSluitenVoorHouder('sessie', id); },
     audit: async (userId, action, result, details) => {
       await auditToevoegen({ ownerId: userId || null, actorId: userId || null, action, type: 'beveiliging', result, details }).catch(() => undefined);
     },

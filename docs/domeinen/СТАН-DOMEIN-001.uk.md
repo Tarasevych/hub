@@ -107,7 +107,7 @@
 |---|---|---|
 | 3.1 Чисте ядро входу: PKCE, підписаний реп'яшок `__Host-tsv_domein_pkce`, одноразовий квиток, реп'яшок `__Secure-tsv_eigen_sessie` | `backend/eigen-domein-aanmelden.ts`, `tests/eenheid/domein-001-aanmelden.test.ts` | готово, 43/43 |
 | 3.2 Квиток на `id.tarasevych.com`, обмін на власному домені, сеанс зі спільним `grantId`, шлях 404/421 у `server/start.ts` | `backend/eigen-domein-aanmelden.ts`, `backend/index.ts`, `backend/agent-namens.ts`, `shared/beheer-journaal.ts`, `server/platform/eigen-domein-poort.ts`, `server/start.ts`, `tests/eenheid/domein-001-aanmelden-wissel.test.ts` | готово за прапорцем, 48/48 |
-| 3.3 Прямий ключ доступу для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` | `backend/eigen-domein-sleutel.ts` | ще не почато |
+| 3.3 Прямий ключ доступу для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` | `backend/eigen-domein-sleutel.ts`, `server/start.ts`, `tests/eenheid/domein-001-sleutel.test.ts` | серверна частина готова за прапорцем, 32/32; клієнтська частина — разом із застосунком на власному домені |
 | 3.4 Підтвердження входу на `id.tarasevych.com/toegang?domein_overdracht=…` | клієнтський код `src/` | ще не почато |
 
 - Виправлено план: у розділах 3 і 8.2 обох файлів плану мітку «пошта» тепер записано правильно — `xn--80a1acn3a`.
@@ -133,9 +133,22 @@
 - Перевірено: 57 наявних випробувань, які читають змінені файли. Ті, що не проходять, так само не проходять і на `019c3db1` (до Віхи 3); поява нових вад не виявлена. Сторожі складання, `tsc`, `npm run build:server` і `orch controleer` — гаразд.
 - Не зроблено в цій частині: застосунок на власному домені ще не віддається (відомі шляхи — 421), тож після входу сторінка повернення поки показує 421. Сторінка підтвердження на `id.tarasevych.com/toegang?domein_overdracht=…` — частина 3.4.
 
+### 4А.3. Частина 3.3 — що зроблено й перевірено
+
+- `backend/eigen-domein-sleutel.ts`, лише на власному домені, лише `POST` з `Origin` того самого хоста:
+  - `…/sleutel/opties` і `…/sleutel/registreren` — лише з дійсним сеансом власного домену. `rp.id` — основа домену в Punycode, `origin` — `https://<цей хост>`. Ключ записується в `app.passkeys` з `rp_id = <основа>`, щонайбільше 10 ключів на домен. Оглядач може одразу передати конверт `omslag1.` (DEK простору `prive` під PRF цього ключа з `AANMELD_PRF_ZOUT`); сервер зберігає його через наявну `passkeyAanmeldOmslagOpslaan` (`soort = 'passkey-aanmelden'`, `houder = passkey.id`). Хибний конверт не скасовує реєстрацію ключа, лише повертає `omslagFout`.
+  - `…/sleutel/aanmelden/opties` і `…/sleutel/aanmelden` — вхід без жодного звернення до `id.tarasevych.com`: лише ключі власника цього домену з `rp_id = <основа>`, перевірка `userHandle`, лічильника підписів і стану облікового запису. Після входу — новий сеанс `__Secure-tsv_eigen_sessie` і, як на `tarasevych.com`, конверт з одноразовим маркером (`naPasskeyAanmelding`).
+  - `…/sleutel/ontgrendelen` — оглядач відкрив конверт і надсилає DEK (`aanmeldTokenGebruiken`), лише з дійсним сеансом власного домену.
+- Виклики одноразові, у наявній таблиці `app.aanmeld_uitdagingen` (`soort = 'passkey'`), прив'язані до сеансу (реєстрація) або до домену й хоста (вхід). Нових міграцій немає.
+- Вихід із сеансу власного домену також прибирає його як власника відкритого ключа сховища (`sleutelSluitenVoorHouder`).
+- Коди журналу `owner.domein.passkey.toegevoegd`, `.geweigerd`, `.aanmelden` з назвами uk/nl.
+- Перевірено: `domein-001-sleutel.test.ts` — 32/32 зі справжніми підписами WebAuthn (ES256 і Ed25519 з `tests/eenheid/hulp/nep-toegangssleutel.ts`), зокрема відмова для `rpId tarasevych.com`, чужої `origin`, чужого сеансу, повторного виклику, лічильника назад, чужого `userHandle`; на тимчасовій базі — одночасне погашення виклику, `rp_id`, межа 10 ключів. `domein-001-aanmelden-wissel.test.ts` тепер 50/50 (читання тіла `POST` у `server/start.ts`).
+- Не зроблено: клієнтська частина (кнопка «Додати прямий ключ доступу для цього домену», `navigator.credentials.create/get`, запечатування DEK у `src/platform/sleutelkluis-client.ts`) — бо застосунок ще не віддається на власному домені. Конверт створюється лише для простору `prive`. Наявні сторінки `tarasevych.com` («Способи входу», відкриття сховища) показують ключі власного домену в загальному списку й рахують їх у загальну межу 10 ключів; фільтр за `rp_id` там ще не додано.
+
 ## 5. Де зупинились / Наступний крок
 
-- Зупинились: частини 3.1 і 3.2 завершено й надіслано на GitHub.
-- Наступний крок: частина 3.3 — прямий ключ доступу WebAuthn для `rp.id` власного домену з конвертом `omslag1.` у `Sleutelkluis` (`backend/eigen-domein-sleutel.ts`, з повторним використанням `deploy/goedkeuring/webauthn-kern.mjs` і `passkeyAanmeldOmslagOpslaan`).
+- Зупинились: частини 3.1, 3.2 і серверна частина 3.3 завершені й надіслані на GitHub.
+- Наступний крок: частина 3.4 — сторінка підтвердження на `id.tarasevych.com/toegang?domein_overdracht=…` (запит `POST /api/owner/domeinen/aanmelden/kaartje` і перехід на адресу `wissel`).
+- Після неї: віддавати застосунок на власному домені (CSP, `Origin`, сеанс `__Secure-tsv_eigen_sessie` у `ownerRequireAnchor`), клієнтська частина ключа доступу 3.3, фільтр `rp_id` на сторінках `tarasevych.com`.
 - Відкладено, записано як наступний крок після Віхи 3: підкоманда `eigen-domeinen-inrichten` у `deploy/installeer-app.sh` для Caddy (`on_demand_tls { ask http://127.0.0.1:8080/api/_intern/tls-toestaan }`, маршрути `:80`/`:443` з `tls { on_demand }` → `reverse_proxy 127.0.0.1:8080`, резервна копія й `caddy validate`). Тут Caddy немає, перевіряти треба на тестовій машині.
 - Окремо: перевірити ізоляцію рядків під роллю `mijnruimte_app` на PostgreSQL 18 і заново укласти матрицю наскрізних випробувань замість втраченої `TEST_INFRA.md`.
