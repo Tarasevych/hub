@@ -180,6 +180,8 @@ export async function main(): Promise<number> {
   // Verse anonieme 2xx van andere tests tijdelijk «ouder» maken (zodat de gereedheid alleen dit test), na afloop exact terugzetten.
   const verschoven = (await sys.query(`UPDATE app.rls_audit SET laatst = laatst - interval '3 hours' WHERE actie = 'anoniem-2xx' AND laatst > now() - interval '2 hours' RETURNING route, tbl, actie`)).rows as Array<{ route: string; tbl: string; actie: string }>;
   const rlsVooraf = (await sys.query(`SELECT waarde FROM app.rls_instellingen WHERE sleutel='afdwingen'`)).rows[0]?.waarde || 'uit';
+  const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+  const herstelV1Kader = await beginV1TechKader();
   try {
     _schakelaarsReset(); bv._bewakingReset(); _tellerLeeg();
     let r = await roep('POST /api/owner/beveiliging/aanzetten', { sleutel: 'auth-poort', reden: 'proef' });
@@ -304,6 +306,7 @@ export async function main(): Promise<number> {
     await sys.query(`UPDATE app.tech_activaties SET beeindigd_op = now(), beeindigd_reden = 'proef' WHERE user_id = $1 AND beeindigd_op IS NULL AND begin_op >= $2`, [E.id, begin]).catch(() => undefined);
     await sys.query(`DELETE FROM app.records WHERE id = ANY($1::text[])`, [[lid, ...(tijdelijk ? [tijdelijk] : [])]]).catch(() => undefined);
     _schakelaarsReset(); bv._bewakingReset(); _tellerLeeg();
+    await herstelV1Kader();
     herstel();
   }
   return einde();
