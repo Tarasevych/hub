@@ -173,21 +173,15 @@ jobs:
           for t in \
             werkstromen-veilig-20261116 \
             identiteit-016-herontwerp \
-            identiteit-015-vormgeving \
             identiteit-015-vormgeving-toegang \
-            identiteit-014-kaart \
-            identiteit-014-herstel \
             identiteit-account-ui \
             identiteit-atelier \
             identiteit-maquette \
             maquette-001-kern \
             klassiek-001-kern \
             maquette-mobiel-prestatie \
-            ankers-001-paginanav \
             site-001-knoppen \
             zoek-ui-tabblad-20261105 \
-            bestandskaart-20261024 \
-            merk-een-register-20261116 \
             pakket-geheimen-20261116 \
             vlag-001-pakket \
             uitrol-vereisten-001; do
@@ -250,8 +244,11 @@ jobs:
           node dist-server/migrate.mjs | tail -5
 
           for t in \
-            site-001-akaunt \
+            identiteit-014-kaart \
+            identiteit-014-herstel \
+            ankers-001-paginanav \
             consol-m2-maquette-en-niet-ik \
+            site-001-akaunt \
             rls \
             rls-groepen \
             vlaggen \
