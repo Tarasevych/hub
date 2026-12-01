@@ -109,7 +109,7 @@
     {
       "soort": "gewijzigd",
       "pad": "src/ToegangslaagWeergave.tsx",
-      "omschrijving": "Узгоджене об’єднання способів входу та живих секцій Telegram і підтвердження пристрою в єдиний стек .ia-methoden-stapel без дублювання плитки Telegram."
+      "omschrijving": "Узгоджене об’єднання способів входу та живих секцій Telegram і підтвердження пристрою в єдиний стек .ia-methoden-stapel без дублювання плитки Telegram зі збереженням повного контракту onKies (identiteit-014-herstel 43/43)."
     },
     {
       "soort": "gewijzigd",
