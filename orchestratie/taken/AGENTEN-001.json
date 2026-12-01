@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001",
+  "agent": "antigravity",
+  "tak": "feature/agenten-001-20261201-141400",
+  "basisCommit": "e1232a8cca168637ba0fcdc7fde5084d47995564",
+  "basisVersie": "20261105-061659",
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+  "staat": "in_progress",
+  "gestart": "2026-12-01T14:15:39.967Z",
+  "bijgewerkt": "2026-12-01T14:15:39.967Z",
+  "omschrijving": "Перетворення сторінки «Підключення ШІ» на центральну систему керування агентами Mijn Ruimte: єдиний реєстр можливостей, знання, навички, пам'ять, 15 розділів керування агентом, взаємодія агентів, контрольована автоматизація та адміністрування",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
