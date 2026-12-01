@@ -177,8 +177,6 @@ jobs:
           for t in \
             account-wissen-20261026 \
             identiteit-016-herontwerp \
-            consol-m2-aanmeldmethoden-en-telegram \
-            consol-m2-menu-en-ruimtes \
             github-platform \
             github-koppelkaart-20261019 \
             github-012-mobiele-weergave \
@@ -251,6 +249,8 @@ jobs:
 
           for t in \
             agenten-001-centraal-systeem \
+            consol-m2-aanmeldmethoden-en-telegram \
+            consol-m2-menu-en-ruimtes \
             connector-v2 \
             site-hulpmiddelen \
             vaardigheden-ecosysteem \
