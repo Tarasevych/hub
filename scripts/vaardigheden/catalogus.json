@@ -916,6 +916,90 @@
           "naam": "mr://skills/movnyi-zakon"
         }
       ]
+    },
+    {
+      "naam": "github-workspace-engineer",
+      "pad": ".agents/skills/github-workspace-engineer/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "site-ontwikkelen",
+        "koppelingen-echte-vorm-testen",
+        "movnyi-zakon"
+      ],
+      "samenvatting": {
+        "uk": "Розробка, перевірка та захист єдиного інтегрованого робочого простору GitHub у «Моєму просторі» (підключення, злиття /samenvoegingen, код, дошки Projects v2, випуски, інструменти ШІ, Пошта, Календар, Пристрої, Сповіщення та MCP).",
+        "nl": "Ontwikkelen, toetsen en beveiligen van de geïntegreerde GitHub-werkruimte in «Mijn Ruimte» (koppeling, samenvoegingen, code, Projects v2, uitgaven, AI-hulpmiddelen, E-mail, Agenda, Apparaten, Meldingen en MCP)."
+      },
+      "termen": {
+        "uk": [
+          "робочий простір github",
+          "інтеграція github",
+          "запити на злиття",
+          "злиття гілок",
+          "дошки проєктів github",
+          "матриця дозволів github",
+          "підключення github",
+          "перегляд різниці коду",
+          "рядкові коментарі",
+          "інструменти github"
+        ],
+        "nl": [
+          "github werkruimte",
+          "github integratie",
+          "samenvoegingen",
+          "projectborden",
+          "rechtenmatrix github",
+          "github koppelen",
+          "codeverschillen",
+          "regelopmerkingen",
+          "github hulpmiddelen"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "mogelijkheden": [
+        {
+          "id": "github-eenheid-werkruimte",
+          "uk": "Єдине підключення (OAuth, GitHub App, PAT, опис застосунку, код пристрою), перемикання профілів у просторі, білий список сховищ та 7-рівнева матриця дозволів",
+          "nl": "Eén koppeling (OAuth, GitHub App, PAT, app-manifest, apparaatcode), profielwissel per ruimte, toegestane opslagplaatsen en 7-laagse rechtenmatrix",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "github-veilig-codewerk-en-bruggen",
+          "uk": "Захист захищених гілок і конвеєрів, живий робочий контекст ШІ з підтвердженням дій та мости з Поштою, Календарем, Пристроями, Сповіщеннями й MCP",
+          "nl": "Bescherming van beschermde takken en werkstromen, levende AI-werkcontext met bevestiging en bruggen naar E-mail, Agenda, Apparaten, Meldingen en MCP",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ]
     }
   ],
   "regels": {

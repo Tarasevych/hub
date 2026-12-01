@@ -1,11 +1,11 @@
 // Робочі поверхні конвеєрів дій (запуск, перезапуск, зупинка, етапи та вбудована термінальна консоль журналів)
 // і випусків зі швидким автономним розгортанням зі сховища (випуски, контрольні суми SHA-256 та підключені пристрої).
 // Werkvensters voor CI-werkstromen en uitgaven met ingebouwd logboekvenster en controlegetallen.
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import {
-  Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, ExternalLink, FileTerminal, GitBranch,
-  Loader2, Maximize2, Package, Play, PlayCircle, Plus, RefreshCw, Rocket, RotateCcw, Server, ShieldCheck,
-  Square, Tag, XCircle,
+  Bot, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, Edit3, ExternalLink,
+  FileTerminal, GitBranch, Loader2, Maximize2, Package, Play, PlayCircle, Plus, RefreshCw, Rocket,
+  RotateCcw, Server, ShieldCheck, Sparkles, Square, Tag, XCircle,
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { useIsMaquette } from '../thema/useThema';
@@ -56,26 +56,33 @@ export default function ActiesEnUitgavenPaneel({
   tab,
   repo,
   tr,
+  onVraagAi,
 }: {
   tab: string;
   repo: string;
   tr: Tr;
+  onVraagAi?: (vraag: string) => void;
 }) {
   const isMaquette = useIsMaquette();
   const [actieFout, setActieFout] = useState('');
+  const [actieOk, setActieOk] = useState('');
   const [actieBezig, setActieBezig] = useState(false);
 
   // Стан конвеєрів дій та перегляду журналів виконання
   const [startWerkstroom, setStartWerkstroom] = useState<GithubWerkstroom | null>(null);
   const [startRef, setStartRef] = useState('main');
   const [startInvoerTekst, setStartInvoerTekst] = useState('');
+  const [runStatusFilter, setRunStatusFilter] = useState<'alle' | 'ok' | 'fout' | 'bezig'>('alle');
+  const [runTakFilter, setRunTakFilter] = useState('');
   const [logRunId, setLogRunId] = useState<number | null>(null);
   const [logJobId, setLogJobId] = useState<number | null>(null);
   const [logDialoogOpen, setLogDialoogOpen] = useState(false);
 
-  // Стан створення випусків, контрольних сум та розгортання
+  // Стан створення / редагування випусків, контрольних сум та розгортання
   const [uitgaveOpen, setUitgaveOpen] = useState(false);
+  const [bewerkReleaseId, setBewerkReleaseId] = useState<number | null>(null);
   const [tagNaam, setTagNaam] = useState('');
+  const [vorigeTagNaam, setVorigeTagNaam] = useState('');
   const [uitgaveTitel, setUitgaveTitel] = useState('');
   const [uitgaveTekst, setUitgaveTekst] = useState('');
   const [uitgaveDoelTak, setUitgaveDoelTak] = useState('main');
@@ -83,6 +90,7 @@ export default function ActiesEnUitgavenPaneel({
   const [uitgaveVooraf, setUitgaveVooraf] = useState(false);
   const [uitgaveAutoNotities, setUitgaveAutoNotities] = useState(true);
   const [hashBezig, setHashBezig] = useState(false);
+  const [notitiesBezig, setNotitiesBezig] = useState(false);
 
   const [uitrolOpen, setUitrolOpen] = useState(false);
   const [uitrolTak, setUitrolTak] = useState('main');
@@ -92,6 +100,7 @@ export default function ActiesEnUitgavenPaneel({
 
   useEffect(() => {
     setActieFout('');
+    setActieOk('');
     setLogRunId(null);
     setLogJobId(null);
     setLogDialoogOpen(false);
@@ -136,8 +145,21 @@ export default function ActiesEnUitgavenPaneel({
 
   const logVraag = useGhVraag<{
     run: { id: number; name: string; branch: string; conclusion: string | null; status: string; url: string };
-    jobs: Array<{ id: number; name: string; conclusion: string | null; status: string; log?: { tail?: string; missing?: boolean } }>;
-    otherJobs: Array<{ id: number; name: string; conclusion: string | null; status: string }>;
+    jobs: Array<{
+      id: number;
+      name: string;
+      conclusion: string | null;
+      status: string;
+      steps?: Array<{ number: number; name: string; status: string; conclusion: string | null }>;
+      log?: { tail?: string; missing?: boolean };
+    }>;
+    otherJobs: Array<{
+      id: number;
+      name: string;
+      conclusion: string | null;
+      status: string;
+      steps?: Array<{ number: number; name: string; status: string; conclusion: string | null }>;
+    }>;
   }>(
     'actions/logs',
     repo && logRunId ? { repo, run_id: logRunId, ...(logJobId ? { job_id: logJobId } : {}) } : null,
@@ -213,30 +235,114 @@ export default function ActiesEnUitgavenPaneel({
     }
   };
 
+  const openNieuwUitgaveVenster = () => {
+    setBewerkReleaseId(null);
+    setTagNaam('');
+    setVorigeTagNaam(uitgavenVraag.data?.releases?.[0]?.tagName || '');
+    setUitgaveTitel('');
+    setUitgaveTekst('');
+    setUitgaveConcept(false);
+    setUitgaveVooraf(false);
+    setUitgaveAutoNotities(true);
+    setActieFout('');
+    setUitgaveOpen(true);
+  };
+
+  const openBewerkUitgaveVenster = (rel: GithubUitgave) => {
+    setBewerkReleaseId(rel.id);
+    setTagNaam(rel.tagName);
+    setUitgaveTitel(rel.name || rel.tagName);
+    setUitgaveTekst(rel.body || '');
+    setUitgaveConcept(rel.draft);
+    setUitgaveVooraf(rel.prerelease);
+    setUitgaveAutoNotities(false);
+    setActieFout('');
+    setUitgaveOpen(true);
+  };
+
   const maakUitgaveAan = async () => {
     setActieBezig(true);
     setActieFout('');
+    setActieOk('');
     try {
-      const uit = await ghPost<{ release: GithubUitgave }>('release/create', {
-        repo,
-        tagName: tagNaam.trim(),
-        name: uitgaveTitel.trim() || tagNaam.trim(),
-        body: uitgaveTekst.trim(),
-        targetCommitish: uitgaveDoelTak,
-        draft: uitgaveConcept,
-        prerelease: uitgaveVooraf,
-        generateReleaseNotes: uitgaveAutoNotities,
-      });
-      emitCanonicalNotice({
-        text: tr(`Випуск ${uit.release.tagName} оприлюднено`, `Uitgave ${uit.release.tagName} aangemaakt`),
-        kind: 'success',
-        source: 'github',
-      });
+      if (bewerkReleaseId) {
+        const uit = await ghPost<{ release: GithubUitgave }>('release/update', {
+          repo,
+          releaseId: bewerkReleaseId,
+          tagName: tagNaam.trim(),
+          name: uitgaveTitel.trim() || tagNaam.trim(),
+          body: uitgaveTekst.trim(),
+          targetCommitish: uitgaveDoelTak,
+          draft: uitgaveConcept,
+          prerelease: uitgaveVooraf,
+        });
+        setActieOk(tr(`Випуск ${uit.release.tagName} оновлено.`, `Uitgave ${uit.release.tagName} bijgewerkt.`));
+      } else {
+        const uit = await ghPost<{ release: GithubUitgave }>('release/create', {
+          repo,
+          tagName: tagNaam.trim(),
+          name: uitgaveTitel.trim() || tagNaam.trim(),
+          body: uitgaveTekst.trim(),
+          targetCommitish: uitgaveDoelTak,
+          draft: uitgaveConcept,
+          prerelease: uitgaveVooraf,
+          generateReleaseNotes: uitgaveAutoNotities,
+        });
+        emitCanonicalNotice({
+          text: tr(`Випуск ${uit.release.tagName} оприлюднено`, `Uitgave ${uit.release.tagName} aangemaakt`),
+          kind: 'success',
+          source: 'github',
+        });
+      }
       setUitgaveOpen(false);
+      setBewerkReleaseId(null);
       setTagNaam('');
       setUitgaveTitel('');
       setUitgaveTekst('');
       uitgavenVraag.herlaad();
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const verzamelUitgaveNotities = async () => {
+    setNotitiesBezig(true);
+    setActieFout('');
+    try {
+      const uit = await ghPost<{ name: string; body: string }>('release/notes-context', {
+        repo,
+        tagName: tagNaam.trim() || 'HEAD',
+        previousTag: vorigeTagNaam.trim(),
+        targetCommitish: uitgaveDoelTak,
+      });
+      if (uit.body) {
+        setUitgaveTekst((vorige) => (vorige.trim() ? `${vorige.trim()}\n\n${uit.body}` : uit.body));
+      }
+      if (!uitgaveTitel.trim() && uit.name) setUitgaveTitel(uit.name);
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setNotitiesBezig(false);
+    }
+  };
+
+  const planUitgaveInAgenda = async (rel: GithubUitgave) => {
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      const tijdzone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
+      await ghPost('agenda/plan', {
+        repo,
+        bronSoort: 'release',
+        number: rel.id,
+        titel: `Випуск ${rel.tagName}: ${rel.name || rel.tagName}`,
+        vervaldatum: rel.publishedAt || new Date(Date.now() + 86_400_000).toISOString(),
+        tijdzone,
+      });
+      setActieOk(tr(`Подію випуску ${rel.tagName} додано до Календаря.`, `Uitgave ${rel.tagName} toegevoegd aan de Agenda.`));
     } catch (e) {
       setActieFout(ghFoutTekst(e, tr));
     } finally {
@@ -333,7 +439,7 @@ export default function ActiesEnUitgavenPaneel({
             <button type="button" className="gh-btn" onClick={() => setUitrolOpen(true)}>
               <Rocket size={14} /> {tr('Розгорнути зі сховища', 'Uitrollen vanuit opslagplaats')}
             </button>
-            <button type="button" className="gh-btn gh-primary" onClick={() => setUitgaveOpen(true)}>
+            <button type="button" className="gh-btn gh-primary" onClick={openNieuwUitgaveVenster}>
               <Plus size={14} /> {tr('Створити випуск', 'Uitgave aanmaken')}
             </button>
             <button type="button" className="gh-icon" onClick={uitgavenVraag.herlaad} aria-label={tr('Оновити випуски', 'Uitgaven vernieuwen')} title={tr('Оновити випуски', 'Uitgaven vernieuwen')}>
@@ -343,6 +449,7 @@ export default function ActiesEnUitgavenPaneel({
         </section>
 
         {actieFout ? <GhMelding soort="error">{actieFout}</GhMelding> : null}
+        {actieOk ? <GhMelding soort="ok">{actieOk}</GhMelding> : null}
 
         {uitgavenVraag.fout ? (
           <GhMelding soort="error">{uitgavenVraag.fout}</GhMelding>
@@ -375,9 +482,17 @@ export default function ActiesEnUitgavenPaneel({
                       {rel.prerelease ? <span className="gh-chip gh-chip-warn">{tr('Попередній випуск', 'Vooruitgave')}</span> : null}
                       {rel.draft ? <span className="gh-chip">{tr('Чернетка', 'Concept')}</span> : null}
                     </div>
-                    <a className="gh-btn" href={rel.url} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink size={14} /> GitHub
-                    </a>
+                    <div className="gh-actions">
+                      <button type="button" className="gh-btn" disabled={actieBezig} onClick={() => void planUitgaveInAgenda(rel)}>
+                        <CalendarDays size={13} /> {tr('У Календар', 'Naar Agenda')}
+                      </button>
+                      <button type="button" className="gh-btn" onClick={() => openBewerkUitgaveVenster(rel)}>
+                        <Edit3 size={13} /> {rel.draft ? tr('Редагувати / Оприлюднити', 'Bewerken / Publiceren') : tr('Редагувати', 'Bewerken')}
+                      </button>
+                      <a className="gh-btn" href={rel.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={14} /> GitHub
+                      </a>
+                    </div>
                   </header>
 
                   <div className="gh-facts">
@@ -431,10 +546,14 @@ export default function ActiesEnUitgavenPaneel({
           </div>
         )}
 
-        {/* Діалог: створення нового випуску з контрольною сумою SHA-256 */}
+        {/* Діалог: створення або редагування випуску з контрольною сумою SHA-256 */}
         <GhDialoog
           open={uitgaveOpen}
-          titel={tr(`Новий випуск у ${repo}`, `Nieuwe uitgave in ${repo}`)}
+          titel={
+            bewerkReleaseId
+              ? tr(`Редагування випуску у ${repo}`, `Uitgave bewerken in ${repo}`)
+              : tr(`Новий випуск у ${repo}`, `Nieuwe uitgave in ${repo}`)
+          }
           onSluit={() => setUitgaveOpen(false)}
           tr={tr}
         >
@@ -460,6 +579,18 @@ export default function ActiesEnUitgavenPaneel({
               placeholder={tr('Назва випуску', 'Titel van de uitgave')}
               aria-label={tr('Назва випуску', 'Titel van de uitgave')}
             />
+            <div className="gh-veld-rij">
+              <input
+                value={vorigeTagNaam}
+                onChange={(e) => setVorigeTagNaam(e.target.value)}
+                placeholder={tr('Попередня мітка версії для порівняння (необов’язково)', 'Vorige versiemarkering voor vergelijking (optioneel)')}
+                aria-label={tr('Попередня мітка версії', 'Vorige versiemarkering')}
+              />
+              <button type="button" className="gh-btn" disabled={notitiesBezig} onClick={() => void verzamelUitgaveNotities()}>
+                {notitiesBezig ? <Loader2 size={14} className="gh-spin" /> : <Sparkles size={14} />}
+                {tr('Зібрати опис змін', 'Wijzigingsnotities ophalen')}
+              </button>
+            </div>
             <textarea
               rows={5}
               value={uitgaveTekst}
@@ -477,10 +608,12 @@ export default function ActiesEnUitgavenPaneel({
                 {tr('Обчислюється локально в оглядачі без відправлення файла', 'Lokaal berekend in uw bladeraar')}
               </span>
             </div>
-            <label className="gh-radio">
-              <input type="checkbox" checked={uitgaveAutoNotities} onChange={(e) => setUitgaveAutoNotities(e.target.checked)} />
-              <span>{tr('Автоматично додати перелік змін із фіксацій на GitHub', 'Automatisch wijzigingsoverzicht uit vastleggingen toevoegen')}</span>
-            </label>
+            {!bewerkReleaseId ? (
+              <label className="gh-radio">
+                <input type="checkbox" checked={uitgaveAutoNotities} onChange={(e) => setUitgaveAutoNotities(e.target.checked)} />
+                <span>{tr('Автоматично додати перелік змін із фіксацій на GitHub', 'Automatisch wijzigingsoverzicht uit vastleggingen toevoegen')}</span>
+              </label>
+            ) : null}
             <label className="gh-radio">
               <input type="checkbox" checked={uitgaveVooraf} onChange={(e) => setUitgaveVooraf(e.target.checked)} />
               <span>{tr('Позначити як попередній випуск', 'Markeren als vooruitgave')}</span>
@@ -497,7 +630,7 @@ export default function ActiesEnUitgavenPaneel({
                 onClick={() => void maakUitgaveAan()}
               >
                 {actieBezig ? <Loader2 size={14} className="gh-spin" /> : <Package size={14} />}
-                {tr('Оприлюднити випуск', 'Uitgave publiceren')}
+                {bewerkReleaseId ? tr('Зберегти зміни випуску', 'Uitgave opslaan') : tr('Оприлюднити випуск', 'Uitgave publiceren')}
               </button>
             </div>
           </div>
@@ -599,6 +732,23 @@ export default function ActiesEnUitgavenPaneel({
   const aantalBezig = runs.filter((r) => r.status !== 'completed').length;
   const aantalMislukt = runs.filter((r) => r.conclusion === 'failure').length;
 
+  const runTakken = useMemo(() => {
+    const verzameling = new Set<string>();
+    for (const r of runs) {
+      if (r.branch) verzameling.add(r.branch);
+    }
+    return Array.from(verzameling);
+  }, [runs]);
+
+  const gefilterdeRuns = useMemo(() => {
+    return runs.filter((r) => {
+      const staat = runStaatSoort(r.status, r.conclusion);
+      if (runStatusFilter !== 'alle' && staat !== runStatusFilter) return false;
+      if (runTakFilter && r.branch !== runTakFilter) return false;
+      return true;
+    });
+  }, [runs, runStatusFilter, runTakFilter]);
+
   const renderLogboekInhoud = (runId: number) => {
     if (logVraag.fout) return <GhMelding soort="error">{logVraag.fout}</GhMelding>;
     if (logVraag.laden || !logVraag.data) return <GhBezig tr={tr} />;
@@ -639,6 +789,7 @@ export default function ActiesEnUitgavenPaneel({
         {logVraag.data.jobs.map((j) => {
           const logTekst = j.log?.tail || tr('Вивід для цього кроку порожній або недоступний.', 'Geen uitvoer beschikbaar voor deze taak.');
           const kopieSleutel = `log-${runId}-${j.id}`;
+          const jStaat = runStaatSoort(j.status, j.conclusion);
           return (
             <div key={j.id} className="gh-mq-terminal-doos">
               <header className="gh-mq-terminal-kop">
@@ -649,6 +800,22 @@ export default function ActiesEnUitgavenPaneel({
                 </span>
                 <strong className="gh-mq-terminal-titel">{j.name}</strong>
                 <div className="gh-actions">
+                  {jStaat === 'fout' && onVraagAi ? (
+                    <button
+                      type="button"
+                      className="gh-btn gh-mq-terminal-knop"
+                      onClick={() =>
+                        onVraagAi(
+                          tr(
+                            `Проаналізуй причину збою завдання «${j.name}» у прогоні #${runId} сховища ${repo} та запропонуй безпечне виправлення. Останні рядки журналу:\n${(j.log?.tail || '').slice(-1500)}`,
+                            `Analyseer de oorzaak van de fout in taak «${j.name}» van uitvoering #${runId} in ${repo} en stel een veilige oplossing voor. Laatste logregels:\n${(j.log?.tail || '').slice(-1500)}`,
+                          ),
+                        )
+                      }
+                    >
+                      <Bot size={13} /> {tr('Пояснити збій з ШІ', 'Fout verklaren met AI')}
+                    </button>
+                  ) : null}
                   {j.log?.tail ? (
                     <button
                       type="button"
@@ -670,6 +837,27 @@ export default function ActiesEnUitgavenPaneel({
                   ) : null}
                 </div>
               </header>
+              {j.steps && j.steps.length > 0 ? (
+                <div className="gh-run-stappen-lijst" aria-label={tr('Кроки завдання', 'Stappen van de taak')}>
+                  {j.steps.map((s) => {
+                    const sStaat = runStaatSoort(s.status, s.conclusion);
+                    return (
+                      <span key={s.number} className={`gh-chip gh-run-stap-pil is-${sStaat}`}>
+                        {sStaat === 'ok' ? (
+                          <CheckCircle2 size={11} />
+                        ) : sStaat === 'fout' ? (
+                          <XCircle size={11} />
+                        ) : sStaat === 'bezig' ? (
+                          <Loader2 size={11} className="gh-spin" />
+                        ) : (
+                          <PlayCircle size={11} />
+                        )}
+                        <span>{s.number}. {s.name}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : null}
               <pre className="gh-logboek-vak" data-no-edge-swipe>
                 {logTekst}
               </pre>
@@ -738,6 +926,7 @@ export default function ActiesEnUitgavenPaneel({
       </section>
 
       {actieFout ? <GhMelding soort="error">{actieFout}</GhMelding> : null}
+      {actieOk ? <GhMelding soort="ok">{actieOk}</GhMelding> : null}
 
       <section className="gh-card">
         <header className="gh-detail-head">
@@ -762,15 +951,49 @@ export default function ActiesEnUitgavenPaneel({
           </div>
         </header>
 
+        {runs.length > 0 ? (
+          <div className="gh-veld-rij gh-runs-filterbalk">
+            <div className="gh-segment" role="group" aria-label={tr('Фільтр за станом прогону', 'Filter op uitvoeringsstatus')}>
+              <button type="button" className={runStatusFilter === 'alle' ? 'is-actief' : ''} onClick={() => setRunStatusFilter('alle')}>
+                {tr('Усі', 'Alle')}
+              </button>
+              <button type="button" className={runStatusFilter === 'ok' ? 'is-actief' : ''} onClick={() => setRunStatusFilter('ok')}>
+                {tr('Успішні', 'Geslaagd')}
+              </button>
+              <button type="button" className={runStatusFilter === 'fout' ? 'is-actief' : ''} onClick={() => setRunStatusFilter('fout')}>
+                {tr('Збійні', 'Mislukt')}
+              </button>
+              <button type="button" className={runStatusFilter === 'bezig' ? 'is-actief' : ''} onClick={() => setRunStatusFilter('bezig')}>
+                {tr('Виконуються', 'Bezig')}
+              </button>
+            </div>
+            <select
+              value={runTakFilter}
+              onChange={(e) => setRunTakFilter(e.target.value)}
+              aria-label={tr('Фільтр запусків за гілкою', 'Filter uitvoeringen op tak')}
+              style={{ maxWidth: 220 }}
+            >
+              <option value="">{tr('Усі гілки', 'Alle takken')}</option>
+              {runTakken.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
         {runsVraag.fout ? (
           <GhMelding soort="error">{runsVraag.fout}</GhMelding>
         ) : runsVraag.laden ? (
           <GhBezig tr={tr} />
-        ) : runs.length === 0 ? (
-          <p className="gh-empty">{tr('Запусків конвеєрів ще не було.', 'Nog geen uitvoeringen gevonden.')}</p>
+        ) : gefilterdeRuns.length === 0 ? (
+          <p className="gh-empty">
+            {runs.length === 0
+              ? tr('Запусків конвеєрів ще не було.', 'Nog geen uitvoeringen gevonden.')
+              : tr('За обраними умовами фільтра запусків не знайдено.', 'Geen uitvoeringen voor het gekozen filter.')}
+          </p>
         ) : (
           <ul className="gh-list gh-mq-runs-lijst">
-            {runs.map((r) => {
+            {gefilterdeRuns.map((r) => {
               const staat = runStaatSoort(r.status, r.conclusion);
               const isUitgevouwen = logRunId === r.id && !logDialoogOpen;
               return (
@@ -798,6 +1021,22 @@ export default function ActiesEnUitgavenPaneel({
                       </span>
                     </span>
                     <div className="gh-actions">
+                      {staat === 'fout' && onVraagAi ? (
+                        <button
+                          type="button"
+                          className="gh-btn"
+                          onClick={() =>
+                            onVraagAi(
+                              tr(
+                                `Поясни причину збою прогону «${r.name}» (#${r.id}) на гілці ${r.branch} (${String(r.sha || '').slice(0, 7)}) у сховищі ${repo} та запропонуй план виправлення.`,
+                                `Verklaar de mislukte uitvoering «${r.name}» (#${r.id}) op tak ${r.branch} (${String(r.sha || '').slice(0, 7)}) in ${repo} en stel een herstelplan voor.`,
+                              ),
+                            )
+                          }
+                        >
+                          <Bot size={13} /> {tr('ШІ', 'AI')}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className={`gh-btn${isUitgevouwen ? ' gh-primary' : ''}`}

@@ -489,6 +489,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спочатку для себе, щоб перевірити майстер прив’язки доменів, поштовий перевіряльник та редактор зони, а потім відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om de domeinkoppeling, e-mailcontrole en zonebewerker te toetsen en stel daarna open voor goedgekeurde gebruikers.'],
     gevolg: ['Вимкнення приховує керування доменами в інтерфейсі та призупиняє приймання нових запитів на власних доменах без видалення збережених доменів, маршрутів, знімків зони чи ключів у Sleutelkluis; системний контур *.tarasevych.com не змінюється.', 'Uitschakelen verbergt het domeinbeheer in de weergave en pauzeert nieuwe verzoeken op eigen domeinen zonder bewaarde domeinen, routes, zonemomentopnamen of sleutels in de Sleutelkluis te wissen; de systeemomgeving *.tarasevych.com blijft ongewijzigd.'],
   },
+  'github-werkruimte-volledig': {
+    naam: ['Єдиний інтегрований робочий простір GitHub із живим контекстом ШІ та міжслужбовими мостами', 'Geïntegreerde GitHub-werkruimte met actuele AI-context en dienstbruggen'],
+    wat: ['Вмикає розширену автоматичну синхронізацію активного робочого контексту GitHub для помічників штучного інтелекту, безшовне поєднання зі сповіщеннями, поштою, календарем і пристроями та поглиблений пульт адміністрування інтеграції GitHub.', 'Activeert uitgebreide automatische synchronisatie van de actieve GitHub-werkcontext voor AI-assistenten, naadloze koppeling met meldingen, e-mail, agenda en apparaten en het verdiepte beheeroverzicht voor GitHub.'],
+    wanneer: ['Увімкніть спершу для себе під час перевірки інтегрованого робочого простору GitHub на сторінці запитів на злиття та суміжних розділах, а після перевірки відкрийте для всіх користувачів простору.', 'Zet eerst voor uzelf aan om de geïntegreerde GitHub-werkruimte op samenvoegingen en verwante onderdelen te toetsen en stel daarna open voor alle gebruikers.'],
+    gevolg: ['Вимкнення зупиняє автоматичне фонове збагачення міжслужбових мостів без видалення збережених підключень, облікових записів, зв’язків календаря чи пошти; базова робота з GitHub залишається незмінною.', 'Uitschakelen stopt de automatische achtergrondverrijking van de dienstbruggen zonder bewaarde koppelingen, accounts, agenda- of postverwijzingen te wissen; de basiswerking van GitHub blijft behouden.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {

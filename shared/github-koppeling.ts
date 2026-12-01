@@ -39,9 +39,9 @@ export type GithubRecht = {
 
 /** Precies de rechten die de paden in backend/github-platform.ts nodig hebben — niet meer. */
 export const GITHUB_RECHTEN: readonly GithubRecht[] = Object.freeze([
-  { code: 'repo', verplicht: true, waarvoor: ['Репозиторії (у тому числі приватні), issues, pull requests, коміти, запуски CI, README; створення issue й коментарів.', 'Repositories (ook privé), issues, pull requests, commits, CI-runs, README; issues en reacties aanmaken.'] },
-  { code: 'read:org', verplicht: false, waarvoor: ['Репозиторії організацій у переліку (без цього видно лише ваші й ті, де ви співавтор).', 'Repositories van organisaties in de lijst (zonder dit alleen uw eigen en die waar u medewerker bent).'] },
-  { code: 'read:project', verplicht: false, waarvoor: ['Вкладка «Проєкти» (GitHub Projects v2).', 'Het tabblad «Projecten» (GitHub Projects v2).'] },
+  { code: 'repo', verplicht: true, waarvoor: ['Сховища (у тому числі приватні), завдання, запити на злиття, фіксації змін, запуски перевірок, описи проєктів; створення завдань і коментарів.', 'Repositories (ook privé), issues, pull requests, commits, CI-runs, README; issues en reacties aanmaken.'] },
+  { code: 'read:org', verplicht: false, waarvoor: ['Сховища організацій у переліку (без цього права видно лише власні сховища та ті, де ви є учасником).', 'Repositories van organisaties in de lijst (zonder dit alleen uw eigen en die waar u medewerker bent).'] },
+  { code: 'read:project', verplicht: false, waarvoor: ['Вкладка «Проєкти» (дошки й таблиці GitHub Projects v2).', 'Het tabblad «Projecten» (GitHub Projects v2).'] },
 ] as const);
 
 // ------------------------------------------------------------------------------------------------ doelen in de kluis
@@ -175,9 +175,9 @@ export const KOPPEL_PADEN: readonly KoppelPad[] = Object.freeze([
     beschikbaar: true,
     actie: 'kluis',
     doel: GITHUB_PAT_DOEL,
-    naam: ['Персональний токен (PAT) у сховищі ключів', 'Persoonlijke token (PAT) in de sleutelkluis'],
-    uitleg: ['Токен уводиться в безпечному полі сховища (Кабінет → API-платформа → Сховище ключів, призначення «github»): підтвердження passkey або TOTP, значення шифрується і залишається на сервері. Сторінка GitHub і інструменти ШІ читають той самий ключ.',
-      'De token wordt in het beveiligde veld van de kluis ingevoerd (Account → API-platform → Sleutelkluis, doel «github»): bevestiging met passkey of TOTP, de waarde wordt versleuteld en blijft op de server. Deze pagina en de AI-instrumenten lezen dezelfde sleutel.'],
+    naam: ['Особистий ключ доступу (PAT) у сховищі ключів', 'Persoonlijke toegangssleutel (PAT) in de sleutelkluis'],
+    uitleg: ['Ключ доступу вводиться в захищеному полі сховища (Кабінет → Служба програмних інтерфейсів → Сховище ключів, призначення «github»): підтвердження ключем входу або одноразовим кодом, значення шифрується і залишається на сервері. Розділ GitHub та інструменти штучного інтелекту читають той самий ключ.',
+      'De toegangssleutel wordt in het beveiligde veld van de kluis ingevoerd (Account → API-platform → Sleutelkluis, doel «github»): bevestiging met toegangssleutel of TOTP, de waarde wordt versleuteld en blijft op de server. Deze pagina en de AI-instrumenten lezen dezelfde sleutel.'],
   },
   {
     id: 'oauth',
@@ -185,26 +185,26 @@ export const KOPPEL_PADEN: readonly KoppelPad[] = Object.freeze([
     actie: 'oauth',
     doel: GITHUB_OAUTH_DOEL,
     naam: ['Вхід через GitHub (OAuth)', 'Aanmelden met GitHub (OAuth)'],
-    uitleg: ['Кнопка «Увійти через GitHub»: сервер сам обмінює код на токен, сам оновлює його і сам відкликає при відключенні. Спершу зареєструйте власний OAuth-застосунок на своєму обліковому записі GitHub і покладіть client id + client secret у сховище (призначення «github-oauth») — точні значення для вашого домену показані нижче.',
-      'Een knop «Aanmelden met GitHub»: de server wisselt de code zelf in voor een token, vernieuwt hem zelf en trekt hem bij ontkoppelen zelf in. Registreer eerst uw eigen OAuth-app op uw eigen GitHub-account en zet client id + client secret in de kluis (doel «github-oauth») — de exacte waarden voor uw domein staan hieronder.'],
+    uitleg: ['Кнопка «Увійти через GitHub»: сервер сам обмінює код на маркер доступу, сам оновлює його і сам відкликає під час від’єднання. Спершу зареєструйте власний застосунок OAuth на своєму обліковому записі GitHub і покладіть ідентифікатор та таємницю клієнта у сховище (призначення «github-oauth») — точні значення для вашого домену наведені нижче.',
+      'Een knop «Aanmelden met GitHub»: de server wisselt de code zelf in voor een toegangstoken, vernieuwt die zelf en trekt die bij ontkoppelen zelf in. Registreer eerst uw eigen OAuth-toepassing op uw eigen GitHub-account en zet client id + client secret in de kluis (doel «github-oauth») — de exacte waarden voor uw domein staan hieronder.'],
   },
   {
     id: 'github-app',
     beschikbaar: true,
     actie: 'app',
     doel: GITHUB_APP_DOEL,
-    naam: ['GitHub App на вибрані репозиторії', 'GitHub App op gekozen repositories'],
-    uitleg: ['Застосунок установлюється на окремі репозиторії; сервер підписує JWT (RS256) вашим приватним ключем і сам обмінює його на токен встановлення (≈1 год), оновлюючи до закінчення. Покладіть App ID і приватний ключ у сховище (призначення «github-app»).',
-      'De app wordt op losse repositories geïnstalleerd; de server ondertekent een JWT (RS256) met uw eigen sleutel en wisselt die zelf in voor een installatietoken (≈1 uur), dat vóór het verlopen wordt vernieuwd. Zet App ID en de persoonlijke sleutel in de kluis (doel «github-app»).'],
+    naam: ['Застосунок GitHub App на вибрані сховища', 'GitHub App op gekozen opslagplaatsen'],
+    uitleg: ['Застосунок встановлюється на окремі сховища; сервер підписує квиток RS256 вашим особистим ключем і сам обмінює його на короткочасний маркер встановлення (≈1 год), оновлюючи до завершення дії. Покладіть ідентифікатор застосунку та особистий ключ у сховище (призначення «github-app»).',
+      'De toepassing wordt op losse opslagplaatsen geïnstalleerd; de server ondertekent een JWT (RS256) met uw eigen sleutel en wisselt die zelf in voor een installatietoken (≈1 uur), dat vóór het verlopen wordt vernieuwd. Zet App ID en de persoonlijke sleutel in de kluis (doel «github-app»).'],
   },
   {
     id: 'mcp-server',
     beschikbaar: false,
     actie: 'geen',
-    naam: ['Віддалений MCP-сервер GitHub', 'Externe MCP-server van GitHub'],
-    uitleg: ['Адресу нижче вставляють у ШІ-клієнта (Claude, VS Code, Copilot) — тоді ШІ ходить до GitHub напряму, своїм токеном.', 'Het adres hieronder plakt u in uw AI-client (Claude, VS Code, Copilot) — dan praat de AI zelf met GitHub, met zijn eigen token.'],
-    ontbreekt: ['сам сайт ще не під’єднується до віддаленого MCP-сервера GitHub: адресу треба вставити у ШІ-клієнта вручну, сервер її не зберігає.',
-      'de site verbindt zelf nog niet met de externe MCP-server van GitHub: het adres plakt u handmatig in uw AI-client, de server bewaart het niet.'],
+    naam: ['Прямий зовнішній вхід OAuth 2.1 до MCP-сервера GitHub', 'Rechtstreekse OAuth 2.1 naar de externe MCP-server van GitHub'],
+    uitleg: ['Адресу нижче можна підключити через вбудований клієнт зовнішніх серверів MCP із власним ключем доступу або вставити у клієнт штучного інтелекту.', 'Het adres hieronder kunt u via de ingebouwde MCP-klant met een eigen toegangssleutel koppelen of in uw AI-client plaatsen.'],
+    ontbreekt: ['динамічна реєстрація OAuth 2.1 без попереднього ключа для зовнішнього MCP ще не ввімкнена; використовуйте панель з’єднувачів MCP із ключем зі сховища.',
+      'dynamische OAuth 2.1-registratie zonder eigen sleutel voor externe MCP is nog niet ingeschakeld; gebruik het MCP-koppelpaneel met een kluissleutel.'],
   },
 ] as const);
 
@@ -241,9 +241,9 @@ export type GithubSleutelFeiten = {
 /** Langs welke weg de server op dit moment met GitHub praat. '' = langs geen enkele. */
 export type GithubVia = 'oauth' | 'app' | 'pat' | '';
 export const VIA_NAAM: Record<Exclude<GithubVia, ''>, Tekst> = {
-  oauth: ['через OAuth-застосунок', 'via de OAuth-app'],
-  app: ['через GitHub App', 'via de GitHub App'],
-  pat: ['через персональний токен (PAT)', 'via de persoonlijke token (PAT)'],
+  oauth: ['через застосунок OAuth', 'via de OAuth-toepassing'],
+  app: ['через застосунок GitHub App', 'via de GitHub App'],
+  pat: ['через особистий ключ доступу (PAT)', 'via de persoonlijke toegangssleutel (PAT)'],
 };
 
 /**
@@ -361,41 +361,41 @@ export function koppelKaartStaat(invoer: KaartInvoer): KaartStaat {
  * documentatie van GitHub of uit een eigen controle; de kaart zet er woorden bij in plaats van «не вдалося».
  */
 export const GITHUB_OAUTH_FOUTEN: Record<string, Tekst> = {
-  GITHUB_OAUTH_APP_ONTBREEKT: ['У сховищі немає OAuth-застосунку (призначення «github-oauth»). Скористайтеся кнопкою одноклікового підключення або додайте власний застосунок.',
+  GITHUB_OAUTH_APP_ONTBREEKT: ['У сховищі немає застосунку OAuth (призначення «github-oauth»). Скористайтеся кнопкою одноклікового підключення або додайте власний застосунок.',
     'In de kluis staat geen OAuth-app (doel «github-oauth»). Gebruik de éénkliks koppelknop of voeg uw eigen app toe.'],
   GITHUB_OAUTH_APP_ONLEESBAAR: ['Значення ключа «github-oauth» не розпізнано. Потрібні два рядки: «client_id: …» і «client_secret: …».',
     'De waarde van de sleutel «github-oauth» is niet herkend. Nodig zijn twee regels: «client_id: …» en «client_secret: …».'],
-  GITHUB_OAUTH_STATE_ONBEKEND: ['Повернення не збіглося з початком потоку (state невідомий, уже використаний або прострочений). Почніть підключення заново.',
+  GITHUB_OAUTH_STATE_ONBEKEND: ['Повернення не збіглося з початком потоку (стан невідомий, уже використаний або прострочений). Почніть підключення заново.',
     'De terugkeer paste niet bij de start (state onbekend, al gebruikt of verlopen). Begin het koppelen opnieuw.'],
-  GITHUB_OAUTH_STATE_ANDERE_SESSIE: ['Повернення прийшло в іншу сесію, ніж та, що починала потік. Почніть заново у своєму вікні.',
+  GITHUB_OAUTH_STATE_ANDERE_SESSIE: ['Повернення прийшло в інший сеанс, ніж той, що починав потік. Почніть заново у своєму вікні.',
     'De terugkeer kwam in een andere sessie dan die het startte. Begin opnieuw in uw eigen venster.'],
-  GITHUB_OAUTH_HOST_ONJUIST: ['Зворотну адресу прийнято лише на домені цього сайту. Перевірте «Authorization callback URL» у застосунку GitHub.',
+  GITHUB_OAUTH_HOST_ONJUIST: ['Зворотну адресу прийнято лише на домені цього сайту. Перевірте адресу повернення у налаштуваннях застосунку GitHub.',
     'De terugkeeradres wordt alleen op het domein van deze site aangenomen. Controleer «Authorization callback URL» in de GitHub-app.'],
-  GITHUB_OAUTH_CODE_ONTBREEKT: ['GitHub повернувся без коду (ви могли скасувати дозвіл).', 'GitHub kwam terug zonder code (u kunt het toestaan hebben afgebroken).'],
-  GITHUB_OAUTH_GEWEIGERD: ['Ви не дали дозвіл застосунку на GitHub.', 'U hebt de app op GitHub geen toestemming gegeven.'],
-  GITHUB_OAUTH_SCOPE_TE_KLEIN: ['Виданих прав недостатньо: не вистачає обов’язкового «repo». Повторіть і підтвердьте всі запитані права.',
+  GITHUB_OAUTH_CODE_ONTBREEKT: ['GitHub повернувся без коду підтвердження (ви могли скасувати надання дозволу).', 'GitHub kwam terug zonder code (u kunt het toestaan hebben afgebroken).'],
+  GITHUB_OAUTH_GEWEIGERD: ['Ви не надали дозвіл застосунку на GitHub.', 'U hebt de app op GitHub geen toestemming gegeven.'],
+  GITHUB_OAUTH_SCOPE_TE_KLEIN: ['Виданих прав недостатньо: бракує обов’язкового дозволу «repo». Повторіть вхід і підтвердьте всі запитані права.',
     'De toegekende rechten zijn te klein: het verplichte «repo» ontbreekt. Herhaal en geef alle gevraagde rechten.'],
-  bad_verification_code: ['Код від GitHub недійсний або вже використаний (він живе 10 хвилин). Почніть підключення заново.',
+  bad_verification_code: ['Код підтвердження від GitHub недійсний або вже використаний (діє 10 хвилин). Почніть підключення заново.',
     'De code van GitHub is ongeldig of al gebruikt (hij leeft 10 minuten). Begin het koppelen opnieuw.'],
-  incorrect_client_credentials: ['GitHub не прийняв client id або client secret. Перевірте обидва значення у сховищі ключів.',
+  incorrect_client_credentials: ['GitHub не прийняв ідентифікатор або таємницю клієнта. Перевірте обидва значення у сховищі ключів.',
     'GitHub accepteerde de client id of client secret niet. Controleer beide waarden in de sleutelkluis.'],
-  redirect_uri_mismatch: ['«Authorization callback URL» у застосунку GitHub не збігається з адресою цього сайту. Скопіюйте точне значення з картки.',
+  redirect_uri_mismatch: ['Адреса повернення у застосунку GitHub не збігається з адресою цього сайту. Скопіюйте точне значення з картки підключення.',
     'De «Authorization callback URL» in de GitHub-app komt niet overeen met het adres van deze site. Kopieer de exacte waarde van de kaart.'],
-  bad_refresh_token: ['Токен оновлення більше не діє. Підключіться через GitHub ще раз.', 'De vernieuwingstoken werkt niet meer. Koppel opnieuw via GitHub.'],
-  unverified_user_email: ['Основна пошта облікового запису GitHub не підтверджена.', 'Het hoofd-e-mailadres van het GitHub-account is niet bevestigd.'],
-  GITHUB_APP_SLEUTEL_ONTBREEKT: ['У сховищі немає ключа GitHub App (призначення «github-app»): потрібні App ID і приватний ключ (PEM).',
+  bad_refresh_token: ['Маркер оновлення більше не діє. Підключіться через GitHub повторно.', 'De vernieuwingstoken werkt niet meer. Koppel opnieuw via GitHub.'],
+  unverified_user_email: ['Основна поштова скринька облікового запису GitHub не підтверджена.', 'Het hoofd-e-mailadres van het GitHub-account is niet bevestigd.'],
+  GITHUB_APP_SLEUTEL_ONTBREEKT: ['У сховищі немає ключа застосунку GitHub App (призначення «github-app»): потрібні App ID та особистий ключ (PEM).',
     'In de kluis staat geen GitHub-App-sleutel (doel «github-app»): App ID en de persoonlijke sleutel (PEM) zijn nodig.'],
   // De PEM-kop is hier opgeknipt zodat de geheimenscan van de uitrol-voorcontrole (shared/geheim-patronen.ts) deze
   // FOUTMELDING niet als privésleutel aanziet; de getoonde tekst blijft gelijk.
   GITHUB_APP_SLEUTEL_ONLEESBAAR: ['Ключ GitHub App не розпізнано: потрібні рядок «app_id: …» і блок «-----BEGIN PRIVATE' + ' KEY-----».',
     'De GitHub-App-sleutel is niet herkend: nodig zijn een regel «app_id: …» en een blok «-----BEGIN PRIVATE' + ' KEY-----».'],
-  GITHUB_APP_SLEUTEL_ONGELDIG: ['GitHub не прийняв підпис застосунку. Перевірте App ID і те, що приватний ключ належить саме цьому застосунку.',
+  GITHUB_APP_SLEUTEL_ONGELDIG: ['GitHub не прийняв підпис застосунку. Перевірте App ID і те, що особистий ключ належить саме цьому застосунку.',
     'GitHub accepteerde de ondertekening van de app niet. Controleer het App ID en of de sleutel bij déze app hoort.'],
-  GITHUB_APP_GEEN_INSTALLATIE: ['Застосунок ще не встановлений ні в одному обліковому записі. Натисніть «Встановити застосунок на GitHub» на картці нижче.',
+  GITHUB_APP_GEEN_INSTALLATIE: ['Застосунок ще не встановлений у жодному обліковому записі. Натисніть «Встановити застосунок на GitHub» на картці нижче.',
     'De app is nog nergens geïnstalleerd. Klik hieronder op «App op GitHub installeren».'],
-  GITHUB_OAUTH_ONTKOPPELEN_MISLUKT: ['Відкликати маркер на GitHub не вдалося; локальний запис усе одно видалено. Перевірте дозволи на github.com/settings/applications.',
+  GITHUB_OAUTH_ONTKOPPELEN_MISLUKT: ['Відкликати маркер доступу на GitHub не вдалося; локальний запис усе одно видалено. Перевірте дозволи на github.com/settings/applications.',
     'De token intrekken bij GitHub lukte niet; het record hier is wel verwijderd. Controleer github.com/settings/applications.'],
-  GITHUB_MANIFEST_MISLUKT: ['Обмін одноразового коду маніфесту GitHub App не вдався або код прострочено. Почніть одноклікове підключення ще раз.',
+  GITHUB_MANIFEST_MISLUKT: ['Обмін одноразового коду опису застосунку GitHub App не вдався або код прострочено. Почніть одноклікове підключення ще раз.',
     'Het inwisselen van de eenmalige GitHub-App-manifestcode lukte niet of de code is verlopen. Start het éénkliks koppelen opnieuw.'],
   GITHUB_DEVICE_VERLOPEN: ['Час очікування коду підтвердження пристрою сплив. Запустіть новий код одним натиском.',
     'De wachttijd voor de apparaatcode is verstreken. Start met één klik een nieuwe code.'],
