@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261201-104247-grok",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-12-01T10:42:47.237Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "xAI Grok",
+    "tool": "Grok",
+    "model": {
+      "id": "Grok Build",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Кнопка «Увійти ключем доступу» на сторінці входу тепер така сама пігулка, як Google і Telegram: один рядок, відбиток і стрілка.",
+    "nl": "De knop «Aanmelden met toegangssleutel» op het aanmeldscherm is nu dezelfde pil als Google en Telegram: één regel, vingerafdruk en pijl."
+  },
+  "waarom": {
+    "uk": "На живій розмітці ключ стоїть на головній поруч із Google і Telegram, але виглядав квадратною карткою з другим рядком і не вписувався.",
+    "nl": "In de live plaatsing staat de sleutel op het hoofdscherm naast Google en Telegram, maar hij oogde als een vierkante kaart met een tweede regel en paste niet."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261201-101126-grok"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": null,
+  "commits": [
+    "ec53d43a5d0ff2b9e1f8bc09f64a2cc327fe4dbe",
+    "bbd0a0e78c7f6b8eeaf61a5303d794a057d9d4b1"
+  ]
+}
