@@ -37,6 +37,10 @@
     {
       "stap": "4) Ітерація 2 Віхи 1: зміцнення реляційної ізоляції складеними зовнішніми ключами за (id, user_id, ruimte) зі стовпцевим ON DELETE SET NULL, посилення обмежень CHECK у міграціях 0344–0346, сувора відмова 400 ONGELDIGE_RUIMTE у domeinRuimte та автономність OWNER_EMAIL у beveiliging-schakelaars.test.ts.",
       "resultaat": "За результатами незалежної змагальної перевірки унеможливлено будь-яке міжкористувацьке й міжпросторове приєднання дочірніх записів під mijnruimte_app (SQLSTATE=23503 на всіх 7 зв'язках), заблоковано обхід зарезервованих системних префіксів у pad_voorvoegsel та неузгоджені кириличні псевдоніми без SMTPUTF8 (SQLSTATE=23514), а всі 71 живі змагальні перевірки та 15 модульних наборів (включно з автономним запуском beveiliging-schakelaars.test.ts 82/82 без OWNER_EMAIL) пройдено з кодом 0 на PostgreSQL 18."
+    },
+    {
+      "stap": "5) Центр облікового запису id.tarasevych.com: прибрано режими «Макет» і «Студія», залишено лише «Класичний».",
+      "resultaat": "Сторінка завжди показує класичний вигляд. Збережений вибір maquette або studio ігнорується. Палітри «Біла класика» та «Чорна класика» лишають шкіру KLASSIEK-001 без перемикача режимів. Усі 13 розділів із тими самими діями вже були в класичному вигляді: щільність і рух (Персоналізація), стиль меню й видимість (Меню), акцент і ефекти (Вигляд і кольори), мова, блоки, сповіщення, спільний доступ, вибір профілю (Ідентичності), обліковий запис, сесії, способи входу, безпека, відновлення. Положення якірної панелі лишається в самій панелі. Демо-рядки «лише в макеті» та «можливості для доопрацювання» обліковий запис не змінювали, тож у класичний вигляд їх не перенесено."
     }
   ],
   "keuzes": [
@@ -55,6 +59,10 @@
     {
       "besluit": "Застосувати в міграціях 0344–0346 складені унікальні обмеження UNIQUE (id, user_id, ruimte) та складені зовнішні ключі FOREIGN KEY (..., user_id, ruimte) зі стовпцевим ON DELETE SET NULL (dns_koppeling_id) і ON DELETE SET NULL (eigen_domein_id).",
       "reden": "Оскільки в PostgreSQL системна перевірка цілісності зовнішнього ключа виконується від імені власника таблиці (mijnruimte_migrator) поверх політик RLS клієнтської ролі, лише складений зовнішній ключ із включенням (user_id, ruimte) гарантує неможливість прив'язки рядка до чужого домену чи до сусіднього простору того самого користувача, зберігаючи при цьому чистоту стовпців NOT NULL під час видалення батьківських записів."
+    },
+    {
+      "besluit": "Не ховати цю зміну за новим прапорцем, типово вимкненим: власник просив лишити лише класичний вигляд одразу після встановлення.",
+      "reden": "Прапорець із aan=false лишив би три кнопки, доки його не увімкнуть. Налаштування Макету й Студії — ті самі 13 розділів, не окремі дії."
     }
   ],
   "wijzigingen": [
@@ -162,6 +170,11 @@
       "soort": "toegevoegd",
       "pad": "orchestratie/ontwikkelarchieven/DOMEIN-001.json",
       "omschrijving": "Оновлено досьє походження розробки DOMEIN-001 результатами реалізації та судової перевірки Ітерацій 1 і 2 Віхи 1 за контрактом TRACE-001."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/identiteit/IdentiteitAccountPagina.tsx",
+      "omschrijving": "Прибрано монтаж IdentiteitAtelier і IdentiteitMaquette та перемикач VormgevingKiezer. Завжди класична довга сторінка; для палітр klassiek-wit і klassiek-zwart — IdentiteitKlassiekMaquette без перемикача режимів."
     }
   ],
   "controles": [
@@ -180,6 +193,10 @@
     {
       "opdracht": "npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && node scripts/kaart-controle.mjs --stil && node scripts/meldingen-register-controle.mjs --stil && node scripts/zoek-ui-catalogus.mjs --controle && node scripts/klant-servergrens-controle.mjs && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen be1a04125032bce5480c0d4d789a5a5bb2df574f",
       "resultaat": "Усі перевірки типів клієнта й сервера, карти файлів, бази сповіщень, каталогу пошуку, межі клієнт-сервер, навичок, правил координації 1.8.0 та збереження попередніх напрацювань пройдено з 0 помилок."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs для identiteit-atelier, identiteit-maquette, maquette-001-kern, unif-anker-001-20261116, klassiek-001-kern, identiteit-account-ui, identiteit-009-mobiel-veiligheid",
+      "resultaat": "Усі названі набори зелені після зміни (37, 56, 10, 10 груп, 8, 6, 14). Повне збирання NODE_ENV=production npm run build — у пакуванні цього випуску."
     }
   ],
   "bronnen": [

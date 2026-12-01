@@ -22,14 +22,14 @@ export async function main(): Promise<number> {
   assert.ok(pagina.includes("className='ia-account mq-schil'"), 'оболонка .mq-schil для запасу під меню');
   assert.ok(pagina.includes("opslagSleutel='identiteit-account'"), 'власний ключ положення для цієї сторінки');
   // 2. Ті самі чотири змістові групи й піктограми, що в «Студії» та класичному центрі; номер розділу — значок.
-  assert.ok(/import \{ ATELIER_GROEPEN, ATELIER_SYMBOLEN, IdentiteitAtelier \} from '\.\/IdentiteitAtelier'/.test(pagina), 'групи й піктограми зі спільного джерела');
+  assert.ok(/import \{ ATELIER_GROEPEN, ATELIER_SYMBOLEN \} from '\.\/IdentiteitAtelier'/.test(pagina), 'групи й піктограми зі спільного джерела');
   assert.ok(/soort: 'groep' as const[\s\S]{0,200}kiesbaar: false/.test(pagina), 'групи розкриваються, а не ведуть кудись');
   assert.ok(/padStart\(2, '0'\)/.test(pagina), 'номер розділу як значок');
-  // 3. Вибір вигляду сторінки — дія меню (раніше компактний перемикач сидів у смузі).
-  assert.ok(/soort: 'actie' as const[\s\S]{0,120}onActie: \(\) => kiesVormgeving\(v\)/.test(pagina), 'вибір вигляду як дія меню');
+  // 3. Перемикач Макет/Студія/Класичний прибрано: у меню лишаються лише розділи.
+  assert.ok(!pagina.includes('kiesVormgeving') && !pagina.includes('VormgevingKiezer'), 'вибору іншого вигляду в меню немає');
   // 4. Хуки до раннього повернення (інакше React падає при зміні прапорців).
   const hookPos = pagina.indexOf('const ankerItems = useMemo');
-  const returnPos = pagina.indexOf("if (!vlaggenBekend()) return");
+  const returnPos = pagina.indexOf('return <MaquetteGrens terugval={klassiek}>');
   assert.ok(hookPos > 0 && returnPos > hookPos, 'useMemo меню до раннього повернення');
   // 5. Запас під меню: колонка по центру, запас біля краю — нижня межа; на ≤ 960 px (підсмуга) запасу немає.
   assert.ok(/@media \(min-width: 961px\) \{[\s\S]*?\.ia-account\.mq-schil\[data-mq-rail-zijde="rechts"\]/.test(css), 'запас праворуч лише на широкому екрані');

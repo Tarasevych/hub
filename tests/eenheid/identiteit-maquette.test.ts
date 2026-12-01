@@ -75,12 +75,11 @@ export async function main(): Promise<number> {
   // Вибір вигляду за прапорцем.
   check('прапорець identiteit-account-maquette має пояснення обома мовами', Boolean(VLAG_UITLEG['identiteit-account-maquette']) && VLAG_UITLEG['identiteit-account-maquette'].gevolg.every((t) => t.length > 40));
   check('без прапорця «Макет» лишається в списку неактивним з поясненням, типовим стає перший доступний вигляд', vormgeving.includes("VORMGEVINGEN.filter((v) => v !== 'maquette')") && vormgeving.includes("return beschikbaar[0] ?? 'studio';") && kiezer.includes('VORMGEVINGEN.map(') && kiezer.includes('disabled={!kan}') && kiezer.includes("className='ia-vormgeving-hint'") && kiezer.includes('Перемикачі функцій'));
-  check('з прапорцем макет — перший і типовий, «Студія» та класичний лишаються', vormgeving.includes("['maquette', 'studio', 'klassiek']") && pagina.includes("vormgeving === 'maquette'") && pagina.includes("vormgeving === 'studio'"));
+  check('сторінка більше не монтує Макет і Студію: лишається класичний вигляд', !pagina.includes("vormgeving === 'maquette'") && !pagina.includes("vormgeving === 'studio'") && !pagina.includes('<IdentiteitMaquette ') && !pagina.includes('VormgevingKiezer'));
   // UNIF-ANKER-001: компактний перемикач жив у липкій смузі пігулок; тепер вибір вигляду — група дій у спільному меню якорів.
-  check('класичний вигляд: вибір вигляду в меню якорів, перемикач під розділами, зміна вигляду прокручує вгору',
-    /onActie: \(\) => kiesVormgeving\(v\)/.test(pagina) && pagina.includes("<div className='ia-vormgeving-voet'><VormgevingKiezer lang={lang} /></div>") &&
-    pagina.includes("werkruimte.scrollTo({ top: 0 })") && kiezer.includes("<details ref={details} className='ia-vormgeving-compact'>") &&
-    kiezer.includes('details.current.open = false'));
+  check('класичний вигляд без перемикача режимів; меню якорів і запобіжник шкіри лишаються',
+    !/onActie: \(\) => kiesVormgeving\(v\)/.test(pagina) && !pagina.includes('VormgevingKiezer') &&
+    pagina.includes('<MaquetteAnkerRail') && pagina.includes('<MaquetteGrens terugval={klassiek}>'));
   const migratie = readFileSync('migrations/0200_identiteit_account_maquette.sql', 'utf8');
   check('міграція створює перемикач identiteit-account-maquette вимкненим для всіх і не чіпає вибір власника',
     migratie.includes("'identiteit-account-maquette'") && /INSERT INTO app\.feature_flags \(sleutel, omschrijving, aan, standaard\)/.test(migratie) &&

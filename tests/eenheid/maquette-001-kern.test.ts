@@ -31,18 +31,17 @@ export async function main(): Promise<number> {
   );
 
   check(
-    'IdentiteitAccountPagina вмикає вибір вигляду та запобіжник MaquetteGrens за палітри maquette',
+    'IdentiteitAccountPagina лишає лише класичний вигляд: без Макету, Студії й перемикача, з меню якорів і запобіжником шкіри',
     accountPagina.includes('useThemaStand') &&
       accountPagina.includes('leesKeuze') &&
-      accountPagina.includes("=== 'maquette'") &&
+      accountPagina.includes('isKlassiekMaquettePalet') &&
       accountPagina.includes('class MaquetteGrens extends Component') &&
       accountPagina.includes('<MaquetteGrens terugval={klassiek}>') &&
-      accountPagina.includes("vormgeving === 'maquette'") &&
-      accountPagina.includes("vormgeving === 'studio'") &&
-      // UNIF-ANKER-001 (#146): липке меню класичної сторінки — спільне MaquetteAnkerRail; перемикач вигляду вгорі й унизу сторінки.
-      accountPagina.includes('<MaquetteAnkerRail') && accountPagina.includes('{atelier && <VormgevingKiezer lang={lang} />}') &&
-      accountPagina.includes("<div className='ia-vormgeving-voet'><VormgevingKiezer lang={lang} /></div>") &&
-      accountPagina.includes('werkruimte.scrollTo({ top: 0 })'),
+      !accountPagina.includes("vormgeving === 'maquette'") &&
+      !accountPagina.includes("vormgeving === 'studio'") &&
+      !accountPagina.includes('VormgevingKiezer') &&
+      accountPagina.includes('<MaquetteAnkerRail') &&
+      accountPagina.includes("<div className='ia-account mq-schil'>"),
   );
 
   // 2. Підключення таблиць стилів палітри «Макет» у точці входу застосунку.

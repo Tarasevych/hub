@@ -31,11 +31,11 @@ export async function main(): Promise<number> {
   check('de oorspronkelijke zevenenveertig groepen behouden', Object.values(gegevens.groepen).flat().length === 47);
   check('de oorspronkelijke honderddrieënzeventig keuzen behouden', (Object.values(gegevens.groepen).flat() as { рядки: unknown[] }[]).reduce((a, g) => a + g.рядки.length, 0) === 173);
   check('de nieuwe weergave ontvangt de bestaande onderdelen en hun handelingen', pagina.includes('secties={secties}') && atelier.includes("<div className='mr-at-paneel-inhoud ia-at-werkelijk'>{inhoud}</div>"));
-  check('het oude uiterlijk blijft ongewijzigd beschikbaar', pagina.includes("if (atelier && vormgeving === 'studio') return <IdentiteitAtelier ") && pagina.includes("<div className='ia-account mq-schil'>")); // UNIF-ANKER-001 (#146): класична сторінка на спільній оболонці «Макета»
+  check('класична довга сторінка лишається єдиним виглядом центру облікового запису', pagina.includes("<div className='ia-account mq-schil'>") && !pagina.includes("vormgeving === 'studio'") && !pagina.includes('<IdentiteitAtelier '));
   // IDENTITEIT-007: de gebruiker kiest zelf de weergave; zonder vlag blijft alles klassiek en zonder kiezer.
   const vormgeving = readFileSync('src/identiteit/identiteit-vormgeving.ts', 'utf8');
   const kiezerBron = readFileSync('src/identiteit/VormgevingKiezer.tsx', 'utf8');
-  check('de weergavekiezer staat alleen open met de vlag', pagina.includes('{atelier && <VormgevingKiezer lang={lang} />}') && atelier.includes("<VormgevingKiezer lang={lang} className='mr-at-vormgeving'/>"));
+  check('перемикач Макет/Студія/Класичний прибрано зі сторінки; файл Студії лишається в сховищі', !pagina.includes('VormgevingKiezer') && !pagina.includes("vormgeving === 'studio'") && atelier.includes("<VormgevingKiezer lang={lang} className='mr-at-vormgeving'/>"));
   check('de weergavekeuze valt zonder opslag terug op de Studio en accepteert alleen bekende waarden', vormgeving.includes("return beschikbaar[0] ?? 'studio';") && vormgeving.includes('(beschikbaar as readonly string[]).includes(v)') && vormgeving.includes("'identiteit-account-maquette'") && kiezerBron.includes('VORMGEVINGEN.map(') && kiezerBron.includes('disabled={!kan}'));
   check('elke weergave heeft uitleg over de gevolgen in beide talen', /ukUitleg: '[^']{40,}'/.test(vormgeving) && /nlUitleg: '[^']{40,}'/.test(vormgeving) && kiezerBron.includes('title={uitleg}') && kiezerBron.includes("role='radiogroup'"));
   check('de databasevlag staat aanvankelijk uit', /false, false\)\s*ON CONFLICT/.test(migratie));
@@ -49,7 +49,7 @@ export async function main(): Promise<number> {
   check('de kleurrijke pictogrammen volgen de werkelijke menuvoorkeur in alle onderdelen', atelier.includes('useZijbalkVoorkeuren') && atelier.includes("zijbalk.icoonStijl === 'kleur'") && atelier.includes('data-jump={s.id}') && atelier.includes("iconen-kleur"));
   check('alleen het gekozen onderdeel wordt getoond (geen dertien verborgen formulieren tegelijk)', atelier.includes('const inhoud = secties.find(item => ontwerp(item.id) === huidig.id)?.inhoud;'));
   check('de illustraties gebruiken een eigen schaal en een eigen naamruimte', kunst.includes('.mr-kunst{position:absolute') && !kunst.includes('.ia-at-v49') && (kunst.match(/\.mr-kunst /g) || []).length > 150);
-  check('zolang de vlaggen laden, verschijnt het oude uiterlijk niet even', vlagLezer.includes('export const vlaggenBekend') && pagina.includes('if (!vlaggenBekend())'));
+  check('сторінка не чекає прапорців вигляду: класичний вигляд показано одразу, без стрибка між режимами', vlagLezer.includes('export const vlaggenBekend') && !pagina.includes('if (!vlaggenBekend())') && !pagina.includes("vormgeving === 'maquette'"));
   check('het mobiele blok staat aan het einde van het stijlbestand', /@media \(max-width:640px\)[\s\S]*$/.test(stijl) && stijl.lastIndexOf('@media (max-width:640px)') > stijl.lastIndexOf('@container'));
   check('de koppen erven het lettertype in plaats van de algemene Georgia-regel', stijl.includes('.mr-at :is(h1,h2,h3,h4){font-family:inherit}'));
   check('het zoeken doorzoekt onderdelen, groepen en keuzen in beide talen', atelier.includes('bouwIndex') && atelier.includes('zoekTreffers') && atelier.includes('toonInPaneel'));

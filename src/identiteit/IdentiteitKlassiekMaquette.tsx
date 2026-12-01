@@ -34,7 +34,6 @@ import {
 import './identiteit-klassiek-maquette.css';
 import { AtelierInhoud } from './atelier-inhoud';
 import { IDENTITEIT_TABS } from './identiteit-tabs';
-import { VormgevingKiezer } from './VormgevingKiezer';
 import type { IdentiteitSectie } from './IdentiteitAccountPagina';
 import type { MaquetteGebruiker } from './maquette/IdentiteitMaquette';
 import '../maquette-kern/maquette-tokens.css';
@@ -787,13 +786,6 @@ export function IdentiteitKlassiekMaquette({
             </div>
           )}
         </div>
-
-        {/* 5. Компактний перемикач вигляду у нижній частині сторінки */}
-        <footer className='ikm-voet'>
-          <div className='ia-vormgeving-voet'>
-            <VormgevingKiezer lang={lang} />
-          </div>
-        </footer>
 
         <MaquetteSnelNaar
           open={snelNaarOpen}
