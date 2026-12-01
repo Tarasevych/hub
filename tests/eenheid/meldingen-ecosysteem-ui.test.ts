@@ -276,15 +276,14 @@ export async function main(): Promise<number> {
       kluisPoortTsx.includes("id: 'band:sleutelkluis'"),
   );
 
-  // 7. Сторінка /melding, маршрутизатор, вкладки та макет облікового запису (13 розділів)
+  // 7. Сторінка /melding, маршрутизатор, вкладки та єдиний центр облікового запису (13 розділів)
   const paginaTsx = lees('src/identiteit/melding/MeldingEcosysteemPagina.tsx');
   const tabsTs = lees('src/identiteit/identiteit-tabs.ts');
   const serviceJs = lees('public/canonical-service.js');
   const accountTsx = lees('src/identiteit/IdentiteitAccountPagina.tsx');
-  const klassiekTsx = lees('src/identiteit/IdentiteitKlassiekMaquette.tsx');
-  const motorTs = lees('src/identiteit/maquette/maquette-motor.ts');
+  const groepenTs = lees('src/identiteit/identiteit-groepen.ts');
   check(
-    '7a сторінка /melding містить усі 7 розділів, живий тренажер змахів, пісочницю та 13-ту вкладку в маршрутизаторі й макеті',
+    '7a сторінка /melding містить усі 7 розділів, живий тренажер змахів, пісочницю та 13-ту вкладку в маршрутизаторі й центрі облікового запису',
     paginaTsx.includes('id=\'melding-modus\'') &&
       paginaTsx.includes('id=\'melding-geometrie\'') &&
       paginaTsx.includes('id=\'melding-veeg\'') &&
@@ -301,9 +300,9 @@ export async function main(): Promise<number> {
       paginaTsx.includes('const magTechnisch = Boolean(techTypen ?? tech.profiel);') &&
       tabsTs.includes("{ id: 'melding', uk: 'Сповіщення', nl: 'Meldingen' }") &&
       serviceJs.includes("melding:'melding'") &&
-      (accountTsx.includes('тринадцяти') || accountTsx.includes('dertien')) &&
-      klassiekTsx.includes('melding: Bell') &&
-      motorTs.includes('case "melding":'),
+      accountTsx.includes('IDENTITEIT_ONDERDELEN') &&
+      groepenTs.includes("id: 'melding'") &&
+      groepenTs.includes('icoon: Bell'),
   );
 
   // 8. Сервер, RLS-міграція БД, права ролі, WebSocket-шлюз, ПК-агент і розширення

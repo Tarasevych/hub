@@ -1,7 +1,7 @@
 // MELDINGEN-UX-001 (15.11.2026): twee panelen bij de bel — compacte panel en zwevend venster — met één wissel op dezelfde plek
 // (vlak voor ✕) in beide richtingen; de keuze in de accountvoorkeuren (alle subdomeinen), niet meer alleen localStorage per
 // subdomein; kaarten in het venster krimpen niet meer tot smalle stroken; venster opent onder de bel.
-// MELDINGEN-UX-001: дві панелі біля дзвіночка з однаковим перемикачем; вибір вигляду в налаштуваннях акаунта; картки не стискаються.
+// MELDINGEN-UX-001: дві панелі біля дзвіночка з однаковим перемикачем; вибір вигляду в налаштуваннях облікового запису; картки не стискаються.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
@@ -80,7 +80,7 @@ export async function main(): Promise<number> {
   check('toast: geen vaste «Пауза…»-tekst meer, alleen voor schermlezers tijdens pauze', centrum2.split('\n').filter((r) => r.includes("t('Пауза")).every((r) => r.includes("className='mr-sr'")) && centrum2.includes("className='mr-sr'"));
   const css2 = lees('src/canoniek-meldingencentrum.css');
   check('toast: animatie uit bij prefers-reduced-motion', /prefers-reduced-motion:reduce\)\{[^}]*mr-toast/.test(css2));
-  check('toast: eigen raster wint ook met has-action (telefoon)', css2.includes('.canonical-notification-toast.mr-toast.has-action{grid-template-columns:36px'));
+  check('toast: eigen raster wint ook met has-action (telefoon)', css2.includes('.canonical-notification-toast.mr-toast.has-action{grid-template-columns:24px'));
   check('regels: kaarten krimpen niet in de compacte panel', /\.mv2-regels\{display:flex;flex-direction:column/.test(lees('src/meldingen/v2/meldingen-v2.css')));
 
   return einde();

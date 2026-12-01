@@ -25,9 +25,9 @@
    зовсім, бо в «⋮» їх не було. Тепер шапка рахує ширину самого вікна листа: що не вміщається, показано вгорі «⋮» (src/mail/lees-venster.css,
    MailLezerWerkbalk, пакет 1 «Adaptive Mail Canvas», 24.10.2026). */
 @media (max-width:700px){
-  /* повна ширина на ВСІХ сторінках: старе правило резервувало 52–80 px зліва під згорнуте бокове меню, яке на телефоні є кнопкою-гамбургером у кутку */
-  html body .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px!important;padding-right:12px!important}
-  html body .canonical-chrome.sidebar-drawer-mode:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0!important;padding-right:0!important}
+  /* повна ширина на ВСІХ сторінках: старе правило резервувало 52–80 px зліва під згорнуте бокове меню, яке на телефоні є кнопкою-гамбургером у кутку, а scrollbar-gutter:stable створював порожній жолоб праворуч */
+  html body .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px!important;padding-right:12px!important;scrollbar-gutter:auto}
+  html body .canonical-chrome.sidebar-drawer-mode:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0!important;padding-right:0!important;scrollbar-gutter:auto}
   html body .canonical-chrome.sidebar-drawer-mode .canonical-content{width:100%;max-width:100%}
   /* бокове меню: затемнення клікабельне, елементи меню достатньо великі */
   .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar-scrim.drawer{cursor:pointer}

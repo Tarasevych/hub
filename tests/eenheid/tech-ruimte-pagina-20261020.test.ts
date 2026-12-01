@@ -1,7 +1,7 @@
 // DRIE KLACHTEN VAN DE EIGENAAR (20.10.2026) — deze test gaat over de EERSTE en de DERDE.
 //
-//   1. «У технічному профілі поштові акаунти не підключені, але при цьому я бачу пошту в обох акаунтах,
-//       хоч не входив у технічному акаунті.»
+//   1. «У технічному профілі поштові облікові записи не підключені, але при цьому я бачу пошту в обох облікових записах,
+//       хоч не входив у технічному обліковому записі.»
 //   3. «https://cloud.tarasevych.com/ при технічному немає робочої — навіть меню пропало.»
 //
 // WAT HIER BEWEZEN WORDT, EN NIET AANGENOMEN
@@ -204,6 +204,7 @@ export async function main(): Promise<number> {
       'backend/api-platform-tokens.ts': 'machinetoken /api/v1/{mail,calendar,files}: vaste persoonlijke lade (ruimte = prive, set_config app.ruimte=prive + hoortBij op elke rij)',
       'backend/cloud-vnext-webdav.ts': 'routes onder /api/owner/cloud/ — gepoort door ladePoort/ladeOf en gefilterd met ladeFilter + hoortBij + ladeVelden',
       'backend/mcp-connector-routes.ts': 'koppelingsteller voor de AI-poort van nu (aiPoortNu + hoortBij op mail_accounts_v1, geeft enkel gekoppeld:boolean zonder inhoud)',
+      'backend/github-bruggen.ts': 'eigen poort: gegevensLade(mail) + hoortBij op elk mail_items_v1-record voor gerelateerde GitHub-meldingen',
     };
     const { execSync } = await import('node:child_process');
     const gevonden = execSync(`grep -rl "${PROJECTIES.join('\\|')}" backend/*.ts || true`, { cwd: W, encoding: 'utf8' })

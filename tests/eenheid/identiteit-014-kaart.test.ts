@@ -85,9 +85,9 @@ export async function main(): Promise<number> {
     const z = lees('src/ZijbalkInstellingen.tsx'), sc = lees('src/herstel/Scenarios.tsx');
     check('нагадування reserve: лише у «Відновленні доступу» (data-herstel-reserve), у меню перемикача немає',
       !z.includes("schakel('reserve',") && sc.includes("data-herstel-reserve='schakel'") && sc.includes('<ReserveHerinneringKoppeling'));
-    const loc = lees('docs/ontwerp/identiteit-account/maquette-bron/locales.js'), motor = lees('src/identiteit/maquette/maquette-motor.ts');
-    check('«Макет»: демо-перемикача нагадування більше немає (джерело й згенерований двигун), замість нього — указівка на «Чинні налаштування»',
-      !/type:"toggle",label:"(Нагадування про резервний доступ|Herinnering over herstel)"/.test(loc + motor) && loc.includes('Справжній перемикач — у блоці «Чинні налаштування»') && motor.includes('De echte schakelaar staat in het blok «Huidige instellingen»'));
+    const loc = lees('docs/ontwerp/identiteit-account/maquette-bron/locales.js');
+    check('«Макет»: демо-перемикача нагадування більше немає (архівне джерело оновлено, а згенерований двигун вилучено з коду сайту)',
+      !/type:"toggle",label:"(Нагадування про резервний доступ|Herinnering over herstel)"/.test(loc) && loc.includes('Справжній перемикач — у блоці «Чинні налаштування»'));
     const t = lees('backend/toegangslaag.ts');
     check('сервер: перевірка в herstelcodeGebruiken — спільній точці входу, TOTP і «Підтвердіть доступ»', /async function herstelcodeGebruiken[\s\S]*?await reserveBijnaOpMelden\(userId,[\s\S]*?return sleutel;/.test(t) && t.includes("'laagGemeld',herstelSetSleutel(recovery)"));
   }

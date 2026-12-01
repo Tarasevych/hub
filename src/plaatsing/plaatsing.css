@@ -81,9 +81,11 @@ html body:has(.zk-uitklap) .plaats-actiestapel,
 html body:has(.am3-mobiel-laag) .plaats-actiestapel,
 .canonical-chrome.sidebar-drawer .plaats-actiestapel{visibility:hidden}
 @media (max-width:900px){html body:has(.zk-scrim) .plaats-actiestapel{visibility:hidden}}
-/* alleen «Написати» in de stapel weg (zijn gniezdo blijft staan): brief open, paneel van de meldingen open */
+/* alleen «Написати» in de stapel weg (zijn gniezdo blijft staan): brief open, paneel van de meldingen open, «Пошук і фільтри» open */
 html body:has([data-reader-open="true"]) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen'],
-html body:has(.canonical-notification-panel) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']{visibility:hidden}
+html body:has(.canonical-notification-panel) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen'],
+html body:has(.mail-advanced-search) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen'],
+html body:has(.mail-search-filter-surface.open) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']{visibility:hidden}
 /* telefoon/smal: de bel (waar hij ook staat) achter een venster over het hele scherm */
 @media (max-width:720px){html body:has(.mail-new-message-backdrop) .plaats-gniezdo[data-plaats-knop='bel']{visibility:hidden}}
 @media (max-width:900px){html body:has(.zk-scrim) .plaats-gniezdo[data-plaats-knop='bel']{visibility:hidden}}

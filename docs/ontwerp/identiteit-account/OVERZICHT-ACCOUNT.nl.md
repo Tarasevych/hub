@@ -1,23 +1,34 @@
 > 🌐 **Taal / Мова:** [Українська](ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.uk.md) · **Nederlands** | [Hoofdpagina](../../../LEESMIJ.md) · [Documentatie-index](../../INDEX.nl.md)
 
-# Account: één actueel ontwerp (`OVERZICHT-ACCOUNT.nl.md`)
+# Account: één samenhangend ontwerp (`OVERZICHT-ACCOUNT.nl.md`)
 
-## Actueel prototype en implementatie
+## Canonieke implementatie (`IDENTITEIT-016`)
 
-**[`ПРОТОТИП-АКАУНТА.html`](./ПРОТОТИП-АКАУНТА.html)** — **één pagina**: alle 12 onderdelen van `identity` staan onder elkaar op één scherm; het menu wisselt geen losse pagina's meer maar **scrollt vloeiend naar de gekozen sectie** (met automatische markering tijdens scrollen).
-De productie-implementatie in de applicatie staat in `src/identiteit/IdentiteitAccountPagina.tsx`, `src/identiteit/Profielfoto.tsx`, `src/identiteit/identiteit-account.css` en `src/identiteit/identiteit-tabs.ts` (`IDENTITY-002`).
+Op het subdomein `id.tarasevych.com` geldt **één samenhangend ontwerp** voor de accountinstellingen in de sitebrede vormentaal van Mijn Ruimte (`src/ontwerp/tokens.css`, `src/ontwerp/modern.css`).
+De vroegere alternatieve weergaven («Ontwerp»/Maquette, «Studio»/Atelier, afzonderlijke schillen en hun schakelaars) zijn volledig uit de broncode verwijderd; oude opslagsleutels en adresparameters (`?vormgeving=...`) worden veilig genegeerd en opgeruimd zonder verlies van bestaande gebruikersvoorkeuren.
 
-## Wat is verwerkt
+Productiebestanden in de broncode:
+- `src/identiteit/identiteit-groepen.ts` — definitie van de drie thematische groepen, dertien canonieke onderdelen, unieke pictogrammen, «?»-hulpkaarten en veilige opruiming van oude sleutels;
+- `src/identiteit/IdentiteitAccountPagina.tsx` — compacte kop met directe zoekfilter, tweelaagse tabnavigatie en contextpaneel van het actieve onderdeel;
+- `src/identiteit/identiteit-account.css` — stijlblad voor het eengemaakte ontwerp met ondersteuning voor alle paletten, licht/donker, verminderde beweging en mobiele schermen vanaf `320 px`;
+- `src/identiteit/Profielfoto.tsx` en `src/identiteit/identiteit-tabs.ts` — profielfotobeheer en canonieke tabblad-id's.
 
-- **Één pagina met 12 secties:** Personalisatie, Menu, Thema's, Talen, Widgets, Delen, Identiteiten, Account en gegevens, Sessies en apparaten, Aanmeldmethoden, Beveiliging, Toegangsherstel.
-- **Inhoudsopgave (`.ia-toc`):** klikken op een onderdeel scrollt naar de sectie (`scroll-margin-top: 170px` / `150px` op mobiel); tijdens scrollen wordt het actieve item gemarkeerd en blijft de inhoudsopgave onder de bovenbalk plakken (`top: 70px` / `62px`).
-- **Profielfoto (`Profielfoto.tsx`):** klikken op de avatar opent het modale dialoogvenster (`.ia-dialoog-achtergrond`, `z-index: 99500`) met drie bronnen (apparaat / servicefoto / HTTPS-link), voorbeeldweergave en toepassen-knop.
-- **Camera en prullenbak:** het camera-icoon (`22×22 px`) staat exact in het midden van de avatar (`top: 50%; left: 50%; transform: translate(-50%, -50%)`), terwijl de prullenbakknop (`24×24 px`) rechtsboven op de hoek zit (`top: -6px; right: -6px`) zonder overlap.
-- **Containerresponsief (`@container ia-account`):** tot `640 px` staan knoppen over de volledige breedte en blijven statusbadges compact.
-- **Thema's:** volledige ondersteuning voor alle 4 paletten (`Grifel`, `Puur`, `Violet`, `Kleur`), licht/donker en hoog contrast via `src/ontwerp/tokens.css`.
+## Drie thematische groepen en 13 onderdelen
+
+1. **Uw ruimte (`ruimte`):** Dichtheid en beweging (`personalization`), Menu (`menu`), Weergave en kleuren (`themes`), Taal (`languages`), Blokken van de ruimte (`widgets`).
+2. **Profiel en gegevens (`profiel`):** Profiel en gegevens (`account`), Werkprofiel (`identity`), Delen en toegang (`sharing`), Meldingen (`melding`).
+3. **Aanmelden en beveiliging (`beveiliging`):** Sessies en apparaten (`sessions`), Aanmeldmethoden (`methods`), Beveiliging (`security`), Toegangsherstel (`recovery`).
+
+## Kernprincipes voor opbouw, prestaties en veiligheid
+
+- **Stapsgewijze weergave in plaats van een lange lijst:** er wordt tegelijk **slechts één actief onderdeel** in het document gemonteerd, zonder 12 verborgen componentbomen, zonder `IntersectionObserver` en zonder scrolltimers.
+- **Rustige interface met «?»-hulpkaarten:** uitgebreide toelichtingen en randvoorwaarden staan onder ronde `<InfoTip>`-knoppen bij de hoofdtitel `<h1>` en de onderdeeltitel `<h2>`; mechanische nummering `01..13` ontbreekt.
+- **Direct zoeken en toetsenbordtoegankelijkheid:** het zoekveld in de kop vindt elk onderdeel op naam, samenvatting of trefwoord; de groepsstrook (`role="tablist"`) en onderdeelstrook ondersteunen pijltoetsen `ArrowLeft` / `ArrowRight` / `Home` / `End` en bieden op mobiel (`≤ 700 px`) een aanraakhoogte van minimaal `44 px`.
+- **Profielfoto (`Profielfoto.tsx`):** de ronde profielfoto met camera-icoon rechtsonder (`22×22 px`) en herstelknop rechtsboven (`24×24 px` met aanraakvlak van `44×44 px`) opent het beveiligde keuzevenster (`z-index: 99500`).
+- **Behoud van routes en beveiliging:** alle 13 canonieke paden (`/personalisatie`, `/menu`, `/themas`, `/talen`, `/blokken`, `/melding`, `/delen`, `/identiteit`, `/account`, `/sessies`, `/aanmeldmethoden`, `/beveiliging`, `/toegangsherstel`) en alle serverzijdige rechtencontroles en herbevestigingen blijven ongewijzigd van kracht.
 
 ## Gerelateerde documenten
 
 - [`SPECIFICATIE-ACCOUNT-2026-11-04.nl.md`](./SPECIFICATIE-ACCOUNT-2026-11-04.nl.md) ([🇺🇦 UK](ТЕХНІЧНЕ-ЗАВДАННЯ-ОБЛІКОВОГО-ЗАПИСУ-2026-11-04.uk.md)) — technische specificatie (API-routes, staten, tests, acceptatiecriteria).
-- [`IDENTITEITSDEKKING.nl.md`](./IDENTITEITSDEKKING.nl.md) ([🇺🇦 UK](ПОКРИТТЯ-ІДЕНТИЧНОСТІ.uk.md)) — dekkingsmatrix 12/12 secties van `identity`.
-- [`ONTWERP-ACCOUNT-SAMENVATTING.nl.md`](./ONTWERP-ACCOUNT-SAMENVATTING.nl.md) ([🇺🇦 UK](ПІДСУМОК-ПРОЄКТУ-ОБЛІКОВОГО-ЗАПИСУ.uk.md)) — ontwerpsamenvatting, tokens en iteratiegeschiedenis.
+- [`IDENTITEITSDEKKING.nl.md`](./IDENTITEITSDEKKING.nl.md) ([🇺🇦 UK](ПОКРИТТЯ-ІДЕНТИЧНОСТІ.uk.md)) — dekkingsmatrix van de onderdelen van `identity`.
+- [`ONTWERP-ACCOUNT-SAMENVATTING.nl.md`](./ONTWERP-ACCOUNT-SAMENVATTING.nl.md) ([🇺🇦 UK](ПІДСУМОК-ПРОЄКТУ-ОБЛІКОВОГО-ЗАПИСУ.uk.md)) — ontwerpsamenvatting en ontwikkelingsgeschiedenis.

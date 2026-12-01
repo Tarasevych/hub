@@ -46,17 +46,17 @@ export async function main(): Promise<number> {
   {
     const m = bouwMailNavigatie(basis);
     const namen = m.primair.map((p) => p.naam).join('|');
-    check('типово: основні пункти в порядку лівого меню', namen === 'Вхідні|Непрочитані|Із зірочкою|Відкладені|Надіслані|Чернетки|Уся пошта|Контакти й відправники', namen);
+    check('типово: основні пункти в порядку лівого меню', namen === 'Усі поштові скриньки|Вхідні|Непрочитані|Із зірочкою|Відкладені|Надіслані|Чернетки|Уся пошта|Контакти й відправники', namen);
     const meer = m.meer.map((p) => p.naam).join('|');
-    check('типово: «Більше» — Важливі, Спам, Кошик, Заплановано, Керування підписками, Архів, Акаунти', meer === 'Важливі|Спам|Кошик|Заплановано|Керування підписками|Архів|Акаунти', meer);
+    check('типово: «Більше» — Важливі, Спам, Кошик, Заплановано, Керування підписками, Архів, Облікові записи', meer === 'Важливі|Спам|Кошик|Заплановано|Керування підписками|Архів|Облікові записи', meer);
     check('мітки користувача: видимі (labelShowIfUnread без непрочитаних — прихована), за типовим порядком', m.labels.map((p) => p.naam).join('|') === 'Робота|Банк');
-    check('15 вбудованих пунктів у спільній моделі', MAIL_NAV_DEFINITIES.length === 15);
+    check('16 вбудованих пунктів у спільній моделі', MAIL_NAV_DEFINITIES.length === 16);
     const inbox = m.primair.find((p) => p.id === 'inbox')!, starred = m.primair.find((p) => p.id === 'starred')!, spam = m.meer.find((p) => p.id === 'spam')!;
     check('лічильник: «Вхідні» без числа, коли окремо є «Непрочитані» (як у бічному меню)', inbox.teller === 0);
     check('лічильники «Із зірочкою» і «Спам» — з міток Gmail', starred.teller === 3 && spam.teller === 5);
     check('«Заплановано» вимкнено, коли Gmail не дав теку SCHEDULED', m.meer.find((p) => p.id === 'scheduled')!.uitgeschakeld === true);
     const nl = bouwMailNavigatie({ ...basis, lang: 'nl' });
-    check('нідерландською: Postvak IN … Accounts', nl.primair[0].naam === 'Postvak IN' && nl.meer[nl.meer.length - 1].naam === 'Accounts');
+    check('нідерландською: Alle postbussen, Postvak IN … Accounts', nl.primair[0].naam === 'Alle postbussen' && nl.primair[1].naam === 'Postvak IN' && nl.meer[nl.meer.length - 1].naam === 'Accounts');
   }
 
   // ---------------------------------------------------------------- (б) «Редагувати меню» і «пам'ять стану»
@@ -65,7 +65,7 @@ export async function main(): Promise<number> {
       ...basis,
       navigationItems: [
         { key: 'nav:unread', visible: false, zone: 'primary', order: 20 },
-        { key: 'nav:trash', visible: true, zone: 'primary', order: 5 },
+        { key: 'nav:trash', visible: true, zone: 'primary', order: 2 },
         { key: 'nav:contacts', visible: true, zone: 'more', order: 1 },
         { key: 'label:acc1:Label_3', visible: true, zone: 'primary', order: 80 },
         { key: 'label:acc1:Label_1', visible: false, zone: 'labels', order: 10 },
@@ -73,7 +73,7 @@ export async function main(): Promise<number> {
       navigationVisits: [{ key: 'nav:starred', seenUnread: 3 }],
     });
     check('прихований «Непрочитані» зникає і з якорів', !m.primair.some((p) => p.id === 'unread'));
-    check('«Кошик», перенесений нагору з порядком 5, — перший', m.primair[0].id === 'trash');
+    check('«Кошик», перенесений нагору з порядком 2, — перший', m.primair[0].id === 'trash');
     check('«Контакти», перенесені в «Більше», — там першими', m.meer[0].id === 'contacts' && !m.primair.some((p) => p.id === 'contacts'));
     check('мітка, перенесена в основну зону, — в основній', m.primair.some((p) => p.soort === 'label' && p.id === 'Label_3'));
     check('прихована мітка зникає', !m.labels.some((p) => p.id === 'Label_1') && !m.primair.some((p) => p.id === 'Label_1'));

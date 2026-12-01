@@ -43,6 +43,7 @@ import './toegankelijk.css';
 // Per type geluid/pop-up/tonen/blijft staan/duur (shared/melding-typen.ts) en de ene regel naar het technische paneel (shared/melding-soorten.ts).
 import { isKritiekType, typeInfo, voorkeurVoor, type MeldingType, type TypeVoorkeur } from '../shared/melding-typen';
 import { itemVanLink } from '../shared/menu-meldingen';
+import { tellerWegklikken, useMenuTellers } from './menu-meldingen-opslag';
 import { soortInfo, typeVanBron } from '../shared/melding-soorten';
 const MeldingVoorkeurenPaneel = lazy(() => import('./meldingen/MeldingVoorkeurenPaneel'));
 import { openTechMeldingen } from './meldingen/tech-meldingen-opslag';
@@ -61,6 +62,8 @@ import { detecteerLiveVoortgang, isInvoerElementActief, magToastNuTonen } from '
 import { useVlag } from './functievlag-lezen';
 import { leesMeldingWeergaveKeuze, useMeldingWeergaveKeuze } from './meldingen/weergave-keuze';
 import Merk from './merk/Merk';
+import { controleerUitgaandePostOpSubdomein, UITGAANDE_POST_COOKIE, UITGAANDE_POST_EVENT } from './mail/uitgaande-post-achtergrond';
+import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot } from './platform/uitrol-achtergrond-beheer';
 
 const naarMeldingSubdomein = (dienst: string): MeldingSubdomein => {
   const norm = dienst === 'identity' ? 'id' : dienst;
@@ -98,6 +101,8 @@ type Props = {
   sfeer?: MeldingSfeer;
   /** IDENTITEIT-015: stille uren (zijbalk.meldingen.stil): geen pop-up en geen geluid (beveiliging wel), daarna één samenvatting. */
   stil?: StilVoorkeur;
+  /** HERSTEL-001 (MELD-9): повідомляє оболонці про відкриття головного вікна сповіщень (щоб на телефоні прибрати шухляду позаду). */
+  onOpenPanel?: () => void;
 };
 
 /**
@@ -123,7 +128,8 @@ export default function CanonicalNotificationCenter(p: Props) {
   const eenheidPuls = !oudeTestStand && weergaveKeuze.stijl !== 'v2';
   const v2 = useMeldingenV2() || (oudeTestStand ? vlagV2 : weergaveKeuze.stijl === 'v2' || vlagV2);
   const uitlegV3Actief = weergaveKeuze.eigenUitleg ? weergaveKeuze.uitlegV3 : vlagUitlegV3;
-  const v2Regels = useLeverRegels(v2 || eenheidPuls);
+  const aangemeld = !!p.scope && p.scope !== 'anon';
+  const v2Regels = useLeverRegels(aangemeld && (v2 || eenheidPuls));
   // INTEG-001: de blijvende status (archief, opgelost) geldt nu voor elk paneel, niet alleen met de vlag meldingen-uitleg-v3: «Очистити»
   // en «Архів» moeten overal werken. Alleen voor een aangemeld account (anders is er geen server-status).
   const v3Status = useStatusStand(!!p.scope && p.scope !== 'anon');
@@ -139,6 +145,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [paginaSignalen, setPaginaSignalen] = useState<PaginaSignaal[]>(() => haalPaginaSignalenOp());
   const [toastVeegDx, setToastVeegDx] = useState(0);
   const toastVeegStartRef = useRef<{ x: number; y: number } | null>(null);
+  const toastPointerVeegRef = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
   /** Pop-up staat stil (muis erop, vinger erop op het aanraakscherm, toetsenbordfocus erin of tabblad verborgen): de aftelling stopt. */
   const [paused, setPaused] = useState(false);
   const [vastgehoudenMetAanraking, setVastgehoudenMetAanraking] = useState(false);
@@ -188,6 +195,46 @@ export default function CanonicalNotificationCenter(p: Props) {
   useEffect(() => {
     zetTechActiviteit(activiteitenVanSfeer(activity.events, 'technisch'), activity.read, activity.markRead);
   }, [activity.events, activity.read, activity.markRead]);
+
+  /* Наглядач міждоменної фонової вихідної пошти (*.tarasevych.com): підхоплює незавершені відправлення та показує спливний бокс сповіщення на будь-якому піддомені. */
+  useEffect(() => {
+    if (!aangemeld || typeof window === 'undefined') return;
+    const controleer = () => {
+      void controleerUitgaandePostOpSubdomein(propsRef.current.lang, aangemeld);
+    };
+    controleer();
+    const timer = window.setInterval(controleer, 4000);
+    const opZichtbaarheid = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') controleer();
+    };
+    window.addEventListener('focus', controleer);
+    window.addEventListener(UITGAANDE_POST_EVENT, controleer as EventListener);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', opZichtbaarheid);
+    let bc: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        bc = new BroadcastChannel(UITGAANDE_POST_COOKIE);
+        bc.onmessage = () => controleer();
+      }
+    } catch { /* без BroadcastChannel */ }
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', controleer);
+      window.removeEventListener(UITGAANDE_POST_EVENT, controleer as EventListener);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', opZichtbaarheid);
+      try { bc?.close(); } catch { /* ігноруємо */ }
+    };
+  }, [aangemeld, p.lang]);
+
+  // Фонове попереднє підвантаження MeldingenPortaal після завершення першого відмальовування сторінки,
+  // щоб натискання на дзвоник розгортало панель миттєво без мережевої затримки чанка.
+  useEffect(() => {
+    if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return undefined;
+    const tId = window.setTimeout(() => {
+      void import('./meldingen/ecosysteem/MeldingenPortaal');
+    }, 900);
+    return () => window.clearTimeout(tId);
+  }, [aangemeld, ecosysteemActief]);
 
   /* ---------- Opslag van de lijst (altijd via de ref, zodat herhalingen elkaar direct zien) ---------- */
 
@@ -363,9 +410,12 @@ export default function CanonicalNotificationCenter(p: Props) {
       }, ...rijen.filter((row) => row.id !== id)]);
     }
 
+    const effectieveVoorkeur = notice.retain && !voorkeur.vast
+      ? { ...voorkeur, seconden: Math.max(voorkeur.seconden || 0, 8) }
+      : voorkeur;
     const next: Active = {
       ...notice, type, text: tekst, explain, id, kind, createdAt: nu, expanded: false, origin, stil: !geluid,
-      levensduurMs: popupLevensduurMs(voorkeur, tekst, explain, kind), serverId: opties.serverId,
+      levensduurMs: popupLevensduurMs(effectieveVoorkeur, tekst, explain, kind), serverId: opties.serverId,
       meldingId: notice.meldingId ?? (notice.transient ? (opties.serverId ? `s:${opties.serverId}` : undefined) : `l:${id}`),
     };
     if (voorkeur.opduiken) recentePopups.current = [...recentePopups.current.filter((r) => nu - r.t <= 120_000), { sectie, kind, transient: !!notice.transient, t: nu }].slice(-20);
@@ -384,7 +434,7 @@ export default function CanonicalNotificationCenter(p: Props) {
         queueRef.current.push(next);
         if (queueRef.current.length > 6) queueRef.current.splice(0, queueRef.current.length - 6);
       }
-    } else if (!notice.voorbeeld && !magToastNuTonen({ isKritiek: isKritiekType(type), laatsteToetsDrukMs: laatsteTypMsRef.current, nu })) {
+    } else if (!notice.voorbeeld && !magToastNuTonen({ isKritiek: isKritiekType(type) || kind === 'error' || Boolean(notice.retain), laatsteToetsDrukMs: laatsteTypMsRef.current, nu })) {
       // MELDPANEEL-002: Повага до потоку думки — під час активного набору в полі вводу некритичне вікно чекає 2,5 с паузи.
       queueRef.current.push(next);
       if (queueRef.current.length > 6) queueRef.current.splice(0, queueRef.current.length - 6);
@@ -484,14 +534,15 @@ export default function CanonicalNotificationCenter(p: Props) {
     return false;
   };
 
-  /** Uitklappen geeft weer de volle tijd (balk weer vol), maar pauzeert niet voor altijd: zonder muis of vinger erop verdwijnt zij daarna. */
+  /** Uitklappen pauzeert de automatische aftelling ('uitgeklapt'), zodat de uitgeklapte melding blijft staan totdat de gebruiker haar wegveegt of weer inklapt. */
   const toggleExpanded = () => {
     const current = activeRef.current;
     if (!current) return;
     const next = { ...current, expanded: !current.expanded };
     activeRef.current = next;
     setActive(next);
-    if (next.expanded && aftelRef.current && current.levensduurMs != null) {
+    pauzeer('uitgeklapt', next.expanded);
+    if (!next.expanded && aftelRef.current && current.levensduurMs != null) {
       laatsteTikRef.current = Date.now();
       const verlengd = verleng(aftelRef.current, current.levensduurMs);
       aftelRef.current = verlengd;
@@ -657,7 +708,10 @@ export default function CanonicalNotificationCenter(p: Props) {
     const handler = (event: Event) => receiveRef.current((event as CustomEvent<CanonicalNoticeInput>).detail, 'event');
     window.addEventListener(CANONICAL_NOTICE_EVENT, handler);
     // INTEG-001: «Усі сповіщення» in het venster bij een stip in het menu opent het paneel aan de bel.
-    const openen = () => setPanelOpen(true);
+    const openen = () => {
+      p.onOpenPanel?.();
+      setPanelOpen(true);
+    };
     window.addEventListener(MELDINGEN_OPENEN_EVENT, openen);
     return () => { window.removeEventListener(CANONICAL_NOTICE_EVENT, handler); window.removeEventListener(MELDINGEN_OPENEN_EVENT, openen); };
   }, [p.scope]);
@@ -697,7 +751,24 @@ export default function CanonicalNotificationCenter(p: Props) {
     const alle = uniekOpId([...(p.serverItems || []), ...(p.techItems || [])]).filter((item) => !item.read);
     const unreadIds = new Set(alle.map((item) => item.id));
     if (serverKnown.current === null) { serverKnown.current = unreadIds; return; }
-    const added = alle.filter((item) => !serverKnown.current?.has(item.id) && vk(soortInfo(item.kind).type).tonen);
+    const uitrolSnap = getUitrolAchtergrondSnapshot().server;
+    const isVerouderdeUitrolWachtMelding = (item: CanonicalServerNotification): boolean => {
+      if (item.kind !== 'uitrol') return false;
+      const m = /(\d{8}-\d{6}).*(?:готовий до схвалення|чекає схвалення|klaar voor goedkeuring|wacht op goedkeuring)/i.exec(item.title || '');
+      if (!m) return false;
+      const v = m[1];
+      if (!uitrolSnap) return false;
+      if (uitrolSnap.actieveVersie && v <= uitrolSnap.actieveVersie) return true;
+      if (uitrolSnap.run && uitrolSnap.run.versie === v) return true;
+      if (uitrolSnap.goedgekeurd?.some((g) => g.versie === v)) return true;
+      return false;
+    };
+    for (const item of alle) {
+      if (isVerouderdeUitrolWachtMelding(item)) {
+        void propsRef.current.onReadServer?.(item.id);
+      }
+    }
+    const added = alle.filter((item) => !serverKnown.current?.has(item.id) && !isVerouderdeUitrolWachtMelding(item) && vk(soortInfo(item.kind).type).tonen);
     serverKnown.current = unreadIds;
     if (!added.length) return;
     // IDENTITEIT-015: тихі години — некритичні нові серверні сповіщення не спливають і не звучать, лише рахуються для підсумку.
@@ -725,6 +796,30 @@ export default function CanonicalNotificationCenter(p: Props) {
       playChime();
     }
   }, [[...(p.serverItems || []), ...(p.techItems || [])].map((item) => `${item.id}:${item.read ? 1 : 0}`).join('|')]);
+
+  // Якщо під час показу спливного сповіщення «готовий до схвалення / чекає схвалення» власник уже схвалив цей випуск і почалося встановлення — негайно прибираємо застаріле спливне сповіщення.
+  useEffect(() => {
+    const controleerActieveUitrolToast = () => {
+      const huidig = activeRef.current;
+      if (!huidig) return;
+      const m = /(\d{8}-\d{6}).*(?:готовий до схвалення|чекає схвалення|klaar voor goedkeuring|wacht op goedkeuring)/i.exec(huidig.text || '');
+      if (!m) return;
+      const v = m[1];
+      const srv = getUitrolAchtergrondSnapshot().server;
+      if (!srv) return;
+      if (
+        (srv.actieveVersie && v <= srv.actieveVersie) ||
+        (srv.run && srv.run.versie === v) ||
+        srv.goedgekeurd?.some((g) => g.versie === v)
+      ) {
+        const sid = huidig.serverId || (huidig.meldingId?.startsWith('s:') ? huidig.meldingId.slice(2) : '');
+        if (sid) void propsRef.current.onReadServer?.(sid);
+        dismissRef.current();
+      }
+    };
+    controleerActieveUitrolToast();
+    return abonneerUitrolAchtergrond(controleerActieveUitrolToast);
+  }, [active?.id]);
 
   useEffect(() => volgKader(() => setViewportRev((value) => value + 1)), []);
   useLayoutEffect(() => { setViewportRev((value) => value + 1); }, []);
@@ -888,7 +983,12 @@ export default function CanonicalNotificationCenter(p: Props) {
     };
   }, [active?.id]);
 
-  const toggleBell = () => setPanelOpen((value) => !value);
+  const toggleBell = () =>
+    setPanelOpen((value) => {
+      const volgende = !value;
+      if (volgende) p.onOpenPanel?.();
+      return volgende;
+    });
   const server = (p.serverItems || []).filter((item) => vk(soortInfo(item.kind).type).tonen && (!ruimteFilterActief() || (item.ruimte ?? 'prive') === ruimteNu));
   const zichtbaarLokaal = retained.filter((item) => vk(typeVanBron(item.source)).tonen);
   const belSfeer: MeldingSfeer = p.sfeer || 'prive';
@@ -913,6 +1013,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   /* eslint-enable react-hooks/exhaustive-deps */
   const subdomeinNu = naarMeldingSubdomein(typeof location !== 'undefined' ? dienstVanHostnaam(location.hostname) : 'hub');
   const ecoRuimte = (belSfeer === 'technisch' || (ruimteFilterActief() && ruimteNu === 'technisch')) ? 'technisch' : 'prive';
+  const menuTellerStaat = useMenuTellers();
   const eco = useMeldingEcosysteem({
     lang: p.lang,
     scope: p.scope,
@@ -926,6 +1027,8 @@ export default function CanonicalNotificationCenter(p: Props) {
     localRows: ecoLokaal,
     activityEvents: events,
     activityRead: ecoActiviteitGelezen,
+    tellers: ecoRuimte === 'prive' && vk('post').tonen ? menuTellerStaat.tellers : undefined,
+    weg: ecoRuimte === 'prive' ? menuTellerStaat.weg : undefined,
     tekstVanServer: (s) => meldingInTaal(s, p.lang),
     titelVanActiviteit: (ev) => activityTitle(ev, p.lang),
     contextVanActiviteit: (ev) => activiteitContext(ev, p.lang) || '',
@@ -948,6 +1051,7 @@ export default function CanonicalNotificationCenter(p: Props) {
     activity.markAllRead();
     if (localUnread) saveRetained((rows) => rows.map((row) => ({ ...row, read: true })));
     if (serverUnread) await p.onReadAllServer?.();
+    if (menuTellerStaat.tellers.mail?.ongelezen) tellerWegklikken('mail');
     await eco.allesGelezenEcosysteem();
   };
   const resetPosition = () => {
@@ -1015,8 +1119,7 @@ export default function CanonicalNotificationCenter(p: Props) {
     dismiss();
   };
 
-  const wijzigEnSyncStatus: Parameters<typeof MeldingenPortaalType>[0]['onStatusWijzigen'] = async (geb, status, uitstelMinuten) => {
-    await eco.wijzigGebeurtenisStatus(geb, status, uitstelMinuten);
+  const syncBronGelezen = (geb: Parameters<typeof MeldingenPortaalType>[0]['stroom'][number]) => {
     const serverId = geb.id.startsWith('s:')
       ? geb.id.slice(2)
       : geb.externeSleutel.startsWith('site_notif:')
@@ -1038,14 +1141,38 @@ export default function CanonicalNotificationCenter(p: Props) {
         : typeof geb.meta?.lokaalId === 'string'
           ? geb.meta.lokaalId
           : '';
+    return {
+      serverId,
+      actId,
+      lokId,
+      v3Sleutel: serverId ? `s:${serverId}` : actId ? `a:${actId}` : lokId ? `l:${lokId}` : '',
+    };
+  };
+
+  const wijzigEnSyncStatus: Parameters<typeof MeldingenPortaalType>[0]['onStatusWijzigen'] = async (geb, status, uitstelMinuten) => {
+    if ((geb.id === 'teller:mail' || geb.externeSleutel === 'teller:mail') && (status === 'archief' || status === 'opgelost')) {
+      tellerWegklikken('mail');
+    }
+    await eco.wijzigGebeurtenisStatus(geb, status, uitstelMinuten);
+    const { serverId, actId, lokId, v3Sleutel } = syncBronGelezen(geb);
     if (status !== 'nieuw') {
       if (serverId) void p.onReadServer?.(serverId);
-      else if (actId) activity.markRead(actId);
-      else if (lokId) markLocalRead(lokId);
+      if (actId) activity.markRead(actId);
+      if (lokId) markLocalRead(lokId);
     }
-    const v3Sleutel = serverId ? `s:${serverId}` : actId ? `a:${actId}` : lokId ? `l:${lokId}` : '';
     if (v3Sleutel && (status === 'archief' || status === 'opgelost' || status === 'nieuw' || status === 'gelezen')) {
       void wijzigStatus({ ids: [v3Sleutel], status, hoe: 'kaart' });
+    }
+  };
+
+  const behandelZichtGelezen = (geb: Parameters<typeof MeldingenPortaalType>[0]['stroom'][number]) => {
+    eco.registreerGelezenBijZicht(geb);
+    const { serverId, actId, lokId, v3Sleutel } = syncBronGelezen(geb);
+    if (serverId) void p.onReadServer?.(serverId);
+    if (actId) activity.markRead(actId);
+    if (lokId) markLocalRead(lokId);
+    if (v3Sleutel && geb.status === 'nieuw') {
+      void wijzigStatus({ ids: [v3Sleutel], status: 'gelezen', hoe: 'kaart' });
     }
   };
 
@@ -1056,7 +1183,8 @@ export default function CanonicalNotificationCenter(p: Props) {
           ref={toastRef as never}
           data-qa-id='canonical-notification-toast'
           data-no-edge-swipe='1'
-          className={`canonical-notification-toast mr-toast kind-${active.kind}${active.action ? ' has-action' : ''}${active.expanded ? ' expanded' : ''}${paused ? ' is-paused' : ''}${active.levensduurMs == null ? ' is-sticky' : ''}`}
+          data-kapsel-vorm='een-regel'
+          className={`canonical-notification-toast mr-toast mr-toast-kapsel kind-${active.kind}${active.action ? ' has-action' : ''}${active.expanded ? ' expanded' : ''}${paused ? ' is-paused' : ''}${active.levensduurMs == null ? ' is-sticky' : ''}`}
           style={toastPos
             ? {
                 left: toastPos.left,
@@ -1070,13 +1198,70 @@ export default function CanonicalNotificationCenter(p: Props) {
             : { visibility: 'hidden' }}
           role={active.kind === 'error' ? 'alert' : 'status'}
           data-levensduur={active.levensduurMs ?? 'vast'}
+          onClick={(event) => {
+            if (toastPointerVeegRef.current?.moved) return;
+            const doel = event.target instanceof Element ? event.target : null;
+            if (doel?.closest('button,a,input,select,textarea')) return;
+            toggleExpanded();
+          }}
           onPointerEnter={(event) => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') pauzeer('muis', true); }}
           onPointerLeave={(event) => { if (event.pointerType === 'mouse' || event.pointerType === 'pen') pauzeer('muis', false); }}
           onMouseEnter={() => { if (!aanrakingActiefRef.current && Date.now() - laatsteAanrakingMsRef.current >= 800) pauzeer('muis', true); }}
           onMouseLeave={() => pauzeer('muis', false)}
-          onPointerDown={(event) => { if (event.pointerType === 'touch') { laatsteAanrakingMsRef.current = Date.now(); aanrakingActiefRef.current = true; pauzeer('aanraking', true); } }}
-          onPointerUp={(event) => { if (event.pointerType === 'touch' && !heeftTouchEventRef.current) { laatsteAanrakingMsRef.current = Date.now(); aanrakingActiefRef.current = false; pauzeer('aanraking', false); } }}
-          onPointerCancel={(event) => { if (event.pointerType === 'touch' && !heeftTouchEventRef.current) { laatsteAanrakingMsRef.current = Date.now(); aanrakingActiefRef.current = false; pauzeer('aanraking', false); } }}
+          onPointerDown={(event) => {
+            if (event.pointerType === 'touch') {
+              laatsteAanrakingMsRef.current = Date.now();
+              aanrakingActiefRef.current = true;
+              pauzeer('aanraking', true);
+            }
+            const doel = event.target instanceof Element ? event.target : null;
+            if (!doel?.closest('button,a,input,select,textarea')) {
+              toastPointerVeegRef.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
+            } else {
+              toastPointerVeegRef.current = null;
+            }
+          }}
+          onPointerMove={(event) => {
+            const st = toastPointerVeegRef.current;
+            if (!st || st.id !== event.pointerId) return;
+            const dx = event.clientX - st.x;
+            const dy = event.clientY - st.y;
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+              st.moved = true;
+              setToastVeegDx(dx);
+            }
+          }}
+          onPointerUp={(event) => {
+            if (event.pointerType === 'touch' && !heeftTouchEventRef.current) {
+              laatsteAanrakingMsRef.current = Date.now();
+              aanrakingActiefRef.current = false;
+              pauzeer('aanraking', false);
+            }
+            const st = toastPointerVeegRef.current;
+            if (st && st.id === event.pointerId) {
+              const dx = event.clientX - st.x;
+              const wasMoved = st.moved;
+              setToastVeegDx(0);
+              if (wasMoved && Math.abs(dx) >= 56) {
+                toastPointerVeegRef.current = null;
+                if (dx > 0 && activeRef.current?.meldingId) ruimToastOp();
+                else dismiss();
+                return;
+              }
+              window.setTimeout(() => {
+                if (toastPointerVeegRef.current?.id === st.id) toastPointerVeegRef.current = null;
+              }, 0);
+            }
+          }}
+          onPointerCancel={(event) => {
+            if (event.pointerType === 'touch' && !heeftTouchEventRef.current) {
+              laatsteAanrakingMsRef.current = Date.now();
+              aanrakingActiefRef.current = false;
+              pauzeer('aanraking', false);
+            }
+            toastPointerVeegRef.current = null;
+            setToastVeegDx(0);
+          }}
           onTouchStart={(event) => { heeftTouchEventRef.current = true; laatsteAanrakingMsRef.current = Date.now(); aanrakingActiefRef.current = true; pauzeer('aanraking', true); toastVeegStartRef.current = event.touches[0] ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
           onTouchMove={(event) => {
             const st = toastVeegStartRef.current;
@@ -1084,7 +1269,10 @@ export default function CanonicalNotificationCenter(p: Props) {
             if (!st || !pt) return;
             const dx = pt.clientX - st.x;
             const dy = pt.clientY - st.y;
-            if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) setToastVeegDx(dx);
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+              if (toastPointerVeegRef.current) toastPointerVeegRef.current.moved = true;
+              setToastVeegDx(dx);
+            }
           }}
           onTouchEnd={(event) => {
             laatsteAanrakingMsRef.current = Date.now();
@@ -1092,34 +1280,69 @@ export default function CanonicalNotificationCenter(p: Props) {
             const dx = toastVeegDx;
             toastVeegStartRef.current = null;
             setToastVeegDx(0);
-            if (Math.abs(dx) >= 72) {
+            if (Math.abs(dx) >= 56) {
+              toastPointerVeegRef.current = null;
               if (dx > 0 && activeRef.current?.meldingId) ruimToastOp();
               else dismiss();
             }
           }}
-          onTouchCancel={(event) => { laatsteAanrakingMsRef.current = Date.now(); if (!heeftAanrakingOpToast(event.touches)) { aanrakingActiefRef.current = false; pauzeer('aanraking', false); } toastVeegStartRef.current = null; setToastVeegDx(0); }}
+          onTouchCancel={(event) => { laatsteAanrakingMsRef.current = Date.now(); if (!heeftAanrakingOpToast(event.touches)) { aanrakingActiefRef.current = false; pauzeer('aanraking', false); } toastVeegStartRef.current = null; toastPointerVeegRef.current = null; setToastVeegDx(0); }}
           onContextMenu={(event) => { if (aanrakingActiefRef.current || Date.now() - laatsteAanrakingMsRef.current < 800) event.preventDefault(); }}
           // Alleen toetsenbordfocus pauzeert (een muisklik of korte tik houdt hem niet hangend via focus).
           onFocus={(event) => { let toets = false; try { toets = event.target instanceof Element && event.target.matches(':focus-visible'); } catch { toets = false; } if (toets) pauzeer('toets', true); }}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) pauzeer('toets', false); }}
         >
           <span className='mr-toast-tegel' data-kleur={tegelKleur(toastStijl?.section || 'site')} aria-hidden='true'>
-            {toastLogo ? <Logo kind={toastLogo} size={22} /> : toastStijl ? <toastStijl.Icon /> : <Icon />}
+            {toastLogo ? <Logo kind={toastLogo} size={15} /> : toastStijl ? <toastStijl.Icon /> : <Icon />}
             {active.kind !== 'info' ? <i className='mr-toast-ernst'><Icon /></i> : null}
           </span>
           <div className='canonical-notification-toast-tekst'>
-            {toastSectie ? <span className='canonical-notification-toast-sectie'>{toastSectie}</span> : null}
+            {active.expanded && toastSectie ? <span className='canonical-notification-toast-sectie'>{toastSectie}</span> : null}
             <span className='canonical-notification-toast-titel'>{toastTitel?.titel || active.text}</span>
-            {active.explain ? <p className='canonical-notification-toast-uitleg'>{active.explain}</p> : null}
-            {toastLink || active.meldingId || active.bijlagen?.length ? (
+            {active.expanded && active.explain ? <p className='canonical-notification-toast-uitleg'>{active.explain}</p> : null}
+            {active.expanded && active.details?.length ? (
+              <div className='canonical-notification-details' data-qa-id='toast-uitgeklapt-details'>
+                {active.details.map((sec, sIdx) => (
+                  <div key={`${sec.title}:${sIdx}`} className='canonical-notification-detail-section'>
+                    {sec.title ? <h4>{sec.title}</h4> : null}
+                    <div>
+                      {sec.items.map((r, rIdx) => {
+                        const RIcon = (r.icon && DETAIL_ICON_COMPONENTS[r.icon]) || Info;
+                        return (
+                          <div key={`${r.label}:${rIdx}`} className='canonical-notification-detail-row'>
+                            <RIcon aria-hidden='true' />
+                            <span>
+                              <small>{r.label}</small>
+                              <strong className='canonical-notification-detail-value'>{r.value}</strong>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {active.expanded && (toastLink || active.action || active.meldingId || active.bijlagen?.length) ? (
               <div className='canonical-notification-toast-acties'>
-                {toastLink ? <a className='canonical-notification-link mr-toast-hoofd' href={toastLink.href} data-qa-id='melding-openen'>{toastLink.label}</a> : null}
+                {active.action ? (
+                  <button
+                    type='button'
+                    className='canonical-notification-link mr-toast-hoofd'
+                    data-qa-id='melding-actie-knop'
+                    onClick={(event) => { event.stopPropagation(); void runAction(active.id, active.action!, true); }}
+                  >
+                    {active.action.label}
+                  </button>
+                ) : null}
+                {toastLink ? <a className='canonical-notification-link mr-toast-hoofd' href={toastLink.href} data-qa-id='melding-openen' onClick={(event) => event.stopPropagation()}>{toastLink.label}</a> : null}
                 {active.bijlagen?.length ? (
                   <button
                     type='button'
                     className='canonical-notification-opruimen'
                     data-qa-id='melding-bijlage-openen'
-                    onClick={() => {
+                    onClick={(event) => {
+                      event.stopPropagation();
                       zetEcosysteemModusActief(true);
                       setPanelOpen(true);
                       dismiss();
@@ -1129,30 +1352,49 @@ export default function CanonicalNotificationCenter(p: Props) {
                   </button>
                 ) : null}
                 {active.meldingId ? (
-                  <button type='button' className='canonical-notification-opruimen mr-toast-opruimen' data-qa-id='melding-opruimen' onClick={ruimToastOp}
+                  <button type='button' className='canonical-notification-opruimen mr-toast-opruimen' data-qa-id='melding-opruimen' onClick={(event) => { event.stopPropagation(); ruimToastOp(); }}
                     title={t('Очистити: позначити прочитаним і перенести в «Архів» (можна повернути)', 'Opruimen: als gelezen markeren en naar «Archief» (terug te zetten)')} aria-label={t('Очистити', 'Opruimen')}>
                     <Archive aria-hidden='true' /><span>{t('Очистити', 'Opruimen')}</span>
                   </button>
                 ) : null}
               </div>
             ) : null}
-            {active.expanded ? <small className='canonical-notification-toast-meta'>{formatTime(active.createdAt)}{toastTitel?.code ? <>{' · '}{t('код', 'code')} <code>{toastTitel.code}</code></> : null}{active.levensduurMs == null ? t(' · лишається, доки ви не закриєте', ' · blijft staan tot u sluit') : ''}</small> : null}
-            {paused && active.levensduurMs != null ? <span className='mr-sr' role='status'>{vastgehoudenMetAanraking ? t('Пауза: не зникне, поки тримаєте палець', 'Pauze: verdwijnt niet zolang u vasthoudt') : t('Пауза: не зникне, поки курсор на сповіщенні', 'Pauze: verdwijnt niet zolang de muis erop staat')}</span> : null}
+            {active.expanded ? <small className='canonical-notification-toast-meta'>{formatTime(active.createdAt)}{toastTitel?.code ? <>{' · '}{t('код', 'code')} <code>{toastTitel.code}</code></> : null}{' · '}{t('Автозакриття призупинено — змахніть, щоб прибрати', ' Automatisch sluiten gepauzeerd — veeg om te verbergen')}</small> : null}
+            {paused && active.levensduurMs != null ? <span className='mr-sr' role='status'>{active.expanded ? t('Пауза: сповіщення розгорнуто, змахніть щоб прибрати', 'Pauze: melding uitgeklapt, veeg om te verbergen') : vastgehoudenMetAanraking ? t('Пауза: не зникне, поки тримаєте палець', 'Pauze: verdwijnt niet zolang u vasthoudt') : t('Пауза: не зникне, поки курсор на сповіщенні', 'Pauze: verdwijnt niet zolang de muis erop staat')}</span> : null}
           </div>
           {active.action ? (
-            <button type='button' className='canonical-notification-action-icon' aria-label={active.action.label} title={active.action.label} data-tooltip={active.action.label} onClick={() => void runAction(active.id, active.action!, true)}><Undo2 /></button>
+            <button
+              type='button'
+              className='canonical-notification-action-icon'
+              data-qa-id='toast-actie-icoon'
+              aria-label={active.action.label}
+              title={active.action.label}
+              data-tooltip={active.action.label}
+              onClick={(event) => { event.stopPropagation(); void runAction(active.id, active.action!, true); }}
+            >
+              <Undo2 />
+            </button>
           ) : null}
           <button
             type='button'
             className='canonical-notification-icon-button canonical-notification-expand'
+            data-qa-id='toast-uitklap-knop'
             aria-expanded={active.expanded}
             aria-label={active.expanded ? t('Згорнути сповіщення', 'Melding inklappen') : t('Розгорнути сповіщення', 'Melding uitklappen')}
             title={active.expanded ? t('Згорнути сповіщення', 'Melding inklappen') : t('Розгорнути сповіщення', 'Melding uitklappen')}
-            onClick={toggleExpanded}
+            onClick={(event) => { event.stopPropagation(); toggleExpanded(); }}
           >
             <ChevronDown aria-hidden='true' />
           </button>
-          <button type='button' className='canonical-notification-icon-button' onClick={sluitDoorGebruiker} aria-label={t('Закрити повідомлення', 'Melding sluiten')} title={t('Закрити повідомлення', 'Melding sluiten')}><X /></button>
+          <button
+            type='button'
+            className='canonical-notification-icon-button canonical-notification-close-sr'
+            onClick={(event) => { event.stopPropagation(); sluitDoorGebruiker(); }}
+            aria-label={t('Закрити повідомлення', 'Melding sluiten')}
+            title={t('Закрити повідомлення', 'Melding sluiten')}
+          >
+            <X />
+          </button>
           {active.levensduurMs != null ? (
             <div className='canonical-notification-toast-balk' aria-hidden='true'>
               <i
@@ -1177,6 +1419,15 @@ export default function CanonicalNotificationCenter(p: Props) {
               data-vorm={vorm}
               aria-expanded={panelOpen}
               aria-label={unreadCount ? t(`Непрочитаних сповіщень: ${unreadCount}`, `Ongelezen meldingen: ${unreadCount}`) : historyCount ? t(`Історія сповіщень: ${historyCount}`, `Meldingsgeschiedenis: ${historyCount}`) : t('Сповіщення', 'Meldingen')}
+              onPointerEnter={() => {
+                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              }}
+              onTouchStart={() => {
+                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              }}
+              onFocus={() => {
+                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              }}
               onClick={toggleBell}
             >
               <Bell aria-hidden='true' />
@@ -1329,7 +1580,7 @@ export default function CanonicalNotificationCenter(p: Props) {
           </Suspense>
         </section>
       )}
-      {ecosysteemActief && (
+      {ecosysteemActief && (panelOpen || (vensterModusActief && !!eco.profiel?.geometrie?.minimalePil)) && (
         <Suspense fallback={null}>
           <MeldingenPortaal
             lang={p.lang}
@@ -1351,6 +1602,9 @@ export default function CanonicalNotificationCenter(p: Props) {
             onToggleSound={toggleSound}
             onVervers={() => void eco.verversStroom()}
             onSlaGeometrieOp={eco.slaGeometrieOp}
+            onWerkProfielBij={eco.werkProfielBij}
+            onRegistreerAfgeleverd={eco.registreerAfgeleverd}
+            onRegistreerZichtGelezen={behandelZichtGelezen}
             onStatusWijzigen={wijzigEnSyncStatus}
             onOntleden={(g, modus, aanbieder) => eco.ontledenMetAi(g, modus, aanbieder)}
             onMarkAll={() => void markAll()}

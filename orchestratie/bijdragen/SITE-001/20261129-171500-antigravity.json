@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-171500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T17:15:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Виправлено перекриття розгорнутого вікна сповіщень бічним меню якорів, усунено стрибки під час перетягування вікна по сайту, додано перетягувану середню стінку розділення двох колонок сповіщень та миттєві спливні підказки при наведенні на кожну кнопку (Крок P50): 1) у src/maquette-kern/MaquetteAnkerRail.tsx ціль createPortal переведено з document.body у .canonical-chrome (з резервом document.body), завдяки чому бічне меню якорів (.mq-anker-rail, z-index: 90) перебуває в одному контексті накладання з MeldingenPortaal (z-index: 105000 / 105100) і ніколи не перекриває викликане вікно сповіщень; 2) у src/meldingen/ecosysteem/MeldingenPortaal.tsx та src/meldingen/ecosysteem/meldingen-ecosysteem.css під час перетягування та зміни розміру вікна координати --mel-x, --mel-y, --mel-w, --mel-h оновлюються напряму в DOM через pasDomGeoDirectToe без перерахунку всього дерева React на кожен піксель миші та з тимчасовим вимкненням важкого backdrop-filter (.mel-ecosysteem-portaal.is-sleept), а в повноекранному режимі (volledig) вікно залишає відкритими верхні кнопки сайту; 3) у двоколонковому режимі між списком сповіщень і правою панеллю подробиць додано перетягувану середню стінку (.mel-kolom-schot, data-qa-id=\"mel-kolom-schot\", role=\"separator\", змінна --mel-kolom-links у межах 25%..75%, збереження в localStorage mr:puls:kolom-breuk:v1, скидання подвійним кліком і керування клавішами ←/→); 4) у src/meldingen/IcoonActieKnop.tsx додано обробники onMouseEnter/onMouseLeave разом із onPointerEnter/onPointerLeave, атрибут title={label} і показ підказок також для вимкнених кнопок (site-001-snelheid 63/63, meldingen-ecosysteem-ui 10/10).",
+    "nl": "De overlapping van het uitgevouwen meldingenvenster door het zijmenu met ankers verholpen, het schokken bij het verslepen over de site weggenomen, een versleepbare middenwand tussen de twee kolommen toegevoegd en directe zweeftips bij elke knop ingeschakeld (Stap P50): 1) in src/maquette-kern/MaquetteAnkerRail.tsx het createPortal-doel verplaatst van document.body naar .canonical-chrome (met terugval op document.body), zodat het zijmenu (.mq-anker-rail, z-index: 90) in dezelfde stapelcontext leeft als MeldingenPortaal (z-index: 105000 / 105100) en het meldingenvenster nooit meer bedekt; 2) in src/meldingen/ecosysteem/MeldingenPortaal.tsx en src/meldingen/ecosysteem/meldingen-ecosysteem.css tijdens het slepen en schalen de coördinaten --mel-x, --mel-y, --mel-w, --mel-h rechtstreeks in de DOM bijgewerkt via pasDomGeoDirectToe zonder volledige React-herberekening per pixel en met tijdelijke uitschakeling van backdrop-filter (.mel-ecosysteem-portaal.is-sleept), terwijl de volledig-schermmodus (volledig) de bovenste knoppen vrijlaat; 3) in de tweekolomsweergave een versleepbare middenwand (.mel-kolom-schot, data-qa-id=\"mel-kolom-schot\", role=\"separator\", --mel-kolom-links tussen 25% en 75% met opslag in localStorage mr:puls:kolom-breuk:v1) toegevoegd; 4) in src/meldingen/IcoonActieKnop.tsx onMouseEnter/onMouseLeave, title={label} en zweeftips ook voor uitgeschakelde knoppen toegevoegd (site-001-snelheid 63/63, meldingen-ecosysteem-ui 10/10)."
+  },
+  "waarom": {
+    "uk": "Власник надіслав знімок екрана image.png і повідомив, що розгорнуте вікно сповіщень перекривається бічним меню якорів (хоча поверх має бути те вікно, з яким користувач взаємодіє або яке викликав останнім), під час переміщення мишкою вікно сповіщень стрибає і запізнюється за курсором, при розгортанні на весь екран і розділенні вікна навпіл немає змоги тягнути за середню стінку вліво-вправо для зміни ширини колонок, а при наведенні на кнопки в меню сповіщень бракує спливних підказок із поясненням дії кожної кнопки.",
+    "nl": "De eigenaar stuurde schermafdruk image.png en gaf aan dat het geopende meldingenvenster werd overlapt door het zijmenu met sectie-ankers, dat het venster bij het verslepen met de muis schokte en achterliep, dat bij volledig scherm en tweekolomsweergave de middenwand niet naar links of rechts versleept kon worden om de kolombreedte aan te passen, en dat bij het aanwijzen van knoppen in het meldingenmenu zweeftips met de betekenis van elke knop ontbraken."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-160200-antigravity",
+    "SITE-001/20261129-154200-antigravity",
+    "SITE-001/20261129-151000-antigravity",
+    "SITE-001/20261129-141500-antigravity",
+    "SITE-001/20261129-135000-antigravity",
+    "SITE-001/20261129-133000-antigravity",
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "d2cb2442cce420b62aefa4d61adea26b0313804c"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "taakId": "IDENTITEIT-016",
+  "datum": "2026-12-01",
+  "taal": "uk",
+  "fase": "voltooid",
+  "titel": "IDENTITEIT-016 (замовлення IDENTITY-004) · Єдине узгоджене оформлення, повне вилучення застарілих макетів і переорганізація тринадцяти розділів налаштувань облікового запису id.tarasevych.com у три тематичні групи",
+  "opdracht": "За замовленням власника IDENTITY-004 / IDENTITEIT-004 провести повний огляд і переосмислення сторінки налаштувань облікового запису id.tarasevych.com поверх живої основи 20261201-120140 (e1232a8cca168637ba0fcdc7fde5084d47995564): остаточно прибрати на рівні коду всі залишки колишніх альтернативних макетів («Макет», «Студія», окрема шкіра, перемикачі й генератори), забезпечити безпечне ігнорування та очищення старих збережених значень без втрати чинних вподобань користувача, переорганізувати 13 розділів налаштувань у три змістові групи («Ваш простір», «Профіль і дані», «Вхід і захист») з компактною навігацією, пошуком, довідковими картками «?» та монтуванням лише одного активного розділу для високої швидкодії на комп’ютерах і мобільних пристроях.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "antigravity",
+    "model": "Gemini 3.1 Pro (Google Antigravity)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/identiteit-016-20261201-120904",
+    "basisCommit": "e1232a8cca168637ba0fcdc7fde5084d47995564",
+    "basisVersie": "20261105-061659",
+    "geinstalleerdeBasis": "372fc78653c27925c94b78115039a407fe919de1",
+    "geinstalleerdeVersie": "20261201-101212",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+    "pakketGebouwd": true,
+    "githubReleaseAangemaakt": true
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Звірка правил AGENTS.md (1.8.0), живої встановленої основи https://hub.tarasevych.com/api/version (20261201-120140 @ e1232a8cca168637ba0fcdc7fde5084d47995564) та реєстрація завдання IDENTITEIT-016 у робочій гілці feature/identiteit-016-20261201-120904.",
+      "resultaat": "Підтверджено живий стан сервера, зареєстровано вільний канонічний ідентифікатор IDENTITEIT-016 (оскільки IDENTITEIT-004 в orchestratie/taken/ уже закріплено за виконавцем codex від 08.11.2026) та створено початковий запис авторства за правилом BIJDRAGE-001."
+    },
+    {
+      "stap": "2) Повний огляд чинної сторінки id.tarasevych.com та пошук усіх залежностей від застарілих режимів («Макет», «Студія», окрема класична шкіра й перемикачі).",
+      "resultaat": "Виявлено 23 мертві та надлишкові файли альтернативних макетів і генераторів у src/identiteit/ та scripts/identiteit-maquette/, подвійне монтування всіх 13 дерев компонентів одночасно в InstellingencentrumWeergave.tsx, важкі механізми IntersectionObserver і таймерів утримання прокрутки, а також візуальне перевантаження картками, подвійними рамками й машинними номерами 01..13."
+    },
+    {
+      "stap": "3) Повне вилучення 23 застарілих файлів макетів і запровадження безпечної сумісності для старих збережених значень.",
+      "resultaat": "Вилучено IdentiteitAtelier.tsx, IdentiteitKlassiekMaquette.tsx, VormgevingKiezer.tsx, identiteit-vormgeving.ts, каталог src/identiteit/maquette/* та scripts/identiteit-maquette/*; у shared/uiterlijk.ts та src/gedeelde-voorkeuren.ts забезпечено ігнорування застарілого поля vormgeving зі збереженням modus, palet, dichtheid, beweging, accent, effecten і transparantie; функція ruimVerouderdeVormgevingOp() очищує 7 спадкових ключів локального сховища й 5 застарілих параметрів адреси без шкоди іншим вподобанням."
+    },
+    {
+      "stap": "4) Створення модуля тематичної організації src/identiteit/identiteit-groepen.ts та нового єдиного центру src/identiteit/IdentiteitAccountPagina.tsx і src/identiteit/identiteit-account.css.",
+      "resultaat": "Усі 13 канонічних розділів об’єднано у три змістові групи: «Ваш простір» (5 розділів), «Профіль і дані» (4 розділи) та «Вхід і захист» (4 розділи) з 16 неповторними значками lucide-react без нумерації 01..13, миттєвим полем пошуку в шапці, довідковими картками «?» (<InfoTip>) біля головного заголовка та заголовка розділу, клавіатурним керуванням стрілками й монтуванням лише одного активного розділу."
+    },
+    {
+      "stap": "5) Синхронізація карти файлів, покажчика пошуку, двомовної документації, досьє функції, усунення подвійної літерації «ⓘ i» і повтору мітки «Встановлено» у блоці Завантаження з GitHub Releases (src/uitrol/Upload.tsx), перевірка на випробуваннях і публікація чистого архіву випуску без червоних прапорців за протоколом TRACE-001.",
+      "resultaat": "Оновлено docs/kaart/bestandskaart.json, shared/zoek-ui-knoppen.generated.ts, парні документи в docs/ontwerp/identiteit-account/ та досьє prestatie-en-gebruikservaring.json; створено новий набір перевірок tests/eenheid/identiteit-016-herontwerp.test.ts (12/12), пройдено всі модульні, консолідаційні та живі оглядачеві перевірки в Chromium на ширинах 320–1280 px і зібрано та опубліковано чистий пакунок випуску поверх бази 20261201-120140 у GitHub Releases з 0 червоних прапорців."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Зареєструвати завдання під наступним вільним ідентифікатором IDENTITEIT-016 на гілці feature/identiteit-016-20261201-120904 із прямою прив’язкою до замовлення власника IDENTITY-004.",
+      "reden": "У реєстрі orchestratie/taken/ ідентифікатори IDENTITEIT-001..IDENTITEIT-015 уже зайняті попередніми завданнями різних виконавців, а конвеєр inleveren.mjs суворо відхиляє повторне використання чужого ідентифікатора кодом AGENT_VERSCHILT."
+    },
+    {
+      "besluit": "Застосувати один узгоджений вигляд (.ia-account) для всіх сімох палітр (включно з «Білою класикою» та «Чорною класикою») і вилучити всі 23 файли колишніх альтернативних макетів.",
+      "reden": "Власник прямо визначив, що на id.tarasevych.com має діяти єдиний узгоджений вигляд у загальносайтовій мові дизайну «Мого простору» без повернення альтернативних макетів після перезавантаження, входу, синхронізації чи зміни палітри."
+    },
+    {
+      "besluit": "Монтувати в документі виключно один активний розділ (inhoud: t.id === actieveTab ? actieveInhoud : null) замість одночасного створення всіх 13 розділів і спостереження через IntersectionObserver.",
+      "reden": "Це радикально зменшує початкове дерево елементів на 12 важких панелей, прибирає зайві фонові запити неактивних вкладок, усуває стрибки прокрутки та забезпечує миттєвий відгук навіть на вузьких мобільних пристроях 320–360 px зі збереженням усіх 13 канонічних адрес."
+    },
+    {
+      "besluit": "Розмістити розділ «Сповіщення» та «Профіль і дані» / «Робочий контур» / «Спільний доступ» у другій групі «Профіль і дані», залишивши в першій групі 5 розділів оформлення простору, а в третій — 4 розділи входу й захисту, із 16 повністю різними піктограмами.",
+      "reden": "Такий розподіл 5 + 4 + 4 дає збалансовану двошарову навігацію, дозволяє людині з першого погляду бачити логічну будову без жодної втрати чинних канонічних ідентифікаторів IDENTITEIT_TABS і повністю виконує вимогу неповторності значків між групою та її розділами."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "src/identiteit/identiteit-groepen.ts",
+      "omschrijving": "Створено канонічний модуль трьох тематичних груп («ruimte», «profiel», «beveiliging»), тринадцяти розділів із 16 неповторними значками, короткими назвами, однорядковими описами, картками довідки «?», пошуковими ключовими словами та функцією безпечного очищення ruimVerouderdeVormgevingOp()."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/identiteit/IdentiteitAccountPagina.tsx",
+      "omschrijving": "Перебудовано сторінку налаштувань облікового запису на єдине узгоджене оформлення з компактною шапкою, миттєвим пошуком, вкладками трьох груп, смугою розділів із клавіатурним керуванням, кнопками довідки InfoTip та контекстним відмальовуванням лише активного розділу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/identiteit/identiteit-account.css",
+      "omschrijving": "Повністю оновлено таблицю стилів центру облікового запису на змінних теми «Мого простору» без надмірних вкладених рамок, із виразним виділенням активної групи й розділу, підтримкою prefers-reduced-motion та мобільних екранів 320–768 px."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/InstellingencentrumWeergave.tsx",
+      "omschrijving": "Вилучено перемикання альтернативних макетів і переведено передавання вмісту на монтування лише активного розділу із прямим збереженням простеження tab={p.tab} для пошукового покажчика інтерфейсу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/ToegangslaagWeergave.tsx",
+      "omschrijving": "Очищено панель способів входу, безпеки та відновлення від застарілих умов старих макетів зі збереженням усіх дій, якорів і серверних перевірок."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/VerenigdDienstApp.tsx",
+      "omschrijving": "Прибрано читання й синхронізацію застарілого режиму оформлення облікового запису в кореневому застосунку."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/Upload.tsx",
+      "omschrijving": "Прибрано подвійну літерацію «ⓘ i» у кнопці довідки та повтор підпису «Встановлено:» у другому значку зведення версій розділу Завантаження з GitHub Releases."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/uiterlijk.ts",
+      "omschrijving": "Забезпечено безпечне ігнорування застарілого поля vormgeving у normaliseerUiterlijkRuimte зі збереженням усіх чинних параметрів теми, палітри, щільності, руху, акценту, живого фону та прозорості."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/gedeelde-voorkeuren.ts",
+      "omschrijving": "Узгоджено клієнтське читання й збереження спільних вподобань без повернення вилучених режимів оформлення."
+    },
+    {
+      "soort": "verwijderd",
+      "pad": "src/identiteit/IdentiteitAtelier.tsx",
+      "omschrijving": "Повністю вилучено застарілий компонент альтернативного режиму «Студія» разом із його таблицями стилів, даними v49, компонентами «Макет», класичною макетною шкірою, VormgevingKiezer.tsx, identiteit-vormgeving.ts та сценаріями scripts/identiteit-maquette/* (усього 23 файли)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/ontwerp/identiteit-account/ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.uk.md",
+      "omschrijving": "Оновлено українську документацію облікового запису, її побайтове дзеркало ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.md та нідерландський відповідник OVERZICHT-ACCOUNT.nl.md, а також карту файлів docs/kaart/bestandskaart.json і пошуковий покажчик shared/zoek-ui-knoppen.generated.ts."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
+      "omschrijving": "Створено цільовий набір із 12 модульних перевірок для трьох тематичних груп, 13 розділів, 16 неповторних значків, довідок «?», очищення спадкових параметрів, відмальовування одного активного розділу мовами uk/nl і дотримання мовного закону, а також оновлено суміжні одиничні й наскрізні перевірки."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs для identiteit-016-herontwerp (12/12), identiteit-015-vormgeving (38/38), identiteit-015-vormgeving-toegang (6/6), identiteit-014-kaart (27/27), identiteit-014-herstel (43/43), identiteit-009-mobiel-veiligheid, identiteit-010-aanmelden-ecosysteem, identiteit-account-ui (6/6), identiteit-atelier (18/18), identiteit-maquette (8/8), maquette-001-kern (10/10), klassiek-001-kern (8/8), maquette-mobiel-prestatie (19/19), unif-anker-001, ankers-001-paginanav (15/15), site-001-knoppen (7/7), zoek-ui-tabblad-20261105 (46/46), zoek-bronnen-20261022, bestandskaart-20261024 (28/28), merk-een-register-20261116 (12/12), merk-officieel-20261021 (45/45) та orch-*.",
+      "resultaat": "Усі 38 цільових і суміжних наборів модульних перевірок виконані на 100% успішно з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs для consolidatie-001-laag1-dekking.test.ts, consolidatie-001-laag3-combinaties.test.ts, consolidatie-001-laag4-scenarios.test.ts та consol-m2-maquette-en-niet-ik.test.ts на живому сервері PostgreSQL 16 із ролями mijnruimte_migrator, mijnruimte_app, mijnruimte_system.",
+      "resultaat": "Усі консолідаційні рівні перевірок (покриття 18 груп, 30 комбінаційних сценаріїв прапорців і маршрутів та 12 наскрізних життєвих циклів) пройдено з кодом 0 без жодної регресії."
+    },
+    {
+      "opdracht": "Живі наскрізні перевірки у справжньому безголовому Chromium: tests/e2e/identiteit-mobiel.e2e.ts (ширини 320, 360, 390, 430, 768, 1280 px у темній і світлій темах), tests/e2e/identiteit-maquette-kaart.e2e.ts (монтування лише 1 активного розділу, переходи між групами й якорями, унікальність id), tests/e2e/dubli-001-rail.e2e.ts (16 неповторних піктограм) та tests/e2e/identiteit-015-vormgeving.e2e.ts (14/14 проти живого локального сервера HTTPS і PostgreSQL).",
+      "resultaat": "Усі 4 наскрізні оглядачеві стенди пройдені з 0 помилок, 0 виходів за ширину екрана та 0 помилок виконання."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && NODE_ENV=production npm run build && node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen e1232a8cca168637ba0fcdc7fde5084d47995564 && node scripts/orch.mjs versheid --taak IDENTITEIT-016 --fase overdracht",
+      "resultaat": "Перевірка типів клієнта й сервера, усі 14 сторожів складання, збирання клієнта, розширення й сервера та перевірки координації orch пройдені з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "orchestratie/regels.lock.json",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    "docs/ontwerp/identiteit-account/ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.uk.md",
+    "docs/ontwerp/identiteit-account/OVERZICHT-ACCOUNT.nl.md",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Зміни збережено у виділеній робочій гілці feature/identiteit-016-20261201-120904 на GitHub відповідно до розділу 14 замовлення власника без прямого запису в integratie чи voornaamst і без несанкціонованого встановлення на робочий сервер.",
+    "Усі 13 чинних маршрутів піддомену id.tarasevych.com та серверні маршрути /api/owner/ui/weergave* збережені зворотно сумісними, щоб жодне зовнішнє чи внутрішнє глибоке посилання не видавало помилку 404."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "У вихідному коді, випробуваннях, документації та журналі розробки відсутні будь-які паролі, закриті ключі, маркери доступу, реп’яшки сеансів, особисті листи чи приховані міркування моделі."
+  }
+}

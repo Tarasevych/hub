@@ -280,7 +280,15 @@ registreerLadeUitvoerder({
     const rest = await koppelingenVanLade(userId, lade.ruimte);
     if (rest.length) await db.delete(KOPPELING_TABEL, rest.map((r) => r.id));
     if (lade.ruimte === 'technisch') {
-      for (const tbl of ['github_spiegel_repos', 'github_spiegel_gebeurtenissen', 'github_bord_koppelingen', 'github_eenklik_manifesten']) {
+      for (const tbl of [
+        'github_spiegel_repos',
+        'github_spiegel_gebeurtenissen',
+        'github_bord_koppelingen',
+        'github_eenklik_manifesten',
+        'github_account_profielen',
+        'github_agenda_koppelingen',
+        'github_mail_koppelingen',
+      ]) {
         await sys().query(`DELETE FROM app.${tbl} WHERE user_id = $1 AND ruimte = 'technisch'`, [userId]).catch(() => undefined);
       }
     }

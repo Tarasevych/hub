@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "GITHUB-001",
+  "agent": "antigravity",
+  "tak": "feature/github-001-20261201-181500",
+  "basisCommit": "9da63b8855a557e44fd39b3d517bcb7911983941",
+  "basisVersie": "20261201-174130",
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+  "staat": "in_progress",
+  "gestart": "2026-12-01T13:50:46.974Z",
+  "bijgewerkt": "2026-12-01T17:14:00.000Z",
+  "omschrijving": "Повна інтеграція GitHub у Mijn Ruimte поверх живої встановленої версії 20261201-174130: єдиний центр розробки, керування та взаємодії ШІ (підключення, профілі, 7-рівнева матриця дозволів, /samenvoegingen, Projects v2, пошта, календар, пристрої, сповіщення, MCP, адміністрування та навичка github-workspace-engineer)",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

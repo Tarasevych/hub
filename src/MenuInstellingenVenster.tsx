@@ -64,6 +64,14 @@ export default function MenuInstellingenVenster({ lang, modus, onModus, onBewerk
             <span><strong>{naam}</strong><small>{uitleg}</small></span>
           </label>)}
         </fieldset>
+        <label className='zijbalk-schakel' data-meld-schakel='sluit-bij-actief' style={{ marginTop: 10 }}>
+          <input type='checkbox' role='switch' checked={v.snelheid.sluitBijActief !== false} onChange={(e) => zetZijbalk((cur) => ({ ...cur, snelheid: { ...cur.snelheid, sluitBijActief: e.target.checked } }))} />
+          <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+          <span>
+            <strong>{tr('Автоматично згортати меню при натисканні на поточний розділ', 'Menu automatisch inklappen bij klik op huidig onderdeel')}</strong>
+            <small>{tr('Якщо ви натискаєте на розділ або теку, в якій уже перебуваєте, меню згортається, даючи зрозуміти, що ви вже тут.', 'Als u op het onderdeel of de map klikt waarin u al bent, klapt het menu in zodat u direct ziet dat u er al bent.')}</small>
+          </span>
+        </label>
       </div>}
       {tab === 'meer' && <div className='miv-paneel' role='tabpanel' id='miv-paneel-meer' aria-labelledby='miv-tab-meer'>
         <p><BellRing aria-hidden='true' className='miv-inline' />{tr('Мітки сповіщень у меню, тихі години, смужка завантаження в кольорі розділу та підвантаження сторінок — на окремій сторінці налаштувань меню.', 'Meldingsbadges in het menu, stille uren, de laadbalk in de kleur van het onderdeel en vooraf laden — op de aparte pagina met menu-instellingen.')}</p>

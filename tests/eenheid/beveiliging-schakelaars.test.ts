@@ -31,7 +31,7 @@ type Res = { statusCode: number; body: string };
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('beveiliging-schakelaars');
-  const env0 = { a: process.env.AUTH_POORT_AFDWINGEN, o: process.env.OPA_AFDWINGEN };
+  const env0 = { a: process.env.AUTH_POORT_AFDWINGEN, o: process.env.OPA_AFDWINGEN, ownerEmail: process.env.OWNER_EMAIL };
   delete process.env.AUTH_POORT_AFDWINGEN; delete process.env.OPA_AFDWINGEN;
 
   // ------------------------------------------------------------ zuiver: gereedheid
@@ -166,7 +166,11 @@ export async function main(): Promise<number> {
   const bestaand = (await sys.query(`SELECT id, data->>'email' AS email FROM app.records WHERE tbl='users' AND data->>'role'='owner' LIMIT 1`)).rows[0] as { id: string; email: string } | undefined;
   let tijdelijk = '';
   if (bestaand) process.env.OWNER_EMAIL = bestaand.email;
-  else { tijdelijk = randomUUID(); await sys.query(`INSERT INTO app.records (tbl,id,data) VALUES ('users',$1,$2)`, [tijdelijk, { email: ownerEmail, role: 'owner', status: 'approved' }]); }
+  else {
+    tijdelijk = randomUUID();
+    process.env.OWNER_EMAIL = ownerEmail;
+    await sys.query(`INSERT INTO app.records (tbl,id,data) VALUES ('users',$1,$2)`, [tijdelijk, { email: ownerEmail, role: 'owner', status: 'approved' }]);
+  }
   const E = { id: bestaand?.id || tijdelijk, email: String(bestaand?.email || ownerEmail), role: 'owner', status: 'approved' };
   const lid = randomUUID();
   await sys.query(`INSERT INTO app.records (tbl,id,data) VALUES ('users',$1,$2)`, [lid, { email: `lid-${sfx}@test.invalid`, role: 'member', status: 'approved' }]);
@@ -180,6 +184,8 @@ export async function main(): Promise<number> {
   // Verse anonieme 2xx van andere tests tijdelijk «ouder» maken (zodat de gereedheid alleen dit test), na afloop exact terugzetten.
   const verschoven = (await sys.query(`UPDATE app.rls_audit SET laatst = laatst - interval '3 hours' WHERE actie = 'anoniem-2xx' AND laatst > now() - interval '2 hours' RETURNING route, tbl, actie`)).rows as Array<{ route: string; tbl: string; actie: string }>;
   const rlsVooraf = (await sys.query(`SELECT waarde FROM app.rls_instellingen WHERE sleutel='afdwingen'`)).rows[0]?.waarde || 'uit';
+  const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+  const herstelV1Kader = await beginV1TechKader();
   try {
     _schakelaarsReset(); bv._bewakingReset(); _tellerLeeg();
     let r = await roep('POST /api/owner/beveiliging/aanzetten', { sleutel: 'auth-poort', reden: 'proef' });
@@ -304,6 +310,7 @@ export async function main(): Promise<number> {
     await sys.query(`UPDATE app.tech_activaties SET beeindigd_op = now(), beeindigd_reden = 'proef' WHERE user_id = $1 AND beeindigd_op IS NULL AND begin_op >= $2`, [E.id, begin]).catch(() => undefined);
     await sys.query(`DELETE FROM app.records WHERE id = ANY($1::text[])`, [[lid, ...(tijdelijk ? [tijdelijk] : [])]]).catch(() => undefined);
     _schakelaarsReset(); bv._bewakingReset(); _tellerLeeg();
+    await herstelV1Kader();
     herstel();
   }
   return einde();
@@ -311,6 +318,7 @@ export async function main(): Promise<number> {
   function herstel() {
     if (env0.a === undefined) delete process.env.AUTH_POORT_AFDWINGEN; else process.env.AUTH_POORT_AFDWINGEN = env0.a;
     if (env0.o === undefined) delete process.env.OPA_AFDWINGEN; else process.env.OPA_AFDWINGEN = env0.o;
+    if (env0.ownerEmail === undefined) delete process.env.OWNER_EMAIL; else process.env.OWNER_EMAIL = env0.ownerEmail;
     if (padOud === undefined) delete process.env.MCP_RECHTEN_PAD; else process.env.MCP_RECHTEN_PAD = padOud;
     _afdwingenCacheLeeg();
   }

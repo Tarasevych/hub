@@ -59,7 +59,7 @@ export async function main() {
   check('raster aan: (113,121) → (112,120)', j(K.rechthoek(K.zoek(e.layout, 'a')!)) === j({ x: 112, y: 120, w: 100, h: 80 }));
 
   // Overlapbeleid
-  const vm = L('flow', [it('a', 100, 100), it('b', 300, 100)]); const bvm = K.beleidVoor(vm);
+  const vm = L('flow', [it('a', 100, 100), it('b', 300, 100), it('c', 100, 220)]); const bvm = K.beleidVoor(vm);
   g = K.beweeg(K.startGebaar(vm, 'a', 0, 0)!, vm, 190, 0, bvm);
   check('vermijden: live volgt cursor (290,100)', g.live.x === 290);
   check('vermijden: doel = dichtstbijzijnde vrije plek, niet op buur', !!g.doel && !K.overlapt(g.doel, { x: 300, y: 100, w: 100, h: 80 }), j(g.doel));
@@ -67,6 +67,19 @@ export async function main() {
   check('vermijden: buur b schuift NIET', j(K.zoek(e.layout, 'b')) === j(K.zoek(vm, 'b')));
   const fz = K.beweeg(K.startGebaar(vm, 'a', 0, 0, 'e')!, vm, 250, 0, bvm, lim);
   check('vermijden: formaat tegen buur → ongeldig (veert terug)', fz.doel === null && !K.eindGebaar(fz, vm, bvm).gewijzigd);
+  const fOmlaag = K.eindGebaar(K.beweeg(K.startGebaar(vm, 'a', 0, 0, 's')!, vm, 0, 80, bvm, lim), vm, bvm);
+  check('vermijden: formaat omlaag schuift lagere buur c automatisch mee omlaag (12 px kier)', fOmlaag.gewijzigd && K.zoek(fOmlaag.layout, 'a')!.h === 160 && K.zoek(fOmlaag.layout, 'c')!.y === 272);
+  const bProp = K.beleidVoor(vm, { proportioneel: true });
+  const fProp = K.eindGebaar(K.beweeg(K.startGebaar(vm, 'a', 0, 0, 'se')!, vm, 60, 10, bProp, lim), vm, bProp);
+  check('proportioneel formaat via hoek (se): verhouding w:h (100:80 → 160:128) behouden en lagere buur schuift mee', fProp.gewijzigd && K.zoek(fProp.layout, 'a')!.w === 160 && K.zoek(fProp.layout, 'a')!.h === 128 && K.zoek(fProp.layout, 'c')!.y === 240);
+  const fZijBreed = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0, 'e')!, vrij, 75, 40, K.beleidVoor(vrij, { proportioneel: true }), lim), vrij, K.beleidVoor(vrij, { proportioneel: true }));
+  check('zijde-greep (e) in proportionele modus: alleen breedte verandert (100×80 → 175×80), hoogte blijft gelijk', fZijBreed.gewijzigd && K.zoek(fZijBreed.layout, 'a')!.w === 175 && K.zoek(fZijBreed.layout, 'a')!.h === 80);
+  const fZijHoog = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0, 's')!, vrij, 40, 65, K.beleidVoor(vrij, { proportioneel: true }), lim), vrij, K.beleidVoor(vrij, { proportioneel: true }));
+  check('zijde-greep (s) in proportionele modus: alleen hoogte verandert (100×80 → 100×145), breedte blijft gelijk', fZijHoog.gewijzigd && K.zoek(fZijHoog.layout, 'a')!.w === 100 && K.zoek(fZijHoog.layout, 'a')!.h === 145);
+  const sProp = K.stapProportioneel(vm, 'a', 0.8, bvm, lim);
+  check('stapProportioneel: proportioneel verkleinen (100×80 → 80×64)', sProp.gewijzigd && K.zoek(sProp.layout, 'a')!.w === 80 && K.zoek(sProp.layout, 'a')!.h === 64);
+  const sZij = K.stapZijde(vrij, 'a', 48, 0, bv, lim);
+  check('stapZijde: alleen breedte +48 px (100×80 → 148×80)', sZij.gewijzigd && K.zoek(sZij.layout, 'a')!.w === 148 && K.zoek(sZij.layout, 'a')!.h === 80);
   e = K.eindGebaar(K.beweeg(K.startGebaar(vrij, 'a', 0, 0)!, vrij, 320, 10, bv), vrij, bv);
   check('free: overlap toegestaan, gesleepte tegel komt bovenop', K.zoek(e.layout, 'a')!.x === 420 && K.zoek(e.layout, 'a')!.z > K.zoek(e.layout, 'b')!.z);
 
@@ -109,6 +122,28 @@ export async function main() {
   check('bron niet gemuteerd', K.zoek(pc, 'b')!.x === 640);
   check('schaal: containerbreedte/canvasbreedte (zoom 200% → 0,5)', K.schaalVoor(640, pc) === 0.5);
   check('teksten uk + nl compleet', Object.keys(K.TEKST.uk).sort().join() === Object.keys(K.TEKST.nl).sort().join());
+
+  // SITE-001 P51: duw-greep (schuifBurenInRichting), richtlijnen (berekenRichtlijnen), groepsuitlijning (lijnSelectieUit) en box-stijl (zetBoxStijl)
+  const duwLay = L('free', [it('a', 100, 100, 200, 100), it('b', 120, 220, 200, 100), it('c', 320, 100, 180, 100)]);
+  let gDuwS = K.startGebaar(duwLay, 'a', 0, 0, 's', { duwen: true })!;
+  gDuwS = K.beweeg(gDuwS, duwLay, 0, 60, bv, lim);
+  const eDuwS = K.eindGebaar(gDuwS, duwLay, bv);
+  check('duw-greep (s): ook in free-modus schuift onderliggende buur b automatisch mee omlaag (y 220 → 272)', eDuwS.gewijzigd && K.zoek(eDuwS.layout, 'a')!.h === 160 && K.zoek(eDuwS.layout, 'b')!.y === 272);
+  let gDuwE = K.startGebaar(duwLay, 'a', 0, 0, 'e', { duwen: true })!;
+  gDuwE = K.beweeg(gDuwE, duwLay, 60, 0, bv, lim);
+  const eDuwE = K.eindGebaar(gDuwE, duwLay, bv);
+  check('duw-greep (e): rechterbuur c schuift automatisch mee naar rechts (x 320 → 372)', eDuwE.gewijzigd && K.zoek(eDuwE.layout, 'a')!.w === 260 && K.zoek(eDuwE.layout, 'c')!.x === 372);
+
+  const rlRes = K.berekenRichtlijnen(duwLay, 'a', { x: 542, y: 100, w: 200, h: 100 }, 'verplaats');
+  check('berekenRichtlijnen: trekt aan op midden van canvas (1280/2 = 640 → x = 540) en geeft richtlijn x', rlRes.rect.x === 540 && rlRes.lijnen.some((l) => l.as === 'x' && l.soort === 'midden' && l.pos === 640));
+
+  const uitLijnLay = K.lijnSelectieUit(duwLay, ['a', 'b'], 'midden-canvas');
+  check('lijnSelectieUit (midden-canvas): centreert groep horizontaal op het canvas', K.zoek(uitLijnLay, 'a')!.x === 530 && K.zoek(uitLijnLay, 'b')!.x === 550);
+
+  const stijlLay = K.zetBoxStijl(duwLay, ['a'], { boxThema: 'smaragd', boxVulling: 'glas', boxAnimatie: 'gloed', boxInhoudX: 'midden', boxInhoudY: 'midden' });
+  check('zetBoxStijl: zet individueel kleurthema, vulling, animatie en inhoudsuitlijning (boxInhoudX/boxInhoudY) op geselecteerde box', K.zoek(stijlLay, 'a')!.config?.boxThema === 'smaragd' && K.zoek(stijlLay, 'a')!.config?.boxVulling === 'glas' && K.zoek(stijlLay, 'a')!.config?.boxAnimatie === 'gloed' && K.zoek(stijlLay, 'a')!.config?.boxInhoudX === 'midden' && K.zoek(stijlLay, 'a')!.config?.boxInhoudY === 'midden' && !K.zoek(stijlLay, 'b')!.config);
+  const stijlResetAlle = K.zetBoxStijl(stijlLay, [], 'reset', true);
+  check('zetBoxStijl (alleBlokken=true): herstelt alle blokken naar de standaard van het sitethema', !K.zoek(stijlResetAlle, 'a')!.config?.boxThema && !K.zoek(stijlResetAlle, 'a')!.config?.boxVulling && !K.zoek(stijlResetAlle, 'a')!.config?.boxAnimatie && !K.zoek(stijlResetAlle, 'a')!.config?.boxInhoudX && !K.zoek(stijlResetAlle, 'a')!.config?.boxInhoudY);
 
   const fout = res.filter((r) => !r.ok).length;
   console.log(`werkblad-canvas-kern: ${res.length - fout}/${res.length} geslaagd`);

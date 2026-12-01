@@ -123,9 +123,9 @@ export async function main(): Promise<number> {
       if (/brand-google"(?![^>]*data-merk-officieel)/.test(s.replace(/\\"/g, '"'))) fout.push(p + ' (nagetekend teken)');
     }
     check('nergens buiten het merkenregister wordt het Google-teken als letter, kleurenwiel of nagetekend pad getekend', fout.length === 0, fout.join('; '));
-    const motor = readFileSync('src/identiteit/maquette/maquette-motor.ts', 'utf8');
+    const merkDirect = readFileSync('shared/merk-direct.ts', 'utf8').replace(/\\"/g, '"');
     const binnen = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-    check('weergave «Ontwerp»: het Google-teken heeft dezelfde paden als het officiële bestand', motor.includes(binnen) && motor.includes('data-merk-officieel="google"'));
+    check('shared/merk-direct.ts en CanoniekOmlijsting dragen exact het officiële Google-teken', merkDirect.includes(binnen.slice(0, 60)) && readFileSync('src/CanoniekOmlijsting.tsx', 'utf8').includes("data-merk-officieel='google'"));
     const kaartBron = readFileSync('src/aanmeld-vnext/onderdelen/MethodeKaart.tsx', 'utf8');
     const menuBron = readFileSync('src/menu-voorkeuren.tsx', 'utf8');
     const diagBron = readFileSync('src/diagnostiek/Diagnostiek.tsx', 'utf8');

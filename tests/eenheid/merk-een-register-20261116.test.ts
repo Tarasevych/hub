@@ -25,7 +25,6 @@ import { widgetPagina } from '../../backend/telegram-aanmelden/routes';
 const TOEGESTAAN = [
   /^src\/merk\//,
   /^shared\/merk-direct\.ts$/, // gegenereerd door scripts/merk-officieel-maken.mjs
-  /^src\/identiteit\/maquette\/maquette-motor\.ts$/, // gegenereerd door bouw.mjs; inhoud hieronder tegen het register gecontroleerd
 ];
 const MAPPEN = ['src', 'shared', 'backend', 'server', 'public'];
 const lopen = (d: string, uit: string[] = []): string[] => {
@@ -64,24 +63,10 @@ export async function main() {
     logoComponenten.length >= 2 && getekend.length === 0
     && readFileSync('src/telegram-aanmelden/TelegramLogo.tsx', 'utf8').includes("merk='telegram'"), getekend.join(', '));
 
-  // ------------------------------------------------------------ 2. «Макет»
-  const motor = readFileSync('src/identiteit/maquette/maquette-motor.ts', 'utf8');
-  const symbolen = [...motor.matchAll(/<svg class="brand-symbol brand-([a-z]+)"([^>]*)>([\s\S]*?)<\/svg>/g)];
-  const fout2: string[] = [];
-  for (const [, naam, attrs, binnen] of symbolen) {
-    const off = /data-merk-officieel="([a-z]+)"/.exec(attrs)?.[1];
-    const vorm = /data-merk-vorm="([a-z]+)"/.exec(attrs)?.[1];
-    if (off) {
-      const bestand = readFileSync(join(officieelDir, `${off}.svg`), 'utf8');
-      const d = [...binnen.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]);
-      if (!d.length || !d.every((x) => bestand.includes(x))) fout2.push(`${naam}: inhoud ≠ officieel/${off}.svg`);
-    } else if (vorm) {
-      const d = /\sd="([^"]+)"/.exec(binnen)?.[1] || '';
-      if (!d || !tabel.includes(d)) fout2.push(`${naam}: vorm ≠ merk-tabel:${vorm}`);
-    } else fout2.push(`${naam}: geen herkomst`);
-  }
-  check('2: усі знаки брендів у «Макеті» взято з реєстру (data-merk-officieel / data-merk-vorm, контури збігаються з файлом)',
-    symbolen.length >= 6 && fout2.length === 0, fout2.join('; '));
+  // ------------------------------------------------------------ 2. Ідентичність без згенерованих SVG-копій брендів
+  const identiteitMerkSvg = lopen('src/identiteit').filter((f) => /brand-symbol/.test(readFileSync(f, 'utf8')));
+  check('2: центр облікового запису (src/identiteit/) не тримає жодних вбудованих <svg>-емблем брендів старого макета — винятково lucide-react та <Merk>',
+    identiteitMerkSvg.length === 0, identiteitMerkSvg.join('; '));
 
   // ------------------------------------------------------------ 3. Eén plaats per merk
   const dubbel = Object.keys(LOGOS).filter((k) => OFFICIEEL_SLEUTELS.has(k));

@@ -80,6 +80,7 @@
   "src/mail-ux-beoordeling-20261021.css :: html body .canonical-chrome:has(.mail-top-command-bar) .canonical-workspace::before",
   "src/mail-zijbalk-navigatie.css :: .mail-label-editor",
   "src/mail-zijbalk-navigatie.css :: .mail-label-editor-backdrop",
+  "src/mail-mobiel.css :: .mail-ververs-kapsel",
   "src/mail/versie-vergelijk.css :: .vv-laag",
   "src/mcp-hub.css :: @media(max-width:560px) .hub-help-pop",
   "src/mcp-toestemming-venster.css :: .mcp-consent-backdrop",
@@ -267,74 +268,6 @@
    "reden": "IDENTITY-002: achtergrondlaag van de fotodialoog (venster, geen zwevende knop). Het venster moet boven de pagina en de instellingenkaarten staan; zonder position:fixed kan het niet het hele scherm bedekken. Sluit met Escape of klik op de achtergrond."
   },
   {
-   "sleutel": "src/identiteit/identiteit-atelier.css :: .mr-at-sluier",
-   "reden": "IDENTITEIT-006: verduisterende achtergrond onder het onderdeelblad en het zoekvenster van de accountstudio; geen knop. Een tik erop sluit het venster."
-  },
-  {
-   "sleutel": "src/identiteit/identiteit-atelier.css :: .mr-at-kiezer",
-   "reden": "IDENTITEIT-006: dialoogvenster «Розділи / Пошук» van de accountstudio (role=dialog); op de telefoon een onderblad. Venster, geen zwevende knop; sluit met Escape of de sluier."
-  },
-  {
-   "sleutel": "src/identiteit/identiteit-atelier.css :: .mr-at-popover",
-   "reden": "IDENTITEIT-006: keuzevenster voor de plaats en stijl van de navigatie; op de telefoon een onderblad. Venster, geen knop."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq:before",
-   "reden": "IDENTITEIT-007: сяйво тла макета власника (pointer-events:none, z-index:-1), як body:before у макеті; не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .scroll-progress",
-   "reden": "IDENTITEIT-007: тонка смуга поступу прокрутки макета під командною смугою сайту (top:var(--mq-site)); не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .app-rail",
-   "reden": "IDENTITEIT-007: смуга сервісів макета власника (знак «Мій простір», шість сервісів, аватар) уздовж лівого краю на всю висоту, як у макеті; оболонка сайту на час вигляду схована, на телефоні (≤730) смуга прихована."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .anchor-rail",
-   "reden": "IDENTITEIT-007: якірне меню макета, яке користувач закріплює ліворуч/праворуч/згори/знизу (перетягуванням або у вікні навігації); зсуви від бічного меню сайту через --mq-links/--mq-boven."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .popover-panel",
-   "reden": "IDENTITEIT-007: вікно «Налаштування навігації» макета, прив’язане до якірного меню; панель, не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .search-overlay",
-   "reden": "IDENTITEIT-007: шар швидкого переходу Ctrl+K макета на весь екран; панель, не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .toast",
-   "reden": "IDENTITEIT-007: коротке повідомлення макета (role=status); не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .anchor-tooltip",
-   "reden": "IDENTITEIT-007: підказка якірного меню в згорнутому режимі (role=tooltip); не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .settings-drawer",
-   "reden": "IDENTITEIT-007: бічна шухляда макета (у версії сайту не відкривається — панелі розгортаються в картках), правило лишено для тотожності стилів."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq .horizontal-nav-popup",
-   "reden": "IDENTITEIT-007: випадний перелік групи для меню згори/знизу; панель, не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq.rail-smart-condensed.rail-smart-open .adaptive-nav-scrim:not([hidden])",
-   "reden": "IDENTITEIT-007: затемнення під розгорнутим адаптивним меню на телефоні; не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq.rail-smart-condensed.rail-pills.rail-left .popover-panel, .mr-mq.mr-mq.mr-mq.mr-mq.rail-smart-condensed.rail-pills.rail-right .popover-panel",
-   "reden": "IDENTITEIT-007: вікно «Налаштування навігації» макета, прив’язане до якірного меню; панель, не кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq.rail-smart-condensed:not(.rail-smart-open) .adaptive-nav-edge",
-   "reden": "IDENTITEIT-007: тонка зона біля краю екрана, яка розгортає адаптивне меню на телефоні; частина меню, не окрема кнопка."
-  },
-  {
-   "sleutel": "src/identiteit/maquette/maquette-stijlen.css :: .mr-mq.mr-mq.mr-mq.mr-mq.rail-smart-condensed.rail-left .popover-panel, .mr-mq.mr-mq.mr-mq.mr-mq.rail-smart-condensed.rail-right .popover-panel",
-   "reden": "IDENTITEIT-007: вікно «Налаштування навігації» макета, прив’язане до якірного меню; панель, не кнопка."
-  },
-  {
    "sleutel": "src/uitrol/uitrol.css :: .ut-terminal[data-volledig]",
    "reden": "UITROL-001: de installatieterminal schermvullend (knop «На весь екран», Esc sluit) — een door de gebruiker geopend venster, geen vaste knop of balk; op de telefoon de hele viewport (100dvh)."
   },
@@ -421,6 +354,34 @@
   {
    "sleutel": "src/bijlage-weergave/weergave.css :: .weergave-dialoog-laag",
    "reden": "SPIL-WEERGAVE (22.11.2026): затемнений шар під модальним вікном дій спільного переглядача вкладень (переслати, зберегти, ШІ); вікно, не плаваюча кнопка; відкривається лише за прапорцем bijlage-weergave-gedeeld-v1 і зникає після закриття."
+  },
+  {
+   "sleutel": "src/toestemming/toestemming.css :: .mr-toestemming",
+   "reden": "SITE-001: toestemmingsband voor analyse onderaan het scherm, alleen tot de keuze is gemaakt. Geen zwevende knop maar een balk met twee gelijkwaardige keuzes en een koppeling naar /privacy; verdwijnt na de keuze."
+  },
+  {
+   "sleutel": "src/google-terugkeer-kaart.css :: .mr-google-terug-sluier",
+   "reden": "HERSTEL-001 (GOOG-1..GOOG-4): затемнена завіса діалогового вікна під нижнім аркушем / вікном пояснення «Чому так сталося» за натисканням кнопки (i) на сторінці повернення входу Google (id.tarasevych.com); закривається натисканням на завісу, кнопкою закриття або клавішею Escape; вікно діалогу, не окрема кнопка."
+  },
+  {
+   "sleutel": "src/telegram-aanmelden/telegram.css :: .tg2-info-sluier",
+   "reden": "HERSTEL-001 (Етап 2, K2-1): затемнена завіса діалогового вікна під нижнім аркушем / вікном «Як підтвердити вхід» за натисканням кнопки (i) на картці підтвердження входу через Telegram; закривається натисканням на завісу, кнопкою закриття або клавішею Escape; вікно діалогу, не окрема кнопка."
+  },
+  {
+   "sleutel": "src/meldingen/ecosysteem/meldingen-ecosysteem.css :: .mel-compact-sluier",
+   "reden": "HERSTEL-001 (Етап 4, MELD-2): м’яка напівпрозора завіса затемнення фону поза компактною мобільною панеллю сповіщень на екранах до 768 px; дотик по завісі або клавіша Escape закриває компактну панель; тло діалогового вікна, не плавальна кнопка."
+  },
+  {
+   "sleutel": "src/maquette-kern/maquette-oppervlakken.css :: @media (max-width: 700px) .canonical-chrome:not([data-active-service=\"mail\"]) .canonical-workspace .mq-anker-onderbalk",
+   "reden": "SITE-001: на мобільних екранах (<= 700px) верхня підсмуга-капсулка розділів сторінки MaquetteAnkerRail (.mq-anker-onderbalk) фіксується у верхній смузі навігації (top: 10px; left: 58px) безпосередньо між кнопкою меню та кнопкою пошуку (на місці .canonical-mobile-crumb, за тим самим принципом, що й у пошті); верхня панель розділів сторінки, не плаваюча кнопка."
+  },
+  {
+   "sleutel": "src/bijlage-v2/bijlage-v2.css :: .bv2-pagina-onderpil",
+   "reden": "SITE-001 (P41): нижній центральний розумний індикатор і перемикач сторінок PDF-документа (1 / N) усередині відкритого переглядача вкладень; автоматично ховається через 3,8 с спокою (pointer-events:none) і фіксується відкритим під час введення номера сторінки. Панель сторінок переглядача документа, не плаваюча кнопка."
+  },
+  {
+   "sleutel": "src/hulp/hulp-knop.css :: .info-kaart-scherm",
+   "reden": "DOMEIN-001 deel 4.10: donkere achtergrond onder het onderblad van een hulpkaart (InfoTip met kaart) op een smal scherm. Geen knop: tikken erop sluit alleen de kaart; hij bestaat enkel zolang de kaart open is."
   }
  ],
  "kopReserves": [

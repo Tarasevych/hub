@@ -5,8 +5,9 @@
 // toont hoeveel tijd er nog is. Uitklappen geeft opnieuw de volle tijd, maar pauzeert niet voor altijd.
 //
 // Pauzebronnen: 'muis' (aanwijzen met muis/pen), 'aanraking' (vinger op de melding op het aanraakscherm),
-// 'toets' (toetsenbordfocus in de pop-up), 'verborgen' (tabblad niet zichtbaar: niemand kan lezen).
-export type PauzeBron = 'muis' | 'aanraking' | 'toets' | 'verborgen';
+// 'toets' (toetsenbordfocus in de pop-up), 'verborgen' (tabblad niet zichtbaar: niemand kan lezen),
+// 'uitgeklapt' (melding is uitgeklapt voor details: blijft staan totdat de gebruiker haar wegveegt of weer inklapt).
+export type PauzeBron = 'muis' | 'aanraking' | 'toets' | 'verborgen' | 'uitgeklapt';
 export type Aftelling = { totaal: number; over: number; pauzes: readonly PauzeBron[] };
 
 /** Na het loslaten van een bijna afgelopen pauze blijft er minstens een halve seconde over, zodat de pop-up niet onder vinger of muis wegspringt. */

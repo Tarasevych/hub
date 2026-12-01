@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001",
+  "agent": "antigravity",
+  "tak": "feature/domein-001-20261130-053646",
+  "basisCommit": "be1a04125032bce5480c0d4d789a5a5bb2df574f",
+  "basisVersie": "20261105-061659",
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+  "staat": "in_progress",
+  "gestart": "2026-11-30T05:36:47.059Z",
+  "bijgewerkt": "2026-11-30T05:36:47.059Z",
+  "omschrijving": "Проміжна фіксація двомовного технічного плану власних латинських і кириличних доменів користувачів, мовних шляхів, пошти та 10 постачальників DNS (етап узгодження плану)",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -3602,6 +3602,21 @@
    "pad": "src/meldingen/MeldingModusKiezer.tsx",
    "wat": "Tweetalige kiezer voor de meldingsweergave (standaard Aandachtspuls of compacte lijst) en uitgebreide uitleg in kaarten.",
    "sinds": "CONSOL-M5A"
+  },
+  {
+   "pad": "tests/eenheid/herstel-001-e2e-vijf-etappes.test.ts",
+   "wat": "Vierlaagse eenheids-, integratie- en Chrome-CDP-eind-tot-eindtest voor alle vijf etappes en 48 UX/UI-herstelpunten van HERSTEL-001.",
+   "sinds": "HERSTEL-001"
+  },
+  {
+   "pad": "src/identiteit/identiteit-groepen.ts",
+   "wat": "Tweetalige indeling van de dertien accountinstellingen in drie thematische groepen, hulpkaarten en veilige opruiming van verouderde weergavesleutels.",
+   "sinds": "IDENTITEIT-016"
+  },
+  {
+   "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
+   "wat": "Volledige eenheidstest voor het eengemaakte ontwerp en de herindeling van id.tarasevych.com in drie groepen zonder oude weergavekiezers.",
+   "sinds": "IDENTITEIT-016"
   }
  ]
 }

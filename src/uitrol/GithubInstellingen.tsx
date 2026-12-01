@@ -2,9 +2,10 @@
 // «Instellingen → Release-archieven en GitHub» + veilige ontvangst van releases uit GitHub (webhook, handmatig, MCP).
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Archive, CheckCircle2, CircleDashed, CloudDownload, Copy, ExternalLink, Github, KeyRound, Loader2, Save, Trash2, TriangleAlert, Webhook,
+  Archive, CheckCircle2, CircleDashed, CloudDownload, Copy, ExternalLink, Github, KeyRound, Loader2, RefreshCw, Save, Tag, Trash2, TriangleAlert, Webhook, X,
 } from 'lucide-react';
 import { api } from '../platform/client';
+import { annuleerGithubAchtergrondUpload, haalLaatsteGithubReleaseClient, type LaatsteGithubReleaseInfo } from '../platform/uitrol-achtergrond-beheer';
 import { foutCode } from '../platform/webauthn';
 import { foutTekst } from './fouten';
 import { githubFoutTekst } from './PakketActies';
@@ -81,6 +82,7 @@ export default function GithubInstellingen({
   const [eenmaligGeheim, setEenmaligGeheim] = useState('');
   const [ophaalTag, setOphaalTag] = useState('');
   const [ophaalSha, setOphaalSha] = useState('');
+  const [laatsteInfo, setLaatsteInfo] = useState<LaatsteGithubReleaseInfo | null>(null);
 
   const [bezig, setBezig] = useState('');
   const [melding, setMelding] = useState<{ soort: 'ok' | 'fout'; tekst: string } | null>(null);
@@ -88,10 +90,12 @@ export default function GithubInstellingen({
 
   const laden = useCallback(async () => {
     try {
-      const [pubR, ontR] = await Promise.all([
+      const [pubR, ontR, laatsteR] = await Promise.all([
         api.post('/api/owner/uitrol/github/stand', context),
         api.post('/api/owner/uitrol/github/ontvangst/stand', context).catch(() => null),
+        haalLaatsteGithubReleaseClient(context).catch(() => null),
       ]);
+      if (laatsteR) setLaatsteInfo(laatsteR);
       const d = pubR.data as Stand;
       setS(d);
       setRepo(d.repo);
@@ -384,22 +388,41 @@ export default function GithubInstellingen({
                 <p className='ut-hint'>
                   {tr(
                     lang,
-                    'Завантажує .tar.gz із випуску GitHub, звіряє SHA-256 і запускає ту саму попередню перевірку. Після успіху пропозиція чекатиме схвалення ключем доступу у вкладці «Огляд».',
-                    'Haalt een .tar.gz uit een GitHub-release, controleert SHA-256 en draait dezelfde voorcontrole. Na succes wacht het voorstel op uw passkey in «Overzicht».',
+                    'Завантажує .tar.gz із випуску GitHub (обирає найновішу версію РРРРММДД-ГГХХСС серед усіх оприлюднених випусків), звіряє SHA-256 і запускає ту саму попередню перевірку. Після успіху пропозиція чекатиме схвалення ключем доступу у вкладці «Огляд».',
+                    'Haalt een .tar.gz uit een GitHub-release (kiest de nieuwste versie JJJJMMDD-UUMMSS uit alle gepubliceerde releases), controleert SHA-256 en draait dezelfde voorcontrole. Na succes wacht het voorstel op uw passkey in «Overzicht».',
                   )}
                 </p>
+                {laatsteInfo && (
+                  <p className='ut-hint' data-ut-gh-inst-laatste={laatsteInfo.versie}>
+                    <Tag size={14} aria-hidden='true' />{' '}
+                    {tr(lang, 'Визначена остання версія на GitHub:', 'Vastgestelde nieuwste versie op GitHub:')}{' '}
+                    <b className='ut-mono'>{laatsteInfo.versie}</b>
+                    {laatsteInfo.assetBytes > 0 ? ` (${mb(laatsteInfo.assetBytes)})` : ''}
+                    {laatsteInfo.gepubliceerdOp ? ` · ${datum(lang, laatsteInfo.gepubliceerdOp)}` : ''}
+                  </p>
+                )}
                 <label className='ut-veld'>
                   <span>{tr(lang, 'Мітка випуску (порожньо — найновіший випуск)', 'Release-tag (leeg = nieuwste release)')}</span>
-                  <input type='text' value={ophaalTag} onChange={(e) => setOphaalTag(e.target.value)} placeholder='20261115-120000' maxLength={120} data-ut-gh-ophalen-tag />
+                  <input type='text' value={ophaalTag} onChange={(e) => setOphaalTag(e.target.value)} placeholder={laatsteInfo?.versie || '20261115-120000'} maxLength={120} data-ut-gh-ophalen-tag />
                 </label>
                 <label className='ut-veld'>
                   <span>{tr(lang, 'Очікуваний SHA-256 (необов’язково)', 'Verwachte SHA-256 (optioneel)')}</span>
                   <input type='text' value={ophaalSha} onChange={(e) => setOphaalSha(e.target.value)} placeholder='64 hex' maxLength={64} />
                 </label>
-                <button type='button' className='ut-knop ut-knop-primair' disabled={Boolean(bezig)} onClick={() => void nuOphalen()} data-ut-gh-ophalen>
-                  {bezig === 'ophalen' ? <Loader2 className='ut-draai' aria-hidden='true' /> : <CloudDownload aria-hidden='true' />}
-                  {tr(lang, 'Завантажити й перевірити зараз', 'Nu ophalen en voorcontroleren')}
-                </button>
+                <div className='ut-pakket-knoppen'>
+                  <button type='button' className='ut-knop ut-knop-primair' disabled={Boolean(bezig)} onClick={() => void nuOphalen()} data-ut-gh-ophalen>
+                    {bezig === 'ophalen' ? <Loader2 className='ut-draai' aria-hidden='true' /> : <CloudDownload aria-hidden='true' />}
+                    {tr(lang, `Завантажити й перевірити (${ophaalTag.trim() || laatsteInfo?.versie || 'останній'})`, `Nu ophalen en voorcontroleren (${ophaalTag.trim() || laatsteInfo?.versie || 'nieuwste'})`)}
+                  </button>
+                  {bezig === 'ophalen' && (
+                    <button type='button' className='ut-knop ut-knop-gevaar' onClick={() => void annuleerGithubAchtergrondUpload(context, { wisDeel: false }).then(() => laden())} data-ut-gh-inst-annuleren>
+                      <X aria-hidden='true' />{tr(lang, 'Скасувати завантаження', 'Ophalen annuleren')}
+                    </button>
+                  )}
+                  <button type='button' className='ut-knop' disabled={Boolean(bezig)} onClick={() => void laden()}>
+                    <RefreshCw size={14} aria-hidden='true' />{tr(lang, 'Оновити версію', 'Versie vernieuwen')}
+                  </button>
+                </div>
               </div>
             </div>
           )}
