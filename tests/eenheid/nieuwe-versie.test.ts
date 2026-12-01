@@ -1,6 +1,7 @@
 // «Сайт оновлено» (18.10.2026): een tabblad dat vóór een installatie geopend was, draaide live nog een uur de oude code (de
 // oplossing voor het springen van de pagina leek «niet te werken»). Bewijst de beslisregels, de detectie van onopgeslagen invoer,
-// dat de build zijn versie meegeeft, dat de strook als eigen root start en dat de service worker HTML niet uit de cache serveert.
+// dat de build zijn versie meegeeft, dat de strook als eigen root start en dat de service worker HTML eerst uit de eigen cache
+// geeft (het scherm blijft) en daarna op de achtergrond ververst. /api/ blijft buiten de cache.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
@@ -35,7 +36,7 @@ export async function main(): Promise<number> {
   check('strook start als eigen root (na de app)', main.includes("import('./platform/NieuweVersieBand')"));
   check('controle bij terugkeer naar het tabblad + interval alleen als zichtbaar', /visibilitychange/.test(band) && /document\.visibilityState === 'visible'\) void controleer\(\)/.test(band));
   check('/api/version zonder cache (no-store)', /fetch\('\/api\/version', \{ cache: 'no-store'/.test(band));
-  check('service worker: navigatie (HTML) network-first, /api/ nooit uit de cache, skipWaiting + clients.claim', /request\.mode==='navigate'\)\{event\.respondWith\(\(async\(\)=>\{[\s\S]{0,200}?try\{const response=await fetch\(request,\{cache:'no-cache'\}\)/.test(sw) && /pathname\.startsWith\('\/api\/'\)/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw));
+  check('service worker: navigatie eerst uit de eigen cache, daarna verversen; /api/ nooit uit de cache; skipWaiting + clients.claim', /request\.mode==='navigate'\)\{[\s\S]{0,900}?if\(cached\)return cached/.test(sw) && /fetch\(request,\{cache:'no-cache'\}\)/.test(sw) && /pathname\.startsWith\('\/api\/'\)/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw));
   check('bij een nieuwe versie wordt ook de service worker bijgewerkt', /getRegistration\?\.\(\)\.then\(\(reg\) => reg\?\.update\(\)\)/.test(band));
   // G4 (audit 19.10.2026): strook «Сервер тимчасово недоступний» bij 502/503/504/520–530, weg bij de volgende geslaagde respons.
   check('G4: isServerStoring: 502/503/504/520/530 ja; 200/401/404/500 nee', [502, 503, 504, 520, 530].every(isServerStoring) && ![200, 401, 404, 500, 429].some(isServerStoring));
