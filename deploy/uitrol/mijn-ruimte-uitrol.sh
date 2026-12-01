@@ -495,6 +495,16 @@ fi
 INHOUD_VERSIE="$(head -c 64 "$BRON/UITROL-VERSIE" | tr -d '\r\n[:space:]')"
 [ "$INHOUD_VERSIE" = "$VERSIE" ] || weiger VERSIE_VERSCHILT "Версія в пакеті ($INHOUD_VERSIE) не збігається з назвою ($VERSIE)." "Versie in het pakket ($INHOUD_VERSIE) wijkt af van de naam ($VERSIE)."
 LAATSTE="$(cat "$WERK_ROOT/laatste-versie" 2>/dev/null || echo 00000000-000000)"
+ACTIEF_VER="$(head -c 32 "$ACTIEF_LINK/UITROL-VERSIE" 2>/dev/null | tr -d '\r\n[:space:]' || true)"
+ACTIEF_COM="$(head -c 64 "$ACTIEF_LINK/BRON-COMMIT" 2>/dev/null | tr -d '\r\n[:space:]' || true)"
+if [[ "$ACTIEF_VER" =~ ^[0-9]{8}-[0-9]{6}$ ]] && [[ "$ACTIEF_VER" > "$LAATSTE" ]] && [[ "$ACTIEF_COM" =~ ^[0-9a-f]{40}$ ]]; then
+  # Якщо попереднє встановлення вже перемкнуло посилання активного випуску, але перервалося до запису laatste-versie/laatste-commit,
+  # синхронізуємо базу root із фактично активним випуском (після повернення версії ACTIEF_VER < LAATSTE, тому захист BASIS_VEROUDERD зберігається).
+  LAATSTE="$ACTIEF_VER"
+  printf '%s\n' "$ACTIEF_VER" > "$WERK_ROOT/laatste-versie"
+  printf '%s\n' "$ACTIEF_COM" > "$WERK_ROOT/laatste-commit"
+  log "laatste-versie/laatste-commit gesynchroniseerd met actieve release: $ACTIEF_VER @ $ACTIEF_COM"
+fi
 [[ "$VERSIE" > "$LAATSTE" ]] || weiger NIET_NIEUWER "Версія $VERSIE не новіша за встановлену ($LAATSTE)." "Versie $VERSIE is niet nieuwer dan de geïnstalleerde ($LAATSTE)."
 [ -f "$BRON/deploy/installeer-app.sh" ] || weiger GEEN_INSTALLER "У пакеті немає deploy/installeer-app.sh." "deploy/installeer-app.sh ontbreekt in het pakket."
 
