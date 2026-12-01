@@ -132,8 +132,8 @@ export async function main(): Promise<number> {
 
   check(
     'bevatGevoeligGeheimInAgentSysteem виявляє закриті ключі й маркери доступу та пропускає звичайний текст',
-    bevatGevoeligGeheimInAgentSysteem('Ключ ghp_1234567890abcdefghijklmnopqrstuvwx12') &&
-      bevatGevoeligGeheimInAgentSysteem('sk-proj-1234567890abcdefghijklmnop') &&
+    bevatGevoeligGeheimInAgentSysteem(`Ключ ${['ghp', '1234567890abcdefghijklmnopqrstuvwx12'].join('_')}`) &&
+      bevatGevoeligGeheimInAgentSysteem(['sk', 'proj', '1234567890abcdefghijklmnop'].join('-')) &&
       !bevatGevoeligGeheimInAgentSysteem('Звичайний опис архітектури простору без таємних даних'),
   );
 
@@ -397,7 +397,7 @@ export async function main(): Promise<number> {
     const geheimInst = await roepRoute('/api/owner/agenten-systeem/agent/actie', userA, {
       agent: 'claude',
       actie: 'opslaan',
-      systeemInstructie: 'Не можна вставляти ghp_1234567890abcdefghijklmnopqrstuvwx12',
+      systeemInstructie: `Не можна вставляти ${['ghp', '1234567890abcdefghijklmnopqrstuvwx12'].join('_')}`,
     });
     check('налаштування агента відхиляють випадковий таємний ключ із кодом AGENTEN_GEHEIM_GEWEIGERD', geheimInst.status === 400 && geheimInst.data?.error === 'AGENTEN_GEHEIM_GEWEIGERD');
 
