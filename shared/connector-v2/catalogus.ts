@@ -442,6 +442,21 @@ const DEFS: readonly Def[] = [
   { id: 'github_sync_mirror', essentie: 'synchroniseren_repo', sub: 'github', dienst: 'github', kanten: G, soort: 'schrijven', groep: 'github', risico: 'midden',
     uk: ['Синхронізувати дзеркало GitHub', 'Оновлює ізольоване двостороннє дзеркало сховищ та пов’язані задачі Дошки у вашому просторі на сайті.', 'Оновлюються записи дзеркала у вашому просторі без видалення сховищ на GitHub.'],
     nl: ['GitHub-spiegel synchroniseren', 'Werkt de geïsoleerde tweerichtingsspiegel van repositories en gekoppelde bordtaken in uw ruimte op de site bij.', 'De spiegelregistraties in uw ruimte worden bijgewerkt zonder repositories op GitHub te wissen.'] },
+  { id: 'github_pull_detail', essentie: 'lezen_samenvoeging', sub: 'github', dienst: 'github', kanten: G, soort: 'lezen', groep: 'github', risico: 'laag',
+    uk: ['Читати деталі запиту на злиття', 'Завантажує опис, змінені файли з різницею рядків, стан перевірок і відгуки рецензій одного запиту на злиття.', 'ШІ бачить повну різницю змін і коментарі запиту на злиття без права самостійно виконувати злиття.'],
+    nl: ['Details van samenvoegingsverzoek lezen', 'Laadt de beschrijving, gewijzigde bestanden met regelverschillen, controles en beoordelingen van één samenvoegingsverzoek.', 'De AI ziet de codeverschillen en reacties zonder zelf te kunnen samenvoegen.'] },
+  { id: 'github_issue_detail', essentie: 'lezen_vraagstuk', sub: 'github', dienst: 'github', kanten: G, soort: 'lezen', groep: 'github', risico: 'laag',
+    uk: ['Читати деталі завдання GitHub', 'Завантажує повний опис завдання, мітки, призначених виконавців і всі коментарі обговорення.', 'ШІ бачить обговорення вибраного завдання у вашому сховищі.'],
+    nl: ['Details van GitHub-vraagstuk lezen', 'Laadt de volledige beschrijving, etiketten, toegewezen personen en alle reacties van een vraagstuk.', 'De AI ziet de bespreking van het gekozen vraagstuk in uw opslagplaats.'] },
+  { id: 'github_release_notes_context', essentie: 'opbouwen_uitgave', sub: 'github', dienst: 'github', kanten: G, soort: 'lezen', groep: 'github', risico: 'laag',
+    uk: ['Збирати зміни для опису випуску', 'Порівнює фіксації змін та злиті запити між мітками версій для підготовки приміток до випуску.', 'Лише читання історії змін сховища без створення випуску.'],
+    nl: ['Wijzigingen voor uitgavenotities verzamelen', 'Vergelijkt vastleggingen en samengevoegde verzoeken tussen versietags om uitgavenotities voor te bereiden.', 'Uitsluitend lezen van de wijzigingsgeschiedenis zonder een uitgave aan te maken.'] },
+  { id: 'github_review_pull', essentie: 'beoordelen_pr', sub: 'github', dienst: 'github', kanten: G, soort: 'schrijven', groep: 'github', risico: 'midden',
+    uk: ['Публікувати відгук на запит на злиття', 'Додає структурований коментар рецензії або перелік зауважень до запиту на злиття після вашого підтвердження на сайті.', 'Відгук з’являється у запиті на злиття від вашого імені; схвалення та злиття залишаються винятково за людиною.', 'Кожен відгук ви підтверджуєте на сайті.'],
+    nl: ['Beoordeling plaatsen bij samenvoegingsverzoek', 'Plaatst een gestructureerde beoordelingsreactie of wijzigingsverzoek bij een samenvoegingsverzoek na uw bevestiging op de site.', 'De reactie verschijnt namens u; goedkeuring en samenvoegen blijven uitsluitend voor mensen.', 'Elke beoordeling bevestigt u op de site.'] },
+  { id: 'github_prepare_release', essentie: 'klaarzetten_uitgave', sub: 'github', dienst: 'github', kanten: G, soort: 'schrijven', groep: 'github', risico: 'hoog',
+    uk: ['Готувати чернетку випуску GitHub', 'Створює чернетку нового випуску з підготовленим описом змін після вашого підтвердження на сайті.', 'У сховищі створюється лише неопублікована чернетка випуску; остаточну публікацію виконуєте ви.', 'Кожну підготовку чернетки випуску ви підтверджуєте на сайті.'],
+    nl: ['Uitgaveconcept op GitHub klaarzetten', 'Maakt een niet-gepubliceerd uitgaveconcept met voorbereide wijzigingsnotities aan na uw bevestiging op de site.', 'Er ontstaat uitsluitend een conceptuitgave; de definitieve publicatie voert u zelf uit.', 'Elk uitgaveconcept bevestigt u op de site.'] },
 
   // ---------------------------------------------------------------- ontwerp en media
   // 21.10.2026 — nu echt: de LOKALE generator van de eigenaar (BYOS, backend/media-generator.ts), resultaat in de eigen hmara.

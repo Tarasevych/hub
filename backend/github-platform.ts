@@ -66,20 +66,31 @@ export const setGithubDeps = (deps: { fetch?: typeof fetch; token?: (userId: str
 
 export type GhResult<T> = { ok: true; data: T; rate?: { remaining: number; reset: number } } | { ok: false; error: string; status: number };
 
-export async function ghAanroep(wie: GhWie, path: string, init: { method?: string; body?: unknown; graphql?: string } = {}): Promise<GhResult<any>> {
+export async function ghAanroep(
+  wie: GhWie,
+  path: string,
+  init: { method?: string; body?: unknown; graphql?: string; variables?: Record<string, unknown> } = {},
+): Promise<GhResult<any>> {
   return gh(wie, path, init);
 }
 
-async function gh(wie: GhWie, path: string, init: { method?: string; body?: unknown; graphql?: string } = {}): Promise<GhResult<any>> {
+async function gh(
+  wie: GhWie,
+  path: string,
+  init: { method?: string; body?: unknown; graphql?: string; variables?: Record<string, unknown> } = {},
+): Promise<GhResult<any>> {
   const { userId, ruimte } = wieUit(wie);
   const token = await tokenOf(userId, ruimte);
   if (!token) return { ok: false, error: 'GITHUB_TOKEN_MISSING', status: 409 };
   let res: Response;
   try {
+    const gqlBody = init.graphql
+      ? JSON.stringify(init.variables ? { query: init.graphql, variables: init.variables } : { query: init.graphql })
+      : undefined;
     res = await doFetch(init.graphql ? `${API}/graphql` : `${API}${path}`, {
       method: init.graphql ? 'POST' : init.method || 'GET',
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'mijn-ruimte', 'X-GitHub-Api-Version': '2022-11-28', ...(init.body || init.graphql ? { 'Content-Type': 'application/json' } : {}) },
-      body: init.graphql ? JSON.stringify({ query: init.graphql }) : init.body ? JSON.stringify(init.body) : undefined,
+      body: gqlBody ?? (init.body ? JSON.stringify(init.body) : undefined),
       signal: AbortSignal.timeout(20_000), redirect: 'error',
     });
   } catch { return { ok: false, error: 'GITHUB_UNREACHABLE', status: 502 }; }
@@ -104,6 +115,7 @@ export const shapeRepo = (r: any) => ({
   id: n(r.id), name: s(r.name, 100), fullName: s(r.full_name, 140), private: !!r.private, fork: !!r.fork, archived: !!r.archived, description: s(r.description, 300), language: s(r.language, 40),
   stars: n(r.stargazers_count), forks: n(r.forks_count), openIssues: n(r.open_issues_count), defaultBranch: s(r.default_branch, 80), pushedAt: s(r.pushed_at, 40), updatedAt: s(r.updated_at, 40), url: s(r.html_url, 200),
   owner: s(r.owner?.login, 60), visibility: s(r.visibility, 20), license: s(r.license?.spdx_id, 40), topics: Array.isArray(r.topics) ? r.topics.slice(0, 10).map((t: unknown) => s(t, 40)) : [],
+  permissions: r.permissions ? { admin: !!r.permissions.admin, maintain: !!r.permissions.maintain, push: !!r.permissions.push, triage: !!r.permissions.triage, pull: r.permissions.pull !== false } : undefined,
 });
 export const shapeIssue = (i: any) => ({
   number: n(i.number), title: s(i.title, 300), state: s(i.state, 20), isPull: !!i.pull_request || i.draft !== undefined || !!i.head, draft: !!i.draft, merged: !!i.merged_at, author: userOf(i.user)?.login || '', comments: n(i.comments),
@@ -202,13 +214,24 @@ async function koppelExtra(userId: string, ruimte: AiRuimte = 'prive'): Promise<
     };
   } catch { return leeg; }
 }
-export async function ghRepos(wie: GhWie, q: { query?: string; page?: number }) {
+export async function ghRepos(wie: GhWie, q: { query?: string; page?: number; sort?: string; filter?: string; language?: string }) {
   const page = Math.max(1, Math.min(20, Math.floor(Number(q.page) || 1)));
-  const res = await gh(wie, `/user/repos?sort=pushed&per_page=30&page=${page}&affiliation=owner,collaborator,organization_member`);
+  const apiSort = ['pushed', 'updated', 'full_name', 'created'].includes(String(q.sort)) ? String(q.sort) : 'pushed';
+  const res = await gh(wie, `/user/repos?sort=${apiSort}&per_page=30&page=${page}&affiliation=owner,collaborator,organization_member`);
   if (!res.ok) return res;
   let repos = (res.data as any[]).map(shapeRepo);
+  const filter = String(q.filter || 'all');
+  if (filter === 'public') repos = repos.filter((r) => !r.private);
+  else if (filter === 'private') repos = repos.filter((r) => r.private);
+  else if (filter === 'sources') repos = repos.filter((r) => !r.fork && !r.archived);
+  else if (filter === 'forks') repos = repos.filter((r) => r.fork);
+  else if (filter === 'archived') repos = repos.filter((r) => r.archived);
+  const taal = String(q.language || '').trim().toLowerCase();
+  if (taal) repos = repos.filter((r) => r.language.toLowerCase() === taal);
   const needle = String(q.query || '').trim().toLowerCase();
-  if (needle) repos = repos.filter((r) => `${r.fullName} ${r.description} ${r.language}`.toLowerCase().includes(needle));
+  if (needle) repos = repos.filter((r) => `${r.fullName} ${r.description} ${r.language} ${(r.topics || []).join(' ')}`.toLowerCase().includes(needle));
+  if (q.sort === 'stars') repos = [...repos].sort((a, b) => b.stars - a.stars || a.fullName.localeCompare(b.fullName));
+  else if (q.sort === 'issues') repos = [...repos].sort((a, b) => b.openIssues - a.openIssues || a.fullName.localeCompare(b.fullName));
   return { ok: true, data: { repos, page, hasMore: (res.data as any[]).length === 30 }, rate: res.rate } as GhResult<any>;
 }
 export async function ghRepo(wie: GhWie, repo: string) {
@@ -548,7 +571,7 @@ export function createGithubRoutes(deps: {
     'POST /api/owner/github/status': route('status', false, (u) => ghStatus(u)),
     // Koppelkaart (github.*/accounts): staat + sleutelgegevens uit de kluis, zonder enige tokenwaarde.
     'POST /api/owner/github/koppeling': route('koppeling', false, (u) => ghKoppeling(u)),
-    'POST /api/owner/github/repos': route('repos', false, (u, b) => ghRepos(u, { query: String(b.query ?? ''), page: Number(b.page) })),
+    'POST /api/owner/github/repos': route('repos', false, (u, b) => ghRepos(u, { query: String(b.query ?? ''), page: Number(b.page), sort: String(b.sort ?? ''), filter: String(b.filter ?? ''), language: String(b.language ?? '') })),
     'POST /api/owner/github/repo': route('repo', false, withRepo((u, r) => ghRepo(u, r))),
     'POST /api/owner/github/issues': route('issues', false, withRepo((u, r, b) => ghIssues(u, r, { state: String(b.state ?? ''), kind: String(b.kind ?? '') }))),
     'POST /api/owner/github/commits': route('commits', false, withRepo((u, r, b) => ghCommits(u, r, b.branch ? String(b.branch) : undefined))),

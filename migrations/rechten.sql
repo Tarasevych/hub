@@ -306,6 +306,14 @@ BEGIN
     IF to_regprocedure('app.eigen_domeinen_meld_wijziging()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.eigen_domeinen_meld_wijziging() TO mijnruimte_app;
     END IF;
+    -- 0348 (GITHUB-001): профілі облікових записів GitHub, зв'язки з Календарем та Поштою під примусовим FORCE RLS за (user_id, ruimte).
+    IF to_regclass('app.github_account_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.github_account_profielen,
+        app.github_agenda_koppelingen,
+        app.github_mail_koppelingen
+      TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -380,6 +388,13 @@ BEGIN
     END IF;
     IF to_regprocedure('app.eigen_domeinen_meld_wijziging()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.eigen_domeinen_meld_wijziging() TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.github_account_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.github_account_profielen,
+        app.github_agenda_koppelingen,
+        app.github_mail_koppelingen
+      TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

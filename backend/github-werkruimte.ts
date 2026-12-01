@@ -25,11 +25,54 @@ import { schoonExterneTekst } from '../shared/mcp-klant-model';
 import { apparaatInRuimte, ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
 import { isGeslotenFout, ontzegel, verzegel } from './github-koppeling-opslag';
 import { apparaatCodePollen, apparaatCodeStarten, eenklikManifestTerugkeer, eenklikStarten } from './github-eenklik';
+import { huidigeNamens } from './mcp-namens';
+import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import {
   ghAanroep, githubKoppeling, shapeCommit, shapeIssue, shapeRepo, validRepo, wieUit, type GhResult, type GhWie,
 } from './github-platform';
 import {
-  bouwGithubUitrolRecept, veiligBestandPad, veiligRepoNaam, veiligTakNaam,
+  ghAccountProfielBewaren,
+  ghAccountProfielenOverzicht,
+  ghAccountProfielVerwijderen,
+  ghAccountProfielWisselen,
+  ghBestandGeschiedenis,
+  ghBestandHernoemen,
+  ghMijlpaalOpslaan,
+  ghMijlpalenLijst,
+  ghProjectV2Detail,
+  ghProjectV2ItemToevoegen,
+  ghProjectV2ItemVeldBijwerken,
+  ghRepoSamenwerking,
+  ghSamenvoegingAutoMerge,
+  ghSamenvoegingBeoordelaars,
+  ghSamenvoegingBijwerken,
+  ghSamenvoegingDraftWisselen,
+  ghSamenvoegingInlineReactieMaken,
+  ghSamenvoegingInlineReacties,
+  ghTakStatus,
+  ghToegestaneReposOpslaan,
+  ghUitgaveBijwerken,
+  ghUitgaveNotitiesContext,
+  ghWerkruimteVolledigOverzicht,
+  ghZaakMakenUitgebreid,
+  ghZakenGefilterd,
+} from './github-werkruimte-uitbreiding';
+import {
+  ghAgendaLijst,
+  ghAgendaPlannen,
+  ghAgendaVerwijderen,
+  ghAiWerkcontextLezen,
+  ghAiWerkcontextSync,
+  ghApparatenOverzicht,
+  ghConnectorenOverzicht,
+  ghMailConceptMaken,
+  ghMailGerelateerd,
+  ghMcpServerRegistreren,
+  ghMeldingenSynchroniseren,
+  ghMeldingGelezen,
+} from './github-bruggen';
+import {
+  bouwGithubDiepeLink, bouwGithubUitrolRecept, veiligBestandPad, veiligRepoNaam, veiligTakNaam,
   type GithubBestandInhoud, type GithubBoomKnoop, type GithubControleRun, type GithubGewijzigdBestand,
   type GithubLabelInfo, type GithubReactie, type GithubReview, type GithubSamenvoegingDetail,
   type GithubSpiegelGebeurtenis, type GithubSpiegelRepo, type GithubTagInfo, type GithubTakInfo,
@@ -361,6 +404,16 @@ export async function ghBestandOpslaan(
   let doelTak = basisTak;
   const gevraagdeNieuweTak = invoer.nieuweTak ? veiligTakNaam(invoer.nieuweTak) : '';
   if (invoer.nieuweTak && !gevraagdeNieuweTak) return { ok: false, error: 'GITHUB_BRANCH_INVALID', status: 400 };
+  if (huidigeNamens()) {
+    if (/^\.github\/(workflows|actions)(\/|$)/i.test(pad)) {
+      return { ok: false, error: 'GITHUB_WERKSTROOM_PAD_BESCHERMD', status: 403 };
+    }
+    const beschermdPatroon = /^(main|master|voornaamst|integratie|production|prod|release\/.*)$/i;
+    const doelVoorControle = gevraagdeNieuweTak || basisTak;
+    if (beschermdPatroon.test(doelVoorControle)) {
+      return { ok: false, error: 'GITHUB_BESCHERMDE_TAK_VERBODEN', status: 409 };
+    }
+  }
   if (gevraagdeNieuweTak && gevraagdeNieuweTak !== basisTak) {
     const gemaakt = await ghTakMaken(wie, repo, { branch: gevraagdeNieuweTak, fromRef: basisTak });
     if (!gemaakt.ok && gemaakt.error !== 'GITHUB_ERROR_422') return gemaakt;
@@ -1388,6 +1441,51 @@ export async function ghWebhookVerwerken(invoer: {
        ON CONFLICT DO NOTHING`,
       [userId, ruimte, fullName, soort, s(invoer.leveringId, 120), samenvatting, JSON.stringify({ action: actie })],
     );
+  });
+
+  if (soort !== 'ping') {
+    const nr =
+      n(payload?.pull_request?.number) ||
+      n(payload?.issue?.number) ||
+      null;
+    const afdeling =
+      soort === 'pull_request' || soort === 'pull_request_review'
+        ? 'pulls'
+        : soort === 'release'
+          ? 'releases'
+          : soort === 'workflow_run'
+            ? 'actions'
+            : soort === 'issues' || soort === 'issue_comment'
+              ? 'issues'
+              : 'activity';
+    const ernst =
+      soort === 'workflow_run' && payload?.workflow_run?.conclusion === 'failure'
+        ? 'hoog'
+        : actie === 'review_requested'
+          ? 'hoog'
+          : 'normaal';
+    await slaGebeurtenisOp(
+      { userId, ruimte },
+      {
+        externeSleutel: invoer.leveringId ? `gh:wh:${s(invoer.leveringId, 100)}` : `gh:wh:${fullName}:${soort}:${Date.now()}`,
+        kanaal: 'github',
+        subdomein: 'github',
+        bron: `github:${fullName}`,
+        ernst,
+        titel: `[${fullName}] ${samenvatting}`,
+        bericht: `Вхідна подія GitHub (${soort}${actie ? ` · ${actie}` : ''})`,
+        contextLabel: fullName,
+        link: bouwGithubDiepeLink({
+          githubHost: SERVICE_HOSTS.github,
+          afdeling,
+          repo: fullName,
+          nummer: nr,
+        }),
+      },
+    ).catch(() => undefined);
+  }
+
+  await alsGebruiker(userId, async (q) => {
 
     if (soort === 'issues' && payload?.issue && rij.bord_sync) {
       const nr = n(payload.issue.number);
@@ -1770,6 +1868,47 @@ export function createGithubWerkruimteRoutes(deps: {
     'POST /api/owner/github/brug/bord': wRoute('brug.bord', true, (u, b) => ghZaakNaarBord(u, b)),
     'POST /api/owner/github/brug/ai-context': wRoute('brug.ai', true, (u, b) => ghRepoNaarAiContext(u, b)),
     'POST /api/owner/github/brug/apparaat': wRoute('brug.apparaat', true, (u, b) => ghApparaatActie(u, b)),
+
+    // ---- GITHUB-001: облікові записи, дозволи, живий огляд, PR /samenvoegingen, Projects v2 та міжслужбові мости
+    'POST /api/owner/github/accounts/list': wRoute('accounts.list', false, (u, _b, p) =>
+      ghAccountProfielenOverzicht(u, { isBeheerder: p.auth.user?.role === 'owner' || p.auth.user?.role === 'admin' }),
+    ),
+    'POST /api/owner/github/accounts/save-current': wRoute('accounts.save', true, (u) => ghAccountProfielBewaren(u)),
+    'POST /api/owner/github/accounts/switch': wRoute('accounts.switch', true, (u, b) => ghAccountProfielWisselen(u, b.profielId)),
+    'POST /api/owner/github/accounts/remove': wRoute('accounts.remove', true, (u, b) => ghAccountProfielVerwijderen(u, b.profielId)),
+    'POST /api/owner/github/accounts/allowed-repos': wRoute('accounts.repos', true, (u, b) => ghToegestaneReposOpslaan(u, b.repos)),
+    'POST /api/owner/github/workspace/overview': wRoute('workspace.overview', false, (u, b) => ghWerkruimteVolledigOverzicht(u, b.repo)),
+    'POST /api/owner/github/repo/collaborators': wRoute('repo.collaborators', false, (u, b) => ghRepoSamenwerking(u, b.repo)),
+    'POST /api/owner/github/file/history': wRoute('file.history', false, (u, b) => ghBestandGeschiedenis(u, b.repo, b)),
+    'POST /api/owner/github/file/rename': wRoute('file.rename', true, (u, b) => ghBestandHernoemen(u, b.repo, b)),
+    'POST /api/owner/github/branch/status': wRoute('branch.status', false, (u, b) => ghTakStatus(u, b.repo, b)),
+    'POST /api/owner/github/milestones/list': wRoute('milestones.list', false, (u, b) => ghMijlpalenLijst(u, b.repo, b.state)),
+    'POST /api/owner/github/milestones/save': wRoute('milestones.save', true, (u, b) => ghMijlpaalOpslaan(u, b.repo, b)),
+    'POST /api/owner/github/issues/filter': wRoute('issues.filter', false, (u, b) => ghZakenGefilterd(u, b.repo, b)),
+    'POST /api/owner/github/issue/create-rich': wRoute('issue.create_rich', true, (u, b) => ghZaakMakenUitgebreid(u, b.repo, b)),
+    'POST /api/owner/github/pull/update': wRoute('pull.update', true, (u, b) => ghSamenvoegingBijwerken(u, b.repo, b.number, b)),
+    'POST /api/owner/github/pull/draft': wRoute('pull.draft', true, (u, b) => ghSamenvoegingDraftWisselen(u, b.repo, b.number, Boolean(b.draft))),
+    'POST /api/owner/github/pull/reviewers': wRoute('pull.reviewers', true, (u, b) => ghSamenvoegingBeoordelaars(u, b.repo, b.number, b)),
+    'POST /api/owner/github/pull/inline-comments': wRoute('pull.inline_list', false, (u, b) => ghSamenvoegingInlineReacties(u, b.repo, b.number)),
+    'POST /api/owner/github/pull/inline-comment': wRoute('pull.inline_create', true, (u, b) => ghSamenvoegingInlineReactieMaken(u, b.repo, b.number, b)),
+    'POST /api/owner/github/pull/automerge': wRoute('pull.automerge', true, (u, b) => ghSamenvoegingAutoMerge(u, b.repo, b.number, b)),
+    'POST /api/owner/github/project/detail': wRoute('project.detail', false, (u, b) => ghProjectV2Detail(u, b.projectId)),
+    'POST /api/owner/github/project/item-update': wRoute('project.item_update', true, (u, b) => ghProjectV2ItemVeldBijwerken(u, b)),
+    'POST /api/owner/github/project/item-add': wRoute('project.item_add', true, (u, b) => ghProjectV2ItemToevoegen(u, b)),
+    'POST /api/owner/github/release/update': wRoute('release.update', true, (u, b) => ghUitgaveBijwerken(u, b.repo, b.releaseId, b)),
+    'POST /api/owner/github/release/notes-context': wRoute('release.notes', false, (u, b) => ghUitgaveNotitiesContext(u, b.repo, b)),
+    'POST /api/owner/github/ai/sync-context': wRoute('ai.sync_context', true, (u, b) => ghAiWerkcontextSync(u, b)),
+    'POST /api/owner/github/ai/context': wRoute('ai.context', false, (u, b) => ghAiWerkcontextLezen(u, b.repo)),
+    'POST /api/owner/github/mail/related': wRoute('mail.related', false, (u, b) => ghMailGerelateerd(u, b)),
+    'POST /api/owner/github/mail/draft': wRoute('mail.draft', true, (u, b) => ghMailConceptMaken(u, b)),
+    'POST /api/owner/github/agenda/list': wRoute('agenda.list', false, (u, b) => ghAgendaLijst(u, b.repo)),
+    'POST /api/owner/github/agenda/plan': wRoute('agenda.plan', true, (u, b) => ghAgendaPlannen(u, b)),
+    'POST /api/owner/github/agenda/remove': wRoute('agenda.remove', true, (u, b) => ghAgendaVerwijderen(u, b.id)),
+    'POST /api/owner/github/devices/overview': wRoute('devices.overview', false, (u) => ghApparatenOverzicht(u)),
+    'POST /api/owner/github/notifications/sync': wRoute('notifications.sync', true, (u) => ghMeldingenSynchroniseren(u)),
+    'POST /api/owner/github/notifications/read': wRoute('notifications.read', true, (u, b) => ghMeldingGelezen(u, b.threadId)),
+    'POST /api/owner/github/connectors/status': wRoute('connectors.status', false, (u) => ghConnectorenOverzicht(u)),
+    'POST /api/owner/github/connectors/mcp-register': wRoute('connectors.mcp', true, (u, b) => ghMcpServerRegistreren(u, b)),
 
     // ---- Inkomende ondertekende GitHub-webhook (geen sessiecookie, wél verplichte HMAC-SHA256-handtekening)
     'POST /api/github/webhook/:sleutel': [async (ctx: any) => {
