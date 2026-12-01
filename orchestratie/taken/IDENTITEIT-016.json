@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "IDENTITEIT-016",
+  "agent": "antigravity",
+  "tak": "feature/identiteit-016-20261201-120904",
+  "basisCommit": "e1232a8cca168637ba0fcdc7fde5084d47995564",
+  "basisVersie": "20261105-061659",
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+  "staat": "in_progress",
+  "gestart": "2026-12-01T12:09:27.536Z",
+  "bijgewerkt": "2026-12-01T12:09:27.538Z",
+  "omschrijving": "Єдине оформлення та переорганізація 13 розділів налаштувань облікового запису id.tarasevych.com (замовлення IDENTITY-004 / IDENTITEIT-004, вільний ідентифікатор IDENTITEIT-016), повне видалення залишків альтернативних макетів Макет і Студія, довідкові підказки «?» та оптимізація швидкодії",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
