@@ -36,9 +36,9 @@ concurrency:
 
 env:
   TAAK: IDENTITEIT-016
-  BEKENDE_BASISSEN: '20261201-120140=e1232a8cca168637ba0fcdc7fde5084d47995564'
-  ROOT_BASIS_VERSIE: '20261201-120140'
-  ROOT_BASIS_COMMIT: 'e1232a8cca168637ba0fcdc7fde5084d47995564'
+  BEKENDE_BASISSEN: '20261201-120140=e1232a8cca168637ba0fcdc7fde5084d47995564 20261201-101212=372fc78653c27925c94b78115039a407fe919de1'
+  ROOT_BASIS_VERSIE: '20261201-101212'
+  ROOT_BASIS_COMMIT: '372fc78653c27925c94b78115039a407fe919de1'
   INTEGRATIE_BASIS: '8890f85a1c34c9f12e945eb78bd2e8588cceb56a'
   MODEL_ID: ${{ inputs.model_id || 'Gemini 3.1 Pro (Google Antigravity)' }}
   MODEL_VERSIE: ${{ inputs.model_versie || '3.1' }}
@@ -101,8 +101,8 @@ jobs:
           const bekendLijst = process.env.BEKENDE_BASISSEN.trim().split(/\s+/).map((p) => p.split('='));
           const bekend = new Map(bekendLijst);
           const code = process.env.HTTP_CODE || '000';
-          let versie = process.env.ROOT_BASIS_VERSIE;
-          let levend = process.env.ROOT_BASIS_COMMIT;
+          const versie = process.env.ROOT_BASIS_VERSIE;
+          const levend = process.env.ROOT_BASIS_COMMIT;
           if (code === '200') {
             const v = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/versie.json', 'utf8'));
             const liveVersie = v.versie;
@@ -110,11 +110,9 @@ jobs:
             if (bekend.get(liveVersie) !== liveCommit) {
               throw Error(`Встановлена версія (${liveVersie} @ ${liveCommit}) не входить до відомих основ цієї гілки. Випуск зупинено.`);
             }
-            versie = liveVersie;
-            levend = liveCommit;
-            console.log(`Жива відповідь /api/version: ${liveVersie} @ ${liveCommit}`);
+            console.log(`Жива відповідь /api/version: ${liveVersie} @ ${liveCommit}; основа пакування root: ${versie} @ ${levend}`);
           } else if (['000', '403', '429', '502', '504', '522', '524', '530'].includes(code)) {
-            console.log(`Зовнішній тунель тимчасово відхилив запит без сеансу (HTTP ${code}); продовжуємо зі звіреною основою ${versie} @ ${levend}.`);
+            console.log(`Зовнішній тунель тимчасово відхилив запит без сеансу (HTTP ${code}); продовжуємо зі звіреною основою root ${versie} @ ${levend}.`);
           } else {
             throw Error(`Неочікувана відповідь під час перевірки основи сервера: HTTP ${code}`);
           }
@@ -122,7 +120,7 @@ jobs:
           if (gi.versie !== versie || gi.bronCommit !== levend) {
             writeFileSync('orchestratie/geinstalleerd.json', JSON.stringify({ versie, bronCommit: levend, bron: 'geverifieerd_productie_api' }, null, 2) + '\n');
             appendFileSync(process.env.GITHUB_ENV, 'GI_AANGEPAST=1\n');
-            console.log(`orchestratie/geinstalleerd.json узгоджено з живою встановленою основою ${versie} @ ${levend}`);
+            console.log(`orchestratie/geinstalleerd.json узгоджено з основою root ${versie} @ ${levend}`);
           }
           appendFileSync(process.env.GITHUB_ENV, `BASIS_VERSIE=${versie}\nBASIS_COMMIT=${levend}\n`);
           JS
@@ -134,7 +132,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DOEL_BASIS="${BASIS_COMMIT:-e1232a8cca168637ba0fcdc7fde5084d47995564}"
+          DOEL_BASIS="${BASIS_COMMIT:-372fc78653c27925c94b78115039a407fe919de1}"
           unset BASIS_VERSIE BASIS_COMMIT
           node scripts/orch.mjs controleer
           node scripts/orch.mjs versheid --taak "$TAAK" --fase overdracht
@@ -150,7 +148,7 @@ jobs:
             if (f.length) throw Error(f.join(', '));
             const r = leesRisicoUitleg(d);
             if (r.fouten.length) throw Error(r.fouten.join(', '));
-            if (r.uitleg.length < 1) throw Error('risicoUitleg порожній');
+            if (r.uitleg.length < 2) throw Error('risicoUitleg має містити обидва пояснення');
             if (d.privacy?.geheimenUitgesloten !== true) throw Error('privacy.geheimenUitgesloten ≠ true');
             console.log('Журнал IDENTITEIT-016 дійсний; пояснень ризику:', r.uitleg.length);"
           printf '=== FILE: trace-001-ontwikkelarchief.test.ts ===\n' >> "$RUNNER_TEMP/eenheidstests.log"
@@ -172,6 +170,7 @@ jobs:
           node scripts/klant-servergrens-controle.mjs --stil
           for t in \
             werkstromen-veilig-20261116 \
+            orch-uitrol-basis-20261031 \
             identiteit-016-herontwerp \
             identiteit-015-vormgeving-toegang \
             identiteit-account-ui \
@@ -291,14 +290,15 @@ jobs:
             ],
             fixes: [
               'Усунено візуальне перевантаження подвійними картками, машинну нумерацію 01..13 та зайве навантаження від одночасного відмальовування 12 неактивних вкладок на id.tarasevych.com.',
-              'У розділі «Завантаження з GitHub Releases» (src/uitrol/Upload.tsx) виправлено подвійну літерацію «ⓘ i» на чистий знак «ⓘ» та замінено повтор підпису «Встановлено:» на «На GitHub:» у другому значку зведення версій.'
+              'У розділі «Завантаження з GitHub Releases» (src/uitrol/Upload.tsx) виправлено подвійну літерацію «ⓘ i» на чистий знак «ⓘ» та замінено повтор підпису «Встановлено:» на «На GitHub:» у другому значку зведення версій.',
+              'У deploy/uitrol/mijn-ruimte-uitrol.sh усунено розсинхрон laatste-versie та laatste-commit із фактично активованим випуском під посиланням current після перерваного фінального кроку встановлення (orch-uitrol-basis 16/16), зі збереженням усіх ранкових покращень входу з 20261201-120140.'
             ],
             beperkingen: [
               'Встановлення пакунка на робочий сервер ніколи не виконується автоматично й вимагає особистого схвалення власника власним ключем доступу на сторінці Адміністрування → Оновлення.',
               'Перед схваленням встановлення власникові слід переконатися у свіжості запасної копії на локальному диску R:\\mijn-ruimte-reservekopie\\ та цілісності контрольних сум SHA256SUMS.',
               'Усі 13 чинних маршрутів піддомену id.tarasevych.com та серверні маршрути /api/owner/ui/weergave* збережені зворотно сумісними.'
             ],
-            instructies: 'Перед встановленням перевірте свіжу запасну копію на R:\\mijn-ruimte-reservekopie\\; на сторінці Адміністрування → Оновлення у блоці «Завантаження з GitHub Releases» натисніть «Завантажити останній на сервер» для mijn-ruimte-<versie>.tar.gz (окремо від -overdracht.zip) і підтвердьте встановлення власним ключем доступу.'
+            instructies: 'Щоб узгодити активну версію з базою root (20261201-101212 @ 372fc78653c2), спершу на mcp.tarasevych.com натисніть «Відкат до попереднього» → 20261201-101212 (ключем доступу), після чого в Адміністрування → Оновлення завантажте останній випуск mijn-ruimte-<versie>.tar.gz (окремо від -overdracht.zip) і підтвердьте встановлення ключем доступу (перед цим перевірте свіжу копію на R:\\mijn-ruimte-reservekopie\\).'
           };
           const nl = {
             titel: 'IDENTITEIT-016 (IDENTITY-004) · Eén samenhangende weergave van de accountinstellingen in 3 groepen en volledige verwijdering van oude opmaken',
@@ -311,14 +311,15 @@ jobs:
             ],
             fixes: [
               'Visuele overbelasting door dubbele kaders, machinale nummering 01..13 en onnodige belasting door 12 niet-actieve onderdelen op id.tarasevych.com opgelost.',
-              'In het blok «Ophalen uit GitHub Releases» (src/uitrol/Upload.tsx) dubbele aanduiding «ⓘ i» hersteld naar «ⓘ» en de herhaalde melding «Geïnstalleerd:» in de tweede versiebadge vervangen door «Op GitHub:».'
+              'In het blok «Ophalen uit GitHub Releases» (src/uitrol/Upload.tsx) dubbele aanduiding «ⓘ i» hersteld naar «ⓘ» en de herhaalde melding «Geïnstalleerd:» in de tweede versiebadge vervangen door «Op GitHub:».',
+              'In deploy/uitrol/mijn-ruimte-uitrol.sh desynchronisatie van laatste-versie en laatste-commit met de actieve uitgave onder current na een onderbroken eindstap hersteld (orch-uitrol-basis 16/16), met volledig behoud van alle aanmeldverbeteringen uit 20261201-120140.'
             ],
             beperkingen: [
               'Installatie op de productieserver gebeurt nooit automatisch en vereist altijd goedkeuring met de eigen toegangssleutel van de eigenaar op Beheer → Updates.',
               'Controleer vóór goedkeuring dat een recente reservekopie op R:\\mijn-ruimte-reservekopie\\ aanwezig is met kloppende SHA256SUMS.',
               'Alle 13 bestaande routes op id.tarasevych.com en de serverroutes /api/owner/ui/weergave* blijven achterwaarts verenigbaar.'
             ],
-            instructies: 'Controleer vóór installatie uw reservekopie op R:\\mijn-ruimte-reservekopie\\; kies op Beheer → Updates bij «Ophalen uit GitHub Releases» de nieuwste uitgave mijn-ruimte-<versie>.tar.gz (los van -overdracht.zip) en bevestig met uw eigen toegangssleutel.'
+            instructies: 'Zet eerst op mcp.tarasevych.com via «Terug naar de vorige» de server op 20261201-101212 (met toegangssleutel) zodat de actieve versie gelijk is aan de root-basis, kies daarna op Beheer → Updates de nieuwste uitgave mijn-ruimte-<versie>.tar.gz (los van -overdracht.zip) en bevestig met uw eigen toegangssleutel (controleer vooraf de reservekopie op R:\\mijn-ruimte-reservekopie\\).'
           };
           const mbLijst = manifestBijdragen(taakBijdragen).map(({ wat, waarom, ...r }) => ({
             ...r,
@@ -346,6 +347,14 @@ jobs:
                 tool: 'Google Antigravity',
                 model: { id: e.MODEL_ID, versie: e.MODEL_VERSIE || null, bron: 'omgeving' },
                 rollen: ['ontwikkeling', 'controle', 'testen', 'verpakken']
+              },
+              {
+                soort: 'ai',
+                naam: 'grok',
+                platform: 'xAI Grok',
+                tool: 'Grok',
+                model: { id: 'Grok Build', versie: null, bron: 'omgeving' },
+                rollen: ['ontwikkeling', 'testen']
               }
             ],
             bijdragen: mbLijst,

@@ -14,8 +14,8 @@
     "tak": "feature/identiteit-016-20261201-120904",
     "basisCommit": "e1232a8cca168637ba0fcdc7fde5084d47995564",
     "basisVersie": "20261105-061659",
-    "geinstalleerdeBasis": "e1232a8cca168637ba0fcdc7fde5084d47995564",
-    "geinstalleerdeVersie": "20261201-120140",
+    "geinstalleerdeBasis": "372fc78653c27925c94b78115039a407fe919de1",
+    "geinstalleerdeVersie": "20261201-101212",
     "regelsVersie": "1.8.0",
     "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
     "pakketGebouwd": true,
@@ -126,13 +126,23 @@
       "soort": "toegevoegd",
       "pad": ".github/workflows/identiteit-016-uitgave.yml",
       "omschrijving": "Додано двофазний робочий процес перевірки та оприлюднення випуску IDENTITEIT-016 у GitHub Releases від імені github-actions[bot] за протоколом TRACE-001 без автоматичного встановлення на робочий сервер."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/uitrol/mijn-ruimte-uitrol.sh",
+      "omschrijving": "Додано самовідновлення laatste-versie та laatste-commit із фактично активованого випуску під захищеним root-посиланням current у разі переривання попереднього встановлення після перемикання (перевірено у orch-uitrol-basis-20261031.test.ts 16/16)."
     }
   ],
   "risicoUitleg": [
     {
       "pad": ".github/workflows/identiteit-016-uitgave.yml",
-      "uk": "Робочий процес перевірки та оприлюднення випуску IDENTITEIT-016 у GitHub Releases: працює виключно на гілці feature/identiteit-016-20261201-120904 без читання таємниць сховища, звіряє живу встановлену основу 20261201-120140, правила 1.8.0, усі сторожі, типи, випробування, подвійний прогін міграцій PostgreSQL, повне складання й pakketVoorcontrole та оприлюднює архів через github-actions[bot] без жодного автоматичного встановлення на сервер.",
-      "nl": "Werkstroom voor controle en publicatie van uitgave IDENTITEIT-016 op GitHub Releases: draait uitsluitend op de tak feature/identiteit-016-20261201-120904 zonder opslagplaatsgeheimen te lezen, toetst de geïnstalleerde basis 20261201-120140, regels 1.8.0, alle bewakers, typen, tests, dubbele PostgreSQL-migraties, volledige bouw en pakketVoorcontrole en publiceert het archief via github-actions[bot] zonder enige automatische installatie op de server."
+      "uk": "Робочий процес перевірки та оприлюднення випуску IDENTITEIT-016 у GitHub Releases: працює виключно на гілці feature/identiteit-016-20261201-120904 без читання таємниць сховища, звіряє встановлену основу root 20261201-101212, правила 1.8.0, усі сторожі, типи, випробування, подвійний прогін міграцій PostgreSQL, повне складання й pakketVoorcontrole та оприлюднює архів через github-actions[bot] без жодного автоматичного встановлення на сервер.",
+      "nl": "Werkstroom voor controle en publicatie van uitgave IDENTITEIT-016 op GitHub Releases: draait uitsluitend op de tak feature/identiteit-016-20261201-120904 zonder opslagplaatsgeheimen te lezen, toetst de geïnstalleerde root-basis 20261201-101212, regels 1.8.0, alle bewakers, typen, tests, dubbele PostgreSQL-migraties, volledige bouw en pakketVoorcontrole en publiceert het archief via github-actions[bot] zonder enige automatische installatie op de server."
+    },
+    {
+      "pad": "deploy/uitrol/mijn-ruimte-uitrol.sh",
+      "uk": "Виправлення розсинхрону встановленої основи у кореневому встановлювачі: якщо попереднє встановлення вже перемкнуло захищене root-посилання current на новіший випуск (ACTIEF_VER > LAATSTE) з дійсним 40-символьним BRON-COMMIT, але перервалося до запису laatste-versie/laatste-commit, встановлювач синхронізує їх з активним випуском без створення взаємного блокування BASIS_COMMIT_VERSCHILT (після звичайного повернення версії ACTIEF_VER < LAATSTE, тому захист BASIS_VEROUDERD повністю збережено).",
+      "nl": "Herstel van basis-desynchronisatie in het root-uitrolscript: als een eerdere installatie de door root beheerde current-koppeling al op een nieuwere uitgave zette (ACTIEF_VER > LAATSTE) met een geldige 40-hex BRON-COMMIT maar werd onderbroken vóór het wegschrijven van laatste-versie/laatste-commit, synchroniseert root deze met de actieve uitgave zonder wederzijdse BASIS_COMMIT_VERSCHILT-blokkering (na terugdraaien geldt ACTIEF_VER < LAATSTE, zodat BASIS_VEROUDERD volledig behouden blijft)."
     }
   ],
   "controles": [
