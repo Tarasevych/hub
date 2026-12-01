@@ -64,10 +64,10 @@ export const AI_TOEGANG_GROEP_NL: Readonly<Record<string, string>> = {
 export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
   {
     id: 'mail.read', groep: 'Пошта', uk: 'Читати пошту',
-    omschrijvingUk: 'Список скриньок, мітки, пошук і читання листів.',
-    nl: 'E-mail lezen', omschrijvingNl: 'Postvakken, labels, zoeken en berichten lezen.',
+    omschrijvingUk: 'Список скриньок, мітки, пошук, читання листів і ланцюжків листування.',
+    nl: 'E-mail lezen', omschrijvingNl: 'Postvakken, labels, zoeken en berichten of gespreksketens lezen.',
     gevoelig: true, standaardAan: false, agents: ['*'],
-    tools: ['mail_list_accounts', 'mail_list_labels', 'mail_search_messages', 'mail_read_message'],
+    tools: ['mail_list_accounts', 'mail_list_labels', 'mail_search_messages', 'mail_read_message', 'mail_thread_overzicht'],
   },
   {
     id: 'mail.send', groep: 'Пошта', uk: 'Писати й змінювати листи',
@@ -87,17 +87,24 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
   },
   {
     id: 'photos.read', groep: 'Фото', uk: 'Читати фото',
-    omschrijvingUk: 'Вибрані вами фото з Google Photos (через безпечний вибір на сайті).',
-    nl: "Foto's bekijken", omschrijvingNl: "Door u gekozen foto's uit Google Foto's (via de veilige keuze op de site).",
+    omschrijvingUk: 'Власна фотобібліотека та вибрані вами знімки з Google Photos (через безпечний вибір на сайті).',
+    nl: "Foto's bekijken", omschrijvingNl: "Eigen fotobibliotheek en door u gekozen foto's uit Google Foto's (via de veilige keuze op de site).",
     gevoelig: true, standaardAan: false, agents: ['*'],
-    tools: ['photos_picked_media'],
+    tools: ['photos_picked_media', 'foto_bibliotheek_zoeken'],
+  },
+  {
+    id: 'photos.write', groep: 'Фото', uk: 'Упорядковувати фотоальбоми й мітки',
+    omschrijvingUk: 'Створення та перейменування альбомів, зміна заголовків, описів і міток у власній фотобібліотеці з підтвердженням на сайті.',
+    nl: 'Fotoalbums en labels ordenen', omschrijvingNl: 'Albums aanmaken en hernoemen, titels, omschrijvingen en labels bijwerken in de eigen fotobibliotheek na bevestiging op de site.',
+    gevoelig: true, standaardAan: false, agents: ['*'],
+    tools: ['foto_album_beheren', 'foto_item_bijwerken'],
   },
   {
     id: 'calendar.read', groep: 'Календар', uk: 'Читати календар',
-    omschrijvingUk: 'Ваші календарі та події (Google і iCloud).',
-    nl: 'Agenda lezen', omschrijvingNl: "Uw agenda's en afspraken (Google en iCloud).",
+    omschrijvingUk: 'Ваші календарі, події та перевірка вікон зайнятості (Google і iCloud).',
+    nl: 'Agenda lezen', omschrijvingNl: "Uw agenda's, afspraken en beschikbaarheidscontrole (Google en iCloud).",
     gevoelig: false, standaardAan: true, agents: ['*'],
-    tools: ['calendar_list_calendars', 'calendar_list_events', 'icloud_list_events'],
+    tools: ['calendar_list_calendars', 'calendar_list_events', 'icloud_list_events', 'calendar_check_beschikbaarheid'],
   },
   {
     id: 'calendar.write', groep: 'Календар', uk: 'Створювати й змінювати події',
@@ -113,14 +120,14 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
     omschrijvingUk: 'Перегляд і читання файлів вашого Google Диска, внутрішнього диска сайту та підключених зовнішніх хмар.',
     nl: 'Bestanden lezen', omschrijvingNl: 'Bestanden in uw Google Drive, op de interne schijf van de site en in gekoppelde externe opslag bekijken en lezen.',
     gevoelig: false, standaardAan: true, agents: ['*'],
-    tools: ['drive_browse', 'drive_read_file', 'cloud_eigen_lijst', 'cloud_koppelingen_lijst'],
+    tools: ['drive_browse', 'drive_read_file', 'cloud_eigen_lijst', 'cloud_koppelingen_lijst', 'cloud_eigen_lezen'],
   },
   {
     id: 'files.write', groep: 'Файли', uk: 'Змінювати файли',
-    omschrijvingUk: 'Нові документи й таблиці, завантаження файлів і надання доступу на Диску (поділитися — лише з вашим підтвердженням на сайті).',
-    nl: 'Bestanden wijzigen', omschrijvingNl: 'Nieuwe documenten en spreadsheets, bestanden uploaden en delen op Drive (delen alleen na uw bevestiging op de site).',
+    omschrijvingUk: 'Нові документи й таблиці, впорядкування тек і файлів внутрішнього диска та надання доступу на Диску (з підтвердженням на сайті).',
+    nl: 'Bestanden wijzigen', omschrijvingNl: 'Nieuwe documenten en spreadsheets, mappen en bestanden op de interne schijf ordenen en delen op Drive (na bevestiging op de site).',
     gevoelig: false, standaardAan: false, agents: ['*'],
-    tools: ['drive_create_file', 'drive_upload_file', 'drive_share_file'],
+    tools: ['drive_create_file', 'drive_upload_file', 'drive_share_file', 'cloud_eigen_map_beheren', 'cloud_eigen_bestand_beheren'],
   },
   {
     id: 'board.read', groep: 'Дошка', uk: 'Читати дошку',
@@ -215,7 +222,7 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
     technischNl: 'Beheergegevens: rechtenvlaggen, lijst van MCP-tokens en aantal aanroepen. Zoeken in «Mijn Ruimte» zit hier niet bij.',
     gevoelig: false, standaardAan: true, agents: ['*'],
     tools: [
-      'site_search', 'global_search', 'get_connector_stats',
+      'site_search', 'global_search', 'get_connector_stats', 'meldingen_overzicht_lezen',
       'list_services', 'hub_overview', 'get_service', 'get_hub_overview', 'health_check',
       'mcp_services_health', 'mcp_traffic_recent', 'mcp_archive_status', 'mcp_backups_list',
       'get_architecture', 'get_roadmap', 'agent_handshake', 'permission_flags',

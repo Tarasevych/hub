@@ -108,6 +108,20 @@ export const TOEGESTANE_ROUTES = new Set<string>([
   'POST /api/owner/ai/geheugen/taken/opslaan',
   'POST /api/owner/ai/geheugen/taken/stap',
   'POST /api/owner/ai/geheugen/taken/overdragen',
+  // AGENTEN-001: власна фотобібліотека, керування теками/файлами внутрішнього диска та центральна система агентів (знання, реєстр, взаємодія, автоматизація, сповіщення).
+  'POST /api/owner/foto/bibliotheek',
+  'POST /api/owner/foto/album',
+  'POST /api/owner/foto/item',
+  'POST /api/owner/cloud/vnext/map',
+  'POST /api/owner/cloud/vnext/bestand',
+  'POST /api/owner/cloud/vnext/download',
+  'POST /api/owner/agenten-systeem/meldingen/overzicht',
+  'POST /api/owner/agenten-systeem/kennis/zoeken',
+  'POST /api/owner/agenten-systeem/kennis/opslaan',
+  'POST /api/owner/agenten-systeem/mogelijkheden',
+  'POST /api/owner/agenten-systeem/samenwerking/overzicht',
+  'POST /api/owner/agenten-systeem/samenwerking/starten',
+  'POST /api/owner/agenten-systeem/automatisering/uitvoeren',
 ]);
 
 const echt: Aanroeper = async (userId, service, route, body, namens) => {

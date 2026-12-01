@@ -489,6 +489,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спочатку для себе, щоб перевірити майстер прив’язки доменів, поштовий перевіряльник та редактор зони, а потім відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om de domeinkoppeling, e-mailcontrole en zonebewerker te toetsen en stel daarna open voor goedgekeurde gebruikers.'],
     gevolg: ['Вимкнення приховує керування доменами в інтерфейсі та призупиняє приймання нових запитів на власних доменах без видалення збережених доменів, маршрутів, знімків зони чи ключів у Sleutelkluis; системний контур *.tarasevych.com не змінюється.', 'Uitschakelen verbergt het domeinbeheer in de weergave en pauzeert nieuwe verzoeken op eigen domeinen zonder bewaarde domeinen, routes, zonemomentopnamen of sleutels in de Sleutelkluis te wissen; de systeemomgeving *.tarasevych.com blijft ongewijzigd.'],
   },
+  'agenten-systeem-v1': {
+    naam: ['Центральна система керування агентами ШІ Mijn Ruimte', 'Centraal AI-agentenbeheersysteem van Mijn Ruimte'],
+    wat: ['Перетворює сторінку підключення ШІ на єдине центральне середовище керування всіма 14 агентами: канонічний реєстр можливостей, спільна модель знань про Mijn Ruimte, 15 розділів керування окремим агентом (призупинення, строк доступу, служби, піктограма, простори), контрольована взаємодія агентів, робочі послідовності автоматизації та адміністративний огляд.', 'Vormt de AI-koppelingspagina om tot één centrale beheeromgeving voor alle 14 agenten: canoniek mogelijkhedenregister, gedeeld Mijn Ruimte-kennismodel, 15 beheeronderdelen per agent (pauze, vervaldatum, diensten, icoon, ruimtes), gecontroleerde samenwerking, automatiseringsstromen en beheeroverzicht.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити центральне керування агентами, реєстр можливостей і робочі послідовності, а після перевірки відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om het centrale agentenbeheer, mogelijkhedenregister en automatiseringsstromen te toetsen en open daarna voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення повертає класичний вигляд сторінки підключень ШІ та призупиняє нові маршрути центральної системи без видалення збережених налаштувань агентів, джерел знань чи робочих послідовностей.', 'Uitschakelen herstelt de klassieke weergave van AI-koppelingen en pauzeert de nieuwe routes van het centrale systeem zonder bewaarde agentinstellingen, kennisbronnen of automatiseringsstromen te wissen.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {
