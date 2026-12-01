@@ -7,10 +7,14 @@
   "basisVersie": "20261105-061659",
   "regelsVersie": "1.8.0",
   "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
-  "staat": "in_progress",
+  "staat": "released",
   "gestart": "2026-12-01T12:09:27.536Z",
-  "bijgewerkt": "2026-12-01T12:09:27.538Z",
+  "bijgewerkt": "2026-12-01T14:20:27.627Z",
   "omschrijving": "Єдине оформлення та переорганізація 13 розділів налаштувань облікового запису id.tarasevych.com (замовлення IDENTITY-004 / IDENTITEIT-004, вільний ідентифікатор IDENTITEIT-016), повне видалення залишків альтернативних макетів Макет і Студія, довідкові підказки «?» та оптимізація швидкодії",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261201-152003",
+  "releaseSha256": "ba3ed7dac01d559aa7e0b428b94b1639487165e53602b0a4b95caa38a8cb897f",
+  "releaseCommit": "e1df9dc1010ac7027c0b5c46912844511fb3df2b",
+  "releaseZip": "mijn-ruimte-20261201-152003-antigravity-overdracht.zip"
 }
