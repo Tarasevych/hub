@@ -4,7 +4,7 @@
 // Кожен шлях: start → (браузер / провайдер / форма) → voltooien; сеанс видає той самий механізм, що й для Google.
 // Повторне натискання під час роботи нічого не надсилає вдруге; перерваний вхід (закрите вікно ключа) — чесний текст і «Спробувати ще».
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Fingerprint, KeyRound, LogIn, MapPin } from 'lucide-react';
+import { ArrowRight, Fingerprint, KeyRound, LogIn, MapPin } from 'lucide-react';
 import { cleanRedirectReturnTo } from '../aanmeld-omleiding';
 import { broadcastCanonicalAuthChange } from '../canoniek-gebeurtenissen';
 import { sessieDienst } from '../canoniek-navigatie';
@@ -198,10 +198,17 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
     </div>;
   }
   const k = KNOP[id];
+  /* Ключ доступу стоїть на головній поруч із Google і Telegram (місце «hoofd»): та сама пігулка
+   * [логотип · один рядок · стрілка], а не картка з другим рядком пояснення. Пояснення лишається в title. */
+  const pil = id === 'passkey';
+  const alsKnop = pil || hoofd;
   return <div data-aanmeld-zonder-google={id}>
-    <button type='button' className={klas} disabled={bezig} aria-busy={bezig} onClick={() => void (id === 'passkey' ? passkey() : extern(id))}>
-      <span className={hoofd ? 'mr-sign-in-logo' : 'mr-sign-in-optie-logo'} aria-hidden='true'>{k.merk ? <MethodeMerk merk={k.merk} naam={k.nl.replace('Aanmelden met ', '')} maat={20} terugval={null} /> : <Fingerprint />}</span>
-      <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</strong>{!hoofd && <small>{tr(lang, k.uitleg[0], k.uitleg[1])}</small>}</span>
+    <button type='button' className={alsKnop ? 'mr-sign-in-main-button mr-sign-in-zonder-google' : 'mr-sign-in-optie'} data-hoofdactie={pil ? (hoofd ? 'true' : 'false') : undefined} disabled={bezig} aria-busy={bezig} title={pil ? tr(lang, k.uitleg[0], k.uitleg[1]) : undefined} onClick={() => void (id === 'passkey' ? passkey() : extern(id))}>
+      <span className={alsKnop ? 'mr-sign-in-logo' : 'mr-sign-in-optie-logo'} aria-hidden='true'>{k.merk ? <MethodeMerk merk={k.merk} naam={k.nl.replace('Aanmelden met ', '')} maat={20} terugval={null} /> : <Fingerprint />}</span>
+      {pil
+        ? <span className='mr-sign-in-main-tekst'>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</span>
+        : <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</strong>{!hoofd && <small>{tr(lang, k.uitleg[0], k.uitleg[1])}</small>}</span>}
+      {pil && <span className='mr-sign-in-arrow' aria-hidden='true'><ArrowRight aria-hidden='true' /></span>}
     </button>
     {foutRegel}
   </div>;

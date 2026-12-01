@@ -130,6 +130,15 @@ export async function main(): Promise<number> {
   check('4. volgorde van de eigenaar: GitHub, Apple, Microsoft, passkey — Google niet dubbel', ids === 'github,apple,microsoft,passkey');
   // TELEGRAM-001 (09.11.2026): власник вимагає жодної англійської — «passkey» → «ключ доступу».
   check('4. passkey met de woorden van de eigenaar (zonder Engels sinds 09.11)', andere.AANMELD_INGANGEN[3].titel[0] === 'Підтвердіть відбитком, обличчям, PIN-кодом або телефоном, на якому збережено ключ доступу');
+  const { default: AanmeldZonderGoogle } = await import('../../src/aanmelden/AanmeldZonderGoogle');
+  const pil = renderToStaticMarkup(createElement(AanmeldZonderGoogle, { id: 'passkey', lang: 'uk' }));
+  const pilHoofd = renderToStaticMarkup(createElement(AanmeldZonderGoogle, { id: 'passkey', lang: 'uk', hoofd: true }));
+  const pilNl = renderToStaticMarkup(createElement(AanmeldZonderGoogle, { id: 'passkey', lang: 'nl' }));
+  check('4. werkende sleutel is dezelfde pil als Google: logo, één regel, pijl — geen vierkante kaart met uitleg',
+    pil.includes('class="mr-sign-in-main-button mr-sign-in-zonder-google"') && pil.includes('data-hoofdactie="false"') && pil.includes('mr-sign-in-logo') && pil.includes('>Увійти ключем доступу<') && pil.includes('mr-sign-in-arrow')
+    && !pil.includes('<small>') && !pil.includes('mr-sign-in-optie')
+    && pilHoofd.includes('data-hoofdactie="true"') && pilHoofd.includes('mr-sign-in-arrow')
+    && pilNl.includes('>Aanmelden met toegangssleutel<'));
   // IDENTITEIT-015 (aanmelden, 14.11.2026): ключ доступу, Apple й Microsoft ТЕПЕР можуть дати сеанс — але лише за прапорцями власника
   // (backend/aanmelden-methoden.ts). Тому перевірка змінилася законно: статичний список і далі — вимкнені рядки з причиною; робочий спосіб
   // з'являється лише як справжня кнопка через `extra`, коли сервер назвав його в /config → methoden (src/CanoniekOmlijsting.tsx).

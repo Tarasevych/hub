@@ -303,6 +303,8 @@ body:has([role='dialog'][aria-modal='true']:not(.canonical-account-panel)) .cano
 .mr-sign-in-logo,.mr-sign-in-optie-logo{--text:#17212b;--merk-in-licht:;--merk-in-donker:initial}
 .mr-sign-in-logo{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--papier);aspect-ratio:1 / 1;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .mr-sign-in-logo img{display:block;width:18px;height:18px;object-fit:contain}
+.canonical-signed-out.mr-sign-in .mr-sign-in-logo svg{display:block;width:20px;height:20px;color:#222b39}
+.canonical-signed-out.mr-sign-in .mr-sign-in-opties .mr-sign-in-main-button{margin-top:0}
 .mr-sign-in-main-tekst{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:focus-visible{outline:2px solid var(--mr-login-ink);outline-offset:4px}
 .canonical-signed-out.mr-sign-in .mr-sign-in-main-button .mr-sign-in-arrow{display:inline-grid;place-items:center;width:34px;height:34px;flex:0 0 34px;flex-shrink:0;font-size:1.25rem;font-weight:400;line-height:1}
