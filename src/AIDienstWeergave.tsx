@@ -22,6 +22,8 @@ import { aiVerbindingenNaar } from '../shared/ai-agent-bord';
 import { V2_AGENTEN } from '../shared/connector-v2/agenten';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
 import { useIsMaquette } from './thema/useThema';
+import { useVlag } from './functievlag-lezen';
+import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
 import './agenten/agenten.css';
 import './ai-werkruimte-maquette.css';
 import './agenten/ai-ingangen-pictogrammen.css';
@@ -29,6 +31,7 @@ import './agenten/ai-ingangen-pictogrammen.css';
 /** Werkgebied «ШІ для вас» (punt 13, 19.10.2026): startstaat uit echte feiten, chat, startvragen, alle hulpmiddelen. */
 const AiWerkruimte = lazy(() => import('./AiWerkruimte'));
 const AiEcosysteemPaneel = lazy(() => import('./ai-ecosysteem/AiEcosysteemPaneel'));
+const AgentenCentraalSysteem = lazy(() => import('./agenten/centraal/AgentenCentraalSysteem'));
 
 type Tr = (uk: string, nl: string) => string;
 type Props = { tab: string; tr: Tr; userName: string; workspaceName: string; /** AI-02: alleen de eigenaar beheert de sleutelkluis (api.*); anderen gaan naar de hub. */ eigenaar?: boolean };
@@ -449,6 +452,14 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
 }
 
 export default function AIServiceView({ tab, tr, eigenaar }: Props) {
+  const agentenSysteemAan = useVlag(AGENTEN_SYSTEEM_VLAG, false);
   if (tab === 'verbindingen') return <NaarHub tr={tr} />;
+  if (tab === 'agents' && agentenSysteemAan) {
+    return (
+      <Suspense fallback={null}>
+        <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
+      </Suspense>
+    );
+  }
   return <AIServiceInhoud tab={tab} tr={tr} eigenaar={eigenaar} />;
 }
