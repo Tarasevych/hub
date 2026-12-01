@@ -73,7 +73,8 @@ export async function main(): Promise<number> {
         h['x-content-type-options'] === 'nosniff' &&
         h['x-frame-options'] === 'DENY' &&
         h['referrer-policy'] === 'strict-origin-when-cross-origin' &&
-        String(h['permissions-policy'] || '').includes('geolocation=()'),
+        String(h['permissions-policy'] || '').includes('geolocation=(self)') &&
+        String(h['permissions-policy'] || '').includes('camera=()'),
     );
     check(
       'HTML-відповідь містить COOP same-origin-allow-popups, CORP same-site, X-Permitted-Cross-Domain-Policies none та суворий CSP',
@@ -90,6 +91,11 @@ export async function main(): Promise<number> {
     check(
       'публічна картка /og-afbeelding.png має Cross-Origin-Resource-Policy: cross-origin',
       rOg.status === 200 && rOg.headers['cross-origin-resource-policy'] === 'cross-origin',
+    );
+    const rMail = await vraag(poort, '/', { host: 'mail.tarasevych.com' });
+    check(
+      'HTML пошти теж дозволяє geolocation лише собі (вхід питає місце); файл картинки лишається geolocation=()',
+      rMail.status === 200 && String(rMail.headers['permissions-policy'] || '').includes('geolocation=(self)') && String(rOg.headers['permissions-policy'] || '').includes('geolocation=()'),
     );
 
     // 3. Невідомий хост та чужий Origin отримують жорстку відмову

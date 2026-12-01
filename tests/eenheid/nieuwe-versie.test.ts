@@ -36,7 +36,7 @@ export async function main(): Promise<number> {
   check('strook start als eigen root (na de app)', main.includes("import('./platform/NieuweVersieBand')"));
   check('controle bij terugkeer naar het tabblad + interval alleen als zichtbaar', /visibilitychange/.test(band) && /document\.visibilityState === 'visible'\) void controleer\(\)/.test(band));
   check('/api/version zonder cache (no-store)', /fetch\('\/api\/version', \{ cache: 'no-store'/.test(band));
-  check('service worker: navigatie eerst uit de eigen cache, daarna verversen; /api/ nooit uit de cache; skipWaiting + clients.claim', /request\.mode==='navigate'\)\{[\s\S]{0,900}?if\(cached\)return cached/.test(sw) && /fetch\(request,\{cache:'no-cache'\}\)/.test(sw) && /pathname\.startsWith\('\/api\/'\)/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw));
+  check('service worker: navigatie eerst uit de eigen cache als die plaats mag vragen, anders het netwerk; /api/ nooit uit de cache; skipWaiting + clients.claim', /request\.mode==='navigate'\)\{[\s\S]{0,1200}?geolocation=\\\(self\\\)/.test(sw) && /fetch\(request,\{cache:'no-cache'\}\)/.test(sw) && /pathname\.startsWith\('\/api\/'\)/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw));
   check('bij een nieuwe versie wordt ook de service worker bijgewerkt', /getRegistration\?\.\(\)\.then\(\(reg\) => reg\?\.update\(\)\)/.test(band));
   // G4 (audit 19.10.2026): strook «Сервер тимчасово недоступний» bij 502/503/504/520–530, weg bij de volgende geslaagde respons.
   check('G4: isServerStoring: 502/503/504/520/530 ja; 200/401/404/500 nee', [502, 503, 504, 520, 530].every(isServerStoring) && ![200, 401, 404, 500, 429].some(isServerStoring));

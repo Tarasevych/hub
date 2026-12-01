@@ -81,8 +81,12 @@ const plaatsNodig = (e: unknown) => /PLAATS_NODIG/.test(JSON.stringify((e as { r
 /** TELEGRAM-004: обліковий запис вимагає місце пристрою, а браузер його не надав. Кнопка викликає запит дозволу самого браузера;
  *  `daarna` — повторити той самий вхід одразу (ключ доступу, пароль); без нього людина натискає свій спосіб входу ще раз. */
 export function PlaatsNodig({ lang, daarna }: { lang: Lang; daarna?: () => void }) {
-  const [stand, setStand] = useState<'' | 'bezig' | 'gegeven' | 'geweigerd' | 'mislukt'>('');
+  const [stand, setStand] = useState<'' | 'bezig' | 'gegeven' | 'geweigerd' | 'mislukt' | 'beleid'>('');
   const geef = async () => {
+    try {
+      const beleid = (document as Document & { permissionsPolicy?: { allowsFeature?: (naam: string) => boolean } }).permissionsPolicy;
+      if (typeof beleid?.allowsFeature === 'function' && !beleid.allowsFeature('geolocation')) { setStand('beleid'); return; }
+    } catch { /* oudere browser: de vraag hieronder beslist */ }
     setStand('bezig');
     const u = await plaatsVragen();
     if (typeof u !== 'object') { setStand(u); return; }
@@ -94,7 +98,8 @@ export function PlaatsNodig({ lang, daarna }: { lang: Lang; daarna?: () => void 
       title={tr(lang, 'Браузер запитає дозвіл на місце цього пристрою. Сайт отримає лише приблизну точку (близько 1 км) для цієї спроби входу. Без дозволу цей спосіб входу для вашого облікового запису не спрацює.', 'De browser vraagt toestemming voor de plaats van dit apparaat. De site krijgt alleen een punt bij benadering (ongeveer 1 km) voor deze aanmeldpoging. Zonder toestemming werkt deze aanmeldmethode voor uw account niet.')}>
       <MapPin aria-hidden='true' />{stand === 'bezig' ? tr(lang, 'Чекаємо на дозвіл браузера…', 'Wachten op de browser…') : daarna ? tr(lang, 'Надати місце й увійти', 'Plaats delen en aanmelden') : tr(lang, 'Надати місце пристрою', 'Plaats van het apparaat delen')}</button>}
     {stand === 'gegeven' && !daarna && <small className='mr-sign-in-hint' role='status'>{tr(lang, 'Місце надано. Тепер увійдіть ще раз тим самим способом.', 'De plaats is gedeeld. Meld u nu opnieuw aan op dezelfde manier.')}</small>}
-    {stand === 'geweigerd' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Браузер не дав доступ до місця. Дозвольте його в налаштуваннях сайту (значок біля адреси) і натисніть ще раз — або увійдіть способом, для якого ви не вмикали цю вимогу.', 'De browser gaf geen toegang tot de locatie. Sta die toe in de site-instellingen (pictogram naast het adres) en klik opnieuw — of meld u aan met een methode waarvoor u deze eis niet aanzette.')}</small>}
+    {stand === 'geweigerd' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Браузер не дав доступ до місця. Дозвольте його в налаштуваннях сайту (значок біля адреси, стан «Запитувати») і натисніть ще раз — або увійдіть способом, для якого ви не вмикали цю вимогу.', 'De browser gaf geen toegang tot de locatie. Zet die op «Vragen» in de site-instellingen (pictogram naast het adres) en klik opnieuw — of meld u aan met een methode waarvoor u deze eis niet aanzette.')}</small>}
+    {stand === 'beleid' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Браузер не отримав запит: ця збережена сторінка заборонена просити місце. Оновіть сторінку (краще без старої копії) і натисніть ще раз.', 'De browser kreeg geen verzoek: deze bewaarde pagina mag geen plaats vragen. Vernieuw de pagina (liefst zonder de oude kopie) en klik opnieuw.')}</small>}
     {stand === 'mislukt' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Пристрій не зміг визначити місце. Спробуйте ще раз або увійдіть способом, для якого ви не вмикали цю вимогу.', 'Het apparaat kon de plaats niet bepalen. Probeer opnieuw of meld u aan met een methode waarvoor u deze eis niet aanzette.')}</small>}
   </div>;
 }
