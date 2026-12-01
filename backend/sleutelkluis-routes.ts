@@ -48,7 +48,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const B64U = /^[A-Za-z0-9_-]+$/;
 
 type Rij = { id: string; credential_id: string; alg: number; jwk: kern.Jwk; vingerafdruk: string; naam: string; transports: string[]; sign_count: string | number };
-const eigenPasskeys = (userId: string) => alsGebruiker(userId, async (q) => (await q('SELECT id, credential_id, alg, jwk, vingerafdruk, naam, transports, sign_count FROM app.passkeys WHERE user_id = $1 ORDER BY aangemaakt_op, id', [userId])).rows as Rij[]);
+const eigenPasskeys = (userId: string) => alsGebruiker(userId, async (q) => (await q('SELECT id, credential_id, alg, jwk, vingerafdruk, naam, transports, sign_count FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\' ORDER BY aangemaakt_op, id', [userId])).rows as Rij[]);
 
 async function uitdagingMaken(auth: Auth): Promise<{ uitdagingId: string; uitdaging: string }> {
   const sessie = stapOpSessieId(auth);

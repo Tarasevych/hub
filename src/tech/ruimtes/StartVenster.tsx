@@ -2,12 +2,19 @@
 // blijven ZICHTBAAR, uitgegrijsd, met de reden. Vervangt het oude venster «Увімкнути / Подовжити» (TechLaag Activeren) achter de vlag.
 // Loopt er al een sessie: «Змінити термін» (vervangen, telt vanaf nu) of «Додати час» (bijtellen) — nooit het dubbelzinnige «Подовжити».
 import { useEffect, useMemo, useState } from 'react';
+import { Activity, Clock, LogOut, MessageSquare, PackageCheck, ShieldCheck, Terminal, X } from 'lucide-react';
 import { Venster } from '../../platform/vensters';
 import { duurKort, eersteBeschikbare, termijnNaam, termijnUitleg, termijnenVolledig, WOORDEN, type Taal } from './teksten';
 import { ruimtesVernieuwen, starten, useRuimtes, verlengen } from './ruimtes-opslag';
 import type { Termijn, TermijnModus } from '../ruimtes-api';
 import Vraag from '../Vraag';
 import './ruimtes.css';
+
+const REDEN_SJABLONEN: ReadonlyArray<{ uk: string; nl: string; onderwerpUk: string; onderwerpNl: string; Icoon: typeof Activity }> = [
+  { uk: 'Перевірка роботи сайту', nl: 'Controle van de site', onderwerpUk: 'Нагляд і діагностика', onderwerpNl: 'Toezicht & diagnose', Icoon: Activity },
+  { uk: 'Встановлення оновлення', nl: 'Update installeren', onderwerpUk: 'Пакунок випуску', onderwerpNl: 'Uitgavepakket', Icoon: PackageCheck },
+  { uk: 'Запит користувача', nl: 'Vraag van een gebruiker', onderwerpUk: 'Підтримка й звернення', onderwerpNl: 'Hulp & melding', Icoon: MessageSquare },
+];
 
 const FOUT: Record<string, [string, string]> = {
   TERMIJN_NIET_BESCHIKBAAR: ['Такий термін недоступний для ваших ролей.', 'Deze termijn is niet beschikbaar voor uw rollen.'],
@@ -67,9 +74,11 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
   const kaart = (x: Termijn) => {
     const k = sleutel(x);
     const id = `rs-${k}`;
+    const KaartIcoon = x.modus === 'tot-technisch-einde' ? Terminal : LogOut;
     return (
       <label key={k} className={`rs-kaart${x.beschikbaar ? '' : ' is-uit'}${keuze === k ? ' is-gekozen' : ''}`} data-termijn={x.modus} data-minuten={x.minuten ?? ''} data-beschikbaar={x.beschikbaar ? '1' : '0'}>
         <input type='radio' name='rs-termijn' value={k} checked={keuze === k} disabled={!x.beschikbaar} onChange={() => setKeuze(k)} aria-describedby={`${id}-u`} />
+        <span className='rs-kaart-icoon' aria-hidden='true'><KaartIcoon /></span>
         <span className='rs-kaart-tekst'>
           <b className='rs-naam'>{termijnNaam(x.modus, taal)}</b>
           <small id={`${id}-u`} className='rs-uitleg'>{x.beschikbaar ? termijnUitleg(x.modus, taal, eindVan(x)) : <span className='rs-reden' data-termijn-reden='1'>{uk ? 'Недоступно: ' : 'Niet beschikbaar: '}{x.reden?.[taal] ?? (uk ? 'обмеження вашої ролі.' : 'beperking van uw rol.')}</span>}</small>
@@ -82,19 +91,19 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
       <form className='tech-venster rs' data-tech-venster='ruimte-start' onSubmit={(e) => { e.preventDefault(); void doe(); }}>
         <p className='tech-lead'>{uk ? 'Технічний простір — це ваш звичайний простір плюс технічні сторінки. Ваш вхід на сайт не змінюється.' : 'De technische ruimte is uw gewone ruimte plus technische pagina\u2019s. Uw aanmelding op de site verandert niet.'}</p>
         {lopend ? <p className='rs-meta' data-rs-wijzig='1'>{WOORDEN.wijzigUitleg[taal]}</p> : null}
-        <fieldset className='rs-groep'><legend>{uk ? 'На час' : 'Voor een tijd'} <Vraag uk={uk} label={uk ? 'На час' : 'Voor een tijd'} help={{ wat: [termijnUitleg('tijd', 'uk'), termijnUitleg('tijd', 'nl')], gevolg: [`Найдовше для ваших ролей: ${duurKort(s?.maxMinuten ?? 0, 'uk')}.`, `Maximaal voor uw rollen: ${duurKort(s?.maxMinuten ?? 0, 'nl')}.`] }} /></legend>
+        <fieldset className='rs-groep'><legend><Clock className='rs-groep-icoon' aria-hidden='true' />{uk ? 'На час' : 'Voor een tijd'} <Vraag uk={uk} label={uk ? 'На час' : 'Voor een tijd'} help={{ wat: [termijnUitleg('tijd', 'uk'), termijnUitleg('tijd', 'nl')], gevolg: [`Найдовше для ваших ролей: ${duurKort(s?.maxMinuten ?? 0, 'uk')}.`, `Maximaal voor uw rollen: ${duurKort(s?.maxMinuten ?? 0, 'nl')}.`] }} /></legend>
           <div className='rs-tijden' role='radiogroup' aria-label={uk ? 'Тривалість' : 'Duur'}>{tijden.map((x) => {
             const k = sleutel(x);
             return (
               <label key={k} className={`rs-chip${x.beschikbaar ? '' : ' is-uit'}${keuze === k ? ' is-gekozen' : ''}`} data-termijn='tijd' data-minuten={x.minuten ?? ''} data-beschikbaar={x.beschikbaar ? '1' : '0'} title={x.beschikbaar ? undefined : `${uk ? 'Недоступно: ' : 'Niet beschikbaar: '}${x.reden?.[taal] ?? ''}`}>
-                <input type='radio' name='rs-termijn' value={k} checked={keuze === k} disabled={!x.beschikbaar} onChange={() => setKeuze(k)} /><span>{duurKort(x.minuten ?? 0, taal)}</span>
+                <input type='radio' name='rs-termijn' value={k} checked={keuze === k} disabled={!x.beschikbaar} onChange={() => setKeuze(k)} /><Clock className='rs-chip-icoon' aria-hidden='true' /><span>{duurKort(x.minuten ?? 0, taal)}</span>
               </label>
             );
           })}</div>
-          {gekozen?.modus === 'tijd' ? <p className='rs-keuze' data-rs-tijd='1'><b className='rs-naam'>{termijnNaam('tijd', taal, eindVan(gekozen))}</b> <small className='rs-uitleg'>{termijnUitleg('tijd', taal, eindVan(gekozen))}</small></p> : null}
+          {gekozen?.modus === 'tijd' ? <p className='rs-keuze' data-rs-tijd='1'><span className='rs-keuze-icoon' aria-hidden='true'><Clock /></span><span className='rs-keuze-tekst'><b className='rs-naam'>{termijnNaam('tijd', taal, eindVan(gekozen))}</b> <small className='rs-uitleg'>{termijnUitleg('tijd', taal, eindVan(gekozen))}</small></span></p> : null}
           {tijden.some((x) => !x.beschikbaar) ? <small className='rs-reden' data-termijn-reden='tijd'>{uk ? 'Недоступно' : 'Niet beschikbaar'} ({tijden.filter((x) => !x.beschikbaar).map((x) => duurKort(x.minuten ?? 0, taal)).join(', ')}): {tijden.find((x) => !x.beschikbaar)?.reden?.[taal] ?? ''}</small> : null}
         </fieldset>
-        <fieldset className='rs-groep'><legend>{uk ? 'Без обмеження за часом' : 'Zonder tijdsgrens'}</legend>{open.map(kaart)}</fieldset>
+        <fieldset className='rs-groep'><legend><ShieldCheck className='rs-groep-icoon' aria-hidden='true' />{uk ? 'Без обмеження за часом' : 'Zonder tijdsgrens'}</legend>{open.map(kaart)}</fieldset>
         {lopend && gekozen?.modus === 'tijd' ? (
           <div className='rs-soort' role='radiogroup' aria-label={uk ? 'Як змінити' : 'Hoe wijzigen'}>
             <label><input type='radio' name='rs-soort' checked={soort === 'vervangen'} onChange={() => setSoort('vervangen')} data-rs-soort='vervangen' />{WOORDEN.wijzigTermijn[taal]} <small>{WOORDEN.wijzigUitleg[taal]}</small></label>
@@ -102,15 +111,29 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
           </div>
         ) : null}
         {redenNodig ? (
-          <div className='tech-veld'><label htmlFor='rs-reden'>{uk ? 'Причина (від 3 символів)' : 'Reden (minstens 3 tekens)'}</label>
+          <div className='tech-veld'><label htmlFor='rs-reden'>{uk ? 'Причина та предмет роботи (від 3 символів)' : 'Reden en onderwerp (minstens 3 tekens)'}</label>
             <input id='rs-reden' value={reden} onChange={(e) => setReden(e.target.value)} maxLength={300} minLength={3} required placeholder={uk ? 'напр. запит №42: пошта не синхронізується' : 'bijv. melding #42: mail synchroniseert niet'} data-rs-reden='1' />
-            <span className='rs-sjablonen'>{(uk ? ['Перевірка роботи сайту', 'Встановлення оновлення', 'Запит користувача'] : ['Controle van de site', 'Update installeren', 'Vraag van een gebruiker']).map((x) => <button key={x} type='button' className='rs-sjabloon' onClick={() => setReden(x)} data-rs-sjabloon='1'>{x}</button>)}</span></div>
+            <span className='rs-sjablonen'>{REDEN_SJABLONEN.map((item) => {
+              const x = uk ? item.uk : item.nl;
+              const onderwerp = uk ? item.onderwerpUk : item.onderwerpNl;
+              const SjabloonIcoon = item.Icoon;
+              const actief = reden.trim() === x;
+              return (
+                <button key={x} type='button' className={`rs-sjabloon${actief ? ' is-actief' : ''}`} aria-pressed={actief} onClick={() => setReden(x)} data-rs-sjabloon='1'>
+                  <span className='rs-sjabloon-icoon' aria-hidden='true'><SjabloonIcoon /></span>
+                  <span className='rs-sjabloon-tekst'>
+                    <strong className='rs-sjabloon-titel'>{x}</strong>
+                    <small className='rs-sjabloon-onderwerp' aria-hidden='true'>{onderwerp}</small>
+                  </span>
+                </button>
+              );
+            })}</span></div>
         ) : null}
         {statusFout ? <p className='tech-melding' role='alert' data-rs-statusfout='1'>{uk ? `Не вдалося отримати від сервера стан технічного простору${r.fout ? ` (${r.fout})` : ''}. Оновіть сторінку (Ctrl+F5); якщо не допоможе — увійдіть через hub.tarasevych.com.` : `De stand van de technische ruimte kwam niet van de server${r.fout ? ` (${r.fout})` : ''}. Vernieuw de pagina (Ctrl+F5); helpt dat niet, open dan via hub.tarasevych.com.`}</p> : null}
         {melding ? <p className={`tech-melding${melding.ok ? ' is-ok' : ''}`} role={melding.ok ? 'status' : 'alert'} data-rs-melding='1'>{melding.tekst}</p> : null}
         <div className='tech-knoppen'>
-          <button type='button' onClick={sluit}>{uk ? 'Скасувати' : 'Annuleren'}</button>
-          <button type='submit' className='is-hoofd' disabled={!gekozen || bezig || !redenOk} aria-busy={bezig || undefined} data-tech-knop='ruimte-start'>{knopTekst()}</button>
+          <button type='button' onClick={sluit}><X aria-hidden='true' /><span>{uk ? 'Скасувати' : 'Annuleren'}</span></button>
+          <button type='submit' className='is-hoofd' disabled={!gekozen || bezig || !redenOk} aria-busy={bezig || undefined} data-tech-knop='ruimte-start'><ShieldCheck aria-hidden='true' />{knopTekst()}</button>
         </div>
       </form>
     </Venster>

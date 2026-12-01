@@ -36,11 +36,12 @@ html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome:is(.
   --wb-glas-rand: var(--mq-border-outer);
 }
 
-/* Зняття плоского скидання оболонки для секції робочого столу й панелей v3 */
+/* Зняття плоского скидання оболонки та від'ємного поля для секції робочого столу й панелей v3 (SITE-001 P30: без горизонтального виходу за межі .canonical-content і без обрізання кнопок навпіл) */
 html.palet-maquette .canonical-chrome[data-surface-model="flat-content"] .canonical-content .werkblad:not(.canonical-empty):not(.auth-card):not(.modal):not(.mail-compose-modal):not(.cloud-modal):not(.canonical-account-sheet):not(.canonical-notification-panel):not(.canonical-sidebar-editor-modal):not([role="dialog"]):not([aria-modal="true"]):not(.is-kaal):not(.wb-kaart):not(.wb-leeg-stol):not(.ag-leeg):not(.nt-kaart) {
   background: transparent;
   border: 0;
   box-shadow: none;
+  margin-inline: 0;
   padding: 0;
 }
 
@@ -62,11 +63,12 @@ html.palet-maquette .werkblad .wb-balk {
   flex-wrap: wrap;
   gap: 10px;
   min-height: 0;
-  padding: 0;
+  padding: 3px 4px;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  overflow: visible;
 }
 
 /* Без підкладки смуги тихі кнопки («Параметри») мають власне скло, інакше губляться на живому тлі.
@@ -78,8 +80,14 @@ html.palet-maquette .werkblad .wb-balk-acties .knop-stil {
 }
 
 html.palet-maquette .werkblad .wb-balk-acties .wb3-instellen-icoon {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  aspect-ratio: 1 / 1;
   border: 1px solid var(--mq-border-outer);
-  border-radius: 999px;
+  border-radius: 50%;
   background: color-mix(in srgb, var(--mq-wb-glas) 84%, transparent);
   box-shadow: inset 0 1px 0 var(--mq-wb-glans);
   color: var(--mq-gedempt);
@@ -287,7 +295,9 @@ html.palet-maquette .werkblad .wb-tegel-inhoud {
 }
 
 html.palet-maquette .werkblad .wb-tegel.is-kaal .wb-tegel-inhoud {
-  padding: 4px 2px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 html.palet-maquette .werkblad .wb-maat {
@@ -801,15 +811,23 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad .wb-raster {
    Bedieningsbalk zonder eigen paneel: alleen de knoppen staan op de achtergrond. */
 html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad .wb-balk {
   min-height: 0;
-  padding: 0;
+  padding: 3px 4px;
   gap: 8px 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  overflow: visible;
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad .wb-balk-acties .wb3-instellen-icoon {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
   border-color: var(--mq-rand);
   background: var(--mq-oppervlak);
   box-shadow: var(--mq-schaduw-zacht);
@@ -969,9 +987,9 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-bewerken 
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-bewerken .wbc-item:focus-visible,
-html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-item.wbc-gekozen,
-html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-item.wbc-geselecteerd,
-html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-item.wbc-actief {
+html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-bewerken .wbc-item.wbc-gekozen,
+html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-bewerken .wbc-item.wbc-geselecteerd,
+html.palet-maquette[data-maquette-stijl="klassiek"] .werkblad.wb3 .wbc-bewerken .wbc-item.wbc-actief {
   outline: 2px solid var(--mq-accent);
   outline-offset: 2px;
 }

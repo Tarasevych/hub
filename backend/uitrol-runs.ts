@@ -371,7 +371,18 @@ async function voorstelKoppelen() {
 }
 
 // ------------------------------------------------------------------------------------------------ lezen (API)
-const runUit = (r: any) => ({
+export type RunTelegramStand = {
+  gearchiveerd: boolean;
+  archiefId: string;
+  status: string;
+  chatId: string;
+  messageThreadId: number | null;
+  aantalDelen: number;
+  manifestMsgId: number | null;
+  voltooidOp: string;
+};
+
+const runUit = (r: any, tg?: RunTelegramStand | null) => ({
   id: String(r.id), methode: String(r.methode) as Methode, versie: String(r.versie), release: String(r.release || ''), staat: String(r.staat) as RunStaat,
   stap: String(r.stap), sub: String(r.sub || ''), pct: Number(r.pct), code: String(r.code), uk: String(r.uk), nl: String(r.nl), stappen: (r.stappen || []) as RunStap[],
   voorstelId: r.voorstel_id ? String(r.voorstel_id) : '', sha256: String(r.sha256 || ''), bytes: Number(r.bytes || 0), commit: String(r.bron_commit || ''),
@@ -382,8 +393,39 @@ const runUit = (r: any) => ({
   // 29.10.2026: sha256 van het geleverde archief en de herkomst van het bewaarde bestand ('' = oude rij, onbekend).
   pakket: { bewaard: Boolean(r.pakket_pad), sha256: String(r.pakket_sha256 || ''), grootte: Number(r.pakket_grootte || 0), geleverdSha256: String(r.pakket_geleverd_sha256 || ''), herkomst: String(r.pakket_herkomst || '') as '' | 'geleverd' | 'opnieuw-ingepakt' },
   github: { url: String(r.github_release_url || ''), fout: String(r.github_fout || ''), pogingen: Number(r.github_pogingen || 0), op: iso(r.github_op) },
+  telegram: tg || null,
 });
 export type RunUit = ReturnType<typeof runUit>;
+
+async function haalTelegramStandVoorVersies(versies: string[]): Promise<Map<string, RunTelegramStand>> {
+  const uniek = [...new Set(versies.filter(Boolean))];
+  const map = new Map<string, RunTelegramStand>();
+  if (!uniek.length) return map;
+  try {
+    const { rows } = await sys().query(
+      `SELECT id, versie, status, chat_id, message_thread_id, aantal_delen, manifest_msg_id, voltooid_op, aangemaakt_op
+         FROM app.uitrol_telegram_archief
+        WHERE versie = ANY($1::text[])
+        ORDER BY (status = 'voltooid') DESC, aangemaakt_op DESC`,
+      [uniek],
+    );
+    for (const r of rows) {
+      const v = String(r.versie || '');
+      if (!v || map.has(v)) continue;
+      map.set(v, {
+        gearchiveerd: r.status === 'voltooid',
+        archiefId: String(r.id || ''),
+        status: String(r.status || ''),
+        chatId: String(r.chat_id || ''),
+        messageThreadId: r.message_thread_id != null ? Number(r.message_thread_id) : null,
+        aantalDelen: Number(r.aantal_delen || 1),
+        manifestMsgId: r.manifest_msg_id != null ? Number(r.manifest_msg_id) : null,
+        voltooidOp: iso(r.voltooid_op || r.aangemaakt_op),
+      });
+    }
+  } catch { /* таблиця необов'язкова */ }
+  return map;
+}
 
 export type RunFilter = { q?: unknown; staat?: unknown; methode?: unknown; van?: unknown; tot?: unknown; pagina?: unknown; perPagina?: unknown };
 const lijst = (v: unknown, toegestaan: readonly string[]) => (Array.isArray(v) ? v : typeof v === 'string' && v ? v.split(',') : []).map(String).filter((x) => toegestaan.includes(x));
@@ -409,7 +451,8 @@ export async function runsLijst(f: RunFilter) {
   const metStaat = staten.length ? `${basis ? `${basis} AND` : 'WHERE'} staat = ANY(${bind(staten)}::text[])` : basis;
   const totaal = Number((await sys().query(`SELECT count(*)::int AS n FROM app.uitrol_runs ${metStaat}`, p)).rows[0].n);
   const { rows } = await sys().query(`SELECT * FROM app.uitrol_runs ${metStaat} ORDER BY gestart_op DESC, id DESC LIMIT ${bind(perPagina)} OFFSET ${bind((pagina - 1) * perPagina)}`, p);
-  return { totaal, pagina, perPagina, paginas: Math.max(1, Math.ceil(totaal / perPagina)), runs: rows.map(runUit), tellers: Object.fromEntries(tellers.map((t) => [t.staat, t.n])) };
+  const tgMap = await haalTelegramStandVoorVersies(rows.map((r) => String(r.versie || '')));
+  return { totaal, pagina, perPagina, paginas: Math.max(1, Math.ceil(totaal / perPagina)), runs: rows.map((r) => runUit(r, tgMap.get(String(r.versie || '')) || null)), tellers: Object.fromEntries(tellers.map((t) => [t.staat, t.n])) };
 }
 
 export async function runDetail(id: unknown) {
@@ -418,7 +461,8 @@ export async function runDetail(id: unknown) {
   if (!/^[A-Za-z0-9T:.-]{3,80}$/.test(rid)) return null;
   const { rows } = await sys().query('SELECT * FROM app.uitrol_runs WHERE id = $1', [rid]);
   if (!rows[0]) return null;
-  const run = runUit(rows[0]);
+  const tgMap = await haalTelegramStandVoorVersies([String(rows[0].versie || '')]);
+  const run = runUit(rows[0], tgMap.get(String(rows[0].versie || '')) || null);
   const ev = parseRootGebeurtenissen(await leesTekst('gebeurtenissen.jsonl'));
   const van = Date.parse(run.gestart) - 60_000, tot = Date.parse(run.geeindigd || run.bijgewerkt) + 180_000;
   const gebeurtenissen = run.methode === 'ssh' ? [] : ev.filter((g) => g.bron === 'uitrol' && (!run.versie || g.tag === run.versie) && Date.parse(g.tijd) >= van && Date.parse(g.tijd) <= tot)

@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-073000-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T07:30:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Удосконалено відображення та взаємодію з панеллю перегляду сповіщень за зауваженням власника поверх живої встановленої основи сервера 20261129-065621 @ c374037fe3ea3331fda3c794f262fb7b9e716456 (shared/meldingen-ecosysteem/model.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/MeldingVeegKaart.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/CanoniekMeldingencentrum.tsx, src/identiteit/melding/MeldingEcosysteemPagina.tsx, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/meldingen-ecosysteem-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p33-meldingen-paneel-voor.webp, docs/site-001/schermafdrukken/p33-meldingen-paneel-na.webp): 1) усунено автоматичне зникнення переглянутих сповіщень із відкритої панелі (завдяки gelezenInSessieIds переглянуті картки позначаються прочитаними ✓✓ за принципом чату і залишаються на місці у списку, а для розумного очищення додано кнопку «Очистити прочитані (N)» data-qa-id=\"puls-ruim-gelezen-op\" з можливістю повернення); 2) створено функцію bepaalActieBeschikbaarheid для визначення неактуальних і вже виконаних функціональних кнопок: у згорнутій капсулі неактуальні кнопки автоматично ховаються (залишаються лише актуальні actueleEigenActies), а при розгортанні конкретного сповіщення неактуальні кнопки відображаються сірими (.is-actie-verouderd) і при натисканні показують пояснення причини (.mel-verouderd-reden); 3) винесено наочну смугу вкладок за типом сповіщення (.puls-type-tabs: «Усі типи», «Безпека», «Пошта», «ШІ», «Система», «Хмара», «GitHub», «Пристрої») із лічильниками та перемикач сортування (sorteerVolgorde); 4) додано дію змаху ongelezen у VEEG_ACTIES (змах наліво = «В архів», змах направо = «Непрочитане» зі збереженням фокуса handmatigOngelezenIds до повторного відкриття панелі); 5) додано фонове попереднє підвантаження MeldingenPortaal для миттєвого відкриття панелі без затримки та компактну верхню капсулу завантаження .puls-laad-kapsel під час підтягування даних (сторож site-001-snelheid 45/45).",
+    "nl": "Weergave en interactie van het meldingspaneel verbeterd op aanwijzing van de eigenaar boven op de live geinstalleerde serverbasis 20261129-065621 @ c374037fe3ea3331fda3c794f262fb7b9e716456 (shared/meldingen-ecosysteem/model.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/MeldingVeegKaart.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/CanoniekMeldingencentrum.tsx, src/identiteit/melding/MeldingEcosysteemPagina.tsx, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/meldingen-ecosysteem-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p33-meldingen-paneel-voor.webp, docs/site-001/schermafdrukken/p33-meldingen-paneel-na.webp): 1) lezen volgens het chatprincipe (✓✓ via gelezenInSessieIds zonder automatisch verdwijnen uit het geopende tabblad) en slimme opruimknop «Gelezen opruimen (N)» (data-qa-id=\"puls-ruim-gelezen-op\") toegevoegd; 2) bepaalActieBeschikbaarheid ingevoerd met automatische verberging van verouderde functieknoppen onder de ingeklapte capsule (actueleEigenActies) en grijze weergave (.is-actie-verouderd) met redentoelichting (.mel-verouderd-reden) bij uitklappen; 3) zichtbare rij soorttabbladen (.puls-type-tabs) met tellers en sorteerschakelaar (sorteerVolgorde) toegevoegd; 4) veegactie ongelezen toegevoegd aan VEEG_ACTIES (veeg naar links = archiveren, veeg naar rechts = als ongelezen markeren met focusbehoud handmatigOngelezenIds); 5) vooraf laden van MeldingenPortaal voor directe opening en bovenste laadcapsule .puls-laad-kapsel toegevoegd (bewaker site-001-snelheid 45/45)."
+  },
+  "waarom": {
+    "uk": "У вкладці «Увага» (statusFilter === 'actief') фільтр відкидав сповіщення зі статусом 'gelezen', тому через 600 мс після відкриття панелі IntersectionObserver позначав видимі сповіщення прочитаними й миттєво викидав їх з екрана; неактуальні кнопки вже виконаних пропозицій залишалися активними під згорнутою капсулою замість того, щоб ховатися у згорнутому вигляді й ставати сірими з поясненням причини у розгорнутому; вкладки за типами сповіщень були сховані за кнопкою пошуку; змах направо не повертав стан непрочитаного для збереження фокуса; а перше натискання на дзвоник очікувало мережевого завантаження чанка MeldingenPortaal без верхньої капсули завантаження.",
+    "nl": "In het tabblad «Aandacht» (statusFilter === 'actief') filterde de lijst meldingen met status 'gelezen' direct weg zodra IntersectionObserver ze na 600 ms als gelezen markeerde; verouderde functieknoppen bleven actief onder de ingeklapte capsule staan in plaats van verborgen te worden in ingeklapte staat en grijs met redentoelichting in uitgeklapte staat; soortfilters zaten verborgen achter de zoekknop; vegen naar rechts markeerde niet als ongelezen; en de eerste klik op de bel wachtte op het laden van MeldingenPortaal zonder bovenste laadcapsule."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "c374037fe3ea3331fda3c794f262fb7b9e716456",
+    "1002644abf850e24841eb2cad74d002af94b2aaf"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

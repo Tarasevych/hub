@@ -77,9 +77,10 @@ export async function main(): Promise<number> {
   check('C prefers-reduced-motion: geen overgang', /@media \(prefers-reduced-motion:reduce\)\{[^}]*transition:none\}/.test(kaal));
   check('C telefoonblok (@media max-width) is het laatste blok van het bestand; geen hex-kleuren', kaal.trim().endsWith('}') && kaal.lastIndexOf('@media (max-width:900px)') > kaal.lastIndexOf('prefers-reduced-motion') && !/#[0-9a-f]{3,8}\b/i.test(kaal));
 
-  // ================================================================ D. oude fout op id
-  const atelier = lees('src/identiteit/IdentiteitAtelier.tsx');
-  check('D «Студія»: Ctrl+K opent de eigen keuzelijst alleen zonder het zoekveld van de site', atelier.includes("e.key.toLowerCase() === 'k' && !document.querySelector('[data-zoek-trigger]')"));
+  // ================================================================ D. id.tarasevych.com не перехоплює Ctrl+K у глобального поля пошуку сайту
+  const accountPagina = lees('src/identiteit/IdentiteitAccountPagina.tsx');
+  check('D єдиний центр облікового запису має вбудоване поле фільтрації розділів і не перехоплює глобальне сполучення Ctrl+K сайту',
+    accountPagina.includes("className='ia-zoek-veld'") && !accountPagina.includes("e.key.toLowerCase() === 'k'"));
 
   return einde();
 }

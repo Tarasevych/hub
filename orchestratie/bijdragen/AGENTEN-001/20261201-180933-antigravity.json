@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001/20261201-180933-antigravity",
+  "taakId": "AGENTEN-001",
+  "tijd": "2026-12-01T18:09:33.960Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Усунено саморобні смуги кнопок навігації та переведено центральну систему агентів і 15-розділове досьє кожного агента на єдину канонічну систему «Положення якорів · Розташуйте як зручно» (MaquetteAnkerRail + MaquetteHeld) на ai.tarasevych.com/agenten і mcp.tarasevych.com/agenten; узгоджено службу сеансу ai у шляхах архітектури «Плющ»",
+    "nl": "Losse zelfgemaakte knoppenbalken verwijderd en het centrale agentensysteem plus het 15-delige agentdossier overgezet op het canonieke systeem «Ankerpositie · Plaats zoals gewenst» (MaquetteAnkerRail + MaquetteHeld) op ai.tarasevych.com/agenten en mcp.tarasevych.com/agenten; sessiedienst ai toegevoegd aan de Klimop-paden"
+  },
+  "waarom": {
+    "uk": "Пряме зауваження власника щодо єдиного канонічного вигляду «Положення якорів · Розташуйте як зручно» на рівні всіх піддоменів Mijn Ruimte (cloud, github, huis, mcp)",
+    "nl": "Rechtstreekse opmerking van de eigenaar over een uniforme canonieke «Ankerpositie · Plaats zoals gewenst»-navigatie zoals op alle andere Mijn Ruimte-subdomeinen"
+  },
+  "bouwtVoortOp": [
+    "AGENTEN-001/20261201-163854-antigravity"
+  ],
+  "tak": "feature/agenten-001-20261201-141400",
+  "pr": 217,
+  "commits": [
+    "789666662636a119beffed4121716179ad74999a",
+    "53ca5a9de4ffaa3202dad615a8ec5b3f65c91a94",
+    "8063ec32b2afa0cee0ab0fff1eddffb819782b90",
+    "c3e97f2b86d203eef9a8e5c10bedcc6f7300b427",
+    "83486cb9978764e1368258697aba162e8af85e9f"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

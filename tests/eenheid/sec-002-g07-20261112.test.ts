@@ -330,6 +330,7 @@ export async function main(): Promise<number> {
     const aanval = eersteBeeld(aanvalNaam({ [anonSleutel]: nepModel(anonSleutel) }), {}, {});
     check('interface-05 B4: index.html neemt geen model uit window.name (sleutel «anon», elke site kan die naam zetten)', leeg.p.domainEntry === null && aanval.p.domainEntry === null, JSON.stringify(aanval.p.domainEntry)?.slice(0, 120));
     check('interface-05 B4: index.html haalt het «view:»-deel uit window.name en houdt de rest', !aanval.naam.includes('view:') && aanval.naam.startsWith(`tarasevych-tab:${tabId}`) && aanval.p.session === 'known', aanval.naam.slice(0, 120));
+    check('interface-05 B4: lege window.name na sluiten van de browser leest alleen de apparaat-hint; «out» in dit tabblad wint', eersteBeeld('', { 'tsv-sessie-hint-v1': 'known' }, {}).p.session === 'known' && eersteBeeld(`tarasevych-tab:${tabId}|session:out`, { 'tsv-sessie-hint-v1': 'known' }, {}).p.session === 'out');
     const eigen = JSON.stringify({ version: 1, entries: { [anonSleutel]: { key: anonSleutel, signature: 's:1', model: { state: 'anonymous', merk: 'EIGEN' }, timestamp: Date.now() - 5000 } } });
     check('interface-05 B4: het eerste beeld komt uit de eigen opslag van deze origin (sessionStorage, anders localStorage)',
       eersteBeeld('', {}, { [SLEUTEL]: eigen }).p.domainEntry?.model?.merk === 'EIGEN' && eersteBeeld('', { [SLEUTEL]: eigen }, {}).p.domainEntry?.model?.merk === 'EIGEN'

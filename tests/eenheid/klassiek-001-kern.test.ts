@@ -28,10 +28,9 @@ export async function main(): Promise<number> {
   const maquetteVoet = readFileSync('src/maquette-kern/MaquetteVoet.tsx', 'utf8');
   const maquetteKlassiekCss = readFileSync('src/maquette-kern/maquette-klassiek.css', 'utf8');
 
-  const vormgeving = readFileSync('src/identiteit/identiteit-vormgeving.ts', 'utf8');
   const accountPagina = readFileSync('src/identiteit/IdentiteitAccountPagina.tsx', 'utf8');
-  const identiteitKlassiek = readFileSync('src/identiteit/IdentiteitKlassiekMaquette.tsx', 'utf8');
-  const identiteitKlassiekCss = readFileSync('src/identiteit/identiteit-klassiek-maquette.css', 'utf8');
+  const accountCss = readFileSync('src/identiteit/identiteit-account.css', 'utf8');
+  const groepen = readFileSync('src/identiteit/identiteit-groepen.ts', 'utf8');
   const gast = readFileSync('src/GastToegang.tsx', 'utf8');
   const omlijsting = readFileSync('src/CanoniekOmlijsting.tsx', 'utf8');
   const nietGevonden = readFileSync('src/NietGevonden.tsx', 'utf8');
@@ -102,22 +101,14 @@ export async function main(): Promise<number> {
       mkNaMedia === '',
   );
 
-  // 4. Класичний центр облікового запису id.tarasevych.com та екрани входу/404/гостьового залу.
-  const ikEersteMedia = identiteitKlassiekCss.search(/@media\s*\(\s*max-width/);
-  const ikNaMedia = ikEersteMedia >= 0 ? identiteitKlassiekCss.slice(ikEersteMedia).replace(/@media\s*\([^)]*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/g, '').trim() : '';
+  // 4. Єдиний центр облікового запису id.tarasevych.com працює у Білій і Чорній класиці без розщеплення на другий макет.
   check(
-    'IdentiteitAccountPagina монтує IdentiteitKlassiekMaquette для klassiek-wit та klassiek-zwart із дотриманням CSS-дисципліни',
-    vormgeving.includes('isKlassiekMaquettePalet') &&
-      accountPagina.includes('IdentiteitKlassiekMaquette') &&
-      identiteitKlassiek.includes('ikm-wortel') &&
-      identiteitKlassiek.includes('identity-sectie-') &&
-      identiteitKlassiek.includes('MaquetteSnelNaar') &&
-      identiteitKlassiek.includes('MaquetteAnkerRail') &&
-      !/position\s*:\s*fixed/i.test(identiteitKlassiekCss) &&
-      !/prefers-color-scheme/i.test(identiteitKlassiekCss) &&
-      !/!important/i.test(identiteitKlassiekCss) &&
-      ikEersteMedia > 0 &&
-      ikNaMedia === '',
+    'IdentiteitAccountPagina використовує єдине токенне оформлення для всіх палітр (включно з klassiek-wit і klassiek-zwart) з CSS-дисципліною',
+    !accountPagina.includes('IdentiteitKlassiekMaquette') &&
+      accountPagina.includes('identity-sectie-') &&
+      groepen.includes('IDENTITEIT_GROEPEN') &&
+      !/prefers-color-scheme/i.test(accountCss) &&
+      !/!important/i.test(accountCss),
   );
 
   check(
@@ -147,10 +138,9 @@ export async function main(): Promise<number> {
     ['src/maquette-kern/MaquetteAnkerRail.tsx', maquetteRail],
     ['src/maquette-kern/MaquetteVoet.tsx', maquetteVoet],
     ['src/maquette-kern/maquette-klassiek.css', maquetteKlassiekCss],
-    ['src/identiteit/identiteit-vormgeving.ts', vormgeving],
+    ['src/identiteit/identiteit-groepen.ts', groepen],
     ['src/identiteit/IdentiteitAccountPagina.tsx', accountPagina],
-    ['src/identiteit/IdentiteitKlassiekMaquette.tsx', identiteitKlassiek],
-    ['src/identiteit/identiteit-klassiek-maquette.css', identiteitKlassiekCss],
+    ['src/identiteit/identiteit-account.css', accountCss],
     ['src/GastToegang.tsx', gast],
     ['src/CanoniekOmlijsting.tsx', omlijsting],
     ['src/NietGevonden.tsx', nietGevonden],

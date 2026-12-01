@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-154200-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T15:42:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено блок фільтрів у панелі сповіщень на тонкі витончені кнопки-капсули (заввишки 25 px, у стилі капсули завантаження .puls-laad-kapsel), згортану однорядкову панель із розкривною палітрою всіх 15 видів/служб і автоматичним згортанням після вибору та брендовим візуальним оформленням кнопок з офіційними піктограмами <Merk> (Крок P48): 1) у shared/meldingen-puls/kern.ts додано повний реєстр PULS_TYPE_FILTERS (15 видів і служб: alle, beveiliging, telegram, github, uitrol, mail, ai, systeem, cloud, mcp, huis, pc_agent, extensie, app, pagina) із прив'язкою офіційних логотипів <Merk> (github, telegram, gmail, gemini, docker, googledrive, homeassistant, passkey) та функцію pasPulsTypeFilterToe; 2) у src/meldingen/ecosysteem/MeldingenPortaal.tsx чотириповерхову шапку фільтрів замінено на один тонкий рядок (25 px) за замовчуванням (typeFilterOpen=false) із капсулою-тригером активного виду (data-qa-id=\"puls-type-trekker\"), компактною капсулою сортування («За часом ▾», ширина за вмістом замість 100% екрана) і капсулою «Очистити (N)», а розкривна палітра всіх 15 видів (data-qa-id=\"puls-type-lade\") автоматично згортається одразу після обрання будь-якого фільтра (setTypeFilterOpen(false)); 3) у src/meldingen/ecosysteem/meldingen-ecosysteem.css задано селектори високої специфічності (0,4,0)+ (.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab), які захищають кнопки фільтрів і кнопку «Згорнути N виконаних» у Спокійному зведенні від роздування до 44 px на мобільному екрані, та додано фірмовий стиль кнопки GitHub і Telegram (site-001-snelheid 61/61).",
+    "nl": "Het filterblok in het meldingenpaneel omgevormd tot slanke capsuleknoppen (25 px hoog, in de stijl van de laadcapsule .puls-laad-kapsel), een inklapbare eenregelige balk met een uitklapbaar palet van alle 15 meldingssoorten/diensten dat automatisch inklapt na keuze, en merkgebonden vormgeving met officiële <Merk>-pictogrammen (Stap P48): 1) in shared/meldingen-puls/kern.ts het volledige register PULS_TYPE_FILTERS (15 soorten en diensten: alle, beveiliging, telegram, github, uitrol, mail, ai, systeem, cloud, mcp, huis, pc_agent, extensie, app, pagina) met officiële <Merk>-logo's (github, telegram, gmail, gemini, docker, googledrive, homeassistant, passkey) en pasPulsTypeFilterToe toegevoegd; 2) in src/meldingen/ecosysteem/MeldingenPortaal.tsx de vierregelige filterkop vervangen door één slanke regel (25 px) als standaard (typeFilterOpen=false) met een capsule-trekker voor de actieve soort (data-qa-id=\"puls-type-trekker\"), een compacte sorteercapsule («Op tijd ▾», breedte op inhoud i.p.v. 100% schermbreedte) en de capsule «Opruimen (N)», waarbij het uitklapbare palet van 15 soorten (data-qa-id=\"puls-type-lade\") automatisch inklapt zodra een filter wordt gekozen (setTypeFilterOpen(false)); 3) in src/meldingen/ecosysteem/meldingen-ecosysteem.css selectoren met hoge specificiteit (0,4,0)+ (.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab) toegepast zodat mobiele regels (44 px) de capsules en de knop in het Rustig overzicht niet opblazen, inclusief merkstijl voor GitHub en Telegram (site-001-snelheid 61/61)."
+  },
+  "waarom": {
+    "uk": "Власник зазначив, що кнопки фільтрів у панелі сповіщень стали товстими (44 px на мобільному екрані), займають багато місця (4 поверхи без можливості згорнути), мають вузький асортимент (лише 6 типів) і не оформлені у фірмовому стилі відповідних служб (наприклад, стильової кнопки GitHub з офіційною піктограмою), а після вибору фільтра панель має автоматично згортатися, щоб максимум простору залишався для самих сповіщень.",
+    "nl": "De eigenaar gaf aan dat de filterknoppen in het meldingenpaneel te dik waren geworden (44 px op mobiel), te veel ruimte innamen (4 rijen zonder inklapmogelijkheid), een te beperkt assortiment hadden (slechts 6 soorten) en geen merkstijl met officiële pictogrammen (zoals een GitHub-stijlknop) gebruikten, en dat het filterpaneel na keuze automatisch moet inklappen zodat er maximale ruimte overblijft voor de meldingen zelf."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-151000-antigravity",
+    "SITE-001/20261129-141500-antigravity",
+    "SITE-001/20261129-135000-antigravity",
+    "SITE-001/20261129-133000-antigravity",
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "f082680d1d81c47ed6e153e25f3bf2fa21810549"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

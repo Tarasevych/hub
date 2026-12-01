@@ -3,8 +3,8 @@
 // Показуються лише способи, які сервер назвав робочими (GET /api/aanmelden/telegram/config → methoden; прапорці aanmelden-*).
 // Кожен шлях: start → (браузер / провайдер / форма) → voltooien; сеанс видає той самий механізм, що й для Google.
 // Повторне натискання під час роботи нічого не надсилає вдруге; перерваний вхід (закрите вікно ключа) — чесний текст і «Спробувати ще».
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Fingerprint, KeyRound, LogIn, MapPin } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, Fingerprint, KeyRound, LogIn, MapPin } from 'lucide-react';
 import { cleanRedirectReturnTo } from '../aanmeld-omleiding';
 import { broadcastCanonicalAuthChange } from '../canoniek-gebeurtenissen';
 import { sessieDienst } from '../canoniek-navigatie';
@@ -44,9 +44,9 @@ export type ZonderGoogleId = 'passkey' | 'wachtwoord' | 'microsoft' | 'discord' 
 export const ZONDER_GOOGLE: readonly ZonderGoogleId[] = ['passkey', 'wachtwoord', 'microsoft', 'discord', 'apple'];
 
 /** Дані запиту «почати вхід»; місце пристрою додається лише якщо браузер уже має дозвіл (TELEGRAM-004, без нового запитання). */
-const ctx = async (lang: Lang, remember: boolean) => {
+const ctx = async (lang: Lang, remember: boolean, intent: 'login' | 'replace-tab' = 'login') => {
   const tab = ecosystemTabContext();
-  return { ...(await plaatsVoorStart()), service: sessieDienst(), tab, tabContext: tab, sourceOrigin: location.origin, returnTo: cleanRedirectReturnTo(), locale: lang, remember, intent: 'login' };
+  return { ...(await plaatsVoorStart()), service: sessieDienst(), tab, tabContext: tab, sourceOrigin: location.origin, returnTo: cleanRedirectReturnTo(), locale: lang, remember, intent };
 };
 /** Лише власні адреси *.tarasevych.com через https — інакше на головну. Alleen eigen adressen. */
 const veiligTerug = (waarde: unknown): string => {
@@ -81,8 +81,12 @@ const plaatsNodig = (e: unknown) => /PLAATS_NODIG/.test(JSON.stringify((e as { r
 /** TELEGRAM-004: обліковий запис вимагає місце пристрою, а браузер його не надав. Кнопка викликає запит дозволу самого браузера;
  *  `daarna` — повторити той самий вхід одразу (ключ доступу, пароль); без нього людина натискає свій спосіб входу ще раз. */
 export function PlaatsNodig({ lang, daarna }: { lang: Lang; daarna?: () => void }) {
-  const [stand, setStand] = useState<'' | 'bezig' | 'gegeven' | 'geweigerd' | 'mislukt'>('');
+  const [stand, setStand] = useState<'' | 'bezig' | 'gegeven' | 'geweigerd' | 'mislukt' | 'beleid'>('');
   const geef = async () => {
+    try {
+      const beleid = (document as Document & { permissionsPolicy?: { allowsFeature?: (naam: string) => boolean } }).permissionsPolicy;
+      if (typeof beleid?.allowsFeature === 'function' && !beleid.allowsFeature('geolocation')) { setStand('beleid'); return; }
+    } catch { /* oudere browser: de vraag hieronder beslist */ }
     setStand('bezig');
     const u = await plaatsVragen();
     if (typeof u !== 'object') { setStand(u); return; }
@@ -94,7 +98,8 @@ export function PlaatsNodig({ lang, daarna }: { lang: Lang; daarna?: () => void 
       title={tr(lang, 'Браузер запитає дозвіл на місце цього пристрою. Сайт отримає лише приблизну точку (близько 1 км) для цієї спроби входу. Без дозволу цей спосіб входу для вашого облікового запису не спрацює.', 'De browser vraagt toestemming voor de plaats van dit apparaat. De site krijgt alleen een punt bij benadering (ongeveer 1 km) voor deze aanmeldpoging. Zonder toestemming werkt deze aanmeldmethode voor uw account niet.')}>
       <MapPin aria-hidden='true' />{stand === 'bezig' ? tr(lang, 'Чекаємо на дозвіл браузера…', 'Wachten op de browser…') : daarna ? tr(lang, 'Надати місце й увійти', 'Plaats delen en aanmelden') : tr(lang, 'Надати місце пристрою', 'Plaats van het apparaat delen')}</button>}
     {stand === 'gegeven' && !daarna && <small className='mr-sign-in-hint' role='status'>{tr(lang, 'Місце надано. Тепер увійдіть ще раз тим самим способом.', 'De plaats is gedeeld. Meld u nu opnieuw aan op dezelfde manier.')}</small>}
-    {stand === 'geweigerd' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Браузер не дав доступ до місця. Дозвольте його в налаштуваннях сайту (значок біля адреси) і натисніть ще раз — або увійдіть способом, для якого ви не вмикали цю вимогу.', 'De browser gaf geen toegang tot de locatie. Sta die toe in de site-instellingen (pictogram naast het adres) en klik opnieuw — of meld u aan met een methode waarvoor u deze eis niet aanzette.')}</small>}
+    {stand === 'geweigerd' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Браузер не дав доступ до місця. Дозвольте його в налаштуваннях сайту (значок біля адреси, стан «Запитувати») і натисніть ще раз — або увійдіть способом, для якого ви не вмикали цю вимогу.', 'De browser gaf geen toegang tot de locatie. Zet die op «Vragen» in de site-instellingen (pictogram naast het adres) en klik opnieuw — of meld u aan met een methode waarvoor u deze eis niet aanzette.')}</small>}
+    {stand === 'beleid' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Браузер не отримав запит: ця збережена сторінка заборонена просити місце. Оновіть сторінку (краще без старої копії) і натисніть ще раз.', 'De browser kreeg geen verzoek: deze bewaarde pagina mag geen plaats vragen. Vernieuw de pagina (liefst zonder de oude kopie) en klik opnieuw.')}</small>}
     {stand === 'mislukt' && <small className='mr-sign-in-hint' role='alert'>{tr(lang, 'Пристрій не зміг визначити місце. Спробуйте ще раз або увійдіть способом, для якого ви не вмикали цю вимогу.', 'Het apparaat kon de plaats niet bepalen. Probeer opnieuw of meld u aan met een methode waarvoor u deze eis niet aanzette.')}</small>}
   </div>;
 }
@@ -127,7 +132,7 @@ const KNOP: Record<Exclude<ZonderGoogleId, 'wachtwoord'>, { uk: string; nl: stri
 };
 
 /** Одна кнопка входу без Google. `soort` — вигляд: «optie» (у списку «Інші способи входу») або головна кнопка. */
-export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd = false }: { id: ZonderGoogleId; lang: Lang; remember?: boolean; hoofd?: boolean }) {
+export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd = false, intent = 'login' }: { id: ZonderGoogleId; lang: Lang; remember?: boolean; hoofd?: boolean; intent?: 'login' | 'replace-tab' }) {
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState('');
   const [open, setOpen] = useState(false);
@@ -137,19 +142,25 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
   const loopt = useRef(false);
   const [geenPlaats, setGeenPlaats] = useState(false); // TELEGRAM-004: сервер відмовив, бо обліковий запис вимагає місце пристрою
   const opnieuw = useRef<(() => void) | null>(null);
+  /* SITE-001 (пункт 17): помилку пов'язано з полями (aria-describedby), після відмови фокус повертається в поле пароля. */
+  const foutId = `${useId()}-fout`;
+  const wachtwoordId = `${foutId}-wachtwoord`;
   const klas = hoofd ? 'mr-sign-in-main-button mr-sign-in-zonder-google' : 'mr-sign-in-optie';
 
   const doe = async (werk: () => Promise<void>) => {
     if (loopt.current) return; // повторне натискання під час роботи — нічого
     loopt.current = true; setBezig(true); setFout(''); setGeenPlaats(false);
     try { await werk(); }
-    catch (e) { setFout(tekst(lang, e)); setGeenPlaats(plaatsNodig(e)); }
+    catch (e) {
+      setFout(tekst(lang, e)); setGeenPlaats(plaatsNodig(e));
+      if (id === 'wachtwoord') window.setTimeout(() => { const v = document.getElementById(wachtwoordId) as HTMLInputElement | null; v?.focus(); v?.select(); }, 0);
+    }
     finally { loopt.current = false; setBezig(false); }
   };
 
   const passkey = () => { opnieuw.current = () => void passkey(); return doe(async () => {
     if (!kanPasskey()) throw alsFout('NotAllowedError');
-    const o = (await api.post('/api/aanmelden/passkey/opties', await ctx(lang, remember))).data as { uitdagingId: string; publicKey: PrfAssertieOpties };
+    const o = (await api.post('/api/aanmelden/passkey/opties', await ctx(lang, remember, intent))).data as { uitdagingId: string; publicKey: PrfAssertieOpties };
     let a;
     try { a = await passkeyAanmeldenMetPrf(o.publicKey); } catch (e) { throw alsFout(foutCode(e) || 'NotAllowedError'); }
     const { prf, prf2: _p2, ...assertie } = a;
@@ -159,19 +170,19 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
     naSessie(r);
   }); };
   const extern = (aanbieder: 'microsoft' | 'discord' | 'apple') => doe(async () => {
-    const r = (await api.post('/api/aanmelden/extern/start', { ...(await ctx(lang, remember)), id: aanbieder })).data as { url?: string };
+    const r = (await api.post('/api/aanmelden/extern/start', { ...(await ctx(lang, remember, intent)), id: aanbieder })).data as { url?: string };
     if (!r?.url) throw alsFout('METHODE_UIT');
     location.assign(r.url);
   });
   const wachtwoordInloggen = (ev?: FormEvent) => { ev?.preventDefault(); opnieuw.current = () => wachtwoordInloggen(); void doe(async () => {
-    const s = (await api.post('/api/aanmelden/wachtwoord/start', await ctx(lang, remember))).data as { pogingId: string };
+    const s = (await api.post('/api/aanmelden/wachtwoord/start', await ctx(lang, remember, intent))).data as { pogingId: string };
     const r = (await api.post('/api/aanmelden/wachtwoord/voltooien', { pogingId: s.pogingId, email: email.trim(), password: wachtwoord, code: code.trim() })).data as Voltooid;
     if (r?.ok === false || r?.sessionCreated === false) throw alsFout(String(r?.reasonCode || 'AANMELDEN_MISLUKT'));
     setWachtwoord(''); setCode('');
     naSessie(r);
   }); };
 
-  const foutRegel = fout ? <><p className='mr-sign-in-fout' role='alert' data-aanmeld-zonder-google-fout={id}>{fout}</p>{geenPlaats && <PlaatsNodig lang={lang} daarna={() => opnieuw.current?.()} />}</> : null;
+  const foutRegel = fout ? <><p id={foutId} className='mr-sign-in-fout' role='alert' data-aanmeld-zonder-google-fout={id}>{fout}</p>{geenPlaats && <PlaatsNodig lang={lang} daarna={() => opnieuw.current?.()} />}</> : null;
   if (id === 'wachtwoord') {
     return <div className='mr-sign-in-wachtwoord' data-aanmeld-zonder-google='wachtwoord'>
       <button type='button' className={klas} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -180,11 +191,11 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
       </button>
       {open && <form className='mr-sign-in-wachtwoord-form' onSubmit={wachtwoordInloggen} aria-busy={bezig}>
         <label><span>{tr(lang, 'Електронна пошта', 'E-mailadres')}</span>
-          <input type='email' autoComplete='username' required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoFocus /></label>
+          <input type='email' autoComplete='username' required aria-invalid={fout ? true : undefined} aria-describedby={fout ? foutId : undefined} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoFocus /></label>
         <label><span>{tr(lang, 'Пароль', 'Wachtwoord')}</span>
-          <GeheimInvoer lang={lang} value={wachtwoord} onChange={setWachtwoord} autoComplete='current-password' required max={1024} soort='wachtwoord' /></label>
+          <GeheimInvoer lang={lang} id={wachtwoordId} value={wachtwoord} onChange={setWachtwoord} autoComplete='current-password' required max={1024} soort='wachtwoord' ariaInvalid={!!fout} ariaDescribedBy={fout ? foutId : undefined} /></label>
         <label><span>{tr(lang, 'Код із застосунку або код відновлення (якщо налаштовано)', 'App-code of herstelcode (als ingesteld)')}</span>
-          <input inputMode='text' autoComplete='one-time-code' value={code} onChange={(e) => setCode(e.target.value.slice(0, 40))} maxLength={40} /></label>
+          <input inputMode='text' autoComplete='one-time-code' aria-invalid={fout && code ? true : undefined} aria-describedby={fout ? foutId : undefined} value={code} onChange={(e) => setCode(e.target.value.slice(0, 40))} maxLength={40} /></label>
         <small className='mr-sign-in-hint'>{tr(lang, 'Після кількох помилок спроби тимчасово блокуються — це захищає ваш обліковий запис від підбору пароля.', 'Na enkele fouten worden pogingen tijdelijk geblokkeerd — dat beschermt uw account tegen raden.')}</small>
         <button type='submit' className='mr-sign-in-optie-actie' disabled={bezig || !email || !wachtwoord}><LogIn aria-hidden='true' />{bezig ? tr(lang, 'Перевіряємо…', 'Controleren…') : tr(lang, 'Увійти', 'Aanmelden')}</button>
         {foutRegel}
@@ -192,10 +203,17 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
     </div>;
   }
   const k = KNOP[id];
+  /* Ключ доступу стоїть на головній поруч із Google і Telegram (місце «hoofd»): та сама пігулка
+   * [логотип · один рядок · стрілка], а не картка з другим рядком пояснення. Пояснення лишається в title. */
+  const pil = id === 'passkey';
+  const alsKnop = pil || hoofd;
   return <div data-aanmeld-zonder-google={id}>
-    <button type='button' className={klas} disabled={bezig} aria-busy={bezig} onClick={() => void (id === 'passkey' ? passkey() : extern(id))}>
-      <span className={hoofd ? 'mr-sign-in-logo' : 'mr-sign-in-optie-logo'} aria-hidden='true'>{k.merk ? <MethodeMerk merk={k.merk} naam={k.nl.replace('Aanmelden met ', '')} maat={20} terugval={null} /> : <Fingerprint />}</span>
-      <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</strong>{!hoofd && <small>{tr(lang, k.uitleg[0], k.uitleg[1])}</small>}</span>
+    <button type='button' className={alsKnop ? 'mr-sign-in-main-button mr-sign-in-zonder-google' : 'mr-sign-in-optie'} data-hoofdactie={pil ? (hoofd ? 'true' : 'false') : undefined} disabled={bezig} aria-busy={bezig} title={pil ? tr(lang, k.uitleg[0], k.uitleg[1]) : undefined} onClick={() => void (id === 'passkey' ? passkey() : extern(id))}>
+      <span className={alsKnop ? 'mr-sign-in-logo' : 'mr-sign-in-optie-logo'} aria-hidden='true'>{k.merk ? <MethodeMerk merk={k.merk} naam={k.nl.replace('Aanmelden met ', '')} maat={20} terugval={null} /> : <Fingerprint />}</span>
+      {pil
+        ? <span className='mr-sign-in-main-tekst'>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</span>
+        : <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</strong>{!hoofd && <small>{tr(lang, k.uitleg[0], k.uitleg[1])}</small>}</span>}
+      {pil && <span className='mr-sign-in-arrow' aria-hidden='true'><ArrowRight aria-hidden='true' /></span>}
     </button>
     {foutRegel}
   </div>;

@@ -22,7 +22,7 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- 1. shared/uitrol-hervatten
   const h = await import('../../shared/uitrol-hervatten');
-  check('bewaren: mislukt + technische code → archief blijft', h.pakketBewarenNaUitkomst('mislukt', 'INSTALLATIE_MISLUKT') && h.pakketBewarenNaUitkomst('mislukt', 'rook_teruggedraaid') && h.pakketBewarenNaUitkomst('verlopen', 'GEEN_UITKOMST') && h.pakketBewarenNaUitkomst('afgebroken', 'GESTOPT'));
+  check('bewaren: mislukt + technische code → archief blijft', h.pakketBewarenNaUitkomst('mislukt', 'INSTALLATIE_MISLUKT') && h.pakketBewarenNaUitkomst('mislukt', 'rook_teruggedraaid') && h.pakketBewarenNaUitkomst('verlopen', 'GEEN_UITKOMST') && h.pakketBewarenNaUitkomst('afgebroken', 'GESTOPT') && h.pakketBewarenNaUitkomst('afgebroken', 'VOORCONTROLE_MISLUKT') && h.pakketBewarenNaUitkomst('geweigerd', 'BASIS_VEROUDERD'));
   check('bewaren: geweigerd (inhoud), afgewezen (eigenaar), geïnstalleerd → archief weg', !h.pakketBewarenNaUitkomst('geweigerd', 'HERGEBRUIKT') && !h.pakketBewarenNaUitkomst('afgewezen', 'AFGEWEZEN') && !h.pakketBewarenNaUitkomst('geinstalleerd', 'OK') && !h.pakketBewarenNaUitkomst('mislukt', 'HANDTEKENING_ONGELDIG'));
   const lijst = [
     voorstel({ id: 'oud', status: 'mislukt', pakketAanwezig: true, bijgewerktOp: '2026-11-15T08:00:00.000Z', uitkomstCode: 'INSTALLATIE_MISLUKT', uitkomst: { uk: 'збій на кроці «міграції»', nl: 'mislukt in stap «migraties»' } }),
@@ -35,7 +35,7 @@ export async function main(): Promise<number> {
   const kandidaat = h.hervatKandidaat(lijst, { sha256: SHA, bytes: 1000, versie: '20261116-100000' });
   check('kandidaat: zelfde sha256 + grootte + versie, archief aanwezig, status hervatbaar; de jongste wint', kandidaat?.id === 'nieuw', kandidaat?.id);
   check('kandidaat: zonder pakketAanwezig van de server telt het niet; andere sha/grootte/versie niet', !h.hervatKandidaat(lijst, { sha256: 'c'.repeat(64), bytes: 1000, versie: '20261116-100000' }) && !h.hervatKandidaat(lijst, { sha256: SHA, bytes: 1001, versie: '20261116-100000' }) && !h.hervatKandidaat(lijst, { sha256: SHA, bytes: 1000, versie: '20261116-100001' }) && !h.hervatKandidaat(lijst, { sha256: 'nee', bytes: 1000, versie: '20261116-100000' }));
-  check('hervatbare lijst: alleen aanwezig én mislukt/verlopen/afgebroken', h.hervatbareVoorstellen(lijst).map((v) => v.id).join(',') === 'oud,nieuw,anders,grootte');
+  check('hervatbare lijst: alleen aanwezig én mislukt/verlopen/afgebroken/geweigerd', h.hervatbareVoorstellen(lijst).map((v) => v.id).join(',') === 'oud,nieuw,anders,grootte' && h.laatstGeladenHervatbaarVoorstel(lijst)?.id === 'grootte');
   check('stap uit de uitkomsttekst (uk en nl)', h.stapUitUitkomst({ uk: 'збій на кроці «міграції»' }) === 'міграції' && h.stapUitUitkomst({ nl: 'mislukt in stap «bouwen»' }) === 'bouwen' && h.stapUitUitkomst(null) === '');
   const uUk = h.hervatUitleg('uk', lijst[0], '15.11.2026 09:00'), uNl = h.hervatUitleg('nl', lijst[0], '15-11-2026 09:00');
   check('uitleg uk/nl: datum, stap, reden en «passkey opnieuw»', /уже є на сервері/.test(uUk.kop) && /15\.11\.2026 09:00/.test(uUk.uitleg) && /«міграції»/.test(uUk.uitleg) && h.stapUitUitkomst({ uk: 'на кроці «міграції»', nl: 'in stap «migraties»' }, 'uk') === 'міграції' && /passkey/.test(uUk.uitleg) && /staat al op de server/.test(uNl.kop) && /«migraties»/.test(uNl.uitleg), uUk.uitleg);

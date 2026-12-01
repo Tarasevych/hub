@@ -10,7 +10,7 @@ import { Deelnemers } from './uitrol/UitgaveBeschrijving';
 import { useUitrolV2 } from './uitrol/uitrol-vlag';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './platform/client';
-import { Bot, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
+import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
 import { foutCode, kanPasskey as passkeyMogelijk, passkeyBevestigen } from './platform/webauthn';
 import UitrolMeester from './UitrolMeester';
 import Upload from './uitrol/Upload';
@@ -293,18 +293,25 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
           <section className='ut-kaart' aria-labelledby='ut-recent-titel'>
             <header className='ut-kaart-kop'><h2 id='ut-recent-titel'>{tr(lang, 'Останні розгортання', 'Laatste uitrollen')}</h2><button type='button' className='ut-knop' onClick={() => setTab('historie')}>{tr(lang, 'Уся історія', 'Volledige geschiedenis')}</button></header>
             <ul className='ut-lijst ut-recent'>
-              {recentSamen.map((it) => it.soort === 'poging' ? (() => { const p = it.poging; const oorzaak = pogingOorzaak(lang, p.code, p.redenBekend); const hervat = pogingActie(p) === 'hervatten' || data.voorstellen.some((v) => v.id === p.voorstelId && v.pakketAanwezig === true);
+              {recentSamen.map((it) => it.soort === 'poging' ? (() => { const p = it.poging; const oorzaak = pogingOorzaak(lang, p.code, p.redenBekend); const bewaardV = data.voorstellen.find((v) => (v.id === p.voorstelId || (p.versie && v.versie === p.versie)) && v.pakketAanwezig === true); const hervat = pogingActie(p) === 'hervatten' || Boolean(bewaardV);
                 return <li key={`poging:${p.id}`} data-staat='afgebroken' data-ut-recent-poging={p.etappe}><button type='button' onClick={() => { setOpenRun(`poging:${p.id}`); setTab('historie'); }}>
                   <b className='ut-mono'>{p.versie || tr(lang, 'версія невідома', 'versie onbekend')}</b><i className='ut-badge' data-staat='afgebroken'>{tr(lang, 'Обрив', 'Afgebroken')}</i>
                   <span>{tr(lang, 'етап: ', 'etappe: ')}{etappeTekst(lang, p.etappe)}{p.bytes > 0 ? ` · ${p.procent}%` : ''} · {datum(lang, p.tijd)}</span><small><AlertTriangle aria-hidden='true' /> {oorzaak.waarom}</small></button>
-                  <span className='ut-recent-acties'>{hervat
-                    ? <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, p.voorstelId)}><PlayCircle aria-hidden='true' />{tr(lang, 'Продовжити', 'Hervatten')}</button>
-                    : <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)}><RotateCcw aria-hidden='true' />{tr(lang, 'Почати заново', 'Opnieuw beginnen')}</button>}</span></li>; })()
-              : (() => { const r = it.run; return <li key={r.id} data-staat={r.staat}><button type='button' onClick={() => { setOpenRun(r.id); setTab('historie'); }}>
+                  <span className='ut-recent-acties ut-hervat-keuze-rij'>{hervat
+                    ? <>
+                      <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, bewaardV?.id || p.voorstelId)} title={tr(lang, 'Використати вже завантажений на сервер архів без повторного завантаження', 'Het al op de server geladen archief gebruiken zonder opnieuw te uploaden')}><PlayCircle aria-hidden='true' />{tr(lang, 'З цим архівом (без завантаження)', 'Met dit archief (zonder upload)')}</button>
+                      <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)} title={tr(lang, 'Обрати новий пакет із пристрою чи GitHub', 'Een nieuw pakket kiezen vanaf apparaat of GitHub')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
+                    </>
+                    : <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)}><RotateCcw aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>}</span></li>; })()
+              : (() => { const r = it.run; const bewaardVoorstel = data.voorstellen.find((v) => ((r.voorstelId && v.id === r.voorstelId) || (r.versie && v.versie === r.versie)) && v.pakketAanwezig === true); const kanHervatRun = (r.staat === 'mislukt' || r.staat === 'afgebroken' || r.staat === 'geweigerd') && Boolean(bewaardVoorstel);
+                return <li key={r.id} data-staat={r.staat}><button type='button' onClick={() => { setOpenRun(r.id); setTab('historie'); }}>
                 <b className='ut-mono'>{r.versie || r.release || '—'}</b><i className='ut-badge' data-staat={r.staat}>{staatTekst(lang, r.staat)}</i>
                 <span>{methodeTekst(lang, r.methode)} · {datum(lang, r.gestart)} · {runDuur(r, lang)}</span><small>{lang === 'uk' ? r.uk : r.nl}</small>
-                {(() => { const meta = data.voorstellen.find((v) => v.id === r.voorstelId)?.pakketMeta; const door = r.voorbereider || '';
-                  return door || meta ? <span className='ut-recent-wie'>{door ? <i><UserCheck aria-hidden='true' />{tr(lang, 'Підготував: ', 'Voorbereid door: ')}{door}</i> : null}{meta?.auteur ? <i><UserRound aria-hidden='true' />{tr(lang, 'Автор: ', 'Auteur: ')}{meta.auteur}</i> : null}{meta?.agent ? <i><Bot aria-hidden='true' />{tr(lang, 'Агент: ', 'Agent: ')}{meta.agent}</i> : null}</span> : null; })()}</button>{(r.staat === 'mislukt' || r.staat === 'afgebroken') && r.voorstelId && data.voorstellen.some((v) => v.id === r.voorstelId && v.pakketAanwezig === true) ? <span className='ut-recent-acties'><button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, r.voorstelId)} title={tr(lang, 'Архів цієї спроби ще на сервері: встановлення продовжиться без повторного завантаження (ключ доступу знадобиться знову).', 'Het archief van deze poging ligt nog op de server: de installatie gaat verder zonder nieuwe upload (passkey is opnieuw nodig).')}><PlayCircle aria-hidden='true' />{tr(lang, 'Продовжити', 'Hervatten')}</button></span> : null}</li>; })())}
+                {(() => { const meta = (bewaardVoorstel || data.voorstellen.find((v) => v.id === r.voorstelId))?.pakketMeta; const door = r.voorbereider || '';
+                  return door || meta ? <span className='ut-recent-wie'>{door ? <i><UserCheck aria-hidden='true' />{tr(lang, 'Підготував: ', 'Voorbereid door: ')}{door}</i> : null}{meta?.auteur ? <i><UserRound aria-hidden='true' />{tr(lang, 'Автор: ', 'Auteur: ')}{meta.auteur}</i> : null}{meta?.agent ? <i><Bot aria-hidden='true' />{tr(lang, 'Агент: ', 'Agent: ')}{meta.agent}</i> : null}</span> : null; })()}</button>{kanHervatRun && bewaardVoorstel ? <span className='ut-recent-acties ut-hervat-keuze-rij'>
+                  <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, bewaardVoorstel.id)} title={tr(lang, 'Архів цієї спроби вже на сервері: повторна спроба без завантаження (ключ доступу знадобиться знову).', 'Het archief van deze poging ligt al op de server: opnieuw proberen zonder nieuwe upload (passkey is opnieuw nodig).')}><PlayCircle aria-hidden='true' />{tr(lang, 'З цим архівом (без завантаження)', 'Met dit archief (zonder upload)')}</button>
+                  <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)} title={tr(lang, 'Не брати збережений архів, а обрати новий пакет із пристрою чи GitHub', 'Het bewaarde archief niet gebruiken, maar een nieuw pakket kiezen vanaf apparaat of GitHub')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
+                </span> : null}</li>; })())}
               {recent.length === 0 && pogingen.length === 0 && <li className='ut-leeg'>{tr(lang, 'Поки порожньо.', 'Nog leeg.')}</li>}
             </ul>
             {/* Elke poging laat een spoor na: ook die nooit een run op de server begon (afbreking in de browser). */}

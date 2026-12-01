@@ -67,6 +67,8 @@ const KEUZE = [
   { sleutel: 'dropbox', pakket: '@iconify-json/logos', icoon: 'dropbox' },
   // Павло (16.11): «перконайся, що в цю галерею входять всі логотипи, згадані на сайті» — Google Keep (джерело нотаток) був літерою.
   { sleutel: 'googlekeep', pakket: '@iconify-json/logos', icoon: 'google-keep-2020', opmerking: 'vlakke uitvoering (2020), zoals Google Drive' },
+  // HERSTEL-001 (MELD-4): офіційний чотириколірний знак Gmail з того самого пакета CC0 замість одноколірного контуру в merk-logos.ts.
+  { sleutel: 'gmail', pakket: '@iconify-json/logos', icoon: 'google-gmail-2020', opmerking: 'vlakke vierkleurige uitvoering (2020), zoals Google Drive en Google Keep' },
   // Copilot: НЕ з пакета — там старіший малюнок (суцільний шолом). Власник помітив різницю (16.11.2026); чинний знак GitHub узято з
   // github.githubassets.com/favicons/favicon-copilot.svg (soort 'officiele-site'). NL: het pakket heeft een oudere tekening.
   { sleutel: 'cursor', pakket: '@iconify-json/logos', icoon: 'cursor-icon' },
@@ -114,6 +116,10 @@ const KEUZE = [
   { sleutel: 'orange', pakket: 'simple-icons', icoon: 'siOrange' },
   { sleutel: 'cloudflare', pakket: '@iconify-json/logos', icoon: 'cloudflare-icon' },
   { sleutel: 'digitalocean', pakket: '@iconify-json/logos', icoon: 'digital-ocean-icon' },
+  // DOMEIN-001 (Віха 4, 30.11.2026): постачальники DNS — справжні знаки з того самого пакета CC0 (simple-icons 15.22.0).
+  // DNS-aanbieders: echte beeldmerken uit hetzelfde CC0-pakket. TransIP, deSEC, NIC.UA і adm.tools у відкритих пакетах немає — поки без знака (див. СТАН, 4Б.5).
+  { sleutel: 'namecheap', pakket: 'simple-icons', icoon: 'siNamecheap' },
+  { sleutel: 'porkbun', pakket: 'simple-icons', icoon: 'siPorkbun' },
   { sleutel: 'aws', pakket: '@iconify-json/logos', icoon: 'aws', opmerking: 'woordmerk met de «smile» van Amazon Web Services' },
 ];
 /** Merken zonder bestand in een open pakket (gecontroleerd: @iconify-json/logos 1.2.17, vscode-icons 1.2.92, skill-icons 1.2.4,

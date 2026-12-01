@@ -11,9 +11,10 @@ export type Run = {
   wie: string; adres: string; logRegels: number; gestart: string; bijgewerkt: string; geeindigd: string;
   /** Bij een mislukking: de eerste echte foutregel en de regels eromheen (root, audit 18.10.2026). */
   reden?: string; context?: string[];
-  /** Blijvend archief (audit 18.10.2026, punt 4): bewaard?, sha256, grootte; en de publicatie op GitHub. */
+  /** Blijvend archief (audit 18.10.2026, punt 4): bewaard?, sha256, grootte; en de publicatie op GitHub en Telegram. */
   pakket?: { bewaard: boolean; sha256: string; grootte: number; geleverdSha256?: string; herkomst?: '' | 'geleverd' | 'opnieuw-ingepakt' };
   github?: { url: string; fout: string; pogingen: number; op: string };
+  telegram?: { gearchiveerd: boolean; archiefId: string; status: string; chatId: string; messageThreadId: number | null; aantalDelen: number; manifestMsgId: number | null; voltooidOp: string } | null;
 };
 export type Regel = { nr: number; tijd: string; niveau: 'info' | 'ok' | 'warn' | 'error'; tekst: string };
 export type Gebeurtenis = { id: string; tijd: string; code: string; niveau: string; uk: string; nl: string };
@@ -187,7 +188,7 @@ export type KaartKnoop = { id: BronId | 'root' | 'installer' | 'app' | 'ui' | 'm
 export type KaartRand = { van: KaartKnoop['id']; naar: KaartKnoop['id']; uk: string; nl: string };
 export type StandKort = { versie: string; release: string; commit: string; staat: string; methode: string; tijd: string; hoofdbron: Hoofdbron; gebruikteBron: BronId; afwijkingen: Afwijking[] };
 export type Stand = StandKort & { intervalSec: number; bronnen: BronStand[]; kaart: { knopen: KaartKnoop[]; randen: KaartRand[] }; bijgewerkt: string };
-export const SOORT: Record<GrantSoort, [string, string]> = { account: ['Акаунт', 'Account'], agenttoken: ['Токен агента', 'Agenttoken'], 'mcp-koppeling': ['MCP-підключення', 'MCP-koppeling'], agent: ['Агент (усі його підключення)', 'Agent (al zijn koppelingen)'] };
+export const SOORT: Record<GrantSoort, [string, string]> = { account: ['Обліковий запис', 'Account'], agenttoken: ['Токен агента', 'Agenttoken'], 'mcp-koppeling': ['MCP-підключення', 'MCP-koppeling'], agent: ['Агент (усі його підключення)', 'Agent (al zijn koppelingen)'] };
 export const VOORSTEL_STATUS: Record<string, [string, string]> = {
   uploaden: ['Завантажується', 'Wordt geüpload'], 'wacht-op-goedkeuring': ['Чекає схвалення', 'Wacht op goedkeuring'], goedgekeurd: ['Схвалено, чекає на сервер', 'Goedgekeurd, wacht op de server'],
   geinstalleerd: ['Встановлено', 'Geïnstalleerd'], ingehaald: ['Включено в новіше', 'Opgenomen in nieuwere'], mislukt: ['Не вдалося', 'Mislukt'], geweigerd: ['Сервер відмовив', 'Geweigerd door de server'],

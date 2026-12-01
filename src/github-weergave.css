@@ -254,7 +254,37 @@ a.gh-item:hover{background:var(--soft)}
 .gh-dialoog-binnen{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(100dvh - 32px);min-width:0}
 .gh-dialoog-kop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);min-width:0}
 .gh-dialoog-kop h3{margin:0;font-size:1rem;overflow-wrap:anywhere;flex:1;min-width:0}
-.gh-dialoog-lijf{padding:16px;overflow:auto;display:grid;gap:12px;min-width:0}
+  .gh-dialoog-lijf{padding:16px;overflow:auto;display:grid;gap:12px;min-width:0}
+
+/* --- GITHUB-001: синтаксис коду, рядкові коментарі, мости ШІ, матриця прав та дошки проєктів v2 --- */
+.gh-tok-sleutel{color:var(--accent);font-weight:600}
+.gh-tok-opmerking{color:var(--muted);font-style:italic}
+.gh-tok-reeks{color:color-mix(in srgb,var(--ok,#15803d) 82%,var(--ink))}
+.gh-tok-getal{color:color-mix(in srgb,var(--accent) 72%,var(--ink));font-variant-numeric:tabular-nums}
+.gh-diff-reageer-knop{display:inline-grid;place-items:center;min-width:22px;min-height:22px;padding:0 4px;margin-right:4px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit;cursor:pointer;font-size:.75rem;vertical-align:middle}
+.gh-diff-reageer-knop:hover{border-color:var(--accent);background:var(--soft)}
+.gh-diff-inline-rij td{padding:8px 12px;background:var(--soft);border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.gh-diff-inline-kaart{display:grid;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-width:0;max-width:100%}
+.gh-ai-bruggen-balk{display:grid;gap:10px;min-width:0}
+.gh-bruggen-inhoud{display:grid;gap:12px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
+.gh-overzicht-uitgebreid{display:grid;gap:14px;min-width:0}
+.gh-aandacht-paneel{border-color:color-mix(in srgb,var(--accent) 36%,var(--line))}
+.gh-repo-filterbalk,.gh-runs-filterbalk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;min-width:0}
+.gh-repo-filterbalk>select{flex:1 1 150px;min-width:0;max-width:100%}
+.gh-run-stappen-lijst{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);min-width:0}
+.gh-run-stap-pil{display:inline-flex;align-items:center;gap:4px;font-size:.74rem}
+.gh-toegestane-repos-rooster{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;min-width:0}
+.gh-rechten-tabel-wikkel{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+.gh-rechten-matrix-tabel{width:100%;border-collapse:collapse;font-size:.82rem;min-width:560px}
+.gh-rechten-matrix-tabel th,.gh-rechten-matrix-tabel td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.gh-rechten-matrix-tabel th{font-weight:700;background:var(--soft);white-space:nowrap}
+.gh-rechten-matrix-tabel tr:last-child td{border-bottom:0}
+.gh-ontbrekende-rechten{display:grid;gap:8px;margin-top:10px;min-width:0}
+.gh-ontbrekende-rechten h5{margin:0;display:flex;align-items:center;gap:6px;font-size:.88rem}
+.gh-project-v2-werkruimte{display:grid;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);min-width:0}
+.gh-project-bord{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;align-items:start;min-width:0}
+.gh-project-kolom{display:grid;gap:8px;min-width:0}
+.gh-project-kaart{align-items:flex-start}
 
 /* --- Container-queries: wanneer de werkruimte smal is (bijv. tablet met open zijbalk of gesplitst scherm) --- */
 @container gh-root (max-width: 820px){

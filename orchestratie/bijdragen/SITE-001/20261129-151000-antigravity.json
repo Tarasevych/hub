@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-151000-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T15:10:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Реалізовано повноцінний інтерактивний центр керування оновленнями, багатими публікаціями та резервними архівами в Telegram-боті @Tarasevych_MijnRuimte_UitrolBot (Крок P47): 1) у backend/uitrol-telegram-uitleg.ts створено функції extraheerHerkomstUitManifest та bouwRijkeTelegramUitgaveKaart, які формують охайне двомовне повідомлення про випуск із чіткими графами: що входить безпосередньо в останній випуск, які проміжні випуски охоплено, блок «Де результат» (Гілка та запит на злиття, Випуск на GitHub Releases, Архів установлення .tar.gz, Контрольна сума SHA-256, Пакет передачі -overdracht.zip) та фотографії порівняння «До і Після» (voor / na); 2) у backend/uitrol-telegram.ts додано інтерактивне меню (/menu, /releases, /archieven, /upload та кнопки ut:gh_lijst, ut:gh_haal:*, ut:arch_lijst, ut:arch_stuur:*, ut:upload_hulp), приймання надісланого власником у чат бота архіву mijn-ruimte-<версія>.tar.gz (verwerkTelegramPakketUpload + pakketVoorcontrole), надсилання знімків «До і Після» (vindLaatsteSchermafdrukkenParen + stuurFotoBestand) та суворий захист: режими дозволів чату (volledig_beheer / alleen_publicatie), перевірка особистого Telegram user_id власника за app.tg_koppelingen і білим списком toegestaneAdminTgIds, а також автоматичне блокування та вихід (leaveChat) із будь-яких чужих («лівих») каналів чи груп; 3) у src/uitrol/TelegramArchief.tsx, src/uitrol/PakketActies.tsx, src/uitrol/Geschiedenis.tsx та backend/uitrol-runs.ts додано налаштування безпеки бота, попередній перегляд картки випуску та відображення статусу й кнопок публікації в Telegram в Історії розгортань поруч із GitHub (site-001-snelheid 60/60).",
+    "nl": "Volwaardig interactief beheer-, publicatie- en archiefcentrum in de Telegram-bot @Tarasevych_MijnRuimte_UitrolBot gerealiseerd (Stap P47): 1) in backend/uitrol-telegram-uitleg.ts de functies extraheerHerkomstUitManifest en bouwRijkeTelegramUitgaveKaart gebouwd voor een gestructureerd tweetalig uitgavebericht met wat direct in de laatste uitgave zit, tussenliggende uitgaven, het blok «Waar is het resultaat» (Tak en samenvoegingsverzoek, Uitgave op GitHub Releases, Installatiearchief .tar.gz, Controlesom SHA-256, Overdrachtspakket -overdracht.zip) en vergelijkingsfoto's «Vóór en Na» (voor / na); 2) in backend/uitrol-telegram.ts een interactief menu (/menu, /releases, /archieven, /upload en knoppen ut:gh_lijst, ut:gh_haal:*, ut:arch_lijst, ut:arch_stuur:*, ut:upload_hulp), ontvangst van een door de eigenaar in de botchat gestuurd mijn-ruimte-<versie>.tar.gz-archief (verwerkTelegramPakketUpload + pakketVoorcontrole), verzending van «Vóór en Na»-foto's en strikte beveiliging toegevoegd: rechtenmodi (volledig_beheer / alleen_publicatie), controle van het persoonlijke Telegram-user_id van de eigenaar via app.tg_koppelingen en toegestaneAdminTgIds, en automatisch blokkeren en verlaten (leaveChat) van ongeautoriseerde («vreemde») kanalen of groepen; 3) in src/uitrol/TelegramArchief.tsx, src/uitrol/PakketActies.tsx, src/uitrol/Geschiedenis.tsx en backend/uitrol-runs.ts de botbeveiligingsinstellingen, voorbeeldweergave van de uitgavekaart en de Telegram-publicatiestatus en -knoppen in de Uitrolgeschiedenis naast GitHub toegevoegd (site-001-snelheid 60/60)."
+  },
+  "waarom": {
+    "uk": "Власник доручив перетворити Telegram-бота @Tarasevych_MijnRuimte_UitrolBot із пасивного читача статусу на зручний і захищений інструмент керування оновленнями та публікаціями: щоб кожне оголошення містило повний блок «Де результат» (Гілка та запит на злиття, Випуск на GitHub Releases, Архів установлення, Контрольна сума, Пакет передачі), опис і фотографії «До і Після», щоб у боті було інтерактивне меню вибору випусків із GitHub та можливість надіслати .tar.gz-архів, щоб в Історії на сайті відображалася публікація в Telegram поруч із GitHub, і щоб був суворий захист від витоку персональних даних у разі випадкового додавання бота в чужий канал чи групу.",
+    "nl": "De eigenaar vroeg om de Telegram-bot @Tarasevych_MijnRuimte_UitrolBot uit te bouwen van een passieve statuslezer tot een veilig en rijk hulpmiddel voor uitrolbeheer en publicaties: met een volledig resultaatblok (Tak en PR, GitHub Releases, Installatiearchief, Controlesom, Overdrachtspakket), foto's «Vóór en Na», een interactief menu voor GitHub Releases en .tar.gz-upload, zichtbaarheid van Telegram-publicaties in de Uitrolgeschiedenis op de site naast GitHub, en strikte bescherming tegen datalekken bij toevoeging aan een vreemd kanaal of een vreemde groep."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-141500-antigravity",
+    "SITE-001/20261129-135000-antigravity",
+    "SITE-001/20261129-133000-antigravity",
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "70d46d9d73c173d47451b136345d0cb061db1a08"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

@@ -31,6 +31,7 @@ import { DEV_GEBRUIKER_NAMEN } from './dev-gebruiker-hulpmiddeldefinities';
 import { DEV_MG_TOOLS } from '../shared/dev-media-github';
 import { ECOSYSTEEM_SCHRIJF_TOOL_NAMEN } from '../shared/ai-ecosysteem';
 import { GITHUB_WERKRUIMTE_SCHRIJF_TOOL_NAMEN } from '../shared/github-werkruimte';
+import { AGENTEN_SYSTEEM_TOOL_NAMEN } from '../shared/connector-v2/mogelijkheden-register';
 
 /**
  * Hulpmiddelen die NOOIT uit de erfenis van het oude /mcp komen, ook niet zonder scope (21.10.2026): het oude /mcp kende ze niet, dus
@@ -47,6 +48,7 @@ export const ALLEEN_UITDRUKKELIJK: ReadonlySet<string> = new Set<string>([
   'uitrol_github_ophalen',
   ...ECOSYSTEEM_SCHRIJF_TOOL_NAMEN,
   ...GITHUB_WERKRUIMTE_SCHRIJF_TOOL_NAMEN,
+  ...AGENTEN_SYSTEEM_TOOL_NAMEN,
 ]);
 
 export type Erfenis = V2Keuze & {

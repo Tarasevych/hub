@@ -1,15 +1,9 @@
-// UI-015 — de NIEUWE presentatie van «Способи входу» (vlag aanmeldmethoden-vnext). De CONTROLLER
-// (src/ToegangslaagWeergave.tsx) blijft ongewijzigd: dit paneel krijgt exact dezelfde props als de oude AccessPlanePanels
-// en gebruikt dezelfde write/step-up/herstel-stromen. Opbouw naar het referentiebeeld: hero → zoek/chips → hoofdmethoden →
-// extra bescherming → toegang voor anderen → sessieverwijzing → eerlijke aanbiederscatalogus. Regels: geen verzonnen
-// standen of cijfers; geheimen alleen in het detailpaneel; ankers aanmeldmethoden-* blijven werken (dossier §8.5).
-import { LayoutGrid, List, MonitorSmartphone, ShieldCheck } from 'lucide-react';
+// UI-015 / IDENTITEIT-016 — єдине узгоджене подання «Способів входу» без перемикачів альтернативних макетів.
+// Контролер (src/ToegangslaagWeergave.tsx) передає єдиний набір властивостей; якорі aanmeldmethoden-* збережені.
+import { MonitorSmartphone, ShieldCheck } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AANMELD_ANKERS, type AanmeldGroep, type MethodeUi } from '../../shared/aanmeld-vnext-model';
-import AanmeldmethodenKaartV2 from '../aanmeldmethoden-v2/AanmeldmethodenKaartV2';
-import '../aanmeldmethoden-v2/aanmeldmethoden-v2.css';
-import { useAanmeldmethodenWeergave } from '../aanmeldmethoden-v2/vlag';
 import { ToegangWijziging, wijzigingUitUrl } from '../ToegangWijziging';
 import type { AccessPlanePanels } from '../toegangslaag-panelen';
 import type { Lang } from '../toegangslaag-teksten';
@@ -39,12 +33,12 @@ const useSmal = (): boolean => {
 export default function AanmeldVnextPanelen(p: PaneelProps) {
   const { lang, data, notice } = p;
   const smal = useSmal();
-  const { kaartV2Beschikbaar, actieveWeergave, zetWeergave } = useAanmeldmethodenWeergave();
   const [groep, setGroep] = useState<AanmeldGroep>('alles');
   const [zoek, setZoek] = useState('');
   const [detail, setDetail] = useState<MethodeUi | null>(null);
   const [wijziging] = useState(wijzigingUitUrl);
   const kaarten = useMemo(() => snapshotNaarKaarten(data), [data]);
+  const filterGroepen: readonly AanmeldGroep[] | undefined = p.alleen ? ['alles', 'inloggen', 'passkey', 'delegatie'] : undefined;
   const zichtbaar = useMemo(() => zoekFilter(kaarten, lang, zoek, groep).filter(k =>
     !p.alleen || ['google', 'password', 'passkey', 'guest-code'].includes(k.id)
   ), [kaarten, lang, zoek, groep, p.alleen]);
@@ -88,55 +82,14 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
 
   const van = (ids: Array<MethodeUi['id']>) => zichtbaar.filter((k) => ids.includes(k.id));
 
-  const weergaveKiezer = kaartV2Beschikbaar ? (
-    <div className='amv-weergave-balk' role='radiogroup' aria-label={tr(lang, 'Подання способів входу', 'Weergave van aanmeldmethoden')}>
-      <span className='amv-weergave-label'>{tr(lang, 'Подання розділу', 'Weergavemodus')}</span>
-      <div className='amv-weergave-knoppen'>
-        <button
-          type='button'
-          role='radio'
-          aria-checked={actieveWeergave === 'vnext'}
-          data-amv-weergave='vnext'
-          className={`amv-weergave-knop${actieveWeergave === 'vnext' ? ' is-actief' : ''}`}
-          onClick={() => zetWeergave('vnext')}
-        >
-          <List aria-hidden='true' />
-          <span>{tr(lang, 'Огляд', 'Overzicht')}</span>
-        </button>
-        <button
-          type='button'
-          role='radio'
-          aria-checked={actieveWeergave === 'kaart-v2'}
-          data-amv-weergave='kaart-v2'
-          className={`amv-weergave-knop${actieveWeergave === 'kaart-v2' ? ' is-actief' : ''}`}
-          onClick={() => zetWeergave('kaart-v2')}
-        >
-          <LayoutGrid aria-hidden='true' />
-          <span>{tr(lang, 'Карткова сітка', 'Kaartweergave')}</span>
-        </button>
-      </div>
-    </div>
-  ) : null;
-
-  if (actieveWeergave === 'kaart-v2') {
-    return (
-      <AanmeldmethodenKaartV2
-        {...p}
-        weergaveKiezer={weergaveKiezer}
-        onSessies={p.onKies ? () => p.onKies!('sessions') : undefined}
-      />
-    );
-  }
-
   return (
     <div className='amv' data-amv-pagina=''>
-      {weergaveKiezer}
       {notice ? <p className='amv-melding is-fout' role='alert'>{notice}</p> : null}
       {wijziging ? <ToegangWijziging lang={lang} context={p.context} id={wijziging} onChange={() => void p.load()} /> : null}
       {p.tempPassword ? <p className='amv-melding is-info'><strong>{tr(lang, 'Тимчасовий пароль', 'Tijdelijk wachtwoord')}</strong><code className='amv-geheim'>{p.tempPassword}</code></p> : null}
 
       {!p.alleen&&<Hero lang={lang} onCta={ctaDoel} />}
-      <MethodeFilter lang={lang} groep={groep} groepen={p.alleen ? ['alles', 'inloggen', 'passkey', 'delegatie'] : undefined} onGroep={setGroep} onZoek={setZoek} />
+      {!p.alleen ? <MethodeFilter lang={lang} groep={groep} groepen={filterGroepen} onGroep={setGroep} onZoek={setZoek} /> : null}
 
       {sectie('Основні способи', 'Hoofdmethoden', van(['google', 'password', 'passkey', 'totp']))}
       {sectie('Додатковий захист', 'Extra bescherming', van(['recovery', 'vault']))}
@@ -158,9 +111,15 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
         </div>
       </section>}
 
-      <AanbiederCatalogus lang={lang} context={p.context} />
+      <AanbiederCatalogus
+        lang={lang}
+        context={p.context}
+        zonder={p.telegramSectie ? ['telegram'] : []}
+        beheer={Boolean((data as { admin?: unknown }).admin)}
+      />
 
       {detail ? <MethodeDetail lang={lang} kaart={kaarten.find((k) => k.id === detail.id) || detail} p={p} smal={smal} onSluit={() => setDetail(null)} /> : null}
     </div>
   );
 }
+

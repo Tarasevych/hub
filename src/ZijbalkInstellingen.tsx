@@ -57,6 +57,7 @@ export default function ZijbalkInstellingen({tr,zichtbaarheid,rechten}:{tr:Tr;zi
         <span className='zijbalk-modus-icoon' aria-hidden='true'>{icoon}</span><span><strong>{naam}</strong></span>
       </label>)}
     </fieldset>
+    {schakel('sluit-bij-actief',sn.sluitBijActief!==false,tr('Автоматично згортати меню при натисканні на поточний розділ','Menu automatisch inklappen bij klik op huidig onderdeel'),tr('Коли натискаєте на розділ або теку, в якій уже перебуваєте, меню згортається і дає зрозуміти, що ви вже в цьому розділі.','Wanneer u op het onderdeel of de map klikt waarin u zich al bevindt, klapt het menu in om aan te geven dat u er al bent.'),x=>zetS({sluitBijActief:x}))}
     </Blok>
     <Blok id='menu-snel' icoon={<Zap/>} titel={tr('Швидкий доступ','Snelle toegang')} uitleg={tr('Додати, прибрати, порядок, іконка й колір — без перетягування','Toevoegen, weghalen, volgorde, icoon en kleur — zonder slepen')}>
     <SnelleToegangEditor tr={tr} rechten={rechten}/>
@@ -67,7 +68,7 @@ export default function ZijbalkInstellingen({tr,zichtbaarheid,rechten}:{tr:Tr;zi
     <Blok id='menu-meldingen' icoon={<BellRing/>} titel={tr('Сповіщення в меню','Meldingen in het menu')} uitleg={tr('Мітки й бульбашки на пунктах меню','Badges en bellen op menu-items')}>
     <fieldset className='zijbalk-meldingen' data-menu-meldingen-instellingen>
       <legend><BellRing aria-hidden='true'/>{tr('Сповіщення в меню','Meldingen in het menu')}</legend>
-      <p className='zijbalk-meldingen-uitleg'>{tr('Пункти меню показують мітку, коли там є щось нове (наприклад, непрочитані листи чи запит на доступ). Наведіть на пункт — побачите список, кожне можна прибрати хрестиком. Бачите лише ви: гості та інші акаунти цього не отримують.','Menu-items tonen een badge als er iets nieuws is (bijv. ongelezen e-mail of een toegangsverzoek). Wijs een item aan voor de lijst; elk bericht kun je met het kruisje verbergen. Alleen jij ziet dit: gasten en andere accounts niet.')}</p>
+      <p className='zijbalk-meldingen-uitleg'>{tr('Пункти меню показують мітку, коли там є щось нове (наприклад, непрочитані листи чи запит на доступ). Наведіть на пункт — побачите список, кожне можна прибрати хрестиком. Бачите лише ви: гості та інші облікові записи цього не отримують.','Menu-items tonen een badge als er iets nieuws is (bijv. ongelezen e-mail of een toegangsverzoek). Wijs een item aan voor de lijst; elk bericht kun je met het kruisje verbergen. Alleen jij ziet dit: gasten en andere accounts niet.')}</p>
       {schakel('aan',m.aan,tr('Показувати мітки сповіщень','Badges tonen'),'',x=>zetM({aan:x}))}
       {/* ДУБЛІ-001: тихі години й нагадування про резервний доступ — лише в розділах «Сповіщення» та «Відновлення доступу». */}
       <div className='zijbalk-meldingen-groep' aria-disabled={!m.aan}>

@@ -123,6 +123,7 @@ function BevestigVenster({ ctx, lang, nodig, klaar }: { ctx: Ctx; lang: Lang; no
   const [ontvangers, setOntvangers] = useState<TelegramPersoon[]>([]);
   const [gedaan, setGedaan] = useState<string[]>([]);
   const [telegramPoging, setTelegramPoging] = useState(0);
+  const [meerOptiesOpen, setMeerOptiesOpen] = useState(false);
   const { bezig, doe } = useEenmalig();
   const { actief: pauzeActief, resterend: pauzeRest, zojuistVrij: pauzeVrij, limiet: pauzeLimiet, startPauze, vangPauze, wis: wisPauze } = useAftelPauze();
   const pauzeTekst = pauzeActief || pauzeVrij
@@ -257,13 +258,27 @@ function BevestigVenster({ ctx, lang, nodig, klaar }: { ctx: Ctx; lang: Lang; no
         <button type='submit' className='tga-knop tga-knop-hoofd' disabled={bezig || pauzeActief || code.length < 4}>{pauzeActief && pauzeTekst ? pauzeTekst.knop : tr(lang, 'Підтвердити', 'Bevestigen')}{bezig && <span className='tga-draai' aria-hidden='true' />}</button>
       </form>}
       {andereAlternatieven.length > 0 && <div className='tga-klein' data-tga-alternatieven='1'>
-        {andereAlternatieven.map((alt) => (
-          <div key={setSleutel(alt)}>
-            <button type='button' className='tga-link' disabled={bezig} onClick={() => kiesAlternatief(alt)}>
-              {tr(lang, `Або підтвердити: ${labelVoorSet(alt)}`, `Of bevestigen met: ${labelVoorSet(alt)}`)}
-            </button>
-          </div>
-        ))}
+        <button
+          type='button'
+          className='tga-link'
+          data-meer-opties-knop='1'
+          aria-expanded={meerOptiesOpen}
+          disabled={bezig}
+          onClick={() => setMeerOptiesOpen((v) => !v)}
+        >
+          {meerOptiesOpen
+            ? tr(lang, 'Сховати додаткові опції ▴', 'Extra opties verbergen ▴')
+            : tr(lang, `Запропонувати ще опції (${andereAlternatieven.length}) ▾`, `Meer opties voorstellen (${andereAlternatieven.length}) ▾`)}
+        </button>
+        {meerOptiesOpen && <div className='tga-meer-opties-lijst' data-meer-opties-lijst='1'>
+          {andereAlternatieven.map((alt) => (
+            <div key={setSleutel(alt)}>
+              <button type='button' className='tga-link' disabled={bezig} onClick={() => { setMeerOptiesOpen(false); kiesAlternatief(alt); }}>
+                {tr(lang, `Або підтвердити: ${labelVoorSet(alt)}`, `Of bevestigen met: ${labelVoorSet(alt)}`)}
+              </button>
+            </div>
+          ))}
+        </div>}
       </div>}
       {pauzeTekst && <p className={pauzeActief ? 'tga-fout' : 'tga-klein'} role='status' aria-live='polite'>{pauzeActief ? `${pauzeTekst.kop}. ${pauzeTekst.uitleg}` : pauzeTekst.vrij}</p>}
       {fout && !pauzeActief && <p className='tga-fout' role='alert'>{fout}</p>}

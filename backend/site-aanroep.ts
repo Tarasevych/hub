@@ -94,6 +94,11 @@ export const TOEGESTANE_ROUTES = new Set<string>([
   'POST /api/owner/github/releases',
   'POST /api/owner/github/file/save',
   'POST /api/owner/github/spiegel/sync',
+  'POST /api/owner/github/pull/detail',
+  'POST /api/owner/github/issue/detail',
+  'POST /api/owner/github/release/notes-context',
+  'POST /api/owner/github/pull/review',
+  'POST /api/owner/github/release/create',
   'POST /api/owner/vaardigheden/aanbevelen',
   'POST /api/owner/vaardigheden/opslaan',
   'POST /api/owner/uitrol/github/ophalen',
@@ -108,6 +113,20 @@ export const TOEGESTANE_ROUTES = new Set<string>([
   'POST /api/owner/ai/geheugen/taken/opslaan',
   'POST /api/owner/ai/geheugen/taken/stap',
   'POST /api/owner/ai/geheugen/taken/overdragen',
+  // AGENTEN-001: власна фотобібліотека, керування теками/файлами внутрішнього диска та центральна система агентів (знання, реєстр, взаємодія, автоматизація, сповіщення).
+  'POST /api/owner/foto/bibliotheek',
+  'POST /api/owner/foto/album',
+  'POST /api/owner/foto/item',
+  'POST /api/owner/cloud/vnext/map',
+  'POST /api/owner/cloud/vnext/bestand',
+  'POST /api/owner/cloud/vnext/download',
+  'POST /api/owner/agenten-systeem/meldingen/overzicht',
+  'POST /api/owner/agenten-systeem/kennis/zoeken',
+  'POST /api/owner/agenten-systeem/kennis/opslaan',
+  'POST /api/owner/agenten-systeem/mogelijkheden',
+  'POST /api/owner/agenten-systeem/samenwerking/overzicht',
+  'POST /api/owner/agenten-systeem/samenwerking/starten',
+  'POST /api/owner/agenten-systeem/automatisering/uitvoeren',
 ]);
 
 const echt: Aanroeper = async (userId, service, route, body, namens) => {

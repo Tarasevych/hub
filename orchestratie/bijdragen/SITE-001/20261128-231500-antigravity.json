@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261128-231500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-28T23:15:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Виправлено конвеєр отримання й розгортання оновлень із GitHub за зауваженням власника поверх живої встановленої основи сервера 20261128-213511 @ 742aa3bebc31fa8ef798f977f08a3dbdd77f5e07 (backend/uitrol-github-ontvangen.ts, backend/uitrol-goedkeuring.ts, shared/uitrol-hervatten.ts, src/platform/uitrol-achtergrond-beheer.ts, src/platform/UitrolAchtergrondBand.tsx, src/uitrol/Upload.tsx, src/uitrol/upload.css, src/uitrol/GithubInstellingen.tsx, src/uitrol/geschiedenis-tijdlijn.ts, src/uitrol/Geschiedenis.tsx, src/BeheerUitrolWeergave.tsx, .github/workflows/site-001-uitgave.yml, tests/eenheid/uitrol-hervatten.test.ts, tests/eenheid/uitrol-telegram-en-github-ontvangen-20261115.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p31-uitrol-github-stroom-voor.webp, docs/site-001/schermafdrukken/p31-uitrol-github-stroom-na.webp): 1) усунено підтягування старого випуску за порожнього поля на GitHub (vindNieuwsteGithubRelease та haalLaatsteGithubReleaseInfo паралельно запитують /releases?per_page=30 і /releases/latest та математично обирають випуск із найбільшим номером версії YYYYMMDD-HHMMSS, а в site-001-uitgave.yml увімкнено --latest і оновлено ROOT_BASIS_VERSIE до фактично встановленої на сервері 20261128-213511 @ 742aa3bebc31fa8ef798f977f08a3dbdd77f5e07); 2) додано попередній показ визначеної останньої версії на GitHub ще до натискання «Завантажити» (POST /api/owner/uitrol/github/laatste, плашка .ut-gh-laatste-preview у Upload.tsx і GithubInstellingen.tsx з розміром, датою та порівнянням зі встановленою версією); 3) інтегровано завантаження з GitHub у спільний крок 3 («Завантаження») покрокового майстра Upload.tsx та UitrolAchtergrondBand.tsx зі шкалою поступу % і МБ / МБ, живим таймером [data-ut-upload-timer], швидкістю МБ/с, кнопкою «Скасувати завантаження» (POST /api/owner/uitrol/github/annuleren) і кнопкою «Продовжити з місця зупинки» (HTTP Range: bytes=${bestaandeBytes}- по збереженому .deel-файлу з попереднім хешуванням sha256BestandDeel); 4) збережено архів останньої завантаженої на сервер версії (включно з VOORCONTROLE_MISLUKT / BASIS_VEROUDERD) і створено дві чітко розрізнені кнопки з відступом .ut-hervat-keuze-rij («Спробувати знову з завантаженим архівом <versie> (без завантаження)» і «Обрати новий пакет»; сторож site-001-snelheid 43/43, uitrol-hervatten 44/44).",
+    "nl": "De GitHub-uitrolstroom verbeterd op aanwijzing van de eigenaar boven op de live geinstalleerde serverbasis 20261128-213511 @ 742aa3bebc31fa8ef798f977f08a3dbdd77f5e07 (backend/uitrol-github-ontvangen.ts, backend/uitrol-goedkeuring.ts, shared/uitrol-hervatten.ts, src/platform/uitrol-achtergrond-beheer.ts, src/platform/UitrolAchtergrondBand.tsx, src/uitrol/Upload.tsx, src/uitrol/upload.css, src/uitrol/GithubInstellingen.tsx, src/uitrol/geschiedenis-tijdlijn.ts, src/uitrol/Geschiedenis.tsx, src/BeheerUitrolWeergave.tsx, .github/workflows/site-001-uitgave.yml, tests/eenheid/uitrol-hervatten.test.ts, tests/eenheid/uitrol-telegram-en-github-ontvangen-20261115.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p31-uitrol-github-stroom-voor.webp, docs/site-001/schermafdrukken/p31-uitrol-github-stroom-na.webp): 1) bepaling van de nieuwste GitHub-versie via /releases?per_page=30 en hoogste YYYYMMDD-HHMMSS hersteld en ROOT_BASIS_VERSIE bijgewerkt naar de live geinstalleerde 20261128-213511 @ 742aa3bebc31fa8ef798f977f08a3dbdd77f5e07; 2) voorvertoning van de vastgestelde nieuwste versie voor het downloaden (POST /api/owner/uitrol/github/laatste, .ut-gh-laatste-preview) toegevoegd; 3) GitHub-download gekoppeld aan de gedeelde stap 3 met voortgangsbalk %, live tijdklok, MB/s, annuleren en hervatten vanaf het stoppunt via HTTP Range op .deel; 4) twee gescheiden knoppen met tussenruimte (.ut-hervat-keuze-rij) toegevoegd voor opnieuw proberen met het laatst op de server geladen archief en het kiezen van een nieuw pakket (bewaker site-001-snelheid 43/43, uitrol-hervatten 44/44)."
+  },
+  "waarom": {
+    "uk": "Власник встановив на сервер випуск 20261128-213511 (742aa3bebc31fa8ef798f977f08a3dbdd77f5e07) і доручив виправити визначення останньої версії з GitHub за порожнього поля, показувати визначену останню версію до натискання кнопки завантаження, об’єднати завантаження з GitHub зі спільною шкалою поступу, живим таймером, скасуванням та продовженням з місця зупинки, додати дві окремі кнопки з відступом для повторної спроби з останнім завантаженим архівом без повторного завантаження та вибору нового пакета і зібрати випуск безпосередньо на актуальній встановленій основі сервера 20261128-213511.",
+    "nl": "De eigenaar installeerde uitgave 20261128-213511 (742aa3bebc31fa8ef798f977f08a3dbdd77f5e07) op de server en gaf opdracht om de bepaling van de nieuwste GitHub-versie bij een leeg veld te herstellen met voorvertoning voor het downloaden, een gedeelde voortgangsbalk met tijdklok, annuleren en hervatten vanaf het stoppunt en twee gescheiden knoppen met tussenruimte voor opnieuw proberen met het laatst geladen archief en het kiezen van een nieuw pakket, gebouwd boven op de actuele serverbasis 20261128-213511."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "742aa3bebc31fa8ef798f977f08a3dbdd77f5e07",
+    "797458485998c2bc5acf58aa85369d15fe190f82",
+    "6aa65ef7203ca6c373712abbc85f4124fd337bf5"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

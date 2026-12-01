@@ -23,7 +23,7 @@ export type OrchRouteDeps = {
   audit?: (e: Eigenaar, action: string, result: 'success' | 'denied' | 'failure', details: Record<string, unknown>) => Promise<void>;
 };
 const lichaam = (b: unknown) => (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
-const DIENSTEN = ['mcp', 'admin'] as const;
+const DIENSTEN = ['mcp', 'admin', 'ai'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function orchRoutes(deps: OrchRouteDeps): Record<string, RouterMiddleware[]> {
