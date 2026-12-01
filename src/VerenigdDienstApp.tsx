@@ -8,7 +8,7 @@ import {uitnodigingsLink,type DelenPost} from './delen/useDelen'; // IDENTITEIT-
 import {LINK_GEMAAKT,PER_ADRES_GELUKT} from './delen/delen-logica'; // IDENTITEIT-014 (herstel): dezelfde eerlijke teksten als in de hub
 import {type DeelWerkruimte} from '../shared/werkruimte-rechten';
 import {setAccountClaim} from './account-claim';
-import {ArchiveRestore,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck} from 'lucide-react';
+import {ArchiveRestore,ArrowLeft,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck} from 'lucide-react';
 import {useVlag} from './functievlag-lezen';
 import './verenigd-dienst-inhoud.css';
 import type {SettingsShareInput,SettingsWidgetInput} from './InstellingencentrumWeergave';
@@ -976,14 +976,22 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     if(service==='identity'&&tab==='domeinen'&&domeinVlag)return <EigenDomeinenDns lang={lang} tabContext={tabContext()} sourceOrigin={sourceOrigin} vlagAan={domeinVlag}/>;
     if(service==='identity'&&tab==='netwerken'){
       return (
-        <SocialOverzicht
-          key={user.id+':'+techRuimte}
-          lang={lang}
-          vlagAan={socialVlag}
-          tabContext={tabContext()}
-          sourceOrigin={sourceOrigin}
-          onNavigate={(doelDienst,doelTab)=>navigate(doelDienst as TargetService,doelTab,false)}
-        />
+        <div className='ia-account'>
+          <div className='ia-terug-balk'>
+            <button type='button' className='ia-buur-knop' onClick={()=>navigate('identity','account')} data-terug-naar-instellingen='1'>
+              <ArrowLeft aria-hidden='true'/>
+              <span>{tr('До налаштувань облікового запису','Terug naar accountinstellingen')}</span>
+            </button>
+          </div>
+          <SocialOverzicht
+            key={user.id+':'+techRuimte}
+            lang={lang}
+            vlagAan={socialVlag}
+            tabContext={tabContext()}
+            sourceOrigin={sourceOrigin}
+            onNavigate={(doelDienst,doelTab)=>navigate(doelDienst as TargetService,doelTab,false)}
+          />
+        </div>
       );
     }
     if(service==='identity')return <SettingsCenterView tab={tab} lang={lang} theme={theme} plumEnabled={Boolean(user?.role==='owner'||user?.entitlements?.includes('plum-theme'))} user={user} activeWorkspaces={activeWorkspaces} archivedWorkspaces={archivedWorkspaces} menuPreferences={menuPreferences} securitySessions={securitySessions} securityLoading={securityLoading} busy={busy} onNavigate={next=>navigate('identity',next)} onSaveMenuPreferences={saveMenuPreferences} onLanguage={changeLanguage} onTheme={setTheme} onAddWidget={addSettingsWidget} onShareEmail={shareSettingsEmail} onCreateShareLink={createSettingsShareLink} deelWerkruimtes={deelWerkruimtes} lidWerkruimtes={/* IDENTITEIT-015: спільні простори, де людина лише учасник/глядач — щоб «Вийти з простору» було досяжне й тут */workspaces.filter(w=>w.shared&&!deelWerkruimtes.some(d=>d.id===w.id)).map(w=>({id:w.id,name:w.name,rol:w.workspaceRole==='member'?'member' as const:'viewer' as const}))} delenPost={delenPost} onDelenMelding={pr=>say(pr[0],pr[1])} hubOrigin={hubOrigin()} onDeleteSelf={(email: string, codewoord?: string)=>void deleteSelf(email, codewoord)} onRestoreWorkspace={id=>void restoreWorkspace(id)} onRefreshSessions={()=>void loadSessions()} onRevokeSession={item=>void revokeSession(item)} onRevokeAll={()=>void revokeAll()} onFoto={changeProfilePhoto} onFotoLink={fotoVanLink}/>;

@@ -11,10 +11,10 @@
     "model": "Gemini 3.1 Pro (high)",
     "repo": "Tarasevych/hub",
     "tak": "feature/agenten-001-20261201-141400",
-    "basisCommit": "3ff864c4d1f13228e1174e6c2adb3de201b3f653",
-    "basisVersie": "20261201-184603",
-    "geinstalleerdeBasis": "3ff864c4d1f13228e1174e6c2adb3de201b3f653",
-    "geinstalleerdeVersie": "20261201-184603",
+    "basisCommit": "5ccf5a82ea85c5a80af0961a78eb742e33644988",
+    "basisVersie": "20261201-210905",
+    "geinstalleerdeBasis": "5ccf5a82ea85c5a80af0961a78eb742e33644988",
+    "geinstalleerdeVersie": "20261201-210905",
     "regelsVersie": "1.8.0",
     "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
   },
@@ -52,8 +52,12 @@
       "resultaat": "Підтверджено автоматичними вимірами в оглядачі Chrome: 0 числових плашок у панелі якорів, 0 обрізаних назв розділів у обох мовах, 0 пікселів переповнення та 17/17 пройдених перевірок у scripts/lokaal-e2e/agenten-systeem-ui.mjs."
     },
     {
-      "stap": "9) За дорученням власника звірено живу встановлену на сайті версію (20261201-184603 @ 3ff864c4d1f13228e1174e6c2adb3de201b3f653), без жодної втрати об’єднано її у робочу гілку через git merge --no-ff (зі 100% збереженням IDENTITEIT-016 та GITHUB-001), перенумеровано міграції на 0349–0350 і перебудовано спільний каталог пошуку інтерфейсу (2601 елемент).",
-      "resultaat": "Усі суміжні перевірки IDENTITEIT-016, GITHUB-001, account-wissen-20261026 (30/30) та AGENTEN-001 проходять на 100% з 0 червоних прапорців."
+      "stap": "9) Звірено встановлену на сайті версію 20261201-184603 @ 3ff864c4d1f13228e1174e6c2adb3de201b3f653, злито її без втрат у робочу гілку через git merge --no-ff (зі 100% збереженням IDENTITEIT-016 та GITHUB-001) та перенумеровано міграції на 0349–0350.",
+      "resultaat": "Усі суміжні перевірки IDENTITEIT-016, GITHUB-001, account-wissen-20261026 (30/30) та AGENTEN-001 пройшли на 100%."
+    },
+    {
+      "stap": "10) За повторним дорученням власника перевірено живий стан сайту (/api/version: 20261201-210905 @ 5ccf5a82ea85c5a80af0961a78eb742e33644988 — встановлено новий паралельний випуск IDENTITEIT-016 без AGENTEN-001), злито нову живу основу 5ccf5a82ea85 у робочу гілку через git merge --no-ff і перебудовано спільний каталог пошуку інтерфейсу для оприлюднення оновленого випуску поверх 20261201-210905.",
+      "resultaat": "На 100% збережено візуальне вирівнювання id.tarasevych.com із 20261201-210905, інтеграцію GITHUB-001 та центральну систему агентів AGENTEN-001 із 0 червоних прапорців."
     }
   ],
   "keuzes": [
@@ -78,8 +82,8 @@
       "reden": "Забезпечує повну візуальну та поведінкову єдність із рештою піддоменів Mijn Ruimte («Положення якорів · Розташуйте як зручно» на 4 краї екрана, компактний вигляд та мобільна липка підсмуга) і зберігає зворотну сумісність зі спадковою AgentenPagina при вимкненому прапорці."
     },
     {
-      "besluit": "Побудувати випуск безпосередньо поверх живої встановленої на сайті версії 20261201-184603 @ 3ff864c4d1f13228e1174e6c2adb3de201b3f653 через злиття без стискання історії (git merge --no-ff) і оприлюднити чистий зріз пакунка без змін у deploy/ чи .github/workflows/.",
-      "reden": "Унеможливлює перезаписування вже встановлених на робочому сервері оновлень IDENTITEIT-016 та GITHUB-001, усуває колізію номера міграції 0348 і дає 0 червоних прапорців при передперевірці."
+      "besluit": "Побудувати випуск безпосередньо поверх поточної живої встановленої на сайті версії 20261201-210905 @ 5ccf5a82ea85c5a80af0961a78eb742e33644988 через злиття без стискання історії (git merge --no-ff) і оприлюднити чистий зріз пакунка без змін у deploy/ чи .github/workflows/.",
+      "reden": "Унеможливлює перезаписування вже встановлених на робочому сервері оновлень IDENTITEIT-016 (20261201-210905) та GITHUB-001 (20261201-184603), усуває колізію номера міграції 0348 і дає 0 червоних прапорців при передперевірці."
     }
   ],
   "wijzigingen": [
@@ -286,7 +290,7 @@
     {
       "soort": "gewijzigd",
       "pad": "shared/zoek-ui-knoppen.generated.ts",
-      "omschrijving": "Автоматично перебудований спільний каталог пошуку елементів інтерфейсу (2601 елемент зі збереженням IDENTITEIT-016 та GITHUB-001)."
+      "omschrijving": "Автоматично перебудований спільний каталог пошуку елементів інтерфейсу (2598 елементів зі збереженням IDENTITEIT-016 та GITHUB-001)."
     },
     {
       "soort": "toegevoegd",
@@ -372,7 +376,7 @@
     },
     {
       "opdracht": "NODE_OPTIONS=--max-old-space-size=6144 npm run build",
-      "resultaat": "Усі передскладальні сторожі (kaart-controle, stap-op-register-controle, meldingen-register-controle, plaatsing-controle, hulp-vraagtekens-controle, zoek-ui-catalogus 2601 елемент, l002-audit, mail-slimme-inbox-audit, kleur-contrast-controle, klant-servergrens-controle), vite build, tech-bundels-controle, розширення CRX3 0.9.7 та build:server завершилися з кодом 0."
+      "resultaat": "Усі передскладальні сторожі (kaart-controle, stap-op-register-controle, meldingen-register-controle, plaatsing-controle, hulp-vraagtekens-controle, zoek-ui-catalogus 2598 елементів, l002-audit, mail-slimme-inbox-audit, kleur-contrast-controle, klant-servergrens-controle), vite build, tech-bundels-controle, розширення CRX3 0.9.7 та build:server завершилися з кодом 0."
     },
     {
       "opdracht": "node scripts/vaardigheden/valideer.mjs && node scripts/meldingen-register-controle.mjs",
@@ -387,8 +391,8 @@
       "resultaat": "17/17 оглядачевих перевірок пройдено з кодом 0: поведінка вимкненого прапорця (404), центральна система на ai.tarasevych.com/agenten (14 агентів) і mcp.tarasevych.com/agenten без саморобних смуг кнопок, відкриття вікна «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно» і перемикання країв (Ліворуч / Праворуч), повні назви всіх розділів у .mq-anker-rail без числових номерів і без обрізання трикрапкою українською та нідерландською мовами (nummers=0, afgekapt=[]), усі 15 розділів досьє агента claude в панелі якорів, 0 пікселів переповнення на 390x844 і 1440x900 у світлій та темній темах і 0 помилок консолі."
     },
     {
-      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 3ff864c4d1f13228e1174e6c2adb3de201b3f653 && node scripts/orch.mjs versheid --taak AGENTEN-001 --fase overdracht",
-      "resultaat": "Усі перевірки координації ORCH, непорушності живої основи 20261201-184603 @ 3ff864c4d1f1 та свіжості бази зелені (код 0)."
+      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 5ccf5a82ea85c5a80af0961a78eb742e33644988 && node scripts/orch.mjs versheid --taak AGENTEN-001 --fase overdracht",
+      "resultaat": "Усі перевірки координації ORCH, непорушності живої основи 20261201-210905 @ 5ccf5a82ea85 та свіжості бази зелені (код 0)."
     }
   ],
   "bronnen": [

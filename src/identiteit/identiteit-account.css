@@ -23,11 +23,9 @@
   justify-content: space-between;
   gap: var(--ruimte-3);
   padding: var(--ruimte-4) var(--ruimte-5);
-  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line));
-  border-radius: var(--straal-xl);
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
-    var(--ruimte-oppervlak, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--panel);
   box-shadow: var(--ruimte-schaduw, var(--schaduw-1));
 }
 
@@ -39,45 +37,9 @@
   flex: 1 1 280px;
 }
 
-.ia-kop-avatar {
-  display: grid;
-  place-items: center;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: border-color var(--ruimte-beweging, 180ms ease), transform var(--ruimte-beweging, 180ms ease);
-}
-
-.ia-kop-avatar:hover {
-  border-color: var(--accent);
-}
-
-.ia-kop-avatar:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.ia-kop-avatar img {
-  display: block;
-  width: 46px;
-  height: 46px;
-  object-fit: cover;
-  object-position: center;
-}
-
 .ia-kop-tekst {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -85,16 +47,18 @@
   display: flex;
   align-items: center;
   gap: var(--ruimte-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .ia-kop-titelrij h1 {
   margin: 0;
+  min-width: 0;
   font-family: inherit;
-  font-size: clamp(1.18rem, 2vw, 1.4rem);
+  font-size: clamp(1.2rem, 2vw, 1.42rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.22;
   color: var(--text);
 }
 
@@ -109,8 +73,8 @@
 
 .ia-zoek-wikkel {
   position: relative;
-  flex: 0 1 300px;
-  min-width: min(240px, 100%);
+  flex: 0 1 320px;
+  min-width: min(250px, 100%);
 }
 
 .ia-zoek-veld {
@@ -121,12 +85,13 @@
   padding: 0 10px 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--straal-m);
-  background: var(--panel);
-  transition: border-color var(--ruimte-beweging, 180ms ease), box-shadow var(--ruimte-beweging, 180ms ease);
+  background: var(--surface);
+  transition: border-color var(--ruimte-beweging, 180ms ease), background-color var(--ruimte-beweging, 180ms ease), box-shadow var(--ruimte-beweging, 180ms ease);
 }
 
 .ia-zoek-veld:focus-within {
   border-color: var(--accent);
+  background: var(--panel);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
@@ -150,6 +115,13 @@
   font-size: var(--tekst-klein);
 }
 
+.ia-zoek-veld input[type='search']::-webkit-search-cancel-button,
+.ia-zoek-veld input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .ia-zoek-veld input::placeholder {
   color: var(--muted);
 }
@@ -163,13 +135,13 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--surface2);
   color: var(--muted);
   cursor: pointer;
 }
 
 .ia-zoek-wis:hover {
-  background: var(--surface2);
+  background: var(--line);
   color: var(--text);
 }
 
@@ -187,11 +159,12 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  left: 0;
+  left: auto;
+  width: min(500px, calc(100vw - 32px));
   z-index: 30;
   display: grid;
   gap: 4px;
-  max-height: 320px;
+  max-height: 340px;
   padding: 6px;
   overflow-y: auto;
   border: 1px solid var(--line);
@@ -206,7 +179,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 11px;
   border: 1px solid transparent;
   border-radius: var(--straal-m);
   background: transparent;
@@ -230,8 +203,8 @@
 .ia-zoek-optie-icoon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--straal-s);
   background: var(--accent-soft);
   color: var(--accent);
@@ -255,14 +228,16 @@
 
 .ia-zoek-optie-tekst small {
   font-size: var(--tekst-mini);
+  line-height: 1.35;
   color: var(--muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ia-zoek-optie-groep {
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
@@ -278,28 +253,35 @@
   text-align: center;
 }
 
-/* --- Дворівнева компактна навігація (3 групи + розділи групи) ------------------- */
+/* --- Цілісна дворівнева навігація (3 тематичні групи + вкладки групи) ---------- */
 
 .ia-nav {
   display: grid;
-  gap: var(--ruimte-3);
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--panel);
+  box-shadow: var(--ruimte-schaduw, var(--schaduw-1));
+  overflow: hidden;
 }
 
 .ia-groepen {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ruimte-2);
+  padding: var(--ruimte-2);
+  background: color-mix(in srgb, var(--surface) 50%, var(--panel));
 }
 
 .ia-groep-knop {
   display: flex;
-  align-items: center;
-  gap: var(--ruimte-3);
+  align-items: flex-start;
+  gap: 11px;
   min-height: 58px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--straal-l);
-  background: var(--panel);
+  padding: 11px 13px;
+  border: 1px solid transparent;
+  border-radius: var(--straal-m);
+  background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -311,14 +293,14 @@
 }
 
 .ia-groep-knop:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--surface) 60%, var(--panel));
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 80%, var(--surface));
 }
 
 .ia-groep-knop.is-actief {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
-  box-shadow: 0 2px 10px -4px var(--shadow);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: var(--panel);
+  box-shadow: var(--schaduw-1);
 }
 
 .ia-groep-knop:focus-visible {
@@ -332,8 +314,9 @@
   flex: 0 0 36px;
   width: 36px;
   height: 36px;
+  margin-top: 1px;
   border-radius: var(--straal-s);
-  background: var(--surface);
+  background: var(--surface2);
   color: var(--muted);
   transition: background-color var(--ruimte-beweging, 180ms ease), color var(--ruimte-beweging, 180ms ease);
 }
@@ -355,7 +338,7 @@
 }
 
 .ia-groep-tekst strong {
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 750;
   line-height: 1.25;
   color: var(--text);
@@ -365,10 +348,6 @@
   font-size: var(--tekst-mini);
   line-height: 1.35;
   color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .ia-onderdelen {
@@ -376,18 +355,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--straal-l);
-  background: color-mix(in srgb, var(--surface) 65%, var(--panel));
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
 }
 
 .ia-onderdeel-pil {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--tik-hoogte, 40px);
-  padding: 6px 14px;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 13px;
   border: 1px solid transparent;
   border-radius: var(--straal-m);
   background: transparent;
@@ -405,15 +383,14 @@
 
 .ia-onderdeel-pil:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  background: var(--surface);
 }
 
 .ia-onderdeel-pil.is-actief {
   border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-  background: var(--panel);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   color: var(--text);
   font-weight: 750;
-  box-shadow: var(--schaduw-1);
 }
 
 .ia-onderdeel-pil.is-actief svg {
@@ -431,7 +408,7 @@
   height: 16px;
 }
 
-/* --- Робоча панель активного розділу ------------------------------------------- */
+/* --- Робоча панель активного розділу та єдина вісь ширини ---------------------- */
 
 .ia-sectie {
   scroll-margin-top: 24px;
@@ -439,7 +416,7 @@
   gap: var(--ruimte-4);
   padding: var(--ruimte-5);
   border: 1px solid var(--line);
-  border-radius: var(--straal-xl);
+  border-radius: var(--straal-l);
   background: var(--panel);
   box-shadow: var(--ruimte-schaduw, var(--schaduw-1));
 }
@@ -479,13 +456,15 @@
   display: flex;
   align-items: center;
   gap: var(--ruimte-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
-.ia-sectie-titelrij h2 {
+.ia-account .ia-sectie .ia-sectie-titelrij h2 {
   margin: 0;
+  min-width: 0;
   font-family: inherit;
-  font-size: 1.15rem;
+  font-size: 1.24rem;
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -509,7 +488,7 @@
   color: var(--text);
 }
 
-/* Внутрішнє наповнення розділу без зайвих зовнішніх полів і дублювання карток */
+/* Внутрішнє наповнення розділу: єдина 100% вісь, чітка ієрархія підзаголовків і без подвійних ліній */
 .ia-inhoud {
   min-width: 0;
 }
@@ -522,14 +501,242 @@
   gap: var(--ruimte-4);
 }
 
+.ia-inhoud .access-plane,
+.ia-inhoud .amv,
+.ia-inhoud .ia-methoden-stapel {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+}
+
+.ia-inhoud .ia-methoden-stapel {
+  display: grid;
+  gap: var(--ruimte-4);
+}
+
+.ia-inhoud .ia-methoden-stapel > [data-telegram-sectie],
+.ia-inhoud .ia-methoden-stapel > [data-apparaat-sectie] {
+  margin: 0;
+  padding: var(--ruimte-4);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--panel);
+}
+
+.ia-inhoud .access-plane > .access-plane-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ia-account .ia-sectie .ia-inhoud :is(h2, h3) {
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ia-account .ia-inhoud :is(.access-plane-switch, .zijbalk-schakel) small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ia-account .ia-inhoud .settings-account article > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ia-account .ia-inhoud .settings-account article > div small {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 /* Зменшення кількості вкладених рамок всередині панелі розділу */
 .ia-inhoud .settings-account > section:not(.settings-danger),
 .ia-inhoud .settings-sharing > .settings-delen-blok {
   padding: var(--ruimte-4);
-  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: var(--straal-l);
+  background: color-mix(in srgb, var(--surface) 40%, var(--panel));
+  box-shadow: none;
+}
+
+/* Спадне меню облікового запису (2 затверджені режими v3: Орбіта та Секційна картка) */
+.am3-instellingen-kaart {
+  display: grid;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-4);
+  border: 1px solid var(--line);
   border-radius: var(--straal-l);
   background: color-mix(in srgb, var(--surface) 45%, var(--panel));
-  box-shadow: none;
+}
+
+.am3-instellingen-kop {
+  display: grid;
+  gap: 3px;
+}
+
+.am3-instellingen-kop strong {
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: var(--text);
+}
+
+.am3-instellingen-kop small {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.am3-instellingen-keuzes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.am3-keuze-kaart {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 13px 15px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--ruimte-beweging, 180ms ease), background-color var(--ruimte-beweging, 180ms ease), box-shadow var(--ruimte-beweging, 180ms ease);
+}
+
+.am3-keuze-kaart:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.am3-keuze-kaart.is-actief {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.am3-keuze-kaart strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.am3-keuze-kaart small {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.am3-instellingen-schaal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.am3-schaal-knop {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Огляд робочого контуру (ProfielRuimteKaart) */
+.ia-ruimte-overzicht {
+  display: grid;
+  gap: var(--ruimte-4);
+}
+
+.ia-ruimte-noot {
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.ia-ruimte-schakelaar {
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: color-mix(in srgb, var(--surface) 45%, var(--panel));
+}
+
+.ia-ruimte-kenmerken {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ruimte-3);
+}
+
+.ia-ruimte-tegel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--surface);
+}
+
+.ia-ruimte-tegel-icoon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--straal-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ia-ruimte-tegel-icoon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ia-ruimte-tegel > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ia-ruimte-tegel strong {
+  font-size: 0.92rem;
+}
+
+.ia-ruimte-tegel small {
+  font-size: 0.83rem;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Смуга повернення зі сторінки соціальних мереж */
+.ia-terug-balk {
+  display: flex;
+  align-items: center;
 }
 
 /* Компактна двоколонкова сітка для коротких полів форми блоку та спільного доступу */
@@ -562,8 +769,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 6px 13px;
   border: 1px solid var(--line);
   border-radius: var(--straal-m);
   background: var(--surface);
@@ -907,12 +1114,25 @@
 /* --- Адаптивність за контейнером та медіазапитами наприкінці ------------------- */
 
 @container ia-account (max-width: 720px) {
-  .ia-groepen {
+  .ia-groep-knop {
+    align-items: center;
+    padding: 9px 11px;
+    min-height: 48px;
+  }
+
+  .ia-groep-tekst small {
+    display: none;
+  }
+
+  .ia-veld-raster,
+  .am3-instellingen-keuzes,
+  .ia-ruimte-kenmerken,
+  .ia-inhoud .settings-overdracht-rij {
     grid-template-columns: 1fr;
   }
 
-  .ia-veld-raster {
-    grid-template-columns: 1fr;
+  .ia-inhoud .settings-overdracht-rij > small {
+    grid-column: 1;
   }
 }
 
@@ -941,11 +1161,11 @@
     scroll-behavior: auto;
   }
 
-  .ia-kop-avatar,
   .ia-zoek-veld,
   .ia-groep-knop,
   .ia-groep-icoon,
   .ia-onderdeel-pil,
+  .am3-keuze-kaart,
   .ia-buur-knop,
   .ia-snel-beveiliging {
     transition: none;
@@ -967,24 +1187,34 @@
     flex: 1 1 100%;
   }
 
+  .ia-zoek-lijst {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
   .ia-groepen {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
+    padding: 5px;
   }
 
   .ia-groep-knop {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
     min-height: var(--tik-hoogte, 44px);
-    padding: 8px 10px;
+    padding: 8px 6px;
     border-radius: var(--straal-m);
+    text-align: center;
   }
 
   .ia-groep-icoon {
     flex-basis: 28px;
     width: 28px;
     height: 28px;
+    margin-top: 0;
   }
 
   .ia-groep-icoon svg {
@@ -994,6 +1224,7 @@
 
   .ia-groep-tekst strong {
     font-size: var(--tekst-mini);
+    line-height: 1.2;
   }
 
   .ia-groep-tekst small {
@@ -1003,8 +1234,11 @@
   .ia-onderdelen {
     flex-wrap: nowrap;
     overflow-x: auto;
+    padding: 6px 10px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
   }
 
   .ia-onderdelen::-webkit-scrollbar {
@@ -1022,7 +1256,17 @@
     border-radius: var(--straal-l);
   }
 
-  .ia-veld-raster {
+  .ia-account .ia-sectie .ia-sectie-titelrij h2 {
+    font-size: 1.14rem;
+  }
+
+  .ia-account .ia-sectie .ia-inhoud :is(h2, h3) {
+    font-size: 0.94rem;
+  }
+
+  .ia-veld-raster,
+  .am3-instellingen-keuzes,
+  .ia-ruimte-kenmerken {
     grid-template-columns: 1fr;
   }
 
@@ -1033,6 +1277,29 @@
 }
 
 @media (max-width: 640px) {
+  .ia-sectie-voet {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ia-buur-nav {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ia-buur-knop {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: var(--tik-hoogte, 44px);
+  }
+
+  .ia-snel-beveiliging {
+    width: 100%;
+    justify-content: center;
+    min-height: var(--tik-hoogte, 44px);
+  }
+
   .ia-dialoog-achtergrond {
     padding: var(--ruimte-3);
     padding-top: max(var(--ruimte-3), calc(66px + env(safe-area-inset-top, 0px)));
