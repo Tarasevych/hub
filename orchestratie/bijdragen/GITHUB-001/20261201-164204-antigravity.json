@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "GITHUB-001/20261201-164204-antigravity",
+  "taakId": "GITHUB-001",
+  "tijd": "2026-12-01T16:42:04.261Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено повну інтеграцію робочого простору GitHub у Моєму просторі (міграція 0348, 37 маршрутів простору й 2 маршрути нагляду, 12 двомовних інструментів ШІ, 7-рівнева матриця прав, /samenvoegingen, Projects v2, мости Пошти/Календаря/Пристроїв/Сповіщень/MCP, навичка github-workspace-engineer та 23/23 інтеграційних і 8 оглядачевих випробувань)",
+    "nl": "Volledige integratie van de GitHub-werkruimte in Mijn Ruimte afgerond (migratie 0348, 37 werkruimteroutes en 2 beheerroutes, 12 tweetalige AI-hulpmiddelen, 7-laagse rechtenmatrix, /samenvoegingen, Projects v2, bruggen voor Mail/Agenda/Apparaten/Meldingen/MCP, vaardigheid github-workspace-engineer en alle integratie- en browserproeven)"
+  },
+  "waarom": {
+    "uk": "Створення єдиного повноцінного робочого простору розробки, керування проєктами та безпечної взаємодії ШІ без втрати жодної попередньої можливості",
+    "nl": "Vorming van één volwaardige ontwikkel- en beheerwerkruimte met veilige AI-samenwerking zonder verlies van eerdere mogelijkheden"
+  },
+  "bouwtVoortOp": [
+    "GITHUB-001/20261201-141005-antigravity"
+  ],
+  "tak": "feature/github-001-20261201-135000",
+  "pr": null,
+  "commits": [
+    "b8ee17715480cbc6b5e4a27b09cb40e68cabdd84"
+  ],
+  "onderwerpen": [
+    "github-werkruimte",
+    "vertaling-en-integraties"
+  ]
+}

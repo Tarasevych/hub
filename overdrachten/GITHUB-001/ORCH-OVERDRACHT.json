@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "taakId": "GITHUB-001",
+  "agent": "antigravity",
+  "agentPlatform": "Google Antigravity",
+  "model": {
+    "id": "Gemini 3.1 Pro (high)",
+    "versie": "3.1",
+    "bron": "omgeving"
+  },
+  "basisCommit": "e1232a8cca168637ba0fcdc7fde5084d47995564",
+  "basisVersie": "20261201-101212",
+  "installatie": {
+    "versie": "20261201-101212",
+    "commit": "372fc78653c27925c94b78115039a407fe919de1",
+    "bron": "geverifieerd_productie_api"
+  },
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+  "tak": "feature/github-001-20261201-135000",
+  "kanaal": "github_pr",
+  "zonderGit": null,
+  "commits": [
+    "b8ee17715480cbc6b5e4a27b09cb40e68cabdd84"
+  ],
+  "bestanden": {
+    "gewijzigd": [
+      "backend/ai-werkruimte.ts",
+      "backend/github-platform.ts",
+      "backend/github-werkruimte.ts",
+      "backend/index.ts",
+      "backend/ruimte-bord-github.ts",
+      "backend/site-aanroep.ts",
+      "backend/site-hulpmiddelen.ts",
+      "migrations/rechten.sql",
+      "orchestratie/onderwerpen/vertaling-en-integraties.json",
+      "scripts/vaardigheden/catalogus.json",
+      "shared/ai-toegang.ts",
+      "shared/beheer-journaal.ts",
+      "shared/connector-v2/catalogus.ts",
+      "shared/github-koppeling.ts",
+      "shared/github-werkruimte.ts",
+      "shared/vlaggen.ts",
+      "shared/zoek-ui-knoppen.generated.ts",
+      "src/GitHubWeergave.tsx",
+      "src/github-weergave.css",
+      "src/github/ActiesEnUitgavenPaneel.tsx",
+      "src/github/CodeEnBewerkerPaneel.tsx",
+      "src/github/ZakenEnSamenvoegingenPaneel.tsx",
+      "src/github/github-client.tsx",
+      "src/integraties/Integraties.tsx",
+      "tests/eenheid/tech-ruimte-pagina-20261020.test.ts"
+    ],
+    "toegevoegd": [
+      ".agents/skills/github-workspace-engineer/SKILL.md",
+      "backend/github-bruggen.ts",
+      "backend/github-werkruimte-uitbreiding.ts",
+      "migrations/0348_github_werkruimte_volledig.sql",
+      "orchestratie/bijdragen/GITHUB-001/20261201-141005-antigravity.json",
+      "orchestratie/bijdragen/GITHUB-001/20261201-164204-antigravity.json",
+      "orchestratie/onderwerpen/github-werkruimte.json",
+      "orchestratie/ontwikkelarchieven/GITHUB-001.json",
+      "orchestratie/taken/GITHUB-001.json",
+      "overdrachten/GITHUB-001/ORCH-OVERDRACHT.json",
+      "src/github/GithubAiEnBruggenPaneel.tsx",
+      "src/integraties/GithubBeheerPaneel.tsx",
+      "tests/eenheid/github-001-integratie-werkruimte.test.ts",
+      "tests/visueel/github-001-controle.mjs",
+      "tests/visueel/github-001-werkruimte.html",
+      "tests/visueel/github-001-werkruimte.tsx"
+    ],
+    "verwijderd": []
+  },
+  "samenvatting": {
+    "uk": "GITHUB-001: перетворення github.tarasevych.com/samenvoegingen та всього функціоналу GitHub у Моєму просторі на повноцінний інтегрований робочий простір розробки, керування програмними проєктами та взаємодії ШІ (міграція 0348 з RLS, профілі просторів, 7-рівнева матриця прав, живий огляд, рядкові коментарі та автозлиття у /samenvoegingen, дошки й таблиці GitHub Projects v2, 12 двомовних інструментів ШІ, мости Пошти/Календаря/Пристроїв/Сповіщень/MCP, панель нагляду адміністратора та навичка github-workspace-engineer).",
+    "nl": "GITHUB-001: uitbouw van github.tarasevych.com/samenvoegingen en alle GitHub-onderdelen in Mijn Ruimte tot een volwaardige geïntegreerde ontwikkel- en beheerwerkruimte met AI-samenwerking (migratie 0348 met RLS, ruimteprofielen, 7-laagse rechtenmatrix, live overzicht, regelopmerkingen en automatisch samenvoegen in /samenvoegingen, borden en tabellen voor GitHub Projects v2, 12 tweetalige AI-hulpmiddelen, bruggen voor Mail/Agenda/Apparaten/Meldingen/MCP, beheerderspaneel en vaardigheid github-workspace-engineer)."
+  },
+  "tests": {
+    "geslaagd": 409,
+    "mislukt": 0,
+    "falend": [],
+    "uitleg": {
+      "uk": "Пройдено 100% перевірок: github-001-integratie-werkruimte (23/23 із PostgreSQL 16), github-oauth-20261020 (48/48), github-platform, github-koppelkaart, ruimte-bord-github, github-volledige-werkruimte, github-011-oauth-sleutelkluis, github-012-mobiele-weergave, klassiek-004a/004b/004c, zoek-ui-tabblad (46/46), tech-ruimte-pagina (56/56), ai-werkruimte (43/43), migraties-terugdraaibaar (57/57), vlaggen (54/54), consol-m5b-vlaggen (9/9), npm run typecheck:server, npm run build (код 0) та оглядачева перевірка у справжньому безголовому Google Chrome на 8 профілях (1440×900 та 390×844 CPU 4x, uk/nl, світла/темна теми, 0 переповнення й 0 помилок).",
+      "nl": "Alle controles geslaagd: github-001-integratie-werkruimte (23/23 met PostgreSQL 16), github-oauth-20261020 (48/48), alle overige GitHub-suites, zoek-ui-tabblad (46/46), tech-ruimte-pagina (56/56), ai-werkruimte (43/43), migraties-terugdraaibaar (57/57), vlaggen (54/54), consol-m5b-vlaggen (9/9), npm run typecheck:server, npm run build (code 0) en browsercontrole in echte headless Google Chrome op 8 profielen (1440×900 en 390×844 CPU 4x, uk/nl, licht/donker, 0 overloop en 0 uitvoerfouten)."
+    }
+  },
+  "nietGedaan": {
+    "uk": "Свідомо не змінювалися захищені гілки (voornaamst, integratie, release/*), правила проєкту (AGENTS.md, beleid.json, regels.lock.json) та робочий сервер <VM-IP>; прапорець функції github-werkruimte-volledig залишено у безпечному початковому стані false до рішення власника після встановлення випуску.",
+    "nl": "Beschermde takken (voornaamst, integratie, release/*), projectregels (AGENTS.md, beleid.json, regels.lock.json) en de productieserver zijn bewust ongemoeid gelaten; de functievlag github-werkruimte-volledig staat standaard veilig op false tot inschakeling door de eigenaar na installatie."
+  },
+  "conflicten": [],
+  "aangemaakt": "2026-12-01T16:43:00Z"
+}
