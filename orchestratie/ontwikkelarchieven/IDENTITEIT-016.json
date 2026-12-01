@@ -95,7 +95,7 @@
     {
       "soort": "gewijzigd",
       "pad": "src/uitrol/Upload.tsx",
-      "omschrijving": "Прибрано подвійну літерацію «ⓘ i» у кнопці довідки та повтор підпису «Встановлено:» у другому чипі зведення версій розділу Завантаження з GitHub Releases."
+      "omschrijving": "Прибрано подвійну літерацію «ⓘ i» у кнопці довідки та повтор підпису «Встановлено:» у другому значку зведення версій розділу Завантаження з GitHub Releases."
     },
     {
       "soort": "gewijzigd",
@@ -121,6 +121,18 @@
       "soort": "toegevoegd",
       "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
       "omschrijving": "Створено цільовий набір із 12 модульних перевірок для трьох тематичних груп, 13 розділів, 16 неповторних значків, довідок «?», очищення спадкових параметрів, відмальовування одного активного розділу мовами uk/nl і дотримання мовного закону, а також оновлено суміжні одиничні й наскрізні перевірки."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": ".github/workflows/identiteit-016-uitgave.yml",
+      "omschrijving": "Додано двофазний робочий процес перевірки та оприлюднення випуску IDENTITEIT-016 у GitHub Releases від імені github-actions[bot] за протоколом TRACE-001 без автоматичного встановлення на робочий сервер."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": ".github/workflows/identiteit-016-uitgave.yml",
+      "uk": "Робочий процес перевірки та оприлюднення випуску IDENTITEIT-016 у GitHub Releases: працює виключно на гілці feature/identiteit-016-20261201-120904 без читання таємниць сховища, звіряє живу встановлену основу 20261201-120140, правила 1.8.0, усі сторожі, типи, випробування, подвійний прогін міграцій PostgreSQL, повне складання й pakketVoorcontrole та оприлюднює архів через github-actions[bot] без жодного автоматичного встановлення на сервер.",
+      "nl": "Werkstroom voor controle en publicatie van uitgave IDENTITEIT-016 op GitHub Releases: draait uitsluitend op de tak feature/identiteit-016-20261201-120904 zonder opslagplaatsgeheimen te lezen, toetst de geïnstalleerde basis 20261201-120140, regels 1.8.0, alle bewakers, typen, tests, dubbele PostgreSQL-migraties, volledige bouw en pakketVoorcontrole en publiceert het archief via github-actions[bot] zonder enige automatische installatie op de server."
     }
   ],
   "controles": [
@@ -133,8 +145,8 @@
       "resultaat": "Усі консолідаційні рівні перевірок (покриття 18 груп, 30 комбінаційних сценаріїв прапорців і маршрутів та 12 наскрізних життєвих циклів) пройдено з кодом 0 без жодної регресії."
     },
     {
-      "opdracht": "Живі наскрізні перевірки у справжньому безголовому Chromium: tests/e2e/identiteit-mobiel.e2e.ts (ширини 320, 360, 390, 430, 768, 1280 px у темній і світлій темах), tests/e2e/identiteit-maquette-kaart.e2e.ts (монтування лише 1 активного розділу, переходи між групами й якорями, унікальність id) та tests/e2e/dubli-001-rail.e2e.ts (16 неповторних піктограм).",
-      "resultaat": "Усі 3 наскрізні оглядачеві стенди пройдені з 0 помилок, 0 виходів за ширину екрана та 0 помилок JavaScript."
+      "opdracht": "Живі наскрізні перевірки у справжньому безголовому Chromium: tests/e2e/identiteit-mobiel.e2e.ts (ширини 320, 360, 390, 430, 768, 1280 px у темній і світлій темах), tests/e2e/identiteit-maquette-kaart.e2e.ts (монтування лише 1 активного розділу, переходи між групами й якорями, унікальність id), tests/e2e/dubli-001-rail.e2e.ts (16 неповторних піктограм) та tests/e2e/identiteit-015-vormgeving.e2e.ts (14/14 проти живого локального сервера HTTPS і PostgreSQL).",
+      "resultaat": "Усі 4 наскрізні оглядачеві стенди пройдені з 0 помилок, 0 виходів за ширину екрана та 0 помилок виконання."
     },
     {
       "opdracht": "npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && NODE_ENV=production npm run build && node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen e1232a8cca168637ba0fcdc7fde5084d47995564 && node scripts/orch.mjs versheid --taak IDENTITEIT-016 --fase overdracht",
@@ -153,7 +165,7 @@
   ],
   "beperkingen": [
     "Зміни збережено у виділеній робочій гілці feature/identiteit-016-20261201-120904 на GitHub відповідно до розділу 14 замовлення власника без прямого запису в integratie чи voornaamst і без несанкціонованого встановлення на робочий сервер.",
-    "Усі 13 чинних маршрутів піддомену id.tarasevych.com та серверні маршрути /api/owner/ui/weergave* збережені зворотньо сумісними, щоб жодне зовнішнє чи внутрішнє глибоке посилання не видавало помилку 404."
+    "Усі 13 чинних маршрутів піддомену id.tarasevych.com та серверні маршрути /api/owner/ui/weergave* збережені зворотно сумісними, щоб жодне зовнішнє чи внутрішнє глибоке посилання не видавало помилку 404."
   ],
   "privacy": {
     "geheimenUitgesloten": true,
