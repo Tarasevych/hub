@@ -245,7 +245,7 @@ export const migrateLegacyPresentationStorage=()=>{try{
   if(!current.theme){for(const key of LEGACY_THEME_KEYS){const value=localStorage.getItem(key);if(['light','dark','device','plum','plum-light','plum-dark'].includes(String(value))){writeSharedPreferences({theme:value as SharedTheme});break}}}
   if(!localStorage.getItem(HUB_LAYOUTS_STORAGE_KEY)){for(const key of LEGACY_LAYOUT_KEYS){const value=localStorage.getItem(key);if(value){localStorage.setItem(HUB_LAYOUTS_STORAGE_KEY,value);break}}}
   if(!readSharedPreferences().lang){for(const key of LEGACY_LANGUAGE_KEYS){const value=localStorage.getItem(key);if(value==='uk'||value==='nl'){writeSharedPreferences({lang:value});break}}}
-  for(const key of [...LEGACY_THEME_KEYS,...LEGACY_LANGUAGE_KEYS,...LEGACY_LAYOUT_KEYS])localStorage.removeItem(key)}catch{}};
+  for(const key of [...LEGACY_THEME_KEYS,...LEGACY_LANGUAGE_KEYS,...LEGACY_LAYOUT_KEYS,'identiteit-account-vormgeving','identiteit-account-vormgeving-gemigreerd','identiteit-atelier-v49-navigatie','identiteit-maquette-voorkeuren','identiteit-klassiek-weergave-modus'])localStorage.removeItem(key)}catch{}};
 export const rememberServicePath=(service:CanonicalService,path:string)=>{const safe=normalizePath(service,path);if(safe)writeSharedPreferences({lastPathByService:{[service]:safe}})};
 export const lastPathForService=(service:CanonicalService)=>normalizePath(service,readSharedPreferences().lastPathByService?.[service]);
 export const rememberedTabForPath=(service:CanonicalService,path=lastPathForService(service))=>{const safe=normalizePath(service,path);if(!safe)return defaults[service];try{return decodeURIComponent(safe.slice(1))}catch{return defaults[service]}};

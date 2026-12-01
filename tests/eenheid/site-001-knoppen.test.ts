@@ -23,7 +23,7 @@ function alleBestanden(map: string, uit: string[] = []): string[] {
 export async function main(): Promise<number> {
   const { check, einde } = checker('site-001-knoppen');
   const gast = readFileSync('src/GastToegang.tsx', 'utf8');
-  const maq = readFileSync('src/identiteit/maquette/IdentiteitMaquette.tsx', 'utf8');
+  const accountPagina = readFileSync('src/identiteit/IdentiteitAccountPagina.tsx', 'utf8');
   const dienst = readFileSync('src/VerenigdDienstApp.tsx', 'utf8');
   const app = readFileSync('src/App.tsx', 'utf8');
   const wb3 = readFileSync('src/werkblad/WerkbladV3.tsx', 'utf8');
@@ -39,7 +39,7 @@ export async function main(): Promise<number> {
   const dodeRoute = srcBestanden.filter((p) => readFileSync(p, 'utf8').includes('/api/owner/workspaces/list'));
   check(
     'жоден клієнтський файл у src/ не викликає неіснуючий маршрут /api/owner/workspaces/list (404)',
-    dodeRoute.length === 0 && maq.includes("api.post('/api/owner/session/bootstrap', ctx)"),
+    dodeRoute.length === 0 && dienst.includes("api.post('/api/owner/session/bootstrap'"),
     dodeRoute.join(', '),
   );
 
@@ -71,15 +71,15 @@ export async function main(): Promise<number> {
   const knoppenZonderType = (bron: string) =>
     [...bron.matchAll(/<button\b([^>]*)>/g)].filter((m) => !/\btype\s*=/.test(m[1]));
   check(
-    'усі <button> у GastToegang.tsx та WerkbladV3.tsx мають явний атрибут type',
-    knoppenZonderType(gast).length === 0 && knoppenZonderType(wb3).length === 0,
+    'усі <button> у GastToegang.tsx, IdentiteitAccountPagina.tsx та WerkbladV3.tsx мають явний атрибут type',
+    knoppenZonderType(gast).length === 0 && knoppenZonderType(accountPagina).length === 0 && knoppenZonderType(wb3).length === 0,
   );
 
   const verboden = new RegExp('[\u0401\u0451\u042A\u044A\u042B\u044B\u042D\u044D]');
   const zelf = readFileSync('tests/eenheid/site-001-knoppen.test.ts', 'utf8');
   check(
     'відсутність заборонених літер у змінених компонентах і тесті',
-    ![gast, maq, dienst, app, wb3, zelf].some((t) => verboden.test(t)),
+    ![gast, accountPagina, dienst, app, wb3, zelf].some((t) => verboden.test(t)),
   );
 
   return einde();

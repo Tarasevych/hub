@@ -9,7 +9,7 @@ const VERBODEN_LETTERS = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
 export async function main(): Promise<number> {
   const { check, einde } = checker('maquette-001-kern');
 
-  const vormgeving = readFileSync('src/identiteit/identiteit-vormgeving.ts', 'utf8');
+  const groepen = readFileSync('src/identiteit/identiteit-groepen.ts', 'utf8');
   const accountPagina = readFileSync('src/identiteit/IdentiteitAccountPagina.tsx', 'utf8');
   const omlijsting = readFileSync('src/CanoniekOmlijsting.tsx', 'utf8');
   const nietGevonden = readFileSync('src/NietGevonden.tsx', 'utf8');
@@ -18,30 +18,23 @@ export async function main(): Promise<number> {
   const aanmeldenCss = readFileSync('src/maquette-kern/maquette-aanmelden.css', 'utf8');
   const mainTsx = readFileSync('src/main.tsx', 'utf8');
 
-  // 1. Інтеграція вибору вигляду центру облікового запису з палітрою «Макет».
+  // 1. Єдине оформлення центру облікового запису без альтернативних макетів і перемикачів.
   check(
-    'identiteit-vormgeving поєднує прапорець і загальносайтову палітру maquette без втрати базових підрядків',
-    vormgeving.includes("useThemaStand") &&
-      vormgeving.includes("leesKeuze") &&
-      vormgeving.includes("=== 'maquette'") &&
-      vormgeving.includes("VORMGEVINGEN.filter((v) => v !== 'maquette')") &&
-      vormgeving.includes("return beschikbaar[0] ?? 'studio';") &&
-      vormgeving.includes("['maquette', 'studio', 'klassiek']") &&
-      vormgeving.includes('[beschikbaar.length, stand.palet]'),
+    'identiteit-groepen очищує спадкові ключі та параметри застарілих макетів без шкоди для чинних палітр і тем',
+    groepen.includes('ruimVerouderdeVormgevingOp') &&
+      groepen.includes("'identiteit-account-vormgeving'") &&
+      groepen.includes('IDENTITEIT_GROEPEN') &&
+      groepen.includes('IDENTITEIT_ONDERDELEN'),
   );
 
   check(
-    'IdentiteitAccountPagina лишає лише класичний вигляд: без Макету, Студії й перемикача, з меню якорів і запобіжником шкіри',
-    accountPagina.includes('useThemaStand') &&
-      accountPagina.includes('leesKeuze') &&
-      accountPagina.includes('isKlassiekMaquettePalet') &&
-      accountPagina.includes('class MaquetteGrens extends Component') &&
-      accountPagina.includes('<MaquetteGrens terugval={klassiek}>') &&
-      !accountPagina.includes("vormgeving === 'maquette'") &&
+    'IdentiteitAccountPagina лишає лише єдиний узгоджений вигляд: без Макета, Студії, альтернативної шкіри та перемикача',
+    !accountPagina.includes("vormgeving === 'maquette'") &&
       !accountPagina.includes("vormgeving === 'studio'") &&
       !accountPagina.includes('VormgevingKiezer') &&
-      accountPagina.includes('<MaquetteAnkerRail') &&
-      accountPagina.includes("<div className='ia-account mq-schil'>"),
+      !accountPagina.includes('IdentiteitKlassiekMaquette') &&
+      accountPagina.includes("className='ia-account'") &&
+      accountPagina.includes("className='ia-groepen'"),
   );
 
   // 2. Підключення таблиць стилів палітри «Макет» у точці входу застосунку.
@@ -133,7 +126,7 @@ export async function main(): Promise<number> {
 
   // 6. Сувора перевірка мовної чистоти у всіх змінених і створених файлах контуру.
   const bestanden: readonly [string, string][] = [
-    ['src/identiteit/identiteit-vormgeving.ts', vormgeving],
+    ['src/identiteit/identiteit-groepen.ts', groepen],
     ['src/identiteit/IdentiteitAccountPagina.tsx', accountPagina],
     ['src/CanoniekOmlijsting.tsx', omlijsting],
     ['src/NietGevonden.tsx', nietGevonden],

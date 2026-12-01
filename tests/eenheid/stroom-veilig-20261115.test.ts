@@ -146,15 +146,15 @@ export async function main(): Promise<number> {
 
     const werkerSrc = lees('src/achtergrond/levende-werker.ts');
     const levendSrc = lees('src/achtergrond/LevendeAchtergrond.tsx');
-    const maquetteOml = lees('src/identiteit/maquette/maquette-omlijsting.css');
+    const accountCss = lees('src/identiteit/identiteit-account.css');
     check(
-      '3c LevendeAchtergrond і levende-werker обмежують FPS ≤ 45, передають opMeting до hoofdMotor, стежать за document.hidden/resize і без !important на backdrop-filter',
+      '3c LevendeAchtergrond і levende-werker обмежують FPS ≤ 45, передають opMeting до hoofdMotor, стежать за document.hidden/resize і без backdrop-filter у центрі ідентичності',
       werkerSrc.includes('Math.min(plan.fps, 45)') &&
         levendSrc.includes('Math.min(plan.fps, 45)') &&
         levendSrc.includes('hoofdMotor(doek, plan, window.innerWidth, window.innerHeight, opMeting)') &&
         levendSrc.includes('document.hidden') &&
         levendSrc.includes('setIsAanraak(aanraak())') &&
-        !/backdrop-filter:none\s*!important/.test(maquetteOml),
+        !accountCss.includes('backdrop-filter'),
     );
     check('3d LevendeAchtergrond відмальовується на сервері без збою', ssrOk);
   }

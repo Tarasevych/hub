@@ -3607,6 +3607,16 @@
    "pad": "tests/eenheid/herstel-001-e2e-vijf-etappes.test.ts",
    "wat": "Vierlaagse eenheids-, integratie- en Chrome-CDP-eind-tot-eindtest voor alle vijf etappes en 48 UX/UI-herstelpunten van HERSTEL-001.",
    "sinds": "HERSTEL-001"
+  },
+  {
+   "pad": "src/identiteit/identiteit-groepen.ts",
+   "wat": "Tweetalige indeling van de dertien accountinstellingen in drie thematische groepen, hulpkaarten en veilige opruiming van verouderde weergavesleutels.",
+   "sinds": "IDENTITEIT-016"
+  },
+  {
+   "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
+   "wat": "Volledige eenheidstest voor het eengemaakte ontwerp en de herindeling van id.tarasevych.com in drie groepen zonder oude weergavekiezers.",
+   "sinds": "IDENTITEIT-016"
   }
  ]
 }

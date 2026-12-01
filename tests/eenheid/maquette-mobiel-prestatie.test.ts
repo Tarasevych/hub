@@ -113,17 +113,16 @@ export async function main(): Promise<number> {
       && mailFunc.includes('metrics?.taskConversions??0'),
   );
 
-  // 3. Ліниве завантаження важких панелей макета, служб і сповіщень із Suspense.
-  const idMq = lees('src/identiteit/maquette/IdentiteitMaquette.tsx');
+  // 3. Ліниве завантаження служб і сповіщень із Suspense та монтування лише активного розділу в ідентичності.
+  const idAccount = lees('src/identiteit/IdentiteitAccountPagina.tsx');
   const app = lees('src/App.tsx');
   const cnc = lees('src/CanoniekMeldingencentrum.tsx');
   check(
-    'IdentiteitMaquette завантажує шаблон, двигун і стилі ліниво через Promise.all і не тримає dangerouslySetInnerHTML',
-    idMq.includes("import('./maquette-sjabloon')")
-      && idMq.includes("import('./maquette-motor')")
-      && idMq.includes("import('./maquette-stijlen.css')")
-      && !idMq.includes('dangerouslySetInnerHTML')
-      && idMq.includes('w.observe(document.body, { childList: true, subtree: false })'),
+    'IdentiteitAccountPagina відмальовує лише один активний розділ без dangerouslySetInnerHTML, IntersectionObserver чи setInterval',
+    idAccount.includes('actieveSectie.inhoud')
+      && !idAccount.includes('dangerouslySetInnerHTML')
+      && !idAccount.includes('IntersectionObserver')
+      && !idAccount.includes('setInterval'),
   );
   check(
     'App.tsx ліниво підвантажує UnifiedServiceApp у Suspense fallback={null}',
@@ -160,7 +159,6 @@ export async function main(): Promise<number> {
 
   // 5. Пакетування rAF і запам’ятовування меж замість повторних вимірювань компонування.
   const rail = lees('src/maquette-kern/MaquetteAnkerRail.tsx');
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
   const omlijsting = lees('src/CanoniekOmlijsting.tsx');
   const concepten = lees('src/concepten.ts');
   const voorladen = lees('src/zichtbaar-voorladen.ts');
@@ -172,8 +170,8 @@ export async function main(): Promise<number> {
       && /try\s*\{\s*e\.currentTarget\.setPointerCapture/.test(rail),
   );
   check(
-    'maquette-motor запам’ятовує змінні та синхронізує оновлення меж і вкладок у requestAnimationFrame',
-    motor.includes('vorMaten') && motor.includes('scheduleMaten') && motor.includes('schedulePillUpdate') && motor.includes('vorigeSyncKey'),
+    'InstellingencentrumWeergave ліниво передає вміст лише для активної вкладки без монтування всіх 13 дерев',
+    lees('src/InstellingencentrumWeergave.tsx').includes('inhoud:t.id===actieveTab?actieveInhoud:null'),
   );
   check(
     'CanoniekMeldingencentrum, concepten і zichtbaar-voorladen пакетують спостерігачі в rAF',
@@ -213,14 +211,12 @@ export async function main(): Promise<number> {
   );
 
   // 7. Скасування важких backdrop-filter та перемикання плавної прокрутки на auto для смартфонів.
-  const mqOmlijstingCss = lees('src/identiteit/maquette/maquette-omlijsting.css');
+  const idAccountCss = lees('src/identiteit/identiteit-account.css');
   const mqOppCss = lees('src/maquette-kern/maquette-oppervlakken.css');
   const mqAanmeldCss = lees('src/maquette-kern/maquette-aanmelden.css');
   check(
     'мобільні таблиці стилів вимикають backdrop-filter і scroll-behavior: smooth на малих екранах',
-    mqOmlijstingCss.includes('@media(max-width:730px){html[data-identiteit-maquette=\'aan\'] .canonical-chrome .canonical-workspace{scroll-behavior:auto}')
-      && mqOmlijstingCss.includes('backdrop-filter:none')
-      && !mqOmlijstingCss.includes('backdrop-filter:none!important')
+    !idAccountCss.includes('backdrop-filter')
       && mqOppCss.includes('.mq-held-voet')
       && mqOppCss.includes('.mq-anker-rail.mq-anker-rail[data-mobiel-open="ja"]')
       && mqOppCss.includes('scroll-behavior: auto;')
@@ -232,9 +228,9 @@ export async function main(): Promise<number> {
   const teControleren = [
     ...onderdomeinen,
     'src/MailFunctioneelWeergave.tsx',
-    'src/identiteit/maquette/IdentiteitMaquette.tsx',
-    'src/identiteit/maquette/maquette-motor.ts',
-    'src/identiteit/maquette/maquette-omlijsting.css',
+    'src/identiteit/IdentiteitAccountPagina.tsx',
+    'src/identiteit/identiteit-groepen.ts',
+    'src/identiteit/identiteit-account.css',
     'src/maquette-kern/laag-waarnemer.ts',
     'src/maquette-kern/MaquetteAnkerRail.tsx',
     'src/maquette-kern/index.ts',

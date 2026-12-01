@@ -22,11 +22,8 @@ export async function main(): Promise<number> {
   const am3Instellingen = readFileSync('src/accountmenu-v3/AccountMenuV3Instellingen.tsx', 'utf8');
   const canoniekCss = readFileSync('src/canoniek-omlijsting.css', 'utf8');
   const pagina = readFileSync('src/identiteit/IdentiteitAccountPagina.tsx', 'utf8');
+  const groepen = readFileSync('src/identiteit/identiteit-groepen.ts', 'utf8');
   const accountCss = readFileSync('src/identiteit/identiteit-account.css', 'utf8');
-  const atelier = readFileSync('src/identiteit/IdentiteitAtelier.tsx', 'utf8');
-  const atelierCss = readFileSync('src/identiteit/identiteit-atelier.css', 'utf8');
-  const maquette = readFileSync('src/identiteit/maquette/IdentiteitMaquette.tsx', 'utf8');
-  const maquetteCss = readFileSync('src/identiteit/maquette/maquette-omlijsting.css', 'utf8');
   const centrumCss = readFileSync('src/instellingencentrum.css', 'utf8');
   const themaCss = readFileSync('src/thema/thema-instellingen.css', 'utf8');
   const menuCss = readFileSync('src/menu-v2.css', 'utf8');
@@ -61,7 +58,7 @@ export async function main(): Promise<number> {
       profielfoto.includes("e.currentTarget.value = ''"),
   );
 
-  // 2. Швидкодія: об'єднання одночасних запитів читання й усунення потрійного дублювання на одній сторінці.
+  // 2. Швидкодія: об'єднання одночасних запитів читання й монтування лише одного активного розділу.
   check(
     'lees-cache об’єднує паралельні запити swrPost за одним ключем і очищує чергу при зміні облікового запису чи скиданні',
     leesCache.includes('const lopend = new Map<string, Promise<{ data: unknown }>>()') &&
@@ -78,40 +75,38 @@ export async function main(): Promise<number> {
       herstelcodes.includes("leesVergeten('/api/owner/access/recovery/overzicht')"),
   );
   check(
-    'класичний режим огортає сторінку в AtelierInhoud.Provider, щоб розділи methods, security і recovery не дублювалися тричі в одному документі',
-    pagina.includes('<AtelierInhoud.Provider value={true}>') && pagina.includes('</AtelierInhoud.Provider>'),
+    'єдиний вигляд монтує лише активний розділ, а ToegangslaagWeergave в режимі identity обмежує вивід через alleen без дублювання methods/security/recovery',
+    pagina.includes('actieveSectie.inhoud') &&
+      toegangslaag.includes("const alleen=mode==='identity'&&['methods','security','recovery'].includes(tab)"),
   );
   check(
     'огляд сесій підвантажує активні сесії при першому показі на об’єднаній сторінці, а вбудовані панелі способів входу не перехоплюють прокрутку сторінки',
     sessies.includes('p.onRefresh()') && aanmeldPanelen.includes("!gEl.closest?.('.ia-inline')"),
   );
 
-  // 3. Мобільна геометрія й зручність у трьох режимах («Макет», «Студія», «Класичний») та на екрані входу.
+  // 3. Мобільна геометрія й зручність єдиного вигляду та екрана входу.
   check(
-    'правило flat-content оболонки не зрізає заокруглення й рамки карток у режимах «Студія» (.mr-at) та «Класичний» (.ia-account)',
+    'правило flat-content оболонки не зрізає заокруглення й рамки карток у центрі облікового запису (.ia-account)',
     !/flat-content'\]\s*\.canonical-content\s*:where\(section[^}]*border-radius:0/.test(canoniekCss), // ANKERS-002: правило прибрано цілком
   );
   check(
-    // UNIF-ANKER-001: на телефоні розділи — у липкій підсмузі спільного меню якорів (MaquetteAnkerRail, .mq-anker-onderbalk) замість горизонтальної смуги пігулок.
-    'класичний вигляд на телефоні має липку підсмугу спільного меню якорів без роздутої сітки й сенсорну зону 44×44 px для скидання світлини',
-    pagina.includes('<MaquetteAnkerRail') &&
+    'єдиний вигляд на телефоні має компактні вкладки трьох груп і горизонтальну смугу розділів без роздутої сітки й сенсорну зону 44×44 px для скидання світлини',
+    pagina.includes("className='ia-groepen'") &&
+      pagina.includes("className='ia-onderdelen'") &&
       !pagina.includes('ia-toc') &&
       !accountCss.includes('grid-template-columns: 1fr 1fr;') &&
       accountCss.includes('.ia-avatar-prullenbak::after'),
   );
   check(
-    'режим «Студія» має кнопку «Вигляд і навігація» у мобільній смузі, відступ під верхню смугу сайту та прокручуваний мобільний аркуш налаштувань',
-    atelier.includes("aria-label={vertaal(lang, 'Вигляд і навігація', 'Weergave en navigatie')}") &&
-      atelierCss.includes('--mr-boven:70px;') &&
-      atelierCss.includes('top:calc(var(--mr-boven,62px) + 4px)') &&
-      atelierCss.includes('@container mr-at (max-width:440px)') &&
-      atelierCss.includes('max-height:min(86dvh,calc(100dvh - 24px));overflow-y:auto'),
+    'мобільна таблиця стилів identiteit-account.css забезпечує висоту дотику ≥ 44 px для груп і розділів та приховує опис груп на вузьких екранах',
+    accountCss.includes('@media (max-width: 700px)') &&
+      accountCss.includes('min-height: var(--tik-hoogte, 44px);') &&
+      accountCss.includes('.ia-groep-tekst small {\n    display: none;'),
   );
   check(
-    'режим «Макет» на телефоні ховає фонову бічну шухляду під відкритим меню облікового запису й автоматично закриває її після виходу з меню',
-    maquette.includes("Boolean(document.querySelector('.am3-mobiel-laag'))") &&
-      maquette.includes("'.canonical-drawer-close, .canonical-sidebar-scrim.drawer'") &&
-      maquetteCss.includes("html[data-identiteit-maquette='aan'] .canonical-chrome.sidebar-drawer:has(.am3-mobiel-laag)"),
+    'застарілі ключі та параметри альтернативних макетів безпечно прибираються через ruimVerouderdeVormgevingOp без повернення старих шарів',
+    groepen.includes('export function ruimVerouderdeVormgevingOp()') &&
+      pagina.includes('ruimVerouderdeVormgevingOp()'),
   );
   check(
     'редактор видимості меню має узгоджену 4-колонкову сітку (і 3 колонки на телефоні), а вкладені налаштування тем, меню, доступу й екрана входу адаптовано до 320 px',
@@ -166,11 +161,8 @@ export async function main(): Promise<number> {
     aanmeldPanelen,
     am3Instellingen,
     pagina,
+    groepen,
     accountCss,
-    atelier,
-    atelierCss,
-    maquette,
-    maquetteCss,
     apbLuisteraar,
     apbInstellingen,
     apbCss,
