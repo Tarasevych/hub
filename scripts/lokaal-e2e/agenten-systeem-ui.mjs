@@ -163,30 +163,72 @@ try {
 
   await openUrl(p, 'https://ai.tarasevych.com/agenten');
   await p.waitForSelector('[data-acs-systeem="1"]', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.mq-anker-rail', { timeout: 8000 }).catch(() => {});
+  // Якщо класична капсула згорнута — розкриваємо її
+  if ((await p.locator('.mq-anker-ingeklapt-pil').count()) > 0) {
+    await p.locator('.mq-anker-ingeklapt-pil').click();
+  }
   await p.screenshot({ path: `${UIT}/ai-agenten-1440-licht.png` });
   const opAiAanwezig = (await p.locator('[data-acs-systeem="1"]').count()) === 1;
   const kaartenOpAi = await p.locator('[data-acs-agent-kaart]').count();
-  check('ai.tarasevych.com/agenten відкриває центральну систему та показує 14 агентів', opAiAanwezig && kaartenOpAi === 14, `kaarten=${kaartenOpAi}`);
+  const geenLosseNavOpAi = (await p.locator('.acs-nav, .acs-sectie-menu').count()) === 0;
+  const ankerRailOpAi = (await p.locator('.mq-anker-rail').count()) === 1;
+  check(
+    'ai.tarasevych.com/agenten показує 14 агентів і канонічну панель якорів без саморобних смуг кнопок',
+    opAiAanwezig && kaartenOpAi === 14 && geenLosseNavOpAi && ankerRailOpAi,
+    `kaarten=${kaartenOpAi}, rail=${ankerRailOpAi}`,
+  );
+
+  // Перевірка вікна «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно» та перемикання країв
+  await p.locator('.mq-rail-tandwiel').click();
+  await p.waitForSelector('.mq-rail-popover', { timeout: 5000 }).catch(() => {});
+  const popoverTekst = await p.locator('.mq-rail-popover').innerText();
+  check(
+    'шестерня панелі якорів відкриває вікно «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно»',
+    popoverTekst.includes('ПОЛОЖЕННЯ ЯКОРІВ') && popoverTekst.includes('Розташуйте як зручно'),
+  );
+  await p.locator('.mq-zijde-knop', { hasText: 'Ліворуч' }).click();
+  await p.waitForTimeout(250);
+  const zijdeLinks = await p.locator('.mq-anker-rail').getAttribute('data-zijde');
+  await p.locator('.mq-zijde-knop', { hasText: 'Праворуч' }).click();
+  await p.waitForTimeout(250);
+  const zijdeRechts = await p.locator('.mq-anker-rail').getAttribute('data-zijde');
+  await p.locator('.mq-popover-sluit').click();
+  check('перемикання положення якорів Ліворуч / Праворуч працює канонічно', zijdeLinks === 'links' && zijdeRechts === 'rechts', `${zijdeLinks}->${zijdeRechts}`);
 
   await openUrl(p, 'https://mcp.tarasevych.com/agenten');
   await p.waitForSelector('[data-acs-systeem="1"]', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.mq-anker-rail', { timeout: 8000 }).catch(() => {});
+  if ((await p.locator('.mq-anker-ingeklapt-pil').count()) > 0) {
+    await p.locator('.mq-anker-ingeklapt-pil').click();
+  }
   const opMcpAanwezig = (await p.locator('[data-acs-systeem="1"]').count()) === 1;
-  check('mcp.tarasevych.com/agenten відкриває те саме центральне середовище', opMcpAanwezig);
+  const ankerRailOpMcp = (await p.locator('.mq-anker-rail').count()) === 1;
+  check('mcp.tarasevych.com/agenten відкриває те саме середовище з панеллю якорів', opMcpAanwezig && ankerRailOpMcp);
 
-  // Перехід по основних робочих областях
-  await p.locator('[data-acs-nav="mogelijkheden"]').click();
+  // Перехід по основних робочих областях через канонічну панель якорів (.mq-anker-rail)
+  await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Реєстр можливостей' }).click();
   await p.waitForSelector('[data-acs-mogelijkheden="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(700);
   const regTekst = await p.locator('[data-acs-mogelijkheden="1"]').innerText();
   check('розділ «Реєстр можливостей» завантажує живі операції зі схемами', regTekst.includes('Єдиний реєстр можливостей') || regTekst.includes('237'));
   await p.screenshot({ path: `${UIT}/mogelijkheden-1440-licht.png` });
 
-  await p.locator('[data-acs-nav="kennis"]').click();
+  await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Знання Mijn Ruimte' }).click();
   await p.waitForSelector('[data-acs-kennis="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(700);
   check('розділ «Знання Mijn Ruimte» показує канонічні джерела простору', (await p.locator('[data-acs-kennis="1"]').count()) === 1);
 
-  await p.locator('[data-acs-nav="samenwerking"]').click();
+  const openGroepAlsDicht = async (tekst) => {
+    const gr = p.locator('.mq-anker-rail .mq-anker-groep-toggle', { hasText: tekst });
+    if ((await gr.getAttribute('aria-expanded')) !== 'true') {
+      await gr.click();
+      await p.waitForTimeout(150);
+    }
+  };
+
+  await openGroepAlsDicht('Навички й пам’ять');
+  await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Взаємодія й автоматизація' }).click();
   await p.waitForSelector('[data-acs-samenwerking="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(700);
   check(
@@ -194,20 +236,27 @@ try {
     (await p.locator('[data-acs-samenwerking="1"]').count()) === 1 && (await p.locator('[data-acs-automatisering="1"]').count()) === 1,
   );
 
-  await p.locator('[data-acs-nav="beheer"]').click();
+  await openGroepAlsDicht('Безпека й ORCH');
+  await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Адміністрування та ORCH' }).click();
   await p.waitForSelector('[data-acs-beheer="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(900);
   const beheerTekst = await p.locator('[data-acs-beheer="1"]').innerText();
   check('розділ «Адміністрування та ORCH» завантажує перевірку реєстру власника', beheerTekst.includes('237') && (beheerTekst.includes('Адміністративний огляд') || beheerTekst.includes('Beheeroverzicht')));
 
-  // Досьє окремого агента з 15 розділами
-  await p.locator('[data-acs-nav="overzicht"]').click();
+  // Досьє окремого агента з 15 розділами в канонічній панелі якорів
+  await openGroepAlsDicht('Огляд і знання');
+  await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Агенти та огляд' }).click();
   await p.waitForSelector('[data-acs-open-agent="claude"]', { timeout: 8000 }).catch(() => {});
   await p.locator('[data-acs-open-agent="claude"]').click();
   await p.waitForSelector('[data-acs-agent-detail="claude"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(900);
-  const aantalSectieKnoppen = await p.locator('[data-agent-sectie-knop]').count();
-  check('досьє окремого агента (claude) відмальовує всі 15 розділів керування', aantalSectieKnoppen === 15, `secties=${aantalSectieKnoppen}`);
+  // Розкриваємо всі 4 змістові групи досьє, щоб переконатися в присутності всіх 15 розділів керування
+  for (const gTekst of ['Паспорт і стан', 'Права й інструменти', 'Знання й простори', 'Задачі й журнал']) {
+    await openGroepAlsDicht(gTekst);
+  }
+  const aantalDossierKnoppen = await p.locator('.mq-anker-rail .mq-anker-knop').count();
+  const geenZijMenu = (await p.locator('.acs-sectie-menu').count()) === 0;
+  check('досьє окремого агента (claude) виносить усі 15 розділів керування в «Положення якорів»', aantalDossierKnoppen === 15 && geenZijMenu, `secties=${aantalDossierKnoppen}`);
   await p.screenshot({ path: `${UIT}/dossier-claude-1440-licht.png` });
   await ctx.close();
 

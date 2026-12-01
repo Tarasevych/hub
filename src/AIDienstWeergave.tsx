@@ -23,6 +23,7 @@ import { V2_AGENTEN } from '../shared/connector-v2/agenten';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
 import { useIsMaquette } from './thema/useThema';
 import { useVlag } from './functievlag-lezen';
+import { useAgentAnkers } from './agenten/anker-bron';
 import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
 import './agenten/agenten.css';
 import './ai-werkruimte-maquette.css';
@@ -157,8 +158,21 @@ function GeenSleutel({ tr, eigenaar }: { tr: Tr; eigenaar: boolean }) {
   />;
 }
 
-function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?: boolean }) {
+function AIServiceInhoud({
+  tab,
+  tr,
+  eigenaar,
+  agentenSysteemAan,
+}: {
+  tab: string;
+  tr: Tr;
+  eigenaar?: boolean;
+  agentenSysteemAan?: boolean;
+}) {
   const isMaquette = useIsMaquette();
+  const agentAnkers = useAgentAnkers();
+  const centraalActief = tab === 'agents' && Boolean(agentenSysteemAan);
+  const toonAnkerRail = isMaquette || centraalActief;
   const [laagOpen, setLaagOpen] = useState(false);
   const [werkWeergave, setWerkWeergave] = useState<'werk' | 'middelen'>('werk');
   const [onderdeelAnker, setOnderdeelAnker] = useState<string>('');
@@ -221,7 +235,7 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
   }, []);
 
   useEffect(() => {
-    if (!isMaquette || typeof document === 'undefined') {
+    if (!toonAnkerRail || typeof document === 'undefined') {
       setLaagOpen(false);
       return;
     }
@@ -229,7 +243,7 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
       wortel: 'documentElement',
       attributeFilter: ['open', 'hidden', 'class', 'aria-modal', 'data-mq-laag-open'],
     });
-  }, [isMaquette, tab]);
+  }, [toonAnkerRail, tab]);
 
   const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
@@ -385,7 +399,43 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
       ? (werkWeergave === 'middelen' ? 'werk-middelen' : 'werk-werk')
       : (onderdeelAnker || actieveTab);
 
+  const kiesAiAnker = useCallback(
+    (id: string) => {
+      if (id.startsWith('ag-tab-')) {
+        agentAnkers.ga?.(id.slice('ag-tab-'.length));
+        return;
+      }
+      gaNaarAiTab(id);
+    },
+    [agentAnkers, gaNaarAiTab],
+  );
+
+  const railItems = centraalActief ? (agentAnkers.groepen ?? []) : ankerItems;
+  const railActief = centraalActief
+    ? (agentAnkers.actief ? `ag-tab-${agentAnkers.actief}` : '')
+    : actiefAnker;
+
   if (!isMaquette) {
+    if (centraalActief) {
+      return (
+        <div className='ai-centraal-schil mq-schil' data-mq-dienst='ai' data-ai-tab='agents'>
+          {!laagOpen && railItems.length > 0 ? (
+            <MaquetteAnkerRail
+              lang={lang}
+              opslagSleutel='ai-anker'
+              titel={tr('На цій сторінці', 'Op deze pagina')}
+              ondertitel={tr('Перетягніть до зручного краю', 'Sleep naar een gewenste rand')}
+              items={railItems}
+              actief={railActief}
+              onKies={kiesAiAnker}
+            />
+          ) : null}
+          <Suspense fallback={null}>
+            <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
+          </Suspense>
+        </div>
+      );
+    }
     if (tab === 'agents' || tab === 'runs' || tab === 'workflows') return <AiOnderdeel tab={tab} tr={tr} />;
     // Etap 3: altijd zichtbaar in welke richting deze dienst werkt (site → AI), met een verwijzing naar de brug AI → site.
     const band = <div className='ai-richting'><RichtingBand richting='ai' uk={uk} /></div>;
@@ -396,7 +446,17 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
     );
   }
 
-  const held = AI_HELD_TEKSTEN[actieveTab];
+  const held = centraalActief
+    ? {
+        boven: ['ЦЕНТРАЛЬНА СИСТЕМА АГЕНТІВ ШІ · AI.TARASEVYCH.COM', 'CENTRAAL AI-AGENTENSYSTEEM · AI.TARASEVYCH.COM'] as const,
+        voor: ['Керування агентами,', 'Beheer van agenten,'] as const,
+        cursief: ['можливостями та службами.', 'mogelijkheden en diensten.'] as const,
+        beschrijving: [
+          'Єдине середовище керування всіма підключеними агентами ШІ, їхніми дозволами, інструментами MCP, знаннями про Mijn Ruimte, навичками, пам’яттю, взаємодією та контрольованою автоматизацією.',
+          'Centrale werkomgeving voor het beheren van alle gekoppelde AI-agenten, hun rechten, MCP-hulpmiddelen, kennis over Mijn Ruimte, vaardigheden, geheugen, samenwerking en gecontroleerde automatisering.',
+        ] as const,
+      }
+    : AI_HELD_TEKSTEN[actieveTab];
   const primair =
     actieveTab === 'workspace'
       ? { label: tr('Агенти та простори', 'Agenten en werkruimtes'), onClick: () => gaNaarAiTab('agents') }
@@ -411,7 +471,7 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
   const band = <div className='ai-richting'><RichtingBand richting='ai' uk={uk} /></div>;
 
   return (
-    <div className='mq-schil ai-maquette-wikkel' data-mq-dienst='ai'>
+    <div className='mq-schil ai-maquette-wikkel' data-mq-dienst='ai' data-ai-tab={actieveTab}>
       <MaquetteHeld
         key={`ai-held-${actieveTab}`}
         id='ai-maquette-held'
@@ -427,8 +487,23 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
         primair={primair}
         secundair={secundair}
       />
+      {!laagOpen && railItems.length > 0 ? (
+        <MaquetteAnkerRail
+          lang={lang}
+          opslagSleutel='ai-anker'
+          titel={centraalActief ? tr('На цій сторінці', 'Op deze pagina') : tr('Навігація', 'Navigatie')}
+          ondertitel={tr('Перетягніть до зручного краю', 'Sleep naar een gewenste rand')}
+          items={railItems}
+          actief={railActief}
+          onKies={kiesAiAnker}
+        />
+      ) : null}
       <div className='ai-maquette-inhoud'>
-        {isOnderdeel ? (
+        {centraalActief ? (
+          <Suspense fallback={null}>
+            <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
+          </Suspense>
+        ) : isOnderdeel ? (
           <AiOnderdeel tab={tab} tr={tr} />
         ) : (
           <Suspense fallback={<>{band}</>}>
@@ -436,17 +511,6 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
           </Suspense>
         )}
       </div>
-      {!laagOpen ? (
-        <MaquetteAnkerRail
-          lang={lang}
-          opslagSleutel='ai-anker'
-          titel={tr('Навігація', 'Navigatie')}
-          ondertitel={tr('Перетягніть до краю', 'Sleep naar een rand')}
-          items={ankerItems}
-          actief={actiefAnker}
-          onKies={gaNaarAiTab}
-        />
-      ) : null}
     </div>
   );
 }
@@ -454,12 +518,5 @@ function AIServiceInhoud({ tab, tr, eigenaar }: { tab: string; tr: Tr; eigenaar?
 export default function AIServiceView({ tab, tr, eigenaar }: Props) {
   const agentenSysteemAan = useVlag(AGENTEN_SYSTEEM_VLAG, false);
   if (tab === 'verbindingen') return <NaarHub tr={tr} />;
-  if (tab === 'agents' && agentenSysteemAan) {
-    return (
-      <Suspense fallback={null}>
-        <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
-      </Suspense>
-    );
-  }
-  return <AIServiceInhoud tab={tab} tr={tr} eigenaar={eigenaar} />;
+  return <AIServiceInhoud tab={tab} tr={tr} eigenaar={eigenaar} agentenSysteemAan={agentenSysteemAan} />;
 }

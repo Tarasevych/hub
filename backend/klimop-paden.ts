@@ -41,7 +41,7 @@ export type KlimopPadenDeps = {
   staatMap?: string;
 };
 
-const DIENSTEN = ['mcp', 'admin'] as const;
+const DIENSTEN = ['mcp', 'admin', 'ai'] as const;
 const LEZEN_PER_MINUUT = 120;
 const CONTROLES_PER_MINUUT = 60;
 const SCHAKEL_PER_MINUUT = 30;
@@ -55,7 +55,7 @@ export function klimopPaden(deps: KlimopPadenDeps): Record<string, RouterMiddlew
     service?: string,
   ): Promise<void> => {
     if (!deps.audit) return;
-    const dienstNaam = service === 'admin' || service === 'mcp' ? service : 'mcp';
+    const dienstNaam = service === 'admin' || service === 'mcp' || service === 'ai' ? service : 'mcp';
     try {
       await deps.audit(e, action, result, { service: dienstNaam, ...details }, dienstNaam);
     } catch (err) {

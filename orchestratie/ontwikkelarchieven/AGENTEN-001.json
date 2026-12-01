@@ -40,8 +40,12 @@
       "resultaat": "Усі 14 агентів, 15 розділів керування кожним агентом, реєстр можливостей, знання, взаємодія й автоматизація, адміністрування власника та вбудовані підсистеми працюють на обох доменах без помилок консолі чи горизонтального переповнення."
     },
     {
-      "stap": "6) Виконано повне клієнтське та серверне складання, перевірку типів, валідацію каталогу навичок, модульно-інтеграційний набір tests/eenheid/agenten-001-centraal-systeem.test.ts (40/40 під примусовим RLS) та наскрізну оглядачеву перевірку у безголовому Chrome scripts/lokaal-e2e/agenten-systeem-ui.mjs (13/13).",
+      "stap": "6) Виконано повне клієнтське та серверне складання, перевірку типів, валідацію каталогу навичок, модульно-інтеграційний набір tests/eenheid/agenten-001-centraal-systeem.test.ts (40/40 під примусовим RLS) та наскрізну оглядачеву перевірку у безголовому Chrome scripts/lokaal-e2e/agenten-systeem-ui.mjs.",
       "resultaat": "Усі перевірки коду, бази даних, оглядача й координації ORCH пройдено зі станом 0 помилок."
+    },
+    {
+      "stap": "7) За зауваженням власника повністю усунено саморобні смуги кнопок навігації (.acs-nav, .acs-sectie-menu) та впроваджено єдину канонічну систему «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно» (MaquetteAnkerRail + MaquetteHeld) на ai.tarasevych.com/agenten і mcp.tarasevych.com/agenten (розкривні змістові групи з діапазонами номерів як для головних розділів, так і для всіх 15 розділів досьє окремого агента, прикріплення на 4 краї «Ліворуч / Праворуч / Зверху / Знизу», компактний режим та липка підсмуга на мобільних екранах), а також дозволено службу сеансу ai у backend/klimop-paden.ts.",
+      "resultaat": "На обох піддоменах та у всіх палітрах діє та сама канонічна система якорів, що й на cloud.tarasevych.com, github.tarasevych.com, huis.tarasevych.com та mcp.tarasevych.com; перевірено живими оглядачевими знімками та геометричними вимірами (0 пікселів переповнення, 0 помилок консолі)."
     }
   ],
   "keuzes": [
@@ -60,6 +64,10 @@
     {
       "besluit": "Відокремити інструменти власної фотобібліотеки (foto_bibliotheek_zoeken, foto_album_beheren, foto_item_bijwerken, служба fotos) від інструментів файлового сховища (cloud_eigen_*, drive_*, служба bestanden) і заборонити тихе автоматичне виконання записувальних кроків автоматизації.",
       "reden": "Відповідає архітектурній вимозі розділення медіабібліотеки та хмарного диска й унеможливлює неконтрольовану зміну зовнішніх або користувацьких даних без підтвердження людини."
+    },
+    {
+      "besluit": "Перевести всю навігацію центральної системи агентів і 15-розділового досьє окремого агента у спільну канонічну панель якорів MaquetteAnkerRail через поле groepen у src/agenten/anker-bron.ts без жодних додаткових горизонтальних чи бічних смуг кнопок.",
+      "reden": "Забезпечує повну візуальну та поведінкову єдність із рештою піддоменів Mijn Ruimte («Положення якорів · Розташуйте як зручно» на 4 краї екрана, компактний вигляд та мобільна липка підсмуга) і зберігає зворотну сумісність зі спадковою AgentenPagina при вимкненому прапорці."
     }
   ],
   "wijzigingen": [
@@ -235,8 +243,23 @@
     },
     {
       "soort": "gewijzigd",
+      "pad": "backend/klimop-paden.ts",
+      "omschrijving": "Дозвіл служби сеансу ai поруч із mcp та admin для канонічних маршрутів архітектури «Плющ» на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/anker-bron.ts",
+      "omschrijving": "Розширення спільного джерела якорів AgentAnkerBron необов’язковим полем розкривних груп groepen зі збереженням повної зворотної сумісності."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/McpDienstWeergave.tsx",
+      "omschrijving": "Підключення готових груп якорів центральної системи агентів до MaquetteAnkerRail на mcp.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
       "pad": "src/AIDienstWeergave.tsx",
-      "omschrijving": "Монтування центральної системи керування агентами на https://ai.tarasevych.com/agenten при ввімкненому прапорці agenten-systeem-v1."
+      "omschrijving": "Інтеграція центральної системи агентів на ai.tarasevych.com/agenten у канонічний каркас MaquetteHeld + MaquetteAnkerRail («Положення якорів · Розташуйте як зручно») у всіх палітрах."
     },
     {
       "soort": "gewijzigd",
@@ -246,7 +269,7 @@
     {
       "soort": "gewijzigd",
       "pad": "shared/zoek-ui-knoppen.generated.ts",
-      "omschrijving": "Автоматично оновлений каталог пошуку елементів інтерфейсу (2533 елементи)."
+      "omschrijving": "Автоматично оновлений каталог пошуку елементів інтерфейсу."
     },
     {
       "soort": "toegevoegd",
@@ -277,6 +300,11 @@
       "soort": "gewijzigd",
       "pad": "docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.uk.md",
       "omschrijving": "Додавання посилання на українську документацію центральної системи агентів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md",
+      "omschrijving": "Дзеркальна синхронізація канонічного українського покажчика документації."
     },
     {
       "soort": "gewijzigd",
@@ -343,7 +371,7 @@
     },
     {
       "opdracht": "NODE_OPTIONS=--max-old-space-size=6144 npm run build",
-      "resultaat": "Усі передскладальні сторожі (kaart-controle, stap-op-register-controle, meldingen-register-controle, plaatsing-controle, hulp-vraagtekens-controle, zoek-ui-catalogus 2533 елементи, l002-audit, mail-slimme-inbox-audit, kleur-contrast-controle, klant-servergrens-controle), vite build, tech-bundels-controle, розширення CRX3 0.9.7 та build:server завершилися з кодом 0."
+      "resultaat": "Усі передскладальні сторожі (kaart-controle, stap-op-register-controle, meldingen-register-controle, plaatsing-controle, hulp-vraagtekens-controle, zoek-ui-catalogus 2534 елементи, l002-audit, mail-slimme-inbox-audit, kleur-contrast-controle, klant-servergrens-controle), vite build, tech-bundels-controle, розширення CRX3 0.9.7 та build:server завершилися з кодом 0."
     },
     {
       "opdracht": "node scripts/vaardigheden/valideer.mjs",
@@ -351,11 +379,11 @@
     },
     {
       "opdracht": "Подвійний прогін усіх 349 міграцій та модульно-інтеграційні набори проти живої PostgreSQL 16 (ролі mijnruimte_app + mijnruimte_system)",
-      "resultaat": "Усі перевірки пройдено на 100%: agenten-001-centraal-systeem (40/40), connector-v2 (50/50), hulpmiddelen-tweetalig-20261020 (25/25), site-hulpmiddelen (27/27), mcp-2026-07-28-studio (41/41), vaardigheden-ecosysteem (21/21), consol-m4-blok-c (100%), mcp-console-c2 (100%), orch-site-20261031 (100%), mcp-klant-20261020 (100%), sleutelkluis-20261020 (63/63), vlaggen (54/54), ankers-002-agenten-20261115 (15/15), gemini-004-agenten-ankers-20261117 (9/9), agenten-pagina-20261026 (8/8), mobiel-cascade-20261105 (22/22)."
+      "resultaat": "Усі перевірки пройдено на 100%: agenten-001-centraal-systeem (40/40), connector-v2 (50/50), hulpmiddelen-tweetalig-20261020 (25/25), site-hulpmiddelen (27/27), mcp-2026-07-28-studio (41/41), vaardigheden-ecosysteem (21/21), consol-m4-blok-c (100%), mcp-console-c2 (100%), orch-site-20261031 (100%), mcp-klant-20261020 (100%), sleutelkluis-20261020 (63/63), vlaggen (54/54), ankers-002-agenten-20261115 (15/15), gemini-004-agenten-ankers-20261117 (9/9), agenten-pagina-20261026 (8/8), mobiel-cascade-20261105 (22/22), klimop-014 (14/14), klimop-017 (12/12)."
     },
     {
-      "opdracht": "node scripts/lokaal-e2e/agenten-systeem-ui.mjs (безголовий Chrome проти зібраного сервера та HTTPS-проксі)",
-      "resultaat": "13/13 оглядачевих перевірок пройдено з кодом 0: поведінка вимкненого прапорця (404), центральна система на ai.tarasevych.com/agenten (14 агентів) і mcp.tarasevych.com/agenten, реєстр 237 можливостей, модель знань, взаємодія й автоматизація, адміністрування власника, 15 розділів досьє агента claude, відсутність горизонтального переповнення на 390x844 і 1440x900 у світлій та темній темах і 0 помилок консолі."
+      "opdracht": "node scripts/lokaal-e2e/agenten-systeem-ui.mjs (безголовий Chrome проти зібраного сервера та локального захищеного шлюзу)",
+      "resultaat": "15/15 оглядачевих перевірок пройдено з кодом 0: поведінка вимкненого прапорця (404), центральна система на ai.tarasevych.com/agenten (14 агентів) і mcp.tarasevych.com/agenten без саморобних смуг кнопок, відкриття вікна «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно» і перемикання країв (Ліворуч / Праворуч), переходи між розділами через .mq-anker-rail (реєстр 237 можливостей, знання, взаємодія й автоматизація, адміністрування власника), усі 15 розділів досьє агента claude в панелі якорів, 0 пікселів переповнення на 390x844 і 1440x900 у світлій та темній темах і 0 помилок консолі."
     },
     {
       "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen e1232a8cca168637ba0fcdc7fde5084d47995564 && node scripts/orch.mjs versheid --taak AGENTEN-001 --fase overdracht",

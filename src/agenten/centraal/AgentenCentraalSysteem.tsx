@@ -6,20 +6,25 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from 're
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   ArrowRightLeft,
+  ArrowUp,
   BookOpen,
   Bot,
   Brain,
   Check,
   Cpu,
+  Globe,
   KeyRound,
   Layers,
+  Monitor,
   Pause,
   Play,
   Plug,
   Puzzle,
   RefreshCw,
   Search,
+  Settings2,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -37,8 +42,15 @@ import GeheugenTakenPaneel from '../../ai-ecosysteem/GeheugenTakenPaneel';
 import BrowserEnAgenten from '../../extensie/BrowserEnAgenten';
 import { combineer, useExtensieLiveToestand } from '../../extensie/extensie-live';
 import { techActief, useTech } from '../../tech/tech-opslag';
+import { useIsMaquette } from '../../thema/useThema';
+import type { MaquetteAnkerItem } from '../../maquette-kern';
 import { isAgentSlug, v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
-import type { AiAgentInstellingen, AgentKlantProfiel } from '../../../shared/agenten-systeem-model';
+import {
+  AGENT_BEHEER_SECTIES,
+  type AgentBeheerSectieId,
+  type AiAgentInstellingen,
+  type AgentKlantProfiel,
+} from '../../../shared/agenten-systeem-model';
 import { inRuimte, isoMs, useDeurTokens, useOverzicht } from '../gegevens';
 import { isRechtFout, RECHT_UITLEG } from '../fouten';
 import { wisAgentAnkers, zetAgentAnkers } from '../anker-bron';
@@ -86,25 +98,36 @@ interface CentraalOverzichtAntwoord {
   openGoedkeuringen: number;
 }
 
-function leesCentraleHash(hashRauw: string): { gebied: HoofdGebied; agent: AgentSlug | null; sub: IntegratieSub } {
+const GELDIGE_SECTIE_IDS = new Set<string>(AGENT_BEHEER_SECTIES.map((s) => s.id));
+
+function leesCentraleHash(hashRauw: string): {
+  gebied: HoofdGebied;
+  agent: AgentSlug | null;
+  agentSectie: AgentBeheerSectieId;
+  sub: IntegratieSub;
+} {
   let h = '';
   try { h = decodeURIComponent(hashRauw.replace(/^#/, '')).split('?')[0]; } catch { h = ''; }
-  const [eerste, tweede = ''] = h.split('/');
+  const [eerste, tweede = '', derde = ''] = h.split('/');
   if (eerste === 'agent' && isAgentSlug(tweede)) {
-    return { gebied: 'overzicht', agent: tweede, sub: 'diensten' };
+    const sec: AgentBeheerSectieId = GELDIGE_SECTIE_IDS.has(derde) ? (derde as AgentBeheerSectieId) : 'basis';
+    return { gebied: 'overzicht', agent: tweede, agentSectie: sec, sub: 'diensten' };
   }
-  if (eerste === 'connectors') return { gebied: 'integraties', agent: null, sub: 'massa' };
-  if (eerste === 'apparaten') return { gebied: 'integraties', agent: null, sub: 'apparaten' };
-  if (eerste === 'extensie' || eerste === 'extension') return { gebied: 'integraties', agent: null, sub: 'extensie' };
-  if (eerste === 'browser') return { gebied: 'integraties', agent: null, sub: 'browser' };
-  if (eerste === 'extern') return { gebied: 'integraties', agent: null, sub: 'extern' };
-  if (eerste === 'tokens' || eerste === 'toegang') return { gebied: 'toegang', agent: null, sub: 'diensten' };
-  if (eerste === 'orch' || eerste === 'technisch' || eerste === 'beheer') return { gebied: 'beheer', agent: null, sub: 'diensten' };
-  if (eerste === 'automatisering' || eerste === 'samenwerking') return { gebied: 'samenwerking', agent: null, sub: 'diensten' };
+  if (eerste === 'integraties' && ['diensten', 'apparaten', 'extensie', 'browser', 'extern', 'matrix', 'massa'].includes(tweede)) {
+    return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: tweede as IntegratieSub };
+  }
+  if (eerste === 'connectors') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'massa' };
+  if (eerste === 'apparaten') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'apparaten' };
+  if (eerste === 'extensie' || eerste === 'extension') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'extensie' };
+  if (eerste === 'browser') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'browser' };
+  if (eerste === 'extern') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'extern' };
+  if (eerste === 'tokens' || eerste === 'toegang') return { gebied: 'toegang', agent: null, agentSectie: 'basis', sub: 'diensten' };
+  if (eerste === 'orch' || eerste === 'technisch' || eerste === 'beheer') return { gebied: 'beheer', agent: null, agentSectie: 'basis', sub: 'diensten' };
+  if (eerste === 'automatisering' || eerste === 'samenwerking') return { gebied: 'samenwerking', agent: null, agentSectie: 'basis', sub: 'diensten' };
   if (['overzicht', 'mogelijkheden', 'kennis', 'vaardigheden', 'geheugen', 'integraties', 'journaal'].includes(eerste)) {
-    return { gebied: eerste as HoofdGebied, agent: null, sub: 'diensten' };
+    return { gebied: eerste as HoofdGebied, agent: null, agentSectie: 'basis', sub: 'diensten' };
   }
-  return { gebied: 'overzicht', agent: null, sub: 'diensten' };
+  return { gebied: 'overzicht', agent: null, agentSectie: 'basis', sub: 'diensten' };
 }
 
 export default function AgentenCentraalSysteem({
@@ -115,6 +138,7 @@ export default function AgentenCentraalSysteem({
   eigenaarProp?: boolean;
 }) {
   const uk = tr('uk', 'nl') === 'uk';
+  const isMaquette = useIsMaquette();
   const { agents: alleAgents, pending: allePending, last, reload: reloadAgents, fout: agentsFout } = useAgentsData(tr);
   const { calls, reload: reloadCalls } = useToolApprovals();
   const ov = useOverzicht();
@@ -126,13 +150,14 @@ export default function AgentenCentraalSysteem({
   const init = useMemo(() => {
     const ont = ontgrendelDoel(typeof location !== 'undefined' ? location.search : '', new URLSearchParams());
     if (ont === 'prive' || ont === 'technisch') {
-      return { gebied: 'integraties' as HoofdGebied, agent: null, sub: 'browser' as IntegratieSub };
+      return { gebied: 'integraties' as HoofdGebied, agent: null, agentSectie: 'basis' as AgentBeheerSectieId, sub: 'browser' as IntegratieSub };
     }
     return leesCentraleHash(typeof location !== 'undefined' ? location.hash : '');
   }, []);
 
   const [gebied, setGebied] = useState<HoofdGebied>(init.gebied);
   const [actieveAgent, setActieveAgent] = useState<AgentSlug | null>(init.agent);
+  const [agentSectie, setAgentSectie] = useState<AgentBeheerSectieId>(init.agentSectie);
   const [intSub, setIntSub] = useState<IntegratieSub>(init.sub);
   const [centraal, setCentraal] = useState<CentraalOverzichtAntwoord | null>(null);
   const [zoekAgent, setZoekAgent] = useState('');
@@ -159,6 +184,7 @@ export default function AgentenCentraalSysteem({
       const parsed = leesCentraleHash(location.hash);
       setGebied(parsed.gebied);
       setActieveAgent(parsed.agent);
+      setAgentSectie(parsed.agentSectie);
       setIntSub(parsed.sub);
     };
     window.addEventListener('hashchange', bijHash);
@@ -172,17 +198,21 @@ export default function AgentenCentraalSysteem({
   const gaGebied = useCallback((nieuw: HoofdGebied, subKeuze?: IntegratieSub) => {
     setActieveAgent(null);
     setGebied(nieuw);
+    const doelSub = subKeuze ?? 'diensten';
     if (subKeuze) setIntSub(subKeuze);
     try {
-      history.pushState(null, '', `${location.pathname}${location.search}#${nieuw}`);
+      const hashPad = nieuw === 'integraties' && subKeuze ? `#integraties/${doelSub}` : `#${nieuw}`;
+      history.pushState(null, '', `${location.pathname}${location.search}${hashPad}`);
     } catch { /* без історії */ }
   }, []);
 
-  const openAgent = useCallback((slug: AgentSlug) => {
+  const openAgent = useCallback((slug: AgentSlug, sec: AgentBeheerSectieId = 'basis') => {
     setActieveAgent(slug);
+    setAgentSectie(sec);
     setGebied('overzicht');
     try {
-      history.pushState(null, '', `${location.pathname}${location.search}#agent/${slug}`);
+      const staart = sec === 'basis' ? '' : `/${sec}`;
+      history.pushState(null, '', `${location.pathname}${location.search}#agent/${slug}${staart}`);
     } catch { /* без історії */ }
   }, []);
 
@@ -217,7 +247,7 @@ export default function AgentenCentraalSysteem({
   const navigatie: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement; teller?: number }> = useMemo(() => {
     const verbondenAantal = (centraal?.agenten ?? []).filter((a) => standVanAgent(a).verbonden).length;
     const basis: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement; teller?: number }> = [
-      { id: 'overzicht', uk: 'Агенти та огляд', nl: 'Agenten en overzicht', icoon: <Bot size={16} />, teller: verbondenAantal || undefined },
+      { id: 'overzicht', uk: 'Агенти та огляд', nl: 'Agenten en overzicht', icoon: <Bot size={16} />, teller: verbondenAantal || 14 },
       { id: 'mogelijkheden', uk: 'Реєстр можливостей', nl: 'Mogelijkhedenregister', icoon: <Layers size={16} />, teller: centraal?.mogelijkhedenTotaal },
       { id: 'kennis', uk: 'Знання Mijn Ruimte', nl: 'Mijn Ruimte-kennis', icoon: <BookOpen size={16} /> },
       { id: 'vaardigheden', uk: 'Навички', nl: 'Vaardigheden', icoon: <Sparkles size={16} /> },
@@ -233,7 +263,190 @@ export default function AgentenCentraalSysteem({
     return basis;
   }, [centraal, eigenaar]);
 
-  // Синхронізація зі спільним меню якорів (MaquetteAnkerRail через anker-bron.ts).
+  const ankerGroepen = useMemo<ReadonlyArray<MaquetteAnkerItem>>(() => {
+    if (geenRecht) return [];
+
+    if (actieveAgent) {
+      const maakDossierGroep = (
+        id: string,
+        bereik: string,
+        ukTitel: string,
+        nlTitel: string,
+        icoon: ReactElement,
+        sectieIds: ReadonlyArray<AgentBeheerSectieId>,
+      ): MaquetteAnkerItem => ({
+        id,
+        label: tr(ukTitel, nlTitel),
+        icoon,
+        soort: 'groep',
+        kiesbaar: false,
+        badge: bereik,
+        kinderen: sectieIds.map((sid) => {
+          const meta = AGENT_BEHEER_SECTIES.find((x) => x.id === sid)!;
+          const nr = String(meta.nummer).padStart(2, '0');
+          return {
+            id: `ag-tab-agent-sec:${sid}`,
+            label: uk ? meta.uk : meta.nl,
+            icoon: <span style={{ fontSize: 12, fontWeight: 700 }}>{nr}</span>,
+          };
+        }),
+      });
+
+      return [
+        maakDossierGroep('ag-dossier-1', '01—03', 'Паспорт і стан', 'Paspoort en status', <Bot size={15} />, ['basis', 'verbinding', 'staat']),
+        maakDossierGroep('ag-dossier-2', '04—06', 'Права й інструменти', 'Rechten en middelen', <Layers size={15} />, ['mogelijkheden', 'hulpmiddelen', 'rechten']),
+        maakDossierGroep('ag-dossier-3', '07—10', 'Знання й простори', 'Kennis en ruimtes', <BookOpen size={15} />, ['kennis', 'vaardigheden', 'geheugen', 'ruimtes']),
+        maakDossierGroep('ag-dossier-4', '11—15', 'Задачі й журнал', 'Taken en logboek', <Settings2 size={15} />, ['taken', 'integraties', 'meldingen', 'journaal', 'instellingen']),
+        {
+          id: 'ag-dossier-acties',
+          label: tr('Швидкі дії', 'Snelle acties'),
+          icoon: <ArrowLeft size={15} />,
+          soort: 'groep',
+          kiesbaar: false,
+          kinderen: [
+            { id: 'ag-tab-actie:terug', label: tr('До всіх агентів', 'Naar alle agenten'), icoon: <ArrowLeft size={14} /> },
+            { id: 'ag-tab-actie:ververs', label: tr('Оновити стан', 'Vernieuwen'), icoon: <RefreshCw size={14} /> },
+          ],
+        },
+      ];
+    }
+
+    const beheerKinderen: MaquetteAnkerItem[] = [
+      { id: 'ag-tab-toegang', label: tr('Доступи й маркери', 'Toegang en sleutels'), icoon: <KeyRound size={15} /> },
+      { id: 'ag-tab-journaal', label: tr('Журнал дій', 'Actielogboek'), icoon: <Activity size={15} /> },
+    ];
+    if (eigenaar) {
+      beheerKinderen.push({
+        id: 'ag-tab-beheer',
+        label: tr('Адміністрування та ORCH', 'Beheer en ORCH'),
+        icoon: <ShieldCheck size={15} />,
+      });
+    }
+
+    return [
+      {
+        id: 'ag-groep-overzicht',
+        label: tr('Огляд і знання', 'Overzicht en kennis'),
+        icoon: <Bot size={15} />,
+        soort: 'groep',
+        kiesbaar: false,
+        badge: '01—03',
+        kinderen: [
+          {
+            id: 'ag-tab-overzicht',
+            label: tr('Агенти та огляд', 'Agenten en overzicht'),
+            icoon: <Bot size={15} />,
+            badge: centraal?.agenten.length ?? 14,
+          },
+          {
+            id: 'ag-tab-mogelijkheden',
+            label: tr('Реєстр можливостей', 'Mogelijkhedenregister'),
+            icoon: <Layers size={15} />,
+            badge: centraal?.mogelijkhedenTotaal || undefined,
+          },
+          {
+            id: 'ag-tab-kennis',
+            label: tr('Знання Mijn Ruimte', 'Mijn Ruimte-kennis'),
+            icoon: <BookOpen size={15} />,
+          },
+        ],
+      },
+      {
+        id: 'ag-groep-intelligentie',
+        label: tr('Навички й пам’ять', 'Vaardigheden en taken'),
+        icoon: <Sparkles size={15} />,
+        soort: 'groep',
+        kiesbaar: false,
+        badge: '04—06',
+        kinderen: [
+          { id: 'ag-tab-vaardigheden', label: tr('Навички', 'Vaardigheden'), icoon: <Sparkles size={15} /> },
+          { id: 'ag-tab-geheugen', label: tr('Пам’ять і задачі', 'Geheugen en taken'), icoon: <Brain size={15} /> },
+          {
+            id: 'ag-tab-samenwerking',
+            label: tr('Взаємодія й автоматизація', 'Samenwerking en stromen'),
+            icoon: <ArrowRightLeft size={15} />,
+            badge: ((centraal?.samenwerkingActief ?? 0) + (centraal?.automatiseringActief ?? 0)) || undefined,
+          },
+        ],
+      },
+      {
+        id: 'ag-groep-omgeving',
+        label: tr('Служби й пристрої', 'Diensten en apparaten'),
+        icoon: <Monitor size={15} />,
+        soort: 'groep',
+        kiesbaar: false,
+        badge: '07—13',
+        kinderen: [
+          { id: 'ag-tab-integraties:diensten', label: tr('Служби простору', 'Ruimtediensten'), icoon: <Plug size={15} />, badge: centraal?.diensten.length || undefined },
+          { id: 'ag-tab-integraties:apparaten', label: tr('Пристрої ПК', 'Apparaten'), icoon: <Monitor size={15} /> },
+          { id: 'ag-tab-integraties:extensie', label: tr('Розширення оглядача', 'Browserextensie'), icoon: <Puzzle size={15} /> },
+          { id: 'ag-tab-integraties:browser', label: tr('Оглядач і агенти', 'Browser en agenten'), icoon: <Globe size={15} /> },
+          { id: 'ag-tab-integraties:extern', label: tr('Зовнішні MCP', 'Externe MCP'), icoon: <Plug size={15} /> },
+          { id: 'ag-tab-integraties:massa', label: tr('Масові права з’єднувачів', 'Bulkrechten connectors'), icoon: <Layers size={15} /> },
+          { id: 'ag-tab-integraties:matrix', label: tr('Матриця способів', 'Kanaalmatrix'), icoon: <Cpu size={15} /> },
+        ],
+      },
+      {
+        id: 'ag-groep-beheer',
+        label: tr('Безпека й ORCH', 'Rechten en ORCH'),
+        icoon: <ShieldCheck size={15} />,
+        soort: 'groep',
+        kiesbaar: false,
+        badge: eigenaar ? '14—16' : '14—15',
+        kinderen: beheerKinderen,
+      },
+      {
+        id: 'ag-groep-acties',
+        label: tr('Швидкі дії', 'Snelle acties'),
+        icoon: <Settings2 size={15} />,
+        soort: 'groep',
+        kiesbaar: false,
+        kinderen: [
+          { id: 'ag-tab-actie:boven', label: tr('На початок', 'Naar boven'), icoon: <ArrowUp size={14} /> },
+          { id: 'ag-tab-actie:ververs', label: tr('Оновити стан', 'Vernieuwen'), icoon: <RefreshCw size={14} /> },
+        ],
+      },
+    ];
+  }, [actieveAgent, centraal, eigenaar, geenRecht, tr, uk]);
+
+  const actiefAnkerSleutel = actieveAgent
+    ? `agent-sec:${agentSectie}`
+    : gebied === 'integraties'
+      ? `integraties:${intSub}`
+      : gebied;
+
+  const verwerkAnkerKeuze = useCallback(
+    (doel: string) => {
+      if (doel === 'actie:terug') {
+        gaGebied('overzicht');
+        return;
+      }
+      if (doel === 'actie:boven') {
+        document.querySelector<HTMLElement>('[data-acs-systeem="1"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (doel === 'actie:ververs') {
+        void naActie();
+        return;
+      }
+      if (doel.startsWith('agent-sec:') && actieveAgent) {
+        const sec = doel.slice('agent-sec:'.length) as AgentBeheerSectieId;
+        if (GELDIGE_SECTIE_IDS.has(sec)) {
+          openAgent(actieveAgent, sec);
+        }
+        return;
+      }
+      if (doel.startsWith('integraties:')) {
+        const sub = doel.slice('integraties:'.length) as IntegratieSub;
+        gaGebied('integraties', sub);
+        return;
+      }
+      gaGebied(doel as HoofdGebied);
+    },
+    [actieveAgent, gaGebied, naActie, openAgent],
+  );
+
+  // Синхронізація зі спільним меню якорів («Положення якорів · Розташуйте як зручно» / MaquetteAnkerRail через anker-bron.ts).
   useEffect(() => {
     zetAgentAnkers({
       onderdelen: geenRecht
@@ -245,10 +458,11 @@ export default function AgentenCentraalSysteem({
             icoon: n.icoon,
             teller: n.teller,
           })),
-      actief: gebied,
-      ga: (id: string) => gaGebied(id as HoofdGebied),
+      groepen: ankerGroepen,
+      actief: actiefAnkerSleutel,
+      ga: verwerkAnkerKeuze,
     });
-  }, [geenRecht, navigatie, gebied, gaGebied]);
+  }, [actiefAnkerSleutel, ankerGroepen, geenRecht, navigatie, verwerkAnkerKeuze]);
   useEffect(() => () => wisAgentAnkers(), []);
 
   const priveAgents = useMemo(() => inRuimte(alleAgents, 'prive'), [alleAgents]);
@@ -322,55 +536,55 @@ export default function AgentenCentraalSysteem({
 
   return (
     <div className='acs-wortel' data-acs-systeem='1' data-acs-gebied={actieveAgent ? `agent:${actieveAgent}` : gebied}>
-      <header className='acs-kop'>
-        <div className='acs-kop-links'>
-          <span className='acs-kop-icoon' aria-hidden='true'><Cpu size={22} /></span>
-          <div className='acs-kop-tekst'>
-            <div className='acs-kop-boven'>
-              <span>MIJN RUIMTE · {tr('ЦЕНТРАЛЬНА СИСТЕМА АГЕНТІВ ШІ', 'CENTRAAL AI-AGENTENSYSTEEM')}</span>
-              <span className={`acs-pil ${centraal?.ruimte === 'technisch' ? 'acs-pil-warn' : 'acs-pil-ok'}`}>
-                {centraal?.ruimte === 'technisch' ? tr('Технічний контур', 'Technische ruimte') : tr('Приватний контур', 'Privéruimte')}
-              </span>
-            </div>
-            <h1>{tr('Керування агентами, можливостями та службами', 'Beheer van agenten, mogelijkheden en diensten')}</h1>
-            <p>
-              {tr(
-                'Єдине робоче середовище керування всіма підключеними агентами ШІ, їхніми дозволами, інструментами MCP, спільними знаннями про Mijn Ruimte, навичками, пам’яттю, взаємодією та контрольованою автоматизацією.',
-                'Centrale werkomgeving voor het beheren van alle gekoppelde AI-agenten, hun rechten, MCP-hulpmiddelen, kennis over Mijn Ruimte, vaardigheden, geheugen, samenwerking en gecontroleerde automatisering.',
-              )}
-            </p>
+      {isMaquette ? (
+        <div className='acs-maquette-balk'>
+          <span className={`acs-pil ${centraal?.ruimte === 'technisch' ? 'acs-pil-warn' : 'acs-pil-ok'}`}>
+            {centraal?.ruimte === 'technisch' ? tr('Технічний контур', 'Technische ruimte') : tr('Приватний контур', 'Privéruimte')}
+          </span>
+          <div className='acs-kop-acties'>
+            <button type='button' className='acs-knop acs-knop-klein' onClick={() => void naActie()} data-acs-ververs='1'>
+              <RefreshCw size={14} aria-hidden='true' />
+              <span>{tr('Оновити', 'Vernieuwen')}</span>
+            </button>
+            <AiStopKnop tr={tr} onDone={() => void naActie()} />
           </div>
         </div>
-        <div className='acs-kop-acties'>
-          <button type='button' className='acs-knop' onClick={() => void naActie()} data-acs-ververs='1'>
-            <RefreshCw size={14} aria-hidden='true' />
-            <span>{tr('Оновити', 'Vernieuwen')}</span>
-          </button>
-          <AiStopKnop tr={tr} onDone={() => void naActie()} />
-        </div>
-      </header>
+      ) : (
+        <header className='acs-kop'>
+          <div className='acs-kop-links'>
+            <span className='acs-kop-icoon' aria-hidden='true'><Cpu size={22} /></span>
+            <div className='acs-kop-tekst'>
+              <div className='acs-kop-boven'>
+                <span>MIJN RUIMTE · {tr('ЦЕНТРАЛЬНА СИСТЕМА АГЕНТІВ ШІ', 'CENTRAAL AI-AGENTENSYSTEEM')}</span>
+                <span className={`acs-pil ${centraal?.ruimte === 'technisch' ? 'acs-pil-warn' : 'acs-pil-ok'}`}>
+                  {centraal?.ruimte === 'technisch' ? tr('Технічний контур', 'Technische ruimte') : tr('Приватний контур', 'Privéruimte')}
+                </span>
+              </div>
+              <h1>{tr('Керування агентами, можливостями та службами', 'Beheer van agenten, mogelijkheden en diensten')}</h1>
+              <p>
+                {tr(
+                  'Єдине середовище керування всіма підключеними агентами ШІ, їхніми дозволами, інструментами MCP, спільними знаннями про Mijn Ruimte, навичками, пам’яттю, взаємодією та контрольованою автоматизацією.',
+                  'Centrale werkomgeving voor het beheren van alle gekoppelde AI-agenten, hun rechten, MCP-hulpmiddelen, kennis over Mijn Ruimte, vaardigheden, geheugen, samenwerking en gecontroleerde automatisering.',
+                )}
+              </p>
+            </div>
+          </div>
+          <div className='acs-kop-acties'>
+            <button type='button' className='acs-knop' onClick={() => void naActie()} data-acs-ververs='1'>
+              <RefreshCw size={14} aria-hidden='true' />
+              <span>{tr('Оновити', 'Vernieuwen')}</span>
+            </button>
+            <AiStopKnop tr={tr} onDone={() => void naActie()} />
+          </div>
+        </header>
+      )}
 
-      <nav className='acs-nav' aria-label={tr('Робочі області системи агентів', 'Werkonderdelen van het agentensysteem')}>
-        {navigatie.map((n) => (
-          <button
-            key={n.id}
-            type='button'
-            className={`acs-nav-knop${!actieveAgent && gebied === n.id ? ' is-actief' : ''}`}
-            data-acs-nav={n.id}
-            onClick={() => gaGebied(n.id)}
-          >
-            {n.icoon}
-            <span>{uk ? n.uk : n.nl}</span>
-            {n.teller ? <span className='acs-pil'>{n.teller}</span> : null}
-          </button>
-        ))}
-      </nav>
-
-      {/* Повноекранне керування одним вибраним агентом із 15 розділами */}
+      {/* Повноекранне керування одним вибраним агентом (усі 15 розділів перемикаються через «Положення якорів») */}
       {actieveAgent ? (
         <AgentDetailCentraal
           tr={tr}
           slug={actieveAgent}
+          sectieProp={agentSectie}
           terug={() => gaGebied('overzicht')}
           naarSectie={(doel) => gaGebied(doel as HoofdGebied)}
         />
@@ -386,23 +600,30 @@ export default function AgentenCentraalSysteem({
             </button>
             <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('mogelijkheden')} data-acs-stat='mogelijkheden'>
               <strong>{centraal?.mogelijkhedenTotaal ?? 0}</strong>
-              <span>{tr('Операцій у реєстрі можливостей', 'Operaties in mogelijkhedenregister')}</span>
+              <span>{tr('Реєстр можливостей', 'Mogelijkhedenregister')}</span>
             </button>
             <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('integraties', 'diensten')} data-acs-stat='diensten'>
               <strong>{(centraal?.diensten ?? []).filter((d) => d.verbonden).length} / {centraal?.diensten.length ?? 13}</strong>
               <span>{tr('Активних служб простору', 'Actieve ruimtediensten')}</span>
             </button>
-            <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('samenwerking')} data-acs-stat='samenwerking'>
-              <strong>{(centraal?.samenwerkingActief ?? 0) + (centraal?.automatiseringActief ?? 0)}</strong>
-              <span>{tr('Сесій взаємодії та потоків', 'Samenwerking en stromen')}</span>
-            </button>
+            {eigenaar ? (
+              <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('beheer')} data-acs-stat='beheer'>
+                <strong>ORCH</strong>
+                <span>{tr('Адміністрування та ORCH', 'Beheer en ORCH')}</span>
+              </button>
+            ) : (
+              <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('samenwerking')} data-acs-stat='samenwerking'>
+                <strong>{(centraal?.samenwerkingActief ?? 0) + (centraal?.automatiseringActief ?? 0)}</strong>
+                <span>{tr('Сесій взаємодії та потоків', 'Samenwerking en stromen')}</span>
+              </button>
+            )}
           </div>
 
           {wachtTotaal > 0 ? (
             <section className='acs-kaart' data-acs-wacht={wachtTotaal}>
               <header className='acs-kaart-kop'>
                 <div>
-                  <h2><AlertTriangle size={18} aria-hidden='true' style={{ verticalAlign: 'text-bottom', marginRight: 6, color: 'var(--warn)' }} />{tr(`Дії, що чекають вашого підтвердження (${wachtTotaal})`, `Acties die op uw bevestiging wachten (${wachtTotaal})`)}</h2>
+                  <h2><AlertTriangle size={18} aria-hidden='true' style={{ color: 'var(--warn)' }} />{tr(`Дії, що чекають вашого підтвердження (${wachtTotaal})`, `Acties die op uw bevestiging wachten (${wachtTotaal})`)}</h2>
                   <p>{tr('Агенти не виконують небезпечних або зовнішніх дій без вашого явного рішення.', 'Agenten voeren geen schrijfacties of externe handelingen uit zonder uw besluit.')}</p>
                 </div>
               </header>
@@ -418,8 +639,8 @@ export default function AgentenCentraalSysteem({
                 <h2>{tr('Усі підтримувані агенти та персональні з’єднувачі', 'Alle ondersteunde agenten en persoonlijke verbinders')}</h2>
                 <p>
                   {tr(
-                    'Кожен агент має ізольовану адресу з’єднувача MCP, власний набір дозволів, обмеження за службами та окремий журнал. Відкрийте будь-якого агента для повного керування за 15 розділами.',
-                    'Elke agent heeft een geïsoleerd MCP-adres, eigen rechten, dienstgrenzen en een afzonderlijk logboek. Open een agent voor volledig beheer in 15 onderdelen.',
+                    'Кожен агент має ізольовану адресу з’єднувача MCP, власний набір дозволів, обмеження за службами та окремий журнал. Відкрийте будь-якого агента для повного керування за 15 розділами через меню якорів.',
+                    'Elke agent heeft een geïsoleerd MCP-adres, eigen rechten, dienstgrenzen en een afzonderlijk logboek. Open een agent voor volledig beheer in 15 onderdelen via het ankermenu.',
                   )}
                 </p>
               </div>
@@ -569,34 +790,9 @@ export default function AgentenCentraalSysteem({
         <SamenwerkingEnAutomatiseringPaneel tr={tr} modus='beide' />
       ) : null}
 
-      {/* 7. Інтеграції служб, пристроїв, розширення оглядача та зовнішніх MCP */}
+      {/* 7. Інтеграції служб, пристроїв, розширення оглядача та зовнішніх MCP (підрозділи в групі 07—13 якорів) */}
       {!actieveAgent && gebied === 'integraties' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ruimte-4)' }}>
-          <div className='acs-nav' role='tablist' aria-label={tr('Канали служб та пристроїв', 'Dienst- en apparaatkanalen')}>
-            {([
-              ['diensten', tr('Служби простору (13)', 'Ruimtediensten (13)')],
-              ['apparaten', tr(`Пристрої (${apparaten.length})`, `Apparaten (${apparaten.length})`)],
-              ['extensie', tr('Розширення оглядача', 'Browserextensie')],
-              ['browser', tr('Браузер і агенти', 'Browser en agenten')],
-              ['extern', tr('Зовнішні MCP', 'Externe MCP')],
-              ['massa', tr('Масові права з’єднувачів', 'Bulkrechten connectors')],
-              ['matrix', tr('Матриця способів', 'Kanaalmatrix')],
-            ] as const).map(([id, lbl]) => (
-              <button
-                key={id}
-                type='button'
-                role='tab'
-                aria-selected={intSub === id}
-                className={`acs-nav-knop${intSub === id ? ' is-actief' : ''}`}
-                data-acs-integratie-tab={id}
-                onClick={() => setIntSub(id)}
-              >
-                <Puzzle size={14} aria-hidden='true' />
-                <span>{lbl}</span>
-              </button>
-            ))}
-          </div>
-
           {intSub === 'diensten' ? (
             <section className='acs-kaart'>
               <header className='acs-kaart-kop'>
@@ -637,7 +833,7 @@ export default function AgentenCentraalSysteem({
                 item={item}
                 kies={setItem}
                 versie={versie}
-                naarExtensie={() => setIntSub('extensie')}
+                naarExtensie={() => gaGebied('integraties', 'extensie')}
               />
             </section>
           ) : null}
@@ -651,14 +847,14 @@ export default function AgentenCentraalSysteem({
                 naActie={naActie}
                 versie={versie}
                 koppel={koppelParam}
-                naarBrowser={() => setIntSub('browser')}
+                naarBrowser={() => gaGebied('integraties', 'browser')}
               />
             </section>
           ) : null}
 
           {intSub === 'browser' ? (
             <section className='acs-kaart'>
-              <BrowserEnAgenten tr={tr} naarExtensie={() => setIntSub('extensie')} openSlot={openSlot} />
+              <BrowserEnAgenten tr={tr} naarExtensie={() => gaGebied('integraties', 'extensie')} openSlot={openSlot} />
             </section>
           ) : null}
 
@@ -676,7 +872,7 @@ export default function AgentenCentraalSysteem({
 
           {intSub === 'matrix' ? (
             <section className='acs-kaart'>
-              <HubMatrix tr={tr} invoer={matrixData} ga={(doel) => gaGebied(doel === 'tokens' || doel === 'toegang' ? 'toegang' : 'integraties')} />
+              <HubMatrix tr={tr} invoer={matrixData} ga={(doel) => gaGebied(doel === 'tokens' || doel === 'toegang' ? 'toegang' : 'integraties', doel === 'apparaten' || doel === 'extensie' || doel === 'browser' || doel === 'extern' ? (doel as IntegratieSub) : undefined)} />
             </section>
           ) : null}
         </div>

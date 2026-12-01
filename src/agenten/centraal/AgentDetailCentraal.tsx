@@ -97,15 +97,17 @@ export default function AgentDetailCentraal({
   slug,
   terug,
   naarSectie,
+  sectieProp,
 }: {
   tr: Tr;
   slug: AgentSlug;
   terug: () => void;
   naarSectie?: (sectie: string) => void;
+  sectieProp?: AgentBeheerSectieId;
 }) {
   const uk = tr('uk', 'nl') === 'uk';
   const info = v2Agent(slug);
-  const [sectie, setSectie] = useState<AgentBeheerSectieId>('basis');
+  const sectie: AgentBeheerSectieId = sectieProp ?? 'basis';
   const [dossier, setDossier] = useState<AgentDossier | null>(null);
   const [v2Data, setV2Data] = useState<V2Data | null>(null);
   const [journaalPagina, setJournaalPagina] = useState(1);
@@ -323,34 +325,14 @@ export default function AgentDetailCentraal({
         ) : null}
       </section>
 
-      <div className='acs-detail-opmaak'>
-        {/* Навігація по всіх 15 обов'язкових розділах Розділу 7 */}
-        <nav className='acs-sectie-menu' aria-label={tr('15 розділів керування агентом', '15 beheeronderdelen van de agent')}>
-          {AGENT_BEHEER_SECTIES.map((s) => (
-            <button
-              key={s.id}
-              type='button'
-              className={`acs-sectie-knop${sectie === s.id ? ' is-actief' : ''}`}
-              data-agent-sectie-knop={s.id}
-              onClick={() => setSectie(s.id)}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <span className='acs-sectie-nr'>{s.nummer}</span>
-                <span>{uk ? s.uk : s.nl}</span>
-              </span>
-            </button>
-          ))}
-        </nav>
-
-        {/* Вміст вибраного розділу */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ruimte-4)', minWidth: 0 }}>
-          <section className='acs-kaart' data-agent-sectie-paneel={sectie}>
-            <header className='acs-kaart-kop'>
-              <div>
-                <h3>{actieveSectieMeta.nummer}. {uk ? actieveSectieMeta.uk : actieveSectieMeta.nl}</h3>
-                <p>{uk ? actieveSectieMeta.doelUk : actieveSectieMeta.doelNl}</p>
-              </div>
-            </header>
+      {/* Вміст вибраного розділу (усі 15 розділів керуються через канонічне меню «Положення якорів») */}
+      <section className='acs-kaart' data-agent-sectie-paneel={sectie}>
+        <header className='acs-kaart-kop'>
+          <div>
+            <h3>{actieveSectieMeta.nummer}. {uk ? actieveSectieMeta.uk : actieveSectieMeta.nl}</h3>
+            <p>{uk ? actieveSectieMeta.doelUk : actieveSectieMeta.doelNl}</p>
+          </div>
+        </header>
 
             {/* 1. Основні відомості */}
             {sectie === 'basis' && dossier ? (
@@ -363,9 +345,22 @@ export default function AgentDetailCentraal({
                 <div className='acs-rij'>
                   <strong>{tr('Підтримувані способи підключення', 'Ondersteunde koppelwijzen')}</strong>
                   <div className='acs-knoppen-rij'>
-                    {dossier.basis.klantProfiel.ondersteundeMethoden.map((m) => (
-                      <span key={m} className='acs-pil'>{m}</span>
-                    ))}
+                    {dossier.basis.klantProfiel.ondersteundeMethoden.map((m) => {
+                      const methodeLabels: Record<string, [string, string]> = {
+                        oauth_pkce_web: ['OAuth 2.1 PKCE (вебоглядач)', 'OAuth 2.1 PKCE (webbrowser)'],
+                        oauth_pkce_lokaal: ['OAuth 2.1 PKCE (настільна програма)', 'OAuth 2.1 PKCE (bureaublad)'],
+                        mcp_streamable_http: ['Потоковий з’єднувач MCP (HTTP)', 'MCP Streamable HTTP'],
+                        handmatig_config: ['Файл налаштувань клієнта', 'Configuratiebestand'],
+                        bearer_token: ['Персональний ключ доступу', 'Persoonlijke toegangssleutel'],
+                        pc_agent_ws: ['Місцева програма ПК', 'Lokale pc-toepassing'],
+                        browser_extensie: ['Розширення оглядача', 'Browserextensie'],
+                        externe_mcp: ['Зовнішній сервер MCP', 'Externe MCP-server'],
+                      };
+                      const paar = methodeLabels[m];
+                      return (
+                        <span key={m} className='acs-pil'>{paar ? tr(paar[0], paar[1]) : m}</span>
+                      );
+                    })}
                   </div>
                 </div>
                 <div className='acs-rij' style={{ gridColumn: '1 / -1' }}>
@@ -819,9 +814,7 @@ export default function AgentDetailCentraal({
                 </div>
               </div>
             ) : null}
-          </section>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }
