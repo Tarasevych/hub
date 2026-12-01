@@ -575,8 +575,20 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border-radius: var(--straal-s);
 }
 
-/* Поля під усі 4 краї «Положення якорів · Розташуйте як зручно» у звичайних палітрах та мобільна адаптивність (у кінці файла згідно з mobiel-cascade) */
+/* Поля під усі 4 краї «Положення якорів · Розташуйте як зручно» та повна ширина назв меню без обрізання (у кінці файла згідно з mobiel-cascade) */
 @media (min-width: 961px) {
+  .canonical-chrome:has([data-acs-systeem="1"]) .mq-anker-rail:not([data-compact="ja"]):is([data-zijde="links"], [data-zijde="rechts"]) {
+    max-width: 356px;
+  }
+
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]:has([data-acs-systeem="1"]):is([data-mq-rail-zijde="rechts"], [data-mq-rail-zijde="links"]):not([data-mq-rail-compact="ja"]) {
+    --mcp-rail: 372px;
+  }
+
+  html.palet-maquette .canonical-chrome:not(#_mq):not(#_kolom) .mq-schil:is(.ai-maquette-wikkel, .mcp-maquette-wikkel):has([data-acs-systeem="1"]):is([data-mq-rail-zijde="rechts"], [data-mq-rail-zijde="links"]):not([data-mq-rail-compact="ja"]) {
+    --mq-kolom-rail: 372px;
+  }
+
   html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .ai-centraal-schil.mq-schil[data-ai-tab="agents"] {
     --ai-kolom: 1180px;
     --ai-rail: 0px;
@@ -587,7 +599,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   }
 
   html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .ai-centraal-schil.mq-schil[data-ai-tab="agents"]:is([data-mq-rail-zijde="rechts"], [data-mq-rail-zijde="links"]) {
-    --ai-rail: 300px;
+    --ai-rail: 372px;
   }
 
   html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .ai-centraal-schil.mq-schil[data-ai-tab="agents"]:is([data-mq-rail-zijde="rechts"], [data-mq-rail-zijde="links"])[data-mq-rail-compact="ja"] {

@@ -227,7 +227,7 @@ try {
     }
   };
 
-  await openGroepAlsDicht('Навички й пам’ять');
+  await openGroepAlsDicht('Навички й автоматизація');
   await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Взаємодія й автоматизація' }).click();
   await p.waitForSelector('[data-acs-samenwerking="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(700);
@@ -236,28 +236,72 @@ try {
     (await p.locator('[data-acs-samenwerking="1"]').count()) === 1 && (await p.locator('[data-acs-automatisering="1"]').count()) === 1,
   );
 
-  await openGroepAlsDicht('Безпека й ORCH');
+  await openGroepAlsDicht('Координація й безпека');
   await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Адміністрування та ORCH' }).click();
   await p.waitForSelector('[data-acs-beheer="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(900);
   const beheerTekst = await p.locator('[data-acs-beheer="1"]').innerText();
   check('розділ «Адміністрування та ORCH» завантажує перевірку реєстру власника', beheerTekst.includes('237') && (beheerTekst.includes('Адміністративний огляд') || beheerTekst.includes('Beheeroverzicht')));
 
+  const ankerControle = await p.evaluate(() => {
+    const nummers = document.querySelectorAll('.mq-anker-rail .mq-anker-badge, .mq-anker-rail .mq-anker-nummer').length;
+    const afgekapt = [...document.querySelectorAll('.mq-anker-rail .mq-anker-naam')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.textContent?.trim() || '');
+    return { nummers, afgekapt };
+  });
+  check(
+    'меню якорів показує повні назви розділів без числових номерів і без обрізання трикрапкою',
+    ankerControle.nummers === 0 && ankerControle.afgekapt.length === 0,
+    `nummers=${ankerControle.nummers}, afgekapt=${JSON.stringify(ankerControle.afgekapt)}`,
+  );
+
   // Досьє окремого агента з 15 розділами в канонічній панелі якорів
-  await openGroepAlsDicht('Огляд і знання');
+  await openGroepAlsDicht('Огляд і можливості');
   await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Агенти та огляд' }).click();
   await p.waitForSelector('[data-acs-open-agent="claude"]', { timeout: 8000 }).catch(() => {});
   await p.locator('[data-acs-open-agent="claude"]').click();
   await p.waitForSelector('[data-acs-agent-detail="claude"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(900);
-  // Розкриваємо всі 4 змістові групи досьє, щоб переконатися в присутності всіх 15 розділів керування
-  for (const gTekst of ['Паспорт і стан', 'Права й інструменти', 'Знання й простори', 'Задачі й журнал']) {
+  // Розкриваємо всі 4 змістові групи досьє, щоб переконатися в присутності всіх 15 розділів керування без номерів і без обрізання
+  for (const gTekst of ['Паспорт і з’єднання', 'Можливості та дозволи', 'Знання та простори', 'Завдання та налаштування']) {
     await openGroepAlsDicht(gTekst);
   }
-  const aantalDossierKnoppen = await p.locator('.mq-anker-rail .mq-anker-knop').count();
+  const dossierControle = await p.evaluate(() => {
+    const knoppen = document.querySelectorAll('.mq-anker-rail .mq-anker-knop').length;
+    const nummers = document.querySelectorAll('.mq-anker-rail .mq-anker-badge, .mq-anker-rail .mq-anker-nummer').length;
+    const afgekapt = [...document.querySelectorAll('.mq-anker-rail .mq-anker-naam')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.textContent?.trim() || '');
+    return { knoppen, nummers, afgekapt };
+  });
   const geenZijMenu = (await p.locator('.acs-sectie-menu').count()) === 0;
-  check('досьє окремого агента (claude) виносить усі 15 розділів керування в «Положення якорів»', aantalDossierKnoppen === 15 && geenZijMenu, `secties=${aantalDossierKnoppen}`);
+  check(
+    'досьє окремого агента (claude) виносить усі 15 повних назв розділів у «Положення якорів» без номерів',
+    dossierControle.knoppen === 15 && dossierControle.nummers === 0 && dossierControle.afgekapt.length === 0 && geenZijMenu,
+    `secties=${dossierControle.knoppen}, nummers=${dossierControle.nummers}, afgekapt=${JSON.stringify(dossierControle.afgekapt)}`,
+  );
   await p.screenshot({ path: `${UIT}/dossier-claude-1440-licht.png` });
+
+  // Нідерландська мовна версія на mcp.tarasevych.com/agenten?lang=nl — усі назви меню повні й без номерів
+  await openUrl(p, 'https://mcp.tarasevych.com/agenten?lang=nl');
+  await p.waitForSelector('[data-acs-systeem="1"]', { timeout: 10000 }).catch(() => {});
+  await p.waitForSelector('.mq-anker-rail', { timeout: 8000 }).catch(() => {});
+  for (const nlGroep of ['Overzicht en mogelijkheden', 'Vaardigheden en stromen', 'Diensten en apparaten', 'Coördinatie en rechten', 'Snelle acties']) {
+    await openGroepAlsDicht(nlGroep);
+  }
+  const nlControle = await p.evaluate(() => {
+    const nummers = document.querySelectorAll('.mq-anker-rail .mq-anker-badge, .mq-anker-rail .mq-anker-nummer').length;
+    const afgekapt = [...document.querySelectorAll('.mq-anker-rail .mq-anker-naam')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.textContent?.trim() || '');
+    return { nummers, afgekapt };
+  });
+  check(
+    'нідерландська версія меню якорів показує всі назви повністю без номерів і без обрізання',
+    nlControle.nummers === 0 && nlControle.afgekapt.length === 0,
+    `nummers=${nlControle.nummers}, afgekapt=${JSON.stringify(nlControle.afgekapt)}`,
+  );
   await ctx.close();
 
   // 3. Перевірка мобільного та настільного вигляду у світлій і темній темах (відсутність горизонтального переповнення)

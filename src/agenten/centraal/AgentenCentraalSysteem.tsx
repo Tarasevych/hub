@@ -9,11 +9,14 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   ArrowUp,
+  Bell,
   BookOpen,
   Bot,
   Brain,
   Check,
   Cpu,
+  FileText,
+  FolderLock,
   Globe,
   KeyRound,
   Layers,
@@ -27,6 +30,7 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
+  Wrench,
 } from 'lucide-react';
 import { api } from '../../platform/client';
 import { sessionBody, useAgentsData, useToolApprovals } from '../../agenten-gegevens';
@@ -244,16 +248,15 @@ export default function AgentenCentraalSysteem({
   const eigenaar = centraal?.eigenaar ?? eigenaarProp === true;
   const geenRecht = isRechtFout(ov.fout) || isRechtFout(tok.fout) || isRechtFout(agentsFout);
 
-  const navigatie: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement; teller?: number }> = useMemo(() => {
-    const verbondenAantal = (centraal?.agenten ?? []).filter((a) => standVanAgent(a).verbonden).length;
-    const basis: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement; teller?: number }> = [
-      { id: 'overzicht', uk: 'Агенти та огляд', nl: 'Agenten en overzicht', icoon: <Bot size={16} />, teller: verbondenAantal || 14 },
-      { id: 'mogelijkheden', uk: 'Реєстр можливостей', nl: 'Mogelijkhedenregister', icoon: <Layers size={16} />, teller: centraal?.mogelijkhedenTotaal },
+  const navigatie: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement }> = useMemo(() => {
+    const basis: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement }> = [
+      { id: 'overzicht', uk: 'Агенти та огляд', nl: 'Agenten en overzicht', icoon: <Bot size={16} /> },
+      { id: 'mogelijkheden', uk: 'Реєстр можливостей', nl: 'Mogelijkhedenregister', icoon: <Layers size={16} /> },
       { id: 'kennis', uk: 'Знання Mijn Ruimte', nl: 'Mijn Ruimte-kennis', icoon: <BookOpen size={16} /> },
       { id: 'vaardigheden', uk: 'Навички', nl: 'Vaardigheden', icoon: <Sparkles size={16} /> },
-      { id: 'geheugen', uk: 'Пам’ять і задачі', nl: 'Geheugen en taken', icoon: <Brain size={16} /> },
-      { id: 'samenwerking', uk: 'Взаємодія й автоматизація', nl: 'Samenwerking en automatisering', icoon: <ArrowRightLeft size={16} />, teller: ((centraal?.samenwerkingActief ?? 0) + (centraal?.automatiseringActief ?? 0)) || undefined },
-      { id: 'integraties', uk: 'Служби, пристрої й оглядач', nl: 'Diensten, apparaten en browser', icoon: <Plug size={16} /> },
+      { id: 'geheugen', uk: 'Пам’ять і завдання', nl: 'Geheugen en taken', icoon: <Brain size={16} /> },
+      { id: 'samenwerking', uk: 'Взаємодія й автоматизація', nl: 'Samenwerking en automatisering', icoon: <ArrowRightLeft size={16} /> },
+      { id: 'integraties', uk: 'Служби та пристрої', nl: 'Diensten en apparaten', icoon: <Plug size={16} /> },
       { id: 'toegang', uk: 'Доступи й маркери', nl: 'Toegang en sleutels', icoon: <KeyRound size={16} /> },
       { id: 'journaal', uk: 'Журнал дій', nl: 'Actielogboek', icoon: <Activity size={16} /> },
     ];
@@ -261,15 +264,32 @@ export default function AgentenCentraalSysteem({
       basis.push({ id: 'beheer', uk: 'Адміністрування та ORCH', nl: 'Beheer en ORCH', icoon: <ShieldCheck size={16} /> });
     }
     return basis;
-  }, [centraal, eigenaar]);
+  }, [eigenaar]);
 
   const ankerGroepen = useMemo<ReadonlyArray<MaquetteAnkerItem>>(() => {
     if (geenRecht) return [];
 
     if (actieveAgent) {
+      const sectieIconen: Record<AgentBeheerSectieId, ReactElement> = {
+        basis: <Bot size={15} />,
+        verbinding: <Plug size={15} />,
+        staat: <Activity size={15} />,
+        mogelijkheden: <Layers size={15} />,
+        hulpmiddelen: <Wrench size={15} />,
+        rechten: <KeyRound size={15} />,
+        kennis: <BookOpen size={15} />,
+        vaardigheden: <Sparkles size={15} />,
+        geheugen: <Brain size={15} />,
+        ruimtes: <FolderLock size={15} />,
+        taken: <ArrowRightLeft size={15} />,
+        integraties: <Globe size={15} />,
+        meldingen: <Bell size={15} />,
+        journaal: <FileText size={15} />,
+        instellingen: <Settings2 size={15} />,
+      };
+
       const maakDossierGroep = (
         id: string,
-        bereik: string,
         ukTitel: string,
         nlTitel: string,
         icoon: ReactElement,
@@ -280,23 +300,21 @@ export default function AgentenCentraalSysteem({
         icoon,
         soort: 'groep',
         kiesbaar: false,
-        badge: bereik,
         kinderen: sectieIds.map((sid) => {
           const meta = AGENT_BEHEER_SECTIES.find((x) => x.id === sid)!;
-          const nr = String(meta.nummer).padStart(2, '0');
           return {
             id: `ag-tab-agent-sec:${sid}`,
             label: uk ? meta.uk : meta.nl,
-            icoon: <span style={{ fontSize: 12, fontWeight: 700 }}>{nr}</span>,
+            icoon: sectieIconen[sid],
           };
         }),
       });
 
       return [
-        maakDossierGroep('ag-dossier-1', '01—03', 'Паспорт і стан', 'Paspoort en status', <Bot size={15} />, ['basis', 'verbinding', 'staat']),
-        maakDossierGroep('ag-dossier-2', '04—06', 'Права й інструменти', 'Rechten en middelen', <Layers size={15} />, ['mogelijkheden', 'hulpmiddelen', 'rechten']),
-        maakDossierGroep('ag-dossier-3', '07—10', 'Знання й простори', 'Kennis en ruimtes', <BookOpen size={15} />, ['kennis', 'vaardigheden', 'geheugen', 'ruimtes']),
-        maakDossierGroep('ag-dossier-4', '11—15', 'Задачі й журнал', 'Taken en logboek', <Settings2 size={15} />, ['taken', 'integraties', 'meldingen', 'journaal', 'instellingen']),
+        maakDossierGroep('ag-dossier-1', 'Паспорт і з’єднання', 'Paspoort en verbinding', <Bot size={15} />, ['basis', 'verbinding', 'staat']),
+        maakDossierGroep('ag-dossier-2', 'Можливості та дозволи', 'Mogelijkheden en rechten', <Layers size={15} />, ['mogelijkheden', 'hulpmiddelen', 'rechten']),
+        maakDossierGroep('ag-dossier-3', 'Знання та простори', 'Kennis en ruimtes', <BookOpen size={15} />, ['kennis', 'vaardigheden', 'geheugen', 'ruimtes']),
+        maakDossierGroep('ag-dossier-4', 'Завдання та налаштування', 'Taken en instellingen', <Settings2 size={15} />, ['taken', 'integraties', 'meldingen', 'journaal', 'instellingen']),
         {
           id: 'ag-dossier-acties',
           label: tr('Швидкі дії', 'Snelle acties'),
@@ -326,23 +344,20 @@ export default function AgentenCentraalSysteem({
     return [
       {
         id: 'ag-groep-overzicht',
-        label: tr('Огляд і знання', 'Overzicht en kennis'),
+        label: tr('Огляд і можливості', 'Overzicht en mogelijkheden'),
         icoon: <Bot size={15} />,
         soort: 'groep',
         kiesbaar: false,
-        badge: '01—03',
         kinderen: [
           {
             id: 'ag-tab-overzicht',
             label: tr('Агенти та огляд', 'Agenten en overzicht'),
             icoon: <Bot size={15} />,
-            badge: centraal?.agenten.length ?? 14,
           },
           {
             id: 'ag-tab-mogelijkheden',
             label: tr('Реєстр можливостей', 'Mogelijkhedenregister'),
             icoon: <Layers size={15} />,
-            badge: centraal?.mogelijkhedenTotaal || undefined,
           },
           {
             id: 'ag-tab-kennis',
@@ -353,46 +368,42 @@ export default function AgentenCentraalSysteem({
       },
       {
         id: 'ag-groep-intelligentie',
-        label: tr('Навички й пам’ять', 'Vaardigheden en taken'),
+        label: tr('Навички й автоматизація', 'Vaardigheden en stromen'),
         icoon: <Sparkles size={15} />,
         soort: 'groep',
         kiesbaar: false,
-        badge: '04—06',
         kinderen: [
           { id: 'ag-tab-vaardigheden', label: tr('Навички', 'Vaardigheden'), icoon: <Sparkles size={15} /> },
-          { id: 'ag-tab-geheugen', label: tr('Пам’ять і задачі', 'Geheugen en taken'), icoon: <Brain size={15} /> },
+          { id: 'ag-tab-geheugen', label: tr('Пам’ять і завдання', 'Geheugen en taken'), icoon: <Brain size={15} /> },
           {
             id: 'ag-tab-samenwerking',
-            label: tr('Взаємодія й автоматизація', 'Samenwerking en stromen'),
+            label: tr('Взаємодія й автоматизація', 'Samenwerking en automatisering'),
             icoon: <ArrowRightLeft size={15} />,
-            badge: ((centraal?.samenwerkingActief ?? 0) + (centraal?.automatiseringActief ?? 0)) || undefined,
           },
         ],
       },
       {
         id: 'ag-groep-omgeving',
-        label: tr('Служби й пристрої', 'Diensten en apparaten'),
+        label: tr('Служби та пристрої', 'Diensten en apparaten'),
         icoon: <Monitor size={15} />,
         soort: 'groep',
         kiesbaar: false,
-        badge: '07—13',
         kinderen: [
-          { id: 'ag-tab-integraties:diensten', label: tr('Служби простору', 'Ruimtediensten'), icoon: <Plug size={15} />, badge: centraal?.diensten.length || undefined },
-          { id: 'ag-tab-integraties:apparaten', label: tr('Пристрої ПК', 'Apparaten'), icoon: <Monitor size={15} /> },
+          { id: 'ag-tab-integraties:diensten', label: tr('Служби простору', 'Ruimtediensten'), icoon: <Plug size={15} /> },
+          { id: 'ag-tab-integraties:apparaten', label: tr('Пристрої комп’ютера', 'Apparaten'), icoon: <Monitor size={15} /> },
           { id: 'ag-tab-integraties:extensie', label: tr('Розширення оглядача', 'Browserextensie'), icoon: <Puzzle size={15} /> },
           { id: 'ag-tab-integraties:browser', label: tr('Оглядач і агенти', 'Browser en agenten'), icoon: <Globe size={15} /> },
-          { id: 'ag-tab-integraties:extern', label: tr('Зовнішні MCP', 'Externe MCP'), icoon: <Plug size={15} /> },
-          { id: 'ag-tab-integraties:massa', label: tr('Масові права з’єднувачів', 'Bulkrechten connectors'), icoon: <Layers size={15} /> },
-          { id: 'ag-tab-integraties:matrix', label: tr('Матриця способів', 'Kanaalmatrix'), icoon: <Cpu size={15} /> },
+          { id: 'ag-tab-integraties:extern', label: tr('Зовнішні сервери MCP', 'Externe MCP-servers'), icoon: <Plug size={15} /> },
+          { id: 'ag-tab-integraties:massa', label: tr('Масові дозволи з’єднувачів', 'Bulkrechten verbinders'), icoon: <Layers size={15} /> },
+          { id: 'ag-tab-integraties:matrix', label: tr('Матриця способів підключення', 'Koppelingsmatrix'), icoon: <Cpu size={15} /> },
         ],
       },
       {
         id: 'ag-groep-beheer',
-        label: tr('Безпека й ORCH', 'Rechten en ORCH'),
+        label: tr('Координація й безпека', 'Coördinatie en rechten'),
         icoon: <ShieldCheck size={15} />,
         soort: 'groep',
         kiesbaar: false,
-        badge: eigenaar ? '14—16' : '14—15',
         kinderen: beheerKinderen,
       },
       {
@@ -402,12 +413,12 @@ export default function AgentenCentraalSysteem({
         soort: 'groep',
         kiesbaar: false,
         kinderen: [
-          { id: 'ag-tab-actie:boven', label: tr('На початок', 'Naar boven'), icoon: <ArrowUp size={14} /> },
+          { id: 'ag-tab-actie:boven', label: tr('На початок сторінки', 'Naar boven'), icoon: <ArrowUp size={14} /> },
           { id: 'ag-tab-actie:ververs', label: tr('Оновити стан', 'Vernieuwen'), icoon: <RefreshCw size={14} /> },
         ],
       },
     ];
-  }, [actieveAgent, centraal, eigenaar, geenRecht, tr, uk]);
+  }, [actieveAgent, eigenaar, geenRecht, tr, uk]);
 
   const actiefAnkerSleutel = actieveAgent
     ? `agent-sec:${agentSectie}`
@@ -456,7 +467,6 @@ export default function AgentenCentraalSysteem({
             uk: n.uk,
             nl: n.nl,
             icoon: n.icoon,
-            teller: n.teller,
           })),
       groepen: ankerGroepen,
       actief: actiefAnkerSleutel,
