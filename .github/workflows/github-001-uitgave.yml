@@ -84,7 +84,8 @@ jobs:
           npm ci --ignore-scripts
           printf '=== FILE: werkstromen-veilig-20261116.test.ts ===\n' >> "$RUNNER_TEMP/eenheidstests.log"
           node scripts/eenheidstests.mjs werkstromen-veilig-20261116.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
-          PAKKET_SHA="$(git rev-parse "${GITHUB_SHA}~1")"
+          PAKKET_SHA="3ff864c4d1f13228e1174e6c2adb3de201b3f653"
+          git merge-base --is-ancestor "$PAKKET_SHA" "$GITHUB_SHA"
           test "$(git diff --name-only "$PAKKET_SHA" "$GITHUB_SHA")" = ".github/workflows/github-001-uitgave.yml"
           test -z "$(git diff --name-only "$ROOT_BASIS_COMMIT" "$PAKKET_SHA" -- deploy/ .github/workflows/ package.json package-lock.json)"
           echo "PAKKET_SHA=$PAKKET_SHA" >> "$GITHUB_ENV"
@@ -177,15 +178,10 @@ jobs:
             identiteit-016-herontwerp \
             github-platform \
             github-koppelkaart-20261019 \
-            github-oauth-20261020 \
-            ruimte-bord-github-20261020 \
-            github-volledige-werkruimte \
-            github-011-oauth-sleutelkluis \
             github-012-mobiele-weergave \
             klassiek-004a-github-overzicht \
-            klassiek-004b-github-code-en-editor \
+            klassiek-004b-github-brontekst \
             klassiek-004c-github-werkstroom \
-            tech-ruimte-pagina-20261020 \
             zoek-ui-tabblad-20261105 \
             pakket-geheimen-20261116 \
             vlag-001-pakket \
@@ -252,6 +248,11 @@ jobs:
 
           for t in \
             github-001-integratie-werkruimte \
+            github-oauth-20261020 \
+            ruimte-bord-github-20261020 \
+            github-volledige-werkruimte \
+            github-011-oauth-sleutelkluis \
+            tech-ruimte-pagina-20261020 \
             ai-werkruimte-20261019 \
             migraties-terugdraaibaar-20261117 \
             rls \
@@ -549,7 +550,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
@@ -568,7 +569,9 @@ jobs:
           BASIS_VERSIE="$(sed -n 1p "$RUNNER_TEMP/overdracht/BASIS" | tr -d '\r')"
           BASIS_COMMIT="$(sed -n 2p "$RUNNER_TEMP/overdracht/BASIS" | tr -d '\r')"
           [[ "$VERSIE" =~ ^[0-9]{8}-[0-9]{6}$ && "$PAKKET_SHA" =~ ^[0-9a-f]{40}$ && "$BASIS_VERSIE" =~ ^[0-9]{8}-[0-9]{6}$ && "$BASIS_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'Неправильні метадані випуску.' >&2; exit 1; }
-          [ "$PAKKET_SHA" = "$(git rev-parse "${GITHUB_SHA}~1")" ] || { echo 'Фіксація пакунка не дорівнює прямому батькові HEAD.' >&2; exit 1; }
+          [ "$PAKKET_SHA" = "3ff864c4d1f13228e1174e6c2adb3de201b3f653" ] || { echo 'Неочікувана фіксація пакунка.' >&2; exit 1; }
+          git merge-base --is-ancestor "$PAKKET_SHA" "$GITHUB_SHA"
+          test "$(git diff --name-only "$PAKKET_SHA" "$GITHUB_SHA")" = ".github/workflows/github-001-uitgave.yml"
           case "$VERTROUWD" in *" ${BASIS_VERSIE}=${BASIS_COMMIT} "*) ;; *) echo 'Основа поза довіреним переліком.' >&2; exit 1 ;; esac
           { echo "VERSIE=$VERSIE"; echo "PAKKET_SHA=$PAKKET_SHA"; echo "BASIS_VERSIE=$BASIS_VERSIE"; echo "BASIS_COMMIT=$BASIS_COMMIT"; } >> "$GITHUB_ENV"
           mkdir -p uitvoer
