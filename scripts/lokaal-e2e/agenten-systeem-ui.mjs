@@ -211,7 +211,7 @@ try {
   await p.waitForSelector('[data-acs-mogelijkheden="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(700);
   const regTekst = await p.locator('[data-acs-mogelijkheden="1"]').innerText();
-  check('розділ «Реєстр можливостей» завантажує живі операції зі схемами', regTekst.includes('Єдиний реєстр можливостей') || regTekst.includes('237'));
+  check('розділ «Реєстр можливостей» завантажує живі операції зі схемами', regTekst.includes('Єдиний реєстр можливостей') || /\b24\d\b/.test(regTekst));
   await p.screenshot({ path: `${UIT}/mogelijkheden-1440-licht.png` });
 
   await p.locator('.mq-anker-rail .mq-anker-knop', { hasText: 'Знання Mijn Ruimte' }).click();
@@ -241,7 +241,7 @@ try {
   await p.waitForSelector('[data-acs-beheer="1"]', { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(900);
   const beheerTekst = await p.locator('[data-acs-beheer="1"]').innerText();
-  check('розділ «Адміністрування та ORCH» завантажує перевірку реєстру власника', beheerTekst.includes('237') && (beheerTekst.includes('Адміністративний огляд') || beheerTekst.includes('Beheeroverzicht')));
+  check('розділ «Адміністрування та ORCH» завантажує перевірку реєстру власника', /\b24\d\b/.test(beheerTekst) && (beheerTekst.includes('Адміністративний огляд') || beheerTekst.includes('Beheeroverzicht')));
 
   const ankerControle = await p.evaluate(() => {
     const nummers = document.querySelectorAll('.mq-anker-rail .mq-anker-badge, .mq-anker-rail .mq-anker-nummer').length;

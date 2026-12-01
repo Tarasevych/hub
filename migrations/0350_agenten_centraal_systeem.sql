@@ -1,5 +1,5 @@
--- 0349 — Центральна система керування агентами ШІ Mijn Ruimte (AGENTEN-001, 01.12.2026).
--- 0349 — Centraal AI-agentenbeheersysteem van Mijn Ruimte (AGENTEN-001, 01.12.2026).
+-- 0350 — Центральна система керування агентами ШІ Mijn Ruimte (AGENTEN-001, 01.12.2026).
+-- 0350 — Centraal AI-agentenbeheersysteem van Mijn Ruimte (AGENTEN-001, 01.12.2026).
 -- Шість адитивних таблиць під суворим рядковим захистом (ENABLE + FORCE ROW LEVEL SECURITY) за (user_id, ruimte):
 --   1) app.ai_agent_instellingen       — розширені налаштування, призупинення, строк доступу й дозволені служби кожного агента.
 --   2) app.ai_kennis_bronnen           — спільна й особиста модель знань про Mijn Ruimte з прив'язкою доступу до агентів.

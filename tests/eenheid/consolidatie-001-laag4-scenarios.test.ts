@@ -1059,22 +1059,16 @@ test('L4-S06: Ідентичність і способи входу (Макет 
   const actieveSessie = await maakSessieVoorDienst(uid, 'identity', SERVICE_HOSTS.identity);
 
   try {
-    // Крок 1: Живі стани в maquette-motor.ts (без зашитих заглушок «заплановано» для наявних способів) + перемикач UI-015A поруч із Макет / Студія / Класичний
-    const maquetteBron = lees('src/identiteit/maquette/maquette-motor.ts');
+    // Крок 1: Єдиний центр облікового запису з 3 групами без демонстраційних заглушок + перемикач подання способів входу UI-015A
+    const accountPaginaBron = lees('src/identiteit/IdentiteitAccountPagina.tsx');
     assert.ok(
-      !maquetteBron.includes('Лише демонстраційне поле — дані облікового запису не змінюються') || maquetteBron.includes('weergave'),
-      'Макет облікового запису прив’язаний до живих налаштувань облікового запису',
+      accountPaginaBron.includes("className='ia-groepen'") && !accountPaginaBron.includes('VormgevingKiezer'),
+      'Єдиний центр облікового запису організований у тематичні групи без старих перемикачів макетів',
     );
-    assert.ok(
-      !/Telegram[^;\n]{0,80}заплановано/i.test(maquetteBron),
-      'Крок 1: У maquette-motor.ts прибрано застарілу позначку «заплановано» для вже реалізованого входу Telegram',
-    );
-
-    const iv = await import('../../src/identiteit/identiteit-vormgeving');
-    for (const vorm of iv.VORMGEVINGEN) {
-      iv.bewaarVormgeving(vorm);
-      assert.equal(iv.leesVormgeving(iv.VORMGEVINGEN), vorm);
-    }
+    const ig = await import('../../src/identiteit/identiteit-groepen');
+    assert.equal(ig.IDENTITEIT_GROEPEN.length, 3);
+    assert.equal(Object.keys(ig.IDENTITEIT_ONDERDELEN).length, 13);
+    ig.ruimVerouderdeVormgevingOp();
 
     const aanmeldBron = [
       ...alleBestandenOnder('src/aanmeld-vnext', /\.tsx?$/),

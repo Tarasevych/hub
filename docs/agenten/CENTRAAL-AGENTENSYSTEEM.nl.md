@@ -2,7 +2,7 @@
 
 # Centraal beheersysteem voor AI-agenten van «Mijn Ruimte» (`AGENTEN-001`)
 
-**Documentstatus:** geldende architectuur- en beheerdershandleiding (migraties `0348`–`0349`, functievlag `'agenten-systeem-v1'`, gedeelde vaardigheid `mijn-ruimte-agent-platform`).  
+**Documentstatus:** geldende architectuur- en beheerdershandleiding (migraties `0349`–`0350`, functievlag `'agenten-systeem-v1'`, gedeelde vaardigheid `mijn-ruimte-agent-platform`).  
 **Toegangsadressen:** `https://ai.tarasevych.com/agenten` en `https://mcp.tarasevych.com/agenten`.
 
 ---
@@ -11,7 +11,7 @@
 
 Het centrale agentenbeheersysteem bouwt de pagina voor AI-koppelingen uit tot één samenhangende werkomgeving voor de gebruiker en de eigenaar van het platform. Alle 14 AI-klanten, hun rechten, diensten, kennisbronnen, modulaire vaardigheden, de geheugenstroom, samenwerkingssessies, gecontroleerde automatiseringsstromen, meldingen en het onveranderlijke logboek draaien op één gemeenschappelijke serverkern (`shared/agenten-systeem-model.ts`, `shared/connector-v2/mogelijkheden-register.ts`, `backend/agenten-systeem.ts`, `src/agenten/centraal/`).
 
-Volgens uitrolregel `VLAG-001` (`B-027`) zijn de nieuwe clientweergave en de routes `/api/owner/agenten-systeem/*` afgeschermd achter functievlag `'agenten-systeem-v1'` (standaard `aan = false` in migratie `0348_agenten_systeem_vlag.sql`). Zolang de vlag uit staat, blijft de bestaande weergave ongewijzigd actief.
+Volgens uitrolregel `VLAG-001` (`B-027`) zijn de nieuwe clientweergave en de routes `/api/owner/agenten-systeem/*` afgeschermd achter functievlag `'agenten-systeem-v1'` (standaard `aan = false` in migratie `0349_agenten_systeem_vlag.sql`). Zolang de vlag uit staat, blijft de bestaande weergave ongewijzigd actief.
 
 ### Antwoorden op de 15 controlevragen van het architectuurmanifest «Klimop» (§42)
 
@@ -19,7 +19,7 @@ Volgens uitrolregel `VLAG-001` (`B-027`) zijn de nieuwe clientweergave en de rou
 |---|---|---|
 | 1 | Ontstaat er een nieuw enkel uitvalpunt? | **Nee.** Alle tabellen maken deel uit van de reguliere PostgreSQL-opslag met versleutelde `age`-reservekopieën, en functievlag `'agenten-systeem-v1'` biedt directe terugval zonder onderbreking. |
 | 2 | Worden verborgen bevoegdheden uitgebreid? | **Nee.** Geen enkele agent krijgt stilzwijgend extra rechten: elke aanroep doorloopt `v2Roep`, privé- en technische kennis staan standaard uit en schrijvende automatiseringsstappen wachten op bevestiging (`wacht_op_bevestiging`). |
-| 3 | Blijft rechtmatig herstel beschikbaar? | **Ja.** Alle zes tabellen van migratie `0349` zijn geregistreerd in `SLEUTELKLUIS_REGISTER` en vallen onder het bestaande databankherstel en de `ORCH`-pijplijn. |
+| 3 | Blijft rechtmatig herstel beschikbaar? | **Ja.** Alle zes tabellen van migratie `0350` zijn geregistreerd in `SLEUTELKLUIS_REGISTER` en vallen onder het bestaande databankherstel en de `ORCH`-pijplijn. |
 | 4 | Zijn gegevens beschermd op het apparaat, onderweg en in opslag? | **Ja.** Verkeer loopt uitsluitend over `HTTPS` met `OAuth 2.1 + PKCE`, rijbeveiliging `ENABLE + FORCE ROW LEVEL SECURITY` scheidt elke gebruiker in PostgreSQL en `bevatGevoeligGeheimInAgentSysteem` weigert geheime sleutels. |
 | 5 | Worden onnodige metagegevens blootgesteld? | **Nee.** Elke agent ziet in `tools/list` en `mr://kennis/*` uitsluitend de diensten en kennisafdelingen waartoe hij in de actieve ruimte (`prive` of `technisch`) toegang kreeg. |
 | 6 | Kunnen verleende rechten worden ingetrokken? | **Ja.** De gebruiker kan een agent direct pauzeren (`AGENT_PAUSED`), een vervaldatum instellen (`AGENT_ACCESS_EXPIRED`), afzonderlijke diensten uitschakelen (`SERVICE_NOT_ALLOWED`), automatiseringen intrekken of het `OAuth`-bewijs herroepen. |
@@ -58,7 +58,7 @@ Het systeem behoudt en ondersteunt alle koppelwijzen (`OAuth 2.1 + PKCE`, `MCP S
 
 ---
 
-## 3. Uniform mogelijkhedenregister (`237` dienstenoperaties)
+## 3. Uniform mogelijkhedenregister (`242` dienstenoperaties)
 
 De module `shared/connector-v2/mogelijkheden-register.ts` bouwt `MOGELIJKHEDEN_REGISTER` rechtstreeks op uit het canonieke `V2_OPTIES` (`shared/connector-v2/catalogus.ts`) en toetst elke operatie aan de werkelijke serveruitvoering (`backend/site-hulpmiddelen.ts`, `backend/connectors-hulpmiddelen.ts`, `backend/connector-v2-erfenis.ts`).
 

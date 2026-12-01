@@ -306,7 +306,15 @@ BEGIN
     IF to_regprocedure('app.eigen_domeinen_meld_wijziging()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.eigen_domeinen_meld_wijziging() TO mijnruimte_app;
     END IF;
-    -- 0349 (AGENTEN-001): центральна система керування агентами ШІ, модель знань Mijn Ruimte, взаємодія агентів і контрольована автоматизація під примусовим FORCE RLS за (user_id, ruimte).
+    -- 0348 (GITHUB-001): профілі облікових записів GitHub, зв'язки з Календарем та Поштою під примусовим FORCE RLS за (user_id, ruimte).
+    IF to_regclass('app.github_account_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.github_account_profielen,
+        app.github_agenda_koppelingen,
+        app.github_mail_koppelingen
+      TO mijnruimte_app;
+    END IF;
+    -- 0350 (AGENTEN-001): центральна система керування агентами ШІ, модель знань Mijn Ruimte, взаємодія агентів і контрольована автоматизація під примусовим FORCE RLS за (user_id, ruimte).
     IF to_regclass('app.ai_agent_instellingen') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.ai_agent_instellingen,
@@ -391,6 +399,13 @@ BEGIN
     END IF;
     IF to_regprocedure('app.eigen_domeinen_meld_wijziging()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.eigen_domeinen_meld_wijziging() TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.github_account_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.github_account_profielen,
+        app.github_agenda_koppelingen,
+        app.github_mail_koppelingen
+      TO mijnruimte_system;
     END IF;
     IF to_regclass('app.ai_agent_instellingen') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON

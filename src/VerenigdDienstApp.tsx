@@ -23,7 +23,6 @@ import {applyDocumentPresentationTheme,cachedRouteView,clearCachedAvatar,clearRo
 import {chooseExplicitLanguage,persistBrowserLanguage,resolveAccountLanguage,resolveInitialLanguage} from './taal-controller';
 import {canonicalNavigationUrl,defaults,normalizeCurrentRoute,railNavigationUrl,rememberedTabForService,routeOnbekend,serviceFromLocation,tabFromLocation,writeLocalTab,type ServiceId,type TargetService} from './canoniek-navigatie';
 import NietGevonden from './NietGevonden';
-import {GA_NAAR_DIENST} from './identiteit/identiteit-vormgeving'; /* вигляд «Макет» (IDENTITEIT-007): смуга сервісів макета → сервіси сайту */
 import {retainEqual} from './stabiel-toestand';
 import {cacheAccountKey,clearDomainViewCache,clearViewAccounts,forgetViewAccount,forgetViewAccountEverywhere,readCachedViewModel,rememberViewAccountEverywhere,viewAccountForService,type DomainViewAddress} from './domein-weergave-cache';
 import {useStableViewModel} from './useStabielWeergaveModel';
@@ -993,14 +992,6 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
 
   const isAfgemeldInfo=(s:string)=>/^(?:Вихід із цього|Усі облікові записи|Усі канонічні|Цей вхід завершено|Вибір профілю скасовано|Обліковий запис видалено|Dit account is|Alle accounts|Alle canonieke|Deze aanmelding is|De profielkeuze is|Het account is definitief)/.test(s);
   useSessieGebruiker(state==='checking'?undefined:(user?.id??null));
-  const navigateMenuRef=useRef(navigateMenu);
-  navigateMenuRef.current=navigateMenu;
-  useEffect(()=>{
-    /* смуга сервісів вигляду «Макет» (IDENTITEIT-007) */
-    const h=(e:Event)=>{const id=(e as CustomEvent<string>).detail;if(MENU_CATALOG.some(item=>item.id===id))navigateMenuRef.current(id as MenuItemId)};
-    window.addEventListener(GA_NAAR_DIENST,h);
-    return()=>window.removeEventListener(GA_NAAR_DIENST,h);
-  },[]);
   useEffect(()=>{
     if(state==='checking')return;
     let view:CachedRouteView|''='';

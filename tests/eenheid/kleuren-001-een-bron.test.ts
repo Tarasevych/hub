@@ -13,7 +13,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('kleuren-001-een-bron');
   const menu = lees('src/accountmenu-v3/AccountMenuV3.tsx');
   const thema = lees('src/thema/WeergaveVoorkeuren.tsx');
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
+  const groepen = lees('src/identiteit/identiteit-groepen.ts');
 
   check('кожен акцент облікового запису має назву uk/nl і тони', UITERLIJK_ACCENTEN.every((a) => ACCENT_NAMEN[a]?.uk && ACCENT_NAMEN[a]?.nl && ACCENT_TONEN[a]));
   check('назви унікальні (немає двох «Бірюзових»)', new Set(ACCENT_KEUZES.map((a) => ACCENT_NAMEN[a].uk)).size === ACCENT_KEUZES.length);
@@ -21,9 +21,7 @@ export async function main(): Promise<number> {
   check('меню облікового запису бере набір з accentKeuzesMet, а не власний список із 8', menu.includes('accentKeuzesMet(') && !/groep === 'vast'\)\.map/.test(menu));
   check('меню облікового запису не має власних назв акцентів', !menu.includes('OUDE_ACCENT_NAMEN') && menu.includes('ACCENT_NAMEN[accentKeuze]'));
   check('«Теми» беруть той самий набір і назви', thema.includes('accentKeuzesMet(stijl.accent)') && !thema.includes('ACCENT_NAAM:'));
-  check('картка «Макета» бере ACCENT_KEUZES (не чотири кружечки)', motor.includes('ACCENT_KEUZES.concat(') && !motor.includes('["violet","cyan","pink","amber"].map'));
-  check('довідник «Макета»: акцент — наявне налаштування з повним набором', motor.includes('ACCENT_KEUZES.map(id=>[ACCENT_NAMEN[id].uk') && !/група\("акцент"[^\n]*"макет"/.test(motor));
-  const рядокПалітр = motor.split('\n').find((r) => r.includes('рядок("Оформлення сторінки"')) || '';
-  check('довідник «Макета»: стільки палітр, скільки їх на сайті', (рядокПалітр.match(/\["/g) || []).length === UITERLIJK_PALETTEN.length);
+  check('єдиний центр облікового запису не тримає окремого дубльованого списку кольорів чи палітр (єдине джерело — UITERLIJK_PALETTEN та ACCENT_KEUZES)',
+    !groepen.includes('["violet","cyan","pink","amber"]') && UITERLIJK_PALETTEN.length === 7);
   return einde();
 }

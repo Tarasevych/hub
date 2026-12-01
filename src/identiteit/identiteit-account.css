@@ -1,99 +1,600 @@
-/* Оформлення сторінки облікового запису (завдання IDENTITY-002): меню-зміст і тринадцять розділів.
-   Токени — з src/ontwerp/tokens.css (--panel, --line, --accent, --ruimte-*, --straal-*), тому теми
-   theme-light/theme-dark/theme-plum-* і палітри працюють без окремих значень.
-   Перебудова — за контейнером (@container), бо сторінка живе всередині канонічного обрамлення. */
+/* Єдине оформлення центру налаштувань облікового запису (IDENTITEIT-016):
+   три змістові групи, компактна навігація без нумерації, контекстна робоча панель і діалог світлини профілю.
+   Використовує виключно дизайн-токени src/ontwerp/tokens.css та src/ontwerp/modern.css. */
 
 .ia-account {
   container-type: inline-size;
   container-name: ia-account;
   display: grid;
   gap: var(--ruimte-4);
-  max-width: 1100px;
+  width: 100%;
+  max-width: 980px;
   margin: 0 auto;
-  padding: var(--ruimte-3) 4px 40px;
+  padding: var(--ruimte-3) var(--ruimte-2) 40px;
+  box-sizing: border-box;
 }
 
-/* UNIF-ANKER-001 (16.11.2026): розділи — у спільному меню якорів (MaquetteAnkerRail), як на інших сторінках сайту.
-   Рейка стоїть біля обраного краю робочої області, тож сторінка лишає під неї запас; колонка вмісту (1100 px)
-   стоїть по центру, коли місця досить, а запас під меню — нижня межа (як BREEDTE-001 / CENTR-001).
-   Селектори з :not(#_mq):not(#_kolom) — сильніші за загальні правила .mq-schil «Макета» (284 px без центрування).
-   NL: de onderdelen staan in het gedeelde ankermenu; de kolom blijft gecentreerd met de menuruimte als ondergrens. */
-@media (min-width: 961px) {
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil {
-    --ia-kolom: 1100px;
-    --ia-rail: 0px;
-    max-width: none;
-    margin: 0;
-    padding-left: max(4px, calc((100% - var(--ia-kolom)) / 2));
-    padding-right: max(4px, calc((100% - var(--ia-kolom)) / 2));
-  }
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil:is([data-mq-rail-zijde="rechts"], [data-mq-rail-zijde="links"]) { --ia-rail: 300px; }
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil:is([data-mq-rail-zijde="rechts"], [data-mq-rail-zijde="links"])[data-mq-rail-compact="ja"] { --ia-rail: 104px; }
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil[data-mq-rail-zijde="rechts"] {
-    padding-right: max(var(--ia-rail), calc((100% - var(--ia-kolom)) / 2));
-    padding-left: max(4px, min(calc((100% - var(--ia-kolom)) / 2), calc(100% - var(--ia-kolom) - var(--ia-rail))));
-  }
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil[data-mq-rail-zijde="links"] {
-    padding-left: max(var(--ia-rail), calc((100% - var(--ia-kolom)) / 2));
-    padding-right: max(4px, min(calc((100% - var(--ia-kolom)) / 2), calc(100% - var(--ia-kolom) - var(--ia-rail))));
-  }
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil[data-mq-rail-zijde="boven"] { padding-top: 92px; }
-  html .canonical-chrome:not(#_mq):not(#_kolom) .ia-account.mq-schil[data-mq-rail-zijde="onder"] { padding-bottom: 104px; }
-  /* Меню згори закриває верх робочої області: розділ після переходу зупиняється під ним. */
-  .ia-account.mq-schil[data-mq-rail-zijde="boven"] .ia-sectie { scroll-margin-top: 104px; }
+/* --- Компактна шапка центру налаштувань та пошук ------------------------------- */
+
+.ia-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-4) var(--ruimte-5);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line));
+  border-radius: var(--straal-xl);
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    var(--ruimte-oppervlak, var(--panel));
+  box-shadow: var(--ruimte-schaduw, var(--schaduw-1));
 }
 
-.ia-secties {
+.ia-kop-hoofd {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-3);
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.ia-kop-avatar {
   display: grid;
-  gap: var(--ruimte-4);
+  place-items: center;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color var(--ruimte-beweging, 180ms ease), transform var(--ruimte-beweging, 180ms ease);
 }
+
+.ia-kop-avatar:hover {
+  border-color: var(--accent);
+}
+
+.ia-kop-avatar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ia-kop-avatar img {
+  display: block;
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.ia-kop-tekst {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ia-kop-titelrij {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-2);
+  flex-wrap: wrap;
+}
+
+.ia-kop-titelrij h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.18rem, 2vw, 1.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.ia-kop-onderschrift {
+  margin: 0;
+  font-size: var(--tekst-klein);
+  line-height: 1.4;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ia-zoek-wikkel {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: min(240px, 100%);
+}
+
+.ia-zoek-veld {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-2);
+  min-height: var(--tik-hoogte, 40px);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--panel);
+  transition: border-color var(--ruimte-beweging, 180ms ease), box-shadow var(--ruimte-beweging, 180ms ease);
+}
+
+.ia-zoek-veld:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ia-zoek-icoon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.ia-zoek-veld input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--tekst-klein);
+}
+
+.ia-zoek-veld input::placeholder {
+  color: var(--muted);
+}
+
+.ia-zoek-wis {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ia-zoek-wis:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.ia-zoek-wis:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ia-zoek-wis svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ia-zoek-lijst {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--panel);
+  box-shadow: var(--schaduw-2);
+}
+
+.ia-zoek-optie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--straal-m);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-zoek-optie:hover,
+.ia-zoek-optie.is-actief {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.ia-zoek-optie:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.ia-zoek-optie-icoon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--straal-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ia-zoek-optie-icoon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ia-zoek-optie-tekst {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ia-zoek-optie-tekst strong {
+  font-size: var(--tekst-klein);
+  font-weight: 700;
+}
+
+.ia-zoek-optie-tekst small {
+  font-size: var(--tekst-mini);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ia-zoek-optie-groep {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--tekst-mini);
+  white-space: nowrap;
+}
+
+.ia-zoek-leeg {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+  font-size: var(--tekst-klein);
+  text-align: center;
+}
+
+/* --- Дворівнева компактна навігація (3 групи + розділи групи) ------------------- */
+
+.ia-nav {
+  display: grid;
+  gap: var(--ruimte-3);
+}
+
+.ia-groepen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ruimte-2);
+}
+
+.ia-groep-knop {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-3);
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--ruimte-beweging, 180ms ease),
+    border-color var(--ruimte-beweging, 180ms ease),
+    box-shadow var(--ruimte-beweging, 180ms ease);
+}
+
+.ia-groep-knop:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--surface) 60%, var(--panel));
+}
+
+.ia-groep-knop.is-actief {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+  box-shadow: 0 2px 10px -4px var(--shadow);
+}
+
+.ia-groep-knop:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ia-groep-icoon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--straal-s);
+  background: var(--surface);
+  color: var(--muted);
+  transition: background-color var(--ruimte-beweging, 180ms ease), color var(--ruimte-beweging, 180ms ease);
+}
+
+.ia-groep-knop.is-actief .ia-groep-icoon {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.ia-groep-icoon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ia-groep-tekst {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ia-groep-tekst strong {
+  font-size: 0.95rem;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.ia-groep-tekst small {
+  font-size: var(--tekst-mini);
+  line-height: 1.35;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ia-onderdelen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: color-mix(in srgb, var(--surface) 65%, var(--panel));
+}
+
+.ia-onderdeel-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tik-hoogte, 40px);
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--straal-m);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--tekst-klein);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ruimte-beweging, 180ms ease),
+    border-color var(--ruimte-beweging, 180ms ease),
+    color var(--ruimte-beweging, 180ms ease);
+}
+
+.ia-onderdeel-pil:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+}
+
+.ia-onderdeel-pil.is-actief {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 750;
+  box-shadow: var(--schaduw-1);
+}
+
+.ia-onderdeel-pil.is-actief svg {
+  color: var(--accent);
+}
+
+.ia-onderdeel-pil:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ia-onderdeel-pil svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
+
+/* --- Робоча панель активного розділу ------------------------------------------- */
 
 .ia-sectie {
   scroll-margin-top: 24px;
   display: grid;
-  gap: var(--ruimte-3);
-  padding: var(--ruimte-4);
+  gap: var(--ruimte-4);
+  padding: var(--ruimte-5);
   border: 1px solid var(--line);
   border-radius: var(--straal-xl);
   background: var(--panel);
-  box-shadow: var(--schaduw-1);
+  box-shadow: var(--ruimte-schaduw, var(--schaduw-1));
 }
 
-.ia-sectie > h2 {
+.ia-sectie-kop {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ruimte-3);
+  padding-bottom: var(--ruimte-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.ia-sectie-icoon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--straal-m);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ia-sectie-icoon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ia-sectie-koptekst {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ia-sectie-titelrij {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-2);
+  flex-wrap: wrap;
+}
+
+.ia-sectie-titelrij h2 {
   margin: 0;
   font-family: inherit;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: var(--text);
 }
 
-/* Наявні сторінки всередині секції не мають тягнути власні відступи й рамку. */
+.ia-sectie-samenvatting {
+  margin: 0;
+  font-size: var(--tekst-klein);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.ia-hulp-lijst {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: var(--tekst-klein);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+/* Внутрішнє наповнення розділу без зайвих зовнішніх полів і дублювання карток */
+.ia-inhoud {
+  min-width: 0;
+}
+
 .ia-inhoud > .settings-center.ia-inline {
   max-width: none;
   margin: 0;
   padding: 0;
   display: grid;
+  gap: var(--ruimte-4);
+}
+
+/* Зменшення кількості вкладених рамок всередині панелі розділу */
+.ia-inhoud .settings-account > section:not(.settings-danger),
+.ia-inhoud .settings-sharing > .settings-delen-blok {
+  padding: var(--ruimte-4);
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: var(--straal-l);
+  background: color-mix(in srgb, var(--surface) 45%, var(--panel));
+  box-shadow: none;
+}
+
+/* Компактна двоколонкова сітка для коротких полів форми блоку та спільного доступу */
+.ia-veld-raster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ruimte-3);
 }
 
-/* ≤ 640 px за контейнером: менші внутрішні поля карток; повний перемикач стоїть над заголовком, тож компактний у смузі ховається. */
-@container ia-account (max-width: 640px) {
-  .ia-sectie {
-    padding: var(--ruimte-3);
-  }
-
-  .ia-vormgeving-compact { display: none; }
+/* Нижній рядок швидкого переходу між сусідніми розділами та до безпеки */
+.ia-sectie-voet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-2);
+  padding-top: var(--ruimte-3);
+  border-top: 1px solid var(--line);
 }
 
-/* Повага до зменшеного руху: без плавної прокрутки. */
-@media (prefers-reduced-motion: reduce) {
-  .ia-sectie {
-    scroll-behavior: auto;
-  }
+.ia-buur-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
 }
 
-/* --- Фото профілю --------------------------------------------------------------- */
+.ia-buur-knop,
+.ia-snel-beveiliging {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--tekst-mini);
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color var(--ruimte-beweging, 180ms ease), background-color var(--ruimte-beweging, 180ms ease);
+}
+
+.ia-buur-knop:hover,
+.ia-snel-beveiliging:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ia-buur-knop:focus-visible,
+.ia-snel-beveiliging:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ia-buur-knop svg,
+.ia-snel-beveiliging svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+/* --- Світлина профілю та її діалог --------------------------------------------- */
 
 .ia-profiel {
   grid-template-columns: auto minmax(0, 1fr);
@@ -141,15 +642,12 @@
   letter-spacing: 0.02em;
 }
 
-/* IDENTITEIT-015 (profiel-blokken): voorbeeld «Без фото» in het venster — geen knop, alleen initialen. */
 .ia-avatar.ia-avatar-klein {
   cursor: default;
   margin: 8px 0;
 }
 
 .ia-avatar-camera {
-  /* BLOKKEN-001: камера — у правому нижньому куті, не посеред обличчя (раніше виглядала як зайва крапка на фото).
-     Смітничок — угорі праворуч, тож вони не перетинаються. NL: camera rechtsonder, niet midden op de foto. */
   position: absolute;
   right: -2px;
   bottom: -2px;
@@ -169,7 +667,6 @@
   height: 13px;
 }
 
-/* Смітничок — 24 px у куті, камера лишається в центрі. */
 .ia-avatar-prullenbak {
   position: absolute;
   top: -6px;
@@ -211,8 +708,6 @@
   padding: var(--ruimte-4);
   padding-top: max(var(--ruimte-4), calc(76px + env(safe-area-inset-top, 0px)));
   background: var(--overlay);
-  /* Вище за обрамлення застосунку: бічна панель 160, якір облікового запису 220, сповіщення 210, «догори» 440, банер 1300, шапка .app-header 99000.
-     99500 лишає діалог над ними, але під підказками (2·10^9). */
   z-index: 99500;
 }
 
@@ -409,8 +904,23 @@
   gap: var(--ruimte-2);
 }
 
-/* ≤ 640 px за контейнером або вікном (портал у document.body та режими «Макет» / «Студія»): кнопки на всю ширину. */
+/* --- Адаптивність за контейнером та медіазапитами наприкінці ------------------- */
+
+@container ia-account (max-width: 720px) {
+  .ia-groepen {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-veld-raster {
+    grid-template-columns: 1fr;
+  }
+}
+
 @container ia-account (max-width: 640px) {
+  .ia-sectie {
+    padding: var(--ruimte-4);
+  }
+
   .ia-bronnen {
     grid-template-columns: 1fr;
   }
@@ -423,6 +933,102 @@
   .ia-knop,
   .ia-bronnen button {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-sectie {
+    scroll-behavior: auto;
+  }
+
+  .ia-kop-avatar,
+  .ia-zoek-veld,
+  .ia-groep-knop,
+  .ia-groep-icoon,
+  .ia-onderdeel-pil,
+  .ia-buur-knop,
+  .ia-snel-beveiliging {
+    transition: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ia-account {
+    gap: var(--ruimte-3);
+    padding: var(--ruimte-2) 4px 28px;
+  }
+
+  .ia-kop {
+    padding: var(--ruimte-3) var(--ruimte-4);
+    border-radius: var(--straal-l);
+  }
+
+  .ia-zoek-wikkel {
+    flex: 1 1 100%;
+  }
+
+  .ia-groepen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ia-groep-knop {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: var(--tik-hoogte, 44px);
+    padding: 8px 10px;
+    border-radius: var(--straal-m);
+  }
+
+  .ia-groep-icoon {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .ia-groep-icoon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .ia-groep-tekst strong {
+    font-size: var(--tekst-mini);
+  }
+
+  .ia-groep-tekst small {
+    display: none;
+  }
+
+  .ia-onderdelen {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ia-onderdelen::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ia-onderdeel-pil {
+    min-height: var(--tik-hoogte, 44px);
+    padding: 6px 12px;
+  }
+
+  .ia-sectie {
+    scroll-margin-top: 76px;
+    padding: var(--ruimte-3);
+    border-radius: var(--straal-l);
+  }
+
+  .ia-veld-raster {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-dialoog-sluit {
+    width: var(--tik-hoogte, 44px);
+    height: var(--tik-hoogte, 44px);
   }
 }
 
@@ -450,109 +1056,4 @@
   .ia-bronnen button {
     width: 100%;
   }
-}
-
-
-/* Вузькі екрани: робоча область має padding-top 62 px (canoniek-omlijsting.css, max-width:700px). */
-/* Перемикач вигляду (IDENTITEIT-007): однаковий у класичному вигляді й у «Студії». Keuze van weergave. */
-.ia-vormgeving {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
-  justify-self: end;
-}
-.ia-vormgeving-label { padding: 0 8px; font-size: 12px; color: var(--muted); }
-.ia-vormgeving button {
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.ia-vormgeving button:hover { color: var(--text); }
-.ia-vormgeving button.is-actief { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.ia-vormgeving button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* Вигляд без увімкненого перемикача функції: видно, але неактивний, з поясненням під кнопками. Zichtbaar maar uit. */
-.ia-vormgeving button.is-niet-beschikbaar { border-style: dashed; border-color: var(--line); color: var(--muted); opacity: 0.6; cursor: not-allowed; }
-.ia-vormgeving-hint { flex-basis: 100%; padding: 2px 8px 4px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-
-/* Перемикач під розділами класичної сторінки — як у «Студії» та «Макеті». De kiezer onder de onderdelen. */
-.ia-vormgeving-voet { display: flex; justify-content: center; margin-top: var(--ruimte-3); }
-.ia-vormgeving-voet .ia-vormgeving { justify-self: center; }
-
-/* Компактний перемикач у липкому меню-змісті: одна кнопка в стилі пунктів меню, вибір розкривається під нею.
-   De compacte kiezer in het klevende menu: één knop in de stijl van de menupunten, de keuze klapt eronder open. */
-.ia-vormgeving-compact { position: relative; margin-left: auto; }
-.ia-vormgeving-compact > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--tik-hoogte);
-  padding: 6px 14px;
-  border: 1px dashed var(--line);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-.ia-vormgeving-compact > summary::-webkit-details-marker { display: none; }
-.ia-vormgeving-compact > summary::after {
-  content: '';
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
-  margin-left: 2px;
-  color: var(--muted);
-  background-color: currentColor;
-  -webkit-mask: var(--icoon-pijl-omlaag, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")) center / contain no-repeat;
-  mask: var(--icoon-pijl-omlaag, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")) center / contain no-repeat;
-  transition: transform 180ms ease;
-}
-.ia-vormgeving-compact[open] > summary::after { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) {
-  .ia-vormgeving-compact > summary::after { transition: none; }
-}
-.ia-vormgeving-compact > summary:hover { border-color: var(--accent); background: var(--accent-soft); }
-.ia-vormgeving-compact > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ia-vormgeving-compact-label { color: var(--muted); }
-.ia-vormgeving-compact-paneel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 4;
-  min-width: min(360px, calc(100vw - 32px));
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--panel);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
-}
-.ia-vormgeving-compact-paneel .ia-vormgeving { border: 0; border-radius: 12px; background: transparent; justify-self: stretch; }
-.ia-vormgeving-compact-paneel .ia-vormgeving-label { flex-basis: 100%; padding: 2px 6px 4px; }
-.ia-vormgeving-compact-paneel .ia-vormgeving button { flex: 1 1 0; border-radius: 10px; }
-
-@media (max-width: 700px) {
-  /* Над розділом — липка підсмуга меню якорів (≈ 60 px). */
-  .ia-sectie {
-    scroll-margin-top: 76px;
-  }
-
-  .ia-vormgeving-compact { display: none; }
-  .ia-dialoog-sluit { width: var(--tik-hoogte, 44px); height: var(--tik-hoogte, 44px); }
-  .ia-vormgeving { justify-self: stretch; border-radius: 16px; }
-  .ia-vormgeving-label { flex-basis: 100%; padding: 2px 6px 0; }
-  .ia-vormgeving button { flex: 1 1 0; min-height: var(--tik-hoogte, 40px); }
 }

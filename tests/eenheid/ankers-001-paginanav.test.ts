@@ -39,24 +39,17 @@ export async function main(): Promise<number> {
     check('модель: у кожного простору (звичайний/технічний) свої якорі', ruimtes.gebruiker.paginaNav.positie === 'onder' && ruimtes.technisch.paginaNav.positie === 'boven');
   }
 
-  // ================================================================ (б) двигун «Макета», шаблон і компонент: куди йдуть зміни, що кажуть тексти
+  // ================================================================ (б) єдиний вигляд центру облікового запису та спільне меню якорів: незалежність від меню сайту
   {
-    const motor = readFileSync('src/identiteit/maquette/maquette-motor.ts', 'utf8');
-    const sjabloon = readFileSync('src/identiteit/maquette/maquette-sjabloon.ts', 'utf8');
-    const component = readFileSync('src/identiteit/maquette/IdentiteitMaquette.tsx', 'utf8');
-    check('компонент: макет читає якорі з paginaNav, а не з dock.positie/modus меню сайту',
-      component.includes('positie: zijbalk.paginaNav.positie, modus: zijbalk.paginaNav.modus') && !component.includes('positie: zijbalk.dock.positie'));
-    check('компонент: зміна якорів пише лише paginaNav; dock і modus меню сайту weergaveNaarSite не чіпає',
-      component.includes('paginaNav: { ...z.paginaNav,') && !/\{ dock: \{ \.\.\.z\.dock/.test(component) && !/modus: patch\.modus \} : \{\}\), \.\.\.\(patch\.positie/.test(component));
-    check('тексти uk: вікно навігації каже, що положення й поведінка — лише навігація сторінки, окремо від меню сайту',
-      sjabloon.includes('Положення й поведінка діють лише на навігацію цієї сторінки й зберігаються в обліковому записі окремо від меню сайту')
-      && motor.includes('зміна тут не рухає меню сайту, а зміна меню сайту — цю навігацію') && !motor.includes('діють і на меню сайту'));
-    check('тексти nl: те саме нідерландською', motor.includes('Positie en gedrag gelden alleen voor de navigatie van deze pagina') && !motor.includes('gelden ook voor het menu van de site'));
-    check('підказка кнопки «Налаштування меню сайту» пояснює наслідок (uk/nl), кнопка веде до меню сайту',
-      sjabloon.includes('data-kaart-ga=\\"menu|#menu-modus\\" title=\\"Відкриває налаштування головного меню сайту')
-      && motor.includes('Opent de instellingen van het hoofdmenu van de site') && motor.includes('verandert de navigatie van deze pagina niet'));
-    check('блок «Положення якорів» у розділі «Меню» більше не називає себе «демонстраційною панеллю»',
-      motor.includes('dockInlineHint:"Лише навігація цієї сторінки; меню сайту не зміниться"') && motor.includes('dockInlineHint:"Alleen de navigatie van deze pagina; het sitemenu verandert niet"') && !motor.includes('демонстраційної панелі'));
+    const accountPagina = readFileSync('src/identiteit/IdentiteitAccountPagina.tsx', 'utf8');
+    const groepen = readFileSync('src/identiteit/identiteit-groepen.ts', 'utf8');
+    const menuModel = readFileSync('shared/menu-model.ts', 'utf8');
+    check('єдиний вигляд центру облікового запису не втручається в dock.positie та modus головного меню сайту',
+      !accountPagina.includes('dock.positie') && !accountPagina.includes('bewaarZijbalk') && accountPagina.includes("className='ia-nav'"));
+    check('спільна модель меню зберігає paginaNav як окремий контур від dock головного меню сайту',
+      menuModel.includes('paginaNav') && menuModel.includes('allesTerugzetten'));
+    check('навігація центру облікового запису організована у три тематичні групи uk/nl із чистим прибиранням спадкових режимів',
+      groepen.includes('IDENTITEIT_GROEPEN') && groepen.includes('IDENTITEIT_ONDERDELEN') && groepen.includes('ruimVerouderdeVormgevingOp'));
   }
 
   // ================================================================ (в) сервер: справжні маршрути, інший піддомен, перезавантаження

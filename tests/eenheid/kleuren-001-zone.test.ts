@@ -20,16 +20,14 @@ export async function main(): Promise<number> {
   const voorkeuren = lees('src/thema/WeergaveVoorkeuren.tsx');
   const fon = lees('src/achtergrond/AchtergrondInstellingen.tsx');
   const knop = lees('src/achtergrond/AchtergrondKnop.tsx');
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
-  const atelier = JSON.stringify(JSON.parse(lees('src/identiteit/atelier-v49-gegevens.json')));
+  const groepen = lees('src/identiteit/identiteit-groepen.ts');
 
   // --- одна назва розділу всюди · één naam
   const tab = IDENTITEIT_TABS.find((t) => t.id === 'themes');
   check('вкладка зветься «Вигляд і кольори» / «Weergave en kleuren»', tab?.uk === 'Вигляд і кольори' && tab?.nl === 'Weergave en kleuren');
   check('та сама назва у верхній смузі сервісу', serviceTabLabel('themes', 'uk') === 'Вигляд і кольори' && serviceTabLabel('themes', 'nl') === 'Weergave en kleuren');
-  check('та сама назва в «Макеті» (через генератор) і «Студії»', motor.includes('name:"Вигляд і кольори"') && motor.includes('name:"Weergave en kleuren"') && !motor.includes('name:"Теми"')
-    && atelier.includes('"name":"Вигляд і кольори"') && atelier.includes('"name":"Weergave en kleuren"') && !atelier.includes('"name":"Теми"'));
-  check('правка «Макета» записана в генераторі, а не лише у згенерованому файлі', lees('scripts/identiteit-maquette/motor-aanpassingen.mjs').includes('name:"Вигляд і кольори", short:"Вигляд"'));
+  check('у identiteit-groepen розділ themes має узгоджену назву без старої назви «Теми»',
+    (groepen.includes("id: 'themes'") && !groepen.includes("titelUk: 'Теми'")));
   check('меню облікового запису веде в зону під її назвою', lees('src/accountmenu-v3/AccountMenuV3.tsx').includes('Вигляд і кольори: усі налаштування'));
 
   // --- будова зони · opbouw

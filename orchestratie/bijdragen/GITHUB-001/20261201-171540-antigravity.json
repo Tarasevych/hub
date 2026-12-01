@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "GITHUB-001/20261201-171540-antigravity",
+  "taakId": "GITHUB-001",
+  "tijd": "2026-12-01T17:15:40.944Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено повну інтеграцію робочого простору GitHub поверх живої встановленої на сайті версії 20261201-174130 @ 9da63b8855a5 (IDENTITEIT-016) без перетирання жодної зміни: міграція 0348, 37 маршрутів простору й 2 маршрути нагляду, 12 двомовних інструментів ШІ, 7-рівнева матриця прав, /samenvoegingen, Projects v2, мости Пошти/Календаря/Пристроїв/Сповіщень/MCP та навичка github-workspace-engineer",
+    "nl": "Volledige integratie van de GitHub-werkruimte afgerond boven op de live geïnstalleerde serverversie 20261201-174130 @ 9da63b8855a5 (IDENTITEIT-016) zonder verlies van eerdere wijzigingen: migratie 0348, 37 werkruimteroutes en 2 beheerroutes, 12 tweetalige AI-hulpmiddelen, 7-laagse rechtenmatrix, /samenvoegingen, Projects v2, bruggen en vaardigheid github-workspace-engineer"
+  },
+  "waarom": {
+    "uk": "Побудова чистих пакунків оновлення сайту безпосередньо поверх останньої встановленої на сервері версії 20261201-174130 із повним збереженням IDENTITEIT-016 та 0 червоних прапорців",
+    "nl": "Samenstelling van een schoon uitgavepakket rechtstreeks boven op de laatst geïnstalleerde serverversie 20261201-174130 met volledig behoud van IDENTITEIT-016 en 0 rode vlaggen"
+  },
+  "bouwtVoortOp": [
+    "GITHUB-001/20261201-141005-antigravity"
+  ],
+  "tak": "feature/github-001-20261201-181500",
+  "pr": null,
+  "onderwerpen": [
+    "github-werkruimte",
+    "vertaling-en-integraties"
+  ]
+}

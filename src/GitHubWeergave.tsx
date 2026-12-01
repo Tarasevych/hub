@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import IntegratieStrook from './integraties/IntegratieStrook'; // UI-013 fase 2: gedeelde verbindingenstrook (vlag integraties-catalogus-v2)
-import { AlertTriangle, ArrowUp, BookOpen, Check, CheckCircle2, CircleDot, Clock, Code2, Copy, ExternalLink, FolderGit2, GitBranch, GitCommit, GitFork, GitPullRequest, Github, KeyRound, Loader2, MessageSquarePlus, Package, PlayCircle, Plug, Plus, Radio, RefreshCw, Search, ServerCog, Settings, ShieldCheck, Star, Unplug, XCircle } from 'lucide-react';
+import {
+  AlertTriangle, ArrowUp, Bell, BookOpen, Bot, CalendarDays, Check, CheckCircle2, CircleDot, Clock,
+  Code2, Columns3, Copy, ExternalLink, FolderGit2, GitBranch, GitCommit, GitFork, GitPullRequest,
+  Github, KeyRound, LayoutList, Loader2, MessageSquarePlus, Package, PlayCircle, Plug, Plus, Radio,
+  RefreshCw, Search, ServerCog, Settings, ShieldAlert, ShieldCheck, Star, Trash2, Unplug, Users, XCircle,
+} from 'lucide-react';
 import { api, ApiError } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
 import { emitCanonicalNotice } from './canoniek-meldingen';
@@ -11,7 +16,16 @@ import {
   GITHUB_MCP_URL, GITHUB_OAUTH_FOUTEN, GITHUB_RECHTEN, KOPPEL_PADEN, VIA_NAAM, geldigeMcpUrl, koppelPad, koppelKaartStaat, padKnopActief, sleutelkluisOntgrendelAdres,
   type GithubKoppelingFeiten, type KaartInvoer, type KoppelPad,
 } from '../shared/github-koppeling';
-import type { GithubEenklikFeiten } from '../shared/github-werkruimte';
+import type {
+  GithubAandachtItem,
+  GithubAccountProfiel,
+  GithubAgendaKoppelingRij,
+  GithubDeelnemer,
+  GithubEenklikFeiten,
+  GithubProjectV2Detail,
+  GithubToestemmingenOverzicht,
+  GithubUitgave,
+} from '../shared/github-werkruimte';
 import { staatTekst } from '../shared/kluis-meta';
 import { isVaultDoel, type VaultDoel } from '../shared/geheimen';
 import { GeheimVenster } from './geheimen/GeheimFormulier';
@@ -19,14 +33,15 @@ import { RuimteGeslotenVlak, RuimteStrook } from './RuimteStrook';
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../shared/ruimte-weergave';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
 import { useIsMaquette } from './thema/useThema';
-import { GhDialoog, ghFoutTekst, ghPost } from './github/github-client';
+import { GhDialoog, GhMelding, ghFoutTekst, ghPost } from './github/github-client';
 import EenklikKoppelPaneel from './github/EenklikKoppelPaneel';
 import CodeEnBewerkerPaneel from './github/CodeEnBewerkerPaneel';
-import ZakenEnSamenvoegingenPaneel from './github/ZakenEnSamenvoegingenPaneel';
+import ZakenEnSamenvoegingenPaneel, { type ZakenContextMelding } from './github/ZakenEnSamenvoegingenPaneel';
 import { SkeletBlok } from './platform/SkeletBlok';
 import { LegeStaatKaart } from './platform/LegeStaatKaart';
 import ActiesEnUitgavenPaneel from './github/ActiesEnUitgavenPaneel';
 import SpiegelEnBrugPaneel from './github/SpiegelEnBrugPaneel';
+import GithubAiEnBruggenPaneel from './github/GithubAiEnBruggenPaneel';
 import './github-weergave.css';
 import './github/github-overzicht-maquette.css';
 
@@ -114,7 +129,7 @@ const Lang = ({ l }: { l: string }) => (l ? <span className="gh-chip">{l}</span>
 
 function RepoRow({ r, active, onPick, tr }: { r: Repo; active: boolean; onPick: () => void; tr: Tr }) {
   return <button type="button" className={`gh-repo${active ? ' is-active' : ''}`} onClick={onPick} aria-pressed={active}>
-    <span className="gh-repo-name"><Github size={15} />{r.fullName}{r.private && <span className="gh-chip gh-chip-warn">{tr('приватний', 'privé')}</span>}{r.archived && <span className="gh-chip">{tr('архів', 'archief')}</span>}{r.fork && <span className="gh-chip">fork</span>}</span>
+    <span className="gh-repo-name"><Github size={15} />{r.fullName}{r.private && <span className="gh-chip gh-chip-warn">{tr('приватний', 'privé')}</span>}{r.archived && <span className="gh-chip">{tr('архів', 'archief')}</span>}{r.fork && <span className="gh-chip">{tr('відгалуження', 'afsplitsing')}</span>}</span>
     {r.description && <span className="gh-repo-desc">{r.description}</span>}
     <span className="gh-repo-meta"><Lang l={r.language} /><span><Star size={12} /> {r.stars}</span><span><CircleDot size={12} /> {r.openIssues}</span><span>{ago(r.pushedAt, tr)}</span></span>
   </button>;
@@ -130,23 +145,34 @@ function ItemList({ items, tr }: { items: Item[]; tr: Tr }) {
       <ExternalLink size={13} className="gh-muted" /></a></li>)}</ul>;
 }
 
-function RepoDetail({ repo, tr }: { repo: string; tr: Tr }) {
+function RepoDetail({ repo, tr, onNavigeer }: { repo: string; tr: Tr; onNavigeer?: (doelTab: string) => void }) {
   const [sub, setSub] = useState<'issues' | 'pulls' | 'commits' | 'actions'>('issues');
   const [state, setState] = useState<'open' | 'closed'>('open');
   const info = useCall<any>('repo', { repo }, tr, [repo]);
   const list = useCall<any>(sub === 'commits' ? 'commits' : sub === 'actions' ? 'actions' : 'issues', { repo, state, kind: sub === 'pulls' ? 'pr' : 'issue' }, tr, [repo, sub, state]);
   const [composer, setComposer] = useState(false);
   return <section className="gh-detail" aria-label={repo}>
-    <header className="gh-detail-head"><h3>{repo}</h3><a href={`https://github.com/${repo}`} target="_blank" rel="noopener noreferrer" className="gh-btn"><ExternalLink size={14} />{tr('Відкрити на GitHub', 'Openen op GitHub')}</a></header>
+    <header className="gh-detail-head">
+      <h3>{repo}</h3>
+      <div className="gh-actions">
+        {onNavigeer ? (
+          <>
+            <button type="button" className="gh-btn" onClick={() => onNavigeer('code')}><Code2 size={14} />{tr('Код і файли', 'Code en bestanden')}</button>
+            <button type="button" className="gh-btn" onClick={() => onNavigeer('pulls')}><GitPullRequest size={14} />{tr('Злиття', 'Samenvoegingen')}</button>
+          </>
+        ) : null}
+        <a href={`https://github.com/${repo}`} target="_blank" rel="noopener noreferrer" className="gh-btn"><ExternalLink size={14} />{tr('Відкрити на GitHub', 'Openen op GitHub')}</a>
+      </div>
+    </header>
     {info.error ? <Notice kind="error">{info.error}</Notice> : info.loading && !info.data ? <Busy tr={tr} /> : info.data && <div className="gh-facts">
       <span><Star size={13} /> {info.data.stars}</span><span><GitBranch size={13} /> {info.data.defaultBranch}</span><span><CircleDot size={13} /> {info.data.openIssues} {tr('відкритих', 'open')}</span>
       {info.data.license && <span>{info.data.license}</span>}{info.data.latestRelease && <span>🏷 {info.data.latestRelease.tag}</span>}
       {info.data.languages?.length > 0 && <span className="gh-langs">{info.data.languages.map((l: any) => <span key={l.name} className="gh-chip">{l.name} {l.percent}%</span>)}</span>}
     </div>}
-    <div className="gh-tabs" role="tablist" data-no-edge-swipe>{([['issues', tr('Issues', 'Issues'), CircleDot], ['pulls', 'Pull requests', GitPullRequest], ['commits', 'Commits', GitCommit], ['actions', 'CI / Actions', PlayCircle]] as const).map(([id, label, Icon]) =>
+    <div className="gh-tabs" role="tablist" data-no-edge-swipe>{([['issues', tr('Задачі', 'Vraagstukken'), CircleDot], ['pulls', tr('Запити на злиття', 'Samenvoegingen'), GitPullRequest], ['commits', tr('Фіксації змін', 'Vastleggingen'), GitCommit], ['actions', tr('Перевірки й конвеєри', 'Werkstromen'), PlayCircle]] as const).map(([id, label, Icon]) =>
       <button key={id} role="tab" aria-selected={sub === id} className={sub === id ? 'is-on' : ''} onClick={() => setSub(id)}><Icon size={14} />{label}</button>)}
       {(sub === 'issues' || sub === 'pulls') && <select aria-label={tr('Стан', 'Status')} value={state} onChange={(e) => setState(e.target.value as 'open' | 'closed')}><option value="open">{tr('Відкриті', 'Open')}</option><option value="closed">{tr('Закриті', 'Gesloten')}</option></select>}
-      {sub === 'issues' && <button className="gh-btn gh-primary" onClick={() => setComposer((v) => !v)}><Plus size={14} />{tr('Новий issue', 'Nieuw issue')}</button>}</div>
+      {sub === 'issues' && <button className="gh-btn gh-primary" onClick={() => setComposer((v) => !v)}><Plus size={14} />{tr('Нова задача', 'Nieuw vraagstuk')}</button>}</div>
     {composer && sub === 'issues' && <IssueComposer repo={repo} tr={tr} onDone={() => { setComposer(false); list.reload(); }} />}
     {list.error ? <Notice kind="error">{list.error}</Notice> : list.loading ? <Busy tr={tr} /> : sub === 'commits' ? (
       <ul className="gh-list">{(list.data?.commits ?? []).map((c: any) => <li key={c.sha}><a href={c.url} target="_blank" rel="noopener noreferrer" className="gh-item"><GitCommit size={16} className="gh-muted" /><span className="gh-item-main"><strong>{c.message}</strong><span className="gh-sub">{c.login || c.author} · {c.sha.slice(0, 7)} · {ago(c.date, tr)}</span></span></a></li>)}</ul>
@@ -486,6 +512,329 @@ function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate }: { tr: Tr; invoer: 
   </section>;
 }
 
+function rechtCelLabel(waarde: 'toegestaan' | 'met_bevestiging' | 'geweigerd', tr: Tr): { tekst: string; klasse: string } {
+  if (waarde === 'toegestaan') return { tekst: tr('Дозволено', 'Toegestaan'), klasse: 'gh-ok' };
+  if (waarde === 'met_bevestiging') return { tekst: tr('З підтвердженням', 'Met bevestiging'), klasse: 'gh-chip-warn' };
+  return { tekst: tr('Заборонено', 'Geweigerd'), klasse: 'gh-muted' };
+}
+
+function AccountProfielenEnRechtenKaart({
+  tr,
+  gekoppeld,
+  onGewisseld,
+}: {
+  tr: Tr;
+  gekoppeld: boolean;
+  onGewisseld: () => void;
+}) {
+  const uk = tr('uk', 'nl') === 'uk';
+  const overzicht = useCall<{
+    profielen: GithubAccountProfiel[];
+    toegestaneRepos: string[];
+    toestemmingen: GithubToestemmingenOverzicht;
+    actieveLogin: string;
+    actieveVia: string;
+  }>('accounts/list', {}, tr, [gekoppeld]);
+
+  const beschikbareRepos = useCall<{ repos: Repo[] }>('repos', gekoppeld ? { page: 1 } : null, tr, [gekoppeld]);
+  const [gekozenRepos, setGekozenRepos] = useState<string[]>([]);
+  const [handmatigRepo, setHandmatigRepo] = useState('');
+  const [bezig, setBezig] = useState('');
+  const [fout, setFout] = useState('');
+  const [okBericht, setOkBericht] = useState('');
+
+  useEffect(() => {
+    if (overzicht.data?.toegestaneRepos) {
+      setGekozenRepos(overzicht.data.toegestaneRepos);
+    }
+  }, [overzicht.data?.toegestaneRepos]);
+
+  const bewaarHuidigProfiel = async () => {
+    setBezig('bewaar');
+    setFout('');
+    setOkBericht('');
+    try {
+      await ghPost('accounts/save-current', {});
+      setOkBericht(tr('Поточний обліковий запис збережено у профілях цього простору.', 'Huidig account is opgeslagen in de profielen van deze ruimte.'));
+      overzicht.reload();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setBezig('');
+    }
+  };
+
+  const wisselProfiel = async (profielId: string) => {
+    setBezig(`wissel-${profielId}`);
+    setFout('');
+    setOkBericht('');
+    try {
+      await ghPost('accounts/switch', { profielId });
+      setOkBericht(tr('Активний обліковий запис у просторі перемкнено.', 'Actief account in deze ruimte is gewisseld.'));
+      overzicht.reload();
+      onGewisseld();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setBezig('');
+    }
+  };
+
+  const verwijderProfiel = async (profielId: string, login: string) => {
+    if (!window.confirm(tr(`Видалити збережений профіль @${login} із цього простору?`, `Opgeslagen profiel @${login} uit deze ruimte verwijderen?`))) return;
+    setBezig(`wis-${profielId}`);
+    setFout('');
+    setOkBericht('');
+    try {
+      await ghPost('accounts/remove', { profielId });
+      setOkBericht(tr(`Профіль @${login} прибрано зі списку.`, `Profiel @${login} verwijderd uit de lijst.`));
+      overzicht.reload();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setBezig('');
+    }
+  };
+
+  const wisselToegestaanRepo = (fullName: string) => {
+    setGekozenRepos((vorig) => (vorig.includes(fullName) ? vorig.filter((x) => x !== fullName) : [...vorig, fullName]));
+  };
+
+  const voegHandmatigRepoToe = () => {
+    const schoon = handmatigRepo.trim();
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/.test(schoon)) return;
+    if (!gekozenRepos.includes(schoon)) setGekozenRepos((v) => [...v, schoon]);
+    setHandmatigRepo('');
+  };
+
+  const bewaarToegestaneRepos = async () => {
+    setBezig('repos');
+    setFout('');
+    setOkBericht('');
+    try {
+      await ghPost('accounts/allowed-repos', { repos: gekozenRepos });
+      setOkBericht(
+        gekozenRepos.length === 0
+          ? tr('Обмеження знято: доступні всі сховища поточного підключення.', 'Beperking opgeheven: alle opslagplaatsen van de huidige koppeling zijn beschikbaar.')
+          : tr(`Білий список сховищ простору оновлено (${gekozenRepos.length}).`, `Lijst van toegestane opslagplaatsen bijgewerkt (${gekozenRepos.length}).`),
+      );
+      overzicht.reload();
+      onGewisseld();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setBezig('');
+    }
+  };
+
+  const startHerautorisatie = async () => {
+    setBezig('herauth');
+    setFout('');
+    try {
+      const uit = await call('oauth/start');
+      const adres = String(uit?.authUrl || '');
+      if (adres.startsWith('https://github.com/login/oauth/authorize')) {
+        window.location.assign(adres);
+        return;
+      }
+      openVault();
+    } catch {
+      openVault();
+    } finally {
+      setBezig('');
+    }
+  };
+
+  const profielen = overzicht.data?.profielen ?? [];
+  const matrix = overzicht.data?.toestemmingen;
+  const alleKeuzeRepos = beschikbareRepos.data?.repos ?? [];
+
+  return (
+    <section className="gh-card gh-rechten-en-profielen" aria-label={tr('Профілі облікових записів та матриця дозволів', 'Accountprofielen en rechtenmatrix')}>
+      <header className="gh-detail-head">
+        <h3><ShieldCheck size={17} /> {tr('Облікові записи простору, дозволені сховища та матриця прав', 'Ruimte-accounts, toegestane opslagplaatsen en rechtenmatrix')}</h3>
+        <button type="button" className="gh-btn" onClick={overzicht.reload}>
+          <RefreshCw size={14} /> {tr('Оновити права', 'Rechten vernieuwen')}
+        </button>
+      </header>
+
+      {fout ? <GhMelding soort="error">{fout}</GhMelding> : null}
+      {okBericht ? <GhMelding soort="ok">{okBericht}</GhMelding> : null}
+
+      <div className="gh-koppel-blok">
+        <div className="gh-detail-head">
+          <h4><Users size={15} /> {tr('Збережені облікові записи в цьому просторі', 'Opgeslagen accounts in deze ruimte')}</h4>
+          {gekoppeld ? (
+            <button type="button" className="gh-btn gh-primary" disabled={Boolean(bezig)} onClick={() => void bewaarHuidigProfiel()}>
+              {bezig === 'bewaar' ? <Loader2 size={14} className="gh-spin" /> : <Plus size={14} />}
+              {tr('Зберегти поточний профіль', 'Huidig profiel bewaren')}
+            </button>
+          ) : null}
+        </div>
+        <p className="gh-sub">
+          {tr(
+            'Особистий і технічний простори ізольовані: перемикання облікового запису діє лише всередині поточного простору й ніколи не розкриває зашифровані маркери в оглядачі.',
+            'Persoonlijke en technische ruimten zijn gescheiden: wisselen van account geldt uitsluitend binnen deze ruimte en toont nooit versleutelde sleutels in de browser.',
+          )}
+        </p>
+        {profielen.length === 0 ? (
+          <p className="gh-sub">{tr('Збережених профілів ще немає. Підключіть обліковий запис і натисніть «Зберегти поточний профіль» для швидкого перемикання.', 'Nog geen opgeslagen profielen. Koppel een account en klik op «Huidig profiel bewaren» om snel te kunnen wisselen.')}</p>
+        ) : (
+          <ul className="gh-list">
+            {profielen.map((p) => (
+              <li key={p.id} className="gh-item">
+                {p.avatar ? <img src={p.avatar} alt="" width={26} height={26} style={{ borderRadius: '50%' }} /> : <Github size={18} />}
+                <span className="gh-item-main">
+                  <strong>@{p.login}{p.naam ? ` · ${p.naam}` : ''}</strong>
+                  <span className="gh-sub">
+                    {p.via.toUpperCase()} · {p.accountSoort}
+                    {p.scopes.length > 0 ? ` · ${p.scopes.join(', ')}` : ''}
+                    {p.toegestaneRepos.length > 0 ? ` · ${tr(`обмежено: ${p.toegestaneRepos.length} сховищ`, `beperkt: ${p.toegestaneRepos.length} opslagplaatsen`)}` : ''}
+                  </span>
+                </span>
+                <div className="gh-actions">
+                  {p.actief ? (
+                    <span className="gh-chip gh-ok"><CheckCircle2 size={12} /> {tr('Активний', 'Actief')}</span>
+                  ) : (
+                    <button type="button" className="gh-btn gh-primary" disabled={Boolean(bezig)} onClick={() => void wisselProfiel(p.id)}>
+                      {bezig === `wissel-${p.id}` ? <Loader2 size={13} className="gh-spin" /> : <RefreshCw size={13} />}
+                      {tr('Перемкнути', 'Activeren')}
+                    </button>
+                  )}
+                  <button type="button" className="gh-btn" disabled={Boolean(bezig)} onClick={() => void verwijderProfiel(p.id, p.login)} aria-label={tr(`Видалити @${p.login}`, `Verwijder @${p.login}`)}>
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {gekoppeld ? (
+        <div className="gh-koppel-blok">
+          <h4><FolderGit2 size={15} /> {tr('Вибір дозволених сховищ для цього простору', 'Selectie van toegestane opslagplaatsen voor deze ruimte')}</h4>
+          <p className="gh-sub">
+            {tr(
+              'Якщо жодне сховище не позначено окремо — у просторі доступні всі сховища вашого підключення. Якщо обрати конкретні сховища — і інтерфейс, і ШІ працюватимуть винятково з ними.',
+              'Als u niets aanvinkt zijn alle gekoppelde opslagplaatsen beschikbaar. Kiest u specifieke opslagplaatsen, dan werken zowel de werkruimte als de AI uitsluitend daarmee.',
+            )}
+          </p>
+          {alleKeuzeRepos.length > 0 ? (
+            <div className="gh-toegestane-repos-rooster">
+              {alleKeuzeRepos.slice(0, 24).map((r) => {
+                const aan = gekozenRepos.includes(r.fullName);
+                return (
+                  <button
+                    key={r.fullName}
+                    type="button"
+                    className={`gh-label-knop${aan ? ' is-actief' : ''}`}
+                    onClick={() => wisselToegestaanRepo(r.fullName)}
+                  >
+                    {aan ? <Check size={12} /> : null}
+                    <span>{r.fullName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          <div className="gh-veld-rij">
+            <input
+              value={handmatigRepo}
+              onChange={(e) => setHandmatigRepo(e.target.value)}
+              placeholder="eigenaar/opslagplaats"
+              aria-label={tr('Додати сховище за назвою', 'Opslagplaats op naam toevoegen')}
+              spellCheck={false}
+            />
+            <button type="button" className="gh-btn" onClick={voegHandmatigRepoToe}>
+              <Plus size={14} /> {tr('Додати', 'Toevoegen')}
+            </button>
+            {gekozenRepos.length > 0 ? (
+              <button type="button" className="gh-btn" onClick={() => setGekozenRepos([])}>
+                {tr('Дозволити всі', 'Alles toestaan')}
+              </button>
+            ) : null}
+            <button type="button" className="gh-btn gh-primary" disabled={bezig === 'repos'} onClick={() => void bewaarToegestaneRepos()}>
+              {bezig === 'repos' ? <Loader2 size={14} className="gh-spin" /> : <Check size={14} />}
+              {tr('Зберегти межі сховищ', 'Opslagplaatsgrenzen opslaan')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {matrix ? (
+        <div className="gh-koppel-blok">
+          <h4><ShieldCheck size={15} /> {tr('Єдина 7-рівнева матриця дозволів GitHub у Моєму просторі', 'Uniforme 7-laagse GitHub-rechtenmatrix in Mijn Ruimte')}</h4>
+          <div className="gh-rechten-tabel-wikkel" data-no-edge-swipe>
+            <table className="gh-rechten-matrix-tabel">
+              <thead>
+                <tr>
+                  <th>{tr('Рівень доступу', 'Toegangslaag')}</th>
+                  <th>{tr('Читання', 'Lezen')}</th>
+                  <th>{tr('Запис', 'Schrijven')}</th>
+                  <th>{tr('Запуск дій', 'Uitvoeren')}</th>
+                  <th>{tr('Злиття', 'Samenvoegen')}</th>
+                  <th>{tr('Випуски', 'Uitgeven')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.rijen.map((rij) => {
+                  const cLezen = rechtCelLabel(rij.rechten.lezen, tr);
+                  const cSchrijf = rechtCelLabel(rij.rechten.schrijven, tr);
+                  const cUitvoer = rechtCelLabel(rij.rechten.uitvoeren, tr);
+                  const cSamen = rechtCelLabel(rij.rechten.samenvoegen, tr);
+                  const cUitgeef = rechtCelLabel(rij.rechten.uitgeven, tr);
+                  return (
+                    <tr key={rij.laag}>
+                      <td>
+                        <strong>{uk ? rij.titelUk : rij.titelNl}</strong>
+                        <div className="gh-sub">{uk ? rij.toelichtingUk : rij.toelichtingNl}</div>
+                      </td>
+                      <td><span className={`gh-chip ${cLezen.klasse}`}>{cLezen.tekst}</span></td>
+                      <td><span className={`gh-chip ${cSchrijf.klasse}`}>{cSchrijf.tekst}</span></td>
+                      <td><span className={`gh-chip ${cUitvoer.klasse}`}>{cUitvoer.tekst}</span></td>
+                      <td><span className={`gh-chip ${cSamen.klasse}`}>{cSamen.tekst}</span></td>
+                      <td><span className={`gh-chip ${cUitgeef.klasse}`}>{cUitgeef.tekst}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {matrix.ontbrekend.length > 0 ? (
+            <div className="gh-ontbrekende-rechten">
+              <h5><ShieldAlert size={14} /> {tr('Пояснення відсутніх прав та як їх надати', 'Toelichting op ontbrekende rechten en herstel')}</h5>
+              <ul className="gh-list">
+                {matrix.ontbrekend.map((o) => (
+                  <li key={o.code} className="gh-item">
+                    <AlertTriangle size={15} className="gh-muted" />
+                    <span className="gh-item-main">
+                      <strong>{uk ? o.titelUk : o.titelNl}</strong>
+                      <span className="gh-sub">{uk ? o.uitlegUk : o.uitlegNl}</span>
+                    </span>
+                    <div className="gh-actions">
+                      {o.herstelActie === 'oauth_herautoriseren' ? (
+                        <button type="button" className="gh-btn gh-primary" disabled={Boolean(bezig)} onClick={() => void startHerautorisatie()}>
+                          <RefreshCw size={13} /> {tr('Оновити авторизацію', 'Opnieuw autoriseren')}
+                        </button>
+                      ) : o.herstelActie === 'kluis_openen' || o.herstelActie === 'app_bijwerken' ? (
+                        <button type="button" className="gh-btn" onClick={openVault}>
+                          <KeyRound size={13} /> {tr('Сховище ключів', 'Sleutelkluis')}
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function RepoWerkbalk({
   repos,
   actieveRepo,
@@ -504,6 +853,12 @@ function RepoWerkbalk({
   onGaNaarTab: (doelTab: string) => void;
 }) {
   const huidig = useMemo(() => repos.find((r) => r.fullName === actieveRepo) ?? null, [repos, actieveRepo]);
+  const samenwerking = useCall<{
+    starred: boolean;
+    deelnemers: GithubDeelnemer[];
+    permissions: Record<string, boolean>;
+  }>('repo/collaborators', actieveRepo ? { repo: actieveRepo } : null, tr, [actieveRepo]);
+
   const [nieuwOpen, setNieuwOpen] = useState(false);
   const [nieuwNaam, setNieuwNaam] = useState('');
   const [nieuwOmschrijving, setNieuwOmschrijving] = useState('');
@@ -518,10 +873,17 @@ function RepoWerkbalk({
   const [instelStandaardTak, setInstelStandaardTak] = useState('');
   const [instelOnderwerpen, setInstelOnderwerpen] = useState('');
   const [instelArchief, setInstelArchief] = useState(false);
+  const [deelnemersOpen, setDeelnemersOpen] = useState(false);
 
   const [gesterd, setGesterd] = useState(false);
   const [bezigActie, setBezigActie] = useState('');
   const [fout, setFout] = useState('');
+
+  useEffect(() => {
+    if (typeof samenwerking.data?.starred === 'boolean') {
+      setGesterd(samenwerking.data.starred);
+    }
+  }, [samenwerking.data?.starred, actieveRepo]);
 
   const openInstellingen = () => {
     if (!huidig) return;
@@ -603,6 +965,7 @@ function RepoWerkbalk({
       const doel = !gesterd;
       await ghPost('repo/star', { repo: actieveRepo, starred: doel });
       setGesterd(doel);
+      onVernieuwRepos();
     } catch (e) {
       setFout(ghFoutTekst(e, tr));
     } finally {
@@ -632,7 +995,17 @@ function RepoWerkbalk({
     }
   };
 
-  return <section id="gh-werk-balk" className="gh-card gh-repo-balk" aria-label={tr('Активне сховище', 'Actieve opslagplaats')} data-gh-dialoog-open={nieuwOpen || instelOpen ? '1' : undefined}>
+  const rechten = samenwerking.data?.permissions;
+  const deelnemers = samenwerking.data?.deelnemers ?? [];
+  const eigenRolLabel = rechten?.admin
+    ? tr('права адміністратора', 'beheerder')
+    : rechten?.push
+      ? tr('права запису', 'schrijfrecht')
+      : rechten
+        ? tr('лише читання', 'alleen-lezen')
+        : '';
+
+  return <section id="gh-werk-balk" className="gh-card gh-repo-balk" aria-label={tr('Активне сховище', 'Actieve opslagplaats')} data-gh-dialoog-open={nieuwOpen || instelOpen || deelnemersOpen ? '1' : undefined}>
     <div className="gh-werkbalk">
       <div className="gh-werkbalk-groep">
         <label className="gh-select-wikkel" aria-label={tr('Активне сховище', 'Actieve opslagplaats')}>
@@ -644,6 +1017,7 @@ function RepoWerkbalk({
         </label>
         {huidig ? <span className={huidig.private ? 'gh-chip gh-chip-warn' : 'gh-chip'}>{huidig.private ? tr('приватне', 'besloten') : tr('публічне', 'openbaar')}</span> : null}
         {huidig?.defaultBranch ? <span className="gh-chip"><GitBranch size={12} /> {huidig.defaultBranch}</span> : null}
+        {eigenRolLabel ? <span className="gh-chip"><ShieldCheck size={12} /> {eigenRolLabel}</span> : null}
       </div>
 
       <div className="gh-werkbalk-groep">
@@ -653,6 +1027,9 @@ function RepoWerkbalk({
         {actieveRepo ? <>
           <button type="button" className="gh-btn" disabled={Boolean(bezigActie)} onClick={() => void wisselSter()}>
             <Star size={14} className={gesterd ? 'gh-ok' : ''} /> {gesterd ? tr('Відзначено', 'Gemarkeerd') : tr('Зірочка', 'Ster')}
+          </button>
+          <button type="button" className="gh-btn" onClick={() => setDeelnemersOpen(true)}>
+            <Users size={14} /> {tr('Учасники', 'Deelnemers')}{deelnemers.length > 0 ? ` (${deelnemers.length})` : ''}
           </button>
           <button type="button" className="gh-btn" disabled={Boolean(bezigActie)} onClick={() => void splitsRepoAf()}>
             {bezigActie === 'fork' ? <Loader2 size={14} className="gh-spin" /> : <GitFork size={14} />}
@@ -745,6 +1122,41 @@ function RepoWerkbalk({
             {tr('Зберегти зміни', 'Wijzigingen opslaan')}
           </button>
         </div>
+      </div>
+    </GhDialoog>
+
+    <GhDialoog open={deelnemersOpen} titel={tr(`Учасники та права сховища ${actieveRepo}`, `Deelnemers en rechten van ${actieveRepo}`)} onSluit={() => setDeelnemersOpen(false)} tr={tr}>
+      <div className="gh-form">
+        {samenwerking.loading ? (
+          <Busy tr={tr} />
+        ) : samenwerking.error ? (
+          <Notice kind="error">{samenwerking.error}</Notice>
+        ) : deelnemers.length === 0 ? (
+          <p className="gh-sub">{tr('Список учасників недоступний для перегляду поточним рівнем прав або сховище одноосібне.', 'Deelnemerslijst is niet zichtbaar met de huidige rechten of heeft één eigenaar.')}</p>
+        ) : (
+          <ul className="gh-list">
+            {deelnemers.map((d) => (
+              <li key={d.login} className="gh-item">
+                {d.avatar ? <img src={d.avatar} alt="" width={26} height={26} style={{ borderRadius: '50%' }} /> : <Github size={18} />}
+                <span className="gh-item-main">
+                  <strong>@{d.login}</strong>
+                  <span className="gh-sub">
+                    {d.permissions.admin
+                      ? tr('Адміністрування', 'Beheer')
+                      : d.permissions.maintain
+                        ? tr('Супровід', 'Onderhoud')
+                        : d.permissions.push
+                          ? tr('Запис і гілки', 'Schrijven en takken')
+                          : d.permissions.triage
+                            ? tr('Упорядкування задач', 'Triage')
+                            : tr('Читання', 'Lezen')}
+                  </span>
+                </span>
+                <span className="gh-chip">{d.roleName}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </GhDialoog>
   </section>;
@@ -967,28 +1379,86 @@ function GhMaquetteSchil({
   );
 }
 
+function leesDiepeParams(): { repo: string; nr: number | null; tak: string; pad: string } {
+  try {
+    if (typeof window === 'undefined') return { repo: '', nr: null, tak: '', pad: '' };
+    const zoek = new URLSearchParams(window.location.search);
+    const r = (zoek.get('repo') || '').trim();
+    const repo = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/.test(r) ? r : '';
+    const nrRuw = Number(zoek.get('nr') || 0);
+    const nr = Number.isInteger(nrRuw) && nrRuw > 0 ? nrRuw : null;
+    const tak = (zoek.get('tak') || '').trim().slice(0, 120);
+    const pad = (zoek.get('pad') || '').trim().replace(/^\/+/, '').slice(0, 400);
+    return { repo, nr, tak, pad };
+  } catch {
+    return { repo: '', nr: null, tak: '', pad: '' };
+  }
+}
+
 export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   // Koppelkaart: één verzoek met de staat én de gegevens van de sleutel in de kluis (zonder waarde). Daar is `status` dus niet
   // nodig: `koppeling` geeft dezelfde velden terug, plus de sleutel — zo blijft het bij één verzoek per tabblad.
   const isMaquette = useIsMaquette();
   const status = useCall<Status>('status', tab === 'accounts' ? null : {}, tr, [tab]);
   const koppeling = useCall<GithubKoppelingFeiten>('koppeling', tab === 'accounts' ? {} : null, tr, [tab]);
+  const [diepeParams, setDiepeParams] = useState(leesDiepeParams);
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<string>(() => { try { return sessionStorage.getItem('mr.gh.repo') || ''; } catch { return ''; } });
+  const [repoSoortFilter, setRepoSoortFilter] = useState<'alle' | 'prive' | 'openbaar' | 'eigen' | 'afsplitsing' | 'archief'>('alle');
+  const [repoTaalFilter, setRepoTaalFilter] = useState('');
+  const [repoSorteer, setRepoSorteer] = useState<'pushed' | 'full_name' | 'stars' | 'issues'>('pushed');
+  const [extraRepos, setExtraRepos] = useState<Repo[]>([]);
+  const [volgendeRepoPagina, setVolgendeRepoPagina] = useState(2);
+  const [meerReposAanwezig, setMeerReposAanwezig] = useState(false);
+  const [meerReposLaden, setMeerReposLaden] = useState(false);
+
+  const [selected, setSelected] = useState<string>(() => {
+    const d = leesDiepeParams();
+    if (d.repo) return d.repo;
+    try { return sessionStorage.getItem('mr.gh.repo') || ''; } catch { return ''; }
+  });
   const [splitMobielPaneel, setSplitMobielPaneel] = useState<'lijst' | 'detail'>('lijst');
   const [dialoogOpen, setDialoogOpen] = useState(false);
   const [actiefAnker, setActiefAnker] = useState('gh-boven');
-  const pick = useCallback((full: string) => { setSelected(full); try { sessionStorage.setItem('mr.gh.repo', full); } catch { /* geen opslag */ } }, []);
+
+  // Стан активного об'єкта робочого простору для живого контексту ШІ та міжслужбових мостів
+  const [actieveTak, setActieveTak] = useState('');
+  const [actiefPad, setActiefPad] = useState('');
+  const [zakenCtx, setZakenCtx] = useState<ZakenContextMelding>({});
+  const [aiVooringevuld, setAiVooringevuld] = useState('');
+
+  const pick = useCallback((full: string) => {
+    setSelected(full);
+    try { sessionStorage.setItem('mr.gh.repo', full); } catch { /* geen opslag */ }
+  }, []);
   const ruimteLang: 'uk' | 'nl' = tr('uk', 'nl') === 'uk' ? 'uk' : 'nl';
   const taalIdx: 0 | 1 = ruimteLang === 'uk' ? 0 : 1;
-  const gaNaarTab = useCallback((doelTab: string) => {
+
+  const gaNaarTab = useCallback((doelTab: string, opties?: { repo?: string; nr?: number }) => {
+    if (opties?.repo) pick(opties.repo);
+    if (typeof opties?.nr === 'number' && opties.nr > 0) {
+      setDiepeParams((v) => ({ ...v, repo: opties.repo || v.repo, nr: opties.nr ?? null }));
+    }
     writeLocalTab('github', doelTab, ruimteLang);
     window.dispatchEvent(new PopStateEvent('popstate'));
-  }, [ruimteLang]);
+  }, [pick, ruimteLang]);
+
+  useEffect(() => {
+    const bijPopstate = () => {
+      const nieuw = leesDiepeParams();
+      setDiepeParams(nieuw);
+      if (nieuw.repo) pick(nieuw.repo);
+    };
+    window.addEventListener('popstate', bijPopstate);
+    return () => window.removeEventListener('popstate', bijPopstate);
+  }, [pick]);
 
   useEffect(() => {
     setActiefAnker('gh-boven');
   }, [tab]);
+
+  useEffect(() => {
+    setZakenCtx({});
+  }, [selected, tab]);
 
   const openNieuwRepoDialoog = useCallback(() => {
     const knop = document.querySelector<HTMLButtonElement>('[data-gh-nieuw-repo="1"]');
@@ -1020,9 +1490,52 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   }, [isMaquette, tab]);
 
   const connected = !!status.data?.connected;
-  const needRepos = connected && WERKRUIMTE_TABS.has(tab);
-  const repos = useCall<{ repos: Repo[]; hasMore: boolean }>('repos', needRepos ? {} : null, tr, [tab, connected]);
-  const alleRepos = repos.data?.repos ?? [];
+  const needRepos = connected && (WERKRUIMTE_TABS.has(tab) || tab === 'projects');
+  const repos = useCall<{ repos: Repo[]; hasMore: boolean }>('repos', needRepos ? { page: 1, sort: repoSorteer === 'stars' || repoSorteer === 'issues' ? 'pushed' : repoSorteer } : null, tr, [tab, connected, repoSorteer]);
+
+  useEffect(() => {
+    setExtraRepos([]);
+    setVolgendeRepoPagina(2);
+    setMeerReposAanwezig(Boolean(repos.data?.hasMore));
+  }, [repos.data, repoSorteer]);
+
+  const alleRepos = useMemo(() => {
+    const basis = repos.data?.repos ?? [];
+    if (extraRepos.length === 0) return basis;
+    const gezien = new Set(basis.map((r) => r.fullName));
+    const samen = [...basis];
+    for (const r of extraRepos) {
+      if (!gezien.has(r.fullName)) {
+        gezien.add(r.fullName);
+        samen.push(r);
+      }
+    }
+    return samen;
+  }, [repos.data?.repos, extraRepos]);
+
+  const laadMeerRepos = async () => {
+    if (meerReposLaden || !meerReposAanwezig) return;
+    setMeerReposLaden(true);
+    try {
+      const d = await call('repos', { page: volgendeRepoPagina, sort: repoSorteer === 'stars' || repoSorteer === 'issues' ? 'pushed' : repoSorteer });
+      const nieuw = Array.isArray(d?.repos) ? (d.repos as Repo[]) : [];
+      setExtraRepos((v) => [...v, ...nieuw]);
+      setVolgendeRepoPagina((p) => p + 1);
+      setMeerReposAanwezig(Boolean(d?.hasMore));
+    } catch {
+      setMeerReposAanwezig(false);
+    } finally {
+      setMeerReposLaden(false);
+    }
+  };
+
+  const beschikbareTalen = useMemo(() => {
+    const talen = new Set<string>();
+    for (const r of alleRepos) {
+      if (r.language) talen.add(r.language);
+    }
+    return Array.from(talen).sort((a, b) => a.localeCompare(b));
+  }, [alleRepos]);
 
   const springNaarSectie = useCallback((ankerId: string) => {
     setActiefAnker(ankerId);
@@ -1055,12 +1568,40 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
 
   useEffect(() => {
     if (!connected || alleRepos.length === 0) return;
+    if (diepeParams.repo && alleRepos.some((r) => r.fullName === diepeParams.repo)) {
+      if (selected !== diepeParams.repo) pick(diepeParams.repo);
+      return;
+    }
     if (!selected || !alleRepos.some((r) => r.fullName === selected)) {
       pick(alleRepos[0].fullName);
     }
-  }, [connected, alleRepos, selected, pick]);
+  }, [connected, alleRepos, selected, pick, diepeParams.repo]);
 
-  const filtered = useMemo(() => { const q = query.trim().toLowerCase(); return alleRepos.filter((r) => !q || `${r.fullName} ${r.description} ${r.language}`.toLowerCase().includes(q)); }, [alleRepos, query]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const lijst = alleRepos.filter((r) => {
+      if (q && !`${r.fullName} ${r.description} ${r.language} ${(r.topics ?? []).join(' ')}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (repoSoortFilter === 'prive' && !r.private) return false;
+      if (repoSoortFilter === 'openbaar' && r.private) return false;
+      if (repoSoortFilter === 'eigen' && r.fork) return false;
+      if (repoSoortFilter === 'afsplitsing' && !r.fork) return false;
+      if (repoSoortFilter === 'archief' && !r.archived) return false;
+      if (repoTaalFilter && r.language !== repoTaalFilter) return false;
+      return true;
+    });
+    if (repoSorteer === 'stars') {
+      return [...lijst].sort((a, b) => (b.stars || 0) - (a.stars || 0));
+    }
+    if (repoSorteer === 'issues') {
+      return [...lijst].sort((a, b) => (b.openIssues || 0) - (a.openIssues || 0));
+    }
+    if (repoSorteer === 'full_name') {
+      return [...lijst].sort((a, b) => a.fullName.localeCompare(b.fullName));
+    }
+    return lijst;
+  }, [alleRepos, query, repoSoortFilter, repoTaalFilter, repoSorteer]);
 
   const totaalOpenZaken = useMemo(
     () => alleRepos.reduce((som, r) => som + (r.openIssues || 0), 0),
@@ -1375,6 +1916,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
       <EenklikKoppelPaneel tr={tr} gekoppeld={Boolean(koppeling.data?.connected)} login={koppeling.data?.login} eenklik={koppeling.data?.eenklik} onGekoppeld={koppeling.reload} />
       <KoppelKaart tr={tr} onHerlaad={koppeling.reload} ruimte={koppeling.ruimte ?? null} rate={koppeling.rate}
         invoer={{ laden: koppeling.loading && !koppeling.data, fout: koppeling.code, feiten: koppeling.data }} />
+      <AccountProfielenEnRechtenKaart tr={tr} gekoppeld={Boolean(koppeling.data?.connected)} onGewisseld={koppeling.reload} />
     </>}
   </div></GhMaquetteSchil>;
   if (status.error) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root"><Notice kind="error">{status.error}</Notice><div className="gh-actions">{status.code === 'SLEUTELKLUIS_GESLOTEN' ? <a className="gh-btn gh-primary" href={sleutelkluisOntgrendelAdres(window.location.origin)}><KeyRound size={14} />{tr('Відкрити сховище ключів', 'Sleutelkluis ontgrendelen')}</a> : null}<button className="gh-btn" onClick={status.reload}><RefreshCw size={14} />{tr('Повторити', 'Opnieuw')}</button></div></div></GhMaquetteSchil>;
@@ -1398,7 +1940,41 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
 
   const repoList = <>
     <label className="gh-search"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Фільтр репозиторіїв…', 'Repositories filteren…')} aria-label={tr('Фільтр репозиторіїв', 'Repositories filteren')} /></label>
-    {repos.error ? <Notice kind="error">{repos.error}</Notice> : repos.loading && !repos.data ? <Busy tr={tr} /> : filtered.length ? <div className="gh-repos">{filtered.map((r) => <RepoRow key={r.fullName} r={r} active={selected === r.fullName} onPick={() => { pick(r.fullName); setSplitMobielPaneel('detail'); }} tr={tr} />)}</div> : <Empty>{tr('Репозиторіїв не знайдено.', 'Geen repositories gevonden.')}</Empty>}
+    {tab === 'repositories' ? (
+      <div className="gh-repo-filterbalk">
+        <select value={repoSoortFilter} onChange={(e) => setRepoSoortFilter(e.target.value as typeof repoSoortFilter)} aria-label={tr('Тип сховища', 'Soort opslagplaats')}>
+          <option value="alle">{tr('Усі типи', 'Alle typen')}</option>
+          <option value="prive">{tr('Лише приватні', 'Alleen besloten')}</option>
+          <option value="openbaar">{tr('Лише публічні', 'Alleen openbaar')}</option>
+          <option value="eigen">{tr('Власні джерела', 'Eigen bronnen')}</option>
+          <option value="afsplitsing">{tr('Відгалуження', 'Afsplitsingen')}</option>
+          <option value="archief">{tr('Архівні', 'Gearchiveerd')}</option>
+        </select>
+        {beschikbareTalen.length > 0 ? (
+          <select value={repoTaalFilter} onChange={(e) => setRepoTaalFilter(e.target.value)} aria-label={tr('Мова програмування', 'Programmeertaal')}>
+            <option value="">{tr('Усі мови', 'Alle talen')}</option>
+            {beschikbareTalen.map((l) => <option key={l} value={l}>{l}</option>)}
+          </select>
+        ) : null}
+        <select value={repoSorteer} onChange={(e) => setRepoSorteer(e.target.value as typeof repoSorteer)} aria-label={tr('Сортування сховищ', 'Sortering van opslagplaatsen')}>
+          <option value="pushed">{tr('За останньою активністю', 'Op laatste activiteit')}</option>
+          <option value="full_name">{tr('За назвою (А → Я)', 'Op naam (A → Z)')}</option>
+          <option value="stars">{tr('За кількістю зірок', 'Op aantal sterren')}</option>
+          <option value="issues">{tr('За відкритими задачами', 'Op open vraagstukken')}</option>
+        </select>
+      </div>
+    ) : null}
+    {repos.error ? <Notice kind="error">{repos.error}</Notice> : repos.loading && !repos.data ? <Busy tr={tr} /> : filtered.length ? <>
+      <div className="gh-repos">{filtered.map((r) => <RepoRow key={r.fullName} r={r} active={selected === r.fullName} onPick={() => { pick(r.fullName); setSplitMobielPaneel('detail'); }} tr={tr} />)}</div>
+      {meerReposAanwezig ? (
+        <div className="gh-actions" style={{ marginTop: 10 }}>
+          <button type="button" className="gh-btn" disabled={meerReposLaden} onClick={() => void laadMeerRepos()}>
+            {meerReposLaden ? <Loader2 size={14} className="gh-spin" /> : <Plus size={14} />}
+            {tr('Завантажити ще сховища', 'Meer opslagplaatsen laden')}
+          </button>
+        </div>
+      ) : null}
+    </> : <Empty>{tr('Репозиторіїв не знайдено.', 'Geen repositories gevonden.')}</Empty>}
   </>;
 
   const geenRepoKaart = repos.loading && !repos.data
@@ -1420,11 +1996,34 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     ) : (
       <section className="gh-card gh-repo-balk"><GhAfdelingNav tab={tab} tr={tr} onGaNaarTab={gaNaarTab} /></section>
     )}
-    {tab === 'overview' && <div className="gh-grid">
-      <section id="gh-ov-repos" className="gh-card"><h3>{tr('Останні репозиторії', 'Recente repositories')}</h3>{repos.loading && !repos.data ? <Busy tr={tr} /> : <div className="gh-repos">{alleRepos.slice(0, 6).map((r) => <RepoRow key={r.fullName} r={r} active={selected === r.fullName} onPick={() => pick(r.fullName)} tr={tr} />)}</div>}</section>
-      <ActivityCard id="gh-ov-activity" tr={tr} limit={6} />
-      {selected && <section id="gh-ov-detail" className="gh-card gh-wide"><RepoDetail repo={selected} tr={tr} /></section>}
-    </div>}
+    <GithubAiEnBruggenPaneel
+      repo={selected}
+      afdeling={tab}
+      tak={actieveTak}
+      pad={actiefPad}
+      zaakNummer={zakenCtx.zaakNummer ?? null}
+      zaakTitel={zakenCtx.zaakTitel ?? ''}
+      samenvoegingNummer={zakenCtx.samenvoegingNummer ?? null}
+      samenvoegingTitel={zakenCtx.samenvoegingTitel ?? ''}
+      mislukteControles={zakenCtx.mislukteControles ?? []}
+      vooringevuldeVraag={aiVooringevuld}
+      onVraagVerbruikt={() => setAiVooringevuld('')}
+      onNavigeer={gaNaarTab}
+      tr={tr}
+    />
+    {tab === 'overview' && <>
+      <VolledigOverzichtSectie
+        repo={selected}
+        tr={tr}
+        onNavigeer={gaNaarTab}
+        onVraagAi={(v) => setAiVooringevuld(v)}
+      />
+      <div className="gh-grid">
+        <section id="gh-ov-repos" className="gh-card"><h3>{tr('Останні репозиторії', 'Recente repositories')}</h3>{repos.loading && !repos.data ? <Busy tr={tr} /> : <div className="gh-repos">{alleRepos.slice(0, 6).map((r) => <RepoRow key={r.fullName} r={r} active={selected === r.fullName} onPick={() => pick(r.fullName)} tr={tr} />)}</div>}</section>
+        <ActivityCard id="gh-ov-activity" tr={tr} limit={6} />
+        {selected && <section id="gh-ov-detail" className="gh-card gh-wide"><RepoDetail repo={selected} tr={tr} onNavigeer={gaNaarTab} /></section>}
+      </div>
+    </>}
     {tab === 'repositories' && <>
       <div className="gh-mobiel-wissel">
         <button type="button" className={`gh-btn${splitMobielPaneel === 'lijst' ? ' gh-primary' : ''}`} onClick={() => setSplitMobielPaneel('lijst')}>
@@ -1442,15 +2041,52 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
               <FolderGit2 size={14} /> {tr('← До списку сховищ', '← Naar lijst van opslagplaatsen')}
             </button>
           </div>
-          {selected ? <RepoDetail repo={selected} tr={tr} /> : <Empty>{tr('Оберіть репозиторій зліва.', 'Kies links een repository.')}</Empty>}
+          {selected ? <RepoDetail repo={selected} tr={tr} onNavigeer={gaNaarTab} /> : <Empty>{tr('Оберіть репозиторій зліва.', 'Kies links een repository.')}</Empty>}
         </section>
       </div>
     </>}
-    {tab === 'code' && (selected ? <CodeEnBewerkerPaneel repo={selected} tr={tr} onOpenPulls={() => gaNaarTab('pulls')} /> : geenRepoKaart)}
-    {(tab === 'issues' || tab === 'pulls') && <div id="gh-inhoud-paneel">{selected ? <ZakenEnSamenvoegingenPaneel tab={tab} repo={selected} tr={tr} /> : geenRepoKaart}</div>}
-    {(tab === 'actions' || tab === 'releases') && <div id="gh-inhoud-paneel">{selected ? <ActiesEnUitgavenPaneel tab={tab} repo={selected} tr={tr} /> : geenRepoKaart}</div>}
+    {tab === 'code' && (selected ? (
+      <CodeEnBewerkerPaneel
+        repo={selected}
+        tr={tr}
+        beginTak={diepeParams.tak}
+        beginPad={diepeParams.pad}
+        onOpenPulls={() => gaNaarTab('pulls')}
+        onContextWijzig={({ tak, pad }) => {
+          setActieveTak(tak);
+          setActiefPad(pad);
+        }}
+      />
+    ) : geenRepoKaart)}
+    {(tab === 'issues' || tab === 'pulls') && (
+      <div id="gh-inhoud-paneel">
+        {selected ? (
+          <ZakenEnSamenvoegingenPaneel
+            tab={tab}
+            repo={selected}
+            tr={tr}
+            beginNummer={diepeParams.nr}
+            onContextWijzig={setZakenCtx}
+            onVraagAi={(v) => setAiVooringevuld(v)}
+            onGaNaarActies={() => gaNaarTab('actions')}
+          />
+        ) : geenRepoKaart}
+      </div>
+    )}
+    {(tab === 'actions' || tab === 'releases') && (
+      <div id="gh-inhoud-paneel">
+        {selected ? (
+          <ActiesEnUitgavenPaneel
+            tab={tab}
+            repo={selected}
+            tr={tr}
+            onVraagAi={(v) => setAiVooringevuld(v)}
+          />
+        ) : geenRepoKaart}
+      </div>
+    )}
     {tab === 'sync' && <div id="gh-inhoud-paneel"><SpiegelEnBrugPaneel repo={selected} tr={tr} onKiesRepo={pick} /></div>}
-    {tab === 'projects' && <ProjectsCard id="gh-inhoud-paneel" tr={tr} />}
+    {tab === 'projects' && <ProjectsCard id="gh-inhoud-paneel" selectedRepo={selected} tr={tr} />}
     {tab === 'documentation' && <>
       <div className="gh-mobiel-wissel">
         <button type="button" className={`gh-btn${splitMobielPaneel === 'lijst' ? ' gh-primary' : ''}`} onClick={() => setSplitMobielPaneel('lijst')}>
@@ -1477,15 +2113,537 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   </div></GhMaquetteSchil>;
 }
 
+function VolledigOverzichtSectie({
+  repo,
+  tr,
+  onNavigeer,
+  onVraagAi,
+}: {
+  repo: string;
+  tr: Tr;
+  onNavigeer: (doelTab: string, opties?: { repo?: string; nr?: number }) => void;
+  onVraagAi: (vraag: string) => void;
+}) {
+  const uk = tr('uk', 'nl') === 'uk';
+  const ov = useCall<{
+    connected: boolean;
+    focusRepo: string;
+    openPulls: Array<Item & { repo: string }>;
+    openIssues: Array<Item & { repo: string }>;
+    controlesSamenvatting?: { totaal: number; mislukt: number; wachtend: number; geslaagd: number };
+    recentCommits: Array<{ sha: string; message: string; author: string; login: string; date: string; url: string }>;
+    recentReleases: GithubUitgave[];
+    aandacht: GithubAandachtItem[];
+    aiActiviteit: Array<{ sleutel: string; titel: string; agent: string; bijgewerktOp: number }>;
+    agendaKoppelingen: GithubAgendaKoppelingRij[];
+  }>('workspace/overview', { repo }, tr, [repo]);
+
+  if (ov.loading && !ov.data) return <section className="gh-card"><Busy tr={tr} /></section>;
+  if (ov.error || !ov.data?.connected) return null;
+
+  const d = ov.data;
+  const cs = d.controlesSamenvatting;
+
+  return (
+    <div className="gh-overzicht-uitgebreid">
+      {d.aandacht.length > 0 ? (
+        <section className="gh-card gh-aandacht-paneel" aria-label={tr('Події, що потребують уваги', 'Gebeurtenissen die aandacht vragen')}>
+          <header className="gh-detail-head">
+            <h3><Bell size={16} /> {tr('Потребує уваги зараз', 'Vraagt nu aandacht')} ({d.aandacht.length})</h3>
+            {cs ? (
+              <div className="gh-actions">
+                <span className="gh-chip gh-ok">{tr(`Успішних перевірок: ${cs.geslaagd}`, `Geslaagde controles: ${cs.geslaagd}`)}</span>
+                {cs.wachtend > 0 ? <span className="gh-chip gh-chip-warn">{tr(`Очікують: ${cs.wachtend}`, `Wachtend: ${cs.wachtend}`)}</span> : null}
+                {cs.mislukt > 0 ? <span className="gh-chip gh-bad">{tr(`Збоїв: ${cs.mislukt}`, `Mislukt: ${cs.mislukt}`)}</span> : null}
+              </div>
+            ) : null}
+          </header>
+          <ul className="gh-list">
+            {d.aandacht.slice(0, 6).map((a) => (
+              <li key={a.id} className="gh-item">
+                {a.soort === 'ci_mislukt' ? (
+                  <XCircle size={16} className="gh-bad" />
+                ) : a.soort === 'vervaldatum_nabij' ? (
+                  <CalendarDays size={16} className="gh-muted" />
+                ) : (
+                  <GitPullRequest size={16} className="gh-ok" />
+                )}
+                <span className="gh-item-main">
+                  <strong>{uk ? a.titelUk : a.titelNl}</strong>
+                  <span className="gh-sub">{a.detail}</span>
+                </span>
+                <div className="gh-actions">
+                  {a.soort === 'ci_mislukt' ? (
+                    <button
+                      type="button"
+                      className="gh-btn"
+                      onClick={() => onVraagAi(tr(`Проаналізуй збійну перевірку у ${a.repo}: ${a.titelUk}`, `Analyseer de mislukte controle in ${a.repo}: ${a.titelNl}`))}
+                    >
+                      <Bot size={13} /> {tr('ШІ', 'AI')}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="gh-btn gh-primary"
+                    onClick={() => onNavigeer(a.doelTab, { repo: a.repo, nr: a.nummer })}
+                  >
+                    {tr('Відкрити', 'Openen')}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <div className="gh-grid">
+        <section className="gh-card">
+          <header className="gh-detail-head">
+            <h3><GitPullRequest size={16} /> {tr('Відкриті запити на злиття', 'Open samenvoegingsverzoeken')} ({d.openPulls.length})</h3>
+            <button type="button" className="gh-btn" onClick={() => onNavigeer('pulls')}>
+              {tr('Усі злиття', 'Alle samenvoegingen')}
+            </button>
+          </header>
+          {d.openPulls.length === 0 ? (
+            <p className="gh-sub">{tr('Відкритих запитів на злиття немає.', 'Geen open samenvoegingsverzoeken.')}</p>
+          ) : (
+            <ul className="gh-list">
+              {d.openPulls.slice(0, 5).map((pr) => (
+                <li key={`${pr.repo}-${pr.number}`} className="gh-item">
+                  <GitPullRequest size={15} className="gh-ok" />
+                  <span className="gh-item-main">
+                    <strong>#{pr.number} {pr.title}</strong>
+                    <span className="gh-sub">{pr.repo} · @{pr.author} · {ago(pr.updatedAt, tr)}{pr.draft ? ` · ${tr('чернетка', 'concept')}` : ''}</span>
+                  </span>
+                  <button type="button" className="gh-btn" onClick={() => onNavigeer('pulls', { repo: pr.repo, nr: pr.number })}>
+                    {tr('Переглянути', 'Bekijken')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="gh-card">
+          <header className="gh-detail-head">
+            <h3><CircleDot size={16} /> {tr('Відкриті задачі у фокусі', 'Open vraagstukken in focus')} ({d.openIssues.length})</h3>
+            <button type="button" className="gh-btn" onClick={() => onNavigeer('issues')}>
+              {tr('Усі задачі', 'Alle vraagstukken')}
+            </button>
+          </header>
+          {d.openIssues.length === 0 ? (
+            <p className="gh-sub">{tr('Відкритих задач за вашою участю немає.', 'Geen open vraagstukken waarbij u betrokken bent.')}</p>
+          ) : (
+            <ul className="gh-list">
+              {d.openIssues.slice(0, 5).map((z) => (
+                <li key={`${z.repo}-${z.number}`} className="gh-item">
+                  <CircleDot size={15} className="gh-ok" />
+                  <span className="gh-item-main">
+                    <strong>#{z.number} {z.title}</strong>
+                    <span className="gh-sub">{z.repo} · @{z.author} · {ago(z.updatedAt, tr)}</span>
+                  </span>
+                  <button type="button" className="gh-btn" onClick={() => onNavigeer('issues', { repo: z.repo, nr: z.number })}>
+                    {tr('Відкрити', 'Openen')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="gh-card">
+          <header className="gh-detail-head">
+            <h3><GitCommit size={16} /> {tr('Останні фіксації змін і випуски', 'Recente vastleggingen en uitgaven')}</h3>
+            <button type="button" className="gh-btn" onClick={() => onNavigeer('releases')}>
+              {tr('Випуски', 'Uitgaven')} ({d.recentReleases.length})
+            </button>
+          </header>
+          {d.recentCommits.length === 0 ? (
+            <p className="gh-sub">{tr('Фіксацій змін для поточного сховища ще немає.', 'Nog geen vastleggingen voor de huidige opslagplaats.')}</p>
+          ) : (
+            <ul className="gh-list">
+              {d.recentCommits.slice(0, 4).map((c) => (
+                <li key={c.sha} className="gh-item">
+                  <GitCommit size={15} className="gh-muted" />
+                  <span className="gh-item-main">
+                    <strong>{c.message}</strong>
+                    <span className="gh-sub">{c.login || c.author} · <code>{c.sha.slice(0, 7)}</code> · {ago(c.date, tr)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.recentReleases.length > 0 ? (
+            <div className="gh-sub" style={{ marginTop: 8 }}>
+              <strong>{tr('Останній випуск:', 'Laatste uitgave:')}</strong>{' '}
+              <code>{d.recentReleases[0].tagName}</code> — {d.recentReleases[0].name}
+            </div>
+          ) : null}
+        </section>
+
+        <section className="gh-card">
+          <header className="gh-detail-head">
+            <h3><Bot size={16} /> {tr('Активність ШІ та події Календаря', 'AI-activiteit en Agendagebeurtenissen')}</h3>
+          </header>
+          {d.aiActiviteit.length === 0 && d.agendaKoppelingen.length === 0 ? (
+            <p className="gh-sub">{tr('Записів спільного контексту ШІ та запланованих строків у Календарі ще немає.', 'Nog geen gedeelde AI-context of geplande termijnen in de Agenda.')}</p>
+          ) : (
+            <ul className="gh-list">
+              {d.aiActiviteit.slice(0, 3).map((ai) => (
+                <li key={ai.sleutel} className="gh-item">
+                  <Bot size={15} className="gh-ok" />
+                  <span className="gh-item-main">
+                    <strong>{ai.titel || ai.sleutel}</strong>
+                    <span className="gh-sub">{ai.agent} · {ai.bijgewerktOp ? ago(new Date(ai.bijgewerktOp).toISOString(), tr) : ''}</span>
+                  </span>
+                </li>
+              ))}
+              {d.agendaKoppelingen.slice(0, 3).map((ag) => (
+                <li key={ag.id} className="gh-item">
+                  <CalendarDays size={15} className="gh-muted" />
+                  <span className="gh-item-main">
+                    <strong>{ag.titel}</strong>
+                    <span className="gh-sub">{ag.fullName}{ag.nummer ? ` #${ag.nummer}` : ''} · {ag.vervaldatum.slice(0, 10)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 function ActivityCard({ id, tr, limit }: { id?: string; tr: Tr; limit: number }) {
   const a = useCall<{ events: { id: string; type: string; repo: string; createdAt: string; summary: string }[] }>('activity', {}, tr, []);
   return <section id={id} className="gh-card"><h3>{tr('Активність', 'Activiteit')} <button className="gh-icon" onClick={a.reload} aria-label={tr('Оновити', 'Vernieuwen')}><RefreshCw size={14} /></button></h3>
     {a.error ? <Notice kind="error">{a.error}</Notice> : a.loading && !a.data ? <Busy tr={tr} /> : (a.data?.events ?? []).length ? <ul className="gh-list">{a.data!.events.slice(0, limit).map((e) => <li key={e.id} className="gh-item"><span className="gh-item-main"><strong>{e.summary}</strong><span className="gh-sub">{e.repo} · {ago(e.createdAt, tr)}</span></span></li>)}</ul> : <Empty>{tr('Подій ще немає.', 'Nog geen gebeurtenissen.')}</Empty>}</section>;
 }
 
-function ProjectsCard({ id, tr }: { id?: string; tr: Tr }) {
+function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: string; tr: Tr }) {
   const p = useCall<{ projects: { id: string; title: string; description: string; url: string; closed: boolean; updatedAt: string; items: number }[] }>('projects', {}, tr, []);
-  return <section id={id} className="gh-card"><h3>{tr('Проєкти GitHub', 'GitHub-projecten')}</h3>{p.error ? <Notice kind="error">{p.error}</Notice> : p.loading ? <Busy tr={tr} /> : (p.data?.projects ?? []).length ? <ul className="gh-list">{p.data!.projects.map((x) => <li key={x.id}><a className="gh-item" href={x.url} target="_blank" rel="noopener noreferrer"><BookOpen size={16} className="gh-muted" /><span className="gh-item-main"><strong>{x.title}{x.closed ? ` (${tr('закрито', 'gesloten')})` : ''}</strong><span className="gh-sub">{x.items} {tr('елементів', 'items')} · {ago(x.updatedAt, tr)}{x.description ? ` · ${x.description}` : ''}</span></span><ExternalLink size={13} className="gh-muted" /></a></li>)}</ul> : <Empty>{tr('Проєктів немає.', 'Geen projecten.')}</Empty>}</section>;
+  const [actiefProjectId, setActiefProjectId] = useState('');
+  const [weergaveModus, setWeergaveModus] = useState<'bord' | 'tabel'>('bord');
+  const [toevoegRepo, setToevoegRepo] = useState(selectedRepo || '');
+  const [toevoegNr, setToevoegNr] = useState('');
+  const [actieBezig, setActieBezig] = useState(false);
+  const [fout, setFout] = useState('');
+  const [okTekst, setOkTekst] = useState('');
+
+  useEffect(() => {
+    if (selectedRepo && !toevoegRepo) setToevoegRepo(selectedRepo);
+  }, [selectedRepo, toevoegRepo]);
+
+  const detail = useCall<{ project: GithubProjectV2Detail }>(
+    'project/detail',
+    actiefProjectId ? { projectId: actiefProjectId } : null,
+    tr,
+    [actiefProjectId],
+  );
+
+  const proj = detail.data?.project;
+  const statusVeld = useMemo(
+    () => proj?.velden.find((v) => v.id === proj.statusVeldId) ?? proj?.velden.find((v) => v.dataType === 'SINGLE_SELECT'),
+    [proj],
+  );
+  const datumVeld = useMemo(
+    () => proj?.velden.find((v) => v.dataType === 'DATE'),
+    [proj],
+  );
+
+  const wijzigItemStatus = async (itemId: string, optionId: string) => {
+    if (!proj || !statusVeld || !optionId) return;
+    setActieBezig(true);
+    setFout('');
+    setOkTekst('');
+    try {
+      await ghPost('project/item-update', {
+        projectId: proj.id,
+        itemId,
+        fieldId: statusVeld.id,
+        singleSelectOptionId: optionId,
+      });
+      setOkTekst(tr('Статус елемента на дошці оновлено.', 'Status van het item op het bord bijgewerkt.'));
+      detail.reload();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const wijzigItemDatum = async (itemId: string, datum: string) => {
+    if (!proj || !datumVeld || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) return;
+    setActieBezig(true);
+    setFout('');
+    setOkTekst('');
+    try {
+      await ghPost('project/item-update', {
+        projectId: proj.id,
+        itemId,
+        fieldId: datumVeld.id,
+        date: datum,
+      });
+      setOkTekst(tr('Дату строку елемента оновлено.', 'Vervaldatum van het item bijgewerkt.'));
+      detail.reload();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const voegObjectToeAanProject = async () => {
+    if (!proj) return;
+    const nr = Math.floor(Number(toevoegNr) || 0);
+    if (!toevoegRepo.trim() || nr <= 0) return;
+    setActieBezig(true);
+    setFout('');
+    setOkTekst('');
+    try {
+      await ghPost('project/item-add', {
+        projectId: proj.id,
+        repo: toevoegRepo.trim(),
+        number: nr,
+      });
+      setToevoegNr('');
+      setOkTekst(tr(`Об’єкт #${nr} додано до проєкту «${proj.title}».`, `Object #${nr} toegevoegd aan project «${proj.title}».`));
+      detail.reload();
+      p.reload();
+    } catch (e) {
+      setFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const kolommen = useMemo(() => {
+    if (!proj) return [];
+    const opties = statusVeld?.options ?? [];
+    const groepen: Array<{ id: string; naam: string; items: GithubProjectV2Detail['items'] }> = opties.map((o) => ({
+      id: o.id,
+      naam: o.name,
+      items: proj.items.filter((it) => it.statusOptionId === o.id || it.status === o.name),
+    }));
+    const zonderStatus = proj.items.filter((it) => !it.status && !it.statusOptionId);
+    if (zonderStatus.length > 0 || groepen.length === 0) {
+      groepen.unshift({
+        id: '_zonder',
+        naam: tr('Без статусу', 'Zonder status'),
+        items: zonderStatus,
+      });
+    }
+    return groepen;
+  }, [proj, statusVeld, tr]);
+
+  return (
+    <section id={id} className="gh-card">
+      <header className="gh-detail-head">
+        <h3>{tr('Проєкти GitHub', 'GitHub-projecten')}</h3>
+        <button type="button" className="gh-btn" onClick={() => { p.reload(); if (actiefProjectId) detail.reload(); }}>
+          <RefreshCw size={14} /> {tr('Оновити', 'Vernieuwen')}
+        </button>
+      </header>
+
+      {p.error ? (
+        <Notice kind="error">{p.error}</Notice>
+      ) : p.loading ? (
+        <Busy tr={tr} />
+      ) : (p.data?.projects ?? []).length ? (
+        <>
+          <ul className="gh-list">
+            {p.data!.projects.map((x) => {
+              const gekozen = actiefProjectId === x.id;
+              return (
+                <li key={x.id} className={`gh-item${gekozen ? ' is-actief' : ''}`}>
+                  <BookOpen size={16} className={gekozen ? 'gh-ok' : 'gh-muted'} />
+                  <span className="gh-item-main">
+                    <strong>{x.title}{x.closed ? ` (${tr('закрито', 'gesloten')})` : ''}</strong>
+                    <span className="gh-sub">{x.items} {tr('елементів', 'items')} · {ago(x.updatedAt, tr)}{x.description ? ` · ${x.description}` : ''}</span>
+                  </span>
+                  <div className="gh-actions">
+                    <button
+                      type="button"
+                      className={`gh-btn${gekozen ? ' gh-primary' : ''}`}
+                      onClick={() => setActiefProjectId(gekozen ? '' : x.id)}
+                    >
+                      {gekozen ? tr('Згорнути дошку', 'Bord inklappen') : tr('Відкрити дошку', 'Bord openen')}
+                    </button>
+                    <a className="gh-btn" href={x.url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink size={13} /> GitHub
+                    </a>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {actiefProjectId ? (
+            <div className="gh-project-v2-werkruimte">
+              {fout ? <GhMelding soort="error">{fout}</GhMelding> : null}
+              {okTekst ? <GhMelding soort="ok">{okTekst}</GhMelding> : null}
+
+              {detail.loading ? (
+                <Busy tr={tr} />
+              ) : detail.error ? (
+                <Notice kind="error">{detail.error}</Notice>
+              ) : proj ? (
+                <>
+                  <div className="gh-werkbalk" style={{ marginTop: 12 }}>
+                    <div className="gh-werkbalk-groep">
+                      <strong>#{proj.number} · {proj.title}</strong>
+                      {proj.shortDescription ? <span className="gh-sub">{proj.shortDescription}</span> : null}
+                    </div>
+                    <div className="gh-segment" role="group" aria-label={tr('Подання проєкту', 'Projectweergave')}>
+                      <button type="button" className={weergaveModus === 'bord' ? 'is-actief' : ''} onClick={() => setWeergaveModus('bord')}>
+                        <Columns3 size={13} /> {tr('Дошка за станами', 'Statusbord')}
+                      </button>
+                      <button type="button" className={weergaveModus === 'tabel' ? 'is-actief' : ''} onClick={() => setWeergaveModus('tabel')}>
+                        <LayoutList size={13} /> {tr('Таблиця', 'Tabel')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="gh-veld-rij" style={{ marginTop: 10 }}>
+                    <input
+                      value={toevoegRepo}
+                      onChange={(e) => setToevoegRepo(e.target.value)}
+                      placeholder="eigenaar/opslagplaats"
+                      aria-label={tr('Сховище об’єкта', 'Opslagplaats van object')}
+                      spellCheck={false}
+                      style={{ maxWidth: 240 }}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      value={toevoegNr}
+                      onChange={(e) => setToevoegNr(e.target.value)}
+                      placeholder={tr('Номер # задачі або злиття', 'Nummer # van zaak of PR')}
+                      aria-label={tr('Номер задачі або запиту на злиття', 'Nummer van vraagstuk of samenvoeging')}
+                      style={{ maxWidth: 190 }}
+                    />
+                    <button
+                      type="button"
+                      className="gh-btn gh-primary"
+                      disabled={actieBezig || !toevoegRepo.trim() || !(Number(toevoegNr) > 0)}
+                      onClick={() => void voegObjectToeAanProject()}
+                    >
+                      <Plus size={14} /> {tr('Додати до проєкту', 'Aan project toevoegen')}
+                    </button>
+                  </div>
+
+                  {weergaveModus === 'bord' ? (
+                    <div className="gh-project-bord" data-no-edge-swipe>
+                      {kolommen.map((kol) => (
+                        <div key={kol.id} className="gh-subkaart gh-project-kolom">
+                          <header className="gh-detail-head">
+                            <strong>{kol.naam}</strong>
+                            <span className="gh-chip">{kol.items.length}</span>
+                          </header>
+                          {kol.items.length === 0 ? (
+                            <p className="gh-sub">{tr('Немає елементів', 'Geen items')}</p>
+                          ) : (
+                            <ul className="gh-list">
+                              {kol.items.map((it) => (
+                                <li key={it.id} className="gh-item gh-project-kaart">
+                                  <span className="gh-item-main">
+                                    <strong>{it.number ? `#${it.number} ` : ''}{it.title}</strong>
+                                    <span className="gh-sub">
+                                      {it.repo || it.type}
+                                      {it.prioriteit ? ` · ${it.prioriteit}` : ''}
+                                      {it.vervaldatum ? ` · 📅 ${it.vervaldatum}` : ''}
+                                      {it.assignees.length > 0 ? ` · @${it.assignees.join(', @')}` : ''}
+                                    </span>
+                                    {statusVeld && statusVeld.options.length > 0 ? (
+                                      <select
+                                        value={it.statusOptionId || ''}
+                                        disabled={actieBezig}
+                                        onChange={(e) => void wijzigItemStatus(it.id, e.target.value)}
+                                        aria-label={tr('Змінити статус елемента', 'Itemstatus wijzigen')}
+                                        style={{ marginTop: 6 }}
+                                      >
+                                        <option value="">{tr('— Статус —', '— Status —')}</option>
+                                        {statusVeld.options.map((o) => (
+                                          <option key={o.id} value={o.id}>{o.name}</option>
+                                        ))}
+                                      </select>
+                                    ) : null}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="gh-rechten-tabel-wikkel" data-no-edge-swipe style={{ marginTop: 12 }}>
+                      <table className="gh-rechten-matrix-tabel">
+                        <thead>
+                          <tr>
+                            <th>{tr('Елемент', 'Onderdeel')}</th>
+                            <th>{tr('Сховище', 'Opslagplaats')}</th>
+                            <th>{tr('Статус', 'Status')}</th>
+                            <th>{tr('Пріоритет / Ітерація', 'Prioriteit / Iteratie')}</th>
+                            <th>{tr('Строк виконання', 'Vervaldatum')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {proj.items.map((it) => (
+                            <tr key={it.id}>
+                              <td>
+                                <strong>{it.number ? `#${it.number} ` : ''}{it.title}</strong>
+                                <div className="gh-sub">{it.state}{it.assignees.length > 0 ? ` · @${it.assignees.join(', @')}` : ''}</div>
+                              </td>
+                              <td><code>{it.repo || '—'}</code></td>
+                              <td>
+                                {statusVeld && statusVeld.options.length > 0 ? (
+                                  <select
+                                    value={it.statusOptionId || ''}
+                                    disabled={actieBezig}
+                                    onChange={(e) => void wijzigItemStatus(it.id, e.target.value)}
+                                    aria-label={tr('Статус елемента', 'Status van item')}
+                                  >
+                                    <option value="">{tr('Без статусу', 'Zonder status')}</option>
+                                    {statusVeld.options.map((o) => (
+                                      <option key={o.id} value={o.id}>{o.name}</option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <span>{it.status || '—'}</span>
+                                )}
+                              </td>
+                              <td>{[it.prioriteit, it.iteratie].filter(Boolean).join(' · ') || '—'}</td>
+                              <td>
+                                {datumVeld ? (
+                                  <input
+                                    type="date"
+                                    value={it.vervaldatum || ''}
+                                    disabled={actieBezig}
+                                    onChange={(e) => void wijzigItemDatum(it.id, e.target.value)}
+                                    aria-label={tr('Дата строку', 'Vervaldatum')}
+                                  />
+                                ) : (
+                                  <span>{it.vervaldatum || '—'}</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <Empty>{tr('Проєктів немає.', 'Geen projecten.')}</Empty>
+      )}
+    </section>
+  );
 }
 
 function Readme({ repo, tr }: { repo: string; tr: Tr }) {
@@ -1500,7 +2658,7 @@ function SearchCard({ id, tr, onPick }: { id?: string; tr: Tr; onPick: (full: st
   return <section id={id} className="gh-card"><h3>{tr('Пошук у GitHub', 'Zoeken op GitHub')}</h3>
     <form className="gh-searchbar" onSubmit={(e) => { e.preventDefault(); void run(); }}>
       <label className="gh-search"><Search size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Що шукаємо?', 'Wat zoeken we?')} aria-label={tr('Пошук', 'Zoeken')} /></label>
-      <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label={tr('Тип', 'Type')}><option value="repositories">{tr('Репозиторії', 'Repositories')}</option><option value="issues">Issues / PR</option><option value="code">{tr('Код', 'Code')}</option></select>
+      <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label={tr('Тип', 'Type')}><option value="repositories">{tr('Репозиторії', 'Repositories')}</option><option value="issues">{tr('Задачі та злиття', 'Vraagstukken en PR')}</option><option value="code">{tr('Код', 'Code')}</option></select>
       <button className="gh-btn gh-primary" disabled={q.trim().length < 2 || state.loading}>{state.loading ? <Loader2 size={14} className="gh-spin" /> : <Search size={14} />}{tr('Шукати', 'Zoeken')}</button></form>
     {state.error ? <Notice kind="error">{state.error}</Notice> : state.data && <>
       <p className="gh-sub">{tr(`Знайдено: ${state.data.total}`, `Gevonden: ${state.data.total}`)}</p>

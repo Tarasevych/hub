@@ -1018,10 +1018,10 @@ test('L1-G6-03: Група 6.3 — взаємосумісний перемика
     kandidaten.includes('kaart');
   assert.ok(
     migBestanden.length >= 1 &&
-      bestaat('src/identiteit/maquette/IdentiteitMaquette.tsx') &&
+      bestaat('src/identiteit/IdentiteitAccountPagina.tsx') &&
       bestaat('src/aanmeld-vnext/AanmeldVnextPanelen.tsx') &&
       heeftSchakelaar,
-    'Сторінка способів входу має містити взаємосумісний перемикач подання між чинним виглядом («Макет» / vNext) та картковим виглядом UI-015A',
+    'Сторінка способів входу має містити взаємосумісний перемикач подання між чинним виглядом vNext та картковим виглядом UI-015A',
   );
 });
 
@@ -1190,40 +1190,25 @@ test('L1-G7-06: Група 7.6 — пояснення подій зовнішн�
 // ГРУПА 8. Живий стан у «Макеті» облікового запису (З-12) та дія «Це був не я» (Т-1) (6 перевірок)
 // ============================================================================
 
-test('L1-G8-01: Група 8.1 — у maquette-motor.ts прибрано застарілі заглушки «заплановано» для реалізованих способів входу зі збереженням пояснення про WhatsApp · geen verouderde status in methods', async () => {
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
-  const idx = motor.indexOf('група("додаткові"');
-  assert.ok(idx > 0, 'У maquette-motor.ts має існувати група "додаткові" розділу способів входу');
-  const blok = motor.slice(idx, idx + 1600);
-  for (const naam of ['Microsoft', 'Discord', 'Telegram', 'Apple']) {
-    const re = new RegExp(`${naam}[^\\n]*"заплановано"`);
-    assert.ok(!re.test(blok), `Спосіб входу ${naam} у maquette-motor.ts більше не повинен мати застарілу жорстку позначку "заплановано"`);
-  }
-  assert.ok(!blok.includes('SMS — потребує окремої розробки'), 'Застарілий напис «SMS — потребує окремої розробки» має бути оновлений за реальним станом контуру');
-  assert.ok(blok.includes('WhatsApp'), 'Чесне пояснення щодо WhatsApp має залишатися збереженим');
+test('L1-G8-01: Група 8.1 — способи входу на id.tarasevych.com працюють напряму з живим каталогом без застарілого maquette-motor.ts · geen verouderde status in methods', async () => {
+  assert.ok(!bestaat('src/identiteit/maquette/maquette-motor.ts'), 'Застарілий демонстраційний двигун maquette-motor.ts має бути вилучений');
+  const panelen = lees('src/aanmeld-vnext/AanmeldVnextPanelen.tsx');
+  const groepen = lees('src/identiteit/identiteit-groepen.ts');
+  assert.ok(panelen.length > 0 && groepen.includes("id: 'methods'"), 'Живий розділ способів входу має бути підключений у центрі облікового запису');
+  assert.ok(!groepen.includes('SMS — потребує окремої розробки'), 'Застарілі демо-заглушки не повинні повертатися до описів розділів');
 });
 
-test('L1-G8-02: Група 8.2 — група «Чинні запрошення та дозволи» у maquette-motor.ts підключена до дійсного стану без заглушки «заплановано» · groep bestaande uitnodigingen zonder gepland-label', async () => {
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
-  const idx = motor.indexOf('група("чинні"');
-  assert.ok(idx > 0, 'У maquette-motor.ts має існувати група "чинні" розділу спільного доступу');
-  const kopRegel = motor.slice(idx, idx + 350).split('\n')[0] || '';
-  assert.ok(
-    !kopRegel.includes('"заплановано"'),
-    'Група «Чинні запрошення та дозволи» у maquette-motor.ts має бути переведена зі стану "заплановано" до чинного стану',
-  );
+test('L1-G8-02: Група 8.2 — розділ спільного доступу підключений до справжніх запрошень та учасників без заглушки «заплановано» · groep bestaande uitnodigingen zonder gepland-label', async () => {
+  const centrum = lees('src/InstellingencentrumWeergave.tsx');
+  const groepen = lees('src/identiteit/identiteit-groepen.ts');
+  assert.ok(centrum.includes("id='delen-uitnodigen'") && centrum.includes("id='delen-leden'"), 'Справжні блоки запрошень і учасників мають бути наявні');
+  assert.ok(groepen.includes("id: 'sharing'") && !groepen.includes('"заплановано"'), 'Розділ спільного доступу працює у живому стані');
 });
 
-test('L1-G8-03: Група 8.3 — групи відновлення доступу («Як відновити доступ» та «Запобігання втраті доступу») містять дієві сценарії без «заплановано» · herstelgroepen met echte scenario’s', async () => {
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
-  for (const groepNaam of ['група("сценарії"', 'група("поради"']) {
-    const idx = motor.indexOf(groepNaam);
-    assert.ok(idx > 0, `У maquette-motor.ts має бути присутня ${groepNaam}`);
-    const kopRegel = motor.slice(idx, idx + 350).split('\n')[0] || '';
-    assert.ok(
-      !kopRegel.includes('"заплановано"'),
-      `${groepNaam} у maquette-motor.ts не повинна залишатися зі станом "заплановано"`,
-    );
+test('L1-G8-03: Група 8.3 — групи відновлення доступу («Як відновити доступ» та сценарії) містять дієві сценарії у справжній панелі · herstelgroepen met echte scenario’s', async () => {
+  const herstelBron = [lees('src/herstel/ReserveOverzicht.tsx'), lees('src/herstel/Scenarios.tsx')].join('\n');
+  for (const anker of ["id='herstel-overzicht'", "id='herstel-scenarios'", "id='herstel-sleutelverlies'"]) {
+    assert.ok(herstelBron.includes(anker), `У компонентах відновлення має бути присутній живий блок ${anker}`);
   }
 });
 
@@ -2331,8 +2316,21 @@ test('L1-G16-06: Група 16.6 — безпечна мобільна верс�
 // ГРУПА 17. Єдина система прапорців, міграція 0335, сповіщення, пошук та реактивність (6 перевірок)
 // ============================================================================
 
-test('L1-G17-01: Група 17.1 — завершальна міграція 0335 вмикає всі прикладні прапорці у стан «Для всіх» і зберігає 5 !-прапорців тільки для власника · migratie 0335 zet toepassingsvlaggen aan', async () => {
+test('L1-G17-01: Група 17.1 — завершальна міграція 0335 вмикає всі прикладні прапорці до 0335 у стан «Для всіх», зберігає 5 !-прапорців тільки для власника, а прапорці після 0335 дотримуються VLAG-001 · migratie 0335 en VLAG-001 na 0335', async () => {
   assert.ok(bestaat('migrations/0335_vlaggen_consolidatie_aan.sql'), 'Очікується завершальна міграція migrations/0335_vlaggen_consolidatie_aan.sql');
+  const na0335Bestanden = readdirSync(resolve(WORTEL, 'migrations'))
+    .filter((f) => /^\d{4}_.+\.sql$/.test(f) && Number(f.slice(0, 4)) > 335)
+    .sort();
+  const na0335Uit = new Set<string>();
+  for (const mf of na0335Bestanden) {
+    const sql = lees(`migrations/${mf}`);
+    for (const m of sql.matchAll(/INSERT\s+INTO\s+app\.feature_flags[\s\S]*?VALUES\s*\(\s*'([a-z0-9-]+)'/gi)) {
+      na0335Uit.add(m[1]);
+    }
+    for (const m of sql.matchAll(/UPDATE\s+app\.feature_flags\s+SET[\s\S]*?aan\s*=\s*true[\s\S]*?WHERE\s+sleutel\s*=\s*'([a-z0-9-]+)'/gi)) {
+      na0335Uit.delete(m[1]);
+    }
+  }
   const { rows } = await getPool('systeem').query<{ sleutel: string; aan: boolean; standaard: boolean }>(
     'SELECT sleutel, aan, standaard FROM app.feature_flags WHERE gearchiveerd_op IS NULL ORDER BY sleutel',
   );
@@ -2341,6 +2339,9 @@ test('L1-G17-01: Група 17.1 — завершальна міграція 033
     if (VIJF_UITZONDERING_VLAGGEN.has(r.sleutel)) {
       assert.equal(r.aan, true, `Безпековий !-прапорець ${r.sleutel} має мати aan = true`);
       assert.equal(r.standaard, false, `Безпековий !-прапорець ${r.sleutel} зобов’язаний залишатися в режимі «Тільки для власника» (standaard = false)`);
+    } else if (na0335Uit.has(r.sleutel)) {
+      assert.equal(r.aan, false, `Новий прапорець після 0335 (${r.sleutel}) за правилом VLAG-001 має вводитися вимкненим (aan = false)`);
+      assert.equal(r.standaard, false, `Новий прапорець після 0335 (${r.sleutel}) за правилом VLAG-001 має мати standaard = false`);
     } else {
       assert.equal(r.aan, true, `Прикладний прапорець ${r.sleutel} має бути увімкнений (aan = true)`);
       assert.equal(r.standaard, true, `Прикладний прапорець ${r.sleutel} має бути переведений у стан «Для всіх» (standaard = true)`);

@@ -204,6 +204,11 @@ const ROUTE_EN_BRON: Readonly<Record<string, { route: string; bron: string; resu
   agenten_samenwerking_lezen: { route: 'POST /api/owner/agenten-systeem/samenwerking/overzicht', bron: 'backend/agenten-systeem.ts', resultaat: 'json:samenwerkingssessies' },
   agenten_samenwerking_starten: { route: 'POST /api/owner/agenten-systeem/samenwerking/starten', bron: 'backend/agenten-systeem.ts', resultaat: 'json:samenwerking_stap' },
   agenten_automatisering_beheren: { route: 'POST /api/owner/agenten-systeem/automatisering/uitvoeren', bron: 'backend/agenten-systeem.ts', resultaat: 'json:automatiseringsrun' },
+  github_pull_detail: { route: 'POST /api/owner/github/werkruimte/pr/detail', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_pr_detail' },
+  github_issue_detail: { route: 'POST /api/owner/github/werkruimte/zaak/detail', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_issue_detail' },
+  github_release_notes_context: { route: 'POST /api/owner/github/werkruimte/uitgave/context', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_uitgave_context' },
+  github_review_pull: { route: 'Bevestiging + POST /api/owner/github/werkruimte/pr/beoordelen', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_beoordeling' },
+  github_prepare_release: { route: 'Bevestiging + POST /api/owner/github/werkruimte/uitgave/concept', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_uitgave_concept' },
 });
 
 function leidRouteEnBronAf(o: V2Optie): { route: string; bron: string; resultaat: string } {

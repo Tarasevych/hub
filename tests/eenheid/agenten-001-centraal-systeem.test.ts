@@ -65,7 +65,7 @@ export async function main(): Promise<number> {
     Boolean(VLAG_UITLEG[AGENTEN_SYSTEEM_VLAG]?.naam[0]?.length && VLAG_UITLEG[AGENTEN_SYSTEEM_VLAG]?.naam[1]?.length),
   );
 
-  const tabellen0349 = [
+  const tabellen0350 = [
     'app.ai_agent_instellingen',
     'app.ai_kennis_bronnen',
     'app.ai_samenwerking_sessies',
@@ -74,16 +74,16 @@ export async function main(): Promise<number> {
     'app.ai_automatisering_runs',
   ];
   check(
-    'усі 6 таблиць міграції 0349 зареєстровані у SLEUTELKLUIS_REGISTER і захищені FORCE ROW LEVEL SECURITY',
-    tabellen0349.every((t) => SLEUTELKLUIS_REGISTER.some((r) => r.tabel.includes(t))) &&
-      tabellen0349.every((t) => readFileSync('migrations/0349_agenten_centraal_systeem.sql', 'utf8').includes(`ALTER TABLE ${t} FORCE ROW LEVEL SECURITY;`)),
+    'усі 6 таблиць міграції 0350 зареєстровані у SLEUTELKLUIS_REGISTER і захищені FORCE ROW LEVEL SECURITY',
+    tabellen0350.every((t) => SLEUTELKLUIS_REGISTER.some((r) => r.tabel.includes(t))) &&
+      tabellen0350.every((t) => readFileSync('migrations/0350_agenten_centraal_systeem.sql', 'utf8').includes(`ALTER TABLE ${t} FORCE ROW LEVEL SECURITY;`)),
   );
 
   check(
-    'MOGELIJKHEDEN_REGISTER покриває всі 237 опцій V2_OPTIES без дублікатів і з джерелом реалізації',
+    'MOGELIJKHEDEN_REGISTER покриває всі опції V2_OPTIES (242+) без дублікатів і з джерелом реалізації',
     MOGELIJKHEDEN_REGISTER.length === V2_OPTIES.length &&
-      MOGELIJKHEDEN_REGISTER.length === 237 &&
-      new Set(MOGELIJKHEDEN_REGISTER.map((m) => m.key)).size === 237 &&
+      MOGELIJKHEDEN_REGISTER.length >= 242 &&
+      new Set(MOGELIJKHEDEN_REGISTER.map((m) => m.key)).size === V2_OPTIES.length &&
       MOGELIJKHEDEN_REGISTER.every(
         (m) =>
           m.titel.uk &&
@@ -336,10 +336,10 @@ export async function main(): Promise<number> {
     vlagAanNu = true;
     const ovRes = await roepRoute('/api/owner/agenten-systeem/overzicht', userA);
     check(
-      'огляд системи повертає всі 14 агентів, підключені служби та 237 можливостей',
+      'огляд системи повертає всі 14 агентів, підключені служби та повний набір можливостей V2_OPTIES',
       ovRes.status === 200 &&
         ovRes.data.agenten.length === 14 &&
-        ovRes.data.mogelijkhedenTotaal === 237 &&
+        ovRes.data.mogelijkhedenTotaal === V2_OPTIES.length &&
         Array.isArray(ovRes.data.diensten) &&
         ovRes.data.diensten.length >= 11,
     );

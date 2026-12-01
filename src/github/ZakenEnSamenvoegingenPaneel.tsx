@@ -3,14 +3,17 @@
 // Volledige werkvensters voor vraagstukken en samenvoegingsverzoeken in studio-opmaak.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, CheckCircle2, CircleDot, Edit3, ExternalLink, FileDiff, GitBranch, GitMerge,
-  GitPullRequest, KanbanSquare, Loader2, MessageSquare, MessageSquarePlus, Plus, RefreshCw,
-  Search, ShieldAlert, Tag, XCircle,
+  ArrowLeft, ArrowRight, Bot, CalendarDays, CheckCircle2, CircleDot, Edit3, ExternalLink, FileDiff, Flag,
+  GitBranch, GitMerge, GitPullRequest, KanbanSquare, Loader2, MessageSquare, MessageSquarePlus, PlayCircle,
+  Plus, RefreshCw, Search, ShieldAlert, Sparkles, Tag, UserPlus, XCircle,
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { useIsMaquette } from '../thema/useThema';
 import type {
+  GithubDeelnemer,
+  GithubInlineReactie,
   GithubLabelInfo,
+  GithubMijlpaal,
   GithubSamenvoegingDetail,
   GithubTakInfo,
   GithubZaakDetail,
@@ -23,6 +26,14 @@ import './github-werkstroom-maquette.css';
 
 const STANDAARD_KLEUREN = ['0ea5e9', '10b981', 'f59e0b', 'ef4444', '8b5cf6', 'ec4899', '64748b'];
 
+export type ZakenContextMelding = {
+  zaakNummer?: number | null;
+  zaakTitel?: string;
+  samenvoegingNummer?: number | null;
+  samenvoegingTitel?: string;
+  mislukteControles?: string[];
+};
+
 function beoordelingStaatTekst(staat: string, tr: Tr): { label: string; toon: 'ok' | 'warn' | 'fout' | 'neutraal' } {
   const s = staat.toUpperCase();
   if (s === 'APPROVED') return { label: tr('Схвалено', 'Goedgekeurd'), toon: 'ok' };
@@ -31,23 +42,48 @@ function beoordelingStaatTekst(staat: string, tr: Tr): { label: string; toon: 'o
   return { label: tr('Рецензія із зауваженням', 'Opmerking geplaatst'), toon: 'neutraal' };
 }
 
-function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaquette: boolean }) {
+function ZakenOnderdeel({
+  repo,
+  tr,
+  isMaquette,
+  beginNummer = null,
+  onContextWijzig,
+  onVraagAi,
+}: {
+  repo: string;
+  tr: Tr;
+  isMaquette: boolean;
+  beginNummer?: number | null;
+  onContextWijzig?: (ctx: ZakenContextMelding) => void;
+  onVraagAi?: (vraag: string) => void;
+}) {
   const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>('open');
+  const [labelFilter, setLabelFilter] = useState('');
+  const [uitvoerderFilter, setUitvoerderFilter] = useState('');
+  const [mijlpaalFilter, setMijlpaalFilter] = useState('');
   const [zoekTekst, setZoekTekst] = useState('');
-  const [gekozenNr, setGekozenNr] = useState<number | null>(null);
-  const [mobielPaneel, setMobielPaneel] = useState<'lijst' | 'detail'>('lijst');
+  const [gekozenNr, setGekozenNr] = useState<number | null>(beginNummer);
+  const [mobielPaneel, setMobielPaneel] = useState<'lijst' | 'detail'>(beginNummer ? 'detail' : 'lijst');
 
-  // Діалоги створення нової задачі та керування мітками сховища
+  // Діалоги створення нової задачі, керування мітками та етапами сховища
   const [nieuwOpen, setNieuwOpen] = useState(false);
   const [nieuwTitel, setNieuwTitel] = useState('');
   const [nieuwTekst, setNieuwTekst] = useState('');
+  const [nieuwMijlpaal, setNieuwMijlpaal] = useState('');
+  const [nieuwUitvoerder, setNieuwUitvoerder] = useState('');
   const [actieBezig, setActieBezig] = useState(false);
   const [actieFout, setActieFout] = useState('');
+  const [actieOk, setActieOk] = useState('');
 
   const [etiketOpen, setEtiketOpen] = useState(false);
   const [etiketNaam, setEtiketNaam] = useState('');
   const [etiketKleur, setEtiketKleur] = useState('0ea5e9');
   const [etiketOmschrijving, setEtiketOmschrijving] = useState('');
+
+  const [mijlpaalOpen, setMijlpaalOpen] = useState(false);
+  const [mpTitel, setMpTitel] = useState('');
+  const [mpOmschrijving, setMpOmschrijving] = useState('');
+  const [mpDatum, setMpDatum] = useState('');
 
   // Редагування опису та коментарі в обраній задачі
   const [bewerkOpen, setBewerkOpen] = useState(false);
@@ -56,21 +92,47 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
   const [reactieTekst, setReactieTekst] = useState('');
 
   useEffect(() => {
-    setGekozenNr(null);
-    setMobielPaneel('lijst');
+    setGekozenNr(beginNummer ?? null);
+    setMobielPaneel(beginNummer ? 'detail' : 'lijst');
     setBewerkOpen(false);
     setActieFout('');
-  }, [repo]);
+    setActieOk('');
+  }, [repo, beginNummer]);
 
+  const heeftExtraFilter = Boolean(labelFilter || uitvoerderFilter || mijlpaalFilter);
   const lijstVraag = useGhVraag<{ items: GhZaakRij[] }>(
-    'issues',
-    repo ? { repo, state: statusFilter, kind: 'issue' } : null,
+    heeftExtraFilter ? 'issues/filter' : 'issues',
+    repo
+      ? heeftExtraFilter
+        ? {
+            repo,
+            state: statusFilter,
+            ...(labelFilter ? { label: labelFilter } : {}),
+            ...(uitvoerderFilter ? { assignee: uitvoerderFilter } : {}),
+            ...(mijlpaalFilter ? { milestone: mijlpaalFilter } : {}),
+          }
+        : { repo, state: statusFilter, kind: 'issue' }
+      : null,
     tr,
-    [repo, statusFilter],
+    [repo, statusFilter, labelFilter, uitvoerderFilter, mijlpaalFilter],
   );
 
   const etikettenVraag = useGhVraag<{ labels: GithubLabelInfo[] }>(
     'labels',
+    repo ? { repo } : null,
+    tr,
+    [repo],
+  );
+
+  const mijlpalenVraag = useGhVraag<{ milestones: GithubMijlpaal[] }>(
+    'milestones/list',
+    repo ? { repo, state: 'all' } : null,
+    tr,
+    [repo],
+  );
+
+  const deelnemersVraag = useGhVraag<{ starred: boolean; deelnemers: GithubDeelnemer[]; permissions: Record<string, boolean> }>(
+    'repo/collaborators',
     repo ? { repo } : null,
     tr,
     [repo],
@@ -82,6 +144,16 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
     tr,
     [repo, gekozenNr],
   );
+
+  useEffect(() => {
+    onContextWijzig?.({
+      zaakNummer: gekozenNr,
+      zaakTitel: detailVraag.data?.title || '',
+      samenvoegingNummer: null,
+      samenvoegingTitel: '',
+      mislukteControles: [],
+    });
+  }, [gekozenNr, detailVraag.data?.title, onContextWijzig]);
 
   const gefilterd = useMemo(() => {
     const q = zoekTekst.trim().toLowerCase();
@@ -96,6 +168,7 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
     setGekozenNr(nummer);
     setBewerkOpen(false);
     setActieFout('');
+    setActieOk('');
     setMobielPaneel('detail');
   };
 
@@ -103,10 +176,13 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
     setActieBezig(true);
     setActieFout('');
     try {
-      const uit = await ghPost<{ number: number; url: string }>('issue/create', {
+      const rijk = Boolean(nieuwMijlpaal || nieuwUitvoerder);
+      const uit = await ghPost<{ number: number; url: string }>(rijk ? 'issue/create-rich' : 'issue/create', {
         repo,
         title: nieuwTitel.trim(),
         body: nieuwTekst.trim(),
+        ...(nieuwMijlpaal ? { milestone: Number(nieuwMijlpaal) } : {}),
+        ...(nieuwUitvoerder ? { assignees: [nieuwUitvoerder] } : {}),
       });
       emitCanonicalNotice({
         text: tr(`Задачу #${uit.number} створено у ${repo}`, `Vraagstuk #${uit.number} aangemaakt in ${repo}`),
@@ -115,10 +191,63 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
       });
       setNieuwTitel('');
       setNieuwTekst('');
+      setNieuwMijlpaal('');
+      setNieuwUitvoerder('');
       setNieuwOpen(false);
       lijstVraag.herlaad();
       setGekozenNr(uit.number);
       setMobielPaneel('detail');
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const slaMijlpaalOp = async (patch?: { number: number; state: 'open' | 'closed' }) => {
+    setActieBezig(true);
+    setActieFout('');
+    try {
+      await ghPost(
+        'milestones/save',
+        patch
+          ? { repo, ...patch }
+          : {
+              repo,
+              title: mpTitel.trim(),
+              description: mpOmschrijving.trim(),
+              ...(mpDatum ? { dueOn: new Date(mpDatum).toISOString() } : {}),
+            },
+      );
+      if (!patch) {
+        setMpTitel('');
+        setMpOmschrijving('');
+        setMpDatum('');
+      }
+      mijlpalenVraag.herlaad();
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const planZaakInAgenda = async (titel: string, nummer: number, soort: 'issue' | 'milestone', datumIso?: string) => {
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      const verval = datumIso || new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const tijdzone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
+      await ghPost('agenda/plan', {
+        repo,
+        bronSoort: soort,
+        number: nummer,
+        titel,
+        vervaldatum: verval,
+        tijdzone,
+      });
+      setActieOk(tr('Строк додано до Календаря вашого простору.', 'Vervaldatum toegevoegd aan de Agenda van uw ruimte.'));
     } catch (e) {
       setActieFout(ghFoutTekst(e, tr));
     } finally {
@@ -206,7 +335,10 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
 
   const z = gekozenNr ? detailVraag.data : null;
   const alleEtiketten = etikettenVraag.data?.labels ?? [];
+  const alleMijlpalen = mijlpalenVraag.data?.milestones ?? [];
+  const alleDeelnemers = deelnemersVraag.data?.deelnemers ?? [];
   const actieveNamen = new Set((z?.labels ?? []).map((l) => l.name));
+  const actieveUitvoerders = new Set(z?.assignees ?? []);
 
   return (
     <div className={`gh-werkruimte-zaken${isMaquette ? ' is-maquette' : ''}`} data-mq-paneel="zaken" data-mq-soort="issues">
@@ -242,9 +374,39 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
               aria-label={tr('Пошук задач', 'Vraagstukken zoeken')}
             />
           </label>
+
+          {alleEtiketten.length > 0 ? (
+            <select value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)} aria-label={tr('Фільтр за міткою', 'Filter op etiket')}>
+              <option value="">{tr('Усі мітки', 'Alle etiketten')}</option>
+              {alleEtiketten.map((l) => (
+                <option key={l.name} value={l.name}>{l.name}</option>
+              ))}
+            </select>
+          ) : null}
+
+          {alleMijlpalen.length > 0 ? (
+            <select value={mijlpaalFilter} onChange={(e) => setMijlpaalFilter(e.target.value)} aria-label={tr('Фільтр за етапом', 'Filter op mijlpaal')}>
+              <option value="">{tr('Усі етапи', 'Alle mijlpalen')}</option>
+              {alleMijlpalen.map((m) => (
+                <option key={m.number} value={String(m.number)}>{m.title}</option>
+              ))}
+            </select>
+          ) : null}
+
+          {alleDeelnemers.length > 0 ? (
+            <select value={uitvoerderFilter} onChange={(e) => setUitvoerderFilter(e.target.value)} aria-label={tr('Фільтр за виконавцем', 'Filter op uitvoerder')}>
+              <option value="">{tr('Усі виконавці', 'Alle uitvoerders')}</option>
+              {alleDeelnemers.map((d) => (
+                <option key={d.login} value={d.login}>@{d.login}</option>
+              ))}
+            </select>
+          ) : null}
         </div>
 
         <div className="gh-werkbalk-groep">
+          <button type="button" className="gh-btn" onClick={() => setMijlpaalOpen(true)}>
+            <Flag size={14} /> {tr('Етапи', 'Mijlpalen')} ({alleMijlpalen.filter((m) => m.state === 'open').length})
+          </button>
           <button type="button" className="gh-btn" onClick={() => setEtiketOpen(true)}>
             <Tag size={14} /> {tr('Мітки', 'Etiketten')} ({etikettenVraag.data?.labels.length ?? 0})
           </button>
@@ -258,6 +420,7 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
       </section>
 
       {actieFout ? <GhMelding soort="error">{actieFout}</GhMelding> : null}
+      {actieOk ? <GhMelding soort="ok">{actieOk}</GhMelding> : null}
 
       <div className="gh-mobiel-wissel">
         <button
@@ -321,6 +484,7 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
                         <span className="gh-sub">
                           @{item.author} · {ghGeleden(item.updatedAt, tr)}
                           {item.comments ? ` · ${item.comments} 💬` : ''}
+                          {item.milestone?.title ? ` · 🏁 ${item.milestone.title}` : ''}
                         </span>
                         {item.labels.length > 0 ? (
                           <span className="gh-labels">
@@ -357,8 +521,8 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
               <h4>{tr('Оберіть задачу зі списку ліворуч', 'Kies links een vraagstuk')}</h4>
               <p className="gh-sub">
                 {tr(
-                  'Тут відкриється повний опис, перемикання міток, зв’язок із Дошкою завдань та хронологічна стрічка обговорення.',
-                  'Hier verschijnen de beschrijving, etiketten, koppeling met het Takenbord en de chronologische gespreksstroom.',
+                  'Тут відкриється повний опис, перемикання міток і виконавців, зв’язок із Дошкою завдань, Календарем та хронологічна стрічка обговорення.',
+                  'Hier verschijnen de beschrijving, etiketten, uitvoerders, koppeling met het Takenbord en de chronologische gespreksstroom.',
                 )}
               </p>
               <div className="gh-actions">
@@ -387,6 +551,30 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
                   <span className="gh-mq-kop-nr">#{z.number}</span>
                 </div>
                 <div className="gh-actions">
+                  {onVraagAi ? (
+                    <button
+                      type="button"
+                      className="gh-btn"
+                      onClick={() =>
+                        onVraagAi(
+                          tr(
+                            `Проаналізуй задачу #${z.number} («${z.title}») у сховищі ${repo} та запропонуй покроковий план реалізації.`,
+                            `Analyseer vraagstuk #${z.number} («${z.title}») in ${repo} en stel een stappenplan op.`,
+                          ),
+                        )
+                      }
+                    >
+                      <Bot size={14} /> {tr('Розібрати з ШІ', 'Analyseren met AI')}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="gh-btn"
+                    disabled={actieBezig}
+                    onClick={() => void planZaakInAgenda(`Задача #${z.number}: ${z.title}`, z.number, 'issue')}
+                  >
+                    <CalendarDays size={14} /> {tr('У Календар', 'Naar Agenda')}
+                  </button>
                   <button type="button" className="gh-btn" disabled={actieBezig} onClick={() => void stuurNaarBord()}>
                     <KanbanSquare size={14} />
                     {z.bordItemId
@@ -406,6 +594,11 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
                 <div className="gh-facts">
                   <span className="gh-mq-auteur-pil">@{z.author}</span>
                   <span>{ghGeleden(z.createdAt, tr)}</span>
+                  {z.assignees.length > 0 ? (
+                    <span className="gh-chip">
+                      <UserPlus size={12} /> {z.assignees.map((a) => `@${a}`).join(', ')}
+                    </span>
+                  ) : null}
                   {z.bordItemId ? (
                     <span className="gh-chip gh-mq-bord-chip">
                       <KanbanSquare size={12} /> {tr('Зв’язано з Дошкою завдань', 'Gekoppeld aan Takenbord')}
@@ -470,33 +663,64 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
                 </div>
               )}
 
-              {/* Швидке перемикання міток задачі */}
-              {alleEtiketten.length > 0 ? (
+              {/* Швидке перемикання міток та виконавців задачі */}
+              {(alleEtiketten.length > 0 || alleDeelnemers.length > 0) ? (
                 <div className="gh-koppel-blok">
-                  <h4><Tag size={14} /> {tr('Мітки цієї задачі', 'Etiketten van dit vraagstuk')}</h4>
-                  <div className="gh-labels">
-                    {alleEtiketten.map((lbl) => {
-                      const aan = actieveNamen.has(lbl.name);
-                      return (
-                        <button
-                          key={lbl.name}
-                          type="button"
-                          className={`gh-label-knop${aan ? ' is-actief' : ''}`}
-                          style={{ borderColor: `#${lbl.color}` }}
-                          disabled={actieBezig}
-                          onClick={() => {
-                            const volgende = aan
-                              ? [...actieveNamen].filter((n) => n !== lbl.name)
-                              : [...actieveNamen, lbl.name];
-                            void werkZaakBij({ labels: volgende });
-                          }}
-                        >
-                          <span className="gh-kleur-stip" style={{ background: `#${lbl.color}` }} />
-                          {lbl.name}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {alleEtiketten.length > 0 ? (
+                    <>
+                      <h4><Tag size={14} /> {tr('Мітки цієї задачі', 'Etiketten van dit vraagstuk')}</h4>
+                      <div className="gh-labels">
+                        {alleEtiketten.map((lbl) => {
+                          const aan = actieveNamen.has(lbl.name);
+                          return (
+                            <button
+                              key={lbl.name}
+                              type="button"
+                              className={`gh-label-knop${aan ? ' is-actief' : ''}`}
+                              style={{ borderColor: `#${lbl.color}` }}
+                              disabled={actieBezig}
+                              onClick={() => {
+                                const volgende = aan
+                                  ? [...actieveNamen].filter((n) => n !== lbl.name)
+                                  : [...actieveNamen, lbl.name];
+                                void werkZaakBij({ labels: volgende });
+                              }}
+                            >
+                              <span className="gh-kleur-stip" style={{ background: `#${lbl.color}` }} />
+                              {lbl.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : null}
+
+                  {alleDeelnemers.length > 0 ? (
+                    <>
+                      <h4><UserPlus size={14} /> {tr('Виконавці задачі', 'Uitvoerders')}</h4>
+                      <div className="gh-labels">
+                        {alleDeelnemers.map((d) => {
+                          const aan = actieveUitvoerders.has(d.login);
+                          return (
+                            <button
+                              key={d.login}
+                              type="button"
+                              className={`gh-label-knop${aan ? ' is-actief' : ''}`}
+                              disabled={actieBezig}
+                              onClick={() => {
+                                const volgende = aan
+                                  ? [...actieveUitvoerders].filter((u) => u !== d.login)
+                                  : [...actieveUitvoerders, d.login];
+                                void werkZaakBij({ assignees: volgende });
+                              }}
+                            >
+                              @{d.login}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -571,6 +795,30 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
             placeholder={tr('Детальний опис, кроки відтворення або очікуваний результат…', 'Uitgebreide beschrijving, stappen of verwacht resultaat…')}
             aria-label={tr('Опис нової задачі', 'Beschrijving van nieuw vraagstuk')}
           />
+          <div className="gh-vergelijk-kop">
+            {alleMijlpalen.length > 0 ? (
+              <label className="gh-veld-inline">
+                <span>{tr('Етап:', 'Mijlpaal:')}</span>
+                <select value={nieuwMijlpaal} onChange={(e) => setNieuwMijlpaal(e.target.value)}>
+                  <option value="">{tr('Без етапу', 'Geen mijlpaal')}</option>
+                  {alleMijlpalen.filter((m) => m.state === 'open').map((m) => (
+                    <option key={m.number} value={String(m.number)}>{m.title}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {alleDeelnemers.length > 0 ? (
+              <label className="gh-veld-inline">
+                <span>{tr('Виконавець:', 'Uitvoerder:')}</span>
+                <select value={nieuwUitvoerder} onChange={(e) => setNieuwUitvoerder(e.target.value)}>
+                  <option value="">{tr('Не призначено', 'Niet toegewezen')}</option>
+                  {alleDeelnemers.map((d) => (
+                    <option key={d.login} value={d.login}>@{d.login}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
           <div className="gh-actions">
             <button
               type="button"
@@ -582,6 +830,89 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
               {tr('Створити задачу на GitHub', 'Vraagstuk aanmaken op GitHub')}
             </button>
           </div>
+        </div>
+      </GhDialoog>
+
+      {/* Діалог: керування етапами сховища */}
+      <GhDialoog
+        open={mijlpaalOpen}
+        breed
+        titel={tr(`Етапи планування у ${repo}`, `Mijlpalen van ${repo}`)}
+        onSluit={() => setMijlpaalOpen(false)}
+        tr={tr}
+      >
+        <div className="gh-form">
+          <h4>{tr('Створити новий етап', 'Nieuwe mijlpaal aanmaken')}</h4>
+          <div className="gh-vergelijk-kop">
+            <input
+              value={mpTitel}
+              onChange={(e) => setMpTitel(e.target.value)}
+              placeholder={tr('Назва етапу (наприклад, Етап 1 · Ядро)', 'Titel van de mijlpaal')}
+              aria-label={tr('Назва етапу', 'Titel van de mijlpaal')}
+            />
+            <label className="gh-veld-inline">
+              <span>{tr('Кінцевий строк:', 'Vervaldatum:')}</span>
+              <input type="date" value={mpDatum} onChange={(e) => setMpDatum(e.target.value)} />
+            </label>
+          </div>
+          <input
+            value={mpOmschrijving}
+            onChange={(e) => setMpOmschrijving(e.target.value)}
+            placeholder={tr('Короткий зміст етапу (необов’язково)', 'Korte omschrijving (optioneel)')}
+            aria-label={tr('Опис етапу', 'Omschrijving van mijlpaal')}
+          />
+          <div className="gh-actions">
+            <button
+              type="button"
+              className="gh-btn gh-primary"
+              disabled={actieBezig || !mpTitel.trim()}
+              onClick={() => void slaMijlpaalOp()}
+            >
+              <Plus size={14} /> {tr('Додати етап', 'Mijlpaal toevoegen')}
+            </button>
+          </div>
+        </div>
+
+        <div className="gh-koppel-blok">
+          <h4>{tr('Наявні етапи', 'Bestaande mijlpalen')} ({alleMijlpalen.length})</h4>
+          {alleMijlpalen.length === 0 ? (
+            <p className="gh-sub">{tr('Етапів у цьому сховищі ще не створено.', 'Nog geen mijlpalen in deze opslagplaats.')}</p>
+          ) : (
+            <ul className="gh-list">
+              {alleMijlpalen.map((mp) => (
+                <li key={mp.number} className="gh-item">
+                  <Flag size={15} className={mp.state === 'open' ? 'gh-ok' : 'gh-muted'} />
+                  <span className="gh-item-main">
+                    <strong>{mp.title}</strong>
+                    <span className="gh-sub">
+                      {tr(`відкрито: ${mp.openIssues} · закрито: ${mp.closedIssues}`, `open: ${mp.openIssues} · gesloten: ${mp.closedIssues}`)}
+                      {mp.dueOn ? ` · ${new Date(mp.dueOn).toLocaleDateString()}` : ''}
+                    </span>
+                  </span>
+                  <div className="gh-actions">
+                    {mp.dueOn ? (
+                      <button
+                        type="button"
+                        className="gh-btn"
+                        disabled={actieBezig}
+                        onClick={() => void planZaakInAgenda(`Етап: ${mp.title}`, mp.number, 'milestone', mp.dueOn)}
+                      >
+                        <CalendarDays size={13} /> {tr('У Календар', 'Naar Agenda')}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="gh-btn"
+                      disabled={actieBezig}
+                      onClick={() => void slaMijlpaalOp({ number: mp.number, state: mp.state === 'open' ? 'closed' : 'open' })}
+                    >
+                      {mp.state === 'open' ? tr('Закрити', 'Sluiten') : tr('Відкрити', 'Openen')}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </GhDialoog>
 
@@ -645,11 +976,29 @@ function ZakenOnderdeel({ repo, tr, isMaquette }: { repo: string; tr: Tr; isMaqu
   );
 }
 
-function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; repo: string; tr: Tr; isMaquette: boolean }) {
+function SamenvoegingenOnderdeel({
+  tab,
+  repo,
+  tr,
+  isMaquette,
+  beginNummer = null,
+  onContextWijzig,
+  onVraagAi,
+  onGaNaarActies,
+}: {
+  tab: string;
+  repo: string;
+  tr: Tr;
+  isMaquette: boolean;
+  beginNummer?: number | null;
+  onContextWijzig?: (ctx: ZakenContextMelding) => void;
+  onVraagAi?: (vraag: string) => void;
+  onGaNaarActies?: () => void;
+}) {
   const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>('open');
   const [zoekTekst, setZoekTekst] = useState('');
-  const [gekozenNr, setGekozenNr] = useState<number | null>(null);
-  const [mobielPaneel, setMobielPaneel] = useState<'lijst' | 'detail'>('lijst');
+  const [gekozenNr, setGekozenNr] = useState<number | null>(beginNummer);
+  const [mobielPaneel, setMobielPaneel] = useState<'lijst' | 'detail'>(beginNummer ? 'detail' : 'lijst');
   const [onderdeel, setOnderdeel] = useState<'gesprek' | 'controles' | 'bestanden'>('gesprek');
 
   // Створення нового запиту на злиття
@@ -660,20 +1009,32 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
   const [nieuwTekst, setNieuwTekst] = useState('');
   const [alsConcept, setAlsConcept] = useState(false);
 
-  // Рецензування та захищене злиття гілок
+  // Редагування заголовка, опису й цільової гілки та призначення рецензентів
+  const [bewerkOpen, setBewerkOpen] = useState(false);
+  const [bewerkTitel, setBewerkTitel] = useState('');
+  const [bewerkTekst, setBewerkTekst] = useState('');
+  const [bewerkBasis, setBewerkBasis] = useState('');
+  const [beoordelaarLogin, setBeoordelaarLogin] = useState('');
+  const [toegevraagdeBeoordelaars, setToegevraagdeBeoordelaars] = useState<string[]>([]);
+
+  // Рецензування, автозлиття та захищене злиття гілок
   const [beoordelingTekst, setBeoordelingTekst] = useState('');
   const [beoordelingVorm, setBeoordelingVorm] = useState<'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES'>('COMMENT');
   const [samenvoegMethode, setSamenvoegMethode] = useState<'squash' | 'merge' | 'rebase'>('squash');
   const [samenvoegTitel, setSamenvoegTitel] = useState('');
   const [samenvoegBevestigd, setSamenvoegBevestigd] = useState(false);
+  const [autoMergeBevestigd, setAutoMergeBevestigd] = useState(false);
   const [actieBezig, setActieBezig] = useState(false);
   const [actieFout, setActieFout] = useState('');
+  const [actieOk, setActieOk] = useState('');
 
   useEffect(() => {
-    setGekozenNr(null);
-    setMobielPaneel('lijst');
+    setGekozenNr(beginNummer ?? null);
+    setMobielPaneel(beginNummer ? 'detail' : 'lijst');
+    setBewerkOpen(false);
     setActieFout('');
-  }, [repo]);
+    setActieOk('');
+  }, [repo, beginNummer]);
 
   const lijstVraag = useGhVraag<{ items: GhZaakRij[] }>(
     'issues',
@@ -684,9 +1045,16 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
 
   const takkenVraag = useGhVraag<{ defaultBranch: string; branches: GithubTakInfo[] }>(
     'branches',
-    repo && nieuwOpen ? { repo } : null,
+    repo && (nieuwOpen || bewerkOpen) ? { repo } : null,
     tr,
-    [repo, nieuwOpen],
+    [repo, nieuwOpen, bewerkOpen],
+  );
+
+  const deelnemersVraag = useGhVraag<{ starred: boolean; deelnemers: GithubDeelnemer[]; permissions: Record<string, boolean> }>(
+    'repo/collaborators',
+    repo && gekozenNr ? { repo } : null,
+    tr,
+    [repo, Boolean(gekozenNr)],
   );
 
   const detailVraag = useGhVraag<GithubSamenvoegingDetail>(
@@ -696,12 +1064,30 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
     [repo, gekozenNr],
   );
 
+  const inlineVraag = useGhVraag<{ comments: GithubInlineReactie[] }>(
+    'pull/inline-comments',
+    repo && gekozenNr && onderdeel === 'bestanden' ? { repo, number: gekozenNr } : null,
+    tr,
+    [repo, gekozenNr, onderdeel],
+  );
+
   const gefilterd = useMemo(() => {
     const q = zoekTekst.trim().toLowerCase();
     return (lijstVraag.data?.items ?? []).filter((p) => !q || `${p.number} ${p.title} ${p.author}`.toLowerCase().includes(q));
   }, [lijstVraag.data, zoekTekst]);
 
   const pr = gekozenNr ? detailVraag.data : null;
+
+  useEffect(() => {
+    const mislukt = pr ? pr.checks.filter((c) => c.conclusion === 'failure').map((c) => c.name) : [];
+    onContextWijzig?.({
+      zaakNummer: null,
+      zaakTitel: '',
+      samenvoegingNummer: gekozenNr,
+      samenvoegingTitel: pr?.title || '',
+      mislukteControles: mislukt,
+    });
+  }, [gekozenNr, pr, onContextWijzig]);
 
   // Хронологічна стрічка рецензій та коментарів до запиту на злиття
   const tijdlijnItems = useMemo(() => {
@@ -740,7 +1126,10 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
   const kiesPr = (nummer: number) => {
     setGekozenNr(nummer);
     setSamenvoegBevestigd(false);
+    setAutoMergeBevestigd(false);
+    setBewerkOpen(false);
     setActieFout('');
+    setActieOk('');
     setMobielPaneel('detail');
   };
 
@@ -783,6 +1172,139 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
       lijstVraag.herlaad();
       setGekozenNr(uit.number);
       setMobielPaneel('detail');
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const werkPrBij = async (patch: Record<string, unknown>) => {
+    if (!gekozenNr) return;
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      await ghPost('pull/update', { repo, number: gekozenNr, ...patch });
+      setBewerkOpen(false);
+      setActieOk(tr('Запит на злиття оновлено.', 'Samenvoegingsverzoek bijgewerkt.'));
+      detailVraag.herlaad();
+      lijstVraag.herlaad();
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const wisselConceptStaat = async (naarDraft: boolean) => {
+    if (!gekozenNr) return;
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      await ghPost('pull/draft', { repo, number: gekozenNr, draft: naarDraft });
+      setActieOk(
+        naarDraft
+          ? tr('Запит переведено у стан чернетки.', 'Samenvoegingsverzoek omgezet naar concept.')
+          : tr('Запит позначено як готовий до перегляду.', 'Samenvoegingsverzoek gemarkeerd als gereed voor beoordeling.'),
+      );
+      detailVraag.herlaad();
+      lijstVraag.herlaad();
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const beheerBeoordelaar = async (login: string, actie: 'toevoegen' | 'verwijderen') => {
+    if (!gekozenNr || !login.trim()) return;
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      const uit = await ghPost<{ requestedReviewers: string[] }>('pull/reviewers', {
+        repo,
+        number: gekozenNr,
+        reviewers: [login.trim().replace(/^@/, '')],
+        actie,
+      });
+      setToegevraagdeBeoordelaars(uit.requestedReviewers ?? []);
+      setBeoordelaarLogin('');
+      setActieOk(
+        actie === 'verwijderen'
+          ? tr(`Рецензента @${login.replace(/^@/, '')} знято.`, `Beoordelaar @${login.replace(/^@/, '')} verwijderd.`)
+          : tr(`Запитано рецензію у @${login.replace(/^@/, '')}.`, `Beoordeling gevraagd aan @${login.replace(/^@/, '')}.`),
+      );
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const plaatsInlineReactie = async (pad: string, regel: number, kant: 'LEFT' | 'RIGHT', tekst: string) => {
+    if (!gekozenNr || !pr?.headSha) return;
+    setActieFout('');
+    try {
+      await ghPost('pull/inline-comment', {
+        repo,
+        number: gekozenNr,
+        path: pad,
+        line: regel,
+        side: kant,
+        body: tekst,
+        commitId: pr.headSha,
+      });
+      inlineVraag.herlaad();
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+      throw e;
+    }
+  };
+
+  const schakelAutoMerge = async (actief: boolean) => {
+    if (!gekozenNr) return;
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      await ghPost('pull/automerge', {
+        repo,
+        number: gekozenNr,
+        actief,
+        mergeMethod: samenvoegMethode.toUpperCase(),
+        bevestigd: autoMergeBevestigd,
+      });
+      setActieOk(
+        actief
+          ? tr('Увімкнено автоматичне злиття після успішного завершення всіх обов’язкових перевірок.', 'Automatisch samenvoegen na verplichte controles ingeschakeld.')
+          : tr('Автоматичне злиття вимкнено.', 'Automatisch samenvoegen uitgeschakeld.'),
+      );
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setActieBezig(false);
+    }
+  };
+
+  const planPrHerinnering = async () => {
+    if (!gekozenNr || !pr) return;
+    setActieBezig(true);
+    setActieFout('');
+    setActieOk('');
+    try {
+      const tijdzone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
+      await ghPost('agenda/plan', {
+        repo,
+        bronSoort: 'pull',
+        number: gekozenNr,
+        titel: `Перегляд запиту на злиття #${gekozenNr}: ${pr.title}`,
+        vervaldatum: new Date(Date.now() + 86_400_000).toISOString(),
+        tijdzone,
+      });
+      setActieOk(tr('Нагадування про перегляд запиту додано у Календар.', 'Beoordelingsherinnering toegevoegd aan de Agenda.'));
     } catch (e) {
       setActieFout(ghFoutTekst(e, tr));
     } finally {
@@ -850,6 +1372,7 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
 
   const controlesGeslaagd = pr ? pr.checks.filter((c) => c.conclusion === 'success').length : 0;
   const controlesMislukt = pr ? pr.checks.filter((c) => c.conclusion === 'failure').length : 0;
+  const alleDeelnemers = deelnemersVraag.data?.deelnemers ?? [];
 
   return (
     <div className={`gh-werkruimte-zaken${isMaquette ? ' is-maquette' : ''}`} data-mq-paneel="zaken" data-mq-soort="pulls">
@@ -898,6 +1421,7 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
       </section>
 
       {actieFout ? <GhMelding soort="error">{actieFout}</GhMelding> : null}
+      {actieOk ? <GhMelding soort="ok">{actieOk}</GhMelding> : null}
 
       <div className="gh-mobiel-wissel">
         <button
@@ -1000,8 +1524,8 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
               <h4>{tr('Оберіть запит на злиття ліворуч', 'Kies links een samenvoegingsverzoek')}</h4>
               <p className="gh-sub">
                 {tr(
-                  'Переглядайте гілки джерела й призначення, хронологію рецензій, перевірки конвеєра, порядкові зміни файлів і виконуйте захищене злиття.',
-                  'Bekijk brontak en doeltak, beoordelingen, controles, bestandsverschillen en voer een bevestigde samenvoeging uit.',
+                  'Переглядайте гілки джерела й призначення, хронологію рецензій, перевірки конвеєра, порядкові зміни файлів із рядковими зауваженнями та виконуйте захищене злиття.',
+                  'Bekijk brontak en doeltak, beoordelingen, controles, bestandsverschillen met regelreacties en voer een bevestigde samenvoeging uit.',
                 )}
               </p>
               <div className="gh-actions">
@@ -1045,9 +1569,40 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                   </span>
                   <span className="gh-mq-kop-nr">#{pr.number}</span>
                 </div>
-                <a className="gh-btn" href={pr.url} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink size={14} /> GitHub
-                </a>
+                <div className="gh-actions">
+                  {onVraagAi ? (
+                    <button
+                      type="button"
+                      className="gh-btn"
+                      onClick={() =>
+                        onVraagAi(
+                          tr(
+                            `Проаналізуй запит на злиття #${pr.number} («${pr.title}») у сховищі ${repo}: підсумуй зміни, ризики та рекомендації рецензента.`,
+                            `Analyseer samenvoegingsverzoek #${pr.number} («${pr.title}») in ${repo}: vat wijzigingen, risico’s en aanbevelingen samen.`,
+                          ),
+                        )
+                      }
+                    >
+                      <Sparkles size={14} /> {tr('Аналіз ШІ', 'AI-analyse')}
+                    </button>
+                  ) : null}
+                  <button type="button" className="gh-btn" disabled={actieBezig} onClick={() => void planPrHerinnering()}>
+                    <CalendarDays size={14} /> {tr('У Календар', 'Naar Agenda')}
+                  </button>
+                  {!pr.merged && pr.state === 'open' ? (
+                    <button
+                      type="button"
+                      className="gh-btn"
+                      disabled={actieBezig}
+                      onClick={() => void wisselConceptStaat(!pr.draft)}
+                    >
+                      {pr.draft ? tr('Позначити готовим до перегляду', 'Gereed voor beoordeling') : tr('У чернетку', 'Naar concept')}
+                    </button>
+                  ) : null}
+                  <a className="gh-btn" href={pr.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink size={14} /> GitHub
+                  </a>
+                </div>
               </header>
 
               <div className="gh-zaak-kop">
@@ -1106,9 +1661,119 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
 
               {onderdeel === 'gesprek' ? (
                 <>
-                  <div className="gh-subkaart gh-mq-beschrijving-kaart">
-                    <pre className="gh-readme">{pr.body || tr('Опис не вказано.', 'Geen toelichting opgegeven.')}</pre>
-                  </div>
+                  {bewerkOpen ? (
+                    <div className="gh-form gh-subkaart">
+                      <input
+                        value={bewerkTitel}
+                        onChange={(e) => setBewerkTitel(e.target.value)}
+                        aria-label={tr('Заголовок запиту на злиття', 'Titel van samenvoegingsverzoek')}
+                      />
+                      <label className="gh-veld-inline">
+                        <span>{tr('Цільова гілка (база):', 'Doeltak (basis):')}</span>
+                        <select value={bewerkBasis} onChange={(e) => setBewerkBasis(e.target.value)}>
+                          <option value={pr.baseRef}>{pr.baseRef}</option>
+                          {(takkenVraag.data?.branches ?? [])
+                            .filter((b) => b.name !== pr.baseRef)
+                            .map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
+                        </select>
+                      </label>
+                      <textarea
+                        rows={5}
+                        value={bewerkTekst}
+                        onChange={(e) => setBewerkTekst(e.target.value)}
+                        aria-label={tr('Опис запиту на злиття', 'Beschrijving van samenvoegingsverzoek')}
+                      />
+                      <div className="gh-actions">
+                        <button
+                          type="button"
+                          className="gh-btn gh-primary"
+                          disabled={actieBezig || bewerkTitel.trim().length < 3}
+                          onClick={() => void werkPrBij({ title: bewerkTitel.trim(), body: bewerkTekst, base: bewerkBasis || pr.baseRef })}
+                        >
+                          {tr('Зберегти зміни', 'Wijzigingen opslaan')}
+                        </button>
+                        <button type="button" className="gh-btn" onClick={() => setBewerkOpen(false)}>
+                          {tr('Скасувати', 'Annuleren')}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="gh-subkaart gh-mq-beschrijving-kaart">
+                      <pre className="gh-readme">{pr.body || tr('Опис не вказано.', 'Geen toelichting opgegeven.')}</pre>
+                      {!pr.merged ? (
+                        <div className="gh-actions">
+                          <button
+                            type="button"
+                            className="gh-btn"
+                            onClick={() => {
+                              setBewerkTitel(pr.title);
+                              setBewerkTekst(pr.body);
+                              setBewerkBasis(pr.baseRef);
+                              setBewerkOpen(true);
+                            }}
+                          >
+                            <Edit3 size={14} /> {tr('Редагувати опис і базу', 'Beschrijving en basis bewerken')}
+                          </button>
+                          <button
+                            type="button"
+                            className="gh-btn"
+                            disabled={actieBezig}
+                            onClick={() => void werkPrBij({ state: pr.state === 'open' ? 'closed' : 'open' })}
+                          >
+                            {pr.state === 'open' ? tr('Закрити без злиття', 'Sluiten zonder samenvoegen') : tr('Відкрити знову', 'Opnieuw openen')}
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
+
+                  {/* Блок призначення рецензентів */}
+                  {!pr.merged && pr.state === 'open' ? (
+                    <div className="gh-koppel-blok">
+                      <h4><UserPlus size={14} /> {tr('Рецензенти запиту на злиття', 'Beoordelaars van dit samenvoegingsverzoek')}</h4>
+                      {toegevraagdeBeoordelaars.length > 0 ? (
+                        <div className="gh-labels">
+                          {toegevraagdeBeoordelaars.map((rv) => (
+                            <button
+                              key={rv}
+                              type="button"
+                              className="gh-label-knop is-actief"
+                              disabled={actieBezig}
+                              onClick={() => void beheerBeoordelaar(rv, 'verwijderen')}
+                              title={tr('Натисніть, щоб зняти запит рецензії', 'Klik om beoordelingsverzoek in te trekken')}
+                            >
+                              @{rv} ×
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                      <div className="gh-veld-rij">
+                        {alleDeelnemers.length > 0 ? (
+                          <select value={beoordelaarLogin} onChange={(e) => setBeoordelaarLogin(e.target.value)} aria-label={tr('Обрати рецензента', 'Beoordelaar kiezen')}>
+                            <option value="">{tr('— Оберіть учасника сховища —', '— Kies deelnemer —')}</option>
+                            {alleDeelnemers
+                              .filter((d) => d.login !== pr.author)
+                              .map((d) => <option key={d.login} value={d.login}>@{d.login} ({d.roleName})</option>)}
+                          </select>
+                        ) : (
+                          <input
+                            value={beoordelaarLogin}
+                            onChange={(e) => setBeoordelaarLogin(e.target.value)}
+                            placeholder={tr('Логін рецензента на GitHub', 'GitHub-gebruikersnaam van beoordelaar')}
+                            aria-label={tr('Логін рецензента', 'Beoordelaar')}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          className="gh-btn"
+                          disabled={actieBezig || !beoordelaarLogin.trim()}
+                          onClick={() => void beheerBeoordelaar(beoordelaarLogin, 'toevoegen')}
+                        >
+                          <UserPlus size={14} /> {tr('Запитати рецензію', 'Beoordeling vragen')}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
 
                   {/* Швидка смуга стану перевірок конвеєра прямо в обговоренні */}
                   {pr.checks.length > 0 ? (
@@ -1129,9 +1794,27 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                               : tr(`Виконуються перевірки (${controlesGeslaagd}/${pr.checks.length})`, `Controles bezig (${controlesGeslaagd}/${pr.checks.length})`)}
                         </strong>
                       </div>
-                      <button type="button" className="gh-btn" onClick={() => setOnderdeel('controles')}>
-                        {tr('Переглянути перевірки', 'Controles openen')}
-                      </button>
+                      <div className="gh-actions">
+                        {controlesMislukt > 0 && onVraagAi ? (
+                          <button
+                            type="button"
+                            className="gh-btn"
+                            onClick={() =>
+                              onVraagAi(
+                                tr(
+                                  `У запиті на злиття #${pr.number} сховища ${repo} впали перевірки: ${pr.checks.filter((c) => c.conclusion === 'failure').map((c) => c.name).join(', ')}. Знайди причину збою в журналах і запропонуй виправлення.`,
+                                  `In samenvoegingsverzoek #${pr.number} van ${repo} faalden controles. Onderzoek de logboeken en stel een herstel voor.`,
+                                ),
+                              )
+                            }
+                          >
+                            <Bot size={14} /> {tr('Пояснити збій з ШІ', 'Fout verklaren met AI')}
+                          </button>
+                        ) : null}
+                        <button type="button" className="gh-btn" onClick={() => setOnderdeel('controles')}>
+                          {tr('Переглянути перевірки', 'Controles openen')}
+                        </button>
+                      </div>
                     </div>
                   ) : null}
 
@@ -1208,7 +1891,7 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                     </div>
                   </div>
 
-                  {/* Студійний блок захищеного схвалення й злиття гілок */}
+                  {/* Студійний блок захищеного схвалення, автозлиття й злиття гілок */}
                   {pr.state === 'open' && !pr.merged ? (
                     <div className="gh-vastleg-kaart gh-mq-samenvoeg-paneel" data-mergebaar={pr.mergeable === false ? 'conflict' : 'klaar'}>
                       <div className="gh-detail-head">
@@ -1256,12 +1939,46 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                           <button
                             type="button"
                             className="gh-btn gh-primary"
-                            disabled={actieBezig || !samenvoegBevestigd || pr.mergeable === false}
+                            disabled={actieBezig || !samenvoegBevestigd || pr.mergeable === false || pr.draft}
                             onClick={() => void voerSamenvoegingUit()}
                           >
                             {actieBezig ? <Loader2 size={14} className="gh-spin" /> : <GitMerge size={14} />}
                             {tr('Виконати злиття на GitHub', 'Samenvoegen uitvoeren op GitHub')}
                           </button>
+                        </div>
+
+                        <div className="gh-koppel-blok">
+                          <label className="gh-radio">
+                            <input
+                              type="checkbox"
+                              checked={autoMergeBevestigd}
+                              onChange={(e) => setAutoMergeBevestigd(e.target.checked)}
+                            />
+                            <span>
+                              {tr(
+                                'Підтверджую ввімкнення офіційного автозлиття GitHub після успішного завершення всіх обов’язкових перевірок',
+                                'Ik bevestig automatisch samenvoegen zodra alle verplichte controles slagen',
+                              )}
+                            </span>
+                          </label>
+                          <div className="gh-actions">
+                            <button
+                              type="button"
+                              className="gh-btn"
+                              disabled={actieBezig || !autoMergeBevestigd}
+                              onClick={() => void schakelAutoMerge(true)}
+                            >
+                              {tr('Увімкнути автозлиття', 'Automatisch samenvoegen inschakelen')}
+                            </button>
+                            <button
+                              type="button"
+                              className="gh-btn"
+                              disabled={actieBezig || !autoMergeBevestigd}
+                              onClick={() => void schakelAutoMerge(false)}
+                            >
+                              {tr('Вимкнути автозлиття', 'Automatisch samenvoegen uitschakelen')}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1282,7 +1999,14 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                           )}
                         </strong>
                       </div>
-                      <span className="gh-chip gh-mq-mono-pil">{String(pr.headSha || '').slice(0, 7)}</span>
+                      <div className="gh-actions">
+                        {onGaNaarActies ? (
+                          <button type="button" className="gh-btn" onClick={onGaNaarActies}>
+                            <PlayCircle size={13} /> {tr('Журнали конвеєрів', 'Werkstroomlogboeken')}
+                          </button>
+                        ) : null}
+                        <span className="gh-chip gh-mq-mono-pil">{String(pr.headSha || '').slice(0, 7)}</span>
+                      </div>
                     </div>
                     <ul className="gh-list gh-mq-controles-lijst">
                       {pr.checks.map((ch) => {
@@ -1300,11 +2024,29 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                               <strong>{ch.name}</strong>
                               <span className="gh-sub">{ch.conclusion || ch.status}</span>
                             </span>
-                            {ch.url ? (
-                              <a className="gh-btn" href={ch.url} target="_blank" rel="noopener noreferrer">
-                                <ExternalLink size={13} /> {tr('Деталі', 'Details')}
-                              </a>
-                            ) : null}
+                            <div className="gh-actions">
+                              {ch.conclusion === 'failure' && onVraagAi ? (
+                                <button
+                                  type="button"
+                                  className="gh-btn"
+                                  onClick={() =>
+                                    onVraagAi(
+                                      tr(
+                                        `Поясни причину збою перевірки «${ch.name}» у запиті на злиття #${pr.number} сховища ${repo}.`,
+                                        `Verklaar de oorzaak van de mislukte controle «${ch.name}» in samenvoegingsverzoek #${pr.number} van ${repo}.`,
+                                      ),
+                                    )
+                                  }
+                                >
+                                  <Bot size={13} /> {tr('ШІ', 'AI')}
+                                </button>
+                              ) : null}
+                              {ch.url ? (
+                                <a className="gh-btn" href={ch.url} target="_blank" rel="noopener noreferrer">
+                                  <ExternalLink size={13} /> {tr('Деталі', 'Details')}
+                                </a>
+                              ) : null}
+                            </div>
                           </li>
                         );
                       })}
@@ -1313,6 +2055,12 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                 )
               ) : (
                 <div className="gh-vergelijk-inhoud">
+                  <p className="gh-sub">
+                    {tr(
+                      'Натисніть «+» біля будь-якого рядка коду нижче, щоб залишити точкове рядкове зауваження рецензії.',
+                      'Klik op «+» naast een coderegel om een gerichte regelopmerking te plaatsen.',
+                    )}
+                  </p>
                   {pr.files.map((f) => (
                     <details key={f.filename} className="gh-diff-bestand" open={pr.files.length <= 5}>
                       <summary>
@@ -1322,7 +2070,13 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
                           <span className="gh-bad">−{f.deletions}</span>
                         </span>
                       </summary>
-                      <DiffWeergave patch={f.patch} tr={tr} />
+                      <DiffWeergave
+                        patch={f.patch}
+                        tr={tr}
+                        bestandPad={f.filename}
+                        inlineReacties={inlineVraag.data?.comments ?? []}
+                        onPlaatsInlineReactie={(regel, kant, tekst) => plaatsInlineReactie(f.filename, regel, kant, tekst)}
+                      />
                     </details>
                   ))}
                 </div>
@@ -1392,8 +2146,46 @@ function SamenvoegingenOnderdeel({ tab, repo, tr, isMaquette }: { tab: string; r
   );
 }
 
-export default function ZakenEnSamenvoegingenPaneel({ tab, repo, tr }: { tab: string; repo: string; tr: Tr }) {
+export default function ZakenEnSamenvoegingenPaneel({
+  tab,
+  repo,
+  tr,
+  beginNummer = null,
+  onContextWijzig,
+  onVraagAi,
+  onGaNaarActies,
+}: {
+  tab: string;
+  repo: string;
+  tr: Tr;
+  beginNummer?: number | null;
+  onContextWijzig?: (ctx: ZakenContextMelding) => void;
+  onVraagAi?: (vraag: string) => void;
+  onGaNaarActies?: () => void;
+}) {
   const isMaquette = useIsMaquette();
-  if (tab === 'pulls') return <SamenvoegingenOnderdeel tab={tab} repo={repo} tr={tr} isMaquette={isMaquette} />;
-  return <ZakenOnderdeel repo={repo} tr={tr} isMaquette={isMaquette} />;
+  if (tab === 'pulls') {
+    return (
+      <SamenvoegingenOnderdeel
+        tab={tab}
+        repo={repo}
+        tr={tr}
+        isMaquette={isMaquette}
+        beginNummer={beginNummer}
+        onContextWijzig={onContextWijzig}
+        onVraagAi={onVraagAi}
+        onGaNaarActies={onGaNaarActies}
+      />
+    );
+  }
+  return (
+    <ZakenOnderdeel
+      repo={repo}
+      tr={tr}
+      isMaquette={isMaquette}
+      beginNummer={beginNummer}
+      onContextWijzig={onContextWijzig}
+      onVraagAi={onVraagAi}
+    />
+  );
 }

@@ -1,22 +1,24 @@
 // Volledige codeverkenner, takken- en tagbeheer, vastleggingsgeschiedenis, takvergelijking
 // en ingebouwde webeditor met directe regel-voor-regel verschilvoorvertoning.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import {
-  Check, ChevronRight, Code2, Copy, Edit3, ExternalLink, Eye, FileCode2, FilePlus2,
-  Folder, FolderOpen, GitBranch, GitCommit, GitCompare, GitPullRequest, History, Loader2,
-  Plus, RefreshCw, Save, Search, Tag, Trash2,
+  Check, ChevronRight, Code2, Copy, Download, Edit3, ExternalLink, Eye, FileCode2, FilePlus2,
+  Folder, FolderOpen, FolderSync, GitBranch, GitCommit, GitCompare, GitPullRequest, History, Loader2,
+  Plus, RefreshCw, Save, Search, ShieldCheck, Tag, Trash2, Upload, Wand2,
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import {
   berekenTekstVerschil,
+  type GithubBestandGeschiedenisRij,
   type GithubBestandInhoud,
   type GithubBoomKnoop,
   type GithubGewijzigdBestand,
   type GithubTagInfo,
   type GithubTakInfo,
+  type GithubTakStatusSamenvatting,
 } from '../../shared/github-werkruimte';
 import {
-  DiffWeergave, GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghGrootte, ghPost, useGhVraag, type Tr,
+  DiffWeergave, GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghGrootte, ghPost, ontleedCodeRegel, useGhVraag, type Tr,
 } from './github-client';
 import { useIsMaquette } from '../thema/useThema';
 import './github-brontekst-maquette.css';
@@ -24,11 +26,17 @@ import './github-brontekst-maquette.css';
 export default function CodeEnBewerkerPaneel({
   repo,
   tr,
+  beginTak = '',
+  beginPad = '',
   onOpenPulls,
+  onContextWijzig,
 }: {
   repo: string;
   tr: Tr;
+  beginTak?: string;
+  beginPad?: string;
   onOpenPulls?: () => void;
+  onContextWijzig?: (ctx: { tak: string; pad: string }) => void;
 }) {
   const isMaquette = useIsMaquette();
   const takkenVraag = useGhVraag<{ defaultBranch: string; branches: GithubTakInfo[]; tags: GithubTagInfo[] }>(
@@ -38,13 +46,13 @@ export default function CodeEnBewerkerPaneel({
     [repo],
   );
 
-  const [gekozenRef, setGekozenRef] = useState('');
+  const [gekozenRef, setGekozenRef] = useState(beginTak);
   const actieveRef = gekozenRef || takkenVraag.data?.defaultBranch || 'main';
   const [huidigeMap, setHuidigeMap] = useState('');
   const [zoekPad, setZoekPad] = useState('');
-  const [gekozenPad, setGekozenPad] = useState('');
+  const [gekozenPad, setGekozenPad] = useState(beginPad);
   const [hoofdModus, setHoofdModus] = useState<'verkenner' | 'geschiedenis'>('verkenner');
-  const [mobielPaneel, setMobielPaneel] = useState<'boom' | 'bestand'>('boom');
+  const [mobielPaneel, setMobielPaneel] = useState<'boom' | 'bestand'>(beginPad ? 'bestand' : 'boom');
 
   // Webeditor-staat
   const [bewerkModus, setBewerkModus] = useState<'lezen' | 'bewerken' | 'nieuw'>('lezen');
@@ -59,10 +67,11 @@ export default function CodeEnBewerkerPaneel({
   const [prTekst, setPrTekst] = useState('');
   const [opslaanBezig, setOpslaanBezig] = useState(false);
   const [actieFout, setActieFout] = useState('');
+  const [actieOk, setActieOk] = useState('');
   const [gekopieerd, setGekopieerd] = useState(false);
   const [regelTerugloop, setRegelTerugloop] = useState(false);
 
-  // Dialogen: takkenbeheer, vergelijken, commitdetail
+  // Dialogen: takkenbeheer, vergelijken, commitdetail, bestandsgeschiedenis, hernoemen
   const [takDialoog, setTakDialoog] = useState(false);
   const [maakTakNaam, setMaakTakNaam] = useState('');
   const [maakTakBron, setMaakTakBron] = useState('');
@@ -73,14 +82,37 @@ export default function CodeEnBewerkerPaneel({
   const [vergelijkKop, setVergelijkKop] = useState('');
 
   const [gekozenCommitSha, setGekozenCommitSha] = useState('');
+  const [bestandGeschiedenisOpen, setBestandGeschiedenisOpen] = useState(false);
+
+  const [hernoemOpen, setHernoemOpen] = useState(false);
+  const [hernoemPad, setHernoemPad] = useState('');
+  const [hernoemBericht, setHernoemBericht] = useState('');
+  const [hernoemNieuweTak, setHernoemNieuweTak] = useState('');
+  const [hernoemMaakPr, setHernoemMaakPr] = useState(true);
 
   useEffect(() => {
-    setGekozenRef('');
-    setHuidigeMap('');
-    setGekozenPad('');
+    setGekozenRef(beginTak || '');
+    setHuidigeMap(beginPad && beginPad.includes('/') ? beginPad.split('/').slice(0, -1).join('/') : '');
+    setGekozenPad(beginPad || '');
     setBewerkModus('lezen');
     setActieFout('');
-  }, [repo]);
+    setActieOk('');
+  }, [repo, beginTak, beginPad]);
+
+  useEffect(() => {
+    onContextWijzig?.({ tak: actieveRef, pad: gekozenPad });
+  }, [actieveRef, gekozenPad, onContextWijzig]);
+
+  const takStatusVraag = useGhVraag<GithubTakStatusSamenvatting>(
+    'branch/status',
+    repo && actieveRef ? { repo, branch: actieveRef } : null,
+    tr,
+    [repo, actieveRef],
+  );
+
+  const isBeschermdeTak = Boolean(
+    takStatusVraag.data?.protected || takkenVraag.data?.branches.find((b) => b.name === actieveRef)?.protected,
+  );
 
   const boomVraag = useGhVraag<{ ref: string; path: string; truncated: boolean; entries: GithubBoomKnoop[] }>(
     'tree',
@@ -94,6 +126,13 @@ export default function CodeEnBewerkerPaneel({
     repo && gekozenPad && bewerkModus !== 'nieuw' ? { repo, ref: actieveRef, path: gekozenPad } : null,
     tr,
     [repo, actieveRef, gekozenPad],
+  );
+
+  const bestandHistorieVraag = useGhVraag<{ path: string; ref: string; commits: GithubBestandGeschiedenisRij[] }>(
+    'file/history',
+    repo && gekozenPad && bestandGeschiedenisOpen ? { repo, path: gekozenPad, ref: actieveRef } : null,
+    tr,
+    [repo, gekozenPad, actieveRef, bestandGeschiedenisOpen],
   );
 
   const readmeVraag = useGhVraag<{ name: string; text: string; truncated: boolean; url: string }>(
@@ -168,11 +207,12 @@ export default function CodeEnBewerkerPaneel({
     setEditorInhoud(bestandVraag.data.inhoud);
     setVastlegBericht(tr(`Оновлено ${bestandVraag.data.name}`, `${bestandVraag.data.name} bijgewerkt`));
     setEditorTab('code');
-    setVastlegDoel('direct');
+    setVastlegDoel(isBeschermdeTak ? 'nieuwe-tak' : 'direct');
     setNieuweTakNaam(`wijziging/${bestandVraag.data.name.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}-${Date.now().toString().slice(-4)}`);
     setPrTitel(tr(`Оновлення ${bestandVraag.data.path}`, `Bijwerking van ${bestandVraag.data.path}`));
     setPrTekst('');
     setActieFout('');
+    setActieOk('');
     setBewerkModus('bewerken');
     setMobielPaneel('bestand');
   };
@@ -183,13 +223,125 @@ export default function CodeEnBewerkerPaneel({
     setEditorInhoud('');
     setVastlegBericht(tr('Додано новий файл', 'Nieuw bestand toegevoegd'));
     setEditorTab('code');
-    setVastlegDoel('direct');
+    setVastlegDoel(isBeschermdeTak ? 'nieuwe-tak' : 'direct');
     setNieuweTakNaam(`nieuw-bestand-${Date.now().toString().slice(-4)}`);
     setPrTitel(tr('Додавання нового файла', 'Nieuw bestand toevoegen'));
     setPrTekst('');
     setActieFout('');
+    setActieOk('');
     setBewerkModus('nieuw');
     setMobielPaneel('bestand');
+  };
+
+  const laadBestandVanComputer = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const bestand = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!bestand) return;
+    if (bestand.size > 512 * 1024) {
+      setActieFout(tr('Розмір файла перевищує 512 КБ для вебредактора.', 'Bestand is groter dan de webeditorlimiet van 512 KB.'));
+      return;
+    }
+    const gelezen = await bestand.text();
+    const doelPad = huidigeMap ? `${huidigeMap}/${bestand.name}` : bestand.name;
+    const bestaatAl = (boomVraag.data?.entries ?? []).some((e) => e.type === 'blob' && e.path === doelPad);
+    setEditorPad(doelPad);
+    setEditorInhoud(gelezen);
+    setVastlegBericht(tr(`Передано файл ${bestand.name}`, `Bestand ${bestand.name} overgedragen`));
+    setEditorTab('verschil');
+    setVastlegDoel(isBeschermdeTak ? 'nieuwe-tak' : 'direct');
+    setNieuweTakNaam(`overdracht/${bestand.name.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}-${Date.now().toString().slice(-4)}`);
+    setPrTitel(tr(`Додавання ${doelPad}`, `Toevoegen van ${doelPad}`));
+    setPrTekst('');
+    setActieFout('');
+    setActieOk(tr(`Файл «${bestand.name}» підготовлено у вебредакторі. Перевірте різницю змін і підтвердьте фіксацію.`, `Bestand «${bestand.name}» klaargezet in de editor. Controleer het verschil en leg vast.`));
+    setBewerkModus(bestaatAl ? 'bewerken' : 'nieuw');
+    if (bestaatAl) setGekozenPad(doelPad);
+    setMobielPaneel('bestand');
+  };
+
+  const downloadGeopendBestand = () => {
+    const b = bestandVraag.data;
+    if (!b || b.binair) return;
+    const blob = new Blob([b.inhoud], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = b.name || 'bestand.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const formatteerEditorInhoud = () => {
+    const ext = editorPad.split('.').pop()?.toLowerCase() || '';
+    if (ext === 'json') {
+      try {
+        const netjes = `${JSON.stringify(JSON.parse(editorInhoud), null, 2)}\n`;
+        setEditorInhoud(netjes);
+        setActieFout('');
+        return;
+      } catch {
+        setActieFout(tr('Вміст JSON має синтаксичну помилку — форматування не застосовано.', 'JSON bevat een schrijffout — opmaak niet toegepast.'));
+        return;
+      }
+    }
+    const opgeschoond = editorInhoud
+      .replace(/\r\n/g, '\n')
+      .replace(/\t/g, '  ')
+      .split('\n')
+      .map((r) => r.replace(/[ \t]+$/, ''))
+      .join('\n');
+    setEditorInhoud(opgeschoond.endsWith('\n') ? opgeschoond : `${opgeschoond}\n`);
+  };
+
+  const openHernoemDialoog = () => {
+    const b = bestandVraag.data;
+    if (!b) return;
+    setHernoemPad(b.path);
+    setHernoemBericht(tr(`Перейменування ${b.path}`, `Hernoemen van ${b.path}`));
+    setHernoemNieuweTak(isBeschermdeTak ? `hernoem/${b.name.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}-${Date.now().toString().slice(-4)}` : '');
+    setHernoemMaakPr(true);
+    setActieFout('');
+    setHernoemOpen(true);
+  };
+
+  const voerHernoemenUit = async () => {
+    const b = bestandVraag.data;
+    if (!b || !hernoemPad.trim() || hernoemPad.trim() === b.path) return;
+    setOpslaanBezig(true);
+    setActieFout('');
+    try {
+      const uit = await ghPost<{
+        oudPad: string;
+        nieuwPad: string;
+        tak: string;
+        commitSha: string;
+        pullRequest?: { number: number; url: string };
+      }>('file/rename', {
+        repo,
+        oldPath: b.path,
+        newPath: hernoemPad.trim(),
+        branch: actieveRef,
+        message: hernoemBericht.trim(),
+        ...(hernoemNieuweTak.trim() ? { newBranch: hernoemNieuweTak.trim(), openPr: hernoemMaakPr } : {}),
+      });
+      setHernoemOpen(false);
+      setGekozenRef(uit.tak);
+      setGekozenPad(uit.nieuwPad);
+      setActieOk(
+        uit.pullRequest
+          ? tr(`Файл перейменовано у гілці ${uit.tak} і відкрито запит на злиття #${uit.pullRequest.number}.`, `Bestand hernoemd in tak ${uit.tak} en samenvoegingsverzoek #${uit.pullRequest.number} geopend.`)
+          : tr(`Файл перейменовано на «${uit.nieuwPad}» (${uit.commitSha.slice(0, 7)}).`, `Bestand hernoemd naar «${uit.nieuwPad}» (${uit.commitSha.slice(0, 7)}).`),
+      );
+      boomVraag.herlaad();
+      takkenVraag.herlaad();
+      if (uit.pullRequest && onOpenPulls) onOpenPulls();
+    } catch (e) {
+      setActieFout(ghFoutTekst(e, tr));
+    } finally {
+      setOpslaanBezig(false);
+    }
   };
 
   const voorvertoningVerschil = useMemo(() => {
@@ -384,6 +536,24 @@ export default function CodeEnBewerkerPaneel({
             {tr('Гілки', 'Takken')} ({takken.length})
           </button>
 
+          {isBeschermdeTak ? (
+            <span className="gh-chip gh-chip-warn" title={tr('Захищена гілка: прямий запис заборонено, використовуйте робочу гілку та запит на злиття', 'Beschermde tak: gebruik een werktak en samenvoegingsverzoek')}>
+              <ShieldCheck size={12} /> {tr('захищена', 'beschermd')}
+            </span>
+          ) : null}
+
+          {takStatusVraag.data && takStatusVraag.data.branch !== takStatusVraag.data.baseBranch ? (
+            <span className="gh-chip" title={tr(`Порівняно з ${takStatusVraag.data.baseBranch}`, `Vergeleken met ${takStatusVraag.data.baseBranch}`)}>
+              +{takStatusVraag.data.aheadBy} / −{takStatusVraag.data.behindBy}
+            </span>
+          ) : null}
+
+          {(takStatusVraag.data?.openSamenvoegingen ?? []).length > 0 && onOpenPulls ? (
+            <button type="button" className="gh-btn" onClick={onOpenPulls}>
+              <GitPullRequest size={13} /> #{takStatusVraag.data!.openSamenvoegingen[0].number}
+            </button>
+          ) : null}
+
           {tags.length > 0 ? (
             <span className="gh-chip">
               <Tag size={12} /> {tags.length} {tr('міток', 'markeringen')}
@@ -417,6 +587,12 @@ export default function CodeEnBewerkerPaneel({
             <FilePlus2 size={14} /> {tr('Новий файл', 'Nieuw bestand')}
           </button>
 
+          <label className="gh-btn">
+            <Upload size={14} />
+            <span>{tr('Передати файл', 'Bestand overdragen')}</span>
+            <input type="file" hidden onChange={(e) => void laadBestandVanComputer(e)} />
+          </label>
+
           <button
             type="button"
             className="gh-btn"
@@ -430,13 +606,14 @@ export default function CodeEnBewerkerPaneel({
             <GitCompare size={14} /> {tr('Порівняти гілки', 'Takken vergelijken')}
           </button>
 
-          <button type="button" className="gh-icon" onClick={() => { boomVraag.herlaad(); takkenVraag.herlaad(); }} aria-label={tr('Оновити дерево коду', 'Codeboom vernieuwen')} title={tr('Оновити дерево коду', 'Codeboom vernieuwen')}>
+          <button type="button" className="gh-icon" onClick={() => { boomVraag.herlaad(); takkenVraag.herlaad(); takStatusVraag.herlaad(); }} aria-label={tr('Оновити дерево коду', 'Codeboom vernieuwen')} title={tr('Оновити дерево коду', 'Codeboom vernieuwen')}>
             <RefreshCw size={15} />
           </button>
         </div>
       </section>
 
       {actieFout ? <GhMelding soort="error">{actieFout}</GhMelding> : null}
+      {actieOk ? <GhMelding soort="ok">{actieOk}</GhMelding> : null}
 
       {hoofdModus === 'geschiedenis' ? (
         <section className="gh-card">
@@ -674,14 +851,26 @@ export default function CodeEnBewerkerPaneel({
                       <div className="gh-editor-voet">
                         <span>{editorInhoud.split('\n').length} {tr('рядків', 'regels')}</span>
                         <span>{ghGrootte(new TextEncoder().encode(editorInhoud).length, tr)}</span>
+                        <button type="button" className="gh-btn" onClick={formatteerEditorInhoud}>
+                          <Wand2 size={13} /> {tr('Форматувати', 'Opmaken')}
+                        </button>
                       </div>
                     </div>
                   ) : (
-                    <DiffWeergave regels={voorvertoningVerschil?.regels ?? []} tr={tr} terugloop={regelTerugloop} />
+                    <DiffWeergave regels={voorvertoningVerschil?.regels ?? []} tr={tr} terugloop={regelTerugloop} bestandPad={editorPad} />
                   )}
 
                   <div className="gh-vastleg-kaart">
                     <h4>{tr('Фіксація змін у GitHub', 'Wijzigingen vastleggen op GitHub')}</h4>
+                    {isBeschermdeTak ? (
+                      <p className="gh-sub">
+                        <ShieldCheck size={13} className="gh-ok" />{' '}
+                        {tr(
+                          `Гілка «${actieveRef}» захищена: прямий запис вимкнено, зміни безпечно проходять через нову робочу гілку та запит на злиття.`,
+                          `Tak «${actieveRef}» is beschermd: wijzigingen lopen veilig via een nieuwe werktak en een samenvoegingsverzoek.`,
+                        )}
+                      </p>
+                    ) : null}
                     <input
                       value={vastlegBericht}
                       onChange={(e) => setVastlegBericht(e.target.value)}
@@ -695,6 +884,7 @@ export default function CodeEnBewerkerPaneel({
                           type="radio"
                           name="gh-vastleg-doel"
                           checked={vastlegDoel === 'direct'}
+                          disabled={isBeschermdeTak}
                           onChange={() => setVastlegDoel('direct')}
                         />
                         <span>
@@ -791,6 +981,9 @@ export default function CodeEnBewerkerPaneel({
                         </span>
                       </div>
                       <div className="gh-actions">
+                        <button type="button" className="gh-btn" onClick={() => setBestandGeschiedenisOpen(true)}>
+                          <History size={14} /> {tr('Історія файла', 'Bestandsgeschiedenis')}
+                        </button>
                         {!bestandVraag.data.binair ? (
                           <>
                             <button
@@ -804,12 +997,18 @@ export default function CodeEnBewerkerPaneel({
                               {gekopieerd ? <Check size={14} /> : <Copy size={14} />}
                               {gekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')}
                             </button>
+                            <button type="button" className="gh-btn" onClick={downloadGeopendBestand}>
+                              <Download size={14} /> {tr('Завантажити', 'Downloaden')}
+                            </button>
+                            <button type="button" className="gh-btn" onClick={openHernoemDialoog}>
+                              <FolderSync size={14} /> {tr('Перейменувати', 'Hernoemen')}
+                            </button>
                             <button type="button" className="gh-btn gh-primary" onClick={startBewerken}>
                               <Edit3 size={14} /> {tr('Редагувати', 'Bewerken')}
                             </button>
                           </>
                         ) : null}
-                        <button type="button" className="gh-btn" disabled={opslaanBezig} onClick={() => void verwijderBestand()}>
+                        <button type="button" className="gh-btn" disabled={opslaanBezig || isBeschermdeTak} onClick={() => void verwijderBestand()}>
                           <Trash2 size={14} /> {tr('Видалити', 'Verwijderen')}
                         </button>
                         {bestandVraag.data.htmlUrl ? (
@@ -829,7 +1028,7 @@ export default function CodeEnBewerkerPaneel({
                             {bestandVraag.data.inhoud.split('\n').map((regel, idx) => (
                               <tr key={idx}>
                                 <td className="gh-code-nr">{idx + 1}</td>
-                                <td className="gh-code-regel">{regel || ' '}</td>
+                                <td className="gh-code-regel">{ontleedCodeRegel(regel, bestandVraag.data!.path)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -979,11 +1178,107 @@ export default function CodeEnBewerkerPaneel({
                   <strong>{f.filename}</strong>
                   <span className="gh-sub">+{f.additions} / −{f.deletions}</span>
                 </summary>
-                <DiffWeergave patch={f.patch} tr={tr} />
+                <DiffWeergave patch={f.patch} tr={tr} bestandPad={f.filename} />
               </details>
             ))}
           </div>
         )}
+      </GhDialoog>
+
+      {/* Dialoog: Geschiedenis van één geopend bestand */}
+      <GhDialoog
+        open={bestandGeschiedenisOpen}
+        breed
+        titel={tr(`Історія файла «${gekozenPad}»`, `Geschiedenis van «${gekozenPad}»`)}
+        onSluit={() => setBestandGeschiedenisOpen(false)}
+        tr={tr}
+      >
+        {bestandHistorieVraag.fout ? (
+          <GhMelding soort="error">{bestandHistorieVraag.fout}</GhMelding>
+        ) : bestandHistorieVraag.laden ? (
+          <GhBezig tr={tr} />
+        ) : (bestandHistorieVraag.data?.commits ?? []).length === 0 ? (
+          <p className="gh-sub">{tr('Фіксацій змін для цього файла не знайдено.', 'Geen vastleggingen gevonden voor dit bestand.')}</p>
+        ) : (
+          <ul className="gh-list">
+            {(bestandHistorieVraag.data?.commits ?? []).map((c) => (
+              <li key={c.sha}>
+                <button
+                  type="button"
+                  className="gh-item gh-item-knop"
+                  onClick={() => {
+                    setBestandGeschiedenisOpen(false);
+                    setGekozenCommitSha(c.sha);
+                  }}
+                >
+                  <GitCommit size={15} className="gh-ok" />
+                  <span className="gh-item-main">
+                    <strong>{c.message}</strong>
+                    <span className="gh-sub">
+                      {c.author} · <code>{c.shortSha}</code> · {ghGeleden(c.date, tr)}
+                      {c.verwijzingen.length > 0 ? ` · ${c.verwijzingen.map((n) => `#${n}`).join(', ')}` : ''}
+                    </span>
+                  </span>
+                  <span className="gh-chip">{tr('Переглянути зміни', 'Verschil inzien')}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </GhDialoog>
+
+      {/* Dialoog: Bestand veilig hernoemen of verplaatsen */}
+      <GhDialoog
+        open={hernoemOpen}
+        titel={tr(`Перейменувати або перемістити «${gekozenPad}»`, `«${gekozenPad}» hernoemen of verplaatsen`)}
+        onSluit={() => setHernoemOpen(false)}
+        tr={tr}
+      >
+        <div className="gh-form">
+          {actieFout ? <GhMelding soort="error">{actieFout}</GhMelding> : null}
+          <label className="gh-sub" htmlFor="gh-hernoem-pad">{tr('Новий відносний шлях у сховищі:', 'Nieuw relatief pad in opslagplaats:')}</label>
+          <input
+            id="gh-hernoem-pad"
+            value={hernoemPad}
+            onChange={(e) => setHernoemPad(e.target.value)}
+            spellCheck={false}
+          />
+          <label className="gh-sub" htmlFor="gh-hernoem-bericht">{tr('Повідомлення фіксації змін:', 'Vastleggingsboodschap:')}</label>
+          <input
+            id="gh-hernoem-bericht"
+            value={hernoemBericht}
+            onChange={(e) => setHernoemBericht(e.target.value)}
+          />
+          <label className="gh-sub" htmlFor="gh-hernoem-tak">
+            {isBeschermdeTak
+              ? tr('Назва нової робочої гілки (обов’язково для захищеної гілки):', 'Naam van nieuwe werktak (verplicht voor beschermde tak):')
+              : tr('Нова робоча гілка (залиште порожнім для запису в поточну гілку):', 'Nieuwe werktak (laat leeg voor huidige tak):')}
+          </label>
+          <input
+            id="gh-hernoem-tak"
+            value={hernoemNieuweTak}
+            onChange={(e) => setHernoemNieuweTak(e.target.value)}
+            placeholder="hernoem/bestand"
+            spellCheck={false}
+          />
+          {hernoemNieuweTak.trim() ? (
+            <label className="gh-radio">
+              <input type="checkbox" checked={hernoemMaakPr} onChange={(e) => setHernoemMaakPr(e.target.checked)} />
+              <span>{tr(`Одразу відкрити запит на злиття у гілку «${actieveRef}»`, `Direct een samenvoegingsverzoek openen naar «${actieveRef}»`)}</span>
+            </label>
+          ) : null}
+          <div className="gh-actions">
+            <button
+              type="button"
+              className="gh-btn gh-primary"
+              disabled={opslaanBezig || !hernoemPad.trim() || hernoemPad.trim() === gekozenPad || (isBeschermdeTak && !hernoemNieuweTak.trim())}
+              onClick={() => void voerHernoemenUit()}
+            >
+              {opslaanBezig ? <Loader2 size={14} className="gh-spin" /> : <Save size={14} />}
+              {tr('Виконати перейменування', 'Hernoemen uitvoeren')}
+            </button>
+          </div>
+        </div>
       </GhDialoog>
 
       {/* Dialoog: Detail van één vastlegging (commit) */}
@@ -1017,7 +1312,7 @@ export default function CodeEnBewerkerPaneel({
                   <strong>{f.filename}</strong>
                   <span className="gh-sub">+{f.additions} / −{f.deletions}</span>
                 </summary>
-                <DiffWeergave patch={f.patch} tr={tr} />
+                <DiffWeergave patch={f.patch} tr={tr} bestandPad={f.filename} />
               </details>
             ))}
           </div>
