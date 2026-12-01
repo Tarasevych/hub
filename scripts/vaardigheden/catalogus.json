@@ -916,6 +916,120 @@
           "naam": "mr://skills/movnyi-zakon"
         }
       ]
+    },
+    {
+      "naam": "mijn-ruimte-agent-platform",
+      "pad": ".agents/skills/mijn-ruimte-agent-platform/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "project-verkennen",
+        "movnyi-zakon"
+      ],
+      "samenvatting": {
+        "uk": "Єдине розуміння будови Mijn Ruimte, центральної системи агентів, реєстру можливостей, моделі знань, дозволів, взаємодії між агентами та контрольованої автоматизації.",
+        "nl": "Gedeeld begrip van de opbouw van Mijn Ruimte, het centrale agentensysteem, het mogelijkhedenregister, het kennismodel, rechten, samenwerking en gecontroleerde automatisering."
+      },
+      "termen": {
+        "uk": [
+          "центральна система агентів",
+          "платформа агентів",
+          "реєстр можливостей",
+          "знання простору",
+          "модель знань",
+          "взаємодія агентів",
+          "контрольована автоматизація",
+          "дозволи агента",
+          "служби простору"
+        ],
+        "nl": [
+          "centraal agentensysteem",
+          "agentenplatform",
+          "mogelijkhedenregister",
+          "kennismodel",
+          "ruimtekennis",
+          "agentsamenwerking",
+          "gecontroleerde automatisering",
+          "agentrechten",
+          "dienstenoverzicht"
+        ]
+      },
+      "vereisteHulpmiddelen": [
+        "kennis_mijn_ruimte_zoeken:gebruiker",
+        "agenten_mogelijkheden_lezen:gebruiker",
+        "geheugen_stroom_zoeken:gebruiker",
+        "geheugen_taak_lezen:gebruiker"
+      ],
+      "mogelijkheden": [
+        {
+          "id": "agenten-platform-structuur-en-diensten",
+          "uk": "Єдине розуміння одинадцяти служб Mijn Ruimte, п’ятнадцяти розділів керування агентом та живих воріт безпеки",
+          "nl": "Uniform begrip van de elf diensten van Mijn Ruimte, vijftien agentbeheersecties en actieve beveiligingspoorten",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "agenten-platform-kennis-en-register",
+          "uk": "Читання дозволених знань простору з розмежуванням особистого й технічного та звірка єдиного реєстру можливостей",
+          "nl": "Raadpleging van toegestane ruimtekennis met scheiding van privé en technisch en toetsing aan het mogelijkhedenregister",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "agenten-platform-samenwerking-en-automatisering",
+          "uk": "Контрольована послідовна й паралельна взаємодія між агентами із захистом від циклів та безпечна робоча автоматизація",
+          "nl": "Gecontroleerde opeenvolgende en parallelle samenwerking tussen agenten met lusbeveiliging en veilige werkautomatisering",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ],
+      "ookBekendAls": [
+        {
+          "bron": "MCP-bron",
+          "naam": "mr://skills/mijn-ruimte-agent-platform"
+        }
+      ]
     }
   ],
   "regels": {
