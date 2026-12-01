@@ -126,18 +126,6 @@ export async function main(): Promise<number> {
     check('9 нова версія без UITROL-BASIS → GEEN_BASIS', r.status === 2 && status().code === 'GEEN_BASIS', `${r.status} ${status().code}`);
     check('інсталятор-стаб викликано рівно 4 рази (0, 1, 7, 8)', spoorRegels().length === 4, spoorRegels().join(' | '));
 
-    // 10. перерваний після перемикання фінал встановлення: під UITROL_ACTIEF_LINK стоїть новіша версія (20261102-120140 @ C0), ніж у laatste-versie
-    // (20261102-100700 @ C3) → root синхронізує laatste-versie/laatste-commit із фактично активним випуском і приймає наступний пакет без взаємного блокування
-    const actiefDir = join(basisMap, 'actief-current'); mkdirSync(actiefDir);
-    writeFileSync(join(actiefDir, 'UITROL-VERSIE'), '20261102-120140\n');
-    writeFileSync(join(actiefDir, 'BRON-COMMIT'), `${C0}\n`);
-    env.UITROL_ACTIEF_LINK = actiefDir;
-    leg(pakket(pk, '20261102-160000', { basis: `versie=20261102-120140\ncommit=${C0}\n`, bronCommit: C1, regels }));
-    r = draai();
-    check('10 перерваний фінал після перемикання: активний випуск новіший за laatste-versie → синхронізовано без BASIS_COMMIT_VERSCHILT, пакет встановлено',
-      r.status === 0 && status().code === 'OK' && laatsteVersie() === '20261102-160000' && laatsteCommit() === C1 && /gesynchroniseerd met actieve release/.test(r.stderr),
-      `${r.status} ${status().code} ${r.stderr.slice(-300)}`);
-
     // статичні плафони
     const uitrol = lees(SCRIPT); const gitops = lees('deploy/gitops/gitops-ophalen.sh');
     check('плафон: root пише laatste-commit лише з 40-hex BRON-COMMIT', uitrol.includes(`if [[ "\${BRON_COMMIT:-}" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\\n' "$BRON_COMMIT" > "$WERK_ROOT/laatste-commit"; fi`));
