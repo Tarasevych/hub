@@ -18,8 +18,8 @@
     "geinstalleerdeVersie": "20261201-120140",
     "regelsVersie": "1.8.0",
     "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
-    "pakketGebouwd": false,
-    "githubReleaseAangemaakt": false
+    "pakketGebouwd": true,
+    "githubReleaseAangemaakt": true
   },
   "tijdlijn": [
     {
@@ -39,8 +39,8 @@
       "resultaat": "Усі 13 канонічних розділів об’єднано у три змістові групи: «Ваш простір» (5 розділів), «Профіль і дані» (4 розділи) та «Вхід і захист» (4 розділи) з 16 неповторними значками lucide-react без нумерації 01..13, миттєвим полем пошуку в шапці, довідковими картками «?» (<InfoTip>) біля головного заголовка та заголовка розділу, клавіатурним керуванням стрілками й монтуванням лише одного активного розділу."
     },
     {
-      "stap": "5) Синхронізація карти файлів, покажчика пошуку, двомовної документації, досьє функції та перевірка на модульних, консолідаційних і наскрізних оглядачевих випробуваннях.",
-      "resultaat": "Оновлено docs/kaart/bestandskaart.json, shared/zoek-ui-knoppen.generated.ts, парні документи в docs/ontwerp/identiteit-account/ та досьє prestatie-en-gebruikservaring.json; створено новий набір перевірок tests/eenheid/identiteit-016-herontwerp.test.ts (12/12) й успішно пройдено всі модульні, консолідаційні (Рівні 1, 3, 4) та живі оглядачеві перевірки в Chromium на ширинах 320–1280 px і повне складання проєкту."
+      "stap": "5) Синхронізація карти файлів, покажчика пошуку, двомовної документації, досьє функції, усунення подвійної літерації «ⓘ i» і повтору мітки «Встановлено» у блоці Завантаження з GitHub Releases (src/uitrol/Upload.tsx), перевірка на випробуваннях і публікація архіву випуску за протоколом TRACE-001.",
+      "resultaat": "Оновлено docs/kaart/bestandskaart.json, shared/zoek-ui-knoppen.generated.ts, парні документи в docs/ontwerp/identiteit-account/ та досьє prestatie-en-gebruikservaring.json; створено новий набір перевірок tests/eenheid/identiteit-016-herontwerp.test.ts (12/12), пройдено всі модульні, консолідаційні та живі оглядачеві перевірки в Chromium на ширинах 320–1280 px і зібрано та опубліковано пакунок випуску поверх бази 20261201-120140 у GitHub Releases."
     }
   ],
   "keuzes": [
@@ -91,6 +91,11 @@
       "soort": "gewijzigd",
       "pad": "src/VerenigdDienstApp.tsx",
       "omschrijving": "Прибрано читання й синхронізацію застарілого режиму оформлення облікового запису в кореневому застосунку."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/Upload.tsx",
+      "omschrijving": "Прибрано подвійну літерацію «ⓘ i» у кнопці довідки та повтор підпису «Встановлено:» у другому чипі зведення версій розділу Завантаження з GitHub Releases."
     },
     {
       "soort": "gewijzigd",

@@ -780,7 +780,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 title={tr(lang, 'Показати або сховати пояснення як працює завантаження з GitHub', 'Uitleg over ophalen uit GitHub tonen of verbergen')}
                 onClick={() => setGhInfoOpen((v) => !v)}
               >
-                ⓘ i
+                ⓘ
               </button>
               <button
                 type='button'
@@ -821,7 +821,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                   </span>
                   <span className={`ut-gh-rol-chip is-${actieStaat.rol}`} data-ut-gh-rol-chip={actieStaat.rol}>
                     <Tag aria-hidden='true' />
-                    {rolLabel(actieStaat.rol)}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
+                    {actieStaat.rol === 'geinstalleerd' ? tr(lang, 'На GitHub', 'Op GitHub') : rolLabel(actieStaat.rol)}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
                     {pakketOpServer && <em> · {tr(lang, 'вже на сервері', 'al op server')}</em>}
                   </span>
                   {(gekozenUitgave?.assetBytes || ghLaatste.assetBytes) > 0 && (
