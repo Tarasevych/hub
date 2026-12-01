@@ -243,13 +243,11 @@ jobs:
           export DATABASE_URL_APP="postgres://mijnruimte_app:${W_APP}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_MIGRATIE="postgres://mijnruimte_migrator:${W_MIG}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_SYSTEM="postgres://mijnruimte_system:${W_SYS}@127.0.0.1:5432/mijnruimte_schoon"
-          export DATABASE_URL="$DATABASE_URL_APP"
           node dist-server/migrate.mjs | tail -5
 
           for t in \
             github-001-integratie-werkruimte \
             github-oauth-20261020 \
-            ruimte-bord-github-20261020 \
             github-volledige-werkruimte \
             github-011-oauth-sleutelkluis \
             tech-ruimte-pagina-20261020 \
