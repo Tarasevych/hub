@@ -13,7 +13,7 @@
 //     Завдяки незмінній солі об'єкта у фреймах атомарне перенесення файла між просторами або повторне шифрування під новий DEK
 //     перезаписує лише 512-байтовий заголовок за O(1) часу без переписування гігабайтних файлів.
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import { mkdir, open, rename, rm, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { db, envKey32, error, json, openWithEnvKey, sealWithEnvKey, storage } from '../server/platform';
@@ -972,6 +972,30 @@ registreerHerversleutelaar('app.cloud_sftp_koppelingen', async (lade, dek) => {
     throw err;
   }
 });
+
+/**
+ * Обчислює сліпі пошукові відбитки HMAC-SHA256 у межах (userId, ruimte) без збереження відкритих реквізитів у стовпцях індексу.
+ */
+export async function maakBlindeZoekTokens(lade: KluisLade, termen: readonly string[]): Promise<string[]> {
+  const sleutel = envKey32('SLEUTELKLUIS_SLEUTEL_V1') ?? envKey32('RUIMTE_BINDING_SLEUTEL_V1');
+  if (!sleutel) return [];
+  const domeinSleutel = createHmac('sha256', sleutel)
+    .update(`cloud-blind-v1|${lade.userId}|${lade.ruimte}`, 'utf8')
+    .digest();
+  const uniek = new Set<string>();
+  for (const rauw of termen) {
+    const schoon = String(rauw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (schoon.length < 2) continue;
+    uniek.add(createHmac('sha256', domeinSleutel).update(schoon, 'utf8').digest('hex').slice(0, 32));
+    for (const deel of schoon.split(/[\s,.;:/\\|()[\]{}<>+"'-]+/)) {
+      if (deel.length >= 3) {
+        uniek.add(createHmac('sha256', domeinSleutel).update(deel, 'utf8').digest('hex').slice(0, 32));
+      }
+    }
+    if (uniek.size >= 64) break;
+  }
+  return [...uniek];
+}
 
 // Тримаємо посилання на error у модулі для сумісності експортів маршрутизатора
 export const cloudVersleutelingFout = (code: string, status = 400): RouterResponse => error(code, status);

@@ -362,6 +362,7 @@ async function prullenbakOpruimenUitMeta(lade: Lade): Promise<void> {
 // opslag kunnen elkaar niet raken.
 type UploadSessie = {
   userId: string; ruimte: Lade['ruimte']; naam: string; mime: string; bytes: number; mapId: string | null;
+  vervangId?: string | null;
   origineleMime?: string; veiligheidStatus?: CloudVeiligheidStatus; veiligheidCodes?: string[];
   stukken: Set<number>; laatst: number; slot: Promise<void>;
 };
@@ -462,6 +463,7 @@ function sessieBewaar(id: string, s: UploadSessie): Promise<void> {
     const tmp = join(sessieDir(id), `.json-${randomBytes(6).toString('hex')}`);
     const data = {
       userId: s.userId, ruimte: s.ruimte, naam: s.naam, mime: s.mime, bytes: s.bytes, mapId: s.mapId,
+      vervangId: s.vervangId || null,
       origineleMime: s.origineleMime || s.mime,
       veiligheidStatus: s.veiligheidStatus || 'veilig',
       veiligheidCodes: s.veiligheidCodes || [],
@@ -482,6 +484,7 @@ async function sessieLees(id: string): Promise<UploadSessie | null> {
     const s: UploadSessie = {
       userId: str(rauw.userId), ruimte: rauw.ruimte === 'technisch' ? 'technisch' : 'prive', naam: schoneNaam(rauw.naam) || 'bestand',
       mime: veiligeMime(rauw.mime), bytes, mapId: idOfNull(rauw.mapId),
+      vervangId: idOfNull(rauw.vervangId),
       origineleMime: str(rauw.origineleMime) || veiligeMime(rauw.mime),
       veiligheidStatus: vs === 'geneutraliseerd' || vs === 'waarschuwing' ? vs : 'veilig',
       veiligheidCodes: Array.isArray(rauw.veiligheidCodes) ? rauw.veiligheidCodes.map(String) : [],
@@ -957,8 +960,34 @@ async function werkBestandMetaEnVersieBij(
   }
 }
 
+export type NaCloudUploadHook = (gebeurtenis: {
+  lade: Lade;
+  bestandId: string;
+  naam: string;
+  bron: string;
+  isNieuw: boolean;
+}) => Promise<void>;
+
+const naCloudUploadHooks: NaCloudUploadHook[] = [];
+
+export function registreerNaCloudUploadHook(fn: NaCloudUploadHook): void {
+  naCloudUploadHooks.push(fn);
+}
+
+async function voerNaCloudUploadHooksUit(gebeurtenis: {
+  lade: Lade;
+  bestandId: string;
+  naam: string;
+  bron: string;
+  isNieuw: boolean;
+}): Promise<void> {
+  for (const fn of naCloudUploadHooks) {
+    await fn(gebeurtenis).catch(() => undefined);
+  }
+}
+
 /** Schrijft een buffer (inclusief 0 bytes) atomisch en MRCF1-versleuteld naar de lade-opslag en werkt `cloud_items_v1` bij. */
-async function schrijfBestandBufferInLade(
+export async function schrijfBestandBufferInLade(
   lade: Lade,
   userId: string,
   naamRauw: string,
@@ -967,6 +996,7 @@ async function schrijfBestandBufferInLade(
   mapIdRauw: string | null,
   bestaandeLijst?: Array<MetId<ItemRecord>>,
   bron = 'upload',
+  vervangId: string | null = null,
 ): Promise<MetId<ItemRecord>> {
   const keuring = keurCloudBestandInvoer(naamRauw, mimeRauw, { strikteMime: false, kopBytes: inhoud.subarray(0, 512) });
   if (!keuring.ok) {
@@ -993,7 +1023,13 @@ async function schrijfBestandBufferInLade(
   if (!geschreven) throw new Error('CLOUD_OPSLAG_SCHRIJVEN_MISLUKT');
   const echt = createHash('sha256').update(inhoud).digest('hex');
   const items = bestaandeLijst ?? await eigenItems(lade);
-  const bestaand = items.find((r) => !str(r.verwijderdOp) && (r.kind ?? 'file') === 'file' && buitenNaam(r) === naam && (idOfNull(r.mapId) ?? null) === mapIdRauw);
+  const bestaand = vervangId
+    ? items.find((r) => !str(r.verwijderdOp) && (r.kind ?? 'file') === 'file' && r.id === vervangId)
+    : items.find((r) => !str(r.verwijderdOp) && (r.kind ?? 'file') === 'file' && buitenNaam(r) === naam && (idOfNull(r.mapId) ?? null) === mapIdRauw);
+  if (vervangId && !bestaand) {
+    await storage.delete([storagePath]).catch(() => undefined);
+    return fout('BESTAND_ONBEKEND');
+  }
   if (bestaand) {
     const versies: Versie[] = [...(Array.isArray(bestaand.versies) ? bestaand.versies : [])];
     const vorige = str(bestaand.storagePath)
@@ -1004,18 +1040,21 @@ async function schrijfBestandBufferInLade(
       const afgevallen = versies.shift();
       if (afgevallen && padInLade(afgevallen.pad, lade)) await storage.delete([afgevallen.pad]).catch(() => undefined);
     }
+    const doelMap = vervangId && mapIdRauw === null ? (idOfNull(bestaand.mapId) ?? null) : mapIdRauw;
+    const nieuweTitel = vervangId ? (schoneNaam(naamRauw) || buitenNaam(bestaand)) : naam;
     const record: ItemRecord = {
-      ...zonderId(bestaand), storagePath, sizeBytes: inhoud.length, mimeType: mime, origineleMime, sha256: echt, versies,
-      mapId: mapIdRauw, updatedAt: nu, bron: str(bestaand.bron) || bron, fdekOmslag, versleuteld: true, veiligheidStatus, veiligheidCodes,
+      ...zonderId(bestaand), title: nieuweTitel, storagePath, sizeBytes: inhoud.length, mimeType: mime, origineleMime, sha256: echt, versies,
+      mapId: doelMap, updatedAt: nu, bron: str(bestaand.bron) || bron, fdekOmslag, versleuteld: true, veiligheidStatus, veiligheidCodes,
     };
     const [gelukt] = await db.update(ITEMS, [{ id: bestaand.id, record: record as Record<string, unknown> }]);
     if (!gelukt) { await storage.delete([storagePath]).catch(() => undefined); throw new Error('CLOUD_BIJWERKEN_MISLUKT'); }
     await werkBestandMetaEnVersieBij(lade, bestaand.id, fdekOmslag, origineleMime, veiligheidStatus, veiligheidCodes, vorige);
     if (veiligheidStatus === 'geneutraliseerd') {
-      void noteerCloudGebeurtenis(lade, { actie: 'owner.cloud.beveiliging.geneutraliseerd', categorie: 'beveiliging', doelSoort: 'bestand', doelId: bestaand.id, doelNaam: naam, details: { codes: veiligheidCodes } });
+      void noteerCloudGebeurtenis(lade, { actie: 'owner.cloud.beveiliging.geneutraliseerd', categorie: 'beveiliging', doelSoort: 'bestand', doelId: bestaand.id, doelNaam: nieuweTitel, details: { codes: veiligheidCodes } });
     }
     const uitRecord = { ...record, id: bestaand.id };
     await meldCloudVoorZoekIndex(lade, [uitRecord as Record<string, unknown> & { id: string }]);
+    await voerNaCloudUploadHooksUit({ lade, bestandId: bestaand.id, naam: nieuweTitel, bron, isNieuw: false });
     return uitRecord;
   }
   const record: ItemRecord = {
@@ -1032,8 +1071,97 @@ async function schrijfBestandBufferInLade(
   }
   const uitRecord = { ...record, id: nieuwId };
   await meldCloudVoorZoekIndex(lade, [uitRecord as Record<string, unknown> & { id: string }]);
+  await voerNaCloudUploadHooksUit({ lade, bestandId: nieuwId, naam, bron, isNieuw: true });
   return uitRecord;
 }
+
+/** Атомарне застосування підтвердженої організації або реквізитів до файла в межах простору користувача. */
+export async function pasCloudBestandOrganisatieToe(
+  lade: Lade,
+  bestandId: string,
+  wijz: {
+    naam?: string;
+    mapId?: string | null;
+    categorieId?: string | null;
+    zaakId?: string | null;
+    tagsToevoegen?: string[];
+    belangrijkheid?: 'dringend' | 'belangrijk' | 'aandacht' | 'gewoon';
+    belangRedenen?: Array<Record<string, unknown>>;
+    actieNodig?: boolean;
+    documentDatum?: string | null;
+    vervaldatum?: string | null;
+    bedragCenten?: number | null;
+    valuta?: string;
+    gearchiveerd?: boolean;
+  },
+): Promise<CloudBestand | null> {
+  const r = await eenItem(lade, bestandId);
+  if (!r || str(r.verwijderdOp)) return null;
+  const nu = Date.now();
+  let volgendeRecord: ItemRecord = { ...zonderId(r), updatedAt: nu };
+  let recordGewijzigd = false;
+
+  if (wijz.naam !== undefined) {
+    const schoon = schoneNaam(wijz.naam);
+    if (!schoon) fout('NAAM_ONGELDIG');
+    volgendeRecord = { ...volgendeRecord, title: schoon };
+    recordGewijzigd = true;
+  }
+  if (wijz.mapId !== undefined) {
+    const doelMap = idOfNull(wijz.mapId);
+    if (doelMap) {
+      const mappen = await eigenMappen(lade);
+      if (!mappen.some((m) => m.id === doelMap)) fout('MAP_ONBEKEND');
+    }
+    volgendeRecord = { ...volgendeRecord, mapId: doelMap };
+    recordGewijzigd = true;
+  }
+  if (Array.isArray(wijz.tagsToevoegen) && wijz.tagsToevoegen.length > 0) {
+    const huidig = Array.isArray(r.tags) ? r.tags.map((t) => schoneTag(t)).filter(Boolean) : [];
+    const extra = wijz.tagsToevoegen.map((t) => schoneTag(t)).filter(Boolean);
+    const samen = [...new Set([...huidig, ...extra])].slice(0, LIMIET.tagsMax);
+    volgendeRecord = { ...volgendeRecord, tags: samen };
+    recordGewijzigd = true;
+  }
+  if (wijz.zaakId !== undefined) {
+    volgendeRecord = { ...volgendeRecord, workspaceId: wijz.zaakId || '' };
+    recordGewijzigd = true;
+  }
+
+  if (recordGewijzigd) {
+    await db.update(ITEMS, [{ id: r.id, record: volgendeRecord as Record<string, unknown> }]);
+    await meldCloudVoorZoekIndex(lade, [{ ...volgendeRecord, id: r.id } as Record<string, unknown> & { id: string }]);
+  }
+
+  const sets: string[] = ['bijgewerkt_op = now()'];
+  const params: unknown[] = [lade.userId, lade.ruimte, r.id];
+  const push = (v: unknown) => {
+    params.push(v);
+    return `$${params.length}`;
+  };
+  if (wijz.categorieId !== undefined) sets.push(`categorie_id = ${push(wijz.categorieId || null)}`);
+  if (wijz.zaakId !== undefined) sets.push(`zaak_id = ${wijz.zaakId ? `${push(wijz.zaakId)}::uuid` : 'NULL'}`);
+  if (wijz.belangrijkheid !== undefined) sets.push(`belangrijkheid = ${push(wijz.belangrijkheid)}`);
+  if (wijz.belangRedenen !== undefined) sets.push(`belang_redenen = ${push(JSON.stringify(wijz.belangRedenen))}::jsonb`);
+  if (wijz.actieNodig !== undefined) sets.push(`actie_nodig = ${push(Boolean(wijz.actieNodig))}`);
+  if (wijz.documentDatum !== undefined) sets.push(`document_datum = ${wijz.documentDatum ? `${push(wijz.documentDatum)}::date` : 'NULL'}`);
+  if (wijz.vervaldatum !== undefined) sets.push(`vervaldatum = ${wijz.vervaldatum ? `${push(wijz.vervaldatum)}::date` : 'NULL'}`);
+  if (wijz.bedragCenten !== undefined) sets.push(`bedrag_centen = ${wijz.bedragCenten !== null ? push(Math.trunc(wijz.bedragCenten)) : 'NULL'}`);
+  if (wijz.valuta !== undefined) sets.push(`valuta = ${push(str(wijz.valuta).slice(0, 8))}`);
+  if (wijz.gearchiveerd !== undefined) sets.push(`gearchiveerd_op = ${wijz.gearchiveerd ? 'now()' : 'NULL'}`);
+
+  if (sets.length > 1) {
+    await cloudSql(
+      lade,
+      `UPDATE app.cloud_bestanden_meta SET ${sets.join(', ')} WHERE user_id = $1 AND ruimte = $2 AND id = $3`,
+      params,
+    );
+  }
+
+  const metaRij = await leesEnkelMetaRij(lade, r.id);
+  return naarBuiten({ ...volgendeRecord, id: r.id }, metaRij);
+}
+
 
 /** Poort voor `backend/bestanden-delen.ts`: leest de niet-verwijderde bestanden en mappen van één lade. */
 export async function leesLadeInventarisVoorDelen(lade: Lade, alsSysteemLezen = false): Promise<{ bestanden: CloudBestand[]; mappen: CloudMap[] }> {
@@ -1731,6 +1859,11 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
       if (!Number.isInteger(bytes) || bytes < 1 || bytes > LIMIET.uploadMaxBytes) fout('TE_GROOT');
       const mapId = idOfNull(d.mapId);
       if (mapId) { const mappen = await eigenMappen(lade); if (!mappen.some((m) => m.id === mapId)) fout('MAP_ONBEKEND'); }
+      const vervangId = idOfNull(d.vervangId);
+      if (vervangId) {
+        const teVervangen = await eenItem(lade, vervangId);
+        if (!teVervangen || str(teVervangen.verwijderdOp)) fout('BESTAND_ONBEKEND');
+      }
       // SEC-002 (wolk-04): quota per mens (alleen als de eigenaar van de server haar instelt).
       const quotaStand = await eigenQuotaStand(auth.user.id, auth.user.role);
       const quota = quotaOordeel(quotaStand, auth.user.id, bytes);
@@ -1751,7 +1884,7 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
       // aanv-ronde1-09: EERST in het geheugen, dan pas de map — het opruimen van een parallel verzoek laat een geregistreerde
       // sessie staan. Mislukt het aanmaken op schijf, dan verdwijnt ook de registratie.
       const s: UploadSessie = {
-        userId: auth.user.id, ruimte: lade.ruimte, naam, mime, bytes, mapId,
+        userId: auth.user.id, ruimte: lade.ruimte, naam, mime, bytes, mapId, vervangId,
         origineleMime, veiligheidStatus, veiligheidCodes,
         stukken: new Set(), laatst: Date.now(), slot: Promise.resolve(),
       };
@@ -1910,8 +2043,15 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
       // Stromende MRCF1-blokversleuteling vanaf schijf: ruwe klare bytes verdwijnen na het verzegelen, nooit heel in RAM.
       const { ok: geschreven, fdekOmslag } = await schrijfVersleuteldVanPadNaarOpslag(lade, inhoudPad(id), storagePath, auth.user.id);
       if (!geschreven) throw new Error('CLOUD_OPSLAG_SCHRIJVEN_MISLUKT');
-      // Zelfde naam in dezelfde map (en niet in de prullenbak) = VERVANGEN: de vorige inhoud blijft als versie.
-      const bestaand = items.find((r) => !str(r.verwijderdOp) && (r.kind ?? 'file') === 'file' && buitenNaam(r) === s.naam && (idOfNull(r.mapId) ?? null) === mapId);
+      // Zelfde naam in dezelfde map (en niet in de prullenbak), of expliciet vervangId = VERVANGEN: de vorige inhoud blijft als versie.
+      const bestaand = s.vervangId
+        ? items.find((r) => !str(r.verwijderdOp) && (r.kind ?? 'file') === 'file' && r.id === s.vervangId)
+        : items.find((r) => !str(r.verwijderdOp) && (r.kind ?? 'file') === 'file' && buitenNaam(r) === s.naam && (idOfNull(r.mapId) ?? null) === mapId);
+      if (s.vervangId && !bestaand) {
+        await storage.delete([storagePath]).catch(() => undefined);
+        await sessieWeg(id);
+        return fout('BESTAND_ONBEKEND');
+      }
       let uit: MetId<ItemRecord>;
       if (bestaand) {
         const versies: Versie[] = [...(Array.isArray(bestaand.versies) ? bestaand.versies : [])];
@@ -1920,9 +2060,10 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
           : undefined;
         if (str(bestaand.storagePath)) versies.push({ pad: str(bestaand.storagePath), bytes: num(bestaand.sizeBytes), sha256: str(bestaand.sha256), op: iso(num(bestaand.updatedAt) || num(bestaand.createdAt)) });
         while (versies.length > LIMIET.versiesMax) { const afgevallen = versies.shift(); if (afgevallen && padInLade(afgevallen.pad, lade)) await storage.delete([afgevallen.pad]).catch(() => undefined); }
+        const doelMap = s.vervangId && mapId === null ? (idOfNull(bestaand.mapId) ?? null) : mapId;
         const record: ItemRecord = {
-          ...zonderId(bestaand), storagePath, sizeBytes: s.bytes, mimeType: s.mime, origineleMime: finaalOrigineleMime,
-          sha256: echt, versies, mapId, updatedAt: nu, bron: str(bestaand.bron) || 'upload',
+          ...zonderId(bestaand), title: s.naam, originalName: s.naam, storagePath, sizeBytes: s.bytes, mimeType: s.mime, origineleMime: finaalOrigineleMime,
+          sha256: echt, versies, mapId: doelMap, updatedAt: nu, bron: str(bestaand.bron) || 'upload',
           fdekOmslag, versleuteld: true, veiligheidStatus: finaalVeiligheidStatus, veiligheidCodes: finaalVeiligheidCodes,
         };
         const [gelukt] = await db.update(ITEMS, [{ id: bestaand.id, record: record as Record<string, unknown> }]);
@@ -1949,7 +2090,9 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
       }
       await sessieWeg(id);
       await meldCloudVoorZoekIndex(lade, [uit as Record<string, unknown> & { id: string }]);
-      return json({ bestand: naarBuiten(uit) });
+      await voerNaCloudUploadHooksUit({ lade, bestandId: uit.id, naam: s.naam, bron: 'upload', isNieuw: !bestaand });
+      const metaRij = await leesEnkelMetaRij(lade, uit.id);
+      return json({ bestand: naarBuiten(uit, metaRij) });
     }
     if (actie === 'afbreken') {
       const { id } = await eigenSessie(d.id, auth.user.id, lade);

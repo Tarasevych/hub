@@ -54,7 +54,10 @@ import { mcpConsoleRoutes } from './mcp-console';
 import { notitiesRoutes } from './notities-vnext'; /* notities vNext (0127), zelfde poort als het bord */
 import { huisRoutes } from './huis-vnext'; /* huis vNext (0128): Huis Core, Home Assistant-adapter, step-up voor kritieke opdrachten */
 import { fotoDienstRoutes } from './foto-dienst'; /* UI-002: fotodienst (vlag foto-dienst, 0153) */
-import { cloudVnextBestandenRoutes } from './cloud-vnext-bestanden'; /* cloud vNext (0129): mappen, labels, prullenbak, versies, upload in stukken */
+import { cloudVnextBestandenRoutes, registreerNaCloudUploadHook } from './cloud-vnext-bestanden'; /* cloud vNext (0129): mappen, labels, prullenbak, versies, upload in stukken */
+import { analyseerCloudBestand, cloudHerkenningRoutes } from './cloud-herkenning'; /* CLOUD-002 (0349): розумне розпізнавання UA/BE, категорії та важливість */
+import { cloudZakenRoutes } from './cloud-zaken'; /* CLOUD-002 (0349): серверна підсистема Справ (Zaken / Dossiers) */
+import { cloudSql } from './cloud-opslag-versleuteling';
 import { bestandenDelenEigenaarRoutes, bestandenDelenPubliekeRoutes } from './bestanden-delen'; /* CLOUD-001 (0210): gedeelde koppelingen voor mappen, bestanden, archieven en bestandsdelen */
 import { cloudVnextIntegratiesRoutes } from './cloud-vnext-integraties';
 import { verbindingenBeheerRoutes } from './verbindingen-beheer';
@@ -769,10 +772,39 @@ const aanmeldWegDeps:AanmeldWegDeps={start:(rc,o,m)=>aanmeldTxStart(rc,o,m) as n
 const telegramSessiesIntrekken=(userId:string,ids:string[])=>sessiesIntrekkenMetGrants(userId,ids,telegramSessieIntrekken).then(async(u)=>{if(u.aantal)await ownerAudit(userId,'telegram.sessies.ingetrokken','success',{aantal:u.aantal,grants:u.grants,sessies:u.sessies,tabs:u.tabs});return u.aantal});
 const klantVlag = async (u: { id: string }) => (await flagsBerekenen(u as never, ['klantrelatiebeheer-v1']))[0]?.value === true;
 const bijlageWeergaveVlag = async (u: { id: string }) => (await flagsBerekenen(u as never, ['bijlage-weergave-gedeeld-v1']))[0]?.value === true;
+registreerNaCloudUploadHook(async ({ lade, bestandId, naam, bron, isNieuw }) => {
+  if (isNieuw && bron === 'upload') {
+    await cloudSql(
+      lade,
+      `INSERT INTO app.cloud_inkomend (user_id, ruimte, bestand_id, bron_kanaal, titel)
+       SELECT $1, $2, $3, 'upload', $4
+       WHERE NOT EXISTS (
+         SELECT 1 FROM app.cloud_inkomend WHERE user_id = $1 AND ruimte = $2 AND bestand_id = $3
+       )`,
+      [lade.userId, lade.ruimte, bestandId, String(naam || 'Файл').slice(0, 240)],
+    ).catch(() => undefined);
+  }
+  const slimAan = (await flagsBerekenen({ id: lade.userId } as never, ['cloud-slimme-ruimte-v1']))[0]?.value === true;
+  if (slimAan) {
+    const herk = await analyseerCloudBestand(lade, bestandId).catch(() => null);
+    if (herk) {
+      await cloudSql(
+        lade,
+        `UPDATE app.cloud_inkomend
+            SET voorstel_categorie_id = COALESCE($4, voorstel_categorie_id),
+                belangrijkheid = $5,
+                belang_redenen = $6::jsonb,
+                bijgewerkt_op = now()
+          WHERE user_id = $1 AND ruimte = $2 AND bestand_id = $3`,
+        [lade.userId, lade.ruimte, bestandId, herk.categorieId, herk.belangrijkheid, JSON.stringify(herk.belangRedenen || [])],
+      ).catch(() => undefined);
+    }
+  }
+});
 export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte({ /* SEC-002: na een geslaagde aanmelding de eigen apparaatcookie meegeven (backend/apparaat-cookie.ts) */
   ...juridischeRoutes,
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
-  // Прозорість випуску: будь-хто (агент чи людина) бачить, яка версія/коміт зараз на живому сайті.
+  // Прозорість випуску: будь-хто (агент чи людина) бачить, яка версія та фіксація змін зараз на живому сайті.
   'GET /api/version': [async () => json(releaseInfo())],
   ...mcpConsoleRoutes(ownerRequireSession as never, { stepUp: stapOpVereist as never }),
   ...notitiesRoutes(ownerRequireSession as never),
@@ -780,6 +812,8 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...(ladePoort('cloud', ownerRequireSession as never, {
     /* SEC-002 (wolk-05): de vlag cloud-vnext sluit ook de SERVERroutes, niet alleen de interface */
     ...cloudVnextBestandenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudHerkenningRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudZakenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...bestandenDelenEigenaarRoutes(ownerRequireSession as never, {
       vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true,
       meldOntvanger: (id, email, titel, bericht, pad) => notify(id, email, 'workspace_share', titel, bericht, pad),
