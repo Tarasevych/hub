@@ -1,6 +1,6 @@
-// Повний набір живих одиничних та інтеграційних випробувань етапу M1 (CLOUD-002, міграція 0349):
+// Повний набір живих одиничних та інтеграційних випробувань етапу M1 (CLOUD-002, міграція 0351):
 //   1. спільні двомовні моделі, каталог 7 предметних груп зовнішніх служб (59 служб), прапорець VLAG-001 та матриця форматів (EPUB, RAW, CAD, SVG);
-//   2. ідемпотентна міграція 0349_slimme_opslag_zaken_ai.sql: усі 16 таблиць із примусовим захистом рядків (ENABLE + FORCE RLS) за (user_id, ruimte)
+//   2. ідемпотентна міграція 0351_slimme_opslag_zaken_ai.sql: усі 16 таблиць із примусовим захистом рядків (ENABLE + FORCE RLS) за (user_id, ruimte)
 //      для ролі mijnruimte_app (без app.user_id → 0 рядків / 42501, чужий user_id → 0 рядків, чужий простір → 0 рядків) + тригер синхронізації з app.records;
 //   3. прозоре потокове поблокове шифрування файлів MRCF1 (AES-256-GCM під FDEK/DEK, кадри по 1 МіБ, 0 відкритих байтів на диску, позиційне читання O(1),
 //      виявлення підміни шифротексту, чесний 423 SLEUTELKLUIS_GESLOTEN при зачиненому сховищі ключів, публічне посилання при зачиненому сейфі та перешифрування);
@@ -245,13 +245,13 @@ export async function main(): Promise<number> {
     );
 
     check(
-      'реєстр Sleutelkluis: хмарне сховище та таблиці 0349 мають stand = dek і зареєстровані перешифровувачі',
+      'реєстр Sleutelkluis: хмарне сховище та таблиці 0351 мають stand = dek і зареєстровані перешифровувачі',
       SLEUTELKLUIS_REGISTER.some((r) => r.tabel === 'cloud_items_v1 / app.storage' && r.stand === 'dek')
         && sk.registerZonderHerversleutelaar().length === 0,
       sk.registerZonderHerversleutelaar().join(', '),
     );
 
-    // ============================================================================================ 2. Міграція 0349 та примусовий RLS на всіх 16 таблицях
+    // ============================================================================================ 2. Міграція 0351 та примусовий RLS на всіх 16 таблицях
     await migPool.query(`
       DO $$
       BEGIN
@@ -264,16 +264,16 @@ export async function main(): Promise<number> {
       END
       $$;
     `);
-    const sql0349 = readFileSync('migrations/0349_slimme_opslag_zaken_ai.sql', 'utf8');
+    const sql0351 = readFileSync('migrations/0351_slimme_opslag_zaken_ai.sql', 'utf8');
     const sqlRechten = readFileSync('migrations/rechten.sql', 'utf8');
-    await migPool.query(sql0349);
-    await migPool.query(sql0349); // Ідемпотентний повторний запуск поверх застосованої міграції
+    await migPool.query(sql0351);
+    await migPool.query(sql0351); // Ідемпотентний повторний запуск поверх застосованої міграції
     await migPool.query(sqlRechten);
 
-    const rechtenVlaggen = sqlRechtenVlaggen('0349_slimme_opslag_zaken_ai.sql', sql0349);
-    const risicoTreffers = SQL_RISICO.filter(([re]) => re.test(sql0349)).map(([, uk]) => uk);
+    const rechtenVlaggen = sqlRechtenVlaggen('0351_slimme_opslag_zaken_ai.sql', sql0351);
+    const risicoTreffers = SQL_RISICO.filter(([re]) => re.test(sql0351)).map(([, uk]) => uk);
     check(
-      'міграція 0349: 0 зауважень у sqlRechtenVlaggen та SQL_RISICO (безпечні індекси й явні права)',
+      'міграція 0351: 0 зауважень у sqlRechtenVlaggen та SQL_RISICO (безпечні індекси й явні права)',
       rechtenVlaggen.length === 0 && risicoTreffers.length === 0,
       [...rechtenVlaggen, ...risicoTreffers].join('; '),
     );

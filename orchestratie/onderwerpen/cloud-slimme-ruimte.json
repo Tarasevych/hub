@@ -37,7 +37,7 @@
   "paden": [
     "migrations/0210_cloud_vnext.sql",
     "migrations/0317_cloud_bruggen_vlag.sql",
-    "migrations/0349_slimme_opslag_zaken_ai.sql",
+    "migrations/0351_slimme_opslag_zaken_ai.sql",
     "shared/cloud-vnext-model.ts",
     "shared/cloud-slimme-model.ts",
     "shared/cloud-externe-catalogus.ts",
@@ -72,7 +72,7 @@
       "agent": "antigravity",
       "model": "Gemini 3.1 Pro (high)",
       "datum": "2026-12-02",
-      "uk": "Проведено повний аудит чинного Cloud (65 позицій у 12-колонковому реєстрі), укладено 5-етапний архітектурний план M1–M5 та повністю реалізовано фундамент M1 і приймальний контур E2E-A: міграція 0349_slimme_opslag_zaken_ai.sql (16 таблиць із примусовим RLS та прапорцем cloud-slimme-ruimte-v1), спільні контракти shared/cloud-slimme-model.ts і реєстр 59 зовнішніх служб у 7 групах shared/cloud-externe-catalogus.ts, поблокове потокове шифрування файлів MRCF1 ключем простору Sleutelkluis, охоронний периметр перевірки сигнатур/архівів/чутливості, серверний журнал подій, прибирання вмісту кошика з пошуку, мовне очищення понад 40 серверних модулів та 192 приймальні випробування Рівнів 1–2 поверх scripts/cloud-002-aanvaarding.mjs. Наступні етапи M2–M5 виконуються з обов'язковим проміжним збереженням кожного кроку на GitHub."
+      "uk": "Проведено повний аудит чинного Cloud (65 позицій у 12-колонковому реєстрі), укладено 5-етапний архітектурний план M1–M5 та повністю реалізовано фундамент M1 і приймальний контур E2E-A: міграція 0351_slimme_opslag_zaken_ai.sql (16 таблиць із примусовим RLS та прапорцем cloud-slimme-ruimte-v1), спільні контракти shared/cloud-slimme-model.ts і реєстр 59 зовнішніх служб у 7 групах shared/cloud-externe-catalogus.ts, поблокове потокове шифрування файлів MRCF1 ключем простору Sleutelkluis, охоронний периметр перевірки сигнатур/архівів/чутливості, серверний журнал подій, прибирання вмісту кошика з пошуку, мовне очищення понад 40 серверних модулів та 192 приймальні випробування Рівнів 1–2 поверх scripts/cloud-002-aanvaarding.mjs. Наступні етапи M2–M5 виконуються з обов'язковим проміжним збереженням кожного кроку на GitHub."
     }
   ],
   "mogelijkheden": [

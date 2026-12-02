@@ -4,7 +4,7 @@
 
 - **Dienstadres**: `https://cloud.tarasevych.com/`
 - **Werktak**: `feature/cloud-002-20261201-195600`
-- **Basisvastlegging (actieve server `20261201-184603`)**: `3ff864c4d1f13228e1174e6c2adb3de201b3f653`
+- **Basisvastlegging (actieve server `20261202-142540`)**: `08229f03954266a3d48dc226749d8cea0cd7d43a` (oorspronkelijk gestart op `3ff864c4d1f13228e1174e6c2adb3de201b3f653`)
 - **Taak-ID**: `CLOUD-002` (uitvoering van opdracht `CLOUD-001`; historische code `CLOUD-001` is bezet door de uitgave van 12.11.2026)
 
 ---
@@ -16,7 +16,7 @@
 
 ### 1.2. Vier opbouwlagen
 1. **Gedeelde contracten (`shared/`)** — zuivere TypeScript-modellen zonder Node.js-afhankelijkheden (`klant-servergrens-controle.mjs`): 11 hoofdonderdelen, 8 snelle filters, 8 weergavemodi, 8+ instelbare categorieën, 4 urgentieniveaus, modellen voor herkenning, Zaken, Postvak In, bewerken en opmerkingen, Contextuele AI, Slimme automatiseringen, Delen, een catalogus van 59 externe diensten in 7 groepen en functievlag `CLOUD_SLIMME_RUIMTE_VLAG = 'cloud-slimme-ruimte-v1'` (`VLAG-001`).
-2. **Opslag, cryptografie en database (`migrations/0349_slimme_opslag_zaken_ai.sql` + `backend/cloud-opslag-versleuteling.ts`)** — 16 relationele tabellen in schema `app` met `(user_id, ruimte)` onder afgedwongen `ENABLE + FORCE ROW LEVEL SECURITY`, rechten in `migrations/rechten.sql`, volledige registratie in `LadeUitvoerder` en `shared/account-wissen.ts`, en blokgewijze stroomversleuteling `MRCF1` (`AES-256-GCM` in blokken van `1 MiB` onder een bestandssleutel `FDEK` verpakt met de persoonlijke ruimtesleutel `Sleutelkluis`, bereiklezen in `O(1)` geheugen en een eerlijke `423 SLEUTELKLUIS_GESLOTEN`-respons bij een gesloten kluis).
+2. **Opslag, cryptografie en database (`migrations/0351_slimme_opslag_zaken_ai.sql` + `backend/cloud-opslag-versleuteling.ts`)** — 16 relationele tabellen in schema `app` met `(user_id, ruimte)` onder afgedwongen `ENABLE + FORCE ROW LEVEL SECURITY`, rechten in `migrations/rechten.sql`, volledige registratie in `LadeUitvoerder` en `shared/account-wissen.ts`, en blokgewijze stroomversleuteling `MRCF1` (`AES-256-GCM` in blokken van `1 MiB` onder een bestandssleutel `FDEK` verpakt met de persoonlijke ruimtesleutel `Sleutelkluis`, bereiklezen in `O(1)` geheugen en een eerlijke `423 SLEUTELKLUIS_GESLOTEN`-respons bij een gesloten kluis).
 3. **Slimme serverdiensten en ecosysteembruggen (`backend/cloud-*.ts`)** — eigenaarsroutes onder `POST /api/owner/cloud/vnext/*` binnen `ladePoort('cloud', ownerRequireSession, ...)` met controle van `rejectForeignOwnerUserId`, rechten `'cloud.read' | 'cloud.write'` en registratie in `app.cloud_gebeurtenissen` en `shared/beheer-journaal.ts` zonder categorie `'overig'` (`MELDINGEN-REGISTER-001`).
 4. **Clientlaag (`src/cloud-vnext/`, `src/merk/`, `src/MailExternOpslaanDialoog.tsx`)** — volledig binnen het geldende inhoudsbeveiligingsbeleid (`CSP`), zonder wijziging aan `service-worker.js`, zonder `!important`, zonder nieuwe `position: fixed`, zonder harde `#hex`-kleuren (uitsluitend ontwerpvariabelen uit `src/ontwerp/tokens.css`), zonder `innerHTML` en zonder `window.confirm`/`prompt`.
 
