@@ -309,7 +309,7 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: ['Усі дії ті самі (завантажити, зберегти, друк, редагувати, переклад); змінюється лише вигляд. Вимкнено — старий перегляд без змін.', 'Alle acties blijven (downloaden, opslaan, afdrukken, bewerken, vertalen); alleen het uiterlijk verandert. Uit = de oude viewer, ongewijzigd.'],
   },
   'accountmenu-v2': {
-    naam: ['Охайніше меню акаунта', 'Verfijnd accountmenu'],
+    naam: ['Охайніше меню облікового запису', 'Verfijnd accountmenu'],
     wat: ['Велике фото й імʼя лишаються, кнопки компактні й згруповані, пояснення сховані під ⓘ, справжні прапорці мов, перемикач «Звичайний / Технічний» унизу меню.', 'Grote foto en naam blijven, knoppen compact en gegroepeerd, uitleg achter ⓘ, echte taalvlaggen, wissel «Gewone / Technische» onderaan het menu.'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий вигляд.', 'Zet eerst alleen voor uzelf aan om de nieuwe weergave te proberen.'],
     gevolg: ['Усі дії ті самі; змінюється лише вигляд. Вимкнено — старе меню без змін.', 'Alle acties blijven; alleen het uiterlijk verandert. Uit = het oude menu, ongewijzigd.'],
@@ -327,10 +327,10 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: ['Усі 160 карток лишаються, нічого не підключається й не відключається само. Вимкнено — старий каталог без змін.', 'Alle 160 kaarten blijven; niets wordt vanzelf gekoppeld of losgekoppeld. Uit = de oude catalogus, ongewijzigd.'],
   },
   'verbindingen-centrum-v2': {
-    naam: ['Новий центр підключень («Акаунти»)', 'Nieuw verbindingencentrum («Accounts»)'],
-    wat: ['Сторінка «Акаунти» у Хмарному сховищі: короткий стан, мої підключення, каталог сервісів, синхронізація та історія, по одному «?» на блок.', 'De pagina «Accounts» in de cloud: korte status, mijn verbindingen, catalogus, synchronisatie en geschiedenis, één «?» per blok.'],
+    naam: ['Новий центр підключень («Облікові записи»)', 'Nieuw verbindingencentrum («Accounts»)'],
+    wat: ['Сторінка «Облікові записи» у Хмарному сховищі: короткий стан, мої підключення, каталог сервісів, синхронізація та історія, по одному «?» на блок.', 'De pagina «Accounts» in de cloud: korte status, mijn verbindingen, catalogus, synchronisatie en geschiedenis, één «?» per blok.'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати нову сторінку.', 'Zet eerst alleen voor uzelf aan om de nieuwe pagina te proberen.'],
-    gevolg: ['Підключення ті самі, нічого не видаляється й не відключається. Вимкнено — стара сторінка «Акаунти».', 'Dezelfde verbindingen; niets wordt gewist of losgekoppeld. Uit = de oude pagina «Accounts».'],
+    gevolg: ['Підключення ті самі, нічого не видаляється й не відключається. Вимкнено — стара сторінка «Облікові записи».', 'Dezelfde verbindingen; niets wordt gewist of losgekoppeld. Uit = de oude pagina «Accounts».'],
   },
   'uitrol-weergave-v2': {
     naam: ['Новий вигляд «Оновлення»', 'Nieuwe weergave «Updates»'],
@@ -364,7 +364,7 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
   },
   'meldingen-v2': {
     naam: ['Новий центр сповіщень', 'Nieuw meldingencentrum'],
-    wat: ['Компактний список: повтори зливаються в один рядок, окремий лічильник «потребує уваги», правила для кожного сервісу й акаунта, «Не турбувати».', 'Compacte lijst: herhalingen worden één regel, aparte teller «vraagt aandacht», regels per dienst en account, «Niet storen».'],
+    wat: ['Компактний список: повтори зливаються в один рядок, окремий лічильник «потребує уваги», правила для кожного сервісу й облікового запису, «Не турбувати».', 'Compacte lijst: herhalingen worden één regel, aparte teller «vraagt aandacht», regels per dienst en account, «Niet storen».'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий центр сповіщень.', 'Zet eerst alleen voor uzelf aan om het nieuwe meldingencentrum te proberen.'],
     gevolg: ['Сповіщення ті самі, нічого не видаляється. Важливі сповіщення безпеки не можна приглушити. Вимкнено — старий центр.', 'Dezelfde meldingen, niets wordt gewist. Belangrijke beveiligingsmeldingen kunnen niet gedempt worden. Uit = het oude centrum.'],
   },
@@ -387,7 +387,7 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: ['З’явиться лише кнопка; підписати сертифікат можна тільки з окремим дозволом. Прав не додає.', 'Alleen de knop verschijnt; ondertekenen kan alleen met een aparte toestemming. Geeft geen rechten.'],
   },
   'tech-ruimtes-v2': {
-    naam: ['Два простори одного акаунта (нова версія)', 'Twee ruimtes van één account (nieuwe versie)'],
+    naam: ['Два простори одного облікового запису (нова версія)', 'Twee ruimtes van één account (nieuwe versie)'],
     wat: ['Звичайний і технічний простір поруч: три терміни, пауза, перемикач угорі.', 'Gewone en technische ruimte naast elkaar: drie termijnen, pauze, schakelaar bovenaan.'],
     wanneer: ['Увімкніть, щоб працювати з новим перемикачем просторів.', 'Zet aan om met de nieuwe ruimteschakelaar te werken.'],
     gevolg: ['Змінюється лише вигляд і порядок входу в технічний простір. Прав не додає й не забирає.', 'Alleen het uiterlijk en de manier van binnengaan veranderen. Geeft of neemt geen rechten.'],
@@ -470,6 +470,36 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wat: ['Дозволяє вставити посилання на повідомлення в групі Telegram для автоматичного заповнення ідентифікатора групи й теми, надсилає пробний файл під час перевірки зв’язку та додає двомовне пояснення випуску.', 'Ontleedt een geplakte Telegram-berichtlink automatisch naar groeps- en topic-id, stuurt een proefbestand bij de verbindingstest en voegt tweetalige uitgave-uitleg toe.'],
     wanneer: ['Увімкніть для адміністратора оновлень під час налаштування захищеного архівування випусків у групу Telegram із темами.', 'Zet aan voor het inrichten van het versleutelde releasearchief in een Telegram-groep met onderwerpen.'],
     gevolg: ['Вимкнення ховає допоміжне поле розбору посилання на сторінці налаштувань без зміни збережених ключів, архівів чи приймача подій.', 'Uitschakelen verbergt het hulpveld voor linkontleding zonder bewaarde sleutels, archieven of de webhook te veranderen.'],
+  },
+  'melding-verbinding-bewijs-v1': {
+    naam: ['Докази та хронологія перерв зв’язку з сервером у центрі сповіщень', 'Bewijs en tijdlijn van verbindingsonderbrekingen in het meldingencentrum'],
+    wat: ['Зберігає кожну спробу під час перерви зв’язку зі службою або втрати мережі як постійний очищений доказ, не видаляє подію з історії після відновлення, синхронізує завершені інциденти в базу даних і дозволяє згорнути картку зв’язку в компактну смугу.', 'Bewaart elke poging tijdens een verbindingsonderbreking of netwerkuitval als geschoond bewijs, houdt het incident na herstel zichtbaar in de meldingsgeschiedenis, synchroniseert afgeronde incidenten naar de database en laat de kaart tot een compacte balk inklappen.'],
+    wanneer: ['Типово увімкнено для формування повної хронології доступності служб та зручної роботи на телефоні й комп’ютері.', 'Standaard ingeschakeld voor een volledige tijdlijn van dienstbeschikbaarheid en rustig gebruik op telefoon en computer.'],
+    gevolg: ['Вимкнення зупиняє запис нових хронологій спроб і повертає базовий вигляд повідомлення про зв’язок без видалення вже збережених історичних записів.', 'Uitschakelen stopt het vastleggen van nieuwe pogingstijdlijnen en toont de basisweergave zonder reeds opgeslagen incidenten te wissen.'],
+  },
+  'melding-kapsel-aflevering-v1': {
+    naam: ['Капсульний вигляд сповіщень та квитанції доставки й перегляду (✓ / ✓✓)', 'Capsuleweergave van meldingen en aflever- en leesbewijzen (✓ / ✓✓)'],
+    wat: ['Подає сповіщення у спокійних згорнутих капсулах без зайвих кнопок (до двох рядків лише для рішень власника), фіксує реальну доставку в панель однією галочкою (✓) та перегляд на екрані двома галочками (✓✓), змахуванням переносить в архів і дає адміністраторові звіт про доставку сповіщень.', 'Toont meldingen als rustige ingeklapte capsules zonder knoppenruis (hoogstens twee regels voor bevestigingen), legt echte paneelaflevering vast met één vinkje (✓) en schermweergave met twee vinkjes (✓✓), archiveert met vegen en biedt beheer een afleveroverzicht.'],
+    wanneer: ['Типово увімкнено для чистого візуального сприйняття сповіщень і прозорого контролю доставки (зокрема автоматично заархівованих за правилами фільтрів).', 'Standaard ingeschakeld voor een rustig meldingsbeeld en inzicht in aflevering en lezing (ook bij automatisch gearchiveerde meldingen).'],
+    gevolg: ['Вимкнення повертає розгорнутий картковий вигляд без видалення вже збережених у базі даних міток доставки й прочитання.', 'Uitschakelen herstelt de uitgeklapte kaartweergave zonder eerder opgeslagen aflever- en leestijdstippen te wissen.'],
+  },
+  'eigen-domeinen-v1': {
+    naam: ['Власні латинські та кириличні домени, мовні шляхи, пошта й постачальники DNS', 'Eigen Latijnse en cyrillische domeinen, taalpaden, e-mail en DNS-aanbieders'],
+    wat: ['Дозволяє прив’язувати власні латинські та кириличні домени користувачів з випуском сертифікатів за запитом після підтвердження DNS TXT, налаштовувати піддомени й мовні шляхи сторінок, входити через PKCE або прямий ключ доступу домену, підключати пошту зі своїм доменом і керувати 10 постачальниками DNS та зоною BIND.', 'Maakt het mogelijk eigen Latijnse en cyrillische gebruikersdomeinen te koppelen met TLS-uitgifte op aanvraag na DNS-TXT-bevestiging, subdomeinen en taalpaden in te stellen, aan te melden via PKCE of een rechtstreekse domein-passkey, e-mail op eigen domein te verbinden en 10 DNS-aanbieders plus BIND-zones te beheren.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити майстер прив’язки доменів, поштовий перевіряльник та редактор зони, а потім відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om de domeinkoppeling, e-mailcontrole en zonebewerker te toetsen en stel daarna open voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення приховує керування доменами в інтерфейсі та призупиняє приймання нових запитів на власних доменах без видалення збережених доменів, маршрутів, знімків зони чи ключів у Sleutelkluis; системний контур *.tarasevych.com не змінюється.', 'Uitschakelen verbergt het domeinbeheer in de weergave en pauzeert nieuwe verzoeken op eigen domeinen zonder bewaarde domeinen, routes, zonemomentopnamen of sleutels in de Sleutelkluis te wissen; de systeemomgeving *.tarasevych.com blijft ongewijzigd.'],
+  },
+  'github-werkruimte-volledig': {
+    naam: ['Єдиний інтегрований робочий простір GitHub із живим контекстом ШІ та міжслужбовими мостами', 'Geïntegreerde GitHub-werkruimte met actuele AI-context en dienstbruggen'],
+    wat: ['Вмикає розширену автоматичну синхронізацію активного робочого контексту GitHub для помічників штучного інтелекту, безшовне поєднання зі сповіщеннями, поштою, календарем і пристроями та поглиблений пульт адміністрування інтеграції GitHub.', 'Activeert uitgebreide automatische synchronisatie van de actieve GitHub-werkcontext voor AI-assistenten, naadloze koppeling met meldingen, e-mail, agenda en apparaten en het verdiepte beheeroverzicht voor GitHub.'],
+    wanneer: ['Увімкніть спершу для себе під час перевірки інтегрованого робочого простору GitHub на сторінці запитів на злиття та суміжних розділах, а після перевірки відкрийте для всіх користувачів простору.', 'Zet eerst voor uzelf aan om de geïntegreerde GitHub-werkruimte op samenvoegingen en verwante onderdelen te toetsen en stel daarna open voor alle gebruikers.'],
+    gevolg: ['Вимкнення зупиняє автоматичне фонове збагачення міжслужбових мостів без видалення збережених підключень, облікових записів, зв’язків календаря чи пошти; базова робота з GitHub залишається незмінною.', 'Uitschakelen stopt de automatische achtergrondverrijking van de dienstbruggen zonder bewaarde koppelingen, accounts, agenda- of postverwijzingen te wissen; de basiswerking van GitHub blijft behouden.'],
+  },
+  'agenten-systeem-v1': {
+    naam: ['Центральна система керування агентами ШІ Mijn Ruimte', 'Centraal AI-agentenbeheersysteem van Mijn Ruimte'],
+    wat: ['Перетворює сторінку підключення ШІ на єдине центральне середовище керування всіма 14 агентами: канонічний реєстр можливостей, спільна модель знань про Mijn Ruimte, 15 розділів керування окремим агентом (призупинення, строк доступу, служби, піктограма, простори), контрольована взаємодія агентів, робочі послідовності автоматизації та адміністративний огляд.', 'Vormt de AI-koppelingspagina om tot één centrale beheeromgeving voor alle 14 agenten: canoniek mogelijkhedenregister, gedeeld Mijn Ruimte-kennismodel, 15 beheeronderdelen per agent (pauze, vervaldatum, diensten, icoon, ruimtes), gecontroleerde samenwerking, automatiseringsstromen en beheeroverzicht.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити центральне керування агентами, реєстр можливостей і робочі послідовності, а після перевірки відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om het centrale agentenbeheer, mogelijkhedenregister en automatiseringsstromen te toetsen en open daarna voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення повертає класичний вигляд сторінки підключень ШІ та призупиняє нові маршрути центральної системи без видалення збережених налаштувань агентів, джерел знань чи робочих послідовностей.', 'Uitschakelen herstelt de klassieke weergave van AI-koppelingen en pauzeert de nieuwe routes van het centrale systeem zonder bewaarde agentinstellingen, kennisbronnen of automatiseringsstromen te wissen.'],
   },
 };
 

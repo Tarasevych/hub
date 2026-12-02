@@ -67,7 +67,9 @@ export async function main(): Promise<number> {
       PRIORITEITEN.length === 4 &&
       GEBEURTENIS_STATUSSEN.length === 5 &&
       VENSTER_MODI.length === 4 &&
-      VEEG_ACTIES.length === 5 &&
+      VEEG_ACTIES.length === 6 &&
+      priveStd.veeg.links === 'archief' &&
+      priveStd.veeg.rechts === 'ongelezen' &&
       AI_MODI.length === 4 &&
       AI_AANBIEDERS_KEUZE.length === 5,
   );

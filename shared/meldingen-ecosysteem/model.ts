@@ -1,6 +1,8 @@
 // Модель даних єдиної екосистеми сповіщень («застосунок у застосунку», GEMINI-002).
 // Усі типи та нормалізатори сумісні як із сервером (Node.js), так і з оглядачем (React).
 import { LINK_DIENSTEN, routeerMeldingLink, type LinkDienst } from '../melding-link';
+import { isBekendeSoort, soortInfo, typeVanBron } from '../melding-soorten';
+import { isMeldingType, voorkeurVoor, type MeldingType, type TypeVoorkeur } from '../melding-typen';
 
 export const SUBDOMEINEN = ['hub', 'id', 'ai', 'mail', 'cloud', 'github', 'huis', 'mcp', 'api', 'admin', 'systeem'] as const;
 export type MeldingSubdomein = (typeof SUBDOMEINEN)[number];
@@ -17,7 +19,7 @@ export type MeldingGebeurtenisStatus = (typeof GEBEURTENIS_STATUSSEN)[number];
 export const VENSTER_MODI = ['kompakt', 'normaal', 'breed', 'volledig'] as const;
 export type VensterModus = (typeof VENSTER_MODI)[number];
 
-export const VEEG_ACTIES = ['gelezen', 'archief', 'uitstellen', 'uitklappen', 'geen'] as const;
+export const VEEG_ACTIES = ['gelezen', 'ongelezen', 'archief', 'uitstellen', 'uitklappen', 'geen'] as const;
 export type VeegActie = (typeof VEEG_ACTIES)[number];
 
 export const AI_MODI = ['beide', 'intern', 'extern', 'uit'] as const;
@@ -27,6 +29,9 @@ export const AI_AANBIEDERS_KEUZE = ['gemini', 'claude', 'openai', 'grok', 'autoc
 export type AiAanbiederKeuze = (typeof AI_AANBIEDERS_KEUZE)[number];
 
 export type RuimteType = 'prive' | 'technisch';
+
+export const MELDING_KAPSEL_AFLEVERING_VLAG = 'melding-kapsel-aflevering-v1' as const;
+export type OntvangstStaat = 'wacht' | 'afgeleverd' | 'gelezen';
 
 export type MeldingBijlage = {
   id: string;
@@ -53,6 +58,10 @@ export type MeldingActie = {
   tab?: string;
   uitstelMinuten?: number;
   bevestigingNodig?: boolean;
+  verlooptOp?: number | null;
+  alUitgevoerd?: boolean;
+  verouderdRedenUk?: string;
+  verouderdRedenNl?: string;
 };
 
 export type MeldingAiSamenvatting = {
@@ -82,6 +91,9 @@ export type MeldingEcosysteemGebeurtenis = {
   contextLabel: string;
   herhalingen: number;
   uitgesteldTot: number | null;
+  afgeleverdOp?: number | null;
+  gelezenOp?: number | null;
+  autoGearchiveerd?: boolean;
   bijlagen: MeldingBijlage[];
   acties: MeldingActie[];
   meta: Record<string, unknown>;
@@ -141,6 +153,8 @@ export type MeldingEcosysteemProfiel = {
   ruimte: RuimteType;
   geometrie: VensterGeometrie;
   veeg: VeegRegels;
+  standaardUitgeklapt?: boolean;
+  autoGelezenBijZicht?: boolean;
   contextAdaptatie: boolean;
   toonBannersInCentrum: boolean;
   geluidGlobaal: boolean;
@@ -234,7 +248,7 @@ export function standaardKanaalVoorkeuren(): Record<MeldingKanaal, KanaalVoorkeu
 
 export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosysteemProfiel {
   return {
-    versie: 1,
+    versie: 3,
     ruimte,
     geometrie: {
       x: 24,
@@ -247,11 +261,13 @@ export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosystee
     },
     veeg: {
       actief: true,
-      drempelPx: 76,
+      drempelPx: 72,
       links: 'archief',
-      rechts: 'gelezen',
+      rechts: 'ongelezen',
       trilling: true,
     },
+    standaardUitgeklapt: false,
+    autoGelezenBijZicht: true,
     contextAdaptatie: true,
     toonBannersInCentrum: true,
     geluidGlobaal: true,
@@ -306,8 +322,14 @@ export function normaliseerProfiel(raw: unknown, ruimte: RuimteType = 'prive'): 
   // Безпека завжди активна у списку: критичні події безпеки неможливо повністю приховати.
   kanalen.beveiliging.actief = true;
 
+  const rawVersie = begrensGetal(raw.versie, 1, 10, 1);
+  const rechtsNorm =
+    rawVersie < 3 && vRaw.links === 'archief' && (vRaw.rechts === 'gelezen' || vRaw.rechts === 'archief')
+      ? 'ongelezen'
+      : kiesEnum(vRaw.rechts, VEEG_ACTIES, def.veeg.rechts);
+
   return {
-    versie: 1,
+    versie: 3,
     ruimte: raw.ruimte === 'technisch' || ruimte === 'technisch' ? (ruimte === 'technisch' ? 'technisch' : 'prive') : 'prive',
     geometrie: {
       x: begrensGetal(gRaw.x, 0, 4000, def.geometrie.x),
@@ -322,9 +344,11 @@ export function normaliseerProfiel(raw: unknown, ruimte: RuimteType = 'prive'): 
       actief: vRaw.actief !== false,
       drempelPx: begrensGetal(vRaw.drempelPx, 48, 180, def.veeg.drempelPx),
       links: kiesEnum(vRaw.links, VEEG_ACTIES, def.veeg.links),
-      rechts: kiesEnum(vRaw.rechts, VEEG_ACTIES, def.veeg.rechts),
+      rechts: rechtsNorm,
       trilling: vRaw.trilling !== false,
     },
+    standaardUitgeklapt: Boolean(raw.standaardUitgeklapt),
+    autoGelezenBijZicht: raw.autoGelezenBijZicht !== false,
     contextAdaptatie: raw.contextAdaptatie !== false,
     toonBannersInCentrum: raw.toonBannersInCentrum !== false,
     geluidGlobaal: raw.geluidGlobaal !== false,
@@ -390,6 +414,7 @@ export function normaliseerActies(raw: unknown, hint: { soort?: string; subdomei
     if (!id || (!labelUk && !labelNl)) continue;
     // Лише «navigeer» веде на сторінку сайту; «api» — це адреса запиту, її не переписуємо.
     const veiligHref = item.soort === 'navigeer' ? veiligePaginaLink(item.href, hint, 500) : veiligeMeldingUrl(item.href, 500);
+    const verlooptRaw = Number(item.verlooptOp ?? item.expiresAt);
     uit.push({
       id,
       labelUk: labelUk || labelNl,
@@ -400,12 +425,20 @@ export function normaliseerActies(raw: unknown, hint: { soort?: string; subdomei
       ...(typeof item.tab === 'string' && item.tab.trim() ? { tab: item.tab.trim().slice(0, 64) } : {}),
       ...(Number.isFinite(Number(item.uitstelMinuten)) ? { uitstelMinuten: begrensGetal(item.uitstelMinuten, 1, 43_200, 30) } : {}),
       ...(item.bevestigingNodig ? { bevestigingNodig: true } : {}),
+      ...(Number.isFinite(verlooptRaw) && verlooptRaw > 0 ? { verlooptOp: Math.trunc(verlooptRaw) } : {}),
+      ...(item.alUitgevoerd === true ? { alUitgevoerd: true } : {}),
+      ...(typeof item.verouderdRedenUk === 'string' && item.verouderdRedenUk.trim()
+        ? { verouderdRedenUk: item.verouderdRedenUk.trim().slice(0, 240) }
+        : {}),
+      ...(typeof item.verouderdRedenNl === 'string' && item.verouderdRedenNl.trim()
+        ? { verouderdRedenNl: item.verouderdRedenNl.trim().slice(0, 240) }
+        : {}),
     });
   }
   return uit;
 }
 
-export function normaliseerGebeurtenis(raw: Record<string, unknown>): MeldingEcosysteemGebeurtenis {
+export function normaliseerGebeurtenis(raw: Record<string, unknown>, fallbackRuimte?: RuimteType): MeldingEcosysteemGebeurtenis {
   const ai = isRecord(raw.ai_samenvatting ?? raw.aiSamenvatting)
     ? (raw.ai_samenvatting ?? raw.aiSamenvatting) as Record<string, unknown>
     : null;
@@ -418,6 +451,11 @@ export function normaliseerGebeurtenis(raw: Record<string, unknown>): MeldingEco
     }
     return fb;
   };
+  const optTs = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = ts(v, 0);
+    return n > 0 ? n : null;
+  };
   const schoonMeta = (() => {
     if (!isRecord(raw.meta)) return {};
     const kopie: Record<string, unknown> = { ...raw.meta };
@@ -428,21 +466,29 @@ export function normaliseerGebeurtenis(raw: Record<string, unknown>): MeldingEco
     }
     return kopie;
   })();
+  const statusNorm = kiesEnum(raw.status, GEBEURTENIS_STATUSSEN, 'nieuw');
+  const ruweAfgeleverd = optTs(raw.afgeleverd_op ?? raw.afgeleverdOp);
+  const ruweGelezen = optTs(raw.gelezen_op ?? raw.gelezenOp);
+  const aangemaaktOp = ts(raw.aangemaakt_op ?? raw.aangemaaktOp, nu);
+  const bijgewerktOp = ts(raw.bijgewerkt_op ?? raw.bijgewerktOp, nu);
   return {
     id: String(raw.id || ''),
-    ruimte: raw.ruimte === 'technisch' ? 'technisch' : 'prive',
+    ruimte: raw.ruimte === 'technisch' ? 'technisch' : raw.ruimte === 'prive' ? 'prive' : (fallbackRuimte ?? 'prive'),
     externeSleutel: String(raw.externe_sleutel ?? raw.externeSleutel ?? '').slice(0, 180),
     kanaal: kiesEnum(raw.kanaal, KANALEN, 'systeem'),
     subdomein: kiesEnum(raw.subdomein, SUBDOMEINEN, 'hub'),
     bron: String(raw.bron || '').slice(0, 120),
     prioriteit: kiesEnum(raw.prioriteit, PRIORITEITEN, 'normaal'),
-    status: kiesEnum(raw.status, GEBEURTENIS_STATUSSEN, 'nieuw'),
+    status: statusNorm,
     titel: String(raw.titel || '').slice(0, 400),
     bericht: String(raw.bericht || '').slice(0, 4000),
     uitleg: String(raw.uitleg || '').slice(0, 2000),
     contextLabel: String(raw.context_label ?? raw.contextLabel ?? '').slice(0, 240),
     herhalingen: begrensGetal(raw.herhalingen, 1, 99_999, 1),
     uitgesteldTot: raw.uitgesteld_tot || raw.uitgesteldTot ? ts(raw.uitgesteld_tot ?? raw.uitgesteldTot, 0) || null : null,
+    afgeleverdOp: ruweAfgeleverd ?? (statusNorm === 'gelezen' ? aangemaaktOp : null),
+    gelezenOp: ruweGelezen ?? (statusNorm === 'gelezen' ? bijgewerktOp : null),
+    autoGearchiveerd: Boolean(raw.auto_gearchiveerd ?? raw.autoGearchiveerd ?? schoonMeta.autoGearchiveerd),
     bijlagen: normaliseerBijlagen(raw.bijlagen),
     acties: normaliseerActies(raw.acties, { soort: String(raw.bron || ''), subdomein: String(raw.subdomein || '') }),
     meta: schoonMeta,
@@ -459,7 +505,435 @@ export function normaliseerGebeurtenis(raw: Record<string, unknown>): MeldingEco
           geschoond: ai.geschoond !== false,
         }
       : null,
-    aangemaaktOp: ts(raw.aangemaakt_op ?? raw.aangemaaktOp, nu),
-    bijgewerktOp: ts(raw.bijgewerkt_op ?? raw.bijgewerktOp, nu),
+    aangemaaktOp,
+    bijgewerktOp,
   };
 }
+
+/**
+ * Визначає стан квитанції доставки й прочитання (як у месенджері):
+ * - 'gelezen' (✓✓ дві галочки): сповіщення доставлено і реально переглянуто / прочитано людиною;
+ * - 'afgeleverd' (✓ одна галочка): сповіщення доставлено в панель пристрою, але ще не переглянуто очима;
+ * - 'wacht' (⏳ очікування доставки): сповіщення створене або тихо заархівоване на сервері й ще не надійшло в панель користувача.
+ */
+export function bepaalOntvangstStaat(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'status' | 'afgeleverdOp' | 'gelezenOp'>,
+): OntvangstStaat {
+  if ((typeof geb.gelezenOp === 'number' && geb.gelezenOp > 0) || geb.status === 'gelezen') {
+    return 'gelezen';
+  }
+  if (typeof geb.afgeleverdOp === 'number' && geb.afgeleverdOp > 0) {
+    return 'afgeleverd';
+  }
+  return 'wacht';
+}
+
+/** Перевіряє, чи сповіщення ще непрочитане (кольорове підсвічування й пряма бічна лінія відображаються лише на непрочитаних). */
+export function isMeldingOngelezen(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'status' | 'gelezenOp'>,
+): boolean {
+  if (geb.status === 'gelezen' || geb.status === 'opgelost' || geb.status === 'archief') return false;
+  if (typeof geb.gelezenOp === 'number' && geb.gelezenOp > 0 && geb.status !== 'nieuw') return false;
+  return geb.status === 'nieuw';
+}
+
+export type ActieBeschikbaarheid = {
+  beschikbaar: boolean;
+  redenUk: string;
+  redenNl: string;
+};
+
+/**
+ * Перевіряє, чи функціональна кнопка пропозиції або дії сповіщення ще актуальна.
+ * Якщо дія вже виконана, сповіщення вирішене/заархівоване, термін дії минув або з’явилася новіша подія,
+ * яка закрила цю пропозицію — повертає `beschikbaar: false` і людське пояснення причини (`redenUk`, `redenNl`).
+ */
+export function bepaalActieBeschikbaarheid(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'id' | 'externeSleutel' | 'status' | 'kanaal' | 'subdomein' | 'bron' | 'titel' | 'bericht' | 'bijgewerktOp' | 'meta'>,
+  actie?: Pick<MeldingActie, 'id' | 'soort' | 'statusDoel' | 'verlooptOp' | 'alUitgevoerd' | 'verouderdRedenUk' | 'verouderdRedenNl'> | null,
+  opties?: {
+    uitgevoerdeSleutels?: ReadonlySet<string>;
+    stroom?: ReadonlyArray<Pick<MeldingEcosysteemGebeurtenis, 'id' | 'kanaal' | 'subdomein' | 'bron' | 'status' | 'bijgewerktOp' | 'meta'>>;
+    nu?: number;
+  },
+): ActieBeschikbaarheid {
+  const nu = typeof opties?.nu === 'number' ? opties.nu : Date.now();
+  const actieId = actie?.id || 'bevestig';
+  const sleutels = [
+    `${geb.id}::${actieId}`,
+    geb.externeSleutel ? `${geb.externeSleutel}::${actieId}` : '',
+    `${geb.id}::*`,
+    geb.externeSleutel ? `${geb.externeSleutel}::*` : '',
+  ].filter(Boolean);
+
+  if (actie?.verouderdRedenUk || actie?.verouderdRedenNl) {
+    return {
+      beschikbaar: false,
+      redenUk: actie.verouderdRedenUk || actie.verouderdRedenNl || 'Ця пропозиція більше не актуальна.',
+      redenNl: actie.verouderdRedenNl || actie.verouderdRedenUk || 'Dit voorstel is niet meer actueel.',
+    };
+  }
+
+  if (
+    actie?.alUitgevoerd === true ||
+    geb.meta?.actieUitgevoerd === true ||
+    geb.meta?.verouderd === true ||
+    (opties?.uitgevoerdeSleutels && sleutels.some((s) => opties.uitgevoerdeSleutels!.has(s)))
+  ) {
+    return {
+      beschikbaar: false,
+      redenUk:
+        typeof geb.meta?.verouderdRedenUk === 'string' && geb.meta.verouderdRedenUk.trim()
+          ? geb.meta.verouderdRedenUk.trim()
+          : 'Цю дію вже було виконано раніше.',
+      redenNl:
+        typeof geb.meta?.verouderdRedenNl === 'string' && geb.meta.verouderdRedenNl.trim()
+          ? geb.meta.verouderdRedenNl.trim()
+          : 'Deze actie is al eerder uitgevoerd.',
+    };
+  }
+
+  if (geb.status === 'opgelost') {
+    return {
+      beschikbaar: false,
+      redenUk: 'Це сповіщення вже позначено вирішеним, тому повторне виконання дії не потрібне.',
+      redenNl: 'Deze melding is al als opgelost gemarkeerd; opnieuw uitvoeren is niet nodig.',
+    };
+  }
+
+  if (geb.status === 'archief') {
+    return {
+      beschikbaar: false,
+      redenUk: 'Сповіщення вже перенесено в архів. Поверніть його з архіву, якщо потрібно відновити дію.',
+      redenNl: 'Deze melding staat al in het archief. Zet haar terug uit het archief om de actie te hervatten.',
+    };
+  }
+
+  const verlooptOp =
+    (typeof actie?.verlooptOp === 'number' && actie.verlooptOp > 0 ? actie.verlooptOp : null) ??
+    (typeof geb.meta?.actionExpiresAt === 'number' && geb.meta.actionExpiresAt > 0 ? geb.meta.actionExpiresAt : null) ??
+    (typeof geb.meta?.verlooptOp === 'number' && geb.meta.verlooptOp > 0 ? geb.meta.verlooptOp : null);
+  if (verlooptOp !== null && verlooptOp <= nu) {
+    return {
+      beschikbaar: false,
+      redenUk: 'Термін дії цієї пропозиції вже минув.',
+      redenNl: 'De geldigheidsduur van dit voorstel is verstreken.',
+    };
+  }
+
+  if (geb.meta?.hersteldOp && typeof geb.meta.hersteldOp === 'number' && geb.meta.hersteldOp > 0 && actie?.soort === 'api') {
+    return {
+      beschikbaar: false,
+      redenUk: 'З’єднання вже успішно відновлено автоматично.',
+      redenNl: 'De verbinding is al automatisch hersteld.',
+    };
+  }
+
+  if (opties?.stroom && opties.stroom.length > 1) {
+    const bronNorm = (geb.bron || '').toLowerCase();
+    const isTijdelijkVoorstel =
+      bronNorm.includes('apparaat.nieuw') ||
+      bronNorm.includes('apparaat.aangevraagd') ||
+      bronNorm.includes('plaats-nodig') ||
+      bronNorm.includes('uitrol') ||
+      bronNorm.includes('nieuwe-versie') ||
+      bronNorm.includes('extensie-update') ||
+      actie?.soort === 'api';
+    if (isTijdelijkVoorstel) {
+      const heeftNieuwereAfhandeling = opties.stroom.some((ander) => {
+        if (ander.id === geb.id) return false;
+        if (ander.bijgewerktOp <= geb.bijgewerktOp) return false;
+        if (ander.subdomein !== geb.subdomein || ander.kanaal !== geb.kanaal) return false;
+        const aBron = (ander.bron || '').toLowerCase();
+        if (
+          (bronNorm.includes('apparaat.nieuw') || bronNorm.includes('apparaat.aangevraagd')) &&
+          (aBron.includes('apparaat.bevestigd') || aBron.includes('apparaat.niet-ik') || ander.status === 'opgelost')
+        ) {
+          return true;
+        }
+        if (aBron === bronNorm && (ander.status === 'opgelost' || ander.bijgewerktOp > geb.bijgewerktOp + 1000)) {
+          return true;
+        }
+        return false;
+      });
+      if (heeftNieuwereAfhandeling) {
+        return {
+          beschikbaar: false,
+          redenUk: 'Ця пропозиція вже не актуальна, оскільки з’явилася новіша подія або її вже опрацьовано.',
+          redenNl: 'Dit voorstel is niet meer actueel omdat er een nieuwere gebeurtenis of afhandeling is.',
+        };
+      }
+    }
+  }
+
+  return {
+    beschikbaar: true,
+    redenUk: '',
+    redenNl: '',
+  };
+}
+
+/** Максимальне вікно актуальності запитання «Це були ви? → Це я» (24 години). Після цього або на вже відомому пристрої лишається тільки захисна кнопка «Це не я». */
+export const MAX_INLOG_BEVESTIG_MS = 24 * 60 * 60 * 1000;
+
+export type InlogBevestigingsStaat = {
+  isInlogOfApparaat: boolean;
+  toonDitWasIk: boolean;
+  toonNietIk: boolean;
+  redenGeenDitWasIk: '' | 'al-bekend' | 'latere-activiteit' | 'verlopen-venster';
+};
+
+/**
+ * Визначає, які кнопки підтвердження входу («Це я» / «Це не я») доречно показувати для сповіщення безпеки.
+ * Принцип «дорога ложка до обіду»:
+ * - якщо це свіжий вхід із нового пристрою (≤ 24 год) і пристрій ще не підтверджений та не має пізніших підтверджених входів —
+ *   показуються обидві кнопки: компактна зелена «Це я» та компактна червона «Це не я»;
+ * - якщо пристрій уже відомий/постійний, або з нього вже були пізніші входи, або минуло понад 24 години —
+ *   кнопка «Це я» більше не набридає користувачеві (`toonDitWasIk: false`), а для безпеки залишається лише компактна червона кнопка «Це не я» (`toonNietIk: true`).
+ */
+export function bepaalInlogBevestigingsStaat(
+  geb: {
+    id?: string;
+    bron?: string;
+    titel?: string;
+    bericht?: string;
+    aangemaaktOp?: number;
+    bijgewerktOp?: number;
+    status?: string;
+    meta?: Record<string, unknown>;
+  },
+  opties?: {
+    nu?: number;
+    apparaatId?: string;
+    stroom?: ReadonlyArray<{
+      id?: string;
+      bron?: string;
+      titel?: string;
+      bericht?: string;
+      aangemaaktOp?: number;
+      bijgewerktOp?: number;
+      status?: string;
+      meta?: Record<string, unknown>;
+    }>;
+  },
+): InlogBevestigingsStaat {
+  const nu = typeof opties?.nu === 'number' ? opties.nu : Date.now();
+  const samenvatting = `${geb.bron || ''} ${geb.titel || ''} ${geb.bericht || ''}`;
+  const samenvattingKlein = samenvatting.toLowerCase();
+  const isOvergangBekend =
+    samenvattingKlein.includes('перший вхід на цьому пристрої після оновлення безпеки') ||
+    samenvattingKlein.includes('eerste aanmelding op dit apparaat na de beveiligingsupdate') ||
+    samenvattingKlein.includes('ви вже використовували раніше') ||
+    samenvattingKlein.includes('gebruikte u al eerder');
+  const isInlogOfApparaat =
+    isOvergangBekend ||
+    samenvattingKlein.includes('новий вхід') ||
+    samenvattingKlein.includes('nieuwe aanmelding') ||
+    samenvattingKlein.includes('apparaat.nieuw') ||
+    samenvattingKlein.includes('aanmelden.') ||
+    samenvattingKlein.includes('вхід через') ||
+    samenvattingKlein.includes('aanmelding') ||
+    samenvattingKlein.includes('підозріл') ||
+    samenvattingKlein.includes('verdacht') ||
+    samenvattingKlein.includes('сеанс') ||
+    samenvattingKlein.includes('sessie');
+
+  if (geb.status === 'opgelost' || geb.status === 'archief') {
+    return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: false, redenGeenDitWasIk: 'al-bekend' };
+  }
+
+  if (
+    isOvergangBekend ||
+    geb.meta?.apparaatBekend === true ||
+    geb.meta?.alBevestigd === true ||
+    geb.meta?.actieUitgevoerd === true
+  ) {
+    return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: true, redenGeenDitWasIk: 'al-bekend' };
+  }
+
+  const tijdstip =
+    (typeof geb.aangemaaktOp === 'number' && geb.aangemaaktOp > 0 ? geb.aangemaaktOp : null) ??
+    (typeof geb.bijgewerktOp === 'number' && geb.bijgewerktOp > 0 ? geb.bijgewerktOp : null);
+
+  if (tijdstip !== null && nu - tijdstip > MAX_INLOG_BEVESTIG_MS) {
+    return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: true, redenGeenDitWasIk: 'verlopen-venster' };
+  }
+
+  const zoekApparaatId =
+    opties?.apparaatId ||
+    (typeof geb.meta?.apparaatId === 'string' ? geb.meta.apparaatId : '') ||
+    /[?&]apparaat=([0-9a-f-]{36})/i.exec(String(geb.meta?.link || ''))?.[1] ||
+    '';
+
+  if (opties?.stroom && opties.stroom.length > 0 && tijdstip !== null) {
+    const heeftLatereActiviteit = opties.stroom.some((ander) => {
+      if (!ander || (geb.id && ander.id === geb.id)) return false;
+      const anderTijd =
+        (typeof ander.bijgewerktOp === 'number' && ander.bijgewerktOp > 0 ? ander.bijgewerktOp : null) ??
+        (typeof ander.aangemaaktOp === 'number' && ander.aangemaaktOp > 0 ? ander.aangemaaktOp : null);
+      if (anderTijd === null || anderTijd <= tijdstip + 1000) return false;
+      const anderAppId =
+        (typeof ander.meta?.apparaatId === 'string' ? ander.meta.apparaatId : '') ||
+        /[?&]apparaat=([0-9a-f-]{36})/i.exec(String(ander.meta?.link || ''))?.[1] ||
+        '';
+      if (zoekApparaatId && anderAppId && zoekApparaatId === anderAppId) {
+        return true;
+      }
+      const aBron = `${ander.bron || ''} ${ander.titel || ''}`.toLowerCase();
+      if (aBron.includes('apparaat.bevestigd') || (aBron.includes('apparaat.nieuw') && ander.status === 'opgelost')) {
+        return !zoekApparaatId || !anderAppId || zoekApparaatId === anderAppId;
+      }
+      return false;
+    });
+    if (heeftLatereActiviteit) {
+      return { isInlogOfApparaat, toonDitWasIk: false, toonNietIk: true, redenGeenDitWasIk: 'latere-activiteit' };
+    }
+  }
+
+  return {
+    isInlogOfApparaat,
+    toonDitWasIk: true,
+    toonNietIk: true,
+    redenGeenDitWasIk: '',
+  };
+}
+
+export type MeldingGeluidContext = {
+  profiel?: Pick<MeldingEcosysteemProfiel, 'geluidGlobaal' | 'stilleUren' | 'kanalen'>;
+  geluidGlobaal?: boolean;
+  nietStorenActief?: boolean;
+  nietStorenTot?: number | null;
+  typeVoorkeuren?: Partial<Record<MeldingType, TypeVoorkeur>>;
+  nu?: Date | number;
+};
+
+export type KapselTellerToon = 'geluid' | 'stil';
+
+export type KapselTellerStaat = {
+  zichtbaar: boolean;
+  aantal: number;
+  toon: KapselTellerToon;
+};
+
+function isStilleUrenNu(stilleUren: StilleUrenEcosysteem | undefined, nu: Date): boolean {
+  if (!stilleUren?.actief) return false;
+  const naarMin = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+  };
+  const van = naarMin(stilleUren.van);
+  const tot = naarMin(stilleUren.tot);
+  if (van === tot) return false;
+  const huidig = nu.getHours() * 60 + nu.getMinutes();
+  return van < tot ? huidig >= van && huidig < tot : huidig >= van || huidig < tot;
+}
+
+/** Визначає канонічний тип сповіщення (`MeldingType`) для перевірки налаштувань звуку цього типу. */
+export function bepaalMeldingType(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'kanaal' | 'subdomein' | 'bron' | 'ruimte' | 'meta'>,
+): MeldingType {
+  const metaType = geb.meta?.meldingType ?? geb.meta?.type;
+  if (isMeldingType(metaType)) return metaType;
+
+  const metaKind = typeof geb.meta?.kind === 'string' ? geb.meta.kind.trim() : '';
+  if (metaKind) {
+    const info = soortInfo(metaKind);
+    if (isBekendeSoort(metaKind) || info.type !== 'systeem') return info.type;
+  }
+
+  const bron = String(geb.bron || '').trim();
+  if (bron) {
+    const infoBron = soortInfo(bron);
+    if (isBekendeSoort(bron) || infoBron.type !== 'systeem') return infoBron.type;
+    const uitBron = typeVanBron(bron);
+    if (uitBron !== 'systeem') return uitBron;
+  }
+
+  const tech = geb.ruimte === 'technisch';
+  if (geb.kanaal === 'beveiliging') return tech ? 'tech.bescherming' : 'beveiliging';
+  if (geb.kanaal === 'mail') return 'post';
+  if (geb.kanaal === 'cloud') return 'cloud';
+  if (geb.kanaal === 'ai' || geb.kanaal === 'mcp') return tech ? 'tech.integraties' : 'ai';
+  if (geb.kanaal === 'pc_agent' || geb.kanaal === 'extensie') return 'apparaten';
+  if (geb.kanaal === 'github') return tech ? 'tech.integraties' : 'systeem';
+  return tech ? 'tech.server' : 'systeem';
+}
+
+/**
+ * Визначає, чи має сповіщення активний звук у поточному стані користувача.
+ * Повертає `false`, якщо звук вимкнено хоча б на одному рівні:
+ * 1) загальне вимкнення звуку (сайт або профіль);
+ * 2) режим тиші («Не турбувати», активні тихі години або тиха позначка події);
+ * 3) вимкнений звук каналу;
+ * 4) вимкнений звук відповідного типу сповіщення.
+ */
+export function isMeldingMetGeluid(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'kanaal' | 'subdomein' | 'bron' | 'ruimte' | 'prioriteit' | 'meta'>,
+  ctx: MeldingGeluidContext = {},
+): boolean {
+  if (ctx.geluidGlobaal === false) return false;
+  if (ctx.profiel && ctx.profiel.geluidGlobaal === false) return false;
+
+  const meta = geb.meta || {};
+  if (meta.geluid === false || meta.stil === true || meta.leverModus === 'stil' || meta.leverModus === 'uit') {
+    return false;
+  }
+
+  const nuDate = ctx.nu instanceof Date ? ctx.nu : typeof ctx.nu === 'number' ? new Date(ctx.nu) : new Date();
+  const nuMs = nuDate.getTime();
+  if (ctx.nietStorenActief === true) return false;
+  if (typeof ctx.nietStorenTot === 'number' && ctx.nietStorenTot > nuMs) return false;
+
+  if (ctx.profiel?.stilleUren && isStilleUrenNu(ctx.profiel.stilleUren, nuDate)) {
+    const kritiekOmzeilt =
+      ctx.profiel.stilleUren.kritiekStilOmzeilen !== false &&
+      (geb.prioriteit === 'kritiek' || geb.kanaal === 'beveiliging');
+    if (!kritiekOmzeilt) return false;
+  }
+
+  const kanaalVoorkeur = ctx.profiel?.kanalen?.[geb.kanaal];
+  if (kanaalVoorkeur && (kanaalVoorkeur.actief === false || kanaalVoorkeur.geluid === false)) {
+    return false;
+  }
+
+  if (ctx.typeVoorkeuren) {
+    const soortType = bepaalMeldingType(geb);
+    const typeVoorkeur = voorkeurVoor(ctx.typeVoorkeuren, soortType);
+    if (!typeVoorkeur.tonen || !typeVoorkeur.geluid) return false;
+  }
+
+  return true;
+}
+
+/**
+ * Обчислює стан мініатюрної капсули кількості сповіщень:
+ * - прочитані сповіщення — без капсули з цифрою (`zichtbaar: false`);
+ * - непрочитані зі звуком — капсула в кольорі теми сповіщення або розділу (`toon: 'geluid'`);
+ * - непрочитані без звуку — спокійна сіра капсула (`toon: 'stil'`).
+ */
+export function bepaalKapselTellerStaat(
+  geb: Pick<
+    MeldingEcosysteemGebeurtenis,
+    'status' | 'gelezenOp' | 'herhalingen' | 'kanaal' | 'subdomein' | 'bron' | 'ruimte' | 'prioriteit' | 'meta'
+  >,
+  ctx: MeldingGeluidContext = {},
+  opties?: { aantal?: number; minAantal?: number },
+): KapselTellerStaat {
+  if (!isMeldingOngelezen(geb)) {
+    return { zichtbaar: false, aantal: 0, toon: 'stil' };
+  }
+  const minAantal = Math.max(1, Math.trunc(opties?.minAantal ?? 2));
+  const ruw =
+    typeof opties?.aantal === 'number' && Number.isFinite(opties.aantal)
+      ? Math.trunc(opties.aantal)
+      : Math.trunc(geb.herhalingen || 1);
+  if (ruw < minAantal) {
+    return { zichtbaar: false, aantal: 0, toon: 'stil' };
+  }
+  return {
+    zichtbaar: true,
+    aantal: ruw,
+    toon: isMeldingMetGeluid(geb, ctx) ? 'geluid' : 'stil',
+  };
+}
+

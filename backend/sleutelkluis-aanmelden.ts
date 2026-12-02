@@ -21,13 +21,14 @@
 // dat de server niet zelf heeft of kan maken. Een omslag daaronder zou de server zelf kunnen openen = verzwakking.
 import { randomBytes } from 'node:crypto';
 import { getPool } from '../server/platform/pg';
+import { clearLoginFailures, pogingReserveren } from '../server/platform/beveiliging';
 import { auditToevoegen } from '../server/platform/audit';
-import { AANMELD_PRF_ZOUT, omslagAad } from '../shared/sleutelkluis';
+import { AANMELD_PRF_ZOUT, SLEUTEL_GESLOTEN_CODE, omslagAad } from '../shared/sleutelkluis';
 import type { AiRuimte } from '../shared/ai-ruimte';
 import { kekUitWachtwoordAsync } from './sleutelkluis-kdf';
 import {
   SCRYPT, SleutelkluisFout, isIngeschakeld, naOpenen, omslaan, omslagGebruikt, omslagOpenen, omslagZetten, omslagenVan,
-  sleutelOpen, sleutelOpenen, type KluisLade,
+  sleutelOpen, sleutelOpenen, type HouderSoort, type KluisLade,
 } from './sleutelkluis';
 
 const sys = () => getPool('systeem');
@@ -82,6 +83,64 @@ naOpenen(async (lade, dek) => {
   try { if (w.tot > Date.now() && (await isIngeschakeld(lade))) await wachtwoordOmslaan(lade, dek, w.kek, w.salt, 'na-openen'); }
   finally { nul(w.kek); }
 });
+
+/**
+ * SLEUTEL-001: пряме розшифрування ключа даних поточного простору (зокрема технічного або після перезапуску сервера) за обгорткою пароля.
+ * Пароль перевіряється атомарним лічильником блокування, а похідний KEK і копія DEK одразу зануляються.
+ */
+export async function ontgrendelMetWachtwoord(lade: KluisLade, wachtwoord: unknown, houder: { soort: HouderSoort; id: string }): Promise<void> {
+  if (!(await isIngeschakeld(lade))) throw new SleutelkluisFout('SLEUTELKLUIS_UIT', 409);
+  const pw = String(wachtwoord ?? '');
+  if (!pw || pw.length > 512) throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_ONGELDIG', 403);
+  const onderwerp = `sleutelkluis-ww:${lade.userId}:${lade.ruimte}`;
+  const poging = await pogingReserveren(onderwerp);
+  if (!poging.toegestaan) throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_GEBLOKKEERD', 429);
+  if (!(await wachtwoordOpentToegestaan(lade))) throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_GEEN_OMSLAG', 404);
+  const [rij] = await omslagenVan(lade, 'wachtwoord', 'wachtwoord');
+  if (!rij) {
+    const nepKek = await kekUitWachtwoordAsync(pw, Buffer.alloc(16, 7), SCRYPT).catch(() => null);
+    nul(nepKek);
+    throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_GEEN_OMSLAG', 404);
+  }
+  const p = rij.parameters as { N?: number; r?: number; p?: number; salt?: string };
+  const kek = await kekUitWachtwoordAsync(pw, Buffer.from(String(p.salt || ''), 'base64url'), { N: Number(p.N) || SCRYPT.N, r: Number(p.r) || SCRYPT.r, p: Number(p.p) || SCRYPT.p });
+  let dek: Buffer;
+  try {
+    dek = omslagOpenen(kek, rij.envelop, AAD(lade));
+  } catch {
+    throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_ONGELDIG', 403);
+  } finally {
+    nul(kek);
+  }
+  try {
+    await sleutelOpenen(lade, dek, houder);
+  } finally {
+    nul(dek);
+  }
+  await clearLoginFailures(onderwerp);
+  void omslagGebruikt(rij.id);
+  await audit(lade.userId, 'sleutelkluis.ontgrendeld', { ruimte: lade.ruimte, methode: 'wachtwoord' });
+}
+
+/**
+ * SLEUTEL-001: явне приєднання обгортки пароля для вибраного простору (зокрема технічного), коли ключ простору вже відкритий у сесії,
+ * а справжність пароля облікового запису перевірено в toegangslaag.ts.
+ */
+export async function wachtwoordOmslagKoppelen(lade: KluisLade, wachtwoord: string): Promise<void> {
+  if (!(await isIngeschakeld(lade))) throw new SleutelkluisFout('SLEUTELKLUIS_UIT', 409);
+  const open = sleutelOpen(lade);
+  if (!open) throw new SleutelkluisFout(SLEUTEL_GESLOTEN_CODE, 423);
+  const dek = Buffer.from(open);
+  const salt = randomBytes(16);
+  const kek = await kekUitWachtwoordAsync(wachtwoord, salt, SCRYPT);
+  try {
+    await wachtwoordOpentZetten(lade, true);
+    await wachtwoordOmslaan(lade, dek, kek, salt, 'handmatig-gekoppeld');
+  } finally {
+    nul(dek);
+    nul(kek);
+  }
+}
 
 /**
  * Na een GESLAAGDE aanmelding met wachtwoord (en tweede factor als die er is): per ruimte met kluis de sleutel openen voor de nieuwe

@@ -20,24 +20,46 @@
 export const HERVAT_LIMIETEN = Object.freeze({ bewaarDagen: 7 });
 
 /** Statussen van een voorstel waarbij het archief na de uitkomst op de server mag blijven voor een hervatting. */
-export const HERVAT_STATUSSEN: ReadonlySet<string> = new Set(['mislukt', 'verlopen', 'afgebroken']);
+export const HERVAT_STATUSSEN: ReadonlySet<string> = new Set(['mislukt', 'verlopen', 'afgebroken', 'geweigerd']);
 
 /**
- * Uitkomstcodes waarbij het pakket zelf NIET de oorzaak was. Alleen dan is het zinvol het archief te bewaren: een pakket dat
- * root om zijn inhoud weigerde (handtekening, manifest, versie) is na een tweede poging nog net zo fout.
+ * Uitkomstcodes waarbij het archief op de server bewaard mag blijven om opnieuw te proberen zonder nieuwe upload
+ * (bv. na een technische storing, een tijdelijke netwerk-/GitHub-fout bij voorcontrole of nadat de basis/omgeving is bijgewerkt).
+ * Explicit door root geweigerde inhoudscodes (HERGEBRUIKT, HANDTEKENING_ONGELDIG) blijven uitgesloten.
  */
-const TECHNISCHE_CODES: ReadonlySet<string> = new Set(['INSTALLATIE_MISLUKT', 'GESTOPT', 'ONDERBROKEN', 'AFGEBROKEN', 'GEEN_UITKOMST', 'ROOK_TERUGGEDRAAID', 'NAZORG_TERUGGEDRAAID']);
+const TECHNISCHE_CODES: ReadonlySet<string> = new Set([
+  'INSTALLATIE_MISLUKT',
+  'GESTOPT',
+  'ONDERBROKEN',
+  'AFGEBROKEN',
+  'GEEN_UITKOMST',
+  'ROOK_TERUGGEDRAAID',
+  'NAZORG_TERUGGEDRAAID',
+  'VOORCONTROLE_MISLUKT',
+  'BASIS_VEROUDERD',
+  'BASIS_COMMIT_VERSCHILT',
+  'ONTWIKKELARCHIEF_ONBEREIKBAAR',
+]);
+const ONHERSTELBARE_WEIGERING_CODES: ReadonlySet<string> = new Set([
+  'HERGEBRUIKT',
+  'HANDTEKENING_ONGELDIG',
+  'GEEN_GZIP',
+  'SHA256_VERSCHILT',
+]);
 
 /**
  * Mag het archief van dit voorstel na deze uitkomst op de server blijven?
  *   status 'mislukt'    + technische code → ja (de installatie stokte, het pakket is in orde)
  *   status 'verlopen'   + GEEN_UITKOMST   → ja (root begon nooit; het pakket is in orde)
- *   status 'afgebroken' + GESTOPT         → ja (de eigenaar stopte vóór het begin)
- *   geweigerd / afgewezen / geinstalleerd → nee
+ *   status 'afgebroken' + GESTOPT / VOORCONTROLE_MISLUKT → ja (bewaard om zonder nieuwe upload opnieuw te proberen)
+ *   status 'geweigerd'  + BASIS_VEROUDERD / BASIS_COMMIT_VERSCHILT → ja (laatst geladen archief blijft bewaard)
+ *   geweigerd (HERGEBRUIKT) / afgewezen / geinstalleerd → nee
  */
 export function pakketBewarenNaUitkomst(status: string, code: string): boolean {
   if (!HERVAT_STATUSSEN.has(status)) return false;
-  return TECHNISCHE_CODES.has(String(code || '').toUpperCase());
+  const c = String(code || '').toUpperCase();
+  if (ONHERSTELBARE_WEIGERING_CODES.has(c)) return false;
+  return TECHNISCHE_CODES.has(c);
 }
 
 export type HervatVoorstel = { id: string; versie: string; status: string; bytes: number; sha256: string; bijgewerktOp?: string; aangemaaktOp: string; beslistOp?: string; uitkomstCode: string; uitkomst: { uk?: string; nl?: string; reden?: string } | null; pakketAanwezig?: boolean };
@@ -58,6 +80,17 @@ export function hervatKandidaat<T extends HervatVoorstel>(voorstellen: readonly 
 /** Alle voorstellen met een bewaard archief (voor de lijst «Невдалі спроби з архівом на сервері» als er nog geen bestand gekozen is). */
 export function hervatbareVoorstellen<T extends HervatVoorstel>(voorstellen: readonly T[]): T[] {
   return voorstellen.filter((v) => v.pakketAanwezig === true && HERVAT_STATUSSEN.has(v.status));
+}
+
+/** Найновіший завантажений на сервер архів, який уже лежить на сервері й готовий до повторної спроби без завантаження. */
+export function laatstGeladenHervatbaarVoorstel<T extends HervatVoorstel>(voorstellen: readonly T[], actieveVersie = ''): T | undefined {
+  const lijst = hervatbareVoorstellen(voorstellen).filter((v) => !actieveVersie || !v.versie || v.versie >= actieveVersie);
+  return [...lijst].sort((a, b) => {
+    const tA = Date.parse(a.bijgewerktOp || a.beslistOp || a.aangemaaktOp) || 0;
+    const tB = Date.parse(b.bijgewerktOp || b.beslistOp || b.aangemaaktOp) || 0;
+    if (tB !== tA) return tB - tA;
+    return String(b.versie || '').localeCompare(String(a.versie || ''));
+  })[0];
 }
 
 /**

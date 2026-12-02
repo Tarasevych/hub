@@ -32,7 +32,7 @@ export type CanoniekeDienst = typeof CANONIEKE_DIENSTEN[number];
  *  Een eenheidstest bewaakt dat elk id hier een echt component heeft. Nooit vrije SVG of URL. */
 export const MENU_ICOON_IDS = [
   'home', 'bot', 'mail', 'cloud', 'github', 'house', 'relaties', 'key', 'network', 'shield', 'share', 'calendar', 'tasks', 'notes', 'google', 'microsoft', 'drive', 'onedrive', 'dropbox', 'settings', 'cable',
-  'overview', 'recent', 'workspace', 'agents', 'runs', 'workflows', 'connections', 'unread', 'all-mail', 'important', 'drafts', 'sent', 'archive', 'labels', 'local', 'photos', 'accounts',
+  'overview', 'recent', 'workspace', 'agents', 'runs', 'workflows', 'connections', 'unread', 'all-mail', 'mailboxes', 'important', 'drafts', 'sent', 'archive', 'labels', 'local', 'photos', 'accounts',
   'repositories', 'projects', 'documentation', 'research', 'activity', 'personalization', 'menu', 'themes', 'languages', 'widgets', 'melding', 'sharing', 'identity', 'account', 'sessions', 'vault', 'oauth',
   'access', 'webhooks', 'events', 'logs', 'import', 'reconciliation', 'apps', 'devices', 'sso', 'directories', 'roles', 'audit', 'inbox', 'star', 'snooze', 'dot', 'spam', 'trash', 'news',
   'scheduled', 'tune', 'sidebar', 'blocks', 'invite', 'id-card', 'lock', 'lifebuoy', 'user-check', 'reconcile', 'sign-in', 'gauge', 'link', 'download', 'ai-access', 'deploy',
@@ -47,7 +47,7 @@ export const ICOON_PRESETS: readonly string[] = ICOON_IDS;
 const PAGINA_ICOON: Record<string, Record<string, string>> = {
   hub: { overview: 'overview', recent: 'recent', tasks: 'tasks', calendar: 'calendar', notes: 'notes', zoek: 'research', photos: 'photos' },
   ai: { workspace: 'workspace', agents: 'agents', runs: 'runs', workflows: 'workflows', verbindingen: 'connections' },
-  mail: { inbox: 'inbox', starred: 'star', snoozed: 'snooze', sent: 'sent', drafts: 'drafts', archive: 'archive', labels: 'labels', accounts: 'accounts', local: 'local', unread: 'dot', all: 'all-mail', important: 'important', spam: 'spam', trash: 'trash', subscriptions: 'news', scheduled: 'scheduled', settings: 'tune' },
+  mail: { mailboxes: 'mailboxes', inbox: 'inbox', starred: 'star', snoozed: 'snooze', sent: 'sent', drafts: 'drafts', archive: 'archive', labels: 'labels', accounts: 'accounts', local: 'local', unread: 'dot', all: 'all-mail', important: 'important', spam: 'spam', trash: 'trash', subscriptions: 'news', scheduled: 'scheduled', settings: 'tune' },
   cloud: { overview: 'overview', files: 'local', shared: 'link', workspaces: 'projects', capture: 'import', inbox: 'inbox', search: 'research', recent: 'recent', calendar: 'scheduled', photos: 'photos', accounts: 'accounts', google: 'drive', onedrive: 'onedrive', dropbox: 'dropbox' },
   github: { overview: 'github', repositories: 'repositories', code: 'drafts', issues: 'dot', pulls: 'reconcile', actions: 'workflows', releases: 'deploy', sync: 'webhooks', projects: 'projects', documentation: 'documentation', research: 'research', activity: 'activity', accounts: 'accounts' },
   crm: { overview: 'overview', klanten: 'accounts', overeenkomsten: 'logs', tasks: 'scheduled', inzichten: 'gauge', assistenten: 'ai-access', koppelingen: 'connections' },
@@ -170,10 +170,13 @@ function widgetRegel(w: WerkbladWidgetDef): RegisterRegel {
   const tech = w.cat === 'technisch';
   const beschikbaarheid: Beschikbaarheid = w.stand === 'klaar' ? 'ready' : 'planned';
   const dienst = WIDGET_DIENST[w.id];
+  const stdW = w.k * KOLOM_PX, stdH = w.r * RIJ_PX;
+  const minW = Math.min(stdW, Math.max(140, Math.round(w.minK * 60)));
+  const minH = Math.min(stdH, Math.max(RIJ_PX, Math.round(w.minR * 72)));
   return {
     id: `wdg:${w.id}`, kind: 'widget', ...(dienst ? { dienst } : {}), titel: { uk: w.titel[0], nl: w.titel[1] }, icoon: WIDGET_ICOON[w.id] || 'blocks',
     categorie: tech ? 'technisch' : 'widget', ruimtes: [...w.ruimtes], beschikbaarheid,
-    standaardAfm: { w: w.k * KOLOM_PX, h: w.r * RIJ_PX }, minAfm: { w: w.minK * KOLOM_PX, h: w.minR * RIJ_PX }, maxAfm: { w: 12 * KOLOM_PX + 400, h: 8 * RIJ_PX },
+    standaardAfm: { w: stdW, h: stdH }, minAfm: { w: minW, h: minH }, maxAfm: { w: 12 * KOLOM_PX + 400, h: 8 * RIJ_PX },
     apparaten: ALLE_APPARATEN, zoekwoorden: [w.id, w.cat, w.titel[0], w.titel[1], w.uitleg[0], w.uitleg[1]],
     ...(w.enkel ? { singleton: true } : {}), ...(w.bron ? { liveBron: w.bron } : {}), ...(dienst ? { accent: itemAccent(`svc:${dienst}`) } : {}),
     uitleg: { uk: w.uitleg[0], nl: w.uitleg[1] },
@@ -249,7 +252,7 @@ const R_TECH: Tweetalig = { uk: 'Лише в технічному простор
 const R_TECH_WIDGET: Tweetalig = { uk: 'Віджет показує технічні дані, тому живе лише на столі технічного простору.', nl: 'De widget toont technische gegevens en staat daarom alleen op het werkblad van de technische ruimte.' };
 const R_TECH_TOEGANG: Tweetalig = { uk: 'Потрібен технічний доступ — його надає власник сайту.', nl: 'Technische toegang nodig — die geeft de eigenaar van de site.' };
 const R_RECHT: Tweetalig = { uk: 'Немає права «api-platform» для цього розділу.', nl: 'Geen recht «api-platform» voor dit onderdeel.' };
-const R_DIENST: Tweetalig = { uk: 'Ця служба для вашого акаунта недоступна.', nl: 'Deze dienst is voor uw account niet beschikbaar.' };
+const R_DIENST: Tweetalig = { uk: 'Ця служба для вашого облікового запису недоступна.', nl: 'Deze dienst is voor uw account niet beschikbaar.' };
 const R_RUIMTE: Tweetalig = { uk: 'Недоступно в цьому просторі.', nl: 'Niet beschikbaar in deze ruimte.' };
 const R_LEGACY: Tweetalig = { uk: 'Лише зі старої розкладки — нове додати не можна.', nl: 'Alleen uit een oude indeling — nieuw toevoegen kan niet.' };
 const R_ONBEKEND: Tweetalig = { uk: 'Невідомий елемент.', nl: 'Onbekend item.' };

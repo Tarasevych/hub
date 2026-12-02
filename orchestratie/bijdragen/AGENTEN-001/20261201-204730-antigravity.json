@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001/20261201-204730-antigravity",
+  "taakId": "AGENTEN-001",
+  "tijd": "2026-12-01T20:47:30.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Перевірено живий стан сайту (/api/version: 20261201-210905 @ 5ccf5a82ea85 — встановлено паралельний випуск IDENTITEIT-016 без AGENTEN-001), злито нову живу основу 5ccf5a82ea85 у робочу гілку через git merge --no-ff і перебудовано спільний каталог пошуку інтерфейсу (2598 елементів) для оприлюднення оновленого випуску поверх 20261201-210905",
+    "nl": "Live serverstatus gecontroleerd (/api/version: 20261201-210905 @ 5ccf5a82ea85 — parallelle IDENTITEIT-016-uitgave zonder AGENTEN-001), nieuwe basis 5ccf5a82ea85 zonder verlies samengevoegd met git merge --no-ff en gedeelde zoekcatalogus (2598 onderdelen) herbouwd voor een schone uitgave boven op 20261201-210905"
+  },
+  "waarom": {
+    "uk": "Доручення власника переконатися, чи всі напрацювання вже на сайті, а якщо ні — випустити оновлення поверх живої версії сайту без перетирання",
+    "nl": "Opdracht van de eigenaar om te controleren of alle ontwikkelingen live op de site staan en zo niet een bijgewerkte uitgave uit te brengen boven op de actieve serverversie zonder overschrijving"
+  },
+  "bouwtVoortOp": [
+    "AGENTEN-001/20261201-194449-antigravity",
+    "IDENTITEIT-016/20261201-194634-antigravity"
+  ],
+  "tak": "feature/agenten-001-20261201-141400",
+  "pr": 217,
+  "commits": [
+    "a54e82db9150bb211f34ad2a9fe90cd67f6f9de7",
+    "5ccf5a82ea85c5a80af0961a78eb742e33644988"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden",
+    "prestatie-en-gebruikservaring"
+  ]
+}

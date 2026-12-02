@@ -110,8 +110,8 @@ export async function main(): Promise<number> {
   const gedeeldeVoorkeuren = lees('src/gedeelde-voorkeuren.ts');
   const stabielAvatarBron = lees('src/StabielAvatar.tsx');
   const profielfotoBron = lees('src/identiteit/Profielfoto.tsx');
-  const maquetteCss = lees('src/identiteit/maquette/maquette-omlijsting.css');
-  const maquetteSjabloon = lees('src/identiteit/maquette/maquette-sjabloon.ts');
+  const accountPaginaBron = lees('src/identiteit/IdentiteitAccountPagina.tsx');
+  const identiteitGroepenBron = lees('src/identiteit/identiteit-groepen.ts');
   const zoekGlobaalBron = lees('src/zoek/ZoekGlobaal.tsx');
   const toegangslaagCss = lees('src/toegangslaag.css');
 
@@ -232,8 +232,7 @@ export async function main(): Promise<number> {
       primitievenCss.includes('rotate(180deg)') &&
       /flex-shrink:\s*0/.test(primitievenCss) &&
       !omlijstingBron.includes(">⌄<") &&
-      !plaatsingBeheerBron.includes('Інші способи входу ⌄') &&
-      maquetteCss.includes(':where(.mr-mq .mq-echt-inhoud svg)'),
+      !plaatsingBeheerBron.includes('Інші способи входу ⌄'),
   );
 
   // =========================================================================
@@ -334,12 +333,13 @@ export async function main(): Promise<number> {
   );
 
   // =========================================================================
-  // 14. Головне меню платформи та загальносайтовий пошук у вигляді «Макет» на id.tarasevych.com
+  // 14. Головне меню платформи та загальносайтовий пошук у єдиному вигляді на id.tarasevych.com
   // =========================================================================
   check(
-    '14. вигляд «Макет» зберігає головне меню сайту, виносить внутрішній перемикач розділів сторінки в окрему підсмугу й підключає єдиний пошук платформи з пріоритетом розділів ідентичності',
-    !maquetteCss.includes("html[data-identiteit-maquette='aan'] .canonical-chrome :is(.canonical-sidebar,.canonical-sidebar-edge-zone") &&
-      maquetteSjabloon.includes('mqSectieBalk') &&
+    '14. єдиний вигляд id.tarasevych.com зберігає головне меню сайту, виносить внутрішню навігацію у компактні вкладки груп і розділів та підключає пошук платформи з пріоритетом розділів ідентичності',
+    accountPaginaBron.includes("className='ia-groepen'") &&
+      accountPaginaBron.includes("className='ia-onderdelen'") &&
+      identiteitGroepenBron.includes('IDENTITEIT_ONDERDELEN') &&
       !omlijstingBron.includes('{zoekInMenu&&<ZoekMenuKnop') &&
       zoekGlobaalBron.includes('IDENTITEIT_TABS'),
   );
@@ -585,7 +585,8 @@ export async function main(): Promise<number> {
     ['src/gedeelde-voorkeuren.ts', gedeeldeVoorkeuren],
     ['src/StabielAvatar.tsx', stabielAvatarBron],
     ['src/identiteit/Profielfoto.tsx', profielfotoBron],
-    ['src/identiteit/maquette/maquette-omlijsting.css', maquetteCss],
+    ['src/identiteit/IdentiteitAccountPagina.tsx', accountPaginaBron],
+    ['src/identiteit/identiteit-groepen.ts', identiteitGroepenBron],
     ['src/zoek/ZoekGlobaal.tsx', zoekGlobaalBron],
     ['src/toegangslaag.css', toegangslaagCss],
     ...(pauzeBron ? [['src/aanmeld-pauze.ts', pauzeBron] as const] : []),

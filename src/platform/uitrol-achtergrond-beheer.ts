@@ -34,13 +34,249 @@ export type AchtergrondRun = {
   bijgewerkt: string;
 };
 
+export type AchtergrondGithubBezig = {
+  id: string;
+  repo: string;
+  tag: string;
+  versie: string;
+  assetNaam?: string;
+  ontvangenBytes?: number;
+  totaalBytes?: number;
+  pct?: number | null;
+  fase?: 'verbinden' | 'ophalen' | 'voorcontrole' | 'klaar' | 'geannuleerd' | 'fout' | string;
+  substap?: string;
+  substapUk?: string;
+  substapNl?: string;
+  gestartOp?: string;
+  voorstelId?: string | null;
+  uk: string;
+  nl: string;
+  bijgewerktOp: string;
+};
+
+export type GithubOvergangStaat = {
+  actief: boolean;
+  versie: string;
+  knoop: 'vereisten' | 'upload' | 'controle' | 'goedkeuring';
+  pct: number | null;
+  titelUk: string;
+  titelNl: string;
+  detailUk: string;
+  detailNl: string;
+};
+
+/**
+ * Чиста функція безперервного живого стану під час завантаження та перевірки випуску з GitHub (Крок P46):
+ * гарантує, що між натисканням кнопки «Завантажити», потоковим завантаженням, серверною перевіркою (voorcontrole)
+ * та появою вікна схвалення passkey конвеєр 8 етапів і картка поступу ніколи не завмирають у «сірому» стані.
+ */
+export function bepaalGithubOvergangStaat(invoer: {
+  busyGhStart: boolean;
+  ghBezig: AchtergrondGithubBezig | null;
+  overgangVersie: string;
+  doelVersie: string;
+}): GithubOvergangStaat {
+  const { busyGhStart, ghBezig, overgangVersie, doelVersie } = invoer;
+
+  if (ghBezig) {
+    const ver = ghBezig.versie || ghBezig.tag || doelVersie || overgangVersie || '';
+    const pct = typeof ghBezig.pct === 'number'
+      ? Math.max(0, Math.min(100, ghBezig.pct))
+      : (ghBezig.totaalBytes && ghBezig.totaalBytes > 0
+        ? Math.min(100, Math.round(((ghBezig.ontvangenBytes || 0) / ghBezig.totaalBytes) * 100))
+        : null);
+    const isVoorcontrole = ghBezig.fase === 'voorcontrole' || ghBezig.fase === 'klaar' || pct === 100;
+
+    if (isVoorcontrole) {
+      return {
+        actief: true,
+        versie: ver,
+        knoop: 'controle',
+        pct: 100,
+        titelUk: `Архів ${ver} завантажено (100%) — сервер виконує перевірку сайту…`,
+        titelNl: `Archief ${ver} opgehaald (100%) — server voert voorcontrole uit…`,
+        detailUk: ghBezig.substapUk || ghBezig.uk || 'Розпакування архіву, звірка SHA-256, метаданих, маніфесту, міграцій та безпеки перед схваленням…',
+        detailNl: ghBezig.substapNl || ghBezig.nl || 'Archief uitpakken, SHA-256, metadata, manifest, migraties en veiligheid controleren vóór goedkeuring…',
+      };
+    }
+
+    const isVerbinden = ghBezig.fase === 'verbinden' || (pct === null || pct === 0) && !(ghBezig.ontvangenBytes && ghBezig.ontvangenBytes > 0);
+    return {
+      actief: true,
+      versie: ver,
+      knoop: isVerbinden ? 'vereisten' : 'upload',
+      pct: pct ?? 0,
+      titelUk: isVerbinden
+        ? `Підготовка та з’єднання з GitHub Releases (${ver})…`
+        : `Завантаження випуску ${ver} із GitHub (${pct ?? 0}%)…`,
+      titelNl: isVerbinden
+        ? `Voorbereiden en verbinden met GitHub Releases (${ver})…`
+        : `Release ${ver} uit GitHub ophalen (${pct ?? 0}%)…`,
+      detailUk: ghBezig.substapUk || ghBezig.uk || (pct !== null ? `Завантаження з GitHub ${pct}%` : 'З’єднання з GitHub…'),
+      detailNl: ghBezig.substapNl || ghBezig.nl || (pct !== null ? `Ophalen uit GitHub ${pct}%` : 'Verbinden met GitHub…'),
+    };
+  }
+
+  if (busyGhStart) {
+    const ver = doelVersie || overgangVersie || '';
+    return {
+      actief: true,
+      versie: ver,
+      knoop: 'vereisten',
+      pct: 0,
+      titelUk: `Запуск отримання випуску ${ver} із GitHub…`,
+      titelNl: `Ophalen van release ${ver} uit GitHub starten…`,
+      detailUk: 'Перевірка повноважень та встановлення захищеного з’єднання з GitHub Releases…',
+      detailNl: 'Rechten controleren en beveiligde verbinding met GitHub Releases opzetten…',
+    };
+  }
+
+  if (overgangVersie) {
+    return {
+      actief: true,
+      versie: overgangVersie,
+      knoop: 'controle',
+      pct: 100,
+      titelUk: `Перевірку ${overgangVersie} завершено — відкриваємо схвалення ключем доступу…`,
+      titelNl: `Voorcontrole van ${overgangVersie} voltooid — goedkeuring met passkey openen…`,
+      detailUk: 'Сервер сформував пропозицію оновлення й підвантажує картку схвалення…',
+      detailNl: 'De server heeft het updatevoorstel aangemaakt en laadt de goedkeuringskaart…',
+    };
+  }
+
+  return {
+    actief: false,
+    versie: '',
+    knoop: 'vereisten',
+    pct: null,
+    titelUk: '',
+    titelNl: '',
+    detailUk: '',
+    detailNl: '',
+  };
+}
+
+export type GithubReleaseOverzichtItem = {
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  gepubliceerdOp: string;
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  voorstelId: string | null;
+  voorstelStatus: string | null;
+  pakketAanwezig: boolean;
+};
+
+export type LaatsteGithubReleaseInfo = {
+  ok: boolean;
+  repo: string;
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  assetSha256: string;
+  gepubliceerdOp: string;
+  htmlUrl: string;
+  bepalingBron: 'expliciete-tag' | 'lijst-versie' | 'latest';
+  actieveVersie: string;
+  isNieuwerDanActief: boolean;
+  bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null;
+  hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null;
+  uitgaven?: GithubReleaseOverzichtItem[];
+};
+
+export type GithubVersieActieStaat = {
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  kanOphalen: boolean;
+  kanHervattenZonderDownload: boolean;
+  kanVerwijderenVanServer: boolean;
+  blokkadeReden: '' | 'al-geinstalleerd' | 'al-op-server' | 'ouder-dan-actief';
+  uitlegUk: string;
+  uitlegNl: string;
+};
+
+/**
+ * Чиста функція розумного захисту розділу GitHub Releases (Крок P45):
+ * визначає статус обраної версії (остання, проміжна, встановлена, старіша) та блокує повторне завантаження
+ * вже встановленої або вже завантаженої на сервер версії з зрозумілим поясненням і послідовністю дій.
+ */
+export function bepaalGithubVersieActieStaat(invoer: {
+  doelVersie: string;
+  actieveVersie: string;
+  hoogsteVersie: string;
+  pakketAanwezigOpServer: boolean;
+}): GithubVersieActieStaat {
+  const doel = String(invoer.doelVersie || '').trim();
+  const actief = String(invoer.actieveVersie || '').trim();
+  const hoogste = String(invoer.hoogsteVersie || doel).trim();
+  const opServer = Boolean(invoer.pakketAanwezigOpServer);
+
+  const rol: GithubVersieActieStaat['rol'] =
+    actief && doel === actief
+      ? 'geinstalleerd'
+      : doel === hoogste
+        ? 'laatste'
+        : !actief || doel > actief
+          ? 'tussen'
+          : 'ouder';
+
+  if (rol === 'geinstalleerd') {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: opServer,
+      blokkadeReden: 'al-geinstalleerd',
+      uitlegUk: `Версія ${doel} уже встановлена й зараз працює на сервері. Повторно завантажувати її не потрібно — оберіть новіший або проміжний випуск.`,
+      uitlegNl: `Versie ${doel} is al geïnstalleerd en draait nu op de server. Opnieuw ophalen is niet nodig — kies een nieuwere of tussentijdse uitgave.`,
+    };
+  }
+
+  if (opServer) {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: true,
+      kanVerwijderenVanServer: true,
+      blokkadeReden: 'al-op-server',
+      uitlegUk: `Архів версії ${doel} уже завантажений на сервер. Використайте його одразу для схвалення без витрати трафіку, або спочатку видаліть збережений архів із сервера, якщо потрібно завантажити файл заново.`,
+      uitlegNl: `Het archief van versie ${doel} staat al op de server. Gebruik het direct voor goedkeuring zonder extra dataverkeer, of verwijder eerst het bewaarde archief van de server als u het opnieuw wilt ophalen.`,
+    };
+  }
+
+  if (rol === 'ouder') {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: false,
+      blokkadeReden: 'ouder-dan-actief',
+      uitlegUk: `Версія ${doel} старіша за встановлену на сервері (${actief}). Встановлювач відхилить старіший пакет — для повернення використовуйте розділ «Відкат».`,
+      uitlegNl: `Versie ${doel} is ouder dan de geïnstalleerde versie op de server (${actief}). De installer weigert een ouder pakket — gebruik «Terugdraaien» voor herstel.`,
+    };
+  }
+
+  return {
+    rol,
+    kanOphalen: true,
+    kanHervattenZonderDownload: false,
+    kanVerwijderenVanServer: false,
+    blokkadeReden: '',
+    uitlegUk: '',
+    uitlegNl: '',
+  };
+}
+
 export type AchtergrondServerStand = {
   nu: string;
   actieveVersie: string;
   run: AchtergrondRun | null;
   goedgekeurd: Array<{ id: string; versie: string; beslistOp: string; beslistDoor: string }>;
   lopendeUploads: Array<{ id: string; versie: string; bytes: number; ontvangen: number; pct: number; voorbereider: string; bijgewerktOp: string }>;
-  githubBezig: Array<{ id: string; repo: string; tag: string; versie: string; uk: string; nl: string; bijgewerktOp: string }>;
+  githubBezig: AchtergrondGithubBezig[];
   wachtend: number;
   laatsteWachtendVersie: string;
 };
@@ -198,6 +434,24 @@ export function verbergBandEven(ms = 60_000) {
   zetSnapshot({ verborgenTot: Date.now() + ms });
 }
 
+export type BandPlek = { x: number; y: number };
+
+export function begrensBandPlek(
+  plek: BandPlek,
+  vensterB: number,
+  vensterH: number,
+  bandB = 260,
+  bandH = 44,
+): BandPlek {
+  const marge = 8;
+  const maxB = Math.max(marge, vensterB - Math.min(bandB, vensterB - marge * 2) - marge);
+  const maxH = Math.max(marge, vensterH - Math.min(bandH, vensterH - marge * 2) - marge);
+  return {
+    x: Math.round(Math.min(maxB, Math.max(marge, plek.x))),
+    y: Math.round(Math.min(maxH, Math.max(marge, plek.y))),
+  };
+}
+
 export function meldLokaleUploadVoortgang(
   data: null | { versie: string; bestandNaam: string; pct: number; verzonden: number; bytes: number },
 ) {
@@ -348,12 +602,14 @@ let pollVerboden = false;
 export async function verversServerAchtergrondStand(): Promise<AchtergrondServerStand | null> {
   if (typeof window === 'undefined' || pollVerboden) return null;
   try {
+    const { ecosystemSessionLikely, ecosystemTabContext } = await import('../tab-context');
+    if (!ecosystemSessionLikely()) return null;
     const service = huidigeDienstUitHost(window.location.hostname);
     const res = await fetch('/api/owner/uitrol/achtergrond', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service, sourceOrigin: window.location.origin }),
+      body: JSON.stringify({ service, tabContext: ecosystemTabContext(), sourceOrigin: window.location.origin }),
     });
     if (res.status === 401 || res.status === 403 || res.status === 404) {
       pollVerboden = true;
@@ -396,14 +652,26 @@ export function startUitrolAchtergrondPolling(): () => void {
       void verversServerAchtergrondStand().finally(plan);
     }
   };
+  const opAuth = () => {
+    if (pollStop) return;
+    pollVerboden = false;
+    window.clearTimeout(pollTimer);
+    void verversServerAchtergrondStand().finally(plan);
+  };
   document.addEventListener('visibilitychange', opZicht);
-  void verversServerAchtergrondStand().finally(plan);
+  window.addEventListener('tsv:canonical-auth-change', opAuth);
+  void import('../tab-context').then(({ ecosystemSessionLikely, wachtOpSessieHint }) => {
+    if (pollStop) return;
+    if (ecosystemSessionLikely()) void verversServerAchtergrondStand().finally(plan);
+    else void wachtOpSessieHint().then((h) => { if (!pollStop && h === 'known') void verversServerAchtergrondStand().finally(plan); });
+  });
 
   return () => {
     pollStop = true;
     pollActief = false;
     window.clearTimeout(pollTimer);
     document.removeEventListener('visibilitychange', opZicht);
+    window.removeEventListener('tsv:canonical-auth-change', opAuth);
   };
 }
 
@@ -586,14 +854,43 @@ export async function voerLokaleUploadUit(params: {
 /** Запускає серверне фонове завантаження випуску з GitHub (триває на сервері навіть після переходу на інший піддомен). */
 export async function startGithubAchtergrondUpload(
   context: Record<string, unknown>,
-  invoer: { repo?: string; tag?: string },
+  invoer: { repo?: string; tag?: string; hervatOntvangstId?: string },
 ): Promise<{ ok: boolean; ontvangstId?: string; repo?: string; tag?: string }> {
   const res = await api.post('/api/owner/uitrol/github/ophalen', {
     ...context,
     repo: invoer.repo?.trim() || undefined,
     tag: invoer.tag?.trim() || undefined,
+    hervatOntvangstId: invoer.hervatOntvangstId?.trim() || undefined,
     achtergrond: true,
   });
   void verversServerAchtergrondStand();
   return res.data as { ok: boolean; ontvangstId?: string; repo?: string; tag?: string };
 }
+
+/** Отримує попередню інформацію про визначений останній (або вказаний за міткою) випуск на GitHub ДО початку завантаження. */
+export async function haalLaatsteGithubReleaseClient(
+  context: Record<string, unknown>,
+  invoer?: { repo?: string; tag?: string },
+): Promise<LaatsteGithubReleaseInfo> {
+  const res = await api.post('/api/owner/uitrol/github/laatste', {
+    ...context,
+    repo: invoer?.repo?.trim() || undefined,
+    tag: invoer?.tag?.trim() || undefined,
+  });
+  return res.data as LaatsteGithubReleaseInfo;
+}
+
+/** Скасовує (або призупиняє зі збереженням .deel для продовження з місця зупинки) активне завантаження з GitHub. */
+export async function annuleerGithubAchtergrondUpload(
+  context: Record<string, unknown>,
+  invoer?: { ontvangstId?: string; wisDeel?: boolean },
+): Promise<{ ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> }> {
+  const res = await api.post('/api/owner/uitrol/github/annuleren', {
+    ...context,
+    ontvangstId: invoer?.ontvangstId?.trim() || undefined,
+    wisDeel: invoer?.wisDeel === true,
+  });
+  void verversServerAchtergrondStand();
+  return res.data as { ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> };
+}
+

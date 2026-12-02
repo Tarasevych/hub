@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261130-100236-grok",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-11-30T10:02:36.128Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "Grok Bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "overname",
+  "wat": {
+    "uk": "Перевірка стану гілки на GitHub після обриву роботи antigravity, парний документ стану docs/domeinen/СТАН-DOMEIN-001.uk.md і STAND-DOMEIN-001.nl.md з переліком наявного й відсутнього (TEST_INFRA.md на GitHub немає) та продовження з Віхи 2.",
+    "nl": "Controle van de takstand op GitHub na het afbreken van het werk van antigravity, standdocument docs/domeinen/STAND-DOMEIN-001.nl.md (met Oekraïense tegenhanger) met wat aanwezig en wat afwezig is (TEST_INFRA.md staat niet op GitHub) en voortzetting vanaf mijlpaal 2."
+  },
+  "waarom": {
+    "uk": "Власник доручив продовжити з місця зупинки, не починаючи з початку, і зберігати кожен проміжний крок на GitHub.",
+    "nl": "De eigenaar vroeg verder te gaan vanaf het stoppunt, zonder opnieuw te beginnen, en elke tussenstap op GitHub te bewaren."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261130-083045-antigravity"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": 215,
+  "commits": [
+    "40ab9160720a74a6e687d54e6c60df72fcb93475",
+    "490129d9c198b1e9caa503df114c1c91d5f47534",
+    "1869e74136c856a598b24c1fb27b0cd1468ad3b8",
+    "fca28fb4c2af659766099f418da7a08cdad468fa"
+  ],
+  "onderwerpen": [
+    "eigen-domeinen"
+  ]
+}

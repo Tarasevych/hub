@@ -218,10 +218,9 @@ export function normaliseerUiterlijkRuimte(raw: unknown): UiterlijkRuimte {
     if (beeld && (UITERLIJK_DIENSTEN as readonly string[]).includes(dienst) && (MENU_PAGINAS[dienst] || []).includes(pagina)) beelden[`${dienst}:${pagina}`] = beeld;
   }
   if (Object.keys(beelden).length) uit.routeBeeld = beelden;
-  // IDENTITEIT-015: невідомі значення відкидаються (старий клієнт або підробка), типові значення не зберігаються зайвий раз.
-  const vormgeving = een(UITERLIJK_VORMGEVINGEN, r.vormgeving), dichtheid = een(UITERLIJK_DICHTHEDEN, r.dichtheid);
+  // IDENTITEIT-016: застарілий вибір оформлення (vormgeving: maquette/studio/klassiek) безпечно ігнорується та очищується; решта налаштувань незмінна.
+  const dichtheid = een(UITERLIJK_DICHTHEDEN, r.dichtheid);
   const beweging = een(UITERLIJK_BEWEGINGEN, r.beweging), accent = een(UITERLIJK_ACCENTEN, r.accent);
-  if (vormgeving) uit.vormgeving = vormgeving;
   if (dichtheid && dichtheid !== 'normaal') uit.dichtheid = dichtheid;
   if (beweging && beweging !== 'systeem') uit.beweging = beweging;
   if (accent) uit.accent = accent;

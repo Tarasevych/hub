@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-115500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T11:55:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено шапку та навігацію за сторінками переглядача документів і вкладень поверх живої встановленої основи сервера 20261129-113839 @ 1f4ef0e85121d848162f60379d8f79c00771e2d9 (src/bijlage-v2/BijlageWerkbalk.tsx, src/bijlage-v2/PdfWerkbalk.tsx, src/bijlage-v2/bijlage-v2.css, tests/eenheid/site-001-snelheid.test.ts): 1) усі функціональні кнопки (інструменти масштабу та підгонки PDF [Ширина | Сторінка | 1:1] і [− % +] разом із діями файла Завантажити, Більше дій, Згорнути, Закрити) об’єднані в один спільний компактний рядок (.bv2-werkbalk із портальним слотом .bv2-werkbalk-pdf-slot), завдяки чому прибрано третій верхній рядок і звільнено максимум простору для перегляду документа; 2) показник і перемикач сторінок (1 / N) перенесено з верхньої панелі в самий низ екрана по центру у вигляді маленького напівпрозорого розумного боксика (.bv2-pagina-onderpil, data-bv2=\"pdf-pagina-onderpil\"), який дозволяє натиснути на номер сторінки та ввести цифру потрібної сторінки з автоматичним обмеженням реальною кількістю сторінок документа 1..totaal (begrensPaginaNummer), плавно з’являється при відкритті, прокручуванні чи русі, автоматично ховається через ~3,8 с спокою, щоб не затуляти текст документа, але повністю зупиняє таймер приховування під час фокуса/введення номера сторінки (data-invoer-actief=\"ja\") або утримання боксика (site-001-snelheid 54/54).",
+    "nl": "De kop en paginanavigatie van de document- en bijlageviewer zijn herwerkt boven op de live geinstalleerde serverbasis 20261129-113839 @ 1f4ef0e85121d848162f60379d8f79c00771e2d9 (src/bijlage-v2/BijlageWerkbalk.tsx, src/bijlage-v2/PdfWerkbalk.tsx, src/bijlage-v2/bijlage-v2.css, tests/eenheid/site-001-snelheid.test.ts): 1) alle functieknoppen (PDF-schaal en passend maken [Breedte | Pagina | 1:1] en [− % +] samen met de bestandsacties Downloaden, Meer acties, Minimaliseren en Sluiten) zijn samengebracht in één compacte knoppenrij (.bv2-werkbalk met portaalslot .bv2-werkbalk-pdf-slot), waardoor de derde bovenrij verdwijnt en er maximale ruimte voor het document overblijft; 2) de paginateller en paginasprong (1 / N) zijn verplaatst naar een kleine halftransparante slimme capsule midden-onderaan het scherm (.bv2-pagina-onderpil, data-bv2=\"pdf-pagina-onderpil\") waarin het ingevoerde paginanummer automatisch wordt begrensd tot het werkelijke aantal pagina’s 1..totaal (begrensPaginaNummer), die verschijnt bij openen, scrollen of beweging, na ~3,8 s rust automatisch verbergt zodat niets het document bedekt, maar het verbergen volledig pauzeert zolang de gebruiker een paginanummer invoert (data-invoer-actief=\"ja\") of de capsule aanraakt (site-001-snelheid 54/54)."
+  },
+  "waarom": {
+    "uk": "Після зсуву назви файла правіше від кнопки меню на смартфоні зверху утворювалися три окремі рядки (1 — назва файла, 2 — кнопки шапки, 3 — панель PDF і сторінок), що забирало корисний простір для перегляду документа; блок сторінок зверху займав забагато місця, тому його логічніше тримати маленьким розумним боксиком унизу по центру з автоприховуванням і захистом від зникнення під час введення номера сторінки.",
+    "nl": "Na het verschuiven van de bestandsnaam naast de menuknop op de smartphone ontstonden bovenaan drie aparte rijen (1 — bestandsnaam, 2 — kopknoppen, 3 — PDF-balk en pagina’s), wat ruimte voor het document wegnam; de paginakiezer nam bovenaan te veel plaats in en hoort als een kleine slimme capsule midden-onderaan met automatisch verbergen en vasthouden tijdens het invoeren van een paginanummer."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "1f4ef0e85121d848162f60379d8f79c00771e2d9"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

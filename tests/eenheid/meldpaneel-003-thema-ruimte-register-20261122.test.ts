@@ -61,15 +61,14 @@ export async function main(): Promise<number> {
       portaalTsx.includes('vorigeVoorVolledigRef'),
   );
 
-  // 4. Жива пігулка дзвіночка на https://id.tarasevych.com/melding у вигляді «Макет»
-  const maquetteTsx = lees('src/identiteit/maquette/IdentiteitMaquette.tsx');
-  const maquetteCss = lees('src/identiteit/maquette/maquette-omlijsting.css');
+  // 4. Дзвіночок сповіщень у верхній смузі на https://id.tarasevych.com/melding у єдиному вигляді
+  const canoniekMeldTsx = lees('src/CanoniekMeldingencentrum.tsx');
+  const groepenTs = lees('src/identiteit/identiteit-groepen.ts');
   check(
-    'maquette-bel: у шапку вигляду «Макет» вмонтовано реактивний дзвіночок із лічильником та видимістю шарів сповіщень',
-    maquetteTsx.includes('function MaquetteBelKnop') &&
-      maquetteTsx.includes("data-bel-anker='maquette'") &&
-      maquetteTsx.includes("data-qa-id='maquette-notification-bell'") &&
-      maquetteCss.includes('.mel-ecosysteem-portaal,.mel-minimale-pil,.mel-bijlage-portaal'),
+    'canoniek-bel: на id.tarasevych.com завжди працює єдиний дзвіночок верхньої смуги без дублювання другим дзвіночком макета',
+    canoniekMeldTsx.includes('MeldingenPortaal') &&
+      groepenTs.includes("id: 'melding'") &&
+      !lees('src/identiteit/IdentiteitAccountPagina.tsx').includes("data-bel-anker='maquette'"),
   );
 
   // 5. Єдина класифікована База типів і кодів дій сповіщень (MELDINGEN-REGISTER-001 / B-026)
@@ -190,7 +189,7 @@ export async function main(): Promise<number> {
     'scripts/meldingen-register-controle.mjs',
     'src/identiteit/melding/MeldingRegisterVerkenner.tsx',
     'src/meldingen/ecosysteem/MeldingenPortaal.tsx',
-    'src/identiteit/maquette/IdentiteitMaquette.tsx',
+    'src/identiteit/IdentiteitAccountPagina.tsx',
   ]) {
     const inhoud = lees(pad);
     check(`zuiverheid (${pad}): немає заборонених літер та саморобних <svg>`, !verbodenRe.test(inhoud) && !/<svg\b/i.test(inhoud));

@@ -640,6 +640,7 @@ export default function McpServiceView({ lang, tab }: Props) {
       // UNIF-ANKER-001 / GEMINI-004: чотири змістові групи з підпунктами зі спільного джерела (agenten/anker-bron.ts) та група швидких дій.
       // При відсутності права (geenRecht) джерело порожнє — повертаємо [], щоб рейка не показувалась на стіні обмеження.
       if (agentAnkers.onderdelen.length === 0) return [];
+      if (agentAnkers.groepen && agentAnkers.groepen.length > 0) return agentAnkers.groepen;
       const num = (i: number) => String(i + 1).padStart(2, "0");
       const maakBereik = (indices: number[]) =>
         indices.length > 1 ? `${num(indices[0])}—${num(indices[indices.length - 1])}` : indices.length === 1 ? num(indices[0]) : undefined;
@@ -811,7 +812,7 @@ export default function McpServiceView({ lang, tab }: Props) {
         kinderen: actiesKinderen,
       },
     ];
-  }, [agentAnkers.onderdelen, archive.history.length, bevestigd, lang, notes.length, probes.length, rows.length, section, tasks.length]);
+  }, [agentAnkers.groepen, agentAnkers.onderdelen, archive.history.length, bevestigd, lang, notes.length, probes.length, rows.length, section, tasks.length]);
 
   // Etap 3: «простий/розширений» (alleen weergave). Een onderdeel uit «розширений» via een link: uitleg + één klik, geen inhoud.
   // Beheerpagina's (technische ruimte) volgen de modus простий/розширений niet: die modus is van de accountruimte.

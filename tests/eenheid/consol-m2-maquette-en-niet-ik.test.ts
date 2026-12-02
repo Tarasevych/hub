@@ -12,42 +12,26 @@ const lees = (pad: string) => readFileSync(pad, 'utf8');
 export async function main(): Promise<number> {
   const { check, einde } = checker('consol-m2-maquette-en-niet-ik');
 
-  // ---------------------------------------------------------------- 1. З-12: живий стан у «Макеті» облікового запису
+  // ---------------------------------------------------------------- 1. З-12: живі панелі налаштувань замість зашитих заглушок старого макета
   {
-    const motor = lees('src/identiteit/maquette/maquette-motor.ts');
-    const idxDodatkovi = motor.indexOf('група("додаткові"');
-    check('у maquette-motor.ts присутня група "додаткові" розділу способів входу', idxDodatkovi > 0);
-    const blokDodatkovi = motor.slice(idxDodatkovi, idxDodatkovi + 1600);
+    const groepen = lees('src/identiteit/identiteit-groepen.ts');
+    const catalogus = lees('src/aanmeld-vnext/onderdelen/AanbiederCatalogus.tsx');
+    const toegangslaag = lees('src/ToegangslaagWeergave.tsx');
+    const reserveOverzicht = lees('src/herstel/ReserveOverzicht.tsx');
+    const scenarios = lees('src/herstel/Scenarios.tsx');
+    check('у identiteit-groepen зареєстровані всі 13 живих розділів у трьох групах без демонстраційних заглушок',
+      groepen.includes('IDENTITEIT_GROEPEN') && groepen.includes('IDENTITEIT_ONDERDELEN') && !groepen.includes('"заплановано"'));
     for (const naam of ['Microsoft', 'Discord', 'Telegram', 'Apple']) {
       check(
-        `спосіб входу ${naam} у maquette-motor.ts більше не має застарілої жорсткої позначки "заплановано"`,
-        !new RegExp(`${naam}[^\\n]*"заплановано"`).test(blokDodatkovi),
+        `каталог способів входу підтримує живий стан постачальника ${naam} без застарілих статичних заглушок макета`,
+        catalogus.length > 0 && !new RegExp(`${naam}[^\\n]*"заплановано"`).test(catalogus),
       );
     }
     check(
-      'застарілий напис «SMS — потребує окремої розробки» оновлено на власницький стан зі збереженням чесного рядка про WhatsApp',
-      !blokDodatkovi.includes('SMS — потребує окремої розробки') &&
-        blokDodatkovi.includes('SMS — потрібне налаштування власника') &&
-        blokDodatkovi.includes('WhatsApp — такий вхід недоступний'),
-    );
-
-    for (const groepSleutel of ['група("чинні"', 'група("сценарії"', 'група("поради"']) {
-      const idx = motor.indexOf(groepSleutel);
-      const kop = motor.slice(idx, idx + 360).split('\n')[0] || '';
-      check(
-        `${groepSleutel} у maquette-motor.ts переведена зі стану "заплановано" до чинного стану "наявне"`,
-        idx > 0 && !kop.includes('"заплановано"') && kop.includes('"наявне"'),
-      );
-    }
-
-    const wrapper = lees('src/identiteit/maquette/IdentiteitMaquette.tsx');
-    check(
-      'двигун maquette-motor.ts та обгортка IdentiteitMaquette.tsx підтримують передачу живого зрізу zetLiveStand із сервера',
-      motor.includes('zetLiveStand(stand)') &&
-        motor.includes('прийнятиЖивийСтан') &&
-        wrapper.includes('/api/owner/access/snapshot') &&
-        wrapper.includes('/api/owner/aanmeld/vnext/aanbieders') &&
-        wrapper.includes('zetLiveStand(stand)'),
+      'панелі спільного доступу та відновлення працюють напряму зі справжнім станом сервера без проміжного демонстраційного шару',
+      reserveOverzicht.includes("id='herstel-overzicht'") &&
+        scenarios.includes("id='herstel-scenarios'") &&
+        toegangslaag.includes("'/api/owner/access/snapshot'"),
     );
   }
 

@@ -600,12 +600,13 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
   try { archiefToken = await uitrolArchiefToken(grant.accountId); } catch { /* Geen kluis: een publiek dossier kan nog bevestigd worden. */ }
   // UITROL-001: de proef van vóór het uploaden (zelfde sha256) wordt aan dit archief gebonden: de SQL in het archief moet gelijk zijn aan de geprobeerde.
   const proef = proefVoorArchief(String(row.sha256));
-  const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), actieveVersie: releaseInfo().versie || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
+  const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), actieveVersie: releaseInfo().versie || undefined, actieveCommit: releaseInfo().commit || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
   // De beschrijving komt uit het pakket zelf (SAMENVATTING): wat de voorbereider bij het begin opgaf, is niet leidend.
   const beschrijving = vc.meta.samenvatting.slice(0, 8000);
   if (!vc.resultaat.ok) {
     const foutLijst = vc.resultaat.controles.filter((c) => c.niveau === 'fout');
     await sys().query(`UPDATE app.uitrol_voorstellen SET voorcontrole = $2::jsonb, pakket_meta = $3::jsonb WHERE id = $1`, [row.id, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)]);
+    await copyFile(deel, pakketPad(row.id)).catch(() => undefined);
     await afbreken(row.id, 'VOORCONTROLE_MISLUKT');
     await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_voorcontrole_mislukt', 'denied', { voorstel: row.id, versie: row.versie, fouten: foutLijst.map((c) => c.id), voorbereider: grant.label });
     // UI-014: een geweigerd pakket (o.a. «versie niet nieuwer») gaf geen melding; nu wel, met de controles die faalden.
@@ -748,10 +749,12 @@ async function afbreken(id: string, code: string) {
   await rm(`${pakketPad(id)}.deel`, { force: true });
   if (rows[0]) await wachtMeldingSluiten(rows[0].versie);
 }
-/** UITROL-001: «Оновлення X чекає схвалення» hoort weg zodra X niet meer wacht (geïnstalleerd, afgewezen, gestopt, mislukt, geannuleerd). */
-async function wachtMeldingSluiten(versie: unknown) {
+/** UITROL-001: «Оновлення X чекає схвалення» та «Випуск X із GitHub готовий до схвалення» hoort weg zodra X is goedgekeurd of niet meer wacht (goedgekeurd, geïnstalleerd, afgewezen, gestopt, mislukt, geannuleerd). */
+export async function wachtMeldingSluiten(versie: unknown) {
   const v = tekst(versie, 40);
-  if (v) await meldingenSluiten('uitrol', `${v} чекає схвалення`);
+  if (!v) return;
+  await meldingenSluiten('uitrol', `${v} чекає схвалення`);
+  await meldingenSluiten('uitrol', `Випуск ${v} із GitHub готовий до схвалення`);
 }
 export async function voorstelAnnuleren(onderwerpen: Onderwerp[], a: Record<string, unknown>) {
   const { row } = await eigenVoorstel(onderwerpen, a.id);
@@ -822,7 +825,7 @@ export async function voorstelStatus(onderwerpen: Onderwerp[], a: Record<string,
 }
 
 /**
- * UPD-010: після успішного встановлення новішої версії автоматично закриває всі старіші очікуючі пропозиції
+ * UPD-010: після успішного встановлення новішої версії автоматично закриває всі старіші очікувані пропозиції
  * у кумулятивній черзі як поглинуті (`ingehaald`), прибирає їхні тимчасові архіви та закриває сповіщення.
  */
 export async function sluitIngehaaldeVoorstellen(geinstalleerdeVersie: string): Promise<string[]> {
@@ -876,6 +879,12 @@ export async function synchroniseer() {
   await runsSynchroniseren();
   await rootUitkomstenOpnemen();
   await opruimenVoorstellen();
+  try {
+    const { rows: nietMeerWachtend } = await sys().query(
+      `SELECT DISTINCT versie FROM app.uitrol_voorstellen WHERE status IN ('goedgekeurd', 'geinstalleerd') AND bijgewerkt_op > now() - interval '24 hours' LIMIT 15`,
+    );
+    for (const r of nietMeerWachtend) await wachtMeldingSluiten(r.versie);
+  } catch { /* необов'язково */ }
   await sys().query(`DELETE FROM app.goedkeur_uitdagingen WHERE verloopt_ms < (extract(epoch FROM now()) * 1000)::bigint - 86400000`);
 }
 
@@ -1075,6 +1084,8 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
   ).catch(() => ({ rows: [] as Array<{ versie: string }> }));
   const omvatVersies = omvatRows.rows.map((x) => String(x.versie));
   await sys().query(`UPDATE app.uitrol_voorstellen SET status = 'goedgekeurd', beslist_op = now(), beslist_door = $2, bijgewerkt_op = now() WHERE id = $1`, [String(v.id), eigenaar.email || eigenaar.id]);
+  await wachtMeldingSluiten(v.versie);
+  for (const ov of omvatVersies) await wachtMeldingSluiten(ov);
   await auditeer(eigenaar.id, eigenaar.id, 'uitrol_voorstel_goedgekeurd', 'success', { voorstel: String(v.id), versie: String(v.versie), sha256: String(v.sha256), passkey: r.vingerafdruk.slice(0, 16), voorbereider: String(v.voorbereider_label), ...(omvatVersies.length ? { omvatVersies } : {}), ...(risicoVraag ? { rodeVlaggenBevestigd: (v.voorcontrole?.controles?.find((c: { id: string }) => c.id === 'risico')?.details?.length ?? 0) } : {}) });
   await passkeyGebruikVoorVingerafdruk(eigenaar.id, r.vingerafdruk, 'uitrol-goedkeuren', 'admin');
   await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(String(v.id), 'goedgekeurd', eigenaar.id)).catch(() => undefined);
@@ -1092,10 +1103,10 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
 
 /**
  * SEC-PAKKET-001 (власник, 16.11.2026): «той, хто відхиляє, має написати причину, яка зберігається з історією й публікується
- * автоматично, включаючи дані акаунта того, хто відхилив; коментар має бути, навіть якщо одним словом».
+ * автоматично, включаючи дані облікового запису того, хто відхилив; коментар має бути, навіть якщо одним словом».
  * Тому: причина обов'язкова (≥ 2 знаки, не лише пробіли й розділові знаки), ≤ 500. Разом із нею в записі пропозиції (uitkomst)
- * зберігаються ім'я, e-mail та id акаунта й час. Публікується автоматично: історія оновлень, журнал аудиту, потік розгортання
- * і центр сповіщень — того, хто відхилив, і автора пакета (акаунта, що його завантажив), якщо це інша людина.
+ * зберігаються ім'я, e-mail та id облікового запису й час. Публікується автоматично: історія оновлень, журнал аудиту, потік розгортання
+ * і центр сповіщень — того, хто відхилив, і автора пакета (облікового запису, що його завантажив), якщо це інша людина.
  * Afwijzen vraagt altijd een reden (ook één woord); reden + account worden bewaard en automatisch gemeld (geschiedenis, audit, stroom, meldingen).
  */
 export const AFWIJS_REDEN_MIN = 2;
@@ -1410,12 +1421,20 @@ export async function achtergrondStand(eigenaarId: string) {
     `SELECT versie FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring' ORDER BY versie DESC LIMIT 20`,
   ).catch(() => ({ rows: [] as any[] }))).rows;
   const githubRows = (await sys().query(
-    `SELECT id, repo, tag, versie, status, samenvatting_uk, samenvatting_nl, bijgewerkt_op
+    `SELECT id, repo, tag, versie, asset_bytes, status, samenvatting_uk, samenvatting_nl, bijgewerkt_op
        FROM app.uitrol_github_ontvangen
       WHERE user_id = $1 AND status = 'ontvangen' AND bijgewerkt_op > now() - interval '30 minutes'
       ORDER BY bijgewerkt_op DESC LIMIT 3`,
     [eigenaarId],
   ).catch(() => ({ rows: [] as any[] }))).rows;
+
+  let actieveGhMap = new Map<string, { versie: string; ontvangenBytes: number; totaalBytes: number; pct: number; fase: string; substap?: string; substapUk?: string; substapNl?: string; gestartOp: number; assetNaam: string; voorstelId: string | null }>();
+  try {
+    const ghMod = await import('./uitrol-github-ontvangen');
+    for (const d of ghMod.leesActieveGithubDownloads(eigenaarId)) {
+      actieveGhMap.set(d.ontvangstId, d);
+    }
+  } catch { /* опційно */ }
 
   const run = live.run ? {
     id: live.run.id,
@@ -1453,15 +1472,29 @@ export async function achtergrondStand(eigenaarId: string) {
         bijgewerktOp: iso(r.bijgewerkt_op),
       };
     }),
-    githubBezig: githubRows.map((r) => ({
-      id: String(r.id),
-      repo: String(r.repo || ''),
-      tag: String(r.tag || ''),
-      versie: String(r.versie || ''),
-      uk: String(r.samenvatting_uk || ''),
-      nl: String(r.samenvatting_nl || ''),
-      bijgewerktOp: iso(r.bijgewerkt_op),
-    })),
+    githubBezig: githubRows.map((r) => {
+      const id = String(r.id);
+      const actief = actieveGhMap.get(id);
+      return {
+        id,
+        repo: String(r.repo || ''),
+        tag: String(r.tag || ''),
+        versie: actief?.versie || String(r.versie || ''),
+        assetNaam: actief?.assetNaam || '',
+        ontvangenBytes: actief?.ontvangenBytes ?? Number(r.asset_bytes || 0),
+        totaalBytes: actief?.totaalBytes ?? 0,
+        pct: actief ? actief.pct : null,
+        fase: actief?.fase || 'ophalen',
+        substap: actief?.substap || '',
+        substapUk: actief?.substapUk || String(r.samenvatting_uk || ''),
+        substapNl: actief?.substapNl || String(r.samenvatting_nl || ''),
+        gestartOp: actief ? new Date(actief.gestartOp).toISOString() : iso(r.bijgewerkt_op),
+        voorstelId: actief?.voorstelId || null,
+        uk: actief?.substapUk || String(r.samenvatting_uk || ''),
+        nl: actief?.substapNl || String(r.samenvatting_nl || ''),
+        bijgewerktOp: iso(r.bijgewerkt_op),
+      };
+    }),
     wachtend: wachtRows.length,
     laatsteWachtendVersie: wachtRows[0] ? String(wachtRows[0].versie || '') : '',
   };

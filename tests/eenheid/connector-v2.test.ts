@@ -135,7 +135,7 @@ export async function main(): Promise<number> {
   const rpc = (slug: string, token: string | undefined, msg: unknown) => v2.rpc(slug, token ? `Bearer ${token}` : undefined, JSON.stringify(msg));
   const lijst = async (slug: string, token: string) => (body(await rpc(slug, token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }))?.result?.tools ?? []) as Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>;
   const roep = async (slug: string, token: string, name: string, args: Record<string, unknown> = {}) => body(await rpc(slug, token, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }))?.result;
-
+  let vlagVoor: { aan: boolean; standaard: boolean; gebruikers: string[] } | null = null;
   try {
     // metadata en 401
     const prm = body(v2.prm('grok'));
@@ -205,6 +205,12 @@ export async function main(): Promise<number> {
     // eigenaar met beide kanten. 20.10.2026 (levende rechten): de beheerkant bestaat alleen zolang de eigenaar een LOPENDE
     // activering van zijn technische profiel heeft. Vroeger werd dat één keer bij de toestemming gecontroleerd en daarna nooit
     // meer; nu bij elke tools/list en tools/call. Daarom activeert deze test het profiel eerst echt.
+    const trk = await import('../../backend/tech-ruimtes-kern');
+    vlagVoor = (await sys.query(`SELECT aan, standaard, gebruikers FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2'`).catch(() => ({ rows: [] }))).rows[0] ?? null;
+    if (vlagVoor) {
+      await sys.query(`UPDATE app.feature_flags SET aan = false, standaard = false WHERE sleutel = 'tech-ruimtes-v2'`);
+      trk._vlagCacheLeeg();
+    }
     await sys.query(`INSERT INTO app.tech_profielen (user_id, profiel_id, rollen, max_minuten, toegekend_door) VALUES ($1, $2, ARRAY['eigenaar'], 480, 'test')
       ON CONFLICT (user_id) DO NOTHING`, [E, `tech-${randomBytes(6).toString('hex')}`]);
     const techTab = randomBytes(24).toString('hex');
@@ -242,6 +248,11 @@ export async function main(): Promise<number> {
   } catch (e) {
     check('onverwachte fout', false, String((e as Error)?.stack || e));
   } finally {
+    if (vlagVoor) {
+      await sys.query(`UPDATE app.feature_flags SET aan = $1, standaard = $2, gebruikers = $3 WHERE sleutel = 'tech-ruimtes-v2'`, [vlagVoor.aan, vlagVoor.standaard, vlagVoor.gebruikers]).catch(() => undefined);
+      const trk = await import('../../backend/tech-ruimtes-kern').catch(() => null);
+      trk?._vlagCacheLeeg();
+    }
     await aiDienstOpruimen([A, E]);
     if (eOrigineel) await sys.query("UPDATE app.records SET data = $2 WHERE tbl = 'users' AND id = $1", [E, eOrigineel]).catch(() => undefined);
     if (clients.length) {

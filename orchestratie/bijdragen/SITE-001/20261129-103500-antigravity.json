@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-103500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T10:35:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "correctie",
+  "wat": {
+    "uk": "Виправлено модель ШІ виконавця у чотирьох записах сьогоднішнього сеансу від 29.11.2026 (SITE-001/20261129-073000-antigravity, SITE-001/20261129-083000-antigravity, SITE-001/20261129-085500-antigravity, SITE-001/20261129-095500-antigravity) з помилково скопійованої «Gemini 4 Argon High» на фактичну модель «Gemini 4 Argon Low» за прямим підтвердженням власника.",
+    "nl": "Het AI-model van de uitvoerder in de vier registraties van de sessie van 29-11-2026 (SITE-001/20261129-073000-antigravity, SITE-001/20261129-083000-antigravity, SITE-001/20261129-085500-antigravity, SITE-001/20261129-095500-antigravity) gecorrigeerd van de foutief overgenomen waarde «Gemini 4 Argon High» naar het daadwerkelijk gebruikte model «Gemini 4 Argon Low» op basis van de bevestiging van de eigenaar."
+  },
+  "waarom": {
+    "uk": "Під час сеансу 29.11.2026 агент скопіював назву моделі «Gemini 4 Argon High» із попередніх записів від 27–28.11.2026, тоді як фактично робота виконувалася моделлю «Gemini 4 Argon Low».",
+    "nl": "Tijdens de sessie van 29-11-2026 nam de agent de modelnaam «Gemini 4 Argon High» over uit eerdere registraties van 27–28 november, terwijl het werk feitelijk werd uitgevoerd met «Gemini 4 Argon Low»."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-095500-antigravity"
+  ],
+  "corrigeert": {
+    "bijdragen": [
+      "SITE-001/20261129-073000-antigravity",
+      "SITE-001/20261129-083000-antigravity",
+      "SITE-001/20261129-085500-antigravity",
+      "SITE-001/20261129-095500-antigravity"
+    ],
+    "uitvoerder": {
+      "soort": "ai",
+      "agent": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Argon Low",
+        "bron": "eigenaar"
+      }
+    }
+  },
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}
