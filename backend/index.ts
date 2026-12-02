@@ -168,6 +168,8 @@ import { vaardighedenRoutes } from './vaardigheden-routes';
 import { geheugenStroomRoutes } from './geheugen-stroom';
 import { geheugenAgentBotsRoutes } from './geheugen-agent-bots';
 import { geheugenTakenRoutes } from './geheugen-taken';
+import { agentenSysteemRoutes } from './agenten-systeem';
+import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
 import { passkeyRoutes } from './toegangssleutels';
 import { toegangRoutes } from './toegang-routes';
 import { toegangscodeRoutes } from './toegangscodes-routes';
@@ -928,6 +930,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...geheugenStroomRoutes({ requireSession: ownerRequireSession as never }),
   ...geheugenAgentBotsRoutes({ requireSession: ownerRequireSession as never }),
   ...geheugenTakenRoutes({ requireSession: ownerRequireSession as never }),
+  ...agentenSysteemRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [AGENTEN_SYSTEEM_VLAG]))[0]?.value === true }),
   ...codewoordRoutes({ requireSession: ownerRequireSession as never, fail: error as never, ok: ownerResponse as never, body: ownerBody as never, stepUp: stapOpVereist as never }),
   ...passkeyRoutes({ requireSession: ownerRequireSession as never, stepUp: stapOpVereist as never, sterkeStapOp: sterkeStapOpVereist as never }),
   // Sleutelkluis (0092): «Шифрування моїх даних» — per mens en ruimte een eigen gegevenssleutel (backend/sleutelkluis.ts).

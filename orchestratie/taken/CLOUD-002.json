@@ -3,14 +3,14 @@
   "id": "CLOUD-002",
   "agent": "antigravity",
   "tak": "feature/cloud-002-20261201-195600",
-  "basisCommit": "3ff864c4d1f13228e1174e6c2adb3de201b3f653",
+  "basisCommit": "08229f03954266a3d48dc226749d8cea0cd7d43a",
   "basisVersie": "20261105-061659",
   "regelsVersie": "1.8.0",
   "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
   "staat": "in_progress",
   "gestart": "2026-12-01T19:57:04.419Z",
-  "bijgewerkt": "2026-12-01T19:57:04.419Z",
-  "omschrijving": "Повне дослідження, модернізація та перетворення Mijn Ruimte Cloud на розумний цифровий простір поверх живої встановленої версії 20261201-184603 (замовлення CLOUD-001, вільний ідентифікатор CLOUD-002)",
+  "bijgewerkt": "2026-12-02T18:13:00.000Z",
+  "omschrijving": "Повне дослідження, модернізація та перетворення Mijn Ruimte Cloud на розумний цифровий простір поверх живої встановленої версії 20261202-142540 @ 08229f039542 (зі збереженням SLEUTEL-001, AGENTEN-001, IDENTITEIT-016 і GITHUB-001)",
   "kanaal": "github_pr",
   "overdrachten": []
 }

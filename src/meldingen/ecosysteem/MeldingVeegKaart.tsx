@@ -448,7 +448,10 @@ export default function MeldingVeegKaart({
     [gebeurtenis, stroomVoorBeschikbaarheid],
   );
 
-  const heeftBevestigingsNiveau = verrijkt.niveau === 'gevaar' || verrijkt.niveau === 'besluit';
+  const isPaginaSignaalMetEigenActie =
+    Boolean(gebeurtenis.meta?.paginaSignaalId) && gebeurtenis.acties.some((a) => a.id.startsWith('ps:'));
+  const heeftBevestigingsNiveau =
+    !isPaginaSignaalMetEigenActie && (verrijkt.niveau === 'gevaar' || verrijkt.niveau === 'besluit');
   const vereistBevestiging =
     heeftBevestigingsNiveau &&
     gebeurtenis.status !== 'opgelost' &&
@@ -472,7 +475,11 @@ export default function MeldingVeegKaart({
       setUitvoerBezig(actie.id);
       try {
         await voerPaginaSignaalActieUit(sigId, actId);
-        markeerActieLokaalUitgevoerd(actie.id);
+        if (sigId === 'band:sleutelkluis') {
+          onOpenActie?.(actie);
+        } else {
+          markeerActieLokaalUitgevoerd(actie.id);
+        }
       } finally {
         setUitvoerBezig('');
       }
@@ -833,12 +840,12 @@ export default function MeldingVeegKaart({
           })()}
 
           <div className='mel-kaart-acties puls-kaart-acties' data-geen-veeg='1'>
-            {verrijkt.gevolgHint && verrijkt.niveau !== 'gewoon' ? (
+            {!isPaginaSignaalMetEigenActie && verrijkt.gevolgHint && verrijkt.niveau !== 'gewoon' ? (
               <span className='puls-gevolg-hint'>{verrijkt.gevolgHint}</span>
             ) : null}
 
             <div className='puls-actie-groep puls-kaart-knoppen-rij'>
-              {verrijkt.niveau === 'gevaar' ? (
+              {!isPaginaSignaalMetEigenActie && verrijkt.niveau === 'gevaar' ? (
                 bevestigingBeschikbaarheid.beschikbaar ? (
                   <>
                     {primaireActieHref ? (
@@ -908,7 +915,7 @@ export default function MeldingVeegKaart({
                     )}
                   </>
                 )
-              ) : verrijkt.niveau === 'besluit' ? (
+              ) : !isPaginaSignaalMetEigenActie && verrijkt.niveau === 'besluit' ? (
                 bevestigingBeschikbaarheid.beschikbaar ? (
                   <>
                     <IcoonActieKnop
@@ -1005,6 +1012,7 @@ export default function MeldingVeegKaart({
                           disabled={uitvoerBezig === actie.id}
                           icoon={<Zap aria-hidden='true' />}
                           label={actieLabel}
+                          zichtbareTekst={isPaginaSignaalMetEigenActie ? actieLabel : undefined}
                           stopPropagatie
                           onClick={() => void voerActie(actie)}
                         />

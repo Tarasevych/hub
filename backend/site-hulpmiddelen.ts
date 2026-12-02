@@ -1937,6 +1937,595 @@ SITE_TOOLS.push(
     }),
     shape: (d) => compact(d),
   },
+  // ---------------------------------------------------------------- AGENTEN-001: 15 нових інструментів єдиної системи агентів та служб
+  {
+    group: 'mail', service: 'mail', write: false,
+    tool: {
+      name: 'mail_thread_overzicht',
+      title: 'Огляд гілок листування та вкладень · E-mailgesprekken en bijlagen bekijken',
+      description: 'Групує листи за гілками обговорень і показує вкладення без завантаження важкого вмісту. · Groepeert berichten per gesprek en toont bijlagegegevens zonder zware inhoud.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: p('Необов’язковий пошуковий запит пошти для відбору гілок (до 400 символів).', 'Optionele zoekopdracht voor e-mail om gesprekken te filteren (hoogstens 400 tekens).') },
+          message_id: { type: 'string', description: p('Необов’язковий ідентифікатор одного листа, щоб оглянути саме його гілку та список вкладень.', 'Optioneel bericht-id om specifiek het bijbehorende gesprek en de bijlagen te bekijken.') },
+          max_results: geheelProp('Скільки листів проаналізувати для зведення гілок: від 5 до 50 (типово 15).', 'Hoeveel berichten meegenomen worden in het gespreksoverzicht: 5 tot 50 (standaard 15).', 5, 50),
+          account_id: accountProp,
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    validate: (a) => {
+      if (a.query !== undefined && (typeof a.query !== 'string' || a.query.length > 400)) return 'Invalid "query".';
+      if (a.message_id !== undefined && (typeof a.message_id !== 'string' || !ID.test(a.message_id))) return 'Invalid "message_id".';
+      if (a.max_results !== undefined && !(Number.isInteger(a.max_results) && a.max_results >= 5 && a.max_results <= 50)) return 'Invalid "max_results": 5-50.';
+      if (a.account_id !== undefined && !text(a.account_id, 1, 300)) return 'Invalid "account_id".';
+      return null;
+    },
+    request: (a) => a.message_id
+      ? { route: 'POST /api/owner/mail/google-suite/message', body: without({ accountId: a.account_id, messageId: a.message_id }) }
+      : { route: 'POST /api/owner/mail/google-suite/messages', body: without({ accountId: a.account_id, query: a.query, maxResults: a.max_results ?? 15 }) },
+    shape: (d) => {
+      if (d?.message) {
+        const m = d.message;
+        return {
+          mode: 'enkel_bericht',
+          threadId: m.threadId ?? null,
+          subject: m.subject ?? '',
+          from: m.from ?? '',
+          receivedAt: m.receivedAt ?? '',
+          bijlagen: Array.isArray(m.attachments) ? m.attachments.map((at: any) => pick(at, ['attachmentId', 'filename', 'contentType', 'sizeBytes'])) : [],
+        };
+      }
+      const list = Array.isArray(d?.messages) ? d.messages : [];
+      const perThread = new Map<string, { threadId: string; onderwerp: string; aantalBerichten: number; ongelezen: boolean; heeftBijlagen: boolean; laatsteDatum: string; afzenders: string[] }>();
+      for (const m of list) {
+        const tid = String(m?.threadId ?? m?.providerThreadId ?? m?.id ?? 'onbekend');
+        const best = perThread.get(tid) ?? {
+          threadId: tid,
+          onderwerp: String(m?.subject ?? ''),
+          aantalBerichten: 0,
+          ongelezen: false,
+          heeftBijlagen: false,
+          laatsteDatum: String(m?.receivedAt ?? m?.date ?? ''),
+          afzenders: [],
+        };
+        best.aantalBerichten += 1;
+        if (m?.unread || m?.isUnread || (Array.isArray(m?.labelIds) && m.labelIds.includes('UNREAD'))) best.ongelezen = true;
+        if (m?.hasAttachments) best.heeftBijlagen = true;
+        const afz = String(m?.senderEmail ?? m?.from ?? '').slice(0, 120);
+        if (afz && !best.afzenders.includes(afz) && best.afzenders.length < 6) best.afzenders.push(afz);
+        perThread.set(tid, best);
+      }
+      const gesprekken = [...perThread.values()].slice(0, 40);
+      return { aantalGesprekken: gesprekken.length, gesprekken };
+    },
+  },
+  {
+    group: 'calendar', service: 'hub', write: false,
+    tool: {
+      name: 'calendar_check_beschikbaarheid',
+      title: 'Перевіряти зайнятість у календарі · Beschikbaarheid in agenda controleren',
+      description: 'Перевіряє зайнятість і можливі накладання подій у календарях користувача за обраний проміжок часу. · Controleert bezette tijdvakken en mogelijke overlappingen in de gekoppelde agenda’s.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          van: { type: 'string', description: p('Необов’язковий початок проміжку перевірки у форматі ISO 8601.', 'Optioneel beginmoment van de controleperiode volgens ISO 8601.') },
+          tot: { type: 'string', description: p('Необов’язковий кінець проміжку перевірки у форматі ISO 8601.', 'Optioneel eindmoment van de controleperiode volgens ISO 8601.') },
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.van !== undefined && !iso(a.van)) return 'Invalid "van": expected ISO 8601.';
+      if (a.tot !== undefined && !iso(a.tot)) return 'Invalid "tot": expected ISO 8601.';
+      return null;
+    },
+    request: () => ({ route: 'POST /api/owner/agenda/overzicht', body: {} }),
+    shape: (d) => {
+      const items = Array.isArray(d?.items) ? d.items : [];
+      const bezet = items.slice(0, 50).map((it: any) => pick(it, ['id', 'agendaId', 'titel', 'title', 'start', 'end', 'einde', 'heleDag', 'allDay', 'bron']));
+      const conflicten: Array<{ eerste: string; tweede: string }> = [];
+      for (let i = 0; i < Math.min(items.length, 40); i++) {
+        const s1 = Date.parse(String(items[i]?.start ?? ''));
+        const e1 = Date.parse(String(items[i]?.end ?? items[i]?.einde ?? ''));
+        if (!Number.isFinite(s1) || !Number.isFinite(e1) || items[i]?.heleDag || items[i]?.allDay) continue;
+        for (let j = i + 1; j < Math.min(items.length, 40); j++) {
+          const s2 = Date.parse(String(items[j]?.start ?? ''));
+          const e2 = Date.parse(String(items[j]?.end ?? items[j]?.einde ?? ''));
+          if (!Number.isFinite(s2) || !Number.isFinite(e2) || items[j]?.heleDag || items[j]?.allDay) continue;
+          if (s1 < e2 && s2 < e1 && conflicten.length < 15) {
+            conflicten.push({ eerste: String(items[i]?.titel ?? items[i]?.title ?? items[i]?.id ?? ''), tweede: String(items[j]?.titel ?? items[j]?.title ?? items[j]?.id ?? '') });
+          }
+        }
+      }
+      return {
+        toegang: compact(d?.toegang ?? {}),
+        standaardTijdzone: d?.standaardTijdzone ?? 'UTC',
+        aantalAgendas: Array.isArray(d?.agendas) ? d.agendas.length : 0,
+        aantalAfspraken: items.length,
+        conflicten,
+        bezet,
+      };
+    },
+  },
+  {
+    group: 'drive', service: 'cloud', write: false,
+    tool: {
+      name: 'foto_bibliotheek_zoeken',
+      title: 'Шукати у власній фотобібліотеці · Eigen fotobibliotheek doorzoeken',
+      description: 'Пошук і фільтрація знімків та альбомів у власній фотобібліотеці простору. · Zoekt en filtert opnamen en albums in de eigen fotobibliotheek van de ruimte.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          zoek: { type: 'string', description: p('Необов’язковий пошуковий рядок за назвою, описом, камерою або мітками (до 120 символів).', 'Optionele zoekterm op titel, beschrijving, camera of labels (hoogstens 120 tekens).') },
+          jaar: geheelProp('Необов’язковий рік зйомки (наприклад 2026).', 'Optioneel opnamejaar (bijvoorbeeld 2026).', 1970, 2100),
+          maand: geheelProp('Необов’язковий місяць зйомки від 1 до 12.', 'Optionele opnamemaand van 1 tot 12.', 1, 12),
+          soort: { type: 'string', enum: ['foto', 'video'], description: p('Необов’язковий тип медіафайлу: "foto" або "video".', 'Optioneel mediasoort: "foto" of "video".') },
+          album_id: { type: 'string', description: p('Необов’язковий ідентифікатор альбому фотобібліотеки.', 'Optioneel kenmerk van een album in de fotobibliotheek.') },
+          tag: { type: 'string', description: p('Необов’язкова мітка для відбору знімків (до 60 символів).', 'Optioneel label om opnamen te filteren (hoogstens 60 tekens).') },
+          favoriet: { type: 'boolean', description: p('Лише обрані знімки (типово ні).', 'Uitsluitend favoriete opnamen tonen (standaard nee).') },
+          token: { type: 'string', description: p('Зміщення для наступної порції результатів ("volgende" з попередньої відповіді).', 'Vervolgpositie voor de volgende reeks resultaten ("volgende" uit het eerdere antwoord).') },
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.zoek !== undefined && (typeof a.zoek !== 'string' || a.zoek.length > 120)) return 'Invalid "zoek".';
+      if (a.jaar !== undefined && !(Number.isInteger(a.jaar) && a.jaar >= 1970 && a.jaar <= 2100)) return 'Invalid "jaar".';
+      if (a.maand !== undefined && !(Number.isInteger(a.maand) && a.maand >= 1 && a.maand <= 12)) return 'Invalid "maand".';
+      if (a.soort !== undefined && !['foto', 'video'].includes(a.soort)) return 'Invalid "soort".';
+      if (a.album_id !== undefined && (typeof a.album_id !== 'string' || !ID.test(a.album_id))) return 'Invalid "album_id".';
+      if (a.tag !== undefined && (typeof a.tag !== 'string' || a.tag.length > 60)) return 'Invalid "tag".';
+      if (a.favoriet !== undefined && typeof a.favoriet !== 'boolean') return 'Invalid "favoriet".';
+      if (a.token !== undefined && (typeof a.token !== 'string' || !/^\d{1,7}$/.test(a.token))) return 'Invalid "token".';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/foto/bibliotheek',
+      body: without({ zoek: a.zoek, jaar: a.jaar, maand: a.maand, soort: a.soort, album: a.album_id, tag: a.tag, favoriet: a.favoriet, token: a.token }),
+    }),
+    shape: (d) => ({
+      totaal: d?.totaal ?? 0,
+      volgende: d?.volgende ?? null,
+      stats: compact(d?.stats ?? {}),
+      albums: Array.isArray(d?.albums) ? d.albums.slice(0, 40).map((al: any) => pick(al, ['id', 'naam', 'soort', 'bron', 'aantal', 'createdAt'])) : [],
+      items: Array.isArray(d?.items) ? d.items.slice(0, 40).map((it: any) => pick(it, ['id', 'naam', 'titel', 'beschrijving', 'soort', 'mime', 'bytes', 'genomenOp', 'camera', 'tags', 'albums', 'favoriet', 'bron', 'beschikbaar'])) : [],
+    }),
+  },
+  {
+    group: 'drive', service: 'cloud', write: true,
+    tool: {
+      name: 'foto_album_beheren',
+      title: 'Керувати альбомами фотобібліотеки · Fotoalbums beheren',
+      description: `Створює, перейменовує або прибирає альбом у власній фотобібліотеці без видалення самих знімків. · Maakt, hernoemt of verwijdert een album in de eigen fotobibliotheek zonder opnamen te wissen. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          actie: { type: 'string', enum: ['nieuw', 'hernoem', 'verwijder'], description: p('Дія з альбомом: "nieuw" (створити), "hernoem" (перейменувати) або "verwijder" (прибрати альбом, знімки лишаються).', 'Handeling op het album: "nieuw" (aanmaken), "hernoem" (naam aanpassen) of "verwijder" (enkel het album weghalen).') },
+          naam: { type: 'string', description: p('Назва альбому для дій "nieuw" або "hernoem" (1–120 символів).', 'Naam van het album bij "nieuw" of "hernoem" (1–120 tekens).') },
+          album_id: { type: 'string', description: p('Ідентифікатор наявного альбому для дій "hernoem" або "verwijder".', 'Kenmerk van het bestaande album bij "hernoem" of "verwijder".') },
+          soort: { type: 'string', enum: ['album', 'collectie'], description: p('Вид добірки при створенні: "album" або "collectie" (типово "album").', 'Soort bundel bij aanmaak: "album" of "collectie" (standaard "album").') },
+        },
+        required: ['actie'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (!['nieuw', 'hernoem', 'verwijder'].includes(a.actie)) return 'Invalid "actie".';
+      if ((a.actie === 'nieuw' || a.actie === 'hernoem') && !text(a.naam, 1, 120)) return 'Invalid "naam": 1-120 characters.';
+      if ((a.actie === 'hernoem' || a.actie === 'verwijder') && (typeof a.album_id !== 'string' || !ID.test(a.album_id))) return 'Invalid "album_id".';
+      if (a.soort !== undefined && !['album', 'collectie'].includes(a.soort)) return 'Invalid "soort".';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/foto/album', body: without({ actie: a.actie, id: a.album_id, naam: a.naam, soort: a.soort }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'drive', service: 'cloud', write: true,
+    tool: {
+      name: 'foto_item_bijwerken',
+      title: 'Оновлювати мітки та підписи знімків · Labels en bijschriften van foto’s bijwerken',
+      description: `Оновлює метадані знімка у власній фотобібліотеці (мітки, назву, опис, обране, належність до альбому). · Werkt metadata van een opname in de fotobibliotheek bij (labels, titel, beschrijving, favoriet, album). ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          item_id: { type: 'string', description: p('Ідентифікатор знімка з результату foto_bibliotheek_zoeken.', 'Kenmerk van de opname uit foto_bibliotheek_zoeken.') },
+          actie: { type: 'string', enum: ['favoriet', 'verberg', 'tags', 'titel', 'beschrijving', 'album-erbij', 'album-eraf'], description: p('Дія зі знімком: "favoriet", "verberg", "tags", "titel", "beschrijving", "album-erbij" або "album-eraf".', 'Handeling op de opname: "favoriet", "verberg", "tags", "titel", "beschrijving", "album-erbij" of "album-eraf".') },
+          waarde: { type: 'boolean', description: p('Логічне значення для дій "favoriet" або "verberg" (так чи ні).', 'Booleaanse vlag bij "favoriet" of "verberg" (ja of nee).') },
+          tags: { type: 'array', items: { type: 'string' }, maxItems: 24, description: p('Новий перелік міток знімка для дії "tags" (до 24).', 'Nieuwe reeks labels voor de opname bij "tags" (hoogstens 24).') },
+          titel: { type: 'string', description: p('Нова назва знімка для дії "titel" (1–160 символів).', 'Nieuwe titel van de opname bij "titel" (1–160 tekens).') },
+          beschrijving: { type: 'string', description: p('Новий підпис або опис знімка для дії "beschrijving" (до 1000 символів).', 'Nieuw bijschrift of omschrijving bij "beschrijving" (hoogstens 1000 tekens).') },
+          album_id: { type: 'string', description: p('Ідентифікатор альбому для дій "album-erbij" або "album-eraf".', 'Kenmerk van het album bij "album-erbij" of "album-eraf".') },
+        },
+        required: ['item_id', 'actie'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (typeof a.item_id !== 'string' || !ID.test(a.item_id)) return 'Invalid "item_id".';
+      if (!['favoriet', 'verberg', 'tags', 'titel', 'beschrijving', 'album-erbij', 'album-eraf'].includes(a.actie)) return 'Invalid "actie".';
+      if (a.actie === 'titel' && !text(a.titel, 1, 160)) return 'Invalid "titel".';
+      if (a.actie === 'tags' && (!Array.isArray(a.tags) || a.tags.length > 24)) return 'Invalid "tags".';
+      if ((a.actie === 'album-erbij' || a.actie === 'album-eraf') && (typeof a.album_id !== 'string' || !ID.test(a.album_id))) return 'Invalid "album_id".';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/foto/item',
+      body: without({ id: a.item_id, actie: a.actie, waarde: a.waarde, tags: a.tags, titel: a.titel, beschrijving: a.beschrijving, album: a.album_id }),
+    }),
+    shape: (d) => ({
+      items: Array.isArray(d?.items) ? d.items.map((it: any) => pick(it, ['id', 'naam', 'titel', 'beschrijving', 'tags', 'albums', 'favoriet', 'verborgen'])) : [],
+    }),
+  },
+  {
+    group: 'drive', service: 'cloud', write: false,
+    tool: {
+      name: 'cloud_eigen_lezen',
+      title: 'Читати файл внутрішнього диска · Bestand op interne schijf lezen',
+      description: 'Читає текстовий вміст або метадані файлу чи нотатки на внутрішньому диску Mijn Ruimte. · Leest tekstinhoud of metadata van een bestand of notitie op de interne schijf van Mijn Ruimte.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          bestand_id: { type: 'string', description: p('Ідентифікатор файлу з результату cloud_eigen_lijst.', 'Kenmerk van het bestand uit cloud_eigen_lijst.') },
+        },
+        required: ['bestand_id'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => (typeof a.bestand_id === 'string' && ID.test(a.bestand_id) ? null : 'Invalid "bestand_id".'),
+    request: (a) => ({ route: 'POST /api/owner/cloud/vnext/download', body: { id: a.bestand_id } }),
+    shape: (d) => {
+      const mime = String(d?.mime ?? '');
+      const naam = String(d?.naam ?? '');
+      const isTekst = /^text\/|json|xml|yaml|javascript|typescript/i.test(mime) || /\.(md|txt|csv|json|ya?ml|ts|tsx|js|mjs|css|sql|sh|py|rs|go)$/i.test(naam);
+      let inhoud: string | null = null;
+      if (isTekst && typeof d?.data === 'string') {
+        const tekstUit = Buffer.from(d.data, 'base64').toString('utf8');
+        inhoud = tekstUit.length > 20_000 ? `${tekstUit.slice(0, 20_000)}…[cut]` : tekstUit;
+      }
+      return { naam, mime, bytes: d?.bytes ?? 0, sha256: d?.sha256 ?? '', tekstInhoud: inhoud, binair: !isTekst };
+    },
+  },
+  {
+    group: 'drive', service: 'cloud', write: true,
+    tool: {
+      name: 'cloud_eigen_map_beheren',
+      title: 'Керувати теками внутрішнього диска · Mappen op interne schijf beheren',
+      description: `Створює, перейменовує, переміщує або переносить у кошик теку на внутрішньому диску Mijn Ruimte. · Maakt, hernoemt, verplaatst of verwijdert een map naar de prullenbak op de interne schijf. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          actie: { type: 'string', enum: ['nieuw', 'hernoem', 'verplaats', 'verwijder'], description: p('Дія з текою: "nieuw" (створити), "hernoem" (перейменувати), "verplaats" (перемістити) або "verwijder" (у кошик).', 'Handeling op de map: "nieuw", "hernoem", "verplaats" of "verwijder" (naar de prullenbak).') },
+          naam: { type: 'string', description: p('Назва теки для дій "nieuw" або "hernoem" (1–120 символів).', 'Mapnaam bij "nieuw" of "hernoem" (1–120 tekens).') },
+          map_id: { type: 'string', description: p('Ідентифікатор теки для дій "hernoem", "verplaats" або "verwijder".', 'Kenmerk van de map bij "hernoem", "verplaats" of "verwijder".') },
+          ouder_id: { type: 'string', description: p('Необов’язковий ідентифікатор батьківської теки (пропустіть для кореня диска).', 'Optioneel kenmerk van de bovenliggende map (weglaten voor de hoofdmap).') },
+        },
+        required: ['actie'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (!['nieuw', 'hernoem', 'verplaats', 'verwijder'].includes(a.actie)) return 'Invalid "actie".';
+      if ((a.actie === 'nieuw' || a.actie === 'hernoem') && !text(a.naam, 1, 120)) return 'Invalid "naam".';
+      if (a.actie !== 'nieuw' && (typeof a.map_id !== 'string' || !ID.test(a.map_id))) return 'Invalid "map_id".';
+      if (a.ouder_id !== undefined && (typeof a.ouder_id !== 'string' || !ID.test(a.ouder_id))) return 'Invalid "ouder_id".';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/cloud/vnext/map', body: without({ actie: a.actie, id: a.map_id, naam: a.naam, ouderId: a.ouder_id }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'drive', service: 'cloud', write: true,
+    tool: {
+      name: 'cloud_eigen_bestand_beheren',
+      title: 'Керувати файлами внутрішнього диска · Bestanden op interne schijf beheren',
+      description: `Створює порожній файл, перейменовує, переміщує, оновлює мітки або переносить файл у кошик чи відновлює з кошика. · Maakt een leeg bestand of hernoemt, verplaatst, labelt, herstelt of plaatst een bestand in de prullenbak. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          actie: { type: 'string', enum: ['nieuw_leeg', 'hernoem', 'verplaats', 'tags', 'favoriet', 'verwijder', 'herstel'], description: p('Дія з файлом: "nieuw_leeg", "hernoem", "verplaats", "tags", "favoriet", "verwijder" (у кошик) або "herstel" (з кошика).', 'Handeling op het bestand: "nieuw_leeg", "hernoem", "verplaats", "tags", "favoriet", "verwijder" of "herstel".') },
+          bestand_id: { type: 'string', description: p('Ідентифікатор файлу з cloud_eigen_lijst (крім дії "nieuw_leeg").', 'Kenmerk van het bestand uit cloud_eigen_lijst (behalve bij "nieuw_leeg").') },
+          naam: { type: 'string', description: p('Назва файлу для дій "nieuw_leeg" або "hernoem" (1–160 символів).', 'Bestandsnaam bij "nieuw_leeg" of "hernoem" (1–160 tekens).') },
+          map_id: { type: 'string', description: p('Необов’язковий ідентифікатор цільової теки на внутрішньому диску.', 'Optioneel kenmerk van de doelmap op de interne schijf.') },
+          tags: { type: 'array', items: { type: 'string' }, maxItems: 24, description: p('Перелік міток файлу для дії "tags" (до 24).', 'Reeks labels voor het bestand bij "tags" (hoogstens 24).') },
+          favoriet: { type: 'boolean', description: p('Позначка обраного для дії "favoriet".', 'Favorietmarkering bij de handeling "favoriet".') },
+          mime: { type: 'string', description: p('Необов’язковий тип вмісту при створенні "nieuw_leeg", наприклад "text/markdown".', 'Optioneel inhoudstype bij "nieuw_leeg", bijvoorbeeld "text/markdown".') },
+        },
+        required: ['actie'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (!['nieuw_leeg', 'hernoem', 'verplaats', 'tags', 'favoriet', 'verwijder', 'herstel'].includes(a.actie)) return 'Invalid "actie".';
+      if (a.actie !== 'nieuw_leeg' && (typeof a.bestand_id !== 'string' || !ID.test(a.bestand_id))) return 'Invalid "bestand_id".';
+      if ((a.actie === 'nieuw_leeg' || a.actie === 'hernoem') && !text(a.naam, 1, 160)) return 'Invalid "naam".';
+      if (a.map_id !== undefined && (typeof a.map_id !== 'string' || !ID.test(a.map_id))) return 'Invalid "map_id".';
+      if (a.actie === 'tags' && (!Array.isArray(a.tags) || a.tags.length > 24)) return 'Invalid "tags".';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/cloud/vnext/bestand',
+      body: without({ actie: a.actie, id: a.bestand_id, naam: a.naam, mapId: a.map_id, tags: a.tags, favoriet: a.favoriet, mime: a.mime }),
+    }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: false,
+    tool: {
+      name: 'meldingen_overzicht_lezen',
+      title: 'Переглядати сповіщення та запити підтвердження · Meldingen en goedkeuringsverzoeken lezen',
+      description: 'Показує останні сповіщення простору та дії, що чекають на рішення користувача. · Toont recente ruimtemeldingen en openstaande goedkeuringsverzoeken.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          limiet: geheelProp('Найбільша кількість сповіщень у відповіді: від 1 до 50 (типово 20).', 'Hoogste aantal meldingen in het antwoord: 1 tot 50 (standaard 20).', 1, 50),
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => (a.limiet === undefined || (Number.isInteger(a.limiet) && a.limiet >= 1 && a.limiet <= 50) ? null : 'Invalid "limiet": 1-50.'),
+    request: (a) => ({ route: 'POST /api/owner/agenten-systeem/meldingen/overzicht', body: without({ limiet: a.limiet }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: false,
+    tool: {
+      name: 'kennis_mijn_ruimte_zoeken',
+      title: 'Читати знання про Mijn Ruimte · Kennis over Mijn Ruimte raadplegen',
+      description: 'Шукає й читає дозволені цьому агентові розділи бази знань про структуру, служби, правила та документацію Mijn Ruimte. · Doorzoekt en leest de voor deze agent toegestane kennisbronnen over Mijn Ruimte.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          zoek: { type: 'string', description: p('Необов’язковий пошуковий запит за назвою, змістом або мітками (до 160 символів).', 'Optionele zoekterm op titel, inhoud of labels (hoogstens 160 tekens).') },
+          afdeling: { type: 'string', enum: ['structuur', 'documentatie', 'diensten', 'regels', 'taken', 'persoonlijk', 'technisch'], description: p('Необов’язковий розділ бази знань: "structuur", "documentatie", "diensten", "regels", "taken", "persoonlijk" або "technisch".', 'Optionele kennisafdeling: "structuur", "documentatie", "diensten", "regels", "taken", "persoonlijk" of "technisch".') },
+          sleutel: { type: 'string', description: p('Необов’язковий точний ключ джерела знань для повного читання.', 'Optionele exacte sleutel van één kennisbron om volledig op te vragen.') },
+          limiet: geheelProp('Найбільша кількість записів знань у відповіді: від 1 до 50 (типово 20).', 'Hoogste aantal kennisbronnen in het antwoord: 1 tot 50 (standaard 20).', 1, 50),
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.zoek !== undefined && (typeof a.zoek !== 'string' || a.zoek.length > 160)) return 'Invalid "zoek".';
+      if (a.afdeling !== undefined && !['structuur', 'documentatie', 'diensten', 'regels', 'taken', 'persoonlijk', 'technisch'].includes(a.afdeling)) return 'Invalid "afdeling".';
+      if (a.sleutel !== undefined && (typeof a.sleutel !== 'string' || a.sleutel.length > 96)) return 'Invalid "sleutel".';
+      if (a.limiet !== undefined && !(Number.isInteger(a.limiet) && a.limiet >= 1 && a.limiet <= 50)) return 'Invalid "limiet": 1-50.';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/agenten-systeem/kennis/zoeken', body: without({ zoek: a.zoek, afdeling: a.afdeling, sleutel: a.sleutel, limiet: a.limiet }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: true,
+    tool: {
+      name: 'kennis_mijn_ruimte_opslaan',
+      title: 'Зберігати знання простору Mijn Ruimte · Ruimtekennis van Mijn Ruimte opslaan',
+      description: `Створює або оновлює перевірене джерело знань у поточному просторі з відбитком цілісності без жодних секретів. · Maakt of werkt een gecontroleerde kennisbron in de actieve ruimte bij met integriteitscontrole zonder geheimen. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          sleutel: { type: 'string', description: p('Сталий ключ джерела знань (2–96 символів: малі латинські літери, цифри, ".", "_", ":", "-").', 'Vaste sleutel van de kennisbron (2–96 tekens: kleine letters, cijfers, ".", "_", ":", "-").') },
+          afdeling: { type: 'string', enum: ['structuur', 'documentatie', 'diensten', 'regels', 'taken', 'persoonlijk', 'technisch'], description: p('Розділ знань: "structuur", "documentatie", "diensten", "regels", "taken", "persoonlijk" або "technisch".', 'Kennisafdeling: "structuur", "documentatie", "diensten", "regels", "taken", "persoonlijk" of "technisch".') },
+          titel_uk: { type: 'string', description: p('Заголовок джерела знань українською мовою (1–200 символів).', 'Titel van de kennisbron in het Oekraïens (1–200 tekens).') },
+          titel_nl: { type: 'string', description: p('Необов’язковий заголовок нідерландською мовою (1–200 символів).', 'Optionele titel van de kennisbron in het Nederlands (1–200 tekens).') },
+          samenvatting_uk: { type: 'string', description: p('Короткий виклад українською мовою (до 800 символів).', 'Korte samenvatting in het Oekraïens (hoogstens 800 tekens).') },
+          samenvatting_nl: { type: 'string', description: p('Короткий виклад нідерландською мовою (до 800 символів).', 'Korte samenvatting in het Nederlands (hoogstens 800 tekens).') },
+          inhoud_uk: { type: 'string', description: p('Повний зміст джерела українською мовою без жодних паролів чи ключів (1–48000 символів).', 'Volledige inhoud in het Oekraïens zonder wachtwoorden of sleutels (1–48000 tekens).') },
+          inhoud_nl: { type: 'string', description: p('Необов’язковий повний зміст нідерландською мовою без секретів (до 48000 символів).', 'Optionele volledige inhoud in het Nederlands zonder geheimen (hoogstens 48000 tekens).') },
+          bron_pad: { type: 'string', description: p('Посилання на першоджерело у проєкті або розділ сайту (до 300 символів).', 'Verwijzing naar de oorspronkelijke bron of het siteonderdeel (hoogstens 300 tekens).') },
+          tags: { type: 'array', items: { type: 'string' }, maxItems: 24, description: p('Тематичні мітки для індексації та пошуку (до 24).', 'Thematische labels voor indexering en opzoeken (hoogstens 24).') },
+          toegestane_agenten: { type: 'array', items: { type: 'string' }, maxItems: 14, description: p('Необов’язкове обмеження переліком конкретних агентів (порожньо — згідно з матрицею розділів).', 'Optionele beperking tot specifieke agenten (leeg volgt de afdelingsrechten).') },
+        },
+        required: ['sleutel', 'titel_uk', 'inhoud_uk'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (typeof a.sleutel !== 'string' || !/^[a-z0-9][a-z0-9._:-]{1,95}$/.test(a.sleutel.trim().toLowerCase())) return 'Invalid "sleutel".';
+      if (a.afdeling !== undefined && !['structuur', 'documentatie', 'diensten', 'regels', 'taken', 'persoonlijk', 'technisch'].includes(a.afdeling)) return 'Invalid "afdeling".';
+      if (!text(a.titel_uk, 1, 200)) return 'Invalid "titel_uk".';
+      if (!text(a.inhoud_uk, 1, 48_000)) return 'Invalid "inhoud_uk".';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/agenten-systeem/kennis/opslaan',
+      body: without({
+        sleutel: a.sleutel.trim().toLowerCase(),
+        afdeling: a.afdeling,
+        titelUk: a.titel_uk.trim(),
+        titelNl: a.titel_nl,
+        samenvattingUk: a.samenvatting_uk,
+        samenvattingNl: a.samenvatting_nl,
+        inhoudUk: a.inhoud_uk,
+        inhoudNl: a.inhoud_nl,
+        bronPad: a.bron_pad,
+        tags: a.tags,
+        toegestaneAgenten: a.toegestane_agenten,
+      }),
+    }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: false,
+    tool: {
+      name: 'agenten_mogelijkheden_lezen',
+      title: 'Оглядати реєстр можливостей та сумісність · Mogelijkhedenregister en compatibiliteit lezen',
+      description: 'Читає єдиний реєстр службових операцій Mijn Ruimte зі схемами параметрів, маршрутами, ризиком та сумісністю агентів. · Leest het uniforme mogelijkhedenregister van Mijn Ruimte met parameters, routes, risico en geschiktheid.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          zoek: { type: 'string', description: p('Необов’язковий пошуковий рядок за назвою, ідентифікатором або маршрутом (до 120 символів).', 'Optionele zoekterm op titel, kenmerk of serverroute (hoogstens 120 tekens).') },
+          categorie: { type: 'string', description: p('Необов’язкова категорія можливостей, наприклад "mail", "agenda", "fotos", "bestanden", "github" або "apps".', 'Optionele categorie zoals "mail", "agenda", "fotos", "bestanden", "github" of "apps".') },
+          dienst: { type: 'string', description: p('Необов’язковий ідентифікатор служби Mijn Ruimte.', 'Optioneel kenmerk van een dienst binnen Mijn Ruimte.') },
+          agent: { type: 'string', description: p('Необов’язковий ідентифікатор агента для перевірки його сумісності та дозволених служб.', 'Optionele agentcode om geschiktheid en toegestane diensten te controleren.') },
+          risico: { type: 'string', enum: ['laag', 'midden', 'hoog', 'kritiek'], description: p('Необов’язковий фільтр за рівнем ризику: "laag", "midden", "hoog" або "kritiek".', 'Optioneel filter op risiconiveau: "laag", "midden", "hoog" of "kritiek".') },
+          staat: { type: 'string', enum: ['actief', 'beperkt', 'in-ontwikkeling'], description: p('Необов’язковий фільтр за станом реалізації: "actief", "beperkt" або "in-ontwikkeling".', 'Optioneel filter op status: "actief", "beperkt" of "in-ontwikkeling".') },
+          pagina: geheelProp('Номер сторінки переліку (типово 1).', 'Paginanummer van het overzicht (standaard 1).', 1, 100),
+          per_pagina: geheelProp('Кількість можливостей на сторінку: від 10 до 100 (типово 40).', 'Aantal mogelijkheden per deelpagina: 10 tot 100 (standaard 40).', 10, 100),
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.zoek !== undefined && (typeof a.zoek !== 'string' || a.zoek.length > 120)) return 'Invalid "zoek".';
+      if (a.risico !== undefined && !['laag', 'midden', 'hoog', 'kritiek'].includes(a.risico)) return 'Invalid "risico".';
+      if (a.staat !== undefined && !['actief', 'beperkt', 'in-ontwikkeling'].includes(a.staat)) return 'Invalid "staat".';
+      if (a.pagina !== undefined && !(Number.isInteger(a.pagina) && a.pagina >= 1 && a.pagina <= 100)) return 'Invalid "pagina".';
+      if (a.per_pagina !== undefined && !(Number.isInteger(a.per_pagina) && a.per_pagina >= 10 && a.per_pagina <= 100)) return 'Invalid "per_pagina".';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/agenten-systeem/mogelijkheden',
+      body: without({ zoek: a.zoek, categorie: a.categorie, dienst: a.dienst, agent: a.agent, risico: a.risico, staat: a.staat, pagina: a.pagina, perPagina: a.per_pagina }),
+    }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: false,
+    tool: {
+      name: 'agenten_samenwerking_lezen',
+      title: 'Переглядати сесії взаємодії агентів · Samenwerkingssessies tussen agenten lezen',
+      description: 'Показує поточні й завершені сесії контрольованої взаємодії між підключеними агентами та стан їхніх кроків. · Toont lopende en afgeronde samenwerkingssessies tussen gekoppelde agenten en hun stappen.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          agent: { type: 'string', description: p('Необов’язковий фільтр за учасником або координатором взаємодії.', 'Optioneel filter op deelnemende of coördinerende agent.') },
+          status: { type: 'string', enum: ['open', 'bezig', 'wacht_op_controle', 'afgerond', 'geannuleerd', 'mislukt'], description: p('Необов’язковий фільтр за станом сесії взаємодії.', 'Optioneel filter op status van de samenwerkingssessie.') },
+          limiet: geheelProp('Найбільша кількість сесій у відповіді: від 1 до 50 (типово 20).', 'Hoogste aantal sessies in het antwoord: 1 tot 50 (standaard 20).', 1, 50),
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.status !== undefined && !['open', 'bezig', 'wacht_op_controle', 'afgerond', 'geannuleerd', 'mislukt'].includes(a.status)) return 'Invalid "status".';
+      if (a.limiet !== undefined && !(Number.isInteger(a.limiet) && a.limiet >= 1 && a.limiet <= 50)) return 'Invalid "limiet": 1-50.';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/agenten-systeem/samenwerking/overzicht', body: without({ agent: a.agent, status: a.status, limiet: a.limiet }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: true,
+    tool: {
+      name: 'agenten_samenwerking_starten',
+      title: 'Запускати контрольовану взаємодію агентів · Gecontroleerde agentsamenwerking beheren',
+      description: `Створює сесію взаємодії між агентами із захистом від циклів або фіксує результат, перевірку чи скасування кроку. · Start een samenwerkingssessie met lusbeveiliging of werkt het resultaat of besluit van een stap bij. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          actie: { type: 'string', enum: ['starten', 'resultaat', 'goedkeuren', 'afwijzen', 'herhalen', 'annuleren'], description: p('Дія взаємодії: "starten", "resultaat", "goedkeuren", "afwijzen", "herhalen" або "annuleren".', 'Samenwerkingsactie: "starten", "resultaat", "goedkeuren", "afwijzen", "herhalen" of "annuleren".') },
+          titel: { type: 'string', description: p('Назва сесії взаємодії для дії "starten" (1–200 символів).', 'Titel van de samenwerkingssessie bij "starten" (1–200 tekens).') },
+          doel: { type: 'string', description: p('Мета й очікуваний підсумок взаємодії без секретів (до 4000 символів).', 'Doel en verwacht eindresultaat zonder geheimen (hoogstens 4000 tekens).') },
+          taak_sleutel: { type: 'string', description: p('Необов’язковий ключ наскрізної задачі для зв’язування сесії.', 'Optionele taaksleutel om de sessie aan een doorlopende taak te koppelen.') },
+          koordinator_agent: { type: 'string', description: p('Код агента-координатора сесії (типово поточний агент).', 'Code van de coördinerende agent (standaard de actieve agent).') },
+          uitvoer_modus: { type: 'string', enum: ['volgorde', 'parallel'], description: p('Режим виконання кроків: "volgorde" (послідовно) або "parallel" (паралельно).', 'Uitvoeringswijze van de stappen: "volgorde" of "parallel".') },
+          gedeelde_context_toegestaan: { type: 'boolean', description: p('Чи дозволено учасникам читати вказані ключі спільного контексту.', 'Of deelnemers de opgegeven sleutels van gedeelde context mogen raadplegen.') },
+          context_sleutels: { type: 'array', items: { type: 'string' }, maxItems: 24, description: p('Ключі записів спільного контексту, відкриті для цієї сесії.', 'Sleutels van gedeelde contextitems die bij deze sessie horen.') },
+          stappen: {
+            type: 'array', maxItems: 12,
+            description: p('Перелік кроків взаємодії між агентами (до 12 кроків; самопередачі й цикли блокуються сервером).', 'Reeks samenwerkingsstappen tussen agenten (hoogstens 12; lussen worden door de server geweigerd).'),
+            items: {
+              type: 'object',
+              properties: {
+                van_agent: { type: 'string', description: p('Агент, який ініціює крок.', 'Agent die de stap aanlevert.') },
+                naar_agent: { type: 'string', description: p('Агент, якому доручається виконання кроку.', 'Agent die de stap uitvoert.') },
+                opdracht: { type: 'string', description: p('Чітке формулювання доручення на цьому кроці (1–4000 символів).', 'Duidelijke opdrachtomschrijving voor deze stap (1–4000 tekens).') },
+                mogelijkheid_id: { type: 'string', description: p('Необов’язковий ключ потрібної можливості з реєстру.', 'Optionele sleutel van de benodigde mogelijkheid uit het register.') },
+              },
+              required: ['van_agent', 'naar_agent', 'opdracht'], additionalProperties: false,
+            },
+          },
+          sessie_id: { type: 'string', description: p('Ідентифікатор наявної сесії взаємодії для оновлення кроку або скасування.', 'Kenmerk van een bestaande sessie voor bijwerken of annuleren.') },
+          stap_id: { type: 'string', description: p('Ідентифікатор конкретного кроку сесії для передачі результату чи перевірки.', 'Kenmerk van een specifieke stap voor resultaat of controle.') },
+          resultaat: { type: 'string', description: p('Підсумок виконання кроку без секретів (до 8000 символів).', 'Resultaatsamenvatting van de stap zonder geheimen (hoogstens 8000 tekens).') },
+          controle_notitie: { type: 'string', description: p('Коментар перевірки результату координатором або користувачем (до 1000 символів).', 'Controlenotitie van coördinator of gebruiker (hoogstens 1000 tekens).') },
+        },
+        required: ['actie'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (!['starten', 'resultaat', 'goedkeuren', 'afwijzen', 'herhalen', 'annuleren'].includes(a.actie)) return 'Invalid "actie".';
+      if (a.actie === 'starten' && !text(a.titel, 1, 200)) return 'Invalid "titel": required for starten.';
+      if (a.actie !== 'starten' && (typeof a.sessie_id !== 'string' || !BEVESTIG_UUID.test(a.sessie_id.toLowerCase()))) return 'Invalid "sessie_id": expected UUID.';
+      if (!['starten', 'annuleren'].includes(a.actie) && (typeof a.stap_id !== 'string' || !BEVESTIG_UUID.test(a.stap_id.toLowerCase()))) return 'Invalid "stap_id": expected UUID.';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/agenten-systeem/samenwerking/starten',
+      body: without({
+        actie: a.actie,
+        titel: a.titel,
+        doel: a.doel,
+        taakSleutel: a.taak_sleutel,
+        koordinatorAgent: a.koordinator_agent,
+        uitvoerModus: a.uitvoer_modus,
+        gedeeldeContextToegestaan: a.gedeelde_context_toegestaan,
+        contextSleutels: a.context_sleutels,
+        stappen: a.stappen,
+        sessieId: a.sessie_id,
+        stapId: a.stap_id,
+        resultaat: a.resultaat,
+        controleNotitie: a.controle_notitie,
+      }),
+    }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'site', service: 'ai', write: true,
+    tool: {
+      name: 'agenten_automatisering_beheren',
+      title: 'Налаштовувати й запускати контрольовану автоматизацію · Gecontroleerde automatisering beheren',
+      description: `Зберігає, запускає, призупиняє або скасовує контрольовану робочу послідовність агента в межах наданих прав. · Bewaart, start, pauzeert of stopt een gecontroleerde automatiseringsstroom binnen verleende rechten. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          actie: { type: 'string', enum: ['opslaan', 'starten', 'pauzeer', 'hervat', 'intrekken', 'annuleer_run'], description: p('Дія з потоком автоматизації: "opslaan", "starten", "pauzeer", "hervat", "intrekken" або "annuleer_run".', 'Handeling op de automatiseringsstroom: "opslaan", "starten", "pauzeer", "hervat", "intrekken" of "annuleer_run".') },
+          sjabloon_id: { type: 'string', description: p('Необов’язковий ідентифікатор готового шаблону автоматизації для дії "opslaan".', 'Optioneel kenmerk van een standaardsjabloon bij "opslaan".') },
+          slug: { type: 'string', description: p('Короткий ідентифікатор потоку автоматизації (2–64 символи: малі літери, цифри, "_", "-").', 'Korte sleutel van de automatiseringsstroom (2–64 tekens: kleine letters, cijfers, "_", "-").') },
+          titel: { type: 'string', description: p('Назва робочої послідовності автоматизації (1–200 символів).', 'Titel van de automatiseringsstroom (1–200 tekens).') },
+          doel: { type: 'string', description: p('Опис мети й обмежень послідовності без секретів (до 2000 символів).', 'Omschrijving van doel en grenzen zonder geheimen (hoogstens 2000 tekens).') },
+          agent_slug: { type: 'string', description: p('Ідентифікатор відповідального агента ШІ, у межах прав якого виконуються кроки.', 'Code van de verantwoordelijke AI-agent binnen wiens rechten de stappen draaien.') },
+          start_voorwaarde: { type: 'string', enum: ['handmatig', 'interval', 'gebeurtenis'], description: p('Умова запуску: "handmatig", "interval" або "gebeurtenis".', 'Startvoorwaarde: "handmatig", "interval" of "gebeurtenis".') },
+          stop_voorwaarde: { type: 'string', enum: ['bij_fout', 'bij_bevestiging', 'voltooid'], description: p('Умова зупинки: "bij_fout", "bij_bevestiging" або "voltooid".', 'Stopvoorwaarde: "bij_fout", "bij_bevestiging" of "voltooid".') },
+          tijdslimiet_sec: geheelProp('Обмеження тривалості одного запуску у секундах: від 10 до 600 (типово 120).', 'Maximale looptijd van één uitvoering in seconden: 10 tot 600 (standaard 120).', 10, 600),
+          run_id: { type: 'string', description: p('Ідентифікатор конкретного запуску для дії "annuleer_run".', 'Kenmerk van een lopende uitvoering bij "annuleer_run".') },
+        },
+        required: ['actie'], additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (!['opslaan', 'starten', 'pauzeer', 'hervat', 'intrekken', 'annuleer_run'].includes(a.actie)) return 'Invalid "actie".';
+      if (a.actie === 'opslaan' && !a.sjabloon_id && (typeof a.slug !== 'string' || !/^[a-z0-9][a-z0-9_-]{1,63}$/.test(a.slug.trim().toLowerCase()))) return 'Invalid "slug" or "sjabloon_id".';
+      if (['starten', 'pauzeer', 'hervat', 'intrekken'].includes(a.actie) && !text(a.slug, 2, 64)) return 'Invalid "slug".';
+      if (a.actie === 'annuleer_run' && (typeof a.run_id !== 'string' || !BEVESTIG_UUID.test(a.run_id.toLowerCase()))) return 'Invalid "run_id": expected UUID.';
+      return null;
+    },
+    request: (a) => ({
+      route: 'POST /api/owner/agenten-systeem/automatisering/uitvoeren',
+      body: without({
+        actie: a.actie,
+        sjabloonId: a.sjabloon_id,
+        slug: typeof a.slug === 'string' ? a.slug.trim().toLowerCase() : undefined,
+        titel: a.titel,
+        doel: a.doel,
+        agentSlug: a.agent_slug,
+        startVoorwaarde: a.start_voorwaarde,
+        stopVoorwaarde: a.stop_voorwaarde,
+        tijdslimietSec: a.tijdslimiet_sec,
+        runId: a.run_id,
+      }),
+    }),
+    shape: (d) => compact(d),
+  },
 );
 
 export const SITE_TOOL_BY_NAME = new Map(SITE_TOOLS.map((t) => [t.tool.name, t]));
@@ -1944,7 +2533,9 @@ export const SITE_TOOL_BY_NAME = new Map(SITE_TOOLS.map((t) => [t.tool.name, t])
 /** Een foutcode van de site omzetten naar een duidelijke melding voor het model. */
 export function explainSiteError(status: number, data: any): string {
   const code = String(data?.error || data?.reasonCode || data?.message || `HTTP ${status}`);
-  if (code === 'GEHEUGEN_GEHEIM_GEWEIGERD') return 'Stroom van geheugen refused to store potential secrets, tokens or passwords. Remove the secret and ask the user to use the key vault if needed.';
+  if (code === 'AGENTEN_GEHEIM_GEWEIGERD' || code === 'GEHEUGEN_GEHEIM_GEWEIGERD') return 'Потенційні таємниці, паролі або маркери доступу заборонено зберігати у пам’яті, знаннях чи завданнях агентів; скористайтеся сховищем ключів. / Mogelijke geheimen, wachtwoorden of toegangssleutels worden geweigerd; gebruik de sleutelkluis.';
+  if (/^(KENNIS_|SAMENWERKING_|AUTOMATISERING_|AGENTEN_)/.test(code)) return `Центральна система агентів відхилила запит (${code}): перевірте дозволи розділу, параметри або відсутність циклів. / Het centrale agentensysteem weigerde het verzoek (${code}): controleer rechten, parameters of lusgrenzen.`;
+  if (code === 'FOTO_DIENST_UIT' || code === 'CLOUD_VNEXT_UIT') return `Відповідна служба хмарного диска або фотобібліотеки наразі вимкнена прапорцем функції (${code}). / De betreffende schijf- of fotodienst staat uit achter een functievlag (${code}).`;
   if (/^(BOT_|BEZORGING_)/.test(code)) return `Agent Telegram bot delivery reported ${code}. Inspect the bot status and channel/topic check in Stroom van geheugen before retrying.`;
   if (/^(TAAK_|AFSTEMMING_KAART_)/.test(code)) return `Помилка переходу задачі (${code}): перевірте ключ задачі й приберіть потенційні таємниці перед повторним викликом. / Fout bij taakoverdracht (${code}): controleer de taaksleutel en verwijder eventuele geheimen voordat u opnieuw aanroept.`;
   // 21.10.2026 (shared/dev-media-github.ts): invoerfouten dragen hun Engelse uitleg na de dubbele punt; de rest krijgt uk + nl.

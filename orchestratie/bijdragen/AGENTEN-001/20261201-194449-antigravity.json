@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001/20261201-194449-antigravity",
+  "taakId": "AGENTEN-001",
+  "tijd": "2026-12-01T19:44:49.829Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Звірено живу встановлену на сайті версію 20261201-184603 @ 3ff864c4d1f1, без жодної втрати об’єднано її у робочу гілку через git merge --no-ff (зі 100% збереженням IDENTITEIT-016 та GITHUB-001), перенумеровано міграції на 0349–0350, додано gestart_door до реєстру стирання облікового запису й оновлено спільний пошуковий каталог до 2601 елемента"
+  },
+  "waarom": {
+    "uk": "Пряме доручення власника випустити оновлення на основі того, що стоїть на живому сайті, щоб нічого не перетерти"
+  },
+  "bouwtVoortOp": [
+    "AGENTEN-001/20261201-183912-antigravity"
+  ],
+  "tak": "feature/agenten-001-20261201-141400",
+  "pr": 217,
+  "commits": [
+    "f6a3ba04ba4318c59acd33d0e40dd36211e1e85e",
+    "d230e2726b8631c5cd6dd03ac1ea7e0a43c10660",
+    "789666662636a119beffed4121716179ad74999a",
+    "53ca5a9de4ffaa3202dad615a8ec5b3f65c91a94",
+    "8063ec32b2afa0cee0ab0fff1eddffb819782b90",
+    "c3e97f2b86d203eef9a8e5c10bedcc6f7300b427",
+    "83486cb9978764e1368258697aba162e8af85e9f"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

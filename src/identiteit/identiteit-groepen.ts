@@ -55,8 +55,8 @@ export const IDENTITEIT_GROEPEN: readonly IdentiteitGroepDefinitie[] = [
     icoon: Sparkles,
     uk: 'Ваш простір',
     nl: 'Uw ruimte',
-    uitlegUk: 'Щільність, меню, кольори, мова та блоки робочого столу',
-    uitlegNl: 'Dichtheid, menu, kleuren, taal en blokken van het werkblad',
+    uitlegUk: 'Щільність, меню, кольори, мова й блоки',
+    uitlegNl: 'Dichtheid, menu, kleuren, taal en blokken',
     ids: ['personalization', 'menu', 'themes', 'languages', 'widgets'],
   },
   {
@@ -64,8 +64,8 @@ export const IDENTITEIT_GROEPEN: readonly IdentiteitGroepDefinitie[] = [
     icoon: UserRound,
     uk: 'Профіль і дані',
     nl: 'Profiel en gegevens',
-    uitlegUk: 'Особисті дані, робочий контур, спільний доступ і сповіщення',
-    uitlegNl: 'Persoonlijke gegevens, werkprofiel, delen en meldingen',
+    uitlegUk: 'Профіль, робочий контур, доступ і сповіщення',
+    uitlegNl: 'Profiel, werkruimte, delen en meldingen',
     ids: ['account', 'identity', 'sharing', 'melding'],
   },
   {
@@ -73,8 +73,8 @@ export const IDENTITEIT_GROEPEN: readonly IdentiteitGroepDefinitie[] = [
     icoon: ShieldCheck,
     uk: 'Вхід і захист',
     nl: 'Aanmelden en beveiliging',
-    uitlegUk: 'Сеанси, способи входу, двоступеневий захист і відновлення доступу',
-    uitlegNl: 'Sessies, aanmeldmethoden, tweestapsbeveiliging en toegangsherstel',
+    uitlegUk: 'Сеанси, вхід, захист і відновлення',
+    uitlegNl: 'Sessies, aanmelden, beveiliging en herstel',
     ids: ['sessions', 'methods', 'security', 'recovery'],
   },
 ];

@@ -21,6 +21,10 @@ import {
 } from '../../src/identiteit/identiteit-groepen';
 import { IdentiteitAccountPagina, type IdentiteitSectie } from '../../src/identiteit/IdentiteitAccountPagina';
 import { normaliseerUiterlijkRuimte } from '../../shared/uiterlijk';
+import {
+  ACCOUNTMENU_V3_INDELINGEN,
+  isAccountmenuV3Indeling,
+} from '../../src/accountmenu-v3/accountmenu-v3-voorkeuren';
 
 const VERBODEN_RUSSISCH = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
 const VERBODEN_SLANG_UK = /\b(баг|фікс|білд|деплой|коміт|бренч|пул-реквест|таска|фіча|лог|кеш|бекап|дефолтний|кастомний|апдейт|рендер|колбек)\b/iu;
@@ -247,12 +251,76 @@ export async function main(): Promise<number> {
     centrumBron.includes('inhoud:t.id===actieveTab?actieveInhoud:null'),
   );
 
+  // 6. Три рішення власника після візуального огляду в Google Chrome та ізоляція каскаду стилів.
+  const menuInstellingenBron = readFileSync('src/accountmenu-v3/AccountMenuV3Instellingen.tsx', 'utf8');
+  const aanmeldVnextBron = readFileSync('src/aanmeld-vnext/AanmeldVnextPanelen.tsx', 'utf8');
+  const meldingPaginaBron = readFileSync('src/identiteit/melding/MeldingEcosysteemPagina.tsx', 'utf8');
+  const meldingRegisterBron = readFileSync('src/identiteit/melding/MeldingRegisterVerkenner.tsx', 'utf8');
+  const instellingenCssBron = readFileSync('src/instellingencentrum.css', 'utf8');
+  const profielRuimteBron = readFileSync('src/identiteit/ProfielRuimteKaart.tsx', 'utf8');
+
+  check(
+    'Рішення 1 (спадне меню облікового запису): залишено рівно 2 режими («orbita», «kaart»), спадкові «v2»/«klassiek» відхиляються та нормалізуються до «orbita»',
+    ACCOUNTMENU_V3_INDELINGEN.join(',') === 'orbita,kaart' &&
+      isAccountmenuV3Indeling('orbita') &&
+      isAccountmenuV3Indeling('kaart') &&
+      !isAccountmenuV3Indeling('v2') &&
+      !isAccountmenuV3Indeling('klassiek') &&
+      menuInstellingenBron.includes('am3-instellingen-kaart') &&
+      menuInstellingenBron.includes('am3-keuze-kaart'),
+  );
+
+  check(
+    'Рішення 2 (способи входу): вилучено перемикач альтернативних подань .amv-weergave-balk, сховано третє поле пошуку у вбудованій вкладці (!p.alleen) та усунено подвоєння плитки Telegram',
+    !aanmeldVnextBron.includes('amv-weergave-balk') &&
+      !aanmeldVnextBron.includes('AanmeldmethodenKaartV2') &&
+      aanmeldVnextBron.includes('!p.alleen') &&
+      aanmeldVnextBron.includes("p.telegramSectie ? ['telegram'] : []") &&
+      toegangBron.includes('ia-methoden-stapel'),
+  );
+
+  check(
+    'Рішення 3 (сповіщення): щоденні секції відкриті зверху, а інженерні й діагностичні розділи загорнуті у розкривні блоки <details class="mp-sectie mp-uitklap">',
+    meldingPaginaBron.includes("id='melding-modus'") &&
+      meldingPaginaBron.includes("id='melding-kanalen'") &&
+      meldingPaginaBron.includes("className='mp-sectie mp-uitklap'") &&
+      meldingPaginaBron.includes("id='melding-geometrie'") &&
+      meldingPaginaBron.includes("id='melding-zandbak'") &&
+      meldingRegisterBron.includes("className='mp-sectie mp-uitklap'") &&
+      meldingRegisterBron.includes("id='melding-register'"),
+  );
+
+  check(
+    'ізоляція каскаду форм: instellingencentrum.css не ламає дочірні прапорці/радіокнопки в .ia-inline, а у ProfielRuimteKaart немає мертвого класу .mq-echt-noot',
+    instellingenCssBron.includes('.settings-center:not(.ia-inline) label') &&
+      instellingenCssBron.includes('.settings-center.ia-inline :is(.settings-form,') &&
+      !profielRuimteBron.includes('mq-echt-noot'),
+  );
+
+  const docUkBron = readFileSync('docs/ontwerp/identiteit-account/ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.uk.md', 'utf8');
+  const docMirrorBron = readFileSync('docs/ontwerp/identiteit-account/ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.md', 'utf8');
+  const docNlBron = readFileSync('docs/ontwerp/identiteit-account/OVERZICHT-ACCOUNT.nl.md', 'utf8');
+
+  check(
+    'парна документація uk/nl існує, синхронізована за структурою та має точне побайтове дзеркало ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.md',
+    docUkBron === docMirrorBron &&
+      docUkBron.includes('Орбіта світлин') &&
+      docNlBron.includes('Foto-orbitaal'),
+  );
+
   const gecontroleerdeBestanden: readonly [string, string][] = [
     ['src/identiteit/identiteit-groepen.ts', groepenBron],
     ['src/identiteit/IdentiteitAccountPagina.tsx', paginaBron],
     ['src/identiteit/identiteit-account.css', cssBron],
+    ['src/identiteit/ProfielRuimteKaart.tsx', profielRuimteBron],
     ['src/InstellingencentrumWeergave.tsx', centrumBron],
     ['src/ToegangslaagWeergave.tsx', toegangBron],
+    ['src/accountmenu-v3/AccountMenuV3Instellingen.tsx', menuInstellingenBron],
+    ['src/aanmeld-vnext/AanmeldVnextPanelen.tsx', aanmeldVnextBron],
+    ['src/identiteit/melding/MeldingEcosysteemPagina.tsx', meldingPaginaBron],
+    ['src/identiteit/melding/MeldingRegisterVerkenner.tsx', meldingRegisterBron],
+    ['docs/ontwerp/identiteit-account/ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.uk.md', docUkBron],
+    ['docs/ontwerp/identiteit-account/OVERZICHT-ACCOUNT.nl.md', docNlBron],
     ['tests/eenheid/identiteit-016-herontwerp.test.ts', readFileSync('tests/eenheid/identiteit-016-herontwerp.test.ts', 'utf8')],
   ];
   const russischeFouten = gecontroleerdeBestanden.filter(([, s]) => VERBODEN_RUSSISCH.test(s)).map(([p]) => p);
@@ -260,6 +328,9 @@ export async function main(): Promise<number> {
     ['src/identiteit/identiteit-groepen.ts', groepenBron],
     ['src/identiteit/IdentiteitAccountPagina.tsx', paginaBron],
     ['src/identiteit/identiteit-account.css', cssBron],
+    ['src/identiteit/ProfielRuimteKaart.tsx', profielRuimteBron],
+    ['src/accountmenu-v3/AccountMenuV3Instellingen.tsx', menuInstellingenBron],
+    ['docs/ontwerp/identiteit-account/ОГЛЯД-ОБЛІКОВОГО-ЗАПИСУ.uk.md', docUkBron],
   ].filter(([, s]) => VERBODEN_SLANG_UK.test(s)).map(([p]) => p);
 
   check(

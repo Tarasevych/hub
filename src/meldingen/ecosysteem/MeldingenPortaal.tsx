@@ -1431,6 +1431,7 @@ export default function MeldingenPortaal({
       onVoorwaardelijkUitstel={(soort) => behandelVoorwaardelijkUitstel(geb, soort)}
       onOntleden={(modus, aanbieder) => onOntleden(geb, modus, aanbieder)}
       onOpenBijlageModaal={(idx) => setModaalBijlage({ gebeurtenis: geb, index: idx })}
+      onOpenActie={() => onSluiten()}
     />
   );
 

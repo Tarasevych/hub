@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "CLOUD-002/20261202-181300-antigravity",
+  "taakId": "CLOUD-002",
+  "tijd": "2026-12-02T18:13:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6 (thinking)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "bouwtVoortOp": [
+    "CLOUD-002/20261202-132723-antigravity"
+  ],
+  "wat": {
+    "uk": "Завершено всі серверні та клієнтські етапи M2–M4b перебудови Mijn Ruimte Cloud на розумний цифровий простір (8 серверних служб: розпізнавання UA/BE і 4 рівні важливості без вигаданих дат, Справи, Центр вхідних, редагування й чернетки 12 родин форматів, контекстний ШІ з кошиком джерел, автоматизації із сухим випробуванням proef, фасетний пошук і 7 груп зовнішніх служб із 92 знаками MerkLogo та SFTP; 11-розділова клієнтська оболонка, Універсальна оболонка роботи з файлами, двосторонній поштовий міст MailExternOpslaanDialoog); узгоджено гілку зі свіжою встановленою на сервері основою 20261202-142540 @ 08229f039542 без жодної втрати змін SLEUTEL-001, AGENTEN-001, IDENTITEIT-016 і GITHUB-001 (перенумерація міграції на 0351_slimme_opslag_zaken_ai.sql, 107 інструментів SITE_TOOLS) та підготовлено випуск із 0 червоних прапорців і TRACE-001.",
+    "nl": "Alle server- en clientetappes M2–M4b van de slimme digitale werkruimte Mijn Ruimte Cloud afgerond (8 serverdiensten: documentherkenning UA/BE en 4 urgentieniveaus zonder verzonnen termijnen, Zaken, Postvak In, bewerken en concepten voor 12 formaatfamilies, contextbewuste AI met bronmand, automatiseringen met proefloop, facetzoeken en 7 groepen externe diensten met 92 MerkLogo-tekens en SFTP; 11-delige clientomgeving, Universele bestandswerkbank en tweerichtingsbrug voor e-mail); werktak samengevoegd met de actieve serverbasis 20261202-142540 @ 08229f039542 zonder enig verlies van SLEUTEL-001, AGENTEN-001, IDENTITEIT-016 en GITHUB-001 (migratie hernummerd naar 0351_slimme_opslag_zaken_ai.sql, 107 SITE_TOOLS) en uitgave met 0 rode vlaggen en TRACE-001 voorbereid."
+  },
+  "waarom": {
+    "uk": "Виконання прямого розпорядження власника зібрати й оприлюднити готовий пакунок оновлення розумного простору Cloud для сайту поверх останньої живої версії сервера перед продовженням залишкових випробувань.",
+    "nl": "Uitvoering van de rechtstreekse opdracht van de eigenaar om eerst het uitrolpakket voor de slimme Cloud-werkruimte boven op de actieve serverversie te bouwen en te publiceren."
+  },
+  "tak": "feature/cloud-002-20261201-195600",
+  "pr": null,
+  "commits": [
+    "02d87233ba17f086b0d55e14357891fd8730350c",
+    "262304574a082d7d80e7edc05c012ec4e2279601",
+    "b69051fc64eb07ff15c00202e3a1a35723646155"
+  ],
+  "onderwerpen": [
+    "cloud-slimme-ruimte"
+  ]
+}

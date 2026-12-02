@@ -27,7 +27,7 @@ type Authorize = (event: Record<string, unknown>, body: unknown) => Promise<Auth
 type Context = { event: Record<string, unknown>; body: unknown; params: Record<string, string> };
 
 /** De hub «Підключення ШІ» staat op mcp.*; de hub zelf mag er ook bij (dezelfde accountruimte). */
-const TOEGESTANE_DIENSTEN = ['mcp', 'hub'];
+const TOEGESTANE_DIENSTEN = ['mcp', 'hub', 'ai'];
 const lichaam = (body: unknown) => (body && typeof body === 'object' ? (body as Record<string, unknown>) : {});
 const kort = (waarde: unknown, max = 200) => String(waarde ?? '').replace(/\u0000/g, '').trim().slice(0, max);
 

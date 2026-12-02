@@ -314,7 +314,18 @@ BEGIN
         app.github_mail_koppelingen
       TO mijnruimte_app;
     END IF;
-    -- 0349 (CLOUD-002): 16 таблиць розумного простору Хмари під примусовим FORCE RLS за (user_id, ruimte).
+    -- 0350 (AGENTEN-001): центральна система керування агентами ШІ, модель знань Mijn Ruimte, взаємодія агентів і контрольована автоматизація під примусовим FORCE RLS за (user_id, ruimte).
+    IF to_regclass('app.ai_agent_instellingen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.ai_agent_instellingen,
+        app.ai_kennis_bronnen,
+        app.ai_samenwerking_sessies,
+        app.ai_samenwerking_stappen,
+        app.ai_automatisering_stromen,
+        app.ai_automatisering_runs
+      TO mijnruimte_app;
+    END IF;
+    -- 0351 (CLOUD-002): 16 таблиць розумного простору Хмари під примусовим FORCE RLS за (user_id, ruimte).
     IF to_regclass('app.cloud_bestanden_meta') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.cloud_categorieen,
@@ -422,6 +433,16 @@ BEGIN
         app.github_account_profielen,
         app.github_agenda_koppelingen,
         app.github_mail_koppelingen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.ai_agent_instellingen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.ai_agent_instellingen,
+        app.ai_kennis_bronnen,
+        app.ai_samenwerking_sessies,
+        app.ai_samenwerking_stappen,
+        app.ai_automatisering_stromen,
+        app.ai_automatisering_runs
       TO mijnruimte_system;
     END IF;
     IF to_regclass('app.cloud_bestanden_meta') IS NOT NULL THEN

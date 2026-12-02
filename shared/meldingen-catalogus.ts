@@ -112,7 +112,7 @@ export type MeldingItem = {
 export const MELDINGEN: readonly MeldingItem[] = [
   { id: 'bel.cloud-automatiseringen.cloud-automatisering-besluit', kanaal: 'bel', soort: 'cloud_automatisering_besluit', bestand: 'backend/cloud-automatiseringen.ts', type: 'cloud', niveau: 'besluit', schema: 'S10',
     titel: ['Правило автоматизації Хмари очікує підтвердження', 'Automatisering in Cloud wacht op uw bevestiging'] },
-  { id: 'bel.cloud-herkenning.cloud-termijn-dringend', kanaal: 'bel', soort: 'cloud_termijn_dringend', bestand: 'backend/cloud-herkenning.ts', type: 'cloud', niveau: 'belangrijk', schema: 'S10',
+  { id: 'bel.cloud-herkenning.cloud-termijn-dringend', kanaal: 'bel', soort: 'cloud_termijn_dringend', bestand: 'backend/cloud-herkenning.ts', type: 'cloud', niveau: 'gewoon', schema: 'S10',
     titel: ['Наближається кінцевий строк документа у Хмарі', 'Uiterste datum van document in Cloud nadert'] },
   { id: 'bel.apparaat-bevestiging-kern.security.2', kanaal: 'bel', soort: 'security', bestand: 'backend/apparaat-bevestiging/kern.ts', type: 'beveiliging', niveau: 'gevaar', schema: 'S1',
     titel: ['🚨 Інший пристрій: тривога безпеки', 'Ander apparaat: beveiligingsalarm'] },

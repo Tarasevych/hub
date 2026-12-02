@@ -505,7 +505,7 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       const ctx = raw as unknown as Ctx;
       const auth = await requireSession(ctx.event, ctx.body);
       if ("errorCode" in auth) return error(auth.errorCode, auth.errorCode.includes("FORBIDDEN") ? 403 : 401);
-      if (!(opts.diensten ?? ["mcp"]).includes(auth.service)) return error("MCP_SERVICE_REQUIRED", 403);
+      if (!(opts.diensten ?? ["mcp", "ai"]).includes(auth.service)) return error("MCP_SERVICE_REQUIRED", 403);
       if (auth.user.status !== "approved" && !isOwner(auth.user)) return error("ACCOUNT_NOT_APPROVED", 403);
       if (level === "owner" && !isOwner(auth.user)) return error("OWNER_REQUIRED", 403);
       if (opts.stepUp) {
@@ -538,7 +538,7 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
     return json({ ok: r.ok, code: r.code, gestart: !!r.gestart, resultaat: r.resultaat ?? null }, r.ok ? 200 : r.code === "UIT" ? 403 : 502);
   };
 
-  const BORD_DIENSTEN = ["mcp", "hub"] as const;
+  const BORD_DIENSTEN = ["mcp", "hub", "ai"] as const;
   /**
    * DE POORT VAN HET BORD, op één plek voor alle bordroutes (lezen, zoeken, toevoegen, wijzigen, verplaatsen, verwijderen).
    * Zij geeft de lade terug, of het antwoord dat het scherm nodig heeft om te zeggen waarom er niets is (dienst uit, nog

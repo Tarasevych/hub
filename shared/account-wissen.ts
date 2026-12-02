@@ -36,11 +36,14 @@ export const GEEN_ACCOUNT_KOLOM: Record<string, Record<string, string>> = {
     account_id: 'ідентифікатор підключеної поштової скриньки (0313), а не облікового запису людини; рядок стирається за gebruiker_id / id van het e-mailaccount, rij wordt gewist op gebruiker_id',
     doel_id: 'ідентифікатор нотатки, завдання, події чи картки клієнта (0313), не id людини / id van notitie, taak, afspraak of klant, geen account',
   },
+  ai_automatisering_runs: {
+    gestart_door: 'позначка джерела запуску робочої послідовності (gebruiker, agent, interval у 0350), не ідентифікатор облікового запису людини; рядок стирається за user_id / startbron van de automatiseringsrun, rij wordt gewist op user_id',
+  },
   cloud_opmerkingen: {
-    doel_id: 'ідентифікатор файла або справи, до якої додано коментар (0349), не облікового запису людини / id van het bestand of de zaak, geen account',
+    doel_id: 'ідентифікатор файла або справи, до якої додано коментар (0351), не облікового запису людини / id van het bestand of de zaak, geen account',
   },
   cloud_gebeurtenissen: {
-    doel_id: 'ідентифікатор файла, теки, справи чи правила в хронології хмари (0349), не облікового запису людини / id van bestand, map, zaak of regel, geen account',
+    doel_id: 'ідентифікатор файла, теки, справи чи правила в хронології хмари (0351), не облікового запису людини / id van bestand, map, zaak of regel, geen account',
   },
 };
 
@@ -146,9 +149,9 @@ const ontkoppelVan = (schema: string, tabel: string) => ONTKOPPELEN.filter((o) =
 const geenAccount = (tabel: string, kolom: string) => Boolean(GEEN_ACCOUNT_KOLOM[tabel]?.[kolom]);
 
 /** Колонка з id людини, але це не «свій рядок»: чужий журнал або підпис на спільному стані. */
-export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door'] as const;
+export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door', 'gestart_door'] as const;
 
-export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door)$/;
+export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door)$/;
 
 const expressie = (t: WisTabel, kolom: string) =>
   kolom === 'eigenaar_id' || (t.tabel === 'agent_namens_sessies' && kolom === 'user_id') || t.uuidKolommen?.includes(kolom)

@@ -436,6 +436,24 @@ export const accessPlanePolicySelfTest=()=>[
 /** Lockout-onderwerp per (e-mail, IP) (audit-fix 10): een aanvaller kan zo niet iemands account wereldwijd blokkeren. */
 /** SEC-002 (aanmelden-08): vaste nep-rij voor de scrypt-ronde bij een onbekend adres (zelfde kosten als een echte controle; klopt nooit). */
 const LEEG_WACHTWOORD={salt:'c2VjLTAwMi1nZWVuLWFjY291bnQ',hash:'',n:16384,r:8,p:1} as unknown as PasswordRecord;
+/** SLEUTEL-001: чи налаштовано в обліковому записі власний (не тимчасовий) пароль, який можна використати як обгортку ключа простору. */
+export async function heeftEigenWachtwoord(userId:string):Promise<boolean>{
+  if(!userId)return false;
+  const row=await passwordFor(userId);
+  return Boolean(row&&!row.mustChange);
+}
+/** SLEUTEL-001: перевірка поточного пароля облікового запису під час приєднання обгортки ключа даних поточного простору (із захистом від перебору). */
+export async function controleerEigenWachtwoordVoorKluis(userId:string,password:string):Promise<'ok'|'geen-wachtwoord'|'ongeldig'|'geblokkeerd'>{
+  if(!userId||!password)return 'ongeldig';
+  const subject=`kluis-ww-koppel:${userId}`;
+  const poging=await pogingReserveren(subject);
+  if(!poging.toegestaan)return 'geblokkeerd';
+  const record=await passwordFor(userId);
+  if(!record||record.mustChange){await verifyPassword(LEEG_WACHTWOORD,password).catch(()=>false);return 'geen-wachtwoord';}
+  if(!await verifyPassword(record,password))return 'ongeldig';
+  await clearLoginFailures(subject);
+  return 'ok';
+}
 /* SEC-002 (http-rand-05): bij IPv6 het /64-net in plaats van het losse adres (shared/ip-limiet.ts) — anders gaf elk volgend adres uit het eigen net van de aanvaller een verse teller en een verse blokkade. IPv4: ongewijzigd (zelfde onderwerp als voorheen). */
 const wachtwoordOnderwerp=(email:string,ip:string)=>`wachtwoord:${email}:${createHash('sha256').update(`lockout-ip:${limietSleutel(ip)||'onbekend'}`).digest('hex').slice(0,24)}`;
 /* IDENTITEIT-015 (herstel): opties.tijdelijkWeigeren — для шляху, що видає сеанс: тимчасовий пароль (mustChange) відхиляється ДО коду

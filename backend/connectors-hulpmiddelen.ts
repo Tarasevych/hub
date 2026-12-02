@@ -43,7 +43,8 @@ import { DEV_MG_ALLEEN_V2, DEV_MG_SET } from '../shared/dev-media-github';
 import { ECOSYSTEEM_TOOL_NAMEN } from '../shared/ai-ecosysteem';
 import { GITHUB_WERKRUIMTE_TOOL_NAMEN } from '../shared/github-werkruimte';
 import { VAARDIGHEDEN_TOOL_NAMEN } from '../shared/vaardigheden-ecosysteem';
-/** Alleen via connector v2 (/<agent>): de zeven van 21.10, browser_script (0110, zone E), uitrol_github_ophalen, ecosysteem-, vaardigheden- en nieuwe GitHub-werkruimtehulpmiddelen. */
+import { AGENTEN_SYSTEEM_TOOL_NAMEN } from '../shared/connector-v2/mogelijkheden-register';
+/** Alleen via connector v2 (/<agent>): de zeven van 21.10, browser_script (0110, zone E), uitrol_github_ophalen, ecosysteem-, vaardigheden-, agentensysteem- en nieuwe GitHub-werkruimtehulpmiddelen. */
 export const V2_ALLEEN: ReadonlySet<string> = new Set<string>([
   ...DEV_MG_SET,
   'browser_script',
@@ -51,6 +52,7 @@ export const V2_ALLEEN: ReadonlySet<string> = new Set<string>([
   ...ECOSYSTEEM_TOOL_NAMEN,
   ...GITHUB_WERKRUIMTE_TOOL_NAMEN,
   ...VAARDIGHEDEN_TOOL_NAMEN,
+  ...AGENTEN_SYSTEEM_TOOL_NAMEN,
   'cloud_zaken_lijst',
   'cloud_zoeken_slim',
   'cloud_inkomend_lijst',

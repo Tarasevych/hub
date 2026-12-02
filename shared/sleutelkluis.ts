@@ -125,6 +125,14 @@ export const SLEUTELKLUIS_REGISTER: readonly RegisterRegel[] = Object.freeze([
     reden: { uk: 'Налаштування геометрії й режимів порталу потрібні одразу при завантаженні сторінки до розблокування ключа; не містять секретів або листів.', nl: 'Portaalgeometrie en -voorkeuren zijn direct bij paginalaad nodig vóór het ontgrendelen van de sleutel; bevatten geen geheimen of berichten.' } },
   { tabel: 'app.melding_ecosysteem_gebeurtenissen', veld: 'titel/bericht/uitleg/bijlagen (uniforme meldingsstroom)', klasse: 'persoonlijk', stand: 'nog-niet', module: 'backend/meldingen-ecosysteem.ts',
     reden: { uk: 'Події сповіщень пишуться також від ПК-агента й розширення через WebSocket без сеансу оглядача та фільтруються в SQL; окреме шифрування через грант-обгортки заплановане в наступному випуску.', nl: 'Meldingen worden ook door pc-agent en extensie via WebSocket zonder browsersessie opgeslagen en in SQL gefilterd; aparte versleuteling via grant-omslagen volgt in een volgende uitrol.' } },
+  { tabel: 'app.ai_agent_instellingen', veld: 'weergave_naam, beschrijving, toegestane_diensten en systeem_instructie (0350)', klasse: 'voorkeur', stand: 'nog-niet', module: 'backend/agenten-systeem.ts',
+    reden: { uk: 'Налаштування окремого агента не містять секретів (перевіряються фільтром заборони таємниць) і читаються сервером на кожному виклику MCP до або без сеансу оглядача.', nl: 'Instellingen per agent bevatten nooit geheimen (gecontroleerd door het geheimenfilter) en worden bij elke MCP-aanroep gelezen zonder browsersessie.' } },
+  { tabel: 'app.ai_kennis_bronnen', veld: 'titel, samenvatting en inhoud van Mijn Ruimte-kennisbronnen (0350)', klasse: 'persoonlijk', stand: 'nog-niet', module: 'backend/agenten-systeem.ts',
+    reden: { uk: 'Джерела знань проходять суворий фільтр заборони секретів на вході й індексуються для повнотекстового пошуку та читання дозволеними агентами через MCP без зберігання ключів або листів.', nl: 'Kennisbronnen doorlopen bij opslag verplicht het geheimenfilter en worden geïndexeerd voor zoeken en lezen door gemachtigde agenten via MCP zonder sleutels of berichten.' } },
+  { tabel: 'app.ai_samenwerking_sessies / app.ai_samenwerking_stappen', veld: 'titel, doel, opdracht en resultaat van agentsamenwerking (0350)', klasse: 'persoonlijk', stand: 'nog-niet', module: 'backend/agenten-systeem.ts',
+    reden: { uk: 'Кроки контрольованої взаємодії агентів очищаються фільтром заборони таємниць на вході, щоб учасники сесії могли перевіряти стан без розблокування ключа оглядача.', nl: 'Stappen van gecontroleerde agentsamenwerking doorlopen het geheimenfilter, zodat deelnemende agenten de voortgang zonder browserontgrendeling kunnen lezen.' } },
+  { tabel: 'app.ai_automatisering_stromen / app.ai_automatisering_runs', veld: 'doel, stappen en uitvoeringsresultaten van gecontroleerde automatisering (0350)', klasse: 'voorkeur', stand: 'nog-niet', module: 'backend/agenten-systeem.ts',
+    reden: { uk: 'Описи робочих послідовностей і підсумки виконання містять лише ідентифікатори можливостей та очищені параметри без секретів чи вмісту пошти.', nl: 'Beschrijvingen van automatiseringsstromen en uitvoeringsresultaten bevatten alleen mogelijkheids-id’s en geschoonde parameters zonder geheimen of postinhoud.' } },
 ]);
 export const registerVan = (stand: RegisterStand) => SLEUTELKLUIS_REGISTER.filter((r) => r.stand === stand);
 
@@ -177,6 +185,10 @@ export const KLUIS_FOUT: Readonly<Record<string, { uk: string; nl: string }>> = 
   SLEUTELKLUIS_AL_AAN: { uk: 'Шифрування вже ввімкнено для цього простору.', nl: 'Versleuteling staat al aan voor deze ruimte.' },
   SLEUTELKLUIS_HERSTELCODE_ONGELDIG: { uk: 'Код відновлення не підійшов.', nl: 'De herstelcode klopt niet.' },
   SLEUTELKLUIS_HERSTELCODE_GEBLOKKEERD: { uk: 'Забагато спроб. Зачекайте й спробуйте знову.', nl: 'Te veel pogingen. Wacht even en probeer opnieuw.' },
+  SLEUTELKLUIS_WACHTWOORD_ONGELDIG: { uk: 'Пароль не підійшов.', nl: 'Het wachtwoord klopt niet.' },
+  SLEUTELKLUIS_WACHTWOORD_GEBLOKKEERD: { uk: 'Забагато спроб введення пароля. Зачекайте кілька хвилин і спробуйте знову.', nl: 'Te veel wachtwoordpogingen. Wacht een paar minuten en probeer opnieuw.' },
+  SLEUTELKLUIS_WACHTWOORD_GEEN_OMSLAG: { uk: 'Для цього простору розшифрування паролем ще не підключено.', nl: 'Voor deze ruimte is ontsleutelen met wachtwoord nog niet gekoppeld.' },
+  SLEUTELKLUIS_WACHTWOORD_ONTBREEKT: { uk: 'В обліковому записі ще не встановлено власний пароль.', nl: 'Er is nog geen eigen wachtwoord ingesteld op dit account.' },
   SLEUTELKLUIS_DEK_ONGELDIG: { uk: 'Розгорнутий ключ не відповідає контрольному значенню.', nl: 'De aangeboden sleutel komt niet overeen met de controlewaarde.' },
   SLEUTELKLUIS_PASSKEY_GEEN_OMSLAG: { uk: 'Для цього passkey ще немає обгортки ключа.', nl: 'Voor deze passkey bestaat nog geen omslag van de sleutel.' },
   SLEUTELKLUIS_PEPPER_ONTBREEKT: { uk: 'На сервері немає перцю для обгорток ШІ-підключень (SLEUTELKLUIS_SLEUTEL_V1).', nl: 'De server mist de pepper voor omslagen van AI-verbindingen (SLEUTELKLUIS_SLEUTEL_V1).' },

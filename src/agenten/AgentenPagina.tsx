@@ -15,7 +15,7 @@
 // цей заголовок не повторює. Стан «згорнуто» пам’ятає лише цей браузер (localStorage). Ледачий розділ монтується вже за 480 px до
 // того, як з’явиться на екрані, тож порожніх смуг між розділами не видно. Контракт класів для всіх розділів —
 // src/agenten/agenten-pagina.css (.ag-pagina .ag-blok .ag-blok-kop .ag-blok-titel .ag-blok-uitleg .ag-rij .ag-leeg .ag-knoppen).
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { bijAfdrukVoorbereiding } from '../platform/afdruk';
 import { SkeletBlok } from '../platform/SkeletBlok';
@@ -59,7 +59,11 @@ import './agenten-pagina.css';
 import './agenten-kern-maquette.css';
 import { wisAgentAnkers, zetAgentAnkers } from './anker-bron';
 import { useMobielVeilig } from '../mobiel-veilig/vlag';
+import { useVlag } from '../functievlag-lezen';
+import { AGENTEN_SYSTEEM_VLAG } from '../../shared/agenten-systeem-model';
 import { TABS, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs, type TabId } from './agenten-hash';
+
+const AgentenCentraalSysteem = lazy(() => import('./centraal/AgentenCentraalSysteem'));
 export { ALLEEN_TECHNISCH, OUDE_HASH, PLEKKEN, TABS, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs } from './agenten-hash';
 export type { HashPlek, TabId } from './agenten-hash';
 
@@ -192,6 +196,18 @@ export function matrixInvoer(d: {
 }
 
 export default function AgentenPagina({ tr }: { tr: Tr }) {
+  const centraalAan = useVlag(AGENTEN_SYSTEEM_VLAG, false);
+  if (centraalAan) {
+    return (
+      <Suspense fallback={<div className='ag ag-pagina' />}>
+        <AgentenCentraalSysteem tr={tr} />
+      </Suspense>
+    );
+  }
+  return <KlassiekeAgentenPagina tr={tr} />;
+}
+
+function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   const { agents: alleAgents, pending: allePending, last, loaded, reload, fout: agentsFout } = useAgentsData(tr);
   const { calls, reload: reloadCalls } = useToolApprovals();
   const ov = useOverzicht();

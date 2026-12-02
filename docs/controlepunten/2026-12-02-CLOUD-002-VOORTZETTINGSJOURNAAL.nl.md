@@ -10,8 +10,9 @@ Dit document bevat het **volledige overdrachtsdossier voor elke AI-agent** die t
 
 - **GitHub-opslagplaats**: `Tarasevych/hub`
 - **Enige canonieke werktak**: `feature/cloud-002-20261201-195600`
-- **Basisvastlegging (actieve server `20261201-184603`)**: `3ff864c4d1f13228e1174e6c2adb3de201b3f653` (`regelsVersie: "1.8.0"`)
+- **Actieve serverbasis (`20261202-142540`)**: `08229f03954266a3d48dc226749d8cea0cd7d43a` (`regelsVersie: "1.8.0"`, samengevoegd met `--no-ff` en `100%` behoud van `SLEUTEL-001`, `AGENTEN-001`, `IDENTITEIT-016` en `GITHUB-001`; oorspronkelijk gestart op `3ff864c4d1f13228e1174e6c2adb3de201b3f653`)
 - **Geregistreerde taak**: [`orchestratie/taken/CLOUD-002.json`](../../orchestratie/taken/CLOUD-002.json) *(code `CLOUD-001` is bezet door de uitgave van 12.11.2026)*
+- **Uitgavedossier (`TRACE-001`)**: [`orchestratie/ontwikkelarchieven/CLOUD-002.json`](../../orchestratie/ontwikkelarchieven/CLOUD-002.json)
 - **Functiedossier**: [`orchestratie/onderwerpen/cloud-slimme-ruimte.json`](../../orchestratie/onderwerpen/cloud-slimme-ruimte.json)
 - **Architectuurplan `M1`–`M5` en register met 65 bevindingen**:
   - [`docs/cloud/SLIMME-RUIMTE-CLOUD-PLAN-EN-AUDIT.nl.md`](../cloud/SLIMME-RUIMTE-CLOUD-PLAN-EN-AUDIT.nl.md)

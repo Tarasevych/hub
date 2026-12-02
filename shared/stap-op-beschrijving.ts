@@ -171,6 +171,8 @@ const PER_PAD: readonly Regel[] = [
     'Цим passkey можна буде відкривати ваші зашифровані дані.', 'Met deze passkey kunnen uw versleutelde gegevens geopend worden.', true],
   [/\/sleutelkluis\/wachtwoord\/aan$/, 'Дозволити паролю одразу розшифровувати дані', 'Het wachtwoord de gegevens meteen laten ontsleutelen',
     'Після цього вхід паролем одразу відкриватиме ваші зашифровані дані. Ризик: хто скопіює базу даних, може підбирати слабкий пароль без обмежень.', 'Daarna opent aanmelden met wachtwoord uw versleutelde gegevens meteen. Risico: wie de database kopieert, kan een zwak wachtwoord onbeperkt raden.', true],
+  [/\/sleutelkluis\/wachtwoord\/koppelen$/, 'Приєднати пароль облікового запису як спосіб розшифрування цього простору', 'Het accountwachtwoord koppelen om deze ruimte te ontsleutelen',
+    'Цим паролем можна буде відкривати зашифровані дані поточного простору під час входу та у вікні розшифрування. Ризик: використовуйте лише сильний довгий пароль.', 'Met dit wachtwoord kunnen de versleutelde gegevens van de huidige ruimte bij het aanmelden en in het ontsleutelvenster worden geopend. Risico: gebruik alleen een sterk, lang wachtwoord.', true],
   [/\/sleutelkluis\/passkey\/ontkoppelen$/, 'Від’єднати passkey від зашифрованих даних', 'Een passkey loskoppelen van de versleutelde gegevens',
     'Цим passkey більше не можна буде відкрити зашифровані дані; лишаться інші ключі й код відновлення.', 'Met deze passkey kunnen de versleutelde gegevens niet meer geopend worden; andere sleutels en de herstelcode blijven.', true],
   [/\/sleutelkluis\/herversleutelen$/, 'Перешифрувати збережені дані', 'Opgeslagen gegevens opnieuw versleutelen',

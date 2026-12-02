@@ -10,7 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { ArrowLeft, ArrowRight, Search, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search, Share2, ShieldCheck, X } from 'lucide-react';
 import { InfoTip } from '../InfoTip';
 import './identiteit-account.css';
 import {
@@ -19,6 +19,7 @@ import {
   groepVanOnderdeel,
   onderdeelDefinitie,
   ruimVerouderdeVormgevingOp,
+  type IdentiteitGroepDefinitie,
   type IdentiteitGroepId,
 } from './identiteit-groepen';
 import { IDENTITEIT_TABS, isIdentiteitTab, type IdentiteitTab } from './identiteit-tabs';
@@ -41,7 +42,7 @@ type Props = {
   secties: readonly IdentiteitSectie[];
   /** Перехід до розділу (оновлює адресу та активну вкладку). */
   onKies: (id: string) => void;
-  /** Дані поточного користувача для компактної плашки профілю в шапці. */
+  /** Дані поточного користувача для підпису профілю в шапці. */
   gebruiker?: IdentiteitGebruiker;
   /** Зміна мови сайту (залишено для зворотної сумісності викликів). */
   onTaal?: (lang: 'uk' | 'nl') => void;
@@ -55,13 +56,6 @@ function normeerZoektekst(waarde: string): string {
     .replace(/[’'ʼ`«»"„“]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function initialenVan(naam: string): string {
-  const delen = naam.trim().split(/\s+/).filter(Boolean);
-  if (!delen.length) return '•';
-  if (delen.length === 1) return Array.from(delen[0])[0]?.toUpperCase() ?? '•';
-  return `${Array.from(delen[0])[0] ?? ''}${Array.from(delen[1])[0] ?? ''}`.toUpperCase();
 }
 
 export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruiker }: Props) {
@@ -87,14 +81,9 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
   }, [actieveGroep.id, geldigActief]);
 
   const [zoekvraag, setZoekvraag] = useState('');
-  const [fotoFout, setFotoFout] = useState(false);
   const zoekRef = useRef<HTMLInputElement>(null);
   const groepKnoppenRef = useRef<Array<HTMLButtonElement | null>>([]);
   const onderdeelKnoppenRef = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  useEffect(() => {
-    setFotoFout(false);
-  }, [gebruiker?.foto]);
 
   // На вузькому екрані плавно доводимо активну пігулку розділу у видиму смугу без прокручування всієї сторінки.
   useEffect(() => {
@@ -129,7 +118,15 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
     const vraag = normeerZoektekst(zoekvraag);
     if (!vraag) return [];
     const woorden = vraag.split(' ').filter(Boolean);
-    return IDENTITEIT_GROEPEN.flatMap((groep) =>
+    const basisTreffers: Array<{
+      id: string;
+      icoon: typeof Search;
+      kortUk: string;
+      kortNl: string;
+      samenvattingUk: string;
+      samenvattingNl: string;
+      groep: IdentiteitGroepDefinitie;
+    }> = IDENTITEIT_GROEPEN.flatMap((groep) =>
       groep.ids.flatMap((id) => {
         if (!beschikbareIds.has(id)) return [];
         const def = IDENTITEIT_ONDERDELEN[id];
@@ -138,9 +135,34 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
           `${def.kortUk} ${def.kortNl} ${tab?.uk ?? ''} ${tab?.nl ?? ''} ${def.samenvattingUk} ${def.samenvattingNl} ${def.zoekwoordenUk} ${def.zoekwoordenNl}`,
         );
         if (!woorden.every((w) => hooi.includes(w))) return [];
-        return [{ id, def, groep }];
+        return [{
+          id,
+          icoon: def.icoon,
+          kortUk: def.kortUk,
+          kortNl: def.kortNl,
+          samenvattingUk: def.samenvattingUk,
+          samenvattingNl: def.samenvattingNl,
+          groep,
+        }];
       }),
     );
+
+    const netwerkenHooi = normeerZoektekst(
+      'соціальні мережі канали профілі зовнішні сторінки sociale netwerken kanalen profielen externe links',
+    );
+    const profielGroep = IDENTITEIT_GROEPEN.find((g) => g.id === 'profiel') ?? IDENTITEIT_GROEPEN[1];
+    if (woorden.every((w) => netwerkenHooi.includes(w))) {
+      basisTreffers.push({
+        id: 'netwerken',
+        icoon: Share2,
+        kortUk: 'Соціальні мережі',
+        kortNl: 'Sociale netwerken',
+        samenvattingUk: 'Пов’язані профілі та зовнішні канали екосистеми.',
+        samenvattingNl: 'Gekoppelde profielen en externe kanalen van het ecosysteem.',
+        groep: profielGroep,
+      });
+    }
+    return basisTreffers;
   }, [beschikbareIds, zoekvraag]);
 
   const bijGroepToets = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -192,23 +214,9 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
     <div className='ia-account' data-identiteit-eenheid='1' data-actieve-groep={actieveGroep.id} data-actief-onderdeel={geldigActief}>
       <header className='ia-kop'>
         <div className='ia-kop-hoofd'>
-          {gebruiker ? (
-            <button
-              type='button'
-              className='ia-kop-avatar'
-              onClick={() => kiesOnderdeel('account')}
-              aria-label={tr('Перейти до профілю та даних', 'Ga naar profiel en gegevens')}
-            >
-              {gebruiker.foto && !fotoFout ? (
-                <img src={gebruiker.foto} alt='' onError={() => setFotoFout(true)} />
-              ) : (
-                <span aria-hidden='true'>{initialenVan(gebruiker.naam)}</span>
-              )}
-            </button>
-          ) : null}
           <div className='ia-kop-tekst'>
             <div className='ia-kop-titelrij'>
-              <h1>{tr('Налаштування облікового запису', 'Accountinstellingen')}</h1>{' '}
+              <h1>{tr('Налаштування облікового запису', 'Accountinstellingen')}</h1>
               <InfoTip
                 label={tr('Довідка про будову налаштувань', 'Uitleg over de opbouw van de instellingen')}
                 kaart={tr('Як організовано налаштування', 'Hoe de instellingen zijn geordend')}
@@ -276,26 +284,26 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
           {zoekvraag.trim() ? (
             <div className='ia-zoek-lijst' role='listbox' aria-label={tr('Знайдені розділи', 'Gevonden onderdelen')}>
               {zoekResultaten.length ? (
-                zoekResultaten.map(({ id, def, groep }) => {
-                  const Icoon = def.icoon;
+                zoekResultaten.map((treffer) => {
+                  const Icoon = treffer.icoon;
                   return (
                     <button
-                      key={id}
+                      key={treffer.id}
                       type='button'
                       role='option'
-                      aria-selected={id === geldigActief}
-                      className={`ia-zoek-optie${id === geldigActief ? ' is-actief' : ''}`}
-                      onClick={() => kiesOnderdeel(id)}
-                      data-zoek-treffer={id}
+                      aria-selected={treffer.id === geldigActief}
+                      className={`ia-zoek-optie${treffer.id === geldigActief ? ' is-actief' : ''}`}
+                      onClick={() => kiesOnderdeel(treffer.id)}
+                      data-zoek-treffer={treffer.id}
                     >
                       <span className='ia-zoek-optie-icoon' aria-hidden='true'>
                         <Icoon />
                       </span>
                       <span className='ia-zoek-optie-tekst'>
-                        <strong>{uk ? def.kortUk : def.kortNl}</strong>
-                        <small>{uk ? def.samenvattingUk : def.samenvattingNl}</small>
+                        <strong>{uk ? treffer.kortUk : treffer.kortNl}</strong>
+                        <small>{uk ? treffer.samenvattingUk : treffer.samenvattingNl}</small>
                       </span>
-                      <span className='ia-zoek-optie-groep'>{uk ? groep.uk : groep.nl}</span>
+                      <span className='ia-zoek-optie-groep'>{uk ? treffer.groep.uk : treffer.groep.nl}</span>
                     </button>
                   );
                 })
@@ -388,7 +396,7 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
             </span>
             <div className='ia-sectie-koptekst'>
               <div className='ia-sectie-titelrij'>
-                <h2 id={`${sectieId(actieveSectie.id)}-kop`}>{uk ? actiefDef.kortUk : actiefDef.kortNl}</h2>{' '}
+                <h2 id={`${sectieId(actieveSectie.id)}-kop`}>{uk ? actiefDef.kortUk : actiefDef.kortNl}</h2>
                 <InfoTip
                   label={uk ? actiefDef.hulpTitelUk : actiefDef.hulpTitelNl}
                   kaart={uk ? actiefDef.hulpTitelUk : actiefDef.hulpTitelNl}
