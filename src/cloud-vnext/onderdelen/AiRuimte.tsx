@@ -3,12 +3,13 @@
 
 import { useEffect, useState } from 'react';
 import { BrainCircuit, FilePlus2, Sparkles } from 'lucide-react';
+import CloudAiPaneel from '../CloudAiPaneel';
 import { cloudClient } from '../cloud-client';
 import type { OnderdeelProps } from '../CloudPagina';
 import { cloudFoutTekst, sessieZet } from '../hulp';
 import { tr } from '../tekst';
 
-export default function AiRuimte({ lang, ov, toon, naarTab }: OnderdeelProps) {
+export default function AiRuimte({ lang, ov, toon, naarTab, zaakId }: OnderdeelProps) {
   const [vraag, setVraag] = useState('');
   const [gekozenIds, setGekozenIds] = useState<string[]>([]);
   const [uitgeslotenBronIds, setUitgeslotenBronIds] = useState<string[]>([]);
@@ -43,6 +44,7 @@ export default function AiRuimte({ lang, ov, toon, naarTab }: OnderdeelProps) {
         vraag: vraag.trim(),
         bronIds: gekozenIds,
         uitgeslotenBronIds,
+        ...(zaakId ? { zaakId } : {}),
         model: model || undefined,
         taal: lang,
       });
@@ -65,12 +67,14 @@ export default function AiRuimte({ lang, ov, toon, naarTab }: OnderdeelProps) {
         opdracht: vraag.trim() || tr(lang, 'Підготуй структурований підсумок документів.', 'Maak een gestructureerde samenvatting.'),
         bronIds: gekozenIds,
         uitgeslotenBronIds,
+        ...(zaakId ? { zaakId } : {}),
         naam,
         taal: lang,
       });
       toon(tr(lang, `Створено новий файл: ${naam}`, `Nieuw bestand aangemaakt: ${naam}`));
-      if (r.id) {
-        sessieZet('cvn-open', String(r.id));
+      const nieuwId = String(r.bestand?.id || r.id || '');
+      if (nieuwId) {
+        sessieZet('cvn-open', nieuwId);
         naarTab('files');
       }
     } catch (e) {
@@ -88,6 +92,10 @@ export default function AiRuimte({ lang, ov, toon, naarTab }: OnderdeelProps) {
   const sluitBronUit = (id: string) => {
     setUitgeslotenBronIds((oud) => (oud.includes(id) ? oud.filter((x) => x !== id) : [...oud, id]));
   };
+
+  const gekozenBronItems = beschikbareBestanden
+    .filter((b) => gekozenIds.includes(b.id))
+    .map((b) => ({ id: b.id, naam: b.naam }));
 
   return (
     <div className='cvn-ai-ruimte' data-cvn-ai-ruimte=''>
@@ -194,6 +202,19 @@ export default function AiRuimte({ lang, ov, toon, naarTab }: OnderdeelProps) {
             </ul>
           ) : null}
         </section>
+      ) : null}
+
+      {gekozenBronItems.length > 0 ? (
+        <CloudAiPaneel
+          lang={lang}
+          bronnen={gekozenBronItems}
+          zaakId={zaakId || null}
+          toon={toon}
+          onNieuwBestand={(id) => {
+            sessieZet('cvn-open', id);
+            naarTab('files');
+          }}
+        />
       ) : null}
     </div>
   );

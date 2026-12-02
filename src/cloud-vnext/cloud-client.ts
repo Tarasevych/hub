@@ -204,7 +204,8 @@ export const cloudClient = {
   uploadStuk: (id: string, offset: number, data: string) => roep<{ ontvangen: number }>('/api/owner/cloud/vnext/upload', { actie: 'stuk', id, offset, data }),
   uploadStatus: (id: string) => roep<{ id: string; naam: string; bytes: number; stukMax: number; ontvangen: number; ontbreekt: number[] }>('/api/owner/cloud/vnext/upload', { actie: 'status', id }),
   uploadZoek: (naam: string, bytes: number, mapId: string | null) => roep<{ sessie: { id: string; ontvangen: number } | null }>('/api/owner/cloud/vnext/upload', { actie: 'zoek', naam, bytes, mapId }),
-  uploadKlaar: (id: string, sha256: string) => roep<{ bestand: CloudBestand }>('/api/owner/cloud/vnext/upload', { actie: 'klaar', id, sha256 }).then((d) => d.bestand),
+  uploadKlaar: (id: string, sha256: string, vervangId?: string | null) =>
+    roep<{ bestand: CloudBestand }>('/api/owner/cloud/vnext/upload', { actie: 'klaar', id, sha256, ...(vervangId ? { vervangId } : {}) }).then((d) => d.bestand),
   uploadAfbreken: (id: string) => roep<{ ok: boolean }>('/api/owner/cloud/vnext/upload', { actie: 'afbreken', id }),
   download: (id: string, versie?: string) => roep<{ naam: string; mime: string; bytes: number; sha256: string; data: string }>('/api/owner/cloud/vnext/download', { id, versie }),
   downloadDeel: (v: { id: string; versie?: string; offset: number; lengte: number }) => roep<{ naam: string; mime: string; bytes: number; sha256: string; offset: number; data: string }>('/api/owner/cloud/vnext/download', v as unknown as Record<string, unknown>),

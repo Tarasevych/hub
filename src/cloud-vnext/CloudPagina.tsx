@@ -20,6 +20,7 @@ import { sessieLees, sessieZet } from './hulp';
 import './cloud-vnext.css';
 import './cloud-vnext-integraties.css';
 import './cloud-vnext-delen.css';
+import './cloud-vnext-werkbank.css';
 import './cloud-vnext-mobiel.css';
 import './cloud-kern-maquette.css';
 

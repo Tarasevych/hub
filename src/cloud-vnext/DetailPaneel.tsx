@@ -3,8 +3,8 @@
 // archiefverkenner (.zip / .tar / .tar.gz) met uitpakken en delen van gekozen onderdelen, metadata, labels, versies en delen.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  Archive, Check, Copy, Download, FileText, Folder, FolderOutput, History, LoaderCircle, Pencil,
-  RotateCcw, ScanText, Scissors, Search, Share2, Star, Trash2, X,
+  Archive, BrainCircuit, Check, Copy, Download, FileText, Folder, FolderOutput, History, Layers, LoaderCircle, Pencil,
+  Play, RotateCcw, ScanText, Scissors, Search, Share2, Star, Trash2, X,
 } from 'lucide-react';
 import {
   CLOUD_VNEXT_LIMIETEN, schoneNaam, schoneTag,
@@ -15,7 +15,9 @@ import { kanScanHerkennen, ocrFoutUitleg, vraagBijlageOcrTekst, type BijlageOcrA
 import { WEERGAVE_VLAG } from '../bijlage-weergave/soort';
 import type { ContextActie } from '../bijlage-weergave/Weergave';
 import { useVlag } from '../functievlag-lezen';
+import CloudAiPaneel from './CloudAiPaneel';
 import { CloudFout, cloudClient } from './cloud-client';
+import HerkenningEnBelang from './HerkenningEnBelang';
 import { SOORT_ICOON, bewaarBlob, cloudFoutTekst, vanB64 } from './hulp';
 import Laag from './Laag';
 import { bytesTekst, datumTekst, soortTekst, tr, type Lang } from './tekst';
@@ -23,6 +25,7 @@ import './cloud-delen-maquette.css';
 
 const PreviewBody = lazy(() => import('../MailBijlageVoorbeeld').then((m) => ({ default: m.MailAttachmentPreviewBody })));
 const WeergaveKopLui = lazy(() => import('../bijlage-weergave/Weergave').then((m) => ({ default: m.WeergaveKop })));
+const CloudBestandWerkbank = lazy(() => import('./CloudBestandWerkbank'));
 const voorbeeldMotor = () => import('../MailBijlageVoorbeeld');
 
 export type DetailDeelStart = {
@@ -50,6 +53,9 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
   const [versies, setVersies] = useState<CloudVersie[] | null>(null);
   const [versiesOpen, setVersiesOpen] = useState(false);
   const [wisVraag, setWisVraag] = useState(false);
+  const [werkbankOpen, setWerkbankOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [stroomMediaUrl, setStroomMediaUrl] = useState('');
 
   // Archiefverkenner (.zip / .tar / .tar.gz)
   const [archiefLaden, setArchiefLaden] = useState(false);
@@ -73,7 +79,8 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
   useEffect(() => {
     let actief = true; let geladen: MailAttachmentPreview | null = null;
     setVoorbeeld(null); setVoorbeeldFout(''); setVersies(null); setVersiesOpen(false); setWisVraag(false); setHernoemAan(false);
-    setOcrBezig(false); setOcrUit(null); setOcrGekopieerd(false);
+    setOcrBezig(false); setOcrUit(null); setOcrGekopieerd(false); setWerkbankOpen(false); setAiOpen(false);
+    setStroomMediaUrl((oud) => { if (oud) URL.revokeObjectURL(oud); return ''; });
     setArchiefOndersteund(null); setArchiefReden(''); setArchiefIngangen([]); setArchiefZoek(''); setArchiefKeuze([]);
     if (b.soort === 'archief' && b.kind === 'file' && !prullenbak && b.bytes <= 64 * 1024 * 1024) {
       setArchiefLaden(true);
@@ -103,7 +110,11 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
         else setVoorbeeldFout(cloudFoutTekst(lang, e));
       } finally { if (actief) setLaden(false); }
     })();
-    return () => { actief = false; if (geladen) { const p = geladen; void voorbeeldMotor().then((m) => m.revokeMailAttachmentPreview(p)); } };
+    return () => {
+      actief = false;
+      setStroomMediaUrl((oud) => { if (oud) URL.revokeObjectURL(oud); return ''; });
+      if (geladen) { const p = geladen; void voorbeeldMotor().then((m) => m.revokeMailAttachmentPreview(p)); }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.id]);
 
@@ -112,6 +123,13 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
     try { await werk(); } catch (e) { setFout(cloudFoutTekst(lang, e)); }
     finally { setBesig(false); }
   };
+  const laadMediaDeel = () => doe(async () => {
+    const d = await cloudClient.bewerken({ actie: 'media-deel', bestandId: b.id, offset: 0, lengte: 2 * 1024 * 1024 });
+    const bytes = vanB64(String(d.data || ''));
+    const mBlob = new Blob([bytes as unknown as BlobPart], { type: String(d.mime || b.mime || 'video/mp4') });
+    const url = URL.createObjectURL(mBlob);
+    setStroomMediaUrl((oud) => { if (oud) URL.revokeObjectURL(oud); return url; });
+  });
   const downloadHeel = (versie?: string) => doe(async () => {
     const d = await cloudClient.download(b.id, versie);
     bewaarBlob(d.naam || b.naam, new Blob([vanB64(d.data) as unknown as BlobPart], { type: d.mime || 'application/octet-stream' }));
@@ -139,9 +157,9 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
   const tagsBewaar = (tags: string[]) => doe(async () => { const n = await cloudClient.bestandTags(b.id, tags); onBijgewerkt(n); });
   const tagToe = () => {
     const t = schoneTag(tagInvoer);
-    if (!t) { setFout(tr(lang, 'Теґ порожній або задовгий (до 40 символів).', 'Het label is leeg of te lang (tot 40 tekens).')); return; }
+    if (!t) { setFout(tr(lang, 'Мітка порожня або задовга (до 40 символів).', 'Het label is leeg of te lang (tot 40 tekens).')); return; }
     if (b.tags.includes(t)) { setTagInvoer(''); return; }
-    if (b.tags.length >= CLOUD_VNEXT_LIMIETEN.tagsMax) { setFout(tr(lang, `До ${CLOUD_VNEXT_LIMIETEN.tagsMax} теґів на файл.`, `Tot ${CLOUD_VNEXT_LIMIETEN.tagsMax} labels per bestand.`)); return; }
+    if (b.tags.length >= CLOUD_VNEXT_LIMIETEN.tagsMax) { setFout(tr(lang, `До ${CLOUD_VNEXT_LIMIETEN.tagsMax} міток на файл.`, `Tot ${CLOUD_VNEXT_LIMIETEN.tagsMax} labels per bestand.`)); return; }
     setTagInvoer(''); void tagsBewaar([...b.tags, t]);
   };
   const versiesLaad = () => doe(async () => { setVersies(await cloudClient.versies(b.id)); setVersiesOpen(true); });
@@ -195,8 +213,18 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
       {fout ? <p className='cvn-melding is-fout' role='alert'>{fout}</p> : null}
 
       <div className='cvn-detail-acties' data-cvn-acties='detail' role='group' aria-label={tr(lang, 'Дії з файлом', 'Acties met het bestand')}>
+        {!prullenbak && b.kind === 'file' ? (
+          <button type='button' className='cvn-knop is-hoofd' disabled={besig} onClick={() => setWerkbankOpen(true)} data-cvn-open-werkbank={b.id}>
+            <Layers aria-hidden='true' />{tr(lang, 'Верстат і редактор', 'Werkbank en bewerker')}
+          </button>
+        ) : null}
+        {!prullenbak && b.kind === 'file' ? (
+          <button type='button' className={`cvn-knop${aiOpen ? ' is-actief' : ''}`} aria-pressed={aiOpen} disabled={besig} onClick={() => setAiOpen((v) => !v)} data-cvn-detail-ai={b.id}>
+            <BrainCircuit aria-hidden='true' />{tr(lang, 'ШІ', 'AI')}
+          </button>
+        ) : null}
         {!prullenbak && onDeel ? (
-          <button type='button' className='cvn-knop is-hoofd' data-cvn-deel={b.id} disabled={besig} onClick={() => onDeel({ beginModus: 'heel' })}>
+          <button type='button' className='cvn-knop' data-cvn-deel={b.id} disabled={besig} onClick={() => onDeel({ beginModus: 'heel' })}>
             <Share2 aria-hidden='true' />{tr(lang, 'Поділитися', 'Delen')}
           </button>
         ) : null}
@@ -295,12 +323,29 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
       ) : null}
 
       {b.soort !== 'archief' ? (
-        <section className='cvn-detail-voorbeeld' data-cvn-detail={b.id} aria-label={tr(lang, 'Передперегляд', 'Voorvertoning')}>
+        <section className='cvn-detail-voorbeeld' data-cvn-detail={b.id} aria-label={tr(lang, 'Попередній перегляд', 'Voorvertoning')}>
           {koppeling ? <p className='cvn-hint'><a href={koppeling} target='_blank' rel='noreferrer noopener'>{koppeling}</a></p> : null}
           {b.kind === 'link' && !koppeling ? <p className='cvn-hint'>{tr(lang, 'Посилання без адреси http(s) — відкривати нічого.', 'Een link zonder http(s)-adres — niets te openen.')}</p> : null}
-          {teGroot ? <p className='cvn-melding is-info' role='status'>{grootTekst}</p> : null}
+          {teGroot ? (
+            <div>
+              <p className='cvn-melding is-info' role='status'>{grootTekst}</p>
+              {(b.soort === 'video' || b.soort === 'audio') && !prullenbak ? (
+                <div className='cvn-wb-media'>
+                  {!stroomMediaUrl ? (
+                    <button type='button' className='cvn-knop is-klein' disabled={besig} onClick={() => void laadMediaDeel()}>
+                      <Play aria-hidden='true' />{tr(lang, 'Відтворити потоковий фрагмент', 'Stromend fragment afspelen')}
+                    </button>
+                  ) : b.soort === 'video' ? (
+                    <video controls src={stroomMediaUrl} preload='metadata' />
+                  ) : (
+                    <audio controls src={stroomMediaUrl} preload='metadata' />
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {voorbeeldFout ? <p className='cvn-melding is-info' role='status'>{voorbeeldFout}</p> : null}
-          {laden ? <p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvn-draai' aria-hidden='true' />{tr(lang, 'Готуємо передперегляд…', 'Voorvertoning laden…')}</p> : null}
+          {laden ? <p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvn-draai' aria-hidden='true' />{tr(lang, 'Готуємо попередній перегляд…', 'Voorvertoning laden…')}</p> : null}
           {voorbeeld && gedeeldeWeergave ? (
             <div data-weergave-drager='schijf'>
               <Suspense fallback={null}>
@@ -357,6 +402,14 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
         </section>
       ) : null}
 
+      {b.kind === 'file' && !prullenbak ? (
+        <HerkenningEnBelang lang={lang} bestandId={b.id} />
+      ) : null}
+
+      {aiOpen && b.kind === 'file' && !prullenbak ? (
+        <CloudAiPaneel lang={lang} bronnen={[{ id: b.id, naam: b.naam }]} zaakId={b.zaakId || null} toon={toon} />
+      ) : null}
+
       <section className='cvn-detail-meta' aria-label={tr(lang, 'Відомості', 'Gegevens')}>
         <h3><Icoon aria-hidden='true' />{soortTekst(lang, b.soort)}</h3>
         <dl>
@@ -411,6 +464,19 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
             ) : <p className='cvn-hint'>{tr(lang, 'Попередніх версій ще немає — вони з’являться після заміни файлу.', 'Nog geen eerdere versies — die ontstaan zodra het bestand vervangen wordt.')}</p>
           ) : null}
         </section>
+      ) : null}
+
+      {werkbankOpen ? (
+        <Suspense fallback={<p className='cvn-hint'>{tr(lang, 'Відкриваємо верстат…', 'Werkbank openen…')}</p>}>
+          <CloudBestandWerkbank
+            lang={lang}
+            bestand={b}
+            zaakId={b.zaakId || null}
+            onSluit={() => setWerkbankOpen(false)}
+            onBijgewerkt={(bij) => onBijgewerkt(bij)}
+            toon={toon}
+          />
+        </Suspense>
       ) : null}
     </Laag>
   );

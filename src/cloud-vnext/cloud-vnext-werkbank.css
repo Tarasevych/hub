@@ -1,0 +1,264 @@
+/* Універсальний верстат роботи з файлами та Контекстна панель ШІ (CLOUD-002, КТ-6).
+ * Universele bestandswerkbank en contextueel AI-paneel — uitsluitend semantische variabelen uit tokens.css (0 hex, 0 fixed). */
+
+.cvn-werkbank {
+  display: grid;
+  gap: var(--ruimte-3, 12px);
+  min-width: 0;
+}
+
+.cvn-wb-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-2, 8px);
+  padding: var(--ruimte-2, 8px) var(--ruimte-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m, 12px);
+  background: var(--surface);
+}
+
+.cvn-wb-kop-links,
+.cvn-wb-kop-rechts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2, 8px);
+  min-width: 0;
+}
+
+.cvn-wb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--straal-pil, 999px);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--tekst-mini, 12px);
+}
+
+.cvn-wb-status.is-concept {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.cvn-wb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--ruimte-2, 8px);
+}
+
+.cvn-wb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: var(--ruimte-3, 12px);
+  align-items: start;
+}
+
+.cvn-wb-layout.zonder-zijpaneel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cvn-wb-vlak {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m, 12px);
+  background: var(--surface);
+  padding: var(--ruimte-3, 12px);
+  display: grid;
+  gap: var(--ruimte-3, 12px);
+}
+
+.cvn-wb-tekst-editor,
+.cvn-wb-code-editor {
+  width: 100%;
+  min-height: 360px;
+  box-sizing: border-box;
+  padding: var(--ruimte-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--tekst-s, 14px);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.cvn-wb-code-wrap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ruimte-2, 8px);
+  align-items: stretch;
+}
+
+.cvn-wb-regels {
+  margin: 0;
+  padding: var(--ruimte-3, 12px) 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--tekst-mini, 12px);
+  line-height: 1.55;
+  text-align: right;
+  user-select: none;
+}
+
+.cvn-wb-beeld-kader {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  max-height: 68vh;
+  padding: var(--ruimte-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+}
+
+.cvn-wb-beeld-kader img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.16s ease;
+}
+
+.cvn-wb-raw-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--ruimte-2, 8px);
+  margin: 0;
+}
+
+.cvn-wb-raw-meta div {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+}
+
+.cvn-wb-raw-meta dt {
+  font-size: var(--tekst-mini, 12px);
+  color: var(--muted);
+}
+
+.cvn-wb-raw-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cvn-wb-media {
+  display: grid;
+  gap: var(--ruimte-2, 8px);
+}
+
+.cvn-wb-media video,
+.cvn-wb-media audio {
+  width: 100%;
+  max-height: 64vh;
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+}
+
+.cvn-wb-opmerkingen {
+  display: grid;
+  gap: var(--ruimte-2, 8px);
+}
+
+.cvn-wb-opmerking-kaart {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+}
+
+.cvn-wb-opmerking-kaart.is-opgelost {
+  opacity: 0.72;
+}
+
+.cvn-wb-opmerking-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--tekst-mini, 12px);
+  color: var(--muted);
+}
+
+.cvn-ai-paneel {
+  display: grid;
+  gap: var(--ruimte-3, 12px);
+  padding: var(--ruimte-3, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m, 12px);
+  background: var(--surface);
+}
+
+.cvn-ai-paneel-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-2, 8px);
+}
+
+.cvn-ai-snel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cvn-ai-bronnen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cvn-ai-bron-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-pil, 999px);
+  background: var(--bg);
+  font-size: var(--tekst-mini, 12px);
+}
+
+.cvn-ai-bron-pil.is-uitgesloten {
+  opacity: 0.62;
+  text-decoration: line-through;
+}
+
+.cvn-ai-citaten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.cvn-ai-citaten li {
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: var(--straal-s, 8px);
+  background: var(--bg);
+  font-size: var(--tekst-mini, 12px);
+}
+
+@media (max-width: 960px) {
+  .cvn-wb-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
