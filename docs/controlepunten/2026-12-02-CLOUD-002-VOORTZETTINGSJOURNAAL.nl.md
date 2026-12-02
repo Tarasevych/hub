@@ -27,32 +27,30 @@ Dit document is het **canonieke overdrachtspunt voor elke AI-agent** die taak `C
 
 ## 2. Actief controlepunt (WAAR WE NU ZIJN EN WAT NU WORDT UITGEVOERD)
 
-- **Laatst volledig afgeronde en geverifieerde tussenstap**: **`КТ-2` (`M2a` — Serverzijde documentherkenning UA/BE, categorieën, 4 urgentieniveaus en serverzijde Zaken/Dossiers)** — **AFGEROND (`100%`)**.
-- **Huidige gestarte tussenstap**: **`КТ-3` (`M2b` — Serverzijde Postvak In en werkbank voor bewerken, concepten, opmerkingen, archieven, RAW en mediastromen)** — **GESTART**.
+- **Laatst volledig afgeronde en geverifieerde tussenstap**: **`КТ-3` (`M2b` — Serverzijde Postvak In en werkbank voor bewerken, concepten, opmerkingen, archieven, RAW en mediastromen)** — **AFGEROND (`100%`)**.
+- **Huidige gestarte tussenstap**: **`КТ-4` (`M2c` — Serverzijde contextuele AI, slimme automatiseringen met `proef`, facetzoeken, 7 dienstgroepen, AI-hulpmiddelen en meldingen)** — **GESTART**.
 
-### Wat er in `КТ-3` (`M2b`) wordt gebouwd — exacte instructie bij onderbreking
+### Wat er in `КТ-4` (`M2c`) wordt gebouwd — exacte instructie bij onderbreking
 
-In `КТ-3` worden twee nieuwe servermodules gerealiseerd en gekoppeld binnen `ladePoort('cloud', ...)` in `backend/index.ts`:
-
-1. **`backend/cloud-inkomend.ts`** — afhandelaar voor `POST /api/owner/cloud/vnext/inkomend` (`cloudInkomendRoutes`):
-   - Tabel: `app.cloud_inkomend` onder `FORCE RLS` per `(lade.userId, lade.ruimte)`.
-   - Ondersteunde acties: `'lijst'` (zonder afkap op de eerste 200 algemene bestanden zodat ook het 251e nieuwe item zichtbaar blijft — `L2-089`), `'uit-mail' | 'uit-github' | 'uit-apparaat' | 'uit-externe-dienst'` (altijd via `schrijfBestandBufferInLade` met een volledige 64-teken `sha256` — `L2-056`) en alle 9 snelle verwerkingsacties: `'plaats-in-zaak'`, `'bewaar-in-map'`, `'maak-taak'`, `'maak-herinnering'`, `'maak-mail-concept'` (**uitsluitend concept, nooit automatisch verzenden!** — `L1-041`), `'voeg-samen'`, `'stel-uit'`, `'archiveer'` en `'verwijder'`.
-2. **`backend/cloud-bewerken.ts`** — afhandelaar voor `POST /api/owner/cloud/vnext/bewerken` (`cloudBewerkenRoutes`):
-   - Controle op gesloten sleutelkluis (`423 SLEUTELKLUIS_GESLOTEN` — `L2-002`).
-   - `'lees'`, `'concept-bewaar'`, `'concept-verwerp'` (aparte verzegelde conceptrij in `app.cloud_versies WHERE is_concept = true`) en `'opslaan'` met `verwachteSha256` → **`409 VERSIE_CONFLICT`** bij gelijktijdige wijziging zonder verlies van nieuwe versie of concept (`L2-043`, max 20 versies `L2-044`).
-   - Opmerkingen per pagina en regel in `app.cloud_opmerkingen`: `'opmerkingen-lijst' | 'opmerking-bewaar' | 'opmerking-oplossen' | 'opmerking-verwijder'` met afwijzing van ongeldige ankers, lege of `> 4000` tekens tekst en ontsmetting van HTML (`L2-045`).
-   - `'inpakken'` naar `.zip` (weigert vreemde of verwijderde bestanden in de prullenbak — `L2-036`) en `'zevenzip-info'` voor `.7z` met eerlijke tweetalige uitleg (`L1-044`).
-   - `'raw-info'` voor `.dng`/RAW met grensveilige `TIFF/EXIF`-ontleding en ingesloten JPEG-voorvertoning (`L1-045`, `L2-047`), `'media-deel'` voor stromend lezen van grote mediabestanden `> 32 MB` (`L1-046`, `L2-046`) en `'editor-config'`.
+1. **`backend/cloud-ai.ts`** (`POST /api/owner/cloud/vnext/ai` — `cloudAiRoutes`):
+   - Acties `'modellen' | 'vraag' | 'maak-bestand' | 'stel-wijziging-voor' | 'context-sync'`.
+   - Fysieke uitsluiting van `uitgeslotenBronIds`, vreemde bestanden en bestanden in de prullenbak vóór het opbouwen van modelinvoer, `gebruikteBronnen` en `citaten` (`L1-048`, `L2-057`, `L2-058`).
+   - Wijzigingsvoorstellen via `backend/ai-bevestiging.ts` zonder het originele bestand aan te raken (`L1-050`, `L2-059`), en ruimtegebonden `context-sync` in `app.ai_gedeelde_context` met `[ONVERTROUWDE_CLOUD_DATA]` (`L1-051`, `L2-060`).
+   - Uitbreiding van `DIENSTEN` in `backend/ai-werkruimte.ts` met `'cloud'` (`L1-047`) en registratie van tweetalige `cloud_*`-hulpmiddelen met `write: true` voor mutaties in `backend/site-hulpmiddelen.ts` en `shared/hulpmiddel-teksten.ts` (`L1-052`, `L2-062`).
+2. **`backend/cloud-automatiseringen.ts`** (`POST /api/owner/cloud/vnext/automatiseringen-slim` — `cloudAutomatiseringenRoutes`):
+   - Acties `'lijst' | 'bewaar' | 'schakel' | 'verwijder' | 'proef' | 'bevestig-run' | 'geschiedenis'`, strikte nul-mutatiegarantie bij `'proef'` (`L2-063`) en lusbeveiliging per `(regelId, sha256)` (`L2-064`).
+3. **`backend/cloud-zoeken.ts`** (`POST /api/owner/cloud/vnext/zoeken` — `cloudZoekenRoutes`):
+   - Gecombineerd voltekst- en relationeel facetzoeken zonder bestanden uit de prullenbak (`L1-022`, `L1-055`, `L2-037`, `L2-048`).
+4. **`backend/cloud-diensten.ts`** (`POST /api/owner/cloud/vnext/diensten` — `cloudDienstenRoutes`):
+   - Eerlijk overzicht van alle 7 groepen × 59 diensten zonder valse `gekoppeld: true` en zonder sleutellekken (`L1-056`, `L2-073`, `L2-075`), officiële documentinvoer UA/BE, SFTP met verplichte `hostKeyFingerprint` (`SFTP_SLEUTEL_KOMT_NIET_OVEREEN` — `L2-074`), `dek1.`-versleuteling van Monobank/Nova Posjta/SFTP-sleutels (`L2-077`), hervatbare `uploadType=resumable` voor Google Drive in `backend/cloud-vnext-taken.ts` (`L2-076`), SSRF-blokkering in `backend/cloud-vnext-webdav.ts` (`L2-075`), meldingen in `shared/meldingen-catalogus.ts` (`L1-058`) en eenheidstestsuite `tests/eenheid/cloud-002-m2-slimme-diensten.test.ts`.
 
 ---
 
-## 3. Overzicht van reeds voltooide en geverifieerde tussenstappen (`КТ-1` en `КТ-2`)
+## 3. Overzicht van reeds voltooide en geverifieerde tussenstappen (`КТ-1` t/m `КТ-3`)
 
-- **`КТ-1` (`M1` + `E2E-A`, vastlegging `abb51449`)**: 16 tabellen in `0349_slimme_opslag_zaken_ai.sql` onder `FORCE RLS`, `MRCF1`-blokversleuteling, bestands- en archiefbeveiliging, gebeurtenissenlogboek, taalzuivering van 40+ servermodules, eenheidstest `cloud-002-m1-opslag-beveiliging.test.ts` (`31/31`) en 192 aanvaardingscontroles voor Laag 1–2.
-- **`КТ-2` (`M2a`, `100%` AFGEROND)**:
-  - `backend/cloud-herkenning.ts` (`POST /api/owner/cloud/vnext/herkenning`): herkenning voor Oekraïne en België (`IBAN` ISO 13616, Belgische `OGM` modulo 97 inclusief randgeval `0 -> 97`, `CAMT.053 XML`, Febelfin `CODA 2.x`, `.p7s` CMS-handtekening, 8 standaardcategorieën + eigen categorieën, 4 urgentieniveaus met tweetalige `belangRedenen`, duplicaatdetectie en strikt verbod op verzonnen datums).
-  - `backend/cloud-zaken.ts` (`POST /api/owner/cloud/vnext/zaken`): volledige serverzijde Zaken met `cloud_workspaces_v1`-compatibiliteit, kruisdienstkoppelingen met `prive ↔ technisch`-isolatie, termijnen, betalingen, verzegelde notities, gecontroleerde AI-samenvattingen, leden en idempotente agendaherinneringen.
-  - Geverifieerde controles: `L1-023..L1-038` (`16/16`), `L1-095..L1-096` (`2/2`), `L2-007..L2-010` (`4/4`), `L2-049..L2-055` (`7/7`), `tech-ruimte-pagina-20261020` (`57/57`), `typecheck:server` (`0`), `meldingen-register-controle` (`0`).
+- **`КТ-1` (`M1` + `E2E-A`, vastlegging `abb51449`)**: 16 tabellen in `0349` onder `FORCE RLS`, `MRCF1`-blokversleuteling, bestands- en archiefbeveiliging, gebeurtenissenlogboek, eenheidstests (`31/31`) en 192 aanvaardingscontroles Laag 1–2.
+- **`КТ-2` (`M2a`, vastlegging `aed9d055`)**: `backend/cloud-herkenning.ts` en `backend/cloud-zaken.ts` (`100%` geslaagd op Laag 1 en Laag 2).
+- **`КТ-3` (`M2b`, `100%` AFGEROND)**: `backend/cloud-inkomend.ts` (`POST /api/owner/cloud/vnext/inkomend`) en `backend/cloud-bewerken.ts` (`POST /api/owner/cloud/vnext/bewerken`), geverifieerd op `L1-039..L1-046`, `L1-057`, `L2-002`, `L2-036`, `L2-043..L2-047`, `L2-056`, `L2-078`, `L2-079` en `L2-089`.
 
 ---
 
@@ -62,8 +60,8 @@ In `КТ-3` worden twee nieuwe servermodules gerealiseerd en gekoppeld binnen `l
 |---|---|---|---|
 | **`КТ-1`** | `M1` + `E2E-A` | 16 tabellen `0349` met `FORCE RLS`, `MRCF1`-versleuteling, bestands- en archiefbeveiliging, gebeurtenissen, taalzuivering server, 192 aanvaardingscontroles Laag 1–2 | **AFGEROND** |
 | **`КТ-2`** | `M2a` | Documentherkenning UA/BE, categorieën en 4 urgentieniveaus (`backend/cloud-herkenning.ts`) + serverzijde Zaken (`backend/cloud-zaken.ts`) | **AFGEROND** |
-| **`КТ-3`** | `M2b` | Postvak In en inkomende bruggen (`backend/cloud-inkomend.ts`) + bewerken, concepten, `409 VERSIE_CONFLICT`, opmerkingen, `.zip`, `.7z`, `RAW` en mediastromen (`backend/cloud-bewerken.ts`) | **GESTART** |
-| **`КТ-4`** | `M2c` | Contextuele AI (`backend/cloud-ai.ts`), automatiseringen met proefloop (`backend/cloud-automatiseringen.ts`), facetzoeken (`backend/cloud-zoeken.ts`), 7 dienstgroepen (`backend/cloud-diensten.ts`), routekoppeling in `backend/index.ts`, AI-hulpmiddelen en tests `M2` | `GEPLAND` |
+| **`КТ-3`** | `M2b` | Postvak In en inkomende bruggen (`backend/cloud-inkomend.ts`) + bewerken, concepten, `409 VERSIE_CONFLICT`, opmerkingen, `.zip`, `.7z`, `RAW` en mediastromen (`backend/cloud-bewerken.ts`) | **AFGEROND** |
+| **`КТ-4`** | `M2c` | Contextuele AI (`backend/cloud-ai.ts`), automatiseringen met proefloop (`backend/cloud-automatiseringen.ts`), facetzoeken (`backend/cloud-zoeken.ts`), 7 dienstgroepen (`backend/cloud-diensten.ts`), routekoppeling in `backend/index.ts`, AI-hulpmiddelen en tests `M2` | **GESTART** |
 | **`КТ-5`** | `M3a` | Additieve navigatie van 11 onderdelen, inklapbare `CloudZijbalk.tsx` (8 filters), slim `Overzicht.tsx` (6 zones), 8 weergavemodi `WeergaveKiezer.tsx` + `Bestanden.tsx` en `HerkenningEnBelang.tsx` | `GEPLAND` |
 | **`КТ-6`** | `M3b` | Universele bestandswerkbank `CloudBestandWerkbank.tsx` (12 formaatfamilies, ingebouwde bewerkers, automatisch opslaan, versievervanging, opmerkingen) + `CloudAiPaneel.tsx` en `AiRuimte.tsx` + tests `M3` | `GEPLAND` |
 | **`КТ-7`** | `M4a` | Zaakwerkruimte `ZaakWerkruimte.tsx` + `Werkruimtes.tsx`, `PostvakIn.tsx` (9 snelle acties) + `Vastleggen.tsx`, facetzoeken `Zoeken.tsx` en e-mailbrug `MailExternOpslaanDialoog.tsx` | `GEPLAND` |

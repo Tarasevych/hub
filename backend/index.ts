@@ -57,6 +57,8 @@ import { fotoDienstRoutes } from './foto-dienst'; /* UI-002: fotodienst (vlag fo
 import { cloudVnextBestandenRoutes, registreerNaCloudUploadHook } from './cloud-vnext-bestanden'; /* cloud vNext (0129): mappen, labels, prullenbak, versies, upload in stukken */
 import { analyseerCloudBestand, cloudHerkenningRoutes } from './cloud-herkenning'; /* CLOUD-002 (0349): розумне розпізнавання UA/BE, категорії та важливість */
 import { cloudZakenRoutes } from './cloud-zaken'; /* CLOUD-002 (0349): серверна підсистема Справ (Zaken / Dossiers) */
+import { cloudInkomendRoutes } from './cloud-inkomend'; /* CLOUD-002 (0349): серверний Центр вхідних матеріалів (Postvak In) */
+import { cloudBewerkenRoutes } from './cloud-bewerken'; /* CLOUD-002 (0349): серверна оболонка редагування, коментарів, пакування, RAW та медіа */
 import { cloudSql } from './cloud-opslag-versleuteling';
 import { bestandenDelenEigenaarRoutes, bestandenDelenPubliekeRoutes } from './bestanden-delen'; /* CLOUD-001 (0210): gedeelde koppelingen voor mappen, bestanden, archieven en bestandsdelen */
 import { cloudVnextIntegratiesRoutes } from './cloud-vnext-integraties';
@@ -814,6 +816,8 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
     ...cloudVnextBestandenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...cloudHerkenningRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...cloudZakenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudInkomendRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudBewerkenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...bestandenDelenEigenaarRoutes(ownerRequireSession as never, {
       vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true,
       meldOntvanger: (id, email, titel, bericht, pad) => notify(id, email, 'workspace_share', titel, bericht, pad),

@@ -900,6 +900,17 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.cloud.automatisering.opgeslagen': ['Збережено або перемкнуто правило розумної автоматизації Хмари', 'Regel voor slimme Cloud-automatisering opgeslagen of omgeschakeld'],
   'owner.cloud.automatisering.uitgevoerd': ['Виконано правило розумної автоматизації у просторі Хмари', 'Regel voor slimme Cloud-automatisering uitgevoerd'],
   'owner.cloud.dienst.gekoppeld': ['Під’єднано або перевірено зовнішню службу у Центрі служб Хмари', 'Externe dienst gekoppeld of gecontroleerd in Cloud-dienstencentrum'],
+  'owner.cloud.zaak.ontkoppeld': ['Відв’язано матеріал від Справи у просторі Хмари', 'Materiaal losgekoppeld van Zaak in Cloud-werkruimte'],
+  'owner.cloud.zaak.termijn.opgeslagen': ['Збережено важливу дату або строк у Справі Хмари', 'Belangrijke datum of termijn opgeslagen in Zaak'],
+  'owner.cloud.zaak.termijn.afgevinkt': ['Відмічено виконання строку у Справі Хмари', 'Termijn in Zaak als afgerond gemarkeerd'],
+  'owner.cloud.zaak.betaling.opgeslagen': ['Збережено рахунок або платіж у Справі Хмари', 'Rekening of betaling opgeslagen in Zaak'],
+  'owner.cloud.zaak.lid.opgeslagen': ['Додано або оновлено учасника Справи у Хмарі', 'Deelnemer van Zaak in Cloud toegevoegd of bijgewerkt'],
+  'owner.cloud.zaak.lid.verwijderd': ['Вилучено учасника Справи у просторі Хмари', 'Deelnemer van Zaak in Cloud verwijderd'],
+  'owner.cloud.inkomend.uitgesteld': ['Відкладено вхідний матеріал у Центрі вхідних Хмари', 'Inkomend materiaal uitgesteld in Postvak In van Cloud'],
+  'owner.cloud.bestand.concept.opgeslagen': ['Збережено чернетку автозбереження файла у Хмарі', 'Automatisch bewerkingsconcept van bestand opgeslagen in Cloud'],
+  'owner.cloud.bestand.bewerkt': ['Збережено нову відредаговану версію файла у Хмарі', 'Nieuwe bewerkte versie van bestand opgeslagen in Cloud'],
+  'owner.cloud.opmerking.opgelost': ['Позначено коментар до матеріалу у Хмарі як вирішений', 'Opmerking bij materiaal in Cloud als opgelost gemarkeerd'],
+  'owner.cloud.opmerking.verwijderd': ['Видалено коментар до матеріалу у просторі Хмари', 'Opmerking bij materiaal in Cloud verwijderd'],
   'owner.cloud.dienst.ontkoppeld': ['Від’єднано зовнішню службу та відкликано її доступ у Хмарі', 'Externe dienst losgekoppeld en toegang ingetrokken in Cloud'],
 };
 
