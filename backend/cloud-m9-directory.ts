@@ -1,6 +1,5 @@
-/** M9 STAGING ONLY: provider-native Nextcloud WebDAV and S3/B2 directory listings.
- * User-owned credentials and destinations come only from server-scoped resolvers.
- * The global workspace must still pass M6 policies and the M8 encrypted cursor gate.
+/** M9: mappenlijsten voor Nextcloud WebDAV en S3/B2.
+ * Inloggegevens en bestemmingen komen uitsluitend uit op de server begrensde koppelingen achter M6- en M8-controles.
  */
 import {createHash,createHmac} from 'node:crypto';
 import type {DirectoryListing,DirectoryItem,DirectoryPage} from './cloud-m8-directory';
@@ -50,7 +49,7 @@ function safeDavOrigin(input:string){
  check(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.pathname==='/'&&!u.search&&!u.hash&&u.hostname.includes('.')&&!/^(?:\d+\.){3}\d+$/.test(u.hostname),'CLOUD_M9_DAV_ORIGIN_INVALID',403);
  return u.origin;
 }
-/** DAV 207 Multi-Status: only 2xx propstat counts, and each href must be within this account's DAV root. */
+/** DAV 207 Multi-Status: alleen 2xx-propstat telt mee en elke href moet binnen de eigen DAV-wortel van dit account vallen. */
 export class NextcloudDirectory implements DirectoryListing{
  readonly provider='nextcloud';
  constructor(private readonly resolve:NextcloudConnectionResolver,private readonly egress:TrustedEgressPolicy,private readonly request:Fetcher=fetch){}
@@ -72,7 +71,7 @@ export class NextcloudDirectory implements DirectoryListing{
    const relative=uri.pathname.slice(base.length);check(!/%(?:2f|5c|00|2e)/i.test(relative),'CLOUD_M9_DAV_ENCODED_PATH_INVALID',502);
    let names:string[];try{names=relative.split('/').filter(Boolean).map(decodeURIComponent);}catch{fail('CLOUD_M9_DAV_HREF_ENCODING',502);}
    check(names.every(x=>x!=='.'&&x!=='..'&&!/[\\/\0]/.test(x)),'CLOUD_M9_DAV_TRAVERSAL',502);
-   // Only direct children, not recursively enumerated siblings/other users.
+   // Uitsluitend directe onderliggende elementen, geen diepere bomen of andere gebruikers.
    check(names.length===sections.length||names.length===sections.length+1,'CLOUD_M9_DAV_DEPTH_VIOLATION',502);
    check(sections.every((x,i)=>x===names[i]),'CLOUD_M9_DAV_CROSS_FOLDER_RESPONSE',502);
    if(names.length===sections.length){parentFound=true;continue;}

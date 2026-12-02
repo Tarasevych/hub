@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "naam": "cloud-slimme-ruimte",
+  "titel": {
+    "uk": "Розумний цифровий простір Mijn Ruimte Cloud (файли, справи, розпізнавання, редактори, ШІ, зовнішні служби та автоматизації)",
+    "nl": "Slimme digitale werkruimte Mijn Ruimte Cloud (bestanden, zaken, herkenning, bewerkers, AI, externe diensten en automatiseringen)"
+  },
+  "samenvatting": {
+    "uk": "Повна перебудова cloud.tarasevych.com зі звичайного файлового складу на центральне інтелектуальне файлове та робоче середовище всієї екосистеми Mijn Ruimte: поблокове потокове шифрування файлів MRCF1 ключем простору користувача (Sleutelkluis), 16 реляційних таблиць під примусовим рядковим захистом RLS, 11 основних розділів, 8 режимів відображення, універсальна оболонка відкриття й редагування 12 родин форматів, розпізнавання реквізитів документів України та Бельгії з 4 рівнями важливості без вигаданих строків, Справи, Центр вхідних матеріалів, наскрізна контекстна панель ШІ з кошиком джерел, 7 груп зовнішніх служб, розумні автоматизації із сухим випробуванням та двосторонні мости з Поштою, Календарем, GitHub, Пристроями і Сповіщеннями.",
+    "nl": "Volledige vernieuwing van cloud.tarasevych.com van een eenvoudige bestandsopslag naar de centrale slimme bestands- en werkruimte van het hele Mijn Ruimte-ecosysteem: blokgewijze stroomversleuteling MRCF1 onder de persoonlijke ruimtesleutel (Sleutelkluis), 16 relationele tabellen onder afgedwongen rijbeveiliging (FORCE RLS), 11 hoofdonderdelen, 8 weergavemodi, universele werkbank voor 12 formaatfamilies, documentherkenning voor Oekraïne en België met 4 urgentieniveaus zonder verzonnen termijnen, Zaken, Postvak In, contextbewust AI-paneel met bronnenmandje, 7 groepen externe diensten, slimme automatiseringen met proefloop en tweerichtingsbruggen naar E-mail, Agenda, GitHub, Apparaten en Meldingen."
+  },
+  "termen": {
+    "uk": [
+      "хмара",
+      "розумний простір хмара",
+      "файли",
+      "справи",
+      "вхідні матеріали",
+      "розпізнавання документів",
+      "універсальна оболонка файла",
+      "зовнішні служби хмари",
+      "автоматизації хмари"
+    ],
+    "nl": [
+      "cloud",
+      "slimme ruimte cloud",
+      "bestanden",
+      "zaken",
+      "dossiers",
+      "postvak in",
+      "documentherkenning",
+      "bestandswerkbank",
+      "externe diensten",
+      "automatiseringen"
+    ]
+  },
+  "paden": [
+    "migrations/0210_cloud_vnext.sql",
+    "migrations/0317_cloud_bruggen_vlag.sql",
+    "migrations/0349_slimme_opslag_zaken_ai.sql",
+    "shared/cloud-vnext-model.ts",
+    "shared/cloud-slimme-model.ts",
+    "shared/cloud-externe-catalogus.ts",
+    "backend/cloud-opslag-versleuteling.ts",
+    "backend/cloud-beveiliging.ts",
+    "backend/cloud-gebeurtenissen.ts",
+    "backend/cloud-vnext-bestanden.ts",
+    "backend/cloud-vnext-integraties.ts",
+    "backend/cloud-vnext-taken.ts",
+    "backend/cloud-vnext-webdav.ts",
+    "backend/bestanden-delen.ts",
+    "src/CloudVnextWissel.tsx",
+    "src/cloud-vnext/",
+    "scripts/cloud-002-aanvaarding.mjs",
+    "docs/cloud/РОЗУМНИЙ-ПРОСТІР-ХМАРА-ПЛАН-ТА-АУДИТ.uk.md",
+    "docs/cloud/SLIMME-RUIMTE-CLOUD-PLAN-EN-AUDIT.nl.md",
+    "docs/controlepunten/2026-12-02-ХМАРА-002-ЖУРНАЛ-ПРОДОВЖЕННЯ.uk.md",
+    "docs/controlepunten/2026-12-02-CLOUD-002-VOORTZETTINGSJOURNAAL.nl.md"
+  ],
+  "werk": [
+    {
+      "taakId": "CLOUD-001",
+      "tak": "feature/cloud-001-vnext-20261112",
+      "agent": "gemini",
+      "model": "Gemini 3.1 Pro",
+      "datum": "2026-11-12",
+      "uk": "Побудовано першу чергу cloud-vnext (міграція 0210, базовий список файлів, захищені посилання спільного доступу, провідник Google Диска та початкова мобільна навігація)."
+    },
+    {
+      "taakId": "CLOUD-002",
+      "tak": "feature/cloud-002-20261201-195600",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (high)",
+      "datum": "2026-12-02",
+      "uk": "Проведено повний аудит чинного Cloud (65 позицій у 12-колонковому реєстрі), укладено 5-етапний архітектурний план M1–M5 та повністю реалізовано фундамент M1 і приймальний контур E2E-A: міграція 0349_slimme_opslag_zaken_ai.sql (16 таблиць із примусовим RLS та прапорцем cloud-slimme-ruimte-v1), спільні контракти shared/cloud-slimme-model.ts і реєстр 59 зовнішніх служб у 7 групах shared/cloud-externe-catalogus.ts, поблокове потокове шифрування файлів MRCF1 ключем простору Sleutelkluis, охоронний периметр перевірки сигнатур/архівів/чутливості, серверний журнал подій, прибирання вмісту кошика з пошуку, мовне очищення понад 40 серверних модулів та 192 приймальні випробування Рівнів 1–2 поверх scripts/cloud-002-aanvaarding.mjs. Наступні етапи M2–M5 виконуються з обов'язковим проміжним збереженням кожного кроку на GitHub."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "cloud-mrcf1-stroomversleuteling-en-rls",
+      "uk": "Поблокове потокове шифрування файлів MRCF1 (AES-256-GCM по 1 МіБ під ключем простору Sleutelkluis із чесною відповіддю 423 SLEUTELKLUIS_GESLOTEN) та 16 реляційних таблиць app.cloud_* під ENABLE + FORCE ROW LEVEL SECURITY",
+      "sinds": "CLOUD-002",
+      "staat": "actief"
+    },
+    {
+      "id": "cloud-beveiligingspoort-en-archiefwacht",
+      "uk": "Охоронний периметр завантажень: перевірка магічних байтів, нейтралізація активних форматів (.svg, .html, .js) із nosniff, потоковий захист від архівних бомб/символьних посилань, перевірка чутливих даних (IBAN, РНОКПП, RRN) та миттєве вилучення файлів кошика з пошуку",
+      "sinds": "CLOUD-002",
+      "staat": "actief"
+    },
+    {
+      "id": "cloud-externe-catalogus-7-groepen",
+      "uk": "Єдиний двомовний реєстр 59 зовнішніх служб у 7 предметних групах (хмарні сховища, пошта, розробка, робочі простори, документи, Україна, Бельгія, медіа) із 8 полями чесного стану без імітацій",
+      "sinds": "CLOUD-002",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-12-01",
+      "betreft": "Повна перебудова Mijn Ruimte Cloud на розумний цифровий простір екосистеми",
+      "uk": "Перетворити cloud.tarasevych.com зі звичайного файлового складу на єдину робочу точку всієї екосистеми Mijn Ruimte: файли, документи й вбудовані редактори, розпізнавання реквізитів, 4 рівні важливості без вигаданих строків, Справи, Центр вхідних матеріалів, контекстний ШІ, 7 груп зовнішніх служб, автоматизації з пробним прогоном та безпечний спільний доступ.",
+      "behouden": [
+        "Чинна ізоляція просторів користувачів і сховище ключів Sleutelkluis",
+        "Наявні робочі інтеграції Google Диска, захищених посилань спільного доступу (0210) і WebDAV Nextcloud/NAS (0317)",
+        "Сувора політика безпеки вмісту (CSP), відсутність кнопок-пустушок і 100% дотримання Абсолютного мовного закону (uk/nl)"
+      ]
+    },
+    {
+      "datum": "2026-12-02",
+      "betreft": "Безперервність роботи між агентами та обов'язкове проміжне збереження на GitHub",
+      "uk": "Зберігати кожен проміжний результат завжди на GitHub з чіткими поясненнями, що вже зроблено, де що лежить і що розпочато робити на поточному кроці, щоб у разі обриву через вичерпання ліміту будь-який наступний агент міг одразу продовжити з останнього місця зупинки, не починаючи спочатку.",
+      "behouden": [
+        "Усі попередні напрацювання етапу M1 і приймального каркаса E2E-A на гілці feature/cloud-002-20261201-195600",
+        "Суворе дотримання правил координації scripts/orch.mjs без перезапису чужих гілок чи захищених файлів"
+      ]
+    }
+  ],
+  "open": [
+    "КТ-2 (M2a): серверне розпізнавання реквізитів документів UA/BE (backend/cloud-herkenning.ts) та серверна підсистема Справ (backend/cloud-zaken.ts)",
+    "КТ-3 (M2b): серверний Центр вхідних матеріалів (backend/cloud-inkomend.ts) та сервер редагування/чернеток/коментарів/архівів/RAW/медіа (backend/cloud-bewerken.ts)",
+    "КТ-4 (M2c): контекстний ШІ (backend/cloud-ai.ts), автоматизації з сухим прогоном (backend/cloud-automatiseringen.ts), фасетний пошук (backend/cloud-zoeken.ts), центр 7 груп служб (backend/cloud-diensten.ts), підключення в backend/index.ts і набір випробувань M2",
+    "КТ-5 (M3a): 11-розділова навігація, згортана бічна панель CloudZijbalk.tsx (8 фільтрів), головний екран Overzicht.tsx (6 зон), 8 режимів відображення Bestanden.tsx та картки розпізнавання й важливості HerkenningEnBelang.tsx",
+    "КТ-6 (M3b): Універсальна оболонка роботи з файлами CloudBestandWerkbank.tsx (12 родин форматів) та Контекстна панель ШІ CloudAiPaneel.tsx + AiRuimte.tsx + тести M3",
+    "КТ-7 (M4a): клієнтський простір Справи ZaakWerkruimte.tsx, Центр вхідних PostvakIn.tsx, фасетний пошук Zoeken.tsx та поштовий міст MailExternOpslaanDialoog.tsx",
+    "КТ-8 (M4b): 7-груповий Центр зовнішніх служб із MerkLogo, Automatiseringen.tsx, DeelVenster.tsx (попередження чутливості), Activiteit.tsx, Instellingen.tsx, оновлення zoek-ui-catalogus.mjs та тести M4",
+    "КТ-9 (E2E-B + M5): завершення Рівнів 3–4 приймальних випробувань (до 230 перевірок), 100% проходження набору, перевірка у безголовому Chromium (3 ширини × 2 теми × 2 мови), виміри швидкодії prestatie-meten, TRACE-001 та підсумковий 23-пунктовий звіт власнику"
+  ],
+  "bijgewerkt": "2026-12-02"
+}

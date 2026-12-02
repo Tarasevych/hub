@@ -1,6 +1,5 @@
-/** Cloud multi-account authorization core, M4 DEVELOPMENT ONLY.
- * No HTTP routes or deployment registration. Credentials and OAuth flows are
- * server-only. A completed OAuth flow never switches the selected account.
+/** Autorisatiekern voor meerdere cloudaccounts (M4).
+ * Inloggegevens en OAuth-stromen blijven strikt op de server; een voltooide koppeling wisselt nooit het ingelogde hoofdaccount.
  */
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 
@@ -49,7 +48,7 @@ export class CloudConnectionManager{
  constructor(private readonly store:CloudConnectionStore,private readonly client:ProviderOAuthClient,
  private readonly configuration:(provider:OAuthProvider)=>OAuthConfig,private readonly clock:()=>number=Date.now,
  private readonly checkConnectionPolicy?: (provider:OAuthProvider)=>Promise<void>){}
- /** Returns an external consent URL. Caller must have an authenticated owner/space from ladePoort. */
+ /** Geeft het externe toestemmingsadres terug voor een via ladePoort gecontroleerde eigenaar en ruimte. */
  async start(p:CloudPrincipal,provider:OAuthProvider,mode:ConnectionMode):Promise<OAuthAuthorization>{
   principalCheck(p);
   if(!providers.has(provider)||!['read','write'].includes(mode))throw new CloudConnectionError('CLOUD_PROVIDER_OR_MODE_INVALID',400);
@@ -68,20 +67,20 @@ export class CloudConnectionManager{
   await this.store.saveFlow({id:flowId,stateHash:stateHash(state),owner:p.owner,space:p.space,provider,mode,verifier,nonce,createdAt,expiresAt});
   return{url,flowId,expiresAt};
  }
- /** Callback must bind to CURRENT server-side user+space; state is single-use even on errors. */
+ /** Terugkoppeling moet overeenkomen met de HUIDIGE gebruiker en ruimte op de server; statuscode is eenmalig, ook bij fouten. */
  async complete(p:CloudPrincipal,state:string,code:string):Promise<AccountView>{
   principalCheck(p);
   if(!valid(state,200)||!valid(code,4096))throw new CloudConnectionError('CLOUD_OAUTH_CALLBACK_INVALID',400);
   const flow=await this.store.consumeFlow(stateHash(state));
   if(!flow||flow.expiresAt<=this.clock())throw new CloudConnectionError('CLOUD_OAUTH_STATE_EXPIRED_OR_USED',403);
   if(flow.owner!==p.owner||flow.space!==p.space)throw new CloudConnectionError('CLOUD_OAUTH_CONTEXT_CHANGED',403);
-  // Re-check at callback, because operator could disable connections after consent started.
+  // Controleer het beleid opnieuw bij terugkeer, voor het geval de beheerder koppelingen intussen uitschakelde.
   await this.checkConnectionPolicy?.(flow.provider);
   const config=this.configuration(flow.provider);
   const tokens=await this.client.exchange(flow.provider,config,code,flow.verifier);
   if(!valid(tokens.accessToken,16384)||!Number.isFinite(tokens.expiresAt)||tokens.expiresAt<=this.clock()+10_000)
    throw new CloudConnectionError('CLOUD_OAUTH_TOKEN_INVALID',502);
-  // Provider identity, NEVER email supplied by the browser.
+  // Identiteit uitsluitend van de aanbieder zelf, NOOIT een door de browser opgegeven e-mailadres.
   const identity=await this.client.identity(flow.provider,tokens.accessToken);
   if(!valid(identity.subject,350)||!valid(identity.displayName,300)||!valid(identity.email,350))
    throw new CloudConnectionError('CLOUD_OAUTH_PROFILE_INVALID',502);
@@ -96,7 +95,7 @@ export class CloudConnectionManager{
    throw new CloudConnectionError('CLOUD_ACCOUNT_LABEL_INVALID',400);
   return this.store.rename(p,id,label.trim());
  }
- /** Local access is disabled first. If upstream revoke fails, local state remains blocked. */
+ /** Lokale toegang wordt eerst geblokkeerd; faalt intrekken op afstand, dan blijft de lokale status dicht. */
  async disconnect(p:CloudPrincipal,accountId:string):Promise<{localDisabled:true;remote:'revoked'|'unsupported'|'pending'}>{
   principalCheck(p);if(!valid(accountId,100))throw new CloudConnectionError('CLOUD_ACCOUNT_ID_INVALID',400);
   const account=await this.store.get(p,accountId);
@@ -108,7 +107,7 @@ export class CloudConnectionManager{
   let remote:'revoked'|'unsupported'|'pending'='pending';
   try{remote=await this.client.revoke(account.provider,this.configuration(account.provider),account.credentials);}
   catch{return{localDisabled:true,remote:'pending'};}
-  // Provider without revocation endpoint: local grant is disabled; UI must say remote provider access may persist.
+  // Bij een aanbieder zonder intrekkingseindpunt wordt de lokale koppeling gewist en meldt het scherm eerlijk dat externe toestemming kan doorlopen.
   await this.store.setStatus(p,accountId,'revoked');
   return{localDisabled:true,remote};
  }

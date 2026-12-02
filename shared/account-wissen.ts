@@ -36,6 +36,12 @@ export const GEEN_ACCOUNT_KOLOM: Record<string, Record<string, string>> = {
     account_id: 'ідентифікатор підключеної поштової скриньки (0313), а не облікового запису людини; рядок стирається за gebruiker_id / id van het e-mailaccount, rij wordt gewist op gebruiker_id',
     doel_id: 'ідентифікатор нотатки, завдання, події чи картки клієнта (0313), не id людини / id van notitie, taak, afspraak of klant, geen account',
   },
+  cloud_opmerkingen: {
+    doel_id: 'ідентифікатор файла або справи, до якої додано коментар (0349), не облікового запису людини / id van het bestand of de zaak, geen account',
+  },
+  cloud_gebeurtenissen: {
+    doel_id: 'ідентифікатор файла, теки, справи чи правила в хронології хмари (0349), не облікового запису людини / id van bestand, map, zaak of regel, geen account',
+  },
 };
 
 /**
@@ -87,6 +93,18 @@ export const ONTKOPPELEN: Ontkoppeling[] = [
     zet: 'gebruikers = array_remove(gebruikers, $1::text)',
     waar: '$1::text = ANY(gebruikers)',
     reden: 'спільний прапорець сайту: з адресного списку gebruikers прибрано id того, кого стирають, прапорець лишається',
+  },
+  {
+    schema: 'app', tabel: 'cloud_zaak_leden', veld: 'lid_user_id', kolommen: [],
+    zet: "lid_user_id = NULL, lid_naam = ''",
+    waar: 'user_id <> $1 AND lid_user_id = $1',
+    reden: 'учасник у чужій справі хмари: id та ім’я прибрано, електронна адреса лишається власнику справи',
+  },
+  {
+    schema: 'app', tabel: 'cloud_opmerkingen', veld: 'auteur_user_id', kolommen: [],
+    zet: "auteur_user_id = NULL, auteur_naam = ''",
+    waar: 'user_id <> $1 AND auteur_user_id = $1',
+    reden: 'автор коментаря у чужій справі хмари: id та ім’я автора відв’язано, запис власника справи збережено',
   },
 ];
 

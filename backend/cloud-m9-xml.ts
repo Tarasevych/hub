@@ -1,7 +1,5 @@
-/** Bounded XML 1.0 subset for untrusted DAV/S3 metadata, not a generic XML reader.
- * No DTD, entities, CDATA, processing instructions other than initial XML header,
- * namespace remapping outside inherited declarations, or external resources.
- * Structural scanning, never regex-based document extraction.
+/** Begrensde XML 1.0-ontleder voor onvertrouwde DAV/S3-metadata (géén algemene XML-lezer).
+ * Geen DTD, externe entiteiten, CDATA of verwerkingsinstructies buiten de XML-kop; zuiver structurele scan.
  */
 import {CloudTransportError} from './cloud-overdracht-adapters';
 export type XmlNode={name:string;local:string;ns:string;text:string;children:XmlNode[]};
@@ -24,7 +22,7 @@ function entityDecode(value:string):string {
  return out;
 }
 const isName=(value:string)=>/^[A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?$/.test(value);
-/** Parses only bounded metadata responses. Namespace identity is resolved by xmlns declarations. */
+/** Ontleedt uitsluitend begrensde metadata-antwoorden; naamruimtes volgen de overgeërfde xmlns-declaraties. */
 export function parseCloudXml(xml:string):XmlNode {
  if(typeof xml!=='string'||Buffer.byteLength(xml,'utf8')>1_048_576||xml.length===0)fail('CLOUD_M9_XML_TOO_LARGE');
  if(xml.charCodeAt(0)===0xFEFF)xml=xml.slice(1);

@@ -1,6 +1,5 @@
-/** M4 server-side token broker for multi-account file operations (STAGING ONLY).
- * All calls must already be authorized by cloud ladePoort or a verified worker
- * job with owner+space. Never accepts a browser-provided bearer token.
+/** M4: sleutelbemiddelaar op de server voor bestandsbewerkingen over meerdere accounts.
+ * Elke aanroep moet al gemachtigd zijn via ladePoort of een gecontroleerde achtergrondtaak; aanvaardt nooit een browsersleutel.
  */
 import{randomUUID}from'node:crypto';
 import type{CloudPrincipal,OAuthProvider,ConnectionMode,OAuthConfig,OAuthTokens}from'./cloud-verbinding-m4';
@@ -17,7 +16,7 @@ export class CloudMultiAccountTokenBroker{
   const account=await this.repo.get(principal,id);
   if(!account||account.provider!==provider||account.status!=='connected')throw new CloudConnectionError('CLOUD_ACCOUNT_UNAVAILABLE',403);
   if(operation==='write'&&account.mode!=='write')throw new CloudConnectionError('CLOUD_WRITE_GRANT_NOT_SELECTED',403);
-  // Microsoft & Dropbox scopes reported by provider. Box relies on per-file API permission checks.
+  // Microsoft en Dropbox melden toegekende bereiken terug; Box controleert rechten per bestand bij elke aanroep.
   if(provider!=='box'){
    const relevant=provider==='dropbox'?(operation==='read'?'files.content.read':'files.content.write'):
     provider==='sharepoint'?(operation==='read'?'Sites.Read.All':'Sites.ReadWrite.All'):
@@ -41,7 +40,7 @@ export class CloudMultiAccountTokenBroker{
    }catch(e){await this.repo.failedRefresh(principal,id,lease).catch(()=>{});
     throw new CloudConnectionError('CLOUD_REFRESH_FAILED_REAUTHORIZE',409);}
   }
-  // Another web tab, worker or device may be rotating Box's one-use refresh token.
+  // Een ander tabblad of proces kan intussen de eenmalige vernieuwingssleutel van Box aan het wisselen zijn.
   for(let i=0;i<5;i++){
    await wait(400);
    const updated=await this.repo.get(principal,id);

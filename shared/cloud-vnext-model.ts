@@ -15,6 +15,16 @@ import type { Tweetalig } from './notities-model';
 export type { Tweetalig };
 
 export const CLOUD_VNEXT_VLAG = 'cloud-vnext';
+export const CLOUD_SLIMME_RUIMTE_VLAG = 'cloud-slimme-ruimte-v1' as const;
+
+export type CloudBelangrijkheid = 'dringend' | 'belangrijk' | 'aandacht' | 'gewoon';
+export type CloudBelangReden = {
+  code: string;
+  bronVeld?: string;
+  datum?: string;
+  uitleg: { uk: string; nl: string };
+};
+export type CloudVeiligheidStatus = 'veilig' | 'geneutraliseerd' | 'waarschuwing';
 
 // ------------------------------------------------------------------------------- grenzen (server dwingt ze af; UI toont ze)
 export const CLOUD_VNEXT_LIMIETEN = Object.freeze({
@@ -44,15 +54,16 @@ export const CLOUD_SOORT_LABEL: Record<CloudSoort, Tweetalig> = Object.freeze({
 export function cloudSoort(mime: string, naam = ''): CloudSoort {
   const m = String(mime || '').toLowerCase(); const lager = String(naam || '').toLowerCase();
   const ext = (lager.match(/\.([a-z0-9]{1,8})$/i)?.[1] || '').toLowerCase();
-  if (m.startsWith('image/')) return 'afbeelding';
-  if (m.startsWith('video/')) return 'video';
-  if (m.startsWith('audio/')) return 'audio';
+  if (m === 'application/epub+zip' || ['epub', 'djvu', 'djv', 'fb2', 'mobi'].includes(ext)) return 'document';
+  if (m.startsWith('image/') || m.startsWith('model/') || ['dng', 'cr2', 'cr3', 'nef', 'arw', 'orf', 'rw2', 'stl', 'obj', 'gltf', 'glb', 'dxf', 'step', 'stp', 'iges', 'igs', 'svg', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'ico'].includes(ext)) return 'afbeelding';
+  if (m.startsWith('video/') || ['mov', 'mkv', 'm4v', 'avi'].includes(ext)) return 'video';
+  if (m.startsWith('audio/') || ['m4a', 'flac', 'aac', 'opus'].includes(ext)) return 'audio';
   if (m === 'application/pdf' || ext === 'pdf') return 'pdf';
-  if (/spreadsheetml|oasis\.opendocument\.spreadsheet|ms-excel/.test(m) || ['xlsx', 'xls', 'ods', 'csv'].includes(ext)) return m === 'text/csv' || ext === 'csv' ? 'werkblad' : 'werkblad';
+  if (/spreadsheetml|oasis\.opendocument\.spreadsheet|ms-excel/.test(m) || ['xlsx', 'xls', 'ods', 'csv', 'tsv'].includes(ext)) return m === 'text/csv' || ext === 'csv' ? 'werkblad' : 'werkblad';
   if (/presentationml|oasis\.opendocument\.presentation|ms-powerpoint/.test(m) || ['pptx', 'ppt', 'odp'].includes(ext)) return 'presentatie';
   if (/wordprocessingml|oasis\.opendocument\.text|msword|rtf/.test(m) || ['docx', 'doc', 'odt', 'rtf'].includes(ext)) return 'document';
   if (/zip|x-7z|x-rar|vnd\.rar|gzip|x-tar|x-bzip|x-xz|zstd/.test(m) || lager.endsWith('.tar.gz') || lager.endsWith('.tar.bz2') || lager.endsWith('.tar.xz') || ['zip', '7z', 'rar', 'gz', 'tgz', 'tar', 'bz2', 'tbz2', 'xz', 'txz', 'zst', 'iso'].includes(ext)) return 'archief';
-  if (/javascript|typescript|json|xml|x-sh|x-python/.test(m) || ['js', 'ts', 'tsx', 'jsx', 'mjs', 'cjs', 'py', 'sh', 'json', 'xml', 'yml', 'yaml', 'sql', 'css', 'html', 'toml', 'ini', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'cs', 'php', 'rb'].includes(ext)) return 'code';
+  if (/javascript|typescript|json|xml|x-sh|x-python/.test(m) || ['js', 'ts', 'tsx', 'jsx', 'mjs', 'cjs', 'mts', 'cts', 'py', 'sh', 'json', 'xml', 'yml', 'yaml', 'sql', 'css', 'scss', 'less', 'html', 'htm', 'xhtml', 'vue', 'svelte', 'astro', 'toml', 'ini', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'cs', 'php', 'rb'].includes(ext)) return 'code';
   if (m === 'text/markdown' || ext === 'md') return 'tekst';
   if (m.startsWith('text/') || ['txt', 'log', 'env'].includes(ext)) return 'tekst';
   return 'overig';
@@ -62,16 +73,30 @@ const VEILIG_EXT_MIME: Readonly<Record<string, string>> = Object.freeze({
   zip: 'application/zip', tar: 'application/x-tar', gz: 'application/gzip', tgz: 'application/gzip',
   '7z': 'application/x-7z-compressed', rar: 'application/vnd.rar', bz2: 'application/x-bzip2',
   tbz2: 'application/x-bzip2', xz: 'application/x-xz', txz: 'application/x-xz', zst: 'application/zstd',
-  pdf: 'application/pdf', json: 'application/json', xml: 'text/plain' /* SEC-002 wolk-09: XML kan XHTML/SVG met scripts dragen */, md: 'text/markdown',
-  txt: 'text/plain', log: 'text/plain', csv: 'text/csv', yml: 'text/plain', yaml: 'text/plain',
+  pdf: 'application/pdf', epub: 'application/epub+zip', djvu: 'image/vnd.djvu', djv: 'image/vnd.djvu', fb2: 'text/plain',
+  json: 'application/json', xml: 'text/plain' /* SEC-002 wolk-09: XML kan XHTML/SVG met scripts dragen */, md: 'text/markdown',
+  txt: 'text/plain', log: 'text/plain', csv: 'text/csv', tsv: 'text/tab-separated-values', yml: 'text/plain', yaml: 'text/plain',
   toml: 'text/plain', ini: 'text/plain', sql: 'text/plain', py: 'text/plain', ts: 'text/plain',
   tsx: 'text/plain', js: 'text/plain', jsx: 'text/plain', mjs: 'text/plain', cjs: 'text/plain',
-  css: 'text/css', html: 'text/plain', htm: 'text/plain', svg: 'text/plain', sh: 'text/plain',
+  mts: 'text/plain', cts: 'text/plain', vue: 'text/plain', svelte: 'text/plain', astro: 'text/plain',
+  css: 'text/css', scss: 'text/plain', less: 'text/plain', html: 'text/plain', htm: 'text/plain', xhtml: 'text/plain', svg: 'text/plain', sh: 'text/plain',
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
-  mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
+  avif: 'image/avif', heic: 'image/heic', heif: 'image/heif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', ico: 'image/x-icon',
+  dng: 'image/x-adobe-dng', cr2: 'image/x-canon-cr2', cr3: 'image/x-canon-cr3', nef: 'image/x-nikon-nef',
+  arw: 'image/x-sony-arw', orf: 'image/x-olympus-orf', rw2: 'image/x-panasonic-rw2',
+  stl: 'model/stl', obj: 'model/obj', gltf: 'model/gltf+json', glb: 'model/gltf-binary',
+  dxf: 'image/vnd.dxf', step: 'application/step', stp: 'application/step', iges: 'model/iges', igs: 'model/iges',
+  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', m4v: 'video/x-m4v',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', aac: 'audio/aac', opus: 'audio/opus',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  odt: 'application/vnd.oasis.opendocument.text',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  odp: 'application/vnd.oasis.opendocument.presentation',
+  rtf: 'application/rtf',
+  ics: 'text/calendar', vcf: 'text/vcard', eml: 'message/rfc822',
+  p7s: 'application/pkcs7-signature', asice: 'application/vnd.etsi.asic-e+zip',
 });
 const ONVEILIG_BROWSER_MIME = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|application\/(x-msdownload|x-msdos-program|x-sh|x-httpd-php|hta))$|javascript/;
 
@@ -112,7 +137,9 @@ export function veiligUploadMime(rawMime: unknown, naam = ''): string {
     return VEILIG_EXT_MIME[ext] || 'application/octet-stream';
   }
   if (ONVEILIG_BROWSER_MIME.test(m) || MIME_ACTIEF.test(m)) {
-    return ['exe', 'dll', 'msi', 'com', 'bin', 'swf'].includes(ext) ? 'application/octet-stream' : 'text/plain';
+    return ['exe', 'dll', 'msi', 'scr', 'bat', 'cmd', 'com', 'pif', 'vbs', 'vbe', 'wsf', 'wsh', 'hta', 'cpl', 'msc', 'ps1', 'bin', 'swf'].includes(ext)
+      ? 'application/octet-stream'
+      : 'text/plain';
   }
   if (MIME_XML.test(m)) return 'text/plain';
   return m;
@@ -127,6 +154,17 @@ export type CloudBestand = {
   kind: 'file' | 'note' | 'link'; url?: string;
   aangemaaktOp: string; bijgewerktOp: string; geopendOp: string | null;
   verwijderdOp: string | null; versies: number; bron: string;
+  categorieId?: string | null;
+  zaakId?: string | null;
+  belangrijkheid?: CloudBelangrijkheid;
+  belangRedenen?: CloudBelangReden[];
+  actieNodig?: boolean;
+  vervaldatum?: string | null;
+  bedragCenten?: number | null;
+  valuta?: string;
+  gearchiveerdOp?: string | null;
+  veiligheidStatus?: CloudVeiligheidStatus;
+  versleuteld?: boolean;
 };
 export type CloudSortering = 'naam' | 'datum' | 'grootte' | 'soort';
 export const CLOUD_SORTERING: readonly CloudSortering[] = Object.freeze(['naam', 'datum', 'grootte', 'soort']);

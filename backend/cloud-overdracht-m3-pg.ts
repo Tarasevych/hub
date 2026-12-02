@@ -1,6 +1,5 @@
-/** M3 staged provider-safe move proof persistence. Not registered into live routes.
- * Durable receipt must exactly match a completed, verified M2 COPY job. No transfer
- * token, OAuth grant or source bytes are stored in PostgreSQL.
+/** M3: duurzame opslag van verplaatsingsbewijzen. Het bewijs moet exact overeenkomen met een voltooide M2-kopietaak;
+ * er worden geen overdrachtssleutels, OAuth-toestemmingen of bestandsbytes in PostgreSQL bewaard.
  */
 import {randomUUID} from 'node:crypto';
 import {getPool} from '../server/platform/pg';
@@ -13,7 +12,7 @@ const canonical=(v:any):string=>v===null||typeof v!=='object'?JSON.stringify(v):
 export class PostgresMoveProofStore implements MoveProofStore{
  async persistVerifiedCopy(proof:MoveProof):Promise<void>{
   if(!proof.explicitlyConfirmed)throw new CloudTransportError('CLOUD_MOVE_CONFIRMATION_REQUIRED',403);
-  // Verify against the original M2 job with exact owner, space, input and outcome.
+  // Controleer tegen de oorspronkelijke M2-taak met exacte eigenaar, ruimte, invoer en uitkomst.
   const db=getPool('systeem');
   const r=await db.query<{verzoek:any;uitkomst:any;status:string}>(`SELECT verzoek,uitkomst,status
    FROM app.cloud_overdracht_jobs WHERE id=$1::uuid AND user_id=$2 AND ruimte=$3`,
@@ -27,7 +26,7 @@ export class PostgresMoveProofStore implements MoveProofStore{
    o?.id!==proof.target.fileId||o?.bytes!==proof.target.size||o?.bytes!==proof.source.size||o?.sha256!==proof.checksumSHA256||
    proof.source.size!==proof.target.size||!proof.source.revision||!proof.target.revision)
    throw new CloudTransportError('CLOUD_M3_COPY_PROOF_MISMATCH',409);
-  // Immutable evidence; an existing proof never changes even when retried.
+  // Onveranderlijk bewijs: een bestaand bewijs verandert nooit, ook niet bij herhaling.
   const inserted=await db.query<{bewijs:MoveProof}>(`INSERT INTO app.cloud_move_proofs(job_id,user_id,ruimte,bewijs)
    VALUES ($1::uuid,$2,$3,$4::jsonb) ON CONFLICT(job_id) DO NOTHING RETURNING bewijs`,
    [proof.jobId,proof.ownerUserId,proof.space,JSON.stringify(proof)]);

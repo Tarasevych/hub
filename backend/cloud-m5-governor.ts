@@ -1,6 +1,5 @@
-/** Platform operator controls. Release approval cannot be manufactured by
- * flipping a UI toggle. Multi-admin rules/audit are delegated to a durable store.
- * This module is not connected to admin routes until actor authorization is proven.
+/** Besturing voor platformbeheer. Goedkeuring voor een uitgave ontstaat nooit enkel door een schakelaar;
+ * beheerregels en het controlelogboek staan in duurzame opslag na bewijs van bevoegdheid.
  */
 import type {WaveOneProvider} from '../shared/cloud-m5-catalogus';
 import {FIRST_WAVE_PROVIDERS} from '../shared/cloud-m5-catalogus';
@@ -9,7 +8,7 @@ export type OperatorContext={userId:string;isSiteOwner:boolean;isTechnicalSessio
 export type ProviderPolicy={provider:WaveOneProvider;allowNewConnections:boolean;allowExistingOperations:boolean;revision:number;updatedBy:string};
 export interface ProviderPolicyStore {
  read(provider:WaveOneProvider):Promise<ProviderPolicy|null>;
- // Atomic CAS + append-only audit must happen in ONE transaction.
+ // Atomische vergelijk-en-wissel én aanvullend logboek moeten in ÉÉN transactie gebeuren.
  changeWithAudit(previous:ProviderPolicy|null,next:ProviderPolicy,reason:string):Promise<boolean>;
 }
 export type ProviderReleaseVerifier=(provider:WaveOneProvider)=>Promise<boolean>;

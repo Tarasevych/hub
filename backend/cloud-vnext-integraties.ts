@@ -11,16 +11,27 @@
 //     gewoon en blijft het antwoord het contract IntegratiesUit (src/cloud-vnext/cloud-client.ts) volgen;
 //   • geen merkafbeeldingen uit src/merk in de cloudbundel (monogrammen, zoals agenda).
 import { db, error, json } from '../server/platform';
-import { hoortBij, ladeFilter } from '../shared/ruimte-scheiding';
+import { hoortBij, ladeFilter, ladeVoor, type Lade } from '../shared/ruimte-scheiding';
 import type { CloudWebdavKoppeling } from '../shared/cloud-vnext-model';
 import type { RouterMiddleware } from '../server/platform/router';
 import { googleSuiteDriveProviderSnapshot, googleSuiteFotoScopeStatus } from './google-suite-inrichting';
 import { PostgresCloudConnections } from './cloud-verbinding-m4-pg';
 import { ladeOf } from './ruimte-cloud-agenda';
+import { herkomstUitBody, ladeOpen, projectieLaden } from './ruimte-projecties';
+import { keuzeVan, standVan, technischeRechten } from './ruimte-scheiding';
 import { INDEX_BRONNEN } from './zoek/bronnen';
 import { veiligeFoutcode, vnextFoutAntwoord } from './cloud-vnext-fout';
 import { cloudVlagAan } from './cloud-vlaggen-poort';
 import { afhandelenCloudAutomatiseringen, afhandelenCloudWebdav, webdavOverzichtDeel } from './cloud-vnext-webdav';
+import { can } from './rbac';
+import { controleerCloudVerzoekRechten } from './cloud-beveiliging';
+import {
+  CLOUD_EXTERNE_DIENSTEN,
+  EXTERNE_DIENST_GROEPEN,
+  type CloudExterneDienstDef,
+  type ExterneDienstGroepDef,
+} from '../shared/cloud-externe-catalogus';
+import { cloudSql, isCloudSleutelGeslotenFout, sleutelkluisGeslotenAntwoord } from './cloud-opslag-versleuteling';
 
 type SessionOk = { user: { id: string; email?: string; role?: string; status?: string; accessLevel?: string }; service: string };
 type SessionFail = { errorCode: string };
@@ -29,11 +40,29 @@ type Ctx = { event: Record<string, unknown>; body: unknown };
 type Resp = ReturnType<typeof json>;
 const DIENSTEN = ['cloud', 'hub'] as const;
 
+type SftpOverzichtKoppeling = {
+  id: string;
+  soort: string;
+  dienstId: string;
+  naam: string;
+  host: string;
+  poort: number;
+  basisPad: string;
+  gebruikersnaam: string;
+  status: string;
+  laatstGecontroleerdOp: string | null;
+};
+
 type IntegratiesUit = {
   google: { gekoppeld: boolean; accounts: Array<{ id: string; email: string; actief: boolean; status: string; principalId?: string; sync?: SyncFeit }>; fout?: string };
   photos: { gekoppeld: boolean };
   m4: { stagingAan: boolean; aanbieders: Array<{ id: string; sleutelsAanwezig: boolean; accounts: Array<{ id: string; label: string; status: string }> }> };
   webdav: { koppelingen: CloudWebdavKoppeling[] };
+  sftp: { koppelingen: SftpOverzichtKoppeling[] };
+  externeCatalogus: {
+    groepen: readonly ExterneDienstGroepDef[];
+    diensten: Array<CloudExterneDienstDef & { levendGekoppeld: boolean; sleutelsOpServer: boolean }>;
+  };
   zoekIndex: { cloud: boolean; drive: boolean };
 };
 
@@ -109,27 +138,148 @@ async function m4Deel(ownerUserId: string): Promise<IntegratiesUit['m4']> {
   };
 }
 
-export function cloudVnextIntegratiesRoutes(requireSession: RequireSession, opties: { vlagAan?: (u: SessionOk['user']) => Promise<boolean> } = {}): Record<string, RouterMiddleware[]> {
+async function sftpDeel(ownerUserId: string): Promise<{ koppelingen: SftpOverzichtKoppeling[] }> {
+  try {
+    const lade = ladeOf(ownerUserId);
+    const res = await cloudSql(
+      lade,
+      `SELECT id, soort, dienst_id, naam, host, poort, basis_pad, gebruikersnaam, status, laatst_gecontroleerd_op
+         FROM app.cloud_sftp_koppelingen
+        WHERE user_id = $1 AND ruimte = $2 AND status <> 'revoked'
+        ORDER BY bijgewerkt_op DESC
+        LIMIT 50`,
+      [lade.userId, lade.ruimte],
+      { lezen: true },
+    );
+    return {
+      koppelingen: res.rows.map((r) => ({
+        id: String(r.id),
+        soort: String(r.soort || 'sftp'),
+        dienstId: String(r.dienst_id || 'sftp-server'),
+        naam: String(r.naam || ''),
+        host: String(r.host || ''),
+        poort: Number(r.poort || 22),
+        basisPad: String(r.basis_pad || '/'),
+        gebruikersnaam: String(r.gebruikersnaam || ''),
+        status: String(r.status || 'connected'),
+        laatstGecontroleerdOp: r.laatst_gecontroleerd_op ? new Date(r.laatst_gecontroleerd_op).toISOString() : null,
+      })),
+    };
+  } catch {
+    return { koppelingen: [] };
+  }
+}
+
+type Vlag = (u: SessionOk['user']) => Promise<boolean>;
+
+async function leesEcosysteemKoppelStand(
+  auth: SessionOk,
+  lade: Lade,
+  body: unknown,
+  fotoVlag?: Vlag,
+): Promise<{ mijnRuimteMail: boolean; mijnRuimteFotos: boolean }> {
+  try {
+    const herkomst = herkomstUitBody(auth.user.id, auth.user.role ?? null, body);
+    const [besluiten, techInfo, fotoDienstActief] = await Promise.all([
+      projectieLaden(herkomst, ['mail', 'cloud'] as const),
+      lade.ruimte === 'technisch'
+        ? Promise.all([
+            technischeRechten(auth.user.id),
+            keuzeVan(auth.user.id),
+            standVan(auth.user.id, 'mail'),
+            standVan(auth.user.id, 'cloud'),
+          ])
+        : Promise.resolve(null),
+      fotoVlag ? fotoVlag(auth.user).catch(() => false) : cloudVlagAan('foto-dienst', auth.user.id),
+    ]);
+
+    let mailRuimteOpen = ladeOpen(besluiten.mail);
+    let cloudRuimteOpen = ladeOpen(besluiten.cloud);
+    if (techInfo) {
+      const [techRecht, keuze, mailStand, cloudStand] = techInfo;
+      const keuzeGemaakt = Boolean(keuze);
+      mailRuimteOpen =
+        techRecht.ok
+        && ladeVoor({ userId: auth.user.id, ruimte: 'technisch', dienst: 'mail', stand: mailStand, keuzeGemaakt }).ok;
+      cloudRuimteOpen =
+        techRecht.ok
+        && ladeVoor({ userId: auth.user.id, ruimte: 'technisch', dienst: 'cloud', stand: cloudStand, keuzeGemaakt }).ok;
+    }
+
+    return {
+      mijnRuimteMail: can(auth.user, 'mail.read') && mailRuimteOpen,
+      mijnRuimteFotos: can(auth.user, 'photos.read') && cloudRuimteOpen && fotoDienstActief,
+    };
+  } catch {
+    return { mijnRuimteMail: false, mijnRuimteFotos: false };
+  }
+}
+
+export function cloudVnextIntegratiesRoutes(
+  requireSession: RequireSession,
+  opties: { vlagAan?: Vlag; fotoVlagAan?: Vlag } = {},
+): Record<string, RouterMiddleware[]> {
   const route = (run: (ctx: Ctx, auth: SessionOk) => Promise<Resp>): RouterMiddleware[] => [(async (raw: unknown) => {
     const ctx = raw as unknown as Ctx;
     const auth = await requireSession(ctx.event, ctx.body);
     if ('errorCode' in auth) return error(auth.errorCode, auth.errorCode.includes('FORBIDDEN') ? 403 : 401);
     if (!(DIENSTEN as readonly string[]).includes(auth.service)) return error('OWNER_CLOUD_SESSION_REQUIRED', 403);
     if (auth.user.status !== 'approved' && auth.user.role !== 'owner') return error('ACCOUNT_NOT_APPROVED', 403);
+    const rechtenFout = controleerCloudVerzoekRechten(auth.user, ctx.body, false);
+    if (rechtenFout) return rechtenFout;
     if (opties.vlagAan && !(await opties.vlagAan(auth.user).catch(() => false))) return error('CLOUD_VNEXT_UIT', 404);
     try { return await run(ctx, auth); }
-    catch (err) { return vnextFoutAntwoord('cloud-vnext-integraties', err); }
+    catch (err) {
+      if (isCloudSleutelGeslotenFout(err)) return sleutelkluisGeslotenAntwoord();
+      return vnextFoutAntwoord('cloud-vnext-integraties', err);
+    }
   }) as unknown as RouterMiddleware];
   return {
-    'POST /api/owner/cloud/vnext/integraties': route(async (_ctx, auth) => {
-      const [google, photos, m4, webdav] = await Promise.all([
+    'POST /api/owner/cloud/vnext/integraties': route(async (ctx, auth) => {
+      const lade = ladeOf(auth.user.id);
+      const [google, photos, m4, webdav, sftp, ecosysteemStand] = await Promise.all([
         googleDeel(auth.user.id),
         photosDeel(auth.user.id, String(auth.user.email || '')),
         m4Deel(auth.user.id),
         webdavOverzichtDeel(auth.user.id),
+        sftpDeel(auth.user.id),
+        leesEcosysteemKoppelStand(auth, lade, ctx.body, opties.fotoVlagAan),
       ]);
+      const m4Kaart = new Map(m4.aanbieders.map((a) => [a.id, a]));
+      const sftpDiensten = new Set(sftp.koppelingen.filter((k) => k.status === 'connected').map((k) => k.dienstId));
+      const heeftWebdav = webdav.koppelingen.some((k) => k.status === 'connected');
+      const diensten = CLOUD_EXTERNE_DIENSTEN.map((def) => {
+        const sleutelsOpServer = def.vereistEnv ? def.vereistEnv.every((naam) => envAanwezig(naam)) : true;
+        const m4Item = m4Kaart.get(def.id);
+        const levendGekoppeld =
+          def.id === 'google-drive' || def.id === 'google-docs' || def.id === 'google-sheets' || def.id === 'gmail'
+            ? google.gekoppeld
+            : def.id === 'google-photos'
+              ? photos.gekoppeld
+              : def.id === 'mijn-ruimte-mail'
+                ? ecosysteemStand.mijnRuimteMail
+                : def.id === 'mijn-ruimte-fotos'
+                  ? ecosysteemStand.mijnRuimteFotos
+                  : m4Item
+                    ? m4.stagingAan && m4Item.accounts.some((a) => a.status === 'connected')
+                    : def.verbindingsWijze === 'webdav'
+                      ? (def.id === 'nextcloud'
+                          ? webdav.koppelingen.some((k) => k.aanbieder === 'nextcloud' && k.status === 'connected')
+                          : heeftWebdav)
+                      : sftpDiensten.has(def.id);
+        return {
+          ...def,
+          levendGekoppeld,
+          sleutelsOpServer: m4Item ? m4Item.sleutelsAanwezig : sleutelsOpServer,
+        };
+      });
       const uit: IntegratiesUit = {
-        google, photos, m4, webdav,
+        google,
+        photos,
+        m4,
+        webdav,
+        sftp,
+        externeCatalogus: { groepen: EXTERNE_DIENST_GROEPEN, diensten },
         zoekIndex: { cloud: (INDEX_BRONNEN as readonly string[]).includes('cloud'), drive: (INDEX_BRONNEN as readonly string[]).includes('drive') },
       };
       return json(uit);

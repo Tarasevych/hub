@@ -1,7 +1,6 @@
-/** GitHub repository-file transport: NOT a traditional cloud-drive adapter.
- * Read/update are repo-commit operations. Only new file creation is implemented;
- * existing paths conflict. Owner/repo/branch are resolved server-side per grant.
- * Git LFS, binary files > 1 MiB and MOVE are deliberately unsupported here.
+/** Bestandsoverdracht voor GitHub-opslagplaatsen: géén traditionele clouddisk-adapter.
+ * Lezen en schrijven verlopen via vastleggingen; alleen nieuwe bestanden worden aangemaakt en bestaande paden botsen.
+ * Eigenaar, opslagplaats en vertakking staan per toestemming vast op de server; Git LFS, bestanden > 1 MiB en verplaatsen zijn uitgesloten.
  */
 import type {CloudTransport,CloudTokenResolver,CloudGrantContext,Fetcher,RemoteLocation,RemoteFile,RemoteUpload} from './cloud-overdracht-adapters';
 import {CloudTransportError} from './cloud-overdracht-adapters';

@@ -177,3 +177,231 @@ export function maskeerGeheimen(tekst: unknown, max = 400000): { tekst: string; 
   }
   return { tekst: t, soorten };
 }
+
+// ------------------------------------------------------------------------------------------------ чутливі реквізити перед спільним доступом (CLD-SEC-009)
+export type GevoeligeVondstCode =
+  | 'IBAN_GEVONDEN'
+  | 'RRN_BE_GEVONDEN'
+  | 'RNOKPP_UA_GEVONDEN'
+  | 'BETAALKAART_GEVONDEN'
+  | 'GEHEIM_PATROON'
+  | 'GEVOELIGE_CATEGORIE'
+  | 'IDENTITEITSDOCUMENT'
+  | 'MEDISCH_GEGEVEN';
+
+export type GevoeligeRedenItem = {
+  code: GevoeligeVondstCode;
+  tekst: { uk: string; nl: string };
+};
+
+export type GevoeligeScanUitkomst = {
+  gevoelig: boolean;
+  gevonden: boolean;
+  codes: GevoeligeVondstCode[];
+  redenen: GevoeligeRedenItem[];
+  aanbevolenProfiel: {
+    termijn: '7d';
+    rechten: 'bekijken';
+    wachtwoordAanbevolen: true;
+  };
+};
+
+const GEVOELIG_TEKST: Readonly<Record<GevoeligeVondstCode, { uk: string; nl: string }>> = Object.freeze({
+  IBAN_GEVONDEN: {
+    uk: 'Виявлено банківський рахунок IBAN. Перевірте, чи отримувач справді має бачити платіжні реквізити.',
+    nl: 'Er is een IBAN-rekeningnummer herkend. Controleer of de ontvanger betaalgegevens mag zien.',
+  },
+  RRN_BE_GEVONDEN: {
+    uk: 'Виявлено бельгійський національний реєстровий номер (Rijksregisternummer / INSZ).',
+    nl: 'Er is een Belgisch Rijksregisternummer (INSZ) herkend.',
+  },
+  RNOKPP_UA_GEVONDEN: {
+    uk: 'Виявлено український податковий номер облікової картки платника податків (РНОКПП / ІПН).',
+    nl: 'Er is een Oekraïens fiscaal identificatienummer (RNOKPP) herkend.',
+  },
+  BETAALKAART_GEVONDEN: {
+    uk: 'Виявлено номер платіжної картки з дійсною контрольною сумою.',
+    nl: 'Er is een betaalkaartnummer met geldig controlegetal herkend.',
+  },
+  GEHEIM_PATROON: {
+    uk: 'Виявлено ключ доступу, пароль або приватний криптографічний матеріал.',
+    nl: 'Er is een toegangssleutel, wachtwoord of privésleutel herkend.',
+  },
+  GEVOELIGE_CATEGORIE: {
+    uk: 'Матеріал належить до чутливої життєвої категорії (Здоров’я, Фінанси або Державні документи).',
+    nl: 'Dit stuk hoort bij een gevoelige categorie (Gezondheid, Financiën of Overheid).',
+  },
+  IDENTITEITSDOCUMENT: {
+    uk: 'Виявлено ознаки документа, що посвідчує особу (паспорт, посвідчення або довідка про реєстрацію).',
+    nl: 'Er zijn kenmerken van een identiteitsbewijs of paspoort herkend.',
+  },
+  MEDISCH_GEGEVEN: {
+    uk: 'Виявлено ознаки медичного документа (діагноз, аналізи, рецепт або лікарняний висновок).',
+    nl: 'Er zijn kenmerken van een medisch document (diagnose, uitslag of voorschrift) herkend.',
+  },
+});
+
+const IBAN_LANDEN = new Set([
+  'UA', 'BE', 'NL', 'DE', 'FR', 'LU', 'AT', 'CH', 'PL', 'CZ', 'SK', 'LT', 'LV', 'EE',
+  'IT', 'ES', 'PT', 'IE', 'GB', 'SE', 'NO', 'DK', 'FI', 'RO', 'BG', 'HR', 'SI', 'HU', 'GR', 'CY', 'MT',
+]);
+
+/** ISO 7064 mod-97-10: дійсний рахунок IBAN дає остачу 1. */
+export function isGeldigeIban(rauw: string): boolean {
+  const schoon = String(rauw || '').replace(/[\s-]+/g, '').toUpperCase();
+  if (schoon.length < 15 || schoon.length > 34 || !/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(schoon)) return false;
+  if (!IBAN_LANDEN.has(schoon.slice(0, 2))) return false;
+  const herordend = schoon.slice(4) + schoon.slice(0, 4);
+  let rest = 0;
+  for (let i = 0; i < herordend.length; i += 1) {
+    const code = herordend.charCodeAt(i);
+    if (code >= 48 && code <= 57) {
+      rest = (rest * 10 + (code - 48)) % 97;
+    } else {
+      const waarde = code - 55; // A=10 .. Z=35
+      rest = (rest * 100 + waarde) % 97;
+    }
+  }
+  return rest === 1;
+}
+
+/** Бельгійський реєстровий номер (YY.MM.DD-XXX.CC): перевірка контрольного числа 97 - (N mod 97) для 1900 і 2000 років. */
+export function isGeldigBelgischRrn(cijfers11: string): boolean {
+  const s = String(cijfers11 || '').replace(/\D+/g, '');
+  if (s.length !== 11) return false;
+  const maand = Number(s.slice(2, 4));
+  const dag = Number(s.slice(4, 6));
+  if (maand > 12 && !(maand >= 20 && maand <= 32) && !(maand >= 40 && maand <= 52)) return false;
+  if (dag < 1 || dag > 31) return false;
+  const volg = Number(s.slice(6, 9));
+  if (volg < 1 || volg > 998) return false;
+  const controle = Number(s.slice(9, 11));
+  if (controle < 1 || controle > 97) return false;
+  const basis19 = Number(s.slice(0, 9));
+  const basis20 = Number(`2${s.slice(0, 9)}`);
+  return 97 - (basis19 % 97) === controle || 97 - (basis20 % 97) === controle;
+}
+
+/** Український РНОКПП (10 цифр): перевірка кількості днів від 31.12.1899 (1920..2025 рр.) та контрольного розряду. */
+export function isGeldigeUaRnokpp(cijfers10: string): boolean {
+  const s = String(cijfers10 || '').replace(/\D+/g, '');
+  if (s.length !== 10 || /^(\d)\1{9}$/.test(s)) return false;
+  const dagen = Number(s.slice(0, 5));
+  if (dagen < 7305 || dagen > 46023) return false; // приблизно 1920-01-01 .. 2025-12-31
+  const gewichten = [-1, 5, 7, 9, 4, 6, 10, 5, 7];
+  let som = 0;
+  for (let i = 0; i < 9; i += 1) som += Number(s[i]) * gewichten[i];
+  const controle = ((som % 11) + 11) % 11 % 10;
+  return controle === Number(s[9]);
+}
+
+/** Перевірка номера платіжної картки (16 цифр Visa/Mastercard з роздільниками або маркером картки поруч) за алгоритмом Луна. */
+function isGeldigeBetaalkaart(cijfers: string): boolean {
+  const s = String(cijfers || '').replace(/[\s-]+/g, '');
+  if (!/^(?:4\d{15}|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d{2}|7[01]\d|720)\d{12})$/.test(s)) return false;
+  if (/^(\d)\1{15}$/.test(s)) return false;
+  let som = 0;
+  let dubbel = false;
+  for (let i = s.length - 1; i >= 0; i -= 1) {
+    let d = s.charCodeAt(i) - 48;
+    if (dubbel) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    som += d;
+    dubbel = !dubbel;
+  }
+  return som % 10 === 0;
+}
+
+/**
+ * Детермінований сканер чутливих реквізитів перед створенням спільного посилання (CLD-SEC-009).
+ * Ніколи не повертає і не логує знайдені секретні значення — лише коди причин і двомовне пояснення.
+ */
+export function scanGevoeligeInhoudVoorDelen(
+  tekst: unknown,
+  opties: { bestandsnaam?: string; categorieId?: string | null; isBinair?: boolean } = {},
+): GevoeligeScanUitkomst {
+  const codes: GevoeligeVondstCode[] = [];
+  const voegToe = (c: GevoeligeVondstCode) => { if (!codes.includes(c)) codes.push(c); };
+
+  const cat = String(opties.categorieId || '').trim().toLowerCase();
+  if (cat === 'gezondheid' || cat === 'financien' || cat === 'overheid') {
+    voegToe('GEVOELIGE_CATEGORIE');
+  }
+
+  const naam = String(opties.bestandsnaam || '').trim();
+  if (naam && (pakketGeheimNaam(naam) !== null || /\.(?:pfx|p12|jks|zs2|kdbx|key|pem)$/i.test(naam))) {
+    voegToe('GEHEIM_PATROON');
+  }
+  if (naam && /(?:paspoort|identiteitskaart|rijksregister|паспорт|рнокпп|іпн)/iu.test(naam)) {
+    voegToe('IDENTITEITSDOCUMENT');
+  }
+  if (naam && /(?:medisch|diagnose|ziekenhuis|аналіз|діагноз|епікриз|медичн)/iu.test(naam)) {
+    voegToe('MEDISCH_GEGEVEN');
+  }
+
+  const t = String(tekst ?? '').slice(0, 250_000);
+  if (t) {
+    if (opties.isBinair) {
+      if (pakketGeheimInhoud(t) !== null) voegToe('GEHEIM_PATROON');
+    } else {
+      if (geheimenIn(t, 250_000).length > 0) voegToe('GEHEIM_PATROON');
+
+      // IBAN (форматований з пробілами або суцільний)
+      const ibanMatches = t.match(/\b[A-Z]{2}\d{2}(?:[\s-]?[A-Z0-9]{4}){2,7}(?:[\s-]?[A-Z0-9]{1,4})?\b/g) || [];
+      if (ibanMatches.some((m) => isGeldigeIban(m))) voegToe('IBAN_GEVONDEN');
+
+      // Бельгійський Rijksregisternummer: точний формат YY.MM.DD-XXX.CC або 11 цифр поруч із ключовим словом
+      const rrnPunt = t.match(/\b\d{2}\.\d{2}\.\d{2}[- ]\d{3}\.\d{2}\b/g) || [];
+      if (rrnPunt.some((m) => isGeldigBelgischRrn(m))) {
+        voegToe('RRN_BE_GEVONDEN');
+      } else if (/(?:rijksregisternummer|rijksregister|insz|rrn|національний номер)/iu.test(t)) {
+        const elf = t.match(/\b\d{11}\b/g) || [];
+        if (elf.some((m) => isGeldigBelgischRrn(m))) voegToe('RRN_BE_GEVONDEN');
+      }
+
+      // Український РНОКПП (10 цифр з перевіркою дати та контрольного розряду — за наявності маркера або кирилиці в документі)
+      if (/(?:рнокпп|іпн|ідентифікаційний код|податковий номер|облікової картки платника|rnokpp)/iu.test(t) || /[\u0400-\u04ff]/.test(t)) {
+        const tien = t.match(/(?<!\d)\d{10}(?!\d)/g) || [];
+        const heeftMarker = /(?:рнокпп|іпн|ідентифікаційний код|податковий номер|облікової картки платника|rnokpp)/iu.test(t);
+        if (tien.some((m) => isGeldigeUaRnokpp(m) && (heeftMarker || !/^0/.test(m)))) {
+          if (heeftMarker || tien.filter((m) => isGeldigeUaRnokpp(m)).length > 0 && /(?:паспорт|прізвище|ім['’]я|по батькові|платник|довідка|договір|рахунок)/iu.test(t)) {
+            voegToe('RNOKPP_UA_GEVONDEN');
+          }
+        }
+      }
+
+      // Платіжні картки (групи по 4 цифри або поруч зі словами картка / kaart / card)
+      const kaartGroepen = t.match(/\b(?:4\d{3}|5[1-5]\d{2}|2[2-7]\d{2})(?:[ -]\d{4}){3}\b/g) || [];
+      if (kaartGroepen.some((m) => isGeldigeBetaalkaart(m))) {
+        voegToe('BETAALKAART_GEVONDEN');
+      } else if (/(?:картк[аиу]|betaalkaart|kredietkaart|kaartnummer)/iu.test(t)) {
+        const zestien = t.match(/\b\d{16}\b/g) || [];
+        if (zestien.some((m) => isGeldigeBetaalkaart(m))) voegToe('BETAALKAART_GEVONDEN');
+      }
+
+      if (/(?:серія та номер паспорта|номер паспорта|закордонний паспорт|посвідка на проживання|paspoortnummer|identiteitskaart\s*nr|verblijfskaart)/iu.test(t)) {
+        voegToe('IDENTITEITSDOCUMENT');
+      }
+      if (/(?:медичний висновок|клінічний діагноз|діагноз\s*:|результати аналізів|лікарський засіб|medisch verslag|klinische diagnose|diagnose\s*:|bloedonderzoek)/iu.test(t)) {
+        voegToe('MEDISCH_GEGEVEN');
+      }
+    }
+  }
+
+  const redenen: GevoeligeRedenItem[] = codes.map((code) => ({ code, tekst: GEVOELIG_TEKST[code] }));
+  const gevoelig = redenen.length > 0;
+  return {
+    gevoelig,
+    gevonden: gevoelig,
+    codes,
+    redenen,
+    aanbevolenProfiel: {
+      termijn: '7d',
+      rechten: 'bekijken',
+      wachtwoordAanbevolen: true,
+    },
+  };
+}
+

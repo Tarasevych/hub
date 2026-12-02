@@ -1,6 +1,6 @@
-/** Cloud Full Integration · eerste verticale slice (28-10-2026).
- * Pure domain rules. No authentication bypass, no provider tokens, no mock success.
- * All decisions MUST be recomputed on the server before a mutation.
+/** Спільний контракт можливостей та безпеки інтеграцій Хмари (28.10.2026).
+ * Чисті предметні правила без обходу автентифікації, без маркерів постачальників і без удаваного успіху.
+ * Усі рішення щодо прав доступу повторно обчислюються на сервері перед кожною змінювальною дією.
  */
 export const CLOUD_AKTIES = [
   'list','search','read','preview','download','upload','createFolder','rename','copy','move',
@@ -41,7 +41,7 @@ export function alleGeblokkeerd(reason: string): CloudMogelijkheden {
   return Object.fromEntries(CLOUD_AKTIES.map(actie => [actie, geenSteun(reason)])) as CloudMogelijkheden;
 }
 export const CLOUD_NATIEF_MAX = 6 * 1024 * 1024;
-/** Limit matches existing Cloud capture's allowedMime whitelist; not a universal file quota. */
+/** Межа відповідає білому списку безпечних типів захоплення у Cloud і не є загальною квотою сховища. */
 export function veiligVoorCloudImport(mime: string, size: number | null): boolean {
   const bekend = /^(image\/(?:jpeg|png|webp|gif)|video\/mp4|application\/(?:pdf|zip|vnd\.openxmlformats-officedocument\.(?:wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|vnd\.oasis\.opendocument\.(?:text|spreadsheet|presentation))|text\/(?:plain|csv|markdown))$/i.test(mime);
   return bekend && size !== null && size > 0 && size <= CLOUD_NATIEF_MAX;
@@ -60,7 +60,7 @@ export function googleBestandMogelijkheden(file: GoogleDriveMetadata): CloudMoge
   actions.rename=caps.canEdit===true&&caps.canRename===true?native('existing_drive_files_patch'):verboden('GOOGLE_RENAME_NOT_PERMITTED');
   actions.share=geenSteun(caps.canShare===true?'SHARING_ADAPTER_NOT_WIRED':'GOOGLE_SHARING_NOT_PERMITTED');
   actions.versions=geenSteun(caps.canReadRevisions===true?'REVISIONS_ADAPTER_NOT_WIRED':'GOOGLE_REVISIONS_UNAVAILABLE');
-  // Explicitly NOT promised by the first slice: must be implemented and tested first.
+  // Свідомо не обіцяється на першому зрізі: вмикається лише після повної реалізації та перевірки.
   actions.move=geenSteun('CROSS_PROVIDER_MOVE_NOT_READY');
   actions.edit=geenSteun('OFFICE_SAVE_BACK_NOT_READY');
   actions.revoke=geenSteun('UNIFIED_SHARING_REVOKE_NOT_READY');
@@ -76,7 +76,7 @@ export type CloudOverdrachtPlan = {
   reasonCodes: string[]; sourceVerified: boolean; targetVerified: boolean;
   deleteOriginal: boolean; warnings: string[]; operation: 'copy' | 'move';
 };
-/** Central engine never infers scope/ACL from provider name. A missing proof blocks transfer. */
+/** Центральний механізм ніколи не вгадує обсяг прав за назвою постачальника: за відсутності доказу перенесення блокується. */
 export function beoordeelOverdracht(input: CloudOverdrachtVerzoek, evidence: {
   bronLezen: CloudSteun; doelSchrijven: CloudSteun;
   sourceLive: boolean; targetLive: boolean; userConfirmedMove: boolean;
@@ -95,7 +95,7 @@ export function beoordeelOverdracht(input: CloudOverdrachtVerzoek, evidence: {
     deleteOriginal:input.mode==='move'&&reasons.length===0,
     warnings:input.mode==='move'?['DELETE_ORIGINAL_ONLY_AFTER_VERIFIED_COPY']:['SOURCE_LEFT_UNCHANGED'], operation:input.mode};
 }
-/** Public contract: never create a transfer by pretending that planning means execution. */
+/** Публічний контракт: планування перенесення ніколи не видається за фактичне виконання. */
 export function providerStatus(id: CloudAanbieder, connected: boolean, implementationReady: boolean) {
   return {id, status: !implementationReady?'not-implemented':connected?'connected':'needs-connection',
     ready: implementationReady&&connected};

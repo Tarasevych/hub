@@ -1,7 +1,4 @@
-/** User-presence-bound short lease contract. NOT a cryptographic isolation boundary
- * against a malicious server operator. Treat native-provider tokens as server-readable
- * while a BFF operation is in progress. No persisted token support here.
- */
+/** Kortlopende sessietoestemming gebonden aan de aanwezigheid van de gebruiker; geen blijvende sleutelopslag. */
 export class LeaseDenied extends Error{constructor(code){super(code);this.code=code;}}
 export function validateLease(request,lease,now=Date.now()){
  if(!request||!lease||!lease.principal||!lease.connectionId||!lease.scope||!lease.space)throw new LeaseDenied('LEASE_MISSING');

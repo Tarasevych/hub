@@ -1,4 +1,4 @@
-/** Provider SDK contracts. No provider is marked usable merely because it has a logo/config row. */
+/** Перевірений серверний контракт перехідника зовнішнього постачальника хмари. Сама наявність значка чи налаштування ніколи не означає готовності служби. */
 import type { CloudAanbieder, CloudBestandRef, CloudMogelijkhedenAntwoord, CloudRuimte } from './cloud-integratie-contract';
 export type CloudAanbiederContext = {ownerUserId:string; ruimte:CloudRuimte};
 export type CloudProviderAdapter = {
@@ -9,7 +9,7 @@ export class CloudAdapterNietBeschikbaar extends Error {
   readonly code:string;
   constructor(code:string){super(code);this.code=code;this.name='CloudAdapterNietBeschikbaar';}
 }
-/** Registry is server-side only. UI receives no token, original provider URL or trusted capability flag. */
+/** Реєстр працює лише на сервері: клієнт не отримує маркерів доступу, внутрішніх адрес постачальника чи недовірених ознак можливостей. */
 export class CloudProviderRegister {
   private readonly adapters=new Map<CloudAanbieder,CloudProviderAdapter>();
   register(adapter:CloudProviderAdapter) {
@@ -22,7 +22,7 @@ export class CloudProviderRegister {
     if(ref.ruimte!==ctx.ruimte)throw new CloudAdapterNietBeschikbaar('CLOUD_SPACE_MISMATCH');
     const adapter=this.adapters.get(ref.aanbieder);
     if(!adapter)throw new CloudAdapterNietBeschikbaar('CLOUD_PROVIDER_NOT_IMPLEMENTED');
-    // The adapter MUST independently resolve account grants and resource ACLs on every call.
+    // Перехідник самостійно перевіряє чинні дозволи облікового запису та права доступу до ресурсу під час кожного виклику.
     return adapter.inspectFile(ctx,ref);
   }
 }

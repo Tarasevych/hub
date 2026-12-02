@@ -1,6 +1,6 @@
-/** Backblaze B2 S3-compatible transport; server-side per-user application keys only.
- * This is an AWS SigV4 S3-compatible SUBSET, not generic public S3 endpoint support.
- * B2 does not support per-object ACL or IAM-role features of AWS.
+/** Backblaze B2 S3-compatibel vervoer; uitsluitend persoonlijke toepassingssleutels op de server.
+ * Dit is een AWS SigV4-compatibele deelverzameling, geen willekeurig openbaar S3-eindpunt.
+ * B2 ondersteunt geen toegangsregels per object of IAM-rollen van AWS.
  */
 import {createHash,createHmac} from 'node:crypto';
 import type {CloudTransport,CloudGrantContext,Fetcher,RemoteLocation,RemoteFile,RemoteUpload} from './cloud-overdracht-adapters';

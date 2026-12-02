@@ -1,6 +1,5 @@
-/** pCloud HTTP adapter; US/EU host returned by verified OAuth server flow.
- * Never trust a hostname from a browser form or an unchecked OAuth callback.
- * This is transport code, not a complete OAuth/onboarding integration.
+/** pCloud HTTP-vervoer; Amerikaanse of Europese host uit de gecontroleerde OAuth-serverstroom.
+ * Vertrouw nooit een hostnaam uit een browserformulier of een ongecontroleerde terugkoppeling.
  */
 import type {CloudTransport, CloudTokenResolver, Fetcher, RemoteLocation, RemoteFile, RemoteUpload} from './cloud-overdracht-adapters';
 import {CloudTransportError} from './cloud-overdracht-adapters';
@@ -42,7 +41,7 @@ export class PCloudTransport implements CloudTransport{
   const id=fileid(loc.fileId),result=await this.json(loc,'stat',{fileid:id}),m=result.metadata as Record<string,unknown>;
   if(!m||m.isfolder===true||String(m.fileid)!==id||!Number.isSafeInteger(m.size)||Number(m.size)<0||typeof m.name!=='string')
    throw new CloudTransportError('CLOUD_PCLOUD_METADATA_INVALID');
-  const rev=String(m.hash||''); // hash is not a conditional-delete revision; MOVE remains blocked.
+  const rev=String(m.hash||''); // De hash is geen voorwaardelijke verwijderingsversie; verplaatsen blijft uitgeschakeld.
   return {id,name:m.name,size:Number(m.size),mime:String(m.contenttype||'application/octet-stream'),revision:rev,isFolder:false,canRead:true,canWrite:false};
  }
  async download(loc:RemoteLocation,maxBytes:number){
@@ -50,7 +49,7 @@ export class PCloudTransport implements CloudTransport{
   const hosts=v.hosts,rawPath=v.path;
   if(!Array.isArray(hosts)||typeof hosts[0]!=='string'||typeof rawPath!=='string')throw new CloudTransportError('CLOUD_PCLOUD_LINK_INVALID');
   const host=hosts[0].toLowerCase();
-  // Explicit CDN allowlist; no access token forwarded to the CDN.
+  // Strikte lijst van toegestane inhoudsservers; stuur nooit het toegangsbewijs mee.
   if(!/^[a-z0-9-]{1,60}\.pcloud\.com$/.test(host)||host==='api.pcloud.com'||host==='eapi.pcloud.com')
     throw new CloudTransportError('CLOUD_PCLOUD_CDN_NOT_APPROVED',403);
   if(!rawPath.startsWith('/')||rawPath.startsWith('//')||/[\r\n\0\\]/.test(rawPath))throw new CloudTransportError('CLOUD_PCLOUD_LINK_INVALID');

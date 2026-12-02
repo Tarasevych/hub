@@ -1,6 +1,5 @@
-/** M3 read-only version history adapters. Never restores/modifies versions.
- * Provider histories differ, so responses explicitly state whether they may be incomplete.
- * No new public route, no OAuth refresh side effects, no linked previews without permission.
+/** M3: alleen-lezen adapters voor versiegeschiedenis; wijzigt of herstelt nooit zelf versies.
+ * Versieoverzichten verschillen per aanbieder en vermelden daarom eerlijk of ze onvolledig kunnen zijn.
  */
 import type {CloudGrantContext,CloudTokenResolver,Fetcher,RemoteLocation} from './cloud-overdracht-adapters';
 import {CloudTransportError} from './cloud-overdracht-adapters';

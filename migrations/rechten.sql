@@ -314,6 +314,34 @@ BEGIN
         app.github_mail_koppelingen
       TO mijnruimte_app;
     END IF;
+    -- 0349 (CLOUD-002): 16 таблиць розумного простору Хмари під примусовим FORCE RLS за (user_id, ruimte).
+    IF to_regclass('app.cloud_bestanden_meta') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.cloud_categorieen,
+        app.cloud_zaken,
+        app.cloud_bestanden_meta,
+        app.cloud_versies,
+        app.cloud_herkenning,
+        app.cloud_zaak_koppelingen,
+        app.cloud_zaak_termijnen,
+        app.cloud_zaak_betalingen,
+        app.cloud_zaak_leden,
+        app.cloud_inkomend,
+        app.cloud_opmerkingen,
+        app.cloud_slimme_automatiseringen,
+        app.cloud_automatisering_runs,
+        app.cloud_sftp_koppelingen,
+        app.cloud_gebeurtenissen,
+        app.cloud_ruimte_instellingen
+      TO mijnruimte_app;
+      GRANT USAGE, SELECT ON SEQUENCE
+        app.cloud_automatisering_runs_id_seq,
+        app.cloud_gebeurtenissen_id_seq
+      TO mijnruimte_app;
+    END IF;
+    IF to_regprocedure('app.cloud_spiegel_item_uit_records()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.cloud_spiegel_item_uit_records() TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -395,6 +423,33 @@ BEGIN
         app.github_agenda_koppelingen,
         app.github_mail_koppelingen
       TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.cloud_bestanden_meta') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.cloud_categorieen,
+        app.cloud_zaken,
+        app.cloud_bestanden_meta,
+        app.cloud_versies,
+        app.cloud_herkenning,
+        app.cloud_zaak_koppelingen,
+        app.cloud_zaak_termijnen,
+        app.cloud_zaak_betalingen,
+        app.cloud_zaak_leden,
+        app.cloud_inkomend,
+        app.cloud_opmerkingen,
+        app.cloud_slimme_automatiseringen,
+        app.cloud_automatisering_runs,
+        app.cloud_sftp_koppelingen,
+        app.cloud_gebeurtenissen,
+        app.cloud_ruimte_instellingen
+      TO mijnruimte_system;
+      GRANT USAGE, SELECT ON SEQUENCE
+        app.cloud_automatisering_runs_id_seq,
+        app.cloud_gebeurtenissen_id_seq
+      TO mijnruimte_system;
+    END IF;
+    IF to_regprocedure('app.cloud_spiegel_item_uit_records()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.cloud_spiegel_item_uit_records() TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

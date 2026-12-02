@@ -495,6 +495,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу для себе під час перевірки інтегрованого робочого простору GitHub на сторінці запитів на злиття та суміжних розділах, а після перевірки відкрийте для всіх користувачів простору.', 'Zet eerst voor uzelf aan om de geïntegreerde GitHub-werkruimte op samenvoegingen en verwante onderdelen te toetsen en stel daarna open voor alle gebruikers.'],
     gevolg: ['Вимкнення зупиняє автоматичне фонове збагачення міжслужбових мостів без видалення збережених підключень, облікових записів, зв’язків календаря чи пошти; базова робота з GitHub залишається незмінною.', 'Uitschakelen stopt de automatische achtergrondverrijking van de dienstbruggen zonder bewaarde koppelingen, accounts, agenda- of postverwijzingen te wissen; de basiswerking van GitHub blijft behouden.'],
   },
+  'cloud-slimme-ruimte-v1': {
+    naam: ['Розумний цифровий простір Хмари: фонове авторозпізнавання та правила сортування', 'Slimme Cloud-werkruimte: automatische achtergrondherkenning en sorteerregels'],
+    wat: ['Вмикає проактивне фонове розпізнавання реквізитів, категорій і важливості нових документів під час завантаження у Хмару та автоматичне виконання підтверджених користувачем правил організації.', 'Activeert automatische achtergrondherkenning van documentgegevens, categorieën en belangrijkheid bij nieuwe uploads in Cloud en het automatisch uitvoeren van door de gebruiker bevestigde regels.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити автоматичні пропозиції сортування нових надходжень і роботу правил, а потім відкрийте для схвалених користувачів простору.', 'Zet eerst voor uzelf aan om automatische sorteervoorstellen voor nieuwe stukken en de werking van regels te toetsen en stel daarna open voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення зупиняє лише фоновий автозапуск розпізнавання та правил для нових завантажень без видалення файлів, Справ, категорій, версій чи історії; усі розділи та ручні дії Хмари працюють і далі.', 'Uitschakelen stopt alleen het automatisch op de achtergrond starten van herkenning en regels zonder bestanden, Zaken, categorieën, versies of geschiedenis te wissen; alle onderdelen blijven werken.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {

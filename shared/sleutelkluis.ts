@@ -39,6 +39,7 @@ export const omslagAad = (userId: string, ruimte: string, soort: string, houder:
 
 export type KluisStand = 'uit' | 'gesloten' | 'open';
 export const SLEUTEL_GESLOTEN_CODE = 'SLEUTELKLUIS_GESLOTEN';
+export const CLOUD_OPSLAG_KLUIS_TABEL = 'cloud_items_v1 / app.storage';
 
 // ------------------------------------------------------------------------------------------------ herstelcode
 /** 20 tekens uit een alfabet zonder O/0/I/1 (32 tekens → 100 bits). Getoond als 5 groepen van 4. */
@@ -80,6 +81,13 @@ export const SLEUTELKLUIS_REGISTER: readonly RegisterRegel[] = Object.freeze([
   { tabel: 'app.integratie_adapter_koppeling', veld: 'geheim (пароль застосунку WebDAV, таємний ключ S3 або пароль вузла MQTT / app-wachtwoord WebDAV, S3-geheim of MQTT-wachtwoord, 0324)', klasse: 'geheim', stand: 'dek', module: 'backend/integraties-koppelingen.ts' },
   { tabel: 'app.eigen_domein_dns_koppeling', veld: 'geheim_envelop (ключі постачальників DNS власних доменів / sleutels van DNS-aanbieders voor eigen domeinen, 0345)', klasse: 'geheim', stand: 'dek', module: 'backend/eigen-domeinen-sleutelkluis.ts' },
   { tabel: 'app.eigen_domein_mail_profiel', veld: 'mail_api_geheim_envelop, dkim_prive_envelop (ключ поштового постачальника та закриті ключі DKIM власного домену / sleutel van e-mailaanbieder en private DKIM-sleutels, 0346)', klasse: 'geheim', stand: 'dek', module: 'backend/eigen-domeinen-sleutelkluis.ts' },
+  { tabel: 'cloud_items_v1 / app.storage', veld: 'bestandsinhoud en versies (поблокове потокове шифрування MRCF1 під FDEK/DEK / MRCF1-blokversleuteling onder FDEK/DEK, 0349)', klasse: 'persoonlijk', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts, backend/cloud-vnext-bestanden.ts, backend/cloud-platform.ts' },
+  { tabel: 'app.cloud_bestanden_meta', veld: 'fdek_omslag, verzegeld_kern (обгортка ключа файла FDEK та чутливе ядро реквізитів / FDEK-omslag en verzegelde kernmetadata, 0349)', klasse: 'persoonlijk', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts' },
+  { tabel: 'app.cloud_versies', veld: 'fdek_omslag, verzegeld_concept (обгортки ключів версій та зашифровані чернетки автозбереження / versie-omslagen en versleutelde concepten, 0349)', klasse: 'persoonlijk', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts' },
+  { tabel: 'app.cloud_herkenning', veld: 'verzegeld_velden (витягнуті чутливі реквізити документа / herkende gevoelige documentvelden, 0349)', klasse: 'persoonlijk', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts' },
+  { tabel: 'app.cloud_zaken', veld: 'verzegeld_inhoud (приватний опис, нотатки та підсумки справи / versleutelde zaaksamenvatting en notities, 0349)', klasse: 'persoonlijk', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts' },
+  { tabel: 'app.cloud_opmerkingen', veld: 'verzegeld_tekst (приватні коментарі до файлів, версій та справ / versleutelde opmerkingen bij bestanden en zaken, 0349)', klasse: 'persoonlijk', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts' },
+  { tabel: 'app.cloud_sftp_koppelingen', veld: 'geheim_envelop (облікові дані SFTP/NAS та персональні ключі зовнішніх служб / SFTP/NAS-inloggegevens en persoonlijke dienstsleutels, 0349)', klasse: 'geheim', stand: 'dek', module: 'backend/cloud-opslag-versleuteling.ts' },
   // --- nog niet: met reden ---
   { tabel: 'mail_oauth_tokens_v2', veld: 'token (Microsoft 365)', klasse: 'geheim', stand: 'nog-niet', module: 'backend/index.ts (Microsoft-tak)',
     reden: { uk: 'Гілка Microsoft у backend/index.ts — спільний файл; переносимо в окремому випуску після зняття блокування.', nl: 'De Microsoft-tak zit in backend/index.ts (gedeeld bestand); volgt in een eigen uitrol.' } },
@@ -95,8 +103,6 @@ export const SLEUTELKLUIS_REGISTER: readonly RegisterRegel[] = Object.freeze([
     reden: { uk: 'Проєкція Drive фільтрується в SQL за назвою; зашифровані назви = сліпий список. Окремий випуск разом із поштою.', nl: 'De Drive-projectie wordt in SQL op naam gefilterd; versleutelde namen = blinde lijst. Eigen uitrol, samen met post.' } },
   { tabel: 'google_suite_calendar_events_v1 / app.agenda_externe_gebeurtenis', veld: 'summary/description/location', klasse: 'persoonlijk', stand: 'nog-niet', module: 'backend/google-suite-agenda-sync.ts, backend/agenda-*.ts',
     reden: { uk: 'Події запитуються за часовим вікном у SQL і показуються у блоках хабу; план — шифрувати лише текстові поля після індексу.', nl: 'Afspraken worden in SQL op tijdvenster bevraagd; plan: alleen tekstvelden versleutelen zodra er een index is.' } },
-  { tabel: 'cloud_items_v1 / app.storage', veld: 'bestandsinhoud en namen', klasse: 'persoonlijk', stand: 'nog-niet', module: 'backend/cloud-platform.ts',
-    reden: { uk: 'Вміст файлів у сховищі — великі обʼєкти; потрібне потокове шифрування при завантаженні/віддачі. Окремий випуск.', nl: 'Bestandsinhoud zijn grote objecten; vraagt streaming-versleuteling bij upload/download. Eigen uitrol.' } },
   { tabel: 'app.mcp_console_items', veld: 'taken en notities', klasse: 'persoonlijk', stand: 'nog-niet', module: 'backend/mcp-console.ts',
     reden: { uk: 'Дошка читається агентами через MCP; потрібен грант-шлях (готовий у цьому випуску) + перенесення читання. Наступний випуск.', nl: 'Het bord wordt door agents via MCP gelezen; de grant-weg bestaat nu, het lezen verhuist in de volgende uitrol.' } },
   { tabel: 'owner_ui_preferences_v1 / app.ui_weergave / mail_view_preferences_v1', veld: 'weergave-instellingen', klasse: 'voorkeur', stand: 'nog-niet', module: 'backend/weergave.ts, backend/mail-weergave-voorkeuren.ts',

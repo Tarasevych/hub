@@ -1,6 +1,5 @@
-/** Cloud M8: provider-native directory browsing behind a single account-scoped contract.
- * STAGING ONLY. Never accepts an arbitrary URL, bearer token or provider-origin from a client.
- * The adapter is not evidence of live readiness; deployment requires separate provider E2E.
+/** Cloud M8: mappenoverzicht bij externe aanbieders achter één aan het account gebonden contract.
+ * Aanvaardt nooit willekeurige adressen, toegangsbewijzen of herkomstdomeinen vanuit de browser.
  */
 import type {CloudGrantContext,CloudTokenResolver,Fetcher} from './cloud-overdracht-adapters';
 import {CloudTransportError,isDropboxPad} from './cloud-overdracht-adapters';

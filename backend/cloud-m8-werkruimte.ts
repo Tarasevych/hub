@@ -1,6 +1,5 @@
-/** Cloud M8: server-only multi-account navigation coordinator.
- * Resolved identity, space and account are ALWAYS recomputed server-side. No tokens
- * or upstream URLs reach the browser. Do NOT expose without M6 proof gate + live E2E.
+/** Cloud M8: navigatiecoördinator voor meerdere gekoppelde accounts uitsluitend op de server.
+ * Identiteit, ruimte en account worden altijd op de server bepaald; toegangsbewijzen of externe adressen verlaten de server nooit.
  */
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
 import {CloudTransportError} from './cloud-overdracht-adapters';
@@ -17,8 +16,7 @@ export type PublicDirectoryPage={account:{id:string;provider:CloudAanbieder;labe
 const valid=(x:string,max=1000)=>typeof x==='string'&&x.length>0&&x.length<=max&&!/[\r\n\0]/.test(x);
 function deny(code:string,status=403):never{throw new CloudTransportError(code,status);}
 function sameContext(principal:Viewer,account:DirectoryAccount){return account.owner===principal.owner&&account.space===principal.space&&account.status==='connected';}
-/** Authenticated-encrypted continuation, not merely base64 + MAC: provider cursors
- * may contain sensitive paths or state, so browser cannot inspect them. */
+/** Versleutelde voortzettingswijzer (AES-256-GCM met AAD): aanbiederswijzers kunnen paden bevatten en blijven onleesbaar voor de browser. */
 export class CloudOpaqueCursors{
  constructor(private readonly secret:Uint8Array,private readonly now:()=>number=Date.now){if(secret.byteLength!==32)deny('CLOUD_M8_CURSOR_KEY_INVALID',503);}
  private binding(context:Viewer,account:DirectoryAccount,folder:string){return Buffer.from(JSON.stringify([1,context.owner,context.space,account.provider,account.id,folder]));}
@@ -52,7 +50,7 @@ export class CloudMultiAccountWorkspace{
    this.listings.set(name,adapter);
   }
  }
- /** Reusable authorization for directory and byte-preview. This is not a token broker. */
+ /** Herbruikbare rechtencontrole voor mappenoverzicht en voorvertoning (géén sleuteluitgifte). */
  async authorizedAccount(principal:Viewer,accountId:string):Promise<DirectoryAccount>{
   if(!valid(principal?.owner,200)||!['prive','technisch'].includes(principal.space)||!valid(accountId,200))deny('CLOUD_M8_CONTEXT_INVALID',403);
   const account=await this.accounts.find(principal,accountId);
@@ -72,8 +70,7 @@ export class CloudMultiAccountWorkspace{
   return{account:{id:account.id,provider:account.provider,label:account.label},folderId:request.folderId,items:result.items,
    nextCursor:result.nextCursor?this.cursors.seal(principal,account,request.folderId,result.nextCursor):null};
  }
- /** Separate failures and per-account isolation: one unauthorized account does not leak results
-  * or block others. No global active account and no shared client cursor between tabs. */
+ /** Afzonderlijke foutafhandeling en scheiding per account: één geweigerd account lekt of blokkeert geen andere. */
  async across(principal:Viewer,requests:ClientDirectoryRequest[]){
   if(!Array.isArray(requests)||requests.length>8||requests.some(x=>!valid(x?.accountId,200)))deny('CLOUD_M8_BATCH_INVALID',400);
   if(new Set(requests.map(x=>x.accountId+'\0'+x.folderId)).size!==requests.length)deny('CLOUD_M8_DUPLICATE_BATCH',400);

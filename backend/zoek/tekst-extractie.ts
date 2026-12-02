@@ -62,7 +62,7 @@ export function instellingen() {
     ocrParallel: getal('ZOEK_OCR_PARALLEL', 1, 1),
     ocr: {
       engine: (['auto', 'tesseract-cli', 'tesseract-js', 'platform-ai', 'uit'].includes(String(process.env.ZOEK_OCR_ENGINE || 'auto')) ? String(process.env.ZOEK_OCR_ENGINE || 'auto') : 'auto') as OcrInstellingen['engine'],
-      talen: String(process.env.ZOEK_OCR_TALEN || 'ukr+nld+eng+rus').split(/[+,\s]+/).map((t) => t.trim().toLowerCase()).filter((t) => /^[a-z_]{3,12}$/.test(t)),
+      talen: String(process.env.ZOEK_OCR_TALEN || 'ukr+nld').split(/[+,\s]+/).map((t) => t.trim().toLowerCase()).filter((t) => /^[a-z_]{3,12}$/.test(t)),
       talenMap: String(process.env.ZOEK_OCR_TALEN_MAP || '/srv/mijn-ruimte/ocr/tessdata'),
       tesseractPad: String(process.env.ZOEK_OCR_TESSERACT_PAD || ''),
       pdftoppmPad: String(process.env.ZOEK_OCR_PDFTOPPM_PAD || ''),

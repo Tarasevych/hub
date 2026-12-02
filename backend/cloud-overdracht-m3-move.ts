@@ -1,7 +1,5 @@
-/** M3 safe MOVE building blocks: copy evidence is durable before any delete.
- * Strictly DEV ONLY; never invoked by a public endpoint or the M2 copy executor.
- * Deletion is refused without an immutable proof of read-back verification and a
- * mandatory exact source revision. An ambiguous response always enters review.
+/** M3-bouwstenen voor veilig verplaatsen: het kopiebewijs staat duurzaam vast vóór elke verwijdering.
+ * Verwijderen wordt geweigerd zonder onveranderlijk terugleesbewijs en exacte bronrevisie; twijfel gaat naar handmatige beoordeling.
  */
 import type { CloudGrantContext, CloudTokenResolver, Fetcher, RemoteLocation, CloudTransport } from './cloud-overdracht-adapters';
 import {CloudTransportError,sha256} from './cloud-overdracht-adapters';
@@ -14,9 +12,9 @@ export type MoveProof = {
 };
 export type MoveReviewResult = {state:'moved'|'review'|'blocked';reason:string};
 export type MoveProofStore = {
- /** Must commit proof in durable storage BEFORE delete. Enforces single owner+space, status and lease. */
+ /** Legt het kopiebewijs duurzaam vast VÓÓR verwijdering; dwingt één eigenaar, ruimte, status en vergrendeling af. */
  persistVerifiedCopy(proof:MoveProof):Promise<void>;
- /** State transition must CAS by jobId+owner+space+lease to prevent concurrent deletes. */
+ /** Toestandsovergang met vergelijk-en-wissel op taak, eigenaar, ruimte en vergrendeling tegen gelijktijdig wissen. */
  claimDelete(jobId:string,owner:string,space:'prive'|'technisch'):Promise<{proof:MoveProof;lease:string}|null>;
  finishDelete(jobId:string,lease:string,result:MoveReviewResult):Promise<void>;
 };
@@ -74,7 +72,7 @@ export class BoxConditionalDeleter implements ConditionalDeleter{
   checkDelete(res);
  }
 }
-/** M3 separates copy verification and source deletion as two independently durable operations. */
+/** M3 scheidt controle van de kopie en verwijdering van de bron als twee afzonderlijk duurzame stappen. */
 export class SafeMoveFinalizer{
  private readonly sources=new Map<string,CloudTransport>(); private readonly deleters=new Map<string,ConditionalDeleter>();
  constructor(private readonly store:MoveProofStore,sources:CloudTransport[],deleters:ConditionalDeleter[]){
@@ -82,8 +80,7 @@ export class SafeMoveFinalizer{
   for(const d of deleters)this.deleters.set(d.provider,d);
  }
  async recordVerifiedCopy(proof:MoveProof){
-  // Network calls are made by a separate M2 copy worker. This method is used only
-  // after the worker has already independently read back and hashed the target.
+  // Alleen aangeroepen nadat de M2-kopieerwerker het doel al zelfstandig heeft teruggelezen en gecontroleerd.
   if(!proof.explicitlyConfirmed||!nonempty(proof.source.revision)||!nonempty(proof.target.fileId)||
    proof.source.size<1||proof.source.size!==proof.target.size||
    !/^[0-9a-f]{64}$/.test(proof.checksumSHA256))throw new CloudTransportError('CLOUD_M3_INVALID_COPY_PROOF',409);
@@ -107,7 +104,7 @@ export class SafeMoveFinalizer{
    const bytes=await dst.download(t,32*1024*1024);
    if(bytes.length!==proof.target.size||sha256(bytes)!==proof.checksumSHA256)
     throw new CloudTransportError('CLOUD_M3_TARGET_VERIFICATION_FAILED',409);
-   // Reread source version immediately before deletion and supply provider precondition.
+   // Lees de bronrevisie vlak vóór verwijdering opnieuw en geef de revisievoorwaarde mee aan de aanbieder.
    const finalSrc=await src.stat(s);
    if(finalSrc.revision!==proof.source.revision)throw new CloudTransportError('CLOUD_M3_SOURCE_CHANGED_BEFORE_DELETE',409);
    await del.deleteIfUnchanged(s,proof.source.revision);

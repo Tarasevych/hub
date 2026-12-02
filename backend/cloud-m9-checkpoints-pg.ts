@@ -1,6 +1,5 @@
-/** STAGING ONLY: PostgreSQL CAS checkpoint and AES-GCM sealing of upload capabilities.
- * A server operator controlling the process can still access these native provider
- * capabilities. This is server-at-rest protection, NOT a zero-knowledge guarantee.
+/** M9: PostgreSQL-controlepunt en AES-GCM-verzegeling van hervatbare uploadrechten.
+ * Dit beschermt opgeslagen rijen in rust op de server (géén eind-tot-eind-versleuteling tegen de serverbeheerder).
  */
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
 import {getPool} from '../server/platform/pg';

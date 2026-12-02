@@ -1,6 +1,5 @@
-/** Durable M6 governance. Policies are server-global, never per-browser.
- * One serializable SQL transaction updates the policy and inserts an append-only audit row.
- * No route to edit attestations exists. Default policy is deny/deny.
+/** Duurzaam M6-beleidsbeheer op serverniveau (nooit per browser).
+ * Één SQL-transactie werkt het beleid bij én schrijft een onveranderlijke logboekregel; standaardbeleid is weigeren.
  */
 import {getPool} from '../server/platform/pg';
 import {createHmac,timingSafeEqual} from 'node:crypto';
@@ -28,7 +27,7 @@ export class PostgresCloudProviderPolicies implements ProviderPolicyStore{
     changed=res.rows[0];
    }
    if(!changed){await client.query('ROLLBACK');return false;}
-   // Audit insert is REQUIRED: failure rolls back policy change.
+   // Logboekregel is VERPLICHT: bij een fout draait de beleidswijziging terug.
    await client.query(`INSERT INTO ${audit}(provider,revision,actor_id,reason,before_policy,after_policy) VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb)`,[next.provider,next.revision,next.updatedBy,reason,JSON.stringify(previous??{}),JSON.stringify(next)]);
    await client.query('COMMIT');return true;
   }catch(e){await client.query('ROLLBACK').catch(()=>undefined);throw e;}
@@ -46,7 +45,7 @@ export const minimumLiveChecks=(provider:WaveOneProvider):readonly string[]=>{
  if(c.nativeCapabilities.includes('versions'))required.push('versions');
  return required;
 };
-/** Canonical CI payload, not user-controlled. Signature generated outside app by isolated CI secret. */
+/** Canonieke bouwlading buiten bereik van de gebruiker; handtekening met afzonderlijk geheim. */
 export function attestationPayload(a:Omit<ProviderAttestation,'signature'>):string{
  return ['cloud-governance-m6',a.provider,a.build_sha,a.run_id,[...a.checks].sort().join(','),
   new Date(a.checked_at).toISOString(),new Date(a.expires_at).toISOString(),a.evidence_digest].join('|');
@@ -63,7 +62,7 @@ export function verifyProviderAttestation(a:ProviderAttestation,secretHex:string
  const actual=Buffer.from(a.signature,'hex');
  return actual.length===expected.length&&timingSafeEqual(actual,expected);
 }
-/** Fails closed without a CI-only secret and exact build SHA. No browser-supplied proof. */
+/** Weigert gesloten zonder geldig geheim en exacte bouw-SHA; geen bewijs vanuit de browser. */
 export const postgresCiVerifier:ProviderReleaseVerifier=async(provider)=>{
  const secret=process.env.CLOUD_M6_CI_ATTESTATION_HMAC_KEY||'';
  const build=process.env.CLOUD_M6_EXPECTED_BUILD_SHA||'';

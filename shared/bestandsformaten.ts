@@ -14,12 +14,16 @@ export const BESTANDSFORMATEN: readonly Regel[] = Object.freeze([
   R('pptx', 'PPT', 'presentatie', ['ppt', 'pptx', 'odp'], ['application/vnd.openxmlformats-officedocument.presentationml.presentation'], 'Презентація', 'Presentatie'),
   R('zip', 'ZIP', 'archief', ['zip', 'gz', '7z', 'rar', 'tar'], ['application/zip'], 'Архів', 'Archief'),
   R('png', 'IMG', 'beeld', ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif'], ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], 'Зображення', 'Afbeelding'),
-  R('mp3', 'AUD', 'audio', ['mp3', 'wav', 'ogg', 'm4a'], ['audio/mpeg', 'audio/wav'], 'Аудіо', 'Audio'),
-  R('mp4', 'VID', 'video', ['mp4', 'webm', 'mov'], ['video/mp4', 'video/webm'], 'Відео', 'Video'),
+  R('mp3', 'AUD', 'audio', ['mp3', 'wav', 'ogg', 'm4a'], ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/x-m4a'], 'Аудіо', 'Audio'),
+  R('mp4', 'VID', 'video', ['mp4', 'webm', 'mov'], ['video/mp4', 'video/webm', 'video/quicktime'], 'Відео', 'Video'),
   R('txt', 'TXT', 'tekst', ['txt', 'md', 'json', 'js', 'ts', 'css', 'html'], ['text/plain', 'application/json'], 'Текст', 'Tekst'),
   R('ics', 'ICS', 'agenda', ['ics'], ['text/calendar'], 'Календар', 'Agenda'),
   R('vcf', 'VCF', 'contact', ['vcf'], ['text/vcard'], 'Контакт', 'Contact'),
   R('eml', 'EML', 'mail', ['eml'], ['message/rfc822'], 'Лист', 'Bericht'),
+  R('ebook', 'EPUB', 'document', ['epub'], ['application/epub+zip'], 'Електронна книга', 'E-boek'),
+  R('cad', 'CAD', 'beeld', ['stl', 'obj', 'gltf', 'glb', 'dxf', 'step', 'stp', 'iges', 'igs'], ['model/stl', 'model/obj', 'model/gltf+json', 'model/gltf-binary', 'image/vnd.dxf', 'application/step', 'model/iges'], 'Креслення та модель', 'Tekening en model'),
+  R('raw', 'RAW', 'beeld', ['dng', 'cr2', 'cr3', 'nef', 'arw', 'orf', 'rw2'], ['image/x-adobe-dng', 'image/x-canon-cr2', 'image/x-canon-cr3', 'image/x-nikon-nef', 'image/x-sony-arw', 'image/x-olympus-orf', 'image/x-panasonic-rw2'], 'Фотонегатив RAW', 'RAW-camerabestand'),
+  R('svg', 'SVG', 'beeld', ['svg'], ['image/svg+xml'], 'Векторне зображення', 'Vectorafbeelding'),
 ]);
 
 const opExt = new Map<string, Regel>();

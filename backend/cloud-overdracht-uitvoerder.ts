@@ -1,5 +1,5 @@
-/** M2 real bounded COPY executor. Never claim a move is safe without conditional provider deletion.
- * Persistence/leases are delegated to Postgres store. No release routes activate this yet.
+/** M2: begrensde kopie-uitvoerder. Verplaatsen wordt nooit als veilig gemeld zonder voorwaardelijke verwijdering bij de aanbieder.
+ * Duurzame opslag en vergrendelingen lopen via PostgreSQL.
  */
 import {randomUUID,createHash} from 'node:crypto';
 import type {CloudAanbieder,CloudRuimte} from '../shared/cloud-integratie-contract';
@@ -67,10 +67,10 @@ export class CloudTransferExecutor {
    return {status:'done' as const,result:outcome};
   }catch(e){
    const error=e instanceof CloudTransportError?e.code:'CLOUD_TRANSFER_UNEXPECTED_FAILURE';
-   // An ambiguous provider response can mean a remote copy exists. Never blindly retry/overwrite it.
+   // Een onduidelijk antwoord van de aanbieder kan betekenen dat er al een kopie bestaat: nooit blind overschrijven.
    await this.jobs.finish(id,job.lease,'review',{error});return{status:'review' as const,error};
   }
  }
 }
-/** Deterministic manifest fingerprint, excludes credentials and timestamps. */
+/** Deterministische vingerafdruk van de opdracht zonder geheime sleutels of tijdstippen. */
 export const transferFingerprint=(x:TransferInput)=>createHash('sha256').update(JSON.stringify(x)).digest('hex');

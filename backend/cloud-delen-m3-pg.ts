@@ -1,4 +1,4 @@
-/** M3 owner/space-scoped provider share receipt ledger, not connected to live routes. */
+/** M3: прив'язаний до власника і простору журнал квитанцій спільного доступу постачальника. / M3: aan eigenaar en ruimte gebonden bewijsregister voor gedeelde aanbiedersrechten. */
 import{getPool}from'../server/platform/pg';
 import{CloudTransportError}from'./cloud-overdracht-adapters';
 import type{ShareRepository,ShareRecord}from'./cloud-delen-m3';

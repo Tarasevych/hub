@@ -8,9 +8,9 @@
 // Herkenning: eerst de bytes (magic), dan de extensie, dan pas het opgegeven MIME-type (dat liegt het vaakst).
 
 export type FormaatId =
-  | 'txt' | 'md' | 'csv' | 'json' | 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'odt' | 'ods' | 'odp' | 'html' | 'eml'
+  | 'txt' | 'md' | 'csv' | 'json' | 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'odt' | 'ods' | 'odp' | 'epub' | 'html' | 'eml'
   | 'afbeelding' | 'zip' | 'tar' | 'gzip' | 'onbekend';
-export type FormaatMethode = 'tekst' | 'pdfjs' | 'office' | 'html' | 'eml' | 'ocr' | 'archief' | 'geen';
+export type FormaatMethode = 'tekst' | 'pdfjs' | 'office' | 'epub' | 'html' | 'eml' | 'ocr' | 'archief' | 'geen';
 export type Tweetalig = { uk: string; nl: string };
 export type FormaatInfo = {
   id: FormaatId;
@@ -45,6 +45,7 @@ export const FORMATEN: FormaatInfo[] = [
   { id: 'odt', naam: { uk: 'OpenDocument текст', nl: 'OpenDocument-tekst' }, extensies: ['odt'], mimes: ['application/vnd.oasis.opendocument.text'], methode: 'office', ocr: false, maxBytes: STANDAARD_MAX_BYTES },
   { id: 'ods', naam: { uk: 'OpenDocument таблиця', nl: 'OpenDocument-werkblad' }, extensies: ['ods'], mimes: ['application/vnd.oasis.opendocument.spreadsheet'], methode: 'office', ocr: false, maxBytes: STANDAARD_MAX_BYTES },
   { id: 'odp', naam: { uk: 'OpenDocument презентація', nl: 'OpenDocument-presentatie' }, extensies: ['odp'], mimes: ['application/vnd.oasis.opendocument.presentation'], methode: 'office', ocr: false, maxBytes: STANDAARD_MAX_BYTES },
+  { id: 'epub', naam: { uk: 'Електронна книга (EPUB)', nl: 'E-boek (EPUB)' }, extensies: ['epub'], mimes: ['application/epub+zip'], methode: 'epub', ocr: false, maxBytes: STANDAARD_MAX_BYTES, opmerking: { uk: 'Розділи XHTML у порядку читання', nl: 'XHTML-hoofdstukken in leesvolgorde' } },
   { id: 'html', naam: { uk: 'HTML', nl: 'HTML' }, extensies: ['html', 'htm', 'xhtml'], mimes: ['text/html', 'application/xhtml+xml'], methode: 'html', ocr: false, maxBytes: STANDAARD_MAX_BYTES, opmerking: { uk: 'Без тегів, скриптів і стилів', nl: 'Zonder tags, scripts en stijlen' } },
   { id: 'eml', naam: { uk: 'Лист (EML)', nl: 'E-mail (EML)' }, extensies: ['eml', 'mht', 'mhtml'], mimes: ['message/rfc822', 'multipart/related'], methode: 'eml', ocr: false, maxBytes: STANDAARD_MAX_BYTES, opmerking: { uk: 'Заголовки, тіло і вкладення', nl: 'Koppen, tekst en bijlagen' } },
   { id: 'afbeelding', naam: { uk: 'Зображення', nl: 'Afbeelding' }, extensies: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff'], mimes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp', 'image/tiff'], methode: 'ocr', ocr: true, maxBytes: STANDAARD_OCR_MAX_BYTES, opmerking: { uk: 'Лише через OCR', nl: 'Alleen via OCR' } },
@@ -58,11 +59,24 @@ export const NIET_ONDERSTEUND: Array<{ extensies: string[]; reden: Tweetalig }> 
   { extensies: ['rar', '7z', 'cab', 'arj', 'xz', 'bz2', 'zst'], reden: { uk: 'Формат архіву не підтримується (лише zip/tar/gz)', nl: 'Archiefformaat niet ondersteund (alleen zip/tar/gz)' } },
   { extensies: ['doc', 'xls', 'ppt', 'rtf'], reden: { uk: 'Старий бінарний формат Office не підтримується', nl: 'Oud binair Office-formaat niet ondersteund' } },
   { extensies: ['exe', 'dll', 'msi', 'apk', 'jar', 'bin', 'iso', 'dmg'], reden: { uk: 'Виконувані файли ніколи не читаються', nl: 'Uitvoerbare bestanden worden nooit gelezen' } },
-  { extensies: ['mp3', 'mp4', 'mov', 'avi', 'wav', 'ogg', 'mkv'], reden: { uk: 'Аудіо/відео не індексуються', nl: 'Audio/video wordt niet geïndexeerd' } },
+  { extensies: ['mp3', 'm4a', 'mp4', 'webm', 'mov', 'avi', 'wav', 'ogg', 'flac', 'aac', 'opus', 'mkv'], reden: { uk: 'Аудіо/відео не індексуються', nl: 'Audio/video wordt niet geïndexeerd' } },
+  { extensies: ['dng', 'cr2', 'cr3', 'nef', 'arw', 'orf', 'rw2'], reden: { uk: 'Цифрові фотонегативи RAW індексуються за метаданими без OCR', nl: 'RAW-camerabestanden worden op metadata geïndexeerd zonder OCR' } },
+  { extensies: ['stl', 'obj', 'gltf', 'glb', 'dxf', 'step', 'stp', 'iges', 'igs'], reden: { uk: 'Креслення та 3D-моделі індексуються за назвою без текстового витягу', nl: 'CAD- en 3D-modellen worden op naam geïndexeerd zonder tekstextractie' } },
 ];
 
 const extensieVan = (naam?: string) => ((String(naam || '').toLowerCase().match(/\.([a-z0-9]{1,8})$/) || [])[1] || '');
 const mimeVan = (mime?: string) => String(mime || '').toLowerCase().split(';')[0].trim();
+const RAW_EXT = new Set(['dng', 'cr2', 'cr3', 'nef', 'arw', 'orf', 'rw2']);
+
+/** Heeft een ZIP-kop op positie 30..58 de OCF-markering `mimetypeapplication/epub+zip`? */
+function heeftEpubOcfKop(kop?: Uint8Array): boolean {
+  if (!kop || kop.length < 58) return false;
+  const verwacht = 'mimetypeapplication/epub+zip';
+  for (let i = 0; i < verwacht.length; i += 1) {
+    if (kop[30 + i] !== verwacht.charCodeAt(i)) return false;
+  }
+  return true;
+}
 
 /** Formaat op grond van de eerste bytes (betrouwbaarst). '' = geen uitsluitsel. */
 export function formaatUitBytes(kop?: Uint8Array): FormaatId | '' {
@@ -77,31 +91,33 @@ export function formaatUitBytes(kop?: Uint8Array): FormaatId | '' {
   if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 0x2a)) return 'afbeelding'; // TIFF
   if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'afbeelding'; // WEBP
   if (b.length >= 262 && b[257] === 0x75 && b[258] === 0x73 && b[259] === 0x74 && b[260] === 0x61 && b[261] === 0x72) return 'tar'; // ustar
-  if (b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5 || b[2] === 7)) return 'zip';        // zip (ook Office/ODF: verfijnd op naam/mime)
+  if (b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5 || b[2] === 7)) return 'zip';        // zip (ook Office/ODF/EPUB: verfijnd op naam/mime/OCF)
   return '';
 }
 
 /**
- * Bepaalt het formaat: bytes > extensie > MIME. Een zip-signatuur met een Office/ODF-extensie of -MIME wordt docx/xlsx/…;
- * een onbekende zip blijft 'zip'. Office-extensie zonder zip-signatuur (bv. oud .doc) → 'onbekend'.
+ * Bepaalt het formaat: bytes > extensie > MIME. Een zip-signatuur met een Office/ODF/EPUB-extensie, -MIME of OCF-kop wordt docx/xlsx/epub/…;
+ * een onbekende zip blijft 'zip'. Office/EPUB-extensie zonder zip-signatuur → 'onbekend'.
  */
 export function formaatVan(mime?: string, naam?: string, kop?: Uint8Array): FormaatId {
   const ext = extensieVan(naam), m = mimeVan(mime);
+  if (ext && RAW_EXT.has(ext)) return 'onbekend'; // TIFF-kop van RAW-camerabestanden nooit naar OCR sturen
   const opExt = FORMATEN.find((f) => f.extensies.includes(ext))?.id;
   const opMime = FORMATEN.find((f) => f.mimes.includes(m))?.id;
   const opBytes = formaatUitBytes(kop);
-  const office = new Set<FormaatId>(['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp']);
+  const pakketZip = new Set<FormaatId>(['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'epub']);
   if (opBytes === 'zip') {
-    if (opExt && office.has(opExt)) return opExt;
-    if (opMime && office.has(opMime)) return opMime;
+    if (heeftEpubOcfKop(kop) || opExt === 'epub' || opMime === 'epub') return 'epub';
+    if (opExt && pakketZip.has(opExt)) return opExt;
+    if (opMime && pakketZip.has(opMime)) return opMime;
     return 'zip';
   }
   if (opBytes) {
     if (opBytes === 'afbeelding' || opBytes === 'pdf' || opBytes === 'gzip' || opBytes === 'tar') return opBytes;
   }
-  if (opExt) { if (office.has(opExt) && kop && kop.length >= 4) return 'onbekend'; return opExt; }
-  if (opMime) { if (office.has(opMime) && kop && kop.length >= 4) return 'onbekend'; return opMime; }
-  if (ext && NIET_ONDERSTEUND.some((n) => n.extensies.includes(ext))) return 'onbekend';   // rar/7z/exe/mp4: nooit als tekst gokken
+  if (opExt) { if (pakketZip.has(opExt) && kop && kop.length >= 4) return 'onbekend'; return opExt; }
+  if (opMime) { if (pakketZip.has(opMime) && kop && kop.length >= 4) return 'onbekend'; return opMime; }
+  if (ext && NIET_ONDERSTEUND.some((n) => n.extensies.includes(ext))) return 'onbekend';   // rar/7z/exe/mp4/cad: nooit als tekst gokken
   if (kop && kop.length) {
     // Geen signatuur en geen extensie: ziet het eruit als tekst? (UTF-8/ASCII zonder nulbytes in de eerste 4 KiB)
     const n = Math.min(kop.length, 4096); let raar = 0;

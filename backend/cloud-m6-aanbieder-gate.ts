@@ -1,6 +1,6 @@
-/** Policy guard applied to new Cloud connection starts and transport credential resolution.
- * Provider support is NOT a substitute for consent, file ACL, or signed live acceptance.
- * Disconnect/list MUST remain available while providers are disabled.
+/** Beleidsbewaker bij het starten van nieuwe cloudkoppelingen en het ophalen van vervoerssleutels.
+ * Ondersteuning van een aanbieder vervangt nooit toestemming, toegangsrechten of getekende aanvaarding.
+ * Loskoppelen en tonen blijven altijd beschikbaar, ook als een aanbieder uitgeschakeld is.
  */
 import {CloudTransportError} from './cloud-overdracht-adapters';
 import {PostgresCloudProviderPolicies,postgresCiVerifier} from './cloud-m6-bestuur-pg';

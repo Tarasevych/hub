@@ -8,21 +8,33 @@
 //
 // Google-toegang wordt HERGEBRUIKT uit backend/google-suite-inrichting.ts (snapshot + principal-token): er is hier
 // geen tweede OAuth. De Drive-aanroepen spiegelen de bestaande productiepatronen (multipart ≤ 5 MB, alt=media ≤ 32 MB).
-import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { db, error, json, storage } from '../server/platform';
 import { alsSysteem, buitenVerzoek } from '../server/platform/context';
 import type { RouterMiddleware } from '../server/platform/router';
-import { denyMutation } from './rbac';
+import { denyMutation, rejectForeignOwnerUserId } from './rbac';
 import { OVERDRACHT_GRENZEN, overdrachtGrens, type CloudTaak, type CloudTaakPunt, type CloudTaakSoort, type CloudTaakStand } from '../shared/cloud-overdracht-model';
 import { hoortBij, ladeFilter, ladeVelden, type Lade } from '../shared/ruimte-scheiding';
+import { SLEUTEL_GESLOTEN_CODE } from '../shared/sleutelkluis';
 import { cloudVoorvoegsel, ladeNogGeldig, ladeOf, metLade, padInLade } from './ruimte-cloud-agenda';
 import { googleSuiteDriveProviderSnapshot, googleSuitePrincipalAccessToken } from './google-suite-inrichting';
-import { schoneNaam, veiligeMime } from '../shared/cloud-vnext-model';
+import { CLOUD_VNEXT_LIMIETEN, schoneNaam, veiligeMime } from '../shared/cloud-vnext-model';
 import { vnextFoutAntwoord } from './cloud-vnext-fout';
 import { eigenQuotaWeigering } from './cloud-vnext-bestanden';
+import {
+  cloudSql,
+  isCloudSleutelGeslotenFout,
+  kluisStand,
+  leesVersleuteldDeel,
+  leesVersleuteldVolledig,
+  schrijfVersleuteldVanPadNaarOpslag,
+  sleutelkluisGeslotenAntwoord,
+} from './cloud-opslag-versleuteling';
+import { controleerCloudVerzoekRechten, heeftUitvoerbareSignatuur, ONVEILIGE_UITVOERBARE_EXT } from './cloud-beveiliging';
+import { noteerCloudGebeurtenis } from './cloud-gebeurtenissen';
+import { meldCloudVoorZoekIndex, wisCloudUitZoekIndex } from './zoek/bronnen';
 
 const TAKEN = 'cloud_taken_v1';
 const ITEMS = 'cloud_items_v1';
@@ -67,6 +79,8 @@ const UITLEG: Record<string, Tweetalig> = {
   GEANNULEERD: ['Зупинено на ваше прохання.', 'Op uw verzoek gestopt.'],
   LADE_GESLOTEN: ['Технічний простір цього завдання закритий (профіль вимкнено або служба «Хмара» не на власних даних) — передачу не виконано.', 'De technische ruimte van deze taak is gesloten (profiel uit of dienst «Хмара» niet op eigen gegevens) — de overdracht is niet uitgevoerd.'],
   QUOTA_BEREIKT: ['Досягнуто квоти вашого сховища, яку встановив власник сервера.', 'Het quotum van uw opslag (ingesteld door de eigenaar van de server) is bereikt.'],
+  BESTAND_UITVOERBAAR_GEWEIGERD: ['Перенесення заблоковано: виконувані програми операційної системи заборонені у хмарному сховищі.', 'Overdracht geblokkeerd: uitvoerbare systeembestanden zijn niet toegestaan in de cloudopslag.'],
+  [SLEUTEL_GESLOTEN_CODE]: ['Особисте сховище ключів зачинене — передавання відкладено до відкриття сеансу.', 'De persoonlijke sleutelkluis is gesloten — de overdracht wacht op een geopende sessie.'],
 };
 const grensFout = (code: 'DOEL_LIMIET' | 'BRON_LIMIET', dienst: string): { code: string; uitleg: Tweetalig; suggestie?: Tweetalig } => {
   const g = overdrachtGrens(dienst);
@@ -106,6 +120,10 @@ const driveAfhalen = async (token: string, fileId: string, max: number): Promise
   const buf = Buffer.from(await resp.arrayBuffer());
   return buf.length <= max ? buf : null;
 };
+const MULTIPART_PLAFOND = 5 * 1024 * 1024;
+const RESUMABLE_BLOK_BYTES = 4 * 1024 * 1024; // Кратне 256 КіБ за вимогами Google Drive Resumable Upload
+const takenTijdelijkeWortel = (): string => join(process.env.UPLOADS_DIR || '/srv/data/uploads', '.vnext-taken');
+
 const driveNeerzetten = async (token: string, mapId: string, naam: string, bytes: Buffer, mime: string): Promise<string | null> => {
   const grens = `taak_${Date.now()}_${randomBytes(6).toString('hex')}`;
   const kop = Buffer.from(`--${grens}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: naam, parents: [mapId || 'root'] })}\r\n--${grens}\r\nContent-Type: ${mime}\r\n\r\n`);
@@ -117,6 +135,71 @@ const driveNeerzetten = async (token: string, mapId: string, naam: string, bytes
   const uit = await resp.json() as { id?: string };
   return str(uit.id) || null;
 };
+
+/** Потокове відновлюване передавання великих файлів понад 5 МіБ до Google Drive (uploadType=resumable) без завантаження всього файла в ОЗП. */
+export async function driveNeerzettenResumable(
+  token: string,
+  mapId: string,
+  naam: string,
+  mime: string,
+  totaalBytes: number,
+  leesStuk: (offset: number, lengte: number) => Promise<Buffer | null>,
+  opVoortgang?: (verzonden: number) => Promise<void>,
+): Promise<string | null> {
+  const startResp = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,size',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': mime,
+        'X-Upload-Content-Length': String(totaalBytes),
+      },
+      body: JSON.stringify({ name: naam, parents: [mapId || 'root'] }),
+    },
+  );
+  if (!startResp.ok) return null;
+  const sessieUrl = str(startResp.headers.get('location')).trim();
+  if (!sessieUrl.startsWith('https://www.googleapis.com/upload/drive/v3/files')) return null;
+
+  if (totaalBytes === 0) {
+    const leegResp = await fetch(sessieUrl, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Length': '0', 'Content-Range': 'bytes */0' },
+    });
+    if (!leegResp.ok) return null;
+    const uit = (await leegResp.json()) as { id?: string };
+    return str(uit.id) || null;
+  }
+
+  let offset = 0;
+  while (offset < totaalBytes) {
+    const gevraagd = Math.min(RESUMABLE_BLOK_BYTES, totaalBytes - offset);
+    const stuk = await leesStuk(offset, gevraagd);
+    if (!stuk || stuk.length !== gevraagd) return null;
+    const eindByte = offset + stuk.length - 1;
+    const putResp = await fetch(sessieUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Length': String(stuk.length),
+        'Content-Range': `bytes ${offset}-${eindByte}/${totaalBytes}`,
+      },
+      body: new Uint8Array(stuk),
+    });
+    if (putResp.status === 308) {
+      offset += stuk.length;
+      if (opVoortgang) await opVoortgang(offset);
+      continue;
+    }
+    if (!putResp.ok) return null;
+    const uit = (await putResp.json()) as { id?: string };
+    return str(uit.id) || null;
+  }
+  return null;
+}
+
 const drivePrullenbak = async (token: string, fileId: string): Promise<boolean> => {
   const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`, {
     method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }),
@@ -173,15 +256,29 @@ async function tik(): Promise<void> {
     // 2. De oudste wachtende taak van een mens zonder lopende taak.
     const wacht = (await alleTaken({ stand: 'wacht' })).sort((a, b) => num(a.createdAt) - num(b.createdAt));
     const bezig = await alleTaken({ stand: 'bezig' });
-    const taak = wacht.find((t) => !bezig.some((b) => b.ownerUserId === t.ownerUserId));
+    let taak: MetId<TaakRecord> | undefined;
+    for (const kandidaat of wacht) {
+      if (bezig.some((b) => b.ownerUserId === kandidaat.ownerUserId)) continue;
+      const kandLade: Lade = { userId: str(kandidaat.ownerUserId), ruimte: kandidaat.ruimte === 'technisch' ? 'technisch' : 'prive' };
+      // Якщо особистий ключ даних цієї шухляди зачинений — пропускаємо без помилки, доки власник не відкриє сеанс
+      if ((await kluisStand(kandLade)) === 'gesloten') continue;
+      taak = kandidaat;
+      break;
+    }
     if (!taak) return;
     const geclaimd = await taakBijwerken(taak, { stand: 'bezig' });
     await voer(geclaimd).catch(async (e) => {
+      if (isCloudSleutelGeslotenFout(e)) {
+        await taakBijwerken(geclaimd, { stand: 'wacht' });
+        return;
+      }
       const code = String((e as Error)?.message || 'GOOGLE_WEIGERT');
-      const [vers] = await db.get<TaakRecord>(TAKEN, [taak.id]);
+      const [vers] = await db.get<TaakRecord>(TAKEN, [taak!.id]);
       if (vers && vers.stand === 'geannuleerd') return; // intussen geannuleerd: zo laten
       const f = code === 'DOEL_LIMIET' || code === 'BRON_LIMIET' ? grensFout(code, 'google-drive') : { code: UITLEG[code] ? code : 'GOOGLE_WEIGERT', uitleg: UITLEG[code] ?? UITLEG.GOOGLE_WEIGERT };
-      await taakBijwerken({ ...(vers as TaakRecord), id: taak.id }, { stand: 'fout', fout: f });
+      await taakBijwerken({ ...(vers as TaakRecord), id: taak!.id }, { stand: 'fout', fout: f });
+      const foutLade: Lade = { userId: str(taak!.ownerUserId), ruimte: taak!.ruimte === 'technisch' ? 'technisch' : 'prive' };
+      void noteerCloudGebeurtenis(foutLade, { actie: 'owner.cloud.overdracht.mislukt', categorie: 'externe_dienst', ernst: 'aandacht', uitvoerderSoort: 'systeem', doelSoort: 'bestand', doelId: taak!.id, doelNaam: str(taak!.naam), resultaat: 'fout', details: { foutCode: f.code } }, { alsSysteem: true });
     });
   } finally { bezigNu = false; }
 }
@@ -206,27 +303,59 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade): Promise<void> {
     const g = OVERDRACHT_GRENZEN['google-drive'];
     if (g.uploadMaxBytes !== null && num(item.sizeBytes) > g.uploadMaxBytes) fout('DOEL_LIMIET');
     const toegang = await driveToegang(lade.userId, str(doel.account)) ?? fout('DOEL_NIET_GEKOPPELD');
-    // SEC-002 (slot t, omzeiling-6): de grens van Drive ook bij het lezen — een verouderde sizeBytes las vroeger tot 384 MB in het
-    // geheugen en stuurde dat naar Google. Te groot → DOEL_LIMIET met de uitleg en suggestie van de grens (uk/nl), niets verstuurd.
-    const [gelezen] = await storage.read([pad], { eigenaar: str(item.ownerUserId) || undefined, maxBytes: g.uploadMaxBytes ?? undefined });
-    if (gelezen?.teGroot) fout('DOEL_LIMIET');
-    if (!gelezen?.content) fout('BRON_ONBEKEND');
-    const bytes = Buffer.from(gelezen!.content as string, 'base64');
-    if (await geannuleerd(t.id)) return;
     const naam = str(t.naam) || str(item.title) || 'bestand';
-    const nieuwId = await driveNeerzetten(toegang!.token, str(doel.mapId), naam, bytes, str(item.mimeType) || 'application/octet-stream') ?? fout('GOOGLE_WEIGERT');
+    const itemMime = str(item.mimeType) || 'application/octet-stream';
+    const maxToegestaan = g.uploadMaxBytes ?? CLOUD_VNEXT_LIMIETEN.uploadMaxBytes;
+    let nieuwId: string | null = null;
+    let verzondenBytes = 0;
+
+    if (num(item.sizeBytes) > MULTIPART_PLAFOND) {
+      const eerste = await leesVersleuteldDeel(lade, pad, 0, 1, { eigenaar: str(item.ownerUserId) || undefined });
+      if (!eerste) return fout('BRON_ONBEKEND');
+      if (eerste.totaal > maxToegestaan) return fout('DOEL_LIMIET');
+      const totaalGrootte = eerste.totaal;
+      verzondenBytes = totaalGrootte;
+      if (await geannuleerd(t.id)) return;
+      nieuwId = await driveNeerzettenResumable(
+        toegang!.token,
+        str(doel.mapId),
+        naam,
+        itemMime,
+        totaalGrootte,
+        async (off, len) => {
+          const d = await leesVersleuteldDeel(lade, pad, off, len, { eigenaar: str(item.ownerUserId) || undefined });
+          return d ? d.data : null;
+        },
+        async (verzonden) => { await taakBijwerken(t, { voortgangBytes: verzonden, totaalBytes: totaalGrootte }); },
+      ) ?? fout('GOOGLE_WEIGERT');
+    } else {
+      // SEC-002 (slot t, omzeiling-6): de grens van Drive ook bij het lezen — een verouderde sizeBytes las vroeger tot 384 MB in het
+      // geheugen en stuurde dat naar Google. Te groot → DOEL_LIMIET met de uitleg en suggestie van de grens (uk/nl), niets verstuurd.
+      const gelezen = await leesVersleuteldVolledig(lade, pad, maxToegestaan, { eigenaar: str(item.ownerUserId) || undefined });
+      if (!gelezen) return fout('BRON_ONBEKEND');
+      if ('teGroot' in gelezen) return fout('DOEL_LIMIET');
+      const bytes = gelezen.data;
+      verzondenBytes = bytes.length;
+      if (await geannuleerd(t.id)) return;
+      nieuwId = await driveNeerzetten(toegang!.token, str(doel.mapId), naam, bytes, itemMime) ?? fout('GOOGLE_WEIGERT');
+    }
     if (!nieuwId) return;
     if (t.soort === 'verplaats') {
       // De bron pas weg NA de gelukte schrijf — en «weg» is bij 'eigen' de prullenbak (30 dagen herstelbaar).
       const [vers] = await db.get<ItemRecord>(ITEMS, [item.id]);
-      if (vers && hoortBij(vers, lade) && !str(vers.verwijderdOp)) await db.update(ITEMS, [{ id: item.id, record: { ...vers, verwijderdOp: iso(Date.now()), updatedAt: Date.now() } as Record<string, unknown> }]);
+      if (vers && hoortBij(vers, lade) && !str(vers.verwijderdOp)) {
+        await db.update(ITEMS, [{ id: item.id, record: { ...vers, verwijderdOp: iso(Date.now()), updatedAt: Date.now() } as Record<string, unknown> }]);
+        await wisCloudUitZoekIndex(lade, [item.id]);
+      }
     }
-    await taakBijwerken(t, { stand: 'klaar', voortgangBytes: bytes.length, totaalBytes: bytes.length });
+    await taakBijwerken(t, { stand: 'klaar', voortgangBytes: verzondenBytes, totaalBytes: verzondenBytes });
+    void noteerCloudGebeurtenis(lade, { actie: 'owner.cloud.overdracht.klaar', categorie: 'externe_dienst', uitvoerderSoort: 'systeem', doelSoort: 'bestand', doelId: item.id, doelNaam: naam, details: { richting: 'eigen->google-drive', bytes: verzondenBytes } }, { alsSysteem: true });
     return;
   }
   if (bron.dienst === 'google-drive' && doel.dienst === 'eigen') {
     const toegang = await driveToegang(lade.userId, str(bron.account)) ?? fout('BRON_NIET_GEKOPPELD');
     const info = await driveStat(toegang!.token, str(bron.id)) ?? fout('BRON_ONBEKEND');
+    if (ONVEILIGE_UITVOERBARE_EXT.test(info!.naam)) fout('BESTAND_UITVOERBAAR_GEWEIGERD');
     const g = OVERDRACHT_GRENZEN['google-drive'];
     if (g.downloadMaxBytes !== null && info!.bytes > g.downloadMaxBytes) fout('BRON_LIMIET');
     const vrij = await vrijeBytes();
@@ -237,15 +366,17 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade): Promise<void> {
     // SEC-002 (wolk-09): het type van Google gaat door dezelfde keuring als een upload (html/svg → octet-stream, XML → text/plain).
     const mime = veiligeMime(info!.mime);
     const buf = await driveAfhalen(toegang!.token, str(bron.id), g.downloadMaxBytes ?? Number.MAX_SAFE_INTEGER) ?? fout('GOOGLE_WEIGERT');
+    if (heeftUitvoerbareSignatuur(buf!.subarray(0, 512))) fout('BESTAND_UITVOERBAAR_GEWEIGERD');
     if (await geannuleerd(t.id)) return;
     await taakBijwerken(t, { voortgangBytes: buf!.length, totaalBytes: buf!.length });
-    // Via een tijdelijk bestand en writeVanPad: zelfde atomische weg als de uploads, nooit half werk.
-    const tmpMap = await mkdtemp(join(tmpdir(), 'cloud-vnext-taak-'));
+    // Запис через виділену тимчасову підтеку .vnext-taken у межах UPLOADS_DIR (права 0o700, без системного каталогу) та потокове шифрування MRCF1.
+    const wortel = takenTijdelijkeWortel();
+    await mkdir(wortel, { recursive: true, mode: 0o700 });
+    const tmpMap = await mkdtemp(join(wortel, 'taak-'));
     try {
       const tmpPad = join(tmpMap, 'inhoud');
       await writeFile(tmpPad, buf!, { mode: 0o600 });
       const naam = schoneNaam(t.naam) || schoneNaam(info!.naam) || 'bestand';
-      // Naamkeuze zonder stil overschrijven: bestaat de naam al in de doelmap, dan krijgt de kopie een volgnummer.
       const items = (await db.list<ItemRecord>(ITEMS, { filter: ladeFilter(lade), limit: 1000 })).items as unknown as Array<MetId<ItemRecord>>;
       const doelMap = idOfNull(doel.mapId);
       const bezet = new Set(items.filter((r) => hoortBij(r, lade) && !str(r.verwijderdOp) && (idOfNull(r.mapId) ?? null) === doelMap).map((r) => str(r.title) || str(r.originalName)));
@@ -253,19 +384,25 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade): Promise<void> {
       for (let n = 2; bezet.has(eind) && n < 100; n++) { const punt = naam.lastIndexOf('.'); eind = punt > 0 ? `${naam.slice(0, punt)} (${n})${naam.slice(punt)}` : `${naam} (${n})`; }
       const nu = Date.now();
       const storagePath = `${cloudVoorvoegsel(lade)}/${nu}-${randomBytes(10).toString('hex')}${extensie(eind)}`;
-      const [geschreven] = await storage.writeVanPad([{ path: storagePath, vanPad: tmpPad, contentType: mime, ownerId: lade.userId }]);
+      const { ok: geschreven, fdekOmslag } = await schrijfVersleuteldVanPadNaarOpslag(lade, tmpPad, storagePath, lade.userId);
       if (!geschreven) fout('OPSLAAN_MISLUKT');
+      const sha256 = createHash('sha256').update(buf!).digest('hex');
       const record = {
         ...ladeVelden(lade), workspaceId: '', suggestedWorkspaceId: '', kind: 'file', title: eind, originalName: eind,
         description: '', textContent: '', sourceUrl: '', mimeType: mime, sizeBytes: buf!.length, storagePath,
         tags: [], people: [], status: 'captured', aiState: 'fallback', aiConfidence: 0, createdAt: nu, updatedAt: nu, openedAt: 0,
-        mapId: doelMap, favoriet: false, verwijderdOp: null, versies: [], sha256: '', bron: 'google-drive',
+        mapId: doelMap, favoriet: false, verwijderdOp: null, versies: [], sha256, bron: 'google-drive', versleuteld: true,
       };
       const [nieuwId] = await db.add(ITEMS, [record as Record<string, unknown>]);
-      if (!nieuwId) { await storage.delete([storagePath]).catch(() => undefined); fout('OPSLAAN_MISLUKT'); }
+      if (!nieuwId) { await storage.delete([storagePath]).catch(() => undefined); return fout('OPSLAAN_MISLUKT'); }
+      await cloudSql(lade, 'UPDATE app.cloud_bestanden_meta SET fdek_omslag = $1, versleuteld = true WHERE id = $2 AND user_id = $3 AND ruimte = $4', [fdekOmslag, nieuwId, lade.userId, lade.ruimte], { alsSysteem: true }).catch(() => undefined);
+      await meldCloudVoorZoekIndex(lade, [{ ...(record as Record<string, unknown>), id: nieuwId }]);
       if (t.soort === 'verplaats') await drivePrullenbak(toegang!.token, str(bron.id));
       await taakBijwerken(t, { stand: 'klaar', naam: eind });
-    } finally { await rm(tmpMap, { recursive: true, force: true }).catch(() => undefined); }
+      void noteerCloudGebeurtenis(lade, { actie: 'owner.cloud.overdracht.klaar', categorie: 'externe_dienst', uitvoerderSoort: 'systeem', doelSoort: 'bestand', doelId: nieuwId, doelNaam: eind, details: { richting: 'google-drive->eigen', bytes: buf!.length } }, { alsSysteem: true });
+    } finally {
+      await rm(tmpMap, { recursive: true, force: true }).catch(() => undefined);
+    }
     return;
   }
   fout('ACTIE_ONGELDIG');
@@ -312,6 +449,8 @@ export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { 
     if ('errorCode' in auth) return error(auth.errorCode, auth.errorCode.includes('FORBIDDEN') ? 403 : 401);
     if (!(DIENSTEN as readonly string[]).includes(auth.service)) return error('OWNER_CLOUD_SESSION_REQUIRED', 403);
     if (auth.user.status !== 'approved' && auth.user.role !== 'owner') return error('ACCOUNT_NOT_APPROVED', 403);
+    const rechtenFout = controleerCloudVerzoekRechten(auth.user, ctx.body, false);
+    if (rechtenFout) return rechtenFout;
     if (opties.vlagAan) {
       const aan = await opties.vlagAan(auth.user).catch(() => false);
       const alleenLijst = str(bodyOf(ctx.body).actie) === 'lijst';
@@ -319,6 +458,7 @@ export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { 
     }
     try { return await run(ctx, auth, ladeOf(auth.user.id), bodyOf(ctx.body)); }
     catch (err) {
+      if (isCloudSleutelGeslotenFout(err)) return sleutelkluisGeslotenAntwoord();
       const code = String((err as Error)?.message || '');
       if (CODE_PATROON.test(code) && !code.startsWith('CLOUD_') && !code.startsWith('DB_')) return error(code, code === 'TAAK_ONBEKEND' ? 404 : 400);
       return vnextFoutAntwoord('cloud-vnext-taken', err); // wolk-10: geen ruwe fouttekst naar buiten
@@ -336,7 +476,7 @@ export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { 
   const takenRoute = route(async (_c, auth, lade, d) => {
     const actie = str(d.actie);
     if (actie !== 'lijst') {
-      const denied = denyMutation(auth.user, 'cloud.write'); if (denied) return denied;
+      const denied = controleerCloudVerzoekRechten(auth.user, d, true); if (denied) return denied;
     }
     if (actie === 'nieuw') {
       const soort: CloudTaakSoort = d.soort === 'verplaats' ? 'verplaats' : d.soort === 'kopie' ? 'kopie' : fout('ACTIE_ONGELDIG');

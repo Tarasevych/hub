@@ -42,6 +42,7 @@ import { gegevensLade, registreerLadeUitvoerder, standVan, technischeRechten, ty
 import { bijTechRechtenVerlies } from './tech-profiel';
 import { huidigeRuimte } from './mcp-namens';
 import { huidigeLade as postLade } from './mail-ruimte';
+import { herschrijfMrcfKopVoorOverdracht } from './cloud-opslag-versleuteling';
 
 const sys = () => getPool('systeem');
 
@@ -178,6 +179,17 @@ export const ZACHTE_ROUTES: Readonly<Record<string, Record<string, unknown>>> = 
       services: [], nextService: '', completedServices: [], completedCount: 0, totalServices: 4, complete: false,
     },
   },
+  'POST /api/owner/cloud/vnext/overzicht': Object.freeze({
+    stats: { aantal: 0, bytes: 0, perSoort: {} },
+    recent: [],
+    favorieten: [],
+    prullenbak: 0,
+    mappen: [],
+    workspaces: [],
+    zaken: [],
+    terBeoordeling: [],
+    dringend: [],
+  }),
   'POST /api/owner/agenda/overzicht': {
     agendas: [], items: [], begrensd: false, standaardTijdzone: 'UTC',
     toegang: { gekoppeld: false, lezen: false, schrijven: false, uitbreidingNodig: false, toevoegen: [], scopes: [] },
@@ -292,6 +304,13 @@ export async function bevriezingAfdwingen(userId: string, reden: string): Promis
       `UPDATE app.agenda_abonnement SET actief = false, bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch' AND actief`,
       [userId],
     )).rowCount ?? 0;
+    if (reden !== 'poort') {
+      await Promise.all([
+        sys().query(`UPDATE app.cloud_sftp_koppelingen SET status = 'revoked', bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch' AND status <> 'revoked'`, [userId]).catch(() => undefined),
+        sys().query(`UPDATE app.cloud_slimme_automatiseringen SET actief = false, stand = 'gepauzeerd', bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch' AND actief = true`, [userId]).catch(() => undefined),
+        sys().query(`UPDATE app.cloud_deel_koppelingen SET gepauzeerd = true, bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch' AND NOT gepauzeerd AND ingetrokken_op IS NULL`, [userId]).catch(() => undefined),
+      ]);
+    }
     if (grants || diensten || abonnementen) console.warn(`[ruimte-cloud-agenda] technische hmara/agenda ingetrokken (${reden}) voor ${userId}: grants=${grants} diensten=${diensten} abonnementen=${abonnementen}`);
     return { grants, diensten, abonnementen };
   } catch (err) { console.error('[ruimte-cloud-agenda] intrekken mislukt:', (err as Error).message); return leeg; }
@@ -374,6 +393,142 @@ async function recordsWissen(tabellen: readonly string[], userId: string): Promi
   return uit;
 }
 
+export const SQL_TABELLEN_CLOUD = [
+  'cloud_automatisering_runs',
+  'cloud_slimme_automatiseringen',
+  'cloud_inkomend',
+  'cloud_opmerkingen',
+  'cloud_zaak_leden',
+  'cloud_zaak_betalingen',
+  'cloud_zaak_termijnen',
+  'cloud_zaak_koppelingen',
+  'cloud_herkenning',
+  'cloud_versies',
+  'cloud_bestanden_meta',
+  'cloud_zaken',
+  'cloud_categorieen',
+  'cloud_sftp_koppelingen',
+  'cloud_gebeurtenissen',
+  'cloud_ruimte_instellingen',
+  'cloud_deel_gebeurtenissen',
+  'cloud_deel_koppelingen',
+] as const;
+
+async function sqlCloudTabellenWissen(userId: string): Promise<LadeRegel[]> {
+  const uit: LadeRegel[] = [];
+  for (const t of SQL_TABELLEN_CLOUD) {
+    try {
+      const n = (await sys().query(`DELETE FROM app.${t} WHERE user_id = $1 AND ruimte = 'technisch'`, [userId])).rowCount ?? 0;
+      if (n > 0) uit.push({ tabel: `app.${t}`, rijen: n });
+    } catch (err) {
+      if ((err as { code?: string })?.code !== '42P01') throw err;
+    }
+  }
+  return uit;
+}
+
+async function sqlCloudTabellenOverdragen(
+  vanUserId: string,
+  naarUserId: string,
+  padKaart: Map<string, string>,
+  omslagKaart: Map<string, string>,
+  uitvoerder: Uitvoerder,
+): Promise<LadeRegel[]> {
+  const uit: LadeRegel[] = [];
+  const voerOptioneel = async (tabel: string, fn: () => Promise<number>) => {
+    try {
+      const n = await fn();
+      if (n > 0) uit.push({ tabel: `app.${tabel}`, rijen: n });
+    } catch (err) {
+      if ((err as { code?: string })?.code !== '42P01') throw err;
+    }
+  };
+
+  // Уникаємо колізії первинних ключів для категорій та налаштувань простору
+  await voerOptioneel('cloud_categorieen', async () => {
+    await uitvoerder.query(
+      `DELETE FROM app.cloud_categorieen t
+        WHERE t.user_id = $1 AND t.ruimte = 'technisch'
+          AND EXISTS (SELECT 1 FROM app.cloud_categorieen p WHERE p.user_id = $2 AND p.ruimte = 'prive' AND p.id = t.id)`,
+      [vanUserId, naarUserId],
+    );
+    return (await uitvoerder.query(
+      `UPDATE app.cloud_categorieen SET user_id = $2, ruimte = 'prive', bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch'`,
+      [vanUserId, naarUserId],
+    )).rowCount ?? 0;
+  });
+
+  await voerOptioneel('cloud_ruimte_instellingen', async () => {
+    await uitvoerder.query(
+      `DELETE FROM app.cloud_ruimte_instellingen t
+        WHERE t.user_id = $1 AND t.ruimte = 'technisch'
+          AND EXISTS (SELECT 1 FROM app.cloud_ruimte_instellingen p WHERE p.user_id = $2 AND p.ruimte = 'prive')`,
+      [vanUserId, naarUserId],
+    );
+    return (await uitvoerder.query(
+      `UPDATE app.cloud_ruimte_instellingen SET user_id = $2, ruimte = 'prive', bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch'`,
+      [vanUserId, naarUserId],
+    )).rowCount ?? 0;
+  });
+
+  await voerOptioneel('cloud_sftp_koppelingen', async () => {
+    await uitvoerder.query(
+      `DELETE FROM app.cloud_sftp_koppelingen t
+        WHERE t.user_id = $1 AND t.ruimte = 'technisch'
+          AND EXISTS (
+            SELECT 1 FROM app.cloud_sftp_koppelingen p
+             WHERE p.user_id = $2 AND p.ruimte = 'prive'
+               AND p.dienst_id = t.dienst_id AND p.host = t.host AND p.poort = t.poort AND p.gebruikersnaam = t.gebruikersnaam
+          )`,
+      [vanUserId, naarUserId],
+    );
+    return (await uitvoerder.query(
+      `UPDATE app.cloud_sftp_koppelingen SET user_id = $2, ruimte = 'prive', bijgewerkt_op = now() WHERE user_id = $1 AND ruimte = 'technisch'`,
+      [vanUserId, naarUserId],
+    )).rowCount ?? 0;
+  });
+
+  // Оновлюємо шляхи та конверти FDEK у cloud_bestanden_meta й cloud_versies перед зміною user_id/ruimte
+  for (const [oudPad, nieuwPad] of padKaart) {
+    const nieuwOmslag = omslagKaart.get(nieuwPad) || '';
+    await uitvoerder.query(
+      `UPDATE app.cloud_bestanden_meta
+          SET opslag_pad = $1, fdek_omslag = CASE WHEN $2 <> '' THEN $2 ELSE fdek_omslag END
+        WHERE user_id = $3 AND ruimte = 'technisch' AND opslag_pad = $4`,
+      [nieuwPad, nieuwOmslag, vanUserId, oudPad],
+    ).catch((err) => { if ((err as { code?: string })?.code !== '42P01') throw err; });
+    await uitvoerder.query(
+      `UPDATE app.cloud_versies
+          SET opslag_pad = $1, fdek_omslag = CASE WHEN $2 <> '' THEN $2 ELSE fdek_omslag END
+        WHERE user_id = $3 AND ruimte = 'technisch' AND opslag_pad = $4`,
+      [nieuwPad, nieuwOmslag, vanUserId, oudPad],
+    ).catch((err) => { if ((err as { code?: string })?.code !== '42P01') throw err; });
+  }
+
+  for (const t of [
+    'cloud_zaken',
+    'cloud_bestanden_meta',
+    'cloud_versies',
+    'cloud_herkenning',
+    'cloud_zaak_koppelingen',
+    'cloud_zaak_termijnen',
+    'cloud_zaak_betalingen',
+    'cloud_zaak_leden',
+    'cloud_inkomend',
+    'cloud_opmerkingen',
+    'cloud_slimme_automatiseringen',
+    'cloud_automatisering_runs',
+    'cloud_gebeurtenissen',
+    'cloud_deel_koppelingen',
+    'cloud_deel_gebeurtenissen',
+  ] as const) {
+    await voerOptioneel(t, async () => (
+      await uitvoerder.query(`UPDATE app.${t} SET user_id = $2, ruimte = 'prive' WHERE user_id = $1 AND ruimte = 'technisch'`, [vanUserId, naarUserId])
+    ).rowCount ?? 0);
+  }
+  return uit;
+}
+
 /**
  * De paden van de technische hmara-lade: uit de rijen zelf, zodat we nooit iets wissen wat er niet bij hoort.
  * SEC-002 (aanv-ronde1-08): ook de paden van de vorige versies (versies[].pad, backend/cloud-vnext-bestanden.ts), die vroeger
@@ -389,25 +544,32 @@ async function technischePaden(userId: string): Promise<string[]> {
        WHERE r.tbl IN ('cloud_items_v1', 'foto_media_v1') AND r.data->>'ownerUserId' = $1 AND r.data->>'ruimte' = 'technisch' AND COALESCE(v->>'pad','') <> ''`,
     [userId],
   )).rows as Array<{ pad: string }>;
+  const extra: string[] = [];
+  try {
+    const m = await sys().query(
+      `SELECT opslag_pad AS pad FROM app.cloud_bestanden_meta WHERE user_id = $1 AND ruimte = 'technisch' AND opslag_pad <> ''
+       UNION
+       SELECT opslag_pad AS pad FROM app.cloud_versies WHERE user_id = $1 AND ruimte = 'technisch' AND opslag_pad <> ''`,
+      [userId],
+    );
+    for (const r of m.rows) extra.push(String(r.pad || ''));
+  } catch (err) {
+    if ((err as { code?: string })?.code !== '42P01') throw err;
+  }
   // Dubbel hek: alleen paden die werkelijk in DEZE lade liggen (padInLade), nooit een pad uit de persoonlijke boom.
-  return [...new Set(rijen.map((r) => String(r.pad || '')).filter((p) => padInLade(p, lade)))];
+  return [...new Set([...rijen.map((r) => String(r.pad || '')), ...extra].filter((p) => padInLade(p, lade)))];
 }
 
 /**
  * SEC-002 (aanv-ronde1-08): de technische hmara-lade overdragen aan `naarUserId`.
- * Vroeger: storage.read (heel bestand → base64 in het geheugen) + write + delete per pad; een bestand boven de leesgrens
- * (~384 MiB) gaf content null en werd als «al weg» overgeslagen, de vorige versies kwamen niet eens in de lijst — en daarna
- * werden ALLE rijen toch aan de nieuwe eigenaar gegeven, met paden buiten zijn lade. Nu:
- *  1. alle paden (huidige inhoud + versies) worden VERPLAATST (storage.verplaats: rename, nooit in het geheugen);
- *  2. faalt één verplaatsing, dan gaan de al verplaatste bestanden terug en volgt een fout VÓÓR enige rij verandert;
- *  3. pas dan krijgen de rijen hun nieuwe storagePath én versies[].pad, en daarna de nieuwe eigenaar en ruimte.
- * Переносимо файли без читання в пам'ять, разом із версіями; при збої — відкат і помилка до зміни записів.
+ * Переносимо файли без читання в пам'ять, разом із версіями та заголовками MRCF1; при збої — відкат і помилка до зміни записів.
  */
 export async function cloudLadeOverdragen(vanUserId: string, naarUserId: string): Promise<LadeRegel[]> {
   const vanLade: Lade = { userId: vanUserId, ruimte: 'technisch' };
   const naarLade: Lade = { userId: naarUserId, ruimte: 'prive' };
   const paden = await technischePaden(vanUserId);
   const kaart = new Map<string, string>();
+  const omslagKaart = new Map<string, string>();
   for (const oud of paden) kaart.set(oud, `${cloudVoorvoegsel(naarLade)}/${oud.split('/').pop()}`);
   // 1 + 2: bestanden, alles of niets. `terug` = alles wat nu in de nieuwe lade staat en bij een fout terug moet
   // (ook «al-verplaatst» van een eerder afgebroken poging: de rijen wijzen dan nog naar het oude pad).
@@ -416,6 +578,7 @@ export async function cloudLadeOverdragen(vanUserId: string, naarUserId: string)
   const terugzetten = async () => {
     let mislukt = 0;
     for (const [oud, nieuwPad] of [...terug].reverse()) {
+      await herschrijfMrcfKopVoorOverdracht(nieuwPad, naarLade, vanLade).catch(() => null);
       await storage.verplaats(nieuwPad, oud, { ownerId: vanUserId }).catch((e) => { mislukt += 1; console.error('[ruimte-cloud-agenda] terugzetten mislukt:', (e as Error).message); });
     }
     if (mislukt) console.error(`[ruimte-cloud-agenda] ${mislukt} bestand(en) konden niet terug; een nieuwe poging «overdragen» maakt het af`);
@@ -423,9 +586,19 @@ export async function cloudLadeOverdragen(vanUserId: string, naarUserId: string)
   try {
     for (const [oud, nieuwPad] of kaart) {
       const uitkomst = await storage.verplaats(oud, nieuwPad, { ownerId: naarUserId });
-      if (uitkomst === 'verplaatst') { terug.push([oud, nieuwPad]); verplaatstAantal += 1; }
-      else if (uitkomst === 'al-verplaatst') terug.push([oud, nieuwPad]);
-      else { ontbrekend += 1; kaart.delete(oud); }   // echt weg: het record houdt zijn (dode) pad
+      if (uitkomst === 'verplaatst') {
+        terug.push([oud, nieuwPad]);
+        verplaatstAantal += 1;
+        const nieuwOmslag = await herschrijfMrcfKopVoorOverdracht(nieuwPad, vanLade, naarLade);
+        if (nieuwOmslag) omslagKaart.set(nieuwPad, nieuwOmslag);
+      } else if (uitkomst === 'al-verplaatst') {
+        terug.push([oud, nieuwPad]);
+        const nieuwOmslag = await herschrijfMrcfKopVoorOverdracht(nieuwPad, vanLade, naarLade);
+        if (nieuwOmslag) omslagKaart.set(nieuwPad, nieuwOmslag);
+      } else {
+        ontbrekend += 1;
+        kaart.delete(oud); // echt weg: het record houdt zijn (dode) pad
+      }
     }
   } catch (err) {
     await terugzetten();
@@ -433,13 +606,14 @@ export async function cloudLadeOverdragen(vanUserId: string, naarUserId: string)
     throw new Error('CLOUD_LADE_BESTAND_OVERDRACHT_MISLUKT');
   }
   // 3a + 3b in ÉÉN transactie (toets-g11 №2): eerst de paden in de rijen (huidige inhoud en versies), dan eigenaar en ruimte.
-  // Faalt er iets, dan ROLLBACK (geen enkele rij veranderd) en gaan de bestanden terug naar de oude lade.
   // Шляхи й власника змінюємо в одній транзакції; при збої — ROLLBACK і повернення файлів.
   const client = await sys().connect();
   let padRijen = 0;
   let regels: LadeRegel[];
+  let sqlRegels: LadeRegel[] = [];
   try {
     await client.query('BEGIN');
+    await client.query("SELECT set_config('app.cloud_spiegel_bezig', '1', true)");
     const rijen = (await client.query(
       `SELECT tbl, id, data FROM app.records
          WHERE tbl IN ('cloud_items_v1', 'foto_media_v1') AND data->>'ownerUserId' = $1 AND data->>'ruimte' = 'technisch' FOR UPDATE`,
@@ -464,6 +638,8 @@ export async function cloudLadeOverdragen(vanUserId: string, naarUserId: string)
       padRijen += 1;
     }
     regels = await recordsOverdragen([...RECORD_TABELLEN_CLOUD, ...RECORD_TABELLEN_GOOGLE], vanUserId, naarUserId, client as unknown as Uitvoerder);
+    sqlRegels = await sqlCloudTabellenOverdragen(vanUserId, naarUserId, kaart, omslagKaart, client as unknown as Uitvoerder);
+    await client.query("SELECT set_config('app.cloud_spiegel_bezig', '0', true)");
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);
@@ -473,7 +649,7 @@ export async function cloudLadeOverdragen(vanUserId: string, naarUserId: string)
   } finally {
     client.release();
   }
-  return [...regels, {
+  return [...regels, ...sqlRegels, {
     tabel: 'opslag/bestanden', rijen: verplaatstAantal,
     opmerking: `${cloudVoorvoegsel(vanLade)} → ${cloudVoorvoegsel(naarLade)} (${kaart.size} pad(en) incl. versies, ${padRijen} rij(en) bijgewerkt${ontbrekend ? `, ${ontbrekend} ontbrak(en) al` : ''})`,
   }];
@@ -501,8 +677,9 @@ registreerLadeUitvoerder({
     } catch (err) { console.error('[ruimte-cloud-agenda] opslag doorlopen mislukt:', (err as Error).message); }
     const paden = [...new Set([...uitRijen, ...uitBoom])];
     const bestanden = paden.length ? (await storage.delete(paden)).filter(Boolean).length : 0;
+    const sqlRegels = await sqlCloudTabellenWissen(userId);
     const regels = await recordsWissen([...RECORD_TABELLEN_CLOUD, ...RECORD_TABELLEN_GOOGLE], userId);
-    return [...regels, { tabel: 'opslag/bestanden', rijen: bestanden, opmerking: `${cloudVoorvoegsel(lade)} (${paden.length} pad(en))` }];
+    return [...regels, ...sqlRegels, { tabel: 'opslag/bestanden', rijen: bestanden, opmerking: `${cloudVoorvoegsel(lade)} (${paden.length} pad(en))` }];
   },
 });
 

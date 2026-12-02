@@ -49,7 +49,7 @@ export function categorieSql(kolom = 'action'): string {
 }
 
 /** Technische ruis: gebeurtenissen die elke paginalading of aanmeldstap schrijft. Standaard verborgen, nooit verwijderd. */
-export const RUIS_PATROON = '^(owner\\.admin\\.bootstrap|owner\\.admin\\.audit\\.viewed|owner\\.notifications\\.read|owner\\.meldingen\\.(ecosysteem\\.(actie|profiel|ontvangst|aflevering_overzicht)|bijlage\\.telegram)|owner\\.session\\.(rotated|refresh|migrated\\.to-ecosystem|restored\\.remembered)|telegram\\.venster\\.geopend|owner\\.browser\\.grant\\.(used|cookie)|owner\\.diagnose\\.gelezen|owner\\.admin\\.diagnostics\\.read|owner\\.mcp\\.tools\\.list|owner\\.extensie\\.beheer\\.bekeken|owner\\.terminal\\.opdrachten\\.bekeken|klimop_(overzicht|dubbel_logboek|quorum_logboek|spiegel_logboek)|owner\\.ui\\.|GOOGLE_REDIRECT|GOOGLE_CALLBACK|LOGIN_CLICK|POPUP_|PRIMARY_REDIRECT_|TRANSACTION_|IDENTITY_LOADED|SERVICE_SESSION_CREATED|owner\\.redirect\\.session)';
+export const RUIS_PATROON = '^(owner\\.admin\\.bootstrap|owner\\.admin\\.audit\\.viewed|owner\\.notifications\\.read|owner\\.meldingen\\.(ecosysteem\\.(actie|profiel|ontvangst|aflevering_overzicht)|bijlage\\.telegram)|owner\\.session\\.(rotated|refresh|migrated\\.to-ecosystem|restored\\.remembered)|telegram\\.venster\\.geopend|owner\\.browser\\.grant\\.(used|cookie)|owner\\.diagnose\\.gelezen|owner\\.admin\\.diagnostics\\.read|owner\\.mcp\\.tools\\.list|owner\\.extensie\\.beheer\\.bekeken|owner\\.terminal\\.opdrachten\\.bekeken|owner\\.cloud\\.gebeurtenissen\\.bekeken|klimop_(overzicht|dubbel_logboek|quorum_logboek|spiegel_logboek)|owner\\.ui\\.|GOOGLE_REDIRECT|GOOGLE_CALLBACK|LOGIN_CLICK|POPUP_|PRIMARY_REDIRECT_|TRANSACTION_|IDENTITY_LOADED|SERVICE_SESSION_CREATED|owner\\.redirect\\.session)';
 const RUIS_RE = new RegExp(RUIS_PATROON);
 export const isRuis = (action: string) => RUIS_RE.test(action);
 
@@ -849,6 +849,32 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'telegram.wijziging.telegram.nee': ['Заперечено зміну даних облікового запису в боті Telegram («Це не я»)', 'Wijziging van accountgegevens ontkend in Telegram-bot («Dit was ik niet»)'],
   'telegram.wijziging.site.ja': ['Підтверджено на сайті зміну даних прив’язаного облікового запису Telegram', 'Wijziging van gekoppeld Telegram-account bevestigd op de site'],
   'telegram.wijziging.site.nee': ['Заперечено на сайті зміну даних облікового запису Telegram («Це не я»)', 'Wijziging van Telegram-accountgegevens ontkend op de site («Dit was ik niet»)'],
+  // CLOUD-002 (0349 · MELDINGEN-REGISTER-001): повний каталог подій і дій розумного хмарного простору без категорії overig.
+  'owner.cloud.bestand.opgeslagen': ['Збережено файл у хмарному сховищі', 'Bestand opgeslagen in cloudopslag'],
+  'owner.cloud.bestand.vervangen': ['Оновлено вміст файла у хмарному сховищі зі збереженням попередньої версії', 'Bestandsinhoud in cloudopslag vervangen met behoud van vorige versie'],
+  'owner.cloud.bestand.gewijzigd': ['Змінено назву, мітки або розташування файла у хмарному сховищі', 'Naam, kenmerken of map van cloudbestand gewijzigd'],
+  'owner.cloud.bestand.prullenbak': ['Переміщено файл хмарного сховища до кошика', 'Cloudbestand naar prullenbak verplaatst'],
+  'owner.cloud.bestand.hersteld': ['Відновлено файл або попередню версію у хмарному сховищі', 'Cloudbestand of eerdere versie hersteld'],
+  'owner.cloud.bestand.definitief_gewist': ['Остаточно видалено файл із хмарного сховища', 'Cloudbestand definitief verwijderd'],
+  'owner.cloud.map.aangemaakt': ['Створено теку у хмарному сховищі', 'Map aangemaakt in cloudopslag'],
+  'owner.cloud.map.gewijzigd': ['Перейменовано або переміщено теку у хмарному сховищі', 'Map hernoemd of verplaatst in cloudopslag'],
+  'owner.cloud.map.verwijderd': ['Видалено теку у хмарному сховищі з перенесенням вмісту до кошика', 'Map verwijderd in cloudopslag met verplaatsing van inhoud naar prullenbak'],
+  'owner.cloud.archief.uitgepakt': ['Розпаковано архів у хмарному сховищі', 'Archief uitgepakt in cloudopslag'],
+  'owner.cloud.archief.geweigerd': ['Заблоковано небезпечний або надмірний архів у хмарному сховищі', 'Onveilig of te groot archief geweigerd in cloudopslag'],
+  'owner.cloud.beveiliging.geweigerd': ['Заблоковано завантаження виконуваного або небезпечного файла у хмару', 'Upload van uitvoerbaar of onveilig bestand in cloud geblokkeerd'],
+  'owner.cloud.beveiliging.geneutraliseerd': ['Знешкоджено активний вміст під час збереження файла у хмарному сховищі', 'Actieve inhoud geneutraliseerd bij opslag in cloud'],
+  'owner.cloud.delen.aangemaakt': ['Створено захищене посилання спільного доступу у хмарі', 'Beveiligde deelkoppeling aangemaakt in cloud'],
+  'owner.cloud.delen.bijgewerkt': ['Оновлено налаштування посилання спільного доступу у хмарі', 'Instellingen van deelkoppeling in cloud bijgewerkt'],
+  'owner.cloud.delen.ingetrokken': ['Відкликано або видалено посилання спільного доступу у хмарі', 'Deelkoppeling in cloud ingetrokken of verwijderd'],
+  'owner.cloud.delen.gevoelig_waarschuwing': ['Попереджено про чутливі реквізити перед поширенням матеріалу у хмарі', 'Waarschuwing voor gevoelige gegevens vóór delen in cloud'],
+  'owner.cloud.delen.gevoelig_bevestigd': ['Підтверджено власником поширення матеріалу з чутливими реквізитами', 'Delen van materiaal met gevoelige gegevens bevestigd door eigenaar'],
+  'owner.cloud.overdracht.gestart': ['Запущено фонове перенесення файла між сховищами', 'Achtergrondoverdracht van bestand tussen opslagdiensten gestart'],
+  'owner.cloud.overdracht.klaar': ['Завершено фонове перенесення файла між сховищами', 'Achtergrondoverdracht van bestand tussen opslagdiensten voltooid'],
+  'owner.cloud.overdracht.mislukt': ['Фонове перенесення файла між сховищами завершилося помилкою', 'Achtergrondoverdracht van bestand tussen opslagdiensten mislukt'],
+  'owner.cloud.opslag.versleuteld': ['Зашифровано вміст файла у хмарному сховищі (MRCF1)', 'Bestandsinhoud versleuteld in cloudopslag (MRCF1)'],
+  'owner.cloud.opslag.herversleuteld': ['Перешифровано ключі файлів хмарного сховища під особистий ключ даних', 'Bestandssleutels van cloudopslag herversleuteld onder eigen gegevenssleutel'],
+  'owner.cloud.instellingen.gewijzigd': ['Оновлено налаштування розумного простору Хмари', 'Instellingen van slimme Cloud-werkruimte bijgewerkt'],
+  'owner.cloud.gebeurtenissen.bekeken': ['Переглянуто журнал подій хмарного сховища', 'Gebeurtenissenlogboek van cloudopslag bekeken'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

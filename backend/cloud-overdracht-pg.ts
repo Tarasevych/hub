@@ -1,5 +1,5 @@
-/** M2 durable transfer jobs; requests are bound to canonical owner+space in every query.
- * Does not start workers or register public mutation routes. Migration 0116 required.
+/** M2: duurzame overdrachtstaken; elke zoek- en schrijfopdracht is strikt gebonden aan eigenaar en ruimte.
+ * Vereist migratie 0116; registreert zelf geen openbare wijzigingsroutes.
  */
 import { randomUUID } from 'node:crypto';
 import {getPool} from '../server/platform/pg';
@@ -37,7 +37,7 @@ export class PostgresTransferJobs implements JobRepository {
     [id,lease,status,JSON.stringify(output.result||{}),output.error||'']);
   if(!r.rows.length)throw new CloudTransportError('CLOUD_TRANSFER_LEASE_LOST',409);
  }
- /** Expired leases become manual review, never auto-retry: remote upload may already have succeeded. */
+ /** Verlopen vergrendelingen gaan naar handmatige controle, nooit automatisch opnieuw: de upload kan al geslaagd zijn. */
  async quarantineExpired(){
   const r=await getPool('systeem').query(`UPDATE app.cloud_overdracht_jobs
      SET status='review', fout='CLOUD_TRANSFER_LEASE_EXPIRED_RECONCILIATION_REQUIRED', lease_token='', lease_tot=NULL, bijgewerkt_op=now()

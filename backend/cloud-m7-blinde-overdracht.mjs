@@ -1,7 +1,6 @@
-/** Privacy-first ciphertext-only transfer primitive (development).
- * Storage adapters must be bound to user-owned connection and verify ACL;
- * this module never receives/accepts plaintext, recovery keys, or provider tokens.
- * NO destructive MOVE here. Requires caller-provided idempotent destination staging.
+/** Privacygerichte overdracht van uitsluitend versleutelde blokken.
+ * Opslagadapters zijn gebonden aan de eigen koppeling en controleren toegangsrechten;
+ * deze module ontvangt nooit klare tekst, herstelsleutels of aanbiedersbewijzen.
  */
 import {createHash} from 'node:crypto';
 export class BlindTransferError extends Error {constructor(code){super(code);this.code=code;}}
@@ -13,9 +12,7 @@ export function assertBlindCopyRequest(r){
   if(r.plaintext||r.unlockedKey||r.providerToken||r.recoverySecret)throw new BlindTransferError('BLIND_SECRETS_FORBIDDEN');
   return true;
 }
-/** Source/dest expected to be authorized, same-principal ciphertext storage adapters.
- * Staging must be durable, idempotent and only visible after atomic publish.
- */
+/** Bron en doel zijn gemachtigde opslagadapters van dezelfde gebruiker; tussenopslag is duurzaam en herhaalbestendig. */
 export async function copyCiphertext({request,source,target,authorize,onProgress=()=>{}}){
   assertBlindCopyRequest(request);
   if(typeof authorize!=='function'||await authorize(request)!==true)throw new BlindTransferError('BLIND_AUTH_DENIED');
@@ -31,7 +28,7 @@ export async function copyCiphertext({request,source,target,authorize,onProgress
       if(m.index!==i||!Number.isSafeInteger(m.size)||m.size<0||m.size>4194304)throw new BlindTransferError('BLIND_CHUNK_METADATA_INVALID');
       const ciphertext=await source.readChunk(request.objectId,i);
       if(!(ciphertext instanceof Uint8Array)||ciphertext.length>4194320||digest(ciphertext)!==m.checksum)throw new BlindTransferError('BLIND_SOURCE_CIPHERTEXT_CHANGED');
-      // Authorize on every chunk: revocation must interrupt a long-running copy.
+      // Controleer toestemming bij elk blok: intrekking stopt een lopende kopie direct.
       if(await authorize(request)!==true)throw new BlindTransferError('BLIND_AUTH_REVOKED');
       await target.stageChunk(request.transferId,i,ciphertext);
       const verified=await target.readStagedChunk(request.transferId,i);
@@ -43,7 +40,7 @@ export async function copyCiphertext({request,source,target,authorize,onProgress
     await target.publish(request.transferId,manifest);
     return {state:'ciphertext_copied_unverified_by_client',chunks:total,encryptedBytes:bytes};
   }catch(e){
-    // No deletion of source; best-effort removal of destination staging.
+    // De bron wordt nooit gewist; tijdelijke tussenopslag op het doel wordt opgeruimd.
     try{await target.abort(request.transferId);}catch{}
     throw e;
   }

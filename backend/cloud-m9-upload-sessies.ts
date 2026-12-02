@@ -1,7 +1,5 @@
-/** M9: explicit protocol adapters for resumable remote uploads.
- * Only file chunks, never entire files, are retained in memory. Nothing in this
- * module runs until a scoped PG-backed worker with an encrypted checkpoint is injected.
- * Network ambiguity => REVIEW REQUIRED; never automatically create a second file.
+/** M9: protocoladapters voor hervatbare uploads naar externe aanbieders.
+ * Alleen losse bestandsdelen (nooit volledige bestanden) staan in het geheugen; bij netwerkonzekerheid volgt handmatige controle zonder duplicaat.
  */
 import {CloudTransportError,verifiedUploadUrl} from './cloud-overdracht-adapters';
 import type {Fetcher} from './cloud-overdracht-adapters';
@@ -10,7 +8,7 @@ export type UploadLease={jobId:string;owner:string;space:'prive'|'technisch';acc
  total:number;offset:number;session:string;target:string;name:string;expectedRevision:string;leaseId:string;};
 export type UploadDelta={offset:number;state:'uploading'|'uploaded_not_verified'|'review_required';remoteId?:string;remoteRevision?:string;reason?:string};
 export type UploadStore={
- /** A real implementation MUST check exact owner/space/account and one active worker lease. */
+ /** Controleert exact eigenaar, ruimte, account en één actieve werkvergrendeling. */
  checkpoint:(lease:UploadLease,delta:UploadDelta)=>Promise<void>;
 };
 export type RangeReader=(start:number,length:number)=>Promise<Uint8Array>;
@@ -28,7 +26,7 @@ function checkSessionUrl(raw:string){
 }
 function checkedDropboxSession(id:string){if(!/^[A-Za-z0-9_:-]{10,500}$/.test(id))fail('CLOUD_M9_DROPBOX_SESSION_INVALID',403);return id;}
 const ascii=(v:object)=>JSON.stringify(v).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
-/** Every successful chunk must be persisted before the next chunk is read. */
+/** Elk geslaagd deel wordt duurzaam vastgelegd vóórdat het volgende deel wordt gelezen. */
 export class M9ChunkUploader{
  constructor(private readonly store:UploadStore,private readonly request:Fetcher=fetch){}
  private async persist(lease:UploadLease,delta:UploadDelta){await this.store.checkpoint(lease,delta);}
@@ -36,7 +34,7 @@ export class M9ChunkUploader{
   valid(lease);if(lease.provider!=='onedrive-personal'&&lease.provider!=='onedrive-business'&&lease.provider!=='sharepoint')fail('CLOUD_M9_GRAPH_PROVIDER_INVALID',403);
   const uri=checkSessionUrl(lease.session);
   if(lease.offset===lease.total)fail('CLOUD_M9_ALREADY_UPLOADED');
-  const CHUNK=5*1024*1024;// exactly 16 * 320KiB
+  const CHUNK=5*1024*1024;// precies 16 * 320 KiB
   const length=Math.min(CHUNK,lease.total-lease.offset),bytes=await read(lease.offset,length);
   if(bytes.byteLength!==length)fail('CLOUD_M9_RANGE_READ_MISMATCH');
   let response:Response;

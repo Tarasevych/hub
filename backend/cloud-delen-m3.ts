@@ -1,6 +1,6 @@
-/** M3 private invitation sharing. No public/anonymous links; provider writes remain
- * DISABLED until reviewed OAuth, live permission preflight, audit store and E2E.
- * An invite can succeed upstream even if local storage fails: no automatic retry.
+/** M3: besloten uitnodigingsdelen bij externe aanbieders. Geen openbare of anonieme koppelingen;
+ * schrijven blijft uitgeschakeld tot beoordeelde OAuth, rechtencontrole, logboek en eindproef.
+ * Een uitnodiging kan bij de aanbieder slagen terwijl lokale opslag faalt: nooit automatisch herhalen.
  */
 import{randomUUID}from'node:crypto';
 import type{CloudGrantContext,CloudTokenResolver,Fetcher,RemoteLocation}from'./cloud-overdracht-adapters';
@@ -50,7 +50,7 @@ export class CloudPrivateShares{
   ensure(typeof proofId==='string'&&idOk(proofId),'CLOUD_SHARE_PROVIDER_RECEIPT_MISSING',502);
   const receipt:ShareRecord={id:randomUUID(),owner:c.userId,space:c.space,accountId:c.accountId,provider:p,fileId:loc.fileId,
    recipientEmail:x.email,role:x.role,providerPermissionId:proofId,status:'active',createdAt:new Date().toISOString()};
-  // If this fails, it is an ambiguous remote success. Caller must not retry automatically.
+  // Faalt dit, dan is het resultaat bij de aanbieder onzeker; de aanroeper mag niet automatisch herhalen.
   try{await this.store.save(receipt);}catch{throw new CloudTransportError('CLOUD_SHARE_REMOTE_CREATED_LEDGER_FAILED_REVIEW',409);}
   return receipt;
  }

@@ -1,6 +1,5 @@
-/** Build-time STAGING composition: all 11 directory drivers, but NOT a live route.
- * An authorized runtime must still inject this into M8 workspace after M6 policy,
- * M4 account scoping, production secrets, real E2E and release-gate acceptance.
+/** Samenstelling van alle 11 mappenadapters (geen zelfstandige openbare route).
+ * Wordt uitsluitend ingezet binnen de gecontroleerde M8-werkruimte na M6-beleid en M4-accountscheiding.
  */
 import {GoogleDriveDirectory,GraphDirectory,DropboxDirectory,BoxDirectory,GithubDirectory,PCloudDirectory} from './cloud-m8-directory';
 import {NextcloudDirectory,S3CompatibleDirectory} from './cloud-m9-directory';

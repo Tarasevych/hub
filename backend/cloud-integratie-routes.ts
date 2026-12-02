@@ -1,7 +1,6 @@
 /**
- * Cloud Integration API · server gated and READ-ONLY in this milestone.
- * No transfer execution endpoint is registered: new Cloud UI remains disabled.
- * The parent createCloudRoutes() wraps these routes in ladePoort('cloud', ...).
+ * Cloud-integratieroutes · op de server afgeschermd en ALLEEN-LEZEN in deze mijlpaal.
+ * Er wordt geen overdrachtsuitvoering geopend; de bovenliggende createCloudRoutes() omhult alles in ladePoort('cloud', ...).
  */
 import { error, json } from '../server/platform';
 import { ladeOf, ruimteKop } from './ruimte-cloud-agenda';

@@ -1,6 +1,5 @@
-/** PostgreSQL connection and OAuth flow repository (M4 development, not deployed).
- * AES-256-GCM envelope encryption with record-bound AAD; no decrypted token is
- * sent by list(). The system role is used only behind an authenticated Cloud route.
+/** PostgreSQL-opslag voor cloudkoppelingen en OAuth-stromen (M4).
+ * AES-256-GCM-omslagversleuteling met rijgebonden AAD; list() geeft nooit een ontsleuteld bewijs terug.
  */
 import {createCipheriv,createHash,randomBytes,randomUUID} from 'node:crypto';
 import {gcmOpenStrikt} from '../server/platform/beveiliging';
@@ -54,7 +53,7 @@ export class PostgresCloudConnections implements CloudConnectionStore{
   const client=await getPool('systeem').connect();let done=false;
   try{
    await client.query('BEGIN');
-   // Serializes concurrent OAuth completions for the SAME principal + provider account.
+   // Orden gelijktijdige OAuth-afrondingen voor dezelfde eigenaar, ruimte en aanbiedersaccount.
    const scopeKey=[x.owner,x.space,x.provider,x.externalSubject].join(':');
    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[scopeKey]);
    const existing=await client.query<{id:string}>(`SELECT id FROM ${table}
@@ -95,14 +94,14 @@ export class PostgresCloudConnections implements CloudConnectionStore{
   return r.rowCount===1;
  }
  async quarantineExpiredRefresh(principal:CloudPrincipal,id:string){
-  // Uncertain completion: a one-time Box refresh token may already be consumed.
+  // Onzekere afronding: een eenmalige vernieuwingssleutel van Box kan al verbruikt zijn.
   const r=await getPool('systeem').query(`UPDATE ${table} SET status='reauth_required',
    refresh_lease_token='',refresh_lease_until=NULL,bijgewerkt_op=now()
    WHERE ${principalSql} AND id=$3::uuid AND refresh_lease_token<>'' AND refresh_lease_until<now()
    RETURNING id`,[principal.owner,principal.space,id]);
   return r.rowCount===1;
  }
- /** Distributed lease: only one node is permitted to rotate a refresh token. */
+ /** Gedeelde vergrendeling: hoogstens één verwerker mag tegelijk een vernieuwingssleutel wisselen. */
  async tryRefreshLease(p:CloudPrincipal,id:string,lease:string):Promise<boolean>{
   const r=await getPool('systeem').query(`UPDATE ${table} SET refresh_lease_token=$4,
    refresh_lease_until=now()+interval '35 seconds' WHERE ${principalSql} AND id=$3::uuid
@@ -118,7 +117,7 @@ export class PostgresCloudConnections implements CloudConnectionStore{
   if(r.rowCount!==1)throw new CloudConnectionError('CLOUD_REFRESH_LEASE_LOST',409);
  }
  async failedRefresh(p:CloudPrincipal,id:string,lease:string){
-  // Remote response may have consumed a rotating token. Do not retry blindly.
+  // Het antwoord op afstand kan een eenmalige sleutel al verbruikt hebben; niet blind opnieuw proberen.
   await getPool('systeem').query(`UPDATE ${table} SET status='reauth_required',
    refresh_lease_token='',refresh_lease_until=NULL,bijgewerkt_op=now()
    WHERE ${principalSql} AND id=$3::uuid AND refresh_lease_token=$4`,[p.owner,p.space,id,lease]);

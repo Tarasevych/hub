@@ -1,6 +1,5 @@
-/** Cloud M2: LIVE provider file transports; no OAuth shortcuts. No deployment gate is changed.
- * Credential resolution must be backed by a verified, user+space+account-scoped grant.
- * Network hosts are pinned, including redirects. Tokens are never logged or returned to the browser.
+/** Cloud M2: rechtstreeks bestandsvervoer naar externe aanbieders zonder OAuth-sluiproutes.
+ * Sleutelopvraging steunt op een geverifieerde koppeling per gebruiker, ruimte en account; hosts zijn vastgezet en sleutels gaan nooit naar de browser.
  */
 import { createHash } from 'node:crypto';
 import type { CloudAanbieder, CloudRuimte } from '../shared/cloud-integratie-contract';
@@ -58,7 +57,7 @@ const assertLocation=(loc:RemoteLocation)=>{if(!validId(loc.fileId)||!bounded(lo
 const assertSpace=(loc:RemoteLocation,expected:CloudAanbieder)=>{assertLocation(loc);if(loc.context.provider!==expected)throw new CloudTransportError('CLOUD_PROVIDER_MISMATCH',403);};
 const utf8=(data:unknown)=>JSON.stringify(data);
 const asciiHeaderArg=(value:unknown)=>utf8(value).replace(/[\u007f-\uffff]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
-/** Microsoft Graph delegated accounts: personal/business/SharePoint determined by a server-verified connection. */
+/** Gedelegeerde Microsoft Graph-accounts: persoonlijk, zakelijk of SharePoint volgens een op de server gecontroleerde koppeling. */
 export class MicrosoftGraphTransport implements CloudTransport {
   constructor(public readonly provider:'onedrive-personal'|'onedrive-business'|'sharepoint',private readonly token:CloudTokenResolver,private readonly request:Fetcher=fetch,private readonly driveId?: (context:CloudGrantContext)=>Promise<string>){}
   private async base(loc:RemoteLocation){
@@ -86,7 +85,7 @@ export class MicrosoftGraphTransport implements CloudTransport {
     if([301,302,303,307,308].includes(resp.status)){
       const target=resp.headers.get('location')||'';
       if(!verifiedUploadUrl(target)||new URL(target).hostname==='graph.microsoft.com')throw new CloudTransportError('CLOUD_GRAPH_DOWNLOAD_REDIRECT_REJECTED',502);
-      // Pre-authorized URL; deliberately NEVER send OAuth Authorization to redirected host.
+      // Vooraf gemachtigd downloadadres; stuur NOOIT het OAuth-toegangsbewijs mee naar de doorgestuurde host.
       resp=await this.request(target,{redirect:'error'});
     }
     await upstream(resp,'CLOUD_GRAPH_DOWNLOAD_FAILED',[200]);return readBounded(resp,maxBytes);
@@ -107,7 +106,7 @@ export class MicrosoftGraphTransport implements CloudTransport {
     if(!finished)throw new CloudTransportError('CLOUD_GRAPH_UPLOAD_NOT_COMMITTED');return finished;
   }
 }
-/** Dropbox user token is resolved from account+space every call. No direct browser token exposure. */
+/** Het toegangsbewijs van Dropbox wordt bij elke aanroep uit account en ruimte bepaald zonder blootstelling aan de browser. */
 export class DropboxTransport implements CloudTransport {
   readonly provider='dropbox' as const;
   constructor(private readonly token:CloudTokenResolver,private readonly request:Fetcher=fetch){}
@@ -136,8 +135,7 @@ export class DropboxTransport implements CloudTransport {
     const auth=await this.auth(loc,'write');
     let folder='';
     if(loc.parentId!=='root'){
-      // A Dropbox folder is identified by id:...; resolve its canonical path server-side.
-      // Never concatenate provider IDs as directory names or trust browser-supplied URLs.
+      // Een Dropbox-map heet id:...; bepaal het canonieke pad op de server zonder onbetrouwbare browseradressen.
       const meta=await upstream(await this.request('https://api.dropboxapi.com/2/files/get_metadata',{
         method:'POST',headers:{...auth,'Content-Type':'application/json'},
         body:utf8({path:loc.parentId}),redirect:'error'
@@ -163,7 +161,7 @@ export class DropboxTransport implements CloudTransport {
 }
 export const sha256=(value:Uint8Array)=>createHash('sha256').update(value).digest('hex');
 
-/** Google Drive binary file read/write. Google Workspace native Docs require separate export adapter. */
+/** Binair lezen en schrijven op Google Drive; eigen Google-documenten hebben een aparte exportadapter. */
 export class GoogleDriveTransport implements CloudTransport {
  readonly provider='google-drive' as const;
  constructor(private readonly token:CloudTokenResolver,private readonly request:Fetcher=fetch){}

@@ -1,7 +1,5 @@
-/** pCloud code-flow onboarding. Not registered in live router until secure vault
- * and server-only callback endpoint pass integration tests.
- * Unlike other OAuth providers, pCloud currently returns a long-lived bearer
- * without a standard refresh_token. Never assume refresh_token support.
+/** pCloud OAuth-koppeling (code-stroom). In tegenstelling tot andere aanbieders levert pCloud een langlevend
+ * toegangsbewijs zonder standaard vernieuwingssleutel; veronderstel nooit een refresh_token.
  */
 import {randomBytes,createHash} from 'node:crypto';
 import {CloudTransportError} from './cloud-overdracht-adapters';
@@ -26,7 +24,7 @@ export class PCloudOAuthM5{
  }
  async complete(p:{owner:string;space:'prive'|'technisch'},callback:{state:string;code:string;hostname:string;locationid:string}){
   if(!/^[a-zA-Z0-9_-]{30,150}$/.test(callback.state)||!callback.code||callback.code.length>5000)throw new CloudTransportError('CLOUD_PCLOUD_OAUTH_CALLBACK_INVALID',400);
-  // Consume-before-exchange prevents replay regardless of upstream outcome.
+  // Eerst verbruiken vóór het inwisselen voorkomt hergebruik ongeacht het antwoord van de aanbieder.
   const flow=await this.repo.consume(sha(callback.state));
   if(!flow||flow.owner!==p.owner||flow.space!==p.space||this.now()-flow.created>600_000||this.now()<flow.created)
    throw new CloudTransportError('CLOUD_PCLOUD_OAUTH_STATE_INVALID',403);
@@ -37,7 +35,7 @@ export class PCloudOAuthM5{
   const payload=await tokenResponse.json() as {result?:number;access_token?:string;uid?:number;token_type?:string};
   if(payload.result!==0||!payload.access_token||payload.access_token.length>8192||payload.token_type!=='bearer'||!Number.isSafeInteger(payload.uid)||payload.uid!<=0)
    throw new CloudTransportError('CLOUD_PCLOUD_OAUTH_TOKEN_INVALID',502);
-  // Server-side vault MUST encrypt token before accepting this grant.
+  // De serverkluis MOET het toegangsbewijs versleutelen vóórdat deze koppeling wordt bewaard.
   return this.repo.upsertEncrypted({owner:p.owner,space:p.space,subject:String(payload.uid),apiHost:host,token:payload.access_token,mode:flow.mode});
  }
 }

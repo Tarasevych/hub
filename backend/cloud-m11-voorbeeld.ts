@@ -1,6 +1,6 @@
-/** M11: bounded, explicitly authorized remote-file preview, staging-only.
- * User+space+account+revision are verified for every read. This is NOT E2EE:
- * upstream plaintext bytes reach the application's server for native providers.
+/** M11: begrensde, uitdrukkelijk gemachtigde voorvertoning van externe bestanden (alleen voorbereiding).
+ * Gebruiker, ruimte, account en revisie worden bij elke lezing geverifieerd. Dit is GEEN eind-tot-eind-versleuteling:
+ * bij gewone aanbieders bereikt de onversleutelde inhoud de applicatieserver.
  */
 import {createHash} from 'node:crypto';
 import {CloudTransportError,type CloudTransport,type CloudGrantContext} from './cloud-overdracht-adapters';
@@ -41,8 +41,8 @@ export class CloudM11PreviewService{
   if(!(data instanceof Uint8Array)||data.byteLength!==stat.size||data.byteLength>this.maxBytes)deny('CLOUD_PREVIEW_SIZE_CHANGED',409);
   const after=await transport.stat(loc);
   if(after.id!==stat.id||after.revision!==stat.revision||after.size!==stat.size||!after.canRead)deny('CLOUD_PREVIEW_CHANGED_DURING_READ',409);
-  // Revocation may happen while remote bytes are being fetched. Re-evaluate
-  // the account and current provider policy BEFORE returning those bytes.
+  // Intrekking kan plaatsvinden terwijl de bytes worden opgehaald: controleer
+  // het account en het actuele aanbiedersbeleid opnieuw VÓÓR het teruggeven.
   const stillAuthorized=await this.access.authorizedAccount(principal,input.accountId);
   if(stillAuthorized.id!==account.id||stillAuthorized.provider!==account.provider||stillAuthorized.owner!==principal.owner||stillAuthorized.space!==principal.space||stillAuthorized.status!=='connected')deny('CLOUD_PREVIEW_REVOKED_DURING_READ',403);
   const sig=Buffer.from(data.subarray(0,16));const extension=stat.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0]||'';
@@ -54,8 +54,8 @@ export class CloudM11PreviewService{
      extension==='.webp'&&!(ascii.startsWith('RIFF')&&ascii.slice(8,12)==='WEBP')||
      ['.docx','.xlsx','.pptx','.odt','.ods','.odp','.zip'].includes(extension)&&!(hex.startsWith('504b0304')||hex.startsWith('504b0506')))
     deny('CLOUD_PREVIEW_FILE_SIGNATURE_MISMATCH',415);
-  // No unsigned URL or decrypted OAuth token leaves the backend. Binary is returned
-  // only in the authenticated response and must be stored nowhere by the client.
+  // Geen ongetekend adres of ontsleuteld OAuth-bewijs verlaat de server. De bytes gaan
+  // uitsluitend in het gecontroleerde antwoord terug zonder clientopslag.
   const mime=contentMime&&!forbiddenMime.test(contentMime)&&contentMime.length<=160?contentMime:'application/octet-stream';
   return {accountId:account.id,provider:account.provider,name:stat.name,size:data.byteLength,mime,revision:stat.revision,
    sha256:createHash('sha256').update(data).digest('hex'),dataBase64:Buffer.from(data).toString('base64'),security:'SERVER_DELEGATED_NOT_E2EE'};

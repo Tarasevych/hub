@@ -1,4 +1,4 @@
-/** Actual Drive metadata probe reuses the existing canonical B+ grant; NEVER returns access tokens. */
+/** Levende metadatacontrole van Google Drive via de canonieke B+-koppeling; geeft NOOIT toegangsbewijzen terug. */
 import { googleSuiteDriveProviderSnapshot, googleSuitePrincipalAccessToken } from './google-suite-inrichting';
 import { googleBestandMogelijkheden, type CloudMogelijkhedenAntwoord, type GoogleDriveMetadata, type CloudRuimte } from '../shared/cloud-integratie-contract';
 
@@ -10,7 +10,7 @@ export class CloudIntegratieFout extends Error {
 }
 export async function googleDriveLiveMogelijkheden(ownerUserId:string, ruimte:CloudRuimte, accountId:string, fileId:string):Promise<CloudMogelijkhedenAntwoord> {
   if (!VALID_ID.test(accountId) || !VALID_ID.test(fileId)) throw new CloudIntegratieFout('CLOUD_RESOURCE_REF_INVALID',400);
-  // Snapshot is filtered by the active cloud lade (AsyncLocalStorage) before looking up account.
+  // De momentopname is al gefilterd op de actieve cloud-lade (AsyncLocalStorage) vóór het opzoeken van het account.
   const snapshots=await googleSuiteDriveProviderSnapshot(ownerUserId) as ProviderSnapshot[];
   const account=snapshots.find(item=>item.id==='google')?.accounts.find(item=>item.id===accountId && item.status==='connected');
   if (!account || !VALID_ID.test(account.principalId)) throw new CloudIntegratieFout('CLOUD_GOOGLE_ACCOUNT_NOT_CONNECTED_IN_SPACE',404);

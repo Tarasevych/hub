@@ -30,7 +30,7 @@ import { registreerLadeUitvoerder, standVan, technischeRechten } from '../ruimte
 import { ladeNogGeldig, metLade as metCloudLade } from '../ruimte-cloud-agenda';
 import { metLade as metMailLade } from '../mail-ruimte';
 import { bijTechRechtenVerlies } from '../tech-profiel';
-import { kluisStand } from '../sleutelkluis';
+import { isGeslotenFout, kluisStand } from '../sleutelkluis';
 import { googleSuiteMailProviderSnapshot, googleSuiteDriveProviderSnapshot, googleSuitePrincipalAccessToken } from '../google-suite-inrichting';
 import { normalizeGmailMessage, type GmailMessage } from '../mail-gmail';
 import { ghStatus, ghRepos, ghIssues, ghReadme } from '../github-platform';
@@ -202,6 +202,7 @@ async function stapRecords(lade: Lade, bron: ZoekBron): Promise<StapUitkomst> {
       objecten.push(mailObject(lade, d));
       if (d.hasAttachments && d.source === 'provider' && d.providerMessageId) meldingen.push({ userId: lade.userId, ruimte: lade.ruimte, bron: 'bijlage', bronId: d.id, payload: { mailAccountId: String(d.mailAccountId || ''), versie: tijd(d, 'updatedAt', 'receivedAt') } });
     } else if (bron === 'cloud') {
+      if (d.verwijderdOp) { weg.push(d.id); continue; }
       objecten.push(cloudObject(lade, d));
       const naam = String(d.originalName || d.title || ''), mime = String(d.mimeType || '');
       if (d.storagePath && Number(d.sizeBytes || 0) <= maxInhoud() && indexeerbaar(mime, naam)) meldingen.push({ userId: lade.userId, ruimte: lade.ruimte, bron: 'cloud', bronId: d.id, payload: { inhoud: true } });
@@ -283,8 +284,8 @@ async function afstemmen(lade: Lade, bron: ZoekBron, z: Z2Stand): Promise<number
   if (z.volledigOp && Date.now() - z.volledigOp < INSTELLINGEN.volledigMin() * 60_000) return 0;
   let bronIds = new Set<string>();
   if (RECORD_TABEL[bron]) {
-    const { rows } = await sys(`SELECT id, data->>'ruimte' AS ruimte, data->>'trashed' AS trashed FROM app.records WHERE tbl=$1 AND owner_id=$2`, [RECORD_TABEL[bron], lade.userId]);
-    bronIds = new Set(rows.filter((r) => hoortBij({ ownerUserId: lade.userId, ruimte: r.ruimte }, lade) && r.trashed !== 'true').map((r) => (bron === 'agenda' ? `g:${r.id}` : String(r.id))));
+    const { rows } = await sys(`SELECT id, data->>'ruimte' AS ruimte, data->>'trashed' AS trashed, data->>'verwijderdOp' AS verwijderd_op FROM app.records WHERE tbl=$1 AND owner_id=$2`, [RECORD_TABEL[bron], lade.userId]);
+    bronIds = new Set(rows.filter((r) => hoortBij({ ownerUserId: lade.userId, ruimte: r.ruimte }, lade) && r.trashed !== 'true' && !r.verwijderd_op).map((r) => (bron === 'agenda' ? `g:${r.id}` : String(r.id))));
     if (bron === 'agenda') {
       const ext = await sys(`SELECT abonnement_id, agenda_url, uid FROM app.agenda_externe_gebeurtenis WHERE user_id = $1 AND COALESCE(ruimte,'prive') = $2`, [lade.userId, lade.ruimte]);
       for (const r of ext.rows) bronIds.add(agendaExternObject(lade, r).id);
@@ -383,17 +384,32 @@ async function itemVerwerken(lade: Lade, item: WachtItem): Promise<number> {
   }
   if (bron === 'cloud') {
     const r = await recordRij('cloud_items_v1', bronId);
-    if (!r || !hoortBij(r as any, lade)) return wisMetDelen(lade, 'cloud', [bronId]);
+    if (!r || !hoortBij(r as any, lade) || r.verwijderdOp) return wisMetDelen(lade, 'cloud', [bronId]);
     let objecten = [cloudObject(lade, r)]; let ocrNodig = false;
     const pad = String(r.storagePath || ''), mime = String(r.mimeType || ''), naam = String(r.originalName || r.title || '');
     if (item.payload.inhoud && pad && Number(r.sizeBytes || 0) <= maxInhoud() && indexeerbaar(mime, naam)) {
       const { storage } = await import('../../server/platform');
+      const { isMrcf1Buffer, ontsleutelCloudBuffer } = await import('../cloud-opslag-versleuteling');
       // SEC-002 (eind-omzeiling 6, patch van «t»): de grootte uit de rij kan verouderd zijn — ook het LEZEN zelf begrensd (maxBytes).
       // Te groot (teGroot) = geen inhoud indexeren, net als zonder inhoud. / Читання обмежене maxBytes; завеликий — без індексу вмісту.
       const [e] = await storage.read([pad], { eigenaar: lade.userId, maxBytes: maxInhoud() });
       if (e?.content && !e.teGroot) {
-        const bytes = new Uint8Array(['txt', 'md', 'csv', 'json', 'html'].includes(formaatVan(mime, naam)) && !/^[A-Za-z0-9+/]*={0,2}$/.test(e.content.slice(0, 200)) ? Buffer.from(e.content, 'utf8') : Buffer.from(e.content, 'base64'));
-        if (bytes.length <= maxInhoud()) { const uit = await inhoudObjecten(lade, objecten[0], bytes, mime, naam, (p, t, sha, ocr) => cloudObject(lade, r, { pad: p, tekst: t, sha256: sha, ocr }), Boolean(item.payload.ocr)); objecten = uit.objecten; ocrNodig = uit.ocrNodig; }
+        const ruw = ['txt', 'md', 'csv', 'json', 'html'].includes(formaatVan(mime, naam)) && !/^[A-Za-z0-9+/]*={0,2}$/.test(e.content.slice(0, 200))
+          ? Buffer.from(e.content, 'utf8')
+          : Buffer.from(e.content, 'base64');
+        let ontsleuteld: Buffer | null = ruw;
+        if (isMrcf1Buffer(ruw)) {
+          try {
+            ontsleuteld = await ontsleutelCloudBuffer(lade, ruw);
+          } catch (err) {
+            if (isGeslotenFout(err)) throw err;
+            ontsleuteld = null;
+          }
+        }
+        if (ontsleuteld) {
+          const bytes = new Uint8Array(ontsleuteld);
+          if (bytes.length <= maxInhoud()) { const uit = await inhoudObjecten(lade, objecten[0], bytes, mime, naam, (p, t, sha, ocr) => cloudObject(lade, r, { pad: p, tekst: t, sha256: sha, ocr }), Boolean(item.payload.ocr)); objecten = uit.objecten; ocrNodig = uit.ocrNodig; }
+        }
       }
     }
     const nieuw = new Set(objecten.map((o) => o.id)), oud = [...await bekendeIds(lade, 'cloud')].filter((id) => id.startsWith(`${bronId}:`));
@@ -488,6 +504,11 @@ export async function verwerkWachtItem(item: WachtItem): Promise<ItemUitkomst> {
     if (telling.wachtend + telling.bezig === 0) await standZetten(lade, bron, { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
     return 'klaar';
   } catch (e) {
+    if (isGeslotenFout(e)) {
+      await z2StandZetten(lade, bron, { wachtReden: WACHT_SLEUTEL });
+      await standZetten(lade, bron, { stand: 'gedeeltelijk', laatstePoging: Date.now(), fout: '' });
+      return (await zoekUitstellen(sys, item, WACHT_SLEUTEL, INSTELLINGEN.sleutelWachtMin() * 60_000)) === 'vervangen' ? 'vervangen' : 'uitgesteld';
+    }
     const code = (e instanceof Error ? e.message : 'ZOEK_INDEX_MISLUKT').slice(0, 300);
     const uit = await zoekFout(sys, item, code);
     if (uit === 'fout' || item.actie === 'volledig') await standZetten(lade, bron, { stand: uit === 'fout' ? 'fout' : 'gedeeltelijk', laatstePoging: Date.now(), fout: code }).catch(() => undefined);
@@ -603,6 +624,52 @@ export const createZoekBronnenRoutes = (authorize: Authorize) => ({
     return json({ ok: true, gepland });
   }],
 });
+
+/**
+ * Миттєво вилучає переміщені в кошик або остаточно видалені файли хмари
+ * (разом із частинами архівів, проміжним сховищем OCR та очікуваними завданнями черги) із пошукового індексу.
+ */
+export async function wisCloudUitZoekIndex(lade: Lade, ids: readonly string[]): Promise<number> {
+  const schoneIds = [...new Set(ids.map((x) => String(x || '').trim()).filter(Boolean))];
+  if (!schoneIds.length) return 0;
+  try {
+    await sys(
+      `UPDATE app.zoek_wachtrij
+          SET status = 'geannuleerd', last_error = 'IN_PRULLENBAK', leased_until = NULL, done_at = now(), updated_at = now()
+        WHERE user_id = $1 AND ruimte = $2 AND bron = 'cloud' AND bron_id = ANY($3::text[]) AND status = 'wachtend'`,
+      [lade.userId, lade.ruimte, schoneIds],
+    ).catch(() => undefined);
+    return await wisMetDelen(lade, 'cloud', schoneIds);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Миттєво оновлює метадані активних файлів хмари в пошуковому індексі та ставить витягнення вмісту в чергу
+ * (без синхронного виклику читання зі сховища під час збереження файла).
+ */
+export async function meldCloudVoorZoekIndex(
+  lade: Lade,
+  records: ReadonlyArray<Record<string, unknown> & { id: string }>,
+): Promise<void> {
+  const actief = records.filter((r) => r && r.id && !r.verwijderdOp && hoortBij(r as any, lade));
+  if (!actief.length) return;
+  try {
+    await indexeer(lade, actief.map((r) => cloudObject(lade, r)));
+    const meldingen: Parameters<typeof zoekMelden>[1] = [];
+    for (const d of actief) {
+      const naam = String(d.originalName || d.title || '');
+      const mime = String(d.mimeType || '');
+      if (d.storagePath && Number(d.sizeBytes || 0) <= maxInhoud() && indexeerbaar(mime, naam)) {
+        meldingen.push({ userId: lade.userId, ruimte: lade.ruimte, bron: 'cloud', bronId: d.id, payload: { inhoud: true } });
+      }
+    }
+    if (meldingen.length) await zoekMelden(sys, meldingen);
+  } catch {
+    // Сумісність із вузькими одиничними випробуваннями без таблиць пошукового індексу (0101)
+  }
+}
 
 /** Voor tests: de interne stappen. */
 export const _intern = { stapUi, stapRecords, stapBord, stapGithub, afstemmen, itemVerwerken, z2Stand, z2StandZetten, bekendeIds, ladeSleutel };

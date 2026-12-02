@@ -11,7 +11,7 @@ import { db, envKey32, error, json, openWithEnvKey, rateLimit, sealWithEnvKey } 
 import { alsSysteem, gebruikerVanContext, huidigeContext, isAlleenLezen } from '../server/platform/context';
 import { appRolActief, getPool } from '../server/platform/pg';
 import type { LambdaEvent, RouterMiddleware } from '../server/platform/router';
-import { denyMutation } from './rbac';
+import { denyMutation, rejectForeignOwnerUserId } from './rbac';
 import { limietSleutel } from '../shared/ip-limiet';
 import { ladeOf } from './ruimte-cloud-agenda';
 import type { Lade } from '../shared/ruimte-scheiding';
@@ -23,6 +23,16 @@ import {
   type CloudDeelOntvanger, type CloudDeelRechten, type CloudDeelStatus, type CloudGedeeldMetMij, type CloudMap,
 } from '../shared/cloud-vnext-model';
 import { leesArchiefUitBuffer, leesLadeBestandVoorDelen, leesLadeInventarisVoorDelen } from './cloud-vnext-bestanden';
+import {
+  cloudSql,
+  isCloudSleutelGeslotenFout,
+  maakDeelFdekZegel,
+  openDeelFdekKaart,
+  sleutelkluisGeslotenAntwoord,
+  wisDeelFdekKaart,
+} from './cloud-opslag-versleuteling';
+import { beoordeelGevoeligBestandVoorDelen, controleerCloudVerzoekRechten, metVeiligeDownloadKoppen } from './cloud-beveiliging';
+import { leesCloudRuimteInstellingen, noteerCloudGebeurtenis } from './cloud-gebeurtenissen';
 
 // ------------------------------------------------------------------------------------------------ hulpfuncties & DB-laag
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -341,12 +351,26 @@ async function valideerDoelEnBereik(
   doelIdRauw: unknown,
   bereikRauw: unknown,
 ): Promise<{ doelSoort: CloudDeelDoelSoort; doelId: string; doelNaam: string; bereik: CloudDeelBereik }> {
-  const doelSoort = str(doelSoortRauw) as CloudDeelDoelSoort;
-  if (!['bestand', 'map', 'selectie', 'bestand_deel', 'archief_pad'].includes(doelSoort)) fout('DOEL_ONGELDIG');
+  const doelSoortTekst = str(doelSoortRauw);
+  if (!['bestand', 'map', 'selectie', 'bestand_deel', 'archief_pad', 'zaak'].includes(doelSoortTekst)) fout('DOEL_ONGELDIG');
+  const doelSoort = doelSoortTekst as CloudDeelDoelSoort;
   const bIn = (bereikRauw && typeof bereikRauw === 'object' ? bereikRauw : {}) as Record<string, unknown>;
   const inventaris = await leesLadeInventarisVoorDelen(lade);
   const bestandenMap = new Map(inventaris.bestanden.map((b) => [b.id, b]));
   const mappenMap = new Map(inventaris.mappen.map((m) => [m.id, m]));
+
+  if (doelSoortTekst === 'zaak') {
+    const id = koppelingIdOfNull(doelIdRauw) || fout('DOEL_ONGELDIG');
+    const zaakRes = await cloudSql<{ id: string; titel: string }>(
+      lade,
+      `SELECT id::text AS id, titel FROM app.cloud_zaken WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+      [id, lade.userId, lade.ruimte],
+      { lezen: true },
+    ).catch(() => ({ rows: [] as Array<{ id: string; titel: string }> }));
+    const zaak = zaakRes.rows[0] ?? fout('DOEL_ONGELDIG');
+    const zaakBestanden = inventaris.bestanden.filter((b) => b.zaakId === id).map((b) => b.id).slice(0, 1000);
+    return { doelSoort, doelId: zaak.id, doelNaam: str(zaak.titel).slice(0, 200) || 'Zaak', bereik: { bestandIds: zaakBestanden } };
+  }
 
   if (doelSoort === 'bestand') {
     const id = idOfNull(doelIdRauw) || fout('BESTAND_ONBEKEND');
@@ -512,13 +536,14 @@ function bouwToegestaneBoom(
         }
       }
     }
-  } else if (doelSoort === 'selectie') {
+  } else if (doelSoort === 'selectie' || (doelSoort as string) === 'zaak') {
     for (const mid of bereik.mapIds || []) {
       if (!alleMappen.has(mid)) continue;
       for (const sub of nazatenVanMap(inventaris.mappen, mid)) toegestaneMapIds.add(sub);
     }
     for (const b of inventaris.bestanden) {
       if (b.mapId && toegestaneMapIds.has(b.mapId)) toegestaneBestandIds.add(b.id);
+      if ((doelSoort as string) === 'zaak' && b.zaakId === doelId) toegestaneBestandIds.add(b.id);
     }
     for (const bid of bereik.bestandIds || []) {
       if (inventaris.bestanden.some((x) => x.id === bid)) toegestaneBestandIds.add(bid);
@@ -636,10 +661,13 @@ export function bestandenDelenEigenaarRoutes(
     if ('errorCode' in auth) return error(auth.errorCode, auth.errorCode.includes('FORBIDDEN') ? 403 : 401);
     if (!(DIENSTEN as readonly string[]).includes(auth.service)) return error('OWNER_CLOUD_SESSION_REQUIRED', 403);
     if (auth.user.status !== 'approved' && auth.user.role !== 'owner') return error('ACCOUNT_NOT_APPROVED', 403);
+    const rechtenFout = controleerCloudVerzoekRechten(auth.user, ctx.body, false);
+    if (rechtenFout) return rechtenFout;
     if (opties.vlagAan && !(await opties.vlagAan(auth.user).catch(() => false))) return error('CLOUD_VNEXT_UIT', 404);
     try {
       return await run(ctx, auth, ladeOf(auth.user.id), bodyOf(ctx.body));
     } catch (err) {
+      if (isCloudSleutelGeslotenFout(err)) return sleutelkluisGeslotenAntwoord();
       const code = String((err as Error)?.message || '');
       if (CODE_PATROON.test(code) && !code.startsWith('CLOUD_') && !code.startsWith('DB_')) {
         return error(code, EIGENAAR_404.has(code) ? 404 : 400);
@@ -648,6 +676,74 @@ export function bestandenDelenEigenaarRoutes(
       return error('CLOUD_DELEN_FOUT', 500);
     }
   }) as unknown as RouterMiddleware];
+
+  async function opslagPadenVanBereik(lade: Lade, doelSoort: string, doelId: string, bereik: CloudDeelBereik): Promise<string[]> {
+    const paden: string[] = [];
+    const voegBestandPad = async (bid: string) => {
+      const m = await leesLadeBestandVoorDelen(lade, bid, { enkelMeta: true }).catch(() => null);
+      if (m?.opslagPad) paden.push(m.opslagPad);
+    };
+    if (doelSoort === 'bestand' || doelSoort === 'bestand_deel' || doelSoort === 'archief_pad') {
+      await voegBestandPad(doelId);
+    } else {
+      const inventaris = await leesLadeInventarisVoorDelen(lade);
+      const boom = bouwToegestaneBoom(doelSoort as CloudDeelDoelSoort, doelId, bereik, inventaris);
+      for (const b of boom.bestanden.slice(0, 200)) await voegBestandPad(b.id);
+    }
+    return [...new Set(paden)];
+  }
+
+  async function scanDoelOpGevoeligheid(
+    lade: Lade,
+    doelSoort: string,
+    doelId: string,
+    bereik: CloudDeelBereik,
+  ): Promise<Awaited<ReturnType<typeof beoordeelGevoeligBestandVoorDelen>> | null> {
+    if (doelSoort === 'bestand' || doelSoort === 'bestand_deel') {
+      const meta = await leesLadeBestandVoorDelen(lade, doelId, { enkelMeta: true }).catch(() => null);
+      if (!meta) return null;
+      if (meta.bestand.bytes > 8 * 1024 * 1024) {
+        return beoordeelGevoeligBestandVoorDelen(Buffer.alloc(0), {
+          naam: meta.bestand.naam,
+          mime: meta.bestand.mime,
+          soort: meta.bestand.soort,
+          categorieId: meta.bestand.categorieId ?? null,
+        });
+      }
+      const vol = await leesLadeBestandVoorDelen(lade, doelId).catch(() => null);
+      if (!vol) return null;
+      return beoordeelGevoeligBestandVoorDelen(vol.data, {
+        naam: vol.bestand.naam,
+        mime: vol.bestand.mime,
+        soort: vol.bestand.soort,
+        categorieId: vol.bestand.categorieId ?? null,
+      });
+    }
+    if (doelSoort === 'zaak') {
+      const zaakRes = await cloudSql<{ categorie_id: string | null; titel: string }>(
+        lade,
+        `SELECT categorie_id, titel FROM app.cloud_zaken WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+        [doelId, lade.userId, lade.ruimte],
+        { lezen: true },
+      ).catch(() => ({ rows: [] as Array<{ categorie_id: string | null; titel: string }> }));
+      const z = zaakRes.rows[0];
+      if (z) {
+        return beoordeelGevoeligBestandVoorDelen(Buffer.alloc(0), {
+          naam: z.titel,
+          mime: 'text/plain',
+          soort: 'tekst',
+          categorieId: z.categorie_id,
+        });
+      }
+    }
+    if (doelSoort === 'selectie' && Array.isArray(bereik.bestandIds) && bereik.bestandIds.length <= 10) {
+      for (const bid of bereik.bestandIds) {
+        const res = await scanDoelOpGevoeligheid(lade, 'bestand', bid, {});
+        if (res?.gevoelig) return res;
+      }
+    }
+    return null;
+  }
 
   // ---------------------------------------------------------------- overzicht
   const overzicht: Run = async (ctx, auth, lade, d) => {
@@ -803,6 +899,19 @@ export function bestandenDelenEigenaarRoutes(
       }
     }
 
+    let gevoeligWaarschuwing = null;
+    if (bestand.bytes <= 8 * 1024 * 1024) {
+      const gelezenVoorScan = await leesLadeBestandVoorDelen(lade, bestand.id).catch(() => null);
+      if (gelezenVoorScan) {
+        gevoeligWaarschuwing = await beoordeelGevoeligBestandVoorDelen(gelezenVoorScan.data, {
+          naam: bestand.naam,
+          mime: bestand.mime,
+          soort: bestand.soort,
+          categorieId: bestand.categorieId ?? null,
+        });
+      }
+    }
+
     return json({
       bestand,
       deelOpties: {
@@ -814,20 +923,52 @@ export function bestandenDelenEigenaarRoutes(
         archiefOndersteund,
         archiefIngangen,
       },
+      gevoeligWaarschuwing,
     });
   };
 
   // ---------------------------------------------------------------- nieuw (nieuwe koppeling aanmaken)
   const nieuw: Run = async (ctx, auth, lade, d) => {
-    const denied = denyMutation(auth.user, 'cloud.write'); if (denied) return denied;
+    const denied = controleerCloudVerzoekRechten(auth.user, d, true); if (denied) return denied;
     const gevalideerd = await valideerDoelEnBereik(lade, d.doelSoort, d.doelId, d.bereik);
     const naam = schoneNaam(d.naam) || gevalideerd.doelNaam;
     const notitie = str(d.notitie).trim().slice(0, 600);
     const modus: CloudDeelModus = str(d.modus) === 'accounts' ? 'accounts' : 'link';
-    const rechten: CloudDeelRechten = str(d.rechten) === 'bekijken' ? 'bekijken' : 'downloaden';
+    const rechtenTekst = str(d.rechten) === 'bekijken' ? 'bekijken' : str(d.rechten) === 'bewerken' ? 'bewerken' : 'downloaden';
+    const rechten: CloudDeelRechten = (rechtenTekst === 'bekijken' ? 'bekijken' : 'downloaden') as CloudDeelRechten;
     const rauweOntvangers = Array.isArray(d.ontvangers) ? d.ontvangers : [];
     const ontvangers = modus === 'accounts' ? await zoekAccountsOpEmails(rauweOntvangers) : [];
     if (modus === 'accounts' && ontvangers.length === 0) fout('ONTVANGERS_VEREIST');
+
+    // CLD-SEC-009: перевірка чутливих реквізитів перед поширенням (вимагає свідомого підтвердження bevestigGevoelig: true)
+    const instellingen = await leesCloudRuimteInstellingen(lade);
+    const gevoeligScan = instellingen.gevoeligDelenWaarschuwingAan
+      ? await scanDoelOpGevoeligheid(lade, String(gevalideerd.doelSoort), gevalideerd.doelId, gevalideerd.bereik)
+      : null;
+    if (gevoeligScan?.gevoelig && d.bevestigGevoelig !== true) {
+      await noteerCloudGebeurtenis(lade, {
+        actie: 'owner.cloud.delen.gevoelig_waarschuwing',
+        categorie: 'beveiliging',
+        ernst: 'aandacht',
+        doelSoort: String(gevalideerd.doelSoort),
+        doelId: gevalideerd.doelId,
+        doelNaam: gevalideerd.doelNaam,
+        resultaat: 'waarschuwing',
+        details: { codes: gevoeligScan.codes },
+        naarBeheerJournaal: true,
+      });
+      return json(
+        {
+          error: 'GEVOELIG_BEVESTIGING_VEREIST',
+          code: 'GEVOELIG_BEVESTIGING_VEREIST',
+          gevoelig: true,
+          codes: gevoeligScan.codes,
+          redenen: gevoeligScan.redenen,
+          aanbevolenProfiel: gevoeligScan.aanbevolenProfiel,
+        },
+        409,
+      );
+    }
 
     const wachtwoordRauw = str(d.wachtwoord);
     if (wachtwoordRauw && (wachtwoordRauw.length < 4 || wachtwoordRauw.length > 128)) fout('WACHTWOORD_ONGELDIG');
@@ -862,12 +1003,32 @@ export function bestandenDelenEigenaarRoutes(
         auth.user.id, lade.ruimte, codeHash, codeZegel, naam, notitie,
         gevalideerd.doelSoort, gevalideerd.doelId, gevalideerd.doelNaam, jsonbTekst(gevalideerd.bereik),
         modus, jsonbTekst(ontvangers), ontvangerEmails,
-        rechten, wachtwoordHash, actiefVanaf, verlooptOp, maxWeergaven, maxDownloads,
+        rechtenTekst, wachtwoordHash, actiefVanaf, verlooptOp, maxWeergaven, maxDownloads,
       ],
     );
     const rij = ins.rows[0];
     if (!rij) throw new Error('CLOUD_DELEN_AANMAKEN_MISLUKT');
+    const opslagPaden = await opslagPadenVanBereik(lade, String(gevalideerd.doelSoort), gevalideerd.doelId, gevalideerd.bereik);
+    const deelFdekZegel = await maakDeelFdekZegel(lade, str(rij.id), opslagPaden);
+    if (deelFdekZegel || gevoeligScan?.gevoelig) {
+      await deelSql(
+        `UPDATE app.cloud_deel_koppelingen
+            SET deel_fdek_zegel = $1, gevoelig_bevestigd = $2, gevoelig_codes = $3::text[]
+          WHERE id = $4`,
+        [deelFdekZegel, Boolean(gevoeligScan?.gevoelig), gevoeligScan?.codes || [], rij.id],
+      ).catch(() => undefined);
+    }
     const koppeling = naarBuitenKoppeling(rij, ctx.event);
+    await noteerCloudGebeurtenis(lade, {
+      actie: gevoeligScan?.gevoelig ? 'owner.cloud.delen.gevoelig_bevestigd' : 'owner.cloud.delen.aangemaakt',
+      categorie: 'delen',
+      ernst: gevoeligScan?.gevoelig ? 'aandacht' : 'gewoon',
+      doelSoort: 'deel_koppeling',
+      doelId: str(rij.id),
+      doelNaam: naam,
+      details: { modus, rechten: rechtenTekst, ...(gevoeligScan?.gevoelig ? { gevoeligCodes: gevoeligScan.codes } : {}) },
+      naarBeheerJournaal: true,
+    });
 
     if (modus === 'accounts' && opties.meldOntvanger) {
       const afzender = str(auth.user.displayName || auth.user.email) || 'Mijn Ruimte';
@@ -889,7 +1050,7 @@ export function bestandenDelenEigenaarRoutes(
 
   // ---------------------------------------------------------------- bijwerken (naam, termijn, modus, rechten, pauze, wachtwoord)
   const bijwerken: Run = async (ctx, auth, lade, d) => {
-    const denied = denyMutation(auth.user, 'cloud.write'); if (denied) return denied;
+    const denied = controleerCloudVerzoekRechten(auth.user, d, true); if (denied) return denied;
     const id = koppelingIdOfNull(d.id) || fout('KOPPELING_ONBEKEND');
     const bestaandRes = await deelSql(
       `SELECT * FROM app.cloud_deel_koppelingen WHERE id = $1 AND user_id = $2 AND ruimte = $3`,
@@ -977,7 +1138,7 @@ export function bestandenDelenEigenaarRoutes(
 
   // ---------------------------------------------------------------- intrekken / verwijderen
   const intrekken: Run = async (ctx, auth, lade, d) => {
-    const denied = denyMutation(auth.user, 'cloud.write'); if (denied) return denied;
+    const denied = controleerCloudVerzoekRechten(auth.user, d, true); if (denied) return denied;
     if (d.allesVanDoel === true) {
       const doelId = idOfNull(d.doelId) || fout('DOEL_ONGELDIG');
       const res = await deelSql(
@@ -995,16 +1156,26 @@ export function bestandenDelenEigenaarRoutes(
         [id, auth.user.id, lade.ruimte],
       );
       if (!del.rowCount) fout('KOPPELING_ONBEKEND');
+      void noteerCloudGebeurtenis(lade, { actie: 'owner.cloud.delen.ingetrokken', categorie: 'delen', doelSoort: 'deel_koppeling', doelId: id, details: { verwijderd: true }, naarBeheerJournaal: true });
       return json({ ok: true, verwijderd: true });
     }
     const upd = await deelSql(
       `UPDATE app.cloud_deel_koppelingen
-          SET ingetrokken_op = COALESCE(ingetrokken_op, now()), bijgewerkt_op = now()
+          SET ingetrokken_op = COALESCE(ingetrokken_op, now()), deel_fdek_zegel = '', bijgewerkt_op = now()
         WHERE id = $1 AND user_id = $2 AND ruimte = $3
         RETURNING *`,
       [id, auth.user.id, lade.ruimte],
+    ).catch(() =>
+      deelSql(
+        `UPDATE app.cloud_deel_koppelingen
+            SET ingetrokken_op = COALESCE(ingetrokken_op, now()), bijgewerkt_op = now()
+          WHERE id = $1 AND user_id = $2 AND ruimte = $3
+          RETURNING *`,
+        [id, auth.user.id, lade.ruimte],
+      ),
     );
     const rij = upd.rows[0] ?? fout('KOPPELING_ONBEKEND');
+    void noteerCloudGebeurtenis(lade, { actie: 'owner.cloud.delen.ingetrokken', categorie: 'delen', doelSoort: 'deel_koppeling', doelId: id, doelNaam: str(rij.naam), naarBeheerJournaal: true });
     return json({ ok: true, koppeling: naarBuitenKoppeling(rij, ctx.event) });
   };
 
@@ -1180,7 +1351,7 @@ async function controleerPubliekeKoppeling(
   }
 
   if (opties.eisDownload) {
-    if (str(rij.rechten) !== 'downloaden') {
+    if (str(rij.rechten) !== 'downloaden' && str(rij.rechten) !== 'bewerken') {
       return { ok: false, antwoord: error('DOWNLOAD_NIET_TOEGESTAAN', 403) };
     }
     const maxD = rij.max_downloads !== null && rij.max_downloads !== undefined ? Number(rij.max_downloads) : null;
@@ -1197,8 +1368,9 @@ async function maakAfgesnedenBestandAntwoord(
   eigenaarLade: Lade,
   doelId: string,
   bereik: CloudDeelBereik,
+  deelFdekKaart?: Map<string, Buffer>,
 ): Promise<{ naam: string; origineleNaam: string; soort: string; mime: string; bytes: number; sha256: string; data: string; tekst?: string; deelMeta: Record<string, unknown> }> {
-  const meta = (await leesLadeBestandVoorDelen(eigenaarLade, doelId, { enkelMeta: true, alsSysteemLezen: true })) ?? fout('DOEL_NIET_BESCHIKBAAR');
+  const meta = (await leesLadeBestandVoorDelen(eigenaarLade, doelId, { enkelMeta: true, alsSysteemLezen: true, deelFdekKaart })) ?? fout('DOEL_NIET_BESCHIKBAAR');
   const b = meta.bestand;
 
   if (bereik.deelSoort === 'bytes') {
@@ -1206,7 +1378,7 @@ async function maakAfgesnedenBestandAntwoord(
     const totByte = Math.min(Math.max(vanByte, Number(bereik.totByte ?? vanByte)), Math.max(0, b.bytes - 1));
     const lengte = totByte - vanByte + 1;
     if (b.bytes < 1 || vanByte >= b.bytes || lengte < 1 || lengte > PDF_DEEL_MAX) fout('DEEL_BUITEN_BEREIK');
-    const gelezen = (await leesLadeBestandVoorDelen(eigenaarLade, doelId, { offset: vanByte, lengte, alsSysteemLezen: true })) ?? fout('DOEL_NIET_BESCHIKBAAR');
+    const gelezen = (await leesLadeBestandVoorDelen(eigenaarLade, doelId, { offset: vanByte, lengte, alsSysteemLezen: true, deelFdekKaart })) ?? fout('DOEL_NIET_BESCHIKBAAR');
     const basis = b.naam.replace(/(\.[A-Za-z0-9]{1,8})$/, '');
     const ext = /(\.[A-Za-z0-9]{1,8})$/.exec(b.naam)?.[1] || '.bin';
     const deelNaam = `${basis}-bytes-${vanByte}-${totByte}${ext}`;
@@ -1224,7 +1396,7 @@ async function maakAfgesnedenBestandAntwoord(
     };
   }
 
-  const volledig = (await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true })) ?? fout('DOEL_NIET_BESCHIKBAAR');
+  const volledig = (await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true, deelFdekKaart })) ?? fout('DOEL_NIET_BESCHIKBAAR');
 
   if (bereik.deelSoort === 'regels') {
     const gesneden = snijdTekstRegels(volledig.data.toString('utf8'), Number(bereik.vanRegel || 1), Number(bereik.totRegel || 1));
@@ -1264,6 +1436,7 @@ async function maakAfgesnedenBestandAntwoord(
 
 export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleSessie): Record<string, RouterMiddleware[]> {
   const foutAntwoord = (err: unknown): Resp => {
+    if (isCloudSleutelGeslotenFout(err)) return sleutelkluisGeslotenAntwoord();
     const code = String((err as Error)?.message || '');
     if (CODE_PATROON.test(code) && !code.startsWith('CLOUD_') && !code.startsWith('DB_')) {
       return error(code, code === 'DOEL_NIET_BESCHIKBAAR' ? 404 : 400);
@@ -1274,12 +1447,14 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
 
   // ---------------------------------------------------------------- info (metadata + toegestane boom + weergaveteller)
   const info: RouterMiddleware = async (ctx) => {
+    let deelFdekKaart: Map<string, Buffer> | undefined;
     try {
       const d = bodyOf(ctx.body);
       const telWeergave = d.telWeergave !== false;
       const toegang = await controleerPubliekeKoppeling(ctx.event, d, leesOptioneleSessie, { telWeergave });
       if (!toegang.ok) return toegang.antwoord;
       const { rij, eigenaarLade } = toegang;
+      deelFdekKaart = openDeelFdekKaart(eigenaarLade, str(rij.id), str(rij.deel_fdek_zegel));
       const doelSoort = str(rij.doel_soort) as CloudDeelDoelSoort;
       const doelId = str(rij.doel_id);
       const bereik = (rij.bereik && typeof rij.bereik === 'object' ? rij.bereik : {}) as CloudDeelBereik;
@@ -1301,7 +1476,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       };
 
       if (doelSoort === 'bestand') {
-        const meta = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { enkelMeta: true, alsSysteemLezen: true });
+        const meta = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { enkelMeta: true, alsSysteemLezen: true, deelFdekKaart });
         if (!meta) return error('DOEL_NIET_BESCHIKBAAR', 404);
         const b = meta.bestand;
         return json({
@@ -1315,7 +1490,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       }
 
       if (doelSoort === 'bestand_deel') {
-        const meta = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { enkelMeta: true, alsSysteemLezen: true });
+        const meta = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { enkelMeta: true, alsSysteemLezen: true, deelFdekKaart });
         if (!meta) return error('DOEL_NIET_BESCHIKBAAR', 404);
         const b = meta.bestand;
         return json({
@@ -1334,7 +1509,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       }
 
       if (doelSoort === 'archief_pad') {
-        const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true });
+        const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true, deelFdekKaart });
         if (!gelezen) return error('DOEL_NIET_BESCHIKBAAR', 404);
         const archief = leesArchiefUitBuffer(gelezen.data, gelezen.bestand.naam, { alleenLijst: true });
         if (!archief.ondersteund) return error('DOEL_NIET_BESCHIKBAAR', 404);
@@ -1348,7 +1523,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
         });
       }
 
-      // 'map' of 'selectie'
+      // 'map', 'selectie' of 'zaak'
       const inventaris = await leesLadeInventarisVoorDelen(eigenaarLade, true);
       const boom = bouwToegestaneBoom(doelSoort, doelId, bereik, inventaris);
       return json({
@@ -1361,23 +1536,27 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       });
     } catch (err) {
       return foutAntwoord(err);
+    } finally {
+      wisDeelFdekKaart(deelFdekKaart);
     }
   };
 
   // ---------------------------------------------------------------- inhoud (voorvertoning van bestand of exact deel)
   const inhoud: RouterMiddleware = async (ctx) => {
+    let deelFdekKaart: Map<string, Buffer> | undefined;
     try {
       const d = bodyOf(ctx.body);
       const toegang = await controleerPubliekeKoppeling(ctx.event, d, leesOptioneleSessie);
       if (!toegang.ok) return toegang.antwoord;
       const { rij, sessie, eigenaarLade } = toegang;
+      deelFdekKaart = openDeelFdekKaart(eigenaarLade, str(rij.id), str(rij.deel_fdek_zegel));
       const doelSoort = str(rij.doel_soort) as CloudDeelDoelSoort;
       const doelId = str(rij.doel_id);
       const bereik = (rij.bereik && typeof rij.bereik === 'object' ? rij.bereik : {}) as CloudDeelBereik;
       const evObj = ctx.event as unknown as Record<string, unknown>;
 
       if (doelSoort === 'bestand_deel') {
-        const uit = await maakAfgesnedenBestandAntwoord(eigenaarLade, doelId, bereik);
+        const uit = await maakAfgesnedenBestandAntwoord(eigenaarLade, doelId, bereik, deelFdekKaart);
         await noteerGebeurtenis(rij, 'inhoud', evObj, uit.naam, sessie);
         return json(uit);
       }
@@ -1385,7 +1564,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       if (doelSoort === 'archief_pad') {
         const gevraagdPad = str(d.archiefPad).trim().replace(/^\/+|\/+$/g, '');
         if (!gevraagdPad) fout('ARCHIEF_BESTAND_ONBEKEND');
-        const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true });
+        const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true, deelFdekKaart });
         if (!gelezen) return error('DOEL_NIET_BESCHIKBAAR', 404);
         const archief = leesArchiefUitBuffer(gelezen.data, gelezen.bestand.naam, { alleenPaden: new Set([gevraagdPad]) });
         const toegestaan = filterArchiefIngangen(archief.ingangen, bereik);
@@ -1409,7 +1588,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       }
 
       let teLezenId = doelId;
-      if (doelSoort === 'map' || doelSoort === 'selectie') {
+      if (doelSoort === 'map' || doelSoort === 'selectie' || (doelSoort as string) === 'zaak') {
         const kandidaatId = idOfNull(d.bestandId) || fout('BESTAND_ONBEKEND');
         const inventaris = await leesLadeInventarisVoorDelen(eigenaarLade, true);
         const boom = bouwToegestaneBoom(doelSoort, doelId, bereik, inventaris);
@@ -1417,7 +1596,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
         teLezenId = kandidaatId;
       }
 
-      const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, teLezenId, { alsSysteemLezen: true });
+      const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, teLezenId, { alsSysteemLezen: true, deelFdekKaart });
       if (!gelezen) return error('DOEL_NIET_BESCHIKBAAR', 404);
       const b = gelezen.bestand;
       const tekst = isTekstBestand(b) && gelezen.data.length <= 1024 * 1024 ? gelezen.data.toString('utf8') : undefined;
@@ -1434,16 +1613,20 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       });
     } catch (err) {
       return foutAntwoord(err);
+    } finally {
+      wisDeelFdekKaart(deelFdekKaart);
     }
   };
 
   // ---------------------------------------------------------------- download (bestand, exact deel of volledige map-zip)
   const download: RouterMiddleware = async (ctx) => {
+    let deelFdekKaart: Map<string, Buffer> | undefined;
     try {
       const d = bodyOf(ctx.body);
       const toegang = await controleerPubliekeKoppeling(ctx.event, d, leesOptioneleSessie, { eisDownload: true });
       if (!toegang.ok) return toegang.antwoord;
       const { rij, sessie, eigenaarLade } = toegang;
+      deelFdekKaart = openDeelFdekKaart(eigenaarLade, str(rij.id), str(rij.deel_fdek_zegel));
       const doelSoort = str(rij.doel_soort) as CloudDeelDoelSoort;
       const doelId = str(rij.doel_id);
       const bereik = (rij.bereik && typeof rij.bereik === 'object' ? rij.bereik : {}) as CloudDeelBereik;
@@ -1458,7 +1641,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
             WHERE id = $1
               AND ingetrokken_op IS NULL
               AND NOT gepauzeerd
-              AND rechten = 'downloaden'
+              AND rechten IN ('downloaden', 'bewerken')
               AND (max_downloads IS NULL OR downloads_aantal < max_downloads)
             RETURNING downloads_aantal`,
           [rij.id],
@@ -1468,14 +1651,17 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
       };
 
       if (doelSoort === 'bestand_deel') {
-        const uit = await maakAfgesnedenBestandAntwoord(eigenaarLade, doelId, bereik);
+        const uit = await maakAfgesnedenBestandAntwoord(eigenaarLade, doelId, bereik, deelFdekKaart);
         if (!(await reserveerDownload())) return error('LIMIET_DOWNLOADS_BEREIKT', 403);
         await noteerGebeurtenis(rij, 'download', evObj, uit.naam, sessie);
-        return json({ naam: uit.naam, mime: uit.mime, bytes: uit.bytes, sha256: uit.sha256, data: uit.data });
+        return metVeiligeDownloadKoppen(
+          json({ naam: uit.naam, mime: uit.mime, bytes: uit.bytes, sha256: uit.sha256, data: uit.data }),
+          uit.naam,
+        );
       }
 
       if (doelSoort === 'archief_pad') {
-        const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true });
+        const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, doelId, { alsSysteemLezen: true, deelFdekKaart });
         if (!gelezen) return error('DOEL_NIET_BESCHIKBAAR', 404);
         if (d.allesZip === true) {
           const archief = leesArchiefUitBuffer(gelezen.data, gelezen.bestand.naam);
@@ -1493,7 +1679,10 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
           if (!(await reserveerDownload())) return error('LIMIET_DOWNLOADS_BEREIKT', 403);
           const zipNaam = `${schoneNaam(str(rij.naam)) || 'archief-selectie'}.zip`;
           await noteerGebeurtenis(rij, 'map_archief', evObj, zipNaam, sessie);
-          return json({ naam: zipNaam, mime: 'application/zip', bytes: zipBytes.length, sha256: sha256Hex(zipBytes), data: zipBytes.toString('base64') });
+          return metVeiligeDownloadKoppen(
+            json({ naam: zipNaam, mime: 'application/zip', bytes: zipBytes.length, sha256: sha256Hex(zipBytes), data: zipBytes.toString('base64') }),
+            zipNaam,
+          );
         }
         const gevraagdPad = str(d.archiefPad).trim().replace(/^\/+|\/+$/g, '');
         if (!gevraagdPad) fout('ARCHIEF_BESTAND_ONBEKEND');
@@ -1505,16 +1694,19 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
         if (!(await reserveerDownload())) return error('LIMIET_DOWNLOADS_BEREIKT', 403);
         const buf = Buffer.from(inhoudBytes);
         await noteerGebeurtenis(rij, 'download', evObj, ingang.pad, sessie);
-        return json({
-          naam: ingang.naam,
-          mime: veiligUploadMime('', ingang.naam),
-          bytes: buf.length,
-          sha256: sha256Hex(buf),
-          data: buf.toString('base64'),
-        });
+        return metVeiligeDownloadKoppen(
+          json({
+            naam: ingang.naam,
+            mime: veiligUploadMime('', ingang.naam),
+            bytes: buf.length,
+            sha256: sha256Hex(buf),
+            data: buf.toString('base64'),
+          }),
+          ingang.naam,
+        );
       }
 
-      if ((doelSoort === 'map' || doelSoort === 'selectie') && d.allesZip === true) {
+      if ((doelSoort === 'map' || doelSoort === 'selectie' || (doelSoort as string) === 'zaak') && d.allesZip === true) {
         const inventaris = await leesLadeInventarisVoorDelen(eigenaarLade, true);
         const boom = bouwToegestaneBoom(doelSoort, doelId, bereik, inventaris);
         if (!boom.bestanden.length) fout('SELECTIE_LEEG');
@@ -1524,7 +1716,7 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
         for (const item of boom.bestanden) {
           som += item.bytes;
           if (som > ZIP_BUNDEL_MAX) fout('TE_GROOT');
-          const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, item.id, { alsSysteemLezen: true });
+          const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, item.id, { alsSysteemLezen: true, deelFdekKaart });
           if (!gelezen) continue;
           let padInZip = item.pad;
           let teller = 2;
@@ -1539,11 +1731,14 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
         if (!(await reserveerDownload())) return error('LIMIET_DOWNLOADS_BEREIKT', 403);
         const zipNaam = `${schoneNaam(str(rij.naam) || str(rij.doel_naam)) || 'gedeelde-map'}.zip`;
         await noteerGebeurtenis(rij, 'map_archief', evObj, zipNaam, sessie);
-        return json({ naam: zipNaam, mime: 'application/zip', bytes: zipBytes.length, sha256: sha256Hex(zipBytes), data: zipBytes.toString('base64') });
+        return metVeiligeDownloadKoppen(
+          json({ naam: zipNaam, mime: 'application/zip', bytes: zipBytes.length, sha256: sha256Hex(zipBytes), data: zipBytes.toString('base64') }),
+          zipNaam,
+        );
       }
 
       let teDownloadenId = doelId;
-      if (doelSoort === 'map' || doelSoort === 'selectie') {
+      if (doelSoort === 'map' || doelSoort === 'selectie' || (doelSoort as string) === 'zaak') {
         const kandidaatId = idOfNull(d.bestandId) || fout('BESTAND_ONBEKEND');
         const inventaris = await leesLadeInventarisVoorDelen(eigenaarLade, true);
         const boom = bouwToegestaneBoom(doelSoort, doelId, bereik, inventaris);
@@ -1551,20 +1746,25 @@ export function bestandenDelenPubliekeRoutes(leesOptioneleSessie: LeesOptioneleS
         teDownloadenId = kandidaatId;
       }
 
-      const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, teDownloadenId, { alsSysteemLezen: true });
+      const gelezen = await leesLadeBestandVoorDelen(eigenaarLade, teDownloadenId, { alsSysteemLezen: true, deelFdekKaart });
       if (!gelezen) return error('DOEL_NIET_BESCHIKBAAR', 404);
       if (!(await reserveerDownload())) return error('LIMIET_DOWNLOADS_BEREIKT', 403);
       const b = gelezen.bestand;
       await noteerGebeurtenis(rij, 'download', evObj, b.naam, sessie);
-      return json({
-        naam: b.naam,
-        mime: b.mime || 'application/octet-stream',
-        bytes: gelezen.data.length,
-        sha256: sha256Hex(gelezen.data),
-        data: gelezen.data.toString('base64'),
-      });
+      return metVeiligeDownloadKoppen(
+        json({
+          naam: b.naam,
+          mime: b.mime || 'application/octet-stream',
+          bytes: gelezen.data.length,
+          sha256: sha256Hex(gelezen.data),
+          data: gelezen.data.toString('base64'),
+        }),
+        b.naam,
+      );
     } catch (err) {
       return foutAntwoord(err);
+    } finally {
+      wisDeelFdekKaart(deelFdekKaart);
     }
   };
 

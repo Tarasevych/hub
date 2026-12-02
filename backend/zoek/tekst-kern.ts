@@ -16,7 +16,7 @@ import { archiefUitpakken, type ArchiefGrenzen, type ArchiefProbleem } from './a
 import { ARCHIEF_GRENZEN_STANDAARD, formaatVan, isArchiefFormaat, isOfficeFormaat, nietOndersteundReden, MAX_TEKST_TEKENS, type FormaatId } from '../../shared/zoek-formaten';
 
 export type TekstStatus = 'ok' | 'leeg' | 'niet_ondersteund' | 'te_groot' | 'ocr_nodig' | 'ocr_niet_beschikbaar' | 'fout';
-export type TekstHerkomst = 'tekst' | 'pdf_tekstlaag' | 'ocr' | 'ocr_cache' | 'docx' | 'xlsx' | 'pptx' | 'csv' | 'html' | 'eml' | 'archief' | 'geen';
+export type TekstHerkomst = 'tekst' | 'pdf_tekstlaag' | 'ocr' | 'ocr_cache' | 'docx' | 'xlsx' | 'pptx' | 'epub' | 'csv' | 'html' | 'eml' | 'archief' | 'geen';
 export type Pagina = { nr: number; tekst: string; ocr?: boolean };
 export type OcrReden = 'afbeelding' | 'pdf_scan' | 'pdf_deels_scan' | 'geen';
 /** Het deel van het OCR-plan dat de kern kan bepalen (beschikbaarheid/engine vult tekst-extractie.ts aan). */
@@ -500,6 +500,68 @@ async function officeTekst(bytes: Uint8Array, formaat: FormaatId, max: number, n
   const e = officeEigen(bytes, formaat, max, naam); return { ...e, via: 'eigen' };
 }
 
+/** EPUB (OCF-container met XHTML-hoofdstukken): haalt tekst per hoofdstuk in leesvolgorde (<spine>) op zonder DTD-expansie. */
+function epubTekst(bytes: Uint8Array, max: number, naam: string): { tekst: string; paginas: Pagina[]; versleuteld?: boolean } {
+  const a = archiefUitpakken(bytes, naam || 'boek.epub', { ...ARCHIEF_GRENZEN_STANDAARD, maxDiepte: 1, maxTotaalBytes: 64 * 1024 * 1024, maxBestanden: 3000 });
+  const map = new Map<string, Uint8Array>();
+  for (const f of a.bestanden) {
+    const rel = f.pad.split('/').slice(1).join('/');
+    if (rel) map.set(rel, f.bytes);
+  }
+  const tekstVan = (p: string) => { const b = map.get(p); return b ? new TextDecoder('utf-8', { fatal: false }).decode(b) : ''; };
+  const container = tekstVan('META-INF/container.xml');
+  const opfMatch = /full-path\s*=\s*["']([^"']+\.opf)["']/i.exec(container);
+  const opfPad = opfMatch ? opfMatch[1] : [...map.keys()].find((p) => p.toLowerCase().endsWith('.opf')) || '';
+  const opfBasis = opfPad.includes('/') ? `${opfPad.slice(0, opfPad.lastIndexOf('/'))}/` : '';
+  const hoofdstukPaden: string[] = [];
+
+  if (opfPad && map.has(opfPad)) {
+    const opfXml = tekstVan(opfPad);
+    const idNaarHref = new Map<string, string>();
+    for (const [id, href] of xlsxTagMetTweeAttributen(opfXml, 'item', 'id', 'href')) {
+      idNaarHref.set(id, decodeURIComponent(href.split('#')[0]));
+    }
+    for (const [href, id] of xlsxTagMetTweeAttributen(opfXml, 'item', 'href', 'id')) {
+      if (!idNaarHref.has(id)) idNaarHref.set(id, decodeURIComponent(href.split('#')[0]));
+    }
+    for (let pos = opfXml.indexOf('<itemref'); pos >= 0; pos = opfXml.indexOf('<itemref', pos + 8)) {
+      const eind = opfXml.indexOf('>', pos + 8);
+      if (eind < 0) break;
+      const m = /\bidref\s*=\s*["']([^"']+)["']/i.exec(opfXml.slice(pos + 8, eind));
+      if (m) {
+        const rel = idNaarHref.get(m[1]);
+        if (rel) {
+          const genorm = `${opfBasis}${rel}`.replace(/\/\.\//g, '/');
+          if (map.has(genorm) && /\.(?:xhtml|html|htm|xml)$/i.test(genorm) && !hoofdstukPaden.includes(genorm)) {
+            hoofdstukPaden.push(genorm);
+          }
+        }
+      }
+    }
+  }
+
+  if (!hoofdstukPaden.length) {
+    for (const k of [...map.keys()].sort()) {
+      if (/\.(?:xhtml|html|htm)$/i.test(k) && !/^meta-inf\//i.test(k)) hoofdstukPaden.push(k);
+    }
+  }
+
+  const paginas: Pagina[] = [];
+  let totaal = 0;
+  for (let i = 0; i < hoofdstukPaden.length && paginas.length < 500 && totaal < max; i += 1) {
+    const ruw = tekstVan(hoofdstukPaden[i]);
+    const { titel, tekst } = htmlNaarTekst(ruw, max - totaal);
+    const samen = schoon([titel, tekst].filter(Boolean).join('\n'), max - totaal);
+    if (!samen) continue;
+    paginas.push({ nr: paginas.length + 1, tekst: samen });
+    totaal += samen.length + 2;
+  }
+  if (!paginas.length && (map.has('META-INF/encryption.xml') || map.has('META-INF/rights.xml'))) {
+    return { tekst: '', paginas: [], versleuteld: true };
+  }
+  return { tekst: schoon(paginas.map((p) => p.tekst).join('\n\n'), max), paginas };
+}
+
 // ---------- EML (RFC 822/2045) ----------
 type Deel = { koppen: Map<string, string>; lichaam: Uint8Array };
 const latin1 = new TextDecoder('latin1');
@@ -607,6 +669,11 @@ export async function tekstKern(bytesIn: Uint8Array, mime: string, naam: string,
         const herkomst: TekstHerkomst = formaat === 'xlsx' || formaat === 'ods' ? 'xlsx' : formaat === 'pptx' || formaat === 'odp' ? 'pptx' : 'docx';
         return uit(r.tekst ? 'ok' : 'leeg', herkomst, r.tekst, r.paginas ? { paginas: r.paginas } : {});
       }
+      case 'epub': {
+        const r = epubTekst(bytes, max, naam);
+        if (r.versleuteld) return uit('niet_ondersteund', 'geen', '', { fout: 'VERSLEUTELD' });
+        return uit(r.tekst ? 'ok' : 'leeg', 'epub', r.tekst, r.paginas.length ? { paginas: r.paginas } : {});
+      }
       case 'zip': case 'tar': case 'gzip': {
         const a = archiefUitpakken(bytes, naam || `archief.${formaat}`, { ...ARCHIEF_GRENZEN_STANDAARD, ...(o.archief || {}) });
         const onderdelen: KernOnderdeel[] = [];
@@ -644,7 +711,7 @@ export async function tekstKern(bytesIn: Uint8Array, mime: string, naam: string,
   }
 }
 
-const mimeUitFormaat = (f: FormaatId) => ({ pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', html: 'text/html', eml: 'message/rfc822', csv: 'text/csv', json: 'application/json', md: 'text/markdown', txt: 'text/plain', zip: 'application/zip', tar: 'application/x-tar', gzip: 'application/gzip', afbeelding: 'image/*' } as Record<string, string>)[f] || '';
+const mimeUitFormaat = (f: FormaatId) => ({ pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', epub: 'application/epub+zip', html: 'text/html', eml: 'message/rfc822', csv: 'text/csv', json: 'application/json', md: 'text/markdown', txt: 'text/plain', zip: 'application/zip', tar: 'application/x-tar', gzip: 'application/gzip', afbeelding: 'image/*' } as Record<string, string>)[f] || '';
 
 /** Bytes van één onderdeel (archief/e-mail) op pad — voor OCR van een bijlage in een archief. */
 export async function onderdeelBytes(bytes: Uint8Array, mime: string, naam: string, pad: string, o: KernOpties = {}): Promise<{ bytes: Uint8Array; mime: string; naam: string } | null> {

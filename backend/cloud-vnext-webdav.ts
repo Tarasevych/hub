@@ -31,6 +31,8 @@ import {
 import { OVERDRACHT_GRENZEN, type CloudTaakPunt } from '../shared/cloud-overdracht-model';
 import { hoortBij, ladeFilter, ladeVelden, type Lade } from '../shared/ruimte-scheiding';
 import { SLEUTEL_GESLOTEN_CODE, isServerEnvelop } from '../shared/sleutelkluis';
+import { can } from './rbac';
+import { controleerCloudVerzoekRechten } from './cloud-beveiliging';
 import { cloudSchrijfWeigering } from './cloud-schrijfrecht';
 import { ladeOf } from './ruimte-cloud-agenda';
 import {
@@ -707,16 +709,23 @@ export async function afhandelenCloudWebdav(body: unknown, auth: SessieAuth): Pr
   const lade = ladeOf(auth.user.id);
   const heeftAdres = Boolean(str(d.adres || d.url || d.serverUrl).trim());
   const actie = str(d.actie).trim() || (heeftAdres ? 'koppelen' : 'lijst');
+  const isSchrijfActie = actie !== 'lijst' && actie !== 'mappen' && actie !== 'testen';
+
+  const basisRechten = controleerCloudVerzoekRechten(auth.user, body, false);
+  if (basisRechten) return basisRechten;
+
+  if (isSchrijfActie) {
+    const geweigerd = await cloudSchrijfWeigering(auth.user, 'POST /api/owner/cloud/vnext/webdav');
+    if (geweigerd) return geweigerd;
+    const schrijfFout = controleerCloudVerzoekRechten(auth.user, body, true);
+    if (schrijfFout) return schrijfFout;
+  }
 
   if (actie === 'lijst') {
     return json(await webdavOverzichtDeel(auth.user.id));
   }
 
   if (actie === 'testen' || actie === 'koppelen') {
-    if (actie === 'koppelen') {
-      const geweigerd = await cloudSchrijfWeigering(auth.user, 'POST /api/owner/cloud/vnext/webdav');
-      if (geweigerd) return geweigerd;
-    }
 
     // Якщо передано ідентифікатор наявного підключення без нового пароля — перевіряємо збережене підключення
     const bestaandId = str(d.id).trim();
@@ -750,11 +759,13 @@ export async function afhandelenCloudWebdav(body: unknown, auth: SessieAuth): Pr
         wachtwoord: ww,
       });
       if (!proef.ok) return error(proef.fout, proef.status);
-      await sys().query(
-        `UPDATE ${TABEL_WEBDAV} SET status = 'connected', laatst_gecontroleerd_op = now(), updated_at = now()
-         WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3`,
-        [rij.id, lade.userId, lade.ruimte],
-      );
+      if (can(auth.user, 'cloud.write')) {
+        await sys().query(
+          `UPDATE ${TABEL_WEBDAV} SET status = 'connected', laatst_gecontroleerd_op = now(), updated_at = now()
+           WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3`,
+          [rij.id, lade.userId, lade.ruimte],
+        );
+      }
       return json({ ok: true, aantalIngangen: proef.ingangen.length });
     }
 
@@ -976,6 +987,9 @@ export async function afhandelenCloudAutomatiseringen(
   const lade = ladeOf(auth.user.id);
   const actie = str(d.actie).trim() || 'lijst';
 
+  const basisRechten = controleerCloudVerzoekRechten(auth.user, body, false);
+  if (basisRechten) return basisRechten;
+
   if (actie === 'lijst') {
     const regels = await regelsVanLade(lade);
     return json({ regels: regels.map(regelNaarBuiten) });
@@ -983,6 +997,8 @@ export async function afhandelenCloudAutomatiseringen(
 
   const geweigerd = await cloudSchrijfWeigering(auth.user, 'POST /api/owner/cloud/vnext/automatiseringen');
   if (geweigerd) return geweigerd;
+  const schrijfFout = controleerCloudVerzoekRechten(auth.user, body, true);
+  if (schrijfFout) return schrijfFout;
 
   if (actie === 'bewaar') {
     const naam = schoneNaam(d.naam).slice(0, 120);

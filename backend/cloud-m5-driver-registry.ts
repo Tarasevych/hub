@@ -1,7 +1,6 @@
-/** Single server-side access point for Cloud transports. No browser-supplied credentials.
- * Registry registration is guarded by deployment attestation, not by a local flag
- * or by capabilities published in the UI. Once wired, per-request authorization
- * remains mandatory at every transport and credential resolver.
+/** Centraal servertoegangspunt voor cloudvervoer; nooit inloggegevens vanuit de browser.
+ * Inschrijving in het register vereist een uitrolverklaring en niet slechts een lokale schakelaar.
+ * Ook na inschrijving blijft rechtencontrole per verzoek verplicht bij elke overdracht.
  */
 import type {CloudTransport,CloudGrantContext,RemoteLocation} from './cloud-overdracht-adapters';
 import {CloudTransportError} from './cloud-overdracht-adapters';
@@ -20,7 +19,7 @@ export class CloudM5DriverRegistry{
  }
  unregister(provider:WaveOneProvider){this.drivers.delete(provider);}
  available(provider:WaveOneProvider){return this.drivers.has(provider);}
- // Server auth must bind owner+space+connectionId to caller session before entering this method.
+ // De servercontrole moet eigenaar, ruimte en koppeling-id al aan de sessie hebben gebonden vóór deze aanroep.
  resolve(loc:RemoteLocation,authenticated:CloudGrantContext):CloudTransport{
   if(loc.context.provider!==authenticated.provider||loc.context.userId!==authenticated.userId||
       loc.context.accountId!==authenticated.accountId||loc.context.space!==authenticated.space)

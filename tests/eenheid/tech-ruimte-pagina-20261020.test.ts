@@ -93,8 +93,8 @@ export async function main(): Promise<number> {
     // zijn). Dan moet hun lichaam wel dezelfde VORM hebben als een geslaagd antwoord: elk veld dat de pagina zonder `?.`
     // leest, bestaat en is niet null. Zo niet, dan is het geen leeg scherm maar een renderfout — klacht 3.
     const zacht = ZACHTE_ROUTES as Record<string, Record<string, unknown>>;
-    check('de twee overzichtsroutes van hmara en agenda antwoorden zacht (200 met uitleg), niet met 403',
-      Object.keys(zacht).sort().join(' | ') === 'POST /api/owner/agenda/overzicht | POST /api/owner/cloud/bootstrap',
+    check('de overzichtsroutes van hmara (klassiek + vNext) en agenda antwoorden zacht (200 met uitleg), niet met 403',
+      Object.keys(zacht).sort().join(' | ') === 'POST /api/owner/agenda/overzicht | POST /api/owner/cloud/bootstrap | POST /api/owner/cloud/vnext/overzicht',
       Object.keys(zacht).join(' | '));
 
     /** Alle `data.X.` en `data?.X.` die een paginabron zonder `?.` NA de X leest: X moet in het lichaam staan en niet null zijn. */
@@ -120,6 +120,12 @@ export async function main(): Promise<number> {
     const cb = zacht['POST /api/owner/cloud/bootstrap'];
     check('hmara: «providers» is een lijst en «onboarding.services» is een lijst — nooit meer null (klacht 3)',
       Array.isArray(cb.providers) && Array.isArray((cb.onboarding as { services?: unknown } | null)?.services));
+    const vnextOv = zacht['POST /api/owner/cloud/vnext/overzicht'] as Record<string, unknown>;
+    check('hmara vNext: «overzicht» heeft volledige lege vorm (stats, recent, favorieten, prullenbak, mappen, workspaces, zaken, terBeoordeling, dringend)',
+      typeof vnextOv?.stats === 'object' && vnextOv.stats !== null
+      && Array.isArray(vnextOv.recent) && Array.isArray(vnextOv.favorieten) && vnextOv.prullenbak === 0
+      && Array.isArray(vnextOv.mappen) && Array.isArray(vnextOv.workspaces)
+      && Array.isArray(vnextOv.zaken) && Array.isArray(vnextOv.terBeoordeling) && Array.isArray(vnextOv.dringend));
 
     // Tweede slot: de pagina normaliseert ELK antwoord, dus ook een oude server of een afgekapt lichaam sloopt haar niet.
     const { normaliseerBootstrap } = await import('../../src/CloudFunctioneelWeergave');
@@ -205,6 +211,7 @@ export async function main(): Promise<number> {
       'backend/cloud-vnext-webdav.ts': 'routes onder /api/owner/cloud/ — gepoort door ladePoort/ladeOf en gefilterd met ladeFilter + hoortBij + ladeVelden',
       'backend/mcp-connector-routes.ts': 'koppelingsteller voor de AI-poort van nu (aiPoortNu + hoortBij op mail_accounts_v1, geeft enkel gekoppeld:boolean zonder inhoud)',
       'backend/github-bruggen.ts': 'eigen poort: gegevensLade(mail) + hoortBij op elk mail_items_v1-record voor gerelateerde GitHub-meldingen',
+      'backend/cloud-opslag-versleuteling.ts': 'herversleutelaar van de sleutelkluis: alleen voor de expliciet meegegeven lade via ladeFilter + hoortBij op cloud_items_v1',
     };
     const { execSync } = await import('node:child_process');
     const gevonden = execSync(`grep -rl "${PROJECTIES.join('\\|')}" backend/*.ts || true`, { cwd: W, encoding: 'utf8' })

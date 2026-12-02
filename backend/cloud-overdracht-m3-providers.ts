@@ -1,7 +1,6 @@
-/** M3: additional bounded provider transports. DEVELOPMENT ONLY, NOT wired to live routes.
- * Nextcloud base URL is returned solely by a trusted connection resolver and must pass
- * an egress/SSRF network-policy callback; no URL originates from a browser file reference.
- * Box API host and S3 endpoint are hardcoded. All requests disable redirects by default.
+/** M3: aanvullend begrensd vervoer voor Nextcloud, Box en AWS S3.
+ * De basis-URL van Nextcloud komt uitsluitend uit een gecontroleerde koppeling met uitgaand netwerkbeleid;
+ * Box en S3 gebruiken vaste hosts en weigeren standaard elke doorverwijzing.
  */
 import { createHash, createHmac } from 'node:crypto';
 import type { CloudGrantContext, CloudTransport, CloudTokenResolver, Fetcher, RemoteLocation, RemoteFile, RemoteUpload } from './cloud-overdracht-adapters';
@@ -40,7 +39,7 @@ async function bounded(resp:Response,max:number){
 }
 export type NextcloudVerifiedConnection={origin:string;davUsername:string;authorization:string};
 export type NextcloudConnectionResolver=(context:CloudGrantContext,operation:'read'|'write')=>Promise<NextcloudVerifiedConnection>;
-/** Must enforce private-IP/DNS rebinding/IPv6/redirect/port egress protections at network layer too. */
+/** Dwingt ook op netwerkniveau bescherming af tegen interne IP-adressen, DNS-herbinding, IPv6 en poortmisbruik. */
 export type TrustedEgressPolicy=(origin:string,context:CloudGrantContext)=>Promise<boolean>;
 function trustedOrigin(raw:string){
   let u:URL;try{u=new URL(raw);}catch{throw new CloudTransportError('CLOUD_NEXTCLOUD_ORIGIN_INVALID',400);}
@@ -48,7 +47,7 @@ function trustedOrigin(raw:string){
     u.hostname.includes('.')&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname),'CLOUD_NEXTCLOUD_ORIGIN_INVALID');
   return u.origin;
 }
-/** Nextcloud authenticated WebDAV. Location.fileId = normalized path such as /Folder/note.txt. */
+/** Gecontroleerde Nextcloud WebDAV-verbinding; Location.fileId is een genormaliseerd pad zoals /Map/notitie.txt. */
 export class NextcloudTransport implements CloudTransport{
  readonly provider='nextcloud' as const;
  private readonly resolve:NextcloudConnectionResolver; private readonly egress:TrustedEgressPolicy; private readonly request:Fetcher;
@@ -86,7 +85,7 @@ export class NextcloudTransport implements CloudTransport{
   const fileId=(parent==='/'?'/':parent)+name;return {id:fileId,size:bytes.byteLength,revision:res.headers.get('etag')||''};
  }
 }
-/** BOX v2 files and folders; folders use folder:<id> references; root=folder:0. */
+/** Box v2-bestanden en -mappen; mappen gebruiken verwijzingen folder:<id> (wortel = folder:0). */
 export class BoxTransport implements CloudTransport{
  readonly provider='box' as const;
  private readonly token:CloudTokenResolver; private readonly request:Fetcher;
@@ -105,8 +104,7 @@ export class BoxTransport implements CloudTransport{
  }
  async download(loc:RemoteLocation,max:number){const id=this.id(loc);ensure(!id.startsWith('folder:'),'CLOUD_BOX_FOLDER_NOT_FILE');
   const res=await this.request('https://api.box.com/2.0/files/'+id+'/content',{headers:await this.auth(loc,'read'),redirect:'manual'});
-  // Box returns temporary downloads through a documented CDN. Only dl.boxcloud.com
-  // is accepted; bearer authorization MUST NOT follow the redirect.
+  // Box levert tijdelijke downloads uitsluitend via dl.boxcloud.com; stuur nooit het Bearer-bewijs mee bij de doorverwijzing.
   if(res.status===302){
    const target=res.headers.get('location')||'';let uri:URL;
    try{uri=new URL(target);}catch{throw new CloudTransportError('CLOUD_BOX_CDN_REDIRECT_REJECTED',409);}
@@ -133,7 +131,7 @@ export type S3ConnectionResolver=(context:CloudGrantContext,operation:'read'|'wr
 const SHA=(s:string|Uint8Array)=>createHash('sha256').update(s).digest('hex');
 const hmac=(key:Buffer|string,data:string)=>createHmac('sha256',key).update(data).digest();
 const s3encode=(key:string)=>key.split('/').map(enc).join('/');
-/** AWS S3, SigV4, AWS-controlled endpoints only; no user-supplied S3-compatible host. */
+/** AWS S3 met SigV4 op vaste AWS-eindpunten; geen vrij op te geven hostnaam. */
 export class S3Transport implements CloudTransport{
  readonly provider='s3' as const;
  private readonly resolve:S3ConnectionResolver; private readonly request:Fetcher; private readonly clock:()=>Date;

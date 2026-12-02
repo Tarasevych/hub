@@ -1,5 +1,5 @@
-/** Real OAuth2 endpoints for Microsoft, Dropbox and Box; not wired to production.
- * Every external request has fixed host, no redirects, size limit and timeout.
+/** Officiële OAuth2-eindpunten voor Microsoft, Dropbox en Box.
+ * Elk extern verzoek heeft een vaste host, geen doorverwijzingen, een omvangsgrens en een tijdslimiet.
  */
 import type {ConnectionMode,OAuthProvider,OAuthConfig,OAuthTokens,RemoteIdentity,ProviderOAuthClient} from './cloud-verbinding-m4';
 import {CloudConnectionError} from './cloud-verbinding-m4';
@@ -13,7 +13,7 @@ export function requiredScopes(p:OAuthProvider,mode:ConnectionMode){
  if(p==='dropbox')return mode==='write'?
   ['account_info.read','files.metadata.read','files.content.read','files.content.write']:
   ['account_info.read','files.metadata.read','files.content.read'];
- // Box scopes are configured on the Box application, not assured by an OAuth URL argument.
+ // De rechten van Box staan ingesteld op de Box-toepassing zelf en niet als los URL-argument.
  return [];
 }
 export function consentUrl(p:OAuthProvider,mode:ConnectionMode,c:OAuthConfig,state:string,ch:string,nonce:string){
@@ -22,7 +22,7 @@ export function consentUrl(p:OAuthProvider,mode:ConnectionMode,c:OAuthConfig,sta
  const u=new URL(base);u.searchParams.set('client_id',c.clientId);u.searchParams.set('response_type','code');
  u.searchParams.set('redirect_uri',c.redirectUri);u.searchParams.set('state',state);
  if(p==='box'){
-  // Box OAuth applications control scopes in Developer Console. No false promise of read-only OAuth scope.
+  // Box-toepassingen beheren hun rechten in het beheerportaal van Box; we beloven geen schijn-alleen-lezen-scope.
  }else{
   u.searchParams.set('code_challenge',ch);u.searchParams.set('code_challenge_method','S256');
  }
@@ -75,7 +75,7 @@ export class LiveOAuthProviders implements ProviderOAuthClient{
   const data=await send(this.request,endpoints[p],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
    body:body(param)},new URL(endpoints[p]).hostname);
   const fresh=tokensFrom(data,this.now());
-  // Box refresh tokens are one-time-use: absence of the replacement is an ambiguous failure.
+  // Vernieuwingssleutels van Box zijn eenmalig: het ontbreken van een nieuwe sleutel is een onduidelijke fout.
   if(p==='box'&&!fresh.refreshToken)throw new CloudConnectionError('CLOUD_BOX_REFRESH_REPLACEMENT_MISSING',409);
   return{...fresh,refreshToken:fresh.refreshToken||current.refreshToken,scopes:fresh.scopes.length?fresh.scopes:current.scopes};
  }
@@ -102,8 +102,8 @@ export class LiveOAuthProviders implements ProviderOAuthClient{
   return{subject:String(data.id),displayName:String(data.name||data.login||''),email:String(data.login||'')};
  }
  async revoke(p:OAuthProvider,c:OAuthConfig,t:OAuthTokens):Promise<'revoked'|'unsupported'>{
-  // Microsoft Graph user tokens have no equivalent guaranteed per-grant revocation endpoint.
-  // Stop locally and guide the user to Microsoft connected apps/consent portal.
+  // Microsoft Graph biedt geen gegarandeerd intrekkingseindpunt per losse toestemming;
+  // schakel lokaal uit en verwijs de gebruiker eerlijk naar het toestemmingsportaal van Microsoft.
   if(isMicrosoft(p))return'unsupported';
   if(p==='dropbox'){
    const u='https://api.dropboxapi.com/2/auth/token/revoke';
@@ -111,7 +111,7 @@ export class LiveOAuthProviders implements ProviderOAuthClient{
    if(response.status!==200)throw new CloudConnectionError('CLOUD_DROPBOX_REVOKE_UNCONFIRMED',502);
    return'revoked';
   }
-  // Box refresh token can rotate: use current refresh token when available.
+  // De vernieuwingssleutel van Box wisselt bij gebruik: kies de actuele vernieuwingssleutel indien aanwezig.
   const token=t.refreshToken||t.accessToken;
   const u='https://api.box.com/oauth2/revoke';
   const response=await this.request(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
