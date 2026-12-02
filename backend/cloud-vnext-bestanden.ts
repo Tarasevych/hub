@@ -83,7 +83,7 @@ type ItemRecord = {
   sourceUrl?: string; mimeType?: string; sizeBytes?: number; storagePath?: string; tags?: unknown; people?: string[];
   status?: string; aiState?: string; aiConfidence?: number; createdAt?: number; updatedAt?: number; openedAt?: number;
   // vNext-velden (ontbreken op oude records = wortel / geen favoriet / niet in de prullenbak / geen versies):
-  mapId?: string | null; favoriet?: boolean; verwijderdOp?: string | null; versies?: Versie[]; sha256?: string; bron?: string;
+  mapId?: string | null; favoriet?: boolean; verwijderdOp?: string | null; gearchiveerdOp?: string | null; versies?: Versie[]; sha256?: string; bron?: string;
   fdekOmslag?: string; origineleMime?: string; versleuteld?: boolean; veiligheidStatus?: CloudVeiligheidStatus; veiligheidCodes?: string[];
 };
 type MapRecord = { ownerUserId?: string; ruimte?: string; naam?: string; ouderId?: string | null; createdAt?: number };
@@ -1659,6 +1659,7 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
     const inScope = (r: MetId<ItemRecord>) => (mapId !== null || bladeren ? (idOfNull(r.mapId) ?? null) === (mapId ?? null) : true);
     const gefilterd = items.filter((r) => {
       if (Boolean(str(r.verwijderdOp)) !== prullenbak) return false;
+      if (gearchiveerdFilter !== null && Boolean(str(r.gearchiveerdOp)) !== gearchiveerdFilter) return false;
       if (!inScope(r)) return false;
       if (favoriet && r.favoriet !== true) return false;
       if (workspaceId && str(r.workspaceId) !== workspaceId) return false;
@@ -1809,6 +1810,20 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
     } else if (actie === 'favoriet') {
       const f = d.favoriet === true;
       aantal = await pasToe((r) => ({ ...zonderId(r), favoriet: f, updatedAt: nu }));
+    } else if (actie === 'archiveer') {
+      const arch = d.gearchiveerd !== false;
+      aantal = await pasToe((r) => ({ ...zonderId(r), gearchiveerdOp: arch ? iso(nu) : null, updatedAt: nu }));
+      try {
+        await cloudSql(
+          lade,
+          `UPDATE app.cloud_bestanden_meta
+              SET gearchiveerd_op = ${arch ? 'now()' : 'NULL'}, bijgewerkt_op = now()
+            WHERE user_id = $1 AND ruimte = $2 AND id = ANY($3::text[])`,
+          [lade.userId, lade.ruimte, ids],
+        );
+      } catch {
+        // Резервна сумісність за відсутності реляційної таблиці в ізольованих старіших випробуваннях
+      }
     } else if (actie === 'verwijder') {
       aantal = await pasToe((r) => (str(r.verwijderdOp) ? null : { ...zonderId(r), verwijderdOp: iso(nu), updatedAt: nu }));
       if (gewijzigd.length) await wisCloudUitZoekIndex(lade, gewijzigd.map((x) => x.id));

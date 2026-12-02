@@ -1,16 +1,21 @@
-// «Мої файли» — het hart van cloud vNext: kruimelpad met sleepdoelen, zoeken, soort-/label-/favorietenfilters,
-// raster én lijst, meerkeuze (Shift = reeks) met bulkacties, eigen contextmenu (absoluut BINNEN .cvn, nooit fixed),
-// nieuwe map, mappenboom-upload (knop én slepen van hele mappen), 0-byte bestanden, archieven, prullenbakmodus,
-// versies, detailpaneel én rijke deellinks (mappen, bestanden, selecties, archiefdelen en bestandsdelen).
-import { useCallback, useEffect, useRef, useState } from 'react';
+// «Мої файли» — головне робоче полотно простору Хмара: хлібні крихти з перетягуванням, пошук, фільтри типів/міток/обраного/архіву,
+// усі 8 режимів відображення (список, сітка, галерея, за датами, за категоріями, за справами, за джерелом, за мітками),
+// групові операції (Shift = діапазон), клавіатурне контекстне меню (.cvn-ctx із getBoundingClientRect при clientX === 0, ArrowDown / ArrowUp і поверненням фокуса),
+// завантаження дерев тек, 0-байтні файли, архіви, кошик на 30 днів, версії, панель деталей та захищені посилання.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownUp, ArrowUpDown, Folder, FolderPlus, FolderUp, LayoutGrid, Link2, List,
+  Archive, ArrowDownUp, ArrowUpDown, Folder, FolderPlus, FolderUp, Link2,
   LoaderCircle, Scissors, Search, Share2, Star, Trash2, Upload, X,
 } from 'lucide-react';
 import {
-  CLOUD_SORTERING, CLOUD_SOORT_LABEL, CLOUD_VNEXT_LIMIETEN, schoneNaam, schoneTag, veiligUploadMime,
+  CLOUD_WEERGAVE_MODI,
+  type CloudWeergaveModus,
+} from '../../../shared/cloud-slimme-model';
+import {
+  CLOUD_SORTERING, CLOUD_SOORT_LABEL, CLOUD_VNEXT_LIMIETEN, cloudTekst, schoneNaam, schoneTag, veiligUploadMime,
   type CloudBestand, type CloudMap, type CloudSoort, type CloudSortering,
 } from '../../../shared/cloud-vnext-model';
+import type { CloudTaakSoort } from '../../../shared/cloud-overdracht-model';
 import BestandKaart, { BestandRij, type BestandActies } from '../BestandKaart';
 import { cloudClient, type DelenDoelSamenvatting, type Lijst } from '../cloud-client';
 import type { OnderdeelProps } from '../CloudPagina';
@@ -22,11 +27,21 @@ import MapKiezer from '../MapKiezer';
 import { leesDropBoom, leesMapInputFiles, verwerkBoomUpload } from '../map-upload-hulp';
 import UploadBeheer from '../UploadBeheer';
 import { bronVanFile, overdrachten, preflightNaarDienst } from '../overdracht-beheer';
-import type { CloudTaakSoort } from '../../../shared/cloud-overdracht-model';
-import { cloudTekst } from '../../../shared/cloud-vnext-model';
+import WeergaveKiezer, { groepeerBestanden } from '../WeergaveKiezer';
 import { bytesTekst, tr, type Lang } from '../tekst';
 
-type Vraag = { mapId?: string; zoek: string; soort: CloudSoort | ''; tag: string; favoriet: boolean; prullenbak: boolean; workspaceId: string; sorteer: CloudSortering; oplopend: boolean };
+type Vraag = {
+  mapId?: string;
+  zoek: string;
+  soort: CloudSoort | '';
+  tag: string;
+  favoriet: boolean;
+  prullenbak: boolean;
+  gearchiveerd: boolean;
+  workspaceId: string;
+  sorteer: CloudSortering;
+  oplopend: boolean;
+};
 type LaagStaat =
   | { t: 'nieuwe-map' } | { t: 'map-hernoem'; m: CloudMap } | { t: 'map-weg'; m: CloudMap }
   | { t: 'hernoem'; b: CloudBestand } | { t: 'tags'; b: CloudBestand } | { t: 'versies'; b: CloudBestand }
@@ -36,11 +51,25 @@ const SOORTEN = Object.keys(CLOUD_SOORT_LABEL) as CloudSoort[];
 
 const mapInvoerAttributen: Record<string, string> = { webkitdirectory: '', directory: '' };
 
+function leesGeldigeWeergave(): CloudWeergaveModus {
+  const opgeslagen = sessieLees('cvn-weergave');
+  return (CLOUD_WEERGAVE_MODI as readonly string[]).includes(opgeslagen)
+    ? (opgeslagen as CloudWeergaveModus)
+    : 'raster';
+}
+
 export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelProps) {
   const [vraag, setVraag] = useState<Vraag>(() => ({
-    mapId: undefined, zoek: '', soort: '', tag: '', favoriet: sessieNeem('cvn-favoriet') === '1',
-    prullenbak: sessieNeem('cvn-prullenbak') === '1', workspaceId: sessieLees('cvn-ws-filter'),
-    sorteer: 'naam', oplopend: true,
+    mapId: undefined,
+    zoek: '',
+    soort: '',
+    tag: '',
+    favoriet: sessieNeem('cvn-favoriet') === '1',
+    prullenbak: sessieNeem('cvn-prullenbak') === '1',
+    gearchiveerd: sessieNeem('cvn-archief') === '1',
+    workspaceId: sessieLees('cvn-ws-filter'),
+    sorteer: 'naam',
+    oplopend: true,
   }));
   const [zoekVeld, setZoekVeld] = useState('');
   const [tagVeld, setTagVeld] = useState('');
@@ -51,7 +80,7 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
   const [meerLaden, setMeerLaden] = useState(false);
   const [fout, setFout] = useState('');
   const [bouw, setBouw] = useState(false);
-  const [weergave, setWeergave] = useState<'raster' | 'lijst'>(() => (sessieLees('cvn-weergave') === 'lijst' ? 'lijst' : 'raster'));
+  const [weergave, setWeergave] = useState<CloudWeergaveModus>(leesGeldigeWeergave);
   const [selectie, setSelectie] = useState<string[]>([]);
   const [ctx, setCtx] = useState<{ x: number; y: number; b?: CloudBestand; m?: CloudMap } | null>(null);
   const [laag, setLaag] = useState<LaagStaat | null>(null);
@@ -62,6 +91,8 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
   const [sleepDoel, setSleepDoel] = useState('');
   const anker = useRef<string | null>(null);
   const wortel = useRef<HTMLElement | null>(null);
+  const ctxRef = useRef<HTMLDivElement | null>(null);
+  const ctxAnkerKnopRef = useRef<HTMLElement | null>(null);
   const bestandInput = useRef<HTMLInputElement | null>(null);
   const mapInput = useRef<HTMLInputElement | null>(null);
   const generatie = useRef(0);
@@ -77,9 +108,17 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
     if (vervolg) setMeerLaden(true); else setLaden(true);
     try {
       const r = await cloudClient.bestanden({
-        mapId: vraag.mapId, zoek: vraag.zoek || undefined, soort: vraag.soort || undefined, tag: vraag.tag || undefined,
-        favoriet: vraag.favoriet || undefined, prullenbak: vraag.prullenbak || undefined, workspaceId: vraag.workspaceId || undefined,
-        sorteer: vraag.sorteer, oplopend: vraag.oplopend, token: vervolg || undefined,
+        mapId: vraag.mapId,
+        zoek: vraag.zoek || undefined,
+        soort: vraag.soort || undefined,
+        tag: vraag.tag || undefined,
+        favoriet: vraag.favoriet || undefined,
+        prullenbak: vraag.prullenbak || undefined,
+        gearchiveerd: vraag.gearchiveerd ? true : undefined,
+        workspaceId: vraag.workspaceId || undefined,
+        sorteer: vraag.sorteer,
+        oplopend: vraag.oplopend,
+        token: vervolg || undefined,
       });
       if (g !== generatie.current) return;
       setBouw(false); setFout(''); setLijst(r);
@@ -96,12 +135,11 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
   const laadRef = useRef(laad); useEffect(() => { laadRef.current = laad; });
   const herlaad = useCallback(() => { void laadRef.current(); void vernieuw(); }, [vernieuw]);
 
-  // Overdracht uit Overzicht/Werkruimtes: open een bestand of de nieuwe-mapdialoog direct bij binnenkomst.
   useEffect(() => {
     const open = sessieNeem('cvn-open');
     if (open) {
       let b: CloudBestand | null = null;
-      try { const p = JSON.parse(open) as CloudBestand; if (p && typeof p === 'object' && p.id) b = p; } catch { /* geen JSON: een kale id */ }
+      try { const p = JSON.parse(open) as CloudBestand; if (p && typeof p === 'object' && p.id) b = p; } catch { /* текстовий ідентифікатор */ }
       if (b) setDetail(b);
       else if (/^[\x21-\x7e]{1,200}$/.test(open)) {
         void cloudClient.bestanden({ id: open })
@@ -112,8 +150,18 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
     if (sessieNeem('cvn-nieuwe-map') === '1') setLaag({ t: 'nieuwe-map' });
   }, []);
 
-  // Uploads lopen via het overdrachtbeheer (module-singleton): navigeren binnen de dienst breekt niets af.
-  // Lege bestanden (0 bytes) worden direct aangemaakt via bestandNieuwLeeg.
+  useEffect(() => {
+    const opSnelfilter = (ev: Event) => {
+      const f = (ev as CustomEvent<string>).detail;
+      if (f === 'alle') setVraag((v) => ({ ...v, mapId: undefined, favoriet: false, prullenbak: false, gearchiveerd: false, workspaceId: '' }));
+      else if (f === 'favorieten') setVraag((v) => ({ ...v, favoriet: true, prullenbak: false, gearchiveerd: false }));
+      else if (f === 'archief') setVraag((v) => ({ ...v, gearchiveerd: true, prullenbak: false, favoriet: false }));
+      else if (f === 'prullenbak') setVraag((v) => ({ ...v, prullenbak: true, gearchiveerd: false, favoriet: false, mapId: undefined }));
+    };
+    window.addEventListener('cvn:snelfilter', opSnelfilter);
+    return () => window.removeEventListener('cvn:snelfilter', opSnelfilter);
+  }, []);
+
   const voegToe = useCallback((files: ArrayLike<File>, mapId: string | null) => {
     let heeftLeeg = false;
     for (const f of Array.from(files)) {
@@ -172,20 +220,20 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
   };
   const verplaatsIds = (ids: string[], mapId: string | null) => doe(async () => { await cloudClient.bestandVerplaats(ids, mapId); setSelectie([]); }, tr(lang, `Переміщено: ${ids.length}`, `Verplaatst: ${ids.length}`));
   const favorietZet = (ids: string[], aan: boolean) => doe(async () => { await cloudClient.bestandFavoriet(ids, aan); }, aan ? tr(lang, 'Додано до обраного.', 'Aan favorieten toegevoegd.') : tr(lang, 'Прибрано з обраного.', 'Uit favorieten gehaald.'));
+  const archiveerZet = (id: string, aan: boolean) => doe(async () => { await cloudClient.bestandArchiveer(id, aan); }, aan ? tr(lang, 'Переміщено до архіву.', 'Gearchiveerd.') : tr(lang, 'Повернуто з архіву.', 'Uit archief gehaald.'));
   const naarKosh = (ids: string[]) => doe(async () => { await cloudClient.naarPrullenbak(ids); setSelectie([]); }, tr(lang, `У кошику (30 днів): ${ids.length}`, `In de prullenbak (30 dagen): ${ids.length}`));
   const herstelIds = (ids: string[]) => doe(async () => { await cloudClient.herstel(ids); setSelectie([]); }, tr(lang, `Відновлено: ${ids.length}`, `Hersteld: ${ids.length}`));
   const downloadBestand = async (b: CloudBestand) => {
     setFout('');
     if (b.bytes > CLOUD_VNEXT_LIMIETEN.downloadMaxBytes) {
       overdrachten().voegDownloadToe({ id: b.id, naam: b.naam, bytes: b.bytes }, (blob) => bewaarBlob(blob.naam || b.naam, new Blob([blob.bytes as unknown as BlobPart], { type: blob.mime })));
-      toon(tr(lang, 'Скачування йде частинами у фоні — слідкуйте в «Передачах».', 'Het downloaden loopt in delen op de achtergrond — volg het bij «Overdrachten».'));
+      toon(tr(lang, 'Завантаження триває частинами у фоні — переглядайте стан у «Передачах».', 'Het downloaden loopt in delen op de achtergrond — volg het bij «Overdrachten».'));
       return;
     }
     try { const d = await cloudClient.download(b.id); bewaarBlob(d.naam || b.naam, new Blob([vanB64(d.data) as unknown as BlobPart], { type: d.mime || 'application/octet-stream' })); }
     catch (e) { setFout(cloudFoutTekst(lang, e)); }
   };
 
-  // ---- slepen: pc-bestanden of mappen → uploadwachtrij; kaarten → map of kruimel (text/plain-JSON {ids})
   const metPcBestanden = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
   const metKaarten = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes('text/plain');
   const leesIds = (e: React.DragEvent): string[] => {
@@ -204,7 +252,6 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
     if (vraag.prullenbak) return;
     const doelMap = vraag.mapId ?? null;
     const ruweFiles = e.dataTransfer.files;
-    // Probeer eerst mappenboom via DataTransferItem.webkitGetAsEntry; val terug op gewone e.dataTransfer.files
     if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
       void leesDropBoom(e.dataTransfer)
         .then(async (uit) => {
@@ -228,29 +275,91 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
     if (e.dataTransfer.files.length) voegToe(e.dataTransfer.files, doelMap);
   };
 
+  // Клавіатурне та мишаче відкриття контекстного меню з прив’язкою до кнопки виклику при clientX === 0 (CLD-UI-023, L1-066, L2-093)
   const openCtx = (e: React.MouseEvent, b?: CloudBestand, m?: CloudMap) => {
-    const host = wortel.current?.getBoundingClientRect(); if (!host) return;
-    setCtx({ x: Math.max(4, Math.min(e.clientX - host.left, host.width - 234)), y: Math.max(4, e.clientY - host.top), b, m });
+    const host = wortel.current?.getBoundingClientRect();
+    if (!host) return;
+    const knop = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    ctxAnkerKnopRef.current = knop;
+    let x = e.clientX - host.left;
+    let y = e.clientY - host.top;
+    if (e.clientX === 0 && e.clientY === 0 && knop) {
+      const knopRect = knop.getBoundingClientRect();
+      x = knopRect.left - host.left;
+      y = knopRect.bottom - host.top + 4;
+    }
+    setCtx({
+      x: Math.max(4, Math.min(x, Math.max(4, host.width - 234))),
+      y: Math.max(4, y),
+      b,
+      m,
+    });
   };
+
   useEffect(() => {
     if (!ctx) return;
-    const sluit = () => setCtx(null);
-    const toets = (e: KeyboardEvent) => { if (e.key === 'Escape') setCtx(null); };
-    window.addEventListener('mousedown', sluit); window.addEventListener('keydown', toets);
-    return () => { window.removeEventListener('mousedown', sluit); window.removeEventListener('keydown', toets); };
+    const eersteKnop = ctxRef.current?.querySelector<HTMLButtonElement>('button[role="menuitem"]');
+    eersteKnop?.focus();
+
+    const sluitMuis = () => setCtx(null);
+    const toets = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCtx(null);
+        ctxAnkerKnopRef.current?.focus();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const knoppen = Array.from(ctxRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]') || []);
+        if (!knoppen.length) return;
+        e.preventDefault();
+        const huidigIdx = knoppen.indexOf(document.activeElement as HTMLButtonElement);
+        const volgendeIdx =
+          e.key === 'ArrowDown'
+            ? (huidigIdx + 1) % knoppen.length
+            : (huidigIdx - 1 + knoppen.length) % knoppen.length;
+        knoppen[volgendeIdx]?.focus();
+      }
+    };
+    window.addEventListener('mousedown', sluitMuis);
+    window.addEventListener('keydown', toets);
+    return () => {
+      window.removeEventListener('mousedown', sluitMuis);
+      window.removeEventListener('keydown', toets);
+    };
   }, [ctx]);
 
   const acties = (b: CloudBestand): BestandActies => ({
-    lang, b, gekozen: selectie.includes(b.id), keuzestand: selectie.length > 0, prullenbak: vraag.prullenbak,
+    lang,
+    b,
+    gekozen: selectie.includes(b.id),
+    keuzestand: selectie.length > 0,
+    prullenbak: vraag.prullenbak,
+    galerijModus: weergave === 'galerij',
     deelInfo: deelPerDoel[b.id],
-    onOpen: setDetail, onKies: kies, onFavoriet: (x) => void favorietZet([x.id], !x.favoriet),
+    onOpen: setDetail,
+    onKies: kies,
+    onFavoriet: (x) => void favorietZet([x.id], !x.favoriet),
     onDeel: (x) => setDeelDoel({ soort: 'bestand', bestand: x }),
     onMeer: (x, e) => openCtx(e, x),
     sleepIds: (x) => (selectie.includes(x.id) ? selectie : [x.id]),
   });
-  const wsTitel = (id: string | null) => (id ? ov?.workspaces.find((w) => w.id === id)?.titel || tr(lang, 'простір', 'werkruimte') : '');
-  const filtersAan = Boolean(vraag.zoek || vraag.soort || vraag.tag || vraag.favoriet || vraag.workspaceId);
-  const mappen = !vraag.prullenbak ? lijst?.mappen || [] : [];
+
+  const zaakTitels = useMemo(() => {
+    const kaart: Record<string, string> = {};
+    for (const w of ov?.workspaces || []) kaart[w.id] = w.titel;
+    for (const z of ov?.zaken || []) kaart[z.id] = z.titel;
+    return kaart;
+  }, [ov]);
+
+  const gegroepeerd = useMemo(
+    () => groepeerBestanden(bestanden, weergave, lang, zaakTitels),
+    [bestanden, weergave, lang, zaakTitels],
+  );
+
+  const wsTitel = (id: string | null) => (id ? zaakTitels[id] || tr(lang, 'простір', 'werkruimte') : '');
+  const filtersAan = Boolean(vraag.zoek || vraag.soort || vraag.tag || vraag.favoriet || vraag.gearchiveerd || vraag.workspaceId);
+  const mappen = !vraag.prullenbak && !vraag.gearchiveerd ? lijst?.mappen || [] : [];
   const alleGekozenFavoriet = selectie.length > 0 && selectie.every((id) => bestanden.find((b) => b.id === id)?.favoriet);
   const huidigeMapObj = vraag.mapId ? (lijst?.pad || []).find((m) => m.id === vraag.mapId) || null : null;
 
@@ -276,6 +385,7 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
             </span>
           ))}
           {vraag.prullenbak ? <span className='cvn-kruimel is-hier'>· {tr(lang, 'Кошик', 'Prullenbak')}</span> : null}
+          {vraag.gearchiveerd ? <span className='cvn-kruimel is-hier'>· {tr(lang, 'Архів', 'Archief')}</span> : null}
         </nav>
         <div className='cvn-werkbalk-acties'>
           {!vraag.prullenbak ? (
@@ -294,13 +404,13 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
                 onChange={(e) => { if (e.target.files?.length) void startMapUpload(e.target.files, vraag.mapId ?? null); e.target.value = ''; }} />
             </>
           ) : null}
-          <button type='button' className={`cvn-knop${vraag.prullenbak ? ' is-actief' : ''}`} data-cvn-prullenbak='schakel' aria-pressed={vraag.prullenbak}
-            onClick={() => setVraag((v) => ({ ...v, prullenbak: !v.prullenbak, mapId: undefined }))}>
-            <Trash2 aria-hidden='true' />{tr(lang, 'Кошик', 'Prullenbak')}{typeof ov?.prullenbak === 'number' ? ` (${ov.prullenbak})` : ''}
+          <button type='button' className={`cvn-knop${vraag.gearchiveerd ? ' is-actief' : ''}`} data-cvn-archief='schakel' aria-pressed={vraag.gearchiveerd}
+            onClick={() => setVraag((v) => ({ ...v, gearchiveerd: !v.gearchiveerd, prullenbak: false }))}>
+            <Archive aria-hidden='true' />{tr(lang, 'Архів', 'Archief')}
           </button>
-          <button type='button' className='cvn-icoonknop' data-cvn-weergave={weergave} aria-label={weergave === 'raster' ? tr(lang, 'Показати списком', 'Als lijst tonen') : tr(lang, 'Показати плиткою', 'Als raster tonen')}
-            onClick={() => { const w = weergave === 'raster' ? 'lijst' : 'raster'; setWeergave(w); sessieZet('cvn-weergave', w); }}>
-            {weergave === 'raster' ? <List aria-hidden='true' /> : <LayoutGrid aria-hidden='true' />}
+          <button type='button' className={`cvn-knop${vraag.prullenbak ? ' is-actief' : ''}`} data-cvn-prullenbak='schakel' aria-pressed={vraag.prullenbak}
+            onClick={() => setVraag((v) => ({ ...v, prullenbak: !v.prullenbak, gearchiveerd: false, mapId: undefined }))}>
+            <Trash2 aria-hidden='true' />{tr(lang, 'Кошик', 'Prullenbak')}{typeof ov?.prullenbak === 'number' ? ` (${ov.prullenbak})` : ''}
           </button>
           <label className='cvn-sorteer'>
             <span className='cvn-verborgen-tekst'>{tr(lang, 'Сортування', 'Sortering')}</span>
@@ -314,6 +424,15 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
           </button>
         </div>
       </div>
+
+      <WeergaveKiezer
+        lang={lang}
+        waarde={weergave}
+        onKies={(w) => {
+          setWeergave(w);
+          sessieZet('cvn-weergave', w);
+        }}
+      />
 
       <div className='cvn-filters'>
         <form className='cvn-zoekveld' role='search' onSubmit={(e) => { e.preventDefault(); setVraag((v) => ({ ...v, zoek: zoekVeld.trim().slice(0, CLOUD_VNEXT_LIMIETEN.zoekMax) })); }}>
@@ -330,8 +449,8 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
         <button type='button' className={`cvn-knop is-klein${vraag.favoriet ? ' is-actief' : ''}`} data-cvn-favoriet='filter' aria-pressed={vraag.favoriet}
           onClick={() => setVraag((v) => ({ ...v, favoriet: !v.favoriet }))}><Star aria-hidden='true' />{tr(lang, 'Обрані', 'Favorieten')}</button>
         {vraag.tag
-          ? <button type='button' className='cvn-knop is-klein is-actief' data-cvn-tag={vraag.tag} onClick={() => setVraag((v) => ({ ...v, tag: '' }))} aria-label={tr(lang, `Прибрати фільтр за теґом ${vraag.tag}`, `Labelfilter ${vraag.tag} weghalen`)}>#{vraag.tag}<X aria-hidden='true' /></button>
-          : <input className='cvn-tagfilter' value={tagVeld} data-cvn-tag='filter' maxLength={CLOUD_VNEXT_LIMIETEN.tagMax} placeholder={tr(lang, 'теґ + Enter', 'label + Enter')} aria-label={tr(lang, 'Фільтр за теґом', 'Filteren op label')}
+          ? <button type='button' className='cvn-knop is-klein is-actief' data-cvn-tag={vraag.tag} onClick={() => setVraag((v) => ({ ...v, tag: '' }))} aria-label={tr(lang, `Прибрати фільтр за міткою ${vraag.tag}`, `Labelfilter ${vraag.tag} weghalen`)}>#{vraag.tag}<X aria-hidden='true' /></button>
+          : <input className='cvn-tagfilter' value={tagVeld} data-cvn-tag='filter' maxLength={CLOUD_VNEXT_LIMIETEN.tagMax} placeholder={tr(lang, 'мітка + Enter', 'label + Enter')} aria-label={tr(lang, 'Фільтр за міткою', 'Filteren op label')}
             onChange={(e) => setTagVeld(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const t = schoneTag(tagVeld); if (t) { setVraag((v) => ({ ...v, tag: t })); setTagVeld(''); } } }} />}
         {vraag.workspaceId ? (
@@ -403,7 +522,7 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
             {filtersAan
               ? <>
                 <p>{tr(lang, 'За цими фільтрами нічого не знайдено.', 'Met deze filters is er niets gevonden.')}</p>
-                <button type='button' className='cvn-knop is-klein' onClick={() => { sessieZet('cvn-ws-filter', ''); setZoekVeld(''); setVraag((v) => ({ ...v, zoek: '', soort: '', tag: '', favoriet: false, workspaceId: '' })); }}>{tr(lang, 'Скинути фільтри', 'Filters wissen')}</button>
+                <button type='button' className='cvn-knop is-klein' onClick={() => { sessieZet('cvn-ws-filter', ''); setZoekVeld(''); setVraag((v) => ({ ...v, zoek: '', soort: '', tag: '', favoriet: false, gearchiveerd: false, workspaceId: '' })); }}>{tr(lang, 'Скинути фільтри', 'Filters wissen')}</button>
               </>
               : vraag.prullenbak
                 ? <p>{tr(lang, 'Кошик порожній.', 'De prullenbak is leeg.')}</p>
@@ -417,11 +536,7 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
         ) : null}
 
         {bestanden.length ? (
-          weergave === 'raster' ? (
-            <div className='cvn-raster' role='list' aria-label={tr(lang, 'Файли', 'Bestanden')}>
-              {bestanden.map((b) => <BestandKaart key={b.id} {...acties(b)} />)}
-            </div>
-          ) : (
+          weergave === 'lijst' ? (
             <table className='cvn-tabel'>
               <caption className='cvn-verborgen-tekst'>{tr(lang, 'Файли', 'Bestanden')}</caption>
               <thead><tr>
@@ -434,6 +549,24 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
               </tr></thead>
               <tbody>{bestanden.map((b) => <BestandRij key={b.id} {...acties(b)} />)}</tbody>
             </table>
+          ) : weergave === 'raster' || weergave === 'galerij' ? (
+            <div className={`cvn-raster${weergave === 'galerij' ? ' is-galerij' : ''}`} role='list' aria-label={tr(lang, 'Файли', 'Bestanden')}>
+              {bestanden.map((b) => <BestandKaart key={b.id} {...acties(b)} />)}
+            </div>
+          ) : (
+            <div className='cvn-groepen' data-cvn-groepen={weergave}>
+              {gegroepeerd.map((g) => (
+                <section key={g.sleutel} className='cvn-groep' aria-label={g.titel}>
+                  <h4 className='cvn-groep-kop'>
+                    <span>{g.titel}</span>
+                    <span className='cvn-hint'>{g.items.length}</span>
+                  </h4>
+                  <div className='cvn-raster' role='list' aria-label={g.titel}>
+                    {g.items.map((b) => <BestandKaart key={`${g.sleutel}:${b.id}`} {...acties(b)} />)}
+                  </div>
+                </section>
+              ))}
+            </div>
           )
         ) : null}
 
@@ -446,7 +579,7 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
       </div>
 
       {ctx ? (
-        <div className='cvn-ctx' role='menu' data-cvn-ctx='' style={{ left: ctx.x, top: ctx.y }} onMouseDown={(e) => e.stopPropagation()}>
+        <div ref={ctxRef} className='cvn-ctx' role='menu' data-cvn-ctx='' style={{ left: ctx.x, top: ctx.y }} onMouseDown={(e) => e.stopPropagation()}>
           {ctx.b ? (
             vraag.prullenbak ? (
               <>
@@ -465,9 +598,10 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
                 ) : null}
                 {ctx.b.kind !== 'link' ? <button type='button' role='menuitem' onClick={() => { void downloadBestand(ctx.b!); setCtx(null); }}>{tr(lang, 'Завантажити на ПК', 'Downloaden')}</button> : null}
                 <button type='button' role='menuitem' onClick={() => { setLaag({ t: 'hernoem', b: ctx.b! }); setCtx(null); }}>{tr(lang, 'Перейменувати', 'Hernoemen')}</button>
-                <button type='button' role='menuitem' onClick={() => { setLaag({ t: 'tags', b: ctx.b! }); setCtx(null); }}>{tr(lang, 'Теґи…', 'Labels…')}</button>
+                <button type='button' role='menuitem' onClick={() => { setLaag({ t: 'tags', b: ctx.b! }); setCtx(null); }}>{tr(lang, 'Мітки…', 'Labels…')}</button>
                 {ctx.b.kind === 'file' ? <button type='button' role='menuitem' data-cvn-versies={ctx.b.id} onClick={() => { setLaag({ t: 'versies', b: ctx.b! }); setCtx(null); }}>{tr(lang, 'Версії…', 'Versies…')}</button> : null}
                 <button type='button' role='menuitem' onClick={() => { void favorietZet([ctx.b!.id], !ctx.b!.favoriet); }}>{ctx.b.favoriet ? tr(lang, 'Прибрати з обраного', 'Uit favorieten') : tr(lang, 'До обраного', 'Favoriet maken')}</button>
+                <button type='button' role='menuitem' onClick={() => { void archiveerZet(ctx.b!.id, !vraag.gearchiveerd); }}>{vraag.gearchiveerd ? tr(lang, 'Повернути з архіву', 'Uit archief halen') : tr(lang, 'В архів', 'Archiveren')}</button>
                 <button type='button' role='menuitem' onClick={() => { setLaag({ t: 'verplaats', ids: [ctx.b!.id] }); setCtx(null); }}>{tr(lang, 'Перемістити…', 'Verplaatsen…')}</button>
                 {ctx.b.kind === 'file' ? <button type='button' role='menuitem' data-cvn-ov-drive={ctx.b.id} onClick={() => { setLaag({ t: 'naar-drive', b: ctx.b! }); setCtx(null); }}>{tr(lang, 'Надіслати в Google Drive…', 'Naar Google Drive sturen…')}</button> : null}
                 <button type='button' role='menuitem' className='is-gevaar' onClick={() => { void naarKosh([ctx.b!.id]); }}>{tr(lang, 'У кошик', 'Naar de prullenbak')}</button>
@@ -527,7 +661,7 @@ export default function Bestanden({ lang, smal, ov, vernieuw, toon }: OnderdeelP
       ) : null}
 
       {laag?.t === 'naar-drive' ? <NaarDriveLaag lang={lang} b={laag.b} onSluit={() => setLaag(null)} toon={toon} /> : null}
-      {laag?.t === 'tags' ? <TagsLaag lang={lang} b={laag.b} besig={besig} serverMis={fout} onSluit={() => setLaag(null)} onBewaar={(tags) => void doe(async () => { const n = await cloudClient.bestandTags(laag.b.id, tags); if (detail?.id === n.id) setDetail(n); }, tr(lang, 'Теґи збережено.', 'Labels bewaard.'))} /> : null}
+      {laag?.t === 'tags' ? <TagsLaag lang={lang} b={laag.b} besig={besig} serverMis={fout} onSluit={() => setLaag(null)} onBewaar={(tags) => void doe(async () => { const n = await cloudClient.bestandTags(laag.b.id, tags); if (detail?.id === n.id) setDetail(n); }, tr(lang, 'Мітки збережено.', 'Labels bewaard.'))} /> : null}
       {laag?.t === 'versies' ? <VersiesLaag lang={lang} b={laag.b} onSluit={() => setLaag(null)} onHersteld={(n) => { setLaag(null); if (detail?.id === n.id) setDetail(n); toon(tr(lang, 'Версію відновлено.', 'Versie teruggezet.')); herlaad(); }} /> : null}
 
       {detail ? (
@@ -571,27 +705,27 @@ function NaamLaag({ lang, titel, begin, data, besig, serverMis, onSluit, onBewaa
   );
 }
 
-/** Labels bewerken in een Laag: chips + toevoegen, bewaren in één keer. */
+/** Мітки у діалоговому шарі Laag: чіпси + додавання без window.prompt. */
 function TagsLaag({ lang, b, besig, serverMis, onSluit, onBewaar }: { lang: Lang; b: CloudBestand; besig: boolean; serverMis: string; onSluit: () => void; onBewaar: (tags: string[]) => void }) {
   const [tags, setTags] = useState<string[]>(b.tags);
   const [veld, setVeld] = useState('');
   const [mis, setMis] = useState('');
   const toe = () => {
     const t = schoneTag(veld);
-    if (!t) { setMis(tr(lang, 'Теґ порожній або задовгий (до 40 символів).', 'Het label is leeg of te lang (tot 40 tekens).')); return; }
-    if (tags.length >= CLOUD_VNEXT_LIMIETEN.tagsMax) { setMis(tr(lang, `До ${CLOUD_VNEXT_LIMIETEN.tagsMax} теґів.`, `Tot ${CLOUD_VNEXT_LIMIETEN.tagsMax} labels.`)); return; }
+    if (!t) { setMis(tr(lang, 'Мітка порожня або задовга (до 40 символів).', 'Het label is leeg of te lang (tot 40 tekens).')); return; }
+    if (tags.length >= CLOUD_VNEXT_LIMIETEN.tagsMax) { setMis(tr(lang, `До ${CLOUD_VNEXT_LIMIETEN.tagsMax} міток.`, `Tot ${CLOUD_VNEXT_LIMIETEN.tagsMax} labels.`)); return; }
     if (!tags.includes(t)) setTags([...tags, t]);
     setVeld(''); setMis('');
   };
   return (
-    <Laag lang={lang} soort='venster' titel={tr(lang, `Теґи — ${b.naam}`, `Labels — ${b.naam}`)} onSluit={onSluit} data={{ 'cvn-tag': 'laag' }}>
+    <Laag lang={lang} soort='venster' titel={tr(lang, `Мітки — ${b.naam}`, `Labels — ${b.naam}`)} onSluit={onSluit} data={{ 'cvn-tag': 'laag' }}>
       {mis || serverMis ? <p className='cvn-melding is-fout' role='alert'>{mis || serverMis}</p> : null}
       <div className='cvn-tags'>
         {tags.map((t) => <span key={t} className='cvn-tag' data-cvn-tag={t}>#{t}<button type='button' aria-label={tr(lang, `Прибрати ${t}`, `${t} weghalen`)} onClick={() => setTags(tags.filter((x) => x !== t))}><X aria-hidden='true' /></button></span>)}
-        {!tags.length ? <span className='cvn-hint'>{tr(lang, 'Поки без теґів.', 'Nog zonder labels.')}</span> : null}
+        {!tags.length ? <span className='cvn-hint'>{tr(lang, 'Поки без міток.', 'Nog zonder labels.')}</span> : null}
       </div>
       <form className='cvn-tag-vorm' onSubmit={(e) => { e.preventDefault(); toe(); }}>
-        <input value={veld} maxLength={CLOUD_VNEXT_LIMIETEN.tagMax} data-cvn-eerste='' aria-label={tr(lang, 'Новий теґ', 'Nieuw label')} placeholder={tr(lang, 'новий теґ + Enter', 'nieuw label + Enter')} onChange={(e) => { setVeld(e.target.value); setMis(''); }} />
+        <input value={veld} maxLength={CLOUD_VNEXT_LIMIETEN.tagMax} data-cvn-eerste='' aria-label={tr(lang, 'Нова мітка', 'Nieuw label')} placeholder={tr(lang, 'нова мітка + Enter', 'nieuw label + Enter')} onChange={(e) => { setVeld(e.target.value); setMis(''); }} />
         <button type='submit' className='cvn-knop is-klein'>{tr(lang, 'Додати', 'Toevoegen')}</button>
       </form>
       <div className='cvn-laag-knoppen'>
@@ -602,7 +736,7 @@ function TagsLaag({ lang, b, besig, serverMis, onSluit, onBewaar }: { lang: Lang
   );
 }
 
-/** Versies in een Laag: lijst laden, terugzetten, één versie downloaden. */
+/** Версії файла у шарі Laag: перегляд, відновлення, завантаження. */
 function VersiesLaag({ lang, b, onSluit, onHersteld }: { lang: Lang; b: CloudBestand; onSluit: () => void; onHersteld: (n: CloudBestand) => void }) {
   const [rijen, setRijen] = useState<Array<{ pad: string; bytes: number; op: string }> | null>(null);
   const [mis, setMis] = useState('');
@@ -641,8 +775,7 @@ function VersiesLaag({ lang, b, onSluit, onHersteld }: { lang: Lang; b: CloudBes
   );
 }
 
-/** Naar Google Drive sturen: eerst de EERLIJKE preflight tegen de grens van de dienst (met de bron van die grens en een
- *  suggestie), pas daarna een achtergrondtaak op de server (kopie of verplaatsen). account '' = het actieve Google-account. */
+/** Надсилання до Google Drive із чесною попередньою перевіркою меж служби. */
 function NaarDriveLaag({ lang, b, onSluit, toon }: { lang: Lang; b: CloudBestand; onSluit: () => void; toon: (t: string) => void }) {
   const [soort, setSoort] = useState<CloudTaakSoort>('kopie');
   const [besig, setBesig] = useState(false);
@@ -678,7 +811,7 @@ function NaarDriveLaag({ lang, b, onSluit, toon }: { lang: Lang; b: CloudBestand
             <button type='button' role='radio' aria-checked={soort === 'kopie'} className={`cvn-knop is-klein${soort === 'kopie' ? ' is-actief' : ''}`} data-cvn-eerste='' onClick={() => setSoort('kopie')}>{tr(lang, 'Копіювати (лишити тут)', 'Kopiëren (hier laten)')}</button>
             <button type='button' role='radio' aria-checked={soort === 'verplaats'} className={`cvn-knop is-klein${soort === 'verplaats' ? ' is-actief' : ''}`} onClick={() => setSoort('verplaats')}>{tr(lang, 'Перемістити (тут — у кошик)', 'Verplaatsen (hier naar de prullenbak)')}</button>
           </div>
-          <p className='cvn-hint'>{tr(lang, 'Задача виконується на сервері у фоні: вкладку можна закривати, прогрес видно в «Передачах».', 'De taak loopt op de server, op de achtergrond: het tabblad mag dicht; de voortgang staat bij «Overdrachten».')}</p>
+          <p className='cvn-hint'>{tr(lang, 'Задача виконується на сервері у фоні: вкладку можна закривати, перебіг видно в «Передачах».', 'De taak loopt op de server, op de achtergrond: het tabblad mag dicht; de voortgang staat bij «Overdrachten».')}</p>
           <div className='cvn-laag-knoppen'>
             <button type='button' className='cvn-knop is-hoofd' disabled={besig} onClick={() => void stuur()}>{tr(lang, 'Створити задачу', 'Taak aanmaken')}</button>
             <button type='button' className='cvn-knop' onClick={onSluit}>{tr(lang, 'Скасувати', 'Annuleren')}</button>

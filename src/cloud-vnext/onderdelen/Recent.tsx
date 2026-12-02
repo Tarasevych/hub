@@ -45,7 +45,7 @@ export default function Recent({ lang, ov, vernieuw, toon, naarTab }: OnderdeelP
             const Icoon = SOORT_ICOON[b.soort];
             return (
               <article key={b.id} className='cvn-kaart' data-cvn-kaart={b.id} role='listitem' tabIndex={0}
-                aria-label={b.naam} onClick={() => open(b)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); open(b); } }}>
+                aria-label={b.naam} onClick={() => open(b)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(b); } }}>
                 <span className='cvn-kaart-acties'>
                   <button type='button' className={`cvn-icoonknop cvn-ster${b.favoriet ? ' is-aan' : ''}`} data-cvn-favoriet={b.id} aria-pressed={b.favoriet} disabled={besig}
                     aria-label={b.favoriet ? tr(lang, `Прибрати ${b.naam} з обраного`, `${b.naam} uit favorieten`) : tr(lang, `Додати ${b.naam} до обраного`, `${b.naam} favoriet maken`)}

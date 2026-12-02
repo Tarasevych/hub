@@ -28,7 +28,12 @@ export function laadCloudVlag(opnieuw = false): Promise<boolean> {
 /** true коли прапорець увімкнений; миттєво реагує на подію mr:vlaggen-vernieuwd. */
 export function useCloudVnext(): boolean {
   const [aan, setAan] = useState(() => {
-    try { return sessionStorage.getItem(SLEUTEL) === '1'; } catch { return false; }
+    try {
+      const opgeslagen = sessionStorage.getItem(SLEUTEL);
+      return opgeslagen === null ? true : opgeslagen !== '0';
+    } catch {
+      return true;
+    }
   });
   useEffect(() => {
     let actief = true;

@@ -119,7 +119,7 @@ export default function Bron(props: OnderdeelProps & { bron: 'google-drive' | 'o
             {m4rij.accounts.map((acc) => <li key={acc.id}><span className={`cvi-stip is-${acc.status === 'connected' ? 'ok' : 'uit'}`} aria-hidden='true' /><span className='cvi-account-mail'>{acc.label}</span><span className='cvi-account-status'>{accountStatusTekst(lang, acc.status)}</span></li>)}
           </ul>
         ) : null}
-        <p className='cvn-melding is-info'>{tr(lang, 'Коли всі пункти стануть ✓, тут з’явиться перегляд файлів: код для списку і безпечного прев’ю (модулі M8/M10) уже в репозиторії — бракує лише ключів власника.', 'Zodra alle punten ✓ zijn, verschijnt hier de bestandsweergave: de code voor lijst en veilige preview (modules M8/M10) zit al in de repository — alleen de sleutels van de eigenaar ontbreken.')}</p>
+        <p className='cvn-melding is-info'>{tr(lang, 'Коли всі пункти стануть ✓, тут з’явиться перегляд файлів: код для списку і безпечного попереднього перегляду (модулі M8/M10) уже в сховищі — бракує лише ключів власника.', 'Zodra alle punten ✓ zijn, verschijnt hier de bestandsweergave: de code voor lijst en veilige voorvertoning (modules M8/M10) zit al in de opslagplaats — alleen de sleutels van de eigenaar ontbreken.')}</p>
       </section>
     );
   }
@@ -246,7 +246,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
       <section className='cvn-leeg cvi' data-cvi-bron='google-drive'>
         <Folder aria-hidden='true' />
         <strong>{tr(lang, 'Google Drive ще не підключено.', 'Google Drive is nog niet gekoppeld.')}</strong>
-        <p className='cvn-hint'>{tr(lang, 'Після входу тут з’являться ваші теки й файли: перегляд, пошук і безпечне прев’ю.', 'Na het aanmelden verschijnen hier uw mappen en bestanden: bladeren, zoeken en een veilige preview.')}</p>
+        <p className='cvn-hint'>{tr(lang, 'Після входу тут з’являться ваші теки й файли: перегляд, пошук і безпечний попередній перегляд.', 'Na het aanmelden verschijnen hier uw mappen en bestanden: bladeren, zoeken en een veilige voorvertoning.')}</p>
         {bovenFout ? <p className='cvn-melding is-fout' role='alert'>{bovenFout}</p> : null}
         {wachten ? <p className='cvn-melding is-info' role='status'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Вікно входу Google відкрито — сторінка оновиться сама.', 'Het Google-aanmeldvenster is open — deze pagina ververst zichzelf.')}</p> : null}
         <button type='button' className='cvn-knop is-hoofd' disabled={bezig} onClick={() => void koppelen()} data-cvi-actie='koppelen'><Link2 aria-hidden='true' />{tr(lang, 'Підключити Google Drive', 'Google Drive koppelen')}</button>
@@ -308,7 +308,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
             {token ? <button type='button' className='cvn-knop cvi-meer' disabled={meerLaden} onClick={() => void meer()} data-cvi-actie='meer'>{meerLaden ? <LoaderCircle className='cvi-draai' aria-hidden='true' /> : null}{meerLaden ? tr(lang, 'Завантажуємо ще…', 'Meer laden…') : tr(lang, 'Показати ще', 'Meer tonen')}</button> : null}
           </>
         ) : <section className='cvn-leeg'><Folder aria-hidden='true' /><strong>{zoek ? tr(lang, 'Нічого не знайдено. Можна змінити запит.', 'Niets gevonden. Pas de zoekopdracht aan.') : tr(lang, 'У цій теці зараз немає файлів.', 'Deze map bevat nu geen bestanden.')}</strong></section>}
-        <p className='cvn-hint'>{tr(lang, 'Тут — читання: навігація, пошук і безпечне прев’ю. Перейменування, переміщення та кошик Google Drive — у класичному провіднику (сторінка Хмари без прапорця vNext) або на drive.google.com.', 'Hier alleen lezen: bladeren, zoeken en een veilige preview. Hernoemen, verplaatsen en de prullenbak van Google Drive: in de klassieke verkenner (de cloudpagina zonder vNext-vlag) of op drive.google.com.')}</p>
+        <p className='cvn-hint'>{tr(lang, 'Тут — читання: навігація, пошук і безпечний попередній перегляд. Перейменування, переміщення та кошик Google Drive доступні нижче або на drive.google.com.', 'Hier lezen en veilig voorvertonen; beheeracties voor Google Drive staan hieronder of op drive.google.com.')}</p>
       </section>
       {voorbeeldLaden ? <BronLaag lang={lang} titel={tr(lang, 'Готуємо безпечний перегляд…', 'Veilige weergave voorbereiden…')} onSluit={() => setVoorbeeldLaden(false)}><p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Завантажуємо вміст…', 'Inhoud laden…')}</p></BronLaag> : null}
       {voorbeeld ? (

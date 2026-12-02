@@ -1,16 +1,22 @@
-// Cloud vNext — de pagina (vlag cloud-vnext, migratie 0130), binnen de bestaande CanonicalChrome; de onderdelen zijn de
-// tabbladen van de dienst cloud (public/canonical-service.js). De oude pagina (src/CloudFunctioneelWeergave.tsx) blijft achter
-// de vlag UIT volledig bestaan; beide lezen dezelfde records. Agenda en Foto's hergebruiken de bestaande Google-weergaven.
-import IntegratieStrook from '../integraties/IntegratieStrook'; // UI-013 fase 2: gedeelde verbindingenstrook (vlag integraties-catalogus-v2)
+// Головна оболонка розумного простору Mijn Ruimte Cloud (прапорець cloud-vnext, міграції 0130 + 0349) усередині CanonicalChrome:
+// 18 вкладок (11 предметних розділів + сумісні перегляди), згортана бічна панель CloudZijbalk із 8 швидкими фільтрами та повна підтримка палітри «Макет».
+// Hoofdschil van Mijn Ruimte Cloud met alle 18 tabbladen, inklapbare CloudZijbalk en Maquette-compatibiliteit.
+import IntegratieStrook from '../integraties/IntegratieStrook';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Clock3, Cloud, FolderOpen, FolderPlus, Images, Inbox, Link2, LayoutDashboard, MoreHorizontal, Plus, RefreshCw, Search, Settings2, Share2, Star, Upload, Users } from 'lucide-react';
+import {
+  Activity, BrainCircuit, CalendarDays, Clock3, Cloud, FolderOpen, FolderPlus,
+  Images, Inbox, LayoutDashboard, Link2, MoreHorizontal, Plus, RefreshCw,
+  Search, Settings2, Share2, Star, Upload, Users, Workflow,
+} from 'lucide-react';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from '../maquette-kern';
 import { useIsMaquette } from '../thema/useThema';
+import type { CloudSnelfilter } from '../../shared/cloud-slimme-model';
 import { cloudClient, CloudFout, type Overzicht as OverzichtUit } from './cloud-client';
+import CloudZijbalk from './CloudZijbalk';
 import { bytesTekst, foutTekst, tr, useSmal, type Lang } from './tekst';
 import { paginaVerborgen } from '../foto/foto-vlaggen';
 import { DIEPE_PARAMS, diepeWaarde, wisDiepeParams } from '../../shared/zoek-diepe-link';
-import { sessieZet } from './hulp';
+import { sessieLees, sessieZet } from './hulp';
 import './cloud-vnext.css';
 import './cloud-vnext-integraties.css';
 import './cloud-vnext-delen.css';
@@ -28,21 +34,49 @@ const Recent = lazy(() => import('./onderdelen/Recent'));
 const Integraties = lazy(() => import('./onderdelen/Integraties'));
 const Bron = lazy(() => import('./onderdelen/Bron'));
 const AgendaFotos = lazy(() => import('./onderdelen/AgendaFotos'));
+const AiRuimte = lazy(() => import('./onderdelen/AiRuimte'));
+const Automatiseringen = lazy(() => import('./onderdelen/Automatiseringen'));
+const Activiteit = lazy(() => import('./onderdelen/Activiteit'));
+const Instellingen = lazy(() => import('./onderdelen/Instellingen'));
 
-export type CloudTab = 'overview' | 'files' | 'shared' | 'workspaces' | 'capture' | 'inbox' | 'search' | 'recent' | 'calendar' | 'photos' | 'accounts' | 'google' | 'onedrive' | 'dropbox';
-const TABS: readonly CloudTab[] = ['overview', 'files', 'shared', 'workspaces', 'capture', 'inbox', 'search', 'recent', 'calendar', 'photos', 'accounts', 'google', 'onedrive', 'dropbox'];
-const VOLLEDIG_HELD_TABS: ReadonlySet<CloudTab> = new Set(['overview', 'workspaces', 'accounts']);
+export type CloudTab =
+  | 'overview' | 'files' | 'shared' | 'workspaces' | 'capture' | 'inbox' | 'search'
+  | 'recent' | 'calendar' | 'photos' | 'accounts' | 'google' | 'onedrive' | 'dropbox'
+  | 'assistant' | 'automations' | 'activity' | 'settings';
+
+const TABS: readonly CloudTab[] = [
+  'overview', 'files', 'shared', 'workspaces', 'capture', 'inbox', 'search',
+  'recent', 'calendar', 'photos', 'accounts', 'google', 'onedrive', 'dropbox',
+  'assistant', 'automations', 'activity', 'settings',
+];
+const VOLLEDIG_HELD_TABS: ReadonlySet<CloudTab> = new Set(['overview', 'workspaces', 'accounts', 'assistant']);
 const OVERLAP_SELECTOR = '.cvn-laag, [data-cvn-mapkiezer], [data-cvn-upload-scherm], .cvn-uploads.is-scherm, .drive-viewer-backdrop, .cloud-dialog-backdrop, [data-universeel-bestand-open], .universeel-bestand-venster:not([hidden])';
 
 export type OnderdeelProps = {
   lang: Lang; smal: boolean; userEmail: string; sourceOrigin: string; tabContext: string;
   ov: OverzichtUit | null; vernieuw: () => Promise<void>; toon: (t: string) => void; naarTab: (t: CloudTab) => void;
+  zaakId?: string; zetZaakId?: (id: string) => void;
 };
+
 const LABEL: Record<CloudTab, [string, string]> = {
-  overview: ['Огляд', 'Overzicht'], files: ['Мої файли', 'Mijn bestanden'], shared: ['Спільний доступ', 'Gedeeld'],
-  workspaces: ['Робочі простори', 'Werkruimtes'], capture: ['Швидко зберегти', 'Snel opslaan'],
-  inbox: ['Швидкий вхід', 'Snelle invoer'], search: ['Пошук', 'Zoeken'], recent: ['Останні', 'Recent'], calendar: ['Календар', 'Agenda'], photos: ['Фото', 'Foto’s'],
-  accounts: ['Інтеграції', 'Integraties'], google: ['Google Drive', 'Google Drive'], onedrive: ['OneDrive', 'OneDrive'], dropbox: ['Dropbox', 'Dropbox'],
+  overview: ['Огляд', 'Overzicht'],
+  files: ['Мої файли', 'Mijn bestanden'],
+  shared: ['Спільний доступ', 'Gedeeld'],
+  workspaces: ['Справи й простори', 'Zaken en werkruimtes'],
+  capture: ['Швидко зберегти', 'Snel opslaan'],
+  inbox: ['Центр вхідних', 'Inkomend centrum'],
+  search: ['Пошук', 'Zoeken'],
+  recent: ['Останні', 'Recent'],
+  calendar: ['Календар', 'Agenda'],
+  photos: ['Фото', 'Foto’s'],
+  accounts: ['Зовнішні служби', 'Externe diensten'],
+  google: ['Google Drive', 'Google Drive'],
+  onedrive: ['OneDrive', 'OneDrive'],
+  dropbox: ['Dropbox', 'Dropbox'],
+  assistant: ['ШІ та контекст', 'AI en context'],
+  automations: ['Автоматизації', 'Automatiseringen'],
+  activity: ['Історія й події', 'Activiteit'],
+  settings: ['Налаштування', 'Instellingen'],
 };
 
 type HeldInhoud = {
@@ -54,12 +88,12 @@ type HeldInhoud = {
 
 const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
   overview: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ОГЛЯД', 'CLOUDOPSLAG · OVERZICHT'],
-    voor: ['Ваші файли у', 'Uw bestanden in'],
-    cursief: ['спокійному ладі', 'rustige orde'],
+    boven: ['РОЗУМНИЙ ПРОСТІР · ОГЛЯД', 'SLIMME RUIMTE · OVERZICHT'],
+    voor: ['Ваші документи й справи у', 'Uw documenten en zaken in'],
+    cursief: ['живому ладі', 'heldere orde'],
     beschrijving: [
-      'Власне сховище без сторонніх посередників: живі обсяги за типами даних, обране, робочі простори та швидкий перехід до потрібної теки.',
-      'Eigen opslag zonder externe tussenpersonen: actuele omvang per soort, favorieten, werkruimtes en directe toegang tot elke map.',
+      'Розумний цифровий простір без посередників: нові надходження на розгляд, термінові строки, життєві справи, контекстний ШІ та захищене сховище.',
+      'Slimme digitale werkruimte zonder tussenpersonen: nieuwe stukken ter beoordeling, vervaldatums, zaken, contextuele AI en versleutelde opslag.',
     ],
   },
   files: {
@@ -67,26 +101,26 @@ const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
     voor: ['Теки, документи та', 'Mappen, documenten en'],
     cursief: ['живі архіви', 'levende archieven'],
     beschrijving: [
-      'Повноцінне робоче полотно: перетягування цілих дерев тек, черга передач із відновленням, версії файлів та захищені посилання.',
-      'Volwaardig werkvlak: volledige mappenbomen slepen, hervatbare overdrachten, bestandsgeschiedenis en beschermde deellinks.',
+      'Повноцінне робоче полотно: 8 режимів відображення, перетягування цілих дерев тек, вбудовані редактори, версії файлів та захищені посилання.',
+      'Volwaardig werkvlak: 8 weergavemodi, volledige mappenbomen slepen, ingebouwde bewerkers, bestandsgeschiedenis en beschermde deellinks.',
     ],
   },
   shared: {
     boven: ['ХМАРНЕ СХОВИЩЕ · СПІЛЬНИЙ ДОСТУП', 'CLOUDOPSLAG · GEDEELD'],
     voor: ['Захищені посилання та', 'Beschermde koppelingen en'],
-    cursief: ['спільні теки', 'gedeelde mappen'],
+    cursief: ['спільні теки й справи', 'gedeelde mappen en zaken'],
     beschrijving: [
-      'Створюйте керовані посилання з терміном дії, паролем і лічильником переглядів та миттєво відкликайте доступ у будь-яку мить.',
-      'Maak beheerde koppelingen met vervaldatum, wachtwoord en weergaveteller en trek toegang op elk moment direct in.',
+      'Створюйте керовані посилання з попередженням про чутливі дані, терміном дії, паролем і лічильником переглядів та миттєво відкликайте доступ.',
+      'Maak beheerde koppelingen met gevoeligheidswaarschuwing, vervaldatum, wachtwoord en weergaveteller en trek toegang op elk moment direct in.',
     ],
   },
   workspaces: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ПРОСТОРИ', 'CLOUDOPSLAG · WERKRUIMTES'],
-    voor: ['Тематичні полиці для', 'Themaplanken voor'],
-    cursief: ['спільного задуму', 'elk vraagstuk'],
+    boven: ['РОЗУМНИЙ ПРОСТІР · СПРАВИ', 'SLIMME RUIMTE · ZAKEN'],
+    voor: ['Життєві справи та', 'Levenszaken en'],
+    cursief: ['тематичні простори', 'thematische dossiers'],
     beschrijving: [
-      'Збирайте документи, нотатки та матеріали за напрямами — проєкти, оселя, навчання чи документація — зі швидким переходом до відбору у файлах.',
-      'Bundel documenten, notities en materiaal per onderwerp — projecten, woning, studie of documentatie — met directe filtering in uw bestanden.',
+      'Збирайте документи, листи, платежі, строки, нотатки та перевірені підсумки ШІ у єдині життєві Справи — оселя, податки, медицина, робота.',
+      'Bundel documenten, brieven, betalingen, termijnen, notities en gecontroleerde AI-samenvattingen in overzichtelijke Zaken.',
     ],
   },
   capture: {
@@ -94,26 +128,26 @@ const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
     voor: ['Миттєво збережіть', 'Leg een gedachte'],
     cursief: ['думку чи файл', 'of bestand vast'],
     beschrijving: [
-      'Додайте нотатку, перевірене посилання або невеликий файл одразу до робочого простору чи нерозкладеного входу.',
-      'Bewaar een notitie, gecontroleerde koppeling of compact bestand rechtstreeks in een werkruimte of in de snelle invoer.',
+      'Додайте нотатку, перевірене посилання або файл будь-якого обсягу одразу до справи чи центру вхідних.',
+      'Bewaar een notitie, gecontroleerde koppeling of bestand van elke omvang rechtstreeks in een zaak of het inkomend centrum.',
     ],
   },
   inbox: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ШВИДКИЙ ВХІД', 'CLOUDOPSLAG · SNELLE INVOER'],
-    voor: ['Нерозкладені знахідки', 'Onverdeelde vangst'],
-    cursief: ['чекають на місце', 'klaar voor ordening'],
+    boven: ['РОЗУМНИЙ ПРОСТІР · ЦЕНТР ВХІДНИХ', 'SLIMME RUIMTE · INKOMEND CENTRUM'],
+    voor: ['Нові надходження з пошти та', 'Nieuwe binnenkomsten uit e-mail en'],
+    cursief: ['підключених служб', 'gekoppelde diensten'],
     beschrijving: [
-      'Спокійно розберіть збережені без теки й простору матеріали: перемістіть до потрібної полиці або позначте зірочкою.',
-      'Orden op uw gemak materiaal zonder map of werkruimte: verplaats naar de juiste plek of markeer als favoriet.',
+      'Єдина черга надходжень із пошти, GitHub, сканера та зовнішніх служб: розкладіть у Справу, створіть нагадування або підготуйте чернетку відповіді.',
+      'Eén wachtrij van nieuwe stukken uit e-mail, GitHub, scanner en externe diensten met directe plaatsing in een Zaak of herinnering.',
     ],
   },
   search: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ПОШУК', 'CLOUDOPSLAG · ZOEKEN'],
-    voor: ['Пошук за назвами та', 'Zoeken op naam en'],
-    cursief: ['вмістом документів', 'herkende inhoud'],
+    boven: ['ХМАРНЕ СХОВИЩЕ · ЄДИНИЙ ПОШУК', 'CLOUDOPSLAG · FACETZOEKEN'],
+    voor: ['Пошук за змістом, сумами та', 'Zoeken op inhoud, bedrag en'],
+    cursief: ['реквізитами документів', 'herkende documentvelden'],
     beschrijving: [
-      'Шукає одночасно у власному сховищі та зовнішньому диску Google Drive за назвами, текстом і розпізнаними написами.',
-      'Doorzoekt gelijktijdig uw eigen opslag en de gekoppelde Google Drive op bestandsnamen, tekst en herkende inhoud.',
+      'Шукайте за назвою, текстом, установою, діапазоном суми, валютою, категорією та Справою одночасно у власному сховищі та підключених джерелах.',
+      'Doorzoek gelijktijdig uw eigen opslag en gekoppelde bronnen op naam, tekst, instelling, bedrag, valuta, categorie en Zaak.',
     ],
   },
   recent: {
@@ -128,10 +162,10 @@ const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
   calendar: {
     boven: ['ХМАРНИЙ ПРОСТІР · КАЛЕНДАР', 'CLOUDRUIMTE · AGENDA'],
     voor: ['Розклад зустрічей і', 'Planning van afspraken en'],
-    cursief: ['спільний ритм дня', 'dagelijks ritme'],
+    cursief: ['нагадування справ', 'zaakherinneringen'],
     beschrijving: [
-      'Перегляд подій підключеного календаря в єдиній студійній оболонці вашого хмарного простору.',
-      'Overzicht van afspraken uit uw gekoppelde agenda binnen dezelfde rustige studio-omgeving.',
+      'Перегляд подій і строків підключеного календаря в єдиній оболонці вашого хмарного простору.',
+      'Overzicht van afspraken en termijnen uit uw gekoppelde agenda binnen dezelfde omgeving.',
     ],
   },
   photos: {
@@ -144,17 +178,17 @@ const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
     ],
   },
   accounts: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · З’ЄДНАННЯ', 'CLOUDOPSLAG · KOPPELINGEN'],
-    voor: ['Узгоджені джерела під', 'Verbonden bronnen onder'],
+    boven: ['РОЗУМНИЙ ПРОСТІР · ЗОВНІШНІ СЛУЖБИ', 'SLIMME RUIMTE · EXTERNE DIENSTEN'],
+    voor: ['7 предметних груп джерел під', '7 vakgroepen van diensten onder'],
     cursief: ['вашим наглядом', 'uw regie'],
     beschrijving: [
-      'Керуйте підключеними хмарними службами та перевіряйте стан доступу й пошукового покажчика без прихованих обмінів даними.',
-      'Beheer gekoppelde clouddiensten en controleer de toegangsstatus en zoekindex zonder verborgen gegevensuitwisseling.',
+      'Керуйте хмарними дисками, поштою, кодом, банківськими виписками, державними документами України й Бельгії та захищеними серверами WebDAV/SFTP.',
+      'Beheer clouddisks, e-mail, code, bankafschriften, officiële documenten (UA/BE) en beveiligde WebDAV/SFTP-koppelingen zonder sleutellekken.',
     ],
   },
   google: {
     boven: ['ЗОВНІШНЄ ДЖЕРЕЛО · GOOGLE DRIVE', 'EXTERNE BRON · GOOGLE DRIVE'],
-    voor: ['Перегляд файлів із', 'Bestanden bekijken uit'],
+    voor: ['Робота з файлами у', 'Werken met bestanden in'],
     cursief: ['Google Drive', 'Google Drive'],
     beschrijving: [
       'Переглядайте теки й документи зовнішнього диска та передавайте потрібні файли до власного сховища у фоновому режимі.',
@@ -179,14 +213,44 @@ const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
       'Controleer de beschikbaarheid van serversleutels en koppelingsvoorwaarden voor externe opslag bij Dropbox.',
     ],
   },
+  assistant: {
+    boven: ['РОЗУМНИЙ ПРОСТІР · ШІ ТА КОНТЕКСТ', 'SLIMME RUIMTE · AI EN CONTEXT'],
+    voor: ['Контекстна допомога ШІ над', 'Contextuele AI-hulp bij'],
+    cursief: ['обраними документами', 'gekozen bronnen'],
+    beschrijving: [
+      'Аналізуйте вибрані файли й справи з точними цитатами, вилучайте конфіденційні джерела одним натисканням та створюйте похідні документи без зміни оригіналів.',
+      'Analyseer geselecteerde bestanden en zaken met broncitaten, sluit gevoelige stukken fysiek uit en maak afgeleide documenten zonder originelen te wijzigen.',
+    ],
+  },
+  automations: {
+    boven: ['РОЗУМНИЙ ПРОСТІР · АВТОМАТИЗАЦІЇ', 'SLIMME RUIMTE · AUTOMATISERINGEN'],
+    voor: ['Прозорі правила сортування із', 'Transparante sorteerregels met'],
+    cursief: ['пробним прогоном', 'veilige proefloop'],
+    beschrijving: [
+      'Налаштовуйте правила класифікації за установою, сумою та категорією, перевіряйте їх без жодних мутацій і контролюйте кожне виконання.',
+      'Stel regels in op instelling, bedrag en categorie, toets ze vooraf zonder mutaties en behoud volledige regie over elke uitvoering.',
+    ],
+  },
+  activity: {
+    boven: ['РОЗУМНИЙ ПРОСТІР · ІСТОРІЯ Й ПОДІЇ', 'SLIMME RUIMTE · ACTIVITEIT'],
+    voor: ['Прозора хронологія всіх дій у', 'Volledige chronologie van acties in'],
+    cursief: ['вашому просторі', 'uw ruimte'],
+    beschrijving: [
+      'Відстежуйте дії людини, ШІ, правил автоматизації та зовнішніх служб за кожним файлом і кожною Справою.',
+      'Volg handelingen van mens, AI, automatiseringsregels en externe diensten voor elk bestand en elke Zaak.',
+    ],
+  },
+  settings: {
+    boven: ['РОЗУМНИЙ ПРОСТІР · НАЛАШТУВАННЯ', 'SLIMME RUIMTE · INSTELLINGEN'],
+    voor: ['Життєві категорії та', 'Levenscategorieën en'],
+    cursief: ['межі дозволів', 'toegangsgrenzen'],
+    beschrijving: [
+      'Керуйте власними життєвими категоріями, автоматичним розпізнаванням реквізитів, межами читання ШІ та попередженнями конфіденційності.',
+      'Beheer eigen levenscategorieën, automatische documentherkenning, AI-leesgrenzen en waarschuwingen bij gevoelige gegevens.',
+    ],
+  },
 };
 
-/**
- * ZOEKDIEP-001 (05.11.2026): een diepe link uit de zoekindex (?open_item_id= of ?open_file_id=&open_drive_principal=) gaat naar de
- * bestaande overdracht tussen onderdelen (sessionStorage 'cvn-open' / 'cvn-drive-open'), en de parameters verdwijnen uit het adres.
- * Geeft het tabblad terug dat de overdracht oppakt. Draait tijdens de render; gooit React die render weg (Suspense), dan staat
- * de uitkomst nog in diepWachtend, want het adres is dan al schoon. Het effect van de pagina wist haar.
- */
 let diepWachtend: CloudTab | '' = '';
 function neemDiepeLink(): CloudTab | '' {
   if (typeof location === 'undefined') return '';
@@ -199,19 +263,57 @@ function neemDiepeLink(): CloudTab | '' {
   }
   return diepWachtend;
 }
-const ICOON: Record<CloudTab, typeof Cloud> = { overview: LayoutDashboard, files: FolderOpen, shared: Share2, workspaces: Users, capture: Upload, inbox: Inbox, search: Search, recent: CalendarDays, calendar: CalendarDays, photos: Images, accounts: Link2, google: Cloud, onedrive: Cloud, dropbox: Cloud };
 
-export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabContext, onNavigateTab }: { lang: Lang; tab: string; userEmail: string; sourceOrigin: string; tabContext: string; onNavigateTab: (id: string) => void }) {
+const ICOON: Record<CloudTab, typeof Cloud> = {
+  overview: LayoutDashboard,
+  files: FolderOpen,
+  shared: Share2,
+  workspaces: Users,
+  capture: Upload,
+  inbox: Inbox,
+  search: Search,
+  recent: Clock3,
+  calendar: CalendarDays,
+  photos: Images,
+  accounts: Link2,
+  google: Cloud,
+  onedrive: Cloud,
+  dropbox: Cloud,
+  assistant: BrainCircuit,
+  automations: Workflow,
+  activity: Activity,
+  settings: Settings2,
+};
+
+export default function CloudPagina({
+  lang,
+  tab,
+  userEmail,
+  sourceOrigin,
+  tabContext,
+  onNavigateTab,
+}: {
+  lang: Lang;
+  tab: string;
+  userEmail: string;
+  sourceOrigin: string;
+  tabContext: string;
+  onNavigateTab: (id: string) => void;
+}) {
   const smal = useSmal();
   const isMaquette = useIsMaquette();
   const huidig: CloudTab = (TABS as readonly string[]).includes(tab) ? (tab as CloudTab) : 'overview';
-  // Tijdens de eerste render (vóór de effecten van de onderdelen), zodat «Мої файли» de overdracht bij binnenkomst al vindt.
   const diep = useRef<CloudTab | '' | null>(null);
   if (diep.current === null) diep.current = neemDiepeLink();
+
   const [ov, setOv] = useState<OverzichtUit | null>(null);
   const [fout, setFout] = useState('');
   const [melding, setMelding] = useState('');
   const [overlaptOpen, setOverlaptOpen] = useState<boolean>(false);
+  const [zijbalkIngeklapt, setZijbalkIngeklapt] = useState<boolean>(() => sessieLees('cvn-zijbalk-ingeklapt') === '1');
+  const [snelfilter, setSnelfilter] = useState<CloudSnelfilter>('alle');
+  const [zaakId, zetZaakId] = useState<string>('');
+
   const toon = useCallback((t: string) => { setMelding(t); window.setTimeout(() => setMelding(''), 4500); }, []);
   const vernieuw = useCallback(async () => {
     try { setOv(await cloudClient.overzicht()); setFout(''); }
@@ -221,7 +323,27 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
   const naarTab = useCallback((t: CloudTab) => onNavigateTab(t), [onNavigateTab]);
   useEffect(() => { const d = diep.current; diepWachtend = ''; if (d && d !== huidig) naarTab(d); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Приховуємо якірну рейку Макета, коли відкрито портальний шар .cvn-laag, діалог вибору теки або переглядач файлів.
+  const wisselZijbalk = useCallback(() => {
+    setZijbalkIngeklapt((oud) => {
+      const nieuw = !oud;
+      sessieZet('cvn-zijbalk-ingeklapt', nieuw ? '1' : '0');
+      return nieuw;
+    });
+  }, []);
+
+  const kiesSnelfilter = useCallback((f: CloudSnelfilter) => {
+    setSnelfilter(f);
+    if (f === 'recent') { naarTab('recent'); return; }
+    if (f === 'inkomend') { naarTab('inbox'); return; }
+    if (f === 'gedeeld') { naarTab('shared'); return; }
+    if (f === 'externe-diensten') { naarTab('accounts'); return; }
+    if (f === 'favorieten') sessieZet('cvn-favoriet', '1');
+    else if (f === 'archief') sessieZet('cvn-archief', '1');
+    else if (f === 'prullenbak') sessieZet('cvn-prullenbak', '1');
+    naarTab('files');
+    window.dispatchEvent(new CustomEvent('cvn:snelfilter', { detail: f }));
+  }, [naarTab]);
+
   useEffect(() => {
     if (!isMaquette || typeof document === 'undefined') {
       setOverlaptOpen(false);
@@ -234,7 +356,10 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
     });
   }, [isMaquette, huidig]);
 
-  const props: OnderdeelProps = useMemo(() => ({ lang, smal, userEmail, sourceOrigin, tabContext, ov, vernieuw, toon, naarTab }), [lang, smal, userEmail, sourceOrigin, tabContext, ov, vernieuw, toon, naarTab]);
+  const props: OnderdeelProps = useMemo(
+    () => ({ lang, smal, userEmail, sourceOrigin, tabContext, ov, vernieuw, toon, naarTab, zaakId, zetZaakId }),
+    [lang, smal, userEmail, sourceOrigin, tabContext, ov, vernieuw, toon, naarTab, zaakId],
+  );
 
   const [actiefAnker, setActiefAnker] = useState('cvn-ov-statistiek');
   useEffect(() => {
@@ -277,12 +402,14 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       return [
         {
           id: 'groep-cloud-ov',
-          label: trLabel('Огляд сховища', 'Opslagoverzicht'),
+          label: trLabel('Огляд простору', 'Ruimteoverzicht'),
           soort: 'groep',
           openStandaard: true,
           kiesbaar: false,
           icoon: LayoutDashboard,
           kinderen: [
+            { id: 'cvn-ov-beoordeling', label: trLabel('На розгляд', 'Ter beoordeling'), icoon: Inbox },
+            { id: 'cvn-ov-zaken', label: trLabel('Мої справи', 'Mijn zaken'), icoon: Users },
             { id: 'cvn-ov-statistiek', label: trLabel('Обсяги й типи', 'Omvang en typen'), icoon: FolderOpen, badge: ov?.stats.aantal || undefined },
             { id: 'cvn-ov-acties', label: trLabel('Швидкі переходи', 'Snelle acties'), icoon: Upload },
             { id: 'cvn-ov-recent', label: trLabel('Останні файли', 'Recente bestanden'), icoon: Clock3, badge: ov?.recent.length || undefined },
@@ -328,7 +455,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
           icoon: Link2,
           kinderen: [
             { id: 'cvi-gekoppeld-kop', label: trLabel('Підключені облікові записи', 'Gekoppelde accounts'), icoon: Link2 },
-            { id: 'cvi-beschikbaar-kop', label: trLabel('Доступні провайдери', 'Beschikbare aanbieders'), icoon: Cloud },
+            { id: 'cvi-beschikbaar-kop', label: trLabel('Доступні постачальники', 'Beschikbare aanbieders'), icoon: Cloud },
             { id: 'cvi-sync-kop', label: trLabel('Стан синхронізації', 'Synchronisatiestatus'), icoon: RefreshCw },
           ],
         },
@@ -341,14 +468,14 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       return [
         {
           id: 'groep-cloud-ws',
-          label: trLabel('Робочі простори', 'Werkruimtes'),
+          label: trLabel('Справи й простори', 'Zaken en werkruimtes'),
           soort: 'groep',
           openStandaard: true,
           kiesbaar: false,
           icoon: Users,
           kinderen: [
             { id: 'cvn-kop', label: trLabel('Заголовок і зведення', 'Kop en overzicht'), icoon: LayoutDashboard },
-            { id: 'cvn-inhoud', label: trLabel('Усі простори', 'Alle werkruimtes'), icoon: Users, badge: ov?.workspaces.length || undefined },
+            { id: 'cvn-inhoud', label: trLabel('Усі справи й простори', 'Alle zaken en werkruimtes'), icoon: Users, badge: ov?.workspaces.length || undefined },
           ],
         },
         sectieActies([
@@ -357,10 +484,11 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       ];
     }
     const sectieIcoon = ICOON[huidig] || Cloud;
+    const labelPaar = LABEL[huidig] ?? LABEL.overview;
     return [
       {
         id: `groep-cloud-${huidig}`,
-        label: tr(lang, LABEL[huidig][0], LABEL[huidig][1]),
+        label: tr(lang, labelPaar[0], labelPaar[1]),
         soort: 'groep',
         openStandaard: true,
         kiesbaar: false,
@@ -384,12 +512,12 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
         { waarde: ov.stats.aantal, label: tr(lang, 'файлів', 'bestanden') },
         { waarde: bytesTekst(lang, ov.stats.bytes), label: tr(lang, 'зайнято', 'in gebruik') },
         { waarde: ov.favorieten.length, label: tr(lang, 'в обраному', 'favorieten') },
-        { waarde: ov.workspaces.length, label: tr(lang, 'просторів', 'werkruimtes') },
+        { waarde: ov.workspaces.length, label: tr(lang, 'справ', 'zaken') },
       ];
     }
     if (huidig === 'workspaces') {
       return [
-        { waarde: ov.workspaces.length, label: tr(lang, 'просторів', 'werkruimtes') },
+        { waarde: ov.workspaces.length, label: tr(lang, 'справ', 'zaken') },
         { waarde: ov.stats.aantal, label: tr(lang, 'файлів у сховищі', 'bestanden in opslag') },
       ];
     }
@@ -399,7 +527,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
         { waarde: ov.favorieten.length, label: tr(lang, 'в обраному', 'favorieten') },
       ];
     }
-    if (huidig === 'accounts') {
+    if (huidig === 'accounts' || huidig === 'assistant' || huidig === 'automations' || huidig === 'activity' || huidig === 'settings') {
       return [
         { waarde: ov.stats.aantal, label: tr(lang, 'власних файлів', 'eigen bestanden') },
         { waarde: bytesTekst(lang, ov.stats.bytes), label: tr(lang, 'обсяг на сервері', 'serveromvang') },
@@ -441,7 +569,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       case 'workspaces':
         return {
           primair: {
-            label: tr(lang, 'Створити простір', 'Werkruimte aanmaken'),
+            label: tr(lang, 'Створити справу', 'Zaak aanmaken'),
             icoon: '+',
             onClick: () => document.querySelector<HTMLButtonElement>('[data-cvn-ws-nieuw]')?.click(),
           },
@@ -460,7 +588,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       case 'capture':
         return {
           primair: undefined,
-          secundair: { label: tr(lang, 'Швидкий вхід', 'Snelle invoer'), onClick: () => naarTab('inbox') },
+          secundair: { label: tr(lang, 'Центр вхідних', 'Inkomend centrum'), onClick: () => naarTab('inbox') },
         };
       case 'inbox':
         return {
@@ -469,6 +597,10 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
         };
       case 'search':
       case 'recent':
+      case 'assistant':
+      case 'automations':
+      case 'activity':
+      case 'settings':
         return {
           primair: undefined,
           secundair: { label: tr(lang, 'Мої файли', 'Mijn bestanden'), onClick: () => naarTab('files') },
@@ -476,7 +608,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       default:
         return {
           primair: undefined,
-          secundair: { label: tr(lang, 'З’єднання', 'Koppelingen'), onClick: () => naarTab('accounts') },
+          secundair: { label: tr(lang, 'Зовнішні служби', 'Externe diensten'), onClick: () => naarTab('accounts') },
         };
     }
   }, [isMaquette, huidig, lang, naarTab]);
@@ -496,11 +628,16 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       case 'google': return <Bron {...props} bron='google-drive' />;
       case 'onedrive': return <Bron {...props} bron='onedrive' />;
       case 'dropbox': return <Bron {...props} bron='dropbox' />;
+      case 'assistant': return <AiRuimte {...props} />;
+      case 'automations': return <Automatiseringen {...props} />;
+      case 'activity': return <Activiteit {...props} />;
+      case 'settings': return <Instellingen {...props} />;
       default: return <Overzicht {...props} />;
     }
   };
-  const Titel = ICOON[huidig];
-  const heldTekst = HELD_TEKST[huidig];
+  const Titel = ICOON[huidig] ?? Cloud;
+  const heldTekst = HELD_TEKST[huidig] ?? HELD_TEKST.overview;
+  const labelPaar = LABEL[huidig] ?? LABEL.overview;
   const heldModus = VOLLEDIG_HELD_TABS.has(huidig) ? 'volledig' : 'compact';
 
   return (
@@ -541,13 +678,28 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
         </>
       ) : (
         <header className='cvn-kop'>
-          <h2 id='cvn-kop'><Titel aria-hidden='true' />{tr(lang, LABEL[huidig][0], LABEL[huidig][1])}</h2>
+          <h2 id='cvn-kop'><Titel aria-hidden='true' />{tr(lang, labelPaar[0], labelPaar[1])}</h2>
         </header>
       )}
       {fout ? <p className='cvn-melding is-fout' role='alert'>{fout}</p> : null}
       {melding ? <p className='cvn-toost' role='status' aria-live='polite'>{melding}</p> : null}
-      <div id='cvn-inhoud' className='cvn-inhoud'>
-        <Suspense fallback={<p className='cvn-hint' role='status' aria-busy='true'>{tr(lang, 'Завантаження…', 'Laden…')}</p>}>{onderdeel()}</Suspense>
+      <div className={`cvn-schil-met-zijbalk${zijbalkIngeklapt ? ' is-zijbalk-ingeklapt' : ''}`}>
+        {!smal ? (
+          <CloudZijbalk
+            lang={lang}
+            huidig={huidig}
+            ingeklapt={zijbalkIngeklapt}
+            actiefSnelfilter={snelfilter}
+            inkomendAantal={ov?.terBeoordeling?.length || 0}
+            prullenbakAantal={ov?.prullenbak || 0}
+            onWisselIngeklapt={wisselZijbalk}
+            onKiesTab={naarTab}
+            onKiesSnelfilter={kiesSnelfilter}
+          />
+        ) : null}
+        <div id='cvn-inhoud' className='cvn-inhoud'>
+          <Suspense fallback={<p className='cvn-hint' role='status' aria-busy='true'>{tr(lang, 'Завантаження…', 'Laden…')}</p>}>{onderdeel()}</Suspense>
+        </div>
       </div>
       {smal ? (
         <nav className='cvn-onderbalk' aria-label={tr(lang, 'Розділи', 'Onderdelen')}>
@@ -556,7 +708,16 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
           <details className='cvn-onderbalk-meer'>
             <summary aria-label={tr(lang, 'Інші розділи', 'Meer onderdelen')}><MoreHorizontal aria-hidden='true' /><span>{tr(lang, 'Ще', 'Meer')}</span></summary>
             <div className='cvn-onderbalk-menu'>
-              {(['accounts', 'workspaces', 'inbox', 'recent', 'calendar', 'photos', 'google'] as CloudTab[]).filter((t) => !paginaVerborgen('cloud', t)/* UI-002 */).map((t) => { const I = ICOON[t]; return <button key={t} type='button' onClick={(e) => { naarTab(t); (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; }}><I aria-hidden='true' />{tr(lang, LABEL[t][0], LABEL[t][1])}</button>; })}
+              {(['workspaces', 'inbox', 'assistant', 'accounts', 'automations', 'activity', 'settings', 'recent', 'calendar', 'photos', 'google'] as CloudTab[])
+                .filter((t) => !paginaVerborgen('cloud', t))
+                .map((t) => {
+                  const I = ICOON[t];
+                  return (
+                    <button key={t} type='button' onClick={(e) => { naarTab(t); (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; }}>
+                      <I aria-hidden='true' />{tr(lang, LABEL[t][0], LABEL[t][1])}
+                    </button>
+                  );
+                })}
             </div>
           </details>
         </nav>

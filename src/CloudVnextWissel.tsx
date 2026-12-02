@@ -1,35 +1,45 @@
-// De wissel tussen de oude cloudpagina en Cloud vNext (vlag cloud-vnext, migratie 0130) — zelfde patroon als
-// src/DomoticaWeergave.tsx (huis) en src/HubNotities.tsx (notities): vlag UIT = exact de oude pagina, met dezelfde props.
-// Het tabblad 'files' bestaat alleen in vNext; valt de vlag uit, dan toont de oude pagina het overzicht.
+// Перемикач між класичною сторінкою хмари та єдиним розумним простором Cloud vNext (прапорець cloud-vnext, міграція 0130).
+// За вимкненого прапорця повертається класична сторінка; за увімкненого або невідомого стану в новій вкладці — CloudPagina без мерехтіння.
+// De wissel naar de enige schil CloudPagina zonder onderschepping van accounts en zonder flikkering bij een lege sessie.
 import { Suspense, lazy } from 'react';
 import { useCloudVnext } from './cloud-vnext/cloud-vlag';
-import { useVerbindingenV2 } from './verbindingen/verbindingen-vlag';
 import './cloud-klassiek-maquette.css';
-
-// UI-003: vlag verbindingen-centrum-v2 AAN → op «Облікові записи» het nieuwe verbindingencentrum, los van cloud-vnext. UIT = ongewijzigd.
-const Verbindingen = lazy(() => import('./verbindingen/VerbindingenCentrum'));
 
 const Oud = lazy(() => import('./CloudFunctioneelWeergave'));
 const Nieuw = lazy(() => import('./cloud-vnext/CloudPagina'));
 
-type Props = { lang: 'uk' | 'nl'; tab: string; userEmail: string; sourceOrigin: string; tabContext: string; onFocusChange: (aan: boolean) => void; onNavigateTab: (id: string) => void };
+const VNEXT_ALLEEN_TABS = new Set(['files', 'shared', 'assistant', 'automations', 'activity', 'settings']);
+
+type Props = {
+  lang: 'uk' | 'nl';
+  tab: string;
+  userEmail: string;
+  sourceOrigin: string;
+  tabContext: string;
+  onFocusChange: (aan: boolean) => void;
+  onNavigateTab: (id: string) => void;
+};
+
 export default function CloudVnextWissel(props: Props) {
   const vnext = useCloudVnext();
   const wachten = <p className='cloud-wissel-wachten' role='status' aria-busy='true' style={{ margin: 16 }}>…</p>;
-  const v2 = useVerbindingenV2();
-  if (v2 && props.tab === 'accounts') { // «Керувати» gaat naar 'google': daar blijft het bestaande beheer (kiezen, loskoppelen)
-    return <Suspense fallback={wachten}><Verbindingen lang={props.lang} naarTab={props.onNavigateTab} /></Suspense>;
-  }
-  if (vnext || props.tab === 'files' || props.tab === 'shared') {
+  if (vnext || props.tab === 'files' || props.tab === 'shared' || VNEXT_ALLEEN_TABS.has(props.tab)) {
     return (
       <Suspense fallback={wachten}>
-        <Nieuw lang={props.lang} tab={props.tab} userEmail={props.userEmail} sourceOrigin={props.sourceOrigin} tabContext={props.tabContext} onNavigateTab={props.onNavigateTab} />
+        <Nieuw
+          lang={props.lang}
+          tab={props.tab}
+          userEmail={props.userEmail}
+          sourceOrigin={props.sourceOrigin}
+          tabContext={props.tabContext}
+          onNavigateTab={props.onNavigateTab}
+        />
       </Suspense>
     );
   }
   return (
     <Suspense fallback={wachten}>
-      <Oud {...props} tab={props.tab === 'files' || props.tab === 'shared' ? 'overview' : props.tab} />
+      <Oud {...props} tab={VNEXT_ALLEEN_TABS.has(props.tab) ? 'overview' : props.tab} />
     </Suspense>
   );
 }

@@ -67,8 +67,8 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
 
   const teGroot = b.kind !== 'link' && b.bytes > CLOUD_VNEXT_LIMIETEN.downloadMaxBytes;
   const grootTekst = tr(lang,
-    `Передперегляд недоступний: файл більший за ${bytesTekst(lang, CLOUD_VNEXT_LIMIETEN.downloadMaxBytes)} — ліміт одного завантаження в цьому випуску (без стрімів).`,
-    `Geen voorvertoning: het bestand is groter dan ${bytesTekst(lang, CLOUD_VNEXT_LIMIETEN.downloadMaxBytes)} — de grens van één download in deze release (geen stream).`);
+    `Попередній перегляд у буфері недоступний: файл більший за ${bytesTekst(lang, CLOUD_VNEXT_LIMIETEN.downloadMaxBytes)} — відкрийте його в робочій оболонці потокового відтворення.`,
+    `Geen buffervoorvertoning: het bestand is groter dan ${bytesTekst(lang, CLOUD_VNEXT_LIMIETEN.downloadMaxBytes)} — open het in de stromende bestandswerkbank.`);
 
   useEffect(() => {
     let actief = true; let geladen: MailAttachmentPreview | null = null;
@@ -372,18 +372,18 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
         </dl>
       </section>
 
-      <section className='cvn-detail-tags' aria-label={tr(lang, 'Теґи', 'Labels')}>
-        <h3>{tr(lang, 'Теґи', 'Labels')}</h3>
+      <section className='cvn-detail-tags' aria-label={tr(lang, 'Мітки', 'Labels')}>
+        <h3>{tr(lang, 'Мітки', 'Labels')}</h3>
         <div className='cvn-tags'>
           {b.tags.map((t) => (
             <span key={t} className='cvn-tag' data-cvn-tag={t}>#{t}
-              <button type='button' disabled={besig} aria-label={tr(lang, `Прибрати теґ ${t}`, `Label ${t} weghalen`)} onClick={() => void tagsBewaar(b.tags.filter((x) => x !== t))}><X aria-hidden='true' /></button>
+              <button type='button' disabled={besig} aria-label={tr(lang, `Прибрати мітку ${t}`, `Label ${t} weghalen`)} onClick={() => void tagsBewaar(b.tags.filter((x) => x !== t))}><X aria-hidden='true' /></button>
             </span>
           ))}
-          {!b.tags.length ? <span className='cvn-hint'>{tr(lang, 'Поки без теґів.', 'Nog zonder labels.')}</span> : null}
+          {!b.tags.length ? <span className='cvn-hint'>{tr(lang, 'Поки без міток.', 'Nog zonder labels.')}</span> : null}
         </div>
         <form className='cvn-tag-vorm' onSubmit={(e) => { e.preventDefault(); tagToe(); }}>
-          <input value={tagInvoer} maxLength={CLOUD_VNEXT_LIMIETEN.tagMax} onChange={(e) => setTagInvoer(e.target.value)} placeholder={tr(lang, 'новий теґ + Enter', 'nieuw label + Enter')} aria-label={tr(lang, 'Новий теґ', 'Nieuw label')} />
+          <input value={tagInvoer} maxLength={CLOUD_VNEXT_LIMIETEN.tagMax} onChange={(e) => setTagInvoer(e.target.value)} placeholder={tr(lang, 'нова мітка + Enter', 'nieuw label + Enter')} aria-label={tr(lang, 'Нова мітка', 'Nieuw label')} />
           <button type='submit' className='cvn-knop is-klein' disabled={besig}>{tr(lang, 'Додати', 'Toevoegen')}</button>
         </form>
       </section>

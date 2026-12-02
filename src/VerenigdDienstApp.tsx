@@ -75,7 +75,7 @@ const preloadCurrentView=()=>{
     if(s==='mail')void import('./MailFunctioneelWeergave');
     else if(s==='identity')void import('./InstellingencentrumWeergave');
     else if(s==='ai')void import('./AIDienstWeergave');
-    else if(s==='cloud')void import('./CloudFunctioneelWeergave');
+    else if(s==='cloud')void import('./CloudVnextWissel');
     else if(s==='mcp')void import('./McpDienstWeergave');
   }catch{/* voorladen is optioneel */}
 };

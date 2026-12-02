@@ -248,3 +248,47 @@
 .cvi-bestand-rij { position: relative; display: flex; align-items: stretch; min-width: 0; }
 .cvi-bestand-rij .cvi-bestand { flex: 1; min-width: 0; }
 .cvi-naar-eigen { align-self: center; }
+
+/* ---- CLOUD-002: згортана бічна панель, 8 режимів відображення, картка розпізнавання й мініатюри (виключно змінні tokens.css, 0 fixed) ---- */
+.cvn-schil-met-zijbalk { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--ruimte-4); align-items: start; min-width: 0; }
+.cvn-schil-met-zijbalk.is-zijbalk-ingeklapt { grid-template-columns: 56px minmax(0, 1fr); }
+@media (max-width: 760px) { .cvn-schil-met-zijbalk, .cvn-schil-met-zijbalk.is-zijbalk-ingeklapt { grid-template-columns: minmax(0, 1fr); } }
+.cvn-zijbalk { display: grid; gap: var(--ruimte-3); padding: var(--ruimte-3); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); min-width: 0; }
+.cvn-zijbalk.is-ingeklapt { padding: var(--ruimte-2); justify-items: center; }
+.cvn-zijbalk-kop { display: flex; align-items: center; justify-content: space-between; gap: var(--ruimte-2); }
+.cvn-zijbalk-titel { font-size: var(--tekst-klein); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cvn-zijbalk-groep { display: grid; gap: 3px; }
+.cvn-zijbalk-filters { padding-top: var(--ruimte-2); border-top: 1px solid var(--line); }
+.cvn-zijbalk-subkop { font-size: var(--tekst-mini); color: var(--muted); padding: 2px 8px; }
+.cvn-zijbalk-knop { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--straal-m); background: transparent; color: var(--text); text-align: left; font-size: var(--tekst-klein); min-width: 0; }
+.cvn-zijbalk-knop:hover { background: var(--surface); }
+.cvn-zijbalk-knop.is-actief { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; }
+.cvn-zijbalk-knop svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+.cvn-zijbalk-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cvn-zijbalk-pil { padding: 1px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: var(--tekst-mini); color: var(--muted); }
+.cvn-weergave-kiezer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cvn-groepen { display: grid; gap: var(--ruimte-4); min-width: 0; }
+.cvn-groep { display: grid; gap: var(--ruimte-2); min-width: 0; }
+.cvn-groep-kop { display: flex; align-items: center; justify-content: space-between; gap: var(--ruimte-2); margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: var(--tekst-klein); }
+.cvn-raster.is-galerij { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.cvn-kaart-miniatuur { display: flex; align-items: center; justify-content: center; width: 100%; height: 112px; overflow: hidden; border-radius: var(--straal-s); background: var(--panel); border: 1px solid var(--line); }
+.cvn-kaart.is-galerij .cvn-kaart-miniatuur { height: 164px; }
+.cvn-kaart-miniatuur img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cvn-belang-pil { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: var(--tekst-mini); background: var(--surface); border: 1px solid var(--line); }
+.cvn-belang-pil.is-dringend { background: var(--fout-zacht); border-color: var(--fout); color: var(--fout); font-weight: 600; }
+.cvn-belang-pil svg { width: 12px; height: 12px; }
+.cvn-herkenning { display: grid; gap: var(--ruimte-3); padding: var(--ruimte-3); border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--surface); }
+.cvn-herkenning-kop { display: flex; align-items: center; gap: var(--ruimte-2); flex-wrap: wrap; }
+.cvn-herkenning-kop h3 { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--tekst-basis); flex: 1; }
+.cvn-herkenning-velden { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: var(--tekst-klein); }
+.cvn-herkenning-velden > div { display: contents; }
+.cvn-herkenning-velden dt { color: var(--muted); }
+.cvn-herkenning-velden dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.cvn-belang-redenen { margin: 0; padding-inline-start: 18px; font-size: var(--tekst-mini); color: var(--muted); display: grid; gap: 2px; }
+.cvn-herkenning-keuzes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--ruimte-2); }
+.cvn-herkenning-keuzes label { display: grid; gap: 4px; font-size: var(--tekst-mini); color: var(--muted); }
+.cvn-herkenning-acties { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
+.cvn-ai-ruimte, .cvn-automatiseringen, .cvn-activiteit, .cvn-instellingen { display: grid; gap: var(--ruimte-4); min-width: 0; }
+.cvn-ai-antwoord { margin: 0; padding: var(--ruimte-3); border-radius: var(--straal-m); background: var(--surface); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--tekst-klein); }
+.cvn-check-rij { display: flex; align-items: center; gap: 8px; font-size: var(--tekst-klein); color: var(--text); }
+
