@@ -184,6 +184,10 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   drive_read_file: 'drive.read',
   cloud_eigen_lijst: 'drive.read',
   cloud_koppelingen_lijst: 'drive.read',
+  cloud_zaken_lijst: 'drive.read',
+  cloud_zoeken_slim: 'drive.read',
+  cloud_inkomend_lijst: 'drive.read',
+  cloud_zaak_bewaar: 'drive.write',
   // 21.10.2026 (backend/dev-gebruiker-hulpmiddeldefinities.ts); iCloud is lezen van de agenda, net als calendar_list_events.
   mail_send: 'mail.send',
   drive_create_file: 'drive.write', drive_upload_file: 'drive.write', drive_share_file: 'drive.share',

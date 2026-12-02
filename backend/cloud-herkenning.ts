@@ -16,6 +16,7 @@ import {
   type CloudHerkenningResultaat,
   type CloudHerkenningStand,
 } from '../shared/cloud-slimme-model';
+import { evalueerActieveAutomatiseringenVoorBestand } from './cloud-automatiseringen';
 import { controleerCloudVerzoekRechten } from './cloud-beveiliging';
 import { noteerCloudGebeurtenis } from './cloud-gebeurtenissen';
 import {
@@ -128,7 +129,7 @@ type CamtUitslag = {
 };
 
 /** Безпечний розбір банківської виписки ISO 20022 CAMT.053 XML з відсіканням обірваних файлів. */
-function ontleedCamt053(tekst: string): CamtUitslag | null {
+export function ontleedCamt053(tekst: string): CamtUitslag | null {
   if (!/camt\.053|BkToCstmrStmt/i.test(tekst)) return null;
   if (!/<\/BkToCstmrStmt>/i.test(tekst) || !/<\/Document>/i.test(tekst)) {
     return { iban: '', valuta: '', bedragCenten: null, richting: '', documentNummer: '' };
@@ -171,7 +172,7 @@ function ontleedCamt053(tekst: string): CamtUitslag | null {
 }
 
 /** Розбір бельгійської банківської виписки стандарту Febelfin CODA 2.x (рядки по 128 символів). */
-function ontleedCoda(tekst: string): {
+export function ontleedCoda(tekst: string): {
   iban: string;
   valuta: string;
   bedragCenten: number | null;
@@ -969,6 +970,8 @@ export async function analyseerCloudBestand(
       duplicaat: Boolean(duplicaatVanId),
     },
   });
+
+  await evalueerActieveAutomatiseringenVoorBestand(lade, bestandId).catch(() => undefined);
 
   return rijNaarHerkenningResultaat(lade, opgeslagen.rows[0]);
 }

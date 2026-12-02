@@ -47,6 +47,7 @@ export const ALLEEN_UITDRUKKELIJK: ReadonlySet<string> = new Set<string>([
   'uitrol_github_ophalen',
   ...ECOSYSTEEM_SCHRIJF_TOOL_NAMEN,
   ...GITHUB_WERKRUIMTE_SCHRIJF_TOOL_NAMEN,
+  'cloud_zaak_bewaar',
 ]);
 
 export type Erfenis = V2Keuze & {

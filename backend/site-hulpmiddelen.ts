@@ -1817,6 +1817,101 @@ SITE_TOOLS.push(
     shape: (d) => compact(d),
   },
   {
+    group: 'drive', service: 'cloud', write: false,
+    tool: {
+      name: 'cloud_zaken_lijst', title: 'Zaken in opslag bekijken',
+      description: 'Overzicht van zaken in uw persoonlijke opslag met categorie, status en vervaldatums.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          categorie_id: { type: 'string', description: p('Необов’язковий код життєвої категорії справи для відбору (до 64 символів).', 'Optionele categoriecode van de zaak om op te filteren (hoogstens 64 tekens).') },
+          status: { type: 'string', enum: ['actief', 'wacht', 'afgerond'], description: p('Необов’язковий стан справи: "actief", "wacht" або "afgerond".', 'Optionele status van de zaak: "actief", "wacht" of "afgerond".') },
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.categorie_id !== undefined && (typeof a.categorie_id !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(a.categorie_id))) return 'Invalid "categorie_id".';
+      if (a.status !== undefined && !['actief', 'wacht', 'afgerond'].includes(a.status)) return 'Invalid "status".';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/cloud/vnext/zaken', body: without({ actie: 'lijst', categorieId: a.categorie_id, status: a.status }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'drive', service: 'cloud', write: false,
+    tool: {
+      name: 'cloud_zoeken_slim', title: 'Documenten op kenmerken zoeken',
+      description: 'Facetzoeken in uw opslag op naam, categorie, belang, bedrag of zaak zonder prullenbak.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          q: { type: 'string', description: p('Пошуковий запит за назвою, номером документа або змістом (до 200 символів).', 'Zoekopdracht op naam, documentnummer of inhoud (hoogstens 200 tekens).') },
+          categorie_id: { type: 'string', description: p('Необов’язковий код категорії документа (до 64 символів).', 'Optionele categoriecode van het document (hoogstens 64 tekens).') },
+          zaak_id: { type: 'string', description: p('Необов’язковий ідентифікатор справи для обмеження пошуку.', 'Optioneel zaak-id om het zoeken te beperken.') },
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.q !== undefined && (typeof a.q !== 'string' || a.q.length > 200)) return 'Invalid "q": at most 200 characters.';
+      if (a.categorie_id !== undefined && (typeof a.categorie_id !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(a.categorie_id))) return 'Invalid "categorie_id".';
+      if (a.zaak_id !== undefined && (typeof a.zaak_id !== 'string' || !ID.test(a.zaak_id))) return 'Invalid "zaak_id".';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/cloud/vnext/zoeken', body: without({ q: a.q, categorieId: a.categorie_id, zaakId: a.zaak_id }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'drive', service: 'cloud', write: false,
+    tool: {
+      name: 'cloud_inkomend_lijst', title: 'Inkomend centrum van opslag bekijken',
+      description: 'Wachtrij van nieuwe binnenkomsten uit e-mail, GitHub, scanner en gekoppelde diensten.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['nieuw', 'geplaatst', 'genegeerd'], description: p('Необов’язковий стан черги вхідних: "nieuw", "geplaatst" або "genegeerd".', 'Optionele status van inkomende stukken: "nieuw", "geplaatst" of "genegeerd".') },
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (a.status !== undefined && !['nieuw', 'geplaatst', 'genegeerd'].includes(a.status)) return 'Invalid "status".';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/cloud/vnext/inkomend', body: without({ actie: 'lijst', status: a.status }) }),
+    shape: (d) => compact(d),
+  },
+  {
+    group: 'drive', service: 'cloud', write: true,
+    tool: {
+      name: 'cloud_zaak_bewaar', title: 'Zaak in opslag bewaren',
+      description: `Maakt een nieuwe zaak aan of werkt de omschrijving en categorie bij in uw opslag. ${CONFIRM}`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          titel: { type: 'string', description: p('Назва справи у хмарі (2–160 символів).', 'Titel van de zaak in uw opslag (2 tot 160 tekens).') },
+          categorie_id: { type: 'string', description: p('Необов’язковий код життєвої категорії справи (до 64 символів).', 'Optionele categoriecode van de zaak (hoogstens 64 tekens).') },
+          beschrijving: { type: 'string', description: p('Необов’язковий стислий опис справи (до 1000 символів).', 'Optionele korte omschrijving van de zaak (hoogstens 1000 tekens).') },
+        },
+        required: ['titel'],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    validate: (a) => {
+      if (!text(a.titel, 2, 160)) return 'Invalid "titel": 2-160 characters.';
+      if (a.categorie_id !== undefined && (typeof a.categorie_id !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(a.categorie_id))) return 'Invalid "categorie_id".';
+      if (a.beschrijving !== undefined && (typeof a.beschrijving !== 'string' || a.beschrijving.length > 1000)) return 'Invalid "beschrijving": at most 1000 characters.';
+      return null;
+    },
+    request: (a) => ({ route: 'POST /api/owner/cloud/vnext/zaken', body: without({ actie: 'nieuw', titel: a.titel, categorieId: a.categorie_id, beschrijving: a.beschrijving }) }),
+    shape: (d) => compact(d),
+  },
+  {
     group: 'site', service: 'mcp', write: true,
     tool: {
       name: 'comment_board_item', title: 'Comment on a board item',

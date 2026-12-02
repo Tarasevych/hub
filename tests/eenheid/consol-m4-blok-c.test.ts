@@ -209,8 +209,8 @@ export async function main(): Promise<number> {
 
     const nieuweTools = ['cloud_eigen_lijst', 'cloud_koppelingen_lijst', 'comment_board_item'] as const;
     check(
-      'SITE_TOOLS: 83 інструменти, RISKY_TOOLS незмінно 17, а всі 3 нові дії узгоджені в TOEGESTANE_ROUTES, V2_OPTIES, ai-toegang та ai-beleid',
-      SITE_TOOLS.length === 83 &&
+      'SITE_TOOLS: 92 інструменти, RISKY_TOOLS незмінно 17, а всі 3 нові дії узгоджені в TOEGESTANE_ROUTES, V2_OPTIES, ai-toegang та ai-beleid',
+      SITE_TOOLS.length === 92 &&
         RISKY_TOOLS.size === 17 &&
         nieuweTools.every((naam) => {
           const st = SITE_TOOL_BY_NAME.get(naam);

@@ -43,6 +43,7 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   workspace_share_link_revoked: { type: 'delen', ernst: 'info' },       // IDENTITEIT-015: mijn privélink is ingetrokken (door mij of een beheerder)
   workspace_member_left: { type: 'delen', ernst: 'info' },              // IDENTITEIT-015: een lid verliet zelf mijn ruimte (zijn blokken zijn nu van mij)
   cloud_alleen_lezen: { type: 'cloud', ernst: 'info' },                     // SEC-002 (g03, afwerking A): schrijven geweigerd — rol «лише перегляд»
+  cloud_automatisering_besluit: { type: 'cloud', ernst: 'belangrijk' },     // CLOUD-002: правило розумної автоматизації Хмари очікує рішення користувача
   toegang_alleen_lezen: { type: 'toegang', ernst: 'info' },               // SEC-002 (slot «u»): schrijven buiten de hmara geweigerd — rol «лише перегляд»
   agenda: { type: 'agenda', ernst: 'info' },                             // agenda: grens bereikt, CalDAV afgekapt (backend/agenda-routes.ts, agenda-caldav.ts) — nu expliciet
   impersonatie: { type: 'inzage', ernst: 'kritiek' },                      // een beheerder vraagt mijn account in te zien

@@ -37,8 +37,8 @@ import {
 import { ecosysteemLade, leesWerkruimteEnContextVoorChat, type EcosysteemOpslag } from './ai-ecosysteem';
 import { leesGeheugenPakketVoorChat, pgStroomOpslag, type StroomOpslag } from './geheugen-stroom';
 
-/** Diensten waarvan dit scherm bereikbaar is: ai.* (het scherm zelf), mcp.* (de hub ernaast), github.* (de geïntegreerde coderuimte) en 'api' voor clients. */
-const DIENSTEN = ['ai', 'mcp', 'api', 'github'] as const;
+/** Diensten waarvan dit scherm bereikbaar is: ai.* (het scherm zelf), mcp.* (de hub ernaast), github.* (de geïntegreerde coderuimte), cloud.* (slimme ruimte) en 'api' voor clients. */
+const DIENSTEN = ['ai', 'mcp', 'api', 'github', 'cloud'] as const;
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$/;
 
 /**

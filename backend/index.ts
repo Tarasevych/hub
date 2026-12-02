@@ -59,6 +59,10 @@ import { analyseerCloudBestand, cloudHerkenningRoutes } from './cloud-herkenning
 import { cloudZakenRoutes } from './cloud-zaken'; /* CLOUD-002 (0349): серверна підсистема Справ (Zaken / Dossiers) */
 import { cloudInkomendRoutes } from './cloud-inkomend'; /* CLOUD-002 (0349): серверний Центр вхідних матеріалів (Postvak In) */
 import { cloudBewerkenRoutes } from './cloud-bewerken'; /* CLOUD-002 (0349): серверна оболонка редагування, коментарів, пакування, RAW та медіа */
+import { cloudAiRoutes } from './cloud-ai'; /* CLOUD-002 (0349): серверний контекстний ШІ простору Хмара */
+import { cloudAutomatiseringenRoutes } from './cloud-automatiseringen'; /* CLOUD-002 (0349): розумні автоматизації з пробним прогоном proef */
+import { cloudZoekenRoutes } from './cloud-zoeken'; /* CLOUD-002 (0349): єдиний фасетний пошук у просторі Хмара */
+import { cloudDienstenRoutes } from './cloud-diensten'; /* CLOUD-002 (0349): керівний центр 7 груп зовнішніх служб та SFTP */
 import { cloudSql } from './cloud-opslag-versleuteling';
 import { bestandenDelenEigenaarRoutes, bestandenDelenPubliekeRoutes } from './bestanden-delen'; /* CLOUD-001 (0210): gedeelde koppelingen voor mappen, bestanden, archieven en bestandsdelen */
 import { cloudVnextIntegratiesRoutes } from './cloud-vnext-integraties';
@@ -818,6 +822,10 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
     ...cloudZakenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...cloudInkomendRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...cloudBewerkenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudAiRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudAutomatiseringenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudZoekenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
+    ...cloudDienstenRoutes(ownerRequireSession as never, { vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true }),
     ...bestandenDelenEigenaarRoutes(ownerRequireSession as never, {
       vlagAan: async (u) => (await flagsBerekenen(u as never, ['cloud-vnext']))[0]?.value === true,
       meldOntvanger: (id, email, titel, bericht, pad) => notify(id, email, 'workspace_share', titel, bericht, pad),

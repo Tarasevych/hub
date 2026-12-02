@@ -2710,7 +2710,7 @@ toets('L2-062', 'Усі інструменти запису Cloud у backend/sit
   const schrijfTools = cloudTools.filter((x) => {
     const naam = String(x.tool?.name || '');
     const hintOnze = x.tool?.annotations?.readOnlyHint === false;
-    return Boolean(x.write) || hintOnze || /cloud_.*(?:bewaar|maak|wijzig|verwijder|plaats|opslaan|nieuw|koppel|archiveer|herstel)/i.test(naam);
+    return Boolean(x.write) || hintOnze || /^cloud_.*(?:^|_)(?:bewaar|maak|wijzig|verwijder|plaats|opslaan|nieuw|koppel|archiveer|herstel)(?:_|$)/i.test(naam);
   });
   assert.ok(
     schrijfTools.length >= 1,

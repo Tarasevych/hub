@@ -113,14 +113,14 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
     omschrijvingUk: 'Перегляд і читання файлів вашого Google Диска, внутрішнього диска сайту та підключених зовнішніх хмар.',
     nl: 'Bestanden lezen', omschrijvingNl: 'Bestanden in uw Google Drive, op de interne schijf van de site en in gekoppelde externe opslag bekijken en lezen.',
     gevoelig: false, standaardAan: true, agents: ['*'],
-    tools: ['drive_browse', 'drive_read_file', 'cloud_eigen_lijst', 'cloud_koppelingen_lijst'],
+    tools: ['drive_browse', 'drive_read_file', 'cloud_eigen_lijst', 'cloud_koppelingen_lijst', 'cloud_zaken_lijst', 'cloud_zoeken_slim', 'cloud_inkomend_lijst'],
   },
   {
     id: 'files.write', groep: 'Файли', uk: 'Змінювати файли',
-    omschrijvingUk: 'Нові документи й таблиці, завантаження файлів і надання доступу на Диску (поділитися — лише з вашим підтвердженням на сайті).',
-    nl: 'Bestanden wijzigen', omschrijvingNl: 'Nieuwe documenten en spreadsheets, bestanden uploaden en delen op Drive (delen alleen na uw bevestiging op de site).',
+    omschrijvingUk: 'Нові документи й таблиці, завантаження файлів, справи хмари і надання доступу на Диску (поділитися — лише з вашим підтвердженням на сайті).',
+    nl: 'Bestanden wijzigen', omschrijvingNl: 'Nieuwe documenten en spreadsheets, bestanden uploaden, zaken in opslag en delen op Drive (delen alleen na uw bevestiging op de site).',
     gevoelig: false, standaardAan: false, agents: ['*'],
-    tools: ['drive_create_file', 'drive_upload_file', 'drive_share_file'],
+    tools: ['drive_create_file', 'drive_upload_file', 'drive_share_file', 'cloud_zaak_bewaar'],
   },
   {
     id: 'board.read', groep: 'Дошка', uk: 'Читати дошку',

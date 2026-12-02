@@ -169,6 +169,18 @@ const DEFS: readonly Def[] = [
   { id: 'cloud_koppelingen_lijst', essentie: 'tonen_wolk_diensten', weergave: 'tonen wolkdiensten', sub: 'cloud', kanten: G, soort: 'lezen', groep: 'bestanden', risico: 'laag',
     uk: ['Переглядати зовнішні хмарні диски', 'Стан підключених хмарних сховищ Microsoft та Google у вашому просторі без ключів доступу.', 'ШІ бачить, які зовнішні диски під’єднано й готові до роботи.'],
     nl: ['Gekoppelde externe schijven bekijken', 'Stand van gekoppelde opslagdiensten van Microsoft en Google in uw ruimte zonder toegangssleutels.', 'De AI ziet welke externe schijven verbonden en gereed zijn.'] },
+  { id: 'cloud_zaken_lijst', essentie: 'tonen_zaken', weergave: 'tonen zaken', sub: 'cloud', kanten: G, soort: 'lezen', groep: 'bestanden', risico: 'laag',
+    uk: ['Переглядати справи хмари', 'Список життєвих справ вашої хмари з категоріями, станами та найближчими строками.', 'ШІ бачить назви та стани справ вашого простору без вмісту вкладень.'],
+    nl: ['Zaken in opslag bekijken', 'Overzicht van zaken in uw persoonlijke opslag met categorie, status en vervaldatums.', 'De AI ziet titels en statussen van uw zaken zonder inhoud van bijlagen.'] },
+  { id: 'cloud_zoeken_slim', essentie: 'zoeken_slim_schijf', weergave: 'zoeken slim op schijf', sub: 'cloud', kanten: G, soort: 'lezen', groep: 'bestanden', risico: 'laag',
+    uk: ['Шукати документи за ознаками', 'Фасетний пошук у хмарі за назвою, категорією, важливістю, сумою або справою без кошика.', 'ШІ отримує перелік знайдених документів і уривки лише з вашого активного простору.'],
+    nl: ['Documenten op kenmerken zoeken', 'Facetzoeken in uw opslag op naam, categorie, belang, bedrag of zaak zonder prullenbak.', 'De AI ontvangt gevonden documenten en korte fragmenten uitsluitend uit uw actieve ruimte.'] },
+  { id: 'cloud_inkomend_lijst', essentie: 'tonen_inkomend', weergave: 'tonen inkomend', sub: 'cloud', kanten: G, soort: 'lezen', groep: 'bestanden', risico: 'laag',
+    uk: ['Переглядати центр вхідних хмари', 'Черга нових надходжень у хмару з пошти, GitHub, сканера та зовнішніх служб.', 'ШІ бачить картки нових надходжень та їхню важливість без автоматичних змін.'],
+    nl: ['Inkomend centrum van opslag bekijken', 'Wachtrij van nieuwe binnenkomsten uit e-mail, GitHub, scanner en gekoppelde diensten.', 'De AI ziet kaarten van nieuwe binnenkomsten en hun belang zonder automatische wijzigingen.'] },
+  { id: 'cloud_zaak_bewaar', essentie: 'bewaren_zaak', weergave: 'bewaren zaak', sub: 'cloud', kanten: G, soort: 'schrijven', groep: 'bestanden', risico: 'midden',
+    uk: ['Створювати або оновлювати справу', 'Створює нову життєву справу або оновлює її опис і категорію у вашій хмарі.', 'Змінює перелік справ у вашому просторі; кожен запис виконується з вашим підтвердженням на сайті.'],
+    nl: ['Zaak in opslag bewaren', 'Maakt een nieuwe zaak aan of werkt de omschrijving en categorie bij in uw opslag.', 'Wijzigt het zakenoverzicht in uw ruimte; elke schrijfactie vraagt eerst uw bevestiging op de site.'] },
 
   // ---------------------------------------------------------------- bord en notities (hub)
   { id: 'search_board', essentie: 'zoeken_taken_bord', sub: 'hub', kanten: G, soort: 'lezen', groep: 'bord', risico: 'laag',

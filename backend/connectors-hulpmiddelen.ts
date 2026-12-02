@@ -51,6 +51,10 @@ export const V2_ALLEEN: ReadonlySet<string> = new Set<string>([
   ...ECOSYSTEEM_TOOL_NAMEN,
   ...GITHUB_WERKRUIMTE_TOOL_NAMEN,
   ...VAARDIGHEDEN_TOOL_NAMEN,
+  'cloud_zaken_lijst',
+  'cloud_zoeken_slim',
+  'cloud_inkomend_lijst',
+  'cloud_zaak_bewaar',
 ]);
 import { BEHEER_TOOLS } from './ai-beheer-hulpmiddeldefinities';
 // 21.10.2026: de zes privé-rechten die «у розробці» stonden (backend/dev-gebruiker-hulpmiddeldefinities.ts; uitvoering in backend/dev-rechten-gebruiker.ts).

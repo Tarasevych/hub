@@ -110,6 +110,8 @@ export type MeldingItem = {
 };
 
 export const MELDINGEN: readonly MeldingItem[] = [
+  { id: 'bel.cloud-automatiseringen.cloud-automatisering-besluit', kanaal: 'bel', soort: 'cloud_automatisering_besluit', bestand: 'backend/cloud-automatiseringen.ts', type: 'cloud', niveau: 'besluit', schema: 'S10',
+    titel: ['Правило автоматизації Хмари очікує підтвердження', 'Automatisering in Cloud wacht op uw bevestiging'] },
   { id: 'bel.apparaat-bevestiging-kern.security.2', kanaal: 'bel', soort: 'security', bestand: 'backend/apparaat-bevestiging/kern.ts', type: 'beveiliging', niveau: 'gevaar', schema: 'S1',
     titel: ['🚨 Інший пристрій: тривога безпеки', 'Ander apparaat: beveiligingsalarm'] },
   { id: 'bel.apparaat-bevestiging-kern.security.3', kanaal: 'bel', soort: 'security', bestand: 'backend/apparaat-bevestiging/kern.ts', type: 'beveiliging', niveau: 'besluit', schema: 'S1',

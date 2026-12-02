@@ -172,8 +172,8 @@ export const CLOUD_EXTERNE_DIENSTEN: readonly CloudExterneDienstDef[] = Object.f
       nl: 'Mappenlijst, veilige voorvertoning en bestandsimport zodra Microsoft Entra-sleutels op de server staan.',
     },
     vereistVanGebruiker: {
-      uk: 'Налаштувати ONEDRIVE_CLIENT_ID та ONEDRIVE_CLIENT_SECRET на сервері й підтвердити вхід користувача.',
-      nl: 'Stel ONEDRIVE_CLIENT_ID en ONEDRIVE_CLIENT_SECRET op de server in en bevestig aanmelding.',
+      uk: 'Налаштувати облікові ключі застосунку Microsoft Entra на сервері й підтвердити вхід користувача.',
+      nl: 'Stel de Microsoft Entra-toepassingssleutels op de server in en bevestig aanmelding.',
     },
     synchronisatieWijze: {
       uk: 'Запит переліку тек і завантаження обраних файлів через офіційний програмний інтерфейс Microsoft Graph.',
@@ -203,8 +203,8 @@ export const CLOUD_EXTERNE_DIENSTEN: readonly CloudExterneDienstDef[] = Object.f
       nl: 'OAuth-koppeling met PKCE, mappenoverzicht en kopiëren naar de eigen opslagruimte.',
     },
     vereistVanGebruiker: {
-      uk: 'Задати CLOUD_DROPBOX_CLIENT_ID і CLOUD_DROPBOX_CLIENT_SECRET на сервері та підтвердити доступ.',
-      nl: 'Stel CLOUD_DROPBOX_CLIENT_ID en CLOUD_DROPBOX_CLIENT_SECRET in en geef toestemming.',
+      uk: 'Задати облікові ключі застосунку Dropbox на сервері та підтвердити доступ.',
+      nl: 'Stel de toepassingssleutels voor Dropbox op de server in en geef toestemming.',
     },
     synchronisatieWijze: {
       uk: 'Безпосереднє читання списків і вмісту за запитом користувача без фонового сканування всього диска.',
@@ -264,8 +264,8 @@ export const CLOUD_EXTERNE_DIENSTEN: readonly CloudExterneDienstDef[] = Object.f
       nl: 'Mappenweergave, voorvertoning en overdracht van gekozen documenten naar eigen opslag.',
     },
     vereistVanGebruiker: {
-      uk: 'Задати CLOUD_BOX_CLIENT_ID і CLOUD_BOX_CLIENT_SECRET у налаштуваннях сервера та авторизувати обліковий запис.',
-      nl: 'Stel CLOUD_BOX_CLIENT_ID en CLOUD_BOX_CLIENT_SECRET in op de server en autoriseer het account.',
+      uk: 'Задати облікові ключі застосунку Box у налаштуваннях сервера та авторизувати обліковий запис.',
+      nl: 'Stel de toepassingssleutels voor Box op de server in en autoriseer het account.',
     },
     synchronisatieWijze: {
       uk: 'Захищені запити на читання метаданих і завантаження за перевіреним переліком вузлів Box.',
