@@ -4,7 +4,7 @@
 // «Відкриті для мене · Met mij gedeeld» voor onderdelen die andere geregistreerde accounts met u deelden.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, Archive, BarChart3, CalendarClock, Check, Copy, Download, ExternalLink, Eye,
+  Activity, Archive, BarChart3, Briefcase, CalendarClock, Check, Copy, Download, ExternalLink, Eye,
   FileText, Folder, FolderOpen, Globe, KeyRound, Link2, LoaderCircle, Pause, Play, QrCode,
   RefreshCw, RotateCcw, Scissors, Search, Share2, Trash2, UserCheck, Users,
 } from 'lucide-react';
@@ -24,7 +24,8 @@ import '../cloud-delen-maquette.css';
 type SubTab = 'mijn' | 'met-mij';
 type FilterStand = 'alle' | 'actief' | 'accounts' | 'termijn' | 'gepauzeerd' | 'ingetrokken';
 
-function doelSoortIcoon(soort: CloudDeelDoelSoort) {
+function doelSoortIcoon(soort: CloudDeelDoelSoort | 'zaak') {
+  if (soort === 'zaak') return Briefcase;
   if (soort === 'map') return Folder;
   if (soort === 'bestand_deel') return Scissors;
   if (soort === 'archief_pad') return Archive;
@@ -32,13 +33,15 @@ function doelSoortIcoon(soort: CloudDeelDoelSoort) {
   return FileText;
 }
 
-function doelSoortTekst(lang: Lang, soort: CloudDeelDoelSoort): string {
+function doelSoortTekst(lang: Lang, soort: CloudDeelDoelSoort | 'zaak'): string {
   switch (soort) {
+    case 'zaak': return tr(lang, 'Справа', 'Zaak');
     case 'map': return tr(lang, 'Тека', 'Map');
     case 'bestand': return tr(lang, 'Файл', 'Bestand');
     case 'bestand_deel': return tr(lang, 'Частина файла', 'Bestandsdeel');
     case 'archief_pad': return tr(lang, 'Частина архіву', 'Archiefdeel');
     case 'selectie': return tr(lang, 'Вибірка', 'Selectie');
+    default: return tr(lang, 'Файл', 'Bestand');
   }
 }
 

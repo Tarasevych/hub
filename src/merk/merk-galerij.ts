@@ -19,6 +19,9 @@ export const OFFICIEEL_NAMEN: Readonly<Record<string, string>> = {
   // DOMEIN-001 (Віха 4): постачальники DNS з файлом у відкритому пакеті. · DNS-aanbieders met een bestand uit een open pakket.
   namecheap: 'Namecheap', porkbun: 'Porkbun',
   akamai: 'Akamai (Linode)', contabo: 'Contabo', gcore: 'G-Core Labs', scaleway: 'Scaleway', vultr: 'Vultr',
+  // CLOUD-002 (02.12.2026): зовнішні служби розумного простору Cloud з відкритих пакетів CC0.
+  protondrive: 'Proton Drive', synology: 'Synology NAS', backblaze: 'Backblaze B2',
+  libreoffice: 'LibreOffice', onlyoffice: 'ONLYOFFICE', adobe: 'Adobe Acrobat', canva: 'Canva',
 };
 
 /** Browsers en besturingssystemen die «Сеанси» en «Пристрої» tonen (src/sessies/SessieIconen.tsx → browserMerk / osMerk). */

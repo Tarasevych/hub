@@ -27,25 +27,24 @@ Dit document is het **canonieke overdrachtspunt voor elke AI-agent** die taak `C
 
 ## 2. Actief controlepunt (WAAR WE NU ZIJN EN WAT NU WORDT UITGEVOERD)
 
-- **Laatst volledig afgeronde en geverifieerde tussenstap**: **`КТ-7` (`M4a` — Zaakwerkruimte `ZaakWerkruimte.tsx` + `Werkruimtes.tsx`, `PostvakIn.tsx` met 9 snelle acties, facetzoeken `Zoeken.tsx`, `Vastleggen.tsx` boven 6 MB, schrijfhandelingen in `Bron.tsx` en e-mailbrug `MailExternOpslaanDialoog.tsx` — `100%` AFGEROND)**.
-- **Huidige gestarte tussenstap**: **`КТ-8` (`M4b` — 7-groeps Centrum voor externe diensten `Integraties.tsx` met `MerkLogo` en SFTP, merktekens `src/merk/`, gevoeligheidswaarschuwing en Zaak-delen in `DeelVenster.tsx` + `Gedeeld.tsx`, verwijdering van `window.confirm`/`prompt` in 4 bestanden, vernieuwing `zoek-ui-catalogus.mjs` en `192/192` op Laag 1–2)** — **GESTART**.
+- **Laatst volledig afgeronde en geverifieerde tussenstap**: **`КТ-8` (`M4b` — 7-groeps Centrum voor externe diensten `Integraties.tsx` met `MerkLogo` en SFTP, 92 officiële CC0-merktekens en 15 UA/BE-domeinen in `src/merk/`, gevoeligheidswaarschuwing en Zaak-delen in `DeelVenster.tsx` + `Gedeeld.tsx`, verwijdering van `window.confirm`/`prompt` in 4 bestanden, vernieuwing `zoek-ui-catalogus.mjs` (`2632` elementen) en `192/192` op Laag 1–2 — `100%` AFGEROND)**.
+- **Huidige gestarte tussenstap**: **`КТ-9` (`E2E-B` + `M5` — Aanvaardingslagen 3–4 tot `230/230`, controle in schermloze `Chromium` op 3 schermgroottes × 3 paletten × 2 talen, prestatiemetingen `prestatie-meten`, Klimop-architectuurtoets, `ORCH`/`TRACE-001`, volledige bouw `npm run build` en eindverslag met 23 punten)** — **GESTART**.
 
-### Wat er in `КТ-8` (`M4b`) wordt gebouwd — exacte instructie bij onderbreking
+### Wat er in `КТ-9` (`E2E-B` + `M5`) wordt uitgevoerd — exacte instructie bij onderbreking
 
-1. **Enig merkregister `src/merk/` (`L1-091`, `L2-092`)**:
-   - Voeg de 7 internationale merken uit CC0-pakketten (`protondrive`, `synology`, `backblaze`, `libreoffice`, `onlyoffice`, `adobe`, `canva`) toe aan `KEUZE` in `scripts/merk-officieel-maken.mjs` en `OFFICIEEL_NAMEN` in `src/merk/merk-galerij.ts` (zonder wijziging van `AFWEZIG`), voeg de 15 domeinen van Oekraïense en Belgische diensten toe aan `MERK_DOMEIN` in `shared/merk-domeinen.ts` en draai `node scripts/merk-officieel-maken.mjs`.
-2. **Centrum voor externe diensten `src/cloud-vnext/onderdelen/Integraties.tsx` (`L1-087`)**:
-   - Koppel de 7-groeps catalogus `/api/owner/cloud/vnext/diensten` met 8 eerlijke statusvelden per dienst via `MerkLogo`, SFTP-verbinding met verplichte `hostKeyFingerprint`, documentinvoer UA/BE en sleutelopslag Monobank / Nova Poshta, met behoud van `export function SleutelsChecklist`.
-3. **Gevoeligheidswaarschuwing en Zaak-delen in `DeelVenster.tsx` en `Gedeeld.tsx` (`L1-089`, `L2-068`)**:
-   - Toon `gevoeligWaarschuwing` met éénklik-beveiligingsprofiel (`7d` + `bekijken` + wachtwoord) en ondersteun het delen van een `zaak`.
-4. **Volledige vervanging van `window.confirm` / `window.prompt` in 4 bestanden (`L2-083`)**:
-   - Vervang systeempop-ups door ingebouwde bevestigings- en invoervelden in `src/DriveBrowser.tsx`, `src/CloudFunctioneelWeergave.tsx`, `src/cloud/CloudBeheerM6.tsx` en `src/cloud/CloudVerbindingCentrum.tsx`.
-5. **Bijwerking van `scripts/zoek-ui-catalogus.mjs` (`L1-092`, `L2-096`)**:
-   - Registreer `Automatiseringen`, `Activiteit`, `Instellingen` en `AiRuimte` in `PLEKKEN`, genereer `shared/zoek-ui-knoppen.generated.ts`, voeg `tests/eenheid/cloud-002-m4-ecosysteem-ui.test.ts` toe en bewijs **`192/192`** op Laag 1–2.
+1. **Aanvaardingssuites Laag 3 en Laag 4 (`230 / 230`)**:
+   - Bouw [`tests/eenheid/cloud-002-aanvaarding-laag3.test.ts`](../../tests/eenheid/cloud-002-aanvaarding-laag3.test.ts) (`24` kruisfunctionele ketens `L3-001`..`L3-024`) en [`tests/eenheid/cloud-002-aanvaarding-laag4.test.ts`](../../tests/eenheid/cloud-002-aanvaarding-laag4.test.ts) (`14` realistische levensscenario's voor Oekraïne en België `L4-001`..`L4-014`) zonder enig gebruik van systeemtijdelijke mappen.
+   - Draai `node scripts/cloud-002-aanvaarding.mjs` en bewijs **`230 / 230` (`100%`)** geslaagde controles.
+2. **Productiebouw, schermloze `Chromium` en prestatiemetingen (`prestatie-meten`)**:
+   - Voer `npm run build` uit met alle systeembewakers.
+   - Verifieer de gebouwde applicatie tegen een verse PostgreSQL 16 in schermloze `Chromium` op `390×844`, `768×1024` en `1440×900` in lichte en donkere modus en `palet-maquette` in `uk` en `nl` (`scrollWidth <= innerWidth`, toetsenbordnavigatie, `0` consolefouten) en voer herhaalbare prestatiemetingen uit met CPU- en netwerkbeperking.
+3. **Klimop-toets, documentatie en `ORCH` / `TRACE-001`-overdracht**:
+   - Werk [`docs/cloud/SLIMME-RUIMTE-CLOUD-PLAN-EN-AUDIT.nl.md`](../cloud/SLIMME-RUIMTE-CLOUD-PLAN-EN-AUDIT.nl.md) en `.uk.md` bij met het sluitende bewijs van alle 65 auditbevindingen, de 15-punts Klimop-controle en de prestatiemetingen.
+   - Werk [`orchestratie/onderwerpen/cloud-slimme-ruimte.json`](../../orchestratie/onderwerpen/cloud-slimme-ruimte.json) bij, registreer `node scripts/orch.mjs bijdrage --taak CLOUD-002`, stel [`orchestratie/ontwikkelarchieven/CLOUD-002.json`](../../orchestratie/ontwikkelarchieven/CLOUD-002.json) (`TRACE-001`), `ORCH-OVERDRACHT.json` en `TESTRESULTATEN.json` samen, ruim alle tijdelijke werkbestanden op, draai `orch controleer` en `orch versheid --fase overdracht`, leg de eindstand vast en verzend naar GitHub.
 
 ---
 
-## 3. Overzicht van reeds voltooide en geverifieerde tussenstappen (`КТ-1` t/m `КТ-7`)
+## 3. Overzicht van reeds voltooide en geverifieerde tussenstappen (`КТ-1` t/m `КТ-8`)
 
 - **`КТ-1` (`M1` + `E2E-A`, vastlegging `abb51449`)**: 16 tabellen in `0349` onder `FORCE RLS`, `MRCF1`-blokversleuteling, bestands- en archiefbeveiliging, gebeurtenissenlogboek, eenheidstests (`31/31`) en 192 aanvaardingscontroles Laag 1–2.
 - **`КТ-2` (`M2a`, vastlegging `aed9d055`)**: `backend/cloud-herkenning.ts` en `backend/cloud-zaken.ts` (`100%` geslaagd op Laag 1 en Laag 2).
@@ -53,7 +52,8 @@ Dit document is het **canonieke overdrachtspunt voor elke AI-agent** die taak `C
 - **`КТ-4` (`M2c`, vastlegging `6b710f34`)**: `backend/cloud-ai.ts`, `backend/cloud-automatiseringen.ts`, `backend/cloud-zoeken.ts`, `backend/cloud-diensten.ts`, 4 nieuwe MCP-hulpmiddelen en meldingen.
 - **`КТ-5` (`M3a`, vastlegging `5de728e4`)**: 18 tabbladen, `CloudZijbalk.tsx`, `WeergaveKiezer.tsx`, `HerkenningEnBelang.tsx`, 6 zones in `Overzicht.tsx`, 8 weergavemodi in `Bestanden.tsx` en 4 nieuwe onderdelen.
 - **`КТ-6` (`M3b`, vastlegging `0917c5b7`)**: `CloudBestandWerkbank.tsx` (12 formaatfamilies), `CloudAiPaneel.tsx`, `cloud-vnext-werkbank.css`, `DetailPaneel.tsx` en `cloud-002-m3-werkbank-ai-ui.test.ts` (`3/3`).
-- **`КТ-7` (`M4a`, `100%` AFGEROND)**: `ZaakWerkruimte.tsx`, `Werkruimtes.tsx`, `PostvakIn.tsx` (9 snelle acties), `Zoeken.tsx` (facetfilters), `Vastleggen.tsx` (`voegUploadToe` boven 6 MB), `Bron.tsx` (`upload`/`hernoem`/`verplaats` via `BronLaag`) en `MailExternOpslaanDialoog.tsx` (rechtstreeks naar Mijn Ruimte Cloud / Zaak); Laag 1 gestegen naar **`92/96`**, Laag 2 naar **`93/96`**.
+- **`КТ-7` (`M4a`, vastlegging `8fb62f6d`)**: `ZaakWerkruimte.tsx`, `Werkruimtes.tsx`, `PostvakIn.tsx` (9 snelle acties), `Zoeken.tsx` (facetfilters), `Vastleggen.tsx` (> 6 MB), `Bron.tsx` en `MailExternOpslaanDialoog.tsx`.
+- **`КТ-8` (`M4b`, `100%` AFGEROND)**: Enig merkregister `src/merk/` uitgebreid (`92` officiële CC0-logo's + 15 UA/BE-domeinen), `Integraties.tsx` gekoppeld aan de 7 dienstgroepen met `MerkLogo` en SFTP, `DeelVenster.tsx` en `Gedeeld.tsx` uitgebreid met gevoeligheidswaarschuwing en Zaak-delen, systeempop-ups verwijderd in 4 bestanden, `zoek-ui-catalogus.mjs` vernieuwd (`2632` elementen), `cloud-002-m4-ecosysteem-ui.test.ts` (`4/4`) en **Laag 1 = `96 / 96` (`100%`) + Laag 2 = `96 / 96` (`100%`) — totaal `192 / 192` zonder fouten**.
 
 ---
 
@@ -68,5 +68,5 @@ Dit document is het **canonieke overdrachtspunt voor elke AI-agent** die taak `C
 | **`КТ-5`** | `M3a` | Additieve navigatie van 11 onderdelen, inklapbare `CloudZijbalk.tsx` (8 filters), slim `Overzicht.tsx` (6 zones), 8 weergavemodi `WeergaveKiezer.tsx` + `Bestanden.tsx` en `HerkenningEnBelang.tsx` | **AFGEROND** |
 | **`КТ-6`** | `M3b` | Universele bestandswerkbank `CloudBestandWerkbank.tsx` (12 formaatfamilies, ingebouwde bewerkers, automatisch opslaan, versievervanging, opmerkingen) + `CloudAiPaneel.tsx` en `DetailPaneel.tsx` + `cloud-vnext-werkbank.css` + tests `M3` | **AFGEROND** |
 | **`КТ-7`** | `M4a` | Zaakwerkruimte `ZaakWerkruimte.tsx` + `Werkruimtes.tsx`, `PostvakIn.tsx` (9 snelle acties) + `Vastleggen.tsx`, `Bron.tsx` schrijfacties, facetzoeken `Zoeken.tsx` en e-mailbrug `MailExternOpslaanDialoog.tsx` | **AFGEROND** |
-| **`КТ-8`** | `M4b` | 7-groeps Centrum voor externe diensten met `MerkLogo`, `DeelVenster.tsx` (gevoeligheidswaarschuwing en Zaak-delen), vervanging systeempop-ups, bijwerking `zoek-ui-catalogus.mjs` en tests `M4` (`192/192`) | **GESTART** |
-| **`КТ-9`** | `E2E-B` + `M5` | Aanvaardingslagen 3–4 (tot 230 controles), `100%` groen resultaat, controle in schermloze `Chromium` (`390px`/`768px`/`1440px`, licht/donker/Maquette, `uk`/`nl`, toetsenbord), prestatiemetingen, Klimop-toets, `TRACE-001` en eindverslag (23 punten) | `GEPLAND` |
+| **`КТ-8`** | `M4b` | 7-groeps Centrum voor externe diensten met `MerkLogo`, `DeelVenster.tsx` (gevoeligheidswaarschuwing en Zaak-delen), vervanging systeempop-ups, bijwerking `zoek-ui-catalogus.mjs` en tests `M4` (`192/192`) | **AFGEROND** |
+| **`КТ-9`** | `E2E-B` + `M5` | Aanvaardingslagen 3–4 (tot 230 controles), `100%` groen resultaat, controle in schermloze `Chromium` (`390px`/`768px`/`1440px`, licht/donker/Maquette, `uk`/`nl`, toetsenbord), prestatiemetingen, Klimop-toets, `TRACE-001` en eindverslag (23 punten) | **GESTART** |

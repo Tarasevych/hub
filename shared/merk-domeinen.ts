@@ -12,6 +12,11 @@ export const MERK_DOMEIN: Readonly<Record<string, string>> = Object.freeze({
   copilot: 'githubassets.com',
   // Microsoft Copilot (16.11.2026): de kleurige strik komt van het CDN waar copilot.com zelf naar verwijst (res.cdn.office.net).
   mscopilot: 'cdn.office.net',
+  // CLOUD-002 (02.12.2026): регіональні державні, банківські, поштові й медичні служби України та Бельгії (без файла у відкритих пакетах CC0).
+  diia: 'diia.gov.ua', monobank: 'monobank.ua', privatbank: 'privatbank.ua', novaposhta: 'novaposhta.ua',
+  ukrposhta: 'ukrposhta.ua', vchasno: 'vchasno.ua', helsi: 'helsi.me',
+  myebox: 'myebox.be', myminfin: 'minfin.fgov.be', doccle: 'doccle.be', izimi: 'izimi.be',
+  itsme: 'itsme-id.com', kbc: 'kbc.be', cm: 'cm.be', bpost: 'bpost.be',
 });
 /** REESTR-LOGO-001 (16.11.2026): het eigen domein van merken waarvan het OFFICIËLE bestand van de website van de dienst komt (en niet
  *  uit de merkendatabase): de test merk-officieel-20261021 eist dat bronUrl (of de pagina die het bestand toont) op dit domein staat. */

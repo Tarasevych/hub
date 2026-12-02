@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import {
-  Archive, CalendarClock, Check, Copy, ExternalLink, Eye, EyeOff, FileCode2, FileSpreadsheet,
+  Archive, Briefcase, CalendarClock, Check, Copy, ExternalLink, Eye, EyeOff, FileCode2, FileSpreadsheet,
   FileText, Folder, Globe, KeyRound, Link2, LoaderCircle, Pause, Play, Plus, QrCode, RotateCcw,
   Scissors, Share2, ShieldAlert, Sparkles, Trash2, UserCheck, Users, X,
 } from 'lucide-react';
@@ -13,7 +13,10 @@ import {
   type CloudDeelDoelSoort, type CloudDeelKoppeling, type CloudDeelModus, type CloudDeelOntvanger,
   type CloudDeelRechten, type CloudMap,
 } from '../../shared/cloud-vnext-model';
-import { cloudClient, type DelenVoorbereidenBestandUit, type DelenVoorbereidenMapUit } from './cloud-client';
+import {
+  CloudFout, cloudClient,
+  type DelenVoorbereidenBestandUit, type DelenVoorbereidenMapUit, type GevoeligWaarschuwingUit,
+} from './cloud-client';
 import { cloudFoutTekst } from './hulp';
 import Laag from './Laag';
 import { bytesTekst, datumTekst, geledenTekst, tr, type Lang } from './tekst';
@@ -22,6 +25,7 @@ import './cloud-delen-maquette.css';
 export type DeelVensterDoel =
   | { soort: 'bestand'; bestand: CloudBestand; beginModus?: 'heel' | 'deel' | 'archief'; beginDeelSoort?: CloudDeelDeelSoort; beginArchiefPaden?: string[] }
   | { soort: 'map'; map: CloudMap }
+  | { soort: 'zaak'; zaakId: string; titel: string }
   | { soort: 'selectie'; bestandIds: string[]; mapIds?: string[]; label: string };
 
 type TermijnKeuze = 'onbeperkt' | '1u' | '24u' | '7d' | '30d' | 'eigen';
@@ -92,12 +96,21 @@ type Props = {
 };
 
 export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, toon }: Props) {
-  const basisTitel = doel.soort === 'bestand' ? doel.bestand.naam : doel.soort === 'map' ? doel.map.naam : doel.label;
+  const basisTitel =
+    doel.soort === 'bestand'
+      ? doel.bestand.naam
+      : doel.soort === 'map'
+        ? doel.map.naam
+        : doel.soort === 'zaak'
+          ? doel.titel
+          : doel.label;
 
-  // Voorbereidingsgegevens (regels, pdf-pagina's, archief-ingangen of map-inhoud)
+  // Voorbereidingsgegevens (regels, pdf-pagina's, archief-ingangen, map-inhoud of gevoeligheidswaarschuwing)
   const [ladenInfo, setLadenInfo] = useState(false);
   const [bestandVoorb, setBestandVoorb] = useState<DelenVoorbereidenBestandUit['deelOpties'] | null>(null);
   const [mapVoorb, setMapVoorb] = useState<DelenVoorbereidenMapUit | null>(null);
+  const [gevoeligWaarschuwing, setGevoeligWaarschuwing] = useState<GevoeligWaarschuwingUit | null>(null);
+  const [bevestigGevoelig, setBevestigGevoelig] = useState(false);
   const [bestaande, setBestaande] = useState<CloudDeelKoppeling[]>([]);
 
   // Wat delen (heel vs deel / selectie)
@@ -151,7 +164,14 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
   const [hernoemId, setHernoemId] = useState('');
   const [hernoemWaarde, setHernoemWaarde] = useState('');
 
-  const doelSleutel = doel.soort === 'bestand' ? doel.bestand.id : doel.soort === 'map' ? doel.map.id : '';
+  const doelSleutel =
+    doel.soort === 'bestand'
+      ? doel.bestand.id
+      : doel.soort === 'map'
+        ? doel.map.id
+        : doel.soort === 'zaak'
+          ? doel.zaakId
+          : '';
 
   const laadBestaande = useCallback(async () => {
     if (!doelSleutel) return;
@@ -161,10 +181,24 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
     } catch { /* overzicht is aanvullend */ }
   }, [doelSleutel]);
 
+  const pasAanbevolenProfielToe = useCallback((aanbevolen?: GevoeligWaarschuwingUit['aanbevolenProfiel']) => {
+    setTermijn(aanbevolen?.verlooptDagen === 1 ? '24u' : '7d');
+    setRechten(aanbevolen?.rechten || 'bekijken');
+    setWachtwoordAan(aanbevolen?.wachtwoordVereist !== false);
+    setBevestigGevoelig(true);
+    toon(tr(
+      lang,
+      'Застосовано захищений профіль: 7 днів дії, лише перегляд і захист паролем.',
+      'Beveiligd profiel toegepast: 7 dagen geldig, alleen bekijken en wachtwoordbescherming.',
+    ));
+  }, [lang, toon]);
+
   useEffect(() => {
     let actief = true;
     setLadenInfo(true);
     setFout('');
+    setGevoeligWaarschuwing(null);
+    setBevestigGevoelig(false);
     (async () => {
       try {
         if (doel.soort === 'bestand') {
@@ -174,6 +208,7 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
           ]);
           if (!actief) return;
           setBestandVoorb(vb.deelOpties);
+          if (vb.gevoeligWaarschuwing?.gevoelig) setGevoeligWaarschuwing(vb.gevoeligWaarschuwing);
           setBestaande(ov.koppelingen.filter((k) => k.status !== 'ingetrokken'));
           const opt = vb.deelOpties;
           if (opt.tekstRegelsTotaal != null) {
@@ -193,7 +228,16 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
           ]);
           if (!actief) return;
           setMapVoorb(vb);
+          if (vb.gevoeligWaarschuwing?.gevoelig) setGevoeligWaarschuwing(vb.gevoeligWaarschuwing);
           setBestaande(ov.koppelingen.filter((k) => k.status !== 'ingetrokken'));
+        } else if (doel.soort === 'zaak') {
+          const [vb, ov] = await Promise.all([
+            cloudClient.delenVoorbereidenZaak(doel.zaakId).catch(() => ({} as Record<string, any>)),
+            cloudClient.delenOverzicht(doel.zaakId).catch(() => ({ koppelingen: [] as CloudDeelKoppeling[] })),
+          ]);
+          if (!actief) return;
+          if (vb?.gevoeligWaarschuwing?.gevoelig) setGevoeligWaarschuwing(vb.gevoeligWaarschuwing as GevoeligWaarschuwingUit);
+          setBestaande((ov.koppelingen || []).filter((k) => k.status !== 'ingetrokken'));
         }
       } catch (e) {
         if (actief) setFout(cloudFoutTekst(lang, e));
@@ -241,13 +285,16 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
     setBezig(true);
     setFout('');
     try {
-      let doelSoortUit: CloudDeelDoelSoort = 'bestand';
+      let doelSoortUit: CloudDeelDoelSoort | 'zaak' = 'bestand';
       let doelIdUit: string | undefined;
       let bereikUit: CloudDeelBereik = {};
 
       if (doel.soort === 'selectie') {
         doelSoortUit = 'selectie';
         bereikUit = { bestandIds: doel.bestandIds, mapIds: doel.mapIds || [] };
+      } else if (doel.soort === 'zaak') {
+        doelSoortUit = 'zaak';
+        doelIdUit = doel.zaakId;
       } else if (doel.soort === 'map') {
         doelSoortUit = 'map';
         doelIdUit = doel.map.id;
@@ -309,6 +356,7 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
         verlooptOp: berekendeVerlooptIso(),
         maxWeergaven: maxWeergavenVeld.trim() ? Number(maxWeergavenVeld.trim()) : null,
         maxDownloads: maxDownloadsVeld.trim() ? Number(maxDownloadsVeld.trim()) : null,
+        ...(bevestigGevoelig ? { bevestigGevoelig: true } : {}),
       });
 
       setNieuwGemaakt(koppeling);
@@ -320,7 +368,22 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
       onVeranderd();
       await laadBestaande();
     } catch (e) {
-      setFout(cloudFoutTekst(lang, e));
+      if (e instanceof CloudFout && e.status === 409 && e.code === 'GEVOELIG_BEVESTIGING_VEREIST') {
+        const extra = (e.data && typeof e.data === 'object' ? (e.data as Record<string, any>) : {});
+        setGevoeligWaarschuwing(
+          (extra.gevoeligWaarschuwing as GevoeligWaarschuwingUit) || {
+            gevoelig: true,
+            aanbevolenProfiel: { rechten: 'bekijken', verlooptDagen: 7, wachtwoordVereist: true },
+          },
+        );
+        setFout(tr(
+          lang,
+          'Виявлено конфіденційні дані (банківські реквізити, особисті чи медичні відомості). Застосуйте захищений профіль або явно підтвердьте відкриття.',
+          'Gevoelige gegevens gedetecteerd (bank-, persoons- of medische gegevens). Pas het beveiligde profiel toe of bevestig het delen uitdrukkelijk.',
+        ));
+      } else {
+        setFout(cloudFoutTekst(lang, e));
+      }
     } finally {
       setBezig(false);
     }
@@ -417,6 +480,41 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
       <div className='cvn-deel-omhulsel'>
         {fout ? <p className='cvn-melding is-fout' role='alert'>{fout}</p> : null}
 
+        {gevoeligWaarschuwing?.gevoelig ? (
+          <section className='cvn-melding is-info' role='alert' data-cvn-deel-gevoelig=''>
+            <div style={{ display: 'grid', gap: 8 }}>
+              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <ShieldAlert aria-hidden='true' />
+                {tr(lang, 'Попередження конфіденційності: виявлено чутливі дані', 'Privacywaarschuwing: gevoelige inhoud herkend')}
+              </strong>
+              <p className='cvn-hint'>
+                {gevoeligWaarschuwing.redenen?.length
+                  ? gevoeligWaarschuwing.redenen.map((r) => r.tekst[lang]).join(' · ')
+                  : tr(
+                      lang,
+                      'Цей матеріал містить особисті, медичні, державні або банківські реквізити. Рекомендуємо обмежити строк дії 7 днями, дозволити лише перегляд та увімкнути пароль.',
+                      'Dit onderdeel bevat persoonlijke, medische, overheids- of bankgegevens. Beperk bij voorkeur tot 7 dagen, alleen bekijken en een wachtwoord.',
+                    )}
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type='button'
+                  className='cvn-knop is-hoofd is-klein'
+                  data-cvn-deel-veilig-profiel=''
+                  onClick={() => pasAanbevolenProfielToe(gevoeligWaarschuwing.aanbevolenProfiel)}
+                >
+                  <KeyRound aria-hidden='true' />
+                  {tr(lang, 'Захищений профіль (7 днів · лише перегляд · пароль)', 'Beveiligd profiel (7 dagen · alleen bekijken · wachtwoord)')}
+                </button>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <input type='checkbox' checked={bevestigGevoelig} onChange={(e) => setBevestigGevoelig(e.target.checked)} />
+                  <span>{tr(lang, 'Я свідомо підтверджую відкриття цього документа', 'Ik bevestig bewust het delen van dit gevoelige stuk')}</span>
+                </label>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
         {nieuwGemaakt && nieuwGemaakt.url ? (
           <section className='cvn-deel-succes' data-cvn-deel-gemaakt={nieuwGemaakt.id} aria-label={tr(lang, 'Готове посилання', 'Aangemaakte koppeling')}>
             <div className='cvn-deel-succes-kop'>
@@ -454,12 +552,16 @@ export default function DeelVenster({ lang, smal, doel, onSluit, onVeranderd, to
         {/* STAP 1: WAT PRECIES DELEN */}
         <section className='cvn-deel-kaart' aria-label={tr(lang, 'Обсяг спільного доступу', 'Omvang van het delen')}>
           <header className='cvn-deel-kaart-kop'>
-            <Share2 aria-hidden='true' />
+            {doel.soort === 'zaak' ? <Briefcase aria-hidden='true' /> : <Share2 aria-hidden='true' />}
             <div>
               <h3>{tr(lang, 'Що саме відкрити', 'Wat wilt u delen')}</h3>
               <p>{tr(lang, 'Отримувач побачить виключно обраний вами обсяг — нічого зайвого.', 'De ontvanger ziet uitsluitend wat u hier vrijgeeft — niets erbuiten.')}</p>
             </div>
           </header>
+
+          {doel.soort === 'zaak' ? (
+            <p className='cvn-hint'>{tr(lang, `Спільний доступ до матеріалів Справи «${doel.titel}» (без службових ключів та сторонніх файлів).`, `Gedeelde toegang tot de stukken van Zaak «${doel.titel}» (zonder sleutels of bestanden buiten dit dossier).`)}</p>
+          ) : null}
 
           {ladenInfo ? (
             <p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvn-draai' aria-hidden='true' />{tr(lang, 'Аналізуємо структуру…', 'Structuur analyseren…')}</p>

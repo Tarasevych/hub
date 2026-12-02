@@ -121,6 +121,14 @@ const KEUZE = [
   { sleutel: 'namecheap', pakket: 'simple-icons', icoon: 'siNamecheap' },
   { sleutel: 'porkbun', pakket: 'simple-icons', icoon: 'siPorkbun' },
   { sleutel: 'aws', pakket: '@iconify-json/logos', icoon: 'aws', opmerking: 'woordmerk met de «smile» van Amazon Web Services' },
+  // CLOUD-002 (02.12.2026): зовнішні служби розумного простору Cloud зі справжніми знаками з тих самих пакетів CC0.
+  { sleutel: 'protondrive', pakket: 'simple-icons', icoon: 'siProtondrive' },
+  { sleutel: 'synology', pakket: 'simple-icons', icoon: 'siSynology' },
+  { sleutel: 'backblaze', pakket: 'simple-icons', icoon: 'siBackblaze' },
+  { sleutel: 'libreoffice', pakket: 'simple-icons', icoon: 'siLibreoffice' },
+  { sleutel: 'onlyoffice', pakket: 'simple-icons', icoon: 'siOnlyoffice' },
+  { sleutel: 'adobe', pakket: '@iconify-json/logos', icoon: 'adobe-icon' },
+  { sleutel: 'canva', pakket: 'simple-icons', icoon: 'siCanva' },
 ];
 /** Merken zonder bestand in een open pakket (gecontroleerd: @iconify-json/logos 1.2.17, vscode-icons 1.2.92, skill-icons 1.2.4,
  *  devicon 1.2.71, cib 1.2.3, simple-icons 6.23/9.21/13.21/16.35). Zij komen uit de database van de site (app.merk_beeld:

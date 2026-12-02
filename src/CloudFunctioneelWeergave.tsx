@@ -475,9 +475,14 @@ export default function CloudFunctionalView({ lang, tab, userEmail, sourceOrigin
     setProviderBusy('');
   };
 
+  const [ontkoppelVraag, setOntkoppelVraag] = useState<{ provider: Provider; account: ProviderAccount } | null>(null);
   const disconnectProvider = async (provider: Provider, account: ProviderAccount) => {
     if (provider.id !== 'google') return;
-    if (!window.confirm(t('Відключити цей обліковий запис? Локальні копії буде збережено.', 'Dit account loskoppelen? Lokale kopieën blijven bewaard.'))) return;
+    setOntkoppelVraag({ provider, account });
+  };
+  const disconnectProviderNu = async (provider: Provider, account: ProviderAccount) => {
+    setOntkoppelVraag(null);
+    if (provider.id !== 'google') return;
     setProviderBusy(`${provider.id}:${account.id}`);
     try { await post('/api/owner/cloud/providers/google/disconnect', { accountId: account.id, confirmation: 'DISCONNECT_GOOGLE_DRIVE', retainLocalCopies: true }); notify(t('Обліковий запис відключено. Локальні копії збережено.', 'Het account is losgekoppeld. Lokale kopieën zijn bewaard.'),'success'); await load(true); }
     catch (caught) { notify(weigeringTekst(lang, caught) || t('Не вдалося відключити обліковий запис.', 'Het account kon niet worden losgekoppeld.'),'error'); }
@@ -804,6 +809,11 @@ export default function CloudFunctionalView({ lang, tab, userEmail, sourceOrigin
       <p>{t('Зараз ви перейдете на сторінку Google, щоб обрати обліковий запис і дозволити «Мій простір» працювати з файлами цього Диска. Після підтвердження Google поверне вас сюди.', 'U gaat zo naar de pagina van Google om een account te kiezen en «Mijn Ruimte» toegang te geven tot de bestanden van die Drive. Na bevestiging brengt Google u hier terug.')}</p>
       <p className='cloud-calm-empty'>{t('Пароль ви вводите лише на сторінці Google; тут він не зберігається. Доступ можна відкликати будь-коли кнопкою «Відключити».', 'Uw wachtwoord typt u alleen op de pagina van Google; hier wordt het niet bewaard. U kunt de toegang altijd intrekken met «Loskoppelen».')}</p>
       <footer className='cloud-connect-dialog-knoppen'><button type='button' onClick={() => setConnectVraag(null)}>{t('Скасувати', 'Annuleren')}</button><button type='button' className='cloud-primary' autoFocus onClick={() => void connectProviderNu(connectVraag.provider, connectVraag.accountRole)}><ShieldCheck/>{t('Перейти до Google', 'Naar Google')}</button></footer>
+    </section></div>}
+    {ontkoppelVraag && <div className='cloud-dialog-backdrop' role='presentation' onMouseDown={() => setOntkoppelVraag(null)}><section className='cloud-note-dialog cloud-connect-dialog' role='dialog' aria-modal='true' aria-labelledby='cloud-disconnect-title' onMouseDown={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setOntkoppelVraag(null); }}>
+      <header><h2 id='cloud-disconnect-title'>{t('Відключити обліковий запис Google', 'Google-account loskoppelen')}</h2><button type='button' onClick={() => setOntkoppelVraag(null)} aria-label={t('Закрити', 'Sluiten')}><X/></button></header>
+      <p>{t('Відключити цей обліковий запис? Локальні копії буде збережено.', 'Dit account loskoppelen? Lokale kopieën blijven bewaard.')}</p>
+      <footer className='cloud-connect-dialog-knoppen'><button type='button' onClick={() => setOntkoppelVraag(null)}>{t('Скасувати', 'Annuleren')}</button><button type='button' className='cloud-primary' autoFocus onClick={() => void disconnectProviderNu(ontkoppelVraag.provider, ontkoppelVraag.account)}>{t('Відключити', 'Loskoppelen')}</button></footer>
     </section></div>}
     {openedNote && <div className='cloud-dialog-backdrop' role='presentation' onMouseDown={() => setOpenedNote(null)}><section className='cloud-note-dialog' role='dialog' aria-modal='true' aria-labelledby='cloud-note-title' onMouseDown={event => event.stopPropagation()}><header><h2 id='cloud-note-title'>{openedNote.title}</h2><button onClick={() => setOpenedNote(null)} aria-label={t('Закрити', 'Sluiten')}><X/></button></header><pre>{openedNote.text}</pre></section></div>}{openedFile&&<CloudFileWorkbench preview={openedFile} lang={lang} onClose={()=>setOpenedFile(current=>{if(current)revokeMailAttachmentPreview(current);return null})}/>}{openedSchema && <MermaidSchema titel={openedSchema.title} code={openedSchema.code} lang={lang} onClose={() => setOpenedSchema(null)} />}
   </div>;

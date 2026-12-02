@@ -5,8 +5,9 @@
 // Google koppelen loopt via de BESTAANDE route (providers/google/connect/start) in een popup die vóór de await opengaat
 // (popup-blokkering), daarna peilt dit scherm de levende status elke 3 s, hoogstens 4 minuten.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ExternalLink, FolderSync, Link2, LoaderCircle, Lock, Minus, Plus, RefreshCw, Search, Settings2, X } from 'lucide-react';
+import { Check, ExternalLink, FileUp, FolderSync, KeyRound, Link2, LoaderCircle, Lock, Minus, Plus, RefreshCw, Search, Server, Settings2, X } from 'lucide-react';
 import { CLOUD_RICHTING_LABEL, CLOUD_STAND_LABEL, CLOUD_VNEXT_AANBIEDERS, cloudTekst, type CloudVnextAanbieder, type CloudWebdavAanbieder, type CloudWebdavKoppeling } from '../../../shared/cloud-vnext-model';
+import { CLOUD_EXTERNE_DIENSTEN, EXTERNE_DIENST_GROEPEN, type ExterneDienstGroepId } from '../../../shared/cloud-externe-catalogus';
 import { OVERDRACHT_GRENZEN } from '../../../shared/cloud-overdracht-model';
 import { cloudClient, CloudFout, type IntegratiesUit } from '../cloud-client';
 import { cloudVnextUitbreidingClient } from '../cloud-vnext-client';
@@ -274,6 +275,8 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
         opRegelsAantal={setActieveRegels}
       />
 
+      <ZevenGroepenDienstenCentrum lang={lang} />
+
       {/* ---- synchronisatie en richtingen: alleen wat echt zo werkt ---- */}
       <section className='cvn-blok' aria-labelledby='cvi-sync-kop'>
         <h3 id='cvi-sync-kop'><FolderSync aria-hidden='true' />{tr(lang, 'Синхронізація і напрямки', 'Synchronisatie en richtingen')}</h3>
@@ -288,5 +291,274 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
         </ul>
       </section>
     </div>
+  );
+}
+
+function ZevenGroepenDienstenCentrum({ lang }: { lang: Lang }) {
+  const [actieveGroep, setActieveGroep] = useState<ExterneDienstGroepId | 'alle'>('alle');
+  const [levendKaart, setLevendKaart] = useState<Record<string, boolean>>({});
+  const [sftpLijst, setSftpLijst] = useState<Array<{ id: string; naam: string; host: string; poort: number }>>([]);
+  const [sftpHost, setSftpHost] = useState('');
+  const [sftpPoort, setSftpPoort] = useState('22');
+  const [sftpGebruiker, setSftpGebruiker] = useState('');
+  const [sftpWachtwoord, setSftpWachtwoord] = useState('');
+  const [hostKeyFingerprint, setHostKeyFingerprint] = useState('');
+  const [monobankToken, setMonobankToken] = useState('');
+  const [novaposhtaSleutel, setNovaposhtaSleutel] = useState('');
+  const [bezig, setBezig] = useState(false);
+  const [melding, setMelding] = useState('');
+  const [fout, setFout] = useState('');
+  const docInvoerRef = useRef<HTMLInputElement | null>(null);
+  const [docDienstId, setDocDienstId] = useState('cm');
+
+  const haalDienstenOverzicht = useCallback(async () => {
+    try {
+      const ov = await cloudClient.diensten({ actie: 'overzicht' });
+      const lijst = Array.isArray(ov.diensten) ? (ov.diensten as Array<Record<string, unknown>>) : [];
+      const kaart: Record<string, boolean> = {};
+      for (const d of lijst) {
+        if (typeof d.id === 'string') kaart[d.id] = d.gekoppeld === true;
+      }
+      setLevendKaart(kaart);
+      if (Array.isArray(ov.sftpKoppelingen)) {
+        setSftpLijst(ov.sftpKoppelingen as Array<{ id: string; naam: string; host: string; poort: number }>);
+      }
+    } catch {
+      // Каталог лишається чесним навіть за відсутності живого відгуку: gekoppeld = false
+    }
+  }, []);
+
+  useEffect(() => {
+    void haalDienstenOverzicht();
+  }, [haalDienstenOverzicht]);
+
+  const verbindSftp = async () => {
+    if (!sftpHost.trim() || !sftpGebruiker.trim() || !hostKeyFingerprint.trim()) {
+      setFout(tr(lang, 'Вкажіть вузол SFTP, користувача та обов’язковий відбиток ключа сервера (SHA256:…).', 'Vul de SFTP-server, gebruiker en verplichte servervingerafdruk (SHA256:…) in.'));
+      return;
+    }
+    setBezig(true); setFout(''); setMelding('');
+    try {
+      await cloudClient.diensten({
+        actie: 'sftp-verbind',
+        naam: sftpHost.trim(),
+        host: sftpHost.trim(),
+        poort: Number(sftpPoort) || 22,
+        gebruiker: sftpGebruiker.trim(),
+        gebruikersnaam: sftpGebruiker.trim(),
+        wachtwoord: sftpWachtwoord,
+        hostKeyFingerprint: hostKeyFingerprint.trim(),
+      });
+      setSftpWachtwoord('');
+      setMelding(tr(lang, 'Вузол SFTP перевірено й зашифровано у сховищі ключів.', 'SFTP-server gecontroleerd en versleuteld in de sleutelkluis.'));
+      await haalDienstenOverzicht();
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  const bewaarSleutel = async (actie: 'monobank-verbind' | 'novaposhta-verbind', waarde: string, wis: () => void) => {
+    if (!waarde.trim()) return;
+    setBezig(true); setFout(''); setMelding('');
+    try {
+      await cloudClient.diensten({ actie, token: waarde.trim(), apiKey: waarde.trim() });
+      wis();
+      setMelding(tr(lang, 'Ключ зашифровано у сховищі ключів простору.', 'Sleutel versleuteld opgeslagen in de sleutelkluis van de ruimte.'));
+      await haalDienstenOverzicht();
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  const importeerOfficieelDocument = async (bestand: File) => {
+    setBezig(true); setFout(''); setMelding('');
+    try {
+      const b64 = await new Promise<string>((los, breek) => {
+        const lezer = new FileReader();
+        lezer.onerror = () => breek(new Error('FOUT'));
+        lezer.onload = () => los(String(lezer.result || '').split(',')[1] || '');
+        lezer.readAsDataURL(bestand);
+      });
+      await cloudClient.diensten({
+        actie: 'officieel-document-invoer',
+        dienstId: docDienstId,
+        naam: bestand.name,
+        mime: bestand.type || 'application/octet-stream',
+        data: b64,
+      });
+      setMelding(tr(lang, `Документ «${bestand.name}» прийнято, перевірено й розпізнано у «Вхідних».`, `Stuk «${bestand.name}» ontvangen, gecontroleerd en herkend in «Postvak in».`));
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  const zichtbareGroepen = actieveGroep === 'alle'
+    ? EXTERNE_DIENST_GROEPEN
+    : EXTERNE_DIENST_GROEPEN.filter((g) => g.id === actieveGroep);
+
+  return (
+    <section className='cvn-blok' aria-labelledby='cvi-zeven-groepen-kop' data-cvi-zeven-groepen=''>
+      <h3 id='cvi-zeven-groepen-kop'>{tr(lang, 'Керівний центр зовнішніх служб (7 предметних груп)', 'Beheercentrum voor externe diensten (7 vakgroepen)')}</h3>
+      <p className='cvn-hint'>
+        {tr(
+          lang,
+          'Усі 7 груп екосистеми, європейських, українських та бельгійських служб з 8 перевіреними полями прозорості стану без вигаданих зелених позначок.',
+          'Alle 7 groepen van ecosysteem-, Europese, Oekraïense en Belgische diensten met 8 gecontroleerde statusvelden zonder schijnkoppelingen.',
+        )}
+      </p>
+
+      <div className='cvn-chips' role='tablist' aria-label={tr(lang, 'Предметні групи служб', 'Vakgroepen van diensten')}>
+        <button
+          type='button'
+          role='tab'
+          aria-selected={actieveGroep === 'alle'}
+          className={`cvn-knop is-klein${actieveGroep === 'alle' ? ' is-actief' : ''}`}
+          onClick={() => setActieveGroep('alle')}
+        >
+          {tr(lang, `Усі групи (${CLOUD_EXTERNE_DIENSTEN.length})`, `Alle groepen (${CLOUD_EXTERNE_DIENSTEN.length})`)}
+        </button>
+        {EXTERNE_DIENST_GROEPEN.map((g) => (
+          <button
+            key={g.id}
+            type='button'
+            role='tab'
+            aria-selected={actieveGroep === g.id}
+            className={`cvn-knop is-klein${actieveGroep === g.id ? ' is-actief' : ''}`}
+            onClick={() => setActieveGroep(g.id)}
+          >
+            {g.naam[lang]}
+          </button>
+        ))}
+      </div>
+
+      {fout ? <p className='cvn-melding is-fout' role='alert'>{fout}</p> : null}
+      {melding ? <p className='cvn-melding is-ok' role='status'>{melding}</p> : null}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--ruimte-3)', marginTop: 'var(--ruimte-3)' }}>
+        <article className='cvi-kaart is-open' data-cvi-sftp-paneel=''>
+          <div className='cvi-kaart-kop'>
+            <Server aria-hidden='true' />
+            <div className='cvi-kaart-naam'>
+              <strong>{tr(lang, 'Захищений SFTP-сервер (із перевіркою відбитка ключа)', 'Beveiligde SFTP-server (met vingerafdrukcontrole)')}</strong>
+              <span className='cvi-richting'>SSH / SFTP</span>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+            <input value={sftpHost} onChange={(e) => setSftpHost(e.target.value)} placeholder={tr(lang, 'Адреса сервера (напр. nas.example.org)', 'Serveradres (bijv. nas.example.org)')} />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input value={sftpPoort} onChange={(e) => setSftpPoort(e.target.value)} style={{ width: 84 }} placeholder='22' />
+              <input value={sftpGebruiker} onChange={(e) => setSftpGebruiker(e.target.value)} style={{ flex: 1 }} placeholder={tr(lang, 'Користувач', 'Gebruiker')} />
+            </div>
+            <input type='password' value={sftpWachtwoord} onChange={(e) => setSftpWachtwoord(e.target.value)} placeholder={tr(lang, 'Пароль або ключ доступу', 'Wachtwoord of toegangssleutel')} />
+            <input value={hostKeyFingerprint} onChange={(e) => setHostKeyFingerprint(e.target.value)} placeholder='SHA256:… (hostKeyFingerprint)' />
+            <button type='button' className='cvn-knop is-klein is-hoofd' disabled={bezig} onClick={() => void verbindSftp()}>
+              {tr(lang, 'Зберегти підключення SFTP', 'SFTP-koppeling bewaren')}
+            </button>
+            {sftpLijst.length > 0 ? (
+              <p className='cvn-hint'>{tr(lang, `Збережених вузлів SFTP: ${sftpLijst.length}`, `Bewaarde SFTP-servers: ${sftpLijst.length}`)}</p>
+            ) : null}
+          </div>
+        </article>
+
+        <article className='cvi-kaart is-open' data-cvi-ua-be-invoer=''>
+          <div className='cvi-kaart-kop'>
+            <FileUp aria-hidden='true' />
+            <div className='cvi-kaart-naam'>
+              <strong>{tr(lang, 'Прийом офіційних документів України та Бельгії', 'Invoer van officiële stukken Oekraïne en België')}</strong>
+              <span className='cvi-richting'>{tr(lang, 'Дія · КЕП .p7s · CM · MyMinfin · CODA/CAMT', 'Diia · .p7s · CM · MyMinfin · CODA/CAMT')}</span>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+            <select value={docDienstId} onChange={(e) => setDocDienstId(e.target.value)}>
+              <option value='cm'>CM / Ziekenfonds (BE)</option>
+              <option value='myminfin'>MyMinfin / Tax-on-web (BE)</option>
+              <option value='myebox'>My eBox / Doccle (BE)</option>
+              <option value='belgische-banken'>KBC / Belfius / BNP CODA & CAMT.053 (BE)</option>
+              <option value='diia'>Дія / КЕП .p7s (UA)</option>
+              <option value='privatbank'>ПриватБанк / Монобанк виписка (UA)</option>
+              <option value='helsi-medisch-ua'>Медична довідка / Helsi (UA)</option>
+            </select>
+            <input
+              ref={docInvoerRef}
+              type='file'
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void importeerOfficieelDocument(f);
+              }}
+            />
+            <button type='button' className='cvn-knop is-klein' disabled={bezig} onClick={() => docInvoerRef.current?.click()}>
+              <FileUp aria-hidden='true' />{tr(lang, 'Завантажити документ на розпізнавання', 'Document aanleveren voor herkenning')}
+            </button>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input type='password' value={monobankToken} onChange={(e) => setMonobankToken(e.target.value)} style={{ flex: 1 }} placeholder={tr(lang, 'Особистий ключ Monobank (читання)', 'Persoonlijke Monobank-leessleutel')} />
+              <button type='button' className='cvn-knop is-klein' disabled={bezig || !monobankToken.trim()} onClick={() => void bewaarSleutel('monobank-verbind', monobankToken, () => setMonobankToken(''))}>
+                <KeyRound aria-hidden='true' />
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input type='password' value={novaposhtaSleutel} onChange={(e) => setNovaposhtaSleutel(e.target.value)} style={{ flex: 1 }} placeholder={tr(lang, 'Ключ відстеження Нової пошти', 'Volgsleutel Nova Poshta')} />
+              <button type='button' className='cvn-knop is-klein' disabled={bezig || !novaposhtaSleutel.trim()} onClick={() => void bewaarSleutel('novaposhta-verbind', novaposhtaSleutel, () => setNovaposhtaSleutel(''))}>
+                <KeyRound aria-hidden='true' />
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      {zichtbareGroepen.map((groep) => {
+        const diensten = CLOUD_EXTERNE_DIENSTEN.filter((d) => d.groep === groep.id);
+        return (
+          <div key={groep.id} style={{ marginTop: 'var(--ruimte-3)' }} data-cvi-groep={groep.id}>
+            <h4>{groep.naam[lang]}</h4>
+            <p className='cvn-hint'>{groep.beschrijving[lang]}</p>
+            <div className='cvi-kaarten'>
+              {diensten.map((d) => {
+                const isNuLevend = levendKaart[d.id] === true;
+                return (
+                  <details key={d.id} className='cvi-kaart' data-cvi-dienst={d.id}>
+                    <summary>
+                      <span className='cvi-monogram is-merk' aria-hidden='true'>
+                        <MerkLogo id={d.id} naam={d.naam} logo={d.merk} maat={28} />
+                      </span>
+                      <div className='cvi-kaart-naam'>
+                        <strong>{d.naamTweetalig[lang]}</strong>
+                        <span className='cvi-richting'>{d.verbindingsWijze} · {d.richting}</span>
+                      </div>
+                      <span className={`cvi-stand${isNuLevend ? ' is-levend' : ''}`}>
+                        {isNuLevend
+                          ? tr(lang, 'підключено', 'gekoppeld')
+                          : d.standaardStatus === 'werkt-nu'
+                            ? tr(lang, 'готово до входу', 'klaar om te koppelen')
+                            : d.standaardStatus === 'sleutels-of-server'
+                              ? tr(lang, 'потрібен ключ', 'sleutel nodig')
+                              : tr(lang, 'прийом документів', 'documentinvoer')}
+                      </span>
+                    </summary>
+                    <div className='cvi-kaart-inhoud'>
+                      <p><strong>{tr(lang, 'Що працює зараз:', 'Wat nu werkt:')}</strong> {d.watWerktNu[lang]}</p>
+                      <p className='cvn-hint'><strong>{tr(lang, 'Що потрібно:', 'Wat nodig is:')}</strong> {d.vereistVanGebruiker[lang]}</p>
+                      <p className='cvn-hint'><strong>{tr(lang, 'Обмін даними:', 'Gegevensuitwisseling:')}</strong> {d.synchronisatieWijze[lang]}</p>
+                      <p className='cvn-hint'><strong>{tr(lang, 'Приватність і зберігання:', 'Privacy en opslag:')}</strong> {d.privacyEnOpslag[lang]}</p>
+                      <p className='cvn-hint'><strong>{tr(lang, 'Чесні межі:', 'Eerlijke grenzen:')}</strong> {d.beperkingenEnEerlijkheid[lang]}</p>
+                      <a className='cvi-site' href={d.site} target='_blank' rel='noreferrer noopener'>
+                        <ExternalLink aria-hidden='true' />{d.site.replace(/^https?:\/\//, '')}
+                      </a>
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }

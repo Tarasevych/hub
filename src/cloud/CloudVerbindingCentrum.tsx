@@ -24,30 +24,50 @@ export function CloudVerbindingCentrum(){
  const [accounts,setAccounts]=useState<CloudAccountListItem[]>([]),[selected,setSelected]=useState<string|null>(null);
  const [mode,setMode]=useState<'read'|'write'>('read'),[status,setStatus]=useState(''),[busy,setBusy]=useState('');
  const [showDisconnected,setShowDisconnected]=useState(false);
+ const [ontkoppelItem,setOntkoppelItem]=useState<CloudAccountListItem|null>(null);
+ const [hernoemItem,setHernoemItem]=useState<CloudAccountListItem|null>(null);
+ const [hernoemTekst,setHernoemTekst]=useState('');
  useEffect(()=>{const unsub=sync.subscribe((items,active)=>{setAccounts(items);setSelected(active)});sync.start();
   return()=>{unsub();sync.stop();};},[sync]);
  const connected=accounts.filter(x=>x.status==='connected');
  const shown=showDisconnected?accounts:accounts.filter(x=>x.status!=='revoked');
- async function connect(provider:string){setBusy(provider);setStatus('Відкриваю погодження доступу в сервісі…');
+ async function connect(provider:string){setBusy(provider);setStatus('Відкриваю погодження доступу в службі…');
   try{await beginCloudConsent(provider,mode);}catch(e){setStatus(e instanceof Error?e.message:'Не вдалося почати підключення');setBusy('');}}
- async function disconnect(a:CloudAccountListItem){
-  if(!window.confirm(`Відключити «${a.displayName}»? Файли у провайдера не видаляються. Доступ до нашого Cloud буде заблоковано.`))return;
+ async function disconnectBevestigd(a:CloudAccountListItem){
+  setOntkoppelItem(null);
   setBusy(a.id);try{const result=await post(`/api/owner/cloud/integrations/v1/accounts/${encodeURIComponent(a.id)}/disconnect`,{confirm:true});
-   setStatus(result.remote==='revoked'?'Доступ відкликано.':result.remote==='pending'?'Доступ тут заблоковано. Відкликання у провайдера потребує перевірки.':'Доступ тут заблоковано. Перевірте дозволи на стороні провайдера.');
+   setStatus(result.remote==='revoked'?'Доступ відкликано.':result.remote==='pending'?'Доступ тут заблоковано. Відкликання у постачальника очікує перевірки.':'Доступ тут заблоковано. Перевірте дозволи на боці постачальника.');
    sync.announce();}catch(e){setStatus(e instanceof Error?e.message:'Не вдалося відключити');}finally{setBusy('');}}
- async function rename(a:CloudAccountListItem){const label=window.prompt('Підпис облікового запису — наприклад «Робота», «Особистий», «Команда»',a.displayName);
-  if(label===null)return;setBusy(a.id);try{await post(`/api/owner/cloud/integrations/v1/accounts/${encodeURIComponent(a.id)}/rename`,{label:label.slice(0,80)});
+ async function renameBevestigd(a:CloudAccountListItem){
+  const label=hernoemTekst.trim();
+  setHernoemItem(null);
+  if(!label)return;
+  setBusy(a.id);try{await post(`/api/owner/cloud/integrations/v1/accounts/${encodeURIComponent(a.id)}/rename`,{label:label.slice(0,80)});
     setStatus('Назву підключення оновлено');sync.announce();}catch(e){setStatus(e instanceof Error?e.message:'Не вдалося змінити назву');}finally{setBusy('');}}
  return <section className="tsv-cloud-accounts" aria-labelledby="tsv-cloud-accounts-title">
   <header className="tsv-cloud-accounts-heading">
    <div><p className="tsv-cloud-eyebrow">Мій простір · Cloud</p><h2 id="tsv-cloud-accounts-title">Підключення та облікові записи</h2>
-   <p>Керуйте кількома робочими й особистими сховищами з одного місця. Ваші файли залишаються в обраних сервісах.</p></div>
+   <p>Керуйте кількома робочими й особистими сховищами з одного місця. Ваші файли залишаються в обраних службах.</p></div>
    <span className="tsv-cloud-counter">{connected.length} підключено</span>
   </header>
+  {ontkoppelItem&&<div role="dialog" aria-modal="false" className="tsv-cloud-panel">
+   <p>Відключити «{ontkoppelItem.displayName}»? Файли в зовнішній службі не видаляються; доступ до цього простору Cloud буде заблоковано.</p>
+   <div className="tsv-cloud-account-actions">
+    <button type="button" onClick={()=>setOntkoppelItem(null)}>Скасувати</button>
+    <button type="button" onClick={()=>void disconnectBevestigd(ontkoppelItem)}>Відключити</button>
+   </div>
+  </div>}
+  {hernoemItem&&<form className="tsv-cloud-panel" onSubmit={e=>{e.preventDefault();void renameBevestigd(hernoemItem);}}>
+   <label>Підпис облікового запису <input value={hernoemTekst} onChange={e=>setHernoemTekst(e.target.value)} maxLength={80}/></label>
+   <div className="tsv-cloud-account-actions">
+    <button type="button" onClick={()=>setHernoemItem(null)}>Скасувати</button>
+    <button type="submit">Зберегти</button>
+   </div>
+  </form>}
   <div className="tsv-cloud-two-col">
    <section className="tsv-cloud-panel" aria-labelledby="tsv-cloud-connect-heading">
     <h3 id="tsv-cloud-connect-heading">Додати підключення</h3>
-    <p>Виберіть, які дозволи потрібні. Погодження відбувається на офіційному сайті провайдера.</p>
+    <p>Виберіть, які дозволи потрібні. Погодження відбувається на офіційному сайті постачальника.</p>
     <fieldset className="tsv-cloud-scopes"><legend>Доступ</legend>
      <label><input type="radio" checked={mode==='read'} onChange={()=>setMode('read')}/> Лише перегляд</label>
      <label><input type="radio" checked={mode==='write'} onChange={()=>setMode('write')}/> Перегляд і зміни</label>
@@ -56,7 +76,7 @@ export function CloudVerbindingCentrum(){
       <div><strong>{item.name}</strong><small>{item.group}</small></div>
       <button type="button" disabled={Boolean(busy)} onClick={()=>connect(item.provider)} aria-label={`Підключити ${item.name}`}>{busy===item.provider?'Підключення…':'Підключити'}</button>
     </div>)}</div>
-    <p className="tsv-cloud-note">У Box режим лише читання обмежується нашою системою; фактичні дозволи застосунку задаються у Box Developer Console. Nextcloud та S3 мають окремі способи авторизації й будуть доступні після перевірки їхніх захищених майстрів підключення. Google Drive використовує наявне канонічне підключення Google Suite.</p>
+    <p className="tsv-cloud-note">У Box режим лише читання обмежується нашою системою; фактичні дозволи застосунку задаються у панелі розробника Box. Nextcloud та S3 мають окремі способи підтвердження особи й доступні після перевірки їхніх захищених майстрів підключення. Google Drive використовує наявне канонічне підключення Google Suite.</p>
    </section>
    <section className="tsv-cloud-panel" aria-labelledby="tsv-cloud-connected-heading">
     <div className="tsv-cloud-panel-header"><h3 id="tsv-cloud-connected-heading">Мої облікові записи</h3>
@@ -67,14 +87,14 @@ export function CloudVerbindingCentrum(){
       <p>{nameOf(a.provider)} · {a.email} · {a.mode==='write'?'Читання й запис':'Читання'}</p>
       <div className="tsv-cloud-account-actions">
        <button type="button" disabled={a.status!=='connected'} onClick={()=>sync.select(a.id)}>{a.id===selected?'Обрано в цій вкладці':'Обрати тут'}</button>
-       <button type="button" disabled={Boolean(busy)} onClick={()=>rename(a)}>Назва</button>
-       <button type="button" disabled={Boolean(busy)||['revoked','disconnect_pending'].includes(a.status)} onClick={()=>disconnect(a)}>Відключити</button>
+       <button type="button" disabled={Boolean(busy)} onClick={()=>{setHernoemItem(a);setHernoemTekst(a.displayName);}}>Назва</button>
+       <button type="button" disabled={Boolean(busy)||['revoked','disconnect_pending'].includes(a.status)} onClick={()=>setOntkoppelItem(a)}>Відключити</button>
       </div>
      </article>)}</div>}
     <label className="tsv-cloud-show-disconnected"><input type="checkbox" checked={showDisconnected} onChange={e=>setShowDisconnected(e.target.checked)}/> Показати відключені</label>
    </section>
   </div>
   <p role="status" aria-live="polite" className="tsv-cloud-status">{status}</p>
-  <aside className="tsv-cloud-bottom-note">Вибір облікового запису не перемикає інші вкладки. Підключення й відкликання дозволів синхронізуються через сервер між браузерами та пристроями. Секретні ключі ніколи не передаються в цей інтерфейс.</aside>
+  <aside className="tsv-cloud-bottom-note">Вибір облікового запису не перемикає інші вкладки. Підключення й відкликання дозволів синхронізуються через сервер між переглядачами та пристроями. Таємні ключі ніколи не передаються в цей інтерфейс.</aside>
  </section>;
 }
