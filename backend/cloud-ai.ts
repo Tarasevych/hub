@@ -19,9 +19,14 @@ import {
   cloudSql,
   isCloudSleutelGeslotenFout,
   kluisStand,
+  ontzegelCloudVeld,
   sleutelkluisGeslotenAntwoord,
 } from './cloud-opslag-versleuteling';
-import { leesLadeBestandVoorDelen, schrijfBestandBufferInLade } from './cloud-vnext-bestanden';
+import {
+  leesLadeBestandVoorDelen,
+  pasCloudBestandOrganisatieToe,
+  schrijfBestandBufferInLade,
+} from './cloud-vnext-bestanden';
 import { vnextFoutAntwoord } from './cloud-vnext-fout';
 import { DEFAULT_MODEL, defaultChatDeps, runChat } from './connectors-chat';
 import { ladeOf } from './ruimte-cloud-agenda';
@@ -287,16 +292,49 @@ export function cloudAiRoutes(
           : [];
 
         const zaakId = str(d.zaakId, 64);
-        if (ruweBronIds.length === 0 && zaakId && UUID_RE.test(zaakId)) {
-          const zkBestanden = await cloudSql<{ bron_id: string }>(
-            lade,
-            `SELECT bron_id FROM app.cloud_zaak_koppelingen
-              WHERE user_id = $1 AND ruimte = $2 AND zaak_id = $3::uuid AND bron_soort IN ('cloud_bestand', 'bestand')
-              LIMIT 12`,
-            [lade.userId, lade.ruimte, zaakId],
-            { lezen: true },
-          );
-          for (const r of zkBestanden.rows) ruweBronIds.push(str(r.bron_id, 200));
+        let zaakNotitiesBron: { bronId: string; naam: string; tekst: string } | null = null;
+        if (zaakId && UUID_RE.test(zaakId)) {
+          if (ruweBronIds.length === 0) {
+            const zkBestanden = await cloudSql<{ bron_id: string }>(
+              lade,
+              `SELECT bron_id FROM app.cloud_zaak_koppelingen
+                WHERE user_id = $1 AND ruimte = $2 AND zaak_id = $3::uuid AND bron_soort IN ('cloud_bestand', 'bestand')
+               UNION
+               SELECT id AS bron_id FROM app.cloud_bestanden_meta
+                WHERE user_id = $1 AND ruimte = $2 AND zaak_id = $3::uuid AND verwijderd_op IS NULL
+               LIMIT 12`,
+              [lade.userId, lade.ruimte, zaakId],
+              { lezen: true },
+            );
+            for (const r of zkBestanden.rows) ruweBronIds.push(str(r.bron_id, 200));
+          }
+          if (!uitgeslotenSet.has(zaakId)) {
+            const zRij = await cloudSql<{ titel: string; verzegeld_inhoud: string }>(
+              lade,
+              `SELECT titel, verzegeld_inhoud FROM app.cloud_zaken
+                WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+              [zaakId, lade.userId, lade.ruimte],
+              { lezen: true },
+            );
+            if (zRij.rows[0]?.verzegeld_inhoud) {
+              const ontz = await ontzegelCloudVeld(lade, 'cloud_zaken', str(zRij.rows[0].verzegeld_inhoud, 100_000), zaakId, 'inhoud').catch(() => '');
+              if (ontz) {
+                try {
+                  const geparsed = JSON.parse(ontz) as { notities?: Array<{ tekst?: string }> };
+                  const notTekst = (geparsed.notities || []).map((n) => str(n.tekst, 1500)).filter(Boolean).join('\n');
+                  if (notTekst) {
+                    zaakNotitiesBron = {
+                      bronId: zaakId,
+                      naam: `Нотатки Справи: ${str(zRij.rows[0].titel, 120)}`,
+                      tekst: notTekst,
+                    };
+                  }
+                } catch {
+                  // Безпечно пропускаємо пошкоджений JSON нотаток
+                }
+              }
+            }
+          }
         }
 
         // Фізичне відтинання вилучених джерел ДО будь-якого читання байтів чи побудови підказки (L2-057, L2-058)!
@@ -309,10 +347,13 @@ export function cloudAiRoutes(
             geladenBronnen.push({ bronId: bId, naam: gel.naam, tekst: gel.tekst });
           }
         }
+        if (zaakNotitiesBron && Array.isArray(d.bronIds) === false) {
+          geladenBronnen.push(zaakNotitiesBron);
+        }
 
         const gebruikteBronnen: CloudAiBronRef[] = geladenBronnen.map((b) => ({
           bronId: b.bronId,
-          bronSoort: 'bestand',
+          bronSoort: b.bronId === zaakId ? 'notitie' : 'bestand',
           naam: b.naam,
         }));
         const citaten = bouwRelevanteCitaten(geladenBronnen, vraag);
@@ -377,6 +418,18 @@ export function cloudAiRoutes(
             null, // НІКОЛИ не передаємо vervangId вихідного джерела — оригінал залишається незмінним (L1-049)!
           );
 
+          if (zaakId && UUID_RE.test(zaakId)) {
+            await pasCloudBestandOrganisatieToe(lade, String(nieuwRecord.id), { zaakId }).catch(() => null);
+            await cloudSql(
+              lade,
+              `INSERT INTO app.cloud_zaak_koppelingen (
+                 zaak_id, user_id, ruimte, bron_soort, bron_id, postvak_id, rol, titel_hint, meta
+               ) VALUES ($1::uuid, $2, $3, 'cloud_bestand', $4, '', 'bijlage', $5, '{}'::jsonb)
+               ON CONFLICT (zaak_id, bron_soort, bron_id) DO NOTHING`,
+              [zaakId, lade.userId, lade.ruimte, String(nieuwRecord.id), doelNaam],
+            ).catch(() => null);
+          }
+
           await noteerCloudGebeurtenis(lade, {
             actie: 'owner.cloud.ai.bestand_aangemaakt',
             categorie: 'ai',
@@ -384,6 +437,7 @@ export function cloudAiRoutes(
             doelSoort: 'bestand',
             doelId: String(nieuwRecord.id),
             doelNaam: doelNaam,
+            zaakId: UUID_RE.test(zaakId) ? zaakId : null,
             details: { bronnenAantal: gebruikteBronnen.length },
             naarBeheerJournaal: true,
           });

@@ -30,7 +30,9 @@ import {
 } from './cloud-opslag-versleuteling';
 import { leesLadeBestandVoorDelen, pasCloudBestandOrganisatieToe } from './cloud-vnext-bestanden';
 import { vnextFoutAntwoord } from './cloud-vnext-fout';
-import { ladeOf } from './ruimte-cloud-agenda';
+import { SERVICE_HOSTS } from './deployment-identiteit';
+import { meld } from './melder';
+import { ladeOf, metLade } from './ruimte-cloud-agenda';
 import { tekstUit } from './zoek/tekst-extractie';
 
 type SessionOk = { user: { id: string; email?: string; role?: string; status?: string }; service: string };
@@ -971,6 +973,43 @@ export async function analyseerCloudBestand(
     },
   });
 
+  // Предметне сповіщення без шуму (L3-016, L4-008): рівно одне сповіщення для кінцевого строку в межах 48 годин
+  if (datums.uitersteDatum && !duplicaatVanId) {
+    const uitTijd = Date.parse(`${datums.uitersteDatum}T23:59:59Z`);
+    const msTot = uitTijd - Date.now();
+    if (Number.isFinite(msTot) && msTot >= -24 * 3_600_000 && msTot <= 72 * 3_600_000) {
+      const alGemeld = await cloudSql<{ id: number }>(
+        lade,
+        `SELECT id FROM app.cloud_gebeurtenissen
+          WHERE user_id = $1 AND ruimte = $2 AND doel_id = $3
+            AND actie = 'owner.cloud.herkenning.termijn_dringend'
+          LIMIT 1`,
+        [lade.userId, lade.ruimte, bestandId],
+        { lezen: true },
+      );
+      if (!alGemeld.rows[0]) {
+        await noteerCloudGebeurtenis(lade, {
+          actie: 'owner.cloud.herkenning.termijn_dringend',
+          categorie: 'herkenning',
+          ernst: 'kritiek',
+          doelSoort: 'bestand',
+          doelId: bestandId,
+          doelNaam: bestand.naam,
+          details: { uitersteDatum: datums.uitersteDatum },
+        });
+        await metLade(lade, 'cloud', () =>
+          meld(
+            lade.userId,
+            'cloud_termijn_dringend',
+            'Наближається кінцевий строк документа у Хмарі',
+            `Документ «${bestand.naam}» потребує дії до ${datums.uitersteDatum}.`,
+            `https://${SERVICE_HOSTS.cloud}/overzicht`,
+          ),
+        ).catch(() => undefined);
+      }
+    }
+  }
+
   await evalueerActieveAutomatiseringenVoorBestand(lade, bestandId).catch(() => undefined);
 
   return rijNaarHerkenningResultaat(lade, opgeslagen.rows[0]);
@@ -1187,6 +1226,96 @@ export function cloudHerkenningRoutes(
             ...(voorgesteldeZaakId ? { zaakId: voorgesteldeZaakId } : {}),
             belangrijkheid,
           });
+
+          if (voorgesteldeZaakId && UUID_RE.test(voorgesteldeZaakId)) {
+            const zCheck = await cloudSql<{ id: string; belangrijkheid: string }>(
+              lade,
+              `SELECT id::text AS id, belangrijkheid FROM app.cloud_zaken WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+              [voorgesteldeZaakId, lade.userId, lade.ruimte],
+              { lezen: true },
+            );
+            if (zCheck.rows[0]) {
+              await cloudSql(
+                lade,
+                `INSERT INTO app.cloud_zaak_koppelingen (
+                   zaak_id, user_id, ruimte, bron_soort, bron_id, postvak_id, rol, titel_hint, meta
+                 ) VALUES ($1::uuid, $2, $3, 'cloud_bestand', $4, '', 'bijlage', $5, '{}'::jsonb)
+                 ON CONFLICT (zaak_id, bron_soort, bron_id) DO UPDATE SET titel_hint = EXCLUDED.titel_hint`,
+                [voorgesteldeZaakId, lade.userId, lade.ruimte, bestandId, titelVoorstel || bestandId],
+              );
+
+              if (huidig.datums?.uitersteDatum && ISO_DATUM_RE.test(huidig.datums.uitersteDatum)) {
+                const bestTerm = await cloudSql<{ id: string }>(
+                  lade,
+                  `SELECT id::text AS id FROM app.cloud_zaak_termijnen
+                    WHERE zaak_id = $1::uuid AND user_id = $2 AND ruimte = $3 AND bestand_id = $4 LIMIT 1`,
+                  [voorgesteldeZaakId, lade.userId, lade.ruimte, bestandId],
+                  { lezen: true },
+                );
+                if (!bestTerm.rows[0]) {
+                  await cloudSql(
+                    lade,
+                    `INSERT INTO app.cloud_zaak_termijnen (
+                       zaak_id, bestand_id, user_id, ruimte, titel, soort, belangrijkheid, op_datum, herinnering_dagen_voor
+                     ) VALUES ($1::uuid, $2, $3, $4, $5, 'deadline', $6, $7::timestamptz, 7)`,
+                    [
+                      voorgesteldeZaakId,
+                      bestandId,
+                      lade.userId,
+                      lade.ruimte,
+                      titelVoorstel || huidig.instelling || 'Кінцевий строк документа',
+                      belangrijkheid,
+                      `${huidig.datums.uitersteDatum}T09:00:00Z`,
+                    ],
+                  );
+                }
+              }
+
+              if (typeof huidig.bedragCenten === 'number' && huidig.bedragCenten > 0) {
+                const bestBet = await cloudSql<{ id: string }>(
+                  lade,
+                  `SELECT id::text AS id FROM app.cloud_zaak_betalingen
+                    WHERE zaak_id = $1::uuid AND user_id = $2 AND ruimte = $3 AND bestand_id = $4 LIMIT 1`,
+                  [voorgesteldeZaakId, lade.userId, lade.ruimte, bestandId],
+                  { lezen: true },
+                );
+                if (!bestBet.rows[0]) {
+                  const geldigeIban = huidig.iban && isGeldigIban(huidig.iban) ? huidig.iban : '';
+                  const geldigeOgm = huidig.ogmGeldig === true
+                    ? str(huidig.gestructureerdeMededeling, 40)
+                    : '';
+                  await cloudSql(
+                    lade,
+                    `INSERT INTO app.cloud_zaak_betalingen (
+                       zaak_id, bestand_id, user_id, ruimte, begunstigde, bedrag_centen, valuta,
+                       iban, gestructureerde_mededeling, uiterste_datum, status
+                     ) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::date, 'open')`,
+                    [
+                      voorgesteldeZaakId,
+                      bestandId,
+                      lade.userId,
+                      lade.ruimte,
+                      huidig.instelling || titelVoorstel || 'Одержувач за документом',
+                      Math.trunc(huidig.bedragCenten),
+                      (huidig.valuta || 'EUR').toUpperCase(),
+                      geldigeIban,
+                      geldigeOgm,
+                      huidig.datums?.uitersteDatum && ISO_DATUM_RE.test(huidig.datums.uitersteDatum) ? huidig.datums.uitersteDatum : null,
+                    ],
+                  );
+                }
+              }
+
+              const rang: Record<string, number> = { dringend: 4, belangrijk: 3, aandacht: 2, gewoon: 1 };
+              const zaakBelang = str(zCheck.rows[0].belangrijkheid) || 'gewoon';
+              const nieuweZaakBelang = (rang[belangrijkheid] || 1) > (rang[zaakBelang] || 1) ? belangrijkheid : zaakBelang;
+              await cloudSql(
+                lade,
+                `UPDATE app.cloud_zaken SET belangrijkheid = $4, bijgewerkt_op = now() WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3`,
+                [voorgesteldeZaakId, lade.userId, lade.ruimte, nieuweZaakBelang],
+              );
+            }
+          }
         } else if (actie === 'wijzig' && d.categorieId !== undefined) {
           await pasCloudBestandOrganisatieToe(lade, bestandId, { categorieId });
         }

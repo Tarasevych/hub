@@ -876,6 +876,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.cloud.instellingen.gewijzigd': ['Оновлено налаштування розумного простору Хмари', 'Instellingen van slimme Cloud-werkruimte bijgewerkt'],
   'owner.cloud.gebeurtenissen.bekeken': ['Переглянуто журнал подій хмарного сховища', 'Gebeurtenissenlogboek van cloudopslag bekeken'],
   'owner.cloud.herkenning.geanalyseerd': ['Розпізнано зміст, реквізити та важливість документа у хмарі', 'Inhoud, gegevens en urgentie van document in cloud herkend'],
+  'owner.cloud.herkenning.termijn_dringend': ['Сформовано сповіщення про близький кінцевий строк документа у хмарі', 'Melding aangemaakt voor naderende uiterste datum van document in cloud'],
   'owner.cloud.herkenning.bevestigd': ['Підтверджено пропозицію організації та реквізити документа у хмарі', 'Organisatievoorstel en gegevens van document in cloud bevestigd'],
   'owner.cloud.herkenning.gewijzigd': ['Змінено або відхилено пропозицію розпізнавання документа у хмарі', 'Herkenningsvoorstel van document in cloud gewijzigd of afgewezen'],
   'owner.cloud.categorie.opgeslagen': ['Збережено життєву категорію у просторі Хмари', 'Levenscategorie opgeslagen in Cloud-werkruimte'],

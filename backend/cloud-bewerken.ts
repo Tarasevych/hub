@@ -16,6 +16,7 @@ import { hoortBij, type Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import { controleerCloudVerzoekRechten } from './cloud-beveiliging';
 import { noteerCloudGebeurtenis } from './cloud-gebeurtenissen';
+import { analyseerCloudBestand } from './cloud-herkenning';
 import {
   cloudSql,
   isCloudSleutelGeslotenFout,
@@ -702,12 +703,13 @@ export function cloudBewerkenRoutes(
           bestandId,
         );
 
-        // Очищаємо чернетку автозбереження після успішного створення затвердженої версії
+        // Очищаємо чернетку автозбереження та оновлюємо розпізнані реквізити для фасетного пошуку
         await cloudSql(
           lade,
           `DELETE FROM app.cloud_versies WHERE user_id = $1 AND ruimte = $2 AND bestand_id = $3 AND is_concept = true`,
           [lade.userId, lade.ruimte, bestandId],
         );
+        await analyseerCloudBestand(lade, bestandId).catch(() => null);
 
         await noteerCloudGebeurtenis(lade, {
           actie: 'owner.cloud.bestand.bewerkt',
