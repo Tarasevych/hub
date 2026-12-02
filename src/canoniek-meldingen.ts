@@ -69,12 +69,15 @@ export type PaginaSignaalActie = {
   labelNl: string;
   primair?: boolean;
   href?: string;
+  sluitPaneel?: boolean;
+  blijfBeschikbaar?: boolean;
   uitvoer?: () => void | Promise<void>;
 };
 
 export type PaginaSignaal = {
   id: string;
   bron: string;
+  ruimte?: 'prive' | 'technisch';
   kanaal?: MeldingKanaal;
   subdomein?: MeldingSubdomein;
   soort: string;

@@ -54,7 +54,7 @@ import './meldingen/ecosysteem/meldingen-ecosysteem.css';
 import { useEcosysteemModusActief, useMeldingEcosysteem, zetEcosysteemModusActief } from './meldingen/ecosysteem/ecosysteem-opslag';
 import type MeldingenPortaalType from './meldingen/ecosysteem/MeldingenPortaal';
 const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'));
-import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, type PaginaSignaal } from './canoniek-meldingen';
+import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, voerPaginaSignaalActieUit, type PaginaSignaal } from './canoniek-meldingen';
 import { dienstVanHostnaam } from '../shared/foutuitleg';
 import { activityTitle, activiteitContext } from './connector-activiteit';
 import { SUBDOMEINEN, type MeldingSubdomein } from '../shared/meldingen-ecosysteem';
@@ -1013,6 +1013,10 @@ export default function CanonicalNotificationCenter(p: Props) {
   /* eslint-enable react-hooks/exhaustive-deps */
   const subdomeinNu = naarMeldingSubdomein(typeof location !== 'undefined' ? dienstVanHostnaam(location.hostname) : 'hub');
   const ecoRuimte = (belSfeer === 'technisch' || (ruimteFilterActief() && ruimteNu === 'technisch')) ? 'technisch' : 'prive';
+  const actieveRuimteSignalen = useMemo(
+    () => paginaSignalen.filter((s) => s.actief && (!s.ruimte || s.ruimte === ecoRuimte)),
+    [paginaSignalen, ecoRuimte],
+  );
   const menuTellerStaat = useMenuTellers();
   const eco = useMeldingEcosysteem({
     lang: p.lang,
@@ -1038,11 +1042,12 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [v2OpenNieuw, setV2OpenNieuw] = useState<number | null>(null);
   useEffect(() => { if (!panelOpen || ecosysteemActief) setV2OpenNieuw(null); }, [panelOpen, ecosysteemActief]);
   const vensterNieuw = eco.stroom.filter((g) => g.status === 'nieuw').length;
-  const compactNieuw = v2Model ? sectieLijst(v2Model.groepen, 'nieuw', Date.now()).length : 0;
+  const compactSignaalExtra = !ecosysteemActief ? actieveRuimteSignalen.length : 0;
+  const compactNieuw = (v2Model ? sectieLijst(v2Model.groepen, 'nieuw', Date.now()).length : 0) + compactSignaalExtra;
   const unreadCount = belAantal({
     vorm: ecosysteemActief ? 'venster' : v2Model ? 'compact' : 'klassiek',
-    vensterNieuw, compactNieuw, compactOpenNieuw: panelOpen ? v2OpenNieuw : null,
-    klassiekOngelezen: localUnread + serverUnread + activityUnread, tech: techRegel ? techUnread : 0,
+    vensterNieuw, compactNieuw, compactOpenNieuw: panelOpen && v2OpenNieuw !== null ? v2OpenNieuw + compactSignaalExtra : null,
+    klassiekOngelezen: localUnread + serverUnread + activityUnread + compactSignaalExtra, tech: techRegel ? techUnread : 0,
   });
   const historyCount = zichtbaarLokaal.length + server.length + events.length;
   const removeRetained = (id: string) => { releaseCanonicalNoticeAction(id); saveRetained((rows) => rows.filter((row) => row.id !== id)); };
@@ -1483,26 +1488,58 @@ export default function CanonicalNotificationCenter(p: Props) {
         >
           <Suspense fallback={null}>
             {v2 ? (
-              <MeldingenV2
-                lang={p.lang}
-                onNieuwAantal={setV2OpenNieuw}
-                local={zichtbaarLokaal as never}
-                server={server as never}
-                events={events}
-                readEvents={activity.read}
-                regels={v2Regels}
-                onReadLocal={markLocalRead}
-                onReadServer={p.onReadServer}
-                onReadEvent={activity.markRead}
-                onMarkAll={markAll}
-                geluid={sound}
-                onGeluid={toggleSound}
-                onSluiten={() => setPanelOpen(false)}
-                onVenster={() => { zetEcosysteemModusActief(true); }}
-                uitlegV3={uitlegV3Actief}
-                techTypen={!!tech.profiel}
-                tech={techRegel ? { aantal: techUnread, open: () => { setPanelOpen(false); openTechMeldingen(); }, tekst: techSamenvattingTekst(p.lang, techUnread) } : null}
-              />
+              <>
+                {actieveRuimteSignalen.length > 0 && (
+                  <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
+                    {actieveRuimteSignalen.map((sig) => (
+                      <div key={sig.id} className='cnc-pagina-signaal' data-signaal-id={sig.id}>
+                        <div className='cnc-pagina-signaal-tekst'>
+                          <strong>{p.lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
+                          <small>{p.lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
+                        </div>
+                        {sig.acties && sig.acties.length > 0 && (
+                          <div className='cnc-pagina-signaal-acties'>
+                            {sig.acties.map((a) => (
+                              <button
+                                key={a.id}
+                                type='button'
+                                className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
+                                data-signaal-actie={a.id}
+                                onClick={() => {
+                                  void voerPaginaSignaalActieUit(sig.id, a.id);
+                                  if (a.sluitPaneel !== false) setPanelOpen(false);
+                                }}
+                              >
+                                {p.lang === 'nl' ? a.labelNl : a.labelUk}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <MeldingenV2
+                  lang={p.lang}
+                  onNieuwAantal={setV2OpenNieuw}
+                  local={zichtbaarLokaal as never}
+                  server={server as never}
+                  events={events}
+                  readEvents={activity.read}
+                  regels={v2Regels}
+                  onReadLocal={markLocalRead}
+                  onReadServer={p.onReadServer}
+                  onReadEvent={activity.markRead}
+                  onMarkAll={markAll}
+                  geluid={sound}
+                  onGeluid={toggleSound}
+                  onSluiten={() => setPanelOpen(false)}
+                  onVenster={() => { zetEcosysteemModusActief(true); }}
+                  uitlegV3={uitlegV3Actief}
+                  techTypen={!!tech.profiel}
+                  tech={techRegel ? { aantal: techUnread, open: () => { setPanelOpen(false); openTechMeldingen(); }, tekst: techSamenvattingTekst(p.lang, techUnread) } : null}
+                />
+              </>
             ) : (
               <>
                 <header>
@@ -1538,6 +1575,36 @@ export default function CanonicalNotificationCenter(p: Props) {
                     </span>
                     <b aria-hidden='true'>{techUnread > 99 ? '99+' : techUnread}</b>
                   </button>
+                )}
+                {!instellingen && actieveRuimteSignalen.length > 0 && (
+                  <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
+                    {actieveRuimteSignalen.map((sig) => (
+                      <div key={sig.id} className='cnc-pagina-signaal' data-signaal-id={sig.id}>
+                        <div className='cnc-pagina-signaal-tekst'>
+                          <strong>{p.lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
+                          <small>{p.lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
+                        </div>
+                        {sig.acties && sig.acties.length > 0 && (
+                          <div className='cnc-pagina-signaal-acties'>
+                            {sig.acties.map((a) => (
+                              <button
+                                key={a.id}
+                                type='button'
+                                className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
+                                data-signaal-actie={a.id}
+                                onClick={() => {
+                                  void voerPaginaSignaalActieUit(sig.id, a.id);
+                                  if (a.sluitPaneel !== false) setPanelOpen(false);
+                                }}
+                              >
+                                {p.lang === 'nl' ? a.labelNl : a.labelUk}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {instellingen ? (
                   <Suspense fallback={null}>

@@ -191,3 +191,12 @@ html.theme-dark .mvk-slot{color:var(--fout)}
 /* MELDINGEN-UX-001: hoofdschakelaar geluid met zichtbaar label · головний перемикач звуку з підписом */
 .mvk-geluid-hoofd{display:inline-flex;align-items:center;gap:8px;flex:none;font-size:12.5px;font-weight:600;color:var(--muted,var(--text))}
 .mvk-geluid-hoofd > svg{width:16px;height:16px}
+
+/* SLEUTEL-001: живе сповіщення та капсульні кнопки «Розшифрувати» у панелі технічних сповіщень */
+.tm-pagina-signalen{display:grid;gap:8px}
+.tm-signaal-kaart{background:color-mix(in srgb,var(--warn-vlak,var(--accent)) 8%,var(--surface,var(--panel)))}
+.tm-signaal-titel{display:inline-flex;align-items:center;gap:6px}
+.tm-signaal-titel svg{width:15px;height:15px;flex:none;color:var(--warn,var(--accent))}
+.tm-signaal-knoppen{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
+.tm-signaal-knoppen button{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:0 12px}
+.tm-signaal-knoppen button svg{width:14px;height:14px;flex:none}

@@ -3,11 +3,12 @@
 // Toont alleen manieren die deze gebruiker heeft (POST /api/owner/access/stap-op/methoden); fouten in het venster, geen alerts.
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ArrowRight, Bell, Bot, ChevronDown, Clock, Fingerprint, FolderOpen, Info, KeyRound, LifeBuoy, Lock, LogIn, PackageCheck, Send, ShieldCheck, Smartphone, Terminal, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bell, Bot, ChevronDown, Clock, Fingerprint, FolderOpen, Info, KeyRound, LifeBuoy, Lock, LogIn, PackageCheck, Send, Settings, ShieldCheck, Smartphone, Terminal, Trash2, X } from 'lucide-react';
 // APPARAAT-001: tabbladen «Інший пристрій» en «У Telegram» (lui geladen; alleen als de server ze aanbiedt).
 const StapOpKanaal = lazy(() => import('../apparaat-bevestiging/StapOpKanaal'));
 import MethodeMerk from '../merk/MethodeMerk';
 import { kanPasskey } from './webauthn';
+import { bewaarTabOverdracht } from '../tab-context';
 import { bewaarHervat, bewaarOnthoudKeuze, neemTerugMelding, paginaTaal, passkeyStapOpCode, type BevestigOpties, type StapOpMethode, type StapOpUitkomst } from './stap-op';
 import { Venster as VensterLaag } from './vensters';
 import GeheimInvoer from '../geheim/GeheimInvoer';
@@ -61,6 +62,7 @@ const T = {
   problemen: ['Виникли проблеми?', 'Problemen?'],
   geenAltKop: ['Чому немає інших способів?', 'Waarom zijn er geen andere methoden?'],
   naarMethoden: ['Налаштувати способи входу (/aanmeldmethoden)', 'Aanmeldmethoden instellen (/aanmeldmethoden)'],
+  instellingenKnop: ['Налаштувати додаткові способи підтвердження', 'Extra bevestigingsmethoden instellen'],
   altPasskey: ['Використати ключ доступу', 'Passkey gebruiken'],
   altTotp: ['Використати код із застосунку-автентифікатора', 'Code uit de authenticator-app gebruiken'],
   altHerstel: ['Використати код відновлення', 'Herstelcode gebruiken'],
@@ -472,22 +474,50 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
           <span className='bevestig-toegang-methode-label'>
             {weergave === 'totp' ? t('totpLabel') : weergave === 'herstelcode' ? t('herstelLabel') : weergave === 'telegram' ? t('altTelegram') : weergave === 'apparaat' ? t('altApparaat') : t('codewoordLabel')}
           </span>
-          <button
-            type='button'
-            className='bevestig-toegang-info-pil'
-            aria-expanded={methodeInfoOpen}
-            aria-label={t('methodeInfoKnop')}
-            title={t('methodeInfoKnop')}
-            data-info-knop='methode'
-            onClick={() => setMethodeInfoOpen((v) => !v)}
-          >
-            <Info aria-hidden='true' />
-            <span>i</span>
-          </button>
+          <span className='bevestig-toegang-kop-acties'>
+            {alternatieven.length === 0 && (
+              <a
+                href='https://id.tarasevych.com/aanmeldmethoden'
+                className='bevestig-toegang-info-pil bevestig-toegang-instellingen-pil'
+                aria-label={t('instellingenKnop')}
+                title={t('instellingenKnop')}
+                data-bevestig-instellingen-knop='1'
+                onClick={() => { try { bewaarTabOverdracht(opties.tabContext); } catch { /* ігноруємо */ } }}
+              >
+                <Settings aria-hidden='true' />
+                <span>⚙</span>
+              </a>
+            )}
+            <button
+              type='button'
+              className='bevestig-toegang-info-pil'
+              aria-expanded={methodeInfoOpen}
+              aria-label={t('methodeInfoKnop')}
+              title={t('methodeInfoKnop')}
+              data-info-knop='methode'
+              onClick={() => setMethodeInfoOpen((v) => !v)}
+            >
+              <Info aria-hidden='true' />
+              <span>i</span>
+            </button>
+          </span>
         </div>}
 
         {weergave === 'passkey' && <div className='bevestig-toegang-primair-rij' data-primair-rij='1'>
           <button type='button' className='bevestig-toegang-primair' data-methode='passkey' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metPasskey()}><Fingerprint />{bezig === 'passkey' ? t('passkeyBezig') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('passkeyKnop')}</button>
+          {alternatieven.length === 0 && (
+            <a
+              href='https://id.tarasevych.com/aanmeldmethoden'
+              className='bevestig-toegang-info-pil bevestig-toegang-instellingen-pil'
+              aria-label={t('instellingenKnop')}
+              title={t('instellingenKnop')}
+              data-bevestig-instellingen-knop='1'
+              onClick={() => { try { bewaarTabOverdracht(opties.tabContext); } catch { /* ігноруємо */ } }}
+            >
+              <Settings aria-hidden='true' />
+              <span>⚙</span>
+            </a>
+          )}
           <button
             type='button'
             className='bevestig-toegang-info-pil'
@@ -516,6 +546,19 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
           {alleenGoogle && <p className='bevestig-toegang-uitleg' hidden={!methodeInfoOpen}>{t('alleenGoogle')}</p>}
           <div className='bevestig-toegang-primair-rij' data-primair-rij='1'>
             <button type='button' className='bevestig-toegang-primair' data-methode='google' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metGoogle()}><MethodeIcoon methode='google' maat={18} />{bezig === 'google' ? t('doorsturen') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('googleKnop')}</button>
+            {alternatieven.length === 0 && (
+              <a
+                href='https://id.tarasevych.com/aanmeldmethoden'
+                className='bevestig-toegang-info-pil bevestig-toegang-instellingen-pil'
+                aria-label={t('instellingenKnop')}
+                title={t('instellingenKnop')}
+                data-bevestig-instellingen-knop='1'
+                onClick={() => { try { bewaarTabOverdracht(opties.tabContext); } catch { /* ігноруємо */ } }}
+              >
+                <Settings aria-hidden='true' />
+                <span>⚙</span>
+              </a>
+            )}
             <button
               type='button'
               className='bevestig-toegang-info-pil'
@@ -594,7 +637,17 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
           <h3>{t('geenAltKop')}</h3>
           <p className='bevestig-toegang-uitleg'>{geenAlternatievenUitleg(lang, info, opties, toegestaan)}</p>
           {/* SITE-001 (пункт 16): діалог відкривається на будь-якій службі (mcp, api, …), тому адреса абсолютна — відносна вела на 404. nl: absoluut adres. */}
-          <p className='bevestig-toegang-uitleg'><a href='https://id.tarasevych.com/aanmeldmethoden'>{t('naarMethoden')}</a></p>
+          <p className='bevestig-toegang-uitleg'>
+            <a
+              href='https://id.tarasevych.com/aanmeldmethoden'
+              className='bevestig-toegang-instellingen-link'
+              data-bevestig-instellingen-link='1'
+              onClick={() => { try { bewaarTabOverdracht(opties.tabContext); } catch { /* ігноруємо */ } }}
+            >
+              <Settings aria-hidden='true' />
+              <span>{t('naarMethoden')}</span>
+            </a>
+          </p>
         </div>
       ))}
 

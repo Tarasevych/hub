@@ -570,6 +570,7 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
   // 2. Живі сигнали поточних сторінок та інформаційних смуг (мережа, оновлення сайту/розширення, ключ-сейф, простори)
   for (const sig of invoer.paginaSignalen) {
     if (!sig.actief) continue;
+    if (sig.ruimte && sig.ruimte !== invoer.ruimte) continue;
     if (sig.id === 'band:verbinding' && heeftVerbindingBewijsInStroom) continue;
     const geb = interpreteerGebeurtenis(
       {

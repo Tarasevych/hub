@@ -20,10 +20,11 @@ import { alsGebruiker } from './ai-toestemmingen';
 import { PASSKEY_LIMIETEN, stapOpOrigins, passkeyRp, transportsVoorGet } from './toegangssleutels';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { onthoudSessie, stapOpSessieId, stapOpVerbruiken, type StapOpAuth } from './stap-op';
-import { AANMELD_PRF_ZOUT, KEK_INFO, KLUIS_TEKST, omslagAad } from '../shared/sleutelkluis';
-import { passkeyAanmeldOmslagOpslaan, wachtwoordOpentToegestaan, wachtwoordOpentZetten } from './sleutelkluis-aanmelden';
+import { AANMELD_PRF_ZOUT, KEK_INFO, KLUIS_TEKST, SLEUTEL_GESLOTEN_CODE, omslagAad } from '../shared/sleutelkluis';
+import { ontgrendelMetWachtwoord, passkeyAanmeldOmslagOpslaan, wachtwoordOmslagKoppelen, wachtwoordOpentToegestaan, wachtwoordOpentZetten } from './sleutelkluis-aanmelden';
+import { controleerEigenWachtwoordVoorKluis, heeftEigenWachtwoord } from './toegangslaag';
 import {
-  SleutelkluisFout, apparaatLabel, apparaatOnthouden, apparaatVergeten, dekVoorBrowser, herversleutelen, inschakelen, ontgrendelMetApparaat,
+  SleutelkluisFout, apparaatLabel, apparaatOnthouden, apparaatVergeten, dekVoorBrowser, herversleutelen, inschakelen, isHouder, ontgrendelMetApparaat,
   ontgrendelMetPasskey, overzicht, passkeyOmslagOpslaan, passkeyOmslagWeg, passkeyOmslagen, sleutelSluitenVoorHouder, type KluisLade,
 } from './sleutelkluis';
 import {
@@ -131,13 +132,12 @@ export function sleutelkluisRoutes(deps: SleutelkluisRouteDeps): Record<string, 
   const P = '/api/owner/sleutelkluis';
   return {
     [`POST ${P}/stand`]: [route({}, async (a, lade) => {
-      const o = await overzicht(lade);
-      const rijen = await eigenPasskeys(a.user.id);
+      const [o, rijen, heeftWachtwoord] = await Promise.all([overzicht(lade), eigenPasskeys(a.user.id), heeftEigenWachtwoord(a.user.id).catch(() => false)]);
       // Per passkey van de mens: naam en of hij al een omslag van DEZE ruimte heeft (zo ziet de pagina wat nog te koppelen is).
       const passkeys = rijen.map((r) => ({ id: String(r.id), naam: r.naam, gekoppeld: o.omslagen.passkeys.some((p) => p.passkeyId === String(r.id)) }));
       // SEC-002 (geheimen-04): wacht er een nieuwe herstelcode op bevestiging, en is dit een kluis zonder één omslag?
       const aan = o.stand !== 'uit';
-      return { ...o, passkeys, teksten: KLUIS_TEKST, herstelcodeWacht: aan ? await herstelcodeWacht(lade) : false, zonderOmslag: aan ? await kluisZonderOmslag(lade) : false, wachtwoordOpent: aan ? await wachtwoordOpentToegestaan(lade).catch(() => true) : true };
+      return { ...o, passkeys, heeftWachtwoord, teksten: KLUIS_TEKST, herstelcodeWacht: aan ? await herstelcodeWacht(lade) : false, zonderOmslag: aan ? await kluisZonderOmslag(lade) : false, wachtwoordOpent: aan ? await wachtwoordOpentToegestaan(lade).catch(() => true) : true };
     })],
     // Inschakelen: sterke step-up (passkey/TOTP/herstelcode). De herstelcode komt EENMALIG terug; de sleutel staat meteen open.
     [`POST ${P}/inschakelen`]: [route({ sterk: true }, async (a, lade) => {
@@ -157,6 +157,13 @@ export function sleutelkluisRoutes(deps: SleutelkluisRouteDeps): Record<string, 
       // SEC-002 (geheimen-04): de nieuwe code komt EENMALIG mee; de gebruikte blijft geldig tot de mens bevestigt dat hij de
       // nieuwe bewaard heeft (herstelcode/bevestigen) of de nieuwe zelf gebruikt. Een verloren antwoord sluit zo niets af.
       return { ok: true, stand: 'open', ...uit, eenmalig: true };
+    })],
+    // SLEUTEL-001: розшифрування ключа даних поточного простору (зокрема технічного або після оновлення сервера) власним паролем.
+    [`POST ${P}/ontgrendelen/wachtwoord`]: [route({}, async (a, lade, b) => {
+      const limiet = await rateLimit(`sleutelkluis-ww:${a.user.id}`, 10, 600, { failClosed: true });
+      if (!limiet.ok) throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_GEBLOKKEERD', 429);
+      await ontgrendelMetWachtwoord(lade, b.wachtwoord ?? b.password, houder(a));
+      return { ok: true, stand: 'open' };
     })],
     [`POST ${P}/herstelcode/bevestigen`]: [route({}, async (a, lade) => {
       await begrens(a, 'herstel-bevestig', 20, 600);
@@ -221,6 +228,19 @@ export function sleutelkluisRoutes(deps: SleutelkluisRouteDeps): Record<string, 
     // sterke step-up; uitzetten (de omslag weg) mag altijd.
     [`POST ${P}/wachtwoord/aan`]: [route({ sterk: true }, async (a, lade) => { await begrens(a, 'wachtwoord-voorkeur', 20, 3600); await wachtwoordOpentZetten(lade, true); return { ok: true, aan: true }; })],
     [`POST ${P}/wachtwoord/uit`]: [route({}, async (a, lade) => { await begrens(a, 'wachtwoord-voorkeur', 20, 3600); await wachtwoordOpentZetten(lade, false); return { ok: true, aan: false }; })],
+    // SLEUTEL-001: приєднати обгортку пароля до ключа поточного простору (вимагає сильного підтвердження доступу + відкритого ключа в цій сесії + правильного власного пароля).
+    [`POST ${P}/wachtwoord/koppelen`]: [route({ sterk: true }, async (a, lade, b) => {
+      await begrens(a, 'wachtwoord-koppelen', 10, 3600);
+      const h = houder(a);
+      if (!isHouder(lade, h.soort, h.id)) throw new SleutelkluisFout(SLEUTEL_GESLOTEN_CODE, 423);
+      const pw = String(b.wachtwoord ?? b.password ?? '');
+      const status = await controleerEigenWachtwoordVoorKluis(a.user.id, pw);
+      if (status === 'geblokkeerd') throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_GEBLOKKEERD', 429);
+      if (status === 'geen-wachtwoord') throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_ONTBREEKT', 409);
+      if (status !== 'ok') throw new SleutelkluisFout('SLEUTELKLUIS_WACHTWOORD_ONGELDIG', 403);
+      await wachtwoordOmslagKoppelen(lade, pw);
+      return { ok: true, aan: true };
+    })],
     // KLUIS-APPARAAT-001 (0277): dit apparaat onthouden / er mee ontgrendelen / het vergeten. Agents komen hier nooit (agent-namens.ts).
     // Onthouden: alleen een sessie die de sleutel ZELF open houdt; terug gaat X = DEK ⊕ S, dat de browser onder een niet-exporteerbare
     // sleutel bewaart. Ontgrendelen: X terug, de server rekent DEK = X ⊕ S en controleert hem. Geen step-up nodig: wie X heeft, heeft het

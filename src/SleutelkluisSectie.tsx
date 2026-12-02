@@ -13,6 +13,7 @@
 import {useEffect,useState} from 'react';
 import {verborgenVoorAi} from './menselijke-actie'; // SEC-002 extensie-09: de nieuwe herstelcode leest de AI-extensie niet
 import {AlertTriangle,Check,ChevronDown,Copy,Download,KeyRound,Lock,LockOpen,MonitorSmartphone,Plus,RefreshCw,ShieldCheck,Unplug,X} from 'lucide-react';
+import GeheimInvoer from './geheim/GeheimInvoer';
 import {api} from './platform/client';
 import {leesVergeten,swrPost} from './lees-cache';
 import {metHervat,stapOpUitleg} from './platform/stap-op';
@@ -29,6 +30,8 @@ type Overzicht={
   omslagen:{wachtwoord?:{aangemaaktOp:number;laatstGebruiktOp:number}|null;aanmeldPasskeys?:string[];herstelcode:{aangemaaktOp:number;laatstGebruiktOp:number}|null;passkeys:Array<{passkeyId:string;prf:boolean;aangemaaktOp:number;laatstGebruiktOp:number}>;grants:Array<{grantId:string;aangemaaktOp:number;laatstGebruiktOp:number}>;apparaten?:Array<{id:string;label:string;aangemaaktOp:number;laatstGebruiktOp:number;verlooptOp:number}>};
   journaal:Array<{tabel:string;soort:string;aantal:number;laatstOp:number}>;
   register:RegisterRegel[];passkeys:Array<{id:string;naam:string;gekoppeld:boolean}>;pepperAanwezig:boolean;
+  /** SLEUTEL-001: чи встановлено в обліковому записі власний пароль (для приєднання обгортки ключа поточного простору). */
+  heeftWachtwoord?:boolean;
   /** SEC-002 (geheimen-04): er wacht een nieuwe herstelcode op bevestiging / de kluis heeft geen enkele omslag. */
   herstelcodeWacht?:boolean;zonderOmslag?:boolean;
   /** KLUIS-AANMELDEN: mag de aanmelding met wachtwoord de sleutel openen (voorkeur, standaard ja). */
@@ -62,6 +65,10 @@ export function SleutelkluisSectie({lang,context}:Props){
   const[bewaard,setBewaard]=useState(false);
   const[codeInvoer,setCodeInvoer]=useState('');
   const[toonCode,setToonCode]=useState(false);
+  const[wachtwoordInvoer,setWachtwoordInvoer]=useState('');
+  const[toonWachtwoord,setToonWachtwoord]=useState(false);
+  const[koppelWwInvoer,setKoppelWwInvoer]=useState('');
+  const[toonKoppelWw,setToonKoppelWw]=useState(false);
   const[uitslag,setUitslag]=useState<Uitkomst[]|null>(null);
   const[loopt,setLoopt]=useState<{gedaan:number;totaal:number}|null>(null); /* IDENTITEIT-015: живий перебіг у цій вкладці */
   const[toonRegister,setToonRegister]=useState(false);
@@ -78,6 +85,8 @@ export function SleutelkluisSectie({lang,context}:Props){
   const inschakelen=()=>doe('inschakelen',async()=>{const r=(await metHervat({actie:'sleutelkluis'},()=>api.post(`${P}/inschakelen`,context))).data as {herstelcode:string};setNieuweCode(r.herstelcode);setBewaard(false);setMoetBevestigen(false);});
   const codeVernieuwen=()=>doe('code',async()=>{const r=(await metHervat({actie:'sleutelkluis'},()=>api.post(`${P}/herstelcode/vernieuwen`,context))).data as {herstelcode:string};setNieuweCode(r.herstelcode);setBewaard(false);setMoetBevestigen(false);});
   const ontgrendelCode=()=>doe('ontgrendel-code',async()=>{const r=(await api.post(`${P}/ontgrendelen/herstelcode`,{...context,code:codeInvoer})).data as {herstelcode:string};setCodeInvoer('');setToonCode(false);setNieuweCode(r.herstelcode);setBewaard(false);setMoetBevestigen(true);setMelding({ok:true,tekst:tr(lang,'Ключ відкрито. Збережіть новий код і натисніть «Готово»: лише тоді використаний код перестане діяти.','Sleutel geopend. Bewaar de nieuwe code en kies «Klaar»: pas dan werkt de gebruikte code niet meer.')});});
+  const ontgrendelWachtwoord=()=>doe('ontgrendel-ww',async()=>{await api.post(`${P}/ontgrendelen/wachtwoord`,{...context,wachtwoord:wachtwoordInvoer});setWachtwoordInvoer('');setToonWachtwoord(false);setMelding({ok:true,tekst:tr(lang,'Ключ відкрито паролем для цього сеансу.','Sleutel met wachtwoord geopend voor deze sessie.')});});
+  const wachtwoordKoppelen=()=>doe('koppelen-ww',async()=>{await metHervat({actie:'sleutelkluis'},()=>api.post(`${P}/wachtwoord/koppelen`,{...context,wachtwoord:koppelWwInvoer}));setKoppelWwInvoer('');setToonKoppelWw(false);setMelding({ok:true,tekst:tr(lang,'Пароль приєднано як спосіб розшифрування для цього простору.','Wachtwoord gekoppeld als ontsleutelmethode voor deze ruimte.')});});
   /* «Готово» bij de getoonde code. Kwam de code van het ontgrendelen, dan eerst bevestigen: daarna is de nieuwe code de enige. */
   const codeKlaar=()=>doe('code-klaar',async()=>{if(moetBevestigen)await api.post(`${P}/herstelcode/bevestigen`,context);setNieuweCode('');setBewaard(false);setMoetBevestigen(false);});
   const codeBevestigen=()=>doe('code-bevestigen',async()=>{await api.post(`${P}/herstelcode/bevestigen`,context);setMoetBevestigen(false);setMelding({ok:true,tekst:tr(lang,'Підтверджено: тепер діє лише новий код відновлення.','Bevestigd: nu werkt alleen de nieuwe herstelcode.')});});
@@ -139,10 +148,13 @@ export function SleutelkluisSectie({lang,context}:Props){
   const overgeslagen=(Array.isArray(o?.journaal)?o.journaal:[]).filter(j=>j.soort==='gesloten-overgeslagen'&&j.aantal>0);
   const nietGekoppeld=(Array.isArray(o?.passkeys)?o.passkeys:[]).filter(p=>!p.gekoppeld);
   const gekoppeld=(Array.isArray(o?.passkeys)?o.passkeys:[]).filter(p=>p.gekoppeld);
+  const metWachtwoordOntgrendelen=!!o?.omslagen?.wachtwoord&&o?.wachtwoordOpent!==false;
+  const kanWachtwoordKoppelen=!!o?.heeftWachtwoord&&!o?.omslagen?.wachtwoord&&o?.wachtwoordOpent!==false;
   const ruimteNaam=o?.ruimte==='technisch'?tr(lang,'технічний простір','technische ruimte'):tr(lang,'особистий простір','persoonlijke ruimte');
 
-  return <section className='access-plane-section' id='aanmeldmethoden-sleutelkluis' data-access-section='sleutelkluis' tabIndex={-1}>
+  return <section className='access-plane-section' id='aanmeldmethoden-sleutelkluis' data-access-section='sleutelkluis' data-sleutelkluis-ruimte={o?.ruimte||''} tabIndex={-1}>
     <header className='access-plane-section-head'><h2>{tr(lang,'Шифрування моїх даних','Versleuteling van mijn gegevens')}</h2>
+      {o&&<span className={`access-plane-badge ${o.ruimte==='technisch'?'tone-warn':'tone-muted'}`} data-sleutelkluis-ruimte-badge={o.ruimte}>{o.ruimte==='technisch'?tr(lang,'Технічний простір','Technische ruimte'):tr(lang,'Особистий простір','Persoonlijke ruimte')}</span>}
       <InfoTip label={tr(lang,'Про шифрування даних','Over versleuteling van gegevens')}>
         <p>{tr(lang,'Ваші дані шифруються ключем, який є лише у вас: він відкривається ключ доступу (PRF) або кодом відновлення й живе в памʼяті сервера лише поки триває сесія або діє підключення ШІ.','Uw gegevens worden versleuteld met een sleutel die alleen u hebt: hij gaat open met een passkey (PRF) of de herstelcode en leeft alleen in het geheugen van de server zolang een sessie of een AI-verbinding loopt.')}</p>
         <p>{tr(lang,'Адміністратор сервера, резервна копія бази чи хтось із доступом до сайту без вашого входу прочитати їх не може. Технічний простір має окремий ключ.','De serverbeheerder, een back-up van de database of iemand met toegang tot de site kan ze zonder uw aanmelding niet lezen. De technische ruimte heeft een eigen sleutel.')}</p>
@@ -160,10 +172,15 @@ export function SleutelkluisSectie({lang,context}:Props){
         <div className='access-plane-row-actions'>
           {stand==='uit'&&<button type='button' disabled={!!bezig} onClick={()=>void inschakelen()}><ShieldCheck/>{tr(lang,'Увімкнути','Inschakelen')}</button>}
           {stand==='gesloten'&&!o?.zonderOmslag&&gekoppeld.length>0&&kanPrf()&&<button type='button' disabled={!!bezig} onClick={()=>void ontgrendelPasskey()}><KeyRound/>{tr(lang,'Розблокувати ключем доступу','Ontgrendelen met passkey')}</button>}
-          {stand==='gesloten'&&!o?.zonderOmslag&&<button type='button' className='secondary' disabled={!!bezig} onClick={()=>setToonCode(v=>!v)}>{toonCode?<X/>:<KeyRound/>}{toonCode?tr(lang,'Закрити','Sluiten'):tr(lang,'Код відновлення','Herstelcode')}</button>}
+          {stand==='gesloten'&&!o?.zonderOmslag&&metWachtwoordOntgrendelen&&<button type='button' className='secondary' disabled={!!bezig} onClick={()=>{setToonWachtwoord(v=>!v);setToonCode(false);}}>{toonWachtwoord?<X/>:<KeyRound/>}{toonWachtwoord?tr(lang,'Закрити','Sluiten'):tr(lang,'Пароль','Wachtwoord')}</button>}
+          {stand==='gesloten'&&!o?.zonderOmslag&&<button type='button' className='secondary' disabled={!!bezig} onClick={()=>{setToonCode(v=>!v);setToonWachtwoord(false);}}>{toonCode?<X/>:<KeyRound/>}{toonCode?tr(lang,'Закрити','Sluiten'):tr(lang,'Код відновлення','Herstelcode')}</button>}
           {stand==='open'&&<button type='button' className='secondary' disabled={!!bezig} onClick={()=>void vergrendelen()}><Lock/>{tr(lang,'Заблокувати','Vergrendelen')}</button>}
         </div>
       </div>
+      {toonWachtwoord&&stand==='gesloten'&&<form className='access-plane-subrow access-plane-inline-form' data-sleutelkluis-wachtwoord onSubmit={e=>{e.preventDefault();void ontgrendelWachtwoord();}}>
+        <GeheimInvoer lang={lang} soort='kluis-wachtwoord' value={wachtwoordInvoer} onChange={setWachtwoordInvoer} autoFocus placeholder={tr(lang,'Пароль облікового запису','Wachtwoord van het account')}/>
+        <button type='submit' disabled={!!bezig||wachtwoordInvoer.trim().length<8}><LockOpen/>{tr(lang,'Розблокувати','Ontgrendelen')}</button>
+      </form>}
       {toonCode&&stand==='gesloten'&&<div className='access-plane-subrow access-plane-inline-form' data-sleutelkluis-code>
         <input type='text' autoComplete='off' autoFocus value={codeInvoer} onChange={e=>setCodeInvoer(e.target.value)} placeholder='XXXX-XXXX-XXXX-XXXX-XXXX' className='access-plane-mono'/>
         <button type='button' disabled={!!bezig||codeInvoer.replace(/[^A-Za-z2-9]/g,'').length<20} onClick={()=>void ontgrendelCode()}><LockOpen/>{tr(lang,'Розблокувати','Ontgrendelen')}</button>
@@ -212,7 +229,14 @@ export function SleutelkluisSectie({lang,context}:Props){
               <button type='button' className='secondary' disabled={!!bezig} onClick={()=>void apparaatVergeten(d.id)} title={tr(lang,'Сервер стирає свою половину ключа для цього пристрою. Там знадобиться ключ доступу або код відновлення. На ваші дані це не впливає.','De server wist zijn helft van de sleutel voor dit apparaat. Daar is dan een passkey of de herstelcode nodig. Uw gegevens blijven onaangeroerd.')}><Unplug/>{tr(lang,'Забути','Vergeten')}</button></li>)}
             {omslagGrants.map(g=><li key={g.grantId} data-omslag='grant'><span>{tr(lang,'Підключення ШІ','AI-verbinding')} {g.grantId.slice(0,8)}…</span><small>{tr(lang,'працює без сесії, поки дійсне','werkt zonder sessie zolang het geldig is')}{g.laatstGebruiktOp?` · ${datum(lang,g.laatstGebruiktOp)}`:''}</small></li>)}
           </ul>
-          {stand==='open'&&nietGekoppeld.length>0&&<div className='access-plane-actions'><button type='button' className='secondary' disabled={!!bezig||!kanPrf()} onClick={()=>void passkeyKoppelen()}><Plus/>{tr(lang,'Додати ключ доступу як ключ','Passkey als sleutel toevoegen')}</button></div>}
+          {stand==='open'&&(nietGekoppeld.length>0||kanWachtwoordKoppelen)&&<div className='access-plane-actions'>
+            {nietGekoppeld.length>0&&<button type='button' className='secondary' disabled={!!bezig||!kanPrf()} onClick={()=>void passkeyKoppelen()}><Plus/>{tr(lang,'Додати ключ доступу як ключ','Passkey als sleutel toevoegen')}</button>}
+            {kanWachtwoordKoppelen&&<button type='button' className='secondary' data-sleutelkluis-koppel-wachtwoord-knop='1' disabled={!!bezig} onClick={()=>setToonKoppelWw(v=>!v)}>{toonKoppelWw?<X/>:<Plus/>}{toonKoppelWw?tr(lang,'Скасувати','Annuleren'):tr(lang,'Додати пароль як спосіб розшифрування','Wachtwoord als ontsleutelmethode toevoegen')}</button>}
+          </div>}
+          {stand==='open'&&kanWachtwoordKoppelen&&toonKoppelWw&&<form className='access-plane-subrow access-plane-inline-form' data-sleutelkluis-koppel-wachtwoord onSubmit={e=>{e.preventDefault();void wachtwoordKoppelen();}}>
+            <GeheimInvoer lang={lang} soort='kluis-wachtwoord' value={koppelWwInvoer} onChange={setKoppelWwInvoer} autoFocus placeholder={tr(lang,'Підтвердьте ваш пароль облікового запису','Bevestig uw accountwachtwoord')}/>
+            <button type='submit' disabled={!!bezig||koppelWwInvoer.trim().length<8}><Check/>{tr(lang,'Приєднати пароль','Wachtwoord koppelen')}</button>
+          </form>}
           {!o.pepperAanwezig&&<small className='access-plane-warn'>{t2(lang,KLUIS_FOUT.SLEUTELKLUIS_PEPPER_ONTBREEKT)}</small>}
         </div>
 

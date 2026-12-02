@@ -268,3 +268,66 @@ html.theme-dark .mr-toast .mr-toast-hoofd{color:#04161d}
   }
 }
 
+.cnc-pagina-signalen {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 4px;
+}
+.cnc-pagina-signaal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border, var(--line)));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface, var(--panel)));
+  font-size: 12.5px;
+}
+.cnc-pagina-signaal-tekst {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.cnc-pagina-signaal-tekst strong {
+  font-weight: 650;
+  line-height: 1.3;
+}
+.cnc-pagina-signaal-tekst small {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.cnc-pagina-signaal-acties {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cnc-pagina-signaal-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border, var(--line));
+  background: var(--surface, var(--panel));
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.cnc-pagina-signaal-knop.is-primair {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent, var(--panel));
+}
+.cnc-pagina-signaal-knop:hover {
+  filter: brightness(1.06);
+}
+

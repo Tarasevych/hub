@@ -40,7 +40,7 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
   const kaarten = useMemo(() => snapshotNaarKaarten(data), [data]);
   const filterGroepen: readonly AanmeldGroep[] | undefined = p.alleen ? ['alles', 'inloggen', 'passkey', 'delegatie'] : undefined;
   const zichtbaar = useMemo(() => zoekFilter(kaarten, lang, zoek, groep).filter(k =>
-    !p.alleen || ['google', 'password', 'passkey', 'guest-code'].includes(k.id)
+    !p.alleen || ['google', 'password', 'passkey', 'vault', 'guest-code'].includes(k.id)
   ), [kaarten, lang, zoek, groep, p.alleen]);
   const open = useCallback((k: MethodeUi) => setDetail(k), []);
   const geladen = data.factors.some((f) => f.status !== 'loading');
