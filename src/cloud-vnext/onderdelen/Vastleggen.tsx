@@ -8,6 +8,7 @@ import { Link2, NotebookPen, Upload } from 'lucide-react';
 import { cloudTekst } from '../../../shared/cloud-vnext-model';
 import { OVERDRACHT_GRENZEN } from '../../../shared/cloud-overdracht-model';
 import { CloudFout, cloudClient } from '../cloud-client';
+import { bronVanFile, overdrachten } from '../overdracht-beheer';
 import type { OnderdeelProps } from '../CloudPagina';
 import { bytesTekst, tr, type Lang } from '../tekst';
 import { weigeringZin } from '../../../shared/weigering-tekst';
@@ -24,9 +25,9 @@ function foutNaarTekst(lang: Lang, e: unknown): string {
   const t: Record<string, [string, string]> = {
     CLOUD_CAPTURE_TEXT_REQUIRED: ['Нотатка порожня.', 'De notitie is leeg.'],
     CLOUD_CAPTURE_URL_INVALID: ['Посилання має починатися з http(s)://.', 'De link moet met http(s):// beginnen.'],
-    CLOUD_CAPTURE_FILE_UNSUPPORTED: [`Цей тип файлу тут не приймається. Дозволено: ${TYPES_HINT[0]}.`, `Dit bestandstype wordt hier niet aangenomen. Toegestaan: ${TYPES_HINT[1]}.`],
+    CLOUD_CAPTURE_FILE_UNSUPPORTED: [`Цей тип файла тут не приймається. Дозволено: ${TYPES_HINT[0]}.`, `Dit bestandstype wordt hier niet aangenomen. Toegestaan: ${TYPES_HINT[1]}.`],
     CLOUD_CAPTURE_FILE_INVALID: ['Файл не вдалося прочитати.', 'Het bestand kon niet gelezen worden.'],
-    CLOUD_CAPTURE_FILE_SIZE: ['Файл більший за 6 МБ — завантажте його через «Мої файли».', 'Het bestand is groter dan 6 MB — upload het via «Mijn bestanden».'],
+    CLOUD_CAPTURE_FILE_SIZE: ['Файл більший за 6 МБ — його передано через поблокове завантаження.', 'Het bestand is groter dan 6 MB — het loopt via blokgewijze overdracht.'],
     CLOUD_WORKSPACE_NOT_FOUND: ['Такого простору немає.', 'Die werkruimte bestaat niet.'],
   };
   const p = t[code]; if (p) return tr(lang, p[0], p[1]);
@@ -49,7 +50,17 @@ export default function Vastleggen({ lang, ov, vernieuw, toon, naarTab }: Onderd
     if (soort === 'link' && !/^https?:\/\/.+/i.test(url.trim())) { setMis(tr(lang, 'Посилання має починатися з http(s)://.', 'De link moet met http(s):// beginnen.')); return; }
     if (soort === 'file') {
       if (!gekozen) { setMis(tr(lang, 'Оберіть файл.', 'Kies een bestand.')); return; }
-      if (gekozen.size > CAPTURE_MAX) { setMis(tr(lang, `Файл більший за ${bytesTekst(lang, CAPTURE_MAX)} — завантажте його через «Мої файли» (там без штучної межі, частинами і з відновленням).`, `Groter dan ${bytesTekst(lang, CAPTURE_MAX)} — upload het via «Mijn bestanden» (daar zonder kunstmatige grens, in stukken en hervattbaar).`)); return; }
+      if (gekozen.size > CAPTURE_MAX) {
+        overdrachten().voegUploadToe(bronVanFile(gekozen), null, () => { void vernieuw(); });
+        toon(tr(
+          lang,
+          `Великий файл «${gekozen.name}» (${bytesTekst(lang, gekozen.size)}) передано в поблокове завантаження з відновленням — хід у «Передачі».`,
+          `Groot bestand «${gekozen.name}» (${bytesTekst(lang, gekozen.size)}) gaat in hervatbare blokken mee — voortgang bij «Overdrachten».`,
+        ));
+        setGekozen(null);
+        if (invoer.current) invoer.current.value = '';
+        return;
+      }
     }
     setBesig(true);
     try {
@@ -68,7 +79,7 @@ export default function Vastleggen({ lang, ov, vernieuw, toon, naarTab }: Onderd
       }
       if (werkruimte) velden.workspaceId = werkruimte;
       await cloudClient.capture(velden);
-      toon(tr(lang, 'Збережено. Чернетка лежить у «Швидкий вхід», поки ви її не розкладете.', 'Bewaard. Het concept ligt in «Snelle invoer» tot u het opruimt.'));
+      toon(tr(lang, 'Збережено. Чернетка лежить у «Вхідних», поки ви її не розкладете.', 'Bewaard. Het concept ligt in «Postvak in» tot u het opruimt.'));
       setTekst(''); setUrl(''); setGekozen(null); if (invoer.current) invoer.current.value = '';
       await vernieuw();
     } catch (e) { setMis(foutNaarTekst(lang, e)); }
@@ -100,9 +111,9 @@ export default function Vastleggen({ lang, ov, vernieuw, toon, naarTab }: Onderd
           </label>
         ) : null}
         {soort === 'file' ? (
-          <label>{tr(lang, 'Файл (до 6 МБ)', 'Bestand (tot 6 MB)')}
+          <label>{tr(lang, 'Файл (до 6 МБ миттєво, більші — поблоково з відновленням)', 'Bestand (tot 6 MB direct, groter — in hervatbare blokken)')}
             <input ref={invoer} type='file' data-cvn-upload='vastleggen' onChange={(e) => { setGekozen(e.target.files?.[0] || null); setMis(''); }} />
-            {gekozen ? <span className='cvn-hint'>{gekozen.name} · {bytesTekst(lang, gekozen.size)}</span> : null}
+            {gekozen ? <span className='cvn-hint'>{gekozen.name} · {bytesTekst(lang, gekozen.size)}{gekozen.size > CAPTURE_MAX ? tr(lang, ' · піде поблоково через чергу передач', ' · gaat in blokken via de overdrachtwachtrij') : ''}</span> : null}
           </label>
         ) : null}
         <label>{tr(lang, 'Простір (не обов’язково — ШІ запропонує сам)', 'Werkruimte (niet verplicht — de AI stelt zelf voor)')}
@@ -115,8 +126,8 @@ export default function Vastleggen({ lang, ov, vernieuw, toon, naarTab }: Onderd
       </form>
       <p className='cvn-hint'>
         {tr(lang,
-          `Чесно про межі: сюди влазить файл до ${bytesTekst(lang, CAPTURE_MAX)} з білого списку типів (${TYPES_HINT[0]}), нотатка до 50 000 знаків, посилання лише http(s). ${cloudTekst(OVERDRACHT_GRENZEN.eigen.bron, lang)} Більші файли — через `,
-          `Eerlijk over de grenzen: hier past een bestand tot ${bytesTekst(lang, CAPTURE_MAX)} uit de witte lijst (${TYPES_HINT[1]}), een notitie tot 50.000 tekens, links alleen http(s). ${cloudTekst(OVERDRACHT_GRENZEN.eigen.bron, lang)} Grotere bestanden gaan via `)}
+          `Чесно про межі: миттєвий вхід приймає файл до ${bytesTekst(lang, CAPTURE_MAX)} з білого списку типів (${TYPES_HINT[0]}), нотатку до 50 000 знаків і посилання http(s); більші файли автоматично передаються поблоково з відновленням. ${cloudTekst(OVERDRACHT_GRENZEN.eigen.bron, lang)} Керування папками — у `,
+          `Eerlijk over de grenzen: snelle invoer neemt bestanden tot ${bytesTekst(lang, CAPTURE_MAX)} uit de witte lijst (${TYPES_HINT[1]}), notities tot 50.000 tekens en http(s)-links direct aan; grotere bestanden gaan automatisch in hervatbare blokken mee. ${cloudTekst(OVERDRACHT_GRENZEN.eigen.bron, lang)} Mapbeheer staat bij `)}
         <button type='button' className='cvn-knop is-klein is-stil' onClick={() => naarTab('files')}>{tr(lang, '«Мої файли»', '«Mijn bestanden»')}</button>
       </p>
     </section>

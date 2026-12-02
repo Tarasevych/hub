@@ -249,6 +249,8 @@ export const cloudClient = {
   itemOpen: (id: string) => roep<Record<string, unknown>>(`/api/owner/cloud/items/${encodeURIComponent(id)}/open`),
   driveBrowse: (v: Record<string, unknown>) => roep<Record<string, unknown>>('/api/owner/cloud/google-suite/drive/browse', v),
   driveFile: (v: Record<string, unknown>) => roep<Record<string, unknown>>('/api/owner/cloud/google-suite/drive/file', v),
+  driveUpdate: (v: Record<string, unknown>) => roep<Record<string, unknown>>('/api/owner/cloud/google-suite/drive/update', v),
+  driveUpload: (v: Record<string, unknown>) => roep<Record<string, unknown>>('/api/owner/cloud/google-suite/drive/upload', v),
   googleStatus: () => roep<Record<string, unknown>>('/api/owner/cloud/providers/status/verify'),
   googleStart: (accountRole: 'primary' | 'additional' = 'primary') => roep<{ ok?: boolean; authUrl?: string }>('/api/owner/cloud/providers/google/connect/start', { accountRole, returnTo: location.href, locale: document.documentElement.lang === 'nl' ? 'nl' : 'uk' }),
 };

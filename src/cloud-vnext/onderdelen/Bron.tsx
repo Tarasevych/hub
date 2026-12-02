@@ -6,7 +6,7 @@
 // De voorvertoning leeft in een EIGEN laag (BronLaag): portaal in <body>, Esc, Tab-val — zelfde regels als src/huis/HuisLaag.tsx.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, CloudDownload, File, FileImage, FileText, Folder, Link2, LoaderCircle, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronRight, CloudDownload, File, FileImage, FileText, Folder, FolderInput, Link2, LoaderCircle, Pencil, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import { CLOUD_RICHTING_LABEL, CLOUD_STAND_LABEL, cloudTekst, cloudVnextAanbieder } from '../../../shared/cloud-vnext-model';
 import { MailAttachmentPreviewBody, loadMailAttachmentPreviewFromBlob, revokeMailAttachmentPreview, type MailAttachmentPreview } from '../../MailBijlageVoorbeeld';
 import { cloudClient, CloudFout, type IntegratiesUit } from '../cloud-client';
@@ -182,6 +182,16 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
 
   const [taakBezig, setTaakBezig] = useState('');
   const [taakMelding, setTaakMelding] = useState('');
+  const [schrijfBezig, setSchrijfBezig] = useState(false);
+  const [hernoemDoel, setHernoemDoel] = useState<DriveBestand | null>(null);
+  const [hernoemNaam, setHernoemNaam] = useState('');
+  const [verplaatsDoel, setVerplaatsDoel] = useState<DriveBestand | null>(null);
+  const [verplaatsMapId, setVerplaatsMapId] = useState('root');
+  const [prullenbakDoel, setPrullenbakDoel] = useState<DriveBestand | null>(null);
+  const uploadInvoer = useRef<HTMLInputElement | null>(null);
+
+  const huidigeMap = kruimels[kruimels.length - 1]?.id || 'root';
+
   /* Kopie Drive → eigen cloud als achtergrondtaak op de server: de pagina blijft bruikbaar, voortgang bij «Передачі». */
   const naarEigen = async (b: DriveBestand) => {
     if (!accountId || taakBezig) return;
@@ -192,6 +202,73 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
     } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); }
     finally { setTaakBezig(''); }
   };
+
+  const upload = async (gekozen: File) => {
+    if (!accountId || schrijfBezig) return;
+    if (gekozen.size > 5 * 1024 * 1024) {
+      setFout(tr(lang, 'Пряме завантаження у Google Drive обмежене 5 МБ; більші файли завантажте у «Мої файли» і передайте фоновою задачею.', 'Direct uploaden naar Google Drive is begrensd op 5 MB; upload grotere bestanden in «Mijn bestanden» en kopieer als achtergrondtaak.'));
+      return;
+    }
+    setSchrijfBezig(true); setFout(''); setTaakMelding('');
+    try {
+      const b64 = await new Promise<string>((los, breek) => {
+        const lezer = new FileReader();
+        lezer.onerror = () => breek(new Error('CLOUD_GOOGLE_UPLOAD_INPUT_INVALID'));
+        lezer.onload = () => los(String(lezer.result || '').split(',')[1] || '');
+        lezer.readAsDataURL(gekozen);
+      });
+      await cloudClient.driveUpload({ accountId, folderId: huidigeMap, name: gekozen.name, mimeType: gekozen.type || 'application/octet-stream', data: b64 });
+      setTaakMelding(tr(lang, `«${gekozen.name}» завантажено у Google Drive.`, `«${gekozen.name}» geüpload naar Google Drive.`));
+      await blader(huidigeMap, kruimels, zoek);
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setSchrijfBezig(false);
+    }
+  };
+
+  const hernoem = async () => {
+    if (!accountId || !hernoemDoel || !hernoemNaam.trim() || schrijfBezig) return;
+    setSchrijfBezig(true); setFout('');
+    try {
+      await cloudClient.driveUpdate({ accountId, fileId: hernoemDoel.id, action: 'rename', name: hernoemNaam.trim() });
+      setHernoemDoel(null);
+      await blader(huidigeMap, kruimels, zoek);
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setSchrijfBezig(false);
+    }
+  };
+
+  const verplaats = async () => {
+    if (!accountId || !verplaatsDoel || !verplaatsMapId || schrijfBezig) return;
+    setSchrijfBezig(true); setFout('');
+    try {
+      await cloudClient.driveUpdate({ accountId, fileId: verplaatsDoel.id, action: 'move', targetFolderId: verplaatsMapId });
+      setVerplaatsDoel(null);
+      await blader(huidigeMap, kruimels, zoek);
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setSchrijfBezig(false);
+    }
+  };
+
+  const naarDrivePrullenbak = async () => {
+    if (!accountId || !prullenbakDoel || schrijfBezig) return;
+    setSchrijfBezig(true); setFout('');
+    try {
+      await cloudClient.driveUpdate({ accountId, fileId: prullenbakDoel.id, action: 'trash' });
+      setPrullenbakDoel(null);
+      await blader(huidigeMap, kruimels, zoek);
+    } catch (e) {
+      setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
+    } finally {
+      setSchrijfBezig(false);
+    }
+  };
+
   const open = async (b: DriveBestand) => {
     if (b.folder) { void blader(b.id, [...kruimels, { id: b.id, naam: b.name || tr(lang, 'Тека', 'Map') }], ''); setZoekVeld(''); return; }
     if (!accountId || voorbeeldLaden) return;
@@ -254,7 +331,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
     );
   }
 
-  const huidigeMap = kruimels[kruimels.length - 1]?.id || 'root';
+  const beschikbareMappen = bestanden.filter((b) => b.folder);
   return (
     <div className='cvi cvi-verkenner' data-cvi-bron='google-drive' data-cvi-map={huidigeMap}>
       <section className='cvn-blok'>
@@ -273,6 +350,19 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
             <button type='button' className='cvn-knop is-klein' disabled={lijstLaden} onClick={() => void blader(huidigeMap, kruimels, zoekVeld.trim())}>{tr(lang, 'Знайти', 'Zoeken')}</button>
           </div>
           <div className='cvi-werkbalk-rechts'>
+            <input
+              ref={uploadInvoer}
+              type='file'
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void upload(f);
+              }}
+            />
+            <button type='button' className='cvn-knop is-klein' disabled={schrijfBezig || lijstLaden} onClick={() => uploadInvoer.current?.click()} data-cvi-actie='upload'>
+              <Upload aria-hidden='true' />{tr(lang, 'Завантажити сюди', 'Hier uploaden')}
+            </button>
             <button type='button' className='cvn-knop is-klein' onClick={() => void blader(huidigeMap, kruimels, zoek)} disabled={lijstLaden} data-cvi-actie='vernieuwen'><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Verversen')}</button>
             <button type='button' className='cvn-knop is-klein' onClick={() => naarTab('accounts')}>{tr(lang, 'Інтеграції', 'Integraties')}</button>
           </div>
@@ -299,6 +389,39 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
                     <strong>{b.name || tr(lang, 'Без назви', 'Naamloos')}</strong>
                     <small>{mimeNaam(lang, b)}{!b.folder && Number(b.size) ? ` · ${bytesTekst(lang, Number(b.size))}` : ''}</small>
                   </button>
+                  <button
+                    type='button'
+                    className='cvn-icoonknop'
+                    disabled={schrijfBezig}
+                    onClick={() => { setHernoemDoel(b); setHernoemNaam(b.name || ''); }}
+                    title={tr(lang, 'Перейменувати', 'Hernoemen')}
+                    aria-label={tr(lang, `Перейменувати «${b.name}»`, `«${b.name}» hernoemen`)}
+                    data-cvi-actie='hernoem'
+                  >
+                    <Pencil aria-hidden='true' />
+                  </button>
+                  <button
+                    type='button'
+                    className='cvn-icoonknop'
+                    disabled={schrijfBezig}
+                    onClick={() => { setVerplaatsDoel(b); setVerplaatsMapId('root'); }}
+                    title={tr(lang, 'Перемістити', 'Verplaatsen')}
+                    aria-label={tr(lang, `Перемістити «${b.name}»`, `«${b.name}» verplaatsen`)}
+                    data-cvi-actie='verplaats'
+                  >
+                    <FolderInput aria-hidden='true' />
+                  </button>
+                  <button
+                    type='button'
+                    className='cvn-icoonknop'
+                    disabled={schrijfBezig}
+                    onClick={() => setPrullenbakDoel(b)}
+                    title={tr(lang, 'До кошика Google Drive', 'Naar prullenbak van Google Drive')}
+                    aria-label={tr(lang, `«${b.name}» до кошика`, `«${b.name}» naar prullenbak`)}
+                    data-cvi-actie='verwijder'
+                  >
+                    <Trash2 aria-hidden='true' />
+                  </button>
                   {!b.folder ? <button type='button' className='cvn-icoonknop cvi-naar-eigen' disabled={Boolean(taakBezig)} data-cvn-ov-taak-nieuw={b.id}
                     onClick={() => void naarEigen(b)} title={tr(lang, 'У мою хмару (фоном)', 'Naar mijn cloud (achtergrond)')}
                     aria-label={tr(lang, `«${b.name}» у мою хмару (фонова задача)`, `«${b.name}» naar mijn cloud (achtergrondtaak)`)}><CloudDownload aria-hidden='true' /></button> : null}
@@ -308,8 +431,51 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
             {token ? <button type='button' className='cvn-knop cvi-meer' disabled={meerLaden} onClick={() => void meer()} data-cvi-actie='meer'>{meerLaden ? <LoaderCircle className='cvi-draai' aria-hidden='true' /> : null}{meerLaden ? tr(lang, 'Завантажуємо ще…', 'Meer laden…') : tr(lang, 'Показати ще', 'Meer tonen')}</button> : null}
           </>
         ) : <section className='cvn-leeg'><Folder aria-hidden='true' /><strong>{zoek ? tr(lang, 'Нічого не знайдено. Можна змінити запит.', 'Niets gevonden. Pas de zoekopdracht aan.') : tr(lang, 'У цій теці зараз немає файлів.', 'Deze map bevat nu geen bestanden.')}</strong></section>}
-        <p className='cvn-hint'>{tr(lang, 'Тут — читання: навігація, пошук і безпечний попередній перегляд. Перейменування, переміщення та кошик Google Drive доступні нижче або на drive.google.com.', 'Hier lezen en veilig voorvertonen; beheeracties voor Google Drive staan hieronder of op drive.google.com.')}</p>
+        <p className='cvn-hint'>{tr(lang, 'Навігація, пошук, безпечний перегляд, завантаження до 5 МБ, перейменування, переміщення та перенесення у власну Хмару.', 'Bladeren, zoeken, veilig voorvertonen, uploaden tot 5 MB, hernoemen, verplaatsen en naar uw eigen Cloud overzetten.')}</p>
       </section>
+      {hernoemDoel ? (
+        <BronLaag lang={lang} titel={tr(lang, 'Перейменувати у Google Drive', 'Hernoemen in Google Drive')} onSluit={() => setHernoemDoel(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); void hernoem(); }} style={{ display: 'grid', gap: 10 }}>
+            <label>{tr(lang, 'Нова назва', 'Nieuwe naam')}
+              <input value={hernoemNaam} onChange={(e) => setHernoemNaam(e.target.value)} maxLength={240} />
+            </label>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type='button' className='cvn-knop' onClick={() => setHernoemDoel(null)}>{tr(lang, 'Скасувати', 'Annuleren')}</button>
+              <button type='submit' className='cvn-knop is-hoofd' disabled={schrijfBezig || !hernoemNaam.trim()}>{tr(lang, 'Зберегти', 'Bewaren')}</button>
+            </div>
+          </form>
+        </BronLaag>
+      ) : null}
+      {verplaatsDoel ? (
+        <BronLaag lang={lang} titel={tr(lang, 'Перемістити у Google Drive', 'Verplaatsen in Google Drive')} onSluit={() => setVerplaatsDoel(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); void verplaats(); }} style={{ display: 'grid', gap: 10 }}>
+            <label>{tr(lang, 'Цільова тека', 'Doelmap')}
+              <select value={verplaatsMapId} onChange={(e) => setVerplaatsMapId(e.target.value)}>
+                <option value='root'>{wortelNaam}</option>
+                {kruimels.filter((k) => k.id !== 'root' && k.id !== verplaatsDoel.id).map((k) => (
+                  <option key={`kr:${k.id}`} value={k.id}>{k.naam}</option>
+                ))}
+                {beschikbareMappen.filter((m) => m.id !== verplaatsDoel.id).map((m) => (
+                  <option key={`mp:${m.id}`} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+            </label>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type='button' className='cvn-knop' onClick={() => setVerplaatsDoel(null)}>{tr(lang, 'Скасувати', 'Annuleren')}</button>
+              <button type='submit' className='cvn-knop is-hoofd' disabled={schrijfBezig}>{tr(lang, 'Перемістити', 'Verplaatsen')}</button>
+            </div>
+          </form>
+        </BronLaag>
+      ) : null}
+      {prullenbakDoel ? (
+        <BronLaag lang={lang} titel={tr(lang, 'До кошика Google Drive', 'Naar prullenbak van Google Drive')} onSluit={() => setPrullenbakDoel(null)}>
+          <p>{tr(lang, `Перемістити «${prullenbakDoel.name}» до кошика Google Drive?`, `«${prullenbakDoel.name}» naar de prullenbak van Google Drive verplaatsen?`)}</p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+            <button type='button' className='cvn-knop' onClick={() => setPrullenbakDoel(null)}>{tr(lang, 'Скасувати', 'Annuleren')}</button>
+            <button type='button' className='cvn-knop is-hoofd' disabled={schrijfBezig} onClick={() => void naarDrivePrullenbak()}>{tr(lang, 'До кошика', 'Naar prullenbak')}</button>
+          </div>
+        </BronLaag>
+      ) : null}
       {voorbeeldLaden ? <BronLaag lang={lang} titel={tr(lang, 'Готуємо безпечний перегляд…', 'Veilige weergave voorbereiden…')} onSluit={() => setVoorbeeldLaden(false)}><p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Завантажуємо вміст…', 'Inhoud laden…')}</p></BronLaag> : null}
       {voorbeeld ? (
         <BronLaag lang={lang} titel={gedeeldeWeergave ? tr(lang, 'Безпечний перегляд', 'Veilige weergave') : voorbeeld.filename} onSluit={() => setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return null; })}>

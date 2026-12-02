@@ -378,6 +378,27 @@ export function cloudInkomendRoutes(
         );
 
         const items = res.rows.map(rijNaarInkomendItem);
+        if (d.inclusiefDoelen === true) {
+          const zRes = await cloudSql<{ id: string; titel: string }>(
+            lade,
+            `SELECT id, titel FROM app.cloud_zaken WHERE user_id = $1 AND ruimte = $2 AND status <> 'gearchiveerd' ORDER BY bijgewerkt_op DESC LIMIT 100`,
+            [lade.userId, lade.ruimte],
+            { lezen: true },
+          );
+          const alleMappen = await db.list<Record<string, any>>('cloud_mappen_v1', { limit: 500 });
+          const mappen = alleMappen.items
+            .filter((m) => hoortBij(m as any, lade))
+            .map((m) => ({ id: String(m.id), naam: str(m.naam || m.name, 200) }))
+            .filter((m) => m.id && m.naam);
+          return json({
+            ok: true,
+            items,
+            inkomend: items,
+            aantal: items.length,
+            zaken: zRes.rows.map((z) => ({ id: String(z.id), titel: str(z.titel, 200) })),
+            mappen,
+          });
+        }
         return json({ ok: true, items, inkomend: items, aantal: items.length });
       }
 
