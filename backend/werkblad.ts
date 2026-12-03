@@ -12,6 +12,7 @@
 //   • de technische samenvatting (POST …/tech) voor de drie technische widgets: alleen met een actief technisch profiel in dit tabblad
 //     (of de eigenaar), gelezen uit bestaande bronnen (admin-diagnostiek.overzicht, uitrol-runs.runsLijst, release-info) — geen nieuwe
 //     metingen, geen paden van de server, geen gegevens van andere mensen.
+import { readFile } from 'node:fs/promises';
 import { cpus, freemem, loadavg, totalmem } from 'node:os';
 import { error, json } from '../server/platform';
 import { getPool } from '../server/platform/pg';
@@ -24,6 +25,7 @@ import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import { TAB_RE, heeftTechMogelijkheid, isEigenaar } from './tech-profiel';
 import { releaseInfo } from './uitgave-info';
 import { EIGEN_ACHTERGROND_MAX, normaliseerWerkblad, type TechSamenvatting, type WerkbladContext, type WerkbladIndeling, type WerkbladRuimte } from '../shared/werkblad-indeling';
+import { cijfersUitMeminfo, veldenVoorTech } from '../shared/geheugen-cijfers';
 
 export type WerkbladRij = { indeling: WerkbladIndeling; achtergrondEigen: string; herkomst: string; versie: number; bijgewerktOp: number };
 export type Herkomst = 'bureau' | 'blokken' | 'standaard' | 'eigen';
@@ -94,13 +96,21 @@ export async function werkbladWissen(lade: Lade): Promise<boolean> {
   return alsGebruiker(lade.userId, async (q) => ((await q(`DELETE FROM app.werkblad_indeling WHERE user_id = $1 AND ruimte = $2`, [lade.userId, lade.ruimte])).rowCount || 0) > 0);
 }
 
+
+/** GEHSTAND-001: oude `geheugenPct` blijft (os.freemem); nieuwe velden uit /proc/meminfo als dat er is. */
+async function serverGeheugenVelden() {
+  let tekst = '';
+  try { tekst = await readFile('/proc/meminfo', 'utf8'); } catch { /* niet-Linux of geen toegang */ }
+  return veldenVoorTech(tekst ? cijfersUitMeminfo(tekst) : null, totalmem(), freemem());
+}
+
 // ---------------------------------------------------------------- technische samenvatting (drie widgets van de technische lade)
 export async function techSamenvatting(): Promise<TechSamenvatting> {
   const t0 = Date.now();
   let db = false;
   try { await getPool('systeem').query('SELECT 1'); db = true; } catch { db = false; }
   const dbMs = Date.now() - t0;
-  const totaal = totalmem(), vrij = freemem();
+  const geheugen = await serverGeheugenVelden();
   const r = releaseInfo();
   let uitrol: TechSamenvatting['uitrol'] = [];
   try {
@@ -127,7 +137,7 @@ export async function techSamenvatting(): Promise<TechSamenvatting> {
   } catch { diagnostiek = null; }
   return {
     nu: Date.now(),
-    server: { node: process.version, uptimeS: Math.round(process.uptime()), load1: Math.round((loadavg()[0] || 0) * 100) / 100, kernen: Math.max(1, cpus().length), geheugenPct: totaal ? Math.round(((totaal - vrij) / totaal) * 100) : 0, geheugenTotaalMb: Math.round(totaal / 1048576), db, dbMs },
+    server: { node: process.version, uptimeS: Math.round(process.uptime()), load1: Math.round((loadavg()[0] || 0) * 100) / 100, kernen: Math.max(1, cpus().length), db, dbMs, ...geheugen },
     release: { versie: r.versie, commit: r.commit ? r.commit.slice(0, 12) : null, commitStatus: r.commitStatus, samenvatting: r.samenvatting ? r.samenvatting.slice(0, 400) : null },
     uitrol, diagnostiek,
   };
