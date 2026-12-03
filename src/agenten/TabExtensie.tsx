@@ -14,6 +14,7 @@ import { combineer, useExtensieLiveToestand, type LokaalDiagnostiek } from '../e
 import { DIAG_PAKKET } from '../../shared/extensie-ontgrendeling';
 import AgentKleuren from './AgentKleuren';
 import LokaleAiPaneel from '../extensie/LokaleAiPaneel';
+import AiSitesLevels from '../extensie/AiSitesLevels';
 import '../extensie/BrowserEnAgenten.css';
 import './agenten-tabs-2.css';
 
@@ -92,6 +93,7 @@ export default function TabExtensie({ tr, agents, techAgents, naActie, versie, k
       <AgentKleuren tr={tr} blok />
 
       {/* EXT090-001: ingebouwde AI van Chrome (extensie 0.9.0) — wat Chrome hier aanbiedt en wat de extensie mag; tekst blijft lokaal. */}
+      <AiSitesLevels tr={tr} />
       <LokaleAiPaneel tr={tr} keuze={live.extensie?.lokaleAi ?? null} extVersie={live.extensie?.versie ?? ''} extId={live.extensie?.extensieId ?? ''} />
 
       {techProfiel ? (
