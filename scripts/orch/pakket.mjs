@@ -419,6 +419,70 @@ export function controleerTarGzVooraf(tarPad, { maxBytes = MAX_UITGEPAKT_BYTES }
   return uitgepaktTeGroot('tar_gz', tarPad, maxBytes);
 }
 
+
+/** REGELS-RELEASES-001: попередження, якщо для версії немає оприлюдненого випуску в GitHub Releases.
+ *  Waarschuwing als er voor de versie geen gepubliceerde GitHub Release is.
+ *  Перевірка пропускається без `gh`, при збої мережі чи входу, або якщо ORCH_SLA_GITHUB_RELEASE_OVER=1
+ *  (щоб модульні випробування не залежали від мережі).
+ */
+export function controleerGithubReleaseAanwezig(versie, { repo = 'Tarasevych/hub', sha256Hex = '', bronCommit = '' } = {}) {
+  const z = [];
+  if (process.env.ORCH_SLA_GITHUB_RELEASE_OVER === '1') return z;
+  if (!VERSIE.test(String(versie || ''))) return z;
+  const gh = spawnSync('gh', ['release', 'view', String(versie), '-R', repo, '--json', 'tagName,assets,targetCommitish'], {
+    encoding: 'utf8',
+    timeout: 8000,
+  });
+  if (gh.error && (gh.error.code === 'ENOENT' || gh.error.code === 'ETIMEDOUT')) return z;
+  if (gh.status !== 0) {
+    const err = `${gh.stderr || gh.error?.message || ''}`.trim();
+    if (/release not found|HTTP 404|Not Found|could not find/i.test(err)) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_ONTBREEKT',
+        `для версії ${versie} немає оприлюдненого випуску в GitHub Releases (${repo}). Після перевірки архіву виконайте: gh release create ${versie} -R ${repo} --target <повний 40-значний BRON-COMMIT> --title "<TASK-ID> · <назва> · ${versie}" --notes-file <нотатки> із ресурсами .tar.gz, .sha256 і -overdracht.zip. Публікація не є розгортанням.`,
+        `voor versie ${versie} ontbreekt een gepubliceerde GitHub Release (${repo}). Na controle van het archief: gh release create ${versie} -R ${repo} --target <volledige 40-tekens-BRON-COMMIT> --title "<TASK-ID> · <naam> · ${versie}" --notes-file <notities> met .tar.gz, .sha256 en -overdracht.zip. Publicatie is geen installatie.`,
+      ));
+    }
+    return z;
+  }
+  let data;
+  try { data = JSON.parse(gh.stdout || '{}'); } catch { return z; }
+  const assets = Array.isArray(data.assets) ? data.assets : [];
+  const names = assets.map((a) => String(a?.name || ''));
+  const tarNaam = `mijn-ruimte-${versie}.tar.gz`;
+  if (!names.includes(tarNaam)) {
+    z.push(waarsch(
+      'GITHUB_RELEASE_ASSET_ONTBREEKT',
+      `у випуску ${versie} на GitHub немає ресурсу ${tarNaam}. Додайте .tar.gz, .sha256 і -overdracht.zip.`,
+      `in GitHub-uitgave ${versie} ontbreekt het bestand ${tarNaam}. Voeg .tar.gz, .sha256 en -overdracht.zip toe.`,
+    ));
+    return z;
+  }
+  if (sha256Hex && /^[0-9a-f]{64}$/i.test(sha256Hex)) {
+    const asset = assets.find((a) => String(a?.name || '') === tarNaam);
+    const digest = String(asset?.digest || '').toLowerCase();
+    const m = /^sha256:([0-9a-f]{64})$/.exec(digest);
+    if (m && m[1] !== sha256Hex.toLowerCase()) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_SHA_VERSCHILT',
+        `digest ресурсу ${tarNaam} на GitHub (${m[1]}) не збігається з локальним SHA-256 (${sha256Hex.toLowerCase()}). Випуск не готовий, доки ресурс не виправлено.`,
+        `digest van ${tarNaam} op GitHub (${m[1]}) wijkt af van de lokale SHA-256 (${sha256Hex.toLowerCase()}). De uitgave is niet gereed tot het bestand is hersteld.`,
+      ));
+    }
+  }
+  if (bronCommit && SHA40.test(bronCommit)) {
+    const doel = String(data.targetCommitish || '');
+    if (SHA40.test(doel) && doel !== bronCommit) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_TARGET_VERSCHILT',
+        `ціль випуску ${versie} (${doel}) не збігається з BRON-COMMIT (${bronCommit}).`,
+        `doel van uitgave ${versie} (${doel}) wijkt af van BRON-COMMIT (${bronCommit}).`,
+      ));
+    }
+  }
+  return z;
+}
+
 /** Розпаковує пакет передачі й повертає {map, tarPad, overdracht, zaken}. Цілісність: .sha256 має збігатися з архівом. */
 export function leesOverdrachtZip(zipPad, werk, { maxBytes = MAX_UITGEPAKT_BYTES } = {}) {
   const z = []; const map = join(werk, 'overdracht'); mkdirSync(map, { recursive: true });
@@ -471,6 +535,8 @@ export function controleerOverdrachtPakket(zipPad, { beleid, lock, geinstalleerd
     if (lijst.some((p) => /\/(node_modules|dist|\.git)\//.test(p))) z.push(fout('INHOUD_ONVEILIG', 'архів містить node_modules/dist/.git', 'archief bevat node_modules/dist/.git'));
     const sig = readdirSync(g.map).find((n) => n.endsWith('.sig'));
     z.push(waarsch(sig ? 'HANDTEKENING_AANWEZIG' : 'GEEN_HANDTEKENING', sig ? 'є підпис .sig власника — перевіряє root (ssh-keygen -Y verify)' : 'без підпису — установка лише після підтвердження власника (passkey) або вручну', sig ? '.sig aanwezig — root controleert' : 'geen handtekening — installatie alleen na bevestiging van de eigenaar of handmatig'));
+    const lokaleSha = sha256(g.tarPad);
+    z.push(...controleerGithubReleaseAanwezig(g.versie, { sha256Hex: lokaleSha, bronCommit: bc }));
     return { zaken: z, geslaagd: !z.some((x) => x.ernst === 'fout'), versie: g.versie, overdracht: od, basis };
   } finally { rmSync(werk, { recursive: true, force: true }); }
 }

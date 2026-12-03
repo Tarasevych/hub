@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "regelsVersie": "1.8.0",
-  "bijgewerkt": "2026-11-22",
+  "regelsVersie": "1.9.0",
+  "bijgewerkt": "2026-12-03",
   "regelBestanden": [
     "AGENTS.md",
     "orchestratie/beleid.json",
@@ -96,7 +96,7 @@
       "GEEN_BASIS для версій ≥ basisVerplichtVanaf",
       "GitHub-ontwikkelarchief op vaste commit/tak en exact Release .tar.gz digest verplicht (vanaf 20261103-211555)"
     ],
-    "toelichting": "node scripts/orch.mjs pakket --taak <ID> --auteur \"…\" [--manifest …] [--testresultaten …] [--sig …] збирає tar.gz через deploy/uitrol/maak-voorstelpakket.sh (нічого не дублюється) і пакет передачі. UITROL-BASIS = ВСТАНОВЛЕНА база (orchestratie/geinstalleerd.json, інакше basis); basisCommit в ORCH-OVERDRACHT = база ГІЛКИ задачі (від неї inleveren відтворює зміни). Перевірка без встановлення: pakket-controleer --bron <zip>. Підписує лише власник на своєму ПК (kritiek.privesleutelsNaarAgenten = false).",
+    "toelichting": "node scripts/orch.mjs pakket --taak <ID> --auteur \"…\" [--manifest …] [--testresultaten …] [--sig …] збирає tar.gz через deploy/uitrol/maak-voorstelpakket.sh (нічого не дублюється) і пакет передачі. UITROL-BASIS = ВСТАНОВЛЕНА база (orchestratie/geinstalleerd.json, інакше basis); basisCommit в ORCH-OVERDRACHT = база ГІЛКИ задачі (від неї inleveren відтворює зміни). Перевірка без встановлення: pakket-controleer --bron <zip>. Підписує лише власник на своєму ПК (kritiek.privesleutelsNaarAgenten = false). Після pakket-controleer агент обов'язково оприлюднює випуск у GitHub Releases (REGELS-RELEASES-001): gh release create <versie> -R Tarasevych/hub --target <40-значний BRON-COMMIT> із .tar.gz, .sha256 і -overdracht.zip; публікація не є розгортанням.",
     "ontwikkelArchief": {
       "bestand": "ONTWIKKELARCHIEF.json",
       "verplichtVanaf": "20261103-211555",
