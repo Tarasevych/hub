@@ -116,6 +116,16 @@ export const ANTIGRAVITY_TERUGKEER: readonly string[] = Object.freeze([
   'https://antigravity.google/oauth-callback',
   'https://antigravity.google.com/oauth/callback',
 ]);
+/**
+ * KOPPELAAR-CURSOR-001 (03.12.2026): de TWEE vaste terugkeeradressen van Cursor (bron: https://cursor.com/docs/context/mcp, «Static
+ * redirect URL»): web en cloudagenten, en de desktopapp. Alleen met de vlag koppelaar-cursor-v1 aan en alleen voor de agent cursor
+ * gelden UITSLUITEND deze twee, als gelijke tekenreeks (redirectPastBijAgent in shared/connector-v2/agenten.ts). Zonder vlag blijft
+ * de oude, ruimere regel (WEB_HOSTS cursor.com, loopback, schema cursor://) zoals in de vorige uitgave.
+ */
+export const CURSOR_TERUGKEER: readonly string[] = Object.freeze([
+  'https://www.cursor.com/agents/mcp/oauth/callback',
+  'http://localhost:8787/callback',
+]);
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const parse = (v: string): URL | null => { try { return new URL(v); } catch { return null; } };
 

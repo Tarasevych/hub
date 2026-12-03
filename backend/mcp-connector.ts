@@ -10,7 +10,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { grantOpenen, grantRoteren, grantSluiten, grantVerzegelen } from './sleutelkluis';
 import { getPool } from '../server/platform/pg';
 import { sessieGeverifieerd, zetGebruiker } from '../server/platform/context';
-import { antigravityTerugkeerAan } from './koppelaar-vlag';
+import { antigravityTerugkeerAan, cursorKoppelaarAan } from './koppelaar-vlag';
 import { ANTIGRAVITY_TERUGKEER, bootsKlantNa, gereserveerdeKlantNaam, isDuurId, klantVan, redirectPast, redirectSoort, SITE_TERUG_PAD, type DuurId, type KlantId } from '../shared/ai-verbinding';
 import { connectGeweigerd, toolGeweigerd, verbindingGeweigerd, type WeigerCode } from '../shared/ai-agent-bord';
 import { leesGebruikerCaps, leesStaat } from './ai-site-schakelaars';
@@ -300,7 +300,9 @@ export async function authorize(query: Record<string, string>, ip = ''): Promise
   // niet op /grok aanmelden (het eigen terugkeeradres van de site en de extra adressen van de eigenaar mogen altijd).
   const agent: AgentSlug | null = slugUitResource(query.resource);
   if (query.resource && !agent && query.resource.replace(/\/+$/, '') !== RESOURCE) return fail('invalid_target', 'Onbekende resource');
-  if (agent && !redirectPastBijAgent(agent, redirectUri, [`${BASE}${SITE_TERUG_PAD}`, ...extraRedirects()])) {
+  // KOPPELAAR-CURSOR-001: met de vlag koppelaar-cursor-v1 aan gelden voor /cursor alleen de twee gedocumenteerde adressen (exact).
+  const cursorStrikt = agent === 'cursor' && (await cursorKoppelaarAan());
+  if (agent && !redirectPastBijAgent(agent, redirectUri, [`${BASE}${SITE_TERUG_PAD}`, ...extraRedirects()], { cursorStrikt })) {
     return fail('invalid_target', `Dit adres is alleen voor ${V2_AGENTEN.find((a) => a.slug === agent)?.naam ?? agent}; gebruik het connectoradres van uw eigen AI`);
   }
 
@@ -522,6 +524,9 @@ export async function authenticate(authorization: string | undefined): Promise<W
   return { userId: row.user_id, tokenId: row.id, clientName: row.client_name, ruimte: ruimteOf(row.ruimte), limietSleutel: row.id, agent: (row.agent ?? null) as AgentSlug | null };
 }
 
+/** Agenten waaraan een handmatige tvh_-sleutel gebonden kan zijn (kolom app.mcp_console_tokens.agent; migraties 0354 en 0355). */
+export type GebondenAgent = 'zcode' | 'cursor';
+
 /**
  * Agenttoken tvh_… (app.mcp_console_tokens, alleen hash): niet ingetrokken, niet verlopen; noteert het gebruik.
  * KOPPELAARS-001 (03.12.2026): `agent` = aan welke agent de sleutel gebonden moet zijn. Standaard (null) alleen ONGEBONDEN
@@ -529,7 +534,7 @@ export async function authenticate(authorization: string | undefined): Promise<W
  * de console. Met agent = 'zcode' alleen sleutels die precies aan ZCode gebonden zijn. to_jsonb(t) leest de kolom zonder fout
  * zolang 0354 nog niet gedraaid is (dan is elke sleutel ongebonden en vindt agent = 'zcode' niets).
  */
-export async function agentToken(token: string, agent: 'zcode' | null = null): Promise<{ id: string; user_id: string; name: string; role: string; ruimte: string } | null> {
+export async function agentToken(token: string, agent: GebondenAgent | null = null): Promise<{ id: string; user_id: string; name: string; role: string; ruimte: string } | null> {
   if (!/^tvh_[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const { rows } = await getPool('systeem').query(
     `UPDATE app.mcp_console_tokens t SET calls = calls + 1, last_seen_at = now()
@@ -543,10 +548,10 @@ export async function agentToken(token: string, agent: 'zcode' | null = null): P
 }
 
 /**
- * KOPPELAARS-001: handmatige sleutel tvh_ die aan precies deze agent gebonden is (alleen 'zcode'). Altijd de privéruimte,
+ * KOPPELAARS-001: handmatige sleutel tvh_ die aan precies deze agent gebonden is ('zcode'; sinds KOPPELAAR-CURSOR-001 ook 'cursor'). Altijd de privéruimte,
  * ongeacht wat de rij zegt: een gebonden sleutel krijgt nooit de technische ruimte.
  */
-export async function authenticateGebondenSleutel(authorization: string | undefined, agent: 'zcode'): Promise<Wie & { limietSleutel: string; agentTokenId: string } | null> {
+export async function authenticateGebondenSleutel(authorization: string | undefined, agent: GebondenAgent): Promise<Wie & { limietSleutel: string; agentTokenId: string } | null> {
   const m = /^Bearer\s+(tvh_[A-Za-z0-9_-]{20,64})$/i.exec(String(authorization || '').trim());
   if (!m) return null;
   const tok = await agentToken(m[1], agent);

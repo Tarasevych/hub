@@ -514,6 +514,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть, коли підключаєте Antigravity через вхід OAuth у браузері.', 'Zet aan wanneer u Antigravity via OAuth in de browser koppelt.'],
     gevolg: ['Вимкнення знову відкидає ці адреси; підключення через loopback і mcp_config.json лишаються.', 'Uitzetten weigert deze adressen weer; koppelen via loopback en mcp_config.json blijft werken.'],
   },
+  'koppelaar-cursor-v1': {
+    naam: ['Cursor: плагін, суворий вхід і ключ для /cursor', 'Cursor: plug-in, strikte aanmelding en sleutel voor /cursor'],
+    wat: ['Показує на сторінці Cursor кнопки плагіна (кабінет Cursor → Plugins & MCPs) і ключа tvh_, а на картці в Агенти → Конектори — рядок «Плагін Cursor». Для Cursor діють лише дві документовані адреси повернення входу. Ключ tvh_ для Cursor діє лише на /cursor: лише читання, лише приватний простір.', 'Toont op de pagina van Cursor knoppen voor de plug-in (dashboard van Cursor → Plugins & MCPs) en voor een tvh_-sleutel, en op de kaart in Agenten → Connectors de regel «Plug-in Cursor». Voor Cursor gelden alleen de twee gedocumenteerde terugkeeradressen. De tvh_-sleutel voor Cursor werkt alleen op /cursor: alleen lezen, alleen privéruimte.'],
+    wanneer: ['Увімкніть, коли додаєте плагін Mijn Ruimte в Cursor або підключаєте хмарні агенти Cursor ключем.', 'Zet aan wanneer u de plug-in Mijn Ruimte aan Cursor toevoegt of cloudagenten van Cursor met een sleutel koppelt.'],
+    gevolg: ['Вимкнення повертає попередню поведінку: вхід Cursor як раніше, ключі для Cursor перестають діяти, кнопок плагіна не видно. Інші агенти не змінюються.', 'Uitzetten brengt het oude gedrag terug: aanmelden van Cursor zoals vroeger, sleutels voor Cursor werken niet meer, geen plug-inknoppen. Andere agenten blijven gelijk.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {
