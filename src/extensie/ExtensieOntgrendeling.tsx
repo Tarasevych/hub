@@ -246,7 +246,11 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
   );
   const rest = o ? Math.max(0, o.eind - nuServer) : 0;
   const stapTekst = bezig === 'uitdaging' ? tr('Готую запит…', 'Verzoek voorbereiden…') : bezig === 'passkey' ? tr('Підтвердьте passkey на пристрої…', 'Bevestig de passkey op uw apparaat…') : bezig === 'bevestigen' ? tr('Перевіряю…', 'Controleren…') : '';
-  const knopUit = !!bezig || !!blok || !gekozen || !domeinen.length || !live.agentId;
+  const huidigeMin = o?.minuten ?? 0;
+  const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
+  const gekozenDomeinenStr = domeinen.slice().sort().join(',');
+  const nietsGewijzigd = gekozen === huidigeMin && gekozenDomeinenStr === huidigeDomeinen && lokaal === !!o?.lokaal;
+  const knopUit = !!bezig || !!blok || !gekozen || !domeinen.length || !live.agentId || nietsGewijzigd;
 
   return (
     <section ref={rootRef} className='eo' id={agentId ? `extensie-ontgrendeling-${agentId}` : 'extensie-ontgrendeling'} data-eo-staat={staat} data-eo-bron={live.bron} aria-labelledby={kopId}>
