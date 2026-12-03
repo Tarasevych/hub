@@ -77,9 +77,10 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
    (`git merge-tree`), тести, запис у `orchestratie/inleveringen/`, черга. Передача, що змінює файли стану (`orchestratie/taken`, `inleveringen`,
    `wachtrij.json`, `regels.lock.json`, `geinstalleerd.json`), відхиляється — їх пише лише `orch` або власник. Єдиний виняток — власний
    `orchestratie/taken/<ID>.json` (декларація агента з `taak-start`); при злитті лишається версія `integratie` (`.gitattributes` → `merge=orch-staat`).
-4. Звіт українською: 1-м рядком — пряме посилання на `mijn-ruimte-<versie>.tar.gz` (окремо від `-overdracht.zip`); далі — що готово, що перевірено (фактично, не за метаданими), де результат, що наступне, що свідомо не зроблено.
+4. Звіт українською: 1-м рядком — посилання на оприлюднений випуск у GitHub Releases (після обов'язкової публікації, §5, REGELS-RELEASES-001) і пряме посилання на ресурс `mijn-ruimte-<versie>.tar.gz` (окремо від `-overdracht.zip`); далі — що готово, що перевірено (фактично, не за метаданими), де результат, що наступне, що свідомо не зроблено.
 5. Статус задачі: `in_progress` → `ter_integratie` (передано) → `integrated` (злито в `integratie`) → `released` (пакет зібрано) → `installed`
    (встановлено встановлювачем на сервері). Статус змінює лише той крок, що його здійснив; агент не ставить `installed` сам.
+6. Випускний архів без оприлюдненого випуску в GitHub Releases не вважається готовим до звіту власнику (§5, REGELS-RELEASES-001).
 
 ## 5. Інтеграція та випуск · Integratie en release
 
@@ -91,6 +92,8 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
 - Критичні політики (`kritiek`) чинні лише з підтвердженням власника в `orchestratie/regels.lock.json → eigenaar`: підпис SSH (`orch bevestig`)
   або passkey на сайті (`eigenaar.soort = passkey`, запис у root-журналі); до того — «пропозиція».
 - **TRACE-001 (з 20261103-211555):** обов'язковий `ONTWIKKELARCHIEF.json` і підтверджена точна GitHub Release-asset SHA-256. Журнал зафіксовано, сервер і root відхиляють відсутнє, неправильне чи недоступне. Детальні умови нижче, B-007, deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md §7.
+- **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001):** після перевірки архіву агент сам оприлюднює випуск у `Tarasevych/hub` (`gh release create` із `.tar.gz`, `.sha256` і `-overdracht.zip`), звіряє digest і лише тоді звітує з посиланням. Публікація не є розгортанням. Повні умови нижче.
+- **Жива основа:** перед складанням і публікацією прочитай `/api/version` і звіри з `UITROL-BASIS`. Розбіжність — перенести й скласти знову. `geinstalleerd.json` пише встановлювач/власник. Перелік передконтролю — нижче.
 <!-- compact:einde -->
 ### Повні умови випуску, журналу й перевірок (§5)
 
@@ -100,6 +103,49 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
   ті самі функції, що й CLI (`inleveren`, `beoordeelVoorstel`, `vergrendel`) — окремої логіки немає (`beleid.json → site`).
 - **TRACE-001 (з випуску 20261103-211555):** кожен пакет містить `ONTWIKKELARCHIEF.json` із посиланням на `orchestratie/ontwikkelarchieven/<TASK-ID>.json` у тій самій фіксації змін на GitHub і посиланням на випуск `.tar.gz`. Журнал зберігає доступні тексти запитів, покрокові дії та спроби, фіксації змін, результати тестів, вкладення з посиланнями й хешами, тимчасові артефакти (або факт їх відсутності), обґрунтування рішень, компроміси й невиконане; не містить приватних ключів, маркерів доступу, вмісту пошти чи прихованих внутрішніх міркувань моделі. Дані з обмеженим доступом — лише опис і хеш без вмісту. Після складання файл випуску `mijn-ruimte-<versie>.tar.gz` публікують у GitHub Release з тегом версії. Серверна передперевірка і root-встановлювач окремо перевіряють незмінну фіксацію змін, її походження з вказаної гілки, SHA-256 журналу і точний SHA-256 архіву на GitHub; відсутність, помилка посилання, невідповідність чи недоступність GitHub **обов'язково блокують встановлення**. Жодних винятків «продовжити без перевірки» немає. Старіші пакети не змінюються. Потребує затвердження правил власником Ключ доступу/SSH і злиття у захищену інтеграцію.
   TRACE-001: elk nieuw pakket heeft een commitgebonden dossier én een werkelijk geüploade Release-asset met identieke SHA-256. De site en root weigeren bij ontbrekende, ongeldige of onbereikbare GitHub-herkomst. Geen geheime gegevens of verborgen modelredenering.
+
+- **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001, з 03.12.2026):** після успішної перевірки випускного архіву (`pakket-controleer` або повне складання `NODE_ENV=production npm run build` із розпакованого архіву, включно з `plaatsing-controle`) агент **сам** оприлюднює випуск у сховищі `Tarasevych/hub` і лише після цього звітує власнику. Окремого прохання власника на публікацію не потрібно.
+
+  Команда (зразок):
+
+  `gh release create <версія> -R Tarasevych/hub --target <повний 40-значний BRON-COMMIT> --title "<TASK-ID> · <назва> · <версія>" --notes-file <нотатки>`
+
+  Обов'язкові ресурси випуску: `mijn-ruimte-<версія>.tar.gz`, `mijn-ruimte-<версія>.tar.gz.sha256`, `mijn-ruimte-<версія>-<agent>-overdracht.zip`. Після публікації агент звіряє digest ресурсу `.tar.gz` на GitHub із локальним SHA-256 (байт у байт). Розбіжність — вада: випуск не готовий, звіт власнику не надсилається, доки ресурс не виправлено.
+
+  Публікація в GitHub Releases **не є розгортанням**. Встановлення виконує лише власник на сторінці «Оновлення» (Адміністрування, активний технічний профіль) своїм ключем доступу. Агент ніколи не розгортає і не змінює системи `*.tarasevych.com`.
+
+  Найновіший за номером версії РРРРММДД-ГГХХСС оприлюднений випуск є основою для наступних пакетів (незалежно від мітки Latest на GitHub).
+
+  Сторінка «Оновлення», блок «Завантаження з GitHub Releases» (`src/uitrol/Upload.tsx`, сервер `backend/uitrol-github-ontvangen.ts`): функція `vindNieuwsteGithubRelease` запитує перелік `/releases?per_page=30` і `/releases/latest` паралельно; відкидає чернетки та випуски без `.tar.gz`; сортує за номером версії РРРРММДД-ГГХХСС за спаданням (за рівності — прямий випуск перед копією `uitrol-*` тієї самої версії, далі — за часом оприлюднення), щоб застаріла мітка Latest або старі теги `uitrol-*` не пропонували стару версію; показує власнику «Встановлено:» (поточна версія на сервері) і «На GitHub:» (найновіший або обраний випуск); виділяє ролі «останній», «проміжний», «встановлений», «старіший»; захищає від повторного завантаження вже наявного пакета; після завантаження запускає ту саму передперевірку, і пропозиція чекає схвалення ключем доступу. `pakket-controleer` і `versheid --fase overdracht` попереджають кодом `GITHUB_RELEASE_ONTBREEKT`, якщо для версії ще немає випуску.
+  REGELS-RELEASES-001: na controle van het archief publiceert de agent zelf de uitgave in GitHub Releases (`gh release create` met `.tar.gz`, `.sha256` en `-overdracht.zip`), vergelijkt de digest en brengt pas daarna verslag uit met de link. Publicatie is geen installatie: alleen de eigenaar installeert via de pagina «Updates» met zijn passkey. De nieuwste uitgave volgens nummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten; de pagina «Updates» haalt die zelf op (blok «Ophalen uit GitHub Releases»).
+
+- **Жива основа пакета (REGELS-RELEASES-001 / B-029, з 03.12.2026):** `orch pakket` і `deploy/uitrol/maak-voorstelpakket.sh` беруть `UITROL-BASIS` з `orchestratie/geinstalleerd.json` (інакше з `beleid.json → basis`). Цей файл часто відстає від дійсності, якщо його не оновили після встановлення. Тому перед складанням і знову перед публікацією в GitHub Releases агент **обов'язково** читає живий `https://hub.tarasevych.com/api/version` (поля `versie` і `commit`) і звіряє їх із основою пакета. Команда: `node scripts/orch.mjs levende-basis`. `orch pakket` сам зупиняє складання при розбіжності кодом `LEVENDE_BASIS_VERSCHILT` (або `LEVENDE_VERSIE_ONBEREIKBAAR`, якщо адресу не прочитано). Якщо живий сайт новіший за заявлену основу — не складати й не оприлюднювати: перенести зміни на фактично встановлену версію й скласти знову, інакше передконтроль сайту відхилить пакет кодом `BASIS_VEROUDERD` або `BASIS_COMMIT_VERSCHILT`.
+
+  **Хто оновлює `orchestratie/geinstalleerd.json`:** після кожного успішного встановлення (або повернення) це робить **встановлювач** (`deploy/installeer-app.sh`) або **власник**, записуючи `versie`, `bronCommit` (40 hex) і `bron` (`installer` або `eigenaar`), і фіксує зміну командою `node scripts/orch.mjs staat-commit`. Агент цей файл не пише: передача, що змінює файли стану, відхиляється. Агент не підміняє файл «на око» — він звіряється з живим `/api/version` і, за потреби, просить власника оновити запис факту установки.
+
+- **Перелік перед здачею пакета (передконтроль сайту, `backend/uitrol-voorcontrole.ts`, і обов'язкові кроки агента).** Кожен пункт має бути «так»; інакше архів не оприлюднювати й не звітувати власнику. У звіті познач пункти як виконані.
+
+  1. Живий `/api/version` (`https://hub.tarasevych.com/api/version`) прочитано; `versie` й 40-значна фіксація змін збігаються з `UITROL-BASIS`.
+  2. Запис `orchestratie/geinstalleerd.json` збігається з живим сайтом (якщо ні — див. вище: оновлює встановлювач/власник, агент переносить зміни).
+  3. Структура архіву: одна верхня тека, звичайні файли й теки, без посилань, пристроїв і шляхів за межі, прийнятний розмір (`structuur`).
+  4. `UITROL-VERSIE` має вигляд РРРРММДД-ГГХХСС, збігається із заявленою і **новіша** за встановлену (`versie`).
+  5. `UITROL-BASIS` повний; немає `BASIS_VEROUDERD` і `BASIS_COMMIT_VERSCHILT` (`basis`).
+  6. Метадані повні: `AUTEUR`, `AGENT`, `SAMENVATTING` (не менше 20 символів) (`metadata`).
+  7. `UITROL-MANIFEST.json` дійсний: опис українською й нідерландською, перелік учасників (`manifest`; коди `GEEN_MANIFEST`, `MANIFEST_ONGELDIG`).
+  8. `BRON-COMMIT` — повний 40-значний SHA (або явно `zonder-git:<причина>`) (`commit`; `GEEN_BRON_COMMIT` блокує).
+  9. TRACE-001: у пакеті є `ONTWIKKELARCHIEF.json` на тій самій фіксації змін; GitHub підтвердив журнал, гілку й **точний** SHA-256 архіву `.tar.gz` (`ontwikkelarchief`; коди `GEEN_ONTWIKKELARCHIEF`, `ONTWIKKELARCHIEF_ONGELDIG`, `ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT`, `ONTWIKKELARCHIEF_ONBEREIKBAAR` блокують встановлення).
+  10. Синтаксис усіх `deploy/*.sh` перевірено (`bash -n`); є `deploy/installeer-app.sh` (`scripts`).
+  11. Файли складання на місці: `package.json` зі скриптом `build`, `package-lock.json`, входи застосунку (`bouwen`).
+  12. Міграції: правильні назви, без подвійних номерів; нові міграції пройшли пробу на копії схеми, SHA-256 SQL у архіві збігається з пробою (`migraties`, `migratie-proef`).
+  13. У пакеті немає секретів (приватні ключі, маркери доступу, файли `.env`) (`geheimen`).
+  14. Немає червоних прапорців ризику (файли root, залежності npm, процеси GitHub, права в базі) порівняно зі встановленою версією — або є пояснення, яке власник бачить перед схваленням (`risico`).
+  15. Результати випробувань записано в `TESTRESULTATEN` (`tests`).
+  16. Випуск оприлюднено в GitHub Releases із трьома ресурсами; digest `.tar.gz` збігається з локальним SHA-256 (REGELS-RELEASES-001).
+  17. Безпосередньо перед публікацією живий `/api/version` прочитано знову: основа досі збігається.
+
+  Помилка (`fout`) на кроках передконтролю блокує схвалення ключем доступу; попередження — ні. Кореневий встановлювач повторно перевіряє основу, журнал розробки й SHA-256 архіву на GitHub.
+
+  REGELS-RELEASES-001 / B-029: vóór het bouwen en opnieuw vóór publicatie leest de agent `https://hub.tarasevych.com/api/version` en toetst of `UITROL-BASIS` gelijk is aan de echt geïnstalleerde versie en commit. Bij afwijking: wijzigingen overzetten en opnieuw bouwen. `geinstalleerd.json` wordt na installatie bijgewerkt door de installer of de eigenaar, niet door de agent. `orch pakket` stopt bij `LEVENDE_BASIS_VERSCHILT`. Checklist vóór inlevering: zie de punten hierboven.
 - Випуск збирає лише `node scripts/orch.mjs pakket --taak <ID> --auteur "…" [--manifest …] [--testresultaten …] [--sig …]`: сумісний
   `mijn-ruimte-<versie>.tar.gz` (через `deploy/uitrol/maak-voorstelpakket.sh`, з файлом `UITROL-BASIS` = встановлена версія + commit + відбиток
   правил) і пакет передачі `mijn-ruimte-<versie>-<agent>-overdracht.zip` (архів, `.sha256`, `ORCH-OVERDRACHT.json`, `UITROL-MANIFEST.json`,
@@ -177,7 +223,7 @@ node scripts/orch.mjs status                         # in_progress / integrated 
 node scripts/orch.mjs staat-commit                   # зафіксувати лише файли стану координації
 node scripts/orch.mjs pakket --taak ORCH-001 --auteur "Імʼя" [--manifest m.json] [--testresultaten t.json] [--sig p.sig] [--uit uitvoer]
                                                      # tar.gz (UITROL-BASIS) + <versie>-<agent>-overdracht.zip; задача → released
-node scripts/orch.mjs pakket-controleer --bron uitvoer/mijn-ruimte-<versie>-<agent>-overdracht.zip   # перевірка без встановлення
+node scripts/orch.mjs pakket-controleer --bron uitvoer/mijn-ruimte-<versie>-<agent>-overdracht.zip   # перевірка без встановлення; після успіху — обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001)
 node scripts/orch.mjs onderteken-bericht             # рядок, який власник підписує (ssh-keygen -Y sign -n mijn-ruimte-regels)
 node scripts/orch.mjs bevestig <bericht.sig>         # записати підпис власника в lock (альтернатива — passkey на сайті, §5)
 node scripts/orch.mjs begin --agent claude [--taak X] [--onderwerp meldingen]   # BIJDRAGE-001: старт сеансу — правила, навички, досьє, хто працював і хто паралельно
