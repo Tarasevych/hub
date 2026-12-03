@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "GEHEUGEN-001/20261203-122215-grok",
+  "taakId": "GEHEUGEN-001",
+  "tijd": "2026-12-03T12:22:15.856Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "Grok Bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Почато задачу GEHEUGEN-001: справжній показник пам’яті на картці «Сервер» (MemAvailable, окремо кеш і запас на диску, підказка «?») за типово вимкненим прапорцем tech-server-geheugen-v1."
+  },
+  "waarom": {
+    "uk": "Власник підтвердив, що показник 91 % уводить в оману, бо враховує кеш, і попросив показувати справжню зайнятість."
+  },
+  "tak": "feature/geheugen-weergave-20261203-131400",
+  "pr": null
+}

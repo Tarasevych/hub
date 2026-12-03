@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "GEHEUGEN-001",
+  "agent": "grok",
+  "tak": "feature/geheugen-weergave-20261203-131400",
+  "basisCommit": "100eaa8afadba11dd189775affa05ce216c39b2a",
+  "basisVersie": "20261203-120528",
+  "regelsVersie": "1.9.1",
+  "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464",
+  "staat": "in_progress",
+  "gestart": "2026-12-03T12:16:34.048Z",
+  "bijgewerkt": "2026-12-03T12:16:34.048Z",
+  "omschrijving": "Справжній показник пам’яті на картці «Сервер»: зайнятість як загальна мінус MemAvailable, окремо кеш і запас на диску, підказка «?» на блоці. Прапорець tech-server-geheugen-v1 типово вимкнений.",
+  "kanaal": "zip",
+  "overdrachten": []
+}

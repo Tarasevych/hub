@@ -520,6 +520,13 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть, коли додаєте плагін Mijn Ruimte в Cursor або підключаєте хмарні агенти Cursor ключем.', 'Zet aan wanneer u de plug-in Mijn Ruimte aan Cursor toevoegt of cloudagenten van Cursor met een sleutel koppelt.'],
     gevolg: ['Вимкнення повертає попередню поведінку: вхід Cursor як раніше, ключі для Cursor перестають діяти, кнопок плагіна не видно. Інші агенти не змінюються.', 'Uitzetten brengt het oude gedrag terug: aanmelden van Cursor zoals vroeger, sleutels voor Cursor werken niet meer, geen plug-inknoppen. Andere agenten blijven gelijk.'],
   },
+  // GEHEUGEN-001 (03.12.2026): echte geheugenweergave op de technische kaart «Сервер» (migratie 0356).
+  'tech-server-geheugen-v1': {
+    naam: ['Справжній показник пам’яті на картці «Сервер»', 'Echte geheugenweergave op de kaart «Server»'],
+    wat: ['Показує, скільки пам’яті справді займають програми (від загальної мінус доступна), і окремо кеш та запас на диску. Кеш система звільняє сама, щойно пам’ять знадобиться.', 'Toont hoeveel geheugen programma’s echt gebruiken (totaal min beschikbaar) en apart de cache en het wisselgeheugen. Het systeem geeft cache vrij zodra er geheugen nodig is.'],
+    wanneer: ['Увімкніть спершу для себе й порівняйте з попередньою цифрою; якщо все зрозуміло — відкрийте для всіх.', 'Zet eerst voor uzelf aan en vergelijk met het oude cijfer; als het duidelijk is, open dan voor iedereen.'],
+    gevolg: ['Вимкнення повертає старий показник, де кеш рахується як зайнята пам’ять, тому цифра виглядає завищеною.', 'Uitzetten brengt het oude cijfer terug, waarin cache als bezet geheugen telt, waardoor het percentage te hoog lijkt.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {

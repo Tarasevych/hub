@@ -37,6 +37,7 @@ import { maskeer } from './uitrol-diagnose-run';
 import { accountKort, accountOverzicht, accountRonde, isAccountId, laatsteServerStanden } from './diagnostiek-account';
 import { tabel as accountTabel } from '../shared/diagnostiek-account';
 import { meldBeveiligingsWijziging } from './beveiliging-meldingen';
+import { meminfoKb } from '../shared/geheugen-stand';
 
 /**
  * SEC-002 (privacy-logboek-03): wie met diagnose.lezen het account van een ANDER bekijkt of doorlicht, laat dat de bekeken
@@ -83,8 +84,8 @@ export const belastingStand = (load: number, kernen: number): Res => { const r =
 export const lagStand = (lag: number): Res => lag > 200 ? { stand: 'let-op', code: 'LAG_HOOG' } : { stand: 'ok' };
 export const schijfStand = (vrijPct: number): Res => vrijPct < 3 ? { stand: 'fout', code: 'BIJNA_VOL' } : vrijPct < 10 ? { stand: 'let-op', code: 'WEINIG_VRIJ' } : { stand: 'ok' };
 export const dbStand = (medianeMs: number): Res => medianeMs > 200 ? { stand: 'let-op', code: 'DB_TRAAG' } : { stand: 'ok' };
-/** Waarde uit /proc/meminfo-tekst in kB. */
-export const meminfoWaarde = (tekst: string, sleutel: string): number => { const m = new RegExp(`^${sleutel}:\\s+(\\d+)\\s*kB`, 'm').exec(tekst); return m ? Number(m[1]) : NaN; };
+/** Waarde uit /proc/meminfo-tekst in kB. Zelfde functie als shared/geheugen-stand.ts (GEHEUGEN-001). */
+export const meminfoWaarde = meminfoKb;
 export const mediaan = (n: number[]): number => { const s = [...n].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const mb = (kb: number) => (kb / 1024 / 1024).toFixed(1);
 
