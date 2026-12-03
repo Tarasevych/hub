@@ -88,6 +88,19 @@ const CSS = () => `
 @media (prefers-reduced-motion: reduce){.laag{transition:none}}
 `;
 
+
+function zetThemaKleur(kleur) {
+  try {
+    let m = document.querySelector('meta[name="theme-color"]');
+    if (!m) {
+      m = document.createElement('meta');
+      m.setAttribute('name', 'theme-color');
+      document.head.appendChild(m);
+    }
+    m.setAttribute('content', kleur);
+  } catch {}
+}
+
 function zetStijl() {
   try {
     const blad = new CSSStyleSheet();
