@@ -60,7 +60,11 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
     : recht && !recht.mag
       ? (() => { const c = recht.code && isWeigercode(recht.code) ? recht.code : 'BELEID_UIT'; return { code: c, ...weigerUitleg(c, 'prive') }; })()
       : live.geladen && live.agent && !capsNu.length ? { code: 'GEEN_BROWSER_RECHTEN', ...weigerUitleg('GEEN_BROWSER_RECHTEN', 'prive') } : null;
-  const knopUit = !!bezig || !!blok || !gekozen || !gekozenDomeinen.length || !live.agentId;
+  const huidigeDagen = o?.dagen ?? 0;
+  const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
+  const gekozenDomeinenStr = gekozenDomeinen.slice().sort().join(',');
+  const nietsGewijzigd = gekozen === huidigeDagen && gekozenDomeinenStr === huidigeDomeinen && lokaal === !!o?.lokaal;
+  const knopUit = !!bezig || !!blok || !gekozen || !gekozenDomeinen.length || !live.agentId || nietsGewijzigd;
 
   if (!live.heeftBrowser) {
     return (
