@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "taakId": "KOPPELAAR-CURSOR-001",
+  "datum": "2026-12-03",
+  "taal": "uk",
+  "titel": "KOPPELAAR-CURSOR-001 · Плагін Cursor і з'єднувач /cursor за прапорцем koppelaar-cursor-v1",
+  "opdracht": "Плагін для Cursor за зразком плагінів Antigravity і ZCode: з'єднувач https://mcp.tarasevych.com/cursor із повною підтримкою сайту, додавання облікового запису через https://cursor.com/dashboard/plugins для тісної двобічної співпраці; окремий випуск поверх 20261203-091737 з публікацією в GitHub Releases (t492u).",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "grok",
+    "model": "Grok Bot",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/koppelaar-cursor-20261203-102846",
+    "basisCommit": "1576d1f2df03ec3d7b4fb061e76fcbb89d6d0d42",
+    "basisVersie": "20261203-091737",
+    "geinstalleerdeBasis": "6273425c99a527ad184a47b6e2a84af27c1ffbdd",
+    "geinstalleerdeVersie": "20261201-220131",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+    "pluginRepo": "https://github.com/Tarasevych/mijn-ruimte-cursor"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Дослідження офіційної документації Cursor (плагіни, ринки команди, MCP, OAuth, змінні, хмарні агенти) і аудит наявного агента cursor; план і стан обома мовами (docs/koppelaar-cursor/).",
+      "resultaat": "Агент cursor уже мав /cursor і OAuth; бракувало плагіна, документованих адрес повернення й способу для хмарних агентів."
+    },
+    {
+      "stap": "2) Публічний репозиторій Tarasevych/mijn-ruimte-cursor: .cursor-plugin/marketplace.json і два плагіни (mijn-ruimte з OAuth, mijn-ruimte-sleutel з ключем tvh_ через змінну MIJN_RUIMTE_SLEUTEL); навички, правила, підагент, команда, логотип.",
+      "resultaat": "Маніфести пройшли офіційний валідатор Cursor (schemas + validate-plugins.mjs); gitleaks — без витоків."
+    },
+    {
+      "stap": "3) Сайт: прапорець koppelaar-cursor-v1 (міграція 0355, типово вимкнений), суворі адреси повернення OAuth Cursor за прапорцем, ключ tvh_ прив'язаний до cursor, рецепт плагіна, рядок «Плагін Cursor», копія плагіна в deploy/cursor-plugin.",
+      "resultaat": "Без прапорця поведінка сайту не змінюється."
+    },
+    {
+      "stap": "4) Випробування: 59 перевірок, з них 10 на справжній базі Postgres 17 (усі міграції 0001–0355).",
+      "resultaat": "59/59."
+    },
+    {
+      "stap": "5) Знімки екрана на 390 і 360 px з прапорцем і без нього; перевірка типів, складання, пакет оновлення.",
+      "resultaat": "Див. розділ controles."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Два плагіни в одному репозиторії-ринку: mijn-ruimte (OAuth) і mijn-ruimte-sleutel (ключ tvh_).",
+      "reden": "OAuth Cursor працює в редакторі й веб-агентах; хмарним агентам і автоматизаціям потрібен заголовок із ключем, який Cursor підставляє зі змінної плагіна."
+    },
+    {
+      "besluit": "Суворі адреси повернення OAuth Cursor (https://www.cursor.com/agents/mcp/oauth/callback і http://localhost:8787/callback) — лише за прапорцем.",
+      "reden": "Документація Cursor називає саме ці адреси; без прапорця зберігається чинна поведінка, щоб нічого не зламати в наявних підключеннях."
+    },
+    {
+      "besluit": "Ключ tvh_ для cursor прив'язаний до агента, лише читання, лише приватний простір.",
+      "reden": "Той самий безпечний зразок, що й для zcode (міграція 0354); ключ не діє на інших дверях."
+    },
+    {
+      "besluit": "Двобічна співпраця сайт → Cursor (Cloud Agents API, вебхуки) — лише план.",
+      "reden": "Потребує ключа API Cursor власника й окремого затвердження; описано в ПЛАН.uk.md."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "nieuw",
+      "pad": "shared/connector-v2/koppelaar-cursor.ts",
+      "omschrijving": "Сталі й допоміжні функції плагіна Cursor (репозиторій, кабінет, назви плагінів, змінна, налаштування MCP)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/ai-verbinding.ts",
+      "omschrijving": "CURSOR_TERUGKEER: дві документовані адреси повернення OAuth Cursor."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/connector-v2/agenten.ts",
+      "omschrijving": "redirectPastBijAgent: сувора перевірка для cursor за опцією cursorStrikt."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-connector.ts",
+      "omschrijving": "Ключ tvh_, прив'язаний до cursor, діє лише на /cursor за прапорцем; сувора перевірка адрес повернення за прапорцем."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-console.ts · backend/mcp-connector-routes.ts · backend/koppelaar-vlag.ts",
+      "omschrijving": "Видача ключа, прив'язаного до cursor, лише за прапорцем."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "migrations/0355_koppelaar_cursor_vlag_en_sleutel.sql",
+      "omschrijving": "Прапорець koppelaar-cursor-v1 (aan=false, standaard=false) і agent='cursor' в обмеженні ключів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Опис прапорця koppelaar-cursor-v1 обома мовами."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/verbind-recepten.ts · src/agenten/AgentVerbinden.tsx",
+      "omschrijving": "Рецепт плагіна Cursor за прапорцем: кабінет, репозиторій, сервер MCP одним кліком, команда для свого комп'ютера, ключ для хмарних агентів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/connector-v2/ConnectorsTab.tsx · src/connector-v2/beheer.css",
+      "omschrijving": "Рядок «Плагін Cursor» на картці Cursor за прапорцем (лише змінні теми)."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "deploy/cursor-plugin/",
+      "omschrijving": "Копія репозиторію плагінів для встановлення з теки."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "tests/eenheid/koppelaar-cursor-20261203.test.ts · scripts/koppelaar-cursor-beelden/ · docs/koppelaar-cursor/",
+      "omschrijving": "Випробування, макет і знімки екрана, план, стан, інструкції."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "backend/mcp-connector.ts",
+      "uk": "Додано ще один дозволений агент для прив'язаних ключів (cursor) — лише за прапорцем; права ключа фіксовані: читання, приватний простір. Без прапорця ключ cursor відхиляється з кодом 401.",
+      "nl": "Een extra toegestane agent voor gebonden sleutels (cursor) — alleen achter de vlag; vaste rechten: lezen, privéruimte. Zonder vlag wordt de cursor-sleutel geweigerd met 401."
+    },
+    {
+      "pad": "migrations/0355_koppelaar_cursor_vlag_en_sleutel.sql",
+      "uk": "Додає вимкнений прапорець і розширює обмеження agent переліком zcode, cursor. Даних не змінює.",
+      "nl": "Voegt een uitgeschakelde vlag toe en breidt de agent-beperking uit tot zcode, cursor. Wijzigt geen gegevens."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npx tsc -p tsconfig.json --noEmit && npx tsc -p tsconfig.server.json --noEmit",
+      "resultaat": "Обидві перевірки типів завершились з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs koppelaar-cursor-20261203.test.ts (з DATABASE_URL на тимчасовій Postgres 17 з усіма міграціями 0001–0355)",
+      "resultaat": "59/59."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (усі набори без бази даних)",
+      "resultaat": "Див. TESTRESULTATEN.json."
+    },
+    {
+      "opdracht": "NODE_ENV=production npm run build",
+      "resultaat": "Код 0."
+    },
+    {
+      "opdracht": "validate-plugins.mjs (офіційний валідатор Cursor) і gitleaks для Tarasevych/mijn-ruimte-cursor",
+      "resultaat": "Маніфести дійсні; витоків немає."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md",
+    "https://cursor.com/docs/plugins",
+    "https://cursor.com/docs/reference/plugins",
+    "https://cursor.com/docs/context/mcp",
+    "https://cursor.com/docs/context/mcp/install-links",
+    "https://cursor.com/docs/account/teams/dashboard",
+    "https://cursor.com/docs/cloud-agent/api/endpoints",
+    "https://cursor.com/docs/cloud-agent/api/webhooks",
+    "https://github.com/cursor/plugins/tree/main/schemas",
+    "https://github.com/Tarasevych/mijn-ruimte-cursor"
+  ],
+  "beperkingen": [
+    "Пакет не встановлюється автоматично: власник розгортає його сам у розділі Адміністрування → Оновлення.",
+    "Прапорець koppelaar-cursor-v1 типово вимкнений; без нього поведінка сайту не змінюється.",
+    "Не перевірено зі справжнім Cursor (кабінет команди, вхід OAuth, хмарні агенти).",
+    "Ринки команди в кабінеті Cursor доступні лише на тарифах Teams і Enterprise; інакше — встановлення з теки або лише сервер MCP.",
+    "Двобічна співпраця сайт → Cursor (Cloud Agents API, вебхуки) лише в плані."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Лише штучні тестові дані; жодних справжніх ключів tvh_, паролів чи токенів у репозиторії й пакеті."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "KOPPELAAR-CURSOR-001",
+  "agent": "grok",
+  "tak": "feature/koppelaar-cursor-20261203-102846",
+  "basisCommit": "1576d1f2df03ec3d7b4fb061e76fcbb89d6d0d42",
+  "basisVersie": "20261203-091737",
+  "staat": "in_progress",
+  "gestart": "2026-12-03T09:28:46.000Z",
+  "bijgewerkt": "2026-12-03T09:50:00.000Z",
+  "omschrijving": "Плагін Cursor і з'єднувач https://mcp.tarasevych.com/cursor за прапорцем koppelaar-cursor-v1: публічний репозиторій плагінів Tarasevych/mijn-ruimte-cursor (mijn-ruimte з OAuth і mijn-ruimte-sleutel з ключем tvh_), суворі документовані адреси повернення OAuth Cursor, ключ tvh_ прив'язаний до cursor (міграція 0355), рецепт плагіна в Агенти → Конектори → Cursor, рядок «Плагін Cursor» на картці.",
+  "kanaal": "zip",
+  "overdrachten": [],
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
+}

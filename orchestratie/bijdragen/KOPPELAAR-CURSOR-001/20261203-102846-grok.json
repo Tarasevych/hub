@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "KOPPELAAR-CURSOR-001/20261203-102846-grok",
+  "taakId": "KOPPELAAR-CURSOR-001",
+  "tijd": "2026-12-03T09:28:46.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "Grok Bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Дослідження документації Cursor (формат плагіна, ринки команди, MCP, OAuth, змінні); публічний репозиторій Tarasevych/mijn-ruimte-cursor із двома плагінами (mijn-ruimte — OAuth, mijn-ruimte-sleutel — ключ tvh_ через змінну MIJN_RUIMTE_SLEUTEL), перевірені офіційним валідатором Cursor; прапорець koppelaar-cursor-v1 (міграція 0355), суворі адреси повернення OAuth Cursor за прапорцем, ключ tvh_ прив'язаний до cursor, рецепт плагіна, рядок «Плагін Cursor» у Конекторах, копія плагіна в deploy/cursor-plugin; випробування (також на справжній базі Postgres), знімки екрана й пакет оновлення.",
+    "nl": "Onderzoek van de Cursor-documentatie (plug-informaat, teammarktplaatsen, MCP, OAuth, variabelen); openbare repository Tarasevych/mijn-ruimte-cursor met twee plug-ins (mijn-ruimte — OAuth, mijn-ruimte-sleutel — tvh_-sleutel via variabele MIJN_RUIMTE_SLEUTEL), gecontroleerd met de officiële Cursor-validator; vlag koppelaar-cursor-v1 (migratie 0355), strikte OAuth-terugkeeradressen van Cursor achter de vlag, tvh_-sleutel gebonden aan cursor, plug-inrecept, regel «Cursor-plug-in» bij Connectors, kopie van de plug-in in deploy/cursor-plugin; tests (ook op een echte Postgres-database), schermafbeeldingen en updatepakket."
+  },
+  "waarom": {
+    "uk": "Доручення власника t492u: плагін для Cursor за адресою https://mcp.tarasevych.com/cursor з повною підтримкою сайту й додаванням облікового запису через https://cursor.com/dashboard/plugins; окремий випуск поверх 20261203-091737.",
+    "nl": "Opdracht van de eigenaar t492u: plug-in voor Cursor op https://mcp.tarasevych.com/cursor met volledige site-ondersteuning en account toevoegen via https://cursor.com/dashboard/plugins; aparte release bovenop 20261203-091737."
+  },
+  "tak": "feature/koppelaar-cursor-20261203-102846",
+  "pr": 222,
+  "commits": [
+    "513334065b3918fa629861a22463830bf6ed7438",
+    "46fb9cfd5282103f9d95cbe78b52daa1c0f0cb80",
+    "c805cdaef1d0cc1dfc532640488da6abc22be54f"
+  ],
+  "onderwerpen": [
+    "vertaling-en-integraties"
+  ],
+  "bestanden": [
+    "docs/koppelaar-cursor/",
+    "shared/connector-v2/koppelaar-cursor.ts",
+    "shared/ai-verbinding.ts",
+    "shared/connector-v2/agenten.ts",
+    "shared/vlaggen.ts",
+    "backend/koppelaar-vlag.ts",
+    "backend/mcp-connector.ts",
+    "backend/mcp-console.ts",
+    "backend/mcp-connector-routes.ts",
+    "migrations/0355_koppelaar_cursor_vlag_en_sleutel.sql",
+    "src/agenten/verbind-recepten.ts",
+    "src/agenten/AgentVerbinden.tsx",
+    "src/connector-v2/ConnectorsTab.tsx",
+    "src/connector-v2/beheer.css",
+    "deploy/cursor-plugin/",
+    "tests/eenheid/koppelaar-cursor-20261203.test.ts",
+    "scripts/koppelaar-cursor-beelden/"
+  ]
+}
