@@ -9,7 +9,7 @@ import { checker } from './hulp/nep-google';
 
 const sh = (cwd: string, cmd: string, args: string[]) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' }); if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.stderr}${r.stdout}`); return r.stdout.trim(); };
 const git = (cwd: string, ...a: string[]) => sh(cwd, 'git', a);
-const orch = (cwd: string, ...a: string[]) => { const r = spawnSync(process.execPath, [join(cwd, 'scripts/orch.mjs'), ...a], { cwd, encoding: 'utf8' }); return { code: r.status ?? -1, uit: `${r.stdout}${r.stderr}` }; };
+const orch = (cwd: string, ...a: string[]) => { const r = spawnSync(process.execPath, [join(cwd, 'scripts/orch.mjs'), ...a], { cwd, encoding: 'utf8', env: { ...process.env, ORCH_SLA_LEVENDE_VERSIE_OVER: '1' } }); return { code: r.status ?? -1, uit: `${r.stdout}${r.stderr}` }; };
 const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const tarLees = (tar: string, lid: string) => spawnSync('tar', ['-xzOf', tar, lid], { encoding: 'utf8' }).stdout;
 
