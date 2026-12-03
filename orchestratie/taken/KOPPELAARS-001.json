@@ -8,7 +8,7 @@
   "staat": "in_progress",
   "gestart": "2026-12-03T07:47:29.000Z",
   "bijgewerkt": "2026-12-03T10:17:11.272Z",
-  "omschrijving": "Повна підтримка Antigravity (плагін із git-адреси, mcp_config.json із serverUrl, адреси повернення OAuth за прапорцем koppelaar-antigravity-v2) і новий з'єднувач ZCode за адресою /zcode у /agenten#connectors за прапорцем koppelaar-zcode-v1 (ключ tvh_, прив'язаний до zcode, лише читання; OAuth лише через loopback).",
+  "omschrijving": "Спільний випуск трьох з'єднувачів: повна підтримка Antigravity (плагін із git-адреси, mcp_config.json із serverUrl, адреси повернення OAuth за прапорцем koppelaar-antigravity-v2); новий з'єднувач ZCode за адресою /zcode за прапорцем koppelaar-zcode-v1 (ключ tvh_, прив'язаний до zcode, лише читання; OAuth лише через loopback); плагін і з'єднувач Cursor за адресою /cursor за прапорцем koppelaar-cursor-v1 (завдання CURSOR-001, запит №222, злито за рішенням власника). Замінює відхилений випуск 20261203-091737. Основа — жива версія 20261202-142540.",
   "kanaal": "zip",
   "overdrachten": [],
   "regelsVersie": "1.9.1",
