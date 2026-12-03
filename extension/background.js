@@ -1738,3 +1738,25 @@ async function openInGroep(url, naam = 'AI') {
   if (gid != null) await chrome.tabs.group({ tabIds: tab.id, groupId: gid });
   return tab.id;
 }
+
+// ---------------------------------------------------------------- Passkey wait + notify
+async function wachtOpPasskey(tabId, timeoutMs = 120000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const r = await chrome.tabs.sendMessage(tabId, { op: 'passkey-status?' });
+      if (r && r.done) return true;
+      if (r && r.needed) {
+        // notify user
+        chrome.notifications?.create?.({
+          type: 'basic',
+          iconUrl: 'icons/128.png',
+          title: 'Потрібне підтвердження',
+          message: 'Підтвердіть passkey у браузері, щоб продовжити'
+        });
+      }
+    } catch {}
+    await new Promise(res => setTimeout(res, 1500));
+  }
+  return false;
+}
