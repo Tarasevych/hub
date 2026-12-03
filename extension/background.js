@@ -1720,3 +1720,21 @@ chrome.runtime.onStartup.addListener(() => { connect(); void versieOphalen(); })
 if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((wijz, gebied) => { if (gebied === 'local' && wijz && wijz.lokaleAi) { laiMeting.t = 0; void statusWijziging(); } });
 void versieOphalen();
 connect();
+
+// ---------------------------------------------------------------- AI tab groups (autonomous)
+async function zorgGroep(naam, kleur = 'blue') {
+  try {
+    const groups = await chrome.tabGroups.query({ title: naam });
+    if (groups.length) return groups[0].id;
+    const tab = await chrome.tabs.create({ url: 'about:blank', active: false });
+    const gid = await chrome.tabs.group({ tabIds: tab.id });
+    await chrome.tabGroups.update(gid, { title: naam, color: kleur, collapsed: false });
+    return gid;
+  } catch { return null; }
+}
+async function openInGroep(url, naam = 'AI') {
+  const gid = await zorgGroep(naam);
+  const tab = await chrome.tabs.create({ url, active: true });
+  if (gid != null) await chrome.tabs.group({ tabIds: tab.id, groupId: gid });
+  return tab.id;
+}
