@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "taakId": "GEHEUGEN-001",
+  "datum": "2026-12-03",
+  "taal": "uk",
+  "titel": "GEHEUGEN-001 · Справжній показник пам’яті на картці «Сервер»",
+  "opdracht": "Виправити показник «Пам’ять» на технічному робочому столі: зараз близько 91 % із 5,3 GB, бо кеш рахується як зайнятий. Показувати справжню зайнятість (загальна мінус MemAvailable, близько 20 %) і окремо кеш і запас на диску, з однією круглою підказкою «?» що кеш звільняється автоматично. Прапорець типово вимкнений (VLAG-001).",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "grok",
+    "model": "Grok Bot",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/geheugen-weergave-20261203-131400",
+    "basisCommit": "100eaa8afadba11dd189775affa05ce216c39b2a",
+    "basisVersie": "20261203-120528",
+    "geinstalleerdeBasis": "84418085a3005a99c4c305b9c03d98f71c4785db",
+    "geinstalleerdeVersie": "20261203-120528",
+    "regelsVersie": "1.9.1",
+    "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Жива версія /api/version і пошук розрахунку показника.",
+      "resultaat": "Установлено 20261203-120528 @ 84418085. Стара формула в backend/werkblad.ts через os.freemem(); діагностика вже читає MemAvailable."
+    },
+    {
+      "stap": "2) Спільна чиста функція розрахунку, прапорець, інтерфейс і підказка «?».",
+      "resultaat": "shared/geheugen-stand.ts, міграція 0356, VLAG_UITLEG, HulpVraag на картці, старий вигляд без прапорця збережено."
+    },
+    {
+      "stap": "3) Випробування, збірка, знімки екрана й пакет на живій основі.",
+      "resultaat": "20/20 випробувань на прикладі /proc/meminfo власника; NODE_ENV=production npm run build зелений; основу пакета взято з живого /api/version."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Прапорець tech-server-geheugen-v1 типово вимкнений, а не безпрапорцеве виправлення.",
+      "reden": "Зміна видима на картці «Сервер»; правило VLAG-001 вимагає прапорця, щоб без нього сайт поводився як попередній випуск."
+    },
+    {
+      "besluit": "Сервер завжди віддає нові поля, а geheugenPct лишається старою формулою os.freemem.",
+      "reden": "Старі клієнти й вигляд без прапорця не змінюються; нові поля додаткові."
+    },
+    {
+      "besluit": "Кеш = Buffers + Cached + SReclaimable, зайнятість = MemTotal − MemAvailable, як у free.",
+      "reden": "Так збігається з цифрами, які власник бачив у free -h на сервері."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "nieuw",
+      "pad": "shared/geheugen-stand.ts",
+      "omschrijving": "Чистий розрахунок із тексту /proc/meminfo: справжня зайнятість, кеш, запас на диску, стара формула для сумісності."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "migrations/0356_tech_server_geheugen_vlag.sql",
+      "omschrijving": "Прапорець tech-server-geheugen-v1, типово вимкнений, лише додавання."
+    },
+    {
+      "soort": "wijziging",
+      "pad": "backend/werkblad.ts",
+      "omschrijving": "techSamenvatting читає /proc/meminfo і додає точні поля; geheugenPct лишається старою формулою."
+    },
+    {
+      "soort": "wijziging",
+      "pad": "src/werkblad/widgets/Overig.tsx",
+      "omschrijving": "За прапорцем показує справжній відсоток, кеш, запас на диску і одну підказку «?»."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "backend/werkblad.ts",
+      "uk": "Лише читання /proc/meminfo й додаткові поля в уже наявній відповіді технічної картки. Старе поле geheugenPct не змінено. Жодних нових маршрутів, прав чи запису на диск.",
+      "nl": "Alleen lezen van /proc/meminfo en extra velden in het bestaande antwoord van de technische kaart. Het oude veld geheugenPct is ongewijzigd. Geen nieuwe routes, rechten of schijfschrijfacties."
+    },
+    {
+      "pad": "backend/beheer-diagnostiek.ts",
+      "uk": "Функцію meminfoWaarde винесено в спільний модуль і реекспортовано під тією самою назвою. Поведінка діагностики не змінюється.",
+      "nl": "De functie meminfoWaarde is naar een gedeelde module verplaatst en onder dezelfde naam geëxporteerd. Het gedrag van de diagnostiek blijft gelijk."
+    },
+    {
+      "pad": "shared/geheugen-stand.ts",
+      "uk": "Чиста функція без доступу до мережі чи файлів. Читання /proc/meminfo лишається в backend/werkblad.ts.",
+      "nl": "Zuivere functie zonder netwerk of bestanden. Het lezen van /proc/meminfo blijft in backend/werkblad.ts."
+    },
+    {
+      "pad": "shared/vlaggen.ts",
+      "uk": "Додано лише двомовний опис прапорця для сторінки «Нові можливості сайту». Прав прапорець не дає.",
+      "nl": "Alleen een tweetalige uitleg van de vlag voor de pagina «Nieuwe mogelijkheden» toegevoegd. De vlag geeft geen rechten."
+    },
+    {
+      "pad": "shared/werkblad-indeling.ts",
+      "uk": "Додаткові необов’язкові поля типу відповіді та текст підказки «?» у реєстрі допомоги. Старі клієнти нові поля ігнорують.",
+      "nl": "Extra optionele velden in het antwoordtype en de tekst van de «?» in het hulpregister. Oude clients negeren de nieuwe velden."
+    },
+    {
+      "pad": "src/werkblad/widgets/Overig.tsx",
+      "uk": "Новий вигляд лише за типово вимкненим прапорцем. Без прапорця розмітка рядка «Пам’ять» та сама, що була.",
+      "nl": "Nieuwe weergave alleen achter de typisch uitgeschakelde vlag. Zonder vlag blijft de opmaak van de rij «Geheugen» gelijk."
+    },
+    {
+      "pad": "src/werkblad/werkblad.css",
+      "uk": "Лише вирівнювання компактної кнопки «?» у рядку назви. Нових fixed чи overlay правил немає.",
+      "nl": "Alleen uitlijning van de compacte «?»-knop in de naamrij. Geen nieuwe fixed- of overlay-regels."
+    },
+    {
+      "pad": "migrations/0356_tech_server_geheugen_vlag.sql",
+      "uk": "Лише INSERT прапорця з aan=false, standaard=false, ON CONFLICT DO NOTHING. Нічого не видаляється і прав не змінюється.",
+      "nl": "Alleen INSERT van de vlag met aan=false, standaard=false, ON CONFLICT DO NOTHING. Er wordt niets verwijderd en er veranderen geen rechten."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs geheugen-stand-20261203",
+      "resultaat": "20/20 пройдено: стара формула 91 %, справжня зайнятість 19 %, кеш і запас збігаються з free -h власника."
+    },
+    {
+      "opdracht": "NODE_ENV=production npm run build",
+      "resultaat": "Завершено з кодом 0: передконтролі (розміщення, підказки «?», контраст), vite, розширення й сервер."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json (VLAG-001 / B-027)",
+    "backend/beheer-diagnostiek.ts (наявне читання MemAvailable)",
+    "src/hulp/HulpVraag.tsx",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Пакет не встановлюється автоматично: власник розгортає його сам у розділі Адміністрування → Оновлення.",
+    "Показник на живому сайті після встановлення ще не бачили; знімки екрана — з макета картки.",
+    "Проба міграції 0356 на копії схеми сервера доступна лише через майстер «Нове оновлення».",
+    "Запис orchestratie/geinstalleerd.json у репозиторії агент не оновлював; основу взято з живого /api/version."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, ключів чи особистих даних. У випробуваннях лише штучний текст /proc/meminfo за публічними цифрами free -h, які власник сам надіслав."
+  }
+}
