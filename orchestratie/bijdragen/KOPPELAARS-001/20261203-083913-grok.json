@@ -24,7 +24,7 @@
     "uk": "Доручення власника t486u–t491u: довести підтримку Antigravity і ZCode до кінця й випустити оновлення для власного розгортання.",
     "nl": "Opdracht van de eigenaar t486u–t491u: ondersteuning van Antigravity en ZCode afronden en een update uitbrengen voor eigen uitrol."
   },
-  "tak": "functie/koppelaars-antigravity-zcode-20261203-084729",
+  "tak": "feature/koppelaars-antigravity-zcode-20261203-084729",
   "pr": 221,
   "commits": [
     "edd3f2c25e6a3fae2afedf4154ba77f089ee0a73",

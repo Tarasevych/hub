@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "KOPPELAARS-001",
   "agent": "grok",
-  "tak": "functie/koppelaars-antigravity-zcode-20261203-084729",
+  "tak": "feature/koppelaars-antigravity-zcode-20261203-084729",
   "basisCommit": "08229f03954266a3d48dc226749d8cea0cd7d43a",
   "basisVersie": "20261202-142540",
   "staat": "in_progress",
@@ -10,5 +10,7 @@
   "bijgewerkt": "2026-12-03T07:47:29.000Z",
   "omschrijving": "Повна підтримка Antigravity (плагін із git-адреси, mcp_config.json із serverUrl, адреси повернення OAuth за прапорцем koppelaar-antigravity-v2) і новий з'єднувач ZCode за адресою /zcode у /agenten#connectors за прапорцем koppelaar-zcode-v1 (ключ tvh_, прив'язаний до zcode, лише читання; OAuth лише через loopback).",
   "kanaal": "zip",
-  "overdrachten": []
+  "overdrachten": [],
+  "regelsVersie": "1.8.0",
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
 }
