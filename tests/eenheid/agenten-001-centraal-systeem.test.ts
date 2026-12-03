@@ -95,10 +95,10 @@ export async function main(): Promise<number> {
   );
 
   check(
-    'усі 14 клієнтів V2_AGENTEN мають чесний двомовний профіль можливостей та обмежень і рівно 15 розділів керування',
+    'усі 15 клієнтів V2_AGENTEN (KOPPELAARS-001: п\'ятнадцятий — ZCode) мають чесний двомовний профіль можливостей та обмежень і рівно 15 розділів керування',
     AGENT_BEHEER_SECTIES.length === 15 &&
       MIJN_RUIMTE_DIENSTEN_CATALOGUS.length >= 11 &&
-      V2_AGENTEN.length === 14 &&
+      V2_AGENTEN.length === 15 &&
       V2_AGENTEN.every((a) => {
         const p = AGENT_KLANT_PROFIELEN[a.slug];
         return Boolean(p && p.watKanUk && p.watKanNl && p.beperkingUk && p.beperkingNl);

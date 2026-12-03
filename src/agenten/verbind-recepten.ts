@@ -237,7 +237,7 @@ export function recept(slug: AgentSlug): Recept {
         KLAAR,
       ],
       grens: ['Чесно: ZCode не документує власну адресу повернення OAuth. Тому основний шлях — ключ tvh_ у заголовку Authorization; вхід OAuth можливий лише через локальну адресу loopback (RFC 8252). Ключ дає лише безпечне читання приватного простору.', 'Eerlijk: ZCode documenteert geen eigen OAuth-terugkeeradres. Daarom is de hoofdweg een tvh_-sleutel in de kop Authorization; OAuth kan alleen via een lokaal loopback-adres (RFC 8252). De sleutel geeft alleen veilig lezen in de privéruimte.'],
-      vereist: ['Працює, лише коли власник увімкнув прапорець koppelaar-zcode-v1 на сторінці «Нові можливості сайту».', 'Werkt alleen als de eigenaar de vlag koppelaar-zcode-v1 aanzette op de pagina «Nieuwe mogelijkheden van de site».'],
+      vereist: ['Працює, лише коли власник увімкнув прапорець koppelaar-zcode-v1: технічний профіль → смуга технічного режиму → «Перемикачі функцій».', 'Werkt alleen als de eigenaar de vlag koppelaar-zcode-v1 aanzette: technisch profiel → technische balk → «Functieschakelaars».'],
     };
     case 'autoclaw': return {
       slug, serverNaam: SERVER_NAAM,

@@ -74,7 +74,8 @@ export async function main(): Promise<number> {
   check('het oude agentpad bestaat nog voor de uitleg', oudAgentUrl('grok') === `${MCP_BASIS}/ai/grok`);
   check('het bord «Способи підключення ШІ» toont het adres van die ene AI', lees('src/agenten/AgentBord.tsx').includes('bordAdres(gekozen.id'));
   check('de MCP-dienstpagina toont een adres per agent in plaats van één gedeeld adres',
-    lees('src/McpDienstWeergave.tsx').includes('V2_AGENTEN.map') && lees('src/McpDienstWeergave.tsx').includes('agentUrl(a.slug)'));
+    /(V2_AGENTEN|zichtbareV2Agenten\(\))\.map/.test(lees('src/McpDienstWeergave.tsx')) && lees('src/McpDienstWeergave.tsx').includes('agentUrl(a.slug)'));
+  // KOPPELAARS-001: de lijst komt nu uit zichtbareV2Agenten() (zcode achter de vlag koppelaar-zcode-v1), nog steeds één adres per agent.
 
   // ================================================================ DEEL 2: één ШІ — одна вкладка
   const herstel = nepBrowser();

@@ -501,6 +501,19 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спочатку для себе, щоб перевірити центральне керування агентами, реєстр можливостей і робочі послідовності, а після перевірки відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om het centrale agentenbeheer, mogelijkhedenregister en automatiseringsstromen te toetsen en open daarna voor goedgekeurde gebruikers.'],
     gevolg: ['Вимкнення повертає класичний вигляд сторінки підключень ШІ та призупиняє нові маршрути центральної системи без видалення збережених налаштувань агентів, джерел знань чи робочих послідовностей.', 'Uitschakelen herstelt de klassieke weergave van AI-koppelingen en pauzeert de nieuwe routes van het centrale systeem zonder bewaarde agentinstellingen, kennisbronnen of automatiseringsstromen te wissen.'],
   },
+  // KOPPELAARS-001 (03.12.2026): з'єднувачі /zcode і /antigravity v2 (міграція 0352). · Koppelaars /zcode en /antigravity v2.
+  'koppelaar-zcode-v1': {
+    naam: ["З'єднувач ZCode за адресою /zcode", 'Koppelaar ZCode op /zcode'],
+    wat: ['Показує ZCode в Агенти → Конектори й відкриває адресу https://mcp.tarasevych.com/zcode. Основний вхід — ключ tvh_, прив\'язаний до ZCode: лише читання, лише приватний простір. OAuth — лише через локальну адресу loopback.', 'Toont ZCode in Agenten → Connectors en opent https://mcp.tarasevych.com/zcode. Hoofdweg: een aan ZCode gebonden tvh_-sleutel, alleen lezen, alleen privéruimte. OAuth alleen via een lokaal loopback-adres.'],
+    wanneer: ['Увімкніть спершу для себе, щоб підключити ZCode на своєму комп\'ютері, потім для всіх.', 'Zet eerst voor uzelf aan om ZCode op uw computer te koppelen, daarna voor iedereen.'],
+    gevolg: ['Вимкнення ховає ZCode в усіх списках, а /zcode відповідає 404; ключі ZCode перестають діяти, інші агенти не змінюються.', 'Uitzetten verbergt ZCode overal en /zcode antwoordt 404; ZCode-sleutels werken niet meer, andere agenten blijven gelijk.'],
+  },
+  'koppelaar-antigravity-v2': {
+    naam: ['Antigravity: документовані адреси повернення OAuth', 'Antigravity: gedocumenteerde OAuth-terugkeeradressen'],
+    wat: ['Дозволяє для агента Antigravity лише дві документовані адреси повернення OAuth (antigravity.google), точним збігом. Локальна адреса loopback діє й без прапорця.', 'Staat voor de agent Antigravity alleen de twee gedocumenteerde OAuth-terugkeeradressen (antigravity.google) toe, als exacte gelijke tekenreeks. Loopback werkt ook zonder vlag.'],
+    wanneer: ['Увімкніть, коли підключаєте Antigravity через вхід OAuth у браузері.', 'Zet aan wanneer u Antigravity via OAuth in de browser koppelt.'],
+    gevolg: ['Вимкнення знову відкидає ці адреси; підключення через loopback і mcp_config.json лишаються.', 'Uitzetten weigert deze adressen weer; koppelen via loopback en mcp_config.json blijft werken.'],
+  },
 };
 
 export const HELP_FLAGS: HelpLagen = {
