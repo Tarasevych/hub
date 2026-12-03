@@ -113,7 +113,7 @@ export function wizardMeldingen(vorig: WizardStand | null, nu: WizardStand, netA
 export const EXTENSION_ID_RE = /^[a-p]{32}$/;
 
 /** Stuurt een bericht naar de extensie; null bij geen extensie, verkeerd id of time-out. */
-export function sendToExtension<T = Record<string, unknown>>(extensionId: string, message: Record<string, unknown>, timeoutMs = 8000): Promise<T | null> {
+export function sendToExtension<T = Record<string, unknown>>(extensionId: string, message: Record<string, unknown>, timeoutMs = 15000): Promise<T | null> {
   const rt = runtime();
   if (!rt || !EXTENSION_ID_RE.test(extensionId)) return Promise.resolve(null);
   return new Promise((resolve) => {
