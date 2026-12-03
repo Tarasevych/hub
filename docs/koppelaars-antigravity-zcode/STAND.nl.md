@@ -11,6 +11,13 @@ Basis: uitgave `20261202-142540` @ `08229f03`. De volledige audit met bestandsna
 - De levende routering is niet gewijzigd; `NODE_ENV=production npm run build` geslaagd.
 - Bevinding: `antigravity.google` staat niet in `WEB_HOSTS`, dus het OAuth-terugkeeradres van Antigravity wordt nu geweigerd.
 
+## OAuth-terugkeeradressen van Antigravity
+Alleen wat de documentatie noemt, als exacte gelijke tekenreeks, achter de vlag `koppelaar-antigravity-v2`, alleen voor de agent `antigravity`:
+`https://antigravity.google/oauth-callback` en `https://antigravity.google.com/oauth/callback` (bron: https://antigravity.google/docs/mcp.md). Loopback (RFC 8252) gold al en is niet gewijzigd. Mobiele apps of eigen schema's staan **niet** in de documentatie en zijn dus niet toegestaan. Details en bronnen: [СТАН.uk.md](СТАН.uk.md).
+
+## Recept en plug-in
+Recept hersteld (`serverUrl` in `mcp_config.json`, `agy plugin install <git-URL>`); `deploy/antigravity-plugin/` is nu de nieuwe plug-in, de oude bestanden staan als verouderd in `verouderd/`; een test controleert het manifest tegen het levende schema.
+
 ## Volgende stap
 - Mijlpaal M2 uit het [plan](PLAN.nl.md): `zcode` in `V2_AGENTEN`, `KlantId`, paden en migratie, alles achter `koppelaar-zcode-v1`.
 - Besluit van de eigenaar: terugkeeradressen van Antigravity toestaan; het terugkeeradres van ZCode staat niet in de documentatie.

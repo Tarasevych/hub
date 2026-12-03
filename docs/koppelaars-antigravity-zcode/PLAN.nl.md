@@ -42,7 +42,7 @@ Alle vlaggen van dit werk staan **uit**. Niets is uitgerold en niets is gewijzig
 | Vlag | Wat ze aanzet |
 |---|---|
 | `koppelaar-zcode-v1` | pad `/zcode` en kaart in `/agenten#connectors` |
-| `koppelaar-antigravity-v2` | nieuw Antigravity-recept (`mcp_config.json`) en verwijzing naar de plug-in |
+| `koppelaar-antigravity-v2` | twee exacte OAuth-terugkeeradressen van Antigravity voor de agent `antigravity` (besluit van de eigenaar, 03.12.2026); recept en plug-in zijn zonder vlag hersteld, want de oude versie was onjuist |
 
 ## 6. Mijlpalen
 1. **M1 (nu):** documentatie, audit, plan, geraamte van de plug-in, zuivere module met configuraties en tests.

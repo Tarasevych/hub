@@ -60,6 +60,15 @@ export const codexCliOpdracht = (slug: AgentSlug) => `codex mcp add ${SERVER_NAA
 export const codexTomlConfig = (slug: AgentSlug) => `[mcp_servers.${SERVER_NAAM}]\nurl = "${agentUrl(slug)}"\n`;
 /** Gemini CLI: ~/.gemini/settings.json → mcpServers.<naam>.httpUrl (OAuth wordt automatisch ontdekt, RFC 9728). */
 export const geminiCliConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { httpUrl: agentUrl(slug) } } }, null, 2);
+/**
+ * Antigravity (bron: antigravity.google/docs/mcp.md, gelezen 03.12.2026): ~/.gemini/config/mcp_config.json (globaal) of
+ * <werkruimte>/.agents/mcp_config.json → mcpServers.<naam>.serverUrl. NIET httpUrl en NIET ~/.gemini/settings.json: dat is de vorm
+ * van Gemini CLI en Antigravity leest hem niet. Streamable HTTP; OAuth wordt zelf ontdekt (RFC 9728) en dynamisch geregistreerd.
+ */
+export const antigravityConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { serverUrl: agentUrl(slug) } } }, null, 2);
+/** Antigravity: plug-in uit de repository (bron: antigravity.google/docs/plugins.md, «Install from a GitHub repository link»). */
+export const ANTIGRAVITY_PLUGIN_URL = 'https://github.com/Tarasevych/mijn-ruimte-antigravity';
+export const antigravityPluginOpdracht = () => `agy plugin install ${ANTIGRAVITY_PLUGIN_URL}`;
 /** Gewone mcp.json (Cursor, Cline en andere clients die een bestand lezen). */
 export const mcpJsonConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { url: agentUrl(slug) } } }, null, 2);
 /** Windsurf (Cascade): ~/.codeium/windsurf/mcp_config.json → mcpServers.<naam>.serverUrl. */
@@ -192,14 +201,16 @@ export function recept(slug: AgentSlug): Recept {
     case 'antigravity': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
-        { soort: 'opdracht', label: ['Скопіювати команду плагіна Antigravity', 'Opdracht voor Antigravity-plug-in kopiëren'], kopieer: `node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url ${url}`, uitleg: ['Термінал робочого простору Google Antigravity: одна команда налаштовує двосторонній міст із сайтом, браузером, ПК та сервером.', 'Terminal van de Google Antigravity-werkruimte: één opdracht stelt de tweerichtingsbrug met site, browser, pc en server in.'] },
-        { soort: 'config', label: ['Скопіювати settings.json для Antigravity', 'settings.json voor Antigravity kopiëren'], kopieer: geminiCliConfig(slug), uitleg: ['~/.gemini/settings.json або mcp.json: підключення за власною адресою /antigravity з автовиявленням OAuth (RFC 9728).', '~/.gemini/settings.json of mcp.json: koppeling op het eigen adres /antigravity met automatische OAuth-ontdekking (RFC 9728).'] },
+        { soort: 'opdracht', label: ['Скопіювати команду встановлення плагіна', 'Installatieopdracht van de plug-in kopiëren'], kopieer: antigravityPluginOpdracht(), uitleg: ['Термінал Antigravity CLI: плагін mijn-ruimte із GitHub (маніфест, сервер MCP /antigravity і навичка). Без ключів у файлах.', 'Terminal van Antigravity CLI: de plug-in mijn-ruimte uit GitHub (manifest, MCP-server /antigravity en vaardigheid). Geen sleutels in bestanden.'] },
+        { soort: 'config', label: ['Скопіювати mcp_config.json для Antigravity', 'mcp_config.json voor Antigravity kopiëren'], kopieer: antigravityConfig(slug), uitleg: ['~/.gemini/config/mcp_config.json (усі проєкти) або .agents/mcp_config.json (один проєкт): поле serverUrl із власною адресою /antigravity; вхід OAuth Antigravity знаходить сам (RFC 9728).', '~/.gemini/config/mcp_config.json (alle projecten) of .agents/mcp_config.json (één project): veld serverUrl met het eigen adres /antigravity; de OAuth-aanmelding vindt Antigravity zelf (RFC 9728).'] },
+        { soort: 'web', label: ['Відкрити репозиторій плагіна', 'Repository van de plug-in openen'], href: ANTIGRAVITY_PLUGIN_URL, uitleg: ['Також плагін можна покласти в .agents/plugins/ проєкту або в ~/.gemini/config/plugins/.', 'De plug-in kan ook in .agents/plugins/ van het project of in ~/.gemini/config/plugins/ staan.'] },
       ],
       stappen: [
-        [`Виконайте скопійовану команду в терміналі Google Antigravity або додайте конфігурацію з адресою ${url} у ~/.gemini/settings.json.`, `Voer de gekopieerde opdracht uit in de terminal van Google Antigravity of zet de configuratie met het adres ${url} in ~/.gemini/settings.json.`],
-        ['Плагін Mijn Ruimte увімкне двосторонній зв’язок: керування сайтом, браузерним розширенням, локальним ПК (agent.mjs) та сервером.', 'De Mijn Ruimte-plug-in activeert de tweerichtingsverbinding: beheer van site, browserextensie, lokale pc (agent.mjs) en server.'],
+        [`Виконайте скопійовану команду в терміналі (agy plugin install) або вставте конфігурацію з адресою ${url} у ~/.gemini/config/mcp_config.json.`, `Voer de gekopieerde opdracht uit in de terminal (agy plugin install) of zet de configuratie met het adres ${url} in ~/.gemini/config/mcp_config.json.`],
+        ['Antigravity сам відкриє браузер для входу OAuth, коли сервер MCP під’єднається; ключ у файл вставляти не треба.', 'Antigravity opent zelf de browser voor de OAuth-aanmelding zodra de MCP-server verbindt; een sleutel in het bestand is niet nodig.'],
         DOZVIL, KLAAR,
       ],
+      grens: ['Чесно: Antigravity читає serverUrl (Streamable HTTP); httpUrl і ~/.gemini/settings.json належать Gemini CLI і тут не працюють.', 'Eerlijk: Antigravity leest serverUrl (Streamable HTTP); httpUrl en ~/.gemini/settings.json horen bij Gemini CLI en werken hier niet.'],
     };
     case 'autoclaw': return {
       slug, serverNaam: SERVER_NAAM,

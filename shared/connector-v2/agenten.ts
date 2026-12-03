@@ -14,7 +14,7 @@
 // RECHTEN ZITTEN NIET IN HET PAD: één connector per agent toont zowel de privé- als de technische hulpmiddelen; wat er op dit
 // moment zichtbaar en aanroepbaar is, beslist de LEVENDE staat van de gebruiker (backend/ai-ruimte-poort.ts → effectieveRuimte).
 // Puur (geen React/DOM/Node): browser en server gebruiken dezelfde lijst.
-import { klantVan, type KlantId } from '../ai-verbinding';
+import { ANTIGRAVITY_TERUGKEER, klantVan, type KlantId } from '../ai-verbinding';
 
 export const AGENT_PAD_PREFIX = '';
 /** Het pad van vóór 20.10.2026. Alleen om oude adressen te blijven lezen (en om er 308 op te antwoorden); nooit om er een te bouwen. */
@@ -185,6 +185,8 @@ export function redirectPastBijAgent(slug: AgentSlug, uri: string, altijd: reado
   try { u = new URL(uri); } catch { return false; }
   if (altijd.some((e) => e && (uri === e || (e.endsWith('/') && uri.startsWith(e))))) return true;
   const a = v2Agent(slug);
+  // KOPPELAARS-001: de twee exacte adressen van Antigravity horen ALLEEN bij de agent antigravity (gelijke tekenreeks, geen URL-normalisatie).
+  if (slug === 'antigravity' && ANTIGRAVITY_TERUGKEER.includes(uri)) return true;
   const schema = u.protocol.replace(/:$/, '');
   if (schema === 'https') { const h = u.hostname.toLowerCase(); return a.webHosts.some((w) => h === w || h.endsWith(`.${w}`)); }
   if (schema === 'http') return a.loopback && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);

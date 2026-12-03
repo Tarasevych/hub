@@ -10,7 +10,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { grantOpenen, grantRoteren, grantSluiten, grantVerzegelen } from './sleutelkluis';
 import { getPool } from '../server/platform/pg';
 import { sessieGeverifieerd, zetGebruiker } from '../server/platform/context';
-import { bootsKlantNa, gereserveerdeKlantNaam, isDuurId, klantVan, redirectPast, redirectSoort, SITE_TERUG_PAD, type DuurId, type KlantId } from '../shared/ai-verbinding';
+import { antigravityTerugkeerAan } from './koppelaar-vlag';
+import { ANTIGRAVITY_TERUGKEER, bootsKlantNa, gereserveerdeKlantNaam, isDuurId, klantVan, redirectPast, redirectSoort, SITE_TERUG_PAD, type DuurId, type KlantId } from '../shared/ai-verbinding';
 import { connectGeweigerd, toolGeweigerd, verbindingGeweigerd, type WeigerCode } from '../shared/ai-agent-bord';
 import { leesGebruikerCaps, leesStaat } from './ai-site-schakelaars';
 import { extraRedirects, leesDuren } from './ai-verbinding-instellingen';
@@ -72,7 +73,18 @@ const isLoopback = (u: URL) => u.protocol === 'http:' && LOOPBACK.has(u.hostname
  * loopback (Claude Code, Cursor, VS Code: http://127.0.0.1|localhost:<poort>/…), app-schema's (cursor://, vscode://, windsurf://),
  * het eigen terugkeeradres van de site (in-browser PKCE op /agents) en wat de eigenaar toevoegt in mcp-rechten.json.
  */
-export const redirectUriAllowed = (uri: string): boolean => redirectSoort(uri, [`${BASE}${SITE_TERUG_PAD}`, ...extraRedirects()]) !== null;
+export const redirectUriAllowed = (uri: string): boolean => redirectSoort(uri, [`${BASE}${SITE_TERUG_PAD}`, ...extraRedirects(), ...antigravityExtra()]) !== null;
+
+/**
+ * KOPPELAARS-001: de twee exacte adressen van Antigravity tellen alleen mee zolang de vlag koppelaar-antigravity-v2 aan staat. De
+ * vlag wordt asynchroon uit het geheugen gelezen (verversAntigravityVlag, aan het begin van registratie, autorisatie, CIMD en
+ * toestemmingsvenster); de controle zelf blijft synchroon. Start = UIT; een fout = UIT. Aan de agent gebonden in redirectPastBijAgent.
+ */
+let antigravityVlagAan = false;
+export const verversAntigravityVlag = async (lees: () => Promise<boolean> = antigravityTerugkeerAan): Promise<void> => {
+  try { antigravityVlagAan = (await lees()) === true; } catch { antigravityVlagAan = false; }
+};
+const antigravityExtra = (): readonly string[] => (antigravityVlagAan ? ANTIGRAVITY_TERUGKEER : []);
 
 /** Exacte overeenkomst, behalve bij loopback: daar telt de (steeds wisselende) poort niet mee (RFC 8252 §7.3). */
 export const redirectMatches = (registered: string[], requested: string): boolean => redirectPast(registered, requested) && redirectUriAllowed(requested);
@@ -160,6 +172,7 @@ const cimdPerIp = new Map<string, number>();
  */
 export async function klantVoorId(clientId: string, ip = '', ophaler?: Ophaler): Promise<{ client_id: string; client_name: string; redirect_uris: string[] } | { fout: string } | null> {
   if (!clientId) return null;
+  await verversAntigravityVlag();
   if (!isCimdClientId(clientId)) return st.getClient(clientId);
   const ipSleutel = ip ? limietSleutel(ip) : '';
   let geteld = false;
@@ -219,6 +232,7 @@ export function neutraleKlantNaam(uris: readonly string[]): string {
 export async function registerClient(rawBody: string, ip = ''): Promise<RouterResponse> {
   let body: any;
   try { body = JSON.parse(rawBody || '{}'); } catch { return respond(400, { error: 'invalid_client_metadata', error_description: 'JSON verwacht' }); }
+  await verversAntigravityVlag();
   const uris: unknown = body?.redirect_uris;
   if (!Array.isArray(uris) || !uris.length || uris.length > 5 || !uris.every((u) => typeof u === 'string' && redirectUriAllowed(u))) {
     return respond(400, { error: 'invalid_redirect_uri', error_description: 'Alleen bekende AI-klanten (claude.ai, grok.com, chatgpt.com, …), loopback (localhost) en app-schema\'s (cursor://, vscode://); meer via oauthRedirects in mcp-rechten.json' });
@@ -340,6 +354,7 @@ export function identiteitBevestigd(redirectUri: unknown, agent: AgentSlug | nul
 }
 
 export async function consentInfo(rid: string, userId?: string) {
+  await verversAntigravityVlag();
   const a = await st.getPendingAuth(rid);
   if (!a) return null;
   const u = parseUrl(a.redirect_uri);
@@ -350,7 +365,7 @@ export async function consentInfo(rid: string, userId?: string) {
     // een andere AI); naam = wat de site ervan maakt (de agent van het connectorpad). klantGeclaimd = klant volgens die bewering.
     clientName: String(a.client_name ?? ''), naam: weergaveNaam(a.client_name, (a.agent ?? null) as AgentSlug | null),
     klantGeclaimd: klantVan(a.client_name), geverifieerd: identiteitBevestigd(a.redirect_uri, (a.agent ?? null) as AgentSlug | null), redirectHost: u ? (u.host || u.protocol) : '', redirectAdres: String(a.redirect_uri || '').slice(0, 300), loopback: !!u && isLoopback(u),
-    redirectSoort: redirectSoort(a.redirect_uri, [`${BASE}${SITE_TERUG_PAD}`, ...extraRedirects()]),
+    redirectSoort: redirectSoort(a.redirect_uri, [`${BASE}${SITE_TERUG_PAD}`, ...extraRedirects(), ...antigravityExtra()]),
     scope: a.scope, expiresAt: new Date(a.expires_at).getTime(), soort: 'connector' as const, klant, agent: (a.agent ?? null) as AgentSlug | null,
     duur: userId ? (await leesDuren(userId))[klant] : '1u',
   };

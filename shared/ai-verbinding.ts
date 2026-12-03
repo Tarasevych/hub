@@ -101,6 +101,17 @@ export const WEB_HOSTS: readonly string[] = Object.freeze([
 ]);
 /** Eigen schema's van desktopapps (RFC 8252 §7.1): alleen deze, met een host (cursor://anysphere.cursor-mcp/oauth/callback). */
 export const APP_SCHEMAS: readonly string[] = Object.freeze(['cursor', 'vscode', 'vscode-insiders', 'windsurf']);
+/**
+ * KOPPELAARS-001 (03.12.2026, besluit van de eigenaar): de TWEE exacte terugkeeradressen van Google Antigravity (bron:
+ * https://antigravity.google/docs/mcp.md, «Redirect URIs and Dynamic Client Registration»). Nooit het hele domein, nooit een patroon,
+ * nooit een subdomein: alleen een gelijke tekenreeks. Ze staan bewust NIET in WEB_HOSTS en redirectSoort() kent ze niet: ze gelden
+ * alleen (a) achter de vlag koppelaar-antigravity-v2 (backend/koppelaar-vlag.ts) en (b) voor de agent antigravity
+ * (redirectPastBijAgent in shared/connector-v2/agenten.ts). Het root-bestand mcp-rechten.json blijft ongemoeid.
+ */
+export const ANTIGRAVITY_TERUGKEER: readonly string[] = Object.freeze([
+  'https://antigravity.google/oauth-callback',
+  'https://antigravity.google.com/oauth/callback',
+]);
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const parse = (v: string): URL | null => { try { return new URL(v); } catch { return null; } };
 

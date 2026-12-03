@@ -1,0 +1,22 @@
+{
+  "name": "mijn-ruimte",
+  "version": "0.1.0",
+  "description": "Робота з Mijn Ruimte: пошта, календар, файли, дошка завдань і GitHub через власну адресу MCP з OAuth, без ключів у файлах.",
+  "author": {
+    "name": "Тарасевич Павло",
+    "url": "https://tarasevych.com"
+  },
+  "homepage": "https://mcp.tarasevych.com/agenten#connectors",
+  "license": "Proprietary",
+  "keywords": [
+    "mijn-ruimte",
+    "tarasevych",
+    "mcp"
+  ],
+  "mcpServers": {
+    "mijn-ruimte": {
+      "type": "http",
+      "url": "https://mcp.tarasevych.com/zcode"
+    }
+  }
+}

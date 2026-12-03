@@ -42,15 +42,15 @@ export function zcodeAgentsMcpJson(): { mcpServers: Record<string, { type: 'http
   return { mcpServers: { [SERVER_SLEUTEL]: { type: 'http', url: koppelaarUrl('zcode') } } };
 }
 
-/**
- * Terugkeeradressen van Antigravity (mcp.md, het deel over terugkeeradressen en dynamische registratie). Ze staan NOG NIET in WEB_HOSTS van
- * shared/ai-verbinding.ts: zonder die stap (of zonder «oauthRedirects» in het root-bestand mcp-rechten.json) weigert de registratie
- * het adres. Toevoegen is een besluit van de eigenaar (mijlpaal M3), niet van dit geraamte.
- */
-export const ANTIGRAVITY_TERUGKEER: readonly string[] = Object.freeze([
-  'https://antigravity.google/oauth-callback',
-  'https://antigravity.google.com/oauth/callback',
-]);
+/** De twee exacte terugkeeradressen van Antigravity staan in shared/ai-verbinding.ts (besluit van de eigenaar, 03.12.2026). */
+export { ANTIGRAVITY_TERUGKEER } from '../ai-verbinding';
+
+/** «Voor iedereen aan» voor een rij uit app.feature_flags: hoofdschakelaar aan en (100 % of standaard aan zonder procent-uitrol). Strenger dan «voor iemand aan». */
+export function vlagRijVoorIedereen(r: { aan?: unknown; standaard?: unknown; percentage?: unknown } | null | undefined): boolean {
+  if (!r || r.aan !== true) return false;
+  const p = Number(r.percentage) || 0;
+  return p >= 100 || (p === 0 && r.standaard === true);
+}
 
 const PAD_RE = /^\/(antigravity|zcode)(\/\.well-known\/oauth-protected-resource)?\/?$/i;
 const PRM_RE = /^\/\.well-known\/oauth-protected-resource\/(antigravity|zcode)\/?$/i;
@@ -74,10 +74,11 @@ export function koppelaarPadBesluit(pathname: string, vlagAan: (sleutel: string)
 
 /** Velden die het officiële schema van Antigravity toelaat (additionalProperties: false). */
 export const PLUGIN_VELDEN: readonly string[] = Object.freeze([
-  '$schema', 'name', 'displayName', 'description', 'version', 'logo', 'suggestedPrompts', 'skills', 'disabled',
-  'author', 'homepage', 'repository', 'license', 'keywords',
+  '$schema', 'name', 'displayName', 'display_name', 'description', 'version', 'disabled', 'logo', 'suggestedPrompts', 'suggested_prompts',
+  'skills', 'author', 'homepage', 'repository', 'license', 'keywords', 'extensions', 'source', 'sourcePath', 'source_path',
 ]);
 export const PLUGIN_NAAM = 'mijn-ruimte';
+/** Strenger dan het levende schema (^[a-zA-Z0-9_-]+$): de documentatie vraagt kebab-case in kleine letters (build-plugins.md). */
 const NAAM_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Manifest van de Antigravity-plug-in; zelfde inhoud als plugin.json in de repository Tarasevych/mijn-ruimte-antigravity. */
