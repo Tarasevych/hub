@@ -166,7 +166,7 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
         ) : null}
         <div className='eo-knoppen'>
           <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-busy={bezig === 'open' || undefined} data-eo-knop='prive-open'>
-            <KeyRound aria-hidden='true' />{bezig === 'open' ? tr('Підтвердження…', 'Bevestigen…') : tr('Підтвердити й відкрити доступ', 'Bevestigen en toegang openen')}
+            <KeyRound aria-hidden='true' />{bezig === 'open' ? tr('Підтвердження…', 'Bevestigen…') : (o && o.dagen ? tr('Продовжити доступ', 'Toegang verlengen') : tr('Підтвердити й відкрити доступ', 'Bevestigen en toegang openen'))}
           </button>
         </div>
       </form>
