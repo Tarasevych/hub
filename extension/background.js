@@ -1457,7 +1457,7 @@ const LOKALE_AI_MODI = ['summarizer', 'writer', 'rewriter', 'translator', 'detec
 async function lokaleAiVoorSite(message, origin) {
   const inst = await lokaleAiInstellingen();
   if (inst.aan === false) return { ok: false, reason: 'UIT' };
-  if (inst.siteToegang !== true) return { ok: false, reason: 'SITE_TOEGANG_UIT' };
+  if (inst.siteToegang !== true) return { ok: false, reason: 'SITE_TOEGANG_UIT', hint: 'Enable site access in extension settings to use local AI for mail translation, summaries, etc.' };
   if (message.type === 'LOKALE_AI_STAND') return naarOffscreen({ op: 'lokale-ai-stand' });
   const modus = String(message.modus || '');
   if (!LOKALE_AI_MODI.includes(modus)) return { ok: false, reason: 'MODUS' };
