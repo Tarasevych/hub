@@ -15,6 +15,9 @@ import * as readline from 'node:readline';
 const STANDAARD_URL = process.env.MIJN_RUIMTE_URL || 'https://mcp.tarasevych.com/antigravity';
 const CONFIG_PAD = join(homedir(), '.config', 'mijn-ruimte', 'antigravity.json');
 const GEMINI_SETTINGS_PAD = join(homedir(), '.gemini', 'settings.json');
+// KOPPELAARS-001 (03.12.2026): Antigravity leest MCP-servers uit ~/.gemini/config/mcp_config.json (mcpServers → serverUrl,
+// Streamable HTTP; httpUrl kent Antigravity niet). Bron: antigravity.google/docs/mcp. Gemini CLI blijft ~/.gemini/settings.json (httpUrl).
+const ANTIGRAVITY_MCP_PAD = join(homedir(), '.gemini', 'config', 'mcp_config.json');
 
 // Korte hulpmiddel-id → volledige v2-naam voor agent `antigravity`
 export const KORT_NAAR_V2 = Object.freeze({
@@ -194,7 +197,7 @@ function bepaalAgentUitUrl(url, opgegeven) {
     // Publiek adres ≠ interne code: /copilot is Microsoft Copilot (mscopilot), /githubcopilot is GitHub Copilot (copilot).
     if (pad === 'copilot') return 'mscopilot';
     if (pad === 'githubcopilot') return 'copilot';
-    if (['autoclaw', 'antigravity', 'claude', 'gpt', 'codex', 'grok', 'gemini', 'cursor', 'windsurf', 'cline', 'devin', 'opencode'].includes(pad)) {
+    if (['autoclaw', 'antigravity', 'claude', 'gpt', 'codex', 'grok', 'gemini', 'cursor', 'windsurf', 'cline', 'devin', 'opencode', 'zcode'].includes(pad)) {
       return pad;
     }
   } catch { /* negeer */ }
@@ -357,8 +360,22 @@ async function voerUit() {
       bijgewerktOp: new Date().toISOString(),
     };
     schrijfConfig(nieuw);
+    const kop = nieuw.token ? { headers: { Authorization: `Bearer ${nieuw.token}` } } : {};
+    // Antigravity: serverUrl in het eigen mcp_config.json. Andere servers in dat bestand blijven staan.
+    let antigravityBijgewerkt = false;
+    if (agentSlug === 'antigravity') {
+      try {
+        const bestaand = existsSync(ANTIGRAVITY_MCP_PAD) ? JSON.parse(readFileSync(ANTIGRAVITY_MCP_PAD, 'utf8')) : {};
+        bestaand.mcpServers = bestaand.mcpServers || {};
+        bestaand.mcpServers['mijn-ruimte'] = { serverUrl: url, ...kop };
+        mkdirSync(dirname(ANTIGRAVITY_MCP_PAD), { recursive: true });
+        writeFileSync(ANTIGRAVITY_MCP_PAD, JSON.stringify(bestaand, null, 2) + '\n');
+        antigravityBijgewerkt = true;
+      } catch { /* ~/.gemini/config niet schrijfbaar, of het bestaande bestand is geen geldige JSON: niets overschrijven */ }
+    }
+    // Gemini CLI (ongewijzigd): httpUrl in ~/.gemini/settings.json. Voor Antigravity alleen nog met --gemini.
     let geminiBijgewerkt = false;
-    try {
+    if (agentSlug !== 'antigravity' || vlaggen.gemini) try {
       const bestaand = existsSync(GEMINI_SETTINGS_PAD) ? JSON.parse(readFileSync(GEMINI_SETTINGS_PAD, 'utf8')) : {};
       bestaand.mcpServers = bestaand.mcpServers || {};
       bestaand.mcpServers['mijn-ruimte'] = {
@@ -375,6 +392,7 @@ async function voerUit() {
       endpoint: url,
       configPad: CONFIG_PAD,
       geminiSettingsBijgewerkt: geminiBijgewerkt,
+      ...(agentSlug === 'antigravity' ? { antigravityMcpConfig: ANTIGRAVITY_MCP_PAD, antigravityMcpConfigBijgewerkt: antigravityBijgewerkt } : {}),
       webPaneel: `https://mcp.tarasevych.com/agenten#agent/${agentSlug}`,
       kanalen: agentSlug === 'autoclaw' ? ['juridisch', 'site', 'browser', 'pc', 'server'] : ['site', 'browser', 'pc', 'server'],
     }, null, 2));
@@ -515,6 +533,7 @@ async function voerUit() {
     endpoint: url,
     opdrachten: [
       'Verbind --url https://mcp.tarasevych.com/autoclaw [--token <TOKEN>]',
+      'Verbind --url https://mcp.tarasevych.com/antigravity [--token <TOKEN>] [--gemini]   (Antigravity: ~/.gemini/config/mcp_config.json → serverUrl)',
       'Status [--url https://mcp.tarasevych.com/autoclaw]',
       'Lijst [--kant gebruiker|beheer] [--groep browser|pc|mail|...]',
       'JuridischControleer [--bestand <PAD> | --tekst <TEKST>] [--taal uk|nl]',

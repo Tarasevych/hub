@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "IDENTITEIT-016/20261201-194634-antigravity",
+  "taakId": "IDENTITEIT-016",
+  "tijd": "2026-12-01T19:46:34.927Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Проведено повну оглядачеву симуляцію 43 станів id.tarasevych.com у Google Chrome та втілено всі 3 затверджені власником рішення: 2 режими спадного меню («Орбіта світлин» і «Секційна картка»), єдине подання «Способів входу» без перемикача вигляду й подвоєння Telegram, розкривні блоки <details> у «Сповіщеннях» зі змістовними описами всіх 12 каналів, повна ізоляція каскаду стилів instellingencentrum.css (.ia-inline), єдина 100% вісь ієрархії заголовків і 0 геометричних відхилень у всіх 43 станах поверх живої основи 20261201-184603",
+    "nl": "Volledige visuele simulatie van 43 toestanden van id.tarasevych.com in Google Chrome uitgevoerd en alle 3 door de eigenaar goedgekeurde besluiten doorgevoerd: 2 modi voor het accountmenu («Foto-orbitaal» en «Sectiekaart»), één weergave voor «Aanmeldmethoden» zonder weergaveschakelaar en zonder dubbele Telegram-tegel, uitklapbare <details>-blokken in «Meldingen» met beschrijvingen voor alle 12 kanalen, strikte isolatie van formulierstijlen in instellingencentrum.css (.ia-inline), één 100%-breedtelijn en kophiërarchie met 0 geometrische afwijkingen in alle 43 toestanden boven op live basis 20261201-184603"
+  },
+  "waarom": {
+    "uk": "Усунення виявлених під час візуального аудиту у справжньому оглядачі конфліктів каскаду таблиць стилів (понад 80 прапорців, перемикачів, радіокнопок і полів пошуку), неспіввісності панелей і дублювання елементів відповідно до трьох прямих рішень власника",
+    "nl": "Verhelpen van de tijdens de visuele Chrome-controle vastgestelde stijlconflicten (meer dan 80 selectievakjes, schakelaars, keuzerondjes en zoekvelden), breedteverschillen en dubbelingen overeenkomstig de drie besluiten van de eigenaar"
+  },
+  "bouwtVoortOp": [
+    "IDENTITEIT-016/20261201-135224-antigravity"
+  ],
+  "tak": "feature/identiteit-016-20261201-120904",
+  "pr": null,
+  "commits": [
+    "3ff864c4d1f13228e1174e6c2adb3de201b3f653",
+    "87ce7b51fdd34df415082a5db842af9a51e47f92",
+    "9da63b8855a557e44fd39b3d517bcb7911983941",
+    "5a899a962a61a93dde47ab6c68ed9b3c5112cee5",
+    "89a74efb56e4851af3ec0555eae2da64efb2c496",
+    "362325fcc55155ca57954ef23459dc90b374fa44",
+    "84ef7f0c8abbb17fa7c0f13521976915f9b099e7",
+    "594ff05c6f22de710d977d2a8ba36667d0b0553c",
+    "f1d38daecfe8f4e06bddbfe5cca90eca6c46dfa1",
+    "4f1ba562b6dc326d284511dac6a9e85a93578386",
+    "e1df9dc1010ac7027c0b5c46912844511fb3df2b",
+    "cb5aeb89e11c83fc6611b9f4aad6d743beab520b",
+    "5977f2ee234178ac5c13238892b69b602ba6971c",
+    "b52be3ef7ad069c3bc50f995b5456e0e024b4dcb"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

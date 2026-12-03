@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261201-101126-grok",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-12-01T10:11:26.990Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "xAI Grok",
+    "tool": "Grok",
+    "model": {
+      "id": "Grok Build",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Повторне відкриття служби і перехід між уже відвіданими піддоменами більше не починаються з білого екрана: збережена сторінка з’являється одразу, а сесія після закриття браузера читається з пристрою.",
+    "nl": "Een dienst opnieuw openen of teruggaan naar een al bezocht subdomein begint niet meer met een wit scherm: de bewaarde pagina verschijnt meteen, en na het sluiten van de browser komt de sessie van het apparaat."
+  },
+  "waarom": {
+    "uk": "Власник бачив білий екран і пігулку «Завантаження…» при оновленні, після вильоту Chrome і при переході між піддоменами, хоча нічого на сторінці не змінилось.",
+    "nl": "De eigenaar zag een wit scherm en de pil «Laden…» bij verversen, na een Chrome-crash en bij wisselen van subdomein, terwijl de pagina niet veranderd was."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261201-081653-grok"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": null,
+  "commits": [
+    "d976b6263afb09baa615a17426c5b58605f9b7d6",
+    "459d781e2f2500d7bc0e5970104b2a082f545ead"
+  ]
+}

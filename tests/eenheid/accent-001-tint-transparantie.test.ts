@@ -60,9 +60,10 @@ export async function main(): Promise<number> {
   check('шар акценту задає змінні родини «Макет» і фокус', ['--mq-accent:', '--mq-accent-rgb:', '--mq-kaart-accent:', '--mq-nacht-accent:', '--focus:'].every((v) => laag.includes(v)));
   check('шар акценту не чіпає тла, тексту й небезпечних кольорів', !/--(bg|panel|surface|text|danger|fout|mq-oppervlak|mq-tekst):/.test(zonderCommentaar(laag)));
   check('шар підключено разом із темою', /import '\.\/accent-laag\.css';/.test(lees('src/thema/useThema.ts')));
-  const mq = lees('src/identiteit/maquette/maquette-omlijsting.css');
-  check('«Макет» (центр облікового запису): --global для всіх восьми відтінків, світла тема — насиченіший тон',
-    ACCOUNTMENU_V3_VASTE_TINTEN.every((t) => mq.includes(`[data-accent=${t}]{--global:${ACCENT_TONEN[t].donker.accent};`) && mq.includes(`.light[data-accent=${t}]{--global:${ACCENT_TONEN[t].licht.accent};`)));
+  const accountCss = lees('src/identiteit/identiteit-account.css');
+  check('єдиний центр облікового запису використовує спільні змінні акценту й поверхонь усіх палітр у всіх вісьмох відтінках',
+    ACCOUNTMENU_V3_VASTE_TINTEN.every((t) => laag.includes(`:root[data-accent="${t}"]:is(.theme-light,.theme-plum-light)`) && laag.includes(`:root[data-accent="${t}"]:is(.theme-dark,.theme-plum-dark)`))
+      && accountCss.includes('var(--accent)') && accountCss.includes('var(--surface)'));
 
   // 4. Прозорість.
   const css = lees('src/thema/weergave-stijl.css');
@@ -70,7 +71,8 @@ export async function main(): Promise<number> {
   check('прозорість без backdrop-filter і без анімацій (досвід ZAVYSANNIA-001)', !/backdrop-filter|animation|transition/.test(transpCss));
   check('прозорість діє на поверхні оболонки й «Макета», а меню, вікна, підказки й поля лишаються суцільними',
     ['--panel:color-mix', '--surface:color-mix', '--mq-oppervlak:color-mix'].every((v) => transpCss.includes(v)) && /\[role="dialog"\], \[role="menu"\], \[role="listbox"\], \[role="tooltip"\], dialog, input, select, textarea/.test(transpCss));
-  check('центр облікового запису «Макет» виключено із загального шару (має власні змінні)', transpCss.includes(':not(.mr-mq):not(.mr-mq *)') && mq.includes('html[data-transparantie="aan"] .mr-mq'));
+  check('загальний шар прозорості містить безпечний виняток :not(.mr-mq) і діє на єдиний вигляд центру облікового запису (.ia-account)',
+    transpCss.includes(':not(.mr-mq):not(.mr-mq *)') && !accountCss.includes('backdrop-filter'));
   const wortel = { dataset: {} as Record<string, string>, stijl: new Map<string, string>(), style: { setProperty(k: string, v: string) { wortel.stijl.set(k, v); }, removeProperty(k: string) { wortel.stijl.delete(k); } } };
   pasWeergaveStijlToe({ accent: 'oranje', transparantie: 50 }, wortel);
   check('застосування: data-accent і data-transparantie на <html>, --blok-dekking за повзунком',

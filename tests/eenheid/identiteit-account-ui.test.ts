@@ -1,5 +1,7 @@
-// IDENTITY-002 / AUDIT-001 · Перевірка єдиної сторінки облікового запису (13 розділів), діалогу фото та 4 виправлень аудиту 05.11.2026.
+// IDENTITY-002 / AUDIT-001 / IDENTITEIT-016 · Перевірка єдиної сторінки облікового запису (13 розділів у 3 групах),
+// довідкових карток «?», діалогу світлини та виправлень аудиту.
 import { readFileSync } from 'node:fs';
+import { IDENTITEIT_GROEPEN, IDENTITEIT_ONDERDELEN } from '../../src/identiteit/identiteit-groepen';
 import { IDENTITEIT_TABS, identiteitTitel, isIdentiteitTab } from '../../src/identiteit/identiteit-tabs';
 import { checker } from './hulp/nep-google';
 
@@ -18,12 +20,14 @@ export async function main(): Promise<number> {
     && identiteitTitel('recovery', 'nl') === 'Toegangsherstel'
     && identiteitTitel('onbekend', 'uk') === 'onbekend');
 
-  // UNIF-ANKER-001 (16.11.2026): власну смугу пігулок (.ia-toc) замінено спільним меню якорів сайту (MaquetteAnkerRail).
-  check('IdentiteitAccountPagina відмальовує спільне меню якорів (MaquetteAnkerRail) і всі 13 секцій (.ia-sectie) зі scrollIntoView',
-    pagina.includes('<MaquetteAnkerRail') && !pagina.includes("className='ia-toc'")
-    && pagina.includes("className='ia-sectie'")
-    && pagina.includes('IDENTITEIT_TABS.findIndex')
-    && pagina.includes('scrollIntoView'));
+  check('IDENTITEIT-016: 13 розділів організовані в 3 змістові групи без нумерації з довідками InfoTip «?» біля заголовків',
+    IDENTITEIT_GROEPEN.length === 3
+    && IDENTITEIT_TABS.every((t) => Boolean(IDENTITEIT_ONDERDELEN[t.id]))
+    && pagina.includes("className='ia-groepen'")
+    && pagina.includes("className='ia-onderdelen'")
+    && pagina.includes('<InfoTip')
+    && pagina.includes("className='ia-sectie ia-paneel'")
+    && !pagina.includes('padStart(2, '));
 
   check('Profielfoto підтримує 3 джерела фото (apparaat, dienst, link), центровану камеру та окремий смітничок',
     foto.includes("className='ia-avatar-camera'")
@@ -33,7 +37,6 @@ export async function main(): Promise<number> {
     && foto.includes("setBron('link')")
     && foto.includes("className='ia-dialoog-achtergrond'"));
 
-  // BLOKKEN-001 (15.11.2026): камера по центру закривала обличчя («зайва крапка на фото» — скарга власника); тепер у правому нижньому куті.
   check('Аудит cbeb3d0 + BLOKKEN-001: камера 22×22 px у правому нижньому куті аватара, смітничок 24×24 px угорі праворуч без перекриття',
     /\.ia-avatar-camera\s*\{[\s\S]*?right:\s*-2px;[\s\S]*?bottom:\s*-2px;[\s\S]*?width:\s*22px;[\s\S]*?height:\s*22px;/.test(css)
     && !/\.ia-avatar-camera\s*\{[^}]*translate\(-50%/.test(css)
@@ -44,10 +47,10 @@ export async function main(): Promise<number> {
     && Array.isArray(plaatsing.toegestaan)
     && plaatsing.toegestaan.some((l: { sleutel?: string }) => l.sleutel?.includes('.ia-dialoog-achtergrond')));
 
-  check('UNIF-ANKER-001 (замість аудиту a318ba0, проблема 4): старої смуги .ia-toc немає; сторінка лишає запас під меню якорів біля обраного краю, колонка по центру',
+  check('IDENTITEIT-016: компактна центрована розкладка (max-width: 980px), відсутність мертвих класів .ia-toc та .ia-vormgeving',
     !css.includes('.ia-toc')
-    && /\.ia-account\.mq-schil\[data-mq-rail-zijde="rechts"\]\s*\{[\s\S]*?padding-right:\s*max\(var\(--ia-rail\)/.test(css)
-    && /\.ia-account\.mq-schil\[data-mq-rail-zijde="links"\]\s*\{[\s\S]*?padding-left:\s*max\(var\(--ia-rail\)/.test(css)
+    && !css.includes('.ia-vormgeving')
+    && css.includes('max-width: 980px;')
     && /\.ia-sectie\s*\{[\s\S]*?scroll-margin-top:/.test(css));
 
   return einde();

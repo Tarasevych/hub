@@ -22,7 +22,7 @@ export const LINK_DIENSTEN = Object.keys(SERVICE_HOSTS) as LinkDienst[];
 export const TAB_SLUG: Readonly<Record<string, string>> = {
   overview: 'overzicht', tasks: 'taken', calendar: 'agenda', notes: 'notities', workspace: 'werkgebied', agents: 'agenten', runs: 'processen', workflows: 'werkstromen',
   inbox: 'postvak-in', starred: 'met-ster', snoozed: 'uitgesteld', sent: 'verzonden', drafts: 'concepten', labels: 'etiketten', local: 'prive', unread: 'ongelezen',
-  all: 'alles', trash: 'prullenbak', scheduled: 'gepland', settings: 'instellingen', subscriptions: 'abonnementen', contacts: 'contacten', archive: 'archief',
+  mailboxes: 'postbussen', all: 'alles', trash: 'prullenbak', scheduled: 'gepland', settings: 'instellingen', subscriptions: 'abonnementen', contacts: 'contacten', archive: 'archief',
   important: 'belangrijk', workspaces: 'werkruimtes', capture: 'vastleggen', search: 'zoeken', photos: 'fotos', code: 'code', issues: 'vraagstukken', pulls: 'samenvoegingen',
   actions: 'werkstromen-ci', releases: 'uitgaven', sync: 'spiegel', projects: 'projecten', research: 'onderzoek', activity: 'activiteit', documentation: 'documentatie',
   themes: 'themas', languages: 'talen', widgets: 'blokken', melding: 'melding', sharing: 'delen', identity: 'identiteit', sessions: 'sessies', methods: 'aanmeldmethoden',

@@ -248,7 +248,7 @@ export async function main(): Promise<number> {
     && KLIMOP_TOOL_NAMEN.every((n) => isKlimopTool(n) && BEHEER_TOOL_NAMEN.has(n) && toolRuimte(n) === 'technisch')
     && KLIMOP_TOOL_NAMEN.every((n) => !V2_OPTIES.some((o) => o.id === n && o.kant === 'gebruiker'))
     && opties.every((o) => o && o.groep === 'releases' && o.sub === 'admin' && o.soort === 'lezen' && o.risico === 'laag' && o.status === 'actief')
-    && V2_AGENTEN.length === 14
+    && V2_AGENTEN.length === 15 // KOPPELAARS-001: + zcode
     && alleAgentNamen.every(
       (x) => x.naam.length <= MAX_NAAM && /^[a-z0-9_]+$/.test(x.naam) && ontleed(x.naam, x.agent).ok,
     )

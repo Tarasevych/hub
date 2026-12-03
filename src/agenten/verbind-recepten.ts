@@ -13,7 +13,8 @@
 import { agentUrl, type AgentSlug } from '../../shared/connector-v2/agenten';
 
 export type Tweetalig = readonly [uk: string, nl: string];
-export type KnopSoort = 'deeplink' | 'web' | 'opdracht' | 'config';
+// 'sleutel' (03.12.2026, ZCode): de knop maakt bij de site een handmatige sleutel tvh_ voor deze ene agent en toont hem één keer.
+export type KnopSoort = 'deeplink' | 'web' | 'opdracht' | 'config' | 'sleutel';
 export type ReceptKnop = {
   soort: KnopSoort;
   /** Wat er op de grote knop staat. */
@@ -60,6 +61,23 @@ export const codexCliOpdracht = (slug: AgentSlug) => `codex mcp add ${SERVER_NAA
 export const codexTomlConfig = (slug: AgentSlug) => `[mcp_servers.${SERVER_NAAM}]\nurl = "${agentUrl(slug)}"\n`;
 /** Gemini CLI: ~/.gemini/settings.json → mcpServers.<naam>.httpUrl (OAuth wordt automatisch ontdekt, RFC 9728). */
 export const geminiCliConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { httpUrl: agentUrl(slug) } } }, null, 2);
+/**
+ * Antigravity (bron: antigravity.google/docs/mcp.md, gelezen 03.12.2026): ~/.gemini/config/mcp_config.json (globaal) of
+ * <werkruimte>/.agents/mcp_config.json → mcpServers.<naam>.serverUrl. NIET httpUrl en NIET ~/.gemini/settings.json: dat is de vorm
+ * van Gemini CLI en Antigravity leest hem niet. Streamable HTTP; OAuth wordt zelf ontdekt (RFC 9728) en dynamisch geregistreerd.
+ */
+export const antigravityConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { serverUrl: agentUrl(slug) } } }, null, 2);
+/** Antigravity: plug-in uit de repository (bron: antigravity.google/docs/plugins.md, «Install from a GitHub repository link»). */
+export const ANTIGRAVITY_PLUGIN_URL = 'https://github.com/Tarasevych/mijn-ruimte-antigravity';
+export const antigravityPluginOpdracht = () => `agy plugin install ${ANTIGRAVITY_PLUGIN_URL}`;
+// ZCode (Z.ai, 03.12.2026): ~/.zcode/cli/config.json of <project>/.zcode/config.json → mcp.servers → { type: 'http', url, headers }.
+// Bron: https://zcode.z.ai/en/docs/mcp. De sleutel staat er alleen in als de mens hem zelf net maakte (knop 'sleutel').
+export const ZCODE_SLEUTEL_PLEK = 'tvh_ВСТАВТЕ_КЛЮЧ';
+export const ZCODE_DOCS_URL = 'https://zcode.z.ai/en/docs/mcp';
+/** Wat ZCode in «Add plugin marketplace» als bron aanneemt (GitHub owner/repo). */
+export const ZCODE_MARKT = 'Tarasevych/mijn-ruimte-antigravity';
+export const zcodeConfig = (slug: AgentSlug, sleutel: string = ZCODE_SLEUTEL_PLEK) =>
+  JSON.stringify({ mcp: { servers: { [SERVER_NAAM]: { type: 'http', url: agentUrl(slug), headers: { Authorization: `Bearer ${sleutel}` } } } } }, null, 2);
 /** Gewone mcp.json (Cursor, Cline en andere clients die een bestand lezen). */
 export const mcpJsonConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { url: agentUrl(slug) } } }, null, 2);
 /** Windsurf (Cascade): ~/.codeium/windsurf/mcp_config.json → mcpServers.<naam>.serverUrl. */
@@ -192,14 +210,34 @@ export function recept(slug: AgentSlug): Recept {
     case 'antigravity': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
-        { soort: 'opdracht', label: ['Скопіювати команду плагіна Antigravity', 'Opdracht voor Antigravity-plug-in kopiëren'], kopieer: `node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url ${url}`, uitleg: ['Термінал робочого простору Google Antigravity: одна команда налаштовує двосторонній міст із сайтом, браузером, ПК та сервером.', 'Terminal van de Google Antigravity-werkruimte: één opdracht stelt de tweerichtingsbrug met site, browser, pc en server in.'] },
-        { soort: 'config', label: ['Скопіювати settings.json для Antigravity', 'settings.json voor Antigravity kopiëren'], kopieer: geminiCliConfig(slug), uitleg: ['~/.gemini/settings.json або mcp.json: підключення за власною адресою /antigravity з автовиявленням OAuth (RFC 9728).', '~/.gemini/settings.json of mcp.json: koppeling op het eigen adres /antigravity met automatische OAuth-ontdekking (RFC 9728).'] },
+        { soort: 'opdracht', label: ['Скопіювати команду встановлення плагіна', 'Installatieopdracht van de plug-in kopiëren'], kopieer: antigravityPluginOpdracht(), uitleg: ['Термінал Antigravity CLI: плагін mijn-ruimte із GitHub (маніфест, сервер MCP /antigravity і навичка). Без ключів у файлах.', 'Terminal van Antigravity CLI: de plug-in mijn-ruimte uit GitHub (manifest, MCP-server /antigravity en vaardigheid). Geen sleutels in bestanden.'] },
+        { soort: 'config', label: ['Скопіювати mcp_config.json для Antigravity', 'mcp_config.json voor Antigravity kopiëren'], kopieer: antigravityConfig(slug), uitleg: ['~/.gemini/config/mcp_config.json (усі проєкти) або .agents/mcp_config.json (один проєкт): поле serverUrl із власною адресою /antigravity; вхід OAuth Antigravity знаходить сам (RFC 9728).', '~/.gemini/config/mcp_config.json (alle projecten) of .agents/mcp_config.json (één project): veld serverUrl met het eigen adres /antigravity; de OAuth-aanmelding vindt Antigravity zelf (RFC 9728).'] },
+        { soort: 'web', label: ['Відкрити репозиторій плагіна', 'Repository van de plug-in openen'], href: ANTIGRAVITY_PLUGIN_URL, uitleg: ['Також плагін можна покласти в .agents/plugins/ проєкту або в ~/.gemini/config/plugins/.', 'De plug-in kan ook in .agents/plugins/ van het project of in ~/.gemini/config/plugins/ staan.'] },
       ],
       stappen: [
-        [`Виконайте скопійовану команду в терміналі Google Antigravity або додайте конфігурацію з адресою ${url} у ~/.gemini/settings.json.`, `Voer de gekopieerde opdracht uit in de terminal van Google Antigravity of zet de configuratie met het adres ${url} in ~/.gemini/settings.json.`],
-        ['Плагін Mijn Ruimte увімкне двосторонній зв’язок: керування сайтом, браузерним розширенням, локальним ПК (agent.mjs) та сервером.', 'De Mijn Ruimte-plug-in activeert de tweerichtingsverbinding: beheer van site, browserextensie, lokale pc (agent.mjs) en server.'],
+        [`Виконайте скопійовану команду в терміналі (agy plugin install) або вставте конфігурацію з адресою ${url} у ~/.gemini/config/mcp_config.json.`, `Voer de gekopieerde opdracht uit in de terminal (agy plugin install) of zet de configuratie met het adres ${url} in ~/.gemini/config/mcp_config.json.`],
+        ['Antigravity сам відкриє браузер для входу OAuth, коли сервер MCP під’єднається; ключ у файл вставляти не треба.', 'Antigravity opent zelf de browser voor de OAuth-aanmelding zodra de MCP-server verbindt; een sleutel in het bestand is niet nodig.'],
         DOZVIL, KLAAR,
       ],
+      grens: ['Чесно: Antigravity читає serverUrl (Streamable HTTP); httpUrl і ~/.gemini/settings.json належать Gemini CLI і тут не працюють.', 'Eerlijk: Antigravity leest serverUrl (Streamable HTTP); httpUrl en ~/.gemini/settings.json horen bij Gemini CLI en werken hier niet.'],
+    };
+    // KOPPELAARS-001 (03.12.2026): ZCode. Hoofdweg = handmatige sleutel tvh_ (alleen geldig op /zcode, 30 dagen, alleen veilig lezen).
+    // OAuth alleen via loopback (RFC 8252): ZCode documenteert geen eigen terugkeeradres, dus dat verzinnen we niet.
+    case 'zcode': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'sleutel', label: ['Створити ключ для ZCode', 'Sleutel voor ZCode maken'], uitleg: ['Ключ tvh_ показують один раз. Він діє лише на адресі /zcode, 30 днів, і дає лише безпечне читання приватного простору. Відкликати можна на цій сторінці.', 'De tvh_-sleutel wordt één keer getoond. Hij werkt alleen op /zcode, 30 dagen, en geeft alleen veilig lezen in de privéruimte. Intrekken kan op deze pagina.'] },
+        { soort: 'config', label: ['Скопіювати налаштування для ZCode', 'Instellingen voor ZCode kopiëren'], kopieer: zcodeConfig(slug), uitleg: ['~/.zcode/cli/config.json (усі проєкти) або .zcode/config.json (лише цей проєкт): блок mcp.servers. Замініть tvh_ВСТАВТЕ_КЛЮЧ на свій ключ.', '~/.zcode/cli/config.json (alle projecten) of .zcode/config.json (alleen dit project): blok mcp.servers. Vervang tvh_ВСТАВТЕ_КЛЮЧ door uw sleutel.'] },
+        { soort: 'opdracht', label: ['Скопіювати адресу ринку плагінів', 'Adres van de plug-inmarkt kopiëren'], kopieer: ZCODE_MARKT, uitleg: ['Або плагін: ZCode → Plugin Marketplace → Add → Add plugin marketplace → вставте цю адресу → Install «mijn-ruimte», потім ключ у полі «Ключ tvh_ для ZCode» (приховане поле налаштувань плагіна).', 'Of de plug-in: ZCode → Plugin Marketplace → Add → Add plugin marketplace → plak dit adres → Install «mijn-ruimte», daarna de sleutel in het veld «Ключ tvh_ для ZCode» (verborgen veld in de instellingen van de plug-in).'] },
+      ],
+      stappen: [
+        ['Натисніть «Створити ключ для ZCode» і скопіюйте ключ tvh_… одразу: вдруге його не покажуть.', 'Klik op «Sleutel voor ZCode maken» en kopieer de sleutel tvh_… meteen: hij wordt maar één keer getoond.'],
+        [`Вставте налаштування з адресою ${agentUrl(slug)} і своїм ключем у ~/.zcode/cli/config.json → mcp.servers (або встановіть плагін з ринку ${ZCODE_MARKT} і вставте ключ у його налаштуваннях).`, `Zet de instellingen met het adres ${agentUrl(slug)} en uw sleutel in ~/.zcode/cli/config.json → mcp.servers (of installeer de plug-in uit de markt ${ZCODE_MARKT} en zet de sleutel in zijn instellingen).`],
+        ['Якщо ви поклали налаштування в .zcode/config.json проєкту, ZCode під’єднає сервер лише після кнопки «Trust» у вікні довіри до проєкту.', 'Staan de instellingen in .zcode/config.json van een project, dan koppelt ZCode de server pas na de knop «Trust» in het vertrouwensvenster van het project.'],
+        KLAAR,
+      ],
+      grens: ['Чесно: ZCode не документує власну адресу повернення OAuth. Тому основний шлях — ключ tvh_ у заголовку Authorization; вхід OAuth можливий лише через локальну адресу loopback (RFC 8252). Ключ дає лише безпечне читання приватного простору.', 'Eerlijk: ZCode documenteert geen eigen OAuth-terugkeeradres. Daarom is de hoofdweg een tvh_-sleutel in de kop Authorization; OAuth kan alleen via een lokaal loopback-adres (RFC 8252). De sleutel geeft alleen veilig lezen in de privéruimte.'],
+      vereist: ['Працює, лише коли власник увімкнув прапорець koppelaar-zcode-v1: технічний профіль → смуга технічного режиму → «Перемикачі функцій».', 'Werkt alleen als de eigenaar de vlag koppelaar-zcode-v1 aanzette: technisch profiel → technische balk → «Functieschakelaars».'],
     };
     case 'autoclaw': return {
       slug, serverNaam: SERVER_NAAM,

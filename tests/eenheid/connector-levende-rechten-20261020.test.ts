@@ -89,12 +89,12 @@ export async function main(): Promise<number> {
     /isEigenaar/.test(v2Routes) && !/technischeRuimte/.test(v2Routes));
   const start = readFileSync('server/start.ts', 'utf8');
   check('server/start.ts: de korte paden horen bij de app en het oude pad krijgt 308 (nooit 301/302)',
-    /V2_KORT = \/\^\\\/\(claude\|gpt\|codex\|grok\|gemini\|copilot\|githubcopilot\|cursor\|windsurf\|cline\|devin\|opencode\|antigravity\|autoclaw\)/.test(start)
+    /V2_KORT = \/\^\\\/\(claude\|gpt\|codex\|grok\|gemini\|copilot\|githubcopilot\|cursor\|windsurf\|cline\|devin\|opencode\|antigravity\|autoclaw\|zcode\)/.test(start)
     // De stroom (GET + text/event-stream) kent dezelfde agenten als de korte paden (vóór 16.11.2026 maar acht van de dertien).
-    && /V2_STROOM = \/\^\\\/\(claude\|gpt\|codex\|grok\|gemini\|copilot\|githubcopilot\|cursor\|windsurf\|cline\|devin\|opencode\|antigravity\|autoclaw\)/.test(start)
+    && /V2_STROOM = \/\^\\\/\(claude\|gpt\|codex\|grok\|gemini\|copilot\|githubcopilot\|cursor\|windsurf\|cline\|devin\|opencode\|antigravity\|autoclaw\|zcode\)/.test(start)
     // De routering kent PUBLIEKE padstukken: precies AGENT_PADNAMEN, en de interne code «mscopilot» is zelf geen adres.
     && AGENT_PADNAMEN.length === V2_AGENTEN.length && new Set(AGENT_PADNAMEN).size === AGENT_PADNAMEN.length
-    && [...AGENT_PADNAMEN].sort().join('|') === 'claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw'.split('|').sort().join('|') && !AGENT_PADNAMEN.includes('mscopilot')
+    && [...AGENT_PADNAMEN].sort().join('|') === 'claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode'.split('|').sort().join('|') && !AGENT_PADNAMEN.includes('mscopilot')
     && !/\(claude\|gpt\|grok\|gemini\|copilot\|cursor\|antigravity\|autoclaw\)/.test(start)
     && /send\(res, 308, \{ Location: naar/.test(start)
     && !/send\(res, 30[12], \{ Location: naar/.test(start));

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261128-212500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-28T21:25:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Виправлено вісім додаткових дефектів вигляду й поведінки інтерфейсу за знімками власника поверх встановленої основи 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb (src/BeheerConsoleWeergave.tsx, src/DomoticaWeergave.tsx, src/ApiPlatformWeergave.tsx, src/maquette-kern/maquette-oppervlakken.css, src/maquette-kern/maquette-klassiek.css, src/GoogleMailWerkruimte.tsx, src/mail-mobiel.css, src/aanmeld-herontwerp.css, src/AanmeldAndereOpties.tsx, src/aanmelden/AanmeldKeuzePaneel.tsx, src/aanmelden/aanmeld-keuze-paneel.css, src/aanmelden/AanmeldZonderGoogle.tsx, src/accountmenu-v3/AccountMenuV3.tsx, src/CanoniekAccountMenu.tsx, src/tech/ruimtes/StartVenster.tsx, src/tech/ruimtes/ruimtes.css, src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, src/bijlage-v2/bijlage-v2.css, src/bijlage-weergave/weergave.css, src/mail-mobiel-passend.css, src/mail/posta-vensters.css, src/werkblad/werkblad-maquette.css, src/mobiel-ux.css, shared/werkblad-register.ts, src/werkblad/canvas/kern.ts, src/werkblad/canvas/Canvas.tsx, src/werkblad/WerkbladV3.tsx, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts): 1) кнопку-капсулку підменю розділів сторінки (MaquetteAnkerRail / .mq-anker-onderbalk) перенесено з кінця сторінки на її початок і на мобільних екранах (<= 700px) закріплено у верхньому рядку (top: 10px; left: 58px; z-index: 215) між кнопкою головного меню та кнопкою пошуку; 2) усунено овальне стискання кнопок оновлення й налаштувань пошти (.mail-top-refresh, .mail-top-settings — рівносторонні круглі кнопки 40×40 / 44×44 px з aspect-ratio: 1/1; border-radius: 50%), додано безперервне обертання кнопки оновлення (@keyframes mail-ververs-draai) та живу верхню капсулу стану перевірки нових листів (.mail-ververs-kapsel) з етапами запиту, зеленою капсулою завершення з галочкою, червоною капсулою збою та захистом від повторних натискань; 3) на сторінці входу усунено блокування прокручування (position: relative; height: 100%; max-height: 100dvh; overflow-y: auto на main.canonical-chrome:has(.mr-sign-in) та нижній запас під смугу згоди .mr-toestemming) і додано автоматичне плавне опускання сторінки до розгорнутого списку при натисканні кнопки «Інші способи входу» у AanmeldAndereOpties.tsx; 4) у меню облікових записів (AccountMenuV3.tsx та CanoniekAccountMenu.tsx) натискання на кружечок «+», «Увійти в обліковий запис» або «Увійти в інший обліковий запис» розгортає вбудовану картку AanmeldKeuzePaneel.tsx з усіма доступними на сайті способами входу замість примусового перенаправлення лише на Google; 5) комплексно осучаснено вікна «Вхід у технічний простір» (StartVenster.tsx, ruimtes.css) та «Підтвердіть доступ» (bevestig-toegang.tsx, bevestig-toegang.css) із піктограмами у медальйонах, візуально відображеними предметами причин і наслідків та двоколонковою сіткою альтернативних способів; 6) у шапці переглядача вкладень на мобільних пристроях забезпечено захищений лівий відступ під кнопку меню ☰ та її лічильник сповіщень і дворядкову мобільну розкладку header.bv2-kop, щоб назва файла починалася праворуч від кнопки меню (x = 64 px > 54 px); 7) у maquette-oppervlakken.css прибрано зайву другу капсулу, друге тло, другу рамку, тінь і відступи з контейнера .canonical-topbar .canonical-account-anchor навколо кнопки пошуку .zk-trigger-mobiel та поля пошуку .zk-trigger; 8) на робочому столі WerkbladV3 усунено обрізання правого й лівого полів та круглої кнопки налаштувань .wb3-instellen-icoon навпіл (margin-inline: 0 у werkblad-maquette.css, scrollbar-gutter: auto у mobiel-ux.css), розблоковано зменшення й розширення боксів .wbc-item на телефоні (minAfm.w від 140 px у werkblad-register.ts, автоматичний зсув нижніх сусідів schuifLagereBurenOmlaag у kern.ts) і додано режим пропорційного зменшення та збільшення боксів (data-wb3=\"proportioneel\", stapProportioneel, дії меню kleiner / groter / standaard-maat) із пропорційним масштабуванням внутрішнього вмісту inhoudSchaalVoor (zoom / --wb3-inhoud-schaal) без обрізання (сторож site-001-snelheid 42/42, werkblad-canvas-kern 56/56).",
+    "nl": "Acht aanvullende weergave- en gedragsgebreken opgelost aan de hand van schermafdrukken van de eigenaar boven op de geinstalleerde serverbasis 20261128-152913 @ 5bb634d5a845cdeb18baa674daa24dcb6f2154eb (src/BeheerConsoleWeergave.tsx, src/DomoticaWeergave.tsx, src/ApiPlatformWeergave.tsx, src/maquette-kern/maquette-oppervlakken.css, src/maquette-kern/maquette-klassiek.css, src/GoogleMailWerkruimte.tsx, src/mail-mobiel.css, src/aanmeld-herontwerp.css, src/AanmeldAndereOpties.tsx, src/aanmelden/AanmeldKeuzePaneel.tsx, src/aanmelden/aanmeld-keuze-paneel.css, src/aanmelden/AanmeldZonderGoogle.tsx, src/accountmenu-v3/AccountMenuV3.tsx, src/CanoniekAccountMenu.tsx, src/tech/ruimtes/StartVenster.tsx, src/tech/ruimtes/ruimtes.css, src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, src/bijlage-v2/bijlage-v2.css, src/bijlage-weergave/weergave.css, src/mail-mobiel-passend.css, src/mail/posta-vensters.css, src/werkblad/werkblad-maquette.css, src/mobiel-ux.css, shared/werkblad-register.ts, src/werkblad/canvas/kern.ts, src/werkblad/canvas/Canvas.tsx, src/werkblad/WerkbladV3.tsx, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts): 1) de capsuleknop voor pagina-onderdelen (MaquetteAnkerRail / .mq-anker-onderbalk) is naar de bovenbalk (top: 10px; left: 58px; z-index: 215) tussen de menuknop en de zoekknop verplaatst; 2) zuiver ronde ververs- en instellingenknoppen (.mail-top-refresh, .mail-top-settings 40×40 / 44×44 px), doorlopende rotatie en live bovenste statuscapsule (.mail-ververs-kapsel) toegevoegd; 3) scrollblokkering op het aanmeldscherm opgeheven en automatisch omlaagscrollen naar «Andere aanmeldmethoden» toegevoegd; 4) in het accountmenu klapt «+» of «Aanmelden bij uw account» nu de kaart AanmeldKeuzePaneel.tsx open met alle beschikbare aanmeldmethoden; 5) de vensters «De technische ruimte openen» en «Toegang bevestigen» gemoderniseerd met pictogrammedaillons, visuele onderwerpkaarten en een tweekolomsraster; 6) beschermde linkerbinnenruimte voor de menuknop ☰ in de kop van de mobiele bijlageweergave; 7) dubbele capsule, achtergrond en rand van .canonical-account-anchor rond de zoekknop verwijderd; 8) op het werkblad WerkbladV3 is het afsnijden van randen en de ronde instellingenknop .wb3-instellen-icoon verholpen (margin-inline: 0) en is proportioneel verkleinen en uitbreiden van blokken met meeschalende inhoud zonder afkapping toegevoegd (bewaker site-001-snelheid 42/42, werkblad-canvas-kern 56/56)."
+  },
+  "waarom": {
+    "uk": "Власник надіслав вісім подальших зауважень зі знімками екрана після встановлення випуску 20261128-152913 на сервері: розмістити підменю розділів угорі між меню та пошуком, зробити кнопки оновлення й налаштувань пошти круглими з живою капсулою стадій перевірки нових листів, забезпечити автоопускання сторінки входу до «Інші способи входу», пропонувати всі способи входу в меню облікових записів при натисканні «+», осучаснити вікна технічного простору й підтвердження доступу з піктограмами та предметами причин/наслідків, прибрати накладання кнопки меню ☰ на назву файла в переглядачі вкладень на телефоні, прибрати подвійне тло й обведення під кнопкою пошуку та усунути обрізання полів і кнопок робочого столу навпіл із додаванням пропорційного зменшення й розширення боксів без обрізання вмісту.",
+    "nl": "De eigenaar stuurde acht aanvullende opmerkingen met schermafdrukken na de installatie van uitgave 20261128-152913 op de server: het onderdeelmenu bovenaan tussen menu en zoeken plaatsen, de ververs- en instellingenknoppen rond maken met een live statuscapsule, het aanmeldscherm automatisch laten zakken bij «Andere aanmeldmethoden», alle aanmeldmethoden aanbieden bij «+» in het accountmenu, de vensters van de technische ruimte en toegangsbevestiging moderniseren met pictogrammen en visuele onderwerpen, de overlapping van de menuknop ☰ over de bestandsnaam in de mobiele bijlageweergave verhelpen, de dubbele achtergrond en rand onder de zoekknop verwijderen en het afsnijden van randen en knoppen op het werkblad verhelpen met proportioneel verkleinen en uitbreiden van blokken zonder inhoudsafkapping."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "5bb634d5a845cdeb18baa674daa24dcb6f2154eb",
+    "e9314fdc1575cca43312b98f87212e3c6b352a01",
+    "ead2a6b5df08df9b4022e08dfca196c090482eb8",
+    "377f53ce8b8a2aa50c2310f30dc5e658b30cf3a8",
+    "85634133e4940019c7e687af1325d34339bc68a7",
+    "adc5c8821626f66a95e7eb96c04a96596265712a",
+    "6d19669d486491d4b3f5f875d9537f68b73d70ad",
+    "2f608d5b194847f1d96cac12a895f9ad882abc2e",
+    "3a9eb50622ed9032349b376c6c755798470b23b1",
+    "65c6db7eb2cead0c217ca1ff52891e527ad6f2c4",
+    "654562c40e11468e2bcccd0e586c729ff5a667ca",
+    "9b7b0c5b0f3aa7aa1c17b83017b05f65a0ff3c99",
+    "5a567a826a35078aab7ff2bdc36b66d7584146ef"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

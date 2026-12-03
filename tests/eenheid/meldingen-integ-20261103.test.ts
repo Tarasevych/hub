@@ -175,14 +175,14 @@ export async function main(): Promise<number> {
 
   const belB = code(lees('src/CanoniekMeldingencentrum.tsx'));
   const cssB = code(lees('src/canoniek-meldingencentrum.css'));
-  check('B5 pop-up: muis én vinger op het scherm = pauze; focus alleen via het toetsenbord (:focus-visible); balk stopt synchroon op animation-play-state:paused; één enkel uitklaphoekje met 180°-rotatie',
-    belB.includes("pauzeer('muis', true)") && belB.includes("pauzeer('muis', false)") && belB.includes("pauzeer('aanraking', true)") && belB.includes("pauzeer('aanraking', false)") && belB.includes("matches(':focus-visible')") && !belB.includes("pauzeer('uitgeklapt'") && !belB.includes('ChevronUp') && cssB.includes('animation-play-state:paused') && cssB.includes('user-select:none') && cssB.includes('transform:rotate(180deg)'));
+  check('B5 pop-up: muis, vinger op het scherm én uitklappen = pauze; focus alleen via het toetsenbord (:focus-visible); balk stopt synchroon op animation-play-state:paused; één enkel uitklaphoekje met 180°-rotatie',
+    belB.includes("pauzeer('muis', true)") && belB.includes("pauzeer('muis', false)") && belB.includes("pauzeer('aanraking', true)") && belB.includes("pauzeer('aanraking', false)") && belB.includes("matches(':focus-visible')") && belB.includes("pauzeer('uitgeklapt', next.expanded)") && !belB.includes('ChevronUp') && cssB.includes('animation-play-state:paused') && cssB.includes('user-select:none') && cssB.includes('transform:rotate(180deg)'));
   check('B5 de klok gebruikt de aftelling (pauze/verlengen/verborgen) en sluit pas bij klaar', belB.includes('aftelRef.current = tikAftelling(a, nu - vorige);') && belB.includes('if (klaar(aftelRef.current)) { window.clearInterval(timer); dismissRef.current(); return; }') && belB.includes("pauzeer('verborgen', document.hidden);"));
   check('B5 gezien = gelezen, ook voor de regel in het paneel (activiteit a:, server s:) — niet als het tabblad verborgen is',
     belB.includes("if (next.meldingId?.startsWith('a:')) activityRef.current.markRead(next.meldingId.slice(2));") && belB.includes('if (typeof document !== \'undefined\' && document.hidden) { leesWachtend.current = next; return; }'));
   const act = lees('src/connector-activiteit.ts');
   check('B5 activiteit geeft de pop-up haar regel (meldingId a:<id>) en over wie/wat het gaat (context) mee', act.includes('const meldingId = `a:${e.id}`, context = activiteitContext(e, l);') && (act.match(/meldingId, context/g) || []).length >= 2);
-  check('B5 pop-up: «Відкрити: …» (ook zonder link: het onderdeel) en «Очистити» → gelezen + Архів', belB.includes('sectieLink(toastStijl.section, p.lang)') && belB.includes("data-qa-id='melding-opruimen' onClick={ruimToastOp}") && belB.includes("status: 'archief'"));
+  check('B5 pop-up: «Відкрити: …» (ook zonder link: het onderdeel) en «Очистити» → gelezen + Архів', belB.includes('sectieLink(toastStijl.section, p.lang)') && belB.includes("data-qa-id='melding-opruimen'") && belB.includes('ruimToastOp()') && belB.includes("status: 'archief'"));
 
   // ------------------------------------------------------------------ C. instellingen per type (render uk + nl)
   const herstelC = nepBrowser();

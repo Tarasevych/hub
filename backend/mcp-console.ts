@@ -157,12 +157,19 @@ const taskOut = (r: any) => ({ id: r.id, title: r.title, body: r.body, status: r
 const noteOut = (r: any) => ({ id: r.id, title: r.title, body: r.body, tags: r.tags || [], author: r.author, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), ...bordHerkomst(r) });
 const tokenOut = (r: any) => ({ id: r.id, name: r.name, prefix: r.prefix, scopes: r.scopes, createdAt: iso(r.created_at), expiresAt: iso(r.expires_at), revokedAt: iso(r.revoked_at), calls: Number(r.calls || 0), lastSeenAt: iso(r.last_seen_at), ruimte: ruimteOf(r.ruimte) });
 
-/** Приватний токен з дошки ШІ. Завжди ruimte=prive. Секрет повертається один раз; списки його не містять. */
-export async function issuePriveToken(userId: string, name: string) {
+/**
+ * Приватний токен з дошки ШІ. Завжди ruimte=prive. Секрет повертається один раз; списки його не містять.
+ * KOPPELAARS-001: `agent = 'zcode'` прив'язує ключ до адреси /zcode (колонка agent, міграція 0354); такий ключ ніде більше не діє.
+ */
+export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | null = null) {
   const raw = `tvh_${randomBytes(24).toString("base64url")}`;
   const row = await alsGebruiker(userId, async (q) => {
     const active = Number((await q("SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()", [userId])).rows[0].n);
     if (active >= MCP_CONSOLE_LIMITS.tokensPerUser) return null;
+    if (agent) {
+      return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte, agent) VALUES ($1, $2, $3, $4, now() + interval '${MCP_CONSOLE_LIMITS.tokenDays} days', 'prive', $5) RETURNING *`,
+        [userId, name.slice(0, 80), raw.slice(0, 12), sha(raw), agent])).rows[0];
+    }
     return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte) VALUES ($1, $2, $3, $4, now() + interval '${MCP_CONSOLE_LIMITS.tokenDays} days', 'prive') RETURNING *`,
       [userId, name.slice(0, 80), raw.slice(0, 12), sha(raw)])).rows[0];
   });
@@ -505,7 +512,7 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       const ctx = raw as unknown as Ctx;
       const auth = await requireSession(ctx.event, ctx.body);
       if ("errorCode" in auth) return error(auth.errorCode, auth.errorCode.includes("FORBIDDEN") ? 403 : 401);
-      if (!(opts.diensten ?? ["mcp"]).includes(auth.service)) return error("MCP_SERVICE_REQUIRED", 403);
+      if (!(opts.diensten ?? ["mcp", "ai"]).includes(auth.service)) return error("MCP_SERVICE_REQUIRED", 403);
       if (auth.user.status !== "approved" && !isOwner(auth.user)) return error("ACCOUNT_NOT_APPROVED", 403);
       if (level === "owner" && !isOwner(auth.user)) return error("OWNER_REQUIRED", 403);
       if (opts.stepUp) {
@@ -538,7 +545,7 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
     return json({ ok: r.ok, code: r.code, gestart: !!r.gestart, resultaat: r.resultaat ?? null }, r.ok ? 200 : r.code === "UIT" ? 403 : 502);
   };
 
-  const BORD_DIENSTEN = ["mcp", "hub"] as const;
+  const BORD_DIENSTEN = ["mcp", "hub", "ai"] as const;
   /**
    * DE POORT VAN HET BORD, op één plek voor alle bordroutes (lezen, zoeken, toevoegen, wijzigen, verplaatsen, verwijderen).
    * Zij geeft de lade terug, of het antwoord dat het scherm nodig heeft om te zeggen waarom er niets is (dienst uit, nog
@@ -880,7 +887,9 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
            JOIN app.records r ON r.tbl = 'users' AND r.id = t.user_id
           WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND t.expires_at > now()
             AND r.data->>'status' = 'approved' AND COALESCE((r.data->>'retiredAt')::numeric, 0) = 0
-            AND NOT EXISTS (SELECT 1 FROM app.user_ai_settings s WHERE s.user_id = t.user_id AND s.blocked_at IS NOT NULL)`, [sha(got)]);
+            AND NOT EXISTS (SELECT 1 FROM app.user_ai_settings s WHERE s.user_id = t.user_id AND s.blocked_at IS NOT NULL)
+            AND to_jsonb(t)->>'agent' IS NULL`, [sha(got)]);
+      // KOPPELAARS-001: een aan een agent gebonden sleutel (ZCode, migratie 0354) werkt hier niet, alleen op het eigen adres.
       const tok = rows[0];
       if (!tok) return error("TOKEN_INVALID", 401);
       zetGebruiker(String(tok.user_id), "mcp", undefined, `token:${tok.id}`);

@@ -25,7 +25,7 @@ export async function main(): Promise<number> {
   const centrum = lees('src/instellingencentrum.css');
   const uitvoerCss = lees('src/instellingen/gegevensuitvoer.css');
   const account = lees('src/identiteit/identiteit-account.css');
-  const motor = lees('src/identiteit/maquette/maquette-motor.ts');
+  const pagina = lees('src/identiteit/IdentiteitAccountPagina.tsx');
   const menu = lees('src/menu-v2.css');
 
   // 1. Перемикачі й прапорці не розтягуються загальним правилом полів. NL: keuzerondjes en vinkjes niet uitgerekt.
@@ -43,21 +43,14 @@ export async function main(): Promise<number> {
   check('значок камери на аватарі в правому нижньому куті, без центрування посеред фото',
     /right: -2px;/.test(camera) && /bottom: -2px;/.test(camera) && !/top: 50%/.test(camera) && !/translate\(-50%, -50%\)/.test(camera));
 
-  // 3. «Справжнє налаштування» у «Макеті». NL: «Echte instelling» opent het echte blok.
-  check('картки «Профіль», «Дані й експорт», «Небезпечні дії», «Пристрої» мають точну ціль справжнього блоку',
-    motor.includes('const ЦІЛЬ_КАРТКИ={"account-0":".ia-profiel","account-1":"#gegevensuitvoer","account-2":".settings-danger","sessions-0":".sessies-overzicht"};')
-    && motor.includes('ЦІЛЬ_КАРТКИ[sectionId+"-"+i]||демоДоСайту[sectionId]'));
-  check('цілі карток існують у справжніх компонентах (клас/ід не перейменовано)',
+  // 3. Справжні блоки профілю, даних, небезпечних дій і сеансів відкриваються напряму в єдиному центрі налаштувань.
+  check('цільові блоки профілю, експорту даних, небезпечних дій та активних сеансів збережені у справжніх компонентах',
     lees('src/identiteit/Profielfoto.tsx').includes("className='settings-profile-card ia-profiel'")
     && lees('src/instellingen/Gegevensuitvoer.tsx').includes("<section id='gegevensuitvoer'")
     && lees('src/InstellingencentrumWeergave.tsx').includes("<section className='settings-danger'>")
     && lees('src/SessiesOverzicht.tsx').includes("className='sessies-overzicht'"));
-  const zoek = motor.slice(motor.indexOf('function відкритиНаСайті('), motor.indexOf('function gaNaar('));
-  check('без точної цілі кнопка веде до гнізда справжніх налаштувань розділу, а не лише до верху розділу',
-    !/if\(!ціль\)return;/.test(zoek) && zoek.includes('if(!доціль&&!ціль&&гніздоГотове&&спроби>=3)доціль=гніздо;'));
-  check('якщо селектор цілі не знайшовся за ~3 с, перехід усе одно показує гніздо справжніх налаштувань',
-    zoek.includes('if(!доціль){if(++спроби<50){setTimeout(шукати,60);return;}if(гніздоГотове)доціль=гніздо;else return;}'));
-  check('знайдену ціль розгорнуто (усі батьківські <details>), прокручено й позначено', zoek.includes('if(!d.open)d.open=true;') && zoek.includes('доціль.scrollIntoView(') && zoek.includes('mq-kaart-doel'));
+  check('IdentiteitAccountPagina показує справжні налаштування активного розділу одразу без демонстраційних прокладок',
+    pagina.includes("className='ia-sectie ia-paneel'") && pagina.includes('actieveSectie.inhoud') && !pagina.includes('mq-echt-blok'));
 
   // 4. Док знизу/вгорі не перекриває кнопку, до якої прокрутили. NL: dock bedekt de knop niet.
   check('док знизу: scroll-padding-bottom на висоту дока (документ і робоча область)',

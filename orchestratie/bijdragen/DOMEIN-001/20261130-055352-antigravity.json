@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261130-055352-antigravity",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-11-30T05:53:52.437Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Створено робочу гілку DOMEIN-001 від живої основи 20261129-191312, збережено повний двомовний технічний план прив’язки власних латинських і кириличних доменів, мовних шляхів, самодостатнього входу, пошти й 10 постачальників DNS, оновлено покажчики документації та оформлено записи пам’яті проєкту без зміни робочого коду.",
+    "nl": "Werktak DOMEIN-001 vanaf actieve basis 20261129-191312 aangemaakt, volledig tweetalig technisch plan voor eigen Latijnse en cyrillische IDN-domeinen, taalroutes, zelfstandige aanmelding, e-mail en 10 DNS-aanbieders vastgelegd, documentatie-indexen aangevuld en projectgeheugen bijgewerkt zonder wijziging van programmacode."
+  },
+  "waarom": {
+    "uk": "Забезпечити власникові прямий перегляд плану на GitHub та зберегти проміжний стан планування для безперервної спадкоємності між ШІ-агентами за доступу лише до GitHub.",
+    "nl": "De eigenaar rechtstreekse inzage in het plan op GitHub bieden en de tussenstand van de planning bewaren zodat elke AI-agent met uitsluitend GitHub-toegang naadloos kan voortzetten."
+  },
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": null,
+  "onderwerpen": [
+    "eigen-domeinen"
+  ]
+}

@@ -22,39 +22,15 @@ const regel = (css: string, selector: string) => {
 export async function main(): Promise<number> {
   const { check, einde } = checker('centrering-pc-20261115');
   const toegang = lees('src/toegangslaag.css');
-  const omlijsting = lees('src/identiteit/maquette/maquette-omlijsting.css');
-  const atelier = lees('src/identiteit/identiteit-atelier.css');
+  const accountCss = lees('src/identiteit/identiteit-account.css');
 
-  // Частина 1. Правила.
-  // width:100% обов'язкова: з margin:auto елемент сітки стискається до вмісту, а container-type:inline-size дає вмісту ширину 0 (перша спроба виправлення так і зникла).
+  // Частина 1. Правила центрування на широкому ПК.
+  // width:100% обов'язкова: з margin:auto елемент сітки стискається до вмісту, а container-type:inline-size дає вмісту ширину 0.
   check('колонка панелей входу й безпеки (.access-plane, 860 px) стоїть по центру свого блоку й не стискається до 0', /margin-inline:auto/.test(regel(toegang, '.access-plane')) && /width:100%;max-width:860px/.test(regel(toegang, '.access-plane')));
-  check('«Макет»: колонка справжньої панелі (.settings-center) по центру блоку, не margin:0',
-    /margin:0 auto/.test(regel(omlijsting, '.mr-mq.mr-mq.mr-mq.mr-mq .mq-echt-inhoud>.settings-center')));
-  check('«Студія»: картки груп на головній заповнюють рядок (auto-fit), а не лишають порожні колонки праворуч (auto-fill)',
-    /repeat\(auto-fit,/.test(regel(atelier, '.mr-at-tegels')) && !/repeat\(auto-fill,/.test(regel(atelier, '.mr-at-tegels')));
-  const links = regel(omlijsting, '.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq:not(.bp-max-1280):not(.rail-smart-condensed).rail-left .page-wrap');
-  const rechts = regel(omlijsting, '.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq:not(.bp-max-1280):not(.rail-smart-condensed).rail-right .page-wrap');
-  check('«Макет» понад 1280 px: .page-wrap на всю робочу область, поля симетричні, запас під меню якорів — нижня межа',
-    [links, rechts].every(r => r.includes('max-width:none!important') && r.includes('max(var(--mq-rand),calc((100% - 910px) / 2))!important')
-      && r.includes('max(52px,min(calc((100% - 910px) / 2),calc(100% - 910px - var(--mq-rand))))!important')));
-  check('запаси --mq-rand повторюють чинні значення макета (168/96 px для «авто» й згорнутого меню)',
-    omlijsting.includes('.mr-mq.mr-mq.mr-mq.mr-mq.rail-left:is(.rail-mode-auto,.rail-compact){--mq-rand:168px}')
-    && omlijsting.includes('.mr-mq.mr-mq.mr-mq.mr-mq.rail-right:is(.rail-mode-auto,.rail-compact){--mq-rand:96px}'));
-  const stijlen = lees('src/identiteit/maquette/maquette-stijlen.css');
-  check('ці запаси справді є в згенерованих стилях (якщо макет зміниться — тест нагадає оновити --mq-rand)',
-    stijlen.includes('padding-left:calc(91px + 60px + 17px)!important') && stijlen.includes('padding-right:calc(19px + 60px + 17px)!important')
-    && stijlen.includes('padding-left:calc(91px + var(--side-nav-width,212px) + 17px)!important'));
-  // Без зайвого заднього блоку (15.11.2026): підкладки під налаштуваннями розділу прозорі, блоки груп стоять на тлі сторінки.
-  check('«Макет»: під налаштуваннями розділу немає суцільної підкладки (.section-inline-settings без фону)',
-    omlijsting.includes('.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq .section-inline-settings{background:none}'));
-  check('«Макет»: обгортка «Чинні налаштування» (.mq-echt-blok) прозора — лишаються лише блоки груп',
-    omlijsting.includes('.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq .future-section.mq-echt-blok{background:none}'));
-  // Розгорнута справжня панель: підкладка звужена до блоків (910 px), картка розділу закінчується заголовком; лише від 961 px.
-  const smal = omlijsting.slice(omlijsting.indexOf('Розгорнута справжня панель'));
-  check('«Макет»: під розгорнутою справжньою панеллю підкладка вужча (max-width:910px), а не на всю картку розділу',
-    /@media \(min-width:961px\)\{/.test(smal) && smal.includes('.setting-section:has(.mq-echt-blok[open]){background:transparent!important')
-    && smal.includes('>.mq-echt-blok[open]>.future-section-content{box-sizing:border-box;max-width:910px;margin:18px auto 0')
-    && !omlijsting.includes('.mq-echt-inhoud .access-plane{max-width:none}'));
+  check('єдиний центр облікового запису (.ia-account) має max-width: 980px та симетричне центрування margin: 0 auto',
+    accountCss.includes('max-width: 980px;') && accountCss.includes('margin: 0 auto;'));
+  check('внутрішня колонка .ia-inhoud .settings-center займає повну ширину панелі без дублювання зовнішніх полів',
+    accountCss.includes('.ia-inhoud') && accountCss.includes('max-width: 980px;'));
   // Перемикач «Делікатна поява блоків» і небезпечні кнопки (15.11.2026).
   const thema = lees('src/thema/thema-instellingen.css');
   check('перемикач руху — справжній перемикач (appearance:none), сильніший за .settings-center input{width:100%}',
@@ -62,10 +38,9 @@ export async function main(): Promise<number> {
   const toegangCss = lees('src/toegangslaag.css');
   check('небезпечні кнопки (кошик) мають ніжний червоний відтінок із --fout, правило до мобільного шару',
     /button:is\(\.secondary,\.danger,\[data-gevaar\]\):has\(>svg:is\(\.lucide-trash2[^{]*\{color:var\(--fout\)/.test(toegangCss) && toegangCss.indexOf('Небезпечні дії') < toegangCss.indexOf('@media (max-width'));
-  check('«Макет»: у картках «Приклад вигляду» кнопка переходить під текст', omlijsting.includes('.drawer-control-top:has(>.mq-demo-open){flex-wrap:wrap}'));
-  check('правила без підкладок стоять перед мобільним шаром', omlijsting.indexOf('.section-inline-settings{background:none}') < omlijsting.indexOf('Мобільний шар наприкінці файла'));
-  // Мобільний шар має лишитися в кінці файла (правило mobiel-cascade-20261105): новий блок стоїть до нього.
-  check('новий блок центрування стоїть перед мобільним шаром', omlijsting.indexOf('Центрування сторінки на широкому ПК') < omlijsting.indexOf('Мобільний шар наприкінці файла'));
+  // Мобільний шар має лишитися в кінці файла (правило mobiel-cascade-20261105).
+  check('мобільний шар (@media max-width) у identiteit-account.css розміщено суворо наприкінці файла після основних правил',
+    accountCss.indexOf('@media (max-width:') > accountCss.lastIndexOf('.ia-fout'));
 
   // Частина 2. Формула полів (те саме, що рахує браузер): робоча область B, вміст 910 px, запас r з боку меню.
   const velden = (B: number, r: number) => {

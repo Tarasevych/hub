@@ -138,6 +138,14 @@ export const BORD_AGENTEN: readonly BordAgent[] = Object.freeze([
     mcpUk: 'Copilot Studio → агент → Tools → Add a tool → New tool → Model Context Protocol → вставте адресу /copilot, автентифікація OAuth 2.0 → Dynamic discovery.',
     tokenUk: '',
   },
+  // KOPPELAARS-001 (03.12.2026): ZCode (Z.ai). Hoofdweg = handmatige sleutel tvh_ die ALLEEN op /zcode werkt; OAuth alleen via loopback.
+  {
+    id: 'zcode', naam: 'ZCode',
+    kan: 'Працює з вашим простором через власну MCP-адресу /zcode у середовищі розробки ZCode від Z.ai (лише читання за замовчуванням).',
+    toegang: TOEGANG, methoden: ['token', 'mcp'], vendorUrl: 'https://zcode.z.ai',
+    mcpUk: 'ZCode → ~/.zcode/cli/config.json або .zcode/config.json → mcp.servers → type http, url /zcode, headers Authorization: Bearer tvh_….',
+    tokenUk: 'Ключ tvh_ для ZCode діє лише на адресі /zcode, 30 днів, і дає лише безпечне читання приватного простору.',
+  },
 ]);
 
 const BORD_MAP = new Map(BORD_AGENTEN.map((a) => [a.id, a]));
@@ -158,7 +166,7 @@ export type SiteStaat = {
 };
 export const STANDAARD_STAAT: SiteStaat = { agent: {}, methode: {}, cap: {} };
 
-const AGENT_SLEUTEL = /^agent:(grok|claude|chatgpt|codex|gemini|copilot|cursor|antigravity|autoclaw|windsurf|cline|devin|opencode|mscopilot)$/;
+const AGENT_SLEUTEL = /^agent:(grok|claude|chatgpt|codex|gemini|copilot|cursor|antigravity|autoclaw|windsurf|cline|devin|opencode|mscopilot|zcode)$/;
 const METHODE_SLEUTEL = /^methode:(mcp|token)$/;
 const CAP_SLEUTEL = /^cap:[a-z][a-z0-9.]{1,40}$/;
 

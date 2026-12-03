@@ -456,6 +456,25 @@
       "ondergrond": "licht"
     },
     {
+      "sleutel": "gmail",
+      "bestand": "gmail.svg",
+      "soort": "pakket",
+      "pakket": "@iconify-json/logos",
+      "versie": "1.2.17",
+      "integriteit": "sha512-ruCr6y5h8FW+loXwRJkz+6cJj3njyX5Ccpi+ifMgaWZPbTSCbsCccNyGomZxIdhoyDKNOmNdZuURC3tyBvDr7A==",
+      "icoon": "google-gmail-2020",
+      "verzameling": "SVG Logos",
+      "auteur": "Gil Barbara",
+      "bronUrl": "https://github.com/gilbarbara/logos",
+      "licentie": "CC0-1.0",
+      "licentieUrl": "https://raw.githubusercontent.com/gilbarbara/logos/master/LICENSE.txt",
+      "mime": "image/svg+xml",
+      "bytes": 671,
+      "sha256": "4834c1907e3a9d64df23ca0397a145bddec3957c55a26653ceda8d252371c926",
+      "ondergrond": "vrij",
+      "opmerking": "vlakke vierkleurige uitvoering (2020), zoals Google Drive en Google Keep"
+    },
+    {
       "sleutel": "google",
       "bestand": "google.svg",
       "soort": "pakket",
@@ -872,6 +891,25 @@
       "richtlijnen": "https://mullvad.net/press"
     },
     {
+      "sleutel": "namecheap",
+      "bestand": "namecheap.svg",
+      "soort": "pakket",
+      "pakket": "simple-icons",
+      "versie": "15.22.0",
+      "integriteit": "sha512-i/w5Ie4tENfGYbdCo2iJ+oies0vOFd8QXWHopKOUzudfLCvnmeheF2PpHp89Z2azpc+c2su3lMiWO/SpP+429A==",
+      "icoon": "namecheap",
+      "verzameling": "Simple Icons",
+      "auteur": "Simple Icons Collaborators",
+      "bronUrl": "https://www.namecheap.com",
+      "licentie": "CC0-1.0",
+      "licentieUrl": "https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md",
+      "merkkleur": "#DE3723",
+      "mime": "image/svg+xml",
+      "bytes": 692,
+      "sha256": "56f19a5b27dd43d4ddd708cd6405e629321c4b9231b3fd689c7de08f40f7da8d",
+      "ondergrond": "vrij"
+    },
+    {
       "sleutel": "node",
       "bestand": "node.svg",
       "soort": "pakket",
@@ -1054,6 +1092,26 @@
       "sha256": "4a7e4189692fc1ff78cbbab844b16b6b5d4411e5c3c805d494fa8ee258acaca9",
       "ondergrond": "licht",
       "opmerking": "woordmerk"
+    },
+    {
+      "sleutel": "porkbun",
+      "bestand": "porkbun.svg",
+      "soort": "pakket",
+      "pakket": "simple-icons",
+      "versie": "15.22.0",
+      "integriteit": "sha512-i/w5Ie4tENfGYbdCo2iJ+oies0vOFd8QXWHopKOUzudfLCvnmeheF2PpHp89Z2azpc+c2su3lMiWO/SpP+429A==",
+      "icoon": "porkbun",
+      "verzameling": "Simple Icons",
+      "auteur": "Simple Icons Collaborators",
+      "bronUrl": "https://porkbun.design",
+      "licentie": "CC0-1.0",
+      "licentieUrl": "https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md",
+      "merkkleur": "#EF7878",
+      "mime": "image/svg+xml",
+      "bytes": 1425,
+      "sha256": "cb6c73933600abde7586e3914ada6d33835cfcede0b4e04b317da4ceb3946d7d",
+      "ondergrond": "vrij",
+      "richtlijnen": "https://porkbun.design/guidelines.html"
     },
     {
       "sleutel": "protonvpn",
@@ -1390,6 +1448,19 @@
       "sha256": "de69e4f5b18291b9035563e31639f55dfab8c74ad9023d6a906ee89aa0fd1ec1",
       "ondergrond": "licht",
       "opmerking": "woordmerk (Yahoo heeft geen los beeldmerk in een open pakket)"
+    },
+    {
+      "sleutel": "zcode",
+      "bestand": "zcode.png",
+      "soort": "officiele-site",
+      "bronUrl": "https://zcode.z.ai/favicon-192x192.png?v=20260707-transparent",
+      "opgehaald": "2026-12-03",
+      "licentie": "handelsmerk-van-de-eigenaar",
+      "licentieUitleg": "officieel logo van de eigen website van de dienst; alleen ter herkenning van de dienst",
+      "mime": "image/png",
+      "bytes": 6479,
+      "sha256": "089bdfa74910eaed241eac46bf5d02bb5718f15d8d6b247a1ee61b3372c9c82c",
+      "ondergrond": "licht"
     },
     {
       "sleutel": "ziggo",

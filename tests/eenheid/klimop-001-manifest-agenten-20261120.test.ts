@@ -127,10 +127,11 @@ export async function main(): Promise<number> {
 
   // ------------------------------------------------------------------ 3. Повний паритет усіх 14 інтеграцій ШІ-агентів
   check('V2_AGENTEN (14 агентів) повністю збігається з beleid.agenten та beleid.adapters.bestanden',
-    V2_AGENTEN.length === 14
+    // KOPPELAARS-001: zcode is een koppelaar zonder eigen orch-adapter; de 14 orch-agenten blijven gelijk aan beleid.agenten.
+    V2_AGENTEN.filter((a) => a.slug !== 'zcode').length === 14
     && beleid.agenten.length === 14
     && beleid.adapters.bestanden.length === 14
-    && V2_AGENTEN.every((a) => beleid.agenten.some((ba: { id: string }) => ba.id === a.klant))
+    && V2_AGENTEN.filter((a) => a.slug !== 'zcode').every((a) => beleid.agenten.some((ba: { id: string }) => ba.id === a.klant))
     && ALLE_14_ADAPTERS.every((item) => beleid.adapters.bestanden.includes(item.hoofd)));
 
   for (const item of ALLE_14_ADAPTERS) {
@@ -177,7 +178,7 @@ export async function main(): Promise<number> {
     && klimopItem.mogelijkheden.every((m: { agenten: string[] }) =>
       Array.isArray(m.agenten)
       && m.agenten.length === 14
-      && V2_AGENTEN.every((a) => m.agenten.includes(a.klant)))
+      && V2_AGENTEN.filter((a) => a.slug !== 'zcode').every((a) => m.agenten.includes(a.klant)))
     && vaardInhoud.includes('АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md')
     && vaardInhoud.includes('ARCHITECTUURMANIFEST-KLIMOP.nl.md')
     && valVaard.ok === true

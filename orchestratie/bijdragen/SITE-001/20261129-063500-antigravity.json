@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-063500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T06:35:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Усунено самовільне закриття вікна відкладення листів та сусідніх шарів читача й списку при натисканні на календар за зауваженням власника поверх живої встановленої основи сервера 20261128-232455 @ 3704934f3d3a294cd832941291ae02070f7923ab (src/MailUitstelBediening.tsx, src/mail-uitstel-bediening.css, src/MailLezerWerkbalk.tsx, src/MailPlanningMenu.tsx, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p32-mail-uitstel-kalender-voor.webp, docs/site-001/schermafdrukken/p32-mail-uitstel-kalender-na.webp): 1) із компонента відкладення листів MailUitstelBediening.tsx повністю прибрано таймер автоматичного закриття за відведенням вказівника onPointerLeave -> scheduleHoverClose (140 мс), який миттєво знищував вікно відкладення в момент відкриття календаря <input type=\"date\"> / <input type=\"time\">; 2) додано повну ізоляцію спливання синтетичних подій React (stopBubble на onClick, onMouseDown, onMouseUp, onPointerDown, onPointerUp, onTouchStart, onTouchEnd, onContextMenu, onKeyDown) на порталі .mail-snooze-popover (createPortal), щоб кліки у вікні відкладення та календарі більше не спливали по React-дереву в рядок списку листів MailBerichtRij, меню ⋮ MailLezerWerkbalk чи завісу відкритого листа LeesVenster; 3) у секцію «Вибрати дату та час» (data-mail-snooze-calendar=\"true\") додано повноцінний вбудований інтерактивний календар місяця (.mail-snooze-cal-grid з перемиканням місяців ‹ / ›, сіткою Пн–Нд та вибором дня в один дотик), ряд швидких чипів часу (07:00, 09:00, 13:00, 18:00, 20:00) та синхронізовані поля дати й часу з охоронцем nativePickerGuardUntilRef і достатньою шириною вікна (312 px замість затиснутих 214 px) та z-index: 760 (вище панелі додаткових дій ⋮ і шапки читача); 4) у MailLezerWerkbalk.tsx додано ігнорування кліків усередині .mail-snooze-popover та охайне закриття меню ⋮ при виборі дії з прив’язкою якоря до кнопки summary, а в MailPlanningMenu.tsx («Надіслати пізніше») додано ізоляцію подій та захист pickerGuardUntilRef для поля datetime-local (сторож site-001-snelheid 44/44).",
+    "nl": "Het zelfstandig sluiten van het uitstelvenster en omliggende lezer- en lijstlagen bij het openen van de kalender verholpen boven op de live geinstalleerde serverbasis 20261128-232455 @ 3704934f3d3a294cd832941291ae02070f7923ab (src/MailUitstelBediening.tsx, src/mail-uitstel-bediening.css, src/MailLezerWerkbalk.tsx, src/MailPlanningMenu.tsx, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p32-mail-uitstel-kalender-voor.webp, docs/site-001/schermafdrukken/p32-mail-uitstel-kalender-na.webp): 1) onPointerLeave -> scheduleHoverClose (140 ms) volledig verwijderd uit MailUitstelBediening.tsx; 2) React-gebeurtenisbubbling op het portaal .mail-snooze-popover geisoleerd via stopBubble; 3) een ingebouwde interactieve maandkalender (.mail-snooze-cal-grid met maandnavigatie ‹ / ›), snelle tijdchips (07:00, 09:00, 13:00, 18:00, 20:00) en gesynchroniseerde datum- en tijdvelden met nativePickerGuardUntilRef, 312 px breedte en z-index: 760 toegevoegd; 4) in MailLezerWerkbalk.tsx klikken binnen .mail-snooze-popover uitgesloten van sluiten en in MailPlanningMenu.tsx gebeurtenisisolatie en pickerGuardUntilRef voor datetime-local toegevoegd (bewaker site-001-snelheid 44/44)."
+  },
+  "waarom": {
+    "uk": "При натисканні на календар у меню «Відкласти на…» системний діалог вибору дати забирав вказівник з вузького (214 px) контейнера .mail-snooze-popover, що через 140 мс запускало onPointerLeave -> scheduleHoverClose і закривало меню, а відсутність stopPropagation() на React-порталі createPortal та низький z-index: 420 спричиняли протікання кліків у батьківські компоненти (рядок списку листів або меню ⋮ й завісу відкритого листа), закриваючи сусідні елементи.",
+    "nl": "Bij het klikken op de kalender in het uitstelmenu veroorzaakte de systeempicker een pointerleave op de smalle (214 px) .mail-snooze-popover waardoor scheduleHoverClose het venster na 140 ms sloot, terwijl het ontbreken van stopPropagation() op het React-portaal en de lage z-index: 420 klikken lieten doorlekken naar de berichtenrij of het leesvenster."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "3704934f3d3a294cd832941291ae02070f7923ab",
+    "e54dbd3431c87fe74f9ae046ad084345a589e098",
+    "9eb678ee6b3fa5ef3f6c0e4444a2fb64cf75ec68"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

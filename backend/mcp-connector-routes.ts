@@ -123,7 +123,7 @@ async function toegangOnderwerp(userId: string, body: Record<string, unknown>): 
 export function createMcpConnectorRoutes(deps: Deps) {
   const ownerGate = async (event: Record<string, unknown>, body: unknown) => {
     const auth = await deps.requireSession(event, body);
-    if ('errorCode' in auth || auth.service !== 'mcp' || auth.user.status !== 'approved') return null;
+    if ('errorCode' in auth || (auth.service !== 'mcp' && auth.service !== 'ai') || auth.user.status !== 'approved') return null;
     if (!heeftApiRecht(auth.user as never)) return GEEN_RECHT;
     return auth;
   };
@@ -173,7 +173,7 @@ export function createMcpConnectorRoutes(deps: Deps) {
     'GET /api/connector-v2/:agent/rpc': [async () => c.rpcNotAllowed()],
     'DELETE /api/connector-v2/:agent/rpc': [async (ctx: any) => v2.rpcDelete(String(ctx.params.agent || ''), header(ctx.event, 'authorization'))],
     'OPTIONS /api/connector-v2/:agent/rpc': [async () => c.rpcOptions()],
-    'GET /api/connector-v2/:agent/prm': [async (ctx: any) => { const a = String(ctx.params.agent || ''); return isAgentSlug(a) ? v2.prm(a) : deps.fail('AGENT_ONBEKEND', 404); }],
+    'GET /api/connector-v2/:agent/prm': [async (ctx: any) => { const a = String(ctx.params.agent || ''); return isAgentSlug(a) ? v2.prmMetVlag(a) : deps.fail('AGENT_ONBEKEND', 404); }],
 
     // ---- toestemming en beheer door de ingelogde gebruiker ----
     'POST /api/owner/mcp-connector/consent/info': [async (ctx: any) => {
@@ -457,8 +457,10 @@ export function createMcpConnectorRoutes(deps: Deps) {
       if (!auth || 'errorCode' in auth) return denied(auth);
       const staat = await leesStaat();
       const beleid = await leesStand().catch(() => ({ staat: 'niet-ingesteld' as const }));
+      // KOPPELAARS-001: ZCode alleen met de vlag koppelaar-zcode-v1 aan; anders is het bord zoals in de vorige uitgave.
+      const zcodeOpen = !(await v2.koppelaarDicht('zcode'));
       return deps.respond({
-        agenten: BORD_AGENTEN.map((a) => ({ ...a, aan: agentAan(staat, a.id), tabs: tabsVoor(a.id, staat) })),
+        agenten: BORD_AGENTEN.filter((a) => a.id !== 'zcode' || zcodeOpen).map((a) => ({ ...a, aan: agentAan(staat, a.id), tabs: tabsVoor(a.id, staat) })),
         caps: PRIVE_CAPS.map((cap) => ({ ...cap, aanSite: staat.cap[cap.id] !== false })),
         gebruiker: await leesGebruikerCaps(auth.user.id),
         methoden: { mcp: methodeAan(staat, 'mcp'), token: methodeAan(staat, 'token') },
@@ -477,11 +479,14 @@ export function createMcpConnectorRoutes(deps: Deps) {
       if (su) return su;
       const body = deps.body(ctx.body);
       if (!isBordKlant(body.klant)) return deps.fail('METHODE_NIET', 403);
+      // KOPPELAARS-001: een sleutel voor ZCode alleen met de vlag koppelaar-zcode-v1 aan, en dan gebonden aan /zcode.
+      const zcode = body.klant === 'zcode';
+      if (zcode && (await v2.koppelaarDicht('zcode'))) return deps.fail('KOPPELAAR_UIT', 404);
       const naam = String(body.naam || BORD_AGENTEN.find((a) => a.id === body.klant)?.naam || 'Agent').slice(0, 80);
       const w = connectGeweigerd(await leesStaat(), { ruimte: 'prive', klant: body.klant, methode: 'token' });
       if (w) return deps.fail(w.code, 403);
       try {
-        const token = await issuePriveToken(auth.user.id, naam);
+        const token = await issuePriveToken(auth.user.id, naam, zcode ? 'zcode' : null);
         await deps.audit(auth.user.id, 'owner.ai.bord.token', 'success', { klant: body.klant, ruimte: 'prive' });
         return deps.respond({ token });
       } catch (err) {

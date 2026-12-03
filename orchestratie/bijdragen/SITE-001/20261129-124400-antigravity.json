@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-124400-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T12:44:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено вікно підтвердження доступу («Підтвердіть доступ») поверх живої встановленої основи сервера 20261129-120632 @ 0076474ae083c03f66113423aacfeebfc1c2a256 (src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) офіційні брендові логотипи способів підтвердження (Telegram, Google) підключено через компонент MethodeMerk із єдиного реєстру src/merk (функція MethodeIcoon); 2) у паспорті облікового запису біля фотографії профілю прибрано зайвий шум: за замовчуванням показується лише ім’я, а електронна пошта плавно розгортається за натисканням на ім’я (data-account-naam-knop=\"1\", .bevestig-toegang-naam-knop); 3) картку дії сфокусовано на суті: збільшено піктограму дії до 44×44 px (.bevestig-toegang-cat-icoon.is-groot), додано коротке гасло у 2–3 слова (KORT_FOCUS_TITEL: «Підтвердження оновлення», «Підтвердження входу» тощо, data-focus-titel=\"1\"), а блоки «Наслідок» та «Хронологія й сповіщення» згорнуто під маленьку кнопку-капсулу «і» (data-info-knop=\"actie\"); 4) великі тексти попереджень, правил надійного підтвердження та порад згорнуто під маленьку кнопку-капсулу «і» у картці способу підтвердження (data-info-knop=\"methode\", data-info-overzicht=\"methode\"); 5) усі кнопки способів підтвердження зроблено охайними заокругленими капсулами (border-radius: 999px) у рядок одна під одною із фірмовим оформленням Telegram та Google (.bevestig-toegang-alt-pil), а кнопку «Скасувати» виділено виразним червоним кольором (.bevestig-toegang-annuleer.is-gevaar, site-001-snelheid 55/55).",
+    "nl": "Het venster «Toegang bevestigen» is herwerkt boven op de live geinstalleerde serverbasis 20261129-120632 @ 0076474ae083c03f66113423aacfeebfc1c2a256 (src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) officiële merklogo’s voor bevestigingsmethoden (Telegram, Google) via MethodeMerk uit het ene merkregister src/merk (MethodeIcoon); 2) in het accountpaspoort naast de profielfoto wordt standaard alleen de naam getoond en klapt het e-mailadres open bij klikken op de naam (data-account-naam-knop=\"1\", .bevestig-toegang-naam-knop); 3) de actiekaart houdt scherpe focus met een groter actiepictogram van 44×44 px (.bevestig-toegang-cat-icoon.is-groot) en een korte titel van 2–3 woorden (KORT_FOCUS_TITEL: «Update bevestigen», «Aanmelding bevestigen», data-focus-titel=\"1\"), terwijl «Gevolg» en «Kroniek en meldingen» achter een kleine «i»-capsuleknop zitten (data-info-knop=\"actie\"); 4) lange waarschuwings- en adviesteksten zitten achter een kleine «i»-capsuleknop op de methodekaart (data-info-knop=\"methode\", data-info-overzicht=\"methode\"); 5) alle methodeknoppen zijn slanke afgeronde capsules (border-radius: 999px) onder elkaar met eigen stijl voor Telegram en Google (.bevestig-toegang-alt-pil), en de knop «Annuleren» heeft een duidelijke rode waarschuwingskleur (.bevestig-toegang-annuleer.is-gevaar, site-001-snelheid 55/55)."
+  },
+  "waarom": {
+    "uk": "Під час встановлення оновлення вікно підтвердження доступу було перевантажене великими абзацами попереджень, наслідків, хронології та електронною поштою, спосіб підтвердження через Telegram не мав офіційної піктограми, альтернативні способи були наліплені квадратними кнопками зліва-справа, а кнопка «Скасувати» мала той самий сірий колір, що й інші елементи.",
+    "nl": "Tijdens het installeren van een update was het bevestigingsvenster overladen met lange waarschuwingsteksten, gevolgen, kroniek en e-mailadres, miste Telegram zijn officiële pictogram, stonden alternatieve methoden als vierkante knoppen naast elkaar en had de knop «Annuleren» dezelfde grijze kleur als de rest."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "0076474ae083c03f66113423aacfeebfc1c2a256"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

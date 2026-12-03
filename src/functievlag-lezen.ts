@@ -92,6 +92,12 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 /** Чи вже відомі прапорці (навіть після помилки — тоді всі «вимкнені»). Is de vlaggenlijst al opgehaald (ook na een fout)? */
 export const vlaggenBekend = () => cache !== null;
 
+/**
+ * Zonder hook: de waarde die NU in de cache staat (nog niet opgehaald of ontbrekend = `standaard`, dus veilig «uit»). Voor lijsten
+ * die geen eigen hook kunnen dragen; een component die moet meeveren met het ophalen gebruikt useVlag.
+ */
+export const vlagNu = (sleutel: string, standaard = false): boolean => cache?.get(sleutel)?.value ?? standaard;
+
 /** Voor een ontbrekende of nog niet opgehaalde vlag gebruiken we veilig «uit». */
 export function useVlag(sleutel: string, standaard = false): boolean {
   const [, setTik] = useState(0);

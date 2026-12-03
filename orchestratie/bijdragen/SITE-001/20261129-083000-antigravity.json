@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-083000-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T08:30:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Удосконалено взаємодію зі спливним віконечком інформації про відправника, роботу меню сайту та навігацію поштового сервісу за зауваженнями власника поверх живої встановленої основи сервера 20261129-074232 @ 34844890f274c0598c643791f7a400514d9e7b97 (src/afzenders/AfzenderBadge.tsx, src/afzenders/afzenders.css, shared/menu-snelheid.ts, src/MenuInstellingenVenster.tsx, src/ZijbalkInstellingen.tsx, src/CanoniekOmlijsting.tsx, src/MailZijbalkNavigatie.tsx, src/maquette-kern/MaquetteAnkerRail.tsx, src/mail/mail-navigatie-model.ts, shared/menu-model.ts, public/canonical-service.js, shared/melding-link.ts, src/dienst-tab-labels.ts, src/menu-voorkeuren.tsx, shared/werkblad-register.ts, src/VerenigdDienstApp.tsx, src/GoogleMailWerkruimte.tsx, tests/eenheid/mailanker-001-model.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p34-afzender-tip-aanraking-voor.webp, docs/site-001/schermafdrukken/p34-afzender-tip-aanraking-na.webp, docs/site-001/schermafdrukken/p35-menu-en-alle-postbussen-voor.webp, docs/site-001/schermafdrukken/p35-menu-en-alle-postbussen-na.webp): 1) розділено взаємодію зі спливним віконечком інформації про відправника (.afz-tip) для комп’ютерної миші та сенсора: на миші відведення курсора з області вікна прибирає його, а на смартфоні натискання на піктограму закріплює вікно (vastDoorAanraking = true), щоб воно не зникало при відведенні пальця і дозволяло натискати кнопки взаємодії, закриваючись при повторному натисканні на піктограму, свайпі вікна, кнопці × або торканні поза ним; 2) додано опцію автоматичного згортання меню сайту при натисканні на розділ, у якому користувач уже перебуває (sluitBijActief: true у SnelheidVoorkeuren, перемикач data-meld-schakel=\"sluit-bij-actief\" у налаштуваннях меню, sluitBijActiefKlik та подія tsv:canonical-sidebar-collapse у CanoniekOmlijsting.tsx, MailZijbalkNavigatie.tsx і MaquetteAnkerRail.tsx); 3) найпершою кнопкою вище над папкою «Вхідні» додано «Усі поштові скриньки» (id: \"mailboxes\", order: 5, nl: \"Alle postbussen\", slug: \"postbussen\") для перегляду об’єднаного хронологічного списку листів з усіх підключених поштових скриньок (тоді як «Уся пошта» залишається для всіх листів виключно в поточній поштовій скриньці), синхронізовано пошук по всіх підключених скриньках у вкладці mailboxes, показ позначки скриньки accountLabel на кожному листі та виконання всіх дій над листом за його власним sourceAccountId (сторож site-001-snelheid 47/47).",
+    "nl": "Interactie met het afzendervenstertje, werking van het sitemenu en de e-mailnavigatie verbeterd op aanwijzing van de eigenaar boven op de live geinstalleerde serverbasis 20261129-074232 @ 34844890f274c0598c643791f7a400514d9e7b97 (src/afzenders/AfzenderBadge.tsx, src/afzenders/afzenders.css, shared/menu-snelheid.ts, src/MenuInstellingenVenster.tsx, src/ZijbalkInstellingen.tsx, src/CanoniekOmlijsting.tsx, src/MailZijbalkNavigatie.tsx, src/maquette-kern/MaquetteAnkerRail.tsx, src/mail/mail-navigatie-model.ts, shared/menu-model.ts, public/canonical-service.js, shared/melding-link.ts, src/dienst-tab-labels.ts, src/menu-voorkeuren.tsx, shared/werkblad-register.ts, src/VerenigdDienstApp.tsx, src/GoogleMailWerkruimte.tsx, tests/eenheid/mailanker-001-model.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p34-afzender-tip-aanraking-voor.webp, docs/site-001/schermafdrukken/p34-afzender-tip-aanraking-na.webp, docs/site-001/schermafdrukken/p35-menu-en-alle-postbussen-voor.webp, docs/site-001/schermafdrukken/p35-menu-en-alle-postbussen-na.webp): 1) interactie met het afzendervenstertje (.afz-tip) gescheiden voor muis en aanraakscherm: bij muisbediening sluit het venstertje bij het wegbewegen van de cursor, terwijl het op een aanraakscherm vastgezet blijft (vastDoorAanraking = true) wanneer de vinger wordt opgetild zodat alle actieknoppen bedienbaar zijn, en pas sluit bij opnieuw aanraken van het pictogram, wegvegen van het venstertje, de sluitknop of een tik erbuiten; 2) optie voor automatisch inklappen van het menu bij klikken op het onderdeel waarin de gebruiker zich al bevindt toegevoegd (sluitBijActief: true in SnelheidVoorkeuren, schakelaar data-meld-schakel=\"sluit-bij-actief\" in de menu-instellingen, sluitBijActiefKlik en gebeurtenis tsv:canonical-sidebar-collapse in CanoniekOmlijsting.tsx, MailZijbalkNavigatie.tsx en MaquetteAnkerRail.tsx); 3) als allereerste knop boven «Postvak IN» de knop «Alle postbussen» (id: \"mailboxes\", order: 5, slug: \"postbussen\") toegevoegd voor een verenigde chronologische berichtenlijst uit alle gekoppelde postbussen (terwijl «Alle e-mail» behouden blijft voor alle berichten uitsluitend in de huidige postbus), met zoeken over alle postbussen in mailboxes, een postbuslabel accountLabel op elk bericht en uitvoering van alle berichtacties via het eigen sourceAccountId (bewaker site-001-snelheid 47/47)."
+  },
+  "waarom": {
+    "uk": "На смартфоні спливне віконечко інформації про відправника миттєво зникало при відведенні пальця через onMouseLeave / onBlur, не даючи натиснути внутрішні кнопки; коли користувач натискав у меню на розділ або поштову теку, у якій він уже перебував (наприклад «Вхідні»), меню залишалося на місці без згортання, тому було незрозуміло, чи відбувся перехід; крім того, кнопка «Уся пошта» показує всі листи лише в поточній поштовій скриньці, а вище над папкою «Вхідні» бракувало найпершої кнопки «Усі поштові скриньки» для об’єднаного хронологічного перегляду, пошуку й керування листами з усіх підключених поштових скриньок.",
+    "nl": "Op een smartphone verdween het afzendervenstertje direct bij het optillen van de vinger door onMouseLeave / onBlur zodat de interne knoppen niet bedienbaar waren; wanneer de gebruiker in het menu op een onderdeel of e-mailmap klikte waarin hij zich al bevond (zoals «Postvak IN»), bleef het menu onbeweeglijk openstaan zodat onduidelijk was of de overgang had plaatsgevonden; bovendien toont «Alle e-mail» alleen berichten uit de huidige postbus en ontbrak boven «Postvak IN» de allereerste knop «Alle postbussen» voor een verenigde chronologische weergave, zoekopdracht en bediening van berichten uit alle gekoppelde postbussen."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "34844890f274c0598c643791f7a400514d9e7b97",
+    "14074a45c80b14e6cc896c7f3205290a224998aa",
+    "d9e405704a89551e439129f666037282b8e0aa13",
+    "6264f03b68b9f9dbb030902453bcc5965ea0e024"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

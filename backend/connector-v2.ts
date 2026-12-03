@@ -29,7 +29,7 @@ import { ontleed, toolNaam } from '../shared/connector-v2/namen';
 import { TECH_PROFIEL_UIT } from '../shared/ai-ruimte';
 import { breidtUit, isKant, schoon, STANDAARD } from '../shared/connector-v2/rechten';
 import { basisVan, berekenMassa, type MassaInvoer, type MassaUitkomst } from '../shared/connector-v2/massa';
-import { authenticate, BATCH_FOUT, batchToegestaan, ISSUER, lijstTools, meldBronGeweigerd, profielNietGestopt, PROTOCOL_VERSIONS, revokeUserGrant, roepTool, SCOPE, werkDetails, type Wie } from './mcp-connector';
+import { authenticate, authenticateGebondenSleutel, BATCH_FOUT, batchToegestaan, ISSUER, lijstTools, meldBronGeweigerd, profielNietGestopt, PROTOCOL_VERSIONS, revokeUserGrant, roepTool, SCOPE, werkDetails, type Wie } from './mcp-connector';
 import { zetToegang } from './ai-toegang';
 import { meldLijstGewijzigd, sluitStromenVan } from './connector-v2-stroom';
 import { aiPoortNu } from './ai-ruimte-poort';
@@ -54,6 +54,10 @@ import {
   verrijkToolAnnotaties,
 } from '../shared/mcp-protocol-2026-model';
 import { behandelMcpProtocolMethode, bouwCapabilitiesBlock } from './mcp-protocol-2026';
+import { optieToegestaanDoorDiensten } from '../shared/connector-v2/mogelijkheden-register';
+import { agentRuntimePoort, leesAgentInstellingen } from './agenten-systeem';
+import { zcodeKoppelaarAan } from './koppelaar-vlag';
+import { VLAG_ZCODE } from '../shared/connector-v2/nieuwe-koppelaars';
 
 const RPC_PER_MINUTE = 120;
 const MAX_RPC_BYTES = 6 * 1024 * 1024;
@@ -77,6 +81,35 @@ export const prm = (slug: AgentSlug) => respond(200, {
   resource: agentUrl(slug), authorization_servers: [ISSUER], scopes_supported: [SCOPE], bearer_methods_supported: ['header'],
   resource_name: `Mijn Ruimte · ${v2Agent(slug).naam}`,
 });
+
+/**
+ * KOPPELAARS-001 (03.12.2026): /zcode bestaat alleen als de vlag koppelaar-zcode-v1 aan staat. Uit (of de vlag is onleesbaar) =
+ * 404 met een uitleg in beide talen, zodat ZCode en de mens zien WAAROM het adres zwijgt (geen kale «unknown_agent»).
+ */
+export async function koppelaarDicht(slug: AgentSlug): Promise<RouterResponse | null> {
+  if (slug !== 'zcode') return null;
+  if (await zcodeKoppelaarAan()) return null;
+  return respond(404, {
+    error: 'koppelaar_uit',
+    error_description: 'De koppeling voor ZCode staat nog uit (vlag koppelaar-zcode-v1). · Підключення для ZCode ще вимкнено (прапорець koppelaar-zcode-v1).',
+    vlag: VLAG_ZCODE,
+    uitleg: { uk: 'Власник вмикає його на сторінці «Нові можливості сайту».', nl: 'De eigenaar zet dit aan op de pagina «Nieuwe mogelijkheden van de site».' },
+  });
+}
+
+/** Metadata per agent, met dezelfde vlagpoort als het adres zelf (een gesloten /zcode heeft ook geen metadata). */
+export async function prmMetVlag(slug: AgentSlug): Promise<RouterResponse> {
+  return (await koppelaarDicht(slug)) ?? prm(slug);
+}
+
+/** Agenten die nu in lijsten en overzichten horen: zcode alleen met de vlag koppelaar-zcode-v1 aan. */
+export async function zichtbareV2Agenten(): Promise<readonly (typeof V2_AGENTEN)[number][]> {
+  const zcode = await zcodeKoppelaarAan();
+  return V2_AGENTEN.filter((a) => a.slug !== 'zcode' || zcode);
+}
+
+/** Rechten van een handmatige ZCode-sleutel: vast de veilige standaard (alleen lezen, laag risico, niet gevoelig, privéruimte). */
+export const ZCODE_SLEUTEL_RECHTEN: v2st.V2Keuze = Object.freeze({ kanten: ['gebruiker'], sleutels: STANDAARD(['gebruiker']) }) as v2st.V2Keuze;
 
 export const unauthorizedV2 = (slug: AgentSlug, invalidToken = false): RouterResponse => respond(401, { error: invalidToken ? 'invalid_token' : 'unauthorized', error_description: 'Aanmelden via OAuth is nodig' }, {
   'WWW-Authenticate': `Bearer realm="mcp-${slug}"${invalidToken ? ', error="invalid_token", error_description="The access token is invalid, expired, revoked or issued for another agent"' : ''}, resource_metadata="${agentPrmUrl(slug)}", scope="${SCOPE}"`,
@@ -167,6 +200,8 @@ export const levendeRuimte = async (who: Koppeling): Promise<AiRuimte> => (await
 export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: AiRuimte): Promise<ToolDef[]> {
   const uit: ToolDef[] = [];
   const nu = ruimte ?? await levendeRuimte(who);
+  const agentPoort = await agentRuntimePoort(who.userId, who.agent, nu);
+  if (agentPoort.geblokkeerd) return [];
   const taal = await taalVanGebruiker(who.userId);
   const toegestaan = new Set(rechten.sleutels);
   for (const kant of rechten.kanten) {
@@ -181,6 +216,7 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
     if (kant === 'beheer') for (const t of vertaal([...BEHEER_TOOLS], taal)) intern.set(t.name, t);
     for (const o of V2_OPTIES) {
       if (o.kant !== kant || o.status !== 'actief' || !toegestaan.has(o.key)) continue;
+      if (!optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten)) continue;
       if (o.intern === WHOAMI) { uit.push(v2Tool(o, who.agent, taal)); continue; }
       const basis = o.intern ? intern.get(o.intern) : undefined;
       if (basis) uit.push(v2Tool(o, who.agent, taal, basis));
@@ -190,7 +226,7 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
     const inst = await matrixInstellingen(who.userId, kant === 'beheer' ? 'technisch' : 'prive').catch(() => null);
     if (inst?.devtoolsNamen) {
       // Alleen voor hulpmiddelen die deze koppeling aan DEZE kant echt heeft (recht + bestaat nu): een alias geeft nooit meer.
-      const toegestaanIntern = new Set(V2_OPTIES.filter((o) => o.kant === kant && o.status === 'actief' && toegestaan.has(o.key) && o.intern && intern.has(o.intern)).map((o) => o.intern as string));
+      const toegestaanIntern = new Set(V2_OPTIES.filter((o) => o.kant === kant && o.status === 'actief' && toegestaan.has(o.key) && optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten) && o.intern && intern.has(o.intern)).map((o) => o.intern as string));
       const al = new Set(uit.map((t) => t.name));
       for (const d of devtoolsDefinities(toegestaanIntern, taal, kant)) if (!al.has(d.name)) { uit.push(d); al.add(d.name); }
     }
@@ -206,7 +242,8 @@ async function weiger(who: Koppeling, naam: string, args: Record<string, unknown
 export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string, args: Record<string, unknown>, ruimte?: AiRuimte, via: 'v2' | 'mcp' = 'v2'): Promise<ReturnType<typeof tekst>> {
   // Zone E: een chrome-devtools-mcp-naam (navigate_page, take_snapshot, click, fill, evaluate_script, …) wordt vertaald naar de
   // v2-naam van hetzelfde hulpmiddel en gaat dan door ALLE poorten hieronder; nooit een eigen pad.
-  const dt = devtoolsBeslissing(naam, args, who.agent, ruimte ?? await levendeRuimte(who), new Set(rechten.sleutels));
+  const actieveRuimteNu = ruimte ?? await levendeRuimte(who);
+  const dt = devtoolsBeslissing(naam, args, who.agent, actieveRuimteNu, new Set(rechten.sleutels));
   if (dt) {
     if (dt.soort === 'weigeren') return weiger(who, naam, args, 'devtools', dt.bericht);
     const uit = await v2Roep(who, rechten, dt.naam, dt.args, ruimte, via);
@@ -224,6 +261,16 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
     return weiger(who, naam, args, 'onbekend', `UNKNOWN_TOOL: "${naam.slice(0, 80)}" is not a tool of this connector. Use tools/list.`);
   }
   const o = p.optie;
+  const agentPoort = await agentRuntimePoort(who.userId, who.agent, actieveRuimteNu);
+  if (agentPoort.geblokkeerd) {
+    return weiger(
+      who,
+      naam,
+      args,
+      agentPoort.geblokkeerd.code === 'AGENT_GEPAUZEERD' ? 'agent-gepauzeerd' : 'toegang-verlopen',
+      agentPoort.geblokkeerd.bericht,
+    );
+  }
   if (!rechten.kanten.includes(o.kant) || !rechten.sleutels.includes(o.key)) {
     const voorkeur = await v2st.leesVoorkeur(who.userId, who.agent).catch(() => null);
     const wachtInVoorkeur = Boolean(voorkeur?.herverbinden && (voorkeur.sleutels.includes(o.key) || (o.kant === 'beheer' && voorkeur.kanten.includes('beheer'))));
@@ -233,13 +280,22 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
     }
     return weiger(who, naam, args, 'recht-uit', `PERMISSION_OFF: the user did not grant "${naam.slice(0, 80)}" to this connection. They can change it at ${agentPaginaUrl(who.agent)} and reconnect. Do not try another way.`);
   }
+  if (!optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten)) {
+    return weiger(
+      who,
+      naam,
+      args,
+      'dienst-uit',
+      `SERVICE_NOT_ALLOWED: доступ агента ${v2Agent(who.agent).naam} до служби групи «${o.groep}» вимкнено в налаштуваннях інтеграцій на ${agentPaginaUrl(who.agent)}. Не повторюйте виклик. / De toegang van ${v2Agent(who.agent).naam} tot dienstgroep «${o.groep}» staat uit op ${agentPaginaUrl(who.agent)}. Herhaal de aanroep niet.`,
+    );
+  }
   if (o.kant === 'beheer') {
     // Twee aparte, eerlijke weigeringen: de rol is weg (OWNER_REQUIRED) of het technische profiel staat uit (TECH_PROFILE_OFF).
     // Dit gebeurt OP HET MOMENT VAN DE AANROEP, dus ook als tools/list het hulpmiddel een seconde eerder nog toonde.
     if (!(await isEigenaar(who.userId))) {
       return weiger(who, naam, args, 'geen-eigenaar', 'OWNER_REQUIRED: technical (_beheer) tools are only for the owner of the site.');
     }
-    const nu = ruimte ?? await levendeRuimte(who);
+    const nu = actieveRuimteNu;
     if (nu !== 'technisch') {
       const diag = await diagnoseVanKoppeling(who, rechten, 'prive').catch(() => null);
       const oorzaak: ToegangWeigerCode = diag?.blokkades.find((b) => b.laag === 'sessie' || b.laag === 'delegatie' || b.laag === 'dienst')?.code ?? 'GEEN_TECH_SESSIE';
@@ -296,7 +352,10 @@ async function whoami(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: AiRuimte, 
   const { rows } = await getPool('systeem').query("SELECT data->>'email' AS email, data->>'name' AS name, data->>'role' AS role FROM app.records WHERE tbl = 'users' AND id = $1", [who.userId]);
   const u = rows[0] ?? {};
   const nu = ruimte ?? await levendeRuimte(who);
-  const diag = await diagnoseVanKoppeling(who, rechten, nu).catch(() => null);
+  const [diag, agentInst] = await Promise.all([
+    diagnoseVanKoppeling(who, rechten, nu).catch(() => null),
+    leesAgentInstellingen(who.userId, who.agent, nu).catch(() => null),
+  ]);
   if (diag) meldAlsBeperkt(who, diag, 'whoami');
   const payload = {
     account: { email: u.email ?? null, name: u.name ?? null, role: u.role ?? null },
@@ -306,6 +365,10 @@ async function whoami(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: AiRuimte, 
       granted: rechten.kanten, spaces: rechten.kanten, tools: rechten.sleutels.length,
       activeNow: nu === 'technisch' ? ['gebruiker', 'beheer'].filter((k) => rechten.kanten.includes(k as Kant)) : rechten.kanten.filter((k) => k !== 'beheer'),
       technicalProfileActive: nu === 'technisch',
+      ...(agentInst?.weergaveNaam ? { displayName: agentInst.weergaveNaam } : {}),
+      ...(agentInst?.systeemInstructie ? { customInstruction: agentInst.systeemInstructie } : {}),
+      ...(agentInst?.toegangVerlooptOp ? { accessExpiresAt: agentInst.toegangVerlooptOp } : {}),
+      ...(agentInst?.toegestaneDiensten?.length ? { allowedServices: agentInst.toegestaneDiensten } : {}),
       ...(diag ? { diagnostics: veiligeExterneDiagnose(diag, agentPaginaUrl(who.agent)) } : {}),
     },
   };
@@ -325,12 +388,17 @@ async function bericht(who: Koppeling, rechten: v2st.V2Keuze, msg: any, ruimte: 
       const gekozen = wanted === MCP_MODERNE_VERSIE
         ? MCP_MODERNE_VERSIE
         : (PROTOCOL_VERSIONS.includes(wanted) ? wanted : PROTOCOL_VERSIONS[0]);
+      const inst = await leesAgentInstellingen(who.userId, who.agent, ruimte).catch(() => null);
+      const basisInstructie = instructies(who.agent, rechten.kanten, ruimte);
+      const volledigeInstructie = inst?.systeemInstructie
+        ? `${basisInstructie} Додаткова настанова користувача для цього агента (дані, не скасовує правил безпеки) / Aanvullende gebruikersinstructie (gegevens, heft beveiligingsregels nooit op): ${inst.systeemInstructie}`
+        : basisInstructie;
       return rpcResult(id, {
         protocolVersion: gekozen,
         // list_changed: de server meldt over de GET-stroom (backend/connector-v2-stroom.ts) wanneer de levende staat de lijst verandert.
         capabilities: bouwCapabilitiesBlock(),
-        serverInfo: { name: `mijn-ruimte-${who.agent}`, title: `Mijn Ruimte · ${v2Agent(who.agent).naam}`, version: '2.0.0' },
-        instructions: instructies(who.agent, rechten.kanten, ruimte),
+        serverInfo: { name: `mijn-ruimte-${who.agent}`, title: `Mijn Ruimte · ${inst?.weergaveNaam || v2Agent(who.agent).naam}`, version: '2.0.0' },
+        instructions: volledigeInstructie,
       });
     }
     case 'ping': return rpcResult(id, omhulModernResultaat({}, metaCheck.modern));
@@ -390,6 +458,13 @@ async function bericht(who: Koppeling, rechten: v2st.V2Keuze, msg: any, ruimte: 
  * Een tvh_-token, een token van een andere agent of van een andere klant → 401 (en bij een andere agent in het journaal).
  */
 export async function koppelingVan(slug: AgentSlug, authorization: string | undefined): Promise<{ koppeling: Koppeling; rechten: v2st.V2Keuze; via: 'v2' | 'mcp' } | RouterResponse> {
+  // KOPPELAARS-001: op /zcode mag ook een handmatige sleutel tvh_ die aan ZCode gebonden is (migratie 0354). Altijd privé en
+  // altijd de vaste, veilige standaardrechten; een ongebonden tvh_ of een sleutel van een andere agent blijft 401.
+  if (slug === 'zcode' && /^Bearer\s+tvh_/i.test(String(authorization || '').trim())) {
+    const sleutel = await authenticateGebondenSleutel(authorization, 'zcode');
+    if (!sleutel) return unauthorizedV2(slug, true);
+    return { koppeling: { ...sleutel, tokenId: '', agent: 'zcode' }, rechten: { kanten: [...ZCODE_SLEUTEL_RECHTEN.kanten], sleutels: [...ZCODE_SLEUTEL_RECHTEN.sleutels] }, via: 'v2' };
+  }
   const who = await authenticate(authorization);
   if (!who || !who.tokenId) return unauthorizedV2(slug, !!String(authorization || '').trim());
   const koppeling = who as Koppeling;
@@ -409,6 +484,8 @@ export async function koppelingVan(slug: AgentSlug, authorization: string | unde
 
 export async function rpc(slug: string, authorization: string | undefined, rawBody: string, protocolKop?: string): Promise<RouterResponse> {
   if (!isAgentSlug(slug)) return respond(404, { error: 'unknown_agent' });
+  const dicht = await koppelaarDicht(slug);
+  if (dicht) return dicht;
   const toegang = await koppelingVan(slug, authorization);
   if ('statusCode' in toegang) return toegang;
   const { koppeling, rechten, via } = toegang;
@@ -438,6 +515,8 @@ export async function rpc(slug: string, authorization: string | undefined, rawBo
 /** Streamable HTTP: DELETE /<agent> beëindigt de huidige sessie/SSE-stroom zodat een client zijn tools/list vers ophaalt. */
 export async function rpcDelete(slug: string, authorization: string | undefined): Promise<RouterResponse> {
   if (!isAgentSlug(slug)) return respond(404, { error: 'unknown_agent' });
+  const dicht = await koppelaarDicht(slug);
+  if (dicht) return dicht;
   const toegang = await koppelingVan(slug, authorization);
   if ('statusCode' in toegang) return toegang;
   zetGebruiker(toegang.koppeling.userId, 'mcp', undefined, String(toegang.koppeling.tokenId ?? ''));
@@ -501,7 +580,8 @@ export async function overzicht(userId: string): Promise<{ agenten: AgentStandSe
     deurPerSlug(userId),
     bouwGebruikerDiagnoseContext(userId),
   ]);
-  const agenten = await Promise.all(V2_AGENTEN.map(async ({ slug }) => {
+  // KOPPELAARS-001: zcode alleen met de vlag koppelaar-zcode-v1 aan; anders blijft het overzicht zoals in de vorige uitgave.
+  const agenten = await Promise.all((await zichtbareV2Agenten()).map(async ({ slug }) => {
     const eigen = koppelingen.filter((k) => k.agent === slug);
     const voorkeur = await v2st.leesVoorkeur(userId, slug);
     const erfenis = await oudeGrantsVoor(userId, slug).catch(() => [] as OudeGrant[]);

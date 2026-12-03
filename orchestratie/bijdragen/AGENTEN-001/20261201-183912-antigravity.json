@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001/20261201-183912-antigravity",
+  "taakId": "AGENTEN-001",
+  "tijd": "2026-12-01T18:39:12.605Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Прибрано всі числові номери та діапазони з кнопок і груп канонічної панелі якорів і забезпечено повне відображення назв розділів меню українською та нідерландською мовами без обрізання трикрапкою на головній сторінці й у 15-розділовому досьє агента",
+    "nl": "Alle numerieke reeksen en badges uit de knoppen en groepen van het canonieke ankermenu verwijderd en volledige weergave van alle menunamen in het Oekraïens en Nederlands zonder afbreking verzekerd op de hoofdpagina en in het 15-delige agentdossier"
+  },
+  "waarom": {
+    "uk": "Прямий коментар власника до знімка екрана нідерландської версії: прибрати номери й показувати повні назви меню",
+    "nl": "Rechtstreekse opmerking van de eigenaar op de schermafdruk: nummers weghalen en volledige menunamen tonen"
+  },
+  "bouwtVoortOp": [
+    "AGENTEN-001/20261201-180933-antigravity"
+  ],
+  "tak": "feature/agenten-001-20261201-141400",
+  "pr": 217,
+  "commits": [
+    "d230e2726b8631c5cd6dd03ac1ea7e0a43c10660",
+    "789666662636a119beffed4121716179ad74999a",
+    "53ca5a9de4ffaa3202dad615a8ec5b3f65c91a94",
+    "8063ec32b2afa0cee0ab0fff1eddffb819782b90",
+    "c3e97f2b86d203eef9a8e5c10bedcc6f7300b427",
+    "83486cb9978764e1368258697aba162e8af85e9f"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

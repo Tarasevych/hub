@@ -16,6 +16,7 @@ import type { Tr } from '../mcp-ui';
 import AgentLogo from './AgentLogo';
 import { ACCENTEN, ACCENT_KLEUREN, type Accent } from '../../shared/menu-model';
 import { V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import { AGENT_ACCENT, MARKERING_STAART_MS } from '../../shared/markering-agenten';
 import './agenten-kern-maquette.css';
 
@@ -33,8 +34,8 @@ export default function AgentKleuren({ tr, blok = false }: { tr: Tr; blok?: bool
     try {
       const r = await api.post('/api/owner/agents/kleuren', sessionBody());
       const lijst = (r.data as { kleuren?: Rij[] } | undefined)?.kleuren;
-      setRijen(Array.isArray(lijst) ? lijst : V2_AGENTEN.map((a) => ({ agent: a.slug, accent: AGENT_ACCENT[a.slug], standaard: true })));
-    } catch { setRijen(V2_AGENTEN.map((a) => ({ agent: a.slug, accent: AGENT_ACCENT[a.slug], standaard: true }))); }
+      setRijen(Array.isArray(lijst) ? lijst : zichtbareV2Agenten().map((a) => ({ agent: a.slug, accent: AGENT_ACCENT[a.slug], standaard: true })));
+    } catch { setRijen(zichtbareV2Agenten().map((a) => ({ agent: a.slug, accent: AGENT_ACCENT[a.slug], standaard: true }))); }
   };
   useEffect(() => { void laad(); }, []);
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { BORD_AGENTEN, PRIVE_CAPS, SITE_REGEL, type SiteStaat } from '../../shared/ai-agent-bord';
+import { filterZichtbaar } from '../connector-v2/zichtbare-agenten';
 import type { Tr } from '../mcp-ui';
 import { foutTekst } from './fouten';
 // SEC-002 extensie-02 (g10a-2): de sitebrede plafonds van de AI zet alleen de mens (zone + alleen een echte klik).
@@ -28,7 +29,7 @@ function rijenVan(staat: SiteStaat | null): Rij[] {
     return staat.cap[sleutel.slice(4)] !== false;
   };
   return [
-    ...BORD_AGENTEN.map((a) => ({ sleutel: `agent:${a.id}`, naam: a.naam, groep: 'ШІ', aan: aan(`agent:${a.id}`) })),
+    ...filterZichtbaar(BORD_AGENTEN, (a) => a.id).map((a) => ({ sleutel: `agent:${a.id}`, naam: a.naam, groep: 'ШІ', aan: aan(`agent:${a.id}`) })),
     { sleutel: 'methode:mcp', naam: 'MCP', groep: 'Способи', aan: aan('methode:mcp') },
     { sleutel: 'methode:token', naam: 'Токен консолі', groep: 'Способи', aan: aan('methode:token') },
     ...PRIVE_CAPS.map((c) => ({ sleutel: `cap:${c.id}`, naam: c.label, groep: c.group, aan: aan(`cap:${c.id}`) })),

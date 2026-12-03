@@ -224,5 +224,64 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-vw-knoppen a:hover{text-decoration:underline}
 .ut-vw-tech>summary{cursor:pointer;font-size:.72rem;color:var(--ut-muted,inherit)}
 .ut-vw-tech code{display:block;font-size:.72rem;overflow-wrap:anywhere;margin-top:4px}
+/* Попередній показ визначеної останньої версії GitHub, спільна шкала поступу з таймером та чітке розмежування кнопок повторної спроби й нового пакета (Крок P45) */
+.ut-gh-kop-titel-rij{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1}
+.ut-gh-info-pil{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);font-size:.74rem;font-weight:750;cursor:pointer}
+.ut-gh-info-pil.is-open,.ut-gh-info-pil:hover{border-color:var(--ut-info);background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-gh-ververs-pil{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);cursor:pointer}
+.ut-gh-ververs-pil svg{width:14px;height:14px}
+.ut-gh-info-uitklap{padding:8px 11px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-muted);font-size:.8rem;line-height:1.45}
+.ut-gh-laatste-preview{display:grid;gap:8px;padding:11px 13px;border-radius:12px;border:1px solid var(--ut-line);background:var(--ut-bg);font-size:.85rem}
+.ut-gh-laatste-info{display:grid;gap:8px;min-width:0}
+.ut-gh-status-overzicht{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ut-gh-rol-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg2);font-size:.78rem;font-weight:650}
+.ut-gh-rol-chip svg{width:13px;height:13px;flex:none}
+.ut-gh-rol-chip.is-geinstalleerd{border-color:color-mix(in srgb,var(--ut-ok) 45%,var(--ut-line));background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-gh-rol-chip.is-laatste{border-color:color-mix(in srgb,var(--ut-info) 45%,var(--ut-line));background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-gh-rol-chip.is-tussen{border-color:color-mix(in srgb,var(--ut-warn) 45%,var(--ut-line));background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-gh-meta-pil{color:var(--ut-muted);font-size:.76rem;padding:2px 6px}
+.ut-gh-keuze-balk{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ut-gh-lijst-schakelaar,.ut-gh-handmatig-schakelaar{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);font-size:.78rem;font-weight:650;cursor:pointer}
+.ut-gh-lijst-schakelaar svg{width:13px;height:13px;color:var(--ut-info)}
+.ut-gh-lijst-schakelaar.is-open{border-color:var(--ut-info);background:var(--ut-info-bg)}
+.ut-gh-versie-lijst{list-style:none;margin:0;padding:4px;max-height:176px;overflow-y:auto;display:grid;gap:4px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg2)}
+.ut-gh-versie-rij{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 9px;border-radius:8px;border:1px solid transparent;background:var(--ut-bg);color:var(--ut-text);text-align:left;font-size:.8rem;cursor:pointer}
+.ut-gh-versie-rij:hover,.ut-gh-versie-rij.is-gekozen{border-color:var(--ut-info);background:var(--ut-info-bg)}
+.ut-gh-versie-rij small{margin-left:auto;color:var(--ut-muted);font-size:.74rem}
+.ut-gh-rol-badge,.ut-gh-op-server-badge{padding:1px 7px;border-radius:999px;font-size:.7rem;font-weight:700}
+.ut-gh-rol-badge.is-laatste{background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-gh-rol-badge.is-tussen{background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-gh-rol-badge.is-geinstalleerd{background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-gh-rol-badge.is-ouder{background:var(--ut-bg2);color:var(--ut-muted)}
+.ut-gh-op-server-badge{border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text)}
+.ut-gh-handmatig-veld input{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:9px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);font-size:.82rem}
+.ut-gh-actie-balk{display:grid;gap:6px;margin-top:2px}
+.ut-gh-lopend-rij,.ut-gh-start-rij,.ut-gh-geblokkeerd-rij{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ut-gh-hoofdknop{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:7px 16px;border-radius:999px;border:1.5px solid var(--ut-ok);background:var(--ut-ok);color:var(--ut-bg);font-size:.84rem;font-weight:750;cursor:pointer;transition:opacity .15s ease,transform .12s ease}
+.ut-gh-hoofdknop svg{width:16px;height:16px;flex:none}
+.ut-gh-hoofdknop.is-grijs-geblokkeerd{border-color:var(--ut-line);background:var(--ut-bg2);color:var(--ut-muted);cursor:not-allowed;opacity:.82}
+@keyframes ut-gh-rand-stroom{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.ut-gh-hoofdknop.is-bezig-rand{border:2px solid transparent;background:linear-gradient(var(--ut-bg2),var(--ut-bg2)) padding-box,linear-gradient(90deg,var(--ut-info),var(--ut-ok),var(--ut-warn),var(--ut-info)) border-box;background-size:100% 100%,260% 260%;animation:ut-gh-rand-stroom 2.2s linear infinite;color:var(--ut-muted);cursor:not-allowed}
+.ut-gh-x-knop{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--ut-err) 55%,var(--ut-line));background:var(--ut-err-bg);color:var(--ut-err);cursor:pointer;flex:none}
+.ut-gh-x-knop svg{width:16px;height:16px}
+.ut-gh-bevestig-pil{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--ut-err) 55%,var(--ut-line));background:var(--ut-err-bg);color:var(--ut-text);font-size:.78rem;font-weight:650}
+.ut-gh-bevestig-ja{padding:3px 10px;border-radius:999px;border:1px solid var(--ut-err);background:var(--ut-err);color:var(--ut-bg);font-size:.76rem;font-weight:750;cursor:pointer}
+.ut-gh-bevestig-nee{padding:3px 9px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font-size:.76rem;font-weight:650;cursor:pointer}
+.ut-gh-geblokkeerd-blok{display:grid;gap:6px}
+.ut-gh-blokkade-uitleg{margin:0;padding:7px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--ut-warn) 42%,var(--ut-line));background:var(--ut-warn-bg);color:var(--ut-text);font-size:.78rem;line-height:1.4}
+.ut-gh-laatste-status{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.84rem;color:var(--ut-muted)}
+.ut-gh-laatste-status svg{width:15px;height:15px;flex:none}
+.ut-gh-voortgang-blok{display:grid;gap:10px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--ut-info);background:var(--ut-info-bg)}
+.ut-gh-voortgang-kop{display:flex;align-items:flex-start;gap:10px}
+.ut-gh-voortgang-kop>svg{width:20px;height:20px;color:var(--ut-info);flex:none;margin-top:2px}
+.ut-gh-voortgang-kop>div{display:grid;gap:5px;min-width:0;flex:1}
+.ut-gh-substap-regel{margin:0;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ut-info) 38%,var(--ut-line));background:var(--ut-bg);color:var(--ut-text);font-size:.79rem;font-weight:600;line-height:1.35}
+.ut-gh-substap-regel svg{width:14px;height:14px;color:var(--ut-info);flex:none}
+.ut-gh-telemetrie-chips{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.ut-gh-tele-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font-size:.75rem;font-weight:650}
+.ut-gh-tele-chip.is-voorcontrole-chip{border-color:color-mix(in srgb,var(--ut-ok) 45%,var(--ut-line));background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-gh-shimmer-voortgang .ut-voortgang-balk i{background:linear-gradient(90deg,var(--ut-info),var(--ut-ok),var(--ut-info));background-size:200% 100%;animation:ut-gh-rand-stroom 2s linear infinite}
+.ut-hervat-keuze-rij{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px}
+.ut-laatste-archief-kaart{border-width:1.5px}
 /* Мобільний шар лишається в кінці файла · mobiele laag blijft onderaan */
-@media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}}
+@media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}.ut-hervat-keuze-rij{gap:8px}.ut-gh-hoofdknop{width:100%}.ut-gh-lopend-rij .ut-gh-hoofdknop{width:auto;flex:1}}

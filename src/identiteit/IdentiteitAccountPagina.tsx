@@ -1,260 +1,460 @@
-// Оформлення сторінки облікового запису (завдання IDENTITY-002): оболонка одного екрана з меню-змістом, тринадцятьма розділами й підсвічуванням під час прокрутки.
-// Розділи наповнює наявний код сторінок категорії «ідентичність» — тут лише розкладка й перехід до розділу.
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Columns3, Settings2, ShieldCheck, Palette, UsersRound, type LucideIcon } from 'lucide-react';
-import '../maquette-kern/maquette-tokens.css';
-import '../maquette-kern/maquette-oppervlakken.css';
+// Єдиний центр налаштувань облікового запису (IDENTITEIT-016): три змістові групи, компактна навігація без нумерації,
+// довідкові картки «?» біля заголовків і контекстне відображення лише обраного розділу без візуального та обчислювального перевантаження.
+// Één samenhangend accountcentrum met drie thematische groepen, compacte navigatie, hulpkaarten «?» en directe sectieweergave.
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { ArrowLeft, ArrowRight, Search, Share2, ShieldCheck, X } from 'lucide-react';
+import { InfoTip } from '../InfoTip';
 import './identiteit-account.css';
-import { MaquetteAnkerRail, type MaquetteAnkerItem } from '../maquette-kern/MaquetteAnkerRail';
-import { IDENTITEIT_TABS } from './identiteit-tabs';
-import { useVlag, vlaggenBekend } from '../functievlag-lezen';
-import { ATELIER_GROEPEN, ATELIER_SYMBOLEN, IdentiteitAtelier } from './IdentiteitAtelier';
-import { AtelierInhoud } from './atelier-inhoud';
-import { VORMGEVING_TEKST, isKlassiekMaquettePalet, useBeschikbareVormgevingen, useVormgeving } from './identiteit-vormgeving';
-import { VormgevingKiezer } from './VormgevingKiezer';
-import { IdentiteitMaquette, type MaquetteGebruiker } from './maquette/IdentiteitMaquette';
-import { IdentiteitKlassiekMaquette } from './IdentiteitKlassiekMaquette';
-import { leesKeuze } from '../thema/kern';
-import { useThemaStand } from '../thema/useThema';
+import {
+  IDENTITEIT_GROEPEN,
+  IDENTITEIT_ONDERDELEN,
+  groepVanOnderdeel,
+  onderdeelDefinitie,
+  ruimVerouderdeVormgevingOp,
+  type IdentiteitGroepDefinitie,
+  type IdentiteitGroepId,
+} from './identiteit-groepen';
+import { IDENTITEIT_TABS, isIdentiteitTab, type IdentiteitTab } from './identiteit-tabs';
 
 export type IdentiteitSectie = { id: string; titel: string; inhoud: ReactNode };
 
+export type IdentiteitGebruiker = {
+  naam: string;
+  foto: string;
+  email?: string;
+  rol?: string;
+} | null;
+
 type Props = {
   lang: 'uk' | 'nl';
-  /** Поточна сторінка з адреси (`p.tab`); після завантаження прокручуємо до неї. */
+  /** Поточний розділ із адреси (`p.tab`). */
   actief: string;
-  /** Заголовок сторінки, який уже є в застосунку (не дублюємо тексти). */
+  /** Залишено для зворотної сумісності викликів; сторінка формує власний узгоджений заголовок. */
   kop?: ReactNode;
   secties: readonly IdentiteitSectie[];
-  /** Перехід до розділу: застосунок сам вирішує, чи це зміна адреси, чи лише прокрутка. */
+  /** Перехід до розділу (оновлює адресу та активну вкладку). */
   onKies: (id: string) => void;
-  /** Ім'я та світлина облікового запису для аватарів у вигляді «Макет». */
-  gebruiker?: MaquetteGebruiker;
-  /** IDENTITEIT-015: справжня зміна мови сайту (cookie + обліковий запис) — для мовних кнопок картки «Мови» в «Макеті». */
+  /** Дані поточного користувача для підпису профілю в шапці. */
+  gebruiker?: IdentiteitGebruiker;
+  /** Зміна мови сайту (залишено для зворотної сумісності викликів). */
   onTaal?: (lang: 'uk' | 'nl') => void;
 };
 
 const sectieId = (id: string) => `identity-sectie-${id}`;
 
-/** Запобіжник вигляду «Макет»: збій двигуна макета показує класичну сторінку замість порожнього екрана. Een fout in het ontwerp laat de klassieke pagina zien. */
-class MaquetteGrens extends Component<{ terugval: ReactNode; children: ReactNode }, { fout: boolean }> {
-  state = { fout: false };
-  static getDerivedStateFromError() { return { fout: true }; }
-  componentDidCatch(fout: unknown) { console.error('[identiteit] вигляд «Макет» впав, показано класичний вигляд:', fout); }
-  render() { return this.state.fout ? this.props.terugval : this.props.children; }
+function normeerZoektekst(waarde: string): string {
+  return waarde
+    .toLowerCase()
+    .replace(/[’'ʼ`«»"„“]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-/** ZAVYSANNIA-001: вміст розділу класичної сторінки монтується, коли розділ підходить до екрана (або його обрано), і далі лишається.
- *  Раніше вихід із «Макета» в іншу тему в один кадр монтував усі 12 розділів з їхніми запитами — телефон завмирав на секунди.
- *  Zonder IntersectionObserver (server, tests): meteen alles, zoals vroeger. */
-function LuiInhoud({ open, children }: { open: boolean; children: ReactNode }) {
-  const [gemount, setGemount] = useState(() => open || typeof IntersectionObserver !== 'function');
-  const plek = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (open) setGemount(true); }, [open]);
+export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruiker }: Props) {
+  const uk = lang === 'uk';
+  const tr = useCallback((u: string, n: string) => (uk ? u : n), [uk]);
+
+  // Одноразово очищуємо застарілі ключі та параметри колишніх альтернативних макетів («Макет», «Студія»).
   useEffect(() => {
-    const el = plek.current;
-    if (gemount || !el || typeof IntersectionObserver !== 'function') return;
-    const w = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setGemount(true); w.disconnect(); } }, { rootMargin: '600px 0px' });
-    w.observe(el);
-    return () => w.disconnect();
-  }, [gemount]);
-  if (gemount) return <>{children}</>;
-  return <div ref={plek} className='ia-lui' aria-busy='true' style={{ minHeight: 160 }} />;
-}
+    ruimVerouderdeVormgevingOp();
+  }, []);
 
-/** UNIF-ANKER-001 (стара вада, знайдена стендом): перехід до далекого розділу зупинявся на півдорозі. Розділи вище монтуються
- *  ліниво (LuiInhoud) саме під час плавної прокрутки, сторінка росте (у стенді 6,9 → 13,4 тис. px), і браузер доїжджає до старої
- *  позиції. Тепер ціль тримається до 5 с: коли прокрутка стала, а розділ не на місці, — ще раз без анімації; будь-яка дія людини
- *  (колесо, дотик, клавіша) зупиняє утримання. Het doel blijft tot 5 s vastgehouden; gebruikersinvoer stopt dat meteen. */
-function gaNaarSectie(id: string, vasthouden: { current: (() => void) | null }) {
-  vasthouden.current?.();
-  vasthouden.current = null;
-  if (typeof document === 'undefined' || typeof window === 'undefined') return;
-  const zonderBeweging = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  // Розділ може ще не існувати (сторінка відкривається за прямим посиланням, поки відомі не всі прапорці) — тоді чекаємо його появи.
-  // De sectie kan nog ontbreken bij een directe link; dan wachten we tot ze verschijnt.
-  let gestart = false;
-  const start = () => {
-    const doel = document.getElementById(sectieId(id));
-    if (!doel || typeof doel.scrollIntoView !== 'function') return false;
-    doel.scrollIntoView({ block: 'start', behavior: zonderBeweging ? 'auto' : 'smooth' });
-    gestart = true;
-    return true;
-  };
-  start();
-  const begin = Date.now();
-  let vorige = Number.NaN, rustig = 0;
-  const invoer = ['wheel', 'touchstart', 'keydown'] as const;
-  const stop = () => {
-    window.clearInterval(klok);
-    invoer.forEach((soort) => window.removeEventListener(soort, stop, true));
-    if (vasthouden.current === stop) vasthouden.current = null;
-  };
-  const klok = window.setInterval(() => {
-    if (Date.now() - begin > 5000) return stop();
-    if (!gestart && !start()) return;
-    const el = document.getElementById(sectieId(id));
-    if (!el) return stop();
-    const top = el.getBoundingClientRect().top;
-    if (Math.abs(top - vorige) >= 1) { vorige = top; rustig = 0; return; } // ще їде
-    el.scrollIntoView({ block: 'start', behavior: 'auto' });
-    const na = el.getBoundingClientRect().top;
-    rustig = Math.abs(na - top) < 2 ? rustig + 1 : 0;
-    vorige = na;
-    if (rustig >= 4) stop();
-  }, 120);
-  invoer.forEach((soort) => window.addEventListener(soort, stop, { capture: true, passive: true }));
-  vasthouden.current = stop;
-}
+  const geldigActief: IdentiteitTab = isIdentiteitTab(actief) ? actief : 'personalization';
+  const actieveGroep = groepVanOnderdeel(geldigActief);
 
-export function IdentiteitAccountPagina({ lang, actief, kop, secties, onKies, gebruiker, onTaal }: Props) {
-  const [inBeeld, setInBeeld] = useState(actief);
-  const vasthouden = useRef<(() => void) | null>(null);
-  useEffect(() => () => vasthouden.current?.(), []);
-  // Alleen de weergave wisselt. Dezelfde dertien bestaande onderdelen en hun handelingen blijven bestaan.
-  const atelierVlag = useVlag('identiteit-account-atelier', false);
-  const themaStand = useThemaStand();
-  const huidigPalet = String(leesKeuze(themaStand.theme, themaStand.palet).palet);
-  const isThemaMaquette = huidigPalet === 'maquette';
-  const isKlassiekPalet = isKlassiekMaquettePalet(huidigPalet);
-  const atelier = atelierVlag || isThemaMaquette || isKlassiekPalet;
-  // Прапорець або палітра «Макет» відкриває вибір вигляду; сам вигляд обирає користувач (IDENTITEIT-007). Zonder vlag of maquette-palet: altijd de klassieke weergave.
-  const [vormgeving, kiesVormgeving] = useVormgeving();
-  const beschikbareVormgevingen = useBeschikbareVormgevingen();
-  // Зміна вигляду користувачем: робоча область прокручується вгору, інакше новий вигляд відкривається на випадковій глибині
-  // попереднього (і перемикач класичної сторінки лишається поза екраном). Bij een andere weergave begint de pagina bovenaan.
-  const vorigeVormgeving = useRef(vormgeving);
+  // Пам'ятаємо останній відкритий розділ у кожній із 3 груп у межах поточного сеансу для миттєвого перемикання груп.
+  const laatstePerGroep = useRef<Record<IdentiteitGroepId, IdentiteitTab>>({
+    ruimte: 'personalization',
+    profiel: 'account',
+    beveiliging: 'sessions',
+  });
   useEffect(() => {
-    if (vorigeVormgeving.current === vormgeving) return;
-    vorigeVormgeving.current = vormgeving;
-    const werkruimte = document.querySelector<HTMLElement>('.canonical-workspace');
-    if (werkruimte) werkruimte.scrollTo({ top: 0 });
-    else window.scrollTo({ top: 0 });
-  }, [vormgeving]);
+    laatstePerGroep.current[actieveGroep.id] = geldigActief;
+  }, [actieveGroep.id, geldigActief]);
 
-  const eigenWeergaveActief =
-    isKlassiekPalet ||
-    (atelier && (vormgeving === 'studio' || vormgeving === 'maquette'));
+  const [zoekvraag, setZoekvraag] = useState('');
+  const zoekRef = useRef<HTMLInputElement>(null);
+  const groepKnoppenRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const onderdeelKnoppenRef = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Адреса змінилася (наприклад, натискання в бічному меню або пряме посилання) — показуємо цей розділ.
+  // На вузькому екрані плавно доводимо активну пігулку розділу у видиму смугу без прокручування всієї сторінки.
   useEffect(() => {
-    setInBeeld(actief);
-    if (eigenWeergaveActief) return;
-    gaNaarSectie(actief, vasthouden);
-  }, [actief, eigenWeergaveActief]);
+    const knop = onderdeelKnoppenRef.current[geldigActief];
+    if (!knop || typeof knop.scrollIntoView !== 'function') return;
+    knop.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+  }, [geldigActief]);
 
-  // Підсвічування під час прокрутки: визначаємо розділ, який зараз найбільше видно. Без спостережника перетинів — тихо лишаємо як є.
-  useEffect(() => {
-    if (eigenWeergaveActief || typeof IntersectionObserver !== 'function') return;
-    const waarnemer = new IntersectionObserver(
-      (entries) => {
-        if (vasthouden.current) return; // під час переходу підсвічено обраний розділ, а не ті, що пролітають повз
-        const beste = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        const id = beste?.target.getAttribute('data-sectie');
-        if (id) setInBeeld(id);
-      },
-      { rootMargin: '-15% 0px -55% 0px', threshold: [0, 0.2, 0.5, 0.8] },
-    );
-    for (const sectie of secties) {
-      const el = document.getElementById(sectieId(sectie.id));
-      if (el) waarnemer.observe(el);
-    }
-    return () => waarnemer.disconnect();
-  }, [secties, eigenWeergaveActief]);
+  const beschikbareIds = useMemo(() => new Set(secties.map((s) => s.id)), [secties]);
 
-  const kies = (id: string) => {
-    setInBeeld(id);
-    onKies(id);
-    gaNaarSectie(id, vasthouden);
-  };
-
-  // UNIF-ANKER-001 (16.11.2026): розділи класичного вигляду — у тому самому меню якорів, що й на інших сторінках сайту (MaquetteAnkerRail):
-  // чотири змістові групи з піктограмами, як у «Студії» та класичному центрі, а також вибір вигляду сторінки як дії меню.
-  // Раніше тут була власна липка смуга з 13 пігулок із номерами — без положення, компактності, згортання і шкали перегляду.
-  // Dezelfde ankernavigatie als op de andere pagina's: vier groepen met iconen, plus de keuze van de weergave als actie.
-  const ankerItems = useMemo<ReadonlyArray<MaquetteAnkerItem>>(() => {
-    const GROEP_ICONEN: Record<(typeof ATELIER_GROEPEN)[number]['id'], LucideIcon> = { personal: Palette, social: UsersRound, account: Settings2, security: ShieldCheck };
-    const groepen: MaquetteAnkerItem[] = ATELIER_GROEPEN.map((groep) => ({
-      id: `groep-${groep.id}`,
-      label: lang === 'uk' ? groep.ukKort : groep.nlKort,
-      icoon: GROEP_ICONEN[groep.id],
-      soort: 'groep' as const,
-      badge: groep.bereik.replace(/\s+/g, ''),
-      kiesbaar: false,
-      kinderen: groep.ids.flatMap((atelierId) => {
-        const id = atelierId === 'identities' ? 'identity' : atelierId;
-        const index = IDENTITEIT_TABS.findIndex((t) => t.id === id);
-        const sectie = secties.find((x) => x.id === id);
-        if (!sectie || index < 0) return [];
-        return [{ id, label: sectie.titel, icoon: ATELIER_SYMBOLEN[atelierId] ?? Settings2, badge: String(index + 1).padStart(2, '0') }];
-      }),
-    }));
-    if (!atelier) return groepen;
-    // Вибір вигляду: та сама логіка, що й у перемикачі над заголовком (недоступний вигляд не показуємо — пояснення є в повному перемикачі).
-    const vormen = beschikbareVormgevingen.filter((v) => v !== vormgeving);
-    if (vormen.length === 0) return groepen;
-    return [...groepen, {
-      id: 'groep-weergave',
-      label: lang === 'uk' ? 'Вигляд сторінки' : 'Weergave',
-      icoon: Columns3,
-      soort: 'groep' as const,
-      kiesbaar: false,
-      kinderen: vormen.map((v) => ({
-        id: `weergave-${v}`,
-        label: lang === 'uk' ? `Перейти на «${VORMGEVING_TEKST[v].uk}»` : `Naar «${VORMGEVING_TEKST[v].nl}»`,
-        soort: 'actie' as const,
-        icoon: Columns3,
-        onActie: () => kiesVormgeving(v),
-      })),
-    }];
-  }, [lang, secties, atelier, beschikbareVormgevingen, vormgeving, kiesVormgeving]);
-
-  // Поки прапорці не відомі, не показуємо жоден із двох виглядів: інакше старий вигляд на мить монтує всі 13 розділів,
-  // їхні запити й прокрутки, а потім його змінює новий (сторінка «стрибала» вниз). Totdat de vlaggen bekend zijn: rustige plaatshouder.
-  if (!vlaggenBekend()) return <div className='ia-account ia-wacht' aria-busy='true' aria-label={lang === 'uk' ? 'Завантаження налаштувань' : 'Instellingen laden'} />;
-  if (atelier && vormgeving === 'studio') return <IdentiteitAtelier lang={lang} actief={actief} inBeeld={inBeeld} secties={secties} onKies={kies} />;
-
-  const klassiek = (
-    <AtelierInhoud.Provider value={true}>
-    <div className='ia-account mq-schil'>
-      {atelier && <VormgevingKiezer lang={lang} />}
-      {kop}
-      <MaquetteAnkerRail
-        lang={lang}
-        titel={lang === 'uk' ? 'Розділи' : 'Onderdelen'}
-        items={ankerItems}
-        actief={inBeeld}
-        onKies={kies}
-        opslagSleutel='identiteit-account'
-      />
-      <div className='ia-secties'>
-        {secties.map((sectie) => (
-          <section
-            key={sectie.id}
-            id={sectieId(sectie.id)}
-            data-sectie={sectie.id}
-            className='ia-sectie'
-            aria-labelledby={`${sectieId(sectie.id)}-kop`}
-          >
-            <h2 id={`${sectieId(sectie.id)}-kop`}>{sectie.titel}</h2>
-            <div className='ia-inhoud'><LuiInhoud open={inBeeld === sectie.id || actief === sectie.id}>{sectie.inhoud}</LuiInhoud></div>
-          </section>
-        ))}
-      </div>
-      {/* Під розділами теж, як у «Студії» та «Макеті»: дочитавши сторінку, можна одразу обрати інший вигляд. */}
-      {atelier && <div className='ia-vormgeving-voet'><VormgevingKiezer lang={lang} /></div>}
-    </div>
-    </AtelierInhoud.Provider>
+  const kiesOnderdeel = useCallback(
+    (id: string) => {
+      setZoekvraag('');
+      onKies(id);
+    },
+    [onKies],
   );
-  // Для тем «Біла класика» та «Чорна класика» вмикаємо прагматичний класичний центр облікового запису.
-  if (isKlassiekPalet) {
-    return <MaquetteGrens terugval={klassiek}><IdentiteitKlassiekMaquette lang={lang} actief={actief} inBeeld={inBeeld} secties={secties} onKies={kies} gebruiker={gebruiker} /></MaquetteGrens>;
-  }
-  // Типовий вигляд — макет власника (IDENTITEIT-007); «Студія» і класичний лишаються на вибір. Збій макета повертає класичну сторінку.
-  if (atelier && vormgeving === 'maquette') {
-    return <MaquetteGrens terugval={klassiek}><IdentiteitMaquette lang={lang} actief={actief} secties={secties} onKies={onKies} gebruiker={gebruiker} onTaal={onTaal} /></MaquetteGrens>;
-  }
-  return klassiek;
+
+  const kiesGroep = useCallback(
+    (groepId: IdentiteitGroepId) => {
+      const groep = IDENTITEIT_GROEPEN.find((g) => g.id === groepId) ?? IDENTITEIT_GROEPEN[0];
+      const onthouden = laatstePerGroep.current[groep.id];
+      const doel = groep.ids.includes(onthouden) && beschikbareIds.has(onthouden)
+        ? onthouden
+        : (groep.ids.find((id) => beschikbareIds.has(id)) ?? groep.ids[0]);
+      kiesOnderdeel(doel);
+    },
+    [beschikbareIds, kiesOnderdeel],
+  );
+
+  const zoekResultaten = useMemo(() => {
+    const vraag = normeerZoektekst(zoekvraag);
+    if (!vraag) return [];
+    const woorden = vraag.split(' ').filter(Boolean);
+    const basisTreffers: Array<{
+      id: string;
+      icoon: typeof Search;
+      kortUk: string;
+      kortNl: string;
+      samenvattingUk: string;
+      samenvattingNl: string;
+      groep: IdentiteitGroepDefinitie;
+    }> = IDENTITEIT_GROEPEN.flatMap((groep) =>
+      groep.ids.flatMap((id) => {
+        if (!beschikbareIds.has(id)) return [];
+        const def = IDENTITEIT_ONDERDELEN[id];
+        const tab = IDENTITEIT_TABS.find((t) => t.id === id);
+        const hooi = normeerZoektekst(
+          `${def.kortUk} ${def.kortNl} ${tab?.uk ?? ''} ${tab?.nl ?? ''} ${def.samenvattingUk} ${def.samenvattingNl} ${def.zoekwoordenUk} ${def.zoekwoordenNl}`,
+        );
+        if (!woorden.every((w) => hooi.includes(w))) return [];
+        return [{
+          id,
+          icoon: def.icoon,
+          kortUk: def.kortUk,
+          kortNl: def.kortNl,
+          samenvattingUk: def.samenvattingUk,
+          samenvattingNl: def.samenvattingNl,
+          groep,
+        }];
+      }),
+    );
+
+    const netwerkenHooi = normeerZoektekst(
+      'соціальні мережі канали профілі зовнішні сторінки sociale netwerken kanalen profielen externe links',
+    );
+    const profielGroep = IDENTITEIT_GROEPEN.find((g) => g.id === 'profiel') ?? IDENTITEIT_GROEPEN[1];
+    if (woorden.every((w) => netwerkenHooi.includes(w))) {
+      basisTreffers.push({
+        id: 'netwerken',
+        icoon: Share2,
+        kortUk: 'Соціальні мережі',
+        kortNl: 'Sociale netwerken',
+        samenvattingUk: 'Пов’язані профілі та зовнішні канали екосистеми.',
+        samenvattingNl: 'Gekoppelde profielen en externe kanalen van het ecosysteem.',
+        groep: profielGroep,
+      });
+    }
+    return basisTreffers;
+  }, [beschikbareIds, zoekvraag]);
+
+  const bijGroepToets = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const idx = IDENTITEIT_GROEPEN.findIndex((g) => g.id === actieveGroep.id);
+    if (idx < 0) return;
+    let nieuw = -1;
+    if (e.key === 'ArrowRight') nieuw = (idx + 1) % IDENTITEIT_GROEPEN.length;
+    else if (e.key === 'ArrowLeft') nieuw = (idx - 1 + IDENTITEIT_GROEPEN.length) % IDENTITEIT_GROEPEN.length;
+    else if (e.key === 'Home') nieuw = 0;
+    else if (e.key === 'End') nieuw = IDENTITEIT_GROEPEN.length - 1;
+    if (nieuw >= 0) {
+      e.preventDefault();
+      const doelGroep = IDENTITEIT_GROEPEN[nieuw];
+      groepKnoppenRef.current[nieuw]?.focus();
+      kiesGroep(doelGroep.id);
+    }
+  };
+
+  const groepsOnderdelen = useMemo(
+    () => actieveGroep.ids.filter((id) => beschikbareIds.has(id)),
+    [actieveGroep.ids, beschikbareIds],
+  );
+
+  const bijOnderdeelToets = (e: ReactKeyboardEvent<HTMLElement>) => {
+    const idx = groepsOnderdelen.indexOf(geldigActief);
+    if (idx < 0 || groepsOnderdelen.length < 2) return;
+    let nieuw = -1;
+    if (e.key === 'ArrowRight') nieuw = (idx + 1) % groepsOnderdelen.length;
+    else if (e.key === 'ArrowLeft') nieuw = (idx - 1 + groepsOnderdelen.length) % groepsOnderdelen.length;
+    else if (e.key === 'Home') nieuw = 0;
+    else if (e.key === 'End') nieuw = groepsOnderdelen.length - 1;
+    if (nieuw >= 0) {
+      e.preventDefault();
+      const doelId = groepsOnderdelen[nieuw];
+      onderdeelKnoppenRef.current[doelId]?.focus();
+      kiesOnderdeel(doelId);
+    }
+  };
+
+  const actieveSectie = secties.find((s) => s.id === geldigActief) ?? secties[0];
+  const actiefDef = onderdeelDefinitie(actieveSectie?.id ?? geldigActief) ?? IDENTITEIT_ONDERDELEN.personalization;
+  const ActiefIcoon = actiefDef.icoon;
+
+  const positieInGroep = groepsOnderdelen.indexOf(geldigActief);
+  const vorigeInGroep = positieInGroep > 0 ? groepsOnderdelen[positieInGroep - 1] : null;
+  const volgendeInGroep = positieInGroep >= 0 && positieInGroep < groepsOnderdelen.length - 1 ? groepsOnderdelen[positieInGroep + 1] : null;
+
+  return (
+    <div className='ia-account' data-identiteit-eenheid='1' data-actieve-groep={actieveGroep.id} data-actief-onderdeel={geldigActief}>
+      <header className='ia-kop'>
+        <div className='ia-kop-hoofd'>
+          <div className='ia-kop-tekst'>
+            <div className='ia-kop-titelrij'>
+              <h1>{tr('Налаштування облікового запису', 'Accountinstellingen')}</h1>
+              <InfoTip
+                label={tr('Довідка про будову налаштувань', 'Uitleg over de opbouw van de instellingen')}
+                kaart={tr('Як організовано налаштування', 'Hoe de instellingen zijn geordend')}
+                sluitLabel={tr('Закрити довідку', 'Hulp sluiten')}
+              >
+                <ul className='ia-hulp-lijst'>
+                  {IDENTITEIT_GROEPEN.map((g) => (
+                    <li key={g.id}>
+                      <strong>{uk ? g.uk : g.nl}:</strong> {uk ? g.uitlegUk : g.uitlegNl}.
+                    </li>
+                  ))}
+                  <li>
+                    {tr(
+                      'На екрані відкривається лише вибраний розділ, щоб сторінка працювала миттєво й без зайвого прокручування. Детальні пояснення кожного розділу зібрані під знаком «?» біля його заголовка.',
+                      'Alleen het gekozen onderdeel wordt getoond zodat de pagina rustig en razendsnel blijft zonder eindeloos scrollen. Uitgebreide toelichting vindt u onder het vraagteken «?» bij elke sectiekop.',
+                    )}
+                  </li>
+                </ul>
+              </InfoTip>
+            </div>
+            <p className='ia-kop-onderschrift' data-settings-subtitle>
+              {gebruiker?.naam
+                ? `${gebruiker.naam}${gebruiker.email ? ` · ${gebruiker.email}` : ''}${gebruiker.rol ? ` · ${gebruiker.rol}` : ''}`
+                : tr('Ваш простір, профіль і захист в одному місці.', 'Uw ruimte, profiel en beveiliging op één plek.')}
+            </p>
+          </div>
+        </div>
+
+        <div className='ia-zoek-wikkel'>
+          <div className='ia-zoek-veld'>
+            <Search className='ia-zoek-icoon' aria-hidden='true' />
+            <input
+              ref={zoekRef}
+              type='search'
+              value={zoekvraag}
+              onChange={(e) => setZoekvraag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && zoekvraag) {
+                  e.stopPropagation();
+                  setZoekvraag('');
+                } else if (e.key === 'Enter' && zoekResultaten[0]) {
+                  e.preventDefault();
+                  kiesOnderdeel(zoekResultaten[0].id);
+                }
+              }}
+              placeholder={tr('Знайти розділ або параметр…', 'Onderdeel of instelling zoeken…')}
+              aria-label={tr('Пошук розділу налаштувань', 'Zoek een onderdeel van de instellingen')}
+              data-identiteit-zoek='1'
+            />
+            {zoekvraag ? (
+              <button
+                type='button'
+                className='ia-zoek-wis'
+                onClick={() => {
+                  setZoekvraag('');
+                  zoekRef.current?.focus();
+                }}
+                aria-label={tr('Очистити пошук', 'Zoekopdracht wissen')}
+              >
+                <X aria-hidden='true' />
+              </button>
+            ) : null}
+          </div>
+
+          {zoekvraag.trim() ? (
+            <div className='ia-zoek-lijst' role='listbox' aria-label={tr('Знайдені розділи', 'Gevonden onderdelen')}>
+              {zoekResultaten.length ? (
+                zoekResultaten.map((treffer) => {
+                  const Icoon = treffer.icoon;
+                  return (
+                    <button
+                      key={treffer.id}
+                      type='button'
+                      role='option'
+                      aria-selected={treffer.id === geldigActief}
+                      className={`ia-zoek-optie${treffer.id === geldigActief ? ' is-actief' : ''}`}
+                      onClick={() => kiesOnderdeel(treffer.id)}
+                      data-zoek-treffer={treffer.id}
+                    >
+                      <span className='ia-zoek-optie-icoon' aria-hidden='true'>
+                        <Icoon />
+                      </span>
+                      <span className='ia-zoek-optie-tekst'>
+                        <strong>{uk ? treffer.kortUk : treffer.kortNl}</strong>
+                        <small>{uk ? treffer.samenvattingUk : treffer.samenvattingNl}</small>
+                      </span>
+                      <span className='ia-zoek-optie-groep'>{uk ? treffer.groep.uk : treffer.groep.nl}</span>
+                    </button>
+                  );
+                })
+              ) : (
+                <p className='ia-zoek-leeg' role='status'>
+                  {tr('Нічого не знайдено. Спробуйте інше ключове слово.', 'Niets gevonden. Probeer een ander trefwoord.')}
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </header>
+
+      <div className='ia-nav' data-identiteit-nav='1'>
+        <div
+          className='ia-groepen'
+          role='tablist'
+          aria-label={tr('Тематичні групи налаштувань', 'Thematische groepen van instellingen')}
+          onKeyDown={bijGroepToets}
+        >
+          {IDENTITEIT_GROEPEN.map((groep, idx) => {
+            const GroepIcoon = groep.icoon;
+            const isActief = groep.id === actieveGroep.id;
+            return (
+              <button
+                key={groep.id}
+                type='button'
+                ref={(el) => {
+                  groepKnoppenRef.current[idx] = el;
+                }}
+                role='tab'
+                aria-selected={isActief}
+                tabIndex={isActief ? 0 : -1}
+                className={`ia-groep-knop${isActief ? ' is-actief' : ''}`}
+                onClick={() => kiesGroep(groep.id)}
+                data-identiteit-groep={groep.id}
+              >
+                <span className='ia-groep-icoon' aria-hidden='true'>
+                  <GroepIcoon />
+                </span>
+                <span className='ia-groep-tekst'>
+                  <strong>{uk ? groep.uk : groep.nl}</strong>
+                  <small>{uk ? groep.uitlegUk : groep.uitlegNl}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <nav
+          className='ia-onderdelen'
+          aria-label={uk ? `Розділи групи «${actieveGroep.uk}»` : `Onderdelen van «${actieveGroep.nl}»`}
+          onKeyDown={bijOnderdeelToets}
+        >
+          {groepsOnderdelen.map((id) => {
+            const def = IDENTITEIT_ONDERDELEN[id];
+            const OnderdeelIcoon = def.icoon;
+            const isActief = id === geldigActief;
+            return (
+              <button
+                key={id}
+                type='button'
+                ref={(el) => {
+                  onderdeelKnoppenRef.current[id] = el;
+                }}
+                aria-current={isActief ? 'page' : undefined}
+                className={`ia-onderdeel-pil${isActief ? ' is-actief' : ''}`}
+                onClick={() => kiesOnderdeel(id)}
+                data-identiteit-onderdeel={id}
+              >
+                <OnderdeelIcoon aria-hidden='true' />
+                <span>{uk ? def.kortUk : def.kortNl}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {actieveSectie ? (
+        <section
+          key={actieveSectie.id}
+          id={sectieId(actieveSectie.id)}
+          data-sectie={actieveSectie.id}
+          className='ia-sectie ia-paneel'
+          aria-labelledby={`${sectieId(actieveSectie.id)}-kop`}
+        >
+          <header className='ia-sectie-kop'>
+            <span className='ia-sectie-icoon' aria-hidden='true'>
+              <ActiefIcoon />
+            </span>
+            <div className='ia-sectie-koptekst'>
+              <div className='ia-sectie-titelrij'>
+                <h2 id={`${sectieId(actieveSectie.id)}-kop`}>{uk ? actiefDef.kortUk : actiefDef.kortNl}</h2>
+                <InfoTip
+                  label={uk ? actiefDef.hulpTitelUk : actiefDef.hulpTitelNl}
+                  kaart={uk ? actiefDef.hulpTitelUk : actiefDef.hulpTitelNl}
+                  sluitLabel={tr('Закрити довідку', 'Hulp sluiten')}
+                >
+                  <ul className='ia-hulp-lijst'>
+                    {(uk ? actiefDef.hulpPuntenUk : actiefDef.hulpPuntenNl).map((punt, i) => (
+                      <li key={i}>{punt}</li>
+                    ))}
+                  </ul>
+                </InfoTip>
+              </div>
+              <p className='ia-sectie-samenvatting'>{uk ? actiefDef.samenvattingUk : actiefDef.samenvattingNl}</p>
+            </div>
+          </header>
+
+          <div className='ia-inhoud'>{actieveSectie.inhoud}</div>
+
+          <footer className='ia-sectie-voet'>
+            <div className='ia-buur-nav'>
+              {vorigeInGroep ? (
+                <button
+                  type='button'
+                  className='ia-buur-knop'
+                  onClick={() => kiesOnderdeel(vorigeInGroep)}
+                  data-identiteit-vorige={vorigeInGroep}
+                >
+                  <ArrowLeft aria-hidden='true' />
+                  <span>{uk ? IDENTITEIT_ONDERDELEN[vorigeInGroep].kortUk : IDENTITEIT_ONDERDELEN[vorigeInGroep].kortNl}</span>
+                </button>
+              ) : null}
+              {volgendeInGroep ? (
+                <button
+                  type='button'
+                  className='ia-buur-knop'
+                  onClick={() => kiesOnderdeel(volgendeInGroep)}
+                  data-identiteit-volgende={volgendeInGroep}
+                >
+                  <span>{uk ? IDENTITEIT_ONDERDELEN[volgendeInGroep].kortUk : IDENTITEIT_ONDERDELEN[volgendeInGroep].kortNl}</span>
+                  <ArrowRight aria-hidden='true' />
+                </button>
+              ) : null}
+            </div>
+
+            {actieveGroep.id !== 'beveiliging' ? (
+              <button
+                type='button'
+                className='ia-snel-beveiliging'
+                onClick={() => kiesOnderdeel('security')}
+                data-snel-beveiliging='1'
+              >
+                <ShieldCheck aria-hidden='true' />
+                <span>{tr('Вхід і захист', 'Aanmelden en beveiliging')}</span>
+              </button>
+            ) : null}
+          </footer>
+        </section>
+      ) : null}
+    </div>
+  );
 }

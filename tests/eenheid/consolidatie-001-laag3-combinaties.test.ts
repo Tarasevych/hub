@@ -503,9 +503,23 @@ function alleTsBestanden(mapPad: string): string[] {
 // 3.1. Обчислення evalueer / berekenen та стан одночасного увімкнення прапорців (L3-C01 .. L3-C06)
 // ============================================================================
 
-test('L3-C01: У консолідованому стані після міграції 0335 власник сайту має одночасно увімкнені всі прикладні та безпекові прапорці без помилок', async () => {
+test('L3-C01: У консолідованому стані після міграції 0335 власник сайту має одночасно увімкнені всі прикладні до 0335 та безпекові прапорці, а прапорці після 0335 дотримуються VLAG-001 без помилок', async () => {
   const migratieBestanden = readdirSync(resolve(process.cwd(), 'migrations')).filter((f) => /^0335_.*\.sql$/.test(f));
   assert.ok(migratieBestanden.length > 0, 'Очікується завершальна міграція 0335 увімкнення прапорців у каталозі migrations/');
+
+  const na0335Bestanden = readdirSync(resolve(process.cwd(), 'migrations'))
+    .filter((f) => /^\d{4}_.+\.sql$/.test(f) && Number(f.slice(0, 4)) > 335)
+    .sort();
+  const na0335Uit = new Set<string>();
+  for (const mf of na0335Bestanden) {
+    const sql = lees(`migrations/${mf}`);
+    for (const m of sql.matchAll(/INSERT\s+INTO\s+app\.feature_flags[\s\S]*?VALUES\s*\(\s*'([a-z0-9-]+)'/gi)) {
+      na0335Uit.add(m[1]);
+    }
+    for (const m of sql.matchAll(/UPDATE\s+app\.feature_flags\s+SET[\s\S]*?aan\s*=\s*true[\s\S]*?WHERE\s+sleutel\s*=\s*'([a-z0-9-]+)'/gi)) {
+      na0335Uit.delete(m[1]);
+    }
+  }
 
   const { pg, vlaggen } = await laadServerBundel();
   const eigenaar = await zorgTestEigenaar();
@@ -526,11 +540,17 @@ test('L3-C01: У консолідованому стані після мігра
     assert.equal(u.value, true, `Прапорець ${verplichteSleutel} для власника має бути увімкнений (отримано reason=${u.reason})`);
   }
 
-  const uitgeschakeld = rijen.map((r) => perSleutel.get(r.sleutel)).filter((u) => !u || u.value !== true || u.reason === 'ERROR');
+  const onjuist = rijen
+    .map((r) => perSleutel.get(r.sleutel))
+    .filter((u) => {
+      if (!u || u.reason === 'ERROR') return true;
+      if (na0335Uit.has(u.key)) return u.value !== false || u.reason !== 'DISABLED';
+      return u.value !== true;
+    });
   assert.equal(
-    uitgeschakeld.length,
+    onjuist.length,
     0,
-    `Для власника сайту всі неархівовані прапорці мають давати value=true без ERROR, вимкнені: ${uitgeschakeld.map((u) => `${u?.key}:${u?.reason}`).join(', ')}`,
+    `Для власника сайту всі прапорці до 0335 мають давати value=true, а нові прапорці після 0335 за VLAG-001 — DISABLED без ERROR, невідповідні: ${onjuist.map((u) => `${u?.key}:${u?.reason}`).join(', ')}`,
   );
 });
 
@@ -900,24 +920,22 @@ test('L3-C09: Пульт уваги MeldingenPortaal разом із meldingen-v
   );
 });
 
-test('L3-C10: Центр облікового запису при одночасному identiteit-account-atelier та identiteit-account-maquette зберігає всі три вигляди', async () => {
+test('L3-C10: Центр облікового запису має єдиний узгоджений вигляд із 3 тематичними групами, 13 розділами та безпечним очищенням старих режимів', async () => {
   zorgWindowGebeurtenissen();
-  const iv = await import('../../src/identiteit/identiteit-vormgeving');
+  const ig = await import('../../src/identiteit/identiteit-groepen');
   const russischRe = /[\u0401\u0451\u042A\u044A\u042B\u044B\u042D\u044D]/;
 
-  assert.deepEqual([...iv.VORMGEVINGEN], ['maquette', 'studio', 'klassiek'], 'Порядок виглядів центру облікового запису має бути Макет, Студія, Класичний');
-  assert.equal(iv.leesVormgeving(iv.VORMGEVINGEN), 'maquette', 'Типовим виглядом за увімкнених прапорців має бути Макет');
+  assert.deepEqual(ig.IDENTITEIT_GROEPEN.map((g) => g.id), ['ruimte', 'profiel', 'beveiliging'], 'Порядок трьох груп має бути ruimte, profiel, beveiliging');
+  assert.equal(Object.keys(ig.IDENTITEIT_ONDERDELEN).length, 13, 'Усі 13 канонічних розділів мають бути присутні');
 
-  for (const keuze of ['studio', 'klassiek', 'maquette'] as const) {
-    iv.bewaarVormgeving(keuze);
-    assert.equal(iv.leesVormgeving(iv.VORMGEVINGEN), keuze, `Збережений користувачем вигляд ${keuze} не повинен примусово скидатися`);
-    const t = iv.VORMGEVING_TEKST[keuze];
-    assert.ok(t.uk.length >= 4 && t.nl.length >= 4 && t.ukUitleg.length >= 20 && t.nlUitleg.length >= 20);
-    assert.ok(!russischRe.test(`${t.uk} ${t.ukUitleg}`), `Українські тексти вигляду ${keuze} не містять заборонених літер`);
+  for (const g of ig.IDENTITEIT_GROEPEN) {
+    assert.ok(g.uk.length >= 4 && g.nl.length >= 4 && g.uitlegUk.length >= 15 && g.uitlegNl.length >= 15);
+    assert.ok(!russischRe.test(`${g.uk} ${g.uitlegUk}`), `Українські тексти групи ${g.id} не містять заборонених літер`);
   }
+  ig.ruimVerouderdeVormgevingOp();
 });
 
-test('L3-C11: Способи входу aanmeldmethoden-vnext, картковий режим UI-015A, вигляд Макет і Telegram v2 взаємосумісні без втрати жодного способу чи якоря', async () => {
+test('L3-C11: Способи входу aanmeldmethoden-vnext, картковий режим UI-015A, єдиний центр облікового запису і Telegram v2 взаємосумісні без втрати жодного способу чи якоря', async () => {
   zorgWindowGebeurtenissen();
   assert.ok(existsSync(resolve(process.cwd(), 'src/aanmeld-vnext')), 'Каталог src/aanmeld-vnext/ має бути присутнім');
 
@@ -937,8 +955,8 @@ test('L3-C11: Способи входу aanmeldmethoden-vnext, карткови�
     'Картковий режим способів входу з архіву UI-015A (№167) має бути інтегрований як взаємосумісний перемикач з власною міграцією прапорця у 0321..0323',
   );
 
-  // Жоден якір безпеки та жоден спосіб входу не втрачені, вигляд Макет збережено
-  assert.ok(existsSync(resolve(process.cwd(), 'src/identiteit/maquette/IdentiteitMaquette.tsx')), 'Вигляд Макет на id.tarasevych.com має залишатися цілим');
+  // Жоден якір безпеки та жоден спосіб входу не втрачені, єдиний центр облікового запису збережено
+  assert.ok(existsSync(resolve(process.cwd(), 'src/identiteit/IdentiteitAccountPagina.tsx')), 'Єдиний центр облікового запису на id.tarasevych.com має залишатися цілим');
   const ankers: Array<[string, string]> = [
     ['id=\'toegangscodes\'', 'src/Toegangscodes.tsx'],
     ['id=\'aanmeldmethoden-herstel\'', 'src/HerstelcodesSectie.tsx'],
