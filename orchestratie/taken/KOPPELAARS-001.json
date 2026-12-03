@@ -7,10 +7,14 @@
   "basisVersie": "20261202-142540",
   "staat": "in_progress",
   "gestart": "2026-12-03T07:47:29.000Z",
-  "bijgewerkt": "2026-12-03T07:47:29.000Z",
+  "bijgewerkt": "2026-12-03T09:17:37.378Z",
   "omschrijving": "Повна підтримка Antigravity (плагін із git-адреси, mcp_config.json із serverUrl, адреси повернення OAuth за прапорцем koppelaar-antigravity-v2) і новий з'єднувач ZCode за адресою /zcode у /agenten#connectors за прапорцем koppelaar-zcode-v1 (ключ tvh_, прив'язаний до zcode, лише читання; OAuth лише через loopback).",
   "kanaal": "zip",
   "overdrachten": [],
   "regelsVersie": "1.8.0",
-  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
+  "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+  "releaseVersie": "20261203-091737",
+  "releaseSha256": "31e7f45bde4ccb5c2d529aaf014380f38a944412288fd3dd97d4ec6c1f6613a0",
+  "releaseCommit": "4ab964d78753da767a91d218957684da68456218",
+  "releaseZip": "mijn-ruimte-20261203-091737-grok-overdracht.zip"
 }
