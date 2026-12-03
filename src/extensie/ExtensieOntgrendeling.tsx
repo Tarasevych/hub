@@ -320,7 +320,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
         {live.recht?.caps?.length ? <p className='eo-meta'>{tr('Ваші ролі дадуть: ', 'Uw rollen geven: ')}{live.recht.caps.map((c) => (uk ? CAP_TEKST[c]?.[0] : CAP_TEKST[c]?.[1]) ?? c).join(', ')}</p> : null}
         <div className='eo-knoppen'>
           <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-disabled={knopUit || undefined} aria-busy={(!!bezig && bezig !== 'intrekken') || undefined} data-eo-knop='ontgrendelen'>
-            <KeyRound aria-hidden='true' />{stapTekst || tr('Розблокувати з Passkey', 'Ontgrendelen met passkey')}
+            <KeyRound aria-hidden='true' />{stapTekst || (o && o.minuten ? tr('Продовжити доступ', 'Toegang verlengen') : tr('Розблокувати з Passkey', 'Ontgrendelen met passkey'))}
           </button>
         </div>
       </form>
