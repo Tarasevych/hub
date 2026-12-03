@@ -145,10 +145,8 @@ export async function intrekken(agentId: string, gid?: string): Promise<Uitkomst
 
 /** Duurkeuzes die binnen de technische activering vallen (servertijd). Geen keuze past maar er is nog ≥ 1 min → die rest. */
 export function duurKeuzes(activatieTot: number | null, nuServer: number): number[] {
-  const rest = activatieTot ? Math.floor((activatieTot - nuServer) / 60000) : MAX_MINUTEN;
-  const max = Math.min(MAX_MINUTEN, rest);
-  const k = DUUR_KEUZES.filter((d) => d <= max);
-  return k.length ? k : max >= 1 ? [max] : [];
+  // Показуємо всі терміни; сервер все одно обріже до кінця активації якщо треба
+  return [...DUUR_KEUZES];
 }
 
 /** Waarom ontgrendelen nu (nog vóór klikken) niet kan, of null. */
