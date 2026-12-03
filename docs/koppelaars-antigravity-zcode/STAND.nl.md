@@ -7,8 +7,7 @@ Basis: uitgave `20261202-142540` @ `08229f03`. De volledige audit met bestandsna
 ## Waar we gebleven zijn
 - Vastleggingen in hub: `3cca3395` (plan en stand), `077c2187` (geraamte achter vlaggen, migratie `0352`, tests 26/26).
 - Conceptverzoek: https://github.com/Tarasevych/hub/pull/221.
-- Privérepository van de plug-in: https://github.com/Tarasevych/mijn-ruimte-antigravity (`voornaamst`, `ec1164a`).
-- De levende routering is niet gewijzigd; `NODE_ENV=production npm run build` geslaagd.
+- Openbare repository van de plug-in: https://github.com/Tarasevych/mijn-ruimte-antigravity (`voornaamst`, `ea379fe`), met `marketplace.json` en `.zcode-plugin/plugin.json`.
 - Bevinding: `antigravity.google` staat niet in `WEB_HOSTS`, dus het OAuth-terugkeeradres van Antigravity wordt nu geweigerd.
 
 ## OAuth-terugkeeradressen van Antigravity
@@ -18,6 +17,11 @@ Alleen wat de documentatie noemt, als exacte gelijke tekenreeks, achter de vlag 
 ## Recept en plug-in
 Recept hersteld (`serverUrl` in `mcp_config.json`, `agy plugin install <git-URL>`); `deploy/antigravity-plugin/` is nu de nieuwe plug-in, de oude bestanden staan als verouderd in `verouderd/`; een test controleert het manifest tegen het levende schema.
 
-## Volgende stap
-- Mijlpaal M2 uit het [plan](PLAN.nl.md): `zcode` in `V2_AGENTEN`, `KlantId`, paden en migratie, alles achter `koppelaar-zcode-v1`.
-- Besluit van de eigenaar: terugkeeradressen van Antigravity toestaan; het terugkeeradres van ZCode staat niet in de documentatie.
+## Mijlpaal M2 (/zcode): klaar, achter `koppelaar-zcode-v1`
+- `zcode` in `V2_AGENTEN`, `KlantId`, `server/start.ts`, `deploy/mcp/server.mjs`, catalogus, logo (officieel, `zcode.z.ai`) en recept.
+- Vlag uit: `/zcode` antwoordt 404 `koppelaar_uit`; de interface verbergt ZCode in alle lijsten.
+- Hoofdweg: een handmatige `tvh_`-sleutel in `Authorization: Bearer`, gebonden aan zcode (migratie `0354`), alleen lezen, privéruimte. OAuth alleen via loopback (RFC 8252).
+- Het script `mijn-ruimte Verbind` schrijft voor Antigravity `serverUrl` in `~/.gemini/config/mcp_config.json`; de Gemini CLI-modus is ongewijzigd.
+
+## Niet gecontroleerd
+- Tests met database, migraties op levende Postgres, echte ZCode- en Antigravity-clients, levende OAuth.
