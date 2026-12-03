@@ -118,7 +118,10 @@ export const hostsVoorRuimte = (ruimte: AiRuimte): readonly string[] => (ruimte 
 
 // ---------------------------------------------------------------- duur
 /** Technisch: minuten (korte keuzes; de lange termijnen staan in shared/extensie-matrix.ts ONTGRENDEL_TERMIJNEN). */
-export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240]);
+export const DUUR_KEUZES = Object.freeze([
+  15, 30, 60, 120, 240, 480, // 15хв - 8год
+  1440, 10080, 43200, 129600, 525600, 0 // 1д, 7д, 30д, 90д, 1р, безстроково
+]);
 export const STANDAARD_MINUTEN = 60;
 /**
  * 0.7.0 (zone E): de eigenaar kiest zelf hoe lang een ontgrendeling leeft — tot een jaar, in beide ruimtes (klacht 2 van
