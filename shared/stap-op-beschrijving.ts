@@ -84,9 +84,11 @@ function termijnTekst(v: VerzoekKern): [string, string] {
 
 /** Specifieke paden (vóór de algemene code): de knoppen die een AI of een apparaat rechten of uitvoering geven. */
 const PER_PAD: readonly Regel[] = [
-  [/\/identity\/apparaten\/melding$/, 'Надіслати сповіщення на відомий пристрій', 'Een melding naar een bekend apparaat sturen',
+  [/\/api\/owner\/identity\/apparaten\/melding$/, 'Надіслати сповіщення на відомий пристрій', 'Een melding naar een bekend apparaat sturen',
     'На пристрій буде надіслано сповіщення.', 'Er wordt een melding naar het apparaat gestuurd.', true],
-  [/\/identity\/apparaten\/vergeten$/, 'Забути відомий пристрій', 'Een bekend apparaat vergeten',
+    [/\/api\/owner\/identity\/apparaten\/bevestigen$/, 'Підтвердити, що це був я на цьому пристрої', 'Bevestigen dat ik dit was op dit apparaat',
+    'Пристрій буде позначено як підтверджений.', 'Het apparaat wordt als bevestigd gemarkeerd.', true],
+[/\/api\/owner\/identity\/apparaten\/vergeten$/, 'Забути відомий пристрій', 'Een bekend apparaat vergeten',
     'Пристрій буде видалено зі списку відомих.', 'Het apparaat wordt uit de lijst van bekende apparaten verwijderd.', true],
 
   [/\/agents\/commands\/[^/]+\/approve$/, 'Дозволити дію на вашому пристрої (команда, запис файлу, дія в браузері)', 'Een actie op uw apparaat toestaan (commando, bestand schrijven, actie in de browser)',
