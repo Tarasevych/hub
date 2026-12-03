@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "taakId": "KOPPELAAR-CURSOR-001",
+  "taakId": "CURSOR-001",
   "datum": "2026-12-03",
   "taal": "uk",
-  "titel": "KOPPELAAR-CURSOR-001 · Плагін Cursor і з'єднувач /cursor за прапорцем koppelaar-cursor-v1",
+  "titel": "KOPPELAAR-CURSOR-001 (orch: CURSOR-001) · Плагін Cursor і з'єднувач /cursor за прапорцем koppelaar-cursor-v1",
   "opdracht": "Плагін для Cursor за зразком плагінів Antigravity і ZCode: з'єднувач https://mcp.tarasevych.com/cursor із повною підтримкою сайту, додавання облікового запису через https://cursor.com/dashboard/plugins для тісної двобічної співпраці; окремий випуск поверх 20261203-091737 з публікацією в GitHub Releases (t492u).",
   "herkomst": {
     "eigenaar": "Тарасевич Павло",
@@ -15,9 +15,10 @@
     "basisVersie": "20261203-091737",
     "geinstalleerdeBasis": "08229f03954266a3d48dc226749d8cea0cd7d43a",
     "geinstalleerdeVersie": "20261202-142540",
-    "regelsVersie": "1.8.0",
-    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
-    "pluginRepo": "https://github.com/Tarasevych/mijn-ruimte-cursor"
+    "regelsVersie": "1.9.1",
+    "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464",
+    "pluginRepo": "https://github.com/Tarasevych/mijn-ruimte-cursor",
+    "integratie": "dc4e073e (злито --no-ff)"
   },
   "tijdlijn": [
     {
@@ -126,6 +127,41 @@
       "pad": "migrations/0355_koppelaar_cursor_vlag_en_sleutel.sql",
       "uk": "Додає вимкнений прапорець і розширює обмеження agent переліком zcode, cursor. Даних не змінює.",
       "nl": "Voegt een uitgeschakelde vlag toe en breidt de agent-beperking uit tot zcode, cursor. Wijzigt geen gegevens."
+    },
+    {
+      "pad": "deploy/mcp/server.mjs",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Двері MCP лише дізнаються ще одну назву агента zcode у списку AGENT_SLUGS, щоб передати /zcode до застосунку. Нових команд, child_process, sudo чи мережевих адрес немає; без прапорця застосунок відповідає 404.",
+      "nl": "De MCP-deur kent alleen een extra agentnaam zcode in AGENT_SLUGS om /zcode door te geven. Geen nieuwe opdrachten, child_process, sudo of netwerkadressen; zonder vlag antwoordt de app 404."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/plugin.json",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Маніфест плагіна Antigravity (дані JSON, сервер його не виконує й не встановлює). Копія з публічного репозиторію плагіна; без секретів.",
+      "nl": "Manifest van de Antigravity-plug-in (JSON-gegevens, de server voert het niet uit). Kopie uit de openbare plug-in-repository; zonder geheimen."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/mcp_config.json",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Налаштування MCP плагіна Antigravity: лише serverUrl https://mcp.tarasevych.com/antigravity. Сервер його не виконує; без секретів.",
+      "nl": "MCP-instellingen van de Antigravity-plug-in: alleen serverUrl. De server voert het niet uit; zonder geheimen."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/.zcode-plugin/plugin.json",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Маніфест плагіна ZCode: адреса /zcode і заголовок Authorization з прихованого поля плагіна ${user_config.sleutel}. Сервер його не виконує; справжніх ключів немає.",
+      "nl": "Manifest van de ZCode-plug-in: adres /zcode en Authorization uit een verborgen gebruikersveld. De server voert het niet uit; geen echte sleutel."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/marketplace.json",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Опис ринку плагінів ZCode (назва, джерело ./, версія). Лише дані; сервер його не виконує.",
+      "nl": "Beschrijving van de ZCode-plug-inmarkt (naam, bron ./, versie). Alleen gegevens; de server voert het niet uit."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/assets/logo.svg",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Логотип плагіна (SVG без скриптів). Лише зображення; сервер його не виконує.",
+      "nl": "Logo van de plug-in (SVG zonder scripts). Alleen een afbeelding; de server voert het niet uit."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/verouderd/plugin.json",
+      "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Старий маніфест плагіна, перенесений без змін у теку verouderd з позначкою «застаріло» замість видалення. Сервер його не виконує.",
+      "nl": "Oud manifest van de plug-in, ongewijzigd verplaatst naar verouderd in plaats van verwijderd. De server voert het niet uit."
     }
   ],
   "controles": [

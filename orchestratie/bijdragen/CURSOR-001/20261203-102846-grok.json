@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "id": "KOPPELAAR-CURSOR-001/20261203-102846-grok",
-  "taakId": "KOPPELAAR-CURSOR-001",
+  "id": "CURSOR-001/20261203-102846-grok",
+  "taakId": "CURSOR-001",
   "tijd": "2026-12-03T09:28:46.000Z",
   "uitvoerder": {
     "soort": "ai",
@@ -30,7 +30,8 @@
     "513334065b3918fa629861a22463830bf6ed7438",
     "46fb9cfd5282103f9d95cbe78b52daa1c0f0cb80",
     "c805cdaef1d0cc1dfc532640488da6abc22be54f",
-    "832aa9f64ad44e586806c198d9c47b834ccdd1e6"
+    "832aa9f64ad44e586806c198d9c47b834ccdd1e6",
+    "2d84d92ba3d67f72f371d249344c45f046339f83"
   ],
   "onderwerpen": [
     "vertaling-en-integraties"
