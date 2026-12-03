@@ -128,5 +128,13 @@ export async function main(): Promise<number> {
   check('рецепт: застаріла команда Verbind (пише в settings.json) більше не пропонується', !кнопки.includes('scripts/mijn-ruimte Verbind') && !JSON.stringify(r.stappen).includes('settings.json'));
   check('рецепт: Gemini CLI лишився на httpUrl (його формат не змінено)', geminiCliConfig('gemini').includes('httpUrl'));
   check('перевірка ловить погану назву і зайве поле', manifestFouten({ name: 'Mijn Ruimte', extra: 1 }).length === 2);
+
+  // Віха В2 (підготовка): міграція 0353 розширює обмеження тими самими таблицями, що й 0297, лише додаючи zcode.
+  const м0297 = lees('migrations/0297_agent_microsoft_copilot.sql'), м0353 = lees('migrations/0353_agent_zcode_beperkingen.sql');
+  const таблиці = (t: string) => [...t.matchAll(/ALTER TABLE (app\.\w+)/g)].map((m) => m[1]).sort().join(',');
+  check('0353: ті самі вісім таблиць, що й у 0297', таблиці(м0353) === таблиці(м0297) && таблиці(м0353).split(',').length === 8);
+  check('0353: кожне обмеження містить zcode і всі попередні агенти (mscopilot теж)', (м0353.match(/CHECK \(/g) || []).length === 8 && (м0353.match(/CHECK \([^\n]*zcode/g) || []).length === 8 && (м0353.match(/CHECK \([^\n]*mscopilot/g) || []).length === 8);
+  check('0353: нічого не видаляє, крім самих обмежень, і не торкається даних', !/\b(DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE|UPDATE )/i.test(м0353));
+  check('0353: жива маршрутизація досі без zcode (V2_AGENTEN, V2_KORT, двері)', !/zcode/.test(lees('shared/connector-v2/agenten.ts')) && !/zcode/.test(lees('server/start.ts')));
   return einde();
 }
