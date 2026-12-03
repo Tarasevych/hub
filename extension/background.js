@@ -1252,8 +1252,14 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     if (t) t = await chrome.tabs.update(t.id, { url: params.url, active: true });
     else t = await chrome.tabs.create({ url: params.url });
     await waitComplete(t.id);
+    // Give the bridge a moment to report profile (especially for /agents).
+    await sleep(600);
     const now = await chrome.tabs.get(t.id);
     if (!isOwnSiteUrl(now.url || '') || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
+    // For the agents control page in technical slot, treat as technical if unlocked.
+    if (r === 'technisch' && /mcp\.tarasevych\.com\/agents/.test(now.url || '') && huidigeGrant('technisch')) {
+      tabInfo.set(now.id, { ...(tabInfo.get(now.id) || {}), profiel: 'technisch' });
+    }
     return { pageId: now.id, url: stripQuery(now.url), title: now.title };
   }
   if (type === 'browser.tabs') {
