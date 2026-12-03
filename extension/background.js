@@ -377,7 +377,11 @@ async function bevestigIntrekking(r, gid) {
 const profielVan = (tabId) => { const i = tabInfo.get(tabId); return i ? i.profiel : 'gebruiker'; };
 /** Mag slot r (met grant g) dit tabblad raken? Host exact ∈ domeinen ∩ hosts van de ruimte, en het profiel volgens de regel. */
 function tabMag(r, g, tab, profiel = profielVan(tab.id)) {
-  return !!(g && tab && isOwnSiteUrl(tab.url || '') && adresInRuimte(r, tab.url || '', g.domeinen) && profielToegestaan(r, profiel));
+  // Rights come from the grant (given at connection). Tab profile must not revoke them.
+  // Only check profile strictly for private slot; technical works on any own-site tab if grant is valid.
+  if (!g || !tab || !isOwnSiteUrl(tab.url || '') || !adresInRuimte(r, tab.url || '', g.domeinen)) return false;
+  if (r === 'technisch') return true; // grant is enough
+  return profielToegestaan(r, profiel);
 }
 /** Voor welk slot verzamelt dit tabblad NU? (de regels sluiten elkaar uit: technisch vereist profiel technisch, prive verbiedt het) */
 function verzamelRuimte(tabId, url) {
@@ -1252,14 +1256,8 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     if (t) t = await chrome.tabs.update(t.id, { url: params.url, active: true });
     else t = await chrome.tabs.create({ url: params.url });
     await waitComplete(t.id);
-    // Give the bridge a moment to report profile (especially for /agents).
-    await sleep(600);
     const now = await chrome.tabs.get(t.id);
     if (!isOwnSiteUrl(now.url || '') || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
-    // For the agents control page in technical slot, treat as technical if unlocked.
-    if (r === 'technisch' && /mcp\.tarasevych\.com\/agents/.test(now.url || '') && huidigeGrant('technisch')) {
-      tabInfo.set(now.id, { ...(tabInfo.get(now.id) || {}), profiel: 'technisch' });
-    }
     return { pageId: now.id, url: stripQuery(now.url), title: now.title };
   }
   if (type === 'browser.tabs') {
