@@ -23,7 +23,6 @@ agy plugin install /шлях/до/mijn-ruimte-antigravity
 Також можна покласти теку в `.agents/plugins/` проєкту або в `~/.gemini/config/plugins/`.
 Джерело: https://antigravity.google/docs/plugins.md, https://antigravity.google/docs/build-plugins.md.
 
-Репозиторій приватний: встановлення за посиланням потребує доступу git до нього на цьому комп'ютері (не перевірено).
 
 ## ZCode
 Додай цю теку як власний ринок: «Plugin Marketplace → Add → Add plugin marketplace» (тека або репозиторій).
