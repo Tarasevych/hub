@@ -74,9 +74,10 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
    (`git merge-tree`), tests, registratie in `orchestratie/inleveringen/`, wachtrij. Een inlevering die statusbestanden wijzigt (`orchestratie/taken`, `inleveringen`,
    `wachtrij.json`, `regels.lock.json`, `geinstalleerd.json`) wordt geweigerd — die worden alleen door `orch` of de eigenaar geschreven. De enige uitzondering is het eigen
    `orchestratie/taken/<ID>.json` (declaratie van de agent uit `taak-start`); bij het samenvoegen wint de versie van `integratie` (`.gitattributes` → `merge=orch-staat`).
-4. Rapport (in het Oekraïens voor de eigenaar): op de 1e regel de directe link naar `mijn-ruimte-<versie>.tar.gz` (los van `-overdracht.zip`); daarna wat klaar is, wat daadwerkelijk getest is (feitelijk, niet op basis van metadata), waar het resultaat staat, wat de volgende stap is en wat bewust niet is gedaan.
+4. Rapport (in het Oekraïens voor de eigenaar): op de 1e regel de link naar de gepubliceerde uitgave in GitHub Releases (na de verplichte publicatie, §5, REGELS-RELEASES-001) en de directe link naar het bestand `mijn-ruimte-<versie>.tar.gz` (los van `-overdracht.zip`); daarna wat klaar is, wat daadwerkelijk getest is (feitelijk, niet op basis van metadata), waar het resultaat staat, wat de volgende stap is en wat bewust niet is gedaan.
 5. Taakstatus: `in_progress` → `ter_integratie` (ingeleverd) → `integrated` (samengevoegd in `integratie`) → `released` (pakket gebouwd) → `installed`
    (geïnstalleerd door de installer op de server). De status wordt uitsluitend gewijzigd door de stap die haar uitvoert; een agent zet een taak nooit zelf op `installed`.
+6. Een uitgavearchief zonder gepubliceerde uitgave in GitHub Releases is niet gereed voor het verslag aan de eigenaar (§5, REGELS-RELEASES-001).
 
 ## 5. Integratie en release
 
@@ -92,10 +93,25 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
   tak `regels/<versie>-<tijd>` met nieuw lock en `CONTEXT-COMPACT.md` gaat naar `origin`. Samenvoegen in `integratie` doet alleen de eigenaar. Site/MCP/HTTP roepen
   exact dezelfde functies aan als de CLI (`inleveren`, `beoordeelVoorstel`, `vergrendel`) — er is geen aparte logica (`beleid.json → site`).
 - **TRACE-001 (vanaf `20261103-211555`):** verplicht `ONTWIKKELARCHIEF.json` en een geverifieerde exacte GitHub Release-asset SHA-256. Het ontwikkelarchief is gecommit; de server en root weigeren ontbrekende, onjuiste of onbereikbare gegevens. Volledige voorwaarden hieronder, `B-007`, `deploy/REGELS-UITROLPAKKET.nl.md` §7.
+- **Verplichte publicatie in GitHub Releases (REGELS-RELEASES-001):** na controle van het archief voert de agent zelf `gh release create <versie> -R Tarasevych/hub --target <volledige 40-tekens-BRON-COMMIT>` uit met de bestanden `mijn-ruimte-<versie>.tar.gz`, `.tar.gz.sha256` en `-<agent>-overdracht.zip`, vergelijkt de digest met de sha256 en brengt pas daarna verslag uit aan de eigenaar met de link naar de uitgave. Publicatie is geen installatie: alleen de eigenaar installeert via de pagina «Updates» met zijn passkey; een afzonderlijk verzoek om te publiceren is niet nodig. De nieuwste uitgave volgens nummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten. De pagina «Updates» bepaalt die uitgave zelf (blok «Ophalen uit GitHub Releases», ongeacht het label Latest). Volledige voorwaarden hieronder.
 
 ### Volledige voorwaarden voor release, ontwikkelarchief en controles (§5)
 
 - **TRACE-001 (vanaf release `20261103-211555`):** elk pakket bevat `ONTWIKKELARCHIEF.json` met een verwijzing naar `orchestratie/ontwikkelarchieven/<TASK-ID>.json` in dezelfde GitHub-commit en een verwijzing naar de `.tar.gz`-release. Het dossier bewaart de beschikbare opdrachtteksten, stapsgewijze acties en pogingen, commits, testresultaten, bijlagen met links en hashes, tijdelijke artefacten (of het feit dat die er niet waren), onderbouwing van beslissingen, afwegingen en niet-uitgevoerde punten; het bevat nooit privésleutels, toegangsbewijzen, e-mailinhoud of verborgen interne modelredenering. Gegevens met beperkte toegang worden alleen met een beschrijving en hash zonder inhoud opgenomen. Na het bouwen wordt het release-asset `mijn-ruimte-<versie>.tar.gz` gepubliceerd in een GitHub Release met de versietag. De voorcontrole op de server (`voorcontrole`) en de root-installer controleren onafhankelijk van elkaar de onveranderlijke commit, de herkomst uit de opgegeven tak, de SHA-256 van het dossier en de exacte SHA-256 van het archief op GitHub; ontbreken, foutieve links, afwijkingen of onbereikbaarheid van GitHub **blokkeren de installatie onherroepelijk**. Er is geen enkele uitzondering om «zonder controle door te gaan». Oudere pakketten blijven ongewijzigd. Vereist goedkeuring van de regels door de eigenaar met Passkey/SSH en samenvoeging in de beschermde integratietak.
+
+- **Verplichte publicatie in GitHub Releases (REGELS-RELEASES-001, vanaf 03.12.2026):** na een geslaagde controle van het uitgavearchief (`pakket-controleer` of de volledige bouw `NODE_ENV=production npm run build` uit het uitgepakte archief, inclusief `plaatsing-controle`) publiceert de agent **zelf** de uitgave in de opslagplaats `Tarasevych/hub` en brengt pas daarna verslag uit aan de eigenaar. Een afzonderlijk verzoek van de eigenaar om te publiceren is niet nodig.
+
+  Opdracht (voorbeeld):
+
+  `gh release create <versie> -R Tarasevych/hub --target <volledige 40-tekens-BRON-COMMIT> --title "<TASK-ID> · <naam> · <versie>" --notes-file <notities>`
+
+  Verplichte bestanden van de uitgave: `mijn-ruimte-<versie>.tar.gz`, `mijn-ruimte-<versie>.tar.gz.sha256`, `mijn-ruimte-<versie>-<agent>-overdracht.zip`. Na publicatie vergelijkt de agent de digest van het `.tar.gz`-bestand op GitHub met de lokale SHA-256 (byte voor byte). Bij een afwijking is de uitgave niet gereed; het verslag aan de eigenaar volgt pas nadat het bestand is hersteld.
+
+  Publicatie in GitHub Releases **is geen installatie**. Alleen de eigenaar installeert via de pagina «Updates» (Beheer, actief technisch profiel) met zijn passkey. De agent installeert nooit en wijzigt nooit systemen onder `*.tarasevych.com`.
+
+  De nieuwste gepubliceerde uitgave volgens versienummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten (ongeacht het label Latest op GitHub).
+
+  De pagina «Updates», blok «Ophalen uit GitHub Releases» (`src/uitrol/Upload.tsx`, server `backend/uitrol-github-ontvangen.ts`): de functie `vindNieuwsteGithubRelease` vraagt de lijst `/releases?per_page=30` en `/releases/latest` parallel op; verwerpt concepten en uitgaven zonder `.tar.gz`; sorteert dalend op versienummer JJJJMMDD-UUMMSS (bij gelijke versie: de directe uitgave vóór een `uitrol-*`-kopie, daarna op publicatietijd), zodat een verouderd label Latest of oude tags `uitrol-*` nooit een oude versie aanbieden; toont de eigenaar «Geïnstalleerd:» (huidige versie op de server) en «Op GitHub:» (nieuwste of gekozen uitgave); markeert de rollen «nieuwste», «tussentijds», «geïnstalleerd», «ouder»; voorkomt opnieuw ophalen van een al aanwezig pakket; start na het ophalen dezelfde voorcontrole, en het voorstel wacht op goedkeuring met de passkey. `pakket-controleer` en `versheid --fase overdracht` geven de waarschuwing `GITHUB_RELEASE_ONTBREEKT` als er voor de versie nog geen uitgave is.
 - Een release wordt uitsluitend gebouwd door `node scripts/orch.mjs pakket --taak <ID> --auteur "…" [--manifest …] [--testresultaten …] [--sig …]`: een compatibel
   `mijn-ruimte-<versie>.tar.gz` (via `deploy/uitrol/maak-voorstelpakket.sh`, met het bestand `UITROL-BASIS` = geïnstalleerde versie + commit + vingerafdruk
   van de regels) en het overdrachtspakket `mijn-ruimte-<versie>-<agent>-overdracht.zip` (archief, `.sha256`, `ORCH-OVERDRACHT.json`, `UITROL-MANIFEST.json`,
@@ -168,7 +184,7 @@ node scripts/orch.mjs status                         # in_progress / integrated 
 node scripts/orch.mjs staat-commit                   # alleen de statusbestanden van de coördinatie committen
 node scripts/orch.mjs pakket --taak ORCH-001 --auteur "Naam" [--manifest m.json] [--testresultaten t.json] [--sig p.sig] [--uit uitvoer]
                                                      # tar.gz (UITROL-BASIS) + <versie>-<agent>-overdracht.zip; taak → released
-node scripts/orch.mjs pakket-controleer --bron uitvoer/mijn-ruimte-<versie>-<agent>-overdracht.zip   # controle zonder installatie
+node scripts/orch.mjs pakket-controleer --bron uitvoer/mijn-ruimte-<versie>-<agent>-overdracht.zip   # controle zonder installatie  # na geslaagde controle: verplichte publicatie in GitHub Releases (REGELS-RELEASES-001)
 node scripts/orch.mjs onderteken-bericht             # regel die de eigenaar ondertekent (ssh-keygen -Y sign -n mijn-ruimte-regels)
 node scripts/orch.mjs bevestig <bericht.sig>         # handtekening van de eigenaar in de lock zetten (alternatief: passkey op de site, §5)
 node scripts/orch.mjs begin --agent claude [--taak X] [--onderwerp meldingen]   # BIJDRAGE-001: sessiestart — regels, vaardigheden, dossier, parallel werk
