@@ -56,7 +56,7 @@ import {
 import { behandelMcpProtocolMethode, bouwCapabilitiesBlock } from './mcp-protocol-2026';
 import { optieToegestaanDoorDiensten } from '../shared/connector-v2/mogelijkheden-register';
 import { agentRuntimePoort, leesAgentInstellingen } from './agenten-systeem';
-import { zcodeKoppelaarAan } from './koppelaar-vlag';
+import { cursorKoppelaarAan, zcodeKoppelaarAan } from './koppelaar-vlag';
 import { VLAG_ZCODE } from '../shared/connector-v2/nieuwe-koppelaars';
 
 const RPC_PER_MINUTE = 120;
@@ -110,6 +110,8 @@ export async function zichtbareV2Agenten(): Promise<readonly (typeof V2_AGENTEN)
 
 /** Rechten van een handmatige ZCode-sleutel: vast de veilige standaard (alleen lezen, laag risico, niet gevoelig, privéruimte). */
 export const ZCODE_SLEUTEL_RECHTEN: v2st.V2Keuze = Object.freeze({ kanten: ['gebruiker'], sleutels: STANDAARD(['gebruiker']) }) as v2st.V2Keuze;
+/** KOPPELAAR-CURSOR-001: dezelfde vaste, veilige rechten voor elke aan een agent gebonden tvh_-sleutel (nu ook Cursor). */
+export const GEBONDEN_SLEUTEL_RECHTEN: v2st.V2Keuze = ZCODE_SLEUTEL_RECHTEN;
 
 export const unauthorizedV2 = (slug: AgentSlug, invalidToken = false): RouterResponse => respond(401, { error: invalidToken ? 'invalid_token' : 'unauthorized', error_description: 'Aanmelden via OAuth is nodig' }, {
   'WWW-Authenticate': `Bearer realm="mcp-${slug}"${invalidToken ? ', error="invalid_token", error_description="The access token is invalid, expired, revoked or issued for another agent"' : ''}, resource_metadata="${agentPrmUrl(slug)}", scope="${SCOPE}"`,
@@ -464,6 +466,15 @@ export async function koppelingVan(slug: AgentSlug, authorization: string | unde
     const sleutel = await authenticateGebondenSleutel(authorization, 'zcode');
     if (!sleutel) return unauthorizedV2(slug, true);
     return { koppeling: { ...sleutel, tokenId: '', agent: 'zcode' }, rechten: { kanten: [...ZCODE_SLEUTEL_RECHTEN.kanten], sleutels: [...ZCODE_SLEUTEL_RECHTEN.sleutels] }, via: 'v2' };
+  }
+  // KOPPELAAR-CURSOR-001: op /cursor een aan Cursor gebonden tvh_-sleutel (migratie 0355), ALLEEN met de vlag koppelaar-cursor-v1 aan.
+  // Zelfde vaste, veilige rechten als ZCode (alleen lezen, privéruimte). Vlag uit of sleutel niet aan cursor gebonden = 401, zoals
+  // vroeger elke tvh_ op /cursor.
+  if (slug === 'cursor' && /^Bearer\s+tvh_/i.test(String(authorization || '').trim())) {
+    if (!(await cursorKoppelaarAan())) return unauthorizedV2(slug, true);
+    const sleutel = await authenticateGebondenSleutel(authorization, 'cursor');
+    if (!sleutel) return unauthorizedV2(slug, true);
+    return { koppeling: { ...sleutel, tokenId: '', agent: 'cursor' }, rechten: { kanten: [...GEBONDEN_SLEUTEL_RECHTEN.kanten], sleutels: [...GEBONDEN_SLEUTEL_RECHTEN.sleutels] }, via: 'v2' };
   }
   const who = await authenticate(authorization);
   if (!who || !who.tokenId) return unauthorizedV2(slug, !!String(authorization || '').trim());

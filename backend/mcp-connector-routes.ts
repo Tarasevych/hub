@@ -17,6 +17,7 @@ import { agentTokenVanGebruiker, issuePriveToken } from './mcp-console';
 import { sessieGeverifieerd } from '../server/platform/context';
 import { meldBeveiligingsWijzigingBeperkt } from './beveiliging-meldingen';
 import * as v2 from './connector-v2';
+import { cursorKoppelaarAan } from './koppelaar-vlag';
 import { v2Routes } from './connector-v2-routes';
 import { sterkeMethoden, sterkeStapOpFout } from './toegang-context';
 import { leesInstellingen } from './connector-v2-opslag';
@@ -482,12 +483,16 @@ export function createMcpConnectorRoutes(deps: Deps) {
       // KOPPELAARS-001: een sleutel voor ZCode alleen met de vlag koppelaar-zcode-v1 aan, en dan gebonden aan /zcode.
       const zcode = body.klant === 'zcode';
       if (zcode && (await v2.koppelaarDicht('zcode'))) return deps.fail('KOPPELAAR_UIT', 404);
+      // KOPPELAAR-CURSOR-001: een aan Cursor gebonden sleutel alleen op uitdrukkelijk verzoek (gebonden: true, knop op de pagina van
+      // Cursor) en alleen met de vlag koppelaar-cursor-v1 aan. Zonder «gebonden» blijft de oude, ongebonden bordsleutel zoals voorheen.
+      const cursor = body.klant === 'cursor' && body.gebonden === true;
+      if (cursor && !(await cursorKoppelaarAan())) return deps.fail('KOPPELAAR_UIT', 404);
       const naam = String(body.naam || BORD_AGENTEN.find((a) => a.id === body.klant)?.naam || 'Agent').slice(0, 80);
       const w = connectGeweigerd(await leesStaat(), { ruimte: 'prive', klant: body.klant, methode: 'token' });
       if (w) return deps.fail(w.code, 403);
       try {
-        const token = await issuePriveToken(auth.user.id, naam, zcode ? 'zcode' : null);
-        await deps.audit(auth.user.id, 'owner.ai.bord.token', 'success', { klant: body.klant, ruimte: 'prive' });
+        const token = await issuePriveToken(auth.user.id, naam, zcode ? 'zcode' : cursor ? 'cursor' : null);
+        await deps.audit(auth.user.id, 'owner.ai.bord.token', 'success', { klant: body.klant, ruimte: 'prive', ...(zcode || cursor ? { gebonden: body.klant } : {}) });
         return deps.respond({ token });
       } catch (err) {
         const code = err instanceof Error ? err.message : 'TOKEN_MISLUKT';

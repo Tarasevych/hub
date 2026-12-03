@@ -12,6 +12,7 @@
 // Puur: geen React, geen DOM (btoa/encodeURIComponent bestaan in de browser én in node ≥ 16) — de test leest dit ook.
 import { agentUrl, type AgentSlug } from '../../shared/connector-v2/agenten';
 
+import { CURSOR_DASHBOARD_PLUGINS, CURSOR_LOKALE_MAP, CURSOR_PLUGIN_REPO, cursorLokaleOpdracht } from '../../shared/connector-v2/koppelaar-cursor';
 export type Tweetalig = readonly [uk: string, nl: string];
 // 'sleutel' (03.12.2026, ZCode): de knop maakt bij de site een handmatige sleutel tvh_ voor deze ene agent en toont hem één keer.
 export type KnopSoort = 'deeplink' | 'web' | 'opdracht' | 'config' | 'sleutel';
@@ -101,7 +102,40 @@ const PLAK = (naam: string): Tweetalig => [`Вставте адресу коне
 const DOZVIL: Tweetalig = ['Клієнт відкриє цей сайт у вікні «Дозволити»: ви вже ввійшли — перевірте дозволи й натисніть «Дозволити». Жодного client id чи токена вводити не треба: сайт реєструє клієнта сам.', 'De client opent deze site in het venster «Toestaan»: u bent al aangemeld — controleer de rechten en klik «Toestaan». Geen client-id of token nodig: de site registreert de client zelf.'];
 const KLAAR: Tweetalig = ['Готово: підключення з’явиться вгорі цієї сторінки зі станом і датою; відкликати можна будь-коли.', 'Klaar: de koppeling verschijnt bovenaan deze pagina met stand en datum; intrekken kan altijd.'];
 
-export function recept(slug: AgentSlug): Recept {
+/** KOPPELAAR-CURSOR-001: welke vlaggen het recept kent. Zonder opties (of met de vlag uit) blijft elk recept zoals in de vorige uitgave. */
+export type ReceptOpties = { cursorV1?: boolean };
+
+/**
+ * KOPPELAAR-CURSOR-001 (03.12.2026, vlag koppelaar-cursor-v1): het recept voor Cursor met de plug-in. Bronnen: cursor.com/docs/plugins
+ * (Team marketplaces, Import from a repository; lokaal ~/.cursor/plugins/local), cursor.com/docs/context/mcp (url, OAuth, vaste
+ * terugkeeradressen), cursor.com/docs/context/mcp/install-links (deeplink). De hoofdknop is een webadres: werkt ook op de telefoon.
+ */
+export function cursorReceptV1(): Recept {
+  const slug: AgentSlug = 'cursor';
+  return {
+    slug, serverNaam: SERVER_NAAM,
+    knoppen: [
+      { soort: 'web', label: ['Відкрити кабінет Cursor → Plugins & MCPs', 'Dashboard van Cursor → Plugins & MCPs openen'], href: CURSOR_DASHBOARD_PLUGINS, uitleg: ['Кабінет Cursor: Team marketplaces → New marketplace → Import from a repository. Працює на тарифах Teams і Enterprise.', 'Dashboard van Cursor: Team marketplaces → New marketplace → Import from a repository. Werkt op Teams en Enterprise.'] },
+      { soort: 'opdracht', label: ['Скопіювати адресу репозиторію плагіна', 'Adres van de plug-inrepository kopiëren'], kopieer: CURSOR_PLUGIN_REPO, uitleg: ['Вставте цю адресу в «Import from a repository». У репозиторії два плагіни: mijn-ruimte (вхід OAuth) і mijn-ruimte-sleutel (ключ для хмарних агентів).', 'Plak dit adres in «Import from a repository». De repository bevat twee plug-ins: mijn-ruimte (OAuth) en mijn-ruimte-sleutel (sleutel voor cloudagenten).'] },
+      { soort: 'deeplink', label: ['Лише сервер MCP (один клік)', 'Alleen de MCP-server (één klik)'], href: cursorDeeplink(slug), uitleg: ['Без плагіна: Cursor на комп\'ютері відкриється й запропонує встановити сервер «mijn-ruimte».', 'Zonder plug-in: Cursor op de computer opent en stelt voor de server «mijn-ruimte» te installeren.'] },
+      { soort: 'opdracht', label: ['Скопіювати команду для плагіна на своєму комп\'ютері', 'Opdracht voor de plug-in op uw eigen computer kopiëren'], kopieer: cursorLokaleOpdracht(), uitleg: [`Без тарифу команди: команда кладе плагін у ${CURSOR_LOKALE_MAP}; потім у Cursor виконайте Developer: Reload Window.`, `Zonder teamabonnement: de opdracht zet de plug-in in ${CURSOR_LOKALE_MAP}; voer daarna in Cursor Developer: Reload Window uit.`] },
+      { soort: 'sleutel', label: ['Створити ключ для Cursor', 'Sleutel voor Cursor maken'], uitleg: ['Ключ tvh_ показують один раз. Він діє лише на адресі /cursor, 30 днів, і дає лише безпечне читання приватного простору. Вводьте його лише в кабінеті Cursor: плагін mijn-ruimte-sleutel → Configure.', 'De tvh_-sleutel wordt één keer getoond. Hij werkt alleen op /cursor, 30 dagen, en geeft alleen veilig lezen in de privéruimte. Vul hem alleen in het dashboard van Cursor in: plug-in mijn-ruimte-sleutel → Configure.'] },
+    ],
+    stappen: [
+      [`Натисніть «Відкрити кабінет Cursor» → Team marketplaces → New marketplace → Import from a repository → вставте ${CURSOR_PLUGIN_REPO} → задайте доступ → збережіть.`, `Klik «Dashboard van Cursor openen» → Team marketplaces → New marketplace → Import from a repository → plak ${CURSOR_PLUGIN_REPO} → stel de toegang in → bewaar.`],
+      ['У Cursor відкрийте Customize → знайдіть «Mijn Ruimte» → Install → оберіть «користувач».', 'Open in Cursor Customize → zoek «Mijn Ruimte» → Install → kies «gebruiker».'],
+      ['Біля сервера plugin-mijn-ruimte-mijn-ruimte натисніть вхід: Cursor відкриє цей сайт.', 'Klik bij de server plugin-mijn-ruimte-mijn-ruimte op aanmelden: Cursor opent deze site.'],
+      DOZVIL,
+      ['Для хмарних агентів Cursor: створіть ключ кнопкою вище й вставте його в кабінеті Cursor у плагін mijn-ruimte-sleutel → Configure.', 'Voor cloudagenten van Cursor: maak een sleutel met de knop hierboven en vul hem in het dashboard van Cursor in bij de plug-in mijn-ruimte-sleutel → Configure.'],
+      KLAAR,
+    ],
+    grens: ['Чесно: ринки команди в кабінеті Cursor є лише на тарифах Teams і Enterprise. Без них — плагін на своєму комп\'ютері (команда вище) або лише сервер MCP одним кліком. В офіційний ринок Cursor плагін потрапляє лише після перевірки командою Cursor.', 'Eerlijk: teammarkten in het dashboard van Cursor bestaan alleen op Teams en Enterprise. Anders: de plug-in op uw eigen computer (opdracht hierboven) of alleen de MCP-server met één klik. In de officiële markt van Cursor komt de plug-in pas na beoordeling door Cursor.'],
+    vereist: ['Працює, коли власник увімкнув прапорець koppelaar-cursor-v1: технічний профіль → смуга технічного режиму → «Перемикачі функцій». Тоді для Cursor діють лише дві документовані адреси повернення входу.', 'Werkt als de eigenaar de vlag koppelaar-cursor-v1 aanzette: technisch profiel → technische balk → «Functieschakelaars». Dan gelden voor Cursor alleen de twee gedocumenteerde terugkeeradressen.'],
+  };
+}
+
+export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
+  if (slug === 'cursor' && opties.cursorV1) return cursorReceptV1();
   const url = agentUrl(slug);
   switch (slug) {
     case 'claude': return {
@@ -321,4 +355,4 @@ export function recept(slug: AgentSlug): Recept {
 }
 
 /** Heeft deze client een echte «één klik» van de maker (deeplink of een opdracht die alles doet)? */
-export const heeftEenKlik = (slug: AgentSlug): boolean => recept(slug).knoppen.some((k) => k.soort === 'deeplink' || k.soort === 'opdracht');
+export const heeftEenKlik = (slug: AgentSlug, opties: ReceptOpties = {}): boolean => recept(slug, opties).knoppen.some((k) => k.soort === 'deeplink' || k.soort === 'opdracht');

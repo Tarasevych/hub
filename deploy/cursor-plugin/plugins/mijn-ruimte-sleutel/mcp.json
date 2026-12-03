@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "mijn-ruimte": {
+      "url": "https://mcp.tarasevych.com/cursor",
+      "headers": {
+        "Authorization": "Bearer ${MIJN_RUIMTE_SLEUTEL}"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "mijn-ruimte-cursor",
+  "owner": {
+    "name": "Тарасевич Павло"
+  },
+  "metadata": {
+    "description": "Плагіни Mijn Ruimte для Cursor: сервіси сайту tarasevych.com через власну адресу MCP https://mcp.tarasevych.com/cursor.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "mijn-ruimte",
+      "source": "plugins/mijn-ruimte",
+      "description": "Основний плагін: навички, правила, субагент, команда і MCP з входом OAuth."
+    },
+    {
+      "name": "mijn-ruimte-sleutel",
+      "source": "plugins/mijn-ruimte-sleutel",
+      "description": "Запасний шлях для хмарних агентів і команд: MCP з ключем tvh_, який вводять лише в кабінеті Cursor."
+    }
+  ]
+}

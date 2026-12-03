@@ -3,6 +3,7 @@
 // geïmporteerd (tests/eenheid/vlaggen.test.ts). Hier telt alleen «voor iedereen aan»; elke fout of ontbrekende rij = UIT.
 import { leesGecacheteVlagRij } from './vlaggen-geheugen';
 import { VLAG_ANTIGRAVITY_V2, VLAG_ZCODE, vlagRijVoorIedereen } from '../shared/connector-v2/nieuwe-koppelaars';
+import { VLAG_CURSOR } from '../shared/connector-v2/koppelaar-cursor';
 
 export async function antigravityTerugkeerAan(): Promise<boolean> {
   try { return vlagRijVoorIedereen(await leesGecacheteVlagRij(VLAG_ANTIGRAVITY_V2)); } catch { return false; }
@@ -15,4 +16,13 @@ export async function antigravityTerugkeerAan(): Promise<boolean> {
  */
 export async function zcodeKoppelaarAan(): Promise<boolean> {
   try { return (await leesGecacheteVlagRij(VLAG_ZCODE))?.aan === true; } catch { return false; }
+}
+
+/**
+ * KOPPELAAR-CURSOR-001 (03.12.2026): vlag koppelaar-cursor-v1 (hoofdschakelaar «aan», zoals koppelaar-zcode-v1). Aan = voor de agent
+ * cursor alleen de twee gedocumenteerde terugkeeradressen (exact) én een aan cursor gebonden tvh_-sleutel op /cursor. Elke fout of
+ * ontbrekende rij = UIT, en dan blijft /cursor precies zoals in de vorige uitgave (OAuth zoals voorheen, geen gebonden sleutel).
+ */
+export async function cursorKoppelaarAan(): Promise<boolean> {
+  try { return (await leesGecacheteVlagRij(VLAG_CURSOR))?.aan === true; } catch { return false; }
 }

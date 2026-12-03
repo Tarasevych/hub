@@ -6,6 +6,8 @@ import { Check, ClipboardCopy, Copy, ExternalLink, Info, KeyRound, Plug, Triangl
 import { agentUrl, v2Agent, type AgentSlug } from '../../shared/connector-v2/agenten';
 import type { Tr } from '../mcp-ui';
 import { recept, zcodeConfig, type ReceptKnop } from './verbind-recepten';
+import { cursorSleutelMcpJson, VLAG_CURSOR } from '../../shared/connector-v2/koppelaar-cursor';
+import { useVlag } from '../functievlag-lezen';
 import { Knop } from './ui';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
@@ -21,8 +23,8 @@ function useKopieer() {
 }
 
 /**
- * KOPPELAARS-001 (03.12.2026): knop 'sleutel' — een handmatige sleutel tvh_ die alleen op het adres van deze agent werkt (nu alleen
- * ZCode; backend/mcp-connector-routes.ts → POST /api/owner/ai-bord/token met klant 'zcode'). Eén keer tonen, met de kant-en-klare
+ * KOPPELAARS-001 (03.12.2026): knop 'sleutel' — een handmatige sleutel tvh_ die alleen op het adres van deze agent werkt (ZCode, en
+ * sinds KOPPELAAR-CURSOR-001 ook Cursor met «gebonden: true» achter de vlag koppelaar-cursor-v1; backend/mcp-connector-routes.ts → POST /api/owner/ai-bord/token met klant 'zcode'). Eén keer tonen, met de kant-en-klare
  * instellingen erbij; daarna is het geheim weg uit de pagina zodra die herlaadt.
  */
 function SleutelKnop({ tr, slug, k, hoofd }: { tr: Tr; slug: AgentSlug; k: ReceptKnop; hoofd: boolean }) {
@@ -33,7 +35,7 @@ function SleutelKnop({ tr, slug, k, hoofd }: { tr: Tr; slug: AgentSlug; k: Recep
   const { welke, kopieer } = useKopieer();
   const maak = () => {
     setBezig(true); setMelding('');
-    api.post('/api/owner/ai-bord/token', { ...sessionBody(), klant: slug, naam: v2Agent(slug).naam })
+    api.post('/api/owner/ai-bord/token', { ...sessionBody(), klant: slug, naam: v2Agent(slug).naam, ...(slug === 'cursor' ? { gebonden: true } : {}) })
       .then((r) => { setSleutel(String(r.data?.token?.token || '')); setMelding(tr('Ключ показано один раз. Скопіюйте його зараз.', 'De sleutel wordt één keer getoond. Kopieer hem nu.')); })
       .catch((e) => setMelding(foutTekst(e, tr, ['Не вдалося створити ключ', 'Sleutel maken mislukt'])))
       .finally(() => setBezig(false));
@@ -45,7 +47,7 @@ function SleutelKnop({ tr, slug, k, hoofd }: { tr: Tr; slug: AgentSlug; k: Recep
       {sleutel ? (
         <div {...verborgenVoorAi}>
           <p className='ag-bord-url'><code data-sleutel-eenmaal='1'>{sleutel}</code></p>
-          <Knop icoon={welke === 'cfg' ? <Check /> : <ClipboardCopy />} data='verbind-sleutel-config' onClick={() => kopieer('cfg', zcodeConfig(slug, sleutel))}>
+          <Knop icoon={welke === 'cfg' ? <Check /> : <ClipboardCopy />} data='verbind-sleutel-config' onClick={() => kopieer('cfg', slug === 'cursor' ? cursorSleutelMcpJson(sleutel) : zcodeConfig(slug, sleutel))}>
             {welke === 'cfg' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати налаштування з цим ключем', 'Instellingen met deze sleutel kopiëren')}
           </Knop>
         </div>
@@ -58,7 +60,9 @@ export default function AgentVerbinden({ tr, slug }: { tr: Tr; slug: AgentSlug }
   const uk = tr('uk', 'nl') === 'uk';
   const t = (p: readonly [string, string]) => (uk ? p[0] : p[1]);
   const info = v2Agent(slug);
-  const r = recept(slug);
+  // KOPPELAAR-CURSOR-001: het recept met de plug-in alleen met de vlag koppelaar-cursor-v1 aan (anders het recept van de vorige uitgave).
+  const cursorV1 = useVlag(VLAG_CURSOR);
+  const r = recept(slug, { cursorV1 });
   const adres = agentUrl(slug);
   const { welke, kopieer } = useKopieer();
 

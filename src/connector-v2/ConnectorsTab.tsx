@@ -5,13 +5,15 @@
 // wordt onthouden en vraagt herverbinden. Een massale wijziging toont eerst per agent wat er bij komt en wegvalt; uitbreiden of
 // «alle acties» vraagt een verse passkey-bevestiging (zelfde stap als elders: STEP_UP_REQUIRED).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Ban, Check, Copy, Eye, Fingerprint, KeyRound, Link2, RefreshCw, Search, ShieldCheck, ShieldQuestion, SlidersHorizontal, Trash2, UserRound, Wrench, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Ban, Check, Copy, Eye, Fingerprint, KeyRound, Link2, Puzzle, RefreshCw, Search, ShieldCheck, ShieldQuestion, SlidersHorizontal, Trash2, UserRound, Wrench, X, Zap } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { ondertekenAgentBeleidInPlaats } from '../agenten/beleid-ondertekenen';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { v2Agent, V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
 import { useAgentZichtbaar } from './zichtbare-agenten';
+import { useVlag } from '../functievlag-lezen';
+import { VLAG_CURSOR } from '../../shared/connector-v2/koppelaar-cursor';
 import { KANT_TEKST, RISICO_TEKST, V2_GROEPEN, V2_OPTIES, type GroepId, type Kant } from '../../shared/connector-v2/catalogus';
 import { toolNaam } from '../../shared/connector-v2/namen';
 import { breidtUit, hoogsteRisico, MODI, MODUS_TEKST, schoon, STANDAARD, type Modus } from '../../shared/connector-v2/rechten';
@@ -292,6 +294,8 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
 type KaartProps = { tr: Tr; uk: boolean; a: AgentStand; eigenaar: boolean; laatste: number | null; gekozen: boolean; onKies: (v: boolean) => void; naWijziging: () => Promise<void> };
 function AgentKaart({ tr, uk, a, laatste, gekozen, onKies }: KaartProps) {
   const info = v2Agent(a.slug);
+  // KOPPELAAR-CURSOR-001: regel «Плагін Cursor» alleen op de kaart van Cursor en alleen met de vlag koppelaar-cursor-v1 aan.
+  const cursorPlugin = useVlag(VLAG_CURSOR) && a.slug === 'cursor';
   // De WARE stand: een AI die via het oude /mcp of de serverdeur werkt, is verbonden — alleen langs een oude weg.
   const ware = standVanAgent(a);
   const verbonden = ware.verbonden;
@@ -315,6 +319,13 @@ function AgentKaart({ tr, uk, a, laatste, gekozen, onKies }: KaartProps) {
         </label>
       </div>
       <p className='v2b-kaart-tekst'>{uitleg}</p>
+      {cursorPlugin ? (
+        <a className='v2b-kaart-plugin' href={`#agent/${a.slug}`} data-v2-plugin='cursor'>
+          <Puzzle size={14} aria-hidden='true' />
+          <span>{tr('Плагін Cursor: навички, правила і MCP через кабінет Cursor → Plugins & MCPs', 'Plug-in Cursor: vaardigheden, regels en MCP via het dashboard van Cursor → Plugins & MCPs')}</span>
+          <ArrowRight size={13} aria-hidden='true' />
+        </a>
+      ) : null}
       <div className='v2b-teller'>
         <span className='v2b-teller-icoon' aria-hidden='true'><Zap size={15} /></span>
         <span className='v2b-teller-tekst'>

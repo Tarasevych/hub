@@ -160,8 +160,9 @@ const tokenOut = (r: any) => ({ id: r.id, name: r.name, prefix: r.prefix, scopes
 /**
  * Приватний токен з дошки ШІ. Завжди ruimte=prive. Секрет повертається один раз; списки його не містять.
  * KOPPELAARS-001: `agent = 'zcode'` прив'язує ключ до адреси /zcode (колонка agent, міграція 0354); такий ключ ніде більше не діє.
+ * KOPPELAAR-CURSOR-001: так само `agent = 'cursor'` — лише адреса /cursor (міграція 0355, прапорець koppelaar-cursor-v1).
  */
-export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | null = null) {
+export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | 'cursor' | null = null) {
   const raw = `tvh_${randomBytes(24).toString("base64url")}`;
   const row = await alsGebruiker(userId, async (q) => {
     const active = Number((await q("SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()", [userId])).rows[0].n);
