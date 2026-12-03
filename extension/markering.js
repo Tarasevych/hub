@@ -59,7 +59,20 @@ const CSS = () => `
 *{box-sizing:border-box;pointer-events:none}
 .laag{position:fixed;inset:0;pointer-events:none;z-index:2147483647;opacity:1;transition:opacity ${DOOF_MS}ms ease-out}
 .laag[data-weg="ja"]{opacity:0}
-.rand{position:fixed;pointer-events:none;border-radius:2px;box-shadow:inset 0 0 0 2px var(--k),inset 0 0 14px -4px var(--k)}
+.rand{
+  position:fixed;inset:0;pointer-events:none;border-radius:0;
+  box-shadow:
+    inset 0 0 0 1.5px var(--k),
+    inset 0 0 12px 2px color-mix(in srgb, var(--k) 70%, transparent),
+    inset 0 0 28px 6px color-mix(in srgb, var(--k) 35%, transparent);
+}
+@media (max-width: 700px){
+  .rand{box-shadow:
+    inset 0 0 0 2px var(--k),
+    inset 0 0 18px 3px color-mix(in srgb, var(--k) 75%, transparent),
+    inset 0 0 36px 8px color-mix(in srgb, var(--k) 40%, transparent);
+  }
+}
 /* Technisch profiel: ook met dezelfde agentkleur altijd te onderscheiden van het gebruikersslot — een streepjesrand erbuiten. */
 .tech{position:fixed;inset:0;pointer-events:none;border:2px dashed ${MARKERING_KLEUREN.technisch};border-radius:3px;opacity:.9}
 .strook{position:fixed;left:10px;right:10px;bottom:8px;pointer-events:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-start}
