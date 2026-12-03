@@ -9,8 +9,12 @@
   "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464",
   "staat": "in_progress",
   "gestart": "2026-12-03T12:16:34.048Z",
-  "bijgewerkt": "2026-12-03T12:16:34.048Z",
+  "bijgewerkt": "2026-12-03T12:27:40.876Z",
   "omschrijving": "Справжній показник пам’яті на картці «Сервер»: зайнятість як загальна мінус MemAvailable, окремо кеш і запас на диску, підказка «?» на блоці. Прапорець tech-server-geheugen-v1 типово вимкнений.",
   "kanaal": "zip",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261203-132432",
+  "releaseSha256": "d09a064f2747e2c77ccbb2f4b5df274b18f9bdee19712192c8460b4ea82c2b56",
+  "releaseCommit": "f21ed1051a942dc36315137ee380fde513230199",
+  "releaseZip": "mijn-ruimte-20261203-132432-grok-overdracht.zip"
 }
