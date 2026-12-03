@@ -132,9 +132,17 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
         <p className='eo-meta' data-eo-caps-nu='1'>{capsNu.length ? <>{tr('У цьому слоті діятиме: ', 'In dit slot geldt: ')}{capsNu.map((c) => (uk ? CAP_TEKST[c]?.[0] : CAP_TEKST[c]?.[1]) ?? c).join(', ')}{tr(' — ваші дозволи («Що може ШІ») у межах політики власника; строк і можливості нижче — єдине джерело для розширення.', ' — uw toestemmingen («Wat mag de AI») binnen het beleid van de eigenaar; termijn en mogelijkheden hieronder zijn de enige bron voor de extensie.')}</> : tr('Ще немає жодного дозволу для ШІ в цьому браузері.', 'Nog geen enkele toestemming voor de AI in deze browser.')}</p>
         <label className='eo-veld'>
           <span>{tr('Строк', 'Termijn')} <HulpVraag k='extensie.prive.dagen' uk={uk} label={tr('Строк', 'Termijn')} /></span>
+          {gekozen ? (
+            <div className='ag-huidig' data-eo-huidig='1'>
+              <strong>{tr(`Активно · ${gekozen} ${gekozen === 1 ? 'день' : 'днів'}`, `Actief · ${gekozen} ${gekozen === 1 ? 'dag' : 'dagen'}`)}</strong>
+              <button type='button' className='ag-knop' onClick={() => setDagen(0)}>{tr('Змінити термін', 'Termijn wijzigen')}</button>
+            </div>
+          ) : null}
+          {(!gekozen || dagen === 0) && (
           <select data-hulp='extensie.prive.dagen' value={gekozen || ''} disabled={!keuzes.length || !!bezig} onChange={(e) => setDagen(Number(e.target.value))} data-eo-dagen='1'>
             {keuzes.map((d) => <option key={d} value={d}>{d === 1 ? tr('1 день', '1 dag') : tr(`${d} днів`, `${d} dagen`)}</option>)}
           </select>
+          )}
         </label>
         <fieldset className='eo-domeinen' disabled={!!bezig}>
           <legend>{tr('Ваші сторінки', 'Uw pagina’s')} <HulpVraag k='extensie.prive.domeinen' uk={uk} label={tr('Сторінки', 'Pagina’s')} /></legend>
