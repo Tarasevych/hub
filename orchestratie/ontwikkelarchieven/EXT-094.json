@@ -19,29 +19,64 @@
     "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464"
   },
   "tijdlijn": [
-    {"stap": "Проаналізовано сторінку agents#extensie", "tijd": "2026-12-03T14:00:00Z"},
-    {"stap": "Додано візуалізацію та виправлено терміни", "tijd": "2026-12-03T15:00:00Z"},
-    {"stap": "Зібрано пакет на основі встановленої версії", "tijd": "2026-12-03T16:00:00Z"}
+    {
+      "stap": "Проаналізовано сторінку agents#extensie",
+      "tijd": "2026-12-03T14:00:00Z"
+    },
+    {
+      "stap": "Додано візуалізацію та виправлено терміни",
+      "tijd": "2026-12-03T15:00:00Z"
+    },
+    {
+      "stap": "Зібрано пакет на основі встановленої версії",
+      "tijd": "2026-12-03T16:00:00Z"
+    }
   ],
   "keuzes": [
-    {"keuze": "Терміни з кабінету", "waarom": "Користувач сам обирає термін до 1 року"}
+    {
+      "keuze": "Терміни з кабінету",
+      "waarom": "Користувач сам обирає термін до 1 року"
+    }
   ],
   "wijzigingen": [
-    {"soort": "gewijzigd", "pad": "extension/markering.js", "omschrijving": "М'яке обрамлення"},
-    {"soort": "gewijzigd", "pad": "extension/background.js", "omschrijving": "Групи вкладок, passkey, локальний ШІ"},
-    {"soort": "gewijzigd", "pad": "shared/tech-rollen.ts", "omschrijving": "Стелі ролей до 1 року"},
-    {"soort": "gewijzigd", "pad": "src/extensie/ExtensiePrive.tsx", "omschrijving": "Чіткі кнопки лише при змінах"}
+    {
+      "soort": "gewijzigd",
+      "pad": "extension/markering.js",
+      "omschrijving": "М'яке обрамлення"
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "extension/background.js",
+      "omschrijving": "Групи вкладок, passkey, локальний ШІ"
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/tech-rollen.ts",
+      "omschrijving": "Стелі ролей до 1 року"
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/extensie/ExtensiePrive.tsx",
+      "omschrijving": "Чіткі кнопки лише при змінах"
+    }
   ],
   "controles": [
-    {"soort": "handmatig", "resultaat": "Перевірено структуру пакета"}
+    {
+      "soort": "handmatig",
+      "resultaat": "Перевірено структуру пакета"
+    }
   ],
   "bronnen": [
-    {"soort": "repo", "url": "https://github.com/Tarasevych/hub"}
+    {
+      "soort": "repo",
+      "url": "https://github.com/Tarasevych/hub"
+    }
   ],
   "beperkingen": [
     "Тести не запускалися в цьому середовищі"
   ],
-  "privacy": [
-    "Жодних секретів чи особистих даних не включено"
-  ]
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, ключів чи паролів. У пакеті лише код і метадані."
+  }
 }
