@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
 import { antigravityConfig } from '../../src/agenten/verbind-recepten';
 import { ZCODE_DOCS_URL } from '../../src/agenten/verbind-recepten';
+import { V2_AGENTEN } from '../../shared/connector-v2/agenten';
+import { bouwRegistryServerJson } from '../../shared/mcp-protocol-2026-model';
 import { CURSOR_TERUGKEER, ANTIGRAVITY_TERUGKEER } from '../../shared/ai-verbinding';
 
 const lees = (p: string) => readFileSync(p, 'utf8');
@@ -70,6 +72,14 @@ export async function main(): Promise<number> {
   check('MCP: autorisatieserver adverteert S256, client_id_metadata_document_supported en registration_endpoint', /code_challenge_methods_supported/.test(conn) && /S256/.test(conn) && /client_id_metadata_document_supported/.test(conn) && /registration_endpoint/.test(conn));
   check('MCP: RFC 8707 — onbekende resource geeft invalid_target', /invalid_target/.test(conn) && /RFC 8707/.test(conn));
   const start = lees('server/start.ts');
+  {
+    // Het openbare MCP-register (registry-server) noemt /zcode alleen als de vlag koppelaar-zcode-v1 aan staat (geen dode adressen).
+    const zonder = bouwRegistryServerJson('https://mcp.tarasevych.com', V2_AGENTEN.filter((a) => a.slug !== 'zcode'));
+    const met = bouwRegistryServerJson('https://mcp.tarasevych.com');
+    check('MCP-register: zonder vlag staat /zcode er niet in; met vlag wel; /cursor en /antigravity altijd',
+      !zonder.remotes.some((r) => r.url.endsWith('/zcode')) && met.remotes.some((r) => r.url.endsWith('/zcode')) &&
+      zonder.remotes.some((r) => r.url.endsWith('/cursor')) && zonder.remotes.some((r) => r.url.endsWith('/antigravity')));
+  }
   check('MCP: elke agentroute heeft een PRM (RFC 9728) op /<agent>/.well-known/oauth-protected-resource', /V2_KORT_PRM/.test(start));
   return einde();
 }

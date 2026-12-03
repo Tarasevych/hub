@@ -128,7 +128,8 @@ export const authorizationServerMetadata = () => respond(200, {
 });
 
 export const serverCardMetadata = () => respond(200, bouwServerCard(BASE));
-export const registryServerMetadata = () => respond(200, bouwRegistryServerJson(BASE));
+// KOPPELAARS-001: de route geeft de zichtbare agenten mee (zcode alleen met de vlag koppelaar-zcode-v1 aan); zonder argument alle agenten.
+export const registryServerMetadata = (agenten?: Parameters<typeof bouwRegistryServerJson>[1]) => respond(200, bouwRegistryServerJson(BASE, agenten));
 
 // ---------------- dynamische clientregistratie (RFC 7591) ----------------
 

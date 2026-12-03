@@ -10,7 +10,7 @@ import { DeurFout, deurBesluit, deurIntrekken, deurVerbindingen, deurVerzoek, in
 import { leesDuren, zetDuur } from './ai-verbinding-instellingen';
 import { DUREN, KLANTEN, duur as duurVan, isDuurId, klantVan, type KlantId } from '../shared/ai-verbinding';
 import { isToegangScope, toegangScope } from '../shared/ai-toegang';
-import { agentVoorKlant, isAgentSlug } from '../shared/connector-v2/agenten';
+import { V2_AGENTEN, agentVoorKlant, isAgentSlug } from '../shared/connector-v2/agenten';
 import { bordOnderwerp, geefStandaard, isPriveOudeGrant, leesBeheerUit, leesToegang, zetBeheer, zetToegang } from './ai-toegang';
 import { meldLijstGewijzigd } from './connector-v2-stroom';
 import { agentTokenVanGebruiker, issuePriveToken } from './mcp-console';
@@ -32,6 +32,7 @@ import {
 } from '../shared/ai-agent-bord';
 import { db } from '../server/platform';
 import { hoortBij } from '../shared/ruimte-scheiding';
+import { zcodeKoppelaarAan } from './koppelaar-vlag';
 import { PostgresCloudConnections } from './cloud-verbinding-m4-pg';
 
 export const MCP_BRONNEN_LIVE_VLAG = 'mcp-bronnen-live-v1' as const;
@@ -160,7 +161,7 @@ export function createMcpConnectorRoutes(deps: Deps) {
     'GET /api/mcp-connector/prm': [async () => c.protectedResourceMetadata()],
     'GET /api/mcp-connector/asm': [async () => c.authorizationServerMetadata()],
     'GET /api/mcp-connector/server-card': [async () => c.serverCardMetadata()],
-    'GET /api/mcp-connector/registry-server': [async () => c.registryServerMetadata()],
+    'GET /api/mcp-connector/registry-server': [async () => { const zcode = await zcodeKoppelaarAan(); return c.registryServerMetadata(V2_AGENTEN.filter((a) => a.slug !== 'zcode' || zcode)); }],
     'POST /api/mcp-connector/register': [async (ctx: any) => c.registerClient(String(ctx.event.body || ''), String(ctx.event?.requestContext?.http?.sourceIp || ''))],
     'GET /api/mcp-connector/authorize': [async (ctx: any) => c.authorize(ctx.query, String(ctx.event?.requestContext?.http?.sourceIp || ''))], // SEC-002 (slot m): IP voor de CIMD-grenzen
     'POST /api/mcp-connector/token': [async (ctx: any) => c.token(String(ctx.event.body || ''))],

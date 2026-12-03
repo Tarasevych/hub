@@ -761,7 +761,7 @@ export function bouwServerCard(baseUrl: string, slug?: AgentSlug) {
   };
 }
 
-export function bouwRegistryServerJson(baseUrl: string) {
+export function bouwRegistryServerJson(baseUrl: string, agenten: readonly { slug: AgentSlug }[] = V2_AGENTEN) {
   return {
     $schema: 'https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json',
     name: 'com.tarasevych/mijn-ruimte',
@@ -770,7 +770,7 @@ export function bouwRegistryServerJson(baseUrl: string) {
     version: '2.0.0',
     websiteUrl: baseUrl,
     remotes: [
-      ...V2_AGENTEN.map((a) => ({
+      ...agenten.map((a) => ({
         type: 'streamable-http',
         url: agentUrl(a.slug),
       })),

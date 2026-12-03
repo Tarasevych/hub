@@ -249,12 +249,12 @@ export async function main(): Promise<number> {
   is(
     reg.name === 'com.tarasevych/mijn-ruimte' &&
       Array.isArray(reg.remotes) &&
-      // BREEDTE-003 (#143): 14 агентів; публічні адреси через agentUrl (/copilot = Microsoft Copilot, /githubcopilot = GitHub Copilot).
-      V2_AGENTEN.length === 14 &&
+      // BREEDTE-003 (#143): 14 агентів, KOPPELAARS-001: 15 із ZCode; публічні адреси через agentUrl (/copilot = Microsoft Copilot, /githubcopilot = GitHub Copilot).
+      V2_AGENTEN.length === 15 &&
       reg.remotes.length === V2_AGENTEN.length + 1 &&
       V2_AGENTEN.every((a) => reg.remotes.some((r) => r.url === agentUrl(a.slug))) &&
       reg.remotes.some((r) => r.url === 'https://mcp.tarasevych.com/mcp'),
-    'bouwRegistryServerJson формує маніфест реєстру з усіма 14 агентами та /mcp',
+    'bouwRegistryServerJson формує маніфест реєстру з усіма 15 агентами та /mcp',
   );
 
   const cCardResp = serverCardMetadata();
