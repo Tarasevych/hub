@@ -76,9 +76,12 @@ export async function effectieveRuimte(userId: string, rol?: string | null, tabC
     if (await k.v2Aan(userId)) { if (!isOwnerEmail(await emailVanAccount(userId))) return 'prive'; }
     else void emailVanAccount(userId).then((e) => k.schaduwVerschil(userId, 'eigenaar-definitie', true, isOwnerEmail(e), isOwnerEmail(e) ? 'ok' : 'rol-zonder-owner-email')).catch(() => undefined);
   }
+  // Extension / MCP: granted access stays valid even if the user switches profiles on a tab.
+  // Tab profile only affects the human UI. A running activation (or grant) is enough for the extension.
   const tab = String(tabContext ?? '');
+  if (await lopendeActivatie(userId, verbindingId)) return 'technisch';
   if (TAB_RE.test(tab)) return (await actieveActivatie(userId, tab)) ? 'technisch' : 'prive';
-  return (await lopendeActivatie(userId, verbindingId)) ? 'technisch' : 'prive';
+  return 'prive';
 }
 
 /**
