@@ -6,7 +6,8 @@ import { ArrowRightLeft, Check, Pause, Play, Plus, RotateCcw, ShieldAlert, Squar
 import { api } from '../../platform/client';
 import { sessionBody } from '../../agenten-gegevens';
 import type { Tr } from '../../mcp-ui';
-import { V2_AGENTEN, v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
+import { v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from '../../connector-v2/zichtbare-agenten';
 import { MOGELIJKHEDEN_REGISTER } from '../../../shared/connector-v2/mogelijkheden-register';
 import {
   AUTOMATISERING_SJABLONEN,
@@ -242,7 +243,7 @@ export default function SamenwerkingEnAutomatiseringPaneel({
                 <div className='acs-veld-groep'>
                   <label htmlFor='acs-sam-koord'>{tr('Агент-координатор', 'Coördinerende agent')}</label>
                   <select id='acs-sam-koord' className='acs-select' value={koordinator} onChange={(e) => setKoordinator(e.target.value as AgentSlug)}>
-                    {V2_AGENTEN.map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
+                    {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                   </select>
                 </div>
                 <div className='acs-veld-groep'>
@@ -276,7 +277,7 @@ export default function SamenwerkingEnAutomatiseringPaneel({
                         kopie[idx] = { ...st, vanAgent: e.target.value as AgentSlug };
                         setStappenDraft(kopie);
                       }}>
-                        {V2_AGENTEN.map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
+                        {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                       </select>
                     </div>
                     <div className='acs-veld-groep'>
@@ -286,7 +287,7 @@ export default function SamenwerkingEnAutomatiseringPaneel({
                         kopie[idx] = { ...st, naarAgent: e.target.value as AgentSlug };
                         setStappenDraft(kopie);
                       }}>
-                        {V2_AGENTEN.map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
+                        {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                       </select>
                     </div>
                     <div className='acs-veld-groep'>
@@ -415,7 +416,7 @@ export default function SamenwerkingEnAutomatiseringPaneel({
                 <div className='acs-veld-groep'>
                   <label htmlFor='acs-aut-agent'>{tr('Відповідальний агент', 'Verantwoordelijke agent')}</label>
                   <select id='acs-aut-agent' className='acs-select' value={stroomAgent} onChange={(e) => setStroomAgent(e.target.value as AgentSlug)}>
-                    {V2_AGENTEN.map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
+                    {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                   </select>
                 </div>
                 <div className='acs-veld-groep'>

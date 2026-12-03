@@ -489,14 +489,16 @@ const CONNECTOR_PADEN: Record<string, string> = {
 // client in een GET veranderen (RFC 9110 §15.4), waardoor elke bestaande koppeling zou breken. 308 houdt methode én body.
 // De groep bevat PUBLIEKE padstukken (shared/connector-v2/agenten.ts → AGENT_PADNAMEN): /copilot is Microsoft Copilot (interne code
 // mscopilot), /githubcopilot is GitHub Copilot (interne code copilot). Vertalen naar de code: agentUitPadNaam().
-const V2_KORT = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)(\/\.well-known\/oauth-protected-resource)?\/?$/;
-const V2_KORT_PRM = /^\/\.well-known\/oauth-protected-resource\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
+const V2_KORT = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)(\/\.well-known\/oauth-protected-resource)?\/?$/;
+const V2_KORT_PRM = /^\/\.well-known\/oauth-protected-resource\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)\/?$/;
 // Het oude pad /ai/<code> draagt de interne code van vóór 20.10.2026: /ai/copilot was GitHub Copilot en leidt nu naar /githubcopilot.
 const V2_OUD = /^\/ai\/(claude|gpt|codex|grok|gemini|copilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)(\/\.well-known\/oauth-protected-resource)?\/?$/;
 const V2_OUD_PRM = /^\/\.well-known\/oauth-protected-resource\/ai\/(claude|gpt|codex|grok|gemini|copilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
 // Stroom (GET + text/event-stream) per agentadres: dezelfde agenten als V2_KORT. Vóór 16.11.2026 stonden hier maar acht agenten,
 // zodat codex, windsurf, cline, devin en opencode nooit notifications/tools/list_changed kregen.
-const V2_STROOM = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
+// KOPPELAARS-001 (03.12.2026): /zcode staat in V2_KORT, V2_KORT_PRM en V2_STROOM, maar NIET in V2_OUD: zcode had nooit een /ai/-adres.
+// Of het adres antwoordt, beslist de vlag koppelaar-zcode-v1 in backend/connector-v2.ts (uit = 404 met uitleg).
+const V2_STROOM = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)\/?$/;
 
 /** Oud connectoradres → het nieuwe, korte adres (of null). Alleen een pad: query en host blijven van het verzoek. */
 export function oudConnectorPad(pathname: string): string | null {

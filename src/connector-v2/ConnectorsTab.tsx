@@ -11,6 +11,7 @@ import { sessionBody } from '../agenten-gegevens';
 import { ondertekenAgentBeleidInPlaats } from '../agenten/beleid-ondertekenen';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { v2Agent, V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
+import { useAgentZichtbaar } from './zichtbare-agenten';
 import { KANT_TEKST, RISICO_TEKST, V2_GROEPEN, V2_OPTIES, type GroepId, type Kant } from '../../shared/connector-v2/catalogus';
 import { toolNaam } from '../../shared/connector-v2/namen';
 import { breidtUit, hoogsteRisico, MODI, MODUS_TEKST, schoon, STANDAARD, type Modus } from '../../shared/connector-v2/rechten';
@@ -54,7 +55,7 @@ const datum = (ms: number | null, uk: boolean) => (ms ? new Date(ms).toLocaleStr
 
 const LOGO: Record<AgentSlug, LogoKind> = {
   claude: 'claude', gpt: 'openai', codex: 'codex', grok: 'grok', gemini: 'gemini', copilot: 'copilot', cursor: 'cursor',
-  antigravity: 'antigravity', autoclaw: 'autoclaw', windsurf: 'windsurf', cline: 'cline', devin: 'devin', opencode: 'opencode', mscopilot: 'mscopilot',
+  antigravity: 'antigravity', autoclaw: 'autoclaw', windsurf: 'windsurf', cline: 'cline', devin: 'devin', opencode: 'opencode', mscopilot: 'mscopilot', zcode: 'zcode',
 };
 const s = (v: unknown) => (typeof v === 'string' ? v : '');
 const ALLE_SLUGS: AgentSlug[] = V2_AGENTEN.map((a) => a.slug);
@@ -82,6 +83,7 @@ export function agentVanItem(e: JournaalItem): AgentSlug | null {
   if (/chatgpt|openai|gpt/.test(n)) return 'gpt';
   if (/grok|xai/.test(n)) return 'grok';
   if (/gemini/.test(n)) return 'gemini';
+  if (/\b(zcode|z code)\b/.test(n)) return 'zcode';
   if (/mscopilot|microsoft copilot|microsoft 365 copilot|m365 copilot|copilot studio|power platform|powerplatform/.test(n)) return 'mscopilot';
   if (/copilot|vscode/.test(n)) return 'copilot';
   if (/cursor/.test(n)) return 'cursor';
@@ -439,7 +441,9 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
     return m;
   }, [acties, data]);
 
-  const agenten = data?.agenten ?? [];
+  // KOPPELAARS-001: de server laat zcode al weg als de vlag uit staat; hier ook per gebruiker (vlag koppelaar-zcode-v1).
+  const zichtbaarAgent = useAgentZichtbaar();
+  const agenten = useMemo(() => (data?.agenten ?? []).filter((a) => zichtbaarAgent(a.slug)), [data, zichtbaarAgent]);
   const eigenaar = !!data?.account.eigenaar;
   const aantallen = useMemo(() => ({
     alle: agenten.length,
@@ -471,7 +475,7 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
   }, [agenten, filter, zoek, sorteer, laatstePerAgent]);
 
   // ------------------------------------------------ massaal
-  const doelAgenten: AgentSlug[] = alleAgenten ? ALLE_SLUGS : selectie;
+  const doelAgenten: AgentSlug[] = alleAgenten ? ALLE_SLUGS.filter((s) => zichtbaarAgent(s)) : selectie;
   const werkModus: Modus = alleActies ? 'alles' : modus;
   const kiesAgent = (slug: AgentSlug, aan: boolean) => setSelectie((l) => (aan ? [...new Set([...l, slug])] : l.filter((x) => x !== slug)));
   const zetPreset = (p: Preset) => {

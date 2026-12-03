@@ -181,6 +181,7 @@ const BEKENDE_MERKEN: ReadonlyArray<{ re: RegExp; merk: string; naam: string; to
   { re: /\bgrok\b/i, merk: 'grok', naam: 'Grok', toon: 'ai', icoon: 'ai' },
   { re: /\bantigravity\b/i, merk: 'antigravity', naam: 'Antigravity', toon: 'ai', icoon: 'ai' },
   { re: /\bautoclaw\b/i, merk: 'autoclaw', naam: 'AutoClaw', toon: 'ai', icoon: 'ai' },
+  { re: /\bz ?code\b/i, merk: 'zcode', naam: 'ZCode', toon: 'ai', icoon: 'ai' },
   { re: /\b(?:microsoft\s*365\s*copilot|mscopilot|copilot\s*studio)\b/i, merk: 'mscopilot', naam: 'Microsoft Copilot', toon: 'ai', icoon: 'ai' },
   { re: /\b(?:github\s*)?copilot\b/i, merk: 'copilot', naam: 'GitHub Copilot', toon: 'ai', icoon: 'ai' },
   { re: /\bcursor\b/i, merk: 'cursor', naam: 'Cursor', toon: 'ai', icoon: 'ai' },

@@ -19,6 +19,7 @@ import './agenten.css';
 import './agenten-kern-maquette.css';
 // SEC-002 extensie-02/-09 (g10a-2/-3): toegang en tokens van het bord geeft alleen de mens; een vers token leest de AI niet.
 import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
+import { useAgentZichtbaar } from '../connector-v2/zichtbare-agenten';
 
 type CapRij = { id: string; group: string; label: string; hint: string; aanSite: boolean };
 type AgentRij = BordAgent & { aan: boolean; tabs: TabId[] };
@@ -97,9 +98,12 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
     return () => { actief = false; };
   }, []);
 
-  const idx = bord.agenten.findIndex((a) => a.id === open);
-  const eindeRij = idx < 0 ? -1 : Math.min(bord.agenten.length - 1, Math.floor(idx / kolommen) * kolommen + kolommen - 1);
-  const gekozen = bord.agenten.find((a) => a.id === open) || null;
+  // KOPPELAARS-001: zcode alleen met de vlag koppelaar-zcode-v1 aan (ook als de dosis van de server nog de lokale catalogus is).
+  const zichtbaar = useAgentZichtbaar();
+  const agenten = useMemo(() => bord.agenten.filter((a) => zichtbaar(a.id)), [bord.agenten, zichtbaar]);
+  const idx = agenten.findIndex((a) => a.id === open);
+  const eindeRij = idx < 0 ? -1 : Math.min(agenten.length - 1, Math.floor(idx / kolommen) * kolommen + kolommen - 1);
+  const gekozen = agenten.find((a) => a.id === open) || null;
   const plafond = bord.beleidStaat === 'geldig';
 
   const openKaart = (id: BordKlantId, aan: boolean) => {
@@ -157,7 +161,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
         </header>
       )}
       <div className='ag-bord' ref={rooster} data-kolommen={kolommen}>
-        {bord.agenten.map((a, i) => (
+        {agenten.map((a, i) => (
           <div key={a.id} className='ag-bord-sleuf' style={{ display: 'contents' }}>
             <button type='button' className={`ag-bord-kaart${open === a.id ? ' is-open' : ''}${a.aan ? '' : ' is-uit'}`} data-agent={a.id} data-agent-aan={a.aan ? '1' : '0'} aria-expanded={open === a.id} aria-controls={open === a.id ? paneelId : undefined} disabled={!a.aan} onClick={() => openKaart(a.id, a.aan)}>
               <Logo kind={aiLogo(a.naam)} size={36} label={a.naam} />

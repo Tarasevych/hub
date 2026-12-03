@@ -1,7 +1,7 @@
 {
   "name": "mijn-ruimte",
-  "version": "0.1.0",
-  "description": "Робота з Mijn Ruimte: пошта, календар, файли, дошка завдань і GitHub через власну адресу MCP з OAuth, без ключів у файлах.",
+  "version": "0.2.0",
+  "description": "Робота з Mijn Ruimte в ZCode: пошта, календар, файли, дошка завдань і GitHub через власну адресу MCP /zcode. Ключ tvh_ вводять у прихованому полі налаштувань плагіна, у файлах його немає.",
   "author": {
     "name": "Тарасевич Павло",
     "url": "https://tarasevych.com"
@@ -16,7 +16,20 @@
   "mcpServers": {
     "mijn-ruimte": {
       "type": "http",
-      "url": "https://mcp.tarasevych.com/zcode"
+      "url": "https://mcp.tarasevych.com/zcode",
+      "headers": {
+        "Authorization": "Bearer ${user_config.sleutel}"
+      }
+    }
+  },
+  "skills": "skills",
+  "userConfig": {
+    "sleutel": {
+      "title": "Ключ tvh_ для ZCode",
+      "description": "Створіть ключ на сторінці https://mcp.tarasevych.com/agenten#agent/zcode («Створити ключ для ZCode»). Він діє лише на адресі /zcode і лише 30 днів.",
+      "type": "string",
+      "required": true,
+      "sensitive": true
     }
   }
 }

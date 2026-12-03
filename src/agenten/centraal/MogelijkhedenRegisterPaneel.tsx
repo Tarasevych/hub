@@ -6,7 +6,8 @@ import { Check, ChevronDown, ChevronRight, Lock, Search, ShieldAlert } from 'luc
 import { api } from '../../platform/client';
 import { sessionBody } from '../../agenten-gegevens';
 import type { Tr } from '../../mcp-ui';
-import { V2_AGENTEN, type AgentSlug } from '../../../shared/connector-v2/agenten';
+import { type AgentSlug } from '../../../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from '../../connector-v2/zichtbare-agenten';
 import { V2_GROEPEN } from '../../../shared/connector-v2/catalogus';
 import {
   MIJN_RUIMTE_DIENSTEN_CATALOGUS,
@@ -153,7 +154,7 @@ export default function MogelijkhedenRegisterPaneel({
         {!vastAgent ? (
           <select className='acs-select' value={agent} onChange={(e) => { setAgent(e.target.value); setPagina(1); }} aria-label={tr('Фільтр за агентом', 'Filter op agent')}>
             <option value=''>{tr('Усі 14 агентів', 'Alle 14 agenten')}</option>
-            {V2_AGENTEN.map((a) => (
+            {zichtbareV2Agenten().map((a) => (
               <option key={a.slug} value={a.slug}>{a.naam}</option>
             ))}
           </select>

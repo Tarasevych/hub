@@ -40,6 +40,7 @@ export type KlantId =
   | 'devin'
   | 'opencode'
   | 'mscopilot'
+  | 'zcode'
   | 'overig';
 export type Klant = { id: KlantId; naam: string; deur: string | null };
 /** deur = pad van de MCP-deur op mcp.* (zoals in de tunnelregel); null = alleen via de connector /mcp. */
@@ -58,6 +59,7 @@ export const KLANTEN: readonly Klant[] = Object.freeze([
   { id: 'devin', naam: 'Devin', deur: null },
   { id: 'opencode', naam: 'OpenCode', deur: null },
   { id: 'mscopilot', naam: 'Microsoft Copilot', deur: null },
+  { id: 'zcode', naam: 'ZCode', deur: null },
   { id: 'overig', naam: 'Інший клієнт', deur: null },
 ]);
 const normaal = (s: string) => s.toLowerCase().normalize('NFKC').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -67,6 +69,8 @@ export function klantVan(naam: string | null | undefined): KlantId {
   if (!n) return 'overig';
   // «Microsoft Copilot» (Copilot Studio) is een andere klant dan GitHub Copilot, maar bevat hetzelfde woord: daarom eerst.
   if (/\b(mscopilot|microsoft copilot|microsoft 365 copilot|m365 copilot|copilot studio|power platform|powerplatform)\b/.test(n)) return 'mscopilot';
+  // ZCode (Z.ai) is een andere klant dan AutoClaw, maar komt van dezelfde maker («Z.ai ZCode»): daarom vóór de regel van z.ai.
+  if (/\b(zcode|z code)\b/.test(n)) return 'zcode';
   for (const k of KLANTEN) if (k.id !== 'overig' && (n === k.id || n.split(' ').includes(k.id))) return k.id;
   if (/\bcodex\b/.test(n)) return 'codex';
   if (/\b(openai|gpt)\b/.test(n)) return 'chatgpt';

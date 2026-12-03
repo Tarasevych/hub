@@ -35,7 +35,8 @@ export type AgentSlug =
   | 'cline'
   | 'devin'
   | 'opencode'
-  | 'mscopilot';
+  | 'mscopilot'
+  | 'zcode';
 export interface V2Agent {
   slug: AgentSlug;
   naam: string;
@@ -77,8 +78,8 @@ export const V2_AGENTEN: readonly V2Agent[] = Object.freeze([
     uk: 'Cursor: кнопка «Add to Cursor» або Settings → Tools & MCP → New MCP server → url.',
     nl: 'Cursor: knop «Add to Cursor» of Settings → Tools & MCP → New MCP server → url.' },
   { slug: 'antigravity', naam: 'Antigravity', klant: 'antigravity', webHosts: [], appSchemas: [], loopback: true,
-    uk: 'Antigravity: плагін mijn-ruimte (CLI + навичка) або ~/.gemini/settings.json → mcpServers → url із цією адресою.',
-    nl: 'Antigravity: plug-in mijn-ruimte (CLI + vaardigheid) of ~/.gemini/settings.json → mcpServers → url met dit adres.' },
+    uk: 'Antigravity: плагін mijn-ruimte (agy plugin install) або ~/.gemini/config/mcp_config.json → mcpServers → serverUrl із цією адресою.',
+    nl: 'Antigravity: plug-in mijn-ruimte (agy plugin install) of ~/.gemini/config/mcp_config.json → mcpServers → serverUrl met dit adres.' },
   { slug: 'autoclaw', naam: 'AutoClaw', klant: 'autoclaw', webHosts: ['autoclaw.z.ai', 'chat.z.ai', 'z.ai'], appSchemas: [], loopback: true,
     uk: 'AutoClaw (Z.ai / GLM-5.3-flashX-Legal): команда мосту mijn-ruimte або mcp.json із власною адресою /autoclaw та правничою перевіркою джерел.',
     nl: 'AutoClaw (Z.ai / GLM-5.3-flashX-Legal): opdracht van de mijn-ruimte-brug of mcp.json met het eigen adres /autoclaw en juridische broncontrole.' },
@@ -101,6 +102,13 @@ export const V2_AGENTEN: readonly V2Agent[] = Object.freeze([
   { slug: 'mscopilot', naam: 'Microsoft Copilot', klant: 'mscopilot', webHosts: ['global.consent.azure-apim.net'], appSchemas: [], loopback: false,
     uk: 'Microsoft Copilot Studio (робочий обліковий запис): агент → Tools → Add a tool → New tool → Model Context Protocol, OAuth 2.0 → Dynamic discovery, власна адреса /copilot.',
     nl: 'Microsoft Copilot Studio (werkaccount): agent → Tools → Add a tool → New tool → Model Context Protocol, OAuth 2.0 → Dynamic discovery, eigen adres /copilot.' },
+  // KOPPELAARS-001 (03.12.2026): ZCode (Z.ai, ontwikkelomgeving rond GLM). Bron: zcode.z.ai/en/docs (MCP en plug-ins).
+  // Eigen MCP-instellingen: ~/.zcode/cli/config.json of <project>/.zcode/config.json → mcp.servers (type http, url, headers).
+  // Hoofdweg: handmatige sleutel tvh_… als «Authorization: Bearer», alleen voor /zcode. OAuth alleen via loopback (RFC 8252):
+  // ZCode documenteert geen eigen terugkeeradres, dus geen webHosts en geen app-schema. Alles achter de vlag koppelaar-zcode-v1.
+  { slug: 'zcode', naam: 'ZCode', klant: 'zcode', webHosts: [], appSchemas: [], loopback: true,
+    uk: 'ZCode (Z.ai): ~/.zcode/cli/config.json або .zcode/config.json → mcp.servers → type http, url з адресою /zcode і заголовок Authorization із ключем tvh_.',
+    nl: 'ZCode (Z.ai): ~/.zcode/cli/config.json of .zcode/config.json → mcp.servers → type http, url met het adres /zcode en de kop Authorization met een tvh_-sleutel.' },
 ]);
 
 const PER_SLUG = new Map(V2_AGENTEN.map((a) => [a.slug, a]));
@@ -135,7 +143,8 @@ export function agentUitPadNaam(naam: string): AgentSlug | null {
 /** Alle geldige padstukken, in de volgorde van V2_AGENTEN (voor de routering in server/start.ts en de tests). */
 export const AGENT_PADNAMEN: readonly string[] = Object.freeze(V2_AGENTEN.map((a) => agentPadNaam(a.slug)));
 /** Agenten die vóór 20.10.2026 een adres /ai/<code> hadden kunnen hebben: alle behalve de later toegevoegde met een eigen adres. */
-const isOudeCode = (v: string): v is AgentSlug => isAgentSlug(v) && v !== 'mscopilot';
+// zcode (03.12.2026) kwam na 20.10.2026 en had dus nooit een adres /ai/zcode.
+const isOudeCode = (v: string): v is AgentSlug => isAgentSlug(v) && v !== 'mscopilot' && v !== 'zcode';
 export const agentPad = (slug: AgentSlug) => `${AGENT_PAD_PREFIX}/${agentPadNaam(slug)}`;
 export const agentUrl = (slug: AgentSlug) => `${MCP_BASIS}${agentPad(slug)}`;
 /** Oud adres van deze agent (/ai/<agent>): voor de 308-omleiding en voor de uitleg in de UI. */

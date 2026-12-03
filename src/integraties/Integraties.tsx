@@ -7,9 +7,10 @@ import {
 import { api } from '../platform/client';
 import { canonicalServiceUrl } from '../canoniek-dienst';
 import {
-  CATEGORIEEN, INTEGRATIES, METHODE_LABEL, STATUS_LABEL,
+  CATEGORIEEN, METHODE_LABEL, STATUS_LABEL,
   type Integratie, type IntegratieCategorie, type IntegratieMethode, type IntegratieStatus,
 } from '../../shared/integraties-catalogus';
+import { useZichtbareIntegraties } from '../connector-v2/zichtbare-agenten';
 import { NIEUW, POPULAIR } from '../../shared/integraties-detail';
 import Logo from '../merk/MerkLogo';
 import Detail, { type ServerStand } from './Detail';
@@ -73,6 +74,8 @@ const suiteSleutel = (id: string): string => {
 };
 
 export default function Integraties({ lang, context, ssoActief, directories, mappen }: IntegratiesProps) {
+  // KOPPELAARS-001: zonder de regels achter een uitgezette vlag (zcode → koppelaar-zcode-v1).
+  const INTEGRATIES = useZichtbareIntegraties();
   const tr = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const begin = useMemo(leesOpslag, []);
   // ZOEKDIEP-001 (05.11.2026): een diepe link (zoekpagina, admin/directories#mappen) kiest het onderdeel zelf; vroeger opende de
@@ -178,7 +181,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
     const per: Record<string, number> = {};
     for (const i of INTEGRATIES) per[i.cat] = (per[i.cat] || 0) + 1;
     return { per, klaar: INTEGRATIES.filter((i) => i.status === 'klaar').length, instellen: INTEGRATIES.filter((i) => i.status === 'instellen').length };
-  }, []);
+  }, [INTEGRATIES]);
 
   const filtersActief = Boolean(zoek.trim() || cat || methodes.length || status || alleenWens || alleenPop || alleenNieuw);
   const resultaat = useMemo(() => {
@@ -199,7 +202,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
     const catIdx = (c: IntegratieCategorie) => CATEGORIEEN.findIndex((x) => x.id === c);
     lijst = [...lijst].sort(sorteer === 'naam' ? volgorde : sorteer === 'categorie' ? (a, b) => catIdx(a.cat) - catIdx(b.cat) || STATUS_RANG[a.status] - STATUS_RANG[b.status] || volgorde(a, b) : (a, b) => STATUS_RANG[a.status] - STATUS_RANG[b.status] || volgorde(a, b));
     return lijst;
-  }, [zoek, cat, status, methodes, alleenWens, alleenPop, alleenNieuw, wens, sorteer, lang]);
+  }, [zoek, cat, status, methodes, alleenWens, alleenPop, alleenNieuw, wens, sorteer, lang, INTEGRATIES]);
 
   const wissen = () => { setZoek(''); setCat(''); setMethodes([]); setStatus(''); setAlleenWens(false); setAlleenPop(false); setAlleenNieuw(false); zoekRef.current?.focus(); };
   const wisselWens = (id: string) => setWens((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
@@ -212,8 +215,8 @@ export default function Integraties({ lang, context, ssoActief, directories, map
   };
   const naarMappen = () => { setWeergave('mappen'); window.setTimeout(() => document.getElementById('il-mappen')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40); };
 
-  const mijn = useMemo(() => INTEGRATIES.filter((i) => { const l = levend(i); return l === 'verbonden' || l === 'ingesteld'; }), [levend]);
-  const wensLijst = useMemo(() => INTEGRATIES.filter((i) => wens.includes(i.id)), [wens]);
+  const mijn = useMemo(() => INTEGRATIES.filter((i) => { const l = levend(i); return l === 'verbonden' || l === 'ingesteld'; }), [levend, INTEGRATIES]);
+  const wensLijst = useMemo(() => INTEGRATIES.filter((i) => wens.includes(i.id)), [wens, INTEGRATIES]);
 
   const leesStatusRef = useRef(leesStatus);
   leesStatusRef.current = leesStatus;

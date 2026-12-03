@@ -18,7 +18,7 @@ import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { foutCode } from '../agenten/fouten';
 import { routeLang } from '../canoniek-navigatie';
-import { V2_AGENTEN } from '../../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import {
   TAAK_FOUT_UITLEG,
   TAAK_FOUTEN,
@@ -350,7 +350,7 @@ export default function GeheugenTakenPaneel({ tr, onStroomBijgewerkt }: Props) {
             <label className='gs-veld'>
               <span>{tr('Поточний агент', 'Huidige agent')}</span>
               <select className='gs-select' value={huidigeAgent} onChange={(e) => setHuidigeAgent(e.target.value)}>
-                {V2_AGENTEN.map((a) => (
+                {zichtbareV2Agenten().map((a) => (
                   <option key={a.slug} value={a.slug}>{a.naam} ({a.slug})</option>
                 ))}
               </select>
@@ -410,7 +410,7 @@ export default function GeheugenTakenPaneel({ tr, onStroomBijgewerkt }: Props) {
         </select>
         <select className='gs-select' value={filterAgent} onChange={(e) => setFilterAgent(e.target.value)}>
           <option value='alle'>{tr('Усі 13 агентів', 'Alle 13 agenten')}</option>
-          {V2_AGENTEN.map((a) => (
+          {zichtbareV2Agenten().map((a) => (
             <option key={a.slug} value={a.slug}>{a.naam}</option>
           ))}
         </select>
@@ -507,7 +507,7 @@ export default function GeheugenTakenPaneel({ tr, onStroomBijgewerkt }: Props) {
                   <label className='gs-veld'>
                     <span>{tr('Отримувач серед 13 агентів', 'Ontvangende agent (13 standaard)')}</span>
                     <select className='gs-select' value={naarAgent} onChange={(e) => setNaarAgent(e.target.value)}>
-                      {V2_AGENTEN.map((a) => (
+                      {zichtbareV2Agenten().map((a) => (
                         <option key={a.slug} value={a.slug}>{a.naam} ({a.slug})</option>
                       ))}
                     </select>

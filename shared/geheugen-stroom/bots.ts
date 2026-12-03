@@ -196,6 +196,15 @@ export const AGENT_PROFIEL_CATALOGUS: readonly AgentProfielSjabloon[] = Object.f
     standaardActies: ['gebeurtenis', 'overdracht', 'rapport'],
   },
   {
+    slug: 'zcode',
+    dienstNaam: 'ZCode',
+    weergaveNaam: 'ZCode',
+    beschrijvingUk: 'Середовище розробки ZCode від Z.ai з власною адресою /zcode.',
+    beschrijvingNl: 'Ontwikkelomgeving ZCode van Z.ai met het eigen adres /zcode.',
+    avatarKleur: '#2b2b2b',
+    standaardActies: ['gebeurtenis', 'overdracht', 'rapport', 'bestand'],
+  },
+  {
     slug: 'ollama',
     dienstNaam: 'Ollama (локально)',
     weergaveNaam: 'Ollama',

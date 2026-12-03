@@ -9,7 +9,8 @@ import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGeslo
 import { canonicalNavigationUrl } from "./canoniek-navigatie";
 import { techActief, useTech } from "./tech/tech-opslag";
 import { mcpIngang } from "../shared/ai-agent-bord";
-import { MCP_BASIS, OUD_GEDEELD_URL, V2_AGENTEN, agentPad, agentUrl } from "../shared/connector-v2/agenten";
+import { MCP_BASIS, OUD_GEDEELD_URL, agentPad, agentUrl } from "../shared/connector-v2/agenten";
+import { zichtbareV2Agenten } from "./connector-v2/zichtbare-agenten";
 import { ecosystemTabContext } from "./tab-context";
 import { DOOR_TOOLS, ESTATE, LAYERS, TOOL_HELP } from "./mcp-catalogus";
 import { ExpertMelding, RichtingBand } from "./weergave/Weergave";
@@ -616,7 +617,7 @@ export default function McpServiceView({ lang, tab }: Props) {
   const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
       { waarde: ESTATE.length, label: lang === "uk" ? "Служб маєтку" : "Domeindiensten" },
-      { waarde: V2_AGENTEN.length, label: lang === "uk" ? "Агентних мостів" : "Agentbruggen" },
+      { waarde: zichtbareV2Agenten().length, label: lang === "uk" ? "Агентних мостів" : "Agentbruggen" },
       { waarde: DOOR_TOOLS.length, label: lang === "uk" ? "Інструментів брами" : "Poorthulpmiddelen" },
       {
         waarde: probes.length
@@ -753,7 +754,7 @@ export default function McpServiceView({ lang, tab }: Props) {
         case "connect":
           return [
             bovenItem,
-            { id: "mcp-blok-adressen", label: tr("Іменні адреси ШІ", "Adressen per AI"), icoon: <Plug />, badge: V2_AGENTEN.length },
+            { id: "mcp-blok-adressen", label: tr("Іменні адреси ШІ", "Adressen per AI"), icoon: <Plug />, badge: zichtbareV2Agenten().length },
             { id: "mcp-blok-oud", label: tr("Стара спільна адреса", "Oude gedeelde adres"), icoon: <History /> },
             { id: "mcp-blok-json", label: tr("Приклад MCP-client", "Voorbeeld MCP-client"), icoon: <Copy /> },
           ];
@@ -941,7 +942,7 @@ export default function McpServiceView({ lang, tab }: Props) {
             actions={<KopieerKnop tekst={MCP_BASIS} lang={lang} compact label={t("Копіювати адресу", "Adres kopiëren")} />}
           >
             <p className="mcp-url">{MCP_BASIS}</p>
-            <p>{t(`Адреса конектора — у кожного ШІ своя: ${V2_AGENTEN.map((a) => agentPad(a.slug)).join(", ")}.`, `Het connectoradres is per AI: ${V2_AGENTEN.map((a) => agentPad(a.slug)).join(", ")}.`)}</p>
+            <p>{t(`Адреса конектора — у кожного ШІ своя: ${zichtbareV2Agenten().map((a) => agentPad(a.slug)).join(", ")}.`, `Het connectoradres is per AI: ${zichtbareV2Agenten().map((a) => agentPad(a.slug)).join(", ")}.`)}</p>
           </Block>
           <Block
             id="mcp-blok-hosts"
@@ -1154,7 +1155,7 @@ export default function McpServiceView({ lang, tab }: Props) {
             lead={t("Кожен ШІ має власну адресу конектора (напр. /claude, /grok). Клієнт входить на неї через OAuth — токен моста не потрібен. Повне підключення (кнопка в один клік, кроки для саме цього клієнта, стан) — на сторінці того ШІ в хабі «Підключення ШІ».", "Elke AI heeft zijn eigen connectoradres (bv. /claude, /grok). De client komt daar via OAuth binnen — een brugtoken is niet nodig. Het volledige koppelen (knop in één klik, stappen voor juist die client, stand) staat op de plek van die AI in de hub «AI-koppelingen».")}
           />
           <div id="mcp-blok-adressen">
-            {V2_AGENTEN.map((a) => (
+            {zichtbareV2Agenten().map((a) => (
               <div key={a.slug} data-agent-adres={a.slug}>
                 <Block
                   icon={<AgentLogo agent={a.slug} naam={a.naam} size={26} />}

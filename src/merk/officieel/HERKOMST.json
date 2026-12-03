@@ -1450,6 +1450,19 @@
       "opmerking": "woordmerk (Yahoo heeft geen los beeldmerk in een open pakket)"
     },
     {
+      "sleutel": "zcode",
+      "bestand": "zcode.png",
+      "soort": "officiele-site",
+      "bronUrl": "https://zcode.z.ai/favicon-192x192.png?v=20260707-transparent",
+      "opgehaald": "2026-12-03",
+      "licentie": "handelsmerk-van-de-eigenaar",
+      "licentieUitleg": "officieel logo van de eigen website van de dienst; alleen ter herkenning van de dienst",
+      "mime": "image/png",
+      "bytes": 6479,
+      "sha256": "089bdfa74910eaed241eac46bf5d02bb5718f15d8d6b247a1ee61b3372c9c82c",
+      "ondergrond": "licht"
+    },
+    {
       "sleutel": "ziggo",
       "bestand": "ziggo.svg",
       "soort": "pakket",

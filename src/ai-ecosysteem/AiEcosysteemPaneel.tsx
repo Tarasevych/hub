@@ -10,7 +10,7 @@ import ProductEmptyState from '../ProductLegeToestand';
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { foutCode, foutTekst, isRechtFout, RECHT_UITLEG } from '../agenten/fouten';
-import { V2_AGENTEN } from '../../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import { RUIMTE_NAAM, type AiRuimte } from '../../shared/ai-ruimte';
 import {
   bouwZelfHostPakket,
@@ -514,7 +514,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
               </div>
               <div className='aie-knoppen aie-mq-kop-meta'>
                 <span className='aie-badge aie-mq-stat-pil'>{tr('Просторів', 'Werkruimtes')}: <b>{data.werkruimtes.length}</b></span>
-                <span className='aie-badge aie-mq-stat-pil'>{tr('З’єднувачів', 'Koppelingen')}: <b>{V2_AGENTEN.length}</b></span>
+                <span className='aie-badge aie-mq-stat-pil'>{tr('З’єднувачів', 'Koppelingen')}: <b>{zichtbareV2Agenten().length}</b></span>
                 <span className='aie-ruimte-pil'>{tr(ruimteTitel.uk, ruimteTitel.nl)}</span>
               </div>
             </header>
@@ -629,7 +629,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 <div className='aie-veld'>
                   <span>{tr('Прикріплені агенти ШІ', 'Gekoppelde AI-agenten')}</span>
                   <div className='aie-keuzerij'>
-                    {V2_AGENTEN.map((a) => (
+                    {zichtbareV2Agenten().map((a) => (
                       <label key={a.slug} className='aie-vink aie-mq-agent-vink'>
                         <input
                           type='checkbox'
@@ -779,13 +779,13 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                     <span>{tr('Від кого', 'Van wie')}</span>
                     <select value={ovVan} onChange={(e) => setOvVan(e.target.value)}>
                       <option value='gebruiker'>{tr('Від мене (користувача)', 'Van mij (gebruiker)')}</option>
-                      {V2_AGENTEN.map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
+                      {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                     </select>
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Цільовий агент ШІ', 'Doel-AI-agent')}</span>
                     <select value={ovNaar} onChange={(e) => setOvNaar(e.target.value)}>
-                      {V2_AGENTEN.map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
+                      {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                     </select>
                   </label>
                   <label className='aie-veld'>

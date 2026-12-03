@@ -2,7 +2,8 @@
 // levende stand van Integraties.tsx; voegt geen eigen auth of opslag van tokens toe. Groepen komen uit groepVan() (echte stand).
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, ExternalLink, Info, LayoutGrid, List, Search, Star, X } from 'lucide-react';
-import { CATEGORIEEN, INTEGRATIES, METHODE_LABEL, type Integratie, type IntegratieCategorie, type IntegratieMethode } from '../../shared/integraties-catalogus';
+import { CATEGORIEEN, METHODE_LABEL, type Integratie, type IntegratieCategorie, type IntegratieMethode } from '../../shared/integraties-catalogus';
+import { useZichtbareIntegraties } from '../connector-v2/zichtbare-agenten';
 import { GROEPEN, actieVan, groepVan, officieelTekst, registerVan, type LevendeStand } from '../../shared/integraties-register';
 import { canonicalServiceUrl } from '../canoniek-dienst';
 import { weergaveScopeNu } from '../gedeelde-voorkeuren';
@@ -34,6 +35,8 @@ const OPSLAG = () => `tsv-integraties-v2:${weergaveScopeNu()}`;
 const tijd = (ms: number, lang: Lang) => new Date(ms).toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
 
 export default function CatalogusV2({ lang, levend, stand, href, wens, onWens, onDetail, onMappen, gelezenOp, context, onVernieuw }: Props) {
+  // KOPPELAARS-001: zonder de regels achter een uitgezette vlag (zcode → koppelaar-zcode-v1).
+  const INTEGRATIES = useZichtbareIntegraties();
   const [wizard, setWizard] = useState<string | null>(null);
   const [wizardBron, setWizardBron] = useState<string | null>(null);
   const tr = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
@@ -49,12 +52,12 @@ export default function CatalogusV2({ lang, levend, stand, href, wens, onWens, o
   };
   const kopWizardOpen = wizard === '' && wizardBron === 'kop';
 
-  const lijst = useMemo(() => INTEGRATIES.filter((i) => (!v.cat || i.cat === v.cat) && (!v.methode || i.methoden.includes(v.methode)) && zoekt(i, zoek)), [v.cat, v.methode, zoek]);
+  const lijst = useMemo(() => INTEGRATIES.filter((i) => (!v.cat || i.cat === v.cat) && (!v.methode || i.methoden.includes(v.methode)) && zoekt(i, zoek)), [v.cat, v.methode, zoek, INTEGRATIES]);
   const blokken = useMemo(() => indelen(lijst, levend, v, lang), [lijst, levend, v, lang]);
   // Kritieke fouten: ALTIJD zichtbaar, los van filters en ingeklapte blokken.
-  const fouten = useMemo(() => INTEGRATIES.filter((i) => levend(i) === 'fout'), [levend]);
-  const favorieten = useMemo(() => INTEGRATIES.filter((i) => wens.includes(i.id)), [wens]);
-  const tel = useMemo(() => { const t: Record<string, number> = {}; for (const i of INTEGRATIES) { const g = groepVan(i, levend(i)); t[g] = (t[g] || 0) + 1; } return t; }, [levend]);
+  const fouten = useMemo(() => INTEGRATIES.filter((i) => levend(i) === 'fout'), [levend, INTEGRATIES]);
+  const favorieten = useMemo(() => INTEGRATIES.filter((i) => wens.includes(i.id)), [wens, INTEGRATIES]);
+  const tel = useMemo(() => { const t: Record<string, number> = {}; for (const i of INTEGRATIES) { const g = groepVan(i, levend(i)); t[g] = (t[g] || 0) + 1; } return t; }, [levend, INTEGRATIES]);
 
   const link = (i: Integratie): string => {
     const h = href(i); if (h) return h;

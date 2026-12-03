@@ -25,6 +25,7 @@ const PROVIDERS: Record<string, { logo: LogoKind; label: string }> = {
   cline: { logo: 'cline', label: 'Cline' }, devin: { logo: 'devin', label: 'Devin' }, opencode: { logo: 'opencode', label: 'OpenCode' },
   // UPD-003: 14-й агент із #143 (BREEDTE-003) — власний знак і назва, а не «Copilot» GitHub. Eigen logo en naam voor Microsoft Copilot.
   mscopilot: { logo: 'mscopilot', label: 'Microsoft Copilot' },
+  zcode: { logo: 'zcode', label: 'ZCode' },
 };
 
 /**

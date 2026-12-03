@@ -17,6 +17,112 @@ import {
 
 const lees = (p: string) => readFileSync(p, 'utf8');
 
+/** Віха В2 (03.12.2026): /zcode повністю — запис агента, маршрути, прапорець, ключ tvh_, рецепт, плагін, інтерфейс. */
+async function віхаВ2(check: (назва: string, умова: boolean, деталі?: string) => void): Promise<void> {
+  const { v2Agent, agentUitPadNaam, slugUitPad, agentPad } = await import('../../shared/connector-v2/agenten');
+  const { klantVan, KLANTEN } = await import('../../shared/ai-verbinding');
+  const { ACHTER_VLAG, zichtbaarMetVlag } = await import('../../shared/connector-v2/nieuwe-koppelaars');
+  const { recept: рецепт, zcodeConfig, ZCODE_SLEUTEL_PLEK, ZCODE_MARKT } = await import('../../src/agenten/verbind-recepten');
+  const { STANDAARD } = await import('../../shared/connector-v2/rechten');
+  const { v2Optie } = await import('../../shared/connector-v2/catalogus');
+  const { BORD_AGENTEN } = await import('../../shared/ai-agent-bord');
+  const { INTEGRATIES } = await import('../../shared/integraties-catalogus');
+  const { AGENT_NAAM, AGENT_ACCENT } = await import('../../shared/markering-agenten');
+
+  // Запис агента.
+  const z = v2Agent('zcode');
+  check('В2: запис zcode — назва ZCode, клієнт zcode, лише loopback, без веб-адрес і власних схем', z.naam === 'ZCode' && z.klant === 'zcode' && z.loopback === true && z.webHosts.length === 0 && z.appSchemas.length === 0);
+  check('В2: адреса /zcode; старої /ai/zcode не було й немає', agentPad('zcode') === '/zcode' && agentUitPadNaam('zcode') === 'zcode' && slugUitPad('/zcode') === 'zcode' && slugUitPad('/ai/zcode') === null);
+  check('В2: клієнт «ZCode» і «Z.ai ZCode» → zcode, а AutoClaw лишився AutoClaw', klantVan('ZCode') === 'zcode' && klantVan('Z.ai ZCode') === 'zcode' && klantVan('z code') === 'zcode' && klantVan('AutoClaw') === 'autoclaw' && klantVan('Z.ai') === 'autoclaw' && KLANTEN.some((k) => k.id === 'zcode'));
+  check('В2: назва й колір у спільних таблицях', AGENT_NAAM.zcode === 'ZCode' && typeof AGENT_ACCENT.zcode === 'string');
+
+  // OAuth лише через loopback (RFC 8252), без вигаданих адрес повернення.
+  check('В2: loopback 127.0.0.1 і [::1] з будь-яким портом проходять', redirectPastBijAgent('zcode', 'http://127.0.0.1:53682/callback') && redirectPastBijAgent('zcode', 'http://[::1]:8080/cb'));
+  check('В2: localhost за назвою, https-адреси Z.ai і власні схеми — ні', !redirectPastBijAgent('zcode', 'https://zcode.z.ai/oauth/callback') && !redirectPastBijAgent('zcode', 'zcode://oauth/callback') && !redirectPastBijAgent('zcode', 'https://z.ai/callback') && !redirectPastBijAgent('zcode', 'https://antigravity.google/oauth-callback'));
+  check('В2: адреса повернення Antigravity не діє для zcode', ANTIGRAVITY_TERUGKEER.every((u) => !redirectPastBijAgent('zcode', u)));
+
+  // Прапорець: адреса закрита, коли прапорець вимкнено або нечитабельний (тут немає бази — отже вимкнено).
+  const v2 = await import('../../backend/connector-v2');
+  const дверіЗачинені = await v2.koppelaarDicht('zcode');
+  const тіло = дверіЗачинені ? JSON.parse(String(дверіЗачинені.body)) : {};
+  check('В2: без прапорця /zcode відповідає 404 з поясненням обома мовами', дверіЗачинені?.statusCode === 404 && тіло.error === 'koppelaar_uit' && тіло.vlag === VLAG_ZCODE && /koppelaar-zcode-v1/.test(тіло.error_description) && !!тіло.uitleg?.uk && !!тіло.uitleg?.nl);
+  check('В2: інші агенти прапорця не питають', (await v2.koppelaarDicht('claude')) === null && (await v2.koppelaarDicht('antigravity')) === null);
+  const prmДичт = await v2.prmMetVlag('zcode');
+  check('В2: метадані /zcode теж закриті без прапорця', prmДичт.statusCode === 404);
+  check('В2: без прапорця zcode зникає з переліку сервера', !(await v2.zichtbareV2Agenten()).some((a) => a.slug === 'zcode') && (await v2.zichtbareV2Agenten()).length === V2_AGENTEN.length - 1);
+  const рпц = await v2.rpc('zcode', 'Bearer tvh_AAAAAAAAAAAAAAAAAAAAAAAA', '{}');
+  check('В2: rpc на /zcode без прапорця — 404, а не 401 (ключ навіть не перевіряється)', рпц.statusCode === 404);
+  const стартКод = lees('backend/connector-v2.ts'), стрім = lees('backend/connector-v2-stroom.ts'), маршрути = lees('backend/mcp-connector-routes.ts');
+  check('В2: прапорець стоїть на rpc, DELETE, метаданих, потоці й видачі ключів',
+    (стартКод.match(/const dicht = await koppelaarDicht\(slug\);/g) || []).length === 2 && /koppelaarDicht\(slug\)/.test(стрім)
+    && /v2\.prmMetVlag\(a\)/.test(маршрути) && /zcode && \(await v2\.koppelaarDicht\('zcode'\)\)\) return deps\.fail\('KOPPELAAR_UIT', 404\)/.test(маршрути)
+    && /BORD_AGENTEN\.filter\(\(a\) => a\.id !== 'zcode' \|\| zcodeOpen\)/.test(маршрути));
+  check('В2: прапорець — вмикач функції, не право (не з backend/vlaggen.ts)', !/from '\.\/vlaggen'/.test(lees('backend/koppelaar-vlag.ts')) && /leesGecacheteVlagRij\(VLAG_ZCODE\)/.test(lees('backend/koppelaar-vlag.ts')));
+
+  // Ключ tvh_, прив'язаний до zcode, з обмеженими правами.
+  const конектор = lees('backend/mcp-connector.ts'), консоль = lees('backend/mcp-console.ts');
+  check('В2: звичайна перевірка tvh_ приймає лише НЕприв\'язані ключі; для zcode — лише прив\'язані до zcode',
+    /AND COALESCE\(to_jsonb\(t\)->>'agent', ''\) = \$2/.test(конектор) && /\[sha256\(token\), agent \?\? ''\]/.test(конектор) && /agentToken\(m\[1\], agent\)/.test(конектор));
+  check('В2: консоль /api/mcp/agent відкидає прив\'язаний ключ', /AND to_jsonb\(t\)->>'agent' IS NULL/.test(консоль));
+  check('В2: нові ключі для zcode пишуть agent = zcode і ruimte = prive', /ruimte, agent\) VALUES \(\$1, \$2, \$3, \$4, now\(\) \+ interval '\$\{MCP_CONSOLE_LIMITS\.tokenDays\} days', 'prive', \$5\)/.test(консоль));
+  check('В2: ключ zcode завжди в приватному просторі', /ruimte: 'prive', agent, limietSleutel/.test(конектор));
+  const права = v2.ZCODE_SLEUTEL_RECHTEN;
+  check('В2: права ключів zcode = безпечна типова множина (лише читання, низький ризик, не чутливе, лише приватне)',
+    права.kanten.join() === 'gebruiker' && права.sleutels.join() === STANDAARD(['gebruiker']).join() && права.sleutels.length > 0
+    && права.sleutels.every((k) => { const o = v2Optie(k); return !!o && o.soort === 'lezen' && o.risico === 'laag' && !o.gevoelig && o.kant === 'gebruiker'; }));
+  check('В2: на /zcode неприв\'язаний або чужий tvh_ дає 401', /if \(!sleutel\) return unauthorizedV2\(slug, true\);/.test(стартКод));
+  const м0354 = lees('migrations/0354_zcode_agentsleutel.sql');
+  check('0354: лише додає колонку agent з обмеженням на zcode, нічого не видаляє', /ADD COLUMN IF NOT EXISTS agent text;/.test(м0354) && /CHECK \(agent IS NULL OR agent IN \('zcode'\)\)/.test(м0354) && !/\b(DROP|DELETE|TRUNCATE|UPDATE|RENAME)\b/i.test(м0354));
+
+  // Рецепт ZCode.
+  const рz = рецепт('zcode');
+  const конфіг = JSON.parse(zcodeConfig('zcode'));
+  check('В2: рецепт — перша кнопка створює ключ, далі налаштування й ринок плагінів', рz.knoppen[0]?.soort === 'sleutel' && рz.knoppen.some((k) => k.soort === 'config') && рz.knoppen.some((k) => k.kopieer === ZCODE_MARKT));
+  check('В2: налаштування — mcp.servers.mijn-ruimte: type http, url /zcode, Authorization Bearer', конфіг.mcp.servers['mijn-ruimte'].type === 'http' && конфіг.mcp.servers['mijn-ruimte'].url === 'https://mcp.tarasevych.com/zcode' && конфіг.mcp.servers['mijn-ruimte'].headers.Authorization === `Bearer ${ZCODE_SLEUTEL_PLEK}`);
+  check('В2: у рецепті немає справжніх ключів, лише місце для нього', !/tvh_[A-Za-z0-9_-]{20,}/.test(JSON.stringify(рz)) && JSON.stringify(рz).includes(ZCODE_SLEUTEL_PLEK));
+  check('В2: рецепт згадує ~/.zcode/cli/config.json, .zcode/config.json і кнопку «Trust»', /~\/\.zcode\/cli\/config\.json/.test(JSON.stringify(рz)) && /\.zcode\/config\.json/.test(JSON.stringify(рz)) && /«Trust»/.test(JSON.stringify(рz.stappen)));
+  check('В2: рецепт чесно каже про OAuth лише через loopback і про прапорець', /loopback/.test(рz.grens?.[0] ?? '') && /RFC 8252/.test(рz.grens?.[0] ?? '') && /koppelaar-zcode-v1/.test(рz.vereist?.[0] ?? ''));
+
+  // Плагін ZCode і ринок плагінів.
+  const zman = JSON.parse(lees('deploy/antigravity-plugin/.zcode-plugin/plugin.json'));
+  const ринок = JSON.parse(lees('deploy/antigravity-plugin/marketplace.json'));
+  const назва = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+  check('плагін ZCode: назва за правилом ZCode, сервер /zcode з Authorization із прихованого поля', назва.test(zman.name) && zman.mcpServers['mijn-ruimte'].url === 'https://mcp.tarasevych.com/zcode' && zman.mcpServers['mijn-ruimte'].headers.Authorization === 'Bearer ${user_config.sleutel}');
+  check('плагін ZCode: поле для ключів обов\'язкове й приховане (sensitive)', zman.userConfig?.sleutel?.sensitive === true && zman.userConfig?.sleutel?.required === true && zman.userConfig?.sleutel?.type === 'string');
+  check('ринок плагінів: name, plugins[] з mijn-ruimte і source "./", та сама версія', назва.test(ринок.name) && ринок.plugins.length === 1 && ринок.plugins[0].name === zman.name && ринок.plugins[0].source === './' && ринок.plugins[0].version === zman.version);
+  check('плагін ZCode і ринок без справжніх ключів', !/tvh_[A-Za-z0-9_-]{20,}/.test(JSON.stringify([zman, ринок])));
+
+  // Інтерфейс: приховування за прапорцем.
+  check('інтерфейс: zcode прихований за koppelaar-zcode-v1, інші агенти — ні', ACHTER_VLAG.zcode === VLAG_ZCODE && !zichtbaarMetVlag('zcode', () => false) && zichtbaarMetVlag('zcode', (s) => s === VLAG_ZCODE) && zichtbaarMetVlag('claude', () => false));
+  check('інтерфейс: zcode є на дошці й у каталозі (з тим самим id для фільтра)', BORD_AGENTEN.some((a) => a.id === 'zcode') && INTEGRATIES.some((i) => i.id === 'zcode' && i.logo === 'zcode'));
+  const zich = lees('src/connector-v2/zichtbare-agenten.ts');
+  check('інтерфейс: списки беруть агентів через фільтр прапорця', /useVlag\(VLAG_ZCODE\)/.test(zich)
+    && ['src/connector-v2/ConnectorsTab.tsx', 'src/agenten/AgentCatalogus.tsx', 'src/agenten/AgentBord.tsx', 'src/integraties/Integraties.tsx', 'src/integraties/CatalogusV2.tsx', 'src/McpDienstWeergave.tsx', 'src/AIDienstWeergave.tsx', 'src/agenten/SiteSchakelaars.tsx'].every((f) => /zichtbare-agenten/.test(lees(f))));
+  check('інтерфейс: кнопка створення ключів лише для людини, сам ключ прихований від ШІ', /alleenMens\(\(\) => maak\(\)\)/.test(lees('src/agenten/AgentVerbinden.tsx')) && /verborgenVoorAi/.test(lees('src/agenten/AgentVerbinden.tsx')));
+  const logo = JSON.parse(lees('src/merk/officieel/HERKOMST.json')).regels.find((r: { sleutel: string }) => r.sleutel === 'zcode');
+  check('логотип: справжній знак із zcode.z.ai з джерелом і sha256', logo?.soort === 'officiele-site' && /^https:\/\/zcode\.z\.ai\//.test(logo.bronUrl) && /^[0-9a-f]{64}$/.test(logo.sha256));
+
+  // Сценарій мосту: Verbind для Antigravity пише serverUrl у mcp_config.json; режим Gemini CLI без змін.
+  const { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const дім = mkdtempSync(join(tmpdir(), 'mr-verbind-'));
+  try {
+    mkdirSync(join(дім, '.gemini', 'config'), { recursive: true });
+    writeFileSync(join(дім, '.gemini', 'config', 'mcp_config.json'), JSON.stringify({ mcpServers: { ander: { serverUrl: 'https://voorbeeld.invalid/mcp' } } }));
+    const запуск = (url: string, ...extra: string[]) => spawnSync(process.execPath, ['.agents/skills/mijn-ruimte/scripts/mijn-ruimte', 'Verbind', '--url', url, ...extra], { env: { ...process.env, HOME: дім, USERPROFILE: дім, MIJN_RUIMTE_URL: '' }, encoding: 'utf8' });
+    const а = запуск('https://mcp.tarasevych.com/antigravity');
+    const mcpCfg = JSON.parse(lees(join(дім, '.gemini', 'config', 'mcp_config.json')));
+    check('Verbind: Antigravity — serverUrl у ~/.gemini/config/mcp_config.json, чужі сервери збережено', а.status === 0 && mcpCfg.mcpServers['mijn-ruimte'].serverUrl === 'https://mcp.tarasevych.com/antigravity' && !('httpUrl' in mcpCfg.mcpServers['mijn-ruimte']) && mcpCfg.mcpServers.ander?.serverUrl === 'https://voorbeeld.invalid/mcp');
+    check('Verbind: Antigravity більше не пише httpUrl у ~/.gemini/settings.json', !existsSync(join(дім, '.gemini', 'settings.json')));
+    const г = запуск('https://mcp.tarasevych.com/gemini');
+    const налГ = JSON.parse(lees(join(дім, '.gemini', 'settings.json')));
+    check('Verbind: режим Gemini CLI не змінено (httpUrl у settings.json)', г.status === 0 && налГ.mcpServers['mijn-ruimte'].httpUrl === 'https://mcp.tarasevych.com/gemini');
+    check('Verbind: сценарій знає /zcode', /'opencode', 'zcode'\]\.includes\(pad\)/.test(lees('.agents/skills/mijn-ruimte/scripts/mijn-ruimte')));
+  } finally { rmSync(дім, { recursive: true, force: true }); }
+}
+
 export async function main(): Promise<number> {
   const { check, einde } = checker('koppelaars-ag-zc');
 
@@ -52,10 +158,12 @@ export async function main(): Promise<number> {
   check('/antigravity питає саме свій прапорець', gevraagd === VLAG_ANTIGRAVITY_V2);
   check('перелік нових з\'єднувачів: antigravity і zcode', NIEUWE_KOPPELAARS.join(',') === 'antigravity,zcode');
 
-  // Жива маршрутизація не змінена цим каркасом.
-  check('zcode ще не в V2_AGENTEN (віха В2)', !V2_AGENTEN.some((a) => (a.slug as string) === 'zcode') && !AGENT_PADNAMEN.includes('zcode'));
-  check('server/start.ts не знає /zcode', !/zcode/.test(lees('server/start.ts')));
-  check('двері MCP не знають /zcode і досі без child_process', !/zcode/.test(lees('deploy/mcp/server.mjs')) && !/from "node:child_process"/.test(lees('deploy/mcp/server.mjs')));
+  // Віха В2 (03.12.2026): zcode під'єднано до живої маршрутизації; чи відповідає адреса, вирішує прапорець (нижче).
+  check('В2: zcode у V2_AGENTEN і серед публічних адрес', V2_AGENTEN.some((a) => a.slug === 'zcode') && AGENT_PADNAMEN.includes('zcode'));
+  check('В2: server/start.ts знає /zcode у V2_KORT, V2_KORT_PRM і V2_STROOM, але не в старому /ai/',
+    /const V2_KORT = [^\n]*\|zcode\)/.test(lees('server/start.ts')) && /const V2_KORT_PRM = [^\n]*\|zcode\)/.test(lees('server/start.ts'))
+    && /const V2_STROOM = [^\n]*\|zcode\)/.test(lees('server/start.ts')) && !/const V2_OUD[^\n]*zcode/.test(lees('server/start.ts')));
+  check('В2: двері MCP знають /zcode і досі без child_process і sudo', /const AGENT_SLUGS = [^\n]*\|zcode\)\$/.test(lees('deploy/mcp/server.mjs')) && !/from "node:child_process"/.test(lees('deploy/mcp/server.mjs')) && !/\bsudo\b/.test(lees('deploy/mcp/server.mjs').replace(/\/\/.*$/gm, '')));
 
   // OAuth Antigravity: адреси повернення ще не дозволені (рішення власника, віха В3).
   check('antigravity.google ще не в WEB_HOSTS', !WEB_HOSTS.some((h) => h.includes('antigravity')));
@@ -135,6 +243,8 @@ export async function main(): Promise<number> {
   check('0353: ті самі вісім таблиць, що й у 0297', таблиці(м0353) === таблиці(м0297) && таблиці(м0353).split(',').length === 8);
   check('0353: кожне обмеження містить zcode і всі попередні агенти (mscopilot теж)', (м0353.match(/CHECK \(/g) || []).length === 8 && (м0353.match(/CHECK \([^\n]*zcode/g) || []).length === 8 && (м0353.match(/CHECK \([^\n]*mscopilot/g) || []).length === 8);
   check('0353: нічого не видаляє, крім самих обмежень, і не торкається даних', !/\b(DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE|UPDATE )/i.test(м0353));
-  check('0353: жива маршрутизація досі без zcode (V2_AGENTEN, V2_KORT, двері)', !/zcode/.test(lees('shared/connector-v2/agenten.ts')) && !/zcode/.test(lees('server/start.ts')));
+  check('0353: обмеження бази знають zcode, бо В2 тепер у живій маршрутизації', /zcode/.test(lees('shared/connector-v2/agenten.ts')) && /zcode/.test(lees('server/start.ts')));
+
+  await віхаВ2(check);
   return einde();
 }

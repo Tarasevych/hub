@@ -58,6 +58,7 @@ const MERK_PATRONEN:ReadonlyArray<{re:RegExp;merk:string;naam:readonly[uk:string
   {re:/\bgrok\b/i,merk:'grok',naam:['Grok','Grok']},
   {re:/\bantigravity\b/i,merk:'antigravity',naam:['Antigravity','Antigravity']},
   {re:/\b(?:autoclaw|openclaw)\b/i,merk:'autoclaw',naam:['AutoClaw','AutoClaw']},
+  {re:/\bz ?code\b/i,merk:'zcode',naam:['ZCode','ZCode']},
   {re:/\b(?:mscopilot|microsoft\s*(?:365\s*)?copilot|copilot\s*studio)\b/i,merk:'mscopilot',naam:['Microsoft Copilot','Microsoft Copilot']},
   {re:/\bcopilot\b/i,merk:'copilot',naam:['Copilot','Copilot']},
   {re:/\bcursor\b/i,merk:'cursor',naam:['Cursor','Cursor']},

@@ -183,6 +183,7 @@ const PRESET_AGENTEN: Array<{ id: string; naam: string; uk: string; nl: string }
   { id: 'grok', naam: 'Grok', uk: 'xAI', nl: 'xAI' },
   { id: 'copilot', naam: 'Copilot', uk: 'GitHub Copilot у VS Code', nl: 'GitHub Copilot in VS Code' },
   { id: 'mscopilot', naam: 'Microsoft Copilot', uk: 'Copilot Studio', nl: 'Copilot Studio' },
+  { id: 'zcode', naam: 'ZCode', uk: 'Z.ai, середовище розробки', nl: 'Z.ai, ontwikkelomgeving' },
   { id: 'cursor', naam: 'Cursor', uk: 'Редактор коду', nl: 'Code-editor' },
   { id: 'mistral', naam: 'Mistral', uk: 'Le Chat', nl: 'Le Chat' },
   { id: 'perplexity', naam: 'Perplexity', uk: 'Пошук з ШІ', nl: 'Zoeken met AI' },

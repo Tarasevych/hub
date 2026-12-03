@@ -12,6 +12,8 @@ export const MERK_DOMEIN: Readonly<Record<string, string>> = Object.freeze({
   copilot: 'githubassets.com',
   // Microsoft Copilot (16.11.2026): de kleurige strik komt van het CDN waar copilot.com zelf naar verwijst (res.cdn.office.net).
   mscopilot: 'cdn.office.net',
+  // ZCode (03.12.2026): het eigen teken ligt al in src/merk/officieel/zcode.png (zcode.z.ai).
+  zcode: 'zcode.z.ai',
 });
 /** REESTR-LOGO-001 (16.11.2026): het eigen domein van merken waarvan het OFFICIËLE bestand van de website van de dienst komt (en niet
  *  uit de merkendatabase): de test merk-officieel-20261021 eist dat bronUrl (of de pagina die het bestand toont) op dit domein staat. */

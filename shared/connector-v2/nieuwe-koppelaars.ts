@@ -1,6 +1,7 @@
-// KOPPELAARS-001 (03.12.2026) — geraamte van de koppelaars /antigravity (v2) en /zcode. Zuiver: geen React, DOM of Node.
+// KOPPELAARS-001 (03.12.2026) — de koppelaars /antigravity (v2) en /zcode. Zuiver: geen React, DOM of Node.
 //
-// NIETS hiervan is aangesloten op de levende routering: server/start.ts, deploy/mcp/server.mjs en V2_AGENTEN blijven ongewijzigd.
+// Mijlpaal B2 (03.12.2026): zcode staat in V2_AGENTEN, server/start.ts en deploy/mcp/server.mjs. Het adres antwoordt alleen met
+// de vlag koppelaar-zcode-v1 aan (backend/connector-v2.ts → koppelaarDicht), en lijsten tonen zcode alleen dan (ACHTER_VLAG).
 // Alles staat achter vlaggen die standaard UIT staan (migrations/0352_koppelaars_antigravity_zcode_vlaggen.sql, regel VLAG-001).
 // Een vlag zet een functie aan, nooit een recht (shared/vlaggen.ts): rechten blijven bij backend/connector-v2.ts.
 //
@@ -19,6 +20,13 @@ export const KOPPELAAR_VLAGGEN: readonly string[] = Object.freeze([VLAG_ZCODE, V
 export type NieuweKoppelaar = 'antigravity' | 'zcode';
 export const NIEUWE_KOPPELAARS: readonly NieuweKoppelaar[] = Object.freeze(['antigravity', 'zcode'] as NieuweKoppelaar[]);
 export const VLAG_VAN: Readonly<Record<NieuweKoppelaar, string>> = Object.freeze({ antigravity: VLAG_ANTIGRAVITY_V2, zcode: VLAG_ZCODE });
+/** Agenten (en catalogusregels met dezelfde id) die alleen zichtbaar zijn als hun vlag aan staat. */
+export const ACHTER_VLAG: Readonly<Record<string, string>> = Object.freeze({ zcode: VLAG_ZCODE });
+/** Is dit id zichtbaar? `aan` leest de vlag (in de browser de vlaggencache, op de server de vlaggentabel). Onbekend id = altijd zichtbaar. */
+export const zichtbaarMetVlag = (id: string, aan: (sleutel: string) => boolean): boolean => {
+  const v = Object.prototype.hasOwnProperty.call(ACHTER_VLAG, id) ? ACHTER_VLAG[id] : '';
+  return !v || aan(v);
+};
 /** Sleutel van de server in elke clientconfiguratie (zelfde naam als SERVER_NAAM in src/agenten/verbind-recepten.ts). */
 export const SERVER_SLEUTEL = 'mijn-ruimte';
 export const koppelaarUrl = (k: NieuweKoppelaar): string => `${MCP_BASIS}/${k}`;

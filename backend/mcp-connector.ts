@@ -522,8 +522,14 @@ export async function authenticate(authorization: string | undefined): Promise<W
   return { userId: row.user_id, tokenId: row.id, clientName: row.client_name, ruimte: ruimteOf(row.ruimte), limietSleutel: row.id, agent: (row.agent ?? null) as AgentSlug | null };
 }
 
-/** Agenttoken tvh_… (app.mcp_console_tokens, alleen hash): niet ingetrokken, niet verlopen; noteert het gebruik. */
-export async function agentToken(token: string): Promise<{ id: string; user_id: string; name: string; role: string; ruimte: string } | null> {
+/**
+ * Agenttoken tvh_… (app.mcp_console_tokens, alleen hash): niet ingetrokken, niet verlopen; noteert het gebruik.
+ * KOPPELAARS-001 (03.12.2026): `agent` = aan welke agent de sleutel gebonden moet zijn. Standaard (null) alleen ONGEBONDEN
+ * sleutels: een sleutel voor ZCode (kolom agent = 'zcode', migratie 0354) werkt dus niet op /mcp, niet in de deur en niet in
+ * de console. Met agent = 'zcode' alleen sleutels die precies aan ZCode gebonden zijn. to_jsonb(t) leest de kolom zonder fout
+ * zolang 0354 nog niet gedraaid is (dan is elke sleutel ongebonden en vindt agent = 'zcode' niets).
+ */
+export async function agentToken(token: string, agent: 'zcode' | null = null): Promise<{ id: string; user_id: string; name: string; role: string; ruimte: string } | null> {
   if (!/^tvh_[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const { rows } = await getPool('systeem').query(
     `UPDATE app.mcp_console_tokens t SET calls = calls + 1, last_seen_at = now()
@@ -531,8 +537,21 @@ export async function agentToken(token: string): Promise<{ id: string; user_id: 
       WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND t.expires_at > now() AND r.tbl = 'users' AND r.id = t.user_id
         AND r.data->>'status' = 'approved' AND COALESCE((r.data->>'retiredAt')::numeric, 0) = 0
         AND NOT EXISTS (SELECT 1 FROM app.user_ai_settings s WHERE s.user_id = t.user_id AND s.blocked_at IS NOT NULL)
-      RETURNING t.id::text AS id, t.user_id, t.name, COALESCE(r.data->>'role', '') AS role, t.ruimte`, [sha256(token)]);
+        AND COALESCE(to_jsonb(t)->>'agent', '') = $2
+      RETURNING t.id::text AS id, t.user_id, t.name, COALESCE(r.data->>'role', '') AS role, t.ruimte`, [sha256(token), agent ?? '']);
   return rows[0] ?? null;
+}
+
+/**
+ * KOPPELAARS-001: handmatige sleutel tvh_ die aan precies deze agent gebonden is (alleen 'zcode'). Altijd de privéruimte,
+ * ongeacht wat de rij zegt: een gebonden sleutel krijgt nooit de technische ruimte.
+ */
+export async function authenticateGebondenSleutel(authorization: string | undefined, agent: 'zcode'): Promise<Wie & { limietSleutel: string; agentTokenId: string } | null> {
+  const m = /^Bearer\s+(tvh_[A-Za-z0-9_-]{20,64})$/i.exec(String(authorization || '').trim());
+  if (!m) return null;
+  const tok = await agentToken(m[1], agent);
+  if (!tok || !(await st.userMayUseConnector(tok.user_id))) return null;
+  return { userId: tok.user_id, clientName: tok.name, grantId: `token:${tok.id}`, agentTokenId: tok.id, ruimte: 'prive', agent, limietSleutel: `tvh:${tok.id}` };
 }
 
 /**
