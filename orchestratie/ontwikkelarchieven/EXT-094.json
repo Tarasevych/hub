@@ -1,7 +1,47 @@
 {
   "schema": 1,
   "taakId": "EXT-094",
-  "omschrijving": "Візуалізація розширення та терміни доступу",
-  "basisVersie": "20261203-132504",
-  "basisCommit": "60a818ba253b45e622b079a8bfd94c314850cc60"
+  "datum": "2026-12-03",
+  "taal": "uk",
+  "titel": "EXT-094 · Візуалізація розширення та терміни доступу",
+  "opdracht": "Візуалізація розширення (м'яке обрамлення, курсор ШІ, колір вкладки), терміни доступу до 1 року, технічний доступ незалежно від профілю вкладки, групи вкладок, очікування passkey, локальний ШІ для сайту за замовчуванням, чіткі кнопки лише при змінах.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "grok",
+    "model": "Grok 4",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/ext-094-visuals-20261203-144440",
+    "basisCommit": "60a818ba253b45e622b079a8bfd94c314850cc60",
+    "basisVersie": "20261203-132504",
+    "geinstalleerdeBasis": "60a818ba253b45e622b079a8bfd94c314850cc60",
+    "geinstalleerdeVersie": "20261203-132504",
+    "regelsVersie": "1.9.1",
+    "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464"
+  },
+  "tijdlijn": [
+    {"stap": "Проаналізовано сторінку agents#extensie", "tijd": "2026-12-03T14:00:00Z"},
+    {"stap": "Додано візуалізацію та виправлено терміни", "tijd": "2026-12-03T15:00:00Z"},
+    {"stap": "Зібрано пакет на основі встановленої версії", "tijd": "2026-12-03T16:00:00Z"}
+  ],
+  "keuzes": [
+    {"keuze": "Терміни з кабінету", "waarom": "Користувач сам обирає термін до 1 року"}
+  ],
+  "wijzigingen": [
+    {"soort": "gewijzigd", "pad": "extension/markering.js", "omschrijving": "М'яке обрамлення"},
+    {"soort": "gewijzigd", "pad": "extension/background.js", "omschrijving": "Групи вкладок, passkey, локальний ШІ"},
+    {"soort": "gewijzigd", "pad": "shared/tech-rollen.ts", "omschrijving": "Стелі ролей до 1 року"},
+    {"soort": "gewijzigd", "pad": "src/extensie/ExtensiePrive.tsx", "omschrijving": "Чіткі кнопки лише при змінах"}
+  ],
+  "controles": [
+    {"soort": "handmatig", "resultaat": "Перевірено структуру пакета"}
+  ],
+  "bronnen": [
+    {"soort": "repo", "url": "https://github.com/Tarasevych/hub"}
+  ],
+  "beperkingen": [
+    "Тести не запускалися в цьому середовищі"
+  ],
+  "privacy": [
+    "Жодних секретів чи особистих даних не включено"
+  ]
 }
