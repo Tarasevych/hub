@@ -72,9 +72,9 @@ export const antigravityConfig = (slug: AgentSlug) => JSON.stringify({ mcpServer
 export const ANTIGRAVITY_PLUGIN_URL = 'https://github.com/Tarasevych/mijn-ruimte-antigravity';
 export const antigravityPluginOpdracht = () => `agy plugin install ${ANTIGRAVITY_PLUGIN_URL}`;
 // ZCode (Z.ai, 03.12.2026): ~/.zcode/cli/config.json of <project>/.zcode/config.json → mcp.servers → { type: 'http', url, headers }.
-// Bron: https://zcode.z.ai/en/docs/mcp. De sleutel staat er alleen in als de mens hem zelf net maakte (knop 'sleutel').
+// Bron: https://zcode.z.ai/en/docs/mcp-services. De sleutel staat er alleen in als de mens hem zelf net maakte (knop 'sleutel').
 export const ZCODE_SLEUTEL_PLEK = 'tvh_ВСТАВТЕ_КЛЮЧ';
-export const ZCODE_DOCS_URL = 'https://zcode.z.ai/en/docs/mcp';
+export const ZCODE_DOCS_URL = 'https://zcode.z.ai/en/docs/mcp-services';
 /** Wat ZCode in «Add plugin marketplace» als bron aanneemt (GitHub owner/repo). */
 export const ZCODE_MARKT = 'Tarasevych/mijn-ruimte-antigravity';
 export const zcodeConfig = (slug: AgentSlug, sleutel: string = ZCODE_SLEUTEL_PLEK) =>

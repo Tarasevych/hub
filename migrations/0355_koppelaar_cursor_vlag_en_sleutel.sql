@@ -14,8 +14,7 @@ VALUES
    false, false)
 ON CONFLICT (sleutel) DO NOTHING;
 
-ALTER TABLE app.mcp_console_tokens ADD COLUMN IF NOT EXISTS agent text;
-
+-- Колонку agent створює міграція 0354 (тут її не дублюємо). · De kolom agent maakt migratie 0354 (hier niet nog eens).
 DO $cursor_sleutel$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'mcp_console_tokens_agent_check') THEN
     ALTER TABLE app.mcp_console_tokens DROP CONSTRAINT mcp_console_tokens_agent_check;

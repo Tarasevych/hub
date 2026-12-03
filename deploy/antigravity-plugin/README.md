@@ -37,7 +37,7 @@ agy plugin install /шлях/до/mijn-ruimte-antigravity
 Без плагіна: допишіть сервер у `~/.zcode/cli/config.json` → `mcp.servers` (або в `.zcode/config.json` проєкту;
 тоді ZCode під'єднає його лише після кнопки «Trust»).
 З'єднувач `/zcode` працює, лише коли власник увімкнув прапорець `koppelaar-zcode-v1`.
-Джерело: https://zcode.z.ai/en/docs/plugin, https://zcode.z.ai/en/docs/mcp.
+Джерело: https://zcode.z.ai/en/docs/plugin, https://zcode.z.ai/en/docs/mcp-services.
 
 ## Безпека
 - Antigravity: вхід лише через OAuth; токен прив'язаний до адреси `/antigravity` і відкликається на сайті.

@@ -85,8 +85,8 @@ export const BORD_AGENTEN: readonly BordAgent[] = Object.freeze([
   {
     id: 'antigravity', naam: 'Antigravity',
     kan: 'Працює з вашим простором через власну MCP-адресу /antigravity та двосторонній плагін Google Antigravity.',
-    toegang: TOEGANG, methoden: ['mcp', 'token'], vendorUrl: 'https://idx.google.com',
-    mcpUk: 'Antigravity → плагін Mijn Ruimte або ~/.gemini/settings.json (mcpServers) → вставте адресу /antigravity.',
+    toegang: TOEGANG, methoden: ['mcp', 'token'], vendorUrl: 'https://antigravity.google',
+    mcpUk: 'Antigravity → плагін Mijn Ruimte (agy plugin install) або ~/.gemini/config/mcp_config.json (mcpServers → serverUrl) → вставте адресу /antigravity.',
     tokenUk: 'Токен консолі передається як Bearer або змінна MIJN_RUIMTE_TOKEN для мосту mijn-ruimte.',
   },
   {

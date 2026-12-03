@@ -29,7 +29,7 @@ const PRESENTATIE: Record<AgentSlug, { uk: string; nl: string; plekken: Plek[] }
   gemini: { uk: 'Gemini CLI від Google: помічник у терміналі з доступом до вашого простору.', nl: 'Gemini CLI van Google: assistent in de terminal met toegang tot uw ruimte.', plekken: ['terminal'] },
   copilot: { uk: 'GitHub Copilot у VS Code: допомагає з кодом і бачить ваш простір.', nl: 'GitHub Copilot in VS Code: helpt met code en ziet uw ruimte.', plekken: ['ide'] },
   cursor: { uk: 'Редактор коду з ШІ: додається одним натисканням.', nl: 'Code-editor met AI: met één klik toegevoegd.', plekken: ['ide'] },
-  antigravity: { uk: 'Середовище агентів Google для розробки: плагін або settings.json.', nl: 'Agentomgeving van Google voor ontwikkeling: plug-in of settings.json.', plekken: ['ide', 'terminal'] },
+  antigravity: { uk: 'Середовище агентів Google для розробки: плагін або mcp_config.json.', nl: 'Agentomgeving van Google voor ontwikkeling: plug-in of mcp_config.json.', plekken: ['ide', 'terminal'] },
   autoclaw: { uk: 'Z.ai (GLM) з правничою перевіркою джерел.', nl: 'Z.ai (GLM) met juridische broncontrole.', plekken: ['browser', 'terminal'] },
   windsurf: { uk: 'Редактор Windsurf (Cascade): підключається через mcp_config.json.', nl: 'Windsurf-editor (Cascade): koppelt via mcp_config.json.', plekken: ['ide'] },
   cline: { uk: 'Розширення Cline і Roo Code у VS Code або Cursor: конфігурація streamableHttp.', nl: 'Cline- en Roo Code-extensie in VS Code of Cursor: streamableHttp-configuratie.', plekken: ['ide'] },
