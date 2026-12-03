@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "regelsVersie": "1.9.0",
+  "regelsVersie": "1.9.1",
   "bijgewerkt": "2026-12-03",
   "regelBestanden": [
     "AGENTS.md",
@@ -414,7 +414,8 @@
   },
   "geinstalleerd": {
     "bestand": "orchestratie/geinstalleerd.json",
-    "toelichting": "Факт установки (versie, bronCommit, bron: installer|eigenaar). Пише інсталятор/власник, не агент; з нього виводиться статус installed."
+    "toelichting": "Факт установки (versie, bronCommit, bron: installer|eigenaar). Після кожного успішного встановлення або повернення файл оновлює встановлювач або власник і фіксує його через node scripts/orch.mjs staat-commit; агент цей файл не пише. Перед складанням і публікацією агент обов'язково звіряє основу з живим /api/version (levendeUrl); orch pakket зупиняється при розбіжності (LEVENDE_BASIS_VERSCHILT). З нього виводиться статус installed.",
+    "levendeUrl": "https://hub.tarasevych.com/api/version"
   },
   "verwijzingen": {
     "map": "orchestratie/verwijzingen",

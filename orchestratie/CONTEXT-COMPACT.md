@@ -1,8 +1,8 @@
 <!-- GEGENEREERD door node scripts/orch.mjs context — niet met de hand wijzigen · ЗГЕНЕРОВАНО, не редагувати вручну -->
 # Mijn Ruimte — компактний контекст агента · compacte agentcontext
 
-- regelsVersie: `1.9.0`
-- regelsHash: `8c63381ea223f9fefda14fed938d43bd308b34f6884a6c8c11fb33145abb2503`
+- regelsVersie: `1.9.1`
+- regelsHash: `22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464`
 - kritiekHash: `15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7` (НЕ підтверджено власником · NIET bevestigd door eigenaar)
 - база · basis: `20261105-061659` @ `f3f3fabb2f3b5209b1ee8eba3078e403de831844` (geverifieerd_productie)
 - інтеграційна гілка · integratietak: `integratie`
@@ -92,3 +92,4 @@
   або passkey на сайті (`eigenaar.soort = passkey`, запис у root-журналі); до того — «пропозиція».
 - **TRACE-001 (з 20261103-211555):** обов'язковий `ONTWIKKELARCHIEF.json` і підтверджена точна GitHub Release-asset SHA-256. Журнал зафіксовано, сервер і root відхиляють відсутнє, неправильне чи недоступне. Детальні умови нижче, B-007, deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md §7.
 - **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001):** після перевірки архіву агент сам оприлюднює випуск у `Tarasevych/hub` (`gh release create` із `.tar.gz`, `.sha256` і `-overdracht.zip`), звіряє digest і лише тоді звітує з посиланням. Публікація не є розгортанням. Повні умови нижче.
+- **Жива основа:** перед складанням і публікацією прочитай `/api/version` і звіри з `UITROL-BASIS`. Розбіжність — перенести й скласти знову. `geinstalleerd.json` пише встановлювач/власник. Перелік передконтролю — нижче.
