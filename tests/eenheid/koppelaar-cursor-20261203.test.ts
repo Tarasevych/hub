@@ -103,5 +103,39 @@ export async function main(): Promise<number> {
     && усі.filter((f) => f.endsWith('.mdc')).every((f) => /^---\ndescription: .+\nalwaysApply: (true|false)\n---/.test(lees(f))));
   check('мова плагіна: без чужих літер і без дієприкметників на -учий/-ючий', усі.every((f) => !/[\u0401\u0451\u042A\u044A\u042B\u044B\u042D\u044D]/.test(lees(f)) && !/[а-яіїєґ]+(учий|ючий|ачий|ячий)\b/i.test(lees(f))));
 
+  // ---- справжня база (лише коли задано DATABASE_URL): міграція 0355, прив'язка ключа й прапорець наживо
+  if (process.env.DATABASE_URL) {
+    const { getPool } = await import('../../server/platform/pg');
+    const { issuePriveToken } = await import('../../backend/mcp-console');
+    const { agentToken } = await import('../../backend/mcp-connector');
+    const { wisVlagGeheugen } = await import('../../backend/vlaggen-geheugen');
+    const pool = getPool('systeem');
+    const рядок = (await pool.query(`SELECT aan, standaard FROM app.feature_flags WHERE sleutel = $1`, [VLAG_CURSOR])).rows[0];
+    check('база: прапорець koppelaar-cursor-v1 є і вимкнений', !!рядок && рядок.aan === false && рядок.standaard === false);
+    const id = `cursor-proef-${Date.now()}`;
+    await pool.query(`INSERT INTO app.records (tbl, id, data) VALUES ('users', $1, $2::jsonb)`, [id, JSON.stringify({ status: 'approved', role: 'member', email: `${id}@voorbeeld.invalid`, entitlements: ['api-platform'] })]);
+    try {
+      const t = await issuePriveToken(id, 'Cursor', 'cursor');
+      const сирий = String((t as any)?.token ?? '');
+      check('база: ключ для cursor видано (agent = cursor)', /^tvh_/.test(сирий) && (await pool.query(`SELECT agent FROM app.mcp_console_tokens WHERE user_id = $1`, [id])).rows[0]?.agent === 'cursor');
+      check('база: прив\'язаний ключ не діє як звичайний і не діє для zcode', (await agentToken(сирий)) === null && (await agentToken(сирий, 'zcode')) === null);
+      check('база: прив\'язаний ключ діє лише для cursor', (await agentToken(сирий, 'cursor'))?.user_id === id);
+      let відмова = false; try { await pool.query(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, ruimte, agent) VALUES ($1, 'x', 'tvh_x', $2, 'prive', 'grok')`, [id, `h-${id}`]); } catch { відмова = true; }
+      check('база: обмеження відкидає агента поза переліком (grok)', відмова);
+      const v2 = await import('../../backend/connector-v2');
+      const без = await v2.koppelingVan('cursor', `Bearer ${сирий}`);
+      check('база: прапорець вимкнено → ключ cursor на /cursor дає 401', 'statusCode' in без && без.statusCode === 401);
+      await pool.query(`UPDATE app.feature_flags SET aan = true WHERE sleutel = $1`, [VLAG_CURSOR]); wisVlagGeheugen();
+      const з = await v2.koppelingVan('cursor', `Bearer ${сирий}`);
+      check('база: прапорець увімкнено → ключ cursor на /cursor пускає з безпечними правами', !('statusCode' in з) && (з as any).koppeling?.agent === 'cursor' && (з as any).rechten?.kanten?.join() === 'gebruiker');
+      const чужий = await v2.koppelingVan('zcode', `Bearer ${сирий}`);
+      check('база: той самий ключ на /zcode не діє', 'statusCode' in чужий);
+    } finally {
+      await pool.query(`UPDATE app.feature_flags SET aan = false WHERE sleutel = $1`, [VLAG_CURSOR]); wisVlagGeheugen();
+      await pool.query(`DELETE FROM app.mcp_console_tokens WHERE user_id = $1`, [id]);
+      await pool.query(`DELETE FROM app.records WHERE tbl = 'users' AND id = $1`, [id]);
+    }
+  } else check('база: пропущено (немає DATABASE_URL) — перевіряється окремо', true);
+
   return einde();
 }
