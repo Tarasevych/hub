@@ -162,6 +162,51 @@
       "pad": "deploy/antigravity-plugin/verouderd/plugin.json",
       "uk": "(KOPPELAARS-001, входить у цей накопичувальний архів) Старий маніфест плагіна, перенесений без змін у теку verouderd з позначкою «застаріло» замість видалення. Сервер його не виконує.",
       "nl": "Oud manifest van de plug-in, ongewijzigd verplaatst naar verouderd in plaats van verwijderd. De server voert het niet uit."
+    },
+    {
+      "pad": "deploy/cursor-plugin/.cursor-plugin/marketplace.json",
+      "uk": "Маніфест ринку плагінів Cursor: лише назви двох плагінів, опис і шляхи до їхніх тек. Сервер його не виконує; це копія публічного репозиторію Tarasevych/mijn-ruimte-cursor для встановлення з теки.",
+      "nl": "Manifest van de Cursor-plug-inmarktplaats: alleen namen van twee plug-ins, beschrijving en mappaden. De server voert het niet uit; kopie van de openbare repository."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte/.cursor-plugin/plugin.json",
+      "uk": "Маніфест плагіна mijn-ruimte для Cursor: назва, опис, автор, логотип і шляхи до навичок, правил, підагента, команди й mcp.json. Лише дані, сервер їх не виконує.",
+      "nl": "Manifest van de plug-in mijn-ruimte: naam, beschrijving, auteur, logo en paden. Alleen gegevens, de server voert niets uit."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte/assets/logo.svg",
+      "uk": "Логотип плагіна (SVG без скриптів і зовнішніх посилань); показується лише в Cursor.",
+      "nl": "Logo van de plug-in (SVG zonder scripts of externe links); alleen getoond in Cursor."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte-sleutel/.cursor-plugin/plugin.json",
+      "uk": "Маніфест плагіна mijn-ruimte-sleutel: те саме, що mijn-ruimte, плюс оголошення змінної MIJN_RUIMTE_SLEUTEL, яку власник заповнює в кабінеті Cursor. Значення ключа тут немає.",
+      "nl": "Manifest van mijn-ruimte-sleutel: zoals mijn-ruimte plus declaratie van variabele MIJN_RUIMTE_SLEUTEL die de eigenaar in het Cursor-dashboard invult. Geen sleutelwaarde."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte-sleutel/assets/logo.svg",
+      "uk": "Логотип плагіна (SVG без скриптів і зовнішніх посилань); показується лише в Cursor.",
+      "nl": "Logo van de plug-in (SVG zonder scripts of externe links); alleen getoond in Cursor."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte-sleutel/mcp.json",
+      "uk": "Налаштування MCP для Cursor: адреса https://mcp.tarasevych.com/cursor і заголовок Authorization: Bearer ${MIJN_RUIMTE_SLEUTEL} — лише заповнювач змінної, справжнього ключа немає.",
+      "nl": "MCP-instelling voor Cursor: adres https://mcp.tarasevych.com/cursor en header Authorization: Bearer ${MIJN_RUIMTE_SLEUTEL} — alleen een plaatshouder, geen echte sleutel."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte/mcp.json",
+      "uk": "Налаштування MCP для Cursor: лише адреса https://mcp.tarasevych.com/cursor; вхід — через OAuth сайту.",
+      "nl": "MCP-instelling voor Cursor: alleen het adres https://mcp.tarasevych.com/cursor; aanmelden via OAuth van de site."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte/rules/mijn-ruimte-taal.mdc",
+      "uk": "Правило для Cursor (текст Markdown): писати лише чистою українською або нідерландською. Лише текст для ШІ в Cursor; сервер його не виконує.",
+      "nl": "Regel voor Cursor (Markdown-tekst): alleen zuiver Oekraïens of Nederlands. Alleen tekst voor de AI in Cursor; de server voert niets uit."
+    },
+    {
+      "pad": "deploy/cursor-plugin/plugins/mijn-ruimte/rules/mijn-ruimte-veiligheid.mdc",
+      "uk": "Правило безпеки для Cursor (текст Markdown): без розгортання, без секретів у коді, зміни даних лише після схвалення власника. Лише текст для ШІ в Cursor; сервер його не виконує.",
+      "nl": "Veiligheidsregel voor Cursor (Markdown-tekst): geen uitrol, geen geheimen in code, gegevens wijzigen alleen na goedkeuring van de eigenaar. Alleen tekst; de server voert niets uit."
     }
   ],
   "controles": [

@@ -7,10 +7,14 @@
   "basisVersie": "20261203-091737",
   "staat": "in_progress",
   "gestart": "2026-12-03T09:28:46.000Z",
-  "bijgewerkt": "2026-12-03T09:50:00.000Z",
+  "bijgewerkt": "2026-12-03T10:18:34.396Z",
   "omschrijving": "Плагін Cursor і з'єднувач https://mcp.tarasevych.com/cursor за прапорцем koppelaar-cursor-v1: публічний репозиторій плагінів Tarasevych/mijn-ruimte-cursor (mijn-ruimte з OAuth і mijn-ruimte-sleutel з ключем tvh_), суворі документовані адреси повернення OAuth Cursor, ключ tvh_ прив'язаний до cursor (міграція 0355), рецепт плагіна в Агенти → Конектори → Cursor, рядок «Плагін Cursor» на картці.",
   "kanaal": "zip",
   "overdrachten": [],
   "regelsVersie": "1.9.1",
-  "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464"
+  "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464",
+  "releaseVersie": "20261203-101834",
+  "releaseSha256": "bfd85b261f692aab8170ea61b87f24585bc11908eb78a0eb30ca352968b83d8d",
+  "releaseCommit": "396aa42f30fd75670dafb100e6a6452d6eec4c81",
+  "releaseZip": "mijn-ruimte-20261203-101834-grok-overdracht.zip"
 }
