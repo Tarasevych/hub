@@ -25,6 +25,93 @@ export function basisVoorPakket(wortel, beleid) {
   return { versie: beleid.basis.versie, commit: beleid.basis.bronCommit, bron: `beleid.json (${beleid.basis.verificatie})` };
 }
 
+
+/** Типова адреса живого випуску сайту. Standaard-URL van de draaiende uitgave. */
+export const LEVENDE_VERSIE_STANDAARD_URL = 'https://hub.tarasevych.com/api/version';
+
+/** Розбирає відповідь GET /api/version ({ versie, commit }). */
+export function parseLevendeVersie(ruw) {
+  let data = ruw;
+  if (typeof ruw === 'string') {
+    try { data = JSON.parse(ruw); } catch { return { ok: false, reden: 'json' }; }
+  }
+  if (!data || typeof data !== 'object') return { ok: false, reden: 'vorm' };
+  const versie = String(data.versie || '').trim();
+  const commit = String(data.commit || data.releaseCommit || data.bronCommit || '').trim().toLowerCase();
+  if (!VERSIE.test(versie)) return { ok: false, reden: 'versie', versie, commit };
+  if (!SHA40.test(commit)) return { ok: false, reden: 'commit', versie, commit };
+  return { ok: true, versie, commit };
+}
+
+/**
+ * Звіряє заявлену основу пакета (UITROL-BASIS / geinstalleerd.json) із фактично встановленою на живому сайті.
+ * Розбіжність — помилка: складати не можна, треба перенести зміни на живу основу.
+ */
+export function controleerLevendeBasis(basis, levend) {
+  const z = [];
+  if (!basis || !VERSIE.test(String(basis.versie || '')) || !SHA40.test(String(basis.commit || ''))) {
+    return [fout('LEVENDE_BASIS_ONGELDIG', 'заявлена основа пакета неповна (потрібні versie=РРРРММДД-ГГХХСС і commit=<40 hex>)', 'opgegeven pakketbasis onvolledig (versie=JJJJMMDD-UUMMSS en commit=<40 hex>)')];
+  }
+  if (!levend || !levend.ok) {
+    return [fout('LEVENDE_VERSIE_ONGELDIG',
+      'відповідь живого /api/version недійсна — не можна складати пакет, не знаючи фактично встановленої версії. Перевірте https://hub.tarasevych.com/api/version',
+      'antwoord van de live /api/version is ongeldig — niet bouwen zonder de echt geïnstalleerde versie. Controleer https://hub.tarasevych.com/api/version')];
+  }
+  const bV = String(basis.versie);
+  const bC = String(basis.commit).toLowerCase();
+  if (levend.versie !== bV || levend.commit !== bC) {
+    z.push(fout('LEVENDE_BASIS_VERSCHILT',
+      `Живий сайт (https://hub.tarasevych.com/api/version) має версію ${levend.versie} @ ${levend.commit}, а основа пакета / orchestratie/geinstalleerd.json — ${bV} @ ${bC}. Складати не можна: сервер відхилить пакет кодом BASIS_VEROUDERD або BASIS_COMMIT_VERSCHILT. Перенесіть зміни на фактично встановлену версію й складіть знову. Файл geinstalleerd.json оновлює встановлювач або власник після успішного встановлення (не агент); зафіксувати його можна через node scripts/orch.mjs staat-commit.`,
+      `De live site (https://hub.tarasevych.com/api/version) draait ${levend.versie} @ ${levend.commit}, maar de pakketbasis / orchestratie/geinstalleerd.json is ${bV} @ ${bC}. Niet bouwen: de server weigert het pakket met BASIS_VEROUDERD of BASIS_COMMIT_VERSCHILT. Zet de wijzigingen over op de echt geïnstalleerde versie en bouw opnieuw. geinstalleerd.json wordt na een geslaagde installatie bijgewerkt door de installer of de eigenaar (niet door de agent); vastleggen kan met node scripts/orch.mjs staat-commit.`));
+  }
+  return z;
+}
+
+/** Синхронно читає живий /api/version. Пропуск: ORCH_SLA_LEVENDE_VERSIE_OVER=1 (модульні випробування). */
+export function haalLevendeVersie(url = LEVENDE_VERSIE_STANDAARD_URL, { timeoutMs = 10000 } = {}) {
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return { ok: false, overgeslagen: true };
+  const doel = String(url || LEVENDE_VERSIE_STANDAARD_URL);
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    const url = process.argv[1];
+    const ms = Number(process.argv[2]) || 10000;
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ac.signal, redirect: 'error', headers: { Accept: 'application/json' } });
+      const txt = await res.text();
+      if (!res.ok) { console.error('HTTP_' + res.status); process.exit(2); }
+      process.stdout.write(txt);
+    } catch (e) {
+      const naam = e && e.name ? String(e.name) : '';
+      console.error(naam === 'TimeoutError' || naam === 'AbortError' ? 'TIMEOUT' : String((e && e.message) || e));
+      process.exit(2);
+    } finally { clearTimeout(t); }
+  `, doel, String(timeoutMs)], { encoding: 'utf8', timeout: timeoutMs + 3000 });
+  if (r.status !== 0) {
+    const err = `${r.stderr || r.error?.message || ''}`.trim().slice(0, 200);
+    return { ok: false, overgeslagen: false, reden: err || 'onbereikbaar' };
+  }
+  return parseLevendeVersie(r.stdout || '');
+}
+
+/** Повна перевірка живої основи для складання або публікації. */
+export function toetsLevendeBasisVoorPakket(basis, { url, verplicht = true } = {}) {
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return [];
+  const levend = haalLevendeVersie(url);
+  if (levend.overgeslagen) return [];
+  if (!levend.ok) {
+    if (!verplicht) {
+      return [waarsch('LEVENDE_VERSIE_ONBEREIKBAAR',
+        `живий /api/version не прочитано (${levend.reden || 'невідома причина'}). Перед публікацією повторіть перевірку: node scripts/orch.mjs levende-basis`,
+        `live /api/version niet gelezen (${levend.reden || 'onbekende reden'}). Voor publicatie opnieuw: node scripts/orch.mjs levende-basis`)];
+    }
+    return [fout('LEVENDE_VERSIE_ONBEREIKBAAR',
+      `не вдалося прочитати живий /api/version (${levend.reden || 'невідома причина'}). Складати пакет без звірення з фактично встановленою версією не можна — інакше сервер може відхилити його кодом BASIS_VEROUDERD. Перевірте доступ до https://hub.tarasevych.com/api/version або повторіть node scripts/orch.mjs levende-basis`,
+      `live /api/version kon niet worden gelezen (${levend.reden || 'onbekende reden'}). Niet bouwen zonder toetsing aan de echt geïnstalleerde versie — anders weigert de server met BASIS_VEROUDERD. Controleer https://hub.tarasevych.com/api/version of herhaal node scripts/orch.mjs levende-basis`)];
+  }
+  return controleerLevendeBasis(basis, levend);
+}
+
 const GENERIEKE_AUTEUR = /^(власник|eigenaar|owner|admin|administrator|адміністратор|user|користувач|gebruiker|автор|auteur|author|невідомо|onbekend|unknown)$/i;
 const ALLEEN_FAMILIE = /^(claude|grok|gpt|gemini|cursor|copilot|llama|mistral|ai|llm|onbekend|unknown|невідомо)$/i;
 // TRACE-001: dezelfde takvorm als de site en de rootcontrole; integratie is geen taak-tak.
@@ -169,6 +256,9 @@ export function maakOverdrachtPakket(o) {
   if (!SHA40.test(takBasis)) return { zaken: [fout('TAAK_BASIS', `задача ${o.taakId}: basisCommit не є повним SHA`, `taak ${o.taakId}: basisCommit is geen volledige SHA`)] };
   if (git('merge-base', '--is-ancestor', takBasis, head) === null) return { zaken: [fout('BASIS_NIET_IN_HEAD', `база гілки ${takBasis.slice(0, 12)} (taak.basisCommit) не є предком HEAD — роботу зроблено не від заявленої бази`, `basis van de tak ${takBasis.slice(0, 12)} is geen voorouder van HEAD`)] };
   const basis = basisVoorPakket(o.wortel, o.beleid);
+  const levendeZaken = o.slaLevendeVersieOver ? [] : toetsLevendeBasisVoorPakket(basis, { url: o.beleid?.geinstalleerd?.levendeUrl });
+  if (levendeZaken.some((x) => x.ernst === 'fout')) return { zaken: levendeZaken };
+  z.push(...levendeZaken);
   if (git('cat-file', '-e', `${basis.commit}^{commit}`) === null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} невідомий локально — підсумок «від установки» не пораховано`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} lokaal onbekend — geen samenvatting sinds de installatie`));
   else if (git('merge-base', '--is-ancestor', basis.commit, head) === null && basis.commit !== o.beleid.basis.bronCommit && git('merge-base', '--is-ancestor', o.beleid.basis.bronCommit, head) !== null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} з до-рерайтної історії (канонічна база ${o.beleid.basis.bronCommit.slice(0, 12)} у HEAD)`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} uit herschreven geschiedenis (canonieke basis ${o.beleid.basis.bronCommit.slice(0, 12)} in HEAD)`));
   const basisBekend = !z.length;
@@ -419,6 +509,70 @@ export function controleerTarGzVooraf(tarPad, { maxBytes = MAX_UITGEPAKT_BYTES }
   return uitgepaktTeGroot('tar_gz', tarPad, maxBytes);
 }
 
+
+/** REGELS-RELEASES-001: попередження, якщо для версії немає оприлюдненого випуску в GitHub Releases.
+ *  Waarschuwing als er voor de versie geen gepubliceerde GitHub Release is.
+ *  Перевірка пропускається без `gh`, при збої мережі чи входу, або якщо ORCH_SLA_GITHUB_RELEASE_OVER=1
+ *  (щоб модульні випробування не залежали від мережі).
+ */
+export function controleerGithubReleaseAanwezig(versie, { repo = 'Tarasevych/hub', sha256Hex = '', bronCommit = '' } = {}) {
+  const z = [];
+  if (process.env.ORCH_SLA_GITHUB_RELEASE_OVER === '1') return z;
+  if (!VERSIE.test(String(versie || ''))) return z;
+  const gh = spawnSync('gh', ['release', 'view', String(versie), '-R', repo, '--json', 'tagName,assets,targetCommitish'], {
+    encoding: 'utf8',
+    timeout: 8000,
+  });
+  if (gh.error && (gh.error.code === 'ENOENT' || gh.error.code === 'ETIMEDOUT')) return z;
+  if (gh.status !== 0) {
+    const err = `${gh.stderr || gh.error?.message || ''}`.trim();
+    if (/release not found|HTTP 404|Not Found|could not find/i.test(err)) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_ONTBREEKT',
+        `для версії ${versie} немає оприлюдненого випуску в GitHub Releases (${repo}). Після перевірки архіву виконайте: gh release create ${versie} -R ${repo} --target <повний 40-значний BRON-COMMIT> --title "<TASK-ID> · <назва> · ${versie}" --notes-file <нотатки> із ресурсами .tar.gz, .sha256 і -overdracht.zip. Публікація не є розгортанням.`,
+        `voor versie ${versie} ontbreekt een gepubliceerde GitHub Release (${repo}). Na controle van het archief: gh release create ${versie} -R ${repo} --target <volledige 40-tekens-BRON-COMMIT> --title "<TASK-ID> · <naam> · ${versie}" --notes-file <notities> met .tar.gz, .sha256 en -overdracht.zip. Publicatie is geen installatie.`,
+      ));
+    }
+    return z;
+  }
+  let data;
+  try { data = JSON.parse(gh.stdout || '{}'); } catch { return z; }
+  const assets = Array.isArray(data.assets) ? data.assets : [];
+  const names = assets.map((a) => String(a?.name || ''));
+  const tarNaam = `mijn-ruimte-${versie}.tar.gz`;
+  if (!names.includes(tarNaam)) {
+    z.push(waarsch(
+      'GITHUB_RELEASE_ASSET_ONTBREEKT',
+      `у випуску ${versie} на GitHub немає ресурсу ${tarNaam}. Додайте .tar.gz, .sha256 і -overdracht.zip.`,
+      `in GitHub-uitgave ${versie} ontbreekt het bestand ${tarNaam}. Voeg .tar.gz, .sha256 en -overdracht.zip toe.`,
+    ));
+    return z;
+  }
+  if (sha256Hex && /^[0-9a-f]{64}$/i.test(sha256Hex)) {
+    const asset = assets.find((a) => String(a?.name || '') === tarNaam);
+    const digest = String(asset?.digest || '').toLowerCase();
+    const m = /^sha256:([0-9a-f]{64})$/.exec(digest);
+    if (m && m[1] !== sha256Hex.toLowerCase()) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_SHA_VERSCHILT',
+        `digest ресурсу ${tarNaam} на GitHub (${m[1]}) не збігається з локальним SHA-256 (${sha256Hex.toLowerCase()}). Випуск не готовий, доки ресурс не виправлено.`,
+        `digest van ${tarNaam} op GitHub (${m[1]}) wijkt af van de lokale SHA-256 (${sha256Hex.toLowerCase()}). De uitgave is niet gereed tot het bestand is hersteld.`,
+      ));
+    }
+  }
+  if (bronCommit && SHA40.test(bronCommit)) {
+    const doel = String(data.targetCommitish || '');
+    if (SHA40.test(doel) && doel !== bronCommit) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_TARGET_VERSCHILT',
+        `ціль випуску ${versie} (${doel}) не збігається з BRON-COMMIT (${bronCommit}).`,
+        `doel van uitgave ${versie} (${doel}) wijkt af van BRON-COMMIT (${bronCommit}).`,
+      ));
+    }
+  }
+  return z;
+}
+
 /** Розпаковує пакет передачі й повертає {map, tarPad, overdracht, zaken}. Цілісність: .sha256 має збігатися з архівом. */
 export function leesOverdrachtZip(zipPad, werk, { maxBytes = MAX_UITGEPAKT_BYTES } = {}) {
   const z = []; const map = join(werk, 'overdracht'); mkdirSync(map, { recursive: true });
@@ -471,6 +625,8 @@ export function controleerOverdrachtPakket(zipPad, { beleid, lock, geinstalleerd
     if (lijst.some((p) => /\/(node_modules|dist|\.git)\//.test(p))) z.push(fout('INHOUD_ONVEILIG', 'архів містить node_modules/dist/.git', 'archief bevat node_modules/dist/.git'));
     const sig = readdirSync(g.map).find((n) => n.endsWith('.sig'));
     z.push(waarsch(sig ? 'HANDTEKENING_AANWEZIG' : 'GEEN_HANDTEKENING', sig ? 'є підпис .sig власника — перевіряє root (ssh-keygen -Y verify)' : 'без підпису — установка лише після підтвердження власника (passkey) або вручну', sig ? '.sig aanwezig — root controleert' : 'geen handtekening — installatie alleen na bevestiging van de eigenaar of handmatig'));
+    const lokaleSha = sha256(g.tarPad);
+    z.push(...controleerGithubReleaseAanwezig(g.versie, { sha256Hex: lokaleSha, bronCommit: bc }));
     return { zaken: z, geslaagd: !z.some((x) => x.ernst === 'fout'), versie: g.versie, overdracht: od, basis };
   } finally { rmSync(werk, { recursive: true, force: true }); }
 }

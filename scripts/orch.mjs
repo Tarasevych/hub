@@ -19,7 +19,8 @@
 //   staat-commit [--bericht "…"]    закомітити лише файли стану координації (taken, inleveringen, wachtrij, geinstalleerd)
 //   pakket --taak X --auteur "Імʼя" [--versie V] [--uit map] [--manifest m.json] [--testresultaten t.json] [--sig p.sig] [--samenvatting-uk …] [--samenvatting-nl …] [--niet-gedaan …]
 //                               зібрати mijn-ruimte-<V>.tar.gz (сумісний, через maak-voorstelpakket.sh, з UITROL-BASIS) + mijn-ruimte-<V>-<agent>-overdracht.zip
-//   pakket-controleer --bron <zip>  перевірити пакет передачі без встановлення (цілісність, метадані, база, правила)
+//   pakket-controleer --bron <zip>  перевірити пакет передачі без встановлення (цілісність, метадані, база, правила; попередження, якщо немає GitHub Release)
+//   levende-basis                   звірити orchestratie/geinstalleerd.json із живим /api/version (зупиняє складання при розбіжності)
 //   begin [--agent a] [--taak X] [--onderwerp naam]… [--tekst "…"] [--kort]   BIJDRAGE-001: єдиний старт — правила, навички (і їх завантаження), досьє функції, хто працював і хто паралельно
 //   bijdrage --taak X --agent a --platform p --model m --opdrachtgever "Імʼя" --soort s --wat "…" [--waarom "…"] [--bouwt-voort-op id]… [--onderwerp n]… [--pr N]
 //                               [--soort correctie --corrigeert <id>… --juist-agent a --juist-platform p --juist-model m --juist-model-bron eigenaar] — KLIMOP-018: виправити виконавця попередніх записів
@@ -41,7 +42,7 @@ import {
   vergrendel, verifieerSshsig, versheid, wachtrijKlaar, wachtrijTerugtrekken, wachtrijVolgende, REGELS_NAMESPACE, TAAK_STATEN,
 } from './orch/kern.mjs';
 import { inleveren, registreerInlevering } from './orch/inleveren.mjs';
-import { basisVoorPakket, controleerOverdrachtPakket, maakOverdrachtPakket } from './orch/pakket.mjs';
+import { basisVoorPakket, controleerGithubReleaseAanwezig, controleerLevendeBasis, controleerOverdrachtPakket, haalLevendeVersie, LEVENDE_VERSIE_STANDAARD_URL, maakOverdrachtPakket, toetsLevendeBasisVoorPakket } from './orch/pakket.mjs';
 import { behoudTegen, cliBegin, cliBehoud, cliBijdrage, cliBijdragen, cliOnderwerp, cliSpiegel, cliVerwijzing, cliVerwijzingen, controleerBijdragenEnOnderwerpen } from './orch/begin.mjs';
 
 const args = process.argv.slice(2);
@@ -186,6 +187,16 @@ function doeVersheid() {
     z.push(...behoudTegen(wortel, taak.basisCommit));
     const mijn = P(`orchestratie/bijdragen/${taak.id}`);
     if (!existsSync(mijn) || !readdirSync(mijn).some((f) => f.endsWith('.json'))) z.push({ code: 'BIJDRAGE_ONTBREEKT', ernst: 'fout', uk: `задача ${taak.id} без запису обліку авторства — node scripts/orch.mjs bijdrage --taak ${taak.id} … (хто, яка модель, що й чому)`, nl: `taak ${taak.id} zonder registratie van auteurschap — node scripts/orch.mjs bijdrage` });
+    // REGELS-RELEASES-001: якщо в uitvoer/ уже є випускний архів цієї задачі — попередити, коли на GitHub ще немає випуску.
+    const uitvoer = P('uitvoer');
+    if (existsSync(uitvoer)) {
+      const versies = readdirSync(uitvoer)
+        .map((n) => (TAR_NAAM.exec(n) || OVERDRACHT_ZIP.exec(n) || [])[1])
+        .filter(Boolean)
+        .sort();
+      const versie = versies.at(-1);
+      if (versie) z.push(...controleerGithubReleaseAanwezig(versie));
+    }
   }
   const code = toon(z);
   console.log(code ? `\nORCH versheid (${fase}): NIET vers` : `\nORCH versheid (${fase}): vers · свіжо`);
@@ -323,7 +334,30 @@ function doePakketControleer() {
   return r.geslaagd ? 0 : 1;
 }
 
+
+function doeLevendeBasis() {
+  const beleid = laadBeleid();
+  const basis = basisVoorPakket(wortel, beleid);
+  const url = optie('url', beleid.geinstalleerd?.levendeUrl || LEVENDE_VERSIE_STANDAARD_URL);
+  console.log(`заявлена основа · opgegeven basis: ${basis.versie} @ ${basis.commit} (${basis.bron})`);
+  console.log(`жива адреса · live URL: ${url}`);
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') { console.log('перевірку живої основи пропущено (ORCH_SLA_LEVENDE_VERSIE_OVER=1)'); return 0; }
+  const levend = haalLevendeVersie(url);
+  if (levend.overgeslagen) { console.log('перевірку живої основи пропущено (ORCH_SLA_LEVENDE_VERSIE_OVER=1)'); return 0; }
+  if (!levend.ok) {
+    const z = toetsLevendeBasisVoorPakket(basis, { url });
+    toon(z);
+    console.log('ORCH levende-basis: живий /api/version не прочитано · live /api/version niet gelezen');
+    return 1;
+  }
+  console.log(`живий сайт · live site: ${levend.versie} @ ${levend.commit}`);
+  const z = controleerLevendeBasis(basis, levend);
+  const code = toon(z);
+  console.log(code ? 'ORCH levende-basis: РОЗБІЖНІСТЬ · AFWIJKING — складати й оприлюднювати не можна' : 'ORCH levende-basis: збігається зі живим сайтом · komt overeen met de live site');
+  return code;
+}
+
 const ctxCli = () => ({ wortel, args, beleid: laadBeleid() });
-const tabel = { begin: () => cliBegin({ ...ctxCli(), controleer }), bijdrage: () => cliBijdrage(ctxCli()), bijdragen: () => cliBijdragen(ctxCli()), onderwerp: () => cliOnderwerp(ctxCli()), behoud: () => cliBehoud(ctxCli()), 'vaardigheden-spiegel': () => cliSpiegel(ctxCli()), verwijzing: () => cliVerwijzing(ctxCli()), verwijzingen: () => cliVerwijzingen(ctxCli()), inleveren: doeInleveren, 'staat-commit': staatCommit, pakket: doePakket, 'pakket-controleer': doePakketControleer, wachtrij: doeWachtrij, status: doeStatus, werkruimte: doeWerkruimte, controleer, vergrendel: doeVergrendel, context: doeContext, 'taak-start': taakStart, 'taak-staat': taakStaat, 'taak-herlees': taakHerlees, versheid: doeVersheid, 'onderteken-bericht': ondertekenBericht, bevestig };
+const tabel = { begin: () => cliBegin({ ...ctxCli(), controleer }), bijdrage: () => cliBijdrage(ctxCli()), bijdragen: () => cliBijdragen(ctxCli()), onderwerp: () => cliOnderwerp(ctxCli()), behoud: () => cliBehoud(ctxCli()), 'vaardigheden-spiegel': () => cliSpiegel(ctxCli()), verwijzing: () => cliVerwijzing(ctxCli()), verwijzingen: () => cliVerwijzingen(ctxCli()), inleveren: doeInleveren, 'staat-commit': staatCommit, pakket: doePakket, 'pakket-controleer': doePakketControleer, 'levende-basis': doeLevendeBasis, wachtrij: doeWachtrij, status: doeStatus, werkruimte: doeWerkruimte, controleer, vergrendel: doeVergrendel, context: doeContext, 'taak-start': taakStart, 'taak-staat': taakStaat, 'taak-herlees': taakHerlees, versheid: doeVersheid, 'onderteken-bericht': ondertekenBericht, bevestig };
 if (!tabel[opdracht]) { console.log(`gebruik: node scripts/orch.mjs <${Object.keys(tabel).join('|')}>`); process.exit(2); }
 try { process.exit(tabel[opdracht]()); } catch (e) { console.log(`FOUT: ${e.message}`); process.exit(1); }
