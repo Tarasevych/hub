@@ -5,11 +5,12 @@
 //   prerender   — RISICO: het andere onderdeel alvast volledig voorbereiden (Speculation Rules «prerender»; standaard UIT)
 //   concepten   — RISICO: onverzonden tekst in formulieren versleuteld (AES-GCM, sleutel per account, niet exporteerbaar) in deze
 //                 browser bewaren en na herladen terugzetten met een melding (standaard UIT)
-export type SnelheidVoorkeuren = { voortgang: boolean; overgangen: boolean; vooruitladen: boolean; prerender: boolean; concepten: boolean };
-export const standaardSnelheid = (): SnelheidVoorkeuren => ({ voortgang: true, overgangen: true, vooruitladen: true, prerender: false, concepten: false });
+export type SnelheidVoorkeuren = { voortgang: boolean; overgangen: boolean; vooruitladen: boolean; prerender: boolean; concepten: boolean; sluitBijActief?: boolean };
+export const standaardSnelheid = (): SnelheidVoorkeuren => ({ voortgang: true, overgangen: true, vooruitladen: true, prerender: false, concepten: false, sluitBijActief: true });
 export function normaliseerSnelheid(raw: unknown): SnelheidVoorkeuren {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
   const s = standaardSnelheid();
-  const b = (k: keyof SnelheidVoorkeuren) => (typeof r[k] === 'boolean' ? r[k] as boolean : s[k]);
-  return { voortgang: b('voortgang'), overgangen: b('overgangen'), vooruitladen: b('vooruitladen'), prerender: b('prerender'), concepten: b('concepten') };
+  const b = (k: keyof SnelheidVoorkeuren): boolean => (typeof r[k] === 'boolean' ? r[k] as boolean : Boolean(s[k]));
+  return { voortgang: b('voortgang'), overgangen: b('overgangen'), vooruitladen: b('vooruitladen'), prerender: b('prerender'), concepten: b('concepten'), sluitBijActief: b('sluitBijActief') };
 }
+

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "IDENTITEIT-016/20261201-122645-antigravity",
+  "taakId": "IDENTITEIT-016",
+  "tijd": "2026-12-01T12:26:45.691Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Повний огляд усіх 13 розділів налаштувань облікового запису id.tarasevych.com та розроблення єдиного узгодженого оформлення у трьох тематичних групах із довідковими картками «?» і повним вилученням альтернативних макетів",
+    "nl": "Volledig onderzoek van alle 13 onderdelen van de accountinstellingen op id.tarasevych.com en ontwerp van één samenhangende weergave in drie thematische groepen met hulpkaarten «?» en volledige verwijdering van alternatieve opmaken"
+  },
+  "waarom": {
+    "uk": "Замовлення власника IDENTITY-004 / IDENTITEIT-004 (зареєстровано під вільним канонічним ідентифікатором IDENTITEIT-016): прибрати розрізнений набір 13 карток і залишки колишніх режимів Макет та Студія зі збереженням усіх чинних можливостей і захисту",
+    "nl": "Opdracht van de eigenaar IDENTITY-004 / IDENTITEIT-004 (geregistreerd onder de vrije canonieke identificatie IDENTITEIT-016): de losse verzameling van 13 kaarten en de restanten van de vroegere weergaven Maquette en Studio opruimen met behoud van alle bestaande mogelijkheden en beveiliging"
+  },
+  "tak": "feature/identiteit-016-20261201-120904",
+  "pr": null
+}

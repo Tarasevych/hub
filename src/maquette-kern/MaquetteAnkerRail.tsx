@@ -803,12 +803,17 @@ export function MaquetteAnkerRail({
   };
 
   const kiesOnderdeel = (item: MaquetteAnkerItem) => {
+    const alActief = heeftExactActief(item, actief);
     if (item.onActie) {
       item.onActie();
     } else {
       onKies(item.id);
     }
     setMobielOpen(false);
+    setPopoverOpen(false);
+    if (alActief && isKlassiek && !ingeklapt) {
+      pasIngeklaptToe(true);
+    }
   };
 
   const klikGroep = (item: MaquetteAnkerItem) => {
@@ -1183,7 +1188,9 @@ export function MaquetteAnkerRail({
         </div>
       </div>
 
-      {typeof document !== 'undefined' ? createPortal(vasteLagen, document.body) : vasteLagen}
+      {typeof document !== 'undefined' && document.body
+        ? createPortal(vasteLagen, document.querySelector<HTMLElement>('.canonical-chrome') || document.body)
+        : vasteLagen}
     </>
   );
 }

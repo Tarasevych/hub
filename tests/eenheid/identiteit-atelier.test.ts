@@ -1,8 +1,10 @@
-// IDENTITEIT-003: de eigenaar kan het nieuwe uiterlijk uitzetten zonder bestaande handelingen te verliezen.
-import { readFileSync } from 'node:fs';
+// IDENTITEIT-003 / IDENTITEIT-016: перевірка єдиного оформлення центру облікового запису, повного видалення
+// застарілого режиму «Студія» та збереження ізоляції розділів доступу (methods, security, recovery).
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { evalueer, VLAG_UITLEG, type Vlag } from '../../shared/vlaggen';
+import { IDENTITEIT_GROEPEN, IDENTITEIT_ONDERDELEN } from '../../src/identiteit/identiteit-groepen';
 import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabs';
 import { AccessPlanePanels } from '../../src/toegangslaag-panelen';
 import { checker } from './hulp/nep-google';
@@ -10,11 +12,8 @@ import { checker } from './hulp/nep-google';
 export async function main(): Promise<number> {
   const { check, einde } = checker('identiteit-atelier');
   const pagina = readFileSync('src/identiteit/IdentiteitAccountPagina.tsx', 'utf8');
-  const atelier = readFileSync('src/identiteit/IdentiteitAtelier.tsx', 'utf8');
-  const stijl = readFileSync('src/identiteit/identiteit-atelier.css', 'utf8');
-  const kunst = readFileSync('src/identiteit/atelier-illustraties.css', 'utf8');
+  const stijl = readFileSync('src/identiteit/identiteit-account.css', 'utf8');
   const vlagLezer = readFileSync('src/functievlag-lezen.ts', 'utf8');
-  const gegevens = JSON.parse(readFileSync('src/identiteit/atelier-v49-gegevens.json', 'utf8'));
   const migratie = readFileSync('migrations/0199_identiteit_account_atelier.sql', 'utf8');
   const toegang = readFileSync('src/toegangslaag-panelen.tsx', 'utf8');
   const toegangWeergave = readFileSync('src/ToegangslaagWeergave.tsx', 'utf8');
@@ -25,39 +24,55 @@ export async function main(): Promise<number> {
   const sleutel = 'identiteit-account-atelier';
   const vlag: Vlag = { sleutel, omschrijving: '', aan: false, standaard: false, percentage: 0, gebruikers: [] };
 
-  check('de nieuwe weergave heeft dertien bestaande onderdelen', IDENTITEIT_TABS.length === 13);
-  check('alle onderdelen hebben een eigen inhoudelijk symbool', IDENTITEIT_TABS.every((tab) => atelier.includes(`${tab.id === 'identity' ? 'identities' : tab.id}: `)));
-  check('de oorspronkelijke dertien illustraties zijn overgenomen', gegevens.secties.length === 13 && gegevens.secties.every((s: { art: { uk: string; nl: string } }) => s.art.uk.includes('class="art art-') && s.art.nl.includes('class="art art-')));
-  check('de oorspronkelijke zevenenveertig groepen behouden', Object.values(gegevens.groepen).flat().length === 47);
-  check('de oorspronkelijke honderddrieënzeventig keuzen behouden', (Object.values(gegevens.groepen).flat() as { рядки: unknown[] }[]).reduce((a, g) => a + g.рядки.length, 0) === 173);
-  check('de nieuwe weergave ontvangt de bestaande onderdelen en hun handelingen', pagina.includes('secties={secties}') && atelier.includes("<div className='mr-at-paneel-inhoud ia-at-werkelijk'>{inhoud}</div>"));
-  check('het oude uiterlijk blijft ongewijzigd beschikbaar', pagina.includes("if (atelier && vormgeving === 'studio') return <IdentiteitAtelier ") && pagina.includes("<div className='ia-account mq-schil'>")); // UNIF-ANKER-001 (#146): класична сторінка на спільній оболонці «Макета»
-  // IDENTITEIT-007: de gebruiker kiest zelf de weergave; zonder vlag blijft alles klassiek en zonder kiezer.
-  const vormgeving = readFileSync('src/identiteit/identiteit-vormgeving.ts', 'utf8');
-  const kiezerBron = readFileSync('src/identiteit/VormgevingKiezer.tsx', 'utf8');
-  check('de weergavekiezer staat alleen open met de vlag', pagina.includes('{atelier && <VormgevingKiezer lang={lang} />}') && atelier.includes("<VormgevingKiezer lang={lang} className='mr-at-vormgeving'/>"));
-  check('de weergavekeuze valt zonder opslag terug op de Studio en accepteert alleen bekende waarden', vormgeving.includes("return beschikbaar[0] ?? 'studio';") && vormgeving.includes('(beschikbaar as readonly string[]).includes(v)') && vormgeving.includes("'identiteit-account-maquette'") && kiezerBron.includes('VORMGEVINGEN.map(') && kiezerBron.includes('disabled={!kan}'));
-  check('elke weergave heeft uitleg over de gevolgen in beide talen', /ukUitleg: '[^']{40,}'/.test(vormgeving) && /nlUitleg: '[^']{40,}'/.test(vormgeving) && kiezerBron.includes('title={uitleg}') && kiezerBron.includes("role='radiogroup'"));
-  check('de databasevlag staat aanvankelijk uit', /false, false\)\s*ON CONFLICT/.test(migratie));
-  check('de vlagomschrijving past binnen de werkelijke databasegrens', Number.isInteger(omschrijvingGrens) && omschrijvingGrens > 0 && !!omschrijving && [...omschrijving].length <= omschrijvingGrens);
-  check('een ontbrekende of uitgeschakelde vlag toont het oude uiterlijk', evalueer(sleutel, undefined, 'eigenaar').value === false && evalueer(sleutel, vlag, 'eigenaar').value === false);
-  check('de eigenaar kan de nieuwe vorm alleen voor zichzelf inschakelen', evalueer(sleutel, { ...vlag, aan: true, gebruikers: ['eigenaar'] }, 'eigenaar').value === true && evalueer(sleutel, { ...vlag, aan: true, gebruikers: ['eigenaar'] }, 'ander').value === false);
-  check('de schakelaar heeft uitleg in beide talen', !!VLAG_UITLEG[sleutel] && VLAG_UITLEG[sleutel].wat.every((x) => x.length > 20));
-  check('de ontwikkelmogelijkheden zijn standaard ingeklapt', atelier.includes("<details className='mr-at-toekomst' open={open}") && atelier.includes('const [toekomstOpen, setToekomstOpen] = useState(false)') && !atelier.includes("<details open"));
-  check('de toegangsmethode heeft een herkenbaar eigen teken', gegevens.secties.some((s: { id: string; art: { uk: string } }) => s.id === 'methods' && s.art.uk.includes('methods-art-brand')));
-  check('de pictogrammen behouden hun contrasterende achtergrond', stijl.includes('.mr-at.iconen-kleur .mr-at-glief') && stijl.includes('background:color-mix(in srgb,var(--a) 15%,transparent)'));
-  check('de kleurrijke pictogrammen volgen de werkelijke menuvoorkeur in alle onderdelen', atelier.includes('useZijbalkVoorkeuren') && atelier.includes("zijbalk.icoonStijl === 'kleur'") && atelier.includes('data-jump={s.id}') && atelier.includes("iconen-kleur"));
-  check('alleen het gekozen onderdeel wordt getoond (geen dertien verborgen formulieren tegelijk)', atelier.includes('const inhoud = secties.find(item => ontwerp(item.id) === huidig.id)?.inhoud;'));
-  check('de illustraties gebruiken een eigen schaal en een eigen naamruimte', kunst.includes('.mr-kunst{position:absolute') && !kunst.includes('.ia-at-v49') && (kunst.match(/\.mr-kunst /g) || []).length > 150);
-  check('zolang de vlaggen laden, verschijnt het oude uiterlijk niet even', vlagLezer.includes('export const vlaggenBekend') && pagina.includes('if (!vlaggenBekend())'));
-  check('het mobiele blok staat aan het einde van het stijlbestand', /@media \(max-width:640px\)[\s\S]*$/.test(stijl) && stijl.lastIndexOf('@media (max-width:640px)') > stijl.lastIndexOf('@container'));
-  check('de koppen erven het lettertype in plaats van de algemene Georgia-regel', stijl.includes('.mr-at :is(h1,h2,h3,h4){font-family:inherit}'));
-  check('het zoeken doorzoekt onderdelen, groepen en keuzen in beide talen', atelier.includes('bouwIndex') && atelier.includes('zoekTreffers') && atelier.includes('toonInPaneel'));
-  check('het ingesloten toegangspaneel springt niet naar onderen bij het laden', toegang.includes(".closest?.('.ia-inline')"));
-  check('verminderde beweging wordt gerespecteerd', stijl.includes('prefers-reduced-motion:reduce'));
-  check('de nieuwe accountvorm scheidt de toegangsfuncties van het oude formulier',
-    atelier.includes('<AtelierInhoud.Provider value={true}>') && toegangWeergave.includes('useContext(AtelierInhoud)') && toegangWeergave.includes('alleen={alleen}'));
-  // IDENTITEIT-011: passkeys en toegangscodes voor anderen horen bij «Beveiliging» (ontwikkelkaart); «Aanmelden» verwijst ernaar.
+  check('застарілі файли «Студії» та перемикача оформлення повністю видалені зі сховища',
+    ![
+      'src/identiteit/IdentiteitAtelier.tsx',
+      'src/identiteit/identiteit-atelier.css',
+      'src/identiteit/atelier-illustraties.css',
+      'src/identiteit/atelier-v49-gegevens.json',
+      'src/identiteit/atelier-inhoud.ts',
+      'src/identiteit/VormgevingKiezer.tsx',
+      'src/identiteit/identiteit-vormgeving.ts',
+    ].some((pad) => existsSync(pad)));
+
+  check('єдине оформлення охоплює всі тринадцять чинних розділів у трьох логічних групах',
+    IDENTITEIT_TABS.length === 13 &&
+    IDENTITEIT_GROEPEN.length === 3 &&
+    IDENTITEIT_GROEPEN.flatMap((g) => g.ids).length === 13 &&
+    IDENTITEIT_TABS.every((tab) => Boolean(IDENTITEIT_ONDERDELEN[tab.id]?.icoon)));
+
+  check('сторінка облікового запису не має перемикачів макетів і відмальовує лише обраний розділ',
+    !pagina.includes('VormgevingKiezer') &&
+    !pagina.includes('IdentiteitAtelier') &&
+    !pagina.includes('IdentiteitKlassiekMaquette') &&
+    pagina.includes('actieveSectie.inhoud'));
+
+  check('історична міграція 0199 зберігає коректні обмеження бази даних',
+    /false, false\)\s*ON CONFLICT/.test(migratie) &&
+    Number.isInteger(omschrijvingGrens) && omschrijvingGrens > 0 && !!omschrijving && [...omschrijving].length <= omschrijvingGrens);
+
+  check('механізм оцінки прапорців і двомовний словник прапорців залишаються справними',
+    evalueer(sleutel, undefined, 'eigenaar').value === false &&
+    evalueer(sleutel, vlag, 'eigenaar').value === false &&
+    evalueer(sleutel, { ...vlag, aan: true, gebruikers: ['eigenaar'] }, 'eigenaar').value === true &&
+    evalueer(sleutel, { ...vlag, aan: true, gebruikers: ['eigenaar'] }, 'ander').value === false &&
+    !!VLAG_UITLEG[sleutel] && VLAG_UITLEG[sleutel].wat.every((x) => x.length > 20));
+
+  check('сторінка не чекає прапорців вигляду й одразу показує єдине оформлення без стрибка між режимами',
+    vlagLezer.includes('export const vlaggenBekend') && !pagina.includes('if (!vlaggenBekend())') && !pagina.includes("vormgeving === 'maquette'"));
+
+  check('мобільні медіазапити розташовані наприкінці таблиці стилів і підтримується зменшений рух',
+    stijl.lastIndexOf('@media (max-width: 640px)') > stijl.lastIndexOf('@container') &&
+    stijl.includes('prefers-reduced-motion: reduce'));
+
+  check('пошук знаходить розділи за назвами, описами й ключовими словами обома мовами',
+    pagina.includes('zoekResultaten') && pagina.includes('zoekwoordenUk') && pagina.includes('zoekwoordenNl'));
+
+  check('вбудована панель доступу не перехоплює прокрутку сторінки при відкритті й відокремлює три розділи у режимі identity',
+    toegang.includes(".closest?.('.ia-inline')") &&
+    toegangWeergave.includes("mode==='identity'&&['methods','security','recovery'].includes(tab)") &&
+    toegangWeergave.includes('alleen={alleen}'));
+
   check('aanmelden bevat alleen de aanmeldmethoden; passkeys en toegangscodes staan bij beveiliging',
     toegang.includes("p.alleen==='methods'") && toegang.includes('{toonMethoden&&<section') && toegang.includes('{toonBeveiliging&&<Toegangscodes') && toegang.includes("id='aanmeldmethoden-sleutels'") && toegang.includes('data-passkeys-verwijzing'));
   check('beveiliging toont herstelcodes alleen eenmalig na het instellen van de authenticator',
@@ -66,8 +81,9 @@ export async function main(): Promise<number> {
     toegang.includes("p.alleen==='security'") && toegang.includes('{toonBeveiliging&&<SleutelkluisSectie') && toegang.includes('{toonBeveiliging&&<section'));
   check('herstel toont herstelcodes en tijdelijke wachtwoorden precies één keer',
     toegang.includes("p.alleen==='recovery'") && toegang.includes('{(toonHerstel||(toonBeveiliging&&recovery.length>0))&&<HerstelcodesSectie') && (toegang.match(/<HerstelcodesSectie/g) || []).length === 1 && toegang.includes('{toonHerstel&&p.tempPassword'));
-  check('een tweede aanmeldweergave toont geen beveiligings- of herstelkaarten in het atelier',
+  check('een tweede aanmeldweergave toont geen beveiligings- of herstelkaarten',
     aanmeldWeergave.includes("['google', 'password', 'passkey', 'guest-code'].includes(k.id)") && aanmeldWeergave.includes('!p.alleen&&<Hero') && aanmeldWeergave.includes("['alles', 'inloggen', 'passkey', 'delegatie']"));
+
   const basis = {
     tab: 'methods', lang: 'uk' as const,
     data: {
@@ -93,7 +109,7 @@ export async function main(): Promise<number> {
     verdeeld.security.includes('data-access-section="2fa"') && !verdeeld.security.includes('data-access-section="google"') && !verdeeld.security.includes('data-access-section="recovery"'));
   check('werkelijk gerenderde herstelpagina bevat de codes slechts één keer',
     verdeeld.recovery.includes('data-access-section="recovery"') && !verdeeld.recovery.includes('data-access-section="2fa"') && !verdeeld.recovery.includes('data-access-section="google"'));
-  check('het oorspronkelijke paneel toont alle onderdelen bij uitgeschakelde nieuwe vorm',
+  check('het beheerpaneel zonder alleen toont alle onderdelen voor de beheeromgeving',
     ['google', '2fa', 'recovery'].every(deel => verdeeld.legacy.includes(`data-access-section="${deel}"`)));
   return einde();
 }

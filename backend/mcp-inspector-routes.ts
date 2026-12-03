@@ -51,7 +51,7 @@ type AuthFailure = { errorCode: string };
 type Authorize = (event: Record<string, unknown>, body: unknown) => Promise<AuthSuccess | AuthFailure>;
 type Context = { event: Record<string, unknown>; body: unknown; params: Record<string, string> };
 
-const TOEGESTANE_DIENSTEN = ['mcp', 'hub', 'admin'];
+const TOEGESTANE_DIENSTEN = ['mcp', 'hub', 'admin', 'ai'];
 const lichaam = (body: unknown): Record<string, unknown> =>
   (body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {});
 

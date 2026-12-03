@@ -46,6 +46,7 @@ export const AGENT_VERBODEN: readonly RegExp[] = Object.freeze([
   /^[A-Z]+ \/api\/owner\/identity\/admin\//,            // rollen van anderen
   /^[A-Z]+ \/api\/owner\/identity\/codewoord(\/|$)/,    // codewoord instellen/wijzigen
   /^[A-Z]+ \/api\/owner\/access\//,                     // aanmeldmethoden, passkeys, TOTP, herstelcodes, rollen, beleid
+  /^[A-Z]+ \/api\/owner\/domeinen\/aanmelden\//,      // DOMEIN-001: aanmelden op een eigen domein (sessie-uitgifte)
   /^[A-Z]+ \/api\/owner\/admin\/(users|roles|access|access-requests)(\/|$)/, // SEC-002 aanv-gat-a-01: ook besluiten over toegangsverzoeken
   /^[A-Z]+ \/api\/owner\/agent-namens\//,               // namens-sessies zelf
   /^[A-Z]+ \/api\/owner\/uitrol\/voorbereiders(\/|$)/,  // wie updates mag voorbereiden (grants)
@@ -76,7 +77,7 @@ export const AGENT_VERBODEN: readonly RegExp[] = Object.freeze([
 ]);
 export const agentRouteVerboden = (route: string): boolean => AGENT_VERBODEN.some((r) => r.test(route));
 export const AGENT_NIET_TOEGESTAAN_TEKST = Object.freeze({
-  uk: 'Агент не може виконувати цю дію від імені власника: зміни акаунта, прав, доступу та секретів — лише сам власник із passkey.',
+  uk: 'Агент не може виконувати цю дію від імені власника: зміни облікового запису, прав, доступу та секретів — лише сам власник із passkey.',
   nl: 'Een agent mag dit niet namens de eigenaar doen: wijzigingen aan account, rechten, toegang en geheimen doet alleen de eigenaar zelf met zijn passkey.',
 });
 

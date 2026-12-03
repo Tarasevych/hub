@@ -78,6 +78,7 @@ html body .google-mail-attachment-preview .mail-viewer-cache-panel{width:auto;he
   html body .google-mail-attachment-backdrop{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
   html body .google-mail-attachment-preview[data-workbench-layout] > header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px 8px 12px;min-width:0}
   html body .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+  html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title{min-height:40px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px);box-sizing:border-box}
   html body .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title > strong{flex:0 1 auto;font-size:15px}
   html body .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-edit-badge{flex:0 0 auto}
   html body .google-mail-attachment-preview[data-workbench-layout] > header .mail-viewer-nav{flex:0 0 auto;margin:0}
@@ -148,9 +149,7 @@ html body .mra-veld{min-width:0;max-width:100%}
   html body .mra-result{padding:9px 10px}
 }
 @media (max-width:430px){
-  /* Alleen de iconen (elke knop heeft er een); de naam blijft via title/aria-label bereikbaar. «ШІ» houdt zijn tekst. */
-  html body .mra-bar > button:not(.mra-toggle) > span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  html body .mra-bar > button:not(.mra-toggle){width:44px;padding:0;border-radius:50%;justify-content:center}
+  html body .mra-bar > button{padding:0 11px}
   html body .mra-veld{flex:1 1 100%}
 }
 

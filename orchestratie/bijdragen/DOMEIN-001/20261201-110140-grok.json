@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261201-110140-grok",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-12-01T11:01:40.777Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "xAI Grok",
+    "tool": "Grok",
+    "model": {
+      "id": "Grok Build",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Кнопка «Надати місце» на вході тепер справді просить браузер, на пошті й на інших службах, не лише на id.",
+    "nl": "De knop «Plaats delen» bij het aanmelden vraagt de browser nu echt, op mail en de andere diensten, niet alleen op id."
+  },
+  "waarom": {
+    "uk": "Власник натискав «Надати місце», але діалог не з’являвся ні на ПК, ні на телефоні: сторінка сама забороняла geolocation.",
+    "nl": "De eigenaar klikte «Plaats delen», maar er kwam geen dialoog op pc of telefoon: de pagina verbood geolocation zelf."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261201-104247-grok"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": null,
+  "commits": [
+    "8a10856e82258f2df8783a889a1aa3bcdb44aba6"
+  ]
+}

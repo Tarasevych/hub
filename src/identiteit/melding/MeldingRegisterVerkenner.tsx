@@ -76,8 +76,8 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
   };
 
   return (
-    <section id='melding-register' className='mp-sectie' data-qa-id='melding-register-sectie'>
-      <div className='mp-sectie-kop'>
+    <details id='melding-register' className='mp-sectie mp-uitklap' data-qa-id='melding-register-sectie'>
+      <summary className='mp-uitklap-kop'>
         <div className='mp-sectie-titel'>
           <span className='mp-sectie-icoon'>
             <BookOpen size={19} aria-hidden='true' />
@@ -86,22 +86,26 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
             <h2>{t('Жива база типів сповіщень, кодів дій та схем доказів', 'Levend register van meldingssoorten, actiecodes en bewijsschema’s')}</h2>
             <p>
               {t(
-                'Єдиний класифікований реєстр усієї платформи (правило MELDINGEN-REGISTER-001): кожен код дії сервера й кожне сповіщення сервісу прив’язані до людської назви двома мовами, розділу, простору та схеми доказів.',
-                'Het centrale geclassificeerde register van het platform (regel MELDINGEN-REGISTER-001): elke actiecode en elke melding is gekoppeld aan een tweelingtitel, onderdeel, ruimte en bewijsschema.',
+                'Єдиний класифікований реєстр усієї платформи: кожен код дії сервера й кожне сповіщення прив’язані до людської назви двома мовами, розділу, простору та схеми доказів.',
+                'Het centrale geclassificeerde register van het platform: elke actiecode en elke melding is gekoppeld aan een tweelingtitel, onderdeel, ruimte en bewijsschema.',
               )}
             </p>
           </div>
         </div>
-        <span className='mp-register-waarborg' data-qa-id='melding-register-dekking'>
-          <CheckCircle2 size={15} aria-hidden='true' />
-          <span>
-            {t(
-              `Некласифікованих: ${statistiek.onbekendOverig} · Покриття 100%`,
-              `Ongeclassificeerd: ${statistiek.onbekendOverig} · Dekking 100%`,
-            )}
+        <div className='mp-uitklap-rechts'>
+          <span className='mp-register-waarborg' data-qa-id='melding-register-dekking'>
+            <CheckCircle2 size={15} aria-hidden='true' />
+            <span>
+              {t(
+                `Некласифікованих: ${statistiek.onbekendOverig} · Покриття 100%`,
+                `Ongeclassificeerd: ${statistiek.onbekendOverig} · Dekking 100%`,
+              )}
+            </span>
           </span>
-        </span>
-      </div>
+          <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+        </div>
+      </summary>
+      <div className='mp-uitklap-inhoud'>
 
       <div className='mp-register-tellers'>
         <div className='mp-register-kaartje'>
@@ -299,6 +303,7 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
           </button>
         </div>
       )}
-    </section>
+      </div>
+    </details>
   );
 }

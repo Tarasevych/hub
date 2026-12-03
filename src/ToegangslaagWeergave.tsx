@@ -1,4 +1,4 @@
-import {useContext,useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {api} from './platform/client';
 import {leesVergeten,swrPost} from './lees-cache';
 import {ecosystemTabContext} from './tab-context';
@@ -9,7 +9,6 @@ import {AccessPlanePanels} from './toegangslaag-panelen';
 import {lazy,Suspense} from 'react';
 import {magHerstelcodesHervatten} from './herstel/hervat-plek'; /* IDENTITEIT-015 (C2) */
 import {useAanmeldVnext} from './aanmeld-vnext/aanmeld-vlag'; /* UI-015: de vlag kiest alleen de PRESENTATIE van het methods-tabblad */
-import {AtelierInhoud} from './identiteit/atelier-inhoud';
 const AanmeldVnextPanelen=lazy(()=>import('./aanmeld-vnext/AanmeldVnextPanelen'));
 const TelegramSectie=lazy(()=>import('./telegram-aanmelden/TelegramSectie')); /* TELEGRAM-AANMELDEN v1: alleen met vlag telegram-aanmelden-v1 */
 const ApparaatSectie=lazy(()=>import('./apparaat-bevestiging/InstellingenSectie')); /* APPARAAT-001: alleen met vlag apparaat-bevestiging-v1 */
@@ -75,8 +74,7 @@ const pending=():Snapshot=>{
 const sessionBody=()=>({service:new URLSearchParams(location.search).get('service')||'identity',tabContext:ecosystemTabContext(),sourceOrigin:location.origin});
 // IDENTITEIT-014: onKies — перехід до іншого розділу облікового запису з огляду й сценаріїв відновлення (onNavigate центру налаштувань).
 export default function AccessPlaneView({tab,lang,mode='identity',onKies}:{tab:string;lang:Lang;mode?:'identity'|'admin';onKies?:(sectie:string)=>void}){
-  const inAtelier=useContext(AtelierInhoud)&&mode==='identity';
-  const alleen=inAtelier&&['methods','security','recovery'].includes(tab)?tab as 'methods'|'security'|'recovery':undefined;
+  const alleen=mode==='identity'&&['methods','security','recovery'].includes(tab)?tab as 'methods'|'security'|'recovery':undefined;
   const telegramAan=useTelegramVlag();
   const apparaatAan=useApparaatVlag(); /* APPARAAT-001 */
   const aanmeldVnext=useAanmeldVnext(); /* alleen 'methods'; «Безпека» en «Відновлення» blijven op het bestaande formulier */
@@ -206,6 +204,6 @@ export default function AccessPlaneView({tab,lang,mode='identity',onKies}:{tab:s
   const recoverySaved=async()=>{await write('/api/owner/access/recovery/bekeken');setRecovery([]);};
   const panelen=<AccessPlanePanels alleen={alleen} tab={tab} lang={lang} data={data} busy={busy} notice={notice} password={password} setPassword={setPassword} otpauth={otpauth} secret={secret} code={code} setCode={setCode} recovery={recovery} tempPassword={tempPassword} context={context} load={load} write={write} nieuweHerstelcodes={nieuweHerstelcodes} totpUitschakelen={totpUitschakelen} recoverySaved={recoverySaved} totpVervangen={totpVervangen} totpVervangenStoppen={totpVervangenStoppen} telegramSectie={telegramAan&&tab==='methods'&&mode==='identity'} onKies={onKies}/>;
   const telegram=tab==='methods'&&mode==='identity'&&(telegramAan||apparaatAan)?<Suspense fallback={null}>{telegramAan&&<TelegramSectie lang={lang}/>}{apparaatAan&&<ApparaatSectie lang={lang}/>}</Suspense>:null;
-  if(tab==='methods'&&aanmeldVnext&&mode==='identity')return <>{<Suspense fallback={panelen}><AanmeldVnextPanelen alleen={alleen} tab={tab} lang={lang} data={data} busy={busy} notice={notice} password={password} setPassword={setPassword} otpauth={otpauth} secret={secret} code={code} setCode={setCode} recovery={recovery} tempPassword={tempPassword} context={context} load={load} write={write} nieuweHerstelcodes={nieuweHerstelcodes} totpUitschakelen={totpUitschakelen} recoverySaved={recoverySaved}/></Suspense>}{telegram}</>;
-  return telegram?<>{panelen}{telegram}</>:panelen;
+  if(tab==='methods'&&aanmeldVnext&&mode==='identity')return <div className='ia-methoden-stapel'><Suspense fallback={panelen}><AanmeldVnextPanelen alleen={alleen} tab={tab} lang={lang} data={data} busy={busy} notice={notice} password={password} setPassword={setPassword} otpauth={otpauth} secret={secret} code={code} setCode={setCode} recovery={recovery} tempPassword={tempPassword} context={context} load={load} write={write} nieuweHerstelcodes={nieuweHerstelcodes} totpUitschakelen={totpUitschakelen} recoverySaved={recoverySaved} telegramSectie={telegramAan&&tab==='methods'&&mode==='identity'} onKies={onKies}/></Suspense>{telegram}</div>;
+  return telegram?<div className='ia-methoden-stapel'>{panelen}{telegram}</div>:panelen;
 }

@@ -18,6 +18,7 @@ import MerkEigenBeheer from './MerkEigenBeheer';
 // 21.10.2026: instelling van de lokale beeldgenerator (BYOS) voor het AI-recht «Створювати зображення».
 import LokaleGenerator from './LokaleGenerator';
 import MerkBronBeheer from './MerkBronBeheer';
+import GithubBeheerPaneel from './GithubBeheerPaneel';
 import './integraties.css';
 import './integraties-maquette.css';
 import TabsRij from '../ontwerp/TabsRij';
@@ -427,7 +428,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
       ) : null}
 
       {weergave === 'wizard' ? (
-        <div id='il-paneel-wizard' role='tabpanel' aria-labelledby='il-tab-wizard'><Wizard lang={lang} context={context} onGewijzigd={() => void leesStatus()} />{/* 21.10.2026: officiële logo's van de beheerder i.p.v. nagetekende */}<MerkEigenBeheer lang={lang} context={context} /><LokaleGenerator lang={lang} context={context} /><MerkBronBeheer lang={lang} context={context} /></div>
+        <div id='il-paneel-wizard' role='tabpanel' aria-labelledby='il-tab-wizard'><Wizard lang={lang} context={context} onGewijzigd={() => void leesStatus()} />{/* 21.10.2026: officiële logo's van de beheerder i.p.v. nagetekende */}<MerkEigenBeheer lang={lang} context={context} /><LokaleGenerator lang={lang} context={context} /><MerkBronBeheer lang={lang} context={context} /><GithubBeheerPaneel lang={lang} context={context} /></div>
       ) : null}
 
       {open ? (() => {

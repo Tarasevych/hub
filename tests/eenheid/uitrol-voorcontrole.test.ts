@@ -146,6 +146,22 @@ export async function main(): Promise<number> {
     // testbestanden van de site knippen hun neppe sleutels daarom op in de BRON — zie bv. tests/eenheid/zoek-isolatie.)
     const pemInTests = await pakketVoorcontrole(maak({ extra: { 'tests/eenheid/fixture.ts': `const pem = \`-----BEGIN PRIVATE` + ` KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\n-----END PRIVATE` + ` KEY-----\`;` } }), opties);
     check('een echt PEM-blok onder tests/ blokkeert nog steeds (scan niet verzwakt)', niv(pemInTests, 'geheimen') === 'fout');
+    // SITE-001 P51: UITROL-BASIS wordt al in pakketVoorcontrole gecontroleerd (zodat een pakket met oudere basis vóór passkey wordt geweigerd).
+    const basisOk = await pakketVoorcontrole(
+      maak({ extra: { 'UITROL-BASIS': `versie=20261102-000000\ncommit=${'c'.repeat(40)}\n` } }),
+      { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
+    );
+    check('UITROL-BASIS gelijk aan actieveVersie en actieveCommit → basis ok', basisOk.resultaat.ok && niv(basisOk, 'basis') === 'ok');
+    const basisVerouderd = await pakketVoorcontrole(
+      maak({ extra: { 'UITROL-BASIS': `versie=20261101-120000\ncommit=${'c'.repeat(40)}\n` } }),
+      { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
+    );
+    check('UITROL-BASIS ouder dan actieveVersie → blokkerende fout BASIS_VEROUDERD vóór passkey', !basisVerouderd.resultaat.ok && niv(basisVerouderd, 'basis') === 'fout' && /BASIS_VEROUDERD/.test(basisVerouderd.resultaat.controles.find((c) => c.id === 'basis')?.uk || ''));
+    const basisCommitFout = await pakketVoorcontrole(
+      maak({ extra: { 'UITROL-BASIS': `versie=20261102-000000\ncommit=${'d'.repeat(40)}\n` } }),
+      { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
+    );
+    check('UITROL-BASIS met andere commit dan actieveCommit → blokkerende fout BASIS_COMMIT_VERSCHILT', !basisCommitFout.resultaat.ok && niv(basisCommitFout, 'basis') === 'fout' && /BASIS_COMMIT_VERSCHILT/.test(basisCommitFout.resultaat.controles.find((c) => c.id === 'basis')?.uk || ''));
     check('tijdelijke map is opgeruimd', !execFileSync('sh', ['-c', `ls -d ${tmpdir()}/uitrol-voorcontrole-* 2>/dev/null | wc -l`]).toString().trim().replace(/^0$/, '') );
   } finally { rmSync(basis, { recursive: true, force: true }); }
   return einde();

@@ -37,18 +37,114 @@
     "src/navigatie-snel.ts",
     "src/platform/client.ts",
     "src/CanoniekOmlijsting.tsx",
+    "src/tab-context.ts",
+    "src/toestemming/toestemming.ts",
+    "src/toestemming/ToestemmingBand.tsx",
+    "src/tech/TechPoort.tsx",
+    "src/tech/tech-opslag.ts",
+    "src/tech/ruimtes/RuimteWissel.tsx",
+    "src/tech/ruimtes/ruimtes-opslag.ts",
+    "src/tech/ruimtes/ruimte-signaal.ts",
+    "backend/tech-ruimtes.ts",
+    "backend/tech-ruimtes-kern.ts",
     "src/zichtbaar-voorladen.ts",
     "src/achtergrond/LevendeAchtergrond.tsx",
     "src/uitrol/upload-herstel-db.ts",
     "src/uitrol/Upload.tsx",
     "src/platform/uitrol-achtergrond-beheer.ts",
     "src/GoogleMailWerkruimte.tsx",
+    "src/MailFunctioneelWeergave.tsx",
+    "src/mail-aanbieder-toestand.ts",
+    "src/mail-bijlage-cache.ts",
+    "src/mail/mail-wisselaar-model.ts",
+    "src/VerenigdDienstApp.tsx",
+    "src/App.tsx",
     "src/mail/MailWerkruimteExtra.ts",
     "src/google-mail-werkruimte.css",
     "src/mail-mobiel.css",
     "src/mail/mail-lezer-compact-kop.css",
     "src/mobiel-ux.css",
-    "src/canoniek-omlijsting.css"
+    "src/canoniek-omlijsting.css",
+    "backend/google-suite-inrichting.ts",
+    "backend/google-suite-mail-browser.ts",
+    "backend/mail-opstel.ts",
+    "backend/ai-mail-assistent.ts",
+    "backend/mail-afzenders.ts",
+    "src/mail-opstel-api.ts",
+    "src/mail/uitgaande-post-achtergrond.ts",
+    "src/MailGesprekInhoud.tsx",
+    "src/MailNieuwBerichtDialoog.tsx",
+    "src/CanoniekMeldingencentrum.tsx",
+    "src/mail/mail-werkruimte-maquette.css",
+    "src/mail/mail-lijst-klassiek.css",
+    "src/tech/ruimtes/RuimteDok.tsx",
+    "src/tech/ruimtes/ruimtes.css",
+    "src/tech/tech-maquette.css",
+    "src/AanmeldAndereOpties.tsx",
+    "src/aanmeld-herontwerp.css",
+    "src/aanmelden/AanmeldKeuzePaneel.tsx",
+    "src/aanmelden/aanmeld-keuze-paneel.css",
+    "src/aanmelden/AanmeldZonderGoogle.tsx",
+    "src/accountmenu-v3/AccountMenuV3.tsx",
+    "src/CanoniekAccountMenu.tsx",
+    "src/tech/ruimtes/StartVenster.tsx",
+    "src/bijlage-v2/bijlage-v2.css",
+    "src/bijlage-weergave/weergave.css",
+    "src/mail-mobiel-passend.css",
+    "src/mail/posta-vensters.css",
+    "backend/uitrol-github-ontvangen.ts",
+    "backend/uitrol-goedkeuring.ts",
+    "shared/uitrol-hervatten.ts",
+    "src/platform/UitrolAchtergrondBand.tsx",
+    "src/uitrol/upload.css",
+    "src/uitrol/GithubInstellingen.tsx",
+    "src/uitrol/geschiedenis-tijdlijn.ts",
+    "src/uitrol/Geschiedenis.tsx",
+    "src/BeheerUitrolWeergave.tsx",
+    "src/MailUitstelBediening.tsx",
+    "src/mail-uitstel-bediening.css",
+    "src/MailLezerWerkbalk.tsx",
+    "src/MailPlanningMenu.tsx",
+    "shared/meldingen-ecosysteem/model.ts",
+    "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+    "src/meldingen/ecosysteem/MeldingVeegKaart.tsx",
+    "src/meldingen/ecosysteem/meldingen-ecosysteem.css",
+    "src/identiteit/melding/MeldingEcosysteemPagina.tsx",
+    "shared/menu-snelheid.ts",
+    "src/MenuInstellingenVenster.tsx",
+    "src/ZijbalkInstellingen.tsx",
+    "src/MailZijbalkNavigatie.tsx",
+    "src/maquette-kern/MaquetteAnkerRail.tsx",
+    "src/mail/mail-navigatie-model.ts",
+    "shared/menu-model.ts",
+    "public/canonical-service.js",
+    "shared/melding-link.ts",
+    "src/dienst-tab-labels.ts",
+    "src/menu-voorkeuren.tsx",
+    "src/canoniek-meldingencentrum.css",
+    "src/meldingen/aftelling.ts",
+    "src/plaatsing/plaatsing.css",
+    "src/mail-geavanceerd-zoeken.css",
+    "backend/uitrol-telegram.ts",
+    "backend/uitrol-telegram-uitleg.ts",
+    "backend/uitrol-runs.ts",
+    "src/uitrol/TelegramArchief.tsx",
+    "src/uitrol/PakketActies.tsx",
+    "shared/meldingen-puls/kern.ts",
+    "src/identiteit/IdentiteitAccountPagina.tsx",
+    "src/identiteit/identiteit-groepen.ts",
+    "src/identiteit/identiteit-account.css",
+    "src/InstellingencentrumWeergave.tsx",
+    "src/ToegangslaagWeergave.tsx",
+    "shared/uiterlijk.ts",
+    "src/gedeelde-voorkeuren.ts",
+    "src/instellingencentrum.css",
+    "src/accountmenu-v3/AccountMenuV3Instellingen.tsx",
+    "src/accountmenu-v3/accountmenu-v3-voorkeuren.ts",
+    "src/aanmeld-vnext/AanmeldVnextPanelen.tsx",
+    "src/identiteit/melding/MeldingRegisterVerkenner.tsx",
+    "src/identiteit/melding/melding-pagina.css",
+    "src/identiteit/ProfielRuimteKaart.tsx"
   ],
   "werk": [
     {
@@ -57,7 +153,7 @@
       "agent": "gemini",
       "model": "Gemini 3.1 Pro (Google Antigravity)",
       "datum": "2026-11-20",
-      "uk": "Впроваджено базу профілів екранів (shared/scherm-profielen.ts), адаптивний планувальник мережі й пріоритету кліку (src/platform/adaptief-laden.ts), чесну верхню смугу реальних запитів, вимкнення важких фонів/прогріву на повільному інтернеті, TTL-кеш списку листів, усунення білої смуги й наїзду кнопок у пошті, правки аудиту UX та IndexedDB-відновлення обраного архіву після вивантаження вкладки браузером."
+      "uk": "Впроваджено базу профілів екранів (shared/scherm-profielen.ts), адаптивний планувальник мережі й пріоритету кліку (src/platform/adaptief-laden.ts), чесну верхню смуга реальних запитів, вимкнення важких фонів/прогріву на повільному інтернеті, TTL-кеш списку листів, усунення білої смуги й наїзду кнопок у пошті, правки аудиту UX та IndexedDB-відновлення обраного архіву після вивантаження вкладки браузером."
     },
     {
       "taakId": "UPD-013",
@@ -74,6 +170,46 @@
       "model": "Claude Opus 4.6",
       "datum": "2026-11-23",
       "uk": "Зведено всі клієнтські обгортки прапорців у src/ до миттєвого реактивного оновлення й очищення сховища сеансу mr-vlag:* за подією mr:vlaggen-vernieuwd, узгоджено 15-секундне серверне збереження в пам’яті для всіх 5 серверних точок читання прапорців та інтегровано спільний переглядач вкладень (№208) і службу клієнтських взаємин (№211)."
+    },
+    {
+      "taakId": "SITE-001",
+      "tak": "feature/site-001-20261125-232500",
+      "agent": "antigravity",
+      "model": "Claude Opus 5.5 (High) (Antigravity Google)",
+      "datum": "2026-11-26",
+      "uk": "Виконано до зупинки через вичерпання ліміту 18 із 25 пунктів готовності сайту (пункти 1–11 та 13–19, фіксації c2f5186f..204f9ec8): юридичні сторінки /privacy і /terms із мовним очищенням, перевірка відсутності таємниць gitleaks, HTTPS/HSTS на 11 піддоменах, двомовна смуга згоди на реп’яшки, уніфіковані заголовки й метаописи, прев’ю 1200×630 і значки favicon, sitemap.xml і robots.txt, змістовні alt-тексти й стиснення PNG на 32 %, виправлення контрасту кольорів (0 порушень axe-core), мобільна адаптивність 320–768 px і орбіта пошти (174 → 0 вад), справжній код 404 і окрема сторінка 404 без входу, виправлення битих посилань, стійкість 50 форм (400 зламаних запитів) і захист 56 публічних маршрутів від спаму та знеособлена аналітика відвідувань за згодою."
+    },
+    {
+      "taakId": "SITE-001",
+      "tak": "feature/site-001-20261125-232500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Carbon High (Google Antigravity)",
+      "datum": "2026-11-27",
+      "uk": "Продовжено й завершено роботу з місця зупинки до випуску 20261127-103137 (фіксації 96c298d0..5404c83b): завершено заміну «акаунт» на «обліковий запис» у 285 файлах зі сторожем 8/8; виконано пункт 12 швидкості (/toegang 666 → 220 кБ, −67 %, відкладено TechLaag і MeldingenPortaal без сеансу, LCP на id/ 572 → 308 мс, блокування ЦП на телефоні −72 %) та пункти 20–25 (один головний заклик до дії на 6 екранах, інтерактивні елементи 4 → 0 вад, відновлення server/rook.ts під tech-ruimtes-v2, живий цикл backup-maken.sh + pg_restore на PostgreSQL 18.7 і archief-herstellen.sh під postgresql-18, заголовки безпеки COOP/CORP/X-Permitted-Cross-Domain-Policies 9/9, 432/432 перевірки реєстрації/входу/відновлення зі скиданням wisVlagGeheugen) та узгоджено гілку з живою основою HERSTEL-001 (20261126-181653 @ c7561d0a)."
+    },
+    {
+      "taakId": "SITE-001",
+      "tak": "feature/site-001-20261125-232500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Argon High (Google Antigravity)",
+      "datum": "2026-11-28",
+      "uk": "Усунено дев’ятнадцять живих проблем за зауваженнями власника поверх встановлених основ 20261127-103137 @ 5404c83b, 20261127-145130 @ 4a67264fb55b, 20261127-172549 @ c375e5292024, 20261127-202535 @ fdcd024473d2, 20261127-224821 @ 60bd23ba65be, 20261128-094858 @ 3680f3424581, 20261128-120634 @ e1277b93e3da, 20261128-160821 @ ead2a6b5df08, 20261128-165848 @ 85634133e494, 20261128-172942 @ 6d19669d4864, 20261128-180529 @ 2f608d5b1948, 20261128-183811 @ 3a9eb50622ed, 20261128-191201 @ 65c6db7eb2ce та 20261128-195205 @ 654562c40e11 (фіксації 16d28123..HEAD, «повернув утрачене»): 1) згода на реп’яшки зберігається один раз для всіх піддоменів *.tarasevych.com через спільний реп’яшок mr_toestemming_v1 (Domain=.tarasevych.com) і синхронізується з localStorage без повторних запитів (site-001-toestemming 32/32); 2) виправлено перемикач між звичайним і технічним простором у бічному меню (.zr) на смартфоні й комп’ютері (прибрано setPointerCapture на <main> у CanoniekOmlijsting.tsx, вимкнено самовільне повернення технічного профілю в TechPoort.tsx при зміні URL та забезпечено збереження tabContext і обраного простору відображення між усіма піддоменами); 3) усунено повторні перезавантаження пошти, вкладень і сторінок при поверненні до вкладки та переходах між піддоменами; 4) усунено збій надсилання відповідей і нових листів («Відповідь зараз не вдалося надіслати. Текст залишився у редакторі.») завдяки фільтрації чернеток DRAFT у гілці, вибору останнього вхідного листа lastIncoming, base64 MIME-кодуванню, міждоменній службі src/mail/uitgaande-post-achtergrond.ts (mr_uitgaande_post_v1, keepalive: true) та спливному боксу сповіщення з кнопкою «Повторити надсилання» на всіх піддоменах; 5) перероблено довгу нижню панель розділів пошти на компактну кнопку-капсулку (.mq-onderbalk-trekker) у верхньому рядку (.mail-top-command-bar) між кнопкою меню та адаптивним полем пошуку; 6) об’єднано всі три вікна переглядачів вкладень у єдиний переглядач «Компактна панель v2» (BijlageWerkbalk.tsx) з усіма можливостями трьох переглядачів; 7) упорядковано кольори та жирність прочитаних і непрочитаних листів у списку пошти (білий і 650 лише для непрочитаних .unread, сірий і помірна напівжирність теми 500 для прочитаних .read); 8) усунено обрізання значків відправника (.afz-groep / .afz-badge) та хибне маркування офіційних сервісів як підозрілих (AFZENDER_REGELS_VERSIE = 4); 9) нормалізовано багатоколонкові таблиці й табличних підписи в HTML-листах на телефоні без розриву слів по одній літері (normaliseerMailTabellen, herstelKnellendeTabelKolommen); 10) упорядковано мобільний та комп’ютерний вигляд вікна «Підтвердіть доступ» із фото профілю, паспортом облікового запису, хронологією та компактними чипами; 11) усунено білі прямокутні кути .google-mail-list та .mail-row-block-stream у заокруглених кутах картки списку листів (.mail-list-viewport) і подвійне розшарування лівої смужки непрочитаного листа; 12) перетворено квадратне сповіщення «Технічний простір зараз недоступний.» у RuimteDok.tsx (.rw-dok-melding) на компактну капсулу-пігулку (border-radius: 999px) за розміром капсули завантаження сторінки з автоматичним згасанням за 4 с, записом в історію загальної панелі сповіщень (emitCanonicalNotice + retain: true) і шаром під бічним меню (z-index: 230); 13) перенесено кнопку-капсулку підменю розділів («☰ Огляд ▾», MaquetteAnkerRail) з низу сторінки в самий верхній рядок між кнопкою меню та пошуком; 14) вирівняно кнопки оновлення й налаштувань пошти (.mail-top-refresh, .mail-top-settings) у ідеальні рівносторонні кола (40×40 / 44×44 px, border-radius: 50%), додано безперервне обертання кнопки «Оновити» (@keyframes mail-ververs-draai) та живу верхню капсулу стану перевірки нових листів (.mail-ververs-kapsel); 15) виправлено адаптацію висоти й прокручування сторінки входу (height: 100%; max-height: 100dvh; overflow-y: auto на main.canonical-chrome:has(.mr-sign-in) та нижній запас під смугу згоди .mr-toestemming) і додано автоматичне плавне опускання сторінки до розгорнутого списку при натисканні кнопки «Інші способи входу» у AanmeldAndereOpties.tsx; 16) у меню облікових записів (AccountMenuV3.tsx, CanoniekAccountMenu.tsx) натискання на кружечок «+», «Увійти в обліковий запис» або «Увійти в інший обліковий запис» розгортає вбудовану картку AanmeldKeuzePaneel.tsx з усіма доступними на сайті способами входу замість примусового перенаправлення лише на Google; 17) комплексно осучаснено вікна «Вхід у технічний простір» (StartVenster.tsx, ruimtes.css) та «Підтвердіть доступ» (bevestig-toegang.tsx, bevestig-toegang.css) із піктограмами, візуально відображеними предметами причин і наслідків та двоколонковою сіткою альтернативних способів; 18) у шапці переглядача вкладень на мобільних пристроях (bijlage-v2.css, weergave.css, mail-mobiel-passend.css, posta-vensters.css) у режимі кнопки меню (.sidebar-drawer-mode) забезпечено захищений лівий відступ під кнопку меню ☰ та її лічильник сповіщень і дворядкову мобільну розкладку header.bv2-kop, щоб назва файла починалася праворуч від кнопки меню (x = 64 px > 54 px) і ніколи не попадала під неї; 19) у maquette-oppervlakken.css прибрано зайву другу капсулу, друге тло, другу рамку, тінь і відступи з контейнера .canonical-topbar .canonical-account-anchor навколо кнопки пошуку .zk-trigger-mobiel та поля пошуку .zk-trigger (site-001-snelheid 41/41)."
+    },
+    {
+      "taakId": "SITE-001",
+      "tak": "feature/site-001-20261125-232500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Argon Low (Google Antigravity)",
+      "datum": "2026-11-29",
+      "uk": "Виконано кроки P39..P50 поверх живих встановлених основ 20261129-090802..20261129-161506: пропорційне масштабування боксів за кути та вільні бокові сторони з контекстним меню (P39), єдиний компактний рядок шапки переглядача документів і нижня капсула сторінок (P41), брендові логотипи способів підтвердження, згортання попереджень під «ⓘ» та компактна 3-колонкова реорганізація вікна «Підтвердіть доступ» із кружечками 24×24 px (P42, P49), рухома овальна капсула фонового оновлення 264 px із підтвердженням скасування (P43), пряме малювання підпису на сторінці документа (P44), розумний розділ GitHub Releases та безперервний живий конвеєр 8 етапів без сірої паузи (P45, P46), інтерактивний центр керування та публікацій @Tarasevych_MijnRuimte_UitrolBot (P47), тонкі капсульні фільтри сповіщень 25 px із палітрою 15 видів і брендовими кнопками (P48), а також гарантоване розміщення вікна сповіщень поверх бічних меню якорів у спільному контексті .canonical-chrome, плавне перетягування на 60 кадр/с напряму через CSS-змінні DOM без стрибків, перетягувана середня стінка двох колонок (25%..75%) та миттєві спливні підказки кожної кнопки (P50, site-001-snelheid 63/63)."
+    },
+    {
+      "taakId": "IDENTITEIT-016",
+      "tak": "feature/identiteit-016-20261201-120904",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-12-01",
+      "uk": "Виконано замовлення власника IDENTITY-004 та повну візуальну симуляцію 43 станів у Google Chrome поверх живої основи 20261201-184603 @ 3ff864c4d1f1: вилучено 23 застарілі файли альтернативних макетів із безпечним очищенням ruimVerouderdeVormgevingOp(), переорганізовано всі 13 розділів id.tarasevych.com у 3 тематичні групи («Ваш простір», «Профіль і дані», «Вхід і захист») із 16 неповторними значками й монтуванням лише одного активного розділу, ізольовано каскад стилів форм у instellingencentrum.css без жодного !important та втілено всі 3 затверджені власником рішення (2 режими спадного меню облікового запису «orbita» та «kaart», єдине подання «Способів входу» без перемикача вигляду й дублювання Telegram, розкривні блоки <details> для 6 інженерних секцій у «Сповіщеннях» з описами всіх 12 каналів; 43/43 станів у Chrome з 0 відхилень)."
     }
   ],
   "mogelijkheden": [
@@ -136,6 +272,186 @@
       "uk": "Спільний переглядач вкладень для всіх служб сайту (№208) та служба керування взаєминами з клієнтами (№211) у межах простору користувача",
       "sinds": "CONSOL-001",
       "staat": "actief"
+    },
+    {
+      "id": "gast-en-uitgelogde-start-licht",
+      "uk": "Полегшений запуск без сеансу: динамічне завантаження App поза гостьовою /toegang (666 → 220 кБ, −67 %), відкладення TechLaag і MeldingenPortaal до підтвердження сеансу та усунення марних 401-запитів",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "site-25-gereedheid-en-bewakers",
+      "uk": "Повний набір 25 пунктів готовності сайту та 16 автоматичних тестів-сторожів (юридичні сторінки, смуга згоди й знеособлена аналітика, прев’ю та значки, 404 без входу, захист 56 маршрутів і 50 форм, один головний заклик до дії, заголовки безпеки COOP/CORP та миттєве скидання wisVlagGeheugen при стиранні запису)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-en-bijlagen-behoud-tussen-subdomeinen",
+      "uk": "Збереження стану пошти, міток, відкритого листа і вкладень між піддоменами та при поверненні до вкладки без повторних перезавантажень (синхронний кеш пошти й міток у sessionStorage/localStorage, 5-хвилинне вікно свіжості списку та міток, збереження attachmentsByMessage у MailListViewSnapshot, миттєве відкриття листів і вкладень із CacheStorage без скидання у стан завантаження та відсутність смуги #tsv-voortgang для фонових маршрутів ACHTERGROND_PAD)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-uitgaand-achtergrond-en-melding-box",
+      "uk": "Надійне надсилання відповідей і нових листів (фільтрація чернеток DRAFT у гілці, вибір останнього вхідного листа lastIncoming, base64 MIME-кодування з рядками <= 76 символів та RFC 2047 Subject, резервному вибору активної скриньки), безперервне фонове відправлення між піддоменами (mr_uitgaande_post_v1 на Domain=.tarasevych.com, fetch keepalive: true, автоматичне досилання на іншому піддомені) та миттєвий спливний бокс сповіщення (.canonical-notification-toast) із кнопкою «Повторити надсилання» на всіх піддоменах",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-kapsuul-en-adaptief-zoekveld",
+      "uk": "Компактна кнопка-капсулка розділів пошти (.mq-onderbalk-trekker) безпосередньо у верхньому рядку (.mail-top-command-bar) між кнопкою головного меню («☰») та полем пошуку замість довгої панелі під шапкою, та адаптивне поле пошуку (MailZoekVeld.tsx): чіткий відступ між словом «Пошук» і кнопкою налаштувань за достатньої залишкової ширини (>= 168 px) і звуження до компактного знака пошуку («🔍», data-zoek-compact=\"icoon\") із розгортанням при натисканні за вузької залишкової ширини",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "bijlage-een-compacte-viewer-v2",
+      "uk": "Єдиний об’єднаний переглядач вкладень «Компактна панель v2» (BijlageWerkbalk.tsx) без перемикача трьох режимів у меню «•••», який поєднує всі можливості Компактної панелі v2 (шапка <= 56 px, масштабування 25–400%, ШІ і переклад, PdfWerkbalk), Спільного переглядача (перевірка перших байтів і відправника, картка рахунку, Оплату в Календар, Що змінилося, Пошук у вкладеннях, Підписати або позначити, Темні сторінки документа, нижня стрічка мініатюр, гортання свайпом, запам’ятовування сторінки) та Класичного переглядача (30+ галузевих підписів редагування, нотатки з вкладення)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-gelezen-ongelezen-kleur-en-dikte",
+      "uk": "Чітке колірне та шрифтове розрізнення прочитаних і непрочитаних листів у списку пошти: білий / яскравий основний колір (var(--mq-tekst, var(--text))) та жирність 650 лише для непрочитаних листів (.unread), а для прочитаних листів (.read) — сірий колір (var(--mail-row-secondary)) як для відправника (400) і уривка вмісту (400), так і для теми листа з помірною, охайною напівжирністю теми (font-weight: 500)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-afzender-badge-volledig-en-officiele-domeinen",
+      "uk": "Повне відображення значків відправників (.afz-groep / .afz-badge) без горизонтального чи вертикального обрізання у всіх режимах рядка списку пошти й шапці листа (overflow: visible, box-sizing: border-box на .afz-adres, align-items: center) та точна класифікація офіційних поштових і регіональних доменів (rozetka.ua, postnl.be, chatgpt.com, monobank.com.ua, privat24.ua, office.com, google.be/.nl/.com.ua тощо) і родових службових імен (Support, Info, Підтримка) з автоматичною переоцінкою старих хибних автоматичних підозр (AFZENDER_REGELS_VERSIE = 4)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-html-tabellen-zonder-letterbreuk",
+      "uk": "Коректне відображення багатоколонкових таблиць і табличних підписів у HTML-листах на мобільному екрані без розриву слів по одній літері (normaliseerMailTabellen у src/MailBerichtTekst.tsx, herstelKnellendeTabelKolommen у src/mail-tekst-passend.ts: overflow-wrap: break-word і word-break: normal замість anywhere на body і td/th, переведення table-layout: fixed в auto, скидання конфліктних фіксованих ширин у px/pt/in/cm та захищений min-width 88–92 px для кожного змістовного стовпця зі збереженням вузьких стовпців-піктограм <= 64 px)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "bevestig-toegang-mobiel-accountpaspoort-en-kroniek",
+      "uk": "Компактне дизайнерське вікно «Підтвердіть доступ» на смартфоні й комп’ютері (src/platform/bevestig-toegang.tsx, src/platform/bevestig-toegang.css, backend/toegangslaag.ts): кругле фото профілю 36×36 px (підтримка власних завантажених зображень data:image/... через veiligeFoto + accountBeeld та клієнтський резерв lokaalAccountFallback), паспорт облікового запису («Ви ввійшли як · Підтверджує дію», повне ім’я та нерозірвана електронна адреса), єдина тонована картка дії з пігулкою «Журнал і сповіщення» та поясненням хронології й сповіщень, компактні однорядкові розкривні блоки без 60-піксельних порожніх коробок та охайні чипи альтернативних способів",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-lijst-hoeken-zonder-witte-driehoeken",
+      "uk": "Цілісні заокруглені кути картки списку листів (.mail-list-viewport / .google-mail-list / .mail-row-block-stream) без білих прямокутних трикутників у верхніх кутах і без подвійного розшарування лівої смужки непрочитаного листа",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "ruimte-dok-melding-kapsel-en-historie",
+      "uk": "Компактна капсула-пігулка сповіщення стану простору (RuimteDok.tsx / .rw-dok-melding, border-radius: 999px) розміром як капсула завантаження сторінки (#tsv-laad-kapsel), з автоматичним згасанням за 4 с, збереженням в історії загальної панелі сповіщень (emitCanonicalNotice з retain: true) і розташуванням під бічним меню (z-index: 230)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "anker-kapsel-bovenbalk-tussen-menu-en-zoek",
+      "uk": "Розміщення кнопки-капсулки підменю розділів сторінки (MaquetteAnkerRail / .mq-anker-onderbalk) на початку сторінки (BeheerConsoleWeergave.tsx, DomoticaWeergave.tsx, ApiPlatformWeergave.tsx), а на мобільних екранах (<= 700px) — безпосередньо у верхньому рядку навігації (position: fixed; top: 10px; left: 58px; z-index: 215) між кнопкою головного меню (☰) та кнопкою пошуку (🔍) за тим самим гармонійним принципом, що й у пошті",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-ververs-kapsel-en-ronde-knoppen",
+      "uk": "Ідеально круглі рівносторонні кнопки оновлення та налаштувань пошти (.mail-top-refresh, .mail-top-settings — 40×40 / 44×44 px, aspect-ratio: 1/1, border-radius: 50%), безперервне обертання кнопки «Оновити» (@keyframes mail-ververs-draai) до завершення перевірки та жива верхня капсула стану перевірки нових листів (.mail-ververs-kapsel) без приховування списку пошти з покроковими станами («Відправлено запит…» → «Відбувається перевірка нових листів…» → «Отримання відповіді…» → зелена капсула з галочкою або червона капсула збою) і захистом від повторних натискань («Зачекайте, обробляється попередній запит…»)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "aanmeld-andere-opties-scroll-en-hoogte",
+      "uk": "Адаптація висоти й прокручування сторінки входу (height: 100%; max-height: 100dvh; overflow-y: auto на main.canonical-chrome:has(.mr-sign-in) та нижній запас під смугу згоди .mr-toestemming) і автоматичне плавне опускання сторінки до розгорнутого списку при натисканні кнопки «Інші способи входу» (AanmeldAndereOpties.tsx / aanmeld-herontwerp.css)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "accountmenu-aanmeldkeuze-alle-methoden",
+      "uk": "Вибір усіх доступних на сайті способів входу (Google, Telegram, активні способи без Google з AanmeldZonderGoogle та розкривний список «Інші способи входу» AanmeldAndereOpties + прапорець збереження на пристрої) при натисканні на кружечок «+», «Увійти в обліковий запис» або «Увійти в інший обліковий запис» у меню облікових записів (AccountMenuV3.tsx, CanoniekAccountMenu.tsx, AanmeldKeuzePaneel.tsx) як до входу, так і за входом, замість примусового перенаправлення лише на Google",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "tech-ruimte-start-compact-en-sjablonen",
+      "uk": "Сучасне дизайнерське оформлення вікон «Вхід у технічний простір» (StartVenster.tsx, ruimtes.css) та «Підтвердіть доступ» (bevestig-toegang.tsx, bevestig-toegang.css) без старомодних рамок і шрифту із засічками: триколонкова сітка плиток тривалості 3×2 з піктограмами годинника (.rs-tijden / .rs-chip / .rs-chip-icoon), інформаційна плашка завершення сеансу з медальйоном (.rs-keuze-icoon), компактні бокси без обмеження за часом із медальйонами предметів (.rs-kaart-icoon), візуальні картки-предмети причин у сітці 2+1 із медальйонами піктограм і підписами предмета (REDEN_SJABLONEN / .rs-sjabloon-icoon / .rs-sjabloon-onderwerp), а у вікні «Підтвердіть доступ» — візуальні предмети-бокси «Наслідок» і «Хронологія й сповіщення» з піктограмами у медальйонах (.bevestig-toegang-onderwerp) та гармонійна двоколонкова сітка кнопок альтернативних способів із медальйонами піктограм (.bevestig-toegang-alt-icoon)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "bijlage-kop-mobiel-menu-inzet",
+      "uk": "Захищений лівий відступ для назви файла у шапці переглядача вкладень на мобільних пристроях (bijlage-v2.css, weergave.css, mail-mobiel-passend.css, posta-vensters.css): у режимі кнопки меню (.sidebar-drawer-mode) назва файла починається праворуч від кнопки меню ☰ та її лічильника сповіщень (padding-left: calc(var(--canonical-command-inline-start, 58px) - 6px) при відступі шапки 12 px, x = 64 px > 54 px), а кнопки керування в header.bv2-kop розміщуються в окремому нижньому рядку, щоб текст назви ніколи не падав під кнопку меню",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "werkblad-rand-en-proportioneel-schalen",
+      "uk": "Цілісні поля робочого столу й круглої кнопки налаштувань (.wb3-instellen-icoon) без обрізання навпіл (margin-inline: 0 у werkblad-maquette.css, scrollbar-gutter: auto на мобільному .canonical-workspace у mobiel-ux.css) та режим пропорційного зменшення й збільшення боксів .wbc-item на робочому столі WerkbladV3 (data-wb3=\"proportioneel\", stapProportioneel, schuifLagereBurenOmlaag, дії контекстного меню kleiner / groter / standaard-maat, minAfm.w від 140 px у werkblad-register.ts) із пропорційним масштабуванням внутрішнього вмісту inhoudSchaalVoor (zoom / --wb3-inhoud-schaal) без обрізання",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "uitrol-github-laatste-voortgang-en-hervat-archief",
+      "uk": "Точне визначення останньої версії на GitHub за найбільшим номером YYYYMMDD-HHMMSS зі списку /releases?per_page=30 та /releases/latest (vindNieuwsteGithubRelease, haalLaatsteGithubReleaseInfo у backend/uitrol-github-ontvangen.ts та --latest у site-001-uitgave.yml), попередній показ визначеної останньої версії до натискання «Завантажити» (POST /api/owner/uitrol/github/laatste, .ut-gh-laatste-preview у Upload.tsx і GithubInstellingen.tsx), спільний крок 3 («Завантаження») покрокового майстра для пристрою та GitHub зі шкалою поступу % і МБ / МБ, живим таймером [data-ut-upload-timer], швидкістю МБ/с, кнопкою «Скасувати завантаження» (POST /api/owner/uitrol/github/annuleren) і кнопкою «Продовжити з місця зупинки» (HTTP Range: bytes=${bestaandeBytes}- по збереженому .deel-файлу з sha256BestandDeel), а також збереження останнього завантаженого на сервер архіву (laatstGeladenHervatbaarVoorstel у shared/uitrol-hervatten.ts, включно з VOORCONTROLE_MISLUKT / BASIS_VEROUDERD) і дві окремі кнопки з відступом .ut-hervat-keuze-rij («Спробувати знову з завантаженим архівом <versie> (без завантаження)» і «Обрати новий пакет»)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "mail-uitstel-kalender-en-gebeurtenis-isolatie",
+      "uk": "Стійке вікно відкладення листів та вбудований інтерактивний календар місяця без самовільного закриття (src/MailUitstelBediening.tsx, src/mail-uitstel-bediening.css, src/MailLezerWerkbalk.tsx, src/MailPlanningMenu.tsx): повне прибирання таймера закриття за відведенням вказівника onPointerLeave -> scheduleHoverClose (140 мс), повна ізоляція спливання подій React-порталу createPortal (stopBubble на onClick, onMouseDown, onMouseUp, onPointerDown, onPointerUp, onTouchStart, onTouchEnd, onContextMenu, onKeyDown), вбудований інтерактивний календар місяця (.mail-snooze-cal-grid із перемиканням місяців ‹ / › та вибором дня в один дотик), швидкі чипи часу (07:00, 09:00, 13:00, 18:00, 20:00), синхронізовані поля дати й часу з охоронцем nativePickerGuardUntilRef, розширена ширина 312 px та z-index: 760 вище панелі додаткових дій ⋮ і шапки читача",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "meldingen-chat-lezen-verouderde-knoppen-type-tabs-en-laadkapsel",
+      "uk": "Розумна взаємодія з панеллю перегляду сповіщень (shared/meldingen-ecosysteem/model.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/MeldingVeegKaart.tsx, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/CanoniekMeldingencentrum.tsx): 1) прочитання сповіщень за принципом чату (✓✓ через gelezenInSessieIds без автоматичного зникнення карток із відкритої вкладки «Увага» чи «Нові») та кнопка розумного очищення «Очистити прочитані (N)» (data-qa-id=\"puls-ruim-gelezen-op\") із поверненням; 2) визначення актуальності функціональних кнопок bepaalActieBeschikbaarheid із приховуванням неактуальних кнопок під згорнутою капсулою (actueleEigenActies) та сірим станом (.is-actie-verouderd) із поясненням причини (.mel-verouderd-reden) при розгортанні картки; 3) наочна смуга вкладок за типами сповіщень (.puls-type-tabs) із лічильниками та перемикач сортування (sorteerVolgorde); 4) змах наліво «В архів» (links: 'archief') та змах направо «Непрочитане» (rechts: 'ongelezen') зі збереженням фокуса handmatigOngelezenIds до повторного відкриття панелі; 5) фонове попереднє підвантаження MeldingenPortaal для миттєвого відкриття без затримки та верхня капсула завантаження .puls-laad-kapsel",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "afzender-tip-vast-op-aanraking",
+      "uk": "Розділення взаємодії зі спливним віконечком інформації про відправника (.afz-tip у AfzenderBadge.tsx) для миші та сенсора: автоматичне прибирання при відведенні курсора миші (pointerType === mouse) та закріплення вікна на сенсорному екрані (vastDoorAanraking = true) без зникнення при відведенні пальця — для зручного натискання внутрішніх кнопок із закриттям повторним натисканням на піктограму, свайпом вікна, кнопкою × або торканням поза ним",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "menu-sluit-bij-actief-en-alle-postbussen",
+      "uk": "Опція автоматичного згортання меню сайту при натисканні на вже активний розділ (sluitBijActief: true у SnelheidVoorkeuren, перемикач data-meld-schakel=\"sluit-bij-actief\", sluitBijActiefKlik та tsv:canonical-sidebar-collapse у CanoniekOmlijsting.tsx, MailZijbalkNavigatie.tsx і MaquetteAnkerRail.tsx) та найперша кнопка «Усі поштові скриньки» (id: \"mailboxes\", order: 5, вище над «Вхідні») для перегляду об’єднаного хронологічного списку листів з усіх підключених поштових скриньок із пошуком за всіма скриньками, позначкою скриньки accountLabel та індивідуальним виконанням дій над листом за його власним sourceAccountId",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "toast-een-regel-kapsel-en-pauze-bij-uitklappen",
+      "uk": "Оформлення всіх спливних сповіщень (.canonical-notification-toast.mr-toast.mr-toast-kapsel) як компактної однорядкової капсули (border-radius: 999px, min-height: 36px, data-kapsel-vorm=\"een-regel\") за аналогією з капсулою завантаження сторінки (#tsv-laad-kapsel) з однією кнопкою-піктограмою дії (Undo2, data-qa-id=\"toast-actie-icoon\") та кнопкою розгортання (ChevronDown, data-qa-id=\"toast-uitklap-knop\"), розгортанням деталей як за кліком на кнопку, так і за кліком на саму капсулу, та автоматичним призупиненням відліку таймера (pauzeer(\"uitgeklapt\", true)) при розгортанні, доки користувач не змахне (свайпне) сповіщення",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "werkblad-hoeken-proportioneel-zijden-vrij-en-contextmenu",
+      "uk": "Розділення зміни розміру боксів на робочому столі WerkbladV3 за кутами та за боковими сторонами (src/werkblad/canvas/kern.ts, Canvas.tsx, hooks.ts, canvas.css, WerkbladV3.tsx): кутові ручки (isHoekRand: ne, nw, se, sw, data-wbc-greep-soort=\"hoek-proportioneel\") зменшують або збільшують бокс пропорційно разом із вмістом, а бокові ручки вліво/вправо/вгору/вниз (e, w, n, s, data-wbc-greep-soort=\"zijde-vrij\", stapZijde) розширюють або звужують виключно ширину чи висоту бокса; права кнопка миші (у звичайному режимі та в режимі редагування) і довге натискання та утримання на сенсорі в режимі редагування відкривають контекстне меню управління боксом (.wbc-menu) із заголовком, додатковими опціями бокса (extraActiesVoor), приховуванням вмісту (inklappen) та прибиранням зі столу",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "meldingen-boven-ankers-vloeiend-schot-en-knoptips",
+      "uk": "Гарантоване розміщення розгорнутого вікна сповіщень (MeldingenPortaal, z-index: 105000 / 105100) поверх бічних меню якорів (MaquetteAnkerRail, z-index: 90) у спільному контексті накладання .canonical-chrome, плавне перетягування та масштабування вікна на 60 кадр/с напряму через CSS-змінні DOM (pasDomGeoDirectToe) із тимчасовим вимкненням backdrop-filter (.is-sleept), перетягувана середня стінка розділення двох колонок сповіщень (.mel-kolom-schot, data-qa-id=\"mel-kolom-schot\", --mel-kolom-links у межах 25%..75%, збереження в localStorage mr:puls:kolom-breuk:v1) та миттєві спливні підказки кожної кнопки (IcoonActieKnop з onMouseEnter/onPointerEnter та title={label})",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "werkblad-selectie-stijl-en-voorcontrole-basis-p51",
+      "uk": "Передпускова перевірка UITROL-BASIS у pakketVoorcontrole (backend/uitrol-voorcontrole.ts) проти живої встановленої версії та фіксації змін сервера до схвалення ключем доступу (BASIS_VEROUDERD / BASIS_COMMIT_VERSCHILT) та комплексне вдосконалення робочого столу WerkbladV3 / Canvas: «Стандартний розмір (100 %)» без внутрішньої смуги прокручування (.is-standaard-maat, вимірювання scrollHeight), кругла кнопка налаштувань (.wb3-instellen-icoon, border-radius: 50%), спеціальні ручки розтягування зі зсувом сусідніх боксів (.wbc-duw-greep, data-wbc-duw=\"1\", ⇊ / ⇉, schuifBurenInRichting), групове виділення рамкою захоплення (.wbc-selectiekader) і панеллю масових дій (.wbc-selectiebalk), розумні лінії-орієнтири вирівнювання (.wbc-richtlijn), вкладкове контекстне меню з 4 вкладками, індивідуальний колір/прозорість/анімація бокса (zetBoxStijl) та автоматичне зняття рамки виділення (.wbc-bewerken .wbc-item.wbc-gekozen) поза режимом редагування",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "werkblad-v3-zijgreep-vrij-inhoud-uitlijning-en-sitestijl-tips-p52",
+      "uk": "Чисте звуження й розширення боксів робочого столу за бокові сторони (e/w/n/s) без зменшення вмісту (inhoudSchaalVoor = 1 при тягненні за бік, пропорційний zoom лише за кутами) із 100 % заповненням рамки бокса внутрішньою карткою (.wb-begroeting, .wb-tip, .wb-tegel), центрування та вирівнювання вмісту всередині бокса по горизонталі (boxInhoudX: Авто / Ліворуч / Центр / Праворуч) і по вертикалі (boxInhoudY: Авто / Зверху / Центр / Знизу) та фірмові спливні підказки в стилі сайту ([data-tooltip]::after у canvas.css та werkblad.css)",
+      "sinds": "SITE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "identiteit-account-eenheid-drie-groepen-en-enkel-actief-onderdeel",
+      "uk": "Єдине узгоджене оформлення сторінки налаштувань облікового запису id.tarasevych.com (src/identiteit/IdentiteitAccountPagina.tsx, identiteit-groepen.ts, identiteit-account.css, InstellingencentrumWeergave.tsx, ToegangslaagWeergave.tsx): повне видалення застарілих макетів («Макет», «Студія», перемикачі, генератори) із безпечним очищенням старих ключів і параметрів (ruimVerouderdeVormgevingOp), логічне групування всіх 13 канонічних розділів у 3 тематичні групи («Ваш простір», «Профіль і дані», «Вхід і захист») з 16 неповторними значками без нумерації, вбудованим пошуком, довідковими картками «?» (<InfoTip>) біля заголовків та монтуванням лише одного активного розділу без фонових спостерігачів прокрутки",
+      "sinds": "IDENTITEIT-016",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -148,10 +464,349 @@
         "Ізоляція технічних збірок (shared/tech-bundels.ts)",
         "Компактна верхня смуга перекладу листа (UPD-010)"
       ]
+    },
+    {
+      "datum": "2026-11-27",
+      "betreft": "Відсутність повторних перезавантажень пошти, вкладень і сторінок при поверненні до вкладки та переходах між піддоменами",
+      "uk": "При поверненні до сайту та переходах між піддоменами вже завантажені сторінки, список пошти, відкритий лист і вкладення не повинні скидатися й завантажуватися заново за відсутності змін.",
+      "behouden": [
+        "Єдина згода на реп’яшки між піддоменами (mr_toestemming_v1)",
+        "Стабільний перемикач між звичайним і технічним простором у меню (.zr)",
+        "Повний набір 25 пунктів готовності сайту та 16 тестів-сторожів"
+      ]
+    },
+    {
+      "datum": "2026-11-27",
+      "betreft": "Надійне надсилання листів і відповідей, фонове відправлення під час переходів між піддоменами та спливний бокс сповіщення",
+      "uk": "Виправити помилку «Відповідь зараз не вдалося надіслати. Текст залишився у редакторі.», забезпечити фонове відправлення пошти навіть під час переходу в інші розділи та на інші піддомени сайту і показувати помітний спливний бокс сповіщення про результат чи помилку відправлення на будь-якому піддомені.",
+      "behouden": [
+        "Збереження стану пошти, міток, відкритого листа і вкладень між піддоменами без перезавантажень",
+        "Єдина згода на реп’яшки між піддоменами (mr_toestemming_v1)",
+        "Стабільний перемикач між звичайним і технічним простором у меню (.zr)"
+      ]
+    },
+    {
+      "datum": "2026-11-27",
+      "betreft": "Компактна кнопка-капсулка меню розділів пошти між кнопкою меню та полем пошуку і адаптивне звуження поля пошуку",
+      "uk": "Замість довгої панелі під верхнім рядком пошти зробити компактну кнопку-капсулку безпосередньо між кнопкою меню та полем пошуку, звузивши поле пошуку до знака пошуку, якщо слово «Пошук» не вміщається в залишкову ширину, а за достатньої ширини забезпечити чітку відстань між словом «Пошук» і кнопкою налаштувань пошуку.",
+      "behouden": [
+        "Розгортання меню розділів пошти натисканням на кнопку-капсулку (MaquetteAnkerRail)",
+        "Надійне надсилання листів, фонова черга між піддоменами та спливний бокс сповіщення",
+        "Збереження стану пошти і вкладень між піддоменами без перезавантажень"
+      ]
+    },
+    {
+      "datum": "2026-11-27",
+      "betreft": "Об’єднання трьох вікон переглядачів вкладень в один переглядач Компактна панель v2 з усім функціоналом",
+      "uk": "Замість трьох окремих переглядачів вкладень залишити лише один — Компактна панель v2, зібравши в ній увесь функціонал і всі кнопки, які були у Спільному переглядачі, Компактній панелі v2 та Класичній панелі.",
+      "behouden": [
+        "Усі можливості Спільного переглядача (перевірка безпеки байтів і відправника, картка рахунку, Оплату в Календар, Що змінилося, Пошук у вкладеннях, Підписати або позначити, Темні сторінки документа, нижня стрічка мініатюр, гортання свайпом, запам’ятовування позиції)",
+        "Усі можливості Компактної панелі v2 (однорядкова шапка <= 56 px, масштабування 25–400%, ШІ і переклад, PdfWerkbalk)",
+        "Усі можливості Класичного переглядача (30+ галузевих підписів редагування, нотатки з вкладення, повний перелік дій у меню «•••» на всіх екранах)"
+      ]
+    },
+    {
+      "datum": "2026-11-27",
+      "betreft": "Білий колір лише для непрочитаних листів та сірий колір із помірною напівжирністю теми (500) для прочитаних листів",
+      "uk": "Зробити так, щоб білий колір тексту в списку пошти мали лише непрочитані листи, а прочитані листи були сірими як для вмісту, так і для теми, при цьому тема прочитаного листа має залишатися лише трішки жирнішою (500) за звичайний текст вмісту листа (400) для охайної читабельності й відмінності.",
+      "behouden": [
+        "Контраст тексту прочитаних і непрочитаних листів >= 4.5:1 у всіх 26 палітрах (mail-rij-2026-10-18)",
+        "Єдиний об’єднаний переглядач вкладень Компактна панель v2 з усім функціоналом",
+        "Компактна кнопка-капсулка меню розділів пошти та адаптивне поле пошуку"
+      ]
+    },
+    {
+      "datum": "2026-11-27",
+      "betreft": "Повна видимість значків відправників без обрізання та коректна класифікація офіційних відправників",
+      "uk": "Усунути обрізання маркувань відправника (.afz-groep / .afz-badge) наполовину та припинити хибне маркування офіційних відправників як небезпечних (підозрілих).",
+      "behouden": [
+        "Сувора перевірка справжніх підробок доменів та імен (paypa1.com, чужий бренд із gmail.com, DMARC fail, ручна позначка HANDMATIG_VERDACHT)",
+        "Чітке колірне та шрифтове розрізнення прочитаних (сірий, тема 500) і непрочитаних (білий, 650) листів",
+        "Єдиний об’єднаний переглядач вкладень Компактна панель v2 з усім функціоналом"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Усунення розлому багатоколонкових таблиць і табличних підписів у HTML-листах на мобільній версії",
+      "uk": "З’ясувати причину й усунути розлом листів із багатоколонковими таблицями (зокрема триколонковими підписами з логотипом і контактами), де середня текстова колонка затискалася до ширини однієї літери і розбивала слова вертикально по літерах, щоб усі типи листів виглядали по-людськи.",
+      "behouden": [
+        "Вписування широких розсилок (newsletters 600–800 px) у мобільний екран та кнопка «Оригінальний розмір» (pasMailDocumentAan)",
+        "Плитки прихованих зовнішніх зображень (beeld-tegel.ts) та розумний темний вигляд листів (mail-donker.ts)",
+        "Повне відображення значків відправників і точне розпізнавання офіційних служб"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Компактне, гармонійне та інформативне оформлення мобільного вікна «Підтвердіть доступ» із фотографією профілю, паспортом облікового запису та хронологією",
+      "uk": "Упорядкувати структуру, вигляд і дизайн мобільного вікна «Підтвердіть доступ»: прибрати зсунутий і стиснутий текст у шапці, відображати фотографію профілю й повний обліковий запис, який підтверджує дію (ім’я та цілісну електронну адресу), чітко показувати, як дія зберігається в хронології та сповіщеннях, і зробити кнопки та розкривні пункти компактними й охайними.",
+      "behouden": [
+        "Контраст тексту >= 4.5:1 у всіх 28 палітрах (bevestig-toegang-opmaak-20261025 19/19)",
+        "Категорії дій і захист від обходу підтвердження ШІ-агентами (UPD-011, MAILMOB-001)",
+        "Усі доступні користувачеві способи підтвердження (ключ доступу, Telegram, код відновлення, Google, інший пристрій, TOTP, кодове слово)"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Цілісні заокруглені кути верхнього листа в списку пошти, компактна капсула сповіщення технічного простору та верхнє розміщення кнопки-капсулки підменю розділів сторінки між меню та пошуком",
+      "uk": "Прибрати білий фон у кутах верхнього заокругленого листа в списку пошти та розшарування фонів дочірніх елементів, зробити сповіщення «Технічний простір зараз недоступний.» компактною капсулою за розміром капсули завантаження сторінки з автоматичним згасанням і записом в історію панелі сповіщень, а кнопку-капсулку підменю розділів («☰ Огляд ▾») перенести з низу сторінки в самий верхній рядок між кнопкою меню та пошуком за принципом поштового сервісу.",
+      "behouden": [
+        "Компактне вікно «Підтвердіть доступ» із фото профілю, паспортом облікового запису та хронологією",
+        "Лівий акцентний маркер 3 px і права крапка для непрочитаних листів у списку пошти (mail-rij-2026-10-18 42/42)",
+        "Канонічний центр сповіщень (CanoniekMeldingencentrum) та історія сповіщень"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Кругле обведення кнопок оновлення й налаштувань пошти, безперервне обертання кнопки «Оновити» та жива верхня капсула стану перевірки нових листів із захистом від повторних натискань",
+      "uk": "Зробити кнопки оновлення та налаштувань пошти ідеально круглими замість овальних при наведенні й натисканні, забезпечити безперервне обертання кнопки «Оновити» до завершення перевірки та додати спливну верхню капсулу стану перевірки нових листів за стилем і розміром капсули завантаження сторінки (без зникнення фону й списку листів) із покроковими станами («Відправлено запит…», «Відбувається перевірка нових листів…», «Отримання відповіді…», зелена капсула з галочкою «Оновлено: нових листів немає» / «З’явилося N нових листів» або червона капсула збою) та захистом від багаторазових натискань під час активного запиту («Зачекайте, обробляється попередній запит…»).",
+      "behouden": [
+        "Кнопка-капсулка підменю розділів пошти та інших сторінок у верхньому рядку між меню і пошуком",
+        "Цілісні заокруглені кути картки списку листів та компактна капсула сповіщення простору",
+        "Збереження списку листів на екрані під час перевірки нових листів без білого чи порожнього екрана"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Адаптація висоти сторінки входу та автоматичне опускання до розгорнутого списку «Інші способи входу»",
+      "uk": "Забезпечити автоматичне збільшення прокручуваної довжини сторінки входу й автоматичне опускання сторінки нижче при натисканні кнопки «Інші способи входу», щоб розгорнутий список способів входу був повністю видимим і доступним для перегляду та вибору навіть за відкритої смуги згоди на реп’яшки.",
+      "behouden": [
+        "Відсутність накладання верхніх кнопок мови, теми й профілю поверх тексту картки входу під час прокручування (TG-4)",
+        "Двомовна смуга згоди на реп’яшки (.mr-toestemming) та єдиний головний заклик до дії на сторінці входу",
+        "Ідеально круглі кнопки оновлення й налаштувань пошти та жива верхня капсула стану перевірки нових листів"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Вибір усіх доступних способів входу при натисканні на «+» або «Увійти в обліковий запис» у меню облікових записів",
+      "uk": "Замість примусового перенаправлення лише на вхід через Google при натисканні на кружечок «+», «Увійти в обліковий запис» або «Увійти в інший обліковий запис» у меню облікових записів (як до входу, так і за входом) пропонувати користувачеві всі доступні на сайті способи входу (Google, Telegram, активні способи без Google та «Інші способи входу») аналогічно до головної сторінки входу.",
+      "behouden": [
+        "Завжди видимий орбітальний кружечок «+» (.am3-orbit-node.is-add) у шапці AccountMenuV3 (K1-T3)",
+        "Автоматичне плавне прокручування до розгорнутого списку «Інші способи входу» як на головній сторінці входу, так і всередині меню облікових записів",
+        "Швидке перемикання збережених облікових записів на пристрої в один дотик"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Сучасна дизайнерська модернізація вікон «Вхід у технічний простір» та «Підтвердіть доступ» без вигляду Windows 95: кнопки з піктограмами, візуально відображені предмети причин і наслідків та рівномірна сітка альтернативних способів",
+      "uk": "Осучаснити вікна «Вхід у технічний простір» та «Підтвердіть доступ», щоб вони не виглядали як старомодні рамкові форми Windows 95: розташувати компактно й гармонійно візуально адекватні кнопки з піктограмами (у плитках тривалості, картках без обмеження за часом та в двоколонковій сітці альтернативних способів підтвердження), а причини та деталі дії відображати не лише текстовим описом, а й як чіткі візуальні предмети-картки з піктограмами у медальйонах і підписами предметів.",
+      "behouden": [
+        "Усі шість варіантів тривалості за часом (15 хв, 30 хв, 1 год, 2 год, 4 год, 8 год) та обидва варіанти без обмеження за часом («До завершення технічного сеансу», «До виходу з облікового запису на сайті»)",
+        "Відображення недоступних для ролі термінів із поясненням причини (tech-ruimtes-ui 37/37) та контраст тексту >= 4.5:1 у всіх 28 палітрах (bevestig-toegang-opmaak-20261025 19/19)",
+        "Вбудована картка всіх доступних способів входу в меню облікових записів (AanmeldKeuzePaneel)"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Лівий відступ назви файла від кнопки меню (☰) у шапці переглядача вкладень на мобільних пристроях",
+      "uk": "Усунути падіння назви файла під кнопку головного меню (☰) при відкритті переглядача вкладень на мобільних пристроях із меншим екраном: текст назви файла має починатися з такого місця праворуч від кнопки меню, щоб кнопка не перекривала початок тексту.",
+      "behouden": [
+        "Єдиний об’єднаний переглядач вкладень «Компактна панель v2» (BijlageWerkbalk.tsx) з усіма кнопками дій та PdfWerkbalk",
+        "Доступність кнопки головного меню (☰) зі значком сповіщень (.plaats-menu-teller) у верхньому лівому куті на мобільному екрані",
+        "Сучасне дизайнерське оформлення вікон «Вхід у технічний простір» та «Підтвердіть доступ» із піктограмами та візуальними предметами"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Усунення подвійного тла й подвійного обведення під кнопкою та полем пошуку у верхньому правому куті",
+      "uk": "З’ясувати причину появи додаткового тла й обведення під кнопкою/полем пошуку та прибрати це зайве подвійне оформлення, щоб кнопка пошуку мала лише один чистий контур і одне тло.",
+      "behouden": [
+        "Кругла кнопка пошуку (.zk-trigger-mobiel, 44×44 px) на телефоні та поле пошуку (.zk-trigger) на комп’ютері з власним скляним тлом і рамкою",
+        "Кнопка-капсулка підменю розділів сторінки (.mq-anker-onderbalk) у верхньому рядку між кнопкою меню (☰) та кнопкою пошуку (🔍)",
+        "Лівий відступ назви файла від кнопки меню (☰) у шапці переглядача вкладень на мобільних пристроях"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Усунення обрізання полів та кнопок навпіл і пропорційне зменшення та збільшення боксів без обрізання вмісту на робочому столі",
+      "uk": "З’ясувати й усунути причину обрізання полів та круглої кнопки налаштувань робочого столу навпіл, а також розблокувати зменшення й розширення боксів і додати режим пропорційного зменшення та збільшення боксів із пропорційним масштабуванням їхнього вмісту без обрізання.",
+      "behouden": [
+        "Чотири кутові ручки зміни розміру (.wbc-greep) та три режими розкладки полотна («Потік», «Сітка», «Вільний») у WerkbladV3",
+        "Чистий одиничний контур кнопки пошуку (.zk-trigger-mobiel) та поля пошуку (.zk-trigger) без подвійного тла на .canonical-account-anchor",
+        "Кнопка-капсулка підменю розділів сторінки (.mq-anker-onderbalk) у верхньому рядку між кнопкою меню (☰) та кнопкою пошуку (🔍)"
+      ]
+    },
+    {
+      "datum": "2026-11-28",
+      "betreft": "Визначення й попередній показ останньої версії з GitHub до завантаження, спільна шкала поступу з таймером, скасуванням та продовженням з місця зупинки і дві окремі кнопки для повторної спроби з останнім завантаженим архівом без повторного завантаження та вибору нового пакета",
+      "uk": "Виправити визначення останньої версії випуску на GitHub за порожнього поля (щоб не підтягувався старий випуск), показувати визначену останню версію до натискання кнопки завантаження, використовувати спільний конвеєр завантаження зі шкалою поступу, таймером, скасуванням і продовженням з місця зупинки та додати можливість повторно спробувати з останньою вже завантаженою на сервер версією без повторного завантаження через дві окремі кнопки з відступом («Спробувати знову з завантаженим архівом» і «Обрати новий пакет»).",
+      "behouden": [
+        "Збереження обраного з пристрою архіву .tar.gz в IndexedDB (upload-indexeddb-herstel) та автоматичне продовження завантаження з пристрою по чанках",
+        "Перевірка походження TRACE-001, бази UITROL-BASIS та обов’язкове особисте підтвердження встановлення ключем доступу власника",
+        "Цілісні поля робочого столу й пропорційне масштабування боксів без обрізання вмісту в WerkbladV3"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Усунення самовільного закриття вікна відкладення листів та сусідніх шарів при натисканні на календар",
+      "uk": "Виправити процес відкладення листів, у якому після відкриття меню «Відкласти» та спроби відкрити календар вибору дати й часу процес автоматично закривається і тягне за собою закриття інших шарів, щоб користувач міг вільно обрати дату в календарі й час та завершити відкладення.",
+      "behouden": [
+        "Швидкі варіанти відкладення («Завтра», «Через 3 дні», «На наступний тиждень», «На наступні вихідні») та кнопка «Скасувати відкладення»",
+        "Виклик відкладення як зі списку листів (MailRijSnelleActies), так і з верхньої/нижньої панелі та меню ⋮ відкритого листа (MailLezerWerkbalk)",
+        "Меню відкладеного відправлення «Надіслати пізніше» (MailPlanningMenu) у редакторі листів"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Розумне прочитання сповіщень як у чаті без автозникнення, сірі неактуальні кнопки дій із поясненням причини й приховуванням у згорнутій капсулі, вкладки за типами й сортування, змах наліво «В архів» та направо «Непрочитане», миттєве відкриття панелі й верхня капсула завантаження",
+      "uk": "Усунути автоматичне зникнення сповіщень із відкритої панелі після перегляду (позначати прочитаними як у чаті й очищувати розумно), зробити неактуальні або вже виконані функціональні кнопки сірими з показом причини при натисканні та автоматично ховати їх у згорнутій капсулі (залишаючи видимими лише актуальні кнопки), додати зручні вкладки за типами сповіщень і сортування, налаштувати змах наліво як архівування та змах направо як позначення непрочитаним для збереження фокуса, забезпечити миттєве відкриття панелі без затримки та показувати зверху компактну капсулу завантаження під час підтягування даних.",
+      "behouden": [
+        "Подвійні галочки прочитання ✓✓ та квитанції часу доставки й прочитання (MELDING_KAPSEL_AFLEVERING_VLAG)",
+        "Захист критичних непрочитаних сповіщень безпеки від випадкового змаху в архів",
+        "Стійке вікно відкладення листів із вбудованим інтерактивним календарем місяця та ізоляцією подій"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Закріплення спливного віконечка інформації про відправника біля імені в поштовому сервісі на сенсорних екранах при збереженні закриття відведенням миші на комп'ютері",
+      "uk": "Зробити так, щоб у поштовому сервісі при натисканні на піктограму біля імені відправника маленьке віконечко з інформацією та кнопками прибиралося при відведенні курсора миші з області вікна на комп'ютері, але на сенсорному екрані смартфона не пропадало при відведенні пальця, поки користувач не натисне повторно на піктограму, не змахне вікно свайпом або не закриє його.",
+      "behouden": [
+        "Відкриття віконечка при наведенні миші та автоматичне прибирання після відведення курсора миші з області піктограми й вікна на комп'ютері",
+        "Криптографічні пігулки перевірки домену (✓ SPF, ✓ DKIM, ✓ DMARC) та кнопки «Перевірити вручну і зберегти в контакти» / «Усі контакти й докази перевірки»",
+        "Усі 6 удосконалень панелі перегляду сповіщень (крок P33)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Автоматичне згортання меню при натисканні на активний розділ та найперша кнопка «Усі поштові скриньки» вище над «Вхідні» з об’єднаним хронологічним потоком листів",
+      "uk": "Переробити й доповнити функцію роботи меню сайту: додати опцію автоматичного згортання меню, якщо користувач натискає на те меню/розділ, у якому він і так зараз перебуває (щоб меню згорталося й давало зрозуміти, що він уже в цьому розділі), а також залишити кнопку «Уся пошта» для перегляду всіх листів виключно в поточній поштовій скриньці й додати найпершою вище над папкою «Вхідні» кнопку «Усі поштові скриньки» для перегляду об’єднаного хронологічного списку листів з усіх підключених поштових скриньок із взаємозалежним пошуком по всіх скриньках та індивідуальною взаємодією з кожним листом за його конкретною поштовою скринькою.",
+      "behouden": [
+        "Кнопка «Уся пошта» (id: \"all\") для перегляду всіх листів виключно в поточній активній поштовій скриньці",
+        "Закріплення спливного віконечка інформації про відправника на сенсорних екранах при збереженні закриття відведенням миші (крок P34)",
+        "Повна синхронізація всіх реєстрів навігації (MENU_PAGINAS, MENU_CATALOG, DIENST_DEF, canonical-service.js, TAB_SLUG, werkblad-register)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Перероблення спливних сповіщень на компактну однорядкову капсулу з піктограмою дії, розгортанням деталей за кліком і призупиненням таймера до змаху (свайпу)",
+      "uk": "Переробити спливні сповіщення (зокрема про взаємодію з листами) з жирних квадратних/прямокутних блоків на охайні компактні капсулки в один рядок за аналогією з капсулою завантаження сторінки: з однією кнопкою взаємодії (наприклад «Скасувати» у вигляді піктограми) та кнопкою розгортання, забезпечити розгортання деталей і за натисканням кнопки розгортання, і за натисканням на саме сповіщення, а при розгортанні автоматично призупиняти відлік таймера (і смужку прогресу), доки користувач не змахне (свайпне) сповіщення.",
+      "behouden": [
+        "Смужка таймера (.canonical-notification-toast-balk) унизу капсули та збереження сповіщень в історії панелі сповіщень",
+        "Кнопка-піктограма скасування дії (Undo2) для поштових дій та відкладення листів",
+        "Автоматичне згортання меню при натисканні на активний розділ та кнопка «Усі поштові скриньки» (крок P35)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Автоматичне приховування плаваючої кнопки створення листа (+) під час відкритого спливного вікна «Пошук і фільтри» та підняття шару пошуку вище за стос дій",
+      "uk": "Зробити так, щоб при розгортанні поля «Пошук і фільтри» на смартфоні чи комп'ютері спливне вікно пошуку не перекривалося плаваючою кнопкою плюса (яка веде на створення нового листа) і кнопка плюса не попадала поверх кнопок вікна пошуку.",
+      "behouden": [
+        "Відображення кнопки «Написати» у своєму гнізді стосу дій (.plaats-actiestapel) під час звичайного перегляду списку листів без стрибків розмітки",
+        "Приховування кнопки «Написати» під час відкритого листа ([data-reader-open=\"true\"]) або відкритої панелі сповіщень (.canonical-notification-panel)",
+        "Компактна однорядкова капсула спливних сповіщень із піктограмою дії, розгортанням за кліком і паузою таймера до свайпу (крок P36)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Негайне закриття очікувальних сповіщень розгортання («готовий до схвалення» / «чекає схвалення») під час схвалення ключем доступу та захист від запізнілого спливання поверх активного чи завершеного встановлення",
+      "uk": "Усунути запізніле спливання сповіщення «Випуск … із GitHub готовий до схвалення» під час або після встановлення цього випуску: закривати обидва шаблони очікувальних сповіщень («чекає схвалення» та «Випуск … із GitHub готовий до схвалення») одразу в момент схвалення ключем доступу (goedkeuren), під час synchroniseer() та при завершенні встановлення, а на клієнті фільтрувати й автоматично закривати сповіщення очікування схвалення, якщо ця версія вже схвалена, встановлюється чи встановлена.",
+      "behouden": [
+        "Показ сповіщення «Випуск … із GitHub готовий до схвалення» та «Оновлення … чекає схвалення» тоді, коли новий пакет щойно пройшов попередню перевірку й дійсно чекає на схвалення ключем доступу",
+        "Сповіщення про успішне встановлення («Оновлення … встановлено») або збій («Оновлення … не встановлено») після завершення роботи root-встановлювача",
+        "Приховування плаваючої кнопки створення листа (+) під час відкритого вікна «Пошук і фільтри» (крок P37)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Пропорційне масштабування боксів за кути, вільне розтягування чи звуження за бокові сторони та контекстне меню управління боксом правою кнопкою миші і довгим утриманням на сенсорі",
+      "uk": "Переробити взаємодію боксів із користувачем на робочому столі: якщо тягнути за кут бокса — він змінює розмір пропорційно зменшуючи або збільшуючи бокс разом із вмістом, а коли тягнути за боки вліво/вправо чи вгору/вниз — він розширює або звужує саме ширину чи висоту бокса у відповідну сторону; при натисканні правою кнопкою миші (або на сенсорі довгим натисканням і утриманням у режимі редагування) викликати меню управління цим боксом із додатковими опціями бокса, згортанням/приховуванням вмісту, прибиранням зі столу тощо.",
+      "behouden": [
+        "Плавне масштабування вмісту боксів без обрізання (inhoudSchaalVoor) та автоматичний зсув нижніх сусідів (schuifLagereBurenOmlaag)",
+        "Негайне закриття очікувальних сповіщень розгортання («готовий до схвалення») у момент схвалення ключем доступу (крок P38)",
+        "Чіткий опис випуску з окремою графою того, що входить безпосередньо в останній випуск, та графою проміжних випусків і точним обліком моделі Gemini 4 Argon Low"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Інтерактивний центр керування оновленнями, багатими публікаціями з блоком «Де результат» і фото «До і Після», прийманням архівів .tar.gz та захистом від чужих чатів у Telegram-боті @Tarasevych_MijnRuimte_UitrolBot",
+      "uk": "Перетворити Telegram-бота @Tarasevych_MijnRuimte_UitrolBot на повноцінний захищений центр керування оновленнями та публікаціями: публікувати охайно оформлені повідомлення з графами «Де результат», «Гілка та запит на злиття», «Випуск на GitHub Releases», «Архів установлення», «Контрольна сума», «Пакет передачі», описом останнього й проміжних випусків та фотографіями «До і Після»; додати в боті зручне меню (/menu, /releases, /archieven, /upload) для вибору й завантаження випусків із GitHub на сервер та приймання надісланого власником архіву .tar.gz із передпусковою перевіркою (pakketVoorcontrole); відображати публікацію в Telegram в Історії розгортань на сайті поруч із GitHub; запровадити режими безпеки чату (volledig_beheer / alleen_publicatie), перевірку Telegram user_id власника та автоматичний вихід (leaveChat) із будь-яких чужих («лівих») каналів чи груп.",
+      "behouden": [
+        "Потокове шифрування резервних архівів AES-256-GCM із розрізанням на частини по 15 МБ та обов’язкове схвалення встановлення на сайті ключем доступу власника",
+        "Безперервний живий процес завантаження та покрокової перевірки випуску з GitHub без «сірої паузи» в конвеєрі 8 етапів (крок P46)",
+        "Розумний розділ завантаження з GitHub Releases зі згортаним списком проміжних версій, захистом від повторного завантаження та двокроковим хрестиком скасування (крок P45)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Тонкі капсульні кнопки фільтрів сповіщень (25 px), згортана однорядкова панель із палітрою всіх 15 видів/служб і автозгортанням після вибору та брендові стилі кнопок GitHub/Telegram/Gmail з офіційними піктограмами <Merk>",
+      "uk": "Переробити кнопки фільтрів у панелі сповіщень із товстих 44-піксельних овалів на тонкі гарні кнопки-капсули (25 px) у стилі боксика завантаження (.puls-laad-kapsel); зробити блок фільтрів компактним і згортаним в один тонкий рядок за замовчуванням із автоматичним згортанням палітри одразу після обрання будь-якого фільтра, щоб максимум простору залишався для сповіщень; розширити асортимент фільтрів на всі 15 видів і служб сповіщень та оформити їх у фірмовому стилі з офіційними піктограмами <Merk> (зокрема стильова кнопка GitHub, Telegram, Gmail, ШІ, Оновлення).",
+      "behouden": [
+        "Розумна вкладка «Увага · Потребують дії» із видимістю щойно прочитаних у поточному сеансі сповіщень до закриття панелі (крок P33)",
+        "Компактна жива капсула завантаження (.puls-laad-kapsel), розумне очищення прочитаних в архів та неактуальні сірі кнопки дій із поясненням причини (крок P33)",
+        "Інтерактивний центр керування оновленнями та публікаціями в Telegram-боті @Tarasevych_MijnRuimte_UitrolBot (крок P47)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Реорганізація вікна «Підтвердіть доступ» у компактну 3-колонкову структуру з акуратними кружечками «ⓘ» 24×24 px без роздування, без порожніх дірок і без дублювання підпису над головною кнопкою",
+      "uk": "Переорганізувати вікно «Підтвердіть доступ» (bevestig-toegang.tsx / bevestig-toegang.css), щоб воно було компактним і зрозумілим без роздутих кнопок інформації та хаотичного розкидання елементів: захистити кружечки «ⓘ» (.bevestig-toegang-info-pil, 24×24 px) та кнопку імені профілю (.bevestig-toegang-naam-knop, min-height: 20px) високою специфічністю від мобільного розтягування до 44 px, прибрати подвійну літерацію «ⓘ i», винести кнопку «ⓘ» у картці дії третьою колонкою праворуч поза блок тексту (щоб рядок «Що ви підтверджуєте» щільно прилягав під заголовком дії без 45-піксельної дірки) та прибрати дубльований текстовий напис «Використати ключ доступу» над однойменною головною кнопкою підтвердження, поставивши кружечок «ⓘ» в один ряд із головною кнопкою.",
+      "behouden": [
+        "Офіційні брендові логотипи способів підтвердження через MethodeMerk із єдиного реєстру src/merk (Telegram, Google) та приховування електронної пошти за замовчуванням із розгортанням за натиском на ім’я (крок P42)",
+        "Згортання наслідку/хронології та великих текстів попереджень під кнопки «ⓘ» і виразна червона капсульна кнопка «Скасувати» (крок P42)",
+        "Тонкі капсульні кнопки фільтрів сповіщень (25 px) та згортана палітра всіх 15 видів/служб з автозгортанням після вибору (крок P48)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Розміщення розгорнутого вікна сповіщень поверх бічних меню якорів, плавне переміщення без стрибків, перетягувана середня стінка двох колонок та спливні підказки кожної кнопки",
+      "uk": "Зробити так, щоб розгорнуте вікно сповіщень завжди було поверх бічних меню якорів (оскільки поверх має бути те, з чим користувач взаємодіє або що викликав останнім), усунути стрибки й затримку під час переміщення вікна сповіщень мишкою по сайту, у повноекранному та двоколонковому режимі не перекривати вікно верхніми кнопками й дозволити тягнути за середню стінку вліво-вправо (як за краї вікна) для збільшення або зменшення лівої чи правої частини, а при наведенні на кожну кнопку в меню сповіщень показувати спливну підказку з назвою її дії.",
+      "behouden": [
+        "Тонкі капсульні кнопки фільтрів сповіщень (25 px), згортана палітра 15 видів і брендові кнопки GitHub/Telegram/Gmail (крок P48)",
+        "Розумна вкладка «Увага · Потребують дії», читання за принципом чату та сірі неактуальні кнопки дій із поясненням причини (крок P33)",
+        "Компактне 3-колонкове вікно «Підтвердіть доступ» із кружечками «ⓘ» 24×24 px без роздування й без дубльованих підписів (крок P49)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Передпускова перевірка UITROL-BASIS до схвалення ключем доступу та комплексне вдосконалення робочого столу (100% без прокрутки, кругла кнопка, ручки зсуву ⇊/⇉, групове виділення, вкладкове меню, індивідуальний стиль бокса та зняття виділення після Готово)",
+      "uk": "Завжди збирати випуск поверх актуальної встановленої на сервері версії (20261129-161506) і блокувати пакети зі старою базою ще під час перевірки завантаження на сайті до вікна схвалення ключем доступу; на робочому столі зробити «Стандартний розмір (100 %)» без внутрішньої смуги прокручування, усунути обрізання круглої кнопки налаштувань, додати спеціальні ручки для розтягування бокса зі зсувом нижніх/сусідніх боксів, групове виділення рамкою захоплення мишкою, індивідуальний колір/прозорість/анімацію кожного бокса зі скиданням до теми сайту, компактне вкладкове контекстне меню з піктограмами, лінії-орієнтири вирівнювання та автоматичне зняття рамки виділення після натискання «Готово».",
+      "behouden": [
+        "Вікно сповіщень поверх бічних меню якорів, плавне перетягування на 60 кадр/с, рухома середня стінка двох колонок та спливні підказки кнопок (крок P50)",
+        "Розділення зміни розміру боксів за кутами (пропорційно) та за боковими сторонами (лише ширина або висота) (крок P30)",
+        "Компактне 3-колонкове вікно «Підтвердіть доступ» із кружечками «ⓘ» 24×24 px (крок P49)"
+      ]
+    },
+    {
+      "datum": "2026-11-29",
+      "betreft": "Чисте звуження та розширення боксів за бокові сторони без пропорційного зменшення вмісту, центрування вмісту бокса по горизонталі й вертикалі та спливні підказки в стилі сайту",
+      "uk": "Тягнення бокса за бокові сторони (вліво/вправо/вгору/вниз) має лише звужувати або розширювати блок без пропорційного зменшення його вмісту (яке закріплене лише за кутовими ручками), додати центрування та вирівнювання вмісту бокса по горизонталі й вертикалі, а всі підказки оформити в стилі сайту.",
+      "behouden": [
+        "Передпускова перевірка UITROL-BASIS до схвалення ключем доступу, Стандартний розмір (100 %) без смуги прокручування, кругла кнопка налаштувань, ручки зсуву ⇊/⇉, групове виділення, вкладкове меню з 4 вкладками та індивідуальний колір/стиль бокса (крок P51)",
+        "Вікно сповіщень поверх бічних меню якорів, плавне перетягування на 60 кадр/с, рухома середня стінка двох колонок та спливні підказки кнопок (крок P50)"
+      ]
+    },
+    {
+      "datum": "2026-12-01",
+      "betreft": "Повне видалення застарілих макетів на id.tarasevych.com та переорганізація всіх 13 розділів у єдине сучасне оформлення з трьома тематичними групами",
+      "uk": "Остаточно прибрати на рівні коду старі альтернативні макети облікового запису («Макет», «Студія», перемикачі, стилі й збережений вибір цих режимів) без пошкодження чинних вподобань користувача та переорганізувати всі 13 розділів налаштувань у три зрозумілі змістові групи («Ваш простір», «Профіль і дані», «Вхід і захист») у стилі «Мого простору» зі спокійною навігацією, приховуванням довгих пояснень під значками довідки «?» та швидким відображенням лише обраного розділу.",
+      "behouden": [
+        "Усі 13 канонічних розділів і маршрутів id.tarasevych.com (/personalisatie … /toegangsherstel) та всі серверні перевірки прав і повторного підтвердження особи",
+        "Чинні налаштування теми, палітри, щільності, руху, акценту, мови, меню, профілю, світлини та безпеки користувача без втрати даних",
+        "Двомовна повнота й чистота української та нідерландської мов на комп’ютерах і мобільних пристроях"
+      ]
+    },
+    {
+      "datum": "2026-12-01",
+      "betreft": "Повний візуальний аудит на сумісність у справжньому оглядачі та три затверджені рішення: 2 режими спадного меню облікового запису, єдиний вигляд способів входу без подвоєння Telegram і розкривні інженерні секції сповіщень",
+      "uk": "Перевірити всю роботу на сторінці id.tarasevych.com живою симуляцією на рівність і візуальну сумісність елементів та втілити три узгоджені рішення: 1) у спадному меню облікового запису залишити лише два режими — «Орбіта світлин (Режим А, типово)» та «Секційна картка (Режим Б)»; 2) у «Способах входу» прибрати перемикач альтернативного подання й дублювання картки Telegram; 3) у «Сповіщеннях» залишити зверху розгорнутими основні параметри й канали, а розширені та інженерні розділи оформити закритими за умовчанням розкривними блоками <details>.",
+      "behouden": [
+        "Три тематичні групи («Ваш простір», «Профіль і дані», «Вхід і захист»), 13 канонічних розділів та перехід до соціальних мереж (/netwerken)",
+        "Автоматичне розкриття інженерних секцій сповіщень за прямим якорем #melding-... та всі 15 системних палітр і відтінків",
+        "Усі зміни встановленого на сервері випуску 20261201-184603 (GITHUB-001) без втрати жодної можливості"
+      ]
+    },
+    {
+      "datum": "2026-12-02",
+      "betreft": "Способи розшифрування в технічному просторі, значок шестірні при єдиному способі, переміщувана овальна капсула та згортання вікна в панель сповіщень (SLEUTEL-001)",
+      "uk": "Передбачити підтримку альтернативних способів розшифрування (підпис ключем доступу з PRF, власний пароль через захищене поле GeheimInvoer і код відновлення) для кожного простору включно з технічним, додати значок шестірні налаштувань (⚙) у вікнах із єдиним активним способом при наявності кількох можливих, переробити квадратну нижню плашку на охайну переміщувану овальну капсулу у стилі фонового завантаження оновлення, зробити переміщуваним саме вікно розшифрування та додати повне згортання й розгортання через панель сповіщень із кнопкою «Розшифрувати» поверх останньої живої версії 20261201-220131.",
+      "behouden": [
+        "Незалежні ключі даних DEK для особистого (prive) та технічного (technisch) просторів із однодотиковим приєднанням підпису ключем доступу та пароля",
+        "Значок шестірні ⚙ зі збереженням контексту технічної вкладки (bewaarTabOverdracht) у kluis-poort.tsx та bevestig-toegang.tsx",
+        "Всі напрацювання встановленого на сервері випуску 20261201-220131 (AGENTEN-001, IDENTITEIT-016, GITHUB-001, DOMEIN-001, SITE-001)"
+      ]
     }
   ],
   "open": [
     "Подальше винесення інтерфейсу швидких налаштувань (MailSnelleInstellingen) та локального перегляду вкладених файлів із основного ядра GoogleMailWerkruimte.tsx за потреби подальшого зменшення нижче 500 кБ."
   ],
-  "bijgewerkt": "2026-11-23"
+  "bijgewerkt": "2026-12-02"
 }

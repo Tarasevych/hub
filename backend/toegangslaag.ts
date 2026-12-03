@@ -17,6 +17,7 @@ import {actieVan,gebruikVastleggen,gebruikVoor,registreerMethodenBron,sterkeStap
 import {kritiekeActie} from '../shared/kritieke-acties';
 import {stapOpKanalen,telegramSterkGekozen} from './apparaat-bevestiging/kanalen'; /* APPARAAT-001 */
 import {instellingen as apparaatInstellingen} from './apparaat-bevestiging/opslag'; /* UPD-012 */
+import {accountBeeld,veiligeFoto} from './telegram-aanmelden/account-foto';
 import {magEigenToegang} from '../shared/eigen-toegang'; /* IDENTITEIT-012 */
 import {registreerTweedeFactorBeleid,tweedeFactorBeleidVergeten,tweedeFactorBevestigdOp,tweedeFactorVers} from './tweede-factor-poort';
 import {codewoordSessieId} from '../shared/codewoord-poort'; /* IDENTITEIT-015: правило mfa діє під час входу */
@@ -435,6 +436,24 @@ export const accessPlanePolicySelfTest=()=>[
 /** Lockout-onderwerp per (e-mail, IP) (audit-fix 10): een aanvaller kan zo niet iemands account wereldwijd blokkeren. */
 /** SEC-002 (aanmelden-08): vaste nep-rij voor de scrypt-ronde bij een onbekend adres (zelfde kosten als een echte controle; klopt nooit). */
 const LEEG_WACHTWOORD={salt:'c2VjLTAwMi1nZWVuLWFjY291bnQ',hash:'',n:16384,r:8,p:1} as unknown as PasswordRecord;
+/** SLEUTEL-001: чи налаштовано в обліковому записі власний (не тимчасовий) пароль, який можна використати як обгортку ключа простору. */
+export async function heeftEigenWachtwoord(userId:string):Promise<boolean>{
+  if(!userId)return false;
+  const row=await passwordFor(userId);
+  return Boolean(row&&!row.mustChange);
+}
+/** SLEUTEL-001: перевірка поточного пароля облікового запису під час приєднання обгортки ключа даних поточного простору (із захистом від перебору). */
+export async function controleerEigenWachtwoordVoorKluis(userId:string,password:string):Promise<'ok'|'geen-wachtwoord'|'ongeldig'|'geblokkeerd'>{
+  if(!userId||!password)return 'ongeldig';
+  const subject=`kluis-ww-koppel:${userId}`;
+  const poging=await pogingReserveren(subject);
+  if(!poging.toegestaan)return 'geblokkeerd';
+  const record=await passwordFor(userId);
+  if(!record||record.mustChange){await verifyPassword(LEEG_WACHTWOORD,password).catch(()=>false);return 'geen-wachtwoord';}
+  if(!await verifyPassword(record,password))return 'ongeldig';
+  await clearLoginFailures(subject);
+  return 'ok';
+}
 /* SEC-002 (http-rand-05): bij IPv6 het /64-net in plaats van het losse adres (shared/ip-limiet.ts) — anders gaf elk volgend adres uit het eigen net van de aanvaller een verse teller en een verse blokkade. IPv4: ongewijzigd (zelfde onderwerp als voorheen). */
 const wachtwoordOnderwerp=(email:string,ip:string)=>`wachtwoord:${email}:${createHash('sha256').update(`lockout-ip:${limietSleutel(ip)||'onbekend'}`).digest('hex').slice(0,24)}`;
 /* IDENTITEIT-015 (herstel): opties.tijdelijkWeigeren — для шляху, що видає сеанс: тимчасовий пароль (mustChange) відхиляється ДО коду
@@ -666,8 +685,14 @@ export function createAccessPlaneRoutes(deps:{
       if(!auth)return deps.fail('OWNER_SESSION_REQUIRED',401);
       const body=deps.body(ctx.body);
       const[totp,herstel,passkeys,heeftCodewoord,geldigTot,onthouden]=await Promise.all([totpFor(auth.user.id),recoveryFor(auth.user.id),passkeyAantal(auth.user.id),codewoordHeeft(auth.user.id),stapOpGeldigTot(auth as unknown as StapOpAuth),onthoudenSessies(auth.user.id)]);
-      const u=auth.user as {email:string;name?:string;picture?:string};
-      const foto=typeof u.picture==='string'&&/^https:\/\/[a-z0-9.-]*\.googleusercontent\.com\//i.test(u.picture)?u.picture.slice(0,2048):'';
+      const u=auth.user as {id:string;email:string;name?:string;picture?:string;geenFoto?:boolean};
+      let foto=u.geenFoto?'':veiligeFoto(u.picture);
+      let naam=String(u.name||'').slice(0,120);
+      if((!foto&&!u.geenFoto)||!naam){
+        const ab=await accountBeeld(auth.user.id).catch(()=>null);
+        if(!foto&&!u.geenFoto&&ab?.foto)foto=ab.foto;
+        if(!naam&&ab?.naam)naam=ab.naam.slice(0,120);
+      }
       // Mag deze actie onthouden worden? «sterk» (rechten intrekken, sleutels, goedkeuren) en de lijst NOOIT_ONTHOUDEN: nee.
       const onthoudMag=body.sterk!==true&&onthoudMagVoorActie(actieVan(body.actie));
       const onthoudTot=Number(onthouden[onthoudSessieId(auth as unknown as StapOpAuth)]||0);
@@ -681,7 +706,7 @@ export function createAccessPlaneRoutes(deps:{
         :await stapOpKanalen(auth as never).then(k=>body.sterk===true
           ?{...k,telegram:sterkTg?k.telegram:false,apparaat:sterkApparaat?k.apparaat:false,apparaten:sterkApparaat?k.apparaten:0}
           :k).catch(()=>null);
-      return deps.respond({ok:true,email:auth.user.email,naam:String(u.name||'').slice(0,120),foto,telegramSterk:sterkTg,apparaatSterk:sterkApparaat,
+      return deps.respond({ok:true,email:auth.user.email,naam,foto,telegramSterk:sterkTg,apparaatSterk:sterkApparaat,
         methoden:{passkey:passkeys>0,totp:Boolean(totp?.confirmed),herstelcode:Boolean(herstel&&herstel.remaining>0),google:true,codewoord:heeftCodewoord,telegram:!!kanalen?.telegram,apparaat:!!kanalen?.apparaat},
         kanalen:kanalen?{apparaten:kanalen.apparaten,reden:kanalen.reden,eis:kanalen.eis,eisTekst:kanalen.eisTekst}:null,
         geldigTot,maxAgeSeconds:STAP_OP_MS/1000,onthoudMag,onthoudTot,onthoudUren:Math.round(STAP_OP_ONTHOUD_MS/3600000)});

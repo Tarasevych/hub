@@ -63,38 +63,40 @@ export async function main(): Promise<number> {
     const uitBijServerTrue = await v3VlagMod.laadAccountmenuV3Vlag(true);
     check('laadAccountmenuV3Vlag(true) повертає true, коли сервер повертає value: true', uitBijServerTrue === true);
 
-    // ---------------------------------------------------------------- 2. Чотири взаємосумісні режими спадного меню облікового запису
+    // ---------------------------------------------------------------- 2. Два узгоджені сучасні режими спадного меню облікового запису (IDENTITEIT-016)
     const voorkeurenMod = await import('../../src/accountmenu-v3/accountmenu-v3-voorkeuren');
     (globalThis.localStorage as Storage).clear();
     check(
-      'типовою розкладкою меню облікового запису залишається orbita, а ACCOUNTMENU_V3_INDELINGEN містить усі 4 режими',
+      'типовою розкладкою меню облікового запису залишається orbita, а ACCOUNTMENU_V3_INDELINGEN містить рівно 2 режими (orbita, kaart)',
       voorkeurenMod.leesAccountmenuV3Voorkeuren().indeling === 'orbita' &&
-        JSON.stringify(voorkeurenMod.ACCOUNTMENU_V3_INDELINGEN) === JSON.stringify(['orbita', 'kaart', 'v2', 'klassiek']),
+        JSON.stringify(voorkeurenMod.ACCOUNTMENU_V3_INDELINGEN) === JSON.stringify(['orbita', 'kaart']),
     );
-    for (const modus of ['orbita', 'kaart', 'v2', 'klassiek'] as const) {
+    for (const modus of ['orbita', 'kaart'] as const) {
       voorkeurenMod.zetAccountmenuV3Indeling(modus);
       check(
         `zetAccountmenuV3Indeling('${modus}') зберігає та читає вибраний режим '${modus}'`,
         voorkeurenMod.leesAccountmenuV3Voorkeuren().indeling === modus,
       );
     }
+    voorkeurenMod.zetAccountmenuV3Indeling('v2' as never);
+    voorkeurenMod.zetAccountmenuV3Indeling('klassiek' as never);
     voorkeurenMod.zetAccountmenuV3Indeling('onbekend' as never);
     check(
-      'невідоме значення режиму ігнорується без пошкодження збереженого вибору',
-      voorkeurenMod.leesAccountmenuV3Voorkeuren().indeling === 'klassiek',
+      'застарілі (v2, klassiek) та невідомі значення режиму ігноруються без пошкодження збереженого вибору',
+      voorkeurenMod.leesAccountmenuV3Voorkeuren().indeling === 'kaart',
     );
     voorkeurenMod.zetAccountmenuV3Indeling('orbita');
 
     const menuBron = lees('src/CanoniekAccountMenu.tsx');
     const instBron = lees('src/accountmenu-v3/AccountMenuV3Instellingen.tsx');
     check(
-      'CanoniekAccountMenu.tsx та AccountMenuV3Instellingen.tsx узгоджено підтримують усі 4 варіанти (orbita, kaart, v2, klassiek)',
+      'CanoniekAccountMenu.tsx та AccountMenuV3Instellingen.tsx узгоджено підтримують два сучасні варіанти (orbita та kaart) без застарілих перемикачів',
       menuBron.includes('AccountMenuV3') &&
         menuBron.includes('useAccountmenuV2') &&
         menuBron.includes('useAccountmenuV3Voorkeuren') &&
-        menuBron.includes("'v2'") &&
-        menuBron.includes("'klassiek'") &&
-        ['orbita', 'kaart', 'v2', 'klassiek'].every((m) => instBron.includes(`'${m}'`)),
+        ['orbita', 'kaart'].every((m) => instBron.includes(`'${m}'`)) &&
+        !instBron.includes("id: 'v2'") &&
+        !instBron.includes("id: 'klassiek'"),
     );
 
     // ---------------------------------------------------------------- 3. Реактивність клієнтських обгорток прапорців до mr:vlaggen-vernieuwd
