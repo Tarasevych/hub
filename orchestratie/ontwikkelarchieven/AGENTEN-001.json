@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "taakId": "AGENTEN-001",
+  "datum": "2026-12-01",
+  "taal": "uk",
+  "titel": "AGENTEN-001 · Перетворення сторінки «Підключення ШІ» на центральну систему керування агентами Mijn Ruimte",
+  "opdracht": "Розвинути сторінку https://ai.tarasevych.com/agenten (і суміжну https://mcp.tarasevych.com/agenten) на повноцінну центральну систему керування штучним інтелектом Mijn Ruimte поверх встановленої на живому сайті версії без створення паралельної системи прав і без перезаписування суміжних оновлень: впровадити єдиний реєстр можливостей усіх 242 службових операцій, просторово ізольовану модель знань про Mijn Ruimte із SHA-256 та розмежуванням особистих і технічних знань, 15-розділове досьє кожного з 14 клієнтів ШІ у канонічній панелі «Положення якорів» без числових номерів, живі ворота призупинення, строку доступу та дозволених служб у з’єднувачі v2, контрольовану взаємодію між агентами із захистом від циклів, контрольовані робочі послідовності автоматизації, 15 нових серверних інструментів (зокрема розмежування фотобібліотеки fotos та файлового диска bestanden), канонічну двомовну навичку mijn-ruimte-agent-platform і парну українсько-нідерландську документацію.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 3.1 Pro (high)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/agenten-001-20261201-141400",
+    "basisCommit": "5ccf5a82ea85c5a80af0961a78eb742e33644988",
+    "basisVersie": "20261201-210905",
+    "geinstalleerdeBasis": "5ccf5a82ea85c5a80af0961a78eb742e33644988",
+    "geinstalleerdeVersie": "20261201-210905",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Прочитано канонічні правила AGENTS.md, GROK.md, orchestratie/beleid.json (1.8.0), orchestratie/regels.lock.json, orchestratie/BESLUITEN.md та документацію агентів, з’єднувачів, безпеки й розгортання; створено робочу гілку feature/agenten-001-20261201-141400 та зареєстровано паспорт завдання AGENTEN-001.",
+      "resultaat": "Зафіксовано початковий запис авторства 20261201-141639-antigravity.json і усунено застарілу ваду відсутнього прапорця tech-ruimtes-v2 у тесті connector-v2.test.ts (50/50)."
+    },
+    {
+      "stap": "2) Проведено повний початковий аудит клієнтських вкладок src/agenten/*, спільних моделей shared/connector-v2/*, shared/ai-* та серверних модулів з’єднувачів, пошти, календаря, власної фотобібліотеки, хмарного диска, GitHub, пристроїв, розширення оглядача, навичок, Стріму пам’яті й сповіщень.",
+      "resultaat": "Встановлено точну межу наявних і відсутніх можливостей без дублювання наявних механізмів OAuth 2.1 PKCE, дозволів ai_toegang, підписаної політики ai-beleid та ізоляції просторів prive і technisch."
+    },
+    {
+      "stap": "3) Створено міграції 0349_agenten_systeem_vlag.sql (прапорець agenten-systeem-v1 вимкнено за замовчуванням за правилом VLAG-001) і 0350_agenten_centraal_systeem.sql (6 адитивних таблиць під примусовим рядковим захистом FORCE ROW LEVEL SECURITY), зареєстровано їх у shared/vlaggen.ts, migrations/rechten.sql, shared/sleutelkluis.ts та shared/account-wissen.ts.",
+      "resultaat": "Подвійний прогін усіх 350 міграцій під ролями PostgreSQL пройшов без помилок і без жодної колізії номерів із живою міграцією 0348_github_werkruimte_volledig.sql."
+    },
+    {
+      "stap": "4) Побудовано єдиний реєстр усіх 242 службових операцій (shared/connector-v2/mogelijkheden-register.ts разом із 5 новими операціями GITHUB-001), спільну модель центральної системи (shared/agenten-systeem-model.ts), серверне ядро (backend/agenten-systeem.ts), живі ворота призупинення, строку доступу й дозволених служб у backend/connector-v2.ts, ресурси знань mr://kennis/* у backend/mcp-protocol-2026.ts та 15 нових серверних інструментів у backend/site-hulpmiddelen.ts (разом 103 у SITE_TOOLS).",
+      "resultaat": "Жодна операція не позначена активною без реального серверного виконання; власна фотобібліотека (fotos) повністю відокремлена від файлового диска (bestanden); записувальні дії потребують підтвердження користувача."
+    },
+    {
+      "stap": "5) Реалізовано клієнтське центральне середовище src/agenten/centraal/* для обох піддоменів (ai.tarasevych.com/agenten та mcp.tarasevych.com/agenten), канонічну спільну навичку .agents/skills/mijn-ruimte-agent-platform/ та парну українсько-нідерландську документацію в docs/agenten/.",
+      "resultaat": "Усі 14 агентів, 15 розділів керування кожним агентом, реєстр можливостей, знання, взаємодія й автоматизація, адміністрування власника та вбудовані підсистеми працюють на обох доменах без помилок консолі чи горизонтального переповнення."
+    },
+    {
+      "stap": "6) Виконано повне клієнтське та серверне складання, перевірку типів, валідацію каталогу навичок, модульно-інтеграційний набір tests/eenheid/agenten-001-centraal-systeem.test.ts (40/40 під примусовим RLS) та наскрізну оглядачеву перевірку у безголовому Chrome scripts/lokaal-e2e/agenten-systeem-ui.mjs.",
+      "resultaat": "Усі перевірки коду, бази даних, оглядача й координації ORCH пройдено зі станом 0 помилок."
+    },
+    {
+      "stap": "7) За зауваженням власника повністю усунено саморобні смуги кнопок навігації (.acs-nav, .acs-sectie-menu) та впроваджено єдину канонічну систему «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно» (MaquetteAnkerRail + MaquetteHeld) на ai.tarasevych.com/agenten і mcp.tarasevych.com/agenten, а також дозволено службу сеансу ai у backend/klimop-paden.ts.",
+      "resultaat": "На обох піддоменах та у всіх палітрах діє та сама канонічна система якорів, що й на cloud.tarasevych.com, github.tarasevych.com, huis.tarasevych.com та mcp.tarasevych.com."
+    },
+    {
+      "stap": "8) За коментарем власника до знімка екрана прибрано всі числові номери й діапазони з кнопок та груп меню якорів і забезпечено повне відображення назв розділів меню (із власними піктограмами для кожного з 15 розділів досьє агента) українською та нідерландською мовами без обрізання трикрапкою.",
+      "resultaat": "Підтверджено автоматичними вимірами в оглядачі Chrome: 0 числових плашок у панелі якорів, 0 обрізаних назв розділів у обох мовах, 0 пікселів переповнення та 17/17 пройдених перевірок у scripts/lokaal-e2e/agenten-systeem-ui.mjs."
+    },
+    {
+      "stap": "9) Звірено встановлену на сайті версію 20261201-184603 @ 3ff864c4d1f13228e1174e6c2adb3de201b3f653, злито її без втрат у робочу гілку через git merge --no-ff (зі 100% збереженням IDENTITEIT-016 та GITHUB-001) та перенумеровано міграції на 0349–0350.",
+      "resultaat": "Усі суміжні перевірки IDENTITEIT-016, GITHUB-001, account-wissen-20261026 (30/30) та AGENTEN-001 пройшли на 100%."
+    },
+    {
+      "stap": "10) За повторним дорученням власника перевірено живий стан сайту (/api/version: 20261201-210905 @ 5ccf5a82ea85c5a80af0961a78eb742e33644988 — встановлено новий паралельний випуск IDENTITEIT-016 без AGENTEN-001), злито нову живу основу 5ccf5a82ea85 у робочу гілку через git merge --no-ff і перебудовано спільний каталог пошуку інтерфейсу для оприлюднення оновленого випуску поверх 20261201-210905.",
+      "resultaat": "На 100% збережено візуальне вирівнювання id.tarasevych.com із 20261201-210905, інтеграцію GITHUB-001 та центральну систему агентів AGENTEN-001 із 0 червоних прапорців."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Не створювати паралельну систему прав чи другі списки інструментів, а зробити MOGELIJKHEDEN_REGISTER єдиною надбудовою над V2_OPTIES, SITE_TOOLS і ALLE_VASTE_TOOLDEFS з живим витягом двомовних схем параметрів.",
+      "reden": "Гарантує повну тотожність між тим, що бачить людина в інтерфейсі, тим, що віддає MCP tools/list, і тим, що перевіряють ворота безпеки при tools/call."
+    },
+    {
+      "besluit": "Запровадити в backend/connector-v2.ts живі серверні ворота agentRuntimePoort (перевірка призупинення AGENT_PAUSED, строку доступу AGENT_ACCESS_EXPIRED та переліку дозволених служб SERVICE_NOT_ALLOWED) із негайним записом причин у журнал активності без потреби перевидавати маркер OAuth.",
+      "reden": "Дає користувачеві миттєве призупинення, відновлення та керування строком і службами окремого агента без поломки його облікового підключення у клієнтському застосунку."
+    },
+    {
+      "besluit": "Захистити всю нову оболонку й серверні маршрути /api/owner/agenten-systeem/* прапорцем функції agenten-systeem-v1 (вимкнено за замовчуванням у міграції 0349) та узгодити службу сеансу в src/agenten-gegevens.ts і суміжних маршрутах з’єднувача між ai.tarasevych.com і mcp.tarasevych.com.",
+      "reden": "Забезпечує безпечне поетапне ввімкнення власником за правилом VLAG-001 (B-027) з миттєвим відкочуванням одним перемикачем та однакову повноцінну роботу центральної системи на обох піддоменах."
+    },
+    {
+      "besluit": "Відокремити інструменти власної фотобібліотеки (foto_bibliotheek_zoeken, foto_album_beheren, foto_item_bijwerken, служба fotos) від інструментів файлового сховища (cloud_eigen_*, drive_*, служба bestanden) і заборонити тихе автоматичне виконання записувальних кроків автоматизації.",
+      "reden": "Відповідає архітектурній вимозі розділення медіабібліотеки та хмарного диска й унеможливлює неконтрольовану зміну зовнішніх або користувацьких даних без підтвердження людини."
+    },
+    {
+      "besluit": "Перевести всю навігацію центральної системи агентів і 15-розділового досьє окремого агента у спільну канонічну панель якорів MaquetteAnkerRail через поле groepen у src/agenten/anker-bron.ts без жодних додаткових горизонтальних чи бічних смуг кнопок і без числових плашок.",
+      "reden": "Забезпечує повну візуальну та поведінкову єдність із рештою піддоменів Mijn Ruimte («Положення якорів · Розташуйте як зручно» на 4 краї екрана, компактний вигляд та мобільна липка підсмуга) і зберігає зворотну сумісність зі спадковою AgentenPagina при вимкненому прапорці."
+    },
+    {
+      "besluit": "Побудувати випуск безпосередньо поверх поточної живої встановленої на сайті версії 20261201-210905 @ 5ccf5a82ea85c5a80af0961a78eb742e33644988 через злиття без стискання історії (git merge --no-ff) і оприлюднити чистий зріз пакунка без змін у deploy/ чи .github/workflows/.",
+      "reden": "Унеможливлює перезаписування вже встановлених на робочому сервері оновлень IDENTITEIT-016 (20261201-210905) та GITHUB-001 (20261201-184603), усуває колізію номера міграції 0348 і дає 0 червоних прапорців при передперевірці."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0349_agenten_systeem_vlag.sql",
+      "omschrijving": "Реєстрація прапорця функції agenten-systeem-v1 у вимкненому за замовчуванням стані (правило VLAG-001)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0350_agenten_centraal_systeem.sql",
+      "omschrijving": "Шість адитивних таблиць центральної системи агентів із примусовим рядковим захистом FORCE ROW LEVEL SECURITY за user_id і простором."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql",
+      "omschrijving": "Ідемпотентні дозволи SELECT, INSERT, UPDATE, DELETE для ролей mijnruimte_app та mijnruimte_system на 6 нових таблиць міграції 0350 зі збереженням прав міграції 0348."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Двомовний опис прапорця agenten-systeem-v1 у реєстрі VLAG_UITLEG поруч із прапорцем github-werkruimte-volledig."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sleutelkluis.ts",
+      "omschrijving": "Реєстрація нових таблиць міграції 0350 у SLEUTELKLUIS_REGISTER з поясненням відсутності таємних ключів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/account-wissen.ts",
+      "omschrijving": "Класифікація колонки gestart_door у таблиці app.ai_automatisering_runs для повної відповідності сторожу стирання облікового запису (30/30)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/agenten-systeem-model.ts",
+      "omschrijving": "Спільні типи, константи 15 розділів керування агентом, чесні двомовні профілі всіх 14 клієнтів ШІ, канонічні шаблони автоматизації, детектор витоку таємниць і чиста перевірка циклів взаємодії."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/connector-v2/mogelijkheden-register.ts",
+      "omschrijving": "Єдиний типізований реєстр усіх 242 службових можливостей Mijn Ruimte, каталог служб та розмежування власної фотобібліотеки fotos і файлового диска bestanden."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/connector-v2/catalogus.ts",
+      "omschrijving": "Додавання 15 нових серверних опцій з’єднувача v2 з чистими двомовними назвами, поясненнями та наслідками (усього 242 опції разом із GITHUB-001)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/ai-toegang.ts",
+      "omschrijving": "Прив’язка 15 нових інструментів сайту до областей доступу ai-toegang."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/ai-ruimte.ts",
+      "omschrijving": "Класифікація 15 нових інструментів як безпечних операцій користувацького простору без змішування з серверним адмініструванням."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/beheer-journaal.ts",
+      "omschrijving": "Двомовні підписи дій центральної системи агентів для адміністративного журналу."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/agenten-systeem.ts",
+      "omschrijving": "Серверне ядро центральної системи агентів: огляд, досьє з 15 розділів, налаштування й живі ворота агентів, модель знань із SHA-256, взаємодія між агентами, потоки автоматизації, внутрішні обробники інструментів і адміністрування власника."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/connector-v2.ts",
+      "omschrijving": "Інтеграція воріт призупинення, строку доступу та дозволених служб у tools/list і tools/call, передавання індивідуальної настанови в initialize та відображуваного імені в whoami."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-protocol-2026.ts",
+      "omschrijving": "Підключення ресурсів моделі знань mr://kennis/overzicht та mr://kennis/bron/<sleutel> з перевіркою матриці доступу конкретного агента."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/site-hulpmiddelen.ts",
+      "omschrijving": "Реалізація 15 нових живих інструментів для пошти, календаря, власної фотобібліотеки, внутрішнього диска, сповіщень, знань, реєстру можливостей, взаємодії агентів і автоматизації."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/site-aanroep.ts",
+      "omschrijving": "Додавання нових внутрішніх маршрутів служб фото, пошти, календаря, диска, сповіщень і системи агентів до білого списку TOEGESTANE_ROUTES."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/connectors-hulpmiddelen.ts",
+      "omschrijving": "Групування нових інструментів для вікна схвалення дій користувачем."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/connector-v2-erfenis.ts",
+      "omschrijving": "Зіставлення нових ключів опцій при перенесенні спадкових дозволів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/site-activiteit.ts",
+      "omschrijving": "Відображення людинозрозумілих подій центральної системи агентів у стрічці активності простору."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/index.ts",
+      "omschrijving": "Підключення маршрутів agentenSysteemRoutes із живою перевіркою прапорця agenten-systeem-v1."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-connector-routes.ts",
+      "omschrijving": "Дозвіл служби сеансу ai поруч із mcp у воротах керування з’єднувачем для повноцінної роботи на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-console.ts",
+      "omschrijving": "Дозвіл служби сеансу ai поруч із mcp у воротах консолі та дошки MCP."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-klant-routes.ts",
+      "omschrijving": "Дозвіл служби сеансу ai для керування зовнішніми серверами MCP на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-inspector-routes.ts",
+      "omschrijving": "Дозвіл служби сеансу ai для інспектора MCP на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/orch-routes.ts",
+      "omschrijving": "Дозвіл служби сеансу ai для панелі координації ORCH власника на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/ai-beleid.ts",
+      "omschrijving": "Дозвіл служби сеансу ai для огляду й підписання політики ШІ власником на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten-gegevens.ts",
+      "omschrijving": "Автоматичне узгодження поля service у sessionBody() з поточним піддоменом (ai.* або mcp.*)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/agenten-centraal.css",
+      "omschrijving": "Канонічна таблиця стилів центральної системи на змінних теми без !important, без position:fixed та зі шрифтами від 12px."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/AgentenCentraalSysteem.tsx",
+      "omschrijving": "Головне робоче середовище центральної системи керування ШІ зі швидкими діями, картками всіх 14 клієнтів, живими схваленнями та інтегрованими підсистемами."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/AgentDetailCentraal.tsx",
+      "omschrijving": "Повне 15-розділове досьє окремого агента з живим керуванням станом, строком доступу, службами, правами груп, матрицею знань, навичками, пам’яттю та журналом."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/MogelijkhedenRegisterPaneel.tsx",
+      "omschrijving": "Інтерактивний оглядач єдиного реєстру 242 можливостей із фільтрами за службою, агентом, ризиком та переглядом живих двомовних схем параметрів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/KennisModelPaneel.tsx",
+      "omschrijving": "Робоча панель моделі знань Mijn Ruimte з пошуком, переіндексацією SHA-256, версіонуванням і керуванням доступом агентів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/SamenwerkingEnAutomatiseringPaneel.tsx",
+      "omschrijving": "Панель контрольованої взаємодії між агентами та робочих послідовностей автоматизації з перевіркою результатів і схваленням кроків."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/agenten/centraal/AgentenBeheerPaneel.tsx",
+      "omschrijving": "Адміністративна панель власника з перевіркою цілісності реєстру, лімітами API, матрицею сумісності 14 клієнтів та вбудованими вкладками ORCH і технічного простору."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/klimop-paden.ts",
+      "omschrijving": "Дозвіл служби сеансу ai поруч із mcp та admin для канонічних маршрутів архітектури «Плющ» на ai.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/anker-bron.ts",
+      "omschrijving": "Розширення спільного джерела якорів AgentAnkerBron необов’язковим полем розкривних груп groepen зі збереженням повної зворотної сумісності."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/McpDienstWeergave.tsx",
+      "omschrijving": "Підключення готових груп якорів центральної системи агентів до MaquetteAnkerRail на mcp.tarasevych.com/agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/AIDienstWeergave.tsx",
+      "omschrijving": "Інтеграція центральної системи агентів на ai.tarasevych.com/agenten у канонічний каркас MaquetteHeld + MaquetteAnkerRail («Положення якорів · Розташуйте як зручно») у всіх палітрах."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/AgentenPagina.tsx",
+      "omschrijving": "Монтування того самого центрального середовища на https://mcp.tarasevych.com/agenten при ввімкненому прапорці agenten-systeem-v1 зі збереженням глибоких якорів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Автоматично перебудований спільний каталог пошуку елементів інтерфейсу (2598 елементів зі збереженням IDENTITEIT-016 та GITHUB-001)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": ".agents/skills/mijn-ruimte-agent-platform/SKILL.md",
+      "omschrijving": "Канонічна спільна навичка платформи агентів Mijn Ruimte українською та нідерландською мовами."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": ".agents/skills/mijn-ruimte-agent-platform/VAARDIGHEID.nl.md",
+      "omschrijving": "Нідерландський вказівник на канонічну навичку mijn-ruimte-agent-platform."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "scripts/vaardigheden/catalogus.json",
+      "omschrijving": "Реєстрація 15-ї спільної навички mijn-ruimte-agent-platform для всіх 14 агентів зі збереженням github-workspace-engineer."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "docs/agenten/ЦЕНТРАЛЬНА-СИСТЕМА-АГЕНТІВ.uk.md",
+      "omschrijving": "Канонічна українська документація центральної системи керування агентами та перевірка за 15 питаннями архітектури «Плющ»."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "docs/agenten/CENTRAAL-AGENTENSYSTEEM.nl.md",
+      "omschrijving": "Дзеркальна нідерландська документація центральної системи керування агентами з взаємними посиланнями."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.uk.md",
+      "omschrijving": "Додавання посилання на українську документацію центральної системи агентів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md",
+      "omschrijving": "Дзеркальна синхронізація канонічного українського покажчика документації."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/INDEX.nl.md",
+      "omschrijving": "Додавання посилання на нідерландську документацію центральної системи агентів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/agenten-001-centraal-systeem.test.ts",
+      "omschrijving": "Повний набір із 40 модульних та інтеграційних перевірок AGENTEN-001 проти живої бази PostgreSQL із примусовим RLS."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/connector-v2.test.ts",
+      "omschrijving": "Відновлення перевірки прапорця tech-ruimtes-v2 у наявному наборі connector-v2 (50/50)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/site-hulpmiddelen.test.ts",
+      "omschrijving": "Оновлення перевірки об’єднаного каталогу SITE_TOOLS до 103 унікальних інструментів (27/27)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/vaardigheden-ecosysteem.test.ts",
+      "omschrijving": "Оновлення перевірки кількості унікальних інструментів SITE_TOOLS до 103 (21/21)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/consol-m4-blok-c.test.ts",
+      "omschrijving": "Оновлення перевірки кількості SITE_TOOLS до 103 за незмінного переліку RISKY_TOOLS (17)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "scripts/lokaal-e2e/agenten-systeem-ui.mjs",
+      "omschrijving": "Локальний оглядачевий сценарій наскрізної перевірки центральної системи на ai.tarasevych.com/agenten та mcp.tarasevych.com/agenten у світлій і темній темах та на екранах 390x844 і 1440x900."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "orchestratie/onderwerpen/auteurschap-en-vaardigheden.json",
+      "omschrijving": "Доповнення тематичного досьє авторства та навичок записом про AGENTEN-001 і навичку mijn-ruimte-agent-platform без вилучення жодного попереднього запису."
+    }
+  ],
+  "risicoUitleg": [],
+  "controles": [
+    {
+      "opdracht": "NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && npm run typecheck:server",
+      "resultaat": "Повна перевірка типів клієнтської та серверної частин пройшла з 0 помилок."
+    },
+    {
+      "opdracht": "NODE_OPTIONS=--max-old-space-size=6144 npm run build",
+      "resultaat": "Усі передскладальні сторожі (kaart-controle, stap-op-register-controle, meldingen-register-controle, plaatsing-controle, hulp-vraagtekens-controle, zoek-ui-catalogus 2598 елементів, l002-audit, mail-slimme-inbox-audit, kleur-contrast-controle, klant-servergrens-controle), vite build, tech-bundels-controle, розширення CRX3 0.9.7 та build:server завершилися з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/vaardigheden/valideer.mjs && node scripts/meldingen-register-controle.mjs",
+      "resultaat": "Усі 15 спільних навичок, 242 ключі з’єднувача v2 та база сповіщень (0 некласифікованих, overig: 0) пройшли з кодом 0."
+    },
+    {
+      "opdracht": "Подвійний прогін усіх 350 міграцій та модульно-інтеграційні набори проти чистої PostgreSQL 18 у GitHub Actions та локальної PostgreSQL 16 (ролі mijnruimte_app + mijnruimte_system)",
+      "resultaat": "Усі перевірки пройдено на 100%: agenten-001-centraal-systeem (40/40), github-001-integratie-werkruimte (23/23), identiteit-016-herontwerp, account-wissen-20261026 (30/30), connector-v2 (50/50), hulpmiddelen-tweetalig-20261020 (25/25), site-hulpmiddelen (27/27), vaardigheden-ecosysteem (21/21), consol-m4-blok-c (33/33), vlaggen (54/54), ankers-002-agenten-20261115 (15/15), gemini-004-agenten-ankers-20261117 (9/9), mobiel-cascade-20261105 (22/22)."
+    },
+    {
+      "opdracht": "node scripts/lokaal-e2e/agenten-systeem-ui.mjs (безголовий Chrome проти зібраного сервера та локального захищеного шлюзу)",
+      "resultaat": "17/17 оглядачевих перевірок пройдено з кодом 0: поведінка вимкненого прапорця (404), центральна система на ai.tarasevych.com/agenten (14 агентів) і mcp.tarasevych.com/agenten без саморобних смуг кнопок, відкриття вікна «ПОЛОЖЕННЯ ЯКОРІВ · Розташуйте як зручно» і перемикання країв (Ліворуч / Праворуч), повні назви всіх розділів у .mq-anker-rail без числових номерів і без обрізання трикрапкою українською та нідерландською мовами (nummers=0, afgekapt=[]), усі 15 розділів досьє агента claude в панелі якорів, 0 пікселів переповнення на 390x844 і 1440x900 у світлій та темній темах і 0 помилок консолі."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 5ccf5a82ea85c5a80af0961a78eb742e33644988 && node scripts/orch.mjs versheid --taak AGENTEN-001 --fase overdracht",
+      "resultaat": "Усі перевірки координації ORCH, непорушності живої основи 20261201-210905 @ 5ccf5a82ea85 та свіжості бази зелені (код 0)."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "GROK.md",
+    "orchestratie/beleid.json",
+    "orchestratie/regels.lock.json",
+    "orchestratie/CONTEXT-COMPACT.md",
+    "orchestratie/BESLUITEN.md",
+    "deploy/ІНСТРУКЦІЯ-АГЕНТІВ-0.4.md",
+    "deploy/ЗЄДНУВАЧ-ПРОТОКОЛУ-КОНТЕКСТУ.md",
+    "deploy/ЗЄДНУВАЧ-В2.md",
+    "deploy/ІНСТРУКЦІЯ-БЕЗПЕЧНОГО-РОЗГОРТАННЯ.md",
+    "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md",
+    ".agents/skills/klimop-architectuur/SKILL.md"
+  ],
+  "beperkingen": [
+    "Прапорець функції agenten-systeem-v1 у міграції 0349 вимкнений за замовчуванням (aan = false, standaard = false); власник вмикає його у вікні перемикачів після встановлення пакунка на робочому сервері.",
+    "Встановлення на робочий сервер ніколи не виконується автоматично й потребує особистого підтвердження власника власним ключем доступу в розділі Адміністрування → Оновлення після перевірки запасної копії на R:\\mijn-ruimte-reservekopie\\.",
+    "Зовнішні клієнти ШІ, де виробник вимагає одноразового додавання адреси або mcp.json у налаштуваннях клієнта, чесно позначені у профілі сумісності без хибних обіцянок підключення одним натисканням."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Використано виключно штучні тестові дані; жодні таємні ключі, маркери доступу, особисті листи чи приховані внутрішні міркування моделі не записувалися у код, тести або журнал."
+  }
+}

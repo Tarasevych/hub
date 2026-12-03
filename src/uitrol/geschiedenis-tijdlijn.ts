@@ -68,18 +68,20 @@ export function bouwTijdlijn(i: TijdlijnInvoer): TijdlijnItem[] {
   const binnen = (tijd: string) => { const t = ms(tijd); if (!i.venster) return true; if (i.venster.van !== undefined && t < i.venster.van) return false; if (i.venster.tot !== undefined && t > i.venster.tot) return false; return true; };
   const opnieuw = (staat: TijdlijnStaat, tijd: string, versie: string, hervat = false) => ({ ...opnieuwMogelijk({ staat, tijd, versie }, i.runs, i.actieveVersie), hervat });
   // UITROL-002: ligt het archief van het voorstel nog op de server (pakketAanwezig), dan is «opnieuw» een hervatting zonder upload.
-  const archiefAanwezig = (voorstelId: string) => !!voorstelId && i.voorstellen.some((v) => v.id === voorstelId && v.pakketAanwezig === true);
+  const archiefAanwezig = (voorstelId: string, versie = '') =>
+    (!!voorstelId && i.voorstellen.some((v) => v.id === voorstelId && v.pakketAanwezig === true))
+    || (!!versie && i.voorstellen.some((v) => v.versie === versie && v.pakketAanwezig === true));
   for (const r of i.runs) {
     if (!binnen(r.gestart)) continue;
     const staat = runStaat(r);
-    uit.push({ id: `run:${r.id}`, soort: 'run', staat, tijd: r.gestart, versie: r.versie || r.release || '', code: r.code, uk: r.uk, nl: r.nl, methode: r.methode, wie: r.wie || r.voorbereider || '', run: r, opnieuw: opnieuw(staat, r.gestart, r.versie || '', archiefAanwezig(r.voorstelId)) });
+    uit.push({ id: `run:${r.id}`, soort: 'run', staat, tijd: r.gestart, versie: r.versie || r.release || '', code: r.code, uk: r.uk, nl: r.nl, methode: r.methode, wie: r.wie || r.voorbereider || '', run: r, opnieuw: opnieuw(staat, r.gestart, r.versie || '', archiefAanwezig(r.voorstelId, r.versie)) });
   }
   const metPoging = new Set<string>();
   for (const p of i.pogingen) {
     if (!binnen(p.tijd)) continue;
     metPoging.add(p.voorstelId);
     uit.push({ id: `poging:${p.id}`, soort: 'poging', staat: 'afgebroken', tijd: p.tijd, versie: p.versie, code: p.code, uk: '', nl: '', methode: p.gemeldDoor, wie: p.voorbereider, poging: p,
-      opnieuw: opnieuw('afgebroken', p.tijd, p.versie, pogingActie(p) === 'hervatten' || archiefAanwezig(p.voorstelId)) });
+      opnieuw: opnieuw('afgebroken', p.tijd, p.versie, pogingActie(p) === 'hervatten' || archiefAanwezig(p.voorstelId, p.versie)) });
   }
   for (const v of i.voorstellen) {
     const staat = VOORSTEL_EIND[v.status];

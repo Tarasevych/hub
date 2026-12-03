@@ -48,6 +48,12 @@ import { isCanoniekPad, type LambdaEvent, type RouterResponse } from './platform
 import { schakelaarsVerversen } from './platform/schakelaars';
 import { procesVangnetInstellen } from './platform/proces-vangnet';
 import { statischDoel } from './platform/statisch-pad'; /* SEC-002 http-rand-04 */
+import { onbekendAppPad, onbekendEigenDomeinPad } from './platform/onbekend-pad'; /* SITE-001 пункт 15: справжня 404; DOMEIN-001 Віха 3 */
+import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet, eigenDomeinAntwoord, standaardKaartAntwoord, tlsToestaanBeslissing } from './platform/eigen-domein-poort'; /* DOMEIN-001 Віха 2 */
+import { startEigenDomeinLader } from './platform/eigen-domein-lader'; /* DOMEIN-001 Віха 2, частина 2.5 */
+import { databaseAanmeldBronnen, eigenDomeinApiAntwoord } from '../backend/eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3, частина 3.2 */
+import { databaseSleutelBronnen, eigenDomeinSleutelAntwoord } from '../backend/eigen-domein-sleutel'; /* DOMEIN-001 Віха 3, частина 3.3 */
+import { eigenBrugBesluit, eigenKoppenWissen } from '../backend/eigen-domein-brug'; /* DOMEIN-001 Віха 3, частина 3.5 */
 import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
@@ -92,6 +98,9 @@ const BASE_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Cross-Origin-Resource-Policy': 'same-site',
+  'X-Permitted-Cross-Domain-Policies': 'none',
 };
 
 // PERF-001: welk achtergrondwerk loopt (voor de bewaking van de hoofdthread hieronder).
@@ -142,8 +151,11 @@ function send(res: http.ServerResponse, status: number, headers: Record<string, 
   if (res.headersSent) return;
   const alle: Record<string, string | string[]> = { ...BASE_HEADERS, ...headers };
   // TELEGRAM-002: een route mag X-Frame-Options weglaten (lege waarde) als haar eigen CSP frame-ancestors zet (Telegram-venster).
-  if (alle['X-Frame-Options'] === '' && /frame-ancestors https:\/\//.test(String(alle['Content-Security-Policy'] || ''))) delete alle['X-Frame-Options'];
-  else if (alle['X-Frame-Options'] === '') alle['X-Frame-Options'] = 'DENY';
+  if (alle['X-Frame-Options'] === '' && /frame-ancestors https:\/\//.test(String(alle['Content-Security-Policy'] || ''))) {
+    delete alle['X-Frame-Options'];
+    alle['Cross-Origin-Resource-Policy'] = 'cross-origin';
+    alle['Cross-Origin-Opener-Policy'] = 'unsafe-none';
+  } else if (alle['X-Frame-Options'] === '') alle['X-Frame-Options'] = 'DENY';
   res.writeHead(status, alle);
   res.end(body);
 }
@@ -239,7 +251,8 @@ async function fileStat(p: string) {
   try { const s = await stat(p); return s.isFile() ? s : null; } catch { return null; }
 }
 
-async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, csp: string, immutable: boolean, extra?: Readonly<Record<string, string>>) {
+// SITE-001 (пункт 15): `status` — 404 для невідомої адреси застосунку (тіло — та сама index.html, сторінку «не знайдено» малює застосунок).
+async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, csp: string, immutable: boolean, extra?: Readonly<Record<string, string>>, status = 200) {
   const s = await fileStat(file);
   if (!s) return false;
   const ext = path.extname(file).toLowerCase();
@@ -250,6 +263,10 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     ETag: etag,
     ...(extra || {}),
   };
+  const basisNaam = path.basename(file);
+  if (basisNaam === 'og-afbeelding.png' || basisNaam === 'apple-touch-icon.png' || basisNaam.startsWith('favicon')) {
+    headers['Cross-Origin-Resource-Policy'] = 'cross-origin';
+  }
   if (ext === '.html') {
     headers['Content-Security-Policy'] = csp;
     // Menu v2 fase B1: vooruitladen tussen de eigen onderdelen. De regels staan in een apart bestand (geen inline script, de CSP
@@ -258,13 +275,14 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     // de app start pas bij activering, zie src/main.tsx).
     headers['Speculation-Rules'] = '"/speculatie.json"';
     headers['Supports-Loading-Mode'] = 'credentialed-prerender';
-    // Thema «Авто — коли надворі темно»: alleen op id.* (Налаштування → Теми) mag de pagina na een klik van de gebruiker de
-    // browser om de locatie vragen (de browser vraagt zelf toestemming; opgeslagen wordt alleen lat/lon afgerond op 0,1°).
-    // Overal elders blijft geolocation=() — geen enkele andere pagina kan de locatie opvragen.
-    if (String(req.headers.host || '').split(':')[0].toLowerCase() === SERVICE_HOSTS.identity) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
+    // TELEGRAM-004: вхід із вимогою місця є на кожній службі, не лише на id. geolocation=(self)
+    // лише дозволяє ЦІЙ сторінці попросити дозвіл; діалог показує сам браузер. Камера, мікрофон,
+    // оплата й USB лишаються закритими. Чужий хост і не-HTML лишаються на geolocation=().
+    const htmlHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (APP_HOSTS.has(htmlHost)) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
   }
-  if (path.basename(file) === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
-  if (path.basename(file) === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
+  if (basisNaam === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
+  if (basisNaam === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
   // PERF-001: tekstbestanden gecomprimeerd (brotli/gzip, één keer per bestand in het geheugen; zie server/platform/statisch-comprimeren.ts).
   if (COMPRIMEERBAAR.has(ext) && s.size >= MIN_BYTES) {
     headers.Vary = headers.Vary ? `${headers.Vary}, Accept-Encoding` : 'Accept-Encoding';
@@ -273,18 +291,18 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     if (codering && buf) {
       const etagGz = `${etag.slice(0, -1)}-${codering === 'br' ? 'br' : 'gz'}"`;
       headers.ETag = etagGz;
-      if (req.headers['if-none-match'] === etagGz) { send(res, 304, headers); return true; }
+      if (status === 200 && req.headers['if-none-match'] === etagGz) { send(res, 304, headers); return true; }
       headers['Content-Encoding'] = codering;
       headers['Content-Length'] = String(buf.length);
-      if (req.method === 'HEAD') { send(res, 200, headers); return true; }
-      send(res, 200, headers, buf);
+      if (req.method === 'HEAD') { send(res, status, headers); return true; }
+      send(res, status, headers, buf);
       return true;
     }
   }
-  if (req.headers['if-none-match'] === etag) { send(res, 304, headers); return true; }
+  if (status === 200 && req.headers['if-none-match'] === etag) { send(res, 304, headers); return true; }
   headers['Content-Length'] = String(s.size);
-  if (req.method === 'HEAD') { send(res, 200, headers); return true; }
-  res.writeHead(200, { ...BASE_HEADERS, ...headers });
+  if (req.method === 'HEAD') { send(res, status, headers); return true; }
+  res.writeHead(status, { ...BASE_HEADERS, ...headers });
   createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 }
@@ -294,7 +312,7 @@ const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
 // Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
 // (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
 
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string) {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
   // SEC-002 (http-rand-04): ÉÉN keer decoderen en normaliseren (server/platform/statisch-pad.ts); elke beslissing hieronder én het
   // bestand zelf komen uit dat ene resultaat — vroeger besliste de poort op het ruwe pad («/assets/%74ech/…» was geen techbundel).
@@ -315,7 +333,10 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
   if (await serveFile(req, res, file, csp, immutable)) return;
   // SPA-fallback: alleen voor "pagina"-paden zonder extensie (tabpaden zoals /inbox).
   if (spa && !path.posix.extname(doel.pad)) {
-    if (await serveFile(req, res, path.join(root, 'index.html'), csp, false)) return;
+    // SITE-001 (пункт 15): адреса, якої застосунок не знає (та сама перевірка, що в оглядачі), — код 404 замість «м'якої» 200.
+    // DOMEIN-001: на власному домені невідомі шляхи вже відсіяно (onbekendEigenDomeinPad). · Eigen domein: al gecontroleerd.
+    const status = systeemPadControle && onbekendAppPad(root, String(req.headers.host || ''), url) ? 404 : 200;
+    if (await serveFile(req, res, path.join(root, 'index.html'), csp, false, undefined, status)) return;
   }
   return sendText(res, 404, 'Niet gevonden');
 }
@@ -542,12 +563,25 @@ export async function rateLimitAfwijzing(method: string, pathname: string, ip: s
   return (await rateLimitAfwijzingDetail(method, pathname, ip))?.retryAfter ?? 0;
 }
 
+// DOMEIN-001, Віха 2 (частина 2.3): сховище власних доменів у пам'яті та обмеження випуску сертифікатів.
+// Поки прапорець eigen-domeinen-v1 не зчитано (частина 2.5), стан «вимкнено»: усе працює як раніше.
+// nl: geheugenregister van eigen domeinen en uitgiftelimiet; tot deel 2.5 de vlag leest, staat alles UIT (oud gedrag).
+const eigenDomeinRegister = new EigenDomeinRegister();
+const uitgifteLimiet = new UitgifteLimiet();
+let eigenDomeinenVlagAan = false;
+/** Для частини 2.5 і тестів: загальний стан прапорця. · Voor deel 2.5 en tests: algemene vlagstand. */
+export function zetEigenDomeinenVlag(aan: boolean): void { eigenDomeinenVlagAan = aan === true; }
+export const eigenDomeinenRegister = (): EigenDomeinRegister => eigenDomeinRegister;
+
 // ---------------------------------------------------------------------------------------------
 // Request-afhandeling
 // ---------------------------------------------------------------------------------------------
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
+  // DOMEIN-001 (Віха 3, частина 3.5): внутрішні заголовки мосту власного домену ставить лише цей сервер — ззовні їх стираємо завжди.
+  // nl: de interne koppen van de eigen-domeinbrug zet alleen deze server; van buiten altijd gewist.
+  eigenKoppenWissen(req.headers as Record<string, unknown>);
 
   // Gezondheidscontrole voor systemd/monitoring, los van de Host-allow-list.
   if (url.pathname === '/__gezondheid') {
@@ -562,6 +596,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return sendJson(res, status, inhoud);
   }
 
+  // DOMEIN-001 (частина 2.3): запит Caddy «ask» перед випуском сертифіката. Лише за ввімкненого прапорця; інакше шлях іде
+  // далі, як і раніше (будь-яка відповідь, крім 2xx, для Caddy означає відмову). Перевірки — server/platform/eigen-domein-poort.ts.
+  // nl: Caddy-«ask» vóór TLS-uitgifte, alleen met de vlag aan; anders ongewijzigd gedrag.
+  if (eigenDomeinenVlagAan && url.pathname === TLS_TOESTAAN_PAD) {
+    const b = tlsToestaanBeslissing({ remoteAddress: String(req.socket?.remoteAddress || ''), headers: req.headers, zoekParams: url.searchParams, methode: String(req.method || 'GET').toUpperCase() }, eigenDomeinRegister, uitgifteLimiet, eigenDomeinenVlagAan);
+    return sendText(res, b.status, b.code);
+  }
+
   if (host === DASHBOARD_HOST) {
     if (url.pathname.startsWith('/api/')) return sendText(res, 404, 'Niet gevonden');
     // Geen open beheerpagina zonder aanmelding (diagnose Б6/С4): naar Beheer → Діагностика, waar de eigenaar zich aanmeldt.
@@ -569,8 +611,48 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return serveStatic(req, res, url, DASHBOARD_DIR, false, DASHBOARD_CSP);
   }
   if (!APP_HOSTS.has(host)) {
+    // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
+    const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
+    if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
+    // DOMEIN-001 (Віха 3): вхід на власному домені (/api/owner/domeinen/aanmelden/*, ключ доступу), решта /api/ — міст (частина 3.5);
+    // невідомий шлях застосунку — 404; відомі шляхи — застосунок. Прапорець вимкнено або хоста немає в карті — 421, як раніше.
+    // nl: aanmelden en passkey op een eigen domein, overige /api/ via de brug; onbekend pad — 404; bekend pad — de app; anders 421.
+    const eigenCtx = eigenDomeinenVlagAan ? eigenDomeinRegister.contextVoor(host) : null;
+    if (eigenCtx) {
+      if (url.pathname.startsWith('/api/')) {
+        if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
+        const methode = String(req.method || 'GET').toUpperCase();
+        const afwijzing = await rateLimitAfwijzingDetail(methode, url.pathname, clientIp(req));
+        if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+        let ruw = '';
+        try { ruw = methode !== 'GET' && methode !== 'HEAD' ? await readBody(req, url.pathname, clientIp(req)) : ''; }
+        catch (err) { return bodyWeigeren(req, res, err); }
+        let lichaam: Record<string, unknown> = {};
+        try { const j = ruw ? JSON.parse(ruw) : {}; if (j && typeof j === 'object' && !Array.isArray(j)) lichaam = j; } catch { return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' }); }
+        const sb = databaseSleutelBronnen();
+        const bronnen = { ...databaseAanmeldBronnen(), ...sb, directeSleutelAantal: async (u: string, basis: string) => (await sb.sleutelsVoor(u, basis)).length };
+        const sleutelA = await eigenDomeinSleutelAntwoord({ methode, pad: url.pathname, headers: req.headers, body: lichaam, ctx: eigenCtx }, bronnen);
+        if (sleutelA) return send(res, sleutelA.status, sleutelA.headers, methode === 'HEAD' ? '' : sleutelA.body);
+        if (url.pathname.startsWith('/api/owner/domeinen/aanmelden/')) {
+          const a = await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, bronnen);
+          return send(res, a.status, a.headers, methode === 'HEAD' ? '' : a.body);
+        }
+        // Частина 3.5: решта /api/ — через міст до наявного маршрутизатора, лише з дійсним сеансом власного домену.
+        const besluit = await eigenBrugBesluit({ methode, pad: url.pathname, headers: req.headers, ctx: eigenCtx, kaart: eigenDomeinRegister.kaartVoor(host) }, bronnen);
+        if (besluit.soort === 'antwoord') return send(res, besluit.antwoord.status, besluit.antwoord.headers, methode === 'HEAD' ? '' : besluit.antwoord.body);
+        Object.assign(req.headers, besluit.koppen);
+        const response = await handler(buildEvent(req, url, ruw, clientIp(req)) as never) as RouterResponse;
+        return writeRouterResponse(res, response);
+      }
+      if (onbekendEigenDomeinPad(DIST_DIR, eigenDomeinRegister.kaartVoor(host), host, url)) return sendText(res, 404, 'Niet gevonden');
+      // Частина 3.5: відомий шлях — той самий застосунок і та сама політика безпеки вмісту (усе лише 'self').
+      // nl: bekend pad — dezelfde app met dezelfde CSP (alles alleen 'self').
+      return serveStatic(req, res, url, DIST_DIR, true, APP_CSP, false);
+    }
     return sendText(res, LOCAL_HOSTS.has(host) ? 404 : 421, 'Onbekende host');
   }
+  // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
+  if (url.pathname === DOMEIN_KAART_PAD) { const a = standaardKaartAntwoord(); return send(res, a.status, a.headers, String(req.method).toUpperCase() === 'HEAD' ? '' : a.body); }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
   if (JURIDISCHE_PADEN.has(url.pathname)) {
@@ -732,6 +814,9 @@ if (isMain) {
   setInterval(telegramRonde, 60_000).unref();
   // MAIL-TEKST-UTF8-TERUGVAL v1 (vlag mail-tekst-utf8-terugval-v1, standaard UIT): algemene stand elke minuut lezen; fout = uit.
   startMailUtf8TerugvalVlag();
+  // DOMEIN-001 (частина 2.5, прапорець eigen-domeinen-v1, типово ВИМКНЕНО): прапорець щохвилини, домени з бази, зміни через LISTEN/NOTIFY.
+  // nl: vlag elke minuut, domeinen uit de database, wijzigingen via LISTEN/NOTIFY; vlag uit of fout = leeg register (oud gedrag).
+  startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag);
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
   const apparaatRonde = () => achtergrond('apparaat-bevestiging', () => apparaatOpruimen())
     .catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));

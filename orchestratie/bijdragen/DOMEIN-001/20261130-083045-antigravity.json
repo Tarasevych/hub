@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261130-083045-antigravity",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-11-30T08:30:45.838Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "correctie",
+  "wat": {
+    "uk": "Ітерація 2 Віхи 1 DOMEIN-001: у міграціях 0344–0346 додано складені зовнішні ключі за (id, user_id, ruimte) зі стовпцевим обнуленням ON DELETE SET NULL для унеможливлення міжкористувацького й міжпросторового приєднання сутностей під mijnruimte_app, зміцнено обмеження CHECK для pad_voorvoegsel, subdomein_ascii, host_ascii, passkeys.rp_id та поштових псевдонімів (узгодженість із vereist_smtputf8 і заборона керівних символів), додано сувору відмову 400 ONGELDIGE_RUIMTE у domeinRuimte та автономне збереження і відновлення OWNER_EMAIL у beveiliging-schakelaars.test.ts.",
+    "nl": "Iteratie 2 van mijlpaal 1 (DOMEIN-001): samengestelde vreemde sleutels op (id, user_id, ruimte) met kolomgebonden ON DELETE SET NULL in migraties 0344-0346 toegevoegd tegen koppeling over gebruikers- en ruimtegrenzen onder mijnruimte_app, CHECK-beperkingen op pad_voorvoegsel, subdomein_ascii, host_ascii, passkeys.rp_id en e-mailaliassen (vereist_smtputf8 en stuurtekens) aangescherpt, strikte 400 ONGELDIGE_RUIMTE-controle in domeinRuimte ingevoerd en zelfstandig herstel van OWNER_EMAIL in beveiliging-schakelaars.test.ts geborgd."
+  },
+  "waarom": {
+    "uk": "Усунено зауваження незалежної перевірки Ітерації 1 Віхи 1 щодо повної реляційної ізоляції дочірніх записів власних доменів між користувачами та між особистим і технічним просторами на рівні СУБД PostgreSQL 18, захисту системних шляхів і суворої перевірки простору у криптографічному модулі сховища ключів.",
+    "nl": "Bevindingen uit de onafhankelijke toetsing van iteratie 1 opgelost voor volledige relationele isolatie tussen gebruikers en tussen persoonlijke en technische ruimtes in PostgreSQL 18, bescherming van gereserveerde systeempaden en strikte ruimtecontrole in de Sleutelkluis-module."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261130-070810-antigravity"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": null,
+  "commits": [
+    "490129d9c198b1e9caa503df114c1c91d5f47534",
+    "1869e74136c856a598b24c1fb27b0cd1468ad3b8",
+    "fca28fb4c2af659766099f418da7a08cdad468fa"
+  ],
+  "onderwerpen": [
+    "eigen-domeinen"
+  ]
+}

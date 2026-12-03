@@ -208,10 +208,11 @@ export async function main(): Promise<number> {
     );
     const v2Bestanden = readdirSync('src/aanmeldmethoden-v2').map((f) => lees(`src/aanmeldmethoden-v2/${f}`)).join('\n');
     check(
-      'компоненти src/aanmeldmethoden-v2 використовують єдиний реєстр марок MethodeMerk і перемикач подання у AanmeldVnextPanelen',
+      'компоненти src/aanmeldmethoden-v2 використовують єдиний реєстр марок MethodeMerk, а AanmeldVnextPanelen має єдиний вигляд без перемикача макетів і без дублювання Telegram',
       v2Bestanden.includes('MethodeMerk') &&
         !v2Bestanden.includes('/aanmeldmethoden/') &&
-        lees('src/aanmeld-vnext/AanmeldVnextPanelen.tsx').includes('AanmeldmethodenKaartV2'),
+        !lees('src/aanmeld-vnext/AanmeldVnextPanelen.tsx').includes('amv-weergave-balk') &&
+        lees('src/aanmeld-vnext/AanmeldVnextPanelen.tsx').includes("p.telegramSectie ? ['telegram'] : []"),
     );
 
     // ---------------------------------------------------------------- 3. UI-015B: серверні перевірки та криптографія

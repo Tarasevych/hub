@@ -1,0 +1,16 @@
+# /etc/systemd/system/mijn-ruimte-domein-controle.timer — Mijn Ruimte: DNS-TXT-controle van eigen domeinen (cron.json eigen-domein-controle, elke 10 minuten)
+# DOMEIN-001, mijlpaal 2: wordt door units_installeren gekopieerd maar NIET ingeschakeld (staat niet in TIMERS). Inschakelen pas na
+# akkoord van de eigenaar: systemctl enable --now mijn-ruimte-domein-controle.timer. De dienst is het bestaande sjabloon
+# mijn-ruimte-cron@.service (met RestrictSUIDSGID=no, B-009); zonder vlag eigen-domeinen-v1 doet de taak niets.
+# Укр.: перевірка DNS TXT власних доменів щодесять хвилин; копіюється, але НЕ вмикається без згоди власника.
+[Unit]
+Description=Mijn Ruimte: DNS-TXT-controle van eigen domeinen (cron.json eigen-domein-controle, elke 10 minuten)
+
+[Timer]
+OnCalendar=*:0/10:30
+AccuracySec=30s
+Persistent=true
+Unit=mijn-ruimte-cron@eigen-domein-controle.service
+
+[Install]
+WantedBy=timers.target

@@ -4,8 +4,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   Bell,
   Bot,
+  ChevronDown,
   FileCode2,
   FlaskConical,
   Hand,
@@ -48,6 +50,7 @@ import {
   publiceerPaginaSignaal,
 } from '../../canoniek-meldingen';
 import {
+  MeldingAfleveringControle,
   MeldingBijlageSpeler,
   MeldingVeegKaart,
   bewaarProfielOpServer,
@@ -215,6 +218,7 @@ const MODUS_LABELS: Record<VensterModus, [string, string]> = {
 
 const VEEG_LABELS: Record<VeegActie, [string, string]> = {
   gelezen: ['Позначити прочитаним', 'Als gelezen markeren'],
+  ongelezen: ['Позначити як непрочитане', 'Als ongelezen markeren'],
   archief: ['Перенести в архів', 'Archiveren'],
   uitstellen: ['Відкласти на 30 хв', '30 min uitstellen'],
   uitklappen: ['Розгорнути деталі', 'Details uitklappen'],
@@ -381,6 +385,42 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
     );
   };
 
+  // Автоматично розкриваємо потрібну згорнуту секцію при прямому переході за якорем (#melding-...).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const openAnker = () => {
+      const id = window.location.hash.replace(/^#/, '');
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      const details = el instanceof HTMLDetailsElement ? el : el.closest('details');
+      if (details) details.open = true;
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+    };
+    openAnker();
+    window.addEventListener('hashchange', openAnker);
+    return () => window.removeEventListener('hashchange', openAnker);
+  }, []);
+
+  const kanaalOmschrijving = (k: MeldingKanaal): string => {
+    const teksten: Record<MeldingKanaal, readonly [string, string]> = {
+      beveiliging: ['Завжди увімкнений для захисту облікового запису', 'Altijd actief voor accountbescherming'],
+      mail: ['Вхідні листи, чернетки та поштові скриньки', 'Inkomende e-mail, concepten en postbussen'],
+      cloud: ['Файли, спільні теки та події календаря', 'Bestanden, gedeelde mappen en agendapunten'],
+      ai: ['Відповіді помічників, доручення та підтвердження дій ШІ', 'Antwoorden van assistenten, opdrachten en AI-bevestigingen'],
+      mcp: ['З’єднувачі агентів, дозволи та виклики інструментів', 'Agentconnectoren, rechten en hulpmiddelaanroepen'],
+      github: ['Сховища коду, запити на злиття та робочі випуски', 'Opslagplaatsen, samenvoegingsverzoeken en uitgaven'],
+      huis: ['Датчики, сценарії та події розумного дому', 'Sensoren, scènes en gebeurtenissen van slim huis'],
+      pc_agent: ['Зв’язок із локальним комп’ютером і виконання команд', 'Verbinding met de lokale computer en opdrachtuitvoer'],
+      extensie: ['Стан і події розширення оглядача', 'Status en meldingen van de browserextensie'],
+      systeem: ['Оновлення сервера, резервні копії та стан служб', 'Serverupdates, reservekopieën en dienststatus'],
+      app: ['Вбудовані застосунки простору та нотатки', 'Ingebouwde ruimtetoepassingen en notities'],
+      pagina: ['Локальні повідомлення та підказки поточної сторінки', 'Lokale meldingen en aanwijzingen van de huidige pagina'],
+    };
+    const paar = teksten[k];
+    return t(paar[0], paar[1]);
+  };
+
   return (
     <div className='mp-pagina' data-ruimte-actief={ruimte}>
       <div className='mp-ruimte-balk'>
@@ -423,7 +463,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
       </div>
 
-      {/* 1. Режим порталу й загальна поведінка */}
+      {/* 1. Режим порталу й загальна щоденна поведінка */}
       <section id='melding-modus' className='mp-sectie'>
         <div className='mp-sectie-kop'>
           <div className='mp-sectie-titel'>
@@ -459,7 +499,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
             onClick={() => zetEcosysteemModusActief(true)}
           >
             <strong><Sparkles size={16} aria-hidden='true' />{t('Розгорнуте вікно з інспектором', 'Uitgeklapt venster met inspectie')}</strong>
-            <small>{t('Двоколонкове рухоме вікно поверх сторінок: граф першопричини, радіус мандата ШІ, умовне відкладення та вкладення.', 'Tweekoloms zwevend venster boven alle pagina’s: oorzaakketen, AI-mandaatstraal, voorwaardelijk uitstel en bijlagen.')}</small>
+            <small>{t('Двоколонкове рухоме вікно поверх сторінок: граф першопричини, радіус повноважень ШІ, умовне відкладення та вкладення.', 'Tweekoloms zwevend venster boven alle pagina’s: oorzaakketen, AI-mandaatstraal, voorwaardelijk uitstel en bijlagen.')}</small>
           </button>
           <button
             type='button'
@@ -480,12 +520,44 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           <label className='mp-schakel'>
             <input
               type='checkbox'
+              checked={Boolean(profiel.standaardUitgeklapt)}
+              onChange={(e) => slaProfielOp((c) => ({ ...c, standaardUitgeklapt: e.target.checked }))}
+            />
+            <span>
+              {t('Розгортати картки сповіщень автоматично', 'Meldingskaarten standaard uitklappen')}
+              <small>
+                {t(
+                  'Якщо вимкнено (типово), усі звичайні сповіщення відкриваються в охайних однорядкових капсулах без зайвих кнопок.',
+                  'Standaard uitgeschakeld: gewone meldingen verschijnen als rustige capsules van één regel.',
+                )}
+              </small>
+            </span>
+          </label>
+          <label className='mp-schakel'>
+            <input
+              type='checkbox'
+              checked={profiel.autoGelezenBijZicht !== false}
+              onChange={(e) => slaProfielOp((c) => ({ ...c, autoGelezenBijZicht: e.target.checked }))}
+            />
+            <span>
+              {t('Автоматично позначати прочитаним при появі на очах (✓✓)', 'Automatisch als gelezen markeren bij weergave (✓✓)')}
+              <small>
+                {t(
+                  'Знімає кольорове підсвічування й ставить дві галочки, щойно сповіщення справді з’явилося перед очима.',
+                  'Verwijdert de kleurtint en plaatst dubbele vinkjes zodra de melding echt in beeld komt.',
+                )}
+              </small>
+            </span>
+          </label>
+          <label className='mp-schakel'>
+            <input
+              type='checkbox'
               checked={profiel.contextAdaptatie}
               onChange={(e) => slaProfielOp((c) => ({ ...c, contextAdaptatie: e.target.checked }))}
             />
             <span>
               {t('Контекстна адаптація до піддомену', 'Contextadaptatie per subdomein')}
-              <small>{t('Підлаштовує колірний акцент і швидкі фільтри під поточний сервіс (Пошта, Хмара, Дім, Безпека).', 'Past accent en snelfilters automatisch aan de huidige dienst aan.')}</small>
+              <small>{t('Підлаштовує колірний акцент і швидкі фільтри під поточну службу (Пошта, Хмара, Дім, Безпека).', 'Past accent en snelfilters automatisch aan de huidige dienst aan.')}</small>
             </span>
           </label>
           <label className='mp-schakel'>
@@ -560,261 +632,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
       </section>
 
-      {/* 2. Геометрія та незалежне розташування вікна */}
-      <section id='melding-geometrie' className='mp-sectie'>
-        <div className='mp-sectie-kop'>
-          <div className='mp-sectie-titel'>
-            <span className='mp-sectie-icoon'><Maximize2 size={19} aria-hidden='true' /></span>
-            <div>
-              <h2>{t('Геометрія та незалежне вікно', 'Geometrie en onafhankelijk venster')}</h2>
-              <p>{t('Розміри, режим розгортання та закріплення вікна екосистеми поверх усіх шарів сайту.', 'Afmetingen, uitbreidingsmodus en vastpinnen boven alle vensters van de site.')}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className='mp-velden-raster'>
-          <label>
-            {t('Стандартний режим розміру', 'Standaard venstermodus')}
-            <select
-              value={profiel.geometrie.modus}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  geometrie: { ...c.geometrie, modus: e.target.value as VensterModus },
-                }))
-              }
-            >
-              {VENSTER_MODI.map((m) => (
-                <option key={m} value={m}>
-                  {t(...MODUS_LABELS[m])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('Ширина вікна, px (310–1600)', 'Vensterbreedte, px (310–1600)')}
-            <input
-              type='number'
-              min={310}
-              max={1600}
-              step={10}
-              value={profiel.geometrie.breedte}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  geometrie: {
-                    ...c.geometrie,
-                    breedte: Math.max(310, Math.min(1600, Math.round(Number(e.target.value) || 460))),
-                  },
-                }))
-              }
-            />
-          </label>
-          <label>
-            {t('Висота вікна, px (300–1400)', 'Vensterhoogte, px (300–1400)')}
-            <input
-              type='number'
-              min={300}
-              max={1400}
-              step={10}
-              value={profiel.geometrie.hoogte}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  geometrie: {
-                    ...c.geometrie,
-                    hoogte: Math.max(300, Math.min(1400, Math.round(Number(e.target.value) || 600))),
-                  },
-                }))
-              }
-            />
-          </label>
-        </div>
-
-        <div className='mp-schakel-raster'>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.geometrie.vastgepind}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  geometrie: { ...c.geometrie, vastgepind: e.target.checked },
-                }))
-              }
-            />
-            <span>
-              {t('Закріпити поверх інтерфейсу', 'Vastpinnen boven de interface')}
-              <small>{t('Вікно не закривається при натисканні поза межами — зручно для безперервної роботи.', 'Het venster sluit niet bij klikken buiten het kader.')}</small>
-            </span>
-          </label>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.geometrie.minimalePil}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  geometrie: { ...c.geometrie, minimalePil: e.target.checked },
-                }))
-              }
-            />
-            <span>
-              {t('Згортати в компактну пігулку', 'Inklappen naar compacte capsule')}
-              <small>{t('Залишає рухомий індикатор непрочитаних подій у куті екрана для миттєвого повернення.', 'Laat een versleepbare capsule met het aantal nieuwe meldingen staan.')}</small>
-            </span>
-          </label>
-        </div>
-      </section>
-
-      {/* 3. Змахування й тренажер */}
-      <section id='melding-veeg' className='mp-sectie'>
-        <div className='mp-sectie-kop'>
-          <div className='mp-sectie-titel'>
-            <span className='mp-sectie-icoon'><Hand size={19} aria-hidden='true' /></span>
-            <div>
-              <h2>{t('Змахування й захист безпеки', 'Veeggebaren en beveiligingsrem')}</h2>
-              <p>{t('Налаштуйте дії для змахування ліворуч та праворуч. Нові критичні сповіщення безпеки захищені від випадкового прибирання.', 'Stel acties in voor vegen naar links en rechts. Nieuwe kritieke beveiligingsmeldingen zijn altijd beschermd.')}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className='mp-schakel-raster'>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.veeg.actief}
-              onChange={(e) => slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, actief: e.target.checked } }))}
-            />
-            <span>
-              {t('Увімкнути змахування на картках', 'Veeggebaren op kaarten inschakelen')}
-              <small>{t('Працює дотиком і мишею всередині порталу екосистеми.', 'Werkt zowel met aanraking als met muisbeweging.')}</small>
-            </span>
-          </label>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.veeg.trilling}
-              onChange={(e) => slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, trilling: e.target.checked } }))}
-            />
-            <span>
-              {t('Тактильний відгук на телефоні', 'Trilling bij uitvoeren op mobiel')}
-              <small>{t('Коротке вібро-підтвердження при досягненні порогу жесту.', 'Kort trilsignaal zodra de drempel wordt bereikt.')}</small>
-            </span>
-          </label>
-        </div>
-
-        <div className='mp-velden-raster'>
-          <label>
-            {t('Змах ліворуч', 'Veeg naar links')}
-            <select
-              value={profiel.veeg.links}
-              onChange={(e) =>
-                slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, links: e.target.value as VeegActie } }))
-              }
-            >
-              {VEEG_ACTIES.map((a) => (
-                <option key={a} value={a}>
-                  {t(...VEEG_LABELS[a])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('Змах праворуч', 'Veeg naar rechts')}
-            <select
-              value={profiel.veeg.rechts}
-              onChange={(e) =>
-                slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, rechts: e.target.value as VeegActie } }))
-              }
-            >
-              {VEEG_ACTIES.map((a) => (
-                <option key={a} value={a}>
-                  {t(...VEEG_LABELS[a])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('Поріг спрацювання, px (48–180)', 'Veegdrempel, px (48–180)')}
-            <input
-              type='number'
-              min={48}
-              max={180}
-              step={4}
-              value={profiel.veeg.drempelPx}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  veeg: {
-                    ...c.veeg,
-                    drempelPx: Math.max(48, Math.min(180, Math.round(Number(e.target.value) || 76))),
-                  },
-                }))
-              }
-            />
-          </label>
-        </div>
-
-        <div className='mp-demo-omlijst' data-mp-veeg-trainer>
-          <div className='mp-demo-balk'>
-            <strong>{t('Живий тренажер картки:', 'Interactieve oefenkaart:')}</strong>
-            <button
-              type='button'
-              className={`mp-pil-knop${!trainerKritiek ? ' is-actief' : ''}`}
-              onClick={() => {
-                setTrainerKritiek(false);
-                setTrainerStatus('nieuw');
-                setTrainerHint('');
-              }}
-            >
-              {t('Звичайна подія', 'Gewone melding')}
-            </button>
-            <button
-              type='button'
-              className={`mp-pil-knop${trainerKritiek ? ' is-actief' : ''}`}
-              onClick={() => {
-                setTrainerKritiek(true);
-                setTrainerStatus('nieuw');
-                setTrainerHint('');
-              }}
-            >
-              {t('Критична безпека (захищена)', 'Kritieke beveiliging (beschermd)')}
-            </button>
-            <button
-              type='button'
-              className='mp-pil-knop'
-              onClick={() => {
-                setTrainerStatus('nieuw');
-                setTrainerHint('');
-              }}
-            >
-              <RotateCcw size={15} aria-hidden='true' />
-              {t('Скинути картку', 'Kaart resetten')}
-            </button>
-            <small>
-              {t(`Поточний стан: ${trainerStatus}`, `Huidige status: ${trainerStatus}`)}
-              {trainerHint ? ` · ${trainerHint}` : ''}
-            </small>
-          </div>
-          <MeldingVeegKaart
-            lang={lang}
-            gebeurtenis={trainerGebeurtenis}
-            profiel={profiel}
-            bijlageVoorkeur={profiel.bijlageWeergave}
-            onStatus={(status) => {
-              setTrainerStatus(status);
-              setTrainerHint(
-                t(`застосовано стан «${status}»`, `status «${status}» toegepast`),
-              );
-            }}
-            onOntleden={async () => interneAiAnalyse(trainerGebeurtenis, lang)}
-            onOpenBijlageModaal={() => setActieveBijlageIdx(0)}
-          />
-        </div>
-      </section>
-
-      {/* 4. Канали, тихі години й класичні типи */}
+      {/* 2. Канали, тихі години й класичні типи (щоденний розділ — розгорнутий) */}
       <section id='melding-kanalen' className='mp-sectie'>
         <div className='mp-sectie-kop'>
           <div className='mp-sectie-titel'>
@@ -899,11 +717,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <div key={k} className='mp-kanaal-rij' data-mp-kanaal={k}>
                 <div className='mp-kanaal-naam'>
                   <strong>{kanaalLabel(k, lang)}</strong>
-                  <small>
-                    {isBeveiliging
-                      ? t('Завжди увімкнений для захисту акаунта', 'Altijd actief voor accountbescherming')
-                      : k}
-                  </small>
+                  <small>{kanaalOmschrijving(k)}</small>
                 </div>
                 <label className='mp-kanaal-check'>
                   <input
@@ -946,12 +760,286 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           })}
         </div>
 
-        <MeldingVoorkeurenPaneel lang={lang} techTypen={magTechnisch} />
+        <details className='mp-sub-uitklap'>
+          <summary className='mp-sub-uitklap-kop'>
+            <span>
+              <strong>{t('Окремі правила за типами подій', 'Afzonderlijke regels per gebeurtenistype')}</strong>
+              <small>{t('Тонке перевизначення способу показу й тривалості для окремих груп повідомлень', 'Fijne afstelling van weergave en duur per meldingsgroep')}</small>
+            </span>
+            <ChevronDown size={17} className='mp-uitklap-pijl' aria-hidden='true' />
+          </summary>
+          <div className='mp-sub-uitklap-inhoud'>
+            <MeldingVoorkeurenPaneel lang={lang} techTypen={magTechnisch} />
+          </div>
+        </details>
       </section>
 
+      <div className='mp-gevorderd-kop'>
+        <h3>{t('Розширені параметри та інженерні інструменти', 'Geavanceerde instellingen en hulpmiddelen')}</h3>
+        <p>{t('Геометрія плавного вікна, жести, вбудований переглядач форматів, ШІ, пісочниця та класифікований реєстр кодів дій.', 'Venstergeometrie, veeggebaren, ingebouwde speler, AI, proefzandbak en het geclassificeerde actiecoderegister.')}</p>
+      </div>
+
+      {/* 3. Геометрія та незалежне розташування вікна */}
+      <details id='melding-geometrie' className='mp-sectie mp-uitklap'>
+        <summary className='mp-uitklap-kop'>
+          <div className='mp-sectie-titel'>
+            <span className='mp-sectie-icoon'><Maximize2 size={19} aria-hidden='true' /></span>
+            <div>
+              <h2>{t('Геометрія та незалежне вікно', 'Geometrie en onafhankelijk venster')}</h2>
+              <p>{t('Розміри, режим розгортання та закріплення вікна екосистеми поверх усіх шарів сайту.', 'Afmetingen, uitbreidingsmodus en vastpinnen boven alle vensters van de site.')}</p>
+            </div>
+          </div>
+          <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+        </summary>
+        <div className='mp-uitklap-inhoud'>
+          <div className='mp-velden-raster'>
+            <label>
+              {t('Стандартний режим розміру', 'Standaard venstermodus')}
+              <select
+                value={profiel.geometrie.modus}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    geometrie: { ...c.geometrie, modus: e.target.value as VensterModus },
+                  }))
+                }
+              >
+                {VENSTER_MODI.map((m) => (
+                  <option key={m} value={m}>
+                    {t(...MODUS_LABELS[m])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Ширина вікна, px (310–1600)', 'Vensterbreedte, px (310–1600)')}
+              <input
+                type='number'
+                min={310}
+                max={1600}
+                step={10}
+                value={profiel.geometrie.breedte}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    geometrie: {
+                      ...c.geometrie,
+                      breedte: Math.max(310, Math.min(1600, Math.round(Number(e.target.value) || 460))),
+                    },
+                  }))
+                }
+              />
+            </label>
+            <label>
+              {t('Висота вікна, px (300–1400)', 'Vensterhoogte, px (300–1400)')}
+              <input
+                type='number'
+                min={300}
+                max={1400}
+                step={10}
+                value={profiel.geometrie.hoogte}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    geometrie: {
+                      ...c.geometrie,
+                      hoogte: Math.max(300, Math.min(1400, Math.round(Number(e.target.value) || 600))),
+                    },
+                  }))
+                }
+              />
+            </label>
+          </div>
+
+          <div className='mp-schakel-raster'>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.geometrie.vastgepind}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    geometrie: { ...c.geometrie, vastgepind: e.target.checked },
+                  }))
+                }
+              />
+              <span>
+                {t('Закріпити поверх інтерфейсу', 'Vastpinnen boven de interface')}
+                <small>{t('Вікно не закривається при натисканні поза межами — зручно для безперервної роботи.', 'Het venster sluit niet bij klikken buiten het kader.')}</small>
+              </span>
+            </label>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.geometrie.minimalePil}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    geometrie: { ...c.geometrie, minimalePil: e.target.checked },
+                  }))
+                }
+              />
+              <span>
+                {t('Згортати в компактну пігулку', 'Inklappen naar compacte capsule')}
+                <small>{t('Залишає рухомий індикатор непрочитаних подій у куті екрана для миттєвого повернення.', 'Laat een versleepbare capsule met het aantal nieuwe meldingen staan.')}</small>
+              </span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      {/* 4. Змахування й тренажер */}
+      <details id='melding-veeg' className='mp-sectie mp-uitklap'>
+        <summary className='mp-uitklap-kop'>
+          <div className='mp-sectie-titel'>
+            <span className='mp-sectie-icoon'><Hand size={19} aria-hidden='true' /></span>
+            <div>
+              <h2>{t('Змахування й захист безпеки', 'Veeggebaren en beveiligingsrem')}</h2>
+              <p>{t('Налаштуйте дії для змахування ліворуч та праворуч. Нові критичні сповіщення безпеки захищені від випадкового прибирання.', 'Stel acties in voor vegen naar links en rechts. Nieuwe kritieke beveiligingsmeldingen zijn altijd beschermd.')}</p>
+            </div>
+          </div>
+          <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+        </summary>
+        <div className='mp-uitklap-inhoud'>
+          <div className='mp-schakel-raster'>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.veeg.actief}
+                onChange={(e) => slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, actief: e.target.checked } }))}
+              />
+              <span>
+                {t('Увімкнути змахування на картках', 'Veeggebaren op kaarten inschakelen')}
+                <small>{t('Працює дотиком і мишею всередині порталу екосистеми.', 'Werkt zowel met aanraking als met muisbeweging.')}</small>
+              </span>
+            </label>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.veeg.trilling}
+                onChange={(e) => slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, trilling: e.target.checked } }))}
+              />
+              <span>
+                {t('Тактильний відгук на телефоні', 'Trilling bij uitvoeren op mobiel')}
+                <small>{t('Коротке вібро-підтвердження при досягненні порогу жесту.', 'Kort trilsignaal zodra de drempel wordt bereikt.')}</small>
+              </span>
+            </label>
+          </div>
+
+          <div className='mp-velden-raster'>
+            <label>
+              {t('Змах ліворуч', 'Veeg naar links')}
+              <select
+                value={profiel.veeg.links}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, links: e.target.value as VeegActie } }))
+                }
+              >
+                {VEEG_ACTIES.map((a) => (
+                  <option key={a} value={a}>
+                    {t(...VEEG_LABELS[a])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Змах праворуч', 'Veeg naar rechts')}
+              <select
+                value={profiel.veeg.rechts}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, rechts: e.target.value as VeegActie } }))
+                }
+              >
+                {VEEG_ACTIES.map((a) => (
+                  <option key={a} value={a}>
+                    {t(...VEEG_LABELS[a])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Поріг спрацювання, px (48–180)', 'Veegdrempel, px (48–180)')}
+              <input
+                type='number'
+                min={48}
+                max={180}
+                step={4}
+                value={profiel.veeg.drempelPx}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    veeg: {
+                      ...c.veeg,
+                      drempelPx: Math.max(48, Math.min(180, Math.round(Number(e.target.value) || 76))),
+                    },
+                  }))
+                }
+              />
+            </label>
+          </div>
+
+          <div className='mp-demo-omlijst' data-mp-veeg-trainer>
+            <div className='mp-demo-balk'>
+              <strong>{t('Живий тренажер картки:', 'Interactieve oefenkaart:')}</strong>
+              <button
+                type='button'
+                className={`mp-pil-knop${!trainerKritiek ? ' is-actief' : ''}`}
+                onClick={() => {
+                  setTrainerKritiek(false);
+                  setTrainerStatus('nieuw');
+                  setTrainerHint('');
+                }}
+              >
+                {t('Звичайна подія', 'Gewone melding')}
+              </button>
+              <button
+                type='button'
+                className={`mp-pil-knop${trainerKritiek ? ' is-actief' : ''}`}
+                onClick={() => {
+                  setTrainerKritiek(true);
+                  setTrainerStatus('nieuw');
+                  setTrainerHint('');
+                }}
+              >
+                {t('Критична безпека (захищена)', 'Kritieke beveiliging (beschermd)')}
+              </button>
+              <button
+                type='button'
+                className='mp-pil-knop'
+                onClick={() => {
+                  setTrainerStatus('nieuw');
+                  setTrainerHint('');
+                }}
+              >
+                <RotateCcw size={15} aria-hidden='true' />
+                {t('Скинути картку', 'Kaart resetten')}
+              </button>
+              <small>
+                {t(`Поточний стан: ${trainerStatus}`, `Huidige status: ${trainerStatus}`)}
+                {trainerHint ? ` · ${trainerHint}` : ''}
+              </small>
+            </div>
+            <MeldingVeegKaart
+              lang={lang}
+              gebeurtenis={trainerGebeurtenis}
+              profiel={profiel}
+              bijlageVoorkeur={profiel.bijlageWeergave}
+              onStatus={(status) => {
+                setTrainerStatus(status);
+                setTrainerHint(
+                  t(`застосовано стан «${status}»`, `status «${status}» toegepast`),
+                );
+              }}
+              onOntleden={async () => interneAiAnalyse(trainerGebeurtenis, lang)}
+              onOpenBijlageModaal={() => setActieveBijlageIdx(0)}
+            />
+          </div>
+        </div>
+      </details>
+
       {/* 5. Переглядач і програвач усіх форматів вкладень */}
-      <section id='melding-bijlagen' className='mp-sectie'>
-        <div className='mp-sectie-kop'>
+      <details id='melding-bijlagen' className='mp-sectie mp-uitklap'>
+        <summary className='mp-uitklap-kop'>
           <div className='mp-sectie-titel'>
             <span className='mp-sectie-icoon'><Paperclip size={19} aria-hidden='true' /></span>
             <div>
@@ -959,102 +1047,104 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <p>{t('Перегляд і відтворення будь-яких форматів безпосередньо всередині екосистеми без сторонніх сайтів.', 'Alle formaten direct binnen het ecosysteem bekijken en afspelen zonder externe websites.')}</p>
             </div>
           </div>
-        </div>
+          <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+        </summary>
+        <div className='mp-uitklap-inhoud'>
+          <div className='mp-schakel-raster'>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.bijlageWeergave.inlineSpeler}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    bijlageWeergave: { ...c.bijlageWeergave, inlineSpeler: e.target.checked },
+                  }))
+                }
+              />
+              <span>
+                {t('Вбудований програвач у картці', 'Inline speler in meldingskaart')}
+                <small>{t('Дозволяє розгортати фото, відео, аудіо й документи одразу під текстом сповіщення.', 'Toont afbeeldingen, video, audio en documenten direct in de kaart.')}</small>
+              </span>
+            </label>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.bijlageWeergave.autoMetadata}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    bijlageWeergave: { ...c.bijlageWeergave, autoMetadata: e.target.checked },
+                  }))
+                }
+              />
+              <span>
+                {t('Автоматичне визначення форматів', 'Automatische formaatherkenning')}
+                <small>{t('Аналізує типи даних, таблиці, події .ics, контакти .vcf, підписи .p7s і архіви.', 'Analyseert MIME, tabellen, .ics, .vcf, .p7s en archieven.')}</small>
+              </span>
+            </label>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.bijlageWeergave.hexFallback}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    bijlageWeergave: { ...c.bijlageWeergave, hexFallback: e.target.checked },
+                  }))
+                }
+              />
+              <span>
+                {t('Шістнадцятковий оглядач для невідомих файлів', 'HEX-inspectie voor onbekende bestanden')}
+                <small>{t('Покроковий перегляд байтів для довільних двійкових файлів.', 'Veilige hexadecimale weergave voor binaire of onbekende bestanden.')}</small>
+              </span>
+            </label>
+          </div>
 
-        <div className='mp-schakel-raster'>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.bijlageWeergave.inlineSpeler}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  bijlageWeergave: { ...c.bijlageWeergave, inlineSpeler: e.target.checked },
-                }))
-              }
-            />
-            <span>
-              {t('Вбудований програвач у картці', 'Inline speler in meldingskaart')}
-              <small>{t('Дозволяє розгортати фото, відео, аудіо й документи одразу під текстом сповіщення.', 'Toont afbeeldingen, video, audio en documenten direct in de kaart.')}</small>
-            </span>
-          </label>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.bijlageWeergave.autoMetadata}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  bijlageWeergave: { ...c.bijlageWeergave, autoMetadata: e.target.checked },
-                }))
-              }
-            />
-            <span>
-              {t('Автоматичне визначення форматів', 'Automatische formaatherkenning')}
-              <small>{t('Аналізує MIME, таблиці, події .ics, контакти .vcf, підписи .p7s і архіви.', 'Analyseert MIME, tabellen, .ics, .vcf, .p7s en archieven.')}</small>
-            </span>
-          </label>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.bijlageWeergave.hexFallback}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  bijlageWeergave: { ...c.bijlageWeergave, hexFallback: e.target.checked },
-                }))
-              }
-            />
-            <span>
-              {t('HEX-інспектор для невідомих файлів', 'HEX-inspectie voor onbekende bestanden')}
-              <small>{t('Покроковий перегляд байтів і ASCII для довільних двійкових файлів.', 'Veilige hexadecimale weergave voor binaire of onbekende bestanden.')}</small>
-            </span>
-          </label>
-        </div>
+          <div className='mp-velden-raster'>
+            <label>
+              {t('Межа розміру для автоперегляду, МБ (1–100)', 'Limiet voor voorvertoning, MB (1–100)')}
+              <input
+                type='number'
+                min={1}
+                max={100}
+                value={profiel.bijlageWeergave.maxVoorbeeldMb}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    bijlageWeergave: {
+                      ...c.bijlageWeergave,
+                      maxVoorbeeldMb: Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 25))),
+                    },
+                  }))
+                }
+              />
+            </label>
+          </div>
 
-        <div className='mp-velden-raster'>
-          <label>
-            {t('Межа розміру для автоперегляду, MB (1–100)', 'Limiet voor voorvertoning, MB (1–100)')}
-            <input
-              type='number'
-              min={1}
-              max={100}
-              value={profiel.bijlageWeergave.maxVoorbeeldMb}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  bijlageWeergave: {
-                    ...c.bijlageWeergave,
-                    maxVoorbeeldMb: Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 25))),
-                  },
-                }))
-              }
-            />
-          </label>
+          <div className='mp-formaat-chippen' aria-label={t('Підтримувані формати вкладень', 'Ondersteunde formaten')}>
+            {[
+              t('Зображення (PNG/SVG/WEBP)', 'Afbeeldingen (PNG/SVG/WEBP)'),
+              t('Відео та аудіо (MP4/WEBM/WAV)', 'Video en audio (MP4/WEBM/WAV)'),
+              'PDF / DOCX / ODT',
+              t('Таблиці (CSV/XLSX)', 'Tabellen (CSV/XLSX)'),
+              t('Бази даних (SQLite/JSON)', 'Databases (SQLite/JSON)'),
+              t('Архіви (ZIP/TAR)', 'Archieven (ZIP/TAR)'),
+              t('Календар (.ics) і контакти (.vcf)', 'Agenda (.ics) en contacten (.vcf)'),
+              t('Підписи (.p7s) і порівняння (.diff)', 'Handtekeningen (.p7s) en diffs'),
+              t('Двійковий перегляд байтів', 'Binaire HEX-inspectie'),
+            ].map((label) => (
+              <span key={label} className='mp-formaat-chip'>
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
-
-        <div className='mp-formaat-chippen' aria-label={t('Підтримувані формати вкладень', 'Ondersteunde formaten')}>
-          {[
-            t('Зображення (PNG/SVG/WEBP)', 'Afbeeldingen (PNG/SVG/WEBP)'),
-            t('Відео та аудіо (MP4/WEBM/WAV)', 'Video en audio (MP4/WEBM/WAV)'),
-            'PDF / DOCX / ODT',
-            t('Таблиці (CSV/XLSX)', 'Tabellen (CSV/XLSX)'),
-            t('Бази даних (SQLite/JSON)', 'Databases (SQLite/JSON)'),
-            t('Архіви (ZIP/TAR)', 'Archieven (ZIP/TAR)'),
-            t('Календар (.ics) і контакти (.vcf)', 'Agenda (.ics) en contacten (.vcf)'),
-            t('Підписи (.p7s) і різниці (.diff)', 'Handtekeningen (.p7s) en diffs'),
-            t('Двійковий HEX-інспектор', 'Binaire HEX-inspectie'),
-          ].map((label) => (
-            <span key={label} className='mp-formaat-chip'>
-              {label}
-            </span>
-          ))}
-        </div>
-      </section>
+      </details>
 
       {/* 6. Конфіденційний внутрішній та зовнішній ШІ */}
-      <section id='melding-ai' className='mp-sectie'>
-        <div className='mp-sectie-kop'>
+      <details id='melding-ai' className='mp-sectie mp-uitklap'>
+        <summary className='mp-uitklap-kop'>
           <div className='mp-sectie-titel'>
             <span className='mp-sectie-icoon'><Bot size={19} aria-hidden='true' /></span>
             <div>
@@ -1062,82 +1152,84 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <p>{t('Автономний локальний аналізатор у просторі користувача та захищений зовнішній розбір з обов’язковим очищенням приватних даних.', 'Lokale analyser in de gebruikersruimte en veilige externe duiding na strikte anonimisering.')}</p>
             </div>
           </div>
-        </div>
+          <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+        </summary>
+        <div className='mp-uitklap-inhoud'>
+          <div className='mp-velden-raster'>
+            <label>
+              {t('Режим аналізу ШІ', 'AI-analysemodus')}
+              <select
+                value={profiel.ai.modus}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({ ...c, ai: { ...c.ai, modus: e.target.value as AiModus } }))
+                }
+              >
+                {AI_MODI.map((m) => (
+                  <option key={m} value={m}>
+                    {t(...AI_MODUS_LABELS[m])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Переважний зовнішній постачальник', 'Voorkeursaanbieder voor externe AI')}
+              <select
+                value={profiel.ai.aanbieder}
+                disabled={profiel.ai.modus === 'intern' || profiel.ai.modus === 'uit'}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    ai: { ...c.ai, aanbieder: e.target.value as AiAanbiederKeuze },
+                  }))
+                }
+              >
+                {AI_AANBIEDERS_KEUZE.map((aanb) => (
+                  <option key={aanb} value={aanb}>
+                    {aanb.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-        <div className='mp-velden-raster'>
-          <label>
-            {t('Режим аналізу ШІ', 'AI-analysemodus')}
-            <select
-              value={profiel.ai.modus}
-              onChange={(e) =>
-                slaProfielOp((c) => ({ ...c, ai: { ...c.ai, modus: e.target.value as AiModus } }))
-              }
-            >
-              {AI_MODI.map((m) => (
-                <option key={m} value={m}>
-                  {t(...AI_MODUS_LABELS[m])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('Переважний зовнішній постачальник', 'Voorkeursaanbieder voor externe AI')}
-            <select
-              value={profiel.ai.aanbieder}
-              disabled={profiel.ai.modus === 'intern' || profiel.ai.modus === 'uit'}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  ai: { ...c.ai, aanbieder: e.target.value as AiAanbiederKeuze },
-                }))
-              }
-            >
-              {AI_AANBIEDERS_KEUZE.map((aanb) => (
-                <option key={aanb} value={aanb}>
-                  {aanb.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className='mp-schakel-raster'>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.ai.autoSamenvatting}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({ ...c, ai: { ...c.ai, autoSamenvatting: e.target.checked } }))
+                }
+              />
+              <span>
+                {t('Автоматичне узагальнення складних подій', 'Automatische samenvatting van complexe meldingen')}
+                <small>{t('Одразу формує причину та план дій для критичних або багаторядкових сповіщень.', 'Vat oorzaak en aanbevolen stappen automatisch samen.')}</small>
+              </span>
+            </label>
+            <label className='mp-schakel'>
+              <input
+                type='checkbox'
+                checked={profiel.ai.alleenLokaalVoorBeveiliging}
+                onChange={(e) =>
+                  slaProfielOp((c) => ({
+                    ...c,
+                    ai: { ...c.ai, alleenLokaalVoorBeveiliging: e.target.checked },
+                  }))
+                }
+              />
+              <span>
+                <Lock size={14} aria-hidden='true' />{' '}
+                {t('Лише локальний ШІ для подій безпеки', 'Alleen lokale AI voor beveiliging')}
+                <small>{t('Події безпеки, ключів і доступу ніколи не покидають ваш оглядач і сервер.', 'Beveiligings- en sleutelmeldingen worden nooit extern verzonden.')}</small>
+              </span>
+            </label>
+          </div>
         </div>
-
-        <div className='mp-schakel-raster'>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.ai.autoSamenvatting}
-              onChange={(e) =>
-                slaProfielOp((c) => ({ ...c, ai: { ...c.ai, autoSamenvatting: e.target.checked } }))
-              }
-            />
-            <span>
-              {t('Автоматичне узагальнення складних подій', 'Automatische samenvatting van complexe meldingen')}
-              <small>{t('Одразу формує причину та план дій для критичних або багаторядкових сповіщень.', 'Vat oorzaak en aanbevolen stappen automatisch samen.')}</small>
-            </span>
-          </label>
-          <label className='mp-schakel'>
-            <input
-              type='checkbox'
-              checked={profiel.ai.alleenLokaalVoorBeveiliging}
-              onChange={(e) =>
-                slaProfielOp((c) => ({
-                  ...c,
-                  ai: { ...c.ai, alleenLokaalVoorBeveiliging: e.target.checked },
-                }))
-              }
-            />
-            <span>
-              <Lock size={14} aria-hidden='true' />{' '}
-              {t('Лише локальний ШІ для подій безпеки', 'Alleen lokale AI voor beveiliging')}
-              <small>{t('Події безпеки, ключів і доступу ніколи не покидають ваш оглядач і сервер.', 'Beveiligings- en sleutelmeldingen worden nooit extern verzonden.')}</small>
-            </span>
-          </label>
-        </div>
-      </section>
+      </details>
 
       {/* 7. Пісочниця подій і живий переглядач форматів */}
-      <section id='melding-zandbak' className='mp-sectie'>
-        <div className='mp-sectie-kop'>
+      <details id='melding-zandbak' className='mp-sectie mp-uitklap'>
+        <summary className='mp-uitklap-kop'>
           <div className='mp-sectie-titel'>
             <span className='mp-sectie-icoon'><FlaskConical size={19} aria-hidden='true' /></span>
             <div>
@@ -1145,85 +1237,106 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <p>{t('Перевірте роботу переглядача вкладень на зразках різних форматів і надішліть тестову подію до активного порталу.', 'Test de bijlage-speler met verschillende bestandsformaten en stuur een proefmelding.')}</p>
             </div>
           </div>
-        </div>
-
-        <div className='mp-velden-raster'>
-          <label>
-            {t('Канал тестової події', 'Kanaal van proefmelding')}
-            <select
-              value={zandbakKanaal}
-              onChange={(e) => setZandbakKanaal(e.target.value as MeldingKanaal)}
-            >
-              {KANALEN.map((k) => (
-                <option key={k} value={k}>
-                  {kanaalLabel(k, lang)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('Важливість', 'Prioriteit')}
-            <select
-              value={zandbakPrioriteit}
-              onChange={(e) => setZandbakPrioriteit(e.target.value as MeldingPrioriteit)}
-            >
-              {PRIORITEITEN.map((prio) => (
-                <option key={prio} value={prio}>
-                  {prioriteitLabel(prio, lang)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('Власний заголовок (необов’язково)', 'Eigen titel (optioneel)')}
-            <input
-              type='text'
-              maxLength={140}
-              value={zandbakTekst}
-              onChange={(e) => setZandbakTekst(e.target.value)}
-              placeholder={t('Напр.: Успішне з’єднання з ПК-агентом', 'Bijv.: Verbinding met pc-agent hersteld')}
-            />
-          </label>
-        </div>
-
-        <div className='mp-demo-balk'>
-          <button type='button' className='settings-primary' data-qa-id='mp-zend-test' onClick={zendTestMelding}>
-            <Send size={16} aria-hidden='true' />
-            {t('Надіслати тестову подію', 'Proefmelding versturen')}
-          </button>
-          {zandbakGemeld && <small role='status'>{zandbakGemeld}</small>}
-        </div>
-
-        <div className='mp-demo-omlijst' data-mp-zandbak-speler>
-          <div className='mp-demo-balk'>
-            <strong>
-              <FileCode2 size={16} aria-hidden='true' />{' '}
-              {t('Перевірка мультиформатного переглядача:', 'Voorbeeldbijlagen testen:')}
-            </strong>
-            {demoBijlagen.map((b, idx) => (
-              <button
-                key={b.id}
-                type='button'
-                className={`mp-pil-knop${actieveBijlageIdx === idx ? ' is-actief' : ''}`}
-                data-mp-demo-bijlage={b.id}
-                onClick={() => setActieveBijlageIdx(idx)}
+          <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+        </summary>
+        <div className='mp-uitklap-inhoud'>
+          <div className='mp-velden-raster'>
+            <label>
+              {t('Канал тестової події', 'Kanaal van proefmelding')}
+              <select
+                value={zandbakKanaal}
+                onChange={(e) => setZandbakKanaal(e.target.value as MeldingKanaal)}
               >
-                {b.naam}
-              </button>
-            ))}
+                {KANALEN.map((k) => (
+                  <option key={k} value={k}>
+                    {kanaalLabel(k, lang)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Важливість', 'Prioriteit')}
+              <select
+                value={zandbakPrioriteit}
+                onChange={(e) => setZandbakPrioriteit(e.target.value as MeldingPrioriteit)}
+              >
+                {PRIORITEITEN.map((prio) => (
+                  <option key={prio} value={prio}>
+                    {prioriteitLabel(prio, lang)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Власний заголовок (необов’язково)', 'Eigen titel (optioneel)')}
+              <input
+                type='text'
+                maxLength={140}
+                value={zandbakTekst}
+                onChange={(e) => setZandbakTekst(e.target.value)}
+                placeholder={t('Напр.: Успішне з’єднання з ПК-агентом', 'Bijv.: Verbinding met pc-agent hersteld')}
+              />
+            </label>
           </div>
-          <MeldingBijlageSpeler
-            lang={lang}
-            bijlagen={demoBijlagen}
-            actieveIndex={actieveBijlageIdx}
-            voorkeur={profiel.bijlageWeergave}
-            onSelectIndex={setActieveBijlageIdx}
-          />
+
+          <div className='mp-demo-balk'>
+            <button type='button' className='settings-primary' data-qa-id='mp-zend-test' onClick={zendTestMelding}>
+              <Send size={16} aria-hidden='true' />
+              {t('Надіслати тестову подію', 'Proefmelding versturen')}
+            </button>
+            {zandbakGemeld && <small role='status'>{zandbakGemeld}</small>}
+          </div>
+
+          <div className='mp-demo-omlijst' data-mp-zandbak-speler>
+            <div className='mp-demo-balk'>
+              <strong>
+                <FileCode2 size={16} aria-hidden='true' />{' '}
+                {t('Перевірка мультиформатного переглядача:', 'Voorbeeldbijlagen testen:')}
+              </strong>
+              {demoBijlagen.map((b, idx) => (
+                <button
+                  key={b.id}
+                  type='button'
+                  className={`mp-pil-knop${actieveBijlageIdx === idx ? ' is-actief' : ''}`}
+                  data-mp-demo-bijlage={b.id}
+                  onClick={() => setActieveBijlageIdx(idx)}
+                >
+                  {b.naam}
+                </button>
+              ))}
+            </div>
+            <MeldingBijlageSpeler
+              lang={lang}
+              bijlagen={demoBijlagen}
+              actieveIndex={actieveBijlageIdx}
+              voorkeur={profiel.bijlageWeergave}
+              onSelectIndex={setActieveBijlageIdx}
+            />
+          </div>
         </div>
-      </section>
+      </details>
+
+      {magTechnisch && (
+        <details id='melding-aflevering' className='mp-sectie mp-uitklap'>
+          <summary className='mp-uitklap-kop'>
+            <div className='mp-sectie-titel'>
+              <span className='mp-sectie-icoon'><Activity size={19} aria-hidden='true' /></span>
+              <div>
+                <h2>{t('Контроль доставки та стану сповіщень', 'Afleveringscontrole en meldingsstatus')}</h2>
+                <p>{t('Перевірка отримання, непрочитаних попереджень і черги подій у технічному контурі.', 'Controle van ontvangst, ongelezen meldingen en wachtrij in de technische ruimte.')}</p>
+              </div>
+            </div>
+            <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
+          </summary>
+          <div className='mp-uitklap-inhoud'>
+            <MeldingAfleveringControle lang={lang} ruimte={ruimte} />
+          </div>
+        </details>
+      )}
 
       {/* 8. Жива класифікована база типів сповіщень, кодів дій та схем доказів (MELDINGEN-REGISTER-001) */}
       <MeldingRegisterVerkenner lang={lang} magTechnisch={magTechnisch} />
     </div>
   );
 }
+

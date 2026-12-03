@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261130-104101-grok",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-11-30T10:41:01.392Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "Grok Bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Віха 2 DOMEIN-001: ядро IDNA 2008 (shared/domein-idna.ts), модель режимів А/Б/В (shared/eigen-domeinen-model.ts), вхідний поріг tls-toestaan, mta-sts.txt і /__domein-kaart.js, наповнення сховища з бази через LISTEN/NOTIFY, карта власного домену в canonical-service.js та серверна 404, фонова перевірка DNS TXT. Налаштування Caddy в installeer-app.sh ще не зроблено.",
+    "nl": "Mijlpaal 2 van DOMEIN-001: IDNA 2008-kern, model van de modi A/B/C, toegangspoort tls-toestaan, mta-sts.txt en /__domein-kaart.js, register uit de database via LISTEN/NOTIFY, kaart van een eigen domein in canonical-service.js met server-404, achtergrondcontrole van DNS-TXT. De Caddy-inrichting in installeer-app.sh is nog niet gedaan."
+  },
+  "waarom": {
+    "uk": "Продовження з місця зупинки за планом, розділ 3, Віха 2; кожна частина перевірена тестами й одразу надіслана на GitHub.",
+    "nl": "Voortzetting vanaf het stoppunt volgens het plan, paragraaf 3, mijlpaal 2; elk deel met tests gecontroleerd en meteen naar GitHub gestuurd."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261130-100236-grok"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": 215,
+  "commits": [
+    "0b2de884911c93c265f46f39fda883b4dfd542ef",
+    "d6868b73a6a6d45b20d3e6b2cfc43d4fa11fe39a",
+    "3919ee35cb21661b06cb9d944473e02da874f461",
+    "ef6112899ad9cf3f53a83c80d7ddfeb527edbe77",
+    "fa225735585233318ced4a4dc76b18ac932259f2",
+    "ba7147c5247bf4c385eea5541c37ba93160605e4",
+    "40ab9160720a74a6e687d54e6c60df72fcb93475",
+    "490129d9c198b1e9caa503df114c1c91d5f47534",
+    "1869e74136c856a598b24c1fb27b0cd1468ad3b8",
+    "fca28fb4c2af659766099f418da7a08cdad468fa"
+  ],
+  "onderwerpen": [
+    "eigen-domeinen"
+  ]
+}

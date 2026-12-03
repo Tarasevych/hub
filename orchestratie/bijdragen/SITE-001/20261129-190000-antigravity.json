@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-190000-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T19:00:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Виправлено звуження та розширення боксів робочого столу за бокові сторони без пропорційного зменшення вмісту, додано центрування й вирівнювання вмісту всередині бокса по горизонталі та вертикалі й переведено спливні підказки робочого столу на фірмовий стиль сайту (Крок P52): 1) у src/werkblad/WerkbladV3.tsx (inhoudSchaalVoor), src/werkblad/canvas/Canvas.tsx, src/werkblad/werkblad.css та src/werkblad/werkblad-maquette.css тягнення за бокові ручки (e, w, n, s) змінює лише ширину або висоту бокса на 100 % без CSS zoom (inhoudSchaalVoor повертає 1), а пропорційне масштабування вмісту діє виключно при одночасній зміні обох осей за кутові ручки (nw, ne, sw, se) чи кнопки «Пропорційно зменшити / збільшити»; внутрішні картки (.wb-begroeting, .wb-tip, .wb-tegel) розтягуються на 100 % рамки бокса 1:1; 2) у src/werkblad/canvas/kern.ts (BOX_INHOUD_X, BOX_INHOUD_Y, zetBoxStijl), Canvas.tsx та canvas.css додано центрування й вирівнювання вмісту бокса по горизонталі (Авто / Ліворуч / Центр / Праворуч) і по вертикалі (Авто / Зверху / Центр / Знизу) та швидку кнопку «⊞ По центру (горизонталь і вертикаль)»; 3) усі підказки на робочому столі переведено з системного title на фірмові спливні підказки в стилі сайту ([data-tooltip]::after).",
+    "nl": "Versmallen en verbreden via zijgrepen zonder proportionele inhoudskrimp hersteld, horizontale en verticale inhoudsuitlijning binnen het blok toegevoegd en alle zweeftips op het werkblad omgezet naar sitestijl (Stap P52): 1) in WerkbladV3.tsx (inhoudSchaalVoor), Canvas.tsx, werkblad.css en werkblad-maquette.css veranderen zijgrepen (e, w, n, s) alleen de breedte of hoogte op 100 % zonder CSS-zoom, terwijl proportioneel schalen alleen via de hoekgrepen (nw, ne, sw, se) werkt; 2) in kern.ts (BOX_INHOUD_X, BOX_INHOUD_Y, zetBoxStijl), Canvas.tsx en canvas.css horizontale en verticale inhoudsuitlijning en knop «⊞ Centreren (horizontaal en verticaal)» toegevoegd; 3) alle zweeftips op het werkblad omgezet van native title naar [data-tooltip]::after in sitestijl."
+  },
+  "waarom": {
+    "uk": "Власник зазначив, що при тягненні бокса за бокові сторони він зменшувався або збільшувався пропорційно замість звуження чи розширення (хоча пропорційна зміна мала бути лише за кутовими ручками), а також попросив додати центрування й вирівнювання вмісту по горизонталі та вертикалі й зробити спливні підказки в стилі сайту.",
+    "nl": "De eigenaar gaf aan dat het trekken aan zijgrepen het blok proportioneel verkleinde of vergrootte in plaats van het te versmallen of verbreden (terwijl proportioneel schalen alleen voor hoekgrepen bedoeld is), en vroeg om horizontale en verticale inhoudsuitlijning en zweeftips in sitestijl."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-181500-antigravity",
+    "SITE-001/20261129-171500-antigravity",
+    "SITE-001/20261129-160200-antigravity",
+    "SITE-001/20261129-154200-antigravity",
+    "SITE-001/20261129-151000-antigravity",
+    "SITE-001/20261129-141500-antigravity",
+    "SITE-001/20261129-135000-antigravity",
+    "SITE-001/20261129-133000-antigravity",
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "7bb357b034b678f8fc37337a9f85904277558105"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ],
+  "bestanden": [
+    "orchestratie/geinstalleerd.json",
+    ".github/workflows/site-001-uitgave.yml",
+    "src/werkblad/WerkbladV3.tsx",
+    "src/werkblad/canvas/Canvas.tsx",
+    "src/werkblad/canvas/kern.ts",
+    "src/werkblad/canvas/canvas.css",
+    "src/werkblad/werkblad.css",
+    "src/werkblad/werkblad-maquette.css",
+    "src/werkblad/bibliotheek/Bibliotheek.tsx",
+    "shared/zoek-ui-knoppen.generated.ts",
+    "tests/eenheid/werkblad-canvas-kern.test.ts",
+    "tests/eenheid/site-001-snelheid.test.ts"
+  ]
+}

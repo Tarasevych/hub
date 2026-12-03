@@ -129,6 +129,14 @@ export async function lijstResourcesVoor(ctx: McpProtocolContext, taal?: Taal) {
         : 'Lijst van alle beschikbare platformvaardigheden van Mijn Ruimte voor AI-agenten.',
       mimeType: 'application/json',
     },
+    {
+      uri: 'mr://kennis/overzicht',
+      name: t === 'uk' ? 'Єдине розуміння Mijn Ruimte (дозволені джерела знань)' : 'Gedeeld begrip van Mijn Ruimte (toegestane kennisbronnen)',
+      description: t === 'uk'
+        ? 'Структурований каталог дозволених цьому агентові розділів знань про будову сайту, служби, правила та документацію Mijn Ruimte.'
+        : 'Gestructureerd overzicht van de voor deze agent toegestane kennisbronnen over opbouw, diensten, regels en documentatie van Mijn Ruimte.',
+      mimeType: 'application/json',
+    },
     ...actieveVaardigheden.map((v) => ({
       uri: v.uri,
       name: v.titel[t],
@@ -345,6 +353,57 @@ export async function leesResourceVoor(
           appSchemas: ag.appSchemas,
           ruimte: ctx.ruimte,
           activeSkills: agentVaardigheden.map((v) => ({ id: v.id, uri: v.uri, title: v.titel[t], source: v.bron })),
+        }),
+      }],
+    };
+  }
+
+  if (schoonUri === 'mr://kennis/overzicht' || schoonUri.startsWith('mr://kennis/bron/')) {
+    const { zoekKennisBronnen } = await import('./agenten-systeem');
+    const gevraagdeSleutel = schoonUri.startsWith('mr://kennis/bron/')
+      ? knipTekst(tekstVeilig(schoonUri.slice('mr://kennis/bron/'.length).trim().toLowerCase()), 96)
+      : undefined;
+    const kennis = await zoekKennisBronnen(
+      { userId: ctx.userId, ruimte: ctx.ruimte },
+      { agentSlug: ctx.agent ?? null, ...(gevraagdeSleutel ? { sleutel: gevraagdeSleutel } : {}), limiet: 40 },
+    );
+    if (gevraagdeSleutel) {
+      const bron = kennis.items.find((b) => b.sleutel === gevraagdeSleutel);
+      if (!bron) {
+        return {
+          ok: false,
+          message: `Недійсні параметри: джерело знань «${gevraagdeSleutel}» не знайдено або вимкнено для цього агента · Ongeldige parameters: kennisbron "${gevraagdeSleutel}" niet gevonden of niet toegestaan voor deze agent`,
+        };
+      }
+      return {
+        ok: true,
+        contents: [{
+          uri: schoonUri,
+          mimeType: 'text/markdown',
+          text: `# ${t === 'uk' ? bron.titelUk : bron.titelNl}\n\n${t === 'uk' ? bron.inhoudUk : bron.inhoudNl}\n\n---\nBron: ${bron.bronPad || bron.sleutel} · sha256: ${bron.bronHash}`,
+        }],
+      };
+    }
+    return {
+      ok: true,
+      contents: [{
+        uri: schoonUri,
+        mimeType: 'application/json',
+        text: JSON.stringify({
+          ruimte: kennis.ruimte,
+          agent: kennis.agent,
+          toegang: kennis.toegang,
+          bronnen: kennis.items.map((b) => ({
+            uri: `mr://kennis/bron/${b.sleutel}`,
+            sleutel: b.sleutel,
+            afdeling: b.afdeling,
+            titel: t === 'uk' ? b.titelUk : b.titelNl,
+            samenvatting: t === 'uk' ? b.samenvattingUk : b.samenvattingNl,
+            bronPad: b.bronPad,
+            versie: b.versie,
+            bronHash: b.bronHash,
+          })),
+          lopendeTaken: kennis.lopendeTakenSamenvatting,
         }),
       }],
     };

@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "taakId": "GITHUB-001",
+  "datum": "2026-12-01",
+  "taal": "uk",
+  "titel": "GITHUB-001 · Повна інтеграція GitHub у Моєму просторі: єдиний центр розробки, керування та взаємодії ШІ",
+  "opdracht": "Перетворити https://github.tarasevych.com/samenvoegingen та весь пов’язаний функціонал GitHub у Моєму просторі на повноцінний інтегрований робочий простір розробки, керування програмними проєктами та взаємодії зі штучним інтелектом, Поштою, Календарем, робочими пристроями, Єдиним центром сповіщень, протоколом контексту моделей (MCP), оглядачевим з’єднувачем та адміністративною панеллю — без переписування наявної системи з нуля та з повним збереженням чинної архітектури й попередніх можливостей.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "model": "Gemini 3.1 Pro (high)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/github-001-20261201-181500",
+    "basisCommit": "9da63b8855a557e44fd39b3d517bcb7911983941",
+    "basisVersie": "20261201-174130",
+    "geinstalleerdeBasis": "9da63b8855a557e44fd39b3d517bcb7911983941",
+    "geinstalleerdeVersie": "20261201-174130",
+    "integratieBasis": "8890f85a1c34c9f12e945eb78bd2e8588cceb56a",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5",
+    "samengevoegd": [],
+    "bewustBuitenUitgave": []
+  },
+  "commits": [
+    "9da63b8855a557e44fd39b3d517bcb7911983941"
+  ],
+  "tijdlijn": [
+    {
+      "stap": "1) Канонічний аудит наявної підсистеми GitHub у Моєму просторі (інтерфейс, серверні адаптери, OAuth / GitHub App / PAT / опис застосунку, бази даних і міграція 0208, інструменти ШІ та тести) й реєстрація завдання GITHUB-001 у конвеєрі orch.",
+      "resultaat": "Збережено на 100% усі робочі компоненти (GITHUB-010, GITHUB-011, GITHUB-012, KLASSIEK-004A/B/C), визначено прогалини для розбудови: профілі облікових записів простору, білий список сховищ, 7-рівневу матрицю прав, живий огляд, рядкові коментарі, чернетку/автозлиття PR, Projects v2, живий контекст ШІ та міжслужбові мости."
+    },
+    {
+      "stap": "2) Зворотно сумісна міграція 0348_github_werkruimte_volledig.sql, права ролей у rechten.sql та прапорець функції github-werkruimte-volledig (VLAG-001).",
+      "resultaat": "Створено таблиці app.github_account_profielen, app.github_agenda_koppelingen та app.github_mail_koppelingen з ENABLE ROW LEVEL SECURITY і FORCE ROW LEVEL SECURITY. Перевірено migraties-terugdraaibaar (57/57) та vlaggen (54/54)."
+    },
+    {
+      "stap": "3) Спільні контракти, поглиблене серверне ядро та міжслужбові мости: створено backend/github-werkruimte-uitbreiding.ts і backend/github-bruggen.ts, розширено shared/github-koppeling.ts, shared/github-werkruimte.ts, backend/github-werkruimte.ts (37 нових маршрутів), backend/index.ts (2 адмін-маршрути), backend/ai-werkruimte.ts та 5 нових інструментів ШІ.",
+      "resultaat": "Реалізовано керування профілями в межах простору, 7-рівневу матрицю дозволів, живий огляд, історію та атомарне перейменування файлів із блокуванням захищених гілок і .github/workflows, повний набір дій у /samenvoegingen, Projects v2, живий контекст ШІ та мости з Поштою (чернетки без автонадсилання), Календарем (дедуплікація), Пристроями, Сповіщеннями й MCP. Пройдено typecheck:server (0 помилок) і meldingen-register-controle (613 кодів, overig: 0)."
+    },
+    {
+      "stap": "4) Оновлення користувацького інтерфейсу та адміністративної панелі: створено src/github/GithubAiEnBruggenPaneel.tsx і src/integraties/GithubBeheerPaneel.tsx, розширено src/GitHubWeergave.tsx, src/github-weergave.css, src/github/github-client.tsx, CodeEnBewerkerPaneel.tsx, ZakenEnSamenvoegingenPaneel.tsx, ActiesEnUitgavenPaneel.tsx та Integraties.tsx.",
+      "resultaat": "Усі 13 розділів працюють із живими серверними маршрутами, глибокими посиланнями (?repo=…&nr=…&tak=…&pad=…), підсвічуванням синтаксису, рядковими коментарями у різниці змін, дошками й таблицями Projects v2, вбудованим контекстним ШІ та адаптивною версткою на ПК і смартфонах."
+    },
+    {
+      "stap": "5) Спільна двомовна навичка .agents/skills/github-workspace-engineer/SKILL.md, досьє пам’яті проєкту, комплексний інтеграційний тест tests/eenheid/github-001-integratie-werkruimte.test.ts (23/23 із PostgreSQL), повне складання npm run build та перевірка в справжньому безголовому Google Chrome.",
+      "resultaat": "Пройдено 100% модульних, інтеграційних, макетних і оглядачевих випробувань без жодної помилки типізації, контрасту, переповнення чи мовного закону."
+    },
+    {
+      "stap": "6) Звірка живої встановленої на сайті версії через /api/version (20261201-174130 @ 9da63b8855a5, IDENTITEIT-016) та перенесення всього зрізу GITHUB-001 безпосередньо поверх 9da63b8855a557e44fd39b3d517bcb7911983941 з перебудовою спільного пошукового покажчика (2541 елемент).",
+      "resultaat": "Жодна встановлена на сайті зміна (зокрема 20261201-120140 та 20261201-174130 IDENTITEIT-016) не перетирається; чистий пакунок випуску має 0 червоних прапорців та узгоджений UITROL-BASIS."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Використовувати єдине зашифроване джерело підключення простору (OAuth / GitHub App / PAT) із таблицею профілів app.github_account_profielen без повернення жодного маркера на клієнт чи в контекст ШІ.",
+      "reden": "Забезпечує роботу всього робочого простору, інструментів ШІ та міжслужбових мостів від одного входу зі збереженням суворої ізоляції особистого й технічного просторів."
+    },
+    {
+      "besluit": "Передавати відкритий об’єкт GitHub у спільний контекст ШІ (app.ai_gedeelde_context, ключ github-actieve-werkruimte) після очищення через reinigOnvertrouwdeGithubTekst із позначкою недовірених зовнішніх даних і вимагати підтвердження людини на кожну дію запису.",
+      "reden": "Дає ШІ повне розуміння поточного сховища, гілки, файла, задачі чи запиту на злиття, унеможливлюючи підміну вказівок через зовнішній текст і самовільне злиття в захищені гілки."
+    },
+    {
+      "besluit": "Реалізувати атомарне перейменування файлів через дерева й фіксації Git Data API із жорсткою відмовою для захищених гілок без робочої гілки та для шляху .github/workflows/.",
+      "reden": "Гарантує збереження історії без дублювання та унеможливлює обхід правил захисту гілок і конвеєрів."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0348_github_werkruimte_volledig.sql, backend/github-werkruimte-uitbreiding.ts, backend/github-bruggen.ts",
+      "omschrijving": "Зворотно сумісна міграція 0348 із RLS, серверне ядро профілів, матриці прав, живого огляду, злиттів, Projects v2 та міжслужбових мостів (ШІ, Пошта, Календар, Пристрої, Сповіщення, MCP, Адміністрування)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql, shared/vlaggen.ts, shared/github-koppeling.ts, shared/github-werkruimte.ts, shared/beheer-journaal.ts, shared/ai-toegang.ts, shared/connector-v2/catalogus.ts, backend/github-platform.ts, backend/github-werkruimte.ts, backend/ruimte-bord-github.ts, backend/ai-werkruimte.ts, backend/site-hulpmiddelen.ts, backend/site-aanroep.ts, backend/index.ts",
+      "omschrijving": "Права ролей БД, прапорець функції, спільні типи й 7-рівнева матриця дозволів, коди журналу дій, 37 маршрутів робочого простору, 2 адмін-маршрути та 5 нових двомовних інструментів ШІ."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/github/GithubAiEnBruggenPaneel.tsx, src/integraties/GithubBeheerPaneel.tsx, .agents/skills/github-workspace-engineer/SKILL.md, orchestratie/onderwerpen/github-werkruimte.json, tests/eenheid/github-001-integratie-werkruimte.test.ts",
+      "omschrijving": "Панель контекстного ШІ та міжслужбових мостів, адміністративна панель нагляду GitHub, спільний навик інженера робочого простору GitHub, досьє пам’яті та комплексний інтеграційний тест (23/23)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/GitHubWeergave.tsx, src/github-weergave.css, src/github/github-client.tsx, src/github/CodeEnBewerkerPaneel.tsx, src/github/ZakenEnSamenvoegingenPaneel.tsx, src/github/ActiesEnUitgavenPaneel.tsx, src/integraties/Integraties.tsx, shared/zoek-ui-knoppen.generated.ts, scripts/vaardigheden/catalogus.json, orchestratie/onderwerpen/vertaling-en-integraties.json, tests/eenheid/tech-ruimte-pagina-20261020.test.ts",
+      "omschrijving": "Головний огляд, профілі й матриця прав, глибокі посилання, підсвічування синтаксису, історія й перейменування файлів, рядкові коментарі та автозлиття у /samenvoegingen, дошки й таблиці Projects v2, оновлений каталог пошуку UI та каталог навичок."
+    }
+  ],
+  "risicoUitleg": [],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "resultaat": "Повна серверна та клієнтська типізація, усі 14 вбудованих сторожів складання (каталог пошуку інтерфейсу, контрастність, логотипи, технічні пакунки, зразок вигляду, розширення 0.9.7, серверний пакунок) — код 0."
+    },
+    {
+      "opdracht": "Модульні та інтеграційні тести з PostgreSQL 16 (mijnruimte_test_m1): github-001-integratie-werkruimte (23/23), github-platform, github-koppelkaart-20261019, github-oauth-20261020 (48/48), ruimte-bord-github-20261020, github-volledige-werkruimte, github-011-oauth-sleutelkluis, github-012-mobiele-weergave, klassiek-004a/004b/004c, zoek-ui-tabblad-20261105 (46/46), tech-ruimte-pagina-20261020 (56/56), ai-werkruimte (43/43), migraties-terugdraaibaar-20261117 (57/57), vlaggen (54/54), consol-m5b-vlaggen (9/9)",
+      "resultaat": "Усі перевірки пройшли на 100% без жодної помилки (код 0)."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs controleer && node scripts/orch.mjs behoud",
+      "resultaat": "Реєстр сповіщень (613 кодів, overig: 0), усі 14 навичок та збереження спадкоємності відносно origin/integratie пройшли з кодом 0."
+    },
+    {
+      "opdracht": "node tests/visueel/github-001-controle.mjs",
+      "resultaat": "Справжній безголовий Google Chrome, 8 профілів (1440×900 та 390×844 із чотирикратним уповільненням процесора, uk/nl, світла/темна теми): стаціонарний 1295–1438 мс (1440/1440 px), телефон CPU 4x 5147–5656 мс (медіана 5605 мс ± 4678 мс, 390/390 px, 0 горизонтального переповнення), overview/accounts/projects/admin — код 0, 0 помилок виконання."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "orchestratie/regels.lock.json",
+    "shared/github-koppeling.ts",
+    "shared/github-werkruimte.ts"
+  ],
+  "beperkingen": [
+    "Бойове середовище, захищені гілки (voornaamst, integratie, release/*) та політики встановлення не змінювалися: уся робота міститься винятково у робочій гілці feature/github-001-20261201-135000.",
+    "Прапорець github-werkruimte-volledig відповідно до VLAG-001 має початковий безпечний стан false у міграції 0348 до явного ввімкнення власником після встановлення випуску."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних ключів, маркерів доступу, секретів OAuth / GitHub App чи приватного вмісту листів не зчитувано й не включено до коду чи журналів; використано лише безпечні штучні зразки."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "SLEUTEL-001/20261202-095432-antigravity",
+  "taakId": "SLEUTEL-001",
+  "tijd": "2026-12-02T09:54:32.376Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6 (thinking)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Реалізовано підтримку всіх альтернативних способів розшифрування даних (підпис ключем доступу з PRF, власний пароль через захищене поле GeheimInvoer та код відновлення) для технічного й особистого просторів разом із однодотиковим підключенням підпису після розшифрування; додано значок шестірні налаштувань (⚙) зі збереженням контексту технічної вкладки у вікнах із єдиним активним способом (kluis-poort.tsx та bevestig-toegang.tsx) і відкрито картку шифрування даних на /aanmeldmethoden; перероблено квадратну нижню плашку на компактну переміщувану овальну капсулу у стилі фонового завантаження (border-radius: 999px) та зроблено вільно переміщуваним саме вікно розшифрування; інтегровано сповіщення band:sleutelkluis із кнопкою «Розшифрувати» в усі контури сповіщень (Пульт уваги без підміни на «Це не я», Технічні сповіщення, компактна й класична панелі) із повним прибиранням вікна з екрана у сповіщення та розгортанням назад.",
+    "nl": "Ondersteuning voor alle alternatieve ontsleutelmethoden (passkey-ondertekening met PRF, eigen wachtwoord via GeheimInvoer en herstelcode) voor de technische en persoonlijke ruimte toegevoegd inclusief directe koppeling met één tik; tandwielicoon (⚙) met tabbladbehoud toegevoegd bij vensters met slechts één actieve methode en de versleutelingskaart op /aanmeldmethoden geopend; de vierkante onderbalk herontworpen tot een verplaatsbare ovale capsule in de stijl van achtergrond-uploads (border-radius: 999px) en ook het ontsleutelvenster verplaatsbaar gemaakt; de melding band:sleutelkluis met knop «Ontsleutelen» in alle meldingenpanelen geïntegreerd inclusief volledig inklappen naar het meldingenpaneel en terug openen."
+  },
+  "waarom": {
+    "uk": "Усунення обмежень і візуальних вад вікна та капсули розшифрування в технічному просторі за прямим дорученням власника зі знімками екрана поверх живої версії 20261201-220131."
+  },
+  "tak": "feature/sleutel-001-20261202-082500",
+  "pr": null,
+  "commits": [
+    "1f3b1be2434358703a162b792b83d30c61da6671"
+  ],
+  "onderwerpen": [
+    "meldingen",
+    "prestatie-en-gebruikservaring"
+  ]
+}

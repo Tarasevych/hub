@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "DOMEIN-001/20261201-081653-grok",
+  "taakId": "DOMEIN-001",
+  "tijd": "2026-12-01T08:16:53.764Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "xAI Grok",
+    "tool": "Grok",
+    "model": {
+      "id": "Grok Build",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "На id.tarasevych.com прибрано режими Макет і Студія. Лишається лише класичний вигляд. Усі дії, що змінюють обліковий запис, уже були в тринадцяти класичних розділах.",
+    "nl": "Op id.tarasevych.com zijn de modi Ontwerp en Studio weg. Alleen de klassieke weergave blijft. Alle handelingen die het account wijzigen, stonden al in de dertien klassieke onderdelen."
+  },
+  "waarom": {
+    "uk": "Власник попросив лишити лише класичний інтерфейс і не загубити налаштування, які були лише в Макеті або Студії. Окремих таких налаштувань не було.",
+    "nl": "De eigenaar vroeg alleen de klassieke interface te houden zonder instellingen te verliezen die alleen in Ontwerp of Studio stonden. Zulke aparte instellingen waren er niet."
+  },
+  "bouwtVoortOp": [
+    "DOMEIN-001/20261130-104101-grok"
+  ],
+  "tak": "feature/domein-001-20261130-053646",
+  "pr": null,
+  "commits": [
+    "1a2b8d2d468353162af306c6ca203cddb7ef1b20",
+    "351512d01bd8c5e9543623335aa3b314e33471d3"
+  ]
+}

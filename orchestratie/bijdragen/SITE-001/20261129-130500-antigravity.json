@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-130500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T13:05:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено глобальний плаваючий боксик-сповіщення фонового оновлення (Крок P43 · src/platform/UitrolAchtergrondBand.tsx, src/platform/uitrol-achtergrond-band.css, src/platform/uitrol-achtergrond-beheer.ts, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) боксик звужено до компактної вузької овальної капсули за зразком індикатора завантаження сторінки та оновлення пошти (max-width: min(264px, calc(100vw - 20px)) у розгорнутому стані та max-width: min(238px, calc(100vw - 20px)) у згорнутому стані, без розтягування left: 10px; right: 10px на всю ширину смартфона); 2) додано вільне переміщення (перетягування) за ручку (data-ut-band-greep=\"1\") у будь-яку частину вікна з обмеженням координат межами екрана (begrensBandPlek), збереженням місця в sessionStorage (tsv:uitrol-band-plek:v1) та швидким поверненням на початкове місце кнопкою «⟲» (data-ut-band-herstel-plek=\"1\") або подвійним натисканням на ручку; 3) додано кнопку хрестика «✕» (data-ut-band-sluit-knop=\"1\"), яка при першому натисканні розгортає захисну овальну капсулу підтвердження (data-ut-band-bevestig=\"ja\", .ut-bg-bevestig-pil: «Скасувати завантаження? [Скасувати (5с)] [Ні]» або «Сховати індикатор (1 хв)? [Сховати (5с)] [Ні]») із 5-секундним таймером автоскидання (site-001-snelheid 56/56, upd-010-lezer-uitrol-rechten-20261119 16/16).",
+    "nl": "De globale zwevende achtergrondbalk voor updates is herwerkt tot een smalle verplaatsbare capsule met tweestaps-annulering (Stap P43 · src/platform/UitrolAchtergrondBand.tsx, src/platform/uitrol-achtergrond-band.css, src/platform/uitrol-achtergrond-beheer.ts, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) versmald tot een compacte ovale capsule zoals de laad- en mailverversingsindicator (max-width: min(264px, calc(100vw - 20px)) uitgeklapt en max-width: min(238px, calc(100vw - 20px)) ingeklapt, zonder uitrekken over de volledige smartphonebreedte); 2) vrij versleepbaar via de greep (data-ut-band-greep=\"1\") naar elke plek in het venster met grensbewaking (begrensBandPlek), behoud in sessionStorage (tsv:uitrol-band-plek:v1) en terugzetten naar de standaardplek via «⟲» (data-ut-band-herstel-plek=\"1\") of dubbelklik op de greep; 3) kruisknop «✕» (data-ut-band-sluit-knop=\"1\") die bij de eerste klik een ovale bevestigingscapsule opent (data-ut-band-bevestig=\"ja\", .ut-bg-bevestig-pil: «Download annuleren? [Annuleren (5s)] [Nee]» of «Indicator verbergen (1 min)? [Verbergen (5s)] [Nee]») met automatische terugkeer na 5 seconden (site-001-snelheid 56/56, upd-010-lezer-uitrol-rechten-20261119 16/16)."
+  },
+  "waarom": {
+    "uk": "Глобальний індикатор фонового оновлення розтягувався на всю ширину екрана смартфона й перекривав функціональні кнопки сторінки, не мав можливості перетягування в іншу частину вікна та не мав кнопки «✕» із захисним двокроковим підтвердженням скасування дії.",
+    "nl": "De globale achtergrondindicator voor updates strekte zich uit over de volledige breedte van het smartphonescherm en bedekte actieknoppen, kon niet naar een andere plek worden versleept en miste een «✕»-knop met tweestaps-bevestiging om per ongeluk afbreken te voorkomen."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "39c6c87a2f938aa68f24b14ccbbfa347606ab7fd"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

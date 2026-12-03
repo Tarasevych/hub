@@ -18,7 +18,9 @@ export type Pending = { id: string; agentId: string; agentName: string; type: st
 export type LastCommand = { id: string; agentId: string; type: string; status: string; preview: string; createdAt: number };
 type Tr = (uk: string, nl: string) => string;
 
-export const sessionBody = (service = 'mcp') => ({ service, tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
+export const standaardAgentenService = (): string =>
+  typeof location !== 'undefined' && /^ai\./i.test(location.hostname) ? 'ai' : 'mcp';
+export const sessionBody = (service = standaardAgentenService()) => ({ service, tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
 
 /** Leesbare naam van een opdrachttype van een agent, in de taal van de site. */
 export const COMMAND_LABELS: Record<string, [string, string]> = {

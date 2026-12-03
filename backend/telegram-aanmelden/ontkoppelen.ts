@@ -11,7 +11,7 @@ import { NAAM_RE } from './koppelen';
 export async function heeftAndereMethode(userId: string): Promise<boolean> {
   const r = await getPool('systeem').query("SELECT data->>'sub' AS sub FROM app.records WHERE tbl = 'users' AND id = $1", [userId]).catch(() => ({ rows: [] as Array<{ sub: string }> }));
   if (String(r.rows[0]?.sub || '')) return true;
-  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1', [userId]).catch(() => [{ n: 0 }]);
+  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId]).catch(() => [{ n: 0 }]);
   return Number(pk?.n || 0) > 0;
 }
 

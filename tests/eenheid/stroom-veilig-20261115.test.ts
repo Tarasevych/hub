@@ -146,15 +146,15 @@ export async function main(): Promise<number> {
 
     const werkerSrc = lees('src/achtergrond/levende-werker.ts');
     const levendSrc = lees('src/achtergrond/LevendeAchtergrond.tsx');
-    const maquetteOml = lees('src/identiteit/maquette/maquette-omlijsting.css');
+    const accountCss = lees('src/identiteit/identiteit-account.css');
     check(
-      '3c LevendeAchtergrond і levende-werker обмежують FPS ≤ 45, передають opMeting до hoofdMotor, стежать за document.hidden/resize і без !important на backdrop-filter',
+      '3c LevendeAchtergrond і levende-werker обмежують FPS ≤ 45, передають opMeting до hoofdMotor, стежать за document.hidden/resize і без backdrop-filter у центрі ідентичності',
       werkerSrc.includes('Math.min(plan.fps, 45)') &&
         levendSrc.includes('Math.min(plan.fps, 45)') &&
         levendSrc.includes('hoofdMotor(doek, plan, window.innerWidth, window.innerHeight, opMeting)') &&
         levendSrc.includes('document.hidden') &&
         levendSrc.includes('setIsAanraak(aanraak())') &&
-        !/backdrop-filter:none\s*!important/.test(maquetteOml),
+        !accountCss.includes('backdrop-filter'),
     );
     check('3d LevendeAchtergrond відмальовується на сервері без збою', ssrOk);
   }
@@ -178,7 +178,7 @@ export async function main(): Promise<number> {
       '4b mail-mobiel.css не ховає кнопку швидких налаштувань пошти (.mail-top-settings) і адаптує шапку на ≤440px (360–390px)',
       !mailMobCss.includes('.mail-top-settings{display:none') &&
         mailMobCss.includes('@media (max-width:440px)') &&
-        mailMobCss.includes('.mail-top-settings{width:36px;height:44px}') &&
+        mailMobCss.includes('.mail-top-settings{flex:0 0 40px;aspect-ratio:1/1;border-radius:50%;width:40px;height:40px;min-width:40px;min-height:40px}') &&
         mailMobCss.includes('.mail-quick-settings{max-width:100vw;box-sizing:border-box}'),
     );
 

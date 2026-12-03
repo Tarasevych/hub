@@ -256,7 +256,7 @@ async function opdrachtSleutel(agentId: string): Promise<string | null> {
 }
 /**
  * Ondertekend bericht voor de extensie, of null zonder sleutel. `einde` (0.7.0) staat NAAST de grant en is niet ondertekend: alleen
- * weergave in de pop-up/het zijpaneel («до виходу з акаунта», «до відкликання», «до закриття браузера» i.p.v. «ще 365 дн.»). Het
+ * weergave in de pop-up/het zijpaneel («до виходу з облікового запису», «до відкликання», «до закриття браузера» i.p.v. «ще 365 дн.»). Het
  * einde zelf blijft exp in de ondertekende grant; de server trekt in. Een oudere extensie negeert het veld.
  */
 export async function ondertekend(r: Rij): Promise<{ t: 'ontgrendeling'; grant: Ontgrendeling; sig: string; einde: EindeSoort } | null> {
@@ -309,7 +309,7 @@ export async function naTechEinde(userId: string): Promise<number> {
 tp.bijTechEinde((userId) => { void naTechEinde(userId); });
 
 /**
- * Opdracht E2: «Вихід з акаунта завжди скидає». Uitloggen van dit account (elke vorm: tabblad, browser, overal, en een accountwissel
+ * Opdracht E2: «Вихід з облікового запису завжди скидає». Uitloggen van dit account (elke vorm: tabblad, browser, overal, en een accountwissel
  * in een tabblad — tech-profiel.bijUitloggen) beëindigt ELKE lopende ontgrendeling van dat account, in beide ruimtes en ongeacht de
  * gekozen termijn (ook 1 тиждень … 1 рік, «до відкликання» en «до закриття браузера»). Andere accounts blijven ongemoeid.
  */
@@ -581,7 +581,7 @@ async function technischAnkerControle(agentId: string, userId: string, r: Rij): 
 
 // ---------------------------------------------------------------- recht en status (site)
 export type Recht = RechtTechnisch & { magOntgrendelen: boolean; activatie: tp.Activatie | null; heeftProfiel: boolean };
-const telPasskeys = async (userId: string) => Number((await sys().query('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1', [userId])).rows[0]?.n || 0);
+const telPasskeys = async (userId: string) => Number((await sys().query('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId])).rows[0]?.n || 0);
 const aiGeblokkeerd = async (userId: string) => !!(await sys().query('SELECT blocked_at FROM app.user_ai_settings WHERE user_id = $1', [userId])).rows[0]?.blocked_at;
 
 /** Technisch slot: mag deze gebruiker in DIT tabblad (tabcontext + sessie, zoals backend/tech-routes.ts) nu ontgrendelen? */
@@ -848,7 +848,7 @@ export async function uitdaging(a: Aanroep, input: Record<string, unknown>) {
       await q("DELETE FROM app.passkey_uitdagingen WHERE user_id = $1 AND verloopt_op < now() - interval '1 day'", [a.user.id]);
       const ins = await q(`INSERT INTO app.passkey_uitdagingen (user_id, sessie, doel, uitdaging, verloopt_op, binding) VALUES ($1, $2, 'extensie-ontgrendelen', $3, now() + make_interval(secs => $4), $5::jsonb) RETURNING id, verloopt_op`,
         [a.user.id, sleutel, challenge, UITDAGING_MS / 1000, JSON.stringify(binding)]);
-      const keys = await q('SELECT credential_id, transports FROM app.passkeys WHERE user_id = $1 ORDER BY aangemaakt_op, id', [a.user.id]);
+      const keys = await q('SELECT credential_id, transports FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\' ORDER BY aangemaakt_op, id', [a.user.id]);
       return { rows: [{ ...ins.rows[0], keys: keys.rows }] };
     });
     const rij = rows[0] as { id: string; verloopt_op: Date; keys: Array<{ credential_id: string; transports: string[] | null }> };
@@ -888,7 +888,7 @@ export async function ontgrendelen(a: Aanroep, input: Record<string, unknown>): 
     const kern = await import('../deploy/goedkeuring/webauthn-kern.mjs');
     const assertie = { credentialId: veld(raw.credentialId, 1400), clientDataJSON: veld(raw.clientDataJSON, 8192), authenticatorData: veld(raw.authenticatorData, 8192), signature: veld(raw.signature, 2048) };
     const pk = await import('./toegangssleutels');
-    const sleutels = await grants.alsGebruiker(a.user.id, async (q) => (await q('SELECT id, credential_id, alg, jwk, naam, vingerafdruk, sign_count FROM app.passkeys WHERE user_id = $1', [a.user.id])).rows as Array<{ id: string; credential_id: string; alg: number; jwk: never; naam: string; vingerafdruk: string; sign_count: string | number }>);
+    const sleutels = await grants.alsGebruiker(a.user.id, async (q) => (await q('SELECT id, credential_id, alg, jwk, naam, vingerafdruk, sign_count FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [a.user.id])).rows as Array<{ id: string; credential_id: string; alg: number; jwk: never; naam: string; vingerafdruk: string; sign_count: string | number }>);
     if (!sleutels.length) weiger('GEEN_PASSKEY');
     const v = kern.verifieerAssertie({ assertie, verwachteUitdaging: c!.uitdaging, rpId: pk.passkeyRp().rpId, origins: eigenOrigin(a.service, pk.passkeyRp().rpId, kern),
       sleutels: sleutels.map((x) => ({ credentialId: x.credential_id, alg: x.alg, jwk: x.jwk, label: x.naam, vingerafdruk: x.vingerafdruk })) });

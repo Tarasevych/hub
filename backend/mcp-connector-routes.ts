@@ -123,7 +123,7 @@ async function toegangOnderwerp(userId: string, body: Record<string, unknown>): 
 export function createMcpConnectorRoutes(deps: Deps) {
   const ownerGate = async (event: Record<string, unknown>, body: unknown) => {
     const auth = await deps.requireSession(event, body);
-    if ('errorCode' in auth || auth.service !== 'mcp' || auth.user.status !== 'approved') return null;
+    if ('errorCode' in auth || (auth.service !== 'mcp' && auth.service !== 'ai') || auth.user.status !== 'approved') return null;
     if (!heeftApiRecht(auth.user as never)) return GEEN_RECHT;
     return auth;
   };

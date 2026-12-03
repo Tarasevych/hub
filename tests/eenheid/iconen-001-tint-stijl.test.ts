@@ -29,6 +29,8 @@ export async function main(): Promise<number> {
   const pagina = lees('src/ZijbalkInstellingen.tsx'), venster = lees('src/MenuInstellingenVenster.tsx');
   check('сторінка налаштувань меню: третій варіант із поясненням наслідків', /\['tint',tr\('У відтінку','In tint'\),tr\('[^']*кольори розділів[^']*не показуються/.test(pagina));
   check('швидке вікно налаштувань меню: третій варіант', /\['tint', tr\('У відтінку', 'In tint'\)/.test(venster));
-  check('центр облікового запису «Студія» теж слухає стиль «tint»', lees('src/identiteit/IdentiteitAtelier.tsx').includes("' iconen-tint'") && lees('src/identiteit/identiteit-atelier.css').includes('.iconen-tint .mr-at-glief{color:var(--accent)'));
+  check('єдиний центр облікового запису забарвлює активні значки груп та розділів через var(--accent)',
+    lees('src/identiteit/identiteit-account.css').includes('.ia-groep-knop.is-actief .ia-groep-icoon {\n  background: var(--accent);') &&
+    lees('src/identiteit/identiteit-account.css').includes('.ia-onderdeel-pil.is-actief svg {\n  color: var(--accent);'));
   return einde();
 }

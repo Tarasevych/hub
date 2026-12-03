@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001/20261201-163854-antigravity",
+  "taakId": "AGENTEN-001",
+  "tijd": "2026-12-01T16:38:54.978Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Реалізовано центральну систему керування агентами ШІ Mijn Ruimte (міграції 0348–0349 з примусовим RLS, реєстр 237 можливостей, модель знань із SHA-256, 15-розділове досьє кожного з 14 агентів, живі ворота призупинення, строку доступу і служб у з’єднувачі v2, взаємодію агентів із захистом від циклів, контрольовану автоматизацію, 15 нових серверних інструментів, спільну навичку mijn-ruimte-agent-platform, двомовну документацію та 40 модульних і 13 оглядачевих перевірок)",
+    "nl": "Centraal AI-agentenbeheersysteem van Mijn Ruimte gerealiseerd (migraties 0348–0349 met verplichte RLS, register van 237 mogelijkheden, kennismodel met SHA-256, dossier met 15 secties per agent voor alle 14 AI-klanten, live pauze-, vervaldatum- en dienstpoorten in verbinder v2, agentsamenwerking met lusbescherming, gecontroleerde automatisering, 15 nieuwe serverhulpmiddelen, gedeelde vaardigheid mijn-ruimte-agent-platform, tweetalige documentatie en 40 eenheids- plus 13 browserproeven)"
+  },
+  "waarom": {
+    "uk": "Повне виконання всіх розділів доручення AGENTEN-001 за прапорцем функції agenten-systeem-v1 на обох піддоменах ai.tarasevych.com/agenten та mcp.tarasevych.com/agenten без створення паралельної системи прав",
+    "nl": "Volledige uitvoering van opdracht AGENTEN-001 achter functievlag agenten-systeem-v1 op zowel ai.tarasevych.com/agenten als mcp.tarasevych.com/agenten zonder parallel rechtensysteem"
+  },
+  "bouwtVoortOp": [
+    "AGENTEN-001/20261201-141639-antigravity"
+  ],
+  "tak": "feature/agenten-001-20261201-141400",
+  "pr": null,
+  "commits": [
+    "c3e97f2b86d203eef9a8e5c10bedcc6f7300b427",
+    "83486cb9978764e1368258697aba162e8af85e9f"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}
