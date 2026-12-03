@@ -89,7 +89,7 @@ function nieuwSlot(ruimte) {
     ruimte, ws: null, ready: false, lastError: '', pingTimer: null, settings: { epoch: -1, caps: [], blocked: false },
     /** { grant, sig, ontvangenOp } — alleen na verifyOntgrendeling; ook in chrome.storage.session. */
     ontgrendeling: null, eindeTimer: null, noodstop: false, laatsteVergrendeling: null, ai: { verbonden: false, agenten: [] },
-    /** 0.6.2: accent per agent zoals de eigenaar het op de site koos ({slug: accent}); leeg = de standaard uit het palet. */
+    /** 0.6.2: accent per agent zoals de eigenaar het op de site koos ({slug: accent}); leeg = de standaard aan het palet. */
     agentKleuren: {},
     /** 0.6.2: de laatste AI die in dit slot een browseropdracht uitvoerde — voor de badge en als de opdracht zelf geen naam draagt. */
     laatsteLezer: null,
@@ -439,8 +439,8 @@ async function lokaleAiKeuze() {
   // 0.9.1: stand per API zoals Chrome die IN DE EXTENSIE meldt (offscreen.html meet availability(), nooit create()). Nooit wachten:
   // de status gebruikt de laatste meting; een nieuwe meting loopt op de achtergrond en meldt daarna statusWijziging().
   if (aan) laiMeetAls();
-  // siteToegang («!», standaard uit): mogen pagina's van de site zelf de lokale AI gebruiken (LOKALE_AI via externally_connectable).
-  return { aan, apis: LAI_APIS.filter((id) => apis[id] !== false), siteToegang: v.siteToegang === true, ...(aan && laiMeting.data ? { stand: { ...laiMeting.data } } : {}) };
+  // siteToegang («!», standaard aan): mogen pagina's van de site zelf de lokale AI gebruiken (LOKALE_AI via externally_connectable).
+  return { aan, apis: LAI_APIS.filter((id) => apis[id] !== false), siteToegang: v.siteToegang !== false, ...(aan && laiMeting.data ? { stand: { ...laiMeting.data } } : {}) };
 }
 // ---- 0.9.2: stand per API voor de status (eigen pagina's en de site) via hetzelfde offscreen.html als de site-aanvragen ----
 // Стан кожної API для статусу: той самий offscreen-документ (naarOffscreen нижче), лише availability(), без завантаження.
@@ -1417,7 +1417,7 @@ async function pair(code, name) {
 // ---------------------------------------------------------------- 0.9.1: lokale AI via offscreen.html
 // De ingebouwde AI van Chrome bestaat niet in de service worker. Voor aanvragen van de site (en later andere achtergrondtaken)
 // opent de worker één onzichtbaar document (offscreen.html) en sluit het weer na een minuut zonder werk.
-// Site-aanvragen alleen als de gebruiker «!» siteToegang aanzette (standaard uit); nooit een modeldownload zonder klik.
+// Site-aanvragen alleen als de gebruiker «!» siteToegang aanzette (standaard aan); nooit een modeldownload zonder klik.
 const OFFSCREEN_URL = 'offscreen.html';
 let offscreenBezig = null;
 let offscreenSluiter = null;
