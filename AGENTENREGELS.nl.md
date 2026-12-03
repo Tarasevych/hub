@@ -94,6 +94,7 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
   exact dezelfde functies aan als de CLI (`inleveren`, `beoordeelVoorstel`, `vergrendel`) — er is geen aparte logica (`beleid.json → site`).
 - **TRACE-001 (vanaf `20261103-211555`):** verplicht `ONTWIKKELARCHIEF.json` en een geverifieerde exacte GitHub Release-asset SHA-256. Het ontwikkelarchief is gecommit; de server en root weigeren ontbrekende, onjuiste of onbereikbare gegevens. Volledige voorwaarden hieronder, `B-007`, `deploy/REGELS-UITROLPAKKET.nl.md` §7.
 - **Verplichte publicatie in GitHub Releases (REGELS-RELEASES-001):** na controle van het archief voert de agent zelf `gh release create <versie> -R Tarasevych/hub --target <volledige 40-tekens-BRON-COMMIT>` uit met de bestanden `mijn-ruimte-<versie>.tar.gz`, `.tar.gz.sha256` en `-<agent>-overdracht.zip`, vergelijkt de digest met de sha256 en brengt pas daarna verslag uit aan de eigenaar met de link naar de uitgave. Publicatie is geen installatie: alleen de eigenaar installeert via de pagina «Updates» met zijn passkey; een afzonderlijk verzoek om te publiceren is niet nodig. De nieuwste uitgave volgens nummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten. De pagina «Updates» bepaalt die uitgave zelf (blok «Ophalen uit GitHub Releases», ongeacht het label Latest). Volledige voorwaarden hieronder.
+- **Live basis:** vóór het bouwen en opnieuw vóór publicatie lees je `https://hub.tarasevych.com/api/version` en toets je of `UITROL-BASIS` gelijk is aan de echt geïnstalleerde versie en commit. Zo niet — wijzigingen overzetten en opnieuw bouwen (`LEVENDE_BASIS_VERSCHILT` / `BASIS_VEROUDERD`). `geinstalleerd.json` wordt na installatie bijgewerkt door de installer of de eigenaar, niet door de agent. Checklist voorcontrole: zie hieronder.
 
 ### Volledige voorwaarden voor release, ontwikkelarchief en controles (§5)
 
@@ -112,6 +113,33 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
   De nieuwste gepubliceerde uitgave volgens versienummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten (ongeacht het label Latest op GitHub).
 
   De pagina «Updates», blok «Ophalen uit GitHub Releases» (`src/uitrol/Upload.tsx`, server `backend/uitrol-github-ontvangen.ts`): de functie `vindNieuwsteGithubRelease` vraagt de lijst `/releases?per_page=30` en `/releases/latest` parallel op; verwerpt concepten en uitgaven zonder `.tar.gz`; sorteert dalend op versienummer JJJJMMDD-UUMMSS (bij gelijke versie: de directe uitgave vóór een `uitrol-*`-kopie, daarna op publicatietijd), zodat een verouderd label Latest of oude tags `uitrol-*` nooit een oude versie aanbieden; toont de eigenaar «Geïnstalleerd:» (huidige versie op de server) en «Op GitHub:» (nieuwste of gekozen uitgave); markeert de rollen «nieuwste», «tussentijds», «geïnstalleerd», «ouder»; voorkomt opnieuw ophalen van een al aanwezig pakket; start na het ophalen dezelfde voorcontrole, en het voorstel wacht op goedkeuring met de passkey. `pakket-controleer` en `versheid --fase overdracht` geven de waarschuwing `GITHUB_RELEASE_ONTBREEKT` als er voor de versie nog geen uitgave is.
+
+- **Live pakketbasis (REGELS-RELEASES-001 / B-029, vanaf 03.12.2026):** `orch pakket` en `deploy/uitrol/maak-voorstelpakket.sh` halen `UITROL-BASIS` uit `orchestratie/geinstalleerd.json` (anders uit `beleid.json → basis`). Dat bestand loopt vaak achter als het na een installatie niet is bijgewerkt. Daarom leest de agent **verplicht** vóór het bouwen en opnieuw vóór publicatie in GitHub Releases de live `https://hub.tarasevych.com/api/version` (velden `versie` en `commit`) en toetst die aan de pakketbasis. Opdracht: `node scripts/orch.mjs levende-basis`. `orch pakket` stopt zelf bij een afwijking met code `LEVENDE_BASIS_VERSCHILT` (of `LEVENDE_VERSIE_ONBEREIKBAAR` als het adres niet is gelezen). Is de live site nieuwer dan de opgegeven basis, dan niet bouwen en niet publiceren: wijzigingen overzetten op de echt geïnstalleerde versie en opnieuw bouwen, anders weigert de voorcontrole van de site het pakket met `BASIS_VEROUDERD` of `BASIS_COMMIT_VERSCHILT`.
+
+  **Wie werkt `orchestratie/geinstalleerd.json` bij:** na elke geslaagde installatie (of terugdraaiing) doet dat de **installer** (`deploy/installeer-app.sh`) of de **eigenaar**, met `versie`, `bronCommit` (40 hex) en `bron` (`installer` of `eigenaar`), en legt de wijziging vast met `node scripts/orch.mjs staat-commit`. De agent schrijft dit bestand niet: een inlevering die statusbestanden wijzigt, wordt geweigerd. De agent vervangt het bestand niet «op gevoel» — hij toetst aan de live `/api/version` en vraagt zo nodig de eigenaar het feitelijke installatiegegeven bij te werken.
+
+- **Checklist vóór inlevering van het pakket (voorcontrole van de site, `backend/uitrol-voorcontrole.ts`, en verplichte stappen van de agent).** Elk punt moet «ja» zijn; anders het archief niet publiceren en geen verslag aan de eigenaar uitbrengen. Markeer de punten in het verslag als uitgevoerd.
+
+  1. De live `/api/version` (`https://hub.tarasevych.com/api/version`) is gelezen; `versie` en de 40-tekens-commit komen overeen met `UITROL-BASIS`.
+  2. `orchestratie/geinstalleerd.json` komt overeen met de live site (zo niet: zie hierboven — bijwerken door installer/eigenaar, overzetten door de agent).
+  3. Archiefstructuur: één bovenmap, gewone bestanden en mappen, geen koppelingen, apparaten of paden buiten de map, aanvaardbare omvang (`structuur`).
+  4. `UITROL-VERSIE` heeft de vorm JJJJMMDD-UUMMSS, komt overeen met de opgegeven versie en is **nieuwer** dan de geïnstalleerde (`versie`).
+  5. `UITROL-BASIS` is volledig; geen `BASIS_VEROUDERD` en geen `BASIS_COMMIT_VERSCHILT` (`basis`).
+  6. Metadata volledig: `AUTEUR`, `AGENT`, `SAMENVATTING` (minstens 20 tekens) (`metadata`).
+  7. `UITROL-MANIFEST.json` geldig: beschrijving in het Oekraïens en Nederlands, deelnemerslijst (`manifest`; codes `GEEN_MANIFEST`, `MANIFEST_ONGELDIG`).
+  8. `BRON-COMMIT` is een volledige 40-tekens-SHA (of uitdrukkelijk `zonder-git:<reden>`) (`commit`; `GEEN_BRON_COMMIT` blokkeert).
+  9. TRACE-001: het pakket bevat `ONTWIKKELARCHIEF.json` in dezelfde commit; GitHub heeft het dossier, de tak en de **exacte** SHA-256 van het `.tar.gz`-archief bevestigd (`ontwikkelarchief`; codes `GEEN_ONTWIKKELARCHIEF`, `ONTWIKKELARCHIEF_ONGELDIG`, `ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT`, `ONTWIKKELARCHIEF_ONBEREIKBAAR` blokkeren de installatie).
+  10. Syntaxis van alle `deploy/*.sh` gecontroleerd (`bash -n`); `deploy/installeer-app.sh` is aanwezig (`scripts`).
+  11. Bouwbestanden aanwezig: `package.json` met script `build`, `package-lock.json`, toepassingsingangen (`bouwen`).
+  12. Migraties: geldige namen, geen dubbele nummers; nieuwe migraties hebben een proef op een kopie van het schema doorstaan, SHA-256 van de SQL in het archief komt overeen met de proef (`migraties`, `migratie-proef`).
+  13. Geen geheimen in het pakket (privésleutels, toegangsbewijzen, `.env`-bestanden) (`geheimen`).
+  14. Geen rode risicovlaggen (root-bestanden, npm-afhankelijkheden, GitHub-werkstromen, databaserechten) t.o.v. de geïnstalleerde versie — of er is een toelichting die de eigenaar vóór goedkeuring ziet (`risico`).
+  15. Testresultaten vastgelegd in `TESTRESULTATEN` (`tests`).
+  16. De uitgave is gepubliceerd in GitHub Releases met drie bestanden; de digest van `.tar.gz` komt overeen met de lokale SHA-256 (REGELS-RELEASES-001).
+  17. Onmiddellijk vóór publicatie is de live `/api/version` opnieuw gelezen: de basis komt nog overeen.
+
+  Een fout (`fout`) in de voorcontrolestappen blokkeert de goedkeuring met de passkey; een waarschuwing niet. De root-installer toetst opnieuw de basis, het ontwikkeldossier en de SHA-256 van het archief op GitHub.
+
 - Een release wordt uitsluitend gebouwd door `node scripts/orch.mjs pakket --taak <ID> --auteur "…" [--manifest …] [--testresultaten …] [--sig …]`: een compatibel
   `mijn-ruimte-<versie>.tar.gz` (via `deploy/uitrol/maak-voorstelpakket.sh`, met het bestand `UITROL-BASIS` = geïnstalleerde versie + commit + vingerafdruk
   van de regels) en het overdrachtspakket `mijn-ruimte-<versie>-<agent>-overdracht.zip` (archief, `.sha256`, `ORCH-OVERDRACHT.json`, `UITROL-MANIFEST.json`,

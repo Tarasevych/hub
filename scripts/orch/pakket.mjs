@@ -25,6 +25,93 @@ export function basisVoorPakket(wortel, beleid) {
   return { versie: beleid.basis.versie, commit: beleid.basis.bronCommit, bron: `beleid.json (${beleid.basis.verificatie})` };
 }
 
+
+/** Типова адреса живого випуску сайту. Standaard-URL van de draaiende uitgave. */
+export const LEVENDE_VERSIE_STANDAARD_URL = 'https://hub.tarasevych.com/api/version';
+
+/** Розбирає відповідь GET /api/version ({ versie, commit }). */
+export function parseLevendeVersie(ruw) {
+  let data = ruw;
+  if (typeof ruw === 'string') {
+    try { data = JSON.parse(ruw); } catch { return { ok: false, reden: 'json' }; }
+  }
+  if (!data || typeof data !== 'object') return { ok: false, reden: 'vorm' };
+  const versie = String(data.versie || '').trim();
+  const commit = String(data.commit || data.releaseCommit || data.bronCommit || '').trim().toLowerCase();
+  if (!VERSIE.test(versie)) return { ok: false, reden: 'versie', versie, commit };
+  if (!SHA40.test(commit)) return { ok: false, reden: 'commit', versie, commit };
+  return { ok: true, versie, commit };
+}
+
+/**
+ * Звіряє заявлену основу пакета (UITROL-BASIS / geinstalleerd.json) із фактично встановленою на живому сайті.
+ * Розбіжність — помилка: складати не можна, треба перенести зміни на живу основу.
+ */
+export function controleerLevendeBasis(basis, levend) {
+  const z = [];
+  if (!basis || !VERSIE.test(String(basis.versie || '')) || !SHA40.test(String(basis.commit || ''))) {
+    return [fout('LEVENDE_BASIS_ONGELDIG', 'заявлена основа пакета неповна (потрібні versie=РРРРММДД-ГГХХСС і commit=<40 hex>)', 'opgegeven pakketbasis onvolledig (versie=JJJJMMDD-UUMMSS en commit=<40 hex>)')];
+  }
+  if (!levend || !levend.ok) {
+    return [fout('LEVENDE_VERSIE_ONGELDIG',
+      'відповідь живого /api/version недійсна — не можна складати пакет, не знаючи фактично встановленої версії. Перевірте https://hub.tarasevych.com/api/version',
+      'antwoord van de live /api/version is ongeldig — niet bouwen zonder de echt geïnstalleerde versie. Controleer https://hub.tarasevych.com/api/version')];
+  }
+  const bV = String(basis.versie);
+  const bC = String(basis.commit).toLowerCase();
+  if (levend.versie !== bV || levend.commit !== bC) {
+    z.push(fout('LEVENDE_BASIS_VERSCHILT',
+      `Живий сайт (https://hub.tarasevych.com/api/version) має версію ${levend.versie} @ ${levend.commit}, а основа пакета / orchestratie/geinstalleerd.json — ${bV} @ ${bC}. Складати не можна: сервер відхилить пакет кодом BASIS_VEROUDERD або BASIS_COMMIT_VERSCHILT. Перенесіть зміни на фактично встановлену версію й складіть знову. Файл geinstalleerd.json оновлює встановлювач або власник після успішного встановлення (не агент); зафіксувати його можна через node scripts/orch.mjs staat-commit.`,
+      `De live site (https://hub.tarasevych.com/api/version) draait ${levend.versie} @ ${levend.commit}, maar de pakketbasis / orchestratie/geinstalleerd.json is ${bV} @ ${bC}. Niet bouwen: de server weigert het pakket met BASIS_VEROUDERD of BASIS_COMMIT_VERSCHILT. Zet de wijzigingen over op de echt geïnstalleerde versie en bouw opnieuw. geinstalleerd.json wordt na een geslaagde installatie bijgewerkt door de installer of de eigenaar (niet door de agent); vastleggen kan met node scripts/orch.mjs staat-commit.`));
+  }
+  return z;
+}
+
+/** Синхронно читає живий /api/version. Пропуск: ORCH_SLA_LEVENDE_VERSIE_OVER=1 (модульні випробування). */
+export function haalLevendeVersie(url = LEVENDE_VERSIE_STANDAARD_URL, { timeoutMs = 10000 } = {}) {
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return { ok: false, overgeslagen: true };
+  const doel = String(url || LEVENDE_VERSIE_STANDAARD_URL);
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    const url = process.argv[1];
+    const ms = Number(process.argv[2]) || 10000;
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ac.signal, redirect: 'error', headers: { Accept: 'application/json' } });
+      const txt = await res.text();
+      if (!res.ok) { console.error('HTTP_' + res.status); process.exit(2); }
+      process.stdout.write(txt);
+    } catch (e) {
+      const naam = e && e.name ? String(e.name) : '';
+      console.error(naam === 'TimeoutError' || naam === 'AbortError' ? 'TIMEOUT' : String((e && e.message) || e));
+      process.exit(2);
+    } finally { clearTimeout(t); }
+  `, doel, String(timeoutMs)], { encoding: 'utf8', timeout: timeoutMs + 3000 });
+  if (r.status !== 0) {
+    const err = `${r.stderr || r.error?.message || ''}`.trim().slice(0, 200);
+    return { ok: false, overgeslagen: false, reden: err || 'onbereikbaar' };
+  }
+  return parseLevendeVersie(r.stdout || '');
+}
+
+/** Повна перевірка живої основи для складання або публікації. */
+export function toetsLevendeBasisVoorPakket(basis, { url, verplicht = true } = {}) {
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return [];
+  const levend = haalLevendeVersie(url);
+  if (levend.overgeslagen) return [];
+  if (!levend.ok) {
+    if (!verplicht) {
+      return [waarsch('LEVENDE_VERSIE_ONBEREIKBAAR',
+        `живий /api/version не прочитано (${levend.reden || 'невідома причина'}). Перед публікацією повторіть перевірку: node scripts/orch.mjs levende-basis`,
+        `live /api/version niet gelezen (${levend.reden || 'onbekende reden'}). Voor publicatie opnieuw: node scripts/orch.mjs levende-basis`)];
+    }
+    return [fout('LEVENDE_VERSIE_ONBEREIKBAAR',
+      `не вдалося прочитати живий /api/version (${levend.reden || 'невідома причина'}). Складати пакет без звірення з фактично встановленою версією не можна — інакше сервер може відхилити його кодом BASIS_VEROUDERD. Перевірте доступ до https://hub.tarasevych.com/api/version або повторіть node scripts/orch.mjs levende-basis`,
+      `live /api/version kon niet worden gelezen (${levend.reden || 'onbekende reden'}). Niet bouwen zonder toetsing aan de echt geïnstalleerde versie — anders weigert de server met BASIS_VEROUDERD. Controleer https://hub.tarasevych.com/api/version of herhaal node scripts/orch.mjs levende-basis`)];
+  }
+  return controleerLevendeBasis(basis, levend);
+}
+
 const GENERIEKE_AUTEUR = /^(власник|eigenaar|owner|admin|administrator|адміністратор|user|користувач|gebruiker|автор|auteur|author|невідомо|onbekend|unknown)$/i;
 const ALLEEN_FAMILIE = /^(claude|grok|gpt|gemini|cursor|copilot|llama|mistral|ai|llm|onbekend|unknown|невідомо)$/i;
 // TRACE-001: dezelfde takvorm als de site en de rootcontrole; integratie is geen taak-tak.
@@ -169,6 +256,9 @@ export function maakOverdrachtPakket(o) {
   if (!SHA40.test(takBasis)) return { zaken: [fout('TAAK_BASIS', `задача ${o.taakId}: basisCommit не є повним SHA`, `taak ${o.taakId}: basisCommit is geen volledige SHA`)] };
   if (git('merge-base', '--is-ancestor', takBasis, head) === null) return { zaken: [fout('BASIS_NIET_IN_HEAD', `база гілки ${takBasis.slice(0, 12)} (taak.basisCommit) не є предком HEAD — роботу зроблено не від заявленої бази`, `basis van de tak ${takBasis.slice(0, 12)} is geen voorouder van HEAD`)] };
   const basis = basisVoorPakket(o.wortel, o.beleid);
+  const levendeZaken = o.slaLevendeVersieOver ? [] : toetsLevendeBasisVoorPakket(basis, { url: o.beleid?.geinstalleerd?.levendeUrl });
+  if (levendeZaken.some((x) => x.ernst === 'fout')) return { zaken: levendeZaken };
+  z.push(...levendeZaken);
   if (git('cat-file', '-e', `${basis.commit}^{commit}`) === null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} невідомий локально — підсумок «від установки» не пораховано`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} lokaal onbekend — geen samenvatting sinds de installatie`));
   else if (git('merge-base', '--is-ancestor', basis.commit, head) === null && basis.commit !== o.beleid.basis.bronCommit && git('merge-base', '--is-ancestor', o.beleid.basis.bronCommit, head) !== null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} з до-рерайтної історії (канонічна база ${o.beleid.basis.bronCommit.slice(0, 12)} у HEAD)`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} uit herschreven geschiedenis (canonieke basis ${o.beleid.basis.bronCommit.slice(0, 12)} in HEAD)`));
   const basisBekend = !z.length;
