@@ -37,12 +37,12 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
   const kopId = useId();
   const [nu, setNu] = useState(() => Date.now());
   const recht = live.rechtPrive;
-  const keuzes = useMemo(() => PRIVE_DAGEN_KEUZES.filter((d) => d <= (recht?.maxDagen ?? 30)), [recht?.maxDagen]);
+  const keuzes = useMemo(() => PRIVE_DAGEN_KEUZES.filter((d) => d === 0 || d <= (recht?.maxDagen ?? 365)), [recht?.maxDagen]);
   const [dagen, setDagen] = useState<number>(PRIVE_STANDAARD_DAGEN);
   const toegestaan = useMemo(() => (recht?.domeinen?.length ? PRIVE_HOSTS.filter((h) => recht.domeinen.includes(h)) : [...PRIVE_HOSTS]), [recht?.domeinen]);
   const [domeinen, setDomeinen] = useState<string[] | null>(null);
   const gekozenDomeinen = (domeinen ?? toegestaan).filter((h) => toegestaan.includes(h));
-  const [lokaal, setLokaal] = useState(false);
+  const [lokaal, setLokaal] = useState(!!o?.lokaal);
   const [bezig, setBezig] = useState<'' | 'open' | 'intrekken'>('');
   const [melding, setMelding] = useState<{ ok: boolean; tekst: string; weigering?: Weigering } | null>(null);
 
@@ -144,7 +144,14 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
           ) : null}
           {(!gekozen || dagen === 0) && (
           <select data-hulp='extensie.prive.dagen' value={gekozen || ''} disabled={!keuzes.length || !!bezig} onChange={(e) => setDagen(Number(e.target.value))} data-eo-dagen='1'>
-            {keuzes.map((d) => <option key={d} value={d}>{d === 1 ? tr('1 день', '1 dag') : tr(`${d} днів`, `${d} dagen`)}</option>)}
+            {keuzes.map((d) => {
+  const label = d === 0 ? tr('Безстроково', 'Onbeperkt')
+    : d < 1 ? tr(`${Math.round(d * 24 * 60)} хв`, `${Math.round(d * 24 * 60)} min`)
+    : d < 2 ? tr(`${Math.round(d * 24)} год`, `${Math.round(d * 24)} uur`)
+    : d === 1 ? tr('1 день', '1 dag')
+    : tr(`${d} днів`, `${d} dagen`);
+  return <option key={d} value={d}>{label}</option>;
+})}
           </select>
           )}
         </label>
