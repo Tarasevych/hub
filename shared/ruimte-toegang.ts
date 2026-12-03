@@ -15,7 +15,7 @@ export const isEigenaarDefinitie = (rol: string | null | undefined, emailIsOwner
 
 /** Open modi (zonder klok) vragen een rol met een plafond van minstens 4 uur. */
 export const OPEN_MIN_PLAFOND = 240;
-export const RUIMTE_MAX_MINUTEN = 480;
+export const RUIMTE_MAX_MINUTEN = 525600; // 1 year
 
 /** Rollen die bij een termijn meekomen: alleen die waarvan het plafond de termijn toelaat (ipv het MINIMUM over alle rollen). */
 export function rollenVoorTermijn(rollen: readonly string[], profielMax: number, modus: RuimteModus, minuten?: number): TechRol[] {
