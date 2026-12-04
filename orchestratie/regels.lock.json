@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "regelsVersie": "1.4.14",
-  "hash": "568ee500104c2c628d9e26dc6941a61575f5543f3c1fe5a2f3fae4b0063ae3a3",
+  "regelsVersie": "1.4.15",
+  "hash": "20c98215e3e11b3cf49b28bf247c2fa64487e3e86efb4ec626c044a46ab947e7",
   "kritiekHash": "15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7",
   "bestanden": {
     "AGENTS.md": "4cd0d3e172b59c40b621fd3a1ddda8920f4af8818452ca1e860607f3d06805e6",
-    "orchestratie/BESLUITEN.md": "d15dc42fbe9d5cf97f304a22b1aa6a2c96de7b9bf1730384c2dddf209252b355",
-    "orchestratie/beleid.json": "0abc8f2bad1529f429b8073457df5f3df30c624f1d014155379093ff90fa3688"
+    "orchestratie/BESLUITEN.md": "d37ffc3b8d5d843a34549c16ddb0c0c8f701164f08604de19bc7464ed0e29c83",
+    "orchestratie/beleid.json": "db81213b4f0bf745c78e56563e1edbe1a89184dec1a7cc202fdfc14cf4b92d96"
   },
   "eigenaar": null
 }
