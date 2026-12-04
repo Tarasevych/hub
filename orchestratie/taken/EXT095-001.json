@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "EXT095-001",
+  "agent": "antigravity",
+  "tak": "fix/ui-herhaly-20261204-090000",
+  "basisCommit": "e61ea0249d5c4c9aeb70994461372478faf64172",
+  "basisVersie": "20261105-061659",
+  "regelsVersie": "1.4.15",
+  "regelsHash": "20c98215e3e11b3cf49b28bf247c2fa64487e3e86efb4ec626c044a46ab947e7",
+  "staat": "in_progress",
+  "gestart": "2026-12-04T09:55:41.552Z",
+  "bijgewerkt": "2026-12-04T09:55:41.553Z",
+  "omschrijving": "",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
