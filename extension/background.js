@@ -377,11 +377,9 @@ async function bevestigIntrekking(r, gid) {
 const profielVan = (tabId) => { const i = tabInfo.get(tabId); return i ? i.profiel : 'gebruiker'; };
 /** Mag slot r (met grant g) dit tabblad raken? Host exact ∈ domeinen ∩ hosts van de ruimte, en het profiel volgens de regel. */
 function tabMag(r, g, tab, profiel = profielVan(tab.id)) {
-  // Rights come from the grant (given at connection). Tab profile must not revoke them.
-  // Only check profile strictly for private slot; technical works on any own-site tab if grant is valid.
-  if (!g || !tab || !isOwnSiteUrl(tab.url || '') || !adresInRuimte(r, tab.url || '', g.domeinen)) return false;
-  if (r === 'technisch') return true; // grant is enough
-  return profielToegestaan(r, profiel);
+  // Nederlands: het profiel van het tabblad blijft de regel (technisch vereist profiel technisch, privé verbiedt het).
+  // Zo komen verzamelen (hier) en uitvoeren (tabOk/PROFIEL_FOUT) overeen; anders toont de status «actief» maar weigert elke opdracht.
+  return !!(g && tab && isOwnSiteUrl(tab.url || '') && adresInRuimte(r, tab.url || '', g.domeinen) && profielToegestaan(r, profiel));
 }
 /** Voor welk slot verzamelt dit tabblad NU? (de regels sluiten elkaar uit: technisch vereist profiel technisch, prive verbiedt het) */
 function verzamelRuimte(tabId, url) {
@@ -1256,6 +1254,8 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     if (t) t = await chrome.tabs.update(t.id, { url: params.url, active: true });
     else t = await chrome.tabs.create({ url: params.url });
     await waitComplete(t.id);
+    // Nederlands: wacht tot de brug het profiel van de nieuwe pagina meldt (vers gevraagd, max. 5 pogingen) in plaats van een vaste pauze.
+    for (let poging = 0; poging < 5; poging++) { const v = await claimVan(t.id, true); if (profielToegestaan(r, v.profiel)) break; await sleep(300); }
     const now = await chrome.tabs.get(t.id);
     if (!isOwnSiteUrl(now.url || '') || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
     return { pageId: now.id, url: stripQuery(now.url), title: now.title };
