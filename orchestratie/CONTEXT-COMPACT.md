@@ -1,8 +1,8 @@
 <!-- GEGENEREERD door node scripts/orch.mjs context — niet met de hand wijzigen · ЗГЕНЕРОВАНО, не редагувати вручну -->
 # Mijn Ruimte — компактний контекст агента · compacte agentcontext
 
-- regelsVersie: `1.9.1`
-- regelsHash: `22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464`
+- regelsVersie: `1.9.2`
+- regelsHash: `e0d5e650c5fc2b2f04e86faee6b6ec90d53438cfc696c5d5a2ed06ed56791b74`
 - kritiekHash: `15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7` (НЕ підтверджено власником · NIET bevestigd door eigenaar)
 - база · basis: `20261105-061659` @ `f3f3fabb2f3b5209b1ee8eba3078e403de831844` (geverifieerd_productie)
 - інтеграційна гілка · integratietak: `integratie`
