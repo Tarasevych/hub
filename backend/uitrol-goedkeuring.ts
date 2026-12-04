@@ -738,10 +738,19 @@ export async function voorstelHervat(onderwerpen: Onderwerp[], a: Record<string,
 }
 /** UITROL-002: het bewaarde archief van een mislukte poging alsnog weghalen (eigen voorstel). De rij en de geschiedenis blijven. */
 export async function voorstelPakketVerwijderen(onderwerpen: Onderwerp[], a: Record<string, unknown>) {
-  const { grant, row } = await eigenVoorstel(onderwerpen, a.id);
+  // Het archief hoort bij het account, niet alleen bij het huidige recht: oudere pogingen van hetzelfde account moeten ook weg kunnen
+  // (anders 404 NIET_GEVONDEN voor een archief dat de lijst wel toont). Een al verwijderd archief is geen fout.
+  const id = String(a.id || '');
+  if (!UUID.test(id)) fout('NIET_GEVONDEN', 404);
+  const grant = await actieveGrant(onderwerpen);
+  if (!grant) fout('GEEN_VOORBEREIDER_GRANT', 403);
+  const { rows } = await sys().query(
+    `SELECT v.* FROM app.uitrol_voorstellen v JOIN app.uitrol_voorbereiders g ON g.id = v.voorbereider_id WHERE v.id = $1 AND g.account_id = $2`, [id, grant!.accountId]);
+  const row = rows[0];
+  if (!row) return { id, pakketAanwezig: false }; // niet van dit account: niets aanraken
   if (!HERVAT_STATUSSEN.has(String(row.status))) fout('STATUS_ONGELDIG', 409);
   await rm(pakketPad(String(row.id)), { force: true });
-  await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_pakket_verwijderd', 'success', { voorstel: row.id, versie: row.versie, sha256: row.sha256, voorbereider: grant.label });
+  await auditeer(grant!.accountId, grant!.accountId, 'uitrol_voorstel_pakket_verwijderd', 'success', { voorstel: row.id, versie: row.versie, sha256: row.sha256, voorbereider: grant!.label });
   return { id: String(row.id), pakketAanwezig: false };
 }
 async function afbreken(id: string, code: string) {

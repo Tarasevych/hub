@@ -126,6 +126,20 @@ schrijf() { if [ -n "$ext" ]; then age --encrypt --recipients-file "$ONTVANGER" 
 stempel="$(date +%Y%m%d-%H%M%S)"
 doel="$BACKUP_DIR/$stempel"
 tmp="$BACKUP_DIR/.bezig-$stempel"
+# Ruimtecontrole VOOR het schrijven (Оновлення 20261204): eerst oude, onvoltooide mappen van mislukte pogingen opruimen en dan
+# vergelijken wat beschikbaar is met wat nodig is, zodat «geen ruimte» meteen met cijfers verschijnt in plaats van halverwege.
+mkdir -p "$BACKUP_DIR"
+find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name '.bezig-*' -mmin +10 -exec rm -rf {} + || true
+mb() { echo $(( $1 / 1048576 )); }
+uploads_bytes="$(du -sb "$UPLOADS_DIR" 2>/dev/null | cut -f1 || true)"
+db_bytes="$(du -sb /var/lib/postgresql 2>/dev/null | cut -f1 || true)"
+nodig=$(( (${uploads_bytes:-0} + ${db_bytes:-0}) * 12 / 10 + 104857600 ))
+beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d ' ' || true)"
+echo "[backup] ruimte: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB (uploads $(mb "${uploads_bytes:-0}") MB, database $(mb "${db_bytes:-0}") MB)"
+if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then
+  echo "[backup] ONVOLDOENDE_RUIMTE: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB in $BACKUP_DIR. Maak ruimte vrij (oude back-ups die de host al heeft opgehaald) en probeer opnieuw. / недостатньо місця: доступно $(mb "$beschikbaar") МБ, потрібно близько $(mb "$nodig") МБ" >&2
+  exit 1
+fi
 mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' ERR
 
