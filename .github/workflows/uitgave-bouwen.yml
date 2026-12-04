@@ -5,7 +5,11 @@ name: Збирання і публікація випуску · uitgave bouwen 
 on:
   push:
     branches:
-      - 'bouw/**'
+      - 'fix/**'
+      - 'feature/**'
+      - 'release/**'
+      - 'functie/**'
+      - 'herstel/**'
     paths:
       - 'bouw/UITGAVE-BOUW.json'
 permissions:

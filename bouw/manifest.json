@@ -1,0 +1,5 @@
+{"schema":1,
+"naam":{"uk":"Виправлення повторних дій, розширення 0.9.7, строки доступу","nl":"Herhaalde acties verholpen, extensie 0.9.7, toegangsduren"},
+"beschrijving":{"uk":"Виправлено повторні дії на сайті (профіль вкладки розширення, старі адреси), відновлено вміст встановленого випуску 20261204-070920, розширено перелік строків технічного доступу.","nl":"Herhaalde acties op de site verholpen (tabbladprofiel van de extensie, oude adressen), inhoud van de geïnstalleerde uitgave 20261204-070920 hersteld, lijst met toegangsduren uitgebreid."},
+"auteur":"Tarasevych",
+"zonderVlag":{"reden":"herstel","toelichting":"Вміст відновлено до фактично встановленого 20261204-070920 плюс виправлення повторних дій; нової поведінки за прапорцем немає."}}
