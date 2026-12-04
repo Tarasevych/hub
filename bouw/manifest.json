@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "aangemaakt": "2026-12-04T13:45:29+00:00",
+  "aangemaakt": "2026-12-04T15:02:37+00:00",
   "herkomst": "git: fix/ui-herhaly-20261204-110000, основа 20261204-070920 (64227e7d)",
   "auteur": "Tarasevych",
   "zonderAi": false,
@@ -16,7 +16,7 @@
   "beschrijving": {
     "uk": {
       "titel": "EXT095-001 · Виправлення повторних дій, розширення 0.9.7",
-      "samenvatting": "Виправлено повторні дії на сайті (профіль вкладки розширення, старий адрес #integraties/apparaten), відновлено вміст встановленого випуску 20261204-070920, розширено перелік строків технічного доступу до 11 варіантів.",
+      "samenvatting": "Виправлено повторні дії на сайті (профіль вкладки розширення, старий адрес #integraties/apparaten), відновлено вміст встановленого випуску 20261204-070920, розширено перелік строків технічного доступу до 11 варіантів. Великі строки (доба, тиждень, місяць, півроку, рік) тепер справді доступні: нова міграція 0357, межі сервера та підписи в добах, тижнях, місяцях.",
       "wijzigingen": [
         "Розширення 0.9.7 злито з доповненнями EXT-094",
         "Старий адрес #integraties/apparaten відкриває вкладку apparaten",
@@ -32,7 +32,7 @@
     },
     "nl": {
       "titel": "EXT095-001 · Herhaalde acties verholpen, extensie 0.9.7",
-      "samenvatting": "Herhaalde acties op de site verholpen (tabbladprofiel van de extensie, oud adres #integraties/apparaten), inhoud van de geïnstalleerde uitgave 20261204-070920 hersteld, lijst met toegangsduren uitgebreid tot 11 keuzes.",
+      "samenvatting": "Herhaalde acties op de site verholpen (tabbladprofiel van de extensie, oud adres #integraties/apparaten), inhoud van de geïnstalleerde uitgave 20261204-070920 hersteld, lijst met toegangsduren uitgebreid tot 11 keuzes. Lange termijnen (dag, week, maand, halfjaar, jaar) zijn nu echt beschikbaar: nieuwe migratie 0357, servergrenzen en labels in dagen, weken en maanden.",
       "wijzigingen": [
         "Extensie 0.9.7 samengevoegd met aanvullingen uit EXT-094",
         "Oud adres #integraties/apparaten opent het tabblad apparaten",
