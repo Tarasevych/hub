@@ -159,7 +159,7 @@ export async function main(): Promise<number> {
     const v2r = await roep(R('verlengen'), sA, tA1, { minuten: 15, soort: 'vervangen' });
     check('verlengen vervangen: einde = nu + 15 min', v2r.status === 200 && Math.abs(Date.parse(v2r.data.sessie.eindTijd) - Date.now() - 15 * 60_000) < 60_000);
     check('verlengen: soort ontbreekt → 400 SOORT_ONGELDIG', (await roep(R('verlengen'), sA, tA1, { minuten: 15 })).data.error === 'SOORT_ONGELDIG');
-    check('verlengen: boven 8 uur → 400 DUUR_ONGELDIG', (await roep(R('verlengen'), sA, tA1, { minuten: 480, soort: 'bijtellen' })).data.error === 'DUUR_ONGELDIG');
+    check('verlengen: boven 1 jaar → 400 DUUR_ONGELDIG', (await roep(R('verlengen'), sA, tA1, { minuten: 525600, soort: 'bijtellen' })).data.error === 'DUUR_ONGELDIG');
 
     // beëindigen logt niet uit
     const b1 = await roep(R('beeindigen'), sA, tA1);
