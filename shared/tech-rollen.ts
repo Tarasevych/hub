@@ -58,7 +58,7 @@ export const maxMinutenVoor = (rollen: readonly string[], profielMax: number): n
   Math.max(15, Math.min(profielMax, ...rollen.map((r) => rolInfo(r)?.plafondMinuten ?? 15)));
 /** «Tot uitloggen» / «tot verlaten» (zonder tijdsgrens) mogen alleen profielen waarvan elke rol minstens 4 uur plafond heeft. */
 export const openEindeToegestaan = (rollen: readonly string[]): boolean => rollen.length > 0 && rollen.every((r) => (rolInfo(r)?.plafondMinuten ?? 0) >= 240);
-export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240, 480, 1440, 10080, 43200, 525600]); // 15m … 1y
+export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240, 480, 1440, 10080, 43200, 262800, 525600]); // 15 хв … 1 рік (включно з піврічним)
 
 // ---------------------------------------------------------------- band: kleur en patroon (keuze van de gebruiker zelf)
 export type BandKleur = 'amber' | 'oranje' | 'paars' | 'blauw' | 'groen' | 'grafiet' | 'roze' | 'turkoois';
