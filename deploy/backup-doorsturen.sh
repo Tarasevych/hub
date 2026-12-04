@@ -8,7 +8,8 @@
 #   DOEL_MAP=R:\Mijn ruimte - reservekopieën
 #   DOEL_SLEUTEL=/etc/mijn-ruimte/backup-doel.key        (eigen sleutel, alleen voor deze taak; eigenaar mijnruimte, modus 0600)
 #   DOEL_BEKENDE_HOSTS=/etc/mijn-ruimte/backup-doel.known_hosts
-# Zonder dit bestand doet het script niets. Nooit een sleutel of wachtwoord in dit bestand of in Git.
+# Wordt alleen gestart door de uitrol (installeer-app.sh, direct na de back-up), niet door een timer. Zonder dit bestand doet het script niets.
+# Запускається лише встановленням, без таймера. Nooit een sleutel of wachtwoord in dit bestand of in Git.
 # Een kopie krijgt de marker DOORGESTUURD pas als de grootte aan beide kanten exact gelijk is; mislukt iets, dan blijft ze op de VM staan.
 set -euo pipefail
 

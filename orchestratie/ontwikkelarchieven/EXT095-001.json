@@ -91,14 +91,9 @@
       "nl": "De dienst draait het doorsturen als gebruiker mijnruimte met strikte systemd-isolatie (alleen schrijven in de back-upmap, geen bevoegdheden, alleen netwerk); nodig voor automatisch verplaatsen naar de pc."
     },
     {
-      "pad": "deploy/mijn-ruimte-backup-doorsturen.timer",
-      "uk": "Таймер щопівгодини пробує надіслати нові копії, бо ПК не завжди ввімкнений; безпечний, бо без налаштування служба нічого не робить.",
-      "nl": "De timer probeert elk half uur nieuwe back-ups door te sturen omdat de pc niet altijd aan staat; veilig omdat de dienst zonder instelling niets doet."
-    },
-    {
       "pad": "deploy/installeer-app.sh",
-      "uk": "Лише додано новий таймер надсилання копій до наявного списку таймерів; решта логіки встановлення без змін.",
-      "nl": "Alleen de nieuwe doorstuur-timer is aan de bestaande lijst met timers toegevoegd; de overige installatielogica is ongewijzigd."
+      "uk": "Додано неблокувальний виклик служби надсилання копій одразу після резервної копії під час встановлення (без таймера); збій чи очікування не зупиняють встановлення; решта логіки без змін.",
+      "nl": "Een niet-blokkerende aanroep van de doorstuurdienst direct na de back-up tijdens de uitrol (geen timer); falen of wachten stopt de uitrol niet; overige logica ongewijzigd."
     }
   ],
   "controles": [

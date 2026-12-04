@@ -79,7 +79,7 @@ NODE="${NODE:-/usr/bin/node}"
 PORT="${PORT:-8080}"
 BEWAAR="${BEWAAR_RELEASES:-5}"
 GEZONDHEID_URL="http://127.0.0.1:${PORT}/__gezondheid"
-TIMERS=(mijn-ruimte-mail-onderhoud.timer mijn-ruimte-google-sync.timer mijn-ruimte-opruimen.timer mijn-ruimte-backup.timer mijn-ruimte-backup-doorsturen.timer mijn-ruimte-mail-queue.timer mijn-ruimte-gitops.timer mijn-ruimte-diagnostiek-server.timer mijn-ruimte-zoek-index.timer)
+TIMERS=(mijn-ruimte-mail-onderhoud.timer mijn-ruimte-google-sync.timer mijn-ruimte-opruimen.timer mijn-ruimte-backup.timer mijn-ruimte-mail-queue.timer mijn-ruimte-gitops.timer mijn-ruimte-diagnostiek-server.timer mijn-ruimte-zoek-index.timer)
 
 ONVOLTOOID=""   # pad van een release die nog niet klaar is; wordt bij een fout verwijderd — tenzij hij al gebouwd is (UITROL-002, hieronder)
 ONVOLTOOID_BEWAAR=0
@@ -984,6 +984,9 @@ migreren() {
         fout "back-up mislukt (2 pogingen): ${oorzaak:-zie journalctl -u mijn-ruimte-backup}; niets gewijzigd (ZONDER_BACKUP=1 om over te slaan)"
       fi
     fi
+    # Alleen door de uitrol aangeroepen (geen timer): verse back-up doorsturen naar de doelcomputer. Mislukken of wachten blokkeert de uitrol niet;
+    # zonder /etc/mijn-ruimte/backup-doel.env doet de dienst niets. / Викликається лише встановленням: надіслати свіжу копію на ПК, без блокування.
+    systemctl start --no-block mijn-ruimte-backup-doorsturen.service > /dev/null 2>&1 || true
   fi
   voortgang migraties 80 "databasemigraties"
   melding "migraties uitvoeren…"
