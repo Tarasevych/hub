@@ -117,3 +117,11 @@ details.ext-klap .ag-agentkleuren .ag-blok-titel{display:none}
   html .ag-tab.ag-ext .eo-domeinen{padding-inline:8px}
   html .ag-tab.ag-ext .eo-vink code{overflow-wrap:anywhere;min-width:0}
 }
+
+/* Підвкладки розширення */
+.ext-tabs { display: flex; flex-direction: column; gap: 1rem; }
+.ext-tabs-rij { display: flex; gap: 0.5rem; flex-wrap: wrap; border-bottom: 1px solid var(--lijn, #ddd); padding-bottom: 0.5rem; }
+.ext-tab { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border: 1px solid transparent; border-radius: 0.5rem; background: transparent; cursor: pointer; font-size: 0.9rem; }
+.ext-tab.is-actief { background: var(--accent-zacht, #e8f0fe); border-color: var(--accent, #1a73e8); font-weight: 600; }
+.ext-tab:hover:not(.is-actief) { background: var(--hover, #f5f5f5); }
+.ext-tabs-inhoud { min-height: 200px; }

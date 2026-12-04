@@ -301,10 +301,10 @@ html.theme-dark .canonical-chrome[data-achtergrond='eigen'],html.theme-plum-dark
 /* WOORDBREUK-001: назва не стискається під значенням («Час роботи прс»); якщо разом не вміщуються — значення переходить
    рядком нижче й стоїть праворуч. NL: de waarde schuift naar de volgende regel in plaats van de naam af te kappen. */
 .wb-systeem li>.wb-rij-titel{flex:1 0 auto;max-width:calc(100% - 16px - var(--ruimte-2))}
-/* GEHEUGEN-001: compacte «?» naast de naam, zonder de waarde weg te duwen. */
-.wb-systeem li>.wb-rij-titel-hulp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.wb-systeem li>.wb-rij-titel-hulp .tech-vraag{flex:none}
 .wb-systeem li>.pil,.wb-systeem li>small{margin-left:auto;max-width:100%}
+/* GEHSTAND-001: één compacte «?» bij de titel «Пам’ять»; overflow van .wb-rij-titel mag het teken niet afsnijden. */
+.wb-systeem .wb-rij-titel-tip{display:inline-flex;align-items:center;gap:6px;overflow:visible;max-width:none}
+.wb-systeem .wb-geheugen-tip{flex:none}
 .wb-release{display:flex;align-items:center;gap:var(--ruimte-2);padding:var(--ruimte-2);border-radius:var(--straal-s);background:var(--surface)}
 .wb-release>svg{width:18px;height:18px;flex:none;color:var(--accent)}
 .wb-diensten .pil{flex:none}

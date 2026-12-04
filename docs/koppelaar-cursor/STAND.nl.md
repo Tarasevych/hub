@@ -4,17 +4,6 @@
 
 Tak `feature/koppelaar-cursor-20261203-102846` vanaf `1576d1f2` (KOPPELAARS-001).
 
-## Waar we zijn gebleven (gezamenlijke uitgave 20261203-120528)
-- Besluit van de eigenaar: één pakket voor Antigravity, ZCode en Cursor. De Cursor-tak `feature/koppelaar-cursor-20261203-102846` (CURSOR-001, PR №222) is hierin samengevoegd, evenals `origin/integratie` (dc4e073e, regels 1.9.1).
-- Pakket `mijn-ruimte-20261203-120528.tar.gz` gebouwd op de live basis `20261202-142540` @ `08229f03` (UITROL-BASIS), BRON-COMMIT `84418085a3005a99c4c305b9c03d98f71c4785db`. Vervangt het afgewezen `20261203-091737`; het proefpakket `20261203-101943` wordt niet gepubliceerd.
-- Lokaal groen: `tsc` (beide projecten), tests (16398 geslaagd; alle fouten staan ook op de basis of zijn verklaard), 227 migraties op een schone Postgres 17, archief met de echte `tar-lezen`, volledige `NODE_ENV=production npm run build` met `plaatsing-controle`, voorcontrole van de site: ok=true, 17 rode vlaggen (uitgelegd).
-- De browserextensie is bewust niet gewijzigd, zodat de ondertekende CRX geldig blijft.
-
-## Volgende stap
-- De eigenaar rolt uit: Beheer → Updates → «Downloaden van GitHub Releases» → 20261203-120528; daarna de vlaggen aanzetten volgens de controlelijst voor de telefoon.
-- Apart (alleen eigenaar of installatie): `orchestratie/geinstalleerd.json` bijwerken (nog `20261201-220131`).
-- Eventueel later: ZCode opnemen in de extensiebestanden en de CRX ondertekenen op de pc van de eigenaar.
-
 ## Waar we zijn gebleven
 - M1 klaar: Cursor-documentatie (bronnen D1–D15 in [PLAN.nl.md](PLAN.nl.md)), audit, plan.
 - M2 klaar: openbare repository `Tarasevych/mijn-ruimte-cursor` (plug-ins `mijn-ruimte` en `mijn-ruimte-sleutel`), manifesten door de officiële Cursor-validator, gitleaks zonder lekken.

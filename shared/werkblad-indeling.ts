@@ -458,9 +458,9 @@ export type TechSamenvatting = {
   nu: number;
   server: {
     node: string; uptimeS: number; load1: number; kernen: number; geheugenPct: number; geheugenTotaalMb: number; db: boolean; dbMs: number;
-    /** GEHEUGEN-001: echte bezetting, cache en wisselgeheugen. Oude clients negeren deze velden. */
-    geheugenEchtPct?: number; geheugenCacheMb?: number | null; geheugenBeschikbaarMb?: number | null;
-    swapTotaalMb?: number | null; swapGebruiktMb?: number | null; geheugenBron?: 'meminfo' | 'os';
+    /** GEHSTAND-001: echte bezetting en cache/swap; `geheugenPct` blijft de oude formule (vlag uit). */
+    geheugenBezetPct?: number; geheugenBeschikbaarMb?: number; geheugenCacheMb?: number;
+    geheugenSwapTotaalMb?: number; geheugenSwapGebruiktMb?: number; geheugenBron?: 'meminfo' | 'os';
   };
   release: { versie: string | null; commit: string | null; commitStatus: string; samenvatting: string | null };
   uitrol: Array<{ id: string; versie: string; staat: string; stap: string; pct: number; gestart: string; geeindigd: string; uk: string; nl: string }>;
@@ -502,11 +502,5 @@ export const HELP_WERKBLAD: Readonly<Record<string, HulpItem>> = Object.freeze({
     T('Ваша збережена розкладка видаляється з сервера й локального кешу; віджети стають як у прикладі власника. Старі блоки й старий стіл не зникають — їх можна знову додати з каталогу.', 'Uw bewaarde indeling wordt van de server en uit de lokale cache verwijderd; de widgets staan weer zoals in het voorbeeld van de eigenaar. Oude blokken en het oude bureaublad verdwijnen niet — ze zijn opnieuw uit de catalogus toe te voegen.'),
     T('Середній ризик для вашого часу: власну розкладку доведеться скласти заново. Дані віджетів не чіпаються.', 'Middelmatig risico voor uw tijd: een eigen indeling moet u opnieuw samenstellen. De gegevens van de widgets blijven onaangeroerd.'),
     T('POST /api/owner/hub/werkblad/terugzetten → DELETE … WHERE user_id = $1 AND ruimte = $2 (backend/werkblad.ts); клієнт потім бере standaardWerkblad(ctx).', 'POST /api/owner/hub/werkblad/terugzetten → DELETE … WHERE user_id = $1 AND ruimte = $2 (backend/werkblad.ts); de client neemt daarna standaardWerkblad(ctx).'),
-  ),
-  'werkblad.tech-server-geheugen': H(
-    T('Показник пам’яті на картці «Сервер»: скільки займають програми, скільки тримається як кеш, і чи є запас на диску.', 'Het geheugencijfer op de kaart «Server»: hoeveel programma’s gebruiken, hoeveel als cache vaststaat, en of er wisselgeheugen is.'),
-    T('Кеш — це копії недавно прочитаних файлів, щоб сайт працював швидше. Система звільняє кеш автоматично, щойно програмам потрібна пам’ять. Запас на диску (підкачка) з’являється лише коли оперативної пам’яті бракує.', 'Cache zijn kopieën van recent gelezen bestanden, zodat de site sneller werkt. Het systeem geeft cache vrij zodra programma’s geheugen nodig hebben. Wisselgeheugen op schijf verschijnt alleen als het werkgeheugen krap is.'),
-    T('Низький ризик: це лише показник, він нічого не змінює на сервері.', 'Laag risico: dit is alleen een weergave, er verandert niets op de server.'),
-    T('shared/geheugen-stand.ts: MemAvailable, Buffers+Cached+SReclaimable, SwapTotal/SwapFree з /proc/meminfo; без файла — os.totalmem/os.freemem. Показ за прапорцем tech-server-geheugen-v1 у src/werkblad/widgets/Overig.tsx.', 'shared/geheugen-stand.ts: MemAvailable, Buffers+Cached+SReclaimable, SwapTotal/SwapFree uit /proc/meminfo; zonder bestand — os.totalmem/os.freemem. Weergave achter vlag tech-server-geheugen-v1 in src/werkblad/widgets/Overig.tsx.'),
   ),
 });

@@ -520,14 +520,15 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть, коли додаєте плагін Mijn Ruimte в Cursor або підключаєте хмарні агенти Cursor ключем.', 'Zet aan wanneer u de plug-in Mijn Ruimte aan Cursor toevoegt of cloudagenten van Cursor met een sleutel koppelt.'],
     gevolg: ['Вимкнення повертає попередню поведінку: вхід Cursor як раніше, ключі для Cursor перестають діяти, кнопок плагіна не видно. Інші агенти не змінюються.', 'Uitzetten brengt het oude gedrag terug: aanmelden van Cursor zoals vroeger, sleutels voor Cursor werken niet meer, geen plug-inknoppen. Andere agenten blijven gelijk.'],
   },
-  // GEHEUGEN-001 (03.12.2026): echte geheugenweergave op de technische kaart «Сервер» (migratie 0356).
-  'tech-server-geheugen-v1': {
-    naam: ['Справжній показник пам’яті на картці «Сервер»', 'Echte geheugenweergave op de kaart «Server»'],
-    wat: ['Показує, скільки пам’яті справді займають програми (від загальної мінус доступна), і окремо кеш та запас на диску. Кеш система звільняє сама, щойно пам’ять знадобиться.', 'Toont hoeveel geheugen programma’s echt gebruiken (totaal min beschikbaar) en apart de cache en het wisselgeheugen. Het systeem geeft cache vrij zodra er geheugen nodig is.'],
-    wanneer: ['Увімкніть спершу для себе й порівняйте з попередньою цифрою; якщо все зрозуміло — відкрийте для всіх.', 'Zet eerst voor uzelf aan en vergelijk met het oude cijfer; als het duidelijk is, open dan voor iedereen.'],
-    gevolg: ['Вимкнення повертає старий показник, де кеш рахується як зайнята пам’ять, тому цифра виглядає завищеною.', 'Uitzetten brengt het oude cijfer terug, waarin cache als bezet geheugen telt, waardoor het percentage te hoog lijkt.'],
+  // GEHSTAND-001 (03.12.2026, міграція 0356): справжній показник пам’яті в блоці «Сервер».
+  'geheugenstand-v1': {
+    naam: ['Справжня зайнятість пам’яті в блоці «Сервер»', 'Echte geheugenbezetting in het blok «Server»'],
+    wat: ['Блок «Сервер» на Робочому столі показує, скільки пам’яті займають програми (без кешу), окремо кеш і запас на диску. Є одна підказка «?»: кеш система тримає, щоб сайт працював швидше, і звільняє його сама, щойно треба програмам.', 'Het blok «Server» op het Werkblad toont hoeveel geheugen de programma’s innemen (zonder cache), en apart de cache en de reserve op schijf. Er is één toelichting «?»: de cache houdt het systeem bij zodat de site sneller werkt, en geeft die vanzelf vrij zodra programma’s het nodig hebben.'],
+    wanneer: ['Увімкніть спершу для себе, відкрийте технічний простір Робочого столу й перевірте блок «Сервер» за переліком з інструкції. Потім — для всіх.', 'Zet eerst voor uzelf aan, open de technische ruimte van het Werkblad en controleer het blok «Server» volgens de lijst uit de instructie. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення після оновлення сторінки повертає попередню одну цифру (зайнятість разом із кешем). Інші блоки не змінюються.', 'Uitschakelen brengt na het herladen van de pagina het vorige ene cijfer terug (bezetting inclusief cache). Andere blokken veranderen niet.'],
   },
 };
+
 
 export const HELP_FLAGS: HelpLagen = {
   wat: ['Перемикачі функцій вмикають нову можливість сайту поступово: спершу для себе, потім для вибраних людей або частини користувачів.',
