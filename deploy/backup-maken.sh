@@ -134,8 +134,26 @@ mb() { echo $(( $1 / 1048576 )); }
 # Aantal begrenzen: de oudste datumcopieën vervallen zodra er meer zijn dan BACKUP_MAX_AANTAL (standaard 5); «behoud» = minimum dat nooit wordt gewist.
 # Кількість обмежено: найстаріші датовані копії видаляються, коли їх більше за BACKUP_MAX_AANTAL (типово 5); найновіші завжди лишаються.
 MAX_AANTAL="${BACKUP_MAX_AANTAL:-5}"
-snoei() { # $1 = hoeveel nieuwste mappen blijven
-  ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r | tail -n +$(( $1 + 1 )) | while read -r oud; do echo "[backup] oude kopie verwijderd / стару копію видалено: $oud"; rm -rf "$oud"; done || true
+DOEL_CONFIG="${BACKUP_DOEL_CONFIG:-/etc/mijn-ruimte/backup-doel.env}"
+# Regel: de 5 nieuwste mappen blijven, en daarbinnen minstens de 2 nieuwste GESLAAGDE (KLAAR + SHA256SUMS aanwezig).
+# Is er een doelcomputer ingesteld ($DOEL_CONFIG), dan wordt een geslaagde kopie pas gewist als ze is doorgestuurd (marker DOORGESTUURD),
+# behalve bij nood (geen ruimte): dan blijven alleen de 2 nieuwste geslaagde + de 2 nieuwste mappen.
+# Правило: 5 найновіших каталогів лишаються, серед них щонайменше 2 найновіші ВДАЛІ (є KLAAR і SHA256SUMS).
+# Якщо задано комп'ютер-приймач, вдала копія видаляється лише після надсилання (позначка DOORGESTUURD), окрім аварії (нема місця).
+snoei() { # $1 = aantal nieuwste dat blijft; $2 = 1 bij nood
+  local n="$1" nood="${2:-0}" i=0 succes=0 d ok bewaren doel_aan=0
+  [ -s "$DOEL_CONFIG" ] && doel_aan=1
+  while read -r d; do
+    i=$(( i + 1 )); bewaren=0; ok=0
+    if [ -e "$d/KLAAR" ] && [ -s "$d/SHA256SUMS" ]; then ok=1; succes=$(( succes + 1 )); fi
+    if [ "$i" -le "$n" ]; then bewaren=1; fi
+    if [ "$ok" = 1 ] && [ "$succes" -le 2 ]; then bewaren=1; fi
+    if [ "$bewaren" = 0 ] && [ "$nood" != 1 ] && [ "$doel_aan" = 1 ] && [ "$ok" = 1 ] && [ ! -e "$d/DOORGESTUURD" ]; then
+      bewaren=1; echo "[backup] bewaard: nog niet doorgestuurd naar de doelcomputer / збережено: ще не надіслано: $d"
+    fi
+    if [ "$bewaren" = 0 ]; then echo "[backup] oude kopie verwijderd / стару копію видалено: $d"; rm -rf "$d"; fi
+  done < <(ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r)
+  return 0
 }
 snoei "$MAX_AANTAL" || true
 uploads_bytes="$(du -sb "$UPLOADS_DIR" 2>/dev/null | cut -f1 || true)"
@@ -152,7 +170,7 @@ beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d
 echo "[backup] ruimte: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB (uploads $(mb "${uploads_bytes:-0}") MB, database $(mb "${db_bytes:-0}") MB)"
 if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then
   # Noodsnoei: houd alleen de 2 nieuwste kopieën en meet opnieuw / аварійне очищення: лишити 2 найновіші
-  snoei 2 || true
+  snoei 2 1 || true
   beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d ' ' || true)"
 fi
 if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then

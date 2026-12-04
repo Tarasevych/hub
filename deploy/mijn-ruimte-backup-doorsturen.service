@@ -1,0 +1,32 @@
+# /etc/systemd/system/mijn-ruimte-backup-doorsturen.service — stuurt voltooide back-ups door naar de doelcomputer (R:\).
+# Alleen actief als /etc/mijn-ruimte/backup-doel.env bestaat. Zie backup-doorsturen.sh.
+[Unit]
+Description=Mijn Ruimte: back-ups doorsturen naar de doelcomputer
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mijnruimte
+Group=mijnruimte-backup
+SupplementaryGroups=mijnruimte
+Environment=BACKUP_DIR=/srv/backups/mijn-ruimte
+ExecStart=/srv/mijn-ruimte/current/deploy/backup-doorsturen.sh
+TimeoutStartSec=3h
+UMask=0027
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/backups/mijn-ruimte
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
