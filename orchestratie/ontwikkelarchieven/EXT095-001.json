@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "taakId": "EXT095-001",
+  "datum": "2026-12-04",
+  "taal": "uk",
+  "titel": "Виправлення повторних дій на сайті (профіль розширення, старе посилання) і розширений перелік строків технічного доступу",
+  "opdracht": "Запит власника (04.12.2026): виправити відомі вади, через які сайт вимагає повторних дій (повторне завантаження сторінки, повторне натискання погодження, переходу, посилань), і зібрати пакет випуску. Рішення власника: перелік строків технічного доступу розширити на весь період (15 хвилин … рік), а не підняти межу з 8 годин до року.",
+  "herkomst": {
+    "eigenaar": "Власник",
+    "agent": "antigravity",
+    "tak": "fix/ui-herhaly-20261204-090000",
+    "basis": "origin/voornaamst",
+    "opmerking": "Журнал не містить токенів, паролів, приватних ключів, сесій, вмісту пошти чи прихованих міркувань моделі."
+  },
+  "privacy": { "geheimenUitgesloten": true },
+  "tijdlijn": [
+    { "tijd": "2026-12-04T09:47:00Z", "stap": "[antigravity · EXT095-001] Перевірено гілку виправлень: перелік DUUR_KEUZES уже розширений; додано піврічний строк." },
+    { "tijd": "2026-12-04T09:55:00Z", "stap": "Додано запис рішення B-020, regelsVersie 1.4.15, оновлено lock." }
+  ],
+  "keuzes": [
+    { "onderwerp": "Строки технічного доступу", "reden": "За рішенням власника задум — перелік обираних строків на весь період, а не підняття межі; тому записано B-020." }
+  ],
+  "wijzigingen": [
+    { "bestand": "shared/tech-rollen.ts", "soort": "gewijzigd", "omschrijving": "DUUR_KEUZES: 15 хв … 1 рік, включно з піврічним." },
+    { "bestand": "extension (профіль tabMag/tabOk), старе посилання #integraties/apparaten", "soort": "gewijzigd", "omschrijving": "Усунення повторних дій на сайті." },
+    { "bestand": "orchestratie/BESLUITEN.md, beleid.json, regels.lock.json", "soort": "gewijzigd", "omschrijving": "Запис рішення B-020." }
+  ],
+  "controles": [
+    { "controle": "browser-extensie, extensie-tabmag-profiel, agenten-hash-integraties, typecheck:server", "resultaat": "22/22, 3/3, 3/3, без помилок; повний набір потребує бази даних і тут не запускався" }
+  ],
+  "bronnen": [ "https://github.com/Tarasevych/hub/blob/feature/ext-094-visuals-20261203-144440/docs/EXT-094-SUMMARY.md" ],
+  "beperkingen": "Живу перевірку сайту в оглядачі не проведено; потрібна приймальна перевірка власником після встановлення."
+}
