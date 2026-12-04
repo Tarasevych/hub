@@ -1,0 +1,125 @@
+name: EXT095-001 · випуск 20261204-101500 (виправлення повторних дій і строки доступу)
+
+# EXT095-001: збирає й публікує пакет оновлення з гілки задачі поверх гілки візуалізації EXT-094 (випуск 20261204-070920).
+# Нічого не встановлює: власник сам завантажує .tar.gz у Admin → Оновлення і схвалює passkey.
+# EXT095-001: bouwt en publiceert het updatepakket; installeert niets. Faalt een controle, dan geen publicatie.
+
+on:
+  push:
+    branches:
+      - 'fix/ui-herhaly-20261204-100000'
+    paths:
+      - '.github/workflows/ext095-001-release.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ext095-001-release
+  cancel-in-progress: false
+
+env:
+  TAAK: EXT095-001
+  TAK: 'fix/ui-herhaly-20261204-100000'
+  VERSIE: '20261204-101500'
+  LIVE_VERSIE: '20261204-070920'
+  LIVE_COMMIT: '64227e7d1f773cfbd234439d304277e95a3c8b00'
+  PAKKET: 'mijn-ruimte-20261204-101500.tar.gz'
+
+jobs:
+  uitgave:
+    name: Перевірка, збірка й публікація · controle, bouw en publicatie
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Гілка, база й вільний тег · tak, basis en vrije tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/$TAK"
+          git merge-base --is-ancestor "$LIVE_COMMIT" HEAD
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSIE" > /dev/null; then echo "FOUT TAG_BESTAAT: $VERSIE" >&2; exit 1; fi
+          if gh release view "$VERSIE" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "FOUT RELEASE_BESTAAT: $VERSIE" >&2; exit 1; fi
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Правила · regels
+        run: node scripts/orch.mjs controleer
+
+      - name: Типи сервера · servertypen
+        run: npm run typecheck:server
+
+      - name: Модульні перевірки · eenheidstests
+        shell: bash
+        run: |
+          set -uo pipefail
+          mislukt=0
+          for s in trace-001-ontwikkelarchief uitrol-manifest browser-extensie extensie-tabmag-profiel-20261204 agenten-hash-integraties extensie-ui extensie-profielen; do
+            node scripts/eenheidstests.mjs "$s" > "$RUNNER_TEMP/$s.log" 2>&1; code=$?
+            regel="$(grep -Eo '[0-9]+/[0-9]+ geslaagd' "$RUNNER_TEMP/$s.log" | tail -1 || true)"
+            ok="${regel%%/*}"; rest="${regel#*/}"; tot="${rest%% *}"
+            if [ "$code" -ne 0 ] || [ -z "$regel" ] || [ "$ok" != "$tot" ]; then mislukt=1; echo "FOUT $s"; tail -30 "$RUNNER_TEMP/$s.log"; else echo "OK   $s $regel"; fi
+          done
+          exit $mislukt
+
+      - name: Зібрати пакет · pakket bouwen
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p uitvoer
+          UITROL_VERSIE_OVERRIDE="$VERSIE" AUTEUR=Tarasevych AGENT=antigravity \
+          SAMENVATTING="Виправлення повторних дій на сайті (профіль розширення, старе посилання) і розширений перелік строків технічного доступу" \
+          BASIS_VERSIE="$LIVE_VERSIE" BASIS_COMMIT="$LIVE_COMMIT" MANIFEST=.github/uitgave/EXT095-001-manifest.json \
+          ONTWIKKELARCHIEF_BESTAND="orchestratie/ontwikkelarchieven/$TAAK.json" \
+          bash deploy/uitrol/maak-voorstelpakket.sh uitvoer
+          test -f "uitvoer/$PAKKET"
+          (cd uitvoer && sha256sum "$PAKKET" | cut -d' ' -f1 > "$PAKKET.sha256")
+          echo "RELEASE_SHA=$(cat "uitvoer/$PAKKET.sha256")" >> "$GITHUB_ENV"
+
+      - name: Опублікувати GitHub Release · release publiceren
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSIE"
+          {
+            echo "**Архів для встановлення (Admin → Оновлення):** $D/$PAKKET"
+            echo
+            echo "- SHA-256: \`$RELEASE_SHA\`"
+            echo "- Встановлена база (UITROL-BASIS): \`$LIVE_VERSIE\` @ \`$LIVE_COMMIT\`"
+            echo "- BRON-COMMIT: \`$GITHUB_SHA\` (гілка \`$TAK\`)"
+            echo "- Журнал розробки: \`orchestratie/ontwikkelarchieven/$TAAK.json\`"
+            echo "- Збірка: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "Що ввійшло: усунення повторних дій на сайті (профіль розширення, старе посилання #integraties/apparaten); перелік строків технічного доступу від 15 хвилин до року."
+            echo "Inhoud: herstel van herhaalde handelingen op de site en uitgebreide keuzelijst voor toegangsduur."
+            echo "Не встановлено, production не змінено · Niet geïnstalleerd, productie ongewijzigd."
+          } > "$RUNNER_TEMP/notities.md"
+          gh release create "$VERSIE" "uitvoer/$PAKKET" "uitvoer/$PAKKET.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "EXT-095 · Виправлення повторних дій · $VERSIE" \
+            --notes-file "$RUNNER_TEMP/notities.md" --latest=false
+
+      - name: Звірити опублікований файл · gepubliceerde asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          for poging in $(seq 1 20); do
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSIE" > "$RUNNER_TEMP/release.json"
+            if node -e '
+              const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+              const a = (r.assets || []).find((x) => x.name === process.env.PAKKET);
+              if (r.draft || !a || a.state !== "uploaded" || a.digest !== "sha256:" + process.env.RELEASE_SHA) process.exit(1);
+            ' "$RUNNER_TEMP/release.json"; then echo "GitHub bevestigt digest sha256:$RELEASE_SHA"; break; fi
+            if [ "$poging" -eq 20 ]; then echo "FOUT: digest niet bevestigd" >&2; exit 1; fi
+            sleep 3
+          done
