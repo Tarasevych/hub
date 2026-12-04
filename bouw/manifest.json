@@ -1,5 +1,54 @@
-{"schema":1,
-"naam":{"uk":"Виправлення повторних дій, розширення 0.9.7, строки доступу","nl":"Herhaalde acties verholpen, extensie 0.9.7, toegangsduren"},
-"beschrijving":{"uk":"Виправлено повторні дії на сайті (профіль вкладки розширення, старі адреси), відновлено вміст встановленого випуску 20261204-070920, розширено перелік строків технічного доступу.","nl":"Herhaalde acties op de site verholpen (tabbladprofiel van de extensie, oude adressen), inhoud van de geïnstalleerde uitgave 20261204-070920 hersteld, lijst met toegangsduren uitgebreid."},
-"auteur":"Tarasevych",
-"zonderVlag":{"reden":"herstel","toelichting":"Вміст відновлено до фактично встановленого 20261204-070920 плюс виправлення повторних дій; нової поведінки за прапорцем немає."}}
+{
+  "schema": 1,
+  "aangemaakt": "2026-12-04T13:20:00+00:00",
+  "herkomst": "git: fix/ui-herhaly-20261204-110000, основа 20261204-070920 (64227e7d)",
+  "auteur": "Tarasevych",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Tarasevych",
+      "rollen": [
+        "auteur"
+      ]
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "EXT095-001 · Виправлення повторних дій, розширення 0.9.7",
+      "samenvatting": "Виправлено повторні дії на сайті (профіль вкладки розширення, старий адрес #integraties/apparaten), відновлено вміст встановленого випуску 20261204-070920, розширено перелік строків технічного доступу до 11 варіантів.",
+      "wijzigingen": [
+        "Розширення 0.9.7 злито з доповненнями EXT-094",
+        "Старий адрес #integraties/apparaten відкриває вкладку apparaten",
+        "Строки технічного доступу: від 15 хвилин до року (11 варіантів)"
+      ],
+      "fixes": [
+        "Повторне завантаження сторінки та повторне натискання після навігації"
+      ],
+      "beperkingen": [
+        "Пакет без цифрового підпису; встановлює лише власник ключем доступу"
+      ],
+      "instructies": "Адміністрування → Оновлення → завантажити пакет, перевірити, схвалити ключем доступу."
+    },
+    "nl": {
+      "titel": "EXT095-001 · Herhaalde acties verholpen, extensie 0.9.7",
+      "samenvatting": "Herhaalde acties op de site verholpen (tabbladprofiel van de extensie, oud adres #integraties/apparaten), inhoud van de geïnstalleerde uitgave 20261204-070920 hersteld, lijst met toegangsduren uitgebreid tot 11 keuzes.",
+      "wijzigingen": [
+        "Extensie 0.9.7 samengevoegd met aanvullingen uit EXT-094",
+        "Oud adres #integraties/apparaten opent het tabblad apparaten",
+        "Toegangsduren van 15 minuten tot een jaar (11 keuzes)"
+      ],
+      "fixes": [
+        "Herhaald laden van de pagina en herhaald klikken na navigatie"
+      ],
+      "beperkingen": [
+        "Pakket zonder digitale handtekening; alleen de eigenaar installeert met toegangssleutel"
+      ],
+      "instructies": "Beheer → Updates → pakket uploaden, controleren, goedkeuren met toegangssleutel."
+    }
+  },
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Вміст відновлено до фактично встановленого 20261204-070920 плюс виправлення повторних дій; нової поведінки за прапорцем немає."
+  }
+}
