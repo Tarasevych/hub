@@ -1,0 +1,22 @@
+.pck { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line, #d0d7de); border-radius: 12px; margin-bottom: 16px; }
+.pck-kop h3 { margin: 6px 0 4px; }
+.pck-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.pck-os { display: flex; gap: 8px; flex-wrap: wrap; }
+.pck-os button, .pck-primair { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line, #d0d7de); background: transparent; cursor: pointer; }
+.pck-os button[aria-pressed='true'] { background: var(--accent, #2563eb); color: #fff; }
+.pck-primair { display: inline-flex; align-items: center; gap: 6px; background: var(--accent, #2563eb); color: #fff; }
+.pck-primair:disabled { opacity: .6; cursor: not-allowed; }
+.pck-kaarten { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.pck-kaart { display: grid; gap: 4px; width: 100%; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line, #d0d7de); background: transparent; cursor: pointer; }
+.pck-kaart[aria-pressed='true'] { border-color: var(--accent, #2563eb); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #2563eb) 30%, transparent); }
+.pck-kaart:disabled { opacity: .55; cursor: not-allowed; }
+.pck-kaart em { font-style: normal; color: var(--accent, #2563eb); font-weight: 500; }
+.pck-paneel { display: grid; gap: 8px; }
+.pck-veld { display: grid; gap: 4px; }
+.pck-code { margin: 0; padding: 12px; border-radius: 8px; overflow: auto; max-height: 280px; background: var(--code-bg, #0d1117); color: var(--code-fg, #e6edf3); font-size: 12.5px; white-space: pre; }
+.pck-noot, .pck-voet { font-size: 13px; opacity: .85; margin: 0; }
+.pck-voet { display: flex; gap: 6px; align-items: flex-start; }
+.pck-wacht { display: flex; align-items: center; gap: 8px; margin: 0; }
+.pck-spin { animation: pck-draai 1s linear infinite; }
+@keyframes pck-draai { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pck-spin { animation: none; } }
