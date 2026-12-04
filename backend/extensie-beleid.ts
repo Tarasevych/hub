@@ -23,6 +23,9 @@ export function beleidUitRij(r: Record<string, any> | undefined | null): Extensi
     technischMaxMinuten: Math.min(MAX_MINUTEN, Math.max(5, Number(r.technisch_max_minuten) || MAX_MINUTEN)),
     lokaalAan: r.lokaal_aan !== false, notitie: String(r.notitie || ''),
     gewijzigdDoor: r.gewijzigd_door ? String(r.gewijzigd_door) : null, gewijzigdOp: r.gewijzigd_op ? new Date(r.gewijzigd_op).getTime() : null,
+    // Міграції 0287 ще немає: відсутні стовпці дають типове значення (локальний ШІ увімкнено).
+    lokaleAiAan: r.lokale_ai_aan !== false, lokaleAiReden: String(r.lokale_ai_reden || ''),
+    lokaleAiDoor: r.lokale_ai_door ? String(r.lokale_ai_door) : null, lokaleAiOp: r.lokale_ai_op ? new Date(r.lokale_ai_op).getTime() : null,
   };
 }
 
