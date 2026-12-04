@@ -8,8 +8,8 @@
   "herkomst": {
     "eigenaar": "Власник",
     "agent": "antigravity",
-    "tak": "fix/ui-herhaly-20261204-090000",
-    "basis": "origin/voornaamst",
+    "tak": "fix/ui-herhaly-20261204-100000",
+    "basis": "origin/feature/ext-094-visuals-20261203-144440",
     "opmerking": "Журнал не містить токенів, паролів, приватних ключів, сесій, вмісту пошти чи прихованих міркувань моделі."
   },
   "privacy": { "geheimenUitgesloten": true },
