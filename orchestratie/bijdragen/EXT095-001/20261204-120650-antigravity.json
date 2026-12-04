@@ -9,18 +9,21 @@
     "platform": "Google Antigravity",
     "model": {
       "id": "claude-sonnet-5.5-low",
-      "bron": "omgeving"
-    }
+      "bron": "auteur"
+    },
+    "tool": "Google Antigravity"
   },
   "opdrachtgever": {
     "naam": "Tarasevych"
   },
   "soort": "nieuw",
   "wat": {
-    "uk": "Виправлення повторних дій на сайті (профіль вкладки розширення), злиття розширення 0.9.7 з доповненнями EXT-094, відновлення tech-profiel, піврічний строк доступу"
+    "uk": "Виправлення повторних дій на сайті (профіль вкладки розширення), злиття розширення 0.9.7 з доповненнями EXT-094, відновлення tech-profiel, піврічний строк доступу",
+    "nl": "Herhaalde acties op de site verholpen (tabbladprofiel van de extensie), extensie 0.9.7 samengevoegd met EXT-094, tech-profiel hersteld, halfjaarlijkse toegangsduur"
   },
   "waarom": {
-    "uk": "Скарги на повторні дії та поламані інтерфейси; пакет мусить стояти на фактично встановленому вмісті 20261204-070920"
+    "uk": "Скарги на повторні дії та поламані інтерфейси; пакет мусить стояти на фактично встановленому вмісті 20261204-070920",
+    "nl": "Klachten over herhaalde acties en kapotte schermen; pakket moet op de werkelijk geïnstalleerde inhoud 20261204-070920 staan"
   },
   "tak": "fix/ui-herhaly-20261204-110000",
   "pr": null,
