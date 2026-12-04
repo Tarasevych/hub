@@ -9,12 +9,12 @@
   "regelsHash": "e0d5e650c5fc2b2f04e86faee6b6ec90d53438cfc696c5d5a2ed06ed56791b74",
   "staat": "in_progress",
   "gestart": "2026-12-04T12:06:22.903Z",
-  "bijgewerkt": "2026-12-04T13:45:32.277Z",
+  "bijgewerkt": "2026-12-04T15:13:25.199Z",
   "omschrijving": "",
   "kanaal": "github_pr",
   "overdrachten": [],
-  "releaseVersie": "20261204-134532",
-  "releaseSha256": "ee060cee9619337281b2a0c59ef7b3bec851959b199341a0eb5eec52c061ff57",
-  "releaseCommit": "385947f16bc1e530658d3782eb2bab52c3004219",
-  "releaseZip": "mijn-ruimte-20261204-134532-antigravity-overdracht.zip"
+  "releaseVersie": "20261204-151325",
+  "releaseSha256": "434abc6cfb3b5a1e5038d4d93fd7c48a8e9dc288c60219717ef3d7743604944c",
+  "releaseCommit": "fab26cfa11f56973eb1784344f8fd5065a3f3b20",
+  "releaseZip": "mijn-ruimte-20261204-151325-antigravity-overdracht.zip"
 }
