@@ -5,16 +5,12 @@
   "tak": "fix/ui-herhaly-20261204-110000",
   "basisCommit": "dc4e073e19c90479ecd3cf16f382ad8c8f7d10f9",
   "basisVersie": "20261105-061659",
-  "regelsVersie": "1.9.2",
-  "regelsHash": "e0d5e650c5fc2b2f04e86faee6b6ec90d53438cfc696c5d5a2ed06ed56791b74",
+  "regelsVersie": "1.9.4",
+  "regelsHash": "ec6c45b3379ade999fc1dde0abe5c89541f0bdd410aec977972846ea1f4d2e6d",
   "staat": "in_progress",
   "gestart": "2026-12-04T12:06:22.903Z",
   "bijgewerkt": "2026-12-04T17:10:13.400Z",
-  "omschrijving": "",
+  "omschrijving": "Резервні копії з причиною відмови, надсилання на ПК, підключення ПК з вибором способу (за прапорцем), виправлення повторних дій",
   "kanaal": "github_pr",
-  "overdrachten": [],
-  "releaseVersie": "20261204-171013",
-  "releaseSha256": "d31a2423ca29e2100d7c34567a529eddca566635048f34aa46e288bcef7827c5",
-  "releaseCommit": "0baa1c6d2845b94781174652f1c573068cc1e109",
-  "releaseZip": "mijn-ruimte-20261204-171013-antigravity-overdracht.zip"
+  "overdrachten": []
 }
