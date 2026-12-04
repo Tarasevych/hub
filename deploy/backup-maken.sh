@@ -131,11 +131,30 @@ tmp="$BACKUP_DIR/.bezig-$stempel"
 mkdir -p "$BACKUP_DIR"
 find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name '.bezig-*' -mmin +10 -exec rm -rf {} + || true
 mb() { echo $(( $1 / 1048576 )); }
+# Aantal begrenzen: de oudste datumcopieën vervallen zodra er meer zijn dan BACKUP_MAX_AANTAL (standaard 5); «behoud» = minimum dat nooit wordt gewist.
+# Кількість обмежено: найстаріші датовані копії видаляються, коли їх більше за BACKUP_MAX_AANTAL (типово 5); найновіші завжди лишаються.
+MAX_AANTAL="${BACKUP_MAX_AANTAL:-5}"
+snoei() { # $1 = hoeveel nieuwste mappen blijven
+  ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r | tail -n +$(( $1 + 1 )) | while read -r oud; do echo "[backup] oude kopie verwijderd / стару копію видалено: $oud"; rm -rf "$oud"; done || true
+}
+snoei "$MAX_AANTAL" || true
 uploads_bytes="$(du -sb "$UPLOADS_DIR" 2>/dev/null | cut -f1 || true)"
 db_bytes="$(du -sb /var/lib/postgresql 2>/dev/null | cut -f1 || true)"
 nodig=$(( (${uploads_bytes:-0} + ${db_bytes:-0}) * 12 / 10 + 104857600 ))
+# Echte maat: de nieuwste bestaande kopie (+20%), want /var/lib/postgresql is voor deze dienst vaak onleesbaar of niet de databasemap.
+# Реальна міра: найновіша наявна копія (+20%).
+nieuwste="$(ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r | head -n1 || true)"
+if [ -n "$nieuwste" ]; then
+  nb="$(du -sb "$nieuwste" 2>/dev/null | cut -f1 || true)"
+  [ -n "$nb" ] && [ $(( nb * 12 / 10 )) -gt "$nodig" ] && nodig=$(( nb * 12 / 10 ))
+fi
 beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d ' ' || true)"
 echo "[backup] ruimte: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB (uploads $(mb "${uploads_bytes:-0}") MB, database $(mb "${db_bytes:-0}") MB)"
+if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then
+  # Noodsnoei: houd alleen de 2 nieuwste kopieën en meet opnieuw / аварійне очищення: лишити 2 найновіші
+  snoei 2 || true
+  beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d ' ' || true)"
+fi
 if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then
   echo "[backup] ONVOLDOENDE_RUIMTE: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB in $BACKUP_DIR. Maak ruimte vrij (oude back-ups die de host al heeft opgehaald) en probeer opnieuw. / недостатньо місця: доступно $(mb "$beschikbaar") МБ, потрібно близько $(mb "$nodig") МБ" >&2
   exit 1
