@@ -285,3 +285,15 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-laatste-archief-kaart{border-width:1.5px}
 /* Мобільний шар лишається в кінці файла · mobiele laag blijft onderaan */
 @media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}.ut-hervat-keuze-rij{gap:8px}.ut-gh-hoofdknop{width:100%}.ut-gh-lopend-rij .ut-gh-hoofdknop{width:auto;flex:1}}
+
+/* Компактний перелік збережених архівів · compacte lijst van bewaarde archieven */
+.ut-hervat-compact{padding:6px 10px;border-style:solid;border-color:var(--ut-line)}
+.ut-hervat-compact>summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.85rem;font-weight:600;list-style:none}
+.ut-hervat-compact>summary::-webkit-details-marker{display:none}
+.ut-hervat-compact>summary svg{width:16px;height:16px;color:var(--ut-muted)}
+.ut-hervat-compact>summary .ut-sub{font-weight:400;margin-left:auto}
+.ut-hervat-compact .ut-lijst{margin:6px 0 0;padding:0;gap:4px}
+.ut-hervat-compact .ut-lijst>li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border:0}
+.ut-hervat-compact .ut-hervat-keuze-rij{display:flex;gap:6px;flex:none}
+.ut-hervat-compact .ut-knop{min-height:32px;padding:4px 10px;font-size:.8rem}
+.ut-knop-ikoon{padding:4px 8px}

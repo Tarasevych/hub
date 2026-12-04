@@ -28,15 +28,15 @@ export default function Conveyor({ lang, knopen, compact }: Props) {
   const actief = knopen.find((k) => k.stand === 'actief' || k.stand === 'fout' || k.stand === 'gestopt');
   const gekozen = open ? knopen.find((k) => k.id === open) : null;
   const pctKlaar = Math.round((knopen.filter((k) => k.stand === 'ok' || k.stand === 'overgeslagen').length / knopen.length) * 100);
-  return <div className='ut-conv' data-ut-conveyor data-actief={actief?.id} data-stand={actief?.stand || (pctKlaar === 100 ? 'ok' : 'wacht')}>
+  return <div className='ut-conv' data-leeg={knopen.every((k) => k.stand === 'wacht') || undefined} data-ut-conveyor data-actief={actief?.id} data-stand={actief?.stand || (pctKlaar === 100 ? 'ok' : 'wacht')}>
     <ol className='ut-conv-rij' aria-label={tr(lang, 'Етапи розгортання', 'Fasen van de uitrol')} style={{ ['--ut-conv-vooruit' as string]: `${pctKlaar}%` }}>
-      {knopen.map((k, i) => { const I = ICOON[k.id]; const isOpen = open === k.id; const kanOpen = !compact && (k.onderdelen.length > 0 || k.sub || k.stand !== 'wacht');
+      {knopen.map((k, i) => { const I = ICOON[k.id]; const isOpen = open === k.id; const kanOpen = !compact && k.stand !== 'wacht' && (k.onderdelen.length > 0 || !!k.sub || true);
         return <li key={k.id} data-stand={k.stand} data-knoop={k.id} aria-current={k.stand === 'actief' ? 'step' : undefined} style={{ ['--ut-conv-i' as string]: i }}>
           <button type='button' className='ut-conv-knoop' disabled={!kanOpen} aria-expanded={kanOpen ? isOpen : undefined} aria-controls={kanOpen ? `ut-conv-detail-${k.id}` : undefined} onClick={() => setOpen(isOpen ? null : k.id)}
             title={`${tr(lang, k.hulpUk, k.hulpNl)}${kanOpen ? tr(lang, ' — натисніть, щоб розгорнути підетапи', ' — klik om de onderdelen te tonen') : ''}`}>
             <span className='ut-conv-bol'><I aria-hidden='true' className='ut-conv-pict' /><span className='ut-conv-stand'><Stand stand={k.stand} /></span></span>
             <span className='ut-conv-tekst'><b>{tr(lang, k.uk, k.nl)}</b>
-              <small className='ut-conv-sub'>{k.stand === 'actief' && k.sub ? tr(lang, k.sub, k.subNl) : k.duurMs !== null && k.stand !== 'wacht' ? duur(k.duurMs, lang) : tr(lang, STAND_TEKST[k.stand][0], STAND_TEKST[k.stand][1])}</small></span>
+              {k.stand !== 'wacht' && <small className='ut-conv-sub'>{k.stand === 'actief' && k.sub ? tr(lang, k.sub, k.subNl) : k.duurMs !== null ? duur(k.duurMs, lang) : tr(lang, STAND_TEKST[k.stand][0], STAND_TEKST[k.stand][1])}</small>}</span>
             {kanOpen && <ChevronDown aria-hidden='true' className='ut-conv-pijl' />}
           </button>
         </li>; })}

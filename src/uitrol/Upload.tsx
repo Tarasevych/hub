@@ -161,6 +161,12 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const hervatArchief = useMemo(() => (analyse && bestand && !analyse.info.problemen.length && !hervatMeta
     ? hervatKandidaat(data.voorstellen, { sha256: analyse.sha256, bytes: bestand.size, versie: analyse.info.versie }) : undefined), [data.voorstellen, analyse, bestand, hervatMeta]);
   const hervatLijst = useMemo(() => hervatbareVoorstellen(data.voorstellen), [data.voorstellen]);
+  // Компактність: свіжі зверху, не більше трьох, застарілі (понад 14 діб) не показуємо — їх можна прибрати вручну або вони зникнуть із сервера.
+  const hervatZichtbaar = useMemo(() => {
+    const t = (v: Voorstel) => Date.parse(v.bijgewerktOp || v.beslistOp || v.aangemaaktOp || '') || 0;
+    const grens = Date.now() - 14 * 86_400_000;
+    return [...hervatLijst].filter((v) => t(v) >= grens).sort((a, b) => t(b) - t(a)).slice(0, 3);
+  }, [hervatLijst]);
   const laatsteGeladenArchief = useMemo(() => laatstGeladenHervatbaarVoorstel(data.voorstellen, actieveVersie), [data.voorstellen, actieveVersie]);
   const grootte = hervatMeta?.bytes ?? bestand?.size ?? 0;
 
@@ -590,7 +596,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     await laden();
     return tr(lang, `Архів ${v.versie} узято з сервера без повторного завантаження і перевірено. Схваліть його ключ доступу — і встановлення продовжиться.`, `Archief ${v.versie} is van de server genomen zonder nieuwe upload en gecontroleerd. Keur het goed met uw passkey — dan gaat de installatie verder.`);
   }); };
-  const pakketVerwijderen = (id: string) => void doe(`pakket-weg-${id}`, async () => { await api.post('/api/uitrol/voorstel/pakket-verwijderen', { ...context, id }); return tr(lang, 'Збережений архів прибрано з сервера.', 'Het bewaarde archief is van de server verwijderd.'); });
+  const pakketVerwijderen = (id: string) => void doe(`pakket-weg-${id}`, async () => { await api.post('/api/uitrol/voorstel/pakket-verwijderen', { ...context, id }); return tr(lang, 'Архів прибрано.', 'Archief verwijderd.'); });
   // «Продовжити з місця зупинки» uit de geschiedenis/lijst: meteen hervatten als het archief er nog ligt.
   const hervatGedaan = useRef(0);
   useEffect(() => {
@@ -1077,16 +1083,15 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       {!bestand && onvoltooid.length > 0 && <ul className='ut-lijst' data-meester-onvoltooid>{onvoltooid.map((v) => <li key={v.id}><span>{tr(lang, `Незавершене завантаження ${v.versie}: ${v.bytes ? Math.round(((v.ontvangen || 0) / v.bytes) * 100) : 0}%. Оберіть той самий файл — завантаження продовжиться з місця зупинки.`, `Onvoltooide upload ${v.versie}: ${v.bytes ? Math.round(((v.ontvangen || 0) / v.bytes) * 100) : 0}%. Kies hetzelfde bestand — de upload gaat verder waar hij stopte.`)}</span>
         <button type='button' className='ut-knop' disabled={!!busy} onClick={() => annuleren(v.id)}>{tr(lang, 'Скасувати', 'Annuleren')}</button></li>)}</ul>}
       {/* UITROL-002: archieven van mislukte/verlopen/afgebroken pogingen die nog op de server liggen — hervatten zonder upload. */}
-      {!bestand && hervatLijst.length > 0 && <div className='ut-hervat-lijst' data-meester-hervatbaar={hervatLijst.length}>
-        <h4><PackageCheck aria-hidden='true' />{tr(lang, 'Збережені на сервері архіви попередніх спроб (повтор без завантаження)', 'Op de server bewaarde archieven van eerdere pogingen (opnieuw zonder upload)')}</h4>
-        <p className='ut-sub'>{tr(lang, 'Повторно завантажувати не треба: сервер ще раз звірить контрольну суму збереженого файлу, повторить перевірку й попросить ваш ключ доступу. Root пропустить копіювання, npm ci і збірку, якщо вони вже були виконані для цього самого архіву.', 'Opnieuw uploaden is niet nodig: de server vergelijkt de controlesom van het bewaarde bestand opnieuw, herhaalt de controle en vraagt uw passkey. Root slaat kopie, npm ci en bouwen over als die voor ditzelfde archief al gedaan waren.')}</p>
-        <ul className='ut-lijst'>{hervatLijst.map((v) => <li key={v.id} data-ut-hervatbaar={v.id}><span><b className='ut-mono'>{hervatTekst(v)}</b><small className='ut-sub'> · {mb(v.bytes)}{(lang === 'uk' ? v.uitkomst?.uk : v.uitkomst?.nl) ? ` · ${lang === 'uk' ? v.uitkomst?.uk : v.uitkomst?.nl}` : ''}</small></span>
+      {!bestand && hervatZichtbaar.length > 0 && <details className='ut-hervat-lijst ut-hervat-compact' data-meester-hervatbaar={hervatZichtbaar.length} open={hervatZichtbaar.length === 1}>
+        <summary title={tr(lang, 'Повторно завантажувати не треба: сервер ще раз звірить контрольну суму збереженого файлу, повторить перевірку й попросить ваш ключ доступу.', 'Opnieuw uploaden is niet nodig: de server vergelijkt de controlesom opnieuw, herhaalt de controle en vraagt uw passkey.')}><PackageCheck aria-hidden='true' />{tr(lang, `Збережені архіви · ${hervatZichtbaar.length}`, `Bewaarde archieven · ${hervatZichtbaar.length}`)}<span className='ut-sub'>{tr(lang, 'повтор без завантаження', 'opnieuw zonder upload')}</span></summary>
+        <ul className='ut-lijst'>{hervatZichtbaar.map((v) => <li key={v.id} data-ut-hervatbaar={v.id}><span><b className='ut-mono'>{hervatTekst(v)}</b><small className='ut-sub'> · {mb(v.bytes)}</small></span>
           <span className='ut-acties ut-hervat-keuze-rij'>
-            <button type='button' className='ut-knop ut-knop-primair' data-ut-hervat-knop disabled={!!busy || !data.ik} onClick={() => hervatten(v)} title={tr(lang, 'Узяти цей збережений архів із сервера, повторити перевірку й перейти до схвалення ключем доступу — без повторного завантаження', 'Dit bewaarde archief van de server nemen, de controle herhalen en naar de passkey-goedkeuring gaan — zonder nieuwe upload')}><PlayCircle aria-hidden='true' />{tr(lang, `Спробувати знову з архівом ${v.versie} (без завантаження)`, `Opnieuw met archief ${v.versie} (zonder upload)`)}</button>
-            <button type='button' className='ut-knop' disabled={!!busy} onClick={() => invoer.current?.click()} title={tr(lang, 'Обрати інший новий пакет із пристрою', 'Een ander nieuw pakket vanaf het apparaat kiezen')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
-            <button type='button' className='ut-knop' disabled={!!busy} onClick={() => pakketVerwijderen(v.id)} title={tr(lang, 'Видалити збережений архів із сервера (наступна спроба потребуватиме повного завантаження)', 'Het bewaarde archief van de server verwijderen (de volgende poging vraagt dan een volledige upload)')}><X aria-hidden='true' />{tr(lang, 'Прибрати архів', 'Archief verwijderen')}</button>
+            <button type='button' className='ut-knop ut-knop-primair' data-ut-hervat-knop disabled={!!busy || !data.ik} onClick={() => hervatten(v)} title={tr(lang, `Спробувати знову з архівом ${v.versie} без повторного завантаження`, `Opnieuw met archief ${v.versie} zonder upload`)}><PlayCircle aria-hidden='true' />{tr(lang, 'Повторити', 'Opnieuw')}</button>
+            <button type='button' className='ut-knop ut-knop-ikoon' disabled={!!busy} aria-label={tr(lang, 'Прибрати архів', 'Archief verwijderen')} onClick={() => pakketVerwijderen(v.id)} title={tr(lang, 'Прибрати збережений архів із сервера (наступна спроба потребуватиме повного завантаження)', 'Het bewaarde archief van de server verwijderen')}><X aria-hidden='true' /></button>
           </span></li>)}</ul>
-      </div>}
+        {hervatZichtbaar.length > 1 && <div className='ut-acties'><button type='button' className='ut-knop' disabled={!!busy} onClick={() => hervatZichtbaar.forEach((v) => pakketVerwijderen(v.id))}><X aria-hidden='true' />{tr(lang, 'Прибрати всі', 'Alles verwijderen')}</button></div>}
+      </details>}
     </section>
 
     {/* 2. Перевірка */}

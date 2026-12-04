@@ -926,3 +926,7 @@ button[aria-current] .ut-rv-best-oog{color:var(--ut-info)}
 }
 
 
+
+/* Порожній конвеєр: тільки значки, без підписів і стану «очікує» · lege lopende band: alleen pictogrammen */
+.ut-conv[data-leeg] .ut-conv-tekst{display:none}
+.ut-conv[data-leeg]{opacity:.7}
