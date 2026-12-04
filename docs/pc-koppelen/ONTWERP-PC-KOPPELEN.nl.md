@@ -26,6 +26,18 @@ Iemand klikt in de eigen omgeving op «Pc koppelen», voert één stap op de com
 | `winget`-beschrijving | afhankelijk | 0 | later |
 Opzet van het bouwen: één straat maakt alle artefacten en legt van elk de SHA-256 vast; de ondertekeningsstap is **optioneel** en wordt ingeschakeld zodra besloten is. De site toont de beste beschikbare variant met controlegetal.
 
+## 3a. Keuze van de methode op de site (besluit eigenaar: alle varianten, de gebruiker kiest)
+De pagina «Pc koppelen» toont **kaarten met methoden**; de gebruiker kiest wat het handigst is. De site herkent zelf het systeem (Windows, macOS, Linux) en zet «Aanbevolen», maar verbergt niets.
+Elke kaart toont: wat het is, hoe lang het duurt, of er een ondertekening is (ja / nee / in afwachting), het SHA-256-controlegetal, een knop «Downloaden» en een veld «Toon opdracht» (voor wie wil zien wat er precies wordt uitgevoerd).
+| Systeem | Methoden om uit te kiezen |
+|---|---|
+| Windows | script `.ps1`/`.cmd`; `.msi` (ondertekend zodra mogelijk, of zonder); MSIX/Store; draagbaar `.zip` zonder installatie; `winget`; opdracht om in PowerShell te plakken |
+| macOS | pakket `.pkg`; script `.sh`; opdracht voor Terminal; draagbaar archief |
+| Linux | `.deb`; script `.sh`; draagbaar archief; gebruikers-systemd-dienst; container (optioneel) |
+| Elk | «Alleen deze sessie» — agent zonder installatie, verdwijnt na afsluiten; handmatige koppelcode voor beperkte omgevingen |
+Gemeenschappelijke eisen voor **alle** methoden: dezelfde eenmalige code en hetzelfde protocol; geen beheerdersrechten op de pc zonder noodzaak; verwijderen in één stap («Ontkoppelen» op de site + verwijderprogramma op de pc); eerlijke ondertekeningsstatus zonder vereenvoudiging («ondertekend» alleen als het echt is ondertekend); elke methode heeft een eigen test op een echte of nagebootste omgeving en geldt niet als gereed zonder aanvaardingstest.
+De gebruiker kan altijd van methode wisselen; het apparaat blijft hetzelfde (sleutels op de pc, opnieuw koppelen met een nieuwe code).
+
 ## 4. Koppelverloop
 1. Omgeving → «Pc koppelen» → de site maakt een eenmalige code (5 min, in de database alleen een hash, gebonden aan account en ruimte).
 2. De site levert een verpakking met ingebouwde code (code komt niet in logboek of URL).
@@ -43,7 +55,8 @@ Geen nieuw single point of failure (apparaten zijn onafhankelijk); geen verborge
 
 ## 7. Fasen
 - **A.** Datamodel en RLS (apparaten, mogelijkheden, codes) + tests op ruimtescheiding.
-- **B.** Pagina «Pc koppelen» met statusweergave; `.ps1`-verpakking (0 euro) als eerste.
+- **B.** Pagina «Pc koppelen» met methodekeuze (kaarten, systeemherkenning, «Toon opdracht»), statusweergave; eerste methoden `.ps1` en PowerShell-opdracht (0 euro).
+- **B2.** Overige methoden stapsgewijs: `.msi`, draagbaar `.zip`, macOS (`.pkg`/`.sh`), Linux (`.deb`/`.sh`/dienst), «alleen deze sessie»; elk een aparte uitgave met eigen tests.
 - **C.** Bouwstraat voor `.msi` op een Windows-runner (zonder ondertekening), controlegetallen op de site.
 - **D.** Ondertekeningsstap (aan op besluit eigenaar), MSIX/winget indien nodig.
 - **E.** Mogelijkheid «back-upontvanger» en vervanging van handmatige OpenSSH.
