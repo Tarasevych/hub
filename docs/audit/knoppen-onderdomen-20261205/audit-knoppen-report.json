@@ -1,0 +1,95 @@
+{
+  "summary": {
+    "totalFiles": 868,
+    "totalButtons": 80,
+    "validButtons": 77,
+    "invalidButtons": 3,
+    "warnings": 0
+  },
+  "byService": {
+    "hub": {
+      "domain": "hub.tarasevych.com",
+      "tabs": ["overview", "recent", "tasks", "calendar", "notes", "zoek", "photos"],
+      "validLinks": 16,
+      "issues": 0
+    },
+    "ai": {
+      "domain": "ai.tarasevych.com",
+      "tabs": ["workspace", "agents", "runs", "workflows", "verbindingen"],
+      "validLinks": 5,
+      "issues": 0
+    },
+    "mail": {
+      "domain": "mail.tarasevych.com",
+      "tabs": ["inbox", "starred", "snoozed", "sent", "drafts", "archive", "labels", "accounts", "local", "unread", "all", "important", "spam", "trash", "subscriptions", "scheduled", "settings", "contacts"],
+      "validLinks": 6,
+      "issues": 0
+    },
+    "cloud": {
+      "domain": "cloud.tarasevych.com",
+      "tabs": ["overview", "files", "workspaces", "capture", "inbox", "search", "recent", "calendar", "photos", "accounts", "google", "onedrive", "dropbox"],
+      "validLinks": 6,
+      "issues": 0
+    },
+    "github": {
+      "domain": "github.tarasevych.com",
+      "tabs": ["overview", "repositories", "projects", "documentation", "research", "accounts", "activity"],
+      "validLinks": 4,
+      "issues": 0
+    },
+    "huis": {
+      "domain": "huis.tarasevych.com",
+      "tabs": ["overview", "rooms", "devices", "scenes", "automations", "security", "energy", "activity", "integrations", "assistant", "settings", "showroom", "planner"],
+      "validLinks": 1,
+      "issues": 0
+    },
+    "identity": {
+      "domain": "id.tarasevych.com",
+      "tabs": ["personalization", "menu", "themes", "languages", "widgets", "sharing", "identity", "account", "sessions", "methods", "security", "recovery"],
+      "validLinks": 9,
+      "issues": 0
+    },
+    "api": {
+      "domain": "api.tarasevych.com",
+      "tabs": ["verbindingen", "vault", "access", "reconciliation"],
+      "validLinks": 3,
+      "issues": 0
+    },
+    "admin": {
+      "domain": "admin.tarasevych.com",
+      "tabs": ["overview", "access", "ai", "contour", "updates", "apps", "devices", "sso", "directories", "roles", "diagnostics", "audit"],
+      "validLinks": 10,
+      "issues": 0
+    },
+    "mcp": {
+      "domain": "mcp.tarasevych.com",
+      "tabs": ["overview", "dashboard", "services", "tools", "board", "agents", "apps", "playground", "traffic", "connect", "roadmap", "download", "verbindingen"],
+      "validLinks": 16,
+      "issues": 0
+    }
+  },
+  "issues": [
+    {
+      "file": "src/extensie/ExtensieOntgrendeling.tsx",
+      "type": "directDomainLink",
+      "url": "https://mcp.tarasevych.com/downloads/mijn-ruimte-extensie-native.zip",
+      "reason": "Невідомий tab \"downloads\" для сервісу mcp (хибне спрацьовування — статичний файл завантаження)"
+    },
+    {
+      "file": "src/mcp-catalogus.ts",
+      "type": "directDomainLink",
+      "url": "https://mcp.tarasevych.com/claude",
+      "reason": "Невідомий tab \"claude\" для сервісу mcp (404 — рекомендовано .../overzicht)"
+    },
+    {
+      "file": "src/mcp-catalogus.ts",
+      "type": "directDomainLink",
+      "url": "https://dashboard.tarasevych.com/",
+      "reason": "Невідомий піддомен: dashboard.tarasevych.com (DNS помилка)"
+    }
+  ],
+  "auditDate": "2026-12-05",
+  "auditBranch": "audit/knoppen-onderdomen-20261205",
+  "baseCommit": "e61ea0249d5c4c9aeb70994461372478faf64172",
+  "auditor": "Z.ai Assistant"
+}
