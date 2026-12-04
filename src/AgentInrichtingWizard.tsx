@@ -10,6 +10,7 @@ import './extensie-wizard.css';
 import './agenten/agenten-toegang-maquette.css';
 import { alleenMens, geenAi, verborgenVoorAi } from './menselijke-actie';
 import { PcKoppelenKeuze } from './pc-koppelen/PcKoppelenKeuze';
+import { useVlag } from './functievlag-lezen';
 
 const ALLOW_CHOICES = ['git', 'node', 'npm', 'python', 'docker'];
 
@@ -94,9 +95,10 @@ export function PairCard({ tr, reload, agents }: { tr: Tr; reload: () => Promise
   };
 
   const handmatigRef = useRef<HTMLDivElement | null>(null);
+  const pcVlag = useVlag('pc-koppelen-v1', false);
   return (
     <>
-    <PcKoppelenKeuze tr={tr} reload={reload} agents={agents} naarHandmatig={() => handmatigRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+    {pcVlag ? <PcKoppelenKeuze tr={tr} reload={reload} agents={agents} naarHandmatig={() => handmatigRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /> : null}
     <div className='wiz' ref={handmatigRef} data-agents-pairing={pairing ? 'true' : undefined}>
       <div className='wiz-head'>
         <span className='wiz-badge'><Plug aria-hidden='true' />{tr('Підключення ПК чи віртуальної машини', 'Pc of virtuele machine koppelen')}</span>

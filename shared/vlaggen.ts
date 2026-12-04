@@ -520,6 +520,13 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть, коли додаєте плагін Mijn Ruimte в Cursor або підключаєте хмарні агенти Cursor ключем.', 'Zet aan wanneer u de plug-in Mijn Ruimte aan Cursor toevoegt of cloudagenten van Cursor met een sleutel koppelt.'],
     gevolg: ['Вимкнення повертає попередню поведінку: вхід Cursor як раніше, ключі для Cursor перестають діяти, кнопок плагіна не видно. Інші агенти не змінюються.', 'Uitzetten brengt het oude gedrag terug: aanmelden van Cursor zoals vroeger, sleutels voor Cursor werken niet meer, geen plug-inknoppen. Andere agenten blijven gelijk.'],
   },
+  // PCKOP-001 (04.12.2026, міграція 0358): вибір способу підключення ПК.
+  'pc-koppelen-v1': {
+    naam: ['Підключення ПК з вибором способу', 'PC koppelen met keuze van methode'],
+    wat: ['На сторінці підключення пристроїв з’являються картки способів для Windows, macOS і Linux та кнопка створення одноразового коду з готовою командою.', 'Op de pagina voor het koppelen van apparaten verschijnen kaarten met methoden voor Windows, macOS en Linux en een knop die een eenmalige code met kant-en-klare opdracht maakt.'],
+    wanneer: ['Увімкніть спершу для себе й випробуйте на справжньому ПК. Потім — для всіх.', 'Zet eerst voor uzelf aan en probeer op een echte pc. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення повертає попередній покроковий майстер без карток. Підключені пристрої лишаються.', 'Uitschakelen brengt de vorige stap-voor-stap-wizard zonder kaarten terug. Gekoppelde apparaten blijven.'],
+  },
   // GEHSTAND-001 (03.12.2026, міграція 0356): справжній показник пам’яті в блоці «Сервер».
   'geheugenstand-v1': {
     naam: ['Справжня зайнятість пам’яті в блоці «Сервер»', 'Echte geheugenbezetting in het blok «Server»'],

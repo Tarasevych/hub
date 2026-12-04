@@ -15,40 +15,50 @@
   ],
   "beschrijving": {
     "uk": {
-      "titel": "EXT095-001 · Виправлення повторних дій, розширення 0.9.7",
+      "titel": "EXT095-001 · Резервні копії, підключення ПК з вибором способу",
       "samenvatting": "Виправлено повторні дії на сайті (профіль вкладки розширення, старий адрес #integraties/apparaten), відновлено вміст встановленого випуску 20261204-070920, розширено перелік строків технічного доступу до 11 варіантів. Великі строки (доба, тиждень, місяць, півроку, рік) тепер справді доступні: нова міграція 0357, межі сервера та підписи в добах, тижнях, місяцях. Також: видалення старих збережених архівів більше не дає 404; перевірка вільного місця перед резервною копією.",
       "wijzigingen": [
         "Розширення 0.9.7 злито з доповненнями EXT-094",
         "Старий адрес #integraties/apparaten відкриває вкладку apparaten",
-        "Строки технічного доступу: від 15 хвилин до року (11 варіантів)"
+        "Строки технічного доступу: від 15 хвилин до року (11 варіантів)",
+        "Резервні копії: 5 найновіших, щонайменше 2 вдалі, оцінка місця, чітка причина відмови (ONVOLDOENDE_RUIMTE), без автоматичного видалення",
+        "Надсилання копій на ПК лише після встановлення, якщо налаштовано",
+        "Підключення ПК: картки способів Windows/macOS/Linux і одноразовий код (прапорець pc-koppelen-v1, вимкнений)"
       ],
       "fixes": [
         "Повторне завантаження сторінки та повторне натискання після навігації"
       ],
       "beperkingen": [
-        "Пакет без цифрового підпису; встановлює лише власник ключем доступу"
+        "Пакет без цифрового підпису; встановлює лише власник ключем доступу",
+        "Сценарії Windows і macOS не випробувано на справжніх машинах; .msi, .pkg, .deb — «незабаром»"
       ],
       "instructies": "Адміністрування → Оновлення → завантажити пакет, перевірити, схвалити ключем доступу."
     },
     "nl": {
-      "titel": "EXT095-001 · Herhaalde acties verholpen, extensie 0.9.7",
+      "titel": "EXT095-001 · Back-ups, pc koppelen met keuze van methode",
       "samenvatting": "Herhaalde acties op de site verholpen (tabbladprofiel van de extensie, oud adres #integraties/apparaten), inhoud van de geïnstalleerde uitgave 20261204-070920 hersteld, lijst met toegangsduren uitgebreid tot 11 keuzes. Lange termijnen (dag, week, maand, halfjaar, jaar) zijn nu echt beschikbaar: nieuwe migratie 0357, servergrenzen en labels in dagen, weken en maanden. Ook: oude bewaarde archieven verwijderen geeft geen 404 meer; ruimtecontrole vóór de back-up.",
       "wijzigingen": [
         "Extensie 0.9.7 samengevoegd met aanvullingen uit EXT-094",
         "Oud adres #integraties/apparaten opent het tabblad apparaten",
-        "Toegangsduren van 15 minuten tot een jaar (11 keuzes)"
+        "Toegangsduren van 15 minuten tot een jaar (11 keuzes)",
+        "Back-ups: 5 nieuwste, minstens 2 geslaagde, ruimteschatting, duidelijke weigeringsreden (ONVOLDOENDE_RUIMTE), geen automatisch verwijderen",
+        "Back-ups naar de pc alleen na installatie, indien ingesteld",
+        "Pc koppelen: methodekaarten Windows/macOS/Linux en eenmalige code (vlag pc-koppelen-v1, uit)"
       ],
       "fixes": [
         "Herhaald laden van de pagina en herhaald klikken na navigatie"
       ],
       "beperkingen": [
-        "Pakket zonder digitale handtekening; alleen de eigenaar installeert met toegangssleutel"
+        "Pakket zonder digitale handtekening; alleen de eigenaar installeert met toegangssleutel",
+        "Windows- en macOS-scenario's niet op echte machines beproefd; .msi, .pkg, .deb — «binnenkort»"
       ],
       "instructies": "Beheer → Updates → pakket uploaden, controleren, goedkeuren met toegangssleutel."
     }
   },
-  "zonderVlag": {
-    "reden": "herstel",
-    "toelichting": "Вміст відновлено до фактично встановленого 20261204-070920 плюс виправлення повторних дій; нової поведінки за прапорцем немає."
-  }
+  "functievlaggen": [
+    {
+      "sleutel": "pc-koppelen-v1",
+      "migratie": "0358_pc_koppelen_vlag.sql"
+    }
+  ]
 }
