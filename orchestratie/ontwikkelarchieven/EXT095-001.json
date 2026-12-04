@@ -52,17 +52,27 @@
       "soort": "gewijzigd",
       "pad": "extension/background.js",
       "omschrijving": "Злиття розширення 0.9.7, правило профілю вкладки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/extensie/ExtensiePrive.tsx",
+      "omschrijving": "Виправлено ReferenceError: змінну o використано до оголошення."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/Upload.tsx",
+      "omschrijving": "Компактний перелік збережених архівів (згорнутий, до трьох, застарілі не показано)."
     }
   ],
   "risicoUitleg": [],
   "controles": [
     {
-      "opdracht": "node scripts/eenheidstests.mjs <набори розширення, випуску, правил, технічного профілю>",
-      "resultaat": "1997 пройшло, 26 наборів не пройшли лише через відсутність бази PostgreSQL у середовищі збирача."
+      "opdracht": "GitHub Actions uitgave-testen.yml (PostgreSQL 16, 83 наборів)",
+      "resultaat": "2818 перевірок пройшло, 25 не пройшли; усі 25 падають так само (або гірше) на встановленій версії 20261204-070920."
     },
     {
-      "opdracht": "npm run typecheck:server",
-      "resultaat": "Чисто."
+      "opdracht": "npm run typecheck:server; node scripts/eenheidstests.mjs orch-cli-20261031",
+      "resultaat": "Чисто; 18/18."
     }
   ],
   "bronnen": [
