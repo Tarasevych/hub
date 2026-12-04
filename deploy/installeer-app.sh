@@ -986,7 +986,7 @@ migreren() {
     fi
     # Alleen door de uitrol aangeroepen (geen timer): verse back-up doorsturen naar de doelcomputer. Mislukken of wachten blokkeert de uitrol niet;
     # zonder /etc/mijn-ruimte/backup-doel.env doet de dienst niets. / Викликається лише встановленням: надіслати свіжу копію на ПК, без блокування.
-    systemctl start --no-block mijn-ruimte-backup-doorsturen.service > /dev/null 2>&1 || true
+    if systemctl start --no-block mijn-ruimte-backup-doorsturen.service > /dev/null 2>&1; then melding "doorsturen van back-ups naar de doelcomputer gestart (resultaat: journalctl -u mijn-ruimte-backup-doorsturen)"; fi
   fi
   voortgang migraties 80 "databasemigraties"
   melding "migraties uitvoeren…"

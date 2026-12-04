@@ -10,8 +10,7 @@ T=$(mktemp -d); mk(){ mkdir $T/$1; [ "$2" = 1 ] && { touch $T/$1/KLAAR; echo x >
 mk 20261201-0 1 1; mk 20261202-0 1 0; mk 20261203-0 1 1; for n in 4 5 6 7 8; do mk 2026120$n-0 0 0; done
 echo x > $T/cfg; BACKUP_DIR=$T; DOEL_CONFIG=$T/cfg
 eval "$(sed -n '/^snoei() {/,/^}/p' deploy/backup-maken.sh)"
-snoei 5 0 >/dev/null; echo A:$(ls $T | grep -c '^2026')
-snoei 2 1 >/dev/null; echo B:$(ls $T | grep '^2026' | tr '\\n' ',')
+snoei 5 >/dev/null; echo A:$(ls $T | grep -c '^2026')
 rm -rf $T
 `;
 
@@ -19,7 +18,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('backup-doorsturen-20261204');
   const r = spawnSync('bash', ['-c', SCRIPT], { encoding: 'utf8' });
   check('normaal met doel: 7 mappen blijven (01 doorgestuurd en overtollig is weg, 02 niet doorgestuurd blijft)', r.stdout.includes('A:7'));
-  check('nood: 2 nieuwste + 2 nieuwste geslaagde blijven', r.stdout.includes('B:20261202-0,20261203-0,20261207-0,20261208-0,'));
+  check('geen automatische noodsnoei bij te weinig ruimte: stopt met ONVOLDOENDE_RUIMTE', !readFileSync('deploy/backup-maken.sh', 'utf8').includes('Noodsnoei') && readFileSync('deploy/backup-maken.sh', 'utf8').includes('ONVOLDOENDE_RUIMTE'));
   const d = readFileSync('deploy/backup-doorsturen.sh', 'utf8');
   check('doorsturen: markeert pas na gelijke grootte', /\[ "\$extern" = "\$lokaal" \]/.test(d) && d.includes('DOORGESTUURD'));
   check('doorsturen: strikte controle van hostsleutel en geen wachtwoordvraag', d.includes('StrictHostKeyChecking=yes') && d.includes('BatchMode=yes'));
