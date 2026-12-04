@@ -42,12 +42,12 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
   const toegestaan = useMemo(() => (recht?.domeinen?.length ? PRIVE_HOSTS.filter((h) => recht.domeinen.includes(h)) : [...PRIVE_HOSTS]), [recht?.domeinen]);
   const [domeinen, setDomeinen] = useState<string[] | null>(null);
   const gekozenDomeinen = (domeinen ?? toegestaan).filter((h) => toegestaan.includes(h));
+  const o = live.ontgrendeling; // vóór gebruik gedeclareerd: voorheen ReferenceError (TDZ) bij het tonen van het scherm
   const [lokaal, setLokaal] = useState(!!o?.lokaal);
   const [bezig, setBezig] = useState<'' | 'open' | 'intrekken'>('');
   const [melding, setMelding] = useState<{ ok: boolean; tekst: string; weigering?: Weigering } | null>(null);
 
   const staat = staatVan(live.staat);
-  const o = live.ontgrendeling;
   const open = staat === 'ontgrendeld' || staat === 'agent';
   const nuServer = nu + live.scheef;
   useEffect(() => { const i = window.setInterval(() => setNu(Date.now()), open ? 1000 : 30_000); return () => window.clearInterval(i); }, [open]);

@@ -312,3 +312,10 @@ codes `ORCH_CODES` in `shared/orch-model.ts`, hulpteksten `orch.inlevering` / `o
 - **Наслідки:** `regelsVersie` 1.9.2 → 1.9.3; один спільний потік замість окремого на кожен випуск. Відкрите: збирання прямо в Actions (щоб не тримати архіви в гілці) — окреме завдання.
 - **Nederlands:** Uploaden van release-assets vanaf de VM van de agent geeft `HTTP 401` op `uploads.github.com` (de stand-in token wordt alleen voor `api.github.com`/`github.com` vervangen). Niet omzeilen. Publicatie uitsluitend via GitHub Actions: tak `release/<ID>-<versie>` met `dist-uitgave/UITGAVE.json`; de werkstroom `uitgave-publiceren.yml` controleert de SHA-256, publiceert en vergelijkt de digest. Besluit van de eigenaar.
 - **Хто.** Рішення власника від 04.12.2026; виконання — агент `antigravity`.
+
+## B-032 · 2026-12-04 · 1.9.4 · рішення агента (технічне)
+- **Зачеплено:** `AGENTS.md` (стислий блок), `orchestratie/BESLUITEN.md` · `РІШЕННЯ.uk.md` · `BESLUITEN.nl.md`, `orchestratie/beleid.json` (`regelsVersie` `1.9.3` → `1.9.4`), `orchestratie/regels.lock.json`, `orchestratie/CONTEXT-COMPACT.md`, `.github/workflows/uitgave-testen.yml`.
+- **Причина:** після B-031 стислий блок займав 19969 із 20000 байтів, і випробування `orch-cli-20261031` (дописує рядок у блок) падало з `CONTEXT_TE_GROOT`. Звільнено близько 230 байтів без втрати змісту (скорочено два пункти).
+- **Рішення:** збирання пакета лишається на ВМ агента, бо живий `/api/version` з GitHub Actions дає `HTTP 403`, а звірення з живою версією обов'язкове. Потік `uitgave-testen.yml` проганяє випробування з базою PostgreSQL 16 і віддає `TESTRESULTATEN.json` артефактом для `orch pakket --testresultaten`. Правило B-031 (публікація лише через Actions) чинне.
+- **Nederlands:** Compact-blok ingekort (19969 → 19740 bytes) zodat `orch-cli` weer slaagt. Bouwen blijft op de VM omdat de live `/api/version` vanuit GitHub Actions HTTP 403 geeft; de werkstroom `uitgave-testen.yml` draait de tests met PostgreSQL en levert `TESTRESULTATEN.json` als artefact.
+- **Хто.** Агент `antigravity`; зміна технічна, змісту правил не змінює.
