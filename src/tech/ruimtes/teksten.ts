@@ -1,3 +1,4 @@
+import { minLabel } from '../../../shared/ruimte-toegang';
 // Teksten (UA + NL) en pure hulpfuncties voor de twee ruimtes. Geen React, geen DOM: eenheidstests in tests/eenheid/tech-ruimtes-ui.test.ts.
 // Woordkeuze (audit 27.10.2026): nooit «до виходу» zonder ЗВІДКИ; nooit «профіль» voor de technische ruimte; «Подовжити» alleen als er
 // echt bijgeteld wordt; de vervanging heet «Змінити термін».
@@ -28,7 +29,7 @@ export function termijnUitleg(modus: TermijnModus, taal: Taal, eindTijd?: number
     ? 'Перемикання у звичайний простір його не зупиняє, а «Пауза» лише ставить на паузу. Завершується, коли ви вийдете з облікового запису на сайті або натиснете «Завершити».'
     : 'Overschakelen naar de gewone ruimte stopt hem niet, «Pauze» pauzeert hem alleen. Hij stopt wanneer u zich afmeldt op de site of op «Beëindigen» klikt.';
 }
-export const duurKort = (min: number, taal: Taal) => (min >= 60 ? `${+(min / 60).toFixed(1)} ${taal === 'uk' ? 'год' : 'u'}` : `${min} ${taal === 'uk' ? 'хв' : 'min'}`);
+export const duurKort = (min: number, taal: Taal) => minLabel(min)[taal];
 /** Resterende tijd «ще 1 год 5 хв» / «nog 1 u 5 min»; null als er geen eindtijd is. */
 export function restTekst(eind: number | null | undefined, nu: number, taal: Taal): string | null {
   if (!eind) return null;

@@ -72,7 +72,7 @@ const audit = (ownerId: string, actorId: string, action: string, details: Record
     .catch((err) => { console.error(`[tech-profiel] AUDIT MISLUKT (${action}):`, (err as Error).message); });
 
 /** Hardste grens van een activering OP TIJD in de database (tech_activaties_duur): 8 uur. */
-export const ACTIVERING_MAX_MINUTEN = 480;
+export const ACTIVERING_MAX_MINUTEN = 525600;
 /** «Tot uitloggen» / «tot verlaten» hebben geen tijdsgrens; eind_op is NOT NULL, dus een technische achtervang (migratie 0048). */
 export const ACTIVERING_OPEN_DAGEN = 366;
 
@@ -83,13 +83,13 @@ export async function profielVan(u: Gebruiker): Promise<Profiel | null> {
     // De eigenaar kan zijn profiel niet verliezen (ook niet als het ooit werd ingetrokken): herstellen.
     if (isEigenaar(u) && (r.ingetrokken_op || !(r.rollen as string[]).includes('eigenaar'))) {
       const n = (await sys().query(`UPDATE app.tech_profielen SET rollen = ARRAY['eigenaar'], ingetrokken_op = NULL, ingetrokken_door = NULL, ingetrokken_reden = NULL,
-        max_minuten = GREATEST(max_minuten, 480), gewijzigd_op = now() WHERE user_id = $1 RETURNING *`, [u.id])).rows[0];
+        max_minuten = GREATEST(max_minuten, 525600), gewijzigd_op = now() WHERE user_id = $1 RETURNING *`, [u.id])).rows[0];
       return profielUit(n);
     }
     return profielUit(r);
   }
   if (!isEigenaar(u)) return null;
-  const n = (await sys().query(`INSERT INTO app.tech_profielen (user_id, profiel_id, rollen, max_minuten, toegekend_door) VALUES ($1, $2, ARRAY['eigenaar'], 480, 'systeem')
+  const n = (await sys().query(`INSERT INTO app.tech_profielen (user_id, profiel_id, rollen, max_minuten, toegekend_door) VALUES ($1, $2, ARRAY['eigenaar'], 525600, 'systeem')
     ON CONFLICT (user_id) DO NOTHING RETURNING *`, [u.id, nieuwProfielId()])).rows[0];
   if (n) await audit(u.id, u.id, 'owner.tech.toegekend', { profielId: n.profiel_id, rollen: ['eigenaar'], door: 'systeem' });
   return n ? profielUit(n) : profielVan(u);
@@ -433,7 +433,7 @@ export async function toekennen(actor: Gebruiker, tabContext: string, input: { e
   const eigen = new Set(a.rollen.includes('eigenaar') ? ['ondersteuning', 'tester', 'ontwikkelaar', 'beheerder', 'auditor'] : a.rollen);
   if (!rollen.every((r) => eigen.has(r))) fout('ROLLEN_BOVEN_EIGEN', 403);
   const max = Math.round(Number(input.maxMinuten));
-  if (!Number.isFinite(max) || max < 15 || max > 480) fout('DUUR_ONGELDIG');
+  if (!Number.isFinite(max) || max < 15 || max > 525600) fout('DUUR_ONGELDIG');
   const doel = await doelGebruiker(input.email);
   if (doel.id === actor.id) fout('NIET_AAN_JEZELF', 403);
   if (isEigenaar(doel)) fout('EIGENAAR_ONAANTASTBAAR', 403);

@@ -64,7 +64,18 @@
       "omschrijving": "Компактний перелік збережених архівів (згорнутий, до трьох, застарілі не показано)."
     }
   ],
-  "risicoUitleg": [],
+  "risicoUitleg": [
+    {
+      "pad": ".github/workflows/uitgave-publiceren.yml",
+      "uk": "Потік публікує випуск у GitHub Releases з гілки release/*, бо з ВМ завантаження ресурсів дає помилку 401; звіряє SHA-256 і digest, не має доступу до таємниць сервера.",
+      "nl": "De workflow publiceert de uitgave in GitHub Releases vanaf release/*-takken, omdat uploaden vanaf de VM met 401 faalt; controleert SHA-256 en digest en heeft geen toegang tot servergeheimen."
+    },
+    {
+      "pad": ".github/workflows/uitgave-testen.yml",
+      "uk": "Потік лише запускає тести з тимчасовою базою PostgreSQL і зберігає результати як артефакт; не публікує, не розгортає й не читає таємниць.",
+      "nl": "De workflow draait alleen tests met een tijdelijke PostgreSQL-database en bewaart de resultaten als artefact; hij publiceert, installeert en leest geen geheimen."
+    }
+  ],
   "controles": [
     {
       "opdracht": "GitHub Actions uitgave-testen.yml (PostgreSQL 16, 83 наборів)",
