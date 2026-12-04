@@ -271,3 +271,12 @@ Herbouwen van release `AUDIT-001` (`20261105-093500`) bovenop de op de server ge
 - **Наслідки:** `DUUR_KEUZES` містить 11 строків; нових правил процесу немає, `regelsVersie` 1.4.14 → 1.4.15 лише через запис у журналі.
 - **Хто.** Рішення власника від 04.12.2026; виконання — агент `antigravity`.
 - **Nederlands:** Besluit van de eigenaar: geen verhoging van de limiet, maar een uitgebreide keuzelijst van toegangsduren (15 minuten tot 1 jaar).
+
+## B-021 · 2026-12-04 · 1.4.16 · перевірка встановленої версії
+- **Зачеплено:** `orchestratie/BESLUITEN.md`, `orchestratie/beleid.json`, `orchestratie/regels.lock.json`, `orchestratie/CONTEXT-COMPACT.md`
+- **Причина:** `AGENTS.md` (§2.2) вимагає перед збиранням звірити `/api/version` і записати результат; під час збирання пакета `EXT095-001` це не було зроблено вчасно.
+- **Перевірка:** 04.12.2026 о 10:36 UTC `hub.tarasevych.com/api/version` і `mcp.tarasevych.com/api/version` повертають версію `20261204-070920`, фіксацію `64227e7d1f773cfbd234439d304277e95a3c8b00` (гілка `feature/ext-094-visuals-20261203-144440`). Це збігається з основою пакета `20261204-101500` (`UITROL-BASIS`).
+- **Рішення власника:** результат кожної перевірки встановленої версії записується в журнал рішень з підвищенням `regelsVersie`. Агент зобов'язаний виконувати перевірку перед збиранням пакета.
+- **Наслідки:** `regelsVersie` 1.4.15 → 1.4.16.
+- **Nederlands:** Vóór het bouwen van een pakket wordt `/api/version` gecontroleerd en het resultaat vastgelegd; geïnstalleerd is `20261204-070920` @ `64227e7d1f77`, gelijk aan de basis van pakket `20261204-101500`.
+- **Хто.** Вимога власника від 04.12.2026; виконання — агент `antigravity`.
