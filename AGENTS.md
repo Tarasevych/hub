@@ -93,9 +93,12 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
   або passkey на сайті (`eigenaar.soort = passkey`, запис у root-журналі); до того — «пропозиція».
 - **TRACE-001 (з 20261103-211555):** обов'язковий `ONTWIKKELARCHIEF.json` і підтверджена точна GitHub Release-asset SHA-256. Журнал зафіксовано, сервер і root відхиляють відсутнє, неправильне чи недоступне. Детальні умови нижче, B-007, deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md §7.
 - **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001):** після перевірки архіву агент сам оприлюднює випуск у `Tarasevych/hub` (`gh release create` із `.tar.gz`, `.sha256` і `-overdracht.zip`), звіряє digest і лише тоді звітує з посиланням. Публікація не є розгортанням. Повні умови нижче.
+- **B-031:** з ВМ 401; лише `uitgave-publiceren.yml`.
 - **Жива основа:** перед складанням і публікацією прочитай `/api/version` і звіри з `UITROL-BASIS`. Розбіжність — перенести й скласти знову. `geinstalleerd.json` пише встановлювач/власник. Перелік передконтролю — нижче.
 <!-- compact:einde -->
 ### Повні умови випуску, журналу й перевірок (§5)
+
+- **Публікація лише через GitHub Actions (B-031, REGELS-UPLOAD-001):** з віртуальної машини агента завантаження ресурсів випуску НЕ працює (`uploads.github.com` → `HTTP 401 Bad credentials`: підстановний токен підміняється лише для `api.github.com`/`github.com`; це обмеження середовища, не помилка). Обходити його заборонено. Тому агент збирає пакет через `orch pakket`, кладе готові файли в `dist-uitgave/` разом із `UITGAVE.json` на гілку `release/<ID>-<версія>` і відправляє її: потік `.github/workflows/uitgave-publiceren.yml` сам звіряє SHA-256, оприлюднює випуск (`.tar.gz`, `.sha256`, `-overdracht.zip`) і звіряє digest. Не пробувати завантажувати з ВМ повторно; після встановлення гілку `release/*` можна видалити.
 
 - Зміна правил власником без SSH: сайт `mcp.tarasevych.com/agents` → «Координація» → редагування файлів правил → перевірка пропозиції (`regelsVersie`
   вища, запис у `BESLUITEN.md`, `beleid.json` дійсний) → ключ доступу (рішення `orch-regels`; root лише фіксує підтвердження у своєму журналі) →
