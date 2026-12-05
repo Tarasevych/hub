@@ -2,12 +2,12 @@
 // Групи згортаються; група з помилкою відкрита сама. Біля кожної вимоги «?» пояснює, навіщо вона й що буде, якщо вона не виконана.
 // UITROL-001 · Vereistenkaart: groepen (inklapbaar), per vereiste uitleg «?», bij een fout de precieze oorzaak (migratie, regel,
 // beperking, werkelijke waarde, PostgreSQL-fout, wat te doen) en een live logboek met tijd (ms) en delta.
+import KopieerKnop from './KopieerKnop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, ClipboardCopy, Database, Fingerprint, FolderOpen, HelpCircle, ListChecks, Loader2, MinusCircle, Package, Server, ShieldCheck, Terminal as TerminalIcoon, Timer, Wrench, XCircle, type LucideIcon } from 'lucide-react';
 import { GROEPEN, telVereisten, type Vereiste, type VereisteGroep, type VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { mb, tr, type Lang } from './types';
-import { kopieerNaarKlembord } from './kopieer';
 import ProbleemRapport from './ProbleemRapport';
 import type { RapportInvoer } from './probleem-rapport';
 import './vereisten.css';
@@ -58,7 +58,6 @@ export default function Vereisten({ lang, antwoord, bezig, fout, bytes, rapport,
   useEffect(() => { const el = logRef.current; if (el && volg) el.scrollTop = el.scrollHeight; }, [antwoord?.log.length, volg]);
 
   const totaalMs = (antwoord?.ms || 0) + (antwoord?.proef.uitslag?.stappen.reduce((s, x) => s + x.ms, 0) || 0);
-  const kopieerLog = () => { void kopieerNaarKlembord((antwoord?.log || []).map((l) => `${klok(l.t)} ${l.niveau} ${l.tekst}`).join('\n')); };
 
   return <section className='ut-vr' data-ut-vereisten data-stand={geblokkeerd ? 'fout' : lopend ? 'bezig' : antwoord ? 'ok' : fout ? 'onbekend' : 'wacht'}>
     {geblokkeerd && <div className='ut-vr-banner' role='alert'>
@@ -107,7 +106,7 @@ export default function Vereisten({ lang, antwoord, bezig, fout, bytes, rapport,
       <summary><TerminalIcoon aria-hidden='true' /><span>{tr(lang, 'Журнал перевірки', 'Logboek van de controle')}</span>{lopend && <i className='ut-vr-live'>{tr(lang, 'наживо', 'live')}</i>}<ChevronDown aria-hidden='true' className='ut-vr-pijl' /></summary>
       <div className='ut-vr-logbalk'>
         <label><input type='checkbox' data-hulp-vrij='filter' checked={volg} onChange={(e) => setVolg(e.target.checked)} />{tr(lang, 'стежити за новими рядками', 'nieuwe regels volgen')}</label>
-        <button type='button' onClick={kopieerLog}><ClipboardCopy aria-hidden='true' />{tr(lang, 'Копіювати', 'Kopiëren')}</button>
+        <KopieerKnop lang={lang} tekst={() => (antwoord?.log || []).map((l) => `${klok(l.t)} ${l.niveau} ${l.tekst}`).join('\n')} />
       </div>
       <div className='ut-vr-regels ut-mono' ref={logRef} tabIndex={0} aria-label={tr(lang, 'Журнал перевірки', 'Logboek van de controle')}>
         {antwoord.log.map((l, i) => {

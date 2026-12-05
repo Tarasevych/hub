@@ -5,7 +5,8 @@
 // migraties…); eigen scriptmeldingen standaard in de paginataal (uk) met «оригінал» als schakelaar; lettertype met emoji-terugval.
 // Термінал: розтягується, згортається, на весь екран, повертається у попередній стан; кольорові мітки; мовою сторінки.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
-import { Check, ChevronsDownUp, ChevronsUpDown, ClipboardCopy, Download, Maximize2, Minimize2, Minus, Moon, Palette, Plus, Sun, Undo2 } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, Download, Maximize2, Minimize2, Moon, Palette, Sun } from 'lucide-react';
+import KopieerKnop from './KopieerKnop';
 import { duurTekst, type VoortgangStand } from './terminal-voortgang';
 import { kleurRegel, zonderAnsi } from './terminal-kleur';
 import { vertaalRegel } from '../../shared/terminal-taal';
@@ -15,7 +16,11 @@ import { bestandOpslaan, regelsNaarTekst, tr, type Lang, type Regel } from './ty
 
 const MAX_ZICHTBAAR = 1200;
 const MIN_HOOGTE = 120;
-const STAP_HOOGTE = 120;
+// Eigenaar 05.12.2026: standaard een compact venster (6 regels, niet scrollbaar); uitklappen = 20 regels maar nooit hoger dan het scherm,
+// zodat de greep onderaan zichtbaar blijft; de gekozen hoogte blijft bewaard tot een nieuwe fase (regels gewist) begint.
+const REGEL_PX = 19;
+const COMPACT_HOOGTE = REGEL_PX * 6 + 16;
+const standaardUit = () => Math.max(MIN_HOOGTE, Math.min(REGEL_PX * 20 + 16, (typeof window !== 'undefined' ? window.innerHeight : 900) - 220));
 const maxHoogte = () => (typeof window !== 'undefined' ? Math.max(MIN_HOOGTE, Math.round(window.innerHeight * 0.8)) : 2000);
 const klem = (h: number) => Math.max(MIN_HOOGTE, Math.min(maxHoogte(), Math.round(h)));
 
@@ -33,7 +38,6 @@ const siteDonker = () => (typeof document !== 'undefined' ? document.documentEle
 export default function Terminal({ lang, regels, live, bestandsnaam, leeg, hoogte, labels = true, voortgang }: Props) {
   const [alleen, setAlleen] = useState(false);
   const [alles, setAlles] = useState(false);
-  const [gekopieerd, setGekopieerd] = useState(false);
   // UI-010 fase 2 → UITROL-001: eigen scriptmeldingen in de paginataal (alleen weergave; kopiëren/downloaden blijven het origineel).
   // Vroeger alleen achter de vlag uitrol-weergave-v2; nu standaard — de eigenaar wil de terminal in de taal van de site.
   const [origineel, setOrigineel] = useState(false);
@@ -53,18 +57,21 @@ export default function Terminal({ lang, regels, live, bestandsnaam, leeg, hoogt
   const onderaan = useRef(true);
 
   // ---- venster: hoogte, ingeklapt, schermvullend, vorige stand
-  const basis = hoogte || 320;
-  const [h, setH] = useState(basis);
-  const [ingeklapt, setIngeklapt] = useState(false);
+  const basis = hoogte || COMPACT_HOOGTE;
+  const [uitH, setUitH] = useState<number | null>(null); // bewaarde uitgeklapte hoogte (null = standaard)
+  const [uitgevouwen, setUitgevouwen] = useState(false);
+  const ingeklapt = false;
+  const h = uitgevouwen ? klem(uitH ?? standaardUit()) : basis;
+  const setH = (n: number) => setUitH(klem(n));
+  const vorigeLengte = useRef(regels.length);
+  useEffect(() => { if (regels.length < vorigeLengte.current) { setUitH(null); setUitgevouwen(false); } vorigeLengte.current = regels.length; }, [regels.length]);
   const [volledig, setVolledig] = useState(false);
-  const vorige = useRef<number | null>(null); // hoogte vóór de laatste wijziging → «Повернути»
-  const zetHoogte = useCallback((nieuw: number) => { setH((oud) => { const k = klem(nieuw); if (k !== oud) vorige.current = oud; return k; }); }, []);
-  const terug = () => { const v = vorige.current; if (v === null) return; vorige.current = h; setH(klem(v)); setIngeklapt(false); };
+  const zetHoogte = useCallback((nieuw: number) => { setUitH(klem(nieuw)); }, []);
   // Slepen aan de greep (muis, pen, vinger): pointer capture, zodat ook buiten de greep doorgetrokken kan worden.
   const sleep = useRef<{ y: number; h: number } | null>(null);
-  const greepDown = (e: RPointerEvent<HTMLDivElement>) => { if (volledig || ingeklapt) return; sleep.current = { y: e.clientY, h }; e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); };
+  const greepDown = (e: RPointerEvent<HTMLDivElement>) => { if (volledig || !uitgevouwen) return; sleep.current = { y: e.clientY, h }; e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); };
   const greepMove = (e: RPointerEvent<HTMLDivElement>) => { const s = sleep.current; if (!s) return; setH(klem(s.h + (e.clientY - s.y))); };
-  const greepUp = (e: RPointerEvent<HTMLDivElement>) => { const s = sleep.current; if (!s) return; sleep.current = null; try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* al los */ } if (klem(s.h) !== h) vorige.current = s.h; };
+  const greepUp = (e: RPointerEvent<HTMLDivElement>) => { const s = sleep.current; if (!s) return; sleep.current = null; try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* al los */ } };
   const greepToets = (e: RKeyboardEvent<HTMLDivElement>) => { if (e.key === 'ArrowUp') { zetHoogte(h - 40); e.preventDefault(); } else if (e.key === 'ArrowDown') { zetHoogte(h + 40); e.preventDefault(); } };
   // Schermvullend: Esc sluit; de pagina eronder scrolt niet mee.
   useEffect(() => {
@@ -81,9 +88,8 @@ export default function Terminal({ lang, regels, live, bestandsnaam, leeg, hoogt
   // Labels over ALLE regels (het lopende onderdeel loopt door), daarna per getoonde regel opgezocht.
   const tagsPerNr = useMemo(() => { if (!labels) return new Map<number, Tag[]>(); const alleTags = regelTags(regels.map((r) => r.tekst)); return new Map(regels.map((r, i) => [r.nr, alleTags[i]])); }, [regels, labels]);
 
-  useEffect(() => { const el = bak.current; if (el && onderaan.current) el.scrollTop = el.scrollHeight; }, [getoond.length, live, h, volledig, ingeklapt]);
+  useEffect(() => { const el = bak.current; if (el && (onderaan.current || !uitgevouwen)) el.scrollTop = el.scrollHeight; }, [getoond.length, live, h, volledig, uitgevouwen]);
   const opScroll = () => { const el = bak.current; if (el) onderaan.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; };
-  const kopieer = async () => { try { await navigator.clipboard.writeText(zonderAnsi(regelsNaarTekst(regels))); setGekopieerd(true); window.setTimeout(() => setGekopieerd(false), 1800); } catch { /* klembord niet beschikbaar */ } };
   const tagTekst = (t: Tag) => (lang === 'uk' ? t.uk : t.nl);
 
   return <div className='ut-terminal' data-live={live ? 'true' : 'false'} data-thema={thema} data-licht={licht || undefined} data-volledig={volledig || undefined} data-ingeklapt={ingeklapt || undefined} role={volledig ? 'dialog' : undefined} aria-modal={volledig || undefined} aria-label={volledig ? tr(lang, 'Термінал на весь екран', 'Terminal schermvullend') : undefined}>
@@ -93,14 +99,11 @@ export default function Terminal({ lang, regels, live, bestandsnaam, leeg, hoogt
         {lang === 'uk' && <label className='ut-terminal-schakel' title='Показати рядки точно так, як їх записав сервер (без перекладу)'><input data-hulp-vrij='filter' type='checkbox' checked={origineel} onChange={(e) => setOrigineel(e.target.checked)} data-ut-origineel />оригінал</label>}
         <label className='ut-terminal-schakel'><input data-hulp-vrij='filter' type='checkbox' checked={alleen} onChange={(e) => setAlleen(e.target.checked)} />{tr(lang, 'лише попередження й помилки', 'alleen waarschuwingen en fouten')}</label>
         <button type='button' className='ut-terminal-thema' data-ut-thema={thema} onClick={() => setThema(volgendThema[thema])} title={tr(lang, `Тема термінала: ${themaTekst(thema)}. Натисніть, щоб перемкнути (далі: ${themaTekst(volgendThema[thema])}). «Як сайт» бере кольори активної теми сайту.`, `Terminalthema: ${themaTekst(thema)}. Klik om te wisselen (volgende: ${themaTekst(volgendThema[thema])}). «Als de site» neemt de kleuren van het actieve sitethema.`)} aria-label={tr(lang, `Тема термінала: ${themaTekst(thema)}`, `Terminalthema: ${themaTekst(thema)}`)}>{thema === 'site' ? <Palette aria-hidden='true' /> : thema === 'donker' ? <Moon aria-hidden='true' /> : <Sun aria-hidden='true' />}<span>{themaTekst(thema)}</span></button>
-        <button type='button' onClick={() => void kopieer()} disabled={!regels.length} aria-label={tr(lang, 'Копіювати журнал', 'Logboek kopiëren')}>{gekopieerd ? <Check aria-hidden='true' /> : <ClipboardCopy aria-hidden='true' />}<span>{gekopieerd ? tr(lang, 'Скопійовано', 'Gekopieerd') : tr(lang, 'Копіювати', 'Kopiëren')}</span></button>
-        <button type='button' onClick={() => bestandOpslaan(bestandsnaam, zonderAnsi(regelsNaarTekst(regels)))} disabled={!regels.length} aria-label={tr(lang, 'Завантажити журнал', 'Logboek downloaden')}><Download aria-hidden='true' /><span>{tr(lang, 'Завантажити', 'Downloaden')}</span></button>
+        <KopieerKnop lang={lang} tekst={() => zonderAnsi(regelsNaarTekst(regels))} disabled={!regels.length} titel={['Копіювати журнал', 'Logboek kopiëren']} />
+        <button type='button' onClick={() => bestandOpslaan(bestandsnaam, zonderAnsi(regelsNaarTekst(regels)))} disabled={!regels.length} className='ut-terminal-icoon' title={tr(lang, 'Завантажити журнал', 'Logboek downloaden')} aria-label={tr(lang, 'Завантажити журнал', 'Logboek downloaden')}><Download aria-hidden='true' /></button>
         <span className='ut-terminal-venster' role='group' aria-label={tr(lang, 'Розмір вікна термінала', 'Grootte van het terminalvenster')}>
-          <button type='button' className='ut-terminal-icoon' disabled={volledig || ingeklapt || h <= MIN_HOOGTE} onClick={() => zetHoogte(h - STAP_HOOGTE)} title={tr(lang, 'Зменшити вікно', 'Venster kleiner')} aria-label={tr(lang, 'Зменшити вікно термінала', 'Terminalvenster kleiner')}><Minus aria-hidden='true' /></button>
-          <button type='button' className='ut-terminal-icoon' disabled={volledig || ingeklapt || h >= maxHoogte()} onClick={() => zetHoogte(h + STAP_HOOGTE)} title={tr(lang, 'Збільшити вікно', 'Venster groter')} aria-label={tr(lang, 'Збільшити вікно термінала', 'Terminalvenster groter')}><Plus aria-hidden='true' /></button>
-          <button type='button' className='ut-terminal-icoon' disabled={volledig} aria-pressed={ingeklapt} onClick={() => setIngeklapt((v) => !v)} title={ingeklapt ? tr(lang, 'Розгорнути термінал', 'Terminal uitklappen') : tr(lang, 'Згорнути термінал (лишиться лише смужка)', 'Terminal inklappen (alleen de balk blijft)')} aria-label={ingeklapt ? tr(lang, 'Розгорнути термінал', 'Terminal uitklappen') : tr(lang, 'Згорнути термінал', 'Terminal inklappen')} data-ut-inklappen>{ingeklapt ? <ChevronsUpDown aria-hidden='true' /> : <ChevronsDownUp aria-hidden='true' />}</button>
-          <button type='button' className='ut-terminal-icoon' aria-pressed={volledig} onClick={() => { setVolledig((v) => !v); setIngeklapt(false); }} title={volledig ? tr(lang, 'Повернути у сторінку (Esc)', 'Terug in de pagina (Esc)') : tr(lang, 'На весь екран — стежити за встановленням великим планом; Esc повертає', 'Schermvullend — de installatie groot volgen; Esc keert terug')} aria-label={volledig ? tr(lang, 'Вийти з повноекранного режиму', 'Schermvullend sluiten') : tr(lang, 'Термінал на весь екран', 'Terminal schermvullend')} data-ut-volledig>{volledig ? <Minimize2 aria-hidden='true' /> : <Maximize2 aria-hidden='true' />}</button>
-          {vorige.current !== null && !volledig && <button type='button' className='ut-terminal-icoon' onClick={terug} title={tr(lang, `Повернути попередню висоту (${vorige.current} px)`, `Vorige hoogte terug (${vorige.current} px)`)} aria-label={tr(lang, 'Повернути попередню висоту', 'Vorige hoogte terug')} data-ut-terug><Undo2 aria-hidden='true' /></button>}
+          <button type='button' className='ut-terminal-icoon' disabled={volledig} aria-pressed={uitgevouwen} onClick={() => setUitgevouwen((v) => !v)} title={uitgevouwen ? tr(lang, 'Згорнути (лишаться останні рядки)', 'Inklappen (laatste regels blijven)') : tr(lang, 'Розгорнути термінал', 'Terminal uitklappen')} aria-label={uitgevouwen ? tr(lang, 'Згорнути термінал', 'Terminal inklappen') : tr(lang, 'Розгорнути термінал', 'Terminal uitklappen')} data-ut-inklappen>{uitgevouwen ? <ChevronsDownUp aria-hidden='true' /> : <ChevronsUpDown aria-hidden='true' />}</button>
+          <button type='button' className='ut-terminal-icoon' aria-pressed={volledig} onClick={() => { setVolledig((v) => !v); }} title={volledig ? tr(lang, 'Повернути у сторінку (Esc)', 'Terug in de pagina (Esc)') : tr(lang, 'На весь екран — стежити за встановленням великим планом; Esc повертає', 'Schermvullend — de installatie groot volgen; Esc keert terug')} aria-label={volledig ? tr(lang, 'Вийти з повноекранного режиму', 'Schermvullend sluiten') : tr(lang, 'Термінал на весь екран', 'Terminal schermvullend')} data-ut-volledig>{volledig ? <Minimize2 aria-hidden='true' /> : <Maximize2 aria-hidden='true' />}</button>
         </span>
       </span>
     </div>
@@ -112,7 +115,7 @@ export default function Terminal({ lang, regels, live, bestandsnaam, leeg, hoogt
         <span className='ut-terminal-voortgang-nu'><b>{p.pct}%</b> {p.klaar ? tr(lang, 'завершено', 'afgerond') : tr(lang, 'зараз', 'nu')}: <em>{naam}</em>{stap !== null && !p.klaar ? <> · {tr(lang, 'крок триває', 'onderdeel loopt')} {stap}{stapV !== null ? <small> ({tr(lang, 'зазвичай', 'gewoonlijk')} ≈ {stapV})</small> : null}</> : null}</span>
         <span className='ut-terminal-voortgang-totaal'>{tot !== null ? <>{tr(lang, 'усього', 'totaal')} {tot}</> : null}{totV !== null ? <small> ({tr(lang, 'пакет зазвичай', 'pakket gewoonlijk')} ≈ {totV})</small> : null}{rest !== null && !p.klaar ? <> · {tr(lang, 'лишилося', 'resterend')} ≈ {rest}</> : null}{totV === null && !p.klaar ? <small> · {tr(lang, 'очікувану тривалість буде видно після першого вдалого встановлення', 'de gebruikelijke duur verschijnt na de eerste geslaagde installatie')}</small> : null}</span>
       </div>; })()}
-    {!ingeklapt && <div className='ut-terminal-bak' ref={bak} onScroll={opScroll} style={volledig ? undefined : { height: h, maxHeight: 'none' }} role='log' aria-live={live ? 'polite' : 'off'} tabIndex={0} data-labels={labels || undefined} data-gezet={h !== basis || undefined}>
+    {!ingeklapt && <div className='ut-terminal-bak' ref={bak} onScroll={opScroll} style={volledig ? undefined : { height: h, maxHeight: 'none', ...(uitgevouwen ? {} : { overflow: 'hidden' }) }} data-compact={!uitgevouwen || undefined} role='log' aria-live={live ? 'polite' : 'off'} tabIndex={0} data-labels={labels || undefined} data-gezet={uitgevouwen || undefined}>
       {verborgen > 0 && <button type='button' className='ut-terminal-meer' onClick={() => setAlles(true)}>{tr(lang, `Показати ще ${verborgen} ранніх рядків`, `Toon nog ${verborgen} eerdere regels`)}</button>}
       {getoond.map((r) => { const v = toon(r.tekst); const tags = tagsPerNr.get(r.nr) || [];
         return <div key={r.nr} className='ut-regel' data-niveau={r.niveau} data-tag={tags[0]?.id}>
@@ -124,6 +127,6 @@ export default function Terminal({ lang, regels, live, bestandsnaam, leeg, hoogt
       {!getoond.length && <p className='ut-terminal-leeg'>{leeg || tr(lang, 'Журнал порожній — рядки з’являться, щойно сервер почне обробку.', 'Het logboek is leeg — regels verschijnen zodra de server begint.')}</p>}
       {live && <div className='ut-regel ut-cursor' aria-hidden='true'><span className='ut-regel-nr' /><span className='ut-regel-tijd' />{labels && <span className='ut-regel-tags' />}<span className='ut-regel-tekst'>▍</span></div>}
     </div>}
-    {!ingeklapt && !volledig && <div className='ut-terminal-greep' role='separator' aria-orientation='horizontal' aria-label={tr(lang, 'Потягніть, щоб змінити висоту термінала (стрілки ↑↓ — з клавіатури)', 'Sleep om de hoogte van de terminal te wijzigen (pijltjes ↑↓ met het toetsenbord)')} aria-valuenow={h} aria-valuemin={MIN_HOOGTE} aria-valuemax={maxHoogte()} tabIndex={0} onPointerDown={greepDown} onPointerMove={greepMove} onPointerUp={greepUp} onPointerCancel={greepUp} onKeyDown={greepToets} data-ut-greep><i aria-hidden='true' /></div>}
+    {uitgevouwen && !volledig && <div className='ut-terminal-greep' role='separator' aria-orientation='horizontal' aria-label={tr(lang, 'Потягніть, щоб змінити висоту термінала (стрілки ↑↓ — з клавіатури)', 'Sleep om de hoogte van de terminal te wijzigen (pijltjes ↑↓ met het toetsenbord)')} aria-valuenow={h} aria-valuemin={MIN_HOOGTE} aria-valuemax={maxHoogte()} tabIndex={0} onPointerDown={greepDown} onPointerMove={greepMove} onPointerUp={greepUp} onPointerCancel={greepUp} onKeyDown={greepToets} data-ut-greep><i aria-hidden='true' /></div>}
   </div>;
 }
