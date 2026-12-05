@@ -32,38 +32,34 @@
   ],
   "beschrijving": {
     "uk": {
-      "titel": "EXT095-001 · Жива кнопка перевірки оновлень GitHub, підказки значків, порядок значків",
-      "samenvatting": "Блок «Завантаження з GitHub Releases»: сіра «мертва» кнопка про вже встановлену версію замінена компактною живою кнопкою «Перевірити оновлення». Натискання запускає перевірку GitHub, під час неї видно «Перевіряю…», після неї на кілька секунд «Оновлень немає». Поруч один рядок стану: яка версія встановлена, що вона найновіша і коли було остання перевірка. Значки олівця й списку помінялися місцями: олівець перший. Наведення чи фокус на значку показує підказку у стилі сайту з назвою дії та станом (наприклад «Сховати список версій»).",
+      "titel": "EXT095-001 · Виділення тексту без захоплення кнопок; чіткий вибір «перезібрати / паралельно»",
+      "samenvatting": "Виділення тексту на мобільному: кнопки, значки, лічильник сповіщень і меню розділів більше не беруть участі у виділенні, тож початок виділення зі слова (наприклад «Приватний адміністративний контур») не захоплює попередні елементи керування. Зміст сторінки (абзаци, списки, заголовки, код) лишається виділюваним. Блок вибору при конфлікті основи («Перезібрати на новішій основі» / «Залишити паралельно») тепер показує два чіткі рядки з перемикачами, поле коментаря під ними й окреме пояснення, а не злитий в один рядок текст.",
       "wijzigingen": [
-        "Компактна жива кнопка «Перевірити оновлення» з трьома станами: готова, перевіряє, оновлень немає",
-        "Один рядок стану: встановлена версія, найновіша, час останньої перевірки",
-        "Олівець і список версій помінялися місцями",
-        "Підказки значків у стилі сайту з назвою дії та поточним станом"
+        "Кнопки й елементи керування виключені з виділення тексту",
+        "Вибір «перезібрати / паралельно»: два рядки з перемикачами, коментар і пояснення окремо"
       ],
       "fixes": [
-        "Кнопка стану більше не займає три рядки й не схожа на опис блоку"
+        "Виділення тексту більше не починається з лічильника сповіщень і меню «Огляд»"
       ],
       "beperkingen": [
-        "Вигляд на справжніх телефонах не перевірено",
-        "Скарга на виділення тексту (виділяється майже вся сторінка) у цьому випуску НЕ виправлена: причину не знайдено"
+        "Вигляд і виділення на справжніх телефонах не перевірено; виправлення спирається на правило стилів, а не на відтворену вади",
+        "Інші причини перестрибування виділення (оновлення сторінки під час виділення) не досліджені"
       ],
       "instructies": "Адміністрування → Оновлення → завантажити пакет, перевірити, схвалити ключем доступу."
     },
     "nl": {
-      "titel": "EXT095-001 · Levende controleknop voor GitHub-updates, pictogramhints, volgorde van pictogrammen",
-      "samenvatting": "Blok «Ophalen uit GitHub Releases»: de grijze «dode» knop over een al geïnstalleerde versie is vervangen door een compacte levende knop «Updates controleren». Een klik start een controle van GitHub; tijdens de controle staat er «Controleren…», daarna enkele seconden «Geen updates». Ernaast één statusregel: welke versie geïnstalleerd is, dat die de nieuwste is en wanneer de laatste controle was. Potlood en lijst wisselden van plaats: het potlood staat eerst. Hover of focus op een pictogram toont een hint in siteopmaak met naam en stand van de actie (bijvoorbeeld «Versielijst verbergen»).",
+      "titel": "EXT095-001 · Tekstselectie zonder knoppen; duidelijke keuze «opnieuw bouwen / parallel»",
+      "samenvatting": "Tekstselectie op mobiel: knoppen, pictogrammen, de meldingsteller en het sectiemenu doen niet meer mee aan de selectie, zodat beginnen bij een woord (bijvoorbeeld «Приватний адміністративний контур») de voorgaande bedieningselementen niet meer meeneemt. De paginainhoud (alinea's, lijsten, koppen, code) blijft selecteerbaar. Het keuzeblok bij een basisconflict («Opnieuw bouwen op nieuwere basis» / «Parallel laten staan») toont nu twee duidelijke rijen met keuzerondjes, het toelichtingsveld eronder en de uitleg apart, in plaats van samengevoegde tekst op één regel.",
       "wijzigingen": [
-        "Compacte levende knop «Updates controleren» met drie standen: klaar, controleert, geen updates",
-        "Eén statusregel: geïnstalleerde versie, nieuwste, tijd van laatste controle",
-        "Potlood en versielijst van plaats gewisseld",
-        "Pictogramhints in siteopmaak met actienaam en huidige stand"
+        "Knoppen en bedieningselementen uitgesloten van tekstselectie",
+        "Keuze «opnieuw bouwen / parallel»: twee rijen met keuzerondjes, toelichting en uitleg apart"
       ],
       "fixes": [
-        "De statusknop beslaat geen drie regels meer en lijkt niet meer op een blokbeschrijving"
+        "Selectie begint niet meer bij de meldingsteller en het menu «Огляд»"
       ],
       "beperkingen": [
-        "Weergave niet op echte telefoons gecontroleerd",
-        "Klacht over tekstselectie (bijna de hele pagina wordt geselecteerd) is in deze uitgave NIET opgelost: oorzaak niet gevonden"
+        "Weergave en selectie niet op echte telefoons gecontroleerd; de oplossing berust op een stijlregel, niet op een gereproduceerde fout",
+        "Andere oorzaken van springende selectie (pagina-updates tijdens selecteren) niet onderzocht"
       ],
       "instructies": "Beheer → Updates → pakket uploaden, controleren, goedkeuren met toegangssleutel."
     }

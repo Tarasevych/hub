@@ -371,3 +371,9 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-gh-handmatig-ikoon,.ut-gh-lijst-schakelaar{position:relative}
 .ut-gh-handmatig-ikoon:hover::after,.ut-gh-handmatig-ikoon:focus-visible::after,.ut-gh-lijst-schakelaar:hover::after,.ut-gh-lijst-schakelaar:focus-visible::after{content:attr(aria-label);position:absolute;left:0;bottom:calc(100% + 6px);z-index:30;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis;padding:4px 9px;border-radius:8px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);font-size:.72rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 .ut-gh-handmatig-ikoon.is-open{border-color:var(--ut-info)}
+/* 05.12.2026: вибір «перезібрати / паралельно» — чіткі рядки з перемикачем, а не злитий текст */
+[data-ut-conflict-keuze]{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--ut-line);border-radius:10px;background:var(--ut-bg2)}
+[data-ut-conflict-keuze] label{display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.35}
+[data-ut-conflict-keuze] input[type='radio']{flex:none;margin:2px 0 0;width:16px;height:16px}
+[data-ut-conflict-keuze] input[type='text']{width:100%;box-sizing:border-box;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text)}
+[data-ut-conflict-keuze]>span{display:block;font-size:.76rem;color:var(--ut-muted)}
