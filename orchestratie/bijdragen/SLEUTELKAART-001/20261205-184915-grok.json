@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "SLEUTELKAART-001/20261205-184915-grok",
+  "taakId": "SLEUTELKAART-001",
+  "tijd": "2026-12-05T18:49:15.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "Grok Bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "auteur"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Етап Е1: карта ключів (21 рядок, лише назви) і сталі посилання /go/<назва> (13 посилань, 302 + no-store) за прапорцями sleutelkaart-v1 і vaste-links-v1, вкладки на сторінці «Секрети й ключі», міграція 0359, тест 33/33, пакет поверх живої версії 20261205-160126."
+  },
+  "waarom": {
+    "uk": "Власник попросив упорядкувати, що чим зашифровано й де лежать ключі, і зробити посилання, які не ламаються після переїзду сторінок (план у запиті №228, рішення від 2026-12-05)."
+  },
+  "tak": "feature/sleutelkaart-vaste-links-20261205-1945",
+  "pr": null,
+  "commits": [
+    "4c80a9a57eb6b6df31b146cf71d5362b4ef67f61",
+    "c8015bbfcd121adb7a3ec78e87bc9530fdb71bf2",
+    "cad3364e46f3cfcb38c31b7d52a7ef898187cad1",
+    "df8b1233648188ff782b18a1654da584b49f8388",
+    "b5077e7fc8efb199a290cc3ed54224735ee2ecc2",
+    "eaee768cf79387e1b5a0674b0d9dc5cab41cf489",
+    "9200d1a5414a6d9b423271cfb1c125397947f465"
+  ]
+}
