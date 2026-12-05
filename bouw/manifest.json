@@ -23,7 +23,8 @@
         "Строки технічного доступу: від 15 хвилин до року (11 варіантів)",
         "Резервні копії: 5 найновіших, щонайменше 2 вдалі, оцінка місця, чітка причина відмови (ONVOLDOENDE_RUIMTE), без автоматичного видалення",
         "Надсилання копій на ПК лише після встановлення, якщо налаштовано",
-        "Підключення ПК: картки способів Windows/macOS/Linux і одноразовий код (прапорець pc-koppelen-v1, вимкнений)"
+        "Підключення ПК: картки способів Windows/macOS/Linux і одноразовий код (прапорець pc-koppelen-v1, вимкнений)",
+        "Вікно «Підтвердіть доступ»: стани кнопки ключа доступу (перевірка, звірка, повтор), згорнутий блок «Виникли проблеми?», скасування в одній кнопці, нова піктограма коду відновлення"
       ],
       "fixes": [
         "Повторне завантаження сторінки та повторне натискання після навігації"
@@ -43,7 +44,8 @@
         "Toegangsduren van 15 minuten tot een jaar (11 keuzes)",
         "Back-ups: 5 nieuwste, minstens 2 geslaagde, ruimteschatting, duidelijke weigeringsreden (ONVOLDOENDE_RUIMTE), geen automatisch verwijderen",
         "Back-ups naar de pc alleen na installatie, indien ingesteld",
-        "Pc koppelen: methodekaarten Windows/macOS/Linux en eenmalige code (vlag pc-koppelen-v1, uit)"
+        "Pc koppelen: methodekaarten Windows/macOS/Linux en eenmalige code (vlag pc-koppelen-v1, uit)",
+        "Venster «Toegang bevestigen»: toestanden van de passkey-knop (controle, verificatie, opnieuw), ingeklapt blok «Problemen?», annuleren in één knop, nieuw pictogram voor herstelcode"
       ],
       "fixes": [
         "Herhaald laden van de pagina en herhaald klikken na navigatie"
