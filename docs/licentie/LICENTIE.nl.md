@@ -4,7 +4,7 @@
 
 ## Stand
 
-Dit is een **concept ter goedkeuring door Pavlo**. Het bestand `LICENSE` in de hoofdmap en het veld `license` in `package.json` zijn **nog niet toegevoegd**; dat gebeurt pas na goedkeuring (stappen 42 en 44 van het plan). Tot dan geldt gewoon het auteursrecht.
+Pavlo heeft deze uitleg en de mededelingsregel **goedgekeurd op 05-12-2026** (antwoord in de chat op bericht t522s2519 van de agent). In de hoofdmap staat `LICENSE` (officiële tekst PolyForm Noncommercial 1.0.0 ongewijzigd, plus de regel `Required Notice: Copyright 2026 Павло Тарасевич (https://tarasevych.com)`). In `package.json` staat `"license": "PolyForm-Noncommercial-1.0.0"`.
 
 ## Keuze
 
@@ -21,7 +21,7 @@ Elk commercieel gebruik: verkopen, betaalde diensten, gebruik binnen een winstge
 ## Wie de code doorgeeft
 
 1. Geeft de licentietekst of het adres mee.
-2. Laat de regel `Required Notice: Copyright 2026 Павло Тарасевич (https://tarasevych.com)` staan (exacte tekst bepaalt de eigenaar).
+2. Laat de regel `Required Notice: Copyright 2026 Павло Тарасевич (https://tarasevych.com)` staan (goedgekeurd door Pavlo op 05-12-2026).
 3. Eist van ontvangers niet meer dan de licentie toestaat.
 
 ## Wat de licentie niet doet
@@ -30,8 +30,7 @@ Elk commercieel gebruik: verkopen, betaalde diensten, gebruik binnen een winstge
 - Geen bescherming van het idee: een ander kan vergelijkbare code zelf schrijven.
 - Geen «open source» volgens de OSI-definitie. Eerlijke naam: «code open voor inzage en niet-commercieel gebruik».
 
-## Wat Pavlo beslist
+## Wat Pavlo nog beslist
 
-1. Deze tekst en de formulering van `Required Notice` goedkeuren.
-2. Toestaan dat de agent `LICENSE` en het veld `license` toevoegt (stap 44). Waarde: `PolyForm-Noncommercial-1.0.0` (SPDX).
-3. Prijs of betaalprincipe voor bedrijven (nog open).
+1. Prijs of betaalprincipe voor bedrijven (nog open).
+2. Wanneer de pagina «Commercieel gebruik» en de knop «Steunen» komen (aparte etappe achter een uitgeschakelde schakelaar).
