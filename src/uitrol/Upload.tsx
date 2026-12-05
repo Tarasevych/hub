@@ -16,6 +16,7 @@ import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
 import { meldAfbreking } from './poging-melden';
 import { vereistenControleren } from './vereisten-client';
+import { volgendeActie } from '../../shared/uitrol-pijplijn';
 import type { VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import Voorcontrole from './Voorcontrole';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
@@ -1037,6 +1038,16 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                             {tr(lang, `Встановити завантажений ${doelVersie}`, `Geladen ${doelVersie} installeren`)}
                           </button>
                         )}
+
+                        {voorstelOpServer && (() => {
+                          // Eén dynamische stap: toont wat nu kan en waarom iets niet kan (geen verborgen blokken).
+                          const a = volgendeActie({ id: voorstelOpServer.id, versie: voorstelOpServer.versie, status: voorstelOpServer.status as never }, { uploaden: !!data.ik, goedkeuren: !!data.ik, installeren: !!data.ik });
+                          return (
+                            <span className='ut-hint' data-ut-volgende-stap={a.stap} role='status'>
+                              {tr(lang, 'Наступний крок: ', 'Volgende stap: ')}{tr(lang, a.label[0], a.label[1])}{a.reden ? ` — ${tr(lang, a.reden[0], a.reden[1])}` : ''}
+                            </span>
+                          );
+                        })()}
 
                         {actieStaat.kanVerwijderenVanServer && voorstelOpServer && (
                           <button
