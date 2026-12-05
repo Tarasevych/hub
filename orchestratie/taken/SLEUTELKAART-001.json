@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "SLEUTELKAART-001",
   "agent": "grok",
-  "tak": "feature/sleutelkaart-vaste-links-20261205-1945",
+  "tak": "functie/sleutelkaart-vaste-links-20261205-194500",
   "basisCommit": "100e7ad2a3c08eae3f7c95a816faa7226fd19c87",
   "basisVersie": "20261205-160126",
   "regelsVersie": "1.9.4",

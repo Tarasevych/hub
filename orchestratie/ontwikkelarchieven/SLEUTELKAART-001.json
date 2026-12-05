@@ -10,7 +10,7 @@
     "agent": "grok",
     "model": "Grok Bot",
     "repo": "Tarasevych/hub",
-    "tak": "feature/sleutelkaart-vaste-links-20261205-1945",
+    "tak": "functie/sleutelkaart-vaste-links-20261205-194500",
     "basisCommit": "100e7ad2a3c08eae3f7c95a816faa7226fd19c87",
     "basisVersie": "20261205-160126",
     "geinstalleerdeBasis": "100e7ad2a3c08eae3f7c95a816faa7226fd19c87",
