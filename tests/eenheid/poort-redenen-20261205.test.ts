@@ -19,6 +19,11 @@ export async function main(): Promise<number> {
     check(`${a}: zonder passkey maar met geheime code → niet geblokkeerd`, !zonderSleutel.geblokkeerd && zonderSleutel.ontbreekt.join() === 'code', JSON.stringify(zonderSleutel));
     check(`${a}: niets beschikbaar → geblokkeerd met onbeschikbaar-lijst`, beoordeel(eis, new Set(), new Set()).geblokkeerd);
   }
+  const kop = INGEBOUWDE_ACTIES.find((x) => x.sleutel === 'koppelen')!;
+  for (const k of ['telegram', 'telegram-en-passkey', 'telegram-of-passkey', 'alles'] as const) {
+    const e = werkelijkeEis(kop, k, { codeVerplicht: true });
+    check(`koppelen met opgeslagen keuze «${k}»: nooit Telegram vereist (geen kring)`, e.length > 0 && e.every((alt) => !alt.includes('telegram')), JSON.stringify(e));
+  }
   const m = JSON.parse(readFileSync('bouw/manifest.json', 'utf8'));
   check('bouw/manifest.json bevat een AI-deelnemer en zonderAi is niet waar', m.deelnemers.some((d: { soort: string }) => d.soort === 'ai') && m.zonderAi !== true);
   const zonderAiLijst = valideerManifest(JSON.stringify({ ...m, versie: '20261205-100000', aangemaakt: '2026-12-05T10:00:00+01:00', herkomst: 'test-herkomst', deelnemers: [{ soort: 'mens', naam: 'Tarasevych', rollen: ['auteur'] }], zonderAi: false }), '20261205-100000');

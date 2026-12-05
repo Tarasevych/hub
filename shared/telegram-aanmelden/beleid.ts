@@ -122,6 +122,11 @@ export function metVerplichtePasskey(e: Eis): Eis {
 export function werkelijkeEis(soort: ActieSoort, keuze: KeuzeId | null | undefined, opties: { codeVerplicht?: boolean } = {}): Eis {
   const minimum = eisVan(soort.minimum);
   let eis = keuze && isKeuze(keuze) && minstensZoStreng(eisVan(keuze), minimum) ? eisVan(keuze) : eisVan(isKeuze(soort.standaard) && minstensZoStreng(eisVan(soort.standaard), minimum) ? soort.standaard : soort.minimum);
+  // Прив’язка Telegram не може вимагати Telegram, який ще не прив’язано (замкнене коло): прибрати його з будь-якого збереженого вибору.
+  if (soort.sleutel === 'koppelen') {
+    const zonder = eisNormaliseren(eis.map((a) => a.filter((m) => m !== 'telegram')));
+    eis = zonder.length ? zonder : minimum;
+  }
   if (soort.gevoelig) eis = metVerplichtePasskey(eis);
   if (opties.codeVerplicht) eis = eisNormaliseren(eis.map((a) => (a.includes('telegram') && !a.includes('code') ? [...a, 'code'] : a)));
   return eisNormaliseren(eis);
