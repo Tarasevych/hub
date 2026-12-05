@@ -16,7 +16,7 @@ import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
 import { meldAfbreking } from './poging-melden';
 import { vereistenControleren } from './vereisten-client';
-import { volgendeActie } from '../../shared/uitrol-pijplijn';
+import { beoordeelConflict, volgendeActie } from '../../shared/uitrol-pijplijn';
 import type { VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import Voorcontrole from './Voorcontrole';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
@@ -570,6 +570,15 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
 
   // ---- UITROL-002: hervatten zonder upload. De server rekent de sha256 van het bewaarde archief opnieuw uit, herhaalt de voorcontrole
   // en maakt een NIEUW voorstel (wacht-op-goedkeuring): de passkey is dus weer nodig — elke installatie wordt apart goedgekeurd.
+  // EXT095-001: pijplijn-stand van de server (geïnstalleerd, actief, afgewezen met reden) — zichtbaar, niets stil verloren.
+  type PijplijnItem = { id: string; versie: string; status: string; commit: string; code: string; tijd: string };
+  const [pijplijn, setPijplijn] = useState<{ geinstalleerd: PijplijnItem | null; actief: PijplijnItem[]; afgewezen: PijplijnItem[] } | null>(null);
+  useEffect(() => {
+    let weg = false;
+    api.post('/api/owner/uitrol/pijplijn', context).then((r) => { if (!weg) setPijplijn(r.data as typeof pijplijn); }).catch(() => { if (!weg) setPijplijn(null); });
+    return () => { weg = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.voorstellen]);
   const hervatten = (v: Voorstel) => { if (!data.ik) return; uploadAfbreken.current = false; void doe('pakket', async () => {
     setServerCheck(null); setLeesfout(null);
     if (!mijnGrant) {
@@ -1048,6 +1057,18 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                             </span>
                           );
                         })()}
+
+                        {pijplijn && voorstelOpServer && (() => {
+                          const c = beoordeelConflict({ basis: voorstelOpServer.commit || '' }, pijplijn.geinstalleerd?.commit || '', pijplijn.actief.filter((x) => x.id !== voorstelOpServer.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
+                          if (c.soort === 'geen') return null;
+                          return <span className='ut-hint' data-ut-conflict={c.soort} role='alert'>{tr(lang, c.uitleg[0], c.uitleg[1])}</span>;
+                        })()}
+                        {pijplijn && pijplijn.afgewezen.length > 0 && (
+                          <details className='ut-hint' data-ut-afgewezen>
+                            <summary>{tr(lang, `Відхилені або перервані версії (${pijplijn.afgewezen.length}) — не будуйте на них`, `Afgewezen of afgebroken versies (${pijplijn.afgewezen.length}) — bouw er niet op voort`)}</summary>
+                            <ul>{pijplijn.afgewezen.slice(0, 8).map((x) => <li key={x.id}>{x.versie} · {x.status}{x.code ? ` · ${x.code}` : ''}</li>)}</ul>
+                          </details>
+                        )}
 
                         {actieStaat.kanVerwijderenVanServer && voorstelOpServer && (
                           <button
