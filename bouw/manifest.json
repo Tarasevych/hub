@@ -32,44 +32,38 @@
   ],
   "beschrijving": {
     "uk": {
-      "titel": "EXT095-001 · Виправлення мітки «найновіша», терміналу та вибору версії; дублі збірок і історія",
-      "samenvatting": "Мітка «найновіша» тепер визначається зі всього списку випусків і не переходить на обрану версію. Термінал: сторінка гортається над згорнутим терміналом, розгорнутий має до 17 рядків, кнопки згруповані з відступами. Вибір версії: компактна кругла кнопка списку й олівець в одному ряду, поле мітки розсувається вправо. Перевірка пакета розпізнає повторну збірку вже встановленого випуску з іншою міткою часу (код DUBBELE_BOUW) і пояснює, що нових змін немає; опис, що збігається з описом встановленого випуску, дає застереження. Коментар власника при виборі «залишити паралельно» тепер зберігається й показується в історії, а причина відхилення (з кодом і поясненням) відображається в картці історії.",
+      "titel": "EXT095-001 · Жива кнопка перевірки оновлень GitHub, підказки значків, порядок значків",
+      "samenvatting": "Блок «Завантаження з GitHub Releases»: сіра «мертва» кнопка про вже встановлену версію замінена компактною живою кнопкою «Перевірити оновлення». Натискання запускає перевірку GitHub, під час неї видно «Перевіряю…», після неї на кілька секунд «Оновлень немає». Поруч один рядок стану: яка версія встановлена, що вона найновіша і коли було остання перевірка. Значки олівця й списку помінялися місцями: олівець перший. Наведення чи фокус на значку показує підказку у стилі сайту з назвою дії та станом (наприклад «Сховати список версій»).",
       "wijzigingen": [
-        "Найновіша версія в списку визначається однозначно (максимум зі списку)",
-        "Прокручування сторінки над згорнутим терміналом; до 17 рядків у розгорнутому; відступи між кнопками",
-        "Ряд вибору версії: кругла кнопка списку + олівець, поле мітки розсувається",
-        "Розпізнавання дубля збірки (DUBBELE_BOUW) і застереження BESCHRIJVING_ONGEWIJZIGD",
-        "Коментар власника зберігається й показується в історії",
-        "Причина відхилення пакета видна в картці історії"
+        "Компактна жива кнопка «Перевірити оновлення» з трьома станами: готова, перевіряє, оновлень немає",
+        "Один рядок стану: встановлена версія, найновіша, час останньої перевірки",
+        "Олівець і список версій помінялися місцями",
+        "Підказки значків у стилі сайту з назвою дії та поточним станом"
       ],
       "fixes": [
-        "Мітка «найновіша» більше не з'являється біля кожної обраної версії",
-        "Повторна збірка того самого випуску більше не виглядає як окремий новий випуск"
+        "Кнопка стану більше не займає три рядки й не схожа на опис блоку"
       ],
       "beperkingen": [
-        "Вигляд на пристроях не перевірено на справжніх телефонах",
-        "Виявлення дубля спирається на ту саму фіксацію змін або той самий опис; різні описи з однаковим кодом не розпізнаються"
+        "Вигляд на справжніх телефонах не перевірено",
+        "Скарга на виділення тексту (виділяється майже вся сторінка) у цьому випуску НЕ виправлена: причину не знайдено"
       ],
       "instructies": "Адміністрування → Оновлення → завантажити пакет, перевірити, схвалити ключем доступу."
     },
     "nl": {
-      "titel": "EXT095-001 · Correcties voor label «nieuwste», terminal en versiekeuze; dubbele bouwen en geschiedenis",
-      "samenvatting": "Het label «nieuwste» wordt nu uit de hele lijst bepaald en springt niet meer naar de gekozen versie. Terminal: de pagina scrolt over de ingeklapte terminal, uitgeklapt maximaal 17 regels, knoppen gegroepeerd met ruimte. Versiekeuze: compacte ronde lijstknop en potlood in één rij, het labelveld schuift naar rechts open. De pakketcontrole herkent een herhaalde bouw van een al geïnstalleerde uitgave met andere tijdstempel (code DUBBELE_BOUW) en legt uit dat er niets nieuws is; een beschrijving gelijk aan die van de geïnstalleerde uitgave geeft een waarschuwing. De toelichting van de eigenaar bij «parallel laten staan» wordt nu bewaard en in de geschiedenis getoond; de weigeringsreden (met code en uitleg) staat in de kaart van de geschiedenis.",
+      "titel": "EXT095-001 · Levende controleknop voor GitHub-updates, pictogramhints, volgorde van pictogrammen",
+      "samenvatting": "Blok «Ophalen uit GitHub Releases»: de grijze «dode» knop over een al geïnstalleerde versie is vervangen door een compacte levende knop «Updates controleren». Een klik start een controle van GitHub; tijdens de controle staat er «Controleren…», daarna enkele seconden «Geen updates». Ernaast één statusregel: welke versie geïnstalleerd is, dat die de nieuwste is en wanneer de laatste controle was. Potlood en lijst wisselden van plaats: het potlood staat eerst. Hover of focus op een pictogram toont een hint in siteopmaak met naam en stand van de actie (bijvoorbeeld «Versielijst verbergen»).",
       "wijzigingen": [
-        "Nieuwste versie in de lijst eenduidig bepaald (maximum van de lijst)",
-        "Scrollen over ingeklapte terminal; maximaal 17 regels uitgeklapt; ruimte tussen knoppen",
-        "Versiekeuzerij: ronde lijstknop + potlood, labelveld schuift open",
-        "Herkenning van dubbele bouw (DUBBELE_BOUW) en waarschuwing BESCHRIJVING_ONGEWIJZIGD",
-        "Toelichting van de eigenaar wordt bewaard en getoond in de geschiedenis",
-        "Weigeringsreden van een pakket zichtbaar in de geschiedeniskaart"
+        "Compacte levende knop «Updates controleren» met drie standen: klaar, controleert, geen updates",
+        "Eén statusregel: geïnstalleerde versie, nieuwste, tijd van laatste controle",
+        "Potlood en versielijst van plaats gewisseld",
+        "Pictogramhints in siteopmaak met actienaam en huidige stand"
       ],
       "fixes": [
-        "Label «nieuwste» verschijnt niet meer bij elke gekozen versie",
-        "Herhaalde bouw van dezelfde uitgave lijkt niet meer een aparte nieuwe uitgave"
+        "De statusknop beslaat geen drie regels meer en lijkt niet meer op een blokbeschrijving"
       ],
       "beperkingen": [
         "Weergave niet op echte telefoons gecontroleerd",
-        "Herkenning van dubbele bouw berust op dezelfde commit of dezelfde beschrijving"
+        "Klacht over tekstselectie (bijna de hele pagina wordt geselecteerd) is in deze uitgave NIET opgelost: oorzaak niet gevonden"
       ],
       "instructies": "Beheer → Updates → pakket uploaden, controleren, goedkeuren met toegangssleutel."
     }

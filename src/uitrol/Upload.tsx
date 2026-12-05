@@ -201,6 +201,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
 
   // Автоматичне визначення останнього випуску з GitHub ДО натискання кнопки «Завантажити»
   const [ghControleTijd, setGhControleTijd] = useState<number | null>(null);
+  const [ghKlaarFlits, setGhKlaarFlits] = useState(false);
   const verversGhLaatste = useCallback(async (tagOverride?: string) => {
     setGhLaatsteLaadt(true);
     setGhLaatsteFout('');
@@ -898,19 +899,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
 
                 {/* Кнопка розгортання розумного компактного списку версій (Останній / Проміжні / Встановлений) */}
                 <div className='ut-gh-keuze-balk'>
-                  {uitgavenLijst.length > 0 && !ghHandmatigOpen && (
-                    <button
-                      type='button'
-                      className={`ut-gh-lijst-schakelaar${ghLijstOpen ? ' is-open' : ''}`}
-                      data-ut-gh-lijst-knop='1' title={tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)} aria-label={tr(lang, 'Обрати версію зі списку', 'Versie uit lijst kiezen')}
-                      aria-expanded={ghLijstOpen}
-                      onClick={() => setGhLijstOpen((v) => !v)}
-                    >
-                      <Tag aria-hidden='true' />
-                    </button>
-                  )}
                 <div className={`ut-gh-handmatig-rij${ghHandmatigOpen ? ' is-open' : ''}`}>
-                  <button type='button' className={`ut-gh-handmatig-ikoon${ghHandmatigOpen ? ' is-open' : ''}`} data-ut-gh-handmatig-knop='1' aria-pressed={ghHandmatigOpen} onClick={() => setGhHandmatigOpen((v) => !v)} title={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')} aria-label={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}><PenLine aria-hidden='true' /></button>
+                  <button type='button' className={`ut-gh-handmatig-ikoon${ghHandmatigOpen ? ' is-open' : ''}`} data-ut-gh-handmatig-knop='1' aria-pressed={ghHandmatigOpen} onClick={() => setGhHandmatigOpen((v) => !v)} aria-label={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}><PenLine aria-hidden='true' /></button>
                 {ghHandmatigOpen && (
                   <div className='ut-gh-handmatig-veld'>
                     <input
@@ -926,6 +916,17 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 )}
                 </div>
 
+                  {uitgavenLijst.length > 0 && !ghHandmatigOpen && (
+                    <button
+                      type='button'
+                      className={`ut-gh-lijst-schakelaar${ghLijstOpen ? ' is-open' : ''}`}
+                      data-ut-gh-lijst-knop='1' aria-label={ghLijstOpen ? tr(lang, 'Сховати список версій', 'Versielijst verbergen') : tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)}
+                      aria-expanded={ghLijstOpen}
+                      onClick={() => setGhLijstOpen((v) => !v)}
+                    >
+                      <Tag aria-hidden='true' />
+                    </button>
+                  )}
                 </div>
 
                 {/* Згортаний прокручуваний список версій (обмежений за висотою, не розтягує сторінку на 100 рядків) */}
@@ -1056,23 +1057,42 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                       <div className='ut-gh-geblokkeerd-rij'>
                         <button
                           type='button'
-                          className='ut-gh-status-chip'
+                          className={`ut-gh-status-chip ut-gh-controleer-knop${ghKlaarFlits ? ' is-klaar' : ''}`}
                           data-ut-gh-grijs-knop='1'
                           data-ut-gh-statuschip={actieStaat.blokkadeReden}
-                          title={tr(lang, 'Натисніть, щоб побачити пояснення', 'Klik voor uitleg')}
-                          onClick={() => setGhBlokkadeUitleg((v) => !v)}
+                          disabled={ghLaatsteLaadt}
+                          title={ghLaatsteLaadt ? tr(lang, 'Триває перевірка GitHub…', 'GitHub wordt gecontroleerd…') : tr(lang, 'Натисніть, щоб ще раз перевірити нові випуски на GitHub', 'Klik om GitHub opnieuw op nieuwe releases te controleren')}
+                          onClick={() => {
+                            if (actieStaat.blokkadeReden === 'al-op-server') { setGhBlokkadeUitleg((v) => !v); return; }
+                            void Promise.resolve(verversGhLaatste()).then(() => { setGhKlaarFlits(true); window.setTimeout(() => setGhKlaarFlits(false), 3000); });
+                          }}
                         >
-                          <CheckCircle2 aria-hidden='true' />
+                          {ghLaatsteLaadt ? <Loader2 aria-hidden='true' className='ut-draai' /> : ghKlaarFlits ? <CheckCircle2 aria-hidden='true' /> : <RefreshCw aria-hidden='true' />}
                           <span>
-                            {actieStaat.blokkadeReden === 'al-geinstalleerd'
-                              ? tr(lang, 'Встановлено останню версію — завантажувати нічого', 'Nieuwste versie staat erop — niets op te halen')
-                              : actieStaat.blokkadeReden === 'al-op-server'
-                                ? tr(lang, 'Цей випуск уже на сервері — можна встановлювати', 'Deze release staat al op de server — klaar om te installeren')
-                                : tr(lang, 'Є лише старіша версія — завантаження не потрібне', 'Alleen een oudere versie — ophalen niet nodig')}
+                            {ghLaatsteLaadt
+                              ? tr(lang, 'Перевіряю…', 'Controleren…')
+                              : ghKlaarFlits
+                                ? tr(lang, 'Оновлень немає', 'Geen updates')
+                                : actieStaat.blokkadeReden === 'al-op-server'
+                                  ? tr(lang, 'Вже на сервері', 'Al op server')
+                                  : tr(lang, 'Перевірити оновлення', 'Controleer updates')}
                           </span>
                         </button>
                         <span className='ut-gh-controle-tijd' role='status'>
-                          {ghLaatsteLaadt ? tr(lang, 'Перевіряю…', 'Controleren…') : ghLaatsteFout ? tr(lang, 'Перевірка не вдалася', 'Controle mislukt') : ghControleTijd ? tr(lang, `Перевірено ${new Date(ghControleTijd).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })} · нових немає`, `Gecontroleerd ${new Date(ghControleTijd).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} · niets nieuws`) : ''}
+                          {ghLaatsteLaadt
+                            ? tr(lang, 'Перевіряю GitHub…', 'GitHub wordt gecontroleerd…')
+                            : ghLaatsteFout
+                              ? tr(lang, 'Перевірка не вдалася — спробуйте ще раз', 'Controle mislukt — probeer opnieuw')
+                              : (() => {
+                                  const t = ghControleTijd ? new Date(ghControleTijd).toLocaleTimeString(lang === 'uk' ? 'uk-UA' : 'nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
+                                  const inst = ghLaatste?.actieveVersie || actieveVersie || '';
+                                  const basis = actieStaat.blokkadeReden === 'al-geinstalleerd'
+                                    ? tr(lang, `Встановлено ${inst} — найновіша`, `Geïnstalleerd ${inst} — nieuwste`)
+                                    : actieStaat.blokkadeReden === 'al-op-server'
+                                      ? tr(lang, 'Цей випуск уже на сервері — можна встановлювати', 'Deze release staat al op de server — klaar om te installeren')
+                                      : tr(lang, 'На GitHub лише старіша версія', 'Op GitHub alleen een oudere versie');
+                                  return t ? `${basis} · ${tr(lang, `перевірено ${t}`, `gecontroleerd ${t}`)}` : basis;
+                                })()}
                         </span>
 
                         {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (() => {
