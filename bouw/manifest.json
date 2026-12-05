@@ -11,6 +11,23 @@
       "rollen": [
         "auteur"
       ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "claude-sonnet-5.5-low",
+        "versie": null,
+        "bron": "auteur"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
     }
   ],
   "beschrijving": {
