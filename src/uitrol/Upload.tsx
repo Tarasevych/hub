@@ -791,7 +791,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       </div>}
       {!bestand && (() => {
         const uitgavenLijst: GithubReleaseOverzichtItem[] = ghLaatste?.uitgaven || [];
-        const hoogsteVersie = uitgavenLijst.find((u) => u.rol === 'laatste')?.versie || ghLaatste?.versie || '';
+        const hoogsteVersie = [...uitgavenLijst.map((u) => u.versie)].sort().pop() || '';
         const doelVersie = ghTag.trim() || ghLaatste?.versie || '';
         const gekozenUitgave = uitgavenLijst.find((u) => u.versie === doelVersie || u.tag === doelVersie) || null;
         const voorstelOpServer = data.voorstellen.find(
@@ -809,7 +809,6 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
           pakketAanwezigOpServer: pakketOpServer,
         });
         const isLopendGh = Boolean(busy === 'gh-achtergrond' || ghBezig || ghOvergang.actief);
-        const tussenAantal = uitgavenLijst.filter((u) => u.rol === 'tussen').length;
 
         const rolLabel = (rol: GithubReleaseOverzichtItem['rol']) =>
           rol === 'laatste'
@@ -898,25 +897,36 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 </div>
 
                 {/* Кнопка розгортання розумного компактного списку версій (Останній / Проміжні / Встановлений) */}
-                {uitgavenLijst.length > 0 && (
-                  <div className='ut-gh-keuze-balk'>
+                <div className='ut-gh-keuze-balk'>
+                  {uitgavenLijst.length > 0 && !ghHandmatigOpen && (
                     <button
                       type='button'
                       className={`ut-gh-lijst-schakelaar${ghLijstOpen ? ' is-open' : ''}`}
-                      data-ut-gh-lijst-knop='1'
+                      data-ut-gh-lijst-knop='1' title={tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)} aria-label={tr(lang, 'Обрати версію зі списку', 'Versie uit lijst kiezen')}
                       aria-expanded={ghLijstOpen}
                       onClick={() => setGhLijstOpen((v) => !v)}
                     >
                       <Tag aria-hidden='true' />
-                      <span>
-                        {tussenAantal > 0
-                          ? tr(lang, `Обрати версію (остання та ${tussenAantal} проміжн.)`, `Versie kiezen (nieuwste en ${tussenAantal} tussentijds)`)
-                          : tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)}
-                      </span>
-                      <i>{ghLijstOpen ? '▴' : '▾'}</i>
                     </button>
+                  )}
+                <div className={`ut-gh-handmatig-rij${ghHandmatigOpen ? ' is-open' : ''}`}>
+                  <button type='button' className={`ut-gh-handmatig-ikoon${ghHandmatigOpen ? ' is-open' : ''}`} data-ut-gh-handmatig-knop='1' aria-pressed={ghHandmatigOpen} onClick={() => setGhHandmatigOpen((v) => !v)} title={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')} aria-label={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}><PenLine aria-hidden='true' /></button>
+                {ghHandmatigOpen && (
+                  <div className='ut-gh-handmatig-veld'>
+                    <input
+                      type='text'
+                      value={ghTag}
+                      onChange={(e) => { setGhTag(e.target.value); setGhBlokkadeUitleg(false); }}
+                      placeholder={ghLaatste?.versie ? tr(lang, `Мітка випуску (порожньо = останній: ${ghLaatste.versie})`, `Releasetag (leeg = nieuwste: ${ghLaatste.versie})`) : tr(lang, 'Мітка випуску (порожньо = останній)', 'Releasetag (leeg = nieuwste)')}
+                      aria-label={tr(lang, 'Мітка випуску GitHub', 'GitHub-releasetag')}
+                      maxLength={120}
+                      disabled={!!busy || Boolean(ghBezig)}
+                    />
                   </div>
                 )}
+                </div>
+
+                </div>
 
                 {/* Згортаний прокручуваний список версій (обмежений за висотою, не розтягує сторінку на 100 рядків) */}
                 {ghLijstOpen && uitgavenLijst.length > 0 && (
@@ -953,23 +963,6 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                     onKeyDown={(e) => { if (e.key === 'ArrowDown') { setGhLijstH((h) => Math.min(Math.round(window.innerHeight * 0.8), h + 40)); e.preventDefault(); } else if (e.key === 'ArrowUp') { setGhLijstH((h) => Math.max(120, h - 40)); e.preventDefault(); } }}><i /></div>
                   </div>
                 )}
-
-                <div className='ut-gh-handmatig-rij'>
-                  <button type='button' className={`ut-gh-handmatig-ikoon${ghHandmatigOpen ? ' is-open' : ''}`} data-ut-gh-handmatig-knop='1' aria-pressed={ghHandmatigOpen} onClick={() => setGhHandmatigOpen((v) => !v)} title={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')} aria-label={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}><PenLine aria-hidden='true' /></button>
-                {ghHandmatigOpen && (
-                  <div className='ut-gh-handmatig-veld'>
-                    <input
-                      type='text'
-                      value={ghTag}
-                      onChange={(e) => { setGhTag(e.target.value); setGhBlokkadeUitleg(false); }}
-                      placeholder={ghLaatste?.versie ? tr(lang, `Мітка випуску (порожньо = останній: ${ghLaatste.versie})`, `Releasetag (leeg = nieuwste: ${ghLaatste.versie})`) : tr(lang, 'Мітка випуску (порожньо = останній)', 'Releasetag (leeg = nieuwste)')}
-                      aria-label={tr(lang, 'Мітка випуску GitHub', 'GitHub-releasetag')}
-                      maxLength={120}
-                      disabled={!!busy || Boolean(ghBezig)}
-                    />
-                  </div>
-                )}
-                </div>
 
                 {/* Головна панель дій у стилі GitHub: кнопка з переливним кантиком під час роботи, сірий захищений стан для вже встановленої/завантаженої версії та компактний червоний хрестик скасування */}
                 <div className='ut-gh-actie-balk'>

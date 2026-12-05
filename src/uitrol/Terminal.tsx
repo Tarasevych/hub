@@ -20,7 +20,7 @@ const MIN_HOOGTE = 120;
 // zodat de greep onderaan zichtbaar blijft; de gekozen hoogte blijft bewaard tot een nieuwe fase (regels gewist) begint.
 const REGEL_PX = 19;
 const COMPACT_HOOGTE = REGEL_PX * 6 + 16;
-const standaardUit = () => Math.max(MIN_HOOGTE, Math.min(REGEL_PX * 20 + 16, (typeof window !== 'undefined' ? window.innerHeight : 900) - 220));
+const standaardUit = () => Math.max(MIN_HOOGTE, Math.min(REGEL_PX * 17 + 16, (typeof window !== 'undefined' ? window.innerHeight : 900) - 220));
 const maxHoogte = () => (typeof window !== 'undefined' ? Math.max(MIN_HOOGTE, Math.round(window.innerHeight * 0.8)) : 2000);
 const klem = (h: number) => Math.max(MIN_HOOGTE, Math.min(maxHoogte(), Math.round(h)));
 

@@ -352,3 +352,10 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-gh-st.is-err{background:var(--ut-err-bg);color:var(--ut-err)}
 .ut-gh-st.is-neutraal{background:var(--ut-bg);color:var(--ut-muted);border-color:var(--ut-line)}
 [data-ut-gh-fout-uitleg]{display:block;font-size:.8rem;line-height:1.45}
+.ut-gh-keuze-balk{flex-wrap:nowrap;gap:8px}
+.ut-gh-keuze-balk .ut-gh-lijst-schakelaar{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%}
+.ut-gh-keuze-balk .ut-gh-lijst-schakelaar svg{width:14px;height:14px}
+.ut-gh-keuze-balk .ut-gh-handmatig-rij.is-open{flex:1;min-width:0}
+.ut-gh-keuze-balk .ut-gh-handmatig-veld{animation:ut-schuif .18s ease-out;transform-origin:left}
+.ut-gh-keuze-balk .ut-gh-handmatig-veld input{height:30px;padding:0 12px;border-radius:999px}
+@keyframes ut-schuif{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:scaleX(1)}}

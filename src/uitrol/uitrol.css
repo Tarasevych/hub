@@ -940,4 +940,5 @@ button[aria-current] .ut-rv-best-oog{color:var(--ut-info)}
 .ut-kopieer-tip.is-fout{color:var(--fout,#b91c1c);border-color:var(--fout,#b91c1c)}
 .admin-uitrol .ut-terminal-knoppen .ut-terminal-thema{width:30px;min-width:30px;padding:0;justify-content:center}
 .admin-uitrol .ut-terminal-knoppen .ut-terminal-thema span{display:none}
-.ut-terminal-bak[data-compact]{overflow:hidden!important;overscroll-behavior:none}
+.ut-terminal-bak[data-compact]{overflow:hidden!important;overscroll-behavior:auto;touch-action:pan-y}
+.ut-terminal-knoppen{gap:8px!important;padding-left:6px;margin-left:6px;border-left:1px solid var(--ut-rand,rgba(128,128,128,.35))}
