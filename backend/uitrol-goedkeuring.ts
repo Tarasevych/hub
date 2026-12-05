@@ -733,7 +733,7 @@ export async function voorstelHervat(onderwerpen: Onderwerp[], a: Record<string,
   }
   const deel = `${pakketPad(row.id)}.deel`;
   await copyFile(bron, deel);
-  await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_begonnen', 'success', { voorstel: row.id, versie: row.versie, bytes: Number(row.bytes), sha256: row.sha256, voorbereider: grant.label, soort: grant.soort, hervatVan: String(oud.id) });
+  await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_begonnen', 'success', { voorstel: row.id, versie: row.versie, bytes: Number(row.bytes), sha256: row.sha256, voorbereider: grant.label, soort: grant.soort, hervatVan: String(oud.id), ...(a.parallelOpmerking ? { parallelOpmerking: String(a.parallelOpmerking).slice(0, 500) } : {}) });
   return afrondenNaUpload(grant, row, deel, { id: String(oud.id), code: String(oud.uitkomst_code || '') });
 }
 /** UITROL-002: het bewaarde archief van een mislukte poging alsnog weghalen (eigen voorstel). De rij en de geschiedenis blijven. */

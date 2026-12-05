@@ -16,7 +16,7 @@ import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
 import { meldAfbreking } from './poging-melden';
 import { vereistenControleren } from './vereisten-client';
-import { beoordeelConflict, volgendeActie } from '../../shared/uitrol-pijplijn';
+import { beoordeelConflict, keuzeGeldig, volgendeActie } from '../../shared/uitrol-pijplijn';
 import type { VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import Voorcontrole from './Voorcontrole';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
@@ -572,6 +572,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   // en maakt een NIEUW voorstel (wacht-op-goedkeuring): de passkey is dus weer nodig — elke installatie wordt apart goedgekeurd.
   // EXT095-001: pijplijn-stand van de server (geïnstalleerd, actief, afgewezen met reden) — zichtbaar, niets stil verloren.
   type PijplijnItem = { id: string; versie: string; status: string; commit: string; code: string; tijd: string };
+  const [conflictKeuze, setConflictKeuze] = useState<'herbouwen' | 'parallel' | null>(null);
+  const [conflictOpmerking, setConflictOpmerking] = useState('');
   const [pijplijn, setPijplijn] = useState<{ geinstalleerd: PijplijnItem | null; actief: PijplijnItem[]; afgewezen: PijplijnItem[] } | null>(null);
   useEffect(() => {
     let weg = false;
@@ -587,7 +589,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       catch (e) { throw foutCode(e) ? e : new Error("GEEN_VOORBEREIDER_GRANT"); }
     }
     let kl: { id: string; status: string; voorcontrole?: VoorcontroleUit };
-    try { kl = (await api.post('/api/uitrol/voorstel/hervat', { ...context, id: v.id, sha256: v.sha256 })).data as { id: string; status: string; voorcontrole?: VoorcontroleUit }; }
+    try { kl = (await api.post('/api/uitrol/voorstel/hervat', { ...context, id: v.id, sha256: v.sha256, ...(conflictKeuze === 'parallel' ? { parallelOpmerking: conflictOpmerking.trim() } : {}) })).data as { id: string; status: string; voorcontrole?: VoorcontroleUit }; }
     catch (e) {
       // Archief weg of veranderd: de lijst wordt ververst (pakketAanwezig valt weg) en de gewone upload blijft over.
       meldAfbreking(context, { etappe: 'begin', code: foutCode(e) || '', voorstelId: v.id, versie: v.versie, sha256: v.sha256, bytes: v.bytes, bestand: bestand?.name || `mijn-ruimte-${v.versie}.tar.gz` });
@@ -1035,18 +1037,39 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                           </span>
                         </button>
 
-                        {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (
-                          <button
-                            type='button'
-                            className='ut-knop ut-knop-primair ut-knop-klein'
-                            disabled={!!busy}
-                            data-ut-gh-laatste-hervat
-                            onClick={() => hervatten(voorstelOpServer)}
-                          >
-                            <PlayCircle aria-hidden='true' />
-                            {tr(lang, `Встановити завантажений ${doelVersie}`, `Geladen ${doelVersie} installeren`)}
-                          </button>
-                        )}
+                        {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (() => {
+                          // Eén dynamische knop: hetzelfde voorstel kan in elke stap staan; de knop volgt de echte stand (nooit «installeren»
+                          // voor iets dat nog op goedkeuring wacht — dat gaf STATUS_ONGELDIG).
+                          const vs = voorstelOpServer;
+                          const a = volgendeActie({ id: vs.id, versie: vs.versie, status: vs.status as never }, { uploaden: !!data.ik, goedkeuren: !!data.ik, installeren: !!data.ik });
+                          const c = beoordeelConflict({ basis: vs.commit || '' }, pijplijn?.geinstalleerd?.commit || '', (pijplijn?.actief || []).filter((x) => x.id !== vs.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
+                          const keuzeOk = keuzeGeldig(c, conflictKeuze, conflictOpmerking);
+                          const wachtOpMij = vs.status === 'wacht-op-goedkeuring';
+                          const label = wachtOpMij ? tr(lang, `Схвалити встановлення ${doelVersie}`, `Installatie van ${doelVersie} goedkeuren`) : tr(lang, `${a.label[0]} ${doelVersie}`, `${a.label[1]} ${doelVersie}`);
+                          return (
+                            <>
+                              {c.soort !== 'geen' && !wachtOpMij && (
+                                <div className='ut-hint' data-ut-conflict-keuze>
+                                  <label><input type='radio' name='ut-conflict' checked={conflictKeuze === 'herbouwen'} onChange={() => setConflictKeuze('herbouwen')} /> {tr(lang, 'Перезібрати на новішій основі (рекомендовано)', 'Opnieuw bouwen op nieuwere basis (aanbevolen)')}</label>
+                                  <label><input type='radio' name='ut-conflict' checked={conflictKeuze === 'parallel'} onChange={() => setConflictKeuze('parallel')} /> {tr(lang, 'Залишити паралельно (потрібен коментар)', 'Parallel laten staan (toelichting verplicht)')}</label>
+                                  {conflictKeuze === 'parallel' && <input type='text' value={conflictOpmerking} onChange={(e) => setConflictOpmerking(e.target.value)} placeholder={tr(lang, 'Чому паралельно (мін. 5 символів)', 'Waarom parallel (min. 5 tekens)')} />}
+                                  {conflictKeuze === 'herbouwen' && <span>{tr(lang, 'Складіть пакет заново на актуальній основі; цей лишається в історії.', 'Bouw het pakket opnieuw op de actuele basis; dit blijft in de geschiedenis.')}</span>}
+                                </div>
+                              )}
+                              <button
+                                type='button'
+                                className='ut-knop ut-knop-primair ut-knop-klein'
+                                disabled={!!busy || a.stap === 'geblokkeerd' || a.stap === 'klaar' || (!wachtOpMij && (!keuzeOk || conflictKeuze === 'herbouwen'))}
+                                data-ut-gh-laatste-hervat
+                                data-ut-volgende-stap={a.stap}
+                                onClick={() => { if (wachtOpMij) { setNieuwId(vs.id); onNieuwId(vs.id); } else hervatten(vs); }}
+                              >
+                                <PlayCircle aria-hidden='true' />
+                                {label}
+                              </button>
+                            </>
+                          );
+                        })()}
 
                         {voorstelOpServer && (() => {
                           // Eén dynamische stap: toont wat nu kan en waarom iets niet kan (geen verborgen blokken).
