@@ -3,6 +3,7 @@
 //   403 TELEGRAM_BEVESTIGING_NODIG → de aanroeper toont <Bevestigen> (Telegram-knop of geheime code) en probeert dan opnieuw.
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../platform/client';
+import { isReden, redenenTekst, type Reden } from '../../shared/telegram-aanmelden/redenen';
 import { bevestigToegang } from '../platform/stap-op';
 import { ecosystemTabContext } from '../tab-context';
 
@@ -252,5 +253,11 @@ export const foutTekst = (lang: 'uk' | 'nl', e: unknown): string => {
   if (p.isPauze) return pauzeBericht(p.seconden, lang, 'aanmelden').melding;
   const c = foutCode(e);
   const f = FOUTEN[c];
+  // Справжні причини з сервера (коди) → зрозумілий текст: що не працює, чому і що зробити.
+  const rl = data(e).redenen;
+  if (Array.isArray(rl) && rl.length) {
+    const lijst = rl.map((x) => (typeof x === 'string' ? { methode: 'passkey' as const, code: x } : x)).filter((x) => isReden(x));
+    if (lijst.length) return redenenTekst(lijst as Reden[], lang);
+  }
   return f ? f[lang === 'nl' ? 1 : 0] : lang === 'nl' ? `Er ging iets mis (${c}). Er is niets half gewijzigd.` : `Щось пішло не так (${c}). Нічого не змінено наполовину.`;
 };

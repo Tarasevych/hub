@@ -150,8 +150,8 @@ export function telegramRoutes(deps: TelegramDeps): Record<string, RouterMiddlew
   const bewaakt = (actie: string, run: Parameters<typeof metSessie>[0], opties: { beheer?: boolean } = {}) => markeer([metSessie(async (rc, a, d) => {
     const p = await poort(a, actie);
     if (!p.ok) {
-      await audit(a.user.id, `poort.${actie}`, 'denied', { fout: p.fout, ontbreekt: p.beoordeling?.ontbreekt ?? [] });
-      return fout(p.fout, p.status, { actie, ontbreekt: p.beoordeling?.ontbreekt ?? [], onbeschikbaar: p.beoordeling?.onbeschikbaar ?? [], eis: p.beoordeling?.eis ?? [] });
+      await audit(a.user.id, `poort.${actie}`, 'denied', { fout: p.fout, ontbreekt: p.beoordeling?.ontbreekt ?? [], redenen: (p.redenen ?? []).map((r) => r.code) });
+      return fout(p.fout, p.status, { actie, ontbreekt: p.beoordeling?.ontbreekt ?? [], onbeschikbaar: p.beoordeling?.onbeschikbaar ?? [], eis: p.beoordeling?.eis ?? [], redenen: p.redenen ?? [] });
     }
     const uit = await run(rc, a, d);
     if (uit.statusCode < 300) await verbruik(a, actie);

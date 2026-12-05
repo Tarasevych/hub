@@ -44,7 +44,9 @@
         "Вікно «Підтвердіть доступ»: стани кнопки ключа доступу (перевірка, звірка, повтор), згорнутий блок «Виникли проблеми?», скасування в одній кнопці, нова піктограма коду відновлення"
       ],
       "fixes": [
-        "Повторне завантаження сторінки та повторне натискання після навігації"
+        "Повторне завантаження сторінки та повторне натискання після навігації",
+        "Прив’язка Telegram: ключ доступу більше не обов’язковий — підтвердити можна ключем, іншим пристроєм або таємним кодом на вибір користувача. Причина відмови тепер показується з кодом і наступним кроком (PASSKEY_GEEN_SLEUTEL, PASSKEY_CONTROLE_MISLUKT, TELEGRAM_*, CODE_*, APPARAAT_NIET_BESCHIKBAAR).",
+        "Манифест випуску: додано ШІ-учасника (виправлено відхилення MANIFEST_ONGELDIG/zonderAi), додано випробування."
       ],
       "beperkingen": [
         "Пакет без цифрового підпису; встановлює лише власник ключем доступу",
@@ -65,7 +67,9 @@
         "Venster «Toegang bevestigen»: toestanden van de passkey-knop (controle, verificatie, opnieuw), ingeklapt blok «Problemen?», annuleren in één knop, nieuw pictogram voor herstelcode"
       ],
       "fixes": [
-        "Herhaald laden van de pagina en herhaald klikken na navigatie"
+        "Herhaald laden van de pagina en herhaald klikken na navigatie",
+        "Telegram koppelen: toegangssleutel is niet langer verplicht — bevestigen kan met sleutel, ander apparaat of geheime code naar keuze van de gebruiker. De weigeringsreden wordt nu met code en vervolgstap getoond (PASSKEY_GEEN_SLEUTEL, PASSKEY_CONTROLE_MISLUKT, TELEGRAM_*, CODE_*, APPARAAT_NIET_BESCHIKBAAR).",
+        "Release-manifest: AI-deelnemer toegevoegd (afwijzing MANIFEST_ONGELDIG/zonderAi opgelost), test toegevoegd."
       ],
       "beperkingen": [
         "Pakket zonder digitale handtekening; alleen de eigenaar installeert met toegangssleutel",
