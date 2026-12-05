@@ -51,3 +51,62 @@ export function beoordeelConflict(nieuw: { basis?: string }, geinstalleerdCommit
 /** Коментар обов'язковий, якщо обрано «паралельно» при конфлікті. */
 export const keuzeGeldig = (c: ConflictUitkomst, keuze: 'herbouwen' | 'parallel' | null, commentaar: string): boolean =>
   c.soort === 'geen' || (keuze === 'herbouwen') || (keuze === 'parallel' && (!c.commentaarVerplicht || commentaar.trim().length >= 5));
+
+// ---- Статуси версій у списку випусків (EXT095-001): що з кожною версією насправді відбулося, звідки вона, і де вона зараз.
+export type StatusKleur = 'ok' | 'info' | 'warn' | 'err' | 'neutraal';
+export type StatusIcoon = 'check' | 'history' | 'x' | 'ban' | 'clock' | 'server' | 'skip' | 'new' | 'github';
+export type VersieStatus = { id: string; kleur: StatusKleur; icoon: StatusIcoon; tekst: [string, string] };
+export type VersieGeschiedenis = { versie: string; status: string; code?: string };
+
+/** Позначки версії: поточна / раніше встановлена / відхилена / невдала / скасована / чекає / на сервері / проміжна без спроб / новіша. */
+export function versieStatussen(versie: string, ctx: { geinstalleerdVersie: string; geschiedenis: VersieGeschiedenis[]; opServer: boolean; isNieuwste: boolean; bron?: 'github' | 'handmatig' }): VersieStatus[] {
+  const uit: VersieStatus[] = [];
+  const eigen = ctx.geschiedenis.filter((g) => g.versie === versie).map((g) => g.status);
+  const heeft = (s: string) => eigen.includes(s);
+  if (versie === ctx.geinstalleerdVersie) uit.push({ id: 'huidig', kleur: 'ok', icoon: 'check', tekst: ['Встановлена (поточна)', 'Geïnstalleerd (huidig)'] });
+  else if (heeft('geinstalleerd')) uit.push({ id: 'eerder', kleur: 'info', icoon: 'history', tekst: ['Раніше встановлювалась', 'Eerder geïnstalleerd'] });
+  if (heeft('geweigerd') || heeft('afgewezen')) uit.push({ id: 'afgewezen', kleur: 'err', icoon: 'x', tekst: ['Відхилена адміністратором', 'Afgewezen door beheerder'] });
+  if (heeft('mislukt')) uit.push({ id: 'mislukt', kleur: 'err', icoon: 'x', tekst: ['Встановлення не вдалося', 'Installatie mislukt'] });
+  if (heeft('afgebroken') || heeft('verlopen')) uit.push({ id: 'afgebroken', kleur: 'warn', icoon: 'ban', tekst: ['Скасована або перервана', 'Geannuleerd of afgebroken'] });
+  if (heeft('wacht-op-goedkeuring')) uit.push({ id: 'wacht', kleur: 'warn', icoon: 'clock', tekst: ['Чекає схвалення', 'Wacht op goedkeuring'] });
+  if (heeft('goedgekeurd')) uit.push({ id: 'goedgekeurd', kleur: 'info', icoon: 'clock', tekst: ['Схвалена, ще не встановлена', 'Goedgekeurd, nog niet geïnstalleerd'] });
+  if (ctx.opServer) uit.push({ id: 'opserver', kleur: 'info', icoon: 'server', tekst: ['Уже на сервері', 'Staat al op de server'] });
+  if (!eigen.length && versie !== ctx.geinstalleerdVersie) {
+    if (versie < ctx.geinstalleerdVersie) uit.push({ id: 'overgeslagen', kleur: 'neutraal', icoon: 'skip', tekst: ['Проміжна: не встановлювалась', 'Tussenliggend: nooit geïnstalleerd'] });
+    else uit.push({ id: 'nieuwer', kleur: 'info', icoon: 'new', tekst: ['Новіша: ще не встановлювалась', 'Nieuwer: nog niet geïnstalleerd'] });
+  }
+  if (ctx.isNieuwste) uit.push({ id: 'nieuwste', kleur: 'ok', icoon: 'github', tekst: ['Найновіша на GitHub', 'Nieuwste op GitHub'] });
+  return uit;
+}
+
+/** Підпис кнопки завантаження за справжнім місцем версії (не завжди «останню»). */
+export function downloadLabel(versie: string, ctx: { geinstalleerdVersie: string; nieuwste: string; nieuwerAantal: number }): [string, string] {
+  if (versie === ctx.nieuwste) return [`Завантажити найновішу ${versie}`, `Nieuwste ${versie} ophalen`];
+  if (ctx.geinstalleerdVersie && versie < ctx.geinstalleerdVersie) return [`Завантажити старішу ${versie} (повернення)`, `Oudere ${versie} ophalen (terugzetten)`];
+  return [`Завантажити ${versie} (є ще ${ctx.nieuwerAantal} новіших)`, `${versie} ophalen (nog ${ctx.nieuwerAantal} nieuwere)`];
+}
+
+/** Зрозуміла причина збою читання GitHub: що це, чи тимчасове, що робити. */
+export function githubFoutUitleg(code: string): { wat: [string, string]; stap: [string, string]; tijdelijk: boolean } {
+  const c = String(code || '');
+  const m = /^GITHUB_HTTP_(\d{3})$/.exec(c);
+  const st = m ? Number(m[1]) : 0;
+  if (st === 403 || st === 429) return { tijdelijk: true,
+    wat: ['GitHub відмовив у доступі (' + c + '): найчастіше досягнуто тимчасового ліміту запитів, або в маркера доступу немає права читати випуски.', 'GitHub weigert toegang (' + c + '): meestal is een tijdelijke aanvraaglimiet bereikt, of het toegangstoken mag geen releases lezen.'],
+    stap: ['Зачекайте 5–10 хвилин і натисніть «оновити». Якщо повторюється — у «Налаштування → GitHub» перевірте маркер доступу та право читання випусків.', 'Wacht 5–10 minuten en klik op «vernieuwen». Blijft het gebeuren: controleer bij «Instellingen → GitHub» het toegangstoken en het leesrecht voor releases.'] };
+  if (st === 401) return { tijdelijk: false,
+    wat: ['GitHub не прийняв маркер доступу (' + c + '): він прострочений або відкликаний.', 'GitHub accepteert het toegangstoken niet (' + c + '): verlopen of ingetrokken.'],
+    stap: ['У «Налаштування → GitHub» створіть новий маркер доступу з правом читання випусків і збережіть його.', 'Maak bij «Instellingen → GitHub» een nieuw token met leesrecht voor releases en sla het op.'] };
+  if (st === 404) return { tijdelijk: false,
+    wat: ['GitHub не знайшов сховище або випуск (' + c + '): назва неправильна або сховище закрите для цього маркера.', 'GitHub vindt de opslagplaats of release niet (' + c + '): verkeerde naam of geen toegang met dit token.'],
+    stap: ['Перевірте назву сховища та права маркера в «Налаштування → GitHub».', 'Controleer de naam van de opslagplaats en de rechten van het token bij «Instellingen → GitHub».'] };
+  if (st >= 500) return { tijdelijk: true,
+    wat: ['На боці GitHub тимчасова несправність (' + c + ').', 'Tijdelijke storing bij GitHub (' + c + ').'],
+    stap: ['Це не вада сайту. Спробуйте за кілька хвилин; стан GitHub — githubstatus.com.', 'Dit ligt niet aan de site. Probeer het over enkele minuten; status: githubstatus.com.'] };
+  if (c === 'GITHUB_NETWERK' || c === 'GITHUB_ONBEREIKBAAR') return { tijdelijk: true,
+    wat: ['Сервер не зміг з’єднатися з GitHub (' + c + '): мережа або DNS на сервері.', 'De server kon GitHub niet bereiken (' + c + '): netwerk of DNS op de server.'],
+    stap: ['Спробуйте за хвилину. Якщо не минає — перевірте вихідне з’єднання сервера (діагностика → мережа).', 'Probeer het over een minuut. Blijft het: controleer de uitgaande verbinding van de server (diagnose → netwerk).'] };
+  return { tijdelijk: true,
+    wat: ['Не вдалося прочитати список випусків (' + (c || 'невідомий код') + ').', 'De releaselijst kon niet worden gelezen (' + (c || 'onbekende code') + ').'],
+    stap: ['Натисніть «оновити»; якщо повторюється — надішліть код адміністратору (діагностика → журнал).', 'Klik op «vernieuwen»; blijft het gebeuren: geef de code door aan de beheerder (diagnose → logboek).'] };
+}

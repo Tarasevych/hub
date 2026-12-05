@@ -1577,6 +1577,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       const lijst = rows.map((r: Record<string, unknown>) => ({ id: String(r.id), versie: String(r.versie), status: String(r.status), commit: r.bron_commit ? String(r.bron_commit) : '', code: r.uitkomst_code ? String(r.uitkomst_code) : '', tijd: r.bijgewerkt_op ? new Date(r.bijgewerkt_op as string).toISOString() : '' }));
       const geinstalleerd = lijst.find((v) => v.status === 'geinstalleerd') || null;
       return {
+        alle: lijst.map((v) => ({ versie: v.versie, status: v.status, code: v.code })),
         geinstalleerd,
         actief: lijst.filter((v) => ['uploaden', 'wacht-op-goedkeuring', 'goedgekeurd'].includes(v.status)),
         afgewezen: lijst.filter((v) => ['afgewezen', 'geweigerd', 'mislukt', 'afgebroken', 'verlopen'].includes(v.status)).slice(0, 20),

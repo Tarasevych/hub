@@ -8,7 +8,7 @@ import Persoon from './Persoon';
 import KopieerBlokKnop from './KopieerBlokKnop';
 import { nietNieuwerUitleg } from './versie-uitleg';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { AlertTriangle, ArrowRight, Bot, CalendarClock, CheckCircle2, Clock, CloudDownload, Copy, File as FileIcoon, FileArchive, FileCode, FileImage, FileText, Files, Fingerprint, FolderArchive, GitCommitHorizontal, HardDrive, Loader2, Music, Package, PackageCheck, RefreshCw, Rocket, RotateCcw, ShieldCheck, Tag, UploadCloud, UserRound, Video, X, XCircle, FileSpreadsheet, Cpu, DatabaseBackup, Activity, Undo2, LifeBuoy, PlayCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, CalendarClock, CheckCircle2, Clock, CloudDownload, Copy, File as FileIcoon, FileArchive, FileCode, FileImage, FileText, Files, Fingerprint, FolderArchive, GitCommitHorizontal, HardDrive, Loader2, Music, Package, PackageCheck, RefreshCw, Rocket, RotateCcw, ShieldCheck, Tag, UploadCloud, UserRound, Video, X, XCircle, FileSpreadsheet, Cpu, DatabaseBackup, Activity, Undo2, LifeBuoy, PlayCircle, Ban, Github, History, PenLine, Server, SkipForward, Sparkles, type LucideIcon } from 'lucide-react';
 import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
 import { leesPakket, naarBase64, type PakketInfo } from '../platform/tar-lezen';
@@ -16,7 +16,7 @@ import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
 import { meldAfbreking } from './poging-melden';
 import { vereistenControleren } from './vereisten-client';
-import { beoordeelConflict, keuzeGeldig, volgendeActie } from '../../shared/uitrol-pijplijn';
+import { beoordeelConflict, downloadLabel, githubFoutUitleg, keuzeGeldig, versieStatussen, volgendeActie, type VersieStatus } from '../../shared/uitrol-pijplijn';
 import type { VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import Voorcontrole from './Voorcontrole';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
@@ -584,9 +584,13 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   // en maakt een NIEUW voorstel (wacht-op-goedkeuring): de passkey is dus weer nodig — elke installatie wordt apart goedgekeurd.
   // EXT095-001: pijplijn-stand van de server (geïnstalleerd, actief, afgewezen met reden) — zichtbaar, niets stil verloren.
   type PijplijnItem = { id: string; versie: string; status: string; commit: string; code: string; tijd: string };
+  type PijplijnAlle = { versie: string; status: string; code?: string };
+  const [ghLijstH, setGhLijstH] = useState(190);
+  const lijstSleep = useRef<{ y: number; h: number } | null>(null);
+  const statusIcoon = (i: VersieStatus['icoon']) => (i === 'check' ? <CheckCircle2 aria-hidden='true' /> : i === 'history' ? <History aria-hidden='true' /> : i === 'x' ? <XCircle aria-hidden='true' /> : i === 'ban' ? <Ban aria-hidden='true' /> : i === 'clock' ? <Clock aria-hidden='true' /> : i === 'server' ? <Server aria-hidden='true' /> : i === 'skip' ? <SkipForward aria-hidden='true' /> : i === 'new' ? <Sparkles aria-hidden='true' /> : <Github aria-hidden='true' />);
   const [conflictKeuze, setConflictKeuze] = useState<'herbouwen' | 'parallel' | null>(null);
   const [conflictOpmerking, setConflictOpmerking] = useState('');
-  const [pijplijn, setPijplijn] = useState<{ geinstalleerd: PijplijnItem | null; actief: PijplijnItem[]; afgewezen: PijplijnItem[] } | null>(null);
+  const [pijplijn, setPijplijn] = useState<{ alle: PijplijnAlle[]; geinstalleerd: PijplijnItem | null; actief: PijplijnItem[]; afgewezen: PijplijnItem[] } | null>(null);
   useEffect(() => {
     let weg = false;
     api.post('/api/owner/uitrol/pijplijn', context).then((r) => { if (!weg) setPijplijn(r.data as typeof pijplijn); }).catch(() => { if (!weg) setPijplijn(null); });
@@ -822,9 +826,9 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
         const doelChipLabel = actieStaat.rol === 'geinstalleerd'
           ? tr(lang, 'На GitHub', 'Op GitHub')
           : nieuwerAantal > 0 && actieStaat.rol === 'laatste'
-            ? tr(lang, `Обраний (є ще ${nieuwerAantal} новіших)`, `Gekozen (nog ${nieuwerAantal} nieuwere)`)
+            ? tr(lang, `Обраний · новіших: ${nieuwerAantal}`, `Gekozen · nieuwer: ${nieuwerAantal}`)
             : nieuwerAantal > 0 && actieStaat.rol === 'tussen'
-              ? tr(lang, `Проміжний (є ще ${nieuwerAantal} новіших)`, `Tussentijds (nog ${nieuwerAantal} nieuwere)`)
+              ? tr(lang, `Проміжний · новіших: ${nieuwerAantal}`, `Tussentijds · nieuwer: ${nieuwerAantal}`)
               : rolLabel(actieStaat.rol);
 
         return <div className='ut-gh-achtergrond' data-ut-gh-achtergrond>
@@ -911,23 +915,17 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                       </span>
                       <i>{ghLijstOpen ? '▴' : '▾'}</i>
                     </button>
-                    <button
-                      type='button'
-                      className='ut-gh-handmatig-schakelaar'
-                      data-ut-gh-handmatig-knop='1'
-                      onClick={() => setGhHandmatigOpen((v) => !v)}
-                    >
-                      {ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}
-                    </button>
                   </div>
                 )}
 
                 {/* Згортаний прокручуваний список версій (обмежений за висотою, не розтягує сторінку на 100 рядків) */}
                 {ghLijstOpen && uitgavenLijst.length > 0 && (
-                  <ul className='ut-gh-versie-lijst' data-ut-gh-versie-lijst='1' role='listbox' aria-label={tr(lang, 'Доступні випуски на GitHub', 'Beschikbare releases op GitHub')}>
+                  <div className='ut-gh-lijst-wrap' data-ut-gh-lijst-wrap>
+                  <ul className='ut-gh-versie-lijst' data-ut-gh-versie-lijst='1' role='listbox' style={{ maxHeight: ghLijstH }} aria-label={tr(lang, 'Доступні випуски на GitHub', 'Beschikbare releases op GitHub')}>
                     {uitgavenLijst.map((u) => {
                       const isGekozen = u.versie === doelVersie || u.tag === doelVersie;
-                      const isOpSrv = u.pakketAanwezig || data.voorstellen.some((v) => v.versie === u.versie && v.pakketAanwezig);
+                      const isOpSrv = !!(u.pakketAanwezig || data.voorstellen.some((v) => v.versie === u.versie && v.pakketAanwezig));
+                      const sts = versieStatussen(u.versie, { geinstalleerdVersie: ghLaatste?.actieveVersie || actieveVersie || '', geschiedenis: pijplijn?.alle || [], opServer: isOpSrv, isNieuwste: u.versie === hoogsteVersie });
                       return (
                         <li key={u.tag || u.versie}>
                           <button
@@ -935,23 +933,29 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                             className={`ut-gh-versie-rij${isGekozen ? ' is-gekozen' : ''}`}
                             data-ut-gh-versie-optie={u.versie}
                             data-ut-gh-versie-rol={u.rol}
-                            onClick={() => {
-                              setGhTag(u.versie === hoogsteVersie ? '' : u.versie);
-                              setGhBlokkadeUitleg(false);
-                              setGhLijstOpen(false);
-                            }}
+                            onClick={() => { setGhTag(u.versie === hoogsteVersie ? '' : u.versie); setGhBlokkadeUitleg(false); setGhLijstOpen(false); }}
                           >
                             <b className='ut-mono'>{u.versie}</b>
-                            <span className={`ut-gh-rol-badge is-${u.rol}`}>{rolLabel(u.rol)}</span>
-                            {isOpSrv && <span className='ut-gh-op-server-badge'>{tr(lang, 'Завантажено', 'Op server')}</span>}
                             <small>{u.assetBytes > 0 ? mb(u.assetBytes) : ''}{u.gepubliceerdOp ? ` · ${datum(lang, u.gepubliceerdOp)}` : ''}</small>
+                            <span className='ut-gh-chips'>
+                              <span className='ut-gh-st is-neutraal' title={tr(lang, 'Джерело: GitHub Releases', 'Bron: GitHub Releases')}><Github aria-hidden='true' />GitHub</span>
+                              {sts.map((x: VersieStatus) => <span key={x.id} className={`ut-gh-st is-${x.kleur}`} data-ut-gh-status={x.id}>{statusIcoon(x.icoon)}{tr(lang, x.tekst[0], x.tekst[1])}</span>)}
+                            </span>
                           </button>
                         </li>
                       );
                     })}
                   </ul>
+                  <div className='ut-gh-lijst-greep' role='separator' aria-orientation='horizontal' tabIndex={0} title={tr(lang, 'Потягніть, щоб побачити більше версій', 'Sleep om meer versies te zien')} aria-label={tr(lang, 'Змінити висоту списку', 'Hoogte van de lijst wijzigen')}
+                    onPointerDown={(e) => { lijstSleep.current = { y: e.clientY, h: ghLijstH }; e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); }}
+                    onPointerMove={(e) => { const sl = lijstSleep.current; if (sl) setGhLijstH(Math.max(120, Math.min(Math.round(window.innerHeight * 0.8), sl.h + e.clientY - sl.y))); }}
+                    onPointerUp={() => { lijstSleep.current = null; }}
+                    onKeyDown={(e) => { if (e.key === 'ArrowDown') { setGhLijstH((h) => Math.min(Math.round(window.innerHeight * 0.8), h + 40)); e.preventDefault(); } else if (e.key === 'ArrowUp') { setGhLijstH((h) => Math.max(120, h - 40)); e.preventDefault(); } }}><i /></div>
+                  </div>
                 )}
 
+                <div className='ut-gh-handmatig-rij'>
+                  <button type='button' className={`ut-gh-handmatig-ikoon${ghHandmatigOpen ? ' is-open' : ''}`} data-ut-gh-handmatig-knop='1' aria-pressed={ghHandmatigOpen} onClick={() => setGhHandmatigOpen((v) => !v)} title={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')} aria-label={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}><PenLine aria-hidden='true' /></button>
                 {ghHandmatigOpen && (
                   <div className='ut-gh-handmatig-veld'>
                     <input
@@ -965,6 +969,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                     />
                   </div>
                 )}
+                </div>
 
                 {/* Головна панель дій у стилі GitHub: кнопка з переливним кантиком під час роботи, сірий захищений стан для вже встановленої/завантаженої версії та компактний червоний хрестик скасування */}
                 <div className='ut-gh-actie-balk'>
@@ -1047,9 +1052,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                         >
                           <CloudDownload aria-hidden='true' />
                           <span>
-                            {actieStaat.rol === 'tussen'
-                              ? tr(lang, `Завантажити проміжний ${doelVersie}`, `Tussentijdse ${doelVersie} ophalen`)
-                              : tr(lang, `Завантажити останній ${doelVersie}`, `Nieuwste ${doelVersie} ophalen`)}
+                            {(() => { const l = downloadLabel(doelVersie || ghLaatste?.versie || '', { geinstalleerdVersie: ghLaatste?.actieveVersie || actieveVersie || '', nieuwste: hoogsteVersie, nieuwerAantal }); return tr(lang, l[0], l[1]); })()}
                           </span>
                         </button>
                       )}
@@ -1165,7 +1168,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
               </div>
             ) : ghLaatsteFout ? (
               <span className='ut-gh-laatste-status ut-sub'>
-                {tr(lang, `Не вдалося попередньо зчитати список випусків (${ghLaatsteFout}).`, `Kon releaselijst niet vooraf lezen (${ghLaatsteFout}).`)}{' '}
+                {(() => { const f = githubFoutUitleg(ghLaatsteFout); return <span data-ut-gh-fout-uitleg data-tijdelijk={f.tijdelijk || undefined}><b>{tr(lang, f.wat[0], f.wat[1])}</b> {tr(lang, f.stap[0], f.stap[1])}</span>; })()}{' '}
                 <button type='button' className='ut-knop ut-knop-klein' onClick={() => void verversGhLaatste()}>
                   <RefreshCw aria-hidden='true' />{tr(lang, 'Повторити', 'Opnieuw')}
                 </button>
