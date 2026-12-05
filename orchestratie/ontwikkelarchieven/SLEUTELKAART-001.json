@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "taakId": "SLEUTELKAART-001",
+  "datum": "2026-12-05",
+  "taal": "uk",
+  "titel": "SLEUTELKAART-001 · Карта ключів і сталі посилання /go/<назва>",
+  "opdracht": "Етап Е1 плану ключів, авторства й ліцензії (запит №228, рішення власника від 2026-12-05): одна зрозуміла карта «дані → ключ → де лежить → хто відкриває → як відновити» на сторінці «Секрети й ключі» і сталі посилання /go/<назва>, що не ламаються після переїзду сторінок. Обидві функції за типово вимкненими прапорцями (VLAG-001), без значень секретів.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "grok",
+    "model": "Grok Bot",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sleutelkaart-vaste-links-20261205-1945",
+    "basisCommit": "100e7ad2a3c08eae3f7c95a816faa7226fd19c87",
+    "basisVersie": "20261205-160126",
+    "geinstalleerdeBasis": "100e7ad2a3c08eae3f7c95a816faa7226fd19c87",
+    "geinstalleerdeVersie": "20261205-160126",
+    "regelsVersie": "1.9.4",
+    "regelsHash": "ec6c45b3379ade999fc1dde0abe5c89541f0bdd410aec977972846ea1f4d2e6d"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Прочитано живий /api/version: встановлено 20261205-160126 @ 100e7ad2. Перевірено наявне: deploy/GEHEIMEN-REGISTER.nl.md, deploy/SLEUTELS-EN-VERSLEUTELING.nl.md, backend/sleutelkluis.ts, server/platform/onbekend-pad.ts, public/canonical-service.js.",
+      "resultaat": "Реєстру сталих посилань не було; відомості про ключі розкидано по трьох документах. Справжню 404 сервер уже рахує через canonical-service.js — цей механізм перевикористано в тесті."
+    },
+    {
+      "stap": "shared/sleutelkaart.ts і shared/vaste-links.ts; обробка /go у server/start.ts; вкладки в src/geheimen/Geheimen.tsx; міграція 0359; тест.",
+      "resultaat": "Тест знайшов у коді 5 ключів, яких не було в жодному документі (AI_BEVESTIGING_SLEUTEL_V1, RUIMTE_BINDING_SLEUTEL_V1, EIGEN_DOMEIN_PKCE_SLEUTEL_V1, SESSION_PEPPER); їх додано в карту. 33 з 33."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Переадресація 302 з Cache-Control: no-store, а не 301/308.",
+      "reden": "Браузер не запам'ятовує ціль, тож після переїзду сторінки стале посилання одразу веде на нове місце."
+    },
+    {
+      "besluit": "Ціль будується лише з реєстру й SERVICE_HOSTS; назва перевіряється шаблоном.",
+      "reden": "Жодної адреси із запиту: немає відкритої переадресації на чужий сайт."
+    },
+    {
+      "besluit": "Карта — статичний опис у коді без звернення до сервера.",
+      "reden": "Значення секретів не можуть потрапити на сторінку навіть випадково; тест перевіряє повноту за кодом."
+    },
+    {
+      "besluit": "Вкладки на наявній сторінці «Секрети й ключі», одна «?» на блок.",
+      "reden": "Побажання власника: вкладки, без нагромадження, одна підказка на блок."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "nieuw",
+      "pad": "shared/sleutelkaart.ts",
+      "omschrijving": "Карта ключів: 21 рядок, лише назви й місця."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "shared/vaste-links.ts",
+      "omschrijving": "Реєстр сталих посилань і чисте рішення для шляху /go."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/start.ts",
+      "omschrijving": "/go/<назва> → 302, /go → перелік JSON, лише з прапорцем vaste-links-v1, лише GET/HEAD."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "src/geheimen/Sleutelkaart.tsx",
+      "omschrijving": "Вкладки «Карта ключів» і «Сталі посилання»."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/geheimen/Geheimen.tsx",
+      "omschrijving": "Дві нові вкладки за прапорцями, ?weergave=… відкриває вкладку."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/geheimen/geheimen.css",
+      "omschrijving": "Тонкі рядки, спершу телефон, без фіксованих елементів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Описи прапорців sleutelkaart-v1 і vaste-links-v1."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/hulp-register.ts",
+      "omschrijving": "Дві підказки «?»."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "migrations/0359_sleutelkaart_vaste_links_vlaggen.sql",
+      "omschrijving": "Два прапорці, типово вимкнені."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "tests/eenheid/sleutelkaart-001-20261205.test.ts",
+      "omschrijving": "Повнота карти, справжні цілі посилань, прапорці, мова."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "server/start.ts",
+      "uk": "Додано лише обробку шляхів /go і /go/<назва> на системних хостах, і лише коли прапорець vaste-links-v1 увімкнено; інакше поведінка як раніше (404). Ціль береться тільки з реєстру в коді, тож переадресації на чужий сайт немає. Лише GET/HEAD, з обмеженням частоти. Прав, секретів і змін даних немає.",
+      "nl": "Alleen afhandeling van /go en /go/<naam> op systeemhosts, en alleen met de vlag vaste-links-v1; anders gedrag als vroeger (404). Het doel komt alleen uit het register in de code, dus geen doorsturen naar een vreemde site. Alleen GET/HEAD, met snelheidslimiet. Geen rechten, geheimen of gegevenswijzigingen."
+    },
+    {
+      "pad": "migrations/0359_sleutelkaart_vaste_links_vlaggen.sql",
+      "uk": "Лише додає два рядки перемикачів (вимкнені), ON CONFLICT DO NOTHING; нічого не видаляє.",
+      "nl": "Voegt alleen twee vlagregels toe (uit), ON CONFLICT DO NOTHING; verwijdert niets."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sleutelkaart-001-20261205.test.ts",
+      "resultaat": "33/33."
+    }
+  ],
+  "bronnen": [
+    "https://hub.tarasevych.com/api/version",
+    "docs/plan-sleutels-auteurschap-licentie/ПЛАН.uk.md (гілка plan/sleutels-auteurschap-licentie-20261205-1912)",
+    "deploy/GEHEIMEN-REGISTER.nl.md",
+    "server/platform/onbekend-pad.ts"
+  ],
+  "beperkingen": [
+    "Пакет не встановлюється автоматично: власник розгортає його сам на сторінці «Оновлення».",
+    "Обидва прапорці типово вимкнені.",
+    "Пробу міграції 0359 на копії схеми живого сервера виконує майстер «Нове оновлення».",
+    "Знімків екрана в цьому пакеті немає; перевірка з телефона — за переліком docs/sleutelkaart/ПЕРЕВІРКА-З-ТЕЛЕФОНА.uk.md."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних значень секретів чи ключів — лише назви змінних і шляхи файлів."
+  }
+}
