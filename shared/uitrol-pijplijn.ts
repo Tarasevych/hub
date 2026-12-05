@@ -91,7 +91,10 @@ export function githubFoutUitleg(code: string): { wat: [string, string]; stap: [
   const c = String(code || '');
   const m = /^GITHUB_HTTP_(\d{3})$/.exec(c);
   const st = m ? Number(m[1]) : 0;
-  if (st === 403 || st === 429) return { tijdelijk: true,
+  if (st === 429) return { tijdelijk: true,
+    wat: ['Досягнуто ліміту запитів GitHub (' + c + '): сервер сам призупинив запити за правилами GitHub (без маркера доступу — 60 на годину на адресу, з маркером — 5000) і покаже останні відомі дані.', 'Limiet van GitHub-verzoeken bereikt (' + c + '): de server pauzeert zelf volgens de regels van GitHub (zonder token 60 per uur per adres, met token 5000) en toont de laatst bekende gegevens.'],
+    stap: ['Уже завантажений пакет можна встановлювати без GitHub. Щоб піднятий ліміт діяв постійно — збережіть маркер доступу в «Налаштування → GitHub». Пауза мине сама.', 'Een al opgehaald pakket kunt u zonder GitHub installeren. Sla voor een blijvend hoger limiet een toegangstoken op bij «Instellingen → GitHub». De pauze verloopt vanzelf.'] };
+  if (st === 403) return { tijdelijk: true,
     wat: ['GitHub відмовив у доступі (' + c + '): найчастіше досягнуто тимчасового ліміту запитів, або в маркера доступу немає права читати випуски.', 'GitHub weigert toegang (' + c + '): meestal is een tijdelijke aanvraaglimiet bereikt, of het toegangstoken mag geen releases lezen.'],
     stap: ['Зачекайте 5–10 хвилин і натисніть «оновити». Якщо повторюється — у «Налаштування → GitHub» перевірте маркер доступу та право читання випусків.', 'Wacht 5–10 minuten en klik op «vernieuwen». Blijft het gebeuren: controleer bij «Instellingen → GitHub» het toegangstoken en het leesrecht voor releases.'] };
   if (st === 401) return { tijdelijk: false,

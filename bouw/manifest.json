@@ -33,13 +33,17 @@
   "beschrijving": {
     "uk": {
       "titel": "EXT095-001 · Виділення тексту без захоплення кнопок; чіткий вибір «перезібрати / паралельно»",
-      "samenvatting": "Виділення тексту на мобільному: кнопки, значки, лічильник сповіщень і меню розділів більше не беруть участі у виділенні, тож початок виділення зі слова (наприклад «Приватний адміністративний контур») не захоплює попередні елементи керування. Зміст сторінки (абзаци, списки, заголовки, код) лишається виділюваним. Блок вибору при конфлікті основи («Перезібрати на новішій основі» / «Залишити паралельно») тепер показує два чіткі рядки з перемикачами, поле коментаря під ними й окреме пояснення, а не злитий в один рядок текст.",
+      "samenvatting": "Виділення тексту на мобільному: кнопки, значки, лічильник сповіщень і меню розділів більше не беруть участі у виділенні, тож початок виділення зі слова (наприклад «Приватний адміністративний контур») не захоплює попередні елементи керування. Зміст сторінки (абзаци, списки, заголовки, код) лишається виділюваним. Блок вибору при конфлікті основи («Перезібрати на новішій основі» / «Залишити паралельно») тепер показує два чіткі рядки з перемикачами, поле коментаря під ними й окреме пояснення, а не злитий в один рядок текст. Захист від ліміту GitHub: сервер тепер використовує умовні запити (ETag, відповідь 304 не зараховується до ліміту), 45-секундний кеш однакових запитів і розумну паузу після 403/429 за заголовками retry-after та x-ratelimit-reset, показуючи останні відомі дані замість помилки; для ліміту є окреме зрозуміле пояснення (GITHUB_HTTP_429). Виправлено вигляд блоку «Завантаження з GitHub Releases»: кнопка перевірки й перелік відхилених версій більше не стискаються в вузьку колонку.",
       "wijzigingen": [
         "Кнопки й елементи керування виключені з виділення тексту",
-        "Вибір «перезібрати / паралельно»: два рядки з перемикачами, коментар і пояснення окремо"
+        "Вибір «перезібрати / паралельно»: два рядки з перемикачами, коментар і пояснення окремо",
+        "Захист від ліміту GitHub: ETag, короткий кеш, пауза за retry-after / x-ratelimit-reset",
+        "Окреме пояснення ліміту запитів (GITHUB_HTTP_429)",
+        "Блок GitHub: кнопка перевірки й перелік відхилених версій не стискаються"
       ],
       "fixes": [
-        "Виділення тексту більше не починається з лічильника сповіщень і меню «Огляд»"
+        "Виділення тексту більше не починається з лічильника сповіщень і меню «Огляд»",
+        "Кнопка «Перевірити оновлення» і перелік відхилених версій більше не стискаються у вузьку колонку"
       ],
       "beperkingen": [
         "Вигляд і виділення на справжніх телефонах не перевірено; виправлення спирається на правило стилів, а не на відтворену вади",
@@ -49,13 +53,17 @@
     },
     "nl": {
       "titel": "EXT095-001 · Tekstselectie zonder knoppen; duidelijke keuze «opnieuw bouwen / parallel»",
-      "samenvatting": "Tekstselectie op mobiel: knoppen, pictogrammen, de meldingsteller en het sectiemenu doen niet meer mee aan de selectie, zodat beginnen bij een woord (bijvoorbeeld «Приватний адміністративний контур») de voorgaande bedieningselementen niet meer meeneemt. De paginainhoud (alinea's, lijsten, koppen, code) blijft selecteerbaar. Het keuzeblok bij een basisconflict («Opnieuw bouwen op nieuwere basis» / «Parallel laten staan») toont nu twee duidelijke rijen met keuzerondjes, het toelichtingsveld eronder en de uitleg apart, in plaats van samengevoegde tekst op één regel.",
+      "samenvatting": "Tekstselectie op mobiel: knoppen, pictogrammen, de meldingsteller en het sectiemenu doen niet meer mee aan de selectie, zodat beginnen bij een woord (bijvoorbeeld «Приватний адміністративний контур») de voorgaande bedieningselementen niet meer meeneemt. De paginainhoud (alinea's, lijsten, koppen, code) blijft selecteerbaar. Het keuzeblok bij een basisconflict («Opnieuw bouwen op nieuwere basis» / «Parallel laten staan») toont nu twee duidelijke rijen met keuzerondjes, het toelichtingsveld eronder en de uitleg apart, in plaats van samengevoegde tekst op één regel. Bescherming tegen de GitHub-limiet: de server gebruikt nu voorwaardelijke verzoeken (ETag, een 304-antwoord telt niet mee voor de limiet), een cache van 45 seconden voor gelijke verzoeken en een slimme pauze na 403/429 volgens de headers retry-after en x-ratelimit-reset, en toont de laatst bekende gegevens in plaats van een fout; voor de limiet is er een aparte duidelijke uitleg (GITHUB_HTTP_429). Weergave van het blok «Ophalen uit GitHub Releases» hersteld: controleknop en lijst met afgewezen versies worden niet meer in een smalle kolom geperst.",
       "wijzigingen": [
         "Knoppen en bedieningselementen uitgesloten van tekstselectie",
-        "Keuze «opnieuw bouwen / parallel»: twee rijen met keuzerondjes, toelichting en uitleg apart"
+        "Keuze «opnieuw bouwen / parallel»: twee rijen met keuzerondjes, toelichting en uitleg apart",
+        "Bescherming tegen de GitHub-limiet: ETag, korte cache, pauze op retry-after / x-ratelimit-reset",
+        "Aparte uitleg van de verzoeklimiet (GITHUB_HTTP_429)",
+        "GitHub-blok: controleknop en lijst met afgewezen versies worden niet meer samengeperst"
       ],
       "fixes": [
-        "Selectie begint niet meer bij de meldingsteller en het menu «Огляд»"
+        "Selectie begint niet meer bij de meldingsteller en het menu «Огляд»",
+        "Knop «Updates controleren» en lijst met afgewezen versies worden niet meer in een smalle kolom geperst"
       ],
       "beperkingen": [
         "Weergave en selectie niet op echte telefoons gecontroleerd; de oplossing berust op een stijlregel, niet op een gereproduceerde fout",
