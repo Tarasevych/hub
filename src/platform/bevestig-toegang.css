@@ -162,3 +162,15 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-t
 .bt-ring-error::before{opacity:1;background:#d6453f;animation:none}
 @keyframes bt-spin{to{transform:rotate(360deg)}}
 .bt-spin-icon{animation:bt-spin .85s linear infinite}
+
+/* Spec 04.12.2026: «Виникли проблеми?» згорнуто; підписи по центру; кнопка «Скасувати» у двох станах без зсуву сусідів. */
+details.bevestig-toegang-alt-vouw>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.8rem;font-weight:650;color:var(--muted,var(--boot-muted,#5a6672))}
+details.bevestig-toegang-alt-vouw>summary::-webkit-details-marker{display:none}
+details.bevestig-toegang-alt-vouw>summary::after{content:'';width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+details.bevestig-toegang-alt-vouw[open]>summary::after{transform:rotate(-135deg)}
+.bevestig-toegang-alt-pil span:last-child,.bevestig-toegang-alt-pil{text-align:center}
+.bevestig-toegang-details p{white-space:normal;overflow-wrap:anywhere;min-width:0}
+html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-annuleer[data-bevestig='1'],.bevestig-toegang-annuleer[data-bevestig='1']{background:var(--danger,#d4383b);border-color:var(--danger,#d4383b);color:#fff}
+.bevestig-toegang-annuleer[data-bevestig='1'] svg{color:#fff}
+.bevestig-toegang-primair[data-pk-staat]{width:100%}
+@media (prefers-reduced-motion:reduce){.bt-ring-run::before,.bt-spin-icon{animation:none}}

@@ -3,7 +3,7 @@
 // Toont alleen manieren die deze gebruiker heeft (POST /api/owner/access/stap-op/methoden); fouten in het venster, geen alerts.
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ArrowRight, Bell, Bot, ChevronDown, Clock, Fingerprint, FolderOpen, Info, KeyRound, LifeBuoy, Lock, LogIn, PackageCheck, Send, Settings, ShieldCheck, Smartphone, Terminal, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bell, Bot, Check, ChevronDown, Clock, Fingerprint, FolderOpen, Info, KeyRound, LifeBuoy, LoaderCircle, Lock, LogIn, PackageCheck, Send, Settings, ShieldCheck, Smartphone, Terminal, Trash2, X } from 'lucide-react';
 // APPARAAT-001: tabbladen «Інший пристрій» en «У Telegram» (lui geladen; alleen als de server ze aanbiedt).
 const StapOpKanaal = lazy(() => import('../apparaat-bevestiging/StapOpKanaal'));
 import MethodeMerk from '../merk/MethodeMerk';
@@ -80,6 +80,7 @@ const T = {
   onthoudMislukt: ['Доступ підтверджено на 5 хвилин, але 12-годинне запам’ятовування не збереглося. Для наступної дії доведеться підтвердити доступ знову.', 'Toegang 5 minuten bevestigd, maar 12 uur onthouden is niet opgeslagen. De volgende actie kan opnieuw om bevestiging vragen.'],
   onthoudCodewoord: ['Запам’ятовування на 12 годин недоступне для кодового слова. Використайте ключ доступу або код автентифікатора.', 'Twaalf uur onthouden is niet beschikbaar met het codewoord. Gebruik een passkey of authenticatorcode.'],
   annuleren: ['Скасувати', 'Annuleren'],
+  annulerenBevestig: ['Підтвердити скасування', 'Annuleren bevestigen'],
   // SEC-002 interface-07: WAT wordt bevestigd en wat volgt eruit (shared/stap-op-beschrijving.ts).
   watKop: ['Що ви підтверджуєте', 'Wat u bevestigt'],
   gevolgKop: ['Наслідок', 'Gevolg'],
@@ -174,7 +175,7 @@ export function MethodeIcoon({ methode, maat = 17 }: { methode: StapOpMethode; m
   if (methode === 'telegram') return <MethodeMerk merk='telegram' naam='Telegram' maat={maat} terugval={<Send />} />;
   if (methode === 'google') return <MethodeMerk merk='google' naam='Google' maat={maat} terugval={<LogIn />} />;
   if (methode === 'passkey') return <Fingerprint />;
-  if (methode === 'herstelcode') return <LifeBuoy />;
+  if (methode === 'herstelcode') return <svg width='20' height='8' viewBox='0 0 24 10' fill='currentColor' aria-hidden='true' data-herstel-punten='1'><circle cx='2.2' cy='5' r='2.2' /><circle cx='9.1' cy='5' r='2.2' /><circle cx='16' cy='5' r='2.2' /><circle cx='21.8' cy='5' r='1.9' /></svg>;
   if (methode === 'apparaat') return <Smartphone />;
   return <KeyRound />;
 }
@@ -270,6 +271,10 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
   const [code, setCode] = useState('');
   const [onthoud, setOnthoud] = useState(false);
   const [bezig, setBezig] = useState('');
+  const [pkStaat, setPkStaat] = useState<'idle' | 'busy' | 'success' | 'fout'>('idle');
+  const [pkStap, setPkStap] = useState(1);
+  const [annuleerBevestig, setAnnuleerBevestig] = useState(false);
+  const annuleerTimer = useRef<number | null>(null);
   const [emailUitgeklapt, setEmailUitgeklapt] = useState(false);
   const [actieInfoOpen, setActieInfoOpen] = useState(false);
   const [methodeInfoOpen, setMethodeInfoOpen] = useState(false);
@@ -316,17 +321,35 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
 
   const metPasskey = async () => {
     if (pauze.actief) return;
-    setBezig('passkey'); setFout('');
+    setBezig('passkey'); setFout(''); setPkStaat('busy'); setPkStap(1);
+    const stapTimer = window.setTimeout(() => setPkStap(2), 900);
     const f = await passkeyStapOpCode(opties.service, opties.tabContext, opties.post, opties.actie, onthoudAan);
-    setBezig('');
+    window.clearTimeout(stapTimer);
     if (!f || f === 'ONTHOUD_NIET_OPGESLAGEN') {
       pauze.wis();
+      setPkStaat('success');
+      // Kort tonen dat het gelukt is; daarna sluit het venster vanzelf.
+      await new Promise<void>((r) => window.setTimeout(r, 600));
+      setBezig('');
       klaar({ ok: true, methode: 'passkey' });
       if (f) meldOnthoudMislukt();
-    } else if (f === 'RATE_LIMITED') {
-      pauze.startPauze(60);
-    } else setFout(foutTekst(lang, f));
+      return;
+    }
+    setBezig('');
+    if (f === 'RATE_LIMITED') { setPkStaat('idle'); pauze.startPauze(60); }
+    else { setPkStaat('fout'); setFout(foutTekst(lang, f)); }
   };
+  const annuleerKlik = () => {
+    if (!annuleerBevestig) {
+      setAnnuleerBevestig(true);
+      if (annuleerTimer.current) window.clearTimeout(annuleerTimer.current);
+      annuleerTimer.current = window.setTimeout(() => setAnnuleerBevestig(false), 3000);
+      return;
+    }
+    if (annuleerTimer.current) window.clearTimeout(annuleerTimer.current);
+    klaar({ ok: false, reden: 'geannuleerd' });
+  };
+  useEffect(() => () => { if (annuleerTimer.current) window.clearTimeout(annuleerTimer.current); }, []);
   const metCode = async (methode: 'totp' | 'herstelcode') => {
     if (pauze.actief) return;
     const c = methode === 'totp' ? code.replace(/\D/g, '') : code.replace(/[\s-]/g, '').toUpperCase();
@@ -508,7 +531,11 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
         </div>}
 
         {weergave === 'passkey' && <div className='bevestig-toegang-primair-rij' data-primair-rij='1'>
-          <button type='button' className='bevestig-toegang-primair' data-methode='passkey' autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metPasskey()}><Fingerprint />{bezig === 'passkey' ? t('passkeyBezig') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('passkeyKnop')}</button>
+          <span className={`bt-ring ${pkStaat === 'busy' ? 'bt-ring-run' : pkStaat === 'success' ? 'bt-ring-success' : pkStaat === 'fout' ? 'bt-ring-error' : ''}`} style={{ borderRadius: 10, flex: '1 1 auto' }}><span className='bt-ring-inner' style={{ display: 'flex' }}>
+            <button type='button' className='bevestig-toegang-primair' data-methode='passkey' data-pk-staat={pkStaat} style={{ width: '100%' }} autoFocus disabled={!!bezig || pauze.actief} onClick={() => void metPasskey()}>
+              {pkStaat === 'busy' ? <LoaderCircle className='bt-spin-icon' aria-hidden='true' /> : pkStaat === 'success' ? <Check aria-hidden='true' /> : <Fingerprint aria-hidden='true' />}
+              <span aria-live='polite'>{pkStaat === 'busy' ? t(pkStap === 1 ? 'passkeyBusy1' : 'passkeyBusy2') : pkStaat === 'success' ? t('passkeySuccess') : pkStaat === 'fout' ? t('passkeyRetry') : pauze.actief && pauzeTekst ? pauzeTekst.knop : t('passkeyKnop')}</span>
+            </button></span></span>
           {alternatieven.length === 0 && (
             <a
               href='https://id.tarasevych.com/aanmeldmethoden'
@@ -618,8 +645,8 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
       </div>
 
       {info && (alternatieven.length > 0 ? (
-        <div className='bevestig-toegang-alt'>
-          <h3>{t('problemen')}</h3>
+        <details className='bevestig-toegang-alt bevestig-toegang-alt-vouw' data-alt-ingeklapt='1'>
+          <summary>{t('problemen')}</summary>
           <ul>
             {alternatieven.map((m) => {
               const [k] = ALT[m];
@@ -635,7 +662,7 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
               );
             })}
           </ul>
-        </div>
+        </details>
       ) : (
         <div className='bevestig-toegang-alt' data-geen-alternatieven='1'>
           <h3>{t('geenAltKop')}</h3>
@@ -656,7 +683,7 @@ function Venster({ opties, klaar }: { opties: BevestigOpties; klaar: (u: StapOpU
       ))}
 
       <div className='bevestig-toegang-voet'>
-        <button type='button' className='bevestig-toegang-annuleer is-gevaar' data-actie='annuleer' disabled={!!bezig} onClick={() => klaar({ ok: false, reden: 'geannuleerd' })}><X aria-hidden='true' /><span>{t('annuleren')}</span></button>
+        <button type='button' className='bevestig-toegang-annuleer is-gevaar' data-actie='annuleer' data-bevestig={annuleerBevestig ? '1' : undefined} disabled={!!bezig} onClick={annuleerKlik}><X aria-hidden='true' /><span>{annuleerBevestig ? t('annulerenBevestig') : t('annuleren')}</span></button>
       </div>
     </div>
   </VensterLaag>;
