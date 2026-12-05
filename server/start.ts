@@ -19,6 +19,8 @@ import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platfo
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
+import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLEUTELKAART-001: сталі посилання /go/<назва> */
+import { vlagPubliekActief } from '../backend/vlaggen'; /* SLEUTELKAART-001 */
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
@@ -655,6 +657,21 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
   if (url.pathname === DOMEIN_KAART_PAD) { const a = standaardKaartAntwoord(); return send(res, a.status, a.headers, String(req.method).toUpperCase() === 'HEAD' ? '' : a.body); }
+  // SLEUTELKAART-001 · Сталі посилання /go/<назва> (shared/vaste-links.ts) · vaste links. Лише системні хости, лише GET/HEAD,
+  // лише з увімкненим прапорцем vaste-links-v1 (інакше поведінка як раніше: справжня 404). 302 + no-store, щоб після переїзду
+  // сторінки браузер не тримав стару ціль. Ціль будується лише з реєстру й SERVICE_HOSTS: жодної адреси із запиту.
+  if (APP_HOSTS.has(host) && (url.pathname === '/go' || url.pathname.startsWith('/go/'))) {
+    const besluitGo = vasteLinkBesluit(url.pathname, SERVICE_HOSTS);
+    if (besluitGo.soort !== 'geen' && await vlagPubliekActief(VLAG_VASTE_LINKS)) {
+      const method = String(req.method || 'GET').toUpperCase();
+      if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+      const wacht = await rateLimitAfwijzing(method, '/go', clientIp(req));
+      if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+      if (besluitGo.soort === 'door') return send(res, 302, { Location: besluitGo.naar, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }, method === 'HEAD' ? '' : `Переходимо / Doorsturen: ${besluitGo.naar}`);
+      if (besluitGo.soort === 'lijst') return send(res, 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify(vasteLinksLijst(SERVICE_HOSTS)));
+      return send(res, 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify({ error: 'VASTE_LINK_ONBEKEND', naam: besluitGo.naam, uk: 'Такого сталого посилання немає. Перелік усіх: /go', nl: 'Deze vaste link bestaat niet. Overzicht van alle: /go' }));
+    }
+  }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
   if (JURIDISCHE_PADEN.has(url.pathname)) {
