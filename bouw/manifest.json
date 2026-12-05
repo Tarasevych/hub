@@ -46,7 +46,8 @@
       "fixes": [
         "Повторне завантаження сторінки та повторне натискання після навігації",
         "Прив’язка Telegram: ключ доступу більше не обов’язковий — підтвердити можна ключем, іншим пристроєм або таємним кодом на вибір користувача. Причина відмови тепер показується з кодом і наступним кроком (PASSKEY_GEEN_SLEUTEL, PASSKEY_CONTROLE_MISLUKT, TELEGRAM_*, CODE_*, APPARAAT_NIET_BESCHIKBAAR).",
-        "Манифест випуску: додано ШІ-учасника (виправлено відхилення MANIFEST_ONGELDIG/zonderAi), додано випробування."
+        "Манифест випуску: додано ШІ-учасника (виправлено відхилення MANIFEST_ONGELDIG/zonderAi), додано випробування.",
+        "Оновлення: меню розділів (і згорнута капсула) тепер слідує за прокручуванням сторінки; «Живий перебіг» більше не сіріє між етапами; вікно процесу не зникає від початку завантаження до підтвердження встановлення й показує очікування наступного етапу та кінцевий стан."
       ],
       "beperkingen": [
         "Пакет без цифрового підпису; встановлює лише власник ключем доступу",
@@ -69,7 +70,8 @@
       "fixes": [
         "Herhaald laden van de pagina en herhaald klikken na navigatie",
         "Telegram koppelen: toegangssleutel is niet langer verplicht — bevestigen kan met sleutel, ander apparaat of geheime code naar keuze van de gebruiker. De weigeringsreden wordt nu met code en vervolgstap getoond (PASSKEY_GEEN_SLEUTEL, PASSKEY_CONTROLE_MISLUKT, TELEGRAM_*, CODE_*, APPARAAT_NIET_BESCHIKBAAR).",
-        "Release-manifest: AI-deelnemer toegevoegd (afwijzing MANIFEST_ONGELDIG/zonderAi opgelost), test toegevoegd."
+        "Release-manifest: AI-deelnemer toegevoegd (afwijzing MANIFEST_ONGELDIG/zonderAi opgelost), test toegevoegd.",
+        "Updates: het sectiemenu (en de ingeklapte capsule) volgt nu het scrollen; «Live voortgang» wordt tussen fases niet meer grijs; het procesvenster verdwijnt niet tussen start van het ophalen en de bevestiging van de installatie en toont het wachten op de volgende fase en de eindstand."
       ],
       "beperkingen": [
         "Pakket zonder digitale handtekening; alleen de eigenaar installeert met toegangssleutel",

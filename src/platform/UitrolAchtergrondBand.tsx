@@ -75,6 +75,11 @@ export default function UitrolAchtergrondBand() {
   const [bevestigSluit, setBevestigSluit] = useState(false);
   const [aftelSec, setAftelSec] = useState(BEVESTIG_SECONDEN);
   const [bezigAnnuleer, setBezigAnnuleer] = useState(false);
+  // Vensterbehoud: tussen twee fasen (ophalen → wachten op de passkey → root pakt op → installeren → klaar) is er soms even geen
+  // «lopend» item. Het venster mag dan NIET verdwijnen: het houdt de laatste stand vast met «volgende fase», tot echt alles klaar is.
+  const laatsteRef = useRef<{ titel: string; kortTitel: string; pct: number | null; soort: 'upload' | 'github' | 'installatie'; ts: number } | null>(null);
+  const [, setTik] = useState(0);
+  useEffect(() => { const i = window.setInterval(() => setTik((x) => x + 1), 3000); return () => window.clearInterval(i); }, []);
 
   useEffect(() => startUitrolAchtergrondPolling(), []);
 
@@ -125,6 +130,7 @@ export default function UitrolAchtergrondBand() {
   let pct: number | null = null;
   let soort: 'upload' | 'github' | 'installatie' = 'installatie';
   let kanEchtAnnuleren = false;
+  let vastgehouden = false;
 
   if (run) {
     soort = 'installatie';
@@ -187,9 +193,34 @@ export default function UitrolAchtergrondBand() {
       `${srvUpload.voorbereider ? `${srvUpload.voorbereider} · ` : ''}${mb(srvUpload.ontvangen)} van ${mb(srvUpload.bytes)}`,
     );
     kanEchtAnnuleren = true;
+  } else if ((snap.server?.wachtend || 0) > 0) {
+    soort = 'installatie';
+    pct = null;
+    const v = snap.server?.laatsteWachtendVersie || '';
+    titel = t(`Оновлення ${v} чекає вашого підтвердження`.replace('  ', ' '), `Update ${v} wacht op uw bevestiging`.replace('  ', ' '));
+    kortTitel = t('Чекає підтвердження', 'Wacht op bevestiging');
+    detail = t('Підтвердіть встановлення ключем доступу на сторінці «Оновлення».', 'Bevestig de installatie met uw passkey op de pagina «Updates».');
+    kanEchtAnnuleren = false;
+  } else if (snap.server?.run && snap.server.run.staat !== 'bezig' && Date.now() - Date.parse(snap.server.run.bijgewerkt) < 45_000) {
+    const r = snap.server.run;
+    soort = 'installatie';
+    const gelukt = r.staat === 'klaar';
+    pct = gelukt ? 100 : Math.max(0, Math.min(100, Number(r.pct || 0)));
+    titel = gelukt ? t(`Встановлення ${r.versie || ''} завершено`.replace('  ', ' '), `Installatie ${r.versie || ''} voltooid`.replace('  ', ' ')) : t(`Встановлення ${r.versie || ''} не вдалося`.replace('  ', ' '), `Installatie ${r.versie || ''} mislukt`.replace('  ', ' '));
+    kortTitel = gelukt ? t('Встановлено', 'Geïnstalleerd') : t('Не вдалося', 'Mislukt');
+    detail = (lang === 'uk' ? r.uk : r.nl) || (gelukt ? t('Усі етапи завершено.', 'Alle fasen zijn afgerond.') : t('Подробиці — на сторінці «Оновлення».', 'Details staan op de pagina «Updates».'));
+    kanEchtAnnuleren = false;
+    laatsteRef.current = null; // eindstand: daarna mag het venster verdwijnen
+  } else if (laatsteRef.current && Date.now() - laatsteRef.current.ts < 180_000) {
+    const l = laatsteRef.current;
+    soort = l.soort; pct = l.pct; titel = l.titel; kortTitel = l.kortTitel;
+    detail = t('Очікуємо наступний етап — процес триває, нічого робити не потрібно.', 'We wachten op de volgende fase — het proces loopt door, u hoeft niets te doen.');
+    kanEchtAnnuleren = false;
+    vastgehouden = true;
   } else {
     return null;
   }
+  if (!vastgehouden && titel && !(snap.server?.run && snap.server.run.staat !== 'bezig' && !run)) laatsteRef.current = { titel, kortTitel, pct, soort, ts: Date.now() };
 
   const Icoon = soort === 'github' ? CloudDownload : soort === 'upload' ? UploadCloud : Rocket;
   const opUpdatesPagina = typeof window !== 'undefined'

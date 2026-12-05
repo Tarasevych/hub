@@ -467,6 +467,26 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
     }
   },[actiefSubAnker,actieveTab,aiStand.filter,auditStand.periode,diagStand.tab,geheimenStand.staat,geheimenStand.weergave,integratiesStand.weergave,uitrolStand.tab]);
 
+  // Прокручування сторінки «Оновлення»: активний пункт меню (і згорнута капсула) слідує за розділом, який зараз видно.
+  useEffect(()=>{
+    if(actieveTab!=='updates'||uitrolStand.tab!=='overzicht')return;
+    const ids=['uitrol-upload-anchor','ut-live-titel','ut-recent-titel'];
+    let plan=0;
+    const meet=()=>{
+      plan=0;
+      const grens=window.innerHeight*0.35;
+      let gekozen='';
+      for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=grens)gekozen=id;}
+      const nieuw=gekozen?`upd-anker:${gekozen}`:'';
+      setActiefSubAnker(oud=>oud===nieuw?oud:nieuw);
+    };
+    const bij=()=>{if(!plan)plan=window.requestAnimationFrame(meet);};
+    document.addEventListener('scroll',bij,{passive:true,capture:true});
+    window.addEventListener('resize',bij);
+    bij();
+    return()=>{document.removeEventListener('scroll',bij,true);window.removeEventListener('resize',bij);if(plan)window.cancelAnimationFrame(plan);};
+  },[actieveTab,uitrolStand.tab]);
+
   const gaNaarAdminAnker=useCallback((doelId:string)=>{
     setActiefSubAnker(doelId);
     if(doelId.startsWith('anchor:')){scrollToSelector(doelId.slice('anchor:'.length));return;}
