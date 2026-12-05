@@ -600,7 +600,13 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
   try { archiefToken = await uitrolArchiefToken(grant.accountId); } catch { /* Geen kluis: een publiek dossier kan nog bevestigd worden. */ }
   // UITROL-001: de proef van vóór het uploaden (zelfde sha256) wordt aan dit archief gebonden: de SQL in het archief moet gelijk zijn aan de geprobeerde.
   const proef = proefVoorArchief(String(row.sha256));
-  const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), actieveVersie: releaseInfo().versie || undefined, actieveCommit: releaseInfo().commit || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
+  let bekendeInstallaties: Array<{ versie: string; commit: string; beschrijvingHash: string }> = [];
+  try {
+    const { beschrijvingHash } = await import('./uitrol-voorcontrole');
+    bekendeInstallaties = (await sys().query(`SELECT versie, bron_commit, pakket_meta FROM app.uitrol_voorstellen WHERE status = 'geinstalleerd' ORDER BY bijgewerkt_op DESC LIMIT 20`)).rows
+      .map((r: any) => ({ versie: String(r.versie), commit: r.bron_commit ? String(r.bron_commit) : '', beschrijvingHash: r.pakket_meta?.manifest ? beschrijvingHash(r.pakket_meta.manifest) : '' }));
+  } catch { bekendeInstallaties = []; }
+  const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), bekendeInstallaties, actieveVersie: releaseInfo().versie || undefined, actieveCommit: releaseInfo().commit || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
   // De beschrijving komt uit het pakket zelf (SAMENVATTING): wat de voorbereider bij het begin opgaf, is niet leidend.
   const beschrijving = vc.meta.samenvatting.slice(0, 8000);
   if (!vc.resultaat.ok) {
@@ -734,7 +740,13 @@ export async function voorstelHervat(onderwerpen: Onderwerp[], a: Record<string,
   const deel = `${pakketPad(row.id)}.deel`;
   await copyFile(bron, deel);
   await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_begonnen', 'success', { voorstel: row.id, versie: row.versie, bytes: Number(row.bytes), sha256: row.sha256, voorbereider: grant.label, soort: grant.soort, hervatVan: String(oud.id), ...(a.parallelOpmerking ? { parallelOpmerking: String(a.parallelOpmerking).slice(0, 500) } : {}) });
-  return afrondenNaUpload(grant, row, deel, { id: String(oud.id), code: String(oud.uitkomst_code || '') });
+  const uitslag = await afrondenNaUpload(grant, row, deel, { id: String(oud.id), code: String(oud.uitkomst_code || '') });
+  // Коментар власника зберігається разом із записом і показується в історії (раніше потрапляв лише до журналу аудиту).
+  if (a.parallelOpmerking) {
+    await sys().query(`UPDATE app.uitrol_voorstellen SET uitkomst = COALESCE(uitkomst, '{}'::jsonb) || $2::jsonb WHERE id = $1`,
+      [row.id, JSON.stringify({ opmerking: String(a.parallelOpmerking).trim().slice(0, 500), keuze: 'parallel', opmerkingDoor: grant.label })]).catch(() => undefined);
+  }
+  return uitslag;
 }
 /** UITROL-002: het bewaarde archief van een mislukte poging alsnog weghalen (eigen voorstel). De rij en de geschiedenis blijven. */
 export async function voorstelPakketVerwijderen(onderwerpen: Onderwerp[], a: Record<string, unknown>) {
@@ -829,7 +841,7 @@ export async function voorstelStatus(onderwerpen: Onderwerp[], a: Record<string,
     drieFactorenStand,
     releasesRegister,
     wachtrij,
-    voorstellen: rows.map(voorstelUit).map(({ uitkomst: _u, ...v }) => v),
+    voorstellen: rows.map(voorstelUit).map(({ uitkomst: u, ...v }) => ({ ...v, opmerking: String((u as { opmerking?: unknown } | null)?.opmerking || ''), opmerkingDoor: String((u as { opmerkingDoor?: unknown } | null)?.opmerkingDoor || '') })),
   };
 }
 
@@ -873,7 +885,7 @@ export async function synchroniseer() {
     if (st && st.methode === 'passkey' && VERSIE.test(String(st.versie || ''))) {
       const nieuw = st.staat === 'klaar' ? 'geinstalleerd' : st.staat === 'geweigerd' ? 'geweigerd' : st.staat === 'mislukt' ? 'mislukt' : '';
       if (nieuw) {
-        const { rows } = await sys().query(`UPDATE app.uitrol_voorstellen SET status = $2, uitkomst_code = $3, uitkomst = $4::jsonb, bijgewerkt_op = now()
+        const { rows } = await sys().query(`UPDATE app.uitrol_voorstellen SET status = $2, uitkomst_code = $3, uitkomst = COALESCE(uitkomst, '{}'::jsonb) || $4::jsonb, bijgewerkt_op = now()
           WHERE versie = $1 AND status = 'goedgekeurd' RETURNING id, versie`, [st.versie, nieuw, tekst(st.code, 40), JSON.stringify({ uk: tekst(st.uk, 300), nl: tekst(st.nl, 300), tijd: tekst(st.tijd, 40) })]);
         // UITROL-002: na een technische fout blijft het archief liggen (hervatten zonder upload); na een weigering om de inhoud niet.
         for (const r of rows) {

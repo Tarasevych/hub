@@ -192,7 +192,11 @@ export const SQL_RISICO: Array<[RegExp, string, string]> = [
 /** UITROL-001: de proef vóór het uploaden (backend/uitrol-vereisten.ts → proefVoorArchief), met per migratie de SHA-256 van de geprobeerde SQL. */
 export type ProefVoorControle = { id: string; ok: boolean; status: string; sqlSha256: ReadonlyMap<string, string> };
 export type VoorcontroleStapCallback = (stap: { id: string; uk: string; nl: string; pct: number }) => void;
-export async function pakketVoorcontrole(pakket: string, opties: { versie: string; actieveVersie?: string; actieveCommit?: string; toegepasteMigraties?: ReadonlySet<string> | null; tests?: { geslaagd?: number | null; mislukt?: number | null } | null; archiefToken?: string; archiefControle?: (ref: OntwikkelArchief, pakketSha: string) => Promise<ArchiefControle>; proef?: ProefVoorControle | null; geinstalleerd?: string | null; onStap?: VoorcontroleStapCallback }): Promise<VoorcontroleUitkomst> {
+export function beschrijvingHash(m: { beschrijving?: { uk?: unknown; nl?: unknown } }): string {
+  return createHash('sha256').update(JSON.stringify({ uk: m.beschrijving?.uk ?? null, nl: m.beschrijving?.nl ?? null })).digest('hex');
+}
+
+export async function pakketVoorcontrole(pakket: string, opties: { versie: string; actieveVersie?: string; actieveCommit?: string; toegepasteMigraties?: ReadonlySet<string> | null; tests?: { geslaagd?: number | null; mislukt?: number | null } | null; archiefToken?: string; archiefControle?: (ref: OntwikkelArchief, pakketSha: string) => Promise<ArchiefControle>; proef?: ProefVoorControle | null; geinstalleerd?: string | null; bekendeInstallaties?: Array<{ versie: string; commit: string; beschrijvingHash: string }>; onStap?: VoorcontroleStapCallback }): Promise<VoorcontroleUitkomst> {
   const controles: Controle[] = [];
   const meldStap = (id: string, pct: number, uk: string, nl: string) => {
     try { opties.onStap?.({ id, uk, nl, pct }); } catch { /* ігноруємо помилку слухача */ }
@@ -308,6 +312,20 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
         else { const m = r.manifest!; meta.manifest = m; const ai = m.deelnemers.filter((d) => d.soort === 'ai'); voeg('manifest', 'ok', `Опис українською й нідерландською є; учасників ${m.deelnemers.length}${m.zonderAi ? ' (без ШІ)' : `, ШІ-агентів ${ai.length}`}.`, `Beschrijving in het Oekraïens en Nederlands aanwezig; ${m.deelnemers.length} deelnemer(s)${m.zonderAi ? ' (zonder AI)' : `, ${ai.length} AI-agent(en)`}.`, m.deelnemers.map((d) => `${d.soort}: ${d.naam}${d.platform ? ` · ${d.platform}` : ''}${d.soort === 'ai' ? ` · model ${d.model?.id || 'onbekend'} (${d.model?.bron})` : ''} · ${d.rollen.join(',')}`)); }
       } else if (manifestVerplicht(inhoudVersie)) voeg('manifest', 'fout', `GEEN_MANIFEST: у пакеті немає ${MANIFEST_BESTAND} (опис uk+nl і учасники) — для нових випусків він обов’язковий.`, `GEEN_MANIFEST: ${MANIFEST_BESTAND} ontbreekt (beschrijving uk+nl en deelnemers) — verplicht voor nieuwe releases.`, ['deploy/REGELS-UITROLPAKKET.md §5']);
       else voeg('manifest', 'waarschuwing', 'Старий формат пакета: опис лише мовою оригіналу, без переліку ШІ-агентів і моделей. Встановлення дозволене.', 'Oud pakketformaat: beschrijving alleen in de oorspronkelijke taal, zonder lijst van AI-agenten en modellen. Installeren mag.');
+    // ---- 3b. Повторна збірка того самого випуску з іншим часом (глюк): ті самі зміни, але нова мітка часу. Позначаємо як дубль, а не як «новий випуск на старій основі».
+    {
+      const bekend = opties.bekendeInstallaties || [];
+      const eigenHash = meta.manifest ? beschrijvingHash(meta.manifest) : '';
+      const zelfdeCommit = meta.commit ? bekend.find((b) => b.commit && b.commit === meta.commit) : undefined;
+      const zelfdeTekst = eigenHash ? bekend.find((b) => b.beschrijvingHash && b.beschrijvingHash === eigenHash) : undefined;
+      const dubbel = zelfdeCommit || zelfdeTekst;
+      const basisFout = controles.some((c) => c.id === 'basis' && c.niveau === 'fout');
+      if (dubbel && basisFout) {
+        voeg('dubbel', 'fout', `DUBBELE_BOUW: Це, найімовірніше, повторна збірка вже встановленого випуску ${dubbel.versie} з іншою міткою часу (${zelfdeCommit ? 'та сама фіксація змін' : 'той самий опис змін'}). Нових змін немає, тож встановлювати його не потрібно. Якщо зміни є — внесіть їх у новий опис і зберіть на встановленій версії.`, `DUBBELE_BOUW: Dit is waarschijnlijk een herhaalde bouw van de al geïnstalleerde uitgave ${dubbel.versie} met een andere tijdstempel (${zelfdeCommit ? 'dezelfde commit' : 'dezelfde beschrijving'}). Er zijn geen nieuwe wijzigingen; installeren is niet nodig.`);
+      } else if (zelfdeTekst && !basisFout) {
+        voeg('beschrijving', 'waarschuwing', `BESCHRIJVING_ONGEWIJZIGD: Опис змін у пакеті збігається з описом уже встановленого випуску ${zelfdeTekst.versie}. Опис має розповідати, що змінилося саме в цьому випуску.`, `BESCHRIJVING_ONGEWIJZIGD: De beschrijving is gelijk aan die van de geïnstalleerde uitgave ${zelfdeTekst.versie}. Beschrijf wat er in deze uitgave veranderde.`);
+      }
+    }
     }
 
     // ---- 3b. commit (regel 3, shared/bron-commit.ts; root weigert met dezelfde regel): blokkeert bij ontbreken, waarschuwt bij «zonder git».
