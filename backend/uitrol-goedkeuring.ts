@@ -1570,6 +1570,18 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       const userRec = auth.user as unknown as Record<string, unknown>;
       return { ...ov, ik: { id: auth.user.id, email: auth.user.email || eig?.email || '', naam: eig?.naam || tekst(userRec.name || '', 120), foto: eig?.foto || kiesAccountFoto(userRec) } };
     })],
+    // EXT095-001 (pijplijn): alleen lezen. Wat staat geïnstalleerd, wat wordt geüpload of wacht, en welke voorstellen zijn afgewezen/vervangen
+    // en waarom — zodat beheerders en agenten niet op een afgekeurde basis bouwen en niets stil verloren gaat.
+    'POST /api/owner/uitrol/pijplijn': [eigenaar({}, async () => {
+      const { rows } = await sys().query(`SELECT id, versie, status, bron_commit, uitkomst_code, bijgewerkt_op FROM app.uitrol_voorstellen ORDER BY bijgewerkt_op DESC NULLS LAST LIMIT 60`);
+      const lijst = rows.map((r: Record<string, unknown>) => ({ id: String(r.id), versie: String(r.versie), status: String(r.status), commit: r.bron_commit ? String(r.bron_commit) : '', code: r.uitkomst_code ? String(r.uitkomst_code) : '', tijd: r.bijgewerkt_op ? new Date(r.bijgewerkt_op as string).toISOString() : '' }));
+      const geinstalleerd = lijst.find((v) => v.status === 'geinstalleerd') || null;
+      return {
+        geinstalleerd,
+        actief: lijst.filter((v) => ['uploaden', 'wacht-op-goedkeuring', 'goedgekeurd'].includes(v.status)),
+        afgewezen: lijst.filter((v) => ['afgewezen', 'geweigerd', 'mislukt', 'afgebroken', 'verlopen'].includes(v.status)).slice(0, 20),
+      };
+    })],
     // Zoeken in «Кому дозволено»: met meer dan KANDIDATEN_MAX goedgekeurde accounts toont het overzicht er maar een deel; dit is de
     // weg om iedereen te vinden, ook buiten het eerste alfabetische blok. Alleen de eigenaar, zoals de rest van deze routes.
     'POST /api/owner/uitrol/kandidaten': [eigenaar({}, async (ctx) => ({ kandidaten: await kandidaten(String((body(ctx.body) as { zoek?: unknown }).zoek ?? '')) }))],
