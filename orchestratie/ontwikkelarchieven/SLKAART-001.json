@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "taakId": "SLEUTELKAART-001",
+  "taakId": "SLKAART-001",
   "datum": "2026-12-05",
   "taal": "uk",
-  "titel": "SLEUTELKAART-001 · Карта ключів і сталі посилання /go/<назва>",
+  "titel": "SLKAART-001 · Карта ключів і сталі посилання /go/<назва>",
   "opdracht": "Етап Е1 плану ключів, авторства й ліцензії (запит №228, рішення власника від 2026-12-05): одна зрозуміла карта «дані → ключ → де лежить → хто відкриває → як відновити» на сторінці «Секрети й ключі» і сталі посилання /go/<назва>, що не ламаються після переїзду сторінок. Обидві функції за типово вимкненими прапорцями (VLAG-001), без значень секретів.",
   "herkomst": {
     "eigenaar": "Тарасевич Павло",
@@ -94,7 +94,7 @@
     },
     {
       "soort": "nieuw",
-      "pad": "tests/eenheid/sleutelkaart-001-20261205.test.ts",
+      "pad": "tests/eenheid/slkaart-001-20261205.test.ts",
       "omschrijving": "Повнота карти, справжні цілі посилань, прапорці, мова."
     }
   ],
@@ -112,7 +112,7 @@
   ],
   "controles": [
     {
-      "opdracht": "node scripts/eenheidstests.mjs sleutelkaart-001-20261205.test.ts",
+      "opdracht": "node scripts/eenheidstests.mjs slkaart-001-20261205.test.ts",
       "resultaat": "33/33."
     }
   ],

@@ -527,14 +527,14 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу для себе й випробуйте на справжньому ПК. Потім — для всіх.', 'Zet eerst voor uzelf aan en probeer op een echte pc. Daarna voor iedereen.'],
     gevolg: ['Вимкнення повертає попередній покроковий майстер без карток. Підключені пристрої лишаються.', 'Uitschakelen brengt de vorige stap-voor-stap-wizard zonder kaarten terug. Gekoppelde apparaten blijven.'],
   },
-  // SLEUTELKAART-001 (05.12.2026, міграція 0359): карта ключів на сторінці «Секрети й ключі».
+  // SLKAART-001 (05.12.2026, міграція 0359): карта ключів на сторінці «Секрети й ключі».
   'sleutelkaart-v1': {
     naam: ['Карта ключів на сторінці «Секрети й ключі»', 'Sleutelkaart op de pagina «Geheimen en sleutels»'],
     wat: ['Додає вкладку «Карта ключів»: для кожного виду даних один рядок — яким ключем зашифровано, де лежить ключ, хто може відкрити, як відновити й що буде на власному сервері. Лише назви, жодних значень.', 'Voegt het tabblad «Sleutelkaart» toe: per soort gegevens één regel — met welke sleutel versleuteld, waar de sleutel ligt, wie kan openen, hoe herstellen en wat er op een eigen server gebeurt. Alleen namen, geen waarden.'],
     wanneer: ['Увімкніть спершу для себе й перегляньте карту з телефона за переліком з інструкції. Потім — для всіх адміністраторів.', 'Zet eerst voor uzelf aan en bekijk de kaart op de telefoon volgens de lijst uit de instructie. Daarna voor alle beheerders.'],
     gevolg: ['Вимкнення ховає вкладку «Карта ключів». Самі ключі й секрети не змінюються.', 'Uitschakelen verbergt het tabblad «Sleutelkaart». De sleutels en geheimen zelf veranderen niet.'],
   },
-  // SLEUTELKAART-001 (05.12.2026, міграція 0359): сталі посилання /go/<назва>.
+  // SLKAART-001 (05.12.2026, міграція 0359): сталі посилання /go/<назва>.
   'vaste-links-v1': {
     naam: ['Сталі посилання /go/<назва>', 'Vaste links /go/<naam>'],
     wat: ['Адреси виду hub.tarasevych.com/go/updates завжди ведуть туди, де сторінка зараз, навіть після переробки сайту. Агенти й інструкції використовують лише їх. На сторінці «Секрети й ключі» з’являється вкладка з переліком і кнопкою «Копіювати».', 'Adressen als hub.tarasevych.com/go/updates leiden altijd naar de huidige plaats van een pagina, ook na een verbouwing van de site. Agenten en instructies gebruiken alleen deze. Op «Geheimen en sleutels» verschijnt een tabblad met de lijst en een knop «Kopiëren».'],

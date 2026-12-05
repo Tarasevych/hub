@@ -39,7 +39,7 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   const [journaal, setJournaal] = useState<GeheimGebeurtenis[]>([]);
   const [bericht, setBericht] = useState<Bericht>(null);
   const [bezig, setBezig] = useState('');
-  // SLEUTELKAART-001: вкладки «Карта ключів» і «Сталі посилання» за прапорцями; ?weergave=… відкриває вкладку одразу (сталі посилання /go).
+  // SLKAART-001: вкладки «Карта ключів» і «Сталі посилання» за прапорцями; ?weergave=… відкриває вкладку одразу (сталі посилання /go).
   const kaartVlag = useVlag(VLAG_SLEUTELKAART);
   const linksVlag = useVlag(VLAG_VASTE_LINKS);
   const [weergave, setWeergave] = useState<'lijst' | 'journaal' | 'sleutelkaart' | 'vaste-links'>(() => {

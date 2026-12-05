@@ -19,8 +19,8 @@ import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platfo
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
-import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLEUTELKAART-001: сталі посилання /go/<назва> */
-import { vlagPubliekActief } from '../backend/vlaggen'; /* SLEUTELKAART-001 */
+import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
+import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
@@ -657,7 +657,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
   if (url.pathname === DOMEIN_KAART_PAD) { const a = standaardKaartAntwoord(); return send(res, a.status, a.headers, String(req.method).toUpperCase() === 'HEAD' ? '' : a.body); }
-  // SLEUTELKAART-001 · Сталі посилання /go/<назва> (shared/vaste-links.ts) · vaste links. Лише системні хости, лише GET/HEAD,
+  // SLKAART-001 · Сталі посилання /go/<назва> (shared/vaste-links.ts) · vaste links. Лише системні хости, лише GET/HEAD,
   // лише з увімкненим прапорцем vaste-links-v1 (інакше поведінка як раніше: справжня 404). 302 + no-store, щоб після переїзду
   // сторінки браузер не тримав стару ціль. Ціль будується лише з реєстру й SERVICE_HOSTS: жодної адреси із запиту.
   if (APP_HOSTS.has(host) && (url.pathname === '/go' || url.pathname.startsWith('/go/'))) {

@@ -1,4 +1,4 @@
-// SLEUTELKAART-001 (05.12.2026) · вкладки «Карта ключів» і «Сталі посилання» на сторінці «Секрети й ключі».
+// SLKAART-001 (05.12.2026) · вкладки «Карта ключів» і «Сталі посилання» на сторінці «Секрети й ключі».
 // Tabbladen «Sleutelkaart» en «Vaste links». Alleen weergave uit shared/sleutelkaart.ts en shared/vaste-links.ts; geen waarden, geen serveraanroep.
 import { useState } from 'react';
 import { Check, ClipboardCopy, KeyRound, Link2, TriangleAlert } from 'lucide-react';

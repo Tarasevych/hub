@@ -157,7 +157,7 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
   .gm-root .gm-knop{min-height:var(--tik-hoogte)}
   .gm-kluis-formulier .gm-knop{min-height:var(--tik-hoogte)}
 }
-/* SLEUTELKAART-001 · «Карта ключів» і «Сталі посилання»: спершу телефон, тонкі рядки, без фіксованих чи накладних елементів. */
+/* SLKAART-001 · «Карта ключів» і «Сталі посилання»: спершу телефон, тонкі рядки, без фіксованих чи накладних елементів. */
 .gm-sk{display:grid;gap:10px}
 .gm-sk h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1.02rem}
 .gm-sk h3 svg{width:17px;height:17px;flex:none;color:var(--gm-accent)}

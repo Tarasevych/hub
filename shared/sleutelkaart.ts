@@ -1,9 +1,9 @@
-// SLEUTELKAART-001 (05.12.2026) · Карта ключів: які дані, яким ключем, де лежить ключ, хто може відкрити, як відновити.
+// SLKAART-001 (05.12.2026) · Карта ключів: які дані, яким ключем, де лежить ключ, хто може відкрити, як відновити.
 // Sleutelkaart: welke gegevens, welke sleutel, waar de sleutel ligt, wie kan openen, hoe herstellen.
 //
 // Лише назви й місця — НІКОЛИ не значення чи будь-що, з чого можна вгадати секрет. Єдине джерело для сторінки
 // «Секрети й ключі» → «Карта ключів» і для документа docs/sleutelkaart/КАРТА-КЛЮЧІВ.uk.md.
-// Тест tests/eenheid/sleutelkaart-001-20261205.test.ts падає, якщо в коді з'явився ключ шифрування (…_ENCRYPTION_KEY_V1,
+// Тест tests/eenheid/slkaart-001-20261205.test.ts падає, якщо в коді з'явився ключ шифрування (…_ENCRYPTION_KEY_V1,
 // …_SLEUTEL_V1) або «сіль» (…_PEPPER) без рядка в цій карті.
 // Alleen namen en plaatsen, nooit waarden. De test faalt als de code een sleutel gebruikt die hier ontbreekt.
 

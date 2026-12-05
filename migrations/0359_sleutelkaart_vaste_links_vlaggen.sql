@@ -1,5 +1,5 @@
--- 0359 — Прапорці карти ключів і сталих посилань (SLEUTELKAART-001, 05.12.2026).
--- 0359 — Functievlaggen voor de sleutelkaart en de vaste links (SLEUTELKAART-001, 05.12.2026).
+-- 0359 — Прапорці карти ключів і сталих посилань (SLKAART-001, 05.12.2026).
+-- 0359 — Functievlaggen voor de sleutelkaart en de vaste links (SLKAART-001, 05.12.2026).
 --
 -- Прапорці sleutelkaart-v1 і vaste-links-v1, початково вимкнені (правило VLAG-001). Лише додавання: нічого не видаляється.
 -- Повторний запуск безпечний. Відкат: старий код прапорців не читає; рядки можна лишити.

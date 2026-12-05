@@ -1,4 +1,4 @@
-// SLEUTELKAART-001 (05.12.2026) — карта ключів і сталі посилання /go/<назва>.
+// SLKAART-001 (05.12.2026) — карта ключів і сталі посилання /go/<назва>.
 // Sleutelkaart en vaste links: volledigheid van de kaart, geldige doelen, vlaggen standaard uit, geen waarden.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

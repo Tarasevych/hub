@@ -1,10 +1,10 @@
-// SLEUTELKAART-001 (05.12.2026) · Сталі посилання /go/<назва>.
+// SLKAART-001 (05.12.2026) · Сталі посилання /go/<назва>.
 // Vaste links /go/<naam>: een agent of instructie verwijst naar een vaste naam; de server stuurt door naar waar de pagina NU staat.
 //
 // Навіщо: інтерфейс змінюється, сторінки переїжджають, і посилання в інструкціях агентів ламаються. Стала назва лишається
 // назавжди; змінюється лише `pad` тут. Стара назва після перейменування лишається в `vorigeNamen` назавжди.
 // Переадресація 302 (не 301/308): браузер не запам'ятовує ціль, тож після переїзду сторінки посилання одразу веде на нове місце.
-// Тест tests/eenheid/sleutelkaart-001-20261205.test.ts перевіряє, що кожна ціль — справжня сторінка (не 404) за canonical-service.js.
+// Тест tests/eenheid/slkaart-001-20261205.test.ts перевіряє, що кожна ціль — справжня сторінка (не 404) за canonical-service.js.
 // Lege of onbekende naam → 404. Vlag vaste-links-v1 uit → het pad /go gedraagt zich zoals vroeger (404).
 
 export const VLAG_VASTE_LINKS = 'vaste-links-v1';

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "id": "SLEUTELKAART-001/20261205-184915-grok",
-  "taakId": "SLEUTELKAART-001",
+  "id": "SLKAART-001/20261205-184915-grok",
+  "taakId": "SLKAART-001",
   "tijd": "2026-12-05T18:49:15.000Z",
   "uitvoerder": {
     "soort": "ai",
