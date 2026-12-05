@@ -9,12 +9,12 @@
   "regelsHash": "ec6c45b3379ade999fc1dde0abe5c89541f0bdd410aec977972846ea1f4d2e6d",
   "staat": "in_progress",
   "gestart": "2026-12-04T12:06:22.903Z",
-  "bijgewerkt": "2026-12-05T09:56:25.824Z",
+  "bijgewerkt": "2026-12-05T10:20:02.689Z",
   "omschrijving": "Резервні копії з причиною відмови, надсилання на ПК, підключення ПК з вибором способу (за прапорцем), виправлення повторних дій",
   "kanaal": "github_pr",
   "overdrachten": [],
-  "releaseVersie": "20261205-095625",
-  "releaseSha256": "679395f95ae1a55f6d844824e3a5250dd30dc0d76dfbdc008349e742606845a9",
-  "releaseCommit": "4a4a87b45bd0698761d2da86795129df87197e2a",
-  "releaseZip": "mijn-ruimte-20261205-095625-antigravity-overdracht.zip"
+  "releaseVersie": "20261205-102002",
+  "releaseSha256": "2cd18d67d52f7d063d0ec8e82652d491a29433b4e25a4b40ea8e9907b0665cfc",
+  "releaseCommit": "e7de6b0da077d175d399e17779eecbab8d05c409",
+  "releaseZip": "mijn-ruimte-20261205-102002-antigravity-overdracht.zip"
 }
