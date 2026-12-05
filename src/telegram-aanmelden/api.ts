@@ -256,8 +256,8 @@ export const foutTekst = (lang: 'uk' | 'nl', e: unknown): string => {
   // Справжні причини з сервера (коди) → зрозумілий текст: що не працює, чому і що зробити.
   const rl = data(e).redenen;
   if (Array.isArray(rl) && rl.length) {
-    const lijst = rl.map((x) => (typeof x === 'string' ? { methode: 'passkey' as const, code: x } : x)).filter((x) => isReden(x));
-    if (lijst.length) return redenenTekst(lijst as Reden[], lang);
+    const lijst = rl.map((x) => (isReden(x) ? x : null)).filter(Boolean) as Reden[];
+    if (lijst.length) return redenenTekst(lijst, lang, { vanGebruiker: data(e).vanGebruiker === true });
   }
   return f ? f[lang === 'nl' ? 1 : 0] : lang === 'nl' ? `Er ging iets mis (${c}). Er is niets half gewijzigd.` : `Щось пішло не так (${c}). Нічого не змінено наполовину.`;
 };

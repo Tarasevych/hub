@@ -10,7 +10,9 @@ export const REDEN_CODES = [
   'APPARAAT_NIET_BESCHIKBAAR',
 ] as const;
 export type RedenCode = typeof REDEN_CODES[number];
-export type Reden = { methode: Methode; code: RedenCode };
+/** inEis: de handeling vraagt deze methode; vanGebruiker: de eis is door de gebruiker zelf ingesteld (dan hoort er een link om dat te wijzigen). */
+export type Reden = { methode: Methode; code: RedenCode; inEis?: boolean };
+export const WIJZIG_LINK = 'https://id.tarasevych.com/aanmeldmethoden';
 
 type T2 = [string, string];
 export const REDEN_TEKSTEN: Record<RedenCode, { wat: T2; stap: T2 }> = {
@@ -56,9 +58,18 @@ export function isReden(v: unknown): v is Reden {
   return !!v && typeof v === 'object' && typeof (v as Reden).methode === 'string' && (REDEN_CODES as readonly string[]).includes((v as Reden).code);
 }
 
-/** Один зрозумілий текст: що саме не працює, чому і що зробити. */
-export function redenenTekst(redenen: readonly Reden[], taal: Taal): string {
+/**
+ * Один зрозумілий текст: КОЖЕН недоступний спосіб — чому він недоступний і що зробити; для способів, які вимагає сама дія,
+ * окремо сказано, що їх можна змінити, і дано посилання. Нічого не ховається мовчки.
+ */
+export function redenenTekst(redenen: readonly Reden[], taal: Taal, opties: { vanGebruiker?: boolean } = {}): string {
   const i = taal === 'nl' ? 1 : 0;
-  const uniek = redenen.filter((r, n) => redenen.findIndex((x) => x.code === r.code) === n);
-  return uniek.map((r) => `${REDEN_TEKSTEN[r.code].wat[i]} ${REDEN_TEKSTEN[r.code].stap[i]} [${r.code}]`).join(' ');
+  const naam = (m: Methode) => (taal === 'nl' ? { telegram: 'Telegram', passkey: 'toegangssleutel', code: 'geheime code', apparaat: 'ander apparaat' } : { telegram: 'Telegram', passkey: 'ключ доступу', code: 'таємний код', apparaat: 'інший пристрій' })[m];
+  const uniek = redenen.filter((r, n) => redenen.findIndex((x) => x.code === r.code && x.methode === r.methode) === n);
+  const deel = (r: Reden) => `${naam(r.methode)}${r.inEis ? (taal === 'nl' ? ' (vereist)' : ' (потрібен)') : ''}: ${REDEN_TEKSTEN[r.code].wat[i]} ${REDEN_TEKSTEN[r.code].stap[i]} [${r.code}]`;
+  const vereist = uniek.some((r) => r.inEis);
+  const slot = vereist && opties.vanGebruiker
+    ? (taal === 'nl' ? ` Deze vereiste heeft u zelf ingesteld; wijzigen kan hier: ${WIJZIG_LINK}` : ` Цю вимогу задали ви самі; змінити її можна тут: ${WIJZIG_LINK}`)
+    : vereist ? (taal === 'nl' ? ` Deze vereiste is door de beheerder ingesteld; kies een andere beschikbare manier of neem contact op met de beheerder. Instellingen: ${WIJZIG_LINK}` : ` Цю вимогу задав адміністратор; оберіть інший доступний спосіб або зверніться до адміністратора. Налаштування: ${WIJZIG_LINK}`) : '';
+  return uniek.map(deel).join(' ') + slot;
 }
