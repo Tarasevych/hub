@@ -816,6 +816,17 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 ? tr(lang, 'Встановлено', 'Geïnstalleerd')
                 : tr(lang, 'Старіший', 'Ouder');
 
+        // Підпис за справжнім місцем обраного випуску: «Останній» лише якщо новіших немає; інакше — скільки новіших ще є.
+        const doelNum = doelVersie || ghLaatste?.versie || '';
+        const nieuwerAantal = uitgavenLijst.filter((u) => u.versie > doelNum).length;
+        const doelChipLabel = actieStaat.rol === 'geinstalleerd'
+          ? tr(lang, 'На GitHub', 'Op GitHub')
+          : nieuwerAantal > 0 && actieStaat.rol === 'laatste'
+            ? tr(lang, `Обраний (є ще ${nieuwerAantal} новіших)`, `Gekozen (nog ${nieuwerAantal} nieuwere)`)
+            : nieuwerAantal > 0 && actieStaat.rol === 'tussen'
+              ? tr(lang, `Проміжний (є ще ${nieuwerAantal} новіших)`, `Tussentijds (nog ${nieuwerAantal} nieuwere)`)
+              : rolLabel(actieStaat.rol);
+
         return <div className='ut-gh-achtergrond' data-ut-gh-achtergrond>
           {/* Мінімалістична шапка з маленькою капсульною кнопкою «ⓘ i» замість громіздких описів */}
           <div className='ut-gh-achtergrond-kop'>
@@ -871,7 +882,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                   </span>
                   <span className={`ut-gh-rol-chip is-${actieStaat.rol}`} data-ut-gh-rol-chip={actieStaat.rol}>
                     <Tag aria-hidden='true' />
-                    {actieStaat.rol === 'geinstalleerd' ? tr(lang, 'На GitHub', 'Op GitHub') : rolLabel(actieStaat.rol)}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
+                    {doelChipLabel}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
                     {pakketOpServer && <em> · {tr(lang, 'вже на сервері', 'al op server')}</em>}
                   </span>
                   {(gekozenUitgave?.assetBytes || ghLaatste.assetBytes) > 0 && (

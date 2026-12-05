@@ -311,3 +311,12 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-opruim-stand{margin-left:8px;font-size:.8rem;font-weight:650;color:var(--ut-muted)}
 .ut-opruim-stand[data-fase='klaar']{color:var(--ut-ok)}
 .ut-opruim-stand[data-fase='fout']{color:var(--ut-warn)}
+/* EXT095-001: компактна шапка блоку GitHub — піктограми не стискаються, кнопки-кружечки не розплющуються, підписи не рвуться */
+.ut-gh-info-pil,.ut-gh-ververs-pil{flex:none;min-width:22px;aspect-ratio:1/1;box-sizing:border-box;padding:0;border-radius:50%;line-height:1}
+.ut-gh-ververs-pil{width:28px;height:28px}
+.ut-gh-info-pil{width:22px;height:22px}
+.ut-gh-achtergrond-kop>svg,.ut-gh-status-chip svg,.ut-gh-rol-chip svg{flex:none;width:16px;height:16px}
+.ut-gh-rol-chip,.ut-gh-status-chip{white-space:nowrap}
+.ut-gh-status-overzicht{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.ut-gh-status-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:auto;min-height:26px;padding:3px 10px;font-size:.78rem;font-weight:650;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);cursor:pointer}
+.ut-gh-status-chip span{white-space:normal}
