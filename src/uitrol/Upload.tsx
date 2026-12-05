@@ -571,7 +571,11 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   // en maakt een NIEUW voorstel (wacht-op-goedkeuring): de passkey is dus weer nodig — elke installatie wordt apart goedgekeurd.
   const hervatten = (v: Voorstel) => { if (!data.ik) return; uploadAfbreken.current = false; void doe('pakket', async () => {
     setServerCheck(null); setLeesfout(null);
-    if (!mijnGrant) await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, soort: 'account', onderwerp: data.ik!.id, dagen: 1, label: tr(lang, 'Власник — з пристрою', 'Eigenaar — vanaf apparaat') });
+    if (!mijnGrant) {
+      // Een mislukte grant mag niet als «onbekende fout» eindigen: de echte code wordt zichtbaar met een eigen voorvoegsel.
+      try { await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, soort: 'account', onderwerp: data.ik!.id, dagen: 1, label: tr(lang, 'Власник — з пристрою', 'Eigenaar — vanaf apparaat') }); }
+      catch (e) { throw foutCode(e) ? e : new Error("GEEN_VOORBEREIDER_GRANT"); }
+    }
     let kl: { id: string; status: string; voorcontrole?: VoorcontroleUit };
     try { kl = (await api.post('/api/uitrol/voorstel/hervat', { ...context, id: v.id, sha256: v.sha256 })).data as { id: string; status: string; voorcontrole?: VoorcontroleUit }; }
     catch (e) {
