@@ -354,7 +354,7 @@ export type GithubReleaseOverzichtItem = {
 
 /**
  * Знаходить справді найновіший випуск на GitHub та повертає відсортований перелік доступних випусків:
- * запитує список /releases?per_page=100 та /releases/latest паралельно, відкидає чернетки і випуски без .tar.gz,
+ * запитує всі сторінки /releases (пагінація) та /releases/latest паралельно, відкидає чернетки і випуски без .tar.gz,
  * і сортує за номером версії РРРРММДД-ГГХХСС за спаданням (а за рівності — за часом оприлюднення),
  * щоб застарілий прапорець Latest на GitHub або старі теги uitrol-* ніколи не підсовували стару версію.
  */
@@ -368,10 +368,20 @@ export async function vindNieuwsteGithubRelease(
   alleReleases: Array<Record<string, any>>;
   bron: 'lijst-versie' | 'latest' | 'geen';
 }> {
-  const [lijstRes, latestRes] = await Promise.all([
-    ghApiJson(token, `${API}/repos/${repo}/releases?per_page=100`).catch(() => ({ status: 0, data: null })),
-    ghApiJson(token, `${API}/repos/${repo}/releases/latest`).catch(() => ({ status: 0, data: null })),
-  ]);
+  // Повна пагінація: збираємо всі випуски, не лише першу сторінку
+  const allePaginas: Array<Record<string, any>> = [];
+  let page = 1;
+  let lijstStatus = 0;
+  while (page <= 20) { // захист від нескінченного циклу (макс. 2000 випусків)
+    const res = await ghApiJson(token, `${API}/repos/${repo}/releases?per_page=100&page=${page}`).catch(() => ({ status: 0, data: null }));
+    lijstStatus = res.status;
+    if (res.status < 200 || res.status >= 300 || !Array.isArray(res.data) || res.data.length === 0) break;
+    allePaginas.push(...(res.data as Array<Record<string, any>>));
+    if (res.data.length < 100) break; // остання сторінка
+    page++;
+  }
+  const latestRes = await ghApiJson(token, `${API}/repos/${repo}/releases/latest`).catch(() => ({ status: 0, data: null }));
+  const lijstRes = { status: lijstStatus, data: allePaginas };
 
   const kandidatenMap = new Map<string, Record<string, any>>();
   if (lijstRes.status >= 200 && lijstRes.status < 300 && Array.isArray(lijstRes.data)) {
