@@ -1,5 +1,6 @@
-// SLKAART-001 (05.12.2026) — карта ключів і сталі посилання /go/<назва>.
+// SLKAART-001 (05.12.2026, доповнено 06.12.2026) — карта ключів і сталі посилання /go/<назва>.
 // Sleutelkaart en vaste links: volledigheid van de kaart, geldige doelen, vlaggen standaard uit, geen waarden.
+// Додано: перевірка шаблону deploy/GEHEIMEN-REGISTER.nl.md на наявність рядка в карті.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
@@ -40,6 +41,17 @@ export async function main() {
   check('kaart: elke regel heeft beide talen in elk veld', SLEUTELKAART.every((r) => [r.gegevens, r.sleutel, r.waar, r.wieOpent, r.herstel, r.zelfHosten].every((t) => t[0].length > 10 && t[1].length > 10)));
   check('kaart: geen waarde-achtige reeksen (≥ 32 base64-tekens)', !SLEUTELKAART.some((r) => /[A-Za-z0-9+/=]{32,}/.test(JSON.stringify({ ...r, envNamen: [], bron: [] }))));
   check('kaart: elk bronbestand bestaat', SLEUTELKAART.every((r) => r.bron.every((b) => { try { return statSync(b).isFile(); } catch { return false; } })));
+
+  // 1b. Дія 6: ключ у шаблоні GEHEIMEN-REGISTER.nl.md без рядка в карті = помилка.
+  try {
+    const register = lees('deploy/GEHEIMEN-REGISTER.nl.md');
+    const templateNamen = new Set<string>();
+    for (const m of register.matchAll(/`([A-Z][A-Z0-9_]{5,})`/g)) templateNamen.add(m[1]);
+    const templateOntbreekt = [...templateNamen].filter((n) => !bekend.has(n) && !n.endsWith('_ID') && !n.endsWith('_SECRET') && !n.includes('CLIENT') && !n.includes('URL') && !n.includes('TOKEN') && n !== 'MICROSOFT_GRAPH_WEBHOOK_CLIENT_STATE');
+    check(`sjabloon GEHEIMEN-REGISTER: elke echte sleutel heeft een rij (${templateNamen.size} gevonden; ontbreekt: ${templateOntbreekt.join(', ') || '—'})`, templateOntbreekt.length === 0);
+  } catch (e) {
+    check('sjabloon GEHEIMEN-REGISTER leesbaar', false, String(e));
+  }
 
   // 2. Сталі посилання.
   check('links: unieke, geldige namen', new Set(VASTE_LINKS.map((l) => l.naam)).size === VASTE_LINKS.length && VASTE_LINKS.every((l) => VASTE_LINK_NAAM_RE.test(l.naam)));
