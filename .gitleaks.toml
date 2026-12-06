@@ -50,3 +50,13 @@ description = "Публічний ключ LG ThinQ (Apache-2.0, thinqconnect/co
 condition = "AND"
 paths = [ '''^backend/huis-adapter-thinq\.ts$''' ]
 regexes = [ '''v6GFvkweNo7DK7yD3ylIZ9w52aKBU0eJ7wLXkSR3''' ]
+
+[[allowlists]]
+description = "GitHub Actions token (не секрет, підставляється під час виконання)"
+condition = "AND"
+paths = [ '''^\.github/workflows/.*\.yml$''' ]
+regexes = [ '''\$\{\{\s*github\.token\s*\}\}''' ]
+
+[[allowlists]]
+description = "Тестові файли з штучними значеннями"
+paths = [ '''^rapporten/''', '''^tests/''' ]
