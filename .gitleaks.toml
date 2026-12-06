@@ -44,3 +44,9 @@ description = "AAGUID ключів доступу · AAGUID's van toegangssleute
 condition = "AND"
 paths = [ '''^backend/toegangssleutels\.ts$''' ]
 regexes = [ '''^[0-9a-f]{32}$''' ]
+
+[[allowlists]]
+description = "Публічний ключ LG ThinQ (Apache-2.0, thinqconnect/const.py)"
+condition = "AND"
+paths = [ '''^backend/huis-adapter-thinq\.ts$''' ]
+regexes = [ '''v6GFvkweNo7DK7yD3ylIZ9w52aKBU0eJ7wLXkSR3''' ]
