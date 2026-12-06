@@ -364,7 +364,7 @@
 
   // De site biedt acties aan via window.postMessage (src/ai-site-acties.ts); een andere pagina antwoordt niet.
   const askPage = (message, ms = 8000) => new Promise((resolve) => {
-    const id = Math.random().toString(36).slice(2);
+    const id = crypto.randomUUID().slice(0, 8);
     const onMsg = (event) => {
       if (event.source !== window || event.origin !== location.origin || !event.data || event.data.mrAiReply !== id) return;
       cleanup(); resolve(event.data);
@@ -568,7 +568,7 @@
 
   /** Vraagt collector.js (MAIN) om de samenvatting van LCP/CLS/longtasks. Antwoord = onbetrouwbaar: alleen getallen. */
   const vraagPerf = () => new Promise((resolve) => {
-    const id = Math.random().toString(36).slice(2);
+    const id = crypto.randomUUID().slice(0, 8);
     let timer = null;
     const klaar = (v) => { document.removeEventListener('mr-perf', op); clearTimeout(timer); resolve(v); };
     const op = (event) => {
