@@ -285,3 +285,23 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 .ut-laatste-archief-kaart{border-width:1.5px}
 /* Мобільний шар лишається в кінці файла · mobiele laag blijft onderaan */
 @media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}.ut-hervat-keuze-rij{gap:8px}.ut-gh-hoofdknop{width:100%}.ut-gh-lopend-rij .ut-gh-hoofdknop{width:auto;flex:1}}
+
+/* Текст кнопки завантаження: прокрутка при наведенні/фокусі, щоб бачити повну версію */
+.ut-gh-knop-tekst {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ut-gh-hoofdknop:hover .ut-gh-knop-tekst,
+.ut-gh-hoofdknop:focus-visible .ut-gh-knop-tekst {
+  animation: ut-gh-marquee 5s linear infinite;
+  text-overflow: clip;
+}
+@keyframes ut-gh-marquee {
+  0%, 20% { transform: translateX(0); }
+  80%, 100% { transform: translateX(calc(-100% + 10em)); }
+}
+

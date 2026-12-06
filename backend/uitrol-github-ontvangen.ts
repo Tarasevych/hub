@@ -354,7 +354,7 @@ export type GithubReleaseOverzichtItem = {
 
 /**
  * Знаходить справді найновіший випуск на GitHub та повертає відсортований перелік доступних випусків:
- * запитує список /releases?per_page=30 та /releases/latest паралельно, відкидає чернетки і випуски без .tar.gz,
+ * запитує список /releases?per_page=100 та /releases/latest паралельно, відкидає чернетки і випуски без .tar.gz,
  * і сортує за номером версії РРРРММДД-ГГХХСС за спаданням (а за рівності — за часом оприлюднення),
  * щоб застарілий прапорець Latest на GitHub або старі теги uitrol-* ніколи не підсовували стару версію.
  */
@@ -369,7 +369,7 @@ export async function vindNieuwsteGithubRelease(
   bron: 'lijst-versie' | 'latest' | 'geen';
 }> {
   const [lijstRes, latestRes] = await Promise.all([
-    ghApiJson(token, `${API}/repos/${repo}/releases?per_page=30`).catch(() => ({ status: 0, data: null })),
+    ghApiJson(token, `${API}/repos/${repo}/releases?per_page=100`).catch(() => ({ status: 0, data: null })),
     ghApiJson(token, `${API}/repos/${repo}/releases/latest`).catch(() => ({ status: 0, data: null })),
   ]);
 

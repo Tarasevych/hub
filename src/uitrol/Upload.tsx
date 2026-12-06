@@ -982,10 +982,13 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                           className='ut-gh-hoofdknop'
                           disabled={!!busy}
                           data-ut-gh-achtergrond-knop
+                          title={actieStaat.rol === 'tussen'
+                            ? tr(lang, `Завантажити проміжний ${doelVersie}`, `Tussentijdse ${doelVersie} ophalen`)
+                            : tr(lang, `Завантажити останній ${doelVersie}`, `Nieuwste ${doelVersie} ophalen`)}
                           onClick={() => githubAchtergrondOphalen(undefined, doelVersie)}
                         >
                           <CloudDownload aria-hidden='true' />
-                          <span>
+                          <span className='ut-gh-knop-tekst'>
                             {actieStaat.rol === 'tussen'
                               ? tr(lang, `Завантажити проміжний ${doelVersie}`, `Tussentijdse ${doelVersie} ophalen`)
                               : tr(lang, `Завантажити останній ${doelVersie}`, `Nieuwste ${doelVersie} ophalen`)}
