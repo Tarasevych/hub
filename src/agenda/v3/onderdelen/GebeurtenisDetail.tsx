@@ -1,6 +1,7 @@
 // Швидкий перегляд події (панель на комп'ютері, нижній аркуш на телефоні): переходи до листів учасника (mail),
 // контактів (contact / afzenders), прив'язаних нотаток зустрічі (notities), вивантаження .ics та CalDAV-редагування за прапорцем.
 import { useCallback, useEffect, useState } from 'react';
+import { GekoppeldeMiddelenBalk } from '../../../ecosysteem/GekoppeldeMiddelenBalk';
 import {
   BookUser,
   CalendarDays,
@@ -293,6 +294,14 @@ export default function GebeurtenisDetail({
           </div>
         ) : null}
       </div>
+
+      <GekoppeldeMiddelenBalk
+        dienst='agenda'
+        soort='afspraak'
+        id={item.id.replace(/[^A-Za-z0-9._:=~+-]/g, '_').slice(0, 180)}
+        lang={lang}
+        compact
+      />
 
       {/* Вивантаження .ics в один натиск (RFC 5545) */}
       <div className='agv-ics-balk'>

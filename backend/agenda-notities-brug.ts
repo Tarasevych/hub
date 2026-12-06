@@ -1,11 +1,16 @@
 // Двосторонній міст між Нотатками (`notities-vnext`), Календарем (`agenda`), Завданнями простору та Хмарним сховищем (`cloud-vnext`),
 // а також безвмістові міжслужбові переходи з картки події до Пошти й Контактів.
 // Tweerichtingsbrug Notities ↔ Agenda, Taken en Opslag binnen dezelfde gecontroleerde ruimte (Lade) onder FORCE RLS.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { db } from '../server/platform';
 import { getPool } from '../server/platform/pg';
 import { auditToevoegen } from '../server/platform/audit';
-import { alsGebruiker } from './ai-toestemmingen';
+import {
+  inLade,
+  isEcosysteemKoppelingenAan,
+  registreerEcosysteemKoppeling,
+} from './ecosysteem-koppelingen';
+import { parseMrUri } from '../shared/ecosysteem-uri';
 import { leesLadeBestandVoorDelen, leesLadeInventarisVoorDelen } from './cloud-vnext-bestanden';
 import { gebeurtenisAanmaken } from './agenda-google';
 import { caldavBewaarGebeurtenis } from './agenda-caldav-schrijven';
@@ -89,11 +94,22 @@ export async function isNotitiesBrugVlagAan(userId: string): Promise<boolean> {
   }
 }
 
-async function inLade<T>(lade: Lade, werk: (q: Q) => Promise<T>): Promise<T> {
-  return alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
-    return werk(q);
-  });
+function veiligeBrugUriId(raw: string): string {
+  const schoon = raw.trim();
+  if (schoon && parseMrUri(`mr://prive/agenda/afspraak/${schoon}`)) return schoon;
+  return `a_${createHash('sha256').update(schoon || 'leeg').digest('hex').slice(0, 32)}`;
+}
+
+async function registreerBrugGraaf(
+  lade: Lade,
+  params: Parameters<typeof registreerEcosysteemKoppeling>[1],
+): Promise<void> {
+  try {
+    if (!(await isEcosysteemKoppelingenAan(lade.userId))) return;
+    await registreerEcosysteemKoppeling(lade, params);
+  } catch {
+    // Граф не блокує основну роботу мосту.
+  }
 }
 
 const koppelingUit = (r: Record<string, unknown>): NotitieAgendaKoppeling => ({
@@ -270,6 +286,14 @@ export async function koppelNotitieAanEvent(
       result: 'ok',
       details: { notitieId: invoer.notitieId, eventBron: gevondenEvent.bron, ruimte: lade.ruimte },
     }).catch(() => undefined);
+    await registreerBrugGraaf(lade, {
+      bron: { dienst: 'notities', soort: 'notitie', id: String(invoer.notitieId) },
+      doel: { dienst: 'agenda', soort: 'afspraak', id: veiligeBrugUriId(uitslag.koppeling.eventId) },
+      relatie: 'gekoppeld_met',
+      titel: uitslag.koppeling.eventTitel,
+      metadata: { herkomst: 'notitie.agenda', eventBron: gevondenEvent.bron },
+      idempotentieSleutel: `na:${invoer.notitieId}:${veiligeBrugUriId(uitslag.koppeling.eventId)}`.slice(0, 200),
+    });
   }
   return uitslag;
 }
@@ -392,6 +416,14 @@ export async function maakAfspraakUitNotitie(
     result: 'ok',
     details: { notitieId: invoer.notitieId, eventBron, ruimte: lade.ruimte },
   }).catch(() => undefined);
+  await registreerBrugGraaf(lade, {
+    bron: { dienst: 'notities', soort: 'notitie', id: String(invoer.notitieId) },
+    doel: { dienst: 'agenda', soort: 'afspraak', id: veiligeBrugUriId(koppeling.eventId) },
+    relatie: 'gemaakt_uit',
+    titel: koppeling.eventTitel,
+    metadata: { herkomst: 'notitie.agenda.afspraak', eventBron },
+    idempotentieSleutel: `naa:${invoer.notitieId}:${veiligeBrugUriId(koppeling.eventId)}`.slice(0, 200),
+  });
 
   return { ok: true, koppeling, eventId };
 }
@@ -527,6 +559,16 @@ export async function maakTaakUitNotitie(
       result: 'ok',
       details: { notitieId: invoer.notitieId, aantal: uitslag.aangemaakt.length, ruimte: lade.ruimte },
     }).catch(() => undefined);
+    for (const t of uitslag.aangemaakt) {
+      await registreerBrugGraaf(lade, {
+        bron: { dienst: 'notities', soort: 'notitie', id: String(invoer.notitieId) },
+        doel: { dienst: 'bord', soort: 'taak', id: String(t.id) },
+        relatie: 'gemaakt_uit',
+        titel: t.titel,
+        metadata: { herkomst: 'notitie.taak' },
+        idempotentieSleutel: `nt:${invoer.notitieId}:${t.id}`.slice(0, 200),
+      });
+    }
   }
   return uitslag;
 }
@@ -670,6 +712,15 @@ export async function koppelBestandAanNotitie(
     result: 'ok',
     details: { notitieId: invoer.notitieId, ruimte: lade.ruimte },
   }).catch(() => undefined);
+  if (actie === 'koppel') {
+    await registreerBrugGraaf(lade, {
+      bron: { dienst: 'notities', soort: 'notitie', id: String(invoer.notitieId) },
+      doel: { dienst: 'cloud', soort: 'bestand', id: veiligeBrugUriId(bestandId) },
+      relatie: 'gekoppeld_met',
+      metadata: { herkomst: 'notitie.bestand' },
+      idempotentieSleutel: `nb:${invoer.notitieId}:${veiligeBrugUriId(bestandId)}`.slice(0, 200),
+    });
+  }
 
   return {
     ok: true,

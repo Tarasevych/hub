@@ -155,6 +155,7 @@ import { createSocialRoutes, SOCIAL_OVERZICHT_VLAG } from './social-routes';
 import { bijlageWeergaveOcrRoutes } from './bijlage-weergave-ocr';
 import { aiWerkruimteRoutes } from './ai-werkruimte';
 import { aiEcosysteemRoutes } from './ai-ecosysteem';
+import { ecosysteemKoppelingenRoutes } from './ecosysteem-koppelingen';
 import { vaardighedenRoutes } from './vaardigheden-routes';
 import { geheugenStroomRoutes } from './geheugen-stroom';
 import { geheugenAgentBotsRoutes } from './geheugen-agent-bots';
@@ -880,6 +881,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...createSocialRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [SOCIAL_OVERZICHT_VLAG]))[0]?.value === true }),
   ...aiWerkruimteRoutes({ requireSession: ownerRequireSession as never, apparaatkeuzeVlagAan: async (u) => (await flagsBerekenen(u as never, ['ai-chat-apparaatkeuze-v1']))[0]?.value === true }),
   ...aiEcosysteemRoutes({ requireSession: ownerRequireSession as never }),
+  ...ecosysteemKoppelingenRoutes(ownerRequireSession as never),
   ...vaardighedenRoutes({ requireSession: ownerRequireSession as never }),
   ...geheugenStroomRoutes({ requireSession: ownerRequireSession as never }),
   ...geheugenAgentBotsRoutes({ requireSession: ownerRequireSession as never }),

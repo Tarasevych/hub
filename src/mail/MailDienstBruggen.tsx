@@ -6,6 +6,7 @@
 
 import { BriefcaseBusiness, CalendarPlus, CheckCircle2, ExternalLink, FileText, GitPullRequestArrow, ListTodo, LoaderCircle, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 import { useVlag } from '../functievlag-lezen';
 import type { MailThreadMessage } from '../MailGesprekInhoud';
 import { api } from '../platform/client';
@@ -742,6 +743,15 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
           </span>
         </div>
       )}
+      {messageId ? (
+        <GekoppeldeMiddelenBalk
+          dienst='mail'
+          soort='bericht'
+          id={messageId.replace(/[^A-Za-z0-9._:=~+-]/g, '_').slice(0, 180)}
+          lang={p.lang}
+          compact
+        />
+      ) : null}
     </div>
   );
 }

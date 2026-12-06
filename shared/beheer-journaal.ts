@@ -29,7 +29,7 @@ export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'toegang', uk: 'Способи входу та доступ', nl: 'Aanmeldmethoden en toegang', patroon: '^(access\\.|aanmeld\\.|aanmelden\\.|owner\\.aanmelden\\.|owner\\.domein\\.(aanmelden|passkey)\\.|bevestigen\\.|beveiliging\\.|code\\.|inlog\\.|koppelen\\.|koppeling\\.|matrix\\.gewijzigd$|niet-ik$|fout-symbool$|plaats-eis\\.|stap-op$|telegram-sterk$|telegram\\.|venster\\.geopend$|widget\\.|wijziging\\.|owner\\.step_up|passkey_|toegang|toegangscode_|gast_|(TELEGRAM|PASSKEY|PASSWORD|MICROSOFT|DISCORD|APPLE)_COMPLETE$)' },
   { id: 'sessie', uk: 'Входи та сесії', nl: 'Aanmeldingen en sessies', patroon: '^(sign_in|owner_sign_in_|owner_first_google_binding$|account\\.email\\.conflict$|sessie\\.|identity_linked|email_conflict|service_handoff|owner\\.(session|tab|redirect|auth|account|account-menu|security|browser)\\.|owner\\.browser\\.|GOOGLE_|LOGIN_|TRANSACTION_|PRIMARY_REDIRECT_|POPUP_|IDENTITY_|SERVICE_SESSION_)' },
   { id: 'mail', uk: 'Пошта', nl: 'E-mail', patroon: '^(owner\\.mail\\.|mail\\.)' },
-  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social)|cloud\\.|agenda\\.|huis\\.|notitie\\.|connector_|connectors\\.)' },
+  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem)|cloud\\.|agenda\\.|huis\\.|notitie\\.|connector_|connectors\\.)' },
   { id: 'privacy', uk: 'Приватність', nl: 'Privacy', patroon: '^(owner\\.privacy|privacy\\.|owner\\.profile|owner\\.notifications|owner\\.meldingen\\.|owner\\.melding\\.|owner\\.ui)' },
 ];
 export const CATEGORIE_OVERIG: Categorie = { id: 'overig', uk: 'Інше', nl: 'Overig', patroon: '' };
@@ -862,6 +862,8 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'telegram.wijziging.telegram.nee': ['Заперечено зміну даних облікового запису в боті Telegram («Це не я»)', 'Wijziging van accountgegevens ontkend in Telegram-bot («Dit was ik niet»)'],
   'telegram.wijziging.site.ja': ['Підтверджено на сайті зміну даних прив’язаного облікового запису Telegram', 'Wijziging van gekoppeld Telegram-account bevestigd op de site'],
   'telegram.wijziging.site.nee': ['Заперечено на сайті зміну даних облікового запису Telegram («Це не я»)', 'Wijziging van Telegram-accountgegevens ontkend op de site («Dit was ik niet»)'],
+  'owner.ecosysteem.koppeling.aangemaakt': ['Створено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling aangemaakt'],
+  'owner.ecosysteem.koppeling.verwijderd': ['Видалено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling verwijderd'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

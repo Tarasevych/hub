@@ -2,6 +2,7 @@
 // voorbeeldmotor van de mail/Drive (src/MailBijlageVoorbeeld.tsx, lui geladen — dezelfde weg als src/DriveBrowser.tsx),
 // archiefverkenner (.zip / .tar / .tar.gz) met uitpakken en delen van gekozen onderdelen, metadata, labels, versies en delen.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 import {
   Archive, Check, Copy, Download, FileText, Folder, FolderOutput, History, LoaderCircle, Pencil,
   RotateCcw, ScanText, Scissors, Search, Share2, Star, Trash2, X,
@@ -412,6 +413,13 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
           ) : null}
         </section>
       ) : null}
+      <GekoppeldeMiddelenBalk
+        dienst='cloud'
+        soort={b.kind === 'link' ? 'map' : 'bestand'}
+        id={b.id}
+        lang={lang}
+        compact
+      />
     </Laag>
   );
 }

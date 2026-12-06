@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "KERNGRAF-001",
+  "agent": "antigravity",
+  "tak": "feature/kern-graf-001-20261207-001500",
+  "basisCommit": "f8f70ecbec677940d5afd4d0206caee73def4043",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.5",
+  "regelsHash": "c084885828e73987be1aa4063c4558cdbbaa7f6e2a3d99065bc22710de1f922f",
+  "staat": "in_progress",
+  "gestart": "2026-12-06T23:17:43.820Z",
+  "bijgewerkt": "2026-12-06T23:17:43.822Z",
+  "omschrijving": "Wave 1 (KERN-GRAF-001): spaces core 13 services, mr:// resource graph, app.ecosysteem_koppelingen, 9 service mounts",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

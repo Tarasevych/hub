@@ -686,6 +686,10 @@ export const MELDINGEN: readonly MeldingItem[] = [
     titel: ['Заплановано зустріч із клієнтом у календарі', 'Afspraak met klant ingepland in agenda'] },
   { id: 'activiteit.connector-activiteit.klantrelatie.hulp', kanaal: 'activiteit', soort: 'owner.klantrelatie.hulp', bestand: 'src/connector-activiteit.ts', type: 'systeem', niveau: 'gewoon', schema: 'S19',
     titel: ['Підготовлено чернетку за досьє клієнта', 'Tekstvoorstel voor klantdossier voorbereid'] },
+  { id: 'activiteit.connector-activiteit.ecosysteem.koppeling.aangemaakt', kanaal: 'activiteit', soort: 'owner.ecosysteem.koppeling.aangemaakt', bestand: 'src/connector-activiteit.ts', type: 'systeem', niveau: 'gewoon', schema: 'S19',
+    titel: ['Створено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling aangemaakt'] },
+  { id: 'activiteit.connector-activiteit.ecosysteem.koppeling.verwijderd', kanaal: 'activiteit', soort: 'owner.ecosysteem.koppeling.verwijderd', bestand: 'src/connector-activiteit.ts', type: 'systeem', niveau: 'gewoon', schema: 'S19',
+    titel: ['Видалено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling verwijderd'] },
   // ── pagina: сигнали та інформаційні смуги сторінок (publiceerPaginaSignaal)
   { id: 'pagina.verbinding.server-storing', kanaal: 'pagina', soort: 'server_storing', bestand: 'src/CanoniekVerbindingBand.tsx', type: 'systeem', niveau: 'gewoon', schema: 'S15',
     titel: ['Перерва зв’язку сторінки з сервером (зафіксовано доказ і хронологію)', 'Verbindingsonderbreking van de pagina met de server (bewijs en tijdlijn vastgelegd)'] },

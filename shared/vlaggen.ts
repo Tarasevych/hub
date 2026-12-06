@@ -548,6 +548,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу для себе, відкрийте технічний простір Робочого столу й перевірте блок «Сервер» за переліком з інструкції. Потім — для всіх.', 'Zet eerst voor uzelf aan, open de technische ruimte van het Werkblad en controleer het blok «Server» volgens de lijst uit de instructie. Daarna voor iedereen.'],
     gevolg: ['Вимкнення після оновлення сторінки повертає попередню одну цифру (зайнятість разом із кешем). Інші блоки не змінюються.', 'Uitschakelen brengt na het herladen van de pagina het vorige ene cijfer terug (bezetting inclusief cache). Andere blokken veranderen niet.'],
   },
+  // KERN-GRAF-001 (07.12.2026, міграція 0362): міжслужбовий граф зв’язків mr:// та панель у 9 службах.
+  'ecosysteem-koppelingen-v1': {
+    naam: ['Міжслужбові зв’язки ресурсів (mr://)', 'Dienstoverstijgende bronkoppelingen (mr://)'],
+    wat: [
+      'Показує у 9 службах блок пов’язаних елементів (пошта, хмара, нотатки, календар, клієнти, завдання, звірка, GitHub, дім) та зберігає зв’язки за адресами mr:// в межах простору.',
+      'Toont in 9 diensten een balk met gekoppelde middelen (e-mail, cloud, notities, agenda, klanten, taken, afstemming, GitHub, huis) en bewaart koppelingen op basis van mr://-adressen binnen de ruimte.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте переходи між службами та ізоляцію приватного й технічного просторів. Після перевірки можна ввімкнути для всіх.',
+      'Zet eerst voor uzelf aan, controleer de navigatie tussen diensten en de scheiding tussen privé- en technische ruimte. Na controle kan deze voor iedereen aan.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панель пов’язаних ресурсів і зупиняє запис нових зв’язків у граф. Існуючі записи в базі лишаються недоторканими.',
+      'Uitschakelen verbergt de balk met gekoppelde middelen en stopt het vastleggen van nieuwe koppelingen in de graaf. Bestaande gegevens blijven behouden.',
+    ],
+  },
 };
 
 

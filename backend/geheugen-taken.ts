@@ -45,7 +45,10 @@ import {
 
 export const TABEL_TAKEN = 'app.geheugen_taken';
 export const TABEL_TAAK_STAPPEN = 'app.geheugen_taak_stappen';
-const DIENSTEN = ['ai', 'mcp', 'hub', 'api', 'mail', 'cloud', 'github', 'huis'] as const;
+const DIENSTEN = [
+  'ai', 'mcp', 'hub', 'api', 'mail', 'cloud', 'github', 'huis',
+  'crm', 'identity', 'admin', 'social', 'notities', 'agenda',
+] as const;
 
 const TAAK_KOLOMMEN = `
   id, user_id, ruimte, taak_sleutel, titel, doel, status, prioriteit, huidige_agent,

@@ -18,6 +18,7 @@ import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { foutCode } from '../agenten/fouten';
 import { routeLang } from '../canoniek-navigatie';
+import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 import { zichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import {
   TAAK_FOUT_UITLEG,
@@ -611,6 +612,14 @@ export default function GeheugenTakenPaneel({ tr, onStroomBijgewerkt }: Props) {
                   </ul>
                 </div>
               ) : null}
+              <GekoppeldeMiddelenBalk
+                dienst='geheugen'
+                soort='taak'
+                id={pakket.taak.taakSleutel}
+                lang={lang}
+                tabContext={ecosystemTabContext()}
+                compact
+              />
             </div>
           )}
         </div>

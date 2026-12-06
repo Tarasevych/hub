@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "KERNGRAF-001/20261206-231753-antigravity",
+  "taakId": "KERNGRAF-001",
+  "tijd": "2026-12-06T23:17:53.935Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Хвиля 1 (KERN-GRAF-001): ядро просторів (13 служб), mr:// URI-граф, app.ecosysteem_koppelingen, 9 службових панелей",
+    "nl": "Golf 1 (KERN-GRAF-001): ruimteskern (13 diensten), mr:// URI-graaf, app.ecosysteem_koppelingen, 9 dienstbalken"
+  },
+  "tak": "feature/kern-graf-001-20261207-001500",
+  "pr": null
+}

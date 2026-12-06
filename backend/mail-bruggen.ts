@@ -15,6 +15,8 @@ import { gebeurtenisAanmaken } from './agenda-google';
 import { alsGebruiker } from './ai-toestemmingen';
 import { journaalSchrijf } from './beheer-journaal';
 import { SERVICE_HOSTS } from './deployment-identiteit';
+import { isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
+import { parseMrUri } from '../shared/ecosysteem-uri';
 import { Klantfout } from './klantrelatiebeheer-invoer';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { huidigeLade, ladeVoorVerzoek } from './mail-ruimte';
@@ -186,6 +188,58 @@ async function bewaarBrugRij(
       if (!isTabelOntbreekt(err)) throw err;
     }
   });
+  await registreerMailBrugInGraaf(lade, rij);
+}
+
+function veiligeMailUriId(raw: string): string {
+  const schoon = raw.trim();
+  if (schoon && parseMrUri(`mr://prive/mail/bericht/${schoon}`)) return schoon;
+  return `m_${createHash('sha256').update(schoon || 'leeg').digest('hex').slice(0, 32)}`;
+}
+
+async function registreerMailBrugInGraaf(
+  lade: Lade,
+  rij: {
+    sleutel: string;
+    bronSoort: BrugBronSoort;
+    accountId: string;
+    messageId: string;
+    bijlageId: string;
+    doelSoort: BrugDoelSoort;
+    doelId: string;
+  },
+): Promise<void> {
+  try {
+    if (!(await isEcosysteemKoppelingenAan(lade.userId))) return;
+    const bronRaw = rij.bronSoort === 'bijlage' && rij.bijlageId
+      ? `${rij.accountId}:${rij.messageId}:${rij.bijlageId}`
+      : `${rij.accountId}:${rij.messageId}`;
+    const doelMap: Record<BrugDoelSoort, { dienst: string; soort: string }> = {
+      notitie: { dienst: 'notities', soort: 'notitie' },
+      taak: { dienst: 'bord', soort: 'taak' },
+      afstemming: { dienst: 'afstemming', soort: 'kaart' },
+      agenda: { dienst: 'agenda', soort: 'afspraak' },
+      klant: { dienst: 'crm', soort: 'klant' },
+    };
+    const doel = doelMap[rij.doelSoort];
+    await registreerEcosysteemKoppeling(lade, {
+      bron: {
+        dienst: 'mail',
+        soort: rij.bronSoort === 'bijlage' ? 'bijlage' : 'bericht',
+        id: veiligeMailUriId(bronRaw),
+      },
+      doel: {
+        dienst: doel.dienst,
+        soort: doel.soort,
+        id: veiligeMailUriId(rij.doelId),
+      },
+      relatie: 'gemaakt_uit',
+      metadata: { herkomst: 'mail.brug', doelSoort: rij.doelSoort },
+      idempotentieSleutel: `mailbrug:${rij.sleutel}`.slice(0, 200),
+    });
+  } catch {
+    // Граф зв'язків не має ламати основний міст Пошти.
+  }
 }
 
 async function lijstBruggenVoorBericht(
@@ -335,7 +389,7 @@ export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
         if ('weigering' in toegang) return toegang.weigering;
         const { auth, lade, body } = toegang;
 
-        const ruimteCheck = await controleerDoelDienstRuimte(auth.user.id, lade, 'bord', body);
+        const ruimteCheck = await controleerDoelDienstRuimte(auth.user.id, lade, 'notities', body);
         if (!ruimteCheck.ok) return ruimteCheck.antwoord;
 
         const accountId = schoonVeld(body.accountId, 300);

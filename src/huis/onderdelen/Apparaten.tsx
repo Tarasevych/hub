@@ -1,6 +1,7 @@
 // Пристрої: пошук, відбір за родом, кімнатою й актуальністю, картки зі справжніми значеннями та оглядова панель пристрою.
 // Apparaten: zoeken, selectie op soort, kamer en versheid, kaarten met gemeten waarden en het detailpaneel met bediening.
 import { useMemo, useState } from 'react';
+import { GekoppeldeMiddelenBalk } from '../../ecosysteem/GekoppeldeMiddelenBalk';
 import { Plug, Search, X } from 'lucide-react';
 import { MOGELIJKHEID_LABEL, VERSHEID_LABEL, versheid } from '../../../shared/huis-model';
 import { LegeStaatKaart } from '../../platform/LegeStaatKaart';
@@ -88,6 +89,14 @@ export default function Apparaten({ lang, smal, woningId, ov, vernieuw, toon, na
               <button type='button' className='hv-knop is-klein is-stil' disabled={bezig} onClick={() => void doe(() => huisClient.apparaatWijzig(woningId, open.id, { verborgen: true }), tr(lang, 'Пристрій приховано (повернеться після повторного імпорту).', 'Apparaat verborgen (komt terug na een nieuwe import).'))}>{tr(lang, 'Приховати з усіх списків', 'Verbergen uit alle lijsten')}</button>
             </>
           ) : null}
+          <GekoppeldeMiddelenBalk
+            dienst='huis'
+            soort='apparaat'
+            id={open.id}
+            lang={lang}
+            kanBewerken={mag}
+            compact
+          />
         </HuisLaag>
       ) : null}
     </div>

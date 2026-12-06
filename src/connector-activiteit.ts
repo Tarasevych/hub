@@ -93,6 +93,8 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.klantrelatie.afronden': ['Завершено завдання щодо клієнта', 'Vervolgtaak voor klant afgerond'],
   'owner.klantrelatie.afspraak': ['Заплановано зустріч із клієнтом у календарі', 'Afspraak met klant ingepland in agenda'],
   'owner.klantrelatie.hulp': ['Підготовлено чернетку за досьє клієнта', 'Tekstvoorstel voor klantdossier voorbereid'],
+  'owner.ecosysteem.koppeling.aangemaakt': ['Створено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling aangemaakt'],
+  'owner.ecosysteem.koppeling.verwijderd': ['Видалено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling verwijderd'],
 };
 const siteTitle = (e: ActivityEvent, lang: Lang): string => {
   // Een AI-actie noemt wat ze deed en waarop («Прочитав файл …»), niet het algemene «mcp tool».

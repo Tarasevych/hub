@@ -3627,6 +3627,36 @@
    "pad": "tests/eenheid/hygiene-001-overname-20261206.test.ts",
    "wat": "Eenheidstest voor de in HYGIENE-001 overgenomen modules (ai-toegang tijdvensters/tijdlijn, mail-acties en extensie-bewaker).",
    "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "shared/ecosysteem-uri.ts",
+   "wat": "Zuivere browser-veilige module voor mr:// bron-URI's (bouwMrUri, parseMrUri, isMrUri, mrUriNaarRoute en relaties).",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "backend/ecosysteem-koppelingen.ts",
+   "wat": "Graaf van ecosysteemkoppelingen (app.ecosysteem_koppelingen), gedeelde inLade-helper en routes achter vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/ecosysteem-koppelingen-client.ts",
+   "wat": "Clienthelpers en veilige canonieke navigatie voor het ophalen, aanmaken en verwijderen van ecosysteemkoppelingen.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/ecosysteem-koppelingen.css",
+   "wat": "Stijlregels voor de balk met gekoppelde middelen op basis van bestaande thema-variabelen.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/GekoppeldeMiddelenBalk.tsx",
+   "wat": "Tweetalige balk met gekoppelde middelen voor alle 9 diensten, alleen zichtbaar bij vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-uri-en-koppelingen.test.ts",
+   "wat": "Eenheids- en PG-RLS-tests voor mr:// URI's, 13 deelbare diensten, notities-lade, 0362-migratie en standaard-uit vlag.",
+   "sinds": "KERN-GRAF-001"
   }
  ]
 }

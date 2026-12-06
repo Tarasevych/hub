@@ -70,14 +70,20 @@ export const BESLUIT_ALLEEN_EIGENAAR = true;
  * dus ze volgen de stand van 'bord'. DIENST_ALIAS maakt dat expliciet in plaats van het te verzwijgen; zo vraagt een agent die
  * 'notities' of 'notes' zegt nooit per ongeluk een lade die niet bestaat.
  */
-export const DEELBARE_DIENSTEN = ['mail', 'cloud', 'agenda', 'contacten', 'ai', 'bord', 'github'] as const;
+export const DEELBARE_DIENSTEN = [
+  'mail', 'cloud', 'agenda', 'contacten', 'ai', 'bord', 'github',
+  'notities', 'crm', 'huis', 'social', 'afstemming', 'geheugen',
+] as const;
 export type DeelbareDienst = typeof DEELBARE_DIENSTEN[number];
 const DIENST_SET = new Set<string>(DEELBARE_DIENSTEN);
 
 /** Namen die hetzelfde bedoelen (menu-id's, Engelse namen, onderdelen van één lade). */
 export const DIENST_ALIAS: Readonly<Record<string, DeelbareDienst>> = Object.freeze({
-  notities: 'bord', notes: 'bord', taken: 'bord', tasks: 'bord', board: 'bord',
+  notes: 'notities', taken: 'bord', tasks: 'bord', board: 'bord',
   calendar: 'agenda', agenda_: 'agenda', contacts: 'contacten', drive: 'cloud', hmara: 'cloud', post: 'mail', email: 'mail',
+  klant: 'crm', klanten: 'crm', klantrelatie: 'crm',
+  woning: 'huis', smarthome: 'huis',
+  stream: 'geheugen', zvirka: 'afstemming',
 });
 /** Dienstnaam normaliseren; onbekend → null (de poort weigert dan met DIENST_ONBEKEND: minste rechten). */
 export const dienstOf = (v: unknown): DeelbareDienst | null => {
@@ -92,8 +98,14 @@ export const DIENST_NAAM: Readonly<Record<DeelbareDienst, { uk: string; nl: stri
   agenda: { uk: 'Календар', nl: 'Agenda' },
   contacten: { uk: 'Контакти', nl: 'Contacten' },
   ai: { uk: 'Підключення ШІ', nl: 'AI-verbindingen' },
-  bord: { uk: 'Дошка: завдання й нотатки', nl: 'Bord: taken en notities' },
+  bord: { uk: 'Дошка завдань', nl: 'Takenbord' },
   github: { uk: 'GitHub', nl: 'GitHub' },
+  notities: { uk: 'Нотатки', nl: 'Notities' },
+  crm: { uk: 'Клієнти (CRM)', nl: 'Klanten (CRM)' },
+  huis: { uk: 'Дім і пристрої', nl: 'Huis en apparaten' },
+  social: { uk: 'Соцмережі', nl: 'Sociale kanalen' },
+  afstemming: { uk: 'Звірка ідей', nl: 'Afstemming' },
+  geheugen: { uk: 'Пам’ять і завдання ШІ', nl: 'AI-geheugen en taken' },
 });
 
 // ------------------------------------------------------------------------------------------------ standen
