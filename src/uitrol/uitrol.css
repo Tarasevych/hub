@@ -926,3 +926,21 @@ button[aria-current] .ut-rv-best-oog{color:var(--ut-info)}
 }
 
 
+
+.ut-gh-knop-tekst {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ut-gh-hoofdknop:hover .ut-gh-knop-tekst,
+.ut-gh-hoofdknop:focus .ut-gh-knop-tekst {
+  animation: ut-gh-marquee 6s linear infinite;
+  text-overflow: clip;
+}
+@keyframes ut-gh-marquee {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(calc(-100% + 12em)); }
+}
+
