@@ -2,56 +2,16 @@
 // het eigen adres met kopieerknop, de stappen voor juist deze client en — eerlijk — de grens waar de maker geen eigen MCP-server
 // toelaat. Het recept komt uit src/agenten/verbind-recepten.ts (puur); hier staat alleen de weergave.
 import { useState } from 'react';
-import { Check, ClipboardCopy, Copy, ExternalLink, Info, KeyRound, Plug, TriangleAlert } from 'lucide-react';
+import { Check, ClipboardCopy, Copy, ExternalLink, Info, Plug, TriangleAlert } from 'lucide-react';
 import { agentUrl, v2Agent, type AgentSlug } from '../../shared/connector-v2/agenten';
 import type { Tr } from '../mcp-ui';
-import { recept, zcodeConfig, type ReceptKnop } from './verbind-recepten';
+import { recept, type ReceptKnop } from './verbind-recepten';
 import { Knop } from './ui';
-import { api } from '../platform/client';
-import { sessionBody } from '../agenten-gegevens';
-import { foutTekst } from './fouten';
-// SEC-002 (zoals op het bord): een sleutel maakt alleen de mens; het verse geheim is verborgen voor elke AI op de pagina.
-import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
-import './agenten-kern-maquette.css';
 
 function useKopieer() {
   const [welke, setWelke] = useState('');
   const kopieer = (sleutel: string, tekst: string) => { void navigator.clipboard?.writeText(tekst).then(() => { setWelke(sleutel); window.setTimeout(() => setWelke(''), 1800); }).catch(() => undefined); };
   return { welke, kopieer };
-}
-
-/**
- * KOPPELAARS-001 (03.12.2026): knop 'sleutel' — een handmatige sleutel tvh_ die alleen op het adres van deze agent werkt (nu alleen
- * ZCode; backend/mcp-connector-routes.ts → POST /api/owner/ai-bord/token met klant 'zcode'). Eén keer tonen, met de kant-en-klare
- * instellingen erbij; daarna is het geheim weg uit de pagina zodra die herlaadt.
- */
-function SleutelKnop({ tr, slug, k, hoofd }: { tr: Tr; slug: AgentSlug; k: ReceptKnop; hoofd: boolean }) {
-  const uk = tr('uk', 'nl') === 'uk';
-  const [sleutel, setSleutel] = useState('');
-  const [bezig, setBezig] = useState(false);
-  const [melding, setMelding] = useState('');
-  const { welke, kopieer } = useKopieer();
-  const maak = () => {
-    setBezig(true); setMelding('');
-    api.post('/api/owner/ai-bord/token', { ...sessionBody(), klant: slug, naam: v2Agent(slug).naam })
-      .then((r) => { setSleutel(String(r.data?.token?.token || '')); setMelding(tr('Ключ показано один раз. Скопіюйте його зараз.', 'De sleutel wordt één keer getoond. Kopieer hem nu.')); })
-      .catch((e) => setMelding(foutTekst(e, tr, ['Не вдалося створити ключ', 'Sleutel maken mislukt'])))
-      .finally(() => setBezig(false));
-  };
-  return (
-    <div className='ag-verbind-sleutel' data-verbind-sleutel={slug} {...geenAi}>
-      <Knop toon={hoofd ? 'primary' : 'default'} icoon={<KeyRound />} data='verbind-sleutel' bezig={bezig} onClick={alleenMens(() => maak())}>{uk ? k.label[0] : k.label[1]}</Knop>
-      {melding ? <p className='hub-meta' role='status'>{melding}</p> : null}
-      {sleutel ? (
-        <div {...verborgenVoorAi}>
-          <p className='ag-bord-url'><code data-sleutel-eenmaal='1'>{sleutel}</code></p>
-          <Knop icoon={welke === 'cfg' ? <Check /> : <ClipboardCopy />} data='verbind-sleutel-config' onClick={() => kopieer('cfg', zcodeConfig(slug, sleutel))}>
-            {welke === 'cfg' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати налаштування з цим ключем', 'Instellingen met deze sleutel kopiëren')}
-          </Knop>
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 export default function AgentVerbinden({ tr, slug }: { tr: Tr; slug: AgentSlug }) {
@@ -66,7 +26,6 @@ export default function AgentVerbinden({ tr, slug }: { tr: Tr; slug: AgentSlug }
     const hoofd = i === 0;
     const sleutel = `knop-${i}`;
     const cls = `ag-knop ${hoofd ? 'ag-knop-primary ag-verbind-groot' : 'ag-knop-default'}`;
-    if (k.soort === 'sleutel') return <SleutelKnop key={sleutel} tr={tr} slug={slug} k={k} hoofd={hoofd} />;
     if (k.soort === 'deeplink' || k.soort === 'web') {
       // Een deeplink (cursor://, vscode:) opent de app; een webadres opent in een nieuw tabblad. Beide zonder JavaScript-omweg.
       const web = k.soort === 'web';
@@ -90,6 +49,22 @@ export default function AgentVerbinden({ tr, slug }: { tr: Tr; slug: AgentSlug }
         <code data-verbind-adres={slug}>{adres}</code>
         <Knop icoon={welke === 'adres' ? <Check /> : <Copy />} data='agent-adres-kopieer' onClick={() => kopieer('adres', adres)}>{welke === 'adres' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати адресу', 'Adres kopiëren')}</Knop>
       </p>
+      {slug === 'cursor' ? (
+        <div className='ag-cursor-formulier' data-cursor-formulier='1'>
+          <p className='hub-meta'><Info size={14} aria-hidden='true' /> {tr('Як заповнити вікно «Add New MCP server» у Cursor:', 'Zo vult u het venster «Add New MCP server» in Cursor:')}</p>
+          <div className='ag-cursor-veld'>
+            <span className='hub-meta'>{tr('Name (у формі)', 'Name (in formulier)')}</span>
+            <code>mijn-ruimte</code>
+            <Knop icoon={welke === 'naam' ? <Check /> : <Copy />} data='cursor-naam-kopieer' onClick={() => kopieer('naam', 'mijn-ruimte')}>{welke === 'naam' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати', 'Kopiëren')}</Knop>
+          </div>
+          <div className='ag-cursor-veld'>
+            <span className='hub-meta'>{tr('Server URL (Type = URL)', 'Server URL (Type = URL)')}</span>
+            <code>{adres}</code>
+            <Knop icoon={welke === 'url' ? <Check /> : <Copy />} data='cursor-url-kopieer' onClick={() => kopieer('url', adres)}>{welke === 'url' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати', 'Kopiëren')}</Knop>
+          </div>
+          <p className='hub-meta'>{tr('Client ID і Client Secret залиште порожніми — сайт реєструє клієнта сам. Для JSON натисніть «Edit JSON» і вставте скопійований нижче текст.', 'Client ID en Client Secret leeg laten — de site registreert de client zelf. Voor JSON klik «Edit JSON» en plak de tekst hieronder.')}</p>
+        </div>
+      ) : null}
       {r.vereist ? <p className='hub-meta ag-verbind-vereist' data-verbind-vereist='1'><Info size={14} aria-hidden='true' /> {t(r.vereist)}</p> : null}
       {r.grens ? <p className='ag-verbind-let ag-verbind-grens' role='note' data-verbind-grens='1'><TriangleAlert size={14} aria-hidden='true' /> {t(r.grens)}</p> : null}
       <ol className='ag-verbind-stappen' data-verbind-stappen={r.stappen.length}>
