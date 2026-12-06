@@ -71,7 +71,7 @@ function apiSleutel(): string {
   return env || PUBLIEKE_API_SLEUTEL;
 }
 
-function kop(pat: string, land: string, clientId: string, extra?: HeadersInit): Headers {
+function kop(pat: string, land: string, clientId: string, extra?: Record<string, string>): Headers {
   const h = new Headers(extra);
   h.set("Authorization", `Bearer ${pat}`);
   h.set("x-api-key", apiSleutel());
@@ -144,7 +144,6 @@ function kaart(raw: unknown): { bronId: string; naam: string; soort: string; mod
   };
 }
 
-export type ThinqDeps = { fetchImpl?: FetchLike; lookup?: AdresLookup };
 
 export async function thinqProef(invoer: { pat: string; land: string; clientId: string }, deps: ThinqDeps = {}): Promise<{ ok: true; regio: string; basis: string; aantal: number } | { ok: false; fout: ThinqFout }> {
   const fout = thinqInvoerGeldig(invoer);
