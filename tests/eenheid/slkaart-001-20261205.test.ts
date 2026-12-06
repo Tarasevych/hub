@@ -41,6 +41,16 @@ export async function main() {
   check('kaart: geen waarde-achtige reeksen (≥ 32 base64-tekens)', !SLEUTELKAART.some((r) => /[A-Za-z0-9+/=]{32,}/.test(JSON.stringify({ ...r, envNamen: [], bron: [] }))));
   check('kaart: elk bronbestand bestaat', SLEUTELKAART.every((r) => r.bron.every((b) => { try { return statSync(b).isFile(); } catch { return false; } })));
 
+  // 1b. Перевірка шаблону geheimen.env (дія 6): ключі з deploy/geheimen-aanmaken.sh повинні бути в карті.
+  const TEMPLATE_KEYS = [
+    'TOTP_ENCRYPTION_KEY_V1', 'GOOGLE_OAUTH_GRANT_ENCRYPTION_KEY_V1', 'OWNER_VAULT_ENCRYPTION_KEY_V1',
+    'MAIL_TOKEN_ENCRYPTION_KEY_V1', 'MAIL_APP_WACHTWOORD_SLEUTEL_V1', 'AGENDA_ABONNEMENT_SLEUTEL_V1',
+    'SLEUTELKLUIS_SLEUTEL_V1', 'RECOVERY_CODE_PEPPER', 'AUDIT_IP_PEPPER',
+    'GITHUB_KOPPELING_SLEUTEL_V1', 'AGENT_SLEUTEL_V1', 'AI_ARCHIEF_SLEUTEL_V1'
+  ];
+  const templateOntbreekt = TEMPLATE_KEYS.filter((n) => !bekend.has(n));
+  check(`elke sleutel uit de geheimen-template staat in de kaart (ontbreekt: ${templateOntbreekt.join(', ') || '—'})`, templateOntbreekt.length === 0);
+
   // 2. Сталі посилання.
   check('links: unieke, geldige namen', new Set(VASTE_LINKS.map((l) => l.naam)).size === VASTE_LINKS.length && VASTE_LINKS.every((l) => VASTE_LINK_NAAM_RE.test(l.naam)));
   for (const l of VASTE_LINKS) {
