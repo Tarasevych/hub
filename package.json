@@ -21,7 +21,7 @@
         "apache-arrow": "21.1.0",
         "buffer": "6.0.3",
         "country-flag-icons": "1.6.20",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.1",
         "fflate": "0.8.3",
         "guacamole-common-js": "1.5.0",
         "h5wasm": "0.10.3",
