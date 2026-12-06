@@ -15,7 +15,7 @@
 // Er komt GEEN nieuwe pagina bij: dit is een plek in de bestaande hub (#agent/<slug>). De algemene tabbladen blijven voor wat
 // echt gedeeld is (apparaten, externe MCP-servers, de browserextensie, het hele journaal).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, ArrowLeft, Check, ExternalLink, Fingerprint, KeyRound, Link2, Palette, Pause, Play, Plug, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Wrench, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Check, ExternalLink, Fingerprint, Info, KeyRound, Link2, Palette, Pause, Play, Plug, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Wrench, Zap } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
@@ -786,6 +786,15 @@ export default function AgentPagina({ tr, slug, terug }: { tr: Tr; slug: AgentSl
           <small className={`v2b-stand ${stempelKlas}`} data-agent-stempel={ware?.code ?? 'onbekend'}><i aria-hidden='true' />{stempel}</small>
         </div>
       </div>
+      <nav className='ag-agent-nav-hint' aria-label={tr('Де що шукати на цій сторінці', 'Waar wat te vinden op deze pagina')}>
+        <small className='hub-meta'>
+          <Info size={13} aria-hidden='true' />{' '}
+          {tr(
+            'Підключення та кроки — у блоці нижче. Дозволи, простір, токени й журнал — у згорнутих секціях далі по сторінці. Для Cursor є готові значення для форми «Add New MCP server».',
+            'Koppelen en stappen staan in het blok hieronder. Rechten, ruimte, tokens en logboek staan in ingeklapte secties verderop. Voor Cursor staan kant-en-klare waarden voor het formulier «Add New MCP server».'
+          )}
+        </small>
+      </nav>
       {fout ? <p className='ag-melding ag-melding-fout' role='alert'>{foutTekst(fout, tr, ['Не вдалося завантажити дані агента', 'Gegevens van de agent laden mislukt'])}</p> : null}
       {diag && diag.connectionGranted.verbonden && diag.denialCode ? (
         <div className='ag-melding ag-diagnose-snel' role='status' data-agent-snel-diagnose={diag.denialCode}>

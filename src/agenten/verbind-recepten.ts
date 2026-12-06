@@ -114,11 +114,13 @@ export function recept(slug: AgentSlug): Recept {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
         { soort: 'deeplink', label: ['Додати в Cursor (один клік)', 'Toevoegen aan Cursor (één klik)'], href: cursorDeeplink(slug), uitleg: ['Офіційне посилання «Add to Cursor»: Cursor відкриється й запропонує встановити сервер.', 'De officiële «Add to Cursor»-link: Cursor opent en stelt voor de server te installeren.'] },
-        { soort: 'config', label: ['Скопіювати mcp.json', 'mcp.json kopiëren'], kopieer: mcpJsonConfig(slug), uitleg: ['Запасний шлях: Settings → Tools & MCP → «New MCP server» → вставте цей JSON у mcp.json.', 'Reserveweg: Settings → Tools & MCP → «New MCP server» → plak deze JSON in mcp.json.'] },
+        { soort: 'config', label: ['Скопіювати для форми Cursor', 'Kopiëren voor Cursor-formulier'], kopieer: mcpJsonConfig(slug), uitleg: ['У вікні «Add New MCP server» оберіть Type = URL, вставте Name і Server URL (або JSON).', 'In het venster «Add New MCP server» kies Type = URL en plak Name en Server URL (of de JSON).'] },
       ],
       stappen: [
-        ['Натисніть кнопку: Cursor спитає, чи встановити MCP-сервер «mijn-ruimte». Підтвердьте.', 'Klik op de knop: Cursor vraagt of hij de MCP-server «mijn-ruimte» mag installeren. Bevestig.'],
-        ['У списку MCP біля сервера з’явиться «Needs login» → натисніть, Cursor відкриє браузер.', 'In de MCP-lijst staat bij de server «Needs login» → klik, Cursor opent de browser.'],
+        ['Спосіб 1 (найпростіший): натисніть «Додати в Cursor» — Cursor відкриється й запропонує встановити сервер «mijn-ruimte».', 'Manier 1 (eenvoudigst): klik «Toevoegen aan Cursor» — Cursor opent en stelt voor de server «mijn-ruimte» te installeren.'],
+        ['Спосіб 2 (вручну у формі): у Cursor → Plugins & MCPs → Add New MCP server. Оберіть Type = URL. Name: mijn-ruimte. Server URL: скопіюйте адресу вище. Client ID / Secret залиште порожніми (сайт реєструє клієнта сам).', 'Manier 2 (handmatig in formulier): in Cursor → Plugins & MCPs → Add New MCP server. Kies Type = URL. Name: mijn-ruimte. Server URL: kopieer het adres hierboven. Client ID / Secret leeg laten (de site registreert de client zelf).'],
+        ['Спосіб 3 (JSON): у тому ж вікні натисніть «Edit JSON» і вставте скопійований JSON.', 'Manier 3 (JSON): in hetzelfde venster klik «Edit JSON» en plak de gekopieerde JSON.'],
+        ['Після додавання біля сервера з’явиться «Needs login» → натисніть, Cursor відкриє цей сайт.', 'Na het toevoegen staat bij de server «Needs login» → klik, Cursor opent deze site.'],
         DOZVIL, KLAAR,
       ],
     };

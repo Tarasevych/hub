@@ -626,3 +626,9 @@ a.ag-methode:hover,a.ag-methode:focus-visible{border-color:var(--accent,#2563eb)
   .ag-diagnose-acties{width:100%}
   .ag-diagnose-acties .ag-knop{flex:1 1 auto;white-space:normal}
 }
+
+/* Cursor form helpers + nav hint */
+.ag-agent-nav-hint { margin: 8px 0 12px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ag-cursor-formulier { margin: 10px 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.ag-cursor-veld { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.ag-cursor-veld code { flex: 1; min-width: 180px; padding: 4px 6px; border-radius: 4px; background: color-mix(in srgb, var(--bg) 80%, transparent); font-size: 12.5px; }
