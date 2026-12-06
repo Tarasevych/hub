@@ -1763,7 +1763,7 @@ async function lokaleAiVoorAgent(r, st, params) {
   if (lijst.length >= 20) throw new Error('EXTENSIE_LOKALE_AI_TE_VEEL: at most 20 requests per minute. Wait a minute.');
   if (lokaleAiLopend.size >= 2) throw new Error('EXTENSIE_LOKALE_AI_BEZIG: two requests are already running on this computer. Try again in a moment.');
   lijst.push(nu); lokaleAiTeller.set(sleutel, lijst);
-  const id = `${nu}-${Math.random().toString(36).slice(2)}`;
+  const id = `${nu}-${crypto.randomUUID().slice(0, 8)}`;
   lokaleAiLopend.add(id);
   try {
     let tekst = '';
@@ -1941,7 +1941,7 @@ async function lokaleAiVoorSite(message, origin) {
   if (lijst.length >= 20) return { ok: false, reason: 'TE_VEEL' };
   if (lokaleAiLopend.size >= 2) return { ok: false, reason: 'BEZIG' };
   lijst.push(nu); lokaleAiTeller.set(origin, lijst);
-  const id = `${nu}-${Math.random().toString(36).slice(2)}`;
+  const id = `${nu}-${crypto.randomUUID().slice(0, 8)}`;
   lokaleAiLopend.add(id);
   try {
     const taal = (v) => (typeof v === 'string' && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(v) ? v : undefined);
