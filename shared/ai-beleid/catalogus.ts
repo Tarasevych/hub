@@ -134,6 +134,7 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   take_screenshot: 'browser.screenshot',
   browser_get_diagnostics: 'browser.diagnose',
   browser_audit: 'browser.diagnose',
+  browser_local_ai: 'browser.read',
   browser_get_deep_diagnostics: 'browser.diagnose',
   new_page: 'browser.navigate',
   navigate_page: 'browser.navigate',
@@ -181,6 +182,8 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   calendar_delete_event: 'calendar.delete',
   drive_browse: 'drive.read',
   drive_read_file: 'drive.read',
+  cloud_eigen_lijst: 'drive.read',
+  cloud_koppelingen_lijst: 'drive.read',
   // 21.10.2026 (backend/dev-gebruiker-hulpmiddeldefinities.ts); iCloud is lezen van de agenda, net als calendar_list_events.
   mail_send: 'mail.send',
   drive_create_file: 'drive.write', drive_upload_file: 'drive.write', drive_share_file: 'drive.share',
@@ -200,6 +203,16 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   github_ci_logs: 'github.read', github_pr: 'github.write', app_domain: 'apps.deploy',
   image_generate: 'media.create', diagram_generate: 'media.create', screenshot_design: 'media.read', payments_list: 'payments.read',
   github_create_issue: 'github.write',
+  github_list_branches: 'github.read', github_list_tree: 'github.read', github_read_file: 'github.read',
+  github_compare: 'github.read', github_list_releases: 'github.read',
+  github_save_file: 'github.write', github_sync_mirror: 'github.write',
+  klantrelatie_tekst_voorbereiden: 'site.read',
+  ecosysteem_context_list: 'site.read', ecosysteem_context_save: 'board.write',
+  ecosysteem_agent_overdracht: 'board.write', ecosysteem_ruimte_uitbreiding: 'board.write',
+  vaardigheden_aanbevelen: 'site.read', vaardigheden_opslaan: 'board.write',
+  geheugen_stroom_zoeken: 'site.read', geheugen_stroom_bewaren: 'board.write', geheugen_stroom_verbinden: 'board.write',
+  geheugen_agent_bots_overzicht: 'site.read', geheugen_agent_bots_bezorgen: 'board.write',
+  geheugen_taak_lezen: 'site.read', geheugen_taak_opslaan: 'board.write', geheugen_taak_overdracht: 'board.write',
   // сервер
   mcp_board_list: 'board.read',
   mcp_board_add: 'board.write',
@@ -223,10 +236,11 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   github_get: 'github.read', global_search: 'site.read',
   uitrol_voorstel_status: 'deploy.status',
   uitrol_voorstel_begin: 'deploy.release', uitrol_voorstel_stuk: 'deploy.release', uitrol_voorstel_klaar: 'deploy.release', uitrol_voorstel_annuleren: 'deploy.release',
+  uitrol_github_ophalen: 'deploy.release',
   get_live_release: 'deploy.status',
   read_release_file: 'server.read', get_system_health: 'server.read',
   get_hub_overview: 'server.read', get_connector_stats: 'server.read',
-  search_board: 'board.read', create_task: 'board.write', update_task_status: 'board.write', update_board_item: 'board.write', delete_board_item: 'board.write', manage_hub_notes: 'board.write',
+  search_board: 'board.read', create_task: 'board.write', update_task_status: 'board.write', update_board_item: 'board.write', delete_board_item: 'board.write', manage_hub_notes: 'board.write', comment_board_item: 'board.write',
   get_github_projects: 'github.read',
   draft_email_reply: 'mail.modify', draft_calendar_event: 'board.write',
   // «Deur» van de MCP-console voor agenttokens (backend/mcp-console.ts runTool).
@@ -240,6 +254,11 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   audit_read: 'server.read', siem_status: 'server.read',
   // ORCH-001 етап 3: координація агентів — читання як стан розгортання, передача пакета як випуск (лише пропозиція, нічого не встановлює).
   orch_overzicht: 'deploy.status', orch_context: 'deploy.status', orch_taak_start: 'deploy.release', orch_inleveren_begin: 'deploy.release', orch_inleveren_stuk: 'deploy.release', orch_inleveren_klaar: 'deploy.release',
+  // KLIMOP-014..017: огляд, безризикові перевірки Сходинок 1–4 та журнали звірки «Плющ» — лише читання стану готовності випусків.
+  klimop_overzicht: 'deploy.status', klimop_architectuur_toets: 'deploy.status', klimop_spiegel_controle: 'deploy.status',
+  klimop_passieve_spiegel: 'deploy.status', klimop_spiegel_logboek: 'deploy.status',
+  klimop_dubbel_schrijven: 'deploy.status', klimop_dubbel_logboek: 'deploy.status',
+  klimop_quorum_attest: 'deploy.status', klimop_quorum_logboek: 'deploy.status',
   admin_list_access: 'server.read', dashboard_usage: 'server.read', server_status: 'server.read', server_releases: 'server.read',
 };
 

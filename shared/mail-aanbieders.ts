@@ -1,4 +1,4 @@
-// DE ENE lijst van maildiensten die op de pagina «Підключіть свої поштові акаунти» staan (src/MailAccountsHub.tsx) — met per
+// DE ENE lijst van maildiensten die op de pagina «Підключіть свої поштові облікові записи» staan (src/MailAccountsHub.tsx) — met per
 // dienst de ECHTE manier om te koppelen, of eerlijk: wat er precies nog ontbreekt.
 //
 // WAAROM DIT BESTAAND MOET (opdracht van de eigenaar, 20.10.2026): «Немає опцій підключення пошти — лише всевдо-блоки без
@@ -79,7 +79,7 @@ export const MAIL_AANBIEDERS: readonly MailAanbieder[] = Object.freeze([
     smtp: { host: 'smtp.mail.yahoo.com', poort: 465, versleuteling: 'tls' },
     hulpAdres: 'https://login.yahoo.com/account/security',
     hulp: [
-      'Yahoo вимагає «App Password»: «Account Security → Generate app password». Пароль від акаунта зовнішні програми не приймають.',
+      'Yahoo вимагає «App Password»: «Account Security → Generate app password». Пароль від облікового запису зовнішні програми не приймають.',
       'Yahoo vereist een «App Password»: «Account Security → Generate app password». Het accountwachtwoord wordt door externe programma\'s niet geaccepteerd.',
     ],
   },
@@ -92,6 +92,17 @@ export const MAIL_AANBIEDERS: readonly MailAanbieder[] = Object.freeze([
     hulp: [
       'Увімкніть доступ IMAP у налаштуваннях I.ua («Пошта → Налаштування → POP3/IMAP»); пароль — той самий, що й для вебпошти.',
       'Zet IMAP-toegang aan in de instellingen van I.ua («Пошта → Налаштування → POP3/IMAP»); het wachtwoord is hetzelfde als voor de webmail.',
+    ],
+  },
+  {
+    id: 'fastmail', naam: 'Fastmail', merk: 'fastmail', onder: ['Швидка приватна пошта', 'Snelle privémaildienst'],
+    wijze: 'imap-app-wachtwoord',
+    imap: { host: 'imap.fastmail.com', poort: 993, versleuteling: 'tls' },
+    smtp: { host: 'smtp.fastmail.com', poort: 465, versleuteling: 'tls' },
+    hulpAdres: 'https://www.fastmail.com/help/clients/apppassword.html',
+    hulp: [
+      'Fastmail приймає поштові програми лише з окремим паролем застосунку: «Налаштування → Приватність і безпека → Інтеграції → Новий пароль застосунку» з доступом IMAP та SMTP.',
+      'Fastmail staat mailprogramma\'s alleen toe met een apart app-wachtwoord: «Instellingen → Privacy en beveiliging → Integraties → Nieuw app-wachtwoord» met IMAP- en SMTP-toegang.',
     ],
   },
   {

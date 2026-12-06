@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "taakId": "SLEUTEL-001",
+  "datum": "2026-12-02",
+  "taal": "uk",
+  "titel": "SLEUTEL-001 · Альтернативні способи розшифрування в технічному й особистому просторах, значок налаштувань, переміщувана овальна капсула та інтеграція з панелями сповіщень",
+  "opdracht": "Усунути обмеження способів розшифрування даних у технічному просторі (де показувався лише код відновлення), передбачити приєднання та використання альтернативних способів (підпис ключем доступу з WebAuthn PRF і власний пароль облікового запису через захищене поле GeheimInvoer) окремо для технічного та особистого просторів; додати значок шестірні налаштувань (⚙) у вікнах, де активний лише один спосіб, а в системі передбачено декілька; переробити квадратну нижню плашку на компактну переміщувану овальну капсулу у стилі фонового завантаження оновлення й зробити вільно переміщуваним саме вікно розшифрування; додати сповіщення з кнопкою «Розшифрувати» у панель сповіщень із можливістю повністю згорнути вікно в сповіщення й розгорнути його звідти; оприлюднити новий випуск на основі останньої встановленої на сервері версії 20261201-220131 без перетирання попередніх розробок.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Claude Opus 4.6 (thinking)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sleutel-001-20261202-082500",
+    "basisCommit": "6273425c99a527ad184a47b6e2a84af27c1ffbdd",
+    "basisVersie": "20261201-220131",
+    "geinstalleerdeBasis": "6273425c99a527ad184a47b6e2a84af27c1ffbdd",
+    "geinstalleerdeVersie": "20261201-220131",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Перевірено живу встановлену на сервері версію через /api/version (20261201-220131 @ 6273425c99a527ad184a47b6e2a84af27c1ffbdd) та походження всіх суміжних гілок і випусків на GitHub; створено робочу гілку feature/sleutel-001-20261202-082500 і зареєстровано задачу SLEUTEL-001.",
+      "resultaat": "Підтверджено, що всі попередні випуски (SITE-001, DOMEIN-001, IDENTITEIT-016, GITHUB-001, AGENTEN-001) на 100% входять у живу основу 6273425c99a5."
+    },
+    {
+      "stap": "2) З’ясовано точні першопричини всіх зауважень власника на трьох знімках екрана: незалежний ключ DEK технічного простору без маршруту розшифрування паролем у сеансі та прихована картка vault на /aanmeldmethoden; мобільний медіазапит у kluis-poort.css, що перебивав овальну капсулу на прямокутник; відсутність сигналу band:sleutelkluis у TechMeldingen та компактній/класичній панелях і його помилкова підміна на «Це не я / Це я» у MeldingVeegKaart.",
+      "resultaat": "Сформовано повний план змін без потреби змінювати схему бази даних чи файли служб deploy/."
+    },
+    {
+      "stap": "3) Розширено серверну та спільну логіку сховища ключів (shared/sleutelkluis.ts, shared/stap-op-beschrijving.ts, backend/toegangslaag.ts, backend/sleutelkluis-aanmelden.ts, backend/sleutelkluis-routes.ts) для розшифрування паролем у відкритому сеансі (/ontgrendelen/wachtwoord) та приєднання обгортки пароля до ключа поточного простору (/wachtwoord/koppelen із сильним підтвердженням).",
+      "resultaat": "Забезпечено атомарний захист від перебору пароля, холосту перевірку проти часового витоку та занулення буферів ключів у пам’яті."
+    },
+    {
+      "stap": "4) Повністю оновлено src/platform/kluis-poort.tsx, src/platform/kluis-poort.css, src/platform/bevestig-toegang.tsx, src/SleutelkluisSectie.tsx та src/aanmeld-vnext/AanmeldVnextPanelen.tsx: додано переміщувану овальну капсулу й переміщуване вікно розшифрування, підтримку 3 способів (підпис ключем доступу, пароль через GeheimInvoer, код відновлення), однодотикове підключення підпису для технічного простору на екрані успіху та значки шестірні налаштувань при єдиному активному способі.",
+      "resultaat": "Капсула зберігає border-radius: 999px на всіх екранах, вільно перетягується з begrensBandPlek і не перекривається з індикатором фонового завантаження."
+    },
+    {
+      "stap": "5) Інтегровано сповіщення band:sleutelkluis з кнопками «Розшифрувати» та «Налаштування ⚙» в усі контури сповіщень (MeldingVeegKaart, MeldingenPortaal, TechMeldingen, CanoniekMeldingencentrum) та реалізовано стан повного прибирання з екрана у сповіщення (paneel) із миттєвим розгортанням назад.",
+      "resultaat": "Кнопка ✕ повністю прибирає вікно й капсулу з екрана, залишаючи активну картку дії з кнопкою «Розшифрувати» у дзвіночку поточного простору."
+    },
+    {
+      "stap": "6) Виконано перевірку типів, усіх 14 сторожів складання, оновлення пошукового каталогу (2599 елементів), модульні випробування sleutel-001-ontsleutel-en-meldingen (12/12) і суміжних модулів (виправлено застарілу лічбу коренів у menu-snelheid.test.ts окремою фіксацією змін) та перевірку мовної чистоти.",
+      "resultaat": "Усі перевірки коду, стилів, пошукового каталогу, досьє й координації ORCH пройдено зі станом 0 помилок."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Додати серверні маршрути /ontgrendelen/wachtwoord та /wachtwoord/koppelen поверх наявних обгорток у таблиці app.sleutelkluis_omslag (міграція 0289) без створення нових таблиць чи міграцій.",
+      "reden": "Таблиця app.sleutelkluis_omslag уже підтримує тип обгортки wachtwoord окремо для кожного простору (prive та technisch), що дає змогу безпечно приєднувати та використовувати пароль у будь-якому просторі з 0 міграційних ризиків."
+    },
+    {
+      "besluit": "Запровадити окремий стан відображення 'paneel' у kluis-poort.tsx зі збереженням вибору вкладки в sessionStorage та просторовою прив’язкою сигналу paginaSignaal.ruimte.",
+      "reden": "Дозволяє власникові одним натисканням на ✕ повністю прибрати і вікно, і капсулу з екрана, коли розшифрування не на часі, зберігаючи водночас сповіщення з кнопкою «Розшифрувати» саме у центрі сповіщень активного простору."
+    },
+    {
+      "besluit": "Позиціонувати переміщувані .kluis-poort-kaart і .kluis-poort.kluis-poort-chip через position: absolute всередині вже дозволеного повноекранного шару .kluis-poort-host (position: fixed; inset: 0; pointer-events: none) виключно на змінних теми.",
+      "reden": "Дає вільне перетягування по всьому вікну перегляду за begrensBandPlek, зберігає сувору відповідність сторожу plaatsing-controle.mjs та контрасту світлих і темних палітр без жодного примусового перевизначення."
+    },
+    {
+      "besluit": "Використати вузький виняток VLAG-001 zonderVlag { reden: 'herstel' } у маніфесті випуску.",
+      "reden": "Завдання усуває конкретні вади інтерфейсу розшифрування, сповіщень та мобільної капсули на живому сайті за прямим замовленням власника зі знімками екрана, тому виправлення мають запрацювати одразу після встановлення пакунка."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sleutelkluis.ts",
+      "omschrijving": "Двомовні коди помилок розшифрування та приєднання власного пароля у KLUIS_FOUT."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/stap-op-beschrijving.ts",
+      "omschrijving": "Двомовний опис підтвердження доступу для маршруту /sleutelkluis/wachtwoord/koppelen."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/toegangslaag.ts",
+      "omschrijving": "Функції heeftEigenWachtwoord та controleerEigenWachtwoordVoorKluis із атомарним лічильником спроб і захистом від часового витоку."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sleutelkluis-aanmelden.ts",
+      "omschrijving": "Функції ontgrendelMetWachtwoord (розшифрування в сеансі) та wachtwoordOmslagKoppelen (приєднання обгортки пароля до ключа простору) із зануленням буферів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sleutelkluis-routes.ts",
+      "omschrijving": "Поле heeftWachtwoord у /stand та маршрути POST /ontgrendelen/wachtwoord і POST /wachtwoord/koppelen (sterk: true)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/platform/kluis-poort.tsx",
+      "omschrijving": "Чотири стани (weg, paneel, chip, kaart), перетягування картки й овальної капсули, розшифрування паролем через GeheimInvoer, шестірня налаштувань при єдиній опції та швидке підключення підпису ключем доступу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/platform/kluis-poort.css",
+      "omschrijving": "Дизайн компактної овальної капсули у стилі фонового завантаження (border-radius: 999px на всіх ширинах екрана) та вікна розшифрування виключно на змінних теми."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/platform/bevestig-toegang.tsx",
+      "omschrijving": "Значок шестірні налаштувань зі збереженням контексту вкладки bewaarTabOverdracht, коли активний лише один спосіб підтвердження."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/platform/bevestig-toegang.css",
+      "omschrijving": "Стилі кнопки-шестірні та посилання переходу до способів входу у вікні підтвердження доступу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/SleutelkluisSectie.tsx",
+      "omschrijving": "Кнопка й форма розшифрування паролем у закритому стані, приєднання пароля для поточного простору у відкритому стані та видима плашка активного контуру (Технічний / Особистий простір)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/aanmeld-vnext/AanmeldVnextPanelen.tsx",
+      "omschrijving": "Відображення картки vault («Шифрування моїх даних») на /aanmeldmethoden для прямого відкриття за якорем #aanmeldmethoden-sleutelkluis."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/canoniek-meldingen.ts",
+      "omschrijving": "Поля ruimte, sluitPaneel та blijfBeschikbaar для живих сигналів сторінки PaginaSignaal."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/CanoniekMeldingencentrum.tsx",
+      "omschrijving": "Підрахунок і відмальовування активних сигналів простору з кнопкою «Розшифрувати» вгорі компактної (v2) та класичної панелей сповіщень."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/canoniek-meldingencentrum.css",
+      "omschrijving": "Стилі карток дій сигналів сторінки .cnc-pagina-signalen на змінних теми."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/meldingen/TechMeldingen.tsx",
+      "omschrijving": "Підключення сигналів технічного простору (зокрема band:sleutelkluis із кнопкою «Розшифрувати») до лічильника та верхньої секції панелі технічних сповіщень."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/meldingen/meldingen.css",
+      "omschrijving": "Стилі карток живих сигналів у панелі технічних сповіщень."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/meldingen/ecosysteem/ecosysteem-opslag.ts",
+      "omschrijving": "Фільтрація paginaSignalen за полем ruimte, щоб сигнал кожного простору відображався у своєму контурі."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/meldingen/ecosysteem/MeldingVeegKaart.tsx",
+      "omschrijving": "Пріоритет власних кнопок сигналу сторінки («Розшифрувати», «Налаштування ⚙») над шаблоном «Це не я / Це я» у згорнутій та розгорнутій картках без назавжди-блокувальної позначки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+      "omschrijving": "Автоматичне закриття порталу сповіщень після натискання дії «Розшифрувати», щоб відкрите вікно розшифрування одразу було у фокусі."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Оновлений згенерований пошуковий покажчик інтерфейсу (2599 елементів)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/sleutel-001-ontsleutel-en-meldingen.test.ts",
+      "omschrijving": "Комплексний набір із 12 модульних перевірок розшифрування, переміщення, шестірні налаштувань, усіх панелей сповіщень і чистоти стилів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/menu-snelheid.test.ts",
+      "omschrijving": "Узгодження очікуваної кількості коренів createRoot у main.tsx із доданою раніше в SITE-001 смугою ToestemmingBand (29/29)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "orchestratie/onderwerpen/meldingen.json",
+      "omschrijving": "Доповнення тематичного досьє сповіщень записом про SLEUTEL-001."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "orchestratie/onderwerpen/prestatie-en-gebruikservaring.json",
+      "omschrijving": "Доповнення тематичного досьє зручності користування записом про SLEUTEL-001."
+    }
+  ],
+  "risicoUitleg": [],
+  "controles": [
+    {
+      "opdracht": "NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && npm run typecheck:server",
+      "resultaat": "Перевірка типів клієнтської та серверної частин завершилася з кодом 0."
+    },
+    {
+      "opdracht": "npm run build",
+      "resultaat": "Усі 14 передскладальних сторожів, vite build, tech-bundels-controle, розширення CRX3 0.9.7 та build:server завершилися з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sleutel-001 && meldingen-ecosysteem && bevestig-toegang && account-wissen-20261026 && rest-20261026 && menu-snelheid",
+      "resultaat": "Усі набори модульних перевірок пройшли на 100%: sleutel-001 (12/12), bevestig-toegang-opmaak (19/19), account-wissen (30/30), rest (27/27), menu-snelheid (29/29)."
+    },
+    {
+      "opdracht": "Подвійний накат міграцій 0001..0350 та інтеграційні тести сховища ключів (sleutelkluis-20261020, kluis-apparaat-20261114, kluis-aanmelden-20261116) на PostgreSQL 18 у конвеєрі випуску + pakketVoorcontrole + root TRACE-001",
+      "resultaat": "Повна перевірка сумісності зі схемою БД, збереження всіх попередніх випусків та 0 червоних прапорців попередньої перевірки пакунка."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "ANTIGRAVITY.md",
+    "orchestratie/beleid.json",
+    "orchestratie/regels.lock.json",
+    "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md",
+    "deploy/ІНСТРУКЦІЯ-БЕЗПЕЧНОГО-РОЗГОРТАННЯ.md"
+  ],
+  "beperkingen": [
+    "Встановлення пакунка на робочий сервер ніколи не виконується автоматично й потребує особистого підтвердження власника власним ключем доступу в розділі Адміністрування → Оновлення після перевірки свіжості запасної копії на R:\\mijn-ruimte-reservekopie\\.",
+    "Технічний та особистий простори зберігають окремі ключі шифрування DEK: після першого розшифрування у технічному просторі власник може в один дотик приєднати свій ключ доступу (підпис) або пароль прямо у вікні розшифрування чи за значком налаштувань ⚙."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Використано виключно штучні тестові дані; жодні таємні ключі, паролі, коди відновлення, маркери доступу чи приховані внутрішні міркування моделі не записувалися у код, тести або журнал."
+  }
+}

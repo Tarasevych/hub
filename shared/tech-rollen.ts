@@ -58,7 +58,7 @@ export const maxMinutenVoor = (rollen: readonly string[], profielMax: number): n
   Math.max(15, Math.min(profielMax, ...rollen.map((r) => rolInfo(r)?.plafondMinuten ?? 15)));
 /** «Tot uitloggen» / «tot verlaten» (zonder tijdsgrens) mogen alleen profielen waarvan elke rol minstens 4 uur plafond heeft. */
 export const openEindeToegestaan = (rollen: readonly string[]): boolean => rollen.length > 0 && rollen.every((r) => (rolInfo(r)?.plafondMinuten ?? 0) >= 240);
-export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240, 480, 1440, 10080, 43200, 525600]); // 15m … 1y
+export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240, 480]);
 
 // ---------------------------------------------------------------- band: kleur en patroon (keuze van de gebruiker zelf)
 export type BandKleur = 'amber' | 'oranje' | 'paars' | 'blauw' | 'groen' | 'grafiet' | 'roze' | 'turkoois';
@@ -95,7 +95,7 @@ export const HELP_TECH: Readonly<Record<'activeren' | 'duur' | 'reden' | 'band' 
     gevolg: ['Згори з\'явиться смуга; інші вкладки лишаються клієнтськими.', 'Bovenaan verschijnt een band; andere tabbladen blijven klantprofiel.'],
     risico: ['Поки смуга видна, ваші дії мають адмін-силу. Завершіть, щойно закінчите.', 'Zolang de band zichtbaar is, hebben uw acties beheerkracht. Beëindig zodra u klaar bent.'],
     dev: ['JIT/PIM: права існують лише в записі app.tech_activaties із жорстким кінцем (≤ 8 год, CHECK у базі). Прив\'язка до tabContext (window.name) — щоб права не перетікали в інші вкладки. Альтернатива — постійні ролі (super_admin); відкинуто.', 'JIT/PIM: rechten bestaan alleen in een rij van app.tech_activaties met een hard einde (≤ 8 u, CHECK in de database). Gebonden aan tabContext (window.name) zodat rechten niet naar andere tabbladen lekken. Alternatief: permanente rollen (super_admin); afgewezen.'] },
-  duur: { wat: ['Як довго діє активація: обраний час (до 8 год, залежно від ролі) або без обмеження — до виходу з акаунта чи з технічного профілю.', 'Hoe lang de activering geldt: een gekozen tijd (tot 8 uur, afhankelijk van uw rol) of zonder tijdsgrens — tot uitloggen of tot u het technisch profiel verlaat.'],
+  duur: { wat: ['Як довго діє активація: обраний час (до 8 год, залежно від ролі) або без обмеження — до виходу з облікового запису чи з технічного профілю.', 'Hoe lang de activering geldt: een gekozen tijd (tot 8 uur, afhankelijk van uw rol) of zonder tijdsgrens — tot uitloggen of tot u het technisch profiel verlaat.'],
     gevolg: ['Після обраного часу смуга зникне сама, а сервер відмовить у технічних діях. Режими «до виходу» тривають, доки ви не вийдете.', 'Na de gekozen tijd verdwijnt de band vanzelf en weigert de server technische acties. De «tot»-modi blijven aan tot u uitlogt of het profiel verlaat.'],
     dev: ['Кінець перевіряє сервер (eind_op), а не браузер; таймер у смузі — лише підказка.', 'Het einde controleert de server (eind_op), niet de browser; de timer in de band is alleen een hulp.'] },
   reden: { wat: ['Коротко: навіщо вмикаєте (номер запиту, задача).', 'Kort: waarom u aanzet (nummer van een melding, taak).'],

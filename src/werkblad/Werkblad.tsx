@@ -30,6 +30,8 @@ import { tr, type Acties, type Dienst, type Lang, type WidgetProps } from './soo
 import { Ai, Begroeting, SnelToegang, SnelleActies, Tip } from './widgets/Start';
 import { Skelet } from './widgets/Vlak';
 import './werkblad.css';
+import './werkblad-maquette.css';
+import { useIsMaquette } from '../thema/useThema';
 import { laadV3, type V3Antwoord } from './api-v3';
 
 // Werkblad v3 (vrij canvas) achter de vlag `werkblad-v3` — een aparte chunk; met de vlag uit wordt hij nooit geladen.
@@ -46,6 +48,7 @@ const Systeem = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.
 const Tech = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.TechWidget })));
 const OudBlokW = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.OudBlokWidget })));
 const Snelkoppeling = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.SnelkoppelingWidget })));
+const GitHubWidget = lazy(() => import('./widgets/GitHubWidget'));
 
 export const WIDGET_ICOON: Record<WerkbladWidgetId, LucideIcon> = {
   begroeting: Sun, 'snel-toegang': LayoutGrid, 'snelle-acties': Zap, tip: Sun, post: Mail, agenda: CalendarDays, taken: CheckSquare, notities: NotebookPen, bord: SquareKanban,
@@ -69,6 +72,7 @@ export function Inhoud(p: WidgetProps) {
     case 'zoek-recent': return <Overig {...p} />;
     case 'diensten': return <Diensten {...p} />;
     case 'systeem': return <Systeem {...p} />;
+    case 'github': return <GitHubWidget {...p} />;
     case 'tech-server': case 'tech-updates': case 'tech-diagnostiek': return <Tech {...p} />;
     case 'oud-blok': return <OudBlokW {...p} />;
     case 'snelkoppeling': return <Snelkoppeling {...p} />;
@@ -134,6 +138,7 @@ const kolommenVan = () => (typeof matchMedia === 'undefined' ? 12 : matchMedia('
 export type WerkbladProps = { lang: Lang; ownerUserId: string; naam: string; magBewerken: boolean; rechten: AccountRechten; oudeBlokken: readonly OudBlok[]; onHubTab: (tab: HubTabId) => void };
 
 function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken, onHubTab }: WerkbladProps) {
+  const isMaquette = useIsMaquette();
   const tech = useTech();
   const techProfiel = profielVan(tech) === 'technisch';
   const profiel = techProfiel ? 'technisch' : 'gebruiker';
@@ -372,10 +377,10 @@ function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken
   }, [indeling.achtergrond, achtergrondEigen]);
 
   return (
-    <section className={`werkblad wb-achtergrond-${indeling.achtergrond}${instellen ? ' is-instellen' : ''}`} style={stijl} data-werkblad={geladen ? 'klaar' : 'laden'} data-wb-ruimte={ruimte} data-wb-kolommen={kolommen} data-wb-aantal={items.length} aria-labelledby='werkblad-kop'>
+    <section className={`werkblad wb-achtergrond-${indeling.achtergrond}${instellen ? ' is-instellen' : ''}${isMaquette ? ' is-maquette' : ''}`} style={stijl} data-mq-dienst={isMaquette ? 'hub' : undefined} data-werkblad={geladen ? 'klaar' : 'laden'} data-wb-ruimte={ruimte} data-wb-kolommen={kolommen} data-wb-aantal={items.length} aria-labelledby='werkblad-kop'>
       <div className='wb-balk'>
-        {/* De paginakop (h1 «Робочий стіл» in App.tsx) staat er al; deze kop is er voor schermlezers en de regio-naam. */}
-        <h2 id='werkblad-kop' className='sr-only'>{tr(lang, 'Віджети робочого столу', 'Widgets van het werkblad')}</h2>
+        {/* Заголовок сторінки (h1 «Робочий стіл» в App.tsx) уже є; span.sr-only тримає назву секції для aria-labelledby без зайвого h2. */}
+        <span id='werkblad-kop' className='sr-only'>{tr(lang, 'Віджети робочого столу', 'Widgets van het werkblad')}</span>
         {ruimte === 'technisch' ? <span className='pil pil-info wb-ruimte-pil'><LayoutGrid aria-hidden='true' />{tr(lang, 'Технічний простір: окрема розкладка', 'Technische ruimte: eigen indeling')}</span> : null}
         <div className='wb-balk-acties'>
           <button type='button' className='knop-stil is-klein' onClick={vernieuwen} aria-label={tr(lang, 'Оновити дані віджетів', 'Widgetgegevens vernieuwen')} title={tr(lang, 'Оновити', 'Vernieuwen')}><RefreshCw aria-hidden='true' /></button>
@@ -403,7 +408,7 @@ function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken
       ) : null}
       {fout ? <p className='wb-fout-balk melding melding-warn' role='alert'>{fout === 'VEROUDERD'
         ? tr(lang, 'Розкладку змінили в іншій вкладці або на іншому пристрої — показано новішу версію.', 'De indeling is in een ander tabblad of op een ander apparaat gewijzigd — de nieuwere versie wordt getoond.')
-        : /^OWNER_HUB_WERKBLAD_|401|403/.test(fout) ? tr(lang, 'Розкладку столу можна зберегти лише після входу у ваш акаунт.', 'De indeling kan alleen worden bewaard als u in uw account bent aangemeld.')
+        : /^OWNER_HUB_WERKBLAD_|401|403/.test(fout) ? tr(lang, 'Розкладку столу можна зберегти лише після входу у ваш обліковий запис.', 'De indeling kan alleen worden bewaard als u in uw account bent aangemeld.')
           : tr(lang, `Розкладку не збережено (${fout}).`, `De indeling is niet bewaard (${fout}).`)}</p> : null}
       <p className='sr-only' aria-live='polite' data-wb-melding=''>{melding}</p>
       {instellen ? <p className='wb-uitleg'>{tr(lang, 'Перетягніть заголовок, щоб переставити; куток — щоб змінити розмір. З клавіатури: стрілки, Shift+стрілки, Delete.', 'Sleep de kop om te verplaatsen; de hoek om het formaat te wijzigen. Toetsenbord: pijltjes, Shift+pijltjes, Delete.')}</p> : null}

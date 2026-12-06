@@ -4,6 +4,9 @@
    kan geen enkel venster van de dienst de band bedekken. Vensters van het platform (portal naar body, z-index 100000+) blijven erboven. */
 :root{--tech-band-h:40px;--tech-band-bg:#f5b400;--tech-band-fg:#1a1200}
 html[data-tech=aan] #root{position:fixed;top:var(--tech-band-h);left:0;right:0;bottom:0;width:auto;height:auto;min-height:0;transform:translateZ(0);overflow:hidden}
+/* UPD-007: усередині #root, зсунутого на var(--tech-band-h), бічна панель має займати 100% висоти #root (а не 100dvh), щоб нижній перемикач простору не обрізався. */
+html[data-tech=aan] #root .canonical-sidebar,
+html[data-tech=aan] #root .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar{height:100%;max-height:100%}
 /* 03.11.2026: de zijbalk is weer gewoon even hoog als #root. De verlenging met één bandhoogte (18.10.2026) bestond alleen voor het
    verbergen bij scrollen (de app schoof dan omhoog); dat is vervangen door in- en uitschuiven van de band zelf (band-inschuiven.ts). */
 
@@ -45,22 +48,24 @@ html[data-tech-patroon=stippen] .tech-band{background-image:radial-gradient(rgba
 .tech-vraag-knop{width:22px;height:22px;min-width:22px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;font:700 13px/1 Inter,system-ui,sans-serif;cursor:help;opacity:.8}
 .tech-vraag-knop:hover,.tech-vraag-knop[aria-expanded=true]{opacity:1}
 .tech-vraag-uitleg{position:fixed;z-index:2147483000;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:12px 14px;border-radius:10px;
-  background:var(--panel);color:#1b1f24;border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.22);font:400 13.5px/1.45 Inter,system-ui,sans-serif;text-align:left;white-space:normal}
+  background:var(--panel);color:var(--text,#1b1f24);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.22);font:400 13.5px/1.45 Inter,system-ui,sans-serif;text-align:left;white-space:normal}
 .tech-vraag-laag{display:grid;gap:2px}
 .tech-vraag-laag b{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
 .tech-vraag-laag.is-risico b{color:var(--fout);opacity:1}
 .tech-vraag-laag.is-dev{padding-top:8px;border-top:1px dashed var(--line,#d0d7de)}
-.tech-vraag-laag.is-dev b{color:#5b21b6;opacity:1}
+.tech-vraag-laag.is-dev b{color:var(--info);opacity:1}
 .tech-vraag-laag.is-dev > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
 .tech-vraag-laag.is-dev > summary::-webkit-details-marker{display:none}
-.tech-vraag-laag.is-dev > summary::before{content:'▸';font-size:12px;opacity:.7}
-.tech-vraag-laag.is-dev[open] > summary::before{content:'▾'}
+.tech-vraag-laag.is-dev > summary::after{display:none}
+.tech-vraag-laag.is-dev > summary::before{content:'';flex:0 0 14px;width:14px;height:14px;opacity:.75;background-color:currentColor;-webkit-mask:var(--icoon-pijl-omlaag) center/contain no-repeat;mask:var(--icoon-pijl-omlaag) center/contain no-repeat;transform:rotate(-90deg);transition:transform .18s ease}
+.tech-vraag-laag.is-dev[open] > summary::before{transform:rotate(0deg)}
+@media (prefers-reduced-motion:reduce){.tech-vraag-laag.is-dev > summary::before{transition:none}}
 .tech-vraag-laag.is-dev > summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 .tech-vraag-bron{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .tech-vraag-bron code{font:11.5px/1.4 ui-monospace,monospace;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,currentColor 10%,transparent);overflow-wrap:anywhere}
-html.theme-dark .tech-vraag-uitleg{background:#1d232a;color:var(--text);border-color:#3a434d}
+html.theme-dark .tech-vraag-uitleg{background:var(--panel);color:var(--text);border-color:var(--line)}
 html.theme-dark .tech-vraag-laag.is-risico b{color:var(--fout)}
-html.theme-dark .tech-vraag-laag.is-dev b{color:#c4b5fd}
+html.theme-dark .tech-vraag-laag.is-dev b{color:var(--info)}
 
 /* Vensters */
 .tech-venster{display:grid;gap:14px;padding:14px 16px 16px;font-size:14.5px}
@@ -85,7 +90,7 @@ html.theme-dark .tech-vraag-laag.is-dev b{color:#c4b5fd}
 .tech-venster button.is-gevaar{border-color:var(--fout);color:var(--fout)}
 .tech-venster button:disabled{opacity:.55;cursor:not-allowed}
 .tech-melding{margin:0;padding:8px 10px;border-radius:8px;background:var(--fout-zacht);color:var(--fout)}
-.tech-melding.is-ok{background:#e7f6ec;color:var(--ok)}
+.tech-melding.is-ok{background:var(--ok-zacht);color:var(--ok)}
 .tech-kleuren{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tech-venster button.tech-kleur{min-height:44px;padding:0 6px;font-size:13px;border:2px solid transparent}
 .tech-venster button.tech-kleur[aria-checked=true]{outline:3px solid currentColor;outline-offset:2px}
@@ -234,9 +239,12 @@ html[data-tech=aan] body>#root{overflow:visible}
 /* Stille poort (vlag tech-ruimtes-v2): één regel en één knop, geen groot vraagvenster. */
 .tech-poort-stil{max-width:30rem;margin:64px auto;padding:0 20px;gap:10px;justify-items:start;color:var(--muted);font-size:15px}
 .tech-poort-stil p{margin:0}
-.tech-poort-naar{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
-.tech-poort-naar svg{width:18px;height:18px}
+.tech-poort .tech-poort-naar{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.tech-poort-naar svg{width:18px;height:18px;flex:none}
 .tech-poort-naar:disabled{opacity:.6;cursor:progress}
+.tech-poort-stil-acties{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tech-poort .tech-poort-account{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.tech-poort .tech-poort-account:hover{background:var(--surface);color:var(--text)}
 .tech-poort-fout{color:var(--fout,#dc2626)}
 @media (max-width:768px){
   /* Ingeklapte band op de telefoon: de menuknop blijft (anders kan men niet terug uitklappen); tikvlak via ::after ≥ 44 px. */
@@ -274,3 +282,10 @@ html[data-tech=aan] body>#root{overflow:visible}
 /* 29.10.2026 «één (?) per kop»: korte alinea per bedieningselement binnen dezelfde laag. */
 .tech-vraag-deel{display:block;margin-top:4px}
 .tech-vraag-deel i{font-style:normal;font-weight:700}
+@media (max-width:768px){
+  .tech-poort button{min-height:44px}
+}
+@media (max-width:560px){
+  .tech-poort .tech-poort-stil-acties,.tech-poort .tech-poort-knoppen{width:100%}
+  .tech-poort .tech-poort-naar,.tech-poort .tech-poort-account,.tech-poort-knoppen button{flex:1 1 100%;width:100%;height:auto;min-height:44px;padding:10px 16px;line-height:1.3;white-space:normal;text-align:center;justify-content:center}
+}

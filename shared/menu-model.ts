@@ -9,18 +9,19 @@ import { normaliseerMeldingen, standaardMeldingen, type MeldingVoorkeuren } from
 import { normaliseerSnelheid, standaardSnelheid, type SnelheidVoorkeuren } from './menu-snelheid';
 import { normaliseerPlaatsing, standaardPlaatsing, type PlaatsingVoorkeur } from './plaatsing';
 
-export const DIENST_IDS = ['hub', 'ai', 'mail', 'cloud', 'github', 'huis', 'mcp', 'tasks', 'calendar', 'notes', 'identity', 'api', 'admin', 'social'] as const;
+export const DIENST_IDS = ['hub', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'mcp', 'tasks', 'calendar', 'notes', 'identity', 'api', 'admin', 'social'] as const;
 export type DienstId = typeof DIENST_IDS[number];
 
 /** Pagina's per dienst — moet gelijk blijven aan `tabs` in public/canonical-service.js (eenheidstest controleert dat). */
 export const MENU_PAGINAS: Record<string, readonly string[]> = {
   hub: ['overview', 'recent', 'tasks', 'calendar', 'notes', 'zoek', 'photos'], // photos: UI-002 (vlag foto-dienst / menu-kalender-foto-eigen; verborgen in het menu zolang beide UIT)
   ai: ['workspace', 'agents', 'runs', 'workflows', 'verbindingen'],
-  mail: ['inbox', 'starred', 'snoozed', 'sent', 'drafts', 'archive', 'labels', 'accounts', 'local', 'unread', 'all', 'important', 'spam', 'trash', 'subscriptions', 'scheduled', 'settings', 'contacts'],
-  cloud: ['overview', 'files', 'workspaces', 'capture', 'inbox', 'search', 'recent', 'calendar', 'photos', 'accounts', 'google', 'onedrive', 'dropbox'],
-  github: ['overview', 'repositories', 'projects', 'documentation', 'research', 'accounts', 'activity'],
+  mail: ['mailboxes', 'inbox', 'starred', 'snoozed', 'sent', 'drafts', 'archive', 'labels', 'accounts', 'local', 'unread', 'all', 'important', 'spam', 'trash', 'subscriptions', 'scheduled', 'settings', 'contacts'],
+  cloud: ['overview', 'files', 'shared', 'workspaces', 'capture', 'inbox', 'search', 'recent', 'calendar', 'photos', 'accounts', 'google', 'onedrive', 'dropbox'],
+  github: ['overview', 'repositories', 'code', 'issues', 'pulls', 'actions', 'releases', 'sync', 'projects', 'documentation', 'research', 'activity', 'accounts'],
+  crm: ['overview', 'klanten', 'overeenkomsten', 'tasks', 'inzichten', 'assistenten', 'koppelingen'],
   huis: ['overview', 'rooms', 'devices', 'scenes', 'automations', 'security', 'energy', 'activity', 'integrations', 'assistant', 'settings', 'showroom', 'planner'], // huis vNext (0128)
-  identity: ['personalization', 'menu', 'themes', 'languages', 'widgets', 'sharing', 'identity', 'account', 'sessions', 'methods', 'security', 'recovery'],
+  identity: ['personalization', 'menu', 'themes', 'languages', 'widgets', 'melding', 'sharing', 'identity', 'account', 'sessions', 'methods', 'security', 'recovery', 'netwerken'],
   api: ['verbindingen', 'vault', 'access', 'reconciliation'], // A10 (19.10.2026): oauth/webhooks/events/logs/import weg — ze toonden hetzelfde paneel als «access»
   admin: ['overview', 'access', 'ai', 'contour', 'updates', 'apps', 'devices', 'sso', 'directories', 'roles', 'diagnostics', 'audit'],
   mcp: ['overview', 'dashboard', 'services', 'tools', 'board', 'agents', 'apps', 'playground', 'traffic', 'connect', 'roadmap', 'download', 'verbindingen'],
@@ -31,10 +32,10 @@ export const MENU_PAGINAS: Record<string, readonly string[]> = {
  *  zijn HERKOMST (dienst), ook als het later (fase 2) verplaatst of gekopieerd wordt: zo zie je aan de kleur waar het vandaan komt.
  *  `hoofd` = hoofditem, `sub` = pagina's in het submenu (zelfde tint, licht: lichter / donker: zachter). Eenheidstest bewaakt:
  *  contrast ≥ 3:1 (WCAG 1.4.11, licht én donker), onderlinge afstand (CIEDE2000) en gelijkheid met het palet in src/menu-v2.css. */
-export const ACCENTEN = ['teal', 'violet', 'blauw', 'hemel', 'grafiet', 'oranje', 'groen', 'limoen', 'indigo', 'oker', 'grijs', 'roze', 'rood', 'bruin'] as const;
+export const ACCENTEN = ['teal', 'violet', 'blauw', 'hemel', 'grafiet', 'oranje', 'groen', 'limoen', 'indigo', 'oker', 'grijs', 'roze', 'rood', 'bruin', 'wijnrood'] as const;
 export type Accent = typeof ACCENTEN[number];
 export const DIENST_ACCENT: Record<DienstId, Accent> = {
-  hub: 'teal', ai: 'violet', mail: 'blauw', cloud: 'hemel', github: 'grafiet', huis: 'oranje', mcp: 'groen', tasks: 'limoen', calendar: 'indigo', notes: 'oker', identity: 'grijs', api: 'roze', admin: 'rood', social: 'bruin',
+  hub: 'teal', ai: 'violet', mail: 'blauw', cloud: 'hemel', github: 'grafiet', crm: 'wijnrood', huis: 'oranje', mcp: 'groen', tasks: 'limoen', calendar: 'indigo', notes: 'oker', identity: 'grijs', api: 'roze', admin: 'rood', social: 'bruin',
 };
 export type AccentKleur = { hoofd: string; sub: string };
 export const ACCENT_KLEUREN: Record<Accent, { licht: AccentKleur; donker: AccentKleur }> = {
@@ -52,9 +53,10 @@ export const ACCENT_KLEUREN: Record<Accent, { licht: AccentKleur; donker: Accent
   roze: { licht: { hoofd: '#be185d', sub: '#d0598a' }, donker: { hoofd: '#f9a8d4', sub: '#bc84a5' } },
   rood: { licht: { hoofd: '#dc2626', sub: '#e35151' }, donker: { hoofd: '#fca5a5', sub: '#be8183' } },
   bruin: { licht: { hoofd: '#8b5a2b', sub: '#a27b55' }, donker: { hoofd: '#d6b48f', sub: '#a38c74' } },
+  wijnrood: { licht: { hoofd: '#641131', sub: '#913b57' }, donker: { hoofd: '#e05a81', sub: '#c85574' } },
 };
 /** Diensten die standaard (of voor de eigenaar altijd) in het menu staan: hun kleuren moeten het duidelijkst verschillen. */
-export const HOOFD_DIENSTEN: readonly DienstId[] = ['hub', 'ai', 'mail', 'cloud', 'github', 'huis', 'mcp', 'identity', 'api', 'admin'];
+export const HOOFD_DIENSTEN: readonly DienstId[] = ['hub', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'mcp', 'identity', 'api', 'admin'];
 /** Accent van een item-id (ook van een kopie 'k-…:svc:mail'): altijd dat van de dienst waar het item vandaan komt. */
 export function itemAccent(id: string): Accent | undefined {
   const m = /(?:^|:)(?:svc:([a-z]{2,12})|pg:([a-z]{2,12})\/[a-z-]{2,24})$/.exec(String(id));
@@ -83,7 +85,8 @@ export function menuNodes(): MenuNode[] {
 /** auto = smal, verbreedt bij aanwijzen; open = altijd breed (vastgezet); dicht = altijd smal (vastgezet, geen hover). */
 export const ZIJBALK_MODI = ['auto', 'open', 'dicht'] as const;
 export type ZijbalkModus = typeof ZIJBALK_MODI[number];
-export const ICOON_STIJLEN = ['klassiek', 'kleur'] as const;
+// ICONEN-001 (16.11.2026): 'tint' — усі піктограми меню в улюбленому відтінку (акцент облікового запису). · alle menu-iconen in de voorkeurstint.
+export const ICOON_STIJLEN = ['klassiek', 'kleur', 'tint'] as const;
 export type IcoonStijl = typeof ICOON_STIJLEN[number];
 /** Fase 2: waar het menu staat. */
 export const DOCK_POSITIES = ['links', 'rechts', 'boven', 'onder'] as const;
@@ -110,9 +113,14 @@ export type ZijbalkVoorkeuren = {
   snelheid: SnelheidVoorkeuren;
   /** 25.10.2026: waar de zwevende knoppen staan (bel, «Написати», «Вгору») — zone en gniezdo PER APPARAATKLASSE (shared/plaatsing.ts). */
   plaatsing: PlaatsingVoorkeur;
+  /** ANKERS-001 (15.11.2026): положення й поведінка навігації ЯКОРІВ сторінки центру облікового запису (вигляд «Макет») — ОКРЕМО від
+   *  меню сайту (`dock.positie`, `modus`). З IDENTITEIT-015 (14.11) обидва меню писали в одне поле, тож вибір в одному рухав інше.
+   *  Старий запис без цього поля отримує поточне положення й режим меню сайту — те, що людина бачила досі; далі вони незалежні.
+   *  Ankernavigatie van de accountpagina: eigen positie en gedrag, los van het sitemenu; oude records erven de huidige keuze. */
+  paginaNav: { positie: DockPositie; modus: ZijbalkModus };
 };
 export const MAX_OVERRIDES = 200, MAX_KOPIEEN = 50, MAX_TRANSPARANTIE = 60;
-export const standaardZijbalk = (): ZijbalkVoorkeuren => ({ versie: 1, modus: 'auto', icoonStijl: 'klassiek', dock: { positie: 'links', transparantie: 0, vergroting: false }, items: {}, kopieen: [], meldingen: standaardMeldingen(), snelheid: standaardSnelheid(), plaatsing: standaardPlaatsing() });
+export const standaardZijbalk = (): ZijbalkVoorkeuren => ({ versie: 1, modus: 'auto', icoonStijl: 'klassiek', dock: { positie: 'links', transparantie: 0, vergroting: false }, items: {}, kopieen: [], meldingen: standaardMeldingen(), snelheid: standaardSnelheid(), plaatsing: standaardPlaatsing(), paginaNav: { positie: 'links', modus: 'auto' } });
 
 const een = <T extends string>(lijst: readonly T[], v: unknown, std: T): T => (lijst as readonly string[]).includes(String(v)) ? v as T : std;
 const geheel = (v: unknown, min: number, max: number, std: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : std; };
@@ -149,15 +157,19 @@ export function normaliseerZijbalk(raw: unknown): ZijbalkVoorkeuren {
     if ((ACCENTEN as readonly string[]).includes(String(o.kleur))) kopie.kleur = o.kleur as Accent;
     kopieen.push(kopie);
   }
+  const modus = een(ZIJBALK_MODI, r.modus, std.modus), positie = een(DOCK_POSITIES, d.positie, 'links');
+  // ANKERS-001: без власного значення (старий запис) — те, що діяло досі (меню сайту); далі поле зберігається разом із записом.
+  const pn = obj(r.paginaNav);
   return {
     versie: 1,
-    modus: een(ZIJBALK_MODI, r.modus, std.modus),
+    modus,
     icoonStijl: een(ICOON_STIJLEN, r.icoonStijl, std.icoonStijl),
-    dock: { positie: een(DOCK_POSITIES, d.positie, 'links'), transparantie: geheel(d.transparantie, 0, MAX_TRANSPARANTIE, 0), vergroting: d.vergroting === true },
+    dock: { positie, transparantie: geheel(d.transparantie, 0, MAX_TRANSPARANTIE, 0), vergroting: d.vergroting === true },
     items, kopieen,
     meldingen: normaliseerMeldingen(r.meldingen),
     snelheid: normaliseerSnelheid(r.snelheid),
     plaatsing: normaliseerPlaatsing(r.plaatsing),
+    paginaNav: { positie: een(DOCK_POSITIES, pn.positie, positie), modus: een(ZIJBALK_MODI, pn.modus, modus) },
   };
 }
 
@@ -166,10 +178,11 @@ export function itemTerugzetten(v: ZijbalkVoorkeuren, id: string): ZijbalkVoorke
   const items = { ...v.items }; delete items[id];
   return { ...v, items, kopieen: v.kopieen.filter((k) => k.item !== id) };
 }
-/** Fase 2: alles terug (indeling, kopieën, dock); de gekozen modus, icoonstijl en meldingsinstellingen blijven. */
+/** Fase 2: alles terug (indeling, kopieën, dock); de gekozen modus, icoonstijl en meldingsinstellingen blijven.
+ *  ANKERS-001: de ankernavigatie van de accountpagina is geen deel van het sitemenu en blijft ook staan. */
 export function allesTerugzetten(v: ZijbalkVoorkeuren): ZijbalkVoorkeuren {
   const std = standaardZijbalk();
-  return { ...std, modus: v.modus, icoonStijl: v.icoonStijl, meldingen: v.meldingen, snelheid: v.snelheid, plaatsing: v.plaatsing };
+  return { ...std, modus: v.modus, icoonStijl: v.icoonStijl, meldingen: v.meldingen, snelheid: v.snelheid, plaatsing: v.plaatsing, paginaNav: v.paginaNav };
 }
 
 // ------------------------------------------------------------------------------------- twee webruimtes (profielen), punt 4

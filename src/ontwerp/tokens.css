@@ -19,8 +19,16 @@
 :root, .theme-light, .theme-plum-light {
   color-scheme: light;
   --ok:#166534; --ok-zacht:#dcfce7; --ok-vlak:#15803d;
-  --warn:#8a4b06; --warn-zacht:#fef3c7; --warn-vlak:#92400e;
+  --warn:#9a3412; --warn-zacht:#ffedd5; --warn-vlak:#c2410c;
   --fout:#b42318; --fout-zacht:#fee2e2; --fout-vlak:#b42318;
+  /* Сталі кольори станів для всього сайту (вказівка Павла 22.11.2026): успіх зелений, увага помаранчева, помилка червона —
+     незалежно від палітри й акценту. Мусять збігатися з --ok/--warn/--fout вище (їх перевіряє kleur-contrast-controle.mjs);
+     src/thema/staat-kleuren.css лише прив’язує до них змінні станів сторінок-макетів.
+     22.11.2026 після злиття з integratie (нові палітри): світлий --warn потемнено до #9a3412, темні --fout/--fout-vlak
+     висвітлено до #fdb4b4/#f98080 — інакше пари на surface2 окремих палітр падали нижче 4,5:1 (перевірено kleur-contrast-controle). */
+  --staat-goed:#166534; --staat-goed-zacht:#dcfce7; --staat-goed-vlak:#15803d;
+  --staat-let:#9a3412; --staat-let-zacht:#ffedd5; --staat-let-vlak:#c2410c;
+  --staat-fout:#b42318; --staat-fout-zacht:#fee2e2; --staat-fout-vlak:#b42318;
   --info:#1e40af; --info-zacht:#dbeafe; --info-vlak:#1d4ed8;
   --text-on-vlak:#ffffff; --text-on-licht:#17212b; --text-on-donker:#f3f6f8;
   --papier:#ffffff; --papier-zacht:#e5e7eb; /* завжди світле: лист HTML, PDF-сторінка, плитка логотипа (текст на них — --text-on-licht) */
@@ -33,8 +41,11 @@
 .theme-dark, .theme-plum-dark {
   color-scheme: dark;
   --ok:#86efac; --ok-zacht:#14381f; --ok-vlak:#4ade80;
-  --warn:#fcd34d; --warn-zacht:#3d2a08; --warn-vlak:#fbbf24;
-  --fout:#fecaca; --fout-zacht:#4a1a1a; --fout-vlak:#fca5a5;
+  --warn:#fdba74; --warn-zacht:#431d06; --warn-vlak:#fb923c;
+  --fout:#fdb4b4; --fout-zacht:#4a1a1a; --fout-vlak:#f98080;
+  --staat-goed:#86efac; --staat-goed-zacht:#14381f; --staat-goed-vlak:#4ade80;
+  --staat-let:#fdba74; --staat-let-zacht:#431d06; --staat-let-vlak:#fb923c;
+  --staat-fout:#fdb4b4; --staat-fout-zacht:#4a1a1a; --staat-fout-vlak:#f98080;
   --info:#a5c8ff; --info-zacht:#172554; --info-vlak:#93c5fd;
   --text-on-vlak:#10161c; --text-on-licht:#17212b; --text-on-donker:#f3f6f8;
   --papier:#ffffff; --papier-zacht:#e5e7eb;
@@ -49,9 +60,9 @@
    значення, що й у .canonical-chrome.theme-* (src/canoniek-omlijsting.css) — раніше тут були три різні набори
    (index.css, ecosysteem-productie.css, chrome), і вікно поза оболонкою мало інші кольори, ніж сторінка під ним. */
 :root, .theme-light { --bg:#f7f8fa; --panel:#fff; --surface:#f1f3f5; --surface2:#e7ebef; --line:#dce1e6; --text:#17212b; --muted:#5a6672; --faint:#636e79; --accent:#2f6f73; --accentText:#fff; --accent-soft:#e4f0ef; --good:#267653; --danger:#b42318; --shadow:rgba(22,31,41,.13); --nav-hover:color-mix(in srgb,var(--surface) 78%,transparent); --nav-active:color-mix(in srgb,var(--surface2) 88%,transparent); }
-.theme-dark { --bg:#14181d; --panel:#20262d; --surface:#29313a; --surface2:#35404b; --line:#46515c; --text:#f3f6f8; --muted:#b7c0c8; --faint:#8f9aa4; --accent:#8dbab7; --accentText:#102426; --accent-soft:#293f41; --good:#95c8a8; --danger:#ffaaa3; --shadow:rgba(0,0,0,.34); }
+.theme-dark { --bg:#14181d; --panel:#20262d; --surface:#29313a; --surface2:#35404b; --line:#46515c; --text:#f3f6f8; --muted:#b7c0c8; --faint:#a1acb6; --accent:#8dbab7; --accentText:#102426; --accent-soft:#293f41; --good:#95c8a8; --danger:#ffaaa3; --shadow:rgba(0,0,0,.34); }
 .theme-plum-light { --bg:#f8f3f8; --panel:#fffafd; --surface:#f1e7f0; --surface2:#e8d7e5; --line:#d7c4d4; --text:#35243a; --muted:#6a5770; --faint:#75627a; --accent:#6f355f; --accentText:#fff; --accent-soft:#ead7e5; --good:#4f775e; --danger:#a63f57; --shadow:rgba(71,35,63,.16); }
-.theme-plum-dark { --bg:#21161f; --panel:#2d1e2a; --surface:#382633; --surface2:#463141; --line:#64485c; --text:#faedf6; --muted:#d0b9c9; --faint:#a98fa2; --accent:#d8a4c7; --accentText:#2b1725; --accent-soft:#4b3043; --good:#9dc0a7; --danger:#ff9db3; --shadow:rgba(0,0,0,.38); }
+.theme-plum-dark { --bg:#21161f; --panel:#2d1e2a; --surface:#382633; --surface2:#463141; --line:#64485c; --text:#faedf6; --muted:#d0b9c9; --faint:#b89fb2; --accent:#d8a4c7; --accentText:#2b1725; --accent-soft:#4b3043; --good:#9dc0a7; --danger:#ff9db3; --shadow:rgba(0,0,0,.38); }
 
 /* Ритм — не залежить від теми. */
 :root {

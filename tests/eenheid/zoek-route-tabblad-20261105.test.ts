@@ -71,7 +71,7 @@ export async function main(): Promise<number> {
 
     // B. voorbeelden met de volledige URL
     const urlVan = (pred: (o: (typeof cat)[number]) => boolean) => { const o = cat.find(pred); return o ? routeUrl(leesRoute(o.route), 'uk') : '(niet gevonden)'; };
-    check('B «Підтвердити видалення» → https://id.tarasevych.com/account', urlVan((o) => o.titels.uk === 'Підтвердити видалення' && o.bron === 'ui') === 'https://id.tarasevych.com/account?lang=uk', urlVan((o) => o.titels.uk === 'Підтвердити видалення'));
+    check('B «Підтвердити видалення» → https://id.tarasevych.com/account', urlVan((o) => o.titels.uk === 'Підтвердити видалення' && o.bron === 'ui' && o.route.host === 'identity') === 'https://id.tarasevych.com/account?lang=uk', urlVan((o) => o.titels.uk === 'Підтвердити видалення' && o.route.host === 'identity'));
     check('B «Перейменувати» van de sleutelkluis → https://api.tarasevych.com/kluis', urlVan((o) => o.titels.uk === 'Перейменувати' && (o.extra as { bestand?: string }).bestand === 'src/ApiPlatformWeergave.tsx') === 'https://api.tarasevych.com/kluis?lang=uk');
     check('B pagina mail/local → https://mail.tarasevych.com/prive; pagina admin/sso → admin.*/sso; huis/devices → huis.*/apparaten',
       urlVan((o) => o.id === 'pagina:mail/local') === 'https://mail.tarasevych.com/prive?lang=uk' && urlVan((o) => o.id === 'pagina:admin/sso') === 'https://admin.tarasevych.com/sso?lang=uk' && urlVan((o) => o.id === 'pagina:huis/devices') === 'https://huis.tarasevych.com/apparaten?lang=uk');
@@ -104,7 +104,7 @@ export async function main(): Promise<number> {
     // F. recente zoekopdrachten
     const opslag = new Map<string, string>();
     const o = { getItem: (k: string) => opslag.get(k) ?? null, setItem: (k: string, v: string) => { opslag.set(k, v); }, removeItem: (k: string) => { opslag.delete(k); } };
-    bewaarRecent('видалити акаунт', 'all', 1_800_000_000_000, 'u1', o, { soort: 'functie', route: { host: 'identity', pad: 'account' } });
+    bewaarRecent('видалити обліковий запис', 'all', 1_800_000_000_000, 'u1', o, { soort: 'functie', route: { host: 'identity', pad: 'account' } });
     bewaarRecent('кейчейн', 'all', 1_800_000_000_001, 'u1', o, { soort: 'functie', route: { host: 'api', pad: 'vault' } });
     // api.* is technisch: die rij staat in de technische lijst (src/zoek/zoek-recent.ts → isTechRoute), niet in de privélijst.
     const prive = leesRecent('u1', o, 'gebruiker');

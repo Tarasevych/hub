@@ -32,6 +32,7 @@ export type ToolRuimte = AiRuimte | 'apparaat';
 const TECHNISCH = new Set([
   // Updates voorbereiden (passkey-goedkeuring, backend/uitrol-goedkeuring.ts) — goedkeuren bestaat voor een AI nergens.
   'uitrol_voorstel_begin', 'uitrol_voorstel_stuk', 'uitrol_voorstel_klaar', 'uitrol_voorstel_status', 'uitrol_voorstel_annuleren',
+  'uitrol_github_ophalen',
   // Spiegel van de serverdeur in de connector (site-hulpmiddelen.ts): releases en gezondheid van de server.
   'get_live_release', 'list_releases', 'read_release_file', 'get_system_health',
   // Serverdeur (deploy/mcp/server.mjs, via backend/mcp-deur-brug.ts) en de eigenaarstools van de console-deur (backend/mcp-console.ts):
@@ -44,6 +45,9 @@ const TECHNISCH = new Set([
   'audit_read', 'siem_status', 'users_manage', 'flags_manage',
   // 31.10.2026 (ORCH-001, backend/orch-hulpmiddelen.ts): coördinatie van AI-agenten — alleen technisch (nooit in privéruimte).
   'orch_overzicht', 'orch_context', 'orch_taak_start', 'orch_inleveren_begin', 'orch_inleveren_stuk', 'orch_inleveren_klaar',
+  // 21.11.2026 (KLIMOP-014..017, backend/klimop-hulpmiddelen.ts): status, 15-puntentoets en Stap 1–4 verificatie van «Klimop» — alleen technisch.
+  'klimop_overzicht', 'klimop_architectuur_toets', 'klimop_spiegel_controle', 'klimop_passieve_spiegel', 'klimop_spiegel_logboek',
+  'klimop_dubbel_schrijven', 'klimop_dubbel_logboek', 'klimop_quorum_attest', 'klimop_quorum_logboek',
   // 21.10.2026 (shared/dev-media-github.ts): eigen domein voor een app op de SERVER — alleen technisch (zonder dit zou het app_-voorvoegsel
   // het als apparaathulpmiddel in beide ruimtes laten bestaan).
   'app_domain',
@@ -51,7 +55,7 @@ const TECHNISCH = new Set([
   'admin_list_access', 'dashboard_usage', 'server_status', 'server_releases', 'server_backup', 'server_uitrol_nu', 'server_terugdraaien',
   'write_staging', 'list_staging', 'read_staging', 'install_release', 'update_door', 'start_backup',
 ]);
-const APPARAAT_PREFIX = /^(machine_|docker_|app_|system_metrics$)/;
+const APPARAAT_PREFIX = /^(machine_|docker_|app_|ecosysteem_|geheugen_|vaardigheden_|kennis_|agenten_|system_metrics$)/;
 /**
  * Browserhulpmiddelen (extensie 0.6, 19.10.2026): de interne browser_*-namen en de namen naar chrome-devtools-mcp (DEVTOOLS_ALIASES in
  * backend/connectors-hulpmiddelen.ts; tests/eenheid/ai-ruimte.test.ts houdt beide lijsten gelijk). Ze werken op een gekoppelde browseragent en

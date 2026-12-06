@@ -1,0 +1,11 @@
+{
+  "schema": 2,
+  "geslaagd": 32,
+  "mislukt": 0,
+  "basis": { "versie": "20261105-061659", "geslaagd": null, "mislukt": null },
+  "falend": [],
+  "uitleg": {
+    "uk": "Прогнано лише tests/eenheid/thinq-001.test.ts: 32/32, 2026-11-30, fetch і DNS підмінені, живого PAT немає. Повний eenheidstests і typecheck:server не запускались: розріджений клон без server/platform, Node 22 замість ≥24. Це не зелений повний набір.",
+    "nl": "Alleen tests/eenheid/thinq-001.test.ts gedraaid: 32/32 op 2026-11-30, fetch en DNS nagebootst, geen live PAT. De volledige eenheidstests en typecheck:server zijn niet gedraaid: spaarzame kloon zonder server/platform, Node 22 in plaats van ≥24. Dit is geen groene volledige set."
+  }
+}

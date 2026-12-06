@@ -49,6 +49,22 @@ export default function AgentVerbinden({ tr, slug }: { tr: Tr; slug: AgentSlug }
         <code data-verbind-adres={slug}>{adres}</code>
         <Knop icoon={welke === 'adres' ? <Check /> : <Copy />} data='agent-adres-kopieer' onClick={() => kopieer('adres', adres)}>{welke === 'adres' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати адресу', 'Adres kopiëren')}</Knop>
       </p>
+      {slug === 'cursor' ? (
+        <div className='ag-cursor-formulier' data-cursor-formulier='1'>
+          <p className='hub-meta'><Info size={14} aria-hidden='true' /> {tr('Як заповнити вікно «Add New MCP server» у Cursor:', 'Zo vult u het venster «Add New MCP server» in Cursor:')}</p>
+          <div className='ag-cursor-veld'>
+            <span className='hub-meta'>{tr('Name (у формі)', 'Name (in formulier)')}</span>
+            <code>mijn-ruimte</code>
+            <Knop icoon={welke === 'naam' ? <Check /> : <Copy />} data='cursor-naam-kopieer' onClick={() => kopieer('naam', 'mijn-ruimte')}>{welke === 'naam' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати', 'Kopiëren')}</Knop>
+          </div>
+          <div className='ag-cursor-veld'>
+            <span className='hub-meta'>{tr('Server URL (Type = URL)', 'Server URL (Type = URL)')}</span>
+            <code>{adres}</code>
+            <Knop icoon={welke === 'url' ? <Check /> : <Copy />} data='cursor-url-kopieer' onClick={() => kopieer('url', adres)}>{welke === 'url' ? tr('Скопійовано', 'Gekopieerd') : tr('Скопіювати', 'Kopiëren')}</Knop>
+          </div>
+          <p className='hub-meta'>{tr('Client ID і Client Secret залиште порожніми — сайт реєструє клієнта сам. Для JSON натисніть «Edit JSON» і вставте скопійований нижче текст.', 'Client ID en Client Secret leeg laten — de site registreert de client zelf. Voor JSON klik «Edit JSON» en plak de tekst hieronder.')}</p>
+        </div>
+      ) : null}
       {r.vereist ? <p className='hub-meta ag-verbind-vereist' data-verbind-vereist='1'><Info size={14} aria-hidden='true' /> {t(r.vereist)}</p> : null}
       {r.grens ? <p className='ag-verbind-let ag-verbind-grens' role='note' data-verbind-grens='1'><TriangleAlert size={14} aria-hidden='true' /> {t(r.grens)}</p> : null}
       <ol className='ag-verbind-stappen' data-verbind-stappen={r.stappen.length}>

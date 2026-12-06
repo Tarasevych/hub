@@ -8,7 +8,9 @@
 //   • Mogelijkheden (capabilities) komen uit het MODEL/de bron (HA-domein + attributen), nooit uit een merknaam.
 //   • Kritieke mogelijkheden (slot, alarm, sirene, rook/gas) kent de AI nooit als uitvoerbaar; een mens doet ze alleen met step-up.
 //   • Automatiseringen bestaan in dit stadium als concept + simulatie (droogloop zonder I/O); de site voert ze niet uit.
-//   • De catalogus van integraties zegt eerlijk wat er IS (alleen Home Assistant) en wat er niet is.
+//   • De catalogus van integraties zegt eerlijk wat er IS (alleen Home Assistant is «beschikbaar»).
+//     LG ThinQ Personal is «beperkt»: de adapter leest het officiële profiel, maar push/event en een live
+//     LG-account zijn in deze commit niet bevestigd. ThinQ Business is «niet_ondersteund» zonder partnergateway.
 import type { Tweetalig } from './notities-model';
 export type { Tweetalig };
 
@@ -19,12 +21,28 @@ export const MAX_RUIMTES = 120;
 export const MAX_SCENE_STAPPEN = 40;
 export const MAX_WONINGEN = 10;
 
+// HUIS-001 (10.11.2026): tot nu toe een vaste lijst van 7 tijdzones in de browser en een regex op de server die alleen
+// «Regio/Stad» doorliet — «UTC» uit die eigen lijst werd geweigerd (TIJDZONE_ONGELDIG), net als «America/Argentina/Buenos_Aires».
+// Nu één regel voor browser, server en tests: de vorm van een IANA-naam én de motor (Intl) moet de zone kennen.
+export const TIJDZONES_VAAK: readonly string[] = Object.freeze(['Europe/Amsterdam', 'Europe/Brussels', 'Europe/Kyiv', 'Europe/Warsaw', 'Europe/Berlin', 'Europe/London', 'UTC']);
+export function geldigeTijdzone(z: unknown): z is string {
+  if (typeof z !== 'string' || !/^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/.test(z)) return false;
+  try { new Intl.DateTimeFormat('en-GB', { timeZone: z }); return true; } catch { return false; }
+}
+/** Alle tijdzones die deze motor kent (gesorteerd); een oudere motor zonder Intl.supportedValuesOf geeft de vaak gebruikte. */
+export function alleTijdzones(): string[] {
+  const bron = (Intl as unknown as { supportedValuesOf?: (sleutel: string) => string[] }).supportedValuesOf;
+  let lijst: string[] = [];
+  try { lijst = typeof bron === 'function' ? bron.call(Intl, 'timeZone') : []; } catch { lijst = []; }
+  return [...new Set([...lijst, ...TIJDZONES_VAAK])].filter(geldigeTijdzone).sort((a, b) => a.localeCompare(b, 'en'));
+}
+
 export type HuisTab = 'overview' | 'rooms' | 'devices' | 'scenes' | 'automations' | 'security' | 'energy' | 'activity' | 'integrations' | 'assistant' | 'settings' | 'showroom' | 'planner';
 export const HUIS_TABS: readonly HuisTab[] = Object.freeze(['overview', 'rooms', 'devices', 'scenes', 'automations', 'security', 'energy', 'activity', 'integrations', 'assistant', 'settings', 'showroom', 'planner']);
 export const HUIS_TAB_LABEL: Record<HuisTab, Tweetalig> = Object.freeze({
   overview: ['Огляд', 'Overzicht'], rooms: ['Кімнати', 'Kamers'], devices: ['Пристрої', 'Apparaten'], scenes: ['Сцени', 'Scènes'], automations: ['Автоматизації', 'Automatiseringen'],
   security: ['Безпека', 'Beveiliging'], energy: ['Енергія', 'Energie'], activity: ['Події', 'Gebeurtenissen'], integrations: ['Інтеграції', 'Integraties'], assistant: ['ШІ-помічник', 'AI-assistent'],
-  settings: ['Налаштування', 'Instellingen'], showroom: ['Showroom', 'Showroom'], planner: ['Калькулятор', 'Planner'],
+  settings: ['Налаштування', 'Instellingen'], showroom: ['Вітрина', 'Toonzaal'], planner: ['Калькулятор', 'Planner'],
 });
 
 // ------------------------------------------------------------------------------- mogelijkheden (capabilities)
@@ -61,7 +79,8 @@ export type Verdieping = { id: string; naam: string };
 export type Lid = { woningId: string; userId: string; rol: string; eigenaar: boolean; magSchrijven: boolean };
 export type Woning = { id: string; naam: string; tijdzone: string; taal: 'uk' | 'nl'; verdiepingen: Verdieping[]; eigenaar: boolean; rol: string; aangemaaktOp: string };
 export type IntegratieStand = 'niet_geinstalleerd' | 'geconfigureerd' | 'verbindt' | 'verbonden' | 'verzwakt' | 'geweigerd';
-export type Integratie = { id: string; woningId: string; soort: 'home-assistant'; naam: string; adres: string; stand: IntegratieStand; schrijven: boolean; laatsteSync: string | null; hartslag: string | null; fout: string; info: Record<string, unknown> };
+export type IntegratieSoort = 'home-assistant' | 'lg-thinq' | 'lg-thinq-business';
+export type Integratie = { id: string; woningId: string; soort: IntegratieSoort; naam: string; adres: string; stand: IntegratieStand; schrijven: boolean; laatsteSync: string | null; hartslag: string | null; fout: string; info: Record<string, unknown> };
 
 // ------------------------------------------------------------------------------- opdrachten (toestandsmachine)
 export type OpdrachtStand = 'verzocht' | 'wacht_op_goedkeuring' | 'aanvaard' | 'verzonden' | 'bevestigd' | 'waargenomen' | 'voltooid' | 'geweigerd' | 'verlopen' | 'mislukt' | 'gedeeltelijk' | 'offline';
@@ -206,13 +225,16 @@ export const INTEGRATIE_CATALOGUS: readonly IntegratieKaart[] = Object.freeze([
   { id: 'zwave', naam: 'Z-Wave JS', stand: 'gepland', lokaal: ['локально через контролер', 'lokaal via een controller'], mogelijkheden: ['за підтримуваним класом', 'per ondersteunde klasse'], vereisten: ['частотний регіон, S2', 'frequentieregio, S2'], wat: ['Лише через Home Assistant у цьому випуску.', 'Alleen via Home Assistant in deze release.'], bron: 'https://www.home-assistant.io/integrations/zwave_js/' },
   { id: 'knx', naam: 'KNX', stand: 'gepland', lokaal: ['KNX/IP шлюз, IP Secure', 'KNX/IP-gateway, IP Secure'], mogelijkheden: ['інженерна інтеграція', 'engineering-integratie'], vereisten: ['проєкт ETS, ключі', 'ETS-project, sleutels'], wat: ['Адаптера немає.', 'Geen adapter.'], bron: 'https://support.knx.org/hc/en-us/articles/360000216419-KNX-Secure-Devices' },
   { id: 'loxone', naam: 'Loxone Miniserver', stand: 'gepland', lokaal: ['WebSocket з токеном', 'WebSocket met token'], mogelijkheden: ['залежить від конфігурації', 'afhankelijk van de configuratie'], vereisten: ['сертифікат, secure token', 'certificaat, secure token'], wat: ['Адаптера немає.', 'Geen adapter.'], bron: 'https://www.loxone.com/wp-content/uploads/datasheets/CommunicatingWithMiniserver.pdf' },
-  { id: 'ajax', naam: 'Ajax Systems', stand: 'niet_ondersteund', lokaal: ['хмара виробника', 'cloud van de fabrikant'], mogelijkheden: ['лише офіційно дозволені інтеграції', 'alleen officieel toegestane integraties'], vereisten: ['Enterprise API — партнерський доступ, не для приватного акаунта', 'Enterprise API: partnertoegang, niet voor een privéaccount'], wat: ['Не обіцяємо. Охоронна система керується лише своїм застосунком.', 'Beloven wij niet. Het alarmsysteem bedient u alleen met zijn eigen app.'], bron: 'https://www.ajax-systems.uz/blog/enterprise-api/' },
+  { id: 'ajax', naam: 'Ajax Systems', stand: 'niet_ondersteund', lokaal: ['хмара виробника', 'cloud van de fabrikant'], mogelijkheden: ['лише офіційно дозволені інтеграції', 'alleen officieel toegestane integraties'], vereisten: ['Enterprise API — партнерський доступ, не для приватного облікового запису', 'Enterprise API: partnertoegang, niet voor een privéaccount'], wat: ['Не обіцяємо. Охоронна система керується лише своїм застосунком.', 'Beloven wij niet. Het alarmsysteem bedient u alleen met zijn eigen app.'], bron: 'https://www.ajax-systems.uz/blog/enterprise-api/' },
   { id: 'tuya', naam: 'Tuya / LSC Smart Connect', stand: 'gepland', lokaal: ['хмара Tuya або авторизований локальний міст', 'Tuya-cloud of een geautoriseerde lokale brug'], mogelijkheden: ['за сервісом', 'per dienst'], vereisten: ['cloud project, регіон, тариф', 'cloudproject, regio, tarief'], wat: ['Лише через Home Assistant у цьому випуску.', 'Alleen via Home Assistant in deze release.'], bron: 'https://developer.tuya.com/en/docs/developer/apply-cloud-api-key?id=Kff30z8sv62ah' },
   { id: 'apple-home', naam: 'Apple Home', stand: 'niet_ondersteund', lokaal: ['HomeKit SDK у застосунку або Matter multi-admin', 'HomeKit-SDK in een app of Matter multi-admin'], mogelijkheden: ['залежить від шляху', 'afhankelijk van de weg'], vereisten: ['вебсайт не отримує доступ до бази HomeKit', 'een website krijgt geen toegang tot de HomeKit-database'], wat: ['Не можливо з вебсайту.', 'Niet mogelijk vanaf een website.'], bron: 'https://developer.apple.com/documentation/homekit' },
   { id: 'google-home', naam: 'Google Home', stand: 'gepland', lokaal: ['Home APIs (native SDK) або Matter', 'Home APIs (native SDK) of Matter'], mogelijkheden: ['залежить від пристроїв і згоди', 'afhankelijk van apparaten en toestemming'], vereisten: ['native mobile SDK, не серверний API', 'native mobile SDK, geen server-API'], wat: ['Адаптера немає.', 'Geen adapter.'], bron: 'https://developers.home.google.com/apis' },
   { id: 'alexa', naam: 'Amazon Alexa', stand: 'gepland', lokaal: ['хмарний skill', 'cloud-skill'], mogelijkheden: ['голос за підтримкою', 'spraak waar ondersteund'], vereisten: ['власний skill', 'eigen skill'], wat: ['Адаптера немає.', 'Geen adapter.'], bron: 'https://developer.amazon.com/en-US/alexa/connected-devices/development-resources/smart-home-skills' },
   { id: 'mqtt', naam: 'MQTT / ESPHome', stand: 'gepland', lokaal: ['локальний брокер', 'lokale broker'], mogelijkheden: ['власний профіль', 'eigen profiel'], vereisten: ['auth/ACL/TLS, discovery', 'auth/ACL/TLS, discovery'], wat: ['Лише через Home Assistant у цьому випуску.', 'Alleen via Home Assistant in deze release.'], bron: 'https://www.zigbee2mqtt.io/guide/usage/integrations/home_assistant.html' },
   { id: 'camera', naam: 'Камери / RTSP', stand: 'niet_ondersteund', lokaal: ['vendor bridge, локальний проксі', 'vendor bridge, lokale proxy'], mogelijkheden: ['лише за авторизованою сесією', 'alleen binnen een geautoriseerde sessie'], vereisten: ['приватність, ретенція, без відкритого RTSP', 'privacy, retentie, geen open RTSP'], wat: ['Потоків у цьому випуску немає.', 'Geen streams in deze release.'], bron: 'https://www.home-assistant.io/integrations/camera/' },
+  { id: 'lg-thinq', naam: 'LG ThinQ', stand: 'beperkt', lokaal: ['вихідне https на api-<regio>.lgthinq.com з сервера', 'uitgaand https naar api-<regio>.lgthinq.com vanaf de server'], mogelijkheden: ['лише те, що профіль пристрою позначив r/w; без профілю — немає кнопок', 'alleen wat het apparaatprofiel als r/w markeert; zonder profiel geen knoppen'], vereisten: ['PAT з LG ThinQ Connect, країна облікового запису, один client id', 'PAT van LG ThinQ Connect, land van het account, één client-id'], wat: ['Особистий адаптер читає список, профіль і стан. Підключення успішне лише після відповіді LG. Push, події й енергоспоживання окремим викликом у цьому випуску немає. Живий обліковий запис тут не перевірявся.', 'De persoonlijke adapter leest lijst, profiel en toestand. Koppelen lukt alleen na een antwoord van LG. Push, events en een aparte energie-aanroep zitten niet in deze release. Een live account is hier niet getest.'], bron: 'https://smartsolution.developer.lge.com/en/apiManage/thinq_connect' },
+  { id: 'lg-thinq-business', naam: 'LG ThinQ Business', stand: 'niet_ondersteund', lokaal: ['шлюз, який LG дає лише партнеру', 'gateway die LG alleen aan een partner geeft'], mogelijkheden: ['HVAC, signage, Demand Response — лише після договору', 'HVAC, signage, Demand Response — alleen na overeenkomst'], vereisten: ['партнерський договір LG Smart Solution; публічного базового URL немає', 'partnerovereenkomst LG Smart Solution; geen openbare basis-URL'], wat: ['Не підключаємо й не вигадуємо обладнання будівлі. Окремого шлюзу в цьому випуску немає.', 'Wij koppelen niet en verzinnen geen gebouwapparatuur. Er is geen gateway in deze release.'], bron: 'https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-opens-thinq-api-to-foster-smart-home-innovation/' },
+  { id: 'athom-homey', naam: 'Athom Homey', stand: 'gepland', lokaal: ['не шлюз ThinQ; LAN з сайту не відкриваємо', 'geen ThinQ-gateway; LAN vanaf de site openen we niet'], mogelijkheden: ['магазин Homey не імпортується в дім', 'de Homey-winkel wordt niet in huis geïmporteerd'], vereisten: ['окремий токен Homey і публічний https, якщо колись буде окрема задача', 'een aparte Homey-token en publieke https, als dat ooit een eigen taak wordt'], wat: ['LG придбала Athom, але Homey не є офіційним шлюзом ThinQ для цього сайту.', 'LG heeft Athom overgenomen, maar Homey is geen officiële ThinQ-gateway voor deze site.'], bron: 'https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-opens-thinq-api-to-foster-smart-home-innovation/' },
 ]);
 export const INTEGRATIE_STAND_LABEL: Record<IntegratieKaartStand, Tweetalig> = Object.freeze({ beschikbaar: ['доступно', 'beschikbaar'], beperkt: ['обмежено', 'beperkt'], gepland: ['заплановано', 'gepland'], niet_ondersteund: ['не підтримується', 'niet ondersteund'] });
 export const INTEGRATIE_STAND_TEKST: Record<IntegratieStand, Tweetalig> = Object.freeze({ niet_geinstalleerd: ['не встановлено', 'niet geïnstalleerd'], geconfigureerd: ['налаштовано, ще не перевірено', 'geconfigureerd, nog niet getest'], verbindt: ['з’єднання…', 'verbindt…'], verbonden: ['підключено', 'verbonden'], verzwakt: ['працює з перебоями', 'verzwakt'], geweigerd: ['відмовлено', 'geweigerd'] });
@@ -244,3 +266,34 @@ export function plannerStructuur(i: PlannerInvoer) {
   return { m2, zones: Math.max(1, Math.round(m2 / 18)), apparaten, totaal, hub: functies.some((f) => f.hub), complexiteit };
 }
 export const huisTekst = (p: Tweetalig, lang: 'uk' | 'nl') => (lang === 'uk' ? p[0] : p[1]);
+
+// ------------------------------------------------------------------------------- leden en uitnodigingen (SEC-002, migratie 0212)
+// Lid van een woning wordt men ALLEEN door zelf een uitnodiging te aanvaarden. De uitnodiger krijgt voor elk adres hetzelfde
+// antwoord (ook als er geen account met dat adres bestaat) en ziet een afwijzing niet: zo is «toevoegen» geen middel om te
+// raden wie een account heeft, en verschijnt een woning van een vreemde nooit ongevraagd in iemands lijst.
+export const HUIS_ROLLEN_UITNODIGBAAR: readonly string[] = Object.freeze(['lid', 'gast', 'installateur', 'ondersteuning']);
+export const HUIS_ROL_LABEL: Record<string, Tweetalig> = Object.freeze({
+  eigenaar: ['власник', 'eigenaar'], lid: ['мешканець (керує)', 'bewoner (bedient)'], gast: ['гість (лише перегляд)', 'gast (alleen kijken)'],
+  installateur: ['інсталятор (тимчасово)', 'installateur (tijdelijk)'], ondersteuning: ['підтримка (тимчасово)', 'ondersteuning (tijdelijk)'],
+});
+export const HUIS_UITNODIGING = Object.freeze({ geldigDagen: 14, openPerWoning: 20, herhaalMeldingUren: 24, perUur: 10 });
+/** Een openstaande uitnodiging zoals de EIGENAAR ze ziet: nooit of er een account achter het adres zit, nooit een afwijzing. */
+export type Uitnodiging = { id: string; woningId: string; email: string; rol: string; lidGeldigTot: string | null; stand: 'uitgenodigd'; verlooptOp: string; aangemaaktOp: string };
+/** Een uitnodiging zoals de GENODIGDE ze ziet: welke woning, welke rol en wie uitnodigt (het adres van het account, niet te vervalsen). */
+export type UitnodigingVoorMij = { id: string; woningNaam: string; rol: string; lidGeldigTot: string | null; doorEmail: string; doorNaam: string; verlooptOp: string; aangemaaktOp: string };
+/** Teksten (uk/nl) bij de codes en stappen die SEC-002 toevoegde — voor de interface en voor de melding aan de genodigde. */
+export const HUIS_UITLEG: Record<string, Tweetalig> = Object.freeze({
+  RATE_LIMITED: ['Забагато запитів за короткий час. Зачекайте кілька хвилин — нічого не втрачено.', 'Te veel verzoeken in korte tijd. Wacht enkele minuten — er is niets verloren.'],
+  HUIS_BEZET: ['Джерело цієї оселі зараз зайняте іншими запитами. Команду не надіслано — спробуйте ще раз за кілька секунд.', 'De bron van deze woning is nu bezet met andere verzoeken. De opdracht is niet verstuurd — probeer het over enkele seconden opnieuw.'],
+  VERZENDING_ONDERBROKEN: ['Надсилання перервалося, і невідомо, чи дійшла команда до пристрою. Перевірте стан пристрою, перш ніж повторювати.', 'Het versturen werd onderbroken; het is onbekend of de opdracht het apparaat bereikte. Controleer de toestand van het apparaat voordat u het opnieuw probeert.'],
+  TE_VEEL_INTEGRATIES: ['До однієї оселі можна підключити щонайбільше п’ять джерел. Від’єднайте зайве, щоб додати нове.', 'Aan één woning kunnen hoogstens vijf bronnen gekoppeld worden. Koppel er één los om een nieuwe toe te voegen.'],
+  TE_VEEL_UITNODIGINGEN: ['Забагато відкритих запрошень для цієї оселі. Відкличте зайві або дочекайтеся, поки вони спливуть.', 'Te veel openstaande uitnodigingen voor deze woning. Trek er enkele in of wacht tot ze verlopen.'],
+  EMAIL_ONGELDIG: ['Вкажіть повну електронну адресу.', 'Geef een volledig e-mailadres op.'],
+  UITNODIGING_VERSTUURD: ['Запрошення записано. Людина стане учасником лише після того, як сама його прийме. Якщо облікового запису з цією адресою немає, запрошення просто спливе за 14 днів.', 'De uitnodiging is vastgelegd. De persoon wordt pas lid nadat hij of zij ze zelf aanvaardt. Bestaat er geen account met dit adres, dan verloopt de uitnodiging vanzelf na 14 dagen.'],
+  UITNODIGING_AANVAARDEN: ['Прийнявши запрошення, ви побачите пристрої та події цієї оселі, а її власник побачить ваше ім’я й адресу. Приймайте лише від людей, яких знаєте. Вийти з оселі можна будь-коли: «Налаштування» → «Вийти з оселі».', 'Als u aanvaardt, ziet u de apparaten en gebeurtenissen van deze woning en ziet de eigenaar uw naam en adres. Aanvaard alleen van mensen die u kent. U kunt de woning altijd verlaten: «Instellingen» → «Woning verlaten».'],
+  LID_VERLATEN: ['Ви одразу втратите доступ до пристроїв, подій і пропозицій цієї оселі. Повернутися можна лише за новим запрошенням від власника.', 'U verliest meteen de toegang tot de apparaten, gebeurtenissen en voorstellen van deze woning. Terugkomen kan alleen met een nieuwe uitnodiging van de eigenaar.'],
+  EIGENAAR_KAN_NIET_VERTREKKEN: ['Власник не може вийти зі своєї оселі.', 'De eigenaar kan zijn eigen woning niet verlaten.'],
+  UITNODIGING_AFWIJZEN: ['Відхилення нічого не повідомляє тому, хто запросив: для нього запрошення просто спливе.', 'Afwijzen meldt niets aan wie uitnodigde: voor die persoon verloopt de uitnodiging gewoon.'],
+  UITNODIGING_MELDING_TITEL: ['Запрошення до оселі', 'Uitnodiging voor een woning'],
+  UITNODIGING_AANVAARD_TITEL: ['Запрошення до оселі прийнято', 'Uitnodiging voor de woning aanvaard'],
+});

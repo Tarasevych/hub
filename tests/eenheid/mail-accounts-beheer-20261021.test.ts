@@ -1,10 +1,10 @@
-// «Поштові акаунти» (klachten van de eigenaar, 21.10.2026, telefoon):
-//   1. «Спроба підключення додаткового Google-акаунта пошти видала помилку» — het venster Gmail → «Перейти до Google» →
+// «Поштові облікові записи» (klachten van de eigenaar, 21.10.2026, telefoon):
+//   1. «Спроба підключення додаткового облікового запису Google пошти видала помилку» — het venster Gmail → «Перейти до Google» →
 //      «Не вдалося розпочати підключення Gmail.». Deze test BEWIJST de oorzaak met de echte servercode (deel 2 «ДО») en dat
 //      de nieuwe weg een TWEEDE Google-account met de accountkiezer koppelt (deel 2 «ПІСЛЯ», volledige callback met nep-Google).
 //   2. geen «Відключити»: deel 3 doorloopt het loskoppelen van Google (extra, hoofd, «потрібен повторний вхід»), IMAP en
 //      Microsoft — met de keuze lokale gegevens bewaren/wissen, de 428 zonder bevestiging, en dat de aanmelding blijft werken.
-//   3. de dubbele sectie «Додаткові акаунти Microsoft» (deel 4, bron + weergave).
+//   3. de dubbele sectie «Додаткові облікові записи Microsoft» (deel 4, bron + weergave).
 //   4. logo's: geen nagetekende merken meer; neutrale plaat; eigen logo's van de beheerder met ontsmetting (deel 5).
 // Alles lokaal: Google is nagebootst (tests/eenheid/hulp/nep-google.ts + de onderschepte fetch hieronder); er gaat niets naar buiten.
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -67,7 +67,7 @@ export async function main(): Promise<number> {
     && standTekst('opnieuw-aanmelden', 'uk') === 'Потрібен повторний вхід' && standTekst('werkt', 'nl') === 'Werkt');
   check('bevestiging bij het HOOFDaccount zegt eerlijk dat de aanmelding op de site NIET geraakt wordt',
     ontkoppelUitleg('google', { hoofd: true, taal: 'uk' }).some((r) => r.includes('Вхід на сайт через Google НЕ зачіпається')) && !ontkoppelUitleg('google', { hoofd: false, taal: 'uk' }).some((r) => r.includes('ОСНОВНИЙ')));
-  check('link naar «Поштові акаунти» volgt de eigen domeinnaam (BYOS)', mailAccountsAdres('https://hub.voorbeeld.org') === 'https://mail.voorbeeld.org/?tab=accounts');
+  check('link naar «Поштові облікові записи» volgt de eigen domeinnaam (BYOS)', mailAccountsAdres('https://hub.voorbeeld.org') === 'https://mail.voorbeeld.org/?tab=accounts');
 
   // ================================================================ 1. nep-Google voor de Suite (token, userinfo, revoke, endpoint)
   const eigenaar = `mab-eig-${T}@example.test`, sub = `sub-mab-${T}`;
@@ -113,7 +113,7 @@ export async function main(): Promise<number> {
     check('aanmelden als eigenaar op mail (nep-Google)', login.cb.data.ok === true, JSON.stringify(login.cb.data).slice(0, 160));
     const uid = String((await pool.query("select id from app.records where tbl='users' and data->>'email'=$1", [eigenaar])).rows[0]?.id || '');
 
-    // ================================================================ 2. de klacht: «додатковий Google-акаунт → помилка»
+    // ================================================================ 2. de klacht: «додатковий обліковий запис Google → помилка»
     // ---- ДО, oorzaak 2: het oude lichaam zonder sourceOrigin, rechtstreeks aan startConsent (zoals vóór de serverfix) ----
     const { googleSuiteStartMailConsent } = await import('../../backend/google-suite-inrichting');
     const OUD = { service: 'mail', locale: 'uk', returnTo: `https://${MAIL}/accounts`, accountRole: 'primary' }; // letterlijk MailKoppelVenster.tsx:75 vóór 21.10
@@ -221,7 +221,7 @@ export async function main(): Promise<number> {
     const imapNogEens = await post('/api/owner/mail/imap/ontkoppelen', { id: imapId });
     check('IMAP: ontkoppelen wist de rij (en het versleutelde wachtwoord); tweede keer 404', imapWeg.status === 200 && imapRij === 0 && imapNogEens.status === 404);
 
-    // ---- Microsoft (bestaande route, nu ook vanaf «Підключені акаунти») ----
+    // ---- Microsoft (bestaande route, nu ook vanaf «Підключені облікові записи») ----
     const [msWis, msBewaar] = await db.add('mail_accounts_v1', [
       { ownerUserId: uid, ruimte: 'prive', provider: 'microsoft', email: `ms-wis-${T}@outlook.test`, primary: false, identityLinked: false, status: 'connected', createdAt: nu, updatedAt: nu },
       { ownerUserId: uid, ruimte: 'prive', provider: 'microsoft', email: `ms-bewaar-${T}@outlook.test`, primary: false, identityLinked: false, status: 'connected', createdAt: nu, updatedAt: nu },
@@ -270,25 +270,26 @@ export async function main(): Promise<number> {
   // ================================================================ 4. de pagina en het venster (bron + weergave)
   nepBrowser();
   const mfv = bron('src/MailFunctioneelWeergave.tsx'), hubBron = bron('src/MailAccountsHub.tsx'), venster = bron('src/mail/MailKoppelVenster.tsx');
-  check('de dubbele sectie «Додаткові акаунти Microsoft» (select + e-mailveld) is weg uit MailFunctionalView',
-    !mfv.includes("data-mail-provider-manager='microsoft'") && !mfv.includes('Додаткові акаунти Microsoft') && !mfv.includes('mail-account-form') && !mfv.includes('linkMailAccount'));
-  check('de Microsoft-stromen bestaan nog (zelfde routes) in «Підключені акаунти»',
+  check('de dubbele sectie «Додаткові облікові записи Microsoft» (select + e-mailveld) is weg uit MailFunctionalView',
+    !mfv.includes("data-mail-provider-manager='microsoft'") && !mfv.includes('Додаткові облікові записи Microsoft') && !mfv.includes('mail-account-form') && !mfv.includes('linkMailAccount'));
+  check('de Microsoft-stromen bestaan nog (zelfde routes) in «Підключені облікові записи»',
     hubBron.includes('const startMicrosoftConnection') && hubBron.includes('/connect/start') && hubBron.includes('const disconnectMicrosoftAccount') && hubBron.includes('/disconnect'));
   check('het venster stuurt niet meer hard «accountRole: \'primary\'» en gebruikt het model (rol, tabContext, sourceOrigin, foutteksten)',
     !venster.includes("accountRole: 'primary'") && venster.includes('googleStartLichaam') && venster.includes('googleRolVoor') && venster.includes('googleStartFoutTekst') && venster.includes('huidigTabblad'));
   const MailAccountsHub = (await import('../../src/MailAccountsHub')).default;
   const html = renderToString(createElement(MailAccountsHub, { lang: 'uk', userName: 'Власник', accounts: [{ id: 'p1', email: 'eigenaar@example.test', provider: 'Google', status: 'connected', accountRole: 'primary' }] }));
-  check('«Підключені акаунти»: eigenaar@example.test met stand «Працює», «Основний», «Перепідключити», «Відключити», «Додати ще один Gmail»',
+  check('«Підключені облікові записи»: eigenaar@example.test met stand «Працює», «Основний», «Перепідключити», «Відключити», «Додати ще один Gmail»',
     html.includes('eigenaar@example.test') && html.includes('Працює') && html.includes('Основний') && html.includes('Перепідключити') && html.includes('data-mail-ontkoppel') && html.includes('Додати ще один<!-- --> <!-- -->Gmail'), html.slice(html.indexOf('data-mail-gekoppeld'), html.indexOf('data-mail-gekoppeld') + 400));
-  // Met een account (zoals hierboven): sinds MAILORBIT-001 toont een LEGE pagina de orbit in plaats van de tegels (05.11.2026).
+  // Met een account (zoals hierboven): sinds MAILORBIT-001/MAILACC-002 toont de orbit de nog niet beschikbare diensten onder data-mail-orbit-onbeschikbaar.
   const htmlNl = renderToString(createElement(MailAccountsHub, { lang: 'nl', accounts: [{ id: 'p1', email: 'eigenaar@example.test', provider: 'Google', status: 'connected', accountRole: 'primary' }] }));
-  check('tegels zonder weg: uitleg ingeklapt onder «Чому недоступно?» / «Waarom niet beschikbaar?»', html.includes('<summary>Чому недоступно?</summary>') && htmlNl.includes('<summary>Waarom niet beschikbaar?</summary>'));
+  check('tegels zonder weg: getoond in orbit-lijst onder «Поки не підключається» / «Nog niet te koppelen»', html.includes('data-mail-orbit-onbeschikbaar=') && html.includes('Поки не підключається') && htmlNl.includes('Nog niet te koppelen'));
   const css = bron('src/mail-accounts-hub.css');
   check('telefoon ≤ 480 px: één kolom met compacte tegels', /@media \(max-width:480px\)\{[^}]*\.mail-provider-rooster\{grid-template-columns:minmax\(0,1fr\)/.test(css.replace(/\s*\n\s*/g, '')));
 
   // ================================================================ 5. logo's: geen nagetekende merken, neutrale plaat, ontsmetting
   const { MERKEN } = await import('../../src/merk/merk-tabel');
   const { LOGOS } = await import('../../src/merk/merk-logos');
+  const { OFFICIEEL_SLEUTELS } = await import('../../src/merk/officieel-sleutels');
   const reg = await import('../../src/merk/merk-register');
   const Merk = (await import('../../src/merk/Merk')).default;
   const NEUTRAAL = ['microsoftoutlook', 'ukrnet', 'iua', 'onlineua', 'yahoo', 'microsoftonedrive', 'microsoftonenote', 'microsoftteams', 'microsoftazure', 'microsoftentra', 'fastmail', 'freshdesk', 'mollie', 'mondaydotcom', 'pipedrive', 'tuya', 'webhook', 'windows', 'edge', 'microsoft', 'node'];
@@ -297,12 +298,19 @@ export async function main(): Promise<number> {
   const zwak = NEUTRAAL.filter((k) => reg.merkContrast(MERKEN[k].kleur, MERKEN[k].vlak!) < 4.5);
   check('neutrale plaat: letters ≥ 4,5:1 op de merktoon (wit of zwart, het hoogste contrast)', zwak.length === 0, zwak.join());
   const mailMerken = MAIL_AANBIEDERS.map((a) => a.merk);
-  const echteHerkomst = mailMerken.filter((m) => !!LOGOS[m]);
+  // Merken met een officieel bestand (bv. icloud na PLAATS-TEKENS-001) staan niet meer dubbel in LOGOS.
+  const echteHerkomst = mailMerken.filter((m) => !!LOGOS[m] || (OFFICIEEL_SLEUTELS.has(m) && !MERKEN[m]?.neutraal));
   const neutraalMail = mailMerken.filter((m) => MERKEN[m]?.neutraal);
-  check(`elke mailtegel: óf een vorm uit simple-icons (${echteHerkomst.join(', ')}), óf de neutrale plaat (${neutraalMail.join(', ')})`,
-    echteHerkomst.length + neutraalMail.length === mailMerken.length && echteHerkomst.includes('gmail') && echteHerkomst.includes('protonmail'));
-  const plaat = renderToString(createElement(Merk, { merk: 'ukrnet', maat: 36 }));
-  check('<Merk> tekent de neutrale plaat (data-merk="neutraal", tekst, geen pad) — geen monogram «onbekend»', plaat.includes('data-merk="neutraal"') && plaat.includes('>Uk</text>') && !plaat.includes('<path') && !plaat.includes('onbekend'), plaat.slice(0, 200));
+  check(`elke mailtegel: óf een vorm uit simple-icons / officieel bestand (${echteHerkomst.join(', ')}), óf de neutrale plaat (${neutraalMail.join(', ')})`,
+    echteHerkomst.length + neutraalMail.length === mailMerken.length
+    && echteHerkomst.includes('gmail') && echteHerkomst.includes('protonmail') && OFFICIEEL_SLEUTELS.has('icloud'));
+  // UPD-003 (REESTR-LOGO-001, #149): ukr.net heeft nu een officieel bestand (src/merk/officieel/ukrnet.png) — dat wint van de neutrale plaat.
+  // Офіційний файл перемагає нейтральну плитку; саму плитку перевіряємо на тимчасовому нейтральному записі без офіційного файла.
+  await reg.laadOfficieel();
+  const officieel = renderToString(createElement(Merk, { merk: 'ukrnet', maat: 36 }));
+  check('ukr.net: het officiële bestand wint van de neutrale plaat (data-merk-officieel)', officieel.includes('data-merk-officieel="ukrnet"') && !officieel.includes('data-merk="neutraal"'), officieel.slice(0, 200));
+  const plaat = renderToString(createElement(Merk, { def: { ...MERKEN.ukrnet, naam: 'Proefmerk', letter: 'Pr' }, maat: 36 }));
+  check('<Merk> tekent de neutrale plaat (data-merk="neutraal", tekst, geen pad) — geen monogram «onbekend»', plaat.includes('data-merk="neutraal"') && plaat.includes('>Pr</text>') && !plaat.includes('<path') && !plaat.includes('onbekend'), plaat.slice(0, 200));
   reg.registreerEigenMerken([{ sleutel: 'ukrnet', soort: 'svg', data: `data:image/svg+xml;base64,${Buffer.from('<svg viewBox="0 0 1 1"/>').toString('base64')}`, hash: 'x' }]);
   const eigen = renderToString(createElement(Merk, { merk: 'ukrnet', maat: 36 }));
   reg._eigenMerkenOpnieuw();
@@ -332,7 +340,7 @@ export async function main(): Promise<number> {
     && !controleerMerkEigen('png', Buffer.from('GIF89a........................................')).ok && !controleerMerkEigen('png', Buffer.alloc(210 * 1024)).ok);
   check('bestandsnamen: alleen <sleutel>.svg|png in kleine letters', merkEigenBestandsnaam('ukrnet.svg')?.sleutel === 'ukrnet' && !merkEigenBestandsnaam('../x.svg') && !merkEigenBestandsnaam('Ukr.SVG') && !merkEigenBestandsnaam('x.gif'));
   const leesmij = bron('deploy/ОГЛЯД-РОЗГОРТАННЯ.md');
-  check('deploy/ОГЛЯД-РОЗГОРТАННЯ.md beschrijft de map, de regels en het opladen via admin', leesmij.includes('/srv/mijn-ruimte/merk-eigen') && leesmij.includes('MERK_EIGEN_MAP') && leesmij.includes('200 KB'));
+  check('deploy/ОГЛЯД-РОЗГОРТАННЯ.md beschrijft de map, de regels en het opladen via admin', leesmij.includes('/srv/mijn-ruimte/merk-eigen') && leesmij.includes('MERK_EIGEN_MAP') && /200 (?:KB|КБ)/.test(leesmij));
 
   return einde();
 }

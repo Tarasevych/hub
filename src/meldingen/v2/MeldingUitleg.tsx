@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AlarmClock, BellOff, Check, ExternalLink, ShieldAlert, UserCheck } from 'lucide-react';
 import { ALGEMENE_ACTIES, absoluteTijd, objectVan, redenVan, uitlegVoor, wieVan, type UitlegActie } from '../../../shared/meldingen-v2/uitleg-register';
 import type { V2Groep } from '../../../shared/meldingen-v2/groepering';
+import { bepaalInlogBevestigingsStaat } from '../../../shared/meldingen-ecosysteem';
 
 type Lang = 'uk' | 'nl';
 export type UitlegProps = {
@@ -24,6 +25,10 @@ export default function MeldingUitleg(p: UitlegProps) {
   const tw = (x: readonly [string, string]) => (p.lang === 'uk' ? x[0] : x[1]);
   const m = p.groep.hoofd, u = uitlegVoor(m);
   const [bevestig, setBevestig] = useState<string | null>(null);
+  const bevStaat = bepaalInlogBevestigingsStaat(
+    { id: m.id, titel: m.titel, bericht: m.tekst || '', aangemaaktOp: m.tijd, bijgewerktOp: m.tijd, meta: { link: m.link } },
+    { nu: p.nu },
+  );
   const onbekend = t('джерело не передало', 'niet door de bron opgegeven');
   const wie = wieVan(m), wat = objectVan(m), reden = redenVan(m);
   const rijen: Array<[string, string, string?]> = [
@@ -37,6 +42,7 @@ export default function MeldingUitleg(p: UitlegProps) {
   ];
   const actie = (a: UitlegActie) => {
     const key = `${a.soort}-${a.label[0]}`;
+    if (a.soort === 'dit-was-ik' && !bevStaat.toonDitWasIk) return null;
     if (a.href) {
       const href = a.href(m) || u.deeplink(m);
       if (a.gevaarlijk && bevestig !== key) return <button key={key} type='button' className='mv2u-actie is-gevaar' onClick={() => setBevestig(key)}><ShieldAlert aria-hidden='true' />{tw(a.label)}</button>;
@@ -44,14 +50,14 @@ export default function MeldingUitleg(p: UitlegProps) {
     }
     if (a.soort === 'type-stil') return p.beschermd ? null : <button key={key} type='button' className='mv2u-actie' onClick={p.onTypeStil}><BellOff aria-hidden='true' />{tw(a.label)}</button>;
     if (a.soort === 'later') return <button key={key} type='button' className='mv2u-actie' onClick={p.onLater}><AlarmClock aria-hidden='true' />{tw(a.label)}</button>;
-    if (a.soort === 'dit-was-ik') return <button key={key} type='button' className='mv2u-actie' onClick={() => { apparaatBekend(m.link); p.onGelezen(); }}><UserCheck aria-hidden='true' />{tw(a.label)}</button>;
+    if (a.soort === 'dit-was-ik') return <button key={key} type='button' className='mv2u-actie is-goed' onClick={() => { apparaatBekend(m.link); p.onGelezen(); }}><UserCheck aria-hidden='true' />{tw(a.label)}</button>;
     return <button key={key} type='button' className='mv2u-actie' onClick={p.onGelezen}><Check aria-hidden='true' />{tw(a.label)}</button>;
   };
   return (
     <div className='mv2u' data-soort={u.id} data-risico={u.risico}>
       <p className={`mv2u-risico r-${u.risico}`}>{tw(RISICO[u.risico])}</p>
       <dl className='mv2u-velden'>{rijen.map(([k, v, c]) => <div key={k} className={c}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {bevestig ? <p className='mv2u-let' role='status'>{t('Дію буде виконано лише на сторінці з підтвердженням (passkey). Тут нічого не змінюється.', 'De actie gebeurt alleen op de pagina met bevestiging (passkey). Hier verandert niets.')}</p> : null}
+      {bevestig ? <p className='mv2u-let' role='status'>{t('Дію буде виконано лише на сторінці з підтвердженням ключем доступу. Тут нічого не змінюється.', 'De actie gebeurt alleen op de pagina met bevestiging (passkey). Hier verandert niets.')}</p> : null}
       <div className='mv2u-acties' role='group' aria-label={t('Швидкі дії', 'Snelle acties')}>{[...u.acties, ...ALGEMENE_ACTIES.filter((a) => a.soort !== 'gelezen' || p.groep.ongelezen)].map(actie)}</div>
     </div>
   );

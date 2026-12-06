@@ -1,0 +1,896 @@
+// UPD-010: поза-компонентний менеджер фонового завантаження та встановлення оновлень.
+// Зберігає стан завантаження поза деревом React (перемикання вкладок у межах admin не обриває процес),
+// синхронізує стан між вкладками через BroadcastChannel/localStorage і відстежує серверні процеси
+// (завантаження з GitHub та встановлення root) на всіх піддоменах через POST /api/owner/uitrol/achtergrond.
+import { useSyncExternalStore } from 'react';
+import { api } from './client';
+import { foutCode } from './webauthn';
+import { naarBase64, type PakketInfo } from './tar-lezen';
+import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
+import { bestandLeesfoutCode } from '../../shared/foutuitleg';
+
+const meldAfbreking = (context: Record<string, unknown>, payload: Record<string, unknown>) => {
+  try {
+    void fetch('/api/uitrol/poging/afgebroken', {
+      method: 'POST',
+      credentials: 'include',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...context, ...payload }),
+    }).catch(() => undefined);
+  } catch { /* ігноруємо при закритті вкладки */ }
+};
+
+export type AchtergrondRun = {
+  id: string;
+  versie: string;
+  staat: string;
+  stap: string;
+  sub: string;
+  pct: number;
+  uk: string;
+  nl: string;
+  gestart: string;
+  bijgewerkt: string;
+};
+
+export type AchtergrondGithubBezig = {
+  id: string;
+  repo: string;
+  tag: string;
+  versie: string;
+  assetNaam?: string;
+  ontvangenBytes?: number;
+  totaalBytes?: number;
+  pct?: number | null;
+  fase?: 'verbinden' | 'ophalen' | 'voorcontrole' | 'klaar' | 'geannuleerd' | 'fout' | string;
+  substap?: string;
+  substapUk?: string;
+  substapNl?: string;
+  gestartOp?: string;
+  voorstelId?: string | null;
+  uk: string;
+  nl: string;
+  bijgewerktOp: string;
+};
+
+export type GithubOvergangStaat = {
+  actief: boolean;
+  versie: string;
+  knoop: 'vereisten' | 'upload' | 'controle' | 'goedkeuring';
+  pct: number | null;
+  titelUk: string;
+  titelNl: string;
+  detailUk: string;
+  detailNl: string;
+};
+
+/**
+ * Чиста функція безперервного живого стану під час завантаження та перевірки випуску з GitHub (Крок P46):
+ * гарантує, що між натисканням кнопки «Завантажити», потоковим завантаженням, серверною перевіркою (voorcontrole)
+ * та появою вікна схвалення passkey конвеєр 8 етапів і картка поступу ніколи не завмирають у «сірому» стані.
+ */
+export function bepaalGithubOvergangStaat(invoer: {
+  busyGhStart: boolean;
+  ghBezig: AchtergrondGithubBezig | null;
+  overgangVersie: string;
+  doelVersie: string;
+}): GithubOvergangStaat {
+  const { busyGhStart, ghBezig, overgangVersie, doelVersie } = invoer;
+
+  if (ghBezig) {
+    const ver = ghBezig.versie || ghBezig.tag || doelVersie || overgangVersie || '';
+    const pct = typeof ghBezig.pct === 'number'
+      ? Math.max(0, Math.min(100, ghBezig.pct))
+      : (ghBezig.totaalBytes && ghBezig.totaalBytes > 0
+        ? Math.min(100, Math.round(((ghBezig.ontvangenBytes || 0) / ghBezig.totaalBytes) * 100))
+        : null);
+    const isVoorcontrole = ghBezig.fase === 'voorcontrole' || ghBezig.fase === 'klaar' || pct === 100;
+
+    if (isVoorcontrole) {
+      return {
+        actief: true,
+        versie: ver,
+        knoop: 'controle',
+        pct: 100,
+        titelUk: `Архів ${ver} завантажено (100%) — сервер виконує перевірку сайту…`,
+        titelNl: `Archief ${ver} opgehaald (100%) — server voert voorcontrole uit…`,
+        detailUk: ghBezig.substapUk || ghBezig.uk || 'Розпакування архіву, звірка SHA-256, метаданих, маніфесту, міграцій та безпеки перед схваленням…',
+        detailNl: ghBezig.substapNl || ghBezig.nl || 'Archief uitpakken, SHA-256, metadata, manifest, migraties en veiligheid controleren vóór goedkeuring…',
+      };
+    }
+
+    const isVerbinden = ghBezig.fase === 'verbinden' || (pct === null || pct === 0) && !(ghBezig.ontvangenBytes && ghBezig.ontvangenBytes > 0);
+    return {
+      actief: true,
+      versie: ver,
+      knoop: isVerbinden ? 'vereisten' : 'upload',
+      pct: pct ?? 0,
+      titelUk: isVerbinden
+        ? `Підготовка та з’єднання з GitHub Releases (${ver})…`
+        : `Завантаження випуску ${ver} із GitHub (${pct ?? 0}%)…`,
+      titelNl: isVerbinden
+        ? `Voorbereiden en verbinden met GitHub Releases (${ver})…`
+        : `Release ${ver} uit GitHub ophalen (${pct ?? 0}%)…`,
+      detailUk: ghBezig.substapUk || ghBezig.uk || (pct !== null ? `Завантаження з GitHub ${pct}%` : 'З’єднання з GitHub…'),
+      detailNl: ghBezig.substapNl || ghBezig.nl || (pct !== null ? `Ophalen uit GitHub ${pct}%` : 'Verbinden met GitHub…'),
+    };
+  }
+
+  if (busyGhStart) {
+    const ver = doelVersie || overgangVersie || '';
+    return {
+      actief: true,
+      versie: ver,
+      knoop: 'vereisten',
+      pct: 0,
+      titelUk: `Запуск отримання випуску ${ver} із GitHub…`,
+      titelNl: `Ophalen van release ${ver} uit GitHub starten…`,
+      detailUk: 'Перевірка повноважень та встановлення захищеного з’єднання з GitHub Releases…',
+      detailNl: 'Rechten controleren en beveiligde verbinding met GitHub Releases opzetten…',
+    };
+  }
+
+  if (overgangVersie) {
+    return {
+      actief: true,
+      versie: overgangVersie,
+      knoop: 'controle',
+      pct: 100,
+      titelUk: `Перевірку ${overgangVersie} завершено — відкриваємо схвалення ключем доступу…`,
+      titelNl: `Voorcontrole van ${overgangVersie} voltooid — goedkeuring met passkey openen…`,
+      detailUk: 'Сервер сформував пропозицію оновлення й підвантажує картку схвалення…',
+      detailNl: 'De server heeft het updatevoorstel aangemaakt en laadt de goedkeuringskaart…',
+    };
+  }
+
+  return {
+    actief: false,
+    versie: '',
+    knoop: 'vereisten',
+    pct: null,
+    titelUk: '',
+    titelNl: '',
+    detailUk: '',
+    detailNl: '',
+  };
+}
+
+export type GithubReleaseOverzichtItem = {
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  gepubliceerdOp: string;
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  voorstelId: string | null;
+  voorstelStatus: string | null;
+  pakketAanwezig: boolean;
+};
+
+export type LaatsteGithubReleaseInfo = {
+  ok: boolean;
+  repo: string;
+  tag: string;
+  versie: string;
+  naam: string;
+  assetNaam: string;
+  assetBytes: number;
+  assetSha256: string;
+  gepubliceerdOp: string;
+  htmlUrl: string;
+  bepalingBron: 'expliciete-tag' | 'lijst-versie' | 'latest';
+  actieveVersie: string;
+  isNieuwerDanActief: boolean;
+  bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null;
+  hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null;
+  uitgaven?: GithubReleaseOverzichtItem[];
+};
+
+export type GithubVersieActieStaat = {
+  rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
+  kanOphalen: boolean;
+  kanHervattenZonderDownload: boolean;
+  kanVerwijderenVanServer: boolean;
+  blokkadeReden: '' | 'al-geinstalleerd' | 'al-op-server' | 'ouder-dan-actief';
+  uitlegUk: string;
+  uitlegNl: string;
+};
+
+/**
+ * Чиста функція розумного захисту розділу GitHub Releases (Крок P45):
+ * визначає статус обраної версії (остання, проміжна, встановлена, старіша) та блокує повторне завантаження
+ * вже встановленої або вже завантаженої на сервер версії з зрозумілим поясненням і послідовністю дій.
+ */
+export function bepaalGithubVersieActieStaat(invoer: {
+  doelVersie: string;
+  actieveVersie: string;
+  hoogsteVersie: string;
+  pakketAanwezigOpServer: boolean;
+}): GithubVersieActieStaat {
+  const doel = String(invoer.doelVersie || '').trim();
+  const actief = String(invoer.actieveVersie || '').trim();
+  const hoogste = String(invoer.hoogsteVersie || doel).trim();
+  const opServer = Boolean(invoer.pakketAanwezigOpServer);
+
+  const rol: GithubVersieActieStaat['rol'] =
+    actief && doel === actief
+      ? 'geinstalleerd'
+      : doel === hoogste
+        ? 'laatste'
+        : !actief || doel > actief
+          ? 'tussen'
+          : 'ouder';
+
+  if (rol === 'geinstalleerd') {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: opServer,
+      blokkadeReden: 'al-geinstalleerd',
+      uitlegUk: `Версія ${doel} уже встановлена й зараз працює на сервері. Повторно завантажувати її не потрібно — оберіть новіший або проміжний випуск.`,
+      uitlegNl: `Versie ${doel} is al geïnstalleerd en draait nu op de server. Opnieuw ophalen is niet nodig — kies een nieuwere of tussentijdse uitgave.`,
+    };
+  }
+
+  if (opServer) {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: true,
+      kanVerwijderenVanServer: true,
+      blokkadeReden: 'al-op-server',
+      uitlegUk: `Архів версії ${doel} уже завантажений на сервер. Використайте його одразу для схвалення без витрати трафіку, або спочатку видаліть збережений архів із сервера, якщо потрібно завантажити файл заново.`,
+      uitlegNl: `Het archief van versie ${doel} staat al op de server. Gebruik het direct voor goedkeuring zonder extra dataverkeer, of verwijder eerst het bewaarde archief van de server als u het opnieuw wilt ophalen.`,
+    };
+  }
+
+  if (rol === 'ouder') {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: false,
+      blokkadeReden: 'ouder-dan-actief',
+      uitlegUk: `Версія ${doel} старіша за встановлену на сервері (${actief}). Встановлювач відхилить старіший пакет — для повернення використовуйте розділ «Відкат».`,
+      uitlegNl: `Versie ${doel} is ouder dan de geïnstalleerde versie op de server (${actief}). De installer weigert een ouder pakket — gebruik «Terugdraaien» voor herstel.`,
+    };
+  }
+
+  return {
+    rol,
+    kanOphalen: true,
+    kanHervattenZonderDownload: false,
+    kanVerwijderenVanServer: false,
+    blokkadeReden: '',
+    uitlegUk: '',
+    uitlegNl: '',
+  };
+}
+
+export type AchtergrondServerStand = {
+  nu: string;
+  actieveVersie: string;
+  run: AchtergrondRun | null;
+  goedgekeurd: Array<{ id: string; versie: string; beslistOp: string; beslistDoor: string }>;
+  lopendeUploads: Array<{ id: string; versie: string; bytes: number; ontvangen: number; pct: number; voorbereider: string; bijgewerktOp: string }>;
+  githubBezig: AchtergrondGithubBezig[];
+  wachtend: number;
+  laatsteWachtendVersie: string;
+};
+
+export type LokaleUploadStaat = {
+  bestand: File | null;
+  soort: any;
+  analyse: { info: PakketInfo; sha256: string } | null;
+  bezigLezen: boolean;
+  bezigUpload: boolean;
+  voortgang: number | null;
+  verzonden: number;
+  grootte: number;
+  nieuwId: string;
+  versie: string;
+  bestandNaam: string;
+  voorstelId: string;
+  serverCheck: any;
+  leesfout: { code: string; procent: number | null; verstuurd: number } | null;
+  hervatMeta: { bytes: number; naam: string } | null;
+  melding: { ok: boolean; uk: string; nl: string } | null;
+};
+
+export type UitrolAchtergrondSnapshot = {
+  lokaal: LokaleUploadStaat;
+  externLokaal: null | { versie: string; bestandNaam: string; pct: number; verzonden: number; bytes: number; tijd: number };
+  server: AchtergrondServerStand | null;
+  ingeklapt: boolean;
+  verborgenTot: number;
+};
+
+const KANAAL_NAAM = 'tsv:uitrol-achtergrond';
+const OPSLAG_SLEUTEL = 'tsv:uitrol-achtergrond:v1';
+const INGEKLAPT_SLEUTEL = 'tsv:uitrol-band-ingeklapt';
+const HERSTEL_SESSIE_SLEUTEL = 'tsv:uitrol-herstel-sessie:v1';
+const GEEN_HERHALING = ['STATUS_ONGELDIG', 'NIET_GEVONDEN', 'DATA_ONGELDIG', 'TE_VEEL_DATA', 'GEEN_VOORBEREIDER_GRANT', 'STUK_TE_GROOT'];
+const WACHT = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+export type UitrolHerstelSessie = {
+  voorstelId: string;
+  versie: string;
+  bestandNaam: string;
+  grootte: number;
+  verzonden: number;
+  voortgang: number;
+  bezigUpload: boolean;
+  opgeslagenOp: number;
+};
+
+export function leesUitrolHerstelSessie(): UitrolHerstelSessie | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(HERSTEL_SESSIE_SLEUTEL);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UitrolHerstelSessie;
+    if (!parsed || typeof parsed.opgeslagenOp !== 'number') return null;
+    if (Date.now() - parsed.opgeslagenOp > 6 * 60 * 60 * 1000) {
+      sessionStorage.removeItem(HERSTEL_SESSIE_SLEUTEL);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function wisUitrolHerstelSessie(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(HERSTEL_SESSIE_SLEUTEL);
+  } catch { /* приватний режим */ }
+}
+
+function leegLokaal(): LokaleUploadStaat {
+  return {
+    bestand: null,
+    soort: null,
+    analyse: null,
+    bezigLezen: false,
+    bezigUpload: false,
+    voortgang: null,
+    verzonden: 0,
+    grootte: 0,
+    nieuwId: '',
+    versie: '',
+    bestandNaam: '',
+    voorstelId: '',
+    serverCheck: null,
+    leesfout: null,
+    hervatMeta: null,
+    melding: null,
+  };
+}
+
+function leesIngeklapt(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(INGEKLAPT_SLEUTEL) === '1';
+  } catch {
+    return false;
+  }
+}
+
+let snapshot: UitrolAchtergrondSnapshot = {
+  lokaal: leegLokaal(),
+  externLokaal: null,
+  server: null,
+  ingeklapt: leesIngeklapt(),
+  verborgenTot: 0,
+};
+
+let uploadAfbreken = false;
+let lopendContext: Record<string, unknown> | null = null;
+let kanaal: BroadcastChannel | null = null;
+let listenersGeinstalleerd = false;
+const luisteraars = new Set<() => void>();
+
+function verwittig() {
+  for (const fn of luisteraars) {
+    try { fn(); } catch { /* ізольована помилка слухача */ }
+  }
+}
+
+function zetSnapshot(patch: Partial<UitrolAchtergrondSnapshot>) {
+  snapshot = { ...snapshot, ...patch };
+  verwittig();
+}
+
+export function zetLokaalDeel(patch: Partial<LokaleUploadStaat>) {
+  snapshot = { ...snapshot, lokaal: { ...snapshot.lokaal, ...patch } };
+  verwittig();
+}
+
+export function wisLokaleUpload() {
+  uploadAfbreken = false;
+  snapshot = { ...snapshot, lokaal: leegLokaal() };
+  wisUitrolHerstelSessie();
+  publiceerLokaalSignaal(null);
+  verwittig();
+}
+
+export function vraagUploadAfbreken() {
+  uploadAfbreken = true;
+}
+
+export function zetBandIngeklapt(waarde: boolean) {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      if (waarde) sessionStorage.setItem(INGEKLAPT_SLEUTEL, '1');
+      else sessionStorage.removeItem(INGEKLAPT_SLEUTEL);
+    }
+  } catch { /* приватний режим */ }
+  zetSnapshot({ ingeklapt: waarde });
+}
+
+export function verbergBandEven(ms = 60_000) {
+  zetSnapshot({ verborgenTot: Date.now() + ms });
+}
+
+export type BandPlek = { x: number; y: number };
+
+export function begrensBandPlek(
+  plek: BandPlek,
+  vensterB: number,
+  vensterH: number,
+  bandB = 260,
+  bandH = 44,
+): BandPlek {
+  const marge = 8;
+  const maxB = Math.max(marge, vensterB - Math.min(bandB, vensterB - marge * 2) - marge);
+  const maxH = Math.max(marge, vensterH - Math.min(bandH, vensterH - marge * 2) - marge);
+  return {
+    x: Math.round(Math.min(maxB, Math.max(marge, plek.x))),
+    y: Math.round(Math.min(maxH, Math.max(marge, plek.y))),
+  };
+}
+
+export function meldLokaleUploadVoortgang(
+  data: null | { versie: string; bestandNaam: string; pct: number; verzonden: number; bytes: number },
+) {
+  zorgVoorLuisteraars();
+  publiceerLokaalSignaal(data ? { ...data, tijd: Date.now() } : null);
+}
+
+function publiceerLokaalSignaal(data: UitrolAchtergrondSnapshot['externLokaal']) {
+  if (typeof window === 'undefined') return;
+  try {
+    kanaal?.postMessage({ soort: 'lokaal', data });
+  } catch { /* канал недоступний */ }
+  try {
+    if (data) localStorage.setItem(OPSLAG_SLEUTEL, JSON.stringify(data));
+    else localStorage.removeItem(OPSLAG_SLEUTEL);
+  } catch { /* сховище недоступне */ }
+}
+
+function leesExternLokaal(): UitrolAchtergrondSnapshot['externLokaal'] {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(OPSLAG_SLEUTEL);
+    if (!raw) return null;
+    const obj = JSON.parse(raw) as UitrolAchtergrondSnapshot['externLokaal'];
+    if (!obj || typeof obj.tijd !== 'number' || Date.now() - obj.tijd > 15_000) return null;
+    return obj;
+  } catch {
+    return null;
+  }
+}
+
+function zorgVoorLuisteraars() {
+  if (listenersGeinstalleerd || typeof window === 'undefined') return;
+  listenersGeinstalleerd = true;
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      kanaal = new BroadcastChannel(KANAAL_NAAM);
+      kanaal.onmessage = (ev) => {
+        const msg = ev.data as { soort?: string; data?: UitrolAchtergrondSnapshot['externLokaal'] } | null;
+        if (msg?.soort === 'lokaal') {
+          zetSnapshot({ externLokaal: msg.data || null });
+        }
+      };
+    } catch {
+      kanaal = null;
+    }
+  }
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === OPSLAG_SLEUTEL) {
+      zetSnapshot({ externLokaal: leesExternLokaal() });
+    }
+  });
+
+  // Застерігаємо лише тоді, коли саме ця вкладка читає файл із диска.
+  window.addEventListener('beforeunload', (ev) => {
+    if (snapshot.lokaal.bezigUpload) {
+      ev.preventDefault();
+      ev.returnValue = '';
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    const l = snapshot.lokaal;
+    if (l.bestandNaam || l.voorstelId || l.bezigUpload) {
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          const sessie: UitrolHerstelSessie = {
+            voorstelId: l.voorstelId,
+            versie: l.versie,
+            bestandNaam: l.bestandNaam,
+            grootte: l.grootte,
+            verzonden: l.verzonden,
+            voortgang: l.voortgang ?? 0,
+            bezigUpload: l.bezigUpload,
+            opgeslagenOp: Date.now(),
+          };
+          sessionStorage.setItem(HERSTEL_SESSIE_SLEUTEL, JSON.stringify(sessie));
+        }
+      } catch { /* приватний режим */ }
+    }
+    if (!l.bezigUpload || !lopendContext) return;
+    meldAfbreking(lopendContext, {
+      etappe: 'uploaden',
+      code: '',
+      voorstelId: l.voorstelId,
+      versie: l.versie,
+      sha256: l.analyse?.sha256 || '',
+      bytes: l.grootte,
+      verstuurd: l.verzonden,
+      bestand: l.bestandNaam,
+    });
+    // UPD-012: не стираємо локальний сигнал при згортанні вкладки, щоб після повернення
+    // з Telegram чи іншої програми стан відновлення залишався доступним.
+  });
+}
+
+export function getUitrolAchtergrondSnapshot(): UitrolAchtergrondSnapshot {
+  return snapshot;
+}
+
+export function abonneerUitrolAchtergrond(fn: () => void): () => void {
+  zorgVoorLuisteraars();
+  luisteraars.add(fn);
+  return () => { luisteraars.delete(fn); };
+}
+
+export function useUitrolAchtergrond(): UitrolAchtergrondSnapshot {
+  return useSyncExternalStore(
+    abonneerUitrolAchtergrond,
+    getUitrolAchtergrondSnapshot,
+    getUitrolAchtergrondSnapshot,
+  );
+}
+
+/** Визначає поточну службу за іменем вузла, щоб запит POST /api/owner/uitrol/achtergrond працював на всіх піддоменах. */
+export function huidigeDienstUitHost(hostname: string): string {
+  const h = String(hostname || '').toLowerCase();
+  if (h.startsWith('admin.')) return 'admin';
+  if (h.startsWith('mail.')) return 'mail';
+  if (h.startsWith('ai.')) return 'ai';
+  if (h.startsWith('cloud.')) return 'cloud';
+  if (h.startsWith('id.')) return 'identity';
+  if (h.startsWith('mcp.')) return 'mcp';
+  return 'hub';
+}
+
+export function heeftActiefUitrolProces(s: UitrolAchtergrondSnapshot): boolean {
+  if (s.lokaal.bezigUpload) return true;
+  if (s.externLokaal && Date.now() - s.externLokaal.tijd <= 15_000) return true;
+  const srv = s.server;
+  if (!srv) return false;
+  if (srv.run && srv.run.staat === 'bezig') return true;
+  // Grok: hub.tarasevych.com, 22.11.2026: een onvolledig antwoord (oude server, proxy, proefomgeving) gaf
+  // «Cannot read properties of undefined (reading 'length')» in elke pagina; ontbrekende lijsten tellen als leeg.
+  if ((srv.goedgekeurd?.length ?? 0) > 0) return true;
+  if ((srv.lopendeUploads?.length ?? 0) > 0) return true;
+  if ((srv.githubBezig?.length ?? 0) > 0) return true;
+  return false;
+}
+
+let pollStop = false;
+let pollActief = false;
+let pollTimer = 0;
+let pollVerboden = false;
+
+export async function verversServerAchtergrondStand(): Promise<AchtergrondServerStand | null> {
+  if (typeof window === 'undefined' || pollVerboden) return null;
+  try {
+    const { ecosystemSessionLikely, ecosystemTabContext } = await import('../tab-context');
+    if (!ecosystemSessionLikely()) return null;
+    const service = huidigeDienstUitHost(window.location.hostname);
+    const res = await fetch('/api/owner/uitrol/achtergrond', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service, tabContext: ecosystemTabContext(), sourceOrigin: window.location.origin }),
+    });
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      pollVerboden = true;
+      zetSnapshot({ server: null });
+      return null;
+    }
+    if (!res.ok) return snapshot.server;
+    const data = (await res.json()) as AchtergrondServerStand;
+    zetSnapshot({ server: data, externLokaal: leesExternLokaal() });
+    return data;
+  } catch {
+    return snapshot.server;
+  }
+}
+
+/** Запускає єдиний цикл фонового відстеження оновлень на поточній сторінці. */
+export function startUitrolAchtergrondPolling(): () => void {
+  zorgVoorLuisteraars();
+  if (pollActief || typeof window === 'undefined') return () => undefined;
+  pollActief = true;
+  pollStop = false;
+  pollVerboden = false;
+
+  const plan = () => {
+    if (pollStop || pollVerboden) return;
+    const snel = heeftActiefUitrolProces(snapshot);
+    const ms = snel ? 4_000 : (document.hidden ? 90_000 : 45_000);
+    pollTimer = window.setTimeout(async () => {
+      if (pollStop || pollVerboden) return;
+      if (!document.hidden || heeftActiefUitrolProces(snapshot)) {
+        await verversServerAchtergrondStand();
+      }
+      plan();
+    }, ms);
+  };
+
+  const opZicht = () => {
+    if (!document.hidden && !pollVerboden) {
+      window.clearTimeout(pollTimer);
+      void verversServerAchtergrondStand().finally(plan);
+    }
+  };
+  const opAuth = () => {
+    if (pollStop) return;
+    pollVerboden = false;
+    window.clearTimeout(pollTimer);
+    void verversServerAchtergrondStand().finally(plan);
+  };
+  document.addEventListener('visibilitychange', opZicht);
+  window.addEventListener('tsv:canonical-auth-change', opAuth);
+  void import('../tab-context').then(({ ecosystemSessionLikely, wachtOpSessieHint }) => {
+    if (pollStop) return;
+    if (ecosystemSessionLikely()) void verversServerAchtergrondStand().finally(plan);
+    else void wachtOpSessieHint().then((h) => { if (!pollStop && h === 'known') void verversServerAchtergrondStand().finally(plan); });
+  });
+
+  return () => {
+    pollStop = true;
+    pollActief = false;
+    window.clearTimeout(pollTimer);
+    document.removeEventListener('visibilitychange', opZicht);
+    window.removeEventListener('tsv:canonical-auth-change', opAuth);
+  };
+}
+
+async function stuurStuk(context: Record<string, unknown>, id: string, offset: number, deel: Uint8Array): Promise<number> {
+  for (let poging = 1; ; poging++) {
+    try {
+      const r = (await api.post('/api/uitrol/voorstel/stuk', { ...context, id, offset, data: naarBase64(deel) })).data as { ontvangen: number };
+      return Number(r.ontvangen);
+    } catch (e) {
+      const code = foutCode(e);
+      if (code === 'OFFSET_ONJUIST') {
+        const st = (await api.post('/api/uitrol/voorstel/status', { ...context, id })).data as { voorstellen: Array<{ id: string; ontvangen: number }> };
+        const n = st.voorstellen.find((v) => v.id === id)?.ontvangen;
+        if (typeof n === 'number') return n;
+      }
+      if (poging >= 5 || GEEN_HERHALING.includes(code)) throw e;
+      await WACHT(1000 * 2 ** (poging - 1));
+    }
+  }
+}
+
+/**
+ * Виконує завантаження вибраного .tar.gz поза життєвим циклом компонента Upload.
+ * Якщо власник перемикається на іншу вкладку адмінки, цикл триває далі без обриву.
+ */
+export async function voerLokaleUploadUit(params: {
+  lang: 'uk' | 'nl';
+  context: Record<string, unknown>;
+  bestand: File;
+  analyse: { info: PakketInfo; sha256: string };
+  maxStukLimiet: number;
+  ikId: string;
+  heeftEigenGrant: boolean;
+  hervatbaar?: { id: string; ontvangen?: number } | null;
+  onVoltooid?: (id: string) => void;
+  onVernieuw?: () => Promise<void>;
+}): Promise<{ ok: boolean; geannuleerd?: boolean; id?: string; uk: string; nl: string }> {
+  zorgVoorLuisteraars();
+  const { lang, context, bestand: f, analyse: a, maxStukLimiet, ikId, heeftEigenGrant, hervatbaar, onVoltooid, onVernieuw } = params;
+  uploadAfbreken = false;
+  lopendContext = context;
+  zetLokaalDeel({
+    bezigUpload: true,
+    serverCheck: null,
+    leesfout: null,
+    melding: null,
+    versie: a.info.versie,
+    bestandNaam: f.name,
+    grootte: f.size,
+  });
+
+  try {
+    try {
+      await leesKop(f, 512);
+    } catch (e) {
+      if (!isLeesfout(e)) throw e;
+      const code = bestandLeesfoutCode(e);
+      const procent = hervatbaar && f.size ? Math.round(((hervatbaar.ontvangen || 0) / f.size) * 100) : null;
+      zetLokaalDeel({ leesfout: { code, procent, verstuurd: hervatbaar?.ontvangen || 0 } });
+      meldAfbreking(context, { etappe: 'lezen', code, voorstelId: hervatbaar?.id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: hervatbaar?.ontvangen || 0, bestand: f.name });
+      throw e;
+    }
+
+    if (!heeftEigenGrant) {
+      await api.post('/api/owner/uitrol/voorbereiders/toevoegen', {
+        ...context,
+        soort: 'account',
+        onderwerp: ikId,
+        dagen: 1,
+        label: lang === 'uk' ? 'Власник — з пристрою' : 'Eigenaar — vanaf apparaat',
+      });
+    }
+
+    let id: string;
+    let offset: number;
+    let maxStuk: number;
+    if (hervatbaar) {
+      id = hervatbaar.id;
+      offset = hervatbaar.ontvangen || 0;
+      maxStuk = maxStukLimiet;
+    } else {
+      let begin: { id: string; maxStuk: number };
+      try {
+        begin = (await api.post('/api/uitrol/voorstel/begin', {
+          ...context,
+          version: a.info.versie,
+          bytes: f.size,
+          sha256: a.sha256,
+          commit: a.info.commit || undefined,
+          changelog: a.info.samenvatting.slice(0, 8000),
+          tests: a.info.tests ? { geslaagd: a.info.tests.geslaagd, mislukt: a.info.tests.mislukt, samenvatting: a.info.tests.samenvatting } : {},
+        })).data as { id: string; maxStuk: number };
+      } catch (e) {
+        meldAfbreking(context, { etappe: 'begin', code: foutCode(e) || '', versie: a.info.versie, sha256: a.sha256, bytes: f.size, bestand: f.name });
+        throw e;
+      }
+      id = begin.id;
+      offset = 0;
+      maxStuk = begin.maxStuk || maxStukLimiet;
+    }
+
+    const stuk = Math.min(maxStuk, maxStukLimiet);
+    const startPct = f.size > 0 ? Math.round((offset / f.size) * 100) : 0;
+    zetLokaalDeel({ voorstelId: id, voortgang: startPct, verzonden: offset });
+    publiceerLokaalSignaal({ versie: a.info.versie, bestandNaam: f.name, pct: startPct, verzonden: offset, bytes: f.size, tijd: Date.now() });
+
+    while (offset < f.size) {
+      let deel: Uint8Array;
+      try {
+        deel = await leesDeel(f, offset, Math.min(f.size, offset + stuk));
+      } catch (e) {
+        if (!isLeesfout(e)) throw e;
+        const code = bestandLeesfoutCode(e);
+        zetLokaalDeel({ leesfout: { code, procent: Math.round((offset / f.size) * 100), verstuurd: offset } });
+        await onVernieuw?.();
+        meldAfbreking(context, { etappe: 'uploaden', code, voorstelId: id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: offset, bestand: f.name });
+        throw e;
+      }
+
+      if (uploadAfbreken) {
+        uploadAfbreken = false;
+        const pct = Math.round((offset / f.size) * 100);
+        meldAfbreking(context, { etappe: 'uploaden', code: 'GEANNULEERD', voorstelId: id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: offset, bestand: f.name });
+        try { await api.post('/api/uitrol/voorstel/annuleren', { ...context, id }); } catch { /* сервер прибере сам */ }
+        wisLokaleUpload();
+        await onVernieuw?.();
+        return {
+          ok: true,
+          geannuleerd: true,
+          uk: `Завантаження ${a.info.versie} скасовано на ${pct} %. На сервері нічого не лишилося.`,
+          nl: `Upload van ${a.info.versie} geannuleerd bij ${pct} %. Er bleef niets op de server achter.`,
+        };
+      }
+
+      try {
+        offset = await stuurStuk(context, id, offset, deel);
+      } catch (e) {
+        meldAfbreking(context, { etappe: 'uploaden', code: foutCode(e) || '', voorstelId: id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: offset, bestand: f.name });
+        await onVernieuw?.();
+        throw new Error(`UPLOAD_ONDERBROKEN|${foutCode(e) || 'ONBEKEND'}|${Math.round((offset / f.size) * 100)}`);
+      }
+
+      const pct = Math.round((offset / f.size) * 100);
+      zetLokaalDeel({ voortgang: pct, verzonden: offset });
+      publiceerLokaalSignaal({ versie: a.info.versie, bestandNaam: f.name, pct, verzonden: offset, bytes: f.size, tijd: Date.now() });
+    }
+
+    let kl: { status: string; voorcontrole?: unknown };
+    try {
+      kl = (await api.post('/api/uitrol/voorstel/klaar', { ...context, id })).data as { status: string; voorcontrole?: unknown };
+    } catch (e) {
+      meldAfbreking(context, { etappe: 'klaar', code: foutCode(e) || '', voorstelId: id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: f.size, bestand: f.name });
+      throw e;
+    }
+
+    if (kl.status === 'afgebroken') {
+      zetLokaalDeel({ serverCheck: kl.voorcontrole || null });
+      meldAfbreking(context, { etappe: 'voorcontrole', code: 'VOORCONTROLE_MISLUKT', voorstelId: id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: f.size, bestand: f.name });
+      await onVernieuw?.();
+      throw new Error('VOORCONTROLE_MISLUKT');
+    }
+
+    const okMelding = {
+      ok: true,
+      uk: `Пакет ${a.info.versie} завантажено й перевірено сайтом. Він нічого не встановлює, доки ви не схвалите його ключ доступу.`,
+      nl: `Pakket ${a.info.versie} geüpload en door de site gecontroleerd. Het installeert niets tot u het met uw passkey goedkeurt.`,
+    };
+    zetLokaalDeel({ nieuwId: id, melding: okMelding });
+    onVoltooid?.(id);
+    await onVernieuw?.();
+    void verversServerAchtergrondStand();
+    return { ok: true, id, uk: okMelding.uk, nl: okMelding.nl };
+  } finally {
+    lopendContext = null;
+    zetLokaalDeel({ bezigUpload: false, voortgang: null });
+    publiceerLokaalSignaal(null);
+  }
+}
+
+/** Запускає серверне фонове завантаження випуску з GitHub (триває на сервері навіть після переходу на інший піддомен). */
+export async function startGithubAchtergrondUpload(
+  context: Record<string, unknown>,
+  invoer: { repo?: string; tag?: string; hervatOntvangstId?: string },
+): Promise<{ ok: boolean; ontvangstId?: string; repo?: string; tag?: string }> {
+  const res = await api.post('/api/owner/uitrol/github/ophalen', {
+    ...context,
+    repo: invoer.repo?.trim() || undefined,
+    tag: invoer.tag?.trim() || undefined,
+    hervatOntvangstId: invoer.hervatOntvangstId?.trim() || undefined,
+    achtergrond: true,
+  });
+  void verversServerAchtergrondStand();
+  return res.data as { ok: boolean; ontvangstId?: string; repo?: string; tag?: string };
+}
+
+/** Отримує попередню інформацію про визначений останній (або вказаний за міткою) випуск на GitHub ДО початку завантаження. */
+export async function haalLaatsteGithubReleaseClient(
+  context: Record<string, unknown>,
+  invoer?: { repo?: string; tag?: string },
+): Promise<LaatsteGithubReleaseInfo> {
+  const res = await api.post('/api/owner/uitrol/github/laatste', {
+    ...context,
+    repo: invoer?.repo?.trim() || undefined,
+    tag: invoer?.tag?.trim() || undefined,
+  });
+  return res.data as LaatsteGithubReleaseInfo;
+}
+
+/** Скасовує (або призупиняє зі збереженням .deel для продовження з місця зупинки) активне завантаження з GitHub. */
+export async function annuleerGithubAchtergrondUpload(
+  context: Record<string, unknown>,
+  invoer?: { ontvangstId?: string; wisDeel?: boolean },
+): Promise<{ ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> }> {
+  const res = await api.post('/api/owner/uitrol/github/annuleren', {
+    ...context,
+    ontvangstId: invoer?.ontvangstId?.trim() || undefined,
+    wisDeel: invoer?.wisDeel === true,
+  });
+  void verversServerAchtergrondStand();
+  return res.data as { ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> };
+}
+

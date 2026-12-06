@@ -28,6 +28,12 @@ RestartSec=5
 TimeoutStopSec=15
 LimitNOFILE=65536
 UMask=0027
+# SEC-002 (http-rand-06, keten-config-05): laatste grens voor het geheugen van de app. Vroeger geen enkele: bij een vloed van
+# verzoeken kon de OOM-killer van de kern ook PostgreSQL treffen. Nu remt systemd boven 60 % van het fysieke geheugen af en stopt
+# de app boven 75 % (Restart=on-failure start haar opnieuw); PostgreSQL houdt zo altijd ruimte. Percentages: geldt voor elke VM-grootte.
+MemoryAccounting=yes
+MemoryHigh=60%
+MemoryMax=75%
 
 # --- Hardening ---
 NoNewPrivileges=yes
@@ -36,6 +42,8 @@ ReadWritePaths=/srv/data/uploads
 # Goedkeuren met een passkey: de app legt hier een goedgekeurd pakket of een sleutelverzoek neer; root controleert alles zelf
 # (deploy/RUNBOOK-VEILIGE-UITROL.md §13). "-" = geen fout als de map (nog) niet bestaat.
 ReadWritePaths=-/srv/mijn-ruimte/goedkeur-inbox
+# UITROL-001: verzoeken voor de migratieproef (alleen proef-<id>.json; root voert uit op een wegwerpkopie)
+ReadWritePaths=-/srv/mijn-ruimte/proef-inbox
 # SSH-certificaat: de app legt hier alleen het verzoek (publieke sleutel). Root tekent in een eigen map.
 ReadWritePaths=-/srv/mijn-ruimte/ssh-ca-inbox
 # Besluiten van de eigenaar (passkey, §15): de app legt hier besluit-<id>.json neer en tikt `aanvraag` aan; root (mijn-ruimte-besluit.path)

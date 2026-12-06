@@ -180,6 +180,7 @@ function Uitrol({ ctx }: { ctx: WidgetCtx }) {
   const { o, lang } = ctx;
   return (
     <>
+      {o.uitrol.stand?.versie && <p className="ov-klein">{tr(lang, 'Поточна версія', 'Huidige versie')}: <span className="ov-mono">{o.uitrol.stand.versie}</span></p>}
       {o.uitrol.wacht > 0 && <a className="ov-banner" href={padVan('updates')}><Rocket aria-hidden="true" /> {getal(lang, o.uitrol.wacht)} {tr(lang, 'оновлення чекає вашого схвалення', 'update(s) wachten op uw goedkeuring')} →</a>}
       {o.uitrol.runs.length === 0 ? <Leeg>{tr(lang, 'Розгортань ще не було.', 'Er zijn nog geen uitrol-runs.')}</Leeg> : (
         <ul className="ov-lijst">
@@ -242,7 +243,7 @@ function Wachtrij({ ctx }: { ctx: WidgetCtx }) {
   const rijen: Array<{ n: number; uk: string; nl: string; href: string }> = [
     { n: o.wachtrij.toegang, uk: 'Запити на доступ', nl: 'Toegangsaanvragen', href: padVan('access') },
     { n: o.wachtrij.uitrol, uk: 'Оновлення чекають схвалення', nl: 'Updates wachten op goedkeuring', href: padVan('updates') },
-    { n: o.wachtrij.gebruikers, uk: 'Нові акаунти без схвалення', nl: 'Nieuwe accounts zonder goedkeuring', href: padVan('access') },
+    { n: o.wachtrij.gebruikers, uk: 'Нові облікові записи без схвалення', nl: 'Nieuwe accounts zonder goedkeuring', href: padVan('access') },
   ];
   const totaal = rijen.reduce((a, r) => a + r.n, 0);
   if (!totaal) return <Leeg><CheckCircle2 className="ov-ok-ic" aria-hidden="true" /> {tr(lang, 'Нічого не чекає на ваше рішення.', 'Er wacht niets op uw beslissing.')}</Leeg>;

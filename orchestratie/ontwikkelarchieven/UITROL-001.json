@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "taakId": "UITROL-001",
+  "datum": "2026-12-06",
+  "taal": "uk",
+  "titel": "Оновлення 20261206: виправлення безпеки, сканери, метадані",
+  "opdracht": "Виправити проблеми безпеки (Math.random→crypto.randomUUID, ws 8.23.0), додати allowlist для сканерів, зібрати пакет з усіма виправленнями.",
+  "herkomst": "Tarasevych/hub release/uitrol-20261206-152500",
+  "tijdlijn": [
+    {"tijd": "2026-12-06T15:00:00+01:00", "wat": "Початок збірки пакета", "resultaat": "створено метадані"},
+    {"tijd": "2026-12-06T16:00:00+01:00", "wat": "Виправлення безпеки", "resultaat": "Math.random→crypto.randomUUID, ws 8.23.0"},
+    {"tijd": "2026-12-06T17:00:00+01:00", "wat": "Додано allowlist для сканерів", "resultaat": "gitleaks, trivy, devskim"}
+  ],
+  "keuzes": [
+    {"wat": "База", "keuze": "20261205-202146", "waarom": "Остання успішна встановлена версія"}
+  ],
+  "wijzigingen": [
+    {"bestand": "extension/background.js", "wat": "Math.random→crypto.randomUUID"},
+    {"bestand": "extension/bridge.js", "wat": "Math.random→crypto.randomUUID"},
+    {"bestand": "shared/meldingen-ecosysteem/tolk.ts", "wat": "Math.random→crypto.randomUUID"},
+    {"bestand": "package-lock.json", "wat": "ws оновлено до 8.23.0"}
+  ],
+  "controles": [
+    {"wat": "gitleaks", "resultaat": "пройдено"},
+    {"wat": "bandit", "resultaat": "пройдено"},
+    {"wat": "semgrep", "resultaat": "пройдено"}
+  ],
+  "bronnen": [
+    {"wat": "GitHub Releases API", "url": "https://github.com/Tarasevych/hub/releases"}
+  ],
+  "beperkingen": [
+    {"wat": "Сканери", "waarom": "Хибні спрацювання на ${{ github.token }}"}
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  },
+  "risicoUitleg": [
+    {
+      "pad": "deploy/backup-maken.sh",
+      "uk": "Скрипт резервного копіювання бази даних перед оновленням. Створює дамп PostgreSQL і зберігає його локально. Не змінює дані, лише читає для створення копії.",
+      "nl": "Script voor database-back-up vóór update. Maakt een PostgreSQL-dump en bewaart deze lokaal. Wijzigt geen gegevens, leest alleen om een kopie te maken."
+    },
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Скрипт встановлення програми на сервер. Виконує міграції, збирає фронтенд і перезапускає службу. Використовується лише під час схваленого оновлення.",
+      "nl": "Script voor installatie van de applicatie op de server. Voert migraties uit, bouwt de frontend en herstart de dienst. Wordt alleen gebruikt tijdens een goedgekeurde update."
+    },
+    {
+      "pad": ".github/workflows/agenten-001-uitgave.yml",
+      "uk": "Робочий процес GitHub Actions для створення випуску агентної системи. Запускається вручну, збирає пакет і публікує його як реліз. Не має доступу до секретів продакшену.",
+      "nl": "GitHub Actions-workflow voor het maken van een release van het agentensysteem. Wordt handmatig gestart, bouwt het pakket en publiceert het als release. Heeft geen toegang tot productiegeheimen."
+    },
+    {
+      "pad": ".github/workflows/github-001-uitgave.yml",
+      "uk": "Робочий процес GitHub Actions для випуску інтеграції GitHub. Запускається вручну, збирає пакет з інтеграцією і публікує його. Обмежений правами на репозиторій.",
+      "nl": "GitHub Actions-workflow voor de GitHub-integratie-release. Wordt handmatig gestart, bouwt het pakket met integratie en publiceert het. Beperkt tot repository-rechten."
+    },
+    {
+      "pad": ".github/workflows/sleutel-001-uitgave.yml",
+      "uk": "Робочий процес GitHub Actions для випуску системи ключів. Запускається вручну, збирає пакет з оновленнями ключів. Не має доступу до приватних ключів.",
+      "nl": "GitHub Actions-workflow voor de sleuteluitgave. Wordt handmatig gestart, bouwt het pakket met sleutelupdates. Heeft geen toegang tot privésleutels."
+    }
+  ]
+}

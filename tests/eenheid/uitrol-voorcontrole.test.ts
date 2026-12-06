@@ -1,5 +1,6 @@
 // Voorcontrole van uitrolpakketten (backend/uitrol-voorcontrole.ts): wat blokkeert de goedkeuring, wat is alleen een waarschuwing.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,13 +32,16 @@ export async function main(): Promise<number> {
     else execFileSync('tar', ['-czf', tgz, '-C', join(basis, naam), ...(o.tweeMappen ? ['mijn-ruimte-' + V, 'andere'] : ['mijn-ruimte-' + V])]);
     return tgz;
   };
-  const opties = { versie: V, actieveVersie: '20261102-000000', toegepasteMigraties: new Set(['0001_basis']), tests: { geslaagd: 158, mislukt: 0 } };
+  // UITROL-001: een goed pakket heeft een proef vóór het uploaden die aan de SQL van de nieuwe migratie gebonden is (sha256 van de SQL).
+  const proef = { id: 'proef-0001', ok: true, status: 'klaar', sqlSha256: new Map([['0002_nieuw', createHash('sha256').update('ALTER TABLE a ADD COLUMN b int;', 'utf8').digest('hex')]]) };
+  const opties = { versie: V, actieveVersie: '20261102-000000', toegepasteMigraties: new Set(['0001_basis']), tests: { geslaagd: 158, mislukt: 0 }, proef };
   const niv = (r: Awaited<ReturnType<typeof pakketVoorcontrole>>, id: string) => r.resultaat.controles.find((c) => c.id === id)?.niveau;
   try {
     const goed = await pakketVoorcontrole(maak(), opties);
     check('goed pakket: ok, geen fouten, geen waarschuwingen', goed.resultaat.ok && goed.resultaat.fouten === 0 && goed.resultaat.waarschuwingen === 0, JSON.stringify(goed.resultaat.controles.map((c) => c.id + ':' + c.niveau)));
     check('metadata uit het pakket: auteur, agent, samenvatting, commit', goed.meta.auteur === 'Claude (Anthropic)' && goed.meta.agent === 'claude' && goed.meta.samenvatting.startsWith('Nieuwe uitrol-pagina') && goed.meta.commit === 'a'.repeat(40), JSON.stringify(goed.meta));
-    check('alle controles aanwezig (incl. commit en manifest)', ['manifest', 'structuur', 'versie', 'metadata', 'commit', 'scripts', 'bouwen', 'migraties', 'geheimen', 'tests'].every((id) => niv(goed, id)));
+    check('alle controles aanwezig (incl. commit, manifest en migratie-proef)', ['manifest', 'structuur', 'versie', 'metadata', 'commit', 'scripts', 'bouwen', 'migratie-proef', 'migraties', 'geheimen', 'tests'].every((id) => niv(goed, id)));
+    check('zonder proef vóór het uploaden → waarschuwing (root herhaalt de proef), pakket blijft installeerbaar', niv(await pakketVoorcontrole(maak(), { ...opties, proef: null }), 'migratie-proef') === 'waarschuwing');
 
     // TRACE-001: de toekomstige sitevoorcontrole weigert zonder bevestigd GitHub-dossier.
     const traceVersie = '20261103-215555', traceCommit = 'a'.repeat(40);
@@ -56,6 +60,13 @@ export async function main(): Promise<number> {
       archiefControle:async()=>({ok:true,code:'OK',reden:'test',url:traceRef.url})});
     check('TRACE-001: geverifieerd dossier wordt getoond',
       niv(traceGoed,'ontwikkelarchief')==='ok' && traceGoed.meta.ontwikkelArchiefUrl===traceRef.url);
+    // SEC-PAKKET-001: архів, завантажений у випуск вручну (власник так робить) — не відхиляється, а дає червоний прапорець.
+    const traceHand=await pakketVoorcontrole(tracePakket,{...traceBasis,
+      archiefControle:async()=>({ok:true,code:'OK',reden:'test',url:traceRef.url,handmatig:{uploader:'Tarasevych',auteur:'Tarasevych'}})});
+    const rvHand=traceHand.resultaat.controles.find((c)=>c.id==='risico');
+    check('SEC-PAKKET-001: met de hand geüpload GitHub-archief → ontwikkelarchief ok + rode vlag (geen weigering)',
+      niv(traceHand,'ontwikkelarchief')==='ok' && rvHand?.niveau==='waarschuwing' && !!rvHand.details?.[0]?.startsWith('[GitHub]') && rvHand.details[0].includes('Tarasevych'), JSON.stringify(rvHand));
+    check('SEC-PAKKET-001: door GitHub Actions geüpload → geen vlag', !traceGoed.resultaat.controles.some((c)=>c.id==='risico'));
     const traceKapot=await pakketVoorcontrole(tracePakket,{...traceBasis,
       archiefControle:async()=>({ok:false,code:'ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT',reden:'SHA ongelijk'})});
     check('TRACE-001: afwijkende GitHub SHA-256 → blokkerende fout',
@@ -88,11 +99,28 @@ export async function main(): Promise<number> {
     check('package-lock.json ontbreekt → bouwen-fout', niv(await pakketVoorcontrole(maak({ zonder: ['package-lock.json'] }), opties), 'bouwen') === 'fout');
     check('package.json zonder build-script → bouwen-fout', niv(await pakketVoorcontrole(maak({ extra: { 'package.json': '{"scripts":{}}' } }), opties), 'bouwen') === 'fout');
     check('dubbel migratienummer → fout', niv(await pakketVoorcontrole(maak({ extra: { 'migrations/0002_ander.sql': 'SELECT 1;' } }), opties), 'migraties') === 'fout');
-    const risico = await pakketVoorcontrole(maak({ extra: { 'migrations/0003_weg.sql': 'ALTER TABLE a DROP COLUMN b;\nTRUNCATE a;' } }), opties);
+    const risico = await pakketVoorcontrole(maak({ extra: { 'migrations/0003_weg.sql': 'ALTER TABLE a DROP COLUMN b;\nTRUNCATE a;' } }), { ...opties, proef: null });
+    // UITROL-001: een migratie die de proef niet zag, is met proef een fout (archief ≠ gecontroleerd) — dat is de binding.
+    check('nieuwe migratie buiten de proef → migratie-proef fout, pakket geblokkeerd', !(await pakketVoorcontrole(maak({ extra: { 'migrations/0003_weg.sql': 'SELECT 1;' } }), opties)).resultaat.ok);
     check('nieuwe migratie met DROP COLUMN/TRUNCATE → waarschuwing, maar niet geblokkeerd', risico.resultaat.ok && niv(risico, 'migraties') === 'waarschuwing' && risico.resultaat.controles.find((c) => c.id === 'migraties')!.details!.length >= 2);
     check('oude (al toegepaste) migratie met DROP wordt niet gemeld', niv(await pakketVoorcontrole(maak({ extra: { 'migrations/0001_basis.sql': 'DROP TABLE a;' } }), opties), 'migraties') === 'ok');
+    const hernoemdOk = await pakketVoorcontrole(
+      maak({ extra: { 'migrations/0093_zoek_index.sql': 'SELECT 1;', 'migrations/0094_zoek_rls.sql': 'SELECT 1;' } }),
+      { ...opties, toegepasteMigraties: new Set(['0001_basis', '0093_globaal_zoeken_laatste', '0093_zoek_index', '0094_zoekindex', '0094_zoek_rls']) },
+    );
+    check('historisch hernoemde oktober-migraties met aanwezige opvolger → migraties ok', hernoemdOk.resultaat.ok && niv(hernoemdOk, 'migraties') === 'ok' && !!hernoemdOk.resultaat.controles.find((c) => c.id === 'migraties')?.details?.includes('0093_globaal_zoeken_laatste → 0093_zoek_index'));
+    const ontbreektToegepast = await pakketVoorcontrole(maak({ zonder: ['migrations/0001_basis.sql'] }), opties);
+    check('echt ontbrekende al toegepaste migratie → blokkerende fout MIGRATIES_ONTBREKEN', !ontbreektToegepast.resultaat.ok && niv(ontbreektToegepast, 'migraties') === 'fout' && /MIGRATIES_ONTBREKEN/.test(ontbreektToegepast.resultaat.controles.find((c) => c.id === 'migraties')?.uk || ''));
     const geheim = await pakketVoorcontrole(maak({ extra: { 'src/x.ts': '// -----BEGIN PRIVATE' + ' KEY-----\nabc', '.env': 'A=1' } }), opties);
-    check('geheimen: privésleutel en .env → waarschuwing met alleen bestandsnamen, niet geblokkeerd', geheim.resultaat.ok && niv(geheim, 'geheimen') === 'waarschuwing' && !JSON.stringify(geheim.resultaat).includes('abc'));
+    // SEC-PAKKET-001 (16.11.2026, besluit eigenaar): een geheim BLOKKEERT nu de uitrol, met alleen bestandsnamen in de uitleg.
+    check('geheimen: privésleutel en .env → «fout», pakket geblokkeerd, alleen bestandsnamen (geen inhoud)', !geheim.resultaat.ok && niv(geheim, 'geheimen') === 'fout' && !JSON.stringify(geheim.resultaat).includes('abc') && /заблоковано/.test(geheim.resultaat.controles.find((c) => c.id === 'geheimen')!.uk));
+    const nieuweSoorten = await pakketVoorcontrole(maak({ extra: { 'src/telegram.ts': 'const t = "' + '123456789:AA' + 'Bb'.repeat(16) + 'c";', 'deploy/id_ed25519': 'x' } }), opties);
+    const nd = nieuweSoorten.resultaat.controles.find((c) => c.id === 'geheimen')!;
+    check('geheimen: ook nieuwe soorten blokkeren (Telegram-bottoken, SSH-sleutel zonder extensie)', nd.niveau === 'fout' && nd.details!.some((d) => /Telegram-bottoken/.test(d)) && nd.details!.some((d) => /id_ed25519: sleutelbestand/.test(d)), JSON.stringify(nd.details));
+    const lokaal = await pakketVoorcontrole(maak({ extra: { 'deploy/ci.sh': 'export DATABASE_URL=postgres://' + 'migratie:ci-wachtwoord-123@127.0.0.1:5432/x\nexport B=postgresql://u:' + 'langwachtwoord99@db.voorbeeld.test/x' } }), opties);
+    check('geheimen: wachtwoord voor een lokale/test-database blokkeert niet', niv(lokaal, 'geheimen') === 'ok', JSON.stringify(lokaal.resultaat.controles.find((c) => c.id === 'geheimen')));
+    const extern = await pakketVoorcontrole(maak({ extra: { 'server/db.ts': 'const u = "postgres://' + 'beheer:Zr8kLq2mWp4x@db.mijnbedrijf.nl:5432/prod";' } }), opties);
+    check('geheimen: wachtwoord voor een externe database blokkeert wel', niv(extern, 'geheimen') === 'fout');
     check('mislukte tests van de voorbereider → waarschuwing', niv(await pakketVoorcontrole(maak(), { ...opties, tests: { geslaagd: 10, mislukt: 2 } }), 'tests') === 'waarschuwing');
     // 29.10.2026: tests ook uit het pakket zelf (TESTRESULTATEN), zodat een upload via wizard/SSH niet altijd «geen testresultaten» geeft.
     const trOk = await pakketVoorcontrole(maak({ extra: { TESTRESULTATEN: '{"geslaagd":42,"mislukt":0,"samenvatting":"alles groen"}' } }), { ...opties, tests: null });
@@ -117,7 +145,23 @@ export async function main(): Promise<number> {
     // De geheimenscan blijft onverzwakt óók onder tests/ gelden: een echt PEM-blok daar waarschuwt nog steeds. (De eigen
     // testbestanden van de site knippen hun neppe sleutels daarom op in de BRON — zie bv. tests/eenheid/zoek-isolatie.)
     const pemInTests = await pakketVoorcontrole(maak({ extra: { 'tests/eenheid/fixture.ts': `const pem = \`-----BEGIN PRIVATE` + ` KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\n-----END PRIVATE` + ` KEY-----\`;` } }), opties);
-    check('een echt PEM-blok onder tests/ waarschuwt nog steeds (scan niet verzwakt)', niv(pemInTests, 'geheimen') === 'waarschuwing');
+    check('een echt PEM-blok onder tests/ blokkeert nog steeds (scan niet verzwakt)', niv(pemInTests, 'geheimen') === 'fout');
+    // SITE-001 P51: UITROL-BASIS wordt al in pakketVoorcontrole gecontroleerd (zodat een pakket met oudere basis vóór passkey wordt geweigerd).
+    const basisOk = await pakketVoorcontrole(
+      maak({ extra: { 'UITROL-BASIS': `versie=20261102-000000\ncommit=${'c'.repeat(40)}\n` } }),
+      { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
+    );
+    check('UITROL-BASIS gelijk aan actieveVersie en actieveCommit → basis ok', basisOk.resultaat.ok && niv(basisOk, 'basis') === 'ok');
+    const basisVerouderd = await pakketVoorcontrole(
+      maak({ extra: { 'UITROL-BASIS': `versie=20261101-120000\ncommit=${'c'.repeat(40)}\n` } }),
+      { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
+    );
+    check('UITROL-BASIS ouder dan actieveVersie → blokkerende fout BASIS_VEROUDERD vóór passkey', !basisVerouderd.resultaat.ok && niv(basisVerouderd, 'basis') === 'fout' && /BASIS_VEROUDERD/.test(basisVerouderd.resultaat.controles.find((c) => c.id === 'basis')?.uk || ''));
+    const basisCommitFout = await pakketVoorcontrole(
+      maak({ extra: { 'UITROL-BASIS': `versie=20261102-000000\ncommit=${'d'.repeat(40)}\n` } }),
+      { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
+    );
+    check('UITROL-BASIS met andere commit dan actieveCommit → blokkerende fout BASIS_COMMIT_VERSCHILT', !basisCommitFout.resultaat.ok && niv(basisCommitFout, 'basis') === 'fout' && /BASIS_COMMIT_VERSCHILT/.test(basisCommitFout.resultaat.controles.find((c) => c.id === 'basis')?.uk || ''));
     check('tijdelijke map is opgeruimd', !execFileSync('sh', ['-c', `ls -d ${tmpdir()}/uitrol-voorcontrole-* 2>/dev/null | wc -l`]).toString().trim().replace(/^0$/, '') );
   } finally { rmSync(basis, { recursive: true, force: true }); }
   return einde();

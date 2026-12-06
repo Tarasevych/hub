@@ -626,3 +626,22 @@ a.ag-methode:hover,a.ag-methode:focus-visible{border-color:var(--accent,#2563eb)
   .ag-diagnose-acties{width:100%}
   .ag-diagnose-acties .ag-knop{flex:1 1 auto;white-space:normal}
 }
+
+/* Cursor form helpers + nav hint */
+.ag-agent-nav-hint { margin: 8px 0 12px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ag-cursor-formulier { margin: 10px 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.ag-cursor-veld { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.ag-cursor-veld code { flex: 1; min-width: 180px; padding: 4px 6px; border-radius: 4px; background: color-mix(in srgb, var(--bg) 80%, transparent); font-size: 12.5px; }
+
+/* Анімований процес на кнопці */
+.ag-knop.is-bezig { position: relative; overflow: hidden; min-width: 140px; }
+.ag-voortgang { display: inline-flex; align-items: center; gap: 8px; width: 100%; justify-content: center; }
+.ag-voortgang-balk {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--accent), color-mix(in srgb, var(--accent) 40%, transparent), var(--accent));
+  animation: ag-flow 1.2s linear infinite;
+  mask: radial-gradient(circle, transparent 55%, black 56%);
+}
+.ag-voortgang-tekst { font-size: .82rem; font-weight: 600; }
+@keyframes ag-flow { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ag-voortgang-balk { animation: none; } }

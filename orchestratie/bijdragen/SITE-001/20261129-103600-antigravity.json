@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-103600-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T10:36:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено взаємодію з боксами на робочому столі та структуру опису випуску за дорученням власника поверх живої встановленої основи сервера 20261129-090802 @ 8821029d14f84dde4893db32ef50517b5968d323 (src/werkblad/canvas/kern.ts, src/werkblad/canvas/Canvas.tsx, src/werkblad/canvas/hooks.ts, src/werkblad/canvas/canvas.css, src/werkblad/WerkbladV3.tsx, .github/workflows/site-001-uitgave.yml, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts): 1) розділено роботу кутів і бокових сторін бокса — тягнення за кут (isHoekRand: ne, nw, se, sw) зменшує або збільшує бокс пропорційно разом із масштабуванням вмісту, а тягнення за бокові сторони вліво/вправо/вгору/вниз (e, w, n, s; data-wbc-greep-soort=\"zijde-vrij\") розширює або звужує виключно ширину чи висоту бокса; 2) натискання правою кнопкою миші на бокс (як у звичайному режимі, так і в режимі редагування) або довге натискання й утримання на сенсорі в режимі редагування відкриває контекстне меню управління боксом (.wbc-menu) із заголовком бокса, додатковими опціями самого бокса (extraActiesVoor: «Відкрити розділ», «Вигляд: список елементів / лише лічильники», «Показувати: усі нотатки / лише закріплені»), згортанням/приховуванням вмісту («Сховати вміст (згорнути)»), кроками зміни ширини й висоти (stapZijde), порядком шарів і прибиранням зі столу («Прибрати зі столу»); 3) опис випуску переформатовано так, щоб на початку була чітка графа «Що входить безпосередньо в цей випуск», а окремою графою зазначалися проміжні випуски від поточної встановленої на сервері основи (werkblad-canvas-kern 59/59, site-001-snelheid 51/51).",
+    "nl": "De interactie met blokken op het werkblad en de opbouw van de uitgavebeschrijving herwerkt op aanwijzing van de eigenaar boven op de live geinstalleerde serverbasis 20261129-090802 @ 8821029d14f84dde4893db32ef50517b5968d323 (src/werkblad/canvas/kern.ts, src/werkblad/canvas/Canvas.tsx, src/werkblad/canvas/hooks.ts, src/werkblad/canvas/canvas.css, src/werkblad/WerkbladV3.tsx, .github/workflows/site-001-uitgave.yml, tests/eenheid/werkblad-canvas-kern.test.ts, tests/eenheid/site-001-snelheid.test.ts): 1) de werking van hoeken en zijden van een blok gescheiden — trekken aan een hoek (isHoekRand: ne, nw, se, sw) verkleint of vergroot het blok proportioneel met meeschalende inhoud, terwijl trekken aan de zijden links/rechts/boven/onder (e, w, n, s; data-wbc-greep-soort=\"zijde-vrij\") uitsluitend de breedte of hoogte uitrekt of versmalt; 2) klikken met de rechtermuisknop op een blok (zowel buiten als binnen de bewerkmodus) of lang indrukken en vasthouden op het aanraakscherm in de bewerkmodus opent het beheermenu van het blok (.wbc-menu) met bloktitel, extra opties van het blok zelf (extraActiesVoor: «Onderdeel openen», «Weergave: lijst / alleen tellers», «Tonen: alle / alleen vastgezette»), inhoud verbergen/inklappen («Inhoud verbergen (inklappen)»), breedte-/hoogtestappen (stapZijde), laagvolgorde en van het werkblad halen («Van het werkblad halen»); 3) de uitgavebeschrijving toont voortaan vooraan een duidelijke sectie «Wat rechtstreeks in deze uitgave is opgenomen» en vermeldt tussentijdse uitgaven vanaf de geinstalleerde serverbasis in een aparte sectie (werkblad-canvas-kern 59/59, site-001-snelheid 51/51)."
+  },
+  "waarom": {
+    "uk": "Раніше будь-яка ручка бокса (і кути, і бокові сторони) змінювала розмір пропорційно, тому не можна було просто розтягнути або звузити сам бік бокса вліво/вправо чи вгору/вниз; правий клік миші поза режимом редагування не відкривав меню управління боксом і додаткових опцій бокса; а в описі випуску всі попередні оновлення подавалися суцільним списком, ніби вони зроблені щойно.",
+    "nl": "Voorheen schaalde elke greep van een blok (zowel hoeken als zijden) proportioneel, waardoor het niet mogelijk was een blok alleen in de breedte of hoogte uit te rekken of te versmallen; rechtermuisklik buiten de bewerkmodus opende het blokmenu met extra blokopties niet; en in de uitgavebeschrijving werden alle eerdere updates opgesomd alsof ze zojuist waren gemaakt."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "8821029d14f84dde4893db32ef50517b5968d323",
+    "5f7db3b44e76cac965eb11e6a9d88c41ed161e23",
+    "59fbfbccecd4a9394e78cc80a72a630fe3be5a16",
+    "3fa7642b5df46fa230b62467c4654cf5262dc682",
+    "106959a531c15c73d1b65db289e7c21bdc7a4221"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

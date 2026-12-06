@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-085500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T08:55:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon High",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено спливні сповіщення (зокрема про взаємодію з листами) на компактну однорядкову капсулу за аналогією з капсулою завантаження сторінки поверх живої встановленої основи сервера 20261129-084418 @ d3a737b8cc0edc8a41dd5344453be71c91e3bce8 (src/CanoniekMeldingencentrum.tsx, src/canoniek-meldingencentrum.css, src/meldingen/aftelling.ts, tests/eenheid/meldingen-ux-001-20261115.test.ts, tests/eenheid/meldingen-integ-20261103.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p36-toast-kapsel-voor.webp, docs/site-001/schermafdrukken/p36-toast-kapsel-na.webp): 1) у згорнутому стані спливне сповіщення оформлено охайною капсулкою в один рядок (border-radius: 999px, min-height: 36px, data-kapsel-vorm=\"een-regel\", grid-template-columns: 24px minmax(0,1fr) repeat(2,auto)) з круглою піктограмою служби/стану 24×24 px, однорядковим заголовком з ellipsis, однією кнопкою взаємодії (наприклад «Скасувати» у вигляді піктограми Undo2 data-qa-id=\"toast-actie-icoon\") та кнопкою розгортання (ChevronDown data-qa-id=\"toast-uitklap-knop\"); 2) деталі сповіщення розгортаються як при натисканні на кнопку розгортання, так і при натисканні на саму капсулу сповіщення; 3) при розгортанні сповіщення автоматичний відлік таймера та смужка прогресу призупиняються (pauzeer(\"uitgeklapt\", true) у toggleExpanded), і розгорнуте сповіщення залишається відкритим, доки користувач не змахне (свайпне) його вбік, прибравши з екрана (сторож site-001-snelheid 48/48).",
+    "nl": "Pop-upmeldingen (waaronder die voor e-mailinteracties) herontworpen tot een compacte enkelregelige capsule naar analogie van de laadcapsule van de pagina boven op de live geinstalleerde serverbasis 20261129-084418 @ d3a737b8cc0edc8a41dd5344453be71c91e3bce8 (src/CanoniekMeldingencentrum.tsx, src/canoniek-meldingencentrum.css, src/meldingen/aftelling.ts, tests/eenheid/meldingen-ux-001-20261115.test.ts, tests/eenheid/meldingen-integ-20261103.test.ts, tests/eenheid/site-001-snelheid.test.ts, docs/site-001/schermafdrukken/p36-toast-kapsel-voor.webp, docs/site-001/schermafdrukken/p36-toast-kapsel-na.webp): 1) in ingeklapte staat is de pop-upmelding vormgegeven als een strakke capsule op een enkele regel (border-radius: 999px, min-height: 36px, data-kapsel-vorm=\"een-regel\", grid-template-columns: 24px minmax(0,1fr) repeat(2,auto)) met een rond pictogram van 24x24 px, een enkelregelige titel met ellipsis, een enkele interactieknop (zoals «Ongedaan maken» als pictogram Undo2 data-qa-id=\"toast-actie-icoon\") en een uitklapknop (ChevronDown data-qa-id=\"toast-uitklap-knop\"); 2) de details klappen uit zowel bij klikken op de uitklapknop als bij klikken op de capsule zelf; 3) bij uitklappen worden de automatische aftelling en de voortgangsbalk gepauzeerd (pauzeer(\"uitgeklapt\", true) in toggleExpanded), zodat de melding zichtbaar blijft totdat de gebruiker haar met een veegbeweging verbergt (bewaker site-001-snelheid 48/48)."
+  },
+  "waarom": {
+    "uk": "Спливні сповіщення мали вигляд великих прямокутних боксів із квадратною плиткою 44×44 px, підписом розділу, багаторядковим текстом, нижнім рядом текстових кнопок та трьома кнопками справа, замість того щоб бути охайною компактною однорядковою капсулкою з піктограмою дії (наприклад «Скасувати») та кнопкою розгортання за аналогією з капсулою завантаження сторінки; крім того, натискання на саме сповіщення не розгортало його, а при розгортанні таймер не призупинявся до свайпу.",
+    "nl": "Pop-upmeldingen verschenen als grote rechthoekige blokken met een vierkante tegel van 44x44 px, sectiebijschrift, meerregelige tekst, een onderste rij tekstknoppen en drie knoppen rechts, in plaats van een compacte enkelregelige capsule met een actiepictogram (zoals «Ongedaan maken») en een uitklapknop naar analogie van de laadcapsule; bovendien klapte een klik op de melding zelf haar niet uit en pauzeerde het uitklappen de aftelklok niet tot een veegbeweging."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "d3a737b8cc0edc8a41dd5344453be71c91e3bce8",
+    "a9d85a65a0f7b88ea371451c9984785b98847863"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

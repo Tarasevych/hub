@@ -73,6 +73,15 @@ export function vlagFout(v: Partial<Vlag>): string | null {
   return null;
 }
 
+export const OPRUIMEN_NA_DAGEN = 30;
+export const OPRUIMEN_NA_MS = OPRUIMEN_NA_DAGEN * 24 * 3600_000;
+/** Архівний прапорець, який перебуває в архіві понад 30 днів і готовий до переведення у постійний стан коду (VLAG_OPRUIMEN). */
+export function moetVlagOpruimen(v: { gearchiveerd?: boolean; gearchiveerd_op?: string | null }, nu = Date.now()): boolean {
+  if (!v.gearchiveerd || !v.gearchiveerd_op) return false;
+  const ts = Date.parse(v.gearchiveerd_op);
+  return Number.isFinite(ts) && nu - ts >= OPRUIMEN_NA_MS;
+}
+
 /**
  * Uitleg in gewone woorden per bekende schakelaar (20261028, vraag van Pavlo: «що і для чого незрозуміло»).
  * [wat het doet, wanneer aanzetten, wat er gebeurt] — Oekraïens en Nederlands apart, zonder vreemde woorden.
@@ -86,11 +95,116 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу тільки для себе. Потім можна відкрити для вибраних людей, частини користувачів або всіх.', 'Zet eerst alleen voor uzelf aan. Daarna eventueel voor gekozen mensen, een deel van de gebruikers of iedereen.'],
     gevolg: ['Вимкнення негайно повертає попереднє оформлення без втрати налаштувань. Перемикач не змінює прав доступу й способів входу.', 'Uitschakelen brengt de vorige vorm onmiddellijk terug zonder instellingen te verliezen. De schakelaar verandert geen rechten of aanmeldmethoden.'],
   },
+  'identiteit-account-maquette': {
+    naam: ['Вигляд «Макет» у «Керуванні обліковим записом»', 'Weergave «Ontwerp» in «Accountbeheer»'],
+    wat: ['Дизайн власника як типовий вигляд сторінки облікового запису: герой, картки чотирьох груп, якірне меню з будь-якого краю, швидкий пошук Ctrl+K. Справжні дії й права ті самі; у вигляді лишається вибір «Студія» або класичний.', 'Het ontwerp van de eigenaar als standaardweergave van de accountpagina: hero, kaarten in vier groepen, een ankermenu aan elke rand, snel zoeken met Ctrl+K. Echte handelingen en rechten blijven gelijk; de keuze «Studio» of klassiek blijft.'],
+    wanneer: ['Потребує ввімкненого прапорця «Нове оформлення». Спершу тільки для себе, потім для частини людей або всіх. Надалі цей вигляд планується як тема сайту.', 'Vereist de vlag «Nieuwe vorm». Eerst alleen voor uzelf, daarna voor een deel of iedereen. Later is deze weergave bedoeld als thema van de site.'],
+    gevolg: ['Вимкнення прибирає вигляд «Макет» з вибору; хто його обрав, бачить «Студію». Налаштування й дані не змінюються.', 'Uitschakelen haalt «Ontwerp» uit de keuze; wie het koos, ziet de Studio. Instellingen en gegevens veranderen niet.'],
+  },
+  'apparaat-bevestiging-v1': {
+    naam: ['Підтвердження з іншого пристрою', 'Bevestigen vanaf een ander apparaat'],
+    wat: ['У вікні «Підтвердіть доступ» з’являються вкладки «Інший пристрій» і «У Telegram». На іншому увійденому пристрої вискакує вікно «Це ви?» з тими самими трьома символами; на запитувачі один виділено. Одна спроба, відлік, «Це не я» завжди перемагає. Налаштування — у «Способах входу» й в адмініструванні → «Єдиний вхід».', 'In het venster «Toegang bevestigen» komen de tabbladen «Ander apparaat» en «In Telegram». Op een ander aangemeld apparaat verschijnt «Bent u het?» met dezelfde drie symbolen; op het vragende apparaat is er één uitgelicht. Eén poging, aftelling, «Dit ben ik niet» wint altijd. Instellingen bij «Aanmeldmethoden» en in beheer → «Eenmalige aanmelding».'],
+    wanneer: ['Типово увімкнено: не потребує ключа бота чи зовнішніх служб. Вимкніть, якщо хочете, щоб підтвердження відбувалося лише ключем доступу чи кодом на самому пристрої.', 'Standaard aan: geen botsleutel of externe dienst nodig. Zet uit als bevestigen alleen met toegangssleutel of code op het apparaat zelf mag.'],
+    gevolg: ['Вимкнення одразу ховає вкладки й зупиняє швидкий потік; відкриті запити згасають самі. Налаштування й лічильники зберігаються. Інші способи підтвердження не змінюються.', 'Uitschakelen verbergt meteen de tabbladen en stopt de snelle stroom; open verzoeken verlopen vanzelf. Instellingen en tellers blijven bewaard. Andere bevestigingsmanieren veranderen niet.'],
+  },
+  'mobiel-breedte-veilig-v1': {
+    naam: ['Безпечна вузька верстка на телефоні', 'Veilige smalle opmaak op de telefoon'],
+    wat: ['На вузькому екрані (до 700 пікселів) сайт більше не застосовує важке загальне правило ширини, через яке сторінка «Конектори» займала гігабайти пам’яті й зависала. Замість нього вузьке правило лише для верхніх блоків сторінки, коду, рисунків і груп полів; таблиці, зображення, кнопки й поля мають свої правила, як і раніше. Також ощадливіше стеження за нижніми смугами й за розділом у полі зору: адреса (наприклад #connectors) лишається тією, яку ви відкрили.', 'Op een smal scherm (tot 700 pixels) past de site de zware algemene breedteregel niet meer toe, waardoor de pagina «Connectoren» gigabytes geheugen at en vastliep. In de plaats komt een smalle regel alleen voor de bovenste blokken van de pagina, code, figuren en veldgroepen; tabellen, afbeeldingen, knoppen en velden houden hun eigen regels. Ook zuiniger volgen van de onderbalken en van de sectie in beeld: het adres (bijvoorbeeld #connectors) blijft wat u opende.'],
+    wanneer: ['Спершу тільки для себе: увімкніть, відкрийте сайт на телефоні й перевірте сторінки за списком з інструкції. Потім — для всіх.', 'Eerst alleen voor uzelf: zet aan, open de site op de telefoon en controleer de pagina’s volgens de lijst uit de instructie. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення після перезавантаження сторінки повертає попередню верстку без змін. Дані, права й налаштування не змінюються.', 'Uitschakelen brengt na het herladen van de pagina de vorige opmaak ongewijzigd terug. Gegevens, rechten en instellingen veranderen niet.'],
+  },
+  // POSTA-LEZER (21.11.2026, migratie 0307): drie vlaggen, alle standaard UIT.
+  'lezer-fout-blijft-open-v1': {
+    naam: ['Лист, що не відкрився, лишає вікно відкритим', 'Leesvenster blijft open bij een laadfout'],
+    wat: ['Якщо лист не завантажився, вікно читання більше не зникає саме. У ньому видно причину (наприклад, Google відповідав надто довго або не дав доступу) і кнопку «Спробувати ще раз». Сервер повідомляє зрозумілу причину замість загальної помилки.', 'Kan een bericht niet geladen worden, dan verdwijnt het leesvenster niet meer vanzelf. Het toont de reden (bijvoorbeeld: Google antwoordde te traag of gaf geen toegang) en de knop «Opnieuw proberen». De server meldt een duidelijke reden in plaats van een algemene fout.'],
+    wanneer: ['Спершу тільки для себе: увімкніть, відкрийте кілька листів і перевірте за списком з інструкції. Потім — для всіх.', 'Eerst alleen voor uzelf: zet aan, open een paar berichten en controleer met de lijst uit de instructie. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення після перезавантаження сторінки повертає попередню поведінку: вікно закривається й угорі видно коротку примітку. Дані не змінюються.', 'Uitschakelen brengt na het herladen het vorige gedrag terug: het venster sluit en bovenaan staat een korte melding. Gegevens veranderen niet.'],
+  },
+  'mail-tekst-utf8-terugval-v1': {
+    naam: ['Правильні літери в листах із хибним кодуванням', 'Juiste letters in berichten met een verkeerde tekenset'],
+    wat: ['Деякі відправники пишуть лист у UTF-8, але позначають його як західноєвропейське кодування. Тоді замість «möchten» видно «mÃ¶chten». З прапорцем сервер розпізнає такий лист і показує правильні літери. Звичайні листи не змінюються.', 'Sommige afzenders schrijven in UTF-8 maar melden een West-Europese tekenset. Dan staat er «mÃ¶chten» in plaats van «möchten». Met de vlag herkent de server zo’n bericht en toont de juiste letters. Gewone berichten veranderen niet.'],
+    wanneer: ['Цей прапорець діє для всього сервера одразу (не для окремої людини): увімкніть його загалом. Сервер перевіряє стан раз на хвилину. Уже збережені в оглядачі листи можуть лишитися старими, доки їх не завантажено знову.', 'Deze vlag geldt voor de hele server tegelijk (niet per persoon): zet hem algemeen aan. De server kijkt elke minuut. Berichten die al in de browser bewaard zijn, kunnen oud blijven tot ze opnieuw geladen worden.'],
+    gevolg: ['Вимкнення протягом хвилини повертає попереднє читання листів. Дані не змінюються.', 'Uitschakelen brengt binnen een minuut het vorige lezen van berichten terug. Gegevens veranderen niet.'],
+  },
+  'maquette-zwevend-rail-verbergen-v1': {
+    naam: ['«Макет»: смуга розділів не закриває «вікно у вікні»', '«Макет»: ankerrail bedekt het zwevende venster niet'],
+    wat: ['В оформленні «Макет» праворуч є смуга «На цій сторінці». Коли лист відкрито зменшеним вікном поверх пошти, ця смуга лежала над кнопками вікна. З прапорцем смуга в цьому режимі ховається.', 'In de vormgeving «Макет» staat rechts de rail «Op deze pagina». Bij een verkleind venster boven de post lag die rail over de knoppen van het venster. Met de vlag verdwijnt de rail in die stand.'],
+    wanneer: ['Спершу тільки для себе: увімкніть, оберіть «Макет», відкрийте лист зменшеним вікном і перевірте кнопки. Потім — для всіх.', 'Eerst alleen voor uzelf: zet aan, kies «Макет», open een bericht in een verkleind venster en controleer de knoppen. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення після перезавантаження сторінки повертає смугу в усіх режимах. Дані не змінюються.', 'Uitschakelen brengt na het herladen de rail in alle standen terug. Gegevens veranderen niet.'],
+  },
+  'posta-vensters-herstel-v1': {
+    naam: ['Перегляд вкладень і вікно листа без накладок', 'Bijlageviewer en leesvenster zonder overlappingen'],
+    wat: ['Перегляд вкладення на телефоні займає весь екран, і кнопку «Закрити» завжди видно. Назва вкладення більше не скорочується до однієї літери. Текстовий файл показується на всю висоту. Кнопка «Назад» спершу закриває лише перегляд, а лист лишається відкритим. Після закриття курсор повертається до картки вкладення. Архів чи невідомий файл більше не позначається хибно як «JWK». У зменшеному вікні листа смуга «Оригінал / Переклад / Порівняти» стоїть окремим рядком і не закриває кнопок.', 'De bijlageviewer vult op de telefoon het hele scherm en «Sluiten» blijft zichtbaar. De naam van de bijlage krimpt niet meer tot één letter. Een tekstbestand krijgt de volle hoogte. «Terug» sluit eerst alleen de viewer; het bericht blijft open. Na het sluiten keert de focus terug naar de kaart van de bijlage. Een archief of onbekend bestand heet niet meer ten onrechte «JWK». In het verkleinde leesvenster staat de strook «Origineel / Vertaling / Vergelijken» op een eigen regel en bedekt geen knoppen.'],
+    wanneer: ['Спершу тільки для себе: увімкніть, відкрийте лист із кількома вкладеннями на телефоні й на комп’ютері, натисніть «Назад» і перевірте кнопки. Потім — для всіх.', 'Eerst alleen voor uzelf: zet aan, open een bericht met meerdere bijlagen op de telefoon en de computer, druk op «Terug» en controleer de knoppen. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення після перезавантаження сторінки повертає попередній вигляд і поведінку. Дані не змінюються.', 'Uitschakelen brengt na het herladen het vorige uiterlijk en gedrag terug. Gegevens veranderen niet.'],
+  },
+  'bijlage-weergave-gedeeld-v1': {
+    naam: ['Новий спільний перегляд вкладень (етап 1)', 'Nieuwe gedeelde bijlageviewer (fase 1)'],
+    wat: ['Вкладення відкривається в новій рамці: зверху видно, що це за файл, його розмір і місце серед вкладень листа; одна кольорова позначка довіри каже, чи справжній тип збігається з назвою і чи немає макросів або прихованих дій; одна головна кнопка під тип файлу, решта — під «⋯»; технічні дані — під «Подробиці»; унизу стрічка всіх вкладень листа. Якщо файл не завантажився, вікно не зникає, а пояснює причину й пропонує «Спробувати ще раз». «Назад» закриває лише перегляд.', 'Een bijlage opent in een nieuwe omlijsting: bovenaan staat wat het bestand is, de grootte en de plaats tussen de bijlagen; één gekleurd vertrouwenslabel zegt of de echte soort bij de naam past en of er geen macro’s of verborgen acties zijn; één hoofdknop per soort, de rest onder «⋯»; technische gegevens onder «Подробиці»; onderaan een strook met alle bijlagen. Laadt het bestand niet, dan blijft het venster open met de reden en «Opnieuw proberen». «Terug» sluit alleen de viewer.'],
+    wanneer: ['Спершу тільки для себе: увімкніть, відкрийте лист із кількома вкладеннями (рахунок, фото, архів) на комп’ютері й телефоні, перевірте позначку довіри, кнопки, стрічку й «Назад». Потім — для всіх. Концепція: docs/concept/bijlage-weergave/CONCEPT.md.', 'Eerst alleen voor uzelf: zet aan, open een bericht met meerdere bijlagen (rekening, foto, archief) op de computer en de telefoon, controleer het label, de knoppen, de strook en «Terug». Daarna voor iedereen. Concept: docs/concept/bijlage-weergave/CONCEPT.md.'],
+    gevolg: ['Вимкнення після перезавантаження сторінки повертає попередній перегляд. Дані й файли не змінюються.', 'Uitschakelen brengt na het herladen de vorige viewer terug. Gegevens en bestanden veranderen niet.'],
+  },
+  'telegram-aanmelden-v1': {
+    naam: ['Вхід і підтвердження через Telegram', 'Aanmelden en bevestigen via Telegram'],
+    wat: ['Офіційна кнопка Telegram на сторінці входу, прив’язка Telegram з обов’язковим власним номером телефону, підтвердження дій у боті @MijnRuimte_Bot, гарні картки сповіщень, таблиця «що чим підтверджувати», таємний код і чесна служба стану. В адмінці з’являється розділ «Способи входу» → Telegram.', 'Officiële Telegram-knop op het aanmeldscherm, Telegram koppelen met verplicht eigen telefoonnummer, handelingen bevestigen in de bot @MijnRuimte_Bot, mooie meldingskaarten, een tabel «wat waarmee bevestigen», een geheime code en een eerlijke statusdienst. In het beheer verschijnt «Aanmeldmethoden» → Telegram.'],
+    wanneer: ['Спершу тільки для себе: у адмінці введіть ключ бота й натисніть «Налаштувати бота», прив’яжіть свій Telegram і перевірте. Потім — для частини людей або всіх.', 'Eerst alleen voor uzelf: voer in het beheer de botsleutel in en kies «Bot instellen», koppel uw eigen Telegram en test. Daarna voor een deel van de mensen of iedereen.'],
+    gevolg: ['Вимкнення одразу ховає кнопку Telegram і зупиняє бота; прив’язки, коди й налаштування зберігаються до наступного вмикання. Інші способи входу не змінюються.', 'Uitschakelen verbergt de Telegram-knop meteen en zet de bot stil; koppelingen, codes en instellingen blijven bewaard tot de volgende inschakeling. Andere aanmeldmethoden veranderen niet.'],
+  },
+  'telegram-v2': {
+    naam: ['Захищене вікно входу й підтвердження Telegram', 'Beveiligd Telegram-venster voor aanmelden en bevestigen'],
+    wat: ['Показує однакові контрольні піктограми на сайті та у захищеному вікні Telegram, приймає таємний код лише у вікні поза перепискою бота й зберігає історію світлин профілю для перевірки безпеки.', 'Toont dezelfde controlepictogrammen op de site en in het beveiligde Telegram-venster, vraagt de geheime code uitsluitend in het venster buiten het gesprek en bewaart de geschiedenis van profielfoto’s voor veiligheidscontrole.'],
+    wanneer: ['Увімкніть після налаштування ключа бота та таємного ключа приймача подій, щоб посилити захист входу й підтвердження чутливих дій.', 'Zet aan nadat de botsleutel en het ontvangstgeheim zijn ingesteld om aanmelden en het bevestigen van gevoelige handelingen sterker te beveiligen.'],
+    gevolg: ['Вимкнення повертає класичне підтвердження кнопкою в боті без втрати прив’язок, кодів чи збереженої історії світлин.', 'Uitschakelen brengt het klassieke bevestigen met een knop in de bot terug zonder koppelingen, codes of fotogeschiedenis te verliezen.'],
+  },
+  'telegram-aanmeld-maket-v1': {
+    naam: ['Наочний вигляд вікна входу через Telegram', 'Visuele weergave van het Telegram-aanmeldvenster'],
+    wat: ['Додає у відкриту панель входу через Telegram живу шкалу залишку часу, наочні кроки перевірки, зразок очікуваного повідомлення від бота з попередженням про підозрілий запит і перемикач між компактним та студійним поданням.', 'Voegt aan het geopende Telegram-aanmeldvenster een tijdsbalk, duidelijke stappen, een voorbeeld van het verwachte botbericht met waarschuwing bij een verdacht verzoek en een keuze tussen compact en uitgebreid uiterlijk toe.'],
+    wanneer: ['Увімкніть спершу для себе, перевірте компактний і студійний режими на телефоні та комп’ютері, а потім відкрийте для всіх.', 'Zet eerst voor uzelf aan, controleer de compacte en uitgebreide stand op telefoon en computer, en open daarna voor iedereen.'],
+    gevolg: ['Вимкнення залишає компактний вигляд вікна входу без зміни протоколу перевірки чи збережених прив’язок.', 'Uitschakelen houdt het compacte aanmeldvenster aan zonder het controleprotocol of bestaande koppelingen te wijzigen.'],
+  },
+  // IDENTITEIT-015 (aanmelden): чотири окремі шляхи без Google; міграція 0275 ставить кожен на «Тільки я» (лише власник сайту).
+  'aanmelden-passkey': {
+    naam: ['! Вхід лише ключем доступу (без Google)', '! Aanmelden met alleen een toegangssleutel (zonder Google)'],
+    wat: ['На сторінці входу з’являється «Увійти ключем доступу»: браузер пропонує збережений ключ (відбиток, обличчя, PIN або телефон), і сайт відкриває той самий сеанс, що й після Google. Ключ із перевіркою користувача — одразу два чинники.', 'Op de aanmeldpagina verschijnt «Aanmelden met toegangssleutel»: de browser biedt een bewaarde sleutel aan (vingerafdruk, gezicht, pincode of telefoon) en de site opent dezelfde sessie als na Google. Een sleutel met gebruikerscontrole telt meteen als twee factoren.'],
+    wanneer: ['Спершу тільки для себе: додайте ключ доступу в «Безпеці», вийдіть і увійдіть ним. Ризик: хто має розблокований пристрій із вашим ключем, той увійде без Google — тож давайте іншим лише тоді, коли вони розуміють це.', 'Eerst alleen voor uzelf: voeg een sleutel toe bij «Beveiliging», meld af en meld aan met de sleutel. Risico: wie uw ontgrendelde apparaat met de sleutel heeft, meldt aan zonder Google — geef het anderen pas als ze dat begrijpen.'],
+    gevolg: ['Вимкнення одразу прибирає кнопку і відмовляє новим входам ключем; відкриті сеанси й самі ключі лишаються. Підтвердження дій ключем працює як раніше.', 'Uitschakelen haalt de knop meteen weg en weigert nieuwe aanmeldingen met een sleutel; open sessies en de sleutels zelf blijven. Handelingen bevestigen met een sleutel werkt zoals voorheen.'],
+  },
+  'aanmelden-wachtwoord': {
+    naam: ['! Вхід паролем', '! Aanmelden met wachtwoord'],
+    wat: ['На сторінці входу з’являється форма «Увійти паролем»: адреса, пароль і (якщо налаштовано) код із застосунку або код відновлення — одним запитом. Після кількох помилок спроби тимчасово блокуються.', 'Op de aanmeldpagina verschijnt het formulier «Aanmelden met wachtwoord»: adres, wachtwoord en (als ingesteld) app-code of herstelcode in één verzoek. Na enkele fouten worden pogingen tijdelijk geblokkeerd.'],
+    wanneer: ['Коли комусь потрібен вхід без Google. Ризик: пароль можна вгадати або викрасти — радьте додати код із застосунку.', 'Wanneer iemand zonder Google moet kunnen aanmelden. Risico: een wachtwoord kan geraden of gestolen worden — raad een app-code aan.'],
+    gevolg: ['Вимкнення прибирає форму й відмовляє новим входам паролем; паролі не видаляються. Захист від блокування тоді не рахує пароль як спосіб входу.', 'Uitschakelen haalt het formulier weg en weigert nieuwe wachtwoord-aanmeldingen; wachtwoorden blijven bewaard. De bescherming tegen buitensluiten telt het wachtwoord dan niet als aanmeldweg.'],
+  },
+  'aanmelden-extern': {
+    naam: ['! Вхід через Microsoft, Discord або Apple', '! Aanmelden met Microsoft, Discord of Apple'],
+    wat: ['Людина, яка прив’язала свій Microsoft, Discord чи Apple у «Способах входу», може ним і входити. Кнопка з’являється лише для провайдера, у якого є ключі власника й пройдена самоперевірка.', 'Wie zijn Microsoft, Discord of Apple koppelde bij «Aanmeldmethoden», kan er ook mee aanmelden. De knop verschijnt alleen voor een aanbieder met sleutels van de eigenaar en een geslaagde zelftest.'],
+    wanneer: ['Після того, як ключі AANMELD_* введено й самоперевірку пройдено. Ризик: доступ до облікового запису залежить і від безпеки чужого облікового запису.', 'Nadat de AANMELD_*-sleutels zijn ingevoerd en de zelftest geslaagd is. Risico: de toegang hangt dan ook af van de beveiliging van dat andere account.'],
+    gevolg: ['Вимкнення прибирає кнопки й відмовляє новим входам; прив’язки лишаються.', 'Uitschakelen haalt de knoppen weg en weigert nieuwe aanmeldingen; koppelingen blijven.'],
+  },
+  // IDENTITEIT-015 (sleutels-gasten): міграція 0274 ставить «Тільки я» — коди доступу видає лише власник сайту, як і раніше.
+  'gastcodes-iedereen': {
+    naam: ['! Коди доступу для гостей — і для інших облікових записів', '! Gastcodes — ook voor andere accounts'],
+    wat: ['Схвалені облікові записи, яким увімкнено прапорець, бачать у «Безпеці» блок «Коди доступу для інших» і можуть видати гостю код на перегляд СВОЇХ даних (ім’я й фото, пристрої, журнал агентів). Гість ніколи не бачить даних інших людей чи сайту; кожне використання видно власникові коду, кожен код можна відкликати.', 'Goedgekeurde accounts met deze vlag zien bij «Beveiliging» het blok «Toegangscodes voor anderen» en kunnen een gast een code geven om hun EIGEN gegevens te bekijken (naam en foto, apparaten, journaal van agents). Een gast ziet nooit gegevens van anderen of van de site; elk gebruik is zichtbaar voor de eigenaar van de code en elke code is in te trekken.'],
+    wanneer: ['Коли людям потрібно показати комусь свої пристрої чи журнал без входу в обліковий запис. Ризик: код відкриває перегляд без входу будь-кому, хто його знає, — давайте лише тим, хто це розуміє.', 'Wanneer mensen iemand hun apparaten of journaal moeten tonen zonder aanmelding. Risico: de code opent het bekijken zonder aanmelding voor iedereen die hem kent — geef het alleen wie dat begrijpt.'],
+    gevolg: ['Вимкнення одразу ховає блок у тих, кому його вимкнено; їхні коди перестають відкривати дані, а гостьові сеанси — показувати будь-що. Самі коди й журнал зберігаються; ваші коди власника сайту діють як раніше.', 'Uitschakelen verbergt het blok meteen voor wie het niet meer heeft; hun codes openen geen gegevens meer en gastsessies tonen niets meer. De codes en het journaal blijven bewaard; uw eigen codes als site-eigenaar werken zoals voorheen.'],
+  },
+  'aanmelden-sms': {
+    naam: ['Підтвердження номера кодом із SMS', 'Telefoonnummer bevestigen met sms-code'],
+    wat: ['У «Способах входу» людина вводить номер і отримує код у SMS; після правильного коду номер стає «Підтверджено». Входу за номером немає.', 'Bij «Aanmeldmethoden» voert iemand een nummer in en krijgt een sms-code; na de juiste code staat het nummer op «Bevestigd». Aanmelden met het nummer kan niet.'],
+    wanneer: ['Коли в «Сховищі секретів» є ключ SMS_AANBIEDER (Twilio). Кожне SMS коштує грошей власнику — ліміт 5 на годину на людину.', 'Als de geheimenkluis de sleutel SMS_AANBIEDER (Twilio) bevat. Elke sms kost de eigenaar geld — limiet 5 per uur per persoon.'],
+    gevolg: ['Вимкнення приховує надсилання коду; підтверджені номери лишаються.', 'Uitschakelen verbergt het versturen van codes; bevestigde nummers blijven.'],
+  },
   'aanmeldmethoden-vnext': {
     naam: ['Нові «Способи входу» (UI-015)', 'Nieuwe aanmeldmethoden (UI-015)'],
     wat: ['Сучасна сторінка способів входу: банер, зрозумілі картки методів з однією дією, деталі в бокових панелях. Усі чинні механізми (Google, passkeys, TOTP, коди відновлення, шифрування, коди доступу, step-up) — ті самі, лише в новому поданні; плюс чесний каталог майбутніх провайдерів.', 'Moderne aanmeldmethoden-pagina: hero, duidelijke methodekaarten met één hoofdactie, details in zijpanelen. Alle bestaande mechanismen (Google, passkeys, TOTP, herstelcodes, versleuteling, toegangscodes, step-up) blijven dezelfde; plus een eerlijke catalogus van toekomstige aanbieders.'],
     wanneer: ['Вмикайте, щоб отримати нове подання; стара форма завжди доступна вимкненням прапорця.', 'Zet aan voor de nieuwe weergave; het oude formulier blijft via de vlag altijd beschikbaar.'],
     gevolg: ['Вимкнено — стара сторінка без змін. «Безпека» і «Відновлення» в обох станах лишаються на чинній формі.', 'Uit = de huidige pagina, ongewijzigd. «Beveiliging» en «Herstel» blijven in beide standen op het bestaande formulier.'],
+  },
+  'aanmeldmethoden-kaart-v2': {
+    naam: ['Картковий режим розділу «Способи входу»', 'Kaartweergave van «Aanmeldmethoden»'],
+    wat: ['Додає перемикач карткового подання способів входу поруч із поточним оглядом: згортані групи з лічильниками, компактні плитки постачальників, двомовний пошук і бічну панель подробиць.', 'Voegt naast het huidige overzicht een kaartweergave van aanmeldmethoden toe: inklapbare groepen met tellers, aanbiedertegels, tweetalig zoeken en een zijpaneel met gegevens.'],
+    wanneer: ['Увімкніть спершу лише для себе, перевірте перемикання між оглядом та картковою сіткою, а далі відкрийте для всіх.', 'Zet eerst alleen voor uzelf aan, controleer het wisselen tussen overzicht en kaartweergave, en zet daarna voor iedereen aan.'],
+    gevolg: ['Типовим залишається поточний огляд; вимкнення прибирає картковий перемикач без зміни жодного налаштованого способу входу.', 'Het huidige overzicht blijft standaard; uitschakelen verbergt de kaartkeuze zonder ingestelde aanmeldmethoden te veranderen.'],
   },
   'afstemming-vnext': {
     naam: ['Нова «Звірка» (UI-014, Afstemming vNext)', 'Nieuwe afstemming (UI-014, Afstemming vNext)'],
@@ -110,6 +224,60 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу лише для себе. Фото з «Хмарного сховища» з’являться без копіювання.', 'Zet eerst alleen voor uzelf aan. Foto’s uit «Cloudopslag» verschijnen zonder kopie.'],
     gevolg: ['Нічого не видаляється із зовнішніх сервісів. Вимкнено — розділу немає, імпортовані фото лишаються на сервері.', 'Er wordt niets uit externe diensten verwijderd. Uit = geen onderdeel, geïmporteerde foto’s blijven op de server.'],
   },
+  'cloud-m4-koppelingen-v1': {
+    naam: ['Підключення зовнішніх хмарних сховищ за OAuth', 'Koppeling van externe cloudopslag via OAuth'],
+    wat: ['Дозволяє підключати зовнішні хмарні сховища до власного або технічного простору через захищений контур OAuth без розкриття ключів.', 'Maakt het mogelijk externe cloudopslag per eigen of technische ruimte via een beveiligde OAuth-stroom te koppelen zonder sleutels bloot te geven.'],
+    wanneer: ['Увімкніть спершу лише для себе після додавання клієнтських ключів зовнішніх постачальників у сховище власника.', 'Zet eerst uitsluitend voor uzelf aan nadat de clientsleutels van de externe aanbieders in de kluis van de eigenaar zijn geplaatst.'],
+    gevolg: ['Вимкнення зупиняє нові підключення та звернення до зовнішніх сховищ без видалення збережених прив’язок. Прав доступу не додає.', 'Uitschakelen stopt nieuwe koppelingen en aanroepen naar externe opslag zonder bewaarde koppelingen te wissen. Geeft geen extra rechten.'],
+  },
+  'cloud-m5-catalogus-v1': {
+    naam: ['Каталог готовності зовнішніх хмарних постачальників', 'Gereedheidscatalogus van externe cloudaanbieders'],
+    wat: ['Показує схваленому сеансу хмарного сховища чесний стан готовності кожного зовнішнього постачальника та наявність серверних налаштувань.', 'Toont binnen een goedgekeurde cloudsessie de eerlijke gereedheidsstatus van elke externe aanbieder en de aanwezigheid van serverinstellingen.'],
+    wanneer: ['Увімкніть спершу для себе під час перевірки центру підключень хмарного сховища, а потім відкрийте іншим.', 'Zet eerst voor uzelf aan bij het controleren van het integratiecentrum van de cloudopslag en open daarna voor anderen.'],
+    gevolg: ['Вимкнення приховує розширений каталог готовності без зміни підключених облікових записів чи файлів.', 'Uitschakelen verbergt de uitgebreide gereedheidscatalogus zonder gekoppelde accounts of bestanden te wijzigen.'],
+  },
+  'cloud-m6-beheer-v1': {
+    naam: ['Керування політиками зовнішніх хмарних постачальників', 'Beheerbeleid voor externe cloudaanbieders'],
+    wat: ['Відкриває власнику в активному технічному профілі налаштування доступності та обмежень для зовнішніх хмарних постачальників.', 'Opent voor de eigenaar in een actief technisch profiel de instellingen voor beschikbaarheid en grenzen van externe cloudaanbieders.'],
+    wanneer: ['Увімкніть для себе, коли потрібно керувати правилами підключення зовнішніх хмарних служб.', 'Zet voor uzelf aan wanneer de koppelregels van externe clouddiensten beheerd moeten worden.'],
+    gevolg: ['Вимкнення закриває адміністративні маршрути керування політиками хмари без зміни раніше збережених правил.', 'Uitschakelen sluit de beheerroutes voor cloudbeleid zonder eerder opgeslagen regels te veranderen.'],
+  },
+  'cloud-m8-mappen-v1': {
+    naam: ['Єдиний перегляд тек підключених хмарних сховищ', 'Uniform mappenoverzicht van gekoppelde cloudopslag'],
+    wat: ['Забезпечує перегляд тек і переліку об’єктів підключених зовнішніх хмарних сховищ із захищеним серверним вказівником сторінки.', 'Biedt mappenweergave en objectoverzicht van gekoppelde externe cloudopslag met een versleutelde paginawijzer op de server.'],
+    wanneer: ['Увімкніть разом із середовищем виконання зовнішньої хмари після підключення першого сховища.', 'Zet samen met de serveromgeving voor externe cloudopslag aan zodra de eerste opslag is gekoppeld.'],
+    gevolg: ['Вимкнення припиняє читання тек зовнішніх сховищ без жодних змін у самих файлах.', 'Uitschakelen stopt het uitlezen van externe mappen zonder enige wijziging aan de bestanden zelf.'],
+  },
+  'cloud-m10-beheer-v1': {
+    naam: ['Адміністративний міст керування хмарними постачальниками', 'Beheerbrug voor cloudaanbieders'],
+    wat: ['Дозволяє власнику з посиленим підтвердженням особи перевіряти та перемикати готовність контурів зовнішніх хмарних постачальників.', 'Stelt de eigenaar na sterke identiteitsbevestiging in staat de gereedheid van externe cloudaanbieders te controleren en te schakelen.'],
+    wanneer: ['Увімкніть лише для власника під час налаштування зовнішніх хмарних підключень.', 'Zet uitsluitend voor de eigenaar aan tijdens het inrichten van externe cloudkoppelingen.'],
+    gevolg: ['Вимкнення закриває адміністративний міст керування без втрати збережених налаштувань.', 'Uitschakelen sluit de beheerbrug zonder opgeslagen instellingen te verliezen.'],
+  },
+  'cloud-m10-omgeving-v1': {
+    naam: ['Серверне середовище огляду тек і попереднього перегляду хмари', 'Serveromgeving voor mappen en voorbeeldweergave in de cloud'],
+    wat: ['Вмикає робоче серверне середовище для живого читання тек і безпечного попереднього перегляду файлів із підключених зовнішніх хмар.', 'Schakelt de actieve serveromgeving in voor het uitlezen van mappen en beveiligde voorbeeldweergave van bestanden uit gekoppelde cloudopslag.'],
+    wanneer: ['Увімкніть після перевірки ключів шифрування та підключення зовнішнього сховища.', 'Zet aan nadat de versleutelingssleutels en de koppeling met externe opslag zijn gecontroleerd.'],
+    gevolg: ['Вимкнення переводить зовнішні маршрути читання тек і перегляду у вимкнений стан без втрати підключень.', 'Uitschakelen zet de externe routes voor mappen en voorbeeldweergave stil zonder verlies van koppelingen.'],
+  },
+  'cloud-m11-voorbeeld-v1': {
+    naam: ['Захищений попередній перегляд файлів зовнішніх хмар', 'Beveiligde voorbeeldweergave van externe cloudbestanden'],
+    wat: ['Відкриває попередній перегляд підтримуваних файлів із підключених зовнішніх сховищ із перевіркою версії та контрольної суми.', 'Opent een voorbeeldweergave van ondersteunde bestanden uit gekoppelde externe opslag met revisie- en somcontrole.'],
+    wanneer: ['Увімкніть спершу лише для себе разом із серверним середовищем хмари, перевірте перегляд документів і світлин, а потім відкрийте іншим.', 'Zet eerst uitsluitend voor uzelf aan samen met de cloudomgeving, controleer documenten en afbeeldingen, en open daarna voor anderen.'],
+    gevolg: ['Вимкнення вимикає попередній перегляд зовнішніх файлів без зміни самих файлів.', 'Uitschakelen stopt de voorbeeldweergave van externe bestanden zonder de bestanden zelf aan te raken.'],
+  },
+  'cloud-webdav-v1': {
+    naam: ['Підключення власних мережевих сховищ за HTTPS', 'Koppeling van eigen netwerkopslag via HTTPS'],
+    wat: ['Дозволяє підключати власну хмару чи домашнє мережеве сховище NAS за захищеним з’єднанням HTTPS із шифруванням пароля застосунку у сховищі ключів та захистом від звернень до внутрішньої мережі.', 'Maakt het mogelijk een eigen cloud of netwerkopslag via HTTPS te koppelen met versleuteling van het toepassingswachtwoord in de sleutelkluis en bescherming tegen interne netwerkadressen.'],
+    wanneer: ['Увімкніть спершу лише для себе, перевірте з’єднання з власним сервером хмари й огляд тек, а далі відкрийте іншим за потреби.', 'Zet eerst uitsluitend voor uzelf aan, controleer de verbinding met de eigen opslagserver en het mappenoverzicht, en open daarna zo nodig voor anderen.'],
+    gevolg: ['Вимкнення приховує підключення мережевих сховищ і зупиняє запити до них; зашифровані записи залишаються незмінними.', 'Uitschakelen verbergt de netwerkopslag en stopt verzoeken ernaartoe; versleutelde koppelingen blijven ongewijzigd bewaard.'],
+  },
+  'foto-google-drive-v1': {
+    naam: ['Показ світлин із Google Drive та підключених сховищ у «Фото»', 'Foto’s uit Google Drive en gekoppelde opslag in «Foto’s»'],
+    wat: ['Додає за явною згодою людини пряме відображення світлин із підключеного Google Drive та власних мережевих сховищ у службі «Фото» в межах поточного простору.', 'Voegt na uitdrukkelijke toestemming rechtstreekse weergave van foto’s uit gekoppelde Google Drive en eigen netwerkopslag toe aan de dienst «Foto’s» binnen dezelfde ruimte.'],
+    wanneer: ['Потребує увімкненого розділу «Фото». Увімкніть спершу для себе, надайте згоду на обране джерело й перевірте стрічку світлин.', 'Vereist de dienst «Foto’s». Zet eerst voor uzelf aan, geef toestemming voor een bron en controleer de fotostroom.'],
+    gevolg: ['Вимкнення припиняє завантаження зовнішніх світлин у стрічку без видалення жодного знімка у джерелі чи локальних альбомів.', 'Uitschakelen stopt het ophalen van externe foto’s zonder opnamen bij de bron of lokale albums te wissen.'],
+  },
   'menu-kalender-foto-eigen': {
     naam: ['Календар і Фото в «Моєму просторі»', 'Agenda en Foto’s in «Mijn ruimte»'],
     wat: ['Прибирає «Календар» і «Фото» з меню «Хмарне сховище» і показує їх у «Моєму просторі». Старі адреси переводять на нові.', 'Haalt «Agenda» en «Foto’s» uit het menu «Cloudopslag» en toont ze in «Mijn ruimte». Oude adressen sturen door.'],
@@ -128,6 +296,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати нові нотатки.', 'Zet eerst alleen voor uzelf aan om de nieuwe notities te proberen.'],
     gevolg: ['Записи ті самі (старі нотатки перенесено без втрат, дошка й інструмент manage_hub_notes працюють як раніше). Вимкнено — стара сторінка, усі нотатки на місці.', 'Dezelfde notities (oude zijn zonder verlies overgezet; het bord en manage_hub_notes werken als voorheen). Uit = de oude pagina, alle notities blijven.'],
   },
+  'notities-agenda-brug-v1': {
+    naam: ['Двосторонній зв’язок нотаток із календарем, завданнями та сховищем', 'Tweerichtingskoppeling van notities met agenda, taken en opslag'],
+    wat: ['Дозволяє прив’язувати нотатку до події календаря за підтвердженням людини, переходити між нотаткою й зустріччю в один натиск, створювати завдання простору з нотатки та прикріплювати власні файли зі сховища.', 'Maakt het mogelijk een notitie na bevestiging aan een agenda-afspraak te koppelen, met één klik heen en weer te springen, ruimtetaken te maken en eigen opslagbestanden te koppelen.'],
+    wanneer: ['Потребує увімкнених нових нотаток. Увімкніть спершу лише для себе, перевірте створення зв’язку з подією календаря, а потім відкрийте для всіх.', 'Vereist de nieuwe notities. Zet eerst uitsluitend voor uzelf aan, controleer de koppeling met een afspraak en open daarna voor iedereen.'],
+    gevolg: ['Вимкнення ховає блок міжслужбових зв’язків у нотатці; збережені нотатки та події календаря залишаються на місці.', 'Uitschakelen verbergt het koppelblok in de notitie; bewaarde notities en agenda-afspraken blijven intact.'],
+  },
   'bijlage-viewer-v2': {
     naam: ['Новий перегляд вкладень у пошті', 'Nieuwe bijlageviewer in mail'],
     wat: ['Компактні кнопки зі значками й підказками, документ займає майже все вікно, переклад і відомості про файл відкриваються збоку на вимогу.', 'Compacte knoppen met pictogrammen en uitleg, het document vult bijna het hele venster, vertaling en bestandsgegevens openen op verzoek opzij.'],
@@ -135,10 +309,16 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: ['Усі дії ті самі (завантажити, зберегти, друк, редагувати, переклад); змінюється лише вигляд. Вимкнено — старий перегляд без змін.', 'Alle acties blijven (downloaden, opslaan, afdrukken, bewerken, vertalen); alleen het uiterlijk verandert. Uit = de oude viewer, ongewijzigd.'],
   },
   'accountmenu-v2': {
-    naam: ['Охайніше меню акаунта', 'Verfijnd accountmenu'],
+    naam: ['Охайніше меню облікового запису', 'Verfijnd accountmenu'],
     wat: ['Велике фото й імʼя лишаються, кнопки компактні й згруповані, пояснення сховані під ⓘ, справжні прапорці мов, перемикач «Звичайний / Технічний» унизу меню.', 'Grote foto en naam blijven, knoppen compact en gegroepeerd, uitleg achter ⓘ, echte taalvlaggen, wissel «Gewone / Technische» onderaan het menu.'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий вигляд.', 'Zet eerst alleen voor uzelf aan om de nieuwe weergave te proberen.'],
     gevolg: ['Усі дії ті самі; змінюється лише вигляд. Вимкнено — старе меню без змін.', 'Alle acties blijven; alleen het uiterlijk verandert. Uit = het oude menu, ongewijzigd.'],
+  },
+  'accountmenu-v3': {
+    naam: ['Нове меню облікового запису (орбіта світлин, палітра та доступ)', 'Nieuw accountmenu (foto-orbita, palet en toegang)'],
+    wat: ['Єдина композиція спадного меню облікового запису: «Орбіта світлин» у шапці (або «Секційна картка» у Налаштуваннях), швидке перемикання палітри кольорів, концентричне кільце часу доступу з трьома умовами завершення технічного простору, вихід у два стовпці з міні-кружечками та масштабування за кутик.', 'Eén samenhangend accountmenu: foto-orbita bovenaan (of sectiekaart via Instellingen), snelle paletwissel, concentrische tijdring met drie duidelijke eindvoorwaarden van de technische ruimte, tweekoloms afmelden met minicirkels en schalen via de hoek.'],
+    wanneer: ['Увімкніть спершу лише для себе у «Перемикачах функцій», перевірте обидва режими вигляду в «Налаштування → Налаштувати меню», а далі за потреби відкрийте вибраним людям або всім.', 'Zet eerst alleen voor uzelf aan bij «Functieschakelaars», probeer beide weergaven via «Instellingen → Menu instellen» en open daarna zo nodig voor gekozen mensen of iedereen.'],
+    gevolg: ['Вимкнення миттєво повертає попереднє меню облікового запису без втрати сеансів, кольорів чи налаштувань. Перемикач не змінює прав доступу.', 'Uitzetten brengt meteen het vorige accountmenu terug zonder sessies, kleuren of instellingen te verliezen. De schakelaar verandert geen rechten.'],
   },
   'integraties-catalogus-v2': {
     naam: ['Новий каталог інтеграцій (теми й групи)', 'Nieuwe integratiecatalogus (thema’s en groepen)'],
@@ -147,10 +327,10 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: ['Усі 160 карток лишаються, нічого не підключається й не відключається само. Вимкнено — старий каталог без змін.', 'Alle 160 kaarten blijven; niets wordt vanzelf gekoppeld of losgekoppeld. Uit = de oude catalogus, ongewijzigd.'],
   },
   'verbindingen-centrum-v2': {
-    naam: ['Новий центр підключень («Акаунти»)', 'Nieuw verbindingencentrum («Accounts»)'],
-    wat: ['Сторінка «Акаунти» у Хмарному сховищі: короткий стан, мої підключення, каталог сервісів, синхронізація та історія, по одному «?» на блок.', 'De pagina «Accounts» in de cloud: korte status, mijn verbindingen, catalogus, synchronisatie en geschiedenis, één «?» per blok.'],
+    naam: ['Новий центр підключень («Облікові записи»)', 'Nieuw verbindingencentrum («Accounts»)'],
+    wat: ['Сторінка «Облікові записи» у Хмарному сховищі: короткий стан, мої підключення, каталог сервісів, синхронізація та історія, по одному «?» на блок.', 'De pagina «Accounts» in de cloud: korte status, mijn verbindingen, catalogus, synchronisatie en geschiedenis, één «?» per blok.'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати нову сторінку.', 'Zet eerst alleen voor uzelf aan om de nieuwe pagina te proberen.'],
-    gevolg: ['Підключення ті самі, нічого не видаляється й не відключається. Вимкнено — стара сторінка «Акаунти».', 'Dezelfde verbindingen; niets wordt gewist of losgekoppeld. Uit = de oude pagina «Accounts».'],
+    gevolg: ['Підключення ті самі, нічого не видаляється й не відключається. Вимкнено — стара сторінка «Облікові записи».', 'Dezelfde verbindingen; niets wordt gewist of losgekoppeld. Uit = de oude pagina «Accounts».'],
   },
   'uitrol-weergave-v2': {
     naam: ['Новий вигляд «Оновлення»', 'Nieuwe weergave «Updates»'],
@@ -164,15 +344,27 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий пошук.', 'Zet eerst alleen voor uzelf aan om het nieuwe zoeken te proberen.'],
     gevolg: ['Умови пошуку, збережені пошуки й результати ті самі; змінюється лише панель. Вимкнено — стара панель фільтрів і «Ще умови».', 'Zoekvoorwaarden, opgeslagen zoekopdrachten en resultaten blijven gelijk; alleen het paneel verandert. Uit = het oude filterpaneel en «Meer voorwaarden».'],
   },
+  'mail-dienstbruggen-v1': {
+    naam: ['Швидкі міжслужбові дії з листа та вкладень у Пошті', 'Snelle dienstbruggen vanuit berichten en bijlagen in E-mail'],
+    wat: ['Додає у відкритому листі та переглядачі вкладень швидкі дії створення нотатки, завдання простору, переходу до звірки, події в календарі та картки клієнта без передавання приватного тексту в адресу сторінки.', 'Voegt in het geopende bericht en de bijlageweergave snelle acties toe voor een notitie, ruimtetaak, afstemming, agenda-afspraak en klantkaart zonder privégegevens in het webadres.'],
+    wanneer: ['Увімкніть спершу лише для себе, перевірте переходи з листа у нотатки, календар і картку клієнта в обох просторах, а потім відкрийте іншим.', 'Zet eerst uitsluitend voor uzelf aan, controleer de acties vanuit een bericht naar notities, agenda en klantkaart in beide ruimtes, en open daarna voor anderen.'],
+    gevolg: ['Вимкнення прибирає кнопки міжслужбових дій із пошти; раніше створені нотатки, завдання, події й досьє клієнтів зберігаються.', 'Uitschakelen verbergt de brugknoppen in de post; eerder aangemaakte notities, taken, afspraken en klantdossiers blijven bewaard.'],
+  },
   'agenda-v3': {
     naam: ['Новий календар (Agenda v3)', 'Nieuwe agenda (Agenda v3)'],
     wat: ['Нова сторінка «Календар»: великий календар, мінікалендар, список календарів, зручний вигляд на телефоні.', 'Nieuwe pagina «Agenda»: grote agenda, minikalender, lijst met agenda’s, prettig op de telefoon.'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий вигляд календаря.', 'Zet eerst alleen voor uzelf aan om de nieuwe agenda te proberen.'],
     gevolg: ['Події, підключення й дозволи ті самі; змінюється лише вигляд. Вимкнено — старий календар без змін.', 'Afspraken, koppelingen en rechten blijven gelijk; alleen het uiterlijk verandert. Uit = de oude agenda, ongewijzigd.'],
   },
+  'agenda-koppelingen-v1': {
+    naam: ['Двосторонній запис CalDAV, вивантаження ICS і переходи в Календарі', 'Tweerichtings-CalDAV, ICS-uitvoer en sprongen in de Agenda'],
+    wat: ['Вмикає збереження й видалення подій у зовнішніх календарях CalDAV із перевіркою прав запису та версії, вивантаження події у файл ICS для календарів лише для читання та швидкі переходи до листів, контакту й нотатки зустрічі.', 'Schakelt opslaan en wissen in externe CalDAV-agenda’s met rechten- en versiecontrole in, biedt ICS-uitvoer voor alleen-lezen agenda’s en voegt snelle sprongen naar berichten, contact en gespreksnotitie toe.'],
+    wanneer: ['Увімкніть спершу лише для себе, перевірте запис у підключений календар CalDAV або завантаження ICS та переходи з картки події, а потім відкрийте для всіх.', 'Zet eerst uitsluitend voor uzelf aan, controleer het schrijven naar een gekoppelde CalDAV-agenda of ICS-uitvoer en de sprongen vanuit een afspraak, en open daarna voor iedereen.'],
+    gevolg: ['Вимкнення залишає зовнішні календарі CalDAV у режимі читання й ховає додаткові переходи без втрати підписок чи подій.', 'Uitschakelen houdt externe CalDAV-agenda’s op alleen-lezen en verbergt de extra sprongen zonder abonnementen of afspraken te verliezen.'],
+  },
   'meldingen-v2': {
     naam: ['Новий центр сповіщень', 'Nieuw meldingencentrum'],
-    wat: ['Компактний список: повтори зливаються в один рядок, окремий лічильник «потребує уваги», правила для кожного сервісу й акаунта, «Не турбувати».', 'Compacte lijst: herhalingen worden één regel, aparte teller «vraagt aandacht», regels per dienst en account, «Niet storen».'],
+    wat: ['Компактний список: повтори зливаються в один рядок, окремий лічильник «потребує уваги», правила для кожного сервісу й облікового запису, «Не турбувати».', 'Compacte lijst: herhalingen worden één regel, aparte teller «vraagt aandacht», regels per dienst en account, «Niet storen».'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий центр сповіщень.', 'Zet eerst alleen voor uzelf aan om het nieuwe meldingencentrum te proberen.'],
     gevolg: ['Сповіщення ті самі, нічого не видаляється. Важливі сповіщення безпеки не можна приглушити. Вимкнено — старий центр.', 'Dezelfde meldingen, niets wordt gewist. Belangrijke beveiligingsmeldingen kunnen niet gedempt worden. Uit = het oude centrum.'],
   },
@@ -195,7 +387,7 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: ['З’явиться лише кнопка; підписати сертифікат можна тільки з окремим дозволом. Прав не додає.', 'Alleen de knop verschijnt; ondertekenen kan alleen met een aparte toestemming. Geeft geen rechten.'],
   },
   'tech-ruimtes-v2': {
-    naam: ['Два простори одного акаунта (нова версія)', 'Twee ruimtes van één account (nieuwe versie)'],
+    naam: ['Два простори одного облікового запису (нова версія)', 'Twee ruimtes van één account (nieuwe versie)'],
     wat: ['Звичайний і технічний простір поруч: три терміни, пауза, перемикач угорі.', 'Gewone en technische ruimte naast elkaar: drie termijnen, pauze, schakelaar bovenaan.'],
     wanneer: ['Увімкніть, щоб працювати з новим перемикачем просторів.', 'Zet aan om met de nieuwe ruimteschakelaar te werken.'],
     gevolg: ['Змінюється лише вигляд і порядок входу в технічний простір. Прав не додає й не забирає.', 'Alleen het uiterlijk en de manier van binnengaan veranderen. Geeft of neemt geen rechten.'],
@@ -217,6 +409,110 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wat: ['Значки можна групувати в блоки (і блок у блоці) з власним розміром.', 'Pictogrammen in blokken groeperen (ook blok in blok) met een eigen grootte.'],
     wanneer: ['Увімкніть, щоб спробувати блоки.', 'Zet aan om blokken te proberen.'],
     gevolg: ['Вимкнення ховає блоки, але не видаляє їх. Прав не додає.', 'Uitzetten verbergt de blokken maar wist ze niet. Geeft geen rechten.'],
+  },
+  'klantrelatiebeheer-v1': {
+    naam: ['Клієнтські взаємини', 'Klantrelatiebeheer'],
+    wat: ['Середовище клієнтських взаємин: зашифровані власним ключем досьє клієнтів, угоди за етапами, історія взаємодій, подальші завдання, розрахунок кошторису та безпечний зв’язок із поштою, хмарним сховищем і календарем.', 'Klantrelatiebeheer: met uw eigen gegevenssleutel versleutelde klantdossiers, verkoopkansen per fase, contactgeschiedenis, vervolgtaken, begroting en veilige koppeling met e-mail, cloudopslag en agenda.'],
+    wanneer: ['Увімкніть спершу лише для себе в «Перемикачах функцій», перевірте досьє клієнтів, угоди й завдання за відкритого сховища ключів, а потім відкрийте для вибраних людей або всіх.', 'Zet eerst alleen voor uzelf aan bij «Functieschakelaars», controleer klantdossiers, verkoopkansen en taken met geopende sleutelkluis, en open daarna voor gekozen mensen of iedereen.'],
+    gevolg: ['Вимкнення негайно закриває доступ до маршрутів та екрана клієнтських взаємин без втрати чи зміни збережених зашифрованих досьє. Прав доступу перемикач не додає.', 'Uitschakelen sluit meteen de routes en het scherm van klantrelatiebeheer zonder verlies of wijziging van de versleutelde dossiers. De schakelaar geeft geen extra rechten.'],
+  },
+  // CONSOL-001 / Віха M4 (0319..0320, 0324..0329): робочий стіл, соцмережі, перехідники, картотека «Звірка», ШІ, програмні інтерфейси, MCP та архів Telegram.
+  'werkblad-snelkoppelingen-v1': {
+    naam: ['Власні ярлики на робочому столі між пристроями', 'Eigen snelkoppelingen op het werkblad tussen apparaten'],
+    wat: ['Зберігає власні ярлики користувача на робочому столі в поточному просторі та синхронізує їх між комп’ютером, планшетом і телефоном.', 'Bewaart eigen snelkoppelingen op het werkblad binnen de huidige ruimte en synchroniseert ze tussen computer, tablet en telefoon.'],
+    wanneer: ['Потребує увімкненого «Нового робочого столу». Увімкніть спершу для себе та перевірте додавання й перейменування ярликів.', 'Vereist «Nieuw werkblad». Zet eerst voor uzelf aan en controleer het toevoegen en hernoemen van snelkoppelingen.'],
+    gevolg: ['Вимкнення зупиняє серверну синхронізацію нових ярликів без видалення вже збережених записів у просторі. Прав доступу перемикач не змінює.', 'Uitschakelen stopt de serversynchronisatie van nieuwe snelkoppelingen zonder reeds bewaarde items in de ruimte te wissen. Verandert geen rechten.'],
+  },
+  'social-overzicht-v1': {
+    naam: ['Служба «Соціальні мережі»', 'Dienst «Sociale netwerken»'],
+    wat: ['Відкриває єдиний огляд підключених каналів Telegram, Discord і GitHub, метаданих імпортованих архівів світлин та власних профілів і чернеток публікацій у межах простору.', 'Opent één overzicht van gekoppelde Telegram-, Discord- en GitHub-kanalen, metadata van geïmporteerde fotoarchieven en eigen profielen en publicatieconcepten binnen de ruimte.'],
+    wanneer: ['Увімкніть спершу лише для себе в «Перемикачах функцій», перевірте відображення каналів і збереження чернеток, а потім за потреби відкрийте іншим.', 'Zet eerst alleen voor uzelf aan bij «Functieschakelaars», controleer kanalen en concepten en stel daarna zo nodig open voor anderen.'],
+    gevolg: ['Вимкнення негайно закриває маршрути й екран служби «Соціальні мережі», зберігаючи всі створені профілі та чернетки в просторі.', 'Uitschakelen sluit meteen de routes en het scherm van «Sociale netwerken», terwijl alle aangemaakte profielen en concepten bewaard blijven.'],
+  },
+  'integraties-adapter-opslaan-v1': {
+    naam: ['Збереження підключень перехідників у Майстрі інтеграцій', 'Adapterkoppelingen bewaren in de koppelwizard'],
+    wat: ['Дозволяє після успішної живої перевірки зашифровано зберегти підключення Nextcloud (WebDAV), S3 або MQTT у вашому просторі та показувати службу серед під’єднаних.', 'Maakt het mogelijk om na een geslaagde verbindingstest een Nextcloud- (WebDAV), S3- of MQTT-koppeling versleuteld in uw ruimte te bewaren en bij «Gekoppeld» te tonen.'],
+    wanneer: ['Увімкніть спершу для себе, перевірте збереження, повторну перевірку стану та від’єднання перехідника в каталозі інтеграцій.', 'Zet eerst voor uzelf aan en controleer bewaren, opnieuw testen en loskoppelen van een adapter in de integratiecatalogus.'],
+    gevolg: ['Вимкнення прибирає дію збереження нових перехідників у майстрі без видалення чи розшифрування вже збережених підключень.', 'Uitschakelen verbergt het bewaren van nieuwe adapters in de wizard zonder bestaande versleutelde koppelingen te wissen.'],
+  },
+  'afstemming-volledig-v1': {
+    naam: ['Повне оснащення картотеки «Звірка»', 'Volledige uitrusting van kartotheek «Afstemming»'],
+    wat: ['Додає загальну стрічку подій усіх карток, розбір чернетки задуму за згодою людини, читання вкладень PDF і зображень, безпечні внутрішні проби маршрутів та зіставлення з координацією.', 'Voegt de gezamenlijke gebeurtenissenstroom, idee-ontleding na toestemming, tekstlezing uit PDF- en beeldbijlagen, veilige interne routecontroles en afstemming met orchestratie toe.'],
+    wanneer: ['Потребує увімкненої «Нової Звірки». Увімкніть для себе, щоб користуватися повним набором інструментів картотеки розвитку.', 'Vereist «Nieuwe afstemming». Zet voor uzelf aan om alle hulpmiddelen van de ontwikkelkartotheek te gebruiken.'],
+    gevolg: ['Вимкнення повертає базовий набір вкладок без видалення створених карток, доказів, вкладень чи історії подій.', 'Uitschakelen keert terug naar de basisweergave zonder aangemaakte kaarten, bewijsstukken, bijlagen of geschiedenis te wissen.'],
+  },
+  'ai-chat-apparaatkeuze-v1': {
+    naam: ['Вибір цільового пристрою у вікні розмови ШІ', 'Keuze van doelapparaat in het AI-gespreksvenster'],
+    wat: ['Показує у вікні розмови «ШІ для вас» зручний вибір під’єднаного комп’ютера в поточному просторі, щоб команди виконувалися саме на обраному пристрої.', 'Toont in het gespreksvenster «AI voor u» een duidelijke keuze van de verbonden computer in de huidige ruimte, zodat opdrachten op het gekozen apparaat lopen.'],
+    wanneer: ['Увімкніть, коли до облікового запису під’єднано один або кілька комп’ютерів і потрібно явно обирати цільовий пристрій.', 'Zet aan wanneer één of meer computers aan het account gekoppeld zijn en u het doelapparaat uitdrukkelijk wilt kiezen.'],
+    gevolg: ['Вимкнення ховає перемикач пристрою у вікні розмови; дозволи й підключення комп’ютерів не змінюються.', 'Uitschakelen verbergt de apparaatkiezer in het gespreksvenster; toestemmingen en apparaatkoppelingen blijven ongewijzigd.'],
+  },
+  'api-platform-lees-v1': {
+    naam: ['Області машинного читання платформи програмних інтерфейсів', 'Machineleesscopes op het programmaverbindingsplatform'],
+    wat: ['Дозволяє випускати машинні ключі доступу з трьома областями лише для читання у власному просторі: пошта, події календаря та метадані файлів без вмісту.', 'Maakt het mogelijk om machinesleutels uit te geven met drie alleen-lezen scopes binnen de eigen ruimte: e-mail, agenda-afspraken en bestandsmetadata zonder inhoud.'],
+    wanneer: ['Увімкніть лише тоді, коли зовнішньому сценарію власника потрібен контрольований доступ на читання з миттєвим відкликанням ключа.', 'Zet alleen aan wanneer een eigen extern script gecontroleerde leestoegang met onmiddellijke intrekking nodig heeft.'],
+    gevolg: ['Руйнівні області залишаються суворо забороненими. Вимкнення приховує вибір нових областей читання в інтерфейсі без зміни прав облікового запису.', 'Ingrijpende schrijfbereiken blijven strikt verboden. Uitschakelen verbergt de keuze van nieuwe leesscopes in het scherm zonder accountrechten te wijzigen.'],
+  },
+  'mcp-bronnen-live-v1': {
+    naam: ['Живий стан джерел на панелі знарядь ШІ', 'Actuele koppelingsstatus van bronnen in het AI-hulpmiddelenpaneel'],
+    wat: ['Показує на панелі знарядь ШІ справжній стан підключення внутрішнього диска сайту, пошти Microsoft Outlook та сховища OneDrive у поточному просторі.', 'Toont in het AI-hulpmiddelenpaneel de werkelijke koppelingsstatus van de interne siteschijf, Microsoft Outlook-post en OneDrive-opslag in de huidige ruimte.'],
+    wanneer: ['Увімкніть спершу для себе, щоб бачити на панелі знарядь актуальну готовність підключених служб.', 'Zet eerst voor uzelf aan om in het hulpmiddelenpaneel direct de actuele gereedheid van gekoppelde diensten te zien.'],
+    gevolg: ['Вимкнення повертає статичні позначки джерел без жодного впливу на дозволи інструментів чи підключення пошти й хмари.', 'Uitschakelen toont weer de vaste bronlabels zonder invloed op hulpmiddelrechten of e-mail- en cloudkoppelingen.'],
+  },
+  'ai-prijzen-ophalen': {
+    naam: ['Орієнтовні ціни рушіїв ШІ з відкритого переліку моделей', 'Richtprijzen van AI-motoren uit openbare modellenlijst'],
+    wat: ['Раз на добу у фоновому режимі оновлює орієнтовні розцінки спільних і особистих рушіїв ШІ для пошти за відкритим переліком моделей OpenRouter без ключа та без передавання жодних даних користувачів чи листів.', 'Haalt één keer per dag op de achtergrond richtprijzen van gedeelde en persoonlijke AI-motoren voor e-mail op uit de openbare modellenlijst van OpenRouter, zonder sleutel en zonder gebruikers- of berichtgegevens mee te sturen.'],
+    wanneer: ['Типово увімкнено для зручності власника й користувачів. Вимкніть, якщо сервер не повинен робити навіть цього знеособленого зовнішнього запиту.', 'Standaard ingeschakeld voor het gemak van eigenaar en gebruikers. Zet uit als de server ook dit anonieme externe verzoek niet mag uitvoeren.'],
+    gevolg: ['Вимкнення припиняє зовнішні запити за цінами та залишає поруч із кожним постачальником лише прямі посилання на офіційні сторінки тарифів. Робота самих рушіїв не змінюється.', 'Uitschakelen stopt het ophalen van prijzen en toont bij elke aanbieder uitsluitend rechtstreekse verwijzingen naar de officiële tariefpagina’s. De werking van de motoren verandert niet.'],
+  },
+  'uitrol-telegram-koppeling-v1': {
+    naam: ['Посилання на тему групи та пояснення випуску в архіві Telegram', 'Groepstopiclink en uitgave-uitleg in het Telegram-archief'],
+    wat: ['Дозволяє вставити посилання на повідомлення в групі Telegram для автоматичного заповнення ідентифікатора групи й теми, надсилає пробний файл під час перевірки зв’язку та додає двомовне пояснення випуску.', 'Ontleedt een geplakte Telegram-berichtlink automatisch naar groeps- en topic-id, stuurt een proefbestand bij de verbindingstest en voegt tweetalige uitgave-uitleg toe.'],
+    wanneer: ['Увімкніть для адміністратора оновлень під час налаштування захищеного архівування випусків у групу Telegram із темами.', 'Zet aan voor het inrichten van het versleutelde releasearchief in een Telegram-groep met onderwerpen.'],
+    gevolg: ['Вимкнення ховає допоміжне поле розбору посилання на сторінці налаштувань без зміни збережених ключів, архівів чи приймача подій.', 'Uitschakelen verbergt het hulpveld voor linkontleding zonder bewaarde sleutels, archieven of de webhook te veranderen.'],
+  },
+  'melding-verbinding-bewijs-v1': {
+    naam: ['Докази та хронологія перерв зв’язку з сервером у центрі сповіщень', 'Bewijs en tijdlijn van verbindingsonderbrekingen in het meldingencentrum'],
+    wat: ['Зберігає кожну спробу під час перерви зв’язку зі службою або втрати мережі як постійний очищений доказ, не видаляє подію з історії після відновлення, синхронізує завершені інциденти в базу даних і дозволяє згорнути картку зв’язку в компактну смугу.', 'Bewaart elke poging tijdens een verbindingsonderbreking of netwerkuitval als geschoond bewijs, houdt het incident na herstel zichtbaar in de meldingsgeschiedenis, synchroniseert afgeronde incidenten naar de database en laat de kaart tot een compacte balk inklappen.'],
+    wanneer: ['Типово увімкнено для формування повної хронології доступності служб та зручної роботи на телефоні й комп’ютері.', 'Standaard ingeschakeld voor een volledige tijdlijn van dienstbeschikbaarheid en rustig gebruik op telefoon en computer.'],
+    gevolg: ['Вимкнення зупиняє запис нових хронологій спроб і повертає базовий вигляд повідомлення про зв’язок без видалення вже збережених історичних записів.', 'Uitschakelen stopt het vastleggen van nieuwe pogingstijdlijnen en toont de basisweergave zonder reeds opgeslagen incidenten te wissen.'],
+  },
+  'melding-kapsel-aflevering-v1': {
+    naam: ['Капсульний вигляд сповіщень та квитанції доставки й перегляду (✓ / ✓✓)', 'Capsuleweergave van meldingen en aflever- en leesbewijzen (✓ / ✓✓)'],
+    wat: ['Подає сповіщення у спокійних згорнутих капсулах без зайвих кнопок (до двох рядків лише для рішень власника), фіксує реальну доставку в панель однією галочкою (✓) та перегляд на екрані двома галочками (✓✓), змахуванням переносить в архів і дає адміністраторові звіт про доставку сповіщень.', 'Toont meldingen als rustige ingeklapte capsules zonder knoppenruis (hoogstens twee regels voor bevestigingen), legt echte paneelaflevering vast met één vinkje (✓) en schermweergave met twee vinkjes (✓✓), archiveert met vegen en biedt beheer een afleveroverzicht.'],
+    wanneer: ['Типово увімкнено для чистого візуального сприйняття сповіщень і прозорого контролю доставки (зокрема автоматично заархівованих за правилами фільтрів).', 'Standaard ingeschakeld voor een rustig meldingsbeeld en inzicht in aflevering en lezing (ook bij automatisch gearchiveerde meldingen).'],
+    gevolg: ['Вимкнення повертає розгорнутий картковий вигляд без видалення вже збережених у базі даних міток доставки й прочитання.', 'Uitschakelen herstelt de uitgeklapte kaartweergave zonder eerder opgeslagen aflever- en leestijdstippen te wissen.'],
+  },
+  'eigen-domeinen-v1': {
+    naam: ['Власні латинські та кириличні домени, мовні шляхи, пошта й постачальники DNS', 'Eigen Latijnse en cyrillische domeinen, taalpaden, e-mail en DNS-aanbieders'],
+    wat: ['Дозволяє прив’язувати власні латинські та кириличні домени користувачів з випуском сертифікатів за запитом після підтвердження DNS TXT, налаштовувати піддомени й мовні шляхи сторінок, входити через PKCE або прямий ключ доступу домену, підключати пошту зі своїм доменом і керувати 10 постачальниками DNS та зоною BIND.', 'Maakt het mogelijk eigen Latijnse en cyrillische gebruikersdomeinen te koppelen met TLS-uitgifte op aanvraag na DNS-TXT-bevestiging, subdomeinen en taalpaden in te stellen, aan te melden via PKCE of een rechtstreekse domein-passkey, e-mail op eigen domein te verbinden en 10 DNS-aanbieders plus BIND-zones te beheren.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити майстер прив’язки доменів, поштовий перевіряльник та редактор зони, а потім відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om de domeinkoppeling, e-mailcontrole en zonebewerker te toetsen en stel daarna open voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення приховує керування доменами в інтерфейсі та призупиняє приймання нових запитів на власних доменах без видалення збережених доменів, маршрутів, знімків зони чи ключів у Sleutelkluis; системний контур *.tarasevych.com не змінюється.', 'Uitschakelen verbergt het domeinbeheer in de weergave en pauzeert nieuwe verzoeken op eigen domeinen zonder bewaarde domeinen, routes, zonemomentopnamen of sleutels in de Sleutelkluis te wissen; de systeemomgeving *.tarasevych.com blijft ongewijzigd.'],
+  },
+  'github-werkruimte-volledig': {
+    naam: ['Єдиний інтегрований робочий простір GitHub із живим контекстом ШІ та міжслужбовими мостами', 'Geïntegreerde GitHub-werkruimte met actuele AI-context en dienstbruggen'],
+    wat: ['Вмикає розширену автоматичну синхронізацію активного робочого контексту GitHub для помічників штучного інтелекту, безшовне поєднання зі сповіщеннями, поштою, календарем і пристроями та поглиблений пульт адміністрування інтеграції GitHub.', 'Activeert uitgebreide automatische synchronisatie van de actieve GitHub-werkcontext voor AI-assistenten, naadloze koppeling met meldingen, e-mail, agenda en apparaten en het verdiepte beheeroverzicht voor GitHub.'],
+    wanneer: ['Увімкніть спершу для себе під час перевірки інтегрованого робочого простору GitHub на сторінці запитів на злиття та суміжних розділах, а після перевірки відкрийте для всіх користувачів простору.', 'Zet eerst voor uzelf aan om de geïntegreerde GitHub-werkruimte op samenvoegingen en verwante onderdelen te toetsen en stel daarna open voor alle gebruikers.'],
+    gevolg: ['Вимкнення зупиняє автоматичне фонове збагачення міжслужбових мостів без видалення збережених підключень, облікових записів, зв’язків календаря чи пошти; базова робота з GitHub залишається незмінною.', 'Uitschakelen stopt de automatische achtergrondverrijking van de dienstbruggen zonder bewaarde koppelingen, accounts, agenda- of postverwijzingen te wissen; de basiswerking van GitHub blijft behouden.'],
+  },
+  'agenten-systeem-v1': {
+    naam: ['Центральна система керування агентами ШІ Mijn Ruimte', 'Centraal AI-agentenbeheersysteem van Mijn Ruimte'],
+    wat: ['Перетворює сторінку підключення ШІ на єдине центральне середовище керування всіма 14 агентами: канонічний реєстр можливостей, спільна модель знань про Mijn Ruimte, 15 розділів керування окремим агентом (призупинення, строк доступу, служби, піктограма, простори), контрольована взаємодія агентів, робочі послідовності автоматизації та адміністративний огляд.', 'Vormt de AI-koppelingspagina om tot één centrale beheeromgeving voor alle 14 agenten: canoniek mogelijkhedenregister, gedeeld Mijn Ruimte-kennismodel, 15 beheeronderdelen per agent (pauze, vervaldatum, diensten, icoon, ruimtes), gecontroleerde samenwerking, automatiseringsstromen en beheeroverzicht.'],
+    wanneer: ['Увімкніть спочатку для себе, щоб перевірити центральне керування агентами, реєстр можливостей і робочі послідовності, а після перевірки відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om het centrale agentenbeheer, mogelijkhedenregister en automatiseringsstromen te toetsen en open daarna voor goedgekeurde gebruikers.'],
+    gevolg: ['Вимкнення повертає класичний вигляд сторінки підключень ШІ та призупиняє нові маршрути центральної системи без видалення збережених налаштувань агентів, джерел знань чи робочих послідовностей.', 'Uitschakelen herstelt de klassieke weergave van AI-koppelingen en pauzeert de nieuwe routes van het centrale systeem zonder bewaarde agentinstellingen, kennisbronnen of automatiseringsstromen te wissen.'],
+  },
+  // KOPPELAARS-001 (03.12.2026): з'єднувачі /zcode і /antigravity v2 (міграція 0352). · Koppelaars /zcode en /antigravity v2.
+  'koppelaar-zcode-v1': {
+    naam: ["З'єднувач ZCode за адресою /zcode", 'Koppelaar ZCode op /zcode'],
+    wat: ['Показує ZCode в Агенти → Конектори й відкриває адресу https://mcp.tarasevych.com/zcode. Основний вхід — ключ tvh_, прив\'язаний до ZCode: лише читання, лише приватний простір. OAuth — лише через локальну адресу loopback.', 'Toont ZCode in Agenten → Connectors en opent https://mcp.tarasevych.com/zcode. Hoofdweg: een aan ZCode gebonden tvh_-sleutel, alleen lezen, alleen privéruimte. OAuth alleen via een lokaal loopback-adres.'],
+    wanneer: ['Увімкніть спершу для себе, щоб підключити ZCode на своєму комп\'ютері, потім для всіх.', 'Zet eerst voor uzelf aan om ZCode op uw computer te koppelen, daarna voor iedereen.'],
+    gevolg: ['Вимкнення ховає ZCode в усіх списках, а /zcode відповідає 404; ключі ZCode перестають діяти, інші агенти не змінюються.', 'Uitzetten verbergt ZCode overal en /zcode antwoordt 404; ZCode-sleutels werken niet meer, andere agenten blijven gelijk.'],
+  },
+  'koppelaar-antigravity-v2': {
+    naam: ['Antigravity: документовані адреси повернення OAuth', 'Antigravity: gedocumenteerde OAuth-terugkeeradressen'],
+    wat: ['Дозволяє для агента Antigravity лише дві документовані адреси повернення OAuth (antigravity.google), точним збігом. Локальна адреса loopback діє й без прапорця.', 'Staat voor de agent Antigravity alleen de twee gedocumenteerde OAuth-terugkeeradressen (antigravity.google) toe, als exacte gelijke tekenreeks. Loopback werkt ook zonder vlag.'],
+    wanneer: ['Увімкніть, коли підключаєте Antigravity через вхід OAuth у браузері.', 'Zet aan wanneer u Antigravity via OAuth in de browser koppelt.'],
+    gevolg: ['Вимкнення знову відкидає ці адреси; підключення через loopback і mcp_config.json лишаються.', 'Uitzetten weigert deze adressen weer; koppelen via loopback en mcp_config.json blijft werken.'],
   },
 };
 
