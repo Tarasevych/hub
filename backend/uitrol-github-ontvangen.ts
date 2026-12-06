@@ -502,7 +502,8 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   const assetSha256 = (mDigest?.[1] || mSha?.[1] || '').toLowerCase();
   const actieveVersie = releaseInfo().versie || '';
   const nieuwsteInfo = gevonden.release ? extraheerReleaseVersieEnAsset(gevonden.release) : info;
-  const hoogsteVersie = nieuwsteInfo.versie || info.versie;
+  const alleVersies = [nieuwsteInfo.versie, info.versie, ...gevonden.alleReleases.map((r) => extraheerReleaseVersieEnAsset(r).versie)].filter(Boolean);
+  const hoogsteVersie = alleVersies.sort().reverse()[0] || info.versie;
 
   // Збираємо стан пропозицій на сервері для всіх випусків зі списку
   const versieLijst = Array.from(

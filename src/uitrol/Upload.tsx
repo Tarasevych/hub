@@ -737,7 +737,9 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       </div>}
       {!bestand && (() => {
         const uitgavenLijst: GithubReleaseOverzichtItem[] = ghLaatste?.uitgaven || [];
-        const hoogsteVersie = uitgavenLijst.find((u) => u.rol === 'laatste')?.versie || ghLaatste?.versie || '';
+        const lijstHoogste = uitgavenLijst.find((u) => u.rol === 'laatste')?.versie || ghLaatste?.versie || '';
+        const ingevoerd = ghTag.trim();
+        const hoogsteVersie = [lijstHoogste, ingevoerd, ghLaatste?.versie].filter(Boolean).sort().reverse()[0] || '';
         const doelVersie = ghTag.trim() || ghLaatste?.versie || '';
         const gekozenUitgave = uitgavenLijst.find((u) => u.versie === doelVersie || u.tag === doelVersie) || null;
         const voorstelOpServer = data.voorstellen.find(
