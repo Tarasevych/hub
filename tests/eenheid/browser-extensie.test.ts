@@ -81,8 +81,8 @@ export async function main(): Promise<number> {
   // Eigen CRX3: alleen als hij voor DEZE versie is ondertekend (de sleutel staat op de pc van de eigenaar, T:\mijn-ruimte\geheim).
   // Is hij verouderd, dan moet de build hem NIET publiceren (crx: null) en volgt ondertekenen als releasestap.
   const crxInfoNu = JSON.parse(readFileSync(join(process.cwd(), 'extension', 'signed', 'crx-info.json'), 'utf8'));
-  if (crxInfoNu.version !== manifest.version) {
-    check(`CRX: verouderd (${crxInfoNu.version} ≠ ${manifest.version}) en dus niet gepubliceerd; ondertekenen = releasestap op de pc`, versie.crx === null);
+  if (crxInfoNu.version !== manifest.version || versie.crxStatus === 'verouderd') {
+    check(`CRX: verouderd (${crxInfoNu.version} / ${versie.crxStatus ?? 'versie'}) en dus niet gepubliceerd; ondertekenen = releasestap op de pc`, versie.crx === null);
   } else {
     // Eigen CRX3: handtekening geldig, id hoort bij de sleutel, inhoud = de huidige extensiebestanden (plus update_url), updates.xml klopt.
     const crxInfo = JSON.parse(readFileSync(join(process.cwd(), 'extension', 'signed', 'crx-info.json'), 'utf8'));

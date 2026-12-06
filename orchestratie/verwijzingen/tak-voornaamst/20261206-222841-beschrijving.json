@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "voornaamst",
+  "gebeurtenis": "beschrijving",
+  "tijd": "2026-12-06T22:28:41.122Z",
+  "wie": {
+    "naam": "antigravity",
+    "agent": "antigravity"
+  },
+  "titel": {
+    "uk": "Розбіжність гілки voornaamst і захист на GitHub",
+    "nl": "Divergentie van voornaamst en GitHub-takbescherming"
+  },
+  "samenvatting": {
+    "uk": "voornaamst (e61ea024) розійшлася з integratie (попереду 92, позаду 1115); увімкнено захист від примусового запису й видалення на GitHub.",
+    "nl": "voornaamst (e61ea024) wijkt af van integratie (92 voor, 1115 achter); takbescherming ingeschakeld."
+  },
+  "laatsteCommit": "e61ea0249d5c4c9aeb70994461372478faf64172",
+  "taken": [
+    "HYGIENE-001"
+  ]
+}

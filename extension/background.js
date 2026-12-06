@@ -32,6 +32,8 @@ import * as nativeModule from './native.js';
 import { ruimteFout, sluitFout } from './ruimte-fouten.js';
 // SEC-002 extensie-06: de debugger blijft alleen aan een tabblad op een toegestane administratieve host (zie debugger-wacht.js).
 import { contextWacht, debugAdresMag } from './debugger-wacht.js';
+// HYGIENE-001: paginabewaker tegen agentacties op rechten-, goedkeurings- en sleutelpagina's (uit mijn-ruimte-access-control).
+import { guardBrowserOp } from './bewaker.js';
 
 const VERSION = chrome.runtime.getManifest().version;
 const SITE = 'https://mcp.tarasevych.com';
@@ -986,6 +988,16 @@ async function guarded(r, msg, bron) {
   if (typeof params.url === 'string' && !inBereik(params.url)) throw new Error('EXTENSIE_DOMEIN: the address is outside the pages that were unlocked on the site');
   // 0.9.5 (EXTUI-001): адресу сайту ШІ можна лише читати — не відкривати, не переходити туди (дзеркало перевірки на сервері).
   if (typeof params.url === 'string' && isAiSiteUrl(params.url) && !AI_SITE_TYPES.includes(type)) throw new Error('EXTENSIE_AI_SITE: on AI sites the extension only reads (snapshot, scroll, wait, list tabs); it never navigates, clicks or types there. Tell the user; do not retry.');
+  // HYGIENE-001: paginabewaker voor toegangs-, goedkeurings-, sleutel- en kluispagina's.
+  const BEWAKER_LEES_OPDRACHTEN = new Set([
+    'browser.snapshot', 'browser.diagnostics', 'browser.deep_diagnostics', 'browser.screenshot',
+    'browser.console', 'browser.network', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.audit',
+  ]);
+  const bewakerOp = BEWAKER_LEES_OPDRACHTEN.has(type) || (type === 'browser.pages' && params.action === 'list') ? 'read' : 'act';
+  if (typeof params.url === 'string') {
+    const gr = guardBrowserOp(bewakerOp, params.url);
+    if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
+  }
   if (type === 'browser.self_test') return selfTest(r);
   // 0.9.6 (LAI-CON-001): ingebouwde AI van Chrome — geen tabblad nodig; alleen van de server (ondertekend), nooit van de lokale agent.
   if (type === 'browser.lokale_ai') {
@@ -997,6 +1009,10 @@ async function guarded(r, msg, bron) {
   if (type === 'browser.tabs' || (type === 'browser.pages' && params.action === 'new') || type === 'browser.navigate') return run(r, type, params, null, inBereik, tabOk, msg);
   // 7. doeltabblad: host + profiel (vers gevraagd aan de brug), accountclaim = userId van DIT slot
   const tab = await needTab(tabOk);
+  {
+    const gr = guardBrowserOp(bewakerOp, tab.url);
+    if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
+  }
   if (isAiSiteUrl(tab.url || '')) return leesAiSite(r, type, params, tab, msg);
   const vers = await claimVan(tab.id, true);
   if (!profielToegestaan(r, vers.profiel)) throw new Error(PROFIEL_FOUT[r]);

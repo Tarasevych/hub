@@ -3617,6 +3617,16 @@
    "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
    "wat": "Volledige eenheidstest voor het eengemaakte ontwerp en de herindeling van id.tarasevych.com in drie groepen zonder oude weergavekiezers.",
    "sinds": "IDENTITEIT-016"
+  },
+  {
+   "pad": "extension/bewaker.js",
+   "wat": "Paginabewaker voor de browserextensie tegen agentacties op rechten-, goedkeurings- en sleutelpagina's (uit mijn-ruimte-access-control).",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "tests/eenheid/hygiene-001-overname-20261206.test.ts",
+   "wat": "Eenheidstest voor de in HYGIENE-001 overgenomen modules (ai-toegang tijdvensters/tijdlijn, mail-acties en extensie-bewaker).",
+   "sinds": "HYGIENE-001"
   }
  ]
 }

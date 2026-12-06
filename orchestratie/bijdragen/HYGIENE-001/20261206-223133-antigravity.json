@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "HYGIENE-001/20261206-223133-antigravity",
+  "taakId": "HYGIENE-001",
+  "tijd": "2026-12-06T22:31:33.067Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Хвиля 0 (HYGIENE-001): аудит і синхронізація git, захист гілок GitHub, дзеркало bron, перенесення змін із супутніх пакетів, verwijzingen та архів на R:",
+    "nl": "Golf 0 (HYGIENE-001): git-audit en synchronisatie, GitHub-takbescherming, bron-spiegel, overname uit begeleidende pakketten, verwijzingen en archief op R:"
+  },
+  "tak": "feature/hygiene-001-20261206-231500",
+  "pr": null
+}

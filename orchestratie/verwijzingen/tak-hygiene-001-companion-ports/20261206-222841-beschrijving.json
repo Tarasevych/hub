@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "hygiene-001-companion-ports",
+  "gebeurtenis": "beschrijving",
+  "tijd": "2026-12-06T22:28:41.471Z",
+  "wie": {
+    "naam": "antigravity",
+    "agent": "antigravity"
+  },
+  "titel": {
+    "uk": "Консолідація супутніх пакетів (extension, agent, access-control, gmail-telegram-controls)",
+    "nl": "Consolidatie nevenpakketten in HYGIENE-001"
+  },
+  "samenvatting": {
+    "uk": "Звірено MijnRuimte-extension (0.9.4→0.9.7 + bewaker.js), MijnRuimte-agent (agent.mjs актуальний), перенесено time/timeline/redact/describeAction у shared/ai-toegang.ts і шаблони gmail-telegram-controls у shared/mail-acties.ts.",
+    "nl": "Nevenpakketten gecontroleerd en verbeteringen overgenomen naar hub."
+  },
+  "laatsteCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
+  "opgenomenIn": "feature/hygiene-001-20261206-231500",
+  "taken": [
+    "HYGIENE-001"
+  ]
+}

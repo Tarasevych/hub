@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "functie/sleutelkaart-vaste-links-20261205-194500",
+  "gebeurtenis": "samengevoegd",
+  "tijd": "2026-12-06T22:28:41.368Z",
+  "wie": {
+    "naam": "antigravity",
+    "agent": "antigravity"
+  },
+  "titel": {
+    "uk": "SLKAART-001 (жива версія 20261205-202146)",
+    "nl": "SLKAART-001 (live versie 20261205-202146)"
+  },
+  "samenvatting": {
+    "uk": "Жива основа 18ac166c злита у локальну integratie без перезапису історії; запис SLKAART-001.json узгоджено з takPatroon.",
+    "nl": "Live basis 18ac166c fast-forward samengevoegd in lokale integratie."
+  },
+  "laatsteCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
+  "opgenomenIn": "integratie",
+  "taken": [
+    "SLKAART-001",
+    "HYGIENE-001"
+  ]
+}

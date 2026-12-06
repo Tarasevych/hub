@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "regelsVersie": "1.9.4",
-  "bijgewerkt": "2026-12-03",
+  "regelsVersie": "1.9.5",
+  "bijgewerkt": "2026-12-06",
   "regelBestanden": [
     "AGENTS.md",
     "orchestratie/beleid.json",
     "orchestratie/BESLUITEN.md"
   ],
   "basis": {
-    "versie": "20261105-061659",
-    "bronCommit": "f3f3fabb2f3b5209b1ee8eba3078e403de831844",
+    "versie": "20261205-202146",
+    "bronCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
     "verificatie": "geverifieerd_productie",
-    "opmerking": "Встановлена на сервері версія 20261105-061659 (у допереписній історії фіксація змін a318ba0b1c731390217458dabadcf0e086d13635; у канонічній післяпереписній історії B-011/B-013/B-014 база voornaamst f3f3fabb2f3b5209b1ee8eba3078e403de831844, див. B-014)."
+    "opmerking": "Звірено з живим /api/version (20261205-202146 @ 18ac166c81a17124997c25985b7d5eae89291a29, SLKAART-001) під час HYGIENE-001 (06.12.2026)."
   },
   "integratie": {
     "tak": "integratie",
