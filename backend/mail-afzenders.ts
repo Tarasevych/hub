@@ -18,15 +18,16 @@ import { error, json } from '../server/platform';
 import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
 import { alsGebruiker } from './ai-toestemmingen';
-import { ladeVereist, MailRuimteFout } from './mail-ruimte';
+import { ladeVereist, mailboxenInLade, MailRuimteFout } from './mail-ruimte';
 import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
+import { jsonbTekst } from '../shared/tekst-veilig';
 import {
-  AFZENDER_STATUSSEN, adresVan, adressenVan, authGeslaagdVoor, bekendeDienstVoor, bewijsRegels, classificeer, geldigAdres, isGratisMailbox, naamSleutel, niveauVoor,
+  AFZENDER_STATUSSEN, adresVan, adressenVan, authGeslaagdVoor, bekendeDienstVoor, bewijsRegels, classificeer, domeinAuthVan, geldigAdres, isAlgemeneAfzenderNaam, isGratisMailbox, naamSleutel, niveauVoor,
   normaliseerAdres, organisatieDomein, parseAuthResults, vertrouwenVan,
-  type AfzenderBron, type AfzenderStatus, type AuthResultaten, type Classificatie, type ContactInvoer, type DnsBewijs,
+  type AfzenderBron, type AfzenderStatus, type AuthResultaten, type Classificatie, type ContactInvoer, type DnsBewijs, type DomeinAuthStand,
 } from '../shared/mail-afzenders';
-import { authUitslag } from '../shared/mail-afzenders'; // звірка рядків доказу з AuthUitslag (стара помилка TS2322 у herbeoordeelUitBewijs, 31.10.2026)
+import { authUitslag, gmailOntvangstWeerlegd } from '../shared/mail-afzenders'; // звірка рядків доказу з AuthUitslag (стара помилка TS2322 у herbeoordeelUitBewijs, 31.10.2026)
 import { AFZENDER_REGELS_VERSIE, magAutomatischOverschrijven, magContactnaamOpheffen, NU_UITLEG } from '../shared/afzender-regels';
 import { DNS_GRENS, herhaalVerdacht } from '../shared/afzender-wachtrij';
 import { beperkt, DNS_GELIJKTIJDIG, domeinDns, fetchMetTijd, gmailFoutVan, gmailScanBron, tokenVoor, wisTokens, type ScanBron, type ScanKop } from './mail-afzender-bronnen';
@@ -34,6 +35,7 @@ import { taakBijwerken, taakLezen, taakPauze, taakSoort, taakStart, taakStilBij,
 import {
   isTijdelijkeScanFout, normaliseerScanBeleid, SCAN_MAX_POGINGEN, scanBackoffMs, scanHerhaalPlan, scanMagHerhalen, STANDAARD_SCAN_BELEID, type ScanBeleid,
 } from '../shared/mail-scan-beleid';
+import { magScanAutomatisch, normaliseerScanVoorkeur, type ScanVoorkeur } from '../shared/contacten-scan-voorkeuren';
 
 // ------------------------------------------------------------------------------------------------ Gmail-bron (vervangbaar in tests)
 export type GmailKop = { from: string; auth: string[]; tijd: number };
@@ -57,14 +59,16 @@ const standaardBron: GmailBron = {
     if (!/^[A-Za-z0-9_-]{1,200}$/.test(messageId)) return null;
     const token = await tokenVoor(userId, accountId);
     const p = new URLSearchParams({ format: 'metadata', fields: 'id,internalDate,payload/headers' });
-    for (const naam of ['From', 'Date', 'Authentication-Results']) p.append('metadataHeaders', naam);
+    // SEC-002 (post-08): Received en X-Gmail-Fetch-Info erbij — alleen om te zien of Gmail het bericht zelf via SMTP aannam.
+    for (const naam of ['From', 'Date', 'Authentication-Results', 'Received', 'X-Gmail-Fetch-Info']) p.append('metadataHeaders', naam);
     const r = await fetchMetTijd(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${p}`, { headers: { Authorization: `Bearer ${token}` } });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(await gmailFoutVan(r));
     const d = await r.json() as { internalDate?: string; payload?: { headers?: Array<{ name?: string; value?: string }> } };
     const h = d.payload?.headers || [];
     const van = (naam: string) => h.filter((x) => String(x.name || '').toLowerCase() === naam.toLowerCase()).map((x) => String(x.value || ''));
-    return { from: van('From')[0] || '', auth: van('Authentication-Results'), tijd: Number(d.internalDate || 0) || Date.parse(van('Date')[0] || '') || 0 };
+    // Niet door Gmail zelf aangenomen (POP3-verzamelaar, import): de bovenste Authentication-Results is dan van de afzender → telt niet.
+    return { from: van('From')[0] || '', auth: gmailOntvangstWeerlegd(h) ? [] : van('Authentication-Results'), tijd: Number(d.internalDate || 0) || Date.parse(van('Date')[0] || '') || 0 };
   },
 };
 let bron: GmailBron = standaardBron;
@@ -126,7 +130,7 @@ async function leesDns(q: Q, lade: Lade, domeinen: string[]): Promise<Map<string
 }
 async function slaDnsOp(q: Q, lade: Lade, d: DnsBewijs) {
   await q(`INSERT INTO app.mail_domein_dns (user_id, ruimte, domein, gegevens, gecontroleerd_op) VALUES ($1, '${R(lade)}', $2, $3::jsonb, to_timestamp($4 / 1000.0))
-     ON CONFLICT (user_id, ruimte, domein) DO UPDATE SET gegevens = EXCLUDED.gegevens, gecontroleerd_op = EXCLUDED.gecontroleerd_op`, [lade.userId, d.domein, JSON.stringify(d), d.tijd]);
+     ON CONFLICT (user_id, ruimte, domein) DO UPDATE SET gegevens = EXCLUDED.gegevens, gecontroleerd_op = EXCLUDED.gecontroleerd_op`, [lade.userId, d.domein, jsonbTekst(d), d.tijd]);
 }
 const metHistorie = (h: Historie[], e: Historie) => [...h, e].slice(-50);
 
@@ -143,7 +147,7 @@ async function schrijfRij(q: Q, lade: Lade, r: AfzenderRij, dns?: DnsBewijs | nu
        aantal = EXCLUDED.aantal, notitie = EXCLUDED.notitie, historie = EXCLUDED.historie, geverifieerd_op = EXCLUDED.geverifieerd_op,
        geverifieerd_door = EXCLUDED.geverifieerd_door, bijgewerkt_op = now(), verzonden = EXCLUDED.verzonden, laatst_verzonden_op = EXCLUDED.laatst_verzonden_op,
        in_contacten = EXCLUDED.in_contacten, accounts = EXCLUDED.accounts, organisatie = EXCLUDED.organisatie, officieel = EXCLUDED.officieel, vertrouwen = EXCLUDED.vertrouwen`,
-  [lade.userId, r.adres, r.naam.slice(0, 200), r.domein, r.status, r.bron, r.reden, r.merk.slice(0, 80), JSON.stringify(r.bewijs), r.eersteOp, r.laatsteOp, r.aantal, r.notitie.slice(0, 500), JSON.stringify(r.historie.slice(-50)), r.geverifieerdOp, r.geverifieerdDoor,
+  [lade.userId, r.adres, r.naam.slice(0, 200), r.domein, r.status, r.bron, r.reden, r.merk.slice(0, 80), jsonbTekst(r.bewijs), r.eersteOp, r.laatsteOp, r.aantal, r.notitie.slice(0, 500), jsonbTekst(r.historie.slice(-50)), r.geverifieerdOp, r.geverifieerdDoor,
     r.verzonden || 0, r.laatstVerzondenOp || null, r.inContacten === true, (r.accounts || []).slice(0, 20), (r.organisatie || '').slice(0, 253), r.officieel === true, r.vertrouwen || 0]);
 }
 async function leesRijen(q: Q, lade: Lade, adressen: string[], voorUpdate = false): Promise<Map<string, AfzenderRij>> {
@@ -203,12 +207,27 @@ export function samenvoegen(rij: AfzenderRij | null, w: Waarneming, nu = Date.no
   return basis;
 }
 
-/** Перегляд збереженого Authentication-Results. Ручну позначку не знімає. Без доказу статус не змінюється, але версію правил ставимо. */
+/** Перегляд збереженого Authentication-Results та розширеного переліку офіційних доменів. Ручну позначку не знімає. */
 export function herbeoordeelUitBewijs(rij: AfzenderRij, nu = Date.now()): AfzenderRij {
   const stempel = (r: AfzenderRij): AfzenderRij => r.bewijs?.regelVersie === AFZENDER_REGELS_VERSIE ? r : { ...r, bewijs: { ...r.bewijs, regelVersie: AFZENDER_REGELS_VERSIE } };
   if (rij.bron === 'handmatig' || rij.reden === 'HANDMATIG' || rij.reden === 'HANDMATIG_VERDACHT') return stempel(rij);
   const laatste = rij.bewijs?.laatste;
-  if (!laatste?.dmarc) return stempel(rij);
+  if (!laatste?.dmarc) {
+    if (rij.status === 'verdacht' && (bekendeDienstVoor(rij.domein) || (rij.reden === 'NAAM_VAN_CONTACT_ANDER_ADRES' && isAlgemeneAfzenderNaam(rij.naam)))) {
+      const zonderAuth = classificeer({ naam: rij.naam, adres: rij.adres, domein: rij.domein });
+      if (zonderAuth.status !== 'verdacht') {
+        return stempel({
+          ...rij,
+          status: zonderAuth.status,
+          bron: zonderAuth.bron,
+          reden: zonderAuth.reden,
+          merk: zonderAuth.merk,
+          historie: metHistorie(rij.historie, { op: 'automatisch', tijd: nu, door: 'systeem', van: rij.status, naar: zonderAuth.status, reden: zonderAuth.reden }),
+        });
+      }
+    }
+    return stempel(rij);
+  }
   const auth: AuthResultaten = {
     betrouwbaar: true, authserv: laatste.authserv || '', spf: authUitslag(laatste.spf || ''), spfDomein: laatste.spfDomein || '',
     dkim: laatste.dkimDomein ? [{ uitslag: 'pass', domein: laatste.dkimDomein }] : [],
@@ -216,27 +235,87 @@ export function herbeoordeelUitBewijs(rij: AfzenderRij, nu = Date.now()): Afzend
   };
   const klass = classificeer({ naam: rij.naam, adres: rij.adres, domein: rij.domein, auth });
   if (klass.status === rij.status && klass.reden === rij.reden) return stempel(rij);
-  return stempel(samenvoegen(rij, { adres: rij.adres, naam: rij.naam, domein: rij.domein, klass, auth, tijd: laatste.tijd || nu, telt: false }, nu));
+  const samengevoegd = samenvoegen(rij, { adres: rij.adres, naam: rij.naam, domein: rij.domein, klass, auth, tijd: laatste.tijd || nu, telt: false }, nu);
+  if (rij.status === 'verdacht' && samengevoegd.status === 'verdacht' && klass.status !== 'verdacht' && (bekendeDienstVoor(rij.domein) || (rij.reden === 'NAAM_VAN_CONTACT_ANDER_ADRES' && isAlgemeneAfzenderNaam(rij.naam)))) {
+    return stempel({
+      ...samengevoegd,
+      status: klass.status,
+      bron: klass.bron,
+      reden: klass.reden,
+      merk: klass.merk,
+      historie: metHistorie(rij.historie, { op: 'automatisch', tijd: nu, door: 'systeem', van: 'verdacht', naar: klass.status, reden: klass.reden }),
+    });
+  }
+  return stempel(samengevoegd);
 }
 
 // ------------------------------------------------------------------------------------------------ status voor de lijst (+ luie controle)
 const lazyCache = new Map<string, { auth: AuthResultaten; tot: number }>();
 const lazyEmmer = new Map<string, number[]>();
-const LAZY_PER_VERZOEK = 5, LAZY_PER_5MIN = 40;
+const LAZY_PER_VERZOEK = 25, LAZY_PER_5MIN = 200;
 const magLazy = (userId: string) => {
   const nu = Date.now(), lijst = (lazyEmmer.get(userId) || []).filter((t) => nu - t < 300_000);
   if (lijst.length >= LAZY_PER_5MIN) { lazyEmmer.set(userId, lijst); return false; }
   lijst.push(nu); lazyEmmer.set(userId, lijst); return true;
 };
 export type StatusItem = { from: unknown; messageId?: unknown; accountId?: unknown };
-export type StatusUit = { adres: string; naam: string; domein: string; status: AfzenderStatus; bron: AfzenderBron | null; reden: string; merk: string; opgeslagen: boolean; bericht?: 'auth-mislukt' | ''; notitie?: string };
+export type StatusUit = {
+  adres: string; naam: string; domein: string; status: AfzenderStatus; bron: AfzenderBron | null; reden: string; merk: string; opgeslagen: boolean;
+  bericht?: 'auth-mislukt' | ''; notitie?: string;
+  domeinAuth?: DomeinAuthStand; spf?: string; dkim?: string; dmarc?: string;
+};
+function authSamenvattingVoor(domein: string, auth?: AuthResultaten, laatste?: Bewijs['laatste']): { domeinAuth: DomeinAuthStand; spf?: string; dkim?: string; dmarc?: string } {
+  if (auth && auth.betrouwbaar) {
+    const dkimOk = auth.dkim.some((k) => k.uitslag === 'pass');
+    return {
+      domeinAuth: domeinAuthVan(domein, auth),
+      spf: auth.spf || undefined,
+      dkim: dkimOk ? 'pass' : auth.dkim[0]?.uitslag || undefined,
+      dmarc: auth.dmarc || undefined,
+    };
+  }
+  if (laatste) {
+    const hersteld: AuthResultaten = {
+      betrouwbaar: true,
+      authserv: laatste.authserv || '',
+      spf: authUitslag(laatste.spf || ''),
+      spfDomein: laatste.spfDomein || '',
+      dkim: laatste.dkimDomein ? [{ uitslag: 'pass', domein: laatste.dkimDomein }] : [],
+      dmarc: authUitslag(laatste.dmarc || ''),
+      dmarcDomein: laatste.dmarcDomein || '',
+      arc: authUitslag(laatste.arc || ''),
+    };
+    return {
+      domeinAuth: domeinAuthVan(domein, hersteld),
+      spf: laatste.spf || undefined,
+      dkim: laatste.dkimDomein ? 'pass' : undefined,
+      dmarc: laatste.dmarc || undefined,
+    };
+  }
+  return { domeinAuth: 'geen' };
+}
 export async function afzenderStatus(userId: string, items: StatusItem[]): Promise<StatusUit[]> {
   const invoer = items.slice(0, 100).map((i) => ({ ...adresVan(i.from), messageId: String(i.messageId || ''), accountId: String(i.accountId || '') }));
   const adressen = [...new Set(invoer.map((i) => i.adres).filter(Boolean))];
-  const { rijen, contacten } = await inLade(userId, async (q, lade) => ({ rijen: await leesRijen(q, lade, adressen), contacten: await contactenVan(q, lade) }));
-  // Luie controle: alleen berichten van een bekend merkdomein zonder bevestiging, met bericht-id, beperkt per verzoek en per 5 min.
-  const teControleren = invoer.filter((i) => i.adres && i.messageId && /^[A-Za-z0-9_-]{1,200}$/.test(i.messageId) && bekendeDienstVoor(i.domein)
-    && (!rijen.get(i.adres) || rijen.get(i.adres)!.status === 'onbekend')).slice(0, LAZY_PER_VERZOEK);
+  const { rijen, contacten } = await inLade(userId, async (q, lade) => {
+    const geladen = await leesRijen(q, lade, adressen);
+    for (const [adres, rij] of geladen) {
+      if ((rij.bewijs?.regelVersie || 0) < AFZENDER_REGELS_VERSIE) {
+        const herzien = herbeoordeelUitBewijs(rij);
+        if (herzien.status !== rij.status || herzien.reden !== rij.reden || (herzien.bewijs?.regelVersie || 0) !== (rij.bewijs?.regelVersie || 0)) {
+          await schrijfRij(q, lade, herzien);
+          geladen.set(adres, herzien);
+        }
+      }
+    }
+    return { rijen: geladen, contacten: await contactenVan(q, lade) };
+  });
+  // Luie controle: berichten van bekende diensten én organisatiedomeinen zonder bewijs, bekende diensten eerst, beperkt per verzoek en per 5 min.
+  const teControleren = invoer.filter((i) => i.adres && i.messageId && /^[A-Za-z0-9_-]{1,200}$/.test(i.messageId)
+    && (bekendeDienstVoor(i.domein) || !isGratisMailbox(i.domein))
+    && (!rijen.get(i.adres) || (rijen.get(i.adres)!.status === 'onbekend' && !rijen.get(i.adres)!.bewijs?.laatste)))
+    .sort((a, b) => Number(!!bekendeDienstVoor(b.domein)) - Number(!!bekendeDienstVoor(a.domein)))
+    .slice(0, LAZY_PER_VERZOEK);
   const authPerBericht = new Map<string, AuthResultaten>();
   for (const i of teControleren) {
     const c = lazyCache.get(i.messageId);
@@ -264,10 +343,18 @@ export async function afzenderStatus(userId: string, items: StatusItem[]): Promi
     if (rij) {
       const perBericht = auth ? classificeer({ naam: i.naam, adres: i.adres, domein: i.domein, auth, contacten }) : null;
       const misluktBericht = !!perBericht && perBericht.status === 'verdacht' && rij.status === 'geverifieerd';
-      return { adres: rij.adres, naam: i.naam || rij.naam, domein: rij.domein, status: misluktBericht ? 'verdacht' : rij.status, bron: rij.bron, reden: misluktBericht ? perBericht!.reden : rij.reden, merk: rij.merk, opgeslagen: true, bericht: misluktBericht ? 'auth-mislukt' : '', notitie: rij.notitie };
+      const samenvatting = authSamenvattingVoor(rij.domein, auth, rij.bewijs?.laatste);
+      return {
+        adres: rij.adres, naam: i.naam || rij.naam, domein: rij.domein,
+        status: misluktBericht ? 'verdacht' : rij.status, bron: rij.bron,
+        reden: misluktBericht ? perBericht!.reden : rij.reden, merk: rij.merk,
+        opgeslagen: true, bericht: misluktBericht ? 'auth-mislukt' : '', notitie: rij.notitie,
+        ...samenvatting,
+      };
     }
     const k = classificeer({ naam: i.naam, adres: i.adres, domein: i.domein, auth, contacten });
-    return { adres: i.adres, naam: i.naam, domein: i.domein, status: k.status, bron: k.bron, reden: k.reden, merk: k.merk, opgeslagen: false };
+    const samenvatting = authSamenvattingVoor(i.domein, auth);
+    return { adres: i.adres, naam: i.naam, domein: i.domein, status: k.status, bron: k.bron, reden: k.reden, merk: k.merk, opgeslagen: false, ...samenvatting };
   });
 }
 
@@ -564,7 +651,7 @@ export const SCAN_PAGINA = 50, SCAN_DNS_PER_PAGINA = 8;
 let scanPauzeMs = 250;
 /** Alleen voor tests: geen wachttijd tussen pagina's. */
 export const zetScanPauze = (ms: number) => { scanPauzeMs = ms; };
-type ScanTaak = { verzoek: null | 'pauze' | 'stop'; klaar: Promise<void> };
+type ScanTaak = { verzoek: null | 'pauze' | 'stop'; klaar: Promise<void>; accountIds: Set<string> };
 const scanLopend = new Map<string, ScanTaak>();
 const autoLaatst = new Map<string, number>();
 export type ScanAccountStand = { accountId: string; email: string; staat: string; fase: 'volledig' | 'bijwerken'; verwerkt: number; schatting: number; fout: string; eersteKlaarOp: string | null; bijgewerktOp: string | null; gestartOp: string | null;
@@ -576,17 +663,47 @@ export type ScanStand = {
   tellers: { contacten: number; geverifieerd: number; verdacht: number; geschreven: number; officieel: number; dns: number };
   /** 0075: de bewaarde keuze «запам'ятати вибір» en het maximum aantal pogingen (zodat de browser dezelfde tekst toont). */
   beleid: ScanBeleid; maxPogingen: number;
+  gekoppeld: Array<{ accountId: string; email: string; voorkeur: ScanVoorkeur }>;
 };
 const scanRij = (r: any): ScanAccountStand => ({ accountId: r.account_id, email: r.account_email || '', staat: r.staat, fase: r.fase, verwerkt: Number(r.verwerkt || 0), schatting: Number(r.schatting || 0), fout: r.fout || '', eersteKlaarOp: iso(r.eerste_klaar_op), bijgewerktOp: iso(r.bijgewerkt_op), gestartOp: iso(r.gestart_op), poging: Number(r.poging || 0), wachtTot: iso(r.wacht_tot) });
 
+/** Перелік скриньок обмежений поточним простором; дозвіл в іншому просторі тут не діє. */
+const scanAccounts = async (userId: string) => mailboxenInLade(ladeVereist(userId), await scanBron.accounts(userId));
+const scanVoorkeurenUit = (ruw: unknown): Record<string, ScanVoorkeur> => {
+  if (!ruw || typeof ruw !== 'object' || Array.isArray(ruw)) return {};
+  return Object.fromEntries(Object.entries(ruw).filter(([id]) => id.length > 0 && id.length <= 300).map(([id, v]) => [id, normaliseerScanVoorkeur(v)]));
+};
+
+export async function contactenScanVoorkeurZetten(userId: string, accountId: unknown, ruw: unknown): Promise<ScanStand> {
+  const id = String(accountId || '');
+  if (!id || id.length > 300 || !(await scanAccounts(userId)).some((a) => a.id === id)) fout('SCAN_ACCOUNT_NIET_GEVONDEN', 404);
+  const voorkeur = normaliseerScanVoorkeur(ruw);
+  await inLade(userId, async (q, lade) => {
+    const oudRij = (await q(`SELECT voorkeuren -> $2 AS voorkeur FROM app.mail_contacten_scan_beleid WHERE ${W(lade)}`, [userId, id])).rows[0];
+    const oud = normaliseerScanVoorkeur(oudRij?.voorkeur);
+    await q(`INSERT INTO app.mail_contacten_scan_beleid (user_id, ruimte, beleid, voorkeuren) VALUES ($1, '${R(lade)}', $2, jsonb_build_object($3::text, $4::jsonb))
+      ON CONFLICT (user_id, ruimte) DO UPDATE SET voorkeuren = app.mail_contacten_scan_beleid.voorkeuren || EXCLUDED.voorkeuren, bijgewerkt_op = now()`,
+      [userId, STANDAARD_SCAN_BELEID, id, jsonbTekst(voorkeur)]);
+    if (!voorkeur.aan) await q(`UPDATE app.mail_contacten_scan SET staat = 'gestopt', bijgewerkt_op = now()
+      WHERE ${W(lade)} AND account_id = $2 AND staat IN ('wacht', 'bezig', 'gepauzeerd', 'fout')`, [userId, id]);
+    else if (!oud.aan && voorkeur.werkwijze !== 'handmatig') await q(`UPDATE app.mail_contacten_scan SET staat = 'wacht', bijgewerkt_op = now()
+      WHERE ${W(lade)} AND account_id = $2 AND staat = 'gestopt'`, [userId, id]);
+  });
+  await logboek(userId, 'owner.mail.contacten.scan.voorkeur', 'contacten@mail', { na: { accountId: id, aan: voorkeur.aan, werkwijze: voorkeur.werkwijze } });
+  return contactenScanStand(userId);
+}
+
 export async function contactenScanStand(userId: string): Promise<ScanStand> {
   const loopt = scanLopend.has(userId);
+  const verbonden = await scanAccounts(userId);
   return inLade(userId, async (q, lade) => {
     const rows = (await q(`SELECT * FROM app.mail_contacten_scan WHERE ${W(lade)} ORDER BY account_email, account_id`, [userId])).rows;
     const t = (await q(`SELECT count(*)::int AS n, count(*) FILTER (WHERE status = 'geverifieerd')::int AS g, count(*) FILTER (WHERE status = 'verdacht')::int AS v,
       count(*) FILTER (WHERE verzonden > 0)::int AS s, count(*) FILTER (WHERE officieel)::int AS o FROM app.mail_afzenders WHERE ${W(lade)}`, [userId])).rows[0];
     const dnsN = Number((await q(`SELECT count(*)::int AS n FROM app.mail_domein_dns WHERE ${W(lade)}`, [userId])).rows[0]?.n || 0);
-    const beleid = normaliseerScanBeleid((await q(`SELECT beleid FROM app.mail_contacten_scan_beleid WHERE ${W(lade)}`, [userId])).rows[0]?.beleid);
+    const instelling = (await q(`SELECT beleid, voorkeuren FROM app.mail_contacten_scan_beleid WHERE ${W(lade)}`, [userId])).rows[0];
+    const beleid = normaliseerScanBeleid(instelling?.beleid);
+    const voorkeuren = scanVoorkeurenUit(instelling?.voorkeuren);
     const accounts = rows.map(scanRij), st = accounts.map((a) => a.staat);
     // «overgeslagen» (0075, beleid «пропускати проблемні») is géén openstaande beslissing: de controle liep door, dus de stand
     // blijft 'klaar' zolang er niets anders wacht. Welke mailbox overgeslagen is, staat per rij in `accounts`.
@@ -595,7 +712,8 @@ export async function contactenScanStand(userId: string): Promise<ScanStand> {
     const klaar = accounts.every((a) => a.eersteKlaarOp) ? accounts.map((a) => a.eersteKlaarOp!).sort().at(-1) || null : null;
     return { staat, loopt, accounts, verwerkt: accounts.reduce((s, a) => s + a.verwerkt, 0), schatting: accounts.reduce((s, a) => s + a.schatting, 0), eersteKlaarOp: klaar,
       bijgewerktOp: accounts.map((a) => a.bijgewerktOp || '').sort().at(-1) || null,
-      tellers: { contacten: t.n, geverifieerd: t.g, verdacht: t.v, geschreven: t.s, officieel: t.o, dns: dnsN }, beleid, maxPogingen: SCAN_MAX_POGINGEN };
+      tellers: { contacten: t.n, geverifieerd: t.g, verdacht: t.v, geschreven: t.s, officieel: t.o, dns: dnsN }, beleid, maxPogingen: SCAN_MAX_POGINGEN,
+      gekoppeld: verbonden.map((a) => ({ accountId: a.id, email: a.email, voorkeur: normaliseerScanVoorkeur(voorkeuren[a.id]) })) };
   });
 }
 
@@ -615,17 +733,19 @@ export async function contactenScanBeleidZetten(userId: string, ruw: unknown): P
 }
 
 /** Volledige controle starten of hervatten. `opnieuw`: alles opnieuw tellen. `bijwerken`: afgeronde mailboxen incrementeel. */
-export async function contactenScanStarten(userId: string, i: { opnieuw?: unknown; bijwerken?: unknown } = {}) {
+export async function contactenScanStarten(userId: string, i: { opnieuw?: unknown; bijwerken?: unknown; accountIds?: unknown } = {}) {
   if (scanLopend.has(userId)) return contactenScanStand(userId);
-  const accounts = await scanBron.accounts(userId);
+  const stand = await contactenScanStand(userId);
+  const toegestaan = new Set(stand.gekoppeld.filter((a) => a.voorkeur.aan).map((a) => a.accountId));
+  const gevraagd = Array.isArray(i.accountIds) ? i.accountIds.filter((id): id is string => typeof id === 'string' && id.length <= 300) : [...toegestaan];
+  if (!gevraagd.length || gevraagd.some((id) => !toegestaan.has(id))) fout('SCAN_GEEN_TOESTEMMING', 403);
+  const accounts = (await scanAccounts(userId)).filter((a) => gevraagd.includes(a.id));
   if (!accounts.length) fout('GOOGLE_MAIL_ACCOUNT_NOT_CONNECTED', 409);
+  // Повторна повна перевірка однієї скриньки не може обнулити спільні підсумки інших скриньок.
+  if (i.opnieuw === true) fout('SCAN_HERVOLLEDIG_VEREIST_VEILIG_HERTELLEN', 409);
   const schattingen = new Map<string, { email: string; totaal: number }>();
   for (const a of accounts) { try { schattingen.set(a.id, await scanBron.profiel(userId, a.id)); } catch { /* schatting is optioneel */ } }
   await inLade(userId, async (q, lade) => {
-    if (i.opnieuw === true) {
-      await q(`DELETE FROM app.mail_contacten_scan WHERE ${W(lade)}`, [userId]);
-      await q(`UPDATE app.mail_afzenders SET aantal = 0, verzonden = 0, laatst_verzonden_op = NULL, accounts = '{}', bewijs = bewijs - 'pass' - 'fail' - 'zonder' WHERE ${W(lade)}`, [userId]);
-    }
     const bestaand = new Map((await q(`SELECT account_id, staat FROM app.mail_contacten_scan WHERE ${W(lade)}`, [userId])).rows.map((r) => [r.account_id, r.staat]));
     for (const a of accounts) {
       const p = schattingen.get(a.id), email = (p?.email || a.email || '').slice(0, 254), staat = bestaand.get(a.id);
@@ -636,7 +756,7 @@ export async function contactenScanStarten(userId: string, i: { opnieuw?: unknow
     }
   });
   await logboek(userId, 'owner.mail.contacten.scan.gestart', 'contacten@mail', { na: { accounts: accounts.length, opnieuw: i.opnieuw === true, bijwerken: i.bijwerken === true } });
-  const taak: ScanTaak = { verzoek: null, klaar: Promise.resolve() };
+  const taak: ScanTaak = { verzoek: null, klaar: Promise.resolve(), accountIds: new Set(accounts.map((a) => a.id)) };
   scanLopend.set(userId, taak);
   taak.klaar = scanDraaien(userId, taak).catch((e) => { console.error('[mail-contacten]', String((e as Error).message).slice(0, 120)); }).finally(() => { scanLopend.delete(userId); });
   return contactenScanStand(userId);
@@ -653,22 +773,25 @@ export async function contactenScanOnderbreken(userId: string, soort: 'pauze' | 
 export async function contactenScanWachten(userId: string) { await scanLopend.get(userId)?.klaar; }
 
 /** Bij het openen van de mail: de eerste keer starten; daarna hervatten na een herstart, nieuwe mailboxen en (≥ 15 min) bijwerken. */
-export async function contactenScanAuto(userId: string, nu = Date.now()): Promise<ScanStand> {
+export async function contactenScanAuto(userId: string, nu = Date.now(), accountIds?: unknown): Promise<ScanStand> {
   if (scanLopend.has(userId) || nu - (autoLaatst.get(userId) || 0) < 60_000) return contactenScanStand(userId);
+  const stand = await contactenScanStand(userId);
+  const per = new Map(stand.accounts.map((a) => [a.accountId, a]));
+  const gevraagd = Array.isArray(accountIds) ? accountIds.filter((id): id is string => typeof id === 'string') : null;
+  const gekozen = stand.gekoppeld.filter((a) => {
+    if (gevraagd && !gevraagd.includes(a.accountId)) return false;
+    const st = per.get(a.accountId);
+    if (st && ['gestopt', 'gepauzeerd'].includes(st.staat)) return false;
+    if (!a.voorkeur.aan || a.voorkeur.werkwijze === 'handmatig') return false;
+    if (!st || st.staat === 'wacht') return true;
+    if (!magScanAutomatisch(a.voorkeur, st?.bijgewerktOp ? Date.parse(st.bijgewerktOp) : null, nu)) return false;
+    if (st.staat === 'bezig') return true;
+    if (st.staat === 'fout' || st.staat === 'overgeslagen') return (isTijdelijkeScanFout(st.fout) || /SCOPE_REQUIRED/.test(st.fout)) && nu - Date.parse(st.bijgewerktOp || '') > 3600_000;
+    return st.staat === 'klaar' && nu - Date.parse(st.bijgewerktOp || '') >= 15 * 60_000;
+  });
+  if (!gekozen.length) return stand;
   autoLaatst.set(userId, nu);
-  let accounts: Array<{ id: string }> = [];
-  try { accounts = await scanBron.accounts(userId); } catch { return contactenScanStand(userId); }
-  if (!accounts.length) return contactenScanStand(userId);
-  const stand = await contactenScanStand(userId), per = new Map(stand.accounts.map((a) => [a.accountId, a]));
-  if (stand.accounts.some((a) => a.staat === 'gestopt' || a.staat === 'gepauzeerd')) return stand; // de gebruiker koos zelf
-  const nieuw = accounts.some((a) => !per.has(a.id));
-  const onderbroken = stand.accounts.some((a) => a.staat === 'bezig' || a.staat === 'wacht');
-  // Herstelbare fouten na 1 u opnieuw proberen; een (vermeende) scope-fout na 1 u ook: één verzoek bewijst of die nog geldt (F2).
-  const herstelbaar = stand.accounts.some((a) => (a.staat === 'fout' || a.staat === 'overgeslagen')
-    && (isTijdelijkeScanFout(a.fout) || /SCOPE_REQUIRED/.test(a.fout)) && nu - Date.parse(a.bijgewerktOp || '') > 3600_000);
-  const oud = stand.accounts.length > 0 && stand.accounts.every((a) => a.staat === 'klaar') && nu - Date.parse(stand.bijgewerktOp || '') > 15 * 60_000;
-  if (!nieuw && !onderbroken && !herstelbaar && !oud) return stand;
-  const s = await contactenScanStarten(userId, { bijwerken: oud && !nieuw && !onderbroken });
+  const s = await contactenScanStarten(userId, { accountIds: gekozen.map((a) => a.accountId), bijwerken: true });
   return { ...s, automatisch: true };
 }
 
@@ -701,32 +824,40 @@ export function verzondenSamenvoegen(rij: AfzenderRij | null, w: Verzonden, klas
 }
 
 async function scanDraaien(userId: string, taak: ScanTaak) {
-  const accounts = await scanBron.accounts(userId);
+  const accounts = await scanAccounts(userId);
   const eigen = new Set(accounts.map((a) => a.email.toLowerCase()).filter(Boolean));
   const rows = await inLade(userId, async (q, lade) => (await q(`SELECT account_id, account_email, staat FROM app.mail_contacten_scan WHERE ${W(lade)}`, [userId])).rows);
   for (const r of rows) if (r.account_email) eigen.add(String(r.account_email).toLowerCase());
   // 0075: de bewaarde keuze bepaalt of een tijdelijke fout zelf herhaald wordt, overgeslagen wordt of op de gebruiker wacht.
   const beleid = await contactenScanBeleid(userId);
   for (const a of accounts) {
+    if (!taak.accountIds.has(a.id)) continue;
     const r = rows.find((x) => x.account_id === a.id);
     if (!r || !['wacht', 'bezig'].includes(r.staat)) continue;
     await scanAccount(userId, a.id, eigen, taak, beleid);
     if (taak.verzoek) return;
   }
-  await dnsRonde(userId, taak);
+  const nogToegestaan = (await contactenScanStand(userId)).gekoppeld.some((a) => taak.accountIds.has(a.accountId) && a.voorkeur.aan);
+  if (!nogToegestaan) return;
+  await dnsRonde(userId, taak, DNS_GRENS, [...taak.accountIds]);
   if (taak.verzoek) return;
   const s = await contactenScanStand(userId);
   await logboek(userId, 'owner.mail.contacten.scan.klaar', 'contacten@mail', { na: { verwerkt: s.verwerkt, contacten: s.tellers.contacten, geverifieerd: s.tellers.geverifieerd, verdacht: s.tellers.verdacht, geschreven: s.tellers.geschreven, dns: s.tellers.dns } });
 }
 
 async function scanAccount(userId: string, accountId: string, eigen: ReadonlySet<string>, taak: ScanTaak, beleid: ScanBeleid = STANDAARD_SCAN_BELEID) {
-  const zet = (staat: string, extra = '', params: unknown[] = []) => inLade(userId, (q, lade) => q(`UPDATE app.mail_contacten_scan SET staat = $3${extra}, bijgewerkt_op = now() WHERE ${W(lade)} AND account_id = $2`, [userId, accountId, staat, ...params]));
+  const zet = (staat: string, extra = '', params: unknown[] = []) => inLade(userId, (q, lade) => q(`UPDATE app.mail_contacten_scan SET staat = $3${extra}, bijgewerkt_op = now() WHERE ${W(lade)} AND account_id = $2 AND staat <> 'gestopt'`, [userId, accountId, staat, ...params]));
+  const toegestaan = async () => inLade(userId, async (q, lade) => {
+    const r = (await q(`SELECT voorkeuren -> $2 AS voorkeur FROM app.mail_contacten_scan_beleid WHERE ${W(lade)}`, [userId, accountId])).rows[0];
+    return normaliseerScanVoorkeur(r?.voorkeur).aan;
+  });
+  if (!await toegestaan()) return;
   await zet('bezig');
   let fouten = 0;
   for (;;) {
     if (taak.verzoek) { await zet(taak.verzoek === 'pauze' ? 'gepauzeerd' : 'gestopt'); return; }
-    const st = await inLade(userId, async (q, lade) => (await q(`SELECT page_token, fase, hoogwater FROM app.mail_contacten_scan WHERE ${W(lade)} AND account_id = $2`, [userId, accountId])).rows[0]);
-    if (!st) return;
+    const st = await inLade(userId, async (q, lade) => (await q(`SELECT page_token, fase, hoogwater, staat FROM app.mail_contacten_scan WHERE ${W(lade)} AND account_id = $2`, [userId, accountId])).rows[0]);
+    if (!st || st.staat === 'gestopt' || !await toegestaan()) return;
     const hoogwater = Number(st.hoogwater || 0), bijwerken = st.fase === 'bijwerken' && hoogwater > 0;
     try {
       // Gmail «after:» werkt op seconden; een uur overlap en daarna strikt filteren op internalDate > hoogwater: niets dubbel.
@@ -749,6 +880,10 @@ async function scanAccount(userId: string, accountId: string, eigen: ReadonlySet
       const bekend = await inLade(userId, async (q, lade) => new Set((await q(`SELECT domein FROM app.mail_domein_dns WHERE ${W(lade)} AND domein = ANY($2::text[]) AND gecontroleerd_op > now() - interval '24 hours'`, [userId, domeinen])).rows.map((r) => r.domein)));
       const nieuweDns = await beperkt(domeinen.filter((d) => !bekend.has(d)).slice(0, SCAN_DNS_PER_PAGINA), DNS_GELIJKTIJDIG, (d) => domeinDns(d));
       await inLade(userId, async (q, lade) => {
+        const nog = (await q(`SELECT staat,
+          (SELECT voorkeuren -> $2 FROM app.mail_contacten_scan_beleid WHERE ${W(lade)}) AS voorkeur
+          FROM app.mail_contacten_scan WHERE ${W(lade)} AND account_id = $2 FOR UPDATE`, [userId, accountId])).rows[0];
+        if (!nog || nog.staat === 'gestopt' || !normaliseerScanVoorkeur(nog.voorkeur).aan) return;
         for (const d of nieuweDns) await slaDnsOp(q, lade, d);
         const contacten = await contactenVan(q, lade);
         const rijen = await leesRijen(q, lade, [...new Set(ws.map((w) => w.adres))], true);
@@ -782,14 +917,14 @@ async function scanAccount(userId: string, accountId: string, eigen: ReadonlySet
       const plan = scanHerhaalPlan(code, fouten, beleid);
       if (plan.soort === 'herhaal') {
         const tot = new Date(Date.now() + plan.wachtMs).toISOString();
-        await inLade(userId, (q, lade) => q(`UPDATE app.mail_contacten_scan SET staat = 'bezig', fout = $3, poging = $4, wacht_tot = $5, bijgewerkt_op = now() WHERE ${W(lade)} AND account_id = $2`,
+        await inLade(userId, (q, lade) => q(`UPDATE app.mail_contacten_scan SET staat = 'bezig', fout = $3, poging = $4, wacht_tot = $5, bijgewerkt_op = now() WHERE ${W(lade)} AND account_id = $2 AND staat <> 'gestopt'`,
           [userId, accountId, code, plan.poging, tot]));
         // In tests staat scanPauzeMs op 0: dan geen echte wachttijd, maar wél dezelfde ladder en dezelfde stand in de database.
         if (scanPauzeMs) await slaap(plan.wachtMs);
         continue;
       }
       // «пропускати проблемні»: deze mailbox overslaan en de controle met de volgende mailbox laten doorgaan (scanDraaien).
-      await inLade(userId, (q, lade) => q(`UPDATE app.mail_contacten_scan SET staat = $3, fout = $4, poging = $5, wacht_tot = NULL, bijgewerkt_op = now() WHERE ${W(lade)} AND account_id = $2`,
+      await inLade(userId, (q, lade) => q(`UPDATE app.mail_contacten_scan SET staat = $3, fout = $4, poging = $5, wacht_tot = NULL, bijgewerkt_op = now() WHERE ${W(lade)} AND account_id = $2 AND staat <> 'gestopt'`,
         [userId, accountId, plan.soort === 'overslaan' ? 'overgeslagen' : 'fout', code, fouten]));
       return;
     }
@@ -797,12 +932,13 @@ async function scanAccount(userId: string, accountId: string, eigen: ReadonlySet
 }
 
 /** DNS-ronde: domeinen zonder (vers) DNS-bewijs, op alfabet (niet een willekeurige 2000), en het vertrouwen herberekenen. */
-async function dnsRonde(userId: string, taak: ScanTaak | null, max = DNS_GRENS): Promise<string[]> {
+async function dnsRonde(userId: string, taak: ScanTaak | null, max = DNS_GRENS, accountIds?: string[]): Promise<string[]> {
   // Ook de JOIN blijft binnen één lade: anders zou de technische lade het DNS-bewijs van de persoonlijke zien (of omgekeerd
   // denken dat er nog geen bewijs is). `COALESCE(..., 'prive')` houdt rijen van vóór 0083 persoonlijk.
   const domeinen = (await inLade(userId, async (q, lade) => (await q(`SELECT DISTINCT a.domein FROM app.mail_afzenders a
      LEFT JOIN app.mail_domein_dns d ON d.user_id = a.user_id AND COALESCE(d.ruimte, 'prive') = COALESCE(a.ruimte, 'prive') AND d.domein = a.domein
-     WHERE a.user_id = $1 AND COALESCE(a.ruimte, 'prive') = $3 AND (d.domein IS NULL OR d.gecontroleerd_op < now() - interval '24 hours') ORDER BY a.domein LIMIT $2`, [lade.userId, max, R(lade)])).rows.map((r) => String(r.domein))))
+     WHERE a.user_id = $1 AND COALESCE(a.ruimte, 'prive') = $3 AND ($4::text[] IS NULL OR a.accounts && $4::text[])
+       AND (d.domein IS NULL OR d.gecontroleerd_op < now() - interval '24 hours') ORDER BY a.domein LIMIT $2`, [lade.userId, max, R(lade), accountIds || null])).rows.map((r) => String(r.domein))))
     .filter((d) => !isGratisMailbox(d));
   for (let i = 0; i < domeinen.length; i += 20) {
     if (taak?.verzoek) return domeinen.slice(0, i);
@@ -973,7 +1109,7 @@ export function mailAfzenderRoutes(deps: { requireSession: RequireSession }): Re
     const ctx = raw as unknown as Ctx;
     const auth = await deps.requireSession(ctx.event, ctx.body);
     if ('errorCode' in auth) return error(auth.errorCode, auth.errorCode.includes('FORBIDDEN') ? 403 : 401);
-    if (auth.service !== 'mail' || auth.user.status !== 'approved') return error('OWNER_MAIL_SESSION_REQUIRED', 403);
+    if (!auth.service || auth.user.status !== 'approved') return error('OWNER_MAIL_SESSION_REQUIRED', 403);
     const body = (ctx.body && typeof ctx.body === 'object' ? ctx.body : {}) as Record<string, unknown>;
     try { return json({ ok: true, ...(await run(body, auth.user.id) as object) }); }
     catch (e) {
@@ -1005,8 +1141,9 @@ export function mailAfzenderRoutes(deps: { requireSession: RequireSession }): Re
     'POST /api/owner/mail/contacten/verdacht': [route(async (b, u) => ({ afzender: await contactVerdachtMarkeren(u, b) }))],
     'POST /api/owner/mail/contacten/contact': [route(async (b, u) => ({ afzender: await contactInContacten(u, b) }))],
     'POST /api/owner/mail/contacten/scan/status': [route(async (_b, u) => ({ scan: await contactenScanStand(u) }))],
-    'POST /api/owner/mail/contacten/scan/start': [route(async (b, u) => ({ scan: await contactenScanStarten(u, { opnieuw: b.opnieuw, bijwerken: b.bijwerken }) }))],
-    'POST /api/owner/mail/contacten/scan/auto': [route(async (_b, u) => ({ scan: await contactenScanAuto(u) }))],
+    'POST /api/owner/mail/contacten/scan/start': [route(async (b, u) => ({ scan: await contactenScanStarten(u, { opnieuw: b.opnieuw, bijwerken: b.bijwerken, accountIds: b.accountIds }) }))],
+    'POST /api/owner/mail/contacten/scan/auto': [route(async (b, u) => ({ scan: await contactenScanAuto(u, Date.now(), b.accountIds) }))],
+    'POST /api/owner/mail/contacten/scan/voorkeur': [route(async (b, u) => ({ scan: await contactenScanVoorkeurZetten(u, b.accountId, b.voorkeur) }))],
     'POST /api/owner/mail/contacten/scan/pauze': [route(async (_b, u) => ({ scan: await contactenScanOnderbreken(u, 'pauze') }))],
     'POST /api/owner/mail/contacten/scan/stop': [route(async (_b, u) => ({ scan: await contactenScanOnderbreken(u, 'stop') }))],
     'POST /api/owner/mail/contacten/taak/start': [route(async (b, u) => ({ taak: await contactenTaakLopen(u, b.soort, 4) }))],

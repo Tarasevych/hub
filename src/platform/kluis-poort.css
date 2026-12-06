@@ -1,0 +1,591 @@
+/* KLUIS-APPARAAT-001 + SLEUTEL-001 — переміщуване компактне вікно та овальна капсула розшифрування даних.
+   Усі кольори виключно через змінні теми сайту (світлі й темні палітри), чистий каскад без примусових перевизначень. */
+
+.kluis-poort-host {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  pointer-events: none;
+}
+
+.kluis-poort {
+  pointer-events: auto;
+  box-sizing: border-box;
+  font-family: inherit;
+  color: var(--mq-tekst, var(--boot-text, var(--text)));
+  background: color-mix(in srgb, var(--mq-oppervlak, var(--boot-panel, var(--surface, var(--panel)))) 95%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 24%, var(--mq-rand, var(--boot-line, var(--border, var(--line)))));
+  box-shadow: var(--shadow-lg, 0 16px 40px color-mix(in srgb, var(--text, currentColor) 22%, transparent));
+  animation: kluis-poort-in 0.2s ease-out;
+}
+
+.kluis-poort[data-sleep-actief='ja'] {
+  cursor: grabbing;
+  border-color: var(--mq-accent, var(--boot-accent, var(--accent)));
+}
+
+.kluis-poort button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.kluis-poort button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.kluis-poort svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+/* Повноцінна компактна картка розшифрування (позиціонується у межах фіксованого на весь екран .kluis-poort-host) */
+.kluis-poort-kaart {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(448px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px 12px;
+  border-radius: 18px;
+}
+
+.kluis-poort-kaart[data-eigen-plek='ja'] {
+  transform: none;
+}
+
+.kluis-poort-kop {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.kluis-poort[data-sleep-actief='ja'] .kluis-poort-kop {
+  cursor: grabbing;
+}
+
+.kluis-poort-greep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 24px;
+  flex: 0 0 16px;
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+  cursor: grab;
+  border-radius: 999px;
+}
+
+.kluis-poort-greep.is-kaart {
+  margin-top: 5px;
+}
+
+.kluis-poort-greep:hover {
+  color: var(--mq-tekst, var(--text));
+  background: color-mix(in srgb, var(--mq-tekst, var(--text, currentColor)) 8%, transparent);
+}
+
+.kluis-poort-icoon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--staat-waarschuwing, var(--warning, var(--accent))) 15%, transparent);
+  color: var(--staat-waarschuwing, var(--warning, var(--accent)));
+}
+
+.kluis-poort-icoon[data-open='true'] {
+  background: color-mix(in srgb, var(--staat-succes, var(--success, var(--accent))) 15%, transparent);
+  color: var(--staat-succes, var(--success, var(--accent)));
+}
+
+.kluis-poort-icoon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.kluis-poort-tekst {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.kluis-poort-titel-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.kluis-poort-tekst h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kluis-poort-ruimte-pil {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 32%, var(--mq-rand, var(--border, var(--line))));
+  background: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 10%, transparent);
+  color: var(--mq-tekst, var(--text));
+}
+
+.kluis-poort-ruimte-pil[data-kluis-ruimte='technisch'] {
+  border-color: color-mix(in srgb, var(--staat-waarschuwing, var(--warning, var(--accent))) 42%, var(--mq-rand, var(--border, var(--line))));
+  background: color-mix(in srgb, var(--staat-waarschuwing, var(--warning, var(--accent))) 13%, transparent);
+}
+
+.kluis-poort-tekst p {
+  margin: 0;
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+  font-size: 0.81rem;
+  line-height: 1.38;
+}
+
+.kluis-poort-kop-acties {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.kluis-poort-rond-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--mq-rand, var(--boot-line, var(--border, var(--line))));
+  background: transparent;
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+  flex: 0 0 26px;
+}
+
+.kluis-poort-rond-knop svg {
+  width: 14px;
+  height: 14px;
+}
+
+.kluis-poort-rond-knop:hover:not(:disabled) {
+  color: var(--mq-tekst, var(--text));
+  background: color-mix(in srgb, var(--mq-tekst, var(--text, currentColor)) 9%, transparent);
+}
+
+.kluis-poort-rond-knop.is-instellingen {
+  border-color: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 38%, var(--mq-rand, var(--border, var(--line))));
+  color: var(--mq-accent, var(--boot-accent, var(--accent)));
+}
+
+.kluis-poort-rond-knop.is-instellingen:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 14%, transparent);
+}
+
+.kluis-poort-rond-knop.is-sluit {
+  border-color: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 38%, var(--mq-rand, var(--border, var(--line))));
+  color: var(--staat-fout, var(--danger, inherit));
+}
+
+.kluis-poort-rond-knop.is-sluit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 14%, transparent);
+}
+
+.kluis-poort-knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.kluis-poort-primair,
+.kluis-poort-tweede {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 650;
+  flex: 1 1 auto;
+}
+
+.kluis-poort-primair {
+  border: 1px solid var(--mq-accent, var(--boot-accent, var(--accent)));
+  background: var(--mq-accent, var(--boot-accent, var(--accent)));
+  color: var(--ap-op-accent, var(--mq-accent-op, var(--text-on-accent)));
+}
+
+.kluis-poort-primair:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.kluis-poort-tweede {
+  border: 1px solid var(--mq-rand, var(--boot-line, var(--border, var(--line))));
+  background: color-mix(in srgb, var(--mq-oppervlak-2, var(--surface, var(--panel))) 72%, transparent);
+  color: inherit;
+}
+
+.kluis-poort-tweede:hover:not(:disabled) {
+  border-color: var(--mq-accent, var(--boot-accent, var(--accent)));
+  background: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 10%, transparent);
+}
+
+.kluis-poort-instellingen-pil {
+  border-color: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 38%, var(--mq-rand, var(--border, var(--line))));
+}
+
+.kluis-poort-instellingen-pil svg {
+  color: var(--mq-accent, var(--boot-accent, var(--accent)));
+}
+
+.kluis-poort-primair:focus-visible,
+.kluis-poort-tweede:focus-visible,
+.kluis-poort-rond-knop:focus-visible,
+.kluis-poort-meer:focus-visible,
+.kluis-poort-chip-kern:focus-visible,
+.kluis-poort-chip-actie:focus-visible {
+  outline: 2px solid var(--focus, var(--mq-accent, var(--boot-accent, var(--accent))));
+  outline-offset: 2px;
+}
+
+.kluis-poort-enkele-hint {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 24%, var(--mq-rand, var(--border, var(--line))));
+  background: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 7%, transparent);
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+  font-size: 0.77rem;
+  line-height: 1.38;
+}
+
+.kluis-poort-code {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.kluis-poort-code > input {
+  flex: 1 1 200px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--mq-rand, var(--boot-line, var(--border, var(--line))));
+  background: var(--mq-oppervlak, var(--boot-panel, var(--panel)));
+  color: inherit;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.kluis-poort-wachtwoord-veld {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+.kluis-poort-wachtwoord-veld .geheim-invoer input {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--mq-rand, var(--boot-line, var(--border, var(--line))));
+  background: var(--mq-oppervlak, var(--boot-panel, var(--panel)));
+  color: inherit;
+}
+
+.kluis-poort-wachtwoord-veld [data-scherm-toetsenbord] {
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--mq-rand, var(--boot-line, var(--border, var(--line))));
+  background: var(--mq-oppervlak-2, var(--surface, var(--panel)));
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.kluis-poort-code .kluis-poort-primair {
+  flex: 0 0 auto;
+}
+
+.kluis-poort-onthoud {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  cursor: pointer;
+}
+
+.kluis-poort-onthoud input {
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--mq-accent, var(--boot-accent, var(--accent)));
+}
+
+.kluis-poort-onthoud svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+}
+
+.kluis-poort-meer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  align-self: flex-start;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--mq-accent, var(--boot-accent, var(--accent)));
+  font-size: 0.79rem;
+  font-weight: 600;
+}
+
+.kluis-poort-meer svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.15s;
+}
+
+.kluis-poort-meer svg[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+.kluis-poort-uitleg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mq-tekst, var(--text, currentColor)) 5%, transparent);
+  font-size: 0.79rem;
+  line-height: 1.42;
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+}
+
+.kluis-poort-uitleg p {
+  margin: 0;
+}
+
+.kluis-poort-fout {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--staat-fout, var(--danger, currentColor)) 35%, transparent);
+  font-size: 0.81rem;
+  line-height: 1.38;
+}
+
+.kluis-poort-succes {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--staat-succes, var(--success, var(--accent))) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--staat-succes, var(--success, var(--accent))) 36%, transparent);
+  font-size: 0.81rem;
+  line-height: 1.38;
+}
+
+.kluis-poort-koppel-snel {
+  display: grid;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 30%, var(--mq-rand, var(--border, var(--line))));
+  background: color-mix(in srgb, var(--mq-accent, var(--boot-accent, var(--accent))) 7%, transparent);
+}
+
+.kluis-poort-koppel-snel small {
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+.kluis-poort-nieuw {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px;
+  border-radius: 13px;
+  border: 1px dashed var(--mq-accent, var(--boot-accent, var(--accent)));
+}
+
+.kluis-poort-nieuw small {
+  color: var(--mq-tekst-2, var(--muted, var(--boot-muted)));
+  line-height: 1.38;
+}
+
+.kluis-poort-nieuw code {
+  display: block;
+  padding: 9px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--mq-tekst, var(--text, currentColor)) 7%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* Компактна переміщувана овальна капсула (у стилі капсули завантаження UitrolAchtergrondBand) */
+.kluis-poort.kluis-poort-chip {
+  position: absolute;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  max-width: min(304px, calc(100vw - 20px));
+  padding: 4px 6px 4px 5px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.25;
+  user-select: none;
+  touch-action: none;
+}
+
+body:has(.ut-bg-band) .kluis-poort.kluis-poort-chip[data-eigen-plek='nee'] {
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+
+.kluis-poort-chip-kern {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 26px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.kluis-poort-chip-icoon {
+  width: 14px;
+  height: 14px;
+  color: var(--staat-waarschuwing, var(--warning, var(--accent)));
+}
+
+.kluis-poort-chip-tekst {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kluis-poort-chip-actie {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--mq-accent, var(--boot-accent, var(--accent)));
+  color: var(--ap-op-accent, var(--mq-accent-op, var(--text-on-accent)));
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.kluis-poort-chip-actie svg {
+  width: 13px;
+  height: 13px;
+}
+
+.kluis-poort-chip-actie:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.kluis-poort-chip .kluis-poort-rond-knop {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  flex: 0 0 24px;
+}
+
+.kluis-poort-chip .kluis-poort-rond-knop svg {
+  width: 13px;
+  height: 13px;
+}
+
+@keyframes kluis-poort-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kluis-poort {
+    animation: none;
+  }
+  .kluis-poort-meer svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .kluis-poort-kaart {
+    width: calc(100vw - 20px);
+    padding: 12px 12px 11px;
+    border-radius: 16px;
+  }
+  .kluis-poort-kaart .kluis-poort-knoppen > button {
+    flex: 1 1 100%;
+  }
+  .kluis-poort.kluis-poort-chip {
+    right: 10px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 20px);
+    border-radius: 999px;
+  }
+  .kluis-poort-chip-tekst {
+    max-width: 116px;
+    font-size: 11.5px;
+  }
+}

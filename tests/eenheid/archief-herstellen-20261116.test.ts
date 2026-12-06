@@ -1,7 +1,8 @@
-// Moduletest voor deploy/archief-herstellen.sh en deploy/pakketgegevens.py (SEC-003, 16.11.2026).
+// Модульне випробування для deploy/archief-herstellen.sh та deploy/pakketgegevens.py (SEC-003, 16.11.2026; CONSOL-001).
+// Eenheidstest voor deploy/archief-herstellen.sh en deploy/pakketgegevens.py (SEC-003, 16.11.2026; CONSOL-001).
 // Controleert:
-//   - bash -n, LF-regeleinden, mktemp -d + trap, SHASUMS256-controle voor Node.js, vastgepinde SHA-256 voor cloudflared,
-//     afwezigheid van vaste /tmp-paden (/tmp/node.tar.xz, /tmp/cf.deb, /tmp/pg_restore.log);
+//   - bash -n, LF-regeleinden, mktemp -d + trap + chmod 0700/0600, --tlsv1.2, SHASUMS256-controle voor Node.js (ook met *),
+//     vastgezette SHA-256 voor cloudflared, afwezigheid van vaste /tmp-paden (/tmp/node.tar.xz, /tmp/cf.deb, /tmp/pg_restore.log);
 //   - echte werking van --proefrun (en afwijzing van ongeldige controlesommen/invoer) + opruimen van de werkmap;
 //   - echte SHA-256-controle in node_installeren en cloudflared_installeren via file://-bronnen;
 //   - py_compile en foutafhandeling van deploy/pakketgegevens.py zonder stille except Exception: pass (Bandit B110).
@@ -10,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { nepGeheim } from './hulp/nep-geheim';
 import { checker } from './hulp/nep-google';
 
 const HERSTEL = resolve('deploy/archief-herstellen.sh');
@@ -25,8 +27,17 @@ export async function main(): Promise<number> {
   const bashSyntax = spawnSync('bash', ['-n', HERSTEL], { encoding: 'utf8' });
   check('archief-herstellen.sh: bash -n slaagt zonder fouten', bashSyntax.status === 0, bashSyntax.stderr);
   check('archief-herstellen.sh: uitsluitend LF-regeleinden (geen CR)', !bronSh.includes('\r'));
-  check('archief-herstellen.sh: gebruikt mktemp -d en trap om werkmap te verwijderen', /mktemp\s+-d/.test(bronSh) && /trap\s+'[^']*rm\s+-rf[^']*WERKMAP[^']*'\s+EXIT/.test(bronSh));
-  check('archief-herstellen.sh: haalt SHASUMS256.txt op en gebruikt sha256sum -c - voor Node.js', bronSh.includes('SHASUMS256.txt') && /sha256sum\s+-c\s+-/.test(bronSh));
+  check(
+    'archief-herstellen.sh: gebruikt mktemp -d, chmod 0700/0600 en trap om werkmap te verwijderen',
+    /mktemp\s+-d/.test(bronSh)
+      && /trap\s+'[^']*rm\s+-rf[^']*WERK(?:MAP)?[^']*'\s+EXIT/.test(bronSh)
+      && /chmod\s+0700\s+"\$WERK"/.test(bronSh)
+      && /chmod\s+0600\s+"\$PG_LOG"/.test(bronSh),
+  );
+  check(
+    'archief-herstellen.sh: dwingt --tlsv1.2 af, haalt SHASUMS256.txt op en gebruikt sha256sum -c - voor Node.js',
+    bronSh.includes('--tlsv1.2') && bronSh.includes('SHASUMS256.txt') && /sha256sum\s+-c\s+-/.test(bronSh),
+  );
   check('archief-herstellen.sh: geen vaste /tmp-paden (/tmp/node.tar.xz, /tmp/cf.deb, /tmp/pg_restore.log)',
     !bronSh.includes('/tmp/node.tar.xz') && !bronSh.includes('/tmp/cf.deb') && !bronSh.includes('/tmp/pg_restore.log'));
   check('archief-herstellen.sh: geen onveilige latest-download of bash -c', !bronSh.includes('releases/latest/download/') && !bronSh.includes('bash -c'));
@@ -51,7 +62,7 @@ export async function main(): Promise<number> {
     writeFileSync(join(archief, 'SHA256SUMS'), sommen);
 
     const sleutel = join(basis, 'herstelsleutel-age.txt');
-    writeFileSync(sleutel, 'AGE-SECRET-KEY-1TESTSLEUTELALLEENVOOREENHEIDSTEST0000000000000000000000\n');
+    writeFileSync(sleutel, nepGeheim('AGE-SECRET', '-KEY-1', 'TESTSLEUTELALLEENVOOREENHEIDSTEST0000000000000000000000\n'));
 
     const proef = spawnSync('bash', [scriptKopie, '--sleutel', sleutel, '--proefrun'], {
       encoding: 'utf8',
@@ -79,7 +90,7 @@ export async function main(): Promise<number> {
     });
     check('proefrun: weigert ongeldige Node-versie in manifest', slechtNode.status !== 0);
 
-    // 3. Echte SHA-256-controle voor node_installeren en cloudflared_installeren (via file://)
+    // 3. Echte SHA-256-controle voor node_installeren en cloudflared_installeren (via file://, ook met voorloopster * in SHASUMS256.txt)
     const bronMap = join(basis, 'node-dist');
     const pakInhoud = join(basis, 'pak-inhoud');
     const nodeVer = '24.11.0';
@@ -97,14 +108,14 @@ export async function main(): Promise<number> {
     execFileSync('tar', ['-cJf', join(bronMap, nodeArchiefNaam), '-C', pakInhoud, nodeMapNaam]);
 
     const echteNodeSha = sha256(readFileSync(join(bronMap, nodeArchiefNaam)));
-    writeFileSync(join(bronMap, 'SHASUMS256.txt'), `${'0'.repeat(64)}  node-v${nodeVer}-win-x64.zip\n${echteNodeSha}  ${nodeArchiefNaam}\n`);
+    writeFileSync(join(bronMap, 'SHASUMS256.txt'), `${'0'.repeat(64)}  node-v${nodeVer}-win-x64.zip\n${echteNodeSha} *${nodeArchiefNaam}\n`);
 
     const nodeDoel = join(basis, 'node-doel');
     const nodeBinDoel = join(basis, 'node-bin');
     const nodeWerk = join(basis, 'node-werk');
     mkdirSync(nodeWerk, { recursive: true });
     const nodeOkRun = spawnSync('bash', ['-c', `source "${HERSTEL}"; WERKMAP="${nodeWerk}"; PROEF=0; NODE_VERSIE="${nodeVer}"; NODE_ARCH="${nodeArch}"; NODE_BRON="file://${bronMap}"; NODE_DOEL="${nodeDoel}"; NODE_BIN_DOEL="${nodeBinDoel}"; node_installeren`], { encoding: 'utf8' });
-    check('node_installeren: geldig SHASUMS256-archief wordt gecontroleerd en uitgepakt',
+    check('node_installeren: geldig SHASUMS256-archief (met *-markering) wordt gecontroleerd en uitgepakt',
       nodeOkRun.status === 0 && existsSync(join(nodeBinDoel, 'node')) && existsSync(join(nodeDoel, nodeMapNaam, 'bin', 'node')),
       nodeOkRun.stderr || nodeOkRun.stdout);
 

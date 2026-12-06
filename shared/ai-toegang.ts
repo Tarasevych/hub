@@ -64,10 +64,10 @@ export const AI_TOEGANG_GROEP_NL: Readonly<Record<string, string>> = {
 export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
   {
     id: 'mail.read', groep: 'Пошта', uk: 'Читати пошту',
-    omschrijvingUk: 'Список скриньок, мітки, пошук і читання листів.',
-    nl: 'E-mail lezen', omschrijvingNl: 'Postvakken, labels, zoeken en berichten lezen.',
+    omschrijvingUk: 'Список скриньок, мітки, пошук, читання листів і ланцюжків листування.',
+    nl: 'E-mail lezen', omschrijvingNl: 'Postvakken, labels, zoeken en berichten of gespreksketens lezen.',
     gevoelig: true, standaardAan: false, agents: ['*'],
-    tools: ['mail_list_accounts', 'mail_list_labels', 'mail_search_messages', 'mail_read_message'],
+    tools: ['mail_list_accounts', 'mail_list_labels', 'mail_search_messages', 'mail_read_message', 'mail_thread_overzicht'],
   },
   {
     id: 'mail.send', groep: 'Пошта', uk: 'Писати й змінювати листи',
@@ -87,17 +87,24 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
   },
   {
     id: 'photos.read', groep: 'Фото', uk: 'Читати фото',
-    omschrijvingUk: 'Вибрані вами фото з Google Photos (через безпечний вибір на сайті).',
-    nl: "Foto's bekijken", omschrijvingNl: "Door u gekozen foto's uit Google Foto's (via de veilige keuze op de site).",
+    omschrijvingUk: 'Власна фотобібліотека та вибрані вами знімки з Google Photos (через безпечний вибір на сайті).',
+    nl: "Foto's bekijken", omschrijvingNl: "Eigen fotobibliotheek en door u gekozen foto's uit Google Foto's (via de veilige keuze op de site).",
     gevoelig: true, standaardAan: false, agents: ['*'],
-    tools: ['photos_picked_media'],
+    tools: ['photos_picked_media', 'foto_bibliotheek_zoeken'],
+  },
+  {
+    id: 'photos.write', groep: 'Фото', uk: 'Упорядковувати фотоальбоми й мітки',
+    omschrijvingUk: 'Створення та перейменування альбомів, зміна заголовків, описів і міток у власній фотобібліотеці з підтвердженням на сайті.',
+    nl: 'Fotoalbums en labels ordenen', omschrijvingNl: 'Albums aanmaken en hernoemen, titels, omschrijvingen en labels bijwerken in de eigen fotobibliotheek na bevestiging op de site.',
+    gevoelig: true, standaardAan: false, agents: ['*'],
+    tools: ['foto_album_beheren', 'foto_item_bijwerken'],
   },
   {
     id: 'calendar.read', groep: 'Календар', uk: 'Читати календар',
-    omschrijvingUk: 'Ваші календарі та події (Google і iCloud).',
-    nl: 'Agenda lezen', omschrijvingNl: "Uw agenda's en afspraken (Google en iCloud).",
+    omschrijvingUk: 'Ваші календарі, події та перевірка вікон зайнятості (Google і iCloud).',
+    nl: 'Agenda lezen', omschrijvingNl: "Uw agenda's, afspraken en beschikbaarheidscontrole (Google en iCloud).",
     gevoelig: false, standaardAan: true, agents: ['*'],
-    tools: ['calendar_list_calendars', 'calendar_list_events', 'icloud_list_events'],
+    tools: ['calendar_list_calendars', 'calendar_list_events', 'icloud_list_events', 'calendar_check_beschikbaarheid'],
   },
   {
     id: 'calendar.write', groep: 'Календар', uk: 'Створювати й змінювати події',
@@ -110,17 +117,17 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
   },
   {
     id: 'files.read', groep: 'Файли', uk: 'Читати файли',
-    omschrijvingUk: 'Перегляд і читання файлів вашого Google Диска.',
-    nl: 'Bestanden lezen', omschrijvingNl: 'Bestanden in uw Google Drive bekijken en lezen.',
+    omschrijvingUk: 'Перегляд і читання файлів вашого Google Диска, внутрішнього диска сайту та підключених зовнішніх хмар.',
+    nl: 'Bestanden lezen', omschrijvingNl: 'Bestanden in uw Google Drive, op de interne schijf van de site en in gekoppelde externe opslag bekijken en lezen.',
     gevoelig: false, standaardAan: true, agents: ['*'],
-    tools: ['drive_browse', 'drive_read_file'],
+    tools: ['drive_browse', 'drive_read_file', 'cloud_eigen_lijst', 'cloud_koppelingen_lijst', 'cloud_eigen_lezen'],
   },
   {
     id: 'files.write', groep: 'Файли', uk: 'Змінювати файли',
-    omschrijvingUk: 'Нові документи й таблиці, завантаження файлів і надання доступу на Диску (поділитися — лише з вашим підтвердженням на сайті).',
-    nl: 'Bestanden wijzigen', omschrijvingNl: 'Nieuwe documenten en spreadsheets, bestanden uploaden en delen op Drive (delen alleen na uw bevestiging op de site).',
+    omschrijvingUk: 'Нові документи й таблиці, впорядкування тек і файлів внутрішнього диска та надання доступу на Диску (з підтвердженням на сайті).',
+    nl: 'Bestanden wijzigen', omschrijvingNl: 'Nieuwe documenten en spreadsheets, mappen en bestanden op de interne schijf ordenen en delen op Drive (na bevestiging op de site).',
     gevoelig: false, standaardAan: false, agents: ['*'],
-    tools: ['drive_create_file', 'drive_upload_file', 'drive_share_file'],
+    tools: ['drive_create_file', 'drive_upload_file', 'drive_share_file', 'cloud_eigen_map_beheren', 'cloud_eigen_bestand_beheren'],
   },
   {
     id: 'board.read', groep: 'Дошка', uk: 'Читати дошку',
@@ -131,10 +138,10 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
   },
   {
     id: 'board.write', groep: 'Дошка', uk: 'Писати на дошку',
-    omschrijvingUk: 'Створення, зміна статусу й видалення задач.',
-    nl: 'Op het bord schrijven', omschrijvingNl: 'Taken aanmaken, status wijzigen en verwijderen.',
+    omschrijvingUk: 'Створення, коментування, зміна стану й видалення задач.',
+    nl: 'Op het bord schrijven', omschrijvingNl: 'Taken aanmaken, opmerkingen plaatsen, status wijzigen en verwijderen.',
     gevoelig: false, standaardAan: true, agents: ['*'],
-    tools: ['create_task', 'update_task_status', 'update_board_item', 'delete_board_item', 'mcp_board_add', 'upsert_task'],
+    tools: ['create_task', 'update_task_status', 'update_board_item', 'delete_board_item', 'mcp_board_add', 'upsert_task', 'comment_board_item'],
   },
   {
     id: 'notes.read', groep: 'Нотатки', uk: 'Читати нотатки',
@@ -163,6 +170,8 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
       'app_list', 'app_deploy_status', 'app_logs', 'app_versions', 'app_secret_list',
       'browser_snapshot', 'browser_list_tabs', 'browser_console', 'browser_network',
       'browser_get_diagnostics', 'browser_audit', 'browser_wait_for_text', 'browser_scroll',
+      // LAI-CON-001: ingebouwde AI van Chrome op het apparaat van de gebruiker (leest geen pagina).
+      'browser_local_ai',
     ],
   },
   {
@@ -193,15 +202,17 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
       'get_github_projects',
       // 21.10.2026: «Журнали CI» (alleen via connector v2; de scope houdt de oude laag gelijk aan de rechten).
       'github_ci_logs',
+      'github_list_branches', 'github_list_tree', 'github_read_file', 'github_compare', 'github_list_releases',
+      'github_pull_detail', 'github_issue_detail', 'github_release_notes_context',
     ],
   },
   {
     id: 'github.write', groep: 'GitHub', uk: 'Писати в GitHub',
-    omschrijvingUk: 'Нові задачі й коментарі від вашого імені.',
-    nl: 'Naar GitHub schrijven', omschrijvingNl: 'Nieuwe issues en reacties namens u.',
+    omschrijvingUk: 'Нові завдання, відгуки й чернетки змін від вашого імені після підтвердження.',
+    nl: 'Naar GitHub schrijven', omschrijvingNl: 'Nieuwe issues, reacties en concepten namens u na bevestiging.',
     gevoelig: false, standaardAan: true, agents: ['*'],
     // 21.10.2026: github_pr (alleen via connector v2, en elk voorstel pas na bevestiging op de site).
-    tools: ['github_create_issue', 'github_comment_issue', 'github_pr'],
+    tools: ['github_create_issue', 'github_comment_issue', 'github_pr', 'github_save_file', 'github_sync_mirror', 'github_review_pull', 'github_prepare_release'],
   },
   {
     id: 'site.read', groep: 'Сайт', uk: 'Пошук і стан',
@@ -212,7 +223,7 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
     technischNl: 'Beheergegevens: rechtenvlaggen, lijst van MCP-tokens en aantal aanroepen. Zoeken in «Mijn Ruimte» zit hier niet bij.',
     gevoelig: false, standaardAan: true, agents: ['*'],
     tools: [
-      'site_search', 'global_search', 'get_connector_stats',
+      'site_search', 'global_search', 'get_connector_stats', 'meldingen_overzicht_lezen',
       'list_services', 'hub_overview', 'get_service', 'get_hub_overview', 'health_check',
       'mcp_services_health', 'mcp_traffic_recent', 'mcp_archive_status', 'mcp_backups_list',
       'get_architecture', 'get_roadmap', 'agent_handshake', 'permission_flags',

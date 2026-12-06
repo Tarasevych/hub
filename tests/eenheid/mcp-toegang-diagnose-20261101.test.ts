@@ -5,7 +5,7 @@
 //   3. Technische sessie v2 AAN, maar AI-sessiedelegatie UIT → AI_NIET_TOEGESTAAN;
 //   4. Per-verbinding (verbinding_id) isolatie in app.tech_ruimte_ai tussen /cursor en /gpt tegelijk + specifieke 'prive' overschrijft '*';
 //   5. Dienst «ai» in ruimte-scheiding: DIENST_UIT, BEVROREN, KEUZE_ONTBREEKT en herstel naar eigen/gedeeld;
-//   6. Technische sessie op PAUZE en hervatting (wisselen zonder stap-op);
+//   6. Technische sessie op PAUZE en hervatting (knop «Пауза», zonder stap-op; wisselen pauzeert niet meer — 0286);
 //   7. Verlopen tijd-sessie (VERLOPEN);
 //   8. Eigenaar uitgelogd van de site (SITE_SESSIE_WEG);
 //   9. Live intrekking midden in een sessie + SSE notifications/tools/list_changed;
@@ -242,6 +242,7 @@ export async function main(): Promise<number> {
   const T = `${Date.now()}-${randomBytes(2).toString('hex')}`;
   const eigenaarEmail = `mcp-access-${T}@eenheid.test`;
   const sub = `sub-mcp-access-${T}`;
+  const vlagVoor = (await sys.query("SELECT aan, standaard, gebruikers FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2'")).rows[0] as { aan: boolean; standaard: boolean; gebruikers: string[] } | undefined;
   const oudeEigenaren = (await sys.query("SELECT id FROM app.records WHERE tbl='users' AND data->>'role'='owner'")).rows.map((r) => String(r.id));
   for (const id of oudeEigenaren) {
     await sys.query("UPDATE app.records SET data = jsonb_set(data, '{role}', '\"member\"') WHERE tbl='users' AND id=$1", [id]);
@@ -344,7 +345,7 @@ export async function main(): Promise<number> {
     };
 
     // Zet tech-ruimtes-v2 aan voor eigenaar + GitHub OAuth in beide laden + dienst 'ai' aan
-    await sys.query(`UPDATE app.feature_flags SET aan = true, gebruikers = $1 WHERE sleutel = 'tech-ruimtes-v2'`, [[uid]]);
+    await sys.query(`UPDATE app.feature_flags SET aan = true, standaard = false, gebruikers = $1 WHERE sleutel = 'tech-ruimtes-v2'`, [[uid]]);
     trk._vlagCacheLeeg();
     await aiDienstAan(uid);
     for (const lade of ['prive', 'technisch'] as const) {
@@ -357,8 +358,9 @@ export async function main(): Promise<number> {
     const alleSleutels = V2_OPTIES.filter((o) => o.status === 'actief').map((o) => o.key);
     const alleGebruikerAantal = V2_OPTIES.filter((o) => o.status === 'actief' && o.kant === 'gebruiker').length;
     const alleBeheerAantal = V2_OPTIES.filter((o) => o.status === 'actief' && o.kant === 'beheer').length;
-    check('catalogus telt 102 gebruiker + 64 beheer = 166 actieve sleutels',
-      alleGebruikerAantal === 102 && alleBeheerAantal === 64 && alleSleutels.length === 166,
+    check(`catalogus telt ${alleGebruikerAantal} gebruiker + ${alleBeheerAantal} beheer = ${alleSleutels.length} actieve sleutels`,
+      // UPD-003: + browser_local_ai; KLIMOP-014..017: +9 klimop_*:beheer; CONSOL-001 (M4): +3 site-leesacties gebruiker (127+89=216)
+      alleGebruikerAantal === 127 && alleBeheerAantal === 89 && alleSleutels.length === 216,
       `${alleGebruikerAantal}+${alleBeheerAantal}=${alleSleutels.length}`);
 
     const cur = await koppelAgent(uid, 'cursor', { kanten: ['gebruiker', 'beheer'], sleutels: alleSleutels });
@@ -376,7 +378,7 @@ export async function main(): Promise<number> {
       voorkeur: null,
     });
     check('Scenario 1 (sessie UIT): denialCode === GEEN_TECH_SESSIE, effectiveTechnicalAccess === false, beheer === 0',
-      d1.denialCode === 'GEEN_TECH_SESSIE' && !d1.effectiveTechnicalAccess && d1.effectiveBeheerVisibleCount === 0 && d1.effectiveGebruikerVisibleCount === 102);
+      d1.denialCode === 'GEEN_TECH_SESSIE' && !d1.effectiveTechnicalAccess && d1.effectiveBeheerVisibleCount === 0 && d1.effectiveGebruikerVisibleCount === alleGebruikerAantal);
 
     const curPriveZonderBeleid = (await lijstTools('cursor', cur.accessToken)).length;
     const who1 = JSON.parse((await roepTool('cursor', cur.accessToken, whoamiCurNaam)).content[0].text);
@@ -385,7 +387,7 @@ export async function main(): Promise<number> {
       && who1.connection.diagnostics.statusCode === 'GEEN_TECH_SESSIE'
       && who1.connection.diagnostics.effectiveToolsNow === curPriveZonderBeleid
       && curPriveZonderBeleid > 20
-      && who1.connection.diagnostics.grantedToolsTotal === 166
+      && who1.connection.diagnostics.grantedToolsTotal === alleSleutels.length
       && !JSON.stringify(who1.connection.diagnostics).includes(eigenaarEmail)
       && !JSON.stringify(who1.connection.diagnostics).includes(sessieId),
       JSON.stringify(who1.connection.diagnostics));
@@ -395,24 +397,24 @@ export async function main(): Promise<number> {
       weiger1?.isError === true && /TECH_PROFILE_OFF/.test(weiger1.content[0].text) && /Cause: GEEN_TECH_SESSIE/.test(weiger1.content[0].text),
       weiger1?.content?.[0]?.text);
 
-    // ================================================================== SCENARIO 2: Exacte reproductie van «1 uit 166» (ondertekend AI-beleid)
+    // ================================================================== SCENARIO 2: Exacte reproductie van «1 uit volledige catalogus» (ondertekend AI-beleid)
     schrijfKeten({
       claude: { name: 'Claude', enabled: true, defaultMode: { kind: 'always' }, capabilities: {} },
     } as Policy['agents']);
 
     const curLijstBeleidOnbekend = await lijstTools('cursor', cur.accessToken);
     const gptLijstBeleidOnbekend = await lijstTools('gpt', gpt.accessToken);
-    check('Scenario 2a (keten.json zonder cursor/gpt): tools/list snijdt 102 privétools terug tot exact 1 (v2_whoami) voor ZOWEL Cursor als ChatGPT',
+    check(`Scenario 2a (keten.json zonder cursor/gpt): tools/list snijdt ${alleGebruikerAantal} privétools terug tot exact 1 (v2_whoami) voor ZOWEL Cursor als ChatGPT`,
       curLijstBeleidOnbekend.length === 1 && curLijstBeleidOnbekend[0].name === whoamiCurNaam
       && gptLijstBeleidOnbekend.length === 1);
 
     const ovBeleid = await v2.overzicht(uid);
     const curStandBeleid = ovBeleid.agenten.find((a) => a.slug === 'cursor')!;
-    check('Scenario 2b (overzicht liegt NIET): effectiveVisibleToolsCount === 1 (niet 102 of 166!) en aiPolicyState === agent-onbekend',
+    check(`Scenario 2b (overzicht liegt NIET): effectiveVisibleToolsCount === 1 (niet ${alleGebruikerAantal} of ${alleSleutels.length}!) en aiPolicyState === agent-onbekend`,
       curStandBeleid.diagnose.effectiveVisibleToolsCount === 1
       && curStandBeleid.diagnose.effectiveGebruikerVisibleCount === 1
       && curStandBeleid.diagnose.aiPolicyState === 'agent-onbekend'
-      && curStandBeleid.diagnose.aiPolicyBlockedCount === 101
+      && curStandBeleid.diagnose.aiPolicyBlockedCount === alleGebruikerAantal - 1
       && curStandBeleid.diagnose.blokkades.some((bl) => bl.code === 'BELEID_AGENT_ONBEKEND'));
 
     // Verlopen tijdvenster in ondertekend beleid → BELEID_VERLOPEN
@@ -434,8 +436,8 @@ export async function main(): Promise<number> {
       cursor: { name: 'Cursor', enabled: true, defaultMode: { kind: 'always' }, capabilities: {} },
       gpt: { name: 'ChatGPT', enabled: true, defaultMode: { kind: 'always' }, capabilities: {} },
     } as Policy['agents']);
-    check('Scenario 2d (agents toegestaan in keten.json): alle 102 privétools direct weer zichtbaar',
-      (await lijstTools('cursor', cur.accessToken)).length === 102 && (await lijstTools('gpt', gpt.accessToken)).length === 102);
+    check(`Scenario 2d (agents toegestaan in keten.json): alle ${alleGebruikerAantal} privétools direct weer zichtbaar`,
+      (await lijstTools('cursor', cur.accessToken)).length === alleGebruikerAantal && (await lijstTools('gpt', gpt.accessToken)).length === alleGebruikerAantal);
 
     // ================================================================== SCENARIO 3: Technische sessie AAN, AI-delegatie UIT (AI_NIET_TOEGESTAAN)
     await stapOp();
@@ -458,18 +460,18 @@ export async function main(): Promise<number> {
     check('Scenario 4a: technische sessiedelegatie alleen voor Cursor grantId gezet', aiZetCur.status === 200);
 
     const volledigMetTechAantal = (await lijstTools('cursor', cur.accessToken)).length;
-    const beheerZichtbaarAantal = volledigMetTechAantal - 102;
+    const beheerZichtbaarAantal = volledigMetTechAantal - alleGebruikerAantal;
     const ov4 = await v2.overzicht(uid);
     const curD4 = ov4.agenten.find((a) => a.slug === 'cursor')!.diagnose;
     const gptD4 = ov4.agenten.find((a) => a.slug === 'gpt')!.diagnose;
-    check('Scenario 4b (ISOLATIE): Cursor heeft nu effectiveTechnicalAccess=true (volledige _beheer tools), maar ChatGPT blijft geïsoleerd op AI_NIET_TOEGESTAAN (102 privétools)!',
+    check(`Scenario 4b (ISOLATIE): Cursor heeft nu effectiveTechnicalAccess=true (volledige _beheer tools), maar ChatGPT blijft geïsoleerd op AI_NIET_TOEGESTAAN (${alleGebruikerAantal} privétools)!`,
       beheerZichtbaarAantal >= 30
       && curD4.effectiveTechnicalAccess === true
       && curD4.effectiveVisibleToolsCount === volledigMetTechAantal
       && curD4.effectiveBeheerVisibleCount === beheerZichtbaarAantal
       && curD4.denialCode === null
       && gptD4.effectiveTechnicalAccess === false
-      && gptD4.effectiveVisibleToolsCount === 102
+      && gptD4.effectiveVisibleToolsCount === alleGebruikerAantal
       && gptD4.effectiveBeheerVisibleCount === 0
       && gptD4.denialCode === 'AI_NIET_TOEGESTAAN',
       `cur=${curD4.effectiveVisibleToolsCount} (beheer=${curD4.effectiveBeheerVisibleCount}, denial=${curD4.denialCode}), gpt=${gptD4.effectiveVisibleToolsCount} (denial=${gptD4.denialCode})`);
@@ -497,8 +499,8 @@ export async function main(): Promise<number> {
     // ================================================================== SCENARIO 5: Dienst 'ai' UIT, BEVROREN en KEUZE_ONTBREEKT
     await rs.dienstZetten(uid, 'ai', 'ontkoppel', { actorId: uid, stapOpGedaan: true });
     const d5Uit = (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose;
-    check('Scenario 5a (dienst ai UIT): denialCode === DIENST_UIT, _beheer direct verborgen (102 tools)',
-      d5Uit.denialCode === 'DIENST_UIT' && !d5Uit.effectiveTechnicalAccess && d5Uit.effectiveVisibleToolsCount === 102);
+    check(`Scenario 5a (dienst ai UIT): denialCode === DIENST_UIT, _beheer direct verborgen (${alleGebruikerAantal} tools)`,
+      d5Uit.denialCode === 'DIENST_UIT' && !d5Uit.effectiveTechnicalAccess && d5Uit.effectiveVisibleToolsCount === alleGebruikerAantal);
 
     await sys.query(
       `INSERT INTO app.ruimte_dienst_stand (user_id, dienst, stand, vorige_stand, bevestigd_door, bevroren_op, bevroren_oorzaak)
@@ -520,13 +522,13 @@ export async function main(): Promise<number> {
       (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose.effectiveVisibleToolsCount === volledigMetTechAantal);
 
     // ================================================================== SCENARIO 6: Technische sessie op PAUZE en HERVATTEN
-    const pauzeRes = await apiPost('mcp.tarasevych.com', 'mcp', '/api/owner/hub/tech/ruimtes/wisselen', { naar: 'prive' });
+    const pauzeRes = await apiPost('mcp.tarasevych.com', 'mcp', '/api/owner/hub/tech/ruimtes/pauzeren', { aan: true });
     check('Scenario 6a: gewisseld naar persoonlijke ruimte (pauze)', pauzeRes.status === 200 && pauzeRes.data.pauze === true);
     const d6Pauze = (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose;
     check('Scenario 6b (PAUZE): profileSessionPaused === true, denialCode === PAUZE, _beheer direct verborgen',
-      d6Pauze.profileSessionPaused === true && !d6Pauze.profileSessionActive && d6Pauze.denialCode === 'PAUZE' && d6Pauze.effectiveVisibleToolsCount === 102);
+      d6Pauze.profileSessionPaused === true && !d6Pauze.profileSessionActive && d6Pauze.denialCode === 'PAUZE' && d6Pauze.effectiveVisibleToolsCount === alleGebruikerAantal);
 
-    const hervatRes = await apiPost('mcp.tarasevych.com', 'mcp', '/api/owner/hub/tech/ruimtes/wisselen', { naar: 'technisch' });
+    const hervatRes = await apiPost('mcp.tarasevych.com', 'mcp', '/api/owner/hub/tech/ruimtes/pauzeren', { aan: false });
     check('Scenario 6c (HERVAT): terug in technische ruimte zonder stap-op → direct weer alle technische tools',
       hervatRes.status === 200 && (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose.effectiveVisibleToolsCount === volledigMetTechAantal);
 
@@ -537,7 +539,7 @@ export async function main(): Promise<number> {
     );
     const d7Verlopen = (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose;
     check('Scenario 7 (VERLOPEN): verlopen tijdsessie → denialCode === VERLOPEN, _beheer verborgen',
-      d7Verlopen.denialCode === 'VERLOPEN' && !d7Verlopen.effectiveTechnicalAccess && d7Verlopen.effectiveVisibleToolsCount === 102);
+      d7Verlopen.denialCode === 'VERLOPEN' && !d7Verlopen.effectiveTechnicalAccess && d7Verlopen.effectiveVisibleToolsCount === alleGebruikerAantal);
     await sys.query(
       "UPDATE app.tech_ruimte_sessies SET beeindigd_op = NOW(), beeindigd_reden = 'verlopen' WHERE user_id = $1 AND beeindigd_op IS NULL",
       [uid],
@@ -561,7 +563,7 @@ export async function main(): Promise<number> {
     );
     const d8Weg = (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose;
     check('Scenario 8b (SITE_SESSIE_WEG): verlopen site-sessie → denialCode === SITE_SESSIE_WEG en _beheer onmiddellijk dicht',
-      d8Weg.denialCode === 'SITE_SESSIE_WEG' && !d8Weg.effectiveTechnicalAccess && d8Weg.effectiveVisibleToolsCount === 102);
+      d8Weg.denialCode === 'SITE_SESSIE_WEG' && !d8Weg.effectiveTechnicalAccess && d8Weg.effectiveVisibleToolsCount === alleGebruikerAantal);
 
     // Herstel site-sessie en sluit oude tech_ruimte_sessies rij netjes via echte /beeindigen route
     await sys.query(
@@ -738,11 +740,11 @@ export async function main(): Promise<number> {
         heeftDubbeleStartKnop: Boolean(document.querySelector('[data-diagnose-actie="start_tech_sessie"]')),
         dienstStaat: document.querySelector('[data-diagnose-laag="dienst"]')?.getAttribute('data-diagnose-staat') || '',
         heeftDubbeleDienstKnop: Boolean(document.querySelector('[data-diagnose-actie="zet_ai_dienst_eigen"]')),
-        heeftDelegatieKnop: Boolean(document.querySelector('[data-diagnose-actie="zet_ai_sessie_einde"]')),
+        heeftDelegatieKnop: Boolean(document.querySelector('[data-diagnose-actie="zet_ai_sessie_standaard"]')),
       }))()`);
 
-      check('Scenario 12b (Chrome #agent/cursor geen UI-leugen): toont 102 zichtbare tools en AI_NIET_TOEGESTAAN i.p.v. «ці інструменти ШІ бачить зараз»',
-        uiControleVoor.hulpmiddelenAttr === '102'
+      check(`Scenario 12b (Chrome #agent/cursor geen UI-leugen): toont ${alleGebruikerAantal} zichtbare tools en AI_NIET_TOEGESTAAN i.p.v. «ці інструменти ШІ бачить зараз»`,
+        uiControleVoor.hulpmiddelenAttr === String(alleGebruikerAantal)
         && uiControleVoor.beheerStatus === 'AI_NIET_TOEGESTAAN'
         && !uiControleVoor.beheerTekst.includes('ці інструменти ШІ бачить зараз'),
         JSON.stringify(uiControleVoor));
@@ -755,12 +757,12 @@ export async function main(): Promise<number> {
         && uiControleVoor.heeftDelegatieKnop === true,
         JSON.stringify(uiControleVoor));
 
-      // 12d. Klik op de directe 1-klik knop «Дозволити до кінця сеансу» op #agent/cursor!
-      await evalJs(`document.querySelector('[data-diagnose-actie="zet_ai_sessie_einde"]').click()`);
+      // 12d. Klik op de directe 1-klik knop «Дозволити» (типові правила) op #agent/cursor!
+      await evalJs(`document.querySelector('[data-diagnose-actie="zet_ai_sessie_standaard"]').click()`);
       await wachtOp('gereedheidspaneel springt naar OK en volledige tools',
         `document.querySelector('[data-agent-diagnose]')?.getAttribute('data-agent-diagnose') === 'OK' && document.querySelector('[data-agent-hulpmiddelen]')?.getAttribute('data-agent-hulpmiddelen') === '${volledigMetTechAantal}'`);
 
-      const heeftNogDelegatieAanKnop = await evalJs<boolean>(`Boolean(document.querySelector('[data-diagnose-actie="zet_ai_sessie_einde"]'))`);
+      const heeftNogDelegatieAanKnop = await evalJs<boolean>(`Boolean(document.querySelector('[data-diagnose-actie="zet_ai_sessie_standaard"]'))`);
       const heeftIntrekDelegatieKnop = await evalJs<boolean>(`Boolean(document.querySelector('[data-diagnose-actie="trek_ai_sessie_in"]'))`);
       check('Scenario 12d (Chrome na 1-klik vrijgave): diagnose=OK, alle technische tools zichtbaar, «Дозволити»-knop verdwenen en vervangen door intrekknop',
         !heeftNogDelegatieAanKnop && heeftIntrekDelegatieKnop);
@@ -812,7 +814,9 @@ export async function main(): Promise<number> {
       await sys.query("DELETE FROM app.records WHERE tbl = 'users' AND id = $1", [uid]).catch(() => undefined);
     }
     for (const cid of clients) await sys.query('DELETE FROM app.mcp_oauth_clients WHERE id = $1', [cid]).catch(() => undefined);
-    await sys.query(`UPDATE app.feature_flags SET aan = false, gebruikers = '{}' WHERE sleutel = 'tech-ruimtes-v2'`).catch(() => undefined);
+    if (vlagVoor) {
+      await sys.query("UPDATE app.feature_flags SET aan = $1, standaard = $2, gebruikers = $3 WHERE sleutel = 'tech-ruimtes-v2'", [vlagVoor.aan, vlagVoor.standaard, vlagVoor.gebruikers]).catch(() => undefined);
+    }
     trk._vlagCacheLeeg();
     for (const id of oudeEigenaren) {
       await sys.query("UPDATE app.records SET data = jsonb_set(data, '{role}', '\"owner\"') WHERE tbl='users' AND id=$1", [id]).catch(() => undefined);

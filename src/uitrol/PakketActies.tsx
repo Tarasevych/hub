@@ -29,7 +29,7 @@ export const githubFoutTekst = (lang: Lang, code: string) => { const t = GITHUB_
 const sha256Hex = (blob: Blob) => leesSha256(blob);
 
 export default function PakketActies({ lang, context, run, onGewijzigd }: { lang: Lang; context: Record<string, unknown>; run: Run; onGewijzigd?: () => void }) {
-  const [bezig, setBezig] = useState<'' | 'download' | 'github'>('');
+  const [bezig, setBezig] = useState<'' | 'download' | 'github' | 'tg-publiceer' | 'tg-archief'>('');
   const [melding, setMelding] = useState<{ soort: 'ok' | 'fout'; tekst: string } | null>(null);
   const bewaard = Boolean(run.pakket?.bewaard);
 
@@ -55,7 +55,7 @@ export default function PakketActies({ lang, context, run, onGewijzigd }: { lang
       const code = (e as { message?: string })?.message || '';
       setMelding({ soort: 'fout', tekst: code === 'ARCHIEF_NIET_BEWAARD'
         ? tr(lang, 'Архів цього випуску на сервері не знайдено.', 'Het archief van deze release staat niet op de server.')
-        : tr(lang, 'Не вдалося завантажити (потрібне підтвердження passkey; посилання діє 5 хвилин).', 'Downloaden mislukt (bevestiging met passkey nodig; de link geldt 5 minuten).') });
+        : tr(lang, 'Не вдалося завантажити (потрібне підтвердження ключем доступу; посилання діє 5 хвилин).', 'Downloaden mislukt (bevestiging met passkey nodig; de link geldt 5 minuten).') });
     } finally { setBezig(''); }
   };
 
@@ -71,13 +71,49 @@ export default function PakketActies({ lang, context, run, onGewijzigd }: { lang
     finally { setBezig(''); }
   };
 
+  const publicerenTelegram = async () => {
+    setBezig('tg-publiceer'); setMelding(null);
+    try {
+      const r = (await api.post('/api/owner/uitrol/telegram/publiceren', { ...context, runId: run.id })).data as { ok?: boolean; versie?: string; messageId?: number; fotoBerichten?: number[] };
+      setMelding(r.ok
+        ? { soort: 'ok', tekst: tr(lang, `Опубліковано картку випуску в Telegram (повідомлення № ${r.messageId || '—'}${r.fotoBerichten?.length ? `, фото До/Після: ${r.fotoBerichten.length}` : ''}).`, `Uitgavekaart in Telegram gepubliceerd (bericht #${r.messageId || '—'}${r.fotoBerichten?.length ? `, foto's Vóór/Na: ${r.fotoBerichten.length}` : ''}).`) }
+        : { soort: 'fout', tekst: tr(lang, 'Не вдалося опублікувати в Telegram.', 'Publiceren in Telegram mislukt.') });
+      onGewijzigd?.();
+    } catch {
+      setMelding({ soort: 'fout', tekst: tr(lang, 'Не вдалося опублікувати звіт у Telegram (перевірте налаштування бота й гілки чату).', 'Publiceren in Telegram mislukt (controleer de bot- en onderwerpinstellingen).') });
+    } finally { setBezig(''); }
+  };
+
+  const archiverenTelegram = async () => {
+    setBezig('tg-archief'); setMelding(null);
+    try {
+      const r = (await api.post('/api/owner/uitrol/telegram/archiveren', { ...context, runId: run.id })).data as { ok?: boolean; aantalDelen?: number; reedsBestaand?: boolean };
+      setMelding(r.ok
+        ? { soort: 'ok', tekst: tr(lang, r.reedsBestaand ? `Архів уже збережено в Telegram (${r.aantalDelen || 1} част.).` : `Зашифрований архів надіслано в Telegram (${r.aantalDelen || 1} част., AES-256-GCM).`, r.reedsBestaand ? `Archief staat al in Telegram (${r.aantalDelen || 1} d.).` : `Versleuteld archief naar Telegram gestuurd (${r.aantalDelen || 1} d., AES-256-GCM).`) }
+        : { soort: 'fout', tekst: tr(lang, 'Не вдалося заархівувати в Telegram.', 'Archiveren naar Telegram mislukt.') });
+      onGewijzigd?.();
+    } catch {
+      setMelding({ soort: 'fout', tekst: tr(lang, 'Не вдалося заархівувати цей випуск у Telegram.', 'Archiveren van deze uitgave naar Telegram mislukt.') });
+    } finally { setBezig(''); }
+  };
+
   return <section className='ut-pakket-acties' data-ut-pakket={bewaard ? 'bewaard' : 'ontbreekt'}>
-    <h3><Archive aria-hidden='true' />{tr(lang, 'Архів випуску', 'Archief van de release')}</h3>
+    <h3><Archive aria-hidden='true' />{tr(lang, 'Архів випуску, публікація на GitHub та в Telegram', 'Archief van de release, publicatie op GitHub en in Telegram')}</h3>
     {bewaard
-      ? <p className='ut-sub'>{tr(lang, `Збережено на сервері${run.pakket?.grootte ? ` · ${mb(run.pakket.grootte)}` : ''}. Завантаження — з підтвердженням passkey і записом у журнал.`, `Bewaard op de server${run.pakket?.grootte ? ` · ${mb(run.pakket.grootte)}` : ''}. Downloaden met bevestiging (passkey) en een regel in het logboek.`)}</p>
+      ? <p className='ut-sub'>{tr(lang, `Збережено на сервері${run.pakket?.grootte ? ` · ${mb(run.pakket.grootte)}` : ''}. Завантаження — з підтвердженням ключ доступу і записом у журнал.`, `Bewaard op de server${run.pakket?.grootte ? ` · ${mb(run.pakket.grootte)}` : ''}. Downloaden met bevestiging (passkey) en een regel in het logboek.`)}</p>
       : <p className='ut-hint' data-ut-geen-archief>{run.staat === 'klaar'
         ? tr(lang, 'Архів цього випуску не збережено: до виправлення 18.10.2026 сервер не зберігав пакети (шукав файл не там). Нові випуски зберігаються автоматично.', 'Het archief van deze release is niet bewaard: vóór de reparatie van 18.10.2026 bewaarde de server geen pakketten (zocht het bestand op de verkeerde plek). Nieuwe releases worden automatisch bewaard.')
         : tr(lang, 'Архів зберігається лише для успішно встановлених випусків.', 'Een archief wordt alleen bewaard voor geslaagde installaties.')}</p>}
+    {run.telegram?.gearchiveerd && (
+      <p className='ut-sub' data-ut-telegram-archief-stand>
+        <CheckCircle2 aria-hidden='true' className='ut-inline-icoon' />{' '}
+        {tr(
+          lang,
+          `Зашифровано й збережено в Telegram (@Tarasevych_MijnRuimte_UitrolBot): чат ${run.telegram.chatId}${run.telegram.messageThreadId ? ` · гілка № ${run.telegram.messageThreadId}` : ''} · ${run.telegram.aantalDelen} част. (AES-256-GCM)${run.telegram.manifestMsgId ? ` · маніфест № ${run.telegram.manifestMsgId}` : ''}`,
+          `Versleuteld en bewaard in Telegram (@Tarasevych_MijnRuimte_UitrolBot): chat ${run.telegram.chatId}${run.telegram.messageThreadId ? ` · onderwerp #${run.telegram.messageThreadId}` : ''} · ${run.telegram.aantalDelen} delen (AES-256-GCM)${run.telegram.manifestMsgId ? ` · manifest #${run.telegram.manifestMsgId}` : ''}`,
+        )}
+      </p>
+    )}
     <div className='ut-pakket-knoppen'>
       <button type='button' className='ut-knop ut-knop-primair' data-ut-download disabled={!bewaard || Boolean(bezig)} onClick={() => void downloaden()}>
         {bezig === 'download' ? <Loader2 aria-hidden='true' className='ut-draai' /> : <Download aria-hidden='true' />}{tr(lang, 'Завантажити цей випуск', 'Deze release downloaden')}</button>
@@ -85,6 +121,16 @@ export default function PakketActies({ lang, context, run, onGewijzigd }: { lang
         ? <a className='ut-knop' href={run.github.url} target='_blank' rel='noopener noreferrer' data-ut-github-link><Github aria-hidden='true' />{tr(lang, 'Реліз на GitHub', 'Release op GitHub')}<ExternalLink aria-hidden='true' /></a>
         : <button type='button' className='ut-knop' data-ut-publiceer disabled={!bewaard || run.staat !== 'klaar' || Boolean(bezig)} onClick={() => void publiceren()}>
           {bezig === 'github' ? <Loader2 aria-hidden='true' className='ut-draai' /> : <Github aria-hidden='true' />}{tr(lang, 'Опублікувати на GitHub', 'Publiceren op GitHub')}</button>}
+      <button type='button' className='ut-knop' data-ut-tg-publiceer-run disabled={run.staat !== 'klaar' || Boolean(bezig)} onClick={() => void publicerenTelegram()}>
+        {bezig === 'tg-publiceer' ? <Loader2 aria-hidden='true' className='ut-draai' /> : null}
+        {tr(lang, 'Опублікувати звіт у Telegram (Де результат + До/Після)', 'Rapport in Telegram publiceren (Resultaat + Vóór/Na)')}
+      </button>
+      {!run.telegram?.gearchiveerd && (
+        <button type='button' className='ut-knop' data-ut-tg-archiveer-run disabled={!bewaard || run.staat !== 'klaar' || Boolean(bezig)} onClick={() => void archiverenTelegram()}>
+          {bezig === 'tg-archief' ? <Loader2 aria-hidden='true' className='ut-draai' /> : <Archive aria-hidden='true' />}
+          {tr(lang, 'Заархівувати в Telegram (AES-256-GCM)', 'Archiveren in Telegram (AES-256-GCM)')}
+        </button>
+      )}
     </div>
     {run.github?.fout && !run.github.url && !melding && <p className='ut-hint' data-ut-github-fout><TriangleAlert aria-hidden='true' /> {githubFoutTekst(lang, run.github.fout)}</p>}
     {melding && <p className={melding.soort === 'ok' ? 'ut-ok-tekst' : 'ut-fout'} role={melding.soort === 'ok' ? 'status' : 'alert'}>

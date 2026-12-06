@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "AGENTEN-001/20261201-141639-antigravity",
+  "taakId": "AGENTEN-001",
+  "tijd": "2026-12-01T14:16:39.522Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "auteur"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Початковий аудит системи агентів ai.tarasevych.com/agenten, з'єднувачів v2, серверних маршрутів та суміжних служб Mijn Ruimte для розбудови єдиної центральної системи керування ШІ-агентами",
+    "nl": "Beginonderzoek van het agentensysteem op ai.tarasevych.com/agenten, verbinder v2, serverroutes en verwante diensten van Mijn Ruimte voor uitbouw tot één centraal AI-agentenbeheer"
+  },
+  "waarom": {
+    "uk": "Доручення власника AGENTEN-001: перетворити сторінку «Підключення ШІ» на повноцінне центральне середовище керування агентами, можливостями, знаннями, навичками, пам'яттю, дозволами, взаємодією та автоматизацією",
+    "nl": "Opdracht AGENTEN-001 van de eigenaar: de pagina «AI-koppelingen» uitbouwen tot de centrale beheeromgeving voor agenten, mogelijkheden, kennis, vaardigheden, geheugen, rechten, samenwerking en automatisering"
+  },
+  "tak": "feature/agenten-001-20261201-141400",
+  "pr": null
+}

@@ -1,0 +1,17 @@
+{
+  "name": "mijn-ruimte",
+  "description": "Ринок плагінів Mijn Ruimte для ZCode: один плагін mijn-ruimte з адресою MCP /zcode і навичкою.",
+  "plugins": [
+    {
+      "name": "mijn-ruimte",
+      "source": "./",
+      "description": "Mijn Ruimte через власну адресу MCP /zcode з ключем tvh_ у прихованому полі.",
+      "version": "0.2.0",
+      "category": "Productivity",
+      "tags": [
+        "mcp",
+        "mijn-ruimte"
+      ]
+    }
+  ]
+}

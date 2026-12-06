@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "naam": "auteurschap-en-vaardigheden",
+  "titel": {
+    "uk": "Авторство, досьє функцій і навички агентів",
+    "nl": "Auteurschap, functiedossiers en agentvaardigheden"
+  },
+  "samenvatting": {
+    "uk": "Як агенти бачать, хто, якою моделлю, що й чому зробив; досьє функцій; одне джерело навичок і злиття без утрат; старт сеансу orch begin.",
+    "nl": "Hoe agenten zien wie wat deed, functiedossiers, één bron voor vaardigheden en sessiestart."
+  },
+  "termen": {
+    "uk": [
+      "авторство",
+      "облік внесків",
+      "досьє функції",
+      "навички",
+      "хто що зробив"
+    ],
+    "nl": [
+      "auteurschap",
+      "bijdragen",
+      "functiedossier",
+      "vaardigheden"
+    ]
+  },
+  "paden": [
+    "scripts/orch/bijdragen.mjs",
+    "scripts/orch/begin.mjs",
+    "orchestratie/bijdragen/",
+    "orchestratie/onderwerpen/",
+    "scripts/vaardigheden/",
+    ".agents/skills/",
+    ".claude/settings.json",
+    "scripts/orch/verwijzingen.mjs",
+    "src/uitrol/Verwijzingen.tsx",
+    "orchestratie/verwijzingen/"
+  ],
+  "werk": [
+    {
+      "taakId": "TRACE-001",
+      "datum": "2026-11-03",
+      "uk": "Журнал розробки ONTWIKKELARCHIEF.json у кожному випуску, прив’язаний до фіксації змін і випуску на GitHub."
+    },
+    {
+      "taakId": "HISTORIE-001",
+      "datum": "2026-11-13",
+      "uk": "Хронологія гілок і робіт із посиланнями на попередника й наступника (scripts/geschiedenis/kroniek.mjs)."
+    },
+    {
+      "taakId": "VAARD-001",
+      "datum": "2026-11-15",
+      "uk": "Навички агентів у .agents/skills/ і каталог добору scripts/vaardigheden/."
+    },
+    {
+      "taakId": "VAARD-002",
+      "agent": "gemini",
+      "datum": "2026-11-15",
+      "uk": "Три спеціалізовані навички, перевірка каталогу valideer.mjs, версії й залежності."
+    },
+    {
+      "taakId": "GEHEUGEN-001",
+      "datum": "2026-11-17",
+      "uk": "Перевірки добору навички пам’яті розвитку."
+    },
+    {
+      "taakId": "BIJDRAGE-001",
+      "tak": "claude/project-thread-svlfqt",
+      "agent": "claude",
+      "model": "claude-opus-5-5",
+      "datum": "2026-11-18",
+      "uk": "Облік авторства orch bijdrage, досьє функцій, orch begin з автозапуском для Claude, злиття навичок і досьє без утрат (orch behoud), «Хто що зробив» на сторінці оновлень."
+    },
+    {
+      "taakId": "VERWIJZING-001",
+      "tak": "claude/project-thread-svlfqt",
+      "agent": "claude",
+      "model": "claude-opus-5-5",
+      "datum": "2026-11-18",
+      "uk": "Посилання з людською назвою, підсумком і станом (злито, закрито, видалено: хто, коли, чому) для гілок, запитів, міграцій і задач у «Хто що зробив»; реєстр подій orchestratie/verwijzingen/, команди orch verwijzing і orch verwijzingen; макет погоджено власником."
+    },
+    {
+      "taakId": "UPD-005",
+      "tak": "feature/upd-005-uitgave-20261119-065100",
+      "agent": "gemini",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-11-19",
+      "uk": "Спільний випуск поверх живої версії 20261117-190154 (14dbcb3a): об’єднано UPD-004 (#158), BIJDRAGE-001 (#160), VERWIJZING-001 (#161) і вигляд «Ланцюжок» із PLAATS-TEKENS-001 (#154, dcfe31a4); зафіксовано реєстр усіх гілок, що увійшли та що свідомо лишилися поза випуском."
+    },
+    {
+      "taakId": "KLIMOP-001",
+      "tak": "audit/klimop-001-manifest-agenten-20261120-161500",
+      "agent": "antigravity",
+      "model": "Google Antigravity",
+      "datum": "2026-11-20",
+      "uk": "Вирівняно реєстрацію та двомовні перехідники для всіх 14 інтеграцій ШІ-агентів у beleid.json (1.5.0, B-024), створено досьє ecosysteem-klimop.json і спільну навичку klimop-architectuur з 15 питаннями архітектурної перевірки кожної зміни."
+    },
+    {
+      "taakId": "CONSOL-001",
+      "tak": "feature/consol-m5b-20261123",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6",
+      "datum": "2026-11-23",
+      "uk": "У межах Віхи M5-Б консолідації реалізовано незаборонне попередження VLAG_OPRUIMEN у scripts/orch/pakket.mjs та у вікні Vlaggen.tsx для архівних прапорців старших за 30 днів, доповнено VLAG_UITLEG до повних 63 прапорців, створено завершальну міграцію 0335_vlaggen_consolidatie_aan.sql та зафіксовано спадкоємність усіх 52 відкритих запитів на злиття в orchestratie/verwijzingen/."
+    },
+    {
+      "taakId": "AGENTEN-001",
+      "tak": "feature/agenten-001-20261201-141400",
+      "pr": 217,
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (high)",
+      "datum": "2026-12-01",
+      "uk": "Перетворено сторінку «Підключення ШІ» (ai.tarasevych.com/agenten та mcp.tarasevych.com/agenten) на центральну систему керування агентами ШІ Mijn Ruimte поверх живої встановленої на сайті версії 20261201-184603 (зі збереженням IDENTITEIT-016 і GITHUB-001) за прапорцем agenten-systeem-v1: єдиний реєстр 242 можливостей, просторова модель знань із SHA-256, 15-розділове досьє кожного з 14 клієнтів ШІ в канонічній панелі «Положення якорів» із повними назвами меню без номерів, контрольована взаємодія між агентами із захистом від циклів, робочі послідовності автоматизації, 15 нових серверних інструментів і канонічна двомовна навичка mijn-ruimte-agent-platform."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "ontwikkelarchief",
+      "uk": "Журнал розробки в кожному пакеті (TRACE-001)",
+      "sinds": "TRACE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "kroniek",
+      "uk": "Хронологія гілок із попередниками й наступниками",
+      "sinds": "HISTORIE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "vaardigheden-kiezen",
+      "uk": "Добір навички за словами завдання (kies.mjs)",
+      "sinds": "VAARD-001",
+      "staat": "actief"
+    },
+    {
+      "id": "bijdrage-register",
+      "uk": "Облік внесків: людина, агент, модель, вид, причина, попередник",
+      "sinds": "BIJDRAGE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "functiedossier",
+      "uk": "Досьє функції з усією історією в orchestratie/onderwerpen/",
+      "sinds": "BIJDRAGE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "sessiestart",
+      "uk": "Старт сеансу orch begin, для Claude автоматично",
+      "sinds": "BIJDRAGE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "behoud-controle",
+      "uk": "Перевірка, що облік, досьє й навички не зникли під час злиття",
+      "sinds": "BIJDRAGE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "wie-deed-wat-site",
+      "uk": "Блок «Хто що зробив» на сторінці оновлень сайту",
+      "sinds": "BIJDRAGE-001",
+      "staat": "actief"
+    },
+    {
+      "id": "verwijzingen-met-staat",
+      "uk": "Посилання на гілки, запити, міграції й задачі з людською назвою, підсумком і станом, без «404», збережені у випуску",
+      "sinds": "VERWIJZING-001",
+      "staat": "actief"
+    },
+    {
+      "id": "verwijdering-registreren",
+      "uk": "Запис, хто, коли й чому видалив гілку чи закрив запит, з останнім комітом для відновлення",
+      "sinds": "VERWIJZING-001",
+      "staat": "actief"
+    },
+    {
+      "id": "klimop-vaardigheid-en-14-agenten",
+      "uk": "Єдина архітектурна навичка klimop-architectuur та перехідники правил для всіх 14 інтеграцій ШІ-агентів (B-024)",
+      "sinds": "KLIMOP-001",
+      "staat": "actief"
+    },
+    {
+      "id": "vlag-opruimen-en-pr-erfenis",
+      "uk": "Нагадування VLAG_OPRUIMEN у пакувальнику та вікні перемикачів для архівних прапорців понад 30 днів і повний реєстр спадкоємності 52 запитів на злиття",
+      "sinds": "CONSOL-001",
+      "staat": "actief"
+    },
+    {
+      "id": "centraal-agentensysteem-en-platform-vaardigheid",
+      "uk": "Центральна система керування агентами ШІ Mijn Ruimte (ai.*/agenten і mcp.*/agenten), реєстр 242 можливостей, модель знань, взаємодія агентів, автоматизація та навичка mijn-ruimte-agent-platform",
+      "sinds": "AGENTEN-001",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-11-18",
+      "betreft": "облік авторства й автоматичне завантаження навичок",
+      "uk": "Агенти ізольовані, не бачать, хто й чому переробляв роботу, вважають чужі зміни помилкою й починають цикл заново; авторство губиться після злиття. Нагадувати правила вручну не годиться — має бути автоматично.",
+      "behouden": [
+        "TRACE-001",
+        "HISTORIE-001",
+        "каталог навичок VAARD-001/002"
+      ],
+      "bron": "повідомлення Павла в проєкті, 18.11.2026"
+    },
+    {
+      "datum": "2026-12-01",
+      "betreft": "навігація панелі якорів і випуск поверх живого сайту в AGENTEN-001",
+      "uk": "Замість саморобних смуг кнопок використовувати канонічну систему «Положення якорів · Розташуйте як зручно» як на інших піддоменах сайту, прибрати числові номери на користь повних назв меню та випустити оновлення на основі живої версії сайту, не перетираючи вже встановлені зміни.",
+      "behouden": [
+        "14 клієнтів ШІ та 15 розділів досьє агента",
+        "реєстр можливостей, знання, взаємодія агентів та автоматизація",
+        "встановлені на сайті випуски IDENTITEIT-016 і GITHUB-001"
+      ],
+      "bron": "коментарі Павла в AGENTEN-001, 01.12.2026"
+    }
+  ],
+  "open": [
+    {
+      "uk": "Fable 5.2 також працював над поточним випуском до вичерпання ліміту: записати його внески (задача, гілка, що зроблено), коли тред збирання встановить, які саме."
+    }
+  ],
+  "bijgewerkt": "2026-12-01"
+}

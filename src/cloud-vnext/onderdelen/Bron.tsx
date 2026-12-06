@@ -4,7 +4,7 @@
 // prullenbak) hoort hier eerlijk NIET bij — dat zegt de pagina er ook bij. Voor onedrive/dropbox: geen nep-verkenner maar de
 // levende sleutelchecklist (SleutelsChecklist uit ./Integraties) — de lees-/previewcode (M8/M10) zit al in de repository.
 // De voorvertoning leeft in een EIGEN laag (BronLaag): portaal in <body>, Esc, Tab-val — zelfde regels als src/huis/HuisLaag.tsx.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, CloudDownload, File, FileImage, FileText, Folder, Link2, LoaderCircle, RefreshCw, Search, X } from 'lucide-react';
 import { CLOUD_RICHTING_LABEL, CLOUD_STAND_LABEL, cloudTekst, cloudVnextAanbieder } from '../../../shared/cloud-vnext-model';
@@ -15,6 +15,12 @@ import type { OnderdeelProps } from '../CloudPagina';
 import { bytesTekst, foutTekst, tr, type Lang } from '../tekst';
 import { Monogram, SleutelsChecklist, accountStatusTekst } from './Integraties';
 import { sessieLees, sessieZet } from '../hulp';
+import '../cloud-integraties-maquette.css';
+// SPIL-WEERGAVE етап 4, НЕ ПЕРЕВІРЕНО (Claude Opus 5.5 (High) через Antigravity): за прапорцем bijlage-weergave-gedeeld-v1
+// над переглядом — спільна шапка (позначка довіри, «Подробиці», «Завантажити»); окремим шматком. Без прапорця все як раніше.
+import { useVlag } from '../../functievlag-lezen';
+import { WEERGAVE_VLAG } from '../../bijlage-weergave/soort';
+const WeergaveKopLui = lazy(() => import('../../bijlage-weergave/Weergave').then((m) => ({ default: m.WeergaveKop })));
 
 /**
  * ZOEKDIEP-001 (05.11.2026): overdracht uit «Пошук» of een diepe link (CloudPagina → 'cvn-drive-open' = { bestand, principal }).
@@ -89,7 +95,7 @@ export default function Bron(props: OnderdeelProps & { bron: 'google-drive' | 'o
   const [fout, setFout] = useState('');
   const laadIntegraties = useCallback(async (): Promise<IntegratiesUit | null> => {
     try { const vers = await cloudClient.integraties(); setIntegr(vers); return vers; }
-    catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT')); return null; }
+    catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); return null; }
     finally { setLaden(false); }
   }, [lang]);
   useEffect(() => { void laadIntegraties(); }, [laadIntegraties]);
@@ -101,7 +107,7 @@ export default function Bron(props: OnderdeelProps & { bron: 'google-drive' | 'o
     return (
       <section className='cvn-blok cvi' data-cvi-bron={bron}>
         <div className='cvi-kaart-kop'>
-          <Monogram tekst={a.monogram} />
+          <Monogram tekst={a.monogram} merk={a.merk} naam={a.naam} />
           <div className='cvi-kaart-naam'><strong>{a.naam}</strong><span className='cvi-richting'>{cloudTekst(CLOUD_RICHTING_LABEL[a.richting], lang)}</span></div>
           <span className={`cvi-stand is-${a.stand}`}>{cloudTekst(CLOUD_STAND_LABEL[a.stand], lang)}</span>
         </div>
@@ -132,6 +138,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
   const [meerLaden, setMeerLaden] = useState(false);
   const [fout, setFout] = useState('');
   const [voorbeeld, setVoorbeeld] = useState<MailAttachmentPreview | null>(null);
+  const gedeeldeWeergave = useVlag(WEERGAVE_VLAG, false);
   const [voorbeeldLaden, setVoorbeeldLaden] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [wachten, setWachten] = useState(false);
@@ -155,7 +162,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
     try {
       const r = (await cloudClient.driveBrowse({ accountId: account, folderId: mapId, query: vraag, pageToken: '' })) as DriveAntwoord;
       setBestanden(r.files || []); setToken(String(r.nextPageToken || '')); setKruimels(volgendeKruimels); setZoek(vraag);
-    } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT')); }
+    } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); }
     finally { setLijstLaden(false); }
   }, [accountId, lang]);
   useEffect(() => { if (accountId) void blader('root', [{ id: 'root', naam: wortelNaam }], ''); }, [accountId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -169,7 +176,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
       const kaart = new Map(bestanden.map((b) => [b.id, b] as const));
       for (const b of r.files || []) kaart.set(b.id, b);
       setBestanden([...kaart.values()]); setToken(String(r.nextPageToken || ''));
-    } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT')); }
+    } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); }
     finally { setMeerLaden(false); }
   };
 
@@ -182,7 +189,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
     try {
       await cloudClient.taken({ actie: 'nieuw', soort: 'kopie', bron: { dienst: 'google-drive', account: accountId, id: b.id, naam: b.name }, doel: { dienst: 'eigen' } });
       setTaakMelding(tr(lang, `«${b.name}» копіюється у вашу хмару у фоні — прогрес у «Мої файли» → «Передачі».`, `«${b.name}» wordt op de achtergrond naar uw cloud gekopieerd — voortgang bij «Mijn bestanden» → «Overdrachten».`));
-    } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT')); }
+    } catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); }
     finally { setTaakBezig(''); }
   };
   const open = async (b: DriveBestand) => {
@@ -198,7 +205,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
       const status = e instanceof CloudFout ? e.status : 0;
       setFout(status === 413 ? tr(lang, 'Файл завеликий для безпечного перегляду тут (ліміт 32 МБ, відео 128 МБ).', 'Het bestand is te groot voor een veilige weergave hier (grens 32 MB, video 128 MB).')
         : status === 415 ? tr(lang, 'Цей формат не можна безпечно показати всередині сервісу.', 'Dit formaat kan niet veilig binnen de dienst worden getoond.')
-        : foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT'));
+        : foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
     } finally { setVoorbeeldLaden(false); }
   };
   useEffect(() => () => { if (voorbeeld) revokeMailAttachmentPreview(voorbeeld); }, [voorbeeld]);
@@ -229,7 +236,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
           if (vers?.google.gekoppeld) stopPoll();
         }, POLL_MS);
       } else { venster?.close(); await herlaad(); }
-    } catch (e) { venster?.close(); setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT')); }
+    } catch (e) { venster?.close(); setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); }
     finally { setBezig(false); }
   };
 
@@ -254,7 +261,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
         <div className='cvi-werkbalk'>
           {verbonden.length > 1 ? (
             <label className='cvi-accountkeuze'>
-              <span className='cvn-hint'>{tr(lang, 'Акаунт', 'Account')}</span>
+              <span className='cvn-hint'>{tr(lang, 'Обліковий запис', 'Account')}</span>
               <select value={accountId} onChange={(e) => { setAccountId(e.target.value); setKruimels([]); setBestanden([]); setZoekVeld(''); }}>
                 {verbonden.map((a) => <option key={a.id} value={a.id}>{a.email}</option>)}
               </select>
@@ -262,7 +269,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
           ) : <span className='cvn-hint'>{verbonden[0]?.email}</span>}
           <div className='cvi-zoek' role='search'>
             <Search aria-hidden='true' />
-            <input value={zoekVeld} onChange={(e) => setZoekVeld(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void blader(huidigeMap, kruimels, zoekVeld.trim()); }} placeholder={tr(lang, 'Пошук у цьому акаунті', 'Zoeken in dit account')} aria-label={tr(lang, 'Пошук у Google Drive', 'Zoeken in Google Drive')} />
+            <input value={zoekVeld} onChange={(e) => setZoekVeld(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void blader(huidigeMap, kruimels, zoekVeld.trim()); }} placeholder={tr(lang, 'Пошук у цьому обліковому записі', 'Zoeken in dit account')} aria-label={tr(lang, 'Пошук у Google Drive', 'Zoeken in Google Drive')} />
             <button type='button' className='cvn-knop is-klein' disabled={lijstLaden} onClick={() => void blader(huidigeMap, kruimels, zoekVeld.trim())}>{tr(lang, 'Знайти', 'Zoeken')}</button>
           </div>
           <div className='cvi-werkbalk-rechts'>
@@ -305,9 +312,20 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
       </section>
       {voorbeeldLaden ? <BronLaag lang={lang} titel={tr(lang, 'Готуємо безпечний перегляд…', 'Veilige weergave voorbereiden…')} onSluit={() => setVoorbeeldLaden(false)}><p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Завантажуємо вміст…', 'Inhoud laden…')}</p></BronLaag> : null}
       {voorbeeld ? (
-        <BronLaag lang={lang} titel={voorbeeld.filename} onSluit={() => setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return null; })}>
+        <BronLaag lang={lang} titel={gedeeldeWeergave ? tr(lang, 'Безпечний перегляд', 'Veilige weergave') : voorbeeld.filename} onSluit={() => setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return null; })}>
+          {gedeeldeWeergave ? (
+            <div data-weergave-drager='schijf'>
+              <Suspense fallback={null}>
+                <WeergaveKopLui taal={lang === 'nl' ? 'nl' : 'uk'} bron='schijf' kopElement='div' zonderSluiten
+                  naam={voorbeeld.filename} contentType={voorbeeld.contentType} grootte={Number(voorbeeld.sizeBytes || voorbeeld.blob?.size || 0)}
+                  blob={voorbeeld.blob} archiefNamen={(voorbeeld.archiveEntries || []).map((e) => e.name)} nav={null}
+                  beschikbaar={{ download: () => { const a = document.createElement('a'); a.href = voorbeeld.url; a.download = voorbeeld.filename; document.body.appendChild(a); a.click(); a.remove(); } }}
+                  onSluit={() => setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return null; })} />
+              </Suspense>
+            </div>
+          ) : null}
           <div className='cvi-voorbeeld'><MailAttachmentPreviewBody preview={voorbeeld} lang={lang} /></div>
-          <p className='cvn-hint'>{voorbeeld.contentType} · {bytesTekst(lang, voorbeeld.sizeBytes)}</p>
+          {gedeeldeWeergave ? null : <p className='cvn-hint'>{voorbeeld.contentType} · {bytesTekst(lang, voorbeeld.sizeBytes)}</p>}
         </BronLaag>
       ) : null}
     </div>

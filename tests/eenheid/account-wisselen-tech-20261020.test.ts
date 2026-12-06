@@ -1,5 +1,5 @@
 // KLACHT 2 VAN DE EIGENAAR (20.10.2026):
-//   «Треба додати можливість перепідключатися між акаунтами швидко, без натискання "вийти з технічного".»
+//   «Треба додати можливість перепідключатися між обліковими записами швидко, без натискання "вийти з технічного".»
 //
 // WAT ER WAS. Wisselen tussen onthouden accounts in hetzelfde tabblad bestond al
 // (POST /api/owner/session/replace-tab-remembered), en die route beëindigde de technische activering van het VORIGE account
@@ -95,8 +95,8 @@ export async function main(): Promise<number> {
       check(`${pad}: de wissel meldt aan het menu of het technische profiel van het vorige account is beëindigd`,
         s.includes("api.post('/api/owner/session/replace-tab-remembered'") && s.includes('return{techBeeindigd:Number(response.data?.techBeeindigd||0)}'));
     }
-    check('de server blijft degene die de activering van het VORIGE account beëindigt (R-05 blijft staan)',
-      bron('backend/index.ts').includes('const techBeeindigd=vorigeUserId&&vorigeUserId!==grant.userId?await techBeeindigenBijUitloggen(vorigeUserId,anchor.tab):0;'));
+    check('de server blijft degene die de activering van het VORIGE account beëindigt (R-05 blijft staan via ownerActivateBrowserAccount)',
+      bron('backend/index.ts').includes('techBeeindigenBijUitloggen(vorigeUserId,tab)') && bron('backend/index.ts').includes("techBeeindigenBijIntrekken(vorigeUserId,'uitgelogd',{sessieId:oldAnchor.id})") && bron('backend/index.ts').includes('const activated=await ownerActivateBrowserAccount(anchor.session,user,service,sourceOrigin,tab,grantId,ctx.event,'));
   }
 
   // ================================================================ 2/5 — de grens zelf, met de echte database
@@ -112,6 +112,8 @@ export async function main(): Promise<number> {
   const C = await mk(`wissel-c-${sfx}@eenheid.test`);
   const tWissel = tab(), tAnder = tab();
 
+  const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+  const herstelV1Kader = await beginV1TechKader();
   try {
     for (const naam of ['0082_ruimte_scheiding.sql', '0083_mail_contacten_ruimte.sql']) {
       await getPool('migratie').query(readFileSync(join(W, 'migrations', naam), 'utf8'));
@@ -168,6 +170,7 @@ export async function main(): Promise<number> {
       (await rs.gegevensRuimteVeilig(B, { tabContext: tWissel })) === 'prive' && (await rs.technischeRechten(B)).ok === false);
     void pA; void pB;
   } finally {
+    await herstelV1Kader();
     for (const id of [A, B, C]) {
       await pool.query('DELETE FROM app.tech_activaties WHERE user_id=$1', [id]).catch(() => undefined);
       await pool.query('DELETE FROM app.tech_profielen WHERE user_id=$1', [id]).catch(() => undefined);

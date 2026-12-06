@@ -11,8 +11,11 @@
 // - Beveiligingsheaders (CSP als HTTP-header, HSTS, nosniff, ...) op alle antwoorden.
 // - Fase B: CSRF-controle (Origin-allow-list) en rate limiting voor /api/* (zie SECURITY-NOTES.md).
 import http from 'node:http';
+import { agentPad, agentUitPadNaam, type AgentSlug } from '../shared/connector-v2/agenten';
 import { createReadStream, realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
+import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
+import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platform/statisch-comprimeren';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
@@ -21,20 +24,42 @@ import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gatewa
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
 import { purgeExpiredDiagnostics } from '../backend/browser-diag-archief';
 import { neemRootGebeurtenissenOp } from '../backend/server-beheer';
+import { statusRonde as telegramStatusRonde } from '../backend/telegram-aanmelden/status';
 import { siemConfig, siemRonde } from '../backend/siem';
 import { TECH_ASSET_KOPPEN, assetToegestaan } from '../backend/tech-bundels';
 import { diepAntwoord } from '../backend/diepe-gezondheid';
 import { techMeldingVerwerken, telStatus } from '../backend/toegangsfout-tellers';
 import { sluitAlleStromen, stroomVerzoek, stroomVerzoekMcp } from '../backend/connector-v2-stroom';
+import { sluitAlleStromenApparaat, stroomVerzoekApparaat } from '../backend/apparaat-bevestiging/stroom'; /* APPARAAT-001: snelle stroom naar de tabbladen */
+import { opruimen as apparaatOpruimen } from '../backend/apparaat-bevestiging/kern';
+import { metVerzoek } from './platform/context';
+import { isMcpRpcPad, mcpOriginBesluit, ORIGIN_403 } from '../backend/mcp-origin';
+import { eenKeerPer, journaalSchrijf } from '../backend/beheer-journaal';
 import { googleSuiteSyncCron, mailMaintenanceCron } from '../backend/index';
 import { ACHTERGROND_INTERVAL_MS, sleutelkluisAchtergrondRonde } from '../backend/sleutelkluis-achtergrond';
+import { omslagenOpruimen } from '../backend/sleutelkluis-opruimen';
+import { stapOpUitBewaken } from '../backend/stap-op-noodschakelaar';
 import { zoekIndexCron } from '../backend/zoek/bronnen';
 import { TECH_ASSET_PREFIX } from '../shared/tech-bundels';
 import { closePool, getPool } from './platform/pg';
 import { ownerEmail, rateLimit } from './platform/beveiliging';
-import { auditIpPepperGeldig } from './platform/audit';
+import { auditIpPepperGeldig, ipHash } from './platform/audit';
 import { isCanoniekPad, type LambdaEvent, type RouterResponse } from './platform/router';
 import { schakelaarsVerversen } from './platform/schakelaars';
+import { procesVangnetInstellen } from './platform/proces-vangnet';
+import { statischDoel } from './platform/statisch-pad'; /* SEC-002 http-rand-04 */
+import { onbekendAppPad, onbekendEigenDomeinPad } from './platform/onbekend-pad'; /* SITE-001 пункт 15: справжня 404; DOMEIN-001 Віха 3 */
+import { DOMEIN_KAART_PAD, EigenDomeinRegister, TLS_TOESTAAN_PAD, UitgifteLimiet, eigenDomeinAntwoord, standaardKaartAntwoord, tlsToestaanBeslissing } from './platform/eigen-domein-poort'; /* DOMEIN-001 Віха 2 */
+import { startEigenDomeinLader } from './platform/eigen-domein-lader'; /* DOMEIN-001 Віха 2, частина 2.5 */
+import { databaseAanmeldBronnen, eigenDomeinApiAntwoord } from '../backend/eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3, частина 3.2 */
+import { databaseSleutelBronnen, eigenDomeinSleutelAntwoord } from '../backend/eigen-domein-sleutel'; /* DOMEIN-001 Віха 3, частина 3.3 */
+import { eigenBrugBesluit, eigenKoppenWissen } from '../backend/eigen-domein-brug'; /* DOMEIN-001 Віха 3, частина 3.5 */
+import { limietSleutel } from '../shared/ip-limiet';
+import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
+import { aanmeldingEcht } from './platform/tekst-aanmelding';
+import { startMailUtf8TerugvalVlag } from '../backend/mail-utf8-terugval-vlag'; /* MAIL-TEKST-UTF8-TERUGVAL v1 */
+// SEC-002 (toets g10e-toets-2): ruimere grenzen voor lichamen alleen bij een ECHTE sessie of een echt token (niet «Cookie: x=1»).
+zetAanmeldControle(aanmeldingEcht);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const HOST = process.env.HOST || '127.0.0.1';
@@ -46,7 +71,6 @@ const DASHBOARD_DIR = path.resolve(process.env.DASHBOARD_DIR || '/srv/mijn-ruimt
 /** 'beheer' (standaard): doorsturen naar admin-host /diagnostics; 'static': de oude losse pagina's tonen. */
 const DASHBOARD_MODE = process.env.DASHBOARD_MODE === 'static' ? 'static' : 'beheer';
 const DASHBOARD_NAAR = `https://${SERVICE_HOSTS.mcp}/dashboard`;
-const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 12 * 1024 * 1024);
 
 const APP_HOSTS = new Set<string>(Object.values(SERVICE_HOSTS));
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -74,7 +98,19 @@ const BASE_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Cross-Origin-Resource-Policy': 'same-site',
+  'X-Permitted-Cross-Domain-Policies': 'none',
 };
+
+// PERF-001: welk achtergrondwerk loopt (voor de bewaking van de hoofdthread hieronder).
+const achtergrondLopend = new Set<string>(), achtergrondGezien = new Set<string>();
+function achtergrond<T>(naam: string, doe: () => Promise<T>): Promise<T> {
+  achtergrondLopend.add(naam); achtergrondGezien.add(naam);
+  let p: Promise<T>;
+  try { p = doe(); } catch (e) { achtergrondLopend.delete(naam); return Promise.reject(e); }
+  return p.finally(() => achtergrondLopend.delete(naam));
+}
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -113,7 +149,14 @@ const splitSetCookie = (value: string) => value.split(/,\s*(?=[!#$%&'*+\-.^_`|~0
 
 function send(res: http.ServerResponse, status: number, headers: Record<string, string | string[]>, body?: string | Buffer) {
   if (res.headersSent) return;
-  res.writeHead(status, { ...BASE_HEADERS, ...headers });
+  const alle: Record<string, string | string[]> = { ...BASE_HEADERS, ...headers };
+  // TELEGRAM-002: een route mag X-Frame-Options weglaten (lege waarde) als haar eigen CSP frame-ancestors zet (Telegram-venster).
+  if (alle['X-Frame-Options'] === '' && /frame-ancestors https:\/\//.test(String(alle['Content-Security-Policy'] || ''))) {
+    delete alle['X-Frame-Options'];
+    alle['Cross-Origin-Resource-Policy'] = 'cross-origin';
+    alle['Cross-Origin-Opener-Policy'] = 'unsafe-none';
+  } else if (alle['X-Frame-Options'] === '') alle['X-Frame-Options'] = 'DENY';
+  res.writeHead(status, alle);
   res.end(body);
 }
 const sendText = (res: http.ServerResponse, status: number, text: string) =>
@@ -121,15 +164,18 @@ const sendText = (res: http.ServerResponse, status: number, text: string) =>
 const sendJson = (res: http.ServerResponse, status: number, data: unknown) =>
   send(res, status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, JSON.stringify(data));
 
-async function readBody(req: http.IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw Object.assign(new Error('BODY_TOO_LARGE'), { status: 413 });
-    chunks.push(chunk as Buffer);
-  }
-  return Buffer.concat(chunks).toString('utf8');
+// SEC-002 (http-rand-06, keten-config-05): Content-Length vooraf, 256 KB zonder Cookie/Authorization, budget voor alle lichamen
+// samen, lichamen per IP en een korte termijn voor anonieme lichamen — server/platform/tekst-budget.ts. MAX_BODY_BYTES blijft de bovengrens.
+async function readBody(req: http.IncomingMessage, pad = '', ip = clientIp(req)): Promise<string> {
+  return leesBodyBegrensd(req, pad, ip);
+}
+/** Antwoord op een geweigerd lichaam: de verbinding sluiten (het ongelezen deel blijft niet in de socket hangen). */
+function bodyWeigeren(req: http.IncomingMessage, res: http.ServerResponse, err: unknown) {
+  const f = err as { status?: number; code?: string; retryAfter?: number };
+  const status = f.status || 400;
+  req.resume();
+  return send(res, status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'close', ...(f.retryAfter ? { 'Retry-After': String(f.retryAfter) } : {}) },
+    JSON.stringify({ error: status === 413 ? 'BODY_TOO_LARGE' : (f.code || 'BODY_TOO_LARGE'), reasonCode: f.code || 'BODY_TOO_LARGE' }));
 }
 
 /** Bouw het Lambda-achtige event dat de bestaande backend verwacht. */
@@ -168,10 +214,12 @@ async function writeRouterResponse(res: http.ServerResponse, response: RouterRes
     const pakketten = (process.env.UITROL_PAKKETTEN_DIR || "/srv/mijn-ruimte/pakketten").replace(/\\/g, "/").replace(/\/+$/, "");
     const backups = (process.env.BACKUP_DIR || "/srv/backups/mijn-ruimte").replace(/\\/g, "/").replace(/\/+$/, "");
     const archiefUit = (process.env.ARCHIEF_UIT || "/var/lib/mijn-ruimte-archief/uitgifte").replace(/\\/g, "/").replace(/\/+$/, "");
+    const telegramHerstel = `${(process.env.UPLOADS_DIR || "/srv/data/uploads").replace(/\\/g, "/").replace(/\/+$/, "")}/uitrol-telegram-herstel`;
     const isPakket = canon.startsWith(pakketten + "/") && /^mijn-ruimte-\d{8}-\d{6}\.tar\.gz$/.test(canon.slice(pakketten.length + 1));
     const isBackup = canon.startsWith(backups + "/") && /^\d{8}-\d{6}\/(database\.dump\.age|uploads\.tar\.gz\.age|systeem\.tar\.gz\.age|systeem-info\.txt|info\.txt|SHA256SUMS)$/.test(canon.slice(backups.length + 1));
     const isArchief = canon === `${archiefUit}/archief-laatste.tar.age`;
-    const allowed = !file.includes("\0") && fileNorm === canon && !fileNorm.includes("..") && (isArchief || isBackup || isPakket);
+    const isTelegramHerstel = canon.startsWith(telegramHerstel + "/") && /^[A-Za-z0-9_-]{16,64}\.tar\.gz$/.test(canon.slice(telegramHerstel.length + 1));
+    const allowed = !file.includes("\0") && fileNorm === canon && !fileNorm.includes("..") && (isArchief || isBackup || isPakket || isTelegramHerstel);
     const s = allowed ? await fileStat(file) : null;
     if (!s) return sendText(res, 404, "NOT_FOUND");
     const headers: Record<string, string> = {
@@ -182,7 +230,10 @@ async function writeRouterResponse(res: http.ServerResponse, response: RouterRes
     };
     if (/^[0-9a-f]{64}$/.test(String(response.headers["X-Pakket-Sha256"] || ""))) headers["X-Pakket-Sha256"] = String(response.headers["X-Pakket-Sha256"]);
     res.writeHead(response.statusCode || 200, { ...BASE_HEADERS, ...headers });
-    createReadStream(file).on("error", () => res.destroy()).pipe(res);
+    const stream = createReadStream(file);
+    stream.on("error", () => res.destroy());
+    if (isTelegramHerstel) stream.on("close", () => { void import("node:fs/promises").then((fs) => fs.unlink(file)).catch(() => undefined); });
+    stream.pipe(res);
     return;
   }
   const headers: Record<string, string | string[]> = { "Cache-Control": "no-store" };
@@ -193,20 +244,15 @@ async function writeRouterResponse(res: http.ServerResponse, response: RouterRes
   send(res, response.statusCode || 200, headers, response.body ?? "");
 }
 
-/** Pad binnen een root oplossen; null bij traversal of ongeldige codering. */
-function safeJoin(root: string, urlPath: string): string | null {
-  let decoded: string;
-  try { decoded = decodeURIComponent(urlPath); } catch { return null; }
-  if (decoded.includes('\0')) return null;
-  const full = path.resolve(root, '.' + path.posix.normalize('/' + decoded));
-  return full === root || full.startsWith(root + path.sep) ? full : null;
-}
+// Pad binnen een root oplossen: statischDoel (server/platform/statisch-pad.ts, SEC-002 http-rand-04) — één decodering voor
+// de beslissingen én het bestand (de vroegere safeJoin decodeerde los van de poort).
 
 async function fileStat(p: string) {
   try { const s = await stat(p); return s.isFile() ? s : null; } catch { return null; }
 }
 
-async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, csp: string, immutable: boolean, extra?: Readonly<Record<string, string>>) {
+// SITE-001 (пункт 15): `status` — 404 для невідомої адреси застосунку (тіло — та сама index.html, сторінку «не знайдено» малює застосунок).
+async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, csp: string, immutable: boolean, extra?: Readonly<Record<string, string>>, status = 200) {
   const s = await fileStat(file);
   if (!s) return false;
   const ext = path.extname(file).toLowerCase();
@@ -217,6 +263,10 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     ETag: etag,
     ...(extra || {}),
   };
+  const basisNaam = path.basename(file);
+  if (basisNaam === 'og-afbeelding.png' || basisNaam === 'apple-touch-icon.png' || basisNaam.startsWith('favicon')) {
+    headers['Cross-Origin-Resource-Policy'] = 'cross-origin';
+  }
   if (ext === '.html') {
     headers['Content-Security-Policy'] = csp;
     // Menu v2 fase B1: vooruitladen tussen de eigen onderdelen. De regels staan in een apart bestand (geen inline script, de CSP
@@ -225,45 +275,68 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     // de app start pas bij activering, zie src/main.tsx).
     headers['Speculation-Rules'] = '"/speculatie.json"';
     headers['Supports-Loading-Mode'] = 'credentialed-prerender';
-    // Thema «Авто — коли надворі темно»: alleen op id.* (Налаштування → Теми) mag de pagina na een klik van de gebruiker de
-    // browser om de locatie vragen (de browser vraagt zelf toestemming; opgeslagen wordt alleen lat/lon afgerond op 0,1°).
-    // Overal elders blijft geolocation=() — geen enkele andere pagina kan de locatie opvragen.
-    if (String(req.headers.host || '').split(':')[0].toLowerCase() === SERVICE_HOSTS.identity) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
+    // TELEGRAM-004: вхід із вимогою місця є на кожній службі, не лише на id. geolocation=(self)
+    // лише дозволяє ЦІЙ сторінці попросити дозвіл; діалог показує сам браузер. Камера, мікрофон,
+    // оплата й USB лишаються закритими. Чужий хост і не-HTML лишаються на geolocation=().
+    const htmlHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (APP_HOSTS.has(htmlHost)) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
   }
-  if (path.basename(file) === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
-  if (path.basename(file) === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
-  if (req.headers['if-none-match'] === etag) { send(res, 304, headers); return true; }
+  if (basisNaam === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
+  if (basisNaam === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
+  // PERF-001: tekstbestanden gecomprimeerd (brotli/gzip, één keer per bestand in het geheugen; zie server/platform/statisch-comprimeren.ts).
+  if (COMPRIMEERBAAR.has(ext) && s.size >= MIN_BYTES) {
+    headers.Vary = headers.Vary ? `${headers.Vary}, Accept-Encoding` : 'Accept-Encoding';
+    const codering = kiesCodering(req.headers['accept-encoding']);
+    const buf = codering ? await gecomprimeerd(file, ext, s.size, `${s.size}-${Math.floor(s.mtimeMs)}`, codering) : null;
+    if (codering && buf) {
+      const etagGz = `${etag.slice(0, -1)}-${codering === 'br' ? 'br' : 'gz'}"`;
+      headers.ETag = etagGz;
+      if (status === 200 && req.headers['if-none-match'] === etagGz) { send(res, 304, headers); return true; }
+      headers['Content-Encoding'] = codering;
+      headers['Content-Length'] = String(buf.length);
+      if (req.method === 'HEAD') { send(res, status, headers); return true; }
+      send(res, status, headers, buf);
+      return true;
+    }
+  }
+  if (status === 200 && req.headers['if-none-match'] === etag) { send(res, 304, headers); return true; }
   headers['Content-Length'] = String(s.size);
-  if (req.method === 'HEAD') { send(res, 200, headers); return true; }
-  res.writeHead(200, { ...BASE_HEADERS, ...headers });
+  if (req.method === 'HEAD') { send(res, status, headers); return true; }
+  res.writeHead(status, { ...BASE_HEADERS, ...headers });
   createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 }
 
 const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
 
-// Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles.
-const VERBORGEN_PAD = /(^|\/)(l002-diagnostic\.json|[^/]*\.map|\.[^/]*)$/i;
+// Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
+// (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
 
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string) {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
-  if (VERBORGEN_PAD.test(url.pathname)) return sendText(res, 404, 'Niet gevonden');
+  // SEC-002 (http-rand-04): ÉÉN keer decoderen en normaliseren (server/platform/statisch-pad.ts); elke beslissing hieronder én het
+  // bestand zelf komen uit dat ene resultaat — vroeger besliste de poort op het ruwe pad («/assets/%74ech/…» was geen techbundel).
+  const doel = statischDoel(root, url.pathname, TECH_ASSET_PREFIX);
+  if (!doel) return sendText(res, 400, 'Ongeldig pad');
+  if (doel.verborgen) return sendText(res, 404, 'Niet gevonden');
   const rootStat = await stat(root).catch(() => null);
   if (!rootStat?.isDirectory()) return sendText(res, 404, 'Niet gevonden');
-  const file = safeJoin(root, url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname);
-  if (!file) return sendText(res, 400, 'Ongeldig pad');
-  const immutable = spa && url.pathname.startsWith('/assets/');
+  const file = doel.file;
+  const immutable = spa && doel.pad.startsWith('/assets/') && !doel.tech;
   // Technische bundels (shared/tech-bundels.ts, backend/tech-bundels.ts): alleen met een geldige toegangscookie van een actieve
   // technische activering; anders 404 (niet 403: het bestaan blijft verborgen). Nooit in een gedeelde cache, Vary: Cookie.
-  if (url.pathname.startsWith(TECH_ASSET_PREFIX)) {
+  if (doel.tech) {
     if (!(await assetToegestaan(req.headers.cookie))) return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
     if (await serveFile(req, res, file, csp, false, TECH_ASSET_KOPPEN)) return;
     return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
   }
   if (await serveFile(req, res, file, csp, immutable)) return;
   // SPA-fallback: alleen voor "pagina"-paden zonder extensie (tabpaden zoals /inbox).
-  if (spa && !path.posix.extname(url.pathname)) {
-    if (await serveFile(req, res, path.join(root, 'index.html'), csp, false)) return;
+  if (spa && !path.posix.extname(doel.pad)) {
+    // SITE-001 (пункт 15): адреса, якої застосунок не знає (та сама перевірка, що в оглядачі), — код 404 замість «м'якої» 200.
+    // DOMEIN-001: на власному домені невідомі шляхи вже відсіяно (onbekendEigenDomeinPad). · Eigen domein: al gecontroleerd.
+    const status = systeemPadControle && onbekendAppPad(root, String(req.headers.host || ''), url) ? 404 : 200;
+    if (await serveFile(req, res, path.join(root, 'index.html'), csp, false, undefined, status)) return;
   }
   return sendText(res, 404, 'Niet gevonden');
 }
@@ -278,13 +351,33 @@ const ALLOWED_ORIGINS = new Set<string>([...APP_HOSTS].map((h) => `https://${h}`
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // De service worker van de extensie (0.4) stuurt bij POST altijd Origin chrome-extension://<id>. Alleen voor deze eindpunten,
 // die met een eenmalige koppelcode of het agenttoken werken (geen cookie, dus geen CSRF-risico), en alleen ZONDER Cookie-header.
-const EXTENSIE_PADEN = new Set(['/api/owner/agents/pair', '/api/owner/agents/diagnostics/archive', '/api/owner/agents/extensie/chat']);
+// SEC-002 extensie-08: ook de HTTP-terugval van «Відкликати/Стоп» (agenttoken, kan alleen vergrendelen) — anders kwam een intrekking
+// tijdens een verbroken WebSocket nooit aan (403 CSRF_ORIGIN_DENIED) en bleef de toegang op de server geldig.
+const EXTENSIE_PADEN = new Set(['/api/owner/agents/pair', '/api/owner/agents/diagnostics/archive', '/api/owner/agents/extensie/chat', '/api/owner/agents/ontgrendeling/intrekken-extensie']);
 export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders, pad = ''): string {
   if (SAFE_METHODS.has(method)) return '';
   const origin = String(headers.origin || '').trim().toLowerCase();
   if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && EXTENSIE_PADEN.has(pad) && !headers.cookie) return '';
   if (origin) return ALLOWED_ORIGINS.has(origin) ? '' : 'CSRF_ORIGIN_DENIED';
   return headers.cookie ? 'CSRF_ORIGIN_REQUIRED' : '';
+}
+
+/**
+ * MCP-001 R1: Origin-controle op MCP-eindpunten (backend/mcp-origin.ts). true = weigeren (403). Een geweigerde of — bij
+ * MCP_ORIGIN_MODUS=melden — alleen gemelde origin komt in het beheerlogboek (centrum voor meldingen), gedempt per IP (/64).
+ */
+function mcpOriginGeweigerd(req: http.IncomingMessage): boolean {
+  const b = mcpOriginBesluit(req.headers.origin, ALLOWED_ORIGINS);
+  if (b.soort !== 'geweigerd') return false;
+  // SEC-002 (slot m, NET-4/MRG-05/MRG-07): gedempt per IP (/64), niet per vrij gekozen Origin (anders één logregel en één sleutel per
+  // verzonnen Origin), en het IP alleen als HMAC (ipHash, zoals server/platform/audit.ts) — nooit leesbaar in details.
+  const ip = clientIp(req);
+  if (eenKeerPer(`mcp.origin:${limietSleutel(ip)}`, 10 * 60 * 1000)) {
+    void journaalSchrijf({ actie: 'owner.mcp.origin.denied', actor: null, eigenaar: null, resultaat: b.blokkeren ? 'denied' : 'warning', service: 'mcp',
+      reden: b.blokkeren ? 'Origin niet toegestaan (403)' : 'Origin niet toegestaan (alleen gemeld: MCP_ORIGIN_MODUS=melden)',
+      details: { origin: String(b.origin).slice(0, 120), pad: String(req.url || '').split('?')[0].slice(0, 120), ipHash: ipHash(ip) } });
+  }
+  return b.blokkeren;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -294,14 +387,38 @@ export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders,
 // 2) Strikt, in Postgres (overleeft herstart): gevoelige paden per IP per minuut.
 const API_LIMIT_PER_MIN = Math.max(10, Number(process.env.API_RATE_LIMIT_PER_MIN || 600));
 const geheugen = new Map<string, { start: number; hits: number }>();
+export const GEHEUGEN_MAX = Math.max(1000, Number(process.env.API_LIMIT_GEHEUGEN_MAX || 100_000));
+export const _geheugenGrootte = () => geheugen.size;
+export const _geheugenLimiet = (key: string, limit: number, windowMs: number) => geheugenLimiet(key, limit, windowMs);
 function geheugenLimiet(key: string, limit: number, windowMs: number) {
   const now = Date.now();
   const slot = geheugen.get(key);
-  if (!slot || now - slot.start >= windowMs) { geheugen.set(key, { start: now, hits: 1 }); return { ok: true, retryAfter: 0 }; }
+  if (!slot || now - slot.start >= windowMs) {
+    // SEC-002 (keten-config-05, afwerking A): stelling op de kaart — bij een vloed van verschillende adressen eerst de verlopen sloten
+    // weg, daarna de oudste (invoegvolgorde). Zo groeit het geheugen nooit onbegrensd tussen twee opruimrondes.
+    if (!slot && geheugen.size >= GEHEUGEN_MAX) {
+      for (const [k, v] of geheugen) if (now - v.start > 120_000) geheugen.delete(k);
+      for (const k of geheugen.keys()) { if (geheugen.size < GEHEUGEN_MAX) break; geheugen.delete(k); }
+    }
+    geheugen.set(key, { start: now, hits: 1 }); return { ok: true, retryAfter: 0 };
+  }
   slot.hits += 1;
   return { ok: slot.hits <= limit, retryAfter: Math.max(1, Math.ceil((slot.start + windowMs - now) / 1000)) };
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of geheugen) if (now - v.start > 120_000) geheugen.delete(k); }, 60_000).unref();
+/**
+ * SEC-002 (http-rand-07): limiet voor de paden die vóór de /api-tak worden afgehandeld (/__gezondheid, SSE-ingangen). Loopback zonder
+ * tunnelkop (systemd, monitoring op de server zelf) telt niet. true = er is al een 429 verstuurd.
+ */
+function vroegGeweigerd(res: http.ServerResponse, ip: string, emmer = 'api', max = API_LIMIT_PER_MIN): boolean {
+  if (LOOPBACK_SOCKET.has(ip)) return false;
+  const l = geheugenLimiet(`${emmer}:${limietSleutel(ip)}`, max, 60_000);
+  if (l.ok) return false;
+  send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(l.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: l.retryAfter }));
+  return true;
+}
+/** SEC-002 (http-rand-07): laatste uitkomst van de databasecontrole van /__gezondheid (3 s geldig). */
+let gezondheidCache: { tot: number; status: number; inhoud: Record<string, boolean> } | null = null;
 
 // [patroon, bucketnaam, max per minuut per IP, faalt dicht bij DB-fout]
 // Alle strikte buckets zijn aanmeld-/MFA-paden: bij een databasestoring liever even "probeer later"
@@ -311,6 +428,9 @@ const STRIKTE_LIMIETEN: Array<[RegExp, string, number, boolean]> = [
   // Audit-fix 7: stap-op (TOTP-step-up) zit in dezelfde strikte MFA-bucket als totp/recovery.
   // Het gemaskeerde overzicht van herstelcodes is geen MFA-poging (alleen lezen); dat telt niet mee.
   [/^\/api\/owner\/access\/((totp|recovery)\/(?!overzicht$)|stap-op$)/, 'mfa', 10, true],
+  // SEC-002 (aanmelden-03): codewoord raden (tweede aanmeldstap, step-up, controleren/zetten) viel onder de algemene 600/min:
+  // nu een eigen strikte bucket per IP voor alle vier de paden samen, faalt dicht. De teller per account staat in backend/codewoord.ts.
+  [/^\/api\/owner\/(session\/codewoord|access\/stap-op\/codewoord|identity\/codewoord\/(controleren|zetten))$/, 'codewoord', 10, true],
   [/^\/api\/auth\/google\/start$/, 'google-start', 10, true],
   // Agent koppelen: onbeveiligde route met een code als geheim. Strikt per IP (cf-connecting-ip), faalt dicht.
   [/^\/api\/owner\/agents\/pair$/, 'agent-koppelen', 10, true],
@@ -323,6 +443,14 @@ const STRIKTE_LIMIETEN: Array<[RegExp, string, number, boolean]> = [
   [/^\/api\/mcp-connector\/authorize$/, 'mcp-authorize', 60, true],
   [/^\/api\/owner\/agents\/ws-ticket$/, 'ws-ticket', 60, true],
   [/^\/api\/aanmeld\/koppel\/[^/]+\/(start|terug)$/, 'aanmeld-koppel', 30, true],
+  // TELEGRAM-AANMELDEN v1: starten, code en inwisselen strikt per IP (de webhook en het pollen vallen onder de algemene limiet).
+  [/^\/api\/aanmelden\/telegram\/start$/, 'telegram-start', 20, true],
+  [/^\/api\/aanmelden\/telegram\/(code|voltooien|widget-terug)$/, 'telegram-code', 30, true],
+  // IDENTITEIT-015 (aanmelden): aanmelden zonder Google — strikt per IP, faalt dicht (daarbovenop lockout per e-mail+IP en een grens per e-mailadres over alle IP's — backend/aanmelden-methoden.ts WACHTWOORD_PER_ADRES).
+  [/^\/api\/aanmelden\/(passkey\/(opties|voltooien)|extern\/start|wachtwoord\/start)$/, 'aanmelden-zonder-google', 30, true],
+  [/^\/api\/aanmelden\/wachtwoord\/voltooien$/, 'wachtwoord', 10, true],
+  // SEC-002 (aanmelden-09): de geheime code bij het bevestigen van een actie (met sessie) viel alleen onder de algemene 600/min.
+  [/^\/api\/owner\/telegram\/bevestiging\/code$/, 'telegram-bevestig-code', 20, true],
   [/^\/api\/owner\/identity\/transactions\/(create|attach)$/, 'login-start', 20, true],
   [/^\/api\/(auth|owner\/auth|ecosystem\/auth|owner\/identity|service-handoff|ecosystem\/handoff|owner\/session\/handoff|share\/join)(\/|$)/, 'aanmelden', 120, true],
 ];
@@ -341,6 +469,9 @@ const CONNECTOR_PADEN: Record<string, string> = {
   '/oauth2/.well-known/openid-configuration': '/api/mcp-connector/asm',
   '/oauth2/.well-known/oauth-authorization-server': '/api/mcp-connector/asm',
   '/.well-known/oauth-authorization-server': '/api/mcp-connector/asm',
+  '/.well-known/mcp.json': '/api/mcp-connector/server-card',
+  '/.well-known/mcp-server-card.json': '/api/mcp-connector/server-card',
+  '/server.json': '/api/mcp-connector/registry-server',
   '/oauth2/register': '/api/mcp-connector/register',
   '/oauth2/authorize': '/api/mcp-connector/authorize',
   '/oauth2/token': '/api/mcp-connector/token',
@@ -356,17 +487,25 @@ const CONNECTOR_PADEN: Record<string, string> = {
 //
 // Het OUDE pad /ai/<agent> blijft bereikbaar met 308 Permanent Redirect — niet 301/302: MCP praat over POST, en 301/302 mag een
 // client in een GET veranderen (RFC 9110 §15.4), waardoor elke bestaande koppeling zou breken. 308 houdt methode én body.
-const V2_KORT = /^\/(claude|gpt|grok|gemini|copilot|cursor|antigravity)(\/\.well-known\/oauth-protected-resource)?\/?$/;
-const V2_KORT_PRM = /^\/\.well-known\/oauth-protected-resource\/(claude|gpt|grok|gemini|copilot|cursor|antigravity)\/?$/;
-const V2_OUD = /^\/ai\/(claude|gpt|grok|gemini|copilot|cursor|antigravity)(\/\.well-known\/oauth-protected-resource)?\/?$/;
-const V2_OUD_PRM = /^\/\.well-known\/oauth-protected-resource\/ai\/(claude|gpt|grok|gemini|copilot|cursor|antigravity)\/?$/;
+// De groep bevat PUBLIEKE padstukken (shared/connector-v2/agenten.ts → AGENT_PADNAMEN): /copilot is Microsoft Copilot (interne code
+// mscopilot), /githubcopilot is GitHub Copilot (interne code copilot). Vertalen naar de code: agentUitPadNaam().
+const V2_KORT = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)(\/\.well-known\/oauth-protected-resource)?\/?$/;
+const V2_KORT_PRM = /^\/\.well-known\/oauth-protected-resource\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)\/?$/;
+// Het oude pad /ai/<code> draagt de interne code van vóór 20.10.2026: /ai/copilot was GitHub Copilot en leidt nu naar /githubcopilot.
+const V2_OUD = /^\/ai\/(claude|gpt|codex|grok|gemini|copilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)(\/\.well-known\/oauth-protected-resource)?\/?$/;
+const V2_OUD_PRM = /^\/\.well-known\/oauth-protected-resource\/ai\/(claude|gpt|codex|grok|gemini|copilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
+// Stroom (GET + text/event-stream) per agentadres: dezelfde agenten als V2_KORT. Vóór 16.11.2026 stonden hier maar acht agenten,
+// zodat codex, windsurf, cline, devin en opencode nooit notifications/tools/list_changed kregen.
+// KOPPELAARS-001 (03.12.2026): /zcode staat in V2_KORT, V2_KORT_PRM en V2_STROOM, maar NIET in V2_OUD: zcode had nooit een /ai/-adres.
+// Of het adres antwoordt, beslist de vlag koppelaar-zcode-v1 in backend/connector-v2.ts (uit = 404 met uitleg).
+const V2_STROOM = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)\/?$/;
 
 /** Oud connectoradres → het nieuwe, korte adres (of null). Alleen een pad: query en host blijven van het verzoek. */
 export function oudConnectorPad(pathname: string): string | null {
   const oud = V2_OUD.exec(pathname);
-  if (oud) return `/${oud[1]}${oud[2] ?? ''}`;
+  if (oud) return `${agentPad(oud[1] as AgentSlug)}${oud[2] ?? ''}`;
   const oudPrm = V2_OUD_PRM.exec(pathname);
-  if (oudPrm) return `/.well-known/oauth-protected-resource/${oudPrm[1]}`;
+  if (oudPrm) return `/.well-known/oauth-protected-resource${agentPad(oudPrm[1] as AgentSlug)}`;
   // Het agentloze /mcp blijft bestaan zolang er koppelingen van vóór connector v2 (en agenttokens tvh_…) zijn: nooit omleiden.
   return null;
 }
@@ -375,7 +514,10 @@ function connectorPad(url: URL): URL | null {
   const kort = V2_KORT.exec(url.pathname), kortPrm = V2_KORT_PRM.exec(url.pathname);
   if (kort || kortPrm) {
     const naar = new URL(url.toString());
-    naar.pathname = kortPrm ? `/api/connector-v2/${kortPrm[1]}/prm` : `/api/connector-v2/${kort![1]}/${kort![2] ? 'prm' : 'rpc'}`;
+    // Publiek padstuk → interne agentcode (de interne route /api/connector-v2/<code>/… kent alleen codes).
+    const code = agentUitPadNaam(kortPrm ? kortPrm[1] : kort![1]);
+    if (!code) return null;
+    naar.pathname = kortPrm ? `/api/connector-v2/${code}/prm` : `/api/connector-v2/${code}/${kort![2] ? 'prm' : 'rpc'}`;
     return naar;
   }
   const intern = CONNECTOR_PADEN[url.pathname];
@@ -395,17 +537,43 @@ function strikteFactor(): number {
   if (!factorGemeld) { factorGemeld = true; console.warn('[rate-limit] E2E_LOKALE_LIMIETEN=1: strikte limieten ×20 (alleen lokale e2e-tests)'); }
   return 20;
 }
-export async function rateLimitAfwijzing(method: string, pathname: string, ip: string): Promise<number> {
+const VLAG_LIMIT_PER_MIN = Math.max(30, Number(process.env.VLAG_RATE_LIMIT_PER_MIN || 240));
+export type RateLimitAfwijzing = { retryAfter: number; maxAttempts: number; windowSec: number };
+
+export async function rateLimitAfwijzingDetail(method: string, pathname: string, echtIp: string): Promise<RateLimitAfwijzing | null> {
+  // SEC-002 (http-rand-05): bij IPv6 telt het /64-net, niet het losse adres (shared/ip-limiet.ts) — anders is elk volgend adres
+  // uit het eigen net van de aanvaller een verse emmer. IPv4 blijft per adres.
+  const ip = limietSleutel(echtIp);
+  if (pathname === '/api/flags' || pathname.startsWith('/api/ofrep/v1/evaluate/flags')) {
+    const vlagLimiet = geheugenLimiet(`vlag:${ip}`, VLAG_LIMIT_PER_MIN, 60_000);
+    return vlagLimiet.ok ? null : { retryAfter: vlagLimiet.retryAfter, maxAttempts: VLAG_LIMIT_PER_MIN, windowSec: 60 };
+  }
   const algemeen = geheugenLimiet(`api:${ip}`, API_LIMIT_PER_MIN, 60_000);
-  if (!algemeen.ok) return algemeen.retryAfter;
-  if (SAFE_METHODS.has(method) && !pathname.includes('/callback') && !/^\/api\/(mcp-connector\/authorize|auth\/|aanmeld\/koppel\/|owner\/agents\/ws-ticket)/.test(pathname)) return 0;
+  if (!algemeen.ok) return { retryAfter: algemeen.retryAfter, maxAttempts: API_LIMIT_PER_MIN, windowSec: 60 };
+  // (aanmelden/telegram/widget-terug is een GET die een aanmelding afrondt: hij stond al in STRIKTE_LIMIETEN, maar kwam er als GET nooit.)
+  if (SAFE_METHODS.has(method) && !pathname.includes('/callback') && !/^\/api\/(mcp-connector\/authorize|auth\/|aanmeld\/koppel\/|owner\/agents\/ws-ticket|aanmelden\/telegram\/widget-terug$)/.test(pathname)) return null;
   for (const [patroon, naam, max, failClosed] of STRIKTE_LIMIETEN) {
     if (!patroon.test(pathname)) continue;
-    const r = await rateLimit(`${naam}:${ip}`, max * strikteFactor(), 60, { failClosed });
-    return r.ok ? 0 : r.retryAfter;
+    const limiet = max * strikteFactor();
+    const r = await rateLimit(`${naam}:${ip}`, limiet, 60, { failClosed });
+    return r.ok ? null : { retryAfter: r.retryAfter, maxAttempts: limiet, windowSec: 60 };
   }
-  return 0;
+  return null;
 }
+
+export async function rateLimitAfwijzing(method: string, pathname: string, ip: string): Promise<number> {
+  return (await rateLimitAfwijzingDetail(method, pathname, ip))?.retryAfter ?? 0;
+}
+
+// DOMEIN-001, Віха 2 (частина 2.3): сховище власних доменів у пам'яті та обмеження випуску сертифікатів.
+// Поки прапорець eigen-domeinen-v1 не зчитано (частина 2.5), стан «вимкнено»: усе працює як раніше.
+// nl: geheugenregister van eigen domeinen en uitgiftelimiet; tot deel 2.5 de vlag leest, staat alles UIT (oud gedrag).
+const eigenDomeinRegister = new EigenDomeinRegister();
+const uitgifteLimiet = new UitgifteLimiet();
+let eigenDomeinenVlagAan = false;
+/** Для частини 2.5 і тестів: загальний стан прапорця. · Voor deel 2.5 en tests: algemene vlagstand. */
+export function zetEigenDomeinenVlag(aan: boolean): void { eigenDomeinenVlagAan = aan === true; }
+export const eigenDomeinenRegister = (): EigenDomeinRegister => eigenDomeinRegister;
 
 // ---------------------------------------------------------------------------------------------
 // Request-afhandeling
@@ -413,12 +581,29 @@ export async function rateLimitAfwijzing(method: string, pathname: string, ip: s
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
+  // DOMEIN-001 (Віха 3, частина 3.5): внутрішні заголовки мосту власного домену ставить лише цей сервер — ззовні їх стираємо завжди.
+  // nl: de interne koppen van de eigen-domeinbrug zet alleen deze server; van buiten altijd gewist.
+  eigenKoppenWissen(req.headers as Record<string, unknown>);
 
   // Gezondheidscontrole voor systemd/monitoring, los van de Host-allow-list.
   if (url.pathname === '/__gezondheid') {
+    // SEC-002 (http-rand-07): van buiten (via de tunnel) een eigen emmer per IP, en de databasecontrole hoogstens eens per 3 s —
+    // vroeger kostte elk anoniem verzoek een verbinding uit de systeempool. systemd/monitoring op loopback blijft onbeperkt.
+    if (vroegGeweigerd(res, clientIp(req), 'gezondheid', 120)) return;
     if (url.searchParams.get('diep') === '1') { const d = await diepAntwoord(req, DIST_DIR); return sendJson(res, d.status, d.inhoud); }
-    try { await getPool().query('SELECT 1'); return sendJson(res, 200, { ok: true, db: true }); }
-    catch { return sendJson(res, 503, { ok: false, db: false }); }
+    if (gezondheidCache && gezondheidCache.tot > Date.now()) return sendJson(res, gezondheidCache.status, gezondheidCache.inhoud);
+    let status = 200, inhoud: Record<string, boolean> = { ok: true, db: true };
+    try { await getPool().query('SELECT 1'); } catch { status = 503; inhoud = { ok: false, db: false }; }
+    gezondheidCache = { tot: Date.now() + 3_000, status, inhoud };
+    return sendJson(res, status, inhoud);
+  }
+
+  // DOMEIN-001 (частина 2.3): запит Caddy «ask» перед випуском сертифіката. Лише за ввімкненого прапорця; інакше шлях іде
+  // далі, як і раніше (будь-яка відповідь, крім 2xx, для Caddy означає відмову). Перевірки — server/platform/eigen-domein-poort.ts.
+  // nl: Caddy-«ask» vóór TLS-uitgifte, alleen met de vlag aan; anders ongewijzigd gedrag.
+  if (eigenDomeinenVlagAan && url.pathname === TLS_TOESTAAN_PAD) {
+    const b = tlsToestaanBeslissing({ remoteAddress: String(req.socket?.remoteAddress || ''), headers: req.headers, zoekParams: url.searchParams, methode: String(req.method || 'GET').toUpperCase() }, eigenDomeinRegister, uitgifteLimiet, eigenDomeinenVlagAan);
+    return sendText(res, b.status, b.code);
   }
 
   if (host === DASHBOARD_HOST) {
@@ -428,8 +613,48 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return serveStatic(req, res, url, DASHBOARD_DIR, false, DASHBOARD_CSP);
   }
   if (!APP_HOSTS.has(host)) {
+    // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
+    const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
+    if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
+    // DOMEIN-001 (Віха 3): вхід на власному домені (/api/owner/domeinen/aanmelden/*, ключ доступу), решта /api/ — міст (частина 3.5);
+    // невідомий шлях застосунку — 404; відомі шляхи — застосунок. Прапорець вимкнено або хоста немає в карті — 421, як раніше.
+    // nl: aanmelden en passkey op een eigen domein, overige /api/ via de brug; onbekend pad — 404; bekend pad — de app; anders 421.
+    const eigenCtx = eigenDomeinenVlagAan ? eigenDomeinRegister.contextVoor(host) : null;
+    if (eigenCtx) {
+      if (url.pathname.startsWith('/api/')) {
+        if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
+        const methode = String(req.method || 'GET').toUpperCase();
+        const afwijzing = await rateLimitAfwijzingDetail(methode, url.pathname, clientIp(req));
+        if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+        let ruw = '';
+        try { ruw = methode !== 'GET' && methode !== 'HEAD' ? await readBody(req, url.pathname, clientIp(req)) : ''; }
+        catch (err) { return bodyWeigeren(req, res, err); }
+        let lichaam: Record<string, unknown> = {};
+        try { const j = ruw ? JSON.parse(ruw) : {}; if (j && typeof j === 'object' && !Array.isArray(j)) lichaam = j; } catch { return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' }); }
+        const sb = databaseSleutelBronnen();
+        const bronnen = { ...databaseAanmeldBronnen(), ...sb, directeSleutelAantal: async (u: string, basis: string) => (await sb.sleutelsVoor(u, basis)).length };
+        const sleutelA = await eigenDomeinSleutelAntwoord({ methode, pad: url.pathname, headers: req.headers, body: lichaam, ctx: eigenCtx }, bronnen);
+        if (sleutelA) return send(res, sleutelA.status, sleutelA.headers, methode === 'HEAD' ? '' : sleutelA.body);
+        if (url.pathname.startsWith('/api/owner/domeinen/aanmelden/')) {
+          const a = await eigenDomeinApiAntwoord({ methode, pad: url.pathname, zoek: url.searchParams, headers: req.headers, ctx: eigenCtx }, bronnen);
+          return send(res, a.status, a.headers, methode === 'HEAD' ? '' : a.body);
+        }
+        // Частина 3.5: решта /api/ — через міст до наявного маршрутизатора, лише з дійсним сеансом власного домену.
+        const besluit = await eigenBrugBesluit({ methode, pad: url.pathname, headers: req.headers, ctx: eigenCtx, kaart: eigenDomeinRegister.kaartVoor(host) }, bronnen);
+        if (besluit.soort === 'antwoord') return send(res, besluit.antwoord.status, besluit.antwoord.headers, methode === 'HEAD' ? '' : besluit.antwoord.body);
+        Object.assign(req.headers, besluit.koppen);
+        const response = await handler(buildEvent(req, url, ruw, clientIp(req)) as never) as RouterResponse;
+        return writeRouterResponse(res, response);
+      }
+      if (onbekendEigenDomeinPad(DIST_DIR, eigenDomeinRegister.kaartVoor(host), host, url)) return sendText(res, 404, 'Niet gevonden');
+      // Частина 3.5: відомий шлях — той самий застосунок і та сама політика безпеки вмісту (усе лише 'self').
+      // nl: bekend pad — dezelfde app met dezelfde CSP (alles alleen 'self').
+      return serveStatic(req, res, url, DIST_DIR, true, APP_CSP, false);
+    }
     return sendText(res, LOCAL_HOSTS.has(host) ? 404 : 421, 'Onbekende host');
   }
+  // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
+  if (url.pathname === DOMEIN_KAART_PAD) { const a = standaardKaartAntwoord(); return send(res, a.status, a.headers, String(req.method).toUpperCase() === 'HEAD' ? '' : a.body); }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
   if (JURIDISCHE_PADEN.has(url.pathname)) {
@@ -456,9 +681,24 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // notifications/tools/list_changed stuurt zodra de levende staat (technisch profiel, dienst «ai») de lijst verandert. De router
   // kan geen open verbinding vasthouden, dus hier, vóór de routering (backend/connector-v2-stroom.ts).
   if (host === SERVICE_HOSTS.mcp && req.method === 'GET' && /text\/event-stream/i.test(String(req.headers.accept || ''))) {
-    if (url.pathname === '/mcp' || url.pathname === '/mcp/') { await stroomVerzoekMcp(req, res); return; }
-    const m = /^\/(claude|gpt|grok|gemini|copilot|cursor|antigravity|autoclaw)\/?$/.exec(url.pathname);
-    if (m) { await stroomVerzoek(req, res, m[1]); return; }
+    // SEC-002 (http-rand-07): ook deze ingangen (elk een tokenopzoeking in de database) tellen in de algemene emmer per IP.
+    if ((url.pathname === '/mcp' || url.pathname === '/mcp/' || V2_STROOM.test(url.pathname)) && vroegGeweigerd(res, clientIp(req))) return;
+    // MCP-001: Origin-controle (DNS-rebinding) vóór elke stroom.
+    if (mcpOriginGeweigerd(req)) return sendJson(res, 403, ORIGIN_403);
+    if (url.pathname === '/mcp' || url.pathname === '/mcp/') { await stroomVerzoekMcp(req, res, clientIp(req)); return; }
+    const m = V2_STROOM.exec(url.pathname);
+    if (m) { await stroomVerzoek(req, res, agentUitPadNaam(m[1]) ?? '', clientIp(req)); return; }
+  }
+  // APPARAAT-001: de snelle stroom van de site zelf (GET /api/owner/stroom, Accept: text/event-stream) — het venster «Це ви?» op het
+  // andere apparaat binnen een seconde. Zelfde sessiecontrole als elke route (via backend/apparaat-bevestiging/routes.ts), dezelfde
+  // verzoekcontext als de router (metVerzoek), maar buiten de router omdat die geen open verbinding kan vasthouden.
+  if (req.method === 'GET' && url.pathname === '/api/owner/stroom' && /text\/event-stream/i.test(String(req.headers.accept || '')) && host !== SERVICE_HOSTS.mcp) {
+    const ip = clientIp(req);
+    if (vroegGeweigerd(res, ip)) return; // SEC-002 (http-rand-07): sessiecontrole buiten de router telt ook in de emmer per IP
+    const ev = buildEvent(req, url, '', ip);
+    const body = { service: url.searchParams.get('service') || '', tabContext: url.searchParams.get('tabContext') || '' };
+    await metVerzoek('GET /api/owner/stroom', () => stroomVerzoekApparaat(req, res, ev as unknown as Record<string, unknown>, body), { ip, ua: String(req.headers['user-agent'] || '') });
+    return;
   }
   // MCP-connector voor Claude: nette URL's op mcp.* worden onder /api/mcp-connector/* gerouteerd (zie connectorPad).
   const connector = host === SERVICE_HOSTS.mcp ? connectorPad(url) : null;
@@ -470,16 +710,29 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const method = String(req.method || 'GET').toUpperCase();
     // De connector-eindpunten gebruiken geen cookies maar OAuth/PKCE of een Bearer-token. Een Origin-controle zou
     // verzoeken van Anthropic (server-naar-server) onterecht weigeren; CSRF is hier niet van toepassing.
+    // MCP-001 R1: CSRF geldt hier niet, maar de MCP-specificatie eist wél een Origin-controle (DNS-rebinding): 403 bij een
+    // aanwezige, niet-toegestane Origin op het JSON-RPC-eindpunt. Zonder Origin (server-naar-server) verandert niets.
     const csrf = connector ? '' : csrfAfwijzing(method, req.headers, apiUrl.pathname);
     if (csrf) return sendJson(res, 403, { error: csrf, reasonCode: csrf });
-    const wacht = await rateLimitAfwijzing(method, apiUrl.pathname, ip);
-    if (wacht > 0) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(wacht) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: wacht }));
-    if (apiUrl.pathname === '/api/storing/tech-bundel' && method === 'POST') return sendJson(res, 200, techMeldingVerwerken(await readBody(req).catch(() => ''), host));
+    const afwijzing = await rateLimitAfwijzingDetail(method, apiUrl.pathname, ip);
+    if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter, maxAttempts: afwijzing.maxAttempts, windowSec: afwijzing.windowSec }));
+    // SEC-002 (slot m, NET-4/MRG-05): de Origin-controle NA de limiet per IP — anders telt een geweigerde Origin nergens mee en kan elke
+    // verzonnen Origin vrij een logregel schrijven. Het antwoord (403) blijft hetzelfde.
+    if (connector && isMcpRpcPad(apiUrl.pathname) && mcpOriginGeweigerd(req)) return sendJson(res, 403, ORIGIN_403);
+    if (apiUrl.pathname === '/api/storing/tech-bundel' && method === 'POST') return sendJson(res, 200, techMeldingVerwerken(await readBody(req, apiUrl.pathname, ip).catch(() => ''), host));
     let body = '';
-    try { body = req.method === 'GET' || req.method === 'HEAD' ? '' : await readBody(req); }
-    catch (err) { return sendJson(res, (err as { status?: number }).status || 400, { error: 'BODY_TOO_LARGE' }); }
-    const response = await handler(buildEvent(req, apiUrl, body, ip) as never);
-    return writeRouterResponse(res, response as RouterResponse);
+    try { body = req.method === 'GET' || req.method === 'HEAD' ? '' : await readBody(req, apiUrl.pathname, ip); }
+    catch (err) { return bodyWeigeren(req, res, err); }
+    const t0 = performance.now();
+    const response = await handler(buildEvent(req, apiUrl, body, ip) as never) as RouterResponse;
+    // PERF-001: hoe lang de server zelf over dit verzoek deed (zichtbaar in DevTools → Network → Timing en voor de paginacontrole
+    // van de extensie). Alleen de duur in ms, niets over de inhoud; zo is «traag door de server» te onderscheiden van «traag door
+    // de tunnel/het netwerk».
+    const duur = Math.max(0, performance.now() - t0).toFixed(1);
+    // SEC-002 (http-rand-09): niet bij een weigering (4xx/5xx) en niet op aanmeld-/codepaden (STRIKTE_LIMIETEN): daar was de duur
+    // tot op 0,1 ms een orakel («bestaat dit adres met een wachtwoord?» — wel/geen scrypt-ronde), zonder netwerkruis.
+    const timingMag = Number(response.statusCode) < 400 && !STRIKTE_LIMIETEN.some(([patroon]) => patroon.test(apiUrl.pathname));
+    return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } });
   }
   return serveStatic(req, res, url, DIST_DIR, true, APP_CSP);
 }
@@ -517,6 +770,11 @@ if (isMain) {
   if (!ownerEmail()) { console.error('OWNER_EMAIL ontbreekt (zie ENV-VARS.md)'); process.exit(1); }
   // Audit-fix 10: zonder eigen IP-pepper niet starten (vroeger stil terugvallen op RECOVERY_CODE_PEPPER).
   if (!auditIpPepperGeldig()) { console.error('AUDIT_IP_PEPPER ontbreekt of is korter dan 32 tekens: voer deploy/geheimen-aanvullen.sh uit (zie ENV-VARS.md)'); process.exit(1); }
+  // SEC-002 (http-rand-01): één onopgevangen fout in één verzoek mag niet het hele proces (en alle open sleutels) meenemen.
+  procesVangnetInstellen();
+  // SEC-002 (aanv-gat-a-04): staat de noodschakelaar van de step-up aan (STAP_OP_UIT / STAP_OP_UIT_TOT), dan nooit stil:
+  // waarschuwing in het logboek, journaalregel en melding aan de eigenaar — elke 24 uur opnieuw (backend/stap-op-noodschakelaar.ts).
+  stapOpUitBewaken();
   const server = createServer();
   attachAgentGateway(server, APP_HOSTS); // Local Machine Connector: WSS /agent/ws (agent belt zelf naar buiten)
   server.requestTimeout = 120_000;
@@ -529,6 +787,18 @@ if (isMain) {
     .finally(() => {
       server.listen(PORT, HOST, () => console.log(`[server] luistert op http://${HOST}:${PORT} (dist: ${DIST_DIR})`));
     });
+  // PERF-001: bewaking van de hoofdthread. Achtergrondwerk (Google-sync, postonderhoud, zoekindex, SIEM) draait elke paar minuten in
+  // DIT proces; blokkeert iets de event loop, dan wacht elk verzoek van de site («сайт завмирає»). Elke minuut: is de langste
+  // vertraging boven LUS_DREMPEL_MS, dan één logregel met de duur en welk achtergrondwerk op dat moment liep — zo is een periodieke
+  // hapering op de server van de eigenaar aan te wijzen in plaats van te raden. Kost vrijwel niets (histogram van Node zelf).
+  const lus = monitorEventLoopDelay({ resolution: 20 });
+  lus.enable();
+  const LUS_DREMPEL_MS = Math.max(50, Number(process.env.LUS_DREMPEL_MS || 250));
+  setInterval(() => {
+    const max = lus.max / 1e6;
+    if (max >= LUS_DREMPEL_MS) console.warn(`[lus] hoofdthread tot ${Math.round(max)} ms geblokkeerd (p99 ${Math.round(lus.percentile(99) / 1e6)} ms; achtergrond in deze minuut: ${[...achtergrondGezien].join(', ') || 'geen'})`);
+    lus.reset(); achtergrondGezien.clear(); for (const n of achtergrondLopend) achtergrondGezien.add(n);
+  }, 60_000).unref();
   // Fase 3: verouderde eigenaarsrollen (adres ≠ OWNER_EMAIL) intrekken; faalt nooit de start.
   verouderdeEigenarenIntrekken().catch((err) => console.error('[eigenaar] opschonen mislukt:', (err as Error).message));
   // Diagnose-archief: verlopen archieven (90 dagen) bij de start en daarna elke 6 uur verwijderen; faalt nooit de start.
@@ -536,26 +806,46 @@ if (isMain) {
   diagOpruimen();
   setInterval(diagOpruimen, 6 * 3600_000).unref();
   // Root-gebeurtenissen (GitOps, gepantserde opdracht) uit het root-statusbestand in de audit opnemen; alleen lezen.
-  const rootAudit = () => neemRootGebeurtenissenOp().catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
+  const rootAudit = () => achtergrond('root-audit', () => neemRootGebeurtenissenOp()).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
   rootAudit();
   setInterval(rootAudit, 5 * 60_000).unref();
+  // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
+  const telegramRonde = () => achtergrond('telegram-aanmelden', () => telegramStatusRonde())
+    .catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
+  setTimeout(telegramRonde, 30_000).unref();
+  setInterval(telegramRonde, 60_000).unref();
+  // MAIL-TEKST-UTF8-TERUGVAL v1 (vlag mail-tekst-utf8-terugval-v1, standaard UIT): algemene stand elke minuut lezen; fout = uit.
+  startMailUtf8TerugvalVlag();
+  // DOMEIN-001 (частина 2.5, прапорець eigen-domeinen-v1, типово ВИМКНЕНО): прапорець щохвилини, домени з бази, зміни через LISTEN/NOTIFY.
+  // nl: vlag elke minuut, domeinen uit de database, wijzigingen via LISTEN/NOTIFY; vlag uit of fout = leeg register (oud gedrag).
+  startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag);
+  // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
+  const apparaatRonde = () => achtergrond('apparaat-bevestiging', () => apparaatOpruimen())
+    .catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));
+  setTimeout(apparaatRonde, 45_000).unref();
+  setInterval(apparaatRonde, 10 * 60_000).unref();
   // Sleutelkluis (0092): het achtergrondwerk dat een OPEN gegevenssleutel nodig heeft (Drive/agenda/CalDAV, postonderhoud) loopt hier,
   // in het proces waar de sleutel staat — onder dezelfde advisory lock als de cron, en alleen als er een sleutel open staat.
-  const kluisRonde = () => sleutelkluisAchtergrondRonde([
+  const kluisRonde = () => achtergrond('sleutelkluis-ronde', () => sleutelkluisAchtergrondRonde([
     { naam: 'google-suite-bplus-sync', handler: googleSuiteSyncCron as never, payload: { accountLimit: 10 } },
     { naam: 'mail-provider-maintenance', handler: mailMaintenanceCron as never, payload: { batchLimit: 3 } },
     // Z2: de zoekindex leest bijlagen/Drive/GitHub alleen met een open sleutel; hier dus óók, onder dezelfde lock als de cron.
     { naam: 'zoek-index', handler: zoekIndexCron as never, payload: { limiet: 60 } },
   ]).then((u) => { const gedaan = u.filter((x) => x.status === 'ok' || x.status === 'fout'); if (gedaan.length) console.log(`[sleutelkluis] achtergrondronde: ${u.map((x) => `${x.naam}=${x.status}`).join(' ')}`); })
-    .catch((err) => console.error('[sleutelkluis] achtergrondronde mislukt:', (err as Error).message));
+    .catch((err) => console.error('[sleutelkluis] achtergrondronde mislukt:', (err as Error).message)));
   setTimeout(kluisRonde, 90_000).unref();
   setInterval(kluisRonde, ACHTERGROND_INTERVAL_MS).unref();
+  // SEC-002 geheimen-05: omslagen van de gegevenssleutel van ingetrokken/verlopen AI-verbindingen en verwijderde passkeys weg —
+  // onafhankelijk van welke sleutels open staan (de belofte «intrekken of verlopen = dicht» van backend/sleutelkluis.ts).
+  const omslagRonde = () => omslagenOpruimen().then((u) => { if (u.grant || u.passkey) console.log(`[sleutelkluis] omslagen opgeruimd: verbindingen=${u.grant} passkeys=${u.passkey}`); }).catch(() => undefined);
+  setTimeout(omslagRonde, 120_000).unref();
+  setInterval(omslagRonde, 15 * 60_000).unref();
   // Etap E: journaal naar uw eigen SIEM (bestand en/of Loki op loopback). Uit tenzij /etc/mijn-ruimte/siem.env het aanzet.
   const siem = siemConfig();
   if (siem.lokiGeweigerd) console.error('[siem] SIEM_LOKI_URL geweigerd: alleen http://127.0.0.1, localhost of [::1] (deploy/SIEM.md)');
   if (siem.aan) {
     console.log(`[siem] export aan: ${[siem.bestand && 'bestand', siem.loki && 'loki'].filter(Boolean).join(' + ')}, elke ${siem.intervalS} s`);
-    const ronde = () => { void siemRonde(siem); };
+    const ronde = () => { void achtergrond('siem', () => siemRonde(siem)); };
     setTimeout(ronde, 5_000).unref();
     setInterval(ronde, siem.intervalS * 1000).unref();
   }
@@ -565,6 +855,7 @@ if (isMain) {
     // Keep-alive-verbindingen (bv. pagina's die elke paar seconden pollen) houden server.close() open: rust eerst, daarna geforceerd, zodat een release-wissel geen "exit-code 1" geeft.
     closeAllAgents();
     sluitAlleStromen();
+    sluitAlleStromenApparaat();
     server.closeIdleConnections?.();
     setTimeout(() => server.closeAllConnections?.(), 4_000).unref();
     setTimeout(() => process.exit(1), 10_000).unref();

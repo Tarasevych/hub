@@ -23,11 +23,15 @@ export function isLevend(a: CloudVnextAanbieder, d: IntegratiesUit | null): bool
   if (a.levend === 'google') return d.google.gekoppeld;
   if (a.levend === 'photos') return d.photos.gekoppeld;
   if (a.levend === 'm4') return Boolean(d.m4.aanbieders.find((x) => x.id === a.id)?.accounts.some((acc) => acc.status === 'connected'));
+  if (a.levend === 'webdav') {
+    const koppelingen = (d as IntegratiesUit & { webdav?: { koppelingen?: Array<{ aanbieder: string; status: string }> } }).webdav?.koppelingen;
+    return Boolean(koppelingen?.some((k) => (k.aanbieder === a.id || (a.id === 'nas' && k.aanbieder === 'nas-webdav')) && k.status === 'connected'));
+  }
   return false;
 }
 export function soortVan(a: CloudVnextAanbieder, d: IntegratiesUit | null): Soort {
   if (isLevend(a, d)) return 'verbonden';
-  if (a.stand === 'werkt') return 'beschikbaar';
+  if (a.stand === 'werkt' || a.stand === 'webdav') return 'beschikbaar';
   if (a.stand === 'sleutels-nodig') return 'beperkt';
   if (a.stand === 'gepland') return 'gepland';
   return 'onmogelijk';
@@ -45,10 +49,10 @@ export function wanneer(lang: Lang, ms: number, nu = Date.now()): string {
 /** Begrijpelijke uitleg van een probleem + de passende actie. Interne code blijft in de technische details. */
 export function probleemUitleg(lang: Lang, a: GAccount): { tekst: string; actie: 'opnieuw' | 'wachten' } | null {
   if (a.status === 'reauth_required') return { tekst: tr(lang, 'Google просить увійти ще раз (доступ закінчився або пароль змінено).', 'Google vraagt opnieuw aan te melden (toegang verlopen of wachtwoord gewijzigd).'), actie: 'opnieuw' };
-  if (a.status === 'revoked') return { tekst: tr(lang, 'Доступ відкликано в налаштуваннях Google. Підключіть акаунт ще раз.', 'De toegang is ingetrokken in de Google-instellingen. Koppel het account opnieuw.'), actie: 'opnieuw' };
-  if (a.status === 'connected' && a.sync?.herstelNodig) return { tekst: tr(lang, 'Синхронізація зупинилась і почнеться з початку автоматично. Якщо це триває довго — підключіть акаунт повторно.', 'De synchronisatie is gestopt en begint vanzelf opnieuw. Duurt dat lang, koppel het account dan opnieuw.'), actie: 'opnieuw' };
+  if (a.status === 'revoked') return { tekst: tr(lang, 'Доступ відкликано в налаштуваннях Google. Підключіть обліковий запис ще раз.', 'De toegang is ingetrokken in de Google-instellingen. Koppel het account opnieuw.'), actie: 'opnieuw' };
+  if (a.status === 'connected' && a.sync?.herstelNodig) return { tekst: tr(lang, 'Синхронізація зупинилась і почнеться з початку автоматично. Якщо це триває довго — підключіть обліковий запис повторно.', 'De synchronisatie is gestopt en begint vanzelf opnieuw. Duurt dat lang, koppel het account dan opnieuw.'), actie: 'opnieuw' };
   if (a.status === 'connected' && a.sync?.foutCode) return /TOKEN|AUTH|401|403|GRANT/i.test(a.sync.foutCode)
-    ? { tekst: tr(lang, 'Остання синхронізація не вдалася через доступ. Підключіть акаунт повторно.', 'De laatste synchronisatie mislukte door de toegang. Koppel het account opnieuw.'), actie: 'opnieuw' }
+    ? { tekst: tr(lang, 'Остання синхронізація не вдалася через доступ. Підключіть обліковий запис повторно.', 'De laatste synchronisatie mislukte door de toegang. Koppel het account opnieuw.'), actie: 'opnieuw' }
     : { tekst: tr(lang, 'Остання синхронізація не вдалася. Наступна спроба буде автоматично протягом 5 хвилин.', 'De laatste synchronisatie mislukte. Binnen 5 minuten volgt vanzelf een nieuwe poging.'), actie: 'wachten' };
   return null;
 }

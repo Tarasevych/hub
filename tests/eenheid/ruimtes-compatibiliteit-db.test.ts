@@ -48,7 +48,8 @@ export async function main(): Promise<number> {
     return { status: r.statusCode, data };
   };
   const R = (n: string) => `/api/owner/hub/tech/ruimtes/${n}`;
-  const vlagZet = async (aan: boolean, gebruikers: string[]) => { await pool.query(`UPDATE app.feature_flags SET aan = $1, gebruikers = $2 WHERE sleutel = 'tech-ruimtes-v2'`, [aan, gebruikers]); k._vlagCacheLeeg(); };
+  const vlagVoor = (await pool.query("SELECT aan, standaard, gebruikers FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2'")).rows[0] as { aan: boolean; standaard: boolean; gebruikers: string[] } | undefined;
+  const vlagZet = async (aan: boolean, gebruikers: string[]) => { await pool.query(`UPDATE app.feature_flags SET aan = $1, standaard = false, gebruikers = $2 WHERE sleutel = 'tech-ruimtes-v2'`, [aan, gebruikers]); k._vlagCacheLeeg(); };
 
   // nagebootste MCP-klant: één aanroep van hulpmiddel `naam`
   const mcp = async (naam: string) => {
@@ -69,15 +70,15 @@ export async function main(): Promise<number> {
     const st = await roep(R('starten'), s, t, { modus: 'tot-site-uitloggen', reden: 'compatibiliteit' });
     check('opzet: technische ruimte gestart', st.status === 200, `${st.status} ${st.data.error || ''}`);
     await stapOp(s);
-    const az = await roep(R('ai-zetten'), s, t, { verbindingId: '*', ruimtes: ['prive', 'technisch'], termijn: 'tot-technisch-einde' });
+    const az = await roep(R('ai-zetten'), s, t, { verbindingId: '*', ruimtes: ['prive', 'technisch'], termijn: 'tot-technisch-einde', alleVerbindingen: true }); // AI-TERMIJN-001: «*» vraagt expliciete bevestiging
     check('opzet: AI mag technisch', az.status === 200, `${az.status} ${az.data.error || ''}`);
     const a1 = await mcp('beheer_journaal_lezen');
     check('MCP: beheerhulpmiddel draait in scope technisch (200)', a1.status === 200 && a1.scope === 'technisch', JSON.stringify(a1));
     check('MCP: mailhulpmiddel draait in scope prive (200)', (await mcp('mail_lezen')).scope === 'prive');
-    await roep(R('wisselen'), s, t, { naar: 'prive' });
+    await roep(R('pauzeren'), s, t, { aan: true });
     const p = await mcp('beheer_journaal_lezen');
     check('MCP: pauze op de site → beheerhulpmiddel 403', p.status === 403, JSON.stringify(p));
-    await roep(R('wisselen'), s, t, { naar: 'technisch' });
+    await roep(R('pauzeren'), s, t, { aan: false });
     check('MCP: terug naar technisch zonder nieuwe aanmelding → 200', (await mcp('beheer_journaal_lezen')).status === 200);
 
     // extensie: lange ontgrendelingen in beide ruimtes
@@ -89,7 +90,7 @@ export async function main(): Promise<number> {
     await pool.query(`UPDATE app.records SET data = jsonb_set(data, '{revokedAt}', to_jsonb($2::bigint)) WHERE id = $1`, [s.id, Date.now()]);
     const w = await mcp('beheer_journaal_lezen');
     check('MCP: hoofdsessie ingetrokken → 403, live ruimte prive', w.status === 403 && (w as any).live === 'prive', JSON.stringify(w));
-    check('MCP: melding is SITE_SESSIE_WEG «Основний акаунт не активний» (of sessie al gesloten)', ['SITE_SESSIE_WEG', 'GEEN_TECH_SESSIE'].includes(w.code) && !!w.uitleg?.uk, w.code);
+    check('MCP: melding is SITE_SESSIE_WEG «Основний обліковий запис не активний» (of sessie al gesloten)', ['SITE_SESSIE_WEG', 'GEEN_TECH_SESSIE'].includes(w.code) && !!w.uitleg?.uk, w.code);
     check('MCP: prive hulpmiddel werkt nog na intrekken', (await mcp('mail_lezen')).status === 200);
 
     await naUitloggen(uid);
@@ -102,7 +103,8 @@ export async function main(): Promise<number> {
     check('vlag uit: één tabblad uitloggen trekt in (oud gedrag)', !(await levend(oud)));
     check('vlag uit: MCP zonder activering → prive', (await effectieveRuimte(uid)) === 'prive');
   } finally {
-    await vlagZet(false, []).catch(() => undefined);
+    if (vlagVoor) await pool.query("UPDATE app.feature_flags SET aan = $1, standaard = $2, gebruikers = $3 WHERE sleutel = 'tech-ruimtes-v2'", [vlagVoor.aan, vlagVoor.standaard, vlagVoor.gebruikers]).catch(() => undefined);
+    k._vlagCacheLeeg();
     await pool.query('DELETE FROM app.extensie_ontgrendelingen WHERE user_id = ANY($1)', [[uid, uid2]]).catch(() => undefined);
     await pool.query('DELETE FROM app.tech_ruimte_sessies WHERE user_id = ANY($1)', [[uid, uid2]]).catch(() => undefined);
     await pool.query('DELETE FROM app.tech_ruimte_ai WHERE user_id = ANY($1)', [[uid, uid2]]).catch(() => undefined);

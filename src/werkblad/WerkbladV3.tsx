@@ -7,18 +7,20 @@
 // Apparaatklasse komt uit de ECHTE containerbreedte (ResizeObserver), niet uit window.innerWidth. Elke klasse heeft een eigen laag;
 // een ontbrekende tablet-/telefoonlaag wordt één keer afgeleid van de computerlaag (aanpassenVanaf) en daarna onafhankelijk bewaard.
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Check, Image, LayoutGrid, Library, RotateCcw, Settings2, Undo2, X } from 'lucide-react';
+import { CalendarDays, Check, HardDrive, Image, LayoutGrid, Library, Mail, Plus, RotateCcw, Settings2, Undo2, X } from 'lucide-react';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { profielVan, useTech } from '../tech/tech-opslag';
-import { ACHTERGRONDEN, werkbladTekst, werkbladWidget, type WerkbladContext, type WerkbladWidgetId } from '../../shared/werkblad-indeling';
-import { normaliseerLaag, leegLaag } from '../../shared/werkblad-v3';
+import { ACHTERGRONDEN, standaardWerkblad, werkbladTekst, werkbladWidget, type WerkbladContext, type WerkbladWidgetId } from '../../shared/werkblad-indeling';
+import { migreerV2NaarV3, normaliseerLaag, leegLaag } from '../../shared/werkblad-v3';
 import type { ApparaatKlasse, CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-types';
 import {
   MAP_ITEM, REGISTER_V3_HAKEN, USR_ID, persoonlijkItem, registerItem, registerItemVoorEntry, toegestaanVoor,
-  type RegisterContext, type RegisterRegel,
+  type PersoonlijkInvoer, type RegisterContext, type RegisterRegel,
 } from '../../shared/werkblad-register';
-import { bewaarV3, draaiV3Terug, laadV3, schrijfCacheV3, wisCacheV3, WerkbladV3Verouderd, type LaagStand, type V3Antwoord } from './api-v3';
+import { bewaarV3, draaiV3Terug, eigenSnelkoppelingen, laadV3, schrijfCacheV3, wisCacheV3, WerkbladV3Verouderd, type LaagStand, type V3Antwoord } from './api-v3';
+import { useVlag } from '../functievlag-lezen';
 import { haalWerkblad } from './api';
+import { weigeringZinUitFout } from '../../shared/weigering-tekst';
 import { pasPaginaAchtergrondToe } from './pagina-achtergrond';
 import { useZichtbaar } from './gegevens';
 import { tr, type Acties, type Dienst, type Lang } from './soorten';
@@ -35,6 +37,8 @@ import { BIBLIOTHEEK_EVENT, BIBLIOTHEEK_MIME, leesSleepData, leesVerzoek, type B
 import { useWerkbladBlokken } from './blokken/useWerkbladBlokken';
 import { heeftBlok, SNEL_TOEGANG, SNEL_TOEGANG_ITEMS } from './blokken/koppeling';
 import './werkblad.css';
+import './werkblad-maquette.css';
+import { useIsMaquette } from '../thema/useThema';
 
 type Lagen = Partial<Record<ApparaatKlasse, LaagStand>>;
 const soortVan = (itemId: string) => (itemId.startsWith('wdg:') ? 'widget' : itemId.startsWith('map:') ? 'folder' : 'shortcut') as DesktopEntry['kind'];
@@ -43,24 +47,84 @@ export const limietenV3: K.LimietenFn = (itemId) => {
   const g = REGISTER_V3_HAKEN.grenzen(itemId, soortVan(itemId));
   return g ? { minW: g.min.w, minH: g.min.h, maxW: g.max.w, maxH: g.max.h } : undefined;
 };
-const USR_OPSLAG = (uid: string) => `tsv:werkblad-v3-usr:${uid}`;
+const USR_CACHE_SLEUTEL = (uid: string, ruimte: string) => `tsv:werkblad-v3-usr:${uid}:${ruimte}`;
+const USR_OUDE_SLEUTEL = (uid: string) => `tsv:werkblad-v3-usr:${uid}`;
 const nieuweId = (l: CanvasLayout) => { for (;;) { const id = `i-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; if (!l.items.some((e) => e.instanceId === id)) return id; } };
 
-/** Persoonlijke snelkoppelingen: uit de bewaarde lagen (config.basis) + nog niet geplaatste uit de lokale lijst. */
-function persoonlijkUit(lagen: Lagen, lokaal: readonly { id: string; basis: string; titel?: string; icoon?: string }[]): RegisterRegel[] {
+function leesUsrCache(uid: string, ruimte: string): PersoonlijkInvoer[] {
+  try {
+    const raw = localStorage.getItem(USR_CACHE_SLEUTEL(uid, ruimte)) ?? (ruimte === 'prive' ? localStorage.getItem(USR_OUDE_SLEUTEL(uid)) : null);
+    const lijst = JSON.parse(raw || '[]');
+    return Array.isArray(lijst) ? lijst.slice(0, 100) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Persoonlijke snelkoppelingen: van de server (eigenSnelkoppelingen), aangevuld met wat al op bewaarde lagen staat (config.basis). */
+function persoonlijkUit(lagen: Lagen, eigenLijst: readonly PersoonlijkInvoer[]): RegisterRegel[] {
   const uit = new Map<string, RegisterRegel>();
+  for (const p of eigenLijst) if (!uit.has(p.id)) { const r = persoonlijkItem(p); if (r) uit.set(r.id, r); }
   for (const l of Object.values(lagen)) for (const e of l?.layout.items || []) {
     if (!USR_ID.test(e.itemId) || uit.has(e.itemId)) continue;
     const r = persoonlijkItem({ id: e.itemId, basis: String(e.config?.basis ?? ''), titel: e.titleOverride, icoon: e.iconOverride });
     if (r) uit.set(r.id, r);
   }
-  for (const p of lokaal) if (!uit.has(p.id)) { const r = persoonlijkItem(p); if (r) uit.set(r.id, r); }
   return [...uit.values()];
 }
 
+/** Standaardafmeting van een register-item op dit apparaat (voor 100 %-herstel en proportionele inhoudschaal).
+ *  Voor v2-widgets telt naast r × 96 ook de v2-rijtussenruimte (r - 1) × 12 px + 14 px ademruimte voor kaarten
+ *  zodat «Стандартний розмір (100 %)» altijd het volledige blok zonder interne schuifbalk toont. */
+export function standaardAfmVoor(itemId: string, klasse?: ApparaatKlasse | null): { w: number; h: number } | undefined {
+  const r = registerItemVoorEntry(itemId) ?? registerItem(itemId);
+  if (!r) return undefined;
+  let stdH = r.standaardAfm.h;
+  if (r.kind === 'widget') {
+    const wid = itemId.slice(4) as WerkbladWidgetId;
+    const def = werkbladWidget(wid);
+    if (def) {
+      const kaal = KAAL.has(wid);
+      stdH = Math.max(stdH, def.r * 96 + Math.max(0, def.r - 1) * 12 + (kaal ? 8 : 16));
+    }
+  }
+  if (klasse === 'telefoon' && r.kind === 'widget') return { w: 366, h: stdH };
+  if (klasse === 'tablet' && r.kind === 'widget') return { w: Math.min(744, r.standaardAfm.w), h: stdH };
+  return { w: r.standaardAfm.w, h: stdH };
+}
+
+/** Proportionele inhoudschaal: ALLEEN wanneer een blok langs BEIDE assen tegelijk kleiner (of in proportionele modus groter)
+ *  is gemaakt via een HOEKGREEP (nw, ne, sw, se) of de knoppen «Зменшити (−12 %) / Збільшити (+12 %)», schaalt de binnenkant
+ *  proportioneel mee. Bij het versmallen of verbreden aan een ZIJGREEP (links/rechts/boven/onder) blijft de tekstgrootte 100 %
+ *  en past het blok alleen zijn breedte of hoogte aan (met container-queries / flex-wrap). */
+export function inhoudSchaalVoor(
+  itemId: string,
+  w: number,
+  h: number,
+  klasse: ApparaatKlasse | null,
+  proportioneel: boolean,
+  actieveRand?: K.Rand,
+): number {
+  if (actieveRand && !K.isHoekRand(actieveRand)) return 1;
+  const std = standaardAfmVoor(itemId, klasse);
+  if (!std || std.w <= 0 || std.h <= 0) return 1;
+  const fw = w / std.w, fh = h / std.h;
+  const beideKleiner = fw < 0.985 && fh < 0.985;
+  const beideGroter = fw > 1.015 && fh > 1.015;
+  if (beideKleiner) {
+    const f = Math.min(fw, fh);
+    return Math.max(0.45, Math.min(1, Number(f.toFixed(3))));
+  }
+  if (proportioneel && beideGroter) {
+    const f = Math.min(fw, fh);
+    return Math.min(1.65, Number(f.toFixed(3)));
+  }
+  return 1;
+}
+
 /** Eén live widget op het canvas (zelfde inhoud en gegevensbron als v2, pas laden als in beeld). */
-function WidgetV3({ entry, lang, acties, basis, kolommen, bewerken, rctx, vak }: {
-  entry: DesktopEntry; vak?: React.ReactNode; lang: Lang; acties: Acties; kolommen: number; bewerken: boolean; rctx: RegisterContext;
+function WidgetV3({ entry, rect, inhoudSchaal, lang, acties, basis, kolommen, bewerken, rctx, vak }: {
+  entry: DesktopEntry; rect?: K.Rect; inhoudSchaal: number; vak?: React.ReactNode; lang: Lang; acties: Acties; kolommen: number; bewerken: boolean; rctx: RegisterContext;
   basis: { ctx: WerkbladContext; naam: string; ownerUserId: string; techProfiel: boolean; apiPlatform: boolean; eigenaar: boolean };
 }) {
   const id = entry.itemId.slice(4) as WerkbladWidgetId;
@@ -73,20 +137,31 @@ function WidgetV3({ entry, lang, acties, basis, kolommen, bewerken, rctx, vak }:
   const Icoon = def ? WIDGET_ICOON[id] : LayoutGrid;
   // legacy (oud-blok/snelkoppeling uit v2) blijft werken: alleen planned/denied (buiten legacy) tonen we als zodanig.
   const geblokkeerd = !t.ok && !reg?.legacy;
-  const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(entry.w / 100))), r: Math.max(1, Math.min(8, Math.round(entry.h / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, entry.w, entry.h, entry.config]);
+  const ew = rect?.w ?? entry.w, eh = rect?.h ?? entry.h;
+  const std = standaardAfmVoor(entry.itemId, null);
+  const opStandaardMaat = Boolean(std && ew >= std.w - 2 && eh >= std.h - 2);
+  const ingeklapt = Boolean(entry.config?.ingeklapt);
+  const item = useMemo(() => ({ tid: entry.instanceId, id, k: Math.max(1, Math.min(12, Math.round(ew / 100))), r: Math.max(1, Math.min(8, Math.round(eh / 96))), ...(entry.config ? { inst: entry.config as never } : {}) }), [entry.instanceId, id, ew, eh, entry.config]);
+  const schaalStijl: CSSProperties | undefined = inhoudSchaal !== 1
+    ? ({ '--wb3-inhoud-schaal': String(inhoudSchaal), zoom: inhoudSchaal, width: '100%', height: '100%' } as CSSProperties)
+    : undefined;
   return (
-    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}`} data-wb3-widget={id} aria-label={titel} title={titel}>
-      {!kaal ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
-      <div className='wb-tegel-inhoud'>
-        {!def ? <p className='bib-leeg'>{tr(lang, 'Невідомий віджет.', 'Onbekende widget.')}</p>
-          : geblokkeerd ? <p className='wb3-niet' data-wb3-stand={t.ok ? 'ready' : t.beschikbaarheid}>{t.ok ? '' : `${t.beschikbaarheid === 'planned' ? tr(lang, 'Скоро. ', 'Binnenkort. ') : ''}${t.reden[lang]}`}</p>
-            : vak ? vak : <Suspense fallback={<Skelet rijen={3} />}><Inhoud {...basis} lang={lang} item={item} acties={acties} zichtbaar={zichtbaar} kolommen={kolommen} /></Suspense>}
-      </div>
+    <article ref={ref} className={`wb-tegel wb3-widget${kaal ? ' is-kaal' : ' is-kaart'}${bewerken ? ' is-instellen' : ''}${inhoudSchaal !== 1 ? ' is-geschaald' : ''}${ingeklapt ? ' is-ingeklapt' : ''}${opStandaardMaat ? ' is-standaard-maat' : ''}`}
+      style={schaalStijl} data-wb3-widget={id} data-wb3-standaard-maat={opStandaardMaat ? '1' : undefined} data-wb3-ingeklapt={ingeklapt ? '1' : undefined} data-wb3-schaal={inhoudSchaal !== 1 ? inhoudSchaal.toFixed(2) : undefined} aria-label={titel}>
+      {(!kaal || ingeklapt) ? <header className='wb-tegel-kop'><Icoon aria-hidden='true' className='wb-tegel-icoon' /><span className='wb-tegel-titel'>{titel}</span></header> : null}
+      {!ingeklapt ? (
+        <div className='wb-tegel-inhoud'>
+          {!def ? <p className='bib-leeg'>{tr(lang, 'Невідомий віджет.', 'Onbekende widget.')}</p>
+            : geblokkeerd ? <p className='wb3-niet' data-wb3-stand={t.ok ? 'ready' : t.beschikbaarheid}>{t.ok ? '' : `${t.beschikbaarheid === 'planned' ? tr(lang, 'Скоро. ', 'Binnenkort. ') : ''}${t.reden[lang]}`}</p>
+              : vak ? vak : <Suspense fallback={<Skelet rijen={3} />}><Inhoud {...basis} lang={lang} item={item} acties={acties} zichtbaar={zichtbaar} kolommen={kolommen} /></Suspense>}
+        </div>
+      ) : null}
     </article>
   );
 }
 
 export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, rechten, onHubTab, eerste }: WerkbladProps & { eerste: Extract<V3Antwoord, { aan: true }> }) {
+  const isMaquette = useIsMaquette();
   const tech = useTech();
   const techProfiel = profielVan(tech) === 'technisch';
   const profiel = techProfiel ? 'technisch' : 'gebruiker';
@@ -97,11 +172,17 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const [achtergrondEigen, zetAchtergrondEigen] = useState('');
   const [status, zetStatus] = useState<CanvasStatus>('idle');
   const [bewerken, zetBewerken] = useState(false);
+  const [proportioneel, zetProportioneel] = useState(true);
   const [bib, zetBib] = useState(false);
   const [instellingen, zetInstellingen] = useState(false);
   const [bevestig, zetBevestig] = useState<'' | 'reset' | 'v2'>('');
   const [melding, zetMelding] = useState('');
-  const [lokaalUsr, zetLokaalUsr] = useState<{ id: string; basis: string; titel?: string; icoon?: string }[]>(() => { try { return JSON.parse(localStorage.getItem(USR_OPSLAG(ownerUserId)) || '[]'); } catch { return []; } });
+  const snelkoppelingenSynchroon = useVlag('werkblad-snelkoppelingen-v1', false);
+  const [eigenUsr, zetEigenUsr] = useState<PersoonlijkInvoer[]>(() =>
+    eerste.persoonlijk?.length ? eerste.persoonlijk : leesUsrCache(ownerUserId, ruimte),
+  );
+  const [hernoemVerzoek, zetHernoemVerzoek] = useState<{ id: string; teller: number } | null>(null);
+  const [blokMapHernoem, zetBlokMapHernoem] = useState<{ id: string; waarde: string } | null>(null);
   const houder = useRef<HTMLDivElement>(null);
   const breedte = useContainerBreedte(houder);
   const klasse: ApparaatKlasse | null = breedte ? K.apparaatVoorBreedte(breedte) : null;
@@ -109,15 +190,26 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const keten = useRef<Promise<unknown>>(Promise.resolve());
   const conflict = useRef<{ klasse: ApparaatKlasse; actueel: LaagStand | null } | null>(null);
   const mislukt = useRef<{ klasse: ApparaatKlasse; layout: CanvasLayout; extra: { achtergrond?: string } } | null>(null);
+  const usrGemigreerd = useRef(false);
 
-  const rctx = useMemo<RegisterContext>(() => ({ ruimte, rechten: { apiPlatform: rechten.apiPlatform, eigenaar: rechten.eigenaar } }), [ruimte, rechten.apiPlatform, rechten.eigenaar]);
+  // BIB-002: технічний доступ = у облікового запису є технічний профіль (його дає власник). Тоді ярлики технічних сторінок можна ставити й на
+  // приватний стіл — як двері; сама сторінка однаково відкривається лише через браму технічного профілю.
+  const techToegang = techProfiel || !!tech.profiel;
+  const rctx = useMemo<RegisterContext>(() => ({ ruimte, rechten: { apiPlatform: rechten.apiPlatform, eigenaar: rechten.eigenaar }, techToegang }), [ruimte, rechten.apiPlatform, rechten.eigenaar, techToegang]);
   const wctx = useMemo<WerkbladContext>(() => ({ ruimte, eigenaar: rechten.eigenaar, apiPlatform: rechten.apiPlatform }), [ruimte, rechten.eigenaar, rechten.apiPlatform]);
-  const persoonlijk = useMemo(() => persoonlijkUit(lagen, lokaalUsr), [lagen, lokaalUsr]);
+  const persoonlijk = useMemo(() => persoonlijkUit(lagen, eigenUsr), [lagen, eigenUsr]);
   const persoonlijkRef = useRef(persoonlijk); persoonlijkRef.current = persoonlijk;
 
   // Cache voor de eerste weergave bij een volgend bezoek (de server blijft de waarheid).
   useEffect(() => { for (const [a, l] of Object.entries(lagen) as [ApparaatKlasse, LaagStand][]) if (l) schrijfCacheV3(ownerUserId, profiel, a, { ruimte, laag: l, achtergrond }); }, [lagen, achtergrond, ownerUserId, profiel, ruimte]);
-  useEffect(() => { try { localStorage.setItem(USR_OPSLAG(ownerUserId), JSON.stringify(lokaalUsr.slice(0, 100))); } catch { /* leeg */ } }, [lokaalUsr, ownerUserId]);
+  useEffect(() => { try { localStorage.setItem(USR_CACHE_SLEUTEL(ownerUserId, ruimte), JSON.stringify(eigenUsr.slice(0, 100))); } catch { /* leeg */ } }, [eigenUsr, ownerUserId, ruimte]);
+  useEffect(() => {
+    if (!snelkoppelingenSynchroon || usrGemigreerd.current || !magBewerken) return;
+    if ((eerste.persoonlijk?.length ?? 0) === 0 && eigenUsr.length > 0) {
+      usrGemigreerd.current = true;
+      void eigenSnelkoppelingen(eigenUsr).then((opgeslagen) => { if (opgeslagen.length) zetEigenUsr(opgeslagen); }).catch(() => undefined);
+    }
+  }, [eerste.persoonlijk, eigenUsr, magBewerken, snelkoppelingenSynchroon]);
 
   // Achtergrond: keuze uit v3; de eigen afbeelding blijft in de v2-kolom (achtergrond_eigen) en wordt daar gelezen.
   useEffect(() => {
@@ -155,7 +247,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
     const c = conflict.current; conflict.current = null;
     try {
       const a = await laadV3();
-      if (a.aan) { lagenRef.current = a.layouts; zetLagen(a.layouts); zetAchtergrond(a.achtergrond); }
+      if (a.aan) { lagenRef.current = a.layouts; zetLagen(a.layouts); zetAchtergrond(a.achtergrond); zetEigenUsr(a.persoonlijk); }
       else if (c?.actueel) zetLaag(c.klasse, c.actueel);
       zetStatus('idle'); zetMelding(tr(lang, 'Показано новішу версію з сервера.', 'De nieuwere versie van de server wordt getoond.'));
     } catch { conflict.current = c; zetStatus('conflict'); }
@@ -163,7 +255,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   // Werkblad-blokken (vlag `werkblad-blokken`): uit = blk.aan false = niets verandert aan de weergave.
   const zetVersie = useCallback((a: ApparaatKlasse, versie: number) => { zetLagen((o) => { const l = o[a]; if (!l) return o; const n = { ...o, [a]: { ...l, versie } }; lagenRef.current = n; return n; }); }, []);
   const blk = useWerkbladBlokken({ lang, klasse, magBewerken, bewerken, rctx, persoonlijk, lagenRef, zetVersie, bewaarLaag: bewaar, keten, houder, melding: zetMelding,
-    herladenV3: async () => { try { const a = await laadV3(); if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetStatus('idle'); } } catch { /* leeg */ } }, snelToegangItems: [...SNEL_TOEGANG_ITEMS] });
+    herladenV3: async () => { try { const a = await laadV3(); if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetEigenUsr(a.persoonlijk); zetStatus('idle'); } } catch { /* leeg */ } }, snelToegangItems: [...SNEL_TOEGANG_ITEMS] });
   const opnieuw = useCallback(() => { const m = mislukt.current; if (m) bewaar(m.klasse, m.layout, m.extra); }, [bewaar]);
 
   // Eerste bezoek op een klasse zonder eigen laag → één keer afleiden van de computerlaag en bewaren (daarna onafhankelijk).
@@ -213,6 +305,34 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
     bewaar(a, { ...l, items: l.items.map((x) => (x.instanceId === instanceId ? (({ parent, ...r }) => { void parent; return { ...r, ...plek }; })(x) : x)) });
   }, [bewaar]);
 
+  const hernoemMap = useCallback((instanceId: string, ruweTitel: string) => {
+    const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout;
+    if (!a || !l || !magBewerken) return;
+    const schoon = ruweTitel.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
+    if (!schoon) return;
+    const doel = l.items.find((x) => x.instanceId === instanceId && x.kind === 'folder');
+    if (!doel || doel.titleOverride === schoon) return;
+    const nieuw = normaliseerLaag(
+      { ...l, items: l.items.map((x) => (x.instanceId === instanceId ? { ...x, titleOverride: schoon } : x)) },
+      a,
+      { ruimte, ...REGISTER_V3_HAKEN },
+    );
+    bewaar(a, nieuw);
+    blk.hernoemBlok(instanceId, schoon);
+    zetMelding(tr(lang, `Теку перейменовано на «${schoon}».`, `Map hernoemd naar «${schoon}».`));
+  }, [bewaar, blk, lang, magBewerken, ruimte]);
+
+  const vraagMapHernoem = useCallback((instanceId: string) => {
+    const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout;
+    const doel = l?.items.find((x) => x.instanceId === instanceId && x.kind === 'folder');
+    if (!doel || !magBewerken) return;
+    if (blk.aan) {
+      zetBlokMapHernoem({ id: instanceId, waarde: doel.titleOverride || tr(lang, 'Тека', 'Map') });
+      return;
+    }
+    zetHernoemVerzoek((oud) => ({ id: instanceId, teller: (oud?.teller || 0) + 1 }));
+  }, [blk.aan, lang, magBewerken]);
+
   /** Toevoegen uit de bibliotheek (knop, toetsenbord of slepen). Altijd opnieuw tegen het register + rechten gecontroleerd. */
   const voegToe = useCallback((v: BibliotheekVerzoek) => {
     const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout;
@@ -235,7 +355,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
       instanceId, itemId, kind: isMap ? 'folder' : item.kind, ...plek, z: l.items.reduce((m, e) => Math.max(m, e.z), 0) + 1,
       ...(isMap ? { titleOverride: v.titleOverride || item.titel[lang] } : v.titleOverride ? { titleOverride: v.titleOverride } : usr ? { titleOverride: usr.titel[lang] } : {}),
       ...(v.iconOverride ? { iconOverride: v.iconOverride } : usr ? { iconOverride: usr.icoon } : {}),
-      ...(usr ? { config: { basis: String(usr.basis), titel: usr.titel[lang] } } : {}),
+      ...(usr ? { config: { basis: String(usr.basis), titel: usr.titel[lang], ...(usr.icoon ? { icoon: usr.icoon } : {}) } } : {}),
     };
     bewaar(a, normaliseerLaag({ ...l, items: [...l.items, entry] }, a, { ruimte, ...REGISTER_V3_HAKEN }));
     zetMelding(tr(lang, `«${entry.titleOverride || item.titel.uk}» додано на стіл.`, `«${entry.titleOverride || item.titel.nl}» toegevoegd aan het werkblad.`));
@@ -268,28 +388,117 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const basis = { ctx: wctx, naam, ownerUserId, techProfiel, apiPlatform: rechten.apiPlatform, eigenaar: rechten.eigenaar };
   const kolommen = klasse === 'telefoon' ? 1 : klasse === 'tablet' ? 6 : 12;
 
-  const render = useCallback((e: DesktopEntry, c: { bewerken: boolean }) => {
-    if (e.kind === 'widget') return <WidgetV3 entry={e} lang={lang} acties={acties} basis={basis} kolommen={kolommen} bewerken={c.bewerken} rctx={rctx} vak={blk.aan && e.itemId === SNEL_TOEGANG ? blk.vakVoor(e, c.bewerken) : undefined} />;
-    if (e.kind === 'folder' && blk.aan) return <div className='wb3-tegel wb3-map-blok' data-wb3-map-blok={e.instanceId}><span className='wb3-map-titel'>{e.titleOverride || tr(lang, 'Тека', 'Map')}</span>{blk.vakVoor(e, c.bewerken)}</div>;
-    if (e.kind === 'shortcut' && blk.aan) { const los = blk.losseTegel(e, c.bewerken); if (los) return <div className='wb3-tegel'>{los}</div>; }
+  const render = useCallback((e: DesktopEntry, c: { bewerken: boolean; schaal: number; rect?: K.Rect; actieveRand?: K.Rand }) => {
+    const ew = c.rect?.w ?? e.w, eh = c.rect?.h ?? e.h;
+    const iSchaal = inhoudSchaalVoor(e.itemId, ew, eh, klasse, proportioneel, c.actieveRand);
+    if (e.kind === 'widget') return <WidgetV3 entry={e} rect={c.rect} inhoudSchaal={iSchaal} lang={lang} acties={acties} basis={basis} kolommen={kolommen} bewerken={c.bewerken} rctx={rctx} vak={blk.aan && e.itemId === SNEL_TOEGANG ? blk.vakVoor(e, c.bewerken) : undefined} />;
+    const tegelStijl: CSSProperties | undefined = iSchaal !== 1 ? ({ '--wb3-inhoud-schaal': String(iSchaal), zoom: iSchaal, width: '100%', height: '100%' } as CSSProperties) : undefined;
+    if (e.kind === 'folder' && blk.aan) {
+      const bewerkNaam = blokMapHernoem?.id === e.instanceId;
+      return (
+        <div className='wb3-tegel wb3-map-blok' style={tegelStijl} data-wb3-map-blok={e.instanceId} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}>
+          {bewerkNaam && magBewerken ? (
+            <form className='bib-map-hernoem' onSubmit={(ev) => { ev.preventDefault(); hernoemMap(e.instanceId, blokMapHernoem.waarde); zetBlokMapHernoem(null); }}>
+              <input type='text' maxLength={60} autoFocus value={blokMapHernoem.waarde} aria-label={tr(lang, 'Нова назва теки', 'Nieuwe naam van de map')}
+                onChange={(ev) => zetBlokMapHernoem({ id: e.instanceId, waarde: ev.target.value.replace(/[<>]/g, '') })}
+                onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); zetBlokMapHernoem(null); } }} />
+              <button type='submit' className='bib-ikoonknop' aria-label={tr(lang, 'Зберегти назву теки', 'Mapnaam opslaan')}><Check aria-hidden='true' /></button>
+              <button type='button' className='bib-ikoonknop' aria-label={tr(lang, 'Скасувати перейменування', 'Hernoemen annuleren')} onClick={() => zetBlokMapHernoem(null)}><X aria-hidden='true' /></button>
+            </form>
+          ) : (
+            <span className='wb3-map-titel' onDoubleClick={() => magBewerken && zetBlokMapHernoem({ id: e.instanceId, waarde: e.titleOverride || tr(lang, 'Тека', 'Map') })}>
+              {e.titleOverride || tr(lang, 'Тека', 'Map')}
+            </span>
+          )}
+          {blk.vakVoor(e, c.bewerken)}
+        </div>
+      );
+    }
+    if (e.kind === 'shortcut' && blk.aan) { const los = blk.losseTegel(e, c.bewerken); if (los) return <div className='wb3-tegel' style={tegelStijl} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}>{los}</div>; }
     if (e.kind === 'folder') {
       const kinderen = (lagenRef.current[klasseRef.current!]?.layout.items || []).filter((x) => x.parent === e.instanceId);
-      return <div className='wb3-tegel'><MapTegel map={e} kinderen={kinderen} lang={lang} ctx={rctx} persoonlijk={persoonlijk} instellen={c.bewerken} onUitnemen={magBewerken ? uitnemen : undefined} /></div>;
+      return (
+        <div className='wb3-tegel' style={tegelStijl} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}>
+          <MapTegel map={e} kinderen={kinderen} lang={lang} ctx={rctx} persoonlijk={persoonlijk} instellen={c.bewerken}
+            onUitnemen={magBewerken ? uitnemen : undefined}
+            onHernoem={magBewerken ? hernoemMap : undefined}
+            hernoemTrigger={hernoemVerzoek?.id === e.instanceId ? hernoemVerzoek.teller : undefined} />
+        </div>
+      );
     }
-    return <div className='wb3-tegel'><ShortcutTegel itemId={e.itemId} lang={lang} ctx={rctx} titleOverride={e.titleOverride} iconOverride={e.iconOverride} persoonlijk={persoonlijk} instellen={c.bewerken} /></div>;
-  }, [lang, acties, kolommen, rctx, persoonlijk, magBewerken, uitnemen, lagen, blk]); // eslint-disable-line react-hooks/exhaustive-deps
+    return <div className='wb3-tegel' style={tegelStijl} data-wb3-schaal={iSchaal !== 1 ? iSchaal.toFixed(2) : undefined}><ShortcutTegel itemId={e.itemId} lang={lang} ctx={rctx} titleOverride={e.titleOverride} iconOverride={e.iconOverride} persoonlijk={persoonlijk} instellen={c.bewerken} /></div>;
+  }, [lang, acties, kolommen, rctx, persoonlijk, magBewerken, uitnemen, hernoemMap, hernoemVerzoek, blokMapHernoem, lagen, blk, klasse, proportioneel]); // eslint-disable-line react-hooks/exhaustive-deps
   const titel = useCallback((e: DesktopEntry) => {
     if (e.titleOverride) return e.titleOverride;
     const r = registerItemVoorEntry(e.itemId, e.config) ?? registerItem(e.itemId, persoonlijk);
     return r ? r.titel[lang] : e.itemId;
   }, [lang, persoonlijk]);
+  const stdAfm = useCallback((itemId: string) => standaardAfmVoor(itemId, klasseRef.current), []);
+
+  const extraActiesVoor = useCallback((e: DesktopEntry) => {
+    const lijst: Array<{ id: string; label: string; actief?: boolean }> = [];
+    const r = registerItemVoorEntry(e.itemId, e.config) ?? registerItem(e.itemId, persoonlijkRef.current);
+    const id = e.kind === 'widget' ? e.itemId.slice(4) : '';
+    const heeftOpen = Boolean(r?.doel) || ['post', 'agenda', 'taken', 'notities', 'bord', 'bestanden', 'opslag', 'zoek-recent', 'ai', 'github', 'tech-server', 'tech-updates', 'tech-diagnostiek'].includes(id);
+    if (heeftOpen) lijst.push({ id: 'open', label: tr(lang, 'Відкрити розділ', 'Onderdeel openen') });
+    if (id === 'post' || id === 'taken' || id === 'bord') {
+      const tellers = e.config?.weergave === 'tellers';
+      lijst.push({ id: 'weergave:lijst', label: tr(lang, 'Вигляд: список елементів', 'Weergave: lijst met items'), actief: !tellers });
+      lijst.push({ id: 'weergave:tellers', label: tr(lang, 'Вигляд: лише лічильники', 'Weergave: alleen tellers'), actief: tellers });
+    }
+    if (id === 'notities') {
+      const vast = e.config?.filter === 'vast';
+      lijst.push({ id: 'filter:alle', label: tr(lang, 'Показувати: усі нотатки', 'Tonen: alle notities'), actief: !vast });
+      lijst.push({ id: 'filter:vast', label: tr(lang, 'Показувати: лише закріплені', 'Tonen: alleen vastgezette'), actief: vast });
+    }
+    return lijst;
+  }, [lang]);
+
+  const voerExtraActieUit = useCallback((e: DesktopEntry, actieId: string) => {
+    if (actieId === 'open') {
+      const r = registerItemVoorEntry(e.itemId, e.config) ?? registerItem(e.itemId, persoonlijkRef.current);
+      if (r?.doel) {
+        if (r.doel.dienst === 'hub' && (r.doel.tab === 'calendar' || r.doel.tab === 'tasks' || r.doel.tab === 'notes' || r.doel.tab === 'recent' || r.doel.tab === 'photos')) {
+          acties.hubTab(r.doel.tab);
+        } else {
+          acties.dienst(r.doel.dienst as Dienst, r.doel.tab);
+        }
+        return;
+      }
+      const id = e.kind === 'widget' ? e.itemId.slice(4) : '';
+      if (id === 'post') acties.dienst('mail', 'inbox');
+      else if (id === 'agenda') acties.hubTab('calendar');
+      else if (id === 'taken') acties.hubTab('tasks');
+      else if (id === 'notities') acties.hubTab('notes');
+      else if (id === 'bord') acties.dienst('mcp', 'board');
+      else if (id === 'bestanden' || id === 'opslag') acties.dienst('cloud', 'overview');
+      else if (id === 'zoek-recent') acties.zoek();
+      else if (id === 'ai') acties.dienst('ai', 'workspace');
+      else if (id === 'github') acties.dienst('github', 'overview');
+      else if (id === 'tech-server') acties.dienst('admin', 'overview');
+      else if (id === 'tech-updates') acties.dienst('admin', 'updates');
+      else if (id === 'tech-diagnostiek') acties.dienst('admin', 'diagnostics');
+      return;
+    }
+    const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout;
+    if (!a || !l || !magBewerken) return;
+    if (actieId === 'weergave:tellers' || actieId === 'weergave:lijst') {
+      const cfg = { ...(e.config || {}) } as Record<string, unknown>;
+      if (actieId === 'weergave:tellers') cfg.weergave = 'tellers'; else delete cfg.weergave;
+      bewaar(a, K.vervang(l, e.instanceId, { config: Object.keys(cfg).length ? cfg : undefined }));
+    } else if (actieId === 'filter:vast' || actieId === 'filter:alle') {
+      const cfg = { ...(e.config || {}) } as Record<string, unknown>;
+      if (actieId === 'filter:vast') cfg.filter = 'vast'; else delete cfg.filter;
+      bewaar(a, K.vervang(l, e.instanceId, { config: Object.keys(cfg).length ? cfg : undefined }));
+    }
+  }, [acties, bewaar, magBewerken]);
 
   const reset = async () => {
     zetBevestig('');
     try {
       await draaiV3Terug({ v3Wissen: true }); wisCacheV3(ownerUserId, profiel);
       const a = await laadV3();
-      if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetAchtergrond(a.achtergrond); zetStatus('idle'); }
+      if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetAchtergrond(a.achtergrond); zetEigenUsr(a.persoonlijk); zetStatus('idle'); }
       zetMelding(tr(lang, 'Стіл скинуто до перенесеної розкладки v2.', 'Het werkblad is teruggezet naar de overgezette v2-indeling.'));
     } catch (e) { zetMelding(tr(lang, `Не вдалося скинути (${String((e as Error)?.message || e)}).`, `Terugzetten mislukt (${String((e as Error)?.message || e)}).`)); }
   };
@@ -300,28 +509,50 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
       zetMelding(r.hersteld
         ? tr(lang, `Розкладку v2 відновлено (версія ${r.v2Versie}). Щоб бачити старий стіл, вимкніть прапорець «werkblad-v3». Дані v3 збережено.`, `De v2-indeling is hersteld (versie ${r.v2Versie}). Zet de vlag «werkblad-v3» uit om het oude werkblad te zien. De v3-gegevens blijven bewaard.`)
         : tr(lang, 'Резервної копії v2 немає — нічого відновлювати.', 'Er is geen v2-back-up — niets te herstellen.'));
-    } catch (e) { zetMelding(tr(lang, `Не вдалося (${String((e as Error)?.message || e)}).`, `Mislukt (${String((e as Error)?.message || e)}).`)); }
+    } catch (e) { zetMelding(weigeringZinUitFout(lang, e) ?? tr(lang, `Не вдалося (${String((e as Error)?.message || e)}).`, `Mislukt (${String((e as Error)?.message || e)}).`)); }
   };
   const kiesAchtergrond = (nieuw: string) => { const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout; if (a && l) bewaar(a, l, { achtergrond: nieuw }); zetAchtergrond(nieuw); };
+  const standaardPlaatsen = () => {
+    const a = klasseRef.current; if (!a || !magBewerken) return;
+    const { v3 } = migreerV2NaarV3(standaardWerkblad({ ruimte }), { ruimte, eigenaar: rechten.eigenaar, ...REGISTER_V3_HAKEN });
+    const l = v3.layouts[a];
+    if (l) bewaar(a, l);
+  };
+  const topAantal = laag ? laag.layout.items.filter((x) => !x.parent).length : 0;
 
   const stijl = achtergrond === 'eigen' && achtergrondEigen ? ({ '--wb-eigen': `url("${achtergrondEigen}")` } as CSSProperties) : undefined;
+  const leegOpCanvas = Boolean(klasse && laag && !bewerken && !laag.layout.items.some((e) => !e.parent));
   return (
-    <section className={`werkblad wb3 wb-achtergrond-${achtergrond}${bewerken ? ' is-instellen' : ''}`} style={stijl} data-werkblad='klaar' data-werkblad-versie='3'
-      data-wb-ruimte={ruimte} data-wb3-klasse={klasse || ''} data-wb3-status={status} aria-labelledby='werkblad-kop'>
+    <section className={`werkblad wb3 wb-achtergrond-${achtergrond}${bewerken ? ' is-instellen' : ''}${isMaquette ? ' is-maquette' : ''}`} style={stijl} data-mq-dienst={isMaquette ? 'hub' : undefined} data-werkblad='klaar' data-werkblad-versie='3'
+      data-wb-ruimte={ruimte} data-wb-aantal={topAantal} data-wb3-klasse={klasse || ''} data-wb3-status={status} data-wb3-leeg={leegOpCanvas ? '1' : '0'} data-wb3-proportioneel={proportioneel ? '1' : '0'} aria-labelledby='werkblad-kop'>
       <div className='wb-balk'>
-        <h2 id='werkblad-kop' className='sr-only'>{tr(lang, 'Робочий стіл', 'Werkblad')}</h2>
-        {ruimte === 'technisch' ? <span className='pil pil-info wb-ruimte-pil'><LayoutGrid aria-hidden='true' />{tr(lang, 'Технічний простір: окрема розкладка', 'Technische ruimte: eigen indeling')}</span> : null}
+        <span id='werkblad-kop' className='sr-only'>{tr(lang, 'Робочий стіл', 'Werkblad')}</span>
+        {ruimte === 'technisch' ? <span className='pil pil-info wb-ruimte-pil'><LayoutGrid aria-hidden='true' />{tr(lang, 'Технічний простір: окрема розкладка', 'Technische ruimte: eigen indeling')}</span>
+          : leegOpCanvas ? <span className='wb3-leeg-kop-label'>{tr(lang, 'Вільна композиція', 'Vrije compositie')}</span> : null}
         <div className='wb-balk-acties'>
           {magBewerken ? (bewerken ? (
             <>
-              <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib} onClick={() => zetBib((b) => !b)}><Library aria-hidden='true' />{tr(lang, 'Бібліотека', 'Bibliotheek')}</button>
-              <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen} onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' />{tr(lang, 'Параметри', 'Instellingen')}</button>
-              <button type='button' className='knop-primair is-klein' data-wb3='klaar' onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
+              <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib}
+                data-tooltip={tr(lang, 'Відкрити бібліотеку віджетів, тек і ярликів', 'Bibliotheek van widgets, mappen en snelkoppelingen openen')}
+                onClick={() => zetBib((b) => !b)}><Library aria-hidden='true' />{tr(lang, 'Бібліотека', 'Bibliotheek')}</button>
+              <button type='button' className={`knop-stil is-klein${proportioneel ? ' is-actief' : ''}`} data-wb3='proportioneel' aria-pressed={proportioneel}
+                data-tooltip={tr(lang, 'Кути змінюють розмір пропорційно без обрізання вмісту, а бокові сторони розтягують або звужують лише ширину чи висоту', 'Hoeken schalen proportioneel zonder inhoud af te snijden; zijden rekken of versmallen alleen de breedte of hoogte')}
+                onClick={() => zetProportioneel((v) => !v)}><LayoutGrid aria-hidden='true' /><span>{tr(lang, 'Кути пропорційно', 'Hoeken proportioneel')}</span></button>
+              <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen}
+                data-tooltip={tr(lang, 'Фон робочого столу та відновлення розкладки', 'Achtergrond van het werkblad en herstel van de indeling')}
+                onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' /><span>{tr(lang, 'Параметри', 'Instellingen')}</span></button>
+              <button type='button' className='knop-primair is-klein' data-wb3='klaar'
+                data-tooltip={tr(lang, 'Завершити налаштування столу та зняти рамку виділення', 'Bewerken van het werkblad afronden en selectiekader wissen')}
+                onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
             </>
-          ) : <button type='button' className='knop-secundair is-klein' data-wb3='instellen' onClick={() => zetBewerken(true)}><Settings2 aria-hidden='true' />{tr(lang, 'Налаштувати робочий стіл', 'Werkblad instellen')}</button>) : null}
+          ) : /* WB-HOEK-001: замість широкої кнопки з підписом — маленька піктограма в куті; назва й наслідок — у підказці та для читачів екрана.
+             Klein icoon in de hoek i.p.v. een brede knop met tekst; naam en gevolg staan in de tooltip en voor schermlezers. */
+            <button type='button' className='knop-stil is-klein wb3-instellen-icoon' data-wb3='instellen' onClick={() => zetBewerken(true)}
+              aria-label={tr(lang, 'Налаштувати робочий стіл', 'Werkblad instellen')}
+              data-tooltip={tr(lang, 'Налаштувати робочий стіл: переставляти й змінювати розмір блоків, додавати нові з бібліотеки, змінити фон.', 'Werkblad instellen: blokken verplaatsen en van formaat veranderen, nieuwe toevoegen uit de bibliotheek, de achtergrond wijzigen.')}><Settings2 aria-hidden='true' /></button>) : null}
         </div>
       </div>
-      {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте об’єкти куди завгодно; краї й кути змінюють розмір. На телефоні — довге натискання. Клавіатура: стрілки, Shift+стрілки, Enter — меню, Ctrl+Z / Ctrl+Y — скасувати/повторити. Ярлик, покладений на теку, потрапляє в теку.', 'Sleep objecten waar u wilt; randen en hoeken wijzigen het formaat. Op de telefoon: lang indrukken. Toetsenbord: pijltjes, Shift+pijltjes, Enter — menu, Ctrl+Z / Ctrl+Y — ongedaan/opnieuw. Een snelkoppeling op een map gaat de map in.')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
+      {bewerken ? <p className='wb-uitleg'>{tr(lang, 'Перетягуйте бокси куди завгодно: тягніть за КУТИ для пропорційного зменшення або збільшення бокса, а за БОКОВІ СТОРОНИ (вліво/вправо/вгору/вниз) — щоб розширити або звузити лише ширину чи висоту. Права кнопка миші або довге натискання й утримання на сенсорі відкриває меню управління боксом (додаткові опції бокса, сховати/згорнути, прибрати зі столу тощо).', 'Sleep blokken waar u wilt: trek aan de HOEKEN voor proportioneel verkleinen of vergroten, en aan de ZIJDEN (links/rechts/boven/onder) om alleen de breedte of hoogte uit te rekken of te versmallen. Rechtermuisknop of lang indrukken op het aanraakscherm opent het beheermenu van het blok (extra opties, inklappen/verbergen, van het werkblad halen enz.).')}{blk.aan ? ` ${tr(lang, 'Блоки: клік по значку в «Швидкому доступі» чи теці — властивості; Shift+клік — вибрати кілька; утримайте й перетягніть значок в інший блок, на стіл або в меню; M — «Перемістити в…».', 'Blokken: klik op een icoon in «Snelle toegang» of een map — eigenschappen; Shift+klik — meerdere kiezen; houd vast en sleep een icoon naar een ander blok, het werkblad of het menu; M — «Verplaatsen naar…».')}` : ''}</p> : null}
       {bewerken && instellingen ? (
         <div className='wb3-instellingen' data-wb3-paneel='instellingen'>
           <label className='wb3-veld'><Image aria-hidden='true' />{tr(lang, 'Фон', 'Achtergrond')}
@@ -332,7 +563,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
           {/* «?» naast het veld, niet in het label: een klik op de knop mag de select niet openen. */}
           <HulpVraag k='werkblad.achtergrond' lang={lang} />
           <button type='button' className='knop-stil is-klein' data-wb3='reset' onClick={() => zetBevestig('reset')}><RotateCcw aria-hidden='true' />{tr(lang, 'Скинути стіл', 'Werkblad terugzetten')}</button>
-          {blk.aan ? <button type='button' className='knop-stil is-klein' data-wb3='blokken-herstellen' title={tr(lang, 'Повертає блоки зі збереженої копії — наприклад, після встановлення старішої версії сайту.', 'Zet de blokken terug uit de bewaarde kopie — bijvoorbeeld na het installeren van een oudere versie van de site.')} onClick={() => void blk.herstel('na')}><RotateCcw aria-hidden='true' />{tr(lang, 'Відновити блоки', 'Blokken herstellen')}</button> : null}
+          {blk.aan ? <button type='button' className='knop-stil is-klein' data-wb3='blokken-herstellen' data-tooltip={tr(lang, 'Повертає блоки зі збереженої копії — наприклад, після встановлення старішої версії сайту.', 'Zet de blokken terug uit de bewaarde kopie — bijvoorbeeld na het installeren van een oudere versie van de site.')} onClick={() => void blk.herstel('na')}><RotateCcw aria-hidden='true' />{tr(lang, 'Відновити блоки', 'Blokken herstellen')}</button> : null}
           {rechten.eigenaar ? <button type='button' className='knop-stil is-klein' data-wb3='naar-v2' onClick={() => zetBevestig('v2')}><Undo2 aria-hidden='true' />{tr(lang, 'Повернути розкладку v2', 'v2-indeling herstellen')}</button> : null}
           {bevestig ? (
             <div className='melding melding-warn wb3-bevestig' role='alertdialog' aria-label={tr(lang, 'Підтвердження', 'Bevestiging')} data-wb3-bevestig={bevestig}>
@@ -349,17 +580,96 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
       ) : null}
       {bewerken && bib ? (
         <div className='wb3-bibliotheek' data-wb3-paneel='bibliotheek'>
-          <Bibliotheek lang={lang} ctx={rctx} persoonlijk={persoonlijk}
-            onPersoonlijk={(lijst) => zetLokaalUsr(lijst.filter((r) => r.basis).map((r) => ({ id: r.id, basis: String(r.basis), titel: r.titel.uk, icoon: r.icoon })))}
+          <Bibliotheek lang={lang} ctx={rctx} persoonlijk={persoonlijk} opWerkblad={new Set((klasse && lagen[klasse]?.layout.items || []).map((e) => e.itemId))}
+            onPersoonlijk={(lijst) => {
+              const nieuw: PersoonlijkInvoer[] = lijst.filter((r) => r.basis).map((r) => ({ id: r.id, basis: String(r.basis), titel: r.titel.uk, icoon: r.icoon }));
+              zetEigenUsr(nieuw);
+              if (magBewerken && snelkoppelingenSynchroon) {
+                void eigenSnelkoppelingen(nieuw).then((opgeslagen) => zetEigenUsr(opgeslagen)).catch(() => undefined);
+              }
+            }}
             onSluiten={() => zetBib(false)} />
         </div>
       ) : null}
       <p className='sr-only' aria-live='polite' data-wb3-melding=''>{melding}</p>
       {melding ? <p className='wb3-melding melding melding-info' data-wb3-zichtbaar-melding=''>{melding}<button type='button' className='wb-tip-sluit' aria-label={tr(lang, 'Закрити', 'Sluiten')} onClick={() => zetMelding('')}><X aria-hidden='true' /></button></p> : null}
       <div className='wb3-houder' ref={houder} data-wb3-houder='' onDragOver={(e) => { if (bewerken && [...e.dataTransfer.types].includes(BIBLIOTHEEK_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={opDrop}>
-        {klasse && laag ? (
-          <Canvas key={klasse} layout={laag.layout} editMode={bewerken && magBewerken} limieten={limietenV3} lang={lang} status={status}
-            onCommit={opCommit} onRetry={opnieuw} onReload={() => void herladen()} onRequestAdd={() => zetBib(true)} titel={titel} render={render}
+        {leegOpCanvas ? (
+          <div className='wb3-leeg-kaart wb3-leeg-eiland wb-leeg-stol' data-wb-leeg='1' data-wb3-leeg-kaart='1'>
+            <div className='wb3-leeg-hoofd'>
+              <div className='wb3-leeg-koprij'>
+                <span className='wb3-leeg-icoon' aria-hidden='true'><LayoutGrid /></span>
+                <strong>{tr(lang, 'Віджети на столі', 'Widgets op het werkblad')}</strong>
+                <span className='wb3-leeg-streep' aria-hidden='true' />
+              </div>
+              <p>{tr(lang, 'Швидкий доступ до найважливішого: пошта, календар, файли, ярлики.', 'Snelle toegang tot wat telt: e-mail, agenda, bestanden en snelkoppelingen.')}</p>
+              <div className='wb3-leeg-actierij'>
+                {magBewerken ? (
+                  <>
+                    <button type='button' className='knop-primair is-klein wb3-leeg-knop is-bloemblad-knop' data-wb3='leeg-toevoegen' onClick={() => { zetBewerken(true); zetBib(true); }}>
+                      <Plus aria-hidden='true' />
+                      <span>{tr(lang, 'Додати віджет', 'Widget toevoegen')}</span>
+                    </button>
+                    <button type='button' className='knop-secundair is-klein wb3-leeg-knop' data-wb3='leeg-standaard' onClick={standaardPlaatsen}>
+                      <RotateCcw aria-hidden='true' />
+                      <span>{tr(lang, 'Стандартна розкладка', 'Standaardindeling')}</span>
+                    </button>
+                  </>
+                ) : null}
+                <div className='wb3-snel-kapsel' role='toolbar' aria-label={tr(lang, 'Швидкі дії простору', 'Snelle acties van de ruimte')}>
+                  {magBewerken ? (
+                    <button type='button' onClick={() => { zetBewerken(true); zetBib(true); }} aria-label={tr(lang, 'Відкрити бібліотеку віджетів', 'Widgetbibliotheek openen')} data-tooltip={tr(lang, 'Бібліотека віджетів', 'Widgetbibliotheek')}>
+                      <Plus aria-hidden='true' />
+                    </button>
+                  ) : null}
+                  <button type='button' onClick={() => acties.dienst('mail')} aria-label={tr(lang, 'Відкрити пошту', 'E-mail openen')} data-tooltip={tr(lang, 'Пошта', 'E-mail')}>
+                    <Mail aria-hidden='true' />
+                  </button>
+                  <button type='button' onClick={() => acties.hubTab('calendar')} aria-label={tr(lang, 'Відкрити календар', 'Agenda openen')} data-tooltip={tr(lang, 'Календар', 'Agenda')}>
+                    <CalendarDays aria-hidden='true' />
+                  </button>
+                  <button type='button' onClick={() => acties.dienst('cloud')} aria-label={tr(lang, 'Відкрити хмарне сховище', 'Cloudopslag openen')} data-tooltip={tr(lang, 'Хмара', 'Cloud')}>
+                    <HardDrive aria-hidden='true' />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className='wb3-leeg-modules-vlak'>
+              <svg className='wb3-vloei-golf' viewBox='0 0 360 150' preserveAspectRatio='none' aria-hidden='true'>
+                <path d='M 16 62 C 88 22, 148 110, 218 52 C 266 12, 316 44, 344 76 C 324 126, 250 144, 178 128 C 110 112, 52 132, 16 62 Z' />
+              </svg>
+              <div className='wb3-leeg-modules' aria-label={tr(lang, 'Доступні модулі робочого столу', 'Beschikbare werkbladmodules')}>
+                <button type='button' className='wb3-mini-module is-mod-1' disabled={!magBewerken} onClick={() => { zetBewerken(true); zetBib(true); }}>
+                  <span className='wb3-mini-icoon' aria-hidden='true'><Mail /></span>
+                  <span className='wb3-mini-tekst'>
+                    <b>{tr(lang, 'Пошта', 'E-mail')}</b>
+                    <small>{tr(lang, 'Листи', 'Berichten')}</small>
+                  </span>
+                </button>
+                <button type='button' className='wb3-mini-module is-mod-2' disabled={!magBewerken} onClick={() => { zetBewerken(true); zetBib(true); }}>
+                  <span className='wb3-mini-icoon' aria-hidden='true'><CalendarDays /></span>
+                  <span className='wb3-mini-tekst'>
+                    <b>{tr(lang, 'Календар', 'Agenda')}</b>
+                    <small>{tr(lang, 'Події', 'Afspraken')}</small>
+                  </span>
+                </button>
+                <button type='button' className='wb3-mini-module is-mod-3' disabled={!magBewerken} onClick={() => { zetBewerken(true); zetBib(true); }}>
+                  <span className='wb3-mini-icoon' aria-hidden='true'><HardDrive /></span>
+                  <span className='wb3-mini-tekst'>
+                    <b>{tr(lang, 'Диск', 'Drive')}</b>
+                    <small>{tr(lang, 'Файли та сховище', 'Bestanden en opslag')}</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : klasse && laag ? (
+          <Canvas key={klasse} layout={laag.layout} editMode={bewerken && magBewerken} limieten={limietenV3} standaardAfm={stdAfm} beleid={proportioneel ? { proportioneel: true } : undefined} lang={lang} status={status}
+            onCommit={opCommit} onRetry={opnieuw} onReload={() => void herladen()} onRequestAdd={() => zetBib(true)}
+            onRequestEdit={magBewerken ? () => zetBewerken(true) : undefined}
+            extraActies={extraActiesVoor} onExtraActie={voerExtraActieUit}
+            onRename={magBewerken ? vraagMapHernoem : undefined} titel={titel} render={render}
             interactief={blk.aan ? heeftBlok : undefined} />
         ) : <Skelet rijen={4} />}
       </div>

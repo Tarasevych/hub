@@ -15,3 +15,36 @@ button.info-tip-knop.info-tip-knop:hover,.info-tip[data-open] button.info-tip-kn
 @media (max-width:700px),(pointer:coarse){
   button.tech-vraag-knop.tech-vraag-knop::after,button.info-tip-knop.info-tip-knop::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%}
 }
+
+/* MAILAI-001 (15.11.2026): basisopmaak van InfoTip (src/InfoTip.tsx) — verhuisd uit src/toegangslaag.css. Die wordt alleen geladen door
+   de toegangslaag; in de post (ШІ-аналіз і переклад) stond de uitleg daardoor als ongestileerde tekst in de regel, in het donkere thema
+   als witte vlak met lichte tekst. Nu laadt elke InfoTip zijn eigen opmaak (InfoTip.tsx importeert dit bestand). */
+.info-tip{position:relative;display:inline-flex;align-items:center}
+.info-tip-knop{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:.75rem;font-weight:700;line-height:1;cursor:help}
+.info-tip-knop:hover,.info-tip[data-open] .info-tip-knop{color:var(--text);border-color:var(--muted)}
+.info-tip-knop:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.info-tip-tekst{position:fixed;z-index:900;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);box-shadow:var(--schaduw-3,0 10px 30px rgba(0,0,0,.25));font-size:.84rem;font-weight:400;line-height:1.45;text-align:left;white-space:normal}
+.info-tip-tekst[hidden]{display:none}
+.info-tip-tekst p{margin:0}
+.info-tip-tekst p+p{margin-top:6px}
+
+/* Wenk (REESTR-LOGO-001): zwevende hint rond een pictogramknop; de tekst gebruikt .info-tip-tekst. */
+.wenk{display:inline-flex;flex:none}
+.wenk-tekst{font-size:13px;line-height:1.4;pointer-events:none}
+
+/* DOMEIN-001 (30.11.2026), deel 4.10: rijke kaart van InfoTip (prop `kaart`). Alleen thematokens. Breed: zwevende kaart bij de knop;
+   smal (≤700 px): onderblad met donkere achtergrond (--overlay), afgeronde bovenhoeken en een greep. */
+.info-kaart{box-sizing:border-box;display:flex;flex-direction:column;padding:0;width:min(380px,calc(100vw - 24px));max-width:none;overflow:hidden;z-index:1200;border-radius:14px}
+.info-kaart-kop{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid var(--line);font-size:.92rem}
+.info-kaart-kop strong{flex:1;min-width:0;font-weight:650;line-height:1.3}
+.info-kaart-teken{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-soft,var(--surface2));color:var(--accent)}
+.info-kaart-teken .hulp-teken{width:14px;height:14px}
+.info-kaart-sluit{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font:400 22px/1 system-ui,sans-serif;cursor:pointer}
+.info-kaart-sluit:hover{background:var(--surface2);color:var(--text)}
+.info-kaart-sluit:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.info-kaart-inhoud{overflow-y:auto;padding:10px 14px 14px;display:grid;gap:10px;overscroll-behavior:contain}
+.info-kaart-scherm{position:fixed;inset:0;z-index:1190;background:var(--overlay)}
+.info-kaart.is-blad{left:0;right:0;bottom:0;top:auto;width:100%;max-height:82vh;border-radius:18px 18px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0)}
+.info-kaart.is-blad::before{content:'';align-self:center;width:40px;height:4px;margin:8px 0 0;border-radius:2px;background:var(--line)}
+@media (prefers-reduced-motion:no-preference){.info-kaart.is-blad{animation:info-blad-op .18s ease-out}}
+@keyframes info-blad-op{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}

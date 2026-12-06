@@ -16,11 +16,13 @@
 //     het definitief wissen van een EIGEN kopie vraagt bevestiging 'WISSEN' en kan alleen als het item geen andere bron heeft
 //     die alleen hier staat — externe diensten worden door deze code nooit aangeraakt (er is geen schrijfweg naar buiten).
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, open, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createReadStream } from 'node:fs';
+import { mkdir, open, readdir, rm, stat, statfs } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { db, error, json, storage } from '../server/platform';
+import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
+import { buitenVerzoek } from '../server/platform/context';
 import { denyMutation } from './rbac';
 import {
   BRON_IDS, FOTO_BRONNEN, FOTO_LIMIETEN as L, duplicaatGroepen, gelijkendeGroepen, mediaSoort, mimeVoor, extVan,
@@ -28,19 +30,25 @@ import {
 } from '../shared/foto-model';
 import { hoortBij, ladeFilter, ladeVelden, type Lade } from '../shared/ruimte-scheiding';
 import { cloudVoorvoegsel, ladeOf, padInLade } from './ruimte-cloud-agenda';
+import { googleSuiteDriveProviderSnapshot, googleSuitePrincipalAccessToken } from './google-suite-inrichting';
+import { webdavLeesBestandBytes, webdavMediaLijstVoorLade } from './cloud-vnext-webdav';
 
-const MEDIA = 'foto_media_v1', ALBUMS = 'foto_albums_v1', IMPORTS = 'foto_import_v1', CLOUD_ITEMS = 'cloud_items_v1';
+const MEDIA = 'foto_media_v1', ALBUMS = 'foto_albums_v1', IMPORTS = 'foto_import_v1', CLOUD_ITEMS = 'cloud_items_v1', DRIVE_PROJ = 'google_suite_drive_projection_v1';
 const PLAFOND = 50_000;
 
 type MediaRec = {
   ownerUserId?: string; ruimte?: string; naam?: string; titel?: string; beschrijving?: string; mime?: string; bytes?: number; sha256?: string;
   breedte?: number | null; hoogte?: number | null; genomenOp?: string | null; datumBron?: FotoItem['datumBron']; plaats?: { lat: number; lon: number } | null;
   camera?: string; tags?: string[]; albums?: string[]; favoriet?: boolean; verborgen?: boolean; herkomst?: FotoHerkomst[];
-  opslag?: 'eigen' | 'cloud'; storagePath?: string; cloudItemId?: string; miniatuur?: string | null; dhash?: string | null;
+  opslag?: 'eigen' | 'cloud'; storagePath?: string; cloudItemId?: string;
+  driveFileId?: string; drivePrincipalId?: string; driveAccountId?: string;
+  webdavKoppelingId?: string; webdavPad?: string;
+  miniatuur?: string | null; dhash?: string | null;
   backupOp?: string | null; backupOk?: boolean | null; createdAt?: number; updatedAt?: number;
 };
 type AlbumRec = { ownerUserId?: string; ruimte?: string; naam?: string; soort?: 'album' | 'collectie'; bron?: string; omslagId?: string; createdAt?: number };
 type CloudRec = { ownerUserId?: string; ruimte?: string; title?: string; originalName?: string; mimeType?: string; sizeBytes?: number; storagePath?: string; sha256?: string; verwijderdOp?: string | null; createdAt?: number; kind?: string };
+type DriveProjRec = { ownerUserId?: string; ruimte?: string; principalId?: string; accountId?: string; providerFileId?: string; name?: string; mimeType?: string; size?: string | number; createdAt?: number; modifiedAt?: number; trashed?: boolean };
 type MetId<T> = T & { id: string };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -64,9 +72,11 @@ async function een<T>(tbl: string, lade: Lade, id: unknown): Promise<MetId<T> | 
 function naarBuiten(r: MetId<MediaRec>, cloudBestaat?: (id: string) => boolean): FotoItem {
   const naam = str(r.naam) || 'foto';
   const herkomst = Array.isArray(r.herkomst) ? r.herkomst.slice(0, 20) : [];
-  const beschikbaar = r.opslag === 'cloud' ? (cloudBestaat ? cloudBestaat(str(r.cloudItemId)) : true) : Boolean(r.storagePath);
+  const beschikbaar = r.opslag === 'cloud'
+    ? (r.driveFileId || r.webdavKoppelingId ? true : cloudBestaat ? cloudBestaat(str(r.cloudItemId)) : true)
+    : Boolean(r.storagePath);
   return {
-    id: r.id, naam, titel: str(r.titel) || naam, beschrijving: str(r.beschrijving), soort: mediaSoort(naam, str(r.mime)) || 'foto', mime: str(r.mime),
+    id: r.id, naam, titel: str(r.titel) || naam, beschrijving: str(r.beschrijving), soort: mediaSoort(naam, str(r.mime)) || 'foto', mime: mimeVoor(naam, str(r.mime)) /* wolk-09: ook oude records */,
     bytes: num(r.bytes), sha256: str(r.sha256), breedte: r.breedte ?? null, hoogte: r.hoogte ?? null, genomenOp: r.genomenOp ?? null, datumBron: r.datumBron || 'onbekend',
     plaats: r.plaats ?? null, camera: str(r.camera), tags: Array.isArray(r.tags) ? r.tags : [], albums: Array.isArray(r.albums) ? r.albums : [],
     favoriet: r.favoriet === true, verborgen: r.verborgen === true, bron: herkomst[0]?.bron || (r.opslag === 'cloud' ? 'cloud' : 'eigen'), herkomst,
@@ -82,9 +92,65 @@ const schonePlaats = (v: unknown) => { const o = (v && typeof v === 'object' ? v
 const schoneTags = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map(schoneTag).filter(Boolean))].slice(0, L.tagsMax);
 
 // ------------------------------------------------------------------------------------------------ uploadsessies
-type Sessie = { lade: Lade; pad: string; map: string; bytes: number; ontvangen: number; meta: Record<string, unknown>; tot: number };
+// SEC-002 (wolk-02 / privacy-logboek-04, 12.11.2026) — vroeger: onbeperkt veel sessies per mens in /tmp (mkdtemp), «stuk» zonder
+// slot (zes gelijke stukken tegelijk kwamen er alle zes door, het bestand groeide voorbij de aangekondigde grootte), en «klaar»/
+// «kopieer» lazen het hele bestand (tot 256 MiB) in het geheugen en maakten er nog eens base64 van (~850 MB per verzoek) — een
+// paar gelijktijdige «klaar» liet het enige serverproces vallen. Nu:
+//   • sessies op het opslagvolume: <UPLOADS_DIR>/.foto-sessies/<uuid>/inhoud (een map met een punt kan geen opslagpad zijn);
+//   • per mens hoogstens L.sessiesPerMens open sessies en L.sessieBytesPerMens aangekondigde bytes; alle mensen samen
+//     L.sessiesTotaal; daarboven UPLOAD_TE_VEEL; «begin» meet de vrije schijf mét wat open sessies nog zullen innemen;
+//   • «stuk» en «klaar» per sessie achter elkaar (slot-keten), de controle van offset en grootte ONDER het slot;
+//   • «klaar» en «kopieer»: sha256 stromend, opslaan met storage.writeVanPad (nooit het hele bestand in het geheugen), en
+//     hoogstens L.klaarTegelijk tegelijk (de rest wacht in de rij);
+//   • opruimen met een klok (niet alleen bij een volgend verzoek), ook mappen die van een vorig procesleven zijn blijven staan.
+type Sessie = { lade: Lade; pad: string; map: string; bytes: number; ontvangen: number; meta: Record<string, unknown>; tot: number; slot: Promise<unknown> };
 const sessies = new Map<string, Sessie>();
-const opruimen = async () => { const nu = Date.now(); for (const [id, s] of sessies) if (s.tot < nu) { sessies.delete(id); await rm(s.map, { recursive: true, force: true }).catch(() => undefined); } };
+const SESSIE_MS = L.sessieMinuten * 60_000;
+const SESSIE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SCHIJF_RESERVE = 256 * 1024 * 1024;
+const opslagWortel = () => resolve(process.env.UPLOADS_DIR || '/srv/data/uploads');
+const sessieWortel = () => join(opslagWortel(), '.foto-sessies');
+const standaardVrij = async (): Promise<number | null> => { try { const s = await statfs(opslagWortel()); return Number(s.bavail) * Number(s.bsize); } catch { return null; } };
+let vrijeBytes = standaardVrij;
+/** Bytes die open sessies (alle mensen) nog zullen innemen. */
+const beloofd = (): number => { let n = 0; for (const s of sessies.values()) n += Math.max(0, s.bytes - s.ontvangen); return n; };
+const sessieWeg = async (id: string): Promise<void> => {
+  const s = sessies.get(id); sessies.delete(id);
+  if (SESSIE_ID.test(id)) await rm(s?.map ?? join(sessieWortel(), id), { recursive: true, force: true }).catch(() => undefined);
+};
+const opruimen = async (nu = Date.now(), schijf = true): Promise<void> => {
+  for (const [id, s] of sessies) if (s.tot < nu) await sessieWeg(id);
+  if (!schijf) return; // bij elk verzoek alleen het geheugen; de schijf doet de klok
+  // Wezen op schijf (vorig procesleven, of een sessie waarvan het opruimen mislukte): alles wat niet in het geheugen staat
+  // en ouder is dan een sessie mag worden.
+  let namen: string[] = [];
+  try { namen = (await readdir(sessieWortel())).filter((n) => SESSIE_ID.test(n)); } catch { return; }
+  for (const id of namen) {
+    if (sessies.has(id)) continue;
+    const st = await stat(join(sessieWortel(), id)).catch(() => null);
+    if (st && nu - st.mtimeMs > SESSIE_MS && !sessies.has(id)) await rm(join(sessieWortel(), id), { recursive: true, force: true }).catch(() => undefined);
+  }
+};
+let opruimKlok: ReturnType<typeof setInterval> | null = null;
+const startOpruimKlok = () => {
+  if (opruimKlok) return;
+  opruimKlok = buitenVerzoek(() => setInterval(() => { void opruimen().catch(() => undefined); }, 5 * 60_000));
+  (opruimKlok as unknown as { unref?: () => void }).unref?.();
+  void opruimen().catch(() => undefined); // één keer bij de start: wezen van een vorig procesleven
+};
+// Rij voor «klaar»/«kopieer»: hoogstens L.klaarTegelijk tegelijk bezig met bytes.
+let klaarBezig = 0;
+const klaarRij: Array<() => void> = [];
+async function metKlaarPlek<T>(fn: () => Promise<T>): Promise<T> {
+  if (klaarBezig < L.klaarTegelijk) klaarBezig += 1;
+  else await new Promise<void>((r) => klaarRij.push(r)); // de vrijgever geeft zijn plek door
+  try { return await fn(); } finally { const volgende = klaarRij.shift(); if (volgende) volgende(); else klaarBezig -= 1; }
+}
+/** sha256 en grootte van een bestand op schijf, stromend. */
+const shaVanBestand = (pad: string): Promise<{ sha: string; bytes: number }> => new Promise((ok, mis) => {
+  const h = createHash('sha256'); let n = 0;
+  createReadStream(pad).on('data', (c) => { h.update(c); n += (c as Buffer).length; }).on('end', () => ok({ sha: h.digest('hex'), bytes: n })).on('error', mis);
+});
 
 async function albumVoorNaam(lade: Lade, naam: string, bron: string, cache: Map<string, string>): Promise<string> {
   const sleutel = naam.toLowerCase(); const al = cache.get(sleutel); if (al) return al;
@@ -102,10 +168,123 @@ type Resp = ReturnType<typeof json>;
 const DIENSTEN = ['hub', 'cloud'];
 const NIET_GEVONDEN = new Set(['ITEM_ONBEKEND', 'ALBUM_ONBEKEND', 'UPLOAD_ONBEKEND', 'FOTO_DIENST_UIT']);
 
-export const fotoProef = { wisSessies: () => sessies.clear(), vlagNegeren: false };
+type DriveMediaItem = { fileId: string; principalId: string; accountId: string; naam: string; mime: string; bytes: number; aangemaaktMs: number };
+type DriveLezer = {
+  lijst: (lade: Lade) => Promise<{ gekoppeld: boolean; items: DriveMediaItem[] }>;
+  bytes: (lade: Lade, fileId: string, principalId: string, maxBytes: number) => Promise<Buffer>;
+};
+const standaardDriveLezer: DriveLezer = {
+  async lijst(lade) {
+    const snapshots = (await googleSuiteDriveProviderSnapshot(lade.userId).catch(() => [])) as Array<{
+      id: string;
+      accounts?: Array<{ id: string; principalId: string; status: string }>;
+    }>;
+    const verbonden = (snapshots.find((s) => s.id === 'google')?.accounts || []).filter((a) => a.status === 'connected' && a.principalId);
+    if (!verbonden.length) return { gekoppeld: false, items: [] };
+    const uit: DriveMediaItem[] = [];
+    for (const acc of verbonden) {
+      try {
+        const token = await googleSuitePrincipalAccessToken(lade.userId, acc.principalId, 'drive');
+        const q = encodeURIComponent("trashed = false and (mimeType contains 'image/' or mimeType contains 'video/')");
+        const fields = encodeURIComponent('files(id,name,mimeType,size,createdTime,modifiedTime,trashed)');
+        const resp = await fetch(`https://www.googleapis.com/drive/v3/files?pageSize=100&spaces=drive&corpora=user&q=${q}&fields=${fields}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!resp.ok) continue;
+        const body = (await resp.json()) as { files?: Array<Record<string, unknown>> };
+        for (const f of body.files || []) {
+          if (f.trashed) continue;
+          const naam = str(f.name).trim();
+          const mime = str(f.mimeType).trim();
+          if (!naam || !mediaSoort(naam, mime)) continue;
+          uit.push({
+            fileId: str(f.id),
+            principalId: acc.principalId,
+            accountId: acc.id,
+            naam,
+            mime,
+            bytes: Math.max(0, Number(f.size || 0)),
+            aangemaaktMs: Date.parse(str(f.createdTime || f.modifiedTime || '')) || Date.now(),
+          });
+        }
+      } catch {
+        /* недоступний окремий обліковий запис не зупиняє інші */
+      }
+    }
+    return { gekoppeld: true, items: uit };
+  },
+  async bytes(lade, fileId, principalId, maxBytes) {
+    const snapshots = (await googleSuiteDriveProviderSnapshot(lade.userId).catch(() => [])) as Array<{
+      id: string;
+      accounts?: Array<{ id: string; principalId: string; status: string }>;
+    }>;
+    const accounts = (snapshots.find((s) => s.id === 'google')?.accounts || []).filter((a) => a.status === 'connected' && a.principalId);
+    const gekozen = (principalId ? accounts.find((a) => a.principalId === principalId) : null) || accounts[0];
+    if (!gekozen) fout('BRON_NIET_BESCHIKBAAR');
+    const token = await googleSuitePrincipalAccessToken(lade.userId, gekozen!.principalId, 'drive').catch(() => '');
+    if (!token) fout('BRON_NIET_BESCHIKBAAR');
+    const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!resp.ok) fout('BRON_NIET_BESCHIKBAAR');
+    const decl = Number(resp.headers.get('content-length') || 0);
+    if (decl > maxBytes) fout('TE_GROOT_VOOR_WEERGAVE');
+    const buf = Buffer.from(await resp.arrayBuffer());
+    if (buf.length > maxBytes) fout('TE_GROOT_VOOR_WEERGAVE');
+    return buf;
+  },
+};
+let driveLezer: DriveLezer = standaardDriveLezer;
+
+async function bewaarExterneToestemming(lade: Lade, bron: 'google-drive' | 'nextcloud' | 'nas', aantal: number): Promise<void> {
+  try {
+    await getPool('systeem').query(
+      `INSERT INTO app.foto_externe_bronnen (user_id, ruimte, bron, toestemming, laatst_op, aantal, updated_at)
+       VALUES ($1, $2, $3, true, now(), $4, now())
+       ON CONFLICT (user_id, ruimte, bron)
+       DO UPDATE SET toestemming = true, laatst_op = now(), aantal = EXCLUDED.aantal, updated_at = now()`,
+      [lade.userId, lade.ruimte, bron, Math.max(0, aantal)],
+    );
+  } catch {
+    /* якщо база не ініціалізована у безбазовому модульному прогоні — не блокуємо відповідь */
+  }
+}
+
+async function leesExterneToestemmingen(lade: Lade): Promise<Map<string, { toestemming: boolean; laatstOp: string | null }>> {
+  const kaart = new Map<string, { toestemming: boolean; laatstOp: string | null }>();
+  try {
+    const r = await getPool('systeem').query<{ bron: string; toestemming: boolean; laatst_op: Date | string | null }>(
+      `SELECT bron, toestemming, laatst_op FROM app.foto_externe_bronnen WHERE user_id = $1 AND ruimte = $2`,
+      [lade.userId, lade.ruimte],
+    );
+    for (const rij of r.rows) {
+      kaart.set(String(rij.bron), {
+        toestemming: rij.toestemming === true,
+        laatstOp: rij.laatst_op ? new Date(rij.laatst_op).toISOString() : null,
+      });
+    }
+  } catch {
+    /* порожня карта за відсутності таблиці */
+  }
+  return kaart;
+}
+
+export const fotoProef = {
+  wisSessies: () => sessies.clear(), vlagNegeren: false,
+  /** Alleen voor tests: de schijfmeting vervangen (null = echte meting). */
+  zetVrijeBytes: (fn: (() => Promise<number | null>) | null) => { vrijeBytes = fn ?? standaardVrij; },
+  /** Alleen voor tests: één opruimronde «op tijdstip nu». */
+  opruimenNu: (nu?: number) => opruimen(nu),
+  /** Alleen voor tests: ondervang externe Google Drive-aanroepen zonder echt internetverkeer. */
+  zetDriveLezer: (fn: DriveLezer | null) => { driveLezer = fn ?? standaardDriveLezer; },
+};
+const organiseerBezig = new Set<string>(); // aanv-ronde1-05: één «Упорядкувати» tegelijk per mens
 
 export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagAan?: (u: SessionOk['user']) => Promise<boolean> } = {}): Record<string, RouterMiddleware[]> {
   const vlagAan = opties.vlagAan ?? (async () => false); /* vlag-evaluatie komt uit backend/index.ts (architectuurregel) */
+  startOpruimKlok();
   type Run = (lade: Lade, d: Record<string, unknown>, auth: SessionOk) => Promise<Resp>;
   const route = (run: Run): RouterMiddleware[] => [(async (raw: unknown) => {
     const ctx = raw as Ctx; const auth = await requireSession(ctx.event, ctx.body);
@@ -176,9 +355,117 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
     });
   };
 
-  // ---- indexeren: foto's en video's uit «Хмарне сховище» virtueel opnemen (geen kopie)
-  const indexeer: Run = async (lade, _d, auth) => {
+  // ---- indexeren: foto's en video's uit «Хмарне сховище» of externe bron (Google Drive / WebDAV met uitdrukkelijke toestemming)
+  const indexeer: Run = async (lade, d, auth) => {
     const denied = denyMutation(auth.user, 'photos.write'); if (denied) return denied;
+    const bronVraag = str(d.bron).trim();
+
+    if (bronVraag === 'google-drive') {
+      if (d.toestemming !== true) fout('TOESTEMMING_VEREIST');
+      const [proj, media] = await Promise.all([alle<DriveProjRec>(DRIVE_PROJ, lade), alle<MediaRec>(MEDIA, lade)]);
+      let kandidaten: DriveMediaItem[] = proj
+        .filter((p) => !p.trashed && str(p.providerFileId) && mediaSoort(str(p.name), str(p.mimeType)))
+        .map((p) => ({
+          fileId: str(p.providerFileId),
+          principalId: str(p.principalId),
+          accountId: str(p.accountId),
+          naam: str(p.name),
+          mime: str(p.mimeType),
+          bytes: Math.max(0, Number(p.size || 0)),
+          aangemaaktMs: num(p.createdAt) || num(p.modifiedAt) || Date.now(),
+        }));
+      let gekoppeldAccount = kandidaten.length > 0;
+      if (!kandidaten.length) {
+        const vers = await driveLezer.lijst(lade);
+        gekoppeldAccount = vers.gekoppeld;
+        kandidaten = vers.items;
+      }
+      const bekendDrive = new Set(media.map((m) => str(m.driveFileId)).filter(Boolean));
+      const nieuw: Record<string, unknown>[] = [];
+      let gekoppeld = 0;
+      for (const item of kandidaten) {
+        if (!item.fileId || bekendDrive.has(item.fileId) || item.bytes > L.itemMaxBytes) {
+          if (item.fileId && bekendDrive.has(item.fileId)) gekoppeld += 1;
+          continue;
+        }
+        bekendDrive.add(item.fileId);
+        nieuw.push({
+          ...ladeVelden(lade),
+          naam: item.naam,
+          titel: item.naam,
+          mime: mimeVoor(item.naam, item.mime),
+          bytes: item.bytes,
+          sha256: '',
+          genomenOp: new Date(item.aangemaaktMs).toISOString(),
+          datumBron: 'bestand',
+          plaats: null,
+          camera: '',
+          breedte: null,
+          hoogte: null,
+          tags: [],
+          albums: [],
+          favoriet: false,
+          verborgen: false,
+          herkomst: [{ bron: 'google-drive', pad: item.naam, op: new Date().toISOString() }],
+          opslag: 'cloud',
+          driveFileId: item.fileId,
+          drivePrincipalId: item.principalId,
+          driveAccountId: item.accountId,
+          createdAt: item.aangemaaktMs,
+          updatedAt: Date.now(),
+        });
+      }
+      for (let k = 0; k < nieuw.length; k += 200) await db.add(MEDIA, nieuw.slice(k, k + 200));
+      await bewaarExterneToestemming(lade, 'google-drive', nieuw.length + gekoppeld);
+      return json({ nieuw: nieuw.length, gekoppeld, gekoppeldAccount, toestemming: true, totaalDrive: kandidaten.length });
+    }
+
+    if (bronVraag === 'nextcloud' || bronVraag === 'nas') {
+      if (d.toestemming !== true) fout('TOESTEMMING_VEREIST');
+      const [ext, media] = await Promise.all([
+        webdavMediaLijstVoorLade(lade, bronVraag === 'nas' ? 'nas-webdav' : 'nextcloud'),
+        alle<MediaRec>(MEDIA, lade),
+      ]);
+      const bekendWebdav = new Set(
+        media.filter((m) => m.webdavKoppelingId && m.webdavPad).map((m) => `${m.webdavKoppelingId}|${m.webdavPad}`),
+      );
+      const nieuw: Record<string, unknown>[] = [];
+      let gekoppeld = 0;
+      for (const b of ext.bestanden) {
+        if (!mediaSoort(b.naam, b.mime) || b.bytes > L.itemMaxBytes) continue;
+        const sleutel = `${b.koppelingId}|${b.pad}`;
+        if (bekendWebdav.has(sleutel)) { gekoppeld += 1; continue; }
+        bekendWebdav.add(sleutel);
+        nieuw.push({
+          ...ladeVelden(lade),
+          naam: b.naam,
+          titel: b.naam,
+          mime: mimeVoor(b.naam, b.mime),
+          bytes: b.bytes,
+          sha256: '',
+          genomenOp: null,
+          datumBron: 'onbekend',
+          plaats: null,
+          camera: '',
+          breedte: null,
+          hoogte: null,
+          tags: [],
+          albums: [],
+          favoriet: false,
+          verborgen: false,
+          herkomst: [{ bron: bronVraag, pad: b.pad, op: new Date().toISOString() }],
+          opslag: 'cloud',
+          webdavKoppelingId: b.koppelingId,
+          webdavPad: b.pad,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        });
+      }
+      for (let k = 0; k < nieuw.length; k += 200) await db.add(MEDIA, nieuw.slice(k, k + 200));
+      await bewaarExterneToestemming(lade, bronVraag, nieuw.length + gekoppeld);
+      return json({ nieuw: nieuw.length, gekoppeld, gekoppeldAccount: ext.gekoppeld, toestemming: true });
+    }
+
     const [cloud, media] = await Promise.all([alle<CloudRec>(CLOUD_ITEMS, lade), alle<MediaRec>(MEDIA, lade)]);
     const bekend = new Set(media.map((m) => str(m.cloudItemId)).filter(Boolean));
     const shaBekend = new Map(media.filter((m) => m.sha256).map((m) => [str(m.sha256), m]));
@@ -187,38 +474,63 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
     for (const c of cloud) {
       if (str(c.verwijderdOp) || bekend.has(c.id) || !c.storagePath) continue;
       const naam = str(c.originalName) || str(c.title); if (!mediaSoort(naam, str(c.mimeType))) continue;
-      // Inhoud lezen (begrensd): sha256 voor duplicaten en EXIF (datum, camera, plaats) — de cloud bewaart die niet altijd.
       let shaC = str(c.sha256); let exif: Exif = {};
       if (gelezen < 300 && num(c.sizeBytes) <= L.inhoudMaxBytes) {
-        const [g] = await storage.read([str(c.storagePath)], { eigenaar: lade.userId }).catch(() => [null]);
+        const [g] = await storage.read([str(c.storagePath)], { eigenaar: lade.userId, maxBytes: L.inhoudMaxBytes }).catch(() => [null]);
         if (g?.content) { const b = Buffer.from(g.content, 'base64'); gelezen++; shaC ||= createHash('sha256').update(b).digest('hex'); if (/jpe?g$/i.test(naam) || str(c.mimeType) === 'image/jpeg') exif = leesExif(new Uint8Array(b.subarray(0, 256 * 1024))); }
       }
       const dubbel = shaC ? shaBekend.get(shaC) : undefined;
-      if (dubbel) { // al als eigen kopie aanwezig: alleen de herkomst bijschrijven (één foto, twee plekken)
+      if (dubbel) {
         const h = [...(dubbel.herkomst || []), { bron: 'cloud', pad: naam, op: new Date().toISOString() }].slice(0, 20);
         const { id: did, ...rest } = dubbel; await db.update(MEDIA, [{ id: did, record: { ...rest, herkomst: h, cloudItemId: c.id, updatedAt: Date.now() } }]); bekend.add(c.id); gekoppeld++; continue;
       }
       const rec = { ...ladeVelden(lade), naam, titel: str(c.title) || naam, mime: mimeVoor(naam, str(c.mimeType)), bytes: num(c.sizeBytes), sha256: shaC, genomenOp: exif.genomenOp ?? null, datumBron: exif.genomenOp ? 'exif' : 'onbekend', plaats: exif.plaats ?? null, camera: exif.camera ?? '', breedte: exif.breedte ?? null, hoogte: exif.hoogte ?? null, tags: [], albums: [], favoriet: false, verborgen: false, herkomst: [{ bron: 'cloud', pad: naam, op: new Date().toISOString() }], opslag: 'cloud', cloudItemId: c.id, createdAt: num(c.createdAt) || Date.now(), updatedAt: Date.now() };
-      nieuw.push(rec); // twee gelijke cloudbestanden blijven twee items: «Упорядкувати» toont ze als duplicaat
+      nieuw.push(rec);
     }
     for (let k = 0; k < nieuw.length; k += 200) await db.add(MEDIA, nieuw.slice(k, k + 200));
     return json({ nieuw: nieuw.length, gekoppeld, totaalCloud: cloud.length });
   };
 
   // ---- bytes lezen (weergave/download/kopie)
-  const bytesVan = async (lade: Lade, r: MetId<MediaRec>): Promise<Buffer> => {
+  const padVan = async (lade: Lade, r: MetId<MediaRec>): Promise<string> => {
     let pad = str(r.storagePath);
     if (r.opslag === 'cloud') { const c = await een<CloudRec>(CLOUD_ITEMS, lade, r.cloudItemId); if (!c || str(c.verwijderdOp)) fout('BRON_NIET_BESCHIKBAAR'); pad = str(c!.storagePath); }
     if (!pad) fout('BRON_NIET_BESCHIKBAAR');
-    const [g] = await storage.read([pad], { eigenaar: lade.userId });
+    return pad;
+  };
+  const bytesVan = async (lade: Lade, r: MetId<MediaRec>, maxBytes: number, teGroot = 'TE_GROOT'): Promise<Buffer> => {
+    if (r.opslag === 'cloud' && str(r.driveFileId)) {
+      return driveLezer.bytes(lade, str(r.driveFileId), str(r.drivePrincipalId), maxBytes);
+    }
+    if (r.opslag === 'cloud' && str(r.webdavKoppelingId) && str(r.webdavPad)) {
+      return webdavLeesBestandBytes(lade, str(r.webdavKoppelingId), str(r.webdavPad), maxBytes);
+    }
+    const [g] = await storage.read([await padVan(lade, r)], { eigenaar: lade.userId, maxBytes });
+    if (g?.teGroot) fout(teGroot);
     if (!g?.content) fout('BRON_NIET_BESCHIKBAAR');
     return Buffer.from(g!.content!, 'base64');
+  };
+  const DEEL_BYTES = 4 * 1024 * 1024;
+  const shaVan = async (lade: Lade, r: MetId<MediaRec>): Promise<string> => {
+    if (r.opslag === 'cloud' && (str(r.driveFileId) || str(r.webdavKoppelingId))) {
+      const b = await bytesVan(lade, r, L.inhoudMaxBytes);
+      return createHash('sha256').update(b).digest('hex');
+    }
+    const pad = await padVan(lade, r), h = createHash('sha256');
+    for (let offset = 0; ;) {
+      const deel = await storage.leesDeel(pad, offset, DEEL_BYTES, { eigenaar: lade.userId });
+      if (!deel) { if (offset === 0) fout('BRON_NIET_BESCHIKBAAR'); break; }
+      if (!deel.data.length) break;
+      h.update(deel.data); offset += deel.data.length;
+      if (offset >= deel.totaal) break;
+    }
+    return h.digest('hex');
   };
   const inhoud: Run = async (lade, d) => {
     const r = await een<MediaRec>(MEDIA, lade, d.id); if (!r) fout('ITEM_ONBEKEND');
     if (num(r!.bytes) > L.inhoudMaxBytes) fout('TE_GROOT_VOOR_WEERGAVE');
-    const b = await bytesVan(lade, r!);
-    return json({ id: r!.id, mime: str(r!.mime) || mimeVoor(str(r!.naam)), naam: str(r!.naam), bytes: b.length, sha256: createHash('sha256').update(b).digest('hex'), data: b.toString('base64') });
+    const b = await bytesVan(lade, r!, L.inhoudMaxBytes, 'TE_GROOT_VOOR_WEERGAVE');
+    return json({ id: r!.id, mime: mimeVoor(str(r!.naam), str(r!.mime)), naam: str(r!.naam), bytes: b.length, sha256: createHash('sha256').update(b).digest('hex'), data: b.toString('base64') });
   };
 
   // ---- acties op items
@@ -254,16 +566,47 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
       else if (actie === 'album-erbij' || actie === 'album-eraf') {
         const a = await een<AlbumRec>(ALBUMS, lade, d.album); if (!a) fout('ALBUM_ONBEKEND');
         const set = new Set(r.albums || []); if (actie === 'album-erbij') set.add(a!.id); else set.delete(a!.id); n = await bewaar(r, { albums: [...set] });
-      } else if (actie === 'kopieer') { // back-up: bestand uit «Хмарне сховище» als eigen kopie bewaren (origineel blijft)
+      } else if (actie === 'kopieer') {
         if (r.opslag !== 'cloud') { uit.push(naarBuiten(r)); continue; }
         if (num(r.bytes) > L.itemMaxBytes) fout('TE_GROOT');
-        const b = await bytesVan(lade, r); const pad = `${cloudVoorvoegsel(lade)}/foto-${randomUUID()}.${extVan(str(r.naam)) || 'bin'}`;
-        const [ok] = await storage.write([{ path: pad, content: b.toString('base64'), contentType: str(r.mime) || 'application/octet-stream', ownerId: lade.userId }]);
-        if (!ok) fout('FOTO_OPSLAG_MISLUKT');
-        const sha = createHash('sha256').update(b).digest('hex');
-        n = await bewaar(r, { opslag: 'eigen', storagePath: pad, sha256: sha, bytes: b.length, backupOp: new Date().toISOString(), backupOk: true });
+        const pad = `${cloudVoorvoegsel(lade)}/foto-${randomUUID()}.${extVan(str(r.naam)) || 'bin'}`;
+        if (str(r.driveFileId) || str(r.webdavKoppelingId)) {
+          const b = await bytesVan(lade, r, L.inhoudMaxBytes, 'TE_GROOT');
+          const vrij = await vrijeBytes();
+          if (vrij !== null && vrij < b.length + SCHIJF_RESERVE + beloofd()) fout('SCHIJF_VOL');
+          const sha = createHash('sha256').update(b).digest('hex');
+          const [ok] = await storage.write([{ path: pad, content: b.toString('base64'), contentType: mimeVoor(str(r.naam), str(r.mime)), ownerId: lade.userId }]);
+          if (!ok) fout('FOTO_OPSLAG_MISLUKT');
+          n = await bewaar(r, { opslag: 'eigen', storagePath: pad, sha256: sha, bytes: b.length, backupOp: new Date().toISOString(), backupOk: true });
+        } else {
+          const bronPad = await padVan(lade, r);
+          const { sha, bytes: gekopieerd } = await metKlaarPlek(async () => {
+            await mkdir(sessieWortel(), { recursive: true, mode: 0o700 });
+            const tmp = join(sessieWortel(), `.kopie-${randomUUID()}`);
+            try {
+              const vrij = await vrijeBytes();
+              if (vrij !== null && vrij < num(r.bytes) + SCHIJF_RESERVE + beloofd()) fout('SCHIJF_VOL');
+              const h = createHash('sha256'); let offset = 0;
+              const fh = await open(tmp, 'wx', 0o600);
+              try {
+                for (;;) {
+                  const deel = await storage.leesDeel(bronPad, offset, DEEL_BYTES, { eigenaar: lade.userId });
+                  if (!deel) { if (offset === 0) fout('BRON_NIET_BESCHIKBAAR'); break; }
+                  if (deel.totaal > L.itemMaxBytes) fout('TE_GROOT');
+                  if (!deel.data.length) break;
+                  await fh.write(deel.data, 0, deel.data.length, offset); h.update(deel.data); offset += deel.data.length;
+                  if (offset >= deel.totaal) break;
+                }
+              } finally { await fh.close(); }
+              const [ok] = await storage.writeVanPad([{ path: pad, vanPad: tmp, contentType: mimeVoor(str(r.naam), str(r.mime)), ownerId: lade.userId }]);
+              if (!ok) fout('FOTO_OPSLAG_MISLUKT');
+              return { sha: h.digest('hex'), bytes: offset };
+            } finally { await rm(tmp, { force: true }).catch(() => undefined); }
+          });
+          n = await bewaar(r, { opslag: 'eigen', storagePath: pad, sha256: sha, bytes: gekopieerd, backupOp: new Date().toISOString(), backupOk: true });
+        }
       } else if (actie === 'controleer') { // back-up nagaan: is de kopie er nog en klopt de sha256?
-        try { const b = await bytesVan(lade, r); const sha = createHash('sha256').update(b).digest('hex'); n = await bewaar(r, { backupOp: new Date().toISOString(), backupOk: !r.sha256 || sha === r.sha256, ...(r.sha256 ? {} : { sha256: sha }) }); }
+        try { const sha = await shaVan(lade, r); n =await bewaar(r, { backupOp: new Date().toISOString(), backupOk: !r.sha256 || sha === r.sha256, ...(r.sha256 ? {} : { sha256: sha }) }); }
         catch { n = await bewaar(r, { backupOp: new Date().toISOString(), backupOk: false }); }
       } else fout('ACTIE_ONGELDIG');
       uit.push(naarBuiten(n));
@@ -294,7 +637,7 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
   // ---- upload van één mediabestand (uit een import of rechtstreeks), in stukken
   const upload: Run = async (lade, d, auth) => {
     const denied = denyMutation(auth.user, 'photos.write'); if (denied) return denied;
-    await opruimen();
+    await opruimen(Date.now(), false);
     const actie = str(d.actie);
     if (actie === 'begin') {
       const naam = schoneTekst(str(d.naam).split('/').pop(), 240); const bytes = num(d.bytes);
@@ -308,44 +651,77 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
         const bestaand = (await alle<MediaRec>(MEDIA, lade)).find((m) => m.sha256 === sha);
         if (bestaand) return json({ bekend: true, item: naarBuiten(await herkomstErbij(lade, bestaand, d)) });
       }
-      const map = await mkdtemp(join(tmpdir(), 'foto-up-')); const id = randomUUID();
-      sessies.set(id, { lade, pad: join(map, 'inhoud'), map, bytes, ontvangen: 0, meta: d, tot: Date.now() + 30 * 60_000 });
-      await (await open(join(map, 'inhoud'), 'w')).close();
+      // Grenzen (wolk-02 / privacy-logboek-04): per mens, voor iedereen samen, en de schijf.
+      let eigen = 0, eigenBytes = 0;
+      for (const x of sessies.values()) if (x.lade.userId === lade.userId) { eigen += 1; eigenBytes += x.bytes; }
+      if (eigen >= L.sessiesPerMens || eigenBytes + bytes > L.sessieBytesPerMens || sessies.size >= L.sessiesTotaal) fout('UPLOAD_TE_VEEL');
+      const vrij = await vrijeBytes();
+      const nodig = bytes + SCHIJF_RESERVE + beloofd();
+      if (vrij !== null && vrij < nodig) return json({ error: 'SCHIJF_VOL', vrijBytes: vrij, nodigBytes: nodig }, 400);
+      // Na de await opnieuw (synchroon tot sessies.set): twee gelijktijdige «begin» zien elkaar altijd.
+      eigen = 0; eigenBytes = 0;
+      for (const x of sessies.values()) if (x.lade.userId === lade.userId) { eigen += 1; eigenBytes += x.bytes; }
+      if (eigen >= L.sessiesPerMens || eigenBytes + bytes > L.sessieBytesPerMens || sessies.size >= L.sessiesTotaal) fout('UPLOAD_TE_VEEL');
+      const id = randomUUID(); const map = join(sessieWortel(), id);
+      sessies.set(id, { lade, pad: join(map, 'inhoud'), map, bytes, ontvangen: 0, meta: d, tot: Date.now() + SESSIE_MS, slot: Promise.resolve() });
+      try {
+        await mkdir(map, { recursive: true, mode: 0o700 });
+        await (await open(join(map, 'inhoud'), 'wx', 0o600)).close();
+      } catch { await sessieWeg(id); throw new Error('FOTO_OPSLAG_MISLUKT'); }
       return json({ id, stukMax: L.stukMaxBytes });
     }
-    const s = sessies.get(idOf(d.id)); if (!s || s.lade.userId !== lade.userId || s.lade.ruimte !== lade.ruimte) fout('UPLOAD_ONBEKEND');
-    if (actie === 'afbreken') { sessies.delete(idOf(d.id)); await rm(s!.map, { recursive: true, force: true }); return json({ ok: true }); }
+    const sid = idOf(d.id);
+    const s = sessies.get(sid); if (!s || s.lade.userId !== lade.userId || s.lade.ruimte !== lade.ruimte) fout('UPLOAD_ONBEKEND');
+    /** Werk aan DEZE sessie, na alles wat er al voor in de rij staat; daarna moet de sessie nog bestaan. */
+    const opSlot = <T>(fn: () => Promise<T>): Promise<T> => {
+      const werk = s!.slot.then(() => { if (sessies.get(sid) !== s) fout('UPLOAD_ONBEKEND'); return fn(); });
+      s!.slot = werk.catch(() => undefined);
+      return werk;
+    };
+    if (actie === 'afbreken') { await opSlot(() => sessieWeg(sid)); return json({ ok: true }); }
     if (actie === 'stuk') {
-      if (num(d.offset) !== s!.ontvangen) fout('STUK_BUITEN_ORDE');
-      const b = Buffer.from(str(d.data), 'base64'); if (!b.length || b.length > L.stukMaxBytes || s!.ontvangen + b.length > s!.bytes) fout('TE_GROOT');
-      const fh = await open(s!.pad, 'a'); try { await fh.write(b); } finally { await fh.close(); }
-      s!.ontvangen += b.length; return json({ ontvangen: s!.ontvangen });
+      const data = str(d.data);
+      if (!data || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) fout('STUK_BUITEN_ORDE');
+      const b = Buffer.from(data, 'base64');
+      const ontvangen = await opSlot(async () => {
+        // Onder het slot: offset en grootte tegen de ECHTE stand (vroeger vóór de await → parallelle stukken kwamen er allemaal door).
+        if (num(d.offset) !== s!.ontvangen) fout('STUK_BUITEN_ORDE');
+        if (!b.length || b.length > L.stukMaxBytes || s!.ontvangen + b.length > s!.bytes) fout('TE_GROOT');
+        const fh = await open(s!.pad, 'r+'); try { await fh.write(b, 0, b.length, s!.ontvangen); } finally { await fh.close(); }
+        s!.ontvangen += b.length; s!.tot = Date.now() + SESSIE_MS;
+        return s!.ontvangen;
+      });
+      return json({ ontvangen });
     }
     if (actie === 'klaar') {
-      if (s!.ontvangen !== s!.bytes) fout('STUK_BUITEN_ORDE');
-      const b = await readFile(s!.pad); sessies.delete(idOf(d.id)); await rm(s!.map, { recursive: true, force: true });
-      const sha = createHash('sha256').update(b).digest('hex');
-      if (str(d.sha256) && str(d.sha256) !== sha) fout('SHA_MISMATCH');
-      const m = s!.meta; const naam = schoneTekst(str(m.naam).split('/').pop(), 240);
-      const bestaand = (await alle<MediaRec>(MEDIA, lade)).find((x) => x.sha256 === sha);
-      if (bestaand) return json({ bekend: true, item: naarBuiten(await herkomstErbij(lade, bestaand, m)) });
-      const pad = `${cloudVoorvoegsel(lade)}/foto-${randomUUID()}.${extVan(naam) || 'bin'}`;
-      const mime = mimeVoor(naam, str(m.mime));
-      const [ok] = await storage.write([{ path: pad, content: b.toString('base64'), contentType: mime, ownerId: lade.userId }]);
-      if (!ok) fout('FOTO_OPSLAG_MISLUKT');
-      const cache = new Map<string, string>(); const bron = str(m.bron) || 'eigen';
-      const albumNaam = schoneTekst(m.album, L.albumNaamMax);
-      const albums = albumNaam ? [await albumVoorNaam(lade, albumNaam, bron, cache)] : [];
-      const datum = isoOf(m.genomenOp);
-      const rec: MediaRec = {
-        ...ladeVelden(lade), naam, titel: schoneTekst(m.titel, L.titelMax) || naam, beschrijving: schoneTekst(m.beschrijving, L.beschrijvingMax), mime, bytes: b.length, sha256: sha,
-        breedte: num(m.breedte) || null, hoogte: num(m.hoogte) || null, genomenOp: datum, datumBron: datum ? (['exif', 'sidecar', 'bestand'].includes(str(m.datumBron)) ? (m.datumBron as FotoItem['datumBron']) : 'bestand') : 'onbekend',
-        plaats: schonePlaats(m.plaats), camera: schoneTekst(m.camera, 120), tags: schoneTags(m.tags), albums, favoriet: false, verborgen: false,
-        herkomst: [{ bron, ...(str(m.pad) ? { pad: schoneTekst(m.pad, 500) } : {}), ...(str(m.archief) ? { archief: schoneTekst(m.archief, 200) } : {}), op: new Date().toISOString() }],
-        opslag: 'eigen', storagePath: pad, miniatuur: schoneMiniatuur(m.miniatuur), dhash: schoneHash(m.dhash), backupOp: new Date().toISOString(), backupOk: true, createdAt: Date.now(), updatedAt: Date.now(),
-      };
-      const [id] = await db.add(MEDIA, [rec as Record<string, unknown>]); if (!id) { await storage.delete([pad]); fout('FOTO_OPSLAG_MISLUKT'); }
-      return json({ bekend: false, item: naarBuiten({ ...rec, id: id! }) });
+      const { sha, bytes: echteBytes } = await opSlot(async () => {
+        if (s!.ontvangen !== s!.bytes) fout('STUK_BUITEN_ORDE');
+        sessies.delete(sid); // vanaf hier geen «stuk» meer; de map ruimen wij hieronder zelf op
+        return metKlaarPlek(() => shaVanBestand(s!.pad));
+      });
+      try {
+        if (echteBytes !== s!.bytes || (str(d.sha256) && str(d.sha256) !== sha)) fout('SHA_MISMATCH');
+        const m = s!.meta; const naam = schoneTekst(str(m.naam).split('/').pop(), 240);
+        const bestaand = (await alle<MediaRec>(MEDIA, lade)).find((x) => x.sha256 === sha);
+        if (bestaand) return json({ bekend: true, item: naarBuiten(await herkomstErbij(lade, bestaand, m)) });
+        const pad = `${cloudVoorvoegsel(lade)}/foto-${randomUUID()}.${extVan(naam) || 'bin'}`;
+        const mime = mimeVoor(naam, str(m.mime));
+        const [ok] = await metKlaarPlek(() => storage.writeVanPad([{ path: pad, vanPad: s!.pad, contentType: mime, ownerId: lade.userId }]));
+        if (!ok) fout('FOTO_OPSLAG_MISLUKT');
+        const cache = new Map<string, string>(); const bron = str(m.bron) || 'eigen';
+        const albumNaam = schoneTekst(m.album, L.albumNaamMax);
+        const albums = albumNaam ? [await albumVoorNaam(lade, albumNaam, bron, cache)] : [];
+        const datum = isoOf(m.genomenOp);
+        const rec: MediaRec = {
+          ...ladeVelden(lade), naam, titel: schoneTekst(m.titel, L.titelMax) || naam, beschrijving: schoneTekst(m.beschrijving, L.beschrijvingMax), mime, bytes: echteBytes, sha256: sha,
+          breedte: num(m.breedte) || null, hoogte: num(m.hoogte) || null, genomenOp: datum, datumBron: datum ? (['exif', 'sidecar', 'bestand'].includes(str(m.datumBron)) ? (m.datumBron as FotoItem['datumBron']) : 'bestand') : 'onbekend',
+          plaats: schonePlaats(m.plaats), camera: schoneTekst(m.camera, 120), tags: schoneTags(m.tags), albums, favoriet: false, verborgen: false,
+          herkomst: [{ bron, ...(str(m.pad) ? { pad: schoneTekst(m.pad, 500) } : {}), ...(str(m.archief) ? { archief: schoneTekst(m.archief, 200) } : {}), op: new Date().toISOString() }],
+          opslag: 'eigen', storagePath: pad, miniatuur: schoneMiniatuur(m.miniatuur), dhash: schoneHash(m.dhash), backupOp: new Date().toISOString(), backupOk: true, createdAt: Date.now(), updatedAt: Date.now(),
+        };
+        const [id] = await db.add(MEDIA, [rec as Record<string, unknown>]); if (!id) { await storage.delete([pad]); fout('FOTO_OPSLAG_MISLUKT'); }
+        return json({ bekend: false, item: naarBuiten({ ...rec, id: id! }) });
+      } finally { await rm(s!.map, { recursive: true, force: true }).catch(() => undefined); }
     }
     return fout('ACTIE_ONGELDIG');
   };
@@ -363,7 +739,15 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
   };
 
   // ---- organiseren: duplicaten en gelijkende foto's
+  // aanv-ronde1-05: gelijkendeGroepen vergelijkt nu alleen paren die in een band gelijk zijn (shared/foto-model.ts) — 6000 foto's
+  // in milliseconden in plaats van ~20 s; daarbovenop één berekening tegelijk per mens (een tweede klik wacht niet in de rij).
   const organiseer: Run = async (lade) => {
+    const sleutel = `${lade.userId}/${lade.ruimte}`;
+    if (organiseerBezig.has(sleutel)) return json({ error: 'BEZIG' }, 429);
+    organiseerBezig.add(sleutel);
+    try { return await organiseerNu(lade); } finally { organiseerBezig.delete(sleutel); }
+  };
+  const organiseerNu = async (lade: Lade): Promise<Resp> => {
     const media = (await alle<MediaRec>(MEDIA, lade)).filter((m) => !m.verborgen).map((m) => naarBuiten(m));
     const per = new Map(media.map((m) => [m.id, m]));
     const dup = duplicaatGroepen(media.map((m) => ({ id: m.id, sha256: m.sha256 || undefined, bytes: m.bytes, genomenOp: m.genomenOp || undefined })));
@@ -372,11 +756,25 @@ export function fotoDienstRoutes(requireSession: RequireSession, opties: { vlagA
     return json({ duplicaten: dup.slice(0, 300).map((g) => ({ soort: g.soort, items: vul(g.ids) })), gelijkend: gel.slice(0, 300).map((g) => ({ items: vul(g) })) });
   };
 
-  // ---- bronnen: catalogus + tellingen + importgeschiedenis
+  // ---- bronnen: catalogus + tellingen + importgeschiedenis + externe toestemming
   const bronnen: Run = async (lade) => {
-    const [media, imports] = await Promise.all([alle<MediaRec>(MEDIA, lade), alle<Record<string, unknown>>(IMPORTS, lade)]);
+    const [media, imports, toestemmingen] = await Promise.all([
+      alle<MediaRec>(MEDIA, lade),
+      alle<Record<string, unknown>>(IMPORTS, lade),
+      leesExterneToestemmingen(lade),
+    ]);
     const tel: Record<string, number> = {}; for (const m of media) for (const b of new Set((m.herkomst || []).map((h) => h.bron))) tel[b] = (tel[b] || 0) + 1;
-    return json({ bronnen: FOTO_BRONNEN.map((b) => ({ ...b, aantal: tel[b.id] || 0 })), imports: imports.sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 50).map((i) => ({ id: i.id, bron: i.bron, archief: i.archief, soort: i.soort, nieuw: i.nieuw, bekend: i.bekend, overgeslagen: i.overgeslagen, mislukt: i.mislukt, klaar: i.klaar === true, createdAt: new Date(num(i.createdAt)).toISOString() })) });
+    return json({
+      bronnen: FOTO_BRONNEN.map((b) => {
+        const ext = toestemmingen.get(b.id);
+        return {
+          ...b,
+          aantal: tel[b.id] || 0,
+          ...(ext ? { toestemming: ext.toestemming, laatstOp: ext.laatstOp } : {}),
+        };
+      }),
+      imports: imports.sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 50).map((i) => ({ id: i.id, bron: i.bron, archief: i.archief, soort: i.soort, nieuw: i.nieuw, bekend: i.bekend, overgeslagen: i.overgeslagen, mislukt: i.mislukt, klaar: i.klaar === true, createdAt: new Date(num(i.createdAt)).toISOString() })),
+    });
   };
   const importLog: Run = async (lade, d, auth) => {
     const denied = denyMutation(auth.user, 'photos.write'); if (denied) return denied;

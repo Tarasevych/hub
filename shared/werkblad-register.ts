@@ -25,15 +25,15 @@ export type Tweetalig = { uk: string; nl: string };
 export type RegisterCategorie = RegisterItem['categorie'];
 
 /** Diensten die de canonieke router kent (public/canonical-service.js `serviceIds`). */
-export const CANONIEKE_DIENSTEN = ['hub', 'ai', 'mail', 'cloud', 'github', 'huis', 'identity', 'api', 'admin', 'mcp'] as const;
+export const CANONIEKE_DIENSTEN = ['hub', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'identity', 'api', 'admin', 'mcp'] as const;
 export type CanoniekeDienst = typeof CANONIEKE_DIENSTEN[number];
 
 /** Veilige iconen: exact de id's die MenuGlyph (src/menu-voorkeuren.tsx) kent + vier lucide-terugvallers voor de bibliotheek.
  *  Een eenheidstest bewaakt dat elk id hier een echt component heeft. Nooit vrije SVG of URL. */
 export const MENU_ICOON_IDS = [
-  'home', 'bot', 'mail', 'cloud', 'github', 'house', 'key', 'network', 'shield', 'share', 'calendar', 'tasks', 'notes', 'google', 'microsoft', 'drive', 'onedrive', 'dropbox', 'settings', 'cable',
-  'overview', 'recent', 'workspace', 'agents', 'runs', 'workflows', 'connections', 'unread', 'all-mail', 'important', 'drafts', 'sent', 'archive', 'labels', 'local', 'photos', 'accounts',
-  'repositories', 'projects', 'documentation', 'research', 'activity', 'personalization', 'menu', 'themes', 'languages', 'widgets', 'sharing', 'identity', 'account', 'sessions', 'vault', 'oauth',
+  'home', 'bot', 'mail', 'cloud', 'github', 'house', 'relaties', 'key', 'network', 'shield', 'share', 'calendar', 'tasks', 'notes', 'google', 'microsoft', 'drive', 'onedrive', 'dropbox', 'settings', 'cable',
+  'overview', 'recent', 'workspace', 'agents', 'runs', 'workflows', 'connections', 'unread', 'all-mail', 'mailboxes', 'important', 'drafts', 'sent', 'archive', 'labels', 'local', 'photos', 'accounts',
+  'repositories', 'projects', 'documentation', 'research', 'activity', 'personalization', 'menu', 'themes', 'languages', 'widgets', 'melding', 'sharing', 'identity', 'account', 'sessions', 'vault', 'oauth',
   'access', 'webhooks', 'events', 'logs', 'import', 'reconciliation', 'apps', 'devices', 'sso', 'directories', 'roles', 'audit', 'inbox', 'star', 'snooze', 'dot', 'spam', 'trash', 'news',
   'scheduled', 'tune', 'sidebar', 'blocks', 'invite', 'id-card', 'lock', 'lifebuoy', 'user-check', 'reconcile', 'sign-in', 'gauge', 'link', 'download', 'ai-access', 'deploy',
 ] as const;
@@ -47,12 +47,13 @@ export const ICOON_PRESETS: readonly string[] = ICOON_IDS;
 const PAGINA_ICOON: Record<string, Record<string, string>> = {
   hub: { overview: 'overview', recent: 'recent', tasks: 'tasks', calendar: 'calendar', notes: 'notes', zoek: 'research', photos: 'photos' },
   ai: { workspace: 'workspace', agents: 'agents', runs: 'runs', workflows: 'workflows', verbindingen: 'connections' },
-  mail: { inbox: 'inbox', starred: 'star', snoozed: 'snooze', sent: 'sent', drafts: 'drafts', archive: 'archive', labels: 'labels', accounts: 'accounts', local: 'local', unread: 'dot', all: 'all-mail', important: 'important', spam: 'spam', trash: 'trash', subscriptions: 'news', scheduled: 'scheduled', settings: 'tune' },
-  cloud: { overview: 'overview', files: 'local', workspaces: 'projects', capture: 'import', inbox: 'inbox', search: 'research', recent: 'recent', calendar: 'scheduled', photos: 'photos', accounts: 'accounts', google: 'drive', onedrive: 'onedrive', dropbox: 'dropbox' },
-  github: { overview: 'github', repositories: 'repositories', projects: 'projects', documentation: 'documentation', research: 'research', accounts: 'accounts', activity: 'activity' },
+  mail: { mailboxes: 'mailboxes', inbox: 'inbox', starred: 'star', snoozed: 'snooze', sent: 'sent', drafts: 'drafts', archive: 'archive', labels: 'labels', accounts: 'accounts', local: 'local', unread: 'dot', all: 'all-mail', important: 'important', spam: 'spam', trash: 'trash', subscriptions: 'news', scheduled: 'scheduled', settings: 'tune' },
+  cloud: { overview: 'overview', files: 'local', shared: 'link', workspaces: 'projects', capture: 'import', inbox: 'inbox', search: 'research', recent: 'recent', calendar: 'scheduled', photos: 'photos', accounts: 'accounts', google: 'drive', onedrive: 'onedrive', dropbox: 'dropbox' },
+  github: { overview: 'github', repositories: 'repositories', code: 'drafts', issues: 'dot', pulls: 'reconcile', actions: 'workflows', releases: 'deploy', sync: 'webhooks', projects: 'projects', documentation: 'documentation', research: 'research', activity: 'activity', accounts: 'accounts' },
+  crm: { overview: 'overview', klanten: 'accounts', overeenkomsten: 'logs', tasks: 'scheduled', inzichten: 'gauge', assistenten: 'ai-access', koppelingen: 'connections' },
   huis: { overview: 'overview', rooms: 'blocks', devices: 'devices', scenes: 'workspace', automations: 'workflows', security: 'lock', energy: 'gauge', activity: 'activity', integrations: 'connections', assistant: 'ai-access', settings: 'tune', showroom: 'photos', planner: 'reconcile' },
   mcp: { overview: 'overview', dashboard: 'deploy', services: 'connections', tools: 'workflows', board: 'projects', agents: 'agents', apps: 'blocks', playground: 'runs', traffic: 'gauge', connect: 'link', roadmap: 'documentation', download: 'download', verbindingen: 'key' },
-  identity: { personalization: 'tune', menu: 'sidebar', themes: 'themes', languages: 'languages', widgets: 'blocks', sharing: 'invite', identity: 'id-card', account: 'account', sessions: 'sessions', methods: 'vault', security: 'lock', recovery: 'lifebuoy' },
+  identity: { personalization: 'tune', menu: 'sidebar', themes: 'themes', languages: 'languages', widgets: 'blocks', melding: 'melding', sharing: 'invite', identity: 'id-card', account: 'account', sessions: 'sessions', methods: 'vault', security: 'lock', recovery: 'lifebuoy', netwerken: 'accounts' },
   api: { verbindingen: 'connections', vault: 'vault', oauth: 'oauth', access: 'user-check', webhooks: 'webhooks', events: 'events', logs: 'logs', import: 'import', reconciliation: 'reconcile' },
   admin: { overview: 'overview', access: 'user-check', ai: 'ai-access', contour: 'vault', updates: 'import', apps: 'oauth', devices: 'sessions', sso: 'sign-in', directories: 'connections', roles: 'accounts', diagnostics: 'activity', audit: 'logs' },
 };
@@ -66,6 +67,7 @@ export const DIENST_DEF: Record<typeof DIENST_IDS[number], DienstDef> = {
   mail: { titel: { uk: 'Пошта', nl: 'E-mail' }, icoon: 'mail', doel: 'mail', tab: 'inbox' },
   cloud: { titel: { uk: 'Хмарне сховище', nl: 'Cloudopslag' }, icoon: 'cloud', doel: 'cloud', tab: 'overview' },
   github: { titel: { uk: 'GitHub', nl: 'GitHub' }, icoon: 'github', doel: 'github', tab: 'overview' },
+  crm: { titel: { uk: 'Клієнтські взаємини', nl: 'Klantrelatiebeheer' }, icoon: 'relaties', doel: 'crm', tab: 'overview' },
   huis: { titel: { uk: 'Розумний будинок', nl: 'Slim huis' }, icoon: 'house', doel: 'huis', tab: 'overview' },
   mcp: { titel: { uk: 'Міст ШІ → сайт', nl: 'Brug AI → site' }, icoon: 'cable', doel: 'mcp', tab: 'agents' },
   tasks: { titel: { uk: 'Завдання', nl: 'Taken' }, icoon: 'tasks', doel: 'hub', tab: 'tasks' },
@@ -74,7 +76,7 @@ export const DIENST_DEF: Record<typeof DIENST_IDS[number], DienstDef> = {
   identity: { titel: { uk: 'Налаштування', nl: 'Instellingen' }, icoon: 'settings', doel: 'identity', tab: 'personalization' },
   api: { titel: { uk: 'API та інтеграції', nl: 'API en integraties' }, icoon: 'network', doel: 'api', tab: 'access' },
   admin: { titel: { uk: 'Адміністрування', nl: 'Beheer' }, icoon: 'shield', doel: 'admin', tab: 'overview' },
-  social: { titel: { uk: 'Соціальні мережі', nl: 'Sociale netwerken' }, icoon: 'share', doel: 'hub', tab: '', planned: true },
+  social: { titel: { uk: 'Соціальні мережі', nl: 'Sociale netwerken' }, icoon: 'share', doel: 'identity', tab: 'netwerken' },
 };
 
 /** Registerregel met de extra's die de bibliotheek nodig heeft (bovenop het gedeelde contract RegisterItem). */
@@ -91,11 +93,18 @@ export interface RegisterRegel extends RegisterItem {
   basis?: string;
   /** Korte omschrijving (widgets: uitleg uit werkblad-indeling). */
   uitleg?: Tweetalig;
+  /**
+   * BIB-002 (15.11.2026): ярлик технічної сторінки, який людина з технічним доступом (власник або уповноважена особа) може
+   * поставити й на робочий стіл приватного простору. Це лише ДВЕРІ: ярлик не дає доступу й не показує технічних даних; клік веде
+   * на сторінку, де стоїть звичайна брама технічного профілю (TechPoort: перемикання простору, passkey). Технічні ВІДЖЕТИ
+   * (показують дані) лишаються тільки в технічному просторі.
+   * Snelkoppeling naar een technische pagina: ook op het privéwerkblad voor wie technische toegang heeft. Alleen een deur.
+   */
+  techDeur?: boolean;
 }
 
 const ALLE_APPARATEN: ApparaatKlasse[] = ['computer', 'tablet', 'telefoon'];
 const BEIDE: WerkbladRuimte[] = ['prive', 'technisch'];
-const TECH: WerkbladRuimte[] = ['technisch'];
 /** Ruwe rastermaat van v2 (kolom van 12 ≈ 100 px, rij 96 px) → logische px. */
 const KOLOM_PX = 100, RIJ_PX = 96;
 export const SNELKOPPELING_AFM = { standaard: { w: 96, h: 104 }, min: { w: 72, h: 80 }, max: { w: 192, h: 208 } } as const;
@@ -108,7 +117,7 @@ function dienstRegel(d: typeof DIENST_IDS[number]): RegisterRegel {
   const tech = TECH_DIENST(d);
   return {
     id: `svc:${d}`, kind: 'shortcut', dienst: d, route: `${def.doel}/${def.tab}`, titel: def.titel, icoon: def.icoon,
-    categorie: tech ? 'technisch' : 'dienst', ruimtes: tech ? TECH : BEIDE, beschikbaarheid: def.planned ? 'planned' : 'ready',
+    categorie: tech ? 'technisch' : 'dienst', ruimtes: BEIDE, ...(tech ? { techDeur: true } : {}), beschikbaarheid: def.planned ? 'planned' : 'ready',
     standaardAfm: { ...SNELKOPPELING_AFM.standaard }, minAfm: { ...SNELKOPPELING_AFM.min }, maxAfm: { ...SNELKOPPELING_AFM.max },
     apparaten: ALLE_APPARATEN, zoekwoorden: [d, def.titel.uk, def.titel.nl], accent: itemAccent(`svc:${d}`),
     ...(def.planned ? { reden: PLANNED_DIENST } : { doel: { dienst: def.doel, tab: def.tab } }),
@@ -121,7 +130,7 @@ function paginaRegel(d: string, p: string): RegisterRegel {
   const titel = { uk: serviceTabLabel(p, 'uk'), nl: serviceTabLabel(p, 'nl') };
   return {
     id: `pg:${d}/${p}`, kind: 'shortcut', dienst: d, route: `${d}/${p}`, titel, icoon: paginaIcoon(d, p),
-    categorie: tech ? 'technisch' : 'pagina', ruimtes: tech ? TECH : BEIDE, beschikbaarheid: 'ready',
+    categorie: tech ? 'technisch' : 'pagina', ruimtes: BEIDE, ...(tech ? { techDeur: true } : {}), beschikbaarheid: 'ready',
     standaardAfm: { ...SNELKOPPELING_AFM.standaard }, minAfm: { ...SNELKOPPELING_AFM.min }, maxAfm: { ...SNELKOPPELING_AFM.max },
     apparaten: ALLE_APPARATEN, zoekwoorden: [d, p, titel.uk, titel.nl, dienstTitel.uk, dienstTitel.nl], accent: itemAccent(`pg:${d}/${p}`),
     doel: { dienst: d as CanoniekeDienst, tab: p },
@@ -161,10 +170,13 @@ function widgetRegel(w: WerkbladWidgetDef): RegisterRegel {
   const tech = w.cat === 'technisch';
   const beschikbaarheid: Beschikbaarheid = w.stand === 'klaar' ? 'ready' : 'planned';
   const dienst = WIDGET_DIENST[w.id];
+  const stdW = w.k * KOLOM_PX, stdH = w.r * RIJ_PX;
+  const minW = Math.min(stdW, Math.max(140, Math.round(w.minK * 60)));
+  const minH = Math.min(stdH, Math.max(RIJ_PX, Math.round(w.minR * 72)));
   return {
     id: `wdg:${w.id}`, kind: 'widget', ...(dienst ? { dienst } : {}), titel: { uk: w.titel[0], nl: w.titel[1] }, icoon: WIDGET_ICOON[w.id] || 'blocks',
     categorie: tech ? 'technisch' : 'widget', ruimtes: [...w.ruimtes], beschikbaarheid,
-    standaardAfm: { w: w.k * KOLOM_PX, h: w.r * RIJ_PX }, minAfm: { w: w.minK * KOLOM_PX, h: w.minR * RIJ_PX }, maxAfm: { w: 12 * KOLOM_PX + 400, h: 8 * RIJ_PX },
+    standaardAfm: { w: stdW, h: stdH }, minAfm: { w: minW, h: minH }, maxAfm: { w: 12 * KOLOM_PX + 400, h: 8 * RIJ_PX },
     apparaten: ALLE_APPARATEN, zoekwoorden: [w.id, w.cat, w.titel[0], w.titel[1], w.uitleg[0], w.uitleg[1]],
     ...(w.enkel ? { singleton: true } : {}), ...(w.bron ? { liveBron: w.bron } : {}), ...(dienst ? { accent: itemAccent(`svc:${dienst}`) } : {}),
     uitleg: { uk: w.uitleg[0], nl: w.uitleg[1] },
@@ -227,12 +239,20 @@ export type RegisterContext = {
   rechten?: RegisterRechten;
   /** Optioneel: diensten die deze mens nu heeft (bv. alleen zichtbare/gekoppelde). Ontbreekt = geen extra beperking. */
   diensten?: readonly string[];
+  /**
+   * BIB-002: має технічний доступ (технічний профіль, який дає власник; у технічному просторі завжди так). Відкриває «двері»
+   * (techDeur) у приватному просторі. Лише для вигляду — сервер і сторінка-ціль перевіряють права самі.
+   * Heeft technische toegang (een technisch profiel). Alleen weergave; de server en de doelpagina controleren zelf.
+   */
+  techToegang?: boolean;
 };
 export type Toestemming = { ok: true } | { ok: false; beschikbaarheid: Exclude<Beschikbaarheid, 'ready'>; reden: Tweetalig };
 
 const R_TECH: Tweetalig = { uk: 'Лише в технічному просторі (технічний профіль).', nl: 'Alleen in de technische ruimte (technisch profiel).' };
+const R_TECH_WIDGET: Tweetalig = { uk: 'Віджет показує технічні дані, тому живе лише на столі технічного простору.', nl: 'De widget toont technische gegevens en staat daarom alleen op het werkblad van de technische ruimte.' };
+const R_TECH_TOEGANG: Tweetalig = { uk: 'Потрібен технічний доступ — його надає власник сайту.', nl: 'Technische toegang nodig — die geeft de eigenaar van de site.' };
 const R_RECHT: Tweetalig = { uk: 'Немає права «api-platform» для цього розділу.', nl: 'Geen recht «api-platform» voor dit onderdeel.' };
-const R_DIENST: Tweetalig = { uk: 'Ця служба для вашого акаунта недоступна.', nl: 'Deze dienst is voor uw account niet beschikbaar.' };
+const R_DIENST: Tweetalig = { uk: 'Ця служба для вашого облікового запису недоступна.', nl: 'Deze dienst is voor uw account niet beschikbaar.' };
 const R_RUIMTE: Tweetalig = { uk: 'Недоступно в цьому просторі.', nl: 'Niet beschikbaar in deze ruimte.' };
 const R_LEGACY: Tweetalig = { uk: 'Лише зі старої розкладки — нове додати не можна.', nl: 'Alleen uit een oude indeling — nieuw toevoegen kan niet.' };
 const R_ONBEKEND: Tweetalig = { uk: 'Невідомий елемент.', nl: 'Onbekend item.' };
@@ -250,8 +270,11 @@ export function toegestaanVoor(item: RegisterRegel | undefined, ctx: RegisterCon
   if (!item) return { ok: false, beschikbaarheid: 'denied', reden: R_ONBEKEND };
   if (item.beschikbaarheid !== 'ready') return { ok: false, beschikbaarheid: item.beschikbaarheid, reden: item.reden ?? PLANNED_DIENST };
   if (item.legacy) return { ok: false, beschikbaarheid: 'denied', reden: R_LEGACY };
-  const tech = ctx.ruimte === 'technisch';
-  if (!item.ruimtes.includes(ctx.ruimte)) return { ok: false, beschikbaarheid: 'denied', reden: item.categorie === 'technisch' ? R_TECH : R_RUIMTE };
+  if (!item.ruimtes.includes(ctx.ruimte)) return { ok: false, beschikbaarheid: 'denied', reden: item.categorie === 'technisch' ? (item.kind === 'widget' ? R_TECH_WIDGET : R_TECH) : R_RUIMTE };
+  // У приватному просторі двері в технічну частину — лише для тих, хто має технічний доступ; клік однаково проходить браму профілю.
+  const deur = !!item.techDeur && ctx.ruimte === 'prive';
+  if (deur && !ctx.techToegang) return { ok: false, beschikbaarheid: 'denied', reden: R_TECH_TOEGANG };
+  const tech = ctx.ruimte === 'technisch' || deur;
   const diensten = [item.dienst, item.doel?.dienst].filter((d): d is string => !!d);
   for (const d of diensten) {
     if (!dienstToegestaanRegister(d, ctx.rechten, tech)) return { ok: false, beschikbaarheid: 'denied', reden: d === 'mcp' ? R_RECHT : R_TECH };
@@ -328,7 +351,14 @@ export const MAP_ID = /^map:[a-z0-9-]{1,40}$/;
 /** Item voor validatie/weergave van één canvasobject: map:* → MAP_ITEM, usr:* → persoonlijkItem(basis uit config.basis). */
 export function registerItemVoorEntry(itemId: string, config?: Record<string, unknown>): RegisterRegel | undefined {
   if (MAP_ID.test(itemId)) return MAP_ITEM;
-  if (USR_ID.test(itemId)) return persoonlijkItem({ id: itemId, basis: String(config?.basis ?? ''), titel: typeof config?.titel === 'string' ? config.titel : undefined });
+  if (USR_ID.test(itemId)) {
+    return persoonlijkItem({
+      id: itemId,
+      basis: String(config?.basis ?? ''),
+      titel: typeof config?.titel === 'string' ? config.titel : undefined,
+      icoon: typeof config?.icoon === 'string' ? config.icoon : undefined,
+    });
+  }
   return PER_ID.get(itemId);
 }
 
@@ -353,3 +383,16 @@ export const REGISTER_V3_HAKEN = Object.freeze({
   },
   singleton(itemId: string): boolean { return PER_ID.get(itemId)?.singleton === true; },
 });
+
+/** BIB-002: is dit canvasobject een deur naar een technische pagina (ook via een persoonlijke kopie usr: met zo'n basis)? */
+export const isTechDeur = (itemId: string, config?: Record<string, unknown>): boolean => registerItemVoorEntry(itemId, config)?.techDeur === true;
+
+/**
+ * BIB-002: haak voor iemand ZONDER technische toegang — deuren naar technische pagina's vallen van de privélaag (ook bij het lezen,
+ * zodat een ingetrokken technisch profiel de deuren meeneemt). Met toegang blijft de gewone haak. De server beslist met het
+ * technische profiel uit de database (backend/werkblad-v3.ts), niet met wat de browser zegt.
+ */
+export function zonderTechDeuren<H extends (itemId: string, kind: ItemSoort, ruimte: WerkbladRuimte, apparaat: ApparaatKlasse, config?: Record<string, unknown>) => boolean>(haak: H): H {
+  return ((itemId: string, kind: ItemSoort, ruimte: WerkbladRuimte, apparaat: ApparaatKlasse, config?: Record<string, unknown>) =>
+    !(ruimte === 'prive' && isTechDeur(itemId, config)) && haak(itemId, kind, ruimte, apparaat, config)) as H;
+}

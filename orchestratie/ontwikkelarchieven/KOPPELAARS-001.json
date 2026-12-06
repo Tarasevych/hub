@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "taakId": "KOPPELAARS-001",
+  "datum": "2026-12-03",
+  "taal": "uk",
+  "titel": "KOPPELAARS-001 · Antigravity повністю і новий з'єднувач ZCode (/zcode) за прапорцями",
+  "opdracht": "Повна підтримка Antigravity для Tarasevych/hub (з'єднувач https://mcp.tarasevych.com/antigravity, плагін із git-адреси, файла чи теки, документовані адреси повернення OAuth) і новий з'єднувач https://mcp.tarasevych.com/zcode у /agenten#connectors за зразком AutoClaw (bbf59c08): запис агента, маршрути, каталог, логотип, рецепт, ключ tvh_ у заголовку Authorization, OAuth лише через loopback; усе за типово вимкненими прапорцями koppelaar-antigravity-v2 і koppelaar-zcode-v1; сценарій Verbind пише serverUrl для Antigravity; пакет оновлення для власного розгортання власником (t486u–t491u).",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "grok",
+    "model": "Grok Bot",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/koppelaars-antigravity-zcode-20261203-084729",
+    "basisCommit": "08229f03954266a3d48dc226749d8cea0cd7d43a",
+    "basisVersie": "20261202-142540",
+    "geinstalleerdeBasis": "6273425c99a527ad184a47b6e2a84af27c1ffbdd",
+    "geinstalleerdeVersie": "20261201-220131",
+    "regelsVersie": "1.8.0",
+    "regelsHash": "a0d8153f3da90485f83aa62cc403d6e58bd2901f7e261ac4d93c9a74af8cd3e5"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Аудит наявних з'єднувачів v2, рецептів і дверей MCP; план і стан обома мовами (docs/koppelaars-antigravity-zcode/).",
+      "resultaat": "Знайдено, що Antigravity читає serverUrl у mcp_config.json, а не httpUrl, і що адреси повернення Antigravity відкидались."
+    },
+    {
+      "stap": "2) Публічний репозиторій плагіна Tarasevych/mijn-ruimte-antigravity: plugin.json за офіційною схемою Antigravity, mcp_config.json, навичка, логотип; для ZCode — .zcode-plugin/plugin.json і marketplace.json.",
+      "resultaat": "Плагін ставиться з git-адреси, файла чи теки; ключ у ZCode зберігається в прихованому полі (sensitive)."
+    },
+    {
+      "stap": "3) Рецепт Antigravity виправлено; стару копію плагіна перенесено в deploy/antigravity-plugin/verouderd/ з позначкою; адреси повернення Antigravity дозволено лише документовані, точним збігом, лише для агента antigravity і за прапорцем.",
+      "resultaat": "Випробування схеми й адрес повернення (зокрема підробок) пройшли."
+    },
+    {
+      "stap": "4) Віха В2: агент zcode у V2_AGENTEN, KlantId, server/start.ts, deploy/mcp/server.mjs, каталогах, логотипі; прапорець закриває всі шляхи /zcode з відповіддю 404 і ховає ZCode в інтерфейсі.",
+      "resultaat": "Без прапорця /zcode недоступний, а інші агенти не змінились."
+    },
+    {
+      "stap": "5) Ключ tvh_, прив'язаний до zcode (міграція 0354, колонка agent), з фіксованими правами лише на читання; форма створення ключів в інтерфейсі лише для людини.",
+      "resultaat": "Прив'язаний ключ не діє на /mcp, у консолі й для інших агентів; неприв'язаний не діє на /zcode."
+    },
+    {
+      "stap": "6) Сценарій mijn-ruimte Verbind пише serverUrl у ~/.gemini/config/mcp_config.json для Antigravity; режим Gemini CLI без змін.",
+      "resultaat": "Перевірено з тимчасовою домашньою текою."
+    },
+    {
+      "stap": "7) Перевірка типів, випробування, складання й пакет оновлення.",
+      "resultaat": "Див. розділ controles."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Основний спосіб для ZCode — ручний ключ tvh_ у Authorization: Bearer, прив'язаний до zcode.",
+      "reden": "Документація ZCode не називає адреси повернення OAuth; ключ дає робочий шлях без вигаданих адрес."
+    },
+    {
+      "besluit": "Фіксовані права ключів zcode: STANDAARD(['gebruiker']).",
+      "reden": "connector_v2_rechten.grant_id посилається на mcp_oauth_tokens, тож окремих прав для ключів tvh_ зберегти не можна; безпечна типова множина — лише читання й низький ризик."
+    },
+    {
+      "besluit": "Запити читають колонку agent через to_jsonb(t)->>'agent'.",
+      "reden": "Код працює і до, і після міграції 0354, тож порядок розгортання не ламає входу."
+    },
+    {
+      "besluit": "Сервер дивиться на головний вмикач прапорця, інтерфейс — на значення для поточної людини (useVlag).",
+      "reden": "Прапорець вмикає функцію, а не право; нечитабельний прапорець вважається вимкненим."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/connector-v2/agenten.ts",
+      "omschrijving": "Агент zcode: /zcode, лише loopback, без веб-адрес і власних схем."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/start.ts",
+      "omschrijving": "zcode у V2_KORT, V2_KORT_PRM і V2_STROOM; старого /ai/zcode немає."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/mcp/server.mjs",
+      "omschrijving": "zcode у AGENT_SLUGS; без child_process і sudo."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/connector-v2.ts",
+      "omschrijving": "koppelaarDicht, prmMetVlag, zichtbareV2Agenten, шлях ключів tvh_ для zcode з фіксованими правами."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-connector.ts",
+      "omschrijving": "agentToken з прив'язкою до агента й authenticateGebondenSleutel."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-console.ts",
+      "omschrijving": "issuePriveToken пише agent; консоль відкидає прив'язані ключі."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mcp-connector-routes.ts",
+      "omschrijving": "Прапорець на метаданих, дошці й видачі ключів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0354_zcode_agentsleutel.sql",
+      "omschrijving": "Колонка app.mcp_console_tokens.agent (NULL або zcode)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0352_koppelaars_antigravity_zcode_vlaggen.sql",
+      "omschrijving": "Прапорці koppelaar-zcode-v1 і koppelaar-antigravity-v2, обидва вимкнені."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0353_agent_zcode_beperkingen.sql",
+      "omschrijving": "Обмеження CHECK восьми таблиць знають zcode (за зразком 0297)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/verbind-recepten.ts",
+      "omschrijving": "Рецепти Antigravity (serverUrl, плагін) і ZCode (ключ, mcp.servers, Trust)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/AgentVerbinden.tsx",
+      "omschrijving": "SleutelKnop: створення ключів для ZCode, ключ показано один раз і приховано від ШІ."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/connector-v2/zichtbare-agenten.ts",
+      "omschrijving": "Фільтр списків агентів за прапорцем."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/merk/officieel/zcode.png",
+      "omschrijving": "Офіційний знак із zcode.z.ai, походження в HERKOMST.json."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": ".agents/skills/mijn-ruimte/scripts/mijn-ruimte",
+      "omschrijving": "Verbind для Antigravity пише serverUrl у ~/.gemini/config/mcp_config.json."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/antigravity-plugin/",
+      "omschrijving": "Копія нового плагіна; старі файли в verouderd/."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/koppelaars-ag-zc-20261203.test.ts",
+      "omschrijving": "101 перевірка: схема плагіна, адреси повернення, прапорці, ключ, рецепт, сценарій."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/mcp/server.mjs",
+      "uk": "Двері MCP лише дізнаються ще одну назву агента zcode у списку AGENT_SLUGS, щоб передати /zcode до застосунку. Нових команд, child_process, sudo чи мережевих адрес немає; без прапорця застосунок відповідає 404.",
+      "nl": "De MCP-deur kent alleen een extra agentnaam zcode in AGENT_SLUGS om /zcode door te geven. Geen nieuwe opdrachten, child_process, sudo of netwerkadressen; zonder vlag antwoordt de app 404."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/plugin.json",
+      "uk": "Маніфест плагіна Antigravity (дані JSON, сервер його не виконує й не встановлює). Копія з публічного репозиторію плагіна; без секретів.",
+      "nl": "Manifest van de Antigravity-plug-in (JSON-gegevens, de server voert het niet uit). Kopie uit de openbare plug-in-repository; zonder geheimen."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/mcp_config.json",
+      "uk": "Налаштування MCP плагіна Antigravity: лише serverUrl https://mcp.tarasevych.com/antigravity. Сервер його не виконує; без секретів.",
+      "nl": "MCP-instellingen van de Antigravity-plug-in: alleen serverUrl. De server voert het niet uit; zonder geheimen."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/.zcode-plugin/plugin.json",
+      "uk": "Маніфест плагіна ZCode: адреса /zcode і заголовок Authorization з прихованого поля плагіна ${user_config.sleutel}. Сервер його не виконує; справжніх ключів немає.",
+      "nl": "Manifest van de ZCode-plug-in: adres /zcode en Authorization uit een verborgen gebruikersveld. De server voert het niet uit; geen echte sleutel."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/marketplace.json",
+      "uk": "Опис ринку плагінів ZCode (назва, джерело ./, версія). Лише дані; сервер його не виконує.",
+      "nl": "Beschrijving van de ZCode-plug-inmarkt (naam, bron ./, versie). Alleen gegevens; de server voert het niet uit."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/assets/logo.svg",
+      "uk": "Логотип плагіна (SVG без скриптів). Лише зображення; сервер його не виконує.",
+      "nl": "Logo van de plug-in (SVG zonder scripts). Alleen een afbeelding; de server voert het niet uit."
+    },
+    {
+      "pad": "deploy/antigravity-plugin/verouderd/plugin.json",
+      "uk": "Старий маніфест плагіна, перенесений без змін у теку verouderd з позначкою «застаріло» замість видалення. Сервер його не виконує.",
+      "nl": "Oud manifest van de plug-in, ongewijzigd verplaatst naar verouderd in plaats van verwijderd. De server voert het niet uit."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npx tsc -p tsconfig.json --noEmit && npx tsc -p tsconfig.server.json --noEmit",
+      "resultaat": "Обидві перевірки типів завершились з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs koppelaars-ag-zc · geheugen-taken-en-13-agenten · connector-levende-rechten",
+      "resultaat": "101/101, 21/21, 10/10."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (усі набори без бази даних)",
+      "resultaat": "Див. TESTRESULTATEN.json."
+    },
+    {
+      "opdracht": "NODE_ENV=production npm run build і node scripts/plaatsing-controle.mjs з розпакованого архіву",
+      "resultaat": "Див. звіт пакета."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md",
+    "https://antigravity.google/docs/mcp.md",
+    "https://antigravity.google/docs/plugins.md",
+    "https://antigravity.google/schemas/v1/plugin.json",
+    "https://zcode.z.ai/en/docs/plugin",
+    "https://zcode.z.ai/en/docs/mcp",
+    "RFC 8252",
+    "bbf59c08 (зразок AutoClaw)"
+  ],
+  "beperkingen": [
+    "Пакет не встановлюється автоматично: власник розгортає його сам у розділі Адміністрування → Оновлення.",
+    "Обидва прапорці типово вимкнені; без них поведінка сайту не змінюється.",
+    "Не перевірено з базою даних (немає DATABASE_URL): міграції 0353/0354 і випробування, що потребують Postgres.",
+    "Не перевірено зі справжніми клієнтами ZCode і Antigravity та з живим OAuth.",
+    "Встановлена основа на сервері (20261201-220131 чи 20261202-142540) наживо не перевірялась."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Лише штучні тестові дані; жодних справжніх ключів tvh_, паролів чи токенів у репозиторії й пакеті."
+  }
+}

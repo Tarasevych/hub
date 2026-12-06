@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "naam": "github-werkruimte",
+  "titel": {
+    "uk": "Єдиний інтегрований робочий простір розробки та керування GitHub",
+    "nl": "Geïntegreerde GitHub-werkruimte voor ontwikkeling en projectbeheer"
+  },
+  "samenvatting": {
+    "uk": "Повноцінна робота з GitHub у «Моєму просторі» через єдине захищене підключення (OAuth, застосунок GitHub App, персональний ключ, однокліковий опис застосунку, код пристрою), профілі просторів, 7-рівневу матрицю прав, 13 розділів включно із запитами на злиття (/samenvoegingen), провідником і вебредактором коду, дошками Projects v2, випусками з SHA-256, контекстним ШІ та мостами з Поштою, Календарем, Пристроями, Сповіщеннями, MCP і панеллю адміністратора.",
+    "nl": "Volledige GitHub-integratie in «Mijn Ruimte» via één versleutelde koppeling, ruimteprofielen, 7-laagse rechtenmatrix, 13 onderdelen waaronder samenvoegingen, code-editor, Projects v2, uitgaven met SHA-256, contextbewuste AI en bruggen naar E-mail, Agenda, Apparaten, Meldingen, MCP en beheerpaneel."
+  },
+  "termen": {
+    "uk": [
+      "github",
+      "робочий простір github",
+      "запити на злиття",
+      "злиття",
+      "сховища коду",
+      "дошки проєктів github",
+      "матриця дозволів github",
+      "підключення github"
+    ],
+    "nl": [
+      "github",
+      "github werkruimte",
+      "samenvoegingen",
+      "opslagplaatsen",
+      "projectborden",
+      "rechtenmatrix",
+      "github koppeling"
+    ]
+  },
+  "paden": [
+    "migrations/0208_github_spiegel_en_werkruimte.sql",
+    "migrations/0348_github_werkruimte_volledig.sql",
+    "shared/github-koppeling.ts",
+    "shared/github-werkruimte.ts",
+    "backend/github-platform.ts",
+    "backend/github-oauth.ts",
+    "backend/github-app.ts",
+    "backend/github-eenklik.ts",
+    "backend/github-toegang.ts",
+    "backend/github-koppeling-opslag.ts",
+    "backend/github-werkruimte.ts",
+    "backend/github-werkruimte-uitbreiding.ts",
+    "backend/github-bruggen.ts",
+    "src/GitHubWeergave.tsx",
+    "src/github-weergave.css",
+    "src/github/",
+    "src/integraties/GithubBeheerPaneel.tsx",
+    ".agents/skills/github-workspace-engineer/SKILL.md"
+  ],
+  "werk": [
+    {
+      "taakId": "GITHUB-010",
+      "tak": "feature/github-010-werkruimte",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6",
+      "datum": "2026-11-10",
+      "uk": "Створено 13-вкладковий робочий простір GitHub, одноклікове підключення через опис застосунку та код пристрою, двосторонній міст із вебгачками HMAC-SHA256 (0208) та 7 базових інструментів ШІ."
+    },
+    {
+      "taakId": "GITHUB-011",
+      "tak": "feature/github-011-oauth-sleutelkluis",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6",
+      "datum": "2026-11-12",
+      "uk": "Узгоджено запечатування маркерів OAuth та GitHub App зі сховищем ключів користувача і прямим переходом на розблокування сховища при SLEUTELKLUIS_GESLOTEN."
+    },
+    {
+      "taakId": "GITHUB-012",
+      "tak": "feature/github-012-mobiele-weergave",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6",
+      "datum": "2026-11-14",
+      "uk": "Виконано повну адаптацію мобільної, планшетної та настільної версій для всіх 13 розділів GitHub через container-queries та перемикання панелей."
+    },
+    {
+      "taakId": "GITHUB-001",
+      "tak": "feature/github-001-20261201-135000",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (high)",
+      "datum": "2026-12-01",
+      "uk": "Здійснено повну інтеграцію GitHub у «Моєму просторі»: збереження й перемикання кількох профілів у просторі, білий список сховищ, Єдина 7-рівнева матриця дозволів, живий зведений огляд, глибокі посилання (/samenvoegingen?repo=…&nr=…), історія й атомарне перейменування файлів із захистом захищених гілок, підсвічування синтаксису, етапи, повний цикл запитів на злиття (чернетка ↔ готово, рецензенти, рядкові коментарі до коду, автозлиття з підтвердженням), інтерактивні дошки й таблиці GitHub Projects v2, випуски з примітками та SHA-256, 5 нових інструментів ШІ, живий робочий контекст ШІ, мости з Поштою, Календарем, Пристроями, Сповіщеннями й MCP, адміністративна панель та спільна навичка github-workspace-engineer."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "github-eenklik-en-profielen",
+      "uk": "Єдине підключення (OAuth, GitHub App, PAT, опис застосунку, код пристрою) зі збереженням і перемиканням профілів у просторі та білим списком дозволених сховищ",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    },
+    {
+      "id": "github-rechtenmatrix-7-lagen",
+      "uk": "Єдина 7-рівнева матриця дозволів (особистий, організаційний, сховища, ШІ, оглядач, пристрої, адміністрування) із поясненням відсутніх прав",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    },
+    {
+      "id": "github-samenvoegingen-volledig",
+      "uk": "Повний центр запитів на злиття (/samenvoegingen): редагування, чернетка ↔ готово, рецензенти, рядкові коментарі до коду, перевірки, автозлиття з підтвердженням і перехід за глибоким посиланням",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    },
+    {
+      "id": "github-veilige-webeditor-en-hernoemen",
+      "uk": "Провідник і вебредактор коду з підсвічуванням синтаксису, попереднім переглядом змін, історією та атомарним перейменуванням файла при суворому блокуванні прямого запису в захищені гілки й .github/workflows",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    },
+    {
+      "id": "github-projects-v2-bord-en-tabel",
+      "uk": "Інтерактивні дошки за станами й таблиці GitHub Projects v2 зі зміною статусу, дати строку та додаванням задач і запитів на злиття",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    },
+    {
+      "id": "github-ai-context-en-dienstbruggen",
+      "uk": "Живий робочий контекст для ШІ (github-actieve-werkruimte), 12 двомовних інструментів ШІ з підтвердженням запису та мости з Поштою (чернетки), Календарем (дедуплікація), Пристроями, Сповіщеннями, MCP і панеллю адміністратора",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-12-01",
+      "betreft": "GITHUB-001 — єдиний робочий простір GitHub у Моєму просторі",
+      "uk": "Перетворити https://github.tarasevych.com/samenvoegingen та весь пов’язаний функціонал GitHub на повноцінний інтегрований робочий простір розробки, керування проєктами та взаємодії ШІ без переписування з нуля та зі збереженням чинної архітектури.",
+      "behouden": [
+        "Чинна картка підключення, однокліковий вхід і зашифроване сховище ключів без полів паролів у оглядачі",
+        "Сувора ізоляція особистого (prive) та технічного (technisch) просторів через RLS",
+        "Повна заборона непомітної зміни захищених гілок та самостійного злиття агентами ШІ"
+      ]
+    }
+  ],
+  "open": [],
+  "bijgewerkt": "2026-12-01"
+}

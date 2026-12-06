@@ -1,8 +1,5 @@
-// UI-015 — de NIEUWE presentatie van «Способи входу» (vlag aanmeldmethoden-vnext). De CONTROLLER
-// (src/ToegangslaagWeergave.tsx) blijft ongewijzigd: dit paneel krijgt exact dezelfde props als de oude AccessPlanePanels
-// en gebruikt dezelfde write/step-up/herstel-stromen. Opbouw naar het referentiebeeld: hero → zoek/chips → hoofdmethoden →
-// extra bescherming → toegang voor anderen → sessieverwijzing → eerlijke aanbiederscatalogus. Regels: geen verzonnen
-// standen of cijfers; geheimen alleen in het detailpaneel; ankers aanmeldmethoden-* blijven werken (dossier §8.5).
+// UI-015 / IDENTITEIT-016 — єдине узгоджене подання «Способів входу» без перемикачів альтернативних макетів.
+// Контролер (src/ToegangslaagWeergave.tsx) передає єдиний набір властивостей; якорі aanmeldmethoden-* збережені.
 import { MonitorSmartphone, ShieldCheck } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -41,7 +38,10 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
   const [detail, setDetail] = useState<MethodeUi | null>(null);
   const [wijziging] = useState(wijzigingUitUrl);
   const kaarten = useMemo(() => snapshotNaarKaarten(data), [data]);
-  const zichtbaar = useMemo(() => zoekFilter(kaarten, lang, zoek, groep), [kaarten, lang, zoek, groep]);
+  const filterGroepen: readonly AanmeldGroep[] | undefined = p.alleen ? ['alles', 'inloggen', 'passkey', 'delegatie'] : undefined;
+  const zichtbaar = useMemo(() => zoekFilter(kaarten, lang, zoek, groep).filter(k =>
+    !p.alleen || ['google', 'password', 'passkey', 'vault', 'guest-code'].includes(k.id)
+  ), [kaarten, lang, zoek, groep, p.alleen]);
   const open = useCallback((k: MethodeUi) => setDetail(k), []);
   const geladen = data.factors.some((f) => f.status !== 'loading');
 
@@ -57,7 +57,7 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
       const k = kaarten.find((x) => x.id === doelId);
       if (k) { setDetail(k); return; }
     }
-    try { document.getElementById('aanmeldmethoden-google')?.scrollIntoView({ block: 'start' }); } catch { /* geen scroll */ }
+    try { const gEl = document.getElementById('aanmeldmethoden-google'); if (gEl && !gEl.closest?.('.ia-inline')) gEl.scrollIntoView({ block: 'start' }); } catch { /* geen scroll */ }
   }, [geladen, kaarten]);
   // Lopende stromen horen zichtbaar te blijven: een gestarte TOTP-setup of vers aangemaakte herstelcodes openen hun detail
   // vanzelf (de codes verschijnen uitsluitend in het geïsoleerde, bestaande één-keer-venster van HerstelcodesSectie).
@@ -88,15 +88,15 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
       {wijziging ? <ToegangWijziging lang={lang} context={p.context} id={wijziging} onChange={() => void p.load()} /> : null}
       {p.tempPassword ? <p className='amv-melding is-info'><strong>{tr(lang, 'Тимчасовий пароль', 'Tijdelijk wachtwoord')}</strong><code className='amv-geheim'>{p.tempPassword}</code></p> : null}
 
-      <Hero lang={lang} onCta={ctaDoel} />
-      <MethodeFilter lang={lang} groep={groep} onGroep={setGroep} onZoek={setZoek} />
+      {!p.alleen&&<Hero lang={lang} onCta={ctaDoel} />}
+      {!p.alleen ? <MethodeFilter lang={lang} groep={groep} groepen={filterGroepen} onGroep={setGroep} onZoek={setZoek} /> : null}
 
       {sectie('Основні способи', 'Hoofdmethoden', van(['google', 'password', 'passkey', 'totp']))}
       {sectie('Додатковий захист', 'Extra bescherming', van(['recovery', 'vault']))}
       {sectie('Доступ іншим', 'Toegang voor anderen', van(['guest-code']))}
       {!zichtbaar.length ? <p className='amv-leeg' data-amv-leeg=''>{tr(lang, 'Нічого не знайдено за цим запитом чи фільтром.', 'Niets gevonden met deze zoekterm of dit filter.')}</p> : null}
 
-      <section className='amv-sectie'>
+      {!p.alleen&&<section className='amv-sectie'>
         <div className='amv-verwijzingen'>
           <a className='amv-verwijzing' data-amv-sessies='' href={`/sessies?lang=${lang}`}>
             <MonitorSmartphone aria-hidden='true' />
@@ -106,14 +106,20 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
           <div className='amv-verwijzing is-stil'>
             <ShieldCheck aria-hidden='true' />
             <span><strong>{tr(lang, 'Підтвердження важливих дій', 'Bevestiging van belangrijke acties')}</strong>
-              <small>{tr(lang, 'Passkey, код автентифікатора, код відновлення або повторний вхід у Google — як і раніше.', 'Passkey, authenticatorcode, herstelcode of opnieuw aanmelden bij Google — zoals altijd.')}</small></span>
+              <small>{tr(lang, 'Ключ доступу, код автентифікатора, код відновлення або повторний вхід у Google — як і раніше.', 'Passkey, authenticatorcode, herstelcode of opnieuw aanmelden bij Google — zoals altijd.')}</small></span>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <AanbiederCatalogus lang={lang} context={p.context} />
+      <AanbiederCatalogus
+        lang={lang}
+        context={p.context}
+        zonder={p.telegramSectie ? ['telegram'] : []}
+        beheer={Boolean((data as { admin?: unknown }).admin)}
+      />
 
       {detail ? <MethodeDetail lang={lang} kaart={kaarten.find((k) => k.id === detail.id) || detail} p={p} smal={smal} onSluit={() => setDetail(null)} /> : null}
     </div>
   );
 }
+

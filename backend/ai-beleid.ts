@@ -308,9 +308,9 @@ export function aiBeleidRoutes(deps: { requireSession: RequireSession }): Record
     }
   }) as RouterMiddleware;
   return {
-    'POST /api/owner/ai-beleid/overzicht': [eigenaar(['admin', 'mcp'], async (_ctx, e) => overzicht(e))],
-    'POST /api/owner/ai-beleid/voorstel': [eigenaar(['admin', 'mcp'], async (ctx, e) => voorstel(e, lichaam(ctx.body).ops))],
-    'POST /api/owner/ai-beleid/ondertekenen': [eigenaar(['admin', 'mcp'], async (ctx, e, auth) => {
+    'POST /api/owner/ai-beleid/overzicht': [eigenaar(['admin', 'mcp', 'ai'], async (_ctx, e) => overzicht(e))],
+    'POST /api/owner/ai-beleid/voorstel': [eigenaar(['admin', 'mcp', 'ai'], async (ctx, e) => voorstel(e, lichaam(ctx.body).ops))],
+    'POST /api/owner/ai-beleid/ondertekenen': [eigenaar(['admin', 'mcp', 'ai'], async (ctx, e, auth) => {
       const uit = await ondertekenen(e, lichaam(ctx.body));
       if (uit.resultaat === 'klaar') {
         await passkeyStapOpVastleggen(auth as unknown as StapOpAuth).catch(() => false);

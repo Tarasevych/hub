@@ -71,15 +71,15 @@ export async function main(): Promise<number> {
       zonder.find((m) => m.id === 'eigen-agent')?.staat === 'aansluiten' && met.find((m) => m.id === 'eigen-agent')?.staat === 'werkt');
     check('16a een agent zonder mail.read maakt de motor niet «werkt» (geen valse groene pastille)',
       motorenMetStand([agent({ allowedMailRead: false, scopes: ['files.read'] })]).find((m) => m.id === 'eigen-agent')?.staat === 'aansluiten');
-    check('16a niets imiteren: een externe dienst zonder koppeling is en blijft «ще немає», en heeft GEEN knop',
-      met.filter((m) => m.id !== 'eigen-agent').every((m) => m.staat === 'nog-niet' && m.aansluitenHref === '')
+    check('16a niets imiteren: zonder eigen sleutel of goedgekeurde gedeelde motor staat elke vertaaldienst op «aansluiten» (nooit op «werkt»)',
+      met.filter((m) => m.id !== 'eigen-agent').every((m) => m.staat === 'aansluiten' && m.aansluitenHref === '/ai')
       && VERTAAL_MOTOREN.filter((m) => m.staat === 'nog-niet').every((m) => m.aansluitenHref === '')
       && zonder.filter((m) => m.staat === 'aansluiten').every((m) => m.aansluitenHref !== ''),
       met.map((m) => `${m.id}=${m.staat}${m.aansluitenHref ? '+knop' : ''}`).join(','));
     check('16a de knop «Підключити» wijst naar «Доступ ШІ», net als de andere integratiekaarten',
       met.find((m) => m.id === 'eigen-agent')?.aansluitenHref === '/ai' || zonder.find((m) => m.id === 'eigen-agent')?.aansluitenHref === '/ai');
-    check('16a de SERVER bepaalt de stand (de balk kan «працює» niet zelf verzinnen): /state stuurt `motoren` mee',
-      /motoren: motorenMetStand\(priveAgents\)/.test(routes));
+    check('16a de SERVER bepaalt de stand uit privé-agenten, gedeelde motoren en eigen sleutels: /state stuurt `motoren` mee',
+      /motoren: motorenMetStand\(priveAgents,\s*false,\s*dienstMotoren,\s*eigenSleutels\)/.test(routes));
     check('16a de balk toont de kaarten met pastille, uitleg en één knop; bij «ще немає» staat er expliciet dat er niets is',
       /data-testid="ai-vb-motoren"/.test(balk) && /data-motor-staat=\{motor\.staat\}/.test(balk)
       && /motor\.staat === 'aansluiten' && motor\.aansluitenHref \?/.test(balk) && balk.includes('Підключення ще не написано')
@@ -158,8 +158,8 @@ export async function main(): Promise<number> {
     check('16d reproductie weg: «ШІ» heeft nu een uitleg met icoon (InfoTip) die zegt dat het géén tweede rушій is',
       /import \{ InfoTip \} from '\.\.\/InfoTip'/.test(balk) && /<InfoTip className="ai-vb-uitleg" label=(?:"Що таке «ШІ» в цій панелі"|\{t\('Що таке «ШІ» в цій панелі', 'Wat «AI» in dit paneel betekent'\)\})>/.test(balk) /* 21.10 (рецензія UX): label uk + nl */
       && balk.includes('Це не окремий рушій і не кнопка.'));
-    check('16d de echte motorkeuze staat op een eigen, benoemde plek («Рушії перекладу»), dus de twee zijn niet meer te verwarren',
-      /data-testid="ai-vb-btn-motoren"/.test(balk) && balk.includes('Рушії перекладу'));
+    check('16d de echte motorkeuze staat op een eigen, benoemde plek («Рушії ШІ», MAILAI-002), dus de twee zijn niet meer te verwarren',
+      /data-testid="ai-vb-btn-motoren"/.test(balk) && balk.includes("t('Рушії ШІ', 'AI-motoren')"));
     check('16d ook de «ШІ»-balk van de lezer (punt 14) heeft uitleg + icoon, zodat beide knoppen te begrijpen zijn',
       /data-tooltip=\{uitleg\}/.test(lees('src/MailLezerAi.tsx')) && /<Sparkles aria-hidden="true" \/>/.test(lees('src/MailLezerAi.tsx')));
   }

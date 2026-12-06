@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "GITHUB-001/20261201-141005-antigravity",
+  "taakId": "GITHUB-001",
+  "tijd": "2026-12-01T14:10:05.163Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Повний аудит інтеграції GitHub у Моєму просторі (інтерфейс, серверні маршрути, OAuth/App/PAT/Device, ШІ-конектори, міграції, тести) та розбудова єдиного робочого простору розробки й керування GITHUB-001"
+  },
+  "waarom": {
+    "uk": "Перетворення github.tarasevych.com/samenvoegingen та всього функціоналу GitHub на повноцінний інтегрований робочий простір розробки, ШІ, пошти, календаря, пристроїв, сповіщень, MCP та адміністративної панелі"
+  },
+  "tak": "feature/github-001-20261201-181500",
+  "pr": null,
+  "onderwerpen": [
+    "vertaling-en-integraties"
+  ]
+}

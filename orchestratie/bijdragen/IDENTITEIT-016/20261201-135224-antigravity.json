@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "IDENTITEIT-016/20261201-135224-antigravity",
+  "taakId": "IDENTITEIT-016",
+  "tijd": "2026-12-01T13:52:24.681Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено замовлення власника IDENTITY-004 поверх основи 20261201-120140: вилучено 23 файли колишніх макетів, створено 3-групове оформлення id.tarasevych.com із 16 різними значками, пошуком, довідками «?» і монтуванням одного активного розділу, пройдено повне складання, модульні, консолідаційні та живі оглядачеві перевірки в Chromium",
+    "nl": "Opdracht IDENTITY-004 voltooid bovenop basis 20261201-120140: 23 oude opmaakbestanden verwijderd, driegroepsweergave van id.tarasevych.com gebouwd met 16 unieke pictogrammen, zoekveld, «?»-hulpkaarten en één actief onderdeel, en volledige bouw-, eenheids-, consolidatie- en Chromium-proeven geslaagd"
+  },
+  "waarom": {
+    "uk": "Остаточна відмова від кількох макетів облікового запису на користь одного сучасного, швидкого й безпечного вигляду в мові дизайну «Мого простору» без втрати жодного налаштування користувача",
+    "nl": "Definitieve overgang naar één samenhangende, snelle en veilige weergave van de accountinstellingen in de vormentaal van Mijn Ruimte zonder verlies van gebruikersvoorkeuren"
+  },
+  "bouwtVoortOp": [
+    "IDENTITEIT-016/20261201-122645-antigravity"
+  ],
+  "tak": "feature/identiteit-016-20261201-120904",
+  "pr": null,
+  "commits": [
+    "b52be3ef7ad069c3bc50f995b5456e0e024b4dcb"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

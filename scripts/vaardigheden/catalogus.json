@@ -1,0 +1,1125 @@
+{
+  "schema": 1,
+  "doel": "Короткі відомості для добору навичок. Сам покажчик не надає прав доступу.",
+  "vaardigheden": [
+    {
+      "naam": "project-verkennen",
+      "pad": ".agents/skills/project-verkennen/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [],
+      "samenvatting": {
+        "uk": "Огляд будови проєкту, служб, правил і залежностей без змін.",
+        "nl": "Projectopbouw, diensten, regels en afhankelijkheden verkennen zonder wijzigingen."
+      },
+      "termen": {
+        "uk": [
+          "оглянь проєкт",
+          "будова проєкту",
+          "структура",
+          "ознайомлення",
+          "розташовано",
+          "де знайти",
+          "залежності",
+          "служби",
+          "проєкт",
+          "архітектура"
+        ],
+        "nl": [
+          "project verkennen",
+          "projectopbouw",
+          "structuur",
+          "waar staat",
+          "afhankelijkheden",
+          "diensten",
+          "architectuur",
+          "verkennen"
+        ]
+      },
+      "vereisteHulpmiddelen": []
+    },
+    {
+      "naam": "site-ontwikkelen",
+      "pad": ".agents/skills/site-ontwikkelen/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "project-verkennen"
+      ],
+      "samenvatting": {
+        "uk": "Створення й удосконалення сторінок та служб з перевірками і координацією.",
+        "nl": "Webpagina's en diensten ontwikkelen met controles en coördinatie."
+      },
+      "termen": {
+        "uk": [
+          "розроби",
+          "створи сторінку",
+          "додай розділ",
+          "удоскональ",
+          "макет",
+          "кнопки",
+          "сайт",
+          "сторінку",
+          "створення сайту"
+        ],
+        "nl": [
+          "ontwikkel",
+          "maak een pagina",
+          "verbeter",
+          "website",
+          "pagina",
+          "knoppen",
+          "opmaak",
+          "bouw",
+          "aanpassen"
+        ]
+      },
+      "vereisteHulpmiddelen": [
+        "orch_taak_start:beheer"
+      ]
+    },
+    {
+      "naam": "wijziging-controleren",
+      "pad": ".agents/skills/wijziging-controleren/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "project-verkennen"
+      ],
+      "samenvatting": {
+        "uk": "Перевірка змін, випробувань, безпеки, мобільного вигляду й міграцій.",
+        "nl": "Wijzigingen, tests, beveiliging, mobiel ontwerp en migraties controleren."
+      },
+      "termen": {
+        "uk": [
+          "перевір зміни",
+          "перевірка змін",
+          "перевірити зміни",
+          "випробування",
+          "безпека",
+          "готовність",
+          "знайди вади",
+          "безпеку",
+          "аудит змін",
+          "звірити міграції"
+        ],
+        "nl": [
+          "controleer wijzigingen",
+          "wijzigingen controleren",
+          "testen",
+          "beveiliging",
+          "klaar voor uitgave",
+          "toetsen",
+          "kwaliteit",
+          "nazicht"
+        ]
+      },
+      "vereisteHulpmiddelen": []
+    },
+    {
+      "naam": "uitgave-voorbereiden",
+      "pad": ".agents/skills/uitgave-voorbereiden/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "wijziging-controleren",
+        "ontwikkelgeheugen-bewaken"
+      ],
+      "samenvatting": {
+        "uk": "Підготовка випуску, перевірка основи, міграцій на PostgreSQL 18.6, каталогу пошуку, запасних копій, встановлення й повернення версії.",
+        "nl": "Uitgave voorbereiden, basis, PostgreSQL 18.6-migraties, zoekcatalogus, reservekopieën, installatie en terugdraaien controleren."
+      },
+      "termen": {
+        "uk": [
+          "випуск",
+          "випуски",
+          "випуску",
+          "випусків",
+          "збирання випуску",
+          "підготуй випуск",
+          "опублікуй випуск",
+          "перевір випуск",
+          "оновлення",
+          "розгортання",
+          "архів",
+          "встановлення",
+          "встановити",
+          "встанови",
+          "пам'ятка встановлення",
+          "пам’ятка встановлення",
+          "резервна копія",
+          "резервні копії",
+          "резервних копій",
+          "запасна копія",
+          "запасні копії",
+          "запасних копій",
+          "відновлення",
+          "відновлюваність",
+          "відкотити",
+          "відкат",
+          "повернення версії",
+          "повернути попередню версію",
+          "ключ доступу",
+          "міграція",
+          "міграції",
+          "каталог пошуку",
+          "отримай архів",
+          "копія в телеграм",
+          "телеграм випуск"
+        ],
+        "nl": [
+          "uitgave",
+          "uitrol",
+          "versie",
+          "release",
+          "pakket",
+          "archief",
+          "installeren",
+          "installatie",
+          "bijwerken",
+          "publiceren",
+          "updates",
+          "reservekopie",
+          "reservekopieën",
+          "herstel",
+          "terugdraaien",
+          "voorcontrole",
+          "migratie",
+          "migraties",
+          "zoekcatalogus",
+          "ontwikkelarchief",
+          "passkey",
+          "telegram kopie",
+          "telegram release"
+        ]
+      },
+      "vereisteHulpmiddelen": [
+        "uitrol_voorstel_begin:beheer"
+      ],
+      "ookBekendAls": [
+        {
+          "bron": "claude.ai (обліковий запис власника)",
+          "naam": "mijn-ruimte-vypusk"
+        }
+      ]
+    },
+    {
+      "naam": "ontwikkelgeheugen-bewaken",
+      "pad": ".agents/skills/ontwikkelgeheugen-bewaken/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [],
+      "samenvatting": {
+        "uk": "Пам’ять розвитку: ідеї, рішення, історія агентів, передавання роботи, повторне використання файлів і попередніх виправлень.",
+        "nl": "Ontwikkelgeheugen: ideeën, besluiten, agentgeschiedenis, werkoverdracht, bestanden hergebruiken en eerdere oplossingen terugvinden."
+      },
+      "termen": {
+        "uk": [
+          "пам’ять розвитку",
+          "пам'ять розвитку",
+          "спільна пам’ять",
+          "пам'ять проєкту",
+          "запам’ятай",
+          "запам'ятай",
+          "зафіксуй ідею",
+          "збережи ідею",
+          "історія агентів",
+          "історію агентів",
+          "історія роботи",
+          "історію роботи",
+          "передавання роботи",
+          "передай іншому агенту",
+          "передати роботу",
+          "віднови сеанс",
+          "відновити розмову",
+          "попереднє виправлення",
+          "старе виправлення",
+          "знайди попередній файл",
+          "знайди створений файл",
+          "не створюй заново",
+          "повторне використання",
+          "раніше створені файли",
+          "де збереглися файли",
+          "знайти історію",
+          "центру роботи агентів",
+          "журнал агентів"
+        ],
+        "nl": [
+          "ontwikkelgeheugen",
+          "projectgeheugen",
+          "onthoud het idee",
+          "idee vastleggen",
+          "agentgeschiedenis",
+          "werkoverdracht",
+          "draag het werk over",
+          "eerder gemaakte bestanden",
+          "oude bestanden terugvinden",
+          "eerdere oplossing",
+          "terugkerende fout",
+          "werk hervatten",
+          "gespreksgeschiedenis",
+          "besluiten bewaren",
+          "bestanden hergebruiken",
+          "agentenjournaal"
+        ]
+      },
+      "vereisteHulpmiddelen": []
+    },
+    {
+      "naam": "koppelingen-echte-vorm-testen",
+      "pad": ".agents/skills/koppelingen-echte-vorm-testen/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "ontwikkelgeheugen-bewaken"
+      ],
+      "samenvatting": {
+        "uk": "Випробування підключень Telegram, IMAP і зовнішніх служб на знеособленій справжній будові даних, правах, повторах і відмовах.",
+        "nl": "Telegram-, IMAP- en externe koppelingen testen met geanonimiseerde echte gegevensvormen, rechten, herhalingen en weigeringen."
+      },
+      "termen": {
+        "uk": [
+          "підключення",
+          "підключень",
+          "справжня будова",
+          "справжній будові",
+          "справжні дані",
+          "справжніх даних",
+          "реальні дані",
+          "реальних даних",
+          "знеособлений зразок",
+          "знеособлені зразки",
+          "телеграм",
+          "вхід через telegram",
+          "приймач подій",
+          "вхідні сповіщення",
+          "пошта imap",
+          "підпис",
+          "нові поля",
+          "необов'язкові поля",
+          "повторна доставка",
+          "застаріла відповідь",
+          "застарів",
+          "відмова доступу",
+          "межові стани",
+          "зовнішня служба"
+        ],
+        "nl": [
+          "koppeling",
+          "koppelingen",
+          "echte vorm",
+          "echte gegevensvormen",
+          "echte berichten",
+          "geanonimiseerd",
+          "telegram",
+          "initdata",
+          "signature",
+          "imap",
+          "webhook",
+          "nieuwe velden",
+          "herhaling",
+          "verlopen",
+          "weigering",
+          "rechten",
+          "randgevallen"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "ookBekendAls": [
+        {
+          "bron": "claude.ai (обліковий запис власника)",
+          "naam": "perevirka-intehratsii-spravzhnimy-danymy"
+        }
+      ]
+    },
+    {
+      "naam": "uiterlijk-van-schermafdruk-herstellen",
+      "pad": ".agents/skills/uiterlijk-van-schermafdruk-herstellen/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "ontwikkelgeheugen-bewaken"
+      ],
+      "samenvatting": {
+        "uk": "Усунення вад інтерфейсу за знімком екрана на телефоні й комп’ютері, у світлому й темному оформленні, двома мовами з аналізом каскаду стилів.",
+        "nl": "Uiterlijke fouten vanaf een schermafdruk herstellen op telefoon en desktop, licht en donker thema, in beide talen met stijlanalyse."
+      },
+      "termen": {
+        "uk": [
+          "знімок екрана",
+          "знімком екрана",
+          "знімку екрана",
+          "зі знімка",
+          "за знімком",
+          "вада вигляду",
+          "вади вигляду",
+          "виправ вигляд",
+          "вигляд інтерфейсу",
+          "інтерфейс",
+          "каскад стилів",
+          "конфліктні стилі",
+          "стилі",
+          "верстка",
+          "гострі кути",
+          "накладання",
+          "обрізання",
+          "горизонтальна прокрутка",
+          "вузький екран",
+          "вузькому екрані",
+          "світле оформлення",
+          "темне оформлення",
+          "світла тема",
+          "темна тема",
+          "темній темі",
+          "світлій темі",
+          "обидві мови",
+          "двома мовами",
+          "телефон і комп’ютер",
+          "переглядач"
+        ],
+        "nl": [
+          "schermafdruk",
+          "uiterlijk",
+          "opmaakfout",
+          "visuele fout",
+          "stijlen",
+          "cascade",
+          "overlapping",
+          "afgeknipt",
+          "horizontaal scrollen",
+          "smal scherm",
+          "telefoon en desktop",
+          "licht en donker",
+          "donker thema",
+          "licht thema",
+          "beide talen",
+          "contrast",
+          "browser"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "ookBekendAls": [
+        {
+          "bron": "claude.ai (обліковий запис власника)",
+          "naam": "ui-defekt-zi-znimka"
+        }
+      ]
+    },
+    {
+      "naam": "prestatie-meten",
+      "pad": ".agents/skills/prestatie-meten/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "ontwikkelgeheugen-bewaken"
+      ],
+      "samenvatting": {
+        "uk": "Вимірювання швидкодії до й після змін на умовно повільному телефоні з навантаженням процесора й мережі, причинами, цифрами й похибкою.",
+        "nl": "Prestaties vóór en na wijzigingen meten op een trage telefoon met CPU- en netwerkbeperking, oorzaken, cijfers en foutmarges."
+      },
+      "termen": {
+        "uk": [
+          "швидкодія",
+          "швидкодію",
+          "швидкодії",
+          "виміряй швидкодію",
+          "вимірювання швидкодії",
+          "швидкість",
+          "повільний телефон",
+          "повільному телефоні",
+          "навантаження процесора",
+          "затримка мережі",
+          "холодний запуск",
+          "теплий запуск",
+          "похибка",
+          "розкид",
+          "медіана",
+          "каскад запитів",
+          "довгі завдання",
+          "гальмує",
+          "повільно відкривається",
+          "оптимізація",
+          "порівняння до і після"
+        ],
+        "nl": [
+          "prestatie",
+          "prestaties",
+          "snelheid",
+          "trage telefoon",
+          "cpu beperking",
+          "netwerkvertraging",
+          "meten",
+          "meting",
+          "foutmarge",
+          "mediaan",
+          "spreiding",
+          "koud laden",
+          "warm laden",
+          "lange taken",
+          "traag",
+          "voor en na"
+        ]
+      },
+      "vereisteHulpmiddelen": []
+    },
+    {
+      "naam": "mijn-ruimte",
+      "pad": ".agents/skills/mijn-ruimte/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [],
+      "samenvatting": {
+        "uk": "Двосторонній з’єднувач MCP і міст Google Antigravity та AutoClaw для сайту, оглядача, ПК і сервера.",
+        "nl": "Tweerichtings-MCP-connector en brug van Google Antigravity en AutoClaw voor site, browser, pc en server."
+      },
+      "termen": {
+        "uk": [
+          "мій простір",
+          "з’єднувач",
+          "антигравіті",
+          "antigravity",
+          "autoclaw",
+          "розширення оглядача",
+          "локальний пк",
+          "керування оглядачем",
+          "mcp міст",
+          "договори",
+          "правнича перевірка",
+          "двосторонній з’єднувач"
+        ],
+        "nl": [
+          "mijn ruimte",
+          "mijn-ruimte",
+          "antigravity",
+          "autoclaw",
+          "browserextensie",
+          "lokale pc",
+          "tweerichtingsbrug",
+          "mcp connector",
+          "juridische controle",
+          "serverbeheer"
+        ]
+      },
+      "vereisteHulpmiddelen": [
+        "v2_whoami:gebruiker"
+      ]
+    },
+    {
+      "naam": "reyestr-lohotypiv",
+      "pad": ".agents/skills/reyestr-lohotypiv/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "site-ontwikkelen"
+      ],
+      "titel": {
+        "uk": "Реєстр логотипів",
+        "nl": "Merkregister"
+      },
+      "samenvatting": {
+        "uk": "Логотипи сервісів, компаній і агентів лише з єдиного реєстру src/merk; власний логотип користувача.",
+        "nl": "Logo's van diensten, bedrijven en agenten alleen uit het ene merkregister src/merk; eigen logo van de gebruiker."
+      },
+      "termen": {
+        "uk": [
+          "логотип",
+          "логотипи",
+          "реєстр логотипів",
+          "знак",
+          "емблема",
+          "бренд",
+          "іконка сервісу",
+          "свій логотип"
+        ],
+        "nl": [
+          "logo",
+          "logo's",
+          "merkregister",
+          "merk",
+          "embleem",
+          "merkteken",
+          "eigen logo"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "ookBekendAls": [
+        {
+          "bron": "claude.ai (обліковий запис власника)",
+          "naam": "reyestr-lohotypiv"
+        }
+      ]
+    },
+    {
+      "naam": "bijdragen-vastleggen",
+      "pad": ".agents/skills/bijdragen-vastleggen/SKILL.md",
+      "versie": "1.1.0",
+      "afhankelijkheden": [
+        "ontwikkelgeheugen-bewaken"
+      ],
+      "samenvatting": {
+        "uk": "Облік авторства (людина, агент, модель, що й чому), досьє функції з усією історією та злиття гілок і навичок без утрати можливостей.",
+        "nl": "Auteurschap per bijdrage (mens, agent, model, wat en waarom), functiedossier met de hele geschiedenis en samenvoegen zonder verlies van mogelijkheden."
+      },
+      "termen": {
+        "uk": [
+          "хто це зробив",
+          "хто що зробив",
+          "авторство",
+          "автор агента",
+          "яка модель",
+          "облік внесків",
+          "досьє функції",
+          "історія функції",
+          "зібрати в одному місці",
+          "зникла можливість",
+          "втратилася функція",
+          "злиття без втрат",
+          "об’єднати панелі",
+          "об'єднати панелі",
+          "переробив інший агент",
+          "чому знову інакше",
+          "паралельні агенти",
+          "продовжити чужу роботу"
+        ],
+        "nl": [
+          "auteurschap",
+          "wie deed wat",
+          "bijdrage vastleggen",
+          "functiedossier",
+          "functiegeschiedenis",
+          "mogelijkheid verdwenen",
+          "samenvoegen zonder verlies",
+          "parallelle agenten",
+          "werk overnemen"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "mogelijkheden": [
+        {
+          "id": "start-overzicht",
+          "uk": "Старт сеансу командою orch begin: правила, навички, досьє, внески, паралельна робота",
+          "nl": "Sessiestart met orch begin",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "bijdrage-vastleggen",
+          "uk": "Запис внеску з людиною, агентом, платформою, конкретною моделлю, видом, причиною й попередником",
+          "nl": "Bijdrage vastleggen met mens, agent, model, soort, reden en voorganger",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "dossier-bijwerken",
+          "uk": "Доповнення досьє функції: робота, можливості зі станом, зауваження власника",
+          "nl": "Functiedossier aanvullen",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "samenvoegen-zonder-verlies",
+          "uk": "Злиття гілок і навичок без утрати можливостей і перевірка orch behoud",
+          "nl": "Samenvoegen zonder verlies met orch behoud",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ]
+    },
+    {
+      "naam": "klimop-architectuur",
+      "pad": ".agents/skills/klimop-architectuur/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "project-verkennen",
+        "ontwikkelgeheugen-bewaken"
+      ],
+      "titel": {
+        "uk": "Архітектура живої цифрової екосистеми «Плющ»",
+        "nl": "Architectuur van het levende digitale ecosysteem «Klimop»"
+      },
+      "samenvatting": {
+        "uk": "Головний архітектурний маніфест «Плющ»: 7 елементів, відсутність одноосібної влади, 15 питань перевірки змін, 14 заборонених спрощень і Етапи 0–12 без самовільної зміни робочого середовища.",
+        "nl": "Hoofdarchitectuurmanifest «Klimop»: 7 structuurelementen, geen alleenheerschappij, 15 architectuurcontrolevragen, 14 verboden vereenvoudigingen en Fasen 0–12 zonder eigenmachtige productiewijziging."
+      },
+      "termen": {
+        "uk": [
+          "екосистема плющ",
+          "архітектурний маніфест",
+          "цифровий плющ",
+          "маніфест плющ",
+          "плющ",
+          "коріння стебла листя вусики",
+          "незалежні вузли",
+          "порогові підписи фрост",
+          "захист від примусу",
+          "перевірюваний поділ секретів",
+          "постквантова криптографія",
+          "15 питань архітектурної перевірки",
+          "заборонені спрощення"
+        ],
+        "nl": [
+          "ecosysteem klimop",
+          "architectuurmanifest",
+          "digitale klimop",
+          "manifest klimop",
+          "klimop",
+          "wortels stengels bladeren hechtranken",
+          "onafhankelijke knooppunten",
+          "drempelhandtekeningen frost",
+          "dwangbestendigheid",
+          "postkwantumcryptografie",
+          "15 architectuurcontrolevragen",
+          "verboden vereenvoudigingen"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "mogelijkheden": [
+        {
+          "id": "klimop-15-vragen-toets",
+          "uk": "Обов’язкова 15-пунктова архітектурна перевірка кожної зміни перед упровадженням (§42 маніфесту)",
+          "nl": "Verplichte architectuurcontrole van 15 vragen vóór invoering (§42)",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "klimop-verboden-vereenvoudigingen",
+          "uk": "Відсікання 14 заборонених спрощень під час проєктування, написання коду та звітування (§43 маніфесту)",
+          "nl": "Wering van de 14 verboden vereenvoudigingen (§43)",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "klimop-fasen-0-tot-12",
+          "uk": "Поетапний перехід за Етапами 0–12 та 16 напрямами відповідальності агентів без вимкнення чинної інфраструктури (§32–§36, §45)",
+          "nl": "Gefaseerde overgang langs Fasen 0–12 zonder uitschakeling van de productie-infrastructuur",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ]
+    },
+    {
+      "naam": "movnyi-zakon",
+      "pad": ".agents/skills/movnyi-zakon/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [],
+      "titel": {
+        "uk": "Абсолютний мовний закон (uk + nl)",
+        "nl": "Absolute taalwet (uk + nl)"
+      },
+      "samenvatting": {
+        "uk": "Єдиний спільний для 14 агентів текст мовного закону власника: лише чиста українська та нідерландська мови, заборона російської, літер поза українською абеткою, суржику, англійської прози й технічного жаргону, таблиця питомих відповідників і автоперевірка перед кожною дією.",
+        "nl": "De enige gedeelde tekst van de taalwet van de eigenaar voor alle 14 agenten: uitsluitend zuiver Oekraïens en Nederlands, verbod op Russisch, letters buiten het Oekraïense alfabet, mengtaal, Engels proza en jargon, met een tabel van eigen termen en zelfcontrole vóór elke handeling."
+      },
+      "termen": {
+        "uk": [
+          "мовний закон",
+          "абсолютний мовний закон",
+          "чиста українська",
+          "двомовність",
+          "суржик",
+          "русизми",
+          "технічний жаргон",
+          "питомі відповідники"
+        ],
+        "nl": [
+          "taalwet",
+          "absolute taalwet",
+          "zuiver nederlands",
+          "tweetaligheid",
+          "mengtaal",
+          "jargon",
+          "eigen termen"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "mogelijkheden": [
+        {
+          "id": "taalwet-twee-talen",
+          "uk": "Лише чиста українська (uk) та нідерландська (nl) мови в усіх текстах, коді, метаданих і спілкуванні",
+          "nl": "Uitsluitend zuiver Oekraïens en Nederlands in alle teksten, code, metadata en communicatie",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "taalwet-verboden-letters-en-jargon",
+          "uk": "Заборона літер поза українською абеткою, русизмів, суржику, активних дієприкметників і технічного жаргону з таблицею питомих відповідників",
+          "nl": "Verbod op letters buiten het Oekraïense alfabet, russismen, mengtaal, actieve deelwoorden en jargon, met tabel van eigen termen",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "taalwet-zelfcontrole",
+          "uk": "Обов’язкова автоперевірка тексту й коду перед кожною відповіддю, збереженням файла та відправленням змін",
+          "nl": "Verplichte zelfcontrole van tekst en code vóór elk antwoord, elke opslag en elke verzending",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "taalwet-tweetalige-pariteit",
+          "uk": "Парні українські та нідерландські статті й тексти інтерфейсу з однаковою будовою, умовами та станом",
+          "nl": "Gekoppelde Oekraïense en Nederlandse artikelen en interfaceteksten met gelijke opbouw, voorwaarden en status",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ],
+      "ookBekendAls": [
+        {
+          "bron": "globale regels van de eigenaar (Antigravity)",
+          "naam": "movnyi-zakon"
+        },
+        {
+          "bron": "MCP-bron",
+          "naam": "mr://skills/movnyi-zakon"
+        }
+      ]
+    },
+    {
+      "naam": "github-workspace-engineer",
+      "pad": ".agents/skills/github-workspace-engineer/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "site-ontwikkelen",
+        "koppelingen-echte-vorm-testen",
+        "movnyi-zakon"
+      ],
+      "samenvatting": {
+        "uk": "Розробка, перевірка та захист єдиного інтегрованого робочого простору GitHub у «Моєму просторі» (підключення, злиття /samenvoegingen, код, дошки Projects v2, випуски, інструменти ШІ, Пошта, Календар, Пристрої, Сповіщення та MCP).",
+        "nl": "Ontwikkelen, toetsen en beveiligen van de geïntegreerde GitHub-werkruimte in «Mijn Ruimte» (koppeling, samenvoegingen, code, Projects v2, uitgaven, AI-hulpmiddelen, E-mail, Agenda, Apparaten, Meldingen en MCP)."
+      },
+      "termen": {
+        "uk": [
+          "робочий простір github",
+          "інтеграція github",
+          "запити на злиття",
+          "злиття гілок",
+          "дошки проєктів github",
+          "матриця дозволів github",
+          "підключення github",
+          "перегляд різниці коду",
+          "рядкові коментарі",
+          "інструменти github"
+        ],
+        "nl": [
+          "github werkruimte",
+          "github integratie",
+          "samenvoegingen",
+          "projectborden",
+          "rechtenmatrix github",
+          "github koppelen",
+          "codeverschillen",
+          "regelopmerkingen",
+          "github hulpmiddelen"
+        ]
+      },
+      "vereisteHulpmiddelen": [],
+      "mogelijkheden": [
+        {
+          "id": "github-eenheid-werkruimte",
+          "uk": "Єдине підключення (OAuth, GitHub App, PAT, опис застосунку, код пристрою), перемикання профілів у просторі, білий список сховищ та 7-рівнева матриця дозволів",
+          "nl": "Eén koppeling (OAuth, GitHub App, PAT, app-manifest, apparaatcode), profielwissel per ruimte, toegestane opslagplaatsen en 7-laagse rechtenmatrix",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "github-veilig-codewerk-en-bruggen",
+          "uk": "Захист захищених гілок і конвеєрів, живий робочий контекст ШІ з підтвердженням дій та мости з Поштою, Календарем, Пристроями, Сповіщеннями й MCP",
+          "nl": "Bescherming van beschermde takken en werkstromen, levende AI-werkcontext met bevestiging en bruggen naar E-mail, Agenda, Apparaten, Meldingen en MCP",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ],
+      "ookBekendAls": []
+    },
+    {
+      "naam": "mijn-ruimte-agent-platform",
+      "pad": ".agents/skills/mijn-ruimte-agent-platform/SKILL.md",
+      "versie": "1.0.0",
+      "afhankelijkheden": [
+        "project-verkennen",
+        "movnyi-zakon"
+      ],
+      "samenvatting": {
+        "uk": "Єдине розуміння будови Mijn Ruimte, центральної системи агентів, реєстру можливостей, моделі знань, дозволів, взаємодії між агентами та контрольованої автоматизації.",
+        "nl": "Gedeeld begrip van de opbouw van Mijn Ruimte, het centrale agentensysteem, het mogelijkhedenregister, het kennismodel, rechten, samenwerking en gecontroleerde automatisering."
+      },
+      "termen": {
+        "uk": [
+          "центральна система агентів",
+          "платформа агентів",
+          "реєстр можливостей",
+          "знання простору",
+          "модель знань",
+          "взаємодія агентів",
+          "контрольована автоматизація",
+          "дозволи агента",
+          "служби простору"
+        ],
+        "nl": [
+          "centraal agentensysteem",
+          "agentenplatform",
+          "mogelijkhedenregister",
+          "kennismodel",
+          "ruimtekennis",
+          "agentsamenwerking",
+          "gecontroleerde automatisering",
+          "agentrechten",
+          "dienstenoverzicht"
+        ]
+      },
+      "vereisteHulpmiddelen": [
+        "kennis_mijn_ruimte_zoeken:gebruiker",
+        "agenten_mogelijkheden_lezen:gebruiker",
+        "geheugen_stroom_zoeken:gebruiker",
+        "geheugen_taak_lezen:gebruiker"
+      ],
+      "mogelijkheden": [
+        {
+          "id": "agenten-platform-structuur-en-diensten",
+          "uk": "Єдине розуміння одинадцяти служб Mijn Ruimte, п’ятнадцяти розділів керування агентом та живих воріт безпеки",
+          "nl": "Uniform begrip van de elf diensten van Mijn Ruimte, vijftien agentbeheersecties en actieve beveiligingspoorten",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "agenten-platform-kennis-en-register",
+          "uk": "Читання дозволених знань простору з розмежуванням особистого й технічного та звірка єдиного реєстру можливостей",
+          "nl": "Raadpleging van toegestane ruimtekennis met scheiding van privé en technisch en toetsing aan het mogelijkhedenregister",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        },
+        {
+          "id": "agenten-platform-samenwerking-en-automatisering",
+          "uk": "Контрольована послідовна й паралельна взаємодія між агентами із захистом від циклів та безпечна робоча автоматизація",
+          "nl": "Gecontroleerde opeenvolgende en parallelle samenwerking tussen agenten met lusbeveiliging en veilige werkautomatisering",
+          "agenten": [
+            "claude",
+            "gemini",
+            "antigravity",
+            "codex",
+            "copilot",
+            "cursor",
+            "chatgpt",
+            "grok",
+            "autoclaw",
+            "windsurf",
+            "cline",
+            "devin",
+            "opencode",
+            "mscopilot"
+          ]
+        }
+      ],
+      "ookBekendAls": [
+        {
+          "bron": "MCP-bron",
+          "naam": "mr://skills/mijn-ruimte-agent-platform"
+        }
+      ]
+    }
+  ],
+  "regels": {
+    "uk": "Навички й можливості не видаляють; версія не зменшується; непідтримувану агентом можливість позначають у agenten. Вивести з ужитку — лише рішенням власника (ingetrokken).",
+    "nl": "Vaardigheden en mogelijkheden worden niet verwijderd; de versie daalt niet; beperk via agenten. Intrekken alleen op besluit van de eigenaar."
+  },
+  "ingetrokken": []
+}

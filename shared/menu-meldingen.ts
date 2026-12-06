@@ -9,9 +9,11 @@ export * from './menu-meldingen-voorkeuren';
 import { MELDING_CATEGORIEEN, type MeldingCategorie, type MeldingVoorkeuren } from './menu-meldingen-voorkeuren';
 
 // ------------------------------------------------------------------------------------------------ waar hoort een melding?
-const HOST_DIENST: Record<string, DienstId> = { hub: 'hub', ai: 'ai', mail: 'mail', cloud: 'cloud', github: 'github', huis: 'huis', id: 'identity', api: 'api', admin: 'admin', mcp: 'mcp' };
+const HOST_DIENST: Record<string, DienstId> = { hub: 'hub', ai: 'ai', mail: 'mail', cloud: 'cloud', github: 'github', crm: 'crm', huis: 'huis', id: 'identity', api: 'api', admin: 'admin', mcp: 'mcp' };
 const SOORT_DOEL: Record<string, [string, MeldingCategorie]> = {
   access_request: ['pg:admin/access', 'toegang'], access_decision: ['svc:hub', 'toegang'], workspace_share: ['pg:hub/overview', 'delen'],
+  workspace_role_changed: ['pg:hub/overview', 'delen'], workspace_access_revoked: ['pg:hub/overview', 'delen'], workspace_invite_accepted: ['pg:hub/overview', 'delen'], workspace_share_link_revoked: ['pg:hub/overview', 'delen'], workspace_member_left: ['pg:hub/overview', 'delen'], /* IDENTITEIT-015 */ workspace_share_link_created: ['pg:hub/overview', 'delen'], // IDENTITEIT-014
+  workspace_ownership_transferred: ['pg:hub/overview', 'delen'], // IDENTITEIT-015 (profiel-blokken)
   account_email_conflict: ['pg:identity/account', 'beveiliging'], google_login_config: ['pg:admin/contour', 'systeem'],
 };
 function categorieVanSoort(soort: string): MeldingCategorie {
@@ -62,11 +64,11 @@ export type Tellers = { mail?: { ongelezen: number; op: number } };
 export function vanTellers(t: Tellers, weg: Record<string, number>, lang: 'uk' | 'nl'): MenuMelding[] {
   const uit: MenuMelding[] = [];
   const n = Math.max(0, Math.min(99999, Math.floor(Number(t.mail?.ongelezen || 0))));
-  if (n > 0 && n > Number(weg.mail ?? -1)) uit.push({ id: 'teller:mail', bron: 'teller', item: 'pg:mail/inbox', categorie: 'post', aantal: n, op: Number(t.mail?.op || 0),
+  if (n > 0 && n > Number(weg.mail ?? -1)) uit.push({ id: 'teller:mail', bron: 'teller', item: 'pg:mail/inbox', categorie: 'post', aantal: n, op: Number(t.mail?.op || 0), link: 'https://mail.tarasevych.com/',
     titel: lang === 'uk' ? `Непрочитані листи: ${n}` : `Ongelezen e-mails: ${n}`, tekst: lang === 'uk' ? 'У «Вхідних» є непрочитані листи.' : 'Er zijn ongelezen e-mails in Inbox.' });
   return uit;
 }
-export type Badge = { item: string; aantal: number; categorieen: MeldingCategorie[]; meldingen: MenuMelding[]; nieuwste: number };
+export type Badge = { item: string; aantal: number; categorieen: MeldingCategorie[]; meldingen: MenuMelding[]; nieuwste: number; kaartTotaal?: number };
 const ouderVan = (id: string) => { const m = /^pg:([a-z]{2,12})\//.exec(id); return m ? `svc:${m[1]}` : undefined; };
 /** Per menu-item: aantal, categorieën (sterkste eerst) en de nieuwste meldingen. Pagina-meldingen tellen ook mee bij het hoofditem. */
 export function badgesBouwen(meldingen: MenuMelding[], v: MeldingVoorkeuren): Record<string, Badge> {
@@ -86,7 +88,7 @@ export function badgesBouwen(meldingen: MenuMelding[], v: MeldingVoorkeuren): Re
     const o = ouderVan(m.item); if (o) voeg(o, m);
   }
   const rang = (c: MeldingCategorie) => (c === 'beveiliging' ? -1 : MELDING_CATEGORIEEN.indexOf(c)); // beveiliging altijd voorop
-  for (const b of Object.values(uit)) { b.meldingen.sort((a, z) => z.op - a.op); b.categorieen.sort((a, z) => rang(a) - rang(z)); b.meldingen = b.meldingen.slice(0, MAX_BELLEN); }
+  for (const b of Object.values(uit)) { b.meldingen.sort((a, z) => z.op - a.op); b.categorieen.sort((a, z) => rang(a) - rang(z)); b.kaartTotaal = b.meldingen.length; b.meldingen = b.meldingen.slice(0, MAX_BELLEN); }
   return uit;
 }
 /** Tekst op de badge: «99+» boven 99. */

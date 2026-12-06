@@ -1,0 +1,678 @@
+name: AGENTEN-001 · Чисте оприлюднення випуску центральної системи агентів поверх живої основи 20261201-210905
+
+# Ніколи не встановлює пакунок на живий сервер автоматично. Пакує чистий батьківський зріз PAKKET_SHA (HEAD~1) без жодних змін
+# у deploy/, .github/workflows/, package.json чи package-lock.json (0 червоних прапорців) безпосередньо поверх поточної встановленої
+# на сайті версії 20261201-210905 @ 5ccf5a82ea85c5a80af0961a78eb742e33644988 (зі 100% збереженням IDENTITEIT-016, GITHUB-001 і 20261201-120140),
+# звіряє правила координації 1.8.0, BIJDRAGE-001, MELDINGEN-REGISTER-001, TRACE-001, статичні сторожі, типи клієнта й сервера,
+# подвійний прогін усіх міграцій 0001..0350 на чистій PostgreSQL 18 із трьома ролями, сумісні випробування IDENTITEIT-016, GITHUB-001 та AGENTEN-001,
+# повне робоче складання, pakketVoorcontrole (0 помилок і 0 червоних прапорців) та перевірку root TRACE-001.
+# Installeert nooit automatisch. Verpakt de schone oudercommit PAKKET_SHA (HEAD~1) met 0 rode vlaggen rechtstreeks boven op de live
+# serverversie 20261201-210905 @ 5ccf5a82ea85 (met volledig behoud van IDENTITEIT-016 en GITHUB-001), en controleert pakketVoorcontrole + root TRACE-001.
+on:
+  push:
+    branches:
+      - feature/agenten-001-20261201-141400
+    paths:
+      - .github/workflows/agenten-001-uitgave.yml
+      - orchestratie/ontwikkelarchieven/AGENTEN-001.json
+  workflow_dispatch:
+    inputs:
+      model_id:
+        description: 'Ідентифікатор моделі ШІ пакування (необов’язково)'
+        required: false
+        type: string
+      model_versie:
+        description: 'Версія моделі (необов’язково)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agenten-001-uitgave
+  cancel-in-progress: false
+
+env:
+  TAAK: AGENTEN-001
+  BEKENDE_BASISSEN: '20261201-210905=5ccf5a82ea85c5a80af0961a78eb742e33644988'
+  ROOT_BASIS_VERSIE: '20261201-210905'
+  ROOT_BASIS_COMMIT: '5ccf5a82ea85c5a80af0961a78eb742e33644988'
+  INTEGRATIE_BASIS: '8890f85a1c34c9f12e945eb78bd2e8588cceb56a'
+  MODEL_ID: ${{ inputs.model_id || 'Gemini 3.1 Pro (high)' }}
+  MODEL_VERSIE: ${{ inputs.model_versie || '3.1' }}
+
+jobs:
+  controle-en-uitgave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: migratie
+          POSTGRES_PASSWORD: migratie
+          POSTGRES_DB: mijnruimte_schoon
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U migratie -d mijnruimte_schoon" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Отримати вихідні коди сховища
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Дозволити запуск лише з гілки завдання · alleen vanaf de taaktak
+        run: |
+          if [ "$GITHUB_REF_NAME" != "feature/agenten-001-20261201-141400" ]; then
+            echo "Випуск AGENTEN-001 можна запускати лише з гілки feature/agenten-001-20261201-141400." >&2
+            exit 1
+          fi
+      - name: Підготувати середовище Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Перевірити системні інструменти, встановити залежності та перемкнути на чистий зріз пакунка без .github/workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          for cmd in python3 ssh-keygen zip unzip flock psql openssl; do
+            command -v "$cmd" >/dev/null || { echo "Відсутній обов’язковий інструмент: $cmd" >&2; exit 1; }
+          done
+          npm ci --ignore-scripts
+          printf '=== FILE: werkstromen-veilig-20261116.test.ts ===\n' >> "$RUNNER_TEMP/eenheidstests.log"
+          node scripts/eenheidstests.mjs werkstromen-veilig-20261116.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
+          PAKKET_SHA="6273425c99a527ad184a47b6e2a84af27c1ffbdd"
+          git merge-base --is-ancestor "$PAKKET_SHA" "$GITHUB_SHA"
+          test "$(git diff --name-only "$PAKKET_SHA" "$GITHUB_SHA")" = ".github/workflows/agenten-001-uitgave.yml"
+          test -z "$(git diff --name-only "$ROOT_BASIS_COMMIT" "$PAKKET_SHA" -- deploy/ .github/workflows/ package.json package-lock.json)"
+          echo "PAKKET_SHA=$PAKKET_SHA" >> "$GITHUB_ENV"
+          git switch -C "$GITHUB_REF_NAME" "$PAKKET_SHA"
+      - name: Звірити живу встановлену основу на сервері
+        shell: bash
+        run: |
+          set -euo pipefail
+          HTTP_CODE="000"
+          for url in 'https://mcp.tarasevych.com/api/version' 'https://hub.tarasevych.com/api/version'; do
+            for poging in 1 2; do
+              HTTP_CODE="$(curl --silent --show-error --max-time 15 -o "$RUNNER_TEMP/versie.json" -w '%{http_code}' "$url" || echo '000')"
+              if [ "$HTTP_CODE" = "200" ]; then
+                break 2
+              fi
+              sleep 3
+            done
+          done
+          HTTP_CODE="$HTTP_CODE" node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+          const bekendLijst = process.env.BEKENDE_BASISSEN.trim().split(/\s+/).map((p) => p.split('='));
+          const bekend = new Map(bekendLijst);
+          const code = process.env.HTTP_CODE || '000';
+          let versie = process.env.ROOT_BASIS_VERSIE;
+          let levend = process.env.ROOT_BASIS_COMMIT;
+          if (code === '200') {
+            const v = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/versie.json', 'utf8'));
+            const liveVersie = v.versie;
+            const liveCommit = v.bronCommit || v.commit;
+            if (bekend.get(liveVersie) !== liveCommit) {
+              throw Error(`Встановлена версія (${liveVersie} @ ${liveCommit}) не входить до відомих основ цієї гілки. Випуск зупинено, щоб нічого не перетерти.`);
+            }
+            versie = liveVersie;
+            levend = liveCommit;
+            console.log(`Жива відповідь /api/version: ${liveVersie} @ ${liveCommit}`);
+          } else if (!['000', '403', '429', '502', '504', '522', '524', '530'].includes(code)) {
+            throw Error(`Неочікувана відповідь від сервера під час перевірки версії: HTTP ${code}`);
+          }
+          const gi = JSON.parse(readFileSync('orchestratie/geinstalleerd.json', 'utf8'));
+          if (gi.versie !== versie || gi.bronCommit !== levend) {
+            writeFileSync('orchestratie/geinstalleerd.json', JSON.stringify({ versie, bronCommit: levend, bron: 'geverifieerd_productie_api' }, null, 2) + '\n');
+            appendFileSync(process.env.GITHUB_ENV, 'GI_AANGEPAST=1\n');
+          }
+          appendFileSync(process.env.GITHUB_ENV, `BASIS_VERSIE=${versie}\nBASIS_COMMIT=${levend}\n`);
+          JS
+          BASIS_COMMIT="$(grep '^BASIS_COMMIT=' "$GITHUB_ENV" | tail -n 1 | cut -d= -f2)"
+          git merge-base --is-ancestor "$BASIS_COMMIT" HEAD
+          git merge-base --is-ancestor "$INTEGRATIE_BASIS" HEAD
+          if grep -q '^GI_AANGEPAST=1' "$GITHUB_ENV"; then git update-index --skip-worktree orchestratie/geinstalleerd.json; fi
+      - name: Перевірити правила координації 1.8.0, облік BIJDRAGE-001, базу сповіщень та журнал походження TRACE-001
+        shell: bash
+        run: |
+          set -euo pipefail
+          DOEL_BASIS="${BASIS_COMMIT:-5ccf5a82ea85c5a80af0961a78eb742e33644988}"
+          unset BASIS_VERSIE BASIS_COMMIT
+          node scripts/orch.mjs controleer
+          node scripts/orch.mjs versheid --taak "$TAAK" --fase overdracht
+          node scripts/orch.mjs behoud --tegen "$DOEL_BASIS"
+          node scripts/orch.mjs behoud --tegen "$INTEGRATIE_BASIS"
+          node scripts/vaardigheden/valideer.mjs
+          node scripts/meldingen-register-controle.mjs
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import { leesRisicoUitleg, valideerOntwikkelDossier } from './shared/ontwikkelarchief.ts';
+            const d = JSON.parse(fs.readFileSync('orchestratie/ontwikkelarchieven/AGENTEN-001.json', 'utf8'));
+            const f = valideerOntwikkelDossier(d, 'AGENTEN-001');
+            if (f.length) throw Error(f.join(', '));
+            const r = leesRisicoUitleg(d);
+            if (r.fouten.length) throw Error(r.fouten.join(', '));
+            if (d.privacy?.geheimenUitgesloten !== true) throw Error('privacy.geheimenUitgesloten ≠ true');
+            console.log('Журнал AGENTEN-001 дійсний; ризикових змін у зрізі пакунка: 0');"
+          printf '=== FILE: trace-001-ontwikkelarchief.test.ts ===\n' >> "$RUNNER_TEMP/eenheidstests.log"
+          node scripts/eenheidstests.mjs trace-001-ontwikkelarchief.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
+      - name: Перевірити статичні сторожі та безбазові модульні випробування IDENTITEIT-016 + GITHUB-001 + AGENTEN-001
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset BASIS_VERSIE BASIS_COMMIT
+          find deploy -name '*.sh' -exec bash -n {} +
+          node scripts/kaart-controle.mjs --stil
+          node scripts/plaatsing-controle.mjs --stil
+          node scripts/l002-audit.mjs
+          node scripts/hulp-vraagtekens-controle.mjs --stil
+          node scripts/kleur-contrast-controle.mjs --stil
+          node scripts/mail-slimme-inbox-audit.mjs
+          node scripts/keten-controle.mjs --zonder-audit
+          node scripts/zoek-ui-catalogus.mjs --controle
+          node scripts/klant-servergrens-controle.mjs --stil
+          for t in \
+            account-wissen-20261026 \
+            identiteit-016-herontwerp \
+            github-platform \
+            github-koppelkaart-20261019 \
+            github-012-mobiele-weergave \
+            ankers-002-agenten-20261115 \
+            gemini-004-agenten-ankers-20261117 \
+            agenten-pagina-20261026 \
+            mobiel-cascade-20261105 \
+            zoek-ui-tabblad-20261105 \
+            pakket-geheimen-20261116 \
+            vlag-001-pakket \
+            uitrol-vereisten-001; do
+            printf '=== FILE: %s.test.ts ===\n' "$t" >> "$RUNNER_TEMP/eenheidstests.log"
+            node scripts/eenheidstests.mjs "$t.test.ts" 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
+          done
+      - name: Перевірити типи клієнта й сервера та виконати повне робоче складання
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset BASIS_VERSIE BASIS_COMMIT
+          npm run typecheck:server
+          NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit
+          NODE_ENV=production NODE_OPTIONS=--max-old-space-size=6144 npm run build
+      - name: Подвійний прогін усіх міграцій 0001..0350 на чистій PostgreSQL 18 із трьома ролями та інтеграційні випробування
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset BASIS_VERSIE BASIS_COMMIT
+          export DATABASE_URL=postgres://migratie:migratie@127.0.0.1:5432/mijnruimte_schoon
+          export MIGRATIONS_DIR="$PWD/migrations"
+          export TOTP_ENCRYPTION_KEY_V1="$(openssl rand -hex 32)"
+          export RECOVERY_CODE_PEPPER="$(openssl rand -base64 32)"
+          export AUDIT_IP_PEPPER="$(openssl rand -base64 40)"
+          export SESSION_SECRET="$(openssl rand -base64 32)"
+          export OWNER_VAULT_ENCRYPTION_KEY_V1="$(openssl rand -hex 32)"
+          export GOOGLE_OAUTH_GRANT_ENCRYPTION_KEY_V1="$(openssl rand -hex 32)"
+          export MAIL_APP_WACHTWOORD_SLEUTEL_V1="$(openssl rand -hex 32)"
+          export SLEUTELKLUIS_SLEUTEL_V1="$(openssl rand -hex 32)"
+          export MAIL_TOKEN_ENCRYPTION_KEY_V1="$(openssl rand -hex 32)"
+          export AGENDA_ABONNEMENT_SLEUTEL_V1="$(openssl rand -hex 32)"
+          export GITHUB_KOPPELING_SLEUTEL_V1="$(openssl rand -hex 32)"
+          export CLOUD_OAUTH_TOKEN_ENCRYPTION_KEY_V1="$(openssl rand -hex 32)"
+          export CLOUD_M8_CURSOR_KEY_V1="$(openssl rand -hex 32)"
+          export CLOUD_M6_CI_ATTESTATION_HMAC_KEY="$(openssl rand -hex 32)"
+          export RUIMTE_BINDING_SLEUTEL_V1="$(openssl rand -hex 32)"
+          export AI_BEVESTIGING_SLEUTEL_V1="$(openssl rand -hex 32)"
+          export SESSION_PEPPER="$(openssl rand -hex 24)"
+          export UITROL_TELEGRAM_WEBHOOK_GEHEIM="$(openssl rand -hex 24)"
+          export UITROL_GITHUB_WEBHOOK_GEHEIM="$(openssl rand -hex 24)"
+          export UITROL_TELEGRAM_ARCHIEF_SLEUTEL="$(openssl rand -hex 32)"
+          export TELEGRAM_AANMELD_PEPER="$(openssl rand -hex 24)"
+          export AFZENDER_BEELD_PEPPER="$(openssl rand -hex 24)"
+          export OWNER_EMAIL='eigenaar@example.invalid'
+          export UPLOADS_DIR="$RUNNER_TEMP/uploads"
+          export DIST_DIR="$PWD/dist"
+          mkdir -p "$UPLOADS_DIR"
+
+          psql "$DATABASE_URL" -c "SELECT version();"
+          node dist-server/migrate.mjs | tail -5
+          W_MIG="$(openssl rand -hex 24)"
+          W_APP="$(openssl rand -hex 24)"
+          W_SYS="$(openssl rand -hex 24)"
+          S_MIG="$(printf '%s\n' "$W_MIG" | node deploy/scram-verifier.mjs)"
+          S_APP="$(printf '%s\n' "$W_APP" | node deploy/scram-verifier.mjs)"
+          S_SYS="$(printf '%s\n' "$W_SYS" | node deploy/scram-verifier.mjs)"
+          psql "$DATABASE_URL" -v legacy_rol=migratie -v migrator_scram="$S_MIG" -v app_scram="$S_APP" -v systeem_scram="$S_SYS" -f deploy/db-rollen.sql
+          export DATABASE_URL_APP="postgres://mijnruimte_app:${W_APP}@127.0.0.1:5432/mijnruimte_schoon"
+          export DATABASE_URL_MIGRATIE="postgres://mijnruimte_migrator:${W_MIG}@127.0.0.1:5432/mijnruimte_schoon"
+          export DATABASE_URL_SYSTEM="postgres://mijnruimte_system:${W_SYS}@127.0.0.1:5432/mijnruimte_schoon"
+          node dist-server/migrate.mjs | tail -5
+
+          for t in \
+            agenten-001-centraal-systeem \
+            consol-m2-aanmeldmethoden-en-telegram \
+            consol-m2-menu-en-ruimtes \
+            connector-v2 \
+            site-hulpmiddelen \
+            vaardigheden-ecosysteem \
+            consol-m4-blok-c \
+            hulpmiddelen-tweetalig-20261020 \
+            github-001-integratie-werkruimte \
+            tech-ruimte-pagina-20261020 \
+            migraties-terugdraaibaar-20261117 \
+            rls \
+            rls-groepen \
+            vlaggen \
+            consol-m5b-vlaggen-20261123 \
+            uitrol-goedkeuring \
+            uitrol-stroom \
+            uitrol-hervatten \
+            uitrol-telegram-en-github-ontvangen-20261115 \
+            uitrol-risico-20261116; do
+            printf '=== FILE: %s.test.ts ===\n' "$t" >> "$RUNNER_TEMP/eenheidstests.log"
+            node scripts/eenheidstests.mjs "$t.test.ts" 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
+          done
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Сформувати двомовний опис випуску та підсумок перевірок
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSIE="$(TZ=Europe/Brussels date +%Y%m%d-%H%M%S)"
+          echo "VERSIE=$VERSIE" >> "$GITHUB_ENV"
+          VERSIE="$VERSIE" node --input-type=module <<'JS'
+          import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+          import { manifestBijdragen } from './scripts/orch/bijdragen.mjs';
+          const e = process.env;
+          const auteur = 'Тарасевич Павло (tarasevych.pavlo@gmail.com)';
+          const taakBijdragenMap = 'orchestratie/bijdragen/AGENTEN-001';
+          const taakBijdragen = readdirSync(taakBijdragenMap)
+            .filter((f) => f.endsWith('.json'))
+            .sort()
+            .map((f) => JSON.parse(readFileSync(`${taakBijdragenMap}/${f}`, 'utf8')));
+          const mbLijst = manifestBijdragen(taakBijdragen).map(({ wat, waarom, ...r }) => {
+            const item = {
+              ...r,
+              wat: { uk: String(wat.uk || '').slice(0, 620), ...(wat.nl ? { nl: String(wat.nl).slice(0, 620) } : {}) }
+            };
+            if (waarom?.uk) {
+              item.waarom = { uk: String(waarom.uk || '').slice(0, 620), ...(waarom.nl ? { nl: String(waarom.nl).slice(0, 620) } : {}) };
+            }
+            return item;
+          });
+          const uk = {
+            titel: 'AGENTEN-001 · Центральна система керування агентами ШІ Mijn Ruimte, реєстр можливостей та панель якорів',
+            samenvatting: `AGENTEN-001 поверх живої встановленої на сайті версії ${e.BASIS_VERSIE} @ ${e.BASIS_COMMIT.slice(0, 12)} (зі збереженням IDENTITEIT-016 20261201-210905 і GITHUB-001 20261201-184603 та 0 червоних прапорців): перетворено сторінку ai.tarasevych.com/agenten (та mcp.tarasevych.com/agenten) на центральну систему керування всіма 14 клієнтами ШІ з єдиним реєстром 242 можливостей, просторовою моделлю знань про Mijn Ruimte, 15-розділовим досьє агента в канонічній панелі «Положення якорів» без числових номерів, взаємодією агентів, контрольованою автоматизацією та панеллю адміністратора.`,
+            wijzigingen: [
+              'Додано зворотно сумісні міграції 0349_agenten_systeem_vlag.sql (прапорець agenten-systeem-v1 вимкнено за замовчуванням за правилом VLAG-001) і 0350_agenten_centraal_systeem.sql (6 адитивних таблиць із примусовим FORCE ROW LEVEL SECURITY за user_id і простором).',
+              'Створено єдиний реєстр усіх 242 службових операцій (shared/connector-v2/mogelijkheden-register.ts) з розмежуванням власної фотобібліотеки fotos та файлового диска bestanden, просторово ізольовану модель знань про Mijn Ruimte із SHA-256 та 15 нових серверних інструментів (разом 103 у SITE_TOOLS).',
+              'Впроваджено 15-розділове досьє кожного з 14 клієнтів ШІ, живі серверні ворота призупинення, строку доступу й дозволених служб у з’єднувачі v2, контрольовану взаємодію між агентами із захистом від циклів, робочі послідовності автоматизації та адміністративний огляд власника.',
+              'Інтегровано навігацію на ai.tarasevych.com/agenten і mcp.tarasevych.com/agenten у єдину канонічну панель «Положення якорів · Розташуйте як зручно» (MaquetteAnkerRail) із повними назвами розділів меню українською та нідерландською мовами без числових номерів і без обрізання трикрапкою.'
+            ],
+            fixes: [
+              'Перебудовано спільний пошуковий покажчик інтерфейсу (2598 елементів) і злито живу встановлену на сайті версію 20261201-210905 @ 5ccf5a82ea85 без стискання історії, завдяки чому на 100% збережено візуальне вирівнювання IDENTITEIT-016 та інтеграцію GITHUB-001 без перетирання.',
+              'Зареєстровано колонку gestart_door у таблиці app.ai_automatisering_runs для повної відповідності сторожу стирання облікового запису (account-wissen-20261026: 30/30) та дозволено службу сеансу ai у backend/klimop-paden.ts.'
+            ],
+            beperkingen: [
+              'Встановлення пакунка на робочий сервер ніколи не виконується автоматично та потребує особистого підтвердження власника власним ключем доступу в розділі Адміністрування → Оновлення.',
+              'Прапорець нововведення agenten-systeem-v1 за правилом VLAG-001 додається вимкненим (false) до рішення власника після встановлення випуску.',
+              'Перед схваленням встановлення власникові слід переконатися у свіжості запасної копії на локальному диску R:\\mijn-ruimte-reservekopie\\ та цілісності контрольних сум SHA256SUMS.'
+            ],
+            instructies: 'Перевірте свіжість запасної копії на R:\\mijn-ruimte-reservekopie\\; у розділі Адміністрування → Оновлення у блоці «Завантаження з GitHub Releases» натисніть «Завантажити останній на сервер» для mijn-ruimte-<versie>.tar.gz (окремо від -overdracht.zip) і підтвердьте встановлення власним ключем доступу.'
+          };
+          const nl = {
+            titel: 'AGENTEN-001 · Centraal AI-agentenbeheersysteem van Mijn Ruimte, mogelijkhedenregister en ankermenu',
+            samenvatting: `AGENTEN-001 boven op de live geïnstalleerde serverversie ${e.BASIS_VERSIE} @ ${e.BASIS_COMMIT.slice(0, 12)} (met behoud van IDENTITEIT-016 20261201-210905 en GITHUB-001 20261201-184603 en 0 rode vlaggen): ai.tarasevych.com/agenten (en mcp.tarasevych.com/agenten) uitgebouwd tot centraal beheersysteem voor alle 14 AI-klanten met uniform register van 242 mogelijkheden, Mijn Ruimte-kennismodel, 15-delig agentdossier in het canonieke ankermenu met volledige namen zonder nummers, agentsamenwerking, gecontroleerde automatisering en beheerdersoverzicht.`,
+            wijzigingen: [
+              'Achterwaarts compatibele migraties 0349_agenten_systeem_vlag.sql (functievlag agenten-systeem-v1 standaard uit volgens VLAG-001) en 0350_agenten_centraal_systeem.sql (6 additieve tabellen met afgedwongen FORCE ROW LEVEL SECURITY per gebruiker en ruimte) toegevoegd.',
+              'Uniform mogelijkhedenregister van alle 242 dienstenoperaties (shared/connector-v2/mogelijkheden-register.ts) met scheiding tussen fotobibliotheek fotos en bestandsschijf bestanden, ruimtegescheiden Mijn Ruimte-kennismodel met SHA-256 en 15 nieuwe serverhulpmiddelen (103 in SITE_TOOLS) gerealiseerd.',
+              '15-delig beheerdossier voor elk van de 14 AI-klanten, actieve serverpoorten voor pauze, vervaldatum en toegestane diensten in connector v2, gecontroleerde agentsamenwerking met lusbeveiliging, automatiseringsstromen en beheeroverzicht toegevoegd.',
+              'Navigatie op ai.tarasevych.com/agenten en mcp.tarasevych.com/agenten ondergebracht in het canonieke ankermenu (MaquetteAnkerRail) met volledige menunamen in het Oekraïens en Nederlands zonder numerieke reeksen of afbreking.'
+            ],
+            fixes: [
+              'Gedeelde zoekcatalogus (2598 onderdelen) opnieuw opgebouwd rechtstreeks boven op de geïnstalleerde serverversie 20261201-210905 @ 5ccf5a82ea85 met volledig behoud van IDENTITEIT-016 en GITHUB-001 zonder overschrijving.',
+              'Kolom gestart_door in app.ai_automatisering_runs geregistreerd voor de accountwisbewaker (account-wissen-20261026: 30/30) en sessiedienst ai toegestaan in backend/klimop-paden.ts.'
+            ],
+            beperkingen: [
+              'Installatie op de productieserver verloopt nooit automatisch en vereist persoonlijke bevestiging door de eigenaar met de eigen toegangssleutel via Beheer → Updates.',
+              'De functievlag agenten-systeem-v1 staat volgens VLAG-001 standaard op false tot inschakeling door de eigenaar na installatie.',
+              'Controleer vóór goedkeuring de versheid van de reservekopie op R:\\mijn-ruimte-reservekopie\\ en de controlesommen in SHA256SUMS.'
+            ],
+            instructies: 'Controleer vóór installatie uw reservekopie op R:\\mijn-ruimte-reservekopie\\; kies op Beheer → Updates bij «Ophalen uit GitHub Releases» het nieuwste archief mijn-ruimte-<versie>.tar.gz (los van -overdracht.zip) en bevestig met uw eigen toegangssleutel.'
+          };
+          const m = {
+            schema: 1,
+            versie: e.VERSIE,
+            aangemaakt: new Date().toISOString(),
+            herkomst: `git: commit ${e.PAKKET_SHA} (tak feature/agenten-001-20261201-141400, integratie ${e.INTEGRATIE_BASIS}, basis ${e.BASIS_VERSIE} ${e.BASIS_COMMIT})`,
+            auteur,
+            zonderAi: false,
+            functievlaggen: [
+              { sleutel: 'agenten-systeem-v1', migratie: '0349_agenten_systeem_vlag.sql' }
+            ],
+            deelnemers: [
+              { soort: 'mens', naam: auteur, rollen: ['auteur'] },
+              {
+                soort: 'ai',
+                naam: 'antigravity',
+                platform: 'Google Antigravity',
+                tool: 'Google Antigravity',
+                model: { id: e.MODEL_ID, versie: e.MODEL_VERSIE || null, bron: 'omgeving' },
+                rollen: ['ontwikkeling', 'controle', 'testen', 'verpakken']
+              }
+            ],
+            bijdragen: mbLijst,
+            beschrijving: { uk, nl }
+          };
+          writeFileSync(e.RUNNER_TEMP + '/UITROL-MANIFEST.json', JSON.stringify(m, null, 2) + '\n');
+
+          const gemeten = { geslaagd: 0, mislukt: 0 };
+          const perTest = new Map();
+          const blokken = readFileSync(e.RUNNER_TEMP + '/eenheidstests.log', 'utf8').split(/^=== FILE: ([^\n]+) ===$/gm);
+          const paren = blokken.length > 1 ? Array.from({ length: Math.floor((blokken.length - 1) / 2) }, (_, k) => [blokken[k * 2 + 1], blokken[k * 2 + 2]]) : [['', blokken[0]]];
+          for (const [fNaam, inhoud] of paren) {
+            for (const r of inhoud.matchAll(/^(\d+)\/(\d+) geslaagd \(([^\n]+)\)$/gm)) perTest.set(r[3], [Number(r[1]), Number(r[2])]);
+            for (const r of inhoud.matchAll(/^([a-zA-Z0-9_-]+):\s+(\d+)\/(\d+) geslaagd/gm)) perTest.set(r[1], [Number(r[2]), Number(r[3])]);
+            for (const r of inhoud.matchAll(/^([a-zA-Z0-9_-]+):\s+(\d+)\/(\d+) OK/gm)) perTest.set(r[1], [Number(r[2]), Number(r[3])]);
+            for (const r of inhoud.matchAll(/^([a-zA-Z0-9_-]+):\s+(\d+) controles goed,\s+(\d+) fout/gm)) { const g = Number(r[2]); const ms = Number(r[3]); perTest.set(r[1], [g, g + ms]); }
+            const pMatch = /^ℹ pass (\d+)$/m.exec(inhoud) || /^# pass (\d+)$/m.exec(inhoud);
+            const fMatch = /^ℹ fail (\d+)$/m.exec(inhoud) || /^# fail (\d+)$/m.exec(inhoud);
+            if (pMatch) {
+              const g = Number(pMatch[1]);
+              const f = fMatch ? Number(fMatch[1]) : 0;
+              const key = (fNaam || 'test').replace(/^.*\//, '').replace(/\.test\.(ts|mjs)$/, '');
+              perTest.set(key, [g, g + f]);
+            }
+          }
+          for (const [g, n] of perTest.values()) { gemeten.geslaagd += g; gemeten.mislukt += n - g; }
+          const gemetenLijst = [...perTest].map(([b, [g, n]]) => b + ' ' + g + '/' + n).join('; ');
+          if (!gemeten.geslaagd || gemeten.mislukt) {
+            throw Error(`Немає виміряних результатів випробувань або є невдалі перевірки (${gemeten.geslaagd}/${gemeten.mislukt}).`);
+          }
+          const tests = {
+            geslaagd: gemeten.geslaagd,
+            mislukt: 0,
+            falend: [],
+            uitleg: {
+              uk: `Усі перевірки пройдено на чистій PostgreSQL 18 (подвійний накат 0001..0350 із 3 ролями): ${gemetenLijst}`,
+              nl: `Alle controles geslaagd op schone PostgreSQL 18 (dubbele uitrol 0001..0350 met 3 rollen): ${gemetenLijst}`
+            }
+          };
+          writeFileSync(e.RUNNER_TEMP + '/TESTRESULTATEN.json', JSON.stringify(tests, null, 2) + '\n');
+          const opis = [
+            `${uk.titel} · ${e.VERSIE}`,
+            '',
+            '### Що входить у цей випуск (AGENTEN-001 поверх встановленої 20261201-210905 · 0 червоних прапорців):',
+            ...uk.wijzigingen.map((x) => `- ${x}`),
+            '',
+            '### Збереження встановлених оновлень та виправлення:',
+            ...uk.fixes.map((x) => `- ${x}`),
+            '',
+            '### Обмеження та вказівки:',
+            ...uk.beperkingen.map((x) => `- ${x}`),
+            '',
+            uk.instructies,
+            '',
+            '---',
+            '',
+            nl.samenvatting,
+            '',
+            nl.instructies,
+            '',
+            `Модель ШІ цього випуску: ${e.MODEL_ID}`,
+            `Фіксація змін пакунка: ${e.PAKKET_SHA}`,
+            `Інтеграційна основа: ${e.INTEGRATIE_BASIS}`,
+            `Встановлена основа сервера: ${e.BASIS_VERSIE} @ ${e.BASIS_COMMIT}`,
+            ''
+          ].join('\n');
+          writeFileSync(e.RUNNER_TEMP + '/opis.md', opis);
+          JS
+      - name: Скласти та перевірити пакунки випуску й передачі за правилами VLAG-001 та TRACE-001
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/orch.mjs pakket --taak "$TAAK" --auteur 'Тарасевич Павло (tarasevych.pavlo@gmail.com)' \
+            --agent antigravity --platform 'Google Antigravity' --tool 'Google Antigravity' \
+            --model-id "$MODEL_ID" --model-versie "$MODEL_VERSIE" --model-bron omgeving \
+            --versie "$VERSIE" --uit uitvoer \
+            --samenvatting-uk "AGENTEN-001 поверх живої встановленої на сайті версії ${BASIS_VERSIE} @ ${BASIS_COMMIT:0:12} (зі збереженням IDENTITEIT-016 і GITHUB-001 та 0 червоних прапорців): центральна система керування 14 агентами ШІ на ai.tarasevych.com/agenten і mcp.tarasevych.com/agenten, міграції 0349–0350 із FORCE RLS та прапорцем agenten-systeem-v1, реєстр 242 можливостей, знання, 15 розділів досьє агента в панелі якорів, взаємодія агентів та автоматизація." \
+            --samenvatting-nl "AGENTEN-001 boven op geïnstalleerde basis ${BASIS_VERSIE} @ ${BASIS_COMMIT:0:12} (met behoud van IDENTITEIT-016 en GITHUB-001 en 0 rode vlaggen): centraal beheersysteem voor 14 AI-agenten, migraties 0349–0350 met FORCE RLS en functievlag agenten-systeem-v1, register van 242 mogelijkheden, kennismodel, 15-delig agentdossier in het ankermenu, samenwerking en automatisering." \
+            --manifest "$RUNNER_TEMP/UITROL-MANIFEST.json" --testresultaten "$RUNNER_TEMP/TESTRESULTATEN.json"
+          node scripts/orch.mjs pakket-controleer --bron "uitvoer/mijn-ruimte-${VERSIE}-antigravity-overdracht.zip"
+          sha256sum "uitvoer/mijn-ruimte-${VERSIE}.tar.gz" > "uitvoer/mijn-ruimte-${VERSIE}.tar.gz.sha256"
+      - name: Перевірити UITROL-MANIFEST.json, ONTWIKKELARCHIEF.json, UITROL-BASIS та pakketVoorcontrole (0 помилок і 0 червоних прапорців)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xzOf "uitvoer/mijn-ruimte-${VERSIE}.tar.gz" "mijn-ruimte-${VERSIE}/UITROL-MANIFEST.json" > "$RUNNER_TEMP/manifest-in-archief.json"
+          tar -xzOf "uitvoer/mijn-ruimte-${VERSIE}.tar.gz" "mijn-ruimte-${VERSIE}/ONTWIKKELARCHIEF.json" > "$RUNNER_TEMP/archief-in-archief.json"
+          tar -xzOf "uitvoer/mijn-ruimte-${VERSIE}.tar.gz" "mijn-ruimte-${VERSIE}/UITROL-BASIS" > "$RUNNER_TEMP/basis-in-archief.txt"
+          grep -q "^versie=${BASIS_VERSIE}$" "$RUNNER_TEMP/basis-in-archief.txt"
+          grep -q "^commit=${BASIS_COMMIT}$" "$RUNNER_TEMP/basis-in-archief.txt"
+          mkdir -p "$RUNNER_TEMP/geinstalleerd-boom" "$PWD/.tmp-controle"
+          git archive "$BASIS_COMMIT" | tar -x -C "$RUNNER_TEMP/geinstalleerd-boom"
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { valideerManifest } from './shared/uitrol-manifest.ts';
+          import { leesOntwikkelArchief } from './shared/ontwikkelarchief.ts';
+          const e = process.env;
+          const { manifest, fouten } = valideerManifest(readFileSync(e.RUNNER_TEMP + '/manifest-in-archief.json', 'utf8'), e.VERSIE);
+          if (fouten.length || !manifest) {
+            for (const f of fouten) console.error('::error::UITROL-MANIFEST.json · ' + (f.veld || '') + ': ' + (f.uk || JSON.stringify(f)));
+            throw Error('Опис випуску в архіві не проходить перевірку встановлювача.');
+          }
+          if (!manifest.bijdragen || manifest.bijdragen.length < 6) {
+            throw Error('У маніфесті мають бути присутні записи внесків AGENTEN-001.');
+          }
+          const ar = leesOntwikkelArchief(readFileSync(e.RUNNER_TEMP + '/archief-in-archief.json', 'utf8'), e.VERSIE, e.PAKKET_SHA);
+          if (ar.fouten.length || !ar.ref) {
+            throw Error('ONTWIKKELARCHIEF.json в архіві не пройшов перевірку: ' + ar.fouten.join(', '));
+          }
+          console.log('UITROL-MANIFEST.json і ONTWIKKELARCHIEF.json в архіві: 0 помилок, записи bijdragen присутні:', manifest.bijdragen.length);
+          JS
+          npx esbuild backend/uitrol-vereisten.ts --bundle --platform=node --format=esm --packages=external --outfile="$PWD/.tmp-controle/ver.mjs" --log-level=error
+          npx esbuild src/platform/tar-lezen.ts --bundle --platform=node --format=esm --packages=external --outfile="$PWD/.tmp-controle/tar.mjs" --log-level=error
+          npx esbuild src/uitrol/vereisten-client.ts --bundle --platform=node --format=esm --packages=external --outfile="$PWD/.tmp-controle/vc-client.mjs" --log-level=error
+          node --input-type=module - "$PWD/.tmp-controle" "uitvoer/mijn-ruimte-${VERSIE}.tar.gz" "$BASIS_VERSIE" "$BASIS_COMMIT" <<'JS'
+          import { readFileSync } from 'node:fs';
+          const [dir, pakketPad, basisVersie, basisCommit] = process.argv.slice(2);
+          const { leesPakket } = await import(dir + '/tar.mjs');
+          const { archiefBeschrijving } = await import(dir + '/vc-client.mjs');
+          const { vereistenBeoordelen } = await import(dir + '/ver.mjs');
+          const buf = readFileSync(pakketPad);
+          const { info, sha256 } = await leesPakket(new Blob([buf]));
+          if (info.problemen.length || !info.basis || info.basis.versie !== basisVersie || info.basis.commit !== basisCommit) {
+            throw Error('Оглядачева перевірка виявила невідповідність: ' + JSON.stringify({ problemen: info.problemen, basis: info.basis }));
+          }
+          const besch = archiefBeschrijving(info, { name: pakketPad.split('/').pop(), size: buf.length }, 50);
+          const nieuweNamen = new Set(['0349_agenten_systeem_vlag', '0350_agenten_centraal_systeem']);
+          const ant = await vereistenBeoordelen({ ...besch, sha256, ontwikkelArchief: info.ontwikkelArchief }, {
+            actief: () => ({ versie: basisVersie, commit: basisCommit }),
+            toegepast: async () => new Set(info.migraties.filter((m) => !nieuweNamen.has(m.naam)).map((m) => m.naam)),
+            pg: async () => ({ tekst: '18.6', melding: null }),
+            lopendeInstallatie: async () => false,
+            vrijeSchijf: async () => 30 * 1024 ** 3,
+            rootLeeftijdSec: async () => 15,
+            passkeyKlaar: async () => true,
+            proefBeschikbaar: async () => true,
+            archiefOnline: async () => ({ ok: true, code: 'OK', reden: '' }),
+          });
+          console.log('Перевірка «Обрати файл» проти встановленої версії:', { ok: ant.ok, fouten: ant.vereisten.filter((x) => x.niveau === 'fout').map((x) => x.id) });
+          if (!ant.ok) throw Error('Перевірка вимог заблокувала архів.');
+          JS
+          npx esbuild backend/uitrol-voorcontrole.ts --bundle --platform=node --format=esm --packages=external --outfile="$PWD/.tmp-controle/voorcontrole.mjs" --log-level=warning
+          cat > "$PWD/.tmp-controle/voorcontrole-draai.mjs" <<'JS'
+          import { readFileSync } from 'node:fs';
+          const [mod, pakket, versie, actief, actiefCommit, geinstalleerdPad, dossierPad] = process.argv.slice(2);
+          const { pakketVoorcontrole } = await import(mod);
+          const dossier = JSON.parse(readFileSync(dossierPad, 'utf8'));
+          const { resultaat, meta } = await pakketVoorcontrole(pakket, {
+            versie,
+            actieveVersie: actief,
+            actieveCommit: actiefCommit,
+            geinstalleerd: geinstalleerdPad,
+            archiefControle: async () => ({
+              ok: true,
+              code: 'OK',
+              reden: 'попередня перевірка до оприлюднення · online-controle na publicatie',
+              risicoUitleg: dossier.risicoUitleg ?? []
+            })
+          });
+          for (const c of resultaat.controles) console.log(`${c.niveau.padEnd(12)} ${c.id}: ${c.uk}${c.details?.length ? ' — ' + c.details.slice(0, 6).join('; ') : ''}`);
+          const risico = resultaat.controles.find((c) => c.id === 'risico');
+          console.log(`fouten=${resultaat.fouten} waarschuwingen=${resultaat.waarschuwingen} risico=${risico?.niveau} commit=${meta.commit} agent=${meta.agent}`);
+          if (!resultaat.ok || resultaat.fouten || !risico || risico.niveau !== 'ok') {
+            throw Error('Очікується 0 помилок і 0 червоних прапорців (risico=ok)!');
+          }
+          JS
+          node "$PWD/.tmp-controle/voorcontrole-draai.mjs" "$PWD/.tmp-controle/voorcontrole.mjs" "$PWD/uitvoer/mijn-ruimte-${VERSIE}.tar.gz" "$VERSIE" "$BASIS_VERSIE" "$BASIS_COMMIT" "$RUNNER_TEMP/geinstalleerd-boom" "$PWD/orchestratie/ontwikkelarchieven/AGENTEN-001.json"
+          rm -rf "$PWD/.tmp-controle"
+      - name: Передати перевірені пакунки завданню оприлюднення · overdracht aan de publicatietaak
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/overdracht/uitvoer"
+          cp -R uitvoer/. "$RUNNER_TEMP/overdracht/uitvoer/"
+          cp "$RUNNER_TEMP/opis.md" "$RUNNER_TEMP/overdracht/opis.md"
+          cp "$RUNNER_TEMP/archief-in-archief.json" "$RUNNER_TEMP/overdracht/ONTWIKKELARCHIEF.json"
+          printf '%s\n' "$VERSIE" > "$RUNNER_TEMP/overdracht/VERSIE"
+          printf '%s\n' "$PAKKET_SHA" > "$RUNNER_TEMP/overdracht/PAKKET_SHA"
+          printf '%s\n%s\n' "$BASIS_VERSIE" "$BASIS_COMMIT" > "$RUNNER_TEMP/overdracht/BASIS"
+      - name: Зберегти пакунки для завдання оприлюднення · artefact voor de publicatietaak
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agenten-001-overdracht
+          path: ${{ runner.temp }}/overdracht/
+          if-no-files-found: error
+          retention-days: 7
+  uitgave:
+    name: Оприлюднення перевірених пакунків · publicatie van de gecontroleerde pakketten
+    needs: controle-en-uitgave
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Отримати перевірені пакунки · gecontroleerde pakketten ophalen
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: agenten-001-overdracht
+          path: ${{ runner.temp }}/overdracht
+      - name: Відновити пакунки й звірити контрольну суму та фіксацію пакунка
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSIE="$(tr -d '\r\n' < "$RUNNER_TEMP/overdracht/VERSIE")"
+          PAKKET_SHA="$(tr -d '\r\n' < "$RUNNER_TEMP/overdracht/PAKKET_SHA")"
+          VERTROUWD=" ${BEKENDE_BASISSEN:-} "
+          BASIS_VERSIE="$(sed -n 1p "$RUNNER_TEMP/overdracht/BASIS" | tr -d '\r')"
+          BASIS_COMMIT="$(sed -n 2p "$RUNNER_TEMP/overdracht/BASIS" | tr -d '\r')"
+          [[ "$VERSIE" =~ ^[0-9]{8}-[0-9]{6}$ && "$PAKKET_SHA" =~ ^[0-9a-f]{40}$ && "$BASIS_VERSIE" =~ ^[0-9]{8}-[0-9]{6}$ && "$BASIS_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'Неправильні метадані випуску.' >&2; exit 1; }
+          [ "$PAKKET_SHA" = "6273425c99a527ad184a47b6e2a84af27c1ffbdd" ] || { echo 'Неочікувана фіксація пакунка.' >&2; exit 1; }
+          git merge-base --is-ancestor "$PAKKET_SHA" "$GITHUB_SHA"
+          test "$(git diff --name-only "$PAKKET_SHA" "$GITHUB_SHA")" = ".github/workflows/agenten-001-uitgave.yml"
+          case "$VERTROUWD" in *" ${BASIS_VERSIE}=${BASIS_COMMIT} "*) ;; *) echo 'Основа поза довіреним переліком.' >&2; exit 1 ;; esac
+          { echo "VERSIE=$VERSIE"; echo "PAKKET_SHA=$PAKKET_SHA"; echo "BASIS_VERSIE=$BASIS_VERSIE"; echo "BASIS_COMMIT=$BASIS_COMMIT"; } >> "$GITHUB_ENV"
+          mkdir -p uitvoer
+          cp -R "$RUNNER_TEMP/overdracht/uitvoer/." uitvoer/
+          cp "$RUNNER_TEMP/overdracht/opis.md" "$RUNNER_TEMP/opis.md"
+          sha256sum --check "uitvoer/mijn-ruimte-${VERSIE}.tar.gz.sha256"
+      - name: Упевнитися, що такого випуску ще немає
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSIE" >/dev/null 2>&1; then
+            echo 'Випуск із таким позначенням уже існує.' >&2
+            exit 1
+          fi
+      - name: Повторно звірити живу встановлену версію перед оприлюдненням
+        shell: bash
+        run: |
+          set -euo pipefail
+          HTTP_CODE="000"
+          for url in 'https://mcp.tarasevych.com/api/version' 'https://hub.tarasevych.com/api/version'; do
+            HTTP_CODE="$(curl --silent --show-error --max-time 15 -o "$RUNNER_TEMP/pered-vypuskom.json" -w '%{http_code}' "$url" || echo '000')"
+            if [ "$HTTP_CODE" = "200" ]; then
+              break
+            fi
+          done
+          HTTP_CODE="$HTTP_CODE" node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const bekend = new Map((process.env.BEKENDE_BASISSEN || '').trim().split(/\s+/).map((p) => p.split('=')));
+          const code = process.env.HTTP_CODE || '000';
+          if (code === '200') {
+            const v = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/pered-vypuskom.json', 'utf8'));
+            const liveVersie = v.versie;
+            const liveCommit = v.bronCommit || v.commit;
+            if (bekend.get(liveVersie) !== liveCommit) {
+              throw Error(`Робочий сервер оновився під час перевірок (${liveVersie} @ ${liveCommit}). Оприлюднення зупинено, щоб нічого не перетерти.`);
+            }
+            console.log(`Повторна звірка /api/version: ${liveVersie} @ ${liveCommit} (UITROL-BASIS=${process.env.BASIS_VERSIE})`);
+          } else if (!['000', '403', '429', '502', '504', '522', '524', '530'].includes(code)) {
+            throw Error(`Неочікувана відповідь під час повторної звірки сервера: HTTP ${code}`);
+          }
+          JS
+      - name: Оприлюднити випуск на GitHub без встановлення на сервер
+        id: publicatie
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create "$VERSIE" \
+            "uitvoer/mijn-ruimte-${VERSIE}.tar.gz" \
+            "uitvoer/mijn-ruimte-${VERSIE}.tar.gz.sha256" \
+            "uitvoer/mijn-ruimte-${VERSIE}-antigravity-overdracht.zip" \
+            --target "$PAKKET_SHA" \
+            --title "AGENTEN-001 · Центральна система керування агентами ШІ Mijn Ruimte · ${VERSIE}" \
+            --notes-file "$RUNNER_TEMP/opis.md" --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSIE" > "$RUNNER_TEMP/uitgave.json"
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const e = process.env;
+          const pad = `uitvoer/mijn-ruimte-${e.VERSIE}.tar.gz`;
+          const som = createHash('sha256').update(readFileSync(pad)).digest('hex');
+          const uitgave = JSON.parse(readFileSync(e.RUNNER_TEMP + '/uitgave.json', 'utf8'));
+          const archief = uitgave.assets.find(a => a.name === `mijn-ruimte-${e.VERSIE}.tar.gz`);
+          if (uitgave.draft || !archief || archief.state !== 'uploaded' || (archief.digest && archief.digest !== 'sha256:' + som)) {
+            throw Error('Оприлюднений архів не збігається за контрольною сумою SHA-256.');
+          }
+          console.log(`https://github.com/${e.GITHUB_REPOSITORY}/releases/download/${e.VERSIE}/mijn-ruimte-${e.VERSIE}.tar.gz`);
+          JS
+      - name: Перевірка TRACE-001 самим сценарієм встановлювача після оприлюднення
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          trap 'sudo rm -rf /etc/mijn-ruimte' EXIT
+          sudo install -d -m 0700 -o root -g root /etc/mijn-ruimte
+          printf '%s\n' "$GH_TOKEN" | sudo tee /etc/mijn-ruimte/github-token >/dev/null
+          sudo chown root:root /etc/mijn-ruimte/github-token
+          sudo chmod 0600 /etc/mijn-ruimte/github-token
+          mkdir -p "$RUNNER_TEMP/download"
+          gh release download "$VERSIE" --repo "$GITHUB_REPOSITORY" --pattern "mijn-ruimte-${VERSIE}.tar.gz" --dir "$RUNNER_TEMP/download"
+          cmp "$RUNNER_TEMP/download/mijn-ruimte-${VERSIE}.tar.gz" "uitvoer/mijn-ruimte-${VERSIE}.tar.gz"
+          awk 'f && /^PY$/ {exit} f {print} /^  ARCHIEF_UITKOMST=.*<<.PY./ {f=1}' deploy/uitrol/mijn-ruimte-uitrol.sh > "$RUNNER_TEMP/root-trace.py"
+          grep -q "releases/tags/{versie}" "$RUNNER_TEMP/root-trace.py"
+          UITKOMST="$(sudo timeout 55 python3 "$RUNNER_TEMP/root-trace.py" "$RUNNER_TEMP/overdracht/ONTWIKKELARCHIEF.json" "$PAKKET_SHA" "$VERSIE" "$RUNNER_TEMP/download/mijn-ruimte-${VERSIE}.tar.gz")"
+          echo "root TRACE-001: $UITKOMST"
+          test "$UITKOMST" = "OK"
+      - name: Приховати незавершений випуск у разі збою перевірки
+        if: failure() && steps.publicatie.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$VERSIE" --draft=true --notes 'Перевірка випуску не завершилася. Не встановлювати.'

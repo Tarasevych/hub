@@ -1,0 +1,13 @@
+/* Смуга перегляду: тонка, на змінних теми, прилипає вгорі (не fixed). · Voorvertoningsbalk: smal, themavariabelen, sticky. */
+.pv-balk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
+  padding: 4px 12px; background: var(--surface); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.3; }
+.pv-merk { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.pv-stip { width: 6px; height: 6px; border-radius: 50%; background: var(--warn, var(--accent)); flex: 0 0 auto; }
+.pv-keuzes { display: inline-flex; align-items: center; gap: 8px; }
+.pv-keuze select { min-height: 26px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; }
+.pv-taal { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.pv-taal button { min-height: 26px; min-width: 30px; padding: 0 8px; border: 0; background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; }
+.pv-taal button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.pv-balk :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pv-verborgen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 520px) { .pv-balk { padding: 4px 10px; } .pv-merk { flex: 1 1 100%; } }
