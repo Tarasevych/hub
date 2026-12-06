@@ -1,6 +1,5 @@
 {
   "schema": 1,
-<<<<<<< HEAD
   "taakId": "IDENTITEIT-015",
   "agent": "claude",
   "agentPlatform": "Claude Code",
@@ -288,7 +287,6 @@
       "tests/eenheid/identiteit-015-sleutels-gasten.test.ts",
       "tests/eenheid/identiteit-015-stille-uren.test.ts",
       "tests/eenheid/identiteit-015-vormgeving.test.ts"
-=======
   "taakId": "THINQ-001",
   "agent": "grok",
   "agentPlatform": "Grok",
@@ -333,27 +331,22 @@
       "shared/huis-widget.ts",
       "shared/thinq-model.ts",
       "tests/eenheid/thinq-001.test.ts"
->>>>>>> 83575b93 (THINQ-001: передача ORCH-OVERDRACHT)
     ],
     "verwijderd": []
   },
   "samenvatting": {
-<<<<<<< HEAD
     "uk": "Центр облікового запису в погодженому оформленні v49: звірено 153 позиції (302 дій), під’єднано чинне, реалізовано відсутнє (входи без Google, строк і перелік посилань, довіра до ключа, вивантаження ZIP/CSV, новий пристрій, тихі години, повторне шифрування з продовженням), перевірено з боку кожної людини. Поверх 20261114-111234.",
     "nl": "Accountcentrum in het goedgekeurde ontwerp v49: 153 posities gecontroleerd, bestaande functies aangesloten, ontbrekende gebouwd en vanuit elke betrokken persoon getest. Bovenop 20261114-111234."
   },
   "tests": {
     "geslaagd": 58,
-=======
     "uk": "Особистий LG ThinQ вбудовано в дім: PAT перевіряється на сервері й шифрується, можливості беруться лише з профілю, Business без шлюзу. Картка дому лишається beperkt.",
     "nl": "Persoonlijke LG ThinQ zit in huis: de PAT wordt op de server gecontroleerd en versleuteld, mogelijkheden komen alleen uit het profiel, Business heeft geen gateway. De huiskaart blijft beperkt."
   },
   "tests": {
     "geslaagd": 32,
->>>>>>> 83575b93 (THINQ-001: передача ORCH-OVERDRACHT)
     "mislukt": 0,
     "uitleg": {
-<<<<<<< HEAD
       "uk": "модульні набори зелені; e2e у Chromium по всіх 11 лініях приймання",
       "nl": "unitsuites groen; e2e in Chromium voor alle 11 acceptatielijnen"
     },
@@ -365,7 +358,6 @@
   },
   "conflicten": [],
   "aangemaakt": "2026-11-14T17:34:47.131Z"
-=======
       "uk": "Лише thinq-001.test.ts: 32/32 із підміненими fetch і DNS. Повний eenheidstests і typecheck:server не запускались (немає server/platform, Node 22 замість ≥24). orch pakket не збирався.",
       "nl": "Alleen thinq-001.test.ts: 32/32 met nagebootste fetch en DNS. Volledige eenheidstests en typecheck:server niet gedraaid (geen server/platform, Node 22 i.p.v. ≥24). orch pakket niet gebouwd."
     }
@@ -378,5 +370,4 @@
     "beleid.basis лишається f3f3fabb / 20261105-061659, а voornaamst уже 30edd5e (SEC-003). Гілку створено від поточного voornaamst. Замок агент не змінював."
   ],
   "aangemaakt": "2026-11-30T15:53:52Z"
->>>>>>> 83575b93 (THINQ-001: передача ORCH-OVERDRACHT)
 }
