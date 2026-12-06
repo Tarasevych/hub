@@ -206,7 +206,7 @@ export function interpreteerGebeurtenis(invoer: RuweBronGebeurtenis, ruimteFallb
       : nu;
 
   return {
-    id: String(invoer.id || externeSleutel || `geb-${nu}-${Math.random().toString(36).slice(2, 8)}`),
+    id: String(invoer.id || externeSleutel || `geb-${nu}-${crypto.randomUUID().slice(0, 6)}`),
     ruimte,
     externeSleutel,
     kanaal,
