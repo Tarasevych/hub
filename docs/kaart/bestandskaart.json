@@ -3837,6 +3837,11 @@
    "pad": "tests/eenheid/ecosysteem-werkstromen.test.ts",
    "wat": "Eenheidstests en contracttests voor migratie 0367, Lade-isolatie, noodstop, lusdetectie, achterwaartse compatibiliteit en passieve Klimop-pariteit.",
    "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-acceptatie-7-golven.test.ts",
+   "wat": "Zwarte-doos cross-golf acceptatie- en veiligheidsgrenzentest voor alle 7 golven tegen echte PostgreSQL 18.6 testdb (RLS, vlaggen, DEK, API/v1, werkstromen).",
+   "sinds": "RELEASE-001"
   }
  ]
 }
