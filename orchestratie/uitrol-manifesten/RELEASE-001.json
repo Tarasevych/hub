@@ -88,8 +88,8 @@
   ],
   "beschrijving": {
     "uk": {
-      "titel": "7-хвильова інтеграція екосистеми «Мій простір» (RELEASE-001)",
-      "samenvatting": "Комплексне об’єднання 13 служб екосистеми «Мій простір · Mijn Ruimte» за 7 хвилями (HYGIENE-001 .. KLIMOP-ECO-001) під 12 типово вимкненими прапорцями в міграціях 0362–0367 зі збереженням FORCE RLS, ізоляції Lade та нульового знання Sleutelkluis.",
+      "titel": "7-хвильова інтеграція екосистеми та 12-пунктна оптимізація швидкодії (RELEASE-001)",
+      "samenvatting": "Комплексне об’єднання 13 служб екосистеми «Мій простір · Mijn Ruimte» (HYGIENE-001 .. KLIMOP-ECO-001) під 12 типово вимкненими прапорцями в міграціях 0362–0367 і 12-пунктна оптимізація швидкодії та уніфікація інтерфейсу (HTTP -47,3%, OFREP 47→0, помилки 38→0).",
       "wijzigingen": [
         "Хвиля 0 (HYGIENE-001): узгоджено клон hub і дзеркало bron із живою основою 20261205-202146 (18ac166c), перенесено extension/bewaker.js, shared/ai-toegang.ts і shared/mail-acties.ts.",
         "Хвиля 1 (KERN-GRAF-001, 0362): розширено DEELBARE_DIENSTEN до 13 служб, створено граф mr://, app.ecosysteem_koppelingen (FORCE RLS) і панель GekoppeldeMiddelenBalk у 9 службах.",
@@ -97,11 +97,12 @@
         "Хвиля 3 (VERRIJK-001, 0364): конвеєр Пошта→Хмара→CRM→Календар/Завдання, 360°-досьє CRM, WebDAV/S3 дерево й перенесення, міст MQTT/Zigbee2MQTT, некритичні правила Дому й потік GitHub↔Звірка↔Пам’ять.",
         "Хвиля 4 (ZOEK-KENNIS-001, 0365): повносервісний пошук (ZOEK_BRONNEN), нуль-знаннєва індексація DEK у сесії та гібридний RRF + pgvector пошук із блоком пов’язаних знань.",
         "Хвилі 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): повний MCP v2, OAuth 2.1 + PKCE, /api/v1 із забороною 4 небезпечних областей, шина подій, HMAC-вебвиклики, робочі потоки з noodstop і пасивна звірка «Плюща».",
-        "Хвиля 8 (RELEASE-001 R1–R4): оптимізація завантаження (єдине завантаження /api/flags, поділ великих чанків, ізольований server/achtergrond-werker), 4 системні палітри + єдиний AccountMenuV3 без v1/v2, дедуплікація агентів/Wissel та розумне керування прапорцями VLAG-002."
+        "Хвиля 8 (RELEASE-001 R1–R5): одноразова bootstrap-гідратація /api/flags, поділ чанків, worker thread server/achtergrond-werker, 4 палітри окремо від День/Ніч + кольори піддоменів, глобальна cookie-згода, єдині Werkblad v3 / AccountMenuV3 / MeldingenPortaal / Huis vNext, розумне керування прапорцями VLAG-002 і докази у docs/bewijs/release-001/."
       ],
       "fixes": [
         "Вирівняно orchestratie/geinstalleerd.json до фактично встановленої версії живого сервера 20261205-202146 @ 18ac166c (B-030 / B-033 / B-034).",
-        "Узгоджено Lade для служби notities (inLade) і розрізнення прав у migrations/rechten.sql для mijnruimte_app та mijnruimte_system."
+        "Узгоджено Lade для служби notities (inLade) і розрізнення прав у migrations/rechten.sql для mijnruimte_app та mijnruimte_system.",
+        "Усунено дублювання запитів (AI/MCP ×4, Пошта, Werkblad, AccountMenuV3, SSE), монтування старого шару до klaar, хибні 401/403 та подвійне перезавантаження ?lang=."
       ],
       "beperkingen": [
         "Усі 12 нових прапорців вимкнені за замовчуванням (aan=false, standaard=false) і вмикаються власником окремо після перевірки.",
@@ -110,8 +111,8 @@
       "instructies": "Після перевірки пакета увімкніть потрібні прапорці у вкладці «Активні» на сторінці «Нові можливості сайту» спочатку для себе, а потім за потреби для користувачів."
     },
     "nl": {
-      "titel": "7-golven ecosysteemintegratie «Mijn Ruimte» (RELEASE-001)",
-      "samenvatting": "Integrale koppeling van 13 ecosysteemdiensten in Mijn Ruimte over 7 golven (HYGIENE-001 t/m KLIMOP-ECO-001) achter 12 standaard-uit functievlaggen in migraties 0362–0367 met behoud van FORCE RLS, Lade-isolatie en Sleutelkluis zero-knowledge.",
+      "titel": "7-golven ecosysteemintegratie en 12-punts snelheidsoptimalisatie (RELEASE-001)",
+      "samenvatting": "Integrale koppeling van 13 ecosysteemdiensten in Mijn Ruimte (HYGIENE-001 t/m KLIMOP-ECO-001) achter 12 standaard-uit functievlaggen (0362–0367) en 12-punts snelheids- en UI-unificatie (HTTP -47,3%, OFREP 47→0, fouten 38→0).",
       "wijzigingen": [
         "Golf 0 (HYGIENE-001): hub-kloon en bron-spiegel uitgelijnd met live basis 20261205-202146 (18ac166c), extension/bewaker.js, shared/ai-toegang.ts en shared/mail-acties.ts overgenomen.",
         "Golf 1 (KERN-GRAF-001, 0362): DEELBARE_DIENSTEN uitgebreid naar 13 diensten, mr://-graaf, app.ecosysteem_koppelingen (FORCE RLS) en GekoppeldeMiddelenBalk in 9 diensten.",
@@ -119,11 +120,12 @@
         "Golf 3 (VERRIJK-001, 0364): Mail→Cloud→CRM→Agenda/Taken-pijplijn, CRM 360°-dossier, WebDAV/S3-boom en overdrachten, MQTT/Zigbee2MQTT-brug, niet-kritieke huisregels en GitHub↔Afstemming↔Geheugen.",
         "Golf 4 (ZOEK-KENNIS-001, 0365): zoeken over alle diensten (ZOEK_BRONNEN), zero-knowledge DEK-sessie-index en hybride RRF + pgvector-zoekfunctie.",
         "Golven 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): volledige MCP v2, OAuth 2.1 + PKCE, /api/v1 met 4 verboden scopes, gebeurtenissenbus, HMAC-webhooks, werkstromen met noodstop en passieve Klimop-pariteit.",
-        "Golf 8 (RELEASE-001 R1–R4): prestatieoptimalisatie (eenmalige /api/flags-hydratatie, chunk-splitsing, achtergrondwerker), 4 themapaletten + uniform AccountMenuV3 zonder v1/v2, ontdubbeling van agenten/Wissel en slim vlaggenbeheer VLAG-002."
+        "Golf 8 (RELEASE-001 R1–R5): eenmalige bootstrap-hydratatie van /api/flags, chunk-splitsing, worker thread server/achtergrond-werker, 4 paletten los van Dag/Nacht + subdomeinkleuren, globale cookietoestemming, uniforme Werkblad v3 / AccountMenuV3 / MeldingenPortaal / Huis vNext, slim vlaggenbeheer VLAG-002 en bewijzen in docs/bewijs/release-001/."
       ],
       "fixes": [
         "orchestratie/geinstalleerd.json uitgelijnd op de werkelijke live serverversie 20261205-202146 @ 18ac166c (B-030 / B-033 / B-034).",
-        "Notities-Lade (inLade) en rolrechten in migrations/rechten.sql voor mijnruimte_app en mijnruimte_system rechtgetrokken."
+        "Notities-Lade (inLade) en rolrechten in migrations/rechten.sql voor mijnruimte_app en mijnruimte_system rechtgetrokken.",
+        "Dubbele aanroepen (AI/MCP ×4, Mail, Werkblad, AccountMenuV3, SSE), voortijdige oude-laag-mount vóór klaar, onterechte 401/403-responsen en dubbele ?lang=-herlading opgelost."
       ],
       "beperkingen": [
         "Alle 12 nieuwe functievlaggen staan standaard uit (aan=false, standaard=false) en worden afzonderlijk door de eigenaar geactiveerd.",

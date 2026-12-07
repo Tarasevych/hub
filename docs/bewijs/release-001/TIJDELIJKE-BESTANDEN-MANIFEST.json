@@ -1,0 +1,562 @@
+{
+  "schema": 1,
+  "taakId": "RELEASE-001",
+  "aangemaakt": "2026-12-07T20:21:08.188Z",
+  "artefactTak": {
+    "repo": "Tarasevych/hub",
+    "tak": "artefact/release-001-20261207",
+    "commit": "19f92da615a14e2d25a9be5cb0c52b5156ee38b7",
+    "url": "https://github.com/Tarasevych/hub/tree/artefact/release-001-20261207",
+    "archieven": [
+      {
+        "naam": "screencasts-voor-afde75b8.tar.gz",
+        "bytes": 43500606,
+        "sha256": "e3fc66c315e58f4641b171946c80e805badad35b31a7826f0a28f6e5bc92c8f0",
+        "bevatFramesJpg": 1806,
+        "omschrijving": {
+          "uk": "Сирі покадрові записи Chrome CDP ДО оптимізації (commit afde75b8, 16 сценаріїв).",
+          "nl": "Ruwe Chrome CDP screencasts VOOR optimalisatie (commit afde75b8, 16 scenarios)."
+        }
+      },
+      {
+        "naam": "screencasts-na-release001.tar.gz",
+        "bytes": 32824948,
+        "sha256": "716e149181cb79c1f524fab322a23533e567407dbf7a56fe7f4719d20afe7b76",
+        "bevatFramesJpg": 1909,
+        "omschrijving": {
+          "uk": "Сирі покадрові записи Chrome CDP ПІСЛЯ 12-пунктної оптимізації (commit 9b7ad28d, 17 сценаріїв).",
+          "nl": "Ruwe Chrome CDP screencasts NA 12-puntsoptimalisatie (commit 9b7ad28d, 17 scenarios)."
+        }
+      }
+    ]
+  },
+  "bewijsMapBestanden": 105,
+  "bewijsMapTotaalBytes": 8358979,
+  "bestanden": [
+    {
+      "pad": "audit-data-na.json",
+      "bytes": 261202,
+      "sha256": "cfca220312b6a7e9f4c057c466343a0a8b57e3ae736cfdae23a9c2297a159d8b"
+    },
+    {
+      "pad": "audit-data-voor.json",
+      "bytes": 251630,
+      "sha256": "b088d1ddb23bc7f6211ac22c199690878c34bf4305b35ff8f2c6dcc777d391cd"
+    },
+    {
+      "pad": "beslissingen-eigenaar.json",
+      "bytes": 41601,
+      "sha256": "1dc694bb8c2e405eeec4d75471ad3bbe2c7b68781d339ad481ebb9def274ca1b"
+    },
+    {
+      "pad": "beslissingen-eigenaar.uk.md",
+      "bytes": 24393,
+      "sha256": "df4e8a5aac03025692cf561b81f7a3d21b99b6d24273f08c8b2a20eda36557f1"
+    },
+    {
+      "pad": "frames-na/01-hub-cold-boot-pass1__1-boot-early.jpg",
+      "bytes": 35020,
+      "sha256": "32ec305cc9f960050acb28af00216e820900e66eaeba2cc4810966df421b83f7"
+    },
+    {
+      "pad": "frames-na/01-hub-cold-boot-pass1__2-layer-swap.jpg",
+      "bytes": 53479,
+      "sha256": "1195960d2e48e1045da873ac16466f9a6ba440a51d61547b572dd0bfc3077137"
+    },
+    {
+      "pad": "frames-na/01-hub-cold-boot-pass1__3-settled.jpg",
+      "bytes": 64320,
+      "sha256": "df98f26cb7b713d46a2ffa98a5116178bf551168741c191b631556dbd502840c"
+    },
+    {
+      "pad": "frames-na/02-hub-cold-boot-release001__1-boot-early.jpg",
+      "bytes": 10050,
+      "sha256": "3f4363d46a84c7900f23bdfc2fd9becab9af4eeb1a9aa85391f2a04bc931c09c"
+    },
+    {
+      "pad": "frames-na/02-hub-cold-boot-release001__2-layer-swap.jpg",
+      "bytes": 35351,
+      "sha256": "0f49a47c52dba91bd48cf2492957e6f38aa5bd2d2aabd02ab9c4acf6be91b53e"
+    },
+    {
+      "pad": "frames-na/02-hub-cold-boot-release001__3-settled.jpg",
+      "bytes": 65075,
+      "sha256": "35ded68cc3f2e3886d68d76fa565adb28dbfaf4dd67bcdbc7b8235bc1333d5ee"
+    },
+    {
+      "pad": "frames-na/03-hub-tabs-layer-flash__1-before-tabs.jpg",
+      "bytes": 64917,
+      "sha256": "cb2921c686e9046e44a3b75af76122ee0db4a443c5f1b9a504a13c80b42941dd"
+    },
+    {
+      "pad": "frames-na/03-hub-tabs-layer-flash__2-notes-110ms-flash.jpg",
+      "bytes": 36975,
+      "sha256": "9c2fe7ed9ef64a11df5b62ef052f892f3ccf298c2e6084e8e147f3af352d4b0f"
+    },
+    {
+      "pad": "frames-na/03-hub-tabs-layer-flash__3-notes-vnext-settled.jpg",
+      "bytes": 100068,
+      "sha256": "7b0774c3072213bbd4bbce644d19d69e622498c0c79e9ee4900aaf2d1ec62927"
+    },
+    {
+      "pad": "frames-na/03-hub-tabs-layer-flash__4-tasks-federation.jpg",
+      "bytes": 79845,
+      "sha256": "647fb1581d91f8ac017a697c566e27a17b6a91341f8aa2f11eb8d25226f8aaeb"
+    },
+    {
+      "pad": "frames-na/03-hub-tabs-layer-flash__5-calendar-v3.jpg",
+      "bytes": 68795,
+      "sha256": "72874386e7edfa6ef8c9ca561c59d62e3d8ec5172159bf4a1b6d3589cb320113"
+    },
+    {
+      "pad": "frames-na/03-hub-tabs-layer-flash__6-search-hybrid.jpg",
+      "bytes": 118207,
+      "sha256": "70a871ca83b64287b0a50b4d9133b7279ac7e11fd23fb2417fe5a2c81422f536"
+    },
+    {
+      "pad": "frames-na/04-notifications-bell-layers__1-bell-closed.jpg",
+      "bytes": 65383,
+      "sha256": "b8f6cbb3d202c0ec177472a7b11a1f8e58b45311c822c38776cc47f06e33e291"
+    },
+    {
+      "pad": "frames-na/04-notifications-bell-layers__2-bell-150ms.jpg",
+      "bytes": 84667,
+      "sha256": "4086b3241a10d9042e27dbd14bd8efd74bdc9e7f894522952526662b0220d58a"
+    },
+    {
+      "pad": "frames-na/04-notifications-bell-layers__3-bell-settled.jpg",
+      "bytes": 84667,
+      "sha256": "4086b3241a10d9042e27dbd14bd8efd74bdc9e7f894522952526662b0220d58a"
+    },
+    {
+      "pad": "frames-na/05-account-menu-and-palettes__1-before-menu.jpg",
+      "bytes": 64469,
+      "sha256": "2c8c445f12f966af7e5e3e86c359cee8be20e3bcef518832cd1b2191d03017ca"
+    },
+    {
+      "pad": "frames-na/05-account-menu-and-palettes__2-account-menu-open.jpg",
+      "bytes": 93872,
+      "sha256": "8efd8c837c0c44ab4467236daa8e622d5e013abce68aa646f5c44810efd0f2f1"
+    },
+    {
+      "pad": "frames-na/05-account-menu-and-palettes__3-palette-maquette.jpg",
+      "bytes": 107948,
+      "sha256": "0e273d4b728678dc50c8f242e7c7035779fd9dc4c0142f5e2a87072710ce15b2"
+    },
+    {
+      "pad": "frames-na/05-account-menu-and-palettes__4-palette-klassiek-wit.jpg",
+      "bytes": 101755,
+      "sha256": "f3a46f836828c5d9abe6061d5f9cfbc54edc7e2c65a03d32ec58e21dc07cac6d"
+    },
+    {
+      "pad": "frames-na/05-account-menu-and-palettes__5-palette-klassiek-zwart.jpg",
+      "bytes": 101725,
+      "sha256": "a6d40353ac4fad10b079a558078fc10ecacf219a3db71e3f4f26965b319d2cdf"
+    },
+    {
+      "pad": "frames-na/05-account-menu-and-palettes__6-tech-space-switch.jpg",
+      "bytes": 86426,
+      "sha256": "9dbf192a6f264559d29728a938c0172a225ef7720a1da66a74b07b80b3b754f6"
+    },
+    {
+      "pad": "frames-na/06-cloud-preload-vs-vnext__1-cloud-120ms.jpg",
+      "bytes": 10123,
+      "sha256": "9b9f8a9b784403dab15546f383f429fcd5cc9e0aefb4c364c4e893a4401032f2"
+    },
+    {
+      "pad": "frames-na/06-cloud-preload-vs-vnext__2-cloud-vnext-settled.jpg",
+      "bytes": 57564,
+      "sha256": "3d7aa57d00a1d4c8cfd56e454caa4ec131a2e7c54bd72566f1218ffca41af2ed"
+    },
+    {
+      "pad": "frames-na/06-cloud-preload-vs-vnext__3-cloud-accounts-verbindingen.jpg",
+      "bytes": 98031,
+      "sha256": "53cdaf1822093125e35a84e543ee3ccbd478a76af172397f047678d0f77df98d"
+    },
+    {
+      "pad": "frames-na/07a-huis-oud__1-smart-home-oud.jpg",
+      "bytes": 89029,
+      "sha256": "acc336d57bd3ea780c8d453efc99d6108d3081a607bd5a8e47eb3a06c0d9b900"
+    },
+    {
+      "pad": "frames-na/07b-huis-static-maquette__1-huis-maquette-html.jpg",
+      "bytes": 124683,
+      "sha256": "8b02bdbbacf14842293494462e5011b56b46a91d08b058fc61ab371639242f51"
+    },
+    {
+      "pad": "frames-na/07c-huis-vnext-live__1-huis-vnext-overview.jpg",
+      "bytes": 90249,
+      "sha256": "fd0eb0b082f3b6cc6dd0873bef859fc310891535a04d39100c6a6592b6e03b2f"
+    },
+    {
+      "pad": "frames-na/07c-huis-vnext-live__2-huis-vnext-tab.jpg",
+      "bytes": 88713,
+      "sha256": "c381c5d0cb3c6bc119fffee3733dd78cdd8a9b83431c3c46046658fdc27658e5"
+    },
+    {
+      "pad": "frames-na/08-mail-workspace-attachments__1-mail-inbox.jpg",
+      "bytes": 117730,
+      "sha256": "da98c9aa7598e05fdf071e22f99ad417f77c0c4bc5d09bb6fecf1c5aac6aa038"
+    },
+    {
+      "pad": "frames-na/08-mail-workspace-attachments__2-mail-compose-modal.jpg",
+      "bytes": 115284,
+      "sha256": "560f9ed1a29b90c9d7b8924f4fa731f224c531a09f35926e98eef111c718b864"
+    },
+    {
+      "pad": "frames-na/08-mail-workspace-attachments__3-mail-accounts-hub.jpg",
+      "bytes": 93817,
+      "sha256": "fc159e820eda9397f19be08db86d969b41fc8fb75bea7d164145ce63d05fa667"
+    },
+    {
+      "pad": "frames-na/09-id-security-settings__1-id-security-methods.jpg",
+      "bytes": 96587,
+      "sha256": "54cdbdb6430bf3fda9ea8456e890e67ba0cd8d1c7b3cff562ca1bd58ad1b0c12"
+    },
+    {
+      "pad": "frames-na/09-id-security-settings__2-id-settings-appearance.jpg",
+      "bytes": 102681,
+      "sha256": "7f127e7b7047388cca80812833009e994317748c3669c0b2fba3d546e7f4774f"
+    },
+    {
+      "pad": "frames-na/09-id-security-settings__3-id-settings-menu-modes.jpg",
+      "bytes": 104014,
+      "sha256": "275b87dde303d3500c5f4406ede748e35e79bd0c68c4af23c8b187501485ffbf"
+    },
+    {
+      "pad": "frames-na/10-crm-ecosysteem-360__1-crm-list.jpg",
+      "bytes": 68794,
+      "sha256": "7361f8ae79b3444b4e1093abc75783982b689fbd778753e65cca93abdd3ce895"
+    },
+    {
+      "pad": "frames-na/11-ai-mcp-orchestration__1-ai-service.jpg",
+      "bytes": 138916,
+      "sha256": "816303a75b21068f1e9d79b5c4a6d8bfc1f832eb851b066bc8680e3e6e698531"
+    },
+    {
+      "pad": "frames-na/11-ai-mcp-orchestration__2-mcp-v2-console.jpg",
+      "bytes": 137184,
+      "sha256": "c9b36aea900164318898b397593539c9644c1e50c1af2b4502d86ddaac87ec72"
+    },
+    {
+      "pad": "frames-na/11-ai-mcp-orchestration__3-mcp-tools-v2.jpg",
+      "bytes": 86083,
+      "sha256": "c0fd0f6b80eef184570e3caa2a80ea15cd150a04d05c5dcb319d9572b3907559"
+    },
+    {
+      "pad": "frames-na/12-afstemming-and-github__1-afstemming-vnext.jpg",
+      "bytes": 42276,
+      "sha256": "84be0c5d67274c513abfacb8c589bfaa78a9990ad5d84b50e6e822a251557043"
+    },
+    {
+      "pad": "frames-na/12-afstemming-and-github__2-github-overview.jpg",
+      "bytes": 124176,
+      "sha256": "72a49d6eaf65151925ec0162ca0128d43c5fda6cd09ffd226a2b3137bc6fddda"
+    },
+    {
+      "pad": "frames-na/13-admin-tech-flags-updates__1-admin-contour-secrets.jpg",
+      "bytes": 42490,
+      "sha256": "70c19dae9a636793182489364e8d7cbb2351464637f13ac13933527c2bc399af"
+    },
+    {
+      "pad": "frames-na/13-admin-tech-flags-updates__2-admin-updates.jpg",
+      "bytes": 42495,
+      "sha256": "64e291f78b550ea8fd1f8f8a4ecd3973709cf4575e6ea19137516984ac92672a"
+    },
+    {
+      "pad": "frames-na/13-admin-tech-flags-updates__3-admin-diagnostics.jpg",
+      "bytes": 42509,
+      "sha256": "8a116a80f1c266c0e4bf8848ea916fa51a91f4cc31f7bbeb5274619c7d8e207a"
+    },
+    {
+      "pad": "frames-na/14-hub-workspace-dual-layers__1-werkblad-settled.jpg",
+      "bytes": 65157,
+      "sha256": "a0fc1d8e5eddddcef4d26b2de758f6e2865f6345f40e7b584caf24ac16be466d"
+    },
+    {
+      "pad": "frames-na/14-hub-workspace-dual-layers__2-werkblad-edit-mode.jpg",
+      "bytes": 113207,
+      "sha256": "d4ec66418e2c141561f79e8708759473f5c2eefbb84b4426d05ca9249398317e"
+    },
+    {
+      "pad": "frames-na/15-r1-r4-consent-and-lang__1-consent-accepted-hub.jpg",
+      "bytes": 41058,
+      "sha256": "641e0f3600041c08a25e0ec258338cd2b7b53f68aee26555ccad59f507f817d2"
+    },
+    {
+      "pad": "frames-na/15-r1-r4-consent-and-lang__2-consent-suppressed-crm.jpg",
+      "bytes": 47117,
+      "sha256": "ad3c50e088a768f3007586f6baa5c6f5297b8faf4abd73180d14fa20c609ef45"
+    },
+    {
+      "pad": "frames-voor/01-hub-cold-boot-pass1__1-boot-early.jpg",
+      "bytes": 35017,
+      "sha256": "1c70259b9cb61cea3ca2042a04f0dbd8f44210001a783b71509e1fedd65bd8ca"
+    },
+    {
+      "pad": "frames-voor/01-hub-cold-boot-pass1__2-layer-swap.jpg",
+      "bytes": 79519,
+      "sha256": "f253a2fee687c9c0e53fab4afdac6b93e8bde699b302b0c158790e066af6548a"
+    },
+    {
+      "pad": "frames-voor/01-hub-cold-boot-pass1__3-settled.jpg",
+      "bytes": 66494,
+      "sha256": "bf7139a50d7404134fd06f1c196aabb6244ecdf2a38c9a624987ea8471432a89"
+    },
+    {
+      "pad": "frames-voor/02-hub-cold-boot-release001__1-boot-early.jpg",
+      "bytes": 44741,
+      "sha256": "f42b7cd53760b25da12926bb00634e00489905934af001a59ad7bbe52743669f"
+    },
+    {
+      "pad": "frames-voor/02-hub-cold-boot-release001__2-layer-swap.jpg",
+      "bytes": 49613,
+      "sha256": "f0463f88f23f1b4adc5277354b559b30c1622f991864ad75311469d5f83523b6"
+    },
+    {
+      "pad": "frames-voor/02-hub-cold-boot-release001__3-settled.jpg",
+      "bytes": 65371,
+      "sha256": "0b8bc5224763b40b8b80f0decb6e768f3c4eeda519f703e9db2133859c116ca2"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__1-before-tabs.jpg",
+      "bytes": 65897,
+      "sha256": "97c9efb432e3988eecafa7d286fe7bfb64e1dfc5955013c30ab0da7eecb89302"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__2-notes-100ms-flash.jpg",
+      "bytes": 51160,
+      "sha256": "e7d96de2e325b6b7a10f0ef4bba18be1615a96865b230f8d21d5683ef62728b1"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__2-notes-110ms-flash.jpg",
+      "bytes": 37279,
+      "sha256": "038b92a55c7e9e0e743b4b75d8223db6c87c2f1320ab80e5eb62142c52535774"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__3-notes-vnext-settled.jpg",
+      "bytes": 98185,
+      "sha256": "2d345e61bef1c3ac66a9c021cd0013370a775054842b8a6a2bfc47ca7a2489f6"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__4-tasks-federation.jpg",
+      "bytes": 96075,
+      "sha256": "b07d549e4dfd4276b184839c582525098d8627d98daaeddd78b77912e099570e"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__5-calendar-v3.jpg",
+      "bytes": 72486,
+      "sha256": "4d7354aff8890c4a1575938b96a1bde478b381479114022ec70e8600287303ed"
+    },
+    {
+      "pad": "frames-voor/03-hub-tabs-layer-flash__6-search-hybrid.jpg",
+      "bytes": 118327,
+      "sha256": "f746c94fe5ad7f97dd620aeb6757b30b98f4f88e5a65887f167de5fdff589358"
+    },
+    {
+      "pad": "frames-voor/04-notifications-bell-layers__1-bell-closed.jpg",
+      "bytes": 65217,
+      "sha256": "2764be4ad1a02c052a792759d85bf23054d3aed59ae695a9617de2986c5ab47c"
+    },
+    {
+      "pad": "frames-voor/04-notifications-bell-layers__2-bell-140ms.jpg",
+      "bytes": 85917,
+      "sha256": "0c6582b208a9524587ce485bf36cf4fb418f3ff14b397be1b8893937d89d77c0"
+    },
+    {
+      "pad": "frames-voor/04-notifications-bell-layers__2-bell-150ms.jpg",
+      "bytes": 86826,
+      "sha256": "e0740bff10be1497136a3af86edd0775d69f75faad94659ed972b48636200b41"
+    },
+    {
+      "pad": "frames-voor/04-notifications-bell-layers__3-bell-settled.jpg",
+      "bytes": 84715,
+      "sha256": "1d2ea3a52269909bb2b00e828785983ccda279c2eb9ac5cefd5c49047ca939bb"
+    },
+    {
+      "pad": "frames-voor/05-account-menu-and-palettes__1-before-menu.jpg",
+      "bytes": 65880,
+      "sha256": "60205970e9192a4ad75b4cc72d2e3c823d6e739443d6269030f0fd7c37a899c2"
+    },
+    {
+      "pad": "frames-voor/05-account-menu-and-palettes__2-account-menu-open.jpg",
+      "bytes": 90263,
+      "sha256": "f2f08e346038d106105a59569cff9288c6e39a011cd9cd503958b5525ad9d495"
+    },
+    {
+      "pad": "frames-voor/05-account-menu-and-palettes__6-tech-space-switch.jpg",
+      "bytes": 86430,
+      "sha256": "8d937dca2519e28413b41848520fbac9898e7c10e4eee58103b0601796ee2032"
+    },
+    {
+      "pad": "frames-voor/06-cloud-preload-vs-vnext__1-cloud-100ms.jpg",
+      "bytes": 35419,
+      "sha256": "9298e79aba331756df80400b1368ec86378a32602c34068399ea6424230c2760"
+    },
+    {
+      "pad": "frames-voor/06-cloud-preload-vs-vnext__1-cloud-120ms.jpg",
+      "bytes": 35417,
+      "sha256": "ae9d0715078d252eec306b925a9715c553ed7a84a4858ca0bcae0728912699f3"
+    },
+    {
+      "pad": "frames-voor/06-cloud-preload-vs-vnext__2-cloud-vnext-settled.jpg",
+      "bytes": 56804,
+      "sha256": "037388b3cd0e2fbe6a580017489d59341cb020e654b6579ab00a98d079c72db0"
+    },
+    {
+      "pad": "frames-voor/06-cloud-preload-vs-vnext__3-cloud-accounts-verbindingen.jpg",
+      "bytes": 98633,
+      "sha256": "b58292d2bb0ef30ea2cded87cb048ad6abeb45b76b34a76f37aa526832bfa5e3"
+    },
+    {
+      "pad": "frames-voor/07a-huis-oud__1-smart-home-oud.jpg",
+      "bytes": 90239,
+      "sha256": "51ae622869c2660e09a2e74f99baecbbd786d09b0b9c992c5c0af4f0ab3a40e7"
+    },
+    {
+      "pad": "frames-voor/07b-huis-static-maquette__1-huis-maquette-html.jpg",
+      "bytes": 124683,
+      "sha256": "8b02bdbbacf14842293494462e5011b56b46a91d08b058fc61ab371639242f51"
+    },
+    {
+      "pad": "frames-voor/07c-huis-vnext-live__1-huis-vnext-overview.jpg",
+      "bytes": 90726,
+      "sha256": "dfb6dd21a8347494cbe7633e8a4fa90f728af5e03c211b362a5d6ec308a8daea"
+    },
+    {
+      "pad": "frames-voor/07c-huis-vnext-live__2-huis-vnext-tab.jpg",
+      "bytes": 88752,
+      "sha256": "6c4b1c832bfa5b101153e60e21079086d3f91317987abdf238e4a443631b9162"
+    },
+    {
+      "pad": "frames-voor/08-mail-workspace-attachments__1-mail-inbox.jpg",
+      "bytes": 117281,
+      "sha256": "bc040e7c17890d2cb6e6192db697dbe6e43f210139449be41c4a8ea3ae72954c"
+    },
+    {
+      "pad": "frames-voor/08-mail-workspace-attachments__2-mail-compose-modal.jpg",
+      "bytes": 116160,
+      "sha256": "885d639899e8d110ca3d3cd2b7d726bdc8cef4a11328db958295d60ef926a68d"
+    },
+    {
+      "pad": "frames-voor/08-mail-workspace-attachments__3-mail-accounts-hub.jpg",
+      "bytes": 93265,
+      "sha256": "0312a41514c9dfc201c57c5954a83cb3ea9965c5cabf497e8791f7f234c03fbf"
+    },
+    {
+      "pad": "frames-voor/09-id-security-settings__1-id-security-methods.jpg",
+      "bytes": 95126,
+      "sha256": "e1bf967fe0730b2ed51a11ee5c2a8fb23b902707d85b79f2ec764b589f6db851"
+    },
+    {
+      "pad": "frames-voor/09-id-security-settings__2-id-settings-appearance.jpg",
+      "bytes": 103077,
+      "sha256": "f0f19f137353227759ba9a453f778036e8e1ed90ea7e280757db7bea7e4dbc0e"
+    },
+    {
+      "pad": "frames-voor/09-id-security-settings__3-id-settings-menu-modes.jpg",
+      "bytes": 104347,
+      "sha256": "797c591de4c3038f2dcc8cd29932b4398d2353a32025cfe6cc63b59015cd89f6"
+    },
+    {
+      "pad": "frames-voor/10-crm-ecosysteem-360__1-crm-list.jpg",
+      "bytes": 54751,
+      "sha256": "acb85fc9cc748c515cc0e1ca650c8b1bf59919416bdf9568fdc7deb1e4d07f6b"
+    },
+    {
+      "pad": "frames-voor/11-ai-mcp-orchestration__1-ai-service.jpg",
+      "bytes": 138489,
+      "sha256": "96346eae9786525bb6b3a016a4bddd861b3d6719e59c983cf8d887d0c79892cb"
+    },
+    {
+      "pad": "frames-voor/11-ai-mcp-orchestration__2-mcp-v2-console.jpg",
+      "bytes": 138060,
+      "sha256": "4dd129350d4cef3655d742b128ad38ae48b400e6d288f5213e0018f591f28723"
+    },
+    {
+      "pad": "frames-voor/11-ai-mcp-orchestration__3-mcp-secrets-map.jpg",
+      "bytes": 150050,
+      "sha256": "e05fe93dfc27771b7ec26a2a8964f7214002753d040c43af4429edbb4c2c11f6"
+    },
+    {
+      "pad": "frames-voor/11-ai-mcp-orchestration__3-mcp-tools-v2.jpg",
+      "bytes": 150890,
+      "sha256": "0eb7aba10994abe8dd8640df3cc67f7f1aecd13fafd3a28a6b4a55c7682fee0e"
+    },
+    {
+      "pad": "frames-voor/12-afstemming-and-github__1-afstemming-vnext.jpg",
+      "bytes": 45408,
+      "sha256": "f6c7a0c96d31b7a4c093acd580faa93af17de87d002548f04410482f920da8e4"
+    },
+    {
+      "pad": "frames-voor/12-afstemming-and-github__2-github-overview.jpg",
+      "bytes": 123250,
+      "sha256": "521b99c79f978b2330c5dd37e2ea32f0b8a29f8b25f501780677857bc59e2189"
+    },
+    {
+      "pad": "frames-voor/13-admin-tech-flags-updates__1-admin-contour-secrets.jpg",
+      "bytes": 46892,
+      "sha256": "f7eb789f2b7eda17e33d40dd7c8c6f35ca390dc254dede75e175187c7899b430"
+    },
+    {
+      "pad": "frames-voor/13-admin-tech-flags-updates__1-admin-flags.jpg",
+      "bytes": 45665,
+      "sha256": "3b7d95da685afe710bb1f7ef76e0f2b412d8001712a7796359f4a5259cc45031"
+    },
+    {
+      "pad": "frames-voor/13-admin-tech-flags-updates__2-admin-updates.jpg",
+      "bytes": 54649,
+      "sha256": "522610fa005f80eaffcde760521d44cd1f2827443e14c80276200d0acb7eb2da"
+    },
+    {
+      "pad": "frames-voor/13-admin-tech-flags-updates__3-admin-diagnostics.jpg",
+      "bytes": 46413,
+      "sha256": "4a6eb1070d569e08218b6f0aa6b8218eb8a2b4c942e5026d3092e159ba774408"
+    },
+    {
+      "pad": "frames-voor/14-hub-workspace-dual-layers__1-werkblad-settled.jpg",
+      "bytes": 66377,
+      "sha256": "ecbe5cf11ce0b169b8cc9b7afae3f7889afb6949ef60679e15377add1a7ae96d"
+    },
+    {
+      "pad": "frames-voor/14-hub-workspace-dual-layers__2-werkblad-edit-mode.jpg",
+      "bytes": 114980,
+      "sha256": "5ef93147e99505a94846cff307ca3875c7cea5bc3cf7e9ae993b4317cb995ec6"
+    },
+    {
+      "pad": "harnas/index.html",
+      "bytes": 81068,
+      "sha256": "5bf55ae6d8471525cd89ccceb18774b3acedab82aebb96e4351162ba88418be9"
+    },
+    {
+      "pad": "harnas/run-live-audit.ts",
+      "bytes": 51169,
+      "sha256": "fd644644bf3d002761bbf58ff498dd4843cb55c157301863e64fa52c4ba11740"
+    },
+    {
+      "pad": "harnas/server.mjs",
+      "bytes": 6383,
+      "sha256": "af3bf1598e4739eb5ef495aeca0a034e3f722cb87da0aecfa4fb98356a41e9f1"
+    },
+    {
+      "pad": "ontwerp-keuzes-concept.json",
+      "bytes": 41642,
+      "sha256": "696819f62ef0127138740915c80d9aebb6f059e9f25a63a4a567d862bd516b11"
+    },
+    {
+      "pad": "OVERZICHT-RELEASE-001.nl.md",
+      "bytes": 5223,
+      "sha256": "5779692ca7d6c21bd868f3cd96b96e0c523ff1032427904c7f593dcd7398e7b3"
+    },
+    {
+      "pad": "OVERZICHT-RELEASE-001.uk.md",
+      "bytes": 18498,
+      "sha256": "b72278610978b5732656cad3079c0d9abe0563e81b3cf040f65bbe39ec11d7ca"
+    },
+    {
+      "pad": "testresultaten-release-001.json",
+      "bytes": 1974,
+      "sha256": "504c996b547a4915bb73bde264dbd141a1eef721cafe8890a423480fa4c893d7"
+    }
+  ]
+}

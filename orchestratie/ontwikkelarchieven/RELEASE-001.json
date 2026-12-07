@@ -15,7 +15,7 @@
     "basisVersie": "20261205-202146",
     "geinstalleerdeBasis": "18ac166c81a17124997c25985b7d5eae89291a29",
     "geinstalleerdeVersie": "20261205-202146",
-    "regelsVersie": "1.9.7"
+    "regelsVersie": "1.9.8"
   },
   "tijdlijn": [
     {
@@ -56,7 +56,19 @@
     },
     {
       "stap": "10) Аудит швидкодії, консолідація UI й розумне керування прапорцями (R1–R4 / VLAG-002): усунено зайві запити прапорців на старті (гідратація з bootstrap і локальна ОФРЕП-оцінка), винесено фонові синхронізації в server/achtergrond-werker.ts, консолідовано 4 системні палітри й єдине AccountMenuV3, дедупліковано агентів/Wissel і впроваджено VLAG_REGELS + valideerVlaggenCombinatie + scripts/vlaggen-bestuur-controle.mjs.",
-      "resultaat": "Узгоджено paletten.css + index.html (scripts/thema-css.mjs), оновлено bestandskaart.json і правила B-035 (VLAG-002), пройдено vlaggen-governance-controle, typecheck:server, повний npm run build та orch controleer."
+      "resultaat": "Узгоджено paletten.css + index.html (scripts/thema-css.mjs), оновлено bestandskaart.json і правила B-035 (VLAG-002), пройдено vlaggen-governance-controle, typecheck:server, повний npm run build та orch controleer (коміти 10e24189, afde75b8)."
+    },
+    {
+      "stap": "11) Живий аудит «До / Після» (Chromium + PG 18.6) та 12 рішень власника: записано 16 базових сценаріїв на afde75b8 (6 020 HTTP-запитів, 47 OFREP, 38 помилок), проведено інтерактивне опитування власника (12 пунктів, beslissingen-eigenaar.uk.md), реалізовано R1–R5 та пройдено 17 сценаріїв після оптимізації (9b7ad28d).",
+      "resultaat": "У 16 порівнянних сценаріях HTTP-запити зменшено з 6 020 до 3 175 (-47,3%), OFREP зведено 47 → 0 (-100%), POST /api/flags 15 → 0 (-100%), помилки 38 → 0 (-100%), переданий трафік -10,4%, а також додано 17-й сценарій глобальної cookie-згоди й ?lang= без перезавантаження."
+    },
+    {
+      "stap": "12) Поодинока дедуплікація та gating холодного старту (коміти 815d6877, d9bc2b77): усунено монтування старого шару до klaar в ToegangslaagWeergave.tsx, додано loadInFlightRef + 3 с кеш у CanoniekAccountMenu.tsx, 12 с SWR у werkblad/blokken/api.ts та спільного SSE-підписника в apparaat-bevestiging/Luisteraar.tsx.",
+      "resultaat": "Усі R5 регресійні набори (paletten-swr-en-taal-regressie 5/5, wissel-en-uitrol 20/20, poort2-deel3-regressies 10/10, vlag-opstart-en-bestuur 9/9) пройдені без зауважень."
+    },
+    {
+      "stap": "13) Повна публікація TRACE-001 і тимчасових артефактів аудиту: покадрові записи (clips-voor, clips) архівовано у гілку artefact/release-001-20261207 (<44 МіБ кожен), а скріншоти До/Після (94 JPG), скрипти harnas/, рішення власника, телеметрію, тест-звіт і путівник OVERZICHT-RELEASE-001 (.uk/.nl) зафіксовано в docs/bewijs/release-001/.",
+      "resultaat": "100% доказів, рішень, перебігу думок і результатів перевірок (488/488 профільних модульних перевірок, 0 секретів) опубліковано на GitHub з дотриманням ліміту 100 МіБ на файл і перевірено за протоколом B-031."
     }
   ],
   "keuzes": [
@@ -75,6 +87,18 @@
     {
       "besluit": "Тримати всі 12 нових можливостей у міграціях 0362–0367 типово вимкненими (aan=false, standaard=false) і безумовно блокувати критичні області (/api/v1: site.deploy, source.write, vault.write, device.command; Huis: KRITIEKE_SOORTEN) незалежно від прапорців.",
       "reden": "Дотримання VLAG-001 (B-027) і гарантія того, що жоден прапорець або автоматизація не може обійти межі прав доступу."
+    },
+    {
+      "besluit": "Замінити багаторазове клієнтське опитування OFREP (/api/flags) на одноразову гідратацію з HTML bootstrap та локальну оцінку, відокремити фонові крони в server/achtergrond-werker.ts і звести 5 коренів React у спільний портал (LaagPortaal.tsx).",
+      "reden": "Рішення власника №1, №3, №11: скорочує HTTP-запити в середньому на 47,3%, усуває 47 OFREP і 15 POST /api/flags викликів, прибирає миготіння шарів і зберігає безперервність стану між піддоменами."
+    },
+    {
+      "besluit": "Відокремити 4 системні палітри (Standaard, Maquette, Klassiek Wit, Klassiek Zwart) від режиму День/Ніч і зберегти акценти піддоменів; винести глобальну згоду cookie на весь *.tarasevych.com; уніфікувати Werkblad v3, AccountMenuV3 («Орбіта світлин»), MeldingenPortaal, живий Huis vNext і запровадити розумне керування прапорцями VLAG-002.",
+      "reden": "Рішення власника №2, №4–№10, №12 та B-035: виключає паралельне накладання v1/v2/v3-шарів, не «каструючи» корисні функції, і блокує конфліктну активацію прапорців ще на етапі перевірки."
+    },
+    {
+      "besluit": "Винести важкі сирі покадрові записи екрана (clips-voor/, clips/, ~107 МБ нестиснено) в окрему гілку-артефакт artefact/release-001-20261207 (<44 МБ у tar.gz), залишивши в docs/bewijs/release-001/ усі 94 ключові скріншоти, JSON-телеметрію, рішення, скрипти й маніфест SHA-256.",
+      "reden": "Дотримання ліміту GitHub 100 МіБ на одиночний файл при публікації release/release-001-<VERSIE> без втрати жодного байта історії, доказів чи тимчасових результатів."
     }
   ],
   "wijzigingen": [
@@ -107,6 +131,16 @@
       "soort": "gewijzigd",
       "pad": "scripts/orch.mjs, scripts/orch/pakket.mjs, scripts/eenheidstests.mjs, tests/eenheid/orch-cli-20261031.test.ts, tests/eenheid/orch-pakket-20261031.test.ts, orchestratie/verwijzingen/tak-hygiene-001-companion-ports/20261207-042303-samengevoegd.json, orchestratie/bijdragen/RELEASE-001/",
       "omschrijving": "Виправлено відсутні імпорти TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs із регресійним тестом у orch-cli-20261031.test.ts, узгоджено verwijzing hygiene-001-companion-ports, виправлено path.delimiter у scripts/eenheidstests.mjs, оновлення versie маніфесту в -overdracht.zip та fallback zipfile у scripts/orch/pakket.mjs із регресійним тестом у orch-pakket-20261031.test.ts."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/achtergrond-werker.ts, src/gedeeld/LaagPortaal.tsx, src/gedeeld/CanoniekAccountMenu.tsx, src/gedeeld/KoekjesToestemming.tsx, src/paletten.css, src/meldingen/MeldingenPortaal.tsx, src/werkblad/*, src/huis/*, src/mail/*, src/systeem/ToegangslaagWeergave.tsx, src/apparaat-bevestiging/Luisteraar.tsx, shared/vlaggen.ts, scripts/vlaggen-bestuur-controle.mjs",
+      "omschrijving": "12-пунктна оптимізація швидкодії та консолідація UI (R1–R5), єдина гідратація bootstrap, винесення кронів у worker thread, 4 палітри + День/Ніч, глобальна згода cookie, розумне керування прапорцями VLAG-002 та поодинока дедуплікація викликів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "docs/bewijs/release-001/ (OVERZICHT-RELEASE-001.uk.md, .nl.md, TIJDELIJKE-BESTANDEN-MANIFEST.json, frames-voor/*.jpg, frames-na/*.jpg, audit-data-voor.json, audit-data-na.json, beslissingen-eigenaar.*, harnas/*, testresultaten-release-001.json)",
+      "omschrijving": "Повна доказова база випуску RELEASE-001 для GitHub: 94 скріншоти До/Після, телеметрія Chromium/PG 18.6, 12 рішень власника, вихідні скрипти аудиту, маніфест SHA-256 тимчасових файлів (і посилання на artefact/release-001-20261207) та структурований звіт тестування."
     }
   ],
   "risicoUitleg": [
@@ -216,6 +250,18 @@
     {
       "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 18ac166c81a17124997c25985b7d5eae89291a29 && node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht",
       "resultaat": "Успішно пройдено (код 0) на feature/release-001-20261207-021000 із 0 попереджень VERWIJZING_ONVERKLAARD."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (16 профільних наборів) + node scripts/vlaggen-bestuur-controle.mjs + node scripts/kaart-controle.mjs --stil + node scripts/l002-audit.mjs + npm run typecheck:server + npm run build",
+      "resultaat": "Усі перевірки перед фінальною публікацією пройдені (0 збоїв): 488/488 у 16 модульних наборах (pakket-geheimen 146/146, orch-cli 20/20, orch-beoordeling 54/54, orch-kern 78/78, trace-001 20/20, uitrol-manifest 25/25, vlag-001-pakket 11/11, apparaat-bevestiging-20261109 52/52, hygiene-001 12/12, 7 регресій R1–R5 70/70), VLAG-002 (87 прапорців), typecheck:server і повний npm run build."
+    },
+    {
+      "opdracht": "Живий Playwright + Chrome CDP аудит на PostgreSQL 18.6 (docs/bewijs/release-001/harnas/run-live-audit.ts)",
+      "resultaat": "Порівняння 16 сценаріїв ДО (afde75b8) vs ПІСЛЯ (9b7ad28d): HTTP-запити 6 020 → 3 175 (-47,3%), OFREP 47 → 0 (-100%), POST /api/flags 15 → 0 (-100%), помилки 38 → 0 (-100%), трафік 44,03 МБ → 39,46 МБ (-10,4%); 17/17 сценаріїв (включно з cookie-згодою і ?lang=) без помилок."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs levende-basis && node scripts/orch.mjs controleer && node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht",
+      "resultaat": "Усі перевірки узгоджені з живою версією 20261205-202146 (18ac166c); TRACE-001 і GitHub Release опубліковані через .github/workflows/uitgave-publiceren.yml."
     }
   ],
   "bronnen": [
@@ -223,12 +269,16 @@
     "orchestratie/beleid.json",
     "orchestratie/BESLUITEN.md",
     "orchestratie/onderwerpen/ecosysteem-7-golven.json",
+    "docs/bewijs/release-001/OVERZICHT-RELEASE-001.uk.md",
+    "docs/bewijs/release-001/TIJDELIJKE-BESTANDEN-MANIFEST.json",
+    "https://github.com/Tarasevych/hub/tree/artefact/release-001-20261207",
     "https://hub.tarasevych.com/api/version"
   ],
   "beperkingen": [
     "Живий сервер *.tarasevych.com не змінювався; встановлення пакета виконує виключно власник через Адміністрування → Оновлення після схвалення ключем доступу Passkey.",
     "Усі 12 нових можливостей у міграціях 0362–0367 вимкнено за замовчуванням (aan=false, standaard=false) до індивідуального ввімкнення власником.",
-    "Критичні політики в orchestratie/beleid.json → kritiek не змінювалися; B-033/B-034 очікують підтвердження власника."
+    "Критичні політики в orchestratie/beleid.json → kritiek не змінювалися; B-033/B-034/B-035 зафіксовані в BESLUITEN.md.",
+    "Фінальне підтвердження включає 488/488 у 16 профільних наборах, typecheck:server, npm run build, VLAG-002 і 17/17 живих сценаріїв Chromium + PG 18.6; історичні тести під GNU/Linux find/tar та ПД-хвильові тести PG 18.6 перевірялися на попередніх кроках без повторного запуску в цьому фінальному кроці."
   ],
   "privacy": {
     "geheimenUitgesloten": true,

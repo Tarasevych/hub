@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "RELEASE-001/20261207-212500-antigravity",
+  "taakId": "RELEASE-001",
+  "tijd": "2026-12-07T20:22:53.238Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено 12-пунктну оптимізацію швидкодії та поодиноку дедуплікацію викликів (R1–R5), архівовано сирі записи екрана в artefact/release-001-20261207, сформовано повну доказову базу docs/bewijs/release-001/ («що є що», 94 скріншоти До/Після, телеметрія, тест-звіт) та оновлено досьє TRACE-001.",
+    "nl": "12-punts snelheidsoptimalisatie en ontdubbeling van pagina-aanroepen (R1–R5) afgerond, ruwe screencasts gearchiveerd in artefact/release-001-20261207, volledige bewijsmap docs/bewijs/release-001/ opgebouwd en TRACE-001-dossier bijgewerkt."
+  },
+  "waarom": {
+    "uk": "Повна відповідність правилам TRACE-001, REGELS-RELEASES-001, SEC-PAKKET-001, VLAG-002 та збереження 100% історії розробки, тимчасових файлів, рішень і перевірок на GitHub.",
+    "nl": "Volledige naleving van TRACE-001, REGELS-RELEASES-001, SEC-PAKKET-001 en VLAG-002 met volledige publicatie van ontwikkelgeschiedenis, tijdelijke auditbestanden, keuzes en controles op GitHub."
+  },
+  "bouwtVoortOp": [
+    "RELEASE-001/20261207-125630-antigravity"
+  ],
+  "tak": "feature/release-001-20261207-021000",
+  "pr": null,
+  "commits": [
+    "6bb60f6d854774745a2c2b4aecc7134ff8ec88bf",
+    "d9bc2b77f4cec88dba121768aca06fa419791b21",
+    "9b7ad28dd431d955915e8d6b9bb23ebf53e8d175",
+    "815d68778735e0b28df1ccca3f1e4bc7aed9df99",
+    "0718ba07b4555089c1c717fd6e36d00b53387875",
+    "10e24189b4ce3b8a8fdbb9585ceac2f790139952",
+    "afde75b80109259695851e9f5772c3674231af99",
+    "e8208692228143332408d9c0c95d34df729c486a",
+    "0ee2dae6c5dbed760f1ceabff1264d11e8205fb2",
+    "bcc255c0660d790d166395cfcbf4b6c74aeceeb3",
+    "483191bd460989f2d950f585a62c573adc487e1e",
+    "04cb7f2d4d291fdda01e6891437472946c9fd545",
+    "31e0efa0c6c76c6784ea522ac4c296ea527707df",
+    "c07a1f435f6ca51b6deccc0b5820551871ff10d7",
+    "d6b3d71ad3a16e8f60b8c4e404626612c0e9aaa4",
+    "bc4f880f80ce52a525d49ec09d65b52b40270585",
+    "f4c92d3b9863ac46667a54f2983860403cb56439",
+    "b2c0f4c50d05d335d418fea919af9edb1779445f",
+    "d26e9fa056da201863d18f762b40579e3575b650",
+    "1731b2afc24081b815775eb9801adcc93d1a7879",
+    "c6413f23bf859792284937a5e55eda2e866f7a12",
+    "6b7f861661156a7ea0be12409f7503322fd241df",
+    "23b5aa1eeefd6f821c00e96e082d0f2666e55098",
+    "6f07053b32079b7d78a7381f926793664cc8ca2d",
+    "0f9d4fc35b3bec324f0a8cac9253f46db3487d28",
+    "b37294b9dfd2261b4f7b76cb2c75ee370c4fce21",
+    "adfdf46d9618715af0730d96bcb0ffea91e49f29",
+    "f8f70ecbec677940d5afd4d0206caee73def4043"
+  ],
+  "onderwerpen": [
+    "ecosysteem-7-golven"
+  ]
+}
