@@ -134,7 +134,7 @@
     },
     {
       "soort": "gewijzigd",
-      "pad": "server/achtergrond-werker.ts, src/gedeeld/LaagPortaal.tsx, src/gedeeld/CanoniekAccountMenu.tsx, src/gedeeld/KoekjesToestemming.tsx, src/paletten.css, src/meldingen/MeldingenPortaal.tsx, src/werkblad/*, src/huis/*, src/mail/*, src/systeem/ToegangslaagWeergave.tsx, src/apparaat-bevestiging/Luisteraar.tsx, shared/vlaggen.ts, scripts/vlaggen-bestuur-controle.mjs",
+      "pad": "server/achtergrond-werker.ts, src/gedeeld/LaagPortaal.tsx, src/gedeeld/CanoniekAccountMenu.tsx, src/gedeeld/KoekjesToestemming.tsx, src/paletten.css, src/meldingen/MeldingenPortaal.tsx, src/werkblad/*, src/huis/*, src/mail/*, src/systeem/ToegangslaagWeergave.tsx, src/apparaat-bevestiging/Luisteraar.tsx, shared/vlaggen.ts, scripts/vlaggen-bestuur-controle.mjs, .gitleaks.toml",
       "omschrijving": "12-пунктна оптимізація швидкодії та консолідація UI (R1–R5), єдина гідратація bootstrap, винесення кронів у worker thread, 4 палітри + День/Ніч, глобальна згода cookie, розумне керування прапорцями VLAG-002 та поодинока дедуплікація викликів."
     },
     {
