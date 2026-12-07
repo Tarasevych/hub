@@ -6,10 +6,12 @@
 
 import { BriefcaseBusiness, CalendarPlus, CheckCircle2, ExternalLink, FileText, GitPullRequestArrow, ListTodo, LoaderCircle, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { veiligeMailUriId } from '../../shared/ecosysteem-uri';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 import { useVlag } from '../functievlag-lezen';
 import type { MailThreadMessage } from '../MailGesprekInhoud';
 import { api } from '../platform/client';
+import { ecosystemTabContext } from '../tab-context';
 import { adresVan, naamVan } from './gesprek-context';
 import type { IcsBron } from './ics-gebeurtenissen';
 import type { AfspraakVoorstel } from './ContextPaneel';
@@ -747,8 +749,9 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
         <GekoppeldeMiddelenBalk
           dienst='mail'
           soort='bericht'
-          id={messageId.replace(/[^A-Za-z0-9._:=~+-]/g, '_').slice(0, 180)}
+          id={veiligeMailUriId(accountId, messageId)}
           lang={p.lang}
+          tabContext={p.bron?.context?.tabContext || ecosystemTabContext()}
           compact
         />
       ) : null}

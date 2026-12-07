@@ -3,6 +3,7 @@
 // archiefverkenner (.zip / .tar / .tar.gz) met uitpakken en delen van gekozen onderdelen, metadata, labels, versies en delen.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
+import { ecosystemTabContext } from '../tab-context';
 import {
   Archive, Check, Copy, Download, FileText, Folder, FolderOutput, History, LoaderCircle, Pencil,
   RotateCcw, ScanText, Scissors, Search, Share2, Star, Trash2, X,
@@ -418,6 +419,7 @@ export default function DetailPaneel({ lang, smal, bestand: b, pad, wsTitel, pru
         soort={b.kind === 'link' ? 'map' : 'bestand'}
         id={b.id}
         lang={lang}
+        tabContext={ecosystemTabContext()}
         compact
       />
     </Laag>

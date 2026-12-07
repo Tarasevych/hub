@@ -3,7 +3,7 @@
 //   2) Ядро просторів (13 служб, двомовні DIENST_NAAM, самостійна служба `notities` та розширений список `DIENSTEN`);
 //   3) Типово вимкнений прапорець `ecosysteem-koppelingen-v1`, маршрути API, 9 UI-панелей та реєстр сповіщень;
 //   4) Міграція 0362 (ідемпотентність, права, FORCE ROW LEVEL SECURITY), `inLade` та ізоляція між користувачами й просторами.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
@@ -16,6 +16,8 @@ import {
   isMrUri,
   mrUriNaarRoute,
   parseMrUri,
+  veiligeMailUriId,
+  veiligeMrUriId,
 } from '../../shared/ecosysteem-uri';
 import {
   DEELBARE_DIENSTEN,
@@ -94,23 +96,45 @@ export async function main(): Promise<number> {
     'mr://technisch/ai/sleutel/sk-secret1234567890',
     'mr://prive/notities/notitie/..',
     'mr://prive/notities/notitie/',
+    'mr://prive/evil_dienst/notitie/1',
+    'mr://prive/__proto__/notitie/1',
+    'mr://prive/constructor/notitie/1',
+    `mr://prive/ai/sessie/${'eyJhbGciOiJIUzI1NiJ9'}.${'eyJzdWIiOiIxMjMifQ'}.signature123456`,
+    `mr://prive/cloud/bestand/${'AKIA'}${'IOSFODNN7EXAMPLE'}`,
+    `mr://prive/crm/klant/${'sk_live_'}${'1234567890abcdef'}`,
+    `mr://prive/crm/klant/${'sk_test_'}${'1234567890abcdef'}`,
   ];
   check(
-    'parseMrUri та isMrUri відхиляють обхід шляху, PII (e-mail), секрети та невалідні схеми',
+    'parseMrUri та isMrUri відхиляють обхід шляху, невідому службу/__proto__/constructor, PII (e-mail) і секрети (JWT/AWS/Stripe)',
     onveiligeUris.every((u) => !isMrUri(u) && parseMrUri(u) === null && mrUriNaarRoute(u) === null),
   );
 
   check(
-    'bouwMrUri кидає помилку на обхід шляху, PII або невірний простір',
+    'bouwMrUri кидає помилку на обхід шляху, PII, невірний простір або невідому службу/__proto__/constructor',
     gooit(() => bouwMrUri({ ruimte: 'prive', dienst: 'cloud', soort: 'bestand', id: '../secret' }))
       && gooit(() => bouwMrUri({ ruimte: 'prive', dienst: 'mail', soort: 'bericht', id: 'mens@domein.nl' }))
-      && gooit(() => bouwMrUri({ ruimte: 'geheim' as 'prive', dienst: 'cloud', soort: 'bestand', id: '1' })),
+      && gooit(() => bouwMrUri({ ruimte: 'geheim' as 'prive', dienst: 'cloud', soort: 'bestand', id: '1' }))
+      && gooit(() => bouwMrUri({ ruimte: 'prive', dienst: 'evil_dienst', soort: 'notitie', id: '1' }))
+      && gooit(() => bouwMrUri({ ruimte: 'prive', dienst: '__proto__', soort: 'notitie', id: '1' }))
+      && gooit(() => bouwMrUri({ ruimte: 'prive', dienst: 'constructor', soort: 'notitie', id: '1' })),
   );
 
   check(
-    'усі зв’язки ECOSYSTEEM_RELATIES мають двомовні підписи uk/nl',
-    ECOSYSTEEM_RELATIES.length === 6
+    'усі зв’язки ECOSYSTEEM_RELATIES (включно з vervolg_op, bevat, synchroon_met, ingepland_op) мають двомовні підписи uk/nl',
+    ECOSYSTEEM_RELATIES.length === 10
+      && ['vervolg_op', 'bevat', 'synchroon_met', 'ingepland_op'].every((r) => isGeldigeRelatie(r))
       && ECOSYSTEEM_RELATIES.every((r) => isGeldigeRelatie(r) && Boolean(RELATIE_NAAM[r]?.uk) && Boolean(RELATIE_NAAM[r]?.nl)),
+  );
+
+  const mailEmailSha = `m_${createHash('sha256').update('gebruiker@example.com:msg-42').digest('hex').slice(0, 32)}`;
+  check(
+    'veiligeMailUriId і veiligeMrUriId детерміновані, без Node-імпортів, маскують PII та збігаються з MailDienstBruggen',
+    veiligeMailUriId('acc-1', 'msg-1') === 'acc-1:msg-1'
+      && veiligeMailUriId('gebruiker@example.com', 'msg-42') === mailEmailSha
+      && veiligeMrUriId('acc-1:msg-1') === 'acc-1:msg-1'
+      && isMrUri(`mr://prive/mail/bericht/${veiligeMailUriId('gebruiker@example.com', 'msg-42')}`)
+      && lees('src/mail/MailDienstBruggen.tsx').includes('veiligeMailUriId(accountId, messageId)')
+      && lees('backend/mail-bruggen.ts').includes('veiligeMailUriId('),
   );
 
   // ------------------------------------------------------------------ 2. Ядро просторів (13 служб) та DIENSTEN
@@ -199,8 +223,25 @@ export async function main(): Promise<number> {
     'src/huis/onderdelen/Apparaten.tsx',
   ];
   check(
-    'усі 9 службових поверхонь монтують GekoppeldeMiddelenBalk',
-    uiMounts.every((pad) => lees(pad).includes('GekoppeldeMiddelenBalk')),
+    'усі 9 службових поверхонь монтують GekoppeldeMiddelenBalk і передають tabContext',
+    uiMounts.every((pad) => {
+      const bron = lees(pad);
+      return bron.includes('GekoppeldeMiddelenBalk') && bron.includes('tabContext={');
+    }),
+  );
+
+  check(
+    'GekoppeldeMiddelenBalk та ecosysteem-koppelingen-client підставляють ecosystemTabContext() за замовчуванням',
+    lees('src/ecosysteem/GekoppeldeMiddelenBalk.tsx').includes('ecosystemTabContext()')
+      && lees('src/ecosysteem/ecosysteem-koppelingen-client.ts').includes('ecosystemTabContext()'),
+  );
+
+  check(
+    'backend/geheugen-taken.ts і backend/mail-bruggen.ts використовують inLade замість прямого alsGebruiker',
+    !geheugenTakenBron.includes('alsGebruiker(')
+      && geheugenTakenBron.includes('inLade(')
+      && !lees('backend/mail-bruggen.ts').includes('alsGebruiker(')
+      && lees('backend/mail-bruggen.ts').includes('inLade('),
   );
 
   // Перевірка маршрутів за вимкненого прапорця (типово вимкнено)
@@ -216,6 +257,24 @@ export async function main(): Promise<number> {
   check(
     'маршрут /api/owner/ecosysteem/koppelingen/lijst повертає 403 коли прапорець типово вимкнений',
     uitResp?.statusCode === 403 && String(uitResp?.body || '').includes('ECOSYSTEEM_KOPPELINGEN_UIT'),
+  );
+
+  // Валідація UUID у verwijderEcosysteemKoppeling повертає 400 до звернення в БД
+  let ongeldigeUuid400 = false;
+  try {
+    await verwijderEcosysteemKoppeling({ userId: 'test-uuid-user', ruimte: 'prive' }, { id: 'niet-een-uuid' });
+  } catch (e) {
+    ongeldigeUuid400 = e instanceof EcosysteemKoppelingFout && e.code === 'ID_ONGELDIG' && e.status === 400;
+  }
+  zetEcosysteemKoppelingenVlagVoorTest(async () => true);
+  const delRoute400 = await routes['POST /api/owner/ecosysteem/koppelingen/verwijderen'][0]({
+    event: {},
+    body: { id: 'ongeldige-uuid' },
+  } as never) as unknown as { statusCode?: number; body?: string };
+  zetEcosysteemKoppelingenVlagVoorTest(null);
+  check(
+    'verwijderEcosysteemKoppeling відхиляє невалідний UUID з кодом 400 замість 500 22P02',
+    ongeldigeUuid400 && delRoute400?.statusCode === 400 && String(delRoute400?.body || '').includes('ID_ONGELDIG'),
   );
 
   // ------------------------------------------------------------------ 4. База даних PostgreSQL: міграція 0362, RLS та ізоляція
@@ -285,11 +344,34 @@ export async function main(): Promise<number> {
         && gemaakt.doelUri === `mr://prive/bord/taak/${taakId}`,
     );
 
-    // Ідемпотентність повторної реєстрації
+    // Ідемпотентність повторної реєстрації (і за (bron, doel, relatie), і за повторним idempotentieSleutel)
     const opnieuw = await registreenTestKoppeling(u1, 'prive', notitieId, taakId, 'Оновлена назва');
+    const zelfdeSleutel1 = await registreerEcosysteemKoppeling(
+      { userId: u1, ruimte: 'prive' },
+      {
+        bron: { dienst: 'notities', soort: 'notitie', id: notitieId },
+        doel: { dienst: 'bord', soort: 'taak', id: taakId },
+        relatie: 'vervolg_op',
+        titel: 'Перша назва зі сталим ключем',
+        idempotentieSleutel: `idem-${notitieId}`,
+      },
+    );
+    const zelfdeSleutel2 = await registreerEcosysteemKoppeling(
+      { userId: u1, ruimte: 'prive' },
+      {
+        bron: { dienst: 'notities', soort: 'notitie', id: notitieId },
+        doel: { dienst: 'bord', soort: 'taak', id: taakId },
+        relatie: 'ingepland_op',
+        titel: 'Оновлена назва зі сталим ключем',
+        idempotentieSleutel: `idem-${notitieId}`,
+      },
+    );
     check(
-      'повторна реєстрація з тим самим (bron, doel, relatie) оновлює рядок без дублювання',
-      opnieuw.id === gemaakt.id && opnieuw.titel === 'Оновлена назва',
+      'повторна реєстрація з тим самим (bron, doel, relatie) або повторним idempotentieSleutel оновлює рядок без 500',
+      opnieuw.id === gemaakt.id
+        && opnieuw.titel === 'Оновлена назва'
+        && zelfdeSleutel2.id === zelfdeSleutel1.id
+        && zelfdeSleutel2.titel === 'Оновлена назва зі сталим ключем',
     );
 
     // Двосторонній пошук: і від нотатки (uitgaand), і від завдання (inkomend)

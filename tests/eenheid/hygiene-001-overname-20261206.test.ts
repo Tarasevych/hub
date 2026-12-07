@@ -2,6 +2,8 @@
 //   1) shared/ai-toegang.ts (часові вікна Europe/Brussels із DST, describeAction/redact, buildTimeline/dismiss + збереження скоупів);
 //   2) shared/mail-acties.ts (BOT_SNOOZE_*, callback_data <= 64 байти, правила фільтрів листів);
 //   3) extension/bewaker.js (блокування дій на сторінках дозволів/ключів та читання на сторінках секретів).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
 import {
   DEFAULT_TZ,
@@ -162,6 +164,38 @@ export async function main(): Promise<number> {
       guardBrowserOp('read', 'https://id.tarasevych.com/geheimen/nieuw').allowed === false &&
       guardBrowserOp('act', 'https://mail.tarasevych.com/inbox').allowed === true &&
       guardBrowserOp('act', 'https://example.com/keys/new').allowed === true,
+  );
+
+  // Регресія Gate 2 (R1): домени з крапкою наприкінці, пошкоджені %ZZ-послідовності та перевірка target.url у browser.pages
+  check(
+    'bewaker (R1): домени з крапкою наприкінці (tarasevych.com., hub.tarasevych.com.) не обходять noRead/noAct',
+    guardBrowserOp('read', 'https://tarasevych.com./keys/new').allowed === false &&
+      guardBrowserOp('act', 'https://hub.tarasevych.com./access').allowed === false &&
+      guardBrowserOp('act', 'https://tarasevych.com./toegang').allowed === false,
+  );
+
+  check(
+    'bewaker (R1): невалідне %ZZ не зриває декодування %6b%65%79%73 і блокує /%ZZ/%6b%65%79%73/new',
+    normalisePath('/%ZZ/%6b%65%79%73/new') === '/%zz/keys/new' &&
+      normalisePath('/%6b%65%79%73/new/%ZZ') === '/keys/new/%zz' &&
+      guardBrowserOp('read', 'https://hub.tarasevych.com/%ZZ/%6b%65%79%73/new').allowed === false &&
+      guardBrowserOp('read', 'https://hub.tarasevych.com/%6b%65%79%73/new/%ZZ').allowed === false,
+  );
+
+  const bgBron = readFileSync(join(process.cwd(), 'extension', 'background.js'), 'utf8');
+  const pagesBlokStart = bgBron.indexOf("if (type === 'browser.pages')");
+  const pagesBlokEnd = bgBron.indexOf("if (type === 'browser.history')", pagesBlokStart);
+  const pagesBlok = pagesBlokStart >= 0 && pagesBlokEnd > pagesBlokStart ? bgBron.slice(pagesBlokStart, pagesBlokEnd) : '';
+  const guardIdx = pagesBlok.indexOf("guardBrowserOp('act', target.url)");
+  const updateIdx = pagesBlok.indexOf('chrome.tabs.update(target.id');
+  const removeIdx = pagesBlok.indexOf('chrome.tabs.remove(target.id');
+  check(
+    'background.js (R1): browser.pages select/close перевіряє guardBrowserOp("act", target.url) перед update/remove (fail-closed)',
+    guardIdx > 0 &&
+      updateIdx > guardIdx &&
+      removeIdx > guardIdx &&
+      pagesBlok.includes('if (!target.url)') &&
+      pagesBlok.includes('if (!gr.allowed)'),
   );
 
   return einde();

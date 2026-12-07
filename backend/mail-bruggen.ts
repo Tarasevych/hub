@@ -12,11 +12,10 @@ import { schoneInvoer, type NotitieSoort } from '../shared/notities-vnext-model'
 import type { DeelbareDienst, Lade } from '../shared/ruimte-scheiding';
 import { DIEPE_PARAMS, agendaItemId, bordDoel } from '../shared/zoek-diepe-link';
 import { gebeurtenisAanmaken } from './agenda-google';
-import { alsGebruiker } from './ai-toestemmingen';
 import { journaalSchrijf } from './beheer-journaal';
 import { SERVICE_HOSTS } from './deployment-identiteit';
-import { isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
-import { parseMrUri } from '../shared/ecosysteem-uri';
+import { inLade, isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
+import { veiligeMailUriId, veiligeMrUriId } from '../shared/ecosysteem-uri';
 import { Klantfout } from './klantrelatiebeheer-invoer';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { huidigeLade, ladeVoorVerzoek } from './mail-ruimte';
@@ -125,8 +124,7 @@ async function leesBrugRij(
   lade: Lade,
   sleutel: string,
 ): Promise<{ doelSoort: BrugDoelSoort; doelId: string } | null> {
-  return alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
+  return inLade(lade, async (q) => {
     await q('SAVEPOINT mail_brug_lees');
     try {
       const { rows } = await q(
@@ -161,8 +159,7 @@ async function bewaarBrugRij(
     doelId: string;
   },
 ): Promise<void> {
-  await alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
+  await inLade(lade, async (q) => {
     await q('SAVEPOINT mail_brug_schrijf');
     try {
       await q(
@@ -191,12 +188,6 @@ async function bewaarBrugRij(
   await registreerMailBrugInGraaf(lade, rij);
 }
 
-function veiligeMailUriId(raw: string): string {
-  const schoon = raw.trim();
-  if (schoon && parseMrUri(`mr://prive/mail/bericht/${schoon}`)) return schoon;
-  return `m_${createHash('sha256').update(schoon || 'leeg').digest('hex').slice(0, 32)}`;
-}
-
 async function registreerMailBrugInGraaf(
   lade: Lade,
   rij: {
@@ -211,9 +202,6 @@ async function registreerMailBrugInGraaf(
 ): Promise<void> {
   try {
     if (!(await isEcosysteemKoppelingenAan(lade.userId))) return;
-    const bronRaw = rij.bronSoort === 'bijlage' && rij.bijlageId
-      ? `${rij.accountId}:${rij.messageId}:${rij.bijlageId}`
-      : `${rij.accountId}:${rij.messageId}`;
     const doelMap: Record<BrugDoelSoort, { dienst: string; soort: string }> = {
       notitie: { dienst: 'notities', soort: 'notitie' },
       taak: { dienst: 'bord', soort: 'taak' },
@@ -226,12 +214,12 @@ async function registreerMailBrugInGraaf(
       bron: {
         dienst: 'mail',
         soort: rij.bronSoort === 'bijlage' ? 'bijlage' : 'bericht',
-        id: veiligeMailUriId(bronRaw),
+        id: veiligeMailUriId(rij.accountId, rij.messageId, rij.bronSoort === 'bijlage' ? rij.bijlageId : undefined),
       },
       doel: {
         dienst: doel.dienst,
         soort: doel.soort,
-        id: veiligeMailUriId(rij.doelId),
+        id: veiligeMrUriId(rij.doelId),
       },
       relatie: 'gemaakt_uit',
       metadata: { herkomst: 'mail.brug', doelSoort: rij.doelSoort },
@@ -247,8 +235,7 @@ async function lijstBruggenVoorBericht(
   accountId: string,
   messageId: string,
 ): Promise<BrugKoppelingRij[]> {
-  return alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
+  return inLade(lade, async (q) => {
     await q('SAVEPOINT mail_brug_lijst');
     try {
       const { rows } = await q(
@@ -535,7 +522,7 @@ export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
 
         const taakId = randomUUID();
         const tags = ['mail', ...(termijn && /^\d{4}-\d{2}-\d{2}$/.test(termijn) ? [`termijn:${termijn}`] : [])];
-        await alsGebruiker(lade.userId, async (q) => {
+        await inLade(lade, async (q) => {
           await q(
             `INSERT INTO app.mcp_console_items (id, user_id, kind, title, body, status, author, tags, ruimte, created_at, updated_at)
              VALUES ($1, $2, 'task', $3, $4, 'open', 'mail', $5, $6, now(), now())`,

@@ -3,6 +3,7 @@
 // Geïsoleerde tweerichtingsspiegel, ondertekende gebeurteniskoppelingen, bordbrug en verbonden apparaten.
 import { useEffect, useState } from 'react';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
+import { ecosystemTabContext } from '../tab-context';
 import {
   ArrowDownLeft, ArrowRight, ArrowUpRight, Bot, CheckCircle2, CloudDownload, CloudUpload, FolderGit2,
   GitBranch, KanbanSquare, Laptop, Loader2, Radio, RefreshCw, Rocket, ShieldAlert, ShieldCheck,
@@ -540,6 +541,7 @@ export default function SpiegelEnBrugPaneel({
             soort='repo'
             id={repo.replace(/\//g, ':')}
             lang={taal}
+            tabContext={ecosystemTabContext()}
             compact
           />
         ) : null}

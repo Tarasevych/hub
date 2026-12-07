@@ -1,4 +1,5 @@
 import { api } from '../platform/client';
+import { ecosystemTabContext } from '../tab-context';
 import { canonicalNavigationUrl, type CanonicalLang, type TargetService } from '../canoniek-navigatie';
 import {
   mrUriNaarRoute,
@@ -37,6 +38,10 @@ export interface LijstKoppelingenUitkomst {
   items: EcosysteemKoppelingItemClient[];
 }
 
+function resolveTabContext(tabContext?: string | null): string {
+  return typeof tabContext === 'string' && tabContext.trim() ? tabContext : ecosystemTabContext();
+}
+
 export async function lijstEcosysteemKoppelingenClient(params: {
   dienst: string;
   soort: string;
@@ -45,13 +50,14 @@ export async function lijstEcosysteemKoppelingenClient(params: {
   limit?: number;
   signal?: AbortSignal;
 }): Promise<LijstKoppelingenUitkomst> {
+  const tabContext = resolveTabContext(params.tabContext);
   const res = await api.post(
     '/api/owner/ecosysteem/koppelingen/lijst',
     {
       dienst: params.dienst,
       soort: params.soort,
       id: params.id,
-      ...(params.tabContext ? { tabContext: params.tabContext } : {}),
+      tabContext,
       ...(params.limit ? { limit: params.limit } : {}),
     },
     { signal: params.signal, achtergrond: true },
@@ -73,12 +79,13 @@ export async function voegEcosysteemKoppelingToeClient(params: {
   titel?: string;
   tabContext?: string | null;
 }): Promise<{ ok: boolean; item?: EcosysteemKoppelingItemClient }> {
+  const tabContext = resolveTabContext(params.tabContext);
   const res = await api.post('/api/owner/ecosysteem/koppelingen/toevoegen', {
     bron: params.bron,
     doel: params.doel,
     relatie: params.relatie,
     ...(params.titel ? { titel: params.titel } : {}),
-    ...(params.tabContext ? { tabContext: params.tabContext } : {}),
+    tabContext,
   });
   const d = (res?.data ?? {}) as Record<string, unknown>;
   return {
@@ -92,10 +99,11 @@ export async function verwijderEcosysteemKoppelingClient(params: {
   bronUri?: string;
   tabContext?: string | null;
 }): Promise<boolean> {
+  const tabContext = resolveTabContext(params.tabContext);
   const res = await api.post('/api/owner/ecosysteem/koppelingen/verwijderen', {
     id: params.id,
     ...(params.bronUri ? { bronUri: params.bronUri } : {}),
-    ...(params.tabContext ? { tabContext: params.tabContext } : {}),
+    tabContext,
   });
   return (res?.data as Record<string, unknown> | undefined)?.ok === true;
 }

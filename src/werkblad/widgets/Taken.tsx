@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Circle, CircleDot, Pin } from 'lucide-react';
 import { GekoppeldeMiddelenBalk } from '../../ecosysteem/GekoppeldeMiddelenBalk';
 import { useVlag } from '../../functievlag-lezen';
+import { ecosystemTabContext } from '../../tab-context';
 import { haalBord, useBron, type Bord } from '../gegevens';
 import { HUB_ETIKET, VAST_ETIKET, lijstAf, lijstUitTekst, ordenNotities, vormUitEtiketten } from '../../../shared/notities-model';
 import { regelsVoor, tr, wanneer, type Lang, type WidgetProps } from '../soorten';
@@ -88,6 +89,7 @@ export default function Taken({ lang, item, acties, zichtbaar, kolommen, zetTell
         soort='taak'
         id={getoond[0]?.id ?? 'bord-overzicht'}
         lang={lang}
+        tabContext={ecosystemTabContext()}
         compact
       />
       {federatieAan ? (

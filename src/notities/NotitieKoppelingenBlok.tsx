@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckSquare, ExternalLink, FolderOpen, Link2Off, Plus, Search } from 'lucide-react';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
+import { ecosystemTabContext } from '../tab-context';
 import {
   openTakenUitChecklist,
   type Notitie,
@@ -473,6 +474,7 @@ export default function NotitieKoppelingenBlok({ lang, notitie, inhoud, soort, o
         soort='notitie'
         id={notitie.id}
         lang={lang}
+        tabContext={ecosystemTabContext()}
         compact
       />
     </section>

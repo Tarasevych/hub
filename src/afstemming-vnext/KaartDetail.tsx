@@ -13,6 +13,7 @@ import {
 import { afstemmingClient, AfstemmingFout, type KaartDetail as KaartDetailUit } from './afstemming-client';
 import Laag from './Laag';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
+import { ecosystemTabContext } from '../tab-context';
 import { actorTekst, afstemmingFoutTekst, agendaUrlVoorKaart, bronFormaat, criteriaNaarTekst, criteriaUitTekst, dienstUrlVoorKaart, faseVolgende, faseVraagtMens, gebeurtenisTekst, kleineDatum, PRIORITEITEN } from './hulp';
 import { foutTekst, tr, type Lang } from './tekst';
 
@@ -379,6 +380,7 @@ export default function KaartDetail({ lang, smal, detail, onSluit, herlaad, toon
         soort='kaart'
         id={kaart.id}
         lang={lang}
+        tabContext={ecosystemTabContext()}
         compact
       />
     </Laag>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useVlag } from '../functievlag-lezen';
+import { ecosystemTabContext } from '../tab-context';
 import { DIENST_NAAM, dienstOf } from '../../shared/ruimte-scheiding';
 import {
   ECOSYSTEEM_RELATIES,
@@ -110,6 +111,7 @@ export function GekoppeldeMiddelenBalk({
 
   const l = T[lang === 'nl' ? 'nl' : 'uk'];
   const schoonId = String(id || '').trim();
+  const effectieveTabContext = typeof tabContext === 'string' && tabContext.trim() ? tabContext : ecosystemTabContext();
 
   const herlaad = useCallback(async (signal?: AbortSignal) => {
     if (!actief || !schoonId) {
@@ -123,7 +125,7 @@ export function GekoppeldeMiddelenBalk({
         dienst,
         soort,
         id: schoonId,
-        tabContext,
+        tabContext: effectieveTabContext,
         signal,
       });
       if (signal?.aborted) return;
@@ -134,7 +136,7 @@ export function GekoppeldeMiddelenBalk({
     } finally {
       if (!signal?.aborted) setLaden(false);
     }
-  }, [actief, dienst, soort, schoonId, tabContext, l.foutLaden]);
+  }, [actief, dienst, soort, schoonId, effectieveTabContext, l.foutLaden]);
 
   useEffect(() => {
     if (!actief || !schoonId) return;
@@ -165,7 +167,7 @@ export function GekoppeldeMiddelenBalk({
         doel: { dienst: doelDienst, soort: doelSoort.trim() || 'item', id: ident },
         relatie,
         titel: titel.trim() || undefined,
-        tabContext,
+        tabContext: effectieveTabContext,
       });
       setDoelId('');
       setTitel('');
@@ -186,7 +188,7 @@ export function GekoppeldeMiddelenBalk({
       await verwijderEcosysteemKoppelingClient({
         id: koppelingId,
         bronUri: bronUri || undefined,
-        tabContext,
+        tabContext: effectieveTabContext,
       });
       await herlaad();
     } catch {
