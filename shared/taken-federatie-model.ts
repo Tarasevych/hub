@@ -236,6 +236,8 @@ export function normaliseerTaakStatus(bron: TaakBronSoort, rauw: unknown): TaakS
   if (
     s === 'blocked' ||
     s === 'geblokkeerd' ||
+    s === 'gepauzeerd' ||
+    s === 'wacht_op_eigenaar' ||
     s === 'wachtend' ||
     s === 'uitgesteld' ||
     s === 'заблоковано'
@@ -271,9 +273,9 @@ export function denormaliseerStatusVoorBron(bron: TaakBronSoort, status: TaakSta
       if (status === 'bezig') return 'doing';
       return 'backlog';
     case 'geheugen':
-      if (status === 'afgerond') return 'afgerond';
+      if (status === 'afgerond') return 'klaar';
       if (status === 'bezig') return 'bezig';
-      if (status === 'geblokkeerd') return 'uitgesteld';
+      if (status === 'geblokkeerd') return 'gepauzeerd';
       return 'open';
     case 'notities':
       return status === 'afgerond' ? 'afgerond' : 'open';
@@ -369,4 +371,64 @@ export function berekenTaakConflictHash(invoer: {
     h2 = Math.imul(h2, 0x85ebca6b);
   }
   return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+const GEHEIM_IN_ID_RE =
+  /(?:gh[pousr]_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}|sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{12,}|(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{12,}|AIza[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]+|-----BEGIN\s+[A-Z ]+-----|xox[abprse]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{10,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|AGE-SECRET-KEY-1[0-9A-Z]{20,})/i;
+const EMAIL_IN_ID_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const VEILIG_MR_ID_RE = /^[A-Za-z0-9._:@+=~-]{1,240}$/;
+const ONVEILIG_MR_ID_RE = /(?:\.\.|%2f|%2e|%5c|\\|\?|#|\s|[\u0000-\u001f\u007f])/i;
+
+function fnv64Hex(tekst: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < tekst.length; i += 1) {
+    const c = tekst.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+/**
+ * Normaliseert een willekeurige taak-externId deterministisch naar een geldige `mr://` id-segment
+ * (`[A-Za-z0-9._:@+=~-]{1,240}`) zonder `/`, `#`, `?`, `..`, geheimen of e-mailadressen.
+ */
+export function veiligTaakMrId(raw: unknown): string {
+  const ruw = String(raw ?? '').trim();
+  if (
+    ruw &&
+    ruw !== '.' &&
+    ruw !== '..' &&
+    VEILIG_MR_ID_RE.test(ruw) &&
+    !ONVEILIG_MR_ID_RE.test(ruw) &&
+    !EMAIL_IN_ID_RE.test(ruw) &&
+    !GEHEIM_IN_ID_RE.test(ruw)
+  ) {
+    return ruw;
+  }
+  const suffix = fnv64Hex(ruw || 'leeg').slice(0, 10);
+  if (!ruw || GEHEIM_IN_ID_RE.test(ruw)) {
+    return `ref_${suffix}`;
+  }
+  let schoon = ruw
+    .replace(/%2f|%2e|%5c/gi, '_')
+    .replace(/@/g, '_at_')
+    .replace(/[/\\?#\s]+/g, '_')
+    .replace(/[^A-Za-z0-9._:@+=~-]/g, '_')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^_+|_+$/g, '');
+  if (!schoon || schoon === '.' || schoon === '..') {
+    schoon = 'item';
+  }
+  const maxPrefix = 240 - 1 - suffix.length;
+  const geknipt = schoon.slice(0, maxPrefix).replace(/\.+$/g, '') || 'item';
+  const kandidaat = `${geknipt}_${suffix}`;
+  return VEILIG_MR_ID_RE.test(kandidaat) &&
+    !ONVEILIG_MR_ID_RE.test(kandidaat) &&
+    !EMAIL_IN_ID_RE.test(kandidaat)
+    ? kandidaat
+    : `ref_${suffix}`;
 }

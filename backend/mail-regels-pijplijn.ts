@@ -26,7 +26,6 @@ import { denyMutation, rejectForeignOwnerUserId } from './rbac';
 import { cloudVoorvoegsel, metLade as metAgendaLade } from './ruimte-cloud-agenda';
 import { gegevensLade } from './ruimte-scheiding';
 import { kluisStand, sleutelOpen } from './sleutelkluis';
-import { berekenen } from './vlaggen';
 import { geldigeTijdzone, legeVorm, normaliseerVorm, vormFouten } from '../shared/agenda-model';
 import { mimeToegestaan, schoneNaam, veiligeMime, veiligUploadMime } from '../shared/cloud-vnext-model';
 import { bouwMrUri, parseMrUri } from '../shared/ecosysteem-uri';
@@ -64,17 +63,20 @@ export function zetMailPijplijnVlagVoorTest(
   testVlagOverride = fn;
 }
 
+let vlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
+
+export function zetMailPijplijnVlagResolver(
+  fn: ((userId: string) => Promise<boolean> | boolean) | null,
+): void {
+  vlagResolver = fn;
+}
+
 export async function isCrmEcosysteemDossierAan(userId: string): Promise<boolean> {
   if (!userId) return false;
-  if (testVlagOverride) {
-    try {
-      return Boolean(await testVlagOverride(userId));
-    } catch {
-      return false;
-    }
-  }
+  const fn = testVlagOverride ?? vlagResolver;
+  if (!fn) return false;
   try {
-    return (await berekenen({ id: userId } as never, [CRM_ECOSYSTEEM_DOSSIER_VLAG]))[0]?.value === true;
+    return Boolean(await fn(userId));
   } catch {
     return false;
   }
@@ -989,7 +991,10 @@ export async function voerMailRegelsPijplijnUit(
 
 export function mailRegelsPijplijnRoutes(
   requireSession: MailPijplijnRequireSession,
-  opties: { adapters?: MailPijplijnAdapters } = {},
+  opties: {
+    adapters?: MailPijplijnAdapters;
+    vlagAan?: (user: { id: string }) => Promise<boolean> | boolean;
+  } = {},
 ): RouterRoutes {
   async function poort(
     ctx: { event: Record<string, unknown>; body: unknown },
@@ -1002,7 +1007,12 @@ export function mailRegelsPijplijnRoutes(
     }
     const vreemd = rejectForeignOwnerUserId(auth.user, ctx.body);
     if (vreemd) return { fout: vreemd };
-    if (!(await isCrmEcosysteemDossierAan(auth.user.id))) {
+    const vlagActief = testVlagOverride
+      ? await isCrmEcosysteemDossierAan(auth.user.id)
+      : opties.vlagAan
+        ? await Promise.resolve(opties.vlagAan(auth.user)).catch(() => false)
+        : await isCrmEcosysteemDossierAan(auth.user.id);
+    if (!vlagActief) {
       return { fout: error('CRM_ECOSYSTEEM_DOSSIER_UIT', 403) };
     }
     if (schrijven) {

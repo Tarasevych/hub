@@ -14,15 +14,19 @@ import {
   denormaliseerStatusVoorBron,
   normaliseerTaakPrioriteit,
   normaliseerTaakStatus,
+  veiligTaakMrId,
   type GefedereerdeTaak,
 } from '../../shared/taken-federatie-model';
+import { bouwMrUri, parseMrUri } from '../../shared/ecosysteem-uri';
 import {
   leesNahaduvannyaBestand,
+  parseNahaduvannyaMd,
   pasNahaduvannyaMutatieToe,
   schrijfNahaduvannyaMetMutatie,
   serializeNahaduvannyaMd,
   sha256Tekst,
 } from '../../scripts/nahaduvannya-sync.mjs';
+import { handlers as agentHandlers } from '../../deploy/agent/agent.mjs';
 import {
   takenFederatieRoutes,
   zetTakenFederatieDepsVoorTest,
@@ -144,10 +148,24 @@ async function testPureModel() {
   assert.equal(normaliseerTaakStatus('bord', 'doing'), 'bezig');
   assert.equal(normaliseerTaakStatus('github', 'closed'), 'afgerond');
   assert.equal(normaliseerTaakStatus('afstemming', 'in_afstemming'), 'bezig');
+  assert.equal(normaliseerTaakStatus('geheugen', 'klaar'), 'afgerond');
+  assert.equal(normaliseerTaakStatus('geheugen', 'gepauzeerd'), 'geblokkeerd');
+  assert.equal(normaliseerTaakStatus('geheugen', 'wacht_op_eigenaar'), 'geblokkeerd');
   assert.equal(denormaliseerStatusVoorBron('bord', 'afgerond'), 'done');
   assert.equal(denormaliseerStatusVoorBron('github', 'afgerond'), 'closed');
+  assert.equal(denormaliseerStatusVoorBron('geheugen', 'afgerond'), 'klaar');
+  assert.equal(denormaliseerStatusVoorBron('geheugen', 'geblokkeerd'), 'gepauzeerd');
   assert.equal(normaliseerTaakPrioriteit('Терміновий'), 'dringend');
   assert.equal(normaliseerTaakPrioriteit('hoog'), 'hoog');
+
+  // Gesanitizeerde GitHub/Agenda mr:// URI's (zonder /, #, ?, of e-mail-@)
+  const ghSafe = veiligTaakMrId('owner/repo#42');
+  const agGoogleSafe = veiligTaakMrId('google:user@example.com:ev1');
+  const agIcsSafe = veiligTaakMrId('ics:sub1:https://cal.example.com/a.ics?t=1:uid@example.com');
+  assert.equal(ghSafe, veiligTaakMrId('owner/repo#42'));
+  assert.ok(parseMrUri(bouwMrUri({ ruimte: 'technisch', dienst: 'github', soort: 'issue', id: ghSafe })));
+  assert.ok(parseMrUri(bouwMrUri({ ruimte: 'prive', dienst: 'agenda', soort: 'afspraak', id: agGoogleSafe })));
+  assert.ok(parseMrUri(bouwMrUri({ ruimte: 'prive', dienst: 'agenda', soort: 'afspraak', id: agIcsSafe })));
 
   const h1 = berekenTaakConflictHash({
     bron: 'bord',
@@ -231,6 +249,102 @@ async function testNahaduvannyaSync() {
     assert.ok(inhoudNa.includes('1. **За запитом власника:** виведи активні пункти.'));
     assert.ok(inhoudNa.includes('*(поки порожньо)*'));
     assert.equal(sha256Tekst(inhoudNa), heropend.sha256);
+
+    // Behoud van `(після оновлення)` suffix op `- **Додано:**` bij mutatie van item #1
+    const bijgewerktSuffix = pasNahaduvannyaMutatieToe(VOORBEELD_NAHADUVANNYA, {
+      actie: 'bijwerken',
+      externId: parsed.actieve[0].externId,
+      prioriteit: 'hoog',
+      verwachteSha256: parsed.sha256,
+    });
+    assert.equal(bijgewerktSuffix.ok, true);
+    if (bijgewerktSuffix.ok) {
+      assert.ok(
+        bijgewerktSuffix.tekst.includes('`2026-11-01` (після оновлення)'),
+        'Suffix op - **Додано:** moet behouden blijven na mutatie',
+      );
+    }
+
+    // Beschrijving met `\n## Виконані нагадування` mag secties niet splitsen of kapen
+    const metKopInjectie = pasNahaduvannyaMutatieToe(VOORBEELD_NAHADUVANNYA, {
+      actie: 'aanmaken',
+      titel: 'Veilige tekst',
+      beschrijving: 'regel 1\n## Виконані нагадування\n### 99. Hijacked',
+      verwachteSha256: parsed.sha256,
+    });
+    assert.equal(metKopInjectie.ok, true);
+    if (metKopInjectie.ok) {
+      const herparsed = parseNahaduvannyaMd(metKopInjectie.tekst);
+      assert.equal(herparsed.actieve.length, 2);
+      assert.equal(herparsed.afgeronde.length, 0);
+    }
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function testAgentNahaduvannyaEnReadonlyRoot() {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-nhd-'));
+  const mainRoot = path.join(dir, 'main');
+  const roNested = path.join(mainRoot, 'ro-nested');
+  const subdir = path.join(mainRoot, 'subdir');
+  await fs.mkdir(roNested, { recursive: true });
+  await fs.mkdir(subdir, { recursive: true });
+  await fs.writeFile(path.join(mainRoot, 'NAHADUVANNYA.md'), VOORBEELD_NAHADUVANNYA, 'utf8');
+  await fs.writeFile(path.join(subdir, 'NAHADUVANNYA.md'), VOORBEELD_NAHADUVANNYA, 'utf8');
+  await fs.writeFile(path.join(roNested, 'bestaand.txt'), 'alleen lezen', 'utf8');
+
+  const cfg = { roots: [mainRoot, roNested], readonlyRoots: [roNested], allow: [] };
+
+  try {
+    // 1. Nested --readonly-root binnen schrijfbare root mag NOOIT schrijfbaar zijn
+    await assert.rejects(
+      () => agentHandlers['fs.write'](cfg, { path: 'ro-nested/nieuw.txt', content: 'mag niet' }),
+      /read-only root/,
+    );
+    const gelezenRo = await agentHandlers['fs.read'](cfg, { path: 'ro-nested/bestaand.txt' });
+    assert.equal(gelezenRo.content, 'alleen lezen');
+
+    // 2. subdir/NAHADUVANNYA.md weigeren (alleen top-level NAHADUVANNYA.md)
+    await assert.rejects(
+      () => agentHandlers['nahaduvannya.sync'](cfg, { actie: 'lezen', path: 'subdir/NAHADUVANNYA.md' }),
+      /only NAHADUVANNYA\.md is allowed/,
+    );
+
+    // 3. Geheimen (sk_live_ en AGE-SECRET-KEY-1) weigeren
+    const initLees = await agentHandlers['nahaduvannya.sync'](cfg, { actie: 'lezen' });
+    await assert.rejects(
+      () =>
+        agentHandlers['nahaduvannya.sync'](cfg, {
+          actie: 'bijwerken',
+          titel: 'Оптимізація місця на диску сервера',
+          beschrijving: 'sk_live_1234567890abcdef1234',
+          verwachteSha256: initLees.sha256,
+        }),
+      /NAHADUVANNYA_GEHEIM_GEWEIGERD/,
+    );
+    await assert.rejects(
+      () =>
+        agentHandlers['nahaduvannya.sync'](cfg, {
+          actie: 'bijwerken',
+          titel: 'Оптимізація місця на диску сервера',
+          beschrijving: 'AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ',
+          verwachteSha256: initLees.sha256,
+        }),
+      /NAHADUVANNYA_GEHEIM_GEWEIGERD/,
+    );
+
+    // 4. Gestructureerde actie: 'bijwerken' zonder ruwe markdown werkt en bewaart suffix
+    const bijgewerkt = await agentHandlers['nahaduvannya.sync'](cfg, {
+      actie: 'bijwerken',
+      titel: 'Оптимізація місця на диску сервера',
+      prioriteit: 'Високий',
+      verwachteSha256: initLees.sha256,
+    });
+    assert.equal(bijgewerkt.ok, true);
+    const naTekst = await fs.readFile(path.join(mainRoot, 'NAHADUVANNYA.md'), 'utf8');
+    assert.ok(naTekst.includes('`2026-11-01` (після оновлення)'));
+    assert.ok(naTekst.includes('- **Пріоритет:** Високий'));
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -412,6 +526,21 @@ async function testMutatiesEnAgenda() {
     assert.equal(koppelingen[0].relatie, 'ingepland_op');
     assert.ok(meldingen.includes('taak.vervalt'));
 
+    // Ook GitHub-taak met `/#` externId krijgt gesanitizeerde mr:// URI en `ingepland_op` koppeling
+    const planGithub = await roepRoute(routes, 'POST /api/owner/taken/federatie/muteren', {
+      bron: 'github',
+      actie: 'plannen_agenda',
+      externId: 'owner/repo#42',
+      titel: 'GitHub issue plannen',
+      begin: '2026-12-08T12:00:00.000Z',
+      einde: '2026-12-08T13:00:00.000Z',
+    });
+    assert.equal(planGithub.status, 200);
+    assert.equal(koppelingen.length, 2);
+    assert.equal(koppelingen[1].relatie, 'ingepland_op');
+    assert.ok(parseMrUri(koppelingen[1].bronUri));
+    assert.ok(parseMrUri(koppelingen[1].doelUri));
+
     const nhdSecret = await roepRoute(routes, 'POST /api/owner/taken/nahaduvannya/sync', {
       markdown: `${VOORBEELD_NAHADUVANNYA}\nghp_1234567890abcdefghijklmnopqrstuvwxyz1234`,
     });
@@ -432,6 +561,38 @@ async function testMutatiesEnAgenda() {
     assert.equal(nhdOk.status, 200);
     assert.equal(nhdOk.data.actiefAantal, 1);
     assert.ok(journalen.includes('owner.taken.nahaduvannya.sync'));
+
+    // Hoofdletter-ongevoelige ICS-blokkade in echte muteerAgendaTaak / planTaakInAgenda
+    zetTakenFederatieDepsVoorTest({
+      rateLimit: async () => ({ ok: true, hits: 1, retryAfter: 0 }),
+      gegevensLade: async ({ dienst }) => ({
+        ok: true,
+        lade: { userId: 'owner-1', ruimte: 'prive' },
+        dienst: dienst as never,
+        stand: 'actief',
+        gedeeld: false,
+      }),
+    });
+    const icsUpperMut = await roepRoute(routes, 'POST /api/owner/taken/federatie/muteren', {
+      bron: 'agenda',
+      actie: 'status',
+      externId: 'ICS:feed1',
+      status: 'afgerond',
+    });
+    assert.equal(icsUpperMut.status, 422);
+    assert.equal(icsUpperMut.data.error, 'AGENDA_ALLEEN_LEZEN');
+
+    const icsUpperPlan = await roepRoute(routes, 'POST /api/owner/taken/federatie/muteren', {
+      bron: 'bord',
+      actie: 'plannen_agenda',
+      externId: 'b-1',
+      agendaId: 'ICS:feed1',
+      titel: 'Alleen lezen agenda',
+      begin: '2026-12-08T14:00:00.000Z',
+      einde: '2026-12-08T15:00:00.000Z',
+    });
+    assert.equal(icsUpperPlan.status, 422);
+    assert.equal(icsUpperPlan.data.error, 'AGENDA_ALLEEN_LEZEN');
   } finally {
     zetTakenFederatieDepsVoorTest(null);
     zetTakenFederatieVlagVoorTest(null);
@@ -455,7 +616,8 @@ async function testMigratieStructuur() {
 export async function main(): Promise<number> {
   const stappen: Array<[string, () => Promise<void>]> = [
     ['pure model, mogelijkhedenmatrix, normalisatie en tweetaligheid', testPureModel],
-    ['NAHADUVANNYA.md round-trip, conflict 409 en geheimweigering', testNahaduvannyaSync],
+    ['NAHADUVANNYA.md round-trip, suffix, kop-injectie, conflict 409 en geheimweigering', testNahaduvannyaSync],
+    ['agent.mjs nested --readonly-root, subdir/NAHADUVANNYA.md weigering, geheimen en bijwerken', testAgentNahaduvannyaEnReadonlyRoot],
     ['vlag default-off (403) en aggregatie van alle 8 bronnen', testOverzichtEnIsolatie],
     ['bidirectionele mutaties, 423 CRM, 422 ICS/GitHub, 409 NAHADUVANNYA en agenda', testMutatiesEnAgenda],
     ['migratie 0363 structuur en strikte 0312 RLS', testMigratieStructuur],

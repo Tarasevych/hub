@@ -16,6 +16,7 @@ import {
   PRIORITEIT_LABELS,
   STATUS_LABELS,
   TAAK_BRON_MOGELIJKHEDEN,
+  veiligTaakMrId,
   type GefedereerdeTaak,
   type TaakBronOverzichtStatus,
   type TaakBronSoort,
@@ -466,11 +467,19 @@ export default function TakenFederatiePagina({
                     soort={
                       taak.bron === 'nahaduvannya'
                         ? 'nahaduvannya'
-                        : taak.bron === 'afstemming'
-                          ? 'kaart'
-                          : 'taak'
+                        : taak.bron === 'notities'
+                          ? 'notitie'
+                          : taak.bron === 'agenda'
+                            ? 'afspraak'
+                            : taak.bron === 'github'
+                              ? 'issue'
+                              : taak.bron === 'crm'
+                                ? 'klant'
+                                : taak.bron === 'afstemming'
+                                  ? 'kaart'
+                                  : 'taak'
                     }
-                    id={taak.externId}
+                    id={veiligTaakMrId(taak.externId)}
                     lang={lang}
                     tabContext={tabContext}
                     compact

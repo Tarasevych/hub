@@ -143,14 +143,15 @@ function isKritiekeMogelijkheidVoorApparaat(
   mogelijkheid: string,
   apparaat: RegelApparaatInfo | undefined,
 ): boolean {
-  if ((KRITIEKE_SOORTEN as readonly string[]).includes(mogelijkheid)) return true;
+  const normMog = String(mogelijkheid || '').trim().toLowerCase();
+  if ((KRITIEKE_SOORTEN as readonly string[]).includes(normMog)) return true;
   if (!apparaat) return false;
-  const mog = apparaat.mogelijkheden.find((m) => m.soort === mogelijkheid);
-  if (mog && (mog.kritiek || (KRITIEKE_SOORTEN as readonly string[]).includes(mog.soort))) return true;
+  const mog = apparaat.mogelijkheden.find((m) => String(m.soort || '').trim().toLowerCase() === normMog);
+  if (mog && (mog.kritiek || (KRITIEKE_SOORTEN as readonly string[]).includes(String(mog.soort || '').trim().toLowerCase()))) return true;
   // Якщо пристрій критичний сам по собі (напр. замок/сигналізація/дим/газ) і дія не є безпечно некритичною — блокуємо.
   if (apparaat.kritiek && (!mog || mog.kritiek !== false)) {
     const alleenKritiekeMogs = apparaat.mogelijkheden.length === 0
-      || apparaat.mogelijkheden.every((m) => m.kritiek || (KRITIEKE_SOORTEN as readonly string[]).includes(m.soort));
+      || apparaat.mogelijkheden.every((m) => m.kritiek || (KRITIEKE_SOORTEN as readonly string[]).includes(String(m.soort || '').trim().toLowerCase()));
     if (alleenKritiekeMogs) return true;
   }
   return false;
@@ -172,7 +173,7 @@ export function controleerGeenKritiekeActie(
     if (!stap || typeof stap !== 'object') continue;
     const o = stap as Record<string, unknown>;
     if (o.soort === 'opdracht') {
-      const mog = String(o.mogelijkheid || '').trim();
+      const mog = String(o.mogelijkheid || '').trim().toLowerCase();
       if ((KRITIEKE_SOORTEN as readonly string[]).includes(mog)) {
         return {
           veilig: false,
@@ -191,19 +192,20 @@ export function controleerGeenKritiekeActie(
     } else if (o.soort === 'scene' && typeof o.sceneId === 'string') {
       const sceneStappen = scenes.get(o.sceneId) || [];
       for (const sc of sceneStappen) {
-        if ((KRITIEKE_SOORTEN as readonly string[]).includes(sc.mogelijkheid)) {
+        const scMog = String(sc.mogelijkheid || '').trim().toLowerCase();
+        if ((KRITIEKE_SOORTEN as readonly string[]).includes(scMog)) {
           return {
             veilig: false,
             fout: KRITIEK_GEWEIGERD_CODE,
-            reden: `Scène bevat kritieke stap «${sc.mogelijkheid}» en mag niet automatisch draaien.`,
+            reden: `Scène bevat kritieke stap «${scMog}» en mag niet automatisch draaien.`,
           };
         }
         const app = apparaten.get(sc.apparaatId);
-        if (isKritiekeMogelijkheidVoorApparaat(sc.mogelijkheid, app)) {
+        if (isKritiekeMogelijkheidVoorApparaat(scMog, app)) {
           return {
             veilig: false,
             fout: KRITIEK_GEWEIGERD_CODE,
-            reden: `Scène raakt kritiek apparaat/mogelijkheid «${sc.mogelijkheid}».`,
+            reden: `Scène raakt kritiek apparaat/mogelijkheid «${scMog}».`,
           };
         }
       }

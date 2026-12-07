@@ -13,7 +13,6 @@ import {
   type ParsedMailCallback,
   type TelegramSnelleMailActie,
 } from '../../shared/mail-acties';
-import { berekenen } from '../vlaggen';
 import { decodeBeeld, haalFotoBytes, type GedecodeerdBeeld } from './beeld-decode';
 
 type Rgb = [number, number, number];
@@ -486,17 +485,19 @@ export function zetTelegramMailActiesVlagVoorTest(
   mailActiesVlagOverride = fn;
 }
 
+let mailActiesVlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
+export function zetTelegramActieKaartVlagResolver(
+  fn: ((userId: string) => Promise<boolean> | boolean) | null,
+): void {
+  mailActiesVlagResolver = fn;
+}
+
 export async function isTelegramMailActiesAan(userId: string): Promise<boolean> {
   if (!userId) return false;
-  if (mailActiesVlagOverride) {
-    try {
-      return Boolean(await mailActiesVlagOverride(userId));
-    } catch {
-      return false;
-    }
-  }
+  const fn = mailActiesVlagOverride ?? mailActiesVlagResolver;
+  if (!fn) return false;
   try {
-    return (await berekenen({ id: userId } as never, [TELEGRAM_MAIL_ACTIES_VLAG]))[0]?.value === true;
+    return Boolean(await fn(userId));
   } catch {
     return false;
   }

@@ -64,6 +64,18 @@ function prioriteitTekstUk(prioriteit) {
   }
 }
 
+function ontsmetTitel(tekst) {
+  return String(tekst ?? '').replace(/[\r\n]+/g, ' ').trim();
+}
+
+function ontsmetBeschrijving(tekst) {
+  return String(tekst ?? '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((lijn) => lijn.replace(/^(\s*)(#{1,3})(\s+)/, '$1\\$2$3'))
+    .join('\n');
+}
+
 function parseItemRegels(regels, sectie) {
   const header = regels[0] ?? '';
   const m = header.match(/^###\s+(\d+)\.\s*(.+?)\s*$/);
@@ -71,6 +83,7 @@ function parseItemRegels(regels, sectie) {
   const titel = m ? m[2].trim() : header.replace(/^###\s*/, '').trim();
 
   let toegevoegdOp = '';
+  let toegevoegdRauw = '';
   let prioriteitRauw = '';
   let voltooidOp = '';
   let bijgewerktOp = '';
@@ -81,8 +94,9 @@ function parseItemRegels(regels, sectie) {
     const r = regels[i];
     const mAdd = r.match(/^\s*-\s+\*\*Додано:\*\*\s*(.+)$/);
     if (mAdd && !toegevoegdOp) {
-      const mDatum = mAdd[1].match(/`?(\d{4}-\d{2}-\d{2})`?/);
-      toegevoegdOp = mDatum ? mDatum[1] : schoonBackticks(mAdd[1]);
+      toegevoegdRauw = mAdd[1].trim();
+      const mDatum = toegevoegdRauw.match(/`?(\d{4}-\d{2}-\d{2})`?/);
+      toegevoegdOp = mDatum ? mDatum[1] : schoonBackticks(toegevoegdRauw);
       continue;
     }
     const mPrio = r.match(/^\s*-\s+\*\*Пріоритет:\*\*\s*(.+)$/);
@@ -125,6 +139,7 @@ function parseItemRegels(regels, sectie) {
     prioriteit: parsePrioriteitNaam(prioriteitRauw),
     prioriteitRauw: prioriteitRauw || null,
     toegevoegdOp: toegevoegdOp || null,
+    toegevoegdRauw: toegevoegdRauw || null,
     voltooidOp: voltooidOp || null,
     bijgewerktOp: bijgewerktOp || null,
     beschrijving,
@@ -178,8 +193,10 @@ export function parseNahaduvannyaMd(rauweTekst) {
   const eol = tekst.includes('\r\n') ? '\r\n' : '\n';
   const norm = tekst.replace(/\r\n/g, '\n');
 
-  const idxActief = norm.indexOf(KOP_ACTIEF);
-  const idxAfgerond = norm.indexOf(KOP_AFGEROND);
+  const mActief = /(?:^|\n)(## Активні нагадування)(?=\n|$)/.exec(norm);
+  const mAfgerond = /(?:^|\n)(## Виконані нагадування)(?=\n|$)/.exec(norm);
+  const idxActief = mActief ? mActief.index + (mActief[0].startsWith('\n') ? 1 : 0) : -1;
+  const idxAfgerond = mAfgerond ? mAfgerond.index + (mAfgerond[0].startsWith('\n') ? 1 : 0) : -1;
   if (idxActief === -1 || idxAfgerond === -1 || idxAfgerond < idxActief) {
     const err = new Error('NAHADUVANNYA_ONGELDIG_FORMAAT');
     err.code = 'NAHADUVANNYA_ONGELDIG_FORMAAT';
@@ -233,9 +250,9 @@ function renderGemuteerdItem(item, nieuwNummer, sectie) {
   }
 
   const vandaag = new Date().toISOString().slice(0, 10);
-  const regels = [`### ${nieuwNummer}. ${item.titel}`];
+  const regels = [`### ${nieuwNummer}. ${ontsmetTitel(item.titel)}`];
   const toegevoegd = item.toegevoegdOp || vandaag;
-  regels.push(`- **Додано:** \`${toegevoegd}\``);
+  regels.push(`- **Додано:** ${item.toegevoegdRauw || `\`${toegevoegd}\``}`);
   regels.push(`- **Пріоритет:** ${item.prioriteitRauw || prioriteitTekstUk(item.prioriteit)}`);
   if (sectie === 'afgerond') {
     regels.push(`- **Виконано:** \`${item.voltooidOp || vandaag}\``);
@@ -244,7 +261,7 @@ function renderGemuteerdItem(item, nieuwNummer, sectie) {
     regels.push(`- **Оновлено:** \`${item.bijgewerktOp}\``);
   }
   if (item.beschrijving && item.beschrijving.trim()) {
-    for (const r of item.beschrijving.replace(/\r\n/g, '\n').split('\n')) {
+    for (const r of ontsmetBeschrijving(item.beschrijving).split('\n')) {
       regels.push(r);
     }
   }
@@ -337,7 +354,7 @@ export function pasNahaduvannyaMutatieToe(huidigeTekst, opties) {
   const vandaag = new Date().toISOString().slice(0, 10);
 
   if (actie === 'aanmaken') {
-    const titel = String(opties?.titel ?? '').trim();
+    const titel = ontsmetTitel(opties?.titel);
     if (!titel) {
       return { ok: false, status: 400, error: 'TITEL_VERPLICHT' };
     }
@@ -349,9 +366,10 @@ export function pasNahaduvannyaMutatieToe(huidigeTekst, opties) {
       prioriteit: opties?.prioriteit || 'normaal',
       prioriteitRauw: opties?.prioriteitRauw || prioriteitTekstUk(opties?.prioriteit || 'normaal'),
       toegevoegdOp: vandaag,
+      toegevoegdRauw: `\`${vandaag}\``,
       voltooidOp: null,
       bijgewerktOp: null,
-      beschrijving: opties?.beschrijving ? String(opties.beschrijving).trim() : '',
+      beschrijving: opties?.beschrijving ? ontsmetBeschrijving(opties.beschrijving).trim() : '',
       rawBlok: '',
       inhoudHash: '',
       gemuteerd: true,
@@ -390,14 +408,14 @@ export function pasNahaduvannyaMutatieToe(huidigeTekst, opties) {
 
   const doel = { ...bronLijst[idx], gemuteerd: true };
   if (typeof opties?.titel === 'string' && opties.titel.trim()) {
-    doel.titel = opties.titel.trim();
+    doel.titel = ontsmetTitel(opties.titel);
   }
   if (opties?.prioriteit) {
     doel.prioriteit = opties.prioriteit;
     doel.prioriteitRauw = prioriteitTekstUk(opties.prioriteit);
   }
   if (typeof opties?.beschrijving === 'string') {
-    doel.beschrijving = opties.beschrijving.trim();
+    doel.beschrijving = ontsmetBeschrijving(opties.beschrijving).trim();
   }
   doel.bijgewerktOp = vandaag;
 

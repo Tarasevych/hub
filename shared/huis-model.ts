@@ -126,7 +126,7 @@ export function schoneScene(raw: unknown): { ok: true; naam: string; icoon: stri
   for (const s of stappenRaw) {
     const o = (s && typeof s === 'object' ? s : {}) as Record<string, unknown>;
     if (typeof o.apparaatId !== 'string' || !o.apparaatId) return { ok: false, fout: 'STAP_APPARAAT_VEREIST' };
-    const soort = String(o.mogelijkheid ?? '') as MogelijkheidSoort;
+    const soort = String(o.mogelijkheid ?? '').trim().toLowerCase() as MogelijkheidSoort;
     if (KRITIEKE_SOORTEN.includes(soort)) return { ok: false, fout: 'STAP_KRITIEK_NIET_TOEGESTAAN' };
     const w = schoneOpdrachtWaarde(soort, o.waarde);
     if (!w.ok) return { ok: false, fout: w.fout };
@@ -167,7 +167,7 @@ export function schoneRegel(raw: unknown): { ok: true; regel: Regel } | { ok: fa
     const o = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
     if (o.soort === 'scene') { if (!o.sceneId) return { ok: false, fout: 'DAN_SCENE_VEREIST' }; regel.dan.push({ soort: 'scene', sceneId: String(o.sceneId) }); }
     else if (o.soort === 'opdracht') {
-      const soort = String(o.mogelijkheid ?? '') as MogelijkheidSoort;
+      const soort = String(o.mogelijkheid ?? '').trim().toLowerCase() as MogelijkheidSoort;
       if (KRITIEKE_SOORTEN.includes(soort)) return { ok: false, fout: 'DAN_KRITIEK_NIET_TOEGESTAAN' };
       const w = schoneOpdrachtWaarde(soort, o.waarde); if (!w.ok) return { ok: false, fout: w.fout };
       if (!o.apparaatId) return { ok: false, fout: 'DAN_APPARAAT_VEREIST' };
@@ -177,7 +177,14 @@ export function schoneRegel(raw: unknown): { ok: true; regel: Regel } | { ok: fa
   }
   if (!regel.dan.length) return { ok: false, fout: 'DAN_VEREIST' };
   const i = (r.instellingen && typeof r.instellingen === 'object' ? r.instellingen : {}) as Record<string, unknown>;
-  regel.instellingen = { afkoelMinuten: Math.min(1440, Math.max(0, Number(i.afkoelMinuten) || 0)), maxPerDag: Math.min(1000, Math.max(1, Number(i.maxPerDag) || 50)), vertragingSeconden: Math.min(3600, Math.max(0, Number(i.vertragingSeconden) || 0)) };
+  const afkoelRauw = i.afkoelMinuten === null || i.afkoelMinuten === undefined || i.afkoelMinuten === '' ? NaN : Number(i.afkoelMinuten);
+  const maxDagRauw = i.maxPerDag === null || i.maxPerDag === undefined || i.maxPerDag === '' ? NaN : Number(i.maxPerDag);
+  const vertragingRauw = i.vertragingSeconden === null || i.vertragingSeconden === undefined || i.vertragingSeconden === '' ? NaN : Number(i.vertragingSeconden);
+  regel.instellingen = {
+    afkoelMinuten: Math.min(1440, Math.max(0, Number.isFinite(afkoelRauw) ? afkoelRauw : 0)),
+    maxPerDag: Math.min(1000, Math.max(1, Number.isFinite(maxDagRauw) ? maxDagRauw : 50)),
+    vertragingSeconden: Math.min(3600, Math.max(0, Number.isFinite(vertragingRauw) ? vertragingRauw : 0)),
+  };
   return { ok: true, regel };
 }
 /** Vorm van een waarneming voor de droogloop: {apparaatId: {kenmerk: waarde}}. */
