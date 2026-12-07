@@ -1,0 +1,145 @@
+/* Федерація завдань (/taken) — токени з src/ontwerp/tokens.css */
+.tf-pagina {
+  color: var(--text);
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--ruimte-3) var(--ruimte-4) var(--ruimte-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-4);
+}
+
+.tf-kop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-4);
+  background: linear-gradient(135deg, var(--accent-soft), var(--panel) 72%);
+}
+
+.tf-titel {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+
+.tf-sub {
+  margin: var(--ruimte-1) 0 0;
+  color: var(--muted);
+  font-size: var(--tekst-klein);
+}
+
+.tf-bronnen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+}
+
+.tf-bron-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ruimte-1);
+  padding: var(--ruimte-1) var(--ruimte-3);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--tekst-klein);
+  cursor: pointer;
+}
+
+.tf-bron-pil.is-actief {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.tf-bron-pil.is-waarschuwing {
+  border-color: var(--warn);
+}
+
+.tf-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  align-items: center;
+}
+
+.tf-zoek {
+  flex: 1 1 16rem;
+  min-height: var(--tik-hoogte);
+  padding: 0 var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.tf-nieuw-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+}
+
+.tf-lijst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-2);
+}
+
+.tf-rij {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--panel);
+}
+
+.tf-rij-kop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ruimte-2);
+}
+
+.tf-rij-titel {
+  font-weight: 650;
+  font-size: var(--tekst-basis);
+}
+
+.tf-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-1);
+  align-items: center;
+}
+
+.tf-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--ruimte-2);
+  border-radius: 999px;
+  font-size: var(--tekst-mini);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tf-acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  align-items: center;
+}
+
+.tf-melding {
+  margin: 0;
+  font-size: var(--tekst-klein);
+}
