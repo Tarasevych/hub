@@ -202,7 +202,7 @@ export async function bewaarMailFilterRegel(
         conditions: condCheck.conditions,
         updatedAt: now,
       };
-      await db.update(REGELS_TABEL, [{ id: targetId, record }]);
+      await db.update(REGELS_TABEL, [{ id: targetId, record: record as unknown as Record<string, unknown> }]);
       return { id: targetId, name: naam, enabled, priority, match, conditions: condCheck.conditions, updatedAt: now };
     }
   }

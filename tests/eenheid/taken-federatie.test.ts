@@ -440,7 +440,7 @@ async function testMutatiesEnAgenda() {
 
 async function testMigratieStructuur() {
   const sqlPad = path.resolve('migrations/0363_taken_federatie.sql');
-  const sql = await fs.readFile(sqlPad, 'utf8');
+  const sql = (await fs.readFile(sqlPad, 'utf8')).replace(/\r\n/g, '\n');
   assert.ok(sql.includes("'taken-federatie-v1'"));
   assert.ok(sql.includes('false,\n    false') || sql.includes('false, false'));
   assert.ok(sql.includes('app.taken_federatie_spiegel'));

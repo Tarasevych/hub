@@ -308,7 +308,7 @@ async function standaardLeesBronnenInLade(
         .list<Record<string, unknown>>('mail_items_v1', { filter: ladeFilter(lade), limit: 500 })
         .catch(() => ({ items: [] as Array<Record<string, unknown> & { id: string }> }));
       for (const r of mailRecords.items) {
-        if (!hoortBij(r, lade)) continue;
+        if (!hoortBij(r as { ownerUserId?: unknown; userId?: unknown; ruimte?: unknown }, lade)) continue;
         const sender = String(r.senderEmail || '').trim().toLowerCase();
         const msgId = String(r.providerMessageId || r.id || '');
         const matchMail = Boolean(klantMail && sender === klantMail);
@@ -333,7 +333,7 @@ async function standaardLeesBronnenInLade(
         .list<Record<string, unknown>>('cloud_items_v1', { filter: ladeFilter(lade), limit: 500 })
         .catch(() => ({ items: [] as Array<Record<string, unknown> & { id: string }> }));
       for (const r of cloudRecords.items) {
-        if (!hoortBij(r, lade) || r.verwijderdOp) continue;
+        if (!hoortBij(r as { ownerUserId?: unknown; userId?: unknown; ruimte?: unknown }, lade) || r.verwijderdOp) continue;
         const id = String(r.id);
         const naam = String(r.title || r.originalName || '');
         const haystack = `${naam} ${String(r.description || '')} ${(Array.isArray(r.people) ? r.people : []).join(' ')}`.toLowerCase();
@@ -363,7 +363,7 @@ async function standaardLeesBronnenInLade(
         .list<Record<string, unknown>>('google_suite_calendar_events_v1', { filter: ladeFilter(lade), limit: 500 })
         .catch(() => ({ items: [] as Array<Record<string, unknown> & { id: string }> }));
       for (const r of googleEvents.items) {
-        if (!hoortBij(r, lade) || r.status === 'cancelled') continue;
+        if (!hoortBij(r as { ownerUserId?: unknown; userId?: unknown; ruimte?: unknown }, lade) || r.status === 'cancelled') continue;
         const eventId = `google:${String(r.calendarId || 'primary')}:${String(r.providerEventId || r.id)}`;
         const desc = `${String(r.summary || '')} ${String(r.description || '')}`.toLowerCase();
         const matchLink = gelinkteIds.agendaIds.has(eventId) || gelinkteIds.agendaIds.has(String(r.id));

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Circle, CircleDot, Pin } from 'lucide-react';
 import { GekoppeldeMiddelenBalk } from '../../ecosysteem/GekoppeldeMiddelenBalk';
+import { useVlag } from '../../functievlag-lezen';
 import { haalBord, useBron, type Bord } from '../gegevens';
 import { HUB_ETIKET, VAST_ETIKET, lijstAf, lijstUitTekst, ordenNotities, vormUitEtiketten } from '../../../shared/notities-model';
 import { regelsVoor, tr, wanneer, type Lang, type WidgetProps } from '../soorten';
@@ -11,6 +12,7 @@ const OPEN = ['backlog', 'doing', 'blocked'];
 const STAND_NAAM = (lang: Lang, s: string) => ({ backlog: tr(lang, 'У черзі', 'Wachtrij'), doing: tr(lang, 'У роботі', 'Bezig'), blocked: tr(lang, 'Заблоковано', 'Geblokkeerd'), done: tr(lang, 'Готово', 'Klaar') } as Record<string, string>)[s] || s;
 
 export default function Taken({ lang, item, acties, zichtbaar, kolommen, zetTeller }: WidgetProps) {
+  const federatieAan = useVlag('taken-federatie-v1', false);
   const { waarde, fout, bezig, herlaad } = useBron<Bord>((f) => haalBord(f), null, zichtbaar);
   const openAantal = item.id === 'taken' && waarde ? waarde.taken.filter((t) => OPEN.includes(t.status)).length : 0;
   useEffect(() => { zetTeller?.(openAantal > 0 ? openAantal : null, tr(lang, `${openAantal} відкритих завдань`, `${openAantal} open taken`)); }, [openAantal, lang, zetTeller]);
@@ -88,7 +90,11 @@ export default function Taken({ lang, item, acties, zichtbaar, kolommen, zetTell
         lang={lang}
         compact
       />
-      <button type='button' className='wb-alles' onClick={() => acties.hubTab('tasks')}>{tr(lang, 'Переглянути всі', 'Alles bekijken')}<ArrowRight aria-hidden='true' /></button>
+      {federatieAan ? (
+        <button type='button' className='wb-alles' data-taken-federatie-link='1' onClick={() => acties.hubTab('tasks')}>{tr(lang, 'Усі зведені завдання', 'Alle samengevoegde taken')}<ArrowRight aria-hidden='true' /></button>
+      ) : (
+        <button type='button' className='wb-alles' onClick={() => acties.hubTab('tasks')}>{tr(lang, 'Переглянути всі', 'Alles bekijken')}<ArrowRight aria-hidden='true' /></button>
+      )}
     </div>
   );
 }

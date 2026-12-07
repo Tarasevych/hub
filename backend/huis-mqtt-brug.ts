@@ -582,7 +582,7 @@ export function huisMqttBrugRoutes(
         : await cloudVlagAan(HUIS_LEVENDE_REGELS_VLAG, auth.user.id).catch(() => false);
       if (!aan) return error('HUIS_LEVENDE_REGELS_UIT', 404);
       if (schrijf) {
-        const geweigerd = denyMutation(auth.user, 'huis.write');
+        const geweigerd = denyMutation(auth.user, 'workspace.write');
         if (geweigerd) return geweigerd;
       }
       const b = (ctx.body && typeof ctx.body === 'object' ? ctx.body : {}) as Record<string, unknown>;
@@ -600,7 +600,7 @@ export function huisMqttBrugRoutes(
     'POST /api/owner/huis/vnext/mqtt/koppelingen': poort(false, async (auth, b) => {
       const woningId = String(b.woningId || '');
       if (b.actie === 'opslaan') {
-        const geweigerd = denyMutation(auth.user, 'huis.write');
+        const geweigerd = denyMutation(auth.user, 'workspace.write');
         if (geweigerd) return geweigerd;
         const koppeling = await registreerMqttKoppeling(
           auth.user.id,

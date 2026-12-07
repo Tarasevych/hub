@@ -22,7 +22,7 @@ import {
   type TaakPrioriteitNorm,
   type TaakStatusNorm,
 } from '../shared/taken-federatie-model';
-import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
+import { sqlLadeWaar, type Lade, type LadeBesluit } from '../shared/ruimte-scheiding';
 import { lijstRegelOmzetten, lijstRegels } from '../shared/notities-vnext-model';
 import { afstemmingTekst } from '../shared/afstemming-model';
 import {
@@ -32,7 +32,7 @@ import {
   sha256Tekst,
 } from '../scripts/nahaduvannya-sync.mjs';
 import { inLade, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
-import { gegevensLade, type LadeBesluit } from './ruimte-scheiding';
+import { gegevensLade } from './ruimte-scheiding';
 import { journaalSchrijf } from './beheer-journaal';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import { denyMutation, rejectForeignOwnerUserId } from './rbac';
@@ -253,7 +253,7 @@ export async function isTakenFederatieAan(userId: string): Promise<boolean> {
       { id: userId } as never,
       [TAKEN_FEDERATIE_VLAG],
     );
-    return Boolean(resultaat[TAKEN_FEDERATIE_VLAG]?.aan);
+    return Boolean(resultaat.find((r) => r.key === TAKEN_FEDERATIE_VLAG)?.value);
   } catch {
     return false;
   }
@@ -438,7 +438,7 @@ function standaardDeps(): TakenFederatieDeps {
     },
 
     async leesGeheugenTaken(lade) {
-      const taken = await standaardGeheugenOpslag.overzicht(lade, { limiet: 100 });
+      const { taken } = await standaardGeheugenOpslag.overzicht(lade, { limiet: 100 });
       return taken.map((t) => {
         const externId = t.taakSleutel || t.id;
         const status = normaliseerTaakStatus('geheugen', t.status);
@@ -503,7 +503,7 @@ function standaardDeps(): TakenFederatieDeps {
           titel,
           doel,
           status: statusBron as never,
-          prioriteit: invoer.prioriteit ?? 'normaal',
+          prioriteit: invoer.prioriteit === 'dringend' ? 'kritiek' : (invoer.prioriteit ?? 'normaal'),
         },
         kort(actor, 60) || 'operator',
       );
@@ -548,7 +548,7 @@ function standaardDeps(): TakenFederatieDeps {
     async leesNotitieTaken(lade) {
       const lijst = await notitiesLijst(lade, { weergave: 'alle', limiet: 80 });
       const uit: GefedereerdeTaak[] = [];
-      for (const n of lijst.items) {
+      for (const n of lijst.notities) {
         const regels = lijstRegels(n.inhoud);
         if (regels.length === 0) continue;
         for (const r of regels) {
@@ -572,7 +572,7 @@ function standaardDeps(): TakenFederatieDeps {
             bronStatus: r.af ? 'x' : ' ',
             prioriteit: n.vast ? 'hoog' : 'normaal',
             vervalOp: null,
-            bijgewerktOp: asIso(n.bijgewerktOp),
+            bijgewerktOp: asIso(n.gewijzigdOp),
             inhoudHash: berekenTaakConflictHash({
               bron: 'notities',
               externId,
@@ -631,7 +631,7 @@ function standaardDeps(): TakenFederatieDeps {
           bronStatus: checkbox,
           prioriteit: invoer.prioriteit ?? 'normaal',
           vervalOp: null,
-          bijgewerktOp: asIso(aangemaakt.bijgewerktOp),
+          bijgewerktOp: asIso(aangemaakt.gewijzigdOp),
           inhoudHash: berekenTaakConflictHash({
             bron: 'notities',
             externId,
@@ -648,13 +648,13 @@ function standaardDeps(): TakenFederatieDeps {
       const regelNr = Number.parseInt(regelStr ?? '0', 10);
       const gelezen = await notitieLezen(lade, notitieId);
       if (!gelezen) throw new TakenFederatieFout('NOTITIE_NIET_GEVONDEN', 404);
-      const regels = lijstRegels(gelezen.notitie.inhoud);
+      const regels = lijstRegels(gelezen.inhoud);
       const doelRegel = regels.find((x) => x.regel === regelNr) ?? regels[0];
       if (!doelRegel) {
         throw new TakenFederatieFout('NOTITIE_CHECKLISTREGEL_NIET_GEVONDEN', 404);
       }
 
-      let nieuwInhoud = gelezen.notitie.inhoud;
+      let nieuwInhoud = gelezen.inhoud;
       const gewenstAf = invoer.status === 'afgerond';
       if (invoer.status !== undefined && doelRegel.af !== gewenstAf) {
         nieuwInhoud = lijstRegelOmzetten(nieuwInhoud, doelRegel.regel);
@@ -697,7 +697,7 @@ function standaardDeps(): TakenFederatieDeps {
         bronStatus: bijgewerktRegel.af ? 'x' : ' ',
         prioriteit: wijzig.notitie.vast ? 'hoog' : 'normaal',
         vervalOp: null,
-        bijgewerktOp: asIso(wijzig.notitie.bijgewerktOp),
+        bijgewerktOp: asIso(wijzig.notitie.gewijzigdOp),
         inhoudHash: berekenTaakConflictHash({
           bron: 'notities',
           externId,
@@ -887,7 +887,7 @@ function standaardDeps(): TakenFederatieDeps {
     },
 
     async muteerAfstemmingTaak(lade, actor, invoer) {
-      const actorObj = { id: actor, soort: 'owner' as const, naam: actor };
+      const actorObj = { id: actor, soort: 'eigenaar' as const, naam: actor };
       if (invoer.actie === 'aanmaken' || !invoer.externId) {
         const titel = kort(invoer.titel, 200);
         if (!titel) throw new TakenFederatieFout('TITEL_VERPLICHT', 400);
@@ -912,7 +912,7 @@ function standaardDeps(): TakenFederatieDeps {
           dienst: 'taken',
           categorie: 'taak',
           prioriteit: prio,
-          bronSoort: 'handmatig',
+          bronSoort: 'agent',
           provenance: 'taken-federatie',
           actor: actorObj,
         });
@@ -969,7 +969,7 @@ function standaardDeps(): TakenFederatieDeps {
       await schrijfGebeurtenis(
         lade.userId,
         bijgewerkt.id,
-        'status_gewijzigd',
+        'fase',
         actorObj,
         'taken-federatie',
         { levensfase: bijgewerkt.levensfase },
@@ -2190,14 +2190,10 @@ export function takenFederatieRoutes(
           await deps
             .journaalSchrijf({
               actie: 'owner.taken.federatie.mutatie',
-              actor: {
-                id: auth.user.id,
-                email: auth.user.email,
-                rol: auth.user.role ?? undefined,
-              },
+              actor: auth.user.id,
               service: auth.service,
               resultaat: 'ok',
-              doel: bronUri,
+              doel: { soort: 'taak', id: bronUri, naam: titel },
               details: { bron: bronRaw, actie: 'plannen_agenda', eventId: uit.eventId },
             })
             .catch(() => undefined);
@@ -2297,14 +2293,10 @@ export function takenFederatieRoutes(
             await deps
               .journaalSchrijf({
                 actie: 'owner.taken.nahaduvannya.sync',
-                actor: {
-                  id: auth.user.id,
-                  email: auth.user.email,
-                  rol: auth.user.role ?? undefined,
-                },
+                actor: auth.user.id,
                 service: auth.service,
                 resultaat: 'ok',
-                doel: taak.uri,
+                doel: { soort: 'taak', id: taak.uri, naam: taak.titel },
                 details: { externId: taak.externId, status: taak.status },
               })
               .catch(() => undefined);
@@ -2312,14 +2304,10 @@ export function takenFederatieRoutes(
             await deps
               .journaalSchrijf({
                 actie: 'owner.taken.federatie.mutatie',
-                actor: {
-                  id: auth.user.id,
-                  email: auth.user.email,
-                  rol: auth.user.role ?? undefined,
-                },
+                actor: auth.user.id,
                 service: auth.service,
                 resultaat: 'ok',
-                doel: taak.uri,
+                doel: { soort: 'taak', id: taak.uri, naam: taak.titel },
                 details: { bron: bronRaw, actie: actieRaw, status: taak.status },
               })
               .catch(() => undefined);
@@ -2434,11 +2422,7 @@ export function takenFederatieRoutes(
           await deps
             .journaalSchrijf({
               actie: 'owner.taken.nahaduvannya.sync',
-              actor: {
-                id: auth.user.id,
-                email: auth.user.email,
-                rol: auth.user.role ?? undefined,
-              },
+              actor: auth.user.id,
               service: auth.service,
               resultaat: 'ok',
               details: {

@@ -564,6 +564,160 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de balk met gekoppelde middelen en stopt het vastleggen van nieuwe koppelingen in de graaf. Bestaande gegevens blijven behouden.',
     ],
   },
+  // TAKENFED-001 (07.12.2026, міграція 0363): федерація завдань із 8 джерел та синхронізація NAHADUVANNYA.md.
+  'taken-federatie-v1': {
+    naam: ['Федерація завдань із 8 джерел та NAHADUVANNYA.md', 'Takenfederatie over 8 bronnen en NAHADUVANNYA.md'],
+    wat: [
+      'Збирає завдання з Дошки, Пам’яті, Нотаток, CRM (за відкритого Сховища ключів), Звірки, GitHub, Календаря та файла NAHADUVANNYA.md в одному списку в межах простору з двостороннім оновленням.',
+      'Verzamelt taken uit Bord, Geheugen, Notities, CRM (bij geopende Sleutelkluis), Afstemming, GitHub, Agenda en NAHADUVANNYA.md in één overzicht binnen de ruimte met tweerichtingsbijwerking.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте розділ «Завдання» та перевірте фільтрацію, оновлення станів і планування в календар.',
+      'Zet eerst voor uzelf aan, open «Taken» en controleer filteren, statusupdates en inplannen in de agenda.',
+    ],
+    gevolg: [
+      'Вимкнення повертає класичний вигляд завдань без втрати жодного запису в джерелах чи у файлі NAHADUVANNYA.md.',
+      'Uitschakelen herstelt de klassieke takenweergave zonder gegevens in de bronnen of NAHADUVANNYA.md te verliezen.',
+    ],
+  },
+  // VERRIJK-001 (07.12.2026, міграція 0364): чотири прапорці збагачення служб (хвиля 3).
+  'crm-ecosysteem-dossier-v1': {
+    naam: ['360°-досьє клієнта та конвеєр Пошта → Хмара → CRM', '360°-klantdossier en pijplijn E-mail → Cloud → CRM'],
+    wat: [
+      'Додає в картку клієнта пов’язані листи, файли, події календаря, нотатки й завдання, а також автоматичний конвеєр збереження вкладень і звернень за умови відкритого Сховища ключів.',
+      'Toont in het klantdossier gekoppelde e-mails, bestanden, agenda-afspraken, notities en taken, plus de pijplijn voor bijlagen en aanvragen zolang de Sleutelkluis open is.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте Сховище ключів та перевірте досьє клієнта й конвеєр пошти без розкриття ПДн при замкненому ключі.',
+      'Zet eerst voor uzelf aan, ontgrendel de Sleutelkluis en controleer het 360°-dossier en de mailpijplijn (faalt veilig dicht bij vergrendelde kluis).',
+    ],
+    gevolg: [
+      'Вимкнення ховає розширене 360°-досьє та зупиняє конвеєр правил пошти; зашифровані записи CRM залишаються недоторканими.',
+      'Uitschakelen verbergt het uitgebreide 360°-dossier en pauzeert de mailpijplijn; versleutelde CRM-gegevens blijven intact.',
+    ],
+  },
+  'cloud-adapters-boom-v1': {
+    naam: ['Живе дерево WebDAV/S3 і перенесення між сховищами', 'Live WebDAV/S3-mappenboom en overdracht tussen opslagen'],
+    wat: [
+      'Показує дерево тек підключених сховищ Nextcloud (WebDAV) та S3 у розділі Хмари й дозволяє фоново переносити файли між власним сховищем, Nextcloud і S3.',
+      'Toont de live mappenboom van gekoppelde Nextcloud- (WebDAV) en S3-opslag in Cloud en maakt achtergrondoverdracht tussen eigen opslag, Nextcloud en S3 mogelijk.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе після підключення Nextcloud або S3 у Центрі підключень і перевірте перегляд тек та фонове перенесення.',
+      'Zet eerst voor uzelf aan nadat Nextcloud of S3 in het Verbindingencentrum is gekoppeld en test mappen en overdracht.',
+    ],
+    gevolg: [
+      'Вимкнення приховує живе дерево адаптерів і блокує нові перенесення між зовнішніми сховищами без видалення збережених файлів чи підключень.',
+      'Uitschakelen verbergt de live adapterboom en stopt nieuwe overdrachten tussen externe opslagen zonder opgeslagen bestanden of koppelingen te wissen.',
+    ],
+  },
+  'huis-levende-regels-v1': {
+    naam: ['Живі стани MQTT / Zigbee2MQTT та некритичні правила Дому', 'Live MQTT / Zigbee2MQTT en niet-kritieke Huis-regels'],
+    wat: [
+      'Приймає події й пристрої MQTT / Zigbee2MQTT у «Розумний будинок» і виконує лише безпечні некритичні автоматизації з обмеженням частоти, безумовно блокуючи замки, тривоги, дим і газ.',
+      'Verwerkt MQTT- / Zigbee2MQTT-toestanden in «Slim huis» en voert uitsluitend niet-kritieke automatiseringen met frequentielimiet uit; sloten, alarm, rook en gas blijven altijd geblokkeerd.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе після прив’язки топіків MQTT у Домі; перевірте, що критичні команди відхиляються правилом безпеки.',
+      'Zet eerst voor uzelf aan nadat MQTT-topics in Huis zijn gekoppeld en controleer dat kritieke acties strikt geweigerd worden.',
+    ],
+    gevolg: [
+      'Вимкнення зупиняє прийом нових станів MQTT і фоновий запуск правил автоматизації Дому без зміни списку пристроїв і сценаріїв.',
+      'Uitschakelen stopt de verwerking van MQTT-berichten en de achtergrondregels in Huis zonder apparaten of scènes te wissen.',
+    ],
+  },
+  'github-afstemming-stroom-v1': {
+    naam: ['Потік GitHub ↔ Звірка ↔ Стрім пам’яті', 'Stroom GitHub ↔ Afstemming ↔ Geheugenstroom'],
+    wat: [
+      'Синхронізує відкриті задачі, запити на злиття та збої перевірок GitHub у картки «Звірки» й вузли знань у Стрімі пам’яті зі взаємними посиланнями mr://.',
+      'Synchroniseert openstaande issues, samenvoegingsverzoeken en mislukte CI-runs van GitHub naar Afstemming-kaarten en kennisknopen in de Geheugenstroom met mr://-koppelingen.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе на обліковому записі з підключеним GitHub і перевірте появу карток узгодження та вузлів пам’яті у відповідному просторі.',
+      'Zet eerst voor uzelf aan op een account met gekoppelde GitHub en controleer de aangemaakte kaarten en geheugenknopen in dezelfde ruimte.',
+    ],
+    gevolg: [
+      'Вимкнення припиняє автоматичну синхронізацію між GitHub, Звіркою та Пам’яттю; раніше створені картки й зв’язки лишаються.',
+      'Uitschakelen stopt verdere synchronisatie tussen GitHub, Afstemming en Geheugen; eerder aangemaakte kaarten en koppelingen blijven behouden.',
+    ],
+  },
+  // ZOEK-KENNIS-001 (07.12.2026, міграція 0365): розширений і гібридний семантичний пошук (хвиля 4).
+  'zoek-alle-diensten-v1': {
+    naam: ['Пошук по всіх службах із оперативним індексом Сховища ключів', 'Zoeken over alle diensten met sessie-index van Sleutelkluis'],
+    wat: [
+      'Додає до глобального пошуку нотатки, Звірку, Дім, Соцмережі, а за відкритого Сховища ключів — миттєвий оперативний пошук у пам’яті по CRM і Пам’яті без запису відкритого тексту на диск.',
+      'Breidt globaal zoeken uit naar Notities, Afstemming, Huis en Sociale netwerken, plus bij geopende Sleutelkluis een vluchtige geheugenindex over CRM en Geheugen zonder platte tekst op schijf.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте пошук по всіх джерелах і миттєве очищення результатів CRM після блокування Сховища ключів.',
+      'Zet eerst voor uzelf aan, test zoeken over alle bronnen en controleer dat CRM- en geheugenresultaten verdwijnen zodra de Sleutelkluis sluit.',
+    ],
+    gevolg: [
+      'Вимкнення повертає класичний набір джерел пошуку та негайно стирає оперативні індекси сесії з пам’яті.',
+      'Uitschakelen herstelt de oorspronkelijke zoekbronnen en wist alle vluchtige sessie-indexen onmiddellijk uit het geheugen.',
+    ],
+  },
+  'zoek-semantisch-hybride-v1': {
+    naam: ['Гібридний семантичний пошук (pgvector + RRF) і пов’язані знання', 'Hybride semantisch zoeken (pgvector + RRF) en verwante kennis'],
+    wat: [
+      'Поєднує лексичний пошук, триграми та векторну близькість у побічній таблиці app.zoek_vectoren із локальним або власним рушієм (BYOS) і показує блок «Пов’язані знання вашого простору».',
+      'Combineert woordzoekopdrachten, trigrammen en vectorovereenkomst in app.zoek_vectoren via een lokale of eigen BYOS-motor en toont het blok «Verwante kennis van uw ruimte».',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте побудову векторів лише для незашифрованих служб і видачу пов’язаних знань у межах простору.',
+      'Zet eerst voor uzelf aan, controleer vectoropbouw voor niet-DEK-diensten en test verwante kennis binnen de eigen ruimte.',
+    ],
+    gevolg: [
+      'Вимкнення повертає суто лексичне ранжування та ховає панель пов’язаних знань без видалення побудованих векторів.',
+      'Uitschakelen keert terug naar zuiver woordelijk rangschikken en verbergt het blok voor verwante kennis zonder vectoren te wissen.',
+    ],
+  },
+  // TOEGANGBUS-001 (07.12.2026, міграція 0366): повний MCP v2, OAuth 2.1 PKCE та /api/v1 запис + вебвиклики (хвиля 5).
+  'mcp-v2-volledig-ecosysteem-v1': {
+    naam: ['Повний набір інструментів екосистеми в MCP v2', 'Volledige ecosysteemset in MCP v2'],
+    wat: [
+      'Відкриває для схвалених агентів MCP v2 безпечні інструменти для нотаток, федерації завдань, CRM (лише за відкритого ключа), некритичного Дому, пошуку, пам’яті, звірки й зв’язків mr:// із підтвердженням запису.',
+      'Stelt voor goedgekeurde MCP v2-agenten veilige hulpmiddelen beschikbaar voor notities, takenfederatie, CRM (bij open kluis), niet-kritiek Huis, zoeken, geheugen, afstemming en mr://-koppelingen met bevestiging bij schrijven.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе та перевірте список інструментів (усі назви до 64 символів) і чергу підтвердження чутливих записів.',
+      'Zet eerst voor uzelf aan en controleer de hulpmiddelenlijst (alle namen tot 64 tekens) en de bevestigingswachtrij voor schrijfacties.',
+    ],
+    gevolg: [
+      'Вимкнення приховує розширені інструменти екосистеми в MCP v2, залишаючи класичний набір інструментів без змін.',
+      'Uitschakelen verbergt de uitgebreide ecosysteemhulpmiddelen in MCP v2 en behoudt de klassieke hulpmiddelenset ongewijzigd.',
+    ],
+  },
+  'mcp-klant-oauth-v1': {
+    naam: ['OAuth 2.1 + PKCE (S256) для зовнішніх серверів MCP', 'OAuth 2.1 + PKCE (S256) voor externe MCP-servers'],
+    wat: [
+      'Дозволяє підключати зовнішні сервери MCP через справжній потік OAuth 2.1 з PKCE (S256), захистом від SSRF і зашифрованим зберіганням маркерів у сховищі власника.',
+      'Maakt koppeling van externe MCP-servers mogelijk via OAuth 2.1 met PKCE (S256), SSRF-bescherming en versleutelde tokenopslag in de eigenaarskluis.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, коли потрібно авторизувати зовнішній MCP-сервер із дозволеного списку адрес.',
+      'Zet eerst voor uzelf aan wanneer een externe MCP-server van de toegestane hostlijst via OAuth gekoppeld moet worden.',
+    ],
+    gevolg: [
+      'Вимкнення зупиняє нові потоки OAuth 2.1 для зовнішніх MCP-клієнтів без видалення вже збережених налаштувань підключень.',
+      'Uitschakelen stopt nieuwe OAuth 2.1-stromen voor externe MCP-klanten zonder bestaande verbindingsinstellingen te wissen.',
+    ],
+  },
+  'api-v1-schrijf-en-webhooks-v1': {
+    naam: ['Розширений /api/v1 (читання й ідемпотентний запис) та HMAC-вебвиклики', 'Uitgebreide /api/v1 (lezen en idempotent schrijven) en HMAC-webhooks'],
+    wat: [
+      'Додає нові області читання й ідемпотентного запису (/api/v1, лише приватний простір, із ключем Idempotency-Key), транзакційну шину подій та вхідні/вихідні вебвиклики з підписом HMAC-SHA256.',
+      'Voegt nieuwe lees- en idempotente schrijfscopes (/api/v1, uitsluitend privéruimte, met Idempotency-Key), de transactionele gebeurtenissenbus en HMAC-SHA256-webhooks toe.',
+    ],
+    wanneer: [
+      'Увімкніть лише тоді, коли зовнішнім сценаріям потрібні розширені області /api/v1 або доставлення подій через підписані вебвиклики; заборонені області (site.deploy, source.write, vault.write, device.command) завжди заблоковані.',
+      'Zet alleen aan wanneer scripts uitgebreide /api/v1-scopes of ondertekende webhooks nodig hebben; verboden scopes (site.deploy, source.write, vault.write, device.command) blijven altijd geblokkeerd.',
+    ],
+    gevolg: [
+      'Вимкнення блокує нові маршрути запису /api/v1, призупиняє вихідні вебвиклики та ховає розширені області у випуску токенів без зміни існуючих ключів.',
+      'Uitschakelen blokkeert de nieuwe /api/v1-schrijfroutes, pauzeert uitgaande webhooks en verbergt de extra scopes bij tokenuitgifte zonder bestaande sleutels te wijzigen.',
+    ],
+  },
 };
 
 

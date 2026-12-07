@@ -15,7 +15,7 @@
   "opdrachtgever": {
     "naam": "Тарасевич Павло"
   },
-  "soort": "werk",
+  "soort": "nieuw",
   "wat": {
     "uk": "Хвиля 3, трек 3B (VERRIJK-001): міграція 0364, живе дерево й перенесення WebDAV/S3, міст MQTT/Zigbee2MQTT і виконавець некритичних правил «Дому»",
     "nl": "Golf 3, spoor 3B (VERRIJK-001): migratie 0364, live WebDAV/S3-boom en overdrachten, MQTT/Zigbee2MQTT-brug en niet-kritieke Huis-regeluitvoerder"

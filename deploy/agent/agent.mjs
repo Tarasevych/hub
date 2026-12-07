@@ -133,7 +133,7 @@ function checkInterpreterArgs(name, args) {
 // ---------- rechten per opdracht (0.7.0) ----------
 /** Alle opdrachten die je met rechten.json per stuk aan of uit kunt zetten. Een ontbrekende sleutel = aan (zoals vóór 0.7.0).
  *  Nooit aanzetbaar, ook niet met rechten.json: shells, sudo en het wijzigen van de dienst zelf (zie SHELLS en de agent-regels). */
-const RECHT_SLEUTELS = ['sys.info', 'sys.metrics', 'fs.list', 'fs.stat', 'fs.search', 'fs.read', 'fs.write', 'exec', 'docker.ps', 'docker.manage'];
+const RECHT_SLEUTELS = ['sys.info', 'sys.metrics', 'fs.list', 'fs.stat', 'fs.search', 'fs.read', 'fs.write', 'exec', 'docker.ps', 'docker.manage', 'nahaduvannya.sync'];
 let REC = {};
 /** Leest rechten.json naast de config. Geen bestand of kapot bestand = alles zoals voorheen; een ongeldige sleutel wordt genegeerd. */
 function laadRechten() {
@@ -980,6 +980,82 @@ const handlers = {
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, content, 'utf8');
     return { path: file, bytes: Buffer.byteLength(content) };
+  },
+  // 0.8.0 (TAKEN-001): beveiligde synchronisatie van NAHADUVANNYA.md (enkel bestandsnaam NAHADUVANNYA.md,
+  // respecteert --readonly-root via safePath(..., { schrijven }), weigert geheimen en eist optimistische SHA-256).
+  async 'nahaduvannya.sync'(cfg, args = {}) {
+    const actie = String(args?.actie || 'lezen').trim();
+    if (!['lezen', 'aanmaken', 'bijwerken', 'status', 'schrijf_ruw'].includes(actie)) {
+      throw new Error('nahaduvannya.sync: invalid action');
+    }
+    const p = typeof args?.path === 'string' && args.path.trim() ? args.path.trim() : 'NAHADUVANNYA.md';
+    const schrijven = actie !== 'lezen';
+    const file = await safePath(cfg, p, { schrijven });
+    if (path.basename(file) !== 'NAHADUVANNYA.md') {
+      throw new Error('nahaduvannya.sync: only NAHADUVANNYA.md is allowed');
+    }
+    const st = await fs.stat(file);
+    if (st.size > MAX_READ) throw new Error(`file too large (${st.size} > ${MAX_READ})`);
+    const huidigeTekst = await fs.readFile(file, 'utf8');
+    const huidigSha256 = createHash('sha256').update(huidigeTekst, 'utf8').digest('hex');
+    const normSha256 = createHash('sha256').update(huidigeTekst.replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+    if (!schrijven) {
+      return { path: file, sha256: huidigSha256, bytes: Buffer.byteLength(huidigeTekst, 'utf8'), content: huidigeTekst };
+    }
+    const verwacht = typeof args?.verwachteSha256 === 'string' ? args.verwachteSha256.trim() : '';
+    if (!verwacht || (verwacht !== huidigSha256 && verwacht !== normSha256)) {
+      throw new Error(`NAHADUVANNYA_CONFLICT:${huidigSha256}`);
+    }
+    const kandidaatTekst = [args?.markdown, args?.titel, args?.beschrijving, args?.notitie]
+      .filter((v) => typeof v === 'string' && v.length > 0)
+      .join('\n');
+    const GEHEIM_RE = [
+      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/,
+      /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/,
+      /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+      /\bAKIA[0-9A-Z]{16}\b/,
+      /\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{20,}\b/,
+      /\bAIza[0-9A-Za-z_-]{30,}\b/,
+      /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/,
+      /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+      /\bpostgres(?:ql)?:\/\/[^:\s]+:[^@\s]+@/i,
+      /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}\b/i,
+      /\b(?:password|wachtwoord|пароль|secret|api[_-]?key|token)\s*[:=]\s*['"]?\S{8,}/i,
+    ];
+    if (GEHEIM_RE.some((re) => re.test(kandidaatTekst))) {
+      throw new Error('NAHADUVANNYA_GEHEIM_GEWEIGERD');
+    }
+    let volgende = typeof args?.markdown === 'string' ? args.markdown : '';
+    if (!volgende && actie === 'aanmaken') {
+      const titel = String(args?.titel || '').trim();
+      if (!titel) throw new Error('nahaduvannya.sync: titel required');
+      const eol = huidigeTekst.includes('\r\n') ? '\r\n' : '\n';
+      const vandaag = new Date().toISOString().slice(0, 10);
+      const nrMatch = [...huidigeTekst.matchAll(/^###\s+(\d+)\./gm)].map((m) => Number(m[1]));
+      const volgendeNr = (nrMatch.length ? Math.max(...nrMatch) : 0) + 1;
+      const prio = String(args?.prioriteit || 'Середній').trim();
+      const beschrijving = String(args?.beschrijving || '').trim();
+      const blok = [
+        `### ${volgendeNr}. ${titel}`,
+        `- **Додано:** \`${vandaag}\``,
+        `- **Пріоритет:** ${prio}`,
+        ...(beschrijving ? [`- **Опис:** ${beschrijving}`] : []),
+      ].join(eol);
+      const marker = '## Виконані нагадування';
+      const idx = huidigeTekst.indexOf(marker);
+      if (idx >= 0) {
+        const voor = huidigeTekst.slice(0, idx).replace(/[\r\n]+---[\r\n]*$/, '').trimEnd();
+        const na = huidigeTekst.slice(idx);
+        volgende = `${voor}${eol}${eol}${blok}${eol}${eol}---${eol}${eol}${na}`;
+      } else {
+        volgende = `${huidigeTekst.trimEnd()}${eol}${eol}${blok}${eol}`;
+      }
+    }
+    if (!volgende) throw new Error('nahaduvannya.sync: markdown or structured payload required');
+    if (Buffer.byteLength(volgende, 'utf8') > MAX_WRITE) throw new Error('content too large');
+    await fs.writeFile(file, volgende, 'utf8');
+    const nieuwSha256 = createHash('sha256').update(volgende, 'utf8').digest('hex');
+    return { ok: true, path: file, sha256: nieuwSha256, vorigeSha256: huidigSha256, bytes: Buffer.byteLength(volgende, 'utf8') };
   },
   // 0.7.0: alleen lezen. Grootte, datum en type van één pad (zelfde padcontrole als fs.read).
   async 'fs.stat'(cfg, { path: p }) {

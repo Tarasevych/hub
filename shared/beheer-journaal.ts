@@ -24,12 +24,12 @@ export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'geheimen', uk: 'Секрети та ключі', nl: 'Geheimen en sleutels', patroon: '(^secret\\.|^sleutelkluis\\.|vault|google-contour|owner\\.app\\.geheim|owner\\.api\\.|api-platform|mcp_(console|backup|archive))' },
   { id: 'ai', uk: 'ШІ та агенти', nl: 'AI en agenten', patroon: '^(ai_|owner\\.mcp\\.|externe-mcp\\.|owner\\.ai\\.|owner\\.agent\\.|agent\\.(grant|policy)\\.|owner\\.connector|agent_|agent\\.|beheer\\.agent\\.|browser\\.invoke|ai_beleid|owner\\.extensie\\.|owner\\.vaardigheden\\.|koppeling_gewijzigd$)' },
   { id: 'apparaten', uk: 'Пристрої та термінал', nl: 'Apparaten en terminal', patroon: '^(owner\\.terminal\\.|owner\\.remote\\.|owner\\.apparaat\\.|apparaat\\.|owner\\.ssh-ca\\.|owner\\.browser\\.(enabled|grant)|owner\\.admin\\.device)' },
-  { id: 'diagnose', uk: 'Діагностика', nl: 'Diagnose', patroon: '^(diag\\.|admin\\.diagnostiek|owner\\.diagnose|owner\\.admin\\.diagnostics|owner\\.siem|zoek\\.index\\.|owner\\.systeem\\.verbinding\\.|server_storing$|netwerk_offline$|verbinding_hersteld$)' },
+  { id: 'diagnose', uk: 'Діагностика', nl: 'Diagnose', patroon: '^(diag\\.|admin\\.diagnostiek|owner\\.diagnose|owner\\.admin\\.diagnostics|owner\\.siem|zoek\\.index\\.|owner\\.zoek\\.|owner\\.systeem\\.verbinding\\.|server_storing$|netwerk_offline$|verbinding_hersteld$)' },
   { id: 'beheer', uk: 'Адміністрування', nl: 'Beheer', patroon: '^(admin_|admin\\.|rbac\\.|account_|workspace_|owner_role|owner\\.rol\\.|owner\\.admin\\.|owner\\.role\\.|owner\\.identity\\.|owner\\.access\\.requested|account\\.definitief)' },
   { id: 'toegang', uk: 'Способи входу та доступ', nl: 'Aanmeldmethoden en toegang', patroon: '^(access\\.|aanmeld\\.|aanmelden\\.|owner\\.aanmelden\\.|owner\\.domein\\.(aanmelden|passkey)\\.|bevestigen\\.|beveiliging\\.|code\\.|inlog\\.|koppelen\\.|koppeling\\.|matrix\\.gewijzigd$|niet-ik$|fout-symbool$|plaats-eis\\.|stap-op$|telegram-sterk$|telegram\\.|venster\\.geopend$|widget\\.|wijziging\\.|owner\\.step_up|passkey_|toegang|toegangscode_|gast_|(TELEGRAM|PASSKEY|PASSWORD|MICROSOFT|DISCORD|APPLE)_COMPLETE$)' },
   { id: 'sessie', uk: 'Входи та сесії', nl: 'Aanmeldingen en sessies', patroon: '^(sign_in|owner_sign_in_|owner_first_google_binding$|account\\.email\\.conflict$|sessie\\.|identity_linked|email_conflict|service_handoff|owner\\.(session|tab|redirect|auth|account|account-menu|security|browser)\\.|owner\\.browser\\.|GOOGLE_|LOGIN_|TRANSACTION_|PRIMARY_REDIRECT_|POPUP_|IDENTITY_|SERVICE_SESSION_)' },
   { id: 'mail', uk: 'Пошта', nl: 'E-mail', patroon: '^(owner\\.mail\\.|mail\\.)' },
-  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem)|cloud\\.|agenda\\.|huis\\.|notitie\\.|connector_|connectors\\.)' },
+  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|huis)|cloud\\.|agenda\\.|huis\\.|notitie\\.|connector_|connectors\\.)' },
   { id: 'privacy', uk: 'Приватність', nl: 'Privacy', patroon: '^(owner\\.privacy|privacy\\.|owner\\.profile|owner\\.notifications|owner\\.meldingen\\.|owner\\.melding\\.|owner\\.ui)' },
 ];
 export const CATEGORIE_OVERIG: Categorie = { id: 'overig', uk: 'Інше', nl: 'Overig', patroon: '' };
@@ -864,6 +864,23 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'telegram.wijziging.site.nee': ['Заперечено на сайті зміну даних облікового запису Telegram («Це не я»)', 'Wijziging van Telegram-accountgegevens ontkend op de site («Dit was ik niet»)'],
   'owner.ecosysteem.koppeling.aangemaakt': ['Створено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling aangemaakt'],
   'owner.ecosysteem.koppeling.verwijderd': ['Видалено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling verwijderd'],
+  // Хвилі 2–5 (TAKENFED-001, VERRIJK-001, ZOEK-KENNIS-001, TOEGANGBUS-001)
+  'owner.taken.federatie.mutatie': ['Оновлено завдання у федерації завдань', 'Taak bijgewerkt in takenfederatie'],
+  'owner.taken.nahaduvannya.sync': ['Синхронізовано нагадування у NAHADUVANNYA.md', 'Herinneringen gesynchroniseerd met NAHADUVANNYA.md'],
+  'owner.mail.pijplijn.uitgevoerd': ['Виконано автоматичний конвеєр правил пошти', 'Automatische e-mailpijplijn uitgevoerd'],
+  'owner.crm.dossier.bekeken': ['Переглянуто 360°-досьє клієнта CRM', '360°-klantdossier in CRM bekeken'],
+  'owner.cloud.adapter.overdracht': ['Виконано перенесення файла між адаптерами хмари', 'Bestandsoverdracht tussen cloudadapters uitgevoerd'],
+  'owner.huis.automatisering.uitgevoerd': ['Виконано некритичне правило розумного дому', 'Niet-kritieke regel van slim huis uitgevoerd'],
+  'owner.huis.automatisering.geweigerd_kritiek': ['Відхилено критичну команду у правилі розумного дому', 'Kritieke opdracht in huisregel geblokkeerd'],
+  'owner.github.afstemming.gesynchroniseerd': ['Синхронізовано потік GitHub ↔ Звірка ↔ Стрім пам’яті', 'Stroom GitHub ↔ Afstemming ↔ Geheugen gesynchroniseerd'],
+  'owner.zoek.sessie.geindexeerd': ['Побудовано оперативний індекс пошуку сесії (DEK)', 'Sessie-zoekindex opgebouwd (DEK)'],
+  'owner.zoek.semantisch.opgebouwd': ['Побудовано векторний індекс пошуку простору', 'Semantische zoekvectoren opgebouwd'],
+  'owner.mcp.klant.oauth.gestart': ['Розпочато авторизацію OAuth 2.1 (PKCE) зовнішнього MCP', 'OAuth 2.1 (PKCE) voor externe MCP-server gestart'],
+  'owner.mcp.klant.oauth.verbonden': ['Підключено зовнішній сервер MCP через OAuth 2.1', 'Externe MCP-server verbonden via OAuth 2.1'],
+  'owner.api.v1.schrijf': ['Виконано ідемпотентний запис через /api/v1', 'Idempotente schrijfactie via /api/v1 uitgevoerd'],
+  'owner.ecosysteem.webhook.aangemaakt': ['Зареєстровано HMAC-вебвиклик екосистеми', 'HMAC-webhook van ecosysteem geregistreerd'],
+  'owner.ecosysteem.webhook.ontvangen': ['Отримано й перевірено вхідний HMAC-вебвиклик', 'Inkomende HMAC-webhook ontvangen en geverifieerd'],
+  'owner.ecosysteem.webhook.afgeleverd': ['Доставлено вихідний HMAC-вебвиклик події екосистеми', 'Uitgaande HMAC-webhook van ecosysteem afgeleverd'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

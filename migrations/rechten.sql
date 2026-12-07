@@ -328,6 +328,24 @@ BEGIN
     IF to_regclass('app.ecosysteem_koppelingen') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.ecosysteem_koppelingen TO mijnruimte_app;
     END IF;
+    -- 0363..0366 (TAKENFED-001, VERRIJK-001, ZOEK-KENNIS-001, TOEGANGBUS-001): nieuwe ecosysteemtabellen onder FORCE RLS.
+    IF to_regclass('app.taken_federatie_spiegel') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.taken_federatie_spiegel TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.huis_mqtt_koppelingen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.huis_mqtt_koppelingen TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.zoek_vectoren') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.zoek_vectoren TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.ecosysteem_gebeurtenissen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.ecosysteem_gebeurtenissen,
+        app.api_webhooks,
+        app.mcp_klant_oauth_sessies,
+        app.api_idempotentie
+      TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -422,6 +440,23 @@ BEGIN
     END IF;
     IF to_regclass('app.ecosysteem_koppelingen') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.ecosysteem_koppelingen TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.taken_federatie_spiegel') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.taken_federatie_spiegel TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.huis_mqtt_koppelingen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.huis_mqtt_koppelingen TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.zoek_vectoren') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.zoek_vectoren TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.ecosysteem_gebeurtenissen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.ecosysteem_gebeurtenissen,
+        app.api_webhooks,
+        app.mcp_klant_oauth_sessies,
+        app.api_idempotentie
+      TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.
