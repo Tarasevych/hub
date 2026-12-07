@@ -37,7 +37,9 @@ export type CloudTaakSoort = 'kopie' | 'verplaats';
 export type CloudTaakStand = 'wacht' | 'bezig' | 'klaar' | 'fout' | 'geannuleerd';
 export type CloudTaakPunt =
   | { dienst: 'eigen'; id?: string; mapId?: string | null; naam?: string }
-  | { dienst: 'google-drive'; account: string; id?: string; mapId?: string; naam?: string };
+  | { dienst: 'google-drive'; account: string; id?: string; mapId?: string; naam?: string }
+  | { dienst: 'nextcloud'; account?: string; koppelingId?: string; id?: string; pad?: string; mapPad?: string; naam?: string }
+  | { dienst: 's3'; account?: string; koppelingId?: string; emmer?: string; sleutel?: string; mapPad?: string; naam?: string };
 export type CloudTaak = {
   id: string; soort: CloudTaakSoort; stand: CloudTaakStand;
   bron: CloudTaakPunt; doel: CloudTaakPunt;
@@ -64,6 +66,16 @@ export const OVERDRACHT_GRENZEN: Readonly<Record<string, OverdrachtGrens>> = Obj
     uploadMaxBytes: 5 * 1024 * 1024, downloadMaxBytes: 32 * 1024 * 1024,
     bron: ['Межа нашої серверної упаковки Google Drive API (не Google): завантаження одним запитом до 5 МБ, читання до 32 МБ. Google сам приймає файли до 5 ТБ — більші межі заплановано через resumable-API.', 'Grens van onze serververpakking van de Google Drive API (niet van Google): upload in één verzoek tot 5 MB, lezen tot 32 MB. Google zelf accepteert tot 5 TB — ruimere grenzen staan gepland via de resumable-API.'],
     suggestie: ['Більший файл: стисніть/розбийте його, або збережіть у власну хмару (без межі) й зачекайте на resumable-оновлення.', 'Groter bestand: comprimeer/splits het, of bewaar het in de eigen cloud (zonder grens) tot de resumable-update er is.'],
+  },
+  nextcloud: {
+    uploadMaxBytes: 32 * 1024 * 1024, downloadMaxBytes: 32 * 1024 * 1024,
+    bron: ['Межа нашого серверного WebDAV-адаптера (Nextcloud): читання та запис до 32 МБ одним запитом.', 'Grens van onze server-WebDAV-adapter (Nextcloud): lezen en schrijven tot 32 MB per verzoek.'],
+    suggestie: ['Більші файли переносьте порціями або зберігайте безпосередньо у власній хмарі.', 'Grotere bestanden kunt u in delen overzetten of rechtstreeks in uw eigen cloud bewaren.'],
+  },
+  s3: {
+    uploadMaxBytes: 32 * 1024 * 1024, downloadMaxBytes: 32 * 1024 * 1024,
+    bron: ['Межа нашого серверного S3-адаптера (SigV4 PUT/GET): читання та запис до 32 МБ одним об’єктом.', 'Grens van onze server-S3-adapter (SigV4 PUT/GET): lezen en schrijven tot 32 MB per object.'],
+    suggestie: ['Для більших об’єктів зменшіть файл або збережіть у власній хмарі.', 'Verklein het bestand voor grotere objecten of bewaar het in uw eigen cloud.'],
   },
 });
 export const overdrachtGrens = (dienst: string): OverdrachtGrens | null => OVERDRACHT_GRENZEN[dienst] ?? null;

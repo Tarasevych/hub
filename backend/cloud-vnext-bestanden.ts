@@ -34,7 +34,9 @@ import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { unzipSync } from 'fflate';
 import { db, error, json, storage } from '../server/platform';
+import { envKey32 } from '../server/platform/beveiliging';
 import { alsSysteem, isAlleenLezen } from '../server/platform/context';
+import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
 import { can, denyMutation } from './rbac';
 import {
@@ -43,7 +45,13 @@ import {
 } from '../shared/cloud-vnext-model';
 import { SESSIE_UREN_MAX, geldigStukOffset, ontbrekendeStukken, stukTotaal } from '../shared/cloud-overdracht-model';
 import { hoortBij, ladeFilter, ladeVelden, type Lade } from '../shared/ruimte-scheiding';
+import { isServerEnvelop } from '../shared/sleutelkluis';
+import { cloudVlagAan } from './cloud-vlaggen-poort';
+import { inLade } from './ecosysteem-koppelingen';
 import { cloudVoorvoegsel, ladeOf, padInLade } from './ruimte-cloud-agenda';
+import { isGeslotenFout, ontzegel } from './sleutelkluis';
+import { s3BoomLijst } from './verbinding-adapters/s3';
+import { webdavBoomLijst, type BinaireHaal } from './verbinding-adapters/webdav';
 import { vnextFoutAntwoord } from './cloud-vnext-fout';
 
 // ------------------------------------------------------------------------------------------------ opslagvormen
@@ -742,6 +750,294 @@ export async function leesLadeBestandVoorDelen(
   return opties.alsSysteemLezen ? alsSysteem(laad) : laad();
 }
 
+// ------------------------------------------------------------------------------------------------ live adapterboom (Nextcloud/WebDAV & S3)
+export const CLOUD_ADAPTERS_BOOM_VLAG = 'cloud-adapters-boom-v1';
+
+export type AdapterBoomAanbieder = 'nextcloud' | 's3';
+
+export type AdapterBoomIngang = {
+  pad: string;
+  naam: string;
+  map: boolean;
+  bytes: number;
+  gewijzigdOp: string | null;
+  soort: CloudSoort;
+};
+
+export type AdapterBoomKoppelingConfig =
+  | {
+      aanbieder: 'nextcloud';
+      koppelingId: string;
+      naam: string;
+      adres: string;
+      gebruiker: string;
+      wachtwoord: string;
+    }
+  | {
+      aanbieder: 's3';
+      koppelingId: string;
+      naam: string;
+      eindpunt: string;
+      emmer: string;
+      regio: string;
+      toegangsId: string;
+      geheim: string;
+    };
+
+export type AdapterBoomUitkomst = {
+  aanbieder: AdapterBoomAanbieder;
+  koppelingId: string;
+  bronNaam: string;
+  basis: string;
+  ingangen: AdapterBoomIngang[];
+  afgekapt: boolean;
+  volgendeToken: string | null;
+};
+
+export type AdapterBoomDeps = {
+  haal?: BinaireHaal;
+  toestaanHttp?: boolean;
+  leesKoppeling?: (lade: Lade, aanbieder: AdapterBoomAanbieder, koppelingId?: string) => Promise<AdapterBoomKoppelingConfig | null>;
+};
+
+const ADAPTER_SLEUTEL_KANDIDATEN = [
+  'OWNER_VAULT_ENCRYPTION_KEY_V1',
+  'MAIL_APP_WACHTWOORD_SLEUTEL_V1',
+  'SLEUTELKLUIS_SLEUTEL_V1',
+  'TOTP_ENCRYPTION_KEY_V1',
+] as const;
+
+async function ontzegelKoppelingGeheim(lade: Lade, tabel: string, aad: string, envelop: string): Promise<string> {
+  if (!isServerEnvelop(envelop)) {
+    const k = ADAPTER_SLEUTEL_KANDIDATEN.find((n) => Boolean(envKey32(n))) || 'OWNER_VAULT_ENCRYPTION_KEY_V1';
+    return ontzegel(lade, tabel, envelop, aad, k);
+  }
+  let laatst: unknown = null;
+  for (const k of ADAPTER_SLEUTEL_KANDIDATEN) {
+    if (!envKey32(k)) continue;
+    try {
+      return await ontzegel(lade, tabel, envelop, aad, k);
+    } catch (e) {
+      laatst = e;
+    }
+  }
+  throw laatst || new Error('ADAPTER_SLEUTEL_ONTBREEKT');
+}
+
+export async function leesAdapterConfigVoorLade(
+  lade: Lade,
+  aanbieder: AdapterBoomAanbieder,
+  koppelingId?: string,
+): Promise<AdapterBoomKoppelingConfig | null> {
+  const integratieNaam = aanbieder === 'nextcloud' ? 'nextcloud' : 's3';
+  const uitIntegraties = await inLade(lade, async (q) => {
+    const params: unknown[] = [lade.userId, lade.ruimte, integratieNaam];
+    const extra = koppelingId ? ' AND id = $4::uuid' : '';
+    if (koppelingId) params.push(koppelingId);
+    const { rows } = await q(
+      `SELECT id::text AS id, integratie, soort, configuratie, geheim
+         FROM app.integratie_adapter_koppeling
+        WHERE user_id = $1 AND ruimte = $2 AND integratie = $3 AND actief = true${extra}
+        ORDER BY bijgewerkt_op DESC LIMIT 1`,
+      params,
+    );
+    return rows[0] as { id: string; configuratie?: Record<string, unknown>; geheim?: string } | undefined;
+  }).catch(() => undefined);
+
+  if (uitIntegraties && uitIntegraties.geheim) {
+    const cfg = uitIntegraties.configuratie || {};
+    try {
+      const geheim = await ontzegelKoppelingGeheim(
+        lade,
+        'app.integratie_adapter_koppeling',
+        `integratie-adapter|${lade.ruimte}|${lade.userId}|${uitIntegraties.id}`,
+        String(uitIntegraties.geheim),
+      );
+      if (aanbieder === 'nextcloud') {
+        const adres = str(cfg.adres);
+        const gebruiker = str(cfg.gebruiker);
+        if (adres && gebruiker && geheim) {
+          return {
+            aanbieder: 'nextcloud',
+            koppelingId: uitIntegraties.id,
+            naam: 'Nextcloud (WebDAV)',
+            adres,
+            gebruiker,
+            wachtwoord: geheim,
+          };
+        }
+      } else {
+        const eindpunt = str(cfg.adres);
+        const emmer = str(cfg.emmer);
+        const toegangsId = str(cfg.toegangsId);
+        const regio = str(cfg.regio) || 'us-east-1';
+        if (eindpunt && emmer && toegangsId && geheim) {
+          return {
+            aanbieder: 's3',
+            koppelingId: uitIntegraties.id,
+            naam: `S3 (${emmer})`,
+            eindpunt,
+            emmer,
+            regio,
+            toegangsId,
+            geheim,
+          };
+        }
+      }
+    } catch (e) {
+      if (isGeslotenFout(e)) fout('SLEUTELKLUIS_GESLOTEN');
+      throw e;
+    }
+  }
+
+  if (aanbieder === 'nextcloud') {
+    const rij = await getPool('systeem')
+      .query<{ id: string; naam: string; origin: string; pad_voorvoegsel: string; gebruikersnaam: string; geheim_envelop: string }>(
+        `SELECT id::text AS id, naam, origin, pad_voorvoegsel, gebruikersnaam, geheim_envelop
+           FROM app.cloud_webdav_koppelingen
+          WHERE user_id = $1 AND ruimte = $2 AND status = 'connected'
+            AND ($3::text = '' OR id::text = $3)
+          ORDER BY updated_at DESC LIMIT 1`,
+        [lade.userId, lade.ruimte, koppelingId || ''],
+      )
+      .then((r) => r.rows[0])
+      .catch(() => undefined);
+    if (rij) {
+      const sleutel = envKey32('AGENDA_ABONNEMENT_SLEUTEL_V1')
+        ? 'AGENDA_ABONNEMENT_SLEUTEL_V1'
+        : envKey32('CLOUD_OAUTH_TOKEN_ENCRYPTION_KEY_V1')
+          ? 'CLOUD_OAUTH_TOKEN_ENCRYPTION_KEY_V1'
+          : 'TOTP_ENCRYPTION_KEY_V1';
+      try {
+        const wachtwoord = await ontzegel(
+          lade,
+          'app.cloud_webdav_koppelingen',
+          rij.geheim_envelop,
+          `cloud-webdav|${lade.ruimte}|${lade.userId}|${rij.id}`,
+          sleutel,
+        );
+        return {
+          aanbieder: 'nextcloud',
+          koppelingId: rij.id,
+          naam: rij.naam || 'Nextcloud (WebDAV)',
+          adres: `${rij.origin}${rij.pad_voorvoegsel}`,
+          gebruiker: rij.gebruikersnaam,
+          wachtwoord,
+        };
+      } catch (e) {
+        if (isGeslotenFout(e)) fout('SLEUTELKLUIS_GESLOTEN');
+        throw e;
+      }
+    }
+  }
+  return null;
+}
+
+/** Haalt een begrensde live mapboom op uit een gekoppelde Nextcloud (WebDAV) of S3-opslag binnen de lade. */
+export async function adapterBoomVoorLade(
+  lade: Lade,
+  invoer: {
+    aanbieder: AdapterBoomAanbieder;
+    koppelingId?: string;
+    subpad?: string;
+    prefix?: string;
+    diepte?: 1 | 2;
+    continuationToken?: string;
+    maxItems?: number;
+  },
+  deps: AdapterBoomDeps = {},
+): Promise<AdapterBoomUitkomst> {
+  const cfg = deps.leesKoppeling
+    ? await deps.leesKoppeling(lade, invoer.aanbieder, invoer.koppelingId)
+    : await leesAdapterConfigVoorLade(lade, invoer.aanbieder, invoer.koppelingId);
+  if (!cfg) fout('ADAPTER_NIET_GEKOPPELD');
+
+  if (cfg!.aanbieder === 'nextcloud') {
+    const res = await webdavBoomLijst(deps.haal ?? null, cfg!.adres, cfg!.gebruiker, cfg!.wachtwoord, {
+      subpad: invoer.subpad || invoer.prefix || '',
+      diepte: invoer.diepte === 2 ? 2 : 1,
+      maxItems: invoer.maxItems,
+      toestaanHttp: deps.toestaanHttp,
+    });
+    if (!res.ok) throw new Error(res.fout);
+    const uit = res.waarde;
+    const ingangen: AdapterBoomIngang[] = uit.items.map((it) => {
+      const schoonPad = it.pad.replace(/\/+$/, '');
+      const delen = schoonPad.split('/').filter(Boolean);
+      const naam = delen[delen.length - 1] || schoonPad || 'map';
+      return {
+        pad: it.pad,
+        naam,
+        map: it.map,
+        bytes: it.map ? 0 : it.grootte,
+        gewijzigdOp: it.gewijzigd || null,
+        soort: it.map ? 'overig' : cloudSoort(veiligUploadMime('', naam), naam),
+      };
+    });
+    return {
+      aanbieder: 'nextcloud',
+      koppelingId: cfg!.koppelingId,
+      bronNaam: cfg!.naam,
+      basis: uit.basis,
+      ingangen,
+      afgekapt: uit.afgekapt,
+      volgendeToken: null,
+    };
+  }
+
+  const s3Cfg = cfg as Extract<AdapterBoomKoppelingConfig, { aanbieder: 's3' }>;
+  const prefix = invoer.prefix ?? invoer.subpad ?? '';
+  const res = await s3BoomLijst(
+    deps.haal ?? null,
+    s3Cfg.eindpunt,
+    s3Cfg.emmer,
+    { toegangsId: s3Cfg.toegangsId, geheim: s3Cfg.geheim, regio: s3Cfg.regio },
+    {
+      prefix,
+      continuationToken: invoer.continuationToken,
+      max: invoer.maxItems,
+      toestaanHttp: deps.toestaanHttp,
+    },
+  );
+  if (!res.ok) throw new Error(res.fout);
+  const uit = res.waarde;
+  const ingangen: AdapterBoomIngang[] = [
+    ...uit.mappen.map((m) => {
+      const schoon = m.replace(/\/+$/, '');
+      const delen = schoon.split('/').filter(Boolean);
+      return {
+        pad: m,
+        naam: delen[delen.length - 1] || schoon,
+        map: true,
+        bytes: 0,
+        gewijzigdOp: null,
+        soort: 'overig' as CloudSoort,
+      };
+    }),
+    ...uit.objecten.map((o) => {
+      const delen = o.sleutel.split('/').filter(Boolean);
+      const naam = delen[delen.length - 1] || o.sleutel;
+      return {
+        pad: o.sleutel,
+        naam,
+        map: false,
+        bytes: o.grootte,
+        gewijzigdOp: o.gewijzigd || null,
+        soort: cloudSoort(veiligUploadMime('', naam), naam),
+      };
+    }),
+  ];
+  return {
+    aanbieder: 's3',
+    koppelingId: s3Cfg.koppelingId,
+    bronNaam: s3Cfg.naam,
+    basis: prefix.replace(/^\/+|\/+$/g, ''),
+    ingangen,
+    afgekapt: uit.afgekapt,
+    volgendeToken: uit.volgendeToken,
+  };
+}
+
 // ------------------------------------------------------------------------------------------------ routes
 type SessionOk = { user: { id: string; email?: string; role?: string; status?: string }; service: string };
 type SessionFail = { errorCode: string };
@@ -759,7 +1055,10 @@ const CODE_PATROON = /^[A-Z][A-Z_]{2,39}$/;
  * voor elk goedgekeurd account. Kan de vlag niet bepaald worden: «uit». Zonder opties (eenheidstests) open zoals voorheen;
  * backend/index.ts geeft de vlag altijd mee.
  */
-export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties: { vlagAan?: (u: SessionOk['user']) => Promise<boolean> } = {}): Record<string, RouterMiddleware[]> {
+export function cloudVnextBestandenRoutes(
+  requireSession: RequireSession,
+  opties: { vlagAan?: (u: SessionOk['user']) => Promise<boolean>; adaptersVlagAan?: (u: SessionOk['user']) => Promise<boolean> } = {},
+): Record<string, RouterMiddleware[]> {
   type Run = (ctx: Ctx, auth: SessionOk, lade: Lade, d: Record<string, unknown>) => Promise<Resp>;
   const route = (run: Run): RouterMiddleware[] => [(async (raw: unknown) => {
     const ctx = raw as unknown as Ctx;
@@ -1295,6 +1594,26 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
     }
   };
 
+  // ---------------------------------------------------------------- live adapterboom (Nextcloud WebDAV & S3, achter cloud-adapters-boom-v1)
+  const adapterBoomRoute: Run = async (_c, auth, lade, d) => {
+    const boomAan = opties.adaptersVlagAan
+      ? await opties.adaptersVlagAan(auth.user).catch(() => false)
+      : await cloudVlagAan(CLOUD_ADAPTERS_BOOM_VLAG, auth.user.id).catch(() => false);
+    if (!boomAan) return error('CLOUD_ADAPTERS_UIT', 404);
+    const aanbiederRaw = str(d.aanbieder);
+    const aanbieder: AdapterBoomAanbieder = aanbiederRaw === 'nextcloud' || aanbiederRaw === 's3' ? aanbiederRaw : fout('ACTIE_ONGELDIG');
+    const uit = await adapterBoomVoorLade(lade, {
+      aanbieder,
+      ...(idOfNull(d.koppelingId) ? { koppelingId: idOfNull(d.koppelingId)! } : {}),
+      ...(typeof d.subpad === 'string' ? { subpad: d.subpad.slice(0, 300) } : {}),
+      ...(typeof d.prefix === 'string' ? { prefix: d.prefix.slice(0, 300) } : {}),
+      ...(d.diepte === 2 ? { diepte: 2 } : { diepte: 1 }),
+      ...(typeof d.continuationToken === 'string' && d.continuationToken.length <= 500 ? { continuationToken: d.continuationToken } : {}),
+      ...(Number.isFinite(Number(d.maxItems)) ? { maxItems: Math.max(1, Math.min(500, Math.floor(Number(d.maxItems)))) } : {}),
+    });
+    return json(uit);
+  };
+
   return {
     'POST /api/owner/cloud/vnext/overzicht': route(overzicht),
     'POST /api/owner/cloud/vnext/bestanden': route(bestanden),
@@ -1304,5 +1623,6 @@ export function cloudVnextBestandenRoutes(requireSession: RequireSession, opties
     'POST /api/owner/cloud/vnext/download': route(download),
     'POST /api/owner/cloud/vnext/versies': route(versiesRoute),
     'POST /api/owner/cloud/vnext/archief': route(archiefRoute),
+    'POST /api/owner/cloud/vnext/adapter-boom': route(adapterBoomRoute),
   };
 }
