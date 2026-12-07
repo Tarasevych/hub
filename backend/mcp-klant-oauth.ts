@@ -18,22 +18,33 @@ import { inLade } from './ecosysteem-koppelingen';
 import { keurAdres, toegestaneHosts } from './mcp-klant/klant';
 import * as store from './mcp-klant-opslag';
 import { pinnedFetch } from './veilige-fetch';
-import { berekenen as berekenVlaggen } from './vlaggen';
 
 export const MCP_KLANT_OAUTH_VLAG = 'mcp-klant-oauth-v1';
 const SESSIE_TTL_MS = 10 * 60 * 1000;
 
-let oauthVlagOverride: ((userId: string) => Promise<boolean>) | null = null;
+let oauthVlagOverride: ((userId: string) => Promise<boolean> | boolean) | null = null;
+let oauthVlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
 
-export function zetMcpKlantOauthVlagVoorTest(fn: ((userId: string) => Promise<boolean>) | null): void {
+export function zetMcpKlantOauthVlagResolver(fn: ((userId: string) => Promise<boolean> | boolean) | null): void {
+  oauthVlagResolver = fn;
+}
+
+export function zetMcpKlantOauthVlagVoorTest(fn: ((userId: string) => Promise<boolean> | boolean) | null): void {
   oauthVlagOverride = fn;
 }
 
 export async function isMcpKlantOauthAan(userId: string): Promise<boolean> {
-  if (oauthVlagOverride) return oauthVlagOverride(userId);
+  if (!userId) return false;
+  if (oauthVlagOverride) {
+    try {
+      return Boolean(await oauthVlagOverride(userId));
+    } catch {
+      return false;
+    }
+  }
+  if (!oauthVlagResolver) return false;
   try {
-    const res = await berekenVlaggen({ id: userId }, [MCP_KLANT_OAUTH_VLAG]);
-    return res[0]?.value === true;
+    return Boolean(await oauthVlagResolver(userId));
   } catch {
     return false;
   }

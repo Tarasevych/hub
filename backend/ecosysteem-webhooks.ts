@@ -18,6 +18,7 @@ import { ipv6Groepen } from '../shared/extern-bureaublad';
 import { inLade } from './ecosysteem-koppelingen';
 import {
   claimVolgendeGebeurtenissen,
+  GebeurtenisFout,
   markeerGebeurtenisAfgeleverd,
   markeerGebeurtenisMislukt,
   publiceerGebeurtenis,
@@ -86,8 +87,14 @@ export function keurWebhookDoelUrl(raw: unknown): { ok: true; url: string } | { 
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
     return { ok: false, code: 'WEBHOOK_URL_ONGELDIG' };
   }
-  const literal = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (literal === 'localhost' || literal.endsWith('.local') || literal.endsWith('.internal')) {
+  const literal = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');
+  if (
+    !literal ||
+    literal === 'localhost' ||
+    literal.endsWith('.localhost') ||
+    literal.endsWith('.local') ||
+    literal.endsWith('.internal')
+  ) {
     return { ok: false, code: 'WEBHOOK_SSRF_GEWEIGERD' };
   }
   if ((isIP(literal) !== 0 || ipv6Groepen(literal) !== null) && privateAddress(literal)) {
@@ -360,13 +367,24 @@ const rawBodyVan = (ctx: { body: unknown; event: Record<string, unknown> }): str
   return String(ctx.body ?? '');
 };
 
-export function createWebhookRoutes(requireSession: RequireSession): Record<string, RouterMiddleware[]> {
+export function createWebhookRoutes(
+  requireSession: RequireSession,
+  opties: {
+    systeemQuery?: EcosysteemQueryFn;
+    inLadeFn?: typeof inLade;
+    vlagCheck?: (userId: string) => Promise<boolean>;
+  } = {},
+): Record<string, RouterMiddleware[]> {
+  const sysQ: EcosysteemQueryFn = opties.systeemQuery ?? ((sql, params = []) => getPool('systeem').query(sql, params));
+  const inLadeFn = opties.inLadeFn ?? inLade;
+  const vlagAan = opties.vlagCheck ?? isApiSchrijfEnWebhooksAan;
+
   async function poort(ctx: { event: Record<string, unknown>; body: unknown }) {
     const auth = await requireSession(ctx.event, ctx.body);
     if ('errorCode' in auth || auth.user.status !== 'approved') {
       return { fout: error('OWNER_APPROVED_SESSION_REQUIRED', 403) };
     }
-    if (!(await isApiSchrijfEnWebhooksAan(auth.user.id))) {
+    if (!(await vlagAan(auth.user.id))) {
       return { fout: error('VLAG_UIT', 404) };
     }
     const body = (ctx.body && typeof ctx.body === 'object' ? ctx.body : {}) as Record<string, unknown>;
@@ -474,8 +492,7 @@ export function createWebhookRoutes(requireSession: RequireSession): Record<stri
       const id = String(ctx.params?.id ?? '').trim();
       if (!UUID_RE.test(id)) return error('WEBHOOK_ID_ONGELDIG', 400);
 
-      const sys = getPool('systeem');
-      const found = await sys.query(
+      const found = await sysQ(
         `SELECT id, user_id, ruimte, richting, naam, gebeurtenissen, geheim_envelop, actief
          FROM app.api_webhooks WHERE id = $1::uuid AND richting = 'in' AND actief = true`,
         [id],
@@ -485,7 +502,7 @@ export function createWebhookRoutes(requireSession: RequireSession): Record<stri
 
       const userId = String(row.user_id);
       const ruimte: EcosysteemRuimte = row.ruimte === 'technisch' ? 'technisch' : 'prive';
-      if (!(await isApiSchrijfEnWebhooksAan(userId))) return error('VLAG_UIT', 404);
+      if (!(await vlagAan(userId))) return error('VLAG_UIT', 404);
 
       let geheim: string;
       try {
@@ -509,21 +526,29 @@ export function createWebhookRoutes(requireSession: RequireSession): Record<stri
       }
 
       const idempHeader = headerWaarde(ctx.event, 'idempotency-key') || headerWaarde(ctx.event, 'x-mijnruimte-delivery');
-      const gebeurtenis = await inLade({ userId, ruimte }, (q) =>
-        publiceerGebeurtenis(q, {
-          userId,
-          ruimte,
-          gebeurtenisSoort,
-          bronDienst: 'webhook',
-          bronUri: typeof body.bronUri === 'string' ? body.bronUri : '',
-          payload: (body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
-            ? body.payload as Record<string, unknown>
-            : body),
-          idempotentieSleutel: idempHeader ? `wh:${id}:${idempHeader}`.slice(0, 200) : undefined,
-          ketenId: typeof body.ketenId === 'string' ? body.ketenId : undefined,
-          diepte: typeof body.diepte === 'number' ? body.diepte : 0,
-        }),
-      );
+      let gebeurtenis;
+      try {
+        gebeurtenis = await inLadeFn({ userId, ruimte }, (q) =>
+          publiceerGebeurtenis(q, {
+            userId,
+            ruimte,
+            gebeurtenisSoort,
+            bronDienst: 'webhook',
+            bronUri: typeof body.bronUri === 'string' ? body.bronUri : '',
+            payload: (body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+              ? body.payload as Record<string, unknown>
+              : body),
+            idempotentieSleutel: idempHeader ? `wh:${id}:${idempHeader}`.slice(0, 200) : undefined,
+            ketenId: typeof body.ketenId === 'string' ? body.ketenId : undefined,
+            diepte: typeof body.diepte === 'number' ? body.diepte : 0,
+          }),
+        );
+      } catch (err) {
+        if (err instanceof GebeurtenisFout) {
+          return error(err.code, err.status);
+        }
+        return error('WEBHOOK_VERWERKING_MISLUKT', 500);
+      }
 
       await auditToevoegen({
         ownerId: userId,

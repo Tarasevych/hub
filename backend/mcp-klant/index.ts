@@ -145,7 +145,7 @@ export const externeMcpMogelijkheden = Object.freeze({
   vervoer: { streamable: true, sse: true, stdio: false, stdioReden: 'STDIO_IS_LOKAAL_PROCES_NIET_VOOR_EEN_SERVER' },
   methoden: ['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list'],
   meldingen: ['notifications/tools/list_changed', 'notifications/resources/list_changed', 'notifications/prompts/list_changed'],
-  auth: { bearer: true, oauth: false, oauthOntbreekt: true },
+  auth: { bearer: true, oauth: true, pkce: 'S256', oauthVlag: 'mcp-klant-oauth-v1' },
   grenzen: MCP_GRENZEN,
   witteLijstBron: 'mcp-rechten.json → externeMcpHosts (of EXTERNE_MCP_HOSTS)',
 });

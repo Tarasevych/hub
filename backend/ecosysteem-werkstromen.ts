@@ -39,7 +39,7 @@ import {
   type WerkstroomVoorwaarde,
 } from '../shared/werkstromen-model';
 import { publiceerGebeurtenis, type EcosysteemQueryFn } from './ecosysteem-gebeurtenissen';
-import { inLade } from './ecosysteem-koppelingen';
+import { inLade, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { gegevensLade } from './ruimte-scheiding';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -178,11 +178,24 @@ function triggerMatcht(patroon: string, gebeurtenisSoort: string): boolean {
   const g = gebeurtenisSoort.trim().toLowerCase();
   if (!p || p === '*') return true;
   if (p === g) return true;
-  if (p.endsWith('.*')) {
+  if (p.endsWith('*')) {
     const prefix = p.slice(0, -1);
     return g.startsWith(prefix);
   }
   return false;
+}
+
+function escapeSqlLike(tekst: string): string {
+  return tekst.replace(/[\\%_]/g, '\\$&');
+}
+
+function triggerSqlFilter(patroon: string): { mode: 'alle' | 'exact' | 'prefix'; waarde: string } {
+  const p = patroon.trim().toLowerCase();
+  if (!p || p === '*') return { mode: 'alle', waarde: '' };
+  if (p.endsWith('*')) {
+    return { mode: 'prefix', waarde: `${escapeSqlLike(p.slice(0, -1))}%` };
+  }
+  return { mode: 'exact', waarde: p };
 }
 
 export async function lijstWerkstromen(lade: Pick<Lade, 'userId' | 'ruimte'>): Promise<WerkstroomDefinitie[]> {
@@ -401,10 +414,16 @@ export type WerkstroomStapUitvoerder = (params: {
   };
 }) => Promise<{ status: 'geslaagd' | 'geweigerd' | 'mislukt'; samenvatting: string; uitkomst?: Record<string, unknown> }>;
 
+export type WerkstromenStapDeps = {
+  registreerKoppeling?: typeof registreerEcosysteemKoppeling;
+};
+
 async function standaardStapUitvoerder(
   params: Parameters<WerkstroomStapUitvoerder>[0],
+  deps: WerkstromenStapDeps = {},
 ): Promise<{ status: 'geslaagd' | 'geweigerd' | 'mislukt'; samenvatting: string; uitkomst?: Record<string, unknown> }> {
   const { q, lade, stroom, stap, ketenId, diepte, gebeurtenis } = params;
+  const koppelFn = deps.registreerKoppeling ?? registreerEcosysteemKoppeling;
 
   if (stap.actie === 'gebeurtenis.publiceren' || stap.geeftGebeurtenis) {
     const doelSoort = String(stap.geeftGebeurtenis || stap.args.gebeurtenisSoort || stap.args.soort || '').trim();
@@ -447,13 +466,29 @@ async function standaardStapUitvoerder(
     if (pBron && pDoel && pBron.ruimte === lade.ruimte && pDoel.ruimte === lade.ruimte && isGeldigeRelatie(relatie)) {
       const bronCanon = bouwMrUri(pBron);
       const doelCanon = bouwMrUri(pDoel);
-      await q(
-        `INSERT INTO app.ecosysteem_koppelingen (user_id, ruimte, bron_uri, doel_uri, relatie, notitie, bron_agent)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (user_id, ruimte, bron_uri, doel_uri, relatie) DO NOTHING`,
-        [lade.userId, lade.ruimte, bronCanon, doelCanon, relatie, String(stap.args.notitie ?? stroom.titel).slice(0, 400), stroom.agentSlug],
-      );
-      return { status: 'geslaagd', samenvatting: `Створено зв’язок ${bronCanon} → ${doelCanon}` };
+      const titel = String(stap.args.titel ?? stap.args.notitie ?? stroom.titel).trim().slice(0, 300);
+      const koppeling = await koppelFn(lade, {
+        bronUri: bronCanon,
+        doelUri: doelCanon,
+        relatie,
+        titel,
+        metadata: {
+          bronAgent: stroom.agentSlug,
+          stroomId: stroom.id ?? null,
+          stroomSlug: stroom.slug,
+          ...(stap.args.notitie ? { notitie: String(stap.args.notitie).slice(0, 400) } : {}),
+        },
+      });
+      return {
+        status: 'geslaagd',
+        samenvatting: `Створено зв’язок ${koppeling.bronUri} → ${koppeling.doelUri}`,
+        uitkomst: {
+          koppelingId: koppeling.id,
+          bronUri: koppeling.bronUri,
+          doelUri: koppeling.doelUri,
+          relatie: koppeling.relatie,
+        },
+      };
     }
     return { status: 'geslaagd', samenvatting: `Зв’язок ${stap.dienst}: підготовлено за правилом потоку` };
   }
@@ -486,6 +521,7 @@ export async function verwerkWerkstroomGebeurtenis(
   opties: {
     gestartDoor?: string;
     stapUitvoerder?: WerkstroomStapUitvoerder;
+    registreerKoppeling?: typeof registreerEcosysteemKoppeling;
   } = {},
 ): Promise<{ ok: boolean; run: WerkstroomRun; foutCode?: string }> {
   const stroomId = stroom.id ?? '';
@@ -620,7 +656,8 @@ export async function verwerkWerkstroomGebeurtenis(
     return slaGeweigerdeRunOp(WERKSTROOM_LUS_GEWEIGERD_CODE, dag.reden);
   }
   const stapKaart = new Map(schoon.werkstroom.stappen.map((s) => [s.id, s]));
-  const uitvoerder = opties.stapUitvoerder ?? standaardStapUitvoerder;
+  const uitvoerder: WerkstroomStapUitvoerder = opties.stapUitvoerder
+    ?? ((p) => standaardStapUitvoerder(p, { registreerKoppeling: opties.registreerKoppeling }));
   const stapResultaten: WerkstroomStapUitkomst[] = [];
   const gecombineerdeUitkomst: Record<string, unknown> = {
     trigger: gebeurtenis.gebeurtenisSoort,
@@ -717,10 +754,14 @@ export async function verwerkWerkstromenCronBatch(opties: {
   limiet?: number;
   vlagCheck?: (userId: string) => Promise<boolean>;
   stapUitvoerder?: WerkstroomStapUitvoerder;
+  registreerKoppeling?: typeof registreerEcosysteemKoppeling;
+  sysQuery?: EcosysteemQueryFn;
+  inLadeFn?: typeof inLade;
 } = {}): Promise<{ lades: number; uitgevoerd: number; geweigerd: number }> {
   const limiet = Math.max(1, Math.min(100, Math.trunc(Number(opties.limiet) || 25)));
-  const sys = getPool('systeem');
-  const ladesRes = await sys.query(
+  const sysQ: EcosysteemQueryFn = opties.sysQuery ?? ((sql, params = []) => getPool('systeem').query(sql, params));
+  const inLadeFn = opties.inLadeFn ?? inLade;
+  const ladesRes = await sysQ(
     `SELECT DISTINCT user_id, ruimte
      FROM app.ai_automatisering_stromen
      WHERE start_voorwaarde = 'gebeurtenis'
@@ -747,7 +788,7 @@ export async function verwerkWerkstromenCronBatch(opties: {
       ruimte: l.ruimte === 'technisch' ? 'technisch' : 'prive',
     };
 
-    await inLade(lade, async (q) => {
+    await inLadeFn(lade, async (q) => {
       const stromenRes = await q(
         `SELECT * FROM app.ai_automatisering_stromen
          WHERE user_id = $1 AND ruimte = $2
@@ -761,18 +802,47 @@ export async function verwerkWerkstromenCronBatch(opties: {
       const stromen = (stromenRes.rows as Record<string, unknown>[]).map(naarWerkstroomDefinitie);
       for (const stroom of stromen) {
         if (!stroom.id) continue;
-        const gebRes = await q(
-          `SELECT e.*
-           FROM app.ecosysteem_gebeurtenissen e
-           WHERE e.user_id = $1 AND e.ruimte = $2 AND e.status <> 'dood'
-             AND NOT EXISTS (
-               SELECT 1 FROM app.ai_automatisering_runs r
-               WHERE r.stroom_id = $3::uuid AND r.gebeurtenis_id = e.id
-             )
-           ORDER BY e.aangemaakt_op ASC
-           LIMIT $4`,
-          [lade.userId, lade.ruimte, stroom.id, limiet],
-        );
+        const sqlFilter = triggerSqlFilter(stroom.triggerSoort);
+        const gebRes = sqlFilter.mode === 'alle'
+          ? await q(
+              `SELECT e.*
+               FROM app.ecosysteem_gebeurtenissen e
+               WHERE e.user_id = $1 AND e.ruimte = $2 AND e.status <> 'dood'
+                 AND NOT EXISTS (
+                   SELECT 1 FROM app.ai_automatisering_runs r
+                   WHERE r.stroom_id = $3::uuid AND r.gebeurtenis_id = e.id
+                 )
+               ORDER BY e.aangemaakt_op ASC
+               LIMIT $4`,
+              [lade.userId, lade.ruimte, stroom.id, limiet],
+            )
+          : sqlFilter.mode === 'prefix'
+          ? await q(
+              `SELECT e.*
+               FROM app.ecosysteem_gebeurtenissen e
+               WHERE e.user_id = $1 AND e.ruimte = $2 AND e.status <> 'dood'
+                 AND LOWER(e.gebeurtenis_soort) LIKE $5 ESCAPE '\\'
+                 AND NOT EXISTS (
+                   SELECT 1 FROM app.ai_automatisering_runs r
+                   WHERE r.stroom_id = $3::uuid AND r.gebeurtenis_id = e.id
+                 )
+               ORDER BY e.aangemaakt_op ASC
+               LIMIT $4`,
+              [lade.userId, lade.ruimte, stroom.id, limiet, sqlFilter.waarde],
+            )
+          : await q(
+              `SELECT e.*
+               FROM app.ecosysteem_gebeurtenissen e
+               WHERE e.user_id = $1 AND e.ruimte = $2 AND e.status <> 'dood'
+                 AND LOWER(e.gebeurtenis_soort) = $5
+                 AND NOT EXISTS (
+                   SELECT 1 FROM app.ai_automatisering_runs r
+                   WHERE r.stroom_id = $3::uuid AND r.gebeurtenis_id = e.id
+                 )
+               ORDER BY e.aangemaakt_op ASC
+               LIMIT $4`,
+              [lade.userId, lade.ruimte, stroom.id, limiet, sqlFilter.waarde],
+            );
         for (const ev of gebRes.rows as Record<string, unknown>[]) {
           const soort = String(ev.gebeurtenis_soort ?? '');
           if (!triggerMatcht(stroom.triggerSoort, soort)) continue;
@@ -788,7 +858,11 @@ export async function verwerkWerkstromenCronBatch(opties: {
               ketenId: ev.keten_id ? String(ev.keten_id) : null,
               diepte: Number(ev.diepte ?? 0),
             },
-            { gestartDoor: 'bus_abonnee', stapUitvoerder: opties.stapUitvoerder },
+            {
+              gestartDoor: 'bus_abonnee',
+              stapUitvoerder: opties.stapUitvoerder,
+              registreerKoppeling: opties.registreerKoppeling,
+            },
           );
           if (uit.ok) uitgevoerd += 1;
           else geweigerd += 1;
