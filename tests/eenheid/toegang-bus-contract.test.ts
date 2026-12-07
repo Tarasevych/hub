@@ -14,7 +14,10 @@ import {
   ECO_V2_NAMEN,
   ECO_V2_TOOLS,
   ECO_V2_WACHT,
+  isMcpVolledigEcosysteemAan,
   MCP_V2_ECOSYSTEEM_VLAG,
+  zetConnectorV2EcoVlagResolver,
+  zetMcpVolledigEcosysteemVlagVoorTest,
 } from '../../backend/connector-v2-ecosysteem';
 import {
   API_PLATFORM_CAPABILITIES as CLIENT_CAPS,
@@ -31,6 +34,7 @@ import {
 import {
   apiPlatformMePayload,
   normalizeScopes,
+  resolveApiMachineToken,
 } from '../../backend/api-platform-tokens';
 import {
   createApiV1SchrijfRoutes,
@@ -40,6 +44,7 @@ import {
 import {
   berekenPkceS256,
   genereerPkcePaar,
+  isMcpKlantOauthAan,
   maakInGeheugenOauthSessieStore,
   MCP_KLANT_OAUTH_VLAG,
   ontzegelCodeVerifierPakket,
@@ -49,19 +54,26 @@ import {
   vernieuwMcpOauthToken,
   verzegelCodeVerifierPakket,
   voltooiMcpOauthCallback,
+  zetMcpKlantOauthVlagResolver,
+  zetMcpKlantOauthVlagVoorTest,
   type OauthVaultAdapter,
 } from '../../backend/mcp-klant-oauth';
+import { externeMcpMogelijkheden } from '../../backend/mcp-klant';
 import {
   MAX_KETEN_DIEPTE,
   publiceerGebeurtenis,
 } from '../../backend/ecosysteem-gebeurtenissen';
 import {
+  createWebhookRoutes,
   keurWebhookDoelUrl,
   leverUitgaandeGebeurtenis,
   signeerWebhookPayload,
   verifieerWebhookSignature,
+  verzegelWebhookGeheim,
   WEBHOOK_REPLAY_VENSTER_SEC,
+  WEBHOOK_SIGNATURE_HEADER,
 } from '../../backend/ecosysteem-webhooks';
+import { bouwMrUri, parseMrUri } from '../../shared/ecosysteem-uri';
 
 const { check, einde } = checker('TOEGANG-BUS-001 (Wave 5: Full MCP v2, OAuth 2.1 PKCE, /api/v1 Write Scopes & Webhooks)');
 
@@ -434,7 +446,7 @@ export async function main(): Promise<number> {
         },
       );
     } catch (e) {
-      diepteGeblokkeerd = (e as Error).message === 'KETEN_DIEPTE_OVERSCHREDEN';
+      diepteGeblokkeerd = (e as Error).message === 'LUS_DIEPTE_OVERSCHREDEN';
     }
 
     const body = JSON.stringify({ id: 'ev-1', soort: 'taak.opgeslagen' });
@@ -458,6 +470,7 @@ export async function main(): Promise<number> {
     try {
       const envModule = await import('../../backend/ecosysteem-webhooks');
       const geheimEnvelop = envModule.verzegelWebhookGeheim('u1', 'prive', 'wh-1', geheim);
+      const aangemaaktOp = new Date().toISOString();
       const afgeleverd = await leverUitgaandeGebeurtenis(
         {
           id: 'ev-1',
@@ -465,14 +478,14 @@ export async function main(): Promise<number> {
           ruimte: 'prive',
           gebeurtenisSoort: 'taak.opgeslagen',
           bronDienst: 'tasks',
-          bronUri: 'mr://tasks/T-1',
+          bronUri: bouwMrUri({ ruimte: 'prive', dienst: 'bord', soort: 'taak', id: 'T-1' }),
           payload: { ok: true },
           idempotentieSleutel: '',
           ketenId: '00000000-0000-0000-0000-000000000001',
           diepte: 0,
           status: 'nieuw',
           pogingen: 0,
-          aangemaaktOp: new Date().toISOString(),
+          aangemaaktOp,
           verwerktOp: null,
         },
         {
@@ -484,7 +497,7 @@ export async function main(): Promise<number> {
           doelUrl: 'https://hooks.example.com/mr',
           gebeurtenissen: ['taak.*'],
           actief: true,
-          aangemaaktOp: new Date().toISOString(),
+          aangemaaktOp,
           geheimEnvelop,
         },
         {
@@ -501,7 +514,7 @@ export async function main(): Promise<number> {
           sigOk.ok &&
           !sigFout.ok &&
           !replayVerlopen.ok &&
-          replayVerlopen.code === 'WEBHOOK_TIJDVENSTER_VERLOPEN' &&
+          replayVerlopen.code === 'WEBHOOK_REPLAY_EXPIRED' &&
           !toekomstVerlopen.ok &&
           !ssrfUrl.ok &&
           afgeleverd.ok &&
@@ -510,12 +523,12 @@ export async function main(): Promise<number> {
             soort: 'taak.opgeslagen',
             ruimte: 'prive',
             bronDienst: 'tasks',
-            bronUri: 'mr://tasks/T-1',
+            bronUri: bouwMrUri({ ruimte: 'prive', dienst: 'bord', soort: 'taak', id: 'T-1' }),
             ketenId: '00000000-0000-0000-0000-000000000001',
             diepte: 0,
-            aangemaaktOp: new Date().toISOString(),
+            aangemaaktOp,
             payload: { ok: true },
-          }), nuSec).ok === false || afgeleverd.ok, // exact body contains timestamp aangemaaktOp generated inline
+          }), nuSec).ok === true,
       );
       // Точна перевірка підпису на реально надісланому body
       const leverBody = await (async () => {
@@ -565,6 +578,213 @@ export async function main(): Promise<number> {
       if (vorigeSleutel === undefined) delete process.env.TOTP_ENCRYPTION_KEY_V1;
       else process.env.TOTP_ENCRYPTION_KEY_V1 = vorigeSleutel;
     }
+  }
+
+  // 7. Регресії Gate 1/2: vlaggen-резолвери, 4-сегментні mr:// URI, змішаний регістр scopes, x-ruimte, localhost. SSRF, GebeurtenisFout у webhooks/in, OAuth PKCE metadata
+  {
+    const vlagImportRe = /from ['"][./]*(?:\.\.\/)*(?:shared\/)?vlaggen['"]|from ['"]\.\/vlaggen['"]|from ['"]\.\.\/shared\/vlaggen['"]/;
+    const bronBestanden = [
+      'backend/connector-v2-ecosysteem.ts',
+      'backend/mcp-klant-oauth.ts',
+      'backend/api-v1-schrijven.ts',
+      'backend/ecosysteem-webhooks.ts',
+      'backend/ecosysteem-werkstromen.ts',
+    ];
+    const geenVlagImport = bronBestanden.every((f) => !vlagImportRe.test(readFileSync(f, 'utf8')));
+
+    let resolversOk = false;
+    try {
+      zetConnectorV2EcoVlagResolver(null);
+      zetMcpVolledigEcosysteemVlagVoorTest(null);
+      zetMcpKlantOauthVlagResolver(null);
+      zetMcpKlantOauthVlagVoorTest(null);
+      const ecoUit = await isMcpVolledigEcosysteemAan('u1');
+      const oauthUit = await isMcpKlantOauthAan('u1');
+      zetConnectorV2EcoVlagResolver(async (uid) => uid === 'u1');
+      zetMcpKlantOauthVlagResolver(async (uid) => uid === 'u1');
+      const ecoAan = await isMcpVolledigEcosysteemAan('u1');
+      const oauthAan = await isMcpKlantOauthAan('u1');
+      zetMcpVolledigEcosysteemVlagVoorTest(async () => false);
+      zetMcpKlantOauthVlagVoorTest(async () => false);
+      const ecoTestWin = !(await isMcpVolledigEcosysteemAan('u1'));
+      const oauthTestWin = !(await isMcpKlantOauthAan('u1'));
+      resolversOk = !ecoUit && !oauthUit && ecoAan && oauthAan && ecoTestWin && oauthTestWin;
+    } finally {
+      zetConnectorV2EcoVlagResolver(null);
+      zetMcpVolledigEcosysteemVlagVoorTest(null);
+      zetMcpKlantOauthVlagResolver(null);
+      zetMcpKlantOauthVlagVoorTest(null);
+    }
+    check('vlaggen-комплаєнс: модулі не імпортують vlaggen, а резолвери fail-closed за замовчуванням', geenVlagImport && resolversOk);
+
+    const ecoBron = readFileSync('backend/connector-v2-ecosysteem.ts', 'utf8');
+    const schrijfBron = readFileSync('backend/api-v1-schrijven.ts', 'utf8');
+    const tweeSegRe = /mr:\/\/(?:notes|tasks|crm|files)\//;
+    const vierSegVoorbeelden = [
+      bouwMrUri({ ruimte: 'prive', dienst: 'notities', soort: 'notitie', id: 'n-1' }),
+      bouwMrUri({ ruimte: 'prive', dienst: 'bord', soort: 'taak', id: 'T-1' }),
+      bouwMrUri({ ruimte: 'prive', dienst: 'crm', soort: 'klant', id: 'c-1' }),
+      bouwMrUri({ ruimte: 'prive', dienst: 'cloud', soort: 'bestand', id: 'f-1' }),
+    ];
+    const alleVierGeldig = vierSegVoorbeelden.every((u) => parseMrUri(u) !== null);
+    let tweeSegFout = '';
+    try {
+      await publiceerGebeurtenis(
+        async () => ({ rows: [], rowCount: 0 }),
+        {
+          userId: 'u1',
+          ruimte: 'prive',
+          gebeurtenisSoort: 'notitie.aangemaakt',
+          bronDienst: 'notes',
+          bronUri: 'mr://notes/n-1',
+        },
+      );
+    } catch (e) {
+      tweeSegFout = (e as Error).message;
+    }
+    check(
+      'Канонічні 4-сегментні mr:// URI у connector-v2-ecosysteem та api-v1-schrijven (без mr://notes|tasks|crm|files)',
+      !tweeSegRe.test(ecoBron)
+        && !tweeSegRe.test(schrijfBron)
+        && ecoBron.includes('bouwMrUri(')
+        && schrijfBron.includes('bouwMrUri(')
+        && alleVierGeldig
+        && tweeSegFout === 'MR_URI_ONGELDIG',
+    );
+
+    const mixedCases = ['SITE.DEPLOY', 'Device.Command', 'Source.Write', 'Vault.Write'];
+    let mixedForbiddenOk = true;
+    for (const sc of mixedCases) {
+      for (const flag of [false, true]) {
+        try {
+          normalizeScopes(['notes.read', sc], { schrijfEnWebhooksAan: flag });
+          mixedForbiddenOk = false;
+        } catch (e) {
+          if ((e as Error).message !== 'API_TOKEN_SCOPE_FORBIDDEN') mixedForbiddenOk = false;
+        }
+      }
+    }
+    const headerTokRes = await resolveApiMachineToken({ headers: { 'x-ruimte': 'technisch' } }, {});
+    const v1Routes = createApiV1SchrijfRoutes({
+      resolveToken: async () => ({
+        id: 'tok-1',
+        ownerUserId: 'u1',
+        scopes: ['crm.read'],
+        prefix: '1234',
+        expiresAt: Date.now() + 60_000,
+        ruimte: 'prive',
+      }),
+      audit: async () => undefined,
+      body: (b) => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {}),
+      schrijfEnWebhooksVlagAan: async () => true,
+      leesKluisOpen: () => true,
+    });
+    const headerRouteRes = (await v1Routes['GET /api/v1/crm'][0]({
+      event: { headers: { 'x-ruimte': 'technisch' } },
+      query: {},
+      body: {},
+    } as never)) as { statusCode: number; body?: string };
+    check(
+      'API PAT: змішаний регістр SITE.DEPLOY/Device.Command/Source.Write/Vault.Write дає API_TOKEN_SCOPE_FORBIDDEN, а заголовок x-ruimte: technisch дає 403 API_TOKEN_RUIMTE_FORBIDDEN',
+      mixedForbiddenOk
+        && 'errorCode' in headerTokRes
+        && headerTokRes.errorCode === 'API_TOKEN_RUIMTE_FORBIDDEN'
+        && headerTokRes.status === 403
+        && headerRouteRes.statusCode === 403
+        && String(headerRouteRes.body || '').includes('API_TOKEN_RUIMTE_FORBIDDEN'),
+    );
+
+    const localhostDot = keurWebhookDoelUrl('https://localhost./hook');
+    const subLocalhost = keurWebhookDoelUrl('https://sub.localhost/hook');
+    const subLocalhostDot = keurWebhookDoelUrl('https://sub.localhost./hook');
+    check(
+      'SSRF пре-валідація webhook URL блокує localhost., *.localhost і *.localhost.',
+      !localhostDot.ok && localhostDot.code === 'WEBHOOK_SSRF_GEWEIGERD'
+        && !subLocalhost.ok && subLocalhost.code === 'WEBHOOK_SSRF_GEWEIGERD'
+        && !subLocalhostDot.ok && subLocalhostDot.code === 'WEBHOOK_SSRF_GEWEIGERD',
+    );
+
+    const vorigeSleutelIn = process.env.TOTP_ENCRYPTION_KEY_V1;
+    process.env.TOTP_ENCRYPTION_KEY_V1 = randomBytes(32).toString('hex');
+    try {
+      const whId = '11111111-1111-4111-8111-111111111111';
+      const whGeheim = 'inbound-secret-test';
+      const whEnvelop = verzegelWebhookGeheim('u1', 'prive', whId, whGeheim);
+      const whRoutes = createWebhookRoutes(
+        async () => ({ errorCode: 'NO' }),
+        {
+          vlagCheck: async () => true,
+          systeemQuery: async () => ({
+            rows: [{
+              id: whId,
+              user_id: 'u1',
+              ruimte: 'prive',
+              richting: 'in',
+              naam: 'Inkomend',
+              gebeurtenissen: ['*'],
+              geheim_envelop: whEnvelop,
+              actief: true,
+            }],
+            rowCount: 1,
+          }),
+          inLadeFn: (async (_lade, werk) =>
+            werk((async () => ({
+              rows: [{
+                id: '22222222-2222-4222-8222-222222222222',
+                user_id: 'u1',
+                ruimte: 'prive',
+                gebeurtenis_soort: 'webhook.inkomend',
+                bron_dienst: 'webhook',
+                bron_uri: 'mr://prive/notities/notitie/n-1',
+                payload: {},
+                idempotentie_sleutel: null,
+                keten_id: '33333333-3333-4333-8333-333333333333',
+                diepte: 0,
+                status: 'nieuw',
+                pogingen: 0,
+                volgende_poging_op: new Date().toISOString(),
+                laatste_fout: '',
+                aangemaakt_op: new Date().toISOString(),
+                verwerkt_op: null,
+              }],
+              rowCount: 1,
+            })) as never)) as typeof import('../../backend/ecosysteem-koppelingen').inLade,
+        },
+      );
+      const roepIn = async (payloadObj: Record<string, unknown>) => {
+        const rawStr = JSON.stringify(payloadObj);
+        const sig = signeerWebhookPayload(whGeheim, Math.floor(Date.now() / 1000), rawStr);
+        return (await whRoutes['POST /api/v1/webhooks/in/:id'][0]({
+          event: { headers: { [WEBHOOK_SIGNATURE_HEADER]: sig }, body: rawStr },
+          body: payloadObj,
+          params: { id: whId },
+          query: {},
+        } as never)) as { statusCode: number; body?: string };
+      };
+      const badUriRes = await roepIn({ soort: 'webhook.inkomend', bronUri: 'mr://notes/n1' });
+      const crossSpaceRes = await roepIn({ soort: 'webhook.inkomend', bronUri: 'mr://technisch/notities/notitie/n1' });
+      const diepteRes = await roepIn({ soort: 'webhook.inkomend', diepte: MAX_KETEN_DIEPTE + 1 });
+      const okInRes = await roepIn({ soort: 'webhook.inkomend', bronUri: 'mr://prive/notities/notitie/n-1', diepte: 0 });
+      check(
+        'POST /api/v1/webhooks/in/:id мапить GebeurtenisFout на 400/403/422 (ніколи 500)',
+        badUriRes.statusCode === 400 && String(badUriRes.body || '').includes('MR_URI_ONGELDIG')
+          && crossSpaceRes.statusCode === 403 && String(crossSpaceRes.body || '').includes('RUIMTE_KRUIS_WEIGERING')
+          && diepteRes.statusCode === 422 && String(diepteRes.body || '').includes('LUS_DIEPTE_OVERSCHREDEN')
+          && okInRes.statusCode === 202,
+      );
+    } finally {
+      if (vorigeSleutelIn === undefined) delete process.env.TOTP_ENCRYPTION_KEY_V1;
+      else process.env.TOTP_ENCRYPTION_KEY_V1 = vorigeSleutelIn;
+    }
+
+    const authMeta = externeMcpMogelijkheden.auth as Record<string, unknown>;
+    check(
+      'externeMcpMogelijkheden.auth відображає OAuth 2.1 PKCE S256 без суперечності oauth:false',
+      authMeta.bearer === true
+        && authMeta.oauth === true
+        && authMeta.pkce === 'S256'
+        && !('oauthOntbreekt' in authMeta),
+    );
   }
 
   return einde();

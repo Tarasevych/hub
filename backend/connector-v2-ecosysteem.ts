@@ -7,7 +7,7 @@
 import type { BevestigBeschrijving, BevestigDetail } from '../shared/ai-bevestiging';
 import { p } from '../shared/hulpmiddel-teksten';
 import { KRITIEKE_SOORTEN, isKritiek } from '../shared/huis-model';
-import { isMrUri } from '../shared/ecosysteem-uri';
+import { bouwMrUri, isMrUri } from '../shared/ecosysteem-uri';
 import type { Lade } from '../shared/ruimte-scheiding';
 import type { Klantbewerking } from '../shared/klantrelatiebeheer';
 import {
@@ -35,22 +35,33 @@ import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-op
 import { huidigeRuimte } from './mcp-namens';
 import { notitiesLijst, notitieMaken, notitieWijzigen } from './notities-vnext';
 import { isGeslotenFout, sleutelOpen } from './sleutelkluis';
-import { berekenen as berekenVlaggen } from './vlaggen';
 import { zoek as zoekInIndex } from './zoek-index';
 
 export const MCP_V2_ECOSYSTEEM_VLAG = 'mcp-v2-volledig-ecosysteem-v1';
 
-let ecoVlagOverride: ((userId: string) => Promise<boolean>) | null = null;
+let ecoVlagOverride: ((userId: string) => Promise<boolean> | boolean) | null = null;
+let ecoVlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
 
-export function zetMcpVolledigEcosysteemVlagVoorTest(fn: ((userId: string) => Promise<boolean>) | null): void {
+export function zetConnectorV2EcoVlagResolver(fn: ((userId: string) => Promise<boolean> | boolean) | null): void {
+  ecoVlagResolver = fn;
+}
+
+export function zetMcpVolledigEcosysteemVlagVoorTest(fn: ((userId: string) => Promise<boolean> | boolean) | null): void {
   ecoVlagOverride = fn;
 }
 
 export async function isMcpVolledigEcosysteemAan(userId: string): Promise<boolean> {
-  if (ecoVlagOverride) return ecoVlagOverride(userId);
+  if (!userId) return false;
+  if (ecoVlagOverride) {
+    try {
+      return Boolean(await ecoVlagOverride(userId));
+    } catch {
+      return false;
+    }
+  }
+  if (!ecoVlagResolver) return false;
   try {
-    const res = await berekenVlaggen({ id: userId }, [MCP_V2_ECOSYSTEEM_VLAG]);
-    return res[0]?.value === true;
+    return Boolean(await ecoVlagResolver(userId));
   } catch {
     return false;
   }
@@ -358,7 +369,7 @@ registreerBevestigSoort<EcoNotitieParams>({
           ruimte: lade.ruimte,
           gebeurtenisSoort: 'notitie.bijgewerkt',
           bronDienst: 'notes',
-          bronUri: `mr://notes/${q.id}`,
+          bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'notities', soort: 'notitie', id: q.id }),
           payload: { id: q.id },
         }),
       );
@@ -376,7 +387,7 @@ registreerBevestigSoort<EcoNotitieParams>({
         ruimte: lade.ruimte,
         gebeurtenisSoort: 'notitie.aangemaakt',
         bronDienst: 'notes',
-        bronUri: `mr://notes/${gemaakt.id}`,
+        bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'notities', soort: 'notitie', id: gemaakt.id }),
         payload: { id: gemaakt.id },
       }),
     );
@@ -441,7 +452,7 @@ registreerBevestigSoort<EcoTaakParams>({
         ruimte: lade.ruimte,
         gebeurtenisSoort: 'taak.opgeslagen',
         bronDienst: 'tasks',
-        bronUri: `mr://tasks/${q.taakSleutel}`,
+        bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'bord', soort: 'taak', id: q.taakSleutel }),
         payload: { taakSleutel: q.taakSleutel, status: uit.pakket.taak.status },
       }),
     );
@@ -494,7 +505,7 @@ registreerBevestigSoort<EcoOverdrachtParams>({
         ruimte: lade.ruimte,
         gebeurtenisSoort: 'taak.overgedragen',
         bronDienst: 'tasks',
-        bronUri: `mr://tasks/${q.taakSleutel}`,
+        bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'bord', soort: 'taak', id: q.taakSleutel }),
         payload: { taakSleutel: q.taakSleutel, naarAgent: q.naarAgent },
       }),
     );
@@ -535,7 +546,7 @@ registreerBevestigSoort<EcoCrmParams>({
           ruimte: lade.ruimte,
           gebeurtenisSoort: `crm.${q.bewerking}`,
           bronDienst: 'crm',
-          bronUri: `mr://crm/${uit.id}`,
+          bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'crm', soort: 'klant', id: uit.id }),
           payload: { id: uit.id, bewerking: q.bewerking },
         }),
       );

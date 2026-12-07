@@ -28,6 +28,7 @@ import {
   schoneNaam,
   veiligeMime,
 } from '../shared/cloud-vnext-model';
+import { bouwMrUri } from '../shared/ecosysteem-uri';
 import { ladeVelden, type Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import type { Klantbewerking } from '../shared/klantrelatiebeheer';
@@ -97,6 +98,17 @@ function sorteerWaarde(waarde: unknown): unknown {
 export function berekenRequestSha256(route: string, body: unknown): string {
   const canoniek = JSON.stringify(sorteerWaarde(body ?? {}));
   return createHash('sha256').update(`${route}\n${canoniek}`, 'utf8').digest('hex');
+}
+
+function leesHeader(headers: unknown, doel: string): string {
+  if (!headers || typeof headers !== 'object') return '';
+  const target = doel.toLowerCase();
+  for (const [k, v] of Object.entries(headers as Record<string, unknown>)) {
+    if (k.toLowerCase() === target) {
+      return String(Array.isArray(v) ? v[0] : v ?? '').trim();
+    }
+  }
+  return '';
 }
 
 export function leesIdempotencySleutel(headers: unknown): string | null {
@@ -285,7 +297,8 @@ export function createApiV1SchrijfRoutes(deps: {
     };
     const query = ctx.query ?? {};
     const gevraagdeRuimte = String(query.ruimte || '').trim().toLowerCase();
-    if (gevraagdeRuimte && gevraagdeRuimte !== 'prive') {
+    const headerRuimte = leesHeader(ctx.event?.headers, 'x-ruimte').toLowerCase();
+    if ((gevraagdeRuimte && gevraagdeRuimte !== 'prive') || (headerRuimte && headerRuimte !== 'prive')) {
       return error('API_TOKEN_RUIMTE_FORBIDDEN', 403);
     }
 
@@ -298,7 +311,7 @@ export function createApiV1SchrijfRoutes(deps: {
     if (token.ruimte && token.ruimte !== 'prive') {
       return error('API_TOKEN_RUIMTE_FORBIDDEN', 403);
     }
-    if (token.scopes.some((s) => VERBODEN_SET.has(s))) {
+    if (token.scopes.some((s) => VERBODEN_SET.has(s.trim().toLowerCase()))) {
       return error('API_TOKEN_SCOPE_FORBIDDEN', 403);
     }
     const aan = await vlagAan(token.ownerUserId).catch(() => false);
@@ -411,7 +424,7 @@ export function createApiV1SchrijfRoutes(deps: {
         ruimte: 'prive',
         gebeurtenisSoort: 'bestand.geupload',
         bronDienst: 'files',
-        bronUri: `mr://files/${nieuwId}`,
+        bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'cloud', soort: 'bestand', id: nieuwId }),
         payload: { id: nieuwId, naam, bytes: buf.length, sha256 },
         idempotentieSleutel: `api-v1:files:${key}`,
       }),
@@ -569,7 +582,7 @@ export function createApiV1SchrijfRoutes(deps: {
           ruimte: 'prive',
           gebeurtenisSoort: 'taak.opgeslagen',
           bronDienst: 'tasks',
-          bronUri: `mr://tasks/${uit.pakket.taak.taakSleutel}`,
+          bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'bord', soort: 'taak', id: uit.pakket.taak.taakSleutel }),
           payload: { taakSleutel: uit.pakket.taak.taakSleutel, status: uit.pakket.taak.status },
           idempotentieSleutel: `api-v1:tasks:${key}`,
         }),
@@ -634,7 +647,7 @@ export function createApiV1SchrijfRoutes(deps: {
           ruimte: 'prive',
           gebeurtenisSoort: id ? 'notitie.bijgewerkt' : 'notitie.aangemaakt',
           bronDienst: 'notes',
-          bronUri: `mr://notes/${noteId}`,
+          bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'notities', soort: 'notitie', id: noteId }),
           payload: { id: noteId },
           idempotentieSleutel: `api-v1:notes:${key}`,
         }),
@@ -672,7 +685,7 @@ export function createApiV1SchrijfRoutes(deps: {
           ruimte: 'prive',
           gebeurtenisSoort: `crm.${bewerking}`,
           bronDienst: 'crm',
-          bronUri: `mr://crm/${uit.id}`,
+          bronUri: bouwMrUri({ ruimte: lade.ruimte, dienst: 'crm', soort: 'klant', id: uit.id }),
           payload: { id: uit.id, bewerking },
           idempotentieSleutel: `api-v1:crm:${key}`,
         }),

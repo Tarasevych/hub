@@ -193,11 +193,13 @@ export const WERKSTROOM_FOUT_TEKST: Readonly<Record<string, { uk: string; nl: st
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,63}$/;
 const AGENT_SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 const SOORT_RE = /^[a-z0-9][a-z0-9._:-]{1,119}$/i;
-const GEHEIM_PATROON = /\b(sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{32,}|mcpa_[A-Za-z0-9_-]{24,}|mcpr_[A-Za-z0-9_-]{24,}|tvh_[A-Za-z0-9_-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)\b/;
+const GEHEIM_PATROON =
+  /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED |SSH2 )?PRIVATE KEY(?: BLOCK)?-----|\b(?:sk-[A-Za-z0-9_-]{20,}|sk_(?:live|test)_[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{32,}|mcpa_[A-Za-z0-9_-]{24,}|mcpr_[A-Za-z0-9_-]{24,}|tvh_[A-Za-z0-9_-]{20,}|AGE-SECRET-KEY-1[A-Z0-9]{20,})/;
+const BEARER_OF_WACHTWOORD_PATROON = /\b(?:Bearer\s+[A-Za-z0-9._-]{16,}|password\s*=)/i;
 
 function bevatGeheim(tekst: unknown): boolean {
   if (typeof tekst !== 'string' || !tekst) return false;
-  return GEHEIM_PATROON.test(tekst);
+  return GEHEIM_PATROON.test(tekst) || BEARER_OF_WACHTWOORD_PATROON.test(tekst);
 }
 
 function tekstTokens(v: unknown): string[] {

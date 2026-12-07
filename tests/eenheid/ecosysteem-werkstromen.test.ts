@@ -42,8 +42,9 @@ import {
   verwerkWerkstromenCronBatch,
   zetEcosysteemWerkstromenVlagVoorTest,
 } from '../../backend/ecosysteem-werkstromen';
-import { inLade } from '../../backend/ecosysteem-koppelingen';
+import { inLade, type RegistreerKoppelingParams } from '../../backend/ecosysteem-koppelingen';
 import { publiceerGebeurtenis } from '../../backend/ecosysteem-gebeurtenissen';
+import { bouwMrUri } from '../../shared/ecosysteem-uri';
 import { bewaarAutomatiseringStroom, leesAutomatiseringOverzicht } from '../../backend/agenten-systeem';
 import { AUTOMATISERING_SJABLONEN } from '../../shared/agenten-systeem-model';
 import { klimopEcosysteemPassievePariteit, klimopOverzicht } from '../../backend/klimop-platform-brug';
@@ -169,6 +170,201 @@ export async function main(): Promise<number> {
       payload: { categorie: 'werk', prioriteit: 'laag' },
     });
     check('simuleerWerkstroom правильно оцінює умови (dry-run)', simOk.zouUitvoeren === true && simSkip.zouUitvoeren === false);
+  }
+
+  // 2b) Регресія Gate 2: виявлення секретів у schoneWerkstroom (PEM, Bearer, Stripe, Age, password=)
+  {
+    const pemGeheim = `${'-----BEGIN '}RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtest\n${'-----END '}RSA PRIVATE KEY-----`;
+    const bearerGeheim = `Bearer ${'AbCdEfGh1234567890'}`;
+    const stripeGeheim = `${'sk_live_'}1234567890abcdef`;
+    const ageGeheim = `${'AGE-SECRET-'}KEY-1${'A'.repeat(25)}`;
+    const passGeheim = `${'pass'}word=supergeheim123`;
+    for (const [label, geheim] of [
+      ['PEM private key', pemGeheim],
+      ['Bearer token', bearerGeheim],
+      ['Stripe sk_live', stripeGeheim],
+      ['Age secret key', ageGeheim],
+      ['password=', passGeheim],
+    ] as const) {
+      const res = schoneWerkstroom({
+        slug: 'secret-check',
+        titel: 'Перевірка секрету',
+        doel: geheim,
+        triggerSoort: 'taak.aangemaakt',
+        stappen: [{ id: 's1', actie: 'melding.sturen', dienst: 'ai', args: { bericht: geheim } }],
+      }, 'prive');
+      check(`schoneWerkstroom блокує секрет (${label})`, !res.ok && res.fout === 'AGENTEN_GEHEIM_GEWEIGERD');
+    }
+  }
+
+  // 2c) Регресія Gate 2: koppelingen.link_maken делегує до registreerEcosysteemKoppeling + SQL-фільтр подій без голодування
+  {
+    const bronUri = bouwMrUri({ ruimte: 'prive', dienst: 'notities', soort: 'notitie', id: 'n-link-1' });
+    const doelUri = bouwMrUri({ ruimte: 'prive', dienst: 'bord', soort: 'taak', id: 'T-link-1' });
+    const koppelAanroepen: Array<{ lade: { userId: string; ruimte: string }; params: RegistreerKoppelingParams }> = [];
+    const linkStroom = schoneWerkstroom({
+      id: '11111111-1111-4111-8111-111111111111',
+      slug: 'link-stroom',
+      titel: 'Автозв’язок',
+      triggerSoort: 'notitie.opgeslagen',
+      stappen: [{
+        id: 's-link',
+        actie: 'koppelingen.link_maken',
+        dienst: 'ai',
+        args: { bronUri, doelUri, relatie: 'verwijst_naar', notitie: 'Пов’язано потоком' },
+      }],
+    }, 'prive');
+    if (linkStroom.ok) {
+      const linkUit = await verwerkWerkstroomGebeurtenis(
+        (async (sql: string) => {
+          if (sql.includes('FROM app.ai_automatisering_runs') && sql.includes('keten_id')) return { rows: [], rowCount: 0 };
+          if (sql.includes('count(*)::int AS aantal')) return { rows: [{ aantal: 0 }], rowCount: 1 };
+          return {
+            rows: [{
+              id: '22222222-2222-4222-8222-222222222222',
+              stroom_id: linkStroom.werkstroom.id,
+              user_id: 'u-link',
+              ruimte: 'prive',
+              agent_slug: 'claude',
+              gestart_door: 'handmatig',
+              status: 'geslaagd',
+              gebeurtenis_id: null,
+              keten_id: '33333333-3333-4333-8333-333333333333',
+              diepte: 0,
+              fout_code: '',
+              stap_resultaten: [],
+              uitkomst: {},
+              gestart_op: new Date().toISOString(),
+              afgerond_op: new Date().toISOString(),
+            }],
+            rowCount: 1,
+          };
+        }) as never,
+        { userId: 'u-link', ruimte: 'prive' },
+        linkStroom.werkstroom,
+        { gebeurtenisSoort: 'notitie.opgeslagen' },
+        {
+          registreerKoppeling: async (lade, params) => {
+            koppelAanroepen.push({ lade, params });
+            return {
+              id: '44444444-4444-4444-8444-444444444444',
+              userId: lade.userId,
+              ruimte: lade.ruimte,
+              bronUri,
+              bronDienst: 'notities',
+              bronSoort: 'notitie',
+              bronId: 'n-link-1',
+              doelUri,
+              doelDienst: 'bord',
+              doelSoort: 'taak',
+              doelId: 'T-link-1',
+              relatie: 'verwijst_naar',
+              titel: String(params.titel || ''),
+              metadata: params.metadata || {},
+              idempotentieSleutel: `${bronUri}|${doelUri}|verwijst_naar`,
+              aangemaaktOp: new Date().toISOString(),
+              bijgewerktOp: new Date().toISOString(),
+            };
+          },
+        },
+      );
+      check(
+        'koppelingen.link_maken викликає registreerEcosysteemKoppeling із канонічними URI та метаданими',
+        linkUit.ok
+          && koppelAanroepen.length === 1
+          && koppelAanroepen[0].params.bronUri === bronUri
+          && koppelAanroepen[0].params.doelUri === doelUri
+          && koppelAanroepen[0].params.relatie === 'verwijst_naar'
+          && koppelAanroepen[0].params.titel === 'Пов’язано потоком',
+      );
+    }
+
+    // Симуляція 30 старіших нерелевантних подій + 1 релевантної події (LIMIT=25 не має викликати голодування)
+    const nietMatchend = Array.from({ length: 30 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      user_id: 'u-starve',
+      ruimte: 'prive',
+      gebeurtenis_soort: 'overig.ruis',
+      bron_dienst: 'api',
+      payload: {},
+      keten_id: '55555555-5555-4555-8555-555555555555',
+      diepte: 0,
+    }));
+    const doelEvent = {
+      id: '66666666-6666-4666-8666-666666666666',
+      user_id: 'u-starve',
+      ruimte: 'prive',
+      gebeurtenis_soort: 'doel.gebeurtenis',
+      bron_dienst: 'bord',
+      payload: { ok: true },
+      keten_id: '77777777-7777-4777-8777-777777777777',
+      diepte: 0,
+    };
+    const alleEvents = [...nietMatchend, doelEvent];
+    const stroomRij = {
+      id: '88888888-8888-4888-8888-888888888888',
+      user_id: 'u-starve',
+      ruimte: 'prive',
+      slug: 'starve-guard',
+      titel: 'Фільтр тригера',
+      doel: '',
+      agent_slug: 'claude',
+      start_voorwaarde: 'gebeurtenis',
+      trigger_soort: 'doel.gebeurtenis',
+      trigger_filter: {},
+      voorwaarden: [],
+      stappen: [{ id: 's1', actie: 'melding.sturen', dienst: 'ai', args: { bericht: 'ok' } }],
+      noodstop: false,
+      max_per_uur: 30,
+      status: 'actief',
+    };
+    let sqlHadFilter = false;
+    const cronRes = await verwerkWerkstromenCronBatch({
+      limiet: 25,
+      vlagCheck: async () => true,
+      sysQuery: async () => ({ rows: [{ user_id: 'u-starve', ruimte: 'prive' }], rowCount: 1 }),
+      inLadeFn: (async (_lade, werk) =>
+        werk((async (sql: string, params: unknown[] = []) => {
+          if (sql.includes('FROM app.ai_automatisering_stromen')) {
+            return { rows: [stroomRij], rowCount: 1 };
+          }
+          if (sql.includes('FROM app.ecosysteem_gebeurtenissen')) {
+            sqlHadFilter = sql.includes('LOWER(e.gebeurtenis_soort) = $5');
+            const filterVal = String(params[4] ?? '');
+            const lim = Number(params[3] ?? 25);
+            const gefilterd = alleEvents
+              .filter((e) => !sqlHadFilter || e.gebeurtenis_soort.toLowerCase() === filterVal)
+              .slice(0, lim);
+            return { rows: gefilterd, rowCount: gefilterd.length };
+          }
+          if (sql.includes('FROM app.ai_automatisering_runs') && sql.includes('keten_id')) return { rows: [], rowCount: 0 };
+          if (sql.includes('count(*)::int AS aantal')) return { rows: [{ aantal: 0 }], rowCount: 1 };
+          return {
+            rows: [{
+              id: '99999999-9999-4999-8999-999999999999',
+              stroom_id: stroomRij.id,
+              user_id: 'u-starve',
+              ruimte: 'prive',
+              agent_slug: 'claude',
+              gestart_door: 'bus_abonnee',
+              status: 'geslaagd',
+              gebeurtenis_id: doelEvent.id,
+              keten_id: doelEvent.keten_id,
+              diepte: 0,
+              fout_code: '',
+              stap_resultaten: [],
+              uitkomst: {},
+              gestart_op: new Date().toISOString(),
+              afgerond_op: new Date().toISOString(),
+            }],
+            rowCount: 1,
+          };
+        }) as never)) as typeof inLade,
+    });
+    check(
+      'verwerkWerkstromenCronBatch фільтрує trigger_soort у SQL і не голодує після 30 нерелевантних подій',
+      sqlHadFilter && cronRes.uitgevoerd === 1 && cronRes.geweigerd === 0,
+    );
   }
 
   // 3) Реєстри: прапорці, аудит-коди, мовна чистота
@@ -430,17 +626,77 @@ export async function main(): Promise<number> {
         check('PG18: max_per_uur=1 дозволяє 1-й запуск і зупиняє 2-й із WERKSTROOM_TEMPO_LIMIET',
           e1.ok === true && e2.ok === false && e2.foutCode === WERKSTROOM_TEMPO_LIMIET_CODE);
       }
+
+      // Перевірка PG18: koppelingen.link_maken записує коректний рядок у app.ecosysteem_koppelingen
+      const pgBronUri = bouwMrUri({ ruimte: 'prive', dienst: 'notities', soort: 'notitie', id: `pg-n-${u1.slice(0, 8)}` });
+      const pgDoelUri = bouwMrUri({ ruimte: 'prive', dienst: 'bord', soort: 'taak', id: `pg-t-${u1.slice(0, 8)}` });
+      const wfKoppeling = await bewaarWerkstroom({ userId: u1, ruimte: 'prive' }, {
+        slug: 'pg-koppeling-test',
+        titel: 'PG Зв’язок',
+        triggerSoort: 'koppeling.test',
+        stappen: [{
+          id: 's1',
+          actie: 'koppelingen.link_maken',
+          dienst: 'ai',
+          args: { bronUri: pgBronUri, doelUri: pgDoelUri, relatie: 'verwijst_naar' },
+        }],
+      });
+      if (wfKoppeling.ok) {
+        const kUit = await inLade({ userId: u1, ruimte: 'prive' }, (q) =>
+          verwerkWerkstroomGebeurtenis(q, { userId: u1, ruimte: 'prive' }, wfKoppeling.werkstroom, { gebeurtenisSoort: 'koppeling.test' }),
+        );
+        const kopRijen = (await sys.query(
+          `SELECT bron_dienst, bron_soort, bron_id, doel_dienst, doel_soort, doel_id, idempotentie_sleutel
+           FROM app.ecosysteem_koppelingen WHERE user_id = $1 AND ruimte = 'prive' AND bron_uri = $2 AND doel_uri = $3`,
+          [u1, pgBronUri, pgDoelUri],
+        )).rows;
+        check('PG18: koppelingen.link_maken створює запис у app.ecosysteem_koppelingen з усіма NOT NULL колонками',
+          kUit.ok === true && kopRijen.length === 1 && kopRijen[0].bron_dienst === 'notities' && kopRijen[0].doel_dienst === 'bord' && Boolean(kopRijen[0].idempotentie_sleutel));
+      }
+
+      // Перевірка PG18: 30 нерелевантних подій не викликають голодування для новішої релевантної події
+      const wfStarve = await bewaarWerkstroom({ userId: u1, ruimte: 'prive' }, {
+        slug: 'pg-starve-test',
+        titel: 'PG Без голодування',
+        triggerSoort: 'starve.doel',
+        stappen: [{ id: 's1', actie: 'melding.sturen', dienst: 'ai', args: { bericht: 'ok' } }],
+      });
+      await inLade({ userId: u1, ruimte: 'prive' }, async (q) => {
+        for (let i = 0; i < 30; i += 1) {
+          await publiceerGebeurtenis(q, {
+            userId: u1,
+            ruimte: 'prive',
+            gebeurtenisSoort: 'starve.ruis',
+            bronDienst: 'api',
+            payload: { i },
+          });
+        }
+        await publiceerGebeurtenis(q, {
+          userId: u1,
+          ruimte: 'prive',
+          gebeurtenisSoort: 'starve.doel',
+          bronDienst: 'bord',
+          payload: { doel: true },
+        });
+      });
+      const batchNaRuis = await verwerkWerkstromenCronBatch({ limiet: 25, vlagCheck: async (uid) => uid === u1 });
+      const starveRuns = wfStarve.ok && wfStarve.werkstroom.id
+        ? await lijstWerkstroomRuns({ userId: u1, ruimte: 'prive' }, { stroomId: wfStarve.werkstroom.id })
+        : [];
+      check('PG18: 30 попередніх нерелевантних подій не голодують підписника trigger_soort (LIMIT=25)',
+        batchNaRuis.uitgevoerd >= 1 && starveRuns.some((r) => r.status === 'geslaagd'));
     } finally {
       zetEcosysteemWerkstromenVlagVoorTest(null);
       await sys.query(
-        `DELETE FROM app.ai_automatisering_runs WHERE user_id = $2 OR (user_id = $1 AND stroom_id IN (SELECT id FROM app.ai_automatisering_stromen WHERE slug IN ('wf-u1-prive','wf-u1-tech','keten-a','keten-b','tempo-limiet','legacy-auto')))`,
+        `DELETE FROM app.ai_automatisering_runs WHERE user_id = $2 OR (user_id = $1 AND stroom_id IN (SELECT id FROM app.ai_automatisering_stromen WHERE slug IN ('wf-u1-prive','wf-u1-tech','keten-a','keten-b','tempo-limiet','legacy-auto','pg-koppeling-test','pg-starve-test')))`,
         [u1, u2],
       ).catch(() => undefined);
       await sys.query(
-        `DELETE FROM app.ai_automatisering_stromen WHERE user_id = $2 OR (user_id = $1 AND slug IN ('wf-u1-prive','wf-u1-tech','keten-a','keten-b','tempo-limiet','legacy-auto'))`,
+        `DELETE FROM app.ai_automatisering_stromen WHERE user_id = $2 OR (user_id = $1 AND slug IN ('wf-u1-prive','wf-u1-tech','keten-a','keten-b','tempo-limiet','legacy-auto','pg-koppeling-test','pg-starve-test'))`,
         [u1, u2],
       ).catch(() => undefined);
-      await sys.query(`DELETE FROM app.ecosysteem_gebeurtenissen WHERE user_id = $2 OR (user_id = $1 AND gebeurtenis_soort LIKE 'keten.%')`, [u1, u2]).catch(() => undefined);
+      await sys.query(`DELETE FROM app.ecosysteem_koppelingen WHERE user_id = $1 AND bron_id LIKE 'pg-n-%'`, [u1]).catch(() => undefined);
+      await sys.query(`DELETE FROM app.ecosysteem_gebeurtenissen WHERE user_id = $2 OR (user_id = $1 AND (gebeurtenis_soort LIKE 'keten.%' OR gebeurtenis_soort LIKE 'starve.%'))`, [u1, u2]).catch(() => undefined);
       await sys.query(`DELETE FROM app.records WHERE tbl = 'users' AND id = $1`, [u2]).catch(() => undefined);
       if (u1Aangemaakt) {
         await sys.query(`DELETE FROM app.records WHERE tbl = 'users' AND id = $1`, [u1]).catch(() => undefined);

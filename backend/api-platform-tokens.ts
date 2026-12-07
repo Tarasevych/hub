@@ -51,17 +51,18 @@ export async function apiPlatformLiveTokenCount(ownerUserId:string){const now=Da
 export function normalizeScopes(input: unknown, opties: { schrijfEnWebhooksAan?: boolean } = {}): string[] {
   const requested = [...new Set((Array.isArray(input) ? input : [input]).map((item) => String(item || '').trim()).filter(Boolean))];
   if (!requested.length) return ['identity.me.read'];
-  const verboden = new Set<string>(API_PAT_FORBIDDEN_SCOPES);
+  const verboden = new Set<string>(API_PAT_FORBIDDEN_SCOPES.map((s) => s.toLowerCase()));
   const v2Write = new Set<string>(API_PAT_V2_WRITE_SCOPES);
   const schrijfAan = Boolean(opties.schrijfEnWebhooksAan);
   for (const scope of requested) {
+    const lower = scope.toLowerCase();
     // Onvoorwaardelijk verbod op systeem-/kluis-/apparaatgebieden en niet-v2 schrijfgebieden.
-    if (verboden.has(scope)) throw new Error('API_TOKEN_SCOPE_FORBIDDEN');
-    if (scope === 'device.command') throw new Error('API_TOKEN_SCOPE_FORBIDDEN');
-    if (scope.endsWith('.write') && !(schrijfAan && v2Write.has(scope))) {
+    if (verboden.has(lower)) throw new Error('API_TOKEN_SCOPE_FORBIDDEN');
+    if (lower === 'device.command') throw new Error('API_TOKEN_SCOPE_FORBIDDEN');
+    if (lower.endsWith('.write') && !(schrijfAan && v2Write.has(lower))) {
       throw new Error('API_TOKEN_SCOPE_FORBIDDEN');
     }
-    if (scope === 'files.upload' && !schrijfAan) {
+    if (lower === 'files.upload' && !schrijfAan) {
       throw new Error('API_TOKEN_SCOPE_FORBIDDEN');
     }
   }
@@ -105,8 +106,10 @@ async function telGebruik(id:string,now:number):Promise<GebruikGeteld|'ingetrokk
 }
 
 export async function resolveApiMachineToken(event:Record<string,unknown>,query:Record<string,string>={}){
+  const headers=headerMap(event);
   const gevraagdeRuimte=String(query.ruimte||'').trim().toLowerCase();
-  if(gevraagdeRuimte&&gevraagdeRuimte!=='prive')return{errorCode:'API_TOKEN_RUIMTE_FORBIDDEN',status:403} as const;
+  const headerRuimte=String(headers['x-ruimte']||'').trim().toLowerCase();
+  if((gevraagdeRuimte&&gevraagdeRuimte!=='prive')||(headerRuimte&&headerRuimte!=='prive'))return{errorCode:'API_TOKEN_RUIMTE_FORBIDDEN',status:403} as const;
   const token=bearerToken(event);
   if(!token)return{errorCode:'API_TOKEN_REQUIRED',status:401} as const;
   const record=await findByHash(sha(token));
