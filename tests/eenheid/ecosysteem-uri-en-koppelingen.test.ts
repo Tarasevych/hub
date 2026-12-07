@@ -346,24 +346,26 @@ export async function main(): Promise<number> {
 
     // Ідемпотентність повторної реєстрації (і за (bron, doel, relatie), і за повторним idempotentieSleutel)
     const opnieuw = await registreenTestKoppeling(u1, 'prive', notitieId, taakId, 'Оновлена назва');
+    const idemNotitieId = randomUUID();
+    const idemTaakId = randomUUID();
     const zelfdeSleutel1 = await registreerEcosysteemKoppeling(
       { userId: u1, ruimte: 'prive' },
       {
-        bron: { dienst: 'notities', soort: 'notitie', id: notitieId },
-        doel: { dienst: 'bord', soort: 'taak', id: taakId },
+        bron: { dienst: 'notities', soort: 'notitie', id: idemNotitieId },
+        doel: { dienst: 'bord', soort: 'taak', id: idemTaakId },
         relatie: 'vervolg_op',
         titel: 'Перша назва зі сталим ключем',
-        idempotentieSleutel: `idem-${notitieId}`,
+        idempotentieSleutel: `idem-${idemNotitieId}`,
       },
     );
     const zelfdeSleutel2 = await registreerEcosysteemKoppeling(
       { userId: u1, ruimte: 'prive' },
       {
-        bron: { dienst: 'notities', soort: 'notitie', id: notitieId },
-        doel: { dienst: 'bord', soort: 'taak', id: taakId },
+        bron: { dienst: 'notities', soort: 'notitie', id: idemNotitieId },
+        doel: { dienst: 'bord', soort: 'taak', id: idemTaakId },
         relatie: 'ingepland_op',
         titel: 'Оновлена назва зі сталим ключем',
-        idempotentieSleutel: `idem-${notitieId}`,
+        idempotentieSleutel: `idem-${idemNotitieId}`,
       },
     );
     check(
