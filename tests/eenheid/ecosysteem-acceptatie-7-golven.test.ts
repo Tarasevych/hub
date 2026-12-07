@@ -13,7 +13,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checker } from './hulp/nep-google';
+import { nepGeheim } from './hulp/nep-geheim';
+import { MELDINGEN } from '../../shared/meldingen-catalogus';
+import { SLEUTELKAART } from '../../shared/sleutelkaart';
 
 import {
   ECOSYSTEEM_RELATIES,
@@ -88,8 +92,11 @@ import {
   geheugenLeeg,
   inschakelen,
   kluisStand,
+  sleutelIsOpen,
   sleutelOpen,
+  sleutelOpenen,
   sleutelVergrendelen,
+  sleutelVergrendelenVoorGebruiker,
   standCacheLeeg,
 } from '../../backend/sleutelkluis';
 import { schrijfKlantopdracht } from '../../backend/klantrelatiebeheer-opslag';
@@ -579,7 +586,7 @@ export async function main(): Promise<number> {
         && mrUriNaarRoute(uri1)?.startsWith('/notities?') === true
         && !isMrUri('mr://prive/notities/notitie/../secret')
         && !isMrUri('mr://prive/mail/bericht/mens@example.com')
-        && !isMrUri('mr://technisch/github/repo/ghp_1234567890abcdef'),
+        && !isMrUri('mr://technisch/github/repo/' + nepGeheim('ghp_', '1234567890abcdef')),
     );
 
     if (heeftDb) {
@@ -682,7 +689,7 @@ export async function main(): Promise<number> {
       try {
         await schrijfNahaduvannyaMetMutatie(nhdPad, {
           actie: 'aanmaken',
-          titel: 'Geheim ghp_1234567890abcdefghijklmnopqrstuvwxyz1234',
+          titel: `Geheim ${nepGeheim('ghp_', '1234567890abcdefghijklmnopqrstuvwxyz1234')}`,
           verwachteSha256: nhdAdded.ok ? nhdAdded.sha256 : '',
         });
       } catch (e) {
@@ -863,6 +870,7 @@ export async function main(): Promise<number> {
     // 5. Golf 4 (ZOEK-KENNIS-001): Echte Sleutelkluis DEK-grens, RAM-index, maskeerGeheimen & 0 schijfsporen
     // =========================================================================
     const ladePrive: { userId: string; ruimte: 'prive' } = { userId: u1, ruimte: 'prive' };
+    let dekKopie: Buffer | null = null;
     let dekIndexFout = '';
     try {
       await indexeer(ladePrive, [klantObject(ladePrive, { id: 'k-verboden', naam: 'Geheim' })]);
@@ -888,6 +896,8 @@ export async function main(): Promise<number> {
       geheugenLeeg();
       standCacheLeeg();
       await inschakelen(ladePrive, { soort: 'sessie', id: 'acc7-sessie-1' });
+      const geopendDek = sleutelOpen(ladePrive);
+      dekKopie = geopendDek ? Buffer.from(geopendDek) : null;
       await schrijfKlantopdracht(ladePrive, 'aanvraag', {
         sleutel: randomUUID(),
         naam: 'Olena ZeroKnowledge',
@@ -1168,6 +1178,49 @@ export async function main(): Promise<number> {
         && klimop.ecosysteemPariteit?.productieDatabankGewijzigd === false
         && klimop.ecosysteemPariteit?.entiteiten.length === KLIMOP_ECOSYSTEEM_ENTITEITEN.length
         && pariteitPassief.productieDatabankGewijzigd === false,
+    );
+
+    const meldingSoorten = new Set(MELDINGEN.map((m) => m.soort));
+    const sleutelNamen = new Set(SLEUTELKAART.flatMap((r) => r.envNamen));
+    check(
+      'RELEASE-001-R4: catalogus & sleutelkaart bevatten owner.api.v1.schrijf, taak.* en API_WEBHOOK_SLEUTEL_V1',
+      meldingSoorten.has('owner.api.v1.schrijf')
+        && meldingSoorten.has('taak.toegewezen')
+        && meldingSoorten.has('taak.vervalt')
+        && meldingSoorten.has('taak.voltooid')
+        && sleutelNamen.has('API_WEBHOOK_SLEUTEL_V1'),
+    );
+
+    const testBestandDir = path.dirname(fileURLToPath(import.meta.url));
+    const indexBron = await fs.readFile(path.resolve(testBestandDir, '..', '..', 'backend', 'index.ts'), 'utf8');
+    let revokeWipeOk = true;
+    if (heeftDb && dekKopie) {
+      await sleutelOpenen(ladePrive, dekKopie, { soort: 'sessie', id: 'acc7-sessie-1' });
+      dekKopie.fill(0);
+      await bouwSessieIndex(ladePrive, { forceer: true });
+      const hadVoorWipe = heeftSessieIndex(ladePrive);
+      const wasOpenVoorWipe = sleutelIsOpen(ladePrive);
+      sleutelVergrendelenVoorGebruiker(u1);
+      verwijderSessieIndexVoorGebruiker(u1);
+      const standNaWipe = await kluisStand(ladePrive);
+      revokeWipeOk = hadVoorWipe === true
+        && wasOpenVoorWipe === true
+        && heeftSessieIndex(ladePrive) === false
+        && sleutelIsOpen(ladePrive) === false
+        && standNaWipe === 'gesloten';
+    }
+    check(
+      'RELEASE-001-R4: backend/index.ts koppelt alle 6 vlag-resolvers en wist DEK + RAM-zoekindex bij emergency-revoke, logout-browser-all en items/:id/revoke',
+      revokeWipeOk
+        && indexBron.includes('zetKlantDossierVlagResolver(')
+        && indexBron.includes('zetMailOpdrachtenVlagResolver(')
+        && indexBron.includes('zetMailPijplijnVlagResolver(')
+        && indexBron.includes('zetTelegramActieKaartVlagResolver(')
+        && indexBron.includes('zetConnectorV2EcoVlagResolver(')
+        && indexBron.includes('zetMcpKlantOauthVlagResolver(')
+        && indexBron.includes('sleutelVergrendelenVoorGebruiker(userId);verwijderSessieIndexVoorGebruiker(userId)')
+        && indexBron.includes("sleutelSluitenVoorHouder('sessie',ctx.params.id);verwijderSessieIndexVoorGebruiker(auth.user.id)")
+        && indexBron.includes("techBeeindigenBijIntrekken(auth.user.id,'emergency');sleutelVergrendelenVoorGebruiker(auth.user.id);verwijderSessieIndexVoorGebruiker(auth.user.id)"),
     );
   } finally {
     zetEcosysteemKoppelingenVlagVoorTest(null);

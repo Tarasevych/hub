@@ -71,6 +71,7 @@ export const SLEUTELKAART: readonly SleutelkaartRij[] = Object.freeze([
   envRij('archief', 'AI_ARCHIEF_SLEUTEL_V1', ['Архів діагностики браузера й ШІ', 'Archief van browser- en AI-diagnose'], ['backend/browser-diag-archief.ts']),
   envRij('huis', 'HUIS_ADAPTER_SLEUTEL_V1', ['Секрети підключень розумного дому', 'Geheimen van de koppelingen van het slimme huis'], ['backend/huis-vnext.ts']),
   envRij('ai-bevestiging', 'AI_BEVESTIGING_SLEUTEL_V1', ['Запити ШІ-агентів на підтвердження дій', 'Verzoeken van AI-agenten om acties te bevestigen'], ['backend/ai-bevestiging.ts']),
+  envRij('api-webhooks', 'API_WEBHOOK_SLEUTEL_V1', ['Секрети HMAC-вебвикликів /api/v1 (або TOTP_ENCRYPTION_KEY_V1 як запасний)', 'Geheimen van HMAC-webhooks /api/v1 (of TOTP_ENCRYPTION_KEY_V1 als terugval)'], ['backend/ecosysteem-webhooks.ts']),
   envRij('ruimte-binding', 'RUIMTE_BINDING_SLEUTEL_V1', ['Прив’язка сеансу до простору (звичайний чи технічний)', 'Binding van de sessie aan de ruimte (gewoon of technisch)'], ['backend/ruimte-sessie.ts'], {
     sleutel: ['Ключ печатки сервера (HMAC) RUIMTE_BINDING_SLEUTEL_V1; без нього — похідний від TOTP_ENCRYPTION_KEY_V1', 'Zegelsleutel van de server (HMAC) RUIMTE_BINDING_SLEUTEL_V1; zonder deze afgeleid van TOTP_ENCRYPTION_KEY_V1'],
     wieOpent: ['Нічого не ховає: печатка не дає підробити, у якому просторі ви працюєте.', 'Verbergt niets: het zegel voorkomt dat iemand vervalst in welke ruimte u werkt.'],

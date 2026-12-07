@@ -172,6 +172,11 @@
       "pad": "scripts/nahaduvannya-sync.mjs",
       "uk": "Детермінований розбірник і синхронізатор відкритого тексту NAHADUVANNYA.md із перевіркою очікуваного SHA-256 (409 при конфлікті) та безумовною відмовою запису за наявності шаблонів секретів.",
       "nl": "Deterministische parser en synchronisator voor NAHADUVANNYA.md in leesbare tekst met verwachte SHA-256-controle (409 bij conflict) en weigering bij gedetecteerde geheimpatronen."
+    },
+    {
+      "pad": "deploy/uitrol/maak-voorstelpakket.sh",
+      "uk": "Зміни в скрипті пакування передвипускного архіву перед перенесенням на сервер: формує архів коду без секретів для ручної інсталяції та перевірки цілісності без прямого розгортання.",
+      "nl": "Wijziging in het verpakkingsscript voor het vrijgavepakket voor overdracht naar de server: maakt een code-archief zonder geheimen voor handmatige installatie en integriteitscontrole zonder directe uitrol."
     }
   ],
   "controles": [

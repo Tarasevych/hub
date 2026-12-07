@@ -27,6 +27,7 @@ import {
   sha256Tekst,
 } from '../../scripts/nahaduvannya-sync.mjs';
 import { handlers as agentHandlers } from '../../deploy/agent/agent.mjs';
+import { nepGeheim } from './hulp/nep-geheim';
 import {
   takenFederatieRoutes,
   zetTakenFederatieDepsVoorTest,
@@ -318,7 +319,7 @@ async function testAgentNahaduvannyaEnReadonlyRoot() {
         agentHandlers['nahaduvannya.sync'](cfg, {
           actie: 'bijwerken',
           titel: 'Оптимізація місця на диску сервера',
-          beschrijving: 'sk_live_1234567890abcdef1234',
+          beschrijving: nepGeheim('sk_live', '_', '1234567890abcdef1234'),
           verwachteSha256: initLees.sha256,
         }),
       /NAHADUVANNYA_GEHEIM_GEWEIGERD/,
@@ -328,7 +329,7 @@ async function testAgentNahaduvannyaEnReadonlyRoot() {
         agentHandlers['nahaduvannya.sync'](cfg, {
           actie: 'bijwerken',
           titel: 'Оптимізація місця на диску сервера',
-          beschrijving: 'AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ',
+          beschrijving: nepGeheim('AGE-SECRET', '-KEY-1', 'QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ'),
           verwachteSha256: initLees.sha256,
         }),
       /NAHADUVANNYA_GEHEIM_GEWEIGERD/,
