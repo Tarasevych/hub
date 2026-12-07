@@ -69,6 +69,10 @@
     {
       "stap": "13) Повна публікація TRACE-001 і тимчасових артефактів аудиту: покадрові записи (clips-voor, clips) архівовано у гілку artefact/release-001-20261207 (<44 МіБ кожен), а скріншоти До/Після (94 JPG), скрипти harnas/, рішення власника, телеметрію, тест-звіт і путівник OVERZICHT-RELEASE-001 (.uk/.nl) зафіксовано в docs/bewijs/release-001/.",
       "resultaat": "100% доказів, рішень, перебігу думок і результатів перевірок (488/488 профільних модульних перевірок, 0 секретів) опубліковано на GitHub з дотриманням ліміту 100 МіБ на файл і перевірено за протоколом B-031."
+    },
+    {
+      "stap": "14) Виправлення чистої серверної збірки без rapporten/ після живого зворотного зв’язку (20261207-214828): під час NODE_ENV=production npm run build у чистому розпакуванні git archive на сервері скрипт scripts/kleur-contrast-controle.mjs впав із ENOENT: mkdtemp 'rapporten/contrast-XXXXXX'. Додано mkdirSync(..., { recursive: true }) перед mkdtempSync у scripts/kleur-contrast-controle.mjs, scripts/thema-css.mjs і scripts/merk-officieel-maken.mjs + регресійну перевірку в tests/eenheid/paletten-en-toestemming-20261207.test.ts.",
+      "resultaat": "Модульна перевірка paletten-en-toestemming-20261207 (12/12, сумарно 490/490 по 16 наборах) та повний NODE_ENV=production npm run build + rook-controle усередині чисто розпакованого .tar.gz без .git/ і rapporten/ проходять із кодом 0."
     }
   ],
   "keuzes": [
@@ -134,7 +138,7 @@
     },
     {
       "soort": "gewijzigd",
-      "pad": "server/achtergrond-werker.ts, src/gedeeld/LaagPortaal.tsx, src/gedeeld/CanoniekAccountMenu.tsx, src/gedeeld/KoekjesToestemming.tsx, src/paletten.css, src/meldingen/MeldingenPortaal.tsx, src/werkblad/*, src/huis/*, src/mail/*, src/systeem/ToegangslaagWeergave.tsx, src/apparaat-bevestiging/Luisteraar.tsx, shared/vlaggen.ts, scripts/vlaggen-bestuur-controle.mjs, .gitleaks.toml",
+      "pad": "server/achtergrond-werker.ts, src/gedeeld/LaagPortaal.tsx, src/gedeeld/CanoniekAccountMenu.tsx, src/gedeeld/KoekjesToestemming.tsx, src/paletten.css, src/meldingen/MeldingenPortaal.tsx, src/werkblad/*, src/huis/*, src/mail/*, src/systeem/ToegangslaagWeergave.tsx, src/apparaat-bevestiging/Luisteraar.tsx, shared/vlaggen.ts, scripts/vlaggen-bestuur-controle.mjs, scripts/kleur-contrast-controle.mjs, scripts/thema-css.mjs, scripts/merk-officieel-maken.mjs, .gitleaks.toml",
       "omschrijving": "12-пунктна оптимізація швидкодії та консолідація UI (R1–R5), єдина гідратація bootstrap, винесення кронів у worker thread, 4 палітри + День/Ніч, глобальна згода cookie, розумне керування прапорцями VLAG-002 та поодинока дедуплікація викликів."
     },
     {

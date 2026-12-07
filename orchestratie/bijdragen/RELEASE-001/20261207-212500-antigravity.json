@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "RELEASE-001/20261207-212500-antigravity",
   "taakId": "RELEASE-001",
-  "tijd": "2026-12-07T21:47:13.093Z",
+  "tijd": "2026-12-07T22:20:03.799Z",
   "uitvoerder": {
     "soort": "ai",
     "agent": "antigravity",
@@ -17,8 +17,8 @@
   },
   "soort": "afgerond",
   "wat": {
-    "uk": "Завершено 12-пунктну оптимізацію швидкодії та поодиноку дедуплікацію викликів (R1–R5), архівовано сирі записи екрана в artefact/release-001-20261207, сформовано повну доказову базу docs/bewijs/release-001/ («що є що», 94 скріншоти До/Після, телеметрія, тест-звіт) та оновлено досьє TRACE-001.",
-    "nl": "12-punts snelheidsoptimalisatie en ontdubbeling van pagina-aanroepen (R1–R5) afgerond, ruwe screencasts gearchiveerd in artefact/release-001-20261207, volledige bewijsmap docs/bewijs/release-001/ opgebouwd en TRACE-001-dossier bijgewerkt."
+    "uk": "Завершено 12-пунктну оптимізацію швидкодії та поодиноку дедуплікацію викликів (R1–R5), архівовано сирі записи екрана в artefact/release-001-20261207, сформовано повну доказову базу docs/bewijs/release-001/, виправлено створення rapporten/ перед mkdtempSync у скриптах збірки (scripts/kleur-contrast-controle.mjs, scripts/thema-css.mjs, scripts/merk-officieel-maken.mjs) із чистою перевіркою .tar.gz та оновлено досьє TRACE-001.",
+    "nl": "12-punts snelheidsoptimalisatie en ontdubbeling van pagina-aanroepen (R1–R5) afgerond, ruwe screencasts gearchiveerd in artefact/release-001-20261207, volledige bewijsmap docs/bewijs/release-001/ opgebouwd, aanmaak van rapporten/ vóór mkdtempSync in bouwscripts gefikst en TRACE-001-dossier bijgewerkt."
   },
   "waarom": {
     "uk": "Повна відповідність правилам TRACE-001, REGELS-RELEASES-001, SEC-PAKKET-001, VLAG-002 та збереження 100% історії розробки, тимчасових файлів, рішень і перевірок на GitHub.",
@@ -30,6 +30,8 @@
   "tak": "feature/release-001-20261207-021000",
   "pr": null,
   "commits": [
+    "55e9f64ee035ca477b21e6c0b6e2aec023a6b6e7",
+    "fc3dc3f2d8bdf6faac31994a4d3bc1191be50bd0",
     "56b11d3ca6278d3c5a83cd7ff0231aa5a9ef624d",
     "51b6075431f95963b54ae379b14ac652c91a011b",
     "f49ccc104c8bc30b4d39095d1d76f9f702fff448",

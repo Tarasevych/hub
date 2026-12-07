@@ -1,10 +1,11 @@
 // Maakt src/thema/paletten.css en (zonder --css-only) de opstartregels in index.html uit src/thema/paletten.ts (gebundeld met esbuild).
 // Gebruik: node scripts/thema-css.mjs [--css-only]
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 const cssOnly = process.argv.includes('--css-only');
+mkdirSync('rapporten', { recursive: true });
 const tmp = mkdtempSync(join('rapporten', 'thema-'));
 const uitJs = join(tmp, 'paletten.mjs');
 await build({ entryPoints: ['src/thema/paletten.ts'], outfile: uitJs, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });

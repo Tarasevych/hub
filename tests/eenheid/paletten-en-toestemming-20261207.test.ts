@@ -203,5 +203,30 @@ export async function main(): Promise<number> {
     if (vorigeLoc) Object.defineProperty(g, 'location', vorigeLoc); else delete g.location;
   }
 
+  // 6. Schone tarball-build zonder .gitignore-map rapporten/ (RELEASE-001).
+  const rapportenScripts = [
+    'scripts/kleur-contrast-controle.mjs',
+    'scripts/thema-css.mjs',
+    'scripts/merk-officieel-maken.mjs',
+  ];
+  const zonderMkdir = rapportenScripts.filter((p) => {
+    const src = readFileSync(p, 'utf8');
+    const idxMkdir = src.search(/mkdirSync\([^\n;]*['"]rapporten['"][^\n;]*recursive:\s*true/);
+    const idxTmp = src.indexOf('mkdtempSync(');
+    return idxMkdir < 0 || idxTmp < 0 || idxMkdir > idxTmp;
+  });
+  check(
+    'scripts met mkdtempSync onder rapporten/ maken eerst rapporten/ aan met { recursive: true }',
+    zonderMkdir.length === 0,
+    zonderMkdir.join(', '),
+  );
+  const { controleer: controleerKleurContrast } = await import('../../scripts/kleur-contrast-controle.mjs');
+  const contrastUitslag = await controleerKleurContrast();
+  check(
+    'kleur-contrast-controle.mjs slaagt zonder fouten over alle paletten',
+    contrastUitslag.fouten.length === 0 && contrastUitslag.paren.length > 0,
+    contrastUitslag.fouten.join('; '),
+  );
+
   return einde();
 }

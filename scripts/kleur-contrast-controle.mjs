@@ -3,7 +3,7 @@
 // і перевіряє числом (WCAG 2.x): текст ≥ 4,5:1, великий текст/іконки/рамки фокуса ≥ 3:1 — в обох темах.
 // Падає з кодом 1, якщо хоч одна пара не проходить. Викликається з `npm run build` і з тесту ontwerp-fundament-20261020.
 // Gebruik: node scripts/kleur-contrast-controle.mjs [--stil]
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
@@ -49,6 +49,7 @@ function parseerChrome(css) {
   return uit;
 }
 async function paletten() {
+  mkdirSync('rapporten', { recursive: true });
   const tmp = mkdtempSync(join('rapporten', 'contrast-'));
   try {
     const uitJs = join(tmp, 'paletten.mjs');

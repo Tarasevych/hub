@@ -31,7 +31,7 @@
     ]
   },
   "bewijsMapBestanden": 105,
-  "bewijsMapTotaalBytes": 8358979,
+  "bewijsMapTotaalBytes": 8359379,
   "bestanden": [
     {
       "pad": "audit-data-na.json",
@@ -555,8 +555,8 @@
     },
     {
       "pad": "testresultaten-release-001.json",
-      "bytes": 1974,
-      "sha256": "504c996b547a4915bb73bde264dbd141a1eef721cafe8890a423480fa4c893d7"
+      "bytes": 2374,
+      "sha256": "241cdf8869f747d9c0b039db5664a492dfaf94b5cc61a02814de317d27d2ac6e"
     }
   ]
 }
