@@ -236,8 +236,34 @@ export interface KlimopPlatformOverzicht {
     dubbelKetenIntegriteitOk: boolean;
     attestKetenIntegriteitOk: boolean;
   };
+  ecosysteemPariteit?: KlimopEcosysteemPariteitOverzicht;
   hulpmiddelen: readonly string[];
   productieOnaangetast: true;
+}
+
+export const KLIMOP_ECOSYSTEEM_ENTITEITEN = Object.freeze([
+  'ecosysteem_koppelingen',
+  'taken_federatie',
+  'ecosysteem_gebeurtenissen',
+  'ai_automatisering_stromen',
+] as const);
+
+export type KlimopEcosysteemEntiteitId = (typeof KLIMOP_ECOSYSTEEM_ENTITEITEN)[number];
+
+export interface KlimopEcosysteemEntiteitPariteit {
+  entiteit: KlimopEcosysteemEntiteitId;
+  tabel: string;
+  totaalErfenisRecords: number;
+  totaalKlimopRecords: number;
+  volledigGelijk: boolean;
+  afwijkingen: number;
+}
+
+export interface KlimopEcosysteemPariteitOverzicht {
+  modus: 'passief_alleen_lezen';
+  productieDatabankGewijzigd: false;
+  entiteiten: KlimopEcosysteemEntiteitPariteit[];
+  alleGelijk: boolean;
 }
 
 export const KLIMOP_VIJFTIEN_VRAGEN_LIJST: ReadonlyArray<{

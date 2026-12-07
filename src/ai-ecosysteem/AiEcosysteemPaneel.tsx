@@ -29,6 +29,9 @@ import {
 import AgentLogo from '../agenten/AgentLogo';
 import GeheugenStroomPaneel from './GeheugenStroomPaneel';
 import AgentCatalogus from '../agenten/AgentCatalogus';
+import WerkstromenBouwer from './WerkstromenBouwer';
+import { useVlag } from '../functievlag-lezen';
+import { ECOSYSTEEM_WERKSTROMEN_VLAG } from '../../shared/werkstromen-model';
 import './ai-ecosysteem.css';
 import './ai-ecosysteem-maquette.css';
 
@@ -218,6 +221,7 @@ interface PaneelProps {
 }
 
 export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelProps) {
+  const werkstromenAan = useVlag(ECOSYSTEEM_WERKSTROMEN_VLAG, false);
   const [laden, setLaden] = useState<'laden' | 'klaar' | 'fout'>('laden');
   const [fout, setFout] = useState<{ code: string; tekst: string; recht: boolean }>({ code: '', tekst: '', recht: false });
   const [data, setData] = useState<OverzichtAntwoord>({
@@ -894,6 +898,8 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 <span className='aie-ruimte-pil'>{tr(ruimteTitel.uk, ruimteTitel.nl)}</span>
               </div>
             </header>
+
+            {werkstromenAan ? <WerkstromenBouwer tr={tr} ruimte={data.ruimte} /> : null}
 
             <article className='aie-kaart aie-mq-kaart-workflows' data-aie-uitbreidingen-sectie='1'>
               <h2><Blocks size={18} aria-hidden='true' /> {tr('Адаптація та розширення в межах простору облікового запису', 'Aanpassing en uitbreiding binnen uw accountruimte')}</h2>

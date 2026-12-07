@@ -111,6 +111,10 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.ecosysteem.webhook.aangemaakt': ['Зареєстровано HMAC-вебвиклик екосистеми', 'HMAC-webhook van ecosysteem geregistreerd'],
   'owner.ecosysteem.webhook.ontvangen': ['Отримано й перевірено вхідний HMAC-вебвиклик', 'Inkomende HMAC-webhook ontvangen en geverifieerd'],
   'owner.ecosysteem.webhook.afgeleverd': ['Доставлено вихідний HMAC-вебвиклик події екосистеми', 'Uitgaande HMAC-webhook van ecosysteem afgeleverd'],
+  'owner.ai.werkstroom.opgeslagen': ['Збережено міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom opgeslagen'],
+  'owner.ai.werkstroom.uitgevoerd': ['Виконано міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom uitgevoerd'],
+  'owner.ai.werkstroom.noodstop': ['Активовано аварійний вимикач робочих потоків', 'Noodstop voor ecosysteem-werkstromen geactiveerd'],
+  'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
 };
 const siteTitle = (e: ActivityEvent, lang: Lang): string => {
   // Een AI-actie noemt wat ze deed en waarop («Прочитав файл …»), niet het algemene «mcp tool».

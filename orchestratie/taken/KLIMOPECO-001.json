@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "KLIMOPECO-001",
+  "titel": "Wave 6 (KLIMOP-ECO-001) — Cross-Service Workflows, Event Subscriber & Passive Klimop Parity",
+  "agent": "antigravity",
+  "tak": "feature/klimop-eco-001-20261207-014000",
+  "basisCommit": "1731b2afc24081b815775eb9801adcc93d1a7879",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.5",
+  "regelsHash": "c084885828e73987be1aa4063c4558cdbbaa7f6e2a3d99065bc22710de1f922f",
+  "staat": "in_progress",
+  "gestart": "2026-12-07T01:40:00.000Z",
+  "bijgewerkt": "2026-12-07T01:40:00.000Z",
+  "omschrijving": "Wave 6 (KLIMOP-ECO-001): Cross-service workflow builder behind ecosysteem-werkstromen-v1, event bus subscriber with loop/ping-pong guard and instant kill-switch, and passive Klimop parity diagnostics.",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

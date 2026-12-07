@@ -28,6 +28,7 @@ const RULES: Array<[RegExp, string]> = [
   [/^owner\.mail\.microsoft|^mail\.microsoft/, 'mail:microsoft'],
   [/^owner\.mail\.|^mail\./, 'mail:google'], [/^owner\.cloud\.|^cloud\./, 'cloud:google'], [/^owner\.calendar\.|^agenda\./, 'calendar:google'], [/^owner\.github\./, 'github'],
   [/^owner\.ai\.agenten\./, 'claude'],
+  [/^owner\.ai\.werkstroom\./, 'ai'],
   [/^owner\.ai\.|^owner\.chat\./, 'ai:anthropic'], [/^owner\.(agent|agents)\.|^owner\.(terminal|remote)\./, 'agent'],
   [/^owner\.(mcp|vaardigheden|connector)\.|^koppeling_gewijzigd$/, 'claude'], [/^owner\.(browser|extensie)\./, 'browser'],
   [/^owner\.api\.|^owner\.vault\./, 'api'],

@@ -15,6 +15,7 @@ import { error, json, rateLimit, type RouterMiddleware } from '../server/platfor
 import { auditToevoegen } from '../server/platform/audit';
 import { getPool } from '../server/platform/pg';
 import { alsGebruiker } from './ai-toestemmingen';
+import { inLade } from './ecosysteem-koppelingen';
 import {
   AGENT_BEHEER_SECTIES,
   AGENT_ICOON_KEUZES,
@@ -289,7 +290,7 @@ export async function bewaarAgentInstellingen(
 
   const gepauzeerdOp = gepauzeerd ? (huidig.gepauzeerdOp ?? new Date().toISOString()) : null;
 
-  const rij = await alsGebruiker(lade.userId, async (q) =>
+  const rij = await inLade(lade, async (q) =>
     (await q(
       `INSERT INTO app.ai_agent_instellingen (
          user_id, ruimte, agent_slug, weergave_naam, icoon_id, beschrijving, kleur,
@@ -666,7 +667,7 @@ export async function bewaarKennisBron(
   const actief = invoer.actief !== false;
   const bronHash = sha256Tekst(`${inhoudUk}\n---\n${inhoudNl}`);
 
-  const rij = await alsGebruiker(lade.userId, async (q) =>
+  const rij = await inLade(lade, async (q) =>
     (await q(
       `INSERT INTO app.ai_kennis_bronnen (
          user_id, ruimte, sleutel, afdeling, titel_uk, titel_nl, samenvatting_uk, samenvatting_nl,
@@ -1180,7 +1181,7 @@ export async function leesAutomatiseringOverzicht(lade: Lade): Promise<{
 }> {
   const sjablonen = AUTOMATISERING_SJABLONEN.filter((s) => s.ruimte === 'beide' || s.ruimte === lade.ruimte);
   try {
-    const [sRows, rRows] = await alsGebruiker(lade.userId, async (q) => {
+    const [sRows, rRows] = await inLade(lade, async (q) => {
       const sr = await q(`SELECT * FROM app.ai_automatisering_stromen WHERE user_id = $1 AND ruimte = $2 ORDER BY bijgewerkt_op DESC LIMIT 50`, [lade.userId, lade.ruimte]);
       const rr = await q(`SELECT * FROM app.ai_automatisering_runs WHERE user_id = $1 AND ruimte = $2 ORDER BY gestart_op DESC LIMIT 30`, [lade.userId, lade.ruimte]);
       return [sr, rr] as const;
@@ -1252,7 +1253,7 @@ export async function bewaarAutomatiseringStroom(
     geldigTot = new Date(ms).toISOString();
   }
 
-  const rij = await alsGebruiker(lade.userId, async (q) =>
+  const rij = await inLade(lade, async (q) =>
     (await q(
       `INSERT INTO app.ai_automatisering_stromen (
          user_id, ruimte, slug, titel, doel, agent_slug, sjabloon_id, stappen, vereiste_rechten,
@@ -1288,7 +1289,7 @@ export async function voerAutomatiseringStroomUit(
   gestartDoor = 'gebruiker',
 ): Promise<{ ok: true; run: AiAutomatiseringRun; stroom: AiAutomatiseringStroom } | { ok: false; code: string }> {
   const zoekSleutel = String(stroomSlugOfId ?? '').trim().toLowerCase();
-  const stroomRij = await alsGebruiker(lade.userId, async (q) =>
+  const stroomRij = await inLade(lade, async (q) =>
     (await q(
       UUID_RE.test(zoekSleutel)
         ? `SELECT * FROM app.ai_automatisering_stromen WHERE id = $1 AND user_id = $2 AND ruimte = $3`
@@ -1314,7 +1315,7 @@ export async function voerAutomatiseringStroomUit(
       : (voorkeur ? voorkeur.sleutels : STANDAARD()),
   );
 
-  const runRij = await alsGebruiker(lade.userId, async (q) =>
+  const runRij = await inLade(lade, async (q) =>
     (await q(
       `INSERT INTO app.ai_automatisering_runs (stroom_id, user_id, ruimte, agent_slug, gestart_door, status)
        VALUES ($1, $2, $3, $4, $5, 'bezig') RETURNING *`,
@@ -1407,7 +1408,7 @@ export async function voerAutomatiseringStroomUit(
     }
   }
 
-  const klaarRij = await alsGebruiker(lade.userId, async (q) => {
+  const klaarRij = await inLade(lade, async (q) => {
     await q(`UPDATE app.ai_automatisering_stromen SET laatste_run_op = now(), bijgewerkt_op = now() WHERE id = $1`, [stroom.id]);
     return (await q(
       `UPDATE app.ai_automatisering_runs
@@ -1432,7 +1433,7 @@ export async function zetAutomatiseringStatus(
   const s = String(slugOfId ?? '').trim().toLowerCase();
   if (actie === 'annuleer_run') {
     if (!UUID_RE.test(s)) return { ok: false, code: 'AUTOMATISERING_RUN_ONGELDIG' };
-    const n = await alsGebruiker(lade.userId, async (q) =>
+    const n = await inLade(lade, async (q) =>
       (await q(
         `UPDATE app.ai_automatisering_runs SET status = 'geannuleerd', afgerond_op = now()
          WHERE id = $1 AND user_id = $2 AND ruimte = $3 AND status IN ('bezig', 'wacht_op_bevestiging')`,
@@ -1442,7 +1443,7 @@ export async function zetAutomatiseringStatus(
     return n > 0 ? { ok: true } : { ok: false, code: 'AUTOMATISERING_NIET_GEVONDEN' };
   }
   const nieuweStatus = actie === 'pauzeer' ? 'gepauzeerd' : actie === 'hervat' ? 'actief' : 'ingetrokken';
-  const n = await alsGebruiker(lade.userId, async (q) =>
+  const n = await inLade(lade, async (q) =>
     (await q(
       UUID_RE.test(s)
         ? `UPDATE app.ai_automatisering_stromen SET status = $4, bijgewerkt_op = now() WHERE id = $1 AND user_id = $2 AND ruimte = $3`

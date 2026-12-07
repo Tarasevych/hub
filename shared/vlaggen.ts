@@ -718,6 +718,21 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen blokkeert de nieuwe /api/v1-schrijfroutes, pauzeert uitgaande webhooks en verbergt de extra scopes bij tokenuitgifte zonder bestaande sleutels te wijzigen.',
     ],
   },
+  'ecosysteem-werkstromen-v1': {
+    naam: ['Міжслужбові робочі потоки ШІ та передплатник шини подій', 'Ecosysteem-werkstromen en gebeurtenissenbus-abonnee'],
+    wat: [
+      'Додає конструктор правил «Коли подія → Якщо умови → То кроки» у межах однієї шухляди (Lade), передплатника шини подій із захистом від циклів (глибина до 5) і миттєвим аварійним вимикачем (noodstop).',
+      'Voegt de bouwer voor «Wanneer gebeurtenis → Als voorwaarden → Dan stappen» binnen één gegevensruimte (Lade), de gebeurtenissenbus-abonnee met lusbewaking (diepte tot 5) en de directe noodstop toe.',
+    ],
+    wanneer: [
+      'Увімкніть після перевірки, коли потрібні автоматичні ланцюжки між службами простору; критичні пристрої (замки, тривога, дим, газ) та привілейовані області завжди виключені.',
+      'Zet aan na controle wanneer automatische ketens tussen diensten nodig zijn; kritieke mogelijkheden (slot, alarm, rook, gas) en bevoorrechte scopes blijven altijd uitgesloten.',
+    ],
+    gevolg: [
+      'Вимкнення приховує конструктор потоків та призупиняє фонового передплатника подій без втрати вже збережених правил і попередніх розширень.',
+      'Uitschakelen verbergt de werkstromenbouwer en pauzeert de achtergrond-abonnee zonder opgeslagen regels of bestaande uitbreidingen te wijzigen.',
+    ],
+  },
 };
 
 

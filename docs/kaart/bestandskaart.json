@@ -3812,6 +3812,31 @@
    "pad": "tests/eenheid/toegang-bus-contract.test.ts",
    "wat": "Eenheidstests voor MCP v2 contract, OAuth 2.1 PKCE, gebeurtenissenbus, webhooks, API v1 schrijfroutes en migratie 0366.",
    "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "shared/werkstromen-model.ts",
+   "wat": "Puur gedeeld werkstromenmodel, DAG-/lusvalidator en uitsluiting van kritieke soorten en verboden scopes.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "backend/ecosysteem-werkstromen.ts",
+   "wat": "Serverroutes /api/owner/ai/werkstromen/*, gebeurtenisabonnee (cron) met ketendieptelimiet en directe noodstop binnen inLade.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "src/ai-ecosysteem/werkstromen-client.ts",
+   "wat": "Client-aanroepen voor de tweetalige werkstromenbouwer achter vlag ecosysteem-werkstromen-v1.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "src/ai-ecosysteem/WerkstromenBouwer.tsx",
+   "wat": "Tweetalige (uk + nl) werkstromenbouwer met noodstopknop, trigger-/voorwaarden-/stappeneditor en simulatie.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-werkstromen.test.ts",
+   "wat": "Eenheidstests en contracttests voor migratie 0367, Lade-isolatie, noodstop, lusdetectie, achterwaartse compatibiliteit en passieve Klimop-pariteit.",
+   "sinds": "KLIMOPECO-001"
   }
  ]
 }
