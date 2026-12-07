@@ -20,9 +20,20 @@ import { OVERDRACHT_GRENZEN, overdrachtGrens, type CloudTaak, type CloudTaakPunt
 import { hoortBij, ladeFilter, ladeVelden, type Lade } from '../shared/ruimte-scheiding';
 import { cloudVoorvoegsel, ladeNogGeldig, ladeOf, metLade, padInLade } from './ruimte-cloud-agenda';
 import { googleSuiteDriveProviderSnapshot, googleSuitePrincipalAccessToken } from './google-suite-inrichting';
-import { schoneNaam, veiligeMime } from '../shared/cloud-vnext-model';
+import { schoneNaam, veiligeMime, veiligUploadMime } from '../shared/cloud-vnext-model';
 import { vnextFoutAntwoord } from './cloud-vnext-fout';
-import { eigenQuotaWeigering } from './cloud-vnext-bestanden';
+import {
+  CLOUD_ADAPTERS_BOOM_VLAG,
+  eigenQuotaWeigering,
+  leesAdapterConfigVoorLade,
+  type AdapterBoomAanbieder,
+  type AdapterBoomKoppelingConfig,
+} from './cloud-vnext-bestanden';
+import { cloudVlagAan } from './cloud-vlaggen-poort';
+import { registreerEcosysteemKoppeling, type RegistreerKoppelingParams } from './ecosysteem-koppelingen';
+import { journaalSchrijf, type JournaalSchrijf } from './beheer-journaal';
+import { webdavLeesBestand, webdavSchrijfBestand, type BinaireHaal } from './verbinding-adapters/webdav';
+import { s3LeesObject, s3SchrijfObject, veiligS3Prefix, veiligS3SleutelPad } from './verbinding-adapters/s3';
 
 const TAKEN = 'cloud_taken_v1';
 const ITEMS = 'cloud_items_v1';
@@ -67,6 +78,9 @@ const UITLEG: Record<string, Tweetalig> = {
   GEANNULEERD: ['Зупинено на ваше прохання.', 'Op uw verzoek gestopt.'],
   LADE_GESLOTEN: ['Технічний простір цього завдання закритий (профіль вимкнено або служба «Хмара» не на власних даних) — передачу не виконано.', 'De technische ruimte van deze taak is gesloten (profiel uit of dienst «Хмара» niet op eigen gegevens) — de overdracht is niet uitgevoerd.'],
   QUOTA_BEREIKT: ['Досягнуто квоти вашого сховища, яку встановив власник сервера.', 'Het quotum van uw opslag (ingesteld door de eigenaar van de server) is bereikt.'],
+  ADAPTER_NIET_GEKOPPELD: ['Зовнішній адаптер (Nextcloud або S3) не підключено у цьому просторі.', 'De externe adapter (Nextcloud of S3) is niet gekoppeld in deze ruimte.'],
+  ADAPTER_WEIGERT: ['Зовнішнє сховище відхилило запит на читання або запис файла.', 'De externe opslag weigerde het lees- of schrijfverzoek.'],
+  SLEUTELKLUIS_GESLOTEN: ['Сховище ключів зачинене: розблокуйте його для читання облікових даних адаптера.', 'De sleutelkluis is gesloten: ontgrendel deze om de adaptergegevens te lezen.'],
 };
 const grensFout = (code: 'DOEL_LIMIET' | 'BRON_LIMIET', dienst: string): { code: string; uitleg: Tweetalig; suggestie?: Tweetalig } => {
   const g = overdrachtGrens(dienst);
@@ -90,6 +104,200 @@ let vrijeBytes = async (): Promise<number | null> => {
   try { const { statfs } = await import('node:fs/promises'); const s = await statfs(process.env.UPLOADS_DIR || '/srv/data/uploads'); return Number(s.bavail) * Number(s.bsize); } catch { return null; }
 };
 const SCHIJF_RESERVE = 256 * 1024 * 1024;
+
+/** Overige adapter- en ecosysteemkoppeling-aanbieders — overschrijfbaar voor eenheidstests zonder DB/netwerk. */
+let adapterConfigLezer = (
+  lade: Lade,
+  aanbieder: AdapterBoomAanbieder,
+  koppelingId?: string,
+): Promise<AdapterBoomKoppelingConfig | null> => leesAdapterConfigVoorLade(lade, aanbieder, koppelingId);
+let adapterHaal: BinaireHaal | null = null;
+let adapterAuditSchrijver = (entry: JournaalSchrijf): Promise<unknown> => journaalSchrijf(entry);
+let adapterKoppelingSchrijver = (lade: Lade, params: RegistreerKoppelingParams): Promise<unknown> =>
+  registreerEcosysteemKoppeling(lade, params);
+let adapterToestaanHttp = false;
+
+const veiligeMrId = (prefix: string, waarde: string): string => {
+  const b64 = Buffer.from(waarde, 'utf8').toString('base64url');
+  const schoon = `${prefix}-${b64}`.replace(/[^A-Za-z0-9._:@+=~-]/g, '-');
+  return schoon.slice(0, 220);
+};
+
+const padNaam = (p: string): string => {
+  const segs = String(p || '').split('/').filter(Boolean);
+  return schoneNaam(segs[segs.length - 1] || '') || 'bestand';
+};
+
+const combineerMapEnNaam = (mapPad: string | undefined, explicietPad: string | undefined, bestandsNaam: string): string => {
+  const schoonExpliciet = String(explicietPad || '').trim().replace(/^\/+/, '');
+  if (schoonExpliciet && !schoonExpliciet.endsWith('/')) return schoonExpliciet;
+  const basisMap = (schoonExpliciet || String(mapPad || '')).trim().replace(/^\/+|\/+$/g, '');
+  const schoonBestand = schoneNaam(bestandsNaam) || 'bestand';
+  return basisMap ? `${basisMap}/${schoonBestand}` : schoonBestand;
+};
+
+const leesUitAdapter = async (
+  lade: Lade,
+  punt: CloudTaakPunt,
+): Promise<{ buf: Buffer; naam: string; mime: string; bronUriId: string; bronSoort: string }> => {
+  if (punt.dienst !== 'nextcloud' && punt.dienst !== 's3') throw new Error('ACTIE_ONGELDIG');
+  const p = punt as Extract<CloudTaakPunt, { dienst: 'nextcloud' | 's3' }>;
+  const cfg = await adapterConfigLezer(lade, p.dienst as AdapterBoomAanbieder, p.koppelingId || p.account);
+  if (!cfg) throw new Error('ADAPTER_NIET_GEKOPPELD');
+  const g = OVERDRACHT_GRENZEN[punt.dienst];
+  const maxBytes = g?.downloadMaxBytes ?? 32 * 1024 * 1024;
+  if (cfg!.aanbieder === 'nextcloud') {
+    const pad = String((punt as { pad?: string; id?: string }).pad || (punt as { id?: string }).id || '').trim().replace(/^\/+/, '');
+    if (!pad) fout('BRON_ONBEKEND');
+    const res = await webdavLeesBestand(adapterHaal, cfg!.adres, cfg!.gebruiker, cfg!.wachtwoord, pad, {
+      maxBytes,
+      toestaanHttp: adapterToestaanHttp,
+    });
+    if (!res.ok) {
+      if (res.fout === 'WEBDAV_BESTAND_TE_GROOT') fout('BRON_LIMIET');
+      if (res.fout === 'WEBDAV_PAD_ONGELDIG' || res.fout === 'WEBDAV_NIET_GEVONDEN') fout('BRON_ONBEKEND');
+      fout('ADAPTER_WEIGERT');
+    }
+    const { buffer, contentType } = (res as { ok: true; waarde: { buffer: Buffer; contentType: string } }).waarde;
+    const naam = schoneNaam((punt as { naam?: string }).naam || padNaam(pad)) || 'bestand';
+    return {
+      buf: buffer,
+      naam,
+      mime: veiligeMime(veiligUploadMime(contentType, naam)),
+      bronUriId: veiligeMrId(`nextcloud_${cfg!.koppelingId}`, pad),
+      bronSoort: 'adapter_bestand',
+    };
+  }
+  const s3Cfg = cfg as Extract<AdapterBoomKoppelingConfig, { aanbieder: 's3' }>;
+  const sleutelPad = veiligS3SleutelPad(String((punt as { sleutel?: string }).sleutel || ''));
+  if (!sleutelPad) fout('BRON_ONBEKEND');
+  const emmer = str((punt as { emmer?: string }).emmer) || s3Cfg.emmer;
+  const res = await s3LeesObject(
+    adapterHaal,
+    s3Cfg.eindpunt,
+    emmer,
+    { toegangsId: s3Cfg.toegangsId, geheim: s3Cfg.geheim, regio: s3Cfg.regio },
+    sleutelPad!,
+    { maxBytes, toestaanHttp: adapterToestaanHttp },
+  );
+  if (!res.ok) {
+    if (res.fout === 'S3_BESTAND_TE_GROOT') fout('BRON_LIMIET');
+    if (res.fout === 'S3_PAD_ONGELDIG' || res.fout === 'S3_NIET_GEVONDEN') fout('BRON_ONBEKEND');
+    fout('ADAPTER_WEIGERT');
+  }
+  const { buffer, contentType } = (res as { ok: true; waarde: { buffer: Buffer; contentType: string } }).waarde;
+  const naam = schoneNaam((punt as { naam?: string }).naam || padNaam(sleutelPad!)) || 'bestand';
+  return {
+    buf: buffer,
+    naam,
+    mime: veiligeMime(veiligUploadMime(contentType, naam)),
+    bronUriId: veiligeMrId(`s3_${s3Cfg.koppelingId}`, `${emmer}:${sleutelPad}`),
+    bronSoort: 'adapter_bestand',
+  };
+};
+
+const schrijfNaarAdapter = async (
+  lade: Lade,
+  punt: CloudTaakPunt,
+  buf: Buffer,
+  naam: string,
+  mime: string,
+): Promise<{ doelPad: string; doelUriId: string; doelSoort: string }> => {
+  if (punt.dienst !== 'nextcloud' && punt.dienst !== 's3') throw new Error('ACTIE_ONGELDIG');
+  const p = punt as Extract<CloudTaakPunt, { dienst: 'nextcloud' | 's3' }>;
+  const cfg = await adapterConfigLezer(lade, p.dienst as AdapterBoomAanbieder, p.koppelingId || p.account);
+  if (!cfg) throw new Error('ADAPTER_NIET_GEKOPPELD');
+  const g = OVERDRACHT_GRENZEN[punt.dienst];
+  const maxBytes = g?.uploadMaxBytes ?? 32 * 1024 * 1024;
+  if (buf.length > maxBytes) fout('DOEL_LIMIET');
+
+  if (cfg!.aanbieder === 'nextcloud') {
+    const doelPad = combineerMapEnNaam(
+      (punt as { mapPad?: string }).mapPad,
+      (punt as { pad?: string }).pad,
+      naam,
+    );
+    const res = await webdavSchrijfBestand(adapterHaal, cfg!.adres, cfg!.gebruiker, cfg!.wachtwoord, doelPad, buf, {
+      contentType: mime,
+      maxBytes,
+      toestaanHttp: adapterToestaanHttp,
+    });
+    if (!res.ok) {
+      if (res.fout === 'WEBDAV_BESTAND_TE_GROOT') fout('DOEL_LIMIET');
+      fout('ADAPTER_WEIGERT');
+    }
+    return {
+      doelPad: (res as { ok: true; waarde: { pad: string } }).waarde.pad,
+      doelUriId: veiligeMrId(`nextcloud_${cfg!.koppelingId}`, (res as { ok: true; waarde: { pad: string } }).waarde.pad),
+      doelSoort: 'adapter_bestand',
+    };
+  }
+  const s3Cfg = cfg as Extract<AdapterBoomKoppelingConfig, { aanbieder: 's3' }>;
+  const ruweSleutel = combineerMapEnNaam(
+    (punt as { mapPad?: string }).mapPad,
+    (punt as { sleutel?: string }).sleutel,
+    naam,
+  );
+  const doelSleutel = veiligS3SleutelPad(ruweSleutel) ?? fout('ACTIE_ONGELDIG');
+  const emmer = str((punt as { emmer?: string }).emmer) || s3Cfg.emmer;
+  const res = await s3SchrijfObject(
+    adapterHaal,
+    s3Cfg.eindpunt,
+    emmer,
+    { toegangsId: s3Cfg.toegangsId, geheim: s3Cfg.geheim, regio: s3Cfg.regio },
+    doelSleutel,
+    buf,
+    { contentType: mime, maxBytes, toestaanHttp: adapterToestaanHttp },
+  );
+  if (!res.ok) {
+    if (res.fout === 'S3_BESTAND_TE_GROOT') fout('DOEL_LIMIET');
+    fout('ADAPTER_WEIGERT');
+  }
+  return {
+    doelPad: (res as { ok: true; waarde: { sleutel: string } }).waarde.sleutel,
+    doelUriId: veiligeMrId(`s3_${s3Cfg.koppelingId}`, `${emmer}:${(res as { ok: true; waarde: { sleutel: string } }).waarde.sleutel}`),
+    doelSoort: 'adapter_bestand',
+  };
+};
+
+const registreerOverdrachtSpoor = async (
+  lade: Lade,
+  taak: MetId<TaakRecord>,
+  bronRef: { soort: string; id: string },
+  doelRef: { soort: string; id: string },
+  naam: string,
+  bytes: number,
+): Promise<void> => {
+  await adapterKoppelingSchrijver(lade, {
+    bron: { dienst: 'cloud', soort: bronRef.soort, id: bronRef.id },
+    doel: { dienst: 'cloud', soort: doelRef.soort, id: doelRef.id },
+    relatie: 'gemaakt_uit',
+    titel: naam,
+    metadata: {
+      taakId: taak.id,
+      soort: taak.soort || 'kopie',
+      bronDienst: taak.bron?.dienst || '',
+      doelDienst: taak.doel?.dienst || '',
+      bytes,
+    },
+    idempotentieSleutel: `cloud-overdracht:${taak.id}`,
+  }).catch(() => undefined);
+  await adapterAuditSchrijver({
+    actie: 'owner.cloud.adapter.overdracht',
+    actor: lade.userId,
+    eigenaar: lade.userId,
+    resultaat: 'ok',
+    service: 'cloud',
+    details: {
+      taakId: taak.id,
+      soort: taak.soort || 'kopie',
+      bronDienst: taak.bron?.dienst || '',
+      doelDienst: taak.doel?.dienst || '',
+      naam,
+      bytes,
+    },
+  }).catch(() => undefined);
+};
 
 // Drive-aanroepen, gespiegeld aan de productie (google-suite-browser.ts): multipart-upload en alt=media, host vastgepind.
 const driveStat = async (token: string, fileId: string): Promise<{ naam: string; bytes: number; mime: string } | null> => {
@@ -180,7 +388,15 @@ async function tik(): Promise<void> {
       const code = String((e as Error)?.message || 'GOOGLE_WEIGERT');
       const [vers] = await db.get<TaakRecord>(TAKEN, [taak.id]);
       if (vers && vers.stand === 'geannuleerd') return; // intussen geannuleerd: zo laten
-      const f = code === 'DOEL_LIMIET' || code === 'BRON_LIMIET' ? grensFout(code, 'google-drive') : { code: UITLEG[code] ? code : 'GOOGLE_WEIGERT', uitleg: UITLEG[code] ?? UITLEG.GOOGLE_WEIGERT };
+      const grensDienst = code === 'DOEL_LIMIET'
+        ? (taak.doel?.dienst || 'google-drive')
+        : (taak.bron?.dienst || 'google-drive');
+      const fallbackCode = (taak.bron?.dienst === 'nextcloud' || taak.bron?.dienst === 's3' || taak.doel?.dienst === 'nextcloud' || taak.doel?.dienst === 's3')
+        ? 'ADAPTER_WEIGERT'
+        : 'GOOGLE_WEIGERT';
+      const f = code === 'DOEL_LIMIET' || code === 'BRON_LIMIET'
+        ? grensFout(code, grensDienst)
+        : { code: UITLEG[code] ? code : fallbackCode, uitleg: UITLEG[code] ?? UITLEG[fallbackCode] };
       await taakBijwerken({ ...(vers as TaakRecord), id: taak.id }, { stand: 'fout', fout: f });
     });
   } finally { bezigNu = false; }
@@ -196,7 +412,14 @@ async function voer(t: MetId<TaakRecord>): Promise<void> {
   if (!(await ladeNogGeldig(lade.userId, lade.ruimte, 'cloud'))) fout('LADE_GESLOTEN');
   return metLade(lade, 'cloud', () => voerInLade(t, lade));
 }
-async function voerInLade(t: MetId<TaakRecord>, lade: Lade): Promise<void> {
+type TaakDirectDeps = {
+  leesEigen?: (lade: Lade, id: string) => Promise<{ naam: string; mime: string; bytes: number; buf: Buffer } | null>;
+  schrijfEigen?: (lade: Lade, doelMapId: string | null, naam: string, mime: string, buf: Buffer, bron: string) => Promise<{ id: string; naam: string }>;
+  verwijderEigen?: (lade: Lade, id: string) => Promise<void>;
+  taakBijwerken?: (t: MetId<TaakRecord>, delta: Partial<TaakRecord>) => Promise<MetId<TaakRecord>>;
+  isGeannuleerd?: (id: string) => Promise<boolean>;
+};
+async function voerInLade(t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps = {}): Promise<void> {
   const bron = t.bron as CloudTaakPunt, doel = t.doel as CloudTaakPunt;
   if (bron.dienst === 'eigen' && doel.dienst === 'google-drive') {
     const item = await eigenItem(lade, idOfNull(bron.id)) ?? fout('BRON_ONBEKEND');
@@ -268,6 +491,114 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade): Promise<void> {
     } finally { await rm(tmpMap, { recursive: true, force: true }).catch(() => undefined); }
     return;
   }
+
+  // ---- Overdrachten met Nextcloud (WebDAV) & S3 (VERRIJK-001, vlag cloud-adapters-boom-v1)
+  const isAdapter = (d: string) => d === 'nextcloud' || d === 's3';
+  if (
+    (bron.dienst === 'eigen' && isAdapter(doel.dienst))
+    || (isAdapter(bron.dienst) && doel.dienst === 'eigen')
+    || (isAdapter(bron.dienst) && isAdapter(doel.dienst))
+  ) {
+    let bytesBuf: Buffer;
+    let eindNaam: string;
+    let mime: string;
+    let bronRef: { soort: string; id: string };
+    let eigenBronItem: MetId<ItemRecord> | null = null;
+
+    if (bron.dienst === 'eigen') {
+      if (deps.leesEigen && idOfNull(bron.id)) {
+        const g = OVERDRACHT_GRENZEN[doel.dienst];
+        const uit = await deps.leesEigen(lade, idOfNull(bron.id)!) ?? fout('BRON_ONBEKEND');
+        if (g?.uploadMaxBytes !== null && g?.uploadMaxBytes !== undefined && uit.bytes > g.uploadMaxBytes) fout('DOEL_LIMIET');
+        bytesBuf = uit.buf;
+        eindNaam = schoneNaam(str(t.naam) || uit.naam) || 'bestand';
+        mime = veiligeMime(uit.mime || 'application/octet-stream');
+        bronRef = { soort: 'bestand', id: idOfNull(bron.id)! };
+        eigenBronItem = { id: idOfNull(bron.id)! };
+      } else {
+        const item = await eigenItem(lade, idOfNull(bron.id)) ?? fout('BRON_ONBEKEND');
+        if (str(item.verwijderdOp) || (item.kind ?? 'file') !== 'file') fout('BRON_ONBEKEND');
+        const pad = str(item.storagePath);
+        if (!pad || !padInLade(pad, lade)) fout('BRON_ONBEKEND');
+        const g = OVERDRACHT_GRENZEN[doel.dienst];
+        if (g?.uploadMaxBytes !== null && g?.uploadMaxBytes !== undefined && num(item.sizeBytes) > g.uploadMaxBytes) fout('DOEL_LIMIET');
+        const [gelezen] = await storage.read([pad], { eigenaar: str(item.ownerUserId) || undefined, maxBytes: g?.uploadMaxBytes ?? undefined });
+        if (gelezen?.teGroot) fout('DOEL_LIMIET');
+        if (!gelezen?.content) fout('BRON_ONBEKEND');
+        bytesBuf = Buffer.from(gelezen!.content as string, 'base64');
+        eindNaam = schoneNaam(str(t.naam) || str(item.title) || str(item.originalName)) || 'bestand';
+        mime = veiligeMime(str(item.mimeType) || 'application/octet-stream');
+        bronRef = { soort: 'bestand', id: item.id };
+        eigenBronItem = item;
+      }
+    } else {
+      const gelezen = await leesUitAdapter(lade, bron);
+      bytesBuf = gelezen.buf;
+      eindNaam = schoneNaam(str(t.naam) || gelezen.naam) || 'bestand';
+      mime = gelezen.mime;
+      bronRef = { soort: gelezen.bronSoort, id: gelezen.bronUriId };
+    }
+
+    if (await (deps.isGeannuleerd ? deps.isGeannuleerd(t.id) : geannuleerd(t.id))) return;
+    const bijwerken = deps.taakBijwerken ?? taakBijwerken;
+    await bijwerken(t, { voortgangBytes: bytesBuf.length, totaalBytes: bytesBuf.length });
+
+    let doelRef: { soort: string; id: string };
+    if (doel.dienst === 'eigen') {
+      if (deps.schrijfEigen) {
+        const res = await deps.schrijfEigen(lade, idOfNull(doel.mapId), eindNaam, mime, bytesBuf, bron.dienst);
+        eindNaam = res.naam;
+        doelRef = { soort: 'bestand', id: res.id };
+      } else {
+        const vrij = await vrijeBytes();
+        if (vrij !== null && vrij < bytesBuf.length + SCHIJF_RESERVE) fout('SCHIJF_VOL');
+        const [mens] = await db.get<{ role?: string }>('users', [lade.userId]).catch(() => [null]);
+        if (await eigenQuotaWeigering(lade.userId, str(mens?.role) || undefined, bytesBuf.length)) fout('QUOTA_BEREIKT');
+        const tmpMap = await mkdtemp(join(tmpdir(), 'cloud-vnext-taak-'));
+        try {
+          const tmpPad = join(tmpMap, 'inhoud');
+          await writeFile(tmpPad, bytesBuf, { mode: 0o600 });
+          const items = (await db.list<ItemRecord>(ITEMS, { filter: ladeFilter(lade), limit: 1000 })).items as unknown as Array<MetId<ItemRecord>>;
+          const doelMap = idOfNull(doel.mapId);
+          const bezet = new Set(items.filter((r) => hoortBij(r, lade) && !str(r.verwijderdOp) && (idOfNull(r.mapId) ?? null) === doelMap).map((r) => str(r.title) || str(r.originalName)));
+          let eind = eindNaam;
+          for (let n = 2; bezet.has(eind) && n < 100; n++) { const punt = eindNaam.lastIndexOf('.'); eind = punt > 0 ? `${eindNaam.slice(0, punt)} (${n})${eindNaam.slice(punt)}` : `${eindNaam} (${n})`; }
+          const nu = Date.now();
+          const storagePath = `${cloudVoorvoegsel(lade)}/${nu}-${randomBytes(10).toString('hex')}${extensie(eind)}`;
+          const [geschreven] = await storage.writeVanPad([{ path: storagePath, vanPad: tmpPad, contentType: mime, ownerId: lade.userId }]);
+          if (!geschreven) fout('OPSLAAN_MISLUKT');
+          const record = {
+            ...ladeVelden(lade), workspaceId: '', suggestedWorkspaceId: '', kind: 'file', title: eind, originalName: eind,
+            description: '', textContent: '', sourceUrl: '', mimeType: mime, sizeBytes: bytesBuf.length, storagePath,
+            tags: [], people: [], status: 'captured', aiState: 'fallback', aiConfidence: 0, createdAt: nu, updatedAt: nu, openedAt: 0,
+            mapId: doelMap, favoriet: false, verwijderdOp: null, versies: [], sha256: '', bron: bron.dienst,
+          };
+          const [nieuwId] = await db.add(ITEMS, [record as Record<string, unknown>]);
+          if (!nieuwId) { await storage.delete([storagePath]).catch(() => undefined); throw new Error('OPSLAAN_MISLUKT'); }
+          eindNaam = eind;
+          doelRef = { soort: 'bestand', id: nieuwId };
+        } finally { await rm(tmpMap, { recursive: true, force: true }).catch(() => undefined); }
+      }
+    } else {
+      const geschreven = await schrijfNaarAdapter(lade, doel, bytesBuf, eindNaam, mime);
+      doelRef = { soort: geschreven.doelSoort, id: geschreven.doelUriId };
+    }
+
+    if (t.soort === 'verplaats' && eigenBronItem) {
+      if (deps.verwijderEigen) {
+        await deps.verwijderEigen(lade, eigenBronItem.id);
+      } else {
+        const [vers] = await db.get<ItemRecord>(ITEMS, [eigenBronItem.id]);
+        if (vers && hoortBij(vers, lade) && !str(vers.verwijderdOp)) {
+          await db.update(ITEMS, [{ id: eigenBronItem.id, record: { ...vers, verwijderdOp: iso(Date.now()), updatedAt: Date.now() } as Record<string, unknown> }]);
+        }
+      }
+    }
+    await registreerOverdrachtSpoor(lade, t, bronRef, doelRef, eindNaam, bytesBuf.length);
+    await bijwerken(t, { stand: 'klaar', naam: eindNaam, voortgangBytes: bytesBuf.length, totaalBytes: bytesBuf.length });
+    return;
+  }
+
   fout('ACTIE_ONGELDIG');
 }
 
@@ -277,6 +608,20 @@ export const cloudVnextTakenProef = {
   tikProef: () => tikAlsSysteem(),
   zetDriveToegang: (fn: ((userId: string, accountId: string) => Promise<DriveToegang | null>) | null) => { if (fn) driveToegang = fn; },
   zetVrijeBytes: (fn: (() => Promise<number | null>) | null) => { if (fn) vrijeBytes = fn; },
+  zetAdapterConfigLezer: (fn: typeof adapterConfigLezer | null) => {
+    adapterConfigLezer = fn ?? ((lade, aanbieder, koppelingId) => leesAdapterConfigVoorLade(lade, aanbieder, koppelingId));
+  },
+  zetAdapterHaal: (fn: BinaireHaal | null, toestaanHttp = false) => {
+    adapterHaal = fn;
+    adapterToestaanHttp = toestaanHttp;
+  },
+  zetAdapterAuditSchrijver: (fn: typeof adapterAuditSchrijver | null) => {
+    adapterAuditSchrijver = fn ?? ((entry) => journaalSchrijf(entry));
+  },
+  zetAdapterKoppelingSchrijver: (fn: typeof adapterKoppelingSchrijver | null) => {
+    adapterKoppelingSchrijver = fn ?? ((lade, params) => registreerEcosysteemKoppeling(lade, params));
+  },
+  voerInLadeDirect: (t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps = {}) => voerInLade(t, lade, deps),
 };
 
 // ---------------------------------------------------------------- routes
@@ -295,15 +640,35 @@ const puntVan = (v: unknown): CloudTaakPunt | null => {
   const o = v as Record<string, unknown>;
   if (o.dienst === 'eigen') return { dienst: 'eigen', ...(idOfNull(o.id) ? { id: idOfNull(o.id)! } : {}), ...(idOfNull(o.mapId) ? { mapId: idOfNull(o.mapId) } : {}) };
   if (o.dienst === 'google-drive') { const account = idOfNull(o.account); return account ? { dienst: 'google-drive', account, ...(idOfNull(o.id) ? { id: idOfNull(o.id)! } : {}), ...(idOfNull(o.mapId) ? { mapId: idOfNull(o.mapId)! } : {}) } : null; }
+  if (o.dienst === 'nextcloud') {
+    return {
+      dienst: 'nextcloud',
+      ...(idOfNull(o.account) ? { account: idOfNull(o.account)! } : {}),
+      ...(idOfNull(o.koppelingId) ? { koppelingId: idOfNull(o.koppelingId)! } : {}),
+      ...(idOfNull(o.id) ? { id: idOfNull(o.id)! } : {}),
+      ...(idOfNull(o.pad) ? { pad: idOfNull(o.pad)! } : {}),
+      ...(idOfNull(o.mapPad) ? { mapPad: idOfNull(o.mapPad)! } : {}),
+      ...(idOfNull(o.naam) ? { naam: idOfNull(o.naam)! } : {}),
+    };
+  }
+  if (o.dienst === 's3') {
+    return {
+      dienst: 's3',
+      ...(idOfNull(o.account) ? { account: idOfNull(o.account)! } : {}),
+      ...(idOfNull(o.koppelingId) ? { koppelingId: idOfNull(o.koppelingId)! } : {}),
+      ...(idOfNull(o.emmer) ? { emmer: idOfNull(o.emmer)! } : {}),
+      ...(idOfNull(o.sleutel) ? { sleutel: idOfNull(o.sleutel)! } : {}),
+      ...(idOfNull(o.mapPad) ? { mapPad: idOfNull(o.mapPad)! } : {}),
+      ...(idOfNull(o.naam) ? { naam: idOfNull(o.naam)! } : {}),
+    };
+  }
   return null;
 };
 
-/**
- * SEC-002 (wolk-05): `vlagAan` = vlag cloud-vnext voor deze mens — nodig voor alles wat iets aanmaakt of wijzigt;
- * `vlagLezen` = mag de LIJST ook zonder cloud-vnext (het verbindingencentrum, vlag verbindingen-centrum-v2, toont de geschiedenis).
- * Zonder vlag 404 CLOUD_VNEXT_UIT; kan een vlag niet bepaald worden, dan telt ze als «uit». Zonder opties open (eenheidstests).
- */
-export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { vlagAan?: Vlag; vlagLezen?: Vlag } = {}): Record<string, RouterMiddleware[]> {
+export function cloudVnextTakenRoutes(
+  requireSession: RequireSession,
+  opties: { vlagAan?: Vlag; vlagLezen?: Vlag; adaptersVlagAan?: Vlag } = {},
+): Record<string, RouterMiddleware[]> {
   // De werker start hier, bij het bouwen van de routes (opstarten van de server) — nooit in een verzoek (wolk-03).
   startKlok();
   const route = (run: (ctx: Ctx, auth: SessionOk, lade: Lade, d: Record<string, unknown>) => Promise<Resp>): RouterMiddleware[] => [(async (raw: unknown) => {
@@ -342,7 +707,14 @@ export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { 
       const soort: CloudTaakSoort = d.soort === 'verplaats' ? 'verplaats' : d.soort === 'kopie' ? 'kopie' : fout('ACTIE_ONGELDIG');
       const bron = puntVan(d.bron) ?? fout('ACTIE_ONGELDIG');
       const doel = puntVan(d.doel) ?? fout('ACTIE_ONGELDIG');
+      const isAdapterDienst = (s: string) => s === 'nextcloud' || s === 's3';
       let naam = '', totaal = 0;
+      if (isAdapterDienst(bron!.dienst) || isAdapterDienst(doel!.dienst)) {
+        const boomAan = opties.adaptersVlagAan
+          ? await opties.adaptersVlagAan(auth.user).catch(() => false)
+          : await cloudVlagAan(CLOUD_ADAPTERS_BOOM_VLAG, auth.user.id).catch(() => false);
+        if (!boomAan) return error('CLOUD_ADAPTERS_UIT', 404);
+      }
       if (bron!.dienst === 'eigen' && doel!.dienst === 'google-drive') {
         const item = await eigenItem(lade, idOfNull(bron!.id)) ?? fout('BRON_ONBEKEND');
         if (str(item.verwijderdOp) || (item.kind ?? 'file') !== 'file') fout('BRON_ONBEKEND');
@@ -362,6 +734,42 @@ export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { 
         if (vrij !== null && vrij < totaal + SCHIJF_RESERVE) return json({ error: 'SCHIJF_VOL', vrijBytes: vrij, nodigBytes: totaal + SCHIJF_RESERVE }, 400);
         const quota = await eigenQuotaWeigering(auth.user.id, auth.user.role, totaal); // wolk-04
         if (quota) return json({ error: 'QUOTA_BEREIKT', ...quota }, 400);
+      } else if (
+        (bron!.dienst === 'eigen' && isAdapterDienst(doel!.dienst))
+        || (isAdapterDienst(bron!.dienst) && doel!.dienst === 'eigen')
+        || (isAdapterDienst(bron!.dienst) && isAdapterDienst(doel!.dienst))
+      ) {
+        if (bron!.dienst === 'eigen') {
+          const item = await eigenItem(lade, idOfNull(bron!.id)) ?? fout('BRON_ONBEKEND');
+          if (str(item.verwijderdOp) || (item.kind ?? 'file') !== 'file') fout('BRON_ONBEKEND');
+          naam = str(item.title) || str(item.originalName) || 'bestand';
+          totaal = num(item.sizeBytes);
+          const g = OVERDRACHT_GRENZEN[doel!.dienst];
+          if (g && g.uploadMaxBytes !== null && totaal > g.uploadMaxBytes) return json({ error: 'DOEL_LIMIET', grens: g, bytes: totaal }, 400);
+        } else {
+          const cfgBron = await adapterConfigLezer(lade, bron!.dienst as AdapterBoomAanbieder, (bron as { koppelingId?: string; account?: string }).koppelingId || (bron as { account?: string }).account);
+          if (!cfgBron) return json({ error: 'BRON_NIET_GEKOPPELD' }, 400);
+          const ruwPad = bron!.dienst === 'nextcloud'
+            ? str((bron as { pad?: string; id?: string }).pad || (bron as { id?: string }).id)
+            : (veiligS3SleutelPad(str((bron as { sleutel?: string }).sleutel)) || '');
+          if (!ruwPad) fout('BRON_ONBEKEND');
+          naam = schoneNaam(str((bron as { naam?: string }).naam) || padNaam(ruwPad)) || 'bestand';
+          totaal = Math.max(0, num((d as { bytes?: unknown }).bytes));
+          const gBron = OVERDRACHT_GRENZEN[bron!.dienst];
+          if (gBron && gBron.downloadMaxBytes !== null && totaal > gBron.downloadMaxBytes) return json({ error: 'BRON_LIMIET', grens: gBron, bytes: totaal }, 400);
+        }
+        if (isAdapterDienst(doel!.dienst)) {
+          const cfgDoel = await adapterConfigLezer(lade, doel!.dienst as AdapterBoomAanbieder, (doel as { koppelingId?: string; account?: string }).koppelingId || (doel as { account?: string }).account);
+          if (!cfgDoel) return json({ error: 'DOEL_NIET_GEKOPPELD' }, 400);
+          const gDoel = OVERDRACHT_GRENZEN[doel!.dienst];
+          if (gDoel && gDoel.uploadMaxBytes !== null && totaal > gDoel.uploadMaxBytes) return json({ error: 'DOEL_LIMIET', grens: gDoel, bytes: totaal }, 400);
+          if (doel!.dienst === 's3' && str((doel as { mapPad?: string }).mapPad) && veiligS3Prefix(str((doel as { mapPad?: string }).mapPad)) === null) fout('ACTIE_ONGELDIG');
+        } else {
+          const vrij = await vrijeBytes();
+          if (vrij !== null && vrij < totaal + SCHIJF_RESERVE) return json({ error: 'SCHIJF_VOL', vrijBytes: vrij, nodigBytes: totaal + SCHIJF_RESERVE }, 400);
+          const quota = await eigenQuotaWeigering(auth.user.id, auth.user.role, totaal);
+          if (quota) return json({ error: 'QUOTA_BEREIKT', ...quota }, 400);
+        }
       } else fout('ACTIE_ONGELDIG');
       // Dezelfde actieve taak niet dubbel: geef de bestaande terug. Veldsgewijs vergelijken — Postgres (jsonb)
       // sorteert objectsleutels, dus JSON.stringify is hier geen gelijkheid.
@@ -369,7 +777,11 @@ export function cloudVnextTakenRoutes(requireSession: RequireSession, opties: { 
         const o = (x || {}) as Record<string, unknown>;
         return o.dienst === y.dienst && (idOfNull(o.id) ?? null) === ((y as { id?: string }).id ?? null)
           && (idOfNull(o.account) ?? null) === ((y as { account?: string }).account ?? null)
-          && (idOfNull(o.mapId) ?? null) === ((y as { mapId?: string | null }).mapId ?? null);
+          && (idOfNull(o.koppelingId) ?? null) === ((y as { koppelingId?: string }).koppelingId ?? null)
+          && (idOfNull(o.pad) ?? null) === ((y as { pad?: string }).pad ?? null)
+          && (idOfNull(o.sleutel) ?? null) === ((y as { sleutel?: string }).sleutel ?? null)
+          && (idOfNull(o.mapId) ?? null) === ((y as { mapId?: string | null }).mapId ?? null)
+          && (idOfNull(o.mapPad) ?? null) === ((y as { mapPad?: string }).mapPad ?? null);
       };
       const bestaand = (await taken(lade)).find((r) => (r.stand === 'wacht' || r.stand === 'bezig') && r.soort === soort && puntGelijk(r.bron, bron!) && puntGelijk(r.doel, doel!));
       if (bestaand) return json({ taak: naarBuiten(bestaand) });

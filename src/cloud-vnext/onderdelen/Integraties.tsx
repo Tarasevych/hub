@@ -16,7 +16,7 @@ import { foutTekst, tr, type Lang } from '../tekst';
 import { registerGroep } from '../register-koppeling';
 import MerkLogo from '../../merk/MerkLogo';
 import { useCatalogusV2 } from '../../integraties/catalogus-vlag';
-import { AutomatiseringenSectie, WebdavAanbiederVeld } from './WebdavEnTaken';
+import { AdapterBoomEnOverdrachten, AutomatiseringenSectie, WebdavAanbiederVeld } from './WebdavEnTaken';
 import '../cloud-integraties-maquette.css';
 
 const POLL_MS = 3000, POLL_MAX_MS = 4 * 60_000;
@@ -273,6 +273,8 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
         googleAccounts={data?.google.accounts || []}
         opRegelsAantal={setActieveRegels}
       />
+
+      <AdapterBoomEnOverdrachten lang={lang} />
 
       {/* ---- synchronisatie en richtingen: alleen wat echt zo werkt ---- */}
       <section className='cvn-blok' aria-labelledby='cvi-sync-kop'>
