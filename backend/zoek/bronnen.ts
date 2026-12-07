@@ -35,7 +35,25 @@ import { googleSuiteMailProviderSnapshot, googleSuiteDriveProviderSnapshot, goog
 import { normalizeGmailMessage, type GmailMessage } from '../mail-gmail';
 import { ghStatus, ghRepos, ghIssues, ghReadme } from '../github-platform';
 import { idsVanBron, indexeer, verwijder, verwijderBron, standZetten, standVanBron } from '../zoek-index';
-import { agendaExternObject, agendaGoogleObject, bijlageObject, bordObject, cloudObject, driveObject, githubIssueObject, githubRepoObject, mailObject } from './adapters';
+import {
+  afstemmingObject,
+  agendaExternObject,
+  agendaGoogleObject,
+  bijlageObject,
+  bordObject,
+  cloudObject,
+  driveObject,
+  githubIssueObject,
+  githubRepoObject,
+  huisApparaatObject,
+  huisRuimteObject,
+  huisSceneObject,
+  mailObject,
+  notitieObject,
+  socialObject,
+} from './adapters';
+import { inLade } from '../ecosysteem-koppelingen';
+import { herbouwVectorenVoorLade } from './vectoren';
 import { uiCatalogusVersie, uiZoekObjecten } from './catalogus-ui';
 import { ocrBeschikbaarheid, ocrCacheWissen, ocrUitvoeren, tekstUit } from './tekst-extractie';
 import { formaatVan } from './adapters';
@@ -67,7 +85,33 @@ type Rij = Record<string, unknown>;
 const sys: Q = (sql, p = []) => getPool('systeem').query(sql, p) as any;
 /** Welke bronnen Z2 indexeert; 'ui' dekt ook pagina/instelling/hulp (één catalogus, vier bronnamen). */
 export const INDEX_BRONNEN: readonly ZoekBron[] = ['ui', 'mail', 'bijlage', 'cloud', 'drive', 'agenda', 'bord', 'github'];
+/** Uitgebreide niet-DEK-bronnen (achter vlag 'zoek-alle-diensten-v1', ZOEK-KENNIS-001). DEK-bronnen ('klant', 'geheugen') blijven strikt in-sessie. */
+export const UITGEBREIDE_NON_DEK_BRONNEN: readonly ZoekBron[] = ['notities', 'afstemming', 'huis', 'social'];
+export const ALLE_INDEX_BRONNEN: readonly ZoekBron[] = [...INDEX_BRONNEN, ...UITGEBREIDE_NON_DEK_BRONNEN];
 export const UI_BRONNEN: readonly ZoekBron[] = ['ui', 'pagina', 'instelling', 'hulp'];
+
+let testAlleDienstenVlagOverride: ((userId: string) => Promise<boolean> | boolean) | null = null;
+let testSemantischVlagOverride: ((userId: string) => Promise<boolean> | boolean) | null = null;
+export function zetZoekAlleDienstenVlagVoorTest(fn: ((userId: string) => Promise<boolean> | boolean) | null): void { testAlleDienstenVlagOverride = fn; }
+export function zetZoekSemantischVlagVoorTest(fn: ((userId: string) => Promise<boolean> | boolean) | null): void { testSemantischVlagOverride = fn; }
+
+export async function isZoekAlleDienstenAan(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  if (testAlleDienstenVlagOverride) { try { return Boolean(await testAlleDienstenVlagOverride(userId)); } catch { return false; } }
+  try {
+    const { berekenen } = await import('../vlaggen');
+    return (await berekenen({ id: userId } as never, ['zoek-alle-diensten-v1']))[0]?.value === true;
+  } catch { return false; }
+}
+
+export async function isZoekSemantischAan(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  if (testSemantischVlagOverride) { try { return Boolean(await testSemantischVlagOverride(userId)); } catch { return false; } }
+  try {
+    const { berekenen } = await import('../vlaggen');
+    return (await berekenen({ id: userId } as never, ['zoek-semantisch-hybride-v1']))[0]?.value === true;
+  } catch { return false; }
+}
 const RECORD_TABEL: Partial<Record<ZoekBron, string>> = { mail: 'mail_items_v1', cloud: 'cloud_items_v1', drive: 'google_suite_drive_projection_v1', agenda: 'google_suite_calendar_events_v1' };
 const fetchTimed = async (url: string, init: RequestInit = {}, ms = 20000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...init, signal: c.signal }); } finally { clearTimeout(t); } };
 const maxInhoud = () => INSTELLINGEN.inhoudMaxMb() * 1024 * 1024;
@@ -146,6 +190,16 @@ export async function koppelFeit(bron: ZoekBron, lade: Lade): Promise<KoppelFeit
       if (!st.ok) return { verbonden: false, fout: st.error };
       return { verbonden: Boolean(st.data?.connected) };
     }
+    if (bron === 'notities' || bron === 'afstemming' || bron === 'social') {
+      return { verbonden: true };
+    }
+    if (bron === 'huis') {
+      const n = await inLade(lade, async (q) => Number((await q(
+        `SELECT count(*)::int AS n FROM app.huis_leden WHERE user_id = $1 AND (geldig_tot IS NULL OR geldig_tot > now())`,
+        [lade.userId],
+      )).rows[0]?.n || 0)).catch(() => 0);
+      return { verbonden: n > 0 };
+    }
   } catch (e) { return { verbonden: false, fout: (e instanceof Error ? e.message : 'KOPPELING_ONLEESBAAR').slice(0, 120) }; }
   return { verbonden: false };
 }
@@ -154,11 +208,13 @@ export async function koppelFeit(bron: ZoekBron, lade: Lade): Promise<KoppelFeit
 export type LadeMetBronnen = { lade: Lade; bronnen: ZoekBron[] };
 /** Welke laden en bronnen voor deze mens geïndexeerd horen te worden. */
 export async function ladenVan(userId: string): Promise<LadeMetBronnen[]> {
-  const uit: LadeMetBronnen[] = [{ lade: { userId, ruimte: 'prive' }, bronnen: [...INDEX_BRONNEN] }];
+  const alleDiensten = await isZoekAlleDienstenAan(userId);
+  const basisBronnen = alleDiensten ? [...ALLE_INDEX_BRONNEN] : [...INDEX_BRONNEN];
+  const uit: LadeMetBronnen[] = [{ lade: { userId, ruimte: 'prive' }, bronnen: basisBronnen }];
   const rechten = await technischeRechten(userId);
   if (!rechten.ok) return uit;
   const tech: ZoekBron[] = ['ui'];
-  for (const bron of INDEX_BRONNEN) {
+  for (const bron of basisBronnen) {
     const dienst = dienstVan(bron); if (!dienst) continue;
     if ((await standVan(userId, dienst)) === 'eigen') tech.push(bron);
   }
@@ -276,6 +332,106 @@ async function stapGithub(lade: Lade): Promise<StapUitkomst> {
   await z2StandZetten(lade, 'github', { volledigOp: Date.now() });
   await standZetten(lade, 'github', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
   return { klaar: true, verwerkt: r.toegevoegd + r.bijgewerkt, gemeld: 0 };
+}
+
+/** Notities (0127 app.notities) strikt via inLade. */
+async function stapNotities(lade: Lade): Promise<StapUitkomst> {
+  const z = await z2Stand(lade, 'notities');
+  const limiet = INSTELLINGEN.scanRijen();
+  const rows = await inLade(lade, async (q) => (await q(
+    `SELECT * FROM app.notities
+      WHERE user_id = $1 AND COALESCE(ruimte, 'prive') = $2 AND verwijderd_op IS NULL
+        AND (updated_at, id::text) > (to_timestamp($3/1000.0), $4)
+      ORDER BY updated_at, id LIMIT $5`,
+    [lade.userId, lade.ruimte, z.waterlijn, z.waterlijnId, limiet],
+  )).rows);
+  if (rows.length) await indexeer(lade, rows.map((r) => notitieObject(lade, r)));
+  const laatste = rows[rows.length - 1];
+  if (laatste) await z2StandZetten(lade, 'notities', { waterlijn: new Date(laatste.updated_at).getTime(), waterlijnId: String(laatste.id) });
+  const klaar = rows.length < limiet;
+  if (klaar) {
+    const levend = await inLade(lade, async (q) => (await q(
+      `SELECT id::text AS id FROM app.notities WHERE user_id = $1 AND COALESCE(ruimte, 'prive') = $2 AND verwijderd_op IS NULL`,
+      [lade.userId, lade.ruimte],
+    )).rows.map((r) => String(r.id)));
+    const bekend = await bekendeIds(lade, 'notities');
+    const set = new Set(levend);
+    const weg = [...bekend].filter((id) => !set.has(id));
+    if (weg.length) await verwijder(lade, 'notities', weg);
+    await z2StandZetten(lade, 'notities', { volledigOp: Date.now() });
+  }
+  await standZetten(lade, 'notities', { voortgang: klaar ? 100 : 50, laatstePoging: Date.now(), ...(klaar ? { stand: 'klaar', laatsteOk: Date.now(), fout: '' } : { stand: 'indexeert' }) });
+  return { klaar, verwerkt: rows.length, gemeld: 0 };
+}
+
+/** Afstemming (afstemming_kaarten_v1) strikt via inLade. */
+async function stapAfstemming(lade: Lade): Promise<StapUitkomst> {
+  const rows = await inLade(lade, async (q) => (await q(
+    `SELECT id, data, extract(epoch FROM updated_at)*1000 AS t FROM app.records
+      WHERE tbl = 'afstemming_kaarten_v1' AND owner_id = $1
+      ORDER BY updated_at DESC LIMIT 1000`,
+    [lade.userId],
+  )).rows);
+  const objecten: ZoekObject[] = [];
+  for (const r of rows) {
+    const d: Rij & { id: string } = { ...(r.data as Rij), id: String(r.id) };
+    if (!hoortBij(d as any, lade) || d.gearchiveerd) continue;
+    objecten.push(afstemmingObject(lade, d));
+  }
+  if (objecten.length) await indexeer(lade, objecten);
+  const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'afstemming');
+  const weg = [...oud].filter((id) => !nieuw.has(id));
+  if (weg.length) await verwijder(lade, 'afstemming', weg);
+  await z2StandZetten(lade, 'afstemming', { volledigOp: Date.now() });
+  await standZetten(lade, 'afstemming', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
+  return { klaar: true, verwerkt: objecten.length, gemeld: 0 };
+}
+
+/** Huis (0128 apparaten, ruimtes, scenes) via inLade + woning-lidmaatschap. */
+async function stapHuis(lade: Lade): Promise<StapUitkomst> {
+  const objecten: ZoekObject[] = [];
+  await inLade(lade, async (q) => {
+    const woningen = (await q(
+      `SELECT w.id, w.naam FROM app.huis_woningen w
+         JOIN app.huis_leden l ON l.woning_id = w.id AND l.user_id = $1
+        WHERE (l.geldig_tot IS NULL OR l.geldig_tot > now())`,
+      [lade.userId],
+    )).rows;
+    if (!woningen.length) return;
+    const wIds = woningen.map((w) => w.id);
+    const wNaam = new Map<string, string>(woningen.map((w) => [String(w.id), String(w.naam || '')]));
+    const ruimtes = (await q(`SELECT * FROM app.huis_ruimtes WHERE woning_id = ANY($1::uuid[])`, [wIds])).rows;
+    const rNaam = new Map<string, string>(ruimtes.map((r) => [String(r.id), String(r.naam || '')]));
+    for (const r of ruimtes) objecten.push(huisRuimteObject(lade, { ...r, woningNaam: wNaam.get(String(r.woning_id)) || '' }));
+    const apparaten = (await q(`SELECT * FROM app.huis_apparaten WHERE woning_id = ANY($1::uuid[]) AND verborgen = false LIMIT 2000`, [wIds])).rows;
+    for (const a of apparaten) objecten.push(huisApparaatObject(lade, { ...a, woningNaam: wNaam.get(String(a.woning_id)) || '', ruimteNaam: rNaam.get(String(a.ruimte_id || '')) || '' }));
+    const scenes = (await q(`SELECT * FROM app.huis_scenes WHERE woning_id = ANY($1::uuid[]) LIMIT 500`, [wIds])).rows;
+    for (const sc of scenes) objecten.push(huisSceneObject(lade, { ...sc, woningNaam: wNaam.get(String(sc.woning_id)) || '' }));
+  }).catch(() => undefined);
+
+  if (objecten.length) await indexeer(lade, objecten);
+  const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'huis');
+  const weg = [...oud].filter((id) => !nieuw.has(id));
+  if (weg.length) await verwijder(lade, 'huis', weg);
+  await z2StandZetten(lade, 'huis', { volledigOp: Date.now() });
+  await standZetten(lade, 'huis', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
+  return { klaar: true, verwerkt: objecten.length, gemeld: 0 };
+}
+
+/** Social (0320 app.sociale_netwerken) strikt via inLade. */
+async function stapSocial(lade: Lade): Promise<StapUitkomst> {
+  const rows = await inLade(lade, async (q) => (await q(
+    `SELECT * FROM app.sociale_netwerken WHERE user_id = $1 AND ruimte = $2 ORDER BY bijgewerkt_op DESC LIMIT 500`,
+    [lade.userId, lade.ruimte],
+  )).rows);
+  const objecten = rows.map((r) => socialObject(lade, r));
+  if (objecten.length) await indexeer(lade, objecten);
+  const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'social');
+  const weg = [...oud].filter((id) => !nieuw.has(id));
+  if (weg.length) await verwijder(lade, 'social', weg);
+  await z2StandZetten(lade, 'social', { volledigOp: Date.now() });
+  await standZetten(lade, 'social', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
+  return { klaar: true, verwerkt: objecten.length, gemeld: 0 };
 }
 
 /** Afstemming op verdwenen rijen (alleen id's). Hoogstens eens per ZOEK_INDEX_VOLLEDIG_MIN. */
@@ -475,14 +631,33 @@ export async function verwerkWachtItem(item: WachtItem): Promise<ItemUitkomst> {
       }
     }
     await z2StandZetten(lade, bron, { wachtReden: '' });
-    // 4. Het werk.
+    // 4. Het werk. (DEK-bronnen 'klant'/'geheugen' worden NOOIT op schijf geïndexeerd.)
+    if (bron === 'klant' || bron === 'geheugen') {
+      await zoekKlaar(sys, item.id);
+      return 'klaar';
+    }
     if (item.actie === 'volledig') {
-      const uit: StapUitkomst = bron === 'ui' ? await stapUi(lade) : bron === 'bord' ? await stapBord(lade) : bron === 'github' ? await stapGithub(lade) : RECORD_TABEL[bron] ? await stapRecords(lade, bron) : { klaar: true, verwerkt: 0, gemeld: 0 };
+      const uit: StapUitkomst =
+        bron === 'ui' ? await stapUi(lade)
+        : bron === 'bord' ? await stapBord(lade)
+        : bron === 'github' ? await stapGithub(lade)
+        : bron === 'notities' ? await stapNotities(lade)
+        : bron === 'afstemming' ? await stapAfstemming(lade)
+        : bron === 'huis' ? await stapHuis(lade)
+        : bron === 'social' ? await stapSocial(lade)
+        : RECORD_TABEL[bron] ? await stapRecords(lade, bron)
+        : { klaar: true, verwerkt: 0, gemeld: 0 };
+      if (!UI_BRONNEN.includes(bron) && await isZoekSemantischAan(lade.userId)) {
+        await herbouwVectorenVoorLade(lade, 100).catch(() => undefined);
+      }
       await zoekKlaar(sys, item.id);
       if (!uit.klaar) await zoekMelden(sys, [{ userId: lade.userId, ruimte: lade.ruimte, bron, bronId: VOLLEDIG_ID, actie: 'volledig' }]);
       return 'klaar';
     }
     await itemVerwerken(lade, item);
+    if (!UI_BRONNEN.includes(bron) && await isZoekSemantischAan(lade.userId)) {
+      await herbouwVectorenVoorLade(lade, 50).catch(() => undefined);
+    }
     await zoekKlaar(sys, item.id);
     const telling = await zoekTelling(sys, lade, bron);
     if (telling.wachtend + telling.bezig === 0) await standZetten(lade, bron, { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
@@ -544,7 +719,7 @@ export const zoekIndexCron = async (event: { payload?: { limiet?: number; budget
 };
 
 // ---------------------------------------------------------------- bevriezen / verwijderen van een technische lade
-for (const dienst of ['mail', 'cloud', 'agenda', 'bord', 'github'] as const) {
+for (const dienst of ['mail', 'cloud', 'agenda', 'bord', 'github', 'notities', 'afstemming', 'huis', 'social'] as const) {
   registreerLadeUitvoerder({
     dienst, naam: 'zoek-index',
     // Overdragen aan de eigenaar: de index wordt daar opnieuw opgebouwd (zijn cron ziet de rijen); hier alleen wissen.
@@ -555,7 +730,7 @@ for (const dienst of ['mail', 'cloud', 'agenda', 'bord', 'github'] as const) {
 async function wisLade(lade: Lade, dienst: DeelbareDienst): Promise<number> {
   if (lade.ruimte !== 'technisch') return 0;
   let n = 0;
-  for (const bron of INDEX_BRONNEN) if (dienstVan(bron) === dienst) { n += await verwijderBron(lade, bron); await zoekAnnuleren(sys, lade, bron); }
+  for (const bron of ALLE_INDEX_BRONNEN) if (dienstVan(bron) === dienst) { n += await verwijderBron(lade, bron); await zoekAnnuleren(sys, lade, bron); }
   return n;
 }
 bijTechRechtenVerlies((userId) => { void zoekAnnuleren(sys, { userId, ruimte: 'technisch' }).catch(() => undefined); });
@@ -566,7 +741,9 @@ export async function bronStanden(userId: string, body: unknown): Promise<BronSt
   const uit: BronStandMetOcr[] = [];
   // OCR-beschikbaarheid van DEZE server (Z3): «OCR недоступний: встановіть…» hoort bij de stand van bijlagen en bestanden.
   const ocr = await ocrBeschikbaarheid().then((b) => ({ beschikbaar: b.beschikbaar, engine: String(b.engine || ''), talen: b.talen, ...(b.ontbrekend ? { ontbrekend: b.ontbrekend } : {}) })).catch(() => ({ beschikbaar: false, engine: '', talen: [] as string[] }));
-  for (const bron of INDEX_BRONNEN) {
+  const alleDiensten = await isZoekAlleDienstenAan(userId);
+  const bronnen = alleDiensten ? ALLE_INDEX_BRONNEN : INDEX_BRONNEN;
+  for (const bron of bronnen) {
     const dienst = dienstVan(bron);
     const besluit: LadeBesluit | null = dienst ? await projectieLade(herkomstUitBody(userId, null, body), dienst) : null;
     const lade: Lade = besluit ? (besluit.ok ? besluit.lade : { userId, ruimte: 'prive' }) : { userId, ruimte: 'prive' };
@@ -592,7 +769,7 @@ export const createZoekBronnenRoutes = (authorize: Authorize) => ({
   'POST /api/owner/zoek/bronnen/vernieuwen': [async (ctx: Ctx) => {
     const a = await authOf(authorize, ctx); if (!a) return error('OWNER_ZOEK_REQUIRED', 403);
     const gevraagd = String(bodyOf(ctx.body).bron || '');
-    if (gevraagd && !(INDEX_BRONNEN as readonly string[]).includes(gevraagd)) return error('ZOEK_BRON_ONBEKEND', 400);
+    if (gevraagd && !(ALLE_INDEX_BRONNEN as readonly string[]).includes(gevraagd)) return error('ZOEK_BRON_ONBEKEND', 400);
     let gepland = 0;
     for (const { lade, bronnen } of await ladenVan(a.user.id)) {
       for (const bron of bronnen) {
@@ -605,4 +782,4 @@ export const createZoekBronnenRoutes = (authorize: Authorize) => ({
 });
 
 /** Voor tests: de interne stappen. */
-export const _intern = { stapUi, stapRecords, stapBord, stapGithub, afstemmen, itemVerwerken, z2Stand, z2StandZetten, bekendeIds, ladeSleutel };
+export const _intern = { stapUi, stapRecords, stapBord, stapGithub, stapNotities, stapAfstemming, stapHuis, stapSocial, afstemmen, itemVerwerken, z2Stand, z2StandZetten, bekendeIds, ladeSleutel };
