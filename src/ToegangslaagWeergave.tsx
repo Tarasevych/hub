@@ -8,7 +8,7 @@ import {t,type Lang} from './toegangslaag-teksten';
 import {AccessPlanePanels} from './toegangslaag-panelen';
 import {lazy,Suspense} from 'react';
 import {magHerstelcodesHervatten} from './herstel/hervat-plek'; /* IDENTITEIT-015 (C2) */
-import {useAanmeldVnext} from './aanmeld-vnext/aanmeld-vlag'; /* UI-015: de vlag kiest alleen de PRESENTATIE van het methods-tabblad */
+import {useAanmeldVnextStaat} from './aanmeld-vnext/aanmeld-vlag'; /* UI-015: de vlag kiest alleen de PRESENTATIE van het methods-tabblad */
 const AanmeldVnextPanelen=lazy(()=>import('./aanmeld-vnext/AanmeldVnextPanelen'));
 const TelegramSectie=lazy(()=>import('./telegram-aanmelden/TelegramSectie')); /* TELEGRAM-AANMELDEN v1: alleen met vlag telegram-aanmelden-v1 */
 const ApparaatSectie=lazy(()=>import('./apparaat-bevestiging/InstellingenSectie')); /* APPARAAT-001: alleen met vlag apparaat-bevestiging-v1 */
@@ -77,7 +77,7 @@ export default function AccessPlaneView({tab,lang,mode='identity',onKies}:{tab:s
   const alleen=mode==='identity'&&['methods','security','recovery'].includes(tab)?tab as 'methods'|'security'|'recovery':undefined;
   const telegramAan=useTelegramVlag();
   const apparaatAan=useApparaatVlag(); /* APPARAAT-001 */
-  const aanmeldVnext=useAanmeldVnext(); /* alleen 'methods'; «Безпека» en «Відновлення» blijven op het bestaande formulier */
+  const {aan:aanmeldVnext,klaar:aanmeldVnextKlaar}=useAanmeldVnextStaat(); /* alleen 'methods'; «Безпека» en «Відновлення» blijven op het bestaande formulier */
   const[data,setData]=useState<Snapshot>(pending());
   const[notice,setNotice]=useState('');
   const[busy,setBusy]=useState(false);
@@ -203,8 +203,11 @@ export default function AccessPlaneView({tab,lang,mode='identity',onKies}:{tab:s
   },[data]);// eslint-disable-line react-hooks/exhaustive-deps
   const recoverySaved=async()=>{await write('/api/owner/access/recovery/bekeken');setRecovery([]);};
   const telegram=tab==='methods'&&mode==='identity'&&(telegramAan||apparaatAan)?<Suspense fallback={null}>{telegramAan&&<TelegramSectie lang={lang}/>}{apparaatAan&&<ApparaatSectie lang={lang}/>}</Suspense>:null;
+  const skelet=<div className='tsv-skelet' role='status' aria-live='polite' aria-busy='true' style={{padding:'16px'}}>{lang==='nl'?'Laden…':'Завантаження…'}</div>;
+  if(tab==='methods'&&mode==='identity'&&!aanmeldVnextKlaar){
+    return <div className='ia-methoden-stapel'>{skelet}</div>;
+  }
   if(tab==='methods'&&aanmeldVnext&&mode==='identity'){
-    const skelet=<div className='tsv-skelet' role='status' aria-live='polite' style={{padding:'16px'}}>{lang==='nl'?'Laden…':'Завантаження…'}</div>;
     return <div className='ia-methoden-stapel'><Suspense fallback={skelet}><AanmeldVnextPanelen alleen={alleen} tab={tab} lang={lang} data={data} busy={busy} notice={notice} password={password} setPassword={setPassword} otpauth={otpauth} secret={secret} code={code} setCode={setCode} recovery={recovery} tempPassword={tempPassword} context={context} load={load} write={write} nieuweHerstelcodes={nieuweHerstelcodes} totpUitschakelen={totpUitschakelen} recoverySaved={recoverySaved} telegramSectie={telegramAan&&tab==='methods'&&mode==='identity'} onKies={onKies}/></Suspense>{telegram}</div>;
   }
   const panelen=<AccessPlanePanels alleen={alleen} tab={tab} lang={lang} data={data} busy={busy} notice={notice} password={password} setPassword={setPassword} otpauth={otpauth} secret={secret} code={code} setCode={setCode} recovery={recovery} tempPassword={tempPassword} context={context} load={load} write={write} nieuweHerstelcodes={nieuweHerstelcodes} totpUitschakelen={totpUitschakelen} recoverySaved={recoverySaved} totpVervangen={totpVervangen} totpVervangenStoppen={totpVervangenStoppen} telegramSectie={telegramAan&&tab==='methods'&&mode==='identity'} onKies={onKies}/>;

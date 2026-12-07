@@ -25,13 +25,20 @@ export async function laadAanmeldVlag(opnieuw = false): Promise<boolean> {
   return aan;
 }
 
-/** true, щойно прапорець увімкнено; реактивно оновлюється зі спільної пам'яті без блимання. */
-export function useAanmeldVnext(): boolean {
+/** Synchrone toestand { aan, klaar } zonder oud->nieuw flits voor ToegangslaagWeergave. */
+export function useAanmeldVnextStaat(): { aan: boolean; klaar: boolean } {
   const s1 = useVlagStaat(AANMELD_VLAG, false);
   const s2 = useVlagStaat(AANMELDMETHODEN_KAART_V2_VLAG, false);
   if (!s1.klaar && !s2.klaar) {
-    if (vlaggenBekend()) return vlagNu(AANMELD_VLAG, false) || vlagNu(AANMELDMETHODEN_KAART_V2_VLAG, false);
-    return leesHint();
+    if (vlaggenBekend()) {
+      return { aan: vlagNu(AANMELD_VLAG, false) || vlagNu(AANMELDMETHODEN_KAART_V2_VLAG, false), klaar: true };
+    }
+    return { aan: leesHint(), klaar: false };
   }
-  return s1.aan || s2.aan;
+  return { aan: s1.aan || s2.aan, klaar: true };
+}
+
+/** true, щойно прапорець увімкнено; реактивно оновлюється зі спільної пам'яті без блимання. */
+export function useAanmeldVnext(): boolean {
+  return useAanmeldVnextStaat().aan;
 }

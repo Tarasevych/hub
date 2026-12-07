@@ -449,7 +449,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     }
   };
 
-  useEffect(()=>{const silent=hasBootstrapped.current;hasBootstrapped.current=true;void bootstrap(silent)},[service,tab,lang]);
+  useEffect(()=>{const silent=hasBootstrapped.current;hasBootstrapped.current=true;void bootstrap(silent)},[service]);
   useEffect(()=>{
     listenCanonicalAuthChanges();
     const sync=()=>{laatsteSync.current=Date.now();void bootstrap(true);void techVernieuwen();void ruimtesVernieuwen()};

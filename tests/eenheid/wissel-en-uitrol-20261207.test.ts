@@ -3,7 +3,10 @@
 // - taken-client.ts contextPayload in zowel haalTakenFederatieOverzicht als muteerGefedereerdeTaak (fix 403)
 // - *Wissel wrappers zonder pre-flag montage van oude lagen & Werkblad v3 zonder blocks/data opstartstorm.
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { checker } from './hulp/nep-google';
+import { nepBrowser } from './hulp/nep-browser';
 import { huidigeDienstUitHost, verversServerAchtergrondStand } from '../../src/platform/uitrol-achtergrond-beheer';
 import { haalTakenFederatieOverzicht, muteerGefedereerdeTaak } from '../../src/taken/taken-client';
 
@@ -177,12 +180,89 @@ export async function main(): Promise<number> {
     notitiesWisselBron.includes('klaar') &&
       cloudWisselBron.includes('klaar') &&
       domoticaWisselBron.includes('klaar') &&
-      afstemmingBron.includes('klaar'),
+      afstemmingBron.includes('klaar') &&
+      toegangBron.includes('useAanmeldVnextStaat') &&
+      toegangBron.includes('klaar'),
   );
   check(
     'Werkblad.tsx start direct met WerkbladV3 (niet met haalWerkblad / blocks/data als primaire boot)',
     werkbladBron.includes('WerkbladV3') && !/useEffect\([^)]*haalWerkblad/.test(werkbladBron),
   );
+  check(
+    'VerenigdDienstApp herhaalt bootstrap niet bij elke tabwissel binnen dezelfde dienst',
+    /useEffect\(\(\)\s*=>\s*\{[^}]*void bootstrap\(silent\)\s*\},\s*\[service\]\s*\)/.test(verenigdBron),
+  );
+  const uitrolBeheerBron = readFileSync('src/platform/uitrol-achtergrond-beheer.ts', 'utf8');
+  check(
+    'uitrol-achtergrond-beheer forceert alleen bij canonical-auth-change en niet bij routine tsv:uitrol-auth',
+    uitrolBeheerBron.includes("ev?.type === 'tsv:canonical-auth-change'") ||
+      uitrolBeheerBron.includes('ev?.type === "tsv:canonical-auth-change"'),
+  );
+
+  // 5. Koud opstartgedrag van useAanmeldVnextStaat() en ToegangslaagWeergave (lege sessionStorage vóór bootstrap -> skelet, nooit oude AccessPlanePanels).
+  try {
+    delete g.window;
+    delete g.document;
+    delete g.location;
+    nepBrowser('https://id.tarasevych.com', 'uk');
+    const nepSession = geheugenOpslag();
+    g.sessionStorage = nepSession;
+    g.localStorage = geheugenOpslag();
+    (g.window as Record<string, unknown>).__TSV_PRESENTATION__ = { session: 'known', domainAccountKey: 'u-owner01' };
+    (g.location as Record<string, unknown>).pathname = '/aanmeldmethoden';
+    (g.location as Record<string, unknown>).href = 'https://id.tarasevych.com/aanmeldmethoden';
+
+    const { useAanmeldVnextStaat } = await import('../../src/aanmeld-vnext/aanmeld-vlag');
+    const { default: AccessPlaneView } = await import('../../src/ToegangslaagWeergave');
+    const { hydrateVlaggen } = await import('../../src/functievlag-lezen');
+
+    let koudStaat: { aan: boolean; klaar: boolean } | null = null;
+    function StaatProbe() {
+      koudStaat = useAanmeldVnextStaat();
+      return createElement('span', null, `${koudStaat.aan}:${koudStaat.klaar}`);
+    }
+    renderToStaticMarkup(createElement(StaatProbe));
+    check(
+      'useAanmeldVnextStaat() geeft { aan: false, klaar: false } bij lege sessionStorage vóór vlaghydratatie',
+      koudStaat !== null && koudStaat.aan === false && koudStaat.klaar === false,
+      JSON.stringify(koudStaat),
+    );
+
+    const koudHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'methods', lang: 'uk', mode: 'identity' }));
+    check(
+      'ToegangslaagWeergave (methods) toont niet-blokkerend laadskelet vóór vlagresolutie en monteert GEEN oude AccessPlanePanels',
+      koudHtml.includes('tsv-skelet') &&
+        koudHtml.includes('aria-busy="true"') &&
+        !koudHtml.includes('access-plane-section') &&
+        !koudHtml.includes('aanmeldmethoden-google'),
+      koudHtml.slice(0, 220),
+    );
+
+    const securityHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'security', lang: 'uk', mode: 'identity' }));
+    check(
+      'ToegangslaagWeergave blokkeert andere tabbladen (security) NIET op aanmeldVnextKlaar',
+      !securityHtml.includes('tsv-skelet') && securityHtml.includes('access-plane-section'),
+    );
+
+    hydrateVlaggen('u-owner01', [{ key: 'aanmeldmethoden-vnext', value: true, variant: 'aan', reason: 'STATIC' }]);
+    let klaarStaat: { aan: boolean; klaar: boolean } | null = null;
+    function KlaarProbe() {
+      klaarStaat = useAanmeldVnextStaat();
+      return createElement('span', null, `${klaarStaat.aan}:${klaarStaat.klaar}`);
+    }
+    renderToStaticMarkup(createElement(KlaarProbe));
+    check(
+      'useAanmeldVnextStaat() geeft { aan: true, klaar: true } direct na hydrateVlaggen()',
+      klaarStaat !== null && klaarStaat.aan === true && klaarStaat.klaar === true,
+      JSON.stringify(klaarStaat),
+    );
+  } finally {
+    if (vorigeWindow) Object.defineProperty(g, 'window', vorigeWindow); else delete g.window;
+    if (vorigeDocument) Object.defineProperty(g, 'document', vorigeDocument); else delete g.document;
+    if (vorigeLocation) Object.defineProperty(g, 'location', vorigeLocation); else delete g.location;
+    if (vorigeSession) Object.defineProperty(g, 'sessionStorage', vorigeSession); else delete g.sessionStorage;
+    if (vorigeLocal) Object.defineProperty(g, 'localStorage', vorigeLocal); else delete g.localStorage;
+  }
 
   return einde();
 }

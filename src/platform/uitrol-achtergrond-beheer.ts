@@ -688,12 +688,13 @@ export function startUitrolAchtergrondPolling(): () => void {
       void verversServerAchtergrondStand().finally(plan);
     }
   };
-  const opAuth = () => {
+  const opAuth = (ev?: Event) => {
     if (pollStop) return;
     pollVerboden = false;
     window.clearTimeout(pollTimer);
     if (eigenaarUitrolToegestaan()) {
-      void verversServerAchtergrondStand(true).finally(plan);
+      const forceer = ev?.type === 'tsv:canonical-auth-change';
+      void verversServerAchtergrondStand(forceer).finally(plan);
     } else {
       zetSnapshot({ server: null });
     }
