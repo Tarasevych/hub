@@ -368,6 +368,8 @@ export default function CanonicalAccountMenu({
   const taalMenuRef = useRef<HTMLDivElement>(null);
   // UI-008: de tooltip van de kleine avatar noemt ook hoeveel andere accounts er zijn; die lijst één keer ophalen bij aanwijzen.
   const geladenVoorTip = useRef(false);
+  const loadInFlightRef = useRef<Promise<void> | null>(null);
+  const lastLoadMetaRef = useRef<{ uid: string; at: number }>({ uid: '', at: -1 });
   const [open, setOpen] = useState(false);
   const [taalMenuOpen, setTaalMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -431,24 +433,37 @@ export default function CanonicalAccountMenu({
     return next;
   };
 
-  const load = async () => {
+  const load = async (force = false) => {
     if (!onLoadAccounts) return;
-    setLoading(true);
-    setLoadFailed(false);
-    try {
-      applySnapshot(normalizeAccountMenuSnapshot(await onLoadAccounts()));
-    } catch (caught) {
-      const status = Number(
-        (caught as { status?: number; response?: { status?: number } })?.status ??
-          (caught as { response?: { status?: number } })?.response?.status ??
-          0,
-      );
-      if (user && status !== 401 && status !== 403) {
-        setLoadFailed(true);
+    const uid = user?.id || 'anon';
+    if (!force) {
+      if (loadInFlightRef.current) return loadInFlightRef.current;
+      if (lastLoadMetaRef.current.uid === uid && lastLoadMetaRef.current.at >= 0 && Date.now() - lastLoadMetaRef.current.at < 3_000) {
+        return;
       }
-    } finally {
-      setLoading(false);
     }
+    const taak = (async () => {
+      setLoading(true);
+      setLoadFailed(false);
+      try {
+        applySnapshot(normalizeAccountMenuSnapshot(await onLoadAccounts()));
+        lastLoadMetaRef.current = { uid, at: Date.now() };
+      } catch (caught) {
+        const status = Number(
+          (caught as { status?: number; response?: { status?: number } })?.status ??
+            (caught as { response?: { status?: number } })?.response?.status ??
+            0,
+        );
+        if (user && status !== 401 && status !== 403) {
+          setLoadFailed(true);
+        }
+      } finally {
+        setLoading(false);
+        if (loadInFlightRef.current === taak) loadInFlightRef.current = null;
+      }
+    })();
+    loadInFlightRef.current = taak;
+    return taak;
   };
 
   useEffect(() => {
@@ -557,13 +572,13 @@ export default function CanonicalAccountMenu({
           tekst: res.fout || (lang === 'uk' ? 'Не вдалося перемкнути обліковий запис.' : 'Kan niet naar dit account wisselen.'),
           reauth: res.reauth,
         });
-        void load();
+        void load(true);
         return;
       }
       const beeindigd = Number(res?.techBeeindigd || 0) > 0;
       setGewisseld({ naam: item.user.name || item.user.email, email: item.user.email, techBeeindigd: beeindigd });
       setExpanded(false);
-      void load();
+      void load(true);
     } catch {
       setGewisseld(null);
       setWisselFout({
@@ -583,6 +598,7 @@ export default function CanonicalAccountMenu({
     setLoadFailed(false);
     try {
       const next = applySnapshot(normalizeAccountMenuSnapshot(await onForgetAccount(item.grantId)));
+      lastLoadMetaRef.current = { uid: user?.id || 'anon', at: Date.now() };
       const retained = next.accounts.some((row) => isSameAccount(row.user, item.user)) || Boolean(displayUser && isSameAccount(displayUser, item.user));
       if (!retained) setHistory(forgetAccountPreviewHistory(item.user));
     } catch {

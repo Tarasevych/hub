@@ -244,6 +244,22 @@ export async function main(): Promise<number> {
       !securityHtml.includes('tsv-skelet') && securityHtml.includes('access-plane-section'),
     );
 
+    // Warm sessionStorage hint vóór vlaghydratatie blijft ook { aan: true, klaar: false } -> toont skelet totdat bootstrap/vlaggen klaar is.
+    nepSession.setItem('mr-vlag:aanmeldmethoden-vnext', '1');
+    let hintStaat: { aan: boolean; klaar: boolean } | null = null;
+    function HintProbe() {
+      hintStaat = useAanmeldVnextStaat();
+      return createElement('span', null, `${hintStaat.aan}:${hintStaat.klaar}`);
+    }
+    renderToStaticMarkup(createElement(HintProbe));
+    const hintHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'methods', lang: 'uk', mode: 'identity' }));
+    check(
+      'useAanmeldVnextStaat() wacht ook bij sessionStorage-hint op klaar=true en toont skelet zonder vroege montage',
+      hintStaat !== null && hintStaat.aan === true && hintStaat.klaar === false && hintHtml.includes('tsv-skelet'),
+      JSON.stringify(hintStaat),
+    );
+    nepSession.removeItem('mr-vlag:aanmeldmethoden-vnext');
+
     hydrateVlaggen('u-owner01', [{ key: 'aanmeldmethoden-vnext', value: true, variant: 'aan', reason: 'STATIC' }]);
     let klaarStaat: { aan: boolean; klaar: boolean } | null = null;
     function KlaarProbe() {
@@ -256,12 +272,80 @@ export async function main(): Promise<number> {
       klaarStaat !== null && klaarStaat.aan === true && klaarStaat.klaar === true,
       JSON.stringify(klaarStaat),
     );
+
+    hydrateVlaggen('u-owner01', [{ key: 'aanmeldmethoden-vnext', value: false, variant: 'uit', reason: 'DISABLED' }]);
+    const uitHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'methods', lang: 'uk', mode: 'identity' }));
+    check(
+      'ToegangslaagWeergave (methods) toont AccessPlanePanels zodra aanmeldmethoden-vnext expliciet UIT en klaar=true is',
+      !uitHtml.includes('tsv-skelet') && uitHtml.includes('access-plane-section'),
+    );
   } finally {
     if (vorigeWindow) Object.defineProperty(g, 'window', vorigeWindow); else delete g.window;
     if (vorigeDocument) Object.defineProperty(g, 'document', vorigeDocument); else delete g.document;
     if (vorigeLocation) Object.defineProperty(g, 'location', vorigeLocation); else delete g.location;
     if (vorigeSession) Object.defineProperty(g, 'sessionStorage', vorigeSession); else delete g.sessionStorage;
     if (vorigeLocal) Object.defineProperty(g, 'localStorage', vorigeLocal); else delete g.localStorage;
+  }
+
+  // 6. Ontdubbeling enkelvoudige pagina-aanroepen (blokken/laden SWR + accountmenu loadInFlight + apparaat-bevestiging SSE-koppeling).
+  try {
+    delete g.window;
+    delete g.document;
+    delete g.location;
+    nepBrowser('https://hub.tarasevych.com', 'uk');
+    g.sessionStorage = geheugenOpslag();
+    g.localStorage = geheugenOpslag();
+    (g.window as Record<string, unknown>).__TSV_PRESENTATION__ = { session: 'known', domainAccountKey: 'u-alice' };
+    (g.sessionStorage as Storage).setItem('tsv_tab_context_id', 'tab-blokken-swr');
+    let blokkenFetches = 0;
+    g.fetch = (async (input: RequestInfo | URL) => {
+      const u = String(input);
+      if (u.includes('/api/owner/hub/werkblad/v3/blokken/laden')) {
+        blokkenFetches += 1;
+        return new Response(JSON.stringify({ aan: false, ruimte: 'prive' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+
+    const { laadBlokken } = await import('../../src/werkblad/blokken/api');
+    const { wisV3SWR } = await import('../../src/werkblad/api-v3');
+    wisV3SWR();
+    await Promise.all([
+      laadBlokken(undefined, false, 'u-alice', 'gebruiker'),
+      laadBlokken(undefined, false, 'u-alice', 'gebruiker'),
+    ]);
+    await laadBlokken(undefined, false, 'u-alice', 'gebruiker');
+    const naAliceSWR = blokkenFetches;
+    await laadBlokken(undefined, false, 'u-bob', 'gebruiker');
+    const naBob = blokkenFetches;
+    wisV3SWR();
+    await laadBlokken(undefined, false, 'u-alice', 'gebruiker');
+    const naWis = blokkenFetches;
+    check(
+      'laadBlokken() voegt gelijktijdige calls samen, gebruikt 12s SWR per account+profiel en wist mee via wisV3SWR()',
+      naAliceSWR === 1 && naBob === 2 && naWis === 3,
+      `naAliceSWR=${naAliceSWR}, naBob=${naBob}, naWis=${naWis}`,
+    );
+
+    const accountMenuBron = readFileSync('src/CanoniekAccountMenu.tsx', 'utf8');
+    const apparaatLuisterBron = readFileSync('src/apparaat-bevestiging/Luisteraar.tsx', 'utf8');
+    check(
+      'CanoniekAccountMenu ontdubbelt load() (in-flight + korte cooldown) bij hover+click op avatar',
+      accountMenuBron.includes('loadInFlightRef') && accountMenuBron.includes('lastLoadMetaRef'),
+    );
+    check(
+      'ApparaatLuisteraar gebruikt abonneerVerbinding + geluidRef zonder effect-herstart op geluid-wijziging',
+      apparaatLuisterBron.includes('abonneerVerbinding') &&
+        apparaatLuisterBron.includes('geluidRef') &&
+        /\[vlag,\s*ctx,\s*laad\]/.test(apparaatLuisterBron),
+    );
+  } finally {
+    if (vorigeWindow) Object.defineProperty(g, 'window', vorigeWindow); else delete g.window;
+    if (vorigeDocument) Object.defineProperty(g, 'document', vorigeDocument); else delete g.document;
+    if (vorigeLocation) Object.defineProperty(g, 'location', vorigeLocation); else delete g.location;
+    if (vorigeSession) Object.defineProperty(g, 'sessionStorage', vorigeSession); else delete g.sessionStorage;
+    if (vorigeLocal) Object.defineProperty(g, 'localStorage', vorigeLocal); else delete g.localStorage;
+    if (vorigeFetch) Object.defineProperty(g, 'fetch', vorigeFetch); else delete g.fetch;
   }
 
   return einde();

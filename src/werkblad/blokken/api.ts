@@ -25,17 +25,78 @@ function plekUit(v: unknown): PlekStand | null {
 
 export type BlokkenAntwoord = { aan: false; ruimte: WerkbladRuimte } | ({ aan: true } & BlokkenStand);
 
+const BLOKKEN_SWR_MS = 12_000;
+const blokkenSwr = new Map<string, { waarde: BlokkenAntwoord; op: number }>();
+const blokkenLopend = new Map<string, Promise<BlokkenAntwoord>>();
+const blokkenGeneratie = new Map<string, number>();
+let blokkenGlobaalEpoch = 0;
+
+function swrAccount(eigenaar?: string): string {
+  if (eigenaar) return eigenaar;
+  try {
+    const uitSs = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('tsv-weergave-account') : null;
+    if (uitSs) return uitSs;
+  } catch { /* geen opslag */ }
+  try {
+    const pres = (window as unknown as { __TSV_PRESENTATION__?: { domainAccountKey?: string } })?.__TSV_PRESENTATION__?.domainAccountKey;
+    if (pres) return pres;
+  } catch { /* geen window */ }
+  return 'anon';
+}
+
+function swrProfiel(profiel?: string): string {
+  if (profiel) return profiel;
+  try {
+    const uitSs = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('tsv-weergave-ruimte') : null;
+    if (uitSs) return uitSs;
+  } catch { /* geen opslag */ }
+  return 'prive';
+}
+
+export const wisBlokkenSWR = (): void => {
+  blokkenGlobaalEpoch += 1;
+  blokkenSwr.clear();
+  blokkenLopend.clear();
+  blokkenGeneratie.clear();
+};
+
 /** Laden (zonder apparaat: alle drie de lagen). Vlag uit → {aan:false}: teken alles zoals v3 (kolom wordt genegeerd). */
-export async function laadBlokken(apparaat?: ApparaatKlasse): Promise<BlokkenAntwoord> {
-  const d = obj((await api.post(`${B}/laden`, hubAuthBody(apparaat ? { apparaat } : {}))).data), ruimte = ruimteOf(d.ruimte);
-  if (d.aan !== true) return { aan: false, ruimte };
-  const lagen: BlokkenStand['lagen'] = {}, l = obj(d.lagen);
-  for (const a of APPARATEN) { const x = laagUit(l[a]); if (x) lagen[a] = x; }
-  const bk = d.backup ? obj(d.backup) : null;
-  return {
-    aan: true, ruimte, lagen, plekken: (Array.isArray(d.plekken) ? d.plekken : []).map(plekUit).filter((p): p is PlekStand => !!p),
-    backup: bk ? { op: Number(bk.op || 0), heeftVoor: bk.heeftVoor === true, heeftNa: bk.heeftNa === true } : null,
-  };
+export async function laadBlokken(apparaat?: ApparaatKlasse, force = false, eigenaar?: string, profiel?: string): Promise<BlokkenAntwoord> {
+  const sleutel = `${swrAccount(eigenaar)}:${swrProfiel(profiel)}:${apparaat || '*'}`;
+  if (!force) {
+    const vers = blokkenSwr.get(sleutel);
+    if (vers && Date.now() - vers.op < BLOKKEN_SWR_MS) return vers.waarde;
+    const bezig = blokkenLopend.get(sleutel);
+    if (bezig) return bezig;
+  }
+  const startEpoch = blokkenGlobaalEpoch;
+  const gen = (blokkenGeneratie.get(sleutel) ?? 0) + 1;
+  blokkenGeneratie.set(sleutel, gen);
+  const req = api.post(`${B}/laden`, hubAuthBody(apparaat ? { apparaat } : {}))
+    .then((r): BlokkenAntwoord => {
+      const d = obj(r.data), ruimte = ruimteOf(d.ruimte);
+      let waarde: BlokkenAntwoord;
+      if (d.aan !== true) {
+        waarde = { aan: false, ruimte };
+      } else {
+        const lagen: BlokkenStand['lagen'] = {}, l = obj(d.lagen);
+        for (const a of APPARATEN) { const x = laagUit(l[a]); if (x) lagen[a] = x; }
+        const bk = d.backup ? obj(d.backup) : null;
+        waarde = {
+          aan: true, ruimte, lagen, plekken: (Array.isArray(d.plekken) ? d.plekken : []).map(plekUit).filter((p): p is PlekStand => !!p),
+          backup: bk ? { op: Number(bk.op || 0), heeftVoor: bk.heeftVoor === true, heeftNa: bk.heeftNa === true } : null,
+        };
+      }
+      if (blokkenGlobaalEpoch === startEpoch && blokkenGeneratie.get(sleutel) === gen) {
+        blokkenSwr.set(sleutel, { waarde, op: Date.now() });
+      }
+      return waarde;
+    })
+    .finally(() => {
+      if (blokkenLopend.get(sleutel) === req) blokkenLopend.delete(sleutel);
+    });
+  blokkenLopend.set(sleutel, req);
+  return req;
 }
 
 /** Server was nieuwer: `actueel` = blokken van de laag op de server (of de plek). Herlaad en pas de wijziging opnieuw toe. */
@@ -58,20 +119,21 @@ function fout(e: unknown, apparaat: ApparaatKlasse | null): never {
 
 /** Blok van één widget/map bewaren (null = terug naar automatisch). `versie` = laagversie uit laden/het vorige antwoord. */
 export async function bewaarBlok(apparaat: ApparaatKlasse, instanceId: string, blok: BlokInhoud | null, versie: number): Promise<BlokkenLaag> {
-  try { return laagUit(obj((await api.post(`${B}/bewaren`, hubAuthBody({ apparaat, instanceId, blok, versie }))).data).laag)!; }
-  catch (e) { return fout(e, apparaat); }
+  try { const uit = laagUit(obj((await api.post(`${B}/bewaren`, hubAuthBody({ apparaat, instanceId, blok, versie }))).data).laag)!; wisBlokkenSWR(); return uit; }
+  catch (e) { wisBlokkenSWR(); return fout(e, apparaat); }
 }
 
 /** Plek buiten het canvas (menu:…, pagina:…#vak, zijbalk:…, werkbalk:…) bewaren; null = leegmaken. versie 0 = nieuwe plek. */
 export async function bewaarPlek(plekId: string, blok: BlokInhoud | null, versie: number): Promise<PlekStand | null> {
-  try { return plekUit(obj((await api.post(`${B}/plek-bewaren`, hubAuthBody({ plekId, blok, versie }))).data).plek); }
-  catch (e) { return fout(e, null); }
+  try { const uit = plekUit(obj((await api.post(`${B}/plek-bewaren`, hubAuthBody({ plekId, blok, versie }))).data).plek); wisBlokkenSWR(); return uit; }
+  catch (e) { wisBlokkenSWR(); return fout(e, null); }
 }
 
 /** «Відновити блоки»: 'na' = stand na de laatste bewaring (na een oude release), 'voor' = laatste wijziging ongedaan maken. */
 export async function herstelBlokken(welke: 'na' | 'voor' = 'na'): Promise<{ hersteld: number; overgeslagen: number; plekken: number; ruimte: WerkbladRuimte }> {
   try {
     const d = obj((await api.post(`${B}/herstellen`, hubAuthBody({ welke }))).data);
+    wisBlokkenSWR();
     return { hersteld: Number(d.hersteld || 0), overgeslagen: Number(d.overgeslagen || 0), plekken: Number(d.plekken || 0), ruimte: ruimteOf(d.ruimte) };
-  } catch (e) { return fout(e, null); }
+  } catch (e) { wisBlokkenSWR(); return fout(e, null); }
 }

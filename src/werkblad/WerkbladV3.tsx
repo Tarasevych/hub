@@ -270,7 +270,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   // Werkblad-blokken (vlag `werkblad-blokken`): uit = blk.aan false = niets verandert aan de weergave.
   const zetVersie = useCallback((a: ApparaatKlasse, versie: number) => { zetLagen((o) => { const l = o[a]; if (!l) return o; const n = { ...o, [a]: { ...l, versie } }; lagenRef.current = n; return n; }); }, []);
   const blk = useWerkbladBlokken({ lang, klasse, magBewerken, bewerken, rctx, persoonlijk, lagenRef, zetVersie, bewaarLaag: bewaar, keten, houder, melding: zetMelding,
-    herladenV3: async () => { try { const a = await laadV3(undefined, true, ownerUserId, profiel); if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetEigenUsr(a.persoonlijk); zetStatus('idle'); } } catch { /* leeg */ } }, snelToegangItems: [...SNEL_TOEGANG_ITEMS] });
+    herladenV3: async () => { try { const a = await laadV3(undefined, true, ownerUserId, profiel); if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetEigenUsr(a.persoonlijk); zetStatus('idle'); } } catch { /* leeg */ } }, snelToegangItems: [...SNEL_TOEGANG_ITEMS], ownerUserId, profiel });
   const opnieuw = useCallback(() => { const m = mislukt.current; if (m) bewaar(m.klasse, m.layout, m.extra); }, [bewaar]);
 
   // Eerste bezoek op een klasse zonder eigen laag → één keer afleiden van de computerlaag en bewaren (daarna onafhankelijk).

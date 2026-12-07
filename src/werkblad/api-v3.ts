@@ -8,6 +8,7 @@ import { achtergrondOf } from '../../shared/werkblad-indeling';
 import { APPARATEN, apparaatOf, normaliseerLaag } from '../../shared/werkblad-v3';
 import { persoonlijkItem, type PersoonlijkInvoer } from '../../shared/werkblad-register';
 import type { ApparaatKlasse, CanvasLayout, WerkbladRuimte } from '../../shared/werkblad-v3-types';
+import { wisBlokkenSWR } from './blokken/api';
 
 export type LaagStand = { layout: CanvasLayout; versie: number; bijgewerktOp: number };
 export type V3Antwoord =
@@ -90,6 +91,7 @@ export const wisV3SWR = (): void => {
   v3Swr.clear();
   v3Lopend.clear();
   v3Generatie.clear();
+  wisBlokkenSWR();
 };
 
 /** Laden; zonder apparaat alle drie de lagen. Vlag uit → {aan:false} (blijf op v2). Eerste keer met vlag aan → eenmalige overzetting. */

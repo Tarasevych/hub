@@ -6,6 +6,8 @@ import type { StroomGebeurtenis } from '../../shared/apparaat-bevestiging/model'
 type Luisteraar = (g: StroomGebeurtenis) => void;
 type Verbinding = { bron: EventSource; luisteraars: Set<Luisteraar>; sleutel: string; verbonden: boolean; pogingen: number; timer: number };
 let verbinding: Verbinding | null = null;
+const verbLuisteraars = new Set<() => void>();
+const meldVerbinding = () => { for (const f of verbLuisteraars) { try { f(); } catch { /* negeren */ } } };
 
 const MAX_POGINGEN = 6;
 
@@ -24,14 +26,21 @@ export function abonneer(ctx: { service: string; tabContext: string }, fn: Luist
 export const stroomOpHost = (host: string): boolean => !/^mcp\./i.test(String(host || ''));
 /** Is de snelle stroom nu verbonden? (de luisteraar vertraagt dan zijn eigen navraag) */
 export const stroomVerbonden = (): boolean => !!verbinding?.verbonden;
+/** Abonneer op verbindingswisselingen van de snelle stroom (zodat een snelle fallback-timer direct naar 30 s kan zodra SSE open is). */
+export function abonneerVerbinding(fn: () => void): () => void {
+  verbLuisteraars.add(fn);
+  return () => { verbLuisteraars.delete(fn); };
+}
 
 function openen(sleutel: string, ctx: { service: string; tabContext: string }): Verbinding {
   const url = `/api/owner/stroom?service=${encodeURIComponent(ctx.service)}&tabContext=${encodeURIComponent(ctx.tabContext)}`;
   const v: Verbinding = { bron: new EventSource(url), luisteraars: new Set(), sleutel, verbonden: false, pogingen: 0, timer: 0 };
   const koppel = (bron: EventSource) => {
-    bron.onopen = () => { v.verbonden = true; v.pogingen = 0; };
+    bron.onopen = () => { v.verbonden = true; v.pogingen = 0; meldVerbinding(); };
     bron.onerror = () => {
+      const was = v.verbonden;
       v.verbonden = false;
+      if (was) meldVerbinding();
       bron.close();
       // Zelf opnieuw verbinden met oplopende wachttijd; na MAX_POGINGEN alleen nog de langzame navraag (geen eindeloze pogingen).
       if (v.pogingen >= MAX_POGINGEN) return;
