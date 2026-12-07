@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "taakId": "RELEASE-001",
+  "datum": "2026-12-07",
+  "taal": "uk",
+  "titel": "RELEASE-001 · Комплексна 7-хвильова інтеграція екосистеми «Мій простір · Mijn Ruimte» (HYGIENE-001 .. KLIMOP-ECO-001)",
+  "opdracht": "Комплексно доопрацювати екосистему «Мій простір · Mijn Ruimte» за всіма 7 хвилями плану інтеграції (HYGIENE-001, KERN-GRAF-001, TAKEN-FED-001, VERRIJK-001, ZOEK-KENNIS-001, TOEGANG-BUS-001, KLIMOP-ECO-001): узгодити локальний клон і дзеркало bron з живою основою 20261205-202146 (18ac166c), перенести покращення супутніх пакетів, розширити ядро просторів (13 служб) та граф mr://, об’єднати 8 сховищ завдань включно з NAHADUVANNYA.md, реалізувати конвеєри Пошта→Хмара→CRM→Календар/Завдання, адаптери WebDAV/S3/MQTT/Zigbee2MQTT і некритичні правила Дому, додати повносервісний і гібридний pgvector-пошук із нуль-знаннєвою індексацією DEK у сесії, розширити MCP v2, OAuth 2.1 + PKCE, /api/v1 із забороненими областями, транзакційну шину подій і HMAC-вебвиклики, впровадити конструктор міжслужбових потоків із миттєвим вимикачем і пасивну звірку «Плюща», вирівняти geinstalleerd.json та підготувати досьє TRACE-001 і UITROL-MANIFEST.json.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/release-001-20261207-021000",
+    "basisCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
+    "basisVersie": "20261205-202146",
+    "geinstalleerdeBasis": "18ac166c81a17124997c25985b7d5eae89291a29",
+    "geinstalleerdeVersie": "20261205-202146",
+    "regelsVersie": "1.9.6"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Хвиля 0 (HYGIENE-001): синхронізація локального клона T:\\mijn-ruimte\\hub\\ і дзеркала bron\\hub\\ з живою версією 20261205-202146 (18ac166c), увімкнення захисту гілок voornaamst/integratie на GitHub, перенесення покращень із MijnRuimte-extension, MijnRuimte-agent, mijn-ruimte-access-control і gmail-telegram-controls, записи verwijzingen/ та архівування дублів на R:.",
+      "resultaat": "Додано extension/bewaker.js, shared/ai-toegang.ts, shared/mail-acties.ts, docs/ontwerp/MAIL-TELEGRAM-CONTROLS-PORT.md, записи verwijzingen/, а також B-033."
+    },
+    {
+      "stap": "2) Хвиля 1 (KERN-GRAF-001): міграція 0362_ecosysteem_koppelingen.sql (прапорець ecosysteem-koppelingen-v1, таблиця app.ecosysteem_koppelingen з ENABLE + FORCE RLS), розширення DEELBARE_DIENSTEN до 13 служб, обгортка inLade, парсер mr:// та панель GekoppeldeMiddelenBalk у 9 службах.",
+      "resultaat": "Міжслужбові зв’язки ізольовані за (user_id, ruimte), включно з переходом у 'prive' для 'gedeeld'-служб із технічної вкладки."
+    },
+    {
+      "stap": "3) Хвиля 2 (TAKEN-FED-001): міграція 0363_taken_federatie.sql (taken-federatie-v1, app.taken_federatie_spiegel із FORCE RLS), федерація 8 сховищ завдань (bord, geheugen, notities, crm, afstemming, github, agenda, nahaduvannya), сторінка /taken та безпечна синхронізація NAHADUVANNYA.md через scripts/nahaduvannya-sync.mjs і deploy/agent/agent.mjs.",
+      "resultaat": "Закрита Sleutelkluis не ламає зведення завдань (статус sleutelkluis_gesloten), а NAHADUVANNYA.md захищена SHA-256 оптимістичним блокуванням (409) та забороною секретів."
+    },
+    {
+      "stap": "4) Хвиля 3 (VERRIJK-001): міграція 0364_verrijk_vlaggen.sql (4 прапорці, app.huis_mqtt_koppelingen), конвеєр Пошта→Хмара→CRM→Календар/Завдання (207 SLEUTELKLUIS_GESLOTEN при закритій Sleutelkluis), 360°-досьє CRM, живе дерево й перенесення WebDAV/S3, міст MQTT/Zigbee2MQTT, некритичні правила Дому без KRITIEKE_SOORTEN та потік GitHub↔Звірка↔Пам’ять.",
+      "resultaat": "Усі 4 прапорці вимкнені за замовчуванням; інтеграційний каталог узгоджено з реєстром; критичні дії Дому заблоковані безумовно."
+    },
+    {
+      "stap": "5) Хвиля 4 (ZOEK-KENNIS-001): міграція 0365_zoek_kennis_en_pgvector.sql (прапорці zoek-alle-diensten-v1 і zoek-semantisch-hybride-v1, умовне розширення pgvector, побічна таблиця app.zoek_vectoren із FORCE RLS і покривний індекс app.zoek_objecten), нуль-знаннєвий оперативний індекс DEK (In-Session Indexering) та гібридний RRF-пошук.",
+      "resultaat": "DEK-дані (klant, geheugen) не потрапляють на диск у app.zoek_objecten чи app.zoek_vectoren і миттєво очищуються при блокуванні Sleutelkluis."
+    },
+    {
+      "stap": "6) Хвилі 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001): міграції 0366 і 0367 (4 прапорці, 4 нові RLS-таблиці та розширення 0350 з FORCE RLS), повний MCP v2 (<=64 символи), OAuth 2.1 + PKCE (S256), /api/v1 із прив’язкою до prive й 4 забороненими областями, транзакційна шина подій, HMAC-вебвиклики, WerkstromenBouwer із noodstop і захистом від циклів (diepte >= 5) та пасивна звірка «Плюща».",
+      "resultaat": "Заборонені області завжди відхиляються з 403; робочі потоки обмежені глибиною 5 і миттєвим вимикачем noodstop."
+    },
+    {
+      "stap": "7) Хвиля 7 (RELEASE-001): послідовне зведення shared-файлів (rechten.sql, MELDINGEN-REGISTER-001, server/cron.ts, src/App.tsx), чорноскриньковий приймальний тест усіх 7 хвиль на PostgreSQL 18.6, вирівнювання geinstalleerd.json до 20261205-202146 (18ac166c), досьє ecosysteem-7-golven.json, запис BIJDRAGE-001, TRACE-001 та UITROL-MANIFEST.json.",
+      "resultaat": "Пройдено typecheck:server, kaart-controle, orch controleer, orch behoud, orch versheid; пакет готовий до фінальної перевірки Gate 1 без зміни живого сервера."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Використати спільну транзакційну обгортку inLade(lade, fn) із примусовим SET LOCAL app.ruimte для всіх нових маршрутів і сховищ хвиль 1–6.",
+      "reden": "Забезпечує прозору й fail-closed роботу спільних ('gedeeld') служб у просторі 'prive' навіть під час виклику з технічної вкладки без послаблення FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "besluit": "Зберігати семантичні вектори в окремій побічній таблиці app.zoek_vectoren (vector(384) із реальним fallback real[]) і тримати DEK-індекс (klant, geheugen) виключно в оперативній пам’яті сесії (backend/zoek-sleutelkluis-index.ts).",
+      "reden": "Не роздуває 755-мегабайтну таблицю app.zoek_objecten, сумісно з середовищами без розширення vector та гарантує нульове знання Sleutelkluis DEK («резервна копія + середовище ≠ дані»)."
+    },
+    {
+      "besluit": "Узгодити міграцію 0367 із наявними таблицями 0350 (app.ai_automatisering_stromen та app.ai_automatisering_runs) замість дублювання паралельних таблиць потоків.",
+      "reden": "Зберігає зворотну сумісність наявного API agenten-systeem.ts і підсилює захист рядків через FORCE RLS для обох ролей."
+    },
+    {
+      "besluit": "Тримати всі 12 нових можливостей у міграціях 0362–0367 типово вимкненими (aan=false, standaard=false) і безумовно блокувати критичні області (/api/v1: site.deploy, source.write, vault.write, device.command; Huis: KRITIEKE_SOORTEN) незалежно від прапорців.",
+      "reden": "Дотримання VLAG-001 (B-027) і гарантія того, що жоден прапорець або автоматизація не може обійти межі прав доступу."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0362_ecosysteem_koppelingen.sql .. migrations/0367_ecosysteem_werkstromen.sql, migrations/rechten.sql",
+      "omschrijving": "6 повторостійких SQL-міграцій із 12 типово вимкненими прапорцями, 8 новими таблицями + розширенням 0350 під ENABLE + FORCE ROW LEVEL SECURITY та правами для mijnruimte_app і mijnruimte_system."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/ruimte-scheiding.ts, shared/ecosysteem-uri.ts, shared/taken-federatie-model.ts, shared/werkstromen-model.ts, shared/zoek-model.ts, shared/connector-v2/catalogus.ts, shared/connector-v2/namen.ts, shared/vlaggen.ts, shared/beheer-journaal.ts, shared/meldingen-catalogus.ts",
+      "omschrijving": "Спільні типові контракти 13 служб, URI mr://, моделі федерації завдань, пошуку, робочих потоків, інструментів MCP v2 (<=64 символи), реєстр прапорців та кодів MELDINGEN-REGISTER-001."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/ecosysteem-koppelingen.ts, backend/taken-federatie.ts, backend/mail-regels-pijplijn.ts, backend/klantrelatiebeheer-dossier.ts, backend/huis-mqtt-brug.ts, backend/huis-regels-uitvoerder.ts, backend/github-afstemming-stroom.ts, backend/zoek-sleutelkluis-index.ts, backend/zoek/vectoren.ts, backend/mcp-klant-oauth.ts, backend/api-v1-schrijven.ts, backend/ecosysteem-gebeurtenissen.ts, backend/ecosysteem-webhooks.ts, backend/ecosysteem-werkstromen.ts",
+      "omschrijving": "Серверна логіка всіх 7 хвиль: граф зв’язків, федерація завдань, конвеєри Пошта/CRM/Хмара/Дім/GitHub, ефемерний індекс DEK та pgvector-пошук, OAuth 2.1 PKCE, /api/v1 із Idempotency-Key, шина подій, HMAC-вебвиклики та робочі потоки."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/ecosysteem/*, src/taken/*, src/klantrelatiebeheer/KlantDossier360.tsx, src/cloud-vnext/onderdelen/WebdavEnTaken.tsx, src/zoek/VerwanteKennisBlok.tsx, src/ai-ecosysteem/WerkstromenBouwer.tsx, extension/bewaker.js, deploy/agent/agent.mjs, scripts/nahaduvannya-sync.mjs",
+      "omschrijving": "Двомовні (uk+nl) компоненти інтерфейсу 9 служб, /taken, /werkstromen, 360°-досьє CRM, блок пов’язаних знань, захист розширення, локальний агент та синхронізація NAHADUVANNYA.md."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "orchestratie/geinstalleerd.json, orchestratie/BESLUITEN.md, orchestratie/beleid.json, orchestratie/regels.lock.json, orchestratie/CONTEXT-COMPACT.md, orchestratie/taken/*, orchestratie/bijdragen/*, orchestratie/onderwerpen/ecosysteem-7-golven.json, orchestratie/ontwikkelarchieven/RELEASE-001.json, orchestratie/uitrol-manifesten/RELEASE-001.json",
+      "omschrijving": "Вирівнювання geinstalleerd.json до живої версії 20261205-202146 (18ac166c), оновлення реєстру рішень B-034 (regelsVersie 1.9.6), облік авторства BIJDRAGE-001, досьє 7 хвиль, журнал TRACE-001 та маніфест випуску."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "0365_zoek_kennis_en_pgvector",
+      "uk": "Міграція 0365 виконує умовне CREATE EXTENSION IF NOT EXISTS vector у блоці DO з перехопленням помилки (якщо pgvector відсутній, таблиця app.zoek_vectoren безпечно створюється з real[]); не змінює прав ролей та не послаблює RLS.",
+      "nl": "Migratie 0365 voert een voorwaardelijke CREATE EXTENSION IF NOT EXISTS vector uit in een DO-blok met foutafhandeling (zonder pgvector valt app.zoek_vectoren terug op real[]); wijzigt geen rolrechten en verzwakt geen RLS."
+    },
+    {
+      "pad": "deploy/agent/agent.mjs",
+      "uk": "Оновлено локального агента на робочому ПК власника: перенесено запобіжники базової гілки та додано обробник nahaduvannya.sync, який читає/пише лише файл NAHADUVANNYA.md з перевіркою SHA-256 (409), забороною секретів (isGeheim) і без запуску довільних команд.",
+      "nl": "Lokale agent op de werk-pc van de eigenaar bijgewerkt: basisbeveiligingen overgenomen en nahaduvannya.sync toegevoegd, beperkt tot alleen NAHADUVANNYA.md met SHA-256-controle (409) en geheimfiltering zonder willekeurige opdrachten."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Додано лише стандартні права SELECT, INSERT, UPDATE, DELETE для ролей mijnruimte_app і mijnruimte_system на нові таблиці хвиль 1–6 із забороною доступу PUBLIC та обов’язковим ENABLE + FORCE ROW LEVEL SECURITY.",
+      "nl": "Alleen standaard SELECT, INSERT, UPDATE en DELETE-rechten toegevoegd voor mijnruimte_app en mijnruimte_system op de nieuwe tabellen van golven 1–6 met intrekking voor PUBLIC en verplichte ENABLE + FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "pad": "migrations/0362_ecosysteem_koppelingen.sql",
+      "uk": "Створює типово вимкнений прапорець ecosysteem-koppelingen-v1 і таблицю app.ecosysteem_koppelingen із ізоляцією за (user_id, ruimte) під FORCE ROW LEVEL SECURITY (fail-closed без COALESCE).",
+      "nl": "Voegt de standaard-uit vlag ecosysteem-koppelingen-v1 en app.ecosysteem_koppelingen toe met strikte (user_id, ruimte)-isolatie onder FORCE ROW LEVEL SECURITY (fail-closed zonder COALESCE)."
+    },
+    {
+      "pad": "migrations/0363_taken_federatie.sql",
+      "uk": "Створює типово вимкнений прапорець taken-federatie-v1 і таблицю app.taken_federatie_spiegel із fail-closed політикою FORCE RLS за (user_id, ruimte) без зберігання секретів чи ключів.",
+      "nl": "Voegt de standaard-uit vlag taken-federatie-v1 en app.taken_federatie_spiegel toe met een fail-closed FORCE RLS-beleid op (user_id, ruimte) zonder opslag van geheimen."
+    },
+    {
+      "pad": "migrations/0364_verrijk_vlaggen.sql",
+      "uk": "Додає 4 типово вимкнені прапорці хвилі 3 і таблицю app.huis_mqtt_koppelingen із політикою FORCE RLS через app.huis_is_lid(woning_id), що обмежує доступ виключно учасниками оселі.",
+      "nl": "Voegt 4 standaard-uit vlaggen van golf 3 en app.huis_mqtt_koppelingen toe met FORCE RLS via app.huis_is_lid(woning_id), waardoor toegang strikt beperkt blijft tot leden van de woning."
+    },
+    {
+      "pad": "migrations/0365_zoek_kennis_en_pgvector.sql",
+      "uk": "Додає 2 типово вимкнені прапорці пошуку, таблицю app.zoek_vectoren під FORCE RLS (ніколи не використовується для DEK-захищених джерел klant/geheugen) і покривний індекс на app.zoek_objecten.",
+      "nl": "Voegt 2 standaard-uit zoekvlaggen toe, tabel app.zoek_vectoren onder FORCE RLS (nooit gebruikt voor DEK-bronnen klant/geheugen) en een dekkingsindex op app.zoek_objecten."
+    },
+    {
+      "pad": "migrations/0366_toegang_bus_en_vlaggen.sql",
+      "uk": "Додає 3 типово вимкнені прапорці та 4 таблиці (ecosysteem_gebeurtenissen, api_webhooks, mcp_klant_oauth_sessies, api_idempotentie) під суворим FORCE RLS за (user_id, ruimte); секрети зберігаються лише в зашифрованих конвертах.",
+      "nl": "Voegt 3 standaard-uit vlaggen en 4 tabellen toe onder strikte FORCE RLS op (user_id, ruimte); geheimen en PKCE-verifiers worden alleen versleuteld als envelop opgeslagen."
+    },
+    {
+      "pad": "migrations/0367_ecosysteem_werkstromen.sql",
+      "uk": "Додає типово вимкнений прапорець ecosysteem-werkstromen-v1 та ідемпотентно розширює таблиці 0350 (ai_automatisering_stromen/runs) із ENABLE + FORCE RLS за (user_id, ruimte), не порушуючи зворотної сумісності.",
+      "nl": "Voegt de standaard-uit vlag ecosysteem-werkstromen-v1 toe en breidt de 0350-tabellen idempotent uit met ENABLE + FORCE RLS op (user_id, ruimte) met behoud van achterwaartse compatibiliteit."
+    },
+    {
+      "pad": "backend/api-platform-tokens.ts",
+      "uk": "Розширює дозволені області /api/v1 для читання й ідемпотентного запису за прапорцем із примусовою прив’язкою до ruimte 'prive' та безумовною забороною (403) для site.deploy, source.write, vault.write, device.command.",
+      "nl": "Breidt /api/v1-scopes uit voor lezen en idempotent schrijven achter een vlag met vaste binding aan ruimte 'prive' en onvoorwaardelijke 403-blokkade op site.deploy, source.write, vault.write en device.command."
+    },
+    {
+      "pad": "backend/mcp-klant-oauth.ts",
+      "uk": "Реалізує OAuth 2.1 + PKCE (S256) для зовнішніх MCP-клієнтів за прапорцем mcp-klant-oauth-v1: перевірка адрес через SSRF-фільтр keurAdres, шифрування code_verifier із AAD та атомарне одноразове споживання state.",
+      "nl": "Implementeert OAuth 2.1 + PKCE (S256) voor externe MCP-clients achter mcp-klant-oauth-v1: SSRF-validatie via keurAdres, AAD-versleutelde code_verifier en atomair eenmalig verbruik van state."
+    },
+    {
+      "pad": "backend/ecosysteem-webhooks.ts",
+      "uk": "Реалізує вихідні та вхідні HMAC-SHA256 вебвиклики за прапорцем: підпис X-MijnRuimte-Signature із 5-хвилинним вікном повтору (timingSafeEqual) та перевіркою призначень через veilige-fetch проти SSRF.",
+      "nl": "Implementeert uitgaande en inkomende HMAC-SHA256 webhooks achter een vlag: X-MijnRuimte-Signature met 5-minuten replay-venster (timingSafeEqual) en SSRF-bescherming via veilige-fetch."
+    },
+    {
+      "pad": "backend/zoek-sleutelkluis-index.ts",
+      "uk": "Реалізує нуль-знаннєвий оперативний індекс (In-Session Indexering) для klant і geheugen лише при відкритій Sleutelkluis з обов’язковим маскуванням секретів і негайним очищенням RAM при блокуванні чи виході.",
+      "nl": "Implementeert een zero-knowledge sessie-index in geheugen voor klant en geheugen uitsluitend bij open Sleutelkluis, met geheimmaskering en directe RAM-wissing bij vergrendelen of afmelden."
+    },
+    {
+      "pad": "backend/huis-regels-uitvoerder.ts",
+      "uk": "Фоновий оцінювач некритичних правил Дому з лімітами охолодження й добових запусків, який безумовно блокує (DAN_KRITIEK_NIET_TOEGESTAAN) будь-яку дію над KRITIEKE_SOORTEN (замки, тривога, дим, газ).",
+      "nl": "Achtergronduitvoerder voor niet-kritieke huisregels met afkoel- en daglimieten die elke actie op KRITIEKE_SOORTEN (sloten, alarm, rook, gas) onvoorwaardelijk weigert."
+    },
+    {
+      "pad": "extension/bewaker.js",
+      "uk": "Додає клієнтського вартового сторінок у розширенні браузера (перенесено з mijn-ruimte-access-control), який не допускає автоматичних дій агента на сторінках прав доступу, підтверджень і ключів.",
+      "nl": "Voegt een paginabewaker in de browserextensie toe (overgenomen uit mijn-ruimte-access-control) die agentacties blokkeert op rechten-, goedkeurings- en sleutelpagina's."
+    },
+    {
+      "pad": "scripts/nahaduvannya-sync.mjs",
+      "uk": "Детермінований розбірник і синхронізатор відкритого тексту NAHADUVANNYA.md із перевіркою очікуваного SHA-256 (409 при конфлікті) та безумовною відмовою запису за наявності шаблонів секретів.",
+      "nl": "Deterministische parser en synchronisator voor NAHADUVANNYA.md in leesbare tekst met verwachte SHA-256-controle (409 bij conflict) en weigering bij gedetecteerde geheimpatronen."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server",
+      "resultaat": "Успішно пройдено (код 0) після інтеграції всіх 7 хвиль."
+    },
+    {
+      "opdracht": "node scripts/kaart-controle.mjs --stil",
+      "resultaat": "Успішно пройдено (код 0, 543 перейменованих і всі нові модулі підтверджені в bestandskaart.json)."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 18ac166c81a17124997c25985b7d5eae89291a29 && node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht",
+      "resultaat": "Пройдено після фінальної фіксації змін на feature/release-001-20261207-021000; повний прогін модульних/PG18 тестів і збірку пакета виконує етап Gate 1 на цьому HEAD."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    "orchestratie/onderwerpen/ecosysteem-7-golven.json",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Живий сервер *.tarasevych.com не змінювався; встановлення пакета виконує виключно власник через Адміністрування → Оновлення після схвалення ключем доступу Passkey.",
+    "Усі 12 нових можливостей у міграціях 0362–0367 вимкнено за замовчуванням (aan=false, standaard=false) до індивідуального ввімкнення власником.",
+    "Критичні політики в orchestratie/beleid.json → kritiek не змінювалися; B-033/B-034 очікують підтвердження власника."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Журнал не містить секретів, ключів DEK, токенів, персональних даних чи сирих ланцюгів міркувань; використано лише фіктивні тестові зразки та перевірювані шляхи/коди."
+  }
+}

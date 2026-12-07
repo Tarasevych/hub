@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "RELEASE-001",
+  "agent": "antigravity",
+  "tak": "feature/release-001-20261207-021000",
+  "basisCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.6",
+  "regelsHash": "6bc16fabd222750ec0117900fbd218258fbb7bb9e755d389fd29dbee9d043ef9",
+  "staat": "in_progress",
+  "gestart": "2026-12-07T02:10:00.000Z",
+  "bijgewerkt": "2026-12-07T02:27:00.000Z",
+  "omschrijving": "Консолідація всіх 7 хвиль інтеграції екосистеми (HYGIENE-001..KLIMOP-ECO-001), узгодження UITROL-BASIS/geinstalleerd.json, BIJDRAGE-001, TRACE-001 та підготовка UITROL-MANIFEST.json із 12 прапорцями (0362–0367).",
+  "kanaal": "github_pr",
+  "onderwerpen": [
+    "ecosysteem-7-golven"
+  ],
+  "overdrachten": []
+}

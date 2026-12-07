@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "regelsVersie": "1.9.5",
-  "bijgewerkt": "2026-12-06",
+  "regelsVersie": "1.9.6",
+  "bijgewerkt": "2026-12-07",
   "regelBestanden": [
     "AGENTS.md",
     "orchestratie/beleid.json",

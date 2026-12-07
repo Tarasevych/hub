@@ -3842,6 +3842,21 @@
    "pad": "tests/eenheid/ecosysteem-acceptatie-7-golven.test.ts",
    "wat": "Zwarte-doos cross-golf acceptatie- en veiligheidsgrenzentest voor alle 7 golven tegen echte PostgreSQL 18.6 testdb (RLS, vlaggen, DEK, API/v1, werkstromen).",
    "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "docs/ontwerp/MAIL-TELEGRAM-CONTROLS-PORT.md",
+   "wat": "Ontwerpnotitie voor de in HYGIENE-001 overgenomen e-mailfilterregels en Telegram-acties uit gmail-telegram-controls.",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "migrations/0362_ecosysteem_koppelingen.sql",
+   "wat": "Migratie 0362: ruimteskern (13 diensten), app.ecosysteem_koppelingen met FORCE RLS en standaard-uit vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "migrations/0367_ecosysteem_werkstromen.sql",
+   "wat": "Migratie 0367: idempotente uitbreiding van 0350-werkstromentabellen met FORCE RLS en standaard-uit vlag ecosysteem-werkstromen-v1.",
+   "sinds": "KLIMOPECO-001"
   }
  ]
 }

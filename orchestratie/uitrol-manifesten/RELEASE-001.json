@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "versie": "20261207-023000",
+  "aangemaakt": "2026-12-07T02:30:00+01:00",
+  "herkomst": "git: feature/release-001-20261207-021000 (basis 20261205-202146 @ 18ac166c)",
+  "auteur": "Тарасевич Павло",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Тарасевич Павло",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Antigravity Agent",
+      "model": {
+        "id": "gemini-3.1-pro",
+        "versie": "3.1",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    },
+    {
+      "soort": "ai",
+      "naam": "gemini",
+      "platform": "Google Antigravity",
+      "tool": "Antigravity Agent",
+      "model": {
+        "id": "gemini-3.1-pro",
+        "versie": "3.1",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling"]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "ecosysteem-koppelingen-v1",
+      "migratie": "0362_ecosysteem_koppelingen.sql"
+    },
+    {
+      "sleutel": "taken-federatie-v1",
+      "migratie": "0363_taken_federatie.sql"
+    },
+    {
+      "sleutel": "crm-ecosysteem-dossier-v1",
+      "migratie": "0364_verrijk_vlaggen.sql"
+    },
+    {
+      "sleutel": "cloud-adapters-boom-v1",
+      "migratie": "0364_verrijk_vlaggen.sql"
+    },
+    {
+      "sleutel": "huis-levende-regels-v1",
+      "migratie": "0364_verrijk_vlaggen.sql"
+    },
+    {
+      "sleutel": "github-afstemming-stroom-v1",
+      "migratie": "0364_verrijk_vlaggen.sql"
+    },
+    {
+      "sleutel": "zoek-alle-diensten-v1",
+      "migratie": "0365_zoek_kennis_en_pgvector.sql"
+    },
+    {
+      "sleutel": "zoek-semantisch-hybride-v1",
+      "migratie": "0365_zoek_kennis_en_pgvector.sql"
+    },
+    {
+      "sleutel": "mcp-v2-volledig-ecosysteem-v1",
+      "migratie": "0366_toegang_bus_en_vlaggen.sql"
+    },
+    {
+      "sleutel": "mcp-klant-oauth-v1",
+      "migratie": "0366_toegang_bus_en_vlaggen.sql"
+    },
+    {
+      "sleutel": "api-v1-schrijf-en-webhooks-v1",
+      "migratie": "0366_toegang_bus_en_vlaggen.sql"
+    },
+    {
+      "sleutel": "ecosysteem-werkstromen-v1",
+      "migratie": "0367_ecosysteem_werkstromen.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "7-хвильова інтеграція екосистеми «Мій простір» (RELEASE-001)",
+      "samenvatting": "Комплексне об’єднання 13 служб екосистеми «Мій простір · Mijn Ruimte» за 7 хвилями (HYGIENE-001 .. KLIMOP-ECO-001) під 12 типово вимкненими прапорцями в міграціях 0362–0367 зі збереженням FORCE RLS, ізоляції Lade та нульового знання Sleutelkluis.",
+      "wijzigingen": [
+        "Хвиля 0 (HYGIENE-001): узгоджено клон hub і дзеркало bron із живою основою 20261205-202146 (18ac166c), перенесено extension/bewaker.js, shared/ai-toegang.ts і shared/mail-acties.ts.",
+        "Хвиля 1 (KERN-GRAF-001, 0362): розширено DEELBARE_DIENSTEN до 13 служб, створено граф mr://, app.ecosysteem_koppelingen (FORCE RLS) і панель GekoppeldeMiddelenBalk у 9 службах.",
+        "Хвиля 2 (TAKEN-FED-001, 0363): федерація 8 сховищ завдань на /taken із двосторонніми мутаціями та SHA-256 синхронізацією NAHADUVANNYA.md.",
+        "Хвиля 3 (VERRIJK-001, 0364): конвеєр Пошта→Хмара→CRM→Календар/Завдання, 360°-досьє CRM, WebDAV/S3 дерево й перенесення, міст MQTT/Zigbee2MQTT, некритичні правила Дому й потік GitHub↔Звірка↔Пам’ять.",
+        "Хвиля 4 (ZOEK-KENNIS-001, 0365): повносервісний пошук (ZOEK_BRONNEN), нуль-знаннєва індексація DEK у сесії та гібридний RRF + pgvector пошук із блоком пов’язаних знань.",
+        "Хвилі 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): повний MCP v2, OAuth 2.1 + PKCE, /api/v1 із забороною 4 небезпечних областей, шина подій, HMAC-вебвиклики, робочі потоки з noodstop і пасивна звірка «Плюща»."
+      ],
+      "fixes": [
+        "Вирівняно orchestratie/geinstalleerd.json до фактично встановленої версії живого сервера 20261205-202146 @ 18ac166c (B-030 / B-033 / B-034).",
+        "Узгоджено Lade для служби notities (inLade) і розрізнення прав у migrations/rechten.sql для mijnruimte_app та mijnruimte_system."
+      ],
+      "beperkingen": [
+        "Усі 12 нових прапорців вимкнені за замовчуванням (aan=false, standaard=false) і вмикаються власником окремо після перевірки.",
+        "Повне встановлення на робочий сервер виконує лише власник ключем доступу Passkey на сторінці «Оновлення»."
+      ],
+      "instructies": "Після перевірки пакета увімкніть потрібні прапорці у вкладці «Активні» на сторінці «Нові можливості сайту» спочатку для себе, а потім за потреби для користувачів."
+    },
+    "nl": {
+      "titel": "7-golven ecosysteemintegratie «Mijn Ruimte» (RELEASE-001)",
+      "samenvatting": "Integrale koppeling van 13 ecosysteemdiensten in Mijn Ruimte over 7 golven (HYGIENE-001 t/m KLIMOP-ECO-001) achter 12 standaard-uit functievlaggen in migraties 0362–0367 met behoud van FORCE RLS, Lade-isolatie en Sleutelkluis zero-knowledge.",
+      "wijzigingen": [
+        "Golf 0 (HYGIENE-001): hub-kloon en bron-spiegel uitgelijnd met live basis 20261205-202146 (18ac166c), extension/bewaker.js, shared/ai-toegang.ts en shared/mail-acties.ts overgenomen.",
+        "Golf 1 (KERN-GRAF-001, 0362): DEELBARE_DIENSTEN uitgebreid naar 13 diensten, mr://-graaf, app.ecosysteem_koppelingen (FORCE RLS) en GekoppeldeMiddelenBalk in 9 diensten.",
+        "Golf 2 (TAKEN-FED-001, 0363): federatie over 8 takenbronnen op /taken met tweerichtingsmutaties en SHA-256-synchronisatie van NAHADUVANNYA.md.",
+        "Golf 3 (VERRIJK-001, 0364): Mail→Cloud→CRM→Agenda/Taken-pijplijn, CRM 360°-dossier, WebDAV/S3-boom en overdrachten, MQTT/Zigbee2MQTT-brug, niet-kritieke huisregels en GitHub↔Afstemming↔Geheugen.",
+        "Golf 4 (ZOEK-KENNIS-001, 0365): zoeken over alle diensten (ZOEK_BRONNEN), zero-knowledge DEK-sessie-index en hybride RRF + pgvector-zoekfunctie.",
+        "Golven 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): volledige MCP v2, OAuth 2.1 + PKCE, /api/v1 met 4 verboden scopes, gebeurtenissenbus, HMAC-webhooks, werkstromen met noodstop en passieve Klimop-pariteit."
+      ],
+      "fixes": [
+        "orchestratie/geinstalleerd.json uitgelijnd op de werkelijke live serverversie 20261205-202146 @ 18ac166c (B-030 / B-033 / B-034).",
+        "Notities-Lade (inLade) en rolrechten in migrations/rechten.sql voor mijnruimte_app en mijnruimte_system rechtgetrokken."
+      ],
+      "beperkingen": [
+        "Alle 12 nieuwe functievlaggen staan standaard uit (aan=false, standaard=false) en worden afzonderlijk door de eigenaar geactiveerd.",
+        "Uitrol op de productieserver gebeurt uitsluitend door de eigenaar via Passkey op de pagina «Updates»."
+      ],
+      "instructies": "Schakel na controle van het pakket de gewenste functievlaggen op het tabblad «Actief» van «Nieuwe functies» eerst voor uzelf in."
+    }
+  }
+}
