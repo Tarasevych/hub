@@ -1,0 +1,8 @@
+{
+    "taak":  "RELEASE-001",
+    "toelichting":  "RELEASE-001: 7-хвильова інтеграція екосистеми + 12-пунктна оптимізація швидкодії та UI (R1–R5) + виправлення mkdirSync(\u0027rapporten\u0027, { recursive: true }) для чистої серверної збірки без .git/ та rapporten/. / Volledige 7-golven integratie + R1–R5 snelheidsoptimalisatie + fix mkdirSync(\u0027rapporten/\u0027) voor schone server-build.",
+    "bronCommit":  "487876e543bb926eb4a2797733c54c1f027c1e4e",
+    "versie":  "20261207-222132",
+    "tak":  "feature/release-001-20261207-021000",
+    "titel":  "Mijn Ruimte 20261207-222132 (RELEASE-001)"
+}
