@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "TOEGANGBUS-001",
+  "titel": "Wave 5 — Full MCP v2, OAuth 2.1 PKCE, /api/v1 Write Scopes & Event Bus/Webhooks",
+  "agent": "antigravity",
+  "basisCommit": "adfdf46d9618715af0730d96bcb0ffea91e49f29",
+  "tak": "feature/toegang-bus-001-20261207-004000",
+  "staat": "in_progress",
+  "regelsVersie": "1.9.5",
+  "regelsHash": "c084885828e73987be1aa4063c4558cdbbaa7f6e2a3d99065bc22710de1f922f",
+  "aangemaaktOp": "2026-12-07T00:40:00Z"
+}

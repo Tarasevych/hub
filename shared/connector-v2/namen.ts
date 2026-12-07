@@ -22,6 +22,12 @@ const KORT_ESSENTIE: Readonly<Record<string, string>> = Object.freeze({
   tonen_mijn_activiteit: 'tonen_activiteit',
   lezen_workflow_logboek: 'lezen_ci_logboek',
   annuleren_update_voorstel: 'annuleren_voorstel',
+  schrijven_notities: 'schrijf_notities',
+  overdragen_taken: 'geef_taak_door',
+  lezen_huisoverzicht: 'huis_overzicht',
+  lezen_huislogboek: 'huis_logboek',
+  schrijven_geheugen: 'schrijf_geheugen',
+  beheren_koppelingen: 'beheer_koppeling',
 });
 
 export function toolNaam(o: Pick<V2Optie, 'essentie' | 'sub' | 'dienst' | 'kant'>, agent: AgentSlug): string {

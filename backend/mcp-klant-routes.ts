@@ -9,8 +9,17 @@
 //   • OAuth 2.1 met dynamische clientregistratie is niet geïmplementeerd: de route weigert die keuze met de
 //     lijst van wat er nog voor nodig is (MCP_OAUTH_ONTBREEKT). Er is geen knop die niets doet.
 import { error, json } from '../server/platform';
+import { auditToevoegen } from '../server/platform/audit';
 import { denyMutation, rejectForeignOwnerUserId } from './rbac';
 import { ownerVaultBewarenIntern, ownerVaultVerwijderenIntern } from './api-platform-kluis';
+import {
+  isMcpKlantOauthAan,
+  OauthKlantFout,
+  startMcpOauthFlow,
+  trekMcpOauthTokenIn,
+  vernieuwMcpOauthToken,
+  voltooiMcpOauthCallback,
+} from './mcp-klant-oauth';
 import {
   MCP_AUTH_WIJZEN, MCP_FOUT, MCP_GRENZEN, MCP_KLANT_VERSIES, MCP_KLANT_VOORKEUR, MCP_OAUTH_ONTBREEKT,
   externeToolNaam, type McpAuthWijze,
@@ -70,6 +79,7 @@ export const createExterneMcpRoutes = (authorize: Authorize) => ({
     const verbindingen = [];
     for (const rij of rijen) verbindingen.push(publiek(rij, await store.toolsLijst(gebruiker.user.id, rij.id)));
     const hosts = toegestaneHosts();
+    const oauthAan = await isMcpKlantOauthAan(gebruiker.user.id);
     return json({
       observedAt: Date.now(),
       verbindingen,
@@ -79,7 +89,9 @@ export const createExterneMcpRoutes = (authorize: Authorize) => ({
       protocol: { versies: MCP_KLANT_VERSIES, voorkeur: MCP_KLANT_VOORKEUR },
       grenzen: MCP_GRENZEN,
       authWijzen: MCP_AUTH_WIJZEN,
-      oauth: { geimplementeerd: false, code: MCP_FOUT.oauthNietKlaar, ontbreekt: MCP_OAUTH_ONTBREEKT },
+      oauth: oauthAan
+        ? { geimplementeerd: true, pkce: 'S256', vlag: 'mcp-klant-oauth-v1' }
+        : { geimplementeerd: false, code: MCP_FOUT.oauthNietKlaar, ontbreekt: MCP_OAUTH_ONTBREEKT },
       ruimte: 'prive',
     });
   }],
@@ -92,8 +104,8 @@ export const createExterneMcpRoutes = (authorize: Authorize) => ({
     if (geweigerd) return geweigerd;
     const body = lichaam(ctx.body);
     const authWijze = (MCP_AUTH_WIJZEN as readonly string[]).includes(String(body.authWijze)) ? String(body.authWijze) as McpAuthWijze : 'geen';
-    // Eerlijk, geen knop-pustyshka: OAuth is niet geïmplementeerd en wordt dus geweigerd met de reden erbij.
-    if (authWijze === 'oauth') return json({ ok: false, fout: MCP_FOUT.oauthNietKlaar, ontbreekt: MCP_OAUTH_ONTBREEKT }, 400);
+    const oauthAan = await isMcpKlantOauthAan(gebruiker.user.id);
+    if (!oauthAan && authWijze === 'oauth') return json({ ok: false, fout: MCP_FOUT.oauthNietKlaar, ontbreekt: MCP_OAUTH_ONTBREEKT }, 400);
     const { adres, fout } = keurAdres(body.adres);
     if (fout) return json({ ok: false, fout, witteLijst: fout === MCP_FOUT.hostNietToegestaan ? toegestaneHosts() : undefined }, 400);
     const token = typeof body.token === 'string' ? body.token.trim() : '';
@@ -176,5 +188,115 @@ export const createExterneMcpRoutes = (authorize: Authorize) => ({
     const weg = await store.verwijderen(gebruiker.user.id, id);
     if (rij.sleutelNaam) await ownerVaultVerwijderenIntern(gebruiker.user.id, rij.sleutelNaam).catch(() => false);
     return json({ ok: weg, hulpmiddelen: (await store.toolsLijst(gebruiker.user.id, id)).length });
+  }],
+
+  /** Start OAuth 2.1 + PKCE (S256) flow voor een externe MCP-verbinding (achter mcp-klant-oauth-v1). */
+  'POST /api/owner/externe-mcp/oauth/start': [async (ctx: Context) => {
+    const gebruiker = await auth(authorize, ctx);
+    if (!gebruiker) return error('OWNER_EXTERNE_MCP_SESSIE_VEREIST', 403);
+    const geweigerd = mutatieGeweigerd(gebruiker, ctx.body);
+    if (geweigerd) return geweigerd;
+    const body = lichaam(ctx.body);
+    const id = kort(body.id, 120);
+    const rij = await store.een(gebruiker.user.id, id);
+    if (!rij) return json({ ok: false, fout: MCP_FOUT.onbekendeVerbinding }, 404);
+    try {
+      const start = await startMcpOauthFlow({
+        userId: gebruiker.user.id,
+        ruimte: rij.ruimte,
+        verbindingId: rij.id,
+        mcpAdres: rij.adres,
+        clientId: kort(body.clientId, 200),
+        redirectUri: kort(body.redirectUri, 400),
+        scopes: Array.isArray(body.scopes) ? body.scopes.map((s) => kort(s, 80)).filter(Boolean) : undefined,
+        authorizationEndpoint: body.authorizationEndpoint ? kort(body.authorizationEndpoint, 400) : undefined,
+        tokenEndpoint: body.tokenEndpoint ? kort(body.tokenEndpoint, 400) : undefined,
+        revocationEndpoint: body.revocationEndpoint ? kort(body.revocationEndpoint, 400) : undefined,
+      });
+      await auditToevoegen({
+        ownerId: gebruiker.user.id,
+        actorId: gebruiker.user.id,
+        action: 'owner.mcp.klant.oauth.gestart',
+        type: 'integraties',
+        result: 'success',
+        details: { verbindingId: rij.id, ruimte: rij.ruimte },
+      }).catch(() => undefined);
+      return json({ ok: true, ...start });
+    } catch (err) {
+      if (err instanceof OauthKlantFout) return json({ ok: false, fout: err.code }, err.status);
+      return json({ ok: false, fout: MCP_FOUT.onbekend }, 400);
+    }
+  }],
+
+  /** Wisselt authorization code + verzegelde code_verifier in voor OAuth-tokens in owner_vault_v1. */
+  'POST /api/owner/externe-mcp/oauth/callback': [async (ctx: Context) => {
+    const gebruiker = await auth(authorize, ctx);
+    if (!gebruiker) return error('OWNER_EXTERNE_MCP_SESSIE_VEREIST', 403);
+    const geweigerd = mutatieGeweigerd(gebruiker, ctx.body);
+    if (geweigerd) return geweigerd;
+    const body = lichaam(ctx.body);
+    const ruimte = body.ruimte ? ruimteOf(body.ruimte) : 'prive';
+    try {
+      const uit = await voltooiMcpOauthCallback({
+        userId: gebruiker.user.id,
+        ruimte,
+        state: kort(body.state, 200),
+        code: kort(body.code, 1000),
+      });
+      await auditToevoegen({
+        ownerId: gebruiker.user.id,
+        actorId: gebruiker.user.id,
+        action: 'owner.mcp.klant.oauth.verbonden',
+        type: 'integraties',
+        result: 'success',
+        details: { verbindingId: uit.verbindingId, ruimte, scope: uit.scope },
+      }).catch(() => undefined);
+      return json({ ok: true, verbindingId: uit.verbindingId, expiresAt: uit.expiresAt, scope: uit.scope, plaintextReturned: false });
+    } catch (err) {
+      if (err instanceof OauthKlantFout) return json({ ok: false, fout: err.code }, err.status);
+      return json({ ok: false, fout: MCP_FOUT.onbekend }, 400);
+    }
+  }],
+
+  /** Vernieuwt het opgeslagen OAuth-toegangstoken met de refresh_token uit owner_vault_v1. */
+  'POST /api/owner/externe-mcp/oauth/vernieuwen': [async (ctx: Context) => {
+    const gebruiker = await auth(authorize, ctx);
+    if (!gebruiker) return error('OWNER_EXTERNE_MCP_SESSIE_VEREIST', 403);
+    const geweigerd = mutatieGeweigerd(gebruiker, ctx.body);
+    if (geweigerd) return geweigerd;
+    const id = kort(lichaam(ctx.body).id, 120);
+    const rij = await store.een(gebruiker.user.id, id);
+    if (!rij) return json({ ok: false, fout: MCP_FOUT.onbekendeVerbinding }, 404);
+    try {
+      const uit = await vernieuwMcpOauthToken({
+        userId: gebruiker.user.id,
+        verbindingId: rij.id,
+      });
+      return json({ ok: true, expiresAt: uit.expiresAt, plaintextReturned: false });
+    } catch (err) {
+      if (err instanceof OauthKlantFout) return json({ ok: false, fout: err.code }, err.status);
+      return json({ ok: false, fout: MCP_FOUT.onbekend }, 400);
+    }
+  }],
+
+  /** Trekt het OAuth-token in (op afstand indien mogelijk) en wist het uit owner_vault_v1. */
+  'POST /api/owner/externe-mcp/oauth/intrekken': [async (ctx: Context) => {
+    const gebruiker = await auth(authorize, ctx);
+    if (!gebruiker) return error('OWNER_EXTERNE_MCP_SESSIE_VEREIST', 403);
+    const geweigerd = mutatieGeweigerd(gebruiker, ctx.body);
+    if (geweigerd) return geweigerd;
+    const id = kort(lichaam(ctx.body).id, 120);
+    const rij = await store.een(gebruiker.user.id, id);
+    if (!rij) return json({ ok: false, fout: MCP_FOUT.onbekendeVerbinding }, 404);
+    try {
+      const uit = await trekMcpOauthTokenIn({
+        userId: gebruiker.user.id,
+        verbindingId: rij.id,
+      });
+      return json(uit);
+    } catch (err) {
+      if (err instanceof OauthKlantFout) return json({ ok: false, fout: err.code }, err.status);
+      return json({ ok: false, fout: MCP_FOUT.onbekend }, 400);
+    }
   }],
 });

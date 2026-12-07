@@ -35,6 +35,7 @@ import { meldLijstGewijzigd, sluitStromenVan } from './connector-v2-stroom';
 import { aiPoortNu } from './ai-ruimte-poort';
 import type { AiRuimte } from '../shared/ai-ruimte';
 import { taalVanGebruiker, vertaal, type ToolDef } from './connectors-hulpmiddelen';
+import { ECO_V2_NAMEN, isMcpVolledigEcosysteemAan } from './connector-v2-ecosysteem';
 import { BEHEER_TOOLS } from './ai-beheer-hulpmiddeldefinities';
 import { tekstVanOptie, v2Staart, vertaalSchema, type ToolTaal } from '../shared/hulpmiddel-teksten';
 import * as v2st from './connector-v2-opslag';
@@ -206,6 +207,7 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
   if (agentPoort.geblokkeerd) return [];
   const taal = await taalVanGebruiker(who.userId);
   const toegestaan = new Set(rechten.sleutels);
+  const ecoV2Aan = await isMcpVolledigEcosysteemAan(who.userId);
   for (const kant of rechten.kanten) {
     // Levende rechten: de beheerkant bestaat alleen zolang de mens eigenaar is EN zijn technische profiel actief is. Valt een van
     // de twee weg, dan verdwijnen de _beheer-namen uit deze lijst — zonder dat de koppeling of de privékant iets verliest.
@@ -218,6 +220,7 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
     if (kant === 'beheer') for (const t of vertaal([...BEHEER_TOOLS], taal)) intern.set(t.name, t);
     for (const o of V2_OPTIES) {
       if (o.kant !== kant || o.status !== 'actief' || !toegestaan.has(o.key)) continue;
+      if (o.intern && ECO_V2_NAMEN.has(o.intern) && !ecoV2Aan) continue;
       if (!optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten)) continue;
       if (o.intern === WHOAMI) { uit.push(v2Tool(o, who.agent, taal)); continue; }
       const basis = o.intern ? intern.get(o.intern) : undefined;
@@ -228,7 +231,7 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
     const inst = await matrixInstellingen(who.userId, kant === 'beheer' ? 'technisch' : 'prive').catch(() => null);
     if (inst?.devtoolsNamen) {
       // Alleen voor hulpmiddelen die deze koppeling aan DEZE kant echt heeft (recht + bestaat nu): een alias geeft nooit meer.
-      const toegestaanIntern = new Set(V2_OPTIES.filter((o) => o.kant === kant && o.status === 'actief' && toegestaan.has(o.key) && optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten) && o.intern && intern.has(o.intern)).map((o) => o.intern as string));
+      const toegestaanIntern = new Set(V2_OPTIES.filter((o) => o.kant === kant && o.status === 'actief' && toegestaan.has(o.key) && (!o.intern || !ECO_V2_NAMEN.has(o.intern) || ecoV2Aan) && optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten) && o.intern && intern.has(o.intern)).map((o) => o.intern as string));
       const al = new Set(uit.map((t) => t.name));
       for (const d of devtoolsDefinities(toegestaanIntern, taal, kant)) if (!al.has(d.name)) { uit.push(d); al.add(d.name); }
     }
@@ -263,6 +266,9 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
     return weiger(who, naam, args, 'onbekend', `UNKNOWN_TOOL: "${naam.slice(0, 80)}" is not a tool of this connector. Use tools/list.`);
   }
   const o = p.optie;
+  if (o.intern && ECO_V2_NAMEN.has(o.intern) && !(await isMcpVolledigEcosysteemAan(who.userId))) {
+    return weiger(who, naam, args, 'recht-uit', 'MCP_V2_ECOSYSTEEM_UIT: full ecosystem MCP v2 tools are disabled by feature flag mcp-v2-volledig-ecosysteem-v1.');
+  }
   const agentPoort = await agentRuntimePoort(who.userId, who.agent, actieveRuimteNu);
   if (agentPoort.geblokkeerd) {
     return weiger(
