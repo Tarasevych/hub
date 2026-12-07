@@ -32,8 +32,8 @@ import {
 import { cloudVlagAan } from './cloud-vlaggen-poort';
 import { registreerEcosysteemKoppeling, type RegistreerKoppelingParams } from './ecosysteem-koppelingen';
 import { journaalSchrijf, type JournaalSchrijf } from './beheer-journaal';
-import { webdavLeesBestand, webdavSchrijfBestand, type BinaireHaal } from './verbinding-adapters/webdav';
-import { s3LeesObject, s3SchrijfObject, veiligS3Prefix, veiligS3SleutelPad } from './verbinding-adapters/s3';
+import { webdavLeesBestand, webdavSchrijfBestand, webdavVerwijderBestand, type BinaireHaal } from './verbinding-adapters/webdav';
+import { s3LeesObject, s3SchrijfObject, s3VerwijderObject, veiligS3Prefix, veiligS3SleutelPad } from './verbinding-adapters/s3';
 
 const TAKEN = 'cloud_taken_v1';
 const ITEMS = 'cloud_items_v1';
@@ -139,7 +139,16 @@ const combineerMapEnNaam = (mapPad: string | undefined, explicietPad: string | u
 const leesUitAdapter = async (
   lade: Lade,
   punt: CloudTaakPunt,
-): Promise<{ buf: Buffer; naam: string; mime: string; bronUriId: string; bronSoort: string }> => {
+): Promise<{
+  buf: Buffer;
+  naam: string;
+  mime: string;
+  bronUriId: string;
+  bronSoort: string;
+  bronPad: string;
+  bronKoppelingId: string;
+  bronEmmer?: string;
+}> => {
   if (punt.dienst !== 'nextcloud' && punt.dienst !== 's3') throw new Error('ACTIE_ONGELDIG');
   const p = punt as Extract<CloudTaakPunt, { dienst: 'nextcloud' | 's3' }>;
   const cfg = await adapterConfigLezer(lade, p.dienst as AdapterBoomAanbieder, p.koppelingId || p.account);
@@ -166,6 +175,8 @@ const leesUitAdapter = async (
       mime: veiligeMime(veiligUploadMime(contentType, naam)),
       bronUriId: veiligeMrId(`nextcloud_${cfg!.koppelingId}`, pad),
       bronSoort: 'adapter_bestand',
+      bronPad: pad,
+      bronKoppelingId: cfg!.koppelingId,
     };
   }
   const s3Cfg = cfg as Extract<AdapterBoomKoppelingConfig, { aanbieder: 's3' }>;
@@ -193,7 +204,40 @@ const leesUitAdapter = async (
     mime: veiligeMime(veiligUploadMime(contentType, naam)),
     bronUriId: veiligeMrId(`s3_${s3Cfg.koppelingId}`, `${emmer}:${sleutelPad}`),
     bronSoort: 'adapter_bestand',
+    bronPad: sleutelPad!,
+    bronKoppelingId: s3Cfg.koppelingId,
+    bronEmmer: emmer,
   };
+};
+
+const verwijderBronUitAdapter = async (
+  lade: Lade,
+  punt: CloudTaakPunt,
+  bronPad: string,
+  bronEmmer?: string,
+): Promise<void> => {
+  if (punt.dienst !== 'nextcloud' && punt.dienst !== 's3') return;
+  const p = punt as Extract<CloudTaakPunt, { dienst: 'nextcloud' | 's3' }>;
+  const cfg = await adapterConfigLezer(lade, p.dienst as AdapterBoomAanbieder, p.koppelingId || p.account);
+  if (!cfg) fout('ADAPTER_NIET_GEKOPPELD');
+  if (cfg!.aanbieder === 'nextcloud') {
+    const res = await webdavVerwijderBestand(adapterHaal, cfg!.adres, cfg!.gebruiker, cfg!.wachtwoord, bronPad, {
+      toestaanHttp: adapterToestaanHttp,
+    });
+    if (!res.ok) fout('ADAPTER_WEIGERT');
+    return;
+  }
+  const s3Cfg = cfg as Extract<AdapterBoomKoppelingConfig, { aanbieder: 's3' }>;
+  const emmer = bronEmmer || str((punt as { emmer?: string }).emmer) || s3Cfg.emmer;
+  const res = await s3VerwijderObject(
+    adapterHaal,
+    s3Cfg.eindpunt,
+    emmer,
+    { toegangsId: s3Cfg.toegangsId, geheim: s3Cfg.geheim, regio: s3Cfg.regio },
+    bronPad,
+    { toestaanHttp: adapterToestaanHttp },
+  );
+  if (!res.ok) fout('ADAPTER_WEIGERT');
 };
 
 const schrijfNaarAdapter = async (
@@ -202,7 +246,7 @@ const schrijfNaarAdapter = async (
   buf: Buffer,
   naam: string,
   mime: string,
-): Promise<{ doelPad: string; doelUriId: string; doelSoort: string }> => {
+): Promise<{ doelPad: string; doelUriId: string; doelSoort: string; doelKoppelingId: string; doelEmmer?: string }> => {
   if (punt.dienst !== 'nextcloud' && punt.dienst !== 's3') throw new Error('ACTIE_ONGELDIG');
   const p = punt as Extract<CloudTaakPunt, { dienst: 'nextcloud' | 's3' }>;
   const cfg = await adapterConfigLezer(lade, p.dienst as AdapterBoomAanbieder, p.koppelingId || p.account);
@@ -230,6 +274,7 @@ const schrijfNaarAdapter = async (
       doelPad: (res as { ok: true; waarde: { pad: string } }).waarde.pad,
       doelUriId: veiligeMrId(`nextcloud_${cfg!.koppelingId}`, (res as { ok: true; waarde: { pad: string } }).waarde.pad),
       doelSoort: 'adapter_bestand',
+      doelKoppelingId: cfg!.koppelingId,
     };
   }
   const s3Cfg = cfg as Extract<AdapterBoomKoppelingConfig, { aanbieder: 's3' }>;
@@ -257,6 +302,8 @@ const schrijfNaarAdapter = async (
     doelPad: (res as { ok: true; waarde: { sleutel: string } }).waarde.sleutel,
     doelUriId: veiligeMrId(`s3_${s3Cfg.koppelingId}`, `${emmer}:${(res as { ok: true; waarde: { sleutel: string } }).waarde.sleutel}`),
     doelSoort: 'adapter_bestand',
+    doelKoppelingId: s3Cfg.koppelingId,
+    doelEmmer: emmer,
   };
 };
 
@@ -504,6 +551,7 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps
     let mime: string;
     let bronRef: { soort: string; id: string };
     let eigenBronItem: MetId<ItemRecord> | null = null;
+    let adapterBronInfo: { pad: string; koppelingId: string; emmer?: string } | null = null;
 
     if (bron.dienst === 'eigen') {
       if (deps.leesEigen && idOfNull(bron.id)) {
@@ -537,6 +585,11 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps
       eindNaam = schoneNaam(str(t.naam) || gelezen.naam) || 'bestand';
       mime = gelezen.mime;
       bronRef = { soort: gelezen.bronSoort, id: gelezen.bronUriId };
+      adapterBronInfo = {
+        pad: gelezen.bronPad,
+        koppelingId: gelezen.bronKoppelingId,
+        emmer: gelezen.bronEmmer,
+      };
     }
 
     if (await (deps.isGeannuleerd ? deps.isGeannuleerd(t.id) : geannuleerd(t.id))) return;
@@ -544,6 +597,7 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps
     await bijwerken(t, { voortgangBytes: bytesBuf.length, totaalBytes: bytesBuf.length });
 
     let doelRef: { soort: string; id: string };
+    let adapterDoelInfo: { pad: string; koppelingId: string; emmer?: string } | null = null;
     if (doel.dienst === 'eigen') {
       if (deps.schrijfEigen) {
         const res = await deps.schrijfEigen(lade, idOfNull(doel.mapId), eindNaam, mime, bytesBuf, bron.dienst);
@@ -582,6 +636,11 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps
     } else {
       const geschreven = await schrijfNaarAdapter(lade, doel, bytesBuf, eindNaam, mime);
       doelRef = { soort: geschreven.doelSoort, id: geschreven.doelUriId };
+      adapterDoelInfo = {
+        pad: geschreven.doelPad,
+        koppelingId: geschreven.doelKoppelingId,
+        emmer: geschreven.doelEmmer,
+      };
     }
 
     if (t.soort === 'verplaats' && eigenBronItem) {
@@ -592,6 +651,16 @@ async function voerInLade(t: MetId<TaakRecord>, lade: Lade, deps: TaakDirectDeps
         if (vers && hoortBij(vers, lade) && !str(vers.verwijderdOp)) {
           await db.update(ITEMS, [{ id: eigenBronItem.id, record: { ...vers, verwijderdOp: iso(Date.now()), updatedAt: Date.now() } as Record<string, unknown> }]);
         }
+      }
+    } else if (t.soort === 'verplaats' && adapterBronInfo) {
+      const zelfdeDoel =
+        adapterDoelInfo !== null &&
+        bron.dienst === doel.dienst &&
+        adapterBronInfo.koppelingId === adapterDoelInfo.koppelingId &&
+        (adapterBronInfo.emmer || '') === (adapterDoelInfo.emmer || '') &&
+        adapterBronInfo.pad === adapterDoelInfo.pad;
+      if (!zelfdeDoel) {
+        await verwijderBronUitAdapter(lade, bron, adapterBronInfo.pad, adapterBronInfo.emmer);
       }
     }
     await registreerOverdrachtSpoor(lade, t, bronRef, doelRef, eindNaam, bytesBuf.length);

@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs';
 import {
   webdavBoomLijst,
   webdavLeesBestand,
+  webdavLijst,
   webdavSchrijfBestand,
+  webdavVerwijderBestand,
   type BinaireHaal,
 } from '../../backend/verbinding-adapters/webdav';
 import {
@@ -16,6 +18,7 @@ import {
   s3LeesObject,
   s3Onderteken,
   s3SchrijfObject,
+  s3VerwijderObject,
 } from '../../backend/verbinding-adapters/s3';
 import {
   adapterBoomVoorLade,
@@ -26,6 +29,7 @@ import {
   cloudVnextTakenRoutes,
 } from '../../backend/cloud-vnext-taken';
 import {
+  ontleedMqttTopicEnPayload,
   verwerkMqttBericht,
   verwerkZigbee2MqttApparaten,
   type MqttDbUitvoerder,
@@ -41,7 +45,7 @@ import {
 } from '../../backend/huis-regels-uitvoerder';
 import { INTEGRATIES, integratie } from '../../shared/integraties-catalogus';
 import { registerVan } from '../../shared/integraties-register';
-import { KRITIEKE_SOORTEN } from '../../shared/huis-model';
+import { KRITIEKE_SOORTEN, schoneRegel } from '../../shared/huis-model';
 import { OVERDRACHT_GRENZEN } from '../../shared/cloud-overdracht-model';
 import type { Lade } from '../../shared/ruimte-scheiding';
 import { checker } from './hulp/nep-google';
@@ -121,6 +125,10 @@ export async function main(): Promise<number> {
         headers: { 'content-type': gevonden.ct, 'content-length': String(gevonden.buf.length) },
       });
     }
+    if (init.method === 'DELETE') {
+      const bestond = webdavStore.delete(u.pathname);
+      return new Response(null, { status: bestond ? 204 : 404 });
+    }
     return new Response('method not allowed', { status: 405 });
   };
 
@@ -187,6 +195,10 @@ export async function main(): Promise<number> {
         headers: { 'content-type': hit.ct, 'content-length': String(hit.buf.length), etag: '"s3-etag-1"' },
       });
     }
+    if (init.method === 'DELETE') {
+      const bestond = s3Store.delete(u.pathname);
+      return new Response(null, { status: bestond ? 204 : 404 });
+    }
     return new Response('', { status: 405 });
   };
 
@@ -200,6 +212,39 @@ export async function main(): Promise<number> {
       && s3Schrijf.ok && s3Schrijf.waarde.sleutel === 'backups/plan.txt'
       && s3Lees.ok && s3Lees.waarde.buffer.toString('utf8') === 'S3 inhoud'
       && !s3TeGroot.ok && s3TeGroot.fout === 'S3_BESTAND_TE_GROOT',
+  );
+
+  // Sanitization van `..` traversal in webdavLijst & s3BoomLijst server-antwoorden + SSRF-safe DELETE
+  const travWebdavHaal: BinaireHaal = async () =>
+    new Response(
+      `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">
+        <d:response><d:href>/dav/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+        <d:response><d:href>/dav/../../etc/passwd</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>10</d:getcontentlength></d:prop></d:propstat></d:response>
+        <d:response><d:href>/dav/veilig.txt</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>5</d:getcontentlength></d:prop></d:propstat></d:response>
+      </d:multistatus>`,
+      { status: 207 },
+    );
+  const wlRes = await webdavLijst(travWebdavHaal as never, 'https://wolk.example.com/dav/', 'alice', 'geheim');
+  const travS3Haal: BinaireHaal = async () =>
+    new Response(
+      `<?xml version="1.0"?><ListBucketResult>
+        <CommonPrefixes><Prefix>../geheim/</Prefix></CommonPrefixes>
+        <CommonPrefixes><Prefix>ok/</Prefix></CommonPrefixes>
+        <Contents><Key>../../etc/shadow</Key><Size>10</Size></Contents>
+        <Contents><Key>ok/bestand.txt</Key><Size>12</Size></Contents>
+      </ListBucketResult>`,
+      { status: 200 },
+    );
+  const s3TravRes = await s3BoomLijst(travS3Haal, 'https://s3.example.com', 'mijn-emmer', s3Sleutel);
+  const delWebdavSsrf = await webdavVerwijderBestand(null, 'https://127.0.0.1/dav/', 'u', 'w', 'a.txt');
+  const delS3Ssrf = await s3VerwijderObject(null, 'https://169.254.169.254', 'mijn-emmer', s3Sleutel, 'a.txt');
+  check(
+    'webdavLijst & s3BoomLijst filteren ..-segmenten en DELETE weigert SSRF',
+    wlRes.ok && wlRes.waarde.items.length === 1 && wlRes.waarde.items[0].pad === '/dav/veilig.txt'
+      && s3TravRes.ok && s3TravRes.waarde.mappen.length === 1 && s3TravRes.waarde.mappen[0] === 'ok/'
+      && s3TravRes.waarde.objecten.length === 1 && s3TravRes.waarde.objecten[0].sleutel === 'ok/bestand.txt'
+      && !delWebdavSsrf.ok && delWebdavSsrf.fout === 'WEBDAV_ADRES_ONGELDIG'
+      && !delS3Ssrf.ok && delS3Ssrf.fout === 'S3_ADRES_ONGELDIG',
   );
 
   // ================================================================ 3. cloud-vnext-bestanden: adapterBoomVoorLade & vlagpoort
@@ -339,6 +384,25 @@ export async function main(): Promise<number> {
       'OVERDRACHT_GRENZEN bevat eerlijke limieten voor nextcloud en s3',
       OVERDRACHT_GRENZEN.nextcloud?.uploadMaxBytes === 32 * 1024 * 1024
         && OVERDRACHT_GRENZEN.s3?.downloadMaxBytes === 32 * 1024 * 1024,
+    );
+
+    // 4d. verplaats van nextcloud -> s3 verwijdert bron pas NA geslaagde schrijf
+    await cloudVnextTakenProef.voerInLadeDirect(
+      {
+        id: 'taak-verplaats-nc-s3',
+        ownerUserId: lade.userId,
+        ruimte: 'prive',
+        soort: 'verplaats',
+        bron: { dienst: 'nextcloud', koppelingId: 'nc-1', pad: 'archief/contract.txt' },
+        doel: { dienst: 's3', koppelingId: 's3-1', mapPad: 'verplaatst' },
+      },
+      lade,
+      directDeps,
+    );
+    check(
+      'verplaats nextcloud -> s3 schrijft doel en verwijdert externe bron pas na succes',
+      s3Store.get('/mijn-emmer/verplaatst/contract.txt')?.buf.toString('utf8') === 'Contract inhoud Wave 3'
+        && !webdavStore.has('/dav/archief/contract.txt'),
     );
 
     const takenRoutesUit = cloudVnextTakenRoutes(
@@ -486,6 +550,35 @@ export async function main(): Promise<number> {
     z2mBericht.bijgewerkteToestanden === 2
       && nepToestanden.some((t) => t.kenmerk === 'aan' && t.waarde === true && t.kwaliteit === 'gemeten')
       && nepToestanden.some((t) => t.kenmerk === 'helderheid' && t.waarde === 180 && t.kwaliteit === 'gemeten'),
+  );
+
+  // Directe JS-array payload (zoals JSON-parsed HTTP body voor zigbee2mqtt/bridge/devices)
+  const arrayOntleed = ontleedMqttTopicEnPayload('zigbee2mqtt/bridge/devices', [
+    { ieee_address: '0x03', friendly_name: 'Keuken Schakelaar' },
+  ]);
+  const z2mHttpArray = await verwerkMqttBericht(
+    woningId,
+    {
+      protocol: 'zigbee2mqtt',
+      topic: 'zigbee2mqtt/bridge/devices',
+      payload: [
+        {
+          ieee_address: '0x03',
+          friendly_name: 'Keuken Schakelaar',
+          type: 'Router',
+          definition: {
+            vendor: 'Sonoff',
+            model: 'ZBMINI',
+            exposes: [{ type: 'switch', features: [{ property: 'state', access: 7 }] }],
+          },
+        },
+      ],
+    },
+    { q: nepMqttQ },
+  );
+  check(
+    'ontleedMqttTopicEnPayload en verwerkMqttBericht verwerken JS-arrays via { _lijst }',
+    Array.isArray(arrayOntleed.object._lijst) && z2mHttpArray.apparaten.length === 1,
   );
 
   // ================================================================ 7. Huis regels uitvoerder: cooldown, daglimiet & HARDE UITSLUITING KRITIEKE_SOORTEN
@@ -676,6 +769,69 @@ export async function main(): Promise<number> {
     sceneBlok.uitkomst === 'geweigerd_kritiek'
       && sceneBlok.fout === KRITIEK_GEWEIGERD_CODE
       && uitgevoerdeOpdrachten.length === voorAantalOpdrachten,
+  );
+
+  // Hoofdletters en spaties rondom mogelijkheid ('VERGRENDELD', ' rook ') worden ook hard geblokkeerd in scènes én schoneRegel
+  const scenesCaseMap = new Map<string, RegelSceneStap[]>([
+    ['scene-upper', [{ apparaatId: lampId, mogelijkheid: 'VERGRENDELD', waarde: { aan: false } }]],
+    ['scene-ws', [{ apparaatId: lampId, mogelijkheid: ' rook ', waarde: { aan: true } }]],
+  ]);
+  for (const sceneId of ['scene-upper', 'scene-ws']) {
+    const caseAudits: Array<Record<string, unknown>> = [];
+    const uitCase = await evalueerEnVoerRegelUit(
+      {
+        id: `regel-${sceneId}`,
+        woningId,
+        eigenaarUserId: lade.userId,
+        tijdzone: 'Europe/Brussels',
+        naam: `Verboden ${sceneId}`,
+        regel: {
+          wanneer: [{ soort: 'drempel', apparaatId: lampId, kenmerk: 'temperatuur', boven: 20 }],
+          als: [],
+          alsModus: 'alle',
+          dan: [{ soort: 'scene', sceneId }],
+          instellingen: { afkoelMinuten: 0, maxPerDag: 50, vertragingSeconden: 0 },
+        },
+        stand: 'aan',
+        laatsteRun: {},
+      },
+      apparatenMap,
+      scenesCaseMap,
+      {
+        nu: () => nuBasis,
+        sceneUitvoerder: async () => { uitgevoerdeOpdrachten.push('scene-bypass'); return { uitkomst: 'voltooid' }; },
+        auditSchrijver: async (e) => { caseAudits.push(e as unknown as Record<string, unknown>); return 'a'; },
+        gebeurtenisSchrijver: async () => undefined,
+        runOpslag: async () => undefined,
+      },
+    );
+    check(
+      `scène '${sceneId}' met hoofdletters/spaties wordt hard geblokkeerd (${KRITIEK_GEWEIGERD_CODE})`,
+      uitCase.uitkomst === 'geweigerd_kritiek'
+        && uitCase.fout === KRITIEK_GEWEIGERD_CODE
+        && uitgevoerdeOpdrachten.length === voorAantalOpdrachten
+        && caseAudits[0]?.actie === AUDIT_AUTOMATISERING_GEWEIGERD_KRITIEK,
+    );
+  }
+
+  const schoneUpper = schoneRegel({
+    wanneer: [{ soort: 'drempel', apparaatId: lampId, kenmerk: 'temperatuur', boven: 20 }],
+    als: [],
+    alsModus: 'alle',
+    dan: [{ soort: 'opdracht', apparaatId: lampId, mogelijkheid: 'VERGRENDELD', waarde: { aan: false } }],
+    instellingen: { afkoelMinuten: 0, maxPerDag: 1, vertragingSeconden: 0 },
+  });
+  const schoneZeroDag = schoneRegel({
+    wanneer: [{ soort: 'drempel', apparaatId: lampId, kenmerk: 'temperatuur', boven: 20 }],
+    als: [],
+    alsModus: 'alle',
+    dan: [{ soort: 'opdracht', apparaatId: lampId, mogelijkheid: 'aan_uit', waarde: { aan: true } }],
+    instellingen: { afkoelMinuten: 0, maxPerDag: 0, vertragingSeconden: 0 },
+  });
+  check(
+    'schoneRegel blokkeert VERGRENDELD en klemt maxPerDag: 0 naar 1 (niet 50)',
+    !schoneUpper.ok && schoneUpper.fout === KRITIEK_GEWEIGERD_CODE
+      && schoneZeroDag.ok && schoneZeroDag.regel.instellingen.maxPerDag === 1,
   );
 
   // huisRegelsCron vlag-uit no-op

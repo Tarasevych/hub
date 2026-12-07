@@ -84,6 +84,20 @@ export function ontleedMultistatus(xml: string): WebdavItem[] {
   return uit;
 }
 
+function veiligWebdavServerPad(pad: string): boolean {
+  const ruw = String(pad || '').trim();
+  if (!ruw || ruw.includes('\0') || ruw.includes('\\')) return false;
+  let dec = ruw;
+  try {
+    dec = decodeURIComponent(ruw);
+  } catch {
+    return false;
+  }
+  if (dec.includes('\0') || dec.includes('\\')) return false;
+  const segs = dec.split('/').filter((s) => s.length > 0);
+  return !segs.some((s) => s === '.' || s === '..');
+}
+
 export async function webdavLijst(haal: Haal, adres: string, gebruiker: string, wachtwoord: string, opties: { toestaanHttp?: boolean } = {}): Promise<Uitslag<{ items: WebdavItem[] }>> {
   const u = alleenHttps(adres, opties.toestaanHttp);
   if (!u || !hostVeilig(u, opties.toestaanHttp)) return { ok: false, fout: 'WEBDAV_ADRES_ONGELDIG' };
@@ -97,8 +111,8 @@ export async function webdavLijst(haal: Haal, adres: string, gebruiker: string, 
   if (/<!(?:DOCTYPE|ENTITY)\b/i.test(xml)) return { ok: false, fout: 'WEBDAV_ANTWOORD_ONGELDIG' };
   const items = ontleedMultistatus(xml);
   if (!items.length) return { ok: false, fout: 'WEBDAV_ANTWOORD_ONGELDIG' };
-  // Het eerste item is de map zelf; de rest is de inhoud.
-  return { ok: true, waarde: { items: items.slice(1) } };
+  // Het eerste item is de map zelf; de rest is de inhoud (zonder traversal-paden).
+  return { ok: true, waarde: { items: items.slice(1).filter((it) => veiligWebdavServerPad(it.pad)) } };
 }
 
 function normaalPad(href: string, basisPathname: string): string | null {
@@ -304,4 +318,37 @@ export async function webdavSchrijfBestand(
       etag: String(r.headers.get('etag') || '').replace(/"/g, ''),
     },
   };
+}
+
+/** SSRF- en traversal-veilig verwijderen van één bestand via WebDAV DELETE. */
+export async function webdavVerwijderBestand(
+  haal: BinaireHaal | null,
+  adres: string,
+  gebruiker: string,
+  wachtwoord: string,
+  bestandPad: string,
+  opties: { toestaanHttp?: boolean } = {},
+): Promise<Uitslag<{ pad: string }>> {
+  const basis = alleenHttps(adres, opties.toestaanHttp);
+  if (!basis || !hostVeilig(basis, opties.toestaanHttp)) return { ok: false, fout: 'WEBDAV_ADRES_ONGELDIG' };
+  if (!gebruiker || !wachtwoord) return { ok: false, fout: 'WEBDAV_GEGEVENS_ONTBREKEN' };
+  const schoon = String(bestandPad || '').trim();
+  if (!schoon || schoon.endsWith('/')) return { ok: false, fout: 'WEBDAV_PAD_ONGELDIG' };
+  const doel = webdavVeiligSubpad(basis, schoon);
+  if (!doel) return { ok: false, fout: 'WEBDAV_PAD_ONGELDIG' };
+
+  const fetchFn: BinaireHaal = haal ?? standaardWebdavHaal(1024 * 1024);
+  let r: Response;
+  try {
+    r = await fetchFn(doel.toString(), {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${gebruiker}:${wachtwoord}`).toString('base64')}`,
+      },
+    });
+  } catch (e) {
+    return { ok: false, fout: 'WEBDAV_ONBEREIKBAAR', detail: String((e as Error).message || '').slice(0, 120) };
+  }
+  if (r.status < 200 || r.status >= 300) return { ok: false, fout: httpFout('WEBDAV', r.status) };
+  return { ok: true, waarde: { pad: schoon.replace(/^\/+/, '') } };
 }

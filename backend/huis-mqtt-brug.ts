@@ -207,7 +207,7 @@ export function vertaalMqttWaardeVoorKenmerk(kenmerk: string, raw: unknown): unk
 /** Valideert topic (geen wildcards of null-bytes) en parsed JSON/scalaire payload begrensd. */
 export function ontleedMqttTopicEnPayload(
   topic: string,
-  payload: string | Buffer | Record<string, unknown>,
+  payload: string | Buffer | Record<string, unknown> | unknown[],
 ): { topic: string; object: Record<string, unknown> } {
   const schoonTopic = String(topic || '').trim();
   if (!schoonTopic || schoonTopic.length > 256 || /[\0+#]/.test(schoonTopic)) {
@@ -216,7 +216,10 @@ export function ontleedMqttTopicEnPayload(
   if (typeof payload === 'object' && !Buffer.isBuffer(payload) && payload !== null) {
     const tekst = JSON.stringify(payload);
     if (Buffer.byteLength(tekst, 'utf8') > MAX_MQTT_PAYLOAD_BYTES) throw new Error('MQTT_PAYLOAD_TE_GROOT');
-    return { topic: schoonTopic, object: payload };
+    if (Array.isArray(payload)) {
+      return { topic: schoonTopic, object: { _lijst: payload } };
+    }
+    return { topic: schoonTopic, object: payload as Record<string, unknown> };
   }
   const buf = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload ?? ''), 'utf8');
   if (buf.byteLength > MAX_MQTT_PAYLOAD_BYTES) throw new Error('MQTT_PAYLOAD_TE_GROOT');
@@ -490,7 +493,7 @@ export async function verwerkMqttBericht(
   bericht: {
     protocol: MqttProtocol;
     topic: string;
-    payload: string | Buffer | Record<string, unknown>;
+    payload: string | Buffer | Record<string, unknown> | unknown[];
     waargenomenOp?: string;
   },
   deps: MqttBrugDeps = {},
@@ -624,7 +627,7 @@ export function huisMqttBrugRoutes(
       const woningId = String(b.woningId || '');
       const protocol: MqttProtocol = b.protocol === 'zigbee2mqtt' ? 'zigbee2mqtt' : 'mqtt';
       const topic = String(b.topic || '');
-      const payload = (b.payload ?? {}) as string | Record<string, unknown>;
+      const payload = (b.payload ?? {}) as string | Record<string, unknown> | unknown[];
       const res = await verwerkMqttBericht(woningId, { protocol, topic, payload }, deps, auth.user.id);
       return json({ ok: true, ...res });
     }),

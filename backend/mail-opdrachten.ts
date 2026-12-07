@@ -14,7 +14,6 @@ import {
 import type { Lade } from '../shared/ruimte-scheiding';
 import { inLade } from './ecosysteem-koppelingen';
 import { pinnedFetch, privateAddress } from './veilige-fetch';
-import { berekenen } from './vlaggen';
 
 export type MailSendInput = {
   to: string[];
@@ -119,17 +118,19 @@ export function zetMailOpdrachtenVlagVoorTest(
   mailOpdrachtenVlagOverride = fn;
 }
 
+let mailOpdrachtenVlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
+export function zetMailOpdrachtenVlagResolver(
+  fn: ((userId: string) => Promise<boolean> | boolean) | null,
+): void {
+  mailOpdrachtenVlagResolver = fn;
+}
+
 export async function isMailOpdrachtenDossierAan(userId: string): Promise<boolean> {
   if (!userId) return false;
-  if (mailOpdrachtenVlagOverride) {
-    try {
-      return Boolean(await mailOpdrachtenVlagOverride(userId));
-    } catch {
-      return false;
-    }
-  }
+  const fn = mailOpdrachtenVlagOverride ?? mailOpdrachtenVlagResolver;
+  if (!fn) return false;
   try {
-    return (await berekenen({ id: userId } as never, [MAIL_OPDRACHTEN_DOSSIER_VLAG]))[0]?.value === true;
+    return Boolean(await fn(userId));
   } catch {
     return false;
   }

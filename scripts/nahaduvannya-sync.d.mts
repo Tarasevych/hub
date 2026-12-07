@@ -38,11 +38,7 @@ export function pasNahaduvannyaMutatieToe(
       doc: NahaduvannyaDoc;
     }
   | { ok: false; error: string; status: number; huidigSha256?: string };
-export function leesNahaduvannyaBestand(bestandPad: string): Promise<{
-  sha256: string;
-  tekst: string;
-  doc: NahaduvannyaDoc;
-}>;
+export function leesNahaduvannyaBestand(bestandPad: string): Promise<NahaduvannyaDoc>;
 export function schrijfNahaduvannyaMetMutatie(
   bestandPad: string,
   opties: Record<string, unknown>,

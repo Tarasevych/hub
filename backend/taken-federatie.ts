@@ -15,6 +15,7 @@ import {
   isTaakBronSoort,
   normaliseerTaakPrioriteit,
   normaliseerTaakStatus,
+  veiligTaakMrId,
   type GefedereerdeTaak,
   type TaakBronOverzichtStatus,
   type TaakBronSoort,
@@ -293,7 +294,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'bord',
             soort: 'taak',
-            id: externId,
+            id: veiligTaakMrId(externId),
           });
           return {
             sleutel: `bord:${externId}`,
@@ -347,7 +348,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'bord',
             soort: 'taak',
-            id: externId,
+            id: veiligTaakMrId(externId),
           });
           const status = normaliseerTaakStatus('bord', r.status);
           return {
@@ -407,7 +408,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'bord',
           soort: 'taak',
-          id: externId,
+          id: veiligTaakMrId(externId),
         });
         const status = normaliseerTaakStatus('bord', r.status);
         return {
@@ -447,7 +448,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'geheugen',
           soort: 'taak',
-          id: externId,
+          id: veiligTaakMrId(externId),
         });
         return {
           sleutel: `geheugen:${externId}`,
@@ -517,7 +518,7 @@ function standaardDeps(): TakenFederatieDeps {
         ruimte: lade.ruimte,
         dienst: 'geheugen',
         soort: 'taak',
-        id: t.taakSleutel,
+        id: veiligTaakMrId(t.taakSleutel),
       });
       return {
         sleutel: `geheugen:${t.taakSleutel}`,
@@ -558,7 +559,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'notities',
             soort: 'notitie',
-            id: n.id,
+            id: veiligTaakMrId(n.id),
           });
           uit.push({
             sleutel: `notities:${externId}`,
@@ -616,7 +617,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'notities',
           soort: 'notitie',
-          id: aangemaakt.id,
+          id: veiligTaakMrId(aangemaakt.id),
         });
         const status = invoer.status ?? 'open';
         return {
@@ -683,7 +684,7 @@ function standaardDeps(): TakenFederatieDeps {
         ruimte: lade.ruimte,
         dienst: 'notities',
         soort: 'notitie',
-        id: wijzig.notitie.id,
+        id: veiligTaakMrId(wijzig.notitie.id),
       });
       return {
         sleutel: `notities:${externId}`,
@@ -722,7 +723,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'crm',
           soort: 'taak',
-          id: t.id,
+          id: veiligTaakMrId(t.id),
         });
         return {
           sleutel: `crm:${t.id}`,
@@ -775,7 +776,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'crm',
           soort: 'taak',
-          id,
+          id: veiligTaakMrId(id),
         });
         return {
           sleutel: `crm:${id}`,
@@ -817,7 +818,7 @@ function standaardDeps(): TakenFederatieDeps {
         ruimte: lade.ruimte,
         dienst: 'crm',
         soort: 'taak',
-        id: invoer.externId,
+        id: veiligTaakMrId(invoer.externId),
       });
       return {
         sleutel: `crm:${invoer.externId}`,
@@ -856,7 +857,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'afstemming',
           soort: 'kaart',
-          id: k.id,
+          id: veiligTaakMrId(k.id),
         });
         return {
           sleutel: `afstemming:${k.id}`,
@@ -921,7 +922,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'afstemming',
           soort: 'kaart',
-          id: kaart.id,
+          id: veiligTaakMrId(kaart.id),
         });
         return {
           sleutel: `afstemming:${kaart.id}`,
@@ -981,7 +982,7 @@ function standaardDeps(): TakenFederatieDeps {
         ruimte: lade.ruimte,
         dienst: 'afstemming',
         soort: 'kaart',
-        id: bijgewerkt.id,
+        id: veiligTaakMrId(bijgewerkt.id),
       });
       return {
         sleutel: `afstemming:${bijgewerkt.id}`,
@@ -1055,7 +1056,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'github',
             soort: 'issue',
-            id: externId,
+            id: veiligTaakMrId(externId),
           });
           items.push({
             sleutel: `github:${externId}`,
@@ -1113,7 +1114,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'github',
           soort: 'issue',
-          id: externId,
+          id: veiligTaakMrId(externId),
         });
         return {
           sleutel: `github:${externId}`,
@@ -1175,7 +1176,7 @@ function standaardDeps(): TakenFederatieDeps {
         ruimte: lade.ruimte,
         dienst: 'github',
         soort: 'issue',
-        id: invoer.externId,
+        id: veiligTaakMrId(invoer.externId),
       });
       return {
         sleutel: `github:${invoer.externId}`,
@@ -1223,14 +1224,14 @@ function standaardDeps(): TakenFederatieDeps {
           })
           .slice(0, 80)
           .map((it) => {
-            const isIcs = it.bron === 'ics' || it.id.startsWith('ics:');
+            const isIcs = it.bron === 'ics' || it.id.toLowerCase().startsWith('ics:');
             const alleenLezen = isIcs || (!it.schrijfbaar && it.bron !== 'caldav');
             const status = normaliseerTaakStatus('agenda', it.status);
             const uri = bouwMrUri({
               ruimte: lade.ruimte,
               dienst: 'agenda',
               soort: 'afspraak',
-              id: it.id,
+              id: veiligTaakMrId(it.id),
             });
             return {
               sleutel: `agenda:${it.id}`,
@@ -1271,7 +1272,7 @@ function standaardDeps(): TakenFederatieDeps {
     async muteerAgendaTaak(lade, email, invoer) {
       const externId = kort(invoer.externId, 500);
       const agendaBron = kort(invoer.meta?.agendaBron, 40).toLowerCase();
-      if (agendaBron === 'ics' || externId.startsWith('ics:')) {
+      if (agendaBron === 'ics' || externId.toLowerCase().startsWith('ics:')) {
         throw new TakenFederatieFout('AGENDA_ALLEEN_LEZEN', 422);
       }
 
@@ -1287,7 +1288,7 @@ function standaardDeps(): TakenFederatieDeps {
           kort(invoer.meta?.idempotentieSleutel, 100) ||
           `fed-ag-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
 
-        if (agendaBron === 'caldav' || externId.startsWith('caldav:')) {
+        if (agendaBron === 'caldav' || externId.toLowerCase().startsWith('caldav:')) {
           const caldavAccountId = kort(invoer.meta?.caldavAccountId, 120);
           const caldavAgendaUrl = kort(invoer.meta?.caldavAgendaUrl, 1000);
           if (!caldavAccountId || !caldavAgendaUrl) {
@@ -1319,7 +1320,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'agenda',
             soort: 'afspraak',
-            id,
+            id: veiligTaakMrId(id),
           });
           return {
             sleutel: `agenda:${id}`,
@@ -1371,7 +1372,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'agenda',
             soort: 'afspraak',
-            id,
+            id: veiligTaakMrId(id),
           });
           return {
             sleutel: `agenda:${id}`,
@@ -1398,7 +1399,7 @@ function standaardDeps(): TakenFederatieDeps {
           };
         }
 
-        const [, agId = 'primary', evId = externId] = externId.startsWith('google:')
+        const [, agId = 'primary', evId = externId] = externId.toLowerCase().startsWith('google:')
           ? externId.split(':')
           : ['google', kort(invoer.meta?.agendaId, 200) || 'primary', externId];
         const res = await gebeurtenisWijzigen(ctx, {
@@ -1426,7 +1427,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'agenda',
           soort: 'afspraak',
-          id: externId,
+          id: veiligTaakMrId(externId),
         });
         return {
           sleutel: `agenda:${externId}`,
@@ -1455,7 +1456,7 @@ function standaardDeps(): TakenFederatieDeps {
     },
 
     async planTaakInAgenda(lade, email, invoer) {
-      if (kort(invoer.agendaId, 200).startsWith('ics:')) {
+      if (kort(invoer.agendaId, 200).toLowerCase().startsWith('ics:')) {
         return { ok: false, fout: 'AGENDA_ALLEEN_LEZEN', status: 422 };
       }
       return metLade(lade, 'agenda', async () => {
@@ -1488,7 +1489,7 @@ function standaardDeps(): TakenFederatieDeps {
               ruimte: lade.ruimte,
               dienst: 'agenda',
               soort: 'afspraak',
-              id,
+              id: veiligTaakMrId(id),
             }),
           };
         }
@@ -1523,7 +1524,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'agenda',
             soort: 'afspraak',
-            id,
+            id: veiligTaakMrId(id),
           }),
         };
       });
@@ -1550,7 +1551,7 @@ function standaardDeps(): TakenFederatieDeps {
             ruimte: lade.ruimte,
             dienst: 'bord',
             soort: 'nahaduvannya',
-            id: externId,
+            id: veiligTaakMrId(externId),
           });
           return {
             sleutel: `nahaduvannya:${externId}`,
@@ -1668,7 +1669,7 @@ function standaardDeps(): TakenFederatieDeps {
           ruimte: lade.ruimte,
           dienst: 'bord',
           soort: 'nahaduvannya',
-          id: target.externId,
+          id: veiligTaakMrId(target.externId),
         });
         return {
           taak: {
@@ -1738,7 +1739,7 @@ function standaardDeps(): TakenFederatieDeps {
         ruimte: lade.ruimte,
         dienst: 'bord',
         soort: 'nahaduvannya',
-        id: externId,
+        id: veiligTaakMrId(externId),
       });
       return {
         taak: {
@@ -2136,8 +2137,21 @@ export function takenFederatieRoutes(
             bouwMrUri({
               ruimte: lade.ruimte,
               dienst: TAAK_BRON_MOGELIJKHEDEN[bronRaw].standaardDienst,
-              soort: bronRaw === 'nahaduvannya' ? 'nahaduvannya' : 'taak',
-              id: externId,
+              soort:
+                bronRaw === 'nahaduvannya'
+                  ? 'nahaduvannya'
+                  : bronRaw === 'notities'
+                    ? 'notitie'
+                    : bronRaw === 'agenda'
+                      ? 'afspraak'
+                      : bronRaw === 'github'
+                        ? 'issue'
+                        : bronRaw === 'crm'
+                          ? 'klant'
+                          : bronRaw === 'afstemming'
+                            ? 'kaart'
+                            : 'taak',
+              id: veiligTaakMrId(externId),
             });
           const sleutel =
             kort(body.idempotentieSleutel, 100) ||

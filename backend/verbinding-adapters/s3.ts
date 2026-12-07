@@ -76,7 +76,7 @@ export function s3Onderteken(
   sleutel: S3Sleutel,
   nu = new Date(),
   dienst = 's3',
-  opties: { methode?: 'GET' | 'HEAD' | 'PUT'; payloadHash?: string; contentType?: string } = {},
+  opties: { methode?: 'GET' | 'HEAD' | 'PUT' | 'DELETE'; payloadHash?: string; contentType?: string } = {},
 ): Record<string, string> {
   const methode = opties.methode ?? 'GET';
   const amzDatum = nu.toISOString().replace(/[:-]|\.\d{3}/g, ''), datum = amzDatum.slice(0, 8);
@@ -119,7 +119,9 @@ export async function s3Lijst(haal: Haal, eindpunt: string, emmer: string, sleut
   if (!/<ListBucketResult/.test(tekst)) return { ok: false, fout: 'S3_ANTWOORD_ONGELDIG' };
   // SEC-002 (integraties-11): lineair (shared/xml-blokken.ts) in plaats van `/<Contents>[\s\S]*?<\/Contents>/g`, dat kwadratisch
   // was op een antwoord vol «<Contents>» zonder afsluitende tag; hoogstens 1000 objecten (de grens van max-keys).
-  const objecten = xmlBlokken(tekst, 'Contents', 1000).map((b) => ({ sleutel: /<Key>([^<]*)<\/Key>/.exec(b)?.[1] || '', grootte: Number(/<Size>(\d+)<\/Size>/.exec(b)?.[1] || 0), gewijzigd: /<LastModified>([^<]*)</.exec(b)?.[1] || '' }));
+  const objecten = xmlBlokken(tekst, 'Contents', 1000)
+    .map((b) => ({ sleutel: /<Key>([^<]*)<\/Key>/.exec(b)?.[1] || '', grootte: Number(/<Size>(\d+)<\/Size>/.exec(b)?.[1] || 0), gewijzigd: /<LastModified>([^<]*)</.exec(b)?.[1] || '' }))
+    .filter((o) => veiligS3SleutelPad(o.sleutel) !== null);
   return { ok: true, waarde: { objecten, afgekapt: /<IsTruncated>true<\/IsTruncated>/.test(tekst) } };
 }
 
@@ -170,14 +172,18 @@ export async function s3BoomLijst(
 
   const mappen = xmlBlokken(tekst, 'CommonPrefixes', 1000)
     .map((b) => xmlInhoud(b, 'Prefix').trim())
-    .filter(Boolean);
+    .filter((p) => {
+      if (!p) return false;
+      const vp = veiligS3Prefix(p);
+      return vp !== null && vp !== '';
+    });
   const objecten = xmlBlokken(tekst, 'Contents', 1000)
     .map((b) => ({
       sleutel: xmlInhoud(b, 'Key').trim(),
       grootte: Number(xmlInhoud(b, 'Size').trim() || 0),
       gewijzigd: xmlInhoud(b, 'LastModified').trim(),
     }))
-    .filter((o) => o.sleutel && o.sleutel !== veiligePrefix);
+    .filter((o) => o.sleutel && o.sleutel !== veiligePrefix && veiligS3SleutelPad(o.sleutel) !== null);
   const volgendeToken = xmlInhoud(tekst, 'NextContinuationToken').trim() || null;
 
   return {
@@ -287,4 +293,38 @@ export async function s3SchrijfObject(
       etag: String(r.headers.get('etag') || '').replace(/"/g, ''),
     },
   };
+}
+
+/** SSRF- en traversal-veilig verwijderen van één S3-object via DELETE (SigV4). */
+export async function s3VerwijderObject(
+  haal: BinaireHaal | null,
+  eindpunt: string,
+  emmer: string,
+  toegangsSleutel: S3Sleutel,
+  objectSleutel: string,
+  opties: { toestaanHttp?: boolean; nu?: Date } = {},
+): Promise<Uitslag<{ sleutel: string }>> {
+  const basis = alleenHttps(eindpunt, opties.toestaanHttp);
+  if (!basis || !hostVeilig(basis, opties.toestaanHttp)) return { ok: false, fout: 'S3_ADRES_ONGELDIG' };
+  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(emmer)) return { ok: false, fout: 'S3_EMMER_ONGELDIG' };
+  if (!toegangsSleutel.toegangsId || !toegangsSleutel.geheim) return { ok: false, fout: 'S3_GEGEVENS_ONTBREKEN' };
+  const schoonPad = veiligS3SleutelPad(objectSleutel);
+  if (!schoonPad) return { ok: false, fout: 'S3_PAD_ONGELDIG' };
+
+  const u = new URL(`/${emmer}/${schoonPad.split('/').map((s) => encodeURIComponent(s)).join('/')}`, basis);
+  const fetchFn: BinaireHaal = haal ?? standaardS3Haal(1024 * 1024);
+
+  let r: Response;
+  try {
+    r = await fetchFn(u.toString(), {
+      method: 'DELETE',
+      headers: s3Onderteken(u, { ...toegangsSleutel, regio: toegangsSleutel.regio || 'us-east-1' }, opties.nu, 's3', {
+        methode: 'DELETE',
+      }),
+    });
+  } catch (e) {
+    return { ok: false, fout: 'S3_ONBEREIKBAAR', detail: String((e as Error).message || '').slice(0, 120) };
+  }
+  if (r.status < 200 || r.status >= 300) return { ok: false, fout: httpFout('S3', r.status) };
+  return { ok: true, waarde: { sleutel: schoonPad } };
 }

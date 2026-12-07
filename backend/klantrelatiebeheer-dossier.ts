@@ -31,7 +31,6 @@ import { klanttoegang, type Klantsessie } from './klantrelatiebeheer-toegang';
 import { can } from './rbac';
 import { gegevensLade } from './ruimte-scheiding';
 import { kluisStand, sleutelOpen } from './sleutelkluis';
-import { berekenen } from './vlaggen';
 import { mrUriNaarRoute } from '../shared/ecosysteem-uri';
 import {
   klantdossier,
@@ -55,17 +54,19 @@ export function zetKlantDossierVlagVoorTest(
   testVlagOverride = fn;
 }
 
+let vlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
+export function zetKlantDossierVlagResolver(
+  fn: ((userId: string) => Promise<boolean> | boolean) | null,
+): void {
+  vlagResolver = fn;
+}
+
 export async function isKlantDossierAan(userId: string): Promise<boolean> {
   if (!userId) return false;
-  if (testVlagOverride) {
-    try {
-      return Boolean(await testVlagOverride(userId));
-    } catch {
-      return false;
-    }
-  }
+  const fn = testVlagOverride ?? vlagResolver;
+  if (!fn) return false;
   try {
-    return (await berekenen({ id: userId } as never, [CRM_DOSSIER_VLAG]))[0]?.value === true;
+    return Boolean(await fn(userId));
   } catch {
     return false;
   }
@@ -745,7 +746,10 @@ export async function bouwKlantDossier360(
 
 export function klantDossierRoutes(
   sessie: Klantsessie,
-  opties: { adapters?: KlantDossierAdapters } = {},
+  opties: {
+    adapters?: KlantDossierAdapters;
+    vlagAan?: (user: { id: string }) => Promise<boolean> | boolean;
+  } = {},
 ): RouterRoutes {
   const afhandeling: RouterMiddleware = async (raw) => {
     const ctx = raw as unknown as {
@@ -759,7 +763,12 @@ export function klantDossierRoutes(
     const toegang = await klanttoegang(sessie, { event: ctx.event, body }, false);
     if ('weigering' in toegang) return toegang.weigering;
 
-    if (!(await isKlantDossierAan(toegang.user.id))) {
+    const vlagActief = testVlagOverride
+      ? await isKlantDossierAan(toegang.user.id)
+      : opties.vlagAan
+        ? await Promise.resolve(opties.vlagAan(toegang.user)).catch(() => false)
+        : await isKlantDossierAan(toegang.user.id);
+    if (!vlagActief) {
       return error('CRM_DOSSIER_UIT', 403);
     }
     const rl = await rateLimit(`crm-dossier:${toegang.user.id}`, 120, 60);
