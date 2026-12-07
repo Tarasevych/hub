@@ -1501,6 +1501,7 @@ export default function MeldingenPortaal({
               : ''
           }`}
           data-qa-id='canonical-notification-panel'
+          data-mel-eenheid='ecosysteem'
           data-puls-vorm={compactBijBel ? 'compact' : 'venster'}
           data-mel-langscroll={isMobielLangscroll ? '1' : undefined}
           data-no-edge-swipe='1'
@@ -1549,8 +1550,9 @@ export default function MeldingenPortaal({
               <div>
                 <strong>{t('Сповіщення', 'Meldingen')}</strong>
                 <small>
-                  {subdomeinMenselijkLabel(subdomeinNu, lang)}
-                  {tellers.nieuw === 0 ? ` · ${t('спокійно', 'alles rustig')}` : ''}
+                  {compactBijBel
+                    ? `${subdomeinMenselijkLabel(subdomeinNu, lang)}${tellers.nieuw === 0 ? ` · ${t('спокійно', 'alles rustig')}` : ''}`
+                    : `${t('Сповіщення Екосистеми', 'Ecosysteemmeldingen')} · ${subdomeinMenselijkLabel(subdomeinNu, lang)}${tellers.nieuw === 0 ? ` · ${t('спокійно', 'alles rustig')}` : ''}`}
                 </small>
               </div>
             </div>

@@ -119,6 +119,9 @@ export async function controleNu(): Promise<{ stand: StatusStand; soort: Storing
 }
 
 let bezig = false;
+const yieldNaarEventLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+const OPRUIM_BATCH = 500;
+
 /** Minuutronde (server/start.ts). Doet niets zolang de vlag uit staat. */
 export async function statusRonde(): Promise<void> {
   if (bezig) return;
@@ -126,7 +129,9 @@ export async function statusRonde(): Promise<void> {
   try {
     if (!(await vlagHoofdschakelaar())) return;
     await controleNu();
+    await yieldNaarEventLoop();
     await verlopenWijzigingenAfhandelen();
+    await yieldNaarEventLoop();
     await opruimen();
   } catch (e) {
     console.error('[telegram-aanmelden] statusronde mislukt:', (e as Error)?.message);
@@ -135,16 +140,22 @@ export async function statusRonde(): Promise<void> {
 
 /** Oude eenmalige gegevens weg (bewaartermijnen staan ook in BEVEILIGING-TELEGRAM.md). */
 export async function opruimen(): Promise<void> {
-  await sql("DELETE FROM app.tg_updates WHERE ontvangen_op < now() - interval '2 days'");
-  await sql("DELETE FROM app.tg_eenmalig WHERE op < now() - interval '2 days'");
-  await sql("DELETE FROM app.tg_knoppen WHERE aangemaakt_op < now() - interval '7 days'");
-  await sql("UPDATE app.tg_inlog_verzoeken SET stand = 'verlopen' WHERE stand IN ('wacht','goedgekeurd') AND verloopt_op < now()");
-  await sql("UPDATE app.tg_koppel_verzoeken SET stand = 'verlopen' WHERE stand IN ('wacht-bot','wacht-telefoon','wacht-widget','wacht-passkey') AND verloopt_op < now()");
-  await sql("UPDATE app.tg_bevestigingen SET stand = 'verlopen' WHERE stand = 'wacht' AND verloopt_op < now()");
-  await sql("DELETE FROM app.tg_inlog_verzoeken WHERE aangemaakt_op < now() - interval '90 days'");
-  await sql("DELETE FROM app.tg_koppel_verzoeken WHERE aangemaakt_op < now() - interval '30 days'");
-  await sql("DELETE FROM app.tg_bevestigingen WHERE aangemaakt_op < now() - interval '30 days'");
-  await sql("DELETE FROM app.tg_gebeurtenissen WHERE op < now() - interval '400 days'");
+  const stappen = [
+    `DELETE FROM app.tg_updates WHERE ctid IN (SELECT ctid FROM app.tg_updates WHERE ontvangen_op < now() - interval '2 days' LIMIT ${OPRUIM_BATCH})`,
+    `DELETE FROM app.tg_eenmalig WHERE ctid IN (SELECT ctid FROM app.tg_eenmalig WHERE op < now() - interval '2 days' LIMIT ${OPRUIM_BATCH})`,
+    `DELETE FROM app.tg_knoppen WHERE ctid IN (SELECT ctid FROM app.tg_knoppen WHERE aangemaakt_op < now() - interval '7 days' LIMIT ${OPRUIM_BATCH})`,
+    `UPDATE app.tg_inlog_verzoeken SET stand = 'verlopen' WHERE ctid IN (SELECT ctid FROM app.tg_inlog_verzoeken WHERE stand IN ('wacht','goedgekeurd') AND verloopt_op < now() LIMIT ${OPRUIM_BATCH})`,
+    `UPDATE app.tg_koppel_verzoeken SET stand = 'verlopen' WHERE ctid IN (SELECT ctid FROM app.tg_koppel_verzoeken WHERE stand IN ('wacht-bot','wacht-telefoon','wacht-widget','wacht-passkey') AND verloopt_op < now() LIMIT ${OPRUIM_BATCH})`,
+    `UPDATE app.tg_bevestigingen SET stand = 'verlopen' WHERE ctid IN (SELECT ctid FROM app.tg_bevestigingen WHERE stand = 'wacht' AND verloopt_op < now() LIMIT ${OPRUIM_BATCH})`,
+    `DELETE FROM app.tg_inlog_verzoeken WHERE ctid IN (SELECT ctid FROM app.tg_inlog_verzoeken WHERE aangemaakt_op < now() - interval '90 days' LIMIT ${OPRUIM_BATCH})`,
+    `DELETE FROM app.tg_koppel_verzoeken WHERE ctid IN (SELECT ctid FROM app.tg_koppel_verzoeken WHERE aangemaakt_op < now() - interval '30 days' LIMIT ${OPRUIM_BATCH})`,
+    `DELETE FROM app.tg_bevestigingen WHERE ctid IN (SELECT ctid FROM app.tg_bevestigingen WHERE aangemaakt_op < now() - interval '30 days' LIMIT ${OPRUIM_BATCH})`,
+    `DELETE FROM app.tg_gebeurtenissen WHERE ctid IN (SELECT ctid FROM app.tg_gebeurtenissen WHERE op < now() - interval '400 days' LIMIT ${OPRUIM_BATCH})`,
+  ];
+  for (const query of stappen) {
+    await sql(query);
+    await yieldNaarEventLoop();
+  }
 }
 
 /** Publieke stand (aanmeldscherm, gebruikerspagina): wat werkt er en wat betekent dat voor u. */

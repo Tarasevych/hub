@@ -6,13 +6,13 @@ import { Klantfout } from './klantrelatiebeheer-invoer';
 import { voerKlantkoppeling } from './klantrelatiebeheer-koppelingen';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { klanttoegang, type Klantsessie } from './klantrelatiebeheer-toegang';
-import { registreerHerversleutelaar } from './sleutelkluis';
+import { kluisStand, registreerHerversleutelaar } from './sleutelkluis';
 
 // Вміст у app.klantrelatieboek записується виключно під відкритим ключем даних користувача (dek1.).
 registreerHerversleutelaar('app.klantrelatieboek', async () => ({ gevonden: 0, herversleuteld: 0 }));
 
 const bewerkingen: readonly Klantbewerking[] = ['klant', 'aanvraag', 'wijzig', 'wissen', 'kans', 'fase', 'contact', 'taak', 'afronden'];
-type Handeling = Klantbewerking | 'overzicht' | 'afspraak' | 'bronnen' | 'koppelstand';
+type Handeling = Klantbewerking | 'overzicht' | 'status' | 'afspraak' | 'bronnen' | 'koppelstand';
 
 const ACTIE_CODE: Record<Klantbewerking, string> = {
   klant: 'owner.klantrelatie.klant',
@@ -32,13 +32,21 @@ export function klantrelatieRoutes(
 ): RouterRoutes {
   function afhandeling(soort: Handeling): RouterMiddleware {
     return async ctx => {
-      const schrijven = !['overzicht', 'bronnen', 'koppelstand'].includes(soort);
+      const schrijven = !['overzicht', 'status', 'bronnen', 'koppelstand'].includes(soort);
       const toegang = await klanttoegang(sessie, ctx, schrijven);
       if ('weigering' in toegang) return toegang.weigering;
       if (opties.vlagAan && !(await opties.vlagAan(toegang.user))) return error('KLANT_DIENST_UIT', 404);
       if (!ctx.body || typeof ctx.body !== 'object' || Array.isArray(ctx.body)) return error('KLANT_INVOER_ONGELDIG', 400);
       const velden = ctx.body as Record<string, unknown>;
       try {
+        if (soort === 'status') {
+          return json({
+            ok: true,
+            kluisStand: await kluisStand(toegang.lade),
+            ruimte: toegang.lade.ruimte,
+            magSchrijven: toegang.magSchrijven,
+          });
+        }
         if (soort === 'overzicht') return json({ ...await leesKlantgegevens(toegang.lade), magSchrijven: toegang.magSchrijven });
         if (soort === 'afspraak' || soort === 'bronnen' || soort === 'koppelstand') return await voerKlantkoppeling(soort, toegang, velden);
         const uitkomst = await schrijfKlantopdracht(toegang.lade, soort, velden);
@@ -57,7 +65,7 @@ export function klantrelatieRoutes(
     };
   }
   const routes: RouterRoutes = {};
-  for (const soort of [...bewerkingen, 'overzicht', 'afspraak', 'bronnen', 'koppelstand'] as const) {
+  for (const soort of [...bewerkingen, 'overzicht', 'status', 'afspraak', 'bronnen', 'koppelstand'] as const) {
     routes['POST /api/owner/klantrelatiebeheer/' + soort] = [afhandeling(soort)];
   }
   return routes;

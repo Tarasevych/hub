@@ -300,14 +300,19 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
     });
   }, [isMaquette, huidig]);
 
+  const versApparaten = useMemo(() => {
+    if (!ov?.apparaten.length) return 0;
+    return ov.apparaten.filter((a) => a.toestanden.some((s) => s.waargenomenOp || s.ontvangenOp)).length;
+  }, [ov]);
+
   const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
       { waarde: ov?.ruimtes.length ?? 0, label: tr(lang, 'Кімнат', 'Kamers') },
-      { waarde: ov?.apparaten.length ?? 0, label: tr(lang, 'Пристроїв', 'Apparaten') },
+      { waarde: ov ? `${versApparaten}/${ov.apparaten.length}` : 0, label: tr(lang, 'Пристроїв (живих)', 'Apparaten (actueel)') },
       { waarde: ov?.scenes.length ?? 0, label: tr(lang, 'Сцен', 'Scènes') },
       { waarde: kanaal.tekst, label: tr(lang, 'Канал шлюзу', 'Gatewaykanaal') },
     ],
-    [ov, kanaal.tekst, lang],
+    [ov, versApparaten, kanaal.tekst, lang],
   );
 
   const ankerItems = useMemo<ReadonlyArray<MaquetteAnkerItem>>(() => {

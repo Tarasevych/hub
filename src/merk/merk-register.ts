@@ -223,6 +223,7 @@ export const merkDataUri = (soort: 'svg' | 'png', inhoud: string): string =>
   soort === 'svg' ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(inhoud)}` : `data:image/png;base64,${inhoud}`;
 
 const OFFICIEEL = new Map<string, OfficieelBeeld>();
+const DIRECTE_SLEUTELS = new Set<string>();
 let officieelBelofte: Promise<void> | null = null;
 let officieelBinnen = false;
 /** Zet de ingebouwde officiële logo's in het register (src/merk/merk-officieel.ts doet dit zelf bij het laden). */
@@ -244,9 +245,18 @@ export function registreerOfficieleMerken(tabel: Readonly<Record<string, Officie
  *  en staat het bestand toch maar één keer in de bundel. */
 export function registreerDirecteMerken(tabel: Readonly<Record<string, OfficieelMerk>>): void {
   const was = officieelBinnen;
+  for (const k of Object.keys(tabel || {})) {
+    const s = merkSleutel(k);
+    if (s) DIRECTE_SLEUTELS.add(s);
+  }
   registreerOfficieleMerken(tabel);
   officieelBinnen = was;
 }
+/** Staat dit merk al direct in MERK_DIRECT (eerste scherm), zodat luie tabellen overbodig zijn? */
+export const isDirectOfficieel = (v: unknown): boolean => {
+  const s = merkSleutel(v);
+  return Boolean(s && DIRECTE_SLEUTELS.has(s) && OFFICIEEL.has(s));
+};
 /** Het ingebouwde officiële logo van dit merk, of null. */
 export function officieelMerk(v: unknown): OfficieelBeeld | null { const s = merkSleutel(v); return (s && OFFICIEEL.get(s)) || null; }
 export const officieelGeladen = (): boolean => officieelBinnen;
@@ -333,7 +343,7 @@ export function merkTint(id: string): number {
  *  De eenheidstest contrast-knoppen-logos-20261021 rekent deze grenzen na tegen src/thema/paletten.ts + canoniek-omlijsting.css. */
 export const MERK_GRENZEN = Object.freeze({
   licht: { panel: ['#fcfafb', '#ffffff'], vlak: ['#dad5dc', '#ffffff'] },
-  donker: { panel: ['#000000', '#2c3239'], vlak: ['#000000', '#47515c'] },
+  donker: { panel: ['#14171d', '#2c3239'], vlak: ['#0c0e12', '#47515c'] },
 } as const);
 /** Aandeel van de merkkleur in de tint van een tegel zonder eigen merkvlak (merk.css: color-mix … 12%, var(--panel)). */
 export const MERK_TINT = 0.12;

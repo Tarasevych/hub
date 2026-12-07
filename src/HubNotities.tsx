@@ -12,7 +12,7 @@
 // (src/notities/NotitiesPagina.tsx, lui geladen), zonder vlag precies deze oude pagina. Dezelfde notities: de server houdt
 // app.notities en het bord (deze pagina) als spiegel gelijk, dus aan- of uitzetten verliest niets.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNotitiesVnext } from './notities/notities-vlag';
+import { useNotitiesVnextStaat } from './notities/notities-vlag';
 import { DIEPE_PARAMS, diepeWaarde, wisDiepeParams } from '../shared/zoek-diepe-link';
 const NotitiesPagina = lazy(() => import('./notities/NotitiesPagina'));
 import { AlertCircle, Code2, Link2, ListChecks, NotebookPen, Pencil, Pin, PinOff, Plus, Search, Store, Tag, Trash2, Type, X, type LucideIcon } from 'lucide-react';
@@ -43,8 +43,15 @@ export const hubNotities = (notes: readonly HubNotitie[] | null | undefined): Hu
 const SOORT_ICOON: Record<NotitieSoort, LucideIcon> = { tekst: Type, lijst: ListChecks, code: Code2, koppeling: Link2 };
 
 export default function HubNotes({ lang }: { lang: 'uk' | 'nl' }) {
-  const vnext = useNotitiesVnext();
-  if (vnext) return <Suspense fallback={<section className='vn' data-vn-pagina='laden' aria-busy='true'><SkeletBlok lang={lang} variant='kaarten' aantal={3} hoogte={104} /></section>}><NotitiesPagina lang={lang} /></Suspense>;
+  const { aan: vnext, klaar } = useNotitiesVnextStaat();
+  const skelet = (
+    <section className='vn' data-vn-pagina='laden' aria-busy='true' aria-label={lang === 'uk' ? 'Завантаження...' : 'Laden...'}>
+      <p className='sr-only' role='status'>{lang === 'uk' ? 'Завантаження...' : 'Laden...'}</p>
+      <SkeletBlok lang={lang} variant='kaarten' aantal={3} hoogte={104} />
+    </section>
+  );
+  if (!klaar) return skelet;
+  if (vnext) return <Suspense fallback={skelet}><NotitiesPagina lang={lang} /></Suspense>;
   return <HubNotesOud lang={lang} />;
 }
 

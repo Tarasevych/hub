@@ -24,10 +24,18 @@ export default function Plattegrond({ lang, ruimtes, apparaten, verdieping, geko
         const in_ = apparaten.filter((a) => a.ruimteId === r.id);
         const aan = in_.filter((a) => a.soort === 'light' && toestandVan(a, 'aan')?.waarde === true && versheid(toestandVan(a, 'aan')) === 'vers').length;
         const temp = in_.map((a) => toestandVan(a, 'temperatuur')).find((t) => t && typeof t.waarde === 'number' && versheid(t) === 'vers');
+        const vocht = in_.map((a) => toestandVan(a, 'vochtigheid')).find((t) => t && typeof t.waarde === 'number' && versheid(t) === 'vers');
+        const verouderd = in_.filter((a) => {
+          const m = a.mogelijkheden[0];
+          const t = m ? toestandVan(a, m.soort) : undefined;
+          return !t || versheid(t) !== 'vers';
+        }).length;
         const x = r.geometrie.x * S + 4, y = r.geometrie.y * S + 4, w = r.geometrie.w * S, h = r.geometrie.h * S;
         const binnen = w > 8 && h > 8 ? `M ${x + 2.5} ${y + 2.5} H ${x + w - 2.5} V ${y + h - 2.5} H ${x + 2.5} Z` : '';
+        const titelTekst = `${r.naam} — ${in_.length} ${tr(lang, 'пристроїв', 'apparaten')}${aan ? `, ${aan} ${tr(lang, 'світло увімк.', 'licht aan')}` : ''}${temp ? `, ${temp.waarde}${temp.eenheid}` : ''}${vocht ? `, ${vocht.waarde}${vocht.eenheid}` : ''}${verouderd ? `, ${verouderd} ${tr(lang, 'без свіжих даних', 'zonder verse meting')}` : ''}`;
         return (
-          <g key={r.id} className={`hv-plan-kamer${gekozen === r.id ? ' is-gekozen' : ''}${aan ? ' heeft-licht' : ''}`} tabIndex={0} role='button' aria-label={`${r.naam}: ${in_.length} ${tr(lang, 'пристроїв', 'apparaten')}${aan ? `, ${aan} ${tr(lang, 'світло увімк.', 'licht aan')}` : ''}`} onClick={() => onKies(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onKies(r); } }} data-hv-plan-kamer={r.id} data-mq-kamer-staat={gekozen === r.id ? 'gekozen' : aan ? 'verlicht' : 'rust'}>
+          <g key={r.id} className={`hv-plan-kamer${gekozen === r.id ? ' is-gekozen' : ''}${aan ? ' heeft-licht' : ''}${verouderd ? ' is-verouderd' : ''}`} tabIndex={0} role='button' aria-label={`${r.naam}: ${in_.length} ${tr(lang, 'пристроїв', 'apparaten')}${aan ? `, ${aan} ${tr(lang, 'світло увімк.', 'licht aan')}` : ''}`} onClick={() => onKies(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onKies(r); } }} data-hv-plan-kamer={r.id} data-hv-kamer-verouderd={verouderd ? 'ja' : undefined} data-mq-kamer-staat={gekozen === r.id ? 'gekozen' : aan ? 'verlicht' : 'rust'}>
+            <title>{titelTekst}</title>
             <rect x={x} y={y} width={w} height={h} rx={6} />
             {binnen ? <path className='hv-plan-binnenrand' d={binnen} opacity={0} aria-hidden='true' /> : null}
             {aan && w >= 2 * S ? (

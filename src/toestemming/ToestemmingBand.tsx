@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { sessieDienst } from '../canoniek-navigatie';
-import { bandNodig, bewaarKeuze, HEROPEN_GEBEURTENIS, leesKeuze, meldKeuzeAanServer, sessieBekend, telBezoek, type Context } from './toestemming';
+import { bandNodig, bewaarKeuze, HEROPEN_GEBEURTENIS, leesKeuze, meldKeuzeAanServer, sessieBekend, syncKeuzeUitBootstrap, telBezoek, TOESTEMMING_GEBEURTENIS, type Context } from './toestemming';
 import './toestemming.css';
 
 const TEKST = {
@@ -49,8 +49,17 @@ export default function ToestemmingBand() {
       void melden.then(() => telBezoek(sessieDienst(), post, context()));
     }
     const heropen = () => { setLang(taal()); setOpen(true); };
-    const controleer = () => { if (!bandNodig(leesKeuze())) setOpen(false); };
+    const controleer = () => { setOpen(bandNodig(leesKeuze())); };
+    const opBootstrap = (e: Event) => {
+      const detail = (e as CustomEvent<{ analyticsConsent?: boolean | null; analyticsConsentUpdatedAt?: number | null }>)?.detail;
+      if (detail) {
+        syncKeuzeUitBootstrap(detail.analyticsConsent, detail.analyticsConsentUpdatedAt);
+        setOpen(bandNodig(leesKeuze()));
+      }
+    };
     window.addEventListener(HEROPEN_GEBEURTENIS, heropen);
+    window.addEventListener(TOESTEMMING_GEBEURTENIS, controleer);
+    window.addEventListener('tsv:bootstrap-toestemming', opBootstrap);
     window.addEventListener('storage', controleer);
     window.addEventListener('focus', controleer);
     document.addEventListener('visibilitychange', controleer);
@@ -58,6 +67,8 @@ export default function ToestemmingBand() {
     waarnemer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     return () => {
       window.removeEventListener(HEROPEN_GEBEURTENIS, heropen);
+      window.removeEventListener(TOESTEMMING_GEBEURTENIS, controleer);
+      window.removeEventListener('tsv:bootstrap-toestemming', opBootstrap);
       window.removeEventListener('storage', controleer);
       window.removeEventListener('focus', controleer);
       document.removeEventListener('visibilitychange', controleer);

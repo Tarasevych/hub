@@ -3,17 +3,17 @@
    Ontwerpvariabelen van het «Maquette»-stelsel voor donkere en lichte sfeer plus alle 10 subdomeinen. */
 
 html.palet-maquette {
-  --mq-bg: #090e1b;
-  --mq-bg-2: #101728;
-  --mq-oppervlak: #141d30;
-  --mq-oppervlak-2: #1b263a;
-  --mq-oppervlak-zacht: rgba(159, 174, 218, 0.045);
-  --mq-oppervlak-hover: rgba(159, 174, 224, 0.095);
-  --mq-rand: rgba(197, 212, 239, 0.12);
-  --mq-rand-sterk: rgba(197, 212, 239, 0.24);
-  --mq-tekst: #eff4ff;
-  --mq-gedempt: #98a7bf;
-  --mq-stil: #74849f;
+  --mq-bg: #12100d;
+  --mq-bg-2: #1b1813;
+  --mq-oppervlak: #1b1813;
+  --mq-oppervlak-2: #231f19;
+  --mq-oppervlak-zacht: rgba(232, 184, 75, 0.055);
+  --mq-oppervlak-hover: rgba(232, 184, 75, 0.11);
+  --mq-rand: rgba(200, 190, 174, 0.16);
+  --mq-rand-sterk: rgba(200, 190, 174, 0.28);
+  --mq-tekst: #f6f1e7;
+  --mq-gedempt: #c8beae;
+  --mq-stil: #a89d8b;
   --mq-wit: #ffffff;
 
   --mq-straal-kaart: 26px;
@@ -23,53 +23,53 @@ html.palet-maquette {
   --mq-straal-knop: 13px;
   --mq-font-ui: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
 
-  --mq-schaduw: 0 30px 80px rgba(0, 0, 0, 0.28);
-  --mq-schaduw-held: 0 40px 92px rgba(5, 7, 20, 0.36);
-  --mq-schaduw-zacht: 0 18px 46px rgba(4, 8, 22, 0.22);
+  --mq-schaduw: 0 30px 80px rgba(0, 0, 0, 0.30);
+  --mq-schaduw-held: 0 40px 92px rgba(8, 6, 3, 0.38);
+  --mq-schaduw-zacht: 0 18px 46px rgba(8, 6, 3, 0.24);
 
-  --mq-zijbalk-glas: rgba(10, 16, 30, 0.88);
-  --mq-bovenbalk-glas: rgba(9, 14, 27, 0.80);
-  --mq-rail-glas: rgba(25, 33, 53, 0.86);
-  --mq-popover-glas: rgba(24, 33, 54, 0.96);
+  --mq-zijbalk-glas: rgba(27, 24, 19, 0.90);
+  --mq-bovenbalk-glas: rgba(18, 16, 13, 0.84);
+  --mq-rail-glas: rgba(35, 31, 25, 0.88);
+  --mq-popover-glas: rgba(27, 24, 19, 0.96);
 
-  /* Типова палітра («Ідентичність» — фіалково-ірисове склепіння еталона власника) */
-  --mq-accent: #b3a0ff;
-  --mq-accent-rgb: 179, 160, 255;
-  --mq-accent-2: #6e68bf;
-  --mq-accent-op: #11182c;
-  --mq-nacht-accent: #b3a0ff;
-  --mq-nacht-accent-rgb: 179, 160, 255;
-  --mq-held-bg: linear-gradient(116deg, #282644 0%, #2f3255 41%, #1a3851 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #242748 0%, #131c2e 100%);
-  --mq-gloed: rgba(162, 138, 252, 0.28);
-  --mq-held-gloed-a: rgba(125, 209, 233, 0.22);
-  --mq-held-gloed-b: rgba(142, 110, 232, 0.34);
-  --mq-cursief-grad: linear-gradient(105deg, #f7dce9 0%, #b9d5ff 82%);
-  --mq-werk-gloed-a: rgba(82, 66, 158, 0.18);
-  --mq-werk-gloed-b: rgba(42, 108, 150, 0.10);
+  /* Студійна палітра «Макет» — тепле золото (warm gold) */
+  --mq-accent: #e8b84b;
+  --mq-accent-rgb: 232, 184, 75;
+  --mq-accent-2: #c9962c;
+  --mq-accent-op: #141008;
+  --mq-nacht-accent: #e8b84b;
+  --mq-nacht-accent-rgb: 232, 184, 75;
+  --mq-held-bg: linear-gradient(116deg, #211c14 0%, #2a2216 45%, #1c1812 100%);
+  --mq-kunst-bg: linear-gradient(145deg, #241e15 0%, #14110c 100%);
+  --mq-gloed: rgba(232, 184, 75, 0.22);
+  --mq-held-gloed-a: rgba(232, 184, 75, 0.20);
+  --mq-held-gloed-b: rgba(185, 130, 24, 0.24);
+  --mq-cursief-grad: linear-gradient(105deg, #fff3d1 0%, #e8b84b 82%);
+  --mq-werk-gloed-a: rgba(232, 184, 75, 0.10);
+  --mq-werk-gloed-b: rgba(185, 130, 24, 0.06);
 
   /* Ознаки технічного контуру (за замовчуванням вимкнені) */
   --mq-tech-lijn: transparent;
-  --mq-tech-markering: #f5b864;
-  --mq-tech-markering-rgb: 245, 184, 100;
+  --mq-tech-markering: #e8b84b;
+  --mq-tech-markering-rgb: 232, 184, 75;
 
   /* Постійні відтінки нічної вітрини .mq-held і рами мистецтва .mq-kunst-raam */
-  --mq-held-tekst: #eff4ff;
-  --mq-held-gedempt: #c6cce6;
-  --mq-held-stil: #9aa6c4;
-  --mq-held-lijn: rgba(226, 232, 255, 0.14);
-  --mq-held-boven: #ddd4ff;
-  --mq-knop-primair-bg: #f4f0ff;
-  --mq-knop-primair-tekst: #262246;
-  --mq-knop-secundair-tekst: #ebeef9;
-  --mq-held-wissel-tekst: #dce3f8;
-  --mq-held-voet-tekst: #d4daf0;
-  --mq-held-pil-tekst: #d4dcf2;
-  --mq-bol-diep: #16233b;
-  --mq-schild-diep: #1a2946;
-  --mq-satelliet-tekst: #eaf4ff;
-  --mq-venster-tekst: #f3f6ff;
-  --mq-vonk-kleur: #efe6ff;
+  --mq-held-tekst: #f6f1e7;
+  --mq-held-gedempt: #d8cebd;
+  --mq-held-stil: #a89d8b;
+  --mq-held-lijn: rgba(232, 184, 75, 0.18);
+  --mq-held-boven: #f5d88a;
+  --mq-knop-primair-bg: #e8b84b;
+  --mq-knop-primair-tekst: #141008;
+  --mq-knop-secundair-tekst: #f6f1e7;
+  --mq-held-wissel-tekst: #e4dac9;
+  --mq-held-voet-tekst: #d8cebd;
+  --mq-held-pil-tekst: #d8cebd;
+  --mq-bol-diep: #211c14;
+  --mq-schild-diep: #2a2216;
+  --mq-satelliet-tekst: #f6f1e7;
+  --mq-venster-tekst: #f6f1e7;
+  --mq-vonk-kleur: #fff3d1;
 
   /* Типові локальні акценти карток та виміряні межі ядра */
   --mq-kaart-accent: var(--mq-accent);
@@ -80,329 +80,70 @@ html.palet-maquette {
   --mq-kern-onder: 0px;
 }
 
-/* ── Індивідуальні шляхетні палітри для 10 піддоменів (темний та вітринний шари) ── */
+/* ── Індивідуальні сцени піддоменів у студійному «Макеті» (зберігають тепле золото #e8b84b / #855800) ── */
 
-html.palet-maquette[data-presentation-service="hub"],
-html.palet-maquette [data-mq-dienst="hub"] {
-  --mq-accent: #66dfd4;
-  --mq-accent-rgb: 102, 223, 212;
-  --mq-accent-2: #2c8a8e;
-  --mq-nacht-accent: #66dfd4;
-  --mq-nacht-accent-rgb: 102, 223, 212;
-  --mq-held-bg: linear-gradient(116deg, #162c3c 0%, #1d3c4e 43%, #1b2c4c 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #173846 0%, #111c2e 100%);
-  --mq-gloed: rgba(94, 224, 212, 0.26);
-  --mq-held-gloed-a: rgba(104, 226, 214, 0.25);
-  --mq-held-gloed-b: rgba(88, 142, 232, 0.28);
-  --mq-cursief-grad: linear-gradient(105deg, #d8fff6 0%, #a9d9ff 82%);
-  --mq-werk-gloed-a: rgba(34, 118, 122, 0.17);
-  --mq-werk-gloed-b: rgba(52, 98, 168, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="ai"],
-html.palet-maquette [data-mq-dienst="ai"] {
-  --mq-accent: #d3a6ff;
-  --mq-accent-rgb: 211, 166, 255;
-  --mq-accent-2: #8a5ccf;
-  --mq-nacht-accent: #d3a6ff;
-  --mq-nacht-accent-rgb: 211, 166, 255;
-  --mq-held-bg: linear-gradient(116deg, #2d2147 0%, #3a295c 43%, #212e52 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #32234f 0%, #141b30 100%);
-  --mq-gloed: rgba(203, 145, 255, 0.28);
-  --mq-held-gloed-a: rgba(248, 168, 212, 0.24);
-  --mq-held-gloed-b: rgba(164, 116, 244, 0.34);
-  --mq-cursief-grad: linear-gradient(105deg, #ffe1f3 0%, #d4beff 82%);
-  --mq-werk-gloed-a: rgba(114, 68, 172, 0.18);
-  --mq-werk-gloed-b: rgba(156, 76, 138, 0.09);
-}
-
-html.palet-maquette[data-presentation-service="mail"],
-html.palet-maquette [data-mq-dienst="mail"] {
-  --mq-accent: #8eb9ff;
-  --mq-accent-rgb: 142, 185, 255;
-  --mq-accent-2: #4471be;
-  --mq-nacht-accent: #8eb9ff;
-  --mq-nacht-accent-rgb: 142, 185, 255;
-  --mq-held-bg: linear-gradient(116deg, #192949 0%, #233963 43%, #193250 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #1f3559 0%, #121c2f 100%);
-  --mq-gloed: rgba(122, 174, 255, 0.27);
-  --mq-held-gloed-a: rgba(132, 212, 255, 0.24);
-  --mq-held-gloed-b: rgba(96, 138, 238, 0.32);
-  --mq-cursief-grad: linear-gradient(105deg, #e2f1ff 0%, #aecbff 82%);
-  --mq-werk-gloed-a: rgba(54, 96, 178, 0.18);
-  --mq-werk-gloed-b: rgba(46, 122, 174, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="cloud"],
-html.palet-maquette [data-mq-dienst="cloud"] {
-  --mq-accent: #72def5;
-  --mq-accent-rgb: 114, 222, 245;
-  --mq-accent-2: #2b82a6;
-  --mq-nacht-accent: #72def5;
-  --mq-nacht-accent-rgb: 114, 222, 245;
-  --mq-held-bg: linear-gradient(116deg, #162d43 0%, #1d3e59 43%, #1a2d4a 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #18384e 0%, #111c2e 100%);
-  --mq-gloed: rgba(102, 214, 242, 0.26);
-  --mq-held-gloed-a: rgba(136, 234, 255, 0.25);
-  --mq-held-gloed-b: rgba(74, 156, 222, 0.30);
-  --mq-cursief-grad: linear-gradient(105deg, #dffaff 0%, #a8dcff 82%);
-  --mq-werk-gloed-a: rgba(38, 114, 156, 0.18);
-  --mq-werk-gloed-b: rgba(52, 98, 168, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="github"],
-html.palet-maquette [data-mq-dienst="github"] {
-  --mq-accent: #c5d4ee;
-  --mq-accent-rgb: 197, 212, 238;
-  --mq-accent-2: #647899;
-  --mq-nacht-accent: #c5d4ee;
-  --mq-nacht-accent-rgb: 197, 212, 238;
-  --mq-held-bg: linear-gradient(116deg, #1b2234 0%, #252f46 43%, #1a293e 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #222c42 0%, #111827 100%);
-  --mq-gloed: rgba(182, 202, 238, 0.23);
-  --mq-held-gloed-a: rgba(188, 214, 255, 0.20);
-  --mq-held-gloed-b: rgba(124, 144, 198, 0.26);
-  --mq-cursief-grad: linear-gradient(105deg, #f3f7ff 0%, #bfd2f2 82%);
-  --mq-werk-gloed-a: rgba(84, 102, 144, 0.16);
-  --mq-werk-gloed-b: rgba(58, 86, 128, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="huis"],
-html.palet-maquette [data-mq-dienst="huis"] {
-  --mq-accent: #ffca8a;
-  --mq-accent-rgb: 255, 202, 138;
-  --mq-accent-2: #b98246;
-  --mq-nacht-accent: #ffca8a;
-  --mq-nacht-accent-rgb: 255, 202, 138;
-  --mq-held-bg: linear-gradient(116deg, #352726 0%, #403237 43%, #232d44 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #433328 0%, #161d2e 100%);
-  --mq-gloed: rgba(250, 190, 112, 0.25);
-  --mq-held-gloed-a: rgba(255, 208, 142, 0.24);
-  --mq-held-gloed-b: rgba(196, 128, 86, 0.28);
-  --mq-cursief-grad: linear-gradient(105deg, #fff1d8 0%, #ffd0a4 82%);
-  --mq-werk-gloed-a: rgba(148, 98, 52, 0.16);
-  --mq-werk-gloed-b: rgba(74, 88, 138, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="identity"],
-html.palet-maquette [data-mq-dienst="identity"] {
-  --mq-accent: #b3a0ff;
-  --mq-accent-rgb: 179, 160, 255;
-  --mq-accent-2: #6e68bf;
-  --mq-nacht-accent: #b3a0ff;
-  --mq-nacht-accent-rgb: 179, 160, 255;
-  --mq-held-bg: linear-gradient(116deg, #282644 0%, #2f3255 41%, #1a3851 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #242748 0%, #131c2e 100%);
-  --mq-gloed: rgba(162, 138, 252, 0.28);
-  --mq-held-gloed-a: rgba(125, 209, 233, 0.22);
-  --mq-held-gloed-b: rgba(142, 110, 232, 0.34);
-  --mq-cursief-grad: linear-gradient(105deg, #f7dce9 0%, #b9d5ff 82%);
-  --mq-werk-gloed-a: rgba(82, 66, 158, 0.18);
-  --mq-werk-gloed-b: rgba(42, 108, 150, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="api"],
-html.palet-maquette [data-mq-dienst="api"] {
-  --mq-accent: #ffa4c8;
-  --mq-accent-rgb: 255, 164, 200;
-  --mq-accent-2: #b5608e;
-  --mq-nacht-accent: #ffa4c8;
-  --mq-nacht-accent-rgb: 255, 164, 200;
-  --mq-held-bg: linear-gradient(116deg, #35213b 0%, #42294b 43%, #202d48 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #422848 0%, #151c2e 100%);
-  --mq-gloed: rgba(244, 138, 190, 0.26);
-  --mq-held-gloed-a: rgba(255, 174, 212, 0.24);
-  --mq-held-gloed-b: rgba(178, 102, 172, 0.30);
-  --mq-cursief-grad: linear-gradient(105deg, #ffe3ef 0%, #f7b8dc 82%);
-  --mq-werk-gloed-a: rgba(142, 62, 114, 0.17);
-  --mq-werk-gloed-b: rgba(62, 86, 146, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="admin"],
-html.palet-maquette [data-mq-dienst="admin"] {
-  --mq-accent: #ff9fa6;
-  --mq-accent-rgb: 255, 159, 166;
-  --mq-accent-2: #b85866;
-  --mq-nacht-accent: #ff9fa6;
-  --mq-nacht-accent-rgb: 255, 159, 166;
-  --mq-held-bg: linear-gradient(116deg, #37222d 0%, #442a3a 43%, #202b44 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #432833 0%, #151c2d 100%);
-  --mq-gloed: rgba(246, 136, 148, 0.25);
-  --mq-held-gloed-a: rgba(255, 176, 168, 0.23);
-  --mq-held-gloed-b: rgba(188, 92, 116, 0.29);
-  --mq-cursief-grad: linear-gradient(105deg, #ffe6e6 0%, #ffb8c6 82%);
-  --mq-werk-gloed-a: rgba(146, 58, 76, 0.17);
-  --mq-werk-gloed-b: rgba(60, 82, 138, 0.10);
-}
-
-html.palet-maquette[data-presentation-service="mcp"],
-html.palet-maquette [data-mq-dienst="mcp"] {
-  --mq-accent: #7be3b5;
-  --mq-accent-rgb: 123, 227, 181;
-  --mq-accent-2: #2f8b6d;
-  --mq-nacht-accent: #7be3b5;
-  --mq-nacht-accent-rgb: 123, 227, 181;
-  --mq-held-bg: linear-gradient(116deg, #17312f 0%, #1f403f 43%, #1a2e46 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #1d4039 0%, #121c2d 100%);
-  --mq-gloed: rgba(110, 224, 176, 0.25);
-  --mq-held-gloed-a: rgba(134, 240, 196, 0.24);
-  --mq-held-gloed-b: rgba(68, 166, 148, 0.29);
-  --mq-cursief-grad: linear-gradient(105deg, #e0fff0 0%, #a8f0d8 82%);
-  --mq-werk-gloed-a: rgba(42, 122, 98, 0.17);
-  --mq-werk-gloed-b: rgba(48, 92, 148, 0.10);
-}
-
-/* Додаткові сцени для вітрин входу, гостя та невідомого маршруту */
 html.palet-maquette [data-mq-dienst="aanmelden"] {
-  --mq-nacht-accent: #c4b2ff;
-  --mq-nacht-accent-rgb: 196, 178, 255;
-  --mq-held-bg: linear-gradient(116deg, #242142 0%, #302c58 44%, #193550 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #28264e 0%, #121b2e 100%);
-  --mq-gloed: rgba(178, 152, 255, 0.28);
+  --mq-nacht-accent: #e8b84b;
+  --mq-nacht-accent-rgb: 232, 184, 75;
+  --mq-held-bg: linear-gradient(116deg, #211c14 0%, #2a2216 45%, #1c1812 100%);
+  --mq-kunst-bg: linear-gradient(145deg, #241e15 0%, #14110c 100%);
+  --mq-gloed: rgba(232, 184, 75, 0.22);
 }
 
 html.palet-maquette [data-mq-dienst="gast"] {
-  --mq-nacht-accent: #7ce3da;
-  --mq-nacht-accent-rgb: 124, 227, 218;
-  --mq-held-bg: linear-gradient(116deg, #172e3d 0%, #214050 44%, #1c2e4a 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #1b3b49 0%, #121c2e 100%);
-  --mq-gloed: rgba(110, 226, 216, 0.25);
+  --mq-nacht-accent: #e8b84b;
+  --mq-nacht-accent-rgb: 232, 184, 75;
+  --mq-held-bg: linear-gradient(116deg, #211c14 0%, #2a2216 45%, #1c1812 100%);
+  --mq-kunst-bg: linear-gradient(145deg, #241e15 0%, #14110c 100%);
+  --mq-gloed: rgba(232, 184, 75, 0.20);
 }
 
 html.palet-maquette [data-mq-dienst="niet-gevonden"] {
-  --mq-nacht-accent: #a8bfff;
-  --mq-nacht-accent-rgb: 168, 191, 255;
-  --mq-held-bg: linear-gradient(116deg, #191f36 0%, #242c4c 44%, #16263d 100%);
-  --mq-kunst-bg: linear-gradient(145deg, #1f2744 0%, #0f1626 100%);
-  --mq-gloed: rgba(146, 174, 248, 0.24);
+  --mq-nacht-accent: #e8b84b;
+  --mq-nacht-accent-rgb: 232, 184, 75;
+  --mq-held-bg: linear-gradient(116deg, #1d1912 0%, #262017 44%, #17140f 100%);
+  --mq-kunst-bg: linear-gradient(145deg, #221c13 0%, #12100d 100%);
+  --mq-gloed: rgba(232, 184, 75, 0.18);
 }
 
-/* ── Світлий режим «Ранковий туман» (вітрини .mq-held і рами .mq-kunst-raam зберігають темне склепіння!) ── */
+/* ── Світлий режим «Макет» (тепле кремове тло й тепле золото #855800) ── */
 
 html.palet-maquette.theme-light,
 html.palet-maquette.theme-plum-light,
 html.palet-maquette:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
 html.palet-maquette .canonical-chrome.theme-light,
 html.palet-maquette .canonical-chrome.theme-plum-light {
-  --mq-bg: #edf0f6;
+  --mq-bg: #f6f3ec;
   --mq-bg-2: #ffffff;
   --mq-oppervlak: #ffffff;
-  --mq-oppervlak-2: #f4f7fd;
-  --mq-oppervlak-zacht: rgba(40, 63, 104, 0.04);
-  --mq-oppervlak-hover: rgba(40, 63, 104, 0.08);
-  --mq-rand: rgba(40, 63, 104, 0.11);
-  --mq-rand-sterk: rgba(40, 63, 104, 0.22);
-  --mq-tekst: #192640;
-  --mq-gedempt: #56657f;
-  --mq-stil: #75839d;
-  --mq-schaduw: 0 28px 70px rgba(58, 74, 116, 0.09);
-  --mq-schaduw-zacht: 0 14px 36px rgba(52, 68, 108, 0.075);
+  --mq-oppervlak-2: #f2ede3;
+  --mq-oppervlak-zacht: rgba(133, 88, 0, 0.045);
+  --mq-oppervlak-hover: rgba(133, 88, 0, 0.09);
+  --mq-rand: #d5cbb8;
+  --mq-rand-sterk: rgba(82, 72, 56, 0.28);
+  --mq-tekst: #1d1912;
+  --mq-gedempt: #524838;
+  --mq-stil: #635847;
+  --mq-schaduw: 0 28px 70px rgba(42, 33, 16, 0.09);
+  --mq-schaduw-zacht: 0 14px 36px rgba(42, 33, 16, 0.075);
 
-  --mq-zijbalk-glas: rgba(248, 250, 255, 0.90);
-  --mq-bovenbalk-glas: rgba(237, 240, 246, 0.84);
-  --mq-rail-glas: rgba(255, 255, 255, 0.92);
+  --mq-zijbalk-glas: rgba(255, 253, 248, 0.92);
+  --mq-bovenbalk-glas: rgba(246, 243, 236, 0.88);
+  --mq-rail-glas: rgba(255, 255, 255, 0.94);
   --mq-popover-glas: rgba(255, 255, 255, 0.98);
 
-  --mq-accent: #5c47a8;
-  --mq-accent-rgb: 92, 71, 168;
+  --mq-accent: #855800;
+  --mq-accent-rgb: 133, 88, 0;
+  --mq-accent-2: #a36e00;
   --mq-accent-op: #ffffff;
-  --mq-werk-gloed-a: rgba(114, 96, 198, 0.09);
-  --mq-werk-gloed-b: rgba(58, 134, 182, 0.065);
+  --mq-werk-gloed-a: rgba(133, 88, 0, 0.08);
+  --mq-werk-gloed-b: rgba(180, 98, 14, 0.055);
   --mq-tech-markering: #b4620e;
   --mq-tech-markering-rgb: 180, 98, 14;
 }
 
-html.palet-maquette.theme-light[data-presentation-service="hub"],
-html.palet-maquette.theme-plum-light[data-presentation-service="hub"],
-html.palet-maquette[data-presentation-service="hub"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="hub"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #0f7270;
-  --mq-accent-rgb: 15, 114, 112;
-  --mq-werk-gloed-a: rgba(22, 136, 134, 0.085);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="ai"],
-html.palet-maquette.theme-plum-light[data-presentation-service="ai"],
-html.palet-maquette[data-presentation-service="ai"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="ai"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #743bc4;
-  --mq-accent-rgb: 116, 59, 196;
-  --mq-werk-gloed-a: rgba(132, 74, 212, 0.09);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="mail"],
-html.palet-maquette.theme-plum-light[data-presentation-service="mail"],
-html.palet-maquette[data-presentation-service="mail"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="mail"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #2257b8;
-  --mq-accent-rgb: 34, 87, 184;
-  --mq-werk-gloed-a: rgba(46, 104, 206, 0.09);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="cloud"],
-html.palet-maquette.theme-plum-light[data-presentation-service="cloud"],
-html.palet-maquette[data-presentation-service="cloud"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="cloud"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #0c6c90;
-  --mq-accent-rgb: 12, 108, 144;
-  --mq-werk-gloed-a: rgba(22, 132, 174, 0.085);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="github"],
-html.palet-maquette.theme-plum-light[data-presentation-service="github"],
-html.palet-maquette[data-presentation-service="github"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="github"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #314666;
-  --mq-accent-rgb: 49, 70, 102;
-  --mq-werk-gloed-a: rgba(72, 94, 134, 0.085);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="huis"],
-html.palet-maquette.theme-plum-light[data-presentation-service="huis"],
-html.palet-maquette[data-presentation-service="huis"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="huis"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #9a5912;
-  --mq-accent-rgb: 154, 89, 18;
-  --mq-werk-gloed-a: rgba(188, 118, 38, 0.085);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="identity"],
-html.palet-maquette.theme-plum-light[data-presentation-service="identity"],
-html.palet-maquette[data-presentation-service="identity"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="identity"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #5c47a8;
-  --mq-accent-rgb: 92, 71, 168;
-}
-
-html.palet-maquette.theme-light[data-presentation-service="api"],
-html.palet-maquette.theme-plum-light[data-presentation-service="api"],
-html.palet-maquette[data-presentation-service="api"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="api"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #a92864;
-  --mq-accent-rgb: 169, 40, 100;
-  --mq-werk-gloed-a: rgba(186, 58, 118, 0.085);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="admin"],
-html.palet-maquette.theme-plum-light[data-presentation-service="admin"],
-html.palet-maquette[data-presentation-service="admin"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="admin"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #b2293b;
-  --mq-accent-rgb: 178, 41, 59;
-  --mq-werk-gloed-a: rgba(192, 56, 74, 0.085);
-}
-
-html.palet-maquette.theme-light[data-presentation-service="mcp"],
-html.palet-maquette.theme-plum-light[data-presentation-service="mcp"],
-html.palet-maquette[data-presentation-service="mcp"]:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette[data-presentation-service="mcp"] .canonical-chrome:is(.theme-light, .theme-plum-light) {
-  --mq-accent: #137552;
-  --mq-accent-rgb: 19, 117, 82;
-  --mq-werk-gloed-a: rgba(28, 144, 104, 0.085);
-}
-
-/* Прокидання студійної палітри у канонічну оболонку (крім режиму власного двигуна id.tarasevych.com) */
-html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome {
+/* Прокидання студійної палітри у канонічну оболонку (крім класики і власного двигуна id.tarasevych.com) */
+html.palet-maquette:not([data-identiteit-maquette="aan"]):not(.palet-klassiek-wit):not(.palet-klassiek-zwart) .canonical-chrome {
   --bg: var(--mq-bg);
   --panel: var(--mq-oppervlak);
   --surface: var(--mq-oppervlak-2);
@@ -496,7 +237,7 @@ html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-ac
 /* ── Виразний візуальний маркер технічного контуру (data-oppervlak="technisch") ── */
 html.palet-maquette .canonical-chrome[data-oppervlak="technisch"] {
   --mq-tech-lijn: rgba(var(--mq-tech-markering-rgb), 0.44);
-  --mq-rand: color-mix(in srgb, rgba(var(--mq-tech-markering-rgb), 0.28) 42%, rgba(197, 212, 239, 0.14));
+  --mq-rand: color-mix(in srgb, rgba(var(--mq-tech-markering-rgb), 0.28) 42%, rgba(200, 190, 174, 0.16));
   --mq-werk-gloed-b: rgba(var(--mq-tech-markering-rgb), 0.11);
 }
 
@@ -504,7 +245,7 @@ html.palet-maquette.theme-light .canonical-chrome[data-oppervlak="technisch"],
 html.palet-maquette .canonical-chrome.theme-light[data-oppervlak="technisch"],
 html.palet-maquette .canonical-chrome.theme-plum-light[data-oppervlak="technisch"] {
   --mq-tech-lijn: rgba(var(--mq-tech-markering-rgb), 0.38);
-  --mq-rand: color-mix(in srgb, rgba(var(--mq-tech-markering-rgb), 0.26) 38%, rgba(40, 63, 104, 0.12));
+  --mq-rand: color-mix(in srgb, rgba(var(--mq-tech-markering-rgb), 0.26) 38%, rgba(82, 72, 56, 0.15));
   --mq-werk-gloed-b: rgba(var(--mq-tech-markering-rgb), 0.08);
 }
 

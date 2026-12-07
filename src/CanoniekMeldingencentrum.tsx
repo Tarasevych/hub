@@ -231,8 +231,8 @@ export default function CanonicalNotificationCenter(p: Props) {
   useEffect(() => {
     if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return undefined;
     const tId = window.setTimeout(() => {
-      void import('./meldingen/ecosysteem/MeldingenPortaal');
-    }, 900);
+      if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+    }, 120);
     return () => window.clearTimeout(tId);
   }, [aangemeld, ecosysteemActief]);
 
@@ -1000,9 +1000,9 @@ export default function CanonicalNotificationCenter(p: Props) {
   const serverUnread = server.filter((item) => !item.read && !afgehandeld(`s:${item.id}`)).length;
   const localUnread = zichtbaarLokaal.filter((item) => !item.read && !item.opgelost && !afgehandeld(`l:${item.id}`)).length;
   const activityUnread = events.filter((event) => !activity.read.has(event.id) && !afgehandeld(`a:${event.id}`)).length;
-  const v2Model = useMemo(() => (v2
+  const v2Model = useMemo(() => (!ecosysteemActief && v2
     ? bouwModel({ lang: p.lang, local: zichtbaarLokaal as never, server: server as never, events, readEvents: activity.read }, v2Regels, undefined, (ms) => pasStatusToe(ms, v3Status))
-    : null), [v2, v2Regels, v3Status, p.lang, zichtbaarLokaal, server, events, activity.read]);
+    : null), [ecosysteemActief, v2, v2Regels, v3Status, p.lang, zichtbaarLokaal, server, events, activity.read]);
   /* MELDINGEN-UX-001 (16.11.2026): het zwevende venster krijgt dezelfde bronnen als de compacte panel — types die de gebruiker verbergt
    * vallen weg, en wat op de server al gelezen/opgeruimd/opgelost is (status), is ook hier niet meer «нове». Zo telt elk paneel hetzelfde.
    * Вікно бачить ті самі дані, що й компактна панель: приховані типи не показуються, оброблене не «нове». */
@@ -1667,7 +1667,7 @@ export default function CanonicalNotificationCenter(p: Props) {
             onSluiten={() => setPanelOpen(false)}
             onOpenen={() => setPanelOpen(true)}
             onToggleSound={toggleSound}
-            onVervers={() => void eco.verversStroom()}
+            onVervers={() => void eco.verversStroom(true)}
             onSlaGeometrieOp={eco.slaGeometrieOp}
             onWerkProfielBij={eco.werkProfielBij}
             onRegistreerAfgeleverd={eco.registreerAfgeleverd}

@@ -17,6 +17,7 @@ export async function main(): Promise<number> {
   const useThema = readFileSync('src/thema/useThema.ts', 'utf8');
   const themaInstellingen = readFileSync('src/thema/ThemaInstellingen.tsx', 'utf8');
   const accountMenu = readFileSync('src/CanoniekAccountMenu.tsx', 'utf8');
+  const accountMenuV3 = readFileSync('src/accountmenu-v3/AccountMenuV3.tsx', 'utf8');
   const am3Voorkeuren = readFileSync('src/accountmenu-v3/accountmenu-v3-voorkeuren.ts', 'utf8');
   const indexHtml = readFileSync('index.html', 'utf8');
   const mainTsx = readFileSync('src/main.tsx', 'utf8');
@@ -54,13 +55,15 @@ export async function main(): Promise<number> {
   );
 
   check(
-    'Налаштування тем та обидва меню облікового запису (CanoniekAccountMenu і AccountMenuV3) пропонують Білу класику та Чорну класику',
+    'Налаштування тем та єдине меню облікового запису (CanoniekAccountMenu + AccountMenuV3) пропонують Білу класику та Чорну класику',
     themaInstellingen.includes('Біла класика') &&
       themaInstellingen.includes('Witte klassiek') &&
       themaInstellingen.includes('Чорна класика') &&
       themaInstellingen.includes('Zwarte klassiek') &&
-      accountMenu.includes('data-thema-klassiek-wit') &&
-      accountMenu.includes('data-thema-klassiek-zwart') &&
+      accountMenu.includes('AccountMenuV3') &&
+      accountMenuV3.includes('PALET_KEUZES_INFO') &&
+      paletten.includes("'klassiek-wit'") &&
+      paletten.includes("'klassiek-zwart'") &&
       am3Voorkeuren.includes("'klassiek-wit'") &&
       am3Voorkeuren.includes("'klassiek-zwart'"),
   );

@@ -21,6 +21,7 @@
 //   ui ≤ 5 min na een release; mail/cloud/drive/agenda ≤ 5 min na de synchronisatie van de bron zelf (Gmail-lijst, Drive changes,
 //   agenda-sync hebben hun eigen cron van 5 min → effectief ≤ 10 min); bord ≤ 5 min; github ≤ ZOEK_INDEX_GITHUB_MIN (30 min);
 //   bijlage/inhoud: daarna, zodra de wachtrij eraan toe is (ZOEK_INDEX_ITEMS per run). Verwijderingen: ≤ ZOEK_INDEX_VOLLEDIG_MIN (15 min; alleen id's).
+import { performance } from 'node:perf_hooks';
 import { error, json } from '../../server/platform';
 import { getPool } from '../../server/platform/pg';
 import { hoortBij, type DeelbareDienst, type Lade, type LadeBesluit } from '../../shared/ruimte-scheiding';
@@ -120,6 +121,53 @@ const indexeerbaar = (mime: string, naam: string) => { const f = formaatVan(mime
 const tijd = (r: Rij, ...k: string[]) => { for (const x of k) { const v = Number(r[x]) || Date.parse(String(r[x] || '')); if (v) return v; } return 0; };
 const dienstVan = (bron: ZoekBron): DeelbareDienst | null => DIENST_VAN_BRON[bron] as DeelbareDienst | null;
 const ladeSleutel = (l: Lade) => `${l.userId}:${l.ruimte}`;
+
+// PERF-001 (RELEASE-001 M2): coöperatief wijken + kleine deeltaken zodat indexeren de HTTP-event-loop nooit > 8 ms vasthoudt.
+const SLICE_BUDGET_MS = 8;
+const INDEXEER_DEEL_GROOTTE = 20;
+const MELD_DEEL_GROOTTE = 20;
+const VERWIJDER_DEEL_GROOTTE = 50;
+const yieldNaarEventLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+function maakSliceWachter(maxMs = SLICE_BUDGET_MS) {
+  let start = performance.now();
+  let stappen = 0;
+  return async () => {
+    stappen += 1;
+    if (stappen >= INDEXEER_DEEL_GROOTTE || performance.now() - start >= maxMs) {
+      await yieldNaarEventLoop();
+      start = performance.now();
+      stappen = 0;
+    }
+  };
+}
+async function indexeerInDelen(lade: Lade, objecten: readonly ZoekObject[], deelGrootte = INDEXEER_DEEL_GROOTTE) {
+  const som = { toegevoegd: 0, bijgewerkt: 0, overgeslagen: 0 };
+  if (!objecten.length) return som;
+  for (let i = 0; i < objecten.length; i += deelGrootte) {
+    const uit = await indexeer(lade, objecten.slice(i, i + deelGrootte));
+    som.toegevoegd += uit.toegevoegd;
+    som.bijgewerkt += uit.bijgewerkt;
+    som.overgeslagen += uit.overgeslagen;
+    if (i + deelGrootte < objecten.length) await yieldNaarEventLoop();
+  }
+  return som;
+}
+async function meldInDelen(meldingen: Parameters<typeof zoekMelden>[1], deelGrootte = MELD_DEEL_GROOTTE): Promise<number> {
+  let gemeld = 0;
+  for (let i = 0; i < meldingen.length; i += deelGrootte) {
+    gemeld += await zoekMelden(sys, meldingen.slice(i, i + deelGrootte));
+    if (i + deelGrootte < meldingen.length) await yieldNaarEventLoop();
+  }
+  return gemeld;
+}
+async function verwijderInDelen(lade: Lade, bron: ZoekBron, ids: readonly string[], deelGrootte = VERWIJDER_DEEL_GROOTTE): Promise<number> {
+  let weg = 0;
+  for (let i = 0; i < ids.length; i += deelGrootte) {
+    weg += await verwijder(lade, bron, ids.slice(i, i + deelGrootte));
+    if (i + deelGrootte < ids.length) await yieldNaarEventLoop();
+  }
+  return weg;
+}
 
 // ---------------------------------------------------------------- stand (Z2-kolommen uit 0101 naast de kernkolommen uit 0100)
 type Z2Stand = { waterlijn: number; waterlijnId: string; cursor: Record<string, unknown>; volledigOp: number; wachtReden: string };
@@ -231,13 +279,15 @@ async function stapUi(lade: Lade): Promise<StapUitkomst> {
   const huidig = await standVanBron(lade, 'ui');
   if (huidig.versie === versie && huidig.aantal > 0) { await standZetten(lade, 'ui', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' }); return { klaar: true, verwerkt: 0, gemeld: 0 }; }
   const objecten = uiZoekObjecten(lade, { heeftProfiel });
-  const r = await indexeer(lade, objecten);
+  await yieldNaarEventLoop();
+  const r = await indexeerInDelen(lade, objecten);
   const nieuw = new Map<ZoekBron, Set<string>>();
   for (const o of objecten) { if (!nieuw.has(o.bron)) nieuw.set(o.bron, new Set()); nieuw.get(o.bron)!.add(o.id); }
   for (const bron of UI_BRONNEN) {
     const oud = await bekendeIds(lade, bron), weg = [...oud].filter((id) => !nieuw.get(bron)?.has(id));
-    if (weg.length) await verwijder(lade, bron, weg);
+    if (weg.length) await verwijderInDelen(lade, bron, weg);
     await standZetten(lade, bron, { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '', versie });
+    await yieldNaarEventLoop();
   }
   return { klaar: true, verwerkt: r.toegevoegd + r.bijgewerkt, gemeld: 0 };
 }
@@ -251,6 +301,7 @@ async function stapRecords(lade: Lade, bron: ZoekBron): Promise<StapUitkomst> {
       WHERE tbl=$1 AND owner_id=$2 AND (updated_at, id) > (to_timestamp($3/1000.0), $4) ORDER BY updated_at, id LIMIT $5`,
     [tabel, lade.userId, z.waterlijn, z.waterlijnId, limiet]);
   const objecten: ZoekObject[] = []; const meldingen: Parameters<typeof zoekMelden>[1] = []; const weg: string[] = [];
+  const wijk = maakSliceWachter();
   for (const r of rows) {
     const d: Rij & { id: string } = { ...(r.data as Rij), id: String(r.id) };
     if (!hoortBij(d as any, lade)) continue;   // rij van de andere lade van dezelfde mens: niet van ons
@@ -268,10 +319,11 @@ async function stapRecords(lade: Lade, bron: ZoekBron): Promise<StapUitkomst> {
       const googleDoc = /^application\/vnd\.google-apps\.(document|spreadsheet|presentation)$/.test(mime);
       if ((googleDoc || (size <= maxInhoud() && indexeerbaar(mime, naam))) && d.principalId && d.providerFileId) meldingen.push({ userId: lade.userId, ruimte: lade.ruimte, bron: 'drive', bronId: d.id, payload: { inhoud: true } });
     } else if (bron === 'agenda') objecten.push(agendaGoogleObject(lade, d));
+    await wijk();
   }
   if (weg.length) await wisMetDelen(lade, bron, weg);
-  if (objecten.length) await indexeer(lade, objecten);
-  const gemeld = meldingen.length ? await zoekMelden(sys, meldingen) : 0;
+  if (objecten.length) await indexeerInDelen(lade, objecten);
+  const gemeld = meldingen.length ? await meldInDelen(meldingen) : 0;
   const laatste = rows[rows.length - 1];
   if (laatste) await z2StandZetten(lade, bron, { waterlijn: Number(laatste.t), waterlijnId: String(laatste.id) });
   const klaar = rows.length < limiet;
@@ -290,8 +342,16 @@ async function stapAgendaExtern(lade: Lade): Promise<void> {
   const vanaf = Number(z.cursor.externWaterlijn) || 0;
   const { rows } = await sys(`SELECT * FROM app.agenda_externe_gebeurtenis WHERE user_id = $1 AND COALESCE(ruimte,'prive') = $2 AND gezien_op > to_timestamp($3/1000.0) ORDER BY gezien_op LIMIT 5000`, [lade.userId, lade.ruimte, vanaf]);
   if (!rows.length) return;
-  await indexeer(lade, rows.map((r) => agendaExternObject(lade, r)));
-  const max = Math.max(...rows.map((r) => Number(new Date(r.gezien_op).getTime()) || 0));
+  const wijk = maakSliceWachter();
+  const objecten: ZoekObject[] = [];
+  let max = 0;
+  for (const r of rows) {
+    objecten.push(agendaExternObject(lade, r));
+    const t = Number(new Date(r.gezien_op).getTime()) || 0;
+    if (t > max) max = t;
+    await wijk();
+  }
+  await indexeerInDelen(lade, objecten);
   await z2StandZetten(lade, 'agenda', { cursor: { ...z.cursor, externWaterlijn: max } });
 }
 
@@ -301,7 +361,12 @@ async function stapBord(lade: Lade): Promise<StapUitkomst> {
   const limiet = INSTELLINGEN.scanRijen();
   const { rows } = await sys(`SELECT * FROM app.mcp_console_items WHERE user_id = $1 AND COALESCE(ruimte,'prive') = $2 AND (updated_at, id::text) > (to_timestamp($3/1000.0), $4) ORDER BY updated_at, id LIMIT $5`,
     [lade.userId, lade.ruimte, z.waterlijn, z.waterlijnId, limiet]);
-  if (rows.length) await indexeer(lade, rows.map((r) => bordObject(lade, r)));
+  if (rows.length) {
+    const wijk = maakSliceWachter();
+    const objecten: ZoekObject[] = [];
+    for (const r of rows) { objecten.push(bordObject(lade, r)); await wijk(); }
+    await indexeerInDelen(lade, objecten);
+  }
   const laatste = rows[rows.length - 1];
   if (laatste) await z2StandZetten(lade, 'bord', { waterlijn: new Date(laatste.updated_at).getTime(), waterlijnId: String(laatste.id) });
   const klaar = rows.length < limiet;
@@ -316,19 +381,21 @@ async function stapGithub(lade: Lade): Promise<StapUitkomst> {
   if (z.volledigOp && Date.now() - z.volledigOp < INSTELLINGEN.githubMin() * 60_000) return { klaar: true, verwerkt: 0, gemeld: 0 };
   const wie = { userId: lade.userId, ruimte: lade.ruimte };
   const repos: any[] = [];
-  for (let page = 1; page <= 5; page++) { const r: any = await ghRepos(wie, { page }); if (!r.ok) throw new Error(r.error); repos.push(...r.data.repos); if (!r.data.hasMore) break; }
+  for (let page = 1; page <= 5; page++) { const r: any = await ghRepos(wie, { page }); if (!r.ok) throw new Error(r.error); repos.push(...r.data.repos); if (!r.data.hasMore) break; await yieldNaarEventLoop(); }
   const objecten: ZoekObject[] = [];
+  const wijk = maakSliceWachter();
   for (const repo of repos.slice(0, 60)) {
     const rm: any = await ghReadme(wie, repo.fullName).catch(() => ({ ok: false }));
     objecten.push(githubRepoObject(lade, repo, rm.ok ? String(rm.data?.text || '') : ''));
     for (const kind of ['issue', 'pr'] as const) {
       const is: any = await ghIssues(wie, repo.fullName, { state: 'all', kind }).catch(() => ({ ok: false }));
-      if (is.ok) for (const i of is.data.items.slice(0, 200)) objecten.push(githubIssueObject(lade, repo.fullName, i));
+      if (is.ok) for (const i of is.data.items.slice(0, 200)) { objecten.push(githubIssueObject(lade, repo.fullName, i)); await wijk(); }
     }
+    await yieldNaarEventLoop();
   }
-  const r = await indexeer(lade, objecten);
+  const r = await indexeerInDelen(lade, objecten);
   const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'github');
-  const weg = [...oud].filter((id) => !nieuw.has(id)); if (weg.length) await verwijder(lade, 'github', weg);
+  const weg = [...oud].filter((id) => !nieuw.has(id)); if (weg.length) await verwijderInDelen(lade, 'github', weg);
   await z2StandZetten(lade, 'github', { volledigOp: Date.now() });
   await standZetten(lade, 'github', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
   return { klaar: true, verwerkt: r.toegevoegd + r.bijgewerkt, gemeld: 0 };
@@ -345,7 +412,12 @@ async function stapNotities(lade: Lade): Promise<StapUitkomst> {
       ORDER BY updated_at, id LIMIT $5`,
     [lade.userId, lade.ruimte, z.waterlijn, z.waterlijnId, limiet],
   )).rows);
-  if (rows.length) await indexeer(lade, rows.map((r) => notitieObject(lade, r)));
+  if (rows.length) {
+    const wijk = maakSliceWachter();
+    const objecten: ZoekObject[] = [];
+    for (const r of rows) { objecten.push(notitieObject(lade, r)); await wijk(); }
+    await indexeerInDelen(lade, objecten);
+  }
   const laatste = rows[rows.length - 1];
   if (laatste) await z2StandZetten(lade, 'notities', { waterlijn: new Date(laatste.updated_at).getTime(), waterlijnId: String(laatste.id) });
   const klaar = rows.length < limiet;
@@ -357,7 +429,7 @@ async function stapNotities(lade: Lade): Promise<StapUitkomst> {
     const bekend = await bekendeIds(lade, 'notities');
     const set = new Set(levend);
     const weg = [...bekend].filter((id) => !set.has(id));
-    if (weg.length) await verwijder(lade, 'notities', weg);
+    if (weg.length) await verwijderInDelen(lade, 'notities', weg);
     await z2StandZetten(lade, 'notities', { volledigOp: Date.now() });
   }
   await standZetten(lade, 'notities', { voortgang: klaar ? 100 : 50, laatstePoging: Date.now(), ...(klaar ? { stand: 'klaar', laatsteOk: Date.now(), fout: '' } : { stand: 'indexeert' }) });
@@ -373,15 +445,17 @@ async function stapAfstemming(lade: Lade): Promise<StapUitkomst> {
     [lade.userId],
   )).rows);
   const objecten: ZoekObject[] = [];
+  const wijk = maakSliceWachter();
   for (const r of rows) {
     const d: Rij & { id: string } = { ...(r.data as Rij), id: String(r.id) };
     if (!hoortBij(d as any, lade) || d.gearchiveerd) continue;
     objecten.push(afstemmingObject(lade, d));
+    await wijk();
   }
-  if (objecten.length) await indexeer(lade, objecten);
+  if (objecten.length) await indexeerInDelen(lade, objecten);
   const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'afstemming');
   const weg = [...oud].filter((id) => !nieuw.has(id));
-  if (weg.length) await verwijder(lade, 'afstemming', weg);
+  if (weg.length) await verwijderInDelen(lade, 'afstemming', weg);
   await z2StandZetten(lade, 'afstemming', { volledigOp: Date.now() });
   await standZetten(lade, 'afstemming', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
   return { klaar: true, verwerkt: objecten.length, gemeld: 0 };
@@ -390,6 +464,7 @@ async function stapAfstemming(lade: Lade): Promise<StapUitkomst> {
 /** Huis (0128 apparaten, ruimtes, scenes) via inLade + woning-lidmaatschap. */
 async function stapHuis(lade: Lade): Promise<StapUitkomst> {
   const objecten: ZoekObject[] = [];
+  const wijk = maakSliceWachter();
   await inLade(lade, async (q) => {
     const woningen = (await q(
       `SELECT w.id, w.naam FROM app.huis_woningen w
@@ -402,17 +477,17 @@ async function stapHuis(lade: Lade): Promise<StapUitkomst> {
     const wNaam = new Map<string, string>(woningen.map((w) => [String(w.id), String(w.naam || '')]));
     const ruimtes = (await q(`SELECT * FROM app.huis_ruimtes WHERE woning_id = ANY($1::uuid[])`, [wIds])).rows;
     const rNaam = new Map<string, string>(ruimtes.map((r) => [String(r.id), String(r.naam || '')]));
-    for (const r of ruimtes) objecten.push(huisRuimteObject(lade, { ...r, woningNaam: wNaam.get(String(r.woning_id)) || '' }));
+    for (const r of ruimtes) { objecten.push(huisRuimteObject(lade, { ...r, woningNaam: wNaam.get(String(r.woning_id)) || '' })); await wijk(); }
     const apparaten = (await q(`SELECT * FROM app.huis_apparaten WHERE woning_id = ANY($1::uuid[]) AND verborgen = false LIMIT 2000`, [wIds])).rows;
-    for (const a of apparaten) objecten.push(huisApparaatObject(lade, { ...a, woningNaam: wNaam.get(String(a.woning_id)) || '', ruimteNaam: rNaam.get(String(a.ruimte_id || '')) || '' }));
+    for (const a of apparaten) { objecten.push(huisApparaatObject(lade, { ...a, woningNaam: wNaam.get(String(a.woning_id)) || '', ruimteNaam: rNaam.get(String(a.ruimte_id || '')) || '' })); await wijk(); }
     const scenes = (await q(`SELECT * FROM app.huis_scenes WHERE woning_id = ANY($1::uuid[]) LIMIT 500`, [wIds])).rows;
-    for (const sc of scenes) objecten.push(huisSceneObject(lade, { ...sc, woningNaam: wNaam.get(String(sc.woning_id)) || '' }));
+    for (const sc of scenes) { objecten.push(huisSceneObject(lade, { ...sc, woningNaam: wNaam.get(String(sc.woning_id)) || '' })); await wijk(); }
   }).catch(() => undefined);
 
-  if (objecten.length) await indexeer(lade, objecten);
+  if (objecten.length) await indexeerInDelen(lade, objecten);
   const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'huis');
   const weg = [...oud].filter((id) => !nieuw.has(id));
-  if (weg.length) await verwijder(lade, 'huis', weg);
+  if (weg.length) await verwijderInDelen(lade, 'huis', weg);
   await z2StandZetten(lade, 'huis', { volledigOp: Date.now() });
   await standZetten(lade, 'huis', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
   return { klaar: true, verwerkt: objecten.length, gemeld: 0 };
@@ -424,11 +499,13 @@ async function stapSocial(lade: Lade): Promise<StapUitkomst> {
     `SELECT * FROM app.sociale_netwerken WHERE user_id = $1 AND ruimte = $2 ORDER BY bijgewerkt_op DESC LIMIT 500`,
     [lade.userId, lade.ruimte],
   )).rows);
-  const objecten = rows.map((r) => socialObject(lade, r));
-  if (objecten.length) await indexeer(lade, objecten);
+  const wijk = maakSliceWachter();
+  const objecten: ZoekObject[] = [];
+  for (const r of rows) { objecten.push(socialObject(lade, r)); await wijk(); }
+  if (objecten.length) await indexeerInDelen(lade, objecten);
   const nieuw = new Set(objecten.map((o) => o.id)), oud = await bekendeIds(lade, 'social');
   const weg = [...oud].filter((id) => !nieuw.has(id));
-  if (weg.length) await verwijder(lade, 'social', weg);
+  if (weg.length) await verwijderInDelen(lade, 'social', weg);
   await z2StandZetten(lade, 'social', { volledigOp: Date.now() });
   await standZetten(lade, 'social', { stand: 'klaar', voortgang: 100, laatsteOk: Date.now(), laatstePoging: Date.now(), fout: '' });
   return { klaar: true, verwerkt: objecten.length, gemeld: 0 };
@@ -449,15 +526,16 @@ async function afstemmen(lade: Lade, bron: ZoekBron, z: Z2Stand): Promise<number
     const { rows } = await sys(`SELECT id::text AS id FROM app.mcp_console_items WHERE user_id = $1 AND COALESCE(ruimte,'prive') = $2`, [lade.userId, lade.ruimte]);
     bronIds = new Set(rows.map((r) => String(r.id)));
   } else return 0;
+  await yieldNaarEventLoop();
   const inIndex = await idsVanBron(lade, bron);
   const hoofd = (id: string) => (bron === 'cloud' || bron === 'drive' ? id.split(':')[0] : id);
   const wegRijen = inIndex.filter((r) => !bronIds.has(hoofd(r.id)));
   await ocrWissenVoor(lade, bron, wegRijen);
-  let n = wegRijen.length ? await verwijder(lade, bron, wegRijen.map((r) => r.id)) : 0;
+  let n = wegRijen.length ? await verwijderInDelen(lade, bron, wegRijen.map((r) => r.id)) : 0;
   if (bron === 'mail') {
     const wegB = (await idsVanBron(lade, 'bijlage')).filter((r) => !bronIds.has(r.id.split(':')[0]));
     await ocrWissenVoor(lade, 'bijlage', wegB);
-    if (wegB.length) n += await verwijder(lade, 'bijlage', wegB.map((r) => r.id));
+    if (wegB.length) n += await verwijderInDelen(lade, 'bijlage', wegB.map((r) => r.id));
   }
   await z2StandZetten(lade, bron, { volledigOp: Date.now() });
   return n;
@@ -532,8 +610,8 @@ async function itemVerwerken(lade: Lade, item: WachtItem): Promise<number> {
       objecten.push(...uit.objecten); ocrNodig ||= uit.ocrNodig;
     }
     const nieuw = new Set(objecten.map((o) => o.id)), oud = [...await bekendeIds(lade, 'bijlage')].filter((id) => id === bronId || id.startsWith(`${bronId}:`));
-    const weg = oud.filter((id) => !nieuw.has(id)); if (weg.length) await verwijder(lade, 'bijlage', weg);
-    if (objecten.length) await indexeer(lade, objecten);
+    const weg = oud.filter((id) => !nieuw.has(id)); if (weg.length) await verwijderInDelen(lade, 'bijlage', weg);
+    if (objecten.length) await indexeerInDelen(lade, objecten);
     if (ocrNodig) await zoekMelden(sys, [{ userId: lade.userId, ruimte: lade.ruimte, bron: 'bijlage', bronId, payload: { ...item.payload, ocr: true }, vertragingMs: 1000 }]);
     return objecten.length;
   }
@@ -553,8 +631,8 @@ async function itemVerwerken(lade: Lade, item: WachtItem): Promise<number> {
       }
     }
     const nieuw = new Set(objecten.map((o) => o.id)), oud = [...await bekendeIds(lade, 'cloud')].filter((id) => id.startsWith(`${bronId}:`));
-    const weg = oud.filter((id) => !nieuw.has(id)); if (weg.length) await verwijder(lade, 'cloud', weg);
-    await indexeer(lade, objecten);
+    const weg = oud.filter((id) => !nieuw.has(id)); if (weg.length) await verwijderInDelen(lade, 'cloud', weg);
+    await indexeerInDelen(lade, objecten);
     if (ocrNodig) await zoekMelden(sys, [{ userId: lade.userId, ruimte: lade.ruimte, bron: 'cloud', bronId, payload: { inhoud: true, ocr: true }, vertragingMs: 1000 }]);
     return objecten.length;
   }
@@ -578,8 +656,8 @@ async function itemVerwerken(lade: Lade, item: WachtItem): Promise<number> {
       if (bytes.length && bytes.length <= maxInhoud()) { const uit = await inhoudObjecten(lade, objecten[0], bytes, googleDoc ? exportMime : mime, googleDoc ? `${naam}.txt` : naam, (p, t, sha, ocr) => driveObject(lade, r, { pad: p, tekst: t, sha256: sha, ocr }), Boolean(item.payload.ocr)); objecten = uit.objecten; ocrNodig = uit.ocrNodig; }
     }
     const nieuw = new Set(objecten.map((o) => o.id)), oud = [...await bekendeIds(lade, 'drive')].filter((id) => id.startsWith(`${bronId}:`));
-    const weg = oud.filter((id) => !nieuw.has(id)); if (weg.length) await verwijder(lade, 'drive', weg);
-    await indexeer(lade, objecten);
+    const weg = oud.filter((id) => !nieuw.has(id)); if (weg.length) await verwijderInDelen(lade, 'drive', weg);
+    await indexeerInDelen(lade, objecten);
     if (ocrNodig) await zoekMelden(sys, [{ userId: lade.userId, ruimte: lade.ruimte, bron: 'drive', bronId, payload: { inhoud: true, ocr: true }, vertragingMs: 1000 }]);
     return objecten.length;
   }
@@ -648,7 +726,7 @@ export async function verwerkWachtItem(item: WachtItem): Promise<ItemUitkomst> {
         : RECORD_TABEL[bron] ? await stapRecords(lade, bron)
         : { klaar: true, verwerkt: 0, gemeld: 0 };
       if (!UI_BRONNEN.includes(bron) && await isZoekSemantischAan(lade.userId)) {
-        await herbouwVectorenVoorLade(lade, 100).catch(() => undefined);
+        await herbouwVectorenVoorLade(lade, 20).catch(() => undefined);
       }
       await zoekKlaar(sys, item.id);
       if (!uit.klaar) await zoekMelden(sys, [{ userId: lade.userId, ruimte: lade.ruimte, bron, bronId: VOLLEDIG_ID, actie: 'volledig' }]);
@@ -656,7 +734,7 @@ export async function verwerkWachtItem(item: WachtItem): Promise<ItemUitkomst> {
     }
     await itemVerwerken(lade, item);
     if (!UI_BRONNEN.includes(bron) && await isZoekSemantischAan(lade.userId)) {
-      await herbouwVectorenVoorLade(lade, 50).catch(() => undefined);
+      await herbouwVectorenVoorLade(lade, 10).catch(() => undefined);
     }
     await zoekKlaar(sys, item.id);
     const telling = await zoekTelling(sys, lade, bron);
@@ -677,10 +755,12 @@ export async function planVoorGebruiker(userId: string, minuten = 4.5, forceer =
   let gepland = 0;
   // Eén query per mens: welke (ruimte, bron) hadden onlangs een poging.
   const recent = new Set(forceer ? [] : (await sys(`SELECT ruimte, bron FROM app.zoek_bron_stand WHERE user_id=$1 AND laatste_poging_op > now() - ($2::double precision * interval '1 minute')`, [userId, minuten])).rows.map((r) => `${r.ruimte}:${r.bron}`));
+  const wijk = maakSliceWachter();
   for (const { lade, bronnen } of await ladenVan(userId)) {
     for (const bron of bronnen) {
       if (bron === 'bijlage' || recent.has(`${lade.ruimte}:${bron}`)) continue;   // bijlagen volgen uit de mailscan
       gepland += await zoekMelden(sys, [{ userId: lade.userId, ruimte: lade.ruimte, bron, bronId: VOLLEDIG_ID, actie: 'volledig' }]);
+      await wijk();
     }
   }
   return gepland;
@@ -693,14 +773,22 @@ export async function runZoekIndex(opties: { limiet?: number; budgetMs?: number;
   // Alleen goedgekeurde mensen; `gebruikers` beperkt de ronde (tests, «Оновити індекс» voor één mens).
   const gebruikers = (await sys(`SELECT id FROM app.records WHERE tbl='users' AND data->>'status'='approved' AND ($1::text[] IS NULL OR id = ANY($1::text[])) ORDER BY id LIMIT 500`, [opties.gebruikers ? [...opties.gebruikers] : null])).rows.map((r) => String(r.id));
   let gepland = 0;
-  for (const userId of gebruikers) { if (Date.now() - begin > budget / 2) break; gepland += await planVoorGebruiker(userId).catch(() => 0); }
+  for (const userId of gebruikers) {
+    if (Date.now() - begin > budget / 2) break;
+    gepland += await planVoorGebruiker(userId).catch(() => 0);
+    await yieldNaarEventLoop();
+  }
   const tel: RondeUitkomst = { gebruikers: gebruikers.length, gepland, opgehaald: 0, klaar: 0, opnieuw: 0, fout: 0, vervangen: 0, uitgesteld: 0, opgeruimd: 0, duurMs: 0, afgebroken: false };
   while (tel.opgehaald < limiet) {
     if (Date.now() - begin > budget) { tel.afgebroken = true; break; }
-    const items = await zoekOphalen(sys, Math.min(10, limiet - tel.opgehaald));
+    const items = await zoekOphalen(sys, Math.min(5, limiet - tel.opgehaald));
     if (!items.length) break;
     tel.opgehaald += items.length;
-    for (const it of items) { tel[await verwerkWachtItem(it)] += 1; if (Date.now() - begin > budget) { tel.afgebroken = true; break; } }
+    for (const it of items) {
+      tel[await verwerkWachtItem(it)] += 1;
+      await yieldNaarEventLoop();
+      if (Date.now() - begin > budget) { tel.afgebroken = true; break; }
+    }
     if (tel.afgebroken) break;
   }
   tel.opgeruimd = await zoekOpruimen(sys);

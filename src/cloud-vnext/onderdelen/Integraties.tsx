@@ -4,7 +4,7 @@
 // koppelknop voor een aanbieder waarvan de sleutels of de code ontbreken — de kaart zegt dan eerlijk wat de eigenaar moet doen.
 // Google koppelen loopt via de BESTAANDE route (providers/google/connect/start) in een popup die vóór de await opengaat
 // (popup-blokkering), daarna peilt dit scherm de levende status elke 3 s, hoogstens 4 minuten.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ExternalLink, FolderSync, Link2, LoaderCircle, Lock, Minus, Plus, RefreshCw, Search, Settings2, X } from 'lucide-react';
 import { CLOUD_RICHTING_LABEL, CLOUD_STAND_LABEL, CLOUD_VNEXT_AANBIEDERS, cloudTekst, type CloudVnextAanbieder, type CloudWebdavAanbieder, type CloudWebdavKoppeling } from '../../../shared/cloud-vnext-model';
 import { OVERDRACHT_GRENZEN } from '../../../shared/cloud-overdracht-model';
@@ -14,9 +14,12 @@ import type { OnderdeelProps } from '../CloudPagina';
 import { foutTekst, tr, type Lang } from '../tekst';
 
 import { registerGroep } from '../register-koppeling';
-import MerkLogo from '../../merk/MerkLogo';
 import { useCatalogusV2 } from '../../integraties/catalogus-vlag';
-import { AdapterBoomEnOverdrachten, AutomatiseringenSectie, WebdavAanbiederVeld } from './WebdavEnTaken';
+import { useVlag } from '../../functievlag-lezen';
+import MerkLogo from '../../merk/MerkLogo';
+const AdapterBoomEnOverdrachten = lazy(() => import('./WebdavEnTaken').then((m) => ({ default: m.AdapterBoomEnOverdrachten })));
+const AutomatiseringenSectie = lazy(() => import('./WebdavEnTaken').then((m) => ({ default: m.AutomatiseringenSectie })));
+const WebdavAanbiederVeld = lazy(() => import('./WebdavEnTaken').then((m) => ({ default: m.WebdavAanbiederVeld })));
 import '../cloud-integraties-maquette.css';
 
 const POLL_MS = 3000, POLL_MAX_MS = 4 * 60_000;
@@ -72,6 +75,8 @@ export const Monogram = ({ tekst, merk, naam }: { tekst: string; merk?: string; 
   : <span className='cvi-monogram' aria-hidden='true'>{tekst}</span>;
 
 export default function Integraties({ lang, naarTab }: OnderdeelProps) {
+  const webdavAan = useVlag('cloud-webdav-v1', false);
+  const boomAan = useVlag('cloud-adapters-boom-v1', false);
   const [data, setData] = useState<(IntegratiesUit & { webdav?: { koppelingen: CloudWebdavKoppeling[] } }) | null>(null);
   const [webdavLijst, setWebdavLijst] = useState<CloudWebdavKoppeling[]>([]);
   const [actieveRegels, setActieveRegels] = useState(0);
@@ -87,15 +92,17 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
       setData(vers);
       if (vers.webdav?.koppelingen) {
         setWebdavLijst(vers.webdav.koppelingen);
-      } else {
+      } else if (webdavAan) {
         void cloudVnextUitbreidingClient.webdavLijst().then((w) => setWebdavLijst(w.koppelingen)).catch(() => undefined);
+      } else {
+        setWebdavLijst([]);
       }
       setFout('');
       return vers;
     }
     catch (e) { setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); return null; }
     finally { setLaden(false); }
-  }, [lang]);
+  }, [lang, webdavAan]);
   useEffect(() => { void laad(); }, [laad]);
 
   const dataRef = useRef<IntegratiesUit | null>(null);
@@ -251,13 +258,15 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
                       {allesJa && !m4rij?.accounts.length ? <p className='cvn-melding is-info'>{tr(lang, 'Ключі на сервері встановлені, підключення увімкнено — облікових записів ще немає.', 'De sleutels staan op de server en de koppeling staat aan — er zijn nog geen accounts gekoppeld.')}</p> : null}
                     </>
                   ) : null}
-                  {a.stand === 'webdav' && (a.id === 'nextcloud' || a.id === 'nas-webdav') ? (
-                    <WebdavAanbiederVeld
-                      lang={lang}
-                      aanbieder={a.id as CloudWebdavAanbieder}
-                      koppelingen={webdavLijst}
-                      opGewijzigd={async () => { await laad(); }}
-                    />
+                  {a.stand === 'webdav' && webdavAan && (a.id === 'nextcloud' || a.id === 'nas-webdav') ? (
+                    <Suspense fallback={null}>
+                      <WebdavAanbiederVeld
+                        lang={lang}
+                        aanbieder={a.id as CloudWebdavAanbieder}
+                        koppelingen={webdavLijst}
+                        opGewijzigd={async () => { await laad(); }}
+                      />
+                    </Suspense>
                   ) : null}
                   {a.omweg ? <p className='cvi-omweg'>{cloudTekst(a.omweg, lang)}</p> : null}
                   <a className='cvi-site' href={a.site} target='_blank' rel='noreferrer noopener'><ExternalLink aria-hidden='true' />{a.site.replace(/^https:\/\//, '')}</a>
@@ -268,13 +277,27 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
         </div>
       </section>
 
-      <AutomatiseringenSectie
-        lang={lang}
-        googleAccounts={data?.google.accounts || []}
-        opRegelsAantal={setActieveRegels}
-      />
+      {(webdavAan || data?.google.accounts.some((a) => a.status === 'connected')) ? (
+        <Suspense fallback={null}>
+          <AutomatiseringenSectie
+            lang={lang}
+            googleAccounts={data?.google.accounts || []}
+            opRegelsAantal={setActieveRegels}
+          />
+        </Suspense>
+      ) : null}
 
-      <AdapterBoomEnOverdrachten lang={lang} />
+      {boomAan ? (
+        <Suspense fallback={null}>
+          <AdapterBoomEnOverdrachten
+            lang={lang}
+            heeftBronnen={{
+              nextcloud: webdavLijst.some((k) => k.aanbieder === 'nextcloud' && k.status === 'connected'),
+              s3: Boolean(data?.m4.aanbieders.some((x) => x.id === 's3' && x.accounts.some((acc) => acc.status === 'connected'))),
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       {/* ---- synchronisatie en richtingen: alleen wat echt zo werkt ---- */}
       <section className='cvn-blok' aria-labelledby='cvi-sync-kop'>

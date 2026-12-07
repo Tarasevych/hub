@@ -37,7 +37,7 @@ export const UITERLIJK_MODI = ['light', 'dark', 'device', 'auto'] as const;
 export const UITERLIJK_MODI_OUD = ['plum', 'plum-light', 'plum-dark'] as const;
 export type UiterlijkModus = typeof UITERLIJK_MODI[number] | typeof UITERLIJK_MODI_OUD[number];
 /** Paletten (zelfde lijst als src/thema/kern.ts en public/canonical-service.js; de eenheidstest vergelijkt ze). */
-export const UITERLIJK_PALETTEN = ['grifel', 'puur', 'violet', 'kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart'] as const;
+export const UITERLIJK_PALETTEN = ['kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart'] as const;
 export type UiterlijkPalet = typeof UITERLIJK_PALETTEN[number];
 /** Gecachte «leegte» van een route, zodat het eerste beeld geen skelet toont dat er toch niet komt. */
 export const UITERLIJK_ROUTEBEELDEN = ['signed-out', 'mail-empty', 'github-empty', 'api-empty'] as const;
@@ -142,10 +142,10 @@ export type UiterlijkAccount = { versie: 1; taal?: UiterlijkTaal; avatar?: strin
 
 export const standaardUiterlijkRuimte = (): UiterlijkRuimte => ({ versie: 1 });
 export const standaardUiterlijkAccount = (): UiterlijkAccount => ({ versie: 1 });
-/** Punt 4: het technisch profiel ziet er standaard ANDERS uit (donker grafiet) dan de gebruikersruimte (kleur van de sectie, apparaatmodus),
+/** Punt 4: het technisch profiel ziet er standaard ANDERS uit (donker met sectiekleur) dan de gebruikersruimte (apparaatmodus),
  *  zodat je in één oogopslag ziet waar je werkt. Het is alleen een STANDAARD: zodra de eigenaar in het technische profiel een thema of
  *  palet kiest, staat dat in zijn eigen `technisch`-record en gaat deze standaard niet meer voor. */
-export const STANDAARD_TECHNISCH: UiterlijkRuimte = { versie: 1, modus: 'dark', palet: 'grifel' };
+export const STANDAARD_TECHNISCH: UiterlijkRuimte = { versie: 1, modus: 'dark', palet: 'kleur' };
 /** De standaard van een ruimte: gebruikersruimte = niets (de app kiest apparaat + sectiekleur), technisch = eigen donker grafiet. */
 export const standaardVoorRuimte = (ruimte: MenuRuimte): UiterlijkRuimte => (ruimte === 'technisch' ? { ...STANDAARD_TECHNISCH } : standaardUiterlijkRuimte());
 
@@ -157,12 +157,14 @@ const deel = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? 
 const UUR = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const PAD = /^\/[a-z][a-z-]{1,23}$/;
 
-/** Oude waarden («plum», «plum-light», «plum-dark») → modus + palet; zelfde regel als leesKeuze() in src/thema/kern.ts.
- *  Alleen voor wie de twee keuzes apart wil; de OPSLAG bewaart de oude waarde ongewijzigd (zie UITERLIJK_MODI_OUD). */
+const normaliseerPalet = (v: unknown): UiterlijkPalet | undefined =>
+  een(UITERLIJK_PALETTEN, v) ?? (v === 'grifel' || v === 'puur' || v === 'violet' ? 'kleur' : undefined);
+
+/** Oude waarden («plum», «plum-light», «plum-dark») en verouderde paletten (grifel/puur/violet) → modus + palet ('kleur'). */
 export function uiterlijkModusPalet(thema: unknown, palet: unknown): { modus?: UiterlijkModus; palet?: UiterlijkPalet } {
-  if (thema === 'plum' || thema === 'plum-light') return { modus: 'light', palet: 'violet' };
-  if (thema === 'plum-dark') return { modus: 'dark', palet: 'violet' };
-  return { modus: een(UITERLIJK_MODI, thema), palet: een(UITERLIJK_PALETTEN, palet) };
+  if (thema === 'plum' || thema === 'plum-light') return { modus: 'light', palet: 'kleur' };
+  if (thema === 'plum-dark') return { modus: 'dark', palet: 'kleur' };
+  return { modus: een(UITERLIJK_MODI, thema), palet: normaliseerPalet(palet) };
 }
 
 /** Automatisch schakelen: zelfde grenzen als normaalAuto() in src/thema/kern.ts, maar zonder standaardwaarden bij te verzinnen. */
@@ -193,7 +195,7 @@ export function normaliseerUiterlijkAvatar(value: unknown): string {
 export function normaliseerUiterlijkRuimte(raw: unknown): UiterlijkRuimte {
   const r = obj(raw);
   const uit: UiterlijkRuimte = { versie: 1 };
-  const modus = een(UITERLIJK_MODI, r.modus) || een(UITERLIJK_MODI_OUD, r.modus), palet = een(UITERLIJK_PALETTEN, r.palet);
+  const modus = een(UITERLIJK_MODI, r.modus) || een(UITERLIJK_MODI_OUD, r.modus), palet = normaliseerPalet(r.palet);
   if (modus) uit.modus = modus;
   if (palet) uit.palet = palet;
   const auto = normaliseerUiterlijkAuto(r.auto);

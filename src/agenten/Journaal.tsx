@@ -213,7 +213,7 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
 export default function Journaal({ tr, onderwerpen, versie, actief }: { tr: Tr; onderwerpen: Array<{ id: string; naam: string; groep: string }>; versie: number; actief: boolean }) {
   const [soort, setSoort] = useState('');
   const [onderwerp, setOnderwerp] = useState('');
-  const filter = useMemo(() => ({ soort, onderwerp }), [soort, onderwerp]);
+  const filter = useMemo(() => ({ soort, onderwerp, limit: 100 }), [soort, onderwerp]);
   const j = useJournaal(filter, actief, versie);
   const groepen = [...new Set(onderwerpen.map((o) => o.groep))];
   // INTEG-001 (agpag2, 03.11.2026): één blok «Події» (.ag-blok) met naam, één zin en de filters in de kop; daaronder de tijdlijn.

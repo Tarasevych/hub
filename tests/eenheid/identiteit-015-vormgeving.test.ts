@@ -18,7 +18,7 @@ import {
   metUiterlijkRuimte, normaliseerUiterlijkRuimte, normaliseerUiterlijkRuimtes, uiterlijkVoorRuimte,
   UITERLIJK_ACCENTEN, UITERLIJK_DICHTHEDEN, UITERLIJK_EFFECTEN_STANDAARD,
 } from '../../shared/uiterlijk';
-import { contrast, kleurWaarden, PUUR, SECTIES } from '../../src/thema/paletten';
+import { contrast, KLASSIEK_WIT_MODI, KLASSIEK_ZWART_MODI, kleurWaarden, MAQUETTE, SECTIES } from '../../src/thema/paletten';
 import { ACCENT_TONEN, pasWeergaveStijlToe } from '../../src/thema/weergave-stijl';
 
 const ORIGIN = 'https://id.tarasevych.com';
@@ -184,9 +184,9 @@ export async function main(): Promise<number> {
 
   // ================================================================ (а) модель: поля вигляду зберігаються, а застаріле vormgeving ігнорується
   {
-    const vol = normaliseerUiterlijkRuimte({ vormgeving: 'maquette', dichtheid: 'compact', beweging: 'minder', accent: 'cyan', effecten: 80.4, palet: 'grifel' });
+    const vol = normaliseerUiterlijkRuimte({ vormgeving: 'maquette', dichtheid: 'compact', beweging: 'minder', accent: 'cyan', effecten: 80.4, palet: 'maquette' });
     check('модель: dichtheid, beweging, accent, effecten і palet зберігаються, а застаріле vormgeving безпечно прибирається',
-      !('vormgeving' in vol) && vol.dichtheid === 'compact' && vol.beweging === 'minder' && vol.accent === 'cyan' && vol.effecten === 80 && vol.palet === 'grifel', JSON.stringify(vol));
+      !('vormgeving' in vol) && vol.dichtheid === 'compact' && vol.beweging === 'minder' && vol.accent === 'cyan' && vol.effecten === 80 && vol.palet === 'maquette', JSON.stringify(vol));
     const fout = normaliseerUiterlijkRuimte({ vormgeving: 'oud', dichtheid: 'enorm', beweging: 'snel', accent: 'rood', effecten: 500 });
     const fout2 = normaliseerUiterlijkRuimte({ effecten: -1 }), fout3 = normaliseerUiterlijkRuimte({ effecten: 'veel' }), fout4 = normaliseerUiterlijkRuimte({ effecten: null });
     check('модель: невідомі значення й межі відкидаються (і порожнє/від\'ємне/текст для ефектів)',
@@ -194,7 +194,7 @@ export async function main(): Promise<number> {
     const std = normaliseerUiterlijkRuimte({ dichtheid: 'normaal', beweging: 'systeem', effecten: UITERLIJK_EFFECTEN_STANDAARD });
     check('модель: типові значення (звичайна, як на пристрої, 45 %) не зберігаються — запис лишається порожнім', Object.keys(std).join(',') === 'versie', JSON.stringify(std));
     const oud = normaliseerUiterlijkRuimte({ modus: 'dark', palet: 'puur', geluid: false });
-    check('сумісність: старий запис без нових полів читається як раніше', oud.modus === 'dark' && oud.palet === 'puur' && oud.geluid === false && !('vormgeving' in oud) && !('dichtheid' in oud));
+    check('сумісність: старий запис без нових полів читається, а вилучена палітра «puur» переноситься на «kleur»', oud.modus === 'dark' && oud.palet === 'kleur' && oud.geluid === false && !('vormgeving' in oud) && !('dichtheid' in oud));
     const twee = metUiterlijkRuimte({ versie: 2, gebruiker: { modus: 'light' }, technisch: { modus: 'dark', accent: 'amber' } }, 'gebruiker', { dichtheid: 'ruim' });
     check('модель: зміна однієї ruimte не чіпає іншої (технічний простір зберігає свій акцент)', twee.technisch.accent === 'amber' && twee.gebruiker.dichtheid === 'ruim' && !twee.gebruiker.modus && uiterlijkVoorRuimte(twee, 'technisch').modus === 'dark');
     check('модель: переліки щільності (3) та акцентів (12) цілі, а спадковий запис із vormgeving нормалізується без помилки',
@@ -215,8 +215,8 @@ export async function main(): Promise<number> {
     check('акцент: правила weergave-stijl.css точно відповідають ACCENT_TONEN (обидві теми, усі кольори)', verschil.length === 0, verschil.join(' '));
     const tokens = readFileSync('src/ontwerp/tokens.css', 'utf8');
     const uitTokens = (sel: string) => { const m = new RegExp(`${sel.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(tokens)?.[1] || ''; return ['--bg', '--panel', '--surface'].map((k) => new RegExp(`${k}:(#[0-9a-f]{3,6})`, 'i').exec(m)?.[1]).filter(Boolean) as string[]; };
-    const licht = [...SECTIES.flatMap((s) => [kleurWaarden(s).licht.bg, kleurWaarden(s).licht.panel, kleurWaarden(s).licht.surface]), PUUR.licht.bg, PUUR.licht.surface, ...uitTokens(':root, .theme-light'), ...uitTokens('.theme-plum-light')];
-    const donker = [...SECTIES.flatMap((s) => [kleurWaarden(s).donker.bg, kleurWaarden(s).donker.panel, kleurWaarden(s).donker.surface]), PUUR.donker.bg, PUUR.donker.surface, ...uitTokens('.theme-dark'), ...uitTokens('.theme-plum-dark')];
+    const licht = [...SECTIES.flatMap((s) => [kleurWaarden(s).licht.bg, kleurWaarden(s).licht.panel, kleurWaarden(s).licht.surface]), MAQUETTE.licht.bg, MAQUETTE.licht.surface, KLASSIEK_WIT_MODI.licht.bg, KLASSIEK_ZWART_MODI.licht.bg, ...uitTokens(':root, .theme-light'), ...uitTokens('.theme-plum-light')];
+    const donker = [...SECTIES.flatMap((s) => [kleurWaarden(s).donker.bg, kleurWaarden(s).donker.panel, kleurWaarden(s).donker.surface]), MAQUETTE.donker.bg, MAQUETTE.donker.surface, KLASSIEK_WIT_MODI.donker.bg, KLASSIEK_ZWART_MODI.donker.bg, ...uitTokens('.theme-dark'), ...uitTokens('.theme-plum-dark')];
     const slecht: string[] = [];
     for (const id of UITERLIJK_ACCENTEN) {
       for (const [toon, tla] of [['licht', licht], ['donker', donker]] as const) {
@@ -321,7 +321,7 @@ export async function main(): Promise<number> {
   };
   try {
     const A = await maak('a'), B = await maak('b');
-    const keuze = { vormgeving: 'maquette', dichtheid: 'compact', beweging: 'minder', accent: 'pink', effecten: 75, modus: 'light', palet: 'grifel' };
+    const keuze = { vormgeving: 'maquette', dichtheid: 'compact', beweging: 'minder', accent: 'pink', effecten: 75, modus: 'light', palet: 'maquette' };
     const r1 = await opslaan(A.b, keuze);
     check('сервер: схвалений обліковий запис зберігає щільність, рух, акцент, ефекти й палітру (200), а застаріле vormgeving очищується',
       r1.status === 200 && r1.data.ruimte === 'gebruiker' && !('vormgeving' in (r1.data.weergave || {})) && r1.data.weergave?.dichtheid === 'compact' && r1.data.weergave?.beweging === 'minder' && r1.data.weergave?.accent === 'pink' && r1.data.weergave?.effecten === 75,
@@ -342,11 +342,11 @@ export async function main(): Promise<number> {
     check('сервер: підроблені значення відкидаються сервером (запис порожній, без помилки)', onzin.status === 200 && ['vormgeving', 'dichtheid', 'accent', 'effecten', 'beweging'].every((k) => !(k in (onzin.data.weergave || {}))), JSON.stringify(onzin.data.weergave));
     const groot = await opslaan(B.b, { dichtheid: 'compact', ruis: 'x'.repeat(9000) });
     check('сервер: межа розміру лишається (413), нічого не збережено', groot.status === 413 && !(await lezen(B.b)).data.weergave?.dichtheid);
-    // Спадковий запис у базі з полем vormgeving:'studio' — читається без помилок, vormgeving відсікається, решта зберігається.
+    // Спадковий запис у базі з полем vormgeving:'studio' та вилученою палітрою 'puur' — читається без помилок, vormgeving відсікається, 'puur' переноситься на 'kleur'.
     await pool.query(`update app.records set data = jsonb_set(data, '{weergave}', $2::jsonb) where tbl='owner_ui_preferences_v1' and data->>'userId'=$1`, [B.id, JSON.stringify({ modus: 'dark', palet: 'puur', vormgeving: 'studio' })]);
     const oudLees = await lezen(B.b);
-    check('сумісність: старий збережений запис із vormgeving:"studio" читається без помилок, старий режим не повертається, а modus і palet цілі',
-      oudLees.status === 200 && oudLees.data.weergave?.modus === 'dark' && oudLees.data.weergave?.palet === 'puur' && !('vormgeving' in (oudLees.data.weergave || {})), `${oudLees.status} ${JSON.stringify(oudLees.data.weergave)}`);
+    check('сумісність: старий збережений запис із vormgeving:"studio" читається без помилок, старий режим не повертається, modus цілий, а «puur» переноситься на «kleur»',
+      oudLees.status === 200 && oudLees.data.weergave?.modus === 'dark' && oudLees.data.weergave?.palet === 'kleur' && !('vormgeving' in (oudLees.data.weergave || {})), `${oudLees.status} ${JSON.stringify(oudLees.data.weergave)}`);
     const C = await maak('c', 'pending');
     const wacht = await opslaan(C.b, { dichtheid: 'compact' });
     check('межа: не схвалений обліковий запис не зберігає вигляд (403, як і решта вигляду)', wacht.status === 403 && JSON.stringify(wacht.data).includes('OWNER_APPROVED_SESSION_REQUIRED'), `${wacht.status}`);

@@ -76,14 +76,15 @@ export async function main(): Promise<number> {
   check('nergens een samenvoegweg: github-platform.ts kent geen /merge en geen force', !/\/merge\b/.test(bron('backend/github-platform.ts')) && !/force:\s*true/.test(bron('backend/github-platform.ts')));
   // ---- installer: `mijn-ruimte-installeer app-domein <host>` — de tunnelregel (alleen het tekstwerk en de weigeringen; root-delen niet)
   {
-    const dir = mkdtempSync(join(tmpdir(), 'mr-cf-'));
+    const dir = mkdtempSync('tmp-mr-cf-');
     writeFileSync(join(dir, 'twee.yml'), '  - service: http_status:404\n  - service: http_status:404\n');
     const sh = `source <(sed -n '/^cf_regel_toevoegen()/,/^}/p;/^app_domein_geldig()/,/^}/p' deploy/installeer-app.sh)
-cf_regel_toevoegen deploy/cloudflared-config.yml "$1/uit.yml" notes.example.org 8090; echo "een=$?"
+tr -d '\\r' < deploy/cloudflared-config.yml > "$1/in.yml"
+cf_regel_toevoegen "$1/in.yml" "$1/uit.yml" notes.example.org 8090; echo "een=$?"
 cf_regel_toevoegen "$1/twee.yml" "$1/x.yml" notes.example.org 8090; echo "twee=$?"
 for h in notes.example.org hub.tarasevych.com tarasevych.com x.apps.tarasevych.com 1.2.3.4 '*.x.nl' 'a..b' 'A_B.nl'; do app_domein_geldig "$h" tarasevych.com 2>/dev/null && echo "ja:$h" || echo "nee:$h"; done`;
-    const r = spawnSync('bash', ['-c', sh, 'proef', dir], { encoding: 'utf8' });
-    const uit = (() => { try { return readFileSync(join(dir, 'uit.yml'), 'utf8').split('\n'); } catch { return []; } })();
+    const r = spawnSync('bash', ['-s', dir.replace(/\\/g, '/')], { input: sh, encoding: 'utf8' });
+    const uit = (() => { try { return readFileSync(join(dir, 'uit.yml'), 'utf8').replace(/\r/g, '').split('\n'); } catch { return []; } })();
     const vang = uit.findIndex((l) => l === '  - service: http_status:404');
     const syntax = spawnSync('bash', ['-n', 'deploy/installeer-app.sh'], { encoding: 'utf8' });
     check('installer app-domein: regel vlak vóór de vangregel (host → Caddy 127.0.0.1:8090), weigert twee vangregels, hosts onder het sitedomein (cookies), IP, wildcard; bash -n schoon',
@@ -318,6 +319,7 @@ for h in notes.example.org hub.tarasevych.com tarasevych.com x.apps.tarasevych.c
   let E = '';
   let eTijdelijk = false;
   let eOrigineel: unknown = null;
+  let herstelV1Kader: (() => Promise<void>) | null = null;
   try {
     for (const u of [A, B]) await sys.query("INSERT INTO app.records (tbl,id,data) VALUES ('users',$1,$2)", [u, { email: `${u}@test.invalid`, role: 'member', status: 'approved' }]);
     const tabel = (await sys.query("SELECT to_regclass('app.ai_bevestiging') AS t, to_regclass('app.ai_media_generator') AS g, to_regclass('app.app_eigen_domeinen') AS d")).rows[0];
@@ -379,13 +381,13 @@ for h in notes.example.org hub.tarasevych.com tarasevych.com x.apps.tarasevych.c
     check('beeld: een instelling die via DNS naar metadata wijst → opdracht mislukt met MEDIA_GENERATOR_ADRES_VERBODEN, geen verzoek', g2.status === 200 && g2.b.status === 'failed' && g2.b.error === 'MEDIA_GENERATOR_ADRES_VERBODEN');
     await sys.query('DELETE FROM app.ai_media_generator');
     const o1 = await roep('POST /api/owner/media/ontwerp-context', {});
-    await sys.query("INSERT INTO app.records (tbl,id,data) VALUES ('owner_ui_preferences_v1',$1,$2)", [`pref-${A}`, { userId: A, menu: [], weergave: { gebruiker: { versie: 1, palet: 'puur', modus: 'dark' }, technisch: { versie: 1 } }, updatedAt: Date.now(), createdAt: Date.now() }]);
+    await sys.query("INSERT INTO app.records (tbl,id,data) VALUES ('owner_ui_preferences_v1',$1,$2)", [`pref-${A}`, { userId: A, menu: [], weergave: { gebruiker: { versie: 1, palet: 'klassiek-zwart', modus: 'dark' }, technisch: { versie: 1 } }, updatedAt: Date.now(), createdAt: Date.now() }]);
     const o2 = await roep('POST /api/owner/media/ontwerp-context', { sectie: 'mail' });
     check('ontwerpcontext: echte tokens (status, ritme), primitieven (.knop), lettertypen; standaard palet «kleur» per sectie; alleen stijlen (geen e-mail of id van de mens)',
       o1.status === 200 && o1.b.palet.naam === 'kleur' && /^#[0-9a-f]{6}$/i.test(o1.b.palet.licht['--accent']) && o1.b.staat.licht['--ok'] === '#166534' && o1.b.ritme['--ruimte-4'] === '16px'
       && o1.b.primitieven.some((p: { selector: string }) => /\.knop/.test(p.selector)) && o1.b.lettertypen.length > 0 && !JSON.stringify(o1.b).includes(A) && o1.b.bron['src/ontwerp/tokens.css'] === 'gelezen',
       JSON.stringify({ accent: o1.b?.palet?.licht?.['--accent'], ok: o1.b?.staat?.licht?.['--ok'], ritme: o1.b?.ritme?.['--ruimte-4'], prim: o1.b?.primitieven?.length, fonts: o1.b?.lettertypen?.length, bron: o1.b?.bron }));
-    check('ontwerpcontext: volgt de keuze van DEZE mens (palet «puur», modus donker): zuiver wit/zwart', o2.status === 200 && o2.b.keuze.palet === 'puur' && o2.b.keuze.modus === 'dark' && o2.b.palet.licht['--bg'] === '#ffffff' && o2.b.palet.donker['--bg'] === '#000000');
+    check('ontwerpcontext: volgt de keuze van DEZE mens (palet «klassiek-zwart», modus donker): klassiek zilver/onyx', o2.status === 200 && o2.b.keuze.palet === 'klassiek-zwart' && o2.b.keuze.modus === 'dark' && o2.b.palet.licht['--bg'] === '#f3f4f6' && o2.b.palet.donker['--bg'] === '#0c0e12');
     dienst = 'hub';
     const p1 = await roep('POST /api/owner/betalingen/stripe', { soort: 'payouts' });
     zetStripeDeps({ fetch: stripeFetch, sleutel: async () => null });
@@ -443,6 +445,8 @@ for h in notes.example.org hub.tarasevych.com tarasevych.com x.apps.tarasevych.c
     if (!bestaand) { eTijdelijk = true; await sys.query("INSERT INTO app.records (tbl,id,data) VALUES ('users',$1,$2)", [E, { email: process.env.OWNER_EMAIL, role: 'owner', status: 'approved' }]); }
     const eMail = String((bestaand?.data as { email?: string })?.email || process.env.OWNER_EMAIL);
     await sys.query(`INSERT INTO app.tech_profielen (user_id, profiel_id, rollen, max_minuten, toegekend_door) VALUES ($1, $2, ARRAY['eigenaar'], 480, 'test') ON CONFLICT (user_id) DO NOTHING`, [E, `tech-${randomBytes(6).toString('hex')}`]);
+    const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+    herstelV1Kader = await beginV1TechKader();
     await tp.activeren({ id: E, email: eMail, role: 'owner', status: 'approved' }, randomBytes(24).toString('hex'), 60, 'test: eigen domein');
     await aiDienstAan(E);
     mg.zetDnsLezer({ cname: async (h) => (h === 'notes.example.org' ? ['abc123.cfargotunnel.com'] : Promise.reject(Object.assign(new Error('x'), { code: 'ENOTFOUND' }))), a: async () => [], aaaa: async () => [] });
@@ -471,6 +475,7 @@ for h in notes.example.org hub.tarasevych.com tarasevych.com x.apps.tarasevych.c
     const dklaar2 = await ab.bevestig({ userId: E, id: dk2?.id || '', ruimte: 'technisch', hash: dk2?.hash || '', stapOp: true });
     check('eigen domein: dezelfde host voor een ANDERE app → mislukt met APP_DOMEIN_IN_GEBRUIK, geen tweede route', dklaar2.status === 'mislukt' && dklaar2.fout === 'APP_DOMEIN_IN_GEBRUIK' && gezet.length === 1);
   } finally {
+    if (herstelV1Kader) await herstelV1Kader().catch(() => undefined);
     zetSiteAanroeper(null);
     mg?.zetDomeinDeps?.(null); mg?.zetDnsLezer?.(null);
     zetGeneratorOpzoeker(null); zetStripeDeps(null); setGithubDeps(null);

@@ -33,7 +33,10 @@ import {
   Wrench,
 } from 'lucide-react';
 import { api } from '../../platform/client';
-import { sessionBody, useAgentsData, useToolApprovals } from '../../agenten-gegevens';
+import { sessionBody, standaardAgentenService, useAgentsData, useToolApprovals } from '../../agenten-gegevens';
+import { CANONICAL_AUTH_CHANGE } from '../../canoniek-gebeurtenissen';
+import { weergaveAccountNu } from '../../gedeelde-voorkeuren';
+import { huidigeRuimte, RUIMTE_WISSEL_GEBEURTENIS } from '../../tech/ruimtes/ruimte-signaal';
 import type { Tr } from '../../mcp-ui';
 import Merk from '../../merk/Merk';
 import { AiStopKnop } from '../../AiToestemmingen';
@@ -103,6 +106,66 @@ interface CentraalOverzichtAntwoord {
 }
 
 const GELDIGE_SECTIE_IDS = new Set<string>(AGENT_BEHEER_SECTIES.map((s) => s.id));
+const CENTRAAL_SWR_MS = 15_000;
+type CentraalResult = { data: CentraalOverzichtAntwoord | null; fout: unknown };
+const centraalCache = new Map<string, { data: CentraalOverzichtAntwoord | null; laatstOp: number; inFlight: Promise<CentraalResult> | null }>();
+let centraalGeneratie = 0;
+let centraalWindow: unknown = null;
+
+function centraalSleutel(): string {
+  const ownerUserId = weergaveAccountNu() || 'anon';
+  return `${standaardAgentenService()}:${ownerUserId}:${huidigeRuimte()}`;
+}
+
+function wisCentraalCache(): void {
+  centraalGeneratie += 1;
+  centraalCache.clear();
+}
+
+function zorgCentraalLuisteraars(): void {
+  if (typeof window === 'undefined' || centraalWindow === window) return;
+  centraalWindow = window;
+  window.addEventListener(RUIMTE_WISSEL_GEBEURTENIS, wisCentraalCache);
+  window.addEventListener(CANONICAL_AUTH_CHANGE, wisCentraalCache);
+}
+if (typeof window !== 'undefined') zorgCentraalLuisteraars();
+
+async function haalCentraalOverzicht(forceer = false): Promise<CentraalResult> {
+  zorgCentraalLuisteraars();
+  const sleutel = centraalSleutel();
+  const gen = centraalGeneratie;
+  let entry = centraalCache.get(sleutel);
+  if (!entry) {
+    entry = { data: null, laatstOp: 0, inFlight: null };
+    centraalCache.set(sleutel, entry);
+  }
+  if (!forceer && entry.inFlight) return entry.inFlight;
+  if (!forceer && entry.data && Date.now() - entry.laatstOp < CENTRAAL_SWR_MS) {
+    return { data: entry.data, fout: null };
+  }
+  const p = api
+    .post('/api/owner/agenten-systeem/overzicht', { ...sessionBody() })
+    .then((res) => {
+      const d = res.data as CentraalOverzichtAntwoord;
+      if (gen === centraalGeneratie && centraalCache.get(sleutel) === entry) {
+        entry!.data = d;
+        entry!.laatstOp = Date.now();
+      }
+      return { data: d, fout: null };
+    })
+    .catch((err: unknown) => {
+      if (gen === centraalGeneratie && centraalCache.get(sleutel) === entry) {
+        entry!.data = null;
+        entry!.laatstOp = 0;
+      }
+      return { data: null, fout: err };
+    })
+    .finally(() => {
+      if (entry!.inFlight === p) entry!.inFlight = null;
+    });
+  entry.inFlight = p;
+  return p;
+}
 
 function leesCentraleHash(hashRauw: string): {
   gebied: HoofdGebied;
@@ -143,14 +206,6 @@ export default function AgentenCentraalSysteem({
 }) {
   const uk = tr('uk', 'nl') === 'uk';
   const isMaquette = useIsMaquette();
-  const { agents: alleAgents, pending: allePending, last, reload: reloadAgents, fout: agentsFout } = useAgentsData(tr);
-  const { calls, reload: reloadCalls } = useToolApprovals();
-  const ov = useOverzicht();
-  const tok = useDeurTokens();
-  const tech = useTech();
-  const techAan = techActief(tech);
-  const liveT = useExtensieLiveToestand();
-
   const init = useMemo(() => {
     const ont = ontgrendelDoel(typeof location !== 'undefined' ? location.search : '', new URLSearchParams());
     if (ont === 'prive' || ont === 'technisch') {
@@ -158,29 +213,50 @@ export default function AgentenCentraalSysteem({
     }
     return leesCentraleHash(typeof location !== 'undefined' ? location.hash : '');
   }, []);
-
   const [gebied, setGebied] = useState<HoofdGebied>(init.gebied);
   const [actieveAgent, setActieveAgent] = useState<AgentSlug | null>(init.agent);
   const [agentSectie, setAgentSectie] = useState<AgentBeheerSectieId>(init.agentSectie);
   const [intSub, setIntSub] = useState<IntegratieSub>(init.sub);
-  const [centraal, setCentraal] = useState<CentraalOverzichtAntwoord | null>(null);
+  const { agents: alleAgents, pending: allePending, last, reload: reloadAgents, fout: agentsFout } = useAgentsData(tr);
+  const { calls, reload: reloadCalls } = useToolApprovals();
+  const ov = useOverzicht({ actief: gebied === 'integraties' || gebied === 'journaal' });
+  const tok = useDeurTokens({ actief: gebied === 'toegang' || (gebied === 'integraties' && intSub === 'matrix') });
+  const tech = useTech();
+  const techAan = techActief(tech);
+  const liveT = useExtensieLiveToestand();
+  const [centraal, setCentraal] = useState<CentraalOverzichtAntwoord | null>(() => centraalCache.get(centraalSleutel())?.data ?? null);
+  const [centraalFout, setCentraalFout] = useState<unknown>(null);
   const [zoekAgent, setZoekAgent] = useState('');
   const [agentFilter, setAgentFilter] = useState<'alle' | 'verbonden' | 'gepauzeerd'>('alle');
   const [versie, setVersie] = useState(0);
   const [item, setItem] = useState('');
   const [bezigSlug, setBezigSlug] = useState<string>('');
 
-  const laadCentraal = useCallback(async () => {
-    try {
-      const res = await api.post('/api/owner/agenten-systeem/overzicht', { ...sessionBody() });
-      setCentraal(res.data as CentraalOverzichtAntwoord);
-    } catch {
-      /* помилка прав обробляється нижче через isRechtFout */
+  const laadCentraal = useCallback(async (forceer = false) => {
+    const { data, fout } = await haalCentraalOverzicht(forceer);
+    if (fout) {
+      setCentraal(null);
+      setCentraalFout(fout);
+      return;
     }
+    setCentraalFout(null);
+    if (data) setCentraal(data);
   }, []);
 
   useEffect(() => {
-    void laadCentraal();
+    void laadCentraal(false);
+    const bijContextWissel = () => {
+      wisCentraalCache();
+      setCentraal(null);
+      setCentraalFout(null);
+      void laadCentraal(true);
+    };
+    window.addEventListener(RUIMTE_WISSEL_GEBEURTENIS, bijContextWissel);
+    window.addEventListener(CANONICAL_AUTH_CHANGE, bijContextWissel);
+    return () => {
+      window.removeEventListener(RUIMTE_WISSEL_GEBEURTENIS, bijContextWissel);
+      window.removeEventListener(CANONICAL_AUTH_CHANGE, bijContextWissel);
+    };
   }, [laadCentraal]);
 
   useEffect(() => {
@@ -222,7 +298,7 @@ export default function AgentenCentraalSysteem({
 
   const naActie = useCallback(async () => {
     await Promise.all([
-      laadCentraal(),
+      laadCentraal(true),
       reloadAgents().catch(() => undefined),
       ov.laad(),
       tok.laad(),
@@ -239,14 +315,14 @@ export default function AgentenCentraalSysteem({
         agent: slug,
         actie: gepauzeerdNu ? 'hervat' : 'pauzeer',
       });
-      await laadCentraal();
+      await laadCentraal(true);
     } finally {
       setBezigSlug('');
     }
   };
 
   const eigenaar = centraal?.eigenaar ?? eigenaarProp === true;
-  const geenRecht = isRechtFout(ov.fout) || isRechtFout(tok.fout) || isRechtFout(agentsFout);
+  const geenRecht = isRechtFout(ov.fout) || isRechtFout(tok.fout) || isRechtFout(agentsFout) || isRechtFout(centraalFout);
 
   const navigatie: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement }> = useMemo(() => {
     const basis: Array<{ id: HoofdGebied; uk: string; nl: string; icoon: ReactElement }> = [

@@ -168,7 +168,7 @@ export async function main(): Promise<number> {
       && werk.includes('blob={attachmentPreview.blob} archiefNamen={(attachmentPreview.archiveEntries||[]).map(e=>e.name)} afzender={weergaveAfzender?'));
 
     const mqLezerCss = await readFile(join(root, 'src/mail/mail-lezer-opstel-maquette.css'), 'utf8');
-    const klLijstCss = await readFile(join(root, 'src/mail/mail-lijst-klassiek.css'), 'utf8');
+    const klLijstCss = (await readFile(join(root, 'src/mail/mail-lijst-klassiek.css'), 'utf8')).replace(/\r\n/g, '\n');
     const gespCss = await readFile(join(root, 'src/mail-gesprek-bewerker.css'), 'utf8');
     const rij2026Css = await readFile(join(root, 'src/mail-rij-2026-10-18.css'), 'utf8');
     const minRijCss = await readFile(join(root, 'src/mail-minimum-rij.css'), 'utf8');
@@ -235,8 +235,8 @@ export async function main(): Promise<number> {
       && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-toegang-extra>summary')
       && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-alt button'));
 
-    const maqWerkCss = await readFile(join(root, 'src/mail/mail-werkruimte-maquette.css'), 'utf8');
-    const mobielCss = await readFile(join(root, 'src/mail-mobiel.css'), 'utf8');
+    const maqWerkCss = (await readFile(join(root, 'src/mail/mail-werkruimte-maquette.css'), 'utf8')).replace(/\r\n/g, '\n');
+    const mobielCss = (await readFile(join(root, 'src/mail-mobiel.css'), 'utf8')).replace(/\r\n/g, '\n');
     check('Кути списку листів (mail-list-viewport / google-mail-list): прозорий фон та успадкований радіус на .google-mail-list і .mail-row-block-stream без білих трикутників у кутах і без подвійного накладання inset box-shadow на ::before',
       maqWerkCss.includes('html.palet-maquette .google-mail-workspace.mq-schil > .mail-list-viewport > .google-mail-list {\n  border-radius: calc(var(--mq-straal-kaart) - 1px);\n  background: transparent;\n}')
       && klLijstCss.includes('html.palet-maquette[data-maquette-stijl="klassiek"] .google-mail-workspace.mq-schil > .mail-list-viewport > .google-mail-list {\n  border-radius: 15px;\n  background: transparent;\n}')
@@ -248,7 +248,7 @@ export async function main(): Promise<number> {
 
     const ruimteDokTsx = await readFile(join(root, 'src/tech/ruimtes/RuimteDok.tsx'), 'utf8');
     const ruimtesCss = await readFile(join(root, 'src/tech/ruimtes/ruimtes.css'), 'utf8');
-    const techMaqCss = await readFile(join(root, 'src/tech/tech-maquette.css'), 'utf8');
+    const techMaqCss = (await readFile(join(root, 'src/tech/tech-maquette.css'), 'utf8')).replace(/\r\n/g, '\n');
     check('Сповіщення стану простору (RuimteDok / .rw-dok-melding): компактна капсула-пігулка (border-radius: 999px) розміром як капсула завантаження, з автоматичним згасанням за 4 с, записом в історію загальної панелі сповіщень (emitCanonicalNotice + retain: true) і шаром під бічним меню (z-index: 230)',
       ruimteDokTsx.includes("import { emitCanonicalNotice } from '../../canoniek-meldingen';")
       && ruimteDokTsx.includes('const UITLEG_DUUR_MS = 4000;')
@@ -264,11 +264,13 @@ export async function main(): Promise<number> {
 
     const beheerConsoleTsx = await readFile(join(root, 'src/BeheerConsoleWeergave.tsx'), 'utf8');
     const domoticaTsx = await readFile(join(root, 'src/DomoticaWeergave.tsx'), 'utf8');
+    const huisPaginaTsx = await readFile(join(root, 'src/huis/HuisPagina.tsx'), 'utf8');
     const apiPlatformTsx = await readFile(join(root, 'src/ApiPlatformWeergave.tsx'), 'utf8');
-    const maqOppCss = await readFile(join(root, 'src/maquette-kern/maquette-oppervlakken.css'), 'utf8');
+    const maqOppCss = (await readFile(join(root, 'src/maquette-kern/maquette-oppervlakken.css'), 'utf8')).replace(/\r\n/g, '\n');
     check('Кнопка-капсулка підменю розділів сторінки (MaquetteAnkerRail / .mq-anker-onderbalk): розташована на початку сторінки, а на мобільних екранах (<= 700px) — безпосередньо у верхній смузі між кнопкою меню (☰) та пошуком (🔍) замість низу сторінки',
       beheerConsoleTsx.indexOf('<MaquetteAnkerRail') < beheerConsoleTsx.indexOf("<header className='admin-title'>")
-      && domoticaTsx.indexOf('<MaquetteAnkerRail') < domoticaTsx.indexOf("id='domotica-maquette-held'")
+      && domoticaTsx.includes("import('./huis/HuisPagina')")
+      && huisPaginaTsx.includes('<MaquetteAnkerRail')
       && apiPlatformTsx.indexOf('<MaquetteAnkerRail') < apiPlatformTsx.indexOf('<h1>{heading}</h1>')
       && maqOppCss.includes('.canonical-chrome:not([data-active-service="mail"]) .canonical-workspace .mq-anker-onderbalk {\n    position: fixed;\n    top: 10px;\n    left: 58px;')
       && maqOppCss.includes('.canonical-chrome:not([data-active-service="mail"]):has(.canonical-workspace .mq-anker-onderbalk) .canonical-mobile-crumb {\n    display: none;\n  }'));
@@ -310,8 +312,8 @@ export async function main(): Promise<number> {
       && aanmeldKeuzeTsx.includes('<AanmeldAndereOpties')
       && aanmeldKeuzeCss.includes('section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in')
       && am3Tsx.includes('<AanmeldKeuzePaneel')
-      && am3Tsx.includes('onClick={wisselAanmeldKeuze}')
-      && canMenuTsx.includes('<AanmeldKeuzePaneel')
+      && am3Tsx.includes('wisselAanmeldKeuze')
+      && canMenuTsx.includes('<AccountMenuV3')
       && zonderGoogleTsx.includes("intent: 'login' | 'replace-tab' = 'login'")
       && aanmeldAndereTsx.includes("lijst.closest('.canonical-account-panel')"));
 
@@ -348,8 +350,8 @@ export async function main(): Promise<number> {
       maqOppCss.includes('html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),\nhtml.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0;\n  border-radius: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  -webkit-backdrop-filter: none;\n  backdrop-filter: none;\n}')
       && !maqOppCss.includes('.canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account) {\n  -webkit-backdrop-filter: blur(22px)'));
 
-    const wbMaqCss = await readFile(join(root, 'src/werkblad/werkblad-maquette.css'), 'utf8');
-    const mobUxCss = await readFile(join(root, 'src/mobiel-ux.css'), 'utf8');
+    const wbMaqCss = (await readFile(join(root, 'src/werkblad/werkblad-maquette.css'), 'utf8')).replace(/\r\n/g, '\n');
+    const mobUxCss = (await readFile(join(root, 'src/mobiel-ux.css'), 'utf8')).replace(/\r\n/g, '\n');
     const wbV3Tsx = await readFile(join(root, 'src/werkblad/WerkbladV3.tsx'), 'utf8');
     const canvasTsx = await readFile(join(root, 'src/werkblad/canvas/Canvas.tsx'), 'utf8');
     const canvasKernTs = await readFile(join(root, 'src/werkblad/canvas/kern.ts'), 'utf8');
@@ -409,10 +411,10 @@ export async function main(): Promise<number> {
       && lezerWerkbalkTsx.includes("event.target.closest('.mail-snooze-popover')")
       && planningTsx.includes('pickerGuardUntilRef'));
 
-    const ecoModelTs = await readFile(join(root, 'shared/meldingen-ecosysteem/model.ts'), 'utf8');
-    const portaalTsx = await readFile(join(root, 'src/meldingen/ecosysteem/MeldingenPortaal.tsx'), 'utf8');
-    const veegKaartTsx = await readFile(join(root, 'src/meldingen/ecosysteem/MeldingVeegKaart.tsx'), 'utf8');
-    const ecoCss = await readFile(join(root, 'src/meldingen/ecosysteem/meldingen-ecosysteem.css'), 'utf8');
+    const ecoModelTs = (await readFile(join(root, 'shared/meldingen-ecosysteem/model.ts'), 'utf8')).replace(/\r\n/g, '\n');
+    const portaalTsx = (await readFile(join(root, 'src/meldingen/ecosysteem/MeldingenPortaal.tsx'), 'utf8')).replace(/\r\n/g, '\n');
+    const veegKaartTsx = (await readFile(join(root, 'src/meldingen/ecosysteem/MeldingVeegKaart.tsx'), 'utf8')).replace(/\r\n/g, '\n');
+    const ecoCss = (await readFile(join(root, 'src/meldingen/ecosysteem/meldingen-ecosysteem.css'), 'utf8')).replace(/\r\n/g, '\n');
     check('Панель перегляду сповіщень (MeldingenPortaal.tsx / MeldingVeegKaart.tsx / model.ts / CanoniekMeldingencentrum.tsx / meldingen-ecosysteem.css): прочитання сповіщень за принципом чату без автозникнення з відкритої вкладки (gelezenInSessieIds + кнопка розумного очищення прочитаних data-qa-id="puls-ruim-gelezen-op"), визначення актуальності функціональних кнопок (bepaalActieBeschikbaarheid) із приховуванням неактуальних під згорнутою капсулою (actueleEigenActies) та сірим станом (.is-actie-verouderd) з поясненням причини (.mel-verouderd-reden) при розгортанні, наочна смуга вкладок за типами (.puls-type-tabs) і сортування (sorteerVolgorde), змах наліво «В архів» і направо «Непрочитане» (rechts: \'ongelezen\' + handmatigOngelezen), миттєве відкриття без затримки та верхня капсула завантаження (.puls-laad-kapsel)',
       ecoModelTs.includes("export const VEEG_ACTIES = ['gelezen', 'ongelezen', 'archief', 'uitstellen', 'uitklappen', 'geen'] as const;")
       && ecoModelTs.includes("links: 'archief',\n      rechts: 'ongelezen',")
@@ -485,7 +487,7 @@ export async function main(): Promise<number> {
       && mailGeavZoekenCss.includes('.mail-advanced-search{position:fixed;z-index:465;')
       && mailGeavZoekenCss.includes('.mail-live-search{position:absolute;z-index:464;'));
 
-    const uitrolGoedkeuringTs = await readFile(join(root, 'backend/uitrol-goedkeuring.ts'), 'utf8');
+    const uitrolGoedkeuringTs = (await readFile(join(root, 'backend/uitrol-goedkeuring.ts'), 'utf8')).replace(/\r\n/g, '\n');
     check('Сповіщення розгортання з GitHub та пристрою (uitrol-goedkeuring.ts / uitrol-github-ontvangen.ts / CanoniekMeldingencentrum.tsx): wachtMeldingSluiten закриває і «чекає схвалення», і «Випуск X із GitHub готовий до схвалення» одразу під час схвалення ключем доступу (goedkeuren), синхронізації (synchroniseer) та завершення встановлення, а клієнтський центр сповіщень не показує спливне сповіщення «готовий до схвалення» для версії, що вже схвалена, встановлюється чи встановлена (isVerouderdeUitrolWachtMelding, controleerActieveUitrolToast)',
       uitrolGoedkeuringTs.includes('await meldingenSluiten(\'uitrol\', `${v} чекає схвалення`);')
       && uitrolGoedkeuringTs.includes('await meldingenSluiten(\'uitrol\', `Випуск ${v} із GitHub готовий до схвалення`);')

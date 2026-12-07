@@ -52,16 +52,15 @@ export async function main(): Promise<number> {
   herstelAccountmenuV3Schaal();
   check('скидання масштабу повертає 1.00', leesAccountmenuV3Voorkeuren().schaal === SCHAAL_STANDAARD);
 
-  // 3. Модель В гортання палітр по колу
+  // 3. Модель В гортання 4 системних палітр по колу (R2.3)
   const reeksZonderViolet: string[] = [];
-  // ACCENT-001: у колі лише палітри (6 без violet); відтінки — окремий акцент облікового запису.
   let p = PALET_KEUZES_INFO[0]!.id;
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 5; i++) {
     reeksZonderViolet.push(p);
     p = volgendePaletKeuze(p, false);
   }
-  check('Модель В: поза простором ШІ палітри гортаються по колу без violet і повертаються на початок', !reeksZonderViolet.includes('violet') && reeksZonderViolet[0] === 'kleur' && reeksZonderViolet[reeksZonderViolet.length - 1] === 'kleur');
-  check('Модель В: у просторі ШІ violet входить у коло перемикання', volgendePaletKeuze('puur', true) === 'violet' && volgendePaletKeuze('violet', true) === 'kleur' && !reeksZonderViolet.includes('blauw'));
+  check('Модель В: гортає 4 системні палітри по колу (kleur → maquette → klassiek-wit → klassiek-zwart → kleur)', !reeksZonderViolet.includes('violet') && reeksZonderViolet[0] === 'kleur' && reeksZonderViolet[reeksZonderViolet.length - 1] === 'kleur' && new Set(reeksZonderViolet).size === 4);
+  check('Модель В: у просторі ШІ так само гортає 4 системні палітри без окремої палітри violet/puur', volgendePaletKeuze('klassiek-zwart', true) === 'kleur' && volgendePaletKeuze('kleur', true) === 'maquette' && !reeksZonderViolet.includes('blauw'));
   check('колір піктограми палітри відповідає обраному тону', paletIcoonKleur('blauw', 'hub', false).startsWith('#') && paletIcoonKleur('oranje', 'hub', true).startsWith('#'));
 
   // 4. Перевірка компонента, мобільного поверхневого вікна та інтеграції з оболонкою сайту
@@ -76,7 +75,7 @@ export async function main(): Promise<number> {
   };
 
   check('AccountMenuV3 є типовим єдиним виглядом меню облікових записів (STANDAARD_ACCOUNTMENU_V3 === true)', STANDAARD_ACCOUNTMENU_V3 === true);
-  check('CanoniekAccountMenu відмальовує AccountMenuV3 за увімкненого am3 як після входу, так і до входу (без обмеження displayUser)', menu.includes("data-account-menu-v3={am3 ? 'aan' : undefined}") && menu.includes('open && am3 && mobielVenster') && menu.includes('{am3 ? (') && !menu.includes('{am3 && displayUser ? (') && menu.includes('<AccountMenuV3'));
+  check('CanoniekAccountMenu відмальовує єдиний AccountMenuV3 як після входу, так і до входу (без обмеження displayUser і без застарілого v2)', menu.includes("data-account-menu-v3='aan'") && menu.includes('open && mobielVenster') && !menu.includes('AccountMenuV2') && menu.includes('<AccountMenuV3'));
   check('CanoniekAccountMenu скидає profileOverride при зміні світлини профілю й не показує хибної помилки оновлення списку до входу', menu.includes('user?.picture, user?.customPicture, user?.customPhoto, user?.providerPicture') && menu.includes('onChangePhoto={onProfilePhotoChange ? changePhoto : undefined}') && menu.includes('if (user && status !== 401 && status !== 403)'));
   check('На мобільних екранах (<= 700 px) вікно виводиться через createPortal у незалежний шар .am3-mobiel-laag поверх бічної панелі та екрана входу', menu.includes('createPortal(') && menu.includes("className='am3-mobiel-laag'") && menu.includes('onSluitNavigatie={sluitMetLade}') && omlijsting.includes('.am3-mobiel-laag') && v3Css.includes('z-index: 450;'));
   check('Налаштування містять перемикач режимів меню v3 (AccountMenuV3Instellingen)', instellingen.includes('<AccountMenuV3Instellingen lang={p.lang}/>'));

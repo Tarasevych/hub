@@ -15,7 +15,7 @@
     "basisVersie": "20261205-202146",
     "geinstalleerdeBasis": "18ac166c81a17124997c25985b7d5eae89291a29",
     "geinstalleerdeVersie": "20261205-202146",
-    "regelsVersie": "1.9.6"
+    "regelsVersie": "1.9.7"
   },
   "tijdlijn": [
     {
@@ -53,6 +53,10 @@
     {
       "stap": "9) Незалежна перевірка й фінальне шліфування RELEASE-001: виправлено path.delimiter у scripts/eenheidstests.mjs, узгоджено оновлення versie у UITROL-MANIFEST.json усередині -overdracht.zip та додано безпечний fallback на python zipfile при відсутності zip у scripts/orch/pakket.mjs із регресійною перевіркою в orch-pakket-20261031.test.ts.",
       "resultaat": "Усі перевірки пройдені: orch-pakket (25/25), orch-beoordeling (54/54), orch-cli (20/20), orch-kern (78/78), orch-levende-basis (9/9), усі хвильові набори й 20/20 приймальних тестів на PG 18.6, симуляція risicoVlaggen/pasUitlegToe/valideerManifest, typecheck:server та npm run build."
+    },
+    {
+      "stap": "10) Аудит швидкодії, консолідація UI й розумне керування прапорцями (R1–R4 / VLAG-002): усунено зайві запити прапорців на старті (гідратація з bootstrap і локальна ОФРЕП-оцінка), винесено фонові синхронізації в server/achtergrond-werker.ts, консолідовано 4 системні палітри й єдине AccountMenuV3, дедупліковано агентів/Wissel і впроваджено VLAG_REGELS + valideerVlaggenCombinatie + scripts/vlaggen-bestuur-controle.mjs.",
+      "resultaat": "Узгоджено paletten.css + index.html (scripts/thema-css.mjs), оновлено bestandskaart.json і правила B-035 (VLAG-002), пройдено vlaggen-governance-controle, typecheck:server, повний npm run build та orch controleer."
     }
   ],
   "keuzes": [
@@ -97,7 +101,7 @@
     {
       "soort": "gewijzigd",
       "pad": "orchestratie/geinstalleerd.json, orchestratie/BESLUITEN.md, orchestratie/beleid.json, orchestratie/regels.lock.json, orchestratie/CONTEXT-COMPACT.md, orchestratie/taken/*, orchestratie/bijdragen/*, orchestratie/onderwerpen/ecosysteem-7-golven.json, orchestratie/ontwikkelarchieven/RELEASE-001.json, orchestratie/uitrol-manifesten/RELEASE-001.json",
-      "omschrijving": "Вирівнювання geinstalleerd.json до живої версії 20261205-202146 (18ac166c), оновлення реєстру рішень B-034 (regelsVersie 1.9.6), облік авторства BIJDRAGE-001, досьє 7 хвиль, журнал TRACE-001 та маніфест випуску."
+      "omschrijving": "Вирівнювання geinstalleerd.json до живої версії 20261205-202146 (18ac166c), оновлення реєстру рішень B-034/B-035 (regelsVersie 1.9.7), облік авторства BIJDRAGE-001, досьє 7 хвиль, журнал TRACE-001 та маніфест випуску."
     },
     {
       "soort": "gewijzigd",

@@ -21,6 +21,50 @@ export default function Overzicht({ lang, smal, woningId, ov, vernieuw, toon, na
   const meters = aparaten.filter((a) => a.mogelijkheden.some((m) => m.soort === 'energie' || m.soort === 'vermogen')).length;
   const alarm = aparaten.find((a) => a.mogelijkheden.some((m) => m.soort === 'alarm'));
   const alarmT = alarm ? toestandVan(alarm, 'alarm') : undefined;
+  const verouderdAantal = useMemo(
+    () => aparaten.filter((a) => {
+      const m = a.mogelijkheden[0];
+      const t = m ? toestandVan(a, m.soort) : undefined;
+      return !t || versheid(t) !== 'vers';
+    }).length,
+    [aparaten],
+  );
+  const huisZin = useMemo(() => {
+    if (!ov.integraties.length) {
+      return tr(lang, 'Оселя в очікуванні: підключіть шлюз, щоб бачити реальний стан кімнат і пристроїв.', 'Woning in afwachting: koppel een gateway om de actuele staat van kamers en apparaten te zien.');
+    }
+    const delen: string[] = [];
+    if (lichten.length) {
+      delen.push(
+        lichtAan.length
+          ? tr(lang, `увімкнено світла: ${lichtAan.length} з ${lichten.length}`, `${lichtAan.length} van ${lichten.length} lampen aan`)
+          : tr(lang, 'усе підтверджене світло вимкнено', 'alle bevestigde verlichting is uit'),
+      );
+    }
+    if (temp.length && versheid(temp[0].t) === 'vers') {
+      delen.push(`${temp[0].a.naam}: ${temp[0].t!.waarde} ${temp[0].t!.eenheid}`);
+    }
+    if (vermogen.length) {
+      const watt = vermogen.reduce((s, t) => s + Number(t!.waarde), 0).toFixed(0);
+      delen.push(tr(lang, `потужність ${watt} W`, `vermogen ${watt} W`));
+    }
+    if (verouderdAantal > 0) {
+      delen.push(tr(lang, `${verouderdAantal} пристр. без свіжого контакту`, `${verouderdAantal} apparaten zonder recent contact`));
+    }
+    return delen.length
+      ? delen.join(' · ')
+      : tr(lang, 'Очікуємо перші підтверджені показання від підключеного шлюзу.', 'Wachten op de eerste bevestigde metingen van de gekoppelde gateway.');
+  }, [ov.integraties.length, lang, lichten.length, lichtAan.length, temp, vermogen, verouderdAantal]);
+  const kamerSnel = useMemo(
+    () =>
+      ov.ruimtes.slice(0, 6).map((r) => {
+        const inR = aparaten.filter((a) => a.ruimteId === r.id);
+        const aanR = inR.filter((a) => a.soort === 'light' && toestandVan(a, 'aan')?.waarde === true && versheid(toestandVan(a, 'aan')) === 'vers').length;
+        const tempR = inR.map((a) => toestandVan(a, 'temperatuur')).find((t) => t && typeof t.waarde === 'number' && versheid(t) === 'vers');
+        return { id: r.id, naam: r.naam, totaal: inR.length, aanR, tempR };
+      }),
+    [ov.ruimtes, aparaten],
+  );
   const runScene = async (id: string) => {
     setBezig(id);
     try { const r = await huisClient.sceneUitvoeren(woningId, id, idem('scene')); toon(r.uitkomst === 'voltooid' ? tr(lang, 'Сцену виконано й підтверджено.', 'Scène uitgevoerd en bevestigd.') : r.uitkomst === 'gedeeltelijk' ? tr(lang, 'Сцену виконано частково — див. Сцени.', 'Scène gedeeltelijk — zie Scènes.') : tr(lang, 'Сцена не виконана — див. Сцени.', 'Scène mislukt — zie Scènes.')); await vernieuw(); }
@@ -32,6 +76,25 @@ export default function Overzicht({ lang, smal, woningId, ov, vernieuw, toon, na
   const geenIntegratie = !ov.integraties.length;
   return (
     <div className={`hv-overzicht${isMaquette ? ' is-maquette' : ''}`}>
+      <section className='hv-blok hv-huiszin' data-hv-huiszin='1' aria-live='polite'>
+        <div className='hv-huiszin-tekst'>
+          <span className='hv-huiszin-etiket'>{tr(lang, 'Живий стан оселі', 'Actuele woningstatus')}</span>
+          <strong>{huisZin}</strong>
+        </div>
+        {kamerSnel.length ? (
+          <div className='hv-chips'>
+            {kamerSnel.map((k) => (
+              <button key={k.id} type='button' className={`hv-chip${k.aanR ? ' is-actief' : ''}`} onClick={() => naarTab('rooms')}>
+                <span>{k.naam}</span>
+                <small>
+                  {k.tempR ? ` ${k.tempR.waarde}${k.tempR.eenheid}` : ''}
+                  {k.aanR ? ` · ${k.aanR}💡` : k.totaal ? ` · ${k.totaal}` : ''}
+                </small>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </section>
       {uitnodigingen > 0 ? (
         <p className='hv-hint' role='status' data-hv-uitnodigingen-herinnering={uitnodigingen}>
           <MailOpen aria-hidden='true' /> {tr(lang, `Для вас є запрошення до іншої оселі (${uitnodigingen}). Прийняти чи відхилити можна в «Налаштування» → «Запрошення для вас»; доти ви не учасник.`, `Er ${uitnodigingen === 1 ? 'is een uitnodiging' : 'zijn uitnodigingen'} voor een andere woning voor u (${uitnodigingen}). Aanvaarden of afwijzen kan bij «Instellingen» → «Uitnodigingen voor u»; tot dan bent u geen lid.`)}

@@ -25,6 +25,7 @@ import { startItem } from '../bibliotheek/starten';
 import { useRegisterBadge } from '../bibliotheek/tegels';
 import * as K from '../canvas/kern';
 import { tr, type Lang } from '../soorten';
+import { useVlagStaat } from '../../functievlag-lezen';
 import './blokken.css';
 import './slepen.css';
 import './integratie.css';
@@ -86,8 +87,11 @@ export function useWerkbladBlokken(o: WerkbladBlokkenOpties) {
   const laatstePad = useRef<{ pad?: string; tijd: number }>({ tijd: 0 });
   const optRef = useRef(o); optRef.current = o;
   const laagSleutel = `${o.rctx.ruimte}:${klasse || 'computer'}`;
+  const { aan: blokkenVlag, klaar: vlaggenKlaar } = useVlagStaat('werkblad-blokken', false);
 
   const laad = useCallback(async () => {
+    if (!vlaggenKlaar) return;
+    if (!blokkenVlag) { zetAan(false); return; }
     try {
       const a = await laadBlokken();
       if (!a.aan) { zetAan(false); return; }
@@ -95,7 +99,7 @@ export function useWerkbladBlokken(o: WerkbladBlokkenOpties) {
       for (const [k, v] of Object.entries(a.lagen) as [ApparaatKlasse, { versie: number; blokken: Blokken }][]) { l[k] = v.blokken; optRef.current.zetVersie(k, v.versie); }
       lagenB.current = l; zetLagen(l); zetAan(true);
     } catch { zetAan(false); }
-  }, []);
+  }, [blokkenVlag, vlaggenKlaar]);
   useEffect(() => { void laad(); }, [laad]);
 
   // -------------------------------------------------------------- welk blok hoort bij een canvasobject

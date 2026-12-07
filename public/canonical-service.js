@@ -73,7 +73,9 @@
       accounts[account]={...(accounts[account]||{}),versie:1,taal:lang,op:nu};
       value={...value,accounts,revisie:nu};
     }else value={...value,lang,revision:nu};
-    document.cookie=`tsv_ecosystem_preferences=${encodeURIComponent(JSON.stringify(value))}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; Domain=.tarasevych.com`;
+    const shared=(()=>{const h=String(location.hostname||'').toLowerCase();return h==='tarasevych.com'||h.endsWith('.tarasevych.com')})();
+    const secure=location.protocol==='http:'?'':'; Secure';
+    document.cookie=`tsv_ecosystem_preferences=${encodeURIComponent(JSON.stringify(value))}; Path=/; Max-Age=31536000; SameSite=Lax${secure}${shared?'; Domain=.tarasevych.com':''}`;
   };
   const replaceLegacy=()=>{
     const hostService=serviceForHostname();
@@ -87,7 +89,11 @@
     const queryId=idForTab(queryTab);const requestedTab=tabs[requestedService].includes(queryId)?queryId:pathTab;
     const explicitTab=Boolean(queryTab||pathTab);
     const requestedLang=['uk','nl'].includes(query.get('lang')||'')?query.get('lang'):'';
-    if(requestedLang)persistLanguage(requestedLang);
+    if(requestedLang){
+      persistLanguage(requestedLang);
+      try{if(document.documentElement)document.documentElement.lang=requestedLang;if(window.__TSV_PRESENTATION__)window.__TSV_PRESENTATION__.lang=requestedLang;window.__TSV_EXPLICIT_LANG__=requestedLang}catch{}
+      try{if(typeof sessionStorage!=='undefined')sessionStorage.setItem('tsv-expliciete-taal',requestedLang)}catch{}
+    }
     const target=new URL(canonicalUrl(requestedService,requestedTab,requestedLang||'uk',{explicitTab}));
     const subParts=pathParts(location.pathname||'/');if(requestedService==='cloud'&&requestedTab==='shared'&&subParts.length===2&&/^[A-Za-z0-9_-]{16,96}$/.test(subParts[1]))target.pathname=`/${encodeURIComponent(tabSlug('shared'))}/${encodeURIComponent(subParts[1])}`;
     for(const[key,value]of query.entries())if(!['service','tab','lang'].includes(key))target.searchParams.append(key,value);
@@ -96,6 +102,10 @@
     if(!noisy)return false;
     const current=`${location.origin}${location.pathname}${location.search}${location.hash}`;
     if(target.toString()===current)return false;
+    if(target.origin===location.origin&&target.pathname===location.pathname&&typeof history!=='undefined'&&typeof history.replaceState==='function'){
+      history.replaceState(null,'',`${target.pathname}${target.search}${target.hash}`);
+      return false;
+    }
     document.documentElement.style.visibility='hidden';
     location.replace(target.toString());
     return true;
@@ -109,7 +119,7 @@
     const middernacht=nu=>{const d=new Date(nu);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()};
     const opUur=(nu,hhmm,dagen)=>{const d=new Date(nu),[h,m]=hhmm.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+dagen,h,m,0,0).getTime()};
     const zonderPauze=(a,nu)=>{if(a.soort==='interval'){if(a.van===a.tot)return{donker:false,volgende:middernacht(nu)};const g=[];for(const d of[-1,0,1,2])g.push({t:opUur(nu,a.van,d),donker:true},{t:opUur(nu,a.tot,d),donker:false});g.sort((x,y)=>x.t-y.t);let donker=false,volgende=middernacht(nu);for(const x of g){if(x.t<=nu)donker=x.donker;else{volgende=x.t;break}}return{donker,volgende}}const lat=a.lat??50.8,lon=a.lon??4.4,d=new Date(nu),v=zon(d,lat,lon);if(v==='nacht')return{donker:true,volgende:middernacht(nu)};if(v==='dag')return{donker:false,volgende:middernacht(nu)};if(nu<v.op)return{donker:true,volgende:v.op};if(nu<v.onder)return{donker:false,volgende:v.onder};const m=zon(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),lat,lon);return{donker:true,volgende:typeof m==='object'?m.op:middernacht(nu)}};
-    const isModus=v=>v==='light'||v==='dark'||v==='device'||v==='auto',isPalet=v=>v==='grifel'||v==='puur'||v==='violet'||v==='kleur'||v==='maquette'||v==='klassiek-wit'||v==='klassiek-zwart';
-    return(o)=>{const t=o.theme;let modus,palet;if(t==='plum-dark'||t==='plum-light'||t==='plum'){modus=t==='plum-dark'?'dark':'light';palet='violet'}else{modus=isModus(t)?t:'device';palet=isPalet(o.palet)?o.palet:'kleur'}if(palet==='violet'&&o.violetToegestaan===false)palet='grifel';if(palet==='klassiek-wit')return{donker:false,palet,presentatie:'light',volgende:null,gepauzeerd:false};if(palet==='klassiek-zwart')return{donker:true,palet,presentatie:'dark',volgende:null,gepauzeerd:false};let donker=false,volgende=null,gepauzeerd=false;if(modus==='dark')donker=true;else if(modus==='device')donker=Boolean(o.apparaatDonker);else if(modus==='auto'){const a=normaalAuto(o.auto);if(a.pauzeTot&&a.pauzeModus&&o.nu<a.pauzeTot){donker=a.pauzeModus==='dark';volgende=a.pauzeTot;gepauzeerd=true}else{const r=zonderPauze(a,o.nu);donker=r.donker;volgende=r.volgende}}return{donker,palet,presentatie:palet==='violet'?(donker?'plum-dark':'plum-light'):(donker?'dark':'light'),volgende,gepauzeerd}}})();
+    const isModus=v=>v==='light'||v==='dark'||v==='device'||v==='auto',isPalet=v=>v==='kleur'||v==='maquette'||v==='klassiek-wit'||v==='klassiek-zwart',normaalPalet=v=>isPalet(v)?v:'kleur';
+    return(o)=>{const t=o.theme;let modus,palet;if(t==='plum-dark'||t==='plum-light'||t==='plum'){modus=t==='plum-dark'?'dark':'light';palet='kleur'}else{modus=isModus(t)?t:'device';palet=normaalPalet(o.palet)}let donker=false,volgende=null,gepauzeerd=false;if(modus==='dark')donker=true;else if(modus==='device')donker=Boolean(o.apparaatDonker);else if(modus==='auto'){const a=normaalAuto(o.auto);if(a.pauzeTot&&a.pauzeModus&&o.nu<a.pauzeTot){donker=a.pauzeModus==='dark';volgende=a.pauzeTot;gepauzeerd=true}else{const r=zonderPauze(a,o.nu);donker=r.donker;volgende=r.volgende}}return{donker,palet,presentatie:donker?'dark':'light',volgende,gepauzeerd}}})();
   window.__TSV_CANONICAL_SERVICE__={serviceIds,publicServiceIds,domains,defaults,tabs,isService,serviceForHostname,safeTab,resolve,canonicalUrl,replaceLegacy,thema,idForTab,tabSlug,domeinKaart,resolveEigen};
 })();

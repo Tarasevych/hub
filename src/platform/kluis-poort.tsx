@@ -22,7 +22,6 @@ import {
 import { KLUIS_FOUT, KLUIS_TEKST, opmaakHerstelcode } from '../../shared/sleutelkluis';
 import GeheimInvoer from '../geheim/GeheimInvoer';
 import { verborgenVoorAi } from '../menselijke-actie';
-import { bewaarTabOverdracht } from '../tab-context';
 import { apparaatBewaren, apparaatDeel, apparaatOpruimen } from './kluis-apparaat';
 import { aanmeldOmslag, kanPrf, kekUitPrf, omslaan, omslagOpenen, passkeyMetPrf, type PrfAssertieOpties } from './sleutelkluis-client';
 import { metHervat } from './stap-op';
@@ -131,13 +130,22 @@ async function postNu(url: string, data: unknown) {
 }
 
 export function openKluisInstellingen(): void {
-  try { bewaarTabOverdracht(ctx.tabContext); } catch { /* ігноруємо */ }
+  void import('../tab-context').then((m) => m.bewaarTabOverdracht(ctx.tabContext)).catch(() => undefined);
   if (typeof window !== 'undefined') window.location.href = INSTELLINGEN_URL;
 }
 
-export function openKluisKaart(): void {
+export async function openKluisKaart(c?: KluisContext): Promise<boolean> {
   if (laatsteStand?.ruimte) zetInPaneelKeuze(laatsteStand.ruimte, false);
-  toon('kaart');
+  if (!c || (!c.service && !c.tabContext)) {
+    toon('kaart');
+    return false;
+  }
+  kluisContext(c);
+  const gokRuimte: 'prive' | 'technisch' =
+    c.service === 'admin' || c.service === 'mcp' || c.service === 'api' ? 'technisch' : 'prive';
+  zetInPaneelKeuze(gokRuimte, false);
+  if (zichtbaar === 'chip' || zichtbaar === 'paneel') toon('kaart');
+  return kluisGesloten(c, true);
 }
 
 const synchKluisSignaal = (stand: KluisWeergaveStand) => {
@@ -175,7 +183,7 @@ const synchKluisSignaal = (stand: KluisWeergaveStand) => {
           primair: true,
           sluitPaneel: true,
           blijfBeschikbaar: true,
-          uitvoer: () => openKluisKaart(),
+          uitvoer: () => { void openKluisKaart(); },
         },
         {
           id: 'kluis-instellingen',

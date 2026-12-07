@@ -90,9 +90,9 @@ export async function main(): Promise<number> {
     const menuBron = lees('src/CanoniekAccountMenu.tsx');
     const instBron = lees('src/accountmenu-v3/AccountMenuV3Instellingen.tsx');
     check(
-      'CanoniekAccountMenu.tsx та AccountMenuV3Instellingen.tsx узгоджено підтримують два сучасні варіанти (orbita та kaart) без застарілих перемикачів',
+      'CanoniekAccountMenu.tsx та AccountMenuV3Instellingen.tsx узгоджено підтримують єдине меню v3 (orbita та kaart) без застарілого v2',
       menuBron.includes('AccountMenuV3') &&
-        menuBron.includes('useAccountmenuV2') &&
+        !menuBron.includes('useAccountmenuV2') &&
         menuBron.includes('useAccountmenuV3Voorkeuren') &&
         ['orbita', 'kaart'].every((m) => instBron.includes(`'${m}'`)) &&
         !instBron.includes("id: 'v2'") &&

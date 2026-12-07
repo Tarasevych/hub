@@ -96,7 +96,8 @@
         "Хвиля 2 (TAKEN-FED-001, 0363): федерація 8 сховищ завдань на /taken із двосторонніми мутаціями та SHA-256 синхронізацією NAHADUVANNYA.md.",
         "Хвиля 3 (VERRIJK-001, 0364): конвеєр Пошта→Хмара→CRM→Календар/Завдання, 360°-досьє CRM, WebDAV/S3 дерево й перенесення, міст MQTT/Zigbee2MQTT, некритичні правила Дому й потік GitHub↔Звірка↔Пам’ять.",
         "Хвиля 4 (ZOEK-KENNIS-001, 0365): повносервісний пошук (ZOEK_BRONNEN), нуль-знаннєва індексація DEK у сесії та гібридний RRF + pgvector пошук із блоком пов’язаних знань.",
-        "Хвилі 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): повний MCP v2, OAuth 2.1 + PKCE, /api/v1 із забороною 4 небезпечних областей, шина подій, HMAC-вебвиклики, робочі потоки з noodstop і пасивна звірка «Плюща»."
+        "Хвилі 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): повний MCP v2, OAuth 2.1 + PKCE, /api/v1 із забороною 4 небезпечних областей, шина подій, HMAC-вебвиклики, робочі потоки з noodstop і пасивна звірка «Плюща».",
+        "Хвиля 8 (RELEASE-001 R1–R4): оптимізація завантаження (єдине завантаження /api/flags, поділ великих чанків, ізольований server/achtergrond-werker), 4 системні палітри + єдиний AccountMenuV3 без v1/v2, дедуплікація агентів/Wissel та розумне керування прапорцями VLAG-002."
       ],
       "fixes": [
         "Вирівняно orchestratie/geinstalleerd.json до фактично встановленої версії живого сервера 20261205-202146 @ 18ac166c (B-030 / B-033 / B-034).",
@@ -117,7 +118,8 @@
         "Golf 2 (TAKEN-FED-001, 0363): federatie over 8 takenbronnen op /taken met tweerichtingsmutaties en SHA-256-synchronisatie van NAHADUVANNYA.md.",
         "Golf 3 (VERRIJK-001, 0364): Mail→Cloud→CRM→Agenda/Taken-pijplijn, CRM 360°-dossier, WebDAV/S3-boom en overdrachten, MQTT/Zigbee2MQTT-brug, niet-kritieke huisregels en GitHub↔Afstemming↔Geheugen.",
         "Golf 4 (ZOEK-KENNIS-001, 0365): zoeken over alle diensten (ZOEK_BRONNEN), zero-knowledge DEK-sessie-index en hybride RRF + pgvector-zoekfunctie.",
-        "Golven 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): volledige MCP v2, OAuth 2.1 + PKCE, /api/v1 met 4 verboden scopes, gebeurtenissenbus, HMAC-webhooks, werkstromen met noodstop en passieve Klimop-pariteit."
+        "Golven 5–6 (TOEGANG-BUS-001, KLIMOP-ECO-001, 0366–0367): volledige MCP v2, OAuth 2.1 + PKCE, /api/v1 met 4 verboden scopes, gebeurtenissenbus, HMAC-webhooks, werkstromen met noodstop en passieve Klimop-pariteit.",
+        "Golf 8 (RELEASE-001 R1–R4): prestatieoptimalisatie (eenmalige /api/flags-hydratatie, chunk-splitsing, achtergrondwerker), 4 themapaletten + uniform AccountMenuV3 zonder v1/v2, ontdubbeling van agenten/Wissel en slim vlaggenbeheer VLAG-002."
       ],
       "fixes": [
         "orchestratie/geinstalleerd.json uitgelijnd op de werkelijke live serverversie 20261205-202146 @ 18ac166c (B-030 / B-033 / B-034).",

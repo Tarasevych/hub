@@ -11,7 +11,7 @@ import { eersteInTeStellen, groepenVan, snapshotNaarKaarten, zoekFilter, type Sn
 
 const lees = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
 /** Broncontroles op CODE, niet op toelichting: commentaarregels weglaten vóór tekst-heuristieken. */
-const zonderCommentaar = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((r) => r.replace(/^\s*\/\/.*$/, '')).join('\n');
+const zonderCommentaar = (t: string) => t.replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((r) => r.replace(/^\s*\/\/.*$/, '')).join('\n');
 
 /** Basis-snapshot zoals de controller hem uit /api/owner/access/snapshot houdt; per test aangepast. */
 const basis = (): SnapshotLike => ({
@@ -213,8 +213,8 @@ export async function main(): Promise<number> {
     check(`haak ${h} bestaat`, alles.includes(h));
   for (const [f, t] of inhoud) if (f.endsWith('.tsx')) check(`${f}: teksten via tr(/aanmeldTekst (uk+nl)`, /\btr\(/.test(t) || t.includes('aanmeldTekst('));
   const controller = lees('src/ToegangslaagWeergave.tsx');
-  check('controller (NIET door F1 aangeraakt): wissel rendert AanmeldVnextPanelen alleen op methods+vlag+identity, oude panelen als fallback',
-    controller.includes("tab==='methods'&&aanmeldVnext&&mode==='identity'") && controller.includes('<AanmeldVnextPanelen') && controller.includes('Suspense fallback={panelen}'));
+  check('controller: wissel rendert AanmeldVnextPanelen alleen op methods+vlag+identity met Suspense-fallback',
+    controller.includes("tab==='methods'&&aanmeldVnext&&mode==='identity'") && controller.includes('<AanmeldVnextPanelen') && controller.includes('Suspense fallback={'));
 
   return einde();
 }

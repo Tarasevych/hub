@@ -56,16 +56,20 @@ import {
   useAccountmenuV3Voorkeuren,
   volgendePaletKeuze,
   migreerVasteTint,
+  zetAccountmenuV3Indeling,
   zetAccountmenuV3Schaal,
   type AccountmenuV3PaletKeuze,
   type PaletKeuzeInfo,
 } from './accountmenu-v3-voorkeuren';
+import { api } from '../platform/client';
+import { ecosystemTabContext } from '../tab-context';
+import { bewaarKeuze, HEROPEN_GEBEURTENIS, leesKeuze as leesToestemming, meldKeuzeAanServer, sessieBekend, TOESTEMMING_GEBEURTENIS, TOESTEMMING_SLEUTEL } from '../toestemming/toestemming';
 import AanmeldKeuzePaneel from '../aanmelden/AanmeldKeuzePaneel';
 import './accountmenu-v3.css';
 
 const OMTREK_32 = 97.4; // 2 * Math.PI * 15.5
 /** ACCENT-001: назви акцентів, обраних раніше в «Налаштування → Теми» (їх немає серед восьми відтінків меню). */
-function useAccountmenuV3PaletSync(violetToegestaan: boolean): {
+function useAccountmenuV3PaletSync(): {
   keuze: AccountmenuV3PaletKeuze;
   info: PaletKeuzeInfo;
   kies: (k: AccountmenuV3PaletKeuze) => AccountmenuV3PaletKeuze;
@@ -79,15 +83,15 @@ function useAccountmenuV3PaletSync(violetToegestaan: boolean): {
     if (tint) zetWeergaveStijl({ accent: tint });
   }, [voorkeuren.vasteTint, thema.stijl.accent]);
 
-  const keuze = huidigePaletKeuze(thema.palet, { ...voorkeuren, vasteTint: null }, violetToegestaan);
+  const keuze = huidigePaletKeuze(thema.palet, { ...voorkeuren, vasteTint: null }, false);
   const info = PALET_KEUZES_INFO.find((p) => p.id === keuze) || PALET_KEUZES_INFO[0]!;
   return {
     keuze,
     info,
-    kies: (k: AccountmenuV3PaletKeuze) => kiesAccountmenuV3Palet(k, violetToegestaan, zetPalet),
+    kies: (k: AccountmenuV3PaletKeuze) => kiesAccountmenuV3Palet(k, false, zetPalet),
     volgende: () => {
-      const volg = volgendePaletKeuze(keuze, violetToegestaan);
-      return kiesAccountmenuV3Palet(volg, violetToegestaan, zetPalet);
+      const volg = volgendePaletKeuze(keuze, false);
+      return kiesAccountmenuV3Palet(volg, false, zetPalet);
     },
   };
 }
@@ -213,9 +217,22 @@ export function AccountMenuV3({
   const photoInput = useRef<HTMLInputElement | null>(null);
   const voorkeuren = useAccountmenuV3Voorkeuren();
   const dienst = typeof window !== 'undefined' ? serviceFromLocation() : 'hub';
-  const violetToegestaan = dienst === 'ai';
-  const paletSync = useAccountmenuV3PaletSync(violetToegestaan);
+  const paletSync = useAccountmenuV3PaletSync();
   const themaStand = useThemaStand();
+  const [contextOpen, setContextOpen] = useState(false);
+  const [analyseToestemming, setAnalyseToestemming] = useState<boolean | null>(() => leesToestemming()?.analyse ?? null);
+  useEffect(() => {
+    const werkBij = () => setAnalyseToestemming(leesToestemming()?.analyse ?? null);
+    const opStorage = (e: StorageEvent) => { if (!e.key || e.key === TOESTEMMING_SLEUTEL) werkBij(); };
+    window.addEventListener(TOESTEMMING_GEBEURTENIS, werkBij);
+    window.addEventListener(HEROPEN_GEBEURTENIS, werkBij);
+    window.addEventListener('storage', opStorage);
+    return () => {
+      window.removeEventListener(TOESTEMMING_GEBEURTENIS, werkBij);
+      window.removeEventListener(HEROPEN_GEBEURTENIS, werkBij);
+      window.removeEventListener('storage', opStorage);
+    };
+  }, []);
   const themaStijl = themaStand.stijl;
   const achtergrondStand = themaStand.achtergrond?.stand ?? 'auto';
   const achtergrondUit = achtergrondStand === 'uit';
@@ -276,7 +293,7 @@ export function AccountMenuV3({
     };
   }, [voorkeuren.schaal, mobiel]);
 
-  const donker = theme === 'dark' || theme === 'plum-dark' || (theme === 'auto' && autoStatus.presentatie === 'dark');
+  const donker = theme === 'dark' || theme === 'plum-dark' || ((theme === 'auto' || theme === 'device') && autoStatus.presentatie === 'dark');
   // ACCENT-001: з обраним відтінком піктограма палітри показує саме його — видно, що акцент діє поверх палітри.
   const accentKeuze = themaStijl.accent as UiterlijkAccent | undefined;
   const paletKleur = accentKeuze && ACCENT_TONEN[accentKeuze] ? ACCENT_TONEN[accentKeuze][donker ? 'donker' : 'licht'].accent : paletIcoonKleur(paletSync.keuze, dienst, donker);
@@ -1117,6 +1134,44 @@ export function AccountMenuV3({
             </div>
           </div>
 
+          {/* Швидкий вибір 4 палітр в 1 клік, синхронізований з id.tarasevych.com */}
+          <div
+            className='am3-seg'
+            role='group'
+            aria-label={uk ? 'Швидкий вибір палітри (1 клік)' : 'Snelle paletkeuze (1 klik)'}
+            style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '4px' }}
+          >
+            {PALET_KEUZES_INFO.filter((p) => p.groep === 'systeem').map((p) => {
+              const actief = paletSync.keuze === p.id;
+              const kortNaam =
+                p.id === 'kleur'
+                  ? (uk ? 'Кольори' : 'Kleuren')
+                  : p.id === 'maquette'
+                    ? (uk ? 'Макет' : 'Ontwerp')
+                    : p.id === 'klassiek-wit'
+                      ? (uk ? 'Біла' : 'Wit')
+                      : (uk ? 'Чорна' : 'Zwart');
+              return (
+                <button
+                  key={p.id}
+                  type='button'
+                  className={`am3-seg-btn${actief ? ' active' : ''}`}
+                  aria-pressed={actief}
+                  data-thema-palet={p.id}
+                  title={uk ? p.uk : p.nl}
+                  style={{ minWidth: 0, justifyContent: 'center', gap: '5px', padding: '5px 6px' }}
+                  onClick={() => {
+                    paletSync.kies(p.id);
+                    toonPaletToast(p.id);
+                  }}
+                >
+                  <span style={{ width: '8px', height: '8px', borderRadius: '999px', background: p.kleur, flexShrink: 0, border: '1px solid var(--am3-line)' }} aria-hidden='true' />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kortNaam}</span>
+                </button>
+              );
+            })}
+          </div>
+
           {theme === 'auto' ? (
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
@@ -1153,7 +1208,7 @@ export function AccountMenuV3({
               </div>
 
               <div className='am3-palette-sys-grid'>
-                {PALET_KEUZES_INFO.filter((p) => p.groep === 'systeem' && (p.id !== 'violet' || violetToegestaan)).map((p) => {
+                {PALET_KEUZES_INFO.filter((p) => p.groep === 'systeem').map((p) => {
                   const isActief = paletSync.keuze === p.id;
                   return (
                     <button
@@ -1572,6 +1627,120 @@ export function AccountMenuV3({
                       </span>
                     </button>
                   ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Спадний контекст панелі: швидке узгодження з id.* (вигляд меню, щільність, рух, аналітика) */}
+        {displayUser ? (
+          <div className='am3-pref-block' data-am3-context-blok='1'>
+            <button
+              type='button'
+              className='am3-accounts-toggle'
+              data-am3-context-toggle='1'
+              aria-expanded={contextOpen}
+              style={{ padding: '6px 8px', borderRadius: '12px', border: '1px solid var(--am3-line)', background: 'var(--am3-surface)' }}
+              onClick={() => setContextOpen((v) => !v)}
+            >
+              <span className='am3-accounts-toggle-left'>
+                <Settings aria-hidden='true' />
+                <span>
+                  {uk ? 'Контекст і синхронізація з id.*' : 'Context en synchronisatie met id.*'}
+                  {' · '}
+                  <small style={{ color: 'var(--am3-muted)', fontWeight: 500 }}>{dienst}</small>
+                </span>
+              </span>
+              <ChevronDown size={16} className='am3-accounts-chevron' aria-hidden='true' style={{ transform: contextOpen ? 'rotate(180deg)' : undefined }} />
+            </button>
+            {contextOpen ? (
+              <div
+                data-am3-context-dropdown='1'
+                style={{
+                  marginTop: '6px',
+                  padding: '8px 10px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--am3-line)',
+                  background: 'var(--am3-surface)',
+                  display: 'grid',
+                  gap: '8px',
+                  fontSize: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ color: 'var(--am3-muted)' }}>{uk ? 'Вигляд списку' : 'Menuweergave'}</span>
+                  <div className='am3-seg' role='group' aria-label={uk ? 'Вигляд списку облікових записів' : 'Menuweergave'}>
+                    <button
+                      type='button'
+                      className={`am3-seg-btn${voorkeuren.indeling === 'orbita' ? ' active' : ''}`}
+                      aria-pressed={voorkeuren.indeling === 'orbita'}
+                      onClick={() => zetAccountmenuV3Indeling('orbita')}
+                    >
+                      {uk ? 'Орбіта' : 'Orbita'}
+                    </button>
+                    <button
+                      type='button'
+                      className={`am3-seg-btn${voorkeuren.indeling === 'kaart' ? ' active' : ''}`}
+                      aria-pressed={voorkeuren.indeling === 'kaart'}
+                      onClick={() => zetAccountmenuV3Indeling('kaart')}
+                    >
+                      {uk ? 'Картка' : 'Kaart'}
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ color: 'var(--am3-muted)' }}>{uk ? 'Щільність' : 'Dichtheid'}</span>
+                  <div className='am3-seg' role='group' aria-label={uk ? 'Щільність інтерфейсу' : 'Dichtheid'}>
+                    {(['compact', 'normaal', 'ruim'] as const).map((d) => {
+                      const actief = (themaStijl.dichtheid || 'normaal') === d;
+                      const label = d === 'compact' ? (uk ? 'Комп.' : 'Comp.') : d === 'normaal' ? (uk ? 'Звич.' : 'Norm.') : (uk ? 'Прост.' : 'Ruim');
+                      return (
+                        <button
+                          key={d}
+                          type='button'
+                          className={`am3-seg-btn${actief ? ' active' : ''}`}
+                          aria-pressed={actief}
+                          onClick={() => zetWeergaveStijl({ dichtheid: d === 'normaal' ? undefined : d })}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ color: 'var(--am3-muted)' }}>{uk ? 'Менше руху' : 'Minder beweging'}</span>
+                  <button
+                    type='button'
+                    className={`am3-seg-btn${themaStijl.beweging === 'minder' ? ' active' : ''}`}
+                    aria-pressed={themaStijl.beweging === 'minder'}
+                    onClick={() => zetWeergaveStijl({ beweging: themaStijl.beweging === 'minder' ? undefined : 'minder' })}
+                  >
+                    {themaStijl.beweging === 'minder' ? (uk ? 'Увімкнено' : 'Aan') : (uk ? 'Як пристрій' : 'Systeem')}
+                  </button>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ color: 'var(--am3-muted)' }}>{uk ? 'Аналітика (cookie)' : 'Analyse (cookie)'}</span>
+                  <button
+                    type='button'
+                    className={`am3-seg-btn${analyseToestemming ? ' active' : ''}`}
+                    aria-pressed={Boolean(analyseToestemming)}
+                    onClick={() => {
+                      const volgende = !analyseToestemming;
+                      const k = bewaarKeuze(volgende);
+                      setAnalyseToestemming(volgende);
+                      if (sessieBekend()) {
+                        void meldKeuzeAanServer(k, (u, b) => api.post(u, b), {
+                          service: dienst,
+                          tabContext: ecosystemTabContext(),
+                          sourceOrigin: location.origin,
+                        });
+                      }
+                    }}
+                  >
+                    {analyseToestemming ? (uk ? 'Дозволено' : 'Toegestaan') : (uk ? 'Лише необхідні' : 'Alleen nodig')}
+                  </button>
                 </div>
               </div>
             ) : null}

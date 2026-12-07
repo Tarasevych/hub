@@ -53,8 +53,7 @@ export async function main(): Promise<number> {
       integraties.desktopDeel.includes('html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(.cvi, .cvi-laag)') &&
       integraties.desktopDeel.includes('html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] body :is(.cvi, .cvi-laag)') &&
       klassiekOppervlak.desktopDeel.includes('html.palet-maquette:not([data-maquette-stijl="klassiek"]) body :is(') &&
-      klassiekOppervlak.desktopDeel.includes('html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(') &&
-      klassiekOppervlak.desktopDeel.includes('html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] body :is(') &&
+      klassiekOppervlak.desktopDeel.includes('html:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"] body :is(') &&
       universeelVenster.desktopDeel.includes('html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body .venster.universeel-bestand-venster') &&
       universeelVenster.desktopDeel.includes('html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] body .venster.universeel-bestand-venster'),
   );

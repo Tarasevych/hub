@@ -7,10 +7,7 @@
 import {Globe,Monitor,Smartphone,Tablet,HelpCircle} from 'lucide-react';
 import {useEffect,useState} from 'react';
 import Merk from '../merk/Merk';
-import {laadMerken} from '../merk/merk-register';
 import {landCode} from './groeperen';
-
-void laadMerken();
 
 const klas=(klein?:boolean)=>klein?'sessie-icoon klein':'sessie-icoon';
 const Teken=({merk,titel,klein,terugval}:{merk:string;titel?:string;klein?:boolean;terugval:React.ReactNode})=>

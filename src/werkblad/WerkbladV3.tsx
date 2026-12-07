@@ -160,12 +160,12 @@ function WidgetV3({ entry, rect, inhoudSchaal, lang, acties, basis, kolommen, be
   );
 }
 
-export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, rechten, onHubTab, eerste }: WerkbladProps & { eerste: Extract<V3Antwoord, { aan: true }> }) {
+export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, rechten, onHubTab, eerste, liveV3, vanuitCache = false }: WerkbladProps & { eerste: Extract<V3Antwoord, { aan: true }>; liveV3?: Extract<V3Antwoord, { aan: true }> | null; vanuitCache?: boolean }) {
   const isMaquette = useIsMaquette();
   const tech = useTech();
   const techProfiel = profielVan(tech) === 'technisch';
   const profiel = techProfiel ? 'technisch' : 'gebruiker';
-  const ruimte = eerste.ruimte;
+  const [ruimte, zetRuimte] = useState(eerste.ruimte);
   const [lagen, zetLagen] = useState<Lagen>(() => eerste.layouts);
   const lagenRef = useRef(lagen); lagenRef.current = lagen;
   const [achtergrond, zetAchtergrond] = useState(eerste.achtergrond);
@@ -177,6 +177,8 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const [instellingen, zetInstellingen] = useState(false);
   const [bevestig, zetBevestig] = useState<'' | 'reset' | 'v2'>('');
   const [melding, zetMelding] = useState('');
+  const [liveGeladen, zetLiveGeladen] = useState(() => !vanuitCache || Boolean(liveV3));
+  const gebruikerBewerktRef = useRef(false);
   const snelkoppelingenSynchroon = useVlag('werkblad-snelkoppelingen-v1', false);
   const [eigenUsr, zetEigenUsr] = useState<PersoonlijkInvoer[]>(() =>
     eerste.persoonlijk?.length ? eerste.persoonlijk : leesUsrCache(ownerUserId, ruimte),
@@ -200,29 +202,42 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const persoonlijk = useMemo(() => persoonlijkUit(lagen, eigenUsr), [lagen, eigenUsr]);
   const persoonlijkRef = useRef(persoonlijk); persoonlijkRef.current = persoonlijk;
 
+  useEffect(() => {
+    if (!liveV3) return;
+    zetLiveGeladen(true);
+    if (gebruikerBewerktRef.current) return;
+    zetRuimte(liveV3.ruimte);
+    lagenRef.current = liveV3.layouts;
+    zetLagen(liveV3.layouts);
+    zetAchtergrond(liveV3.achtergrond);
+    if (liveV3.persoonlijk?.length) zetEigenUsr(liveV3.persoonlijk);
+  }, [liveV3]);
+
   // Cache voor de eerste weergave bij een volgend bezoek (de server blijft de waarheid).
   useEffect(() => { for (const [a, l] of Object.entries(lagen) as [ApparaatKlasse, LaagStand][]) if (l) schrijfCacheV3(ownerUserId, profiel, a, { ruimte, laag: l, achtergrond }); }, [lagen, achtergrond, ownerUserId, profiel, ruimte]);
   useEffect(() => { try { localStorage.setItem(USR_CACHE_SLEUTEL(ownerUserId, ruimte), JSON.stringify(eigenUsr.slice(0, 100))); } catch { /* leeg */ } }, [eigenUsr, ownerUserId, ruimte]);
   useEffect(() => {
-    if (!snelkoppelingenSynchroon || usrGemigreerd.current || !magBewerken) return;
-    if ((eerste.persoonlijk?.length ?? 0) === 0 && eigenUsr.length > 0) {
+    if (!liveGeladen || !snelkoppelingenSynchroon || usrGemigreerd.current || !magBewerken) return;
+    const bronPersoonlijk = (liveV3 ?? eerste).persoonlijk;
+    if ((bronPersoonlijk?.length ?? 0) === 0 && eigenUsr.length > 0) {
       usrGemigreerd.current = true;
       void eigenSnelkoppelingen(eigenUsr).then((opgeslagen) => { if (opgeslagen.length) zetEigenUsr(opgeslagen); }).catch(() => undefined);
     }
-  }, [eerste.persoonlijk, eigenUsr, magBewerken, snelkoppelingenSynchroon]);
+  }, [eerste, liveV3, liveGeladen, eigenUsr, magBewerken, snelkoppelingenSynchroon]);
 
   // Achtergrond: keuze uit v3; de eigen afbeelding blijft in de v2-kolom (achtergrond_eigen) en wordt daar gelezen.
   useEffect(() => {
     if (achtergrond !== 'eigen') { pasPaginaAchtergrondToe({ achtergrond, achtergrondEigen: '' }); return; }
     let leeft = true;
-    haalWerkblad().then((a) => { if (leeft) { zetAchtergrondEigen(a.achtergrondEigen); pasPaginaAchtergrondToe({ achtergrond, achtergrondEigen: a.achtergrondEigen }); } }).catch(() => undefined);
+    haalWerkblad(false, ownerUserId, profiel).then((a) => { if (leeft) { zetAchtergrondEigen(a.achtergrondEigen); pasPaginaAchtergrondToe({ achtergrond, achtergrondEigen: a.achtergrondEigen }); } }).catch(() => undefined);
     return () => { leeft = false; };
-  }, [achtergrond]);
+  }, [achtergrond, ownerUserId, profiel]);
 
   const zetLaag = useCallback((a: ApparaatKlasse, l: LaagStand) => { zetLagen((o) => { const n = { ...o, [a]: l }; lagenRef.current = n; return n; }); }, []);
 
   /** Eén laag atomair bewaren (keten: nooit twee tegelijk). 409 → conflictbalk, NIETS overschreven. */
   const bewaar = useCallback((a: ApparaatKlasse, layout: CanvasLayout, extra: { achtergrond?: string } = {}) => {
+    gebruikerBewerktRef.current = true;
     const oud = lagenRef.current[a];
     zetLaag(a, { layout, versie: oud?.versie ?? 0, bijgewerktOp: oud?.bijgewerktOp ?? 0 });
     if (!magBewerken) return;
@@ -246,27 +261,27 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const herladen = useCallback(async () => {
     const c = conflict.current; conflict.current = null;
     try {
-      const a = await laadV3();
+      const a = await laadV3(undefined, true, ownerUserId, profiel);
       if (a.aan) { lagenRef.current = a.layouts; zetLagen(a.layouts); zetAchtergrond(a.achtergrond); zetEigenUsr(a.persoonlijk); }
       else if (c?.actueel) zetLaag(c.klasse, c.actueel);
       zetStatus('idle'); zetMelding(tr(lang, 'Показано новішу версію з сервера.', 'De nieuwere versie van de server wordt getoond.'));
     } catch { conflict.current = c; zetStatus('conflict'); }
-  }, [lang, zetLaag]);
+  }, [lang, zetLaag, ownerUserId, profiel]);
   // Werkblad-blokken (vlag `werkblad-blokken`): uit = blk.aan false = niets verandert aan de weergave.
   const zetVersie = useCallback((a: ApparaatKlasse, versie: number) => { zetLagen((o) => { const l = o[a]; if (!l) return o; const n = { ...o, [a]: { ...l, versie } }; lagenRef.current = n; return n; }); }, []);
   const blk = useWerkbladBlokken({ lang, klasse, magBewerken, bewerken, rctx, persoonlijk, lagenRef, zetVersie, bewaarLaag: bewaar, keten, houder, melding: zetMelding,
-    herladenV3: async () => { try { const a = await laadV3(); if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetEigenUsr(a.persoonlijk); zetStatus('idle'); } } catch { /* leeg */ } }, snelToegangItems: [...SNEL_TOEGANG_ITEMS] });
+    herladenV3: async () => { try { const a = await laadV3(undefined, true, ownerUserId, profiel); if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetEigenUsr(a.persoonlijk); zetStatus('idle'); } } catch { /* leeg */ } }, snelToegangItems: [...SNEL_TOEGANG_ITEMS] });
   const opnieuw = useCallback(() => { const m = mislukt.current; if (m) bewaar(m.klasse, m.layout, m.extra); }, [bewaar]);
 
   // Eerste bezoek op een klasse zonder eigen laag → één keer afleiden van de computerlaag en bewaren (daarna onafhankelijk).
   useEffect(() => {
-    if (!klasse || lagenRef.current[klasse]) return;
+    if (!liveGeladen || !klasse || lagenRef.current[klasse]) return;
     const pc = lagenRef.current.computer?.layout;
     // Telefoon: flow (geen overlap, zoals de v2→v3-overzetting); tablet erft de modus van de PC.
     const afgeleid = klasse === 'computer' || !pc ? leegLaag(klasse) : { ...K.aanpassenVanaf(pc, K.STANDAARD_CANVASBREEDTE[klasse], limietenV3), ...(klasse === 'telefoon' ? { mode: 'flow' as const } : {}) };
     const schoon = normaliseerLaag(afgeleid, klasse, { ruimte, ...REGISTER_V3_HAKEN });
     bewaar(klasse, schoon);
-  }, [klasse, ruimte, bewaar]);
+  }, [liveGeladen, klasse, ruimte, bewaar]);
 
   const laag = klasse ? lagen[klasse] : undefined;
 
@@ -497,7 +512,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
     zetBevestig('');
     try {
       await draaiV3Terug({ v3Wissen: true }); wisCacheV3(ownerUserId, profiel);
-      const a = await laadV3();
+      const a = await laadV3(undefined, true, ownerUserId, profiel);
       if (a.aan) { conflict.current = null; lagenRef.current = a.layouts; zetLagen(a.layouts); zetAchtergrond(a.achtergrond); zetEigenUsr(a.persoonlijk); zetStatus('idle'); }
       zetMelding(tr(lang, 'Стіл скинуто до перенесеної розкладки v2.', 'Het werkblad is teruggezet naar de overgezette v2-indeling.'));
     } catch (e) { zetMelding(tr(lang, `Не вдалося скинути (${String((e as Error)?.message || e)}).`, `Terugzetten mislukt (${String((e as Error)?.message || e)}).`)); }
@@ -529,6 +544,7 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
         <span id='werkblad-kop' className='sr-only'>{tr(lang, 'Робочий стіл', 'Werkblad')}</span>
         {ruimte === 'technisch' ? <span className='pil pil-info wb-ruimte-pil'><LayoutGrid aria-hidden='true' />{tr(lang, 'Технічний простір: окрема розкладка', 'Technische ruimte: eigen indeling')}</span>
           : leegOpCanvas ? <span className='wb3-leeg-kop-label'>{tr(lang, 'Вільна композиція', 'Vrije compositie')}</span> : null}
+        {!liveGeladen ? <span className='pil pil-stil wb3-sync-laden' role='status' aria-live='polite'>{tr(lang, 'Завантаження...', 'Laden...')}</span> : null}
         <div className='wb-balk-acties'>
           {magBewerken ? (bewerken ? (
             <>

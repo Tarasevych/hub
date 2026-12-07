@@ -45,7 +45,7 @@ export async function main(): Promise<number> {
   const toonzaal = lees('src/huis/onderdelen/Showroom.tsx');
   check('«Вітрина / Toonzaal» linkt naar de maquette (nieuw tabblad, noopener) met een gevolg-uitleg', /href='\/huis-maquette\/' target='_blank' rel='noopener'/.test(toonzaal) && /Макет нічим не керує/.test(toonzaal) && /De maquette bedient niets/.test(toonzaal));
   const oud = lees('src/DomoticaWeergave.tsx');
-  check('de oude informatiepagina (vlag uit) linkt ook naar de maquette', /href='\/huis-maquette\/' target='_blank' rel='noopener'/.test(oud) && /data-smart-home-maquette='1'/.test(oud));
+  check('domotica-ingang laadt altijd het uniforme HuisPagina-dashboard met Showroom-koppeling', /import\('\.\/huis\/HuisPagina'\)/.test(oud) && /HuisPagina/.test(oud));
   check('de server serveert .html met de CSP van de app (script-src en style-src alleen eigen bron)', /"script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'"/.test(lees('server/start.ts')));
 
   // ---- 4. toestemmingen volgens het besluit van de eigenaar (plan §3.8)

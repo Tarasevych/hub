@@ -1115,18 +1115,11 @@ html.palet-maquette .admin-console .ns {
    6. ДІЛОВЕ МОНОХРОМНЕ ОФОРМЛЕННЯ КЛАСИКИ (KLASSIEK-010A: БІЛА ТА ЧОРНА КЛАСИКА)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-html.palet-klassiek-wit :is(.admin-console, .mq-admin-boundary, .admin-key-dialog),
-html.palet-klassiek-wit[data-presentation-service="admin"] .aib-venster-laag,
-html.palet-maquette.palet-klassiek-wit[data-maquette-stijl="klassiek"] :is(.admin-console, .mq-admin-boundary, .admin-key-dialog),
-html.palet-maquette.palet-klassiek-wit[data-maquette-stijl="klassiek"][data-presentation-service="admin"] .aib-venster-laag {
-  color-scheme: light;
-}
-
-html.palet-klassiek-zwart :is(.admin-console, .mq-admin-boundary, .admin-key-dialog),
-html.palet-klassiek-zwart[data-presentation-service="admin"] .aib-venster-laag,
-html.palet-maquette.palet-klassiek-zwart[data-maquette-stijl="klassiek"] :is(.admin-console, .mq-admin-boundary, .admin-key-dialog),
-html.palet-maquette.palet-klassiek-zwart[data-maquette-stijl="klassiek"][data-presentation-service="admin"] .aib-venster-laag {
-  color-scheme: dark;
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart) :is(.admin-console, .mq-admin-boundary, .admin-key-dialog),
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-presentation-service="admin"] .aib-venster-laag,
+html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"] :is(.admin-console, .mq-admin-boundary, .admin-key-dialog),
+html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"][data-presentation-service="admin"] .aib-venster-laag {
+  color-scheme: inherit;
 }
 
 /* Повне скидання похідних змінних ядра керування на чисті матові поверхні та семантичні стани */

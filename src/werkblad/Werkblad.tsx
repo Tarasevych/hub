@@ -32,7 +32,8 @@ import { Skelet } from './widgets/Vlak';
 import './werkblad.css';
 import './werkblad-maquette.css';
 import { useIsMaquette } from '../thema/useThema';
-import { laadV3, type V3Antwoord } from './api-v3';
+import { laadV3, leesEersteV3UitCache, type V3Antwoord } from './api-v3';
+import { useVlagStaat } from '../functievlag-lezen';
 
 // Werkblad v3 (vrij canvas) achter de vlag `werkblad-v3` — een aparte chunk; met de vlag uit wordt hij nooit geladen.
 const WerkbladV3 = lazy(() => import('./WerkbladV3'));
@@ -510,18 +511,89 @@ function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken
  * De laatste uitkomst wordt per gebruiker onthouden zodat de eerste weergave niet tussen v2 en v3 knippert.
  */
 export default function Werkblad(p: WerkbladProps) {
+  const tech = useTech();
+  const profiel = profielVan(tech) === 'technisch' ? 'technisch' : 'gebruiker';
+  const cacheSleutel = `${p.ownerUserId}:${profiel}`;
+  const { aan: vlagAan, klaar: vlagKlaar } = useVlagStaat('werkblad-v3', false);
+  const cachedV3Lokaal = useMemo(() => {
+    try { return localStorage.getItem(V3_VLAG_SLEUTEL(p.ownerUserId)) === '1'; } catch { return false; }
+  }, [p.ownerUserId, profiel]);
+  const gecachteEerste = useMemo(
+    () => (vlagAan || cachedV3Lokaal ? leesEersteV3UitCache(p.ownerUserId, profiel) : null),
+    [p.ownerUserId, profiel, vlagAan, cachedV3Lokaal],
+  );
   const [v3, setV3] = useState<V3Antwoord | null>(null);
-  const [wachtV3, setWachtV3] = useState(() => { try { return localStorage.getItem(V3_VLAG_SLEUTEL(p.ownerUserId)) === '1'; } catch { return false; } });
+  const [laadKlaar, setLaadKlaar] = useState(false);
+  const [v3Fout, setV3Fout] = useState(false);
+  const [herlaadTeller, setHerlaadTeller] = useState(0);
+
   useEffect(() => {
+    setV3(null);
+    setLaadKlaar(false);
+    setV3Fout(false);
+    if (vlagKlaar && !vlagAan) {
+      setV3({ aan: false, ruimte: profiel === 'technisch' ? 'technisch' : 'prive' });
+      setLaadKlaar(true);
+      try { localStorage.removeItem(V3_VLAG_SLEUTEL(p.ownerUserId)); } catch { /* privémodus */ }
+      return;
+    }
+    if (!vlagKlaar && !cachedV3Lokaal) return;
     let leeft = true;
-    laadV3().then((a) => {
+    laadV3(undefined, herlaadTeller > 0, p.ownerUserId, profiel).then((a) => {
       if (!leeft) return;
-      try { if (a.aan) localStorage.setItem(V3_VLAG_SLEUTEL(p.ownerUserId), '1'); else localStorage.removeItem(V3_VLAG_SLEUTEL(p.ownerUserId)); } catch { /* privémodus */ }
-      setV3(a.aan ? a : null); setWachtV3(false);
-    }).catch(() => { if (leeft) setWachtV3(false); });
+      try {
+        if (a.aan) localStorage.setItem(V3_VLAG_SLEUTEL(p.ownerUserId), '1');
+        else localStorage.removeItem(V3_VLAG_SLEUTEL(p.ownerUserId));
+      } catch { /* privémodus */ }
+      setV3(a);
+      setV3Fout(false);
+      setLaadKlaar(true);
+    }).catch(() => {
+      if (!leeft) return;
+      setV3Fout(true);
+      setLaadKlaar(true);
+    });
     return () => { leeft = false; };
-  }, [p.ownerUserId]);
-  if (v3 && v3.aan) return <Suspense fallback={<Skelet rijen={4} />}><WerkbladV3 {...p} eerste={v3} /></Suspense>;
-  if (wachtV3) return <Skelet rijen={4} />;
-  return <WerkbladV2 {...p} />;
+  }, [p.ownerUserId, profiel, vlagAan, vlagKlaar, cachedV3Lokaal, herlaadTeller]);
+
+  const ladenLabel = tr(p.lang, 'Завантаження...', 'Laden...');
+  const v3LadenSkelet = (
+    <section className='werkblad' data-werkblad='laden' aria-busy='true' aria-label={ladenLabel}>
+      <p className='wb-uitleg' role='status'>{ladenLabel}</p>
+      <Skelet rijen={4} />
+    </section>
+  );
+
+  // Vlag explicitly OFF (or server returned aan:false) → legacy grid strictly on demand.
+  if ((vlagKlaar && !vlagAan) || (laadKlaar && v3 && !v3.aan)) {
+    return <WerkbladV2 key={cacheSleutel} {...p} />;
+  }
+
+  // Primary Hub canvas: live server V3 response if ready, else cached frame-1 layout while syncing.
+  if (v3 && v3.aan) {
+    return (
+      <Suspense fallback={v3LadenSkelet}>
+        <WerkbladV3 key={cacheSleutel} {...p} eerste={v3} liveV3={v3} vanuitCache={false} />
+      </Suspense>
+    );
+  }
+  if (gecachteEerste && (vlagAan || cachedV3Lokaal)) {
+    return (
+      <Suspense fallback={v3LadenSkelet}>
+        <WerkbladV3 key={cacheSleutel} {...p} eerste={gecachteEerste} liveV3={null} vanuitCache />
+      </Suspense>
+    );
+  }
+  if (v3Fout) {
+    return (
+      <section className='werkblad' data-werkblad='fout' role='alert'>
+        <p className='wb-uitleg'>{tr(p.lang, 'Не вдалося завантажити робочий стіл.', 'Het werkblad kon niet worden geladen.')}</p>
+        <button type='button' className='knop-primair is-klein' onClick={() => setHerlaadTeller((n) => n + 1)}>
+          <RefreshCw aria-hidden='true' />{tr(p.lang, 'Спробувати знову', 'Opnieuw proberen')}
+        </button>
+      </section>
+    );
+  }
+
+  return v3LadenSkelet;
 }

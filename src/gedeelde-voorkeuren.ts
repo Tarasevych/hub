@@ -241,7 +241,7 @@ export const migrateLegacyPresentationStorage=()=>{try{
   // oude, accountloze cookie (versie 1/2) → record van dit account in de gebruikersruimte; één keer wegschrijven
   const ruw=ontleed(cookieValue());if(Object.keys(ruw).length&&Number(ruw.versie)!==3)bewaren(leesOpslag());
   const current=readSharedPreferences();
-  if(current.theme==='plum'||current.theme==='plum-light'||current.theme==='plum-dark')writeSharedPreferences({theme:current.theme==='plum-dark'?'dark':'light',palet:'violet'});
+  if(current.theme==='plum'||current.theme==='plum-light'||current.theme==='plum-dark')writeSharedPreferences({theme:current.theme==='plum-dark'?'dark':'light',palet:'kleur'});
   if(!current.theme){for(const key of LEGACY_THEME_KEYS){const value=localStorage.getItem(key);if(['light','dark','device','plum','plum-light','plum-dark'].includes(String(value))){writeSharedPreferences({theme:value as SharedTheme});break}}}
   if(!localStorage.getItem(HUB_LAYOUTS_STORAGE_KEY)){for(const key of LEGACY_LAYOUT_KEYS){const value=localStorage.getItem(key);if(value){localStorage.setItem(HUB_LAYOUTS_STORAGE_KEY,value);break}}}
   if(!readSharedPreferences().lang){for(const key of LEGACY_LANGUAGE_KEYS){const value=localStorage.getItem(key);if(value==='uk'||value==='nl'){writeSharedPreferences({lang:value});break}}}

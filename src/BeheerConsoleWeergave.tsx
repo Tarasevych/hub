@@ -99,6 +99,14 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   const[userAlleenSamen,setUserAlleenSamen]=useState(false);
   const[userWeergave,setUserWeergave]=useState<'groepen'|'lijst'>('groepen');
   const[activeGroepId,setActiveGroepId]=useState('');
+  const[vlagDiag,setVlagDiag]=useState<{
+    totaal:number;actief:number;
+    validatie:{ok:boolean;conflicten:Array<{sleutel:string;tegenhanger:string;redenUk:string;redenNl:string}>;ontbrekendeVereisten:Array<{sleutel:string;vereist:string;redenUk:string;redenNl:string}>;waarschuwingen:Array<{code:string;sleutel:string;redenUk:string;redenNl:string}>};
+    verouderdActief:Array<{sleutel:string;vervanger?:string;redenUk:string;redenNl:string}>;
+    opruimenKandidaten:Array<{sleutel:string;gearchiveerdOp:string|null}>;
+    onbekendeSleutels:string[];
+  }|null>(null);
+  const[vlagDiagFout,setVlagDiagFout]=useState('');
 
   const context=useMemo(()=>({service:'admin',tabContext,sourceOrigin}),[tabContext,sourceOrigin]);
   const gaNaarAdminTab=useCallback((doelId:string)=>{location.assign(canonicalNavigationUrl('admin',doelId,lang))},[lang]);
@@ -153,6 +161,17 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
 
   const hostAllowed=location.hostname==='admin.tarasevych.com';
   const can=(value:string)=>data.authority.capabilities.includes(value);
+  const laadVlagDiag=useCallback(async()=>{
+    try{
+      const r=await api.post('/api/beheer/flags/diagnostiek',context);
+      setVlagDiag(r.data as typeof vlagDiag);
+      setVlagDiagFout('');
+    }catch(e){
+      setVlagDiag(null);
+      setVlagDiagFout(String((e as Error)?.message||''));
+    }
+  },[context]);
+  useEffect(()=>{if(actieveTab==='diagnostics')void laadVlagDiag();},[actieveTab,laadVlagDiag]);
   const load=useCallback(async()=>{setLoading(true);try{const response=await api.post('/api/owner/admin/bootstrap',context);setData(normalizeAdminData(response.data));setNotice('')}catch(e){setNotice(beleidFout(lang,e)||tr(lang,'Адміністративний доступ не підтверджено.','Beheerderstoegang is niet bevestigd.'))}setLoading(false)},[context,lang]);
   useEffect(()=>{void load()},[userId,lang,load]);
   const confirmWrite=()=>window.confirm(tr(lang,'Підтвердити зміну адміністративної політики?','Wijziging van het beheerbeleid bevestigen?'));
@@ -382,6 +401,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
             kinderen:[
               {id:'diag-anker:.adg-samenvatting',label:tr(lang,'Загальний стан','Algemene toestand'),badge:diagStand.totaalN||undefined,icoon:Stethoscope},
               {id:'diag-anker:#adg-aandacht-kop',label:tr(lang,'Потребує уваги','Heeft aandacht nodig'),badge:diagStand.aandachtNu||undefined,icoon:TriangleAlert},
+              {id:'diag-anker:#admin-vlag-diagnostiek',label:tr(lang,'Прапорці функцій','Functievlaggen'),badge:(vlagDiag?(vlagDiag.validatie.conflicten.length+vlagDiag.validatie.ontbrekendeVereisten.length+vlagDiag.verouderdActief.length+vlagDiag.opruimenKandidaten.length):0)||undefined,icoon:Settings2},
               {id:'diag-anker:.adg-gereedschap',label:tr(lang,'Пошук і фільтр стану','Zoeken en filter'),icoon:Filter},
             ],
           },
@@ -877,7 +897,49 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   const roles=<section className='admin-section' data-admin-roles><header><Users/><div><h2>{tr(lang,'Адміністративні ролі','Beheerdersrollen')} <HulpVraag k='admin.rol.rol' lang={lang} /></h2><p>{tr(lang,'Суперадміністратор-власник захищений. Делеговані ролі отримують лише визначені повноваження.','De superbeheerder-eigenaar is beschermd. Gedelegeerde rollen krijgen alleen vastgelegde bevoegdheden.')}</p></div></header><div id='admin-roles-form' className='admin-role-form'><select data-hulp-vrij='keuze' value={roleEmail} onChange={event=>setRoleEmail(event.target.value)} disabled={!can('roles.manage')||busy}><option value=''>{tr(lang,'Оберіть користувача','Kies een gebruiker')}</option>{data.users.filter(item=>!item.owner).map(item=><option value={item.email} key={item.id}>{item.name} · {item.email}</option>)}</select><select data-hulp='admin.rol.rol' value={roleValue} onChange={event=>setRoleValue(event.target.value as AdminRole)} disabled={!can('roles.manage')||busy}><option value='security_admin'>{roleLabel(lang,'security_admin')}</option><option value='apps_admin'>{roleLabel(lang,'apps_admin')}</option><option value='directory_admin'>{roleLabel(lang,'directory_admin')}</option><option value='support_viewer'>{roleLabel(lang,'support_viewer')}</option><option value='none'>{roleLabel(lang,'none')}</option></select><button disabled={!can('roles.manage')||!roleEmail||busy} onClick={()=>void write('/api/owner/admin/roles/save',{email:roleEmail,role:roleValue})}>{tr(lang,'Застосувати роль','Rol toepassen')}</button></div><div id='admin-roles-list' className='admin-cards'>{data.users.map(item=><article key={item.id}><Users/><div><strong>{item.name}</strong><span>{item.email}</span><small><Term lang={lang} raw={item.status}/> · {roleLabel(lang,item.adminRole)}</small></div>{item.owner&&<b>{tr(lang,'Захищений власник','Beschermde eigenaar')}</b>}</article>)}</div></section>;
   const heldTekst=ADMIN_HELD_TEKSTEN[actieveTab];
   const ActiefTabIcoon=ADMIN_ANKER_TABS.find(rij=>rij[0]===actieveTab)?.[3]||ShieldCheck;
-  const diagnostics=<AdminDiagnosticsView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;
+  const diagnostics=<><AdminDiagnosticsView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>
+    <section id='admin-vlag-diagnostiek' className='admin-section' data-admin-vlag-diagnostiek='1'>
+      <header>
+        <Settings2/>
+        <div>
+          <h2>{tr(lang,'Діагностика перемикачів функцій','Diagnostiek van functievlaggen')}</h2>
+          <p>{tr(lang,'Живий стан конфліктів, відсутніх залежностей, активних застарілих прапорців та кандидатів на прибирання (VLAG-002).','Live overzicht van conflicten, ontbrekende afhankelijkheden, actieve verouderde vlaggen en opruimkandidaten (VLAG-002).')}</p>
+        </div>
+        <button type='button' onClick={()=>void laadVlagDiag()}><RefreshCw/>{tr(lang,'Оновити','Vernieuwen')}</button>
+      </header>
+      {vlagDiag?(
+        <div className='admin-cards'>
+          <article>
+            <ShieldCheck/>
+            <div>
+              <strong>{tr(lang,'Узгодженість правил','Regelconsistentie')}: {vlagDiag.validatie.ok?tr(lang,'у нормі','in orde'):tr(lang,'виявлено порушення','problemen gevonden')}</strong>
+              <span>{tr(lang,'Активні прапорці','Actieve vlaggen')}: {vlagDiag.actief} / {vlagDiag.totaal}</span>
+              <small>{tr(lang,'Конфлікти','Conflicten')}: {vlagDiag.validatie.conflicten.length} · {tr(lang,'Відсутні залежності','Ontbrekende vereisten')}: {vlagDiag.validatie.ontbrekendeVereisten.length}</small>
+            </div>
+          </article>
+          <article>
+            <TriangleAlert/>
+            <div>
+              <strong>{tr(lang,'Застарілі й прибирання','Verouderd en opruimen')}</strong>
+              <span>{tr(lang,'Активні застарілі (VLAG_VEROUDERD)','Actief verouderd (VLAG_VEROUDERD)')}: {vlagDiag.verouderdActief.length}</span>
+              <small>{tr(lang,'До прибирання (VLAG_OPRUIMEN)','Klaar om op te ruimen (VLAG_OPRUIMEN)')}: {vlagDiag.opruimenKandidaten.length}{vlagDiag.onbekendeSleutels.length>0?` · ${tr(lang,'Незареєстровані','Ongeregistreerd')}: ${vlagDiag.onbekendeSleutels.join(', ')}`:''}</small>
+            </div>
+          </article>
+          {vlagDiag.validatie.conflicten.map(c=>(
+            <article key={`c-${c.sleutel}-${c.tegenhanger}`}><TriangleAlert/><div><strong>VLAG_CONFLICT: {c.sleutel} ↔ {c.tegenhanger}</strong><span>{tr(lang,c.redenUk,c.redenNl)}</span></div></article>
+          ))}
+          {vlagDiag.validatie.ontbrekendeVereisten.map(d=>(
+            <article key={`d-${d.sleutel}-${d.vereist}`}><TriangleAlert/><div><strong>VLAG_VEREIST_ONTBREEKT: {d.sleutel} → {d.vereist}</strong><span>{tr(lang,d.redenUk,d.redenNl)}</span></div></article>
+          ))}
+          {vlagDiag.verouderdActief.map(w=>(
+            <article key={`w-${w.sleutel}`}><Clock/><div><strong>VLAG_VEROUDERD: {w.sleutel}</strong><span>{tr(lang,w.redenUk,w.redenNl)}</span>{w.vervanger?<small>{tr(lang,'Заміна','Vervanger')}: {w.vervanger}</small>:null}</div></article>
+          ))}
+        </div>
+      ):(
+        <p className='admin-notice'>{vlagDiagFout?tr(lang,'Жива перевірка прапорців доступна для власника або активного технічного профілю.','Live vlagdiagnostiek is beschikbaar voor de eigenaar of een actief technisch profiel.'):tr(lang,'Завантажуємо стан перемикачів функцій…','Status van functievlaggen wordt geladen…')}</p>
+      )}
+    </section>
+  </>;
   const contour=<Geheimen lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;
   const updates=<AdminUitrolView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;
   const audit=<AuditPagina lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;

@@ -62,33 +62,16 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(.afv-mq-schil, .afv, .af
   --afz-unk: var(--mq-stil);
 }
 
-/* Позаоболонкові діалогові та бічні шари у тілі документа для Білої та Чорної класики */
-html.palet-klassiek-wit .afv-laag {
-  color-scheme: light;
-  --mq-accent: var(--mq-kl-wit-accent);
-  --mq-accent-2: var(--mq-kl-wit-accent-2);
-  --mq-accent-op: var(--mq-kl-wit-accent-op);
-  --mq-knop-primair-bg: var(--mq-kl-wit-accent);
-  --mq-knop-primair-tekst: var(--mq-kl-wit-accent-op);
-  --accent: var(--mq-kl-wit-accent);
-  --accentText: var(--mq-kl-wit-accent-op);
-  --text-on-accent: var(--mq-kl-wit-accent-op);
+/* Позаоболонкові діалогові та бічні шари у тілі документа для Білої та Чорної класики (успадковують тему й колір піддомену) */
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart) .afv-laag {
+  --mq-accent-2: var(--mq-accent);
+  --mq-knop-primair-bg: var(--mq-accent);
+  --mq-knop-primair-tekst: var(--mq-accent-op);
+  --accent: var(--mq-accent);
+  --accentText: var(--mq-accent-op);
+  --text-on-accent: var(--mq-accent-op);
   --accent-soft: var(--mq-oppervlak-hover);
-  --focus: var(--mq-kl-wit-accent);
-}
-
-html.palet-klassiek-zwart .afv-laag {
-  color-scheme: dark;
-  --mq-accent: var(--mq-kl-zwart-accent);
-  --mq-accent-2: var(--mq-kl-zwart-accent-2);
-  --mq-accent-op: var(--mq-kl-zwart-accent-op);
-  --mq-knop-primair-bg: var(--mq-kl-zwart-accent);
-  --mq-knop-primair-tekst: var(--mq-kl-zwart-accent-op);
-  --accent: var(--mq-kl-zwart-accent);
-  --accentText: var(--mq-kl-zwart-accent-op);
-  --text-on-accent: var(--mq-kl-zwart-accent-op);
-  --accent-soft: var(--mq-oppervlak-hover);
-  --focus: var(--mq-kl-zwart-accent);
+  --focus: var(--mq-accent);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

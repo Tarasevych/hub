@@ -746,3 +746,774 @@ export const HELP_FLAGS: HelpLagen = {
   dev: ['Таблиця app.feature_flags на вашому сервері; відповідь у форматі OpenFeature OFREP: POST /api/ofrep/v1/evaluate/flags[/<ключ>]. Частка — постійний «кошик» FNV-1a(ключ:користувач) % 100. Порядок: тест тестувальника → головний перемикач → список → частка → типове значення.',
     'Tabel app.feature_flags op uw server; antwoord in OpenFeature-OFREP-vorm: POST /api/ofrep/v1/evaluate/flags[/<sleutel>]. Deel = vaste emmer FNV-1a(sleutel:gebruiker) % 100. Volgorde: test van de tester → hoofdschakelaar → lijst → deel → standaard.'],
 };
+
+/**
+ * R4 (VLAG-002): структуровані правила прапорців — групування за функціями, залежності (`vereist`),
+ * несумісності (`conflicten`), застарілі прапорці (`verouderd`), життєвий цикл (`status`) і параметри.
+ */
+export type VlagStatus = 'actief' | 'verouderd' | 'experimenteel' | 'opruimen';
+export type VlagGroepId =
+  | 'identiteit'
+  | 'schil'
+  | 'werkruimte'
+  | 'mail-agenda'
+  | 'cloud-foto'
+  | 'meldingen-zoek'
+  | 'integraties-api'
+  | 'tech-ai';
+
+export type VlagVerouderd = {
+  sinds: string;
+  vervanger?: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagParameter = {
+  sleutel: string;
+  naam: [string, string];
+  beschrijving: [string, string];
+  standaard: string | number | boolean;
+};
+
+export type VlagRegel = VlagUitleg & {
+  sleutel: string;
+  functie: [string, string];
+  groep: VlagGroepId;
+  status: VlagStatus;
+  vereist?: string[];
+  conflicten?: string[];
+  verouderd?: VlagVerouderd;
+  parameters?: VlagParameter[];
+};
+
+export type VlagConflictMelding = {
+  sleutel: string;
+  tegenhanger: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagVereisteMelding = {
+  sleutel: string;
+  vereist: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagWaarschuwing = {
+  code: 'VLAG_VEROUDERD' | 'VLAG_OPRUIMEN';
+  sleutel: string;
+  vervanger?: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagFoutMelding = {
+  code: 'VLAG_CONFLICT' | 'VLAG_VEREIST_ONTBREEKT';
+  sleutel: string;
+  gerelateerd: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagValidatieUitkomst = {
+  ok: boolean;
+  conflicten: VlagConflictMelding[];
+  ontbrekendeVereisten: VlagVereisteMelding[];
+  ontbreekt: VlagVereisteMelding[];
+  waarschuwingen: VlagWaarschuwing[];
+  fouten: VlagFoutMelding[];
+};
+
+export const VLAG_GROEPEN: ReadonlyArray<{
+  id: VlagGroepId;
+  naam: [string, string];
+  omschrijving: [string, string];
+}> = [
+  {
+    id: 'identiteit',
+    naam: ['Ідентичність і вхід', 'Identiteit en aanmelden'],
+    omschrijving: [
+      'Сторінка облікового запису, способи входу, гостьові коди, Telegram та підтвердження пристроїв.',
+      'Accountpagina, aanmeldmethoden, gastcodes, Telegram en apparaatbevestiging.',
+    ],
+  },
+  {
+    id: 'schil',
+    naam: ['Оболонка, меню й вигляд', 'Schil, menu en weergave'],
+    omschrijving: [
+      'Меню облікового запису, навігаційна рейка, безпечна ширина на телефоні, сталі посилання та режим памʼяті.',
+      'Accountmenu, navigatierail, veilige mobiele breedte, vaste links en geheugenstand.',
+    ],
+  },
+  {
+    id: 'werkruimte',
+    naam: ['Дім, робочий стіл, нотатки й CRM', 'Huis, werkblad, notities en CRM'],
+    omschrijving: [
+      'Головний екран, блоки робочого столу, нотатки, федерація завдань, контакти та огляд мереж.',
+      'Thuisscherm, werkbladblokken, notities, takenfederatie, CRM en sociaal overzicht.',
+    ],
+  },
+  {
+    id: 'mail-agenda',
+    naam: ['Пошта, календар і вкладення', 'Mail, agenda en bijlagen'],
+    omschrijving: [
+      'Пошук і мости пошти, надійне декодування листів, календар v3 та переглядач вкладень.',
+      'Mailzoeken en -bruggen, robuuste e-mailweergave, agenda v3 en bijlageviewer.',
+    ],
+  },
+  {
+    id: 'cloud-foto',
+    naam: ['Файли (Cloud) і Фото', 'Bestanden (Cloud) en Foto’s'],
+    omschrijving: [
+      'Сховище файлів, зовнішні диски та WebDAV, дерево адаптерів і служба фотографій.',
+      'Bestandsopslag, externe schijven en WebDAV, adapterboom en fotodienst.',
+    ],
+  },
+  {
+    id: 'meldingen-zoek',
+    naam: ['Сповіщення та пошук', 'Meldingen en zoeken'],
+    omschrijving: [
+      'Центр сповіщень, пояснення й докази доставлення, єдиний і семантичний пошук.',
+      'Meldingencentrum, uitleg en afleverbewijs, geïntegreerd en semantisch zoeken.',
+    ],
+  },
+  {
+    id: 'integraties-api',
+    naam: ['Інтеграції, GitHub, API та MCP', 'Integraties, GitHub, API en MCP'],
+    omschrijving: [
+      'Каталог сервісів, GitHub-контекст, платформовий API, MCP-інструменти, екосистемні потоки та власні домени.',
+      'Dienstencatalogus, GitHub-context, platform-API, MCP-gereedschap, werkstromen en eigen domeinen.',
+    ],
+  },
+  {
+    id: 'tech-ai',
+    naam: ['Технічні простори, агенти й ШІ', 'Tech-ruimtes, agenten en AI'],
+    omschrijving: [
+      'Технічні простори й сертифікати, оновлення та розгортання, агенти, конектори та моделі ШІ.',
+      'Technische ruimtes en certificaten, uitrol, agenten, koppelaars en AI-modellen.',
+    ],
+  },
+];
+
+type VlagMeta = {
+  functie: [string, string];
+  groep: VlagGroepId;
+  status: VlagStatus;
+  vereist?: string[];
+  conflicten?: string[];
+  verouderd?: VlagVerouderd;
+  parameters?: VlagParameter[];
+};
+
+const VLAG_META: Record<string, VlagMeta> = {
+  'identiteit-account-atelier': {
+    functie: ['Кабінет і вхід', 'Account en inloggen'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'identiteit-account-maquette': {
+    functie: ['Кабінет і вхід', 'Account en inloggen'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['identiteit-account-atelier'],
+  },
+  'apparaat-bevestiging-v1': {
+    functie: ['Безпека пристроїв', 'Apparaatbeveiliging'],
+    groep: 'identiteit',
+    status: 'actief',
+    parameters: [
+      {
+        sleutel: 'ttl_min',
+        naam: ['Термін очікування коду (хв)', 'Geldigheid bevestigingscode (min)'],
+        beschrijving: ['Скільки хвилин діє запит підтвердження нового пристрою.', 'Hoeveel minuten een verzoek tot apparaatbevestiging geldig blijft.'],
+        standaard: 10,
+      },
+    ],
+  },
+  'mobiel-breedte-veilig-v1': {
+    functie: ['Мобільна верстка', 'Mobiele weergave'],
+    groep: 'schil',
+    status: 'actief',
+  },
+  'lezer-fout-blijft-open-v1': {
+    functie: ['Читач листів', 'Berichtlezer'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'mail-tekst-utf8-terugval-v1': {
+    functie: ['Читач листів', 'Berichtlezer'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'maquette-zwevend-rail-verbergen-v1': {
+    functie: ['Навігаційна рейка', 'Navigatierail'],
+    groep: 'schil',
+    status: 'actief',
+  },
+  'posta-vensters-herstel-v1': {
+    functie: ['Вікна пошти', 'Mailvensters'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'bijlage-weergave-gedeeld-v1': {
+    functie: ['Перегляд вкладень', 'Bijlageweergave'],
+    groep: 'mail-agenda',
+    status: 'actief',
+    vereist: ['bijlage-viewer-v2'],
+  },
+  'telegram-aanmelden-v1': {
+    functie: ['Вхід через Telegram', 'Inloggen via Telegram'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'telegram-v2': {
+    functie: ['Вхід через Telegram', 'Inloggen via Telegram'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['telegram-aanmelden-v1'],
+  },
+  'telegram-aanmeld-maket-v1': {
+    functie: ['Вхід через Telegram', 'Inloggen via Telegram'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['telegram-aanmelden-v1'],
+  },
+  'gastcodes-iedereen': {
+    functie: ['Гостьові коди доступу', 'Gasttoegangscodes'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-passkey': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-wachtwoord': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-extern': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-sms': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmeldmethoden-vnext': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmeldmethoden-kaart-v2': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['aanmeldmethoden-vnext'],
+  },
+  'afstemming-vnext': {
+    functie: ['Синхронізація та обслуговування', 'Afstemming en onderhoud'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'cloud-vnext': {
+    functie: ['Файлове сховище Cloud', 'Bestandsopslag Cloud'],
+    groep: 'cloud-foto',
+    status: 'actief',
+  },
+  'foto-dienst': {
+    functie: ['Служба Фото', 'Fotodienst'],
+    groep: 'cloud-foto',
+    status: 'actief',
+  },
+  'cloud-m4-koppelingen-v1': {
+    functie: ['Посилання у Cloud', 'Cloud-deellinks'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m5-catalogus-v1': {
+    functie: ['Каталог дисків Cloud', 'Cloud-schijvencatalogus'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m6-beheer-v1': {
+    functie: ['Керування дисками Cloud', 'Beheer van Cloud-schijven'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m8-mappen-v1': {
+    functie: ['Дерево папок Cloud', 'Cloud-mappenboom'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m10-beheer-v1': {
+    functie: ['Політики Cloud', 'Cloud-beleid'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m10-omgeving-v1': {
+    functie: ['Політики Cloud', 'Cloud-beleid'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-m10-beheer-v1'],
+  },
+  'cloud-m11-voorbeeld-v1': {
+    functie: ['Попередній перегляд Cloud', 'Cloud-voorvertoning'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-webdav-v1': {
+    functie: ['Зовнішні WebDAV-диски', 'Externe WebDAV-schijven'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'foto-google-drive-v1': {
+    functie: ['Служба Фото', 'Fotodienst'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['foto-dienst'],
+  },
+  'menu-kalender-foto-eigen': {
+    functie: ['Пункти меню сервісів', 'Menu-items voor diensten'],
+    groep: 'schil',
+    status: 'verouderd',
+    verouderd: {
+      sinds: 'CONSOLIDATIE-001',
+      vervanger: 'accountmenu-v3',
+      redenUk: 'Окремий перемикач пунктів поглинуто єдиним меню сервісів v3.',
+      redenNl: 'Afzonderlijke menuschakelaar is opgenomen in het uniforme accountmenu v3.',
+    },
+  },
+  'huis-vnext': {
+    functie: ['Служба «Дім»', 'Dienst «Huis»'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'notities-vnext': {
+    functie: ['Служба «Нотатки»', 'Dienst «Notities»'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'notities-agenda-brug-v1': {
+    functie: ['Звʼязок Нотаток і Календаря', 'Brug Notities en Agenda'],
+    groep: 'werkruimte',
+    status: 'actief',
+    vereist: ['notities-vnext', 'agenda-v3'],
+  },
+  'bijlage-viewer-v2': {
+    functie: ['Перегляд вкладень', 'Bijlageweergave'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'accountmenu-v2': {
+    functie: ['Меню облікового запису', 'Accountmenu'],
+    groep: 'schil',
+    status: 'verouderd',
+    verouderd: {
+      sinds: 'RELEASE-001',
+      vervanger: 'accountmenu-v3',
+      redenUk: 'Уніфіковане меню облікового запису v3 (R2.4) замінило попередні варіанти v1/v2.',
+      redenNl: 'Het uniforme accountmenu v3 (R2.4) vervangt de eerdere v1/v2-varianten.',
+    },
+  },
+  'accountmenu-v3': {
+    functie: ['Меню облікового запису', 'Accountmenu'],
+    groep: 'schil',
+    status: 'actief',
+  },
+  'integraties-catalogus-v2': {
+    functie: ['Каталог інтеграцій', 'Integratiecatalogus'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'verbindingen-centrum-v2': {
+    functie: ['Центр зʼєднань', 'Verbindingencentrum'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'uitrol-weergave-v2': {
+    functie: ['Розгортання та випуски', 'Uitrol en releases'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'mail-zoeken-v2': {
+    functie: ['Пошук у пошті', 'Zoeken in mail'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'mail-dienstbruggen-v1': {
+    functie: ['Мости пошти до інших служб', 'Mail-dienstbruggen'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'agenda-v3': {
+    functie: ['Служба «Календар»', 'Dienst «Agenda»'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'agenda-koppelingen-v1': {
+    functie: ['Зовнішні календарі CalDAV/ICS', 'Externe CalDAV/ICS-agenda’s'],
+    groep: 'mail-agenda',
+    status: 'actief',
+    vereist: ['agenda-v3'],
+  },
+  'meldingen-v2': {
+    functie: ['Центр сповіщень', 'Meldingencentrum'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+  },
+  'meldingen-uitleg-v3': {
+    functie: ['Центр сповіщень', 'Meldingencentrum'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+    vereist: ['meldingen-v2'],
+  },
+  'ruimtes-scheiding': {
+    functie: ['Технічні простори', 'Technische ruimtes'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'ssh-certificaat': {
+    functie: ['SSH-сертифікати', 'SSH-certificaten'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'tech-ruimtes-v2': {
+    functie: ['Технічні простори', 'Technische ruimtes'],
+    groep: 'tech-ai',
+    status: 'actief',
+    vereist: ['ruimtes-scheiding'],
+  },
+  'tech-ruimtes-v2-schaduw': {
+    functie: ['Технічні простори', 'Technische ruimtes'],
+    groep: 'tech-ai',
+    status: 'verouderd',
+    vereist: ['tech-ruimtes-v2'],
+    verouderd: {
+      sinds: 'RELEASE-001',
+      vervanger: 'tech-ruimtes-v2',
+      redenUk: 'Тіньова звірка технічних просторів v2 більше не потрібна після переходу на v2.',
+      redenNl: 'Schaduwvergelijking voor tech-ruimtes v2 is overbodig na volledige overstap op v2.',
+    },
+  },
+  'werkblad-v3': {
+    functie: ['Робочий стіл', 'Werkblad'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'werkblad-blokken': {
+    functie: ['Робочий стіл', 'Werkblad'],
+    groep: 'werkruimte',
+    status: 'actief',
+    vereist: ['werkblad-v3'],
+  },
+  'klantrelatiebeheer-v1': {
+    functie: ['CRM і контакти', 'CRM en contacten'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'werkblad-snelkoppelingen-v1': {
+    functie: ['Робочий стіл', 'Werkblad'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'social-overzicht-v1': {
+    functie: ['Соціальні мережі', 'Sociale netwerken'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'integraties-adapter-opslaan-v1': {
+    functie: ['Власні адаптери інтеграцій', 'Eigen integratie-adapters'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'afstemming-volledig-v1': {
+    functie: ['Синхронізація та обслуговування', 'Afstemming en onderhoud'],
+    groep: 'integraties-api',
+    status: 'actief',
+    vereist: ['afstemming-vnext'],
+  },
+  'ai-chat-apparaatkeuze-v1': {
+    functie: ['ШІ-асистент і вибір моделей', 'AI-chat en modelkeuze'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'api-platform-lees-v1': {
+    functie: ['Платформовий API v1', 'Platform-API v1'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'mcp-bronnen-live-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'ai-prijzen-ophalen': {
+    functie: ['Тарифи та ліміти ШІ', 'AI-prijzen en verbruik'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'uitrol-telegram-koppeling-v1': {
+    functie: ['Розгортання та випуски', 'Uitrol en releases'],
+    groep: 'tech-ai',
+    status: 'actief',
+    vereist: ['uitrol-weergave-v2'],
+  },
+  'melding-verbinding-bewijs-v1': {
+    functie: ['Надійність сповіщень', 'Meldingsbetrouwbaarheid'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+  },
+  'melding-kapsel-aflevering-v1': {
+    functie: ['Надійність сповіщень', 'Meldingsbetrouwbaarheid'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+  },
+  'eigen-domeinen-v1': {
+    functie: ['Власні домени і DNS', 'Eigen domeinen en DNS'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'github-werkruimte-volledig': {
+    functie: ['Робочий простір GitHub', 'GitHub-werkruimte'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'agenten-systeem-v1': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'koppelaar-zcode-v1': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+    vereist: ['agenten-systeem-v1'],
+  },
+  'koppelaar-antigravity-v2': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+    vereist: ['agenten-systeem-v1'],
+  },
+  'koppelaar-cursor-v1': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+    vereist: ['agenten-systeem-v1'],
+  },
+  'pc-koppelen-v1': {
+    functie: ['Підключення робочих ПК', 'Werk-pc’s koppelen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'sleutelkaart-v1': {
+    functie: ['Фізична ключ-картка', 'Fysieke sleutelkaart'],
+    groep: 'identiteit',
+    status: 'experimenteel',
+  },
+  'vaste-links-v1': {
+    functie: ['Постійні посилання', 'Vaste links'],
+    groep: 'schil',
+    status: 'experimenteel',
+  },
+  'geheugenstand-v1': {
+    functie: ['Режим памʼяті оболонки', 'Geheugenstand'],
+    groep: 'schil',
+    status: 'experimenteel',
+  },
+  'ecosysteem-koppelingen-v1': {
+    functie: ['Граф міжслужбових звʼязків', 'Ecosysteemkoppelingen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'taken-federatie-v1': {
+    functie: ['Федерація завдань', 'Takenfederatie'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    parameters: [
+      {
+        sleutel: 'sync_interval_s',
+        naam: ['Інтервал звірки (сек)', 'Synchronisatie-interval (sec)'],
+        beschrijving: ['Як часто перевіряється NAHADUVANNYA.md на зміни.', 'Hoe vaak NAHADUVANNYA.md op wijzigingen wordt gecontroleerd.'],
+        standaard: 300,
+      },
+    ],
+  },
+  'crm-ecosysteem-dossier-v1': {
+    functie: ['CRM і контакти', 'CRM en contacten'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    vereist: ['klantrelatiebeheer-v1'],
+  },
+  'cloud-adapters-boom-v1': {
+    functie: ['Каталог дисків Cloud', 'Cloud-schijvencatalogus'],
+    groep: 'cloud-foto',
+    status: 'experimenteel',
+    vereist: ['cloud-vnext'],
+  },
+  'huis-levende-regels-v1': {
+    functie: ['Служба «Дім»', 'Dienst «Huis»'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    vereist: ['huis-vnext'],
+  },
+  'github-afstemming-stroom-v1': {
+    functie: ['Робочий простір GitHub', 'GitHub-werkruimte'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['github-werkruimte-volledig'],
+  },
+  'zoek-alle-diensten-v1': {
+    functie: ['Глобальний пошук екосистеми', 'Globaal ecosysteemzoeken'],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+  },
+  'zoek-semantisch-hybride-v1': {
+    functie: ['Глобальний пошук екосистеми', 'Globaal ecosysteemzoeken'],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+    vereist: ['zoek-alle-diensten-v1'],
+  },
+  'mcp-v2-volledig-ecosysteem-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['mcp-bronnen-live-v1'],
+  },
+  'mcp-klant-oauth-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['mcp-bronnen-live-v1'],
+  },
+  'api-v1-schrijf-en-webhooks-v1': {
+    functie: ['Платформовий API v1', 'Platform-API v1'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['api-platform-lees-v1'],
+  },
+  'ecosysteem-werkstromen-v1': {
+    functie: ['Міжслужбові потоки подій', 'Ecosysteem-werkstromen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['ecosysteem-koppelingen-v1'],
+    parameters: [
+      {
+        sleutel: 'max_diepte',
+        naam: ['Макс. глибина ланцюжка', 'Max. ketendiepte'],
+        beschrijving: ['Захист від зациклення міжслужбових тригерів.', 'Lusbeveiliging voor ketens van gebeurtenissen.'],
+        standaard: 5,
+      },
+    ],
+  },
+};
+
+export const VLAG_REGELS: Record<string, VlagRegel> = Object.fromEntries(
+  Object.entries(VLAG_UITLEG).map(([sleutel, uitleg]) => {
+    const meta = VLAG_META[sleutel] ?? {
+      functie: ['Загальна функція', 'Algemene functie'] as [string, string],
+      groep: 'schil' as VlagGroepId,
+      status: 'actief' as VlagStatus,
+    };
+    return [sleutel, { sleutel, ...uitleg, ...meta }];
+  }),
+);
+
+export function vlagRegel(sleutel: string): VlagRegel | null {
+  return VLAG_REGELS[sleutel] ?? null;
+}
+
+/**
+ * Перевірка сумісності комбінації прапорців (R4 / VLAG-002):
+ * - блокує взаємні виключення (`conflicten`) і відсутні залежності (`vereist`), повертаючи `ok: false`;
+ * - збирає неблокувальні попередження для активних застарілих (`verouderd`) і готових до прибирання (`opruimen`) прапорців.
+ */
+export function valideerVlaggenCombinatie(
+  standen: Record<string, boolean>,
+  regels: Record<string, Pick<VlagRegel, 'naam' | 'status' | 'vereist' | 'conflicten' | 'verouderd'>> = VLAG_REGELS,
+): VlagValidatieUitkomst {
+  const conflicten: VlagConflictMelding[] = [];
+  const ontbrekendeVereisten: VlagVereisteMelding[] = [];
+  const waarschuwingen: VlagWaarschuwing[] = [];
+  const fouten: VlagFoutMelding[] = [];
+  const gezienConflict = new Set<string>();
+  const gezienVereiste = new Set<string>();
+
+  for (const [sleutel, actief] of Object.entries(standen)) {
+    if (actief !== true) continue;
+    const regel = regels[sleutel];
+    if (!regel) continue;
+
+    for (const tegenhanger of regel.conflicten ?? []) {
+      if (standen[tegenhanger] !== true) continue;
+      const paar = sleutel < tegenhanger ? `${sleutel}::${tegenhanger}` : `${tegenhanger}::${sleutel}`;
+      if (gezienConflict.has(paar)) continue;
+      gezienConflict.add(paar);
+      const tegenRegel = regels[tegenhanger];
+      const naamUk = regel.naam[0] || sleutel;
+      const naamNl = regel.naam[1] || sleutel;
+      const tegenUk = tegenRegel?.naam[0] || tegenhanger;
+      const tegenNl = tegenRegel?.naam[1] || tegenhanger;
+      const redenUk = `Прапорець «${naamUk}» (${sleutel}) несумісний із «${tegenUk}» (${tegenhanger}).`;
+      const redenNl = `Schakelaar «${naamNl}» (${sleutel}) is onverenigbaar met «${tegenNl}» (${tegenhanger}).`;
+      conflicten.push({ sleutel, tegenhanger, redenUk, redenNl });
+      fouten.push({ code: 'VLAG_CONFLICT', sleutel, gerelateerd: tegenhanger, redenUk, redenNl });
+    }
+
+    for (const vereist of regel.vereist ?? []) {
+      if (standen[vereist] === true) continue;
+      const paar = `${sleutel}=>${vereist}`;
+      if (gezienVereiste.has(paar)) continue;
+      gezienVereiste.add(paar);
+      const reqRegel = regels[vereist];
+      const naamUk = regel.naam[0] || sleutel;
+      const naamNl = regel.naam[1] || sleutel;
+      const reqUk = reqRegel?.naam[0] || vereist;
+      const reqNl = reqRegel?.naam[1] || vereist;
+      const redenUk = `Для «${naamUk}» (${sleutel}) спочатку потрібно ввімкнути «${reqUk}» (${vereist}).`;
+      const redenNl = `Voor «${naamNl}» (${sleutel}) moet eerst «${reqNl}» (${vereist}) ingeschakeld zijn.`;
+      ontbrekendeVereisten.push({ sleutel, vereist, redenUk, redenNl });
+      fouten.push({ code: 'VLAG_VEREIST_ONTBREEKT', sleutel, gerelateerd: vereist, redenUk, redenNl });
+    }
+
+    if (regel.status === 'verouderd' || regel.status === 'opruimen' || regel.verouderd) {
+      const code = regel.status === 'opruimen' ? 'VLAG_OPRUIMEN' : 'VLAG_VEROUDERD';
+      const redenUk =
+        regel.verouderd?.redenUk ||
+        `Прапорець «${regel.naam[0] || sleutel}» позначено як застарілий і готовий до переведення у постійний стан.`;
+      const redenNl =
+        regel.verouderd?.redenNl ||
+        `Schakelaar «${regel.naam[1] || sleutel}» is als verouderd gemarkeerd en klaar om blijvend in de code op te nemen.`;
+      waarschuwingen.push({
+        code,
+        sleutel,
+        vervanger: regel.verouderd?.vervanger,
+        redenUk,
+        redenNl,
+      });
+    }
+  }
+
+  return {
+    ok: conflicten.length === 0 && ontbrekendeVereisten.length === 0,
+    conflicten,
+    ontbrekendeVereisten,
+    ontbreekt: ontbrekendeVereisten,
+    waarschuwingen,
+    fouten,
+  };
+}
+

@@ -9,7 +9,7 @@ import {LINK_GEMAAKT,PER_ADRES_GELUKT} from './delen/delen-logica'; // IDENTITEI
 import {type DeelWerkruimte} from '../shared/werkruimte-rechten';
 import {setAccountClaim} from './account-claim';
 import {ArchiveRestore,ArrowLeft,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck} from 'lucide-react';
-import {useVlag} from './functievlag-lezen';
+import {useVlag,vlagNu,vlaggenBekend} from './functievlag-lezen';
 import './verenigd-dienst-inhoud.css';
 import type {SettingsShareInput,SettingsWidgetInput} from './InstellingencentrumWeergave';
 // PERF-001 (09.11.2026): GitHub- en API-weergave lui geladen — samen ~150 KB die vroeger in de startbundel van ELK subdomein zaten.
@@ -66,8 +66,16 @@ const SettingsCenterView=lazy(()=>import('./InstellingencentrumWeergave'));
 const SocialOverzicht=lazy(()=>import('./social/SocialOverzicht'));
 const EigenDomeinenDns=lazy(()=>import('./domeinen/EigenDomeinenDns')); /* DOMEIN-001 4.9: lui, alleen met de vlag eigen-domeinen-v1 */
 
+const vlagVoorPreload=(sleutel:string):boolean|null=>{
+  if(vlaggenBekend())return vlagNu(sleutel,false);
+  try{
+    const v=sessionStorage.getItem(`mr-vlag:${sleutel}`);
+    return v==='1'?true:v==='0'?false:null;
+  }catch{return null}
+};
+
 // Het blok van de dienst die nu open is alvast ophalen, parallel aan de eerste weergave (anders volgt het pas na de hoofdbundel).
-// Alleen voor een bekende sessie; anoniem toont alleen het aanmeldscherm.
+// Alleen voor een bekende sessie; anoniem toont alleen het aanmeldscherm; en vlaggestuurde pagina's nooit blind als legacy voorladen.
 const preloadCurrentView=()=>{
   try{
     if((window as unknown as {__TSV_PRESENTATION__?:{session?:string}}).__TSV_PRESENTATION__?.session!=='known')return;
@@ -75,7 +83,23 @@ const preloadCurrentView=()=>{
     if(s==='mail')void import('./MailFunctioneelWeergave');
     else if(s==='identity')void import('./InstellingencentrumWeergave');
     else if(s==='ai')void import('./AIDienstWeergave');
-    else if(s==='cloud')void import('./CloudFunctioneelWeergave');
+    else if(s==='cloud'){
+      const tab=tabFromLocation('cloud');
+      const vnext=vlagVoorPreload('cloud-vnext');
+      if(vnext===true||tab==='files'||tab==='shared')void import('./cloud-vnext/CloudPagina');
+      else if(vnext===false)void import('./CloudFunctioneelWeergave');
+      else void import('./CloudVnextWissel');
+    }
+    else if(s==='huis'){
+      const vnext=vlagVoorPreload('huis-vnext');
+      if(vnext===true)void import('./huis/HuisPagina');
+      else void import('./DomoticaWeergave');
+    }
+    else if(s==='api'&&tabFromLocation('api')==='reconciliation'){
+      const vnext=vlagVoorPreload('afstemming-vnext');
+      if(vnext===true)void import('./afstemming-vnext/AfstemmingPagina');
+      else void import('./AfstemmingWissel');
+    }
     else if(s==='mcp')void import('./McpDienstWeergave');
   }catch{/* voorladen is optioneel */}
 };
@@ -86,6 +110,7 @@ import {aanmeldPauzeBericht,aanmeldStartFoutTekst,leesAanmeldPauze,leesActieveAa
 import {releaseBootShell} from './opstart-schil';
 import {CANONICAL_AUTH_CHANGE,broadcastCanonicalAuthChange,listenCanonicalAuthChanges} from './canoniek-gebeurtenissen';
 import {clearAllMailPrivateCaches,endMailPrivateCacheSession,forgetMailPrivateCacheOwner,setMailPrivateCacheRemembered} from './mail-bijlage-cache';
+import {invalidateMailAccountsSwrCache} from './mail-aanbieder-toestand';
 import {leesAanmeldenOnthouden,leesOnthoudenVanafVolgende,zetAanmeldenOnthouden} from './aanmelden-onthouden';
 import {haalMeldingNaHerladen} from './platform/melding-na-herladen'; // IDENTITEIT-015
 import {isPoortWeigering} from './geheim/tweede-factor-poort-brug'; // IDENTITEIT-015 (aanmelden-sleutels): ворота — не помилка завантаження
@@ -505,6 +530,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     };
     setKnownAccounts(current=>retainEqual(current,snapshot.accounts));
     if(doel&&!snapshot.accounts.some(item=>item.user.email===doel.email))forgetAccountPreviewHistory(doel);
+    invalidateMailAccountsSwrCache();
     if(forgottenUserId)await forgetMailPrivateCacheOwner(forgottenUserId);
     if(!user&&!snapshot.accounts.length)clearEcosystemDeviceSessionHint();
     return snapshot;
@@ -530,6 +556,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       const response=await api.post('/api/owner/session/replace-tab-remembered',{service,tabContext:tabContext(),sourceOrigin,grantId});
       wisAanmeldPauze();
       const nieuwId=String((response.data as{user?:{id?:unknown}})?.user?.id||'');
+      invalidateMailAccountsSwrCache();
       if(vorigeUserId&&nieuwId&&vorigeUserId!==nieuwId){stableParticipants.reset();stableSecurity.reset();setRequests([]);setUsers([]);setSecuritySessions([])}
       laatsteSync.current=Date.now();
       applyStable(response.data as Record<string,unknown>,true);
@@ -593,6 +620,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     try{
       const response=await api.post('/api/owner/session/logout-browser-all',{service,tabContext:tabContext(),sourceOrigin});
       setKnownAccounts((response.data.accounts||[])as RememberedAccount[]);
+      invalidateMailAccountsSwrCache();
       await clearAllMailPrivateCaches();
       clearUnifiedCache(true);
       clearEcosystemDeviceSessionHint();
@@ -677,7 +705,8 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     try{
       const response=await api.post('/api/owner/session/logout-account-browser',{service,tabContext:tabContext(),sourceOrigin});
       setKnownAccounts((response.data.accounts||[])as RememberedAccount[]);
-      if(user?.id&&!sessionRemembered)await endMailPrivateCacheSession(user.id);
+      invalidateMailAccountsSwrCache();
+      if(user?.id)await endMailPrivateCacheSession(user.id);
       clearUnifiedCache(false,response.data?.otherAccountsPreserved===true);
       if(response.data?.otherAccountsPreserved!==true)clearEcosystemDeviceSessionHint();
       clearSessionHint();
@@ -780,6 +809,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     setBusy(true);
     try{
       await api.post('/api/owner/identity/security/revoke-all',{service,tabContext:tabContext(),sourceOrigin});
+      invalidateMailAccountsSwrCache();
       await clearAllMailPrivateCaches();
       void import('./platform/kluis-apparaat').then(m=>m.apparaatVergetenLokaal()).catch(()=>undefined); /* 0277: «overal intrekken» (verdacht verlies) = ook de browserhelft van de sleutel weg; de server vergat de zijne al */
       clearUnifiedCache(true);clearEcosystemDeviceSessionHint();clearSessionHint();clearCachedAvatar();setUser(null);setState('signed_out');setSecuritySessions([]);
@@ -792,6 +822,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     setBusy(true);
     try{
       await api.post('/api/owner/identity/account/delete',{service,tabContext:tabContext(),sourceOrigin,confirmEmail:email,codewoord:codewoord||''});
+      invalidateMailAccountsSwrCache();
       if(user?.id)await forgetMailPrivateCacheOwner(user.id);
       clearUnifiedCache(false);clearSessionHint();clearCachedAvatar();setUser(null);setState('signed_out');setSecuritySessions([]);
       /* IDENTITEIT-013: правда про 30 днів на відновлення і зрозуміла причина відмови */
@@ -1065,7 +1096,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         onReadAllNotifications={markRead}
       >
         {gedeeldCode
-          ? <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантажуємо сервіс','Dienst laden')}><i/><i/><i/></section>}><CloudGedeeldWeergave code={gedeeldCode} lang={lang} aangemeldEmail={state==='authorized'?user?.email||'':''} onAanmelden={openSignedOutChooser} onNaarBestanden={()=>{setTab('files');writeLocalTab('cloud','files',lang)}} onSluitKoppeling={()=>{writeLocalTab('cloud','shared',lang);setTab('shared');setMessage(null)}}/></Suspense>
+          ? <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}><CloudGedeeldWeergave code={gedeeldCode} lang={lang} aangemeldEmail={state==='authorized'?user?.email||'':''} onAanmelden={openSignedOutChooser} onNaarBestanden={()=>{setTab('files');writeLocalTab('cloud','files',lang)}} onSluitKoppeling={()=>{writeLocalTab('cloud','shared',lang);setTab('shared');setMessage(null)}}/></Suspense>
           : state==='signed_out'
             ? <SignedOutCenter lang={lang} checking={false} rememberBrowser={rememberBrowser} accounts={knownAccounts} preferredAccount={knownAccounts[0]?.user} onRememberBrowser={kiesOnthouden} onSelectAccount={selectKnownAccount} onForgetAccount={forgetKnownAccount} onGoogle={()=>connect('login')} foutMelding={message&&!isAfgemeldInfo(message[lang])?message[lang]:''} onOpenAccount={openSignedOutChooser}/>
             : checkingMailShell
@@ -1074,7 +1105,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
                 ? <SignedOutCenter lang={lang} checking rememberBrowser={rememberBrowser} accounts={knownAccounts} preferredAccount={knownAccounts[0]?.user} onRememberBrowser={kiesOnthouden} onSelectAccount={selectKnownAccount} onForgetAccount={forgetKnownAccount} onGoogle={()=>connect('login')} onOpenAccount={openSignedOutChooser}/>
                 : service==='mail'
                   ? content()
-                  : <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантажуємо сервіс','Dienst laden')}><i/><i/><i/></section>}>{content()}</Suspense>}
+                  : <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}>{content()}</Suspense>}
       </CanonicalChrome>
       {service==='mail'&&state==='authorized'&&<MailComposeFloat lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={user?.id||''} sessionReady={true}/>}
     </>

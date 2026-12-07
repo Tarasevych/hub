@@ -60,6 +60,7 @@ import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
 import { startMailUtf8TerugvalVlag } from '../backend/mail-utf8-terugval-vlag'; /* MAIL-TEKST-UTF8-TERUGVAL v1 */
+import { maakAchtergrondWerker } from './achtergrond-werker';
 // SEC-002 (toets g10e-toets-2): ruimere grenzen voor lichamen alleen bij een ECHTE sessie of een echt token (niet «Cookie: x=1»).
 zetAanmeldControle(aanmeldingEcht);
 
@@ -816,59 +817,73 @@ if (isMain) {
     if (max >= LUS_DREMPEL_MS) console.warn(`[lus] hoofdthread tot ${Math.round(max)} ms geblokkeerd (p99 ${Math.round(lus.percentile(99) / 1e6)} ms; achtergrond in deze minuut: ${[...achtergrondGezien].join(', ') || 'geen'})`);
     lus.reset(); achtergrondGezien.clear(); for (const n of achtergrondLopend) achtergrondGezien.add(n);
   }, 60_000).unref();
+  // PERF-001 (RELEASE-001 M2): niet-DEK achtergrondcrons (root-audit, diagnose-opruimen, apparaat-opruimen,
+  // Telegram-status, SIEM) draaien in een aparte worker_thread; alle starttimers worden gespreid met jitter
+  // zodat koude start en eerste HTTP-verkeer nul achtergronddruk op de event loop ervaren.
+  const cronWerker = maakAchtergrondWerker();
+  const jitter = (maxMs: number) => Math.floor(Math.random() * maxMs);
+  const planEenmalig = (vertragingMs: number, fn: () => void) => { setTimeout(fn, vertragingMs).unref(); };
+  const planPeriodiek = (vertragingMs: number, intervalMs: number, fn: () => void) => {
+    setTimeout(() => {
+      fn();
+      setInterval(fn, intervalMs).unref();
+    }, vertragingMs).unref();
+  };
   // Fase 3: verouderde eigenaarsrollen (adres ≠ OWNER_EMAIL) intrekken; faalt nooit de start.
-  verouderdeEigenarenIntrekken().catch((err) => console.error('[eigenaar] opschonen mislukt:', (err as Error).message));
-  // Diagnose-archief: verlopen archieven (90 dagen) bij de start en daarna elke 6 uur verwijderen; faalt nooit de start.
-  const diagOpruimen = () => purgeExpiredDiagnostics((sql) => getPool('systeem').query(sql)).catch((err) => console.error('[diagnose] opruimen mislukt:', (err as Error).message));
-  diagOpruimen();
-  setInterval(diagOpruimen, 6 * 3600_000).unref();
-  // Root-gebeurtenissen (GitOps, gepantserde opdracht) uit het root-statusbestand in de audit opnemen; alleen lezen.
-  const rootAudit = () => achtergrond('root-audit', () => neemRootGebeurtenissenOp()).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
-  rootAudit();
-  setInterval(rootAudit, 5 * 60_000).unref();
-  // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
-  const telegramRonde = () => achtergrond('telegram-aanmelden', () => telegramStatusRonde())
-    .catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
-  setTimeout(telegramRonde, 30_000).unref();
-  setInterval(telegramRonde, 60_000).unref();
+  planEenmalig(25_000 + jitter(5_000), () => {
+    void verouderdeEigenarenIntrekken().catch((err) => console.error('[eigenaar] opschonen mislukt:', (err as Error).message));
+  });
   // MAIL-TEKST-UTF8-TERUGVAL v1 (vlag mail-tekst-utf8-terugval-v1, standaard UIT): algemene stand elke minuut lezen; fout = uit.
-  startMailUtf8TerugvalVlag();
+  planEenmalig(15_000 + jitter(5_000), () => startMailUtf8TerugvalVlag());
   // DOMEIN-001 (частина 2.5, прапорець eigen-domeinen-v1, типово ВИМКНЕНО): прапорець щохвилини, домени з бази, зміни через LISTEN/NOTIFY.
   // nl: vlag elke minuut, domeinen uit de database, wijzigingen via LISTEN/NOTIFY; vlag uit of fout = leeg register (oud gedrag).
-  startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag);
+  planEenmalig(20_000 + jitter(5_000), () => startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag));
+  // Diagnose-archief: verlopen archieven (90 dagen) vertraagd na start en daarna elke 6 uur verwijderen; faalt nooit de start.
+  const diagOpruimen = () => achtergrond('diag-opruimen', () =>
+    cronWerker.voerUit('diag-opruimen', () => purgeExpiredDiagnostics((sql) => getPool('systeem').query(sql))),
+  ).catch((err) => console.error('[diagnose] opruimen mislukt:', (err as Error).message));
+  planPeriodiek(35_000 + jitter(10_000), 6 * 3600_000, diagOpruimen);
+  // Root-gebeurtenissen (GitOps, gepantserde opdracht) uit het root-statusbestand in de audit opnemen; alleen lezen.
+  const rootAudit = () => achtergrond('root-audit', () =>
+    cronWerker.voerUit('root-audit', () => neemRootGebeurtenissenOp()),
+  ).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
+  planPeriodiek(45_000 + jitter(10_000), 5 * 60_000, rootAudit);
+  // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
+  const telegramRonde = () => achtergrond('telegram-aanmelden', () =>
+    cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),
+  ).catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
+  planPeriodiek(55_000 + jitter(10_000), 60_000, telegramRonde);
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
-  const apparaatRonde = () => achtergrond('apparaat-bevestiging', () => apparaatOpruimen())
-    .catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));
-  setTimeout(apparaatRonde, 45_000).unref();
-  setInterval(apparaatRonde, 10 * 60_000).unref();
+  const apparaatRonde = () => achtergrond('apparaat-bevestiging', () =>
+    cronWerker.voerUit('apparaat-opruimen', () => apparaatOpruimen()),
+  ).catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));
+  planPeriodiek(70_000 + jitter(10_000), 10 * 60_000, apparaatRonde);
   // Sleutelkluis (0092): het achtergrondwerk dat een OPEN gegevenssleutel nodig heeft (Drive/agenda/CalDAV, postonderhoud) loopt hier,
   // in het proces waar de sleutel staat — onder dezelfde advisory lock als de cron, en alleen als er een sleutel open staat.
+  // Kleine deeltaken + coöperatief wijken (backend/sleutelkluis-achtergrond.ts, backend/zoek/bronnen.ts) houden de event loop vrij.
   const kluisRonde = () => achtergrond('sleutelkluis-ronde', () => sleutelkluisAchtergrondRonde([
-    { naam: 'google-suite-bplus-sync', handler: googleSuiteSyncCron as never, payload: { accountLimit: 10 } },
-    { naam: 'mail-provider-maintenance', handler: mailMaintenanceCron as never, payload: { batchLimit: 3 } },
+    { naam: 'google-suite-bplus-sync', handler: googleSuiteSyncCron as never, payload: { accountLimit: 4 } },
+    { naam: 'mail-provider-maintenance', handler: mailMaintenanceCron as never, payload: { batchLimit: 2 } },
     // Z2: de zoekindex leest bijlagen/Drive/GitHub alleen met een open sleutel; hier dus óók, onder dezelfde lock als de cron.
-    { naam: 'zoek-index', handler: zoekIndexCron as never, payload: { limiet: 60 } },
+    { naam: 'zoek-index', handler: zoekIndexCron as never, payload: { limiet: 20, budgetMs: 20_000 } },
   ]).then((u) => { const gedaan = u.filter((x) => x.status === 'ok' || x.status === 'fout'); if (gedaan.length) console.log(`[sleutelkluis] achtergrondronde: ${u.map((x) => `${x.naam}=${x.status}`).join(' ')}`); })
     .catch((err) => console.error('[sleutelkluis] achtergrondronde mislukt:', (err as Error).message)));
-  setTimeout(kluisRonde, 90_000).unref();
-  setInterval(kluisRonde, ACHTERGROND_INTERVAL_MS).unref();
+  planPeriodiek(90_000 + jitter(15_000), ACHTERGROND_INTERVAL_MS, kluisRonde);
   // SEC-002 geheimen-05: omslagen van de gegevenssleutel van ingetrokken/verlopen AI-verbindingen en verwijderde passkeys weg —
   // onafhankelijk van welke sleutels open staan (de belofte «intrekken of verlopen = dicht» van backend/sleutelkluis.ts).
   const omslagRonde = () => omslagenOpruimen().then((u) => { if (u.grant || u.passkey) console.log(`[sleutelkluis] omslagen opgeruimd: verbindingen=${u.grant} passkeys=${u.passkey}`); }).catch(() => undefined);
-  setTimeout(omslagRonde, 120_000).unref();
-  setInterval(omslagRonde, 15 * 60_000).unref();
+  planPeriodiek(115_000 + jitter(15_000), 15 * 60_000, omslagRonde);
   // Etap E: journaal naar uw eigen SIEM (bestand en/of Loki op loopback). Uit tenzij /etc/mijn-ruimte/siem.env het aanzet.
   const siem = siemConfig();
   if (siem.lokiGeweigerd) console.error('[siem] SIEM_LOKI_URL geweigerd: alleen http://127.0.0.1, localhost of [::1] (deploy/SIEM.md)');
   if (siem.aan) {
     console.log(`[siem] export aan: ${[siem.bestand && 'bestand', siem.loki && 'loki'].filter(Boolean).join(' + ')}, elke ${siem.intervalS} s`);
-    const ronde = () => { void achtergrond('siem', () => siemRonde(siem)); };
-    setTimeout(ronde, 5_000).unref();
-    setInterval(ronde, siem.intervalS * 1000).unref();
+    const ronde = () => { void achtergrond('siem', () => cronWerker.voerUit('siem', () => siemRonde(siem))).catch(() => undefined); };
+    planPeriodiek(30_000 + jitter(10_000), siem.intervalS * 1000, ronde);
   }
   const stop = (signal: string) => {
     console.log(`[server] ${signal} ontvangen, stoppen...`);
-    server.close(() => { closePool().finally(() => process.exit(0)); });
+    server.close(() => { Promise.allSettled([cronWerker.sluiten(), closePool()]).finally(() => process.exit(0)); });
     // Keep-alive-verbindingen (bv. pagina's die elke paar seconden pollen) houden server.close() open: rust eerst, daarna geforceerd, zodat een release-wissel geen "exit-code 1" geeft.
     closeAllAgents();
     sluitAlleStromen();

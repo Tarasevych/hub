@@ -4,11 +4,12 @@
 //   • /api/owner/verbindingen/{controleer,selecteer,loskoppelen} — жива перевірка стану, вибір основного облікового запису та розірвання зв’язку з підтвердженням;
 //   • /api/owner/cloud/vnext/taken (lijst) — справжня історія перенесень між сховищами;
 //   • підключення/повторний вхід через наявний маршрут providers/google/connect/start.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, Clock, FolderOpen, FolderSync, History, Link2, LoaderCircle, Plus, Power, RefreshCw, Settings2, Star } from 'lucide-react';
-import { CLOUD_VNEXT_AANBIEDERS, cloudTekst, type CloudVnextAanbieder } from '../../shared/cloud-vnext-model';
+import { CLOUD_VNEXT_AANBIEDERS, cloudTekst, type CloudVnextAanbieder, type CloudWebdavKoppeling } from '../../shared/cloud-vnext-model';
 import type { CloudTaak } from '../../shared/cloud-overdracht-model';
 import { cloudClient, CloudFout, type IntegratiesUit } from '../cloud-vnext/cloud-client';
+import { useVlag } from '../functievlag-lezen';
 import Logo from '../merk/MerkLogo';
 import { accountStand, probleemUitleg, soortVan, wanneer, type AccountStand, type Soort } from './verbindingen-logica';
 import { verbindingenClient, VerbindingenBeheerFout, type VerbindingSoort } from './verbindingen-client';
@@ -16,6 +17,8 @@ import { MaquetteHeld, MaquetteAnkerRail, type MaquetteAnkerItem } from '../maqu
 import { useIsMaquette } from '../thema/useThema';
 import './verbindingen.css';
 import '../cloud-klassiek-maquette.css';
+
+const AdapterBoomEnOverdrachten = lazy(() => import('../cloud-vnext/onderdelen/WebdavEnTaken').then((m) => ({ default: m.AdapterBoomEnOverdrachten })));
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
@@ -91,8 +94,9 @@ const Badge = ({ soort, tekst }: { soort: string; tekst: string }) => <span clas
 
 export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naarTab: (t: string) => void }) {
   const isMaquette = useIsMaquette();
+  const boomAan = useVlag('cloud-adapters-boom-v1', false);
   const mqTekst = MAQUETTE_VBC_TEKSTEN[lang];
-  const [data, setData] = useState<IntegratiesUit | null>(null);
+  const [data, setData] = useState<(IntegratiesUit & { webdav?: { koppelingen: CloudWebdavKoppeling[] } }) | null>(null);
   const [taken, setTaken] = useState<CloudTaak[] | null>(null);
   const [fout, setFout] = useState('');
   const [laden, setLaden] = useState(true);
@@ -441,6 +445,18 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
           </ul>
         )}
       </section>
+
+      {boomAan ? (
+        <Suspense fallback={null}>
+          <AdapterBoomEnOverdrachten
+            lang={lang}
+            heeftBronnen={{
+              nextcloud: Boolean(data?.webdav?.koppelingen?.some((k) => k.aanbieder === 'nextcloud' && k.status === 'connected')),
+              s3: Boolean(data?.m4.aanbieders.some((x) => x.id === 's3' && x.accounts.some((acc) => acc.status === 'connected'))),
+            }}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

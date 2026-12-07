@@ -511,6 +511,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.extensie.vernieuwing-geblokkeerd': ['Поновлення сеансу розширення оглядача заблоковано', 'Vernieuwing van browserextensiesessie geblokkeerd'],
   'owner.flags.archief': ['Прапорець можливості перенесено до архіву', 'Functievlag gearchiveerd'],
   'owner.flags.stand': ['Змінено стан прапорця можливості', 'Stand van functievlag gewijzigd'],
+  'owner.flags.conflict_geweigerd': ['Відхилено несумісну зміну прапорця', 'Conflicterende vlagwijziging geweigerd'],
   'owner.admin.github.ingetrokken': ['Адміністративно відкликано підключення облікового запису GitHub', 'GitHub-accountkoppeling door beheerder ingetrokken'],
   'owner.github.accounts.remove': ['Видалено збережений профіль облікового запису GitHub у просторі', 'Bewaard GitHub-accountprofiel uit ruimte verwijderd'],
   'owner.github.accounts.repos': ['Оновлено перелік дозволених сховищ GitHub у просторі', 'Lijst van toegestane GitHub-opslagplaatsen bijgewerkt'],

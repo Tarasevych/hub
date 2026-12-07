@@ -3,8 +3,8 @@
 .pck-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .pck-os { display: flex; gap: 8px; flex-wrap: wrap; }
 .pck-os button, .pck-primair { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line, #d0d7de); background: transparent; cursor: pointer; }
-.pck-os button[aria-pressed='true'] { background: var(--accent, #2563eb); color: #fff; }
-.pck-primair { display: inline-flex; align-items: center; gap: 6px; background: var(--accent, #2563eb); color: #fff; }
+.pck-os button[aria-pressed='true'] { background: var(--accent, #2563eb); color: var(--text-on-accent, #fff); }
+.pck-primair { display: inline-flex; align-items: center; gap: 6px; background: var(--accent, #2563eb); color: var(--text-on-accent, #fff); }
 .pck-primair:disabled { opacity: .6; cursor: not-allowed; }
 .pck-kaarten { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .pck-kaart { display: grid; gap: 4px; width: 100%; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line, #d0d7de); background: transparent; cursor: pointer; }

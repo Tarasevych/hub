@@ -52,7 +52,7 @@ export function AccentKeuze({ tr }: { tr: Tr }) {
       <p className='thema-uitleg'>{tr('Улюблений відтінок діє поверх будь-якої палітри: кнопки, посилання, активні пункти меню й якорі, перемикачі, рамка фокусу й «Живий фон» (відтінки «За акцентом»). Фон і текст палітри не змінюються, контраст тексту лишається достатнім у світлій і темній темі. Той самий вибір — у меню облікового запису.', 'De voorkeurstint werkt bovenop elk palet: knoppen, links, actieve menu-items en ankers, schakelaars, de focusrand en de levende achtergrond (stand «Zoals het thema»). Achtergrond en tekst van het palet blijven; het tekstcontrast blijft voldoende in licht en donker. Dezelfde keuze staat in het accountmenu.')}</p>
       <div className='thema-accenten' role='radiogroup' aria-labelledby='thema-accent-kop'>
         <button type='button' role='radio' aria-checked={!stijl.accent} className={!stijl.accent ? 'active' : ''} onClick={() => zetWeergaveStijl({ accent: undefined })} data-thema-accent=''
-          title={tr('Акцент визначає палітра (у «Кольоровій» — колір розділу).', 'Het palet bepaalt het accent (bij «Kleurrijk» de kleur van het onderdeel).')}>
+          title={tr('Акцент визначає палітра (у «Стандартній» чи класичних — колір піддомену).', 'Het palet bepaalt het accent (bij «Standaard» en klassiek de kleur van het subdomein).')}>
           <i style={{ background: 'var(--accent)' }} aria-hidden /><span>{tr('Як у палітрі', 'Zoals het palet')}</span>
         </button>
         {accentKeuzesMet(stijl.accent).map((id) => <button key={id} type='button' role='radio' aria-checked={stijl.accent === id} className={stijl.accent === id ? 'active' : ''} onClick={() => zetWeergaveStijl({ accent: id })} data-thema-accent={id}

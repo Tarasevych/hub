@@ -61,7 +61,7 @@ html.palet-maquette:not([data-maquette-stijl="klassiek"]) body :is(
   --focus: var(--mq-accent);
 }
 
-html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"] body :is(
   .cloud-functional,
   .cloud-functional-loading,
   .cloud-wissel-wachten,
@@ -77,46 +77,10 @@ html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(
   .tsv-cloud-m10,
   .tsv-cloud-accounts
 ) {
-  color-scheme: light;
   --bg: var(--mq-bg);
   --panel: var(--mq-oppervlak);
   --surface: var(--mq-oppervlak-2);
-  --surface2: #e7ebf0;
-  --line: var(--mq-rand);
-  --text: var(--mq-tekst);
-  --muted: var(--mq-gedempt);
-  --accent: var(--mq-accent);
-  --accentText: var(--mq-accent-op);
-  --canonical-accent: var(--mq-accent);
-  --text-on-accent: var(--mq-accent-op);
-  --mq-knop-primair-bg: var(--mq-accent);
-  --mq-knop-primair-tekst: var(--mq-accent-op);
-  --nav-hover: var(--mq-oppervlak-hover);
-  --nav-active: var(--mq-oppervlak-hover);
-  --focus: var(--mq-accent);
-}
-
-html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] body :is(
-  .cloud-functional,
-  .cloud-functional-loading,
-  .cloud-wissel-wachten,
-  .cloud-dialog-backdrop,
-  .drive-browser,
-  .drive-browser-empty,
-  .drive-viewer-backdrop,
-  .suite-calendar,
-  .suite-photos,
-  .suite-media-connect,
-  .vbc,
-  .cloud-m5,
-  .tsv-cloud-m10,
-  .tsv-cloud-accounts
-) {
-  color-scheme: dark;
-  --bg: var(--mq-bg);
-  --panel: var(--mq-oppervlak);
-  --surface: var(--mq-oppervlak-2);
-  --surface2: #232833;
+  --surface2: var(--surface2, var(--mq-oppervlak-2));
   --line: var(--mq-rand);
   --text: var(--mq-tekst);
   --muted: var(--mq-gedempt);

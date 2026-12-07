@@ -170,7 +170,7 @@ details.bevestig-toegang-alt-vouw>summary::after{content:'';width:6px;height:6px
 details.bevestig-toegang-alt-vouw[open]>summary::after{transform:rotate(-135deg)}
 .bevestig-toegang-alt-pil span:last-child,.bevestig-toegang-alt-pil{text-align:center}
 .bevestig-toegang-details p{white-space:normal;overflow-wrap:anywhere;min-width:0}
-html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-annuleer[data-bevestig='1'],.bevestig-toegang-annuleer[data-bevestig='1']{background:var(--danger,#d4383b);border-color:var(--danger,#d4383b);color:#fff}
+html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-annuleer[data-bevestig='1'],.bevestig-toegang-annuleer[data-bevestig='1']{background:var(--danger,#d4383b);border-color:var(--danger,#d4383b);color:var(--text-on-vlak,#fff)}
 .bevestig-toegang-annuleer[data-bevestig='1'] svg{color:#fff}
 .bevestig-toegang-primair[data-pk-staat]{width:100%}
 @media (prefers-reduced-motion:reduce){.bt-ring-run::before,.bt-spin-icon{animation:none}}

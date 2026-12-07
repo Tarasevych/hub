@@ -6,9 +6,9 @@
 import { Clock, LocateFixed, Monitor, Moon, Pause, Play, Sun, SunMoon, X } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { ThemePreference } from '../gedeelde-voorkeuren';
-import { isKlassiekPalet, leesKeuze, PLAATSEN, STANDAARD_PLAATS, zonTijden, type AutoInstelling, type Palet } from './kern';
+import { leesKeuze, PLAATSEN, STANDAARD_PLAATS, zonTijden, type AutoInstelling, type Palet } from './kern';
 import { hervatAuto, pauzeerAuto, useAutoStatus, zetAuto, zetPalet } from './useThema';
-import { KLASSIEK_WIT, KLASSIEK_ZWART, kleurWaarden, MAQUETTE, PUUR, SECTIES, type Sectie } from './paletten';
+import { KLASSIEK_WIT_MODI, KLASSIEK_ZWART_MODI, klassiekWaarden, kleurWaarden, MAQUETTE, SECTIES, type Sectie } from './paletten';
 import './thema-instellingen.css';
 import { AccentKeuze, TransparantieEnEffecten } from './WeergaveVoorkeuren';
 import { useThemaStand } from './useThema';
@@ -20,10 +20,8 @@ import AchtergrondInstellingen from '../achtergrond/AchtergrondInstellingen';
 const MijnLogos = lazy(() => import('../merk/MijnLogos'));
 
 type Tr = (uk: string, nl: string) => string;
-type Props = { tr: Tr; lang: 'uk' | 'nl'; theme: ThemePreference; onTheme: (t: ThemePreference) => void; violetToegestaan: boolean };
+type Props = { tr: Tr; lang: 'uk' | 'nl'; theme: ThemePreference; onTheme: (t: ThemePreference) => void; violetToegestaan?: boolean };
 
-const GRIFEL = { licht: { bg: '#f7f8fa', panel: '#ffffff', accent: '#2f6f73', text: '#17212b' }, donker: { bg: '#14181d', panel: '#20262d', accent: '#8dbab7', text: '#f3f6f8' } };
-const VIOLET = { licht: { bg: '#f8f3f8', panel: '#fffafd', accent: '#6f355f', text: '#35243a' }, donker: { bg: '#21161f', panel: '#2d1e2a', accent: '#d8a4c7', text: '#faedf6' } };
 type Mini = { bg: string; panel: string; accent: string; text: string };
 
 function Voorbeeld({ w, label }: { w: Mini; label: string }) {
@@ -43,7 +41,7 @@ function wisselTekst(wissel: number | null, nu: number, tr: Tr, lang: 'uk' | 'nl
   return ` · ${tr('наступне перемикання', 'volgende wissel')} ${datum(wissel, lang)} ${tr('о', 'om')} ${tijd(wissel, lang)}`;
 }
 
-export default function ThemaInstellingen({ tr, lang, theme, onTheme, violetToegestaan }: Props) {
+export default function ThemaInstellingen({ tr, lang, theme, onTheme }: Props) {
   const status = useAutoStatus(theme);
   const keuze = leesKeuze(theme, status.palet);
   const modus = keuze.modus, palet = keuze.palet;
@@ -72,14 +70,11 @@ export default function ThemaInstellingen({ tr, lang, theme, onTheme, violetToeg
     ['device', tr('Як на пристрої', 'Zoals apparaat'), tr('Повторює налаштування Windows / телефону', 'Volgt de instelling van Windows / telefoon'), <Monitor key='i' aria-hidden />],
     ['auto', tr('Автоматично', 'Automatisch'), tr('Темний, коли надворі темно, або за розкладом', 'Donker wanneer het buiten donker is, of volgens schema'), <SunMoon key='i' aria-hidden />],
   ];
-  const kleuren: Array<[Palet, string, string, Mini, Mini | null]> = [
-    ['kleur', tr('Кольоровий', 'Kleurrijk'), tr('Кожен розділ у своєму кольорі, як у меню', 'Elk onderdeel in zijn eigen kleur, zoals in het menu'), { ...kleurWaarden(sectie).licht }, { ...kleurWaarden(sectie).donker }],
-    ['maquette', tr('Макет', 'Ontwerp'), tr('Студійний вигляд: нічні вітрини, скло та якірна навігація', 'Studio-uiterlijk: nachtvitrines, glas en ankernavigatie'), MAQUETTE.licht, MAQUETTE.donker],
-    ['klassiek-wit', tr('Біла класика', 'Witte klassiek'), tr('Сучасна світла класика по суті: без розфарбовок і вітрин, завжди світла', 'Moderne lichte klassiek zonder opsmuk: geen bonte kleuren of etalages, altijd licht'), KLASSIEK_WIT, null],
-    ['klassiek-zwart', tr('Чорна класика', 'Zwarte klassiek'), tr('Сучасна темна класика по суті: оксамитовий онікс без кольорів і вітрин, завжди темна', 'Moderne donkere klassiek zonder opsmuk: fluweelzwart zonder bonte kleuren of etalages, altijd donker'), KLASSIEK_ZWART, null],
-    ['grifel', tr('Грифельний', 'Grafiet'), tr('Спокійний темно-грифельний (#2f4f4f)', 'Rustig donker leisteen (#2f4f4f)'), GRIFEL.licht, GRIFEL.donker],
-    ['puur', tr('Чистий', 'Puur'), tr('Чистий білий удень, чистий чорний (QLED) уночі', 'Zuiver wit overdag, zuiver zwart (QLED) ’s nachts'), PUUR.licht, PUUR.donker],
-    ...(violetToegestaan ? [['violet', tr('Фіолетовий', 'Violet'), tr('Один фіолетовий; тон — за режимом', 'Eén violet; de toon volgt de modus'), VIOLET.licht, VIOLET.donker] as [Palet, string, string, Mini, Mini | null]] : []),
+  const kleuren: Array<[Palet, string, string, Mini, Mini]> = [
+    ['kleur', tr('Стандартний (Кольори)', 'Standaard (Kleurrijk)'), tr('Бірюзовий акцент на Hub і власний колір кожного розділу у світлому й темному режимах', 'Turkoois accent op Hub en elk onderdeel in zijn eigen kleur, licht én donker'), { ...kleurWaarden(sectie).licht }, { ...kleurWaarden(sectie).donker }],
+    ['maquette', tr('Макет (студійний)', 'Ontwerp (studio)'), tr('Студійна палітра з теплим золотистим акцентом у світлому й темному режимах', 'Studiopalet met warm goudaccent in zowel licht als donker'), MAQUETTE.licht, MAQUETTE.donker],
+    ['klassiek-wit', tr('Біла класика', 'Witte klassiek'), tr('Чиста прагматична класика: світлий і темний режими + кольори піддоменів у меню', 'Strakke pragmatische klassiek: licht én donker + kleuren van elk subdomein in het menu'), { ...KLASSIEK_WIT_MODI.licht, accent: klassiekWaarden('klassiek-wit', sectie).licht.accent }, { ...KLASSIEK_WIT_MODI.donker, accent: klassiekWaarden('klassiek-wit', sectie).donker.accent }],
+    ['klassiek-zwart', tr('Чорна класика', 'Zwarte klassiek'), tr('Глибока оніксова класика: світлий і темний режими + кольори піддоменів у меню', 'Diepe onyx klassiek: licht én donker + kleuren van elk subdomein in het menu'), { ...KLASSIEK_ZWART_MODI.licht, accent: klassiekWaarden('klassiek-zwart', sectie).licht.accent }, { ...KLASSIEK_ZWART_MODI.donker, accent: klassiekWaarden('klassiek-zwart', sectie).donker.accent }],
   ];
   const paletNaam = kleuren.find(([id]) => id === palet)?.[1] || palet;
   const modusNaam = modi.find(([id]) => id === modus)?.[1] || modus;
@@ -100,11 +95,6 @@ export default function ThemaInstellingen({ tr, lang, theme, onTheme, violetToeg
       <div className='thema-modi' role='radiogroup' aria-labelledby='thema-modus-kop'>
         {modi.map(([id, naam, hint, ic]) => <button key={id} type='button' role='radio' aria-checked={modus === id} className={modus === id ? 'active' : ''} onClick={() => onTheme(id)} data-thema-modus={id}>{ic}<strong>{naam}</strong><small>{hint}</small></button>)}
       </div>
-      {isKlassiekPalet(palet) && <p className='thema-vaste-toon-noot' role='status' data-thema-vaste-toon={palet}>
-        {palet === 'klassiek-wit'
-          ? tr('Обрано тему «Біла класика» — вона завжди утримує сталий світлий тон. Збережений вибір режиму одразу запрацює при переході на інші палітри.', 'U gebruikt «Witte klassiek» — dit thema behoudt altijd een vaste lichte toon. Uw bewaarde moduskeuze werkt meteen zodra u naar een ander palet overschakelt.')
-          : tr('Обрано тему «Чорна класика» — вона завжди утримує сталий темний тон. Збережений вибір режиму одразу запрацює при переході на інші палітри.', 'U gebruikt «Zwarte klassiek» — dit thema behoudt altijd een vaste donkere toon. Uw bewaarde moduskeuze werkt meteen zodra u naar een ander palet overschakelt.')}
-      </p>}
     </section>
 
     {modus === 'auto' && <section className='thema-auto' aria-labelledby='thema-auto-kop' data-thema-auto-instellingen>
@@ -141,12 +131,11 @@ export default function ThemaInstellingen({ tr, lang, theme, onTheme, violetToeg
       <p className='thema-uitleg'>{tr('Кожен варіант має світлий і темний тон — його обирає режим вище.', 'Elke variant heeft een lichte en een donkere toon — die kiest de modus hierboven.')}</p>
       <div className='thema-paletten' role='radiogroup' aria-labelledby='thema-kleur-kop'>
         {kleuren.map(([id, naam, hint, l, d]) => <button key={id} type='button' role='radio' aria-checked={palet === id} className={palet === id ? 'active' : ''} onClick={() => kies(id)} data-thema-palet={id}>
-          <span className={`thema-voorbeelden${d ? '' : ' is-enkel'}`}><Voorbeeld w={l} label={id === 'klassiek-zwart' ? 'donker' : 'licht'} />{d && <Voorbeeld w={d} label='donker' />}</span>
-          {id === 'kleur' && <span className='thema-sectiekleuren' aria-hidden>{SECTIES.map((s) => <i key={s} style={{ background: kleurWaarden(s).licht.accent }} />)}</span>}
+          <span className='thema-voorbeelden'><Voorbeeld w={l} label='licht' /><Voorbeeld w={d} label='donker' /></span>
+          {(id === 'kleur' || id === 'klassiek-wit' || id === 'klassiek-zwart') && <span className='thema-sectiekleuren' aria-hidden>{SECTIES.map((s) => <i key={s} style={{ background: kleurWaarden(s).licht.accent }} />)}</span>}
           <strong>{naam}</strong><small>{hint}</small>
         </button>)}
       </div>
-      {!violetToegestaan && <p className='settings-honest-note'>{tr('Фіолетова тема не дозволена для цього облікового запису.', 'Het violette thema is niet toegestaan voor dit account.')}</p>}
     </section>
     </ZoneBlok>
     <ZoneBlok laag='accent' standaardOpen onWijs={setWijs} titel={tr('Акцент', 'Accent')} waarde={accentNaam} uitleg={laagTekst('accent')}>

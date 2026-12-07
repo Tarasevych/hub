@@ -64,6 +64,12 @@ export default function Showroom({ lang, naarTab }: { lang: Lang; smal: boolean;
             {KAMERS.map((k) => <g key={k.id} className={`hv-plan-kamer${actief?.kamer === k.id ? ' is-gekozen heeft-licht' : ''}`}><rect x={k.x * S + 4} y={k.y * S + 4} width={k.w * S} height={k.h * S} rx={6} /><text x={k.x * S + 12} y={k.y * S + 22} className='hv-plan-naam'>{tr(lang, k.naam[0], k.naam[1])}</text></g>)}
           </svg>
           <p className='hv-hint'>{tr(lang, 'Підсвічена кімната — та, де відбувається поточний крок.', 'De oplichtende kamer is waar de huidige stap plaatsvindt.')}</p>
+          <div className='hv-chips hv-showroom-telemetrie' data-hv-showroom-telemetrie='1'>
+            <span className='hv-chip is-simulatie'>{tr(lang, 'Симуляція', 'Simulatie')}</span>
+            <span className='hv-chip is-passief'>{sc.id === 'avond' ? (stap >= 3 ? '20,5 °C' : '21,5 °C') : sc.id === 'ochtend' ? '19,5 °C' : '21,0 °C'}</span>
+            <span className='hv-chip is-passief'>{sc.id === 'avond' ? (stap >= 1 ? tr(lang, 'Світло: 35%', 'Licht: 35%') : tr(lang, 'Світло: 100%', 'Licht: 100%')) : sc.id === 'ochtend' ? (stap >= 3 ? tr(lang, 'Кухня: 60%', 'Keuken: 60%') : tr(lang, 'Світло: 0%', 'Licht: 0%')) : (stap >= 2 ? tr(lang, 'Пральна: 0 W', 'Wasmachine: 0 W') : tr(lang, 'Пральна: 480 W', 'Wasmachine: 480 W'))}</span>
+            {actief ? <span className='hv-chip is-actief'>{actief.kamer || tr(lang, 'Система', 'Systeem')}</span> : null}
+          </div>
         </section>
         <section className='hv-blok'>
           {isMaquette ? <span className='hv-mq-bovenlijn'>{tr(lang, '02 · ПОКРОКОВЕ ВІДТВОРЕННЯ', '02 · STAPSGEWIJZE WEERGAVE')}</span> : null}

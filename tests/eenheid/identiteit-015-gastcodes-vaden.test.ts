@@ -39,12 +39,14 @@ export async function main(): Promise<number> {
   check('власник на /toegang з відомою сесією → прапорці питати', !geenSessieVerwacht('/toegang', 'known'));
   check('інші сторінки: як раніше — не питати лише після виходу', !geenSessieVerwacht('/methods', undefined) && !geenSessieVerwacht('/', undefined) && geenSessieVerwacht('/methods', 'out') && !geenSessieVerwacht('/toegangscodes', undefined));
   const lezen = readFileSync('src/functievlag-lezen.ts', 'utf8');
-  check('laadVlaggen використовує geenSessieVerwacht (а не лише «out»)', /gebruikerId === undefined && typeof window !== 'undefined' && geenSessieVerwacht\(location\.pathname, ecosystemSessionHint\(\)\)/.test(lezen));
+  check('laadVlaggen використовує geenSessieVerwacht (а не лише «out»)', /gebruikerId === undefined && typeof location !== 'undefined' && geenSessieVerwacht\(location\.pathname, hint\)/.test(lezen));
 
   // ---------------------------------------------------------------- 2b. vlaggen wachten op de sessie-hint (bezoeker zonder sessie op /methods)
-  const client = readFileSync('src/platform/client.ts', 'utf8');
-  check('client: запит прапорців спершу чекає wachtOpSessieHint; «out» → локальна відмова 401 без мережі', /vlagVerzoek\(url\) && \(await \(await import\('\.\.\/tab-context'\)\)\.wachtOpSessieHint\(\)\) === 'out'\) \{\n\s*const weiger = \{ error: 'OWNER_SESSION_REQUIRED' \};\n\s*throw new ApiError\(401/.test(client)
-    && client.indexOf('.wachtOpSessieHint()') < client.indexOf('if (vlag) return await vlagInBundel'));
+  const client = readFileSync('src/platform/client.ts', 'utf8').replace(/\r\n/g, '\n');
+  check('client: запит прапорців спершу чекає wachtOpSessieHint; «out» → локальна відмова 401 без мережі', /vlagVerzoek\(url\)/.test(client)
+    && /gewachtHint = await wachtOpSessieHint\(\);/.test(client)
+    && /\|\| gewachtHint === 'out'\)\s*\{\s*const weiger = \{ error: 'OWNER_SESSION_REQUIRED' \};\s*throw new ApiError\(401/.test(client)
+    && client.indexOf('wachtOpSessieHint()') < client.indexOf('if (vlag) return await vlagInBundel'));
   check('vlagVerzoek: /api/flags, OFREP (усі й один ключ)', client.includes("export const vlagVerzoek = (url: string): boolean => url === '/api/flags' || url === '/api/ofrep/v1/evaluate/flags' || VLAG_PAD.test(url);"));
   const tcBron = readFileSync('src/tab-context.ts', 'utf8');
   check('tab-context: wachtOpSessieHint — відома підказка без очікування, інакше до setEcosystemSessionLikely або до часу очікування',
@@ -67,7 +69,7 @@ export async function main(): Promise<number> {
   } finally { if (vorigWindow === undefined) delete w.window; else w.window = vorigWindow; }
   const app = readFileSync('src/App.tsx', 'utf8'), rv = readFileSync('src/tech/ruimtes/ruimtes-vlag.ts', 'utf8');
   check('App: сторінка повернення з Google ставить позначку до рендеру', /const customCallback=googleReturn;if\(customCallback\)markeerOauthTerug\(\);/.test(app));
-  check('tech-ruimtes-v2: під час повернення з Google запит не надсилається (і результат не запам’ятовується)', /if \(oauthTerugBezig\(\)\) return Promise\.resolve\(waarde === true\);\n  bezig = api\.post/.test(rv));
+  check('tech-ruimtes-v2: під час повернення з Google запит не надсилається (і результат не запам’ятовується)', /if \(opGoogleTerugkeer\(\)\) return Promise\.resolve\(vlagNu\(RUIMTES_VLAG\)\);\s*if \(oauthTerugBezig\(\)\) return Promise\.resolve\(vlagNu\(RUIMTES_VLAG\)\);/.test(rv) && rv.includes('return laadVlaggen(opnieuw).then(() => vlagNu(RUIMTES_VLAG));'));
   // ---------------------------------------------------------------- 5. uitleg in de doos zonder binnenmarge
   const css = readFileSync('src/toegangslaag.css', 'utf8');
   check('стилі: пояснення й кнопки прямо в .access-plane-box мають відступ (як рядок)', /\.access-plane-box>\.access-plane-hint-line,\.access-plane-box>\.access-plane-actions\{margin:0;padding:12px 15px\}/.test(css));

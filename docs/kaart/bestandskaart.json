@@ -3857,6 +3857,51 @@
    "pad": "migrations/0367_ecosysteem_werkstromen.sql",
    "wat": "Migratie 0367: idempotente uitbreiding van 0350-werkstromentabellen met FORCE RLS en standaard-uit vlag ecosysteem-werkstromen-v1.",
    "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "server/achtergrond-werker.ts",
+   "wat": "Geïsoleerde achtergrondwerker voor periodieke taken zoals Google Suite-synchronisatie, onderhoud en webhook-levering.",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "scripts/vlaggen-bestuur-controle.mjs",
+   "wat": "Bouwwachter voor VLAG-002: controleert registratie van SQL- en codevlaggen, cyclusvrije regels en conflictvrije standaardstanden.",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/agenten-ontdubbelen-en-crm-kluis-20261207.test.ts",
+   "wat": "Eenheidstests voor ontdubbelen en herverpakken van agenten of koppelaars en voor CRM- en Sleutelkluis-grenzen (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/vlag-opstart-en-bestuur-20261207.test.ts",
+   "wat": "Eenheidstests voor éénmalige vlaghydratatie vanuit opstartgegevens, nul losse OFREP-aanvragen en valideerVlaggenCombinatie() (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/paletten-en-toestemming-20261207.test.ts",
+   "wat": "Eenheidstests voor vier ontkoppelde themapaletten, het verenigde AccountMenuV3 en geïsoleerde AI-toestemmingsweergave (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/wissel-en-uitrol-20261207.test.ts",
+   "wat": "Eenheidstests voor Wissel, uitrolbeheer, achtergrondwerker en zoekcatalogus (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/paletten-swr-en-taal-regressie-20261207.test.ts",
+   "wat": "Regressietests voor SWR-cache van werkblad, profielopslag, toestemmingskeuze en behoud van taalkeuze (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/poort2-deel3-regressies-20261207.test.ts",
+   "wat": "Regressietests voor opgeschoonde bronbestanden, ontbrekende verouderde paden en grensbewaking in Poort 2 deel 3 (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/gate2-vlaggen-en-uitrol-regressie-20261207.test.ts",
+   "wat": "Regressietests voor vlaghydratatie bij uitgelogde sessie, TTL-herstel van lege cache en uitrolpeilingen (RELEASE-001).",
+   "sinds": "RELEASE-001"
   }
  ]
 }

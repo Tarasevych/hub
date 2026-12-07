@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookUser, Building2, CalendarDays, Mail, Phone, Plus, RefreshCw, Search, UserRound } from 'lucide-react';
+import { BookUser, Building2, CalendarDays, KeyRound, Lock, Mail, Phone, Plus, RefreshCw, Search, ShieldCheck, UserRound } from 'lucide-react';
 import { FASEN, klantdossier, verkoopstand, type Klantbewerking, type Klantoverzicht, type Verkoopkans, type Vervolgtaak } from '../../shared/klantrelatiebeheer';
 import { sleutelkluisOntgrendelAdres } from '../../shared/github-koppeling';
 import { useVlag } from '../functievlag-lezen';
 import { api, ApiError } from '../platform/client';
+import { KLUIS_OPEN_GEBEURTENIS, openKluisKaart } from '../platform/kluis-poort';
 import Invoervenster from './Invoervenster';
 import Koppelingen, { Klantafspraak } from './Koppelingen';
 import KlantDossier360 from './KlantDossier360';
@@ -16,6 +17,7 @@ import './klantrelatiebeheer.css';
 type Eigenschappen = { lang: Taal; tab: string; naarTab: (naam: string) => void; tabContext: string; sourceOrigin: string };
 type Velden = Record<string, unknown>;
 const grondpad = '/api/owner/klantrelatiebeheer/';
+const SLEUTELKLUIS_INSTELLINGEN_PAD = 'https://id.tarasevych.com/aanmeldmethoden#aanmeldmethoden-sleutelkluis';
 
 function fouttekst(lang: Taal, fout: unknown) {
   const t = (uk: string, nl: string) => tekst(lang, uk, nl);
@@ -35,6 +37,8 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
   const [fout, zetFout] = useState('');
   const [bezig, zetBezig] = useState(false);
   const [kluisDicht, zetKluisDicht] = useState(false);
+  const [kluisUit, zetKluisUit] = useState(false);
+  const [ontgrendelBezig, zetOntgrendelBezig] = useState(false);
   const [bericht, meld] = useState('');
   const [leest, zetLeest] = useState(true);
   const [bewerking, zetBewerking] = useState<Bewerking | null>(null);
@@ -51,6 +55,22 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
     const volgnummer = ++nummer.current;
     zetLeest(true);
     try {
+      try {
+        const statusAntwoord = await api.post(grondpad + 'status', { service: 'crm', tabContext, sourceOrigin });
+        if (nummer.current !== volgnummer) return;
+        const stand = statusAntwoord?.data?.kluisStand;
+        if (stand === 'gesloten' || stand === 'uit') {
+          zetKluisDicht(true);
+          zetKluisUit(stand === 'uit');
+          zetOverzicht(null);
+          zetFout('');
+          return;
+        }
+      } catch (statusReden) {
+        if (!(statusReden instanceof ApiError && [404, 405, 501].includes(statusReden.status))) {
+          throw statusReden;
+        }
+      }
       const antwoord = await api.post(grondpad + 'overzicht', { service: 'crm', tabContext, sourceOrigin });
       if (nummer.current !== volgnummer) return;
       const inhoud: Klantoverzicht = antwoord.data;
@@ -58,11 +78,21 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
           !Array.isArray(inhoud.taken) || !Array.isArray(inhoud.momenten) || typeof inhoud.magSchrijven !== 'boolean') throw new Error();
       zetOverzicht(inhoud);
       zetKluisDicht(false);
+      zetKluisUit(false);
       zetFout('');
     } catch (reden) {
       if (nummer.current !== volgnummer) return;
+      if (reden instanceof ApiError && reden.status === 423) {
+        const code = String(reden.response?.data?.error || reden.message || '');
+        zetKluisDicht(true);
+        zetKluisUit(code === 'KLANT_SLEUTELKLUIS_NODIG');
+        zetFout('');
+        zetOverzicht(null);
+        return;
+      }
       zetFout(fouttekst(taal.current, reden));
-      zetKluisDicht(reden instanceof ApiError && reden.status === 423);
+      zetKluisDicht(false);
+      zetKluisUit(false);
       zetOverzicht(null);
     } finally {
       if (nummer.current === volgnummer) zetLeest(false);
@@ -74,11 +104,27 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
       zetOverzicht(null);
       zetFout('');
       zetKluisDicht(false);
+      zetKluisUit(false);
       return () => { nummer.current++; };
     }
     void laad();
     return () => { nummer.current++; };
   }, [dienstAan, laad]);
+  useEffect(() => {
+    if (!dienstAan || typeof window === 'undefined') return undefined;
+    const bijOpen = () => { void laad(); };
+    window.addEventListener(KLUIS_OPEN_GEBEURTENIS, bijOpen);
+    return () => window.removeEventListener(KLUIS_OPEN_GEBEURTENIS, bijOpen);
+  }, [dienstAan, laad]);
+  async function ontgrendelNu() {
+    zetOntgrendelBezig(true);
+    try {
+      const geopend = await openKluisKaart({ service: 'crm', tabContext, sourceOrigin });
+      if (geopend) await laad();
+    } finally {
+      zetOntgrendelBezig(false);
+    }
+  }
   async function schrijf(soort: Klantbewerking, waarden: Velden) {
     if (!overzicht?.magSchrijven || opslaanBezig.current) throw new Error(t('Зараз запис недоступний.', 'Schrijven is op dit moment niet mogelijk.'));
     opslaanBezig.current = true;
@@ -163,7 +209,54 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
       disabled={leest || bezig} onClick={() => void laad()}><RefreshCw size={18}/></button>
       {overzicht?.magSchrijven && !['koppelingen','inzichten','assistenten'].includes(pagina) && <button type="button" className="kr-knop kr-hoofd" disabled={bezig} onClick={() => openen(nieuw)}><Plus size={17} aria-hidden="true"/>{t(...bewerkingNamen[nieuw])}</button>}
     </div></header>
-    {fout && <div role="alert" className="kr-fout">{fout} {kluisDicht && <a href={sleutelkluisOntgrendelAdres(sourceOrigin)}>{t('Відкрити сховище ключів', 'Naar de sleutelkluis')}</a>} <button className="kr-tekstknop" onClick={() => void laad()} disabled={leest}>{t('Оновити', 'Vernieuwen')}</button></div>}
+    {fout && !kluisDicht && <div role="alert" className="kr-fout">{fout} <button className="kr-tekstknop" onClick={() => void laad()} disabled={leest}>{t('Оновити', 'Vernieuwen')}</button></div>}
+    {kluisDicht && !overzicht && (
+      <section className="kr-kluis-kaart" role="region" aria-labelledby="kr-kluis-titel" data-crm-kluis-kaart={kluisUit ? 'uit' : 'gesloten'}>
+        <div className="kr-kluis-kop">
+          <span className="kr-kluis-icoon" aria-hidden="true"><Lock size={22} /></span>
+          <div>
+            <h3 id="kr-kluis-titel">
+              {kluisUit
+                ? t('Увімкніть сховище ключів для CRM', 'Sleutelkluis inschakelen voor CRM')
+                : t('Дані клієнтів захищено сховищем ключів', 'Klantgegevens beschermd door de Sleutelkluis')}
+            </h3>
+            <p className="kr-kluis-uitleg">
+              {kluisUit
+                ? t(
+                    'Клієнтські досьє, угоди та контакти зберігаються лише в зашифрованому вигляді (zero-knowledge). Увімкніть особисте сховище ключів і приєднайте ключ доступу або пароль, щоб відкрити CRM.',
+                    'Klantdossiers, verkoopkansen en contacten worden uitsluitend versleuteld opgeslagen (zero-knowledge). Schakel uw persoonlijke sleutelkluis in en koppel een passkey of wachtwoord om CRM te gebruiken.',
+                  )
+                : t(
+                    'Усі досьє клієнтів, угоди та нотатки контактів зашифровані ключем вашого простору (zero-knowledge). Ні сервер, ні резервні копії не мають доступу до вмісту, доки ви не розшифруєте сховище в цьому сеансі.',
+                    'Alle klantdossiers, verkoopkansen en contactnotities zijn versleuteld met de sleutel van uw ruimte (zero-knowledge). Noch de server, noch back-ups kunnen de inhoud lezen totdat u de kluis in deze sessie ontgrendelt.',
+                  )}
+            </p>
+          </div>
+        </div>
+        <div className="kr-kluis-acties">
+          {!kluisUit ? (
+            <>
+              <button type="button" className="kr-knop kr-hoofd" data-crm-ontgrendel="1" disabled={ontgrendelBezig || leest} onClick={() => void ontgrendelNu()}>
+                <KeyRound size={16} aria-hidden="true" />
+                <span>{ontgrendelBezig ? t('Відкриваємо сховище…', 'Sleutelkluis openen…') : t('Розшифрувати дані CRM', 'CRM-gegevens ontsleutelen')}</span>
+              </button>
+              <a className="kr-knop" href={sleutelkluisOntgrendelAdres(sourceOrigin) || SLEUTELKLUIS_INSTELLINGEN_PAD} data-crm-kluis-instellingen="1">
+                <ShieldCheck size={16} aria-hidden="true" />
+                <span>{t('Налаштувати спосіб доступу (ключ / пароль)', 'Ontgrendelmethoden (passkey / wachtwoord)')}</span>
+              </a>
+            </>
+          ) : (
+            <a className="kr-knop kr-hoofd" href={sleutelkluisOntgrendelAdres(sourceOrigin) || SLEUTELKLUIS_INSTELLINGEN_PAD} data-crm-kluis-instellingen="1">
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>{t('Налаштувати та увімкнути сховище', 'Sleutelkluis instellen en inschakelen')}</span>
+            </a>
+          )}
+          <button type="button" className="kr-tekstknop" onClick={() => void laad()} disabled={leest}>
+            <RefreshCw size={14} aria-hidden="true" /> {t('Перевірити ще раз', 'Opnieuw controleren')}
+          </button>
+        </div>
+      </section>
+    )}
     {bericht && <p className="kr-bericht" role="status">{bericht}</p>}
     {leest && !overzicht && <p className="kr-leeg" role="status">{t('Зчитуємо дані простору…', 'De gegevens worden opgehaald…')}</p>}
     {overzicht && <>

@@ -367,9 +367,10 @@ export function AutomatiseringenSectie({
   opRegelsAantal?: (actieveAantal: number) => void;
 }) {
   const verbondenDrive = googleAccounts.filter((a) => a.status === 'connected');
+  const webdavAan = useVlag('cloud-webdav-v1', false);
   const [regels, setRegels] = useState<CloudAutomatiseringRegel[]>([]);
   const [taken, setTaken] = useState<CloudTaak[]>([]);
-  const [laden, setLaden] = useState(true);
+  const [laden, setLaden] = useState(() => webdavAan || verbondenDrive.length > 0);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState('');
   const [melding, setMelding] = useState('');
@@ -387,6 +388,13 @@ export function AutomatiseringenSectie({
   }, [driveAccountId, verbondenDrive]);
 
   const laadAlles = useCallback(async () => {
+    if (!webdavAan && verbondenDrive.length === 0) {
+      setRegels([]);
+      setTaken([]);
+      opRegelsAantal?.(0);
+      setLaden(false);
+      return;
+    }
     try {
       const [r, t] = await Promise.all([
         cloudVnextUitbreidingClient.automatiseringLijst(),
@@ -401,7 +409,7 @@ export function AutomatiseringenSectie({
     } finally {
       setLaden(false);
     }
-  }, [lang, opRegelsAantal]);
+  }, [lang, opRegelsAantal, webdavAan, verbondenDrive.length]);
 
   useEffect(() => {
     void laadAlles();
@@ -651,9 +659,9 @@ type AdapterBoomAntwoord = {
   volgendeToken: string | null;
 };
 
-export function AdapterBoomEnOverdrachten({ lang }: { lang: Lang }) {
+export function AdapterBoomEnOverdrachten({ lang, heeftBronnen }: { lang: Lang; heeftBronnen?: { nextcloud: boolean; s3: boolean } }) {
   const boomAan = useVlag('cloud-adapters-boom-v1', false);
-  const [aanbieder, setAanbieder] = useState<'nextcloud' | 's3'>('nextcloud');
+  const [aanbieder, setAanbieder] = useState<'nextcloud' | 's3'>(() => (heeftBronnen && !heeftBronnen.nextcloud && heeftBronnen.s3 ? 's3' : 'nextcloud'));
   const [prefix, setPrefix] = useState('');
   const [laden, setLaden] = useState(false);
   const [fout, setFout] = useState('');
@@ -663,6 +671,7 @@ export function AdapterBoomEnOverdrachten({ lang }: { lang: Lang }) {
   const [doelMapPad, setDoelMapPad] = useState('');
   const [soort, setSoort] = useState<'kopie' | 'verplaats'>('kopie');
   const [bezigOverdracht, setBezigOverdracht] = useState<string | null>(null);
+  const kanBron = heeftBronnen ? (aanbieder === 'nextcloud' ? heeftBronnen.nextcloud : heeftBronnen.s3) : true;
 
   const laadtBoom = useCallback(async (doelAanbieder: 'nextcloud' | 's3', doelPrefix: string, token?: string) => {
     setLaden(true);
@@ -688,9 +697,12 @@ export function AdapterBoomEnOverdrachten({ lang }: { lang: Lang }) {
   }, [lang]);
 
   useEffect(() => {
-    if (!boomAan) return;
+    if (!boomAan || !kanBron) {
+      setBoom(null);
+      return;
+    }
     void laadtBoom(aanbieder, prefix);
-  }, [boomAan, aanbieder, prefix, laadtBoom]);
+  }, [boomAan, kanBron, aanbieder, prefix, laadtBoom]);
 
   const startOverdracht = async (ingang: AdapterBoomIngang) => {
     if (ingang.map) return;
@@ -751,6 +763,16 @@ export function AdapterBoomEnOverdrachten({ lang }: { lang: Lang }) {
           'Blader door mappen en bestanden van gekoppelde WebDAV (Nextcloud)- en S3-opslagen en start achtergrondoverdrachten naar uw eigen cloud of tussen adapters.',
         )}
       </p>
+
+      {!kanBron ? (
+        <p className='cvn-hint'>
+          {tr(
+            lang,
+            'Підключіть активний адаптер Nextcloud (WebDAV) або S3 вище, щоб завантажити живе дерево тек без зайвих запитів.',
+            'Koppel eerst een actieve Nextcloud (WebDAV)- of S3-adapter om de live mappenboom te openen.',
+          )}
+        </p>
+      ) : null}
 
       <div className='cvi-auto-rooster'>
         <label className='cvi-veld'>

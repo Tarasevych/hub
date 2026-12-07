@@ -459,9 +459,11 @@ export async function schrijfNahaduvannyaMetMutatie(bestandPad, opties) {
   return res;
 }
 
+const huidigBestand = fileURLToPath(import.meta.url);
 const isHoofd =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  Boolean(process.argv[1]) &&
+  path.basename(huidigBestand).startsWith('nahaduvannya-sync') &&
+  path.resolve(process.argv[1]) === path.resolve(huidigBestand);
 
 if (isHoofd) {
   const args = process.argv.slice(2);

@@ -22,6 +22,6 @@ export async function main(): Promise<number> {
   check('меню облікового запису не має власних назв акцентів', !menu.includes('OUDE_ACCENT_NAMEN') && menu.includes('ACCENT_NAMEN[accentKeuze]'));
   check('«Теми» беруть той самий набір і назви', thema.includes('accentKeuzesMet(stijl.accent)') && !thema.includes('ACCENT_NAAM:'));
   check('єдиний центр облікового запису не тримає окремого дубльованого списку кольорів чи палітр (єдине джерело — UITERLIJK_PALETTEN та ACCENT_KEUZES)',
-    !groepen.includes('["violet","cyan","pink","amber"]') && UITERLIJK_PALETTEN.length === 7);
+    !groepen.includes('["violet","cyan","pink","amber"]') && UITERLIJK_PALETTEN.length === 4);
   return einde();
 }

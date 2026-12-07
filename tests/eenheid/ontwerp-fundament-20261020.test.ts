@@ -186,6 +186,6 @@ export async function main(): Promise<number> {
   check('toestemmingsscherm op de telefoon: dialoog ≤ scherm met safe-area, knoppen onder elkaar op volle breedte', consentCss.includes('max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))') && /@media\(max-width:520px\)\{[^}]*\}[^}]*flex-direction:column-reverse/.test(consentCss) && consentCss.includes('.mcp-consent-actions button,.mcp-consent-actions a.mcp-consent-primary{width:100%}'));
 
   // ------------------------------------------------------------------ 6. thema-paletten blijven intact (geen tweede mechanisme)
-  check('paletten.css gegenereerd en nog aanwezig; thema-klassen ongewijzigd (html.palet-… / theme-…)', lees('src/thema/paletten.css').includes('html.palet-puur.theme-dark') && lees('index.html').includes("root.classList.add(`theme-${theme}`)"));
+  check('paletten.css gegenereerd en nog aanwezig; thema-klassen ongewijzigd (html.palet-… / theme-…)', lees('src/thema/paletten.css').includes('html.palet-klassiek-wit.theme-dark') && lees('index.html').includes("root.classList.add(`theme-${theme}`)"));
   return einde();
 }

@@ -6,14 +6,9 @@
    1. КОЛІРНІ СХЕМИ ТА ПОХІДНІ ЗМІННІ ПОВЕРХОНЬ У БІЛІЙ І ЧОРНІЙ КЛАСИЦІ
    ═══════════════════════════════════════════════════════════════════════════ */
 
-html.palet-klassiek-wit .api-platform.mq-schil,
-html.palet-maquette.palet-klassiek-wit[data-maquette-stijl="klassiek"] .api-platform.mq-schil {
-  color-scheme: light;
-}
-
-html.palet-klassiek-zwart .api-platform.mq-schil,
-html.palet-maquette.palet-klassiek-zwart[data-maquette-stijl="klassiek"] .api-platform.mq-schil {
-  color-scheme: dark;
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart) .api-platform.mq-schil,
+html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"] .api-platform.mq-schil {
+  color-scheme: inherit;
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] .api-platform.mq-schil {
@@ -334,14 +329,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .api-platform.mq-schil .api-
   box-shadow: none;
 }
 
-html.palet-klassiek-wit[data-maquette-stijl="klassiek"] .api-platform.mq-schil .api-platform-secret {
-  color-scheme: light;
-  background: var(--mq-oppervlak-2);
-  color: var(--mq-tekst);
-}
-
-html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] .api-platform.mq-schil .api-platform-secret {
-  color-scheme: dark;
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"] .api-platform.mq-schil .api-platform-secret {
   background: var(--mq-oppervlak-2);
   color: var(--mq-tekst);
 }
