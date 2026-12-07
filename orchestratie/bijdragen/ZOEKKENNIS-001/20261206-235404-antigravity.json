@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "ZOEKKENNIS-001/20261206-235404-antigravity",
+  "taakId": "ZOEKKENNIS-001",
+  "tijd": "2026-12-06T23:54:04.505Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Хвиля 4 (ZOEK-KENNIS-001): повносервісний пошук (notities, klant, geheugen, afstemming, huis, social), нуль-знаннєва індексація DEK у сесії та гібридний pgvector/RRF пошук",
+    "nl": "Golf 4 (ZOEK-KENNIS-001): volledig zoeken over alle diensten, zero-knowledge DEK in-session indexering en hybride pgvector/RRF-zoekfunctie"
+  },
+  "tak": "feature/zoek-kennis-001-20261207-004000",
+  "pr": null
+}

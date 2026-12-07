@@ -45,6 +45,8 @@ function IndexVensterNietGeladen({ lang, onSluit }: { lang: Lang; onSluit: () =>
 import ZoekVeld, { type VeldSuggestie } from './ZoekVeld';
 import ZoekKaart, { fmtDatum } from './ZoekKaart';
 import ZoekFilters from './ZoekFilters';
+import VerwanteKennisBlok from './VerwanteKennisBlok';
+import { useVlag } from '../functievlag-lezen';
 import './zoek.css';
 import './zoek-maquette.css';
 
@@ -193,7 +195,8 @@ export default function ZoekPagina({ lang }: { lang: Lang }) {
   const zichtbaar = useMemo(() => filterLokaal(items, f, excludeTerms), [items, f.minPercent, excludeTerms.join(',')]);
   const gemarkeerd = useMemo(() => (momentopname ? markeerTegenMomentopname(momentopname.rij.treffers, zichtbaar) : { items: zichtbaar.map(x => ({ ...x, markering: 'gebleven' as Markering })), weg: [] as Array<{ bron: string; id: string }> }), [momentopname, zichtbaar]);
   const wegLijst = momentopname?.vernieuwd ? (momentopname.weg.length ? momentopname.weg : gemarkeerd.weg) : [];
-  const categorieen = useMemo(() => zichtbareCategorieen(stand), [stand]);
+  const alleDienstenAan = useVlag('zoek-alle-diensten-v1', false);
+  const categorieen = useMemo(() => zichtbareCategorieen(stand, alleDienstenAan), [stand, alleDienstenAan]);
   const geenBronnen = !!stand && stand.length > 0 && stand.every(s => s.stand === 'niet_gekoppeld') && !stand.some(s => s.aantal > 0);
   const indexeert = (stand || []).filter(s => s.stand === 'indexeert'); const deels = (stand || []).filter(s => s.stand === 'fout' || s.stand === 'gedeeltelijk');
   const correcties = (antwoord?.suggesties || []).filter(s => s.soort === 'correctie' && norm(s.tekst) !== norm(serverQ)).slice(0, 4);
@@ -318,10 +321,11 @@ export default function ZoekPagina({ lang }: { lang: Lang }) {
             <details className='zk-weg kaart-zacht' data-zoek-weg={wegLijst.length}><summary>{t.weg} ({wegLijst.length})</summary><p>{t.wegUitleg}</p><ul>{wegLijst.map(w => <li key={`${w.bron}:${w.id}`}><span className='pil pil-stil'>{BRON_NAAM[w.bron as keyof typeof BRON_NAAM]?.[lang] || w.bron}</span> <code>{w.id.slice(0, 40)}</code></li>)}</ul></details>)}
           {antwoord && toonResultaten && items.length < antwoord.totaal && !loading && (
             <div className='zk-meer'><span className='zk-meer-n'>{t.vanTotaal(items.length, antwoord.totaal)}</span><button type='button' className='knop knop-secundair' onClick={meer} disabled={meerLaden}>{meerLaden ? <Loader2 className='zk-spin' aria-hidden='true' /> : <ChevronDown aria-hidden='true' />}{t.meer}</button></div>)}
+          {toonResultaten && <VerwanteKennisBlok lang={lang} q={serverQ} />}
           <p id={`${uid}-tip`} className='zk-tip'><Info aria-hidden='true' />{t.tip}</p>
         </main>
         <div className='zk-zij'>
-          <ZoekFilters lang={lang} f={f} setF={setF} facets={antwoord?.facets} stand={stand} mobiel={mobiel} open={drawer} onClose={() => setDrawer(false)} openerRef={filterKnop} />
+          <ZoekFilters lang={lang} f={f} setF={setF} facets={antwoord?.facets} stand={stand} mobiel={mobiel} open={drawer} onClose={() => setDrawer(false)} openerRef={filterKnop} alleDiensten={alleDienstenAan} />
           {!mobiel && <Geschiedenis lang={lang} t={t} rijen={geschiedenis} fout={geschFout} onOpen={openRij} onWis={wisRij} onWisAlles={wisAlles} />}
         </div>
       </div>

@@ -17,10 +17,14 @@ import { verrijkDiepeRoutes } from './zoek/diepe-link';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import {
-  BRON_NAAM, PG_STEMMER, SOORT_RANG, ZOEK_BRONNEN, ZOEK_VERSIE, isZoekBron, isZoekSoort, isZoekTaal,
-  type BronStandNaam, type ZoekAntwoord, type ZoekBron, type ZoekBronStand, type ZoekFacets, type ZoekObject, type ZoekRoute, type ZoekSoort,
-  type ZoekSuggestie, type ZoekSynoniemGroep, type ZoekTaal, type ZoekTreffer, type ZoekVraag,
+  BRON_NAAM, PG_STEMMER, SOORT_RANG, ZOEK_BRONNEN, ZOEK_VERSIE, isDekZoekBron, isZoekBron, isZoekSoort, isZoekTaal,
+  type BronStandNaam, type VerwanteKennisAntwoord, type VerwanteKennisItem, type ZoekAntwoord, type ZoekBron, type ZoekBronStand,
+  type ZoekFacets, type ZoekObject, type ZoekRoute, type ZoekSoort, type ZoekSuggestie, type ZoekSynoniemGroep, type ZoekTaal,
+  type ZoekTreffer, type ZoekVraag,
 } from '../shared/zoek-model';
+import { inLade } from './ecosysteem-koppelingen';
+import { genereerEmbedding, reciprocalRankFusion, semantischeBurenInLaden, type VectorKandidaat } from './zoek/vectoren';
+import { zoekSessieIndex } from './zoek-sleutelkluis-index';
 import { lichteStam, lichteStamTekst, samengesteldeDelen, taalRaden, transposities, tsToken, varianten, zoekNorm, zoekTokens, zoekWoorden } from '../shared/zoek-normalisatie';
 import { SYNONIEM_GROEPEN, breidUit, synoniemen } from '../shared/zoek-synoniemen';
 import { BONUS, MIN_DEKKING, VELD_GEWICHTEN, VERSHEID_DAGEN, fragmentMetPosities, percentVan, trigramSimilariteit, uitlegVan, vraagGroepen, type ZoekSignalen } from '../shared/zoek-rangschikking';
@@ -96,6 +100,7 @@ export async function indexeer(lade: Lade, objecten: readonly ZoekObject[]): Pro
   const { userId, ruimte } = eis(lade);
   const uit: IndexeerUitkomst = { toegevoegd: 0, bijgewerkt: 0, overgeslagen: 0 };
   if (!objecten.length) return uit;
+  if (objecten.some(o => isDekZoekBron(o.bron))) throw new Error('ZOEK_DEK_BRON_ALLEEN_IN_SESSIE');
   if (objecten.some(o => !o.rechten || o.rechten.userId !== userId || o.rechten.ruimte !== ruimte)) throw new Error('ZOEK_LADE_MISMATCH');
   const rijen = objecten.map(objectNaarRij);
   const perBron = new Map<string, { toegevoegd: number; bijgewerkt: number; overgeslagen: number; ocr: number }>();
@@ -464,6 +469,266 @@ export async function zoekInLaden(groepen: ReadonlyArray<LadeGroep>, vraag: Zoek
 }
 /** Zoeken in één lade. */
 export const zoek = (lade: Lade, vraag: ZoekVraag): Promise<ZoekAntwoord> => zoekInLaden([{ lade: eis(lade), bronnen: vraag.bronnen?.length ? vraag.bronnen : ZOEK_BRONNEN }], vraag);
+
+// ------------------------------------------------------------------------------------------------ hybride semantisch zoeken (ZOEK-KENNIS-001)
+const trefferSleutel = (bron: string, id: string) => `${bron}\u0000${id}`;
+
+function kandidaatNaarTreffer(k: VectorKandidaat): ZoekTreffer {
+  return {
+    id: k.bronId,
+    bron: k.bron,
+    soort: k.soort,
+    titel: k.titel,
+    titels: (k.titels || {}) as Partial<Record<ZoekTaal, string>>,
+    omschrijving: k.omschrijving,
+    pad: k.pad,
+    route: k.route,
+    taal: (isZoekTaal(k.taal) ? k.taal : '') as ZoekTaal | '',
+    formaat: k.formaat,
+    bijgewerktOp: k.bijgewerktOp,
+    extra: { ...(k.extra || {}), semantisch: true, similariteit: Math.round(k.similariteit * 1000) / 1000 },
+    integratie: k.integratie,
+    score: k.similariteit,
+    percent: Math.max(1, Math.min(100, Math.round(k.similariteit * 100))),
+    uitleg: [],
+    fragment: { tekst: k.omschrijving || k.titel, bron: 'omschrijving', posities: [] },
+  };
+}
+
+/**
+ * Zuivere RRF-fusie van lexicaal, trigram-vaag, vector-semantisch en in-sessie DEK-resultaten.
+ */
+export function fusieHybrideTreffers(
+  lexItems: readonly ZoekTreffer[],
+  semItems: readonly VectorKandidaat[],
+  sessieItems: readonly ZoekTreffer[],
+  vraag: Pick<ZoekVraag, 'pagina' | 'perPagina' | 'sorteer'>,
+): { items: ZoekTreffer[]; totaal: number; facets: ZoekFacets } {
+  const per = new Map<string, ZoekTreffer>();
+  const lexIds: string[] = [];
+  const vaagIds: string[] = [];
+  const semIds: string[] = [];
+  const sessieIds: string[] = [];
+
+  for (const t of lexItems) {
+    const k = trefferSleutel(t.bron, t.id);
+    per.set(k, t);
+    const isVaag = t.uitleg.some((u) => u.code === 'vaag');
+    if (isVaag) vaagIds.push(k);
+    else lexIds.push(k);
+  }
+  for (const s of semItems) {
+    const k = trefferSleutel(s.bron, s.bronId);
+    semIds.push(k);
+    const bestaand = per.get(k);
+    if (bestaand) {
+      bestaand.extra = { ...bestaand.extra, semantisch: true, similariteit: Math.round(s.similariteit * 1000) / 1000 };
+    } else {
+      per.set(k, kandidaatNaarTreffer(s));
+    }
+  }
+  for (const d of sessieItems) {
+    const k = trefferSleutel(d.bron, d.id);
+    sessieIds.push(k);
+    if (!per.has(k)) per.set(k, d);
+  }
+
+  const rrf = reciprocalRankFusion([
+    { naam: 'lex', gewicht: 1.0, ids: lexIds },
+    { naam: 'trigram', gewicht: 0.65, ids: vaagIds },
+    { naam: 'vector', gewicht: 0.9, ids: semIds },
+    { naam: 'sessie', gewicht: 0.95, ids: sessieIds },
+  ]);
+
+  const maxRrf = rrf[0]?.score || 1;
+  let alles = rrf
+    .map((r) => {
+      const base = per.get(r.id);
+      if (!base) return null;
+      return {
+        ...base,
+        score: Math.round(r.score * 10000) / 10000,
+        percent: percentVan(r.score, maxRrf),
+        extra: { ...base.extra, hybrideRrf: Math.round(r.score * 10000) / 10000, rrfKanalen: r.bronnen },
+      } as ZoekTreffer;
+    })
+    .filter((x): x is ZoekTreffer => x !== null);
+
+  if (vraag.sorteer === 'nieuwste') alles.sort((a, b) => b.bijgewerktOp - a.bijgewerktOp || b.score - a.score);
+  else if (vraag.sorteer === 'oudste') alles.sort((a, b) => a.bijgewerktOp - b.bijgewerktOp || b.score - a.score);
+  else if (vraag.sorteer === 'titel') alles.sort((a, b) => a.titel.localeCompare(b.titel) || b.score - a.score);
+
+  const facets: ZoekFacets = { bron: {}, soort: {}, formaat: {}, taal: {} };
+  for (const x of alles) {
+    facets.bron[x.bron] = (facets.bron[x.bron] || 0) + 1;
+    facets.soort[x.soort] = (facets.soort[x.soort] || 0) + 1;
+    facets.formaat[x.formaat || ''] = (facets.formaat[x.formaat || ''] || 0) + 1;
+    facets.taal[x.taal || ''] = (facets.taal[x.taal || ''] || 0) + 1;
+  }
+
+  const perPagina = Math.max(1, Math.min(100, Math.floor(Number(vraag.perPagina) || 20)));
+  const pagina = Math.max(1, Math.floor(Number(vraag.pagina) || 1));
+  const start = (pagina - 1) * perPagina;
+  return { items: alles.slice(start, start + perPagina), totaal: alles.length, facets };
+}
+
+/**
+ * Hybride zoeken in een gebruikerslade: combineert FTS + trigram + pgvector/JS-cosinus via RRF
+ * én voegt in-geheugen resultaten van In-Session Indexering toe als Sleutelkluis open is.
+ */
+export async function zoekHybrideInLaden(
+  groepen: ReadonlyArray<LadeGroep>,
+  vraag: ZoekVraag,
+  opties: { hybride?: boolean; inSessie?: boolean } = {},
+): Promise<ZoekAntwoord> {
+  const t0 = Date.now();
+  const nonDekGroepen = groepen
+    .map((g) => ({ lade: g.lade, bronnen: g.bronnen.filter((b) => !isDekZoekBron(b)) }))
+    .filter((g) => g.bronnen.length > 0);
+  const dekGroepen = groepen
+    .map((g) => ({ lade: g.lade, bronnen: g.bronnen.filter((b) => isDekZoekBron(b)) }))
+    .filter((g) => g.bronnen.length > 0);
+
+  const lexBel = nonDekGroepen.length
+    ? zoekInLaden(nonDekGroepen, { ...vraag, pagina: 1, perPagina: Math.max(40, Number(vraag.perPagina) || 20) })
+    : Promise.resolve<ZoekAntwoord>({
+        q: vraag.q, qNorm: zoekNorm(vraag.q, 300), items: [], facets: { bron: {}, soort: {}, formaat: {}, taal: {} },
+        suggesties: [], totaal: 0, pagina: 1, perPagina: 20, bron: 'index', duurMs: 0, versie: ZOEK_VERSIE,
+      });
+
+  const emb = opties.hybride !== false && vraag.q.trim().length >= 2
+    ? await genereerEmbedding(vraag.q)
+    : null;
+
+  const semBel = emb && nonDekGroepen.length
+    ? semantischeBurenInLaden(nonDekGroepen, emb.vector, { limiet: 36 }).catch(() => ({ items: [] as VectorKandidaat[], modus: 'js_fallback' as const }))
+    : Promise.resolve({ items: [] as VectorKandidaat[], modus: 'js_fallback' as const });
+
+  const sessieBel = opties.inSessie !== false && dekGroepen.length
+    ? Promise.all(dekGroepen.map((g) => zoekSessieIndex(g.lade, { ...vraag, bronnen: g.bronnen }, { queryVector: emb?.vector, limiet: 24 }).catch(() => ({ stand: 'gesloten' as const, items: [] as ZoekTreffer[], semantisch: [] }))))
+    : Promise.resolve([]);
+
+  const [lexAntw, semAntw, sessieLijst] = await Promise.all([lexBel, semBel, sessieBel]);
+  const sessieItems = sessieLijst.flatMap((s) => s.items);
+  const gefuseerd = fusieHybrideTreffers(lexAntw.items, semAntw.items, sessieItems, vraag);
+
+  return {
+    q: lexAntw.q || vraag.q,
+    qNorm: lexAntw.qNorm || zoekNorm(vraag.q, 300),
+    items: gefuseerd.items,
+    ...(vraag.facets !== false ? { facets: gefuseerd.facets } : {}),
+    suggesties: lexAntw.suggesties,
+    totaal: gefuseerd.totaal,
+    pagina: Math.max(1, Math.floor(Number(vraag.pagina) || 1)),
+    perPagina: Math.max(1, Math.min(100, Math.floor(Number(vraag.perPagina) || 20))),
+    bron: lexAntw.bron,
+    ...(lexAntw.verzwakt ? { verzwakt: true } : {}),
+    duurMs: Date.now() - t0,
+    versie: ZOEK_VERSIE,
+  };
+}
+
+/**
+ * «Пов'язані знання вашого простору» / «Verwante kennis van uw ruimte»:
+ * Semantisch gerelateerde items over meerdere diensten binnen Lade (inclusief open Sleutelkluis-sessie).
+ */
+export async function verwanteKennisInLaden(
+  groepen: ReadonlyArray<LadeGroep>,
+  opties: { q?: string; bron?: ZoekBron; bronId?: string; limiet?: number } = {},
+): Promise<VerwanteKennisAntwoord> {
+  const t0 = Date.now();
+  const limiet = Math.max(1, Math.min(20, Number(opties.limiet) || 8));
+  let basisTekst = tekst(opties.q, 1000).trim();
+
+  if (!basisTekst && opties.bron && opties.bronId && !isDekZoekBron(opties.bron)) {
+    const doelGroep = groepen.find((g) => g.bronnen.includes(opties.bron!));
+    if (doelGroep) {
+      const rij = await inLade(doelGroep.lade, async (q) => (await q(
+        `SELECT titel, omschrijving, left(tekst, 2000) AS tekst FROM app.zoek_objecten WHERE user_id = $1 AND ruimte = $2 AND bron = $3 AND bron_id = $4 LIMIT 1`,
+        [doelGroep.lade.userId, doelGroep.lade.ruimte, opties.bron, opties.bronId],
+      )).rows[0]).catch(() => null);
+      if (rij) basisTekst = [rij.titel, rij.omschrijving, rij.tekst].filter(Boolean).join('\n');
+    }
+  }
+
+  if (basisTekst.length < 2) {
+    return { q: basisTekst, items: [], modus: 'js_fallback', inSessieActief: false, sleutelkluisGesloten: false, duurMs: Date.now() - t0 };
+  }
+
+  const emb = await genereerEmbedding(basisTekst);
+  const nonDek = groepen.map((g) => ({ lade: g.lade, bronnen: g.bronnen.filter((b) => !isDekZoekBron(b)) })).filter((g) => g.bronnen.length > 0);
+  const dek = groepen.map((g) => ({ lade: g.lade, bronnen: g.bronnen.filter((b) => isDekZoekBron(b)) })).filter((g) => g.bronnen.length > 0);
+
+  const dbRes = nonDek.length
+    ? await semantischeBurenInLaden(nonDek, emb.vector, {
+        limiet: limiet * 2,
+        minSimilariteit: 0.08,
+        ...(opties.bron && opties.bronId ? { sluitUitBronId: { bron: opties.bron, bronId: opties.bronId } } : {}),
+      }).catch(() => ({ items: [] as VectorKandidaat[], modus: 'js_fallback' as const }))
+    : { items: [] as VectorKandidaat[], modus: 'js_fallback' as const };
+
+  let inSessieActief = false;
+  let sleutelkluisGesloten = false;
+  const sessieSem: Array<{ treffer: ZoekTreffer; similariteit: number }> = [];
+
+  for (const g of dek) {
+    const s = await zoekSessieIndex(g.lade, { q: basisTekst, bronnen: g.bronnen }, { queryVector: emb.vector, limiet }).catch(() => ({ stand: 'gesloten' as const, items: [], semantisch: [] }));
+    if (s.stand === 'open') inSessieActief = true;
+    else if (s.stand === 'gesloten') sleutelkluisGesloten = true;
+    sessieSem.push(...s.semantisch);
+  }
+
+  const alle: VerwanteKennisItem[] = [
+    ...dbRes.items.map((k) => ({
+      id: k.bronId,
+      bron: k.bron,
+      soort: k.soort,
+      titel: k.titel,
+      omschrijving: k.omschrijving,
+      pad: k.pad,
+      route: k.route,
+      bijgewerktOp: k.bijgewerktOp,
+      similariteit: Math.round(k.similariteit * 1000) / 1000,
+      rrfScore: k.similariteit,
+      inSessie: false,
+      extra: k.extra,
+    })),
+    ...sessieSem
+      .filter((x) => !(opties.bron && opties.bronId && x.treffer.bron === opties.bron && x.treffer.id === opties.bronId))
+      .map((x) => ({
+        id: x.treffer.id,
+        bron: x.treffer.bron,
+        soort: x.treffer.soort,
+        titel: x.treffer.titel,
+        omschrijving: x.treffer.omschrijving,
+        pad: x.treffer.pad,
+        route: x.treffer.route,
+        bijgewerktOp: x.treffer.bijgewerktOp,
+        similariteit: Math.round(x.similariteit * 1000) / 1000,
+        rrfScore: x.similariteit,
+        inSessie: true,
+        extra: x.treffer.extra,
+      })),
+  ];
+
+  alle.sort((a, b) => b.similariteit - a.similariteit || b.bijgewerktOp - a.bijgewerktOp);
+  const gezien = new Set<string>();
+  const uniek = alle.filter((x) => {
+    const k = trefferSleutel(x.bron, x.id);
+    if (gezien.has(k)) return false;
+    gezien.add(k);
+    return true;
+  }).slice(0, limiet);
+
+  return {
+    q: basisTekst,
+    items: uniek,
+    modus: dbRes.modus,
+    inSessieActief,
+    sleutelkluisGesloten,
+    duurMs: Date.now() - t0,
+  };
+}
 
 // ------------------------------------------------------------------------------------------------ correcties en suggesties
 const ladeWhere = (laden: ReadonlyArray<LadeGroep>, p: unknown[]) => laden.map(({ lade, bronnen }) => { p.push(lade.ruimte, [...bronnen]); return `(ruimte = $${p.length - 1} AND bron = ANY($${p.length}::text[]))`; }).join(' OR ');

@@ -394,3 +394,25 @@
   .zk-spin{animation:none}.zk-kaart{transition:none}.is-focus-doel{animation:none}
 }
 
+/* ---------------------------------------------------------------- ZOEK-KENNIS-001: verwante kennis + nieuwe bronnen */
+.zk-verwant{margin-top:var(--ruimte-4);padding:var(--ruimte-4);display:flex;flex-direction:column;gap:var(--ruimte-3)}
+.zk-verwant-kop h2{margin:0;font-size:var(--tekst-basis);display:flex;align-items:center;gap:var(--ruimte-2)}
+.zk-verwant-kop h2 svg{width:1.1rem;height:1.1rem;color:var(--accent);flex:none}
+.zk-verwant-sub,.zk-verwant-status{margin:0;color:var(--muted);font-size:var(--tekst-klein)}
+.zk-verwant-lijst{list-style:none;margin:0;padding:0;display:grid;gap:var(--ruimte-2)}
+.zk-verwant-item{display:flex;align-items:flex-start;gap:var(--ruimte-2);padding:var(--ruimte-2);border-radius:var(--straal-s);background:var(--surface)}
+.zk-verwant-ic{display:grid;place-items:center;width:2rem;height:2rem;border-radius:var(--straal-s);background:var(--accent-soft);color:var(--accent);flex:none}
+.zk-verwant-ic svg{width:1rem;height:1rem}
+.zk-verwant-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.zk-verwant-titel{font-weight:600;overflow-wrap:anywhere}
+.zk-verwant-titel a{color:inherit;text-decoration:none}
+.zk-verwant-titel a:hover{text-decoration:underline}
+.zk-verwant-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ruimte-1);font-size:var(--tekst-mini);color:var(--muted)}
+.zk-verwant-meta svg{width:.85rem;height:.85rem}
+.zk-kaart.bron-notities .zk-kaart-ic,.zk-groep-sectie.cat-notities .zk-groep-ic{color:var(--warn);background:var(--warn-zacht)}
+.zk-kaart.bron-klant .zk-kaart-ic,.zk-groep-sectie.cat-klanten .zk-groep-ic{color:var(--ok);background:var(--ok-zacht)}
+.zk-kaart.bron-geheugen .zk-kaart-ic,.zk-groep-sectie.cat-geheugen .zk-groep-ic{color:var(--accent);background:var(--accent-soft)}
+.zk-kaart.bron-afstemming .zk-kaart-ic,.zk-groep-sectie.cat-afstemming .zk-groep-ic{color:var(--info);background:var(--info-zacht)}
+.zk-kaart.bron-huis .zk-kaart-ic,.zk-groep-sectie.cat-huis .zk-groep-ic{color:var(--text);background:var(--surface2)}
+.zk-kaart.bron-social .zk-kaart-ic,.zk-groep-sectie.cat-social .zk-groep-ic{color:color-mix(in srgb,var(--accent) 60%,var(--info));background:color-mix(in srgb,var(--accent-soft) 60%,var(--info-zacht))}
+
