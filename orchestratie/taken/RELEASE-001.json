@@ -9,11 +9,15 @@
   "regelsHash": "6bc16fabd222750ec0117900fbd218258fbb7bb9e755d389fd29dbee9d043ef9",
   "staat": "in_progress",
   "gestart": "2026-12-07T02:10:00.000Z",
-  "bijgewerkt": "2026-12-07T02:27:00.000Z",
+  "bijgewerkt": "2026-12-07T04:33:16.170Z",
   "omschrijving": "Консолідація всіх 7 хвиль інтеграції екосистеми (HYGIENE-001..KLIMOP-ECO-001), узгодження UITROL-BASIS/geinstalleerd.json, BIJDRAGE-001, TRACE-001 та підготовка UITROL-MANIFEST.json із 12 прапорцями (0362–0367).",
   "kanaal": "github_pr",
   "onderwerpen": [
     "ecosysteem-7-golven"
   ],
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261207-043316",
+  "releaseSha256": "2ca85314ae7507d2ede8fffabc94ff4325143f00f60ee469ee4dcc33a285e8cc",
+  "releaseCommit": "bcc255c0660d790d166395cfcbf4b6c74aeceeb3",
+  "releaseZip": "mijn-ruimte-20261207-043316-antigravity-overdracht.zip"
 }
