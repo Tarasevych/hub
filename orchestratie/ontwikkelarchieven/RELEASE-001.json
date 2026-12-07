@@ -49,6 +49,10 @@
     {
       "stap": "8) Доробка та повторне пакування RELEASE-001: додано відсутні імпорти TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs, регресійний тест versheid --fase overdracht з uitvoer/ у tests/eenheid/orch-cli-20261031.test.ts, запис samengevoegd для hygiene-001-companion-ports (f8f70ecb) та новий запис BIJDRAGE-001.",
       "resultaat": "node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht проходить із кодом 0 за наявності uitvoer/, orch pakket виконується без VERWIJZING_ONVERKLAARD, усі цільові набори тестів (зокрема PG 18.6 testdb), npm run build і typecheck:server пройдені."
+    },
+    {
+      "stap": "9) Незалежна перевірка й фінальне шліфування RELEASE-001: виправлено path.delimiter у scripts/eenheidstests.mjs, узгоджено оновлення versie у UITROL-MANIFEST.json усередині -overdracht.zip та додано безпечний fallback на python zipfile при відсутності zip у scripts/orch/pakket.mjs із регресійною перевіркою в orch-pakket-20261031.test.ts.",
+      "resultaat": "Усі перевірки пройдені: orch-pakket (25/25), orch-beoordeling (54/54), orch-cli (20/20), orch-kern (78/78), orch-levende-basis (9/9), усі хвильові набори й 20/20 приймальних тестів на PG 18.6, симуляція risicoVlaggen/pasUitlegToe/valideerManifest, typecheck:server та npm run build."
     }
   ],
   "keuzes": [
@@ -97,8 +101,8 @@
     },
     {
       "soort": "gewijzigd",
-      "pad": "scripts/orch.mjs, tests/eenheid/orch-cli-20261031.test.ts, orchestratie/verwijzingen/tak-hygiene-001-companion-ports/20261207-042303-samengevoegd.json, orchestratie/bijdragen/RELEASE-001/20261207-042433-antigravity.json",
-      "omschrijving": "Виправлено відсутні імпорти TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs із регресійним тестом у orch-cli-20261031.test.ts, узгоджено verwijzing hygiene-001-companion-ports (samengevoegd на базі f8f70ecb) та додано запис обліку авторства."
+      "pad": "scripts/orch.mjs, scripts/orch/pakket.mjs, scripts/eenheidstests.mjs, tests/eenheid/orch-cli-20261031.test.ts, tests/eenheid/orch-pakket-20261031.test.ts, orchestratie/verwijzingen/tak-hygiene-001-companion-ports/20261207-042303-samengevoegd.json, orchestratie/bijdragen/RELEASE-001/",
+      "omschrijving": "Виправлено відсутні імпорти TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs із регресійним тестом у orch-cli-20261031.test.ts, узгоджено verwijzing hygiene-001-companion-ports, виправлено path.delimiter у scripts/eenheidstests.mjs, оновлення versie маніфесту в -overdracht.zip та fallback zipfile у scripts/orch/pakket.mjs із регресійним тестом у orch-pakket-20261031.test.ts."
     }
   ],
   "risicoUitleg": [
@@ -202,8 +206,8 @@
       "resultaat": "Усі цільові набори на PostgreSQL 18.6 пройдені: ecosysteem-acceptatie-7-golven (20/20), vlaggen (54/54), vlag-001-pakket (11/11), hygiene-001-overname (12/12), ecosysteem-uri-en-koppelingen (30/30), taken-federatie (6/6), verrijk-mail-crm-dossier (16/16), verrijk-cloud-huis (32/32), verrijk-github-stroom (15/15), zoek-kennis-hybride (22/22), toegang-bus-contract (13/13), ecosysteem-werkstromen (82/82), pakket-geheimen-20261116 (146/146), slkaart-001 (33/33)."
     },
     {
-      "opdracht": "node scripts/eenheidstests.mjs orch-cli-20261031.test.ts && node scripts/eenheidstests.mjs orch-pakket-20261031.test.ts",
-      "resultaat": "Успішно пройдено: orch-cli (20/20, включно з регресією versheid --fase overdracht за наявності uitvoer/) та orch-pakket (24/24)."
+      "opdracht": "node scripts/eenheidstests.mjs orch-cli-20261031.test.ts && node scripts/eenheidstests.mjs orch-pakket-20261031.test.ts && node scripts/eenheidstests.mjs orch-beoordeling-20261031.test.ts",
+      "resultaat": "Успішно пройдено: orch-cli (20/20, включно з регресією versheid --fase overdracht за наявності uitvoer/), orch-pakket (25/25, включно з перевіркою versie у -overdracht.zip/UITROL-MANIFEST.json) та orch-beoordeling (54/54)."
     },
     {
       "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 18ac166c81a17124997c25985b7d5eae89291a29 && node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht",

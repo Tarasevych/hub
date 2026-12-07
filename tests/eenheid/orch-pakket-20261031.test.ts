@@ -8,6 +8,17 @@ import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
 import { checker } from './hulp/nep-google';
 
 const sh = (cwd: string, cmd: string, args: string[]) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' }); if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.stderr}${r.stdout}`); return r.stdout.trim(); };
+const maakZip = (cwd: string, zipPad: string, files: string[]) => {
+  let r = spawnSync('zip', ['-q', '-j', zipPad, ...files], { cwd, encoding: 'utf8' });
+  if (r.error?.code === 'ENOENT') {
+    const pyScript = 'import sys,zipfile,os\nwith zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED) as z:\n for f in sys.argv[2:]: z.write(f,os.path.basename(f))';
+    for (const py of ['python', 'python3']) {
+      r = spawnSync(py, ['-c', pyScript, zipPad, ...files], { cwd, encoding: 'utf8' });
+      if (r.status === 0) break;
+    }
+  }
+  if (r.status !== 0) throw new Error(`zip: ${r.stderr}${r.stdout}${r.error?.message || ''}`);
+};
 const git = (cwd: string, ...a: string[]) => sh(cwd, 'git', a);
 const orch = (cwd: string, ...a: string[]) => { const r = spawnSync(process.execPath, [join(cwd, 'scripts/orch.mjs'), ...a], { cwd, encoding: 'utf8', env: { ...process.env, ORCH_SLA_LEVENDE_VERSIE_OVER: '1' } }); return { code: r.status ?? -1, uit: `${r.stdout}${r.stderr}` }; };
 const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
@@ -41,7 +52,7 @@ export async function main(): Promise<number> {
     writeFileSync(join(R, 'src/a.ts'), 'export const a = 2;\n'); writeFileSync(join(R, 'src/b.ts'), 'export const b = 1;\n');
     git(R, 'add', '-A'); git(R, 'commit', '-q', '-m', 'REL-001: a en b');
     const head = git(R, 'rev-parse', 'HEAD');
-    const manifest = join(uit, 'manifest.json'); writeFileSync(manifest, manifestVoor('20261102-120000'));
+    const manifest = join(uit, 'manifest.json'); writeFileSync(manifest, manifestVoor('20261101-000000'));
     const tests = join(uit, 'tests.json'); writeFileSync(tests, JSON.stringify({ geslaagd: 12, mislukt: 0, falend: [], uitleg: { uk: 'усе зелене', nl: 'alles groen' } }));
 
     // TRACE-002: een pakket vanaf integratie of een willekeurige tak haalt de rootvoorcontrole nooit.
@@ -63,6 +74,7 @@ export async function main(): Promise<number> {
     check('tar: UITROL-VERSIE, BRON-COMMIT=HEAD, AGENT=claude, AUTEUR, SAMENVATTING, UITROL-MANIFEST.json, UITROL-BASIS з versie/commit/regelsVersie/regelsHash', tarLees(tar, `${top}/UITROL-VERSIE`) === '20261102-120000' && tarLees(tar, `${top}/BRON-COMMIT`) === head && tarLees(tar, `${top}/AGENT`) === 'claude' && tarLees(tar, `${top}/AUTEUR`) === 'Test Eigenaar' && tarLees(tar, `${top}/UITROL-MANIFEST.json`).includes('"versie":"20261102-120000"') && /^versie=20261031-093842\ncommit=[0-9a-f]{40}\nregelsVersie=\d+\.\d+\.\d+\nregelsHash=[0-9a-f]{64}\n?$/.test(tarLees(tar, `${top}/UITROL-BASIS`)) && tarLees(tar, `${top}/UITROL-BASIS`).includes(`commit=${geinstalleerd}\n`), tarLees(tar, `${top}/UITROL-BASIS`));
     check('tar: вміст коду — src/b.ts присутній, deploy/installeer-app.sh присутній, без ORCH-OVERDRACHT.json', tarLees(tar, `${top}/src/b.ts`).includes('b = 1') && tarLees(tar, `${top}/deploy/installeer-app.sh`).includes('stub') && !spawnSync('tar', ['-tzf', tar], { encoding: 'utf8' }).stdout.split('\n').includes(`${top}/ORCH-OVERDRACHT.json`));
     const W = mkdtempSync(join(tmpdir(), 'orch-pak-w-')); sh(W, 'unzip', ['-q', zip, '-d', W]);
+    check('zip UITROL-MANIFEST.json має оновлену версію 20261102-120000 (як у tar.gz)', json(join(W, 'UITROL-MANIFEST.json')).versie === '20261102-120000', json(join(W, 'UITROL-MANIFEST.json')).versie);
     const od = json(join(W, 'ORCH-OVERDRACHT.json'));
     check('ORCH-OVERDRACHT: taak, agent, basisCommit = база гілки, installatie = встановлена база з geinstalleerd.json (старший commit), regelsHash, 1 commit гілки, bestanden gewijzigd a.ts / toegevoegd b.ts + власний файл задачі, pakket.sha256 = sha256 файла', od.taakId === 'REL-001' && od.agent === 'claude' && od.basisCommit === basis && od.basisVersie === '20261031-093842' && od.installatie.commit === geinstalleerd && od.installatie.versie === '20261031-093842' && od.installatie.inHead === true && od.sindsInstallatie.commits === 2 && /^[0-9a-f]{64}$/.test(od.regelsHash) && od.commits.length === 1 && od.commits[0] === head && od.bestanden.gewijzigd.includes('src/a.ts') && od.bestanden.toegevoegd.includes('src/b.ts') && od.bestanden.toegevoegd.includes('orchestratie/taken/REL-001.json') && od.pakket.sha256 === sh(W, 'sha256sum', ['mijn-ruimte-20261102-120000.tar.gz']).split(' ')[0] && od.pakket.bronCommit === head && od.tests.geslaagd === 12 && od.kritiekBevestigd === false, JSON.stringify(od).slice(0, 400));
     const rapport = readFileSync(join(W, 'RAPPORT.md'), 'utf8');
@@ -81,7 +93,7 @@ export async function main(): Promise<number> {
     // підробка: змінити tar у zip → цілісність
     const W2 = mkdtempSync(join(tmpdir(), 'orch-pak-w2-')); sh(W2, 'unzip', ['-q', zip, '-d', W2]);
     const b = readFileSync(join(W2, 'mijn-ruimte-20261102-120000.tar.gz')); b[b.length - 3] ^= 0xff; writeFileSync(join(W2, 'mijn-ruimte-20261102-120000.tar.gz'), b);
-    const zip2 = join(uit, 'mijn-ruimte-20261102-120000-claude-overdracht-kapot.zip'); sh(W2, 'zip', ['-q', '-j', zip2, ...readdirSync(W2).map((n) => join(W2, n))]);
+    const zip2 = join(uit, 'mijn-ruimte-20261102-120000-claude-overdracht-kapot.zip'); maakZip(W2, zip2, readdirSync(W2).map((n) => join(W2, n)));
     r = orch(R, 'pakket-controleer', '--bron', zip2);
     check('змінений tar у zip → INTEGRITEIT, відхилено', r.code === 1 && r.uit.includes('INTEGRITEIT'), r.uit);
     r = orch(R, 'inleveren', '--bron', zip2, '--zonder-tests', 'перевірка цілісності в тесті');
