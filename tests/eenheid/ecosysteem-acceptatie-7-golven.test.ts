@@ -1183,11 +1183,10 @@ export async function main(): Promise<number> {
     const meldingSoorten = new Set(MELDINGEN.map((m) => m.soort));
     const sleutelNamen = new Set(SLEUTELKAART.flatMap((r) => r.envNamen));
     check(
-      'RELEASE-001-R4: catalogus & sleutelkaart bevatten owner.api.v1.schrijf, taak.* en API_WEBHOOK_SLEUTEL_V1',
+      'RELEASE-001-R4: catalogus & sleutelkaart bevatten owner.api.v1.schrijf, taken-federatie mutatie/sync en API_WEBHOOK_SLEUTEL_V1',
       meldingSoorten.has('owner.api.v1.schrijf')
-        && meldingSoorten.has('taak.toegewezen')
-        && meldingSoorten.has('taak.vervalt')
-        && meldingSoorten.has('taak.voltooid')
+        && meldingSoorten.has('owner.taken.federatie.mutatie')
+        && meldingSoorten.has('owner.taken.nahaduvannya.sync')
         && sleutelNamen.has('API_WEBHOOK_SLEUTEL_V1'),
     );
 

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useVlag } from '../functievlag-lezen';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
+import { parseMrUri } from '../../shared/ecosysteem-uri';
 import {
   ALLE_TAAK_BRONNEN,
   BRON_LABELS,
@@ -401,7 +402,32 @@ export default function TakenFederatiePagina({
         <div className='tf-lijst'>
           {zichtbaar.map((taak) => {
             const open = geselecteerdeTaak === taak.sleutel;
-            const dienst = TAAK_BRON_MOGELIJKHEDEN[taak.bron].standaardDienst;
+            const parsedUri = taak.uri ? parseMrUri(taak.uri) : null;
+            const dienst =
+              parsedUri?.dienst ??
+              TAAK_BRON_MOGELIJKHEDEN[taak.bron].standaardDienst;
+            const koppelingSoort =
+              parsedUri?.soort ??
+              (taak.bron === 'nahaduvannya'
+                ? 'nahaduvannya'
+                : taak.bron === 'notities'
+                  ? 'notitie'
+                  : taak.bron === 'agenda'
+                    ? 'afspraak'
+                    : taak.bron === 'github'
+                      ? 'issue'
+                      : taak.bron === 'crm'
+                        ? 'taak'
+                        : taak.bron === 'afstemming'
+                          ? 'kaart'
+                          : 'taak');
+            const koppelingId =
+              parsedUri?.id ??
+              veiligTaakMrId(
+                taak.bron === 'notities' && taak.externId.includes('::')
+                  ? taak.externId.split('::')[0]
+                  : taak.externId,
+              );
             return (
               <article key={taak.sleutel} className='tf-rij'>
                 <div className='tf-rij-kop'>
@@ -464,22 +490,8 @@ export default function TakenFederatiePagina({
                 {open && (
                   <GekoppeldeMiddelenBalk
                     dienst={dienst}
-                    soort={
-                      taak.bron === 'nahaduvannya'
-                        ? 'nahaduvannya'
-                        : taak.bron === 'notities'
-                          ? 'notitie'
-                          : taak.bron === 'agenda'
-                            ? 'afspraak'
-                            : taak.bron === 'github'
-                              ? 'issue'
-                              : taak.bron === 'crm'
-                                ? 'klant'
-                                : taak.bron === 'afstemming'
-                                  ? 'kaart'
-                                  : 'taak'
-                    }
-                    id={veiligTaakMrId(taak.externId)}
+                    soort={koppelingSoort}
+                    id={koppelingId}
                     lang={lang}
                     tabContext={tabContext}
                     compact

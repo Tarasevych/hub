@@ -542,6 +542,33 @@ async function testMutatiesEnAgenda() {
     assert.ok(parseMrUri(koppelingen[1].bronUri));
     assert.ok(parseMrUri(koppelingen[1].doelUri));
 
+    const planCrm = await roepRoute(routes, 'POST /api/owner/taken/federatie/muteren', {
+      bron: 'crm',
+      actie: 'plannen_agenda',
+      externId: 'crm-taak-9',
+      titel: 'CRM opvolging plannen',
+      begin: '2026-12-08T12:30:00.000Z',
+      einde: '2026-12-08T13:30:00.000Z',
+    });
+    assert.equal(planCrm.status, 200);
+    assert.equal(koppelingen[2].bronUri, 'mr://prive/crm/taak/crm-taak-9');
+
+    const planNotitie = await roepRoute(routes, 'POST /api/owner/taken/federatie/muteren', {
+      bron: 'notities',
+      actie: 'plannen_agenda',
+      externId: 'notitie-42::7',
+      titel: 'Notitie-actiepunt plannen',
+      begin: '2026-12-08T13:30:00.000Z',
+      einde: '2026-12-08T14:30:00.000Z',
+    });
+    assert.equal(planNotitie.status, 200);
+    assert.equal(koppelingen[3].bronUri, 'mr://prive/notities/notitie/notitie-42');
+
+    const paginaBron = await fs.readFile(path.resolve('src/taken/TakenFederatiePagina.tsx'), 'utf8');
+    assert.ok(paginaBron.includes('parseMrUri(taak.uri)'));
+    assert.ok(paginaBron.includes("taak.externId.split('::')[0]"));
+    assert.ok(/taak\.bron === 'crm'\s*\?\s*'taak'/.test(paginaBron));
+
     const nhdSecret = await roepRoute(routes, 'POST /api/owner/taken/nahaduvannya/sync', {
       markdown: `${VOORBEELD_NAHADUVANNYA}\nghp_1234567890abcdefghijklmnopqrstuvwxyz1234`,
     });

@@ -2147,11 +2147,15 @@ export function takenFederatieRoutes(
                       : bronRaw === 'github'
                         ? 'issue'
                         : bronRaw === 'crm'
-                          ? 'klant'
+                          ? 'taak'
                           : bronRaw === 'afstemming'
                             ? 'kaart'
                             : 'taak',
-              id: veiligTaakMrId(externId),
+              id: veiligTaakMrId(
+                bronRaw === 'notities' && externId.includes('::')
+                  ? externId.split('::')[0]
+                  : externId,
+              ),
             });
           const sleutel =
             kort(body.idempotentieSleutel, 100) ||
