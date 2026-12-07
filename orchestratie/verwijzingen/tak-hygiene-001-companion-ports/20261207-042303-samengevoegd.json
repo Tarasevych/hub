@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "hygiene-001-companion-ports",
+  "gebeurtenis": "samengevoegd",
+  "tijd": "2026-12-07T04:23:03.522Z",
+  "wie": {
+    "naam": "Павло Тарасевич (через Google Antigravity)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Супутні пакети (extension, agent, access-control, gmail-telegram-controls) консолідовано у гілці feature/hygiene-001-20261206-231500 (коміт f8f70ecb) без окремої гілки в сховищі; увійшло в RELEASE-001.",
+    "nl": "Nevenpakketten zijn zonder aparte tak geconsolideerd in feature/hygiene-001-20261206-231500 (f8f70ecb) en opgenomen in RELEASE-001."
+  },
+  "laatsteCommit": "f8f70ecbec677940d5afd4d0206caee73def4043",
+  "opgenomenIn": "feature/hygiene-001-20261206-231500",
+  "taken": [
+    "HYGIENE-001",
+    "RELEASE-001"
+  ]
+}

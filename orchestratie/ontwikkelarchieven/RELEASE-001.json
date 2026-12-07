@@ -45,6 +45,10 @@
     {
       "stap": "7) Хвиля 7 (RELEASE-001): послідовне зведення shared-файлів (rechten.sql, MELDINGEN-REGISTER-001, server/cron.ts, src/App.tsx), чорноскриньковий приймальний тест усіх 7 хвиль на PostgreSQL 18.6, вирівнювання geinstalleerd.json до 20261205-202146 (18ac166c), досьє ecosysteem-7-golven.json, запис BIJDRAGE-001, TRACE-001 та UITROL-MANIFEST.json.",
       "resultaat": "Пройдено typecheck:server, kaart-controle, orch controleer, orch behoud, orch versheid; пакет готовий до фінальної перевірки Gate 1 без зміни живого сервера."
+    },
+    {
+      "stap": "8) Доробка та повторне пакування RELEASE-001: додано відсутні імпорти TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs, регресійний тест versheid --fase overdracht з uitvoer/ у tests/eenheid/orch-cli-20261031.test.ts, запис samengevoegd для hygiene-001-companion-ports (f8f70ecb) та новий запис BIJDRAGE-001.",
+      "resultaat": "node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht проходить із кодом 0 за наявності uitvoer/, orch pakket виконується без VERWIJZING_ONVERKLAARD, усі цільові набори тестів (зокрема PG 18.6 testdb), npm run build і typecheck:server пройдені."
     }
   ],
   "keuzes": [
@@ -90,6 +94,11 @@
       "soort": "gewijzigd",
       "pad": "orchestratie/geinstalleerd.json, orchestratie/BESLUITEN.md, orchestratie/beleid.json, orchestratie/regels.lock.json, orchestratie/CONTEXT-COMPACT.md, orchestratie/taken/*, orchestratie/bijdragen/*, orchestratie/onderwerpen/ecosysteem-7-golven.json, orchestratie/ontwikkelarchieven/RELEASE-001.json, orchestratie/uitrol-manifesten/RELEASE-001.json",
       "omschrijving": "Вирівнювання geinstalleerd.json до живої версії 20261205-202146 (18ac166c), оновлення реєстру рішень B-034 (regelsVersie 1.9.6), облік авторства BIJDRAGE-001, досьє 7 хвиль, журнал TRACE-001 та маніфест випуску."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "scripts/orch.mjs, tests/eenheid/orch-cli-20261031.test.ts, orchestratie/verwijzingen/tak-hygiene-001-companion-ports/20261207-042303-samengevoegd.json, orchestratie/bijdragen/RELEASE-001/20261207-042433-antigravity.json",
+      "omschrijving": "Виправлено відсутні імпорти TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs із регресійним тестом у orch-cli-20261031.test.ts, узгоджено verwijzing hygiene-001-companion-ports (samengevoegd на базі f8f70ecb) та додано запис обліку авторства."
     }
   ],
   "risicoUitleg": [
@@ -181,16 +190,24 @@
   ],
   "controles": [
     {
-      "opdracht": "npm run typecheck:server",
-      "resultaat": "Успішно пройдено (код 0) після інтеграції всіх 7 хвиль."
+      "opdracht": "npm run typecheck:server && npm run build",
+      "resultaat": "Успішно пройдено (код 0) після виправлень у scripts/orch.mjs та orchestratie/."
     },
     {
       "opdracht": "node scripts/kaart-controle.mjs --stil",
       "resultaat": "Успішно пройдено (код 0, 543 перейменованих і всі нові модулі підтверджені в bestandskaart.json)."
     },
     {
+      "opdracht": "T:\\mijn-ruimte\\hulpmiddelen\\postgres\\testdb.ps1 -Repo T:\\mijn-ruimte\\hub -Actie test -Filter <хвильові набори, vlaggen, ecosysteem-acceptatie-7-golven>",
+      "resultaat": "Усі цільові набори на PostgreSQL 18.6 пройдені: ecosysteem-acceptatie-7-golven (20/20), vlaggen (54/54), vlag-001-pakket (11/11), hygiene-001-overname (12/12), ecosysteem-uri-en-koppelingen (30/30), taken-federatie (6/6), verrijk-mail-crm-dossier (16/16), verrijk-cloud-huis (32/32), verrijk-github-stroom (15/15), zoek-kennis-hybride (22/22), toegang-bus-contract (13/13), ecosysteem-werkstromen (82/82), pakket-geheimen-20261116 (146/146), slkaart-001 (33/33)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs orch-cli-20261031.test.ts && node scripts/eenheidstests.mjs orch-pakket-20261031.test.ts",
+      "resultaat": "Успішно пройдено: orch-cli (20/20, включно з регресією versheid --fase overdracht за наявності uitvoer/) та orch-pakket (24/24)."
+    },
+    {
       "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs behoud --tegen 18ac166c81a17124997c25985b7d5eae89291a29 && node scripts/orch.mjs versheid --taak RELEASE-001 --fase overdracht",
-      "resultaat": "Пройдено після фінальної фіксації змін на feature/release-001-20261207-021000; повний прогін модульних/PG18 тестів і збірку пакета виконує етап Gate 1 на цьому HEAD."
+      "resultaat": "Успішно пройдено (код 0) на feature/release-001-20261207-021000 із 0 попереджень VERWIJZING_ONVERKLAARD."
     }
   ],
   "bronnen": [

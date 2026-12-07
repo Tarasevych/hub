@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "RELEASE-001/20261207-042433-antigravity",
+  "taakId": "RELEASE-001",
+  "tijd": "2026-12-07T04:24:33.392Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Усунуто відсутній імпорт TAR_NAAM і OVERDRACHT_ZIP у scripts/orch.mjs, додано регресійний тест у orch-cli-20261031.test.ts, узгоджено посилання hygiene-001-companion-ports (samengevoegd), оновлено TRACE-001 і зібрано фінальний пакет RELEASE-001.",
+    "nl": "Ontbrekende imports TAR_NAAM en OVERDRACHT_ZIP in scripts/orch.mjs hersteld, regressietest in orch-cli-20261031.test.ts toegevoegd, verwijzing hygiene-001-companion-ports (samengevoegd) afgerond, TRACE-001 bijgewerkt en het definitieve RELEASE-001-pakket gebouwd."
+  },
+  "waarom": {
+    "uk": "Усунення зауважень фінального аудиту перед випуском RELEASE-001: проходження versheid --fase overdracht за наявності uitvoer/ та нуль попереджень VERWIJZING_ONVERKLAARD.",
+    "nl": "Oplossing van de resterende auditpunten vóór vrijgave van RELEASE-001: groene versheid --fase overdracht met uitvoer/ en nul VERWIJZING_ONVERKLAARD-waarschuwingen."
+  },
+  "bouwtVoortOp": [
+    "RELEASE-001/20261207-012750-antigravity"
+  ],
+  "tak": "feature/release-001-20261207-021000",
+  "pr": null,
+  "commits": [
+    "483191bd460989f2d950f585a62c573adc487e1e",
+    "04cb7f2d4d291fdda01e6891437472946c9fd545",
+    "31e0efa0c6c76c6784ea522ac4c296ea527707df",
+    "c07a1f435f6ca51b6deccc0b5820551871ff10d7",
+    "d6b3d71ad3a16e8f60b8c4e404626612c0e9aaa4",
+    "bc4f880f80ce52a525d49ec09d65b52b40270585",
+    "f4c92d3b9863ac46667a54f2983860403cb56439",
+    "b2c0f4c50d05d335d418fea919af9edb1779445f",
+    "d26e9fa056da201863d18f762b40579e3575b650",
+    "1731b2afc24081b815775eb9801adcc93d1a7879",
+    "c6413f23bf859792284937a5e55eda2e866f7a12",
+    "6b7f861661156a7ea0be12409f7503322fd241df",
+    "23b5aa1eeefd6f821c00e96e082d0f2666e55098",
+    "6f07053b32079b7d78a7381f926793664cc8ca2d",
+    "0f9d4fc35b3bec324f0a8cac9253f46db3487d28",
+    "b37294b9dfd2261b4f7b76cb2c75ee370c4fce21",
+    "adfdf46d9618715af0730d96bcb0ffea91e49f29",
+    "f8f70ecbec677940d5afd4d0206caee73def4043"
+  ],
+  "onderwerpen": [
+    "ecosysteem-7-golven"
+  ]
+}
