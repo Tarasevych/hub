@@ -53,10 +53,12 @@ export const V2_ALLEEN: ReadonlySet<string> = new Set<string>([
   ...GITHUB_WERKRUIMTE_TOOL_NAMEN,
   ...VAARDIGHEDEN_TOOL_NAMEN,
   ...AGENTEN_SYSTEEM_TOOL_NAMEN,
+  ...ECO_V2_NAMEN,
 ]);
 import { BEHEER_TOOLS } from './ai-beheer-hulpmiddeldefinities';
 // 21.10.2026: de zes privé-rechten die «у розробці» stonden (backend/dev-gebruiker-hulpmiddeldefinities.ts; uitvoering in backend/dev-rechten-gebruiker.ts).
 import { DEV_GEBRUIKER_MODUS, DEV_GEBRUIKER_NAMEN, DEV_GEBRUIKER_TOOLS, DEV_GEBRUIKER_WACHT } from './dev-gebruiker-hulpmiddeldefinities';
+import { ECO_V2_NAMEN, ECO_V2_TOOLS, ECO_V2_WACHT, roepEcoV2Tool } from './connector-v2-ecosysteem';
 
 /**
  * Alleen de apparaten van de GEGEVENSLADE waarin deze aanroep loopt (0042; 20.10.2026 ondergeschikt aan de stand van de dienst
@@ -840,6 +842,7 @@ export function groupOf(name: string): ToolGroup {
   if (name === 'github_get') return 'github';
   if (ontleedExterneToolNaam(name)) return 'extern';
   if (DEV_GEBRUIKER_NAMEN.has(name)) return name === 'mail_send' ? 'mail' : name === 'icloud_list_events' ? 'calendar' : 'drive';
+  if (ECO_V2_NAMEN.has(name)) return 'apps';
   return 'devices';
 }
 export function defaultMode(name: string): ToolMode {
@@ -908,7 +911,7 @@ export async function taalVanGebruiker(userId: string): Promise<ToolTaal> {
 /** Wacht dit hulpmiddel (mogelijk) op een klik van de mens op de site? Dan zegt de uitleg dat — ook aan de AI: melden, niet herhalen. */
 function wachtOpMens(name: string): boolean {
   const intern = resolveAlias(name, {}).name;
-  if (NEEDS_APPROVAL.has(intern) || DEV_GEBRUIKER_WACHT.has(intern)) return true;
+  if (NEEDS_APPROVAL.has(intern) || DEV_GEBRUIKER_WACHT.has(intern) || ECO_V2_WACHT.has(intern)) return true;
   const site = SITE_TOOL_BY_NAME.get(intern);
   return !!site && !!(site.confirm || site.write || site.eigenBevestiging);
 }
@@ -935,7 +938,7 @@ const GITHUB_GET: ToolDef = {
   },
 };
 /** Alle vaste hulpmiddelnamen van deze module (zonder sitehulpmiddelen); connector v2 houdt zijn catalogus hieraan gelijk (test connector-v2). */
-export const STATISCHE_TOOLNAMEN = (): string[] => [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...DEV_GEBRUIKER_TOOLS].map((t) => t.name).concat('github_get');
+export const STATISCHE_TOOLNAMEN = (): string[] => [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...DEV_GEBRUIKER_TOOLS, ...ECO_V2_TOOLS].map((t) => t.name).concat('github_get');
 /**
  * Alle vaste definities zoals ze in tools/list kunnen komen (apparaat, apps, browser, GitHub, site, devtools-aliassen), ONVERTAALD —
  * voor de test tools-tweetalig-20261020, die elke titel, uitleg en parametertekst in beide talen naleest. Zonder database.
@@ -946,6 +949,7 @@ export const ALLE_VASTE_TOOLDEFS = (): ToolDef[] => [
   // 21.10.2026: technische beheerhulpmiddelen van connector v2 (backend/ai-beheer-hulpmiddeldefinities.ts) — alleen op /<agent>, kant beheer.
   ...BEHEER_TOOLS,
   ...DEV_GEBRUIKER_TOOLS,
+  ...ECO_V2_TOOLS,
 ];
 
 async function allTools(userId: string, opts: { alwaysMachine?: boolean }): Promise<ToolDef[]> {
@@ -958,6 +962,7 @@ async function allTools(userId: string, opts: { alwaysMachine?: boolean }): Prom
     tools.push(...SITE_TOOLS.filter((s) => !s.requiresGithub || githubAan).map((s) => s.tool));
     // Mail verzenden, Drive maken/uploaden/delen, gekozen foto's en iCloud: zoals de sitehulpmiddelen alleen voor de MCP-connector.
     tools.push(...DEV_GEBRUIKER_TOOLS);
+    tools.push(...ECO_V2_TOOLS);
   }
   if (await githubTokenName(userId)) tools.push(annotate(GITHUB_GET));
   tools.push(...await externeToolDefs(userId));
@@ -1056,7 +1061,7 @@ export async function describeTools(userId: string): Promise<ToolInfo[]> {
     const site = SITE_TOOL_BY_NAME.get(t.name);
     if (site) return site.write || site.eigenBevestiging ? 'write' : 'read';
     // 21.10.2026: mail_send / drive_* schrijven (met bevestiging op de site); photos_picked_media en icloud_list_events lezen.
-    if (DEV_GEBRUIKER_NAMEN.has(t.name)) return t.annotations?.readOnlyHint === true ? 'read' : 'write';
+    if (DEV_GEBRUIKER_NAMEN.has(t.name) || ECO_V2_NAMEN.has(t.name)) return t.annotations?.readOnlyHint === true ? 'read' : 'write';
     if (t.name === 'browser_open' || t.name === 'browser_history') return 'navigate';
     if (['browser_invoke_action', 'browser_click', 'browser_type', 'browser_select_option', 'browser_press_key', 'browser_hover', 'browser_fill_form'].includes(t.name)) return 'interact';
     if (t.name === 'browser_pages') return 'navigate';
@@ -1069,7 +1074,7 @@ export async function describeTools(userId: string): Promise<ToolInfo[]> {
   return tools.map((t) => {
     const mode = effectiveMode(t.name, modes[t.name]);
     return {
-      name: t.name, title: t.title || t.name, description: t.description, kind: kindOf(t), group: groupOf(t.name), needsApproval: mode === 'ask' || NEEDS_APPROVAL.has(t.name) || DEV_GEBRUIKER_WACHT.has(t.name),
+      name: t.name, title: t.title || t.name, description: t.description, kind: kindOf(t), group: groupOf(t.name), needsApproval: mode === 'ask' || NEEDS_APPROVAL.has(t.name) || DEV_GEBRUIKER_WACHT.has(t.name) || ECO_V2_WACHT.has(t.name),
       readOnly: t.annotations?.readOnlyHint === true, destructive: t.annotations?.destructiveHint === true,
       mode, defaultMode: defaultMode(t.name), risky: RISKY_TOOLS.has(t.name), enabled: mode !== 'off',
     };
@@ -1077,7 +1082,7 @@ export async function describeTools(userId: string): Promise<ToolInfo[]> {
 }
 
 /** Namen van alle bekende hulpmiddelen (voor het instellen in het beheerscherm). */
-export const KNOWN_TOOL_NAMES: readonly string[] = [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...SITE_TOOLS.map((s) => s.tool), ...DEV_GEBRUIKER_TOOLS, { name: 'github_get' }].map((t) => t.name);
+export const KNOWN_TOOL_NAMES: readonly string[] = [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...SITE_TOOLS.map((s) => s.tool), ...DEV_GEBRUIKER_TOOLS, ...ECO_V2_TOOLS, { name: 'github_get' }].map((t) => t.name);
 
 /**
  * `eigenaarZelf`: de ingelogde mens zelf (bv. «Пісочниця» op de site), geen AI — dan geldt het AI-beleid niet. Elke andere aanroep
@@ -1119,7 +1124,7 @@ export async function callTool(userId: string, rawName: string, rawArgs: any = {
     }
     // «Питати щоразу» volgens het beleid, maar dit hulpmiddel heeft geen goedkeurstap: dan niet stil uitvoeren.
     // (app_secret_request maakt alleen een link waarop de eigenaar zelf iets moet doen: dat ís de vraag.)
-    if (beleid.mode === 'ask' && !TOOL_TO_COMMAND[name] && !SITE_TOOL_BY_NAME.has(name) && !ontleedExterneToolNaam(name) && name !== 'app_secret_request' && !DEV_GEBRUIKER_WACHT.has(name)) {
+    if (beleid.mode === 'ask' && !TOOL_TO_COMMAND[name] && !SITE_TOOL_BY_NAME.has(name) && !ontleedExterneToolNaam(name) && name !== 'app_secret_request' && !DEV_GEBRUIKER_WACHT.has(name) && !ECO_V2_WACHT.has(name)) {
       return text('The owner\'s signed AI policy says to ask every time for this, and this tool has no approval step. Ask the user to allow it with a timer at admin.tarasevych.com → AI access; do not retry.', true);
     }
     // De zes privé-rechten van 21.10.2026: elk met zijn eigen poorten (gegevenslade, Google-scope) en, waar nodig, de
@@ -1127,6 +1132,9 @@ export async function callTool(userId: string, rawName: string, rawArgs: any = {
     if (DEV_GEBRUIKER_NAMEN.has(name)) {
       const { roepDevGebruikerTool } = await import('./dev-rechten-gebruiker');
       return await roepDevGebruikerTool(userId, name, args, { modus: mode === 'ask' ? 'ask' : 'always' });
+    }
+    if (ECO_V2_NAMEN.has(name)) {
+      return await roepEcoV2Tool(userId, name, args);
     }
     if (name === 'machine_list') {
       const agents = await apparatenInRuimte(userId);
