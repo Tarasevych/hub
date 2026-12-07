@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "RELEASE-001/20261207-212500-antigravity",
   "taakId": "RELEASE-001",
-  "tijd": "2026-12-07T20:55:18.254Z",
+  "tijd": "2026-12-07T21:47:13.093Z",
   "uitvoerder": {
     "soort": "ai",
     "agent": "antigravity",
@@ -30,6 +30,8 @@
   "tak": "feature/release-001-20261207-021000",
   "pr": null,
   "commits": [
+    "56b11d3ca6278d3c5a83cd7ff0231aa5a9ef624d",
+    "51b6075431f95963b54ae379b14ac652c91a011b",
     "f49ccc104c8bc30b4d39095d1d76f9f702fff448",
     "2fd9d71d4b053beb695aa0e38fb0854e7085dec1",
     "ddb40bbf7b784b759793c49843a571af366abdc4",
