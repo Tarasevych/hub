@@ -145,7 +145,7 @@
   ],
   "risicoUitleg": [
     {
-      "pad": "0365_zoek_kennis_en_pgvector",
+      "pad": "0365_zoek_kennis_en_pgvector.sql",
       "uk": "Міграція 0365 виконує умовне CREATE EXTENSION IF NOT EXISTS vector у блоці DO з перехопленням помилки (якщо pgvector відсутній, таблиця app.zoek_vectoren безпечно створюється з real[]); не змінює прав ролей та не послаблює RLS.",
       "nl": "Migratie 0365 voert een voorwaardelijke CREATE EXTENSION IF NOT EXISTS vector uit in een DO-blok met foutafhandeling (zonder pgvector valt app.zoek_vectoren terug op real[]); wijzigt geen rolrechten en verzwakt geen RLS."
     },
