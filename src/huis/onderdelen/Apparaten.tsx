@@ -2,6 +2,7 @@
 // Apparaten: zoeken, selectie op soort, kamer en versheid, kaarten met gemeten waarden en het detailpaneel met bediening.
 import { useMemo, useState } from 'react';
 import { GekoppeldeMiddelenBalk } from '../../ecosysteem/GekoppeldeMiddelenBalk';
+import { ecosystemTabContext } from '../../tab-context';
 import { Plug, Search, X } from 'lucide-react';
 import { MOGELIJKHEID_LABEL, VERSHEID_LABEL, versheid } from '../../../shared/huis-model';
 import { LegeStaatKaart } from '../../platform/LegeStaatKaart';
@@ -94,6 +95,7 @@ export default function Apparaten({ lang, smal, woningId, ov, vernieuw, toon, na
             soort='apparaat'
             id={open.id}
             lang={lang}
+            tabContext={ecosystemTabContext()}
             kanBewerken={mag}
             compact
           />

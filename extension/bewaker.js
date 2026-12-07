@@ -45,13 +45,23 @@ export const BEWAKER_STANDAARD_REGELS = Object.freeze({
 export const DEFAULT_RULES = BEWAKER_STANDAARD_REGELS;
 
 function hostMatches(host, hosts) {
-  return hosts.some((h) => host === h || host.endsWith(`.${h}`));
+  const cleanHost = String(host || '').toLowerCase().replace(/\.+$/, '');
+  if (!cleanHost) return false;
+  return hosts.some((h) => {
+    const cleanRule = String(h || '').toLowerCase().replace(/\.+$/, '');
+    return cleanHost === cleanRule || cleanHost.endsWith(`.${cleanRule}`);
+  });
 }
 
 /** Нормалізує шлях без `..`, подвійних скісних і регістру, щоб обхід `/Access/../keys` не спрацював. */
 export function normalisePath(pathname) {
-  let p;
-  try { p = decodeURIComponent(String(pathname || '')); } catch { p = String(pathname || ''); }
+  const p = String(pathname || '').replace(/(?:%[0-9A-Fa-f]{2})+/g, (m) => {
+    try { return decodeURIComponent(m); } catch {
+      return m.replace(/%[0-9A-Fa-f]{2}/g, (b) => {
+        try { return decodeURIComponent(b); } catch { return b; }
+      });
+    }
+  });
   const out = [];
   for (const seg of p.toLowerCase().split('/')) {
     if (seg === '' || seg === '.') continue;
@@ -81,6 +91,12 @@ export function guardBrowserOp(op, rawUrl, rules = BEWAKER_STANDAARD_REGELS) {
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return { allowed: true };
   if (!hostMatches(u.hostname.toLowerCase(), rules.hosts)) return { allowed: true };
+  if (/%(?![0-9A-Fa-f]{2})/.test(u.pathname)) {
+    return {
+      allowed: false,
+      reason: 'Некоректне кодування шляху сторінки — доступ заборонено. / Ongeldige procentcodering in het pad — toegang geweigerd.',
+    };
+  }
 
   const path = normalisePath(u.pathname);
   if (rules.noRead.some((r) => r.test(path))) {

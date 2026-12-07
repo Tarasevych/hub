@@ -192,6 +192,8 @@ function naarRij(r: Record<string, unknown>): EcosysteemKoppelingRij {
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function registreerEcosysteemKoppeling(
   lade: Pick<Lade, 'userId' | 'ruimte'>,
   params: RegistreerKoppelingParams,
@@ -209,32 +211,71 @@ export async function registreerEcosysteemKoppeling(
   const sleutel = maakIdempotentieSleutel(bron.uri, doel.uri, params.relatie, params.idempotentieSleutel);
 
   return inLade(lade, async (q) => {
-    const res = await q(
-      `INSERT INTO app.ecosysteem_koppelingen (
-        user_id, ruimte,
-        bron_uri, bron_dienst, bron_soort, bron_id,
-        doel_uri, doel_dienst, doel_soort, doel_id,
-        relatie, titel, metadata, idempotentie_sleutel
-      ) VALUES (
-        $1, $2,
-        $3, $4, $5, $6,
-        $7, $8, $9, $10,
-        $11, $12, $13::jsonb, $14
-      )
-      ON CONFLICT (user_id, ruimte, bron_uri, doel_uri, relatie)
-      DO UPDATE SET
-        titel = CASE WHEN EXCLUDED.titel <> '' THEN EXCLUDED.titel ELSE app.ecosysteem_koppelingen.titel END,
-        metadata = app.ecosysteem_koppelingen.metadata || EXCLUDED.metadata,
-        bijgewerkt_op = now()
-      RETURNING *`,
-      [
-        lade.userId, lade.ruimte,
-        bron.uri, bron.delen.dienst, bron.delen.soort, bron.delen.id,
-        doel.uri, doel.delen.dienst, doel.delen.soort, doel.delen.id,
-        params.relatie, titel, JSON.stringify(metadata), sleutel,
-      ],
+    const bestaandOpSleutel = await q(
+      `SELECT * FROM app.ecosysteem_koppelingen
+       WHERE user_id = $1 AND ruimte = $2 AND idempotentie_sleutel = $3
+       LIMIT 1`,
+      [lade.userId, lade.ruimte, sleutel],
     );
-    return naarRij(res.rows[0]);
+    if (bestaandOpSleutel.rows[0]) {
+      const huidigeRij = bestaandOpSleutel.rows[0] as Record<string, unknown>;
+      if (titel !== '' || Object.keys(metadata).length > 0) {
+        const bijgewerkt = await q(
+          `UPDATE app.ecosysteem_koppelingen
+           SET titel = CASE WHEN $4 <> '' THEN $4 ELSE titel END,
+               metadata = metadata || $5::jsonb,
+               bijgewerkt_op = now()
+           WHERE id = $1::uuid AND user_id = $2 AND ruimte = $3
+           RETURNING *`,
+          [huidigeRij.id, lade.userId, lade.ruimte, titel, JSON.stringify(metadata)],
+        );
+        if (bijgewerkt.rows[0]) return naarRij(bijgewerkt.rows[0]);
+      }
+      return naarRij(huidigeRij);
+    }
+
+    await q('SAVEPOINT ecosysteem_koppeling_ins');
+    try {
+      const res = await q(
+        `INSERT INTO app.ecosysteem_koppelingen (
+          user_id, ruimte,
+          bron_uri, bron_dienst, bron_soort, bron_id,
+          doel_uri, doel_dienst, doel_soort, doel_id,
+          relatie, titel, metadata, idempotentie_sleutel
+        ) VALUES (
+          $1, $2,
+          $3, $4, $5, $6,
+          $7, $8, $9, $10,
+          $11, $12, $13::jsonb, $14
+        )
+        ON CONFLICT (user_id, ruimte, bron_uri, doel_uri, relatie)
+        DO UPDATE SET
+          titel = CASE WHEN EXCLUDED.titel <> '' THEN EXCLUDED.titel ELSE app.ecosysteem_koppelingen.titel END,
+          metadata = app.ecosysteem_koppelingen.metadata || EXCLUDED.metadata,
+          bijgewerkt_op = now()
+        RETURNING *`,
+        [
+          lade.userId, lade.ruimte,
+          bron.uri, bron.delen.dienst, bron.delen.soort, bron.delen.id,
+          doel.uri, doel.delen.dienst, doel.delen.soort, doel.delen.id,
+          params.relatie, titel, JSON.stringify(metadata), sleutel,
+        ],
+      );
+      await q('RELEASE SAVEPOINT ecosysteem_koppeling_ins');
+      return naarRij(res.rows[0]);
+    } catch (err) {
+      await q('ROLLBACK TO SAVEPOINT ecosysteem_koppeling_ins');
+      if (err && typeof err === 'object' && (err as { code?: string }).code === '23505') {
+        const naConflict = await q(
+          `SELECT * FROM app.ecosysteem_koppelingen
+           WHERE user_id = $1 AND ruimte = $2 AND idempotentie_sleutel = $3
+           LIMIT 1`,
+          [lade.userId, lade.ruimte, sleutel],
+        );
+        if (naConflict.rows[0]) return naarRij(naConflict.rows[0]);
+      }
+      throw err;
+    }
   });
 }
 
@@ -279,6 +320,9 @@ export async function verwijderEcosysteemKoppeling(
 ): Promise<number> {
   const id = typeof params.id === 'string' ? params.id.trim() : '';
   if (id) {
+    if (!UUID_RE.test(id)) {
+      throw new EcosysteemKoppelingFout('ID_ONGELDIG', 400);
+    }
     return inLade(lade, async (q) => {
       const res = await q(
         `DELETE FROM app.ecosysteem_koppelingen

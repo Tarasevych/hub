@@ -1546,6 +1546,11 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     const lijst = (await ownTabs()).filter(tabOk);
     const target = Number.isInteger(params.pageIdx) ? lijst[params.pageIdx] : lijst.find((t) => t.id === params.pageId);
     if (!target) throw new Error('No such Mijn Ruimte page (use list_pages)');
+    if (params.action === 'select' || params.action === 'close') {
+      if (!target.url) throw new Error('EXTENSIE_BEWAKER: Refused: target tab has no URL');
+      const gr = guardBrowserOp('act', target.url);
+      if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
+    }
     if (params.action === 'select') { await chrome.tabs.update(target.id, { active: true }); await chrome.windows.update(target.windowId, { focused: true }); return { selected: target.id }; }
     if (params.action === 'close') {
       if ((await ownTabs()).length <= 1) throw new Error('Refused: this is the last Mijn Ruimte tab');

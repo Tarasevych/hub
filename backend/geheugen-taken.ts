@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { error, json, rateLimit } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import type { RouterMiddleware } from '../server/platform/router';
-import { alsGebruiker } from './ai-toestemmingen';
+import { inLade } from './ecosysteem-koppelingen';
 import { ecosysteemLade } from './ai-ecosysteem';
 import { GEEN_RECHT, heeftApiRecht, weigerCode } from './api-recht';
 import { pgBotsOpslag, type BotsOpslag } from './geheugen-agent-bots';
@@ -535,7 +535,7 @@ export function maakPgTakenOpslag(opties: {
   const bots = opties.bots ?? pgBotsOpslag;
 
   const laadStappen = async (lade: Lade, taakId: string): Promise<GeheugenTaakStap[]> => {
-    const r = await alsGebruiker(lade.userId, (q) =>
+    const r = await inLade(lade, (q) =>
       q(
         `SELECT ${STAP_KOLOMMEN}
          FROM ${TABEL_TAAK_STAPPEN}
@@ -549,7 +549,7 @@ export function maakPgTakenOpslag(opties: {
   };
 
   const laadTaak = async (lade: Lade, sleutel: string): Promise<GeheugenTaak | null> => {
-    const r = await alsGebruiker(lade.userId, (q) =>
+    const r = await inLade(lade, (q) =>
       q(
         `SELECT ${TAAK_KOLOMMEN}
          FROM ${TABEL_TAKEN}
@@ -569,7 +569,7 @@ export function maakPgTakenOpslag(opties: {
     const externId = String(externIdRaw ?? '').trim().slice(0, 80);
     if (!kaartId && !externId) return { kaartId: '', externId: '' };
     try {
-      const r = await alsGebruiker(lade.userId, (q) =>
+      const r = await inLade(lade, (q) =>
         q(
           `SELECT id, data->>'externId' AS extern_id
            FROM app.records
@@ -616,7 +616,7 @@ export function maakPgTakenOpslag(opties: {
       }
       vals.push(limiet);
 
-      const takenRij = await alsGebruiker(lade.userId, (q) =>
+      const takenRij = await inLade(lade, (q) =>
         q(
           `SELECT ${TAAK_KOLOMMEN}
            FROM ${TABEL_TAKEN}
@@ -630,7 +630,7 @@ export function maakPgTakenOpslag(opties: {
       if (!taken.length) return { taken: [], laatsteStappen: [] };
 
       const idLijst = taken.map((t: GeheugenTaak) => t.id);
-      const stappenRij = await alsGebruiker(lade.userId, (q) =>
+      const stappenRij = await inLade(lade, (q) =>
         q(
           `SELECT ${STAP_KOLOMMEN}
            FROM ${TABEL_TAAK_STAPPEN}
@@ -688,7 +688,7 @@ export function maakPgTakenOpslag(opties: {
         : bestaand?.afstemmingExternId ?? '';
       const doel = invoer.doel !== undefined ? teksten.doel : bestaand?.doel ?? '';
 
-      const res = await alsGebruiker(lade.userId, async (q) => {
+      const res = await inLade(lade, async (q) => {
         const upsert = await q(
           `INSERT INTO ${TABEL_TAKEN} (
              user_id, ruimte, taak_sleutel, titel, doel, status, prioriteit, huidige_agent,
@@ -754,7 +754,7 @@ export function maakPgTakenOpslag(opties: {
       const nieuwStatus = invoer.status ? schoonTaakStatus(invoer.status, t.status) : t.status;
       const nieuwAgent = naarAgent || t.huidigeAgent;
 
-      const { bijgewerkt, stap } = await alsGebruiker(lade.userId, async (q) => {
+      const { bijgewerkt, stap } = await inLade(lade, async (q) => {
         const stapRij = await q(
           `INSERT INTO ${TABEL_TAAK_STAPPEN} (
              user_id, ruimte, taak_id, stap_soort, van_agent, naar_agent,
@@ -884,7 +884,7 @@ export function maakPgTakenOpslag(opties: {
       const samengevoegdeSleutels = [...new Set([...t.geheugenSleutels, ...extraSleutels])].slice(0, 64);
       const nieuwStatus = invoer.status ? schoonTaakStatus(invoer.status, t.status) : t.status === 'open' ? 'bezig' : t.status;
 
-      const { bijgewerkt, stap } = await alsGebruiker(lade.userId, async (q) => {
+      const { bijgewerkt, stap } = await inLade(lade, async (q) => {
         const stapRij = await q(
           `INSERT INTO ${TABEL_TAAK_STAPPEN} (
              user_id, ruimte, taak_id, stap_soort, van_agent, naar_agent,
