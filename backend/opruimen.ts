@@ -5,6 +5,7 @@
 // Een respijt (GRACE_MS) houdt pas verlopen rijen nog even vast voor diagnose/audit.
 import {getPool} from '../server/platform/pg';
 import {verlopenVerwijderingenAfronden} from './privacy';
+import {verlopenInactieveProfielenOpruimen} from './profiel-verwantschap';
 
 const GRACE_MS=24*60*60*1000;
 // tabel -> velden (epoch-ms) waarvan er één verlopen moet zijn
@@ -62,5 +63,7 @@ export async function opruimCron(){
   // met een accountkolom, records en bestanden). Standaard aan; ACCOUNT_DEFINITIEF_WISSEN=0 = alleen tellen (droog).
   let accounts:Awaited<ReturnType<typeof verlopenVerwijderingenAfronden>>|{fout:string};
   try{accounts=await verlopenVerwijderingenAfronden();if(accounts.accounts.length)console.log(`[opruimen] verlopen accountverwijderingen (${accounts.uitgevoerd?'gewist':'droog, ACCOUNT_DEFINITIEF_WISSEN=0'}):`,JSON.stringify(accounts.accounts))}catch(e){accounts={fout:String((e as Error)?.message||e)};console.error('[opruimen] accounts afronden mislukt:',accounts.fout)}
-  return{statusCode:200,body:JSON.stringify({ok:true,verwijderd,accounts})};
+  let inactief:Awaited<ReturnType<typeof verlopenInactieveProfielenOpruimen>>|{fout:string};
+  try{inactief=await verlopenInactieveProfielenOpruimen();if(inactief.accounts.length)console.log(`[opruimen] inactieve profielen (${inactief.uitgevoerd?'gewist':'droog'}):`,JSON.stringify(inactief.accounts))}catch(e){inactief={fout:String((e as Error)?.message||e)};console.error('[opruimen] inactieve profielen mislukt:',inactief.fout)}
+  return{statusCode:200,body:JSON.stringify({ok:true,verwijderd,accounts,inactief})};
 }

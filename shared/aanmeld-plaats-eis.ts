@@ -1,12 +1,13 @@
 // TELEGRAM-004 (0299): «Вимагати місце пристрою» — de gebruiker kiest per aanmeldmethode. Eén lijst voor server en site.
 // Спосіб входу → назва для людини. Порядок = порядок перемикачів у налаштуваннях.
-export const PLAATS_EIS_METHODEN = ['telegram', 'passkey', 'password', 'google', 'microsoft', 'discord', 'apple'] as const;
+export const PLAATS_EIS_METHODEN = ['telegram', 'passkey', 'password', 'google', 'github', 'microsoft', 'discord', 'apple'] as const;
 export type PlaatsEisMethode = (typeof PLAATS_EIS_METHODEN)[number];
 export const PLAATS_EIS_NAAM: Readonly<Record<PlaatsEisMethode, { uk: string; nl: string }>> = Object.freeze({
   telegram: { uk: 'Telegram', nl: 'Telegram' },
   passkey: { uk: 'Ключ доступу', nl: 'Toegangssleutel' },
   password: { uk: 'Пароль', nl: 'Wachtwoord' },
   google: { uk: 'Google', nl: 'Google' },
+  github: { uk: 'GitHub', nl: 'GitHub' },
   microsoft: { uk: 'Microsoft', nl: 'Microsoft' },
   discord: { uk: 'Discord', nl: 'Discord' },
   apple: { uk: 'Apple', nl: 'Apple' },

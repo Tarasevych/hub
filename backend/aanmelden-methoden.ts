@@ -18,7 +18,7 @@
 //     також. Тоді ворота «другий чинник обов'язковий» (backend/tweede-factor-poort.ts) для цього входу одразу відчинені.
 //   • захист від блокування: робочі шляхи людини реєструються в backend/aanmeld-wegen.ts (registreerExtraWegen), і сторінка
 //     розміщення (werkendeMethoden) рахує лише ті способи, що справді видають сеанс.
-import { createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as kern from '../deploy/goedkeuring/webauthn-kern.mjs';
 import { json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
@@ -27,10 +27,22 @@ import { getPool } from '../server/platform/pg';
 import type { RouterContext, RouterMiddleware, RouterResponse } from '../server/platform/router';
 import { limietSleutel } from '../shared/ip-limiet';
 import type { MethodeId as AanmeldMethodeId } from '../shared/aanmeld-plaatsing/plaatsing';
+import type { GithubAanmeldBereik } from '../shared/profiel-slim-model';
 import { SERVICE_HOSTS } from './deployment-identiteit';
-import { aanmeldTerugBasis, externAutoriseerUrl, externIdentiteit, externKlaar, koppelingEigenaar } from './aanmeld-koppel';
+import {
+  aanmeldTerugBasis,
+  externAutoriseerUrl,
+  externIdentiteit,
+  externKlaar,
+  koppelingEigenaar,
+  koppelingEigenaren,
+  koppelingVoorProfielBewaren,
+  maskLabel,
+  type TerugUit,
+} from './aanmeld-koppel';
 import { registreerExtraWegen } from './aanmeld-wegen';
 import { meld } from './melder';
+import { indexeerProfielSignalen, raaktProfielActief } from './profiel-verwantschap';
 import { gebruikVastleggen } from './toegang-context';
 import { verifyPasswordLogin } from './toegangslaag';
 import { gebruikerHandle, passkeyAantal, passkeyRp } from './toegangssleutels';
@@ -40,11 +52,25 @@ import { aanmeldTokenGebruiken, naPasskeyAanmelding, naWachtwoordAanmelding } fr
 import { SleutelkluisFout } from './sleutelkluis';
 import { AANMELD_PRF_ZOUT } from '../shared/sleutelkluis';
 
-export type Weg = 'passkey' | 'password' | 'microsoft' | 'discord' | 'apple';
-type Extern = 'microsoft' | 'discord' | 'apple';
-const EXTERN: readonly Extern[] = ['microsoft', 'discord', 'apple'];
-export const WEG_VLAG: Readonly<Record<Weg, string>> = Object.freeze({ passkey: 'aanmelden-passkey', password: 'aanmelden-wachtwoord', microsoft: 'aanmelden-extern', discord: 'aanmelden-extern', apple: 'aanmelden-extern' });
-const WEG_NAAM: Readonly<Record<Weg, readonly [string, string]>> = Object.freeze({ passkey: ['ключ доступу', 'toegangssleutel'], password: ['пароль', 'wachtwoord'], microsoft: ['Microsoft', 'Microsoft'], discord: ['Discord', 'Discord'], apple: ['Apple', 'Apple'] });
+export type Weg = 'passkey' | 'password' | 'github' | 'microsoft' | 'discord' | 'apple';
+type Extern = 'github' | 'microsoft' | 'discord' | 'apple';
+const EXTERN: readonly Extern[] = ['github', 'microsoft', 'discord', 'apple'];
+export const WEG_VLAG: Readonly<Record<Weg, string>> = Object.freeze({
+  passkey: 'aanmelden-passkey',
+  password: 'aanmelden-wachtwoord',
+  github: 'aanmelden-github-en-kluis-v1',
+  microsoft: 'aanmelden-extern',
+  discord: 'aanmelden-extern',
+  apple: 'aanmelden-extern',
+});
+const WEG_NAAM: Readonly<Record<Weg, readonly [string, string]>> = Object.freeze({
+  passkey: ['ключ доступу', 'toegangssleutel'],
+  password: ['пароль', 'wachtwoord'],
+  github: ['GitHub', 'GitHub'],
+  microsoft: ['Microsoft', 'Microsoft'],
+  discord: ['Discord', 'Discord'],
+  apple: ['Apple', 'Apple'],
+});
 /** Скільки живе виклик/state. Hoelang een uitdaging of state geldt. */
 export const UITDAGING_MS = 5 * 60 * 1000;
 /** IDENTITEIT-015 (herstel): спроб входу паролем на одну адресу за годину з усіх IP разом. / Pogingen per e-mailadres per uur. */
@@ -61,6 +87,10 @@ export type AanmeldWegDeps = {
   vlagAan: (userId: string, sleutel: string) => Promise<boolean>;
   /** Чи прапорець увімкнено хоч комусь (головний вимикач + аудиторія) — тоді кнопка на сторінці входу є. */
   vlagPubliek: (sleutel: string) => Promise<boolean>;
+  /** Пошук споріднених акаунтів і створення нового профілю при зовнішній реєстрації без тихого автозлиття. */
+  nieuwExternProfiel?: (rc: RouterContext, o: { aanbieder: Extern; subject: string; email?: string; emailVerified?: boolean; naam?: string }) => Promise<{ userId: string; status: string } | { fout: string }>;
+  zoekGelijkenOpEmail?: (email: string) => Promise<Array<{ userId: string; labelMasker: string }>>;
+  profielSamenvatting?: (userIds: string[]) => Promise<Array<{ userId: string; naamMasker: string; emailMasker: string; status: string }>>;
 };
 
 // ------------------------------------------------------------------------------------------------ дрібниці
@@ -89,7 +119,7 @@ const ipLimiet = async (rc: RouterContext, emmer: string, max: number): Promise<
 const sessieIds = (s: string) => s.split('|').map((x) => x.replace(/^[at]:/, '')).filter(Boolean);
 
 // ------------------------------------------------------------------------------------------------ виклики (app.aanmeld_uitdagingen)
-async function uitdagingBewaren(o: { soort: 'passkey' | 'wachtwoord' | 'extern'; aanbieder?: string; sleutel: string; transactieId: string; uitdaging?: string; verifier?: string; nonce?: string; ms: number }): Promise<string> {
+async function uitdagingBewaren(o: { soort: 'passkey' | 'wachtwoord' | 'extern' | 'extern_keuze'; aanbieder?: string; sleutel: string; transactieId: string; uitdaging?: string; verifier?: string; nonce?: string; ms: number }): Promise<string> {
   await sys().query("DELETE FROM app.aanmeld_uitdagingen WHERE verloopt_op < now() - interval '1 day'").catch(() => undefined);
   const r = await sys().query(`INSERT INTO app.aanmeld_uitdagingen (soort, aanbieder, sleutel_hash, transactie_id, uitdaging, verifier, nonce, verloopt_op)
     VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8)) RETURNING id`,
@@ -97,26 +127,127 @@ async function uitdagingBewaren(o: { soort: 'passkey' | 'wachtwoord' | 'extern';
   return String(r.rows[0].id);
 }
 type UitdagingRij = { id: string; transactie_id: string; uitdaging: string; verifier: string; nonce: string; aanbieder: string };
+async function uitdagingInzien(soort: string, sleutel: string): Promise<UitdagingRij | null> {
+  const r = await sys().query(
+    `SELECT id, transactie_id, uitdaging, verifier, nonce, aanbieder FROM app.aanmeld_uitdagingen
+      WHERE sleutel_hash = $1 AND soort = $2 AND gebruikt_op IS NULL AND verloopt_op > now()`,
+    [sha(sleutel), soort],
+  );
+  return (r.rows[0] as UitdagingRij | undefined) || null;
+}
 /** Атомарно й одноразово: друга спроба з тим самим викликом нічого не отримує. */
 async function uitdagingInnemen(soort: string, sleutel: string, aanbieder = ''): Promise<UitdagingRij | null> {
   const r = await sys().query(`UPDATE app.aanmeld_uitdagingen SET gebruikt_op = now()
-     WHERE sleutel_hash = $1 AND soort = $2 AND aanbieder = $3 AND gebruikt_op IS NULL AND verloopt_op > now()
+     WHERE sleutel_hash = $1 AND soort = $2 AND ($3 = '' OR aanbieder = $3) AND gebruikt_op IS NULL AND verloopt_op > now()
      RETURNING id, transactie_id, uitdaging, verifier, nonce, aanbieder`, [sha(sleutel), soort, aanbieder]);
   return (r.rows[0] as UitdagingRij | undefined) || null;
 }
-/** Чи є (ще не використаний) запис — щоб зворотний виклик Microsoft/Discord/Apple відрізнив вхід від прив'язки. */
+/** Чи є (ще не використаний) запис — щоб зворотний виклик Microsoft/Discord/Apple/GitHub відрізнив вхід від прив'язки. */
 async function uitdagingBestaat(soort: string, sleutel: string, aanbieder: string): Promise<boolean> {
   const r = await sys().query('SELECT 1 FROM app.aanmeld_uitdagingen WHERE sleutel_hash = $1 AND soort = $2 AND aanbieder = $3', [sha(sleutel), soort, aanbieder]);
   return (r.rowCount || 0) > 0;
 }
 
+function externKeuzeSleutel(): Buffer {
+  const bron = String(process.env.SESSION_SECRET || process.env.OWNER_VAULT_ENCRYPTION_KEY_V1 || 'mijn-ruimte-dev-keuze').trim();
+  return createHash('sha256').update(`extern-keuze:${bron}`).digest();
+}
+
+const EXTERN_KEUZE_TBL = 'aanmeld_extern_keuzes_v1';
+
+async function externKeuzeBewaren(o: {
+  sleutel: string;
+  aanbieder: string;
+  transactieId: string;
+  pakket: ExternKeuzePayload;
+  ms: number;
+}): Promise<void> {
+  const nu = Date.now();
+  await sys()
+    .query(`DELETE FROM app.records WHERE tbl = $1 AND COALESCE((data->>'verlooptOp')::bigint, 0) < $2`, [EXTERN_KEUZE_TBL, nu - 3_600_000])
+    .catch(() => undefined);
+  await sys().query(
+    `INSERT INTO app.records (tbl, id, data) VALUES ($1, $2, $3::jsonb)`,
+    [
+      EXTERN_KEUZE_TBL,
+      randomUUID(),
+      JSON.stringify({
+        keuzeHash: sha(o.sleutel),
+        aanbieder: o.aanbieder,
+        transactieId: o.transactieId,
+        pakket: zegelKeuze(o.pakket),
+        verlooptOp: nu + o.ms,
+        gebruiktOp: 0,
+      }),
+    ],
+  );
+}
+
+async function externKeuzeInzien(sleutel: string): Promise<{ aanbieder: string; transactie_id: string; pakket: ExternKeuzePayload } | null> {
+  const nu = Date.now();
+  const r = await sys().query(
+    `SELECT data FROM app.records
+      WHERE tbl = $1 AND data->>'keuzeHash' = $2
+        AND COALESCE((data->>'gebruiktOp')::bigint, 0) = 0
+        AND COALESCE((data->>'verlooptOp')::bigint, 0) > $3
+      LIMIT 1`,
+    [EXTERN_KEUZE_TBL, sha(sleutel), nu],
+  );
+  const d = r.rows[0]?.data as { aanbieder?: string; transactieId?: string; pakket?: string } | undefined;
+  const pakket = d?.pakket ? ontzegelKeuze<ExternKeuzePayload>(d.pakket) : null;
+  if (!d?.aanbieder || !d?.transactieId || !pakket) return null;
+  return { aanbieder: d.aanbieder, transactie_id: d.transactieId, pakket };
+}
+
+async function externKeuzeInnemen(sleutel: string): Promise<{ aanbieder: string; transactie_id: string; pakket: ExternKeuzePayload } | null> {
+  const nu = Date.now();
+  const r = await sys().query(
+    `UPDATE app.records
+        SET data = jsonb_set(data, '{gebruiktOp}', to_jsonb($3::bigint)), updated_at = now()
+      WHERE tbl = $1 AND data->>'keuzeHash' = $2
+        AND COALESCE((data->>'gebruiktOp')::bigint, 0) = 0
+        AND COALESCE((data->>'verlooptOp')::bigint, 0) > $3
+      RETURNING data`,
+    [EXTERN_KEUZE_TBL, sha(sleutel), nu],
+  );
+  const d = r.rows[0]?.data as { aanbieder?: string; transactieId?: string; pakket?: string } | undefined;
+  const pakket = d?.pakket ? ontzegelKeuze<ExternKeuzePayload>(d.pakket) : null;
+  if (!d?.aanbieder || !d?.transactieId || !pakket) return null;
+  return { aanbieder: d.aanbieder, transactie_id: d.transactieId, pakket };
+}
+
+function zegelKeuze(obj: unknown): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', externKeuzeSleutel(), iv);
+  const ct = Buffer.concat([cipher.update(JSON.stringify(obj), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString('base64url')}.${ct.toString('base64url')}.${tag.toString('base64url')}`;
+}
+
+function ontzegelKeuze<T>(pak: string): T | null {
+  try {
+    const [ivB, ctB, tagB] = String(pak || '').split('.');
+    if (!ivB || !ctB || !tagB) return null;
+    const dec = createDecipheriv('aes-256-gcm', externKeuzeSleutel(), Buffer.from(ivB, 'base64url'));
+    dec.setAuthTag(Buffer.from(tagB, 'base64url'));
+    const raw = Buffer.concat([dec.update(Buffer.from(ctB, 'base64url')), dec.final()]).toString('utf8');
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ шляхи цієї людини (захист від блокування)
-/** Робочі шляхи входу людини, крім Google і пароля (їх рахує toegangslaag): ключ доступу, прив'язані Microsoft/Discord/Apple. */
+/** Робочі шляхи входу людини, крім Google і пароля (їх рахує toegangslaag): ключ доступу, прив'язані GitHub/Microsoft/Discord/Apple. */
 export async function extraWegenVoor(deps: Pick<AanmeldWegDeps, 'vlagAan'>, userId: string, zonder?: string): Promise<string[]> {
   const uit: string[] = [];
   if (zonder !== 'passkey' && (await deps.vlagAan(userId, WEG_VLAG.passkey).catch(() => false)) && (await passkeyAantal(userId)) > 0) uit.push('passkey');
-  if (await deps.vlagAan(userId, WEG_VLAG.microsoft).catch(() => false)) {
-    for (const id of EXTERN) if (id !== zonder && (await externKlaar(id)) && (await koppelingVanGebruiker(userId, id))) uit.push(id);
+  const externAan = await deps.vlagAan(userId, 'aanmelden-extern').catch(() => false);
+  const ghAan = externAan && (await deps.vlagAan(userId, WEG_VLAG.github).catch(() => false));
+  for (const id of EXTERN) {
+    if (id === zonder) continue;
+    const aan = id === 'github' ? ghAan : externAan;
+    if (aan && (await externKlaar(id)) && (await koppelingVanGebruiker(userId, id))) uit.push(id);
   }
   return uit;
 }
@@ -129,7 +260,12 @@ export async function werkendePubliek(deps: Pick<AanmeldWegDeps, 'vlagPubliek'>)
   const uit: AanmeldMethodeId[] = [];
   if (await deps.vlagPubliek(WEG_VLAG.passkey).catch(() => false)) uit.push('passkey');
   if (await deps.vlagPubliek(WEG_VLAG.password).catch(() => false)) uit.push('wachtwoord');
-  if (await deps.vlagPubliek(WEG_VLAG.microsoft).catch(() => false)) for (const id of EXTERN) if (await externKlaar(id).catch(() => false)) uit.push(id);
+  const externPub = await deps.vlagPubliek('aanmelden-extern').catch(() => false);
+  const ghPub = externPub && (await deps.vlagPubliek(WEG_VLAG.github).catch(() => false));
+  for (const id of EXTERN) {
+    const aan = id === 'github' ? ghPub : externPub;
+    if (aan && (await externKlaar(id).catch(() => false))) uit.push(id);
+  }
   return uit;
 }
 
@@ -281,27 +417,142 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
       catch (e) { if (e instanceof SleutelkluisFout) return fout(e.code, e.status); throw e; }
     }),
 
-    // ================================================================ Microsoft / Discord / Apple за прив'язаною особою
+    // ================================================================ GitHub / Microsoft / Discord / Apple за прив'язаною особою
     // start: транзакція + state/PKCE/nonce у app.aanmeld_uitdagingen; той самий redirect_uri, що й прив'язка (власник реєструє одну адресу).
     'POST /api/aanmelden/extern/start': r(async (rc) => {
-      const id = str(lichaam(rc).id, 20) as Extern;
+      const b = lichaam(rc);
+      const id = str(b.id, 20) as Extern;
       if (!EXTERN.includes(id)) return fout('AANBIEDER_ONBEKEND', 404);
-      if (!(await deps.vlagPubliek(WEG_VLAG[id])) || !(await externKlaar(id))) return fout('METHODE_UIT', 404);
+      const externAan = await deps.vlagPubliek('aanmelden-extern');
+      const vlagAan = id === 'github' ? (externAan && (await deps.vlagPubliek(WEG_VLAG.github))) : externAan;
+      if (!vlagAan || !(await externKlaar(id))) return fout('METHODE_UIT', 404);
       { const l = await ipLimiet(rc, 'extern', 30); if (l) return l; }
+      const bereik: GithubAanmeldBereik | undefined =
+        id === 'github'
+          ? (b.bereik === 'aanmelden-en-code' ? 'aanmelden-en-code' : 'alleen-aanmelden')
+          : undefined;
       const tx = await startTx(rc, id);
       if ('fout' in tx) return fout(tx.fout, 400);
       const state = randomBytes(24).toString('base64url'), verifier = randomBytes(48).toString('base64url'), nonce = randomBytes(18).toString('base64url');
-      await uitdagingBewaren({ soort: 'extern', aanbieder: id, sleutel: state, transactieId: tx.transactieId, verifier, nonce, ms: EXTERN_STATE_MS });
+      await uitdagingBewaren({
+        soort: 'extern',
+        aanbieder: id,
+        sleutel: state,
+        transactieId: tx.transactieId,
+        uitdaging: bereik ? JSON.stringify({ bereik }) : '',
+        verifier,
+        nonce,
+        ms: EXTERN_STATE_MS,
+      });
       const challenge = createHash('sha256').update(verifier).digest('base64url');
-      return metCookie(json({ id, url: externAutoriseerUrl(id, { state, challenge, nonce }) }), tx.setCookie);
+      const url = await externAutoriseerUrl(id, { state, challenge, nonce, bereik });
+      return metCookie(json({ id, url }), tx.setCookie);
+    }),
+    'POST /api/aanmelden/extern/keuze': r(async (rc) => {
+      { const l = await ipLimiet(rc, 'extern-keuze', 30); if (l) return l; }
+      const keuzeId = str(lichaam(rc).id, 200);
+      const rij = keuzeId ? await externKeuzeInzien(keuzeId) : null;
+      if (!rij) return fout('UITDAGING_ONGELDIG', 404);
+      const aanbieder = rij.aanbieder as Extern;
+      if (!(await deps.bindingKlopt(rc, rij.transactie_id, aanbieder))) return fout('ANDERE_BROWSER', 403);
+      const pakket = rij.pakket;
+      const samenvattingen = deps.profielSamenvatting
+        ? await deps.profielSamenvatting(pakket.gebonden.map((g) => g.ownerUserId)).catch(() => [])
+        : [];
+      const metaMap = new Map(samenvattingen.map((s) => [s.userId, s]));
+      return json({
+        ok: true,
+        aanbieder: pakket.aanbieder,
+        labelMasker: pakket.uit.label,
+        emailMasker: pakket.uit.email ? maskLabel(pakket.uit.email) : '',
+        bereik: pakket.bereik || null,
+        profielen: pakket.gebonden.map((g) => ({
+          userId: g.ownerUserId,
+          label: g.label,
+          naamMasker: metaMap.get(g.ownerUserId)?.naamMasker || g.label,
+          emailMasker: metaMap.get(g.ownerUserId)?.emailMasker || '',
+          status: metaMap.get(g.ownerUserId)?.status || 'approved',
+        })),
+        verwanten: pakket.verwanten,
+        kanNieuwProfiel: Boolean(deps.nieuwExternProfiel),
+      });
+    }),
+    'POST /api/aanmelden/extern/voltooien': r(async (rc) => {
+      { const l = await ipLimiet(rc, 'extern-voltooien', 20); if (l) return l; }
+      const b = lichaam(rc);
+      const keuzeId = str(b.id, 200);
+      const actie = b.actie === 'nieuw' ? 'nieuw' : 'bestaand';
+      const rij = keuzeId ? await externKeuzeInnemen(keuzeId) : null;
+      if (!rij) return fout('UITDAGING_ONGELDIG', 404);
+      const aanbieder = rij.aanbieder as Extern;
+      if (!(await deps.bindingKlopt(rc, rij.transactie_id, aanbieder))) return fout('ANDERE_BROWSER', 403);
+      const pakket = rij.pakket;
+
+      let userId = '';
+      if (actie === 'bestaand') {
+        const gekozen = str(b.doelUserId, 80);
+        const match = pakket.gebonden.find((g) => g.ownerUserId === gekozen) || (pakket.gebonden.length === 1 ? pakket.gebonden[0] : null);
+        if (!match) return fout('NIET_GEKOPPELD', 403);
+        userId = match.ownerUserId;
+      } else {
+        if (!deps.nieuwExternProfiel) return fout('REGISTRATIE_UITGESCHAKELD', 403);
+        const aangemaakt = await deps.nieuwExternProfiel(rc, {
+          aanbieder,
+          subject: pakket.uit.subject,
+          email: pakket.uit.email,
+          emailVerified: pakket.uit.emailVerified,
+          naam: pakket.uit.naam,
+        });
+        if ('fout' in aangemaakt) return fout(aangemaakt.fout, 403);
+        userId = aangemaakt.userId;
+        await koppelingVoorProfielBewaren({
+          ownerUserId: userId,
+          aanbieder,
+          uit: pakket.uit,
+          bereik: pakket.bereik,
+          meervoudig: true,
+          ip: ipVan(rc),
+        });
+        if (aangemaakt.status !== 'approved') {
+          await deps.afbreken?.(rij.transactie_id).catch(() => undefined);
+          return json({ ok: true, pendingApproval: true, userId });
+        }
+      }
+
+      if (aanbieder === 'github' && pakket.bereik === 'aanmelden-en-code' && pakket.uit.accessToken) {
+        await koppelingVoorProfielBewaren({
+          ownerUserId: userId,
+          aanbieder,
+          uit: pakket.uit,
+          bereik: pakket.bereik,
+          meervoudig: true,
+          ip: ipVan(rc),
+        }).catch(() => undefined);
+      }
+      await raaktProfielActief(userId).catch(() => undefined);
+      return afronden(deps, rc, {
+        transactieId: rij.transactie_id,
+        userId,
+        methode: aanbieder,
+        tweedeFactor: false,
+        details: { label: pakket.uit.label, actie },
+      });
     }),
   };
 }
 
+type ExternKeuzePayload = {
+  aanbieder: Extern;
+  uit: TerugUit;
+  bereik?: GithubAanmeldBereik;
+  gebonden: Array<{ ownerUserId: string; label: string; bereik?: GithubAanmeldBereik }>;
+  verwanten: Array<{ userId: string; labelMasker: string }>;
+};
+
 /**
- * Зворотний виклик Microsoft/Discord/Apple для ВХОДУ (backend/aanmeld-koppel.ts викликає це першим; null — це прив'язка, не вхід).
+ * Зворотний виклик GitHub/Microsoft/Discord/Apple для ВХОДУ (backend/aanmeld-koppel.ts викликає це першим; null — це прив'язка, не вхід).
  * Порядок: state належить входу → бінд-кукі цього браузера → одноразово забрати state → обмін коду (PKCE, підпис id_token, nonce)
- * → особа прив'язана рівно до одного облікового запису → прапорець → сеанс тим самим механізмом → 302 на адресу повернення.
+ * → 1 прив'язаний профіль = прямий вхід, 0 або ≥2 профілів = безпечна картка вибору / реєстрації (жодного тихого злиття за email!).
  * Помилка — 302 на сторінку входу з ?aanmeld_fout=<КОД> (без секретів).
  */
 export function externTerugVoor(deps: AanmeldWegDeps) {
@@ -315,19 +566,61 @@ export function externTerugVoor(deps: AanmeldWegDeps) {
     if (!rij) return naar(basis, 'UITDAGING_ONGELDIG');
     const terug = (await deps.terugAdres?.(rij.transactie_id).catch(() => '')) || basis;
     if (!(await deps.bindingKlopt(rc, rij.transactie_id, aanbieder as Weg))) { await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return naar(terug, 'ANDERE_BROWSER'); }
-    let wie: { subject: string; label: string };
-    try { wie = await externIdentiteit(aanbieder as Extern, q, { verifier: rij.verifier, nonce: rij.nonce }); }
-    catch (e) { const code = String((e as Error)?.message || 'TOKEN_ONGELDIG').replace(/[^A-Z_]/g, '').slice(0, 40) || 'TOKEN_ONGELDIG'; await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: code }); return naar(terug, code); }
-    const userId = await koppelingEigenaar(aanbieder, wie.subject);
-    if (!userId) { await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: 'NIET_GEKOPPELD', label: wie.label }); await deps.afbreken?.(rij.transactie_id).catch(() => undefined); return naar(terug, 'NIET_GEKOPPELD'); }
-    const antwoord = await afronden(deps, rc, { transactieId: rij.transactie_id, userId, methode: aanbieder as Weg, tweedeFactor: false, details: { label: wie.label } });
-    if (antwoord.statusCode >= 300) {
-      let code = 'AANMELDEN_MISLUKT'; try { code = String(JSON.parse(String(antwoord.body || '{}')).reasonCode || code); } catch { /* standaard */ }
-      return naar(terug, code.replace(/[^A-Z_]/g, '').slice(0, 40) || 'AANMELDEN_MISLUKT');
+    let bereik: GithubAanmeldBereik | undefined;
+    if (rij.uitdaging) {
+      try {
+        const meta = JSON.parse(rij.uitdaging) as { bereik?: GithubAanmeldBereik };
+        if (meta.bereik === 'aanmelden-en-code' || meta.bereik === 'alleen-aanmelden') bereik = meta.bereik;
+      } catch { /* опційно */ }
     }
-    let doel = terug; try { const b = JSON.parse(String(antwoord.body || '{}')) as { returnTo?: string }; if (b.returnTo) doel = b.returnTo; } catch { /* terug */ }
-    const cookie = Object.entries(antwoord.headers || {}).find(([k]) => k.toLowerCase() === 'set-cookie')?.[1] || '';
-    return { statusCode: 302, headers: { Location: doel, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) }, body: '' };
+    let wie: TerugUit;
+    try { wie = await externIdentiteit(aanbieder as Extern, q, { verifier: rij.verifier, nonce: rij.nonce, bereik }); }
+    catch (e) { const code = String((e as Error)?.message || 'TOKEN_ONGELDIG').replace(/[^A-Z_]/g, '').slice(0, 40) || 'TOKEN_ONGELDIG'; await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: code }); return naar(terug, code); }
+
+    const gebonden = await koppelingEigenaren(aanbieder, wie.subject);
+    if (gebonden.length === 1) {
+      const userId = gebonden[0].ownerUserId;
+      if (aanbieder === 'github' && bereik === 'aanmelden-en-code' && wie.accessToken) {
+        await koppelingVoorProfielBewaren({ ownerUserId: userId, aanbieder, uit: wie, bereik, meervoudig: true, ip: ipVan(rc) }).catch(() => undefined);
+      } else {
+        await indexeerProfielSignalen(userId, [
+          { soort: 'koppeling', waarde: `${aanbieder}:${wie.subject}`, labelMasker: `${aanbieder} ${wie.label}` },
+          ...(wie.email && wie.emailVerified !== false ? [{ soort: 'email' as const, waarde: wie.email, labelMasker: maskLabel(wie.email) }] : []),
+          ...(wie.naam ? [{ soort: 'naam' as const, waarde: wie.naam, labelMasker: maskLabel(wie.naam) }] : []),
+        ]).catch(() => undefined);
+      }
+      await raaktProfielActief(userId).catch(() => undefined);
+      const antwoord = await afronden(deps, rc, { transactieId: rij.transactie_id, userId, methode: aanbieder as Weg, tweedeFactor: false, details: { label: wie.label } });
+      if (antwoord.statusCode >= 300) {
+        let code = 'AANMELDEN_MISLUKT'; try { code = String(JSON.parse(String(antwoord.body || '{}')).reasonCode || code); } catch { /* standaard */ }
+        return naar(terug, code.replace(/[^A-Z_]/g, '').slice(0, 40) || 'AANMELDEN_MISLUKT');
+      }
+      let doel = terug; try { const b = JSON.parse(String(antwoord.body || '{}')) as { returnTo?: string }; if (b.returnTo) doel = b.returnTo; } catch { /* terug */ }
+      const cookie = Object.entries(antwoord.headers || {}).find(([k]) => k.toLowerCase() === 'set-cookie')?.[1] || '';
+      return { statusCode: 302, headers: { Location: doel, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) }, body: '' };
+    }
+
+    // 0 або >= 2 профілів: без прапорця aanmelden-github-en-kluis-v1 нерозпізнана прив’язка лишається чесним NIET_GEKOPPELD (зворотна сумісність UI-015).
+    const slimActief = await deps.vlagPubliek(WEG_VLAG.github).catch(() => false);
+    const verwanten = wie.email && wie.emailVerified !== false && deps.zoekGelijkenOpEmail
+      ? await deps.zoekGelijkenOpEmail(wie.email).catch(() => [])
+      : [];
+    if (gebonden.length === 0 && (!slimActief || !deps.nieuwExternProfiel)) {
+      await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: 'NIET_GEKOPPELD', label: wie.label });
+      await deps.afbreken?.(rij.transactie_id).catch(() => undefined);
+      return naar(terug, 'NIET_GEKOPPELD');
+    }
+    const keuzeId = randomBytes(24).toString('base64url');
+    const pak: ExternKeuzePayload = { aanbieder: aanbieder as Extern, uit: wie, bereik, gebonden, verwanten };
+    await externKeuzeBewaren({
+      sleutel: keuzeId,
+      aanbieder,
+      transactieId: rij.transactie_id,
+      pakket: pak,
+      ms: EXTERN_STATE_MS,
+    });
+    const sep = terug.includes('?') ? '&' : '?';
+    return { statusCode: 302, headers: { Location: `${terug}${sep}extern_keuze=${encodeURIComponent(keuzeId)}`, 'Cache-Control': 'no-store' }, body: '' };
   };
 }
 
@@ -337,6 +630,10 @@ export const AANMELD_METHODEN_PUBLIEKE_ROUTES: Readonly<Record<string, string>> 
   'POST /api/aanmelden/passkey/voltooien': 'вхід ключем доступу: підпис, origin/rpId, UV, лічильник → сеанс (бінд-кукі, одноразово)',
   'POST /api/aanmelden/wachtwoord/start': 'вхід паролем: транзакція і бінд-кукі (без пароля)',
   'POST /api/aanmelden/wachtwoord/voltooien': 'вхід паролем: адреса, пароль, код другого чинника одним запитом; блокування спроб',
-  'POST /api/aanmelden/extern/start': 'вхід через прив’язаний Microsoft/Discord/Apple: state + PKCE + nonce, транзакція і бінд-кукі',
+  'POST /api/aanmelden/extern/start': 'вхід через GitHub/Microsoft/Discord/Apple: state + PKCE + nonce, транзакція і бінд-кукі',
   'POST /api/aanmelden/kluis': 'одразу після входу ключем доступу: розшифрований браузером ключ даних з одноразовим токеном (2 хв), перевірка за контрольним значенням',
+});
+export const AANMELD_EXTERN_KEUZE_PUBLIEKE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
+  'POST /api/aanmelden/extern/keuze': 'перегляд варіантів вибору профілю або нового профілю після OAuth (бінд-кукі транзакції)',
+  'POST /api/aanmelden/extern/voltooien': 'завершення вибору профілю чи реєстрації після OAuth (одноразовий виклик + бінд-кукі)',
 });

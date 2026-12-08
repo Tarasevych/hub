@@ -152,6 +152,7 @@ export default function AanmeldKeuzePaneel({
               lang={lang}
               remember={rememberBrowser}
               hoofd={eersteHoofdMethode === m}
+              opHoofd
               intent={intent}
             />
           ) : null,

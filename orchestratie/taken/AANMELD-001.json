@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "AANMELD-001",
+  "agent": "antigravity",
+  "tak": "feature/aanmeld-001-20261208-095500",
+  "basisCommit": "4d6d404d9375ba419e80041d9884599c81579abd",
+  "basisVersie": "20261207-222132",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-08T08:53:45.150Z",
+  "bijgewerkt": "2026-12-08T08:53:45.151Z",
+  "omschrijving": "Розумний вхід через GitHub (з вибором прав вхід/код у клієнта), Microsoft (common) і Apple (form_post), веб-сховище ключів OAuth, мультиакаунт, виявлення споріднених профілів за патернами, безвтратне злиття з вибором вигляду, відновлення/очищення й автовидалення за неактивністю (8 опцій).",
+  "onderwerpen": [
+    "aanmelden-ecosysteem"
+  ],
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

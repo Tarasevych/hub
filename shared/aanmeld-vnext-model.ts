@@ -54,15 +54,37 @@ export const AANMELD_ANKERS = Object.freeze(['aanmeldmethoden-google', 'aanmeldm
 // wanneer de EIGENAAR de genoemde omgevingssleutels zet; tot de statusroute «klaarVoorKoppeling: true» meldt, toont de UI
 // GEEN koppelknop. stand 'niet-mogelijk': er bestaat geen echte consumenten-login-API — dat staat op de kaart, met de omweg.
 export type AanmeldAanbiederStand = 'sleutels-nodig' | 'gepland' | 'niet-mogelijk';
+export type AanbiederId = 'microsoft' | 'github' | 'discord' | 'telegram' | 'apple' | 'whatsapp' | 'sms';
 export type AanmeldAanbieder = {
-  id: 'microsoft' | 'discord' | 'telegram' | 'apple' | 'whatsapp' | 'sms';
+  id: AanbiederId;
   naam: string; monogram: string; site: string;
   stand: AanmeldAanbiederStand;
   uitleg: Tweetalig;                  // wat er vandaag ECHT in de code staat
   vereist?: readonly string[];        // omgevingssleutels van de eigenaar
   omweg?: Tweetalig;                  // alleen bij 'niet-mogelijk' / 'gepland'
 };
+export type AanbiederKoppelingRij = {
+  subject: string;
+  label: string;
+  op: string;
+  bereik?: string;
+};
+export type AanbiederOverzichtRij = {
+  id: AanbiederId;
+  stand: AanmeldAanbiederStand;
+  sleutels: Array<{ naam: string; aanwezig: boolean }>;
+  zelftest: 'ok' | 'niet-uitgevoerd' | 'fout';
+  zelftestOp?: string;
+  zelftestReden?: string;
+  klaarVoorKoppeling: boolean;
+  gekoppeld?: { label: string; op: string; subject?: string; bereik?: string } | null;
+  koppelingen?: AanbiederKoppelingRij[];
+  bron?: 'kluis' | 'omgeving' | 'gedeeld-github' | null;
+};
 export const AANMELD_AANBIEDERS: readonly AanmeldAanbieder[] = Object.freeze([
+  { id: 'github', naam: 'GitHub', monogram: 'G', site: 'https://github.com/settings/developers', stand: 'sleutels-nodig',
+    uitleg: ['OAuth2 + PKCE вхід і прив’язка з вибором користувача: «Лише для входу» або «Вхід + сховища коду»; підтримка кількох акаунтів на профіль.', 'OAuth2 + PKCE aanmelden en koppelen met eigen keuze: «Alleen aanmelden» of «Aanmelden + codeopslag»; ondersteunt meerdere accounts per profiel.'],
+    vereist: ['AANMELD_GITHUB_CLIENT_ID', 'AANMELD_GITHUB_CLIENT_SECRET'] },
   { id: 'microsoft', naam: 'Microsoft', monogram: 'M', site: 'https://login.microsoftonline.com', stand: 'sleutels-nodig',
     uitleg: ['Повний OAuth-контур (code flow, state+PKCE, перевірка id_token, прив’язка до ВАШОГО облікового запису) вже в коді; вмикається ключами власника.', 'Volledige OAuth-contour (code flow, state+PKCE, id_token-controle, koppeling aan UW account) staat in de code; de sleutels van de eigenaar zetten hem aan.'],
     vereist: ['AANMELD_MICROSOFT_CLIENT_ID', 'AANMELD_MICROSOFT_CLIENT_SECRET'] },

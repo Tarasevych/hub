@@ -40,8 +40,11 @@ async function kluisMeteenOpenen(prf: ArrayBuffer | null, k: Voltooid['kluis']):
     } catch (e) { console.warn('[aanmelden] gegevens niet meteen ontsleuteld:', foutCode(e)); }
   }
 }
-export type ZonderGoogleId = 'passkey' | 'wachtwoord' | 'microsoft' | 'discord' | 'apple';
-export const ZONDER_GOOGLE: readonly ZonderGoogleId[] = ['passkey', 'wachtwoord', 'microsoft', 'discord', 'apple'];
+import * as AanmeldReact from 'react';
+import { GITHUB_AANMELD_BEREIKEN, type GithubAanmeldBereik } from '../../shared/profiel-slim-model';
+
+export type ZonderGoogleId = 'passkey' | 'wachtwoord' | 'github' | 'microsoft' | 'discord' | 'apple';
+export const ZONDER_GOOGLE: readonly ZonderGoogleId[] = ['passkey', 'wachtwoord', 'github', 'microsoft', 'discord', 'apple'];
 
 /** Дані запиту «почати вхід»; місце пристрою додається лише якщо браузер уже має дозвіл (TELEGRAM-004, без нового запитання). */
 const ctx = async (lang: Lang, remember: boolean, intent: 'login' | 'replace-tab' = 'login') => {
@@ -126,13 +129,131 @@ export function useTerugFout(lang: Lang): string {
 
 const KNOP: Record<Exclude<ZonderGoogleId, 'wachtwoord'>, { uk: string; nl: string; merk: string; uitleg: [string, string] }> = {
   passkey: { uk: 'Увійти ключем доступу', nl: 'Aanmelden met toegangssleutel', merk: '', uitleg: ['Відбиток, обличчя, PIN або телефон, на якому збережено ключ. Google не потрібен.', 'Vingerafdruk, gezicht, pincode of de telefoon met de sleutel. Google is niet nodig.'] },
-  microsoft: { uk: 'Увійти через Microsoft', nl: 'Aanmelden met Microsoft', merk: 'microsoft', uitleg: ['Лише якщо ви раніше прив’язали Microsoft у «Способах входу».', 'Alleen als u Microsoft eerder koppelde bij «Aanmeldmethoden».'] },
+  github: { uk: 'Увійти через GitHub', nl: 'Aanmelden met GitHub', merk: 'github', uitleg: ['Вхід або швидка реєстрація через GitHub із вибором: лише профіль чи також доступ до сховищ коду.', 'Aanmelden of snel registreren met GitHub, met keuze tussen alleen profiel of ook codeopslag.'] },
+  microsoft: { uk: 'Увійти через Microsoft', nl: 'Aanmelden met Microsoft', merk: 'microsoft', uitleg: ['Особистий, робочий або навчальний обліковий запис Microsoft.', 'Persoonlijk, werk- of schoolaccount van Microsoft.'] },
   discord: { uk: 'Увійти через Discord', nl: 'Aanmelden met Discord', merk: 'discord', uitleg: ['Лише якщо ви раніше прив’язали Discord у «Способах входу».', 'Alleen als u Discord eerder koppelde bij «Aanmeldmethoden».'] },
-  apple: { uk: 'Увійти через Apple', nl: 'Aanmelden met Apple', merk: 'apple', uitleg: ['Лише якщо ви раніше прив’язали Apple у «Способах входу».', 'Alleen als u Apple eerder koppelde bij «Aanmeldmethoden».'] },
+  apple: { uk: 'Увійти через Apple', nl: 'Aanmelden met Apple', merk: 'apple', uitleg: ['Швидкий вхід або створення профілю через Apple ID.', 'Snel aanmelden of profiel aanmaken met Apple ID.'] },
 };
 
+type ExternKeuzeStaat = {
+  aanbieder: string;
+  labelMasker: string;
+  emailMasker?: string;
+  profielen: Array<{ userId: string; label: string; naamMasker: string; emailMasker?: string; status: string }>;
+  verwanten: Array<{ userId: string; labelMasker: string }>;
+  kanNieuwProfiel: boolean;
+};
+
+/** Картка вибору після OAuth-входу, коли знайдено 0 або ≥2 прив’язаних профілів (жодного тихого злиття). */
+export function ExternProfielKeuze({ lang }: { lang: Lang }) {
+  const [keuzeId, setKeuzeId] = AanmeldReact.useState(() => {
+    try { return new URLSearchParams(window.location.search).get('extern_keuze') || ''; } catch { return ''; }
+  });
+  const [staat, setStaat] = AanmeldReact.useState<ExternKeuzeStaat | null>(null);
+  const [bezig, setBezig] = AanmeldReact.useState(false);
+  const [foutTekst, setFoutTekst] = AanmeldReact.useState('');
+  const [klaarBericht, setKlaarBericht] = AanmeldReact.useState('');
+
+  const wisQuery = () => {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('extern_keuze');
+      window.history.replaceState({}, '', `${u.pathname}${u.search}${u.hash}`);
+    } catch { /* опційно */ }
+    setKeuzeId('');
+  };
+
+  AanmeldReact.useEffect(() => {
+    if (!keuzeId) return;
+    let actief = true;
+    (async () => {
+      try {
+        const r = (await api.post('/api/aanmelden/extern/keuze', { id: keuzeId })).data as ExternKeuzeStaat & { ok?: boolean };
+        if (actief && r?.ok) setStaat(r);
+      } catch (e: unknown) {
+        if (!actief) return;
+        const msg = (e as { response?: { data?: { reasonCode?: string } } })?.response?.data?.reasonCode;
+        setFoutTekst(msg === 'ANDERE_BROWSER'
+          ? tr(lang, 'Завершіть вхід у тому самому вікні браузера, де ви його почали.', 'Rond het aanmelden af in hetzelfde browservenster waarin u bent begonnen.')
+          : tr(lang, 'Термін вибору профілю минув. Спробуйте увійти ще раз.', 'De keuzesessie is verlopen. Probeer opnieuw aan te melden.'));
+      }
+    })();
+    return () => { actief = false; };
+  }, [keuzeId, lang]);
+
+  if (!keuzeId) return null;
+
+  const kies = async (actie: 'bestaand' | 'nieuw', doelUserId?: string) => {
+    setBezig(true);
+    setFoutTekst('');
+    try {
+      const r = (await api.post('/api/aanmelden/extern/voltooien', { id: keuzeId, actie, doelUserId })).data as {
+        pendingApproval?: boolean;
+        returnTo?: string;
+      };
+      if (r?.pendingApproval) {
+        setKlaarBericht(tr(lang, 'Новий профіль створено й надіслано на підтвердження власнику простору.', 'Nieuw profiel aangemaakt en ter goedkeuring naar de eigenaar verzonden.'));
+        wisQuery();
+        return;
+      }
+      window.location.assign(r?.returnTo || '/');
+    } catch (e: unknown) {
+      const code = (e as { response?: { data?: { reasonCode?: string } } })?.response?.data?.reasonCode;
+      setFoutTekst(code || tr(lang, 'Не вдалося завершити вхід.', 'Kon aanmelden niet voltooien.'));
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  return (
+    <section className='mr-sign-in-extern-keuze' role='region' aria-label={tr(lang, 'Вибір профілю після входу', 'Profielkeuze na aanmelding')}>
+      <p className='mr-sign-in-scope-titel'>
+        {staat
+          ? tr(lang, `Вхід через ${staat.aanbieder}: ${staat.labelMasker}`, `Aanmelden via ${staat.aanbieder}: ${staat.labelMasker}`)
+          : tr(lang, 'Перевіряємо дані входу…', 'Aanmeldgegevens controleren…')}
+      </p>
+      {klaarBericht ? <p className='mr-sign-in-hint'>{klaarBericht}</p> : null}
+      {foutTekst ? <p className='mr-sign-in-hint'>{foutTekst}</p> : null}
+      {staat && !klaarBericht ? (
+        <div className='mr-sign-in-scope-opties'>
+          {staat.profielen.map((p) => (
+            <button key={p.userId} type='button' className='mr-sign-in-scope-knop' disabled={bezig} onClick={() => void kies('bestaand', p.userId)}>
+              <strong>{tr(lang, `Увійти у профіль: ${p.naamMasker}`, `Aanmelden op profiel: ${p.naamMasker}`)}</strong>
+              <small>{p.emailMasker || p.label}</small>
+            </button>
+          ))}
+          {staat.verwanten.length > 0 && staat.profielen.length === 0 ? (
+            <p className='mr-sign-in-hint'>
+              {tr(
+                lang,
+                `Знайдено схожий профіль (${staat.verwanten.map((v) => v.labelMasker).join(', ')}). Ми не об’єднуємо профілі автоматично — увійдіть у свій основний профіль, щоб прив’язати або об’єднати їх, або створіть окремий профіль нижче.`,
+                `Overeenkomend profiel gevonden (${staat.verwanten.map((v) => v.labelMasker).join(', ')}). Profielen worden nooit stilzwijgend samengevoegd — meld aan op uw hoofdprofiel om te koppelen of maak hieronder een apart profiel.`,
+              )}
+            </p>
+          ) : null}
+          {staat.kanNieuwProfiel ? (
+            <button type='button' className='mr-sign-in-optie-actie' disabled={bezig} onClick={() => void kies('nieuw')}>
+              {tr(lang, 'Створити новий окремий профіль', 'Nieuw apart profiel aanmaken')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <button type='button' className='mr-sign-in-scope-annuleer' onClick={wisQuery}>
+        {tr(lang, 'Закрити', 'Sluiten')}
+      </button>
+    </section>
+  );
+}
+
 /** Одна кнопка входу без Google. `soort` — вигляд: «optie» (у списку «Інші способи входу») або головна кнопка. */
-export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd = false, intent = 'login' }: { id: ZonderGoogleId; lang: Lang; remember?: boolean; hoofd?: boolean; intent?: 'login' | 'replace-tab' }) {
+export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd = false, opHoofd = false, intent = 'login' }: { id: ZonderGoogleId; lang: Lang; remember?: boolean; hoofd?: boolean; opHoofd?: boolean; intent?: 'login' | 'replace-tab' }) {
+  const [githubKeuzeOpen, setGithubKeuzeOpen] = AanmeldReact.useState(false);
+  AanmeldReact.useEffect(() => {
+    if (!githubKeuzeOpen) return;
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setGithubKeuzeOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [githubKeuzeOpen]);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState('');
   const [open, setOpen] = useState(false);
@@ -169,8 +290,8 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
     await kluisMeteenOpenen(prf, r?.kluis).catch(() => undefined);
     naSessie(r);
   }); };
-  const extern = (aanbieder: 'microsoft' | 'discord' | 'apple') => doe(async () => {
-    const r = (await api.post('/api/aanmelden/extern/start', { ...(await ctx(lang, remember, intent)), id: aanbieder })).data as { url?: string };
+  const extern = (aanbieder: 'github' | 'microsoft' | 'discord' | 'apple', bereik?: GithubAanmeldBereik) => doe(async () => {
+    const r = (await api.post('/api/aanmelden/extern/start', { ...(await ctx(lang, remember, intent)), id: aanbieder, ...(bereik ? { bereik } : {}) })).data as { url?: string };
     if (!r?.url) throw alsFout('METHODE_UIT');
     location.assign(r.url);
   });
@@ -205,10 +326,30 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
   const k = KNOP[id];
   /* Ключ доступу стоїть на головній поруч із Google і Telegram (місце «hoofd»): та сама пігулка
    * [логотип · один рядок · стрілка], а не картка з другим рядком пояснення. Пояснення лишається в title. */
-  const pil = id === 'passkey';
+  const pil = id === 'passkey' || Boolean(opHoofd);
   const alsKnop = pil || hoofd;
   return <div data-aanmeld-zonder-google={id}>
-    <button type='button' className={alsKnop ? 'mr-sign-in-main-button mr-sign-in-zonder-google' : 'mr-sign-in-optie'} data-hoofdactie={pil ? (hoofd ? 'true' : 'false') : undefined} disabled={bezig} aria-busy={bezig} title={pil ? tr(lang, k.uitleg[0], k.uitleg[1]) : undefined} onClick={() => void (id === 'passkey' ? passkey() : extern(id))}>
+    {id === 'github' && githubKeuzeOpen ? (
+      <div className='mr-sign-in-scope-dialoog' role='dialog' aria-label={tr(lang, 'Оберіть обсяг доступу GitHub', 'Kies GitHub-toegang')}>
+        <p className='mr-sign-in-scope-titel'>{tr(lang, 'Як ви хочете використовувати GitHub?', 'Hoe wilt u GitHub gebruiken?')}</p>
+        <div className='mr-sign-in-scope-opties'>
+          {Object.values(GITHUB_AANMELD_BEREIKEN).map((opt) => (
+            <button key={opt.id} type='button' className='mr-sign-in-scope-knop' disabled={bezig} onClick={() => { setGithubKeuzeOpen(false); void extern('github', opt.id); }}>
+              <strong>{tr(lang, opt.titelUk, opt.titelNl)}</strong>
+              <small>{tr(lang, opt.uitlegUk, opt.uitlegNl)}</small>
+            </button>
+          ))}
+        </div>
+        <button type='button' className='mr-sign-in-scope-annuleer' onClick={() => setGithubKeuzeOpen(false)}>
+          {tr(lang, 'Скасувати', 'Annuleren')}
+        </button>
+      </div>
+    ) : null}
+    <button type='button' className={alsKnop ? 'mr-sign-in-main-button mr-sign-in-zonder-google' : 'mr-sign-in-optie'} data-hoofdactie={pil ? (hoofd ? 'true' : 'false') : undefined} disabled={bezig} aria-busy={bezig} title={pil ? tr(lang, k.uitleg[0], k.uitleg[1]) : undefined} onClick={() => {
+      if (id === 'passkey') void passkey();
+      else if (id === 'github') setGithubKeuzeOpen((v) => !v);
+      else void extern(id);
+    }}>
       <span className={alsKnop ? 'mr-sign-in-logo' : 'mr-sign-in-optie-logo'} aria-hidden='true'>{k.merk ? <MethodeMerk merk={k.merk} naam={k.nl.replace('Aanmelden met ', '')} maat={20} terugval={null} /> : <Fingerprint />}</span>
       {pil
         ? <span className='mr-sign-in-main-tekst'>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</span>
