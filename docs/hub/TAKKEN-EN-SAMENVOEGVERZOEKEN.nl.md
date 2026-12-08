@@ -264,3 +264,10 @@ Volgens de standaard **TRACE-001** (`B-007` / `B-008`) wordt elke release gepubl
 | [#74](https://github.com/Tarasevych/hub/pull/74) | 2026-11-12 | `feature/mcp-001-platform-20261112-210500` → `integratie` | open | MCP-001 · Повна підтримка протоколу MCP 2026-07-28 + 2025-11-25, безпека OAuth 2.1 та вбудована Студія-Інспектор (mcp.tarasevych.com) |
 | [#75](https://github.com/Tarasevych/hub/pull/75) | 2026-11-13 | `fix/sec-002-20261112-121623` → `integratie` | open | SEC-002 · виправлення вразливостей за глибоким аудитом безпеки поверх версії 20261112-192752 |
 | [#76](https://github.com/Tarasevych/hub/pull/76) | 2026-11-13 | `claude/optimistic-mayer-exvf2p` → `voornaamst` | open | IDENTITEIT-011: план доопрацювання вигляду «Макет» центру облікового запису |
+
+---
+
+## 4. Consolidatie van `RELEASE-001` (`20261207-222132`, December 2026)
+
+- **Samenvoegen in `integratie` en `voornaamst`:** de tak [`feature/release-001-20261207-021000`](https://github.com/Tarasevych/hub/tree/feature/release-001-20261207-021000) is met `--no-ff` samengevoegd in `integratie` en `voornaamst`; de live serverversie is bevestigd als `20261207-222132` (`487876e543bb926eb4a2797733c54c1f027c1e4e`).
+- **PR `#231` (`release/uitrol-20261206-152500` → `voornaamst`):** netjes gesloten met `orch verwijzing`, vervangen door de geverifieerde geïnstalleerde uitgave [`20261207-222132`](https://github.com/Tarasevych/hub/releases/tag/20261207-222132).
