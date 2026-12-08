@@ -1,0 +1,48 @@
+name: Публікація готового випуску · publicatie van een kant-en-klare uitgave
+
+# B-031: агент не може завантажувати ресурси з ВМ (uploads.github.com → 401). Готові файли лежать у dist-uitgave/ на гілці release/**.
+# Нічого не встановлює. · Installeert niets.
+on:
+  push:
+    branches:
+      - 'release/**'
+    paths:
+      - 'dist-uitgave/UITGAVE.json'
+permissions:
+  contents: read
+concurrency:
+  group: uitgave-publiceren
+  cancel-in-progress: false
+jobs:
+  publicatie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Прочитати й звірити · lezen en controleren
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="$(jq -r .versie dist-uitgave/UITGAVE.json)"; SHA="$(jq -r .sha256 dist-uitgave/UITGAVE.json)"; BRON="$(jq -r .bron dist-uitgave/UITGAVE.json)"
+          TITEL="$(jq -r .titel dist-uitgave/UITGAVE.json)"; OVERDRACHT="$(jq -r .overdracht dist-uitgave/UITGAVE.json)"
+          [[ "$V" =~ ^[0-9]{8}-[0-9]{6}(-[a-z0-9]+)?$ ]] && [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] && [[ "$BRON" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$OVERDRACHT" =~ ^[A-Za-z0-9._-]+\.zip$ ]]
+          test "$(sha256sum "dist-uitgave/mijn-ruimte-$V.tar.gz" | cut -d' ' -f1)" = "$SHA"
+          printf '%s\n' "V=$V" "SHA=$SHA" "BRON=$BRON" "OVERDRACHT=$OVERDRACHT" >> "$GITHUB_ENV"
+          printf 'TITEL<<EOT\n%s\nEOT\n' "$TITEL" >> "$GITHUB_ENV"
+      - name: Оприлюднити · publiceren
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  mijn-ruimte-%s.tar.gz\n' "$SHA" "$V" > "dist-uitgave/mijn-ruimte-$V.tar.gz.sha256"
+          gh release create "$V" "dist-uitgave/mijn-ruimte-$V.tar.gz" "dist-uitgave/mijn-ruimte-$V.tar.gz.sha256" "dist-uitgave/$OVERDRACHT" \
+            --target "$BRON" --prerelease --latest=false --title "$TITEL · $V" \
+            --notes "Джерело: $BRON. SHA-256: $SHA. Встановлює лише власник (Адміністрування → Оновлення, ключ доступу)."
+          D="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$V" --jq '.assets[] | select(.name|endswith(".tar.gz")) | .digest')"
+          test "$D" = "sha256:$SHA"

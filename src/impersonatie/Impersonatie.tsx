@@ -2,7 +2,7 @@
 //  - ImpersonatieKnop + ImpersonatieVenster: beheerder in een actief technisch profiel vraagt, ziet zijn verzoeken en opent de
 //    site van de gebruiker in DIT tabblad (src/impersonatie/modus.ts).
 //  - ImpersonatieGebruiker (voor ELKE gebruiker): verzoek «Дозволити / Відхилити» met wie, waarom, hoe lang en wat zichtbaar is;
-//    zolang iemand meekijkt een rode pil linksonder; venster «Хто зараз має доступ до мого акаунта» met «Завершити негайно» en het
+//    zolang iemand meekijkt een rode pil linksonder; venster «Хто зараз має доступ до мого облікового запису» met «Завершити негайно» en het
 //    journaal van wat de beheerder deed. «Дозволити» vraagt een verse passkey/code (client.ts opent dat venster bij STEP_UP_STRONG_REQUIRED).
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -31,7 +31,7 @@ const FOUTEN: Record<string, [string, string]> = {
   TECH_IMPERSONATIE_VEREIST: ['Потрібен активний технічний профіль із правом «Подивитися як користувач».', 'Een actief technisch profiel met «Bekijken als gebruiker» is nodig.'],
   GEBRUIKER_NIET_GEVONDEN: ['Користувача з такою поштою не знайдено.', 'Geen gebruiker met dit e-mailadres.'],
   GEBRUIKER_NIET_GOEDGEKEURD: ['Цей обліковий запис ще не схвалено.', 'Dit account is nog niet goedgekeurd.'],
-  EIGENAAR_ONAANTASTBAAR: ['Акаунт власника сервера переглядати не можна.', 'Het account van de eigenaar kan niet bekeken worden.'],
+  EIGENAAR_ONAANTASTBAAR: ['Обліковий запис власника сервера переглядати не можна.', 'Het account van de eigenaar kan niet bekeken worden.'],
   NIET_AAN_JEZELF: ['Собі — не можна.', 'Niet bij uzelf.'],
   DUUR_ONGELDIG: [`Термін — від ${IMPERSONATIE_MIN} до ${IMPERSONATIE_MAX} хв.`, `Duur ${IMPERSONATIE_MIN}–${IMPERSONATIE_MAX} min.`],
   REDEN_ONGELDIG: ['Вкажіть причину (від 3 символів).', 'Geef een reden (minstens 3 tekens).'],
@@ -40,7 +40,7 @@ const FOUTEN: Record<string, [string, string]> = {
   ANDER_TABBLAD: ['Переглядати можна лише у вкладці, з якої надіслано запит.', 'Alleen in het tabblad van de aanvraag.'],
   IMPERSONATIE_NIET_GEVONDEN: ['Не знайдено.', 'Niet gevonden.'],
 };
-const foutTekst = (e: unknown, uk: boolean) => { const c = String((e as Error)?.message || 'FOUT'); const f = FOUTEN[c]; return f ? (uk ? f[0] : f[1]) : /STEP_UP|STAP_OP/.test(c) ? (uk ? 'Вхід не підтверджено passkey або кодом — нічого не дозволено.' : 'Niet bevestigd met passkey of code — niets toegestaan.') : `${uk ? 'Не вдалося' : 'Mislukt'} (${c}).`; };
+const foutTekst = (e: unknown, uk: boolean) => { const c = String((e as Error)?.message || 'FOUT'); const f = FOUTEN[c]; return f ? (uk ? f[0] : f[1]) : /STEP_UP|STAP_OP/.test(c) ? (uk ? 'Вхід не підтверджено ключем доступу або кодом — нічого не дозволено.' : 'Niet bevestigd met passkey of code — niets toegestaan.') : `${uk ? 'Не вдалося' : 'Mislukt'} (${c}).`; };
 const STATUS: Record<string, [string, string]> = { wacht: ['чекає відповіді', 'wacht op antwoord'], actief: ['триває', 'loopt'], geweigerd: ['відхилено', 'geweigerd'], beeindigd: ['завершено', 'beëindigd'], verlopen: ['час вийшов', 'verlopen'], ingetrokken: ['скасовано', 'ingetrokken'] };
 const REDEN: Record<string, [string, string]> = { gebruiker: ['завершили ви', 'door u beëindigd'], beheerder: ['завершив адміністратор', 'door de beheerder beëindigd'], tijd: ['час вийшов', 'tijd om'], 'tech-beeindigd': ['адміністратор вийшов', 'beheerder is uitgelogd'], 'geen-antwoord': ['без відповіді', 'geen antwoord'], vervangen: ['замінено новим запитом', 'vervangen'], geweigerd: ['відхилено', 'geweigerd'] };
 const ACTIE: Record<string, [string, string]> = {
@@ -102,7 +102,7 @@ export function ImpersonatieVenster({ sluit }: { sluit: () => void }) {
   return (
     <Venster id='tech-impersonatie' titel={uk ? 'Подивитися як користувач (за згодою)' : 'Bekijken als gebruiker (met toestemming)'} breedte={600} onSluit={sluit}>
       <div className='imp-venster' data-tech-venster='impersonatie'>
-        <p className='imp-vraag-rij'>{uk ? 'Користувач сам дозволяє з passkey. Ви бачите його сайт у цій вкладці, типово лише перегляд, лише на дозволений час.' : 'De gebruiker staat het zelf toe met passkey. U ziet zijn site in dit tabblad, standaard alleen bekijken, alleen voor de toegestane tijd.'} <Vraag help={HELP_IMP_AANVRAGEN} uk={uk} label={uk ? 'Подивитися як користувач' : 'Bekijken als gebruiker'} /></p>
+        <p className='imp-vraag-rij'>{uk ? 'Користувач сам дозволяє з ключем доступу. Ви бачите його сайт у цій вкладці, типово лише перегляд, лише на дозволений час.' : 'De gebruiker staat het zelf toe met passkey. U ziet zijn site in dit tabblad, standaard alleen bekijken, alleen voor de toegestane tijd.'} <Vraag help={HELP_IMP_AANVRAGEN} uk={uk} label={uk ? 'Подивитися як користувач' : 'Bekijken als gebruiker'} /></p>
         <form className='imp-venster' style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); if (!bezig) void vraag(); }}>
           <label className='imp-veld'><span>{uk ? 'Пошта користувача' : 'E-mail van de gebruiker'}</span><input type='email' value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete='off' data-imp-email='1' /></label>
           <label className='imp-veld'><span>{uk ? 'Причина (користувач її побачить)' : 'Reden (de gebruiker ziet die)'}</span><input value={reden} onChange={(e) => setReden(e.target.value)} minLength={3} maxLength={300} required data-imp-reden='1' /></label>
@@ -174,13 +174,13 @@ export function ImpersonatieGebruiker() {
       {actief.length ? (
         <div className='imp-pil' role='status' data-imp-pil='1'>
           <Eye aria-hidden='true' />
-          <span className='imp-pil-tekst'>{actief.length === 1 ? (uk ? `${actief[0].beheerder} бачить ваш акаунт до ${tijd(actief[0].eind)}` : `${actief[0].beheerder} bekijkt uw account tot ${tijd(actief[0].eind)}`) : (uk ? `${actief.length} адміністратори бачать ваш акаунт` : `${actief.length} beheerders bekijken uw account`)}</span>
+          <span className='imp-pil-tekst'>{actief.length === 1 ? (uk ? `${actief[0].beheerder} бачить ваш обліковий запис до ${tijd(actief[0].eind)}` : `${actief[0].beheerder} bekijkt uw account tot ${tijd(actief[0].eind)}`) : (uk ? `${actief.length} адміністратори бачать ваш обліковий запис` : `${actief.length} beheerders bekijken uw account`)}</span>
           <button type='button' onClick={() => setToegang(true)} data-imp-knop='wie'>{uk ? 'Хто має доступ' : 'Wie heeft toegang'}</button>
           {actief.length === 1 ? <button type='button' className='is-hoofd' onClick={() => void doe('/api/impersonatie/beeindigen', actief[0].id)} disabled={!!bezig} data-imp-knop='nu-beeindigen'><X aria-hidden='true' />{uk ? 'Завершити' : 'Beëindigen'}</button> : null}
         </div>
       ) : null}
       {wacht ? (
-        <Venster id='imp-toestemming' titel={uk ? 'Запит: подивитися ваш акаунт вашими очима' : 'Verzoek: uw account met uw ogen bekijken'} breedte={520} onSluit={() => setVerborgen((l) => [...l, wacht.id])} prioriteit='kritiek'>
+        <Venster id='imp-toestemming' titel={uk ? 'Запит: подивитися ваш обліковий запис вашими очима' : 'Verzoek: uw account met uw ogen bekijken'} breedte={520} onSluit={() => setVerborgen((l) => [...l, wacht.id])} prioriteit='kritiek'>
           <div className='imp-venster' data-imp-toestemming={wacht.id}>
             <p className='imp-vraag-rij'><span><ShieldAlert aria-hidden='true' style={{ width: 16, height: 16, verticalAlign: '-3px' }} /> <b>{wie(wacht)}</b> {uk ? `просить ${wacht.minuten} хв, щоб побачити сайт так, як бачите його ви.` : `vraagt ${wacht.minuten} min om de site te zien zoals u die ziet.`}</span> <Vraag help={HELP_IMP_TOESTEMMING} uk={uk} label={uk ? 'Що це означає' : 'Wat dit betekent'} /></p>
             <p className='imp-reden'><b>{uk ? 'Причина' : 'Reden'}:</b> {wacht.reden}</p>
@@ -195,14 +195,14 @@ export function ImpersonatieGebruiker() {
               <button type='button' onClick={() => void doe('/api/impersonatie/weigeren', wacht.id)} disabled={!!bezig} data-imp-knop='weigeren'>{uk ? 'Відхилити' : 'Weigeren'}</button>
               <button type='button' className='is-hoofd' onClick={() => void doe('/api/impersonatie/toestaan', wacht.id, { metActies })} disabled={!!bezig} aria-busy={bezig === wacht.id + '/api/impersonatie/toestaan' || undefined} data-imp-knop='toestaan'>{uk ? `Дозволити на ${wacht.minuten} хв` : `Toestaan voor ${wacht.minuten} min`}</button>
             </div>
-            <p className='imp-meta'>{uk ? 'Сайт попросить підтвердити passkey або кодом з додатка. Без відповіді запит зникне через 15 хв.' : 'De site vraagt bevestiging met passkey of app-code. Zonder antwoord vervalt het verzoek na 15 min.'}</p>
+            <p className='imp-meta'>{uk ? 'Сайт попросить підтвердити ключем доступу або кодом з додатка. Без відповіді запит зникне через 15 хв.' : 'De site vraagt bevestiging met passkey of app-code. Zonder antwoord vervalt het verzoek na 15 min.'}</p>
           </div>
         </Venster>
       ) : null}
       {toegang ? (
-        <Venster id='imp-wie-heeft-toegang' titel={uk ? 'Хто зараз має доступ до мого акаунта' : 'Wie heeft nu toegang tot mijn account'} breedte={600} onSluit={() => { setToegang(false); if (/wie-heeft-toegang/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search); }}>
+        <Venster id='imp-wie-heeft-toegang' titel={uk ? 'Хто зараз має доступ до мого облікового запису' : 'Wie heeft nu toegang tot mijn account'} breedte={600} onSluit={() => { setToegang(false); if (/wie-heeft-toegang/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search); }}>
           <div className='imp-venster' data-imp-toegang='1'>
-            {!open.length ? <p className='imp-melding is-ok' data-imp-niemand='1'><EyeOff aria-hidden='true' style={{ width: 16, height: 16, verticalAlign: '-3px' }} /> {uk ? 'Зараз ніхто не має доступу до вашого акаунта.' : 'Niemand heeft nu toegang tot uw account.'}</p> : (
+            {!open.length ? <p className='imp-melding is-ok' data-imp-niemand='1'><EyeOff aria-hidden='true' style={{ width: 16, height: 16, verticalAlign: '-3px' }} /> {uk ? 'Зараз ніхто не має доступу до вашого облікового запису.' : 'Niemand heeft nu toegang tot uw account.'}</p> : (
               <ul className='imp-lijst'>{open.map((v) => (
                 <li key={v.id} data-imp-sessie={v.id} data-imp-status={v.status}>
                   <span className='imp-lijst-kop'><b>{wie(v)}</b>{statusChip(v.status, uk)}</span>

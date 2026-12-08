@@ -22,6 +22,9 @@ if [ "${1:-}" = "--zonder-git" ]; then
   shift 2
 fi
 uit="${1:-$PWD}"
+if command -v cygpath >/dev/null 2>&1 && [[ "$uit" =~ ^[A-Za-z]: ]]; then
+  uit="$(cygpath -u "$uit")"
+fi
 basis="${2:-origin/main}"
 versie="${UITROL_VERSIE_OVERRIDE:-$(date +%Y%m%d-%H%M%S)}"
 [[ "$versie" =~ ^[0-9]{8}-[0-9]{6}$ ]] || { echo "FOUT: ongeldige versie $versie" >&2; exit 1; }
@@ -103,16 +106,39 @@ PY
 )"
 fi
 if [ -z "$ZONDER_GIT" ]; then
-  git -c core.autocrlf=false archive --format=tar.gz --prefix="mijn-ruimte-$versie/" \
-    --add-virtual-file="mijn-ruimte-$versie/UITROL-VERSIE:$versie" \
-    --add-virtual-file="mijn-ruimte-$versie/BRON-COMMIT:$commit" \
-    --add-virtual-file="mijn-ruimte-$versie/AUTEUR:$AUTEUR" \
-    --add-virtual-file="mijn-ruimte-$versie/AGENT:$AGENT" \
-    --add-virtual-file="mijn-ruimte-$versie/SAMENVATTING:$SAMENVATTING" \
-    ${BASISTEKST:+--add-virtual-file="mijn-ruimte-$versie/UITROL-BASIS:$BASISTEKST"} \
-    ${TESTJSON:+--add-virtual-file="mijn-ruimte-$versie/TESTRESULTATEN:$TESTJSON"} \
-    ${MANIFESTJSON:+--add-virtual-file="mijn-ruimte-$versie/UITROL-MANIFEST.json:$MANIFESTJSON"} \
-    ${ARCHIEFJSON:+--add-virtual-file="mijn-ruimte-$versie/ONTWIKKELARCHIEF.json:$ARCHIEFJSON"} -o "$doel" HEAD
+  virtdir="$(mktemp -d)"
+  trap 'rm -rf -- "$virtdir"' EXIT
+  printf '%s' "$versie" > "$virtdir/UITROL-VERSIE"
+  printf '%s' "$commit" > "$virtdir/BRON-COMMIT"
+  printf '%s' "$AUTEUR" > "$virtdir/AUTEUR"
+  printf '%s' "$AGENT" > "$virtdir/AGENT"
+  printf '%s' "$SAMENVATTING" > "$virtdir/SAMENVATTING"
+  add_args=(
+    --add-file="$virtdir/UITROL-VERSIE"
+    --add-file="$virtdir/BRON-COMMIT"
+    --add-file="$virtdir/AUTEUR"
+    --add-file="$virtdir/AGENT"
+    --add-file="$virtdir/SAMENVATTING"
+  )
+  if [ -n "$BASISTEKST" ]; then
+    printf '%s' "$BASISTEKST" > "$virtdir/UITROL-BASIS"
+    add_args+=(--add-file="$virtdir/UITROL-BASIS")
+  fi
+  if [ -n "$TESTJSON" ]; then
+    printf '%s' "$TESTJSON" > "$virtdir/TESTRESULTATEN"
+    add_args+=(--add-file="$virtdir/TESTRESULTATEN")
+  fi
+  if [ -n "$MANIFESTJSON" ]; then
+    printf '%s' "$MANIFESTJSON" > "$virtdir/UITROL-MANIFEST.json"
+    add_args+=(--add-file="$virtdir/UITROL-MANIFEST.json")
+  fi
+  if [ -n "$ARCHIEFJSON" ]; then
+    printf '%s' "$ARCHIEFJSON" > "$virtdir/ONTWIKKELARCHIEF.json"
+    add_args+=(--add-file="$virtdir/ONTWIKKELARCHIEF.json")
+  fi
+  git -c core.autocrlf=false archive --format=tar.gz --prefix="mijn-ruimte-$versie/" "${add_args[@]}" -o "$doel" HEAD
+  rm -rf -- "$virtdir"
+  trap - EXIT
 else
   # Buiten git: de werkmap zelf (zonder bouwresten), met dezelfde metadatabestanden en één bovenmap.
   stage="$(mktemp -d)"; mkdir -p "$stage/mijn-ruimte-$versie"

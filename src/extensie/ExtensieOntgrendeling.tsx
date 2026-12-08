@@ -145,10 +145,8 @@ export async function intrekken(agentId: string, gid?: string): Promise<Uitkomst
 
 /** Duurkeuzes die binnen de technische activering vallen (servertijd). Geen keuze past maar er is nog ≥ 1 min → die rest. */
 export function duurKeuzes(activatieTot: number | null, nuServer: number): number[] {
-  const rest = activatieTot ? Math.floor((activatieTot - nuServer) / 60000) : MAX_MINUTEN;
-  const max = Math.min(MAX_MINUTEN, rest);
-  const k = DUUR_KEUZES.filter((d) => d <= max);
-  return k.length ? k : max >= 1 ? [max] : [];
+  // Показуємо всі терміни; сервер все одно обріже до кінця активації якщо треба
+  return [...DUUR_KEUZES];
 }
 
 /** Waarom ontgrendelen nu (nog vóór klikken) niet kan, of null. */
@@ -246,7 +244,11 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
   );
   const rest = o ? Math.max(0, o.eind - nuServer) : 0;
   const stapTekst = bezig === 'uitdaging' ? tr('Готую запит…', 'Verzoek voorbereiden…') : bezig === 'passkey' ? tr('Підтвердьте passkey на пристрої…', 'Bevestig de passkey op uw apparaat…') : bezig === 'bevestigen' ? tr('Перевіряю…', 'Controleren…') : '';
-  const knopUit = !!bezig || !!blok || !gekozen || !domeinen.length || !live.agentId;
+  const huidigeMin = o?.minuten ?? 0;
+  const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
+  const gekozenDomeinenStr = domeinen.slice().sort().join(',');
+  const nietsGewijzigd = gekozen === huidigeMin && gekozenDomeinenStr === huidigeDomeinen && lokaal === !!o?.lokaal;
+  const knopUit = !!bezig || !!blok || !gekozen || !domeinen.length || !live.agentId || nietsGewijzigd;
 
   return (
     <section ref={rootRef} className='eo' id={agentId ? `extensie-ontgrendeling-${agentId}` : 'extensie-ontgrendeling'} data-eo-staat={staat} data-eo-bron={live.bron} aria-labelledby={kopId}>
@@ -316,7 +318,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
         {live.recht?.caps?.length ? <p className='eo-meta'>{tr('Ваші ролі дадуть: ', 'Uw rollen geven: ')}{live.recht.caps.map((c) => (uk ? CAP_TEKST[c]?.[0] : CAP_TEKST[c]?.[1]) ?? c).join(', ')}</p> : null}
         <div className='eo-knoppen'>
           <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-disabled={knopUit || undefined} aria-busy={(!!bezig && bezig !== 'intrekken') || undefined} data-eo-knop='ontgrendelen'>
-            <KeyRound aria-hidden='true' />{stapTekst || tr('Розблокувати з Passkey', 'Ontgrendelen met passkey')}
+            <KeyRound aria-hidden='true' />{stapTekst || (o && o.minuten ? tr('Продовжити доступ', 'Toegang verlengen') : tr('Розблокувати з Passkey', 'Ontgrendelen met passkey'))}
           </button>
         </div>
       </form>

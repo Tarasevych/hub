@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "TAKENFED-001/20261207-004500-antigravity",
+  "taakId": "TAKENFED-001",
+  "tijd": "2026-12-07T00:45:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Хвиля 2 (TAKEN-FED-001): федерація завдань із 8 джерел, двосторонні мутації, планування в календар та синхронізація NAHADUVANNYA.md",
+    "nl": "Golf 2 (TAKEN-FED-001): takenfederatie over 8 bronnen, tweerichtingsmutaties, agendaplanning en NAHADUVANNYA.md-synchronisatie"
+  },
+  "tak": "feature/taken-federatie-20261207-004000",
+  "pr": null
+}

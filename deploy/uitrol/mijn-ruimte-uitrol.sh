@@ -34,7 +34,7 @@ export LC_ALL=C
 # Overschrijven van paden kan alleen in tests (niet als root): de root-dienst gebruikt altijd de vaste paden.
 if [ "$(id -u)" -eq 0 ]; then
   unset UITROL_INBOX UITROL_WERK UITROL_STATUS_DIR UITROL_ONDERTEKENAARS UITROL_INSTALLEER UITROL_LOCK UITROL_MAX_BYTES UITROL_GROEP \
-        UITROL_GOEDKEUR_INBOX UITROL_GOEDKEUR_HULP UITROL_TEST_BREEK 2>/dev/null || true
+        UITROL_GOEDKEUR_INBOX UITROL_GOEDKEUR_HULP UITROL_TEST_BREEK UITROL_PAKKETTEN_DIR UITROL_ACTIEF_LINK 2>/dev/null || true
 fi
 if [ "$MODUS" = passkey ]; then INBOX="${UITROL_GOEDKEUR_INBOX:-/srv/mijn-ruimte/goedkeur-inbox}"; else INBOX="${UITROL_INBOX:-/srv/mijn-ruimte/uitrol-inbox}"; fi
 # Root: altijd de vaste hulp (wist de omgeving, neemt de vergrendeling). Tests: "node <pad>/goedkeur-hulp.mjs".
@@ -205,6 +205,8 @@ installeer_stappen() {
     [[ "$regel" =~ ^\[installeer\]\ stap:\ ([a-z]+)\ \(([0-9]{1,3})%\) ]] || continue
     id="${BASH_REMATCH[1]}"; pct="${BASH_REMATCH[2]}"
     case "$id" in
+      proef) uk="Проба нових міграцій на тимчасовій копії схеми (робоча база не змінюється)."; nl="Nieuwe migraties worden geprobeerd op een wegwerpkopie van het schema (productie blijft onaangeroerd)." ;;
+      pgversie) uk="Перевіряю версію PostgreSQL."; nl="PostgreSQL-versie wordt gecontroleerd." ;;
       kopie) uk="Копіюю код випуску в нову теку релізу."; nl="Broncode wordt naar een nieuwe releasemap gekopieerd." ;;
       npm) uk="Встановлюю залежності (npm ci)."; nl="Afhankelijkheden worden geïnstalleerd (npm ci)." ;;
       bouwen) uk="Збираю сайт і сервер (vite + серверна збірка)."; nl="Site en server worden gebouwd (vite + serverbundel)." ;;
@@ -217,6 +219,7 @@ installeer_stappen() {
       *) uk="Встановлення: $id."; nl="Installatie: $id." ;;
     esac
     stap installeren bezig "$pct" "$uk" "$nl"
+    printf '%s\n' "$pct" > "$WERK/stap-pct" 2>/dev/null || true
   done
   return 0
 }
@@ -237,12 +240,103 @@ opruimen() { rm -rf -- "$WERK"; }
 AFGEROND=0; ONDERBROKEN=0; FOUT_REGEL=""; INSTALL_PID=""
 set -E
 trap 'FOUT_REGEL="$LINENO"' ERR
-trap 'ONDERBROKEN=1; [ -n "$INSTALL_PID" ] && kill -TERM "$INSTALL_PID" 2>/dev/null; exit 143' TERM INT HUP
+# SEC-002 (server-uitrol-08): na het doorgeven van het signaal even op het installatiescript wachten (hoogstens 30 s). Dat script zet,
+# als het al had overgeschakeld, zelf de vorige release terug; pas daarna kan afsluiten() zien welke release werkelijk actief is.
+onderbroken() {
+  local i
+  ONDERBROKEN=1
+  trap '' TERM INT HUP
+  if [ -n "$INSTALL_PID" ]; then
+    kill -TERM -- "-$INSTALL_PID" 2>/dev/null || kill -TERM "$INSTALL_PID" 2>/dev/null || true
+    for i in $(seq 1 60); do kill -0 "$INSTALL_PID" 2>/dev/null || break; sleep 0.5 || true; done
+  fi
+  exit 143
+}
+trap onderbroken TERM INT HUP
+
+# ---- Stopverzoek van de eigenaar (UITROL-001) ----------------------------------------------------------------------------------
+# De site (als app-gebruiker, na step-up van de eigenaar) legt $INBOX/stop.json neer: {doel:"stoppen", versie, voorstelId, tijd, door,
+# reden}. Alleen in de passkey-inbox. Root honoreert het verzoek:
+#   • vóór de installatie (stap 1): het pakket wordt geweigerd met code GESTOPT en gaat uit de inbox;
+#   • tijdens de installatie tot vóór het overschakelen (< 90 %): de procesgroep van installeer-app.sh krijgt SIGTERM, de onvolledige
+#     releasemap wordt door het installatiescript zelf opgeruimd, de vorige release blijft actief → uitkomst «mislukt GESTOPT»;
+#   • vanaf het overschakelen (≥ 90 %): te laat — stoppen zou de site half omgeschakeld achterlaten. Het verzoek wordt gelogd en
+#     genegeerd; de gezondheidscontrole en de automatische terugdraai van het installatiescript beslissen.
+# Een stopverzoek kan niets installeren en niets anders dan deze run raken: het ergste dat een vervalst verzoek kan doen is een
+# installatie afbreken (beschikbaarheid), nooit code uitvoeren of iets omzetten. Het bestand wordt na lezing verwijderd.
+# Запит на зупинку від власника: лише зупиняє (до перемикання) — нічого не встановлює й не змінює; файл видаляється після читання.
+STOP_DOOR=""; STOP_REDEN=""
+stop_verzoek() { # stop_verzoek → 0 als er een geldig verzoek voor DEZE run/versie ligt (en het bestand is dan verwijderd)
+  local f="$INBOX/stop.json" uit
+  [ "$MODUS" = passkey ] || return 1
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  [ "$(stat -c %s "$f" 2>/dev/null || echo 99999)" -le 4096 ] || { rm -f -- "$f"; log "stopverzoek genegeerd: bestand te groot"; return 1; }
+  uit="$(timeout 5 python3 - "$f" "${VERSIE:-}" "${RUN:-}" <<'PY' 2>/dev/null || true
+import json, sys, datetime
+pad, versie, run = sys.argv[1:4]
+try:
+    d = json.load(open(pad, encoding="utf-8"))
+except Exception:
+    print("ONGELDIG"); sys.exit()
+if not isinstance(d, dict) or d.get("doel") != "stoppen":
+    print("ONGELDIG"); sys.exit()
+if str(d.get("versie", "")) != versie and str(d.get("run", "")) != run:
+    print("ANDER"); sys.exit()
+try:
+    t = datetime.datetime.fromisoformat(str(d.get("tijd", "")).replace("Z", "+00:00"))
+    if (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() > 3600:
+        print("VEROUDERD"); sys.exit()
+except Exception:
+    print("ONGELDIG"); sys.exit()
+schoon = lambda v, n: " ".join(str(v).split())[:n]
+print("OK"); print(schoon(d.get("door", ""), 120)); print(schoon(d.get("reden", ""), 300))
+PY
+)"
+  case "$(printf '%s
+' "$uit" | head -n1)" in
+    OK) STOP_DOOR="$(printf '%s
+' "$uit" | sed -n 2p)"; STOP_REDEN="$(printf '%s
+' "$uit" | sed -n 3p)"; rm -f -- "$f"; return 0 ;;
+    ANDER) return 1 ;;   # verzoek voor een ander pakket: laten liggen (die run leest het zelf)
+    *) rm -f -- "$f"; log "stopverzoek genegeerd ($(printf '%s
+' "$uit" | head -n1))"; return 1 ;;
+  esac
+}
+# SEC-002 (server-uitrol-08): wat is er NU werkelijk actief? Vroeger schreef dit script na een onderbreking of een stop altijd «de
+# vorige release blijft actief», ook als het installatiescript al had overgeschakeld. Nu wordt de pakketversie van de actieve release
+# gelezen (UITROL-VERSIE onder de current-symlink): is dat de versie van DIT pakket, dan zegt de status eerlijk dat de nieuwe release
+# actief en niet gecontroleerd is. Що насправді активне: читаємо версію під посиланням current і кажемо правду в статусі.
+ACTIEF_LINK="${UITROL_ACTIEF_LINK:-/srv/mijn-ruimte/current}"
+nieuwe_release_actief() { # → 0 als de actieve release de versie van dit pakket draagt
+  local v=""
+  [ -n "${VERSIE:-}" ] && [ -f "$ACTIEF_LINK/UITROL-VERSIE" ] || return 1
+  v="$(head -c 32 "$ACTIEF_LINK/UITROL-VERSIE" 2>/dev/null | tr -d '\r\n[:space:]')"
+  [ "$v" = "$VERSIE" ]
+}
+# Percentage van de laatste stapregel, rechtstreeks uit het logboek van het installatiescript (niet uit een eerder weggeschreven tussenstand).
+# SEC-002 (g09-toets-4): heeft het installatiescript de nieuwe release al bevestigd? Het schrijft dan «[installeer] actief: <map>»
+# (na gezondheid, nabewaking en rendercontrole). Alleen een regel die daarmee BEGINT telt.
+nieuwe_release_bevestigd() {
+  grep -aqE '^\[installeer\] actief: ' "$WERK/installeer.log" 2>/dev/null
+}
+log_pct() {
+  local p
+  p="$(grep -aoE '^\[installeer\] stap: [a-z]+ \([0-9]{1,3}%\)' "$WERK/installeer.log" 2>/dev/null | tail -n 1 | grep -oE '[0-9]{1,3}%' | tr -d '%' || true)"
+  [[ "$p" =~ ^[0-9]{1,3}$ ]] && printf '%s' "$p" || printf '0'
+}
 afsluiten() {
   local rc=$? code uk nl
   trap - ERR
   if [ "$AFGEROND" -ne 1 ] && [ -n "${RUN:-}" ]; then
-    if [ "$ONDERBROKEN" -eq 1 ]; then
+    if [ "$ONDERBROKEN" -eq 1 ] && nieuwe_release_actief && nieuwe_release_bevestigd; then
+      code=ONDERBROKEN
+      uk="! Встановлення перервано ззовні (зупинка служби, тайм-аут systemd або сигнал) на кроці «${HUIDIGE_STAP:-ontvangen}». Новий випуск ${VERSIE} уже активний і ПЕРЕВІРЕНИЙ (здоров'я, нагляд, рендеринг), але наступні кроки налаштування не завершено. Повторіть установлення або за потреби поверніть попередній випуск."
+      nl="! De installatie is van buitenaf onderbroken (dienst gestopt, systemd-timeout of signaal) in stap «${HUIDIGE_STAP:-ontvangen}». De nieuwe release ${VERSIE} is al actief en GECONTROLEERD (gezondheid, nabewaking, rendering), maar de inrichtstappen daarna zijn niet afgerond. Installeer opnieuw of zet zo nodig de vorige release terug."
+    elif [ "$ONDERBROKEN" -eq 1 ] && nieuwe_release_actief; then
+      code=ONDERBROKEN
+      uk="! Встановлення перервано ззовні (зупинка служби, тайм-аут systemd або сигнал) на кроці «${HUIDIGE_STAP:-ontvangen}», коли новий випуск ${VERSIE} уже був увімкнений. Він лишився активним БЕЗ завершеної перевірки й без автоматичного відкату. Перевірте сайт; якщо він не працює — поверніть попередній випуск (сторінка «Оновлення» → «Повернути» або sudo mijn-ruimte-installeer terugdraaien)."
+      nl="! De installatie is van buitenaf onderbroken (dienst gestopt, systemd-timeout of signaal) in stap «${HUIDIGE_STAP:-ontvangen}», toen de nieuwe release ${VERSIE} al was ingeschakeld. Ze is actief gebleven ZONDER afgeronde controle en zonder automatische terugdraai. Controleer de site; werkt ze niet, zet dan de vorige release terug (pagina «Оновлення» → «Повернути» of sudo mijn-ruimte-installeer terugdraaien)."
+    elif [ "$ONDERBROKEN" -eq 1 ]; then
       code=ONDERBROKEN
       uk="Встановлення перервано ззовні (зупинка служби, тайм-аут systemd або сигнал) на кроці «${HUIDIGE_STAP:-ontvangen}». Попередній випуск лишився активним; повторіть завантаження."
       nl="De installatie is van buitenaf onderbroken (dienst gestopt, systemd-timeout of signaal) in stap «${HUIDIGE_STAP:-ontvangen}». De vorige release blijft actief; upload opnieuw."
@@ -290,6 +384,9 @@ else
   [ -f "$INBOX/$NAAM.sig" ] && [ ! -L "$INBOX/$NAAM.sig" ] || weiger SIG_ONTBREEKT "Немає файлу підпису (.sig)." "Het handtekeningbestand (.sig) ontbreekt."
 fi
 [ ! -L "$INBOX/$NAAM" ] || weiger SYMLINK "Пакет є символьним посиланням." "Het pakket is een symlink."
+if stop_verzoek; then
+  weiger GESTOPT "Власник зупинив установлення $VERSIE ще до початку${STOP_DOOR:+ ($STOP_DOOR)}${STOP_REDEN:+: $STOP_REDEN}. Нічого не змінено." "De eigenaar stopte de installatie van $VERSIE nog vóór het begin${STOP_DOOR:+ ($STOP_DOOR)}${STOP_REDEN:+: $STOP_REDEN}. Er is niets gewijzigd."
+fi
 status bezig CONTROLE "Перевіряю пакет $VERSIE." "Pakket $VERSIE wordt gecontroleerd." "$VERSIE"
 # Alleen tests (als root gewist, zie boven): een onverwachte fout na «bezig CONTROLE» nabootsen; de trap moet die als AFGEBROKEN melden.
 [ "${UITROL_TEST_BREEK:-}" = controle ] && false
@@ -612,7 +709,7 @@ try:
     commit=ref.get('commit','')
     tak=ref.get('tak','')
     if (ref.get('schema')!=1 or not re.fullmatch(r'[A-Z][A-Z0-9]{1,9}-\d{3,5}',taak)
-        or not re.fullmatch(r'(feature|fix|audit|release)/[a-z0-9-]+-\d{8}-\d{6}',tak)
+        or not re.fullmatch(r'(functie|herstel|controle|feature|fix|audit|release)/[a-z0-9-]+-\d{8}-\d{6}',tak)
         or ref.get('repo')!=repo or commit!=bron or ref.get('pad')!=pad
         or not re.fullmatch(r'[0-9a-f]{64}',ref.get('sha256',''))
         or ref.get('url')!=f'https://github.com/{repo}/blob/{commit}/{pad}'
@@ -684,6 +781,11 @@ try:
     digest=hashlib.file_digest(open(pakket,'rb'),'sha256').hexdigest()
     if asset.get('digest')!='sha256:'+digest:
         print('ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT');sys.exit()
+    # SEC-PAKKET-001: alleen een asset die GitHub Actions zelf uploadde (niet met de hand, met een gestolen token).
+    bot=lambda w: isinstance(w,dict) and w.get('login')=='github-actions[bot]' and w.get('id')==41898282 and w.get('type')=='Bot'
+    # Met de hand geüpload: geen weigering (de eigenaar keurde met zijn eigen passkey/sleutel goed), wel in het logboek.
+    if not bot(asset.get('uploader')) or not bot(release.get('author')):
+        print('OK_HANDMATIG');sys.exit()
     print('OK')
 except urllib.error.HTTPError as e:
     print('ONTWIKKELARCHIEF_NIET_GEVONDEN' if e.code==404 else 'ONTWIKKELARCHIEF_ONBEREIKBAAR')
@@ -693,6 +795,7 @@ PY
 )"
   case "$ARCHIEF_UITKOMST" in
     OK) log "TRACE-001: GitHub commit, tak, dossier en exact pakketdigest bevestigd" ;;
+    OK_HANDMATIG) log "TRACE-001: bevestigd; LET OP: het archief in de GitHub-release is met de hand geüpload (niet door GitHub Actions) — de eigenaar zag de rode vlag en keurde zelf goed · архів у випуску завантажено вручну, власник схвалив сам" ;;
     GEEN_ONTWIKKELARCHIEF|ONTWIKKELARCHIEF_ONGELDIG|ONTWIKKELARCHIEF_SHA_VERSCHILT|ONTWIKKELARCHIEF_TAK_ONGELDIG|ONTWIKKELARCHIEF_PAKKET_ONTBREEKT|ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT|ONTWIKKELARCHIEF_NIET_GEVONDEN|ONTWIKKELARCHIEF_ONBEREIKBAAR)
       weiger "$ARCHIEF_UITKOMST" "GitHub не підтвердив повну історію розробки й точний архів ($ARCHIEF_UITKOMST). Установлення відхилено." "GitHub kon het ontwikkeldossier en het exacte archief niet bevestigen ($ARCHIEF_UITKOMST). Installatie geweigerd." ;;
     *) weiger ONTWIKKELARCHIEF_ONBEREIKBAAR "Перевірка GitHub не завершилась. Установлення відхилено." "GitHub-verificatie niet voltooid. Installatie geweigerd." ;;
@@ -706,23 +809,42 @@ publiceer_log
 # Nooit fataal; zet PAKKET_PAD/PAKKET_SHA256/PAKKET_BYTES en UITROL_GEB_EXTRA (door gebeurtenis() in de OK-regel opgenomen). Idempotent.
 PAKKETTEN_DIR="${UITROL_PAKKETTEN_DIR:-/srv/mijn-ruimte/pakketten}"
 PAKKET_PAD=""; PAKKET_SHA256=""; PAKKET_BYTES=""
+#
+# SEC-002 (server-uitrol-02): $PAKKETTEN_DIR is schrijfbaar voor de app (groep, 0770, geen sticky-bit). Alles wat root dáár zelf
+# aanmaakt of op naam bewerkt, kan de app vervangen door een symlink: `printf > "$doel.sha256"`, `cp`, `chgrp` en `chmod` volgen
+# die link en overschreven zo een willekeurig root-bestand of maakten het leesbaar voor de groep. Daarom nu:
+#   • archief en .sha256 worden klaargezet in de eigen werkmap van root ($WERK, 0700): daar groep en rechten, sha256 en grootte van
+#     de EIGEN kopie (nooit teruggelezen uit de gedeelde map);
+#   • in de gedeelde map gebeurt alleen `mv -T -f` (rename(2) vervangt de naam zelf en volgt geen symlink; op een ander
+#     bestandssysteem verwijdert mv eerst de bestemming en maakt haar met O_EXCL opnieuw aan — ook dan wordt geen link gevolgd);
+#   • de map zelf mag geen symlink zijn en moet van root zijn (ze staat in een map die alleen root kan schrijven).
+# Каталог архівів записуваний для застосунку: root готує файли у власній теці й лише перейменовує їх туди (посилання не слідуються).
+pakketten_map_veilig() { # → 0 als $PAKKETTEN_DIR een echte map van root is (zo nodig aangemaakt)
+  if [ -L "$PAKKETTEN_DIR" ]; then log "archief: $PAKKETTEN_DIR is een symlink — niets bewaard"; return 1; fi
+  [ -d "$PAKKETTEN_DIR" ] || mkdir -p -- "$PAKKETTEN_DIR" || return 1
+  if [ -L "$PAKKETTEN_DIR" ] || [ ! -d "$PAKKETTEN_DIR" ] || [ "$(stat -c %u -- "$PAKKETTEN_DIR" 2>/dev/null)" != "$(id -u)" ]; then
+    log "archief: $PAKKETTEN_DIR is geen map van root — niets bewaard"; return 1
+  fi
+  chgrp "$GROEP" "$PAKKETTEN_DIR" 2>/dev/null || true
+  chmod 0770 "$PAKKETTEN_DIR" 2>/dev/null || true   # de app (groep) mag opruimen; bestanden blijven root 0640
+  return 0
+}
 pakket_bewaren() {
   [ -n "${PAKKET_PAD:-}" ] && return 0
   [ -f "$WERK/pakket.tar.gz" ] || { log "archief: geen kopie om te bewaren"; return 1; }
-  mkdir -p "$PAKKETTEN_DIR" || return 1
-  chgrp "$GROEP" "$PAKKETTEN_DIR" 2>/dev/null || true
-  chmod 0770 "$PAKKETTEN_DIR" 2>/dev/null || true   # de app (groep) mag opruimen; bestanden blijven root 0640
-  local doel="$PAKKETTEN_DIR/mijn-ruimte-${VERSIE}.tar.gz" tmp sha
-  tmp="$(mktemp "$PAKKETTEN_DIR/.pakket.XXXXXX")" || return 1
-  if ! cp -f -- "$WERK/pakket.tar.gz" "$tmp"; then rm -f -- "$tmp"; log "archief: kopiëren mislukt"; return 1; fi
-  chgrp "$GROEP" "$tmp" 2>/dev/null || true
-  chmod 0640 "$tmp"
-  mv -f -- "$tmp" "$doel" || { rm -f -- "$tmp"; return 1; }
-  sha="$(sha256sum -- "$doel" | cut -c1-64)"
-  printf '%s  %s\n' "$sha" "$(basename "$doel")" > "$doel.sha256"
-  chgrp "$GROEP" "$doel.sha256" 2>/dev/null || true
-  chmod 0640 "$doel.sha256"
-  PAKKET_PAD="$doel"; PAKKET_SHA256="$sha"; PAKKET_BYTES="$(stat -c %s "$doel")"
+  pakketten_map_veilig || return 1
+  local naam="mijn-ruimte-${VERSIE}.tar.gz" doel klaar sha bytes
+  doel="$PAKKETTEN_DIR/$naam"
+  klaar="$(mktemp -d "$WERK/archief.XXXXXX")" || return 1
+  if ! cp -f -- "$WERK/pakket.tar.gz" "$klaar/$naam"; then rm -rf -- "$klaar"; log "archief: kopiëren mislukt"; return 1; fi
+  sha="$(sha256sum -- "$klaar/$naam" | cut -c1-64)"; bytes="$(stat -c %s -- "$klaar/$naam")"
+  printf '%s  %s\n' "$sha" "$naam" > "$klaar/$naam.sha256"
+  chgrp "$GROEP" "$klaar/$naam" "$klaar/$naam.sha256" 2>/dev/null || true
+  chmod 0640 "$klaar/$naam" "$klaar/$naam.sha256"
+  if ! mv -T -f -- "$klaar/$naam" "$doel"; then rm -rf -- "$klaar"; log "archief: plaatsen in $PAKKETTEN_DIR mislukt"; return 1; fi
+  mv -T -f -- "$klaar/$naam.sha256" "$doel.sha256" || log "archief: $naam.sha256 niet geplaatst (het archief zelf staat er wel)"
+  rm -rf -- "$klaar"
+  PAKKET_PAD="$doel"; PAKKET_SHA256="$sha"; PAKKET_BYTES="$bytes"
   export UITROL_GEB_EXTRA="{\"pakket_pad\":\"$PAKKET_PAD\",\"pakket_sha256\":\"$PAKKET_SHA256\",\"pakket_bytes\":$PAKKET_BYTES}"
   log "archief bewaard: $doel ($PAKKET_BYTES bytes, sha256 $sha)"
   return 0
@@ -733,13 +855,35 @@ rm -f -- "$INBOX/$NAAM" "$INBOX/$NAAM.sig" "$INBOX/$NAAM.goedkeuring.json"
 status bezig INSTALLEREN "Встановлюю випуск $VERSIE." "Release $VERSIE wordt geïnstalleerd." "$VERSIE"
 stap installeren bezig 42 "Встановлюю: копіювання, збірка, міграції, перезапуск, перевірка роботи." "Installeren: kopiëren, bouwen, migraties, herstart, gezondheidscontrole."
 export MIJN_RUIMTE_UITROL_MODUS="$MODUS"
+# UITROL-002: de sha256 van root's EIGEN kopie van het archief gaat mee, zodat installeer-app.sh een al gebouwde release van ditzelfde
+# archief kan hervatten (kopie, npm ci en bouwen overslaan). Nooit een waarde van de app: root rekent hem hier zelf uit.
+MIJN_RUIMTE_PAKKET_SHA256="$(sha256sum -- "$WERK/pakket.tar.gz" | cut -c1-64)"; export MIJN_RUIMTE_PAKKET_SHA256
 if [ -n "$INSTALLEER" ]; then cmd=( "$INSTALLEER" installeren "$BRON" ); else cmd=( bash "$BRON/deploy/installeer-app.sh" installeren "$BRON" ); fi
 publiceer_log
 set +e
-"${cmd[@]}" >> "$WERK/installeer.log" 2>&1 < /dev/null &
+# Eigen procesgroep (setsid): een stopverzoek of SIGTERM beëindigt dan ook npm, vite en node, niet alleen de bash van het script.
+setsid "${cmd[@]}" >> "$WERK/installeer.log" 2>&1 < /dev/null &
 INSTALL_PID=$!
-# Terwijl de installatie loopt elke 2 seconden de staart publiceren, zodat de site het verloop kan tonen.
-( while kill -0 "$INSTALL_PID" 2>/dev/null; do installeer_stappen; publiceer_log; sleep 2; done ) 8>&- &
+# Terwijl de installatie loopt elke 2 seconden de staart publiceren, zodat de site het verloop kan tonen; en op een stopverzoek letten.
+( while kill -0 "$INSTALL_PID" 2>/dev/null; do
+    installeer_stappen; publiceer_log
+    if [ ! -f "$WERK/gestopt" ] && stop_verzoek; then
+      # SEC-002 (server-uitrol-08): het percentage op het moment van beslissen rechtstreeks uit het logboek (stap-pct was van vóór het
+      # lezen van het stopverzoek en kon bij de grens van 90 % al verouderd zijn). Valt het signaal toch net na het overschakelen, dan
+      # zet het installatiescript zelf de vorige release terug (bij_signaal in deploy/installeer-app.sh).
+      pct="$(log_pct)"
+      if [ "$pct" -lt 90 ]; then
+        printf '%s\n%s\n' "$STOP_DOOR" "$STOP_REDEN" > "$WERK/gestopt"
+        log "STOP: eigenaar vraagt te stoppen bij $pct % (${STOP_DOOR:-onbekend})${STOP_REDEN:+: $STOP_REDEN} — installatie wordt afgebroken, vorige release blijft actief"
+        printf '[installeer] stap: gestopt (%s%%) зупинено власником / gestopt door de eigenaar\n' "$pct" >> "$WERK/installeer.log"
+        kill -TERM -- "-$INSTALL_PID" 2>/dev/null || kill -TERM "$INSTALL_PID" 2>/dev/null
+      else
+        log "STOP: verzoek van de eigenaar kwam bij $pct % — te laat (het overschakelen loopt al); de gezondheidscontrole en de automatische terugdraai beslissen"
+        gebeurtenis STOP_TE_LAAT waarschuwing "Запит на зупинку надійшов, коли перемикання вже тривало ($pct %). Його проігноровано: результат вирішать перевірка здоров’я та автоматичний відкат." "Het stopverzoek kwam toen het overschakelen al liep ($pct %). Het is genegeerd: gezondheidscontrole en automatische terugdraai beslissen."
+      fi
+    fi
+    sleep 2
+  done ) 8>&- &
 LOG_PID=$!
 wait "$INSTALL_PID"
 INSTALL_RC=$?
@@ -779,6 +923,25 @@ if [ "$INSTALL_RC" -eq 0 ]; then
   # `$WERK/pakket.tar.gz`, de inbox is al leeg), dus er werd nooit een archief bewaard en nooit een GitHub-release gemaakt. GitHub
   # publiceert nu de site (backend/uitrol-github.ts) met de token uit de kluis; root heeft geen kluis en geen token-bestand meer nodig.
   [ -n "$PAKKET_PAD" ] || log "archief: niet bewaard (zie hierboven); de site kan dit pakket later niet aanbieden om te downloaden"
+elif [ -f "$WERK/gestopt" ]; then
+  STOP_DOOR="$(sed -n 1p "$WERK/gestopt")"; STOP_REDEN="$(sed -n 2p "$WERK/gestopt")"
+  pct="$(cat "$WERK/stap-pct" 2>/dev/null || echo 0)"
+  REDEN_TEKST="gestopt door de eigenaar${STOP_DOOR:+ ($STOP_DOOR)} bij $pct %${STOP_REDEN:+: $STOP_REDEN}"
+  if nieuwe_release_actief; then
+    # SEC-002 (server-uitrol-08): het stopsignaal viel toch ná het overschakelen en het terugzetten lukte niet — zeg dat eerlijk.
+    REDEN_UK="! Встановлення зупинено власником${STOP_DOOR:+ ($STOP_DOOR)} на $pct %${STOP_REDEN:+: $STOP_REDEN}, але новий випуск $VERSIE уже був увімкнений і лишився активним БЕЗ завершеної перевірки. Перевірте сайт; якщо він не працює — поверніть попередній випуск («Оновлення» → «Повернути» або sudo mijn-ruimte-installeer terugdraaien)."
+    REDEN_NL="! Installatie gestopt door de eigenaar${STOP_DOOR:+ ($STOP_DOOR)} bij $pct %${STOP_REDEN:+: $STOP_REDEN}, maar de nieuwe release $VERSIE was al ingeschakeld en is actief gebleven ZONDER afgeronde controle. Controleer de site; werkt ze niet, zet dan de vorige release terug («Оновлення» → «Повернути» of sudo mijn-ruimte-installeer terugdraaien)."
+  else
+  REDEN_UK="Встановлення зупинено власником${STOP_DOOR:+ ($STOP_DOOR)} на $pct %${STOP_REDEN:+: $STOP_REDEN}. Попередній випуск лишився активним; незавершену теку випуску прибрано."
+  REDEN_NL="Installatie gestopt door de eigenaar${STOP_DOOR:+ ($STOP_DOOR)} bij $pct %${STOP_REDEN:+: $STOP_REDEN}. De vorige release blijft actief; de onvolledige releasemap is opgeruimd."
+  fi
+  stap installeren fout 0 "$REDEN_UK" "$REDEN_NL"
+  status mislukt GESTOPT "$REDEN_UK" "$REDEN_NL" "$VERSIE"
+  AFGEROND=1
+  gebeurtenis GESTOPT waarschuwing "$REDEN_UK" "$REDEN_NL"
+  log "installatie gestopt door de eigenaar (afsluitcode $INSTALL_RC)"
+  publiceer_log
+  exit 1
 else
   tail -n 40 "$WERK/installeer.log" >&2 || true
   # Oorzaak (audit 18.10.2026, punt 6). Vroeger: de LAATSTE regel met een breed sleutelwoord («ts» paste op bijna alles, «mislykt» was een
@@ -818,6 +981,8 @@ PY
 )
   FOUT_STAP="${oorzaak[0]:-}"; REDEN_TEKST="${oorzaak[1]:-onbekende fout}"
   case "$FOUT_STAP" in
+    proef) STAP_UK="проба міграцій на копії схеми (нічого не змінено)"; STAP_NL="migratieproef op een schemakopie (niets gewijzigd)" ;;
+    pgversie) STAP_UK="перевірка версії PostgreSQL"; STAP_NL="controle PostgreSQL-versie" ;;
     kopie) STAP_UK="копіювання коду"; STAP_NL="broncode kopiëren" ;;
     npm) STAP_UK="встановлення залежностей (npm ci)"; STAP_NL="afhankelijkheden installeren (npm ci)" ;;
     bouwen) STAP_UK="збірка"; STAP_NL="bouwen" ;;
@@ -830,8 +995,15 @@ PY
     *) STAP_UK="встановлення"; STAP_NL="installatie" ;;
   esac
   REDEN="$REDEN_TEKST"
+  if nieuwe_release_actief; then
+    # SEC-002 (server-uitrol-08): het installatiescript viel om ná het overschakelen (bv. in een inrichtstap na «actief», of het
+    # terugzetten mislukte). «De vorige release blijft actief» zou dan niet waar zijn.
+    REDEN_UK="! Встановлення не завершилося на кроці «${STAP_UK}»: ${REDEN_TEKST}. Новий випуск $VERSIE при цьому вже активний — перевірте сайт і журнал; за потреби поверніть попередній випуск («Оновлення» → «Повернути» або sudo mijn-ruimte-installeer terugdraaien)."
+    REDEN_NL="! De installatie is niet afgerond in stap «${STAP_NL}»: ${REDEN_TEKST}. De nieuwe release $VERSIE is daarbij al actief — controleer de site en het logboek; zet zo nodig de vorige release terug («Оновлення» → «Повернути» of sudo mijn-ruimte-installeer terugdraaien)."
+  else
   REDEN_UK="Встановлення не вдалося на кроці «${STAP_UK}»: ${REDEN_TEKST}. Попередній випуск лишився активним."
   REDEN_NL="Installeren mislukt in stap «${STAP_NL}»: ${REDEN_TEKST}. De vorige release blijft actief."
+  fi
   stap installeren fout 0 "$REDEN_UK" "$REDEN_NL"
   status mislukt INSTALLATIE_MISLUKT "$REDEN_UK" "$REDEN_NL" "$VERSIE"
   AFGEROND=1

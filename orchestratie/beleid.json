@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "regelsVersie": "1.4.14",
-  "bijgewerkt": "2026-11-07",
+  "regelsVersie": "1.9.8",
+  "bijgewerkt": "2026-12-07",
   "regelBestanden": [
     "AGENTS.md",
     "orchestratie/beleid.json",
     "orchestratie/BESLUITEN.md"
   ],
   "basis": {
-    "versie": "20261105-061659",
-    "bronCommit": "f3f3fabb2f3b5209b1ee8eba3078e403de831844",
+    "versie": "20261205-202146",
+    "bronCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
     "verificatie": "geverifieerd_productie",
-    "opmerking": "Встановлена на сервері версія 20261105-061659 (у допереписній історії фіксація змін a318ba0b1c731390217458dabadcf0e086d13635; у канонічній післяпереписній історії B-011/B-013/B-014 база voornaamst f3f3fabb2f3b5209b1ee8eba3078e403de831844, див. B-014)."
+    "opmerking": "Звірено з живим /api/version (20261205-202146 @ 18ac166c81a17124997c25985b7d5eae89291a29, SLKAART-001) під час HYGIENE-001 (06.12.2026)."
   },
   "integratie": {
     "tak": "integratie",
@@ -96,7 +96,7 @@
       "GEEN_BASIS для версій ≥ basisVerplichtVanaf",
       "GitHub-ontwikkelarchief op vaste commit/tak en exact Release .tar.gz digest verplicht (vanaf 20261103-211555)"
     ],
-    "toelichting": "node scripts/orch.mjs pakket --taak <ID> --auteur \"…\" [--manifest …] [--testresultaten …] [--sig …] збирає tar.gz через deploy/uitrol/maak-voorstelpakket.sh (нічого не дублюється) і пакет передачі. UITROL-BASIS = ВСТАНОВЛЕНА база (orchestratie/geinstalleerd.json, інакше basis); basisCommit в ORCH-OVERDRACHT = база ГІЛКИ задачі (від неї inleveren відтворює зміни). Перевірка без встановлення: pakket-controleer --bron <zip>. Підписує лише власник на своєму ПК (kritiek.privesleutelsNaarAgenten = false).",
+    "toelichting": "node scripts/orch.mjs pakket --taak <ID> --auteur \"…\" [--manifest …] [--testresultaten …] [--sig …] збирає tar.gz через deploy/uitrol/maak-voorstelpakket.sh (нічого не дублюється) і пакет передачі. UITROL-BASIS = ВСТАНОВЛЕНА база (orchestratie/geinstalleerd.json, інакше basis); basisCommit в ORCH-OVERDRACHT = база ГІЛКИ задачі (від неї inleveren відтворює зміни). Перевірка без встановлення: pakket-controleer --bron <zip>. Підписує лише власник на своєму ПК (kritiek.privesleutelsNaarAgenten = false). Після pakket-controleer агент обов'язково оприлюднює випуск у GitHub Releases (REGELS-RELEASES-001): gh release create <versie> -R Tarasevych/hub --target <40-значний BRON-COMMIT> із .tar.gz, .sha256 і -overdracht.zip; публікація не є розгортанням.",
     "ontwikkelArchief": {
       "bestand": "ONTWIKKELARCHIEF.json",
       "verplichtVanaf": "20261103-211555",
@@ -134,12 +134,17 @@
       "GROK.md",
       "ANTIGRAVITY.md",
       "AUTOCLAW.md",
-      "CHATGPT.md"
+      "CHATGPT.md",
+      "WINDSURF.md",
+      "CLINE.md",
+      "DEVIN.md",
+      "OPENCODE.md",
+      "MSCOPILOT.md"
     ]
   },
   "compactContext": {
     "bestand": "orchestratie/CONTEXT-COMPACT.md",
-    "maxBytes": 12000,
+    "maxBytes": 20000,
     "synchronisatie": "Агент без GitHub/MCP отримує CONTEXT-COMPACT.md + латку від basisCommit; повертає латку/ZIP з ORCH-OVERDRACHT.json. Після відновлення лімітів: node scripts/orch.mjs versheid --taak <ID> --fase overdracht."
   },
   "site": {
@@ -183,6 +188,7 @@
       "weergave": "Antigravity",
       "kanalen": [
         "github_pr",
+        "mcp",
         "git_patch",
         "zip"
       ],
@@ -204,6 +210,7 @@
       "id": "chatgpt",
       "weergave": "ChatGPT",
       "kanalen": [
+        "mcp",
         "zip",
         "git_patch",
         "web_upload"
@@ -215,6 +222,7 @@
       "weergave": "Codex",
       "kanalen": [
         "github_pr",
+        "mcp",
         "git_patch"
       ],
       "adapter": "CODEX.md"
@@ -234,7 +242,8 @@
       "id": "copilot",
       "weergave": "GitHub Copilot",
       "kanalen": [
-        "github_pr"
+        "github_pr",
+        "mcp"
       ],
       "adapter": ".github/copilot-instructions.md"
     },
@@ -243,6 +252,7 @@
       "weergave": "Gemini",
       "kanalen": [
         "github_pr",
+        "mcp",
         "zip",
         "git_patch"
       ],
@@ -253,11 +263,123 @@
       "weergave": "Cursor",
       "kanalen": [
         "github_pr",
+        "mcp",
         "git_patch"
       ],
       "adapter": ".cursorrules"
+    },
+    {
+      "id": "windsurf",
+      "weergave": "Windsurf",
+      "kanalen": [
+        "github_pr",
+        "mcp",
+        "git_patch"
+      ],
+      "adapter": "WINDSURF.md"
+    },
+    {
+      "id": "cline",
+      "weergave": "Cline",
+      "kanalen": [
+        "github_pr",
+        "mcp",
+        "git_patch"
+      ],
+      "adapter": "CLINE.md"
+    },
+    {
+      "id": "devin",
+      "weergave": "Devin",
+      "kanalen": [
+        "github_pr",
+        "mcp",
+        "zip",
+        "git_patch"
+      ],
+      "adapter": "DEVIN.md"
+    },
+    {
+      "id": "opencode",
+      "weergave": "OpenCode",
+      "kanalen": [
+        "github_pr",
+        "mcp",
+        "git_patch"
+      ],
+      "adapter": "OPENCODE.md"
+    },
+    {
+      "id": "mscopilot",
+      "weergave": "Microsoft Copilot",
+      "kanalen": [
+        "mcp",
+        "web_upload"
+      ],
+      "adapter": "MSCOPILOT.md"
     }
   ],
+  "start": {
+    "opdracht": "node scripts/orch.mjs begin --agent <id> [--taak <ID>] [--onderwerp <naam>] [--tekst \"<завдання>\"]",
+    "automatisch": [
+      {
+        "agent": "claude",
+        "bestand": ".claude/settings.json",
+        "gebeurtenis": "SessionStart",
+        "opdracht": "node scripts/orch.mjs begin --agent claude --kort"
+      }
+    ],
+    "toelichting": "BIJDRAGE-001: єдина точка входу для кожного з 14 агентів на старті сеансу. Сама перевіряє правила, показує навички й завантажує їх у теку агента, показує досьє функції (уся історія напрацювань), хто над нею працював і хто працює паралельно. Нічого в git не змінює. Агентам без автоматичного запуску (Gemini, Antigravity, AutoClaw, Codex, Cursor, Windsurf, Cline, Devin, OpenCode, GitHub Copilot, Microsoft Copilot, ChatGPT, Grok) це перший крок §2 AGENTS.md."
+  },
+  "bijdragen": {
+    "map": "orchestratie/bijdragen",
+    "bestand": "orchestratie/bijdragen/<TAAK-ID>/<РРРРММДД-ГГХХСС>-<виконавець>.json",
+    "verplichtBijOverdracht": true,
+    "alleenAanvullen": true,
+    "soorten": [
+      "begin",
+      "nieuw",
+      "herwerkt",
+      "afgerond",
+      "overname",
+      "samenvoeging",
+      "herstel",
+      "controle",
+      "correctie"
+    ],
+    "vereistVoorganger": [
+      "herwerkt",
+      "afgerond",
+      "overname",
+      "herstel",
+      "correctie",
+      "samenvoeging"
+    ],
+    "modelBronnen": [
+      "omgeving",
+      "auteur",
+      "eigenaar"
+    ],
+    "toelichting": "BIJDRAGE-001: облік авторства. Кожен внесок — окремий файл: людина, яка доручила чи вела роботу, агент, платформа й конкретна модель, вид внеску, що зроблено, чому (обов’язково для переробки, доробки й перейняття) і на чиїй роботі побудовано. Файли не редагують і не видаляють (перевірка behoud), тож злиття їх не губить. Пакет випуску бере всі нові записи у BIJDRAGEN.json і в UITROL-MANIFEST.json → bijdragen, а сторінка оновлень показує «Хто що зробив»."
+  },
+  "onderwerpen": {
+    "map": "orchestratie/onderwerpen",
+    "toelichting": "BIJDRAGE-001: досьє функції — одне місце, де зібрано всі задачі, гілки, запити на злиття, можливості з походженням і станом (actief, in-ontwikkeling, verloren, vervangen, ingetrokken), зауваження власника (що саме і що лишається) та відкриті питання. Можливості й записи роботи не видаляють; утрачене позначають «verloren» і повертають. Агент, що змінює файли з поля paden, доповнює досьє."
+  },
+  "vaardigheden": {
+    "bron": ".agents/skills",
+    "catalogus": "scripts/vaardigheden/catalogus.json",
+    "kiezen": "node scripts/vaardigheden/kies.mjs \"<завдання>\"",
+    "valideren": "node scripts/vaardigheden/valideer.mjs",
+    "takPatroon": "^(feature|fix)/vaardigheid-[a-z0-9]+(-[a-z0-9]+)*-[0-9]{8}-[0-9]{6}$",
+    "spiegels": [
+      {
+        "agent": "claude",
+        "map": ".claude/skills"
+      }
+    ],
+    "toelichting": "BIJDRAGE-001: одне джерело навичок для всіх агентів. Нова чи вдосконалена навичка — у .agents/skills/<назва>/ з записом у каталозі (версія, можливості з незмінними id, підтримка агентами) на окремій гілці feature/vaardigheid-<назва>-<час>, далі в спільний випуск. Навички й можливості не видаляють: якщо агент не підтримує опцію, це позначають у agenten. Агенти з власною текою навичок отримують дзеркало автоматично (orch begin / vaardigheden-spiegel); дзеркало не потрапляє в git."
+  },
   "kritiek": {
     "toelichting": "Зміна будь-якого поля в цьому розділі змінює kritiekHash і вимагає нового незалежного підтвердження власника: підпис SSH ed25519 (namespace mijn-ruimte-regels, orch bevestig) або passkey на сайті (рішення orch-regels, запис у root-журналі). Без підтвердження критичні політики діють лише як пропозиція.",
     "installatieModi": {
@@ -292,6 +414,138 @@
   },
   "geinstalleerd": {
     "bestand": "orchestratie/geinstalleerd.json",
-    "toelichting": "Факт установки (versie, bronCommit, bron: installer|eigenaar). Пише інсталятор/власник, не агент; з нього виводиться статус installed."
+    "toelichting": "Факт установки (versie, bronCommit, bron: installer|eigenaar). Після кожного успішного встановлення або повернення файл оновлює встановлювач або власник і фіксує його через node scripts/orch.mjs staat-commit; агент цей файл не пише. Перед складанням і публікацією агент обов'язково звіряє основу з живим /api/version (levendeUrl); orch pakket зупиняється при розбіжності (LEVENDE_BASIS_VERSCHILT). З нього виводиться статус installed.",
+    "levendeUrl": "https://hub.tarasevych.com/api/version"
+  },
+  "verwijzingen": {
+    "map": "orchestratie/verwijzingen",
+    "bestand": "orchestratie/verwijzingen/<pr|tak>-<id>/<РРРРММДД-ГГХХСС>-<подія>.json",
+    "alleenAanvullen": true,
+    "gebeurtenissen": [
+      "verwijderd",
+      "gesloten",
+      "samengevoegd",
+      "hersteld",
+      "beschrijving"
+    ],
+    "verplichtVoor": [
+      "tak verwijderen",
+      "запит закрити без злиття"
+    ],
+    "manifestVeld": "verwijzingen",
+    "toelichting": "VERWIJZING-001: на сторінці оновлень кожна гілка, запит, міграція й задача мають людську назву, підсумок і стан замість голого номера. Перед видаленням гілки чи закриттям запиту без злиття агент записує подію (хто, чому, остання фіксація змін, куди ввійшло): node scripts/orch.mjs verwijzing. Збирання випуску попереджає про гілку, що зникла без запису (VERWIJZING_ONVERKLAARD)."
+  },
+  "drieFactoren": {
+    "factoren": [
+      "github_trace_001",
+      "mcp_ai_en_regels",
+      "site_account_en_sleutel"
+    ],
+    "vereistVoor": "installeren",
+    "sleutelTabel": "app.uitrol_beheer_sleutels",
+    "toelichting": "B-023 (UPD-011): кожен адміністратор або делегована особа має персональний відкличний ключ (у БД лише префікс і SHA-256). Право «Завантаження + встановлення» вимагає взаємної синхронізації всіх 3 чинників (GitHub ↔ MCP ШІ ↔ Сайт і чинні правила); «Лише завантаження» передає пакунок у кумулятивну чергу на перевірку й схвалення власником."
+  },
+  "selectiefTerugdraaien": {
+    "registerTabel": "app.uitrol_release_wijzigingen",
+    "mcpStatusVeld": "releasesRegister",
+    "behoudLatereReleases": true,
+    "geenDestructieveMigratieVerwijdering": true,
+    "toelichting": "B-023 (UPD-011): кожен випуск фіксується в реєстрі змін із джерелом (github|mcp|site|ssh), файлами, міграціями й 3-чинниковим статусом. Вибіркове відкликання одного випуску зберігає всі пізніші випуски, розділяючи файли на чистий відкат і перетинні правки."
+  },
+  "architectuurRichting": {
+    "code": "KLIMOP-001",
+    "besluit": "B-024",
+    "naam": {
+      "uk": "Жива цифрова екосистема «Плющ»",
+      "nl": "Levend digitaal ecosysteem «Klimop»"
+    },
+    "status": "doelarchitectuur_zonder_directe_productiewijziging",
+    "onmiddellijkeProductieWijzigingToegestaan": false,
+    "manifest": {
+      "uk": "docs/hub/АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md",
+      "nl": "docs/hub/ARCHITECTUURMANIFEST-KLIMOP.nl.md"
+    },
+    "dossier": "orchestratie/onderwerpen/ecosysteem-klimop.json",
+    "vaardigheid": ".agents/skills/klimop-architectuur/SKILL.md",
+    "structuurElementen": [
+      "wortels",
+      "stengels",
+      "bladeren",
+      "hechtranken",
+      "voeding",
+      "immuunsysteem",
+      "zaden"
+    ],
+    "knooppuntTypen": [
+      "vaste_onafhankelijke_knooppunten",
+      "persoonlijke_gebruikersapparaten",
+      "gespecialiseerde_knooppunten",
+      "tijdelijke_toetredingsknooppunten"
+    ],
+    "fasen": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "huidigeFase": 0,
+    "agentVerantwoordelijkhedenAantal": 16,
+    "architectuurControleVragenAantal": 15,
+    "verbodenVereenvoudigingenAantal": 14,
+    "verplichteDocumentenAantal": 25,
+    "toelichting": "B-024 (KLIMOP-001): цільова архітектурна концепція поступового перетворення платформи «Мій простір» на розподілену, самовідновлювану та криптографічно захищену екосистему з незалежними вузлами, розмежованими повноваженнями й здатністю працювати без постійної участі єдиного творця. Маніфест НЕ є дозволом на негайну зміну робочої інфраструктури чи вимкнення чинних серверів і бази PostgreSQL; кожна зміна будь-якого з 14 агентів проходить 15-пунктову перевірку (§3б, §10 AGENTS.md)."
+  },
+  "functievlaggen": {
+    "besluit": "B-027",
+    "verplicht": true,
+    "manifestVeld": "functievlaggen",
+    "uitzonderingVeld": "zonderVlag",
+    "toegestaneRedenen": [
+      "beveiliging",
+      "herstel",
+      "documentatie",
+      "vlag-opruiming"
+    ],
+    "gedragsPaden": [
+      "src/",
+      "backend/",
+      "shared/",
+      "public/",
+      "deploy/"
+    ],
+    "uitgezonderdePaden": [
+      "tests/",
+      "docs/",
+      "orchestratie/",
+      "scripts/",
+      "README",
+      "*.md"
+    ],
+    "opruimenNaDagen": 30,
+    "toelichting": "Без прапорця — не випускається; прапорець типово вимкнений, додається міграцією; читається один раз на сторінку з пам'яті; перевірене й архівне — у постійний стан за 30 днів.",
+    "vanafVersie": "20261123-000000"
+  },
+  "meldingenRegister": {
+    "code": "MELDINGEN-REGISTER-001",
+    "besluit": "B-026",
+    "bronnen": [
+      "shared/beheer-journaal.ts",
+      "shared/meldingen-catalogus.ts",
+      "shared/meldingen-register-overzicht.ts",
+      "backend/site-activiteit.ts"
+    ],
+    "poortwachterScript": "scripts/meldingen-register-controle.mjs",
+    "paginaPad": "/melding#melding-register",
+    "overigToegestaan": 0,
+    "toelichting": "B-026 (MELDINGEN-REGISTER-001): кожен новий сервіс, маршрут і код дії аудиту/сповіщення зобов'язаний мати змістовний двомовний заголовок [uk, nl], предметну категорію без потрапляння в 'overig' та схему доказів S1..S20, а самодії панелі й технічні читання відсікаються в RUIS_PATROON / SITE_RUIS. Сторож scripts/meldingen-register-controle.mjs автоматично блокує складання при появі незареєстрованого коду дії."
   }
 }

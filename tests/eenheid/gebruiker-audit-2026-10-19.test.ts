@@ -78,7 +78,7 @@ export async function main(): Promise<number> {
     const { foutTekst, isRechtFout, RECHT_UITLEG } = await import('../../src/agenten/fouten');
     const tr = (uk: string) => uk;
     const e = { message: 'API_RECHT_VEREIST', status: 403, response: { status: 403, data: { error: 'API_RECHT_VEREIST' } } };
-    check('fouten.ts: API_RECHT_VEREIST → vriendelijke uitleg (eigenaar geeft «API-платформу»), niet «Сесія закінчилася»', isRechtFout(e) && foutTekst(e, tr).includes('Доступ ШІ для вашого акаунта ще не увімкнено') && foutTekst(e, tr).includes('API-платформу') && !foutTekst(e, tr).includes('Сесія закінчилася') && RECHT_UITLEG[0].includes('Попросіть власника'));
+    check('fouten.ts: API_RECHT_VEREIST → vriendelijke uitleg (eigenaar geeft «API-платформу»), niet «Сесія закінчилася»', isRechtFout(e) && foutTekst(e, tr).includes('Доступ ШІ для вашого облікового запису ще не увімкнено') && foutTekst(e, tr).includes('API-платформу') && !foutTekst(e, tr).includes('Сесія закінчилася') && RECHT_UITLEG[0].includes('Попросіть власника'));
     check('fouten.ts: sessiefout blijft «Сесія закінчилася»', foutTekst({ message: 'OWNER_API_SESSION_REQUIRED', status: 403 }, tr).includes('Сесія закінчилася') && fouten.includes("export const RECHT_CODE = 'API_RECHT_VEREIST'"));
     const data = bron('src/agenten/gegevens.ts');
     check('gegevens.ts: useRustig stopt het herladen na API_RECHT_VEREIST (geen polling meer)', data.includes('if (isRechtFout(e)) geenRecht.current = true') && data.includes('if (!document.hidden && !geenRecht.current) void laad();'));
@@ -160,7 +160,7 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- R-01 / R-02: wachtend account
   {
     const app = bron('src/App.tsx');
-    check('R-01 wachtend/nieuw/geblokkeerd: alleen het modaal — geen menu, tabbladen of zijbalkacties', app.includes("const alleenModaal=state==='new'||state==='pending'||state==='blocked'||state==='recoverable';") && app.includes("items={alleenModaal?[]:menuVoorOppervlak(menuPreferences,'account')} tabs={alleenModaal?[]:tabItems}") && app.includes('sidebarActions={alleenModaal?null:sidebarActions}'));
+    check('R-01 wachtend/nieuw/geblokkeerd: alleen het modaal — geen menu, tabbladen of zijbalkacties', app.includes("const alleenModaal=state==='new'||state==='pending'||state==='blocked'||state==='recoverable';") && app.includes("items={alleenModaal?[]:menuVoorOppervlak(menuPreferences,techRuimte?'technisch':'account')} tabs={alleenModaal?[]:tabItems}") && app.includes('sidebarActions={alleenModaal?null:sidebarActions}'));
     const usa = bron('src/VerenigdDienstApp.tsx');
     check('R-01 ook op de diensten: wachtend account → geen menu-items', usa.includes("items={!['new','pending','blocked','recoverable'].includes(state)?menuVoorOppervlak("));
     const lader = bron('src/hub-blok-gegevens.ts'), widget = bron('src/HubBlokWidget.tsx');
@@ -170,9 +170,9 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- R-05: technisch profiel bij accountwissel
   {
     const idx = bron('backend/index.ts');
-    const i1 = idx.indexOf('const techBeeindigd=vorigeUserId&&vorigeUserId!==grant.userId?await techBeeindigenBijUitloggen(vorigeUserId,anchor.tab):0;'), i2 = idx.indexOf('const overlay=await ownerUpsertTabSession(anchor.session,user,anchor.service,sourceOrigin,anchor.tab,grantId', i1);
-    check('R-05 replace-tab-remembered beëindigt de activering van het vorige account in dit tabblad vóór de wissel en meldt techBeeindigd', i1 > 0 && i2 > i1 && idx.includes("return ownerResponse({ok:true,replaceScope:'tab',techBeeindigd,"));
-    check('R-05 front toont de melding en haalt de technische status opnieuw', bron('src/App.tsx').includes('Технічний профіль попереднього акаунта завершено') && bron('src/VerenigdDienstApp.tsx').includes('Технічний профіль попереднього акаунта завершено') && bron('src/VerenigdDienstApp.tsx').includes('void techVernieuwen()'));
+    const i1 = idx.indexOf('techBeeindigenBijUitloggen(vorigeUserId,tab)'), i2 = idx.indexOf('db.add(OWNER_SESSION_TABLE,[sessionRecord])', i1);
+    check('R-05 replace-tab-remembered beëindigt via ownerActivateBrowserAccount de activering van het vorige account vóór de nieuwe sessie en meldt techBeeindigd', i1 > 0 && i2 > i1 && idx.includes("const activated=await ownerActivateBrowserAccount(anchor.session,user,service,sourceOrigin,tab,grantId,ctx.event,") && idx.includes("return ownerCookieResponse({ok:true,replaceScope:'browser',techBeeindigd,"));
+    check('R-05 front toont de melding en haalt de technische status opnieuw', bron('src/App.tsx').includes('Технічний профіль попереднього облікового запису завершено') && bron('src/VerenigdDienstApp.tsx').includes('Технічний профіль попереднього облікового запису завершено') && bron('src/VerenigdDienstApp.tsx').includes('void techVernieuwen()'));
     if (process.env.DATABASE_URL || process.env.DATABASE_URL_SYSTEM) {
       // de bouwsteen zelf: beëindigen per (gebruiker, tabblad) raakt een ander tabblad en een andere gebruiker niet
       const { getPool } = await import('../../server/platform/pg');
@@ -183,21 +183,31 @@ export async function main(): Promise<number> {
       if (bestaand) process.env.OWNER_EMAIL = String(bestaand.email);
       else await pool.query('INSERT INTO app.records (tbl,id,data) VALUES ($1,$2,$3)', ['users', uid, { email: process.env.OWNER_EMAIL || 'eigenaar@eenheid.test', role: 'owner', status: 'approved', name: 'Eigenaar' }]);
       const eig = { id: uid, email: String(process.env.OWNER_EMAIL), role: 'owner', status: 'approved' };
-      await tp.profielVan(eig);
-      const tA = randomBytes(24).toString('hex'), tB = randomBytes(24).toString('hex');
-      const aA = await tp.activeren(eig, tA, 30, 'tab A (wissel)'), aB = await tp.activeren(eig, tB, 30, 'tab B (blijft)');
-      const n = await tp.beeindigenBijUitloggen(uid, tA);
-      const reden = String((await pool.query('SELECT beeindigd_reden FROM app.tech_activaties WHERE id=$1', [aA.id])).rows[0]?.beeindigd_reden || '');
-      check('R-05 beëindigen per tabblad: tab A weg (reden uitgelogd), tab B blijft actief', n === 1 && reden === 'uitgelogd' && !(await tp.actieveActivatie(uid, tA)) && !!(await tp.actieveActivatie(uid, tB)), `${n} ${reden}`);
-      await tp.beeindigenBijIntrekken(uid, 'handmatig');
-      void aB;
+      const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+      const herstelV1Kader = await beginV1TechKader();
+      try {
+        await tp.profielVan(eig);
+        const tA = randomBytes(24).toString('hex'), tB = randomBytes(24).toString('hex');
+        const aA = await tp.activeren(eig, tA, 30, 'tab A (wissel)'), aB = await tp.activeren(eig, tB, 30, 'tab B (blijft)');
+        const n = await tp.beeindigenBijUitloggen(uid, tA);
+        const reden = String((await pool.query('SELECT beeindigd_reden FROM app.tech_activaties WHERE id=$1', [aA.id])).rows[0]?.beeindigd_reden || '');
+        check('R-05 beëindigen per tabblad: tab A weg (reden uitgelogd), tab B blijft actief', n === 1 && reden === 'uitgelogd' && !(await tp.actieveActivatie(uid, tA)) && !!(await tp.actieveActivatie(uid, tB)), `${n} ${reden}`);
+        await tp.beeindigenBijIntrekken(uid, 'handmatig');
+        void aB;
+      } finally {
+        await herstelV1Kader();
+      }
     } else console.log('OVERGESLAGEN R-05 runtime: geen database');
   }
 
   // ---------------------------------------------------------------- U-05 / U-06 / TOK-01
   {
     const scv = bron('src/InstellingencentrumWeergave.tsx');
-    check('U-05 delen: Учасник ziet «Надати доступ»/«Приватне посилання» uit, met uitleg; eigenaar/beheerder niet', scv.includes("const magDelen=p.user.role==='owner'||p.user.role==='admin';") && scv.includes("data-delen-uitleg='1'") && scv.includes("disabled={!magDelen||!workspaceId||p.busy}><Share2/>") && scv.includes("onClick={()=>void createLink()} disabled={!magDelen||!workspaceId||p.busy}"));
+    // IDENTITEIT-014: «mag delen» kijkt sinds fase 3 naar de rol in de GEKOZEN ruimte (useDelen → shared/werkruimte-rechten.ts), niet naar
+    // de rol op de site (p.user.role): een beheerder van een gedeelde ruimte mag daar delen, een sitebeheerder die er kijker is niet.
+    // Dezelfde garantie als U-05 (knoppen uit + uitleg), op de nieuwe plek; het gedrag zelf test tests/eenheid/identiteit-014-delen.test.ts.
+    // IDENTITEIT-014 (herstel): «Створити» посилання спершу відкриває вікно deel-link-maken (рецензія) — умова disabled та сама, змінився лише onClick.
+    check('U-05 delen: wie in de gekozen ruimte geen eigenaar/beheerder is, ziet «Надати доступ»/«Приватне посилання» uit, met uitleg', scv.includes("const magDelenHier=delen.mag;") && scv.includes("data-delen-uitleg='1'") && scv.includes("{waaromNiet(p.lang,delen.rol)}") && scv.includes("disabled={!magDelenHier||!deelGekozen||p.busy}><Share2/>") && scv.includes("onClick={()=>setLinkVraag(true)} disabled={!magDelenHier||!deelGekozen||p.busy}") && !scv.includes("p.user.role==='owner'||p.user.role==='admin';body="));
     check('U-06 profielkaart toont de rolnaam (Власник/Адміністратор/Учасник/Глядач), niet «Повний доступ» voor iedereen', scv.includes("<small data-rol={p.user.role}>") && scv.includes("tr('Учасник','Deelnemer')}{p.user.accessLevel==='limited'") && !scv.includes("tr('Повний доступ','Volledige toegang')"));
     const ai = bron('src/agenten/AiVerbinden.tsx');
     check('TOK-01 #tokens: naamveld voor het token; `klant` blijft het bord-id', ai.includes("data-token-naam='1'") && ai.includes("name: tokenNaam.trim().slice(0, 80) || (k.id === 'overig' ? 'agent' : k.id), klant: k.id,"));
@@ -211,8 +221,8 @@ export async function main(): Promise<number> {
   {
     const hb = bron('src/browser-agent-hartslag.ts'), ext = bron('src/BrowserExtensiePaneel.tsx');
     check('U-04 heartbeat: 403 → bevestigingen gestopt (clearInterval), toestand gemeld; nieuwe hello met andere agent begint opnieuw', hb.includes("if (status === 403) { geweigerd = String((e as { message?: string } | null)?.message || 'HTTP_403'); window.clearInterval(beatTimer); meldHeartbeat(); }") && hb.includes("if (!agentId || geweigerd) return;") && hb.includes("agentId = id; geweigerd = '';"));
-    check('U-04 panel: kaart «Розширення прив’язане до іншого облікового запису» bij PING mismatch of geweigerde heartbeat van een vreemde agent, met knop «Підключити до цього акаунта»',
-      ext.includes("ping.account === 'mismatch' || (!!hb.geweigerd && !!ping.agentId && hb.agentId === ping.agentId && !agents.some((a) => a.id === ping.agentId))") && ext.includes("data-ext-mismatch='1'") && ext.includes('Розширення прив’язане до іншого облікового запису') && ext.includes('Підключити до цього акаунта') && (ext.match(/\{mismatchKaart\}/g) || []).length === 2);
+    check('U-04 panel: kaart «Розширення прив’язане до іншого облікового запису» bij PING mismatch of geweigerde heartbeat van een vreemde agent, met knop «Підключити до цього облікового запису»',
+      ext.includes("ping.account === 'mismatch' || (!!hb.geweigerd && !!ping.agentId && hb.agentId === ping.agentId && !agents.some((a) => a.id === ping.agentId))") && ext.includes("data-ext-mismatch='1'") && ext.includes('Розширення прив’язане до іншого облікового запису') && ext.includes('Підключити до цього облікового запису') && (ext.match(/\{mismatchKaart\}/g) || []).length === 2);
   }
 
   return einde();

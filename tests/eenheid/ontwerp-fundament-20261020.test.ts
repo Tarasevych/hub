@@ -78,7 +78,7 @@ export async function main(): Promise<number> {
   const r = await controleer();
   check(`kleur-contrast-controle: 0 fouten over ${r.paren.length} paren en ${r.vlakken} paletten (tekst ≥ 4,5, groot/icoon ≥ 3)`, r.fouten.length === 0 && r.paren.length > 1000, r.fouten.slice(0, 5).join(' | '));
   // package.json wordt niet naar de testomgeving gekopieerd (synctest): alleen controleren als het de huidige is, anders melden.
-  if (/kleur-contrast-controle/.test(pkg.scripts.build)) check('npm run build voert de contrastcontrole uit vóór vite build', /kleur-contrast-controle\.mjs[^&]*&&\s*vite build/.test(pkg.scripts.build));
+  if (/kleur-contrast-controle/.test(pkg.scripts.build)) check('npm run build voert de contrastcontrole uit vóór vite build', pkg.scripts.build.indexOf('kleur-contrast-controle.mjs') < pkg.scripts.build.indexOf('vite build') && pkg.scripts.build.indexOf('vite build') > 0);
   else console.log('  info: package.json in de testomgeving is ouder dan deze test (build-hook niet gecontroleerd; zie package.json in de bron)');
 
   // ------------------------------------------------------------------ 3. primitieven: globaal, via :where (pagina's winnen), op tokens
@@ -186,6 +186,6 @@ export async function main(): Promise<number> {
   check('toestemmingsscherm op de telefoon: dialoog ≤ scherm met safe-area, knoppen onder elkaar op volle breedte', consentCss.includes('max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))') && /@media\(max-width:520px\)\{[^}]*\}[^}]*flex-direction:column-reverse/.test(consentCss) && consentCss.includes('.mcp-consent-actions button,.mcp-consent-actions a.mcp-consent-primary{width:100%}'));
 
   // ------------------------------------------------------------------ 6. thema-paletten blijven intact (geen tweede mechanisme)
-  check('paletten.css gegenereerd en nog aanwezig; thema-klassen ongewijzigd (html.palet-… / theme-…)', lees('src/thema/paletten.css').includes('html.palet-puur.theme-dark') && lees('index.html').includes("root.classList.add(`theme-${theme}`)"));
+  check('paletten.css gegenereerd en nog aanwezig; thema-klassen ongewijzigd (html.palet-… / theme-…)', lees('src/thema/paletten.css').includes('html.palet-klassiek-wit.theme-dark') && lees('index.html').includes("root.classList.add(`theme-${theme}`)"));
   return einde();
 }

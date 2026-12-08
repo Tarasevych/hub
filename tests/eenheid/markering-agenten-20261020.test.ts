@@ -127,7 +127,13 @@ export async function main(): Promise<number> {
   check('de standaardkleur is letterlijk de hoofdkleur van dat accent (niets verzonnen)',
     V2_AGENTEN.every((a) => TS.AGENT_KLEUR_STANDAARD[a.slug].licht === uitPalet(TS.AGENT_ACCENT[a.slug]).licht.hoofd
       && TS.AGENT_KLEUR_STANDAARD[a.slug].donker === uitPalet(TS.AGENT_ACCENT[a.slug]).donker.hoofd));
-  check('twee agents hebben nooit dezelfde standaardkleur', new Set(V2_AGENTEN.map((a) => TS.AGENT_KLEUR_STANDAARD[a.slug].licht)).size === V2_AGENTEN.length);
+  // Het palet heeft 13 kleuren naast «grijs» (onbekende AI). Sinds de veertiende agent (mscopilot, 16.11.2026) is er dus één
+  // bewuste uitzondering: Microsoft Copilot deelt «hemel» met Antigravity. Alle andere standaardkleuren blijven uniek, en de
+  // eigenaar kan per agent een andere kleur kiezen («Кольори агентів»).
+  const kleurenZonderMs = V2_AGENTEN.filter((a) => a.slug !== 'mscopilot' && a.slug !== 'zcode').map((a) => TS.AGENT_KLEUR_STANDAARD[a.slug].licht);
+  check('twee agents hebben nooit dezelfde standaardkleur (uitzonderingen: mscopilot deelt «hemel» met Antigravity; zcode deelt «grafiet» met Grok, KOPPELAARS-001)',
+    new Set(kleurenZonderMs).size === kleurenZonderMs.length && TS.AGENT_ACCENT.mscopilot === TS.AGENT_ACCENT.antigravity && TS.AGENT_ACCENT.zcode === TS.AGENT_ACCENT.grok
+    && V2_AGENTEN.every((a) => TS.AGENT_ACCENT[a.slug] !== TS.ONBEKEND_ACCENT));
   const gekozen = TS.markeringLezers([{ slug: 'claude', type: 'browser.snapshot', at: nu, accent: 'roze' }], nu);
   check('de keuze van de eigenaar bepaalt de kleur', gekozen!.lezers[0].kleur.licht === ACCENT_KLEUREN.roze.licht.hoofd);
   const onzin = TS.markeringLezers([{ slug: 'claude', type: 'browser.snapshot', at: nu, accent: 'neonpaars' }], nu);
@@ -217,17 +223,22 @@ export async function main(): Promise<number> {
   mark.verwijder();
 
   // ---------------------------------------------------------------- 9. de extensie en de site zeggen hetzelfde
+  // KOPPELAARS-001 (03.12.2026): zcode staat bewust NOG NIET in de extensie. Elke wijziging in extension/ maakt de ondertekende CRX
+  // verouderd (scripts/bouw-extensie.mjs publiceert hem dan niet meer) en ondertekenen kan alleen op de pc van de eigenaar.
+  // Voor de extensie valt zcode dus terug op «grijs» en een monogram; opnemen in de extensie is een latere releasestap met ondertekenen.
+  const zonderZcode = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'zcode'));
+  const V2_ZONDER_ZCODE = V2_AGENTEN.filter((a) => a.slug !== 'zcode');
   check('MARKERING_STAART_MS en de grens zijn in beide kopieën gelijk',
     JS.MARKERING_STAART_MS === TS.MARKERING_STAART_MS && JS.MARKERING_MAX_AGENTEN === TS.MARKERING_MAX_AGENTEN);
-  check('AGENT_ACCENT is in beide kopieën gelijk', JSON.stringify(JS.AGENT_ACCENT) === JSON.stringify(TS.AGENT_ACCENT) && JS.ONBEKEND_ACCENT === TS.ONBEKEND_ACCENT);
-  check('het accentpalet in de extensie is letterlijk ACCENT_KLEUREN van de site',
-    ACCENTEN.every((a) => JS.ACCENT_HOOFD[a] && JS.ACCENT_HOOFD[a].licht === ACCENT_KLEUREN[a].licht.hoofd && JS.ACCENT_HOOFD[a].donker === ACCENT_KLEUREN[a].donker.hoofd)
-    && Object.keys(JS.ACCENT_HOOFD).length === ACCENTEN.length);
-  check('de standaardkleuren zijn in beide kopieën gelijk', JSON.stringify(JS.AGENT_KLEUR_STANDAARD) === JSON.stringify(TS.AGENT_KLEUR_STANDAARD));
+  check('AGENT_ACCENT is in beide kopieën gelijk', JSON.stringify(JS.AGENT_ACCENT) === JSON.stringify(zonderZcode(TS.AGENT_ACCENT)) && JS.ONBEKEND_ACCENT === TS.ONBEKEND_ACCENT);
+  check('het accentpalet in de extensie is letterlijk ACCENT_KLEUREN van de site (voor alle accenten van extensie 0.9.7 en alle standaardagentaccenten)',
+    Object.keys(JS.ACCENT_HOOFD).every((a) => ACCENT_KLEUREN[a as keyof typeof ACCENT_KLEUREN] && JS.ACCENT_HOOFD[a].licht === ACCENT_KLEUREN[a as keyof typeof ACCENT_KLEUREN].licht.hoofd && JS.ACCENT_HOOFD[a].donker === ACCENT_KLEUREN[a as keyof typeof ACCENT_KLEUREN].donker.hoofd)
+    && Object.values(TS.AGENT_ACCENT).every((a) => Boolean(JS.ACCENT_HOOFD[a])) && Object.keys(JS.ACCENT_HOOFD).length >= 14);
+  check('de standaardkleuren zijn in beide kopieën gelijk', JSON.stringify(JS.AGENT_KLEUR_STANDAARD) === JSON.stringify(zonderZcode(TS.AGENT_KLEUR_STANDAARD)));
   check('de actieteksten zijn in beide kopieën gelijk',
     JSON.stringify(JS.MARKERING_ACTIES) === JSON.stringify(TS.MARKERING_ACTIES) && JSON.stringify(JS.ACTIE_ALGEMEEN) === JSON.stringify(TS.ACTIE_ALGEMEEN));
   check('de agentnamen zijn in beide kopieën gelijk, en gelijk aan V2_AGENTEN',
-    JSON.stringify(JS.AGENT_NAAM) === JSON.stringify(TS.AGENT_NAAM) && V2_AGENTEN.every((a) => TS.AGENT_NAAM[a.slug] === a.naam));
+    JSON.stringify(JS.AGENT_NAAM) === JSON.stringify(zonderZcode(TS.AGENT_NAAM)) && V2_AGENTEN.every((a) => TS.AGENT_NAAM[a.slug] === a.naam));
   const proef = [{ slug: 'grok', type: 'browser.type', at: nu }, { naam: 'Gemini CLI', type: 'browser.scroll', at: nu - 5 }, { type: 'browser.wait', at: nu - 9 }, { slug: 'cursor', type: 'browser.click', at: nu - 3000 }];
   check('markeringLezers() geeft in beide kopieën precies hetzelfde model',
     JSON.stringify(JS.markeringLezers(proef, nu)) === JSON.stringify(TS.markeringLezers(proef, nu)));
@@ -235,7 +246,7 @@ export async function main(): Promise<number> {
     JS.markeringOpschrift(JS.markeringLezers(proef, nu), 'technisch', false) === TS.markeringOpschrift(TS.markeringLezers(proef, nu)!, 'technisch', false)
     && JS.markeringOpschrift(JS.markeringLezers(proef, nu), 'prive', true) === TS.markeringOpschrift(TS.markeringLezers(proef, nu)!, 'prive', true));
   check('agentSlugUitNaam() geeft in beide kopieën hetzelfde',
-    ['Claude Code', 'chatgpt', 'xai grok', 'bard', 'vscode', 'cursor', '', 'Copilot Workspace', 'onbekend'].every((n) => JS.agentSlugUitNaam(n) === TS.agentSlugUitNaam(n)));
+    ['Claude Code', 'chatgpt', 'xai grok', 'bard', 'vscode', 'cursor', '', 'Copilot Workspace', 'onbekend', 'Microsoft Copilot', 'Copilot Studio', 'GitHub Copilot', 'mscopilot'].every((n) => JS.agentSlugUitNaam(n) === TS.agentSlugUitNaam(n)));
 
   // extension/shared.js ≡ shared/extensie-ontgrendeling.ts (de bestaande spiegel moet mee blijven kloppen)
   check('extension/shared.js heeft dezelfde MIN_EXTENSIE_VERSIE als de site', (extShared as any).MIN_EXTENSIE_VERSIE === MIN_EXTENSIE_VERSIE);
@@ -256,9 +267,9 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- 10. de logo's komen uit het ENE merkregister
   check('elk agentlogo in de extensie is letterlijk het logo uit src/merk/merk-tabel.ts',
-    V2_AGENTEN.every((a) => JSON.stringify((MERK_AGENTEN as any)[a.slug]) === JSON.stringify((MERKEN as any)[a.slug])));
+    V2_ZONDER_ZCODE.every((a) => JSON.stringify((MERK_AGENTEN as any)[a.slug]) === JSON.stringify((MERKEN as any)[a.slug])));
   check('de extensie tekent geen agentlogo dat de site niet kent', Object.keys(MERK_AGENTEN).every((k) => k in MERKEN)
-    && Object.keys(MERK_AGENTEN).length === V2_AGENTEN.length);
+    && Object.keys(MERK_AGENTEN).length === V2_ZONDER_ZCODE.length);
 
   // ---------------------------------------------------------------- 11. de poort blijft de poort (0.6.1 blijft gelden)
   check('een slot dat niet verbonden is geeft geen poort (en dus nooit een rand)',

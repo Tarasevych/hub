@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "id": "EXT095-001/20261204-120650-antigravity",
+  "taakId": "EXT095-001",
+  "tijd": "2026-12-04T12:06:50.765Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "claude-sonnet-5.5-low",
+      "bron": "auteur"
+    },
+    "tool": "Google Antigravity"
+  },
+  "opdrachtgever": {
+    "naam": "Tarasevych"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Виправлення повторних дій на сайті (профіль вкладки розширення), злиття розширення 0.9.7 з доповненнями EXT-094, відновлення tech-profiel, піврічний строк доступу",
+    "nl": "Herhaalde acties op de site verholpen (tabbladprofiel van de extensie), extensie 0.9.7 samengevoegd met EXT-094, tech-profiel hersteld, halfjaarlijkse toegangsduur"
+  },
+  "waarom": {
+    "uk": "Скарги на повторні дії та поламані інтерфейси; пакет мусить стояти на фактично встановленому вмісті 20261204-070920",
+    "nl": "Klachten over herhaalde acties en kapotte schermen; pakket moet op de werkelijk geïnstalleerde inhoud 20261204-070920 staan"
+  },
+  "tak": "fix/ui-herhaly-20261204-110000",
+  "pr": null,
+  "commits": [
+    "0fb9d5a30877e7cc261f0a70f7de8f5349f394a9",
+    "2af02e97e5ec255fb899d968c9f1f3736d6bb6f3",
+    "5daffa3647f37f7cb5f645572992d6028e784527",
+    "a2e9ee9e2f877cd8d5de7803880883bae4eec884",
+    "4a8e211da73bb4b469fcd159d2ce75b1b55b352b",
+    "12e2db3b0e8c26a5fe243b4a7798587daf868dab",
+    "f21ed1051a942dc36315137ee380fde513230199",
+    "e585dcb8a72f9729a45dfb9d81930edf0ccabdf1",
+    "100eaa8afadba11dd189775affa05ce216c39b2a",
+    "64594b503d6f8fa6a028c914bc4d3a01b5edf869",
+    "84418085a3005a99c4c305b9c03d98f71c4785db",
+    "56b394afc3eec44c79a1a669b480aed1665fc6d5",
+    "c7013bb7703161c198c4d53b0124a10041147c59",
+    "fa2653950840e58e19685232c21ef069e7683541",
+    "b05d0b13d055e5b273efd2faeda872f011624805",
+    "b12daaaa83a55bb9156288dc7560f1329810224b",
+    "6aca6f34d54c16903037d62a25361d6778d18d1c",
+    "396aa42f30fd75670dafb100e6a6452d6eec4c81",
+    "d84053e0b810c413913bbdac76b21e4e5b51f6f2",
+    "d41a80de144498446928ab09cc8cb07804056bd4",
+    "92cf2c68c217605e2d903f8b8ab4a58ffd30379a",
+    "2d84d92ba3d67f72f371d249344c45f046339f83",
+    "832aa9f64ad44e586806c198d9c47b834ccdd1e6",
+    "c805cdaef1d0cc1dfc532640488da6abc22be54f",
+    "46fb9cfd5282103f9d95cbe78b52daa1c0f0cb80",
+    "513334065b3918fa629861a22463830bf6ed7438",
+    "1576d1f2df03ec3d7b4fb061e76fcbb89d6d0d42",
+    "4ab964d78753da767a91d218957684da68456218",
+    "03a15b2b70ce77cfff418690d4339fe9ce4cf159",
+    "de2c4bfa63e016a25c750ada178bea727fb5fd40",
+    "9db622e2b843c779c551214da033a1d282010637",
+    "edd3f2c25e6a3fae2afedf4154ba77f089ee0a73",
+    "3f8af98df04060ca6829a09860176cbb64593596",
+    "35ef254f27f8c106f5e02c1472e65aec1240d310",
+    "52eb88d81e28bb2e535d9a2ce0cf9b3a0bf45e4d",
+    "aa6818e607baa6cba2720d7c6310cc5a985e82c0",
+    "1acf23466fb17259f3b9a99ffa9bb860a37e287a",
+    "077c2187758f0e600b01819c3be56c6f2e33fc43",
+    "3cca3395216bc88fd7cfda723e766d2f65d50d16"
+  ]
+}

@@ -1,23 +1,44 @@
-// Vlag `aanmeldmethoden-vnext` (standaard UIT, migratie 0198): één OFREP-verzoek per pagina, uitkomst in sessionStorage zodat de volgende
-// pagina meteen de juiste aanmeldpagina toont. Fout of geen antwoord = UIT = precies de oude pagina (src/toegangslaag-panelen.tsx).
-// Zelfde patroon als src/afstemming-vnext/afstemming-vlag.ts.
-import { useEffect, useState } from 'react';
-import { api } from '../platform/client';
-import { vlagBody } from '../tech/ruimtes/ruimtes-vlag';
+// Прапорець `aanmeldmethoden-vnext` (міграція 0198) та взаємосумісний `aanmeldmethoden-kaart-v2` (міграція 0321).
+// Делегує до центральної проміжної пам'яті `functievlag-lezen` без окремих запитів OFREP.
 import { AANMELD_VLAG } from '../../shared/aanmeld-vnext-model';
+import { AANMELDMETHODEN_KAART_V2_VLAG } from '../aanmeldmethoden-v2/vlag';
+import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 const SLEUTEL = `mr-vlag:${AANMELD_VLAG}`;
 
-export function laadAanmeldVlag(): Promise<boolean> {
-  try { const c = sessionStorage.getItem(SLEUTEL); if (c === '1') return Promise.resolve(true); if (c === '0') return Promise.resolve(false); } catch { /* geen opslag */ }
-  return api.post(`/api/ofrep/v1/evaluate/flags/${AANMELD_VLAG}`, vlagBody())
-    .then((r) => { const aan = (r.data as { value?: boolean })?.value === true; try { sessionStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* geen opslag */ } return aan; })
-    .catch(() => false);
+function leesHint(): boolean {
+  try {
+    return sessionStorage.getItem(SLEUTEL) === '1';
+  } catch {
+    return false;
+  }
 }
 
-/** true zodra de vlag aan staat; begint met de gecachete waarde (of UIT) en verifieert één keer. */
-export function useAanmeldVnext(): boolean {
-  const [aan, setAan] = useState(() => { try { return sessionStorage.getItem(SLEUTEL) === '1'; } catch { return false; } });
-  useEffect(() => { let actief = true; void laadAanmeldVlag().then((v) => { if (actief) setAan(v); }); return () => { actief = false; }; }, []);
+export async function laadAanmeldVlag(opnieuw = false): Promise<boolean> {
+  const m = await laadVlaggen(opnieuw);
+  const aan = m.get(AANMELD_VLAG)?.value === true || m.get(AANMELDMETHODEN_KAART_V2_VLAG)?.value === true;
+  if (m.has(AANMELD_VLAG) || m.has(AANMELDMETHODEN_KAART_V2_VLAG)) {
+    try {
+      sessionStorage.setItem(SLEUTEL, aan ? '1' : '0');
+    } catch { /* без сховища сеансу */ }
+  }
   return aan;
+}
+
+/** Synchrone toestand { aan, klaar } zonder oud->nieuw flits voor ToegangslaagWeergave. */
+export function useAanmeldVnextStaat(): { aan: boolean; klaar: boolean } {
+  const s1 = useVlagStaat(AANMELD_VLAG, false);
+  const s2 = useVlagStaat(AANMELDMETHODEN_KAART_V2_VLAG, false);
+  if (!s1.klaar && !s2.klaar) {
+    if (vlaggenBekend()) {
+      return { aan: vlagNu(AANMELD_VLAG, false) || vlagNu(AANMELDMETHODEN_KAART_V2_VLAG, false), klaar: true };
+    }
+    return { aan: leesHint(), klaar: false };
+  }
+  return { aan: s1.aan || s2.aan, klaar: true };
+}
+
+/** true, щойно прапорець увімкнено; реактивно оновлюється зі спільної пам'яті без блимання. */
+export function useAanmeldVnext(): boolean {
+  return useAanmeldVnextStaat().aan;
 }

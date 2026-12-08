@@ -12,10 +12,10 @@
 // (src/notities/NotitiesPagina.tsx, lui geladen), zonder vlag precies deze oude pagina. Dezelfde notities: de server houdt
 // app.notities en het bord (deze pagina) als spiegel gelijk, dus aan- of uitzetten verliest niets.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNotitiesVnext } from './notities/notities-vlag';
+import { useNotitiesVnextStaat } from './notities/notities-vlag';
 import { DIEPE_PARAMS, diepeWaarde, wisDiepeParams } from '../shared/zoek-diepe-link';
 const NotitiesPagina = lazy(() => import('./notities/NotitiesPagina'));
-import { AlertCircle, Check, Code2, Link2, ListChecks, NotebookPen, Pencil, Pin, PinOff, Plus, Search, Store, Tag, Trash2, Type, X, type LucideIcon } from 'lucide-react';
+import { AlertCircle, Code2, Link2, ListChecks, NotebookPen, Pencil, Pin, PinOff, Plus, Search, Store, Tag, Trash2, Type, X, type LucideIcon } from 'lucide-react';
 import { api, ApiError } from './platform/client';
 import { RuimteGeslotenVlak, RuimteStrook } from './RuimteStrook';
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../shared/ruimte-weergave';
@@ -27,7 +27,11 @@ import {
   ordenNotities, schoonEtiket, tekstUitLijst, vormUitEtiketten, zoekNotities,
   type NotitieKleur, type NotitieSoort, type NotitieVorm,
 } from '../shared/notities-model';
+import MerkLogo from './merk/MerkLogo';
+import { SkeletBlok } from './platform/SkeletBlok';
+import { LegeStaatKaart } from './platform/LegeStaatKaart';
 import './hub-notities.css';
+import './notities/notities-maquette.css';
 
 export type HubNotitie = { id: string; title: string; body: string; tags: string[]; author: string; createdAt: string; updatedAt: string };
 const body = () => ({ service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
@@ -39,8 +43,15 @@ export const hubNotities = (notes: readonly HubNotitie[] | null | undefined): Hu
 const SOORT_ICOON: Record<NotitieSoort, LucideIcon> = { tekst: Type, lijst: ListChecks, code: Code2, koppeling: Link2 };
 
 export default function HubNotes({ lang }: { lang: 'uk' | 'nl' }) {
-  const vnext = useNotitiesVnext();
-  if (vnext) return <Suspense fallback={<section className='vn' data-vn-pagina='laden' aria-busy='true' />}><NotitiesPagina lang={lang} /></Suspense>;
+  const { aan: vnext, klaar } = useNotitiesVnextStaat();
+  const skelet = (
+    <section className='vn' data-vn-pagina='laden' aria-busy='true' aria-label={lang === 'uk' ? 'Завантаження...' : 'Laden...'}>
+      <p className='sr-only' role='status'>{lang === 'uk' ? 'Завантаження...' : 'Laden...'}</p>
+      <SkeletBlok lang={lang} variant='kaarten' aantal={3} hoogte={104} />
+    </section>
+  );
+  if (!klaar) return skelet;
+  if (vnext) return <Suspense fallback={skelet}><NotitiesPagina lang={lang} /></Suspense>;
   return <HubNotesOud lang={lang} />;
 }
 
@@ -265,7 +276,7 @@ function HubNotesOud({ lang }: { lang: 'uk' | 'nl' }) {
           <ul className='hub-notes-apps-lijst'>
             {NOTITIE_APPS.map((app) => (
               <li key={app.id} data-hub-notes-app={app.id} data-hub-notes-app-stand={app.stand}>
-                <span className='hub-notes-app-monogram' aria-hidden='true'>{app.naam.slice(0, 1)}</span>
+                {app.logo && app.logo !== 'markdown' ? <MerkLogo id={app.id} naam={app.naam} logo={app.logo} maat={34} /> : <span className='hub-notes-app-monogram' aria-hidden='true'>{app.naam.slice(0, 1)}</span>}
                 <div>
                   <strong>{app.naam}</strong>
                   <small>{notitieTekst(app.uitleg, lang)}</small>
@@ -310,9 +321,25 @@ function HubNotesOud({ lang }: { lang: 'uk' | 'nl' }) {
         </div>
       ) : null}
 
-      {notes === null ? <p className='hub-notes-leeg'>{t('Завантаження…', 'Laden…')}</p>
-        : !notes.length && open !== 'nieuw' ? <p className='hub-notes-leeg' data-hub-notes-leeg='1'>{t('Нотаток ще немає. Додайте першу — або попросіть ШІ занотувати щось для вас.', 'Nog geen notities. Voeg de eerste toe — of vraag de AI iets voor u te noteren.')}</p>
-          : !gevonden.length ? <p className='hub-notes-leeg' data-hub-notes-geen-treffer='1'><Check aria-hidden='true' />{t('За цим фільтром нотаток немає.', 'Met dit filter zijn er geen notities.')}</p>
+      {notes === null ? <SkeletBlok lang={lang} variant='kaarten' aantal={3} hoogte={88} />
+        : !notes.length && open !== 'nieuw' ? (
+          <LegeStaatKaart
+            className='hub-notes-leeg'
+            data-hub-notes-leeg='1'
+            icoon={<NotebookPen />}
+            uitleg={t('Нотаток ще немає. Додайте першу — або попросіть ШІ занотувати щось для вас.', 'Nog geen notities. Voeg de eerste toe — of vraag de AI iets voor u te noteren.')}
+            actie={{ label: t('Нова нотатка', 'Nieuwe notitie'), icoon: <Plus />, onClick: () => start() }}
+          />
+        )
+          : !gevonden.length ? (
+            <LegeStaatKaart
+              className='hub-notes-leeg'
+              data-hub-notes-geen-treffer='1'
+              icoon={<Search />}
+              uitleg={t('За цим фільтром нотаток немає.', 'Met dit filter zijn er geen notities.')}
+              actie={{ label: t('Скинути фільтр', 'Filter wissen'), icoon: <X />, onClick: () => { setVraag(''); setEtiket(''); setSoortFilter(''); } }}
+            />
+          )
             : (
               <ul className='hub-notes-lijst'>
                 {gevonden.map((n) => {

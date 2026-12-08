@@ -50,7 +50,8 @@ export async function main(): Promise<number> {
     check(`${slug}: het recept noemt het eigen adres en nooit een oud pad`,
       alles.includes(agentUrl(slug)) && !alles.includes(OUD_GEDEELD_URL) && !alles.includes(oudAgentUrl(slug)) && !/\/ai\/[a-z]+/.test(alles) && !/mcp\.tarasevych\.com\/mcp\b/.test(alles));
     check(`${slug}: er zijn stappen in uk én nl, en elke knop heeft een tweetalig opschrift`,
-      r.stappen.length >= 3 && r.stappen.every(([uk, nl]) => uk.length > 10 && nl.length > 10 && uk !== nl) && r.knoppen.every((k) => k.label[0] && k.label[1] && (k.href || k.kopieer)));
+      r.stappen.length >= 3 && r.stappen.every(([uk, nl]) => uk.length > 10 && nl.length > 10 && uk !== nl) && r.knoppen.every((k) => k.label[0] && k.label[1] && (k.href || k.kopieer || k.soort === 'sleutel')));
+    // KOPPELAARS-001: de knop 'sleutel' (ZCode) maakt een sleutel via de server en heeft dus geen href of kopieertekst.
     check(`${slug}: geen «plak een token» waar OAuth bestaat`, !/вставте токен|plak het token|Bearer/i.test(r.stappen.map((s) => s.join(' ')).join(' ')) || slug === 'grok');
   }
 
@@ -88,8 +89,8 @@ export async function main(): Promise<number> {
     !recept('gemini').knoppen.some((k) => k.soort === 'web' || k.soort === 'deeplink') && !!recept('gemini').grens && JSON.parse(geminiCliConfig('gemini')).mcpServers[SERVER_NAAM].httpUrl === agentUrl('gemini') && /2026/.test(recept('gemini').grens![0]));
   check('Grok: eerlijk — geen verzonnen vendorknop, wel mcp.json en de grens benoemd',
     !recept('grok').knoppen.some((k) => k.soort === 'web' || k.soort === 'deeplink') && !!recept('grok').grens && JSON.parse(mcpJsonConfig('grok')).mcpServers[SERVER_NAAM].url === agentUrl('grok'));
-  check('heeftEenKlik: Cursor, Copilot, Claude (opdracht), Antigravity (opdracht) en AutoClaw (opdracht) wel; ChatGPT, Gemini en Grok niet',
-    heeftEenKlik('cursor') && heeftEenKlik('copilot') && heeftEenKlik('claude') && heeftEenKlik('antigravity') && heeftEenKlik('autoclaw') && !heeftEenKlik('gpt') && !heeftEenKlik('gemini') && !heeftEenKlik('grok'));
+  check('heeftEenKlik: Cursor, Copilot, Claude (opdracht), Codex (opdracht), Antigravity (opdracht) en AutoClaw (opdracht) wel; ChatGPT, Gemini en Grok niet',
+    heeftEenKlik('cursor') && heeftEenKlik('copilot') && heeftEenKlik('claude') && heeftEenKlik('codex') && heeftEenKlik('antigravity') && heeftEenKlik('autoclaw') && !heeftEenKlik('gpt') && !heeftEenKlik('gemini') && !heeftEenKlik('grok'));
 
   // ================================================================ 3. de WARE stand: v2 + erfenis + deur
   check('stand: v2-koppeling → verbonden, niet oud', standVan({ v2: 1, erfenis: 0, deur: 0 }).code === 'v2' && standVan({ v2: 1, erfenis: 0, deur: 0 }).verbonden && !standVan({ v2: 1, erfenis: 0, deur: 0 }).alleenOud);
@@ -140,8 +141,8 @@ export async function main(): Promise<number> {
   // ================================================================ 6. logo's uit het ene register (src/merk)
   const herstel = nepBrowser();
   const { aiLogo, aiEigenaar } = await import('../../src/agenten/gegevens').finally(() => undefined);
-  check('aiLogo: Gemini, Copilot en Antigravity krijgen hun merk, geen pseudo-logo (aiclient) meer', aiLogo('Gemini') === 'gemini' && aiLogo('GitHub Copilot') === 'copilot' && aiLogo('Antigravity') === 'antigravity' && aiLogo('Claude Code') === 'claude' && aiLogo('ChatGPT') === 'openai' && aiLogo('ноутбук Олени') === 'aiclient');
-  check('aiEigenaar kent alle zeven makers', ['Claude', 'ChatGPT', 'Grok', 'Gemini', 'Copilot', 'Cursor', 'Antigravity'].every((n) => aiEigenaar(n).length > 2));
+  check('aiLogo: Gemini, Copilot, Codex en Antigravity krijgen hun merk, geen pseudo-logo (aiclient) meer', aiLogo('Gemini') === 'gemini' && aiLogo('GitHub Copilot') === 'copilot' && aiLogo('OpenAI Codex') === 'codex' && aiLogo('Antigravity') === 'antigravity' && aiLogo('Claude Code') === 'claude' && aiLogo('ChatGPT') === 'openai' && aiLogo('ноутбук Олени') === 'aiclient');
+  check('aiEigenaar kent alle makers inclusief Codex', ['Claude', 'ChatGPT', 'Codex', 'Grok', 'Gemini', 'Copilot', 'Cursor', 'Antigravity', 'AutoClaw'].every((n) => aiEigenaar(n).length > 2));
   herstel();
   const { merkSleutel } = await import('../../src/merk/merk-register');
   const tabel = lees('src/merk/merk-tabel.ts');
@@ -153,7 +154,8 @@ export async function main(): Promise<number> {
     lees('src/McpDienstWeergave.tsx').includes('<AgentLogo agent={a.slug}') && lees('src/McpDienstWeergave.tsx').includes('#agent/${a.slug}') && !lees('src/McpDienstWeergave.tsx').includes('bearerSample'));
 
   // ================================================================ 7. navigatie: alles over AI in het AI-deel, met een directe weg naar #agent/<slug>
-  check('ai.*/agents heeft directe ingangen per AI naar de hub (#agent/<slug>)', lees('src/AIDienstWeergave.tsx').includes("hubUrl(`agent/${a.slug}`)") && lees('src/AIDienstWeergave.tsx').includes("data-ai-agent-ingangen='1'"));
+  // BREEDTE-002 (15.11.2026): de rij ingangen is opgegaan in de catalogus van AI-kaarten (één kaart per AI, met «Права, токени й журнал»).
+  check('ai.*/agents heeft directe ingangen per AI naar de hub (#agent/<slug>) — in de catalogus van AI-kaarten', lees('src/agenten/AgentCatalogus.tsx').includes("hubUrl(`agent/${a.slug}`)") && lees('src/agenten/AgentCatalogus.tsx').includes("data-agent-catalogus='1'") && lees('src/ai-ecosysteem/AiEcosysteemPaneel.tsx').includes('<AgentCatalogus '));
   // INTEG-001 (03.11.2026, «блоки не повторюються»): «Підключені ШІ» heeft geen eigen zes knoppen «Підключити <ШІ>» meer (dubbel met
   // «Конектори»); het bord zit nu ín het blok «Підключити новий ШІ» van TabAi en linkt per AI naar zijn plek (data-knop='agent-pagina').
   check('«Підключені ШІ» (hub #ai) toont het bord, en het bord linkt naar de plek van de agent', lees('src/agenten/TabAi.tsx').includes('<AgentBord tr={tr} ingebed />') && lees('src/agenten/AgentBord.tsx').includes("data-knop='agent-pagina'") && !lees('src/agenten/TabAi.tsx').includes('data-ai-agent-ingangen'));

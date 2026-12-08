@@ -1,0 +1,194 @@
+{
+  "schema": 1,
+  "naam": "ecosysteem-7-golven",
+  "titel": {
+    "uk": "Комплексна 7-хвильова інтеграція екосистеми «Мій простір · Mijn Ruimte»",
+    "nl": "Integrale 7-golven ecosysteemintegratie «Mijn Ruimte»"
+  },
+  "samenvatting": {
+    "uk": "Наскрізне об’єднання 13 служб екосистеми «Мій простір · Mijn Ruimte» за 7 послідовними хвилями (HYGIENE-001, KERN-GRAF-001, TAKEN-FED-001, VERRIJK-001, ZOEK-KENNIS-001, TOEGANG-BUS-001, KLIMOP-ECO-001, RELEASE-001): узгодження клона й живої основи 20261205-202146, граф ресурсів mr:// і 13 служб у межах Lade, федерація 8 сховищ завдань із синхронізацією NAHADUVANNYA.md, конвеєри Пошта→Хмара→CRM→Календар, 360°-досьє, адаптери WebDAV/S3/MQTT/Zigbee2MQTT та некритичні правила Дому, повносервісний та гібридний pgvector-пошук із нуль-знаннєвою індексацією DEK у сесії, повний MCP v2 (<=64 символи), OAuth 2.1 + PKCE, розширений /api/v1 із забороненими областями, транзакційна шина подій і HMAC-вебвиклики, міжслужбові робочі потоки з миттєвим вимикачем та пасивна звірка «Плюща».",
+    "nl": "End-to-end integratie van alle 13 ecosysteemdiensten van Mijn Ruimte in 7 golven (HYGIENE-001 t/m KLIMOP-ECO-001 en RELEASE-001): git- en livebasis-afstemming (20261205-202146), mr://-brongraaf en 13 diensten binnen Lade, takenfederatie over 8 bronnen met NAHADUVANNYA.md-synchronisatie, pijplijnen Mail→Cloud→CRM→Agenda, 360°-klantdossier, WebDAV/S3/MQTT/Zigbee2MQTT-adapters en niet-kritieke huisregels, volledig en hybride pgvector-zoeken met zero-knowledge DEK-sessie-indexering, volledige MCP v2 (<=64 tekens), OAuth 2.1 + PKCE, uitgebreide /api/v1 met onvoorwaardelijk verboden scopes, transactionele gebeurtenissenbus en HMAC-webhooks, ecosysteem-werkstromen met noodstop en passieve Klimop-pariteit."
+  },
+  "termen": {
+    "uk": [
+      "7 хвиль інтеграції",
+      "екосистема",
+      "mr uri граф",
+      "федерація завдань",
+      "гібридний пошук pgvector",
+      "шина подій",
+      "робочі потоки",
+      "перевірка випуску"
+    ],
+    "nl": [
+      "7 golven integratie",
+      "ecosysteem",
+      "mr uri graaf",
+      "takenfederatie",
+      "hybride zoeken pgvector",
+      "gebeurtenissenbus",
+      "ecosysteem werkstromen",
+      "release manifest"
+    ]
+  },
+  "paden": [
+    "shared/ecosysteem-uri.ts",
+    "shared/ruimte-scheiding.ts",
+    "shared/taken-federatie-model.ts",
+    "shared/werkstromen-model.ts",
+    "shared/zoek-model.ts",
+    "shared/connector-v2/",
+    "backend/ecosysteem-koppelingen.ts",
+    "backend/taken-federatie.ts",
+    "backend/mail-regels-pijplijn.ts",
+    "backend/klantrelatiebeheer-dossier.ts",
+    "backend/huis-mqtt-brug.ts",
+    "backend/huis-regels-uitvoerder.ts",
+    "backend/github-afstemming-stroom.ts",
+    "backend/zoek-sleutelkluis-index.ts",
+    "backend/zoek/vectoren.ts",
+    "backend/mcp-klant-oauth.ts",
+    "backend/api-v1-schrijven.ts",
+    "backend/ecosysteem-gebeurtenissen.ts",
+    "backend/ecosysteem-webhooks.ts",
+    "backend/ecosysteem-werkstromen.ts",
+    "backend/klimop-platform-brug.ts",
+    "src/ecosysteem/",
+    "src/taken/",
+    "src/ai-ecosysteem/WerkstromenBouwer.tsx",
+    "migrations/0362_ecosysteem_koppelingen.sql",
+    "migrations/0363_taken_federatie.sql",
+    "migrations/0364_verrijk_vlaggen.sql",
+    "migrations/0365_zoek_kennis_en_pgvector.sql",
+    "migrations/0366_toegang_bus_en_vlaggen.sql",
+    "migrations/0367_ecosysteem_werkstromen.sql",
+    "migrations/rechten.sql",
+    "deploy/agent/agent.mjs",
+    "extension/bewaker.js",
+    "scripts/nahaduvannya-sync.mjs"
+  ],
+  "werk": [
+    {
+      "taakId": "HYGIENE-001",
+      "tak": "feature/hygiene-001-20261206-231500",
+      "agent": "antigravity",
+      "model": "gemini-3.1-pro",
+      "datum": "2026-12-06",
+      "uk": "Хвиля 0: синхронізовано клон hub і дзеркало bron з живою основою 20261205-202146 (18ac166c), увімкнено захист гілок voornaamst/integratie, перенесено вдосконалення із супутніх пакетів (extension/bewaker.js, shared/ai-toegang.ts, shared/mail-acties.ts) та заархівовано дублі на R:."
+    },
+    {
+      "taakId": "KERNGRAF-001",
+      "tak": "feature/kern-graf-001-20261207-001500",
+      "agent": "antigravity",
+      "model": "gemini-3.1-pro",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 1: розширено DEELBARE_DIENSTEN до 13 служб і DIENSTEN у geheugen-taken, створено mr:// URI-граф і міграцію 0362 (app.ecosysteem_koppelingen із FORCE RLS), узгоджено Lade для notities, інтегровано GekoppeldeMiddelenBalk.tsx у 9 службах."
+    },
+    {
+      "taakId": "TAKENFED-001",
+      "tak": "feature/taken-federatie-20261207-004000",
+      "agent": "antigravity",
+      "model": "gemini-3.1-pro",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 2: реалізовано міграцію 0363 (app.taken_federatie_spiegel), агрегацію й двосторонні мутації по 8 сховищах завдань у межах Lade, сторінку /taken, маршрути календаря/сповіщень і безпечну SHA-256 синхронізацію NAHADUVANNYA.md."
+    },
+    {
+      "taakId": "VERRIJK-001",
+      "tak": "feature/verrijk-cloud-huis-20261207-004000",
+      "agent": "gemini",
+      "model": "gemini-3.1-pro",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 3 (треки 3A/3B/3C): міграція 0364 (4 прапорці, app.huis_mqtt_koppelingen), конвеєр Пошта→Хмара→CRM→Календар/Завдання (fail-closed 207 при закритій Sleutelkluis), 360°-досьє CRM, WebDAV/S3 дерево й перенесення, міст MQTT/Zigbee2MQTT, некритичний виконавець правил Дому без KRITIEKE_SOORTEN та потік GitHub↔Звірка↔Пам'ять."
+    },
+    {
+      "taakId": "ZOEKKENNIS-001",
+      "tak": "feature/zoek-kennis-001-20261207-004000",
+      "agent": "antigravity",
+      "model": "gemini-3.1-pro",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 4: міграція 0365 (pgvector + app.zoek_vectoren + покривний індекс app.zoek_objecten), розширення ZOEK_BRONNEN до всіх служб, нуль-знаннєвий оперативний індекс In-Session Indexering для DEK-даних (klant/geheugen), гібридний RRF-пошук і блок «Пов'язані знання вашого простору»."
+    },
+    {
+      "taakId": "TOEGANGBUS-001",
+      "tak": "feature/toegang-bus-001-20261207-004000",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 5: міграція 0366 (4 RLS-таблиці й 3 прапорці), повний екосистемний набір MCP v2 (<=64 символи, ai-bevestiging), OAuth 2.1 + PKCE (S256) для зовнішніх клієнтів, /api/v1 із прив'язкою до prive, Idempotency-Key та безумовною забороною 4 небезпечних областей, транзакційна шина подій і HMAC-вебвиклики."
+    },
+    {
+      "taakId": "KLIMOPECO-001",
+      "tak": "feature/klimop-eco-001-20261207-014000",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 6: міграція 0367 (розширення 0350 без дублікатів + FORCE RLS), конструктор міжслужбових робочих потоків WerkstromenBouwer.tsx, передплатник шини подій із захистом від циклів (diepte >= 5 / keten_id) та миттєвим вимикачем noodstop, і пасивна звірка «Плюща» в backend/klimop-platform-brug.ts."
+    },
+    {
+      "taakId": "RELEASE-001",
+      "tak": "feature/release-001-20261207-021000",
+      "agent": "antigravity",
+      "model": "gemini-3.1-pro",
+      "datum": "2026-12-07",
+      "uk": "Хвиля 7: послідовна інтеграція всіх 7 хвиль, чорноскринькові приймальні тести RLS/безпеки на PostgreSQL 18.6, вирівнювання geinstalleerd.json до живої версії 20261205-202146, оформлення BIJDRAGE-001, TRACE-001 і UITROL-MANIFEST.json із усіма 12 прапорцями."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "ecosysteem-koppelingen-v1",
+      "uk": "Канонічний граф зв'язків mr://<ruimte>/<dienst>/<soort>/<id> між 13 службами у межах Lade (inLade) із таблицею app.ecosysteem_koppelingen (FORCE RLS) та панеллю GekoppeldeMiddelenBalk у 9 службах.",
+      "nl": "Canonieke koppelingsgraaf mr://<ruimte>/<dienst>/<soort>/<id> over 13 diensten binnen Lade (inLade) met app.ecosysteem_koppelingen (FORCE RLS) en GekoppeldeMiddelenBalk in 9 diensten.",
+      "sinds": "KERN-GRAF-001",
+      "staat": "actief"
+    },
+    {
+      "id": "taken-federatie-v1",
+      "uk": "Єдина федерація 8 сховищ завдань (bord, geheugen, notities, crm, afstemming, github, agenda, nahaduvannya) на /taken із двосторонніми мутаціями та детермінованою SHA-256 синхронізацією NAHADUVANNYA.md.",
+      "nl": "Geünificeerde federatie van 8 takenbronnen op /taken met tweerichtingsmutaties en deterministische SHA-256-synchronisatie van NAHADUVANNYA.md.",
+      "sinds": "TAKENFED-001",
+      "staat": "actief"
+    },
+    {
+      "id": "verrijk-pijplijnen-en-adapters-v1",
+      "uk": "Наскрізні конвеєри Пошта→Хмара→CRM→Календар/Завдання з fail-closed 207 при закритій Sleutelkluis, 360°-досьє CRM, живе дерево WebDAV/S3, міст MQTT/Z2M, некритичні правила Дому без KRITIEKE_SOORTEN та синхронізація GitHub↔Звірка↔Стрім.",
+      "nl": "Pijplijnen Mail→Cloud→CRM→Agenda/Taken met fail-closed 207 bij gesloten Sleutelkluis, CRM 360°-dossier, live WebDAV/S3-boom, MQTT/Z2M-brug, niet-kritieke huisregels zonder KRITIEKE_SOORTEN en GitHub↔Afstemming↔Geheugen-stroom.",
+      "sinds": "VERRIJK-001",
+      "staat": "actief"
+    },
+    {
+      "id": "zoek-kennis-hybride-v1",
+      "uk": "Повносервісний пошук (ZOEK_BRONNEN), ефемерний сесійний індекс DEK (In-Session Indexering) із миттєвим затиранням при закритті Sleutelkluis та гібридний RRF + pgvector/real[] пошук із блоком «Пов'язані знання вашого простору».",
+      "nl": "Zoeken over alle diensten, efemere DEK-sessie-index met directe wissing bij vergrendeling van Sleutelkluis en hybride RRF + pgvector/real[]-zoeken met het blok «Verwante kennis van uw ruimte».",
+      "sinds": "ZOEKKENNIS-001",
+      "staat": "actief"
+    },
+    {
+      "id": "toegang-bus-en-werkstromen-v1",
+      "uk": "Повний набір MCP v2 (<=64 символи), OAuth 2.1 + PKCE (S256), ідемпотентні записи /api/v1 із прив'язкою до prive та безумовною забороною site.deploy/source.write/vault.write/device.command, транзакційна шина подій, HMAC-вебвиклики, міжслужбові робочі потоки з noodstop і захистом від циклів (diepte >= 5) та пасивна звірка «Плюща».",
+      "nl": "Volledige MCP v2-toolset (<=64 tekens), OAuth 2.1 + PKCE (S256), idempotente /api/v1-schrijfrechten vastgezet op prive met hard verbod op 4 kritieke scopes, transactionele gebeurtenissenbus, HMAC-webhooks, werkstromen met noodstop en lusbewaking (diepte >= 5) en passieve Klimop-pariteit.",
+      "sinds": "TOEGANGBUS-001",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-12-06",
+      "betreft": "Незмінність живого сервера та типові прапорці VLAG-001 без спрощень безпеки",
+      "uk": "Усі 7 хвиль мають працювати за типово вимкненими прапорцями app.feature_flags (aan=false, standaard=false), зберігати суворий FORCE ROW LEVEL SECURITY (mijnruimte_app проти mijnruimte_system), нульове знання Sleutelkluis DEK та ізоляцію Lade (userId, ruimte), а живий сервер *.tarasevych.com не змінюється без явного схвалення власником через Passkey.",
+      "nl": "Alle 7 golven moeten achter standaard-uit functievlaggen (aan=false, standaard=false) draaien, strikte FORCE ROW LEVEL SECURITY, Sleutelkluis DEK zero-knowledge en Lade-isolatie behouden, en de live server wordt nooit zonder expliciete Passkey-goedkeuring van de eigenaar gewijzigd.",
+      "behouden": [
+        "Чинні просторові кордони (Lade), FORCE RLS (0312) та нульове знання Sleutelkluis",
+        "Жодного розгортання чи запису на живий сервер без Passkey власника",
+        "Збереження наявних API (zoals uitbreidingen / agenten-systeem) при вимкнених прапорцях"
+      ],
+      "bron": "Початкове завдання власника від 2026-12-06 (7-хвильовий план інтеграції)"
+    }
+  ],
+  "open": [
+    {
+      "uk": "Очікується запуск повної перевірки, збірка пакета (orch pakket) у Gate 1 та ручне схвалення власника на сторінці «Оновлення» перед встановленням на сервер.",
+      "nl": "Wacht op volledige gate-tests, pakketbouw (orch pakket) in Gate 1 en handmatige goedkeuring door de eigenaar op Updates vóór installatie op de server."
+    }
+  ],
+  "bijgewerkt": "2026-12-07"
+}

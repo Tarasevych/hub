@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "RELEASE-001",
+  "agent": "antigravity",
+  "tak": "feature/release-001-20261207-021000",
+  "basisCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-07T02:10:00.000Z",
+  "bijgewerkt": "2026-12-07T22:21:32.926Z",
+  "omschrijving": "Консолідація всіх 7 хвиль інтеграції екосистеми (HYGIENE-001..KLIMOP-ECO-001), узгодження UITROL-BASIS/geinstalleerd.json, BIJDRAGE-001, TRACE-001 та підготовка UITROL-MANIFEST.json із 12 прапорцями (0362–0367).",
+  "kanaal": "github_pr",
+  "onderwerpen": [
+    "ecosysteem-7-golven"
+  ],
+  "overdrachten": [],
+  "releaseVersie": "20261207-222132",
+  "releaseSha256": "7b276bd48954b94aef734ed8469e85505ec6bdbbc7fb5cd1c8fe1a893577191b",
+  "releaseCommit": "487876e543bb926eb4a2797733c54c1f027c1e4e",
+  "releaseZip": "mijn-ruimte-20261207-222132-antigravity-overdracht.zip",
+  "regelsHerlezen": [
+    {
+      "van": "1.9.6",
+      "naar": "1.9.7",
+      "op": "2026-12-07T12:56:07.299Z"
+    },
+    {
+      "van": "1.9.7",
+      "naar": "1.9.7",
+      "op": "2026-12-07T15:40:39.736Z"
+    },
+    {
+      "van": "1.9.7",
+      "naar": "1.9.8",
+      "op": "2026-12-07T15:43:18.626Z"
+    }
+  ]
+}

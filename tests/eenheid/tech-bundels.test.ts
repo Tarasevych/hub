@@ -28,12 +28,14 @@ export async function main(): Promise<number> {
   check('bronPad: absoluut, relatief, ?query, node_modules en virtuele modules', bronPad(`${R}/src/BeheerConsoleWeergave.tsx`, R) === 'src/BeheerConsoleWeergave.tsx'
     && bronPad('src/geheimen/X.tsx?used', '') === 'src/geheimen/X.tsx' && bronPad(`${R}/node_modules/react/index.js`, R) === '' && bronPad('\0vite/preload-helper', R) === '');
   const tech = ['src/BeheerConsoleWeergave.tsx', 'src/BeheerUitrolWeergave.tsx', 'src/beheer-console.css', 'src/uitrol/Stap.tsx', 'src/geheimen/Kluis.tsx', 'src/diagnostiek/hulp.ts',
-    'src/overzicht/O.tsx', 'src/audit/A.tsx', 'src/terminal/Terminal.tsx', 'src/vlaggen/Vlaggen.tsx', 'src/ssh/SshCertificaat.tsx', 'src/guacamole/G.tsx', 'src/UitrolMeester.tsx'];
+    'src/overzicht/O.tsx', 'src/audit/A.tsx', 'src/terminal/Terminal.tsx', 'src/vlaggen/Vlaggen.tsx', 'src/ssh/SshCertificaat.tsx', 'src/guacamole/G.tsx', 'src/UitrolMeester.tsx', 'src/integraties/Integraties.tsx', 'src/integraties/Wizard.tsx'];
   const openbaar = ['src/tech/TechLaag.tsx', 'src/tech/tech-bundel.tsx', 'src/tech/TechPoort.tsx', 'src/MailFunctioneelWeergave.tsx', 'src/diagnose/Diagnose.tsx', 'src/ondersteuning/Ondersteuning.tsx',
     'src/agenten/X.tsx', 'src/AdministratieHulp.tsx', 'src/InstellingencentrumWeergave.tsx', 'src/instellingen/MijnDiensten.tsx', 'shared/tech-bundels.ts',
     // 20.10.2026: merkvormen zijn NIET technisch. Stonden in src/integraties/ en werden daardoor naar assets/tech/ geschreven;
-    // een gewone gebruiker kreeg 403 en zag geen merklogo op «Акаунти» (klacht «немає поштових логотипів»).
-    'src/merk/MerkLogo.tsx', 'src/merk/merk-logos.ts', 'src/merk/merk-register.ts', 'src/merk/Merk.tsx'];
+    // een gewone gebruiker kreeg 403 en zag geen merklogo op «Облікові записи» (klacht «немає поштових логотипів»).
+    'src/merk/MerkLogo.tsx', 'src/merk/merk-logos.ts', 'src/merk/merk-register.ts', 'src/merk/Merk.tsx',
+    // 09.11.2026 (PERF-001): integratiestrook op openbare pagina's, sinds lui laden in een eigen chunk.
+    'src/integraties/IntegratieStrook.tsx', 'src/integraties/catalogus-vlag.ts', 'src/integraties/integraties.css'];
   check('isTechModule: alle beheerpaden technisch', tech.every((p) => isTechModule(`${R}/${p}`, R)), tech.filter((p) => !isTechModule(`${R}/${p}`, R)).join());
   check('isTechModule: band/poort/diagnoselaag/mail/instellingen NIET technisch (nodig vóór activering)', openbaar.every((p) => !isTechModule(`${R}/${p}`, R)), openbaar.filter((p) => isTechModule(`${R}/${p}`, R)).join());
   check('isTechModule: markering // @tech-asset voor nieuwe pagina\'s buiten de lijst', isTechModule(`${R}/src/nieuw/Pagina.tsx`, R, () => '  // @tech-asset\nimport x') && !isTechModule(`${R}/src/nieuw/Pagina.tsx`, R, () => 'import x'));
@@ -56,7 +58,8 @@ export async function main(): Promise<number> {
     check('controleer: statische import door openbare bundel en modulepreload in index.html = FOUT', s.fouten.length === 2 && s.fouten.some((f: string) => f.includes('statisch')) && s.fouten.some((f: string) => f.includes('index.html')), JSON.stringify(s.fouten));
     check('controleer: geen enkele technische bundel = FOUT (configuratie stuk)', l.fouten.length === 1, JSON.stringify(l.fouten));
   } finally { for (const d of [goed, slecht, leeg]) rmSync(d, { recursive: true, force: true }); }
-  check('package.json: «npm run build» voert de bouwcontrole uit direct na vite build', /vite build && node scripts\/tech-bundels-controle\.mjs dist/.test(lees('package.json')));
+  const buildScript = String((JSON.parse(lees('package.json')) as { scripts?: Record<string, string> }).scripts?.build || '');
+  check('package.json: «npm run build» voert de bouwcontrole uit na vite build', /vite build\b[^|;]*&&\s*node scripts\/tech-bundels-controle\.mjs dist\b/.test(buildScript));
   const vc = lees('vite.config.ts');
   check('vite.config: chunkFileNames/assetFileNames via isTechChunk → assets/tech/', vc.includes('chunkFileNames: chunkNaam') && vc.includes('assetFileNames: assetNaam') && vc.includes("'assets/tech/[name]-[hash].js'"));
 
@@ -128,6 +131,8 @@ export async function main(): Promise<number> {
   };
   const TECHPAD = `${TECH_ASSET_PREFIX}AdminConsoleView-AbCdEf12.js`;
 
+  const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+  const herstelV1Kader = await beginV1TechKader();
   try {
     await tp.profielVan(eig);
     // Oud gedrag nagebootst: zonder poort zou /assets/… met «public, immutable» voor iedereen opgaan. Openbare bundels blijven zo.
@@ -173,10 +178,16 @@ export async function main(): Promise<number> {
     check('verlopen activering: 404', (await haal(TECHPAD, `${s.cookie}; ${b.waarde}`)).status === 404);
     check('HEAD zonder cookie ook 404', await new Promise<number>((ok2) => { const q = http.request({ host: '127.0.0.1', port: poort, path: TECHPAD, method: 'HEAD', headers: { host: HOST } }, (res) => { res.resume(); ok2(res.statusCode || 0); }); q.end(); }) === 404);
   } finally {
+    await herstelV1Kader();
     await new Promise<void>((r) => srv.close(() => r()));
     await pool.query('DELETE FROM app.tech_asset_toegang WHERE user_id=$1', [uid]).catch(() => undefined);
     await tp.beeindigenBijIntrekken(uid, 'handmatig').catch(() => undefined);
     for (const id of sessies) await pool.query("DELETE FROM app.records WHERE tbl='owner_service_sessions_v1' AND id=$1", [id]).catch(() => undefined);
+    if (!bestaand) {
+      await pool.query('DELETE FROM app.tech_activaties WHERE user_id=$1', [uid]).catch(() => undefined);
+      await pool.query('DELETE FROM app.tech_profielen WHERE user_id=$1', [uid]).catch(() => undefined);
+      await pool.query("DELETE FROM app.records WHERE tbl='users' AND id=$1", [uid]).catch(() => undefined);
+    }
     rmSync(dist, { recursive: true, force: true });
   }
   return einde();

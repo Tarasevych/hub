@@ -104,15 +104,15 @@ export async function main(): Promise<number> {
   // ================================================================ 1. het model houdt de ruimtes apart (zoals het menu)
   const std = standaardUiterlijkRuimtes();
   check('twee ruimtes in één veld, versie 2 (zelfde vorm als `sidebar` voor het menu)', std.versie === 2 && uiterlijkLeeg(std.gebruiker) && uiterlijkLeeg(std.technisch));
-  const oud = { modus: 'light', palet: 'puur', belPositie: { x: 0.2, y: 0.4 } };
+  const oud = { modus: 'light', palet: 'klassiek-wit', belPositie: { x: 0.2, y: 0.4 } };
   const gemigreerd = normaliseerUiterlijkRuimtes(oud);
   check('oud formaat (één los record) → GEBRUIKERSruimte, volledig behouden; technisch blijft leeg',
-    gemigreerd.gebruiker.modus === 'light' && gemigreerd.gebruiker.palet === 'puur' && gemigreerd.gebruiker.belPositie?.x === 0.2 && uiterlijkLeeg(gemigreerd.technisch), JSON.stringify(gemigreerd));
-  const na = metUiterlijkRuimte(gemigreerd, 'technisch', { modus: 'dark', palet: 'grifel' });
+    gemigreerd.gebruiker.modus === 'light' && gemigreerd.gebruiker.palet === 'klassiek-wit' && gemigreerd.gebruiker.belPositie?.x === 0.2 && uiterlijkLeeg(gemigreerd.technisch), JSON.stringify(gemigreerd));
+  const na = metUiterlijkRuimte(gemigreerd, 'technisch', { modus: 'dark', palet: 'maquette' });
   check('technisch opslaan verandert de gebruikersruimte niet (en omgekeerd)',
     JSON.stringify(na.gebruiker) === JSON.stringify(gemigreerd.gebruiker) && na.technisch.modus === 'dark'
-    && metUiterlijkRuimte(na, 'gebruiker', { modus: 'auto' }).technisch.palet === 'grifel');
-  check('uiterlijkVoorRuimte leest één ruimte uit beide formaten', uiterlijkVoorRuimte(oud, 'gebruiker').palet === 'puur' && uiterlijkLeeg(uiterlijkVoorRuimte(oud, 'technisch')));
+    && metUiterlijkRuimte(na, 'gebruiker', { modus: 'auto' }).technisch.palet === 'maquette');
+  check('uiterlijkVoorRuimte leest één ruimte uit beide formaten', uiterlijkVoorRuimte(oud, 'gebruiker').palet === 'klassiek-wit' && uiterlijkLeeg(uiterlijkVoorRuimte(oud, 'technisch')));
   check('rommel → beide ruimtes leeg', JSON.stringify(normaliseerUiterlijkRuimtes('x')) === JSON.stringify(std) && JSON.stringify(normaliseerUiterlijkRuimtes(null)) === JSON.stringify(std));
   const rommel = normaliseerUiterlijkRuimte({ onzin: 1, modus: 'paars', palet: 'neon', geluid: 'ja', belPositie: { x: 9, y: -9 }, laatstePad: { hub: '/bestaat-niet' }, routeBeeld: { 'mail:inbox': 'onzin' } });
   check('strikt genormaliseerd (browser én server): onbekende velden en waarden vallen weg',
@@ -123,8 +123,8 @@ export async function main(): Promise<number> {
     !normaliseerUiterlijkAccount({ avatar: 'data:image/png;base64,AAAA' }).avatar && !normaliseerUiterlijkAccount({ avatar: `https://a.test/${'x'.repeat(1100)}` }).avatar
     && normaliseerUiterlijkAccount({ avatar: 'https://lh3.googleusercontent.com/foto', taal: 'nl' }).taal === 'nl');
   // ---- punt 4: het technisch profiel heeft standaard een EIGEN uiterlijk, maar de eigenaar kan het veranderen
-  check('standaard technisch profiel = eigen set (donker + grifel); de gebruikersruimte houdt apparaat + sectiekleur',
-    STANDAARD_TECHNISCH.modus === 'dark' && STANDAARD_TECHNISCH.palet === 'grifel' && standaardVoorRuimte('technisch').modus === 'dark' && uiterlijkLeeg(standaardVoorRuimte('gebruiker')));
+  check('standaard technisch profiel = eigen set (donker + kleur); de gebruikersruimte houdt apparaat + sectiekleur',
+    STANDAARD_TECHNISCH.modus === 'dark' && STANDAARD_TECHNISCH.palet === 'kleur' && standaardVoorRuimte('technisch').modus === 'dark' && uiterlijkLeeg(standaardVoorRuimte('gebruiker')));
 
   // ---- de bron: één mechaniek, dezelfde als die van het menu
   check('de opslag is per account EN per ruimte (`<account>|<ruimte>`), met een hint per tabblad voor het eerste beeld',
@@ -153,6 +153,8 @@ export async function main(): Promise<number> {
   const opslaanS = (b: B2, weergave: unknown, ruimte?: string) => b.verzoek('id.tarasevych.com', '/api/owner/ui/weergave/save', b.ctxBody('identity', { weergave, ...(ruimte === undefined ? {} : { ruimte }) }));
   const lezenS = (b: B2, ruimte?: string) => b.verzoek('id.tarasevych.com', '/api/owner/ui/weergave', b.ctxBody('identity', ruimte === undefined ? {} : { ruimte }));
   const bootstrap = async (b: B2) => (await b.verzoek('id.tarasevych.com', '/api/owner/ui/preferences', b.ctxBody('identity'))).data;
+  const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+  const herstelV1Kader = await beginV1TechKader();
   try {
     const b = G.browser();
     await b.aanmelden(`sub-wpa-eig-${T}`, eigenaar, { service: 'identity', intent: 'login' });
@@ -167,24 +169,24 @@ export async function main(): Promise<number> {
       weigerLees.status === 403 && JSON.stringify(weigerLees.data).includes('TECH_PROFIEL_VEREIST'), `${weigerLees.status} ${weigerLees.body.slice(0, 140)}`);
     check('onbekende ruimte → 403 (geen stille val terug naar een andere ruimte)', (await opslaanS(b, { modus: 'dark' }, 'eigenaar')).status === 403);
 
-    const gebOk = await opslaanS(b, { modus: 'light', palet: 'puur', belPositie: { x: 0.3, y: 0.4 }, laatstePad: { mail: '/inbox' }, onzin: 'weg' });
+    const gebOk = await opslaanS(b, { modus: 'light', palet: 'klassiek-wit', belPositie: { x: 0.3, y: 0.4 }, laatstePad: { mail: '/inbox' }, onzin: 'weg' });
     check('gebruikersruimte opslaan (standaard, zonder veld «ruimte»): 200, ruimte «gebruiker», strikt genormaliseerd',
-      gebOk.status === 200 && gebOk.data.ruimte === 'gebruiker' && gebOk.data.weergave?.modus === 'light' && gebOk.data.weergave?.palet === 'puur'
+      gebOk.status === 200 && gebOk.data.ruimte === 'gebruiker' && gebOk.data.weergave?.modus === 'light' && gebOk.data.weergave?.palet === 'klassiek-wit'
       && gebOk.data.weergave?.belPositie?.x === 0.3 && !('onzin' in (gebOk.data.weergave || {})), `${gebOk.status} ${gebOk.body.slice(0, 220)}`);
     check('de bootstrap geeft de GEBRUIKERSruimte mee (zodat het eerste beeld op een nieuw toestel meteen klopt)', (await bootstrap(b)).weergave?.modus === 'light');
     check('de menuvoorkeuren bewaren wist het uiterlijk niet (één rij, twee losse velden)',
       (await b.verzoek('id.tarasevych.com', '/api/owner/ui/preferences/save', b.ctxBody('identity', { menu: [], language: 'nl' }))).status === 200 && (await bootstrap(b)).weergave?.modus === 'light');
     const teGroot = await opslaanS(b, { modus: 'light', auto: { soort: 'zon', plaats: 'x'.repeat(9000) } });
-    check('een te grote waarde wordt geweigerd (413), de opgeslagen stand blijft', teGroot.status === 413 && (await lezenS(b)).data.weergave?.palet === 'puur', `${teGroot.status}`);
+    check('een te grote waarde wordt geweigerd (413), de opgeslagen stand blijft', teGroot.status === 413 && (await lezenS(b)).data.weergave?.palet === 'klassiek-wit', `${teGroot.status}`);
 
     await tp.activeren(eigUser, b.tab, 60, 'eenheidstest uiterlijk per profiel');
-    const techOk = await opslaanS(b, { modus: 'dark', palet: 'grifel' }, 'technisch');
+    const techOk = await opslaanS(b, { modus: 'dark', palet: 'maquette' }, 'technisch');
     check('met lopend technisch profiel: eigen uiterlijk opslaan, ruimte «technisch»',
-      techOk.status === 200 && techOk.data.ruimte === 'technisch' && techOk.data.weergave?.palet === 'grifel', `${techOk.status} ${techOk.body.slice(0, 160)}`);
-    check('de gebruikersruimte is NIET veranderd door het technische profiel', (await lezenS(b)).data.weergave?.palet === 'puur' && (await bootstrap(b)).weergave?.modus === 'light');
+      techOk.status === 200 && techOk.data.ruimte === 'technisch' && techOk.data.weergave?.palet === 'maquette', `${techOk.status} ${techOk.body.slice(0, 160)}`);
+    check('de gebruikersruimte is NIET veranderd door het technische profiel', (await lezenS(b)).data.weergave?.palet === 'klassiek-wit' && (await bootstrap(b)).weergave?.modus === 'light');
     check('en omgekeerd: de gebruikersruimte opslaan laat het technische uiterlijk staan',
-      (await opslaanS(b, { modus: 'auto' })).status === 200 && (await lezenS(b, 'technisch')).data.weergave?.palet === 'grifel');
-    check('de bootstrap bevat nooit de technische stand', (await bootstrap(b)).weergave?.palet !== 'grifel');
+      (await opslaanS(b, { modus: 'auto' })).status === 200 && (await lezenS(b, 'technisch')).data.weergave?.palet === 'maquette');
+    check('de bootstrap bevat nooit de technische stand', (await bootstrap(b)).weergave?.palet !== 'maquette');
 
     const b2 = G.browser();
     b2.jar.clear(); for (const [k, v] of b.jar) b2.jar.set(k, v); // zelfde browser/sessie, ander tabblad
@@ -199,7 +201,7 @@ export async function main(): Promise<number> {
     check('gewoon account: eigen (leeg) uiterlijk, nooit dat van de eigenaar', gewGeb.status === 200 && !gewGeb.data.weergave?.palet, `${gewGeb.status} ${gewGeb.body.slice(0, 160)}`);
     const rij = (await pool.query("select data->'weergave' as w from app.records where tbl='owner_ui_preferences_v1' and data->>'userId'=$1", [eigUser.id])).rows[0]?.w as { versie?: number; gebruiker?: { modus?: string; palet?: string }; technisch?: { modus?: string; palet?: string } } | undefined;
     check('database: één veld «weergave» met BEIDE ruimtes apart (versie 2); opslaan vervangt alleen de eigen ruimte',
-      rij?.versie === 2 && rij?.gebruiker?.modus === 'auto' && !rij?.gebruiker?.palet && rij?.technisch?.palet === 'grifel' && rij?.technisch?.modus === 'dark', JSON.stringify(rij).slice(0, 200));
+      rij?.versie === 2 && rij?.gebruiker?.modus === 'auto' && !rij?.gebruiker?.palet && rij?.technisch?.palet === 'maquette' && rij?.technisch?.modus === 'dark', JSON.stringify(rij).slice(0, 200));
     const srv = readFileSync('backend/index.ts', 'utf8');
     check('server: één veld per account met metUiterlijkRuimte/uiterlijkVoorRuimte, zelfde poort (ownerMenuRuimte) als het menu',
       /const weergave=metUiterlijkRuimte\(current\?\.weergave,ruimte,value\)/.test(srv) && /return uiterlijkVoorRuimte\(row\?\.weergave,ruimte\)/.test(srv)
@@ -207,6 +209,7 @@ export async function main(): Promise<number> {
   } catch (e) {
     check('onverwachte fout (server)', false, String((e as Error)?.stack || e));
   } finally {
+    await herstelV1Kader();
     G.herstel();
     const ids = (await pool.query("select id from app.records where tbl='users' and data->>'email' = any($1)", [[eigenaar, gewoon]])).rows.map((r: { id: string }) => r.id);
     if (ids.length) {
@@ -220,19 +223,19 @@ export async function main(): Promise<number> {
 
   // ================================================================ 3. migratie van de bestaande gedeelde waarde (punt 3)
   const { ss, koek } = nepBrowser();
-  koek.zet(COOKIE, encodeURIComponent(JSON.stringify({ lang: 'nl', theme: 'dark', palet: 'puur', avatarUrl: 'https://lh3.googleusercontent.com/foto', notificationBellPosition: { x: 0.1, y: 0.2 }, lastPathByService: { mail: '/inbox' }, accountKeyByService: { hub: A, mail: A }, revision: 1 })));
+  koek.zet(COOKIE, encodeURIComponent(JSON.stringify({ lang: 'nl', theme: 'dark', palet: 'klassiek-wit', avatarUrl: 'https://lh3.googleusercontent.com/foto', notificationBellPosition: { x: 0.1, y: 0.2 }, lastPathByService: { mail: '/inbox' }, accountKeyByService: { hub: A, mail: A }, revision: 1 })));
   const sp = await import('../../src/gedeelde-voorkeuren');
   sp.migrateLegacyPresentationStorage();
   const naMigratie = sp.readSharedPreferences();
   check('migratie: de oude gedeelde waarde is nu van het ACTIEVE account in de GEBRUIKERSRUIMTE (niets verloren)',
-    sp.weergaveAccountNu() === A && sp.weergaveRuimteNu() === 'gebruiker' && naMigratie.theme === 'dark' && naMigratie.palet === 'puur' && naMigratie.lang === 'nl'
+    sp.weergaveAccountNu() === A && sp.weergaveRuimteNu() === 'gebruiker' && naMigratie.theme === 'dark' && naMigratie.palet === 'klassiek-wit' && naMigratie.lang === 'nl'
     && naMigratie.avatarUrl === 'https://lh3.googleusercontent.com/foto' && naMigratie.notificationBellPosition?.x === 0.1 && naMigratie.lastPathByService?.mail === '/inbox', JSON.stringify(naMigratie));
   const koekNa = uitCookie(koek.tekst());
   check('migratie: de cookie staat op versie 3, met een record per scope en geen gedeelde velden meer',
     Number(koekNa.versie) === 3 && !!koekNa.ruimtes?.[`${A}|gebruiker`] && koekNa.theme === undefined && koekNa.lang === undefined && koekNa.accountPerDienst?.hub === A, JSON.stringify(koekNa).slice(0, 240));
   sp.zetWeergaveRuimte('technisch');
-  check('migratie: het TECHNISCH profiel krijgt de oude waarde NIET — het houdt zijn eigen standaard (donker grifel)',
-    !koekNa.ruimtes?.[`${A}|technisch`] && sp.readSharedPreferences().theme === 'dark' && sp.readSharedPreferences().palet === 'grifel', JSON.stringify(sp.readSharedPreferences()));
+  check('migratie: het TECHNISCH profiel krijgt de oude waarde NIET — het houdt zijn eigen standaard (donker kleur)',
+    !koekNa.ruimtes?.[`${A}|technisch`] && sp.readSharedPreferences().theme === 'dark' && sp.readSharedPreferences().palet === 'kleur', JSON.stringify(sp.readSharedPreferences()));
   sp.zetWeergaveRuimte('gebruiker');
   sp.zetWeergaveAccount(B);
   check('migratie: een ANDER account krijgt de oude waarde niet (alleen het actieve account)',
@@ -241,16 +244,16 @@ export async function main(): Promise<number> {
 
   // ================================================================ 4. wisselen van account en van profiel loopt niet door
   sp.zetWeergaveRuimte('technisch');
-  sp.writeSharedPreferences({ theme: 'light', palet: 'violet' });
-  check('technisch profiel: eigen keuze opgeslagen onder zijn eigen scope', sp.readSharedPreferences().theme === 'light' && sp.readSharedPreferences().palet === 'violet');
+  sp.writeSharedPreferences({ theme: 'light', palet: 'maquette' });
+  check('technisch profiel: eigen keuze opgeslagen onder zijn eigen scope', sp.readSharedPreferences().theme === 'light' && sp.readSharedPreferences().palet === 'maquette');
   sp.zetWeergaveRuimte('gebruiker');
   check('terug in de gebruikersruimte: nog steeds de eigen stand (de keuze van het technische profiel loopt niet door)',
-    sp.readSharedPreferences().theme === 'dark' && sp.readSharedPreferences().palet === 'puur');
+    sp.readSharedPreferences().theme === 'dark' && sp.readSharedPreferences().palet === 'klassiek-wit');
   sp.zetWeergaveAccount(B);
   sp.writeSharedPreferences({ theme: 'auto', palet: 'kleur', lang: 'uk' });
   check('account B: eigen thema, eigen taal; niets van A', sp.readSharedPreferences().theme === 'auto' && sp.readSharedPreferences().palet === 'kleur' && sp.readSharedPreferences().lang === 'uk');
   sp.zetWeergaveAccount(A);
-  check('terug bij A: zijn eigen stand komt terug (en zijn taal)', sp.readSharedPreferences().theme === 'dark' && sp.readSharedPreferences().palet === 'puur' && sp.readSharedPreferences().lang === 'nl');
+  check('terug bij A: zijn eigen stand komt terug (en zijn taal)', sp.readSharedPreferences().theme === 'dark' && sp.readSharedPreferences().palet === 'klassiek-wit' && sp.readSharedPreferences().lang === 'nl');
   sp.zetWeergaveAccount('anon');
   check('anonieme bezoeker: eigen record «anon», niets van een account',
     sp.weergaveAccountNu() === 'anon' && !sp.readSharedPreferences().theme && !sp.readSharedPreferences().lang, JSON.stringify(sp.readSharedPreferences()));
@@ -266,16 +269,16 @@ export async function main(): Promise<number> {
   // ---- de server krijgt de wijziging, per ruimte, en alleen van het eigen account
   const sync2 = await import('../../src/weergave-uiterlijk');
   verzoeken.length = 0;
-  sync2.weergaveVanServer({ modus: 'light', palet: 'puur' }, { service: 'hub', scope: 'gebruiker-A' });
+  sync2.weergaveVanServer({ modus: 'light', palet: 'klassiek-wit' }, { service: 'hub', scope: 'gebruiker-A' });
   const accountVanServer = sp.weergaveAccountNu();
   check('bootstrap: de scope wordt de KORTE accountsleutel en de gebruikersruimte van de server wordt toegepast',
-    /^u-[a-f0-9]{8}$/.test(accountVanServer) && sp.readSharedPreferences().theme === 'light' && sp.readSharedPreferences().palet === 'puur', `${accountVanServer} ${JSON.stringify(sp.readSharedPreferences())}`);
+    /^u-[a-f0-9]{8}$/.test(accountVanServer) && sp.readSharedPreferences().theme === 'light' && sp.readSharedPreferences().palet === 'klassiek-wit', `${accountVanServer} ${JSON.stringify(sp.readSharedPreferences())}`);
   verzoeken.length = 0;
-  sp.writeSharedPreferences({ palet: 'grifel' });
+  sp.writeSharedPreferences({ palet: 'maquette' });
   await wacht(600);
   const opslaan = verzoeken.filter((r) => r.url.includes('/api/owner/ui/weergave/save'));
   check('een wijziging gaat gebundeld naar de server, met de ruimte van dit tabblad',
-    opslaan.length === 1 && opslaan[0].body.ruimte === 'gebruiker' && (opslaan[0].body.weergave as { palet?: string }).palet === 'grifel', JSON.stringify(opslaan[0]?.body || {}).slice(0, 200));
+    opslaan.length === 1 && opslaan[0].body.ruimte === 'gebruiker' && (opslaan[0].body.weergave as { palet?: string }).palet === 'maquette', JSON.stringify(opslaan[0]?.body || {}).slice(0, 200));
   check('`routeBeeld` (alleen een skelet-hint van deze browser) gaat NIET naar de server', !JSON.stringify(opslaan[0]?.body || {}).includes('routeBeeld'));
   verzoeken.length = 0;
   sync2.weergaveVanServer(undefined, { service: 'hub', scope: 'gebruiker-B' });
@@ -283,7 +286,7 @@ export async function main(): Promise<number> {
   await wacht(600);
   const naWissel = verzoeken.filter((r) => r.url.includes('/api/owner/ui/weergave/save'));
   check('na een accountwissel wordt niets van de vorige verstuurd; de opslag gaat op naam van het NIEUWE account',
-    naWissel.length === 1 && (naWissel[0].body.weergave as { palet?: string }).palet !== 'grifel' && (naWissel[0].body.weergave as { modus?: string }).modus === 'dark', JSON.stringify(naWissel.map((r) => r.body.weergave)).slice(0, 200));
+    naWissel.length === 1 && (naWissel[0].body.weergave as { palet?: string }).palet !== 'maquette' && (naWissel[0].body.weergave as { modus?: string }).modus === 'dark', JSON.stringify(naWissel.map((r) => r.body.weergave)).slice(0, 200));
   verzoeken.length = 0;
   sync2.weergaveVanServer(null, null);
   sp.writeSharedPreferences({ theme: 'light' });
@@ -297,31 +300,31 @@ export async function main(): Promise<number> {
   const cookieV3 = encodeURIComponent(JSON.stringify({
     versie: 3, revisie: 2, accountPerDienst: { hub: A },
     accounts: { [A]: { versie: 1, taal: 'nl' }, [B]: { versie: 1, taal: 'uk' } },
-    ruimtes: { [`${A}|gebruiker`]: { versie: 1, modus: 'dark', palet: 'puur' }, [`${A}|technisch`]: { versie: 1, modus: 'light', palet: 'violet' }, [`${B}|gebruiker`]: { versie: 1, modus: 'light', palet: 'kleur' } },
+    ruimtes: { [`${A}|gebruiker`]: { versie: 1, modus: 'dark', palet: 'klassiek-wit' }, [`${A}|technisch`]: { versie: 1, modus: 'light', palet: 'maquette' }, [`${B}|gebruiker`]: { versie: 1, modus: 'light', palet: 'kleur' } },
   }));
   const beeldA = eersteBeeld(cookieV3, {});
   check('eerste beeld: thema EN palet van het actieve account staan al op <html> (geen witte flits, geen sprong)',
-    beeldA.klassen.has('theme-dark') && beeldA.klassen.has('palet-puur') && beeldA.wortel.dataset.presentationTheme === 'dark' && beeldA.wortel.style.colorScheme === 'dark', [...beeldA.klassen].join(' '));
+    beeldA.klassen.has('theme-dark') && beeldA.klassen.has('palet-klassiek-wit') && beeldA.wortel.dataset.presentationTheme === 'dark' && beeldA.wortel.style.colorScheme === 'dark', [...beeldA.klassen].join(' '));
   check('eerste beeld: de taal van het account (nl), niet die van een ander account', beeldA.wortel.lang === 'nl' && beeldA.presentatie.lang === 'nl');
   const beeldTech = eersteBeeld(cookieV3, { 'tsv-weergave-ruimte': 'technisch' });
   check('eerste beeld in het TECHNISCH profiel: meteen de eigen stand van dat profiel, niet die van de gebruikersruimte',
-    beeldTech.klassen.has('theme-plum-light') && beeldTech.klassen.has('palet-violet') && !beeldTech.klassen.has('theme-dark'), [...beeldTech.klassen].join(' '));
+    beeldTech.klassen.has('theme-light') && beeldTech.klassen.has('palet-maquette') && !beeldTech.klassen.has('theme-dark'), [...beeldTech.klassen].join(' '));
   const beeldTechLeeg = eersteBeeld(encodeURIComponent(JSON.stringify({ versie: 3, revisie: 1, accountPerDienst: { hub: B }, accounts: {}, ruimtes: {} })), { 'tsv-weergave-ruimte': 'technisch' });
-  check('eerste beeld in het technisch profiel zonder eigen keuze: de standaard van dat profiel (donker grifel), punt 4',
-    beeldTechLeeg.klassen.has('theme-dark') && beeldTechLeeg.klassen.has('palet-grifel'), [...beeldTechLeeg.klassen].join(' '));
+  check('eerste beeld in het technisch profiel zonder eigen keuze: de standaard van dat profiel (donker kleur), punt 4',
+    beeldTechLeeg.klassen.has('theme-dark') && beeldTechLeeg.klassen.has('palet-kleur'), [...beeldTechLeeg.klassen].join(' '));
   const beeldB = eersteBeeld(cookieV3, { 'tsv-weergave-account': B });
   check('eerste beeld met een ander account in dit tabblad: zijn eigen thema en taal, nooit die van de ander',
     beeldB.klassen.has('theme-light') && beeldB.klassen.has('palet-kleur') && beeldB.wortel.lang === 'uk', `${[...beeldB.klassen].join(' ')} ${beeldB.wortel.lang}`);
   const beeldOud = eersteBeeld(encodeURIComponent(JSON.stringify({ lang: 'nl', theme: 'dark', palet: 'puur', accountKeyByService: { hub: A } })), {});
-  check('eerste beeld met de OUDE cookie (nog niet gemigreerd): gewoon de oude waarde, dus ook tijdens de release geen flits',
-    beeldOud.klassen.has('theme-dark') && beeldOud.klassen.has('palet-puur') && beeldOud.wortel.lang === 'nl' && beeldOud.presentatie.domainAccountKey === A, [...beeldOud.klassen].join(' '));
+  check('eerste beeld met de OUDE cookie (verouderd palet puur → kleur): gewoon de veilige waarde, dus geen flits',
+    beeldOud.klassen.has('theme-dark') && beeldOud.klassen.has('palet-kleur') && beeldOud.wortel.lang === 'nl' && beeldOud.presentatie.domainAccountKey === A, [...beeldOud.klassen].join(' '));
 
   // ================================================================ 6. de cookie blijft binnen de grens van de browser
   sync2.__weergaveReset();
   const accounts = ['u-1111111a', 'u-2222222b', 'u-3333333c', 'u-4444444d', 'u-5555555e'];
   for (const account of accounts) for (const ruimte of ['gebruiker', 'technisch'] as const) {
     sp.zetWeergaveAccount(account); sp.zetWeergaveRuimte(ruimte);
-    sp.writeSharedPreferences({ ...vol(ruimte === 'technisch' ? 'light' : 'auto', ruimte === 'technisch' ? 'violet' : 'kleur'), lang: 'nl', avatarUrl: `https://lh3.googleusercontent.com/${account}/${'x'.repeat(200)}` } as never);
+    sp.writeSharedPreferences({ ...vol(ruimte === 'technisch' ? 'light' : 'auto', ruimte === 'technisch' ? 'maquette' : 'kleur'), lang: 'nl', avatarUrl: `https://lh3.googleusercontent.com/${account}/${'x'.repeat(200)}` } as never);
   }
   const laatsteKoek = koek.laatste(), inhoud = uitCookie(koek.tekst());
   const huidigeSleutel = `${sp.weergaveAccountNu()}|${sp.weergaveRuimteNu()}`;
@@ -331,11 +334,11 @@ export async function main(): Promise<number> {
   check(`cookie houdt hoogstens MAX_RUIMTES (${sp.MAX_RUIMTES}) scopes — 10 volle scopes passen nooit in één cookie`,
     Object.keys(inhoud.ruimtes || {}).length <= sp.MAX_RUIMTES && Object.keys(inhoud.ruimtes || {}).length >= 1, `${Object.keys(inhoud.ruimtes || {}).length} scopes`);
   check('de scope van DIT tabblad staat altijd in de cookie, met thema en palet (dat heeft het eerste beeld nodig)',
-    !!inhoud.ruimtes?.[huidigeSleutel] && inhoud.ruimtes[huidigeSleutel].modus === 'light' && inhoud.ruimtes[huidigeSleutel].palet === 'violet', `${huidigeSleutel}: ${JSON.stringify(inhoud.ruimtes?.[huidigeSleutel])}`);
+    !!inhoud.ruimtes?.[huidigeSleutel] && inhoud.ruimtes[huidigeSleutel].modus === 'light' && inhoud.ruimtes[huidigeSleutel].palet === 'maquette', `${huidigeSleutel}: ${JSON.stringify(inhoud.ruimtes?.[huidigeSleutel])}`);
   check('sessionStorage (geen grens van 4 kB) houdt alle scopes van dit tabblad: lokaal gaat niets verloren',
     Object.keys(sp.leesOpslag().ruimtes).length > Object.keys(inhoud.ruimtes || {}).length, `${Object.keys(sp.leesOpslag().ruimtes).length} vs ${Object.keys(inhoud.ruimtes || {}).length}`);
   check('alle scopes blijven apart: geen enkele scope kreeg de waarden van een andere',
-    accounts.every((account) => sp.uiterlijkVanScope(account, 'technisch').palet === 'violet' && sp.uiterlijkVanScope(account, 'gebruiker').palet === 'kleur'
+    accounts.every((account) => sp.uiterlijkVanScope(account, 'technisch').palet === 'maquette' && sp.uiterlijkVanScope(account, 'gebruiker').palet === 'kleur'
       && sp.uiterlijkVanAccount(account).avatar?.includes(account)));
   return einde();
 }

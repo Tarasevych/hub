@@ -9,7 +9,7 @@ import { db, error, json } from '../server/platform';
  * connector. Nu gaat elke bron door dezelfde poort als haar dienst (backend/ruimte-projecties.ts); een gesloten dienst
  * levert GEEN resultaten en wordt met tweetalige uitleg gemeld in `gesloten`.
  *
- * ZOEKKERN v2 (Z1, 22.10.2026). Eén kern voor alles (backend/zoek-index.ts, contract scratchpad/zoek-API.md):
+ * ZOEKKERN v2 (Z1, 22.10.2026). Eén kern voor alles (backend/zoek-index.ts, contract docs/zoek/ZOEKEN.nl.md §4):
  *  • POST /api/owner/zoek            — ZoekVraag → ZoekAntwoord (facets, pagina's, uitleg, percent 0–100, fragment met posities);
  *  • POST /api/owner/zoek/suggesties — autoaanvulling/correcties uit de EIGEN lade;
  *  • POST /api/owner/zoek/stand      — echte stand per bron (geteld, niet beweerd);
@@ -26,8 +26,9 @@ import { DEELBARE_DIENSTEN, type Lade, type LadeBesluit } from '../shared/ruimte
 import { breidUit } from '../shared/zoek-synoniemen';
 import { zoekNorm, zoekTokens } from '../shared/zoek-normalisatie';
 import { fragmentMetPosities, percentVan, scoreVanSignalen, signalenInGeheugen, uitlegVan, vraagGroepen, type Veld } from '../shared/zoek-rangschikking';
-import { DIENST_VAN_BRON, ZOEK_BRONNEN, ZOEK_VERSIE, isZoekBron, isZoekSoort, isZoekTaal, type ZoekAntwoord, type ZoekBron, type ZoekTreffer, type ZoekVraag } from '../shared/zoek-model';
-import { aantalInLade, standenVanLade, suggesties as kernSuggesties, zoekInLaden } from './zoek-index';
+import { DIENST_VAN_BRON, UITGEBREIDE_ZOEK_BRONNEN, ZOEK_BRONNEN, ZOEK_VERSIE, isZoekBron, isZoekSoort, isZoekTaal, type ZoekAntwoord, type ZoekBron, type ZoekTreffer, type ZoekVraag } from '../shared/zoek-model';
+import { aantalInLade, standenVanLade, suggesties as kernSuggesties, verwanteKennisInLaden, zoekHybrideInLaden, zoekInLaden } from './zoek-index';
+import { isZoekAlleDienstenAan, isZoekSemantischAan } from './zoek/bronnen';
 
 type User = { id: string; status: string; role?: string };
 type AuthSuccess = { service: string; user: User };
@@ -46,20 +47,23 @@ const DOEL: Record<string, { targetService: Result['targetService']; targetTab: 
   cloud: { targetService: 'cloud', targetTab: 'search' }, drive: { targetService: 'cloud', targetTab: 'accounts' }, calendar: { targetService: 'cloud', targetTab: 'calendar' }, agenda: { targetService: 'cloud', targetTab: 'calendar' },
   bord: { targetService: 'hub', targetTab: 'bord' }, github: { targetService: 'hub', targetTab: 'github' }, ui: { targetService: 'hub', targetTab: '' }, pagina: { targetService: 'hub', targetTab: '' },
   instelling: { targetService: 'hub', targetTab: 'instellingen' }, hulp: { targetService: 'hub', targetTab: 'hulp' }, apparaat: { targetService: 'mcp', targetTab: 'apparaten' },
+  notities: { targetService: 'hub', targetTab: 'notities' }, klant: { targetService: 'hub', targetTab: 'klanten' }, geheugen: { targetService: 'ai', targetTab: 'geheugen' },
+  afstemming: { targetService: 'hub', targetTab: 'afstemming' }, huis: { targetService: 'hub', targetTab: 'huis' }, social: { targetService: 'hub', targetTab: 'social' },
 };
 
 // ------------------------------------------------------------------------------------------------ laden per bron
 type Laden = Record<(typeof DEELBARE_DIENSTEN)[number], LadeBesluit>;
 type LadeGroep = { lade: Lade; bronnen: ZoekBron[] };
 /** Welke (lade, bronnen)-groepen mag dit verzoek doorzoeken? Gesloten dienst → haar bronnen vallen weg. */
-export async function ladeGroepen(userId: string, rol: string | null | undefined, body: unknown): Promise<{ groepen: LadeGroep[]; laden: Laden; basis: Lade; perBron: Record<string, string> }> {
+export async function ladeGroepen(userId: string, rol: string | null | undefined, body: unknown, opties?: { alleDiensten?: boolean }): Promise<{ groepen: LadeGroep[]; laden: Laden; basis: Lade; perBron: Record<string, string> }> {
   const herkomst = herkomstUitBody(userId, rol, body);
   const tab = typeof herkomst.tabContext === 'string' ? herkomst.tabContext : '';
   const [laden, basisRuimte] = await Promise.all([projectieLaden(herkomst, DEELBARE_DIENSTEN), gegevensRuimteVeilig(userId, { tabContext: tab, aiRuimte: tab ? null : huidigeRuimte() })]);
   const basis: Lade = { userId, ruimte: basisRuimte };
   const perLade = new Map<string, LadeGroep>(); const perBron: Record<string, string> = {};
   const voeg = (lade: Lade, bron: ZoekBron) => { const k = lade.ruimte; const g = perLade.get(k) || { lade, bronnen: [] }; g.bronnen.push(bron); perLade.set(k, g); perBron[bron] = lade.ruimte; };
-  for (const bron of ZOEK_BRONNEN) {
+  const toegestaneBronnen = opties?.alleDiensten ? ZOEK_BRONNEN : ZOEK_BRONNEN.filter(b => !(UITGEBREIDE_ZOEK_BRONNEN as readonly ZoekBron[]).includes(b));
+  for (const bron of toegestaneBronnen) {
     const dienst = DIENST_VAN_BRON[bron];
     if (!dienst) { voeg(basis, bron); continue; }
     const b = laden[dienst]; if (b?.ok) voeg(b.lade, bron);
@@ -134,18 +138,44 @@ export const createGlobalSearchRoutes = (authorize: Authorize) => ({
     const auth = await authOf(authorize, ctx); if (!auth) return error('OWNER_GLOBAL_SEARCH_REQUIRED', 403);
     const t0 = Date.now(), body = bodyOf(ctx.body), vraag = vraagUitBody(body);
     if (vraag.q.length < 2 || !zoekTokens(vraag.q).length) return error('GLOBAL_SEARCH_QUERY_REQUIRED', 400);
-    const { groepen, laden, perBron } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body);
+    const [alleDiensten, semantisch] = await Promise.all([isZoekAlleDienstenAan(auth.user.id), isZoekSemantischAan(auth.user.id)]);
+    const { groepen, laden, perBron } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body, { alleDiensten });
     let antwoord: ZoekAntwoord;
     const aantal = (await Promise.all(groepen.map(g => aantalInLade(g.lade, g.bronnen).catch(() => 0)))).reduce((s, n) => s + n, 0);
-    if (aantal > 0) antwoord = await zoekInLaden(groepen, vraag);
-    else antwoord = liveNaarAntwoord(await zoekLive(auth.user.id, laden, vraag.q), vraag, t0);
+    if (semantisch || alleDiensten) {
+      antwoord = await zoekHybrideInLaden(groepen, vraag, { hybride: semantisch, inSessie: alleDiensten });
+      if (aantal === 0 && antwoord.items.length === 0) {
+        const live = await zoekLive(auth.user.id, laden, vraag.q);
+        if (live.length > 0) antwoord = liveNaarAntwoord(live, vraag, t0);
+      }
+    } else if (aantal > 0) {
+      antwoord = await zoekInLaden(groepen, vraag);
+    } else {
+      antwoord = liveNaarAntwoord(await zoekLive(auth.user.id, laden, vraag.q), vraag, t0);
+    }
     return json({ ...antwoord, laden: perBron, gesloten: geslotenDiensten(laden) });
+  }],
+  'POST /api/owner/zoek/verwant': [async (ctx: Context) => {
+    const auth = await authOf(authorize, ctx); if (!auth) return error('OWNER_GLOBAL_SEARCH_REQUIRED', 403);
+    const [semantisch, alleDiensten] = await Promise.all([isZoekSemantischAan(auth.user.id), isZoekAlleDienstenAan(auth.user.id)]);
+    if (!semantisch) return error('ZOEK_SEMANTISCH_UITGESCHAKELD', 403);
+    const body = bodyOf(ctx.body);
+    const q = safe(body.q ?? body.query, 300);
+    const bronRaw = safe(body.bron, 40);
+    const bron = isZoekBron(bronRaw) ? bronRaw : undefined;
+    const bronId = safe(body.bronId ?? body.id, 180) || undefined;
+    const limiet = Math.max(1, Math.min(20, Number(body.limiet) || 6));
+    if (!q && (!bron || !bronId)) return json({ q: '', items: [], modus: 'js_fallback', inSessieActief: false, sleutelkluisGesloten: false, duurMs: 0, laden: {}, gesloten: {} });
+    const { groepen, laden, perBron } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body, { alleDiensten });
+    const uit = await verwanteKennisInLaden(groepen, { q, bron, bronId, limiet });
+    return json({ ...uit, laden: perBron, gesloten: geslotenDiensten(laden) });
   }],
   'POST /api/owner/zoek/suggesties': [async (ctx: Context) => {
     const auth = await authOf(authorize, ctx); if (!auth) return error('OWNER_GLOBAL_SEARCH_REQUIRED', 403);
     const body = bodyOf(ctx.body), prefix = safe(body.prefix ?? body.q, 200);
     if (!prefix) return json({ prefix, suggesties: [] });
-    const { groepen } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body);
+    const alleDiensten = await isZoekAlleDienstenAan(auth.user.id);
+    const { groepen } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body, { alleDiensten });
     const gevraagd = Array.isArray(body.bronnen) ? body.bronnen.map(String).filter(isZoekBron) : [];
     const uit = (await Promise.all(groepen.map(g => kernSuggesties(g.lade, prefix, { bronnen: gevraagd.length ? g.bronnen.filter(b => gevraagd.includes(b)) : g.bronnen, max: 12 }).catch(() => [])))).flat();
     const gezien = new Set<string>();
@@ -153,7 +183,8 @@ export const createGlobalSearchRoutes = (authorize: Authorize) => ({
   }],
   'POST /api/owner/zoek/stand': [async (ctx: Context) => {
     const auth = await authOf(authorize, ctx); if (!auth) return error('OWNER_GLOBAL_SEARCH_REQUIRED', 403);
-    const { groepen, laden, perBron } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body);
+    const alleDiensten = await isZoekAlleDienstenAan(auth.user.id);
+    const { groepen, laden, perBron } = await ladeGroepen(auth.user.id, auth.user.role, ctx.body, { alleDiensten });
     const standen = (await Promise.all(groepen.map(g => standenVanLade(g.lade, g.bronnen).catch(() => [])))).flat();
     return json({ standen, laden: perBron, gesloten: geslotenDiensten(laden) });
   }],

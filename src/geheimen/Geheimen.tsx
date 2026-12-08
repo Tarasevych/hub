@@ -5,7 +5,7 @@
 //  - een getoonde waarde staat alleen in het geheugen van deze pagina en verdwijnt na 30 s, bij een andere tab of bij sluiten;
 //  - tonen, vervangen en verwijderen worden met wie/wanneer/hoe vastgelegd in het auditlogboek (nooit de waarde).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, Check, ClipboardCopy, Eye, EyeOff, History, Info, KeyRound, Lock, Plus, RefreshCw, Replace, Search, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, ClipboardCopy, Eye, EyeOff, History, Info, KeyRound, Link2, Lock, Map as KaartIcoon, Plus, RefreshCw, Replace, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { api } from '../platform/client';
 import { Venster } from '../platform/vensters';
 import { VaultMetaBewerker, VaultMetaRegel } from '../KluisMeta';
@@ -15,7 +15,12 @@ import { Avatar, Historie } from './Historie';
 import { aandacht, datum, datumTijd, filterGeheimen, filterJournaal, foutTekst, geleden, groepeer, kies, laatstePerNaam, sorteerGeheimen, standaardFilters, standaardJournaal, telStanden, tr, type Filters, type JournaalFilter, type Lang } from './hulp';
 // Invoer en rotatie lopen via het canonieke GeheimFormulier (met GeheimInvoer soort='kluis' en verborgen).
 import { GeheimFormulier } from './GeheimFormulier';
+import { SleutelkaartTab, VasteLinksTab } from './Sleutelkaart';
+import { useVlag } from '../functievlag-lezen';
+import { VLAG_SLEUTELKAART } from '../../shared/sleutelkaart';
+import { VLAG_VASTE_LINKS } from '../../shared/vaste-links';
 import './geheimen.css';
+import './geheimen-maquette.css';
 
 type Props = { lang: Lang; sourceOrigin: string; tabContext: string };
 type Bericht = { soort: 'ok' | 'fout' | 'info'; tekst: string } | null;
@@ -34,7 +39,12 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   const [journaal, setJournaal] = useState<GeheimGebeurtenis[]>([]);
   const [bericht, setBericht] = useState<Bericht>(null);
   const [bezig, setBezig] = useState('');
-  const [weergave, setWeergave] = useState<'lijst' | 'journaal'>('lijst');
+  // SLKAART-001: вкладки «Карта ключів» і «Сталі посилання» за прапорцями; ?weergave=… відкриває вкладку одразу (сталі посилання /go).
+  const kaartVlag = useVlag(VLAG_SLEUTELKAART);
+  const linksVlag = useVlag(VLAG_VASTE_LINKS);
+  const [weergave, setWeergave] = useState<'lijst' | 'journaal' | 'sleutelkaart' | 'vaste-links'>(() => {
+    try { const w = new URLSearchParams(window.location.search).get('weergave'); return w === 'sleutelkaart' || w === 'vaste-links' || w === 'journaal' ? w : 'lijst'; } catch { return 'lijst'; }
+  });
   const [filters, setFilters] = useState<Filters>(standaardFilters);
   const [jFilter, setJFilter] = useState<JournaalFilter>(standaardJournaal);
   const [detailId, setDetailId] = useState('');
@@ -91,6 +101,46 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   const wie = useMemo(() => { const m = new Map<string, GeheimGebeurtenis['wie']>(); for (const e of journaal) if (e.wie.id && !m.has(e.wie.id)) m.set(e.wie.id, e.wie); return [...m.values()]; }, [journaal]);
   const journaalZicht = useMemo(() => filterJournaal(journaal, jFilter), [journaal, jFilter]);
   const detail = items.find((g) => g.id === detailId) || null;
+
+  const laadRef = useRef(laad);
+  laadRef.current = laad;
+  const zendGeheimenStand = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('tsv:geheimen-stand', {
+      detail: {
+        weergave,
+        staat: filters.staat,
+        totaal: items.length,
+        aandacht: standen.aandacht,
+        journaalAantal: journaal.length,
+      },
+    }));
+  }, [weergave, filters.staat, items.length, standen.aandacht, journaal.length]);
+
+  useEffect(() => {
+    zendGeheimenStand();
+  }, [zendGeheimenStand]);
+
+  useEffect(() => {
+    const onNav = (ev: Event) => {
+      const d = (ev as CustomEvent<{ weergave?: 'lijst' | 'journaal'; staat?: Filters['staat']; actie?: 'toevoegen' | 'vernieuw'; selector?: string }>).detail;
+      if (!d) return;
+      if (d.actie === 'vernieuw') { void laadRef.current(); return; }
+      if (d.actie === 'toevoegen') { if (vaultKlaar) setToevoegen({ doel: 'github' }); return; }
+      if (d.weergave) setWeergave(d.weergave);
+      if (d.staat) setFilters((f) => ({ ...f, staat: d.staat! }));
+      if (d.selector) {
+        const sel = d.selector;
+        window.setTimeout(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 70);
+      }
+    };
+    const onVraag = () => zendGeheimenStand();
+    window.addEventListener('tsv:geheimen-nav', onNav);
+    window.addEventListener('tsv:geheimen-vraag-stand', onVraag);
+    return () => {
+      window.removeEventListener('tsv:geheimen-nav', onNav);
+      window.removeEventListener('tsv:geheimen-vraag-stand', onVraag);
+    };
+  }, [vaultKlaar, zendGeheimenStand]);
 
   // ---------------------------------------------------------------------------------------------- acties
   const toon = async (g: Geheim) => {
@@ -189,7 +239,7 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
         <ShieldCheck aria-hidden='true' />
         <div>
           <h2>{tr(lang, 'Секрети й ключі', 'Geheimen en sleutels')}</h2>
-          <p>{tr(lang, 'Усі ключі й секрети сайту, сервера та підключених сервісів — лише назви й стан. Значення з’являється тільки після підтвердження (passkey або код) і зникає через 30 секунд.', 'Alle sleutels en geheimen van de site, de server en de gekoppelde diensten — alleen namen en status. Een waarde verschijnt pas na bevestiging (passkey of code) en verdwijnt na 30 seconden.')}</p>
+          <p>{tr(lang, 'Усі ключі й секрети сайту, сервера та підключених сервісів — лише назви й стан. Значення з’являється тільки після підтвердження (ключ доступу або код) і зникає через 30 секунд.', 'Alle sleutels en geheimen van de site, de server en de gekoppelde diensten — alleen namen en status. Een waarde verschijnt pas na bevestiging (passkey of code) en verdwijnt na 30 seconden.')}</p>
         </div>
         <div className='gm-kop-acties'>
           <button type='button' className='gm-knop' onClick={() => void laad()} disabled={laden}><RefreshCw className={laden ? 'spin' : undefined} aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
@@ -199,7 +249,7 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
 
       <div className='gm-veilig' role='note'>
         <Lock aria-hidden='true' />
-        <p>{tr(lang, 'Показ, заміна й видалення — лише після підтвердження passkey, кодом із застосунку або кодом відновлення; одне підтвердження діє на одну дію. Кожна дія (хто, коли, що, чим підтверджено) пишеться в журнал аудиту — без самого значення.', 'Tonen, vervangen en verwijderen kan alleen na bevestiging met passkey, app-code of herstelcode; één bevestiging geldt voor één actie. Elke actie (wie, wanneer, wat, waarmee bevestigd) wordt gelogd in het auditlogboek — zonder de waarde zelf.')}</p>
+        <p>{tr(lang, 'Показ, заміна й видалення — лише після підтвердження ключем доступу, кодом із застосунку або кодом відновлення; одне підтвердження діє на одну дію. Кожна дія (хто, коли, що, чим підтверджено) пишеться в журнал аудиту — без самого значення.', 'Tonen, vervangen en verwijderen kan alleen na bevestiging met passkey, app-code of herstelcode; één bevestiging geldt voor één actie. Elke actie (wie, wanneer, wat, waarmee bevestigd) wordt gelogd in het auditlogboek — zonder de waarde zelf.')}</p>
       </div>
       {!vaultKlaar ? <p className='gm-banner is-bad' role='alert'><AlertTriangle aria-hidden='true' />{tr(lang, 'Шифрування сховища недоступне на сервері (OWNER_VAULT_ENCRYPTION_KEY_V1): нові секрети зараз не зберігаються.', 'Kluisversleuteling is niet beschikbaar op de server (OWNER_VAULT_ENCRYPTION_KEY_V1): nieuwe geheimen worden nu niet opgeslagen.')}</p> : null}
       {bericht ? <p className={`gm-banner is-${bericht.soort}`} role={bericht.soort === 'fout' ? 'alert' : 'status'}>{bericht.soort === 'fout' ? <AlertTriangle aria-hidden='true' /> : bericht.soort === 'ok' ? <Check aria-hidden='true' /> : <Info aria-hidden='true' />}<span>{bericht.tekst}</span><button type='button' className='gm-sluit' aria-label={tr(lang, 'Закрити повідомлення', 'Melding sluiten')} onClick={() => setBericht(null)}><X aria-hidden='true' /></button></p> : null}
@@ -214,9 +264,13 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
       <div className='gm-tabs' role='tablist'>
         <button type='button' role='tab' aria-selected={weergave === 'lijst'} className={weergave === 'lijst' ? 'is-actief' : ''} onClick={() => setWeergave('lijst')}><KeyRound aria-hidden='true' />{tr(lang, 'Секрети', 'Geheimen')}<i>{items.length}</i></button>
         <button type='button' role='tab' aria-selected={weergave === 'journaal'} className={weergave === 'journaal' ? 'is-actief' : ''} onClick={() => setWeergave('journaal')}><History aria-hidden='true' />{tr(lang, 'Журнал дій', 'Actielogboek')}<i>{journaal.length}</i></button>
+        {kaartVlag ? <button type='button' role='tab' data-gm-tab='sleutelkaart' aria-selected={weergave === 'sleutelkaart'} className={weergave === 'sleutelkaart' ? 'is-actief' : ''} onClick={() => setWeergave('sleutelkaart')}><KaartIcoon aria-hidden='true' />{tr(lang, 'Карта ключів', 'Sleutelkaart')}</button> : null}
+        {linksVlag ? <button type='button' role='tab' data-gm-tab='vaste-links' aria-selected={weergave === 'vaste-links'} className={weergave === 'vaste-links' ? 'is-actief' : ''} onClick={() => setWeergave('vaste-links')}><Link2 aria-hidden='true' />{tr(lang, 'Сталі посилання', 'Vaste links')}</button> : null}
       </div>
+      {weergave === 'sleutelkaart' && kaartVlag ? <SleutelkaartTab lang={lang} /> : null}
+      {weergave === 'vaste-links' && linksVlag ? <VasteLinksTab lang={lang} /> : null}
 
-      {weergave === 'lijst' ? <>
+      {weergave === 'sleutelkaart' && kaartVlag || weergave === 'vaste-links' && linksVlag ? null : (weergave === 'lijst' || weergave === 'sleutelkaart' || weergave === 'vaste-links') ? <>
         <div className='gm-balk'>
           <label className='gm-zoek'><Search aria-hidden='true' /><input type='search' value={filters.zoek} onChange={(e) => setFilters({ ...filters, zoek: e.target.value })} placeholder={tr(lang, 'Пошук: назва, сервіс, відповідальний…', 'Zoeken: naam, dienst, verantwoordelijke…')} aria-label={tr(lang, 'Пошук секретів', 'Geheimen zoeken')} /></label>
           <select data-hulp-vrij='filter' value={filters.staat} onChange={(e) => setFilters({ ...filters, staat: e.target.value as Filters['staat'] })} aria-label={tr(lang, 'Стан', 'Staat')}>

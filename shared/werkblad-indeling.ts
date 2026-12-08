@@ -89,10 +89,10 @@ export const WERKBLAD_WIDGETS: readonly WerkbladWidgetDef[] = Object.freeze([
   { id: 'bestanden', cat: 'bestanden', titel: ['Останні файли', 'Laatste bestanden'], uitleg: ['Останні файли з вашої хмари й проєкції Google Drive.', 'Laatste bestanden uit uw cloud en de Google Drive-projectie.'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: BLOK, ruimtes: BEIDE },
   { id: 'opslag', cat: 'bestanden', titel: ['Хмарні сховища', 'Cloudopslag'], uitleg: ['Підключені сховища та обсяг — лише те, що сервер справді знає (Google Drive передає квоту при підключенні).', 'Gekoppelde opslag en gebruik — alleen wat de server echt weet (Google Drive geeft de quota bij het koppelen).'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: BLOK, ruimtes: BEIDE },
   { id: 'zoek-recent', cat: 'zoek', titel: ['Нещодавні пошуки', 'Recente zoekopdrachten'], uitleg: ['Ваші останні пошукові запити на сервері (цієї лади).', 'Uw laatste zoekopdrachten op de server (van deze lade).'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/zoek/geschiedenis/lijst', ruimtes: BEIDE },
-  { id: 'diensten', cat: 'diensten', titel: ['Статус служб', 'Status van diensten'], uitleg: ['Пошта, календар, Drive, пристрої — стан саме вашого акаунта.', 'E-mail, agenda, Drive, apparaten — de stand van uw eigen account.'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/diagnostiek/mijn-diensten', ruimtes: BEIDE },
-  { id: 'ai', cat: 'ai', titel: ['ШІ для вас', 'AI voor u'], uitleg: ['Що вміє ШІ у вашому просторі — з переходом до робочої області.', 'Wat AI in uw ruimte kan — met een sprong naar het werkgebied.'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: '', ruimtes: BEIDE, enkel: true },
+  { id: 'diensten', cat: 'diensten', titel: ['Статус служб', 'Status van diensten'], uitleg: ['Пошта, календар, Drive, пристрої — стан саме вашого облікового запису.', 'E-mail, agenda, Drive, apparaten — de stand van uw eigen account.'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/diagnostiek/mijn-diensten', ruimtes: BEIDE },
+  { id: 'ai', cat: 'ai', titel: ['ШІ для вас', 'AI voor u'], uitleg: ['Що вміє ШІ у вашому просторі — з переходом до робочої області.', 'Wat AI in uw ruimte kan — met een sprong naar het werkgebied.'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/ai/werkruimte/overzicht', ruimtes: BEIDE, enkel: true },
   { id: 'systeem', cat: 'systeem', titel: ['Системна інформація', 'Systeeminformatie'], uitleg: ['Замість погоди (зовнішніх хмар немає): чи відповідає сайт, час і часовий пояс, пристрій онлайн, мова й тема.', 'In plaats van weer (geen externe clouds): antwoordt de site, tijd en tijdzone, apparaat online, taal en thema.'], k: 3, r: 2, minK: 3, minR: 2, stand: 'klaar', bron: 'GET /__gezondheid', ruimtes: BEIDE, enkel: true },
-  { id: 'github', cat: 'diensten', titel: ['GitHub', 'GitHub'], uitleg: ['Ваші репозиторії та активність.', 'Uw repositories en activiteit.'], k: 4, r: 3, minK: 3, minR: 2, stand: 'binnenkort', bron: '', ruimtes: BEIDE, ontbreekt: ['Маршрути GitHub на сервері приймають лише сесію служби github.*, тому хаб не може їх запитати. Потрібен окремий маршрут читання для хаба.', 'De GitHub-routes op de server accepteren alleen een sessie van de dienst github.*, dus de hub mag ze niet aanroepen. Er is een eigen leesroute voor de hub nodig.'] },
+  { id: 'github', cat: 'diensten', titel: ['GitHub', 'GitHub'], uitleg: ['Підключені профілі GitHub, сховища та останні дії цього простору.', 'Gekoppelde GitHub-profielen, opslagplaatsen en recente acties van deze ruimte.'], k: 4, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/hub/werkblad/github', ruimtes: BEIDE },
   { id: 'tech-server', cat: 'technisch', titel: ['Сервер', 'Server'], uitleg: ['Навантаження, пам’ять, час роботи, база даних — лише в технічному просторі.', 'Belasting, geheugen, uptime, database — alleen in de technische ruimte.'], k: 4, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/hub/werkblad/tech', ruimtes: TECH, enkel: true },
   { id: 'tech-updates', cat: 'technisch', titel: ['Оновлення', 'Updates'], uitleg: ['Поточний випуск і останні розгортання.', 'Huidige release en de laatste uitrol-runs.'], k: 5, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/hub/werkblad/tech', ruimtes: TECH, enkel: true },
   { id: 'tech-diagnostiek', cat: 'technisch', titel: ['Діагностика', 'Diagnostiek'], uitleg: ['Останній стан перевірок сервера (ok / увага / збій).', 'Laatste stand van de servercontroles (ok / let op / fout).'], k: 3, r: 3, minK: 3, minR: 2, stand: 'klaar', bron: 'POST /api/owner/hub/werkblad/tech', ruimtes: TECH, enkel: true },
@@ -344,6 +344,8 @@ export const BUREAU_NAAR_WERKBLAD: Readonly<Record<string, { id: WerkbladWidgetI
   'taken-volgende': { id: 'taken' }, 'taken-tellers': { id: 'taken', inst: { weergave: 'tellers' } },
   'notities-laatste': { id: 'notities' }, 'notities-vast': { id: 'notities', inst: { filter: 'vast' } },
   'diensten-stand': { id: 'diensten' },
+  'github-activiteit': { id: 'github' },
+  'ai-toegang': { id: 'ai', inst: { weergave: 'toegang' } },
 });
 
 type OudeTegel = { tid?: unknown; id?: unknown; k?: unknown; r?: unknown };
@@ -454,12 +456,29 @@ export function eersteWerkblad(bron: { bureau?: unknown; blokken?: readonly OudB
 /** Technische samenvatting (POST /api/owner/hub/werkblad/tech, backend/werkblad.ts): alleen in de technische lade. */
 export type TechSamenvatting = {
   nu: number;
-  server: { node: string; uptimeS: number; load1: number; kernen: number; geheugenPct: number; geheugenTotaalMb: number; db: boolean; dbMs: number };
+  server: {
+    node: string; uptimeS: number; load1: number; kernen: number; geheugenPct: number; geheugenTotaalMb: number; db: boolean; dbMs: number;
+    /** GEHSTAND-001: echte bezetting en cache/swap; `geheugenPct` blijft de oude formule (vlag uit). */
+    geheugenBezetPct?: number; geheugenBeschikbaarMb?: number; geheugenCacheMb?: number;
+    geheugenSwapTotaalMb?: number; geheugenSwapGebruiktMb?: number; geheugenBron?: 'meminfo' | 'os';
+  };
   release: { versie: string | null; commit: string | null; commitStatus: string; samenvatting: string | null };
   uitrol: Array<{ id: string; versie: string; staat: string; stap: string; pct: number; gestart: string; geeindigd: string; uk: string; nl: string }>;
   /** 23.10 (integratie): `naam`/`reden` als leesbare tekst (uk, nl) uit het register — het werkblad toonde de interne id en code. */
   diagnostiek: { ok: number; letOp: number; fout: number; slecht: Array<{ id: string; stand: string; code: string; op: number; naam?: readonly [string, string]; reden?: readonly [string, string] }>; laatsteOp: number } | null;
 };
+
+/**
+ * WOORDBREUK-001 (15.11.2026): опис розгортання без повтору версії, яка вже стоїть у назві рядка віджета «Оновлення»
+ * («Випуск 20261115-162533 встановлено…» → «Встановлено…»). Інший текст лишається як є.
+ * NL: de omschrijving van een uitrol zonder de versie te herhalen die al in de rijnaam staat.
+ */
+export function zonderVersieKop(tekst: string, versie: string, lang: 'uk' | 'nl'): string {
+  if (!tekst || !versie || !/^[\w.-]+$/.test(versie)) return tekst;
+  const kop = new RegExp(`^\\s*(?:Випуск|Release)\\s+${versie.replace(/\./g, '\\.')}\\s*[:·—-]?\\s*`, 'i').exec(tekst);
+  const rest = kop ? tekst.slice(kop[0].length) : tekst;
+  return rest ? rest.charAt(0).toLocaleUpperCase(lang === 'uk' ? 'uk' : 'nl') + rest.slice(1) : tekst;
+}
 
 // ---------------------------------------------------------------------------------------------------------------- hulp
 const T = (uk: string, nl: string): Tweetalig => [uk, nl];

@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { deelnemersUitBijdragen, manifestBijdragen } from './bijdragen.mjs';
+import { bouwVerwijzingen, manifestVerwijzingen, VERWIJZINGEN_MAP } from './verwijzingen.mjs';
 import { OVERDRACHT_ZIP, SHA40, TAR_NAAM, VERSIE, basisBestandTekst, controleerBasis, leesBasisBestand, maakRapport, overdrachtZipNaam, valideerOverdracht } from './kern.mjs';
 
 const fout = (code, uk, nl, extra = {}) => ({ code, ernst: 'fout', uk, nl, ...extra });
@@ -23,8 +25,97 @@ export function basisVoorPakket(wortel, beleid) {
   return { versie: beleid.basis.versie, commit: beleid.basis.bronCommit, bron: `beleid.json (${beleid.basis.verificatie})` };
 }
 
+
+/** Типова адреса живого випуску сайту. Standaard-URL van de draaiende uitgave. */
+export const LEVENDE_VERSIE_STANDAARD_URL = 'https://hub.tarasevych.com/api/version';
+
+/** Розбирає відповідь GET /api/version ({ versie, commit }). */
+export function parseLevendeVersie(ruw) {
+  let data = ruw;
+  if (typeof ruw === 'string') {
+    try { data = JSON.parse(ruw); } catch { return { ok: false, reden: 'json' }; }
+  }
+  if (!data || typeof data !== 'object') return { ok: false, reden: 'vorm' };
+  const versie = String(data.versie || '').trim();
+  const commit = String(data.commit || data.releaseCommit || data.bronCommit || '').trim().toLowerCase();
+  if (!VERSIE.test(versie)) return { ok: false, reden: 'versie', versie, commit };
+  if (!SHA40.test(commit)) return { ok: false, reden: 'commit', versie, commit };
+  return { ok: true, versie, commit };
+}
+
+/**
+ * Звіряє заявлену основу пакета (UITROL-BASIS / geinstalleerd.json) із фактично встановленою на живому сайті.
+ * Розбіжність — помилка: складати не можна, треба перенести зміни на живу основу.
+ */
+export function controleerLevendeBasis(basis, levend) {
+  const z = [];
+  if (!basis || !VERSIE.test(String(basis.versie || '')) || !SHA40.test(String(basis.commit || ''))) {
+    return [fout('LEVENDE_BASIS_ONGELDIG', 'заявлена основа пакета неповна (потрібні versie=РРРРММДД-ГГХХСС і commit=<40 hex>)', 'opgegeven pakketbasis onvolledig (versie=JJJJMMDD-UUMMSS en commit=<40 hex>)')];
+  }
+  if (!levend || !levend.ok) {
+    return [fout('LEVENDE_VERSIE_ONGELDIG',
+      'відповідь живого /api/version недійсна — не можна складати пакет, не знаючи фактично встановленої версії. Перевірте https://hub.tarasevych.com/api/version',
+      'antwoord van de live /api/version is ongeldig — niet bouwen zonder de echt geïnstalleerde versie. Controleer https://hub.tarasevych.com/api/version')];
+  }
+  const bV = String(basis.versie);
+  const bC = String(basis.commit).toLowerCase();
+  if (levend.versie !== bV || levend.commit !== bC) {
+    z.push(fout('LEVENDE_BASIS_VERSCHILT',
+      `Живий сайт (https://hub.tarasevych.com/api/version) має версію ${levend.versie} @ ${levend.commit}, а основа пакета / orchestratie/geinstalleerd.json — ${bV} @ ${bC}. Складати не можна: сервер відхилить пакет кодом BASIS_VEROUDERD або BASIS_COMMIT_VERSCHILT. Перенесіть зміни на фактично встановлену версію й складіть знову. Файл geinstalleerd.json оновлює встановлювач або власник після успішного встановлення (не агент); зафіксувати його можна через node scripts/orch.mjs staat-commit.`,
+      `De live site (https://hub.tarasevych.com/api/version) draait ${levend.versie} @ ${levend.commit}, maar de pakketbasis / orchestratie/geinstalleerd.json is ${bV} @ ${bC}. Niet bouwen: de server weigert het pakket met BASIS_VEROUDERD of BASIS_COMMIT_VERSCHILT. Zet de wijzigingen over op de echt geïnstalleerde versie en bouw opnieuw. geinstalleerd.json wordt na een geslaagde installatie bijgewerkt door de installer of de eigenaar (niet door de agent); vastleggen kan met node scripts/orch.mjs staat-commit.`));
+  }
+  return z;
+}
+
+/** Синхронно читає живий /api/version. Пропуск: ORCH_SLA_LEVENDE_VERSIE_OVER=1 (модульні випробування). */
+export function haalLevendeVersie(url = LEVENDE_VERSIE_STANDAARD_URL, { timeoutMs = 10000 } = {}) {
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return { ok: false, overgeslagen: true };
+  const doel = String(url || LEVENDE_VERSIE_STANDAARD_URL);
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    const url = process.argv[1];
+    const ms = Number(process.argv[2]) || 10000;
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ac.signal, redirect: 'error', headers: { Accept: 'application/json' } });
+      const txt = await res.text();
+      if (!res.ok) { console.error('HTTP_' + res.status); process.exit(2); }
+      process.stdout.write(txt);
+    } catch (e) {
+      const naam = e && e.name ? String(e.name) : '';
+      console.error(naam === 'TimeoutError' || naam === 'AbortError' ? 'TIMEOUT' : String((e && e.message) || e));
+      process.exit(2);
+    } finally { clearTimeout(t); }
+  `, doel, String(timeoutMs)], { encoding: 'utf8', timeout: timeoutMs + 3000 });
+  if (r.status !== 0) {
+    const err = `${r.stderr || r.error?.message || ''}`.trim().slice(0, 200);
+    return { ok: false, overgeslagen: false, reden: err || 'onbereikbaar' };
+  }
+  return parseLevendeVersie(r.stdout || '');
+}
+
+/** Повна перевірка живої основи для складання або публікації. */
+export function toetsLevendeBasisVoorPakket(basis, { url, verplicht = true } = {}) {
+  if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return [];
+  const levend = haalLevendeVersie(url);
+  if (levend.overgeslagen) return [];
+  if (!levend.ok) {
+    if (!verplicht) {
+      return [waarsch('LEVENDE_VERSIE_ONBEREIKBAAR',
+        `живий /api/version не прочитано (${levend.reden || 'невідома причина'}). Перед публікацією повторіть перевірку: node scripts/orch.mjs levende-basis`,
+        `live /api/version niet gelezen (${levend.reden || 'onbekende reden'}). Voor publicatie opnieuw: node scripts/orch.mjs levende-basis`)];
+    }
+    return [fout('LEVENDE_VERSIE_ONBEREIKBAAR',
+      `не вдалося прочитати живий /api/version (${levend.reden || 'невідома причина'}). Складати пакет без звірення з фактично встановленою версією не можна — інакше сервер може відхилити його кодом BASIS_VEROUDERD. Перевірте доступ до https://hub.tarasevych.com/api/version або повторіть node scripts/orch.mjs levende-basis`,
+      `live /api/version kon niet worden gelezen (${levend.reden || 'onbekende reden'}). Niet bouwen zonder toetsing aan de echt geïnstalleerde versie — anders weigert de server met BASIS_VEROUDERD. Controleer https://hub.tarasevych.com/api/version of herhaal node scripts/orch.mjs levende-basis`)];
+  }
+  return controleerLevendeBasis(basis, levend);
+}
+
 const GENERIEKE_AUTEUR = /^(власник|eigenaar|owner|admin|administrator|адміністратор|user|користувач|gebruiker|автор|auteur|author|невідомо|onbekend|unknown)$/i;
 const ALLEEN_FAMILIE = /^(claude|grok|gpt|gemini|cursor|copilot|llama|mistral|ai|llm|onbekend|unknown|невідомо)$/i;
+// TRACE-001: dezelfde takvorm als de site en de rootcontrole; integratie is geen taak-tak.
+const ONTWIKKEL_TAK = /^(functie|herstel|controle|feature|fix|audit|release)\/[a-z0-9]+(?:-[a-z0-9]+)*-\d{8}-\d{6}$/;
 
 function bepaalAuteur(opgegeven, git) {
   const ruw = String(opgegeven ?? '').trim();
@@ -45,6 +136,101 @@ function bepaalAuteur(opgegeven, git) {
  * Збирає tar.gz (через maak-voorstelpakket.sh) і пакет передачі. opties: { wortel, beleid, lock, taakId, auteur, agent?, versie?, uit, samenvatting?,
  * manifestPad?, testresultatenPad?, sigPad?, agentPlatform?, agentTool?, model?, nietGedaan?, nu? }. Повертає { zaken, zipPad, ... } — zaken з ernst fout = не зібрано.
  */
+/**
+ * VLAG-001 (B-027, 22.11.2026) · ПЕРЕВІРЕНО 22.11.2026: tests/eenheid/vlag-001-pakket.test.ts (10/10), усі тести orch (412/412), справжня міграція 0302 проходить без зауважень. Виконавець: Claude Opus 5.5 (High) через Google Antigravity.
+ * Без прапорця — не випускається: пакет, що змінює поведінку, мусить оголосити в UITROL-MANIFEST.json поле functievlaggen
+ * ([{ sleutel, migratie }]) — кожен прапорець додається міграцією типово ВИМКНЕНИМ (aan=false, standaard=false), — або
+ * вузький виняток zonderVlag { reden: beveiliging|herstel|documentatie|vlag-opruiming, toelichting }.
+ * Чиста функція: { beleid, manifest, paden (змінені файли), lees(pad) → вміст|null, versie } → zaken.
+ */
+export const VLAG_SLEUTEL = /^[a-z0-9][a-z0-9-]{2,79}$/;
+export function controleerFunctievlaggen({ beleid, manifest, paden, lees, versie, nu, migraties }) {
+  const z = []; const b = beleid?.functievlaggen;
+  if (!b?.verplicht) return z;
+  // Лише для нових пакетів: старі випуски й тестові зразки не змінюються.
+  if (versie && versie < (b.vanafVersie || '20261123-000000')) return z;
+  const gedrag = (b.gedragsPaden ?? ['src/', 'backend/', 'shared/', 'public/', 'deploy/']);
+  const zonder = (b.uitgezonderdePaden ?? ['tests/', 'docs/']);
+  const gedragPaden = (paden ?? []).filter((p) => gedrag.some((g) => p.startsWith(g)) && !zonder.some((u) => p.startsWith(u)) && !/\.md$/i.test(p));
+  if (!gedragPaden.length) return z;
+
+  // VLAG_OPRUIMEN: незаборонне попередження для прапорців, що перебувають в архіві понад opruimenNaDagen (30 днів) і досі згадуються у змінених файлах коду.
+  const opruimenDagen = Number(b.opruimenNaDagen) > 0 ? Number(b.opruimenNaDagen) : 30;
+  const opruimenMs = opruimenDagen * 24 * 3600_000;
+  const nuMs = (() => {
+    if (nu && !Number.isNaN(Date.parse(nu))) return Date.parse(nu);
+    const vm = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/.exec(String(versie || ''));
+    if (vm) return Date.UTC(Number(vm[1]), Number(vm[2]) - 1, Number(vm[3]), Number(vm[4]), Number(vm[5]), Number(vm[6]));
+    return Date.now();
+  })();
+  const archiefDatums = new Map();
+  const neemDatum = (sl, ruw) => {
+    if (!VLAG_SLEUTEL.test(String(sl || ''))) return;
+    const ts = Date.parse(String(ruw || ''));
+    if (!Number.isFinite(ts)) return;
+    const al = archiefDatums.get(sl);
+    if (al === undefined || ts < al) archiefDatums.set(sl, ts);
+  };
+  for (const lijst of [manifest?.functievlaggen, manifest?.archiefVlaggen, manifest?.verouderdeVlaggen]) {
+    if (!Array.isArray(lijst)) continue;
+    for (const item of lijst) neemDatum(item?.sleutel, item?.gearchiveerdOp ?? item?.gearchiveerd_op ?? item?.sinds);
+  }
+  const migPaden = new Set([
+    ...(paden ?? []).filter((p) => /^migrations\/.*\.sql$/i.test(p)),
+    ...((Array.isArray(manifest?.functievlaggen) ? manifest.functievlaggen : []).map((v) => v?.migratie ? `migrations/${String(v.migratie).replace(/^migrations\//, '')}` : '').filter(Boolean)),
+    ...(migraties ?? []),
+  ]);
+  for (const mp of migPaden) {
+    const sql = lees(mp);
+    if (!sql || !/gearchiveerd_op/i.test(sql)) continue;
+    for (const m of sql.matchAll(/UPDATE\s+app\.feature_flags\s+SET[\s\S]*?gearchiveerd_op\s*=\s*'([^']+)'[\s\S]*?WHERE\s+sleutel\s*=\s*'([a-z0-9-]+)'/gi)) {
+      neemDatum(m[2], m[1]);
+    }
+    for (const m of sql.matchAll(/INSERT\s+INTO\s+app\.feature_flags\s*\([^)]*gearchiveerd_op[^)]*\)\s*VALUES\s*\(\s*'([a-z0-9-]+)'[\s\S]*?'(\d{4}-\d{2}-\d{2}[^']*)'\s*\)/gi)) {
+      neemDatum(m[1], m[2]);
+    }
+  }
+  for (const [sl, ts] of archiefDatums) {
+    if (nuMs - ts >= opruimenMs && gedragPaden.some((p) => (lees(p) || '').includes(sl))) {
+      const dagen = Math.floor((nuMs - ts) / (24 * 3600_000));
+      z.push(waarsch('VLAG_OPRUIMEN',
+        `прапорець ${sl} перебуває в архіві понад ${opruimenDagen} дн. (${dagen} дн.), але досі згадується у змінених файлах коду — переведіть перевірену можливість у постійний стан`,
+        `vlag ${sl} staat al meer dan ${opruimenDagen} dagen (${dagen} d.) in het archief maar komt nog voor in gewijzigde codebestanden — zet om naar vaste code`));
+    }
+  }
+
+  const vlaggen = Array.isArray(manifest?.functievlaggen) ? manifest.functievlaggen : [];
+  const uitz = manifest?.zonderVlag;
+  if (!vlaggen.length) {
+    const redenen = b.toegestaneRedenen ?? ['beveiliging', 'herstel', 'documentatie', 'vlag-opruiming'];
+    if (uitz && redenen.includes(uitz.reden) && String(uitz.toelichting || '').trim().length >= 10) {
+      z.push(waarsch('VLAG_UITZONDERING', `пакет без прапорця за винятком «${uitz.reden}»: ${String(uitz.toelichting).trim().slice(0, 200)}`, `pakket zonder vlag met uitzondering «${uitz.reden}»`));
+      return z;
+    }
+    z.push(fout('VLAG_ONTBREEKT',
+      `пакет змінює поведінку (${gedragPaden.length} файлів, напр. ${gedragPaden.slice(0, 3).join(', ')}), але в UITROL-MANIFEST.json немає functievlaggen — додайте прапорець, типово вимкнений, міграцією (VLAG-001) або вузький виняток zonderVlag { reden: ${redenen.join('|')}, toelichting }`,
+      `pakket wijzigt gedrag maar UITROL-MANIFEST.json heeft geen functievlaggen — voeg een vlag (standaard uit) toe via een migratie (VLAG-001) of een smalle zonderVlag-uitzondering`));
+    return z;
+  }
+  for (const v of vlaggen) {
+    const sleutel = String(v?.sleutel || '');
+    if (!VLAG_SLEUTEL.test(sleutel)) { z.push(fout('VLAG_SLEUTEL_ONGELDIG', `прапорець «${sleutel}»: лише малі латинські літери, цифри й дефіс`, `vlag «${sleutel}»: alleen kleine letters, cijfers en koppelteken`)); continue; }
+    const mig = String(v?.migratie || '').replace(/^migrations\//, '');
+    const inhoud = mig ? lees(`migrations/${mig}`) : null;
+    if (!inhoud) { z.push(fout('VLAG_ZONDER_MIGRATIE', `прапорець ${sleutel}: міграцію «${mig || '—'}» не знайдено в migrations/`, `vlag ${sleutel}: migratie «${mig || '—'}» niet gevonden`)); continue; }
+    const i = inhoud.indexOf(`'${sleutel}'`);
+    if (!/INSERT\s+INTO\s+app\.feature_flags/i.test(inhoud) || i < 0) { z.push(fout('VLAG_ZONDER_MIGRATIE', `прапорець ${sleutel}: міграція ${mig} не додає його до app.feature_flags`, `vlag ${sleutel}: migratie ${mig} voegt hem niet toe`)); continue; }
+    // Після назви прапорця в тому самому VALUES (…) мають стояти aan=false, standaard=false.
+    const rest = inhoud.slice(i, i + 2000);
+    const kinec = rest.search(/\)\s*(ON\s+CONFLICT|;|,\s*\()/i);
+    const waarden = kinec > 0 ? rest.slice(0, kinec) : rest;
+    if (!/false\s*,\s*false\s*$/i.test(waarden.replace(/--[^\n]*/g, '').trim())) z.push(fout('VLAG_STANDAARD_AAN', `прапорець ${sleutel}: у міграції ${mig} він має бути типово вимкнений (aan=false, standaard=false), щоб з'явитися у вкладці «Активні»`, `vlag ${sleutel}: moet standaard uit staan (aan=false, standaard=false)`));
+    if (!/ON\s+CONFLICT\s*\(\s*sleutel\s*\)\s*DO\s+NOTHING/i.test(rest)) z.push(waarsch('VLAG_CONFLICT', `прапорець ${sleutel}: додайте ON CONFLICT (sleutel) DO NOTHING, щоб не перезаписати вибір власника`, `vlag ${sleutel}: voeg ON CONFLICT (sleutel) DO NOTHING toe`));
+    if (!gedragPaden.some((p) => (lees(p) || '').includes(sleutel))) z.push(waarsch('VLAG_NIET_GEBRUIKT', `прапорець ${sleutel} не згадується в жодному зміненому файлі коду — чи справді нововведення за ним?`, `vlag ${sleutel} komt in geen gewijzigd codebestand voor`));
+  }
+  return z;
+}
+
 export function maakOverdrachtPakket(o) {
   const nu = o.nu ?? new Date().toISOString(); const z = []; const git = gitIn(o.wortel);
   const taakPad = join(o.wortel, 'orchestratie/taken', `${o.taakId}.json`);
@@ -58,6 +244,11 @@ export function maakOverdrachtPakket(o) {
   const head = git('rev-parse', 'HEAD'); const tak = git('branch', '--show-current') || taak.tak;
   const versie = o.versie ?? versieNu(nu);
   if (!VERSIE.test(versie)) return { zaken: [fout('VERSIE_ONGELDIG', `версія ${versie}: РРРРММДД-ГГХХСС`, `versie ${versie}: JJJJMMDD-UUMMSS`)] };
+  if (versie >= '20261103-211555' && !ONTWIKKEL_TAK.test(tak)) {
+    return { zaken: [fout('ONTWIKKELARCHIEF_TAK_ONGELDIG',
+      `гілка ${tak} не є гілкою завдання TRACE-001 — створіть гілку functie/herstel/controle (або давню feature/fix/audit/release) від потрібної фіксації змін`,
+      `tak ${tak} is geen geldige TRACE-001-taaktak — maak een functie/herstel/controle-tak (of de oude feature/fix/audit/release) vanaf de juiste commit`)] };
+  }
   // Дві бази, свідомо різні: (1) ВСТАНОВЛЕНА (geinstalleerd.json/beleid.basis) → UITROL-BASIS у tar — її звіряє root-інсталятор;
   // (2) база ГІЛКИ задачі (taak.basisCommit — від чого агент відгалузився) → basisCommit в ORCH-OVERDRACHT — від неї inleveren відтворює
   // зміни й рахує коміти/файли. Twee bases: geïnstalleerde (voor de installer) en de basis van de taak-tak (voor inleveren).
@@ -65,6 +256,9 @@ export function maakOverdrachtPakket(o) {
   if (!SHA40.test(takBasis)) return { zaken: [fout('TAAK_BASIS', `задача ${o.taakId}: basisCommit не є повним SHA`, `taak ${o.taakId}: basisCommit is geen volledige SHA`)] };
   if (git('merge-base', '--is-ancestor', takBasis, head) === null) return { zaken: [fout('BASIS_NIET_IN_HEAD', `база гілки ${takBasis.slice(0, 12)} (taak.basisCommit) не є предком HEAD — роботу зроблено не від заявленої бази`, `basis van de tak ${takBasis.slice(0, 12)} is geen voorouder van HEAD`)] };
   const basis = basisVoorPakket(o.wortel, o.beleid);
+  const levendeZaken = o.slaLevendeVersieOver ? [] : toetsLevendeBasisVoorPakket(basis, { url: o.beleid?.geinstalleerd?.levendeUrl });
+  if (levendeZaken.some((x) => x.ernst === 'fout')) return { zaken: levendeZaken };
+  z.push(...levendeZaken);
   if (git('cat-file', '-e', `${basis.commit}^{commit}`) === null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} невідомий локально — підсумок «від установки» не пораховано`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} lokaal onbekend — geen samenvatting sinds de installatie`));
   else if (git('merge-base', '--is-ancestor', basis.commit, head) === null && basis.commit !== o.beleid.basis.bronCommit && git('merge-base', '--is-ancestor', o.beleid.basis.bronCommit, head) !== null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} з до-рерайтної історії (канонічна база ${o.beleid.basis.bronCommit.slice(0, 12)} у HEAD)`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} uit herschreven geschiedenis (canonieke basis ${o.beleid.basis.bronCommit.slice(0, 12)} in HEAD)`));
   const basisBekend = !z.length;
@@ -88,8 +282,21 @@ export function maakOverdrachtPakket(o) {
       let dossier;
       try { dossier=JSON.parse(bytes.toString('utf8')); } catch { return { zaken: [fout('ONTWIKKELARCHIEF_ONGELDIG','неправильний JSON журналу','ongeldige JSON van dossier')] }; }
       if (dossier?.schema !== 1 || dossier?.taakId !== o.taakId ||
+          typeof dossier?.opdracht !== 'string' || dossier.opdracht.trim().length < 40 ||
+          dossier?.privacy?.geheimenUitgesloten !== true ||
           !['tijdlijn','keuzes','wijzigingen','controles','bronnen','beperkingen'].every((k)=>Array.isArray(dossier[k]) && dossier[k].length)) {
         return { zaken: [fout('ONTWIKKELARCHIEF_ONGELDIG','журнал без обов’язкових розділів','dossier mist verplichte rubrieken')] };
+      }
+      // SEC-PAKKET-001: пояснення автора до ризикованих змін (risicoUitleg). Формат перевіряється вже тут, щоб пакет не зібрався даремно;
+      // чи пояснено КОЖНУ ризиковану зміну, вирішує перевірка пакета на сервері (порівняння зі встановленою версією).
+      // Uitleg per risicovolle wijziging: vorm hier al controleren; volledigheid beslist de voorcontrole op de server.
+      if (dossier.risicoUitleg !== undefined) {
+        const r = dossier.risicoUitleg;
+        const goed = Array.isArray(r) && r.length <= 200 && r.every((e) => e && typeof e.pad === 'string' && e.pad.trim() && e.pad.length <= 300 &&
+          typeof e.uk === 'string' && e.uk.trim().length >= 20 && e.uk.trim().length <= 1200 &&
+          (e.nl === undefined || (typeof e.nl === 'string' && e.nl.trim().length >= 20 && e.nl.trim().length <= 1200))) &&
+          new Set(r.map((e) => e.pad.trim())).size === r.length;
+        if (!goed) return { zaken: [fout('ONTWIKKELARCHIEF_ONGELDIG','поле risicoUitleg у журналі має неправильний формат','veld risicoUitleg in het dossier heeft een onjuiste vorm')] };
       }
       const ref = { schema:1, taakId:o.taakId, repo:'Tarasevych/hub', tak, commit:head, pad,
         sha256:createHash('sha256').update(bytes).digest('hex'),
@@ -100,8 +307,58 @@ export function maakOverdrachtPakket(o) {
       writeFileSync(refPad,JSON.stringify(ref,null,2)+'\n');
       env.ONTWIKKELARCHIEF_BESTAND=refPad;
     }
-    if (o.manifestPad) env.MANIFEST = resolve(o.manifestPad);
+    // BIJDRAGE-001: облік авторства з усіх задач випуску (записи, додані від установленої бази) → BIJDRAGEN.json у пакеті передачі
+    // і поле bijdragen + доповнені deelnemers у UITROL-MANIFEST.json, щоб сторінка оновлень показувала, хто що зробив.
+    const bijdrageBasis = basisBekend ? basis.commit : takBasis;
+    const bijdragePaden = (git('diff', '--name-only', '--diff-filter=A', `${bijdrageBasis}..${head}`, '--', 'orchestratie/bijdragen') || '').split('\n').filter((x) => x.endsWith('.json'));
+    const bijdragen = bijdragePaden.map((pp) => { try { return JSON.parse(execFileSync('git', ['show', `HEAD:${pp}`], { cwd: o.wortel, encoding: 'utf8' })); } catch { return null; } }).filter(Boolean);
+    // VERWIJZING-001: назва, підсумок і стан кожної гілки, запиту на злиття, міграції й задачі — щоб на сторінці оновлень не було голих номерів і «404».
+    const leesJson = (pp) => { try { return JSON.parse(execFileSync('git', ['show', `HEAD:${pp}`], { cwd: o.wortel, encoding: 'utf8' })); } catch { return null; } };
+    const register = (git('ls-tree', '-r', '--name-only', 'HEAD', '--', VERWIJZINGEN_MAP) || '').split('\n').filter((x) => x.endsWith('.json')).map(leesJson).filter(Boolean);
+    const takenMap = new Map((git('ls-tree', '-r', '--name-only', 'HEAD', '--', 'orchestratie/taken') || '').split('\n').filter((x) => x.endsWith('.json')).map(leesJson).filter((t) => t?.id).map((t) => [t.id, t]));
+    const vw = bouwVerwijzingen({ git, head, basis: bijdrageBasis, bijdragen, taken: takenMap, register, doelTak: tak });
+    z.push(...vw.zaken);
+    let manifestBron = o.manifestPad ? resolve(o.manifestPad) : null;
+    if (manifestBron) {
+      try {
+        const m = JSON.parse(readFileSync(manifestBron, 'utf8'));
+        m.versie = versie;
+        if (bijdragen.length) {
+          if (!Array.isArray(m.bijdragen)) {
+            let lijst = manifestBijdragen(bijdragen);
+            // UITROL-MANIFEST.json ≤ 64 000 байтів у тому вигляді, як його записано (з відступами) — раніше рахувалося без відступів і файл міг вийти завеликим.
+            // Спершу без nl-перекладів, потім лише найновіші записи. Місце лишається й для посилань. Повний облік — у BIJDRAGEN.json.
+            const past = (l) => Buffer.byteLength(JSON.stringify({ ...m, bijdragen: l }, null, 2)) <= 42_000;
+            if (!past(lijst)) lijst = lijst.map(({ wat, waarom, ...r }) => ({ ...r, wat: { uk: wat.uk }, ...(waarom ? { waarom: { uk: waarom.uk } } : {}) }));
+            while (lijst.length && !past(lijst)) lijst = lijst.slice(1);
+            m.bijdragen = lijst;
+          }
+          if (!Array.isArray(m.verwijzingen) && vw.verwijzingen.length) {
+            // Спершу з підсумками; якщо не вміщається — без них; повний перелік — у BIJDRAGEN.json.
+            const past = (l) => Buffer.byteLength(JSON.stringify({ ...m, verwijzingen: l }, null, 2)) <= 61_000;
+            let l = manifestVerwijzingen(vw.verwijzingen);
+            if (!past(l)) l = manifestVerwijzingen(vw.verwijzingen, { zonderSamenvatting: true });
+            while (l.length && !past(l)) l = l.slice(0, -1);
+            if (l.length) m.verwijzingen = l;
+          }
+          const bekend = new Set((m.deelnemers ?? []).map((d) => `${d.soort}|${d.naam}|${d.model?.id ?? ''}`));
+          for (const d of deelnemersUitBijdragen(bijdragen)) if (!bekend.has(`${d.soort}|${d.naam}|${d.model?.id ?? ''}`) && (m.deelnemers ?? []).length < 30) (m.deelnemers ??= []).push(d);
+        }
+        manifestBron = join(werk, 'UITROL-MANIFEST.json'); writeFileSync(manifestBron, `${JSON.stringify(m, null, 2)}\n`);
+      } catch { z.push(waarsch('BIJDRAGEN_MANIFEST', 'облік авторства не вдалося додати до UITROL-MANIFEST.json — маніфест лишився як був', 'auteurschap niet aan het manifest toegevoegd')); }
+    }
+    if (manifestBron) env.MANIFEST = manifestBron;
     if (o.testresultatenPad) env.TESTRESULTATEN_BESTAND = resolve(o.testresultatenPad);
+    // VLAG-001: перевірка прапорців до складання архіву (без прапорця — не випускається).
+    {
+      let mVlag = null; if (manifestBron) { try { mVlag = JSON.parse(readFileSync(manifestBron, 'utf8')); } catch { mVlag = null; } }
+      const padenVlag = (git('diff', '--name-only', `${takBasis}..${head}`) || '').split('\n').filter(Boolean);
+      const lees = (p) => { try { return readFileSync(join(o.wortel, p), 'utf8'); } catch { return null; } };
+      const migraties = existsSync(join(o.wortel, 'migrations')) ? readdirSync(join(o.wortel, 'migrations')).filter((f) => f.endsWith('.sql')).map((f) => `migrations/${f}`) : [];
+      const vz = controleerFunctievlaggen({ beleid: o.beleid, manifest: mVlag, paden: padenVlag, lees, versie, nu, migraties });
+      z.push(...vz);
+      if (vz.some((x) => x.ernst === 'fout')) return { zaken: z };
+    }
     const r = spawnSync('bash', [join(o.wortel, 'deploy/uitrol/maak-voorstelpakket.sh'), werk, basisBekend ? basis.commit : 'HEAD'], { cwd: o.wortel, env, encoding: 'utf8' });
     if (r.status !== 0) return { zaken: [fout('PAKKET_BOUW_MISLUKT', `maak-voorstelpakket.sh: ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | ')}`, 'maak-voorstelpakket.sh mislukt')] };
     const tarPad = join(werk, `mijn-ruimte-${versie}.tar.gz`); const voorstel = JSON.parse(readFileSync(join(werk, `mijn-ruimte-${versie}.voorstel.json`), 'utf8'));
@@ -117,7 +374,9 @@ export function maakOverdrachtPakket(o) {
     copyFileSync(tarPad, join(map, basename(tarPad)));
     writeFileSync(join(map, `${basename(tarPad)}.sha256`), `${sha}  ${basename(tarPad)}\n`);
     copyFileSync(join(werk, `mijn-ruimte-${versie}.voorstel.json`), join(map, `mijn-ruimte-${versie}.voorstel.json`));
-    if (o.manifestPad) copyFileSync(resolve(o.manifestPad), join(map, 'UITROL-MANIFEST.json'));
+    if (manifestBron) copyFileSync(manifestBron, join(map, 'UITROL-MANIFEST.json'));
+    writeFileSync(join(map, 'BIJDRAGEN.json'), `${JSON.stringify({ schema: 1, sinds: bijdrageBasis, tot: head, bijdragen, verwijzingen: vw.verwijzingen }, null, 2)}\n`);
+    if (!bijdragen.length) z.push(waarsch('BIJDRAGEN_LEEG', `у випуску немає жодного запису обліку авторства (orchestratie/bijdragen/) від ${bijdrageBasis.slice(0, 12)} — сторінка оновлень не покаже, хто що зробив`, 'geen registraties van auteurschap in deze release'));
     if (env.ONTWIKKELARCHIEF_BESTAND) {
       copyFileSync(env.ONTWIKKELARCHIEF_BESTAND, join(map, 'ONTWIKKELARCHIEF.json'));
       copyFileSync(join(o.wortel, `orchestratie/ontwikkelarchieven/${o.taakId}.json`), join(map, 'ONTWIKKEL-DOSSIER.json'));
@@ -131,7 +390,7 @@ export function maakOverdrachtPakket(o) {
     // git bundle потребує ref у діапазоні (голий SHA → «Refusing to create empty bundle»): HEAD == head, бо дерево чисте й нічого не комітилось.
     if (commits.length) { const b = spawnSync('git', ['bundle', 'create', join(map, 'commits.bundle'), `${takBasis}..HEAD`], { cwd: o.wortel, encoding: 'utf8' }); if (b.status !== 0) z.push(waarsch('BUNDLE_MISLUKT', `commits.bundle не створено: ${(b.stderr || '').trim().split('\n').pop()}`, 'commits.bundle niet gemaakt')); }
     let manifestObj = null;
-    if (o.manifestPad) { try { manifestObj = JSON.parse(readFileSync(resolve(o.manifestPad), 'utf8')); } catch { manifestObj = null; } }
+    if (manifestBron) { try { manifestObj = JSON.parse(readFileSync(manifestBron, 'utf8')); } catch { manifestObj = null; } }
     let deelnemers = manifestObj?.deelnemers ?? [];
     const aiUitManifest = deelnemers.find((d) => d?.soort === 'ai' && d?.naam === agent) ?? deelnemers.find((d) => d?.soort === 'ai');
     const ag = (o.beleid.agenten ?? []).find((a) => a.id === agent);
@@ -171,7 +430,15 @@ export function maakOverdrachtPakket(o) {
     mkdirSync(o.uit, { recursive: true });
     const zipPad = join(resolve(o.uit), overdrachtZipNaam(versie, agent));
     rmSync(zipPad, { force: true });
-    const zr = spawnSync('zip', ['-q', '-j', zipPad, ...readdirSync(map).map((n) => join(map, n))], { encoding: 'utf8' });
+    const zipBestanden = readdirSync(map).map((n) => join(map, n));
+    let zr = spawnSync('zip', ['-q', '-j', zipPad, ...zipBestanden], { encoding: 'utf8' });
+    if (zr.error?.code === 'ENOENT') {
+      const pyScript = 'import sys,zipfile,os\nwith zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED) as z:\n for f in sys.argv[2:]: z.write(f,os.path.basename(f))';
+      for (const py of ['python', 'python3']) {
+        zr = spawnSync(py, ['-c', pyScript, zipPad, ...zipBestanden], { encoding: 'utf8' });
+        if (zr.status === 0) break;
+      }
+    }
     if (zr.status !== 0) return { zaken: [fout('ZIP_MISLUKT', `zip: ${(zr.stderr || zr.error?.message || '').trim()}`, 'zip mislukt')] };
     copyFileSync(tarPad, join(resolve(o.uit), basename(tarPad)));
     taak.releaseVersie = versie; taak.releaseSha256 = sha; taak.releaseCommit = head; taak.releaseZip = basename(zipPad); taak.bijgewerkt = nu;
@@ -253,6 +520,70 @@ export function controleerTarGzVooraf(tarPad, { maxBytes = MAX_UITGEPAKT_BYTES }
   return uitgepaktTeGroot('tar_gz', tarPad, maxBytes);
 }
 
+
+/** REGELS-RELEASES-001: попередження, якщо для версії немає оприлюдненого випуску в GitHub Releases.
+ *  Waarschuwing als er voor de versie geen gepubliceerde GitHub Release is.
+ *  Перевірка пропускається без `gh`, при збої мережі чи входу, або якщо ORCH_SLA_GITHUB_RELEASE_OVER=1
+ *  (щоб модульні випробування не залежали від мережі).
+ */
+export function controleerGithubReleaseAanwezig(versie, { repo = 'Tarasevych/hub', sha256Hex = '', bronCommit = '' } = {}) {
+  const z = [];
+  if (process.env.ORCH_SLA_GITHUB_RELEASE_OVER === '1') return z;
+  if (!VERSIE.test(String(versie || ''))) return z;
+  const gh = spawnSync('gh', ['release', 'view', String(versie), '-R', repo, '--json', 'tagName,assets,targetCommitish'], {
+    encoding: 'utf8',
+    timeout: 8000,
+  });
+  if (gh.error && (gh.error.code === 'ENOENT' || gh.error.code === 'ETIMEDOUT')) return z;
+  if (gh.status !== 0) {
+    const err = `${gh.stderr || gh.error?.message || ''}`.trim();
+    if (/release not found|HTTP 404|Not Found|could not find/i.test(err)) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_ONTBREEKT',
+        `для версії ${versie} немає оприлюдненого випуску в GitHub Releases (${repo}). Після перевірки архіву виконайте: gh release create ${versie} -R ${repo} --target <повний 40-значний BRON-COMMIT> --title "<TASK-ID> · <назва> · ${versie}" --notes-file <нотатки> із ресурсами .tar.gz, .sha256 і -overdracht.zip. Публікація не є розгортанням.`,
+        `voor versie ${versie} ontbreekt een gepubliceerde GitHub Release (${repo}). Na controle van het archief: gh release create ${versie} -R ${repo} --target <volledige 40-tekens-BRON-COMMIT> --title "<TASK-ID> · <naam> · ${versie}" --notes-file <notities> met .tar.gz, .sha256 en -overdracht.zip. Publicatie is geen installatie.`,
+      ));
+    }
+    return z;
+  }
+  let data;
+  try { data = JSON.parse(gh.stdout || '{}'); } catch { return z; }
+  const assets = Array.isArray(data.assets) ? data.assets : [];
+  const names = assets.map((a) => String(a?.name || ''));
+  const tarNaam = `mijn-ruimte-${versie}.tar.gz`;
+  if (!names.includes(tarNaam)) {
+    z.push(waarsch(
+      'GITHUB_RELEASE_ASSET_ONTBREEKT',
+      `у випуску ${versie} на GitHub немає ресурсу ${tarNaam}. Додайте .tar.gz, .sha256 і -overdracht.zip.`,
+      `in GitHub-uitgave ${versie} ontbreekt het bestand ${tarNaam}. Voeg .tar.gz, .sha256 en -overdracht.zip toe.`,
+    ));
+    return z;
+  }
+  if (sha256Hex && /^[0-9a-f]{64}$/i.test(sha256Hex)) {
+    const asset = assets.find((a) => String(a?.name || '') === tarNaam);
+    const digest = String(asset?.digest || '').toLowerCase();
+    const m = /^sha256:([0-9a-f]{64})$/.exec(digest);
+    if (m && m[1] !== sha256Hex.toLowerCase()) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_SHA_VERSCHILT',
+        `digest ресурсу ${tarNaam} на GitHub (${m[1]}) не збігається з локальним SHA-256 (${sha256Hex.toLowerCase()}). Випуск не готовий, доки ресурс не виправлено.`,
+        `digest van ${tarNaam} op GitHub (${m[1]}) wijkt af van de lokale SHA-256 (${sha256Hex.toLowerCase()}). De uitgave is niet gereed tot het bestand is hersteld.`,
+      ));
+    }
+  }
+  if (bronCommit && SHA40.test(bronCommit)) {
+    const doel = String(data.targetCommitish || '');
+    if (SHA40.test(doel) && doel !== bronCommit) {
+      z.push(waarsch(
+        'GITHUB_RELEASE_TARGET_VERSCHILT',
+        `ціль випуску ${versie} (${doel}) не збігається з BRON-COMMIT (${bronCommit}).`,
+        `doel van uitgave ${versie} (${doel}) wijkt af van BRON-COMMIT (${bronCommit}).`,
+      ));
+    }
+  }
+  return z;
+}
+
 /** Розпаковує пакет передачі й повертає {map, tarPad, overdracht, zaken}. Цілісність: .sha256 має збігатися з архівом. */
 export function leesOverdrachtZip(zipPad, werk, { maxBytes = MAX_UITGEPAKT_BYTES } = {}) {
   const z = []; const map = join(werk, 'overdracht'); mkdirSync(map, { recursive: true });
@@ -305,6 +636,8 @@ export function controleerOverdrachtPakket(zipPad, { beleid, lock, geinstalleerd
     if (lijst.some((p) => /\/(node_modules|dist|\.git)\//.test(p))) z.push(fout('INHOUD_ONVEILIG', 'архів містить node_modules/dist/.git', 'archief bevat node_modules/dist/.git'));
     const sig = readdirSync(g.map).find((n) => n.endsWith('.sig'));
     z.push(waarsch(sig ? 'HANDTEKENING_AANWEZIG' : 'GEEN_HANDTEKENING', sig ? 'є підпис .sig власника — перевіряє root (ssh-keygen -Y verify)' : 'без підпису — установка лише після підтвердження власника (passkey) або вручну', sig ? '.sig aanwezig — root controleert' : 'geen handtekening — installatie alleen na bevestiging van de eigenaar of handmatig'));
+    const lokaleSha = sha256(g.tarPad);
+    z.push(...controleerGithubReleaseAanwezig(g.versie, { sha256Hex: lokaleSha, bronCommit: bc }));
     return { zaken: z, geslaagd: !z.some((x) => x.ernst === 'fout'), versie: g.versie, overdracht: od, basis };
   } finally { rmSync(werk, { recursive: true, force: true }); }
 }

@@ -25,11 +25,30 @@
    зовсім, бо в «⋮» їх не було. Тепер шапка рахує ширину самого вікна листа: що не вміщається, показано вгорі «⋮» (src/mail/lees-venster.css,
    MailLezerWerkbalk, пакет 1 «Adaptive Mail Canvas», 24.10.2026). */
 @media (max-width:700px){
-  /* повна ширина на ВСІХ сторінках: старе правило резервувало 52–80 px зліва під згорнуте бокове меню, яке на телефоні є кнопкою-гамбургером у кутку */
-  html body .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px!important;padding-right:12px!important}
-  html body .canonical-chrome.sidebar-drawer-mode:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0!important;padding-right:0!important}
+  /* повна ширина на ВСІХ сторінках: старе правило резервувало 52–80 px зліва під згорнуте бокове меню, яке на телефоні є кнопкою-гамбургером у кутку, а scrollbar-gutter:stable створював порожній жолоб праворуч */
+  html body .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px!important;padding-right:12px!important;scrollbar-gutter:auto}
+  html body .canonical-chrome.sidebar-drawer-mode:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0!important;padding-right:0!important;scrollbar-gutter:auto}
   html body .canonical-chrome.sidebar-drawer-mode .canonical-content{width:100%;max-width:100%}
   /* бокове меню: затемнення клікабельне, елементи меню достатньо великі */
   .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar-scrim.drawer{cursor:pointer}
   .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar button,.canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar a{min-height:44px}
+}
+/* UPD-012: єдина типографічна ієрархія на телефоні для всіх піддоменів (зокрема id/безпека), щоб h1 завжди був більшим за h2, і блокування повторного натискання зайнятих кнопок. */
+@media (max-width:720px){
+  html body .canonical-chrome .canonical-content h1:not(.sr-only):not(.mail-workspace-heading){font-size:clamp(1.25rem,4.5vw,1.65rem);line-height:1.25}
+  html body .canonical-chrome .canonical-content .canonical-signed-out h1{font-size:clamp(1.05rem,3.6vw,1.25rem)}
+  html body .canonical-chrome .canonical-content h2{font-size:clamp(1.02rem,3.4vw,1.18rem);line-height:1.3}
+}
+html body .canonical-chrome button[aria-busy="true"]{cursor:progress;opacity:.72;pointer-events:none}
+
+
+/* 05.12.2026: виділення тексту. Кнопки, значки, лічильники й підписи елементів керування не беруть участі у виділенні,
+   тож почати виділення зі слова в тексті сторінки не захоплює попередні кнопки (лічильник сповіщень, меню розділів). Зміст сторінки лишається виділюваним. */
+button, [role='button'], [role='tab'], [role='menuitem'], summary, .canonical-chrome nav, .canonical-chrome header button *, .cnc-chip, [aria-hidden='true'] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, [contenteditable='true'], pre, code, p, li, dd, dt, td, h1, h2, h3, h4 {
+  -webkit-user-select: text;
+  user-select: text;
 }

@@ -21,6 +21,9 @@ import { isBordKlant } from '../../shared/ai-agent-bord';
 import { agentPaginaUrl, isAgentSlug, v2Agent } from '../../shared/connector-v2/agenten';
 import { klantVan } from '../../shared/ai-verbinding';
 import type { Tr } from '../mcp-ui';
+// SEC-002 extensie-02 (g10a-2): scopes geven en bewaren doet alleen de mens (zone + alleen een echte klik).
+import { alleenMens, geenAi } from '../menselijke-actie';
+import './agenten-toegang-maquette.css';
 
 export type ToegangVerbinding = { soort: 'oauth' | 'token'; id: string; naam: string };
 type T2 = (uk: string, nl: string) => string;
@@ -163,18 +166,18 @@ export default function AiToegangTab({ verbinding, tr, metBeheer }: { verbinding
   }
   // Wat «Зберегти доступи» precies raakt, per soort verbinding (backend/mcp-connector-routes.ts, /api/owner/ai-toegang/zet).
   const bewaarUitleg = bord
-    ? t('Зберігає вибір приватного простору цього ШІ: діє для всіх його приватних підключень через спільну адресу /mcp і для нових таких підключень. Не змінює технічних підключень, підключень через власну адресу ШІ (вони на сторінці ШІ) і MCP-токенів.',
+    ? t('Зберігає вибір приватного простору цього ШІ: діє для всіх його приватних підключень через спільну адресу /mcp і для нових таких підключень. Не змінює технічних підключень, підключень через власну адресу ШІ (вони на сторінці ШІ) і ключів підключення MCP.',
       'Bewaart de keuze voor de privéruimte van deze AI: geldt voor al zijn privéverbindingen via het gedeelde adres /mcp en voor nieuwe zulke verbindingen. Verandert geen technische verbindingen, verbindingen via het eigen adres van de AI (die staan op de pagina van de AI) en MCP-tokens.')
     : technisch
       ? t('Зберігає доступи лише цього технічного підключення; діє з наступного виклику, перепідключати не треба. Приватний «Доступ ШІ» та інші підключення не змінюються.',
         'Bewaart de toegang van alleen deze technische verbinding; geldt vanaf de volgende aanroep, opnieuw verbinden is niet nodig. De privé «AI-toegang» en andere verbindingen veranderen niet.')
       : verbinding.soort === 'oauth' && isBordKlant(klant)
-        ? t('Зберігає доступи цього приватного підключення й водночас робить їх вибором «Доступ ШІ» цього ШІ: нові приватні підключення через /mcp отримають те саме. Інші наявні підключення, технічні й MCP-токени не змінюються.',
+        ? t('Зберігає доступи цього приватного підключення й водночас робить їх вибором «Доступ ШІ» цього ШІ: нові приватні підключення через /mcp отримають те саме. Інші наявні підключення, технічні й ключі підключення MCP не змінюються.',
           'Bewaart de toegang van deze privéverbinding en maakt hem meteen de keuze «AI-toegang» van deze AI: nieuwe privéverbindingen via /mcp krijgen hetzelfde. Andere bestaande verbindingen, technische verbindingen en MCP-tokens veranderen niet.')
         : t('Зберігає доступи лише цього підключення; діє з наступного виклику ШІ, перепідключати не треба. Інші підключення не змінюються.',
           'Bewaart de toegang van alleen deze verbinding; geldt vanaf de volgende aanroep van de AI, opnieuw verbinden is niet nodig. Andere verbindingen veranderen niet.');
   return (
-    <div className='at' data-toegang={verbinding.id} data-ruimte={ruimte}>
+    <div className='at' data-toegang={verbinding.id} data-ruimte={ruimte} {...geenAi}>
       <p className='at-ondertitel'>
         {technisch
           ? t(`Що саме цей ШІ («${verbinding.naam}») може робити в технічному просторі через це підключення. Діє лише для нього і застосовується з наступного виклику.`,
@@ -224,7 +227,7 @@ export default function AiToegangTab({ verbinding, tr, metBeheer }: { verbinding
                     <button
                       type='button' role='switch' aria-checked={aan} disabled={adminUit}
                       className='at-schakelaar' data-scope-schakelaar={s.id}
-                      onClick={() => schakel(s.id)}
+                      onClick={alleenMens(() => schakel(s.id))}
                       aria-label={`${naamVan(t, s)}: ${regelVan(t, s, technisch)}`}
                     >
                       <span className='at-knop' aria-hidden='true' />
@@ -249,13 +252,13 @@ export default function AiToegangTab({ verbinding, tr, metBeheer }: { verbinding
           <p><Lock size={14} aria-hidden='true' /> <strong>{toegangScope(bevest) ? naamVan(t, toegangScope(bevest)!) : bevest}</strong></p>
           <p>{t('Це чутливі дані. ШІ зможе їх читати, доки ви не вимкнете доступ. Надати доступ?', 'Dit zijn gevoelige gegevens. De AI kan ze lezen tot u de toegang uitzet. Toegang geven?')}</p>
           <div className='at-bevest-knoppen'>
-            <button type='button' className='at-knop-prim' data-bevest-ja='1' onClick={bevestigJa}>{t('Так, надати', 'Ja, geven')}</button>
+            <button type='button' className='at-knop-prim' data-bevest-ja='1' onClick={alleenMens(bevestigJa)}>{t('Так, надати', 'Ja, geven')}</button>
             <button type='button' className='at-knop-twee' data-bevest-nee='1' onClick={() => setBevest(null)}>{t('Скасувати', 'Annuleren')}</button>
           </div>
         </div>
       ) : null}
       <div className='at-voet'>
-        <button type='button' className='at-knop-prim' data-bewaar='1' disabled={bezig} onClick={() => void bewaar()} title={bewaarUitleg}>
+        <button type='button' className='at-knop-prim' data-bewaar='1' disabled={bezig} onClick={alleenMens(() => void bewaar())} title={bewaarUitleg}>
           <ShieldCheck size={14} aria-hidden='true' />{bezig ? t('Збереження…', 'Opslaan…') : t('Зберегти доступи', 'Toegang opslaan')}
         </button>
         {technisch ? (

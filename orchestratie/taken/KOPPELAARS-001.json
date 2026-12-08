@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "KOPPELAARS-001",
+  "agent": "grok",
+  "tak": "feature/koppelaars-antigravity-zcode-20261203-084729",
+  "basisCommit": "08229f03954266a3d48dc226749d8cea0cd7d43a",
+  "basisVersie": "20261202-142540",
+  "staat": "in_progress",
+  "gestart": "2026-12-03T07:47:29.000Z",
+  "bijgewerkt": "2026-12-03T10:17:11.272Z",
+  "omschrijving": "Спільний випуск трьох з'єднувачів: повна підтримка Antigravity (плагін із git-адреси, mcp_config.json із serverUrl, адреси повернення OAuth за прапорцем koppelaar-antigravity-v2); новий з'єднувач ZCode за адресою /zcode за прапорцем koppelaar-zcode-v1 (ключ tvh_, прив'язаний до zcode, лише читання; OAuth лише через loopback); плагін і з'єднувач Cursor за адресою /cursor за прапорцем koppelaar-cursor-v1 (завдання CURSOR-001, запит №222, злито за рішенням власника). Замінює відхилений випуск 20261203-091737. Основа — жива версія 20261202-142540.",
+  "kanaal": "zip",
+  "overdrachten": [],
+  "regelsVersie": "1.9.1",
+  "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464",
+  "releaseVersie": "20261203-091737",
+  "releaseSha256": "31e7f45bde4ccb5c2d529aaf014380f38a944412288fd3dd97d4ec6c1f6613a0",
+  "releaseCommit": "4ab964d78753da767a91d218957684da68456218",
+  "releaseZip": "mijn-ruimte-20261203-091737-grok-overdracht.zip",
+  "regelsHerlezen": [
+    {
+      "van": "1.8.0",
+      "naar": "1.9.1",
+      "op": "2026-12-03T10:17:11.272Z"
+    }
+  ]
+}

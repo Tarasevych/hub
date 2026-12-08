@@ -2298,6 +2298,26 @@
   {
    "pad": "src/main.tsx",
    "reden": "ingang (index.html)"
+  },
+  {
+   "pad": "tests/e2e/знімки-015/schermen-security-nl-donker-1280.jpg",
+   "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /security (verantwoording aanvulling-d3.json)"
+  },
+  {
+   "pad": "tests/e2e/знімки-015/schermen-security-uk-licht-380.jpg",
+   "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /security (verantwoording aanvulling-d3.json)"
+  },
+  {
+   "pad": "tests/e2e/знімки-015/schermen-sessions-nl-donker-1280.jpg",
+   "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /sessions (verantwoording aanvulling-d3.json)"
+  },
+  {
+   "pad": "tests/e2e/знімки-015/schermen-sessions-uk-licht-380.jpg",
+   "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /sessions (verantwoording aanvulling-d3.json)"
+  },
+  {
+   "pad": "src/merk/officieel/passkey.png",
+   "reden": "officieel merkteken voor sleutel 'passkey' (vereist door merk-officieel en plaats-tekens tests)"
   }
  ],
  "woorden": {
@@ -2854,19 +2874,1034 @@
    "sinds": "blok 1 «швидкі виправлення» (25.10.2026)"
   },
   {
-   "pad": "src/mail-rekenblad-lezer.ts",
-   "wat": "Veilige browserlezer en -schrijver voor OOXML (.xlsx), ODF (.ods/.fods), DIF, SYLK, XML-rekenbladen en dBASE (.dbf) op basis van fflate zonder xlsx-afhankelijkheid, met XXE-blokkade en groottebegrenzingen.",
-   "sinds": "beveiligingsherstel SEC-003 (16.11.2026)"
+   "pad": "backend/meldingen-ecosysteem.ts",
+   "wat": "Servermodule en API-eindpunten van het geïntegreerde meldingen-ecosysteem: ruimte-isolatie, gebeurtenisstroom, profiel, actielog en opgeschoonde AI-duiding.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
   },
   {
-   "pad": "tests/eenheid/archief-herstellen-20261116.test.ts",
-   "wat": "Eenheidstests voor verharding van deploy/archief-herstellen.sh (mktemp, trap, sha256sum, vaste cloudflared-versie, geen bash -c) en deploy/pakketgegevens.py (Bandit B110).",
-   "sinds": "beveiligingsherstel SEC-003 (16.11.2026)"
+   "pad": "migrations/0278_meldingen_ecosysteem.sql",
+   "wat": "Migratie 0278: drie tabellen onder strikte rijbeveiliging (RLS) voor profielen, gebeurtenissen en het actielogboek van het meldingen-ecosysteem.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
   },
   {
-   "pad": "tests/eenheid/mail-rekenblad-lezer-20261116.test.ts",
-   "wat": "Eenheidstests voor mail-rekenblad-lezer.ts (XLSX, ODS, FODS, DIF, SYLK, DBF, XXE-afweer, AbortSignal en controle op afwezigheid van xlsx/Node-globals).",
-   "sinds": "beveiligingsherstel SEC-003 (16.11.2026)"
+   "pad": "shared/meldingen-ecosysteem/model.ts",
+   "wat": "Gedeelde typen en normalisatiefuncties van het meldingen-ecosysteem voor zowel server als browser.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "shared/meldingen-ecosysteem/formaten.ts",
+   "wat": "Formaatclassificatie voor de ingebouwde bijlage-speler (afbeeldingen, audio, video, PDF, tabellen, databases, archieven, agenda, contacten, handtekeningen en binaire HEX-inspectie).",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "shared/meldingen-ecosysteem/tolk.ts",
+   "wat": "Gebeurtenistolk die signalen van subdomeinen, pc-agent, browserextensie, post, opslag, AI en paginabanners omzet naar één uniform formaat met acties.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "shared/meldingen-ecosysteem/ai.ts",
+   "wat": "Opschoning van geheimen (zonderGeheimen), lokale AI-analyse zonder extern verkeer en veilige opbouw van vragen voor externe AI.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "shared/meldingen-ecosysteem/regels.ts",
+   "wat": "Zuivere geometrische regels voor het achtzijdig schalen van het venster, klemmen binnen dokzones, veegregels met beveiligingsrem, subdomeincontext en stille uren.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "shared/meldingen-ecosysteem/index.ts",
+   "wat": "Publieke heruitvoer van de gedeelde kern van het meldingen-ecosysteem.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/ecosysteem-opslag.ts",
+   "wat": "Reactieve browseropslag en synchronisatie van profielen per ruimte (prive/technisch), statusoverschrijvingen en de uniforme stroom uit vijf bronnen (bouwUniformeStroom).",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/MeldingAiPaneel.tsx",
+   "wat": "Ingebouwde AI-paneelcomponent voor lokale en veilige externe duiding van gebeurtenissen met afscherming van beveiligingssignalen.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/MeldingBijlageSpeler.tsx",
+   "wat": "Universele vertrouwelijke bijlage-speler (app-in-app) voor rechtstreekse inzage en afspelen van alle ondersteunde bestandsformaten.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/MeldingVeegKaart.tsx",
+   "wat": "Meldingskaart met horizontale veeggebaren, snelle acties, bijlagenstrook en bescherming tegen onbedoeld archiveren van nieuwe kritieke beveiligingsmeldingen.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+   "wat": "Onafhankelijk portaalvenster van het meldingen-ecosysteem boven de volledige site (slepen, achtzijdig schalen, vier venstermodi, zwevende pil en contextfilters).",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/meldingen-ecosysteem.css",
+   "wat": "Stijlblad op canonieke tokens voor het portaalvenster, acht schaalranden, zwevende capsule, kaarten, bijlage-speler en AI-paneel.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/meldingen/ecosysteem/index.ts",
+   "wat": "Publieke export van componenten en opslagfuncties van het meldingen-ecosysteem.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/identiteit/melding/MeldingEcosysteemPagina.tsx",
+   "wat": "Canonieke instellingenpagina (/melding) met ruimtekeuze, veegtrainer, kanaalregels, stille uren, AI-opties en proefzandbak.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/identiteit/melding/melding-pagina.css",
+   "wat": "Stijlblad van de instellingenpagina /melding voor het meldingen-ecosysteem.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "tests/eenheid/meldingen-ecosysteem-kern.test.ts",
+   "wat": "Eenheidstest voor de kernlogica van het meldingen-ecosysteem: profielen, venstergeometrie, vegen, formaten, geheimenfilter, tolk en uniforme stroom.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "tests/eenheid/meldingen-ecosysteem-ui.test.ts",
+   "wat": "Eenheidstest voor de gebruikersinterface, stijlen, portaalintegratie, /melding-pagina, maquette en canonieke schil van het meldingen-ecosysteem.",
+   "sinds": "GEMINI-002 (meldingen-ecosysteem)"
+  },
+  {
+   "pad": "src/maquette-kern/laag-waarnemer.ts",
+   "wat": "Gedeelde MutationObserver-waarnemers (abonneerOpenLaag en abonneerElementAttributen) met requestAnimationFrame-groepering tegen herhaalde DOM-inspecties over alle subdomeinen.",
+   "sinds": "GEMINI-003 (maquette-mobiel-prestatie)"
+  },
+  {
+   "pad": "tests/eenheid/maquette-mobiel-prestatie.test.ts",
+   "wat": "Eenheidstest voor mobiele prestatie-invarianten: herstelde postweergave, uitgestelde bundels, beide laag- en attribuutwaarnemers, rAF-bundeling en mobiele CSS zonder zware filters.",
+   "sinds": "GEMINI-003 (maquette-mobiel-prestatie)"
+  },
+  {
+   "pad": "scripts/vaardigheden/catalogus.json",
+   "wat": "Tweetalige vaardighedencatalogus (uk/nl) met SemVer-versies, afhankelijkheden, sleutels <id>:<kant> en zoektermen voor 9 modulaire agentvaardigheden (inclusief mijn-ruimte).",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "scripts/vaardigheden/kies.mjs",
+   "wat": "Deterministische vaardighedenkiezer op basis van uk/nl-zoektermen, SemVer- en cycluscontrole, frontmatter-validatie en eerlijke <id>:<kant>-hulpmiddelstatus zonder rechtenverlening.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "scripts/vaardigheden/valideer.mjs",
+   "wat": "Bouwcontrole van modulaire vaardigheden: wederzijdse 1-op-1-afdekking van .agents/skills/* en catalogus.json, SemVer, cyclusvrije afhankelijkheden, V2-hulpmiddelen (<id>:<kant>), YAML-kop en taalzuiverheid.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "tests/eenheid/vaardigheden-20261115.test.ts",
+   "wat": "Eenheidstest voor de 9 vaardigheden (inclusief mijn-ruimte), SemVer, afhankelijkheidsgraaf, <id>:<kant>-controle, tweetalige selectie, voorbeelden, valideerVaardigheden, kaartcontrole en taalzuiverheid.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "backend/uitrol-telegram.ts",
+   "wat": "Versleuteld (AES-256-GCM) opdelen en verzenden van geïnstalleerde uitrolpakketten naar Telegram, verplichte blokkade vóór nieuwe goedkeuring en integriteitsgecontroleerd herstel.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "backend/uitrol-github-ontvangen.ts",
+   "wat": "Veilige ontvangst van uitrolreleases uit GitHub via ondertekende HMAC-SHA256-webhook, handmatig of via MCP (uitrol_github_ophalen), met voorcontrole tot wacht-op-goedkeuring.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "src/uitrol/TelegramArchief.tsx",
+   "wat": "Beheerpaneel voor versleutelde Telegram-release-reservekopieën (kanaal, eenmalige 256-bits sleutel, verplichte blokkade, handmatig archiveren en herstel met SHA-256-controle).",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "tests/eenheid/uitrol-telegram-en-github-ontvangen-20261115.test.ts",
+   "wat": "Eenheidstest op PostgreSQL voor versleuteld Telegram-archief (AES-256-GCM, delen, blokkade, herstel) en veilige GitHub-release-ontvangst (HMAC, replay, 302 zonder tokenlek, voorcontrole).",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "shared/geheugen-stroom/model.ts",
+   "wat": "Domeinmodel, tweetalige metadata (uk/nl) en geheimenfilter voor de Stroom van geheugen.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "shared/geheugen-stroom/rangschikking.ts",
+   "wat": "Deterministische tweetalige zoeker, tijdverval, tegenspraakdetectie, pakketbouwer en Markdown-export voor de Stroom van geheugen.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "shared/geheugen-stroom/uittreksel.ts",
+   "wat": "Deterministische tekstanalysator om feiten, besluiten, voorkeuren en waarschuwingen veilig voor te stellen.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "shared/geheugen-stroom/index.ts",
+   "wat": "Publieke export van de Stroom van geheugen-bibliotheek.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "backend/geheugen-stroom.ts",
+   "wat": "Serveropslag met RLS-ruimte-isolatie, DEK-versleuteling, HTTP-routes en chatkoppeling voor de Stroom van geheugen.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "src/ai-ecosysteem/GeheugenStroomPaneel.tsx",
+   "wat": "Tweetalige gebruikersinterface voor de Stroom van geheugen met kennisgraaf, tegenspraken, pakketbouwer en export.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "src/ai-ecosysteem/geheugen-stroom.css",
+   "wat": "Adaptieve stijlen voor het Stroom van geheugen-paneel en chatstrook zonder !important of vaste positionering.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "tests/eenheid/geheugen-stroom.test.ts",
+   "wat": "Eenheidstest voor de volledige Stroom van geheugen (kern, geheimenfilter, tegenspraken, routes, ruimte-isolatie en chatintegratie).",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "shared/geheugen-stroom/bots.ts",
+   "wat": "Domeinmodel, 20 standaard agentprofielen, tweetalige metadata, geheimenfilter en opmaak van Telegram-berichten voor agentbots.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "backend/geheugen-agent-bots.ts",
+   "wat": "Serveropslag onder RLS voor afzonderlijke Telegram-bots per agent (DEK-sleutelkluis), Telegram-controle, idempotente bezorgwachtrij en handmatige gesprekssamenvattingen.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "src/ai-ecosysteem/AgentTelegramBotsPaneel.tsx",
+   "wat": "Tweetalige tabbladcomponent in Stroom van geheugen voor het instellen, testen en beheren van per-agent Telegram-bots en bezorgketens.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "tests/eenheid/geheugen-agent-bots.test.ts",
+   "wat": "Eenheidstest en PG-RLS-test voor het register van agentbots, Telegram-rechtencontrole, idempotente bezorging, overdrachten en sleutelkluis.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "shared/geheugen-stroom/taken.ts",
+   "wat": "13 canonieke MCP-agentprofielen (Claude, Codex, Antigravity, Gemini, AutoClaw, ChatGPT, Grok, Copilot, Cursor, Local/OpenCode, OpenClaw/Claw, Ollama, Aider) en sessie-overstijgend takenmodel.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "backend/geheugen-taken.ts",
+   "wat": "Serveropslag onder RLS voor sessie-overstijgende taken, handmatig overdrachtsstappenplan en koppeling met Stroom van geheugen en MCP-agenten.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "src/ai-ecosysteem/GeheugenTakenPaneel.tsx",
+   "wat": "Tweetalige tabbladcomponent voor sessie-overstijgende taken, 13 canonieke MCP-agenten en directe koppeling met Stroom van geheugen.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "tests/eenheid/geheugen-taken-en-13-agenten.test.ts",
+   "wat": "Eenheidstest en PG-RLS-test voor sessie-overstijgende taken, 13 canonieke MCP-agenten, 8 geheugen_*-hulpmiddelen en geheimvrije overdracht.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "src/agenten/anker-bron.ts",
+   "wat": "Gedeelde ankerbron voor de AI-koppelingspagina (/agents), zodat de pagina en de zwevende ankernavigatie exact dezelfde secties, namen, iconen en tellers tonen.",
+   "sinds": "ANKERS-002 (PR #114)"
+  },
+  {
+   "pad": "tests/eenheid/ankers-002-agenten-20261115.test.ts",
+   "wat": "Eenheidstest voor afgeronde kaarten zonder flat-content-afplatting en één gedeeld ankermenu op /agents en #agent/….",
+   "sinds": "ANKERS-002 (PR #114)"
+  },
+  {
+   "pad": "tests/eenheid/mail-dok-pil-20261115.test.ts",
+   "wat": "Eenheidstest voor transparante pagineringsstrook met eigen afgeronde pillen voor paginering en selectie in de e-mailwerkruimte.",
+   "sinds": "MAILDOK-001 (PR #115)"
+  },
+  {
+   "pad": "shared/adres-controle.ts",
+   "wat": "Gedeelde strikte webadrescontrole (alleen http/https zonder inloggegevens, met optionele lokale http-ondersteuning) tegen javascript:/data:/vbscript:-koppelingen.",
+   "sinds": "VEILIG-002 (stroom-veilig)"
+  },
+  {
+   "pad": "tests/eenheid/meldingen-ecosysteem-kern.test.ts",
+   "wat": "Eenheidstest voor isolatie, SVG-/URL-opschoning, geheimenfilter en uniforme meldingenstroom van het meldingenecosysteem.",
+   "sinds": "VEILIG-002 (stroom-veilig)"
+  },
+  {
+   "pad": "tests/eenheid/meldingen-ecosysteem-ui.test.ts",
+   "wat": "Eenheidstest voor SSR, toegankelijkheid, RLS-migratie 0278 en beveiligde weergave van het meldingenportaal.",
+   "sinds": "VEILIG-002 (stroom-veilig)"
+  },
+  {
+   "pad": "tests/eenheid/veilig-002-uitbreiding.test.ts",
+   "wat": "Eenheidstest voor adresbeveiliging van beheer- en meldingsroutes, HTTP 429 en weigering van niet-goedgekeurde accounts.",
+   "sinds": "VEILIG-002 (stroom-veilig)"
+  },
+  {
+   "pad": "tests/eenheid/veilig-002-noodstop-uiterlijk.test.ts",
+   "wat": "Eenheidstest voor AI-noodstop (deur/namens/apparaatbevestiging), smalle Telegram-tegels, modalportalen en achtergrondprestaties.",
+   "sinds": "VEILIG-002 (stroom-veilig)"
+  },
+  {
+   "pad": "tests/eenheid/stroom-veilig-20261115.test.ts",
+   "wat": "Integratie-eenheidstest voor uitgebreide noodstop (SSE-stromen, pc-agent, eerlijke bronFouten), sleutelkluislimiet 120, FPS-plafond 45 en zoekcatalogus.",
+   "sinds": "VEILIG-002 (stroom-veilig)"
+  },
+  {
+   "pad": "migrations/0279_vaardigheden_ecosysteem.sql",
+   "wat": "Migratie voor opgeslagen modulaire agentvaardigheden en aanbevelingsgeschiedenis onder RLS.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "migrations/0280_geheugen_stroom.sql",
+   "wat": "Migratie voor tabellen van de Stroom van geheugen onder RLS en systeemrechten.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "migrations/0281_geheugen_agent_bots.sql",
+   "wat": "Migratie voor afzonderlijke agentbots in Telegram en het idempotente bezorglogboek onder RLS.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "migrations/0282_slimme_uitrol_stroom.sql",
+   "wat": "Migratie voor notities, controlelijsten en bewijsrapporten van de uitrolstroom onder RLS.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "migrations/0283_uitrol_github_telegram_archief.sql",
+   "wat": "Migratie voor GitHub-ontvangstspoor en versleutelde Telegram-release-reservekopieën onder RLS.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "migrations/0284_geheugen_taken_en_13_agenten.sql",
+   "wat": "Migratie voor sessie-overstijgende taken en 13 canonieke MCP-agentprofielen onder RLS.",
+   "sinds": "GEHEUGEN-002 (stroom-geheugen)"
+  },
+  {
+   "pad": "backend/uitrol-stroom.ts",
+   "wat": "Serveropslag en -routes voor het beheren van voorbereide uitrolnotities, controlelijsten en bewijsrapporten.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "shared/uitrol-stroom.ts",
+   "wat": "Gedeeld domeinmodel voor voorbereide uitrolnotities, controlelijsten en bewijsrapporten.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "src/uitrol/UitrolStroom.tsx",
+   "wat": "Overzichtspaneel van de voorbereide uitrolstroom op /updates.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "src/uitrol/UitrolStroomKaart.tsx",
+   "wat": "Kaartcomponent met controlelijsten en bewijsstatus voor een voorbereide uitrol.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "src/uitrol/stroom.css",
+   "wat": "Adaptieve stijlen voor de uitrolstroom zonder !important of vaste positionering.",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "tests/eenheid/uitrol-stroom.test.ts",
+   "wat": "Eenheidstest en PG-RLS-test voor de uitrolstroom (notities, controlelijsten en bewijsrapporten).",
+   "sinds": "UITROL-002 (stroom-uitrol)"
+  },
+  {
+   "pad": "shared/vaardigheden-ecosysteem.ts",
+   "wat": "Gedeelde validatie, zoektermen, afhankelijkheden en modelcontract voor de vaardighedenbibliotheek.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "backend/vaardigheden-opslag.ts",
+   "wat": "Serveropslag onder RLS voor vaardigheden en gebruiksregistratie per agent en eigenaar.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "backend/vaardigheden-routes.ts",
+   "wat": "HTTP-routes voor het bekijken, beheren en testen van agentvaardigheden.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "src/agenten/VaardighedenBeheer.tsx",
+   "wat": "Beheerpaneel voor de gedeelde bibliotheek met agentvaardigheden en aanbevolen pakketten.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "src/agenten/vaardigheden-maquette.css",
+   "wat": "Stijlen voor het vaardighedenpaneel in de Maquette- en klassieke paletten.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "tests/eenheid/vaardigheden-ecosysteem.test.ts",
+   "wat": "Eenheidstest en PG-test voor opslag, routes, validatie en taalzuiverheid van het vaardighedenecosysteem.",
+   "sinds": "VAARD-002 (vaardigheden)"
+  },
+  {
+   "pad": "tests/eenheid/werkblad-hoek-20261115.test.ts",
+   "wat": "Eenheidstest voor de ronde hoekknop «Налаштувати робочий стіл» in het werkblad.",
+   "sinds": "WB-HOEK-001 (PR #115)"
+  },
+  {
+   "pad": "src/mail/stroken-sluiten.ts",
+   "wat": "Gedeelde toestand en opslag voor het sluiten en terugzetten van bovenstroken in e-mail.",
+   "sinds": "STROOK-001 (PR #116)"
+  },
+  {
+   "pad": "src/mail/stroken-sluiten.css",
+   "wat": "Stijlen voor het sluiten van bovenstroken («Мова листа», «Зовнішні зображення приховано») en herstelknoppen.",
+   "sinds": "STROOK-001 (PR #116)"
+  },
+  {
+   "pad": "tests/eenheid/stroken-sluiten-20261115.test.ts",
+   "wat": "Eenheidstest voor het sluiten en herstellen van de e-mailstroken.",
+   "sinds": "STROOK-001 (PR #116)"
+  },
+  {
+   "pad": "src/mail/AiUitleg.tsx",
+   "wat": "Tweetalige uitlegcomponent «Як працює ШІ в пошті» met live-motorstatus en directe sleutelverwijzing.",
+   "sinds": "MAILAI-001 (PR #117)"
+  },
+  {
+   "pad": "src/mail/ai-uitleg.css",
+   "wat": "Stijlen voor het tweetalige AI-uitlegpaneel in e-mail.",
+   "sinds": "MAILAI-001 (PR #117)"
+  },
+  {
+   "pad": "tests/eenheid/mailai-001-20261115.test.ts",
+   "wat": "Eenheidstest voor optionele AI-analysebalk, API-sleutelcontrole, InfoTip-contrast en meldingstype mail_ai_balk.",
+   "sinds": "MAILAI-001 (PR #117)"
+  },
+  {
+   "pad": "src/mail/mail-navigatie-model.ts",
+   "wat": "Gedeeld navigatiemodel voor e-mailankers en ingeklapte weergavegroep in de ankernavigatie.",
+   "sinds": "MAILANKER-001 (PR #118)"
+  },
+  {
+   "pad": "tests/eenheid/mailanker-001-model.test.ts",
+   "wat": "Eenheidstest voor het e-mailankermodel, inklappen van groepen en stabiele selectiestatus.",
+   "sinds": "MAILANKER-001 (PR #118)"
+  },
+  {
+   "pad": "src/beheer-kern-maquette.css",
+   "wat": "Technisch beheerstijlblad voor de beheerconsole (BeheerConsoleWeergave) en AI-beleidspaneel (BeheerAiBeleidWeergave) in studio- en klassieke paletten.",
+   "sinds": "MAQUETTE-010 / KLASSIEK-010A"
+  },
+  {
+   "pad": "src/beheer-laden.css",
+   "wat": "Technisch beheerstijlblad voor de compacte laadtoestand van de beheerconsole en uitrolpagina.",
+   "sinds": "Beheerconsole 15.11.2026"
+  },
+  {
+   "pad": "src/github/CodeEnBewerkerPaneel.tsx",
+   "wat": "GitHub-tabbladpaneel voor bestandsboom, brontekstweergave, bewerker en vastleggingsgeschiedenis (hernoemd vanuit Engelse naam).",
+   "sinds": "GITHUB-010 / UPD-002"
+  },
+  {
+   "pad": "server/platform/tekst-aanmelding.ts",
+   "wat": "Controle vooraf of sessiecookie of Bearer-token echt is voor verhoogd verzoeklichaambudget (hernoemd vanuit Engelse naam).",
+   "sinds": "SEC-002 / UPD-002"
+  },
+  {
+   "pad": "server/platform/tekst-budget.ts",
+   "wat": "Begrensd inlezen van verzoeklichamen met IP-, aanmeldings- en geheugenbudgetten (hernoemd vanuit Engelse naam).",
+   "sinds": "SEC-002 / UPD-002"
+  },
+  {
+   "pad": "migrations/0285_ai_delegatie_termijnen.sql",
+   "wat": "Migratie voor termijnen, pauzeregels, inactiviteitstijd en intrekreden van technische AI-sessiedelegaties onder RLS.",
+   "sinds": "AI-TERMIJN-001 (PR #129)"
+  },
+  {
+   "pad": "shared/ai-delegatie.ts",
+   "wat": "Puur beslissingsmodel, invoervalidatie en risicodetectie voor termijnen en intrekregels van AI-sessiedelegaties.",
+   "sinds": "AI-TERMIJN-001 (PR #129)"
+  },
+  {
+   "pad": "backend/ai-delegatie-kern.ts",
+   "wat": "Databasekern voor het verzamelen van sessiefeiten, veilig intrekken met journaal en melding en het bijhouden van AI-activiteit.",
+   "sinds": "AI-TERMIJN-001 (PR #129)"
+  },
+  {
+   "pad": "src/tech/ruimtes/AiToegangKaart.tsx",
+   "wat": "Tweetalige beheerkaart per AI-agent voor het kiezen van toegangstermijnen, pauzeregels, verloopregels en rechtstreeks intrekken.",
+   "sinds": "AI-TERMIJN-001 (PR #129)"
+  },
+  {
+   "pad": "src/tech/ruimtes/ai-toegang.css",
+   "wat": "Stijlblad voor de kaarten van «Доступ ШІ» in lichte en donkere paletten met rustige gevaarstinten en mobiele tikhoogte.",
+   "sinds": "AI-TERMIJN-001 (PR #129)"
+  },
+  {
+   "pad": "tests/eenheid/ai-delegatie-20261115.test.ts",
+   "wat": "Eenheidstest en PG-test voor termijnen, pauze, inactiviteit, per-agent delegaties en herstel van gedeelde teststaat bij opruimen.",
+   "sinds": "AI-TERMIJN-001 (PR #129)"
+  },
+  {
+   "pad": "scripts/accent-laag-css.mjs",
+   "wat": "Generator voor de CSS-laag die de gekozen accountaccentkleur consistent over alle paletten inclusief Maquette toepast.",
+   "sinds": "ACCENT-001 (PR #125)"
+  },
+  {
+   "pad": "src/thema/accent-laag.css",
+   "wat": "Gegenereerd stijlblad voor de uniforme accentkleurlaag en het transparante blokprofiel in alle kleurpaletten.",
+   "sinds": "ACCENT-001 (PR #125)"
+  },
+  {
+   "pad": "tests/eenheid/accent-001-tint-transparantie.test.ts",
+   "wat": "Eenheidstest voor de samenhang tussen de voorkeurstint, de accentlaag-CSS en de transparante blokstijlen.",
+   "sinds": "ACCENT-001 (PR #125)"
+  },
+  {
+   "pad": "src/agenten/AgentCatalogus.tsx",
+   "wat": "Catalogusweergave op /agents met één presentatiekaart per AI-agent, directe koppelknop en uitklapbare verbindingsstappen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/agenten/agent-catalogus.css",
+   "wat": "Adaptieve stijlen voor de afgeronde AI-cataloguskaarten op basis van Maquette- en klassieke kleurtokens.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/agenten/ai-ingangen-pictogrammen.css",
+   "wat": "Stijlblad voor de pictogramtegelrij «Підключити» met toetsenbordfocus, aanwijstips op pc en korte labels op aanraakschermen.",
+   "sinds": "BREEDTE-001 (PR #120)"
+  },
+  {
+   "pad": "tests/eenheid/breedte-001-kolom-20261115.test.ts",
+   "wat": "Eenheidstest voor de gelijke 1180px-kolombreedte van dienstpagina's, pictogrammenrij en de AI-cataloguskaarten.",
+   "sinds": "BREEDTE-001 / BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel-sleutels.ts",
+   "wat": "Gegenereerd overzicht van merksleutels waarvoor een officieel CC0-vectorlogo in de lokale merkmap aanwezig is.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/antigravity.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Antigravity in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/claude.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Claude in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/codex.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Codex in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/copilot.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Copilot in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/cursor.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Cursor in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/gemini.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Gemini in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/gpt.svg",
+   "wat": "Officieel vectorlogo voor OpenAI ChatGPT in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/merk/officieel/grok.svg",
+   "wat": "Officieel vectorlogo voor de AI-agent Grok in het merkregister voor de catalogus en meldingen.",
+   "sinds": "BREEDTE-002 (PR #120)"
+  },
+  {
+   "pad": "src/meldingen/toast-weergave.ts",
+   "wat": "Zuivere opmaakfuncties voor mensvriendelijke zwevende meldingstitels zonder interne foutcodes in de hoofdkop.",
+   "sinds": "MELDINGEN-UX-001 (PR #123)"
+  },
+  {
+   "pad": "src/meldingen/voorkeur-algemeen.ts",
+   "wat": "Zuivere berekening van het meest gekozen meldingsprofiel voor de gedeelde voorkeurkaart op de instellingenpagina.",
+   "sinds": "MELDINGEN-UX-001 (PR #123)"
+  },
+  {
+   "pad": "tests/eenheid/meldingen-ux-001-20261115.test.ts",
+   "wat": "Eenheidstest voor de meldingspanelen onder de bel, wisselknop tussen venster en paneel en voorkeursberekening.",
+   "sinds": "MELDINGEN-UX-001 (PR #123)"
+  },
+  {
+   "pad": "src/platform/zwevend-menu.tsx",
+   "wat": "Herbruikbaar zwevend vervolgmenu in een portaal op canoniek schilniveau zodat kaarten met overflow-hidden het menu nooit afsnijden.",
+   "sinds": "ZWEVEND-001 (PR #121)"
+  },
+  {
+   "pad": "src/platform/zwevend-menu.css",
+   "wat": "Stijlblad voor het zwevende vervolgmenu in het portaal met vaste laagvolgorde boven werkbladinhoud.",
+   "sinds": "ZWEVEND-001 (PR #121)"
+  },
+  {
+   "pad": "tests/eenheid/werkblad-veld-zwevend-20261115.test.ts",
+   "wat": "Eenheidstest voor de verstelbare hoogte van het werkbladveld en de zwevende menupop-overs boven alle kaarten.",
+   "sinds": "VELD-001 + ZWEVEND-001 (PR #121)"
+  },
+  {
+   "pad": "src/zoek/zoek-uitklap-veld.css",
+   "wat": "Stijlblad voor het globale zoekveld dat op de desktopbalk naadloos uit de knop uitvouwt tot één geheel met de resultatenlijst.",
+   "sinds": "ZOEK-002 (PR #124)"
+  },
+  {
+   "pad": "tests/eenheid/zoek-veld-op-plek-20261115.test.ts",
+   "wat": "Eenheidstest voor breedteberekening, groeirichting en verenigde kaartopmaak van het uitklapbare zoekveld.",
+   "sinds": "ZOEK-002 (PR #124)"
+  },
+  {
+   "pad": "tests/eenheid/accountmenu-strook-20261115.test.ts",
+   "wat": "Eenheidstest tegen achtergrondstroken onder het accountmenu en voor het lichte kruisje bij het verwijderen van een account.",
+   "sinds": "MENU-STROOK-001 + MENU-KRUISJE-001 (PR #122)"
+  },
+  {
+   "pad": "tests/eenheid/blokken-001-account.test.ts",
+   "wat": "Eenheidstest voor correcte blokafmetingen, marges en opmaak in het accountcentrum en /menu.",
+   "sinds": "BLOKKEN-001 (PR #131)"
+  },
+  {
+   "pad": "tests/eenheid/maquette-generator-gelijk.test.ts",
+   "wat": "Bewakingstest die verifieert dat de gegenereerde Maquette-bestanden exact overeenkomen met de uitvoer van de bronbouwer.",
+   "sinds": "BLOKKEN-001 (PR #131)"
+  },
+  {
+   "pad": "tests/eenheid/extensie-tabblad-hint-20261115.test.ts",
+   "wat": "Eenheidstest voor de diagnosecontrole van extensie 0.9.4 zonder vereiste van een actief Mijn Ruimte-tabblad.",
+   "sinds": "EXT094-001 (PR #127)"
+  },
+  {
+   "pad": "tests/eenheid/hint-001-ankertip.test.ts",
+   "wat": "Eenheidstest die dubbele zweeftips bij de Maquette-ankernavigatie voorkomt en ze alleen op pictogrammen toont.",
+   "sinds": "HINT-001 (PR #130)"
+  },
+  {
+   "pad": "tests/eenheid/hulp/stap-op-routes.ts",
+   "wat": "Testhulpfunctie die in backendmodules alle HTTP-routes met vereiste herbevestiging (STEP_UP_REQUIRED) opspoort.",
+   "sinds": "STAPOP-OMSCHR-001 (PR #126)"
+  },
+  {
+   "pad": "tests/eenheid/stap-op-omschrijving-20261115.test.ts",
+   "wat": "Bewakingstest die voor elke beveiligde stap-oproute een tweetalige gebruikersomschrijving en gevolguitleg afdwingt.",
+   "sinds": "STAPOP-OMSCHR-001 (PR #126)"
+  },
+  {
+   "pad": "tests/eenheid/klap-alles-20261115.test.ts",
+   "wat": "Eenheidstest voor de knoppen «Alles inklappen / openklappen» in rechtenblokken zonder de toegekende rechten te wijzigen.",
+   "sinds": "KLAP-001 (PR #120)"
+  },
+  {
+   "pad": "tests/eenheid/kleuren-001-een-bron.test.ts",
+   "wat": "Eenheidstest die één consistente bron voor accentkleuren en kleurnamen afdwingt in Thema's, accountmenu en Maquette.",
+   "sinds": "KLEUREN-001 (PR #128)"
+  },
+  {
+   "pad": "tests/eenheid/woordbreuk-001-20261115.test.ts",
+   "wat": "Eenheidstest tegen afbreken van woorden middenin smalle tegelkoppen en statuslabels op het werkblad en in widgets.",
+   "sinds": "WOORDBREUK-001 (PR #132)"
+  },
+  {
+   "pad": "tests/eenheid/gemini-004-agenten-ankers-20261117.test.ts",
+   "wat": "Eenheidstest voor de gegroepeerde ankernavigatie (MaquetteAnkerRail) op mcp.tarasevych.com/agenten in alle paletten en zonder horizontale tabstrook.",
+   "sinds": "GEMINI-004"
+  },
+  {
+   "pad": "shared/aanbieder-teken.ts",
+   "wat": "Netwerkaanbieders en ASN-herkenning voor aanmeldingsmeldingen en merkregister (hernoemd vanuit Engelse naam).",
+   "sinds": "PLAATS-TEKENS-001 (UPD-004)"
+  },
+  {
+   "pad": "shared/tech-yarlyky.ts",
+   "wat": "Gedeeld domeinmodel voor goedgekeurde snelkoppelingen van het technisch profiel in het hoofdmenu.",
+   "sinds": "FIX-001 (PR #156)"
+  },
+  {
+   "pad": "migrations/0301_tech_snelkoppelingen.sql",
+   "wat": "Migratie die per technisch profiel bijhoudt of snelkoppelingen in het normale menu zijn toegestaan.",
+   "sinds": "FIX-001 (PR #156)"
+  },
+  {
+   "pad": "tests/eenheid/ruimtes-wissel-meldingen-20261117.test.ts",
+   "wat": "Eenheidstest voor ruimtewisseling vanuit het accountmenu en het schillen van meldingsstappen.",
+   "sinds": "FIX-001 (PR #156)"
+  },
+  {
+   "pad": "tests/eenheid/tech-yarlyky-20261117.test.ts",
+   "wat": "Eenheidstest voor delegatierechten en weergaveregels van technische snelkoppelingen in beide menuhelften.",
+   "sinds": "FIX-001 (PR #156)"
+  },
+  {
+   "pad": "shared/klimop-overzicht-model.ts",
+   "wat": "Gedeeld tweetalig model voor eigenaarsroutes (/api/owner/klimop/*), MCP-hulpmiddelen (klimop_*), Stap-1-status van 11 diensten en contexthulp HELP_KLIMOP.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "backend/klimop-platform-brug.ts",
+   "wat": "Gemeenschappelijke serverbrug voor het overzicht van de 12 Klimop-kernmodules, de 15-puntentoets en risicoloze Stap-1-spiegelverificatie in geheugen.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "backend/klimop-paden.ts",
+   "wat": "Beveiligde eigenaarsroutes /api/owner/klimop/* op mcp.* en admin.* met snelheidsbegrenzing en registratie in het beveiligingslogboek.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "backend/klimop-hulpmiddeldefinities.ts",
+   "wat": "Zuivere definities van de drie technische MCP-hulpmiddelen klimop_* in Connector v2 voor alle 14 AI-agenten.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "backend/klimop-hulpmiddelen.ts",
+   "wat": "Uitvoerder van de technische MCP-hulpmiddelen klimop_* met uurlimiet per eigenaar en afscherming van lokale serverpaden.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "src/klimop/klimop-klant.ts",
+   "wat": "Webklantmodule voor het aanroepen van /api/owner/klimop/* vanuit het onderdeel Coördinatie.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "src/agenten/KlimopPaneel.tsx",
+   "wat": "Tweetalig webpaneel voor de integriteitsstaat van het ecosysteem Klimop, de Merkle-wortel van het Zaadpakket en Stap-1-spiegelverificatie van de 11 diensten.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "tests/eenheid/klimop-014-platformintegratie-spiegel-20261121.test.ts",
+   "wat": "Integratietest voor de Klimop-platformbrug, Stap-1-spiegelverificatie van alle 11 diensten, eigenaarsroutes, MCP voor 14 agenten en het webpaneel.",
+   "sinds": "KLIMOP-014"
+  },
+  {
+   "pad": "backend/klimop-overdracht-opslag.ts",
+   "wat": "Serveropslag van Stappen 2–4 voor passief spiegellezen, gecontroleerd dubbel schrijven, FROST+postkwantum-quorumattesten, SHA-256-logboeken en directe terugval voor alle 11 diensten.",
+   "sinds": "KLIMOP-015"
+  },
+  {
+   "pad": "tests/eenheid/klimop-015-passieve-spiegel-terugschakeling-20261121.test.ts",
+   "wat": "Eenheids- en integratietest voor Stap 2 passief spiegellezen, ketenintegriteit van het afwijkingslogboek, automatische en noodterugschakeling van 11 diensten en tweetalige weergave.",
+   "sinds": "KLIMOP-015"
+  },
+  {
+   "pad": "tests/eenheid/klimop-016-dubbel-schrijven-terugval-20261121.test.ts",
+   "wat": "Eenheids- en integratietest voor Stap 3 gecontroleerd dubbel schrijven met leesverificatie, verwijdermarkeringen, kwitantieketen en directe terugval van alle 11 diensten.",
+   "sinds": "KLIMOP-016"
+  },
+  {
+   "pad": "tests/eenheid/klimop-017-quorum-attest-stap4-20261121.test.ts",
+   "wat": "Eenheids- en integratietest voor Stap 4 quorumattesten onder FROST en Ed25519+ML-DSA-65, ketenherverificatie, eigenaarsvrijgave en directe terugval van alle 11 diensten.",
+   "sinds": "KLIMOP-017"
+  },
+  {
+   "pad": "src/meldingen/weergave-keuze.ts",
+   "wat": "Reactieve opslag voor de keuze tussen de standaard Aandachtspuls, de compacte lijst v2 en uitgebreide uitleg v3.",
+   "sinds": "CONSOL-M5A"
+  },
+  {
+   "pad": "src/meldingen/MeldingModusKiezer.tsx",
+   "wat": "Tweetalige kiezer voor de meldingsweergave (standaard Aandachtspuls of compacte lijst) en uitgebreide uitleg in kaarten.",
+   "sinds": "CONSOL-M5A"
+  },
+  {
+   "pad": "tests/eenheid/herstel-001-e2e-vijf-etappes.test.ts",
+   "wat": "Vierlaagse eenheids-, integratie- en Chrome-CDP-eind-tot-eindtest voor alle vijf etappes en 48 UX/UI-herstelpunten van HERSTEL-001.",
+   "sinds": "HERSTEL-001"
+  },
+  {
+   "pad": "src/identiteit/identiteit-groepen.ts",
+   "wat": "Tweetalige indeling van de dertien accountinstellingen in drie thematische groepen, hulpkaarten en veilige opruiming van verouderde weergavesleutels.",
+   "sinds": "IDENTITEIT-016"
+  },
+  {
+   "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
+   "wat": "Volledige eenheidstest voor het eengemaakte ontwerp en de herindeling van id.tarasevych.com in drie groepen zonder oude weergavekiezers.",
+   "sinds": "IDENTITEIT-016"
+  },
+  {
+   "pad": "extension/bewaker.js",
+   "wat": "Paginabewaker voor de browserextensie tegen agentacties op rechten-, goedkeurings- en sleutelpagina's (uit mijn-ruimte-access-control).",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "tests/eenheid/hygiene-001-overname-20261206.test.ts",
+   "wat": "Eenheidstest voor de in HYGIENE-001 overgenomen modules (ai-toegang tijdvensters/tijdlijn, mail-acties en extensie-bewaker).",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "shared/ecosysteem-uri.ts",
+   "wat": "Zuivere browser-veilige module voor mr:// bron-URI's (bouwMrUri, parseMrUri, isMrUri, mrUriNaarRoute en relaties).",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "backend/ecosysteem-koppelingen.ts",
+   "wat": "Graaf van ecosysteemkoppelingen (app.ecosysteem_koppelingen), gedeelde inLade-helper en routes achter vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/ecosysteem-koppelingen-client.ts",
+   "wat": "Clienthelpers en veilige canonieke navigatie voor het ophalen, aanmaken en verwijderen van ecosysteemkoppelingen.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/ecosysteem-koppelingen.css",
+   "wat": "Stijlregels voor de balk met gekoppelde middelen op basis van bestaande thema-variabelen.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/GekoppeldeMiddelenBalk.tsx",
+   "wat": "Tweetalige balk met gekoppelde middelen voor alle 9 diensten, alleen zichtbaar bij vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-uri-en-koppelingen.test.ts",
+   "wat": "Eenheids- en PG-RLS-tests voor mr:// URI's, 13 deelbare diensten, notities-lade, 0362-migratie en standaard-uit vlag.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "migrations/0363_taken_federatie.sql",
+   "wat": "Migratie 0363: app.taken_federatie_spiegel met RLS en standaard-uit vlag taken-federatie-v1.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "migrations/0364_verrijk_vlaggen.sql",
+   "wat": "Migratie 0364: app.huis_mqtt_koppelingen met RLS en 4 standaard-uit vlaggen voor CRM, cloud-adapters, huisregels en GitHub-stroom.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "migrations/0365_zoek_kennis_en_pgvector.sql",
+   "wat": "Migratie 0365: app.zoek_vectoren (pgvector indien beschikbaar + jsonb fallback) met RLS en vlaggen zoek-alle-diensten-v1, zoek-semantisch-hybride-v1.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "migrations/0366_toegang_bus_en_vlaggen.sql",
+   "wat": "Migratie 0366: ecosysteem_gebeurtenissen, api_webhooks, mcp_klant_oauth_sessies, api_idempotentie met RLS en vlaggen voor MCP v2, klant-OAuth en API-schrijf/webhooks.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "shared/taken-federatie-model.ts",
+   "wat": "Gedeeld model, status/prioriteit-normalisatie en types voor taken-federatie (bord, mail, agenda, github, crm, nahaduvannya).",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "scripts/nahaduvannya-sync.mjs",
+   "wat": "Parser, geheim-detectie en optimistische SHA-256 sync-helpers voor NAHADUVANNYA.md.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "scripts/nahaduvannya-sync.d.mts",
+   "wat": "TypeScript-declaraties voor scripts/nahaduvannya-sync.mjs.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "backend/taken-federatie.ts",
+   "wat": "Gefedereerde taken-aggregator, mutaties en NAHADUVANNYA.md-synchronisatie achter taken-federatie-v1.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "backend/klantrelatiebeheer-dossier.ts",
+   "wat": "CRM 360-dossierroutes met e-mailtijdlijn, gekoppelde middelen en vervolgacties achter crm-ecosysteem-dossier-v1.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/mail-regels-pijplijn.ts",
+   "wat": "Uitgebreide mailregelacties naar bordtaak, CRM-interactie, agenda-evenement en hub-notitie.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/huis-mqtt-brug.ts",
+   "wat": "MQTT-naar-ecosysteem-brugroutes voor Smart Home koppelingen achter huis-levende-regels-v1.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/huis-regels-uitvoerder.ts",
+   "wat": "Periodieke cron-uitvoerder (huisRegelsCron) voor Smart Home regelketens (bordtaak, mailmelding, gebeurtenissenbus).",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/github-afstemming-stroom.ts",
+   "wat": "GitHub issue/PR-afstemming en gebeurtenissenstroom achter github-afstemming-stroom-v1.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/zoek/vectoren.ts",
+   "wat": "pgvector- en jsonb-vectoropslag met cosinusgelijkenis voor hybride kenniszoeken.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "backend/zoek-sleutelkluis-index.ts",
+   "wat": "Ephemere geheugenindex achter geopende sleutelkluis-DEK met directe opschoning bij vergrendelen of uitloggen.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "backend/ecosysteem-gebeurtenissen.ts",
+   "wat": "Interne ecosysteem-gebeurtenissenbus (app.ecosysteem_gebeurtenissen) en abonnee-contract.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/ecosysteem-webhooks.ts",
+   "wat": "Uitgaande HMAC-ondertekende webhook-bezorging (SSRF-veilig) en ecosysteemBusCron.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/api-v1-schrijven.ts",
+   "wat": "API v1 schrijfeindpunten en webhookbeheer met Idempotency-Key achter api-v1-schrijf-en-webhooks-v1.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/connector-v2-ecosysteem.ts",
+   "wat": "Volledig MCP v2 toolcontract over 9 diensten achter mcp-v2-volledig-ecosysteem-v1.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/mcp-klant-oauth.ts",
+   "wat": "OAuth 2.1 + PKCE klanttoegang tot MCP achter mcp-klant-oauth-v1 met sterke step-up bij goedkeuring.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "src/taken/TakenFederatiePagina.tsx",
+   "wat": "Centrale takenpagina op hub (/taken) met bronfilters, mutaties en NAHADUVANNYA.md-overzicht.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "src/taken/taken-client.ts",
+   "wat": "Clienthelpers voor gefedereerde takenlijst, mutaties en NAHADUVANNYA-synchronisatie.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "src/taken/taken-federatie.css",
+   "wat": "Stijlregels voor de gefedereerde takenpagina in lijn met de bestaande hub-thema's.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "src/klantrelatiebeheer/KlantDossier360.tsx",
+   "wat": "CRM 360-dossierpaneel met gekoppelde mail, taken, agenda, GitHub, bestanden en notities.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "src/zoek/VerwanteKennisBlok.tsx",
+   "wat": "Zijbalkblok met verwante kennisitems en hybride zoekresultaten bij zoek-semantisch-hybride-v1.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "tests/eenheid/taken-federatie.test.ts",
+   "wat": "Eenheidstests voor takenfederatie-aggregator, mutaties, NAHADUVANNYA.md-conflict/geheimweigering en migratie 0363.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "tests/eenheid/verrijk-mail-crm-dossier.test.ts",
+   "wat": "Eenheidstests voor CRM 360-dossier en uitgebreide mailregels-pijplijn.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "tests/eenheid/verrijk-cloud-huis.test.ts",
+   "wat": "Eenheidstests voor cloud-adapters-boom, Smart Home levende regels en MQTT-brug.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "tests/eenheid/verrijk-github-stroom.test.ts",
+   "wat": "Eenheidstests voor GitHub-afstemmingsstroom en koppelingen.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "tests/eenheid/zoek-kennis-hybride.test.ts",
+   "wat": "Eenheidstests voor alle-diensten zoeken, hybride vectoren, sleutelkluis-index en migratie 0365.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "tests/eenheid/toegang-bus-contract.test.ts",
+   "wat": "Eenheidstests voor MCP v2 contract, OAuth 2.1 PKCE, gebeurtenissenbus, webhooks, API v1 schrijfroutes en migratie 0366.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "shared/werkstromen-model.ts",
+   "wat": "Puur gedeeld werkstromenmodel, DAG-/lusvalidator en uitsluiting van kritieke soorten en verboden scopes.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "backend/ecosysteem-werkstromen.ts",
+   "wat": "Serverroutes /api/owner/ai/werkstromen/*, gebeurtenisabonnee (cron) met ketendieptelimiet en directe noodstop binnen inLade.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "src/ai-ecosysteem/werkstromen-client.ts",
+   "wat": "Client-aanroepen voor de tweetalige werkstromenbouwer achter vlag ecosysteem-werkstromen-v1.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "src/ai-ecosysteem/WerkstromenBouwer.tsx",
+   "wat": "Tweetalige (uk + nl) werkstromenbouwer met noodstopknop, trigger-/voorwaarden-/stappeneditor en simulatie.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-werkstromen.test.ts",
+   "wat": "Eenheidstests en contracttests voor migratie 0367, Lade-isolatie, noodstop, lusdetectie, achterwaartse compatibiliteit en passieve Klimop-pariteit.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-acceptatie-7-golven.test.ts",
+   "wat": "Zwarte-doos cross-golf acceptatie- en veiligheidsgrenzentest voor alle 7 golven tegen echte PostgreSQL 18.6 testdb (RLS, vlaggen, DEK, API/v1, werkstromen).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "docs/ontwerp/MAIL-TELEGRAM-CONTROLS-PORT.md",
+   "wat": "Ontwerpnotitie voor de in HYGIENE-001 overgenomen e-mailfilterregels en Telegram-acties uit gmail-telegram-controls.",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "migrations/0362_ecosysteem_koppelingen.sql",
+   "wat": "Migratie 0362: ruimteskern (13 diensten), app.ecosysteem_koppelingen met FORCE RLS en standaard-uit vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "migrations/0367_ecosysteem_werkstromen.sql",
+   "wat": "Migratie 0367: idempotente uitbreiding van 0350-werkstromentabellen met FORCE RLS en standaard-uit vlag ecosysteem-werkstromen-v1.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "server/achtergrond-werker.ts",
+   "wat": "Geïsoleerde achtergrondwerker voor periodieke taken zoals Google Suite-synchronisatie, onderhoud en webhook-levering.",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "scripts/vlaggen-bestuur-controle.mjs",
+   "wat": "Bouwwachter voor VLAG-002: controleert registratie van SQL- en codevlaggen, cyclusvrije regels en conflictvrije standaardstanden.",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/agenten-ontdubbelen-en-crm-kluis-20261207.test.ts",
+   "wat": "Eenheidstests voor ontdubbelen en herverpakken van agenten of koppelaars en voor CRM- en Sleutelkluis-grenzen (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/vlag-opstart-en-bestuur-20261207.test.ts",
+   "wat": "Eenheidstests voor éénmalige vlaghydratatie vanuit opstartgegevens, nul losse OFREP-aanvragen en valideerVlaggenCombinatie() (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/paletten-en-toestemming-20261207.test.ts",
+   "wat": "Eenheidstests voor vier ontkoppelde themapaletten, het verenigde AccountMenuV3 en geïsoleerde AI-toestemmingsweergave (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/wissel-en-uitrol-20261207.test.ts",
+   "wat": "Eenheidstests voor Wissel, uitrolbeheer, achtergrondwerker en zoekcatalogus (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/paletten-swr-en-taal-regressie-20261207.test.ts",
+   "wat": "Regressietests voor SWR-cache van werkblad, profielopslag, toestemmingskeuze en behoud van taalkeuze (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/poort2-deel3-regressies-20261207.test.ts",
+   "wat": "Regressietests voor opgeschoonde bronbestanden, ontbrekende verouderde paden en grensbewaking in Poort 2 deel 3 (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/gate2-vlaggen-en-uitrol-regressie-20261207.test.ts",
+   "wat": "Regressietests voor vlaghydratatie bij uitgelogde sessie, TTL-herstel van lege cache en uitrolpeilingen (RELEASE-001).",
+   "sinds": "RELEASE-001"
   }
  ]
 }

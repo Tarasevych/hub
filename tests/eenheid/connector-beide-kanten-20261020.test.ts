@@ -112,7 +112,10 @@ export async function main(): Promise<number> {
     /const AGENTPADEN_NAAR_APP = \(process\.env\.MCP_AGENTPADEN \|\| "app"\) !== "deur"/.test(deurBron) && /AGENTPADEN_NAAR_APP && AGENT_SLUGS\.test\(delen\[0\]\)\) return null/.test(deurBron));
   const start = readFileSync('server/start.ts', 'utf8');
   check('server/start.ts: GET /<agent> met text/event-stream opent de stroom, en alle RFC 8414-ontdekkingsvormen van de app-issuer horen bij de app',
-    /stroomVerzoek\(req, res, m\[1\]\)/.test(start) && /'\/\.well-known\/openid-configuration\/oauth2': '\/api\/mcp-connector\/asm'/.test(start) && /'\/\.well-known\/oauth-authorization-server': '\/api\/mcp-connector\/asm'/.test(start));
+    // SEC-002 (http-rand-07): de stroom krijgt nu ook het IP voor de emmer per IP — alleen de eerste drie argumenten zijn hier wezenlijk.
+    // SEC-002: потік тепер отримує ще й IP (ліміт на IP) — суттєві лише перші три аргументи.
+    // 16.11.2026: het padstuk wordt eerst naar de interne agentcode vertaald (agentUitPadNaam).
+    /stroomVerzoek\(req, res, agentUitPadNaam\(m\[1\]\) \?\? ''[,)]/.test(start) && /'\/\.well-known\/openid-configuration\/oauth2': '\/api\/mcp-connector\/asm'/.test(start) && /'\/\.well-known\/oauth-authorization-server': '\/api\/mcp-connector\/asm'/.test(start));
   check('tunnelsjabloon stuurt /claude niet meer naar de deur (de regel die op de server nog stond, is de oorzaak)',
     !/\(\?i:grok\|claude\|chatgpt\|gemini\|copilot\)/.test(readFileSync('deploy/cloudflared-config.yml', 'utf8')));
 
@@ -209,6 +212,8 @@ export async function main(): Promise<number> {
     return { token, grantId };
   }
 
+  const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+  const herstelV1 = await beginV1TechKader();
   try {
     vorigeEigenaar = (await sys.query("SELECT id FROM app.records WHERE tbl = 'users' AND data->>'role' = 'owner' LIMIT 1")).rows[0]?.id as string | undefined;
     eigenaarId = vorigeEigenaar ?? `bk-eig-${randomUUID()}`;
@@ -328,6 +333,7 @@ export async function main(): Promise<number> {
   } catch (e) {
     check('onverwachte fout', false, String((e as Error)?.stack || e));
   } finally {
+    await herstelV1();
     if (server) await new Promise((r) => server!.close(() => r(undefined)));
     if (vorigeDist === undefined) delete process.env.DIST_DIR; else process.env.DIST_DIR = vorigeDist;
     await rm(dist, { recursive: true, force: true }).catch(() => undefined);

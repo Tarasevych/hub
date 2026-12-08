@@ -1,23 +1,34 @@
-// Vlag `cloud-vnext` (standaard UIT, migratie 0130): één OFREP-verzoek per pagina, uitkomst in sessionStorage zodat de volgende
-// pagina meteen de juiste cloud toont. Fout of geen antwoord = UIT = precies de oude pagina (src/CloudFunctioneelWeergave.tsx).
-// Zelfde patroon als src/notities/notities-vlag.ts en src/huis/huis-vlag.ts.
-import { useEffect, useState } from 'react';
-import { api } from '../platform/client';
-import { vlagBody } from '../tech/ruimtes/ruimtes-vlag';
+// Vlag `cloud-vnext` (migratie 0130): delegeert aan `functievlag-lezen` zonder losse OFREP-aanvragen.
 import { CLOUD_VNEXT_VLAG } from '../../shared/cloud-vnext-model';
+import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 const SLEUTEL = `mr-vlag:${CLOUD_VNEXT_VLAG}`;
 
-export function laadCloudVlag(): Promise<boolean> {
-  try { const c = sessionStorage.getItem(SLEUTEL); if (c === '1') return Promise.resolve(true); if (c === '0') return Promise.resolve(false); } catch { /* geen opslag */ }
-  return api.post(`/api/ofrep/v1/evaluate/flags/${CLOUD_VNEXT_VLAG}`, vlagBody())
-    .then((r) => { const aan = (r.data as { value?: boolean })?.value === true; try { sessionStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* geen opslag */ } return aan; })
-    .catch(() => false);
+function leesHint(): boolean {
+  try {
+    return sessionStorage.getItem(SLEUTEL) === '1';
+  } catch {
+    return false;
+  }
 }
 
-/** true zodra de vlag aan staat; begint met de gecachete waarde (of UIT) en verifieert één keer. */
+export async function laadCloudVlag(opnieuw = false): Promise<boolean> {
+  const m = await laadVlaggen(opnieuw);
+  const aan = m.get(CLOUD_VNEXT_VLAG)?.value === true;
+  if (m.has(CLOUD_VNEXT_VLAG)) {
+    try { sessionStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* проміжне сховище недоступне */ }
+  }
+  return aan;
+}
+
+/** Synchrone toestand { aan, klaar } zonder oud->nieuw flits voor CloudVnextWissel. */
+export function useCloudVnextStaat(): { aan: boolean; klaar: boolean } {
+  return useVlagStaat(CLOUD_VNEXT_VLAG, false);
+}
+
+/** true коли прапорець увімкнений; використовує центральне сховище прапорців. */
 export function useCloudVnext(): boolean {
-  const [aan, setAan] = useState(() => { try { return sessionStorage.getItem(SLEUTEL) === '1'; } catch { return false; } });
-  useEffect(() => { let actief = true; void laadCloudVlag().then((v) => { if (actief) setAan(v); }); return () => { actief = false; }; }, []);
+  const { aan, klaar } = useVlagStaat(CLOUD_VNEXT_VLAG, false);
+  if (!klaar) return vlaggenBekend() ? vlagNu(CLOUD_VNEXT_VLAG, false) : leesHint();
   return aan;
 }

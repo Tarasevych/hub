@@ -30,7 +30,10 @@ import { tr, type Acties, type Dienst, type Lang, type WidgetProps } from './soo
 import { Ai, Begroeting, SnelToegang, SnelleActies, Tip } from './widgets/Start';
 import { Skelet } from './widgets/Vlak';
 import './werkblad.css';
-import { laadV3, type V3Antwoord } from './api-v3';
+import './werkblad-maquette.css';
+import { useIsMaquette } from '../thema/useThema';
+import { laadV3, leesEersteV3UitCache, type V3Antwoord } from './api-v3';
+import { useVlagStaat } from '../functievlag-lezen';
 
 // Werkblad v3 (vrij canvas) achter de vlag `werkblad-v3` — een aparte chunk; met de vlag uit wordt hij nooit geladen.
 const WerkbladV3 = lazy(() => import('./WerkbladV3'));
@@ -46,6 +49,7 @@ const Systeem = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.
 const Tech = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.TechWidget })));
 const OudBlokW = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.OudBlokWidget })));
 const Snelkoppeling = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.SnelkoppelingWidget })));
+const GitHubWidget = lazy(() => import('./widgets/GitHubWidget'));
 
 export const WIDGET_ICOON: Record<WerkbladWidgetId, LucideIcon> = {
   begroeting: Sun, 'snel-toegang': LayoutGrid, 'snelle-acties': Zap, tip: Sun, post: Mail, agenda: CalendarDays, taken: CheckSquare, notities: NotebookPen, bord: SquareKanban,
@@ -69,6 +73,7 @@ export function Inhoud(p: WidgetProps) {
     case 'zoek-recent': return <Overig {...p} />;
     case 'diensten': return <Diensten {...p} />;
     case 'systeem': return <Systeem {...p} />;
+    case 'github': return <GitHubWidget {...p} />;
     case 'tech-server': case 'tech-updates': case 'tech-diagnostiek': return <Tech {...p} />;
     case 'oud-blok': return <OudBlokW {...p} />;
     case 'snelkoppeling': return <Snelkoppeling {...p} />;
@@ -134,6 +139,7 @@ const kolommenVan = () => (typeof matchMedia === 'undefined' ? 12 : matchMedia('
 export type WerkbladProps = { lang: Lang; ownerUserId: string; naam: string; magBewerken: boolean; rechten: AccountRechten; oudeBlokken: readonly OudBlok[]; onHubTab: (tab: HubTabId) => void };
 
 function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken, onHubTab }: WerkbladProps) {
+  const isMaquette = useIsMaquette();
   const tech = useTech();
   const techProfiel = profielVan(tech) === 'technisch';
   const profiel = techProfiel ? 'technisch' : 'gebruiker';
@@ -372,10 +378,10 @@ function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken
   }, [indeling.achtergrond, achtergrondEigen]);
 
   return (
-    <section className={`werkblad wb-achtergrond-${indeling.achtergrond}${instellen ? ' is-instellen' : ''}`} style={stijl} data-werkblad={geladen ? 'klaar' : 'laden'} data-wb-ruimte={ruimte} data-wb-kolommen={kolommen} data-wb-aantal={items.length} aria-labelledby='werkblad-kop'>
+    <section className={`werkblad wb-achtergrond-${indeling.achtergrond}${instellen ? ' is-instellen' : ''}${isMaquette ? ' is-maquette' : ''}`} style={stijl} data-mq-dienst={isMaquette ? 'hub' : undefined} data-werkblad={geladen ? 'klaar' : 'laden'} data-wb-ruimte={ruimte} data-wb-kolommen={kolommen} data-wb-aantal={items.length} aria-labelledby='werkblad-kop'>
       <div className='wb-balk'>
-        {/* De paginakop (h1 «Робочий стіл» in App.tsx) staat er al; deze kop is er voor schermlezers en de regio-naam. */}
-        <h2 id='werkblad-kop' className='sr-only'>{tr(lang, 'Віджети робочого столу', 'Widgets van het werkblad')}</h2>
+        {/* Заголовок сторінки (h1 «Робочий стіл» в App.tsx) уже є; span.sr-only тримає назву секції для aria-labelledby без зайвого h2. */}
+        <span id='werkblad-kop' className='sr-only'>{tr(lang, 'Віджети робочого столу', 'Widgets van het werkblad')}</span>
         {ruimte === 'technisch' ? <span className='pil pil-info wb-ruimte-pil'><LayoutGrid aria-hidden='true' />{tr(lang, 'Технічний простір: окрема розкладка', 'Technische ruimte: eigen indeling')}</span> : null}
         <div className='wb-balk-acties'>
           <button type='button' className='knop-stil is-klein' onClick={vernieuwen} aria-label={tr(lang, 'Оновити дані віджетів', 'Widgetgegevens vernieuwen')} title={tr(lang, 'Оновити', 'Vernieuwen')}><RefreshCw aria-hidden='true' /></button>
@@ -403,7 +409,7 @@ function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken
       ) : null}
       {fout ? <p className='wb-fout-balk melding melding-warn' role='alert'>{fout === 'VEROUDERD'
         ? tr(lang, 'Розкладку змінили в іншій вкладці або на іншому пристрої — показано новішу версію.', 'De indeling is in een ander tabblad of op een ander apparaat gewijzigd — de nieuwere versie wordt getoond.')
-        : /^OWNER_HUB_WERKBLAD_|401|403/.test(fout) ? tr(lang, 'Розкладку столу можна зберегти лише після входу у ваш акаунт.', 'De indeling kan alleen worden bewaard als u in uw account bent aangemeld.')
+        : /^OWNER_HUB_WERKBLAD_|401|403/.test(fout) ? tr(lang, 'Розкладку столу можна зберегти лише після входу у ваш обліковий запис.', 'De indeling kan alleen worden bewaard als u in uw account bent aangemeld.')
           : tr(lang, `Розкладку не збережено (${fout}).`, `De indeling is niet bewaard (${fout}).`)}</p> : null}
       <p className='sr-only' aria-live='polite' data-wb-melding=''>{melding}</p>
       {instellen ? <p className='wb-uitleg'>{tr(lang, 'Перетягніть заголовок, щоб переставити; куток — щоб змінити розмір. З клавіатури: стрілки, Shift+стрілки, Delete.', 'Sleep de kop om te verplaatsen; de hoek om het formaat te wijzigen. Toetsenbord: pijltjes, Shift+pijltjes, Delete.')}</p> : null}
@@ -505,18 +511,89 @@ function WerkbladV2({ lang, ownerUserId, naam, magBewerken, rechten, oudeBlokken
  * De laatste uitkomst wordt per gebruiker onthouden zodat de eerste weergave niet tussen v2 en v3 knippert.
  */
 export default function Werkblad(p: WerkbladProps) {
+  const tech = useTech();
+  const profiel = profielVan(tech) === 'technisch' ? 'technisch' : 'gebruiker';
+  const cacheSleutel = `${p.ownerUserId}:${profiel}`;
+  const { aan: vlagAan, klaar: vlagKlaar } = useVlagStaat('werkblad-v3', false);
+  const cachedV3Lokaal = useMemo(() => {
+    try { return localStorage.getItem(V3_VLAG_SLEUTEL(p.ownerUserId)) === '1'; } catch { return false; }
+  }, [p.ownerUserId, profiel]);
+  const gecachteEerste = useMemo(
+    () => (vlagAan || cachedV3Lokaal ? leesEersteV3UitCache(p.ownerUserId, profiel) : null),
+    [p.ownerUserId, profiel, vlagAan, cachedV3Lokaal],
+  );
   const [v3, setV3] = useState<V3Antwoord | null>(null);
-  const [wachtV3, setWachtV3] = useState(() => { try { return localStorage.getItem(V3_VLAG_SLEUTEL(p.ownerUserId)) === '1'; } catch { return false; } });
+  const [laadKlaar, setLaadKlaar] = useState(false);
+  const [v3Fout, setV3Fout] = useState(false);
+  const [herlaadTeller, setHerlaadTeller] = useState(0);
+
   useEffect(() => {
+    setV3(null);
+    setLaadKlaar(false);
+    setV3Fout(false);
+    if (vlagKlaar && !vlagAan) {
+      setV3({ aan: false, ruimte: profiel === 'technisch' ? 'technisch' : 'prive' });
+      setLaadKlaar(true);
+      try { localStorage.removeItem(V3_VLAG_SLEUTEL(p.ownerUserId)); } catch { /* privémodus */ }
+      return;
+    }
+    if (!vlagKlaar && !cachedV3Lokaal) return;
     let leeft = true;
-    laadV3().then((a) => {
+    laadV3(undefined, herlaadTeller > 0, p.ownerUserId, profiel).then((a) => {
       if (!leeft) return;
-      try { if (a.aan) localStorage.setItem(V3_VLAG_SLEUTEL(p.ownerUserId), '1'); else localStorage.removeItem(V3_VLAG_SLEUTEL(p.ownerUserId)); } catch { /* privémodus */ }
-      setV3(a.aan ? a : null); setWachtV3(false);
-    }).catch(() => { if (leeft) setWachtV3(false); });
+      try {
+        if (a.aan) localStorage.setItem(V3_VLAG_SLEUTEL(p.ownerUserId), '1');
+        else localStorage.removeItem(V3_VLAG_SLEUTEL(p.ownerUserId));
+      } catch { /* privémodus */ }
+      setV3(a);
+      setV3Fout(false);
+      setLaadKlaar(true);
+    }).catch(() => {
+      if (!leeft) return;
+      setV3Fout(true);
+      setLaadKlaar(true);
+    });
     return () => { leeft = false; };
-  }, [p.ownerUserId]);
-  if (v3 && v3.aan) return <Suspense fallback={<Skelet rijen={4} />}><WerkbladV3 {...p} eerste={v3} /></Suspense>;
-  if (wachtV3) return <Skelet rijen={4} />;
-  return <WerkbladV2 {...p} />;
+  }, [p.ownerUserId, profiel, vlagAan, vlagKlaar, cachedV3Lokaal, herlaadTeller]);
+
+  const ladenLabel = tr(p.lang, 'Завантаження...', 'Laden...');
+  const v3LadenSkelet = (
+    <section className='werkblad' data-werkblad='laden' aria-busy='true' aria-label={ladenLabel}>
+      <p className='wb-uitleg' role='status'>{ladenLabel}</p>
+      <Skelet rijen={4} />
+    </section>
+  );
+
+  // Vlag explicitly OFF (or server returned aan:false) → legacy grid strictly on demand.
+  if ((vlagKlaar && !vlagAan) || (laadKlaar && v3 && !v3.aan)) {
+    return <WerkbladV2 key={cacheSleutel} {...p} />;
+  }
+
+  // Primary Hub canvas: live server V3 response if ready, else cached frame-1 layout while syncing.
+  if (v3 && v3.aan) {
+    return (
+      <Suspense fallback={v3LadenSkelet}>
+        <WerkbladV3 key={cacheSleutel} {...p} eerste={v3} liveV3={v3} vanuitCache={false} />
+      </Suspense>
+    );
+  }
+  if (gecachteEerste && (vlagAan || cachedV3Lokaal)) {
+    return (
+      <Suspense fallback={v3LadenSkelet}>
+        <WerkbladV3 key={cacheSleutel} {...p} eerste={gecachteEerste} liveV3={null} vanuitCache />
+      </Suspense>
+    );
+  }
+  if (v3Fout) {
+    return (
+      <section className='werkblad' data-werkblad='fout' role='alert'>
+        <p className='wb-uitleg'>{tr(p.lang, 'Не вдалося завантажити робочий стіл.', 'Het werkblad kon niet worden geladen.')}</p>
+        <button type='button' className='knop-primair is-klein' onClick={() => setHerlaadTeller((n) => n + 1)}>
+          <RefreshCw aria-hidden='true' />{tr(p.lang, 'Спробувати знову', 'Opnieuw proberen')}
+        </button>
+      </section>
+    );
+  }
+
+  return v3LadenSkelet;
 }

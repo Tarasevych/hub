@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "naam": "vertaling-en-integraties",
+  "titel": {
+    "uk": "Безпечні інтеграції служб перекладу та каталог підключень",
+    "nl": "Veilige integraties voor vertaaldiensten en koppelingscatalogus"
+  },
+  "samenvatting": {
+    "uk": "Підключення служб перекладу (Google Translate, DeepL, LibreTranslate, власний захищений вузол) через сторінку інтеграцій із шифруванням ключів у owner_vault_v1, вибором режиму приватності даних та автоматичним скиданням згоди при зміні адреси чи постачальника.",
+    "nl": "Koppeling van vertaaldiensten (Google Translate, DeepL, LibreTranslate, eigen vertaalknoop) via de integratiepagina met versleutelde sleutels in owner_vault_v1 en instelbare privacymodus."
+  },
+  "termen": {
+    "uk": [
+      "переклад",
+      "інтеграції перекладу",
+      "google переклад",
+      "deepl",
+      "libretranslate",
+      "приватність перекладу"
+    ],
+    "nl": [
+      "vertaling",
+      "vertaalintegraties",
+      "google translate",
+      "deepl",
+      "libretranslate",
+      "privacymodus"
+    ]
+  },
+  "paden": [
+    "shared/ai-dienst-motor.ts",
+    "shared/ai-vertaling.ts",
+    "shared/integraties-catalogus.ts",
+    "shared/integraties-register.ts",
+    "backend/ai-dienst-motoren.ts",
+    "backend/ai-vertaling-routes.ts",
+    "backend/beheer-integraties.ts",
+    "src/integraties/",
+    "src/mail/VertaalStrook.tsx",
+    "src/mail/AiVertalingBalk.tsx"
+  ],
+  "werk": [
+    {
+      "taakId": "UPD-012",
+      "tak": "feature/upd-012-prestatie-ux-tg-vertaal-20261120-090000",
+      "agent": "gemini",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-11-20",
+      "uk": "Додано підтримку безпечних інтеграцій перекладу (Google Translate, DeepL, LibreTranslate, власний захищений вузол) із 4 режимами приватності, очищенням таємниць і трекерів перед зовнішнім викликом, шифруванням ключів у owner_vault_v1 та відображенням у каталозі інтеграцій."
+    },
+    {
+      "taakId": "CONSOL-001",
+      "tak": "feature/consol-m5b-20261123",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6",
+      "datum": "2026-11-23",
+      "uk": "Узгоджено збереження підключень перехідників у Майстрі інтеграцій (0324), прапорці зовнішніх хмарних сховищ і мережевих дисків WebDAV, переклад у пошті Microsoft та 15-секундне збереження в пам’яті з двомовним поясненням для прапорця ai-prijzen-ophalen."
+    },
+    {
+      "taakId": "GITHUB-001",
+      "tak": "feature/github-001-20261201-135000",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (high)",
+      "datum": "2026-12-01",
+      "uk": "Додано адміністративну панель нагляду та аварійного відкликання підключень GitHub (src/integraties/GithubBeheerPaneel.tsx) у розділі інтеграцій із повним збереженням усіх наявних блоків майстра."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "libretranslate-dienst",
+      "uk": "Спільний або локальний рушій LibreTranslate через ai-dienst-motoren (MAILAI-003)",
+      "sinds": "UPD-003",
+      "staat": "actief"
+    },
+    {
+      "id": "vertaal-privacy-modus",
+      "uk": "Чотири режими приватності перекладу (lokaal-alleen, eigen-server, extern-gezuiverd, extern-volledig) із прив’язкою до відбитка згоди akkoordSleutel",
+      "sinds": "UPD-012",
+      "staat": "actief"
+    },
+    {
+      "id": "google-deepl-vertaal-adapters",
+      "uk": "Серверні захищені перехідники Google Translate, DeepL і власного вузла перекладу з шифрованим ключем у owner_vault_v1 та очищенням таємниць stripTrackingAndSecrets",
+      "sinds": "UPD-012",
+      "staat": "actief"
+    },
+    {
+      "id": "integraties-vertaal-sectie",
+      "uk": "Реєстрація служб перекладу в каталозі інтеграцій (/mappen) із живим статусом, вибором режиму приватності та тестовим перекладом контрольного речення",
+      "sinds": "UPD-012",
+      "staat": "actief"
+    },
+    {
+      "id": "integraties-adapter-opslaan-v1",
+      "uk": "Зашифроване збереження перевірених перехідників Nextcloud (WebDAV), S3 та MQTT у просторі користувача та живі дії у Центрі підключень",
+      "sinds": "CONSOL-001",
+      "staat": "actief"
+    },
+    {
+      "id": "ai-prijzen-geheugen-en-uitleg",
+      "uk": "15-секундне серверне збереження в пам’яті та повне двомовне пояснення прапорця орієнтовних розцінок рушіїв ШІ ai-prijzen-ophalen",
+      "sinds": "CONSOL-001",
+      "staat": "actief"
+    },
+    {
+      "id": "integraties-github-beheerpaneel",
+      "uk": "Адміністративна панель нагляду за підключеннями GitHub, квотами, приймачем випусків, журналом аудиту та аварійним відкликанням доступу",
+      "sinds": "GITHUB-001",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-11-20",
+      "betreft": "Сторінка інтеграцій для сервісів перекладу",
+      "uk": "Передбачити сторінку інтеграцій, де можна додати сервіси перекладу (Google Translate, DeepL, LibreTranslate тощо) із безпечною передачею даних і захищеним зберіганням ключів.",
+      "behouden": [
+        "Чинна смуга перекладу листа (src/mail/VertaalStrook.tsx) та локальний ШІ браузера",
+        "Автоматичне скидання згоди користувача при зміні адреси або постачальника рушія",
+        "Жодних ключів у відкритому вигляді в базі чи журналі"
+      ]
+    }
+  ],
+  "open": [],
+  "bijgewerkt": "2026-12-01"
+}

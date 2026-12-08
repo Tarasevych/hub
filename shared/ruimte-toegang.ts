@@ -15,7 +15,7 @@ export const isEigenaarDefinitie = (rol: string | null | undefined, emailIsOwner
 
 /** Open modi (zonder klok) vragen een rol met een plafond van minstens 4 uur. */
 export const OPEN_MIN_PLAFOND = 240;
-export const RUIMTE_MAX_MINUTEN = 525600; // 1 year
+export const RUIMTE_MAX_MINUTEN = 525600;
 
 /** Rollen die bij een termijn meekomen: alleen die waarvan het plafond de termijn toelaat (ipv het MINIMUM over alle rollen). */
 export function rollenVoorTermijn(rollen: readonly string[], profielMax: number, modus: RuimteModus, minuten?: number): TechRol[] {
@@ -30,7 +30,14 @@ export function rollenVoorTermijn(rollen: readonly string[], profielMax: number,
 }
 
 export type TermijnOptie = { modus: RuimteModus; minuten?: number; label: Tweetalig; beschikbaar: boolean; reden?: Tweetalig; rollen: TechRol[] };
-const minLabel = (m: number): Tweetalig => m < 60 ? { uk: `${m} хв`, nl: `${m} min` } : { uk: `${m / 60} год`, nl: `${m / 60} uur` };
+export const minLabel = (m: number): Tweetalig => {
+  if (m < 60) return { uk: `${m} хв`, nl: `${m} min` };
+  if (m < 1440) return { uk: `${m / 60} год`, nl: `${m / 60} uur` };
+  if (m < 10080) { const d = m / 1440; return { uk: d === 1 ? '1 доба' : `${d} доби`, nl: d === 1 ? '1 dag' : `${d} dagen` }; }
+  if (m < 43200) { const w = m / 10080; return { uk: w === 1 ? '1 тиждень' : `${w} тижні`, nl: w === 1 ? '1 week' : `${w} weken` }; }
+  if (m < 525600) { const mo = Math.round(m / 43200); return mo === 1 ? { uk: '1 місяць', nl: '1 maand' } : mo === 6 ? { uk: 'півроку', nl: 'halfjaar' } : { uk: `${mo} міс.`, nl: `${mo} mnd` }; }
+  return { uk: '1 рік', nl: '1 jaar' };
+};
 const naam = (r: string) => rolInfo(r)?.naam ?? [r, r];
 
 /** Alle termijnen, ook de onbeschikbare (met reden). Nooit verbergen. */
@@ -49,7 +56,7 @@ export function termijnOpties(rollen: readonly string[], profielMax: number): Te
   const open = (modus: RuimteModus, label: Tweetalig) => opties.push(metReden({ modus, label }, rollenVoorTermijn(alle, profielMax, modus),
     () => profielMax < OPEN_MIN_PLAFOND ? { uk: 'Ваш профіль обмежений часом: без часу потрібно щонайменше 4 год.', nl: 'Uw profiel is in tijd beperkt: zonder tijdsgrens vraagt minstens 4 uur.' } : { uk: 'Потрібна роль із лімітом щонайменше 4 год (не «Адміністратор»).', nl: 'Vraagt een rol met een plafond van minstens 4 uur (niet «Beheerder»).' }));
   open('tot-technisch-einde', { uk: 'До завершення технічного сеансу', nl: 'Tot het einde van de technische sessie' });
-  open('tot-site-uitloggen', { uk: 'До виходу з акаунта на сайті', nl: 'Tot uitloggen van de site-account' });
+  open('tot-site-uitloggen', { uk: 'До виходу з облікового запису на сайті', nl: 'Tot uitloggen van de site-account' });
   return opties;
 }
 /** Langste termijn op tijd: de BESTE rol telt (begrensd door het profiel en 8 uur). */

@@ -16,6 +16,10 @@ import { foutTekst } from './fouten';
 import AiToegangTab from './AiToegangTab';
 import { Knop } from './ui';
 import './agenten.css';
+import './agenten-kern-maquette.css';
+// SEC-002 extensie-02/-09 (g10a-2/-3): toegang en tokens van het bord geeft alleen de mens; een vers token leest de AI niet.
+import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
+import { useAgentZichtbaar } from '../connector-v2/zichtbare-agenten';
 
 type CapRij = { id: string; group: string; label: string; hint: string; aanSite: boolean };
 type AgentRij = BordAgent & { aan: boolean; tabs: TabId[] };
@@ -94,9 +98,12 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
     return () => { actief = false; };
   }, []);
 
-  const idx = bord.agenten.findIndex((a) => a.id === open);
-  const eindeRij = idx < 0 ? -1 : Math.min(bord.agenten.length - 1, Math.floor(idx / kolommen) * kolommen + kolommen - 1);
-  const gekozen = bord.agenten.find((a) => a.id === open) || null;
+  // KOPPELAARS-001: zcode alleen met de vlag koppelaar-zcode-v1 aan (ook als de dosis van de server nog de lokale catalogus is).
+  const zichtbaar = useAgentZichtbaar();
+  const agenten = useMemo(() => bord.agenten.filter((a) => zichtbaar(a.id)), [bord.agenten, zichtbaar]);
+  const idx = agenten.findIndex((a) => a.id === open);
+  const eindeRij = idx < 0 ? -1 : Math.min(agenten.length - 1, Math.floor(idx / kolommen) * kolommen + kolommen - 1);
+  const gekozen = agenten.find((a) => a.id === open) || null;
   const plafond = bord.beleidStaat === 'geldig';
 
   const openKaart = (id: BordKlantId, aan: boolean) => {
@@ -126,8 +133,8 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
     setBezig('token');
     setMelding('');
     api.post('/api/owner/ai-bord/token', { ...sessionBody(dienst()), klant: gekozen.id, naam: gekozen.naam })
-      .then((r) => { setToken(String(r.data?.token?.token || '')); setMelding(tr('Токен показано один раз. Скопіюйте його зараз.', 'Het token wordt één keer getoond. Kopieer het nu.')); })
-      .catch((e) => setMelding(foutTekst(e, tr, ['Не вдалося випустити токен', 'Token uitgeven mislukt'])))
+      .then((r) => { setToken(String(r.data?.token?.token || '')); setMelding(tr('Ключ підключення MCP показано один раз. Скопіюйте його зараз.', 'Het token wordt één keer getoond. Kopieer het nu.')); })
+      .catch((e) => setMelding(foutTekst(e, tr, ['Не вдалося випустити ключ підключення MCP', 'Token uitgeven mislukt'])))
       .finally(() => setBezig(''));
   };
 
@@ -142,7 +149,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
   }, [bord.caps]);
 
   return (
-    <section className='ag ag-bord-wrap' data-agent-bord='1' data-ingebed={ingebed ? '1' : undefined}>
+    <section className='ag ag-bord-wrap' data-agent-bord='1' data-ingebed={ingebed ? '1' : undefined} {...geenAi}>
       {ingebed ? (
         <p className='ag-blok-uitleg'>{tr('Оберіть ШІ. Картка розгорнеться під блоком: що він вміє, як підключити і який доступ отримає. Лише ваш простір.', 'Kies een AI. De kaart opent eronder: wat hij kan, hoe u koppelt en welke toegang hij krijgt. Alleen uw ruimte.')}</p>
       ) : (
@@ -154,7 +161,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
         </header>
       )}
       <div className='ag-bord' ref={rooster} data-kolommen={kolommen}>
-        {bord.agenten.map((a, i) => (
+        {agenten.map((a, i) => (
           <div key={a.id} className='ag-bord-sleuf' style={{ display: 'contents' }}>
             <button type='button' className={`ag-bord-kaart${open === a.id ? ' is-open' : ''}${a.aan ? '' : ' is-uit'}`} data-agent={a.id} data-agent-aan={a.aan ? '1' : '0'} aria-expanded={open === a.id} aria-controls={open === a.id ? paneelId : undefined} disabled={!a.aan} onClick={() => openKaart(a.id, a.aan)}>
               <Logo kind={aiLogo(a.naam)} size={36} label={a.naam} />
@@ -201,8 +208,8 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
                 {tab === 'token' ? (
                   <div className='ag-bord-blad' data-blad='token'>
                     <p>{gekozen.tokenUk}</p>
-                    <Knop toon='primary' data='token' bezig={bezig === 'token'} onClick={maakToken}>{tr('Випустити токен', 'Token uitgeven')}</Knop>
-                    {token ? <p className='ag-bord-url'><code data-token-eenmaal='1'>{token}</code></p> : null}
+                    <Knop toon='primary' data='token' bezig={bezig === 'token'} onClick={alleenMens(() => maakToken())}>{tr('Випустити ключ підключення MCP', 'Token uitgeven')}</Knop>
+                    {token ? <p className='ag-bord-url' {...verborgenVoorAi}><code data-token-eenmaal='1'>{token}</code></p> : null}
                     {token ? <Kopieer tekst={token} tr={tr} /> : null}
                   </div>
                 ) : null}
@@ -210,7 +217,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
                   <div className='ag-bord-blad' data-blad='toegang'>
                     <p>{plafond
                       ? tr('Підписана політика ШІ зараз стеля. Перемикачі лише для перегляду.', 'Het ondertekende AI-beleid is nu het plafond. De schakelaars zijn alleen te bekijken.')
-                      : tr('Перемикачі «Доступ ШІ» стосуються лише вашого приватного простору й цього ШІ: усіх його приватних підключень через спільну адресу /mcp, наявних і нових. Вони не змінюють підключень через власну адресу ШІ (їхні інструменти — на сторінці ШІ), MCP-токенів (доступ — у рядку токена) і технічних підключень цього ШІ: ті мають власні права, які змінюються на вкладці «Технічне» (видно з активним технічним профілем) у рядку підключення.',
+                      : tr('Перемикачі «Доступ ШІ» стосуються лише вашого приватного простору й цього ШІ: усіх його приватних підключень через спільну адресу /mcp, наявних і нових. Вони не змінюють підключень через власну адресу ШІ (їхні інструменти — на сторінці ШІ), ключів підключення MCP (доступ — у рядку ключа) і технічних підключень цього ШІ: ті мають власні права, які змінюються на вкладці «Технічне» (видно з активним технічним профілем) у рядку підключення.',
                         'De schakelaars «AI-toegang» gelden alleen voor uw privéruimte en deze AI: al zijn privéverbindingen via het gedeelde adres /mcp, bestaande en nieuwe. Ze veranderen geen verbindingen via het eigen adres van de AI (hun hulpmiddelen staan op de pagina van de AI), geen MCP-tokens (toegang op de rij van het token) en geen technische verbindingen van deze AI: die hebben eigen rechten, die u wijzigt op het tabblad «Technisch» (zichtbaar met een actief technisch profiel) op de rij van de verbinding.')}</p>
                     <AiToegangTab verbinding={{ soort: 'oauth', id: `bord:${gekozen.id}`, naam: gekozen.naam }} tr={tr} metBeheer />
                     {groepen.length && !plafond ? (
@@ -218,7 +225,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
                         // De mogelijkheden (app.ai_gebruiker_caps) gelden voor ELKE privé-OAuth-verbinding van deze AI (mcp-connector lijstTools/
                         // roepTool, ook connector v2 via wieVoorKant 'gebruiker'); niet voor MCP-tokens en niet voor technische verbindingen.
                         const adres = agentVoorKlant(gekozen.id) ? ` (${agentUrl(agentVoorKlant(gekozen.id)!.slug).replace(/^https?:\/\/[^/]+/, '')})` : '';
-                        return tr(`Можливості нижче — додаткова заборона для всіх приватних підключень цього ШІ: і через спільну адресу /mcp, і через його власну адресу${adres}. MCP-токенів і технічних підключень вони не стосуються. Вимкнене адміністратором лишається вимкненим.`,
+                        return tr(`Можливості нижче — додаткова заборона для всіх приватних підключень цього ШІ: і через спільну адресу /mcp, і через його власну адресу${adres}. Ключів підключення MCP і технічних підключень вони не стосуються. Вимкнене адміністратором лишається вимкненим.`,
                           `De mogelijkheden hieronder zijn een extra verbod voor alle privéverbindingen van deze AI: via het gedeelde adres /mcp én via het eigen adres${adres}. Ze gelden niet voor MCP-tokens en technische verbindingen. Wat de beheerder uitzette, blijft uit.`);
                       })()}</p>
                     ) : null}
@@ -230,7 +237,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
                           const aan = c.aanSite && persoonlijk !== false;
                           return (
                             <label key={c.id} className='ag-bord-cap' data-cap={c.id} data-cap-uit={c.aanSite ? '0' : '1'}>
-                              <input type='checkbox' checked={aan} disabled={!c.aanSite || plafond || bezig === c.id} onChange={(e) => zetCap(c.id, e.target.checked)} />
+                              <input type='checkbox' checked={aan} disabled={!c.aanSite || plafond || bezig === c.id} onChange={alleenMens((e: { target: { checked: boolean }; preventDefault: () => void }) => zetCap(c.id, e.target.checked))} />
                               <span><b>{c.label}</b><small>{c.aanSite ? c.hint : tr('Вимкнено для всіх на сайті', 'Uit voor iedereen op de site')}</small></span>
                             </label>
                           );

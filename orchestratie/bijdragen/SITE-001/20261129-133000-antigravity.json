@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-133000-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T13:30:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Перероблено систему накладання підпису в документах (Крок P44 · src/MailDocumentBewerker.tsx, src/mail-handtekening-gereedschap.ts, src/mail-document.css, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) прибрано окреме пусте поле малювання підпису (.mail-signature-pad) — розписуватися мишкою на комп’ютері або пальцем на сенсорному екрані можна безпосередньо на аркуші документа (.mail-doc-page.is-direct-tekenen, .mail-doc-live-tekening); 2) додано вибір типу інструмента письма (Олівець, Ручка, Фломастер, Маркер — data-pen-soort, PEN_SOORTEN), клиноподібний повзунок товщини штриха з візуальною градацією від вузького до широкого (.mail-taper-wedge, data-pen-dikte-schuif=\"1\") та живим кружечком реальної товщини (data-pen-dikte-stip=\"1\"), регулятор інтенсивності (data-pen-intensiteit-schuif=\"1\"), вибір кольору чорнила та масштаб документа (data-doc-zoom-in=\"1\", data-doc-zoom-uit=\"1\"); 3) після розпису підпис стає інтерактивним боксом (data-handtekening-kader=\"1\") із верхньою ручкою з трьома смужками (data-handtekening-verplaats-greep=\"1\", .mail-doc-drie-streepjes) для перетягування по документу, кнопкою палітри поруч із ручкою (data-handtekening-kleur-knop=\"1\", data-handtekening-kleur-menu=\"1\") для зміни кольору вже поставленого підпису, 4 кутовими ручками для пропорційного збільшення/зменшення (nw, ne, sw, se) та 4 боковими ручками для розширення або звуження ширини чи висоти (w, e, n, s; site-001-snelheid 57/57).",
+    "nl": "Het systeem voor het plaatsen van een handtekening op documenten is vernieuwd (Stap P44 · src/MailDocumentBewerker.tsx, src/mail-handtekening-gereedschap.ts, src/mail-document.css, shared/zoek-ui-knoppen.generated.ts, tests/eenheid/site-001-snelheid.test.ts): 1) het losse tekenvak (.mail-signature-pad) is vervangen door rechtstreeks tekenen met muis of vinger op de documentpagina (.mail-doc-page.is-direct-tekenen, .mail-doc-live-tekening); 2) keuze uit schrijfgereedschap (Potlood, Pen, Viltstift, Markeerstift — data-pen-soort, PEN_SOORTEN), wigvormige dikteschuif van smal naar breed (.mail-taper-wedge, data-pen-dikte-schuif=\"1\") met live diktestip (data-pen-dikte-stip=\"1\"), intensiteitsschuif (data-pen-intensiteit-schuif=\"1\"), kleurkeuze en documentzoom (data-doc-zoom-in=\"1\", data-doc-zoom-uit=\"1\"); 3) na het zetten wordt de handtekening een interactief kader (data-handtekening-kader=\"1\") met een bovenste verplaatsgreep met drie streepjes (data-handtekening-verplaats-greep=\"1\", .mail-doc-drie-streepjes), een kleurknop om de kleur ook achteraf te wijzigen (data-handtekening-kleur-knop=\"1\", data-handtekening-kleur-menu=\"1\"), 4 hoekgrepen voor proportioneel schalen (nw, ne, sw, se) en 4 zijgrepen voor verbreden of versmallen (w, e, n, s; site-001-snelheid 57/57)."
+  },
+  "waarom": {
+    "uk": "У вікні підпису документа доводилося спочатку малювати підпис в окремому пустому полі без бачення рядка документа, не було вибору олівця/ручки/фломастера/маркера, клиноподібного повзунка товщини, інтенсивності, кольору та масштабування документа, а поставлений підпис не можна було перетягнути за ручку з 3 смужками, пропорційно змінити за кути, розширити за боки чи перефарбувати після нанесення.",
+    "nl": "In het ondertekeningsvenster moest men eerst in een apart leeg vak tekenen zonder het documentveld te zien, ontbraken keuze uit potlood/pen/viltstift/markeerstift, een wigvormige dikteschuif, intensiteit, kleur en documentzoom, en kon een geplaatste handtekening niet via een bovenste greep worden versleept, via hoeken proportioneel of via zijkanten in breedte/hoogte worden geschaald of achteraf van kleur worden veranderd."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "a8c3170394024635b46a609da37abc762dd45f5f"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

@@ -1,25 +1,30 @@
 // /zoek — zuivere logica zonder DOM/React (Z4, 22.10.2026): categorieën ↔ bronnen, filters ↔ serververzoek (ZoekVraag),
 // URL ↔ staat, geschiedenis-samenvoeging (nieuw / niet meer beschikbaar) en de stand van de bronnen. Gedeeld door
 // ZoekPagina, ZoekPalet en tests/eenheid/zoek-ui-20261022.test.ts. Alle tellingen komen van de server (facets); hier wordt niets geraden.
-import { ZOEK_BRONNEN, ZOEK_FORMATEN, ZOEK_SOORTEN, ZOEK_TALEN, isZoekBron, isZoekSoort, isZoekTaal, type ZoekBron, type ZoekBronStand, type ZoekFacets, type ZoekSoort, type ZoekSortering, type ZoekTaal, type ZoekTreffer, type ZoekVraag } from '../../shared/zoek-model';
+import { KLASSIEKE_ZOEK_BRONNEN, UITGEBREIDE_ZOEK_BRONNEN, ZOEK_BRONNEN, ZOEK_FORMATEN, ZOEK_SOORTEN, ZOEK_TALEN, isZoekBron, isZoekSoort, isZoekTaal, type ZoekBron, type ZoekBronStand, type ZoekFacets, type ZoekSoort, type ZoekSortering, type ZoekTaal, type ZoekTreffer, type ZoekVraag } from '../../shared/zoek-model';
 
-export type Categorie = 'all' | 'mail' | 'files' | 'paginas' | 'instellingen' | 'agenda' | 'github' | 'bord' | 'overig';
-export const CATEGORIEEN: readonly Categorie[] = ['all', 'mail', 'files', 'paginas', 'instellingen', 'agenda', 'github', 'bord', 'overig'];
+export type Categorie = 'all' | 'mail' | 'files' | 'paginas' | 'instellingen' | 'agenda' | 'github' | 'bord' | 'notities' | 'klanten' | 'geheugen' | 'afstemming' | 'huis' | 'social' | 'overig';
+export const KLASSIEKE_CATEGORIEEN: readonly Categorie[] = ['all', 'mail', 'files', 'paginas', 'instellingen', 'agenda', 'github', 'bord', 'overig'];
+export const CATEGORIEEN: readonly Categorie[] = ['all', 'mail', 'files', 'paginas', 'instellingen', 'agenda', 'github', 'bord', 'notities', 'klanten', 'geheugen', 'afstemming', 'huis', 'social', 'overig'];
 /** Categorie → bronnen (alle bronnen van shared/zoek-model.ts komen precies één keer voor). */
 export const CATEGORIE_BRONNEN: Readonly<Record<Categorie, readonly ZoekBron[]>> = Object.freeze({
   all: [], mail: ['mail', 'bijlage'], files: ['cloud', 'drive'], paginas: ['pagina', 'ui', 'hulp'], instellingen: ['instelling'],
-  agenda: ['agenda'], github: ['github'], bord: ['bord'], overig: ['contact', 'apparaat'],
+  agenda: ['agenda'], github: ['github'], bord: ['bord'], notities: ['notities'], klanten: ['klant'], geheugen: ['geheugen'],
+  afstemming: ['afstemming'], huis: ['huis'], social: ['social'], overig: ['contact', 'apparaat'],
 });
 export const CATEGORIE_NAAM: Readonly<Record<Categorie, { uk: string; nl: string }>> = Object.freeze({
   all: { uk: 'Усе', nl: 'Alles' }, mail: { uk: 'Пошта', nl: 'E-mail' }, files: { uk: 'Файли', nl: 'Bestanden' }, paginas: { uk: 'Сторінки', nl: 'Pagina’s' },
-  instellingen: { uk: 'Налаштування', nl: 'Instellingen' }, agenda: { uk: 'Календар', nl: 'Agenda' }, github: { uk: 'GitHub', nl: 'GitHub' }, bord: { uk: 'Дошка', nl: 'Bord' }, overig: { uk: 'Інше', nl: 'Overig' },
+  instellingen: { uk: 'Налаштування', nl: 'Instellingen' }, agenda: { uk: 'Календар', nl: 'Agenda' }, github: { uk: 'GitHub', nl: 'GitHub' }, bord: { uk: 'Дошка', nl: 'Bord' },
+  notities: { uk: 'Нотатки', nl: 'Notities' }, klanten: { uk: 'Клієнти', nl: 'Klanten' }, geheugen: { uk: 'Пам’ять ШІ', nl: 'AI-geheugen' },
+  afstemming: { uk: 'Звірка', nl: 'Afstemming' }, huis: { uk: 'Дім', nl: 'Huis' }, social: { uk: 'Соцмережі', nl: 'Sociaal' }, overig: { uk: 'Інше', nl: 'Overig' },
 });
 export const SOORT_NAAM: Readonly<Record<ZoekSoort, { uk: string; nl: string }>> = Object.freeze({
   pagina: { uk: 'Сторінка', nl: 'Pagina' }, knop: { uk: 'Кнопка', nl: 'Knop' }, menu: { uk: 'Меню', nl: 'Menu' }, actie: { uk: 'Дія', nl: 'Actie' }, veld: { uk: 'Поле', nl: 'Veld' },
   instelling: { uk: 'Налаштування', nl: 'Instelling' }, dialoog: { uk: 'Діалог', nl: 'Dialoog' }, integratie: { uk: 'Інтеграція', nl: 'Integratie' }, hulp: { uk: 'Довідка', nl: 'Hulp' },
   bericht: { uk: 'Лист', nl: 'E-mail' }, bijlage: { uk: 'Вкладення', nl: 'Bijlage' }, bestand: { uk: 'Файл', nl: 'Bestand' }, map: { uk: 'Тека', nl: 'Map' }, notitie: { uk: 'Нотатка', nl: 'Notitie' },
   taak: { uk: 'Задача', nl: 'Taak' }, afspraak: { uk: 'Подія', nl: 'Afspraak' }, repo: { uk: 'Репозиторій', nl: 'Repository' }, issue: { uk: 'Issue', nl: 'Issue' }, pull: { uk: 'Pull request', nl: 'Pull request' },
-  commit: { uk: 'Коміт', nl: 'Commit' }, contact: { uk: 'Контакт', nl: 'Contact' }, apparaat: { uk: 'Пристрій', nl: 'Apparaat' }, overig: { uk: 'Інше', nl: 'Overig' },
+  commit: { uk: 'Коміт', nl: 'Commit' }, contact: { uk: 'Контакт', nl: 'Contact' }, apparaat: { uk: 'Пристрій', nl: 'Apparaat' },
+  klant: { uk: 'Клієнт', nl: 'Klant' }, knoop: { uk: 'Запис пам’яті', nl: 'Geheugenknoop' }, kaart: { uk: 'Картка звірки', nl: 'Afstemmingskaart' }, bericht_sociaal: { uk: 'Допис', nl: 'Sociaal bericht' }, overig: { uk: 'Інше', nl: 'Overig' },
 });
 export const TAAL_NAAM: Readonly<Record<ZoekTaal, string>> = Object.freeze({ uk: 'Українська', ru: 'Інша', nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', pl: 'Polski', ro: 'Română', bg: 'Болгарська' });
 
@@ -78,9 +83,10 @@ export const aantalFilters = (f: ZoekFilters): number =>
 export const gekoppeldeBronnen = (stand: readonly ZoekBronStand[] | null): ZoekBron[] =>
   stand ? stand.filter(s => s.stand !== 'niet_gekoppeld').map(s => s.bron) : [...ZOEK_BRONNEN];
 /** Categorieën die zichtbaar zijn: 'all' altijd; een andere alleen als minstens één bron ervan gekoppeld is. */
-export const zichtbareCategorieen = (stand: readonly ZoekBronStand[] | null): Categorie[] => {
+export const zichtbareCategorieen = (stand: readonly ZoekBronStand[] | null, alleDiensten = true): Categorie[] => {
   const g = new Set(gekoppeldeBronnen(stand));
-  return CATEGORIEEN.filter(c => c === 'all' || CATEGORIE_BRONNEN[c].some(b => g.has(b)));
+  const basis = alleDiensten ? CATEGORIEEN : KLASSIEKE_CATEGORIEEN;
+  return basis.filter(c => c === 'all' || CATEGORIE_BRONNEN[c].some(b => g.has(b)));
 };
 /** Teller per categorie uit de facets van de server (undefined = niet geteld → geen getal tonen). */
 export const categorieTelling = (c: Categorie, facets: ZoekFacets | undefined): number | undefined => {
@@ -191,4 +197,4 @@ export function schrijfUrl(base: string, q: string, cat: Categorie, f: ZoekFilte
   u.searchParams.delete('focus');
   return `${u.pathname}${u.search}${u.hash}`;
 }
-export const ALLE_SOORTEN = ZOEK_SOORTEN; export const ALLE_FORMATEN = ZOEK_FORMATEN; export const ALLE_TALEN = ZOEK_TALEN; export const ALLE_BRONNEN = ZOEK_BRONNEN;
+export const ALLE_SOORTEN = ZOEK_SOORTEN; export const ALLE_FORMATEN = ZOEK_FORMATEN; export const ALLE_TALEN = ZOEK_TALEN; export const ALLE_BRONNEN = ZOEK_BRONNEN; export { KLASSIEKE_ZOEK_BRONNEN, UITGEBREIDE_ZOEK_BRONNEN };

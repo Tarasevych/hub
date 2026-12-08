@@ -1,0 +1,22 @@
+{
+  "name": "mijn-ruimte",
+  "displayName": "Mijn Ruimte",
+  "version": "0.1.0",
+  "description": "Mijn Ruimte у Cursor: пошта, календар, файли, дошка завдань і GitHub сайту tarasevych.com через власну адресу MCP /cursor із входом OAuth, без ключів у файлах.",
+  "author": {
+    "name": "Тарасевич Павло"
+  },
+  "publisher": "Тарасевич Павло",
+  "homepage": "https://mcp.tarasevych.com/agenten#agent/cursor",
+  "repository": "https://github.com/Tarasevych/mijn-ruimte-cursor",
+  "license": "Proprietary",
+  "logo": "assets/logo.svg",
+  "keywords": ["mijn-ruimte", "tarasevych", "mcp"],
+  "category": "productivity",
+  "tags": ["mcp", "productivity"],
+  "skills": "./skills/",
+  "rules": "./rules/",
+  "agents": "./agents/",
+  "commands": "./commands/",
+  "mcpServers": "./mcp.json"
+}

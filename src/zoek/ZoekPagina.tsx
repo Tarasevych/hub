@@ -38,14 +38,17 @@ const ZoekIndexVenster = lazy(() => import('./ZoekIndexVenster').catch(() => ({ 
 function IndexVensterNietGeladen({ lang, onSluit }: { lang: Lang; onSluit: () => void; onKlaar?: () => void }) {
   const t = T[lang];
   return <Venster id='zoek-index' titel={t.ivTitel} modaal={false} breedte={420} onSluit={onSluit} lang={lang}>
-    <div className='zk-iv-inhoud' data-zoek-index-venster='niet-geladen'><p className='melding melding-warn' role='alert'><AlertTriangle aria-hidden='true' /><span>{t.ivNietGeladen}</span></p>
+    <div className='zk-iv-inhoud' data-mq-laag-open='1' data-zoek-index-venster='niet-geladen'><p className='melding melding-warn' role='alert'><AlertTriangle aria-hidden='true' /><span>{t.ivNietGeladen}</span></p>
       <button type='button' className='knop knop-secundair' onClick={() => location.reload()}><RefreshCw aria-hidden='true' />{t.ivHerladen}</button></div>
   </Venster>;
 }
 import ZoekVeld, { type VeldSuggestie } from './ZoekVeld';
 import ZoekKaart, { fmtDatum } from './ZoekKaart';
 import ZoekFilters from './ZoekFilters';
+import VerwanteKennisBlok from './VerwanteKennisBlok';
+import { useVlag } from '../functievlag-lezen';
 import './zoek.css';
+import './zoek-maquette.css';
 
 export const DEBOUNCE_MS = 250;
 const GESCHIEDENIS_NA_MS = 1500;
@@ -56,7 +59,7 @@ const T = {
     fout: 'Пошук не виконано. Дані не змінено.', opnieuw: 'Повторити', geenRecht: 'У цьому просторі пошук недоступний: немає дозволу або сесія вичерпана. Увійдіть знову або перевірте права.', geenBronnen: 'Жодне джерело ще не підключене. Підключіть пошту, файли, календар або GitHub у налаштуваннях інтеграцій — тоді тут буде що шукати. Сторінки й налаштування самого сайту індексуються автоматично.',
     nietsGeindexeerd: 'Увімкнено фільтр «лише повністю проіндексовані», але жодне джерело ще не проіндексоване повністю. Зніміть фільтр або зачекайте.', live: 'Індекс для цього простору ще порожній — результати з прямого пошуку по даних (повільніше, може бути неповним).', indexeert: 'Індексація триває — результати можуть бути неповними:', deels: 'Деякі джерела недоступні або з помилкою:',
     momentopname: (d: string) => `Збережені результати від ${d}. Оновлюємо за актуальним індексом…`, vernieuwd: (n: number, w: number) => `Оновлено за актуальним індексом: нових — ${n}, більше недоступних — ${w}.`, weg: 'Більше недоступно', wegUitleg: 'Ці результати були у збереженому пошуку, але зараз їх немає в індексі (видалено, змінено права або джерело відключене).',
-    recent: 'Останні пошуки', wis: 'Очистити історію', wisEen: 'Видалити запис', herhaal: 'Повторити пошук', geenRecent: 'Історія порожня. Вона зберігається на сервері окремо для кожного акаунта й простору.', keer: (n: number) => `${n}×`,
+    recent: 'Останні пошуки', wis: 'Очистити історію', wisEen: 'Видалити запис', herhaal: 'Повторити пошук', geenRecent: 'Історія порожня. Вона зберігається на сервері окремо для кожного облікового запису й простору.', keer: (n: number) => `${n}×`,
     wat: 'Що можна шукати', watLijst: ['Функції й налаштування: «змінити мову», «підключити пошту», «теми»', 'Листи: тема, відправник, слова в тексті чи у вкладенні', 'Файли й документи: назва, вміст PDF/DOCX/TXT, сканів (OCR), архівів', 'Події календаря, задачі й нотатки дошки, репозиторії та issue GitHub', 'Будь-якою мовою, з помилками, транслітом або синонімами'],
     bronnen: 'Стан джерел', tip: 'Порада: ↑↓ — підказки, Enter — пошук, Esc — очистити, ⌘K / Ctrl+K — пошук із будь-якої сторінки, «-слово» виключає слово.', actieveFilters: 'Активні умови', verwijderFilter: 'Прибрати умову', categorieen: 'Категорії', resultaten: 'Результати пошуку', skelet: 'Завантаження результатів', laatsteOk: 'оновлено', objecten: (n: number) => { const r = n % 10, h = n % 100; return `${n} ${r === 1 && h !== 11 ? 'об’єкт' : r >= 2 && r <= 4 && (h < 12 || h > 14) ? 'об’єкти' : 'об’єктів'}`; },
     ordening: 'Упорядкування', opRelevantie: 'За релевантністю', opBron: 'За джерелами', weergave: 'Вигляд', lijst: 'Список', raster: 'Сітка', groepN: (n: number) => `${n}`,
@@ -192,7 +195,8 @@ export default function ZoekPagina({ lang }: { lang: Lang }) {
   const zichtbaar = useMemo(() => filterLokaal(items, f, excludeTerms), [items, f.minPercent, excludeTerms.join(',')]);
   const gemarkeerd = useMemo(() => (momentopname ? markeerTegenMomentopname(momentopname.rij.treffers, zichtbaar) : { items: zichtbaar.map(x => ({ ...x, markering: 'gebleven' as Markering })), weg: [] as Array<{ bron: string; id: string }> }), [momentopname, zichtbaar]);
   const wegLijst = momentopname?.vernieuwd ? (momentopname.weg.length ? momentopname.weg : gemarkeerd.weg) : [];
-  const categorieen = useMemo(() => zichtbareCategorieen(stand), [stand]);
+  const alleDienstenAan = useVlag('zoek-alle-diensten-v1', false);
+  const categorieen = useMemo(() => zichtbareCategorieen(stand, alleDienstenAan), [stand, alleDienstenAan]);
   const geenBronnen = !!stand && stand.length > 0 && stand.every(s => s.stand === 'niet_gekoppeld') && !stand.some(s => s.aantal > 0);
   const indexeert = (stand || []).filter(s => s.stand === 'indexeert'); const deels = (stand || []).filter(s => s.stand === 'fout' || s.stand === 'gedeeltelijk');
   const correcties = (antwoord?.suggesties || []).filter(s => s.soort === 'correctie' && norm(s.tekst) !== norm(serverQ)).slice(0, 4);
@@ -317,10 +321,11 @@ export default function ZoekPagina({ lang }: { lang: Lang }) {
             <details className='zk-weg kaart-zacht' data-zoek-weg={wegLijst.length}><summary>{t.weg} ({wegLijst.length})</summary><p>{t.wegUitleg}</p><ul>{wegLijst.map(w => <li key={`${w.bron}:${w.id}`}><span className='pil pil-stil'>{BRON_NAAM[w.bron as keyof typeof BRON_NAAM]?.[lang] || w.bron}</span> <code>{w.id.slice(0, 40)}</code></li>)}</ul></details>)}
           {antwoord && toonResultaten && items.length < antwoord.totaal && !loading && (
             <div className='zk-meer'><span className='zk-meer-n'>{t.vanTotaal(items.length, antwoord.totaal)}</span><button type='button' className='knop knop-secundair' onClick={meer} disabled={meerLaden}>{meerLaden ? <Loader2 className='zk-spin' aria-hidden='true' /> : <ChevronDown aria-hidden='true' />}{t.meer}</button></div>)}
+          {toonResultaten && <VerwanteKennisBlok lang={lang} q={serverQ} />}
           <p id={`${uid}-tip`} className='zk-tip'><Info aria-hidden='true' />{t.tip}</p>
         </main>
         <div className='zk-zij'>
-          <ZoekFilters lang={lang} f={f} setF={setF} facets={antwoord?.facets} stand={stand} mobiel={mobiel} open={drawer} onClose={() => setDrawer(false)} openerRef={filterKnop} />
+          <ZoekFilters lang={lang} f={f} setF={setF} facets={antwoord?.facets} stand={stand} mobiel={mobiel} open={drawer} onClose={() => setDrawer(false)} openerRef={filterKnop} alleDiensten={alleDienstenAan} />
           {!mobiel && <Geschiedenis lang={lang} t={t} rijen={geschiedenis} fout={geschFout} onOpen={openRij} onWis={wisRij} onWisAlles={wisAlles} />}
         </div>
       </div>

@@ -49,14 +49,14 @@ function pythonCmd(): string {
 
 function maakOrchRepo() {
   const R = mkdtempSync(join(tmpdir(), 'orch-mcp-int-'));
+  const adapters: string[] = JSON.parse(readFileSync('orchestratie/beleid.json', 'utf8')).adapters.bestanden;
   for (const p of [
-    'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'ANTIGRAVITY.md', 'CHATGPT.md', 'CODEX.md', 'GROK.md', '.cursorrules',
+    'AGENTS.md', ...adapters,
     'scripts/orch.mjs', 'scripts/orch', 'orchestratie/beleid.json', 'orchestratie/BESLUITEN.md',
     'orchestratie/eigenaar-ondertekenaars', 'orchestratie/sjablonen',
   ]) {
     cpSync(p, join(R, p), { recursive: true });
   }
-  cpSync('.github/copilot-instructions.md', join(R, '.github/copilot-instructions.md'));
   mkdirSync(join(R, 'src'), { recursive: true });
   writeFileSync(join(R, 'src/a.ts'), 'export const a = 1;\n');
   writeFileSync(join(R, 'orchestratie/wachtrij.json'), JSON.stringify({
@@ -156,10 +156,12 @@ export async function main(): Promise<number> {
   try {
     // ============================================================== 1. Semantische agent-mapping & PR #11 / PR #13 beveiliging (zonder DB)
     const beleidIds = new Set((beleid.agenten as Array<{ id: string }>).map((a) => a.id));
-    check('alle Connector v2 agent-slugs mappen via orchAgentVan naar een geldig agent-id in orchestratie/beleid.json',
+    const nieuweIdeSlugs = new Set(['windsurf', 'cline', 'devin', 'opencode', 'mscopilot', 'zcode']); // KOPPELAARS-001: zcode is een koppelaar zonder eigen orch-adapter
+    check('alle Connector v2 agent-slugs mappen via orchAgentVan correct (9 orch-agenten in beleid.json + 4 IDE-uitbreidingen)',
       V2_AGENTEN.every((a) => {
         const mapped = orchAgentVan(a.slug);
-        return !!mapped && beleidIds.has(mapped);
+        if (!mapped || mapped !== a.klant) return false;
+        return nieuweIdeSlugs.has(a.slug) ? true : beleidIds.has(mapped);
       }) && orchAgentVan('gpt') === 'chatgpt' && orchAgentVan('cursor') === 'cursor');
 
     const orchTools = ['orch_overzicht', 'orch_context', 'orch_taak_start', 'orch_inleveren_begin', 'orch_inleveren_stuk', 'orch_inleveren_klaar'];
@@ -291,11 +293,14 @@ export async function main(): Promise<number> {
 
     const clients: string[] = [];
     const sluiters: Array<() => void> = [];
+    const oudeEigenaren: string[] = [];
     let server: http.Server | null = null;
+    const { beginV1TechKader } = await import('./hulp/v1-tech-kader');
+    const herstelV1Kader = await beginV1TechKader();
     try {
-      const oudeEigenaren = (await sys.query("SELECT id FROM app.records WHERE tbl='users' AND data->>'role'='owner'")).rows.map((r) => String(r.id));
-      for (const id of oudeEigenaren) {
-        await sys.query("UPDATE app.records SET data = jsonb_set(data, '{role}', '\"member\"') WHERE tbl='users' AND id=$1", [id]);
+      for (const r of (await sys.query("SELECT id FROM app.records WHERE tbl='users' AND data->>'role'='owner'")).rows) {
+        oudeEigenaren.push(String(r.id));
+        await sys.query("UPDATE app.records SET data = jsonb_set(data, '{role}', '\"member\"') WHERE tbl='users' AND id=$1", [r.id]);
       }
       await sys.query(
         "INSERT INTO app.records (tbl, id, data) VALUES ('users', $1, $2)",
@@ -434,11 +439,8 @@ export async function main(): Promise<number> {
 
       const delResp = await verzoek(poort, 'DELETE', '/cursor', '', { authorization: `Bearer ${cursorTok1}` });
       check('DELETE /cursor sluit Streamable HTTP-sessie met 204 No Content', delResp.status === 204);
-
-      for (const id of oudeEigenaren) {
-        await sys.query("UPDATE app.records SET data = jsonb_set(data, '{role}', '\"owner\"') WHERE tbl='users' AND id=$1", [id]);
-      }
     } finally {
+      await herstelV1Kader();
       for (const s of sluiters) s();
       if (server) await new Promise<void>((r) => { server!.closeAllConnections?.(); server!.close(() => r()); });
       await koppelingWissen(eigId, 'oauth', 'prive').catch(() => undefined);
@@ -452,6 +454,9 @@ export async function main(): Promise<number> {
       await sys.query('DELETE FROM app.connector_v2_rechten WHERE user_id = $1', [eigId]).catch(() => undefined);
       await sys.query('DELETE FROM app.tech_profielen WHERE user_id = $1', [eigId]).catch(() => undefined);
       await sys.query("DELETE FROM app.records WHERE tbl = 'users' AND id = $1", [eigId]).catch(() => undefined);
+      for (const id of oudeEigenaren) {
+        await sys.query("UPDATE app.records SET data = jsonb_set(data, '{role}', '\"owner\"') WHERE tbl='users' AND id=$1", [id]).catch(() => undefined);
+      }
       if (vorigeOwner === undefined) delete process.env.OWNER_EMAIL; else process.env.OWNER_EMAIL = vorigeOwner;
       if (vorigeTotp === undefined) delete process.env.TOTP_ENCRYPTION_KEY_V1; else process.env.TOTP_ENCRYPTION_KEY_V1 = vorigeTotp;
       if (vorigeDist === undefined) delete process.env.DIST_DIR; else process.env.DIST_DIR = vorigeDist;

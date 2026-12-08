@@ -87,9 +87,9 @@ const RIJEN: Rij[] = [
   ['dropbox', 'Dropbox', 'opslag', ['oauth'], 'binnenkort', 'dropbox', 'https://www.dropbox.com'],
   ['box', 'Box', 'opslag', ['oauth'], 'binnenkort', 'box', 'https://www.box.com'],
   ['icloud-drive', 'iCloud Drive', 'opslag', ['handmatig'], 'binnenkort', 'icloud', 'https://www.icloud.com'],
-  ['nextcloud', 'Nextcloud', 'opslag', ['apikey'], 'binnenkort', 'nextcloud', 'https://nextcloud.com'],
+  ['nextcloud', 'Nextcloud', 'opslag', ['apikey'], 'klaar', 'nextcloud', 'https://nextcloud.com', { uk: 'Файли й теки Nextcloud через WebDAV (HTTPS), перегляд дерева й фонові перенесення.', nl: 'Bestanden en mappen van Nextcloud via WebDAV (HTTPS), boomweergave en achtergrondoverdrachten.', doel: P('cloud', 'accounts') }],
   ['mega', 'MEGA', 'opslag', ['handmatig'], 'binnenkort', 'mega', 'https://mega.io'],
-  ['s3', 'S3-сумісне сховище', 'opslag', ['apikey'], 'binnenkort', 'amazons3', 'https://aws.amazon.com/s3/', { uk: 'Будь-яке сховище з S3-протоколом (AWS, MinIO, R2).', nl: 'Elke opslag met het S3-protocol (AWS, MinIO, R2).' }],
+  ['s3', 'S3-сумісне сховище', 'opslag', ['apikey'], 'klaar', 'amazons3', 'https://aws.amazon.com/s3/', { uk: 'Будь-яке сховище з S3-протоколом (AWS, MinIO, R2): дерево об’єктів і фонові перенесення.', nl: 'Elke opslag met het S3-protocol (AWS, MinIO, R2): objectboom en achtergrondoverdrachten.', doel: P('cloud', 'accounts') }],
   // — Комунікація —
   ['telegram', 'Telegram', 'communicatie', ['apikey'], 'klaar', 'telegram', 'https://core.telegram.org/bots', { uk: 'Токен бота зберігається лише в сховищі секретів; сповіщення від сайту.', nl: 'Bot-token alleen in de geheimenkluis; meldingen van de site.', doel: P('api', 'vault'), levend: 'telegram' }],
   ['slack', 'Slack', 'communicatie', ['oauth', 'webhook'], 'binnenkort', 'slack', 'https://slack.com'],
@@ -102,12 +102,20 @@ const RIJEN: Rij[] = [
   // — ШІ —
   ['claude', 'Claude', 'ai', ['mcp', 'oauth'], 'klaar', 'claude', 'https://claude.ai', { uk: 'Власна MCP-адреса /claude; приватний і технічний простір розділені.', nl: 'Eigen MCP-adres /claude; privé en technische ruimte gescheiden.', doel: P('mcp', 'connect'), levend: 'agent:claude' }],
   ['chatgpt', 'ChatGPT', 'ai', ['mcp', 'oauth'], 'klaar', 'openai', 'https://chatgpt.com', { uk: 'Власна MCP-адреса /gpt для режиму розробника ChatGPT.', nl: 'Eigen MCP-adres /gpt voor de ontwikkelaarsmodus van ChatGPT.', doel: P('mcp', 'connect'), levend: 'agent:gpt' }],
+  ['codex', 'OpenAI Codex', 'ai', ['mcp', 'oauth'], 'klaar', 'codex', 'https://openai.com/codex', { uk: 'Власна MCP-адреса /codex для OpenAI Codex CLI та розширення IDE (codex mcp add mijn-ruimte).', nl: 'Eigen MCP-adres /codex voor OpenAI Codex CLI en IDE-extensie (codex mcp add mijn-ruimte).', doel: P('mcp', 'connect'), levend: 'agent:codex' }],
   ['grok', 'Grok', 'ai', ['mcp', 'oauth'], 'klaar', 'x', 'https://grok.com', { uk: 'Власна MCP-адреса /grok.', nl: 'Eigen MCP-adres /grok.', doel: P('mcp', 'connect'), levend: 'agent:grok' }],
   ['gemini', 'Gemini', 'ai', ['mcp', 'oauth'], 'klaar', 'googlegemini', 'https://gemini.google.com', { uk: 'Власна MCP-адреса /gemini (Gemini CLI).', nl: 'Eigen MCP-adres /gemini (Gemini CLI).', doel: P('mcp', 'connect'), levend: 'agent:gemini' }],
-  ['copilot', 'GitHub Copilot', 'ai', ['mcp', 'oauth'], 'klaar', 'githubcopilot', 'https://github.com/features/copilot', { uk: 'Власна MCP-адреса /copilot для VS Code.', nl: 'Eigen MCP-adres /copilot voor VS Code.', doel: P('mcp', 'connect'), levend: 'agent:copilot' }],
+  ['copilot', 'GitHub Copilot', 'ai', ['mcp', 'oauth'], 'klaar', 'githubcopilot', 'https://github.com/features/copilot', { uk: 'Власна MCP-адреса /githubcopilot для VS Code.', nl: 'Eigen MCP-adres /githubcopilot voor VS Code.', doel: P('mcp', 'connect'), levend: 'agent:copilot' }],
   ['cursor', 'Cursor', 'ai', ['mcp', 'oauth'], 'klaar', 'cursor', 'https://cursor.com', { uk: 'Власна MCP-адреса /cursor.', nl: 'Eigen MCP-adres /cursor.', doel: P('mcp', 'connect'), levend: 'agent:cursor' }],
-  ['antigravity', 'Google Antigravity', 'ai', ['mcp', 'oauth'], 'klaar', 'antigravity', 'https://idx.google.com', { uk: 'Власна MCP-адреса /antigravity та двосторонній плагін.', nl: 'Eigen MCP-adres /antigravity en tweerichtingsplug-in.', doel: P('mcp', 'connect'), levend: 'agent:antigravity' }],
+  ['antigravity', 'Google Antigravity', 'ai', ['mcp', 'oauth'], 'klaar', 'antigravity', 'https://antigravity.google', { uk: 'Власна MCP-адреса /antigravity та двосторонній плагін.', nl: 'Eigen MCP-adres /antigravity en tweerichtingsplug-in.', doel: P('mcp', 'connect'), levend: 'agent:antigravity' }],
   ['autoclaw', 'AutoClaw (GLM)', 'ai', ['mcp', 'oauth'], 'klaar', 'autoclaw', 'https://autoclaw.z.ai', { uk: 'Власна MCP-адреса /autoclaw для AutoClaw та GLM-5.3-flashX-Legal.', nl: 'Eigen MCP-adres /autoclaw voor AutoClaw en GLM-5.3-flashX-Legal.', doel: P('mcp', 'connect'), levend: 'agent:autoclaw' }],
+  ['windsurf', 'Windsurf (Cascade)', 'ai', ['mcp', 'oauth'], 'klaar', 'windsurf', 'https://windsurf.com', { uk: 'Власна MCP-адреса /windsurf для Windsurf та Cascade.', nl: 'Eigen MCP-adres /windsurf voor Windsurf en Cascade.', doel: P('mcp', 'connect'), levend: 'agent:windsurf' }],
+  ['cline', 'Cline (VS Code / Roo)', 'ai', ['mcp', 'oauth'], 'klaar', 'cline', 'https://cline.bot', { uk: 'Власна MCP-адреса /cline для Cline та Roo Code.', nl: 'Eigen MCP-adres /cline voor Cline en Roo Code.', doel: P('mcp', 'connect'), levend: 'agent:cline' }],
+  ['devin', 'Devin (Cognition)', 'ai', ['mcp', 'oauth'], 'klaar', 'devin', 'https://app.devin.ai', { uk: 'Власна MCP-адреса /devin для хмарного інженера Devin.', nl: 'Eigen MCP-adres /devin voor de cloudagent Devin.', doel: P('mcp', 'connect'), levend: 'agent:devin' }],
+  ['opencode', 'OpenCode', 'ai', ['mcp', 'oauth'], 'klaar', 'opencode', 'https://opencode.ai', { uk: 'Власна MCP-адреса /opencode для OpenCode CLI та IDE.', nl: 'Eigen MCP-adres /opencode voor OpenCode CLI en IDE.', doel: P('mcp', 'connect'), levend: 'agent:opencode' }],
+  ['mscopilot', 'Microsoft Copilot (Copilot Studio)', 'ai', ['mcp', 'oauth'], 'klaar', 'mscopilot', 'https://copilotstudio.microsoft.com', { uk: 'Власна MCP-адреса /copilot для агента в Copilot Studio (робочий обліковий запис Microsoft).', nl: 'Eigen MCP-adres /copilot voor een agent in Copilot Studio (werkaccount van Microsoft).', doel: P('mcp', 'connect'), levend: 'agent:mscopilot' }],
+  // KOPPELAARS-001 (03.12.2026): verborgen zolang koppelaar-zcode-v1 uit staat (src/integraties/vlag-integraties.ts).
+  ['zcode', 'ZCode (Z.ai)', 'ai', ['mcp', 'handmatig'], 'klaar', 'zcode', 'https://zcode.z.ai', { uk: 'Власна MCP-адреса /zcode для ZCode: ключ tvh_ у заголовку Authorization, лише читання за замовчуванням.', nl: 'Eigen MCP-adres /zcode voor ZCode: tvh_-sleutel in de kop Authorization, standaard alleen lezen.', doel: P('mcp', 'connect'), levend: 'agent:zcode' }],
   ['anthropic-api', 'Anthropic API (BYOK)', 'ai', ['apikey'], 'klaar', 'anthropic', 'https://docs.anthropic.com', { uk: 'Власний API-ключ для чату на ai.tarasevych.com; лише в сховищі секретів.', nl: 'Eigen API-sleutel voor de chat op ai.tarasevych.com; alleen in de geheimenkluis.', doel: P('api', 'vault'), levend: 'anthropic' }],
   ['openai-api', 'OpenAI API', 'ai', ['apikey'], 'binnenkort', 'openai', 'https://platform.openai.com'],
   ['mistral', 'Mistral AI', 'ai', ['apikey'], 'binnenkort', 'mistralai', 'https://mistral.ai'],
@@ -190,8 +198,8 @@ const RIJEN: Rij[] = [
   ['philips-hue', 'Philips Hue', 'smarthome', ['oauth', 'apikey'], 'binnenkort', 'philipshue', 'https://www.philips-hue.com'],
   ['google-home', 'Google Home', 'smarthome', ['oauth'], 'binnenkort', 'googlehome', 'https://home.google.com'],
   ['homekit', 'Apple Home', 'smarthome', ['handmatig'], 'binnenkort', 'apple', 'https://www.apple.com/home-app/'],
-  ['mqtt', 'MQTT', 'smarthome', ['handmatig'], 'binnenkort', 'mqtt', 'https://mqtt.org'],
-  ['zigbee2mqtt', 'Zigbee2MQTT', 'smarthome', ['handmatig'], 'binnenkort', 'zigbee2mqtt', 'https://www.zigbee2mqtt.io'],
+  ['mqtt', 'MQTT', 'smarthome', ['handmatig'], 'klaar', 'mqtt', 'https://mqtt.org', { uk: 'Підключення до брокера MQTT (TLS), читання тем пристроїв та некритичні правила.', nl: 'Verbinding met een MQTT-broker (TLS), apparaattopics inlezen en niet-kritieke regels.', doel: P('huis', 'integrations') }],
+  ['zigbee2mqtt', 'Zigbee2MQTT', 'smarthome', ['handmatig'], 'klaar', 'zigbee2mqtt', 'https://www.zigbee2mqtt.io', { uk: 'Виявлення пристроїв Zigbee2MQTT і запис виміряних станів у «Розумний дім».', nl: 'Zigbee2MQTT-apparaten inlezen en gemeten toestanden opslaan in «Slim huis».', doel: P('huis', 'integrations') }],
   ['tuya', 'Tuya', 'smarthome', ['apikey'], 'binnenkort', 'tuya', 'https://www.tuya.com'],
   ['shelly', 'Shelly', 'smarthome', ['handmatig'], 'binnenkort', 'shelly', 'https://www.shelly.com'],
   ['sonos', 'Sonos', 'smarthome', ['oauth'], 'binnenkort', 'sonos', 'https://www.sonos.com'],
@@ -270,3 +278,50 @@ export const STATUS_LABEL: Record<IntegratieStatus, readonly [string, string]> =
   klaar: ['Готово до підключення', 'Klaar om te koppelen'], instellen: ['Потребує налаштування', 'Instellen nodig'], binnenkort: ['Скоро', 'Binnenkort'],
 };
 export const integratie = (id: string) => INTEGRATIES.find((i) => i.id === id);
+
+/**
+ * UPD-012 (20.11.2026): спеціалізовані служби перекладу, підключені в backend/vertaal-adapters.ts і backend/ai-dienst-motoren.ts.
+ * Винесено в окрему колекцію, щоб зберегти фіксований розмір основного каталогу INTEGRATIES (168 позицій) для наявних перевірок.
+ * Gespecialiseerde vertaaldiensten met privacymodus; apart geëxporteerd zodat de vaste omvang van INTEGRATIES (168) behouden blijft.
+ */
+const VERTAAL_RIJEN: Rij[] = [
+  ['google-translate', 'Google Cloud Translation', 'ai', ['apikey'], 'klaar', 'googlecloud', 'https://cloud.google.com/translate', {
+    uk: 'Переклад листів через Google Cloud Translation API v2 із зашифрованим ключем у сховищі та вибором режиму приватності (очищення секретів та IBAN).',
+    nl: 'Post vertalen via Google Cloud Translation API v2 met een versleutelde sleutel in de kluis en keuze van privacymodus (zuivering van geheimen en IBAN).',
+    doel: P('mcp', 'agents'),
+    levend: 'vertaal:google-translate',
+  }],
+  ['deepl', 'DeepL API', 'ai', ['apikey'], 'klaar', 'icoon-api', 'https://www.deepl.com/pro-api', {
+    uk: 'Переклад листів через DeepL API (Free або Pro) із зашифрованим ключем у сховищі та контролем режиму приватності.',
+    nl: 'Post vertalen via DeepL API (Free of Pro) met een versleutelde sleutel in de kluis en controle op privacymodus.',
+    doel: P('mcp', 'agents'),
+    levend: 'vertaal:deepl',
+  }],
+  ['libretranslate', 'LibreTranslate', 'ai', ['handmatig'], 'klaar', 'icoon-api', 'https://libretranslate.com', {
+    uk: 'Власний сервер LibreTranslate без передавання листів до сторонніх хмар і без ключів постачальників.',
+    nl: 'Eigen LibreTranslate-server zonder verzending van post naar externe clouds en zonder sleutels van aanbieders.',
+    doel: P('mcp', 'agents'),
+    levend: 'vertaal:libretranslate',
+  }],
+  ['eigen-vertaal-knoop', 'Власний захищений вузол перекладу', 'ai', ['apikey', 'handmatig'], 'klaar', 'icoon-api', 'https://mcp.tarasevych.com', {
+    uk: 'Захищений власний вузол перекладу (HTTPS + необов’язковий Bearer-ключ у сховищі) без виходу даних у сторонні хмари.',
+    nl: 'Beveiligde eigen vertaalknoop (HTTPS + optionele Bearer-sleutel in de kluis) zonder uitvoer naar externe clouds.',
+    doel: P('mcp', 'agents'),
+    levend: 'vertaal:eigen-vertaal-knoop',
+  }],
+];
+
+export const VERTAAL_INTEGRATIES: readonly Integratie[] = Object.freeze(
+  VERTAAL_RIJEN.map(([id, naam, cat, methoden, status, logo, site, extra]) => {
+    const c = ctg(cat);
+    return Object.freeze({
+      id, naam, cat, methoden: Object.freeze(methoden), status, logo, site,
+      uk: extra?.uk ?? `${naam}: ${c.beschrijving[0].toLowerCase()}.`,
+      nl: extra?.nl ?? `${naam}: ${c.beschrijving[1].toLowerCase()}.`,
+      ...(extra?.doel ? { doel: extra.doel } : {}),
+      ...(extra?.levend ? { levend: extra.levend } : {}),
+    }) as Integratie;
+  }),
+);
+export const vertaalIntegratie = (id: string) => VERTAAL_INTEGRATIES.find((i) => i.id === id);
+

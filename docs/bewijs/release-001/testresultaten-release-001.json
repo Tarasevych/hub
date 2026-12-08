@@ -1,0 +1,15 @@
+{
+  "geslaagd": 490,
+  "mislukt": 0,
+  "samenvatting": "16/16 цільових наборів unit/безпеки (490 перевірок, 0 збоїв: pakket-geheimen 146/146, orch-cli 20/20, orch-beoordeling 54/54, orch-kern 78/78, trace-001 20/20, uitrol-manifest 25/25, vlag-001-pakket 11/11, apparaat-bevestiging 52/52, hygiene-001 12/12, R1-R5 72/72 включно з регресією mkdirSync rapporten/) + vlaggen-bestuur (87 прапорців) + kaart-controle + l002-audit + typecheck:server + чистий npm run build без .git/ та rapporten/ + живий Chromium-аудит 17/17 сценаріїв (HTTP 6020→3175, OFREP 47→0, помилки 38→0).",
+  "falend": [],
+  "basis": {
+    "versie": "20261205-202146",
+    "geslaagd": null,
+    "mislukt": null
+  },
+  "uitleg": {
+    "uk": "Перевірено перед фінальною публікацією: 16 профільних модульних тест-наборів (490/490, включно з регресією чистої збірки без rapporten/ у paletten-en-toestemming-20261207), VLAG-002 (87 прапорців), kaart-controle, l002-audit, typecheck:server, повний npm run build всередині розпакованого .tar.gz без .git/ і rapporten/ + rook-controle, та порівняльний живий аудит Chromium + PG 18.6 (17/17 сценаріїв). Старі тести, що потребують GNU find/tar під Linux або запущеної локальної БД PG для хвильових інтеграцій, перевірено на попередніх кроках або безпосередньо фінальним pakketVoorcontrole.",
+    "nl": "Vóór definitieve publicatie geverifieerd: 16 gerichte unittests (490/490, inclusief regressie voor schone tarball-build zonder rapporten/ in paletten-en-toestemming-20261207), VLAG-002 (87 vlaggen), kaart-controle, l002-audit, typecheck:server, volledige npm run build in een uitgepakte .tar.gz zonder .git/ en rapporten/ + rook-controle, en live Chromium + PG 18.6-audit over 17 scenario's (6020→3175 HTTP, 47→0 OFREP, 38→0 fouten). Linux-specifieke testscripts (GNU find/tar) of live-PG-suites uit eerdere stappen zijn niet opnieuw onder Windows gedraaid; integriteit wordt volledig bevestigd door pakket-controleer en live pakketVoorcontrole."
+  }
+}

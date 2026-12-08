@@ -33,9 +33,9 @@ export async function main(): Promise<number> {
   // ------------------------------------------------------------------------------------ zuivere regels
   check('onbekende stand → «uit» (minste rechten), nooit «gedeeld»', standOf('ja') === 'uit' && standOf(undefined) === 'uit' && standOf('gedeeld') === 'gedeeld');
   check('onbekende keuze → null (dus «nog niet gekozen»)', keuzeOf('x') === null && keuzeOf('samen') === 'samen');
-  check('dienstnamen: alias «notities»/«notes» → «bord» (één tabel app.mcp_console_items), onbekend → null',
-    dienstOf('notities') === 'bord' && dienstOf('notes') === 'bord' && dienstOf('calendar') === 'agenda' && dienstOf('geheimen') === null);
-  check('zeven deelbare diensten, geen dubbelen', new Set(DEELBARE_DIENSTEN).size === 7);
+  check('dienstnamen: alias «notities»/«notes» → «notities» (zelfstandig), «taken» → «bord», onbekend → null',
+    dienstOf('notities') === 'notities' && dienstOf('notes') === 'notities' && dienstOf('taken') === 'bord' && dienstOf('klant') === 'crm' && dienstOf('calendar') === 'agenda' && dienstOf('geheimen') === null);
+  check('dertien deelbare diensten, geen dubbelen', new Set(DEELBARE_DIENSTEN).size === 13);
 
   // ------------------------------------------------------------------------------------ wie krijgt een eigen lade (punt 1)
   check('eigen lade voor ELKE rol die in de technische ruimte werkt — niet alleen de eigenaar',
@@ -129,8 +129,8 @@ export async function main(): Promise<number> {
   const herstelStatus = eig.status;
 
   try {
-    // Migratie 0082 hier draaien (twee keer: ze moet idempotent zijn), zodat deze test op een database van vóór 0082 werkt.
-    for (const naam of ['0082_ruimte_scheiding.sql', '0087_ruimte_besluit_verslag.sql']) {
+    // Migratie 0082 + 0087 + 0362 hier draaien (twee keer: ze moeten idempotent zijn), zodat alle 13 diensten ondersteund zijn.
+    for (const naam of ['0082_ruimte_scheiding.sql', '0087_ruimte_besluit_verslag.sql', '0362_ecosysteem_koppelingen.sql']) {
       const mig = readFileSync(join(process.cwd(), 'migrations', naam), 'utf8');
       await getPool('migratie').query(mig);
       await getPool('migratie').query(mig);
@@ -184,10 +184,11 @@ export async function main(): Promise<number> {
     const cloudEigen = await lade('cloud');
     check('«власні дані» leidt naar de TECHNISCHE lade (en dus nooit naar de persoonlijke rijen)',
       cloudEigen.ok && cloudEigen.lade.ruimte === 'technisch' && cloudEigen.lade.userId === eig.id && cloudEigen.gedeeld === false);
-    // «notities» hoort bij «bord»: dezelfde lade, dus dezelfde stand.
+    // «notities» is nu een zelfstandige dienst met eigen lade naast «bord».
     await rs.dienstZetten(eig.id, 'bord', 'verbind-eigen', { stapOpGedaan: true });
+    await rs.dienstZetten(eig.id, 'notities', 'verbind-eigen', { stapOpGedaan: true });
     const notities = await lade('notities');
-    check('«notities» volgt «bord» (één tabel) en komt in dezelfde lade uit', notities.ok && notities.dienst === 'bord' && notities.lade.ruimte === 'technisch');
+    check('«notities» heeft een zelfstandige dienststand en komt in de technische lade uit', notities.ok && notities.dienst === 'notities' && notities.lade.ruimte === 'technisch');
 
     const losGelukt = await rs.dienstZetten(eig.id, 'mail', 'ontkoppel');
     const mailNaLos = await lade('mail');
@@ -237,7 +238,7 @@ export async function main(): Promise<number> {
         async () => { await pool.query('UPDATE app.tech_profielen SET ingetrokken_op = NULL WHERE user_id=$1', [eig.id]); }],
       ['роль змінено', async () => { await pool.query(`UPDATE app.records SET data = data || '{"role":"member"}'::jsonb WHERE tbl='users' AND id=$1`, [eig.id]); },
         async () => { await pool.query(`UPDATE app.records SET data = data || '{"role":"owner"}'::jsonb WHERE tbl='users' AND id=$1`, [eig.id]); }],
-      ['акаунт заблоковано', async () => { await pool.query(`UPDATE app.records SET data = data || '{"status":"blocked"}'::jsonb WHERE tbl='users' AND id=$1`, [eig.id]); },
+      ['обліковий запис заблоковано', async () => { await pool.query(`UPDATE app.records SET data = data || '{"status":"blocked"}'::jsonb WHERE tbl='users' AND id=$1`, [eig.id]); },
         async () => { await pool.query(`UPDATE app.records SET data = data || '{"status":"approved"}'::jsonb WHERE tbl='users' AND id=$1`, [eig.id]); }],
     ];
     for (const [naam, breek, herstel] of wegen) {

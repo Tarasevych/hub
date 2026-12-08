@@ -5,12 +5,15 @@
 // wordt onthouden en vraagt herverbinden. Een massale wijziging toont eerst per agent wat er bij komt en wegvalt; uitbreiden of
 // «alle acties» vraagt een verse passkey-bevestiging (zelfde stap als elders: STEP_UP_REQUIRED).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Ban, Check, Copy, Eye, Fingerprint, KeyRound, Link2, RefreshCw, Search, ShieldCheck, ShieldQuestion, SlidersHorizontal, Trash2, UserRound, Wrench, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Ban, Check, Copy, Eye, Fingerprint, KeyRound, Link2, Puzzle, RefreshCw, Search, ShieldCheck, ShieldQuestion, SlidersHorizontal, Trash2, UserRound, Wrench, X, Zap } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { ondertekenAgentBeleidInPlaats } from '../agenten/beleid-ondertekenen';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { v2Agent, V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
+import { useAgentZichtbaar } from './zichtbare-agenten';
+import { useVlag } from '../functievlag-lezen';
+import { VLAG_CURSOR } from '../../shared/connector-v2/koppelaar-cursor';
 import { KANT_TEKST, RISICO_TEKST, V2_GROEPEN, V2_OPTIES, type GroepId, type Kant } from '../../shared/connector-v2/catalogus';
 import { toolNaam } from '../../shared/connector-v2/namen';
 import { breidtUit, hoogsteRisico, MODI, MODUS_TEKST, schoon, STANDAARD, type Modus } from '../../shared/connector-v2/rechten';
@@ -24,6 +27,7 @@ import { useTech, techActief } from '../tech/tech-opslag';
 import RechtenKiezer, { Schakelaar, groepIcoon } from './RechtenKiezer';
 import './connector-v2.css';
 import './beheer.css';
+import '../agenten/agenten-kern-maquette.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Keuze = { kanten: Kant[]; sleutels: string[] };
@@ -51,7 +55,10 @@ const datum = (ms: number | null, uk: boolean) => (ms ? new Date(ms).toLocaleStr
 
 // ---------------------------------------------------------------- hulpjes
 
-const LOGO: Record<AgentSlug, LogoKind> = { claude: 'claude', gpt: 'openai', grok: 'grok', gemini: 'gemini', copilot: 'copilot', cursor: 'cursor', antigravity: 'antigravity', autoclaw: 'autoclaw' };
+const LOGO: Record<AgentSlug, LogoKind> = {
+  claude: 'claude', gpt: 'openai', codex: 'codex', grok: 'grok', gemini: 'gemini', copilot: 'copilot', cursor: 'cursor',
+  antigravity: 'antigravity', autoclaw: 'autoclaw', windsurf: 'windsurf', cline: 'cline', devin: 'devin', opencode: 'opencode', mscopilot: 'mscopilot', zcode: 'zcode',
+};
 const s = (v: unknown) => (typeof v === 'string' ? v : '');
 const ALLE_SLUGS: AgentSlug[] = V2_AGENTEN.map((a) => a.slug);
 
@@ -74,13 +81,20 @@ export function agentVanItem(e: JournaalItem): AgentSlug | null {
   if ((ALLE_SLUGS as string[]).includes(a)) return a as AgentSlug;
   const n = `${e.onderwerp?.naam ?? ''} ${s(e.details.client)}`.toLowerCase();
   if (/claude|anthropic/.test(n)) return 'claude';
+  if (/\bcodex\b/.test(n)) return 'codex';
   if (/chatgpt|openai|gpt/.test(n)) return 'gpt';
   if (/grok|xai/.test(n)) return 'grok';
   if (/gemini/.test(n)) return 'gemini';
+  if (/\b(zcode|z code)\b/.test(n)) return 'zcode';
+  if (/mscopilot|microsoft copilot|microsoft 365 copilot|m365 copilot|copilot studio|power platform|powerplatform/.test(n)) return 'mscopilot';
   if (/copilot|vscode/.test(n)) return 'copilot';
   if (/cursor/.test(n)) return 'cursor';
   if (/antigravity|jetski/.test(n)) return 'antigravity';
   if (/autoclaw|openclaw|zhipu|chatglm|\bglm\b/.test(n)) return 'autoclaw';
+  if (/windsurf|codeium|cascade/.test(n)) return 'windsurf';
+  if (/\bcline\b|roo code|roocode/.test(n)) return 'cline';
+  if (/devin|cognition/.test(n)) return 'devin';
+  if (/opencode|open code/.test(n)) return 'opencode';
   return null;
 }
 
@@ -188,7 +202,6 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
           ...sessionBody(),
           agent: a.slug,
           actie: 'alles-aan',
-          termijn: 'tot-technisch-einde',
         });
         delen.push(tr('технічний сеанс делеговано', 'technische sessie gedelegeerd'));
       }
@@ -199,8 +212,8 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
       setMelding(
         code === 'OWNER_REQUIRED'
           ? tr('Технічні інструменти змінює лише власник сайту.', 'Technische hulpmiddelen wijzigt alleen de eigenaar van de site.')
-          : /STEP_UP|NotAllowedError|Підтвердження passkey скасовано|Passkey-bevestiging geannuleerd/i.test(code)
-            ? tr('Підтвердження Passkey скасовано — стан не змінено.', 'Passkey-bevestiging geannuleerd — de staat is niet gewijzigd.')
+          : /STEP_UP|NotAllowedError|Підтвердження ключем доступу скасовано|Passkey-bevestiging geannuleerd/i.test(code)
+            ? tr('підтвердження ключем доступу скасовано — стан не змінено.', 'Passkey-bevestiging geannuleerd — de staat is niet gewijzigd.')
             : code || tr('Не вдалося застосувати дозволи.', 'Rechten toepassen mislukt.'),
       );
     } finally {
@@ -256,7 +269,7 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
         <button type='button' className='v2-knop is-primair' disabled={bezig || !heeftActieNodig} onClick={() => void bewaarEnActiveer()} data-v2-bewaar={a.slug}>
           {vraagtEenActieActivatie ? <Fingerprint size={15} /> : <Check size={15} />}
           {vraagtEenActieActivatie
-            ? tr('Зберегти й активувати (Passkey)', 'Opslaan en activeren (Passkey)')
+            ? tr('Зберегти й активувати (ключ доступу)', 'Opslaan en activeren (Passkey)')
             : tr('Зберегти', 'Opslaan')}
         </button>
         {vraagtEenActieActivatie ? (
@@ -281,6 +294,8 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
 type KaartProps = { tr: Tr; uk: boolean; a: AgentStand; eigenaar: boolean; laatste: number | null; gekozen: boolean; onKies: (v: boolean) => void; naWijziging: () => Promise<void> };
 function AgentKaart({ tr, uk, a, laatste, gekozen, onKies }: KaartProps) {
   const info = v2Agent(a.slug);
+  // KOPPELAAR-CURSOR-001: regel «Плагін Cursor» alleen op de kaart van Cursor en alleen met de vlag koppelaar-cursor-v1 aan.
+  const cursorPlugin = useVlag(VLAG_CURSOR) && a.slug === 'cursor';
   // De WARE stand: een AI die via het oude /mcp of de serverdeur werkt, is verbonden — alleen langs een oude weg.
   const ware = standVanAgent(a);
   const verbonden = ware.verbonden;
@@ -304,6 +319,13 @@ function AgentKaart({ tr, uk, a, laatste, gekozen, onKies }: KaartProps) {
         </label>
       </div>
       <p className='v2b-kaart-tekst'>{uitleg}</p>
+      {cursorPlugin ? (
+        <a className='v2b-kaart-plugin' href={`#agent/${a.slug}`} data-v2-plugin='cursor'>
+          <Puzzle size={14} aria-hidden='true' />
+          <span>{tr('Плагін Cursor: навички, правила і MCP через кабінет Cursor → Plugins & MCPs', 'Plug-in Cursor: vaardigheden, regels en MCP via het dashboard van Cursor → Plugins & MCPs')}</span>
+          <ArrowRight size={13} aria-hidden='true' />
+        </a>
+      ) : null}
       <div className='v2b-teller'>
         <span className='v2b-teller-icoon' aria-hidden='true'><Zap size={15} /></span>
         <span className='v2b-teller-tekst'>
@@ -340,7 +362,7 @@ function MassaVenster({ tr, uk, voorbeeld, bezig, melding, klaar, onAnnuleer, on
   const herverbinden = voorbeeld.filter((v) => v.uitbreiding && v.verbonden).length;
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !bezig) onAnnuleer(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [bezig, onAnnuleer]);
   return (
-    <div className='v2b-overlay' role='presentation' onMouseDown={(e) => { if (e.target === e.currentTarget && !bezig) onAnnuleer(); }}>
+    <div className='v2b-overlay' data-mq-laag-open='1' role='presentation' onMouseDown={(e) => { if (e.target === e.currentTarget && !bezig) onAnnuleer(); }}>
       <div className='v2b-venster' role='dialog' aria-modal='true' aria-labelledby='v2b-venster-titel'>
         <header>
           <h3 id='v2b-venster-titel'>{klaar ? tr('Готово', 'Klaar') : tr('Перевірте зміни перед застосуванням', 'Controleer de wijzigingen voor het toepassen')}</h3>
@@ -363,7 +385,7 @@ function MassaVenster({ tr, uk, voorbeeld, bezig, melding, klaar, onAnnuleer, on
           </table>
           {!wijzigend.length ? <p className='v2-uitleg'>{tr('Нічого не зміниться: ці налаштування вже діють.', 'Er verandert niets: deze instellingen gelden al.')}</p> : null}
           {riskant > 0 ? <p className='v2-let' role='note'><AlertTriangle size={15} aria-hidden='true' />{tr(`Додається ризикованих дозволів (високий або критичний ризик): ${riskant}.`, `Er komen risicovolle rechten bij (hoog of kritiek risico): ${riskant}.`)}{gevoelig ? tr(` З них чутливих (пошта, фото): ${gevoelig}.`, ` Waarvan gevoelig (mail, foto's): ${gevoelig}.`) : ''}</p> : null}
-          {uitbreiding && !klaar ? <p className='v2-let' role='note'><KeyRound size={15} aria-hidden='true' />{tr('Розширення дозволів потребує підтвердження passkey — браузер попросить його після натискання кнопки.', 'Uitbreiden van rechten vraagt bevestiging met passkey — de browser vraagt die na het indrukken van de knop.')}</p> : null}
+          {uitbreiding && !klaar ? <p className='v2-let' role='note'><KeyRound size={15} aria-hidden='true' />{tr('Розширення дозволів потребує підтвердження ключем доступу — браузер попросить його після натискання кнопки.', 'Uitbreiden van rechten vraagt bevestiging met passkey — de browser vraagt die na het indrukken van de knop.')}</p> : null}
           {herverbinden > 0 && !klaar ? <p className='v2-uitleg'>{tr(`Для ${herverbinden} підключених агентів нові дозволи з’являться після перепідключення; обмеження діють одразу.`, `Bij ${herverbinden} gekoppelde agents verschijnen nieuwe rechten na opnieuw verbinden; beperkingen gelden meteen.`)}</p> : null}
           {melding ? <p className='v2-melding' role='status'>{melding}</p> : null}
         </div>
@@ -371,7 +393,7 @@ function MassaVenster({ tr, uk, voorbeeld, bezig, melding, klaar, onAnnuleer, on
           {klaar ? <button type='button' className='v2-knop is-primair' onClick={onAnnuleer}><Check size={15} />{tr('Закрити', 'Sluiten')}</button> : (
             <>
               <button type='button' className='v2-knop' onClick={onAnnuleer} disabled={bezig}>{tr('Скасувати', 'Annuleren')}</button>
-              <button type='button' className='v2-knop is-primair' onClick={onBevestig} disabled={bezig || !wijzigend.length} data-v2-massa-bevestig>{uitbreiding ? <KeyRound size={15} /> : <Check size={15} />}{bezig ? tr('Застосовую…', 'Toepassen…') : uitbreiding ? tr('Підтвердити passkey і застосувати', 'Bevestigen met passkey en toepassen') : tr('Застосувати', 'Toepassen')}</button>
+              <button type='button' className='v2-knop is-primair' onClick={onBevestig} disabled={bezig || !wijzigend.length} data-v2-massa-bevestig>{uitbreiding ? <KeyRound size={15} /> : <Check size={15} />}{bezig ? tr('Застосовую…', 'Toepassen…') : uitbreiding ? tr('Підтвердити ключем доступу і застосувати', 'Bevestigen met passkey en toepassen') : tr('Застосувати', 'Toepassen')}</button>
             </>
           )}
         </footer>
@@ -430,7 +452,9 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
     return m;
   }, [acties, data]);
 
-  const agenten = data?.agenten ?? [];
+  // KOPPELAARS-001: de server laat zcode al weg als de vlag uit staat; hier ook per gebruiker (vlag koppelaar-zcode-v1).
+  const zichtbaarAgent = useAgentZichtbaar();
+  const agenten = useMemo(() => (data?.agenten ?? []).filter((a) => zichtbaarAgent(a.slug)), [data, zichtbaarAgent]);
   const eigenaar = !!data?.account.eigenaar;
   const aantallen = useMemo(() => ({
     alle: agenten.length,
@@ -462,7 +486,7 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
   }, [agenten, filter, zoek, sorteer, laatstePerAgent]);
 
   // ------------------------------------------------ massaal
-  const doelAgenten: AgentSlug[] = alleAgenten ? ALLE_SLUGS : selectie;
+  const doelAgenten: AgentSlug[] = alleAgenten ? ALLE_SLUGS.filter((s) => zichtbaarAgent(s)) : selectie;
   const werkModus: Modus = alleActies ? 'alles' : modus;
   const kiesAgent = (slug: AgentSlug, aan: boolean) => setSelectie((l) => (aan ? [...new Set([...l, slug])] : l.filter((x) => x !== slug)));
   const zetPreset = (p: Preset) => {
@@ -555,9 +579,9 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
             <div>
               <b>{tr('Додаткове підтвердження кожного нового підключення', 'Extra bevestiging van elke nieuwe koppeling')}</b>
               {!data && fout ? <p className='v2-let' role='note'>{tr('Стан невідомий — сервер не відповів. Поточне налаштування не змінено.', 'Stand onbekend — de server antwoordde niet. De huidige instelling is niet gewijzigd.')}</p> : null}
-              <p>{tr('Перед видачею доступу сайт попросить passkey або код із застосунку-автентифікатора — навіть якщо ви щойно увійшли. Це захищає, якщо хтось заволодів вашою сесією в браузері.', 'Voor toegang vraagt de site een passkey of code uit de authenticator-app — ook als u net bent aangemeld. Dat beschermt als iemand uw browsersessie overneemt.')}</p>
+              <p>{tr('Перед видачею доступу сайт попросить ключ доступу або код із застосунку-автентифікатора — навіть якщо ви щойно увійшли. Це захищає, якщо хтось заволодів вашою сесією в браузері.', 'Voor toegang vraagt de site een passkey of code uit de authenticator-app — ook als u net bent aangemeld. Dat beschermt als iemand uw browsersessie overneemt.')}</p>
               {data && !data.methoden.passkey && !data.methoden.totp ? (
-                <p className='v2-let' role='note'><ShieldQuestion size={15} aria-hidden='true' />{tr('У вас ще немає passkey чи застосунку-автентифікатора, тому зараз підтвердження йде через повторний вхід Google. Додайте сильніший спосіб:', 'U hebt nog geen passkey of authenticator-app, dus nu gaat de bevestiging via opnieuw aanmelden met Google. Voeg een sterkere manier toe:')} <a href={canonicalNavigationUrl('identity', 'methods', lang)}><KeyRound size={13} />{tr('Способи входу', 'Aanmeldmethoden')}</a></p>
+                <p className='v2-let' role='note'><ShieldQuestion size={15} aria-hidden='true' />{tr('У вас ще немає ключа доступу чи застосунку-автентифікатора, тому зараз підтвердження йде через повторний вхід Google. Додайте сильніший спосіб:', 'U hebt nog geen passkey of authenticator-app, dus nu gaat de bevestiging via opnieuw aanmelden met Google. Voeg een sterkere manier toe:')} <a href={canonicalNavigationUrl('identity', 'methods', lang)}><KeyRound size={13} />{tr('Способи входу', 'Aanmeldmethoden')}</a></p>
               ) : data ? <p className='v2-ok'><ShieldCheck size={15} />{tr('Сильний спосіб підтвердження є', 'Een sterke bevestigingsmanier is aanwezig')} ({[data.methoden.passkey ? 'passkey' : '', data.methoden.totp ? tr('застосунок', 'app') : ''].filter(Boolean).join(', ')})</p> : null}
             </div>
           </section>
@@ -572,7 +596,7 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
               <Schakelaar aan={alleAgenten} kant='gebruiker' label={tr('Увімкнути всіх агентів', 'Alle agents aanzetten')} onChange={setAlleAgenten} />
             </div>
             <div className={`v2b-rij${alleActies ? ' is-gevaar' : ''}`}>
-              <div><b>{tr('Дозволити всі дії', 'Alle acties toestaan')}</b><small>{tr('Читання, запис і видалення — найвищий рівень. Потрібен passkey.', 'Lezen, schrijven en verwijderen — hoogste niveau. Passkey nodig.')}</small></div>
+              <div><b>{tr('Дозволити всі дії', 'Alle acties toestaan')}</b><small>{tr('Читання, запис і видалення — найвищий рівень. Потрібен ключ доступу.', 'Lezen, schrijven en verwijderen — hoogste niveau. Passkey nodig.')}</small></div>
               <Schakelaar aan={alleActies} kant='beheer' label={tr('Дозволити всі дії', 'Alle acties toestaan')} onChange={setAlleActies} />
             </div>
             {!alleActies ? (

@@ -37,6 +37,75 @@ umask 027
 # Audit-fix 4: na env-splitsen staat DATABASE_URL niet meer in geheimen.env; de systeemrol volstaat.
 DUMP_URL="${DATABASE_URL_SYSTEM:-${DATABASE_URL:-}}"
 [ -n "$DUMP_URL" ] || { echo "[backup] DATABASE_URL_SYSTEM ontbreekt (EnvironmentFile /etc/mijn-ruimte/geheimen.env)" >&2; exit 1; }
+
+# SEC-002 (server-uitrol-07): de verbindings-URL bevat het wachtwoord van de systeemrol (BYPASSRLS). Als ARGUMENT van pg_dump/psql
+# stond ze minutenlang in de proceslijst: /proc/<pid>/cmdline is voor elke lokale gebruiker leesbaar (ook via `ps`, dat op de server
+# als toestel een toegestane leesopdracht is). Daarom wordt de URL hier ontleed en gaat ze als PG*-omgevingsvariabelen naar libpq:
+# de omgeving van een proces is alleen voor dezelfde gebruiker en root leesbaar. pg_dump en psql krijgen GEEN verbindingsreeks meer
+# als argument. De ontleding volgt libpq (conninfo_uri_parse_options): gebruikersdeel tot de eerste '@' vóór de eerste '/',
+# %XX-codering, host(s) met optionele poort (ook [IPv6]), databasenaam en bekende ?sleutel=waarde-parameters. Een onbekende
+# parameter of een ander formaat → weigeren (zoals libpq zelf deed), nooit de URL of het wachtwoord in een melding.
+pct_ontcijfer() {
+  local s="$1" fout_re='%([^0-9A-Fa-f]|[0-9A-Fa-f]([^0-9A-Fa-f]|$)|$)'
+  if [[ "$s" =~ $fout_re ]] || [[ "$s" == *%00* ]]; then return 1; fi
+  s="${s//\\/\\\\}"
+  printf '%b' "${s//%/\\x}"
+}
+zet_pg_omgeving() {
+  local rest voor_schuin wie="" gezag hosts="" poorten="" heeft_poort=0 g h p w paar sleutel waarde var
+  local -a lijst paren
+  local re_url='^postgres(ql)?://(.*)$' re_v6='^\[([0-9A-Fa-f:.%]+)\](:([0-9]*))?$' re_host='^([^:]*)(:([0-9]*))?$'
+  [[ "$1" =~ $re_url ]] || return 1
+  rest="${BASH_REMATCH[2]}"
+  voor_schuin="${rest%%/*}"
+  if [[ "$voor_schuin" == *@* ]]; then wie="${rest%%@*}"; rest="${rest#*@}"; fi
+  gezag="${rest%%[/?]*}"; rest="${rest:${#gezag}}"
+  if [ -n "$wie" ]; then
+    w="$(pct_ontcijfer "${wie%%:*}")" || return 1
+    [ -n "$w" ] && export PGUSER="$w"
+    if [[ "$wie" == *:* ]]; then w="$(pct_ontcijfer "${wie#*:}")" || return 1; export PGPASSWORD="$w"; fi
+  fi
+  if [ -n "$gezag" ]; then
+    IFS=',' read -r -a lijst <<< "$gezag"
+    for g in "${lijst[@]}"; do
+      if [[ "$g" =~ $re_v6 ]]; then h="${BASH_REMATCH[1]}"; p="${BASH_REMATCH[3]}"
+      elif [[ "$g" =~ $re_host ]]; then p="${BASH_REMATCH[3]}"; h="$(pct_ontcijfer "${BASH_REMATCH[1]}")" || return 1
+      else return 1; fi
+      [ -n "$p" ] && heeft_poort=1
+      hosts="${hosts:+$hosts,}$h"; poorten="${poorten:+$poorten,}$p"
+    done
+    [ -n "${hosts//,/}" ] && export PGHOST="$hosts"
+    [ "$heeft_poort" = 1 ] && export PGPORT="$poorten"
+  fi
+  if [[ "$rest" == /* ]]; then
+    w="${rest#/}"; w="${w%%\?*}"
+    if [ -n "$w" ]; then w="$(pct_ontcijfer "$w")" || return 1; export PGDATABASE="$w"; fi
+  fi
+  if [[ "$rest" == *\?* ]]; then
+    IFS='&' read -r -a paren <<< "${rest#*\?}"
+    for paar in "${paren[@]}"; do
+      [ -n "$paar" ] || continue
+      [[ "$paar" == *=* ]] || return 1
+      sleutel="$(pct_ontcijfer "${paar%%=*}")" || return 1
+      waarde="$(pct_ontcijfer "${paar#*=}")" || return 1
+      case "$sleutel" in
+        host) var=PGHOST ;; port) var=PGPORT ;; dbname) var=PGDATABASE ;; user) var=PGUSER ;; password) var=PGPASSWORD ;;
+        sslmode) var=PGSSLMODE ;; sslrootcert) var=PGSSLROOTCERT ;; sslcert) var=PGSSLCERT ;; sslkey) var=PGSSLKEY ;; sslcrl) var=PGSSLCRL ;;
+        sslnegotiation) var=PGSSLNEGOTIATION ;; channel_binding) var=PGCHANNELBINDING ;; gssencmode) var=PGGSSENCMODE ;; require_auth) var=PGREQUIREAUTH ;;
+        application_name) var=PGAPPNAME ;; connect_timeout) var=PGCONNECT_TIMEOUT ;; options) var=PGOPTIONS ;; client_encoding) var=PGCLIENTENCODING ;;
+        target_session_attrs) var=PGTARGETSESSIONATTRS ;; passfile) var=PGPASSFILE ;; service) var=PGSERVICE ;;
+        # libpq (JDBC-compatibel): ssl=true betekent sslmode=require.
+        ssl) [ "$waarde" = true ] || return 1; var=PGSSLMODE; waarde=require ;;
+        *) return 1 ;;
+      esac
+      export "$var=$waarde"
+    done
+  fi
+  return 0
+}
+zet_pg_omgeving "$DUMP_URL" || { echo "[backup] DATABASE_URL_SYSTEM heeft een onverwacht formaat (verwacht: postgres://gebruiker:wachtwoord@host:poort/database); de waarde wordt hier bewust niet getoond" >&2; exit 1; }
+unset DUMP_URL
+
 UPLOADS_DIR="${UPLOADS_DIR:-/srv/data/uploads}"
 BACKUP_DIR="${BACKUP_DIR:-/srv/backups/mijn-ruimte}"
 BEWAAR_DAGEN="${BACKUP_BEWAAR_DAGEN:-7}"
@@ -57,11 +126,58 @@ schrijf() { if [ -n "$ext" ]; then age --encrypt --recipients-file "$ONTVANGER" 
 stempel="$(date +%Y%m%d-%H%M%S)"
 doel="$BACKUP_DIR/$stempel"
 tmp="$BACKUP_DIR/.bezig-$stempel"
+# Ruimtecontrole VOOR het schrijven (Оновлення 20261204): eerst oude, onvoltooide mappen van mislukte pogingen opruimen en dan
+# vergelijken wat beschikbaar is met wat nodig is, zodat «geen ruimte» meteen met cijfers verschijnt in plaats van halverwege.
+mkdir -p "$BACKUP_DIR"
+find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name '.bezig-*' -mmin +10 -exec rm -rf {} + || true
+mb() { echo $(( $1 / 1048576 )); }
+# Aantal begrenzen: de oudste datumcopieën vervallen zodra er meer zijn dan BACKUP_MAX_AANTAL (standaard 5); «behoud» = minimum dat nooit wordt gewist.
+# Кількість обмежено: найстаріші датовані копії видаляються, коли їх більше за BACKUP_MAX_AANTAL (типово 5); найновіші завжди лишаються.
+MAX_AANTAL="${BACKUP_MAX_AANTAL:-5}"
+DOEL_CONFIG="${BACKUP_DOEL_CONFIG:-/etc/mijn-ruimte/backup-doel.env}"
+# Regel: de 5 nieuwste mappen blijven, en daarbinnen minstens de 2 nieuwste GESLAAGDE (KLAAR + SHA256SUMS aanwezig).
+# Is er een doelcomputer ingesteld ($DOEL_CONFIG), dan wordt een geslaagde kopie pas gewist als ze is doorgestuurd (marker DOORGESTUURD),
+# Bij te weinig ruimte wordt NIET automatisch extra gewist: de back-up stopt met een duidelijke oorzaak (ONVOLDOENDE_RUIMTE) zodat de beheerder beslist.
+# Правило: 5 найновіших каталогів лишаються, серед них щонайменше 2 найновіші ВДАЛІ (є KLAAR і SHA256SUMS).
+# Якщо задано комп'ютер-приймач, вдала копія видаляється лише після надсилання (позначка DOORGESTUURD), Додаткового автоматичного видалення через нестачу місця нема: копія зупиняється з чіткою причиною, рішення приймає адміністратор.
+snoei() { # $1 = aantal nieuwste dat blijft
+  local n="$1" i=0 succes=0 d ok bewaren doel_aan=0
+  [ -s "$DOEL_CONFIG" ] && doel_aan=1
+  while read -r d; do
+    i=$(( i + 1 )); bewaren=0; ok=0
+    if [ -e "$d/KLAAR" ] && [ -s "$d/SHA256SUMS" ]; then ok=1; succes=$(( succes + 1 )); fi
+    if [ "$i" -le "$n" ]; then bewaren=1; fi
+    if [ "$ok" = 1 ] && [ "$succes" -le 2 ]; then bewaren=1; fi
+    if [ "$bewaren" = 0 ] && [ "$doel_aan" = 1 ] && [ "$ok" = 1 ] && [ ! -e "$d/DOORGESTUURD" ]; then
+      bewaren=1; echo "[backup] bewaard: nog niet doorgestuurd naar de doelcomputer / збережено: ще не надіслано: $d"
+    fi
+    if [ "$bewaren" = 0 ]; then echo "[backup] oude kopie verwijderd / стару копію видалено: $d"; rm -rf "$d"; fi
+  done < <(ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r)
+  return 0
+}
+snoei "$MAX_AANTAL" || true
+uploads_bytes="$(du -sb "$UPLOADS_DIR" 2>/dev/null | cut -f1 || true)"
+db_bytes="$(du -sb /var/lib/postgresql 2>/dev/null | cut -f1 || true)"
+nodig=$(( (${uploads_bytes:-0} + ${db_bytes:-0}) * 12 / 10 + 104857600 ))
+# Echte maat: de nieuwste bestaande kopie (+20%), want /var/lib/postgresql is voor deze dienst vaak onleesbaar of niet de databasemap.
+# Реальна міра: найновіша наявна копія (+20%).
+nieuwste="$(ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r | head -n1 || true)"
+if [ -n "$nieuwste" ]; then
+  nb="$(du -sb "$nieuwste" 2>/dev/null | cut -f1 || true)"
+  [ -n "$nb" ] && [ $(( nb * 12 / 10 )) -gt "$nodig" ] && nodig=$(( nb * 12 / 10 ))
+fi
+beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d ' ' || true)"
+echo "[backup] ruimte: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB (uploads $(mb "${uploads_bytes:-0}") MB, database $(mb "${db_bytes:-0}") MB)"
+if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then
+  echo "[backup] ONVOLDOENDE_RUIMTE: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB in $BACKUP_DIR. Maak ruimte vrij (oude back-ups die de host al heeft opgehaald) en probeer opnieuw. / недостатньо місця: доступно $(mb "$beschikbaar") МБ, потрібно близько $(mb "$nodig") МБ" >&2
+  exit 1
+fi
 mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' ERR
 
 echo "[backup] database dumpen…"
-pg_dump --dbname="$DUMP_URL" --format=custom --compress=6 --no-owner --no-privileges | schrijf "$tmp/database.dump$ext"
+# Verbinding via de PG*-omgeving (zet_pg_omgeving hierboven): geen URL met wachtwoord in de argumenten.
+pg_dump --format=custom --compress=6 --no-owner --no-privileges | schrijf "$tmp/database.dump$ext"
 
 echo "[backup] uploads archiveren…"
 if [ -d "$UPLOADS_DIR" ]; then
@@ -107,7 +223,7 @@ else
   tar --create --gzip --file=- --files-from=/dev/null | schrijf "$tmp/systeem.tar.gz$ext"
 fi
 
-migraties="$(psql "$DUMP_URL" -Atc "select string_agg(version, ',' order by version) from app.schema_migrations" 2>/dev/null || echo onbekend)"
+migraties="$(psql -Atc "select string_agg(version, ',' order by version) from app.schema_migrations" 2>/dev/null || echo onbekend)"
 {
   echo "tijdstip=$(date --iso-8601=seconds)"
   echo "release=$release"

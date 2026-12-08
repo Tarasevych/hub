@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "VERRIJK-001/20261207-005300-gemini",
+  "taakId": "VERRIJK-001",
+  "tijd": "2026-12-06T23:53:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "gemini",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Хвиля 3, трек 3B (VERRIJK-001): міграція 0364, живе дерево й перенесення WebDAV/S3, міст MQTT/Zigbee2MQTT і виконавець некритичних правил «Дому»",
+    "nl": "Golf 3, spoor 3B (VERRIJK-001): migratie 0364, live WebDAV/S3-boom en overdrachten, MQTT/Zigbee2MQTT-brug en niet-kritieke Huis-regeluitvoerder"
+  },
+  "tak": "feature/verrijk-cloud-huis-20261207-004000",
+  "pr": null
+}

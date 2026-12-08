@@ -1,4 +1,4 @@
-// /zoek — de clientkant van het contract (shared/zoek-model.ts, scratchpad/zoek-API.md). Zone Z4, 22.10.2026.
+// /zoek — de clientkant van het contract (shared/zoek-model.ts, uitleg in docs/zoek/ZOEKEN.nl.md §4). Zone Z4, 22.10.2026.
 //   POST /api/owner/zoek                     ZoekVraag → ZoekAntwoord
 //   POST /api/owner/zoek/suggesties          { prefix, bronnen? } → { suggesties: ZoekSuggestie[] }
 //   POST /api/owner/zoek/stand               {} → { standen: ZoekBronStand[], gesloten }
@@ -9,10 +9,10 @@
 import { api, isAfgebroken } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { sessieDienst } from '../canoniek-navigatie';
-import { ZOEK_BRONNEN, ZOEK_ROUTE_HOSTS, ZOEK_SOORTEN, isZoekBron, isZoekSoort, isZoekTaal, type ZoekAntwoord, type ZoekBron, type ZoekBronStand, type ZoekFacets, type ZoekFragment, type ZoekRoute, type ZoekSuggestie, type ZoekTreffer, type ZoekUitleg, type ZoekVraag } from '../../shared/zoek-model';
+import { ZOEK_BRONNEN, ZOEK_ROUTE_HOSTS, ZOEK_SOORTEN, isZoekBron, isZoekSoort, isZoekTaal, type VerwanteKennisAntwoord, type VerwanteKennisItem, type ZoekAntwoord, type ZoekBron, type ZoekBronStand, type ZoekFacets, type ZoekFragment, type ZoekRoute, type ZoekSuggestie, type ZoekTreffer, type ZoekUitleg, type ZoekVraag } from '../../shared/zoek-model';
 
 export type Lang = 'uk' | 'nl';
-export type { ZoekAntwoord, ZoekBron, ZoekBronStand, ZoekFacets, ZoekSuggestie, ZoekTreffer, ZoekVraag, ZoekRoute };
+export type { VerwanteKennisAntwoord, VerwanteKennisItem, ZoekAntwoord, ZoekBron, ZoekBronStand, ZoekFacets, ZoekSuggestie, ZoekTreffer, ZoekVraag, ZoekRoute };
 export type Opties = { signal?: AbortSignal };
 
 const sessie = () => ({ service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
@@ -101,6 +101,43 @@ export function leesLaden(v: unknown): Partial<Record<ZoekBron, 'prive' | 'techn
 export async function bronStand(o: Opties = {}): Promise<{ standen: ZoekBronStand[]; gesloten: Gesloten[]; laden: Partial<Record<ZoekBron, 'prive' | 'technisch'>> }> {
   const r = await api.post('/api/owner/zoek/stand', { ...sessie() }, { signal: o.signal });
   return { standen: leesStand(r.data), gesloten: leesGesloten(r.data), laden: leesLaden(r.data) };
+}
+
+export function leesVerwanteKennis(v: unknown): VerwanteKennisAntwoord {
+  const o = obj(v);
+  const items: VerwanteKennisItem[] = lijst(o.items).map(x => {
+    const raw = obj(x);
+    const id = str(raw.id, 700);
+    const bron = str(raw.bron, 32);
+    if (!id || !isZoekBron(bron)) return null;
+    return {
+      id,
+      bron,
+      soort: isZoekSoort(raw.soort) ? raw.soort : 'overig',
+      titel: str(raw.titel, 500),
+      omschrijving: str(raw.omschrijving, 1000),
+      pad: str(raw.pad, 300),
+      route: leesRoute(raw.route),
+      bijgewerktOp: Math.max(0, num(raw.bijgewerktOp)),
+      similariteit: Math.max(0, Math.min(1, num(raw.similariteit))),
+      rrfScore: Math.max(0, num(raw.rrfScore)),
+      inSessie: raw.inSessie === true,
+      ...(raw.extra && typeof raw.extra === 'object' ? { extra: obj(raw.extra) } : {}),
+    } as VerwanteKennisItem;
+  }).filter((x): x is VerwanteKennisItem => !!x);
+  const modus = o.modus === 'pgvector' ? 'pgvector' : 'js_fallback';
+  return {
+    q: str(o.q, 300),
+    items,
+    modus,
+    inSessieActief: o.inSessieActief === true,
+    sleutelkluisGesloten: o.sleutelkluisGesloten === true,
+    duurMs: Math.max(0, num(o.duurMs)),
+  };
+}
+export async function verwanteKennis(invoer: { q?: string; bron?: ZoekBron; bronId?: string; limiet?: number }, o: Opties = {}): Promise<VerwanteKennisAntwoord> {
+  const r = await api.post('/api/owner/zoek/verwant', { ...sessie(), ...invoer }, { signal: o.signal });
+  return leesVerwanteKennis(r.data);
 }
 
 // ---------------------------------------------------------------- geschiedenis (0103)

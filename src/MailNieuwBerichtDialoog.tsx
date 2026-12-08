@@ -8,12 +8,15 @@ import { emitCanonicalNotice } from './canoniek-meldingen';
 import MailAiToolbar from './MailAiWerkbalk';
 import MailDiskKnop from './MailDriveKnop';
 import MailScheduleMenu from './MailPlanningMenu';
-import { composeErrorText, deleteDraftRemote, getDraftRemote, saveDraftRemote, scheduleRemote, sendRemote, type DraftSync } from './mail-opstel-api';
+import { deleteDraftRemote, getDraftRemote, saveDraftRemote, scheduleRemote, type DraftSync } from './mail-opstel-api';
+import { verzendNieuwBerichtOpAchtergrond } from './mail/uitgaande-post-achtergrond';
 import './mail-concepten.css';
 import MailComposeEditor, { type MailComposeEditorHandle } from './MailOpstelBewerker';
 import MailInputTools from './MailInvoerHulpmiddelen';
 import { registerZone, queueRecompute } from './zwevend-ontwijking';
 import './mail-nieuw-bericht.css';
+import './mail/mail-lezer-opstel-maquette.css';
+import { useIsMaquette } from './thema/useThema';
 import { isLeesfout, leesBase64 } from '../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../shared/foutuitleg';
 import { conceptScope, conceptStatusTekst, heeftInhoud as conceptHeeftInhoud, leesConcept, nieuwConceptId, schrijfConcept, wisConcept, type LokaalConcept } from './mail-concept-lokaal';
@@ -38,6 +41,7 @@ export const NIEUW_BERICHT_VENSTER = 'mail-nieuw-bericht';
 const smalScherm = () => typeof window !== 'undefined' && window.innerWidth <= 560;
 
 export default function MailNewMessageDialog({ lang, open, accountId, context, onClose, onSent, onOpen }: Props) {
+  const isMaquette = useIsMaquette();
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   // 21.10.2026 (мобільний браузер вивантажив вкладку → текст пропав): локальна копія на цьому пристрої, per account+ruimte
   // (src/mail-concept-lokaal.ts). Bij het monteren komt het concept meteen terug in de velden — niet pas na een effect.
@@ -594,25 +598,39 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     onSent();
     onClose();
   };
-  const payload = () => ({ to, cc, bcc, subject, html: body, plainText: editorRef.current?.getPlainText().trim() || '', accountId, localId: localDraftIdRef.current, ...(bijlagen.length ? { attachments: bijlagen.map(({ filename, contentType, data }) => ({ filename, contentType, data })) } : {}) });
+  const leesPlatteTekst = () => {
+    const uitEditor = editorRef.current?.getPlainText().trim() || '';
+    if (uitEditor) return uitEditor;
+    try { return (new DOMParser().parseFromString(String(body || ''), 'text/html').body.textContent || '').trim(); } catch { return ''; }
+  };
+  const payload = () => ({ to, cc, bcc, subject, html: body, plainText: leesPlatteTekst(), accountId, localId: localDraftIdRef.current, ...(bijlagen.length ? { attachments: bijlagen.map(({ filename, contentType, data }) => ({ filename, contentType, data })) } : {}) });
 
   const send = async () => {
-    const plainText = editorRef.current?.getPlainText().trim() || '';
-    if (!accountId || sending || !adressenGeldig(to) || !plainText) return;
+    const plainText = leesPlatteTekst();
+    if (!accountId || sending || !adressenGeldig(to) || (!plainText && !bijlagen.length)) return;
     setSending(true);
     setFailure('');
     if (!requestIdRef.current) requestIdRef.current = newRequestId();
-    try {
-      // De server verstuurt de HTML-versie én een platte-tekstversie via de Gmail API (users.messages.send).
-      const out = await sendRemote(context, payload(), requestIdRef.current);
-      if (out?.item?.status === 'sent') {
-        emitCanonicalNotice({ text: t('Лист надіслано', 'Bericht verzonden'), kind: 'success', source: 'mail' });
-        finishCompose();
-      } else {
-        setFailure(t('Лист зараз не вдалося надіслати. Текст залишився у редакторі, спробуйте ще раз.', 'Het bericht kon nu niet worden verzonden. De tekst blijft in de editor staan, probeer het opnieuw.'));
-      }
-    } catch (error) {
-      setFailure(composeErrorText(error, t));
+    lokaalSchrijven();
+    const p = payload();
+    const uitkomst = await verzendNieuwBerichtOpAchtergrond({
+      lang,
+      context,
+      accountId,
+      localId: p.localId,
+      to: p.to,
+      cc: p.cc,
+      bcc: p.bcc,
+      subject: p.subject,
+      html: p.html,
+      plainText: p.plainText,
+      attachments: p.attachments,
+      requestId: requestIdRef.current,
+    });
+    if (uitkomst.ok) {
+      finishCompose();
+    } else {
+      setFailure(`${uitkomst.foutTekst} ${t('Текст залишився у редакторі, спробуйте ще раз.', 'De tekst blijft in de editor staan, probeer het opnieuw.')}`);
     }
     setSending(false);
   };
@@ -635,7 +653,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   return (
     // Laag uit de stapel; een klik op de achtergrond boven een ánder venster haalt dát venster naar voren (en laat de brief open),
     // alleen een klik op de lege pagina minimaliseert de brief zoals voorheen.
-    <div className="mail-new-message-backdrop" data-venster={NIEUW_BERICHT_VENSTER} style={{ zIndex: zIndexVan(NIEUW_BERICHT_VENSTER) }}
+    <div className="mail-new-message-backdrop" data-maquette={isMaquette ? 'ja' : undefined} data-venster={NIEUW_BERICHT_VENSTER} style={{ zIndex: zIndexVan(NIEUW_BERICHT_VENSTER) }}
       onClick={(event) => {
         const eronder = document.elementsFromPoint(event.clientX, event.clientY).find((el) => el !== event.currentTarget && !event.currentTarget.contains(el) && el.closest('.venster[data-venster]'));
         const id = eronder?.closest<HTMLElement>('.venster[data-venster]')?.dataset.venster;
@@ -644,6 +662,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
       }}>
       <section
         className={`mail-new-message${groot ? ' groot' : ''}${heelTekst ? ' heel-tekst' : ''}${klavier ? ' klavier-open' : ''}`}
+        data-maquette={isMaquette ? 'ja' : undefined}
         data-klavier={klavier ? 'open' : undefined}
         role="dialog"
         aria-modal={ikBoven && !bedekt ? 'true' : undefined}

@@ -1,10 +1,15 @@
 import { MailPlus } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { registerZone, queueRecompute, bindAvoidanceListeners } from './zwevend-ontwijking';
-import MailNewMessageDialog from './MailNieuwBerichtDialoog';
+// PERF-001 (09.11.2026): het opstelvenster (ProseMirror, ~600 KB) lui geladen. Het blijft direct na de start gemonteerd (het herstelt
+// zelf concepten en opent zichzelf via onOpen), maar zit niet meer in de startbundel van elk subdomein.
+const MailNewMessageDialog = lazy(() => import('./MailNieuwBerichtDialoog'));
 import { Plek } from './plaatsing/Plek';
 import './toegankelijk.css'; // focusrand in twee tinten boven willekeurige inhoud
+import './mail/mail-lezer-opstel-maquette.css';
+import { useIsMaquette } from './thema/useThema';
+import { loadMailGoogleAccountsCached } from './mail-aanbieder-toestand';
 
 type Props = {
   lang: 'uk' | 'nl';
@@ -15,6 +20,7 @@ type Props = {
 };
 
 export default function MailComposeFloat(p: Props) {
+  const isMaquette = useIsMaquette();
   const t = (uk: string, nl: string) => (p.lang === 'uk' ? uk : nl);
   const [accountId, setAccountId] = useState('');
   const [composeOpen, setComposeOpen] = useState(false);
@@ -33,29 +39,32 @@ export default function MailComposeFloat(p: Props) {
   useEffect(() => {
     if (!p.sessionReady) return;
     let cancelled = false;
-    (async () => {
+    type GoogleAccountsResp = { activeAccountId?: string; account?: { id?: string }; accounts?: Array<{ id?: string }> };
+    const haalAccount = async () => {
       try {
-        const { api } = await import('./platform/client');
-        const response = await api.post('/api/owner/mail/google-suite/accounts', context);
+        const data = await loadMailGoogleAccountsCached<GoogleAccountsResp>(
+          context,
+          async () => {
+            const { api } = await import('./platform/client');
+            const response = await api.post('/api/owner/mail/google-suite/accounts', context);
+            return response.data as GoogleAccountsResp;
+          },
+          false,
+          p.ownerUserId,
+        );
         if (!cancelled) {
-          const id = String(response.data.activeAccountId || response.data.account?.id || response.data.accounts?.[0]?.id || '');
+          const id = String(data?.activeAccountId || data?.account?.id || data?.accounts?.[0]?.id || '');
           setAccountId(id);
         }
       } catch {}
-    })();
+    };
+    void haalAccount();
     const onAccount = () => {
-      // re-fetch on account change
-      (async () => {
-        try {
-          const { api } = await import('./platform/client');
-          const response = await api.post('/api/owner/mail/google-suite/accounts', context);
-          if (!cancelled) setAccountId(String(response.data.activeAccountId || response.data.account?.id || response.data.accounts?.[0]?.id || ''));
-        } catch {}
-      })();
+      void haalAccount();
     };
     window.addEventListener('tsv:mail-account-changed', onAccount);
     return () => { cancelled = true; window.removeEventListener('tsv:mail-account-changed', onAccount); };
-  }, [p.sessionReady, p.sourceOrigin, p.tabContext]);
+  }, [p.sessionReady, p.ownerUserId, p.sourceOrigin, p.tabContext]);
 
   // Listen for open-compose from sidebar pill
   useEffect(() => {
@@ -84,6 +93,7 @@ export default function MailComposeFloat(p: Props) {
             type="button"
             ref={composeRef}
             className='mail-compose-float'
+            data-maquette={isMaquette ? 'ja' : undefined}
             data-mail-compose-float='1'
             data-vorm={vorm}
             disabled={!accountId}
@@ -97,7 +107,7 @@ export default function MailComposeFloat(p: Props) {
         )}
       </Plek>
       {createPortal(
-        <MailNewMessageDialog
+        <Suspense fallback={null}><MailNewMessageDialog
           lang={p.lang}
           open={composeOpen}
           accountId={accountId}
@@ -105,7 +115,7 @@ export default function MailComposeFloat(p: Props) {
           onClose={() => setComposeOpen(false)}
           onOpen={() => setComposeOpen(true)}
           onSent={() => {}}
-        />,
+        /></Suspense>,
         // 21.10.2026: in <body>, naast de andere vensters — in .canonical-chrome (eigen stapelcontext) bleef de laag uit de
         // vensterstapel (zIndexVan) ingesloten en lag elk venster van de gezamenlijke laag erboven. Kleuren: tokens staan ook op <html>.
         document.body

@@ -1,6 +1,7 @@
 // Afstemming vNext — teksthulpjes (uk/nl), zelfde stijl als src/cloud-vnext/tekst.ts. Eén plek voor foutteksten zodat elke
 // servercode een MENSELIJKE uitleg krijgt; onbekende codes tonen de code zelf (eerlijk, nooit een verzonnen succes).
 import { useEffect, useState } from 'react';
+import { weigeringZin } from '../../shared/weigering-tekst';
 
 export type Lang = 'uk' | 'nl';
 export const tr = (lang: Lang, uk: string, nl: string): string => (lang === 'uk' ? uk : nl);
@@ -18,8 +19,11 @@ const FOUT: Record<string, [string, string]> = {
   KOPPEL_BESTAAT: ['Такий зв’язок уже є.', 'Deze koppeling bestaat al.'],
   CONFLICT_OPEN: ['Є відкритий конфлікт — спершу рішення власника.', 'Er staat een conflict open — eerst het eigenaarsbesluit.'],
   IMPORT_ONGELDIG: ['Файл не вдалося розібрати. Сирий текст збережено в попередньому перегляді.', 'Het bestand kon niet worden gelezen. De ruwe tekst blijft in het voorbeeld staan.'],
-  IMPORT_TE_GROOT: ['Файл завеликий для імпорту (до 512 КіБ у цій версії).', 'Het bestand is te groot voor import (tot 512 KiB in deze versie).'],
-  FORMAAT_ONBEKEND: ['Підтримуються .json, .md і .txt; PDF/зображення — заплановано.', 'Ondersteund: .json, .md en .txt; PDF/beeld is gepland.'],
+  IMPORT_TE_GROOT: ['Файл перевищує дозволений розмір імпорту (до 512 КіБ для тексту або до 10 МіБ для PDF і зображень).', 'Het bestand overschrijdt de toegestane importgrootte (tot 512 KiB voor tekst of tot 10 MiB voor PDF en afbeeldingen).'],
+  FORMAAT_ONBEKEND: ['Підтримуються .json, .md, .txt, .pdf та зображення (.png, .jpg, .webp).', 'Ondersteund: .json, .md, .txt, .pdf en afbeeldingen (.png, .jpg, .webp).'],
+  TOESTEMMING_VEREIST: ['Підтвердіть згоду людини перед запуском розбору чернетки.', 'Bevestig eerst uw menselijke toestemming vóór het ontleden van het concept.'],
+  TEKST_LEEG: ['Введіть хоча б короткий опис задуму для розбору.', 'Voer eerst een korte beschrijving van het idee in om te ontleden.'],
+  TE_VAAK: ['Забагато запитів за хвилину. Зачекайте трохи й спробуйте знову.', 'Te veel verzoeken per minuut. Wacht even en probeer opnieuw.'],
   TEKST_TE_LANG: ['Текст задовгий.', 'De tekst is te lang.'],
   RELEASE_ONBEKEND: ['Випуск не знайдено.', 'Release niet gevonden.'],
   IDEMPOTENTIE_BOTSING: ['Той самий ключ уже використано для іншої картки.', 'Deze idempotentiesleutel hoort al bij een andere kaart.'],
@@ -28,7 +32,7 @@ const FOUT: Record<string, [string, string]> = {
   ACCOUNT_NOT_APPROVED: ['Обліковий запис ще не схвалено.', 'Dit account is nog niet goedgekeurd.'],
   NOG_NIET_GEBOUWD: ['Цей розділ ще будується.', 'Dit onderdeel is nog in aanbouw.'],
 };
-export const foutTekst = (lang: Lang, code: string): string => { const f = FOUT[code]; return f ? tr(lang, f[0], f[1]) : tr(lang, `Не вдалося (${code}).`, `Mislukt (${code}).`); };
+export const foutTekst = (lang: Lang, code: string): string => { const f = FOUT[code]; return f ? tr(lang, f[0], f[1]) : weigeringZin(lang, code) ?? tr(lang, `Не вдалося (${code}).`, `Mislukt (${code}).`); };
 
 export const datumTekst = (lang: Lang, iso: string): string => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 export function geledenTekst(lang: Lang, iso: string): string {

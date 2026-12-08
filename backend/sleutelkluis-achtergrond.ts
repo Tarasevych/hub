@@ -16,6 +16,10 @@ import { openLaden } from './sleutelkluis';
 type Handler = (event: Record<string, unknown>) => Promise<{ statusCode?: number; body?: string } | undefined>;
 export type AchtergrondTaak = { naam: string; handler: Handler; payload?: Record<string, unknown> };
 export const ACHTERGROND_INTERVAL_MS = 5 * 60 * 1000;
+export const SLICE_BUDGET_MS = 8;
+
+/** Geeft de event loop van de HTTP-server tussentijds vrij voor inkomende verzoeken (coöperatief wijken). */
+export const yieldNaarEventLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 let lopend = false;
 /** Eén ronde: alle taken, elk onder de advisory lock van de cron. Geeft per taak wat er gebeurde (voor tests en logregels). */
@@ -27,6 +31,7 @@ export async function sleutelkluisAchtergrondRonde(taken: AchtergrondTaak[]): Pr
   const uit: Array<{ naam: string; status: 'overgeslagen' | 'ok' | 'fout' | 'bezet'; detail?: string }> = [];
   try {
     for (const t of taken) {
+      await yieldNaarEventLoop();
       const client = await getPool('systeem').connect();
       let runId: number | null = null;
       try {
@@ -45,6 +50,7 @@ export async function sleutelkluisAchtergrondRonde(taken: AchtergrondTaak[]): Pr
       } finally {
         await client.query('SELECT pg_advisory_unlock_all()').catch(() => undefined);
         client.release();
+        await yieldNaarEventLoop();
       }
     }
   } finally { lopend = false; }

@@ -37,17 +37,17 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
   const kopId = useId();
   const [nu, setNu] = useState(() => Date.now());
   const recht = live.rechtPrive;
-  const keuzes = useMemo(() => PRIVE_DAGEN_KEUZES.filter((d) => d <= (recht?.maxDagen ?? 30)), [recht?.maxDagen]);
+  const keuzes = useMemo(() => PRIVE_DAGEN_KEUZES.filter((d) => d === 0 || d <= (recht?.maxDagen ?? 365)), [recht?.maxDagen]);
   const [dagen, setDagen] = useState<number>(PRIVE_STANDAARD_DAGEN);
   const toegestaan = useMemo(() => (recht?.domeinen?.length ? PRIVE_HOSTS.filter((h) => recht.domeinen.includes(h)) : [...PRIVE_HOSTS]), [recht?.domeinen]);
   const [domeinen, setDomeinen] = useState<string[] | null>(null);
   const gekozenDomeinen = (domeinen ?? toegestaan).filter((h) => toegestaan.includes(h));
-  const [lokaal, setLokaal] = useState(false);
+  const o = live.ontgrendeling; // vóór gebruik gedeclareerd: voorheen ReferenceError (TDZ) bij het tonen van het scherm
+  const [lokaal, setLokaal] = useState(!!o?.lokaal);
   const [bezig, setBezig] = useState<'' | 'open' | 'intrekken'>('');
   const [melding, setMelding] = useState<{ ok: boolean; tekst: string; weigering?: Weigering } | null>(null);
 
   const staat = staatVan(live.staat);
-  const o = live.ontgrendeling;
   const open = staat === 'ontgrendeld' || staat === 'agent';
   const nuServer = nu + live.scheef;
   useEffect(() => { const i = window.setInterval(() => setNu(Date.now()), open ? 1000 : 30_000); return () => window.clearInterval(i); }, [open]);
@@ -60,7 +60,11 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
     : recht && !recht.mag
       ? (() => { const c = recht.code && isWeigercode(recht.code) ? recht.code : 'BELEID_UIT'; return { code: c, ...weigerUitleg(c, 'prive') }; })()
       : live.geladen && live.agent && !capsNu.length ? { code: 'GEEN_BROWSER_RECHTEN', ...weigerUitleg('GEEN_BROWSER_RECHTEN', 'prive') } : null;
-  const knopUit = !!bezig || !!blok || !gekozen || !gekozenDomeinen.length || !live.agentId;
+  const huidigeDagen = o?.dagen ?? 0;
+  const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
+  const gekozenDomeinenStr = gekozenDomeinen.slice().sort().join(',');
+  const nietsGewijzigd = gekozen === huidigeDagen && gekozenDomeinenStr === huidigeDomeinen && lokaal === !!o?.lokaal;
+  const knopUit = !!bezig || !!blok || !gekozen || !gekozenDomeinen.length || !live.agentId || nietsGewijzigd;
 
   if (!live.heeftBrowser) {
     return (
@@ -132,9 +136,24 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
         <p className='eo-meta' data-eo-caps-nu='1'>{capsNu.length ? <>{tr('У цьому слоті діятиме: ', 'In dit slot geldt: ')}{capsNu.map((c) => (uk ? CAP_TEKST[c]?.[0] : CAP_TEKST[c]?.[1]) ?? c).join(', ')}{tr(' — ваші дозволи («Що може ШІ») у межах політики власника; строк і можливості нижче — єдине джерело для розширення.', ' — uw toestemmingen («Wat mag de AI») binnen het beleid van de eigenaar; termijn en mogelijkheden hieronder zijn de enige bron voor de extensie.')}</> : tr('Ще немає жодного дозволу для ШІ в цьому браузері.', 'Nog geen enkele toestemming voor de AI in deze browser.')}</p>
         <label className='eo-veld'>
           <span>{tr('Строк', 'Termijn')} <HulpVraag k='extensie.prive.dagen' uk={uk} label={tr('Строк', 'Termijn')} /></span>
+          {gekozen ? (
+            <div className='ag-huidig' data-eo-huidig='1'>
+              <strong>{tr(`Активно · ${gekozen} ${gekozen === 1 ? 'день' : 'днів'}`, `Actief · ${gekozen} ${gekozen === 1 ? 'dag' : 'dagen'}`)}</strong>
+              <button type='button' className='ag-knop' onClick={() => setDagen(0)}>{tr('Змінити термін', 'Termijn wijzigen')}</button>
+            </div>
+          ) : null}
+          {(!gekozen || dagen === 0) && (
           <select data-hulp='extensie.prive.dagen' value={gekozen || ''} disabled={!keuzes.length || !!bezig} onChange={(e) => setDagen(Number(e.target.value))} data-eo-dagen='1'>
-            {keuzes.map((d) => <option key={d} value={d}>{d === 1 ? tr('1 день', '1 dag') : tr(`${d} днів`, `${d} dagen`)}</option>)}
+            {keuzes.map((d) => {
+  const label = d === 0 ? tr('Безстроково', 'Onbeperkt')
+    : d < 1 ? tr(`${Math.round(d * 24 * 60)} хв`, `${Math.round(d * 24 * 60)} min`)
+    : d < 2 ? tr(`${Math.round(d * 24)} год`, `${Math.round(d * 24)} uur`)
+    : d === 1 ? tr('1 день', '1 dag')
+    : tr(`${d} днів`, `${d} dagen`);
+  return <option key={d} value={d}>{label}</option>;
+})}
           </select>
+          )}
         </label>
         <fieldset className='eo-domeinen' disabled={!!bezig}>
           <legend>{tr('Ваші сторінки', 'Uw pagina’s')} <HulpVraag k='extensie.prive.domeinen' uk={uk} label={tr('Сторінки', 'Pagina’s')} /></legend>
@@ -154,7 +173,7 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
         ) : null}
         <div className='eo-knoppen'>
           <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-busy={bezig === 'open' || undefined} data-eo-knop='prive-open'>
-            <KeyRound aria-hidden='true' />{bezig === 'open' ? tr('Підтвердження…', 'Bevestigen…') : tr('Підтвердити й відкрити доступ', 'Bevestigen en toegang openen')}
+            <KeyRound aria-hidden='true' />{bezig === 'open' ? tr('Підтвердження…', 'Bevestigen…') : (o && o.dagen ? tr('Продовжити доступ', 'Toegang verlengen') : tr('Підтвердити й відкрити доступ', 'Bevestigen en toegang openen'))}
           </button>
         </div>
       </form>

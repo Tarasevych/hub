@@ -79,6 +79,10 @@ export type AgentToegangDiagnose = {
   aiSessionDelegationScope: 'verbinding' | 'alle' | 'geen' | 'niet-van-toepassing';
   aiSessionDelegationTermijn: string | null;
   aiSessionDelegationEnd: number | null;
+  /** AI-TERMIJN-001: delegatie staat, maar wacht (AI_PAUZE / AI_WACHT_OP_SESSIE / AI_WACHT_OP_AANMELDING) */
+  aiSessionDelegationWacht?: string | null;
+  /** AI-TERMIJN-001: regels van de geldende delegatie (pauze, inactief, afmelden) of null */
+  aiSessionDelegationRegels?: { bijPauze: string; inactiefMinuten: number | null; bijAfmelden: string } | null;
   aiPolicyState: BeleidDiagnoseStaat;
   aiPolicyAgentId: string | null;
   aiPolicyBlockedCount: number;
@@ -131,7 +135,7 @@ export const WEIGER_UITLEG: Readonly<Record<ToegangWeigerCode, Tweetalig>> = Obj
     nl: 'Technische hulpmiddelen (_beheer) zijn alleen beschikbaar voor de eigenaar van de server.',
   },
   GEEN_TECH_PROFIEL: {
-    uk: 'Для цього акаунта немає чинного технічного профілю.',
+    uk: 'Для цього облікового запису немає чинного технічного профілю.',
     nl: 'Voor dit account is er geen geldig technisch profiel.',
   },
   GEEN_TECH_SESSIE: {
@@ -139,8 +143,8 @@ export const WEIGER_UITLEG: Readonly<Record<ToegangWeigerCode, Tweetalig>> = Obj
     nl: 'De technische sessie van de eigenaar draait nu niet — alle _beheer-hulpmiddelen zijn tijdelijk verborgen.',
   },
   PAUZE: {
-    uk: 'Технічний простір власника зараз на паузі (активний особистий режим).',
-    nl: 'De technische ruimte van de eigenaar staat nu op pauze (persoonlijke stand actief).',
+    uk: 'Технічний доступ власника зараз на паузі (кнопка «Пауза»).',
+    nl: 'De technische toegang van de eigenaar staat nu op pauze (knop «Pauze»).',
   },
   VERLOPEN: {
     uk: 'Час попереднього технічного сеансу минув — запустіть новий технічний сеанс.',
@@ -151,7 +155,7 @@ export const WEIGER_UITLEG: Readonly<Record<ToegangWeigerCode, Tweetalig>> = Obj
     nl: 'De uiterste grens van de technische sessie is voorbij — start een nieuwe technische sessie.',
   },
   SITE_SESSIE_WEG: {
-    uk: 'Сеанс входу на сайт завершився або ви вийшли з акаунта — увійдіть на сайт і запустіть технічний простір.',
+    uk: 'Сеанс входу на сайт завершився або ви вийшли з облікового запису — увійдіть на сайт і запустіть технічний простір.',
     nl: 'De aanmeldsessie op de site is beëindigd of u bent uitgelogd — meld opnieuw aan en start de technische ruimte.',
   },
   BINDING_ONGELDIG: {
@@ -316,7 +320,7 @@ const EXTERNE_SAMENVATTING: Readonly<Record<ToegangWeigerCode, string>> = Object
   GEEN_EIGENAAR: 'Technical (_beheer) tools require the server owner account.',
   GEEN_TECH_PROFIEL: 'No active technical profile exists on this account.',
   GEEN_TECH_SESSIE: 'The owner technical session is currently not started.',
-  PAUZE: 'The owner technical space is currently paused (switched to personal mode).',
+  PAUZE: 'The owner technical access is currently paused (Pause button).',
   VERLOPEN: 'The owner timed technical session has expired.',
   GRENS_VOORBIJ: 'The owner technical session boundary has expired.',
   SITE_SESSIE_WEG: 'The owner website login session ended; sign in again on the website.',

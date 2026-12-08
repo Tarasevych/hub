@@ -16,16 +16,23 @@ import { api } from '../platform/client';
 import { routeLang, serviceFromLocation } from '../canoniek-navigatie';
 import { ecosystemTabContext } from '../tab-context';
 import { zijbalkServerDienst } from '../zijbalk-voorkeuren';
-import { SLEUTEL_RE, VLAG_UITLEG, type Uitkomst } from '../../shared/vlaggen';
+import {
+  moetVlagOpruimen, OPRUIMEN_NA_DAGEN, OPRUIMEN_NA_MS, SLEUTEL_RE, valideerVlaggenCombinatie,
+  VLAG_GROEPEN, VLAG_UITLEG, vlagRegel,
+  type Uitkomst, type VlagGroepId, type VlagRegel, type VlagValidatieUitkomst,
+} from '../../shared/vlaggen';
 import { vlaggenVernieuwen } from './vlaggen-api';
 import './vlaggen.css';
+
+export { moetVlagOpruimen, OPRUIMEN_NA_DAGEN, OPRUIMEN_NA_MS };
 
 const body = () => ({ service: zijbalkServerDienst() || serviceFromLocation(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
 type Rij = {
   sleutel: string; omschrijving: string; aan: boolean; standaard: boolean; percentage: number; gebruikers: string[]; aantalGebruikers: number;
   voorMij: Uitkomst; mijnTest: boolean | null; mijnTestTot?: number | null; ikInLijst?: boolean; alleenIk?: boolean; voorIedereen?: boolean; gearchiveerd?: boolean;
+  gearchiveerd_op?: string | null; regel?: VlagRegel | null; opruimenNodig?: boolean;
 };
-type Lijst = { magBeheren: boolean; magTesten: boolean; testTot: number; rollen?: string[]; eigenaar?: boolean; vlaggen: Rij[] };
+type Lijst = { magBeheren: boolean; magTesten: boolean; testTot: number; rollen?: string[]; eigenaar?: boolean; vlaggen: Rij[]; diagnostiek?: { validatie?: VlagValidatieUitkomst } };
 type Stand = 'uit' | 'mij' | 'lijst' | 'deel' | 'alle';
 type Tabblad = 'actief' | 'alle' | 'archief';
 
@@ -45,11 +52,42 @@ const FOUTEN: Record<string, [string, string]> = {
   GEBRUIKERS_ONGELDIG: ['Не більше 200 адрес.', 'Hoogstens 200 adressen.'],
   ARCHIEF_ALLEEN_VOOR_IEDEREEN: ['В архів можна лише функцію, яка ввімкнена для всіх.', 'Naar het archief kan alleen een functie die voor iedereen aan staat.'],
   VLAG_NIET_GEVONDEN: ['Такого перемикача вже немає. Закрийте й відкрийте вікно знову.', 'Deze schakelaar bestaat niet meer. Sluit en open het venster opnieuw.'],
+  VLAG_CONFLICT: ['Обраний перемикач конфліктує з іншим активним перемикачем.', 'De gekozen schakelaar conflicteert met een andere actieve schakelaar.'],
+  VLAG_VEREIST_ONTBREEKT: ['Спочатку потрібно ввімкнути обовʼязковий залежний перемикач.', 'Schakel eerst de vereiste afhankelijke schakelaar in.'],
 };
 function foutTekst(e: unknown, uk: boolean) {
-  const c = String((e as Error)?.message || 'FOUT');
+  const err = e as { message?: string; response?: { data?: { redenUk?: string; redenNl?: string } } } | null;
+  const data = err?.response?.data;
+  if (data && (data.redenUk || data.redenNl)) {
+    const reden = uk ? data.redenUk : data.redenNl;
+    if (reden) return reden;
+  }
+  const c = String(err?.message || 'FOUT');
   if (c.startsWith('GEBRUIKER_NIET_GEVONDEN')) { const m = c.split(':')[1] || ''; return T(uk, `Користувача ${m} не знайдено. Він має спершу хоч раз увійти на сайт.`, `Gebruiker ${m} niet gevonden. Die moet eerst één keer op de site inloggen.`); }
   const f = FOUTEN[c]; return f ? (uk ? f[0] : f[1]) : T(uk, 'Не вдалося виконати дію. Нічого не змінено. Спробуйте ще раз.', 'De actie is niet gelukt. Er is niets veranderd. Probeer opnieuw.');
+}
+
+const isEffectiefAan = (v: Pick<Rij, 'aan' | 'standaard' | 'percentage' | 'aantalGebruikers' | 'voorIedereen'>): boolean =>
+  v.aan && (Boolean(v.voorIedereen) || v.standaard || v.percentage > 0 || v.aantalGebruikers > 0);
+
+function regelVan(v: Rij): VlagRegel | null {
+  return v.regel ?? vlagRegel(v.sleutel);
+}
+
+function toggleBlokkade(
+  v: Rij,
+  doelStand: Stand,
+  standen: Record<string, boolean>,
+  uk: boolean,
+): { geblokkeerd: boolean; reden: string } {
+  const nieuwActief = doelStand !== 'uit';
+  const sim = { ...standen, [v.sleutel]: nieuwActief };
+  const res = valideerVlaggenCombinatie(sim);
+  const c = res.conflicten.find((x) => x.sleutel === v.sleutel || x.tegenhanger === v.sleutel);
+  if (c) return { geblokkeerd: true, reden: uk ? c.redenUk : c.redenNl };
+  const d = res.ontbrekendeVereisten.find((x) => x.sleutel === v.sleutel || x.vereist === v.sleutel);
+  if (d) return { geblokkeerd: true, reden: uk ? d.redenUk : d.redenNl };
+  return { geblokkeerd: false, reden: '' };
 }
 
 /** Huidige stand van een functie, afgeleid van dezelfde velden als de berekening. */
@@ -121,10 +159,50 @@ export default function VlaggenVenster({ sluit }: { sluit: () => void }) {
     } finally { setBezig(''); }
   };
   const plekVan = (v: Rij): Tabblad => (v.gearchiveerd ? 'archief' : standVan(v) === 'alle' ? 'alle' : 'actief');
+  const standenMap = useMemo(() => {
+    const out: Record<string, boolean> = {};
+    for (const v of lijst?.vlaggen ?? []) out[v.sleutel] = isEffectiefAan(v);
+    return out;
+  }, [lijst]);
+  const validatie = useMemo(() => valideerVlaggenCombinatie(standenMap), [standenMap]);
   const zichtbaar = useMemo(() => {
     const q = zoek.trim().toLowerCase();
-    return (lijst?.vlaggen ?? []).filter((v) => plekVan(v) === tab && (!q || `${v.sleutel} ${naamVan(v, uk)} ${uitlegVan(v, uk)}`.toLowerCase().includes(q)));
+    return (lijst?.vlaggen ?? []).filter((v) => {
+      if (plekVan(v) !== tab) return false;
+      if (!q) return true;
+      const r = regelVan(v);
+      const functieTekst = r ? `${r.functie[0]} ${r.functie[1]}` : '';
+      return `${v.sleutel} ${naamVan(v, uk)} ${uitlegVan(v, uk)} ${functieTekst}`.toLowerCase().includes(q);
+    });
   }, [lijst, tab, zoek, uk]);
+  const gegroepeerd = useMemo(() => {
+    const perGroep = new Map<string, { id: VlagGroepId | 'overig'; titel: string; omschrijving: string; functies: Map<string, Rij[]> }>();
+    for (const g of VLAG_GROEPEN) {
+      perGroep.set(g.id, { id: g.id, titel: T(uk, g.naam[0], g.naam[1]), omschrijving: T(uk, g.omschrijving[0], g.omschrijving[1]), functies: new Map() });
+    }
+    perGroep.set('overig', {
+      id: 'overig',
+      titel: T(uk, 'Інші перемикачі', 'Overige schakelaars'),
+      omschrijving: T(uk, 'Нестандартні або тимчасові ключі перемикачів.', 'Aangepaste of tijdelijke schakelaarsleutels.'),
+      functies: new Map(),
+    });
+    for (const v of zichtbaar) {
+      const r = regelVan(v);
+      const gid = r?.groep ?? 'overig';
+      const groep = perGroep.get(gid) ?? perGroep.get('overig')!;
+      const fTitel = r ? T(uk, r.functie[0], r.functie[1]) : T(uk, 'Загальне', 'Algemeen');
+      const lijstF = groep.functies.get(fTitel) ?? [];
+      lijstF.push(v);
+      groep.functies.set(fTitel, lijstF);
+    }
+    return [...perGroep.values()]
+      .map((g) => ({
+        ...g,
+        totaal: [...g.functies.values()].reduce((acc, arr) => acc + arr.length, 0),
+        functieGroepen: [...g.functies.entries()].map(([naam, items]) => ({ naam, items })),
+      }))
+      .filter((g) => g.totaal > 0);
+  }, [zichtbaar, uk]);
   const aantal = (t: Tabblad) => (lijst?.vlaggen ?? []).filter((v) => plekVan(v) === t).length;
   const tot = lijst ? new Date(lijst.testTot).toLocaleTimeString(uk ? 'uk-UA' : 'nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
   const openRij = lijst?.vlaggen.find((v) => v.sleutel === open) ?? null;
@@ -152,6 +230,22 @@ export default function VlaggenVenster({ sluit }: { sluit: () => void }) {
 
         {lijst ? (
           <>
+            {(validatie.conflicten.length > 0 || validatie.ontbrekendeVereisten.length > 0 || validatie.waarschuwingen.length > 0) ? (
+              <details className='vlag-governance-samenvatting' data-vlag-governance-banner='1' open={!validatie.ok || undefined}>
+                <summary>
+                  <span>
+                    {validatie.ok
+                      ? T(uk, `Стан прапорців узгоджений · попереджень: ${validatie.waarschuwingen.length}`, `Vlagstatus consistent · waarschuwingen: ${validatie.waarschuwingen.length}`)
+                      : T(uk, `Виявлено проблеми сумісності: ${validatie.conflicten.length + validatie.ontbrekendeVereisten.length}`, `Compatibiliteitsproblemen gevonden: ${validatie.conflicten.length + validatie.ontbrekendeVereisten.length}`)}
+                  </span>
+                </summary>
+                <ul className='vlag-governance-lijst'>
+                  {validatie.conflicten.map((c) => <li key={`${c.sleutel}-${c.tegenhanger}`} className='is-fout'><b>VLAG_CONFLICT</b> · {T(uk, c.redenUk, c.redenNl)}</li>)}
+                  {validatie.ontbrekendeVereisten.map((d) => <li key={`${d.sleutel}-${d.vereist}`} className='is-fout'><b>VLAG_VEREIST_ONTBREEKT</b> · {T(uk, d.redenUk, d.redenNl)}</li>)}
+                  {validatie.waarschuwingen.map((w) => <li key={`${w.code}-${w.sleutel}`} className='is-waarschuwing'><b>{w.code}</b> · {T(uk, w.redenUk, w.redenNl)}</li>)}
+                </ul>
+              </details>
+            ) : null}
             <div className='vlag-balk-boven'>
               <div className='vlag-segment' role='tablist' aria-label={T(uk, 'Розділи', 'Onderdelen')}>
                 {(['actief', 'alle', 'archief'] as Tabblad[]).map((t) => (
@@ -163,25 +257,85 @@ export default function VlaggenVenster({ sluit }: { sluit: () => void }) {
               <label className='vlag-zoek'><Search aria-hidden='true' /><input type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={T(uk, 'Пошук', 'Zoeken')} aria-label={T(uk, 'Пошук функції', 'Functie zoeken')} data-vlag-zoek='1' /></label>
             </div>
             {zichtbaar.length === 0 ? <p className='vlag-leeg'>{zoek ? T(uk, 'Нічого не знайдено.', 'Niets gevonden.') : tab === 'archief' ? T(uk, 'В архіві поки нічого.', 'Nog niets in het archief.') : tab === 'alle' ? T(uk, 'Поки жодна функція не ввімкнена для всіх.', 'Nog geen functie voor iedereen aan.') : T(uk, 'Тут поки порожньо.', 'Hier is nog niets.')}</p> : (
-              <ul className='vlag-rijen' data-vlaggen-lijst='1'>
-                {zichtbaar.map((v) => {
-                  const s = standVan(v); const ik = bezig === v.sleutel;
-                  return (
-                    <li key={v.sleutel} className='vlag-rij' data-vlag={v.sleutel} data-vlag-stand={s}>
-                      <button type='button' className='vlag-rij-hoofd' onClick={() => setOpen(v.sleutel)} data-vlag-knop='openen' aria-label={`${naamVan(v, uk)}: ${T(uk, 'налаштувати', 'instellen')}`}>
-                        <span className='vlag-naam'>{naamVan(v, uk)}</span>
-                        <span className='vlag-omschrijving'>{uitlegVan(v, uk)}</span>
-                      </button>
-                      <span className={`vlag-pil is-${s}`} data-vlag-status='1'>{ik ? T(uk, 'Зберігаю…', 'Bezig…') : pil(v, uk)}</span>
-                      <button type='button' className='vlag-tuimel' aria-pressed={s === 'alle'} disabled={ik || !lijst.magBeheren}
-                        aria-label={s === 'alle' ? T(uk, `Вимкнути «${naamVan(v, uk)}» для всіх`, `«${naamVan(v, uk)}» voor iedereen uitzetten`) : T(uk, `Увімкнути «${naamVan(v, uk)}» для всіх`, `«${naamVan(v, uk)}» voor iedereen aanzetten`)}
-                        onClick={() => setVraag({ sleutel: v.sleutel, stand: s === 'alle' ? 'uit' : 'alle' })} data-vlag-tuimel={s === 'alle' ? 'aan' : 'uit'}><span /></button>
-                      <ChevronRight className='vlag-pijl' aria-hidden='true' />
-                      {melding?.sleutel === v.sleutel && !open ? <span className={melding.goed ? 'vlag-toast' : 'vlag-fout'} role={melding.goed ? 'status' : 'alert'} data-vlag-melding={melding.goed ? 'gelukt' : 'fout'}>{melding.tekst}</span> : null}
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className='vlag-groepen' data-vlaggen-lijst='1'>
+                {gegroepeerd.map((groep) => (
+                  <details key={groep.id} className='vlag-groep' data-vlag-groep={groep.id} open>
+                    <summary className='vlag-groep-kop'>
+                      <span><b>{groep.titel}</b><small className='vlag-klein'>{groep.omschrijving}</small></span>
+                      <span className='vlag-teller'>{groep.totaal}</span>
+                    </summary>
+                    <div className='vlag-groep-inhoud'>
+                      {groep.functieGroepen.map((fg) => (
+                        <div key={fg.naam} className='vlag-functie-blok' data-vlag-functie={fg.naam}>
+                          {groep.functieGroepen.length > 1 ? <h4 className='vlag-functie-kop'>{fg.naam}</h4> : null}
+                          <ul className='vlag-rijen'>
+                            {fg.items.map((v) => {
+                              const s = standVan(v); const ik = bezig === v.sleutel; const opruimen = Boolean(v.opruimenNodig) || moetVlagOpruimen(v);
+                              const regel = regelVan(v);
+                              const doelStand: Stand = s === 'alle' ? 'uit' : 'alle';
+                              const blokkade = toggleBlokkade(v, doelStand, standenMap, uk);
+                              const actief = isEffectiefAan(v);
+                              const heeftConflict = validatie.conflicten.some((c) => c.sleutel === v.sleutel || c.tegenhanger === v.sleutel);
+                              const mistVereiste = validatie.ontbrekendeVereisten.some((d) => d.sleutel === v.sleutel || d.vereist === v.sleutel);
+                              const heeftDetails = Boolean(regel?.vereist?.length || regel?.conflicten?.length || regel?.verouderd || regel?.parameters?.length);
+                              return (
+                                <li key={v.sleutel} className='vlag-rij' data-vlag={v.sleutel} data-vlag-stand={s}>
+                                  <button type='button' className='vlag-rij-hoofd' onClick={() => setOpen(v.sleutel)} data-vlag-knop='openen' aria-label={`${naamVan(v, uk)}: ${T(uk, 'налаштувати', 'instellen')}`}>
+                                    <span className='vlag-naam'>
+                                      {naamVan(v, uk)}
+                                      {regel?.status === 'verouderd' ? <em className='vlag-badge is-verouderd' data-vlag-badge='verouderd'>{T(uk, 'Застарілий', 'Verouderd')}</em> : null}
+                                      {regel?.status === 'experimenteel' ? <em className='vlag-badge is-exp' data-vlag-badge='experimenteel'>{T(uk, 'Експеримент', 'Experimenteel')}</em> : null}
+                                      {heeftConflict ? <em className='vlag-badge is-fout' data-vlag-badge='conflict'>{T(uk, 'Конфлікт', 'Conflict')}</em> : null}
+                                      {mistVereiste ? <em className='vlag-badge is-fout' data-vlag-badge='vereist'>{T(uk, 'Потрібна залежність', 'Vereiste ontbreekt')}</em> : null}
+                                    </span>
+                                    <span className='vlag-omschrijving'>{uitlegVan(v, uk)}</span>
+                                  </button>
+                                  <span className={`vlag-pil is-${s}`} data-vlag-status='1'>{ik ? T(uk, 'Зберігаю…', 'Bezig…') : pil(v, uk)}</span>
+                                  <button type='button' className='vlag-tuimel' aria-pressed={s === 'alle'} disabled={ik || !lijst.magBeheren || blokkade.geblokkeerd}
+                                    title={blokkade.geblokkeerd ? blokkade.reden : undefined}
+                                    aria-label={s === 'alle' ? T(uk, `Вимкнути «${naamVan(v, uk)}» для всіх`, `«${naamVan(v, uk)}» voor iedereen uitzetten`) : T(uk, `Увімкнути «${naamVan(v, uk)}» для всіх`, `«${naamVan(v, uk)}» voor iedereen aanzetten`)}
+                                    onClick={() => setVraag({ sleutel: v.sleutel, stand: doelStand })} data-vlag-tuimel={s === 'alle' ? 'aan' : 'uit'}><span /></button>
+                                  <ChevronRight className='vlag-pijl' aria-hidden='true' />
+                                  {blokkade.geblokkeerd ? (
+                                    <span className='vlag-hint' data-vlag-governance-hint='1'>{blokkade.reden}</span>
+                                  ) : null}
+                                  {regel?.verouderd && actief ? (
+                                    <span className='vlag-opruimen' data-vlag-verouderd='VLAG_VEROUDERD'>
+                                      <b>VLAG_VEROUDERD</b> · {T(uk, regel.verouderd.redenUk, regel.verouderd.redenNl)}
+                                    </span>
+                                  ) : null}
+                                  {opruimen ? (
+                                    <span className='vlag-opruimen' data-vlag-opruimen='VLAG_OPRUIMEN'>
+                                      <b>VLAG_OPRUIMEN</b> · {T(uk, 'Перевірено понад 30 днів тому — готово до переведення у постійний стан коду', 'Meer dan 30 dagen geleden bevestigd — klaar om vast in de code op te nemen')}
+                                    </span>
+                                  ) : null}
+                                  {heeftDetails ? (
+                                    <details className='vlag-rij-regels'>
+                                      <summary>{T(uk, 'Залежності та параметри', 'Regels en parameters')}</summary>
+                                      <div className='vlag-rij-regels-inhoud'>
+                                        {regel?.vereist?.length ? <p className='vlag-klein'><b>{T(uk, 'Потрібно', 'Vereist')}:</b> {regel.vereist.join(', ')}</p> : null}
+                                        {regel?.conflicten?.length ? <p className='vlag-klein'><b>{T(uk, 'Конфлікти', 'Conflicten')}:</b> {regel.conflicten.join(', ')}</p> : null}
+                                        {regel?.parameters?.length ? (
+                                          <ul className='vlag-params'>
+                                            {regel.parameters.map((param) => (
+                                              <li key={param.sleutel}><b>{T(uk, param.naam[0], param.naam[1])}</b> ({String(param.standaard)}) — {T(uk, param.beschrijving[0], param.beschrijving[1])}</li>
+                                            ))}
+                                          </ul>
+                                        ) : null}
+                                      </div>
+                                    </details>
+                                  ) : null}
+                                  {melding?.sleutel === v.sleutel && !open ? <span className={melding.goed ? 'vlag-toast' : 'vlag-fout'} role={melding.goed ? 'status' : 'alert'} data-vlag-melding={melding.goed ? 'gelukt' : 'fout'}>{melding.tekst}</span> : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
             )}
             {lijst.magBeheren ? (nieuw ? (
               <form className='vlag-nieuw' data-vlag-form='1' onSubmit={(e) => { e.preventDefault(); if (!bezig && SLEUTEL_RE.test(nieuw.sleutel)) void doe(nieuw.sleutel, '/api/beheer/flags/zetten', { vlag: { sleutel: nieuw.sleutel, omschrijving: nieuw.omschrijving, aan: false, standaard: false, percentage: 0, gebruikers: [] } }).then((ok) => { if (ok) { setNieuw(null); setTab('actief'); } }); }}>
@@ -215,7 +369,7 @@ export default function VlaggenVenster({ sluit }: { sluit: () => void }) {
       ) : null}
       {openRij && lijst ? (
         <Laag onSluit={() => setOpen('')} soort='lade' label={naamVan(openRij, uk)}>
-          <Lade v={openRij} uk={uk} lijst={lijst} tot={tot} bezig={bezig} melding={melding?.sleutel === openRij.sleutel ? melding : null} doe={doe} sluit={() => setOpen('')} />
+          <Lade v={openRij} uk={uk} lijst={lijst} standenMap={standenMap} tot={tot} bezig={bezig} melding={melding?.sleutel === openRij.sleutel ? melding : null} doe={doe} sluit={() => setOpen('')} />
         </Laag>
       ) : null}
     </Venster>
@@ -257,8 +411,8 @@ function ToegangBalk({ code, uk, opnieuw }: { code: string; uk: boolean; opnieuw
   );
 }
 
-function Lade({ v, uk, lijst, tot, bezig, melding, doe, sluit }: {
-  v: Rij; uk: boolean; lijst: Lijst; tot: string; bezig: string; melding: { tekst: string; goed: boolean } | null;
+function Lade({ v, uk, lijst, standenMap, tot, bezig, melding, doe, sluit }: {
+  v: Rij; uk: boolean; lijst: Lijst; standenMap: Record<string, boolean>; tot: string; bezig: string; melding: { tekst: string; goed: boolean } | null;
   doe: (sleutel: string, pad: string, extra: Record<string, unknown>) => Promise<boolean>; sluit: () => void;
 }) {
   const huidig = standVan(v);
@@ -270,6 +424,8 @@ function Lade({ v, uk, lijst, tot, bezig, melding, doe, sluit }: {
   const [weg, setWeg] = useState(false);
   useEffect(() => { setKeuze(standVan(v)); }, [v.aan, v.standaard, v.percentage, v.aantalGebruikers]);
   const ik = bezig === v.sleutel; const mag = lijst.magBeheren;
+  const regel = regelVan(v);
+  const ladeBlokkade = toggleBlokkade(v, keuze, standenMap, uk);
   const voegToe = () => { const m = nieuweMail.trim(); if (m && !mails.includes(m)) setMails([...mails, m]); setNieuweMail(''); };
   const veranderd = keuze !== huidig || (keuze === 'lijst' && mails.join(',') !== v.gebruikers.join(',')) || (keuze === 'deel' && pct !== v.percentage);
   const bewaar = () => void doe(v.sleutel, '/api/beheer/flags/stand', { sleutel: v.sleutel, stand: keuze, ...(keuze === 'lijst' ? { gebruikers: mails } : {}), ...(keuze === 'deel' ? { percentage: pct } : {}) });
@@ -301,15 +457,23 @@ function Lade({ v, uk, lijst, tot, bezig, melding, doe, sluit }: {
         ) : null}
         {mag ? (
           <div className='vlag-acties'>
+            {ladeBlokkade.geblokkeerd ? <span className='vlag-fout' role='alert' data-vlag-governance-hint='1'>{ladeBlokkade.reden}</span> : null}
             {melding ? <span className={melding.goed ? 'vlag-toast' : 'vlag-fout'} role={melding.goed ? 'status' : 'alert'} data-vlag-melding={melding.goed ? 'gelukt' : 'fout'}>{melding.tekst}</span> : null}
-            <button type='button' className='vlag-knop is-hoofd' disabled={ik || !veranderd || (keuze === 'lijst' && !mails.length)} onClick={bewaar} data-vlag-knop='stand-opslaan'>{ik ? T(uk, 'Зберігаю…', 'Bezig…') : T(uk, 'Зберегти', 'Opslaan')}</button>
+            <button type='button' className='vlag-knop is-hoofd' disabled={ik || !veranderd || ladeBlokkade.geblokkeerd || (keuze === 'lijst' && !mails.length)} onClick={bewaar} data-vlag-knop='stand-opslaan'>{ik ? T(uk, 'Зберігаю…', 'Bezig…') : T(uk, 'Зберегти', 'Opslaan')}</button>
           </div>
         ) : null}
       </section>
 
       {mag && (huidig === 'alle' || v.gearchiveerd) ? (
         <section className='vlag-blok is-rij'>
-          <p className='vlag-klein'>{v.gearchiveerd ? T(uk, 'Ця функція в архіві й увімкнена для всіх.', 'Deze functie staat in het archief en is voor iedereen aan.') : T(uk, 'Готово для всіх? Приберіть з очей — функція лишиться ввімкненою.', 'Klaar voor iedereen? Haal het uit beeld — de functie blijft aan.')}</p>
+          <div>
+            <p className='vlag-klein'>{v.gearchiveerd ? T(uk, 'Ця функція в архіві й увімкнена для всіх.', 'Deze functie staat in het archief en is voor iedereen aan.') : T(uk, 'Готово для всіх? Приберіть з очей — функція лишиться ввімкненою.', 'Klaar voor iedereen? Haal het uit beeld — de functie blijft aan.')}</p>
+            {moetVlagOpruimen(v) ? (
+              <p className='vlag-opruimen' data-vlag-opruimen-lade='VLAG_OPRUIMEN'>
+                <b>VLAG_OPRUIMEN</b> · {T(uk, 'Перевірено понад 30 днів тому — готово до переведення у постійний стан коду', 'Meer dan 30 dagen geleden bevestigd — klaar om vast in de code op te nemen')}
+              </p>
+            ) : null}
+          </div>
           <button type='button' className='vlag-knop' disabled={ik} onClick={() => void doe(v.sleutel, '/api/beheer/flags/archief', { sleutel: v.sleutel, inArchief: !v.gearchiveerd })} data-vlag-knop={v.gearchiveerd ? 'uit-archief' : 'archief'}>{v.gearchiveerd ? T(uk, 'Повернути з архіву', 'Terug uit archief') : T(uk, 'У архів', 'Naar archief')}</button>
         </section>
       ) : null}
@@ -318,6 +482,16 @@ function Lade({ v, uk, lijst, tot, bezig, melding, doe, sluit }: {
         <summary>{T(uk, 'Пояснення', 'Uitleg')}</summary>
         <p>{uitlegVan(v, uk)}</p>
         <p className='vlag-klein'>{T(uk, 'Код', 'Code')}: <code>{v.sleutel}</code></p>
+        {regel?.vereist?.length ? <p className='vlag-klein'><b>{T(uk, 'Потрібно спочатку', 'Vereist eerst')}:</b> {regel.vereist.join(', ')}</p> : null}
+        {regel?.conflicten?.length ? <p className='vlag-klein'><b>{T(uk, 'Несумісно з', 'Onverenigbaar met')}:</b> {regel.conflicten.join(', ')}</p> : null}
+        {regel?.verouderd ? <p className='vlag-klein'><b>{T(uk, 'Застарілий статус', 'Verouderde status')}:</b> {T(uk, regel.verouderd.redenUk, regel.verouderd.redenNl)}</p> : null}
+        {regel?.parameters?.length ? (
+          <ul className='vlag-params'>
+            {regel.parameters.map((param) => (
+              <li key={param.sleutel}><b>{T(uk, param.naam[0], param.naam[1])}</b> ({String(param.standaard)}) — {T(uk, param.beschrijving[0], param.beschrijving[1])}</li>
+            ))}
+          </ul>
+        ) : null}
       </details>
       <details className='vlag-meer vlag-eigen' data-vlag-voor-mij={v.voorMij.value ? 'aan' : 'uit'} open={v.mijnTest !== null ? true : undefined}>
         <summary>{T(uk, 'Моя особиста перевірка', 'Mijn persoonlijke proef')}{v.mijnTest !== null ? <span className='vlag-klein'> · {T(uk, `діє до ${tot}`, `loopt tot ${tot}`)}</span> : null}</summary>

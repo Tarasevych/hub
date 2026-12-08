@@ -7,6 +7,10 @@ import { sessionBody, type Agent } from './agenten-gegevens';
 import { buildAgentCommands, buildRunnerScript, looksLikePlaceholder, type Os, type Shell } from './agent-opdrachten';
 import { guessArch, nodeInstallMethods, type Arch } from './installeer-opdrachten';
 import './extensie-wizard.css';
+import './agenten/agenten-toegang-maquette.css';
+import { alleenMens, geenAi, verborgenVoorAi } from './menselijke-actie';
+import { PcKoppelenKeuze } from './pc-koppelen/PcKoppelenKeuze';
+import { useVlag } from './functievlag-lezen';
 
 const ALLOW_CHOICES = ['git', 'node', 'npm', 'python', 'docker'];
 
@@ -90,8 +94,12 @@ export function PairCard({ tr, reload, agents }: { tr: Tr; reload: () => Promise
     );
   };
 
+  const handmatigRef = useRef<HTMLDivElement | null>(null);
+  const pcVlag = useVlag('pc-koppelen-v1', false);
   return (
-    <div className='wiz' data-agents-pairing={pairing ? 'true' : undefined}>
+    <>
+    {pcVlag ? <PcKoppelenKeuze tr={tr} reload={reload} agents={agents} naarHandmatig={() => handmatigRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /> : null}
+    <div className='wiz' ref={handmatigRef} data-agents-pairing={pairing ? 'true' : undefined}>
       <div className='wiz-head'>
         <span className='wiz-badge'><Plug aria-hidden='true' />{tr('Підключення ПК чи віртуальної машини', 'Pc of virtuele machine koppelen')}</span>
         <h3>{tr('Агент на вашому комп’ютері: покроково', 'De agent op uw computer: stap voor stap')}</h3>
@@ -154,16 +162,16 @@ export function PairCard({ tr, reload, agents }: { tr: Tr; reload: () => Promise
             {!pairing || expired ? (
               <>
                 <p>{expired ? tr('Код прострочено. Створіть новий.', 'De code is verlopen. Maak een nieuwe.') : tr('Код одноразовий і діє 5 хвилин. Створюйте його, коли вже готові вставити команди.', 'De code werkt één keer en 5 minuten. Maak hem pas als u klaar bent om de commando\'s te plakken.')}</p>
-                <button type='button' className='wiz-primary' disabled={busy || !!rootProblem} onClick={() => void createCode()}><Plug aria-hidden='true' />{tr('Створити код підключення', 'Koppelcode maken')}</button>
+                <button type='button' className='wiz-primary' disabled={busy || !!rootProblem} {...geenAi} onClick={alleenMens(() => void createCode())}><Plug aria-hidden='true' />{tr('Створити код підключення', 'Koppelcode maken')}</button>
                 {rootProblem ? <p className='wiz-note'>{tr('Спершу заповніть крок 3.', 'Vul eerst stap 3 in.')}</p> : null}
               </>
             ) : (
               <>
                 <p>{tr(`Відкрийте термінал у теці з agent.mjs і вставте по черзі (код діє ще ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}):`, `Open een terminal in de map met agent.mjs en plak na elkaar (de code werkt nog ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}):`)}</p>
                 {commands.map((c, i) => (
-                  <div key={i} className='wiz-copy'><b>{i + 1}.</b><code>{c}</code><button type='button' onClick={() => void copy(`c${i}`, c)}>{copied === `c${i}` ? <Check aria-hidden='true' /> : <Copy aria-hidden='true' />}{tr('Копіювати', 'Kopiëren')}</button></div>
+                  <div key={i} className='wiz-copy'><b>{i + 1}.</b>{/* SEC-002 extensie-09: de koppelcode leest/fotografeert de browserextensie niet */}<code {...verborgenVoorAi}>{c}</code><button type='button' onClick={() => void copy(`c${i}`, c)}>{copied === `c${i}` ? <Check aria-hidden='true' /> : <Copy aria-hidden='true' />}{tr('Копіювати', 'Kopiëren')}</button></div>
                 ))}
-                <p className='wiz-note'>{tr('Перша команда з’єднує агента з вашим акаунтом, друга запускає його (вікно термінала має лишатися відкритим).', 'Het eerste commando koppelt de agent aan uw account, het tweede start hem (laat het terminalvenster open).')}</p>
+                <p className='wiz-note'>{tr('Перша команда з’єднує агента з вашим обліковим записом, друга запускає його (вікно термінала має лишатися відкритим).', 'Het eerste commando koppelt de agent aan uw account, het tweede start hem (laat het terminalvenster open).')}</p>
                 {os === 'windows' ? <p className='wiz-note' role='status'>{tr('Готовий файл запуску (.cmd) для Windows 11 із «Захистом смарт-програм» блокується без можливості дозволити, тому тут лише команди для вставки в термінал.', 'Een kant-en-klaar startbestand (.cmd) wordt op Windows 11 met "Smart App Control" geblokkeerd zonder optie om het toe te staan; daarom hier alleen commando\'s om in de terminal te plakken.')}</p> : <button type='button' className='wiz-primary' onClick={download}><FileDown aria-hidden='true' />{tr(`Або завантажте готовий файл запуску (.sh)`, `Of download een kant-en-klaar startbestand (.sh)`)}</button>}
                 <p className='wiz-note'>{tr(`Покладіть його поруч з agent.mjs і двічі клацніть' (спершу: chmod +x mijn-ruimte-agent.sh)': файл сам виконає обидві команди.`, `Zet het naast agent.mjs en dubbelklik' (eerst: chmod +x mijn-ruimte-agent.sh)': het bestand voert beide commando's zelf uit.`)}</p>
                 <p className='wiz-wait'><LoaderCircle className='wiz-spin' aria-hidden='true' />{tr('Чекаємо на підключення пристрою… Щойно він зʼявиться, ви побачите сповіщення, а пристрій — у списку зліва.', 'Wachten tot het apparaat verbindt… Zodra het verschijnt, ziet u een melding en staat het apparaat in de lijst links.')}</p>
@@ -175,5 +183,6 @@ export function PairCard({ tr, reload, agents }: { tr: Tr; reload: () => Promise
       {notice ? <p className='wiz-note' role='status'>{notice}</p> : null}
       <p className='wiz-foot'><ShieldCheck aria-hidden='true' />{tr('Код ми не зберігаємо в файлі довше, ніж потрібно: він одноразовий. Токен агента лежить лише на вашому комп’ютері (~/.hub-agent/config.json). Відключити пристрій можна в його картці.', 'We bewaren de code nergens langer dan nodig: hij werkt één keer. Het agenttoken staat alleen op uw computer (~/.hub-agent/config.json). U koppelt het apparaat los op zijn kaart.')}</p>
     </div>
+    </>
   );
 }

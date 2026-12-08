@@ -11,8 +11,15 @@
 
 export const FOTO_VLAG = 'foto-dienst';
 export const FOTO_LIMIETEN = Object.freeze({
-  itemMaxBytes: 256 * 1024 * 1024,   // één foto/video via de upload-weg (heel bestand in het geheugen bij opslaan) — eerlijk begrensd
+  itemMaxBytes: 256 * 1024 * 1024,   // één foto/video via de upload-weg (sinds SEC-002 stromend opgeslagen, niet meer heel in het geheugen)
   stukMaxBytes: 4 * 1024 * 1024,
+  // SEC-002 (wolk-02 / privacy-logboek-04, 12.11.2026): open uploadsessies per mens en hun aangekondigde bytes samen; daarboven
+  // UPLOAD_TE_VEEL. Ruim genoeg voor een import die een paar bestanden tegelijk stuurt, te krap om schijf of geheugen te vullen.
+  sessiesPerMens: 4,
+  sessieBytesPerMens: 512 * 1024 * 1024,
+  sessiesTotaal: 64,                  // alle mensen samen
+  klaarTegelijk: 2,                   // «klaar»/«kopieer» die tegelijk bytes verwerken (de rest wacht in de rij)
+  sessieMinuten: 30,
   inhoudMaxBytes: 64 * 1024 * 1024,  // één weergave-/download-antwoord
   miniatuurMaxBytes: 24 * 1024,
   pagina: 120,
@@ -33,28 +40,30 @@ export type BronDef = {
 };
 
 export const FOTO_BRONNEN: readonly BronDef[] = Object.freeze([
-  { id: 'eigen', naam: 'Mijn Ruimte', groep: 'eigen', toegang: ['live'], uitleg: { uk: 'Фото, які ви завантажили сюди. Зберігаються на вашому сервері.', nl: 'Foto’s die u hier uploadt. Bewaard op uw eigen server.' } },
-  { id: 'cloud', naam: 'Хмарне сховище', groep: 'eigen', toegang: ['live'], uitleg: { uk: 'Фото й відео з «Хмарного сховища» показуються тут без копіювання.', nl: 'Foto’s en video’s uit «Cloudopslag» verschijnen hier zonder kopie.' } },
+  { id: 'eigen', naam: 'Mijn Ruimte', groep: 'eigen', toegang: ['live'], uitleg: { uk: 'Світлини, які ви завантажили сюди. Зберігаються на вашому власному сервері.', nl: 'Foto’s die u hier uploadt. Bewaard op uw eigen server.' } },
+  { id: 'cloud', naam: 'Хмарне сховище', groep: 'eigen', toegang: ['live'], uitleg: { uk: 'Світлини й відео з «Хмарного сховища» показуються тут без зайвого копіювання.', nl: 'Foto’s en video’s uit «Cloudopslag» verschijnen hier zonder extra kopie.' } },
   { id: 'google-photos', naam: 'Google Photos', groep: 'cloud', toegang: ['kiezer', 'archief'], site: 'https://photos.google.com',
-    uitleg: { uk: 'Google дозволяє лише вибрати фото вручну (вікно Google) або імпортувати архів Takeout. Автоматичної синхронізації всієї бібліотеки Google не дає.', nl: 'Google staat alleen handmatig kiezen (Google-venster) of een Takeout-archief toe. Automatische sync van de hele bibliotheek biedt Google niet.' },
-    archief: { uk: 'takeout.google.com → «Google Фото» → ZIP. Дати, місця, описи й альбоми відновлюються з файлів .json.', nl: 'takeout.google.com → «Google Foto’s» → ZIP. Datums, plaatsen, beschrijvingen en albums komen uit de .json-bestanden.' } },
-  { id: 'google-drive', naam: 'Google Drive', groep: 'cloud', toegang: ['archief', 'gepland'], site: 'https://drive.google.com',
-    uitleg: { uk: 'Імпорт архіву Takeout або завантаженої теки. Перегляд живого Drive — у «Хмарному сховищі».', nl: 'Import van een Takeout-archief of gedownloade map. Live Drive bekijkt u in «Cloudopslag».' },
-    archief: { uk: 'takeout.google.com → «Диск» → ZIP.', nl: 'takeout.google.com → «Drive» → ZIP.' },
-    gepland: { uk: 'Пряме індексування фото з Drive (через наявне підключення Google) — наступний етап.', nl: 'Rechtstreeks indexeren van foto’s uit Drive (via de bestaande Google-koppeling) — volgende stap.' } },
-  { id: 'onedrive', naam: 'OneDrive', groep: 'cloud', toegang: ['archief', 'gepland'], uitleg: { uk: 'Зараз — імпорт завантаженої теки чи ZIP.', nl: 'Nu: import van een gedownloade map of ZIP.' }, archief: { uk: 'onedrive.live.com → виберіть теку «Зображення» → «Завантажити».', nl: 'onedrive.live.com → map «Afbeeldingen» → «Downloaden».' }, gepland: { uk: 'Пряме підключення — після ключів Microsoft від власника сайту.', nl: 'Live koppeling — na Microsoft-sleutels van de site-eigenaar.' } },
-  { id: 'dropbox', naam: 'Dropbox', groep: 'cloud', toegang: ['archief', 'gepland'], uitleg: { uk: 'Зараз — імпорт завантаженої теки чи ZIP.', nl: 'Nu: import van een gedownloade map of ZIP.' }, archief: { uk: 'dropbox.com → тека → «Завантажити».', nl: 'dropbox.com → map → «Downloaden».' }, gepland: { uk: 'Пряме підключення — після ключів Dropbox від власника сайту.', nl: 'Live koppeling — na Dropbox-sleutels van de site-eigenaar.' } },
-  { id: 'icloud', naam: 'iCloud', groep: 'cloud', toegang: ['archief'], uitleg: { uk: 'Apple не має відкритого API для Фото. Лише імпорт копії даних.', nl: 'Apple heeft geen open API voor Foto’s. Alleen import van een gegevenskopie.' }, archief: { uk: 'privacy.apple.com → «Отримати копію даних» → «iCloud Фото».', nl: 'privacy.apple.com → «Kopie van gegevens» → «iCloud-foto’s».' } },
-  { id: 'nextcloud', naam: 'Nextcloud', groep: 'apparaat', toegang: ['archief', 'gepland'], uitleg: { uk: 'Зараз — імпорт теки чи ZIP.', nl: 'Nu: import van een map of ZIP.' }, gepland: { uk: 'Пряме підключення через WebDAV — наступний етап.', nl: 'Live koppeling via WebDAV — volgende stap.' } },
-  { id: 'nas', naam: 'NAS', groep: 'apparaat', toegang: ['archief', 'gepland'], uitleg: { uk: 'Зараз — імпорт теки чи ZIP з NAS.', nl: 'Nu: import van een map of ZIP van de NAS.' }, gepland: { uk: 'Пряме підключення (WebDAV/SMB) — наступний етап.', nl: 'Live koppeling (WebDAV/SMB) — volgende stap.' } },
-  { id: 'instagram', naam: 'Instagram', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Meta закрила API для особистих акаунтів. Імпорт архіву відновлює дати й підписи.', nl: 'Meta sloot de API voor persoonlijke accounts. Archiefimport herstelt datums en bijschriften.' }, archief: { uk: 'Instagram → «Центр акаунтів» → «Завантажити інформацію» → формат JSON.', nl: 'Instagram → «Accountcentrum» → «Je gegevens downloaden» → formaat JSON.' } },
-  { id: 'facebook', naam: 'Facebook', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву відновлює альбоми, дати, описи й місця.', nl: 'Archiefimport herstelt albums, datums, beschrijvingen en plaatsen.' }, archief: { uk: 'Facebook → «Центр акаунтів» → «Завантажити інформацію» → JSON.', nl: 'Facebook → «Accountcentrum» → «Je gegevens downloaden» → JSON.' } },
-  { id: 'vk', naam: 'ВКонтакте', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву даних VK; альбоми — за назвами тек.', nl: 'Import van het VK-gegevensarchief; albums volgens mapnamen.' }, archief: { uk: 'vk.com/data_protection → «Запросити архів» → «Фотографії».', nl: 'vk.com/data_protection → «Archief aanvragen» → «Foto’s».' } },
-  { id: 'ok', naam: 'Однокласники', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт збережених фото (тека чи ZIP); дата — з EXIF, якщо збереглася.', nl: 'Import van bewaarde foto’s (map of ZIP); datum uit EXIF als die er nog is.' } },
-  { id: 'flickr', naam: 'Flickr', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву Flickr відновлює назви, дати, теги, альбоми й місця.', nl: 'Import van het Flickr-archief herstelt titels, datums, tags, albums en plaatsen.' }, archief: { uk: 'flickr.com → Налаштування → «Ваші дані Flickr» → «Запросити архів».', nl: 'flickr.com → Instellingen → «Je Flickr-gegevens» → «Archief aanvragen».' } },
-  { id: 'pinterest', naam: 'Pinterest', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву даних (зображення). Метадані Pinterest майже не зберігає.', nl: 'Import van het gegevensarchief (afbeeldingen). Pinterest bewaart nauwelijks metadata.' } },
-  { id: 'telegram', naam: 'Telegram', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Експорт Telegram Desktop (JSON) відновлює дату й чат як альбом.', nl: 'Export van Telegram Desktop (JSON) herstelt datum en chat als album.' }, archief: { uk: 'Telegram Desktop → Налаштування → «Розширені» → «Експорт даних» → JSON.', nl: 'Telegram Desktop → Instellingen → «Geavanceerd» → «Gegevens exporteren» → JSON.' } },
-  { id: 'map', naam: 'Тека / ZIP', groep: 'apparaat', toegang: ['archief'], uitleg: { uk: 'Будь-яка тека, ZIP чи резервна копія з телефону або комп’ютера.', nl: 'Elke map, ZIP of back-up van telefoon of computer.' } },
+    uitleg: { uk: 'Google дозволяє лише вибрати світлини вручну у вікні вибору або імпортувати архів Takeout. Автоматичного читання всієї бібліотеки Google не надає.', nl: 'Google staat alleen handmatig kiezen (Google-venster) of een Takeout-archief toe. Automatische lezing van de hele bibliotheek biedt Google niet.' },
+    archief: { uk: 'takeout.google.com → «Google Фото» → архів ZIP. Дати, місця, описи й альбоми відновлюються з файлів .json.', nl: 'takeout.google.com → «Google Foto’s» → ZIP-archief. Datums, plaatsen, beschrijvingen en albums komen uit de .json-bestanden.' } },
+  { id: 'google-drive', naam: 'Google Drive', groep: 'cloud', toegang: ['live', 'archief'], site: 'https://drive.google.com',
+    uitleg: { uk: 'Прямий показ та індексування світлин із підключеного Google Диску за вашою згодою або імпорт архіву Takeout.', nl: 'Rechtstreekse weergave en indexering van foto’s uit uw gekoppelde Google Drive na uw toestemming, of import van een Takeout-archief.' },
+    archief: { uk: 'takeout.google.com → «Диск» → архів ZIP.', nl: 'takeout.google.com → «Drive» → ZIP-archief.' } },
+  { id: 'onedrive', naam: 'OneDrive', groep: 'cloud', toegang: ['archief', 'gepland'], uitleg: { uk: 'Імпорт завантаженої теки або архіву ZIP.', nl: 'Import van een gedownloade map of ZIP-archief.' }, archief: { uk: 'onedrive.live.com → виберіть теку «Зображення» → «Завантажити».', nl: 'onedrive.live.com → map «Afbeeldingen» → «Downloaden».' }, gepland: { uk: 'Пряме підключення працює після встановлення ключів Microsoft власником сайту.', nl: 'Rechtstreekse koppeling werkt na instelling van Microsoft-sleutels door de site-eigenaar.' } },
+  { id: 'dropbox', naam: 'Dropbox', groep: 'cloud', toegang: ['archief', 'gepland'], uitleg: { uk: 'Імпорт завантаженої теки або архіву ZIP.', nl: 'Import van een gedownloade map of ZIP-archief.' }, archief: { uk: 'dropbox.com → тека → «Завантажити».', nl: 'dropbox.com → map → «Downloaden».' }, gepland: { uk: 'Пряме підключення працює після встановлення ключів Dropbox власником сайту.', nl: 'Rechtstreekse koppeling werkt na instelling van Dropbox-sleutels door de site-eigenaar.' } },
+  { id: 'icloud', naam: 'iCloud', groep: 'cloud', toegang: ['archief'], uitleg: { uk: 'Apple не надає відкритого вебпротоколу для сховища світлин. Доступний імпорт офіційної копії даних.', nl: 'Apple biedt geen open webprotocol voor Foto’s. Alleen import van een officiële gegevenskopie.' }, archief: { uk: 'privacy.apple.com → «Отримати копію даних» → «iCloud Фото».', nl: 'privacy.apple.com → «Kopie van gegevens» → «iCloud-foto’s».' } },
+  { id: 'proton-drive', naam: 'Proton Drive', groep: 'cloud', toegang: ['archief'], site: 'https://proton.me/drive',
+    uitleg: { uk: 'Proton шифрує файли на боці клієнта і не має відкритого вебпротоколу. Доступний чесний імпорт вивантаженої теки чи архіву ZIP.', nl: 'Proton versleutelt bestanden aan de clientzijde en heeft geen open webprotocol. Eerlijke import van een gedownloade map of ZIP-archief.' },
+    archief: { uk: 'drive.proton.me → виберіть теку світлин → «Завантажити» (ZIP).', nl: 'drive.proton.me → kies de fotomap → «Downloaden» (ZIP).' } },
+  { id: 'nextcloud', naam: 'Nextcloud', groep: 'apparaat', toegang: ['live', 'archief'], uitleg: { uk: 'Пряме індексування світлин із підключеного сховища Nextcloud (HTTPS WebDAV) за вашою згодою або імпорт архіву.', nl: 'Rechtstreeks indexeren van foto’s uit gekoppelde Nextcloud-opslag (HTTPS WebDAV) na uw toestemming, of import van een archief.' } },
+  { id: 'nas', naam: 'NAS', groep: 'apparaat', toegang: ['live', 'archief'], uitleg: { uk: 'Пряме індексування світлин із підключеного мережевого сховища NAS (HTTPS WebDAV) за вашою згодою або імпорт архіву.', nl: 'Rechtstreeks indexeren van foto’s van een gekoppelde NAS (HTTPS WebDAV) na uw toestemming, of import van een archief.' } },
+  { id: 'instagram', naam: 'Instagram', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Meta закрила прямий доступ для особистих облікових записів. Імпорт архіву відновлює дати й підписи.', nl: 'Meta sloot rechtstreekse toegang voor persoonlijke accounts. Archiefimport herstelt datums en bijschriften.' }, archief: { uk: 'Instagram → «Центр облікових записів» → «Завантажити інформацію» → формат JSON.', nl: 'Instagram → «Accountcentrum» → «Je gegevens downloaden» → formaat JSON.' } },
+  { id: 'facebook', naam: 'Facebook', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву відновлює альбоми, дати, описи й місця зйомки.', nl: 'Archiefimport herstelt albums, datums, beschrijvingen en plaatsen.' }, archief: { uk: 'Facebook → «Центр облікових записів» → «Завантажити інформацію» → формат JSON.', nl: 'Facebook → «Accountcentrum» → «Je gegevens downloaden» → JSON.' } },
+  { id: 'vk', naam: 'ВКонтакте', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву даних; альбоми відновлюються за назвами тек.', nl: 'Import van het gegevensarchief; albums volgens mapnamen.' }, archief: { uk: 'vk.com/data_protection → «Запросити архів» → «Фотографії».', nl: 'vk.com/data_protection → «Archief aanvragen» → «Foto’s».' } },
+  { id: 'ok', naam: 'Однокласники', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт збережених світлин (тека чи ZIP); дата береться з метаданих знімка, якщо збереглася.', nl: 'Import van bewaarde foto’s (map of ZIP); datum uit EXIF als die er nog is.' } },
+  { id: 'flickr', naam: 'Flickr', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву Flickr відновлює назви, дати, мітки, альбоми й місця.', nl: 'Import van het Flickr-archief herstelt titels, datums, tags, albums en plaatsen.' }, archief: { uk: 'flickr.com → Налаштування → «Ваші дані Flickr» → «Запросити архів».', nl: 'flickr.com → Instellingen → «Je Flickr-gegevens» → «Archief aanvragen».' } },
+  { id: 'pinterest', naam: 'Pinterest', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Імпорт архіву даних (зображення). Додаткових метаданих Pinterest майже не зберігає.', nl: 'Import van het gegevensarchief (afbeeldingen). Pinterest bewaart nauwelijks metadata.' } },
+  { id: 'telegram', naam: 'Telegram', groep: 'sociaal', toegang: ['archief'], uitleg: { uk: 'Вивантаження з настільної програми Telegram (JSON) відновлює дату й бесіду як альбом.', nl: 'Export van Telegram Desktop (JSON) herstelt datum en gesprek als album.' }, archief: { uk: 'Telegram Desktop → Налаштування → «Розширені» → «Експорт даних» → JSON.', nl: 'Telegram Desktop → Instellingen → «Geavanceerd» → «Gegevens exporteren» → JSON.' } },
+  { id: 'map', naam: 'Тека / ZIP', groep: 'apparaat', toegang: ['archief'], uitleg: { uk: 'Будь-яка тека, архів ZIP чи запасна копія з телефону або комп’ютера.', nl: 'Elke map, ZIP of reservekopie van telefoon of computer.' } },
 ] as BronDef[]);
 export const BRON_IDS = new Set(FOTO_BRONNEN.map((b) => b.id));
 export const bronDef = (id: string) => FOTO_BRONNEN.find((b) => b.id === id);
@@ -73,7 +82,12 @@ export function mediaSoort(naam: string, mime = ''): FotoSoort | null {
   return null;
 }
 const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', dng: 'image/x-adobe-dng', cr2: 'image/x-canon-cr2', nef: 'image/x-nikon-nef', arw: 'image/x-sony-arw', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', '3gp': 'video/3gpp', avi: 'video/x-msvideo', mkv: 'video/x-matroska', webm: 'video/webm', mts: 'video/mp2t' };
-export const mimeVoor = (naam: string, mime = '') => (mime && /^(image|video)\//.test(mime) && !mime.includes('svg') ? mime.toLowerCase().split(';')[0] : MIME[extVan(naam)] || 'application/octet-stream');
+// SEC-002 (wolk-09): EERST normaliseren (kleine letters, zonder parameters), DAN keuren — «image/SVG+xml» glipte vroeger langs
+// de svg-controle (die keek vóór toLowerCase). SVG en alles buiten image/* en video/* valt terug op de extensie of octet-stream.
+export const mimeVoor = (naam: string, mime = '') => {
+  const m = String(mime || '').split(';')[0].trim().toLowerCase();
+  return /^(image|video)\/[a-z0-9.+-]{1,100}$/.test(m) && !m.includes('svg') ? m : MIME[extVan(naam)] || 'application/octet-stream';
+};
 
 export const schoneTag = (t: unknown): string => String(t ?? '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, FOTO_LIMIETEN.tagMax);
 export const schoneTekst = (t: unknown, max: number): string => String(t ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
@@ -260,17 +274,45 @@ export function duplicaatGroepen(items: readonly GroepItem[]): Array<{ soort: 'e
   const waarsch = per((i) => (i.bytes && i.genomenOp ? `${i.bytes}|${i.genomenOp}` : null)).map((g) => g.filter((id) => !inExact.has(id))).filter((g) => g.length > 1);
   return [...exact.map((ids) => ({ soort: 'exact' as const, ids })), ...waarsch.map((ids) => ({ soort: 'waarschijnlijk' as const, ids }))];
 }
+// SEC-002 (aanv-ronde1-05, 12.11.2026): «Упорядкувати» vergeleek ALLE paren (6000 foto's = 18 miljoen paren, met twee regex-tests
+// en 16 parseInt per paar) en hield het enige serverproces ~17-20 s bezig. Nu: elke afdruk één keer keuren en als twee 32-bit
+// getallen lezen; vergelijken met XOR + popcount; en alleen paren vergelijken die in minstens één BAND gelijk zijn. Duivenhok:
+// twee afdrukken met afstand ≤ drempel verschillen op hoogstens drempel bits, dus van drempel+1 disjuncte banden is er minstens
+// één helemaal gelijk — er gaat geen enkel paar verloren (zelfde uitkomst als alle paren, zie de eenheidstest).
+const HASH16 = /^[0-9a-f]{16}$/;
+const popcount32 = (x: number): number => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+/** dHash → [hoog, laag] (32 bit elk), of null als het geen geldige afdruk is. */
+const hashDelen = (h: string): [number, number] | null => (HASH16.test(h) ? [parseInt(h.slice(0, 8), 16) >>> 0, parseInt(h.slice(8), 16) >>> 0] : null);
+const afstand = (a: readonly [number, number], b: readonly [number, number]): number => popcount32((a[0] ^ b[0]) >>> 0) + popcount32((a[1] ^ b[1]) >>> 0);
 export function hamming(a: string, b: string): number {
-  if (!/^[0-9a-f]{16}$/.test(a) || !/^[0-9a-f]{16}$/.test(b)) return 64;
-  let d = 0; for (let k = 0; k < 16; k++) { let x = parseInt(a[k], 16) ^ parseInt(b[k], 16); while (x) { d += x & 1; x >>= 1; } } return d;
+  const x = hashDelen(a), y = hashDelen(b);
+  return x && y ? afstand(x, y) : 64;
 }
+/** Bit i (0 = hoogste) van een 64-bit afdruk. */
+const bit = (h: readonly [number, number], i: number): number => (i < 32 ? (h[0] >>> (31 - i)) & 1 : (h[1] >>> (63 - i)) & 1);
 /** Gelijkende foto's: beeldafdruk (dHash, 64 bit) met afstand ≤ drempel, of een reeks van dezelfde camera binnen 3 s. */
 export function gelijkendeGroepen(items: readonly GroepItem[], drempel = 6, max = 6000): string[][] {
   const lijst = items.slice(0, max); const ouder = lijst.map((_, k) => k);
-  const wortel = (k: number): number => (ouder[k] === k ? k : (ouder[k] = wortel(ouder[k])));
+  const wortel = (k: number): number => { let r = k; while (ouder[r] !== r) r = ouder[r]; while (ouder[k] !== r) { const v = ouder[k]; ouder[k] = r; k = v; } return r; };
   const een = (a: number, b: number) => { ouder[wortel(a)] = wortel(b); };
-  const metHash = lijst.map((i, k) => [i, k] as const).filter(([i]) => i.dhash);
-  for (let x = 0; x < metHash.length; x++) for (let y = x + 1; y < metHash.length; y++) if (hamming(metHash[x][0].dhash!, metHash[y][0].dhash!) <= drempel) een(metHash[x][1], metHash[y][1]);
+  const d = Math.max(0, Math.min(16, Math.floor(Number(drempel) || 0)));
+  const metHash: Array<{ k: number; h: [number, number] }> = [];
+  lijst.forEach((i, k) => { const h = i.dhash ? hashDelen(i.dhash) : null; if (h) metHash.push({ k, h }); });
+  const banden = d + 1;
+  for (let band = 0; band < banden; band++) {
+    const van = Math.floor((band * 64) / banden), tot = Math.floor(((band + 1) * 64) / banden);
+    const emmers = new Map<string, number[]>();
+    for (let x = 0; x < metHash.length; x++) {
+      let sleutel = ''; for (let i = van; i < tot; i++) sleutel += bit(metHash[x].h, i);
+      const e = emmers.get(sleutel); if (e) e.push(x); else emmers.set(sleutel, [x]);
+    }
+    for (const e of emmers.values()) {
+      for (let x = 0; x < e.length; x++) for (let y = x + 1; y < e.length; y++) {
+        const a = metHash[e[x]], b = metHash[e[y]];
+        if (wortel(a.k) !== wortel(b.k) && afstand(a.h, b.h) <= d) een(a.k, b.k);
+      }
+    }
+  }
   const opTijd = lijst.map((i, k) => [i, k] as const).filter(([i]) => i.genomenOp && i.camera).sort((a, b) => a[0].genomenOp!.localeCompare(b[0].genomenOp!));
   for (let x = 1; x < opTijd.length; x++) { const [a] = opTijd[x - 1], [b] = opTijd[x]; if (a.camera === b.camera && Math.abs(Date.parse(b.genomenOp!) - Date.parse(a.genomenOp!)) <= 3000) een(opTijd[x - 1][1], opTijd[x][1]); }
   const groepen = new Map<number, string[]>(); lijst.forEach((i, k) => (groepen.get(wortel(k)) || groepen.set(wortel(k), []).get(wortel(k))!).push(i.id));

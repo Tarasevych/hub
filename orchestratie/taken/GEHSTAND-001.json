@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "GEHSTAND-001",
+  "agent": "grok",
+  "tak": "feature/geheugenstand-20261203-131557",
+  "basisCommit": "84418085a3005a99c4c305b9c03d98f71c4785db",
+  "basisVersie": "20261203-120528",
+  "regelsVersie": "1.9.1",
+  "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464",
+  "staat": "in_progress",
+  "gestart": "2026-12-03T12:16:07.112Z",
+  "bijgewerkt": "2026-12-03T12:16:30.000Z",
+  "omschrijving": "Справжній показник пам'яті в блоці «Сервер»: зайнятість за MemAvailable, окремо кеш і запас на диску, підказка «?». Прапорець geheugenstand-v1 (типово вимкнений).",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

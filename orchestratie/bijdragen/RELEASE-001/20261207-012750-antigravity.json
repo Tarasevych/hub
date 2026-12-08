@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "RELEASE-001/20261207-012750-antigravity",
+  "taakId": "RELEASE-001",
+  "tijd": "2026-12-07T01:27:50.023Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Консолідація всіх 7 хвиль інтеграції екосистеми (HYGIENE-001..KLIMOP-ECO-001) у випуску RELEASE-001: узгодження geinstalleerd.json із живою версією 20261205-202146, досьє ecosysteem-7-golven.json, TRACE-001 та UITROL-MANIFEST.json із 12 прапорцями (0362–0367).",
+    "nl": "Consolidatie van alle 7 ecosysteemgolven (HYGIENE-001 t/m KLIMOP-ECO-001) in RELEASE-001: geinstalleerd.json uitgelijnd met live 20261205-202146, dossier ecosysteem-7-golven.json, TRACE-001 en UITROL-MANIFEST.json met 12 vlaggen (0362–0367)."
+  },
+  "waarom": {
+    "uk": "Послідовне зведення, звірення бази та оформлення повного пакета випуску за правилами BIJDRAGE-001, TRACE-001, VLAG-001 і MELDINGEN-REGISTER-001.",
+    "nl": "Seriële integratie, basisafstemming en voorbereiding van het volledige releasepakket volgens BIJDRAGE-001, TRACE-001, VLAG-001 en MELDINGEN-REGISTER-001."
+  },
+  "bouwtVoortOp": [
+    "HYGIENE-001/20261206-223133-antigravity",
+    "KERNGRAF-001/20261206-231753-antigravity",
+    "TAKENFED-001/20261207-004500-antigravity",
+    "VERRIJK-001/20261207-005300-gemini",
+    "ZOEKKENNIS-001/20261206-235404-antigravity",
+    "TOEGANGBUS-001/20261207-004000-antigravity",
+    "KLIMOPECO-001/20261207-014000-antigravity"
+  ],
+  "tak": "feature/release-001-20261207-021000",
+  "pr": null,
+  "commits": [
+    "b2c0f4c50d05d335d418fea919af9edb1779445f",
+    "d26e9fa056da201863d18f762b40579e3575b650",
+    "1731b2afc24081b815775eb9801adcc93d1a7879",
+    "c6413f23bf859792284937a5e55eda2e866f7a12",
+    "6b7f861661156a7ea0be12409f7503322fd241df",
+    "23b5aa1eeefd6f821c00e96e082d0f2666e55098",
+    "6f07053b32079b7d78a7381f926793664cc8ca2d",
+    "0f9d4fc35b3bec324f0a8cac9253f46db3487d28",
+    "b37294b9dfd2261b4f7b76cb2c75ee370c4fce21",
+    "adfdf46d9618715af0730d96bcb0ffea91e49f29",
+    "f8f70ecbec677940d5afd4d0206caee73def4043"
+  ],
+  "onderwerpen": [
+    "ecosysteem-7-golven"
+  ]
+}

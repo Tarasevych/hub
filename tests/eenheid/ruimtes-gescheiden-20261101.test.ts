@@ -110,7 +110,7 @@ export async function main(): Promise<number> {
     && !/bij «Verbonden AI» op de rij van de technische verbinding/.test(bordUi));
   check('AgentBord: de mogelijkheden (vinkjes) gelden voor ALLE privéverbindingen van de AI, ook via het eigen adres; niet voor tokens/technisch',
     /data-caps-uitleg='1'/.test(bordUi) && /і через спільну адресу \/mcp, і через його власну адресу/.test(bordUi)
-    && /via het gedeelde adres \/mcp én via het eigen adres/.test(bordUi) && /MCP-токенів і технічних підключень вони не стосуються/.test(bordUi));
+    && /via het gedeelde adres \/mcp én via het eigen adres/.test(bordUi) && /Ключів підключення MCP і технічних підключень вони не стосуються/i.test(bordUi));
 
   if (!process.env.DATABASE_URL_SYSTEM && !process.env.DATABASE_URL) { console.log('OVERGESLAGEN ruimtes-gescheiden (deel met PostgreSQL): geen database'); return einde(); }
 
@@ -128,6 +128,8 @@ export async function main(): Promise<number> {
     fail: (message: string, status = 400) => ({ statusCode: status, body: JSON.stringify({ error: message }) }),
     audit: async () => undefined,
     body: (b: unknown) => (b && typeof b === 'object' ? b as Record<string, unknown> : {}),
+    // SEC-002 (afwerking A): scopes uitbreiden vraagt nu een step-up; deze test gaat over gescheiden ruimtes, niet over de bevestiging.
+    stepUp: async () => null,
   } as any) as Record<string, any[]>;
   const roep = async (route: string, body: Record<string, unknown>) => {
     const res = await routes[route][0]({ event: { headers: {} }, body, params: {} });

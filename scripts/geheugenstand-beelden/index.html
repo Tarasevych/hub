@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEHSTAND-001 · блок «Сервер»</title>
+  <link rel="stylesheet" href="/src/ontwerp/tokens.css">
+  <link rel="stylesheet" href="/src/ontwerp/primitieven.css">
+  <link rel="stylesheet" href="/src/hulp/hulp-knop.css">
+  <link rel="stylesheet" href="/src/werkblad/werkblad.css">
+  <style>
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif}
+    body{min-height:100vh;padding:16px}
+    .kader{width:358px;margin:0 auto}
+  </style>
+</head>
+<body>
+  <div class="kader">
+    <article class="wb-tegel is-kaart" data-wb-tech-tegel="server">
+      <header class="wb-tegel-kop">
+        <svg class="wb-tegel-icoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+        <span class="wb-tegel-titel">Сервер</span>
+      </header>
+      <div class="wb-tegel-inhoud">
+        <ul class="wb-systeem" data-wb-tech="server" data-wb-geheugen-bron="meminfo" data-wb-geheugen-nieuw="true">
+          <li>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+            <span class="wb-rij-titel">База даних</span>
+            <span class="pil pil-ok">працює · 1 ms</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <span class="wb-rij-titel">Навантаження</span>
+            <span class="pil pil-ok">0.4 / 1 ядер</span>
+          </li>
+          <li data-wb-geheugen="bezet">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"/><path d="M4 20h16"/><path d="M10 8V4h4v4"/></svg>
+            <span class="wb-rij-titel wb-rij-titel-tip">Пам’ять
+              <span class="info-tip wb-geheugen-tip" data-open="true">
+                <button type="button" class="info-tip-knop" aria-label="Що означають ці цифри пам’яті" aria-expanded="true">
+                  <svg class="hulp-teken" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 8.6a3.4 3.4 0 0 1 6.6 1.1c0 2.3-3.2 2.9-3.2 4.7"/><circle cx="12" cy="18.4" r="0.6" fill="currentColor"/></svg>
+                </button>
+              </span>
+            </span>
+            <span class="pil pil-ok">19 % з 5.3 GB</span>
+          </li>
+          <li data-wb-geheugen="cache">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"/><path d="M4 20h16"/><path d="M10 8V4h4v4"/></svg>
+            <span class="wb-rij-titel">Кеш</span>
+            <span class="pil pil-stil">4.2 GB</span>
+          </li>
+          <li data-wb-geheugen="swap">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"/><path d="M4 20h16"/><path d="M10 8V4h4v4"/></svg>
+            <span class="wb-rij-titel">Запас на диску</span>
+            <span class="pil pil-ok">256 MB з 2 GB</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="wb-rij-titel">Час роботи процесу</span>
+            <small>44 хв · Node v26.13.0</small>
+          </li>
+        </ul>
+      </div>
+    </article>
+  </div>
+  <span id="tip" class="info-tip-tekst" role="tooltip" style="top:auto;left:16px;bottom:16px;width:358px;max-width:358px;white-space:normal">Цифра показує, скільки пам’яті займають програми. Окремо видно кеш: це копії недавно прочитаних файлів, щоб сайт працював швидше. Кеш звільняється сам, щойно пам’ять знадобиться програмам. «Запас на диску» — додаткова пам’ять на диску; вона повільніша.</span>
+  <script>
+    const q = new URLSearchParams(location.search);
+    document.documentElement.className = q.get('thema') === 'donker' ? 'theme-dark' : 'theme-light';
+  </script>
+</body>
+</html>

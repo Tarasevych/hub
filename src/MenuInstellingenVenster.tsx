@@ -57,13 +57,21 @@ export default function MenuInstellingenVenster({ lang, modus, onModus, onBewerk
             <I aria-hidden='true' /><span><strong>{naam}</strong><small>{uitleg}</small></span>
           </label>)}
         </fieldset>
-        <fieldset className='miv-keuzes miv-twee'>
+        <fieldset className='miv-keuzes miv-twee miv-drie'>
           <legend><Palette aria-hidden='true' />{tr('Іконки', 'Iconen')}</legend>
-          {([['klassiek', tr('Класичні', 'Klassiek'), tr('Колір розділу — лише при наведенні й в активного', 'Kleur van het onderdeel alleen bij aanwijzen en actief')], ['kleur', tr('Кольорові', 'Kleurrijk'), tr('Кожен розділ завжди у своєму кольорі', 'Elk onderdeel altijd in zijn eigen kleur')]] as const).map(([id, naam, uitleg]) => <label key={id} className={v.icoonStijl === id ? 'actief' : ''}>
+          {([['klassiek', tr('Класичні', 'Klassiek'), tr('Колір розділу — лише при наведенні й в активного', 'Kleur van het onderdeel alleen bij aanwijzen en actief')], ['kleur', tr('Кольорові', 'Kleurrijk'), tr('Кожен розділ завжди у своєму кольорі', 'Elk onderdeel altijd in zijn eigen kleur')], ['tint', tr('У відтінку', 'In tint'), tr('Усі іконки — в улюбленому відтінку; кольори розділів у меню не показуються', 'Alle iconen in de voorkeurstint; kleuren van onderdelen worden in het menu niet getoond')]] as const).map(([id, naam, uitleg]) => <label key={id} className={v.icoonStijl === id ? 'actief' : ''}>
             <input type='radio' name='miv-stijl' checked={v.icoonStijl === id} onChange={() => zetZijbalk({ icoonStijl: id })} />
             <span><strong>{naam}</strong><small>{uitleg}</small></span>
           </label>)}
         </fieldset>
+        <label className='zijbalk-schakel' data-meld-schakel='sluit-bij-actief' style={{ marginTop: 10 }}>
+          <input type='checkbox' role='switch' checked={v.snelheid.sluitBijActief !== false} onChange={(e) => zetZijbalk((cur) => ({ ...cur, snelheid: { ...cur.snelheid, sluitBijActief: e.target.checked } }))} />
+          <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+          <span>
+            <strong>{tr('Автоматично згортати меню при натисканні на поточний розділ', 'Menu automatisch inklappen bij klik op huidig onderdeel')}</strong>
+            <small>{tr('Якщо ви натискаєте на розділ або теку, в якій уже перебуваєте, меню згортається, даючи зрозуміти, що ви вже тут.', 'Als u op het onderdeel of de map klikt waarin u al bent, klapt het menu in zodat u direct ziet dat u er al bent.')}</small>
+          </span>
+        </label>
       </div>}
       {tab === 'meer' && <div className='miv-paneel' role='tabpanel' id='miv-paneel-meer' aria-labelledby='miv-tab-meer'>
         <p><BellRing aria-hidden='true' className='miv-inline' />{tr('Мітки сповіщень у меню, тихі години, смужка завантаження в кольорі розділу та підвантаження сторінок — на окремій сторінці налаштувань меню.', 'Meldingsbadges in het menu, stille uren, de laadbalk in de kleur van het onderdeel en vooraf laden — op de aparte pagina met menu-instellingen.')}</p>

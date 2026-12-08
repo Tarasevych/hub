@@ -1,17 +1,18 @@
 // ORCH-001 етап 0: scripts/orch.mjs як процес — реальні виклики в тимчасовій копії репозиторію (поведінка, не метадані).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { checker } from './hulp/nep-google';
 
 function kopie(): string {
   const d = mkdtempSync(join(tmpdir(), 'orch-'));
-  for (const p of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'ANTIGRAVITY.md', 'CHATGPT.md', 'CODEX.md', 'GROK.md', '.cursorrules', 'orchestratie', 'scripts/orch.mjs', 'scripts/orch']) cpSync(p, join(d, p), { recursive: true });
-  cpSync('.github/copilot-instructions.md', join(d, '.github/copilot-instructions.md'));
+  const adapters: string[] = JSON.parse(readFileSync('orchestratie/beleid.json', 'utf8')).adapters.bestanden;
+  for (const p of ['AGENTS.md', ...adapters, 'orchestratie', 'scripts/orch.mjs', 'scripts/orch']) cpSync(p, join(d, p), { recursive: true });
   return d;
 }
-const run = (d: string, ...a: string[]) => { const r = spawnSync(process.execPath, [join(d, 'scripts/orch.mjs'), ...a], { cwd: d, encoding: 'utf8' }); return { code: r.status ?? -1, uit: `${r.stdout}${r.stderr}` }; };
+const runEnv = (d: string, extra: Record<string, string>, ...a: string[]) => { const r = spawnSync(process.execPath, [join(d, 'scripts/orch.mjs'), ...a], { cwd: d, encoding: 'utf8', env: { ...process.env, ...extra } }); return { code: r.status ?? -1, uit: `${r.stdout}${r.stderr}` }; };
+const run = (d: string, ...a: string[]) => runEnv(d, {}, ...a);
 const git = (d: string, ...a: string[]) => execFileSync('git', a, { cwd: d, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 export async function main(): Promise<number> {
@@ -64,8 +65,23 @@ export async function main(): Promise<number> {
       r = run(g, 'taak-start', '--id', 'TST-001', '--agent', 'codex', '--basis', basis, '--tak', 'feature/tst-001-20261031-120000');
       check('git: задача від реальної бази зареєстрована', r.code === 0, r.uit);
       writeFileSync(join(g, 'a.ts'), '2\n'); git(g, 'add', '.'); git(g, 'commit', '-q', '-m', 'werk');
+      // BIJDRAGE-001: перед передаванням потрібен запис обліку авторства (людина, агент, модель, що зроблено).
+      r = run(g, 'versheid', '--taak', 'TST-001', '--fase', 'overdracht');
+      check('git: без запису обліку авторства передавання заборонене (BIJDRAGE_ONTBREEKT)', r.code === 1 && r.uit.includes('BIJDRAGE_ONTBREEKT'), r.uit);
+      r = run(g, 'bijdrage', '--taak', 'TST-001', '--agent', 'codex', '--platform', 'Codex', '--model', 'gpt-5-codex', '--opdrachtgever', 'Павло Тарасевич', '--soort', 'nieuw', '--wat', 'Змінено файл a.ts для перевірки свіжості бази.');
+      check('git: запис обліку авторства створено', r.code === 0, r.uit);
+      git(g, 'add', '.'); git(g, 'commit', '-q', '-m', 'bijdrage');
       r = run(g, 'versheid', '--taak', 'TST-001', '--fase', 'overdracht');
       check('git: інтеграція не пішла вперед → свіжо', r.code === 0 && r.uit.includes('vers'), r.uit);
+      // REGELS-RELEASES-001: versheid --fase overdracht з наявною текою uitvoer/ (.tar.gz та -overdracht.zip)
+      mkdirSync(join(g, 'uitvoer'), { recursive: true });
+      writeFileSync(join(g, 'uitvoer', 'mijn-ruimte-20261031-120000-codex-overdracht.zip'), '');
+      r = runEnv(g, { ORCH_SLA_GITHUB_RELEASE_OVER: '1' }, 'versheid', '--taak', 'TST-001', '--fase', 'overdracht');
+      check('git: versheid --fase overdracht з uitvoer/ (лише -overdracht.zip) → свіжо без ReferenceError', r.code === 0 && r.uit.includes('vers') && !r.uit.includes('TAR_NAAM') && !r.uit.includes('OVERDRACHT_ZIP'), r.uit);
+      writeFileSync(join(g, 'uitvoer', 'mijn-ruimte-20261031-120001.tar.gz'), '');
+      r = runEnv(g, { ORCH_SLA_GITHUB_RELEASE_OVER: '1' }, 'versheid', '--taak', 'TST-001', '--fase', 'overdracht');
+      check('git: versheid --fase overdracht з uitvoer/ (.tar.gz + -overdracht.zip) → свіжо', r.code === 0 && r.uit.includes('vers') && !r.uit.includes('TAR_NAAM') && !r.uit.includes('OVERDRACHT_ZIP'), r.uit);
+      rmSync(join(g, 'uitvoer'), { recursive: true, force: true });
       // інший агент змінив той самий файл в integratie
       git(g, 'checkout', '-q', 'integratie'); writeFileSync(join(g, 'a.ts'), '3\n'); git(g, 'commit', '-q', '-am', 'ander'); git(g, 'checkout', '-q', 'feature/tst-001-20261031-120000');
       r = run(g, 'versheid', '--taak', 'TST-001', '--fase', 'overdracht');

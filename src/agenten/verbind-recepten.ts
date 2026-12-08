@@ -12,8 +12,10 @@
 // Puur: geen React, geen DOM (btoa/encodeURIComponent bestaan in de browser én in node ≥ 16) — de test leest dit ook.
 import { agentUrl, type AgentSlug } from '../../shared/connector-v2/agenten';
 
+import { CURSOR_DASHBOARD_PLUGINS, CURSOR_LOKALE_MAP, CURSOR_PLUGIN_REPO, cursorLokaleOpdracht } from '../../shared/connector-v2/koppelaar-cursor';
 export type Tweetalig = readonly [uk: string, nl: string];
-export type KnopSoort = 'deeplink' | 'web' | 'opdracht' | 'config';
+// 'sleutel' (03.12.2026, ZCode): de knop maakt bij de site een handmatige sleutel tvh_ voor deze ene agent en toont hem één keer.
+export type KnopSoort = 'deeplink' | 'web' | 'opdracht' | 'config' | 'sleutel';
 export type ReceptKnop = {
   soort: KnopSoort;
   /** Wat er op de grote knop staat. */
@@ -55,10 +57,37 @@ export const cursorDeeplink = (slug: AgentSlug) => `cursor://anysphere.cursor-de
 export const vscodeDeeplink = (slug: AgentSlug, insiders = false) => `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${encodeURIComponent(JSON.stringify({ name: SERVER_NAAM, type: 'http', url: agentUrl(slug) }))}`;
 /** Claude Code: één opdracht in de terminal; OAuth gebeurt in de browser bij het eerste gebruik (/mcp in Claude Code). */
 export const claudeCodeOpdracht = (slug: AgentSlug) => `claude mcp add --transport http ${SERVER_NAAM} ${agentUrl(slug)}`;
+/** OpenAI Codex: één opdracht in de terminal of config.toml met het eigen adres /codex (OAuth RFC 9728). */
+export const codexCliOpdracht = (slug: AgentSlug) => `codex mcp add ${SERVER_NAAM} --url ${agentUrl(slug)}`;
+export const codexTomlConfig = (slug: AgentSlug) => `[mcp_servers.${SERVER_NAAM}]\nurl = "${agentUrl(slug)}"\n`;
 /** Gemini CLI: ~/.gemini/settings.json → mcpServers.<naam>.httpUrl (OAuth wordt automatisch ontdekt, RFC 9728). */
 export const geminiCliConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { httpUrl: agentUrl(slug) } } }, null, 2);
-/** Gewone mcp.json (Cursor, Windsurf en andere clients die een bestand lezen). */
+/**
+ * Antigravity (bron: antigravity.google/docs/mcp.md, gelezen 03.12.2026): ~/.gemini/config/mcp_config.json (globaal) of
+ * <werkruimte>/.agents/mcp_config.json → mcpServers.<naam>.serverUrl. NIET httpUrl en NIET ~/.gemini/settings.json: dat is de vorm
+ * van Gemini CLI en Antigravity leest hem niet. Streamable HTTP; OAuth wordt zelf ontdekt (RFC 9728) en dynamisch geregistreerd.
+ */
+export const antigravityConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { serverUrl: agentUrl(slug) } } }, null, 2);
+/** Antigravity: plug-in uit de repository (bron: antigravity.google/docs/plugins.md, «Install from a GitHub repository link»). */
+export const ANTIGRAVITY_PLUGIN_URL = 'https://github.com/Tarasevych/mijn-ruimte-antigravity';
+export const antigravityPluginOpdracht = () => `agy plugin install ${ANTIGRAVITY_PLUGIN_URL}`;
+// ZCode (Z.ai, 03.12.2026): ~/.zcode/cli/config.json of <project>/.zcode/config.json → mcp.servers → { type: 'http', url, headers }.
+// Bron: https://zcode.z.ai/en/docs/mcp-services. De sleutel staat er alleen in als de mens hem zelf net maakte (knop 'sleutel').
+export const ZCODE_SLEUTEL_PLEK = 'tvh_ВСТАВТЕ_КЛЮЧ';
+export const ZCODE_DOCS_URL = 'https://zcode.z.ai/en/docs/mcp-services';
+/** Wat ZCode in «Add plugin marketplace» als bron aanneemt (GitHub owner/repo). */
+export const ZCODE_MARKT = 'Tarasevych/mijn-ruimte-antigravity';
+export const zcodeConfig = (slug: AgentSlug, sleutel: string = ZCODE_SLEUTEL_PLEK) =>
+  JSON.stringify({ mcp: { servers: { [SERVER_NAAM]: { type: 'http', url: agentUrl(slug), headers: { Authorization: `Bearer ${sleutel}` } } } } }, null, 2);
+/** Gewone mcp.json (Cursor, Cline en andere clients die een bestand lezen). */
 export const mcpJsonConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { url: agentUrl(slug) } } }, null, 2);
+/** Windsurf (Cascade): ~/.codeium/windsurf/mcp_config.json → mcpServers.<naam>.serverUrl. */
+export const windsurfConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { serverUrl: agentUrl(slug) } } }, null, 2);
+/** Cline / Roo Code: cline_mcp_settings.json → mcpServers.<naam> з type: streamableHttp. */
+export const clineConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { type: 'streamableHttp', url: agentUrl(slug) } } }, null, 2);
+/** OpenCode: ~/.config/opencode/opencode.json → mcp.<naam> з type: remote та OAuth. */
+export const opencodeConfig = (slug: AgentSlug) => JSON.stringify({ $schema: 'https://opencode.ai/config.json', mcp: { [SERVER_NAAM]: { type: 'remote', url: agentUrl(slug), enabled: true, oauth: {} } } }, null, 2);
+export const opencodeCliOpdracht = (slug: AgentSlug) => `opencode mcp add ${SERVER_NAAM} --url ${agentUrl(slug)}`;
 
 export const CLAUDE_CONNECTORS_URL = 'https://claude.ai/settings/connectors';
 // ChatGPT (25.10.2026, nagekeken in developers.openai.com/api/docs/guides/developer-mode): het menu heet nu «Settings → Apps»,
@@ -66,12 +95,47 @@ export const CLAUDE_CONNECTORS_URL = 'https://claude.ai/settings/connectors';
 // mode» naar #settings/Connectors/Advanced. Dus deze twee adressen, geen verzonnen nieuwe.
 export const CHATGPT_CONNECTORS_URL = 'https://chatgpt.com/#settings/Connectors';
 export const CHATGPT_GEAVANCEERD_URL = 'https://chatgpt.com/#settings/Connectors/Advanced';
+// Microsoft Copilot Studio (16.11.2026): het adres uit Microsoft Learn; de consumentenversie copilot.microsoft.com kent geen eigen MCP.
+export const COPILOT_STUDIO_URL = 'https://copilotstudio.microsoft.com';
 
 const PLAK = (naam: string): Tweetalig => [`Вставте адресу конектора (вона скопійована кнопкою вище) у ${naam}.`, `Plak het connectoradres (de knop hierboven kopieert het) in ${naam}.`];
 const DOZVIL: Tweetalig = ['Клієнт відкриє цей сайт у вікні «Дозволити»: ви вже ввійшли — перевірте дозволи й натисніть «Дозволити». Жодного client id чи токена вводити не треба: сайт реєструє клієнта сам.', 'De client opent deze site in het venster «Toestaan»: u bent al aangemeld — controleer de rechten en klik «Toestaan». Geen client-id of token nodig: de site registreert de client zelf.'];
 const KLAAR: Tweetalig = ['Готово: підключення з’явиться вгорі цієї сторінки зі станом і датою; відкликати можна будь-коли.', 'Klaar: de koppeling verschijnt bovenaan deze pagina met stand en datum; intrekken kan altijd.'];
 
-export function recept(slug: AgentSlug): Recept {
+/** KOPPELAAR-CURSOR-001: welke vlaggen het recept kent. Zonder opties (of met de vlag uit) blijft elk recept zoals in de vorige uitgave. */
+export type ReceptOpties = { cursorV1?: boolean };
+
+/**
+ * KOPPELAAR-CURSOR-001 (03.12.2026, vlag koppelaar-cursor-v1): het recept voor Cursor met de plug-in. Bronnen: cursor.com/docs/plugins
+ * (Team marketplaces, Import from a repository; lokaal ~/.cursor/plugins/local), cursor.com/docs/context/mcp (url, OAuth, vaste
+ * terugkeeradressen), cursor.com/docs/context/mcp/install-links (deeplink). De hoofdknop is een webadres: werkt ook op de telefoon.
+ */
+export function cursorReceptV1(): Recept {
+  const slug: AgentSlug = 'cursor';
+  return {
+    slug, serverNaam: SERVER_NAAM,
+    knoppen: [
+      { soort: 'web', label: ['Відкрити кабінет Cursor', 'Dashboard van Cursor openen'], href: CURSOR_DASHBOARD_PLUGINS, uitleg: ['Кабінет Cursor → Plugins & MCPs → Team marketplaces → New marketplace → Import from a repository. Працює на тарифах Teams і Enterprise.', 'Dashboard van Cursor → Plugins & MCPs → Team marketplaces → New marketplace → Import from a repository. Werkt op Teams en Enterprise.'] },
+      { soort: 'opdracht', label: ['Скопіювати адресу репозиторію плагіна', 'Adres van de plug-inrepository kopiëren'], kopieer: CURSOR_PLUGIN_REPO, uitleg: ['Вставте цю адресу в «Import from a repository». У репозиторії два плагіни: mijn-ruimte (вхід OAuth) і mijn-ruimte-sleutel (ключ для хмарних агентів).', 'Plak dit adres in «Import from a repository». De repository bevat twee plug-ins: mijn-ruimte (OAuth) en mijn-ruimte-sleutel (sleutel voor cloudagenten).'] },
+      { soort: 'deeplink', label: ['Лише сервер MCP (один клік)', 'Alleen de MCP-server (één klik)'], href: cursorDeeplink(slug), uitleg: ['Без плагіна: Cursor на комп\'ютері відкриється й запропонує встановити сервер «mijn-ruimte».', 'Zonder plug-in: Cursor op de computer opent en stelt voor de server «mijn-ruimte» te installeren.'] },
+      { soort: 'opdracht', label: ['Скопіювати команду для плагіна на своєму комп\'ютері', 'Opdracht voor de plug-in op uw eigen computer kopiëren'], kopieer: cursorLokaleOpdracht(), uitleg: [`Без тарифу команди: команда кладе плагін у ${CURSOR_LOKALE_MAP}; потім у Cursor виконайте Developer: Reload Window.`, `Zonder teamabonnement: de opdracht zet de plug-in in ${CURSOR_LOKALE_MAP}; voer daarna in Cursor Developer: Reload Window uit.`] },
+      { soort: 'sleutel', label: ['Створити ключ для Cursor', 'Sleutel voor Cursor maken'], uitleg: ['Ключ tvh_ показують один раз. Він діє лише на адресі /cursor, 30 днів, і дає лише безпечне читання приватного простору. Вводьте його лише в кабінеті Cursor: плагін mijn-ruimte-sleutel → Configure.', 'De tvh_-sleutel wordt één keer getoond. Hij werkt alleen op /cursor, 30 dagen, en geeft alleen veilig lezen in de privéruimte. Vul hem alleen in het dashboard van Cursor in: plug-in mijn-ruimte-sleutel → Configure.'] },
+    ],
+    stappen: [
+      [`Натисніть «Відкрити кабінет Cursor» → Team marketplaces → New marketplace → Import from a repository → вставте ${CURSOR_PLUGIN_REPO} → задайте доступ → збережіть.`, `Klik «Dashboard van Cursor openen» → Team marketplaces → New marketplace → Import from a repository → plak ${CURSOR_PLUGIN_REPO} → stel de toegang in → bewaar.`],
+      ['У Cursor відкрийте Customize → знайдіть «Mijn Ruimte» → Install → оберіть «користувач».', 'Open in Cursor Customize → zoek «Mijn Ruimte» → Install → kies «gebruiker».'],
+      ['Біля сервера plugin-mijn-ruimte-mijn-ruimte натисніть вхід: Cursor відкриє цей сайт.', 'Klik bij de server plugin-mijn-ruimte-mijn-ruimte op aanmelden: Cursor opent deze site.'],
+      DOZVIL,
+      ['Для хмарних агентів Cursor: створіть ключ кнопкою вище й вставте його в кабінеті Cursor у плагін mijn-ruimte-sleutel → Configure.', 'Voor cloudagenten van Cursor: maak een sleutel met de knop hierboven en vul hem in het dashboard van Cursor in bij de plug-in mijn-ruimte-sleutel → Configure.'],
+      KLAAR,
+    ],
+    grens: ['Чесно: ринки команди в кабінеті Cursor є лише на тарифах Teams і Enterprise. Без них — плагін на своєму комп\'ютері (команда вище) або лише сервер MCP одним кліком. В офіційний ринок Cursor плагін потрапляє лише після перевірки командою Cursor.', 'Eerlijk: teammarkten in het dashboard van Cursor bestaan alleen op Teams en Enterprise. Anders: de plug-in op uw eigen computer (opdracht hierboven) of alleen de MCP-server met één klik. In de officiële markt van Cursor komt de plug-in pas na beoordeling door Cursor.'],
+    vereist: ['Працює, коли власник увімкнув прапорець koppelaar-cursor-v1: технічний профіль → смуга технічного режиму → «Перемикачі функцій». Тоді для Cursor діють лише дві документовані адреси повернення входу.', 'Werkt als de eigenaar de vlag koppelaar-cursor-v1 aanzette: technisch profiel → technische balk → «Functieschakelaars». Dan gelden voor Cursor alleen de twee gedocumenteerde terugkeeradressen.'],
+  };
+}
+
+export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
+  if (slug === 'cursor' && opties.cursorV1) return cursorReceptV1();
   const url = agentUrl(slug);
   switch (slug) {
     case 'claude': return {
@@ -110,6 +174,19 @@ export function recept(slug: AgentSlug): Recept {
         'Alleen ChatGPT in de browser, met Pro, Plus, Business, Enterprise of Education; in de mobiele ChatGPT-apps en in het gratis plan bestaat dit niet. Volgens OpenAI (oktober 2026) is volledige MCP met schrijf- en wijzigacties een bèta voor alleen Business en Enterprise/Edu (in Business zet een beheerder de ontwikkelaarsmodus aan, in Enterprise/Edu geeft een beheerder toegang), en Pro koppelt MCP alleen met leesrechten. Op Plus/Pro werken hulpmiddelen die schrijven of wijzigen (mail, bestand, opdracht) in ChatGPT dus mogelijk niet; lezen werkt wel.',
       ],
     };
+    case 'codex': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'opdracht', label: ['Скопіювати команду для OpenAI Codex', 'Opdracht voor OpenAI Codex kopiëren'], kopieer: codexCliOpdracht(slug), uitleg: ['Термінал або середовище розробки OpenAI Codex: одна команда додає власну адресу /codex із входом через оглядач.', 'Terminal of IDE van OpenAI Codex: één opdracht voegt het eigen adres /codex met browseraanmelding toe.'] },
+        { soort: 'config', label: ['Скопіювати блок для ~/.codex/config.toml', 'Blok voor ~/.codex/config.toml kopiëren'], kopieer: codexTomlConfig(slug), uitleg: ['Запасний шлях: додайте блок [mcp_servers.mijn-ruimte] у ~/.codex/config.toml.', 'Reserveweg: voeg het blok [mcp_servers.mijn-ruimte] toe aan ~/.codex/config.toml.'] },
+      ],
+      stappen: [
+        [`Виконайте в терміналі скопійовану команду codex mcp add mijn-ruimte --url ${url} або додайте блок у ~/.codex/config.toml.`, `Voer in de terminal de gekopieerde opdracht codex mcp add mijn-ruimte --url ${url} uit of zet het blok in ~/.codex/config.toml.`],
+        ['Під час першого звернення Codex сам знайде метадані OAuth (RFC 9728) і відкриє оглядач для підтвердження доступу.', 'Bij het eerste gebruik vindt Codex zelf de OAuth-metadata (RFC 9728) en opent de browser om de toegang te bevestigen.'],
+        DOZVIL, KLAAR,
+      ],
+      vereist: ['Працює у відкритому клієнті OpenAI Codex CLI та в розширенні Codex для середовища розробки з вашою підпискою ChatGPT або власним ключем OpenAI.', 'Werkt in de open OpenAI Codex CLI en in de Codex-extensie voor uw IDE met uw ChatGPT-abonnement of uw eigen OpenAI-sleutel.'],
+    };
     case 'cursor': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
@@ -134,6 +211,11 @@ export function recept(slug: AgentSlug): Recept {
         DOZVIL,
         ['Copilot у github.com (coding agent): Repository → Settings → Copilot → Coding agent → MCP configuration — той самий JSON з полем "url".', 'Copilot op github.com (coding agent): Repository → Settings → Copilot → Coding agent → MCP configuration — dezelfde JSON met het veld "url".'],
         KLAAR,
+      ],
+      // 16.11.2026: het adres /copilot is nu van Microsoft Copilot; GitHub Copilot heeft /githubcopilot. Wie VS Code eerder koppelde, moet opnieuw.
+      grens: [
+        `Адреса GitHub Copilot тепер ${url} (раніше закінчувалась на /copilot — та адреса відтепер належить Microsoft Copilot). Якщо ви підключали VS Code раніше, додайте сервер заново кнопкою вище: старе підключення за старою адресою більше не працює.`,
+        `Het adres van GitHub Copilot is nu ${url} (vroeger eindigde het op /copilot — dat adres is voortaan van Microsoft Copilot). Koppelde u VS Code eerder, voeg de server dan opnieuw toe met de knop hierboven: de oude koppeling op het oude adres werkt niet meer.`,
       ],
     };
     case 'gemini': return {
@@ -162,14 +244,34 @@ export function recept(slug: AgentSlug): Recept {
     case 'antigravity': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
-        { soort: 'opdracht', label: ['Скопіювати команду плагіна Antigravity', 'Opdracht voor Antigravity-plug-in kopiëren'], kopieer: `node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url ${url}`, uitleg: ['Термінал робочого простору Google Antigravity: одна команда налаштовує двосторонній міст із сайтом, браузером, ПК та сервером.', 'Terminal van de Google Antigravity-werkruimte: één opdracht stelt de tweerichtingsbrug met site, browser, pc en server in.'] },
-        { soort: 'config', label: ['Скопіювати settings.json для Antigravity', 'settings.json voor Antigravity kopiëren'], kopieer: geminiCliConfig(slug), uitleg: ['~/.gemini/settings.json або mcp.json: підключення за власною адресою /antigravity з автовиявленням OAuth (RFC 9728).', '~/.gemini/settings.json of mcp.json: koppeling op het eigen adres /antigravity met automatische OAuth-ontdekking (RFC 9728).'] },
+        { soort: 'opdracht', label: ['Скопіювати команду встановлення плагіна', 'Installatieopdracht van de plug-in kopiëren'], kopieer: antigravityPluginOpdracht(), uitleg: ['Термінал Antigravity CLI: плагін mijn-ruimte із GitHub (маніфест, сервер MCP /antigravity і навичка). Без ключів у файлах.', 'Terminal van Antigravity CLI: de plug-in mijn-ruimte uit GitHub (manifest, MCP-server /antigravity en vaardigheid). Geen sleutels in bestanden.'] },
+        { soort: 'config', label: ['Скопіювати mcp_config.json для Antigravity', 'mcp_config.json voor Antigravity kopiëren'], kopieer: antigravityConfig(slug), uitleg: ['~/.gemini/config/mcp_config.json (усі проєкти) або .agents/mcp_config.json (один проєкт): поле serverUrl із власною адресою /antigravity; вхід OAuth Antigravity знаходить сам (RFC 9728).', '~/.gemini/config/mcp_config.json (alle projecten) of .agents/mcp_config.json (één project): veld serverUrl met het eigen adres /antigravity; de OAuth-aanmelding vindt Antigravity zelf (RFC 9728).'] },
+        { soort: 'web', label: ['Відкрити репозиторій плагіна', 'Repository van de plug-in openen'], href: ANTIGRAVITY_PLUGIN_URL, uitleg: ['Також плагін можна покласти в .agents/plugins/ проєкту або в ~/.gemini/config/plugins/.', 'De plug-in kan ook in .agents/plugins/ van het project of in ~/.gemini/config/plugins/ staan.'] },
       ],
       stappen: [
-        [`Виконайте скопійовану команду в терміналі Google Antigravity або додайте конфігурацію з адресою ${url} у ~/.gemini/settings.json.`, `Voer de gekopieerde opdracht uit in de terminal van Google Antigravity of zet de configuratie met het adres ${url} in ~/.gemini/settings.json.`],
-        ['Плагін Mijn Ruimte увімкне двосторонній зв’язок: керування сайтом, браузерним розширенням, локальним ПК (agent.mjs) та сервером.', 'De Mijn Ruimte-plug-in activeert de tweerichtingsverbinding: beheer van site, browserextensie, lokale pc (agent.mjs) en server.'],
+        [`Виконайте скопійовану команду в терміналі (agy plugin install) або вставте конфігурацію з адресою ${url} у ~/.gemini/config/mcp_config.json.`, `Voer de gekopieerde opdracht uit in de terminal (agy plugin install) of zet de configuratie met het adres ${url} in ~/.gemini/config/mcp_config.json.`],
+        ['Antigravity сам відкриє браузер для входу OAuth, коли сервер MCP під’єднається; ключ у файл вставляти не треба.', 'Antigravity opent zelf de browser voor de OAuth-aanmelding zodra de MCP-server verbindt; een sleutel in het bestand is niet nodig.'],
         DOZVIL, KLAAR,
       ],
+      grens: ['Чесно: Antigravity читає serverUrl (Streamable HTTP); httpUrl і ~/.gemini/settings.json належать Gemini CLI і тут не працюють.', 'Eerlijk: Antigravity leest serverUrl (Streamable HTTP); httpUrl en ~/.gemini/settings.json horen bij Gemini CLI en werken hier niet.'],
+    };
+    // KOPPELAARS-001 (03.12.2026): ZCode. Hoofdweg = handmatige sleutel tvh_ (alleen geldig op /zcode, 30 dagen, alleen veilig lezen).
+    // OAuth alleen via loopback (RFC 8252): ZCode documenteert geen eigen terugkeeradres, dus dat verzinnen we niet.
+    case 'zcode': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'sleutel', label: ['Створити ключ для ZCode', 'Sleutel voor ZCode maken'], uitleg: ['Ключ tvh_ показують один раз. Він діє лише на адресі /zcode, 30 днів, і дає лише безпечне читання приватного простору. Відкликати можна на цій сторінці.', 'De tvh_-sleutel wordt één keer getoond. Hij werkt alleen op /zcode, 30 dagen, en geeft alleen veilig lezen in de privéruimte. Intrekken kan op deze pagina.'] },
+        { soort: 'config', label: ['Скопіювати налаштування для ZCode', 'Instellingen voor ZCode kopiëren'], kopieer: zcodeConfig(slug), uitleg: ['~/.zcode/cli/config.json (усі проєкти) або .zcode/config.json (лише цей проєкт): блок mcp.servers. Замініть tvh_ВСТАВТЕ_КЛЮЧ на свій ключ.', '~/.zcode/cli/config.json (alle projecten) of .zcode/config.json (alleen dit project): blok mcp.servers. Vervang tvh_ВСТАВТЕ_КЛЮЧ door uw sleutel.'] },
+        { soort: 'opdracht', label: ['Скопіювати адресу ринку плагінів', 'Adres van de plug-inmarkt kopiëren'], kopieer: ZCODE_MARKT, uitleg: ['Або плагін: ZCode → Plugin Marketplace → Add → Add plugin marketplace → вставте цю адресу → Install «mijn-ruimte», потім ключ у полі «Ключ tvh_ для ZCode» (приховане поле налаштувань плагіна).', 'Of de plug-in: ZCode → Plugin Marketplace → Add → Add plugin marketplace → plak dit adres → Install «mijn-ruimte», daarna de sleutel in het veld «Ключ tvh_ для ZCode» (verborgen veld in de instellingen van de plug-in).'] },
+      ],
+      stappen: [
+        ['Натисніть «Створити ключ для ZCode» і скопіюйте ключ tvh_… одразу: вдруге його не покажуть.', 'Klik op «Sleutel voor ZCode maken» en kopieer de sleutel tvh_… meteen: hij wordt maar één keer getoond.'],
+        [`Вставте налаштування з адресою ${agentUrl(slug)} і своїм ключем у ~/.zcode/cli/config.json → mcp.servers (або встановіть плагін з ринку ${ZCODE_MARKT} і вставте ключ у його налаштуваннях).`, `Zet de instellingen met het adres ${agentUrl(slug)} en uw sleutel in ~/.zcode/cli/config.json → mcp.servers (of installeer de plug-in uit de markt ${ZCODE_MARKT} en zet de sleutel in zijn instellingen).`],
+        ['Якщо ви поклали налаштування в .zcode/config.json проєкту, ZCode під’єднає сервер лише після кнопки «Trust» у вікні довіри до проєкту.', 'Staan de instellingen in .zcode/config.json van een project, dan koppelt ZCode de server pas na de knop «Trust» in het vertrouwensvenster van het project.'],
+        KLAAR,
+      ],
+      grens: ['Чесно: ZCode не документує власну адресу повернення OAuth. Тому основний шлях — ключ tvh_ у заголовку Authorization; вхід OAuth можливий лише через локальну адресу loopback (RFC 8252). Ключ дає лише безпечне читання приватного простору.', 'Eerlijk: ZCode documenteert geen eigen OAuth-terugkeeradres. Daarom is de hoofdweg een tvh_-sleutel in de kop Authorization; OAuth kan alleen via een lokaal loopback-adres (RFC 8252). De sleutel geeft alleen veilig lezen in de privéruimte.'],
+      vereist: ['Працює, лише коли власник увімкнув прапорець koppelaar-zcode-v1: технічний профіль → смуга технічного режиму → «Перемикачі функцій».', 'Werkt alleen als de eigenaar de vlag koppelaar-zcode-v1 aanzette: technisch profiel → technische balk → «Functieschakelaars».'],
     };
     case 'autoclaw': return {
       slug, serverNaam: SERVER_NAAM,
@@ -183,10 +285,74 @@ export function recept(slug: AgentSlug): Recept {
         DOZVIL, KLAAR,
       ],
     };
+    case 'windsurf': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'config', label: ['Скопіювати mcp_config.json для Windsurf', 'mcp_config.json voor Windsurf kopiëren'], kopieer: windsurfConfig(slug), uitleg: ['Windsurf (Cascade): вставте блок у ~/.codeium/windsurf/mcp_config.json або через Manage MCPs → View raw config.', 'Windsurf (Cascade): plak het blok in ~/.codeium/windsurf/mcp_config.json of via Manage MCPs → View raw config.'] },
+      ],
+      stappen: [
+        [`У редакторі Windsurf відкрийте панель Cascade → значок молотка (MCP) → Configure → вставте скопійований JSON з адресою ${url}.`, `Open in Windsurf het Cascade-paneel → hamerpictogram (MCP) → Configure → plak de gekopieerde JSON met het adres ${url}.`],
+        ['Натисніть Refresh біля сервера «mijn-ruimte» — Windsurf автоматично відкриє оглядач для OAuth-входу.', 'Klik op Refresh bij server «mijn-ruimte» — Windsurf opent vanzelf de browser voor OAuth-aanmelding.'],
+        DOZVIL, KLAAR,
+      ],
+    };
+    case 'cline': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'config', label: ['Скопіювати cline_mcp_settings.json для Cline', 'cline_mcp_settings.json voor Cline kopiëren'], kopieer: clineConfig(slug), uitleg: ['Cline / Roo Code у VS Code чи Cursor: конфігурація streamableHttp для власної адреси /cline.', 'Cline / Roo Code in VS Code of Cursor: streamableHttp-configuratie voor het eigen adres /cline.'] },
+      ],
+      stappen: [
+        [`У панелі Cline відкрийте MCP Servers → Configure → Configure MCP Servers → додайте блок у cline_mcp_settings.json (адреса ${url}).`, `Open in het Cline-paneel MCP Servers → Configure → Configure MCP Servers → voeg het blok toe in cline_mcp_settings.json (adres ${url}).`],
+        ['Збережіть файл і підтвердьте підключення через OAuth або вкажіть резервний токен у заголовку Authorization, якщо розширення працює в автономному середовищі.', 'Bewaar het bestand en bevestig via OAuth of gebruik een reservetoken in de Authorization-kop als de extensie zonder browser draait.'],
+        DOZVIL, KLAAR,
+      ],
+    };
+    case 'devin': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'config', label: ['Скопіювати налаштування MCP для Devin', 'MCP-configuratie voor Devin kopiëren'], kopieer: mcpJsonConfig(slug), uitleg: ['Cognition Devin (app.devin.ai): Settings → MCP Servers → Add MCP Server (HTTP / OAuth).', 'Cognition Devin (app.devin.ai): Settings → MCP Servers → Add MCP Server (HTTP / OAuth).'] },
+      ],
+      stappen: [
+        [`На сторінці Devin (https://app.devin.ai) перейдіть до Settings → MCP Servers → Add MCP Server і вкажіть URL ${url}.`, `Ga op Devin (https://app.devin.ai) naar Settings → MCP Servers → Add MCP Server en vul URL ${url} in.`],
+        ['Увімкніть OAuth-авторизацію (Dynamic Client Registration) та запустіть перевірку з’єднання.', 'Schakel OAuth-autorisatie (Dynamic Client Registration) in en start de verbindingscontrole.'],
+        DOZVIL, KLAAR,
+      ],
+    };
+    case 'opencode': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'opdracht', label: ['Скопіювати команду для OpenCode', 'Opdracht voor OpenCode kopiëren'], kopieer: opencodeCliOpdracht(slug), uitleg: ['Термінал OpenCode: одна команда підключає віддалений сервер /opencode з автовиявленням OAuth.', 'OpenCode-terminal: één opdracht koppelt de externe server /opencode met automatische OAuth-ontdekking.'] },
+        { soort: 'config', label: ['Скопіювати opencode.json', 'opencode.json kopiëren'], kopieer: opencodeConfig(slug), uitleg: ['Альтернатива: додайте секцію mcp.mijn-ruimte до ~/.config/opencode/opencode.json або opencode.json у проєкті.', 'Alternatief: voeg sectie mcp.mijn-ruimte toe aan ~/.config/opencode/opencode.json of opencode.json in uw project.'] },
+      ],
+      stappen: [
+        [`Виконайте в терміналі скопійовану команду або додайте блок із адресою ${url} до ~/.config/opencode/opencode.json.`, `Voer in de terminal de gekopieerde opdracht uit of voeg het blok met het adres ${url} toe aan ~/.config/opencode/opencode.json.`],
+        ['Запустіть opencode auth або першу дію MCP — клієнт відкриє оглядач для OAuth-підтвердження.', 'Voer opencode auth uit of start de eerste MCP-actie — de client opent de browser voor OAuth-bevestiging.'],
+        DOZVIL, KLAAR,
+      ],
+    };
+    // 16.11.2026: Microsoft Copilot ≠ GitHub Copilot. Stappen en veldnamen letterlijk uit Microsoft Learn («Connect your agent to an
+    // existing Model Context Protocol (MCP) server», Copilot Studio). Hier NIET tegen een echte tenant getest: dat vraagt een werkaccount.
+    case 'mscopilot': return {
+      slug, serverNaam: SERVER_NAAM,
+      knoppen: [
+        { soort: 'web', label: ['Відкрити Copilot Studio', 'Copilot Studio openen'], href: COPILOT_STUDIO_URL, uitleg: ['Microsoft Copilot Studio (copilotstudio.microsoft.com): тут створюють агента й додають йому інструменти. У звичайному Microsoft Copilot (copilot.microsoft.com) власного MCP-сервера додати не можна.', 'Microsoft Copilot Studio (copilotstudio.microsoft.com): hier maakt u een agent en geeft u die hulpmiddelen. In de gewone Microsoft Copilot (copilot.microsoft.com) kunt u geen eigen MCP-server toevoegen.'] },
+      ],
+      stappen: [
+        ['У Copilot Studio відкрийте свого агента (або створіть нового) і перевірте, що в його налаштуваннях увімкнено генеративну оркестрацію (generative orchestration) — без неї інструменти MCP не викликаються.', 'Open in Copilot Studio uw agent (of maak een nieuwe) en controleer dat in de instellingen generatieve orkestratie (generative orchestration) aan staat — zonder die worden MCP-hulpmiddelen niet aangeroepen.'],
+        [`Перейдіть на вкладку Tools → «Add a tool» → «New tool» → «Model Context Protocol». Заповніть: Server name — ${SERVER_NAAM}, Server description — кілька слів про ваш простір, Server URL — ${url}.`, `Ga naar het tabblad Tools → «Add a tool» → «New tool» → «Model Context Protocol». Vul in: Server name ${SERVER_NAAM}, Server description een paar woorden over uw ruimte, Server URL ${url}.`],
+        ['В Authentication виберіть «OAuth 2.0», тип — «Dynamic discovery», і натисніть «Create». Client id і secret не потрібні: Copilot Studio сам знаходить адреси входу й реєструється на сайті.', 'Kies bij Authentication «OAuth 2.0», type «Dynamic discovery», en klik «Create». Geen client-id of secret nodig: Copilot Studio vindt de aanmeldadressen zelf en registreert zich bij de site.'],
+        ['У вікні «Add tool» натисніть «Create a new connection» і ввійдіть: відкриється цей сайт із вікном «Дозволити» — перевірте дозволи й підтвердьте. Потім «Add to agent».', 'Klik in het venster «Add tool» op «Create a new connection» en meld u aan: deze site opent met het venster «Toestaan» — controleer de rechten en bevestig. Daarna «Add to agent».'],
+        KLAAR,
+      ],
+      vereist: [
+        'Лише робочий або навчальний обліковий запис Microsoft із доступом до Copilot Studio; з особистим обліковим записом і в споживчому Microsoft Copilot це не працює. Сервер підключається лише через Streamable HTTP. Кроки взято з довідки Microsoft (листопад 2026); на справжньому робочому обліковому записі це підключення ще не перевірено.',
+        'Alleen een werk- of schoolaccount van Microsoft met toegang tot Copilot Studio; met een persoonlijk account en in de consumentenversie van Microsoft Copilot werkt dit niet. De server koppelt alleen via Streamable HTTP. De stappen komen uit de handleiding van Microsoft (november 2026); op een echt werkaccount is deze koppeling nog niet getest.',
+      ],
+    };
   }
   // Onbereikbaar (alle slugs staan hierboven), maar TypeScript wil een pad: zonder knop, met het kale adres.
   return { slug, serverNaam: SERVER_NAAM, knoppen: [{ soort: 'config', label: ['Скопіювати mcp.json', 'mcp.json kopiëren'], kopieer: mcpJsonConfig(slug) }], stappen: [PLAK(url), DOZVIL, KLAAR] };
 }
 
 /** Heeft deze client een echte «één klik» van de maker (deeplink of een opdracht die alles doet)? */
-export const heeftEenKlik = (slug: AgentSlug): boolean => recept(slug).knoppen.some((k) => k.soort === 'deeplink' || k.soort === 'opdracht');
+export const heeftEenKlik = (slug: AgentSlug, opties: ReceptOpties = {}): boolean => recept(slug, opties).knoppen.some((k) => k.soort === 'deeplink' || k.soort === 'opdracht');

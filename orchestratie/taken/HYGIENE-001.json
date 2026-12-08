@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "HYGIENE-001",
+  "agent": "antigravity",
+  "tak": "feature/hygiene-001-20261206-231500",
+  "basisCommit": "18ac166c81a17124997c25985b7d5eae89291a29",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.5",
+  "regelsHash": "c084885828e73987be1aa4063c4558cdbbaa7f6e2a3d99065bc22710de1f922f",
+  "staat": "in_progress",
+  "gestart": "2026-12-06T22:28:40.931Z",
+  "bijgewerkt": "2026-12-06T22:28:40.931Z",
+  "omschrijving": "Хвиля 0 (HYGIENE-001): синхронізація git і дзеркала bron, захист гілок GitHub, перенесення супутніх пакетів, verwijzingen та архів на R:",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

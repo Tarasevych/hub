@@ -5,8 +5,9 @@
 import { useEffect, useId, useRef, type KeyboardEvent as RKE } from 'react';
 import { X } from 'lucide-react';
 import { focusTerug, focusbaar, houdTab } from '../platform/toegankelijk';
+import { useVlag } from '../functievlag-lezen';
 import { BRON_NAAM, BRON_STAND_NAAM, type ZoekBron, type ZoekBronStand, type ZoekFacets, type ZoekSoort, type ZoekTaal } from '../../shared/zoek-model';
-import { ALLE_BRONNEN, ALLE_FORMATEN, ALLE_SOORTEN, ALLE_TALEN, DATUM_PRESETS, MIN_PERCENTEN, SORTERINGEN, SOORT_NAAM, TAAL_NAAM, aantalFilters, type DatumPreset, type ZoekFilters } from './zoek-logica';
+import { ALLE_BRONNEN, ALLE_FORMATEN, ALLE_SOORTEN, ALLE_TALEN, DATUM_PRESETS, KLASSIEKE_ZOEK_BRONNEN, MIN_PERCENTEN, SORTERINGEN, SOORT_NAAM, TAAL_NAAM, aantalFilters, type DatumPreset, type ZoekFilters } from './zoek-logica';
 import type { Lang } from './zoek-kern';
 
 const T = {
@@ -27,10 +28,14 @@ export type FiltersProps = {
   lang: Lang; f: ZoekFilters; setF: (f: ZoekFilters) => void; facets?: ZoekFacets; stand: readonly ZoekBronStand[] | null;
   /** Telefoon: open als onderblad. */
   mobiel: boolean; open: boolean; onClose: () => void; openerRef: React.RefObject<HTMLElement | null>;
+  alleDiensten?: boolean;
 };
 
-export default function ZoekFilters({ lang, f, setF, facets, stand, mobiel, open, onClose, openerRef }: FiltersProps) {
+export default function ZoekFilters({ lang, f, setF, facets, stand, mobiel, open, onClose, openerRef, alleDiensten }: FiltersProps) {
   const t = T[lang]; const uid = useId(); const paneel = useRef<HTMLElement | null>(null);
+  const alleDienstenVlag = useVlag('zoek-alle-diensten-v1', false);
+  const toonAlleDiensten = typeof alleDiensten === 'boolean' ? alleDiensten : alleDienstenVlag;
+  const zichtbareBronnen = toonAlleDiensten ? ALLE_BRONNEN : KLASSIEKE_ZOEK_BRONNEN;
   const n = aantalFilters(f);
   const standVan = (b: ZoekBron) => stand?.find(s => s.bron === b);
   const beschikbaar = (b: ZoekBron) => !stand || standVan(b)?.stand !== 'niet_gekoppeld';
@@ -47,7 +52,7 @@ export default function ZoekFilters({ lang, f, setF, facets, stand, mobiel, open
         {mobiel && <button type='button' className='knop-icoon zk-paneel-sluit' aria-label={t.sluit} onClick={onClose}><X aria-hidden='true' /></button>}
       </div>
       <Groep kop={t.bron} kind='bron'>
-        {ALLE_BRONNEN.map(b => { const s = standVan(b); const uit = !beschikbaar(b); return <Vink key={b} aan={f.bronnen.includes(b)} label={BRON_NAAM[b][lang]} aantal={uit ? undefined : tel('bron', b)} onChange={() => toggle('bronnen', b)} disabled={uit} hint={s && s.stand !== 'klaar' ? BRON_STAND_NAAM[s.stand][lang] + (s.stand === 'indexeert' ? ` ${s.voortgang}%` : '') : undefined} />; })}
+        {zichtbareBronnen.map(b => { const s = standVan(b); const uit = !beschikbaar(b); return <Vink key={b} aan={f.bronnen.includes(b)} label={BRON_NAAM[b][lang]} aantal={uit ? undefined : tel('bron', b)} onChange={() => toggle('bronnen', b)} disabled={uit} hint={s && s.stand !== 'klaar' ? BRON_STAND_NAAM[s.stand][lang] + (s.stand === 'indexeert' ? ` ${s.voortgang}%` : '') : undefined} />; })}
       </Groep>
       <Groep kop={t.soort} kind='soort'>
         {ALLE_SOORTEN.filter(s => (facets && (facets.soort[s] || 0) > 0) || f.soorten.includes(s)).map(s => <Vink key={s} aan={f.soorten.includes(s as ZoekSoort)} label={SOORT_NAAM[s][lang]} aantal={tel('soort', s)} onChange={() => toggle('soorten', s)} />)}
@@ -89,7 +94,7 @@ export default function ZoekFilters({ lang, f, setF, facets, stand, mobiel, open
     return (
       <>
         <div className='zk-scrim' onClick={onClose} aria-hidden='true' />
-        <section ref={paneel} className='zk-paneel is-onderblad' role='dialog' aria-modal='true' aria-labelledby={`${uid}-h`} tabIndex={-1} onKeyDown={onKey} data-zoek-filters='onderblad'>{inhoud}</section>
+        <section ref={paneel} className='zk-paneel is-onderblad' role='dialog' aria-modal='true' aria-labelledby={`${uid}-h`} tabIndex={-1} onKeyDown={onKey} data-zoek-filters='onderblad' data-mq-laag-open='1'>{inhoud}</section>
       </>);
   }
   return <aside ref={paneel as React.RefObject<HTMLElement>} className='zk-paneel kaart' aria-labelledby={`${uid}-h`} data-zoek-filters='kolom'>{inhoud}</aside>;

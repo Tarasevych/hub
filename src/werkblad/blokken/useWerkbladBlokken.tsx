@@ -25,6 +25,7 @@ import { startItem } from '../bibliotheek/starten';
 import { useRegisterBadge } from '../bibliotheek/tegels';
 import * as K from '../canvas/kern';
 import { tr, type Lang } from '../soorten';
+import { useVlagStaat } from '../../functievlag-lezen';
 import './blokken.css';
 import './slepen.css';
 import './integratie.css';
@@ -48,6 +49,8 @@ export interface WerkbladBlokkenOpties {
   herladenV3: () => Promise<void>;
   /** Snelle-toegangtegels zoals de widget ze nu toont (zelfde volgorde). */
   snelToegangItems: string[];
+  ownerUserId?: string;
+  profiel?: string;
 }
 
 /** Onzichtbare hulp: elke tegel/subblok sleepbaar maken voor de sleepregelaar (data-wb-sleep), na elke weergave. */
@@ -86,17 +89,20 @@ export function useWerkbladBlokken(o: WerkbladBlokkenOpties) {
   const laatstePad = useRef<{ pad?: string; tijd: number }>({ tijd: 0 });
   const optRef = useRef(o); optRef.current = o;
   const laagSleutel = `${o.rctx.ruimte}:${klasse || 'computer'}`;
+  const { aan: blokkenVlag, klaar: vlaggenKlaar } = useVlagStaat('werkblad-blokken', false);
 
-  const laad = useCallback(async () => {
+  const laad = useCallback(async (force = false) => {
+    if (!vlaggenKlaar) return;
+    if (!blokkenVlag) { zetAan(false); return; }
     try {
-      const a = await laadBlokken();
+      const a = await laadBlokken(undefined, force, optRef.current.ownerUserId, optRef.current.profiel);
       if (!a.aan) { zetAan(false); return; }
       const l: Partial<Record<ApparaatKlasse, Blokken>> = {};
       for (const [k, v] of Object.entries(a.lagen) as [ApparaatKlasse, { versie: number; blokken: Blokken }][]) { l[k] = v.blokken; optRef.current.zetVersie(k, v.versie); }
       lagenB.current = l; zetLagen(l); zetAan(true);
     } catch { zetAan(false); }
-  }, []);
-  useEffect(() => { void laad(); }, [laad]);
+  }, [blokkenVlag, vlaggenKlaar, o.ownerUserId, o.profiel]);
+  useEffect(() => { void laad(false); }, [laad]);
 
   // -------------------------------------------------------------- welk blok hoort bij een canvasobject
   const blokVan = useCallback((e: DesktopEntry, a: ApparaatKlasse | null = optRef.current.klasse): BlokInhoud | null => {
@@ -135,13 +141,13 @@ export function useWerkbladBlokken(o: WerkbladBlokkenOpties) {
         if (e instanceof BlokkenVerouderd) {
           zetStaat({ staat: 'mislukt', fout: tr(o2.lang, 'Змінено в іншій вкладці', 'Gewijzigd in een ander tabblad') });
           o2.melding(tr(o2.lang, 'Блоки змінено в іншій вкладці або на іншому пристрої. Показано новішу версію — повторіть свою зміну.', 'De blokken zijn in een ander tabblad of op een ander apparaat gewijzigd. De nieuwere versie wordt getoond — herhaal uw wijziging.'));
-          await o2.herladenV3(); await laad();
+          await o2.herladenV3(); await laad(true);
         } else if (e instanceof BlokkenGeweigerd) {
           const tech = e.fouten.some((f) => f.startsWith('item-niet-toegestaan'));
           zetStaat({ staat: 'mislukt', fout: e.code });
           o2.melding(tech ? tr(o2.lang, 'Сервер не дозволив: цей значок можна тримати лише в технічному просторі. Зміну скасовано.', 'De server weigerde: dit icoon mag alleen in de technische ruimte staan. De wijziging is teruggedraaid.')
             : tr(o2.lang, `Сервер не прийняв зміну (${e.fouten[0] || e.code}). Зміну скасовано.`, `De server weigerde de wijziging (${e.fouten[0] || e.code}). De wijziging is teruggedraaid.`));
-          await laad();
+          await laad(true);
         } else zetStaat({ staat: 'mislukt', fout: String((e as Error)?.message || e) });
       }
     });
@@ -491,7 +497,7 @@ export function useWerkbladBlokken(o: WerkbladBlokkenOpties) {
   const herstel = useCallback(async (welke: 'na' | 'voor' = 'na') => {
     try {
       const r = await herstelBlokken(welke);
-      await optRef.current.herladenV3(); await laad();
+      await optRef.current.herladenV3(); await laad(true);
       optRef.current.melding(r.hersteld ? tr(optRef.current.lang, `Блоки відновлено: ${r.hersteld}.`, `Blokken hersteld: ${r.hersteld}.`) : tr(optRef.current.lang, 'Немає збережених блоків для відновлення.', 'Er zijn geen bewaarde blokken om te herstellen.'));
     } catch (e) { optRef.current.melding(tr(optRef.current.lang, `Не вдалося відновити (${String((e as Error)?.message || e)}).`, `Herstellen mislukt (${String((e as Error)?.message || e)}).`)); }
   }, [laad]);
@@ -572,5 +578,11 @@ export function useWerkbladBlokken(o: WerkbladBlokkenOpties) {
       opKies={(b, n, oo) => { zetKiezer(null); voerUit(b, n, oo); }} opSluit={() => zetKiezer(null)} />
   ) : null;
 
-  return { aan, blokVan, vakVoor, losseTegel, paneel, kiezerVenster, opCanvasCommit, herstel, schema: BLOKKEN_SCHEMA };
+  const hernoemBlok = useCallback((inst: string, titel: string) => {
+    const b = huidige()[inst];
+    if (!b) return;
+    pasToe({ [inst]: { ...b, wortel: { ...b.wortel, titel }, bron: 'eigen' } }, null, { direct: true });
+  }, [huidige, pasToe]);
+
+  return { aan, blokVan, vakVoor, losseTegel, paneel, kiezerVenster, opCanvasCommit, herstel, hernoemBlok, schema: BLOKKEN_SCHEMA };
 }

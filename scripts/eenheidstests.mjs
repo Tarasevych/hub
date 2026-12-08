@@ -2,12 +2,12 @@
 // Gebruik: DATABASE_URL=... TOTP_ENCRYPTION_KEY_V1=... RECOVERY_CODE_PEPPER=... node scripts/eenheidstests.mjs
 import { build } from 'esbuild';
 import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const binPad = resolve('node_modules/.bin');
-if (process.env.PATH && !process.env.PATH.split(':').includes(binPad)) process.env.PATH = `${binPad}:${process.env.PATH}`;
+if (process.env.PATH && !process.env.PATH.split(delimiter).includes(binPad)) process.env.PATH = `${binPad}${delimiter}${process.env.PATH}`;
 
 // Binnen de repo (node_modules moet resolvebaar zijn); rapporten/ staat in .gitignore.
 const filter = process.argv[2] || '';

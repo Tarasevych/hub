@@ -13,7 +13,10 @@ import {
 import { githubTokenVoor, githubWeg, setPatLezer } from './github-toegang';
 import { oauthOntkoppelen, oauthStarten, oauthTerugkeer, oauthVernieuwen } from './github-oauth';
 import { appInstallaties, appOntkoppelen, appRepos, appTokenVernieuwen } from './github-app';
-import { appSleutel, oauthApp } from './github-koppeling-opslag';
+import { appSleutel, isGeslotenFout, isKoppelingKluisGesloten, oauthApp } from './github-koppeling-opslag';
+import { eenklikFeiten } from './github-eenklik';
+import { createGithubWerkruimteRoutes } from './github-werkruimte';
+import type { GithubEenklikFeiten } from '../shared/github-werkruimte';
 import { githubLade } from './ruimte-bord-github';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
 import type { PrVoorstel } from '../shared/github-pr';
@@ -25,7 +28,7 @@ import type { PrVoorstel } from '../shared/github-pr';
  * bestaande eenheidstests) ongewijzigd werken, en is er maar één plek die de lade kan vergroten — de poort.
  */
 export type GhWie = string | { userId: string; ruimte?: AiRuimte | null };
-const wieUit = (v: GhWie): { userId: string; ruimte: AiRuimte } =>
+export const wieUit = (v: GhWie): { userId: string; ruimte: AiRuimte } =>
   typeof v === 'string' ? { userId: v, ruimte: 'prive' } : { userId: String(v.userId || ''), ruimte: ruimteOf(v.ruimte ?? 'prive') };
 
 const API = 'https://api.github.com';
@@ -63,16 +66,31 @@ export const setGithubDeps = (deps: { fetch?: typeof fetch; token?: (userId: str
 
 export type GhResult<T> = { ok: true; data: T; rate?: { remaining: number; reset: number } } | { ok: false; error: string; status: number };
 
-async function gh(wie: GhWie, path: string, init: { method?: string; body?: unknown; graphql?: string } = {}): Promise<GhResult<any>> {
+export async function ghAanroep(
+  wie: GhWie,
+  path: string,
+  init: { method?: string; body?: unknown; graphql?: string; variables?: Record<string, unknown> } = {},
+): Promise<GhResult<any>> {
+  return gh(wie, path, init);
+}
+
+async function gh(
+  wie: GhWie,
+  path: string,
+  init: { method?: string; body?: unknown; graphql?: string; variables?: Record<string, unknown> } = {},
+): Promise<GhResult<any>> {
   const { userId, ruimte } = wieUit(wie);
   const token = await tokenOf(userId, ruimte);
   if (!token) return { ok: false, error: 'GITHUB_TOKEN_MISSING', status: 409 };
   let res: Response;
   try {
+    const gqlBody = init.graphql
+      ? JSON.stringify(init.variables ? { query: init.graphql, variables: init.variables } : { query: init.graphql })
+      : undefined;
     res = await doFetch(init.graphql ? `${API}/graphql` : `${API}${path}`, {
       method: init.graphql ? 'POST' : init.method || 'GET',
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'mijn-ruimte', 'X-GitHub-Api-Version': '2022-11-28', ...(init.body || init.graphql ? { 'Content-Type': 'application/json' } : {}) },
-      body: init.graphql ? JSON.stringify({ query: init.graphql }) : init.body ? JSON.stringify(init.body) : undefined,
+      body: gqlBody ?? (init.body ? JSON.stringify(init.body) : undefined),
       signal: AbortSignal.timeout(20_000), redirect: 'error',
     });
   } catch { return { ok: false, error: 'GITHUB_UNREACHABLE', status: 502 }; }
@@ -97,6 +115,7 @@ export const shapeRepo = (r: any) => ({
   id: n(r.id), name: s(r.name, 100), fullName: s(r.full_name, 140), private: !!r.private, fork: !!r.fork, archived: !!r.archived, description: s(r.description, 300), language: s(r.language, 40),
   stars: n(r.stargazers_count), forks: n(r.forks_count), openIssues: n(r.open_issues_count), defaultBranch: s(r.default_branch, 80), pushedAt: s(r.pushed_at, 40), updatedAt: s(r.updated_at, 40), url: s(r.html_url, 200),
   owner: s(r.owner?.login, 60), visibility: s(r.visibility, 20), license: s(r.license?.spdx_id, 40), topics: Array.isArray(r.topics) ? r.topics.slice(0, 10).map((t: unknown) => s(t, 40)) : [],
+  permissions: r.permissions ? { admin: !!r.permissions.admin, maintain: !!r.permissions.maintain, push: !!r.permissions.push, triage: !!r.permissions.triage, pull: r.permissions.pull !== false } : undefined,
 });
 export const shapeIssue = (i: any) => ({
   number: n(i.number), title: s(i.title, 300), state: s(i.state, 20), isPull: !!i.pull_request || i.draft !== undefined || !!i.head, draft: !!i.draft, merged: !!i.merged_at, author: userOf(i.user)?.login || '', comments: n(i.comments),
@@ -125,7 +144,16 @@ export const validRepo = (v: unknown): string => (typeof v === 'string' && REPO.
 // ---- bewerkingen (los van HTTP, dus testbaar en door MCP-hulpmiddelen te gebruiken) ----
 export async function ghStatus(wie: GhWie) {
   const me = await gh(wie, '/user');
-  if (!me.ok) return me.error === 'GITHUB_TOKEN_MISSING' ? ({ ok: true, data: { connected: false } } as GhResult<any>) : me;
+  if (!me.ok) {
+    if (me.error !== 'GITHUB_TOKEN_MISSING') return me;
+    const { userId, ruimte } = wieUit(wie);
+    if (await isKoppelingKluisGesloten(userId, ruimte)) {
+      const weg = await githubWeg(userId, ruimte).catch(() => null);
+      if (weg?.via) return { ok: false, error: 'SLEUTELKLUIS_GESLOTEN', status: 423 } as GhResult<any>;
+    }
+    const eenklik = await eenklikFeiten(userId, ruimte).catch(() => undefined);
+    return { ok: true, data: { connected: false, ...(eenklik ? { eenklik } : {}) } } as GhResult<any>;
+  }
   return { ok: true, data: { connected: true, login: s(me.data.login, 60), name: s(me.data.name, 100), avatar: s(me.data.avatar_url, 200), url: s(me.data.html_url, 200), publicRepos: n(me.data.public_repos), privateRepos: n(me.data.total_private_repos), followers: n(me.data.followers) }, rate: me.rate } as GhResult<any>;
 }
 /**
@@ -166,10 +194,15 @@ export async function ghKoppeling(wie: GhWie): Promise<GhResult<any>> {
  * token en geen client secret: alleen de client id en het App ID (publieke gegevens die ook in de adresbalk van GitHub staan),
  * de scopes, de termijn en langs welke weg de server nu praat.
  */
-async function koppelExtra(userId: string, ruimte: AiRuimte = 'prive'): Promise<{ verbinding: GithubVerbindingFeiten | null; oauthKlaar: boolean; oauthClientId: string; appKlaar: boolean; appId: string; instel: ReturnType<typeof githubInstelWaarden> }> {
+async function koppelExtra(userId: string, ruimte: AiRuimte = 'prive'): Promise<{ verbinding: GithubVerbindingFeiten | null; oauthKlaar: boolean; oauthClientId: string; appKlaar: boolean; appId: string; instel: ReturnType<typeof githubInstelWaarden>; eenklik?: GithubEenklikFeiten }> {
   const leeg = { verbinding: null, oauthKlaar: false, oauthClientId: '', appKlaar: false, appId: '', instel: githubInstelWaarden(SERVICE_HOSTS.github) };
   try {
-    const [weg, oauth, app] = await Promise.all([githubWeg(userId, ruimte).catch(() => null), oauthApp(userId).catch(() => null), appSleutel(userId).catch(() => null)]);
+    const [weg, oauth, app, eenklik] = await Promise.all([
+      githubWeg(userId, ruimte).catch(() => null),
+      oauthApp(userId, ruimte).catch(() => null),
+      appSleutel(userId, ruimte).catch(() => null),
+      eenklikFeiten(userId, ruimte).catch(() => undefined),
+    ]);
     return {
       ...leeg,
       verbinding: weg ? { via: weg.via, scopes: weg.scopes.map((x) => s(x, 40)), verlooptOp: n(weg.verlooptOp), vernieuwbaar: weg.via !== 'pat', installatie: n(weg.installatie), repos: weg.repos.map((x) => s(x, 140)), bijgewerktOp: n(weg.bijgewerktOp) } : null,
@@ -177,16 +210,28 @@ async function koppelExtra(userId: string, ruimte: AiRuimte = 'prive'): Promise<
       oauthClientId: oauth && oauth !== 'onleesbaar' ? s(oauth.clientId, 80) : '',
       appKlaar: !!app && app !== 'onleesbaar',
       appId: app && app !== 'onleesbaar' ? s(app.appId || app.clientId, 80) : '',
+      ...(eenklik ? { eenklik } : {}),
     };
   } catch { return leeg; }
 }
-export async function ghRepos(wie: GhWie, q: { query?: string; page?: number }) {
+export async function ghRepos(wie: GhWie, q: { query?: string; page?: number; sort?: string; filter?: string; language?: string }) {
   const page = Math.max(1, Math.min(20, Math.floor(Number(q.page) || 1)));
-  const res = await gh(wie, `/user/repos?sort=pushed&per_page=30&page=${page}&affiliation=owner,collaborator,organization_member`);
+  const apiSort = ['pushed', 'updated', 'full_name', 'created'].includes(String(q.sort)) ? String(q.sort) : 'pushed';
+  const res = await gh(wie, `/user/repos?sort=${apiSort}&per_page=30&page=${page}&affiliation=owner,collaborator,organization_member`);
   if (!res.ok) return res;
   let repos = (res.data as any[]).map(shapeRepo);
+  const filter = String(q.filter || 'all');
+  if (filter === 'public') repos = repos.filter((r) => !r.private);
+  else if (filter === 'private') repos = repos.filter((r) => r.private);
+  else if (filter === 'sources') repos = repos.filter((r) => !r.fork && !r.archived);
+  else if (filter === 'forks') repos = repos.filter((r) => r.fork);
+  else if (filter === 'archived') repos = repos.filter((r) => r.archived);
+  const taal = String(q.language || '').trim().toLowerCase();
+  if (taal) repos = repos.filter((r) => r.language.toLowerCase() === taal);
   const needle = String(q.query || '').trim().toLowerCase();
-  if (needle) repos = repos.filter((r) => `${r.fullName} ${r.description} ${r.language}`.toLowerCase().includes(needle));
+  if (needle) repos = repos.filter((r) => `${r.fullName} ${r.description} ${r.language} ${(r.topics || []).join(' ')}`.toLowerCase().includes(needle));
+  if (q.sort === 'stars') repos = [...repos].sort((a, b) => b.stars - a.stars || a.fullName.localeCompare(b.fullName));
+  else if (q.sort === 'issues') repos = [...repos].sort((a, b) => b.openIssues - a.openIssues || a.fullName.localeCompare(b.fullName));
   return { ok: true, data: { repos, page, hasMore: (res.data as any[]).length === 30 }, rate: res.rate } as GhResult<any>;
 }
 export async function ghRepo(wie: GhWie, repo: string) {
@@ -526,7 +571,7 @@ export function createGithubRoutes(deps: {
     'POST /api/owner/github/status': route('status', false, (u) => ghStatus(u)),
     // Koppelkaart (github.*/accounts): staat + sleutelgegevens uit de kluis, zonder enige tokenwaarde.
     'POST /api/owner/github/koppeling': route('koppeling', false, (u) => ghKoppeling(u)),
-    'POST /api/owner/github/repos': route('repos', false, (u, b) => ghRepos(u, { query: String(b.query ?? ''), page: Number(b.page) })),
+    'POST /api/owner/github/repos': route('repos', false, (u, b) => ghRepos(u, { query: String(b.query ?? ''), page: Number(b.page), sort: String(b.sort ?? ''), filter: String(b.filter ?? ''), language: String(b.language ?? '') })),
     'POST /api/owner/github/repo': route('repo', false, withRepo((u, r) => ghRepo(u, r))),
     'POST /api/owner/github/issues': route('issues', false, withRepo((u, r, b) => ghIssues(u, r, { state: String(b.state ?? ''), kind: String(b.kind ?? '') }))),
     'POST /api/owner/github/commits': route('commits', false, withRepo((u, r, b) => ghCommits(u, r, b.branch ? String(b.branch) : undefined))),
@@ -544,6 +589,7 @@ export function createGithubRoutes(deps: {
     // `bevestiging_id`: de stand van een eerder verzoek. Laat geladen: dev-mg-bevestiging.ts importeert dit bestand.
     'POST /api/owner/github/pr/voorstel': route('pr_voorstel', true, async (u, b) => (await import('./dev-mg-bevestiging')).prVoorstelRoute(u, b) as Promise<GhResult<any>>),
     ...koppelRoutes(deps),
+    ...createGithubWerkruimteRoutes(deps),
   };
 }
 
@@ -598,15 +644,19 @@ function koppelRoutes(deps: Parameters<typeof createGithubRoutes>[0]) {
       const host = hostVan(ctx.event);
       const veiligeHost = host === SERVICE_HOSTS.github ? host : SERVICE_HOSTS.github;
       if (host !== SERVICE_HOSTS.github) return omleiding(veiligeHost, 'GITHUB_OAUTH_HOST_ONJUIST');
-      const anker = deps.anchor ? await deps.anchor(ctx.event).catch(() => null) : null;
-      if (!anker?.user?.id) return omleiding(veiligeHost, 'OWNER_GITHUB_SESSION_REQUIRED');
-      if (!(await rateLimit(`github:oauth:cb:${anker.user.id}`, 20, 600, { failClosed: true })).ok) return omleiding(veiligeHost, 'RATE_LIMITED');
-      const uit = await oauthTerugkeer({
-        state: String(ctx.query?.state || ''), code: String(ctx.query?.code || ''), fout: String(ctx.query?.error || ''),
-        host, sessieToken: cookieVan(ctx.event, sessieCookie), userId: anker.user.id,
-      });
-      await deps.audit(anker.user.id, 'owner.github.oauth.callback', uit.ok ? 'success' : 'failure', { reason: uit.ok ? '' : uit.fout, login: uit.ok ? uit.data.login : '', ruimte: uit.ok ? uit.data.ruimte : '' });
-      return omleiding(veiligeHost, uit.ok ? 'ok' : uit.fout);
+      try {
+        const anker = deps.anchor ? await deps.anchor(ctx.event).catch(() => null) : null;
+        if (!anker?.user?.id) return omleiding(veiligeHost, 'OWNER_GITHUB_SESSION_REQUIRED');
+        if (!(await rateLimit(`github:oauth:cb:${anker.user.id}`, 20, 600, { failClosed: true })).ok) return omleiding(veiligeHost, 'RATE_LIMITED');
+        const uit = await oauthTerugkeer({
+          state: String(ctx.query?.state || ''), code: String(ctx.query?.code || ''), fout: String(ctx.query?.error || ''),
+          host, sessieToken: cookieVan(ctx.event, sessieCookie), userId: anker.user.id,
+        });
+        await deps.audit(anker.user.id, 'owner.github.oauth.callback', uit.ok ? 'success' : 'failure', { reason: uit.ok ? '' : uit.fout, login: uit.ok ? uit.data.login : '', ruimte: uit.ok ? uit.data.ruimte : '' }).catch(() => undefined);
+        return omleiding(veiligeHost, uit.ok ? 'ok' : uit.fout);
+      } catch (err) {
+        return omleiding(veiligeHost, isGeslotenFout(err) ? 'SLEUTELKLUIS_GESLOTEN' : 'GITHUB_KOPPELING_BEWAREN_MISLUKT');
+      }
     }],
 
     'POST /api/owner/github/oauth/vernieuwen': [async (ctx: any) => {
@@ -631,8 +681,14 @@ function koppelRoutes(deps: Parameters<typeof createGithubRoutes>[0]) {
       const weg = String(bodyOf(ctx.body).weg || 'oauth');
       // Ontkoppelen raakt ALLEEN de lade waarin deze mens nu staat: wie technisch ontkoppelt, verliest zijn persoonlijke
       // koppeling niet, en wie persoonlijk ontkoppelt, laat de technische staan.
+      // SEC-002 (integraties-13): eerst de webhooks van deze lade weg (bij GitHub zolang de token nog werkt, hier altijd),
+      // anders blijven issues van vreemden na het ontkoppelen in spiegel en bord binnenkomen.
+      // Geen console in dit bestand (hier komt de token langs): een mislukte opruiming staat als vaste code in de auditregel.
+      // Без console у цьому файлі (тут проходить токен): невдале прибирання — сталий код у записі аудиту.
+      const haken = await import('./github-werkruimte').then((m) => m.ghWebhooksOpruimen({ userId: auth.user.id, ruimte: p.ruimte }))
+        .catch(() => null);
       const uit = weg === 'app' ? await appOntkoppelen(auth.user.id, p.ruimte) : await oauthOntkoppelen(auth.user.id, p.ruimte);
-      await deps.audit(auth.user.id, 'owner.github.ontkoppelen', uit.ok ? 'success' : 'failure', { weg, reason: uit.ok ? '' : uit.fout, ruimte: p.ruimte });
+      await deps.audit(auth.user.id, 'owner.github.ontkoppelen', uit.ok ? 'success' : 'failure', { weg, reason: uit.ok ? '' : uit.fout, ruimte: p.ruimte, webhooks: haken?.rijen ?? null, ...(haken ? {} : { webhooksFout: 'WEBHOOKS_OPRUIMEN_MISLUKT' }) });
       return uit.ok ? json({ ok: true, ...uit.data }) : error(uit.fout, uit.status);
     }],
 
@@ -643,9 +699,9 @@ function koppelRoutes(deps: Parameters<typeof createGithubRoutes>[0]) {
       if (p.weigering) return p.weigering;
       const auth = p.auth;
       if (!(await rateLimit(`github:app:lijst:${auth.user.id}`, 60, 600, { failClosed: true })).ok) return error('RATE_LIMITED', 429);
-      const uit = await appInstallaties(auth.user.id);
+      const uit = await appInstallaties(auth.user.id, p.ruimte);
       if (!uit.ok) return error(uit.fout, uit.status);
-      const repos = await appRepos(auth.user.id);
+      const repos = await appRepos(auth.user.id, p.ruimte);
       return json({ ok: true, ...uit.data, repos: repos.ok ? repos.data.repos : [], doel: GITHUB_APP_DOEL });
     }],
 

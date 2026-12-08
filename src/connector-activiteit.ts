@@ -9,13 +9,18 @@ import { COMMAND_LABELS } from './agenten-gegevens';
 import { textOf } from './mcp-teksten';
 import { siteToolOorzaak, siteToolStatus, siteToolTitel } from '../shared/mcp-acties';
 import { activiteitNaamUitJournaal } from '../shared/meldingen-soorten';
+import { vertaalAanmeldMethode } from '../shared/meldingen-ecosysteem/tolk';
 import { abonneerGelezen, stuurGelezen } from './meldingen/gelezen-sync';
+export { vertaalAanmeldMethode };
 
 export type ActivityEvent = {
   id: string; source: string; kind: 'command' | 'tool' | 'grant' | 'site'; type: string; subject: string;
   status: string; createdAt: number; finishedAt: number | null; platform?: string;
   /** AI-actie op de site (owner.mcp.tool): hulpmiddel, doel, client en bij mislukking de foutcode/reden. */
   tool?: string; doel?: string; client?: string; geweigerd?: boolean; code?: string; reden?: string; eind?: string;
+  /** HERSTEL-001 (MELD-6): безпечний ідентифікатор запису пристрою (UUID) та код способу входу для перекладу на клієнті. */
+  apparaatId?: string;
+  methode?: string;
   /** 22.10.2026: sfeer van de regel (shared/meldingen-soorten.ts) — de server zet hem en levert alleen de sfeer van dit tabblad. */
   sfeer?: 'prive' | 'technisch';
 };
@@ -39,9 +44,10 @@ export const statusInfo = (status: string, lang: Lang) => {
 
 /** Namen van sitegebeurtenissen (auditacties) in de taal van de site. Onbekende acties krijgen een nette algemene naam. */
 const SITE_LABELS: Record<string, [string, string]> = {
-  'owner.mail.send.committed': ['Лист надіслано', 'Bericht verzonden'], 'owner.mail.account.disconnected': ['Поштовий акаунт відключено', 'Mailaccount ontkoppeld'], 'owner.mail.labels.modified': ['Мітки листа змінено', 'Labels van bericht gewijzigd'],
+  'owner.mail.send.committed': ['Лист надіслано', 'Bericht verzonden'], 'owner.mail.account.disconnected': ['Поштовий обліковий запис відключено', 'Mailaccount ontkoppeld'], 'owner.mail.labels.modified': ['Мітки листа змінено', 'Labels van bericht gewijzigd'],
   'owner.github.issue_create': ['Створено issue на GitHub', 'Issue aangemaakt op GitHub'], 'owner.github.issue_comment': ['Коментар додано на GitHub', 'Reactie geplaatst op GitHub'],
-  'owner.mcp.grant.approved': ['Claude отримав доступ', 'Claude kreeg toegang'], 'owner.mcp.grant.denied': ['Доступ для Claude відхилено', 'Toegang voor Claude geweigerd'], 'owner.mcp.grant.revoked': ['Доступ Claude відкликано', 'Toegang van Claude ingetrokken'],
+  // SEC-002 interface-02: geen vaste «Claude» — WELKE klant staat in de context van de regel (e.client, zie activiteitContext).
+  'owner.mcp.grant.approved': ['ШІ-клієнт отримав доступ', 'AI-klant kreeg toegang'], 'owner.mcp.grant.denied': ['Доступ для ШІ-клієнта відхилено', 'Toegang voor AI-klant geweigerd'], 'owner.mcp.grant.revoked': ['Доступ ШІ-клієнта відкликано', 'Toegang van AI-klant ingetrokken'],
   'owner.browser.grant.created': ['Браузер підключено', 'Browser gekoppeld'], 'owner.browser.grant.revoked': ['Доступ браузера відкликано', 'Browsertoegang ingetrokken'], 'owner.browser.account.logout': ['Вихід у браузері', 'Afgemeld in de browser'],
   'owner.agent.paired': ['Пристрій або браузер підключено', 'Apparaat of browser gekoppeld'], 'owner.agent.revoked': ['Пристрій або браузер відключено', 'Apparaat of browser losgekoppeld'],
   'owner.browser.enabled': ['ШІ отримав доступ до браузера', 'AI kreeg toegang tot de browser'], 'owner.browser.disabled': ['Доступ ШІ до браузера вимкнено', 'Toegang van de AI tot de browser uitgeschakeld'],
@@ -55,6 +61,7 @@ const SITE_LABELS: Record<string, [string, string]> = {
   // внутрішній нідерландський ідентифікатор в українському інтерфейсі.
   'owner.mail.contacten.scan.gestart': ['Почалася перевірка адрес у пошті', 'Controle van de adressen in de mail gestart'], 'owner.mail.contacten.scan.klaar': ['Перевірку адрес у пошті завершено', 'Controle van de adressen in de mail voltooid'],
   'owner.mail.contacten.scan.beleid': ['Змінено, що робити при помилках перевірки адрес', 'Gedrag bij fouten van de adrescontrole gewijzigd'],
+  'owner.mail.contacten.scan.voorkeur': ['Змінено дозвіл на перевірку адрес окремої скриньки', 'Toestemming voor adrescontrole per mailbox gewijzigd'],
   'owner.mail.afzender.audit.gestart': ['Почалася перевірка відправників', 'Controle van de afzenders gestart'], 'owner.mail.afzender.audit.klaar': ['Перевірку відправників завершено', 'Controle van de afzenders voltooid'],
   'owner.mail.afzender.geverifieerd': ['Відправника позначено перевіреним', 'Afzender als geverifieerd gemarkeerd'], 'owner.mail.afzender.verdacht': ['Відправника позначено підозрілим', 'Afzender als verdacht gemarkeerd'],
   'owner.mail.afzender.ingetrokken': ['Перевірку відправника відкликано', 'Verificatie van afzender ingetrokken'], 'owner.mail.afzender.markering-opgeheven': ['Позначку відправника знято', 'Markering van afzender opgeheven'], 'owner.mail.afzender.bijgewerkt': ['Дані відправника оновлено', 'Gegevens van afzender bijgewerkt'],
@@ -63,6 +70,8 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.mail.compose.send': ['Лист надіслано', 'Bericht verzonden'], 'owner.mail.compose.scheduled': ['Лист заплановано', 'Bericht ingepland'], 'owner.mail.compose.cancelled': ['Заплановане надсилання скасовано', 'Geplande verzending geannuleerd'],
   'owner.mail.send.prepared': ['Лист підготовлено до надсилання', 'Bericht klaargezet voor verzending'], 'owner.mail.item.updated': ['Лист змінено', 'Bericht gewijzigd'], 'owner.mail.item.imported': ['Листи імпортовано', 'Berichten geïmporteerd'],
   'owner.mail.ai_vertaling.settings': ['Змінено налаштування панелі ШІ в пошті', 'Instellingen van het AI-paneel in de mail gewijzigd'],
+  // MAILAI-005: подія згоди на спільний рушій (MAILAI-003) не мала назви й показувалася як «Дія на сайті: …».
+  'owner.mail.ai_vertaling.dienst_akkoord': ['Змінено згоду на спільний рушій ШІ в пошті', 'Akkoord voor een gedeelde AI-motor in de mail gewijzigd'],
   'owner.mail.google-oauth.completed': ['Gmail підключено', 'Gmail gekoppeld'], 'owner.mail.google-account.disconnected': ['Gmail відключено', 'Gmail ontkoppeld'],
   'owner.mail.microsoft-oauth.started': ['Почато підключення Outlook', 'Koppelen van Outlook gestart'], 'owner.mail.microsoft-oauth.completed': ['Outlook підключено', 'Outlook gekoppeld'],
   'owner.mail.primary-identity-linked': ['Основну пошту пов’язано з обліковим записом', 'Hoofdmailbox aan het account gekoppeld'], 'owner.mail.additional-account-recorded': ['Додано ще одну поштову скриньку', 'Extra mailbox toegevoegd'],
@@ -73,6 +82,39 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.extensie.ingetrokken': ['Доступ розширення браузера закрито', 'Toegang van de browserextensie gesloten'], 'owner.extensie.geweigerd': ['Розширенню браузера відмовлено в доступі', 'Browserextensie geweigerd'],
   'owner.extensie.caps-herzien': ['Дозволи розширення браузера звужено', 'Rechten van de browserextensie beperkt'], 'owner.extensie.beleid': ['Змінено правила розширення браузера', 'Regels van de browserextensie gewijzigd'],
   'owner.extensie.verlengd': ['Доступ розширення браузера продовжено', 'Toegang van de browserextensie verlengd'], 'owner.extensie.beheer.ingetrokken': ['Адміністратор закрив доступ розширення', 'Beheerder sloot de toegang van de extensie'],
+  'owner.klantrelatie.klant': ['Створено досьє клієнта', 'Klantdossier aangemaakt'],
+  'owner.klantrelatie.aanvraag': ['Зафіксовано нове звернення клієнта', 'Nieuwe klantaanvraag vastgelegd'],
+  'owner.klantrelatie.wijzig': ['Оновлено досьє клієнта', 'Klantdossier bijgewerkt'],
+  'owner.klantrelatie.wissen': ['Видалено досьє клієнта', 'Klantdossier verwijderd'],
+  'owner.klantrelatie.kans': ['Створено угоду в клієнтських взаєминах', 'Verkoopkans aangemaakt'],
+  'owner.klantrelatie.fase': ['Змінено етап угоди з клієнтом', 'Fase van verkoopkans gewijzigd'],
+  'owner.klantrelatie.contact': ['Записано взаємодію з клієнтом', 'Contactmoment vastgelegd'],
+  'owner.klantrelatie.taak': ['Додано завдання щодо клієнта', 'Vervolgtaak voor klant toegevoegd'],
+  'owner.klantrelatie.afronden': ['Завершено завдання щодо клієнта', 'Vervolgtaak voor klant afgerond'],
+  'owner.klantrelatie.afspraak': ['Заплановано зустріч із клієнтом у календарі', 'Afspraak met klant ingepland in agenda'],
+  'owner.klantrelatie.hulp': ['Підготовлено чернетку за досьє клієнта', 'Tekstvoorstel voor klantdossier voorbereid'],
+  'owner.ecosysteem.koppeling.aangemaakt': ['Створено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling aangemaakt'],
+  'owner.ecosysteem.koppeling.verwijderd': ['Видалено міжслужбовий зв’язок ресурсів', 'Ecosysteemkoppeling verwijderd'],
+  'owner.taken.federatie.mutatie': ['Оновлено завдання у федерації завдань', 'Taak bijgewerkt in takenfederatie'],
+  'owner.taken.nahaduvannya.sync': ['Синхронізовано нагадування у NAHADUVANNYA.md', 'Herinneringen gesynchroniseerd met NAHADUVANNYA.md'],
+  'owner.mail.pijplijn.uitgevoerd': ['Виконано автоматичний конвеєр правил пошти', 'Automatische e-mailpijplijn uitgevoerd'],
+  'owner.crm.dossier.bekeken': ['Переглянуто 360°-досьє клієнта CRM', '360°-klantdossier in CRM bekeken'],
+  'owner.cloud.adapter.overdracht': ['Виконано перенесення файла між адаптерами хмари', 'Bestandsoverdracht tussen cloudadapters uitgevoerd'],
+  'owner.huis.automatisering.uitgevoerd': ['Виконано некритичне правило розумного дому', 'Niet-kritieke regel van slim huis uitgevoerd'],
+  'owner.huis.automatisering.geweigerd_kritiek': ['Відхилено критичну команду у правилі розумного дому', 'Kritieke opdracht in huisregel geblokkeerd'],
+  'owner.github.afstemming.gesynchroniseerd': ['Синхронізовано потік GitHub ↔ Звірка ↔ Стрім пам’яті', 'Stroom GitHub ↔ Afstemming ↔ Geheugen gesynchroniseerd'],
+  'owner.zoek.sessie.geindexeerd': ['Побудовано оперативний індекс пошуку сесії (DEK)', 'Sessie-zoekindex opgebouwd (DEK)'],
+  'owner.zoek.semantisch.opgebouwd': ['Побудовано векторний індекс пошуку простору', 'Semantische zoekvectoren opgebouwd'],
+  'owner.mcp.klant.oauth.gestart': ['Розпочато авторизацію OAuth 2.1 (PKCE) зовнішнього MCP', 'OAuth 2.1 (PKCE) voor externe MCP-server gestart'],
+  'owner.mcp.klant.oauth.verbonden': ['Підключено зовнішній сервер MCP через OAuth 2.1', 'Externe MCP-server verbonden via OAuth 2.1'],
+  'owner.api.v1.schrijf': ['Виконано ідемпотентний запис через /api/v1', 'Idempotente schrijfactie via /api/v1 uitgevoerd'],
+  'owner.ecosysteem.webhook.aangemaakt': ['Зареєстровано HMAC-вебвиклик екосистеми', 'HMAC-webhook van ecosysteem geregistreerd'],
+  'owner.ecosysteem.webhook.ontvangen': ['Отримано й перевірено вхідний HMAC-вебвиклик', 'Inkomende HMAC-webhook ontvangen en geverifieerd'],
+  'owner.ecosysteem.webhook.afgeleverd': ['Доставлено вихідний HMAC-вебвиклик події екосистеми', 'Uitgaande HMAC-webhook van ecosysteem afgeleverd'],
+  'owner.ai.werkstroom.opgeslagen': ['Збережено міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom opgeslagen'],
+  'owner.ai.werkstroom.uitgevoerd': ['Виконано міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom uitgevoerd'],
+  'owner.ai.werkstroom.noodstop': ['Активовано аварійний вимикач робочих потоків', 'Noodstop voor ecosysteem-werkstromen geactiveerd'],
+  'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
 };
 const siteTitle = (e: ActivityEvent, lang: Lang): string => {
   // Een AI-actie noemt wat ze deed en waarop («Прочитав файл …»), niet het algemene «mcp tool».
@@ -92,7 +134,7 @@ const siteTitle = (e: ActivityEvent, lang: Lang): string => {
 /** Naam van de actie in de taal van de site (nooit de Engelse beschrijving). */
 export function activityTitle(e: ActivityEvent, lang: Lang): string {
   if (e.kind === 'site') return siteTitle(e, lang);
-  if (e.kind === 'grant') return lang === 'uk' ? `Claude підключено: ${e.subject}` : `Claude verbonden: ${e.subject}`;
+  if (e.kind === 'grant') return lang === 'uk' ? `ШІ підключено: ${e.subject || 'невідомий клієнт'}` : `AI verbonden: ${e.subject || 'onbekende klant'}`;
   // INTEG-001: zonder eigen naam zeggen WAT het is (een hulpmiddel, een commando op welk apparaat) — niet alleen de kale code.
   if (e.kind === 'tool') return textOf(e.type, lang)?.title || (lang === 'uk' ? `Інструмент «${e.type}»` : `Hulpmiddel «${e.type}»`);
   const label = COMMAND_LABELS[e.type];
@@ -106,7 +148,7 @@ export function activityLink(e: ActivityEvent, lang: Lang): { href: string; labe
   return { href: `https://mcp.tarasevych.com/agents#${pending ? 'pending' : 'overview'}`, label: pending ? (lang === 'uk' ? 'Прийняти рішення' : 'Beslissen') : (lang === 'uk' ? 'Відкрити' : 'Openen') };
 }
 export const sourceLabel = (source: string, lang: Lang): string => ({
-  claude: 'Claude', agent: lang === 'uk' ? 'Пристрій' : 'Apparaat', browser: lang === 'uk' ? 'Браузер' : 'Browser',
+  claude: lang === 'uk' ? 'ШІ-підключення' : 'AI-verbinding', agent: lang === 'uk' ? 'Пристрій' : 'Apparaat', browser: lang === 'uk' ? 'Браузер' : 'Browser',
 } as Record<string, string>)[source] || source;
 
 /** Besturingssysteem van een apparaat in gewone woorden (alleen wat de agent zelf opgeeft). */
@@ -123,12 +165,25 @@ export const platformNaam = (p?: string): string => {
 export function activiteitContext(e: ActivityEvent, lang: Lang): string | undefined {
   const delen: string[] = [];
   if (e.kind === 'command') delen.push(`${sourceLabel(e.source, lang)} «${e.subject}»`);
-  else if (e.kind === 'grant') delen.push(`Claude · ${e.subject}`);
-  else if (e.kind === 'tool') delen.push(sourceLabel(e.source, lang));
+  else if (e.kind === 'grant') delen.push(`${lang === 'uk' ? 'ШІ' : 'AI'} · ${e.subject}`);
+  // SEC-002 interface-02: de server geeft bij een aanroep de naam van de klant die hem vroeg (subject); anders de algemene bron.
+  else if (e.kind === 'tool') delen.push(e.subject || sourceLabel(e.source, lang));
   else if (e.client) delen.push(e.client);
+  const methodeLabel = vertaalAanmeldMethode(e.methode, lang);
+  if (methodeLabel) delen.push(methodeLabel);
   const os = platformNaam(e.platform);
   if (os) delen.push(os);
-  if (e.doel) delen.push(e.doel.length > 80 ? `${e.doel.slice(0, 79)}…` : e.doel);
+  if (e.doel) {
+    const ruwDoel = e.doel
+      .split(/\s*·\s*/)
+      .map((stuk) => vertaalAanmeldMethode(stuk, lang) || stuk.trim())
+      .filter(Boolean)
+      .join(' · ');
+    if (ruwDoel && (!methodeLabel || ruwDoel.toLowerCase() !== methodeLabel.toLowerCase())) {
+      const zonderDubbel = methodeLabel && ruwDoel.startsWith(`${methodeLabel} · `) ? ruwDoel.slice(methodeLabel.length + 3) : ruwDoel;
+      if (zonderDubbel) delen.push(zonderDubbel.length > 80 ? `${zonderDubbel.slice(0, 79)}…` : zonderDubbel);
+    }
+  }
   const uit = delen.map((d) => d.trim()).filter(Boolean).join(' · ');
   return uit || undefined;
 }
@@ -193,7 +248,8 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
           // INTEG-001: de pop-up weet welke regel in het paneel bij haar hoort (meldingId) en over wie/wat het gaat (context).
           const meldingId = `a:${e.id}`, context = activiteitContext(e, l);
           if (e.status === 'pending_approval') {
-            const who = `${sourceLabel(e.source, l)}${e.kind === 'command' ? `, ${e.subject}` : ''}`;
+            // SEC-002 interface-02: bij een aanroep WIE vraagt (naam van de klant van de server), niet de algemene bron.
+            const who = e.kind === 'tool' && e.subject ? e.subject : `${sourceLabel(e.source, l)}${e.kind === 'command' ? `, ${e.subject}` : ''}`;
             say({
               text: l === 'uk' ? `Очікує вашого рішення: ${title} (${who})` : `Wacht op uw beslissing: ${title} (${who})`,
               explain: meldingUitleg({ groep: 'waiting', sectie: 'mcp', lang: l }), kind: 'warning', source: 'mcp', transient: true, link: activityLink(e, l), topic: onderwerp, meldingId, context,
@@ -201,7 +257,7 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
           } else if (e.kind === 'grant') {
             say({
               text: title, kind: 'success', source: 'mcp', transient: true, meldingId, context, link: activityLink(e, l),
-              explain: l === 'uk' ? 'Claude має доступ. Його можна будь-коли відкликати в розділі «Агенти».' : 'Claude heeft toegang. Die kunt u altijd intrekken onder Agenten.',
+              explain: l === 'uk' ? `«${e.subject || 'невідомий клієнт'}» має доступ. Якщо це підключали не ви — відкличте його в розділі «Агенти».` : `«${e.subject || 'onbekende klant'}» heeft toegang. Koppelde u dit niet zelf, trek het dan in onder Agenten.`,
             });
           } else if (st.group !== 'active' && st.group !== 'waiting') {
             const m = activiteitMeldingTekst(e, l);
@@ -231,11 +287,12 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
   useEffect(() => {
     const opOpslag = (ev: StorageEvent) => { if (ev.key === READ_KEY(scope)) setRead((current) => mergeRead(current, loadRead(scope))); };
     window.addEventListener('storage', opOpslag);
+    if (!scope || scope === 'anon') return () => { window.removeEventListener('storage', opOpslag); };
     const stop = abonneerGelezen((ids) => setRead((current) => { const next = mergeRead(current, ids); if (next.size === current.size) return current; saveRead(scope, next); return next; }));
     return () => { window.removeEventListener('storage', opOpslag); stop(); };
   }, [scope]);
-  const markRead = (id: string) => { stuurGelezen([id]); setRead((current) => { if (current.has(id)) return current; const next = new Set(current); next.add(id); return saveRead(scope, next); }); };
-  const markAllRead = () => { stuurGelezen(events.map((e) => e.id)); setRead((current) => { const next = new Set(current); for (const e of events) next.add(e.id); return saveRead(scope, next); }); };
+  const markRead = (id: string) => { if (scope && scope !== 'anon') stuurGelezen([id]); setRead((current) => { if (current.has(id)) return current; const next = new Set(current); next.add(id); return saveRead(scope, next); }); };
+  const markAllRead = () => { if (scope && scope !== 'anon') stuurGelezen(events.map((e) => e.id)); setRead((current) => { const next = new Set(current); for (const e of events) next.add(e.id); return saveRead(scope, next); }); };
   return { events, read, available, markRead, markAllRead, refresh: poll };
 }
 

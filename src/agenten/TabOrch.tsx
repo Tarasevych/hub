@@ -16,7 +16,9 @@ import { besluitCodeTekst, type OrchRegelsInhoud } from '../../shared/eigenaar-b
 import { besluitFoutCode, besluitOndertekenen, besluitStarten, besluitVolgen, type Gestart } from '../besluit/besluit-client';
 import type { OrchOverzicht, OrchRegelsOverzicht, OrchTaak, OrchVoorstel, OrchZaak } from '../../shared/orch-model';
 import { orchFoutTekst, orchInleveren, orchOverzicht, orchRegels, orchToepassen, orchVoorstelIntrekken, orchVoorstelMaken, type InleverUitkomst, type ToepassenUitkomst } from '../orch/orch-client';
+import KlimopPaneel from './KlimopPaneel';
 import '../orch/orch.css';
+import './agenten-inspectie-maquette.css';
 
 const STATUS_TOON: Record<string, Toon> = { in_progress: 'info', integrated: 'ok', released: 'ok', installed: 'ok', bevroren: 'warn', geannuleerd: 'off' };
 const kort = (s: string | null | undefined, n = 12) => (s ? s.slice(0, n) : '—');
@@ -52,6 +54,12 @@ export default function TabOrch({ tr }: { tr: Tr }) {
         <div className='ag-knoppen'><Knop onClick={() => void laden()} icoon={<RefreshCw />} title={tr('Перечитати стан із робочої копії на сервері', 'De staat opnieuw uit de werkkopie op de server lezen')} data='orch-vernieuw'>{tr('Оновити', 'Vernieuwen')}</Knop></div>
         <p className='ag-blok-uitleg'>{tr('Координація агентів: одна пам’ять, одна система правил, одна черга інтеграції, один випуск — для Claude, Antigravity, ChatGPT, Codex, Grok, Copilot, Gemini, Cursor. Джерело правди: AGENTS.md і orchestratie/ у робочій копії на сервері; те саме читає node scripts/orch.mjs.', 'Agentcoördinatie: één geheugen, één regelsysteem, één integratiewachtrij, één release — voor Claude, Antigravity, ChatGPT, Codex, Grok, Copilot, Gemini, Cursor. Bron van waarheid: AGENTS.md en orchestratie/ in de werkkopie op de server; node scripts/orch.mjs leest hetzelfde.')}</p>
       </header>
+      <p className='ag-meta' data-orch-vaardigheden-links='1'>
+        {tr('Навички агентів:', 'Agentvaardigheden:')}{' '}
+        <a className='ag-link' href='#extern'>{tr('Бібліотека навичок та інспектор MCP', 'Vaardighedenbibliotheek en MCP-inspector')}</a>
+        {' · '}
+        <a className='ag-link' href='#agent/antigravity'>{tr('З’єднувач та навички Antigravity', 'Antigravity-connector en vaardigheden')}</a>
+      </p>
       {laadFout && <p className='ag-fout' role='alert'>{laadFout}</p>}
       {!data && !laadFout && <p className='bsl-stil'><Loader2 size={14} className='bsl-spin' aria-hidden='true' /> {tr('Завантаження…', 'Laden…')}</p>}
       {data && !data.repo.aanwezig && <div className='orch-waarsch' role='alert' data-orch-geen-repo><TriangleAlert size={18} aria-hidden='true' /><div>
@@ -76,6 +84,7 @@ export default function TabOrch({ tr }: { tr: Tr }) {
     {data?.repo.aanwezig && <Taken tr={tr} lang={lang} data={data} open={open} setOpen={setOpen} />}
     {data?.repo.aanwezig && <Inleveren tr={tr} lang={lang} ctx={ctx} data={data} naKlaar={laden} />}
     {data?.repo.aanwezig && <Regels tr={tr} lang={lang} ctx={ctx} naKlaar={laden} acties={acties} />}
+    <KlimopPaneel tr={tr} lang={lang} ctx={ctx} />
     <Melding uitkomst={acties.uitkomst} tr={tr} onSluit={() => acties.setUitkomst(null)} />
   </div>;
 }
@@ -183,7 +192,7 @@ function Regels({ tr, lang, ctx, naKlaar, acties }: { tr: Tr; lang: 'uk' | 'nl';
   const onderteken = useCallback(async (v: OrchVoorstel, g: Gestart) => {
     setFout(''); setBezig('passkey');
     try { const b = await besluitOndertekenen(ctx, g); setLeef({ besluit: b }); if (b.staat === 'ondertekend') await volg(v, b.id); else { setBezig(''); if (b.staat === 'klaar') await toepassen(v, b.id); } }
-    catch (e) { const code = besluitFoutCode(e); setBezig(''); if (code === 'PASSKEY_GEANNULEERD') setFout(tr('Підпис скасовано або не вдався. Натисніть «Підтвердити passkey ще раз».', 'De handtekening is geannuleerd of mislukt. Klik op «Passkey opnieuw bevestigen».')); else { setGestart(null); setFout(besluitCodeTekst(lang, code) || code); } }
+    catch (e) { const code = besluitFoutCode(e); setBezig(''); if (code === 'PASSKEY_GEANNULEERD') setFout(tr('Підпис скасовано або не вдався. Натисніть «Підтвердити ключем доступу ще раз».', 'De handtekening is geannuleerd of mislukt. Klik op «Passkey opnieuw bevestigen».')); else { setGestart(null); setFout(besluitCodeTekst(lang, code) || code); } }
   }, [ctx, lang, toepassen, tr, volg]);
   const start = useCallback(async (v: OrchVoorstel) => {
     setFout(''); setBezig('starten'); setLeef({ besluit: null });
@@ -193,15 +202,15 @@ function Regels({ tr, lang, ctx, naKlaar, acties }: { tr: Tr; lang: 'uk' | 'nl';
     setGestart(g); await onderteken(v, g);
   }, [ctx, lang, onderteken]);
 
-  const blok = !ov ? '' : !ov.schakelaar.orchRegelsPasskey ? besluitCodeTekst(lang, 'BESLUIT_UIT') : !ov.repo.schoon ? tr('У робочій копії є незакомічені зміни — спершу наведіть лад через SSH (git status).', 'De werkkopie heeft niet-gecommitte wijzigingen — ruim eerst op via SSH (git status).') : !kanPasskey() ? tr('Відкрийте цю сторінку в браузері з підтримкою passkey.', 'Open deze pagina in een browser die passkeys ondersteunt.') : '';
+  const blok = !ov ? '' : !ov.schakelaar.orchRegelsPasskey ? besluitCodeTekst(lang, 'BESLUIT_UIT') : !ov.repo.schoon ? tr('У робочій копії є незакомічені зміни — спершу наведіть лад через SSH (git status).', 'De werkkopie heeft niet-gecommitte wijzigingen — ruim eerst op via SSH (git status).') : !kanPasskey() ? tr('Відкрийте цю сторінку в браузері з підтримкою ключів доступу.', 'Open deze pagina in een browser die passkeys ondersteunt.') : '';
   const eind = leef.besluit && ['klaar', 'geweigerd', 'mislukt', 'verlopen'].includes(leef.besluit.staat);
   return <section className='ag-blok' aria-labelledby='orch-regels-titel' data-orch-regels>
     <header className='ag-blok-kop'>
       <h3 className='ag-blok-titel' id='orch-regels-titel'><Fingerprint aria-hidden='true' /> {tr('Правила координації', 'Coördinatieregels')} <HulpVraag k='orch.regels' lang={lang} /></h3>
-      {ov && !bewerk && <div className='ag-knoppen'><Knop onClick={() => { setBewerk(true); setKlaar(null); setTeksten({ ...ov.bestanden }); }} icoon={<FileText />} disabled={!!blok} title={blok || tr('Відкриває редактор AGENTS.md, beleid.json і BESLUITEN.md. Зміна набуде сили лише після перевірки, підпису passkey і злиття гілки.', 'Opent de editor voor AGENTS.md, beleid.json en BESLUITEN.md. De wijziging geldt pas na controle, passkey-handtekening en het samenvoegen van de tak.')} data='orch-regels-bewerk'>{tr('Змінити правила', 'Regels wijzigen')}</Knop></div>}
-      <p className='ag-blok-uitleg'>{tr('Правила, за якими працюють усі агенти; змінюються лише через перевірку й ваш підпис passkey.', 'De regels waarnaar alle agenten werken; ze veranderen alleen via controle en uw passkey-handtekening.')}</p>
+      {ov && !bewerk && <div className='ag-knoppen'><Knop onClick={() => { setBewerk(true); setKlaar(null); setTeksten({ ...ov.bestanden }); }} icoon={<FileText />} disabled={!!blok} title={blok || tr('Відкриває редактор AGENTS.md, beleid.json і BESLUITEN.md. Зміна набуде сили лише після перевірки, підпису ключа доступу і злиття гілки.', 'Opent de editor voor AGENTS.md, beleid.json en BESLUITEN.md. De wijziging geldt pas na controle, passkey-handtekening en het samenvoegen van de tak.')} data='orch-regels-bewerk'>{tr('Змінити правила', 'Regels wijzigen')}</Knop></div>}
+      <p className='ag-blok-uitleg'>{tr('Правила, за якими працюють усі агенти; змінюються лише через перевірку й ваш підпис ключа доступу.', 'De regels waarnaar alle agenten werken; ze veranderen alleen via controle en uw passkey-handtekening.')}</p>
     </header>
-    <p className='ag-meta'>{tr('Зміна → перевірка (regelsVersie вища, запис у BESLUITEN.md, beleid.json валідний) → підпис passkey (root записує підтвердження) → гілка regels/<versie>-<час> із новим regels.lock.json і CONTEXT-COMPACT.md іде в GitHub; агенти бачать нову версію й мають перечитати правила. Злиття в integratie лишається за вами.', 'Wijziging → controle (regelsVersie hoger, regel in BESLUITEN.md, beleid.json geldig) → passkey-handtekening (root legt de bevestiging vast) → tak regels/<versie>-<tijd> met nieuwe regels.lock.json en CONTEXT-COMPACT.md gaat naar GitHub; agenten zien de nieuwe versie en moeten de regels herlezen. Samenvoegen in integratie blijft aan u.')}</p>
+    <p className='ag-meta'>{tr('Зміна → перевірка (regelsVersie вища, запис у BESLUITEN.md, beleid.json валідний) → підпис ключа доступу (root записує підтвердження) → гілка regels/<versie>-<час> із новим regels.lock.json і CONTEXT-COMPACT.md іде в GitHub; агенти бачать нову версію й мають перечитати правила. Злиття в integratie лишається за вами.', 'Wijziging → controle (regelsVersie hoger, regel in BESLUITEN.md, beleid.json geldig) → passkey-handtekening (root legt de bevestiging vast) → tak regels/<versie>-<tijd> met nieuwe regels.lock.json en CONTEXT-COMPACT.md gaat naar GitHub; agenten zien de nieuwe versie en moeten de regels herlezen. Samenvoegen in integratie blijft aan u.')}</p>
     {blok && <p className='ag-fout' data-orch-blok>{blok}</p>}
     {fout && <p className='ag-fout' role='alert'>{fout}</p>}
     {klaar && <div className='ag-kaart ag-vers' data-orch-toegepast><p><CheckCircle2 size={16} aria-hidden='true' /> <b>{tr(`Правила ${klaar.voorstel.regelsVersie} застосовано в гілці`, `Regels ${klaar.voorstel.regelsVersie} toegepast in de tak`)}</b> <code>{klaar.tak}</code></p>
@@ -218,12 +227,12 @@ function Regels({ tr, lang, ctx, naKlaar, acties }: { tr: Tr; lang: 'uk' | 'nl';
       {voorstel && <div className='ag-kaart' data-orch-voorstel={voorstel.id}>
         <p><b>{tr('Пропозиція', 'Voorstel')} {voorstel.regelsVersie}</b> · hash <code>{kort(voorstel.hash, 16)}…</code> · kritiek <code>{kort(voorstel.kritiekHash, 16)}…</code></p>
         <ul className='orch-chips'>{Object.entries(voorstel.verschil).filter(([, v]: [string, OrchVoorstel['verschil'][string]]) => v.gewijzigd).map(([p, v]) => <li key={p}><code>{p}</code> +{v.toegevoegd} −{v.verwijderd}</li>)}</ul>
-        {voorstel.kritiekGewijzigd && <div className='orch-waarsch' data-orch-kritiek><TriangleAlert size={18} aria-hidden='true' /><span>{tr('Змінено критичні політики (kritiek): режими встановлення, захищені гілки, приватні ключі. Ваш підпис passkey підтверджує саме їх; після цього GitOps зможе встановлювати автоматично, якщо automatisch_beperkt дозволений.', 'Kritieke regels (kritiek) gewijzigd: installatiemodi, beschermde takken, privésleutels. Uw passkey-handtekening bevestigt precies die; daarna kan GitOps automatisch installeren als automatisch_beperkt is toegestaan.')}</span></div>}
+        {voorstel.kritiekGewijzigd && <div className='orch-waarsch' data-orch-kritiek><TriangleAlert size={18} aria-hidden='true' /><span>{tr('Змінено критичні політики (kritiek): режими встановлення, захищені гілки, приватні ключі. Ваш підпис ключа доступу підтверджує саме їх; після цього GitOps зможе встановлювати автоматично, якщо automatisch_beperkt дозволений.', 'Kritieke regels (kritiek) gewijzigd: installatiemodi, beschermde takken, privésleutels. Uw passkey-handtekening bevestigt precies die; daarna kan GitOps automatisch installeren als automatisch_beperkt is toegestaan.')}</span></div>}
         <div className='bsl-acties'>
           {gestart && fout
-            ? <button type='button' className='bsl-knop bsl-knop-primair' disabled={!!bezig} onClick={() => void onderteken(voorstel, gestart)} data-besluit-knop='opnieuw'><Fingerprint size={16} aria-hidden='true' />{tr('Підтвердити passkey ще раз', 'Passkey opnieuw bevestigen')}</button>
+            ? <button type='button' className='bsl-knop bsl-knop-primair' disabled={!!bezig} onClick={() => void onderteken(voorstel, gestart)} data-besluit-knop='opnieuw'><Fingerprint size={16} aria-hidden='true' />{tr('Підтвердити ключем доступу ще раз', 'Passkey opnieuw bevestigen')}</button>
             : <button type='button' className='bsl-knop bsl-knop-primair' disabled={!!bezig || !!blok} onClick={() => void start(voorstel)} data-besluit-knop='ondertekenen' title={tr('Підпис над відбитком саме цієї пропозиції. Root перевіряє підпис своїми ключами й записує підтвердження; далі сервер створює git-гілку.', 'Handtekening over de afdruk van precies dit voorstel. Root controleert de handtekening met zijn eigen sleutels en legt de bevestiging vast; daarna maakt de server een git-tak.')}>
-              {bezig === 'passkey' ? <><Loader2 size={16} className='bsl-spin' aria-hidden='true' />{tr('Підтвердіть на телефоні або ключі…', 'Bevestig op uw telefoon of sleutel…')}</> : bezig === 'starten' ? <><Loader2 size={16} className='bsl-spin' aria-hidden='true' />{tr('Готую рішення…', 'Besluit voorbereiden…')}</> : <><Fingerprint size={16} aria-hidden='true' />{tr('Підписати passkey й створити гілку', 'Ondertekenen met passkey en tak maken')}</>}
+              {bezig === 'passkey' ? <><Loader2 size={16} className='bsl-spin' aria-hidden='true' />{tr('Підтвердіть на телефоні або ключі…', 'Bevestig op uw telefoon of sleutel…')}</> : bezig === 'starten' ? <><Loader2 size={16} className='bsl-spin' aria-hidden='true' />{tr('Готую рішення…', 'Besluit voorbereiden…')}</> : <><Fingerprint size={16} aria-hidden='true' />{tr('Підписати ключем доступу й створити гілку', 'Ondertekenen met passkey en tak maken')}</>}
             </button>}
           <button type='button' className='bsl-knop' disabled={!!bezig} onClick={() => { void orchVoorstelIntrekken(ctx, voorstel.id).catch(() => undefined); setVoorstel(null); }} data-besluit-knop='intrekken'>{tr('Відкликати пропозицію', 'Voorstel intrekken')}</button>
         </div>

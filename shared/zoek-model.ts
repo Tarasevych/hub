@@ -1,11 +1,12 @@
 // ZOEKKERN v2 — HET UNIVERSELE ZOEKOBJECT EN HET CONTRACT VAN DE ZOEKKERN (Z1, 22.10.2026).
 // Dit bestand is het contract tussen de kern (backend/zoek-index.ts), de bronnen (Z2: backend/zoek/*), OCR/archieven (Z3),
-// de pagina /zoek (Z4: src/zoek/*) en de tests (Z5). Volledige uitleg: scratchpad/zoek-API.md (sectie «Зміни» bij
-// elke wijziging van een handtekening). Eén tabel: app.zoek_objecten (migrations/0100_zoek_kern.sql).
+// de pagina /zoek (Z4: src/zoek/*) en de tests (Z5). Volledige uitleg: docs/zoek/ZOEKEN.nl.md §4 (bij
+// elke wijziging van een handtekening bijwerken). Eén tabel: app.zoek_objecten (migrations/0100_zoek_kern.sql).
 //
 // De LADE (userId + ruimte) komt ALTIJD van de server (poort backend/ruimte-projecties.ts / gegevensLade), nooit uit het
 // verzoek. Een object zonder lade bestaat niet; een object buiten de lade van de aanroep wordt geweigerd (ZOEK_LADE_MISMATCH).
 import type { AiRuimte } from './ai-ruimte';
+import type { DeelbareDienst } from './ruimte-scheiding';
 
 // ------------------------------------------------------------------------------------------------ talen
 /** De negen talen van de opdracht. 'simple' = onbekend/gemengd. */
@@ -27,13 +28,23 @@ export const PG_STEMMER: Readonly<Record<ZoekTaal, string | null>> = Object.free
  * deelbare dienst hoort, de koppeling in DIENST_VAN_BRON. Een bron zonder dienst (ui/pagina/instelling/hulp) ligt in de
  * basislade van het verzoek (de ruimte van het tabblad).
  */
-export const ZOEK_BRONNEN = ['ui', 'pagina', 'instelling', 'hulp', 'mail', 'bijlage', 'cloud', 'drive', 'agenda', 'bord', 'github', 'contact', 'apparaat'] as const;
+export const KLASSIEKE_ZOEK_BRONNEN = [
+  'ui', 'pagina', 'instelling', 'hulp', 'mail', 'bijlage', 'cloud', 'drive', 'agenda', 'bord', 'github', 'contact', 'apparaat',
+] as const;
+export const UITGEBREIDE_ZOEK_BRONNEN = ['notities', 'klant', 'geheugen', 'afstemming', 'huis', 'social'] as const;
+export const DEK_ZOEK_BRONNEN = ['klant', 'geheugen'] as const;
+export const ZOEK_BRONNEN = [
+  'ui', 'pagina', 'instelling', 'hulp', 'mail', 'bijlage', 'cloud', 'drive', 'agenda', 'bord', 'github', 'contact', 'apparaat',
+  'notities', 'klant', 'geheugen', 'afstemming', 'huis', 'social',
+] as const;
 export type ZoekBron = typeof ZOEK_BRONNEN[number];
 export const isZoekBron = (v: unknown): v is ZoekBron => (ZOEK_BRONNEN as readonly string[]).includes(String(v));
+export const isDekZoekBron = (v: unknown): v is (typeof DEK_ZOEK_BRONNEN)[number] => (DEK_ZOEK_BRONNEN as readonly string[]).includes(String(v));
 /** Bron → deelbare dienst (shared/ruimte-scheiding.ts). null = basislade van het verzoek. 'calendar' (0093) heet nu 'agenda'. */
-export const DIENST_VAN_BRON: Readonly<Record<ZoekBron, 'mail' | 'cloud' | 'agenda' | 'contacten' | 'ai' | 'bord' | 'github' | null>> = Object.freeze({
+export const DIENST_VAN_BRON: Readonly<Record<ZoekBron, DeelbareDienst | null>> = Object.freeze({
   ui: null, pagina: null, instelling: null, hulp: null,
   mail: 'mail', bijlage: 'mail', contact: 'contacten', cloud: 'cloud', drive: 'cloud', agenda: 'agenda', bord: 'bord', github: 'github', apparaat: 'ai',
+  notities: 'notities', klant: 'crm', geheugen: 'geheugen', afstemming: 'afstemming', huis: 'huis', social: 'social',
 });
 export const BRON_NAAM: Readonly<Record<ZoekBron, { uk: string; nl: string }>> = Object.freeze({
   ui: { uk: 'Інтерфейс', nl: 'Interface' }, pagina: { uk: 'Сторінки', nl: 'Pagina’s' }, instelling: { uk: 'Налаштування', nl: 'Instellingen' },
@@ -41,11 +52,15 @@ export const BRON_NAAM: Readonly<Record<ZoekBron, { uk: string; nl: string }>> =
   cloud: { uk: 'Хмара', nl: 'Cloud' }, drive: { uk: 'Drive', nl: 'Drive' }, agenda: { uk: 'Календар', nl: 'Agenda' },
   bord: { uk: 'Дошка', nl: 'Bord' }, github: { uk: 'GitHub', nl: 'GitHub' }, contact: { uk: 'Контакти', nl: 'Contacten' },
   apparaat: { uk: 'Пристрої', nl: 'Apparaten' },
+  notities: { uk: 'Нотатки', nl: 'Notities' }, klant: { uk: 'Клієнти (CRM)', nl: 'Klanten (CRM)' },
+  geheugen: { uk: 'Пам’ять ШІ', nl: 'AI-geheugen' }, afstemming: { uk: 'Звірка ідей', nl: 'Afstemming' },
+  huis: { uk: 'Дім і пристрої', nl: 'Huis en apparaten' }, social: { uk: 'Соцмережі', nl: 'Sociale kanalen' },
 });
 
 export const ZOEK_SOORTEN = [
   'pagina', 'knop', 'menu', 'actie', 'veld', 'instelling', 'dialoog', 'integratie', 'hulp',          // interface
-  'bericht', 'bijlage', 'bestand', 'map', 'notitie', 'taak', 'afspraak', 'repo', 'issue', 'pull', 'commit', 'contact', 'apparaat', 'overig',
+  'bericht', 'bijlage', 'bestand', 'map', 'notitie', 'taak', 'afspraak', 'repo', 'issue', 'pull', 'commit', 'contact', 'apparaat',
+  'klant', 'knoop', 'kaart', 'bericht_sociaal', 'overig',
 ] as const;
 export type ZoekSoort = typeof ZOEK_SOORTEN[number];
 export const isZoekSoort = (v: unknown): v is ZoekSoort => (ZOEK_SOORTEN as readonly string[]).includes(String(v));
@@ -63,7 +78,7 @@ export const ZOEK_FORMATEN = ['pdf', 'docx', 'xlsx', 'pptx', 'txt', 'csv', 'md',
  * (id.*): de UI-catalogus (backend/zoek/catalogus-ui.ts) schrijft de dienst-id, de oudere bronnen 'id'. 'huis', 'api' en 'admin'
  * ontbraken tot 05.11.2026, waardoor de client elk catalogusobject van die diensten zonder link toonde (ORCH-001, oude fout).
  */
-export const ZOEK_ROUTE_HOSTS = ['hub', 'mail', 'cloud', 'id', 'identity', 'mcp', 'ai', 'github', 'huis', 'api', 'admin'] as const;
+export const ZOEK_ROUTE_HOSTS = ['hub', 'mail', 'cloud', 'id', 'identity', 'mcp', 'ai', 'github', 'crm', 'huis', 'api', 'admin'] as const;
 /**
  * Veilige overgang: host = dienst van de site, pad = waar binnen die dienst. Nooit een vrije URL.
  * `pad` is een pad («/instellingen») OF een tabblad-id van die dienst («account», «local»: zo schrijven de UI-catalogus en de
@@ -191,5 +206,30 @@ export type ZoekSynoniemGroep = { canoniek: string; taal: ZoekTaal | 'multi'; sy
 /** Achterwaartse compatibiliteit (Etap A+B): oude naam van de soort per bron. */
 export const SOORT_VAN_BRON: Readonly<Partial<Record<ZoekBron, ZoekSoort>>> = Object.freeze({
   mail: 'bericht', bijlage: 'bijlage', drive: 'bestand', cloud: 'bestand', agenda: 'afspraak', bord: 'taak', github: 'repo', contact: 'contact', apparaat: 'apparaat',
+  notities: 'notitie', klant: 'klant', geheugen: 'knoop', afstemming: 'kaart', huis: 'apparaat', social: 'bericht_sociaal',
   ui: 'knop', pagina: 'pagina', instelling: 'instelling', hulp: 'hulp',
 });
+
+export type VerwanteKennisItem = {
+  id: string;
+  bron: ZoekBron;
+  soort: ZoekSoort;
+  titel: string;
+  omschrijving: string;
+  pad: string;
+  route: ZoekRoute | null;
+  bijgewerktOp: number;
+  similariteit: number;
+  rrfScore: number;
+  inSessie: boolean;
+  extra?: Record<string, unknown>;
+};
+
+export type VerwanteKennisAntwoord = {
+  q: string;
+  items: VerwanteKennisItem[];
+  modus: 'pgvector' | 'js_fallback';
+  inSessieActief: boolean;
+  sleutelkluisGesloten: boolean;
+  duurMs: number;
+};

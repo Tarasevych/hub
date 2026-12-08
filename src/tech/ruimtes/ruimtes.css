@@ -31,6 +31,16 @@
 /* Elke regel onder de tumbler op een eigen regel, ook waar .rw een blok is (accountmenu v2). */
 .rw-stand,.rw-reden,.rw-uitkomst{display:block}
 .rw-uitkomst.is-fout{color:var(--fout)}
+/* RUIMTE-WEERGAVE-001: bewuste «Пауза / Продовжити» en «Завершити» onder de schakelaar (wisselen pauzeert niet meer). */
+.rw-acties{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rw-actie{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 12px;border:1px solid var(--rw-rand);border-radius:999px;background:transparent;color:var(--rw-tekst);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.rw-actie svg{width:14px;height:14px;flex:none}
+.rw-actie:hover:not(:disabled){background:color-mix(in srgb,var(--rw-tech) 12%,transparent)}
+.rw-actie:focus-visible{outline:2px solid var(--rw-tech);outline-offset:2px}
+.rw-actie:disabled{opacity:.6;cursor:progress}
+.rw-actie.is-gevaar{border-color:color-mix(in srgb,var(--fout,#c0392b) 45%,var(--rw-rand));color:color-mix(in srgb,var(--fout,#c0392b) 80%,var(--rw-tekst))}
+.rw-actie.is-gevaar:hover:not(:disabled),.rw-actie.is-bevestig{background:color-mix(in srgb,var(--fout,#c0392b) 12%,transparent)}
+.rw-compact .rw-actie{min-height:28px;padding:3px 10px;font-size:12px}
 .rw-compact .rw-schakel{min-height:34px;gap:8px;padding:3px 12px 3px 3px;font-size:13px}
 .rw-compact .rw-spoor{width:46px;height:26px}
 .rw-compact .rw-bol{width:20px;height:20px}
@@ -53,30 +63,49 @@
 .tech-band .tech-band-extra.is-open .tech-mobiel-wissel .rw-bol{background:var(--rw-prive);color:var(--rw-prive-fg)}
 .tech-band .tech-band-extra.is-open .tech-mobiel-wissel .rw-schakel[aria-checked=true] .rw-spoor{background:color-mix(in srgb,var(--rw-tech) 32%,var(--rw-spoor));box-shadow:inset 0 0 0 1px var(--rw-tech)}
 .tech-band .tech-band-extra.is-open .tech-mobiel-wissel .rw-schakel[aria-checked=true] .rw-bol{background:var(--rw-tech);color:var(--rw-tech-fg)}
-@media (prefers-reduced-motion:reduce){.rw-bol,.rw-spoor,.rw-schakel{transition:none}}
-.rs-groep{border:0;margin:0 0 10px;padding:0}
-.rs-groep legend{font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
-.rs-tijden{display:flex;flex-wrap:wrap;gap:6px}
-.rs-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1.5px solid var(--rw-rand);border-radius:999px;cursor:pointer;font-weight:600}
-.rs-chip input{margin:0}
-.rs-chip.is-gekozen{border-color:var(--rw-prive);background:color-mix(in srgb,var(--rw-prive) 14%,transparent)}
-.rs-chip.is-uit{opacity:.5;cursor:not-allowed;border-style:dashed}
-.rs-chip:focus-within{outline:3px solid var(--focus);outline-offset:2px}
-.rs-keuze{margin:8px 0 2px;display:flex;flex-direction:column;gap:2px}
-.rs .rs-reden{display:block;margin-top:4px;font-size:13px}
+.rs-groep{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rs-groep legend{font-weight:700;font-size:.84rem;line-height:1.25;margin-bottom:4px;display:flex;align-items:center;gap:6px;color:var(--text,inherit)}
+.rs-groep-icoon{width:15px;height:15px;flex:0 0 auto;color:var(--rw-prive)}
+.rs-tijden{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rs-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 9px;border:1px solid var(--rw-rand);border-radius:11px;background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 86%,transparent);color:var(--text,inherit);cursor:pointer;font-size:.83rem;font-weight:660;line-height:1.2;text-align:center;box-sizing:border-box;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.rs-chip:hover:not(.is-uit){border-color:color-mix(in srgb,var(--rw-prive) 50%,var(--rw-rand));background:color-mix(in srgb,var(--rw-prive) 8%,var(--surface,transparent))}
+.rs-chip input{position:absolute;opacity:0;width:0;height:0;margin:0;padding:0;pointer-events:none}
+.rs-chip-icoon{width:14px;height:14px;flex:0 0 auto;color:var(--muted,var(--rw-tekst));opacity:.85;transition:color .15s ease,opacity .15s ease}
+.rs-chip.is-gekozen{border-color:var(--rw-prive);background:color-mix(in srgb,var(--rw-prive) 14%,var(--panel,#fff));color:var(--rw-prive);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rw-prive) 32%,transparent)}
+.rs-chip.is-gekozen .rs-chip-icoon{color:var(--rw-prive);opacity:1}
+.rs-chip.is-uit{opacity:.52;cursor:not-allowed;border-style:dashed}
+.rs-chip:focus-within{outline:2px solid var(--focus,#2563eb);outline-offset:2px}
+.rs-keuze{margin:2px 0 0;padding:7px 10px;border-radius:11px;border:1px solid color-mix(in srgb,var(--rw-prive) 28%,var(--rw-rand));background:color-mix(in srgb,var(--rw-prive) 7%,var(--surface,transparent));display:flex;align-items:flex-start;gap:8px}
+.rs-keuze-icoon{flex:0 0 auto;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--rw-prive) 16%,transparent);color:var(--rw-prive);margin-top:1px}
+.rs-keuze-icoon svg{width:14px;height:14px}
+.rs-keuze-tekst{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}
+.rs-keuze .rs-naam{font-size:.81rem;font-weight:680;line-height:1.25}
+.rs-keuze .rs-uitleg{font-size:.75rem;line-height:1.32;color:var(--muted,inherit);opacity:.92}
+.rs .rs-reden{display:block;margin-top:2px;font-size:.75rem;line-height:1.32}
+.rs.tech-venster{gap:10px;padding:12px 14px 12px;font-size:.87rem;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.rs .tech-lead{font-size:.8rem;line-height:1.36;color:var(--muted,inherit);opacity:.95;margin:0}
 .rs{max-height:min(78dvh,760px);overflow:auto;overscroll-behavior:contain}
-/* Fix 28.10: op de telefoon scrollde .rs binnen een venster dat zelf al scrolt → knoppen onderaan afgesneden. Eén scroller (het venster), knoppen plakken onderaan. */
-@media (max-width:700px){.rs{max-height:none;overflow:visible}.rs .tech-knoppen{position:sticky;bottom:0;z-index:1;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);flex-wrap:wrap}}
-.rs-kaart{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1.5px solid var(--rw-rand);border-radius:10px;cursor:pointer;margin-bottom:6px}
-.rs-kaart.is-gekozen{border-color:var(--rw-prive);box-shadow:0 0 0 2px color-mix(in srgb,var(--rw-prive) 30%,transparent)}
-.rs-kaart.is-uit{opacity:.6;cursor:not-allowed;border-style:dashed}
-.rs-kaart input{margin-top:3px}
+.rs-kaart{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:start;padding:8px 10px;border:1px solid var(--rw-rand);border-radius:12px;background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 85%,transparent);cursor:pointer;margin-bottom:0;box-sizing:border-box;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.rs-kaart:hover:not(.is-uit){border-color:color-mix(in srgb,var(--rw-prive) 48%,var(--rw-rand));background:color-mix(in srgb,var(--rw-prive) 6%,var(--surface,transparent))}
+.rs-kaart.is-gekozen{border-color:var(--rw-prive);background:color-mix(in srgb,var(--rw-prive) 11%,var(--panel,#fff));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rw-prive) 30%,transparent)}
+.rs-kaart.is-uit{opacity:.58;cursor:not-allowed;border-style:dashed}
+.rs-kaart input{position:absolute;opacity:0;width:0;height:0;margin:0;padding:0;pointer-events:none}
+.rs-kaart-icoon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--rw-prive) 12%,var(--surface,transparent));color:var(--rw-prive);transition:background-color .15s ease,color .15s ease}
+.rs-kaart-icoon svg{width:15px;height:15px}
+.rs-kaart.is-gekozen .rs-kaart-icoon{background:var(--rw-prive);color:var(--rw-prive-fg,#fff)}
+.rs-kaart:focus-within{outline:2px solid var(--focus,#2563eb);outline-offset:2px}
 .rs-kaart-tekst{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rs-uitleg{opacity:.85;line-height:1.35}
+.rs-kaart-tekst .rs-naam{font-size:.83rem;font-weight:680;line-height:1.25}
+.rs-uitleg{font-size:.75rem;line-height:1.33;color:var(--muted,inherit);opacity:.92}
 .rs-reden{color:var(--warn)}
 html.theme-dark .rs-reden{color:var(--warn)}
-.rs-soort{display:flex;flex-direction:column;gap:4px;margin:6px 0}
-.rs-meta{font-size:13px;opacity:.85}
+.rs-soort{display:flex;flex-direction:column;gap:5px;margin:2px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--rw-rand);background:color-mix(in srgb,var(--surface,transparent) 75%,transparent)}
+.rs-soort label{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;font-size:.82rem;font-weight:600;cursor:pointer}
+.rs-soort small{font-size:.75rem;font-weight:400;color:var(--muted,inherit);opacity:.9}
+.rs-meta{font-size:.79rem;opacity:.88}
+.rs .tech-veld{gap:6px}
+.rs .tech-veld label{font-size:.82rem;font-weight:680;color:var(--text,inherit)}
+.rs .tech-veld input#rs-reden{min-height:38px;padding:6px 11px;border-radius:10px;font-size:.84rem}
 .rt-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1.5px solid var(--rw-rand);margin-bottom:10px}
 .rt-tabs::-webkit-scrollbar{display:none}
 .rt-tabs [role=tab]{flex:none;min-height:40px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:transparent;color:inherit;font:600 14px inherit;cursor:pointer;white-space:nowrap}
@@ -96,11 +125,30 @@ html.theme-dark .rs-reden{color:var(--warn)}
 html.theme-dark .ru-knop.is-gevaar{border-color:var(--fout);color:var(--fout)}
 .ru-knop:disabled{opacity:.55;cursor:not-allowed}
 .ru-gevolg{opacity:.85;line-height:1.35}
-.rs-sjablonen{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.rs-sjabloon{min-height:32px;padding:0 10px;border:1px solid var(--rw-rand);border-radius:999px;background:transparent;color:inherit;font:13px inherit;cursor:pointer}
+html body .venster .tech-venster.rs .rs-sjablonen,.tech-venster.rs .rs-sjablonen,.rs-sjablonen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px}
+html body .venster .tech-venster.rs button.rs-sjabloon,.tech-venster.rs button.rs-sjabloon,.rs-sjabloon{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:42px;padding:6px 9px;border:1px solid var(--rw-rand);border-radius:11px;background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 88%,transparent);color:var(--text,inherit);font:600 .76rem/1.2 inherit;text-align:left;cursor:pointer;box-sizing:border-box;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+html body .venster .tech-venster.rs button.rs-sjabloon:last-child:nth-child(odd),.tech-venster.rs button.rs-sjabloon:last-child:nth-child(odd),.rs-sjabloon:last-child:nth-child(odd){grid-column:1 / -1}
+html body .venster .tech-venster.rs button.rs-sjabloon:hover,.tech-venster.rs button.rs-sjabloon:hover,.rs-sjabloon:hover{border-color:color-mix(in srgb,var(--rw-prive) 52%,var(--rw-rand));background:color-mix(in srgb,var(--rw-prive) 8%,var(--panel,#fff))}
+html body .venster .tech-venster.rs button.rs-sjabloon.is-actief,.tech-venster.rs button.rs-sjabloon.is-actief,.rs-sjabloon.is-actief{border-color:var(--rw-prive);background:color-mix(in srgb,var(--rw-prive) 14%,var(--panel,#fff));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rw-prive) 30%,transparent)}
+.rs-sjabloon-icoon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--rw-prive) 13%,var(--surface,transparent));color:var(--rw-prive);flex:0 0 auto;transition:background-color .15s ease,color .15s ease}
+.rs-sjabloon-icoon svg{width:14px;height:14px}
+.rs-sjabloon.is-actief .rs-sjabloon-icoon{background:var(--rw-prive);color:var(--rw-prive-fg,#fff)}
+.rs-sjabloon-tekst{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}
+.rs-sjabloon-titel{font-size:.76rem;font-weight:680;line-height:1.18;color:var(--text,inherit);overflow-wrap:anywhere}
+.rs-sjabloon-onderwerp{font-size:.68rem;font-weight:550;line-height:1.15;color:var(--muted,inherit);opacity:.88;overflow-wrap:anywhere}
+html body .venster .tech-venster.rs .tech-knoppen,.rs .tech-knoppen{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--rw-rand) 65%,transparent)}
+html body .venster .tech-venster.rs .tech-knoppen>button,.rs .tech-knoppen>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 13px;border-radius:10px;font-size:.83rem;font-weight:650;line-height:1.2}
+html body .venster .tech-venster.rs .tech-knoppen>button svg,.rs .tech-knoppen>button svg{width:15px;height:15px;flex:0 0 auto}
+html body .venster .tech-venster.rs .tech-knoppen>button.is-hoofd,.rs .tech-knoppen>button.is-hoofd{flex:1 1 auto;justify-content:center;text-align:center}
 /* ── Wissel altijd zichtbaar, inklappen, afbakening van de ruimte (vlag tech-ruimtes-v2, 28.10.2026) ── */
-.rw-dok-melding{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px) + var(--venster-dok-onder,0px));z-index:98901;max-width:min(360px,calc(100vw - 24px));padding:8px 12px;border-radius:10px;background:#111827;color:#fff;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-.rw-dok-melding.is-fout{background:var(--fout-vlak);color:var(--text-on-vlak)}
+.rw-dok-melding{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px) + var(--venster-dok-onder,0px));z-index:230;display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:min(280px,calc(100vw - 28px));min-height:26px;padding:3.5px 9px 3.5px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent,#2f6f73) 26%,var(--line,#dce1e6));background:color-mix(in srgb,var(--panel,#fff) 92%,var(--bg,#f7f8fa));color:var(--text,#17212b);font-size:11px;font-weight:560;line-height:1.2;letter-spacing:.01em;box-shadow:0 6px 18px rgba(0,0,0,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-sizing:border-box}
+.rw-dok-melding.is-fout{border-color:color-mix(in srgb,var(--fout,#c0392b) 36%,var(--line,#dce1e6));background:color-mix(in srgb,var(--panel,#fff) 92%,var(--fout-vlak,#fdecea));color:var(--fout,#b42318)}
+.rw-dok-stip{display:block;flex:none;width:6.5px;height:6.5px;border-radius:50%;background:var(--accent,#2f6f73)}
+.rw-dok-melding.is-fout .rw-dok-stip{background:var(--fout,#c0392b)}
+.rw-dok-tekst{min-width:0;font-size:11px;font-weight:560;line-height:1.2;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body:has(.canonical-chrome.sidebar-drawer) .rw-dok-melding,
+html body:has(.canonical-notification-panel) .rw-dok-melding,
+html body:has(.am3-mobiel-laag) .rw-dok-melding{opacity:0;visibility:hidden;pointer-events:none}
 /* Ingeklapte band: smalle strook (28 px) met merk, resttijd en «Розгорнути»; de rest verborgen. #root schuift mee via --tech-band-h. */
 html[data-tech-ingeklapt='1']{--tech-band-h:28px}
 .tech-band.is-ingeklapt .tech-band-id,.tech-band.is-ingeklapt .tech-band-reden,.tech-band.is-ingeklapt .tech-band-extra,.tech-band.is-ingeklapt .tech-band-meer,
@@ -108,7 +156,6 @@ html[data-tech-ingeklapt='1']{--tech-band-h:28px}
 .tech-band.is-ingeklapt{font-size:12px}
 .tech-band-inklap{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 8px;border:1.5px solid currentColor;border-radius:8px;background:transparent;color:var(--tech-band-fg);font:600 13px inherit;cursor:pointer}
 .tech-band-inklap:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-@media (max-width:700px){.tech-band-inklap span{display:none}.tech-band-inklap{min-width:36px;min-height:36px;justify-content:center}}
 /* Afbakening: in de technische ruimte een dun kader rond de pagina en een gekleurde rand langs het menu, in de bandkleur.
    Geen beweging, geen knipperen; pointer-events uit zodat niets eronder onklikbaar wordt. Niet alleen kleur: titel «[ТЕХ]», merk in de band,
    label naast «Меню» en het hoekje in het tabbladpictogram. */
@@ -116,9 +163,39 @@ html[data-ruimte=technisch][data-tech=aan] body::after{content:'';position:fixed
 /* 28.10.2026: de paarse streep rechts van het menu (inset-schaduw) is weg — zag eruit als een defect. Nu een kleine stip op de menuknop. */
 html[data-ruimte=technisch][data-tech=aan] #root .canonical-menu-toggle{position:relative}
 html[data-ruimte=technisch][data-tech=aan] #root .canonical-menu-toggle::before{content:'';position:absolute;left:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--tech-band-bg);pointer-events:none}
-html[data-ruimte=technisch][data-tech=aan] .zijbalk-werkbalk-titel::after{content:' · ТЕХ';font-weight:800;color:inherit;background:var(--tech-band-bg);color:var(--tech-band-fg);border-radius:4px;padding:0 4px;margin-left:4px}
-html[data-ruimte=technisch][data-tech=aan][lang=nl] .zijbalk-werkbalk-titel::after{content:' · TECH'}
-@media (prefers-reduced-motion:reduce){.tech-band{transition:none!important}}
+html[data-ruimte=technisch][data-tech=aan] .zijbalk-werkbalk-titel::after{content:'ТЕХ';display:inline-flex;align-items:center;flex:none;white-space:nowrap;font-size:.68rem;font-weight:800;line-height:1.25;letter-spacing:.05em;background:var(--tech-band-bg);color:var(--tech-band-fg);border-radius:5px;padding:2px 6px;margin-left:0}
+html[data-ruimte=technisch][data-tech=aan][lang=nl] .zijbalk-werkbalk-titel::after{content:'TECH'}
+.rw-dok-sluit,
+html body .rw-dok-melding .rw-dok-sluit{display:inline-grid;place-items:center;flex:none;margin-left:2px;width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font-size:12px;line-height:1;cursor:pointer}
+.rw-admin-link{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:var(--rw-tech);text-decoration:none}
+.rw-admin-link:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.rw-bol,.rw-spoor,.rw-schakel,.rs-chip,.rs-kaart,.rs-sjabloon{transition:none}.tech-band{transition:none!important}}
 /* Telefoon en tablet (≤1100 px): in de band alleen het spoor van de tumbler (naam en stand staan in title/aria), zodat «Згорнути» en «Вийти…» niet buiten beeld vallen. */
 @media (max-width:1100px){.tech-band .rw-stand,.tech-band .rw-label{display:none}.tech-band .rw-schakel{padding:3px;gap:0}.tech-band .tech-band-extra.is-open .tech-mobiel-wissel .rw-label{display:flex}.tech-band .tech-band-extra.is-open .tech-mobiel-wissel .rw-schakel{padding:4px 14px 4px 4px;gap:10px}}
-.rw-dok-sluit{margin-left:8px;min-width:32px;min-height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.15);color:inherit;font-size:18px;cursor:pointer}
+/* Fix 28.10 + SITE-001 (28.11.2026): op de telefoon één scroller (het venster), compacte moderne keuzeblokken en kleefknoppen onderaan. */
+@media (max-width:700px){
+  .rs{max-height:none;overflow:visible}
+  .rs.tech-venster{gap:9px;padding:10px 12px 10px}
+  .rs-chip{min-height:34px;padding:5px 7px;font-size:.8rem;gap:5px}
+  .rs-kaart{padding:8px 9px;gap:8px;grid-template-columns:28px minmax(0,1fr)}
+  .rs-kaart-icoon{width:28px;height:28px;border-radius:8px}
+  html body .venster .tech-venster.rs button.rs-sjabloon{min-height:40px;padding:5px 8px;gap:7px}
+  .rs-sjabloon-icoon{width:24px;height:24px;border-radius:7px}
+  .rs-sjabloon-titel{font-size:.75rem}
+  .rs-sjabloon-onderwerp{font-size:.66rem}
+  html body .venster .tech-venster.rs .tech-knoppen,.rs .tech-knoppen{position:sticky;bottom:0;z-index:1;padding:8px 0 calc(2px + env(safe-area-inset-bottom,0px));background:var(--panel,#fff);flex-wrap:nowrap;gap:6px}
+  html body .venster .tech-venster.rs .tech-knoppen>button{min-height:36px;padding:6px 10px;font-size:.79rem}
+  .tech-band-inklap span{display:none}
+  .tech-band-inklap{min-width:36px;min-height:36px;justify-content:center}
+}
+@media (max-width:559px){
+  html .venster[data-venster='tech-ruimte-start'].is-max{
+    inset:auto calc(8px + var(--veilig-rechts,0px) + var(--venster-dok-rechts,0px))
+      calc(8px + env(safe-area-inset-bottom,0px) + var(--venster-dok-onder,0px))
+      calc(8px + var(--veilig-links,0px) + var(--venster-dok-links,0px))!important;
+    width:auto!important;height:auto!important;min-height:0!important;
+    max-height:calc(100dvh - 20px - var(--veilig-boven,0px) - var(--venster-dok-boven,0px) - var(--venster-dok-onder,0px))!important;
+    border-radius:20px 20px 14px 14px!important;
+  }
+  .venster[data-venster='tech-ruimte-start'] .venster-kop{min-height:36px}
+}

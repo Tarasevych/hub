@@ -2,8 +2,15 @@
 // прочитані/непрочитані) en «Позначити все прочитаним». Bron: tech-meldingen-store (CanonicalChrome zet de technische serverMeldingen).
 // Opent ook via de regel in de gewone bel (gebeurtenis TECH_MELDINGEN_EVENT) en, na het activeren vanuit die regel, vanzelf.
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink, Lock, LockOpen, Settings } from 'lucide-react';
 import { Venster } from '../platform/vensters';
+import {
+  abonneerPaginaSignalen,
+  haalPaginaSignalenOp,
+  voerPaginaSignaalActieUit,
+  type CanonicalServerNotification,
+  type PaginaSignaal,
+} from '../canoniek-meldingen';
 import { soortInfo } from '../../shared/melding-soorten';
 import { filterTechMeldingen, ongelezenTech, type Gelezen } from './tech-filter';
 import { typeInfo, type MeldingErnst, type MeldingType } from '../../shared/melding-typen';
@@ -11,17 +18,23 @@ import { useZijbalkVoorkeuren } from '../zijbalk-voorkeuren';
 import { TECH_MELDINGEN_EVENT, naActiverenMeldingen, ongelezenTechActiviteit, techMeldingenStaat, useTechMeldingen } from './tech-meldingen-opslag';
 import { activityCause, activityStatusText, activityTitle, sourceLabel, statusInfo } from '../connector-activiteit';
 import { styleOf } from '../melding-stijl';
+import { veiligeMeldingUrl } from '../../shared/meldingen-ecosysteem';
 import './meldingen.css';
 
 const ERNST: Record<MeldingErnst, [string, string]> = { kritiek: ['Критичне', 'Kritiek'], belangrijk: ['Важливе', 'Belangrijk'], info: ['Інформація', 'Informatie'] };
+
+const filterTechPaginaSignalen = (lijst: readonly PaginaSignaal[]): PaginaSignaal[] =>
+  lijst.filter((s) => s.actief && (s.ruimte === 'technisch' || (!s.ruimte && s.id === 'band:sleutelkluis')));
 
 export function TechMeldingenKnop({ uk }: { uk: boolean }) {
   const staat = useTechMeldingen();
   const { items } = staat;
   const soorten = useZijbalkVoorkeuren().meldingen.soorten;
   const [open, setOpen] = useState(false);
-  // 22.10.2026: ook de ongelezen technische ACTIVITEITEN (beheer, uitrol, diagnose, SIEM, звірка) tellen hier mee — niet in de bel.
-  const n = ongelezenTech(items, soorten) + ongelezenTechActiviteit(staat);
+  const [signalen, setSignalen] = useState<PaginaSignaal[]>(() => filterTechPaginaSignalen(haalPaginaSignalenOp()));
+  useEffect(() => abonneerPaginaSignalen((l) => setSignalen(filterTechPaginaSignalen(l))), []);
+  // 22.10.2026: ook de ongelezen technische ACTIVITEITEN (beheer, uitrol, diagnose, SIEM, звірка) én actieve paginasignalen van de technische ruimte tellen mee.
+  const n = ongelezenTech(items, soorten) + ongelezenTechActiviteit(staat) + signalen.length;
   useEffect(() => {
     const op = () => setOpen(true);
     window.addEventListener(TECH_MELDINGEN_EVENT, op);
@@ -40,8 +53,41 @@ export function TechMeldingenKnop({ uk }: { uk: boolean }) {
   );
 }
 
+export function TechMeldingenLijst({
+  uk,
+  lijst,
+  lees,
+}: {
+  uk: boolean;
+  lijst: readonly CanonicalServerNotification[];
+  lees?: ((id: string) => void | Promise<void>) | null;
+}) {
+  const t = (a: string, b: string) => (uk ? a : b);
+  const tijd = (v: number) => new Date(v).toLocaleString(uk ? 'uk-UA' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' });
+  return (
+    <ul className='tm-lijst'>
+      {lijst.map((m) => {
+        const s = soortInfo(m.kind);
+        const link = veiligeMeldingUrl(m.link);
+        return (
+          <li key={m.id} className={`tm-item ernst-${s.ernst}${m.read ? ' is-gelezen' : ''}`} data-tm-id={m.id} data-tm-kind={m.kind}>
+            <div className='tm-meta'><span className={`tm-chip ernst-${s.ernst}`}>{uk ? ERNST[s.ernst][0] : ERNST[s.ernst][1]}</span><span>{uk ? typeInfo(s.type).naam[0] : typeInfo(s.type).naam[1]}</span><time dateTime={new Date(m.createdAt).toISOString()}>{tijd(m.createdAt)}</time></div>
+            <strong>{m.title}</strong>
+            {m.message ? <p>{m.message}</p> : null}
+            <div className='tech-knoppen'>
+              {link ? <a className='tm-link' href={link}><ExternalLink aria-hidden='true' />{t('Відкрити', 'Openen')}</a> : null}
+              {!m.read && lees ? <button type='button' data-tm-lees={m.id} onClick={() => void lees(m.id)}>{t('Прочитано', 'Gelezen')}</button> : null}
+            </div>
+          </li>);
+      })}
+    </ul>
+  );
+}
+
 export function TechMeldingenPaneel({ uk, sluit }: { uk: boolean; sluit: () => void }) {
   const { items, lees, activiteit, activiteitGelezen, leesActiviteit } = useTechMeldingen();
+  const [signalen, setSignalen] = useState<PaginaSignaal[]>(() => filterTechPaginaSignalen(haalPaginaSignalenOp()));
+  useEffect(() => abonneerPaginaSignalen((l) => setSignalen(filterTechPaginaSignalen(l))), []);
   const lang = uk ? 'uk' : 'nl';
   const soorten = useZijbalkVoorkeuren().meldingen.soorten;
   const t = (a: string, b: string) => (uk ? a : b);
@@ -78,6 +124,39 @@ export function TechMeldingenPaneel({ uk, sluit }: { uk: boolean; sluit: () => v
   return (
     <Venster id='tech-meldingen' titel={t('Технічні сповіщення', 'Technische meldingen')} breedte={560} onSluit={sluit} lang={uk ? 'uk' : 'nl'}>
       <div className='tech-venster tm-paneel' data-tech-meldingen-paneel>
+        {signalen.length > 0 && gelezen !== 'gelezen' && (
+          <section className='tm-pagina-signalen' data-tm-pagina-signalen='1' aria-label={t('Потребує дії в цій сесії', 'Actie in deze sessie')}>
+            {signalen.map((sig) => (
+              <div key={sig.id} className='tm-item ernst-belangrijk tm-signaal-kaart' data-tm-signaal={sig.id}>
+                <div className='tm-meta'>
+                  <span className='tm-chip ernst-belangrijk'>{t('Сховище ключів', 'Sleutelkluis')}</span>
+                  <span>{t('Технічний простір', 'Technische ruimte')}</span>
+                </div>
+                <strong className='tm-signaal-titel'><Lock aria-hidden='true' />{uk ? sig.titelUk : sig.titelNl}</strong>
+                {(uk ? sig.berichtUk : sig.berichtNl) ? <p>{uk ? sig.berichtUk : sig.berichtNl}</p> : null}
+                {sig.acties && sig.acties.length > 0 ? (
+                  <div className='tech-knoppen tm-signaal-knoppen'>
+                    {sig.acties.map((a) => (
+                      <button
+                        key={a.id}
+                        type='button'
+                        className={a.primair ? 'is-hoofd' : undefined}
+                        data-tm-signaal-actie={a.id}
+                        onClick={() => {
+                          void voerPaginaSignaalActieUit(sig.id, a.id);
+                          if (a.sluitPaneel !== false) sluit();
+                        }}
+                      >
+                        {a.primair ? <LockOpen aria-hidden='true' /> : <Settings aria-hidden='true' />}
+                        <span>{uk ? a.labelUk : a.labelNl}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </section>
+        )}
         <div className='tm-filters' role='group' aria-label={t('Фільтри', 'Filters')}>
           <label><span>{t('Тип', 'Soort')}</span>
             <select value={type} onChange={(e) => setType(e.target.value as MeldingType | '')} data-tm-filter='type' data-hulp-vrij='filter'>
@@ -92,28 +171,14 @@ export function TechMeldingenPaneel({ uk, sluit }: { uk: boolean; sluit: () => v
           <div className='tm-seg' role='radiogroup' aria-label={t('Стан', 'Status')}>
             {(['alle', 'ongelezen', 'gelezen'] as Gelezen[]).map((g) => (
               <button key={g} type='button' role='radio' aria-checked={gelezen === g} data-tm-gelezen={g} onClick={() => setGelezen(g)}>
-                {g === 'alle' ? t('Усі', 'Alle') : g === 'ongelezen' ? t(`Непрочитані (${ongelezen.length})`, `Ongelezen (${ongelezen.length})`) : t('Прочитані', 'Gelezen')}
+                {g === 'alle' ? t('Усі', 'Alle') : g === 'ongelezen' ? t(`Непрочитані (${ongelezen.length + signalen.length})`, `Ongelezen (${ongelezen.length + signalen.length})`) : t('Прочитані', 'Gelezen')}
               </button>))}
           </div>
         </div>
-        {lijst.length === 0 ? (activiteitLijst.length && !type && !ernst ? null :
+        {lijst.length === 0 ? ((activiteitLijst.length && !type && !ernst) || (signalen.length > 0 && gelezen !== 'gelezen') ? null :
           <p className='tm-leeg' data-tm-leeg>{zichtbaar.length ? t('Нічого не відповідає фільтрам.', 'Niets voldoet aan de filters.') : t('Технічних сповіщень немає.', 'Geen technische meldingen.')}</p>
         ) : (
-          <ul className='tm-lijst'>
-            {lijst.map((m) => {
-              const s = soortInfo(m.kind);
-              return (
-                <li key={m.id} className={`tm-item ernst-${s.ernst}${m.read ? ' is-gelezen' : ''}`} data-tm-id={m.id} data-tm-kind={m.kind}>
-                  <div className='tm-meta'><span className={`tm-chip ernst-${s.ernst}`}>{uk ? ERNST[s.ernst][0] : ERNST[s.ernst][1]}</span><span>{uk ? typeInfo(s.type).naam[0] : typeInfo(s.type).naam[1]}</span><time dateTime={new Date(m.createdAt).toISOString()}>{tijd(m.createdAt)}</time></div>
-                  <strong>{m.title}</strong>
-                  {m.message ? <p>{m.message}</p> : null}
-                  <div className='tech-knoppen'>
-                    {m.link ? <a className='tm-link' href={m.link}><ExternalLink aria-hidden='true' />{t('Відкрити', 'Openen')}</a> : null}
-                    {!m.read && lees ? <button type='button' data-tm-lees={m.id} onClick={() => void lees(m.id)}>{t('Прочитано', 'Gelezen')}</button> : null}
-                  </div>
-                </li>);
-            })}
-          </ul>
+          <TechMeldingenLijst uk={uk} lijst={lijst} lees={lees} />
         )}
         {/* 22.10.2026: technische activiteiten (sfeer 'technisch', shared/meldingen-soorten.ts) — vroeger in de bel van de gebruiker als «Дія на сайті: …». */}
         {!type && !ernst && activiteitLijst.length > 0 ? (

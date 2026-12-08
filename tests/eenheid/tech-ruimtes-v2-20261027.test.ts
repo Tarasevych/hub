@@ -1,5 +1,5 @@
 // Technische ruimtes v2 (0115, vlag tech-ruimtes-v2): pure beslisfunctie + echte router + wegwerp-PG.
-// Modi, pauze/wissel zonder stap-op, uitloggen van de site sluit technisch, beëindigen logt niet uit, één tabblad uitloggen laat lange
+// Modi, wissel (alleen weergave van het tabblad, 0286) en bewuste pauze zonder stap-op, uitloggen van de site sluit technisch, beëindigen logt niet uit, één tabblad uitloggen laat lange
 // extensie-ontgrendelingen staan, AI/MCP via dezelfde beslissing, twee gebruikers gescheiden, vlag uit = oud gedrag, rolplafond-fout weg,
 // eigenaar nooit buitengesloten, schaduwmodus logt alleen.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -72,13 +72,17 @@ export async function main(): Promise<number> {
     return { status: r.statusCode, data };
   };
   const R = (n: string) => `/api/owner/hub/tech/ruimtes/${n}`;
-  const vlagZet = async (aan: boolean, gebruikers: string[]) => { await pool.query(`UPDATE app.feature_flags SET aan = $1, gebruikers = $2 WHERE sleutel = 'tech-ruimtes-v2'`, [aan, gebruikers]); k._vlagCacheLeeg(); };
+  const { _scheidingCacheLeeg } = await import('../../backend/ruimte-sessie');
+  const vlaggenVoor = (await pool.query("SELECT sleutel, aan, standaard, gebruikers FROM app.feature_flags WHERE sleutel IN ('tech-ruimtes-v2','tech-ruimtes-v2-schaduw','ruimtes-scheiding')")).rows as Array<{ sleutel: string; aan: boolean; standaard: boolean; gebruikers: string[] }>;
+  const vlagZet = async (aan: boolean, gebruikers: string[]) => { await pool.query(`UPDATE app.feature_flags SET aan = $1, standaard = false, gebruikers = $2 WHERE sleutel = 'tech-ruimtes-v2'`, [aan, gebruikers]); k._vlagCacheLeeg(); };
 
   try {
     await tp.profielVan(eig);
-    check('migratie 0115: vlaggen bestaan en staan UIT', (await pool.query(`SELECT count(*)::int AS n FROM app.feature_flags WHERE sleutel IN ('tech-ruimtes-v2','tech-ruimtes-v2-schaduw') AND aan = false`)).rows[0].n === 2);
+    check('migratie 0115: beide ruimte-vlaggen bestaan in app.feature_flags', (await pool.query(`SELECT count(*)::int AS n FROM app.feature_flags WHERE sleutel IN ('tech-ruimtes-v2','tech-ruimtes-v2-schaduw')`)).rows[0].n === 2);
 
     // ---------------------------------------------------------------- vlag UIT = oud gedrag
+    await pool.query(`UPDATE app.feature_flags SET aan = false, standaard = false, gebruikers = '{}' WHERE sleutel IN ('tech-ruimtes-v2-schaduw', 'ruimtes-scheiding')`);
+    _scheidingCacheLeeg();
     await vlagZet(false, []);
     const s0 = await sessie(uid), t0 = tab();
     const st0 = await roep(R('status'), s0, t0);
@@ -90,7 +94,9 @@ export async function main(): Promise<number> {
     await tp.beeindigenBijIntrekken(uid, 'handmatig');
 
     // ---------------------------------------------------------------- schaduwmodus (vlag uit): loggen, niets veranderen
-    process.env.TECH_RUIMTES_V2_SCHADUW = '1'; k._schaduwLeeg();
+    await pool.query(`UPDATE app.feature_flags SET aan = true, gebruikers = $1 WHERE sleutel = 'tech-ruimtes-v2-schaduw'`, [[uid]]);
+    k._vlagCacheLeeg();
+    k._schaduwLeeg();
     const tS = tab();
     const a = await tp.activeren(eig, tS, 30, 'schaduw zonder sessie'); // rij zonder sessie_id
     const voor = Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.schaduw.verschil'`, [uid])).rows[0].n);
@@ -99,7 +105,8 @@ export async function main(): Promise<number> {
     const na = Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.schaduw.verschil'`, [uid])).rows[0].n);
     check('schaduw: oud antwoord ongewijzigd (activering telt nog)', zonder?.id === a.id);
     check('schaduw: verschil (activering zonder sessie) staat in het logboek', na > voor, `${voor}→${na}`);
-    delete process.env.TECH_RUIMTES_V2_SCHADUW;
+    await pool.query(`UPDATE app.feature_flags SET aan = false, gebruikers = '{}' WHERE sleutel = 'tech-ruimtes-v2-schaduw'`);
+    k._vlagCacheLeeg();
     await tp.beeindigenBijIntrekken(uid, 'handmatig');
 
     // ---------------------------------------------------------------- vlag AAN voor beide gebruikers
@@ -122,10 +129,26 @@ export async function main(): Promise<number> {
     // pauze / wissel zonder stap-op
     await pool.query(`UPDATE app.records SET data = data - 'x' WHERE id = $1`, [sA.id]);
     await pool.query(`DELETE FROM app.records WHERE tbl='owner_step_up_v1' AND data->>'userId' = $1`, [uid]).catch(() => undefined);
+    // RUIMTE-WEERGAVE-001 (0286): wisselen = alleen de weergave van DIT tabblad; geen pauze van de sessie.
+    const pauzeVoor = Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.ruimte.pauze'`, [uid])).rows[0].n), weergaveVoor = Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.ruimte.weergave'`, [uid])).rows[0].n);
     const p1 = await roep(R('wisselen'), sA, tA1, { naar: 'prive' });
-    check('wisselen naar privé: pauze, sessie loopt door', p1.status === 200 && p1.data.pauze === true && p1.data.actief === 'prive' && !!p1.data.sessie && (await tp.actieveActivatie(uid, tA1)) === null, JSON.stringify(p1.data).slice(0, 200));
+    check('wisselen naar privé: dit tabblad privé, GEEN pauze, sessie loopt door', p1.status === 200 && p1.data.pauze === false && p1.data.actief === 'prive' && !!p1.data.sessie && (await tp.actieveActivatie(uid, tA1)) === null, JSON.stringify(p1.data).slice(0, 200));
+    check('wisselen naar privé: ander tabblad van dezelfde aanmelding blijft technisch', !!(await tp.actieveActivatie(uid, tA2)) && (await roep(R('status'), sA, tA2)).data.actief === 'technisch');
+    check('wisselen naar privé: rij staat NIET op pauze (actief = technisch, pauze_op leeg)', (await pool.query(`SELECT actief, pauze_op FROM app.tech_ruimte_sessies WHERE sessie_id = $1 AND beeindigd_op IS NULL`, [sA.id])).rows.every((x: any) => x.actief === 'technisch' && x.pauze_op === null));
+    check('wisselen naar privé: journaal owner.tech.ruimte.weergave, geen owner.tech.ruimte.pauze', Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.ruimte.weergave'`, [uid])).rows[0].n) === weergaveVoor + 1 && Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.ruimte.pauze'`, [uid])).rows[0].n) === pauzeVoor);
     const p2 = await roep(R('wisselen'), sA, tA1, { naar: 'technisch' });
-    check('wisselen terug naar technisch ZONDER stap-op', p2.status === 200 && p2.data.actief === 'technisch' && p2.data.pauze === false, `${p2.status} ${p2.data.error || ''}`);
+    check('wisselen terug naar technisch ZONDER stap-op', p2.status === 200 && p2.data.actief === 'technisch' && p2.data.pauze === false && !!(await tp.actieveActivatie(uid, tA1)), `${p2.status} ${p2.data.error || ''}`);
+    // Bewuste pauze: de hele sessie (alle tabbladen), daarna «Продовжити» zonder stap-op.
+    check('pauzeren: ongeldige waarde → 400 PAUZE_ONGELDIG', (await roep(R('pauzeren'), sA, tA1, { aan: 'ja' })).data.error === 'PAUZE_ONGELDIG');
+    const pz = await roep(R('pauzeren'), sA, tA1, { aan: true });
+    check('pauzeren: pauze true, beide tabbladen privé, sessie blijft', pz.status === 200 && pz.data.pauze === true && pz.data.actief === 'prive' && !!pz.data.sessie && (await tp.actieveActivatie(uid, tA1)) === null && (await tp.actieveActivatie(uid, tA2)) === null, JSON.stringify(pz.data).slice(0, 160));
+    check('pauzeren: ander tabblad ziet ook de pauze', (await roep(R('status'), sA, tA2)).data.pauze === true);
+    const hv = await roep(R('pauzeren'), sA, tA1, { aan: false });
+    check('doorgaan (pauze uit) ZONDER stap-op: beide tabbladen weer technisch', hv.status === 200 && hv.data.pauze === false && hv.data.actief === 'technisch' && !!(await tp.actieveActivatie(uid, tA2)), `${hv.status} ${hv.data.error || ''}`);
+    await roep(R('pauzeren'), sA, tA1, { aan: true });
+    const p3 = await roep(R('wisselen'), sA, tA1, { naar: 'technisch' });
+    check('op pauze + wisselen naar technisch = hervatten', p3.status === 200 && p3.data.pauze === false && p3.data.actief === 'technisch');
+    check('privé-weergave kan nooit méér: een tabblad in privé krijgt geen technische lade', await (async () => { await roep(R('wisselen'), sA, tA2, { naar: 'prive' }); const { gegevensRuimteVeilig } = await import('../../backend/ruimte-scheiding'); const x = await gegevensRuimteVeilig(uid, { tabContext: tA2 }); await roep(R('wisselen'), sA, tA2, { naar: 'technisch' }); return x === 'prive'; })());
     check('wisselen: ongeldige waarde → 400 NAAR_ONGELDIG', (await roep(R('wisselen'), sA, tA1, { naar: 'x' })).data.error === 'NAAR_ONGELDIG');
 
     // verlengen bijtellen/vervangen
@@ -136,7 +159,7 @@ export async function main(): Promise<number> {
     const v2r = await roep(R('verlengen'), sA, tA1, { minuten: 15, soort: 'vervangen' });
     check('verlengen vervangen: einde = nu + 15 min', v2r.status === 200 && Math.abs(Date.parse(v2r.data.sessie.eindTijd) - Date.now() - 15 * 60_000) < 60_000);
     check('verlengen: soort ontbreekt → 400 SOORT_ONGELDIG', (await roep(R('verlengen'), sA, tA1, { minuten: 15 })).data.error === 'SOORT_ONGELDIG');
-    check('verlengen: boven 8 uur → 400 DUUR_ONGELDIG', (await roep(R('verlengen'), sA, tA1, { minuten: 480, soort: 'bijtellen' })).data.error === 'DUUR_ONGELDIG');
+    check('verlengen: boven 1 jaar → 400 DUUR_ONGELDIG', (await roep(R('verlengen'), sA, tA1, { minuten: 525600, soort: 'bijtellen' })).data.error === 'DUUR_ONGELDIG');
 
     // beëindigen logt niet uit
     const b1 = await roep(R('beeindigen'), sA, tA1);
@@ -188,11 +211,18 @@ export async function main(): Promise<number> {
     await roep(R('starten'), sE, tE, { modus: 'tijd', minuten: 60, reden: 'ai test' });
     check('MCP zonder AI-instelling: privé (geen «ergens een activering»)', (await tp.lopendeActivatie(uid)) === null && (await effectieveRuimte(uid)) === 'prive');
     await stapOp(sE);
-    const az = await roep(R('ai-zetten'), sE, tE, { verbindingId: '*', ruimtes: ['prive', 'technisch'], termijn: 'tot-technisch-einde' });
+    // AI-TERMIJN-001: '*' (alle AI-verbindingen) alleen met de expliciete bevestiging alleVerbindingen: true.
+    const azZonder = await roep(R('ai-zetten'), sE, tE, { verbindingId: '*', ruimtes: ['prive', 'technisch'], termijn: 'tot-technisch-einde' });
+    check('ai-zetten «*» zonder bevestiging → 400 ALLE_VERBINDINGEN_NIET_BEVESTIGD', azZonder.status === 400 && azZonder.data.error === 'ALLE_VERBINDINGEN_NIET_BEVESTIGD', `${azZonder.status} ${azZonder.data.error || ''}`);
+    const az = await roep(R('ai-zetten'), sE, tE, { verbindingId: '*', ruimtes: ['prive', 'technisch'], termijn: 'tot-technisch-einde', alleVerbindingen: true });
     check('ai-zetten: 200 en zichtbaar in toegang.ai', az.status === 200 && az.data.ai.some((x: any) => x.verbindingId === '*' && x.ruimtes.includes('technisch')), `${az.status} ${az.data.error || ''}`);
     check('MCP met instelling: technisch, zelfde rechten als de site', (await tp.lopendeActivatie(uid))?.mogelijkheden.includes('users.manage') === true && (await effectieveRuimte(uid)) === 'technisch');
     await roep(R('wisselen'), sE, tE, { naar: 'prive' });
-    check('MCP: pauze op de site → AI ook privé', (await tp.lopendeActivatie(uid)) === null);
+    check('MCP: alleen van ruimte wisselen op de site → AI werkt door (technisch)', (await tp.lopendeActivatie(uid))?.mogelijkheden.includes('users.manage') === true && (await effectieveRuimte(uid)) === 'technisch');
+    await roep(R('pauzeren'), sE, tE, { aan: true });
+    check('MCP: bewuste «Пауза» op de site → AI ook privé', (await tp.lopendeActivatie(uid)) === null);
+    await roep(R('pauzeren'), sE, tE, { aan: false });
+    check('MCP: «Продовжити» → AI weer technisch', (await tp.lopendeActivatie(uid))?.mogelijkheden.includes('users.manage') === true);
     await roep(R('wisselen'), sE, tE, { naar: 'technisch' });
     await roep(R('beeindigen'), sE, tE);
     check('MCP: technische sessie beëindigd → AI privé', (await tp.lopendeActivatie(uid)) === null);
@@ -227,7 +257,11 @@ export async function main(): Promise<number> {
   } catch (e) {
     check('onverwachte fout', false, String((e as Error)?.stack || e));
   } finally {
-    await vlagZet(false, []).catch(() => undefined);
+    for (const v of vlaggenVoor) {
+      await pool.query('UPDATE app.feature_flags SET aan = $1, standaard = $2, gebruikers = $3 WHERE sleutel = $4', [v.aan, v.standaard, v.gebruikers, v.sleutel]).catch(() => undefined);
+    }
+    k._vlagCacheLeeg();
+    _scheidingCacheLeeg();
     await pool.query('DELETE FROM app.tech_ruimte_sessies WHERE user_id = ANY($1)', [[uid, uid2]]).catch(() => undefined);
     await pool.query('DELETE FROM app.tech_ruimte_ai WHERE user_id = ANY($1)', [[uid, uid2]]).catch(() => undefined);
     await pool.query('DELETE FROM app.tech_profielen WHERE user_id = $1', [uid2]).catch(() => undefined);

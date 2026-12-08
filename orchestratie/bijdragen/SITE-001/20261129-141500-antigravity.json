@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "SITE-001/20261129-141500-antigravity",
+  "taakId": "SITE-001",
+  "tijd": "2026-11-29T14:15:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Argon Low",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Усунено «сіру паузу» та візуальне завмирання конвеєра 8 етапів під час завантаження та перевірки випуску з GitHub Releases перед появою вікна схвалення ключем доступу (Крок P46): 1) у src/platform/uitrol-achtergrond-beheer.ts створено чисту функцію bepaalGithubOvergangStaat, яка веде конвеєр без розриву від «Вимоги» (knoop=vereisten одразу після натискання кнопки) через «Завантаження» (knoop=upload під час потокового завантаження) до «Перевірка сайту» (knoop=controle під час серверної перевірки на 100% і в перехідному мості до появи пропозиції wacht-op-goedkeuring); 2) у backend/uitrol-voorcontrole.ts, backend/uitrol-github-ontvangen.ts та backend/uitrol-goedkeuring.ts додано живе звітування кожного підетапу перевірки сайту (onStap/meldStap та substapUk/substapNl: звірка SHA-256, читання UITROL-VERSIE, перевірка структури, розпакування архіву, маніфест, TRACE-001 на GitHub, синтаксис сценаріїв, SQL-міграції, сканування секретів і червоних прапорців); 3) у src/uitrol/Upload.tsx, src/uitrol/upload.css та src/platform/UitrolAchtergrondBand.tsx підключено живий рядок поточного підетапу перевірки (data-ut-gh-substap=1), чіп активної перевірки сайту (data-ut-gh-voorcontrole-chip=1) і прискорене опитування стану (700 мс), щоб перехід до картки схвалення відбувався без жодного обриву чи мовчання інтерфейсу (site-001-snelheid 59/59).",
+    "nl": "De «grijze pauze» en het visueel bevriezen van de 8-knoops uitrolconveyor tijdens het ophalen en de voorcontrole van een release uit GitHub Releases vóór het goedkeuringsscherm opgelost (Stap P46): 1) in src/platform/uitrol-achtergrond-beheer.ts de zuivere functie bepaalGithubOvergangStaat gebouwd die de conveyor naadloos van «Vereisten» (knoop=vereisten direct na de klik) via «Upload» (knoop=upload tijdens de downloadstroom) naar «Controle site» (knoop=controle tijdens de server-voorcontrole op 100% en in de overgangsbrug tot het wacht-op-goedkeuring-voorstel verschijnt) leidt; 2) in backend/uitrol-voorcontrole.ts, backend/uitrol-github-ontvangen.ts en backend/uitrol-goedkeuring.ts live rapportage van elke voorcontrole-deelstap toegevoegd (onStap/meldStap en substapUk/substapNl: SHA-256-verificatie, UITROL-VERSIE lezen, structuurlijst, archief uitpakken, manifest, TRACE-001 op GitHub, scriptsyntaxis, SQL-migraties, geheimenscan en rode vlaggen); 3) in src/uitrol/Upload.tsx, src/uitrol/upload.css en src/platform/UitrolAchtergrondBand.tsx de live deelstapregel (data-ut-gh-substap=1), actieve voorcontrolechip (data-ut-gh-voorcontrole-chip=1) en versnelde statuspeiling (700 ms) gekoppeld zodat de overgang naar de goedkeuringskaart zonder stilte of hapering verloopt (site-001-snelheid 59/59)."
+  },
+  "waarom": {
+    "uk": "Раніше під час завантаження з GitHub конвеєр 8 кіл у картці «Поточне розгортання» залишався повністю сірим («очікує») через перевірку (!bestand || !soort?.ok) у Upload.tsx, яка перетирала стан GitHub-потоку на fase: leeg, а під час 5–12 секунд серверної перевірки пакета (pakketVoorcontrole) після досягнення 100% завантаження інтерфейс не повідомляв, який саме підетап перевірки виконується, і після видалення активного завантаження виникала пауза перед появою картки схвалення.",
+    "nl": "Voorheen bleef de 8-knoops conveyor in «Lopende uitrol» tijdens een GitHub-download volledig grijs («wacht») doordat de controle (!bestand || !soort?.ok) in Upload.tsx de GitHub-flow overschreef naar fase: leeg, en tijdens de 5–12 seconden server-voorcontrole (pakketVoorcontrole) na 100% download meldde de interface niet welke deelstap liep en viel er een korte stilte vóór het verschijnen van de goedkeuringskaart."
+  },
+  "bouwtVoortOp": [
+    "SITE-001/20261129-135000-antigravity",
+    "SITE-001/20261129-133000-antigravity",
+    "SITE-001/20261129-130500-antigravity",
+    "SITE-001/20261129-124400-antigravity",
+    "SITE-001/20261129-115500-antigravity",
+    "SITE-001/20261129-111800-antigravity",
+    "SITE-001/20261129-103600-antigravity",
+    "SITE-001/20261129-103500-antigravity",
+    "SITE-001/20261129-095500-antigravity",
+    "SITE-001/20261129-085500-antigravity",
+    "SITE-001/20261129-083000-antigravity",
+    "SITE-001/20261129-073000-antigravity",
+    "SITE-001/20261129-063500-antigravity",
+    "SITE-001/20261128-231500-antigravity",
+    "SITE-001/20261128-212500-antigravity",
+    "SITE-001/20261128-145500-antigravity",
+    "SITE-001/20261128-114000-antigravity",
+    "SITE-001/20261128-092500-antigravity",
+    "SITE-001/20261127-221500-antigravity",
+    "SITE-001/20261127-212800-antigravity",
+    "SITE-001/20261127-205000-antigravity",
+    "SITE-001/20261127-200800-antigravity",
+    "SITE-001/20261127-192200-antigravity",
+    "SITE-001/20261127-171500-antigravity",
+    "SITE-001/20261127-132334-antigravity",
+    "SITE-001/20261126-155700-antigravity",
+    "SITE-001/20261127-064541-antigravity",
+    "SITE-001/20261127-100415-antigravity"
+  ],
+  "tak": "feature/site-001-20261125-232500",
+  "pr": 214,
+  "commits": [
+    "0fb62b560767fa9247e7e282e303dfef8b073cd8"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

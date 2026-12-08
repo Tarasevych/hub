@@ -2,7 +2,7 @@
 // Dicht: één zin + onderwerp + relatieve tijd (exacte tijd bij aanwijzen). Open: actiecode, id's, ip-hash, apparaat, ruwe details.
 import { duur as duurVan } from '../../shared/ai-verbinding';
 import { useMemo, useState, type ReactElement } from 'react';
-import { Activity, Bot, Boxes, Calendar, Camera, CircleHelp, Compass, Container, Eye, FilePen, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Kanban, KeyRound, Mail, Monitor, MousePointerClick, OctagonX, Rocket, Search, Server, ShieldCheck, Sparkles, Stethoscope, Terminal, Wrench } from 'lucide-react';
+import { Activity, Bot, Boxes, Brain, Calendar, Camera, CircleHelp, Compass, Container, Eye, FilePen, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Kanban, KeyRound, Mail, Monitor, MousePointerClick, OctagonX, Rocket, Search, Server, ShieldCheck, Sparkles, Stethoscope, Terminal, Wrench } from 'lucide-react';
 import { SOORT_INFO, actieSoort, actieZin, groepeerWerk, telling, type ActieSoort, type WerkSessie } from '../../shared/mcp-acties';
 import type { Tr } from '../mcp-ui';
 import { CAP_TEXT } from '../AiToestemmingen';
@@ -12,6 +12,7 @@ import { datum, Knop, Rij, Tech, Tijd, exact } from './ui';
 import { foutTekst } from './fouten';
 import { useJournaal, type JournaalItem } from './gegevens';
 import './agenten-tabs-2.css';
+import './agenten-toegang-maquette.css';
 
 export const SOORTEN: Array<[string, string, string]> = [
   ['', 'Усі події', 'Alle gebeurtenissen'], ['werk', 'Дії ШІ (що робив агент)', 'Acties van AI (wat de agent deed)'], ['ai', 'Підключення ШІ', 'AI-verbindingen'], ['token', 'Токени', 'Tokens'], ['apparaat', 'Пристрої', 'Apparaten'],
@@ -24,7 +25,7 @@ const s = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? S
 const ACTIE_ICOON: Record<ActieSoort, ReactElement> = {
   bekijken: <Eye />, screenshot: <Camera />, diagnose: <Stethoscope />, navigeren: <Compass />, invoer: <MousePointerClick />, lezen: <FileText />, schrijven: <FilePen />,
   commando: <Terminal />, docker: <Container />, apps: <Boxes />, meten: <Gauge />, mail: <Mail />, agenda: <Calendar />, schijf: <HardDrive />, github: <GitBranch />, bord: <Kanban />,
-  server: <Server />, zoeken: <Search />, uitrol: <Rocket />, onbekend: <CircleHelp />,
+  server: <Server />, zoeken: <Search />, geheugen: <Brain />, uitrol: <Rocket />, onbekend: <CircleHelp />,
 };
 const soortVan = (d: Record<string, unknown>): ActieSoort => (s(d.soort) in SOORT_INFO ? s(d.soort) as ActieSoort : actieSoort(s(d.tool)));
 const capNaam = (c: unknown, tr: Tr) => { const t = CAP_TEXT[s(c) as keyof typeof CAP_TEXT]; return t ? tr(t[0], t[1]) : s(c); };
@@ -124,7 +125,7 @@ export function zin(e: JournaalItem, tr: Tr): string {
     case 'owner.mcp.tool.setting_all': return tr(`Усі інструменти (${s(d.group)}): ${s(d.mode)}`, `Alle hulpmiddelen (${s(d.group)}): ${s(d.mode)}`);
     // §13.10: rechten om updates goed te keuren / voor te bereiden — welke sleutel, waarom (reden), en «Це був не я».
     case 'goedkeur_recht_ingetrokken': return tr(`Відкликано право схвалювати оновлення в ключа «${s(d.label)}»`, `Recht om updates goed te keuren ingetrokken voor sleutel «${s(d.label)}»`) + (s(d.reden) ? tr(` — причина: ${s(d.reden)}`, ` — reden: ${s(d.reden)}`) : '');
-    case 'goedkeur_passkey_verwijderd': return tr(`Видалено passkey «${s(d.label)}», що міг схвалювати оновлення`, `Passkey «${s(d.label)}» verwijderd die updates mocht goedkeuren`) + (s(d.reden) ? tr(` — причина: ${s(d.reden)}`, ` — reden: ${s(d.reden)}`) : '');
+    case 'goedkeur_passkey_verwijderd': return tr(`Видалено ключ доступу «${s(d.label)}», що міг схвалювати оновлення`, `Passkey «${s(d.label)}» verwijderd die updates mocht goedkeuren`) + (s(d.reden) ? tr(` — причина: ${s(d.reden)}`, ` — reden: ${s(d.reden)}`) : '');
     case 'uitrol_passkey_intrekken_gevraagd': return tr('Серверу передано запит відкликати ключ', 'Verzoek om een sleutel in te trekken aan de server doorgegeven');
     case 'uitrol_voorbereider_gegeven': return tr(`Надано право готувати оновлення: «${s(d.label) || s(d.onderwerp)}»`, `Recht om updates voor te bereiden gegeven: «${s(d.label) || s(d.onderwerp)}»`);
     case 'uitrol_voorbereider_ingetrokken': return tr(`Відкликано право готувати оновлення: «${s(d.label) || s(d.onderwerp)}»`, `Recht om updates voor te bereiden ingetrokken: «${s(d.label) || s(d.onderwerp)}»`) + (s(d.reden) ? tr(` — причина: ${s(d.reden)}`, ` — reden: ${s(d.reden)}`) : '');
@@ -212,7 +213,7 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
 export default function Journaal({ tr, onderwerpen, versie, actief }: { tr: Tr; onderwerpen: Array<{ id: string; naam: string; groep: string }>; versie: number; actief: boolean }) {
   const [soort, setSoort] = useState('');
   const [onderwerp, setOnderwerp] = useState('');
-  const filter = useMemo(() => ({ soort, onderwerp }), [soort, onderwerp]);
+  const filter = useMemo(() => ({ soort, onderwerp, limit: 100 }), [soort, onderwerp]);
   const j = useJournaal(filter, actief, versie);
   const groepen = [...new Set(onderwerpen.map((o) => o.groep))];
   // INTEG-001 (agpag2, 03.11.2026): één blok «Події» (.ag-blok) met naam, één zin en de filters in de kop; daaronder de tijdlijn.
