@@ -61,6 +61,7 @@ import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
 import { startMailUtf8TerugvalVlag } from '../backend/mail-utf8-terugval-vlag'; /* MAIL-TEKST-UTF8-TERUGVAL v1 */
 import { maakAchtergrondWerker } from './achtergrond-werker';
+import { eigenDomeinPaginabouwerAntwoord, publiekePaginabouwerAntwoord } from '../backend/paginabouwer-publiek';
 // SEC-002 (toets g10e-toets-2): ruimere grenzen voor lichamen alleen bij een ECHTE sessie of een echt token (niet «Cookie: x=1»).
 zetAanmeldControle(aanmeldingEcht);
 
@@ -171,6 +172,32 @@ const sendJson = (res: http.ServerResponse, status: number, data: unknown) =>
 // samen, lichamen per IP en een korte termijn voor anonieme lichamen — server/platform/tekst-budget.ts. MAX_BODY_BYTES blijft de bovengrens.
 async function readBody(req: http.IncomingMessage, pad = '', ip = clientIp(req)): Promise<string> {
   return leesBodyBegrensd(req, pad, ip);
+}
+async function leesPubliekFormulierBody(req: http.IncomingMessage, maxBytes = 65_536): Promise<string> {
+  const len = req.headers['content-length'];
+  if (len !== undefined) {
+    const n = Number(len);
+    if (!Number.isFinite(n) || n < 0) throw { status: 400, code: 'BODY_LENGTH_INVALID' };
+    if (n > maxBytes) throw { status: 413, code: 'BODY_TOO_LARGE' };
+  }
+  let totaal = 0;
+  const delen: Buffer[] = [];
+  const timer = setTimeout(() => req.destroy(new Error('BODY_TIMEOUT')), 15_000);
+  timer.unref?.();
+  try {
+    for await (const deel of req) {
+      const buf = deel as Buffer;
+      totaal += buf.length;
+      if (totaal > maxBytes) throw { status: 413, code: 'BODY_TOO_LARGE' };
+      delen.push(buf);
+    }
+    return Buffer.concat(delen).toString('utf8');
+  } catch (err) {
+    if (err && typeof err === 'object' && 'status' in err) throw err;
+    throw { status: 400, code: 'BODY_ABORTED' };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 /** Antwoord op een geweigerd lichaam: de verbinding sluiten (het ongelezen deel blijft niet in de socket hangen). */
 function bodyWeigeren(req: http.IncomingMessage, res: http.ServerResponse, err: unknown) {
@@ -456,6 +483,7 @@ const STRIKTE_LIMIETEN: Array<[RegExp, string, number, boolean]> = [
   [/^\/api\/owner\/telegram\/bevestiging\/code$/, 'telegram-bevestig-code', 20, true],
   [/^\/api\/owner\/identity\/transactions\/(create|attach)$/, 'login-start', 20, true],
   [/^\/api\/(auth|owner\/auth|ecosystem\/auth|owner\/identity|service-handoff|ecosystem\/handoff|owner\/session\/handoff|share\/join)(\/|$)/, 'aanmelden', 120, true],
+  [/^\/api\/publiek\/paginabouwer\/[^/]+\/insturen$/, 'paginabouwer-insturen', 10, true],
 ];
 
 // URL's die Claude voor de connector gebruikt (host mcp.*) -> interne API-route. Alles wat hier niet staat, blijft zoals het was
@@ -581,6 +609,31 @@ export const eigenDomeinenRegister = (): EigenDomeinRegister => eigenDomeinRegis
 // ---------------------------------------------------------------------------------------------
 // Request-afhandeling
 // ---------------------------------------------------------------------------------------------
+const PAGINABOUWER_INSTUREN_RE = /^\/api\/publiek\/paginabouwer\/[^/]+\/insturen$/;
+async function verwerkPaginabouwerInsturen(req: http.IncomingMessage, res: http.ServerResponse, url: URL, host: string) {
+  if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
+  const method = String(req.method || 'GET').toUpperCase();
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, url.pathname, ip);
+  if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+  if (!(await vlagPubliekActief('paginabouwer-v1'))) return sendText(res, 404, 'Niet gevonden');
+  if (method !== 'POST') return sendJson(res, 405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
+  let rawBody = '';
+  try { rawBody = await leesPubliekFormulierBody(req, 65_536); }
+  catch (err) { return bodyWeigeren(req, res, err); }
+  const uit = await publiekePaginabouwerAntwoord({
+    pathname: url.pathname,
+    method,
+    host,
+    rawBody,
+    contentType: String(req.headers['content-type'] || ''),
+    origin: String(req.headers.origin || ''),
+    referer: String(req.headers.referer || req.headers.referrer || ''),
+    ip,
+  });
+  return send(res, uit.status, uit.headers, uit.body);
+}
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
@@ -619,6 +672,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
     const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
     if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
+    if (eigenDomeinenVlagAan && await vlagPubliekActief('paginabouwer-v1')) {
+      if (PAGINABOUWER_INSTUREN_RE.test(url.pathname)) return verwerkPaginabouwerInsturen(req, res, url, host);
+      const meth = String(req.method || 'GET').toUpperCase();
+      if (meth === 'GET' || meth === 'HEAD') {
+        const pbEigen = await eigenDomeinPaginabouwerAntwoord({ host, pathname: url.pathname, method: meth });
+        if (pbEigen) return send(res, pbEigen.status, pbEigen.headers, meth === 'HEAD' ? '' : pbEigen.body);
+      }
+    }
     // DOMEIN-001 (Віха 3): вхід на власному домені (/api/owner/domeinen/aanmelden/*, ключ доступу), решта /api/ — міст (частина 3.5);
     // невідомий шлях застосунку — 404; відомі шляхи — застосунок. Прапорець вимкнено або хоста немає в карті — 421, як раніше.
     // nl: aanmelden en passkey op een eigen domein, overige /api/ via de brug; onbekend pad — 404; bekend pad — de app; anders 421.
@@ -721,6 +782,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // MCP-connector voor Claude: nette URL's op mcp.* worden onder /api/mcp-connector/* gerouteerd (zie connectorPad).
   const connector = host === SERVICE_HOSTS.mcp ? connectorPad(url) : null;
   const apiUrl = connector ?? url;
+  if (PAGINABOUWER_INSTUREN_RE.test(apiUrl.pathname)) return verwerkPaginabouwerInsturen(req, res, apiUrl, host);
   if (apiUrl.pathname.startsWith('/api/')) {
     // Audit-fix 3: niet-canonieke API-paden (//, afsluitende /, punt-segmenten) → 404 vóór CSRF/rate limit/routering.
     if (!isCanoniekPad(apiUrl.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
@@ -751,6 +813,13 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // tot op 0,1 ms een orakel («bestaat dit adres met een wachtwoord?» — wel/geen scrypt-ronde), zonder netwerkruis.
     const timingMag = Number(response.statusCode) < 400 && !STRIKTE_LIMIETEN.some(([patroon]) => patroon.test(apiUrl.pathname));
     return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } });
+  }
+  if (url.pathname.startsWith('/p/') && await vlagPubliekActief('paginabouwer-v1')) {
+    const method = String(req.method || 'GET').toUpperCase();
+    const wacht = await rateLimitAfwijzing(method, '/p', clientIp(req));
+    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    const pbAntwoord = await publiekePaginabouwerAntwoord({ pathname: url.pathname, method, host, ip: clientIp(req) });
+    return send(res, pbAntwoord.status, pbAntwoord.headers, method === 'HEAD' ? '' : pbAntwoord.body);
   }
   return serveStatic(req, res, url, DIST_DIR, true, APP_CSP);
 }

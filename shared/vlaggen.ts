@@ -739,6 +739,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de werkstromenbouwer en pauzeert de achtergrond-abonnee zonder opgeslagen regels of bestaande uitbreidingen te wijzigen.',
     ],
   },
+  // BOUWER-001 (08.12.2026, міграція 0369): відкритий візуальний конструктор сайтів і порталу.
+  'paginabouwer-v1': {
+    naam: ['Візуальний конструктор «Paginabouwer»', 'Visuele paginabouwer «Paginabouwer»'],
+    wat: [
+      'Додає відкритий візуальний конструктор окремих вебсайтів і 1-клік редагування порталу «Мій простір» на спільному рушії з CMS, знімками версій, ШІ-допомогою, ізольованими інтерактивними віджетами та відкритим експортом (BYOS JSON і статичний HTML/CSS).',
+      'Voegt de open visuele paginabouwer voor losse webstekken en 1-klik-bewerking van het Mijn Ruimte-portaal op één gedeelde motor toe, met CMS, versieopnamen, AI-assistent, geïsoleerde interactieve blokken en open uitvoer (BYOS-JSON en statische HTML/CSS).',
+    ],
+    wanneer: [
+      'Увімкніть спершу лише для себе, створіть пробний сайт або відкрийте портал із робочого столу, перевірте публікацію (/p/...) та інспектор, а згодом відкривайте для решти.',
+      'Zet eerst alleen voor uzelf aan, maak een proefstek of open het portaal vanuit het werkblad, controleer publicatie (/p/...) en de schouw, en zet het daarna eventueel breder open.',
+    ],
+    gevolg: [
+      'Вимкнення приховує вкладку конструктора й вимикає публічні маршрути /p/* без видалення збережених сайтів, сторінок, знімків і записів CMS.',
+      'Uitschakelen verbergt het tabblad van de paginabouwer en sluit de publieke /p/*-routes zonder bewaarde webstekken, bladen, opnamen of CMS-rijen te verwijderen.',
+    ],
+  },
 };
 
 
@@ -1430,6 +1446,11 @@ const VLAG_META: Record<string, VlagMeta> = {
         standaard: 5,
       },
     ],
+  },
+  'paginabouwer-v1': {
+    functie: ['Конструктор сайтів і порталу', 'Paginabouwer en portaal'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
   },
 };
 

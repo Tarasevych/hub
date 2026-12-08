@@ -892,6 +892,20 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.ai.werkstroom.uitgevoerd': ['Виконано міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom uitgevoerd'],
   'owner.ai.werkstroom.noodstop': ['Активовано аварійний вимикач робочих потоків', 'Noodstop voor ecosysteem-werkstromen geactiveerd'],
   'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
+  // Paginabouwer (BOUWER-001)
+  'owner.hub.paginabouwer.aangemaakt': ['Створено сайт у Paginabouwer', 'Site aangemaakt in Paginabouwer'],
+  'owner.hub.paginabouwer.opgeslagen': ['Збережено зміни сторінки Paginabouwer', 'Pagina-opmaak opgeslagen in Paginabouwer'],
+  'owner.hub.paginabouwer.blad_gewijzigd': ['Оновлено сторінку сайту Paginabouwer', 'Paginablad bijgewerkt in Paginabouwer'],
+  'owner.hub.paginabouwer.opname_gemaakt': ['Створено знімок версії Paginabouwer', 'Versieopname gemaakt in Paginabouwer'],
+  'owner.hub.paginabouwer.teruggedraaid': ['Відкочено сайт до знімка Paginabouwer', 'Site teruggezet naar opname in Paginabouwer'],
+  'owner.hub.paginabouwer.gepubliceerd': ['Опубліковано сайт Paginabouwer', 'Site gepubliceerd in Paginabouwer'],
+  'owner.hub.paginabouwer.gedepubliceerd': ['Знято з публікації сайт Paginabouwer', 'Publicatie van site ingetrokken'],
+  'owner.hub.paginabouwer.verwijderd': ['Видалено сайт Paginabouwer', 'Site verwijderd uit Paginabouwer'],
+  'owner.hub.paginabouwer.cms_gewijzigd': ['Оновлено колекцію або записи CMS Paginabouwer', 'CMS-collectie of rij bijgewerkt in Paginabouwer'],
+  'owner.hub.paginabouwer.ai_voorstel': ['Згенеровано ШІ-пропозицію в Paginabouwer', 'AI-voorstel gegenereerd in Paginabouwer'],
+  'owner.hub.paginabouwer.uitvoer': ['Експортовано або імпортовано пакет Paginabouwer', 'Paginabouwer-pakket geëxporteerd of geïmporteerd'],
+  'owner.hub.paginabouwer.portaal_geopend': ['Відкрито редактор порталу в Paginabouwer', 'Portaalbewerker geopend in Paginabouwer'],
+  'owner.hub.paginabouwer.formulier_ontvangen': ['Отримано публічну заявку форми Paginabouwer', 'Publiek formulierbericht ontvangen in Paginabouwer'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

@@ -35,7 +35,7 @@ export const MENU_ICOON_IDS = [
   'overview', 'recent', 'workspace', 'agents', 'runs', 'workflows', 'connections', 'unread', 'all-mail', 'mailboxes', 'important', 'drafts', 'sent', 'archive', 'labels', 'local', 'photos', 'accounts',
   'repositories', 'projects', 'documentation', 'research', 'activity', 'personalization', 'menu', 'themes', 'languages', 'widgets', 'melding', 'sharing', 'identity', 'account', 'sessions', 'vault', 'oauth',
   'access', 'webhooks', 'events', 'logs', 'import', 'reconciliation', 'apps', 'devices', 'sso', 'directories', 'roles', 'audit', 'inbox', 'star', 'snooze', 'dot', 'spam', 'trash', 'news',
-  'scheduled', 'tune', 'sidebar', 'blocks', 'invite', 'id-card', 'lock', 'lifebuoy', 'user-check', 'reconcile', 'sign-in', 'gauge', 'link', 'download', 'ai-access', 'deploy',
+  'scheduled', 'tune', 'sidebar', 'blocks', 'invite', 'id-card', 'lock', 'lifebuoy', 'user-check', 'reconcile', 'sign-in', 'gauge', 'link', 'download', 'ai-access', 'deploy', 'paginabouwer',
 ] as const;
 export const EXTRA_ICOON_IDS = ['folder', 'pen-line', 'upload', 'zap', 'server', 'sparkle', 'contacts'] as const;
 export const ICOON_IDS: readonly string[] = Object.freeze([...MENU_ICOON_IDS, ...EXTRA_ICOON_IDS]);
@@ -45,7 +45,7 @@ export const ICOON_PRESETS: readonly string[] = ICOON_IDS;
 
 /** Pagina-iconen per dienst — gelijk aan LOCAL_ICONS in src/menu-voorkeuren.tsx (eenheidstest vergelijkt via localTabIcon). */
 const PAGINA_ICOON: Record<string, Record<string, string>> = {
-  hub: { overview: 'overview', recent: 'recent', tasks: 'tasks', calendar: 'calendar', notes: 'notes', zoek: 'research', photos: 'photos' },
+  hub: { overview: 'overview', recent: 'recent', tasks: 'tasks', calendar: 'calendar', notes: 'notes', zoek: 'research', photos: 'photos', paginabouwer: 'paginabouwer' },
   ai: { workspace: 'workspace', agents: 'agents', runs: 'runs', workflows: 'workflows', verbindingen: 'connections' },
   mail: { mailboxes: 'mailboxes', inbox: 'inbox', starred: 'star', snoozed: 'snooze', sent: 'sent', drafts: 'drafts', archive: 'archive', labels: 'labels', accounts: 'accounts', local: 'local', unread: 'dot', all: 'all-mail', important: 'important', spam: 'spam', trash: 'trash', subscriptions: 'news', scheduled: 'scheduled', settings: 'tune' },
   cloud: { overview: 'overview', files: 'local', shared: 'link', workspaces: 'projects', capture: 'import', inbox: 'inbox', search: 'research', recent: 'recent', calendar: 'scheduled', photos: 'photos', accounts: 'accounts', google: 'drive', onedrive: 'onedrive', dropbox: 'dropbox' },

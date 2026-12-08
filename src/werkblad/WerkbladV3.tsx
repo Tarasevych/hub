@@ -7,7 +7,9 @@
 // Apparaatklasse komt uit de ECHTE containerbreedte (ResizeObserver), niet uit window.innerWidth. Elke klasse heeft een eigen laag;
 // een ontbrekende tablet-/telefoonlaag wordt één keer afgeleid van de computerlaag (aanpassenVanaf) en daarna onafhankelijk bewaard.
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CalendarDays, Check, HardDrive, Image, LayoutGrid, Library, Mail, Plus, RotateCcw, Settings2, Undo2, X } from 'lucide-react';
+import { CalendarDays, Check, HardDrive, Image, Layers, LayoutGrid, Library, Mail, Plus, RotateCcw, Settings2, Undo2, X } from 'lucide-react';
+import { api } from '../platform/client';
+import { hubAuthBody } from '../useCanoniekHubAuth';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { profielVan, useTech } from '../tech/tech-opslag';
 import { ACHTERGRONDEN, standaardWerkblad, werkbladTekst, werkbladWidget, type WerkbladContext, type WerkbladWidgetId } from '../../shared/werkblad-indeling';
@@ -180,6 +182,8 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
   const [liveGeladen, zetLiveGeladen] = useState(() => !vanuitCache || Boolean(liveV3));
   const gebruikerBewerktRef = useRef(false);
   const snelkoppelingenSynchroon = useVlag('werkblad-snelkoppelingen-v1', false);
+  const paginabouwerAan = useVlag('paginabouwer-v1', false);
+  const [pbBezig, zetPbBezig] = useState(false);
   const [eigenUsr, zetEigenUsr] = useState<PersoonlijkInvoer[]>(() =>
     eerste.persoonlijk?.length ? eerste.persoonlijk : leesUsrCache(ownerUserId, ruimte),
   );
@@ -527,6 +531,33 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
     } catch (e) { zetMelding(weigeringZinUitFout(lang, e) ?? tr(lang, `Не вдалося (${String((e as Error)?.message || e)}).`, `Mislukt (${String((e as Error)?.message || e)}).`)); }
   };
   const kiesAchtergrond = (nieuw: string) => { const a = klasseRef.current; const l = a && lagenRef.current[a]?.layout; if (a && l) bewaar(a, l, { achtergrond: nieuw }); zetAchtergrond(nieuw); };
+  const openInPaginabouwer = async () => {
+    if (!magBewerken || pbBezig) return;
+    zetPbBezig(true);
+    try {
+      const layouts: Partial<Record<ApparaatKlasse, CanvasLayout>> = {};
+      for (const [k, v] of Object.entries(lagenRef.current) as Array<[ApparaatKlasse, LaagStand | undefined]>) {
+        if (v?.layout) layouts[k] = v.layout;
+      }
+      const res = await api.post('/api/owner/paginabouwer/nieuw', hubAuthBody({
+        soort: 'portaal',
+        titel: naam || tr(lang, 'Мій портал', 'Mijn portaal'),
+        portaalWerkruimteId: ruimte,
+        werkbladLayouts: layouts,
+        hergebruikBestaand: true,
+        taal: lang,
+      }));
+      const nieuwId = String((res.data as { ruimte?: { id?: unknown } })?.ruimte?.id || '');
+      if (nieuwId && typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('mr-pb-open-ruimte', nieuwId);
+      }
+      onHubTab('paginabouwer');
+    } catch (e) {
+      zetMelding(weigeringZinUitFout(lang, e) ?? tr(lang, 'Не вдалося відкрити Paginabouwer.', 'Paginabouwer openen is mislukt.'));
+    } finally {
+      zetPbBezig(false);
+    }
+  };
   const standaardPlaatsen = () => {
     const a = klasseRef.current; if (!a || !magBewerken) return;
     const { v3 } = migreerV2NaarV3(standaardWerkblad({ ruimte }), { ruimte, eigenaar: rechten.eigenaar, ...REGISTER_V3_HAKEN });
@@ -546,6 +577,11 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
           : leegOpCanvas ? <span className='wb3-leeg-kop-label'>{tr(lang, 'Вільна композиція', 'Vrije compositie')}</span> : null}
         {!liveGeladen ? <span className='pil pil-stil wb3-sync-laden' role='status' aria-live='polite'>{tr(lang, 'Завантаження...', 'Laden...')}</span> : null}
         <div className='wb-balk-acties'>
+          {magBewerken && paginabouwerAan ? (
+            <button type='button' className='knop-secundair is-klein' data-wb3='paginabouwer' disabled={pbBezig}
+              data-tooltip={tr(lang, 'Відкрити поточну розкладку порталу у візуальному конструкторі Paginabouwer', 'De huidige portaalindeling openen in Paginabouwer')}
+              onClick={() => void openInPaginabouwer()}><Layers aria-hidden='true' /><span>{tr(lang, 'Редагувати у Paginabouwer', 'Bewerken in Paginabouwer')}</span></button>
+          ) : null}
           {magBewerken ? (bewerken ? (
             <>
               <button type='button' className='knop-secundair is-klein' data-wb3='bibliotheek' aria-expanded={bib}

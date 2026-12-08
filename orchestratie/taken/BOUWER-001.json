@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "BOUWER-001",
+  "agent": "antigravity",
+  "tak": "feature/bouwer-001-20261208-183802",
+  "basisCommit": "4d6d404d9375ba419e80041d9884599c81579abd",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-08T17:38:10.278Z",
+  "bijgewerkt": "2026-12-08T17:38:10.280Z",
+  "omschrijving": "Візуальний конструктор сайтів і сторінок Paginabouwer: полотно, інспектор, ШІ-майстер, пісочниця, CMS-колекції, публікація та відкритий експорт",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -52,7 +52,7 @@ export const PLEKKEN = [
   ['GitHubWeergave', 'github', 'overview', 'iedereen'],
   ['zoek/ZoekIndex', 'hub', 'zoek', 'technisch'] /* zone D 22.10.2026: indexvenster = technisch profiel (ook de «?»-uitleg zoek.index.*) */, ['zoek/', 'hub', 'zoek', 'iedereen'], ['GlobaalZoekPaneel', 'hub', 'zoek', 'iedereen'],
   ['notities/', 'hub', 'notes', 'iedereen'], ['HubNotities', 'hub', 'notes', 'iedereen'], ['HubRecent', 'hub', 'recent', 'iedereen'], ['HubBlokWidget', 'hub', 'overview', 'iedereen'],
-  ['werkblad/', 'hub', 'overview', 'iedereen'], ['bureau/', 'hub', 'overview', 'iedereen'], ['WelkomKaart', 'hub', 'overview', 'iedereen'],
+  ['werkblad/', 'hub', 'overview', 'iedereen'], ['bureau/', 'hub', 'overview', 'iedereen'], ['WelkomKaart', 'hub', 'overview', 'iedereen'], ['paginabouwer/', 'hub', 'paginabouwer', 'iedereen'],
   // Технічні сповіщення: кнопка є лише в технічній смузі (TechLaag → actief && activatie), а не у звичайному дзвонику.
   ['meldingen/TechMeldingen', 'hub', 'overview', 'technisch'],
   ['meldingen/ecosysteem/', 'hub', 'overview', 'iedereen'], ['meldingen/', 'hub', 'overview', 'iedereen'], ['CanoniekMeldingencentrum', 'hub', 'overview', 'iedereen'], ['MeldingenpaneelInhoud', 'hub', 'overview', 'iedereen'],

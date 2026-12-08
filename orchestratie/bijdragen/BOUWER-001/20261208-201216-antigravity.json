@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "BOUWER-001/20261208-201216-antigravity",
+  "taakId": "BOUWER-001",
+  "tijd": "2026-12-08T20:12:16.859Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Відкритий візуальний конструктор сайтів і сторінок Paginabouwer (Етапи 1–4): полотно, 5-вкладковий інспектор, пісочниця віджетів, CMS-колекції, гібридний ШІ-майстер, публікація /p/:slug та відкритий експорт JSON/HTML"
+  },
+  "waarom": {
+    "uk": "Створення власного відкритого BYOS-конструктора класу Wix без прив’язки до хмари"
+  },
+  "tak": "feature/bouwer-001-20261208-183802",
+  "pr": null,
+  "onderwerpen": [
+    "paginabouwer"
+  ]
+}
