@@ -8,7 +8,7 @@ import Persoon from './Persoon';
 import KopieerBlokKnop from './KopieerBlokKnop';
 import { nietNieuwerUitleg } from './versie-uitleg';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { AlertTriangle, ArrowRight, Bot, CalendarClock, CheckCircle2, Clock, CloudDownload, Copy, File as FileIcoon, FileArchive, FileCode, FileImage, FileText, Files, Fingerprint, FolderArchive, GitCommitHorizontal, HardDrive, Loader2, Music, Package, PackageCheck, RefreshCw, Rocket, RotateCcw, ShieldCheck, Tag, UploadCloud, UserRound, Video, X, XCircle, FileSpreadsheet, Cpu, DatabaseBackup, Activity, Undo2, LifeBuoy, PlayCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, CalendarClock, CheckCircle2, Clock, CloudDownload, Copy, File as FileIcoon, FileArchive, FileCode, FileImage, FileText, Files, Fingerprint, FolderArchive, GitCommitHorizontal, HardDrive, Loader2, Music, Package, PackageCheck, RefreshCw, Rocket, RotateCcw, ShieldCheck, Tag, UploadCloud, UserRound, Video, X, XCircle, FileSpreadsheet, Cpu, DatabaseBackup, Activity, Undo2, LifeBuoy, PlayCircle, Ban, Github, History, PenLine, Server, SkipForward, Sparkles, type LucideIcon } from 'lucide-react';
 import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
 import { leesPakket, naarBase64, type PakketInfo } from '../platform/tar-lezen';
@@ -16,6 +16,7 @@ import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
 import { meldAfbreking } from './poging-melden';
 import { vereistenControleren } from './vereisten-client';
+import { beoordeelConflict, downloadLabel, githubFoutUitleg, keuzeGeldig, versieStatussen, volgendeActie, type VersieStatus } from '../../shared/uitrol-pijplijn';
 import type { VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import Voorcontrole from './Voorcontrole';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
@@ -161,6 +162,12 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const hervatArchief = useMemo(() => (analyse && bestand && !analyse.info.problemen.length && !hervatMeta
     ? hervatKandidaat(data.voorstellen, { sha256: analyse.sha256, bytes: bestand.size, versie: analyse.info.versie }) : undefined), [data.voorstellen, analyse, bestand, hervatMeta]);
   const hervatLijst = useMemo(() => hervatbareVoorstellen(data.voorstellen), [data.voorstellen]);
+  // Компактність: свіжі зверху, не більше трьох, застарілі (понад 14 діб) не показуємо — їх можна прибрати вручну або вони зникнуть із сервера.
+  const hervatZichtbaar = useMemo(() => {
+    const t = (v: Voorstel) => Date.parse(v.bijgewerktOp || v.beslistOp || v.aangemaaktOp || '') || 0;
+    const grens = Date.now() - 14 * 86_400_000;
+    return [...hervatLijst].filter((v) => t(v) >= grens).sort((a, b) => t(b) - t(a)).slice(0, 3);
+  }, [hervatLijst]);
   const laatsteGeladenArchief = useMemo(() => laatstGeladenHervatbaarVoorstel(data.voorstellen, actieveVersie), [data.voorstellen, actieveVersie]);
   const grootte = hervatMeta?.bytes ?? bestand?.size ?? 0;
 
@@ -193,6 +200,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   }, [ghBevestigAnnuleer]);
 
   // Автоматичне визначення останнього випуску з GitHub ДО натискання кнопки «Завантажити»
+  const [ghControleTijd, setGhControleTijd] = useState<number | null>(null);
+  const [ghKlaarFlits, setGhKlaarFlits] = useState(false);
   const verversGhLaatste = useCallback(async (tagOverride?: string) => {
     setGhLaatsteLaadt(true);
     setGhLaatsteFout('');
@@ -214,8 +223,19 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       setGhLaatsteFout(foutCode(e) || 'GITHUB_ONBEREIKBAAR');
     } finally {
       setGhLaatsteLaadt(false);
+      setGhControleTijd(Date.now());
     }
   }, [context, ghTag]);
+
+  // Stand ververst zichzelf: bij terugkeren naar het tabblad (na 60 s) en elke 5 minuten — ook zonder knop.
+  const ghControleRef = useRef<number | null>(null);
+  ghControleRef.current = ghControleTijd;
+  useEffect(() => {
+    const bijTerugkeer = () => { if (document.visibilityState === 'visible' && (!ghControleRef.current || Date.now() - ghControleRef.current > 60_000)) void verversGhLaatste(); };
+    const iv = window.setInterval(bijTerugkeer, 300_000);
+    document.addEventListener('visibilitychange', bijTerugkeer); window.addEventListener('focus', bijTerugkeer);
+    return () => { window.clearInterval(iv); document.removeEventListener('visibilitychange', bijTerugkeer); window.removeEventListener('focus', bijTerugkeer); };
+  }, [verversGhLaatste]);
 
   useEffect(() => {
     const t = window.setTimeout(() => { void verversGhLaatste(ghTag); }, ghTag.trim() ? 450 : 60);
@@ -563,11 +583,30 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
 
   // ---- UITROL-002: hervatten zonder upload. De server rekent de sha256 van het bewaarde archief opnieuw uit, herhaalt de voorcontrole
   // en maakt een NIEUW voorstel (wacht-op-goedkeuring): de passkey is dus weer nodig — elke installatie wordt apart goedgekeurd.
+  // EXT095-001: pijplijn-stand van de server (geïnstalleerd, actief, afgewezen met reden) — zichtbaar, niets stil verloren.
+  type PijplijnItem = { id: string; versie: string; status: string; commit: string; code: string; tijd: string };
+  type PijplijnAlle = { versie: string; status: string; code?: string };
+  const [ghLijstH, setGhLijstH] = useState(190);
+  const lijstSleep = useRef<{ y: number; h: number } | null>(null);
+  const statusIcoon = (i: VersieStatus['icoon']) => (i === 'check' ? <CheckCircle2 aria-hidden='true' /> : i === 'history' ? <History aria-hidden='true' /> : i === 'x' ? <XCircle aria-hidden='true' /> : i === 'ban' ? <Ban aria-hidden='true' /> : i === 'clock' ? <Clock aria-hidden='true' /> : i === 'server' ? <Server aria-hidden='true' /> : i === 'skip' ? <SkipForward aria-hidden='true' /> : i === 'new' ? <Sparkles aria-hidden='true' /> : <Github aria-hidden='true' />);
+  const [conflictKeuze, setConflictKeuze] = useState<'herbouwen' | 'parallel' | null>(null);
+  const [conflictOpmerking, setConflictOpmerking] = useState('');
+  const [pijplijn, setPijplijn] = useState<{ alle: PijplijnAlle[]; geinstalleerd: PijplijnItem | null; actief: PijplijnItem[]; afgewezen: PijplijnItem[] } | null>(null);
+  useEffect(() => {
+    let weg = false;
+    api.post('/api/owner/uitrol/pijplijn', context).then((r) => { if (!weg) setPijplijn(r.data as typeof pijplijn); }).catch(() => { if (!weg) setPijplijn(null); });
+    return () => { weg = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.voorstellen]);
   const hervatten = (v: Voorstel) => { if (!data.ik) return; uploadAfbreken.current = false; void doe('pakket', async () => {
     setServerCheck(null); setLeesfout(null);
-    if (!mijnGrant) await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, soort: 'account', onderwerp: data.ik!.id, dagen: 1, label: tr(lang, 'Власник — з пристрою', 'Eigenaar — vanaf apparaat') });
+    if (!mijnGrant) {
+      // Een mislukte grant mag niet als «onbekende fout» eindigen: de echte code wordt zichtbaar met een eigen voorvoegsel.
+      try { await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, soort: 'account', onderwerp: data.ik!.id, dagen: 1, label: tr(lang, 'Власник — з пристрою', 'Eigenaar — vanaf apparaat') }); }
+      catch (e) { throw foutCode(e) ? e : new Error("GEEN_VOORBEREIDER_GRANT"); }
+    }
     let kl: { id: string; status: string; voorcontrole?: VoorcontroleUit };
-    try { kl = (await api.post('/api/uitrol/voorstel/hervat', { ...context, id: v.id, sha256: v.sha256 })).data as { id: string; status: string; voorcontrole?: VoorcontroleUit }; }
+    try { kl = (await api.post('/api/uitrol/voorstel/hervat', { ...context, id: v.id, sha256: v.sha256, ...(conflictKeuze === 'parallel' ? { parallelOpmerking: conflictOpmerking.trim() } : {}) })).data as { id: string; status: string; voorcontrole?: VoorcontroleUit }; }
     catch (e) {
       // Archief weg of veranderd: de lijst wordt ververst (pakketAanwezig valt weg) en de gewone upload blijft over.
       meldAfbreking(context, { etappe: 'begin', code: foutCode(e) || '', voorstelId: v.id, versie: v.versie, sha256: v.sha256, bytes: v.bytes, bestand: bestand?.name || `mijn-ruimte-${v.versie}.tar.gz` });
@@ -590,7 +629,23 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     await laden();
     return tr(lang, `Архів ${v.versie} узято з сервера без повторного завантаження і перевірено. Схваліть його ключ доступу — і встановлення продовжиться.`, `Archief ${v.versie} is van de server genomen zonder nieuwe upload en gecontroleerd. Keur het goed met uw passkey — dan gaat de installatie verder.`);
   }); };
-  const pakketVerwijderen = (id: string) => void doe(`pakket-weg-${id}`, async () => { await api.post('/api/uitrol/voorstel/pakket-verwijderen', { ...context, id }); return tr(lang, 'Збережений архів прибрано з сервера.', 'Het bewaarde archief is van de server verwijderd.'); });
+  // Opruimen met zichtbare voortgang: één voor één (parallelle aanroepen werden stil genegeerd), met teller, resultaat en verversing.
+  const [opruimStand, setOpruimStand] = useState<{ fase: 'bezig' | 'klaar' | 'fout'; klaar: number; totaal: number; mislukt: number } | null>(null);
+  const pakkettenVerwijderen = (ids: string[]) => { if (!ids.length || opruimStand?.fase === 'bezig') return; void doe('pakket-weg-alle', async () => {
+    let klaar = 0; let mislukt = 0;
+    setOpruimStand({ fase: 'bezig', klaar: 0, totaal: ids.length, mislukt: 0 });
+    for (const id of ids) {
+      try { await api.post('/api/uitrol/voorstel/pakket-verwijderen', { ...context, id }); klaar += 1; } catch { mislukt += 1; }
+      setOpruimStand({ fase: 'bezig', klaar, totaal: ids.length, mislukt });
+    }
+    await laden();
+    void verversGhLaatste();
+    setOpruimStand({ fase: mislukt ? 'fout' : 'klaar', klaar, totaal: ids.length, mislukt });
+    window.setTimeout(() => setOpruimStand((x) => (x && x.fase !== 'bezig' ? null : x)), 6000);
+    if (mislukt) throw new Error('ARCHIEF_VERWIJDEREN_MISLUKT');
+    return tr(lang, `Прибрано архівів: ${klaar} з ${ids.length}.`, `Archieven verwijderd: ${klaar} van ${ids.length}.`);
+  }); };
+  const pakketVerwijderen = (id: string) => pakkettenVerwijderen([id]);
   // «Продовжити з місця зупинки» uit de geschiedenis/lijst: meteen hervatten als het archief er nog ligt.
   const hervatGedaan = useRef(0);
   useEffect(() => {
@@ -737,7 +792,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       </div>}
       {!bestand && (() => {
         const uitgavenLijst: GithubReleaseOverzichtItem[] = ghLaatste?.uitgaven || [];
-        const hoogsteVersie = uitgavenLijst.find((u) => u.rol === 'laatste')?.versie || ghLaatste?.versie || '';
+        const hoogsteVersie = [...uitgavenLijst.map((u) => u.versie)].sort().pop() || '';
         const doelVersie = ghTag.trim() || ghLaatste?.versie || '';
         const gekozenUitgave = uitgavenLijst.find((u) => u.versie === doelVersie || u.tag === doelVersie) || null;
         const voorstelOpServer = data.voorstellen.find(
@@ -755,7 +810,6 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
           pakketAanwezigOpServer: pakketOpServer,
         });
         const isLopendGh = Boolean(busy === 'gh-achtergrond' || ghBezig || ghOvergang.actief);
-        const tussenAantal = uitgavenLijst.filter((u) => u.rol === 'tussen').length;
 
         const rolLabel = (rol: GithubReleaseOverzichtItem['rol']) =>
           rol === 'laatste'
@@ -765,6 +819,17 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
               : rol === 'geinstalleerd'
                 ? tr(lang, 'Встановлено', 'Geïnstalleerd')
                 : tr(lang, 'Старіший', 'Ouder');
+
+        // Підпис за справжнім місцем обраного випуску: «Останній» лише якщо новіших немає; інакше — скільки новіших ще є.
+        const doelNum = doelVersie || ghLaatste?.versie || '';
+        const nieuwerAantal = uitgavenLijst.filter((u) => u.versie > doelNum).length;
+        const doelChipLabel = actieStaat.rol === 'geinstalleerd'
+          ? tr(lang, 'На GitHub', 'Op GitHub')
+          : nieuwerAantal > 0 && actieStaat.rol === 'laatste'
+            ? tr(lang, `Обраний · новіших: ${nieuwerAantal}`, `Gekozen · nieuwer: ${nieuwerAantal}`)
+            : nieuwerAantal > 0 && actieStaat.rol === 'tussen'
+              ? tr(lang, `Проміжний · новіших: ${nieuwerAantal}`, `Tussentijds · nieuwer: ${nieuwerAantal}`)
+              : rolLabel(actieStaat.rol);
 
         return <div className='ut-gh-achtergrond' data-ut-gh-achtergrond>
           {/* Мінімалістична шапка з маленькою капсульною кнопкою «ⓘ i» замість громіздких описів */}
@@ -821,7 +886,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                   </span>
                   <span className={`ut-gh-rol-chip is-${actieStaat.rol}`} data-ut-gh-rol-chip={actieStaat.rol}>
                     <Tag aria-hidden='true' />
-                    {actieStaat.rol === 'geinstalleerd' ? tr(lang, 'На GitHub', 'Op GitHub') : rolLabel(actieStaat.rol)}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
+                    {doelChipLabel}: <b className='ut-mono' data-ut-gh-laatste-versie>{doelVersie || ghLaatste.versie}</b>
                     {pakketOpServer && <em> · {tr(lang, 'вже на сервері', 'al op server')}</em>}
                   </span>
                   {(gekozenUitgave?.assetBytes || ghLaatste.assetBytes) > 0 && (
@@ -833,64 +898,9 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 </div>
 
                 {/* Кнопка розгортання розумного компактного списку версій (Останній / Проміжні / Встановлений) */}
-                {uitgavenLijst.length > 0 && (
-                  <div className='ut-gh-keuze-balk'>
-                    <button
-                      type='button'
-                      className={`ut-gh-lijst-schakelaar${ghLijstOpen ? ' is-open' : ''}`}
-                      data-ut-gh-lijst-knop='1'
-                      aria-expanded={ghLijstOpen}
-                      onClick={() => setGhLijstOpen((v) => !v)}
-                    >
-                      <Tag aria-hidden='true' />
-                      <span>
-                        {tussenAantal > 0
-                          ? tr(lang, `Обрати версію (остання та ${tussenAantal} проміжн.)`, `Versie kiezen (nieuwste en ${tussenAantal} tussentijds)`)
-                          : tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)}
-                      </span>
-                      <i>{ghLijstOpen ? '▴' : '▾'}</i>
-                    </button>
-                    <button
-                      type='button'
-                      className='ut-gh-handmatig-schakelaar'
-                      data-ut-gh-handmatig-knop='1'
-                      onClick={() => setGhHandmatigOpen((v) => !v)}
-                    >
-                      {ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}
-                    </button>
-                  </div>
-                )}
-
-                {/* Згортаний прокручуваний список версій (обмежений за висотою, не розтягує сторінку на 100 рядків) */}
-                {ghLijstOpen && uitgavenLijst.length > 0 && (
-                  <ul className='ut-gh-versie-lijst' data-ut-gh-versie-lijst='1' role='listbox' aria-label={tr(lang, 'Доступні випуски на GitHub', 'Beschikbare releases op GitHub')}>
-                    {uitgavenLijst.map((u) => {
-                      const isGekozen = u.versie === doelVersie || u.tag === doelVersie;
-                      const isOpSrv = u.pakketAanwezig || data.voorstellen.some((v) => v.versie === u.versie && v.pakketAanwezig);
-                      return (
-                        <li key={u.tag || u.versie}>
-                          <button
-                            type='button'
-                            className={`ut-gh-versie-rij${isGekozen ? ' is-gekozen' : ''}`}
-                            data-ut-gh-versie-optie={u.versie}
-                            data-ut-gh-versie-rol={u.rol}
-                            onClick={() => {
-                              setGhTag(u.versie === hoogsteVersie ? '' : u.versie);
-                              setGhBlokkadeUitleg(false);
-                              setGhLijstOpen(false);
-                            }}
-                          >
-                            <b className='ut-mono'>{u.versie}</b>
-                            <span className={`ut-gh-rol-badge is-${u.rol}`}>{rolLabel(u.rol)}</span>
-                            {isOpSrv && <span className='ut-gh-op-server-badge'>{tr(lang, 'Завантажено', 'Op server')}</span>}
-                            <small>{u.assetBytes > 0 ? mb(u.assetBytes) : ''}{u.gepubliceerdOp ? ` · ${datum(lang, u.gepubliceerdOp)}` : ''}</small>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-
+                <div className='ut-gh-keuze-balk'>
+                <div className={`ut-gh-handmatig-rij${ghHandmatigOpen ? ' is-open' : ''}`}>
+                  <button type='button' className={`ut-gh-handmatig-ikoon${ghHandmatigOpen ? ' is-open' : ''}`} data-ut-gh-handmatig-knop='1' aria-pressed={ghHandmatigOpen} onClick={() => setGhHandmatigOpen((v) => !v)} aria-label={ghHandmatigOpen ? tr(lang, 'Сховати поле мітки', 'Tagveld verbergen') : tr(lang, 'Ввести мітку вручну', 'Tag handmatig invoeren')}><PenLine aria-hidden='true' /></button>
                 {ghHandmatigOpen && (
                   <div className='ut-gh-handmatig-veld'>
                     <input
@@ -902,6 +912,56 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                       maxLength={120}
                       disabled={!!busy || Boolean(ghBezig)}
                     />
+                  </div>
+                )}
+                </div>
+
+                  {uitgavenLijst.length > 0 && !ghHandmatigOpen && (
+                    <button
+                      type='button'
+                      className={`ut-gh-lijst-schakelaar${ghLijstOpen ? ' is-open' : ''}`}
+                      data-ut-gh-lijst-knop='1' aria-label={ghLijstOpen ? tr(lang, 'Сховати список версій', 'Versielijst verbergen') : tr(lang, `Обрати версію зі списку (${uitgavenLijst.length})`, `Versie uit lijst kiezen (${uitgavenLijst.length})`)}
+                      aria-expanded={ghLijstOpen}
+                      onClick={() => setGhLijstOpen((v) => !v)}
+                    >
+                      <Tag aria-hidden='true' />
+                    </button>
+                  )}
+                </div>
+
+                {/* Згортаний прокручуваний список версій (обмежений за висотою, не розтягує сторінку на 100 рядків) */}
+                {ghLijstOpen && uitgavenLijst.length > 0 && (
+                  <div className='ut-gh-lijst-wrap' data-ut-gh-lijst-wrap>
+                  <ul className='ut-gh-versie-lijst' data-ut-gh-versie-lijst='1' role='listbox' style={{ maxHeight: ghLijstH }} aria-label={tr(lang, 'Доступні випуски на GitHub', 'Beschikbare releases op GitHub')}>
+                    {uitgavenLijst.map((u) => {
+                      const isGekozen = u.versie === doelVersie || u.tag === doelVersie;
+                      const isOpSrv = !!(u.pakketAanwezig || data.voorstellen.some((v) => v.versie === u.versie && v.pakketAanwezig));
+                      const sts = versieStatussen(u.versie, { geinstalleerdVersie: ghLaatste?.actieveVersie || actieveVersie || '', geschiedenis: pijplijn?.alle || [], opServer: isOpSrv, isNieuwste: u.versie === hoogsteVersie });
+                      return (
+                        <li key={u.tag || u.versie}>
+                          <button
+                            type='button'
+                            className={`ut-gh-versie-rij${isGekozen ? ' is-gekozen' : ''}`}
+                            data-ut-gh-versie-optie={u.versie}
+                            data-ut-gh-versie-rol={u.rol}
+                            onClick={() => { setGhTag(u.versie === hoogsteVersie ? '' : u.versie); setGhBlokkadeUitleg(false); setGhLijstOpen(false); }}
+                          >
+                            <b className='ut-mono'>{u.versie}</b>
+                            <small>{u.assetBytes > 0 ? mb(u.assetBytes) : ''}{u.gepubliceerdOp ? ` · ${datum(lang, u.gepubliceerdOp)}` : ''}</small>
+                            <span className='ut-gh-chips'>
+                              <span className='ut-gh-st is-neutraal' title={tr(lang, 'Джерело: GitHub Releases', 'Bron: GitHub Releases')}><Github aria-hidden='true' />GitHub</span>
+                              {sts.map((x: VersieStatus) => <span key={x.id} className={`ut-gh-st is-${x.kleur}`} data-ut-gh-status={x.id}>{statusIcoon(x.icoon)}{tr(lang, x.tekst[0], x.tekst[1])}</span>)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className='ut-gh-lijst-greep' role='separator' aria-orientation='horizontal' tabIndex={0} title={tr(lang, 'Потягніть, щоб побачити більше версій', 'Sleep om meer versies te zien')} aria-label={tr(lang, 'Змінити висоту списку', 'Hoogte van de lijst wijzigen')}
+                    onPointerDown={(e) => { lijstSleep.current = { y: e.clientY, h: ghLijstH }; e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); }}
+                    onPointerMove={(e) => { const sl = lijstSleep.current; if (sl) setGhLijstH(Math.max(120, Math.min(Math.round(window.innerHeight * 0.8), sl.h + e.clientY - sl.y))); }}
+                    onPointerUp={() => { lijstSleep.current = null; }}
+                    onKeyDown={(e) => { if (e.key === 'ArrowDown') { setGhLijstH((h) => Math.min(Math.round(window.innerHeight * 0.8), h + 40)); e.preventDefault(); } else if (e.key === 'ArrowUp') { setGhLijstH((h) => Math.max(120, h - 40)); e.preventDefault(); } }}><i /></div>
                   </div>
                 )}
 
@@ -986,9 +1046,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                         >
                           <CloudDownload aria-hidden='true' />
                           <span>
-                            {actieStaat.rol === 'tussen'
-                              ? tr(lang, `Завантажити проміжний ${doelVersie}`, `Tussentijdse ${doelVersie} ophalen`)
-                              : tr(lang, `Завантажити останній ${doelVersie}`, `Nieuwste ${doelVersie} ophalen`)}
+                            {(() => { const l = downloadLabel(doelVersie || ghLaatste?.versie || '', { geinstalleerdVersie: ghLaatste?.actieveVersie || actieveVersie || '', nieuwste: hoogsteVersie, nieuwerAantal }); return tr(lang, l[0], l[1]); })()}
                           </span>
                         </button>
                       )}
@@ -999,33 +1057,99 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                       <div className='ut-gh-geblokkeerd-rij'>
                         <button
                           type='button'
-                          className='ut-gh-hoofdknop is-grijs-geblokkeerd'
-                          data-ut-gh-achtergrond-knop
+                          className={`ut-gh-status-chip ut-gh-controleer-knop${ghKlaarFlits ? ' is-klaar' : ''}`}
                           data-ut-gh-grijs-knop='1'
-                          aria-disabled='true'
-                          onClick={() => setGhBlokkadeUitleg(true)}
+                          data-ut-gh-statuschip={actieStaat.blokkadeReden}
+                          disabled={ghLaatsteLaadt}
+                          title={ghLaatsteLaadt ? tr(lang, 'Триває перевірка GitHub…', 'GitHub wordt gecontroleerd…') : tr(lang, 'Натисніть, щоб ще раз перевірити нові випуски на GitHub', 'Klik om GitHub opnieuw op nieuwe releases te controleren')}
+                          onClick={() => {
+                            if (actieStaat.blokkadeReden === 'al-op-server') { setGhBlokkadeUitleg((v) => !v); return; }
+                            void Promise.resolve(verversGhLaatste()).then(() => { setGhKlaarFlits(true); window.setTimeout(() => setGhKlaarFlits(false), 3000); });
+                          }}
                         >
-                          <CloudDownload aria-hidden='true' />
+                          {ghLaatsteLaadt ? <Loader2 aria-hidden='true' className='ut-draai' /> : ghKlaarFlits ? <CheckCircle2 aria-hidden='true' /> : <RefreshCw aria-hidden='true' />}
                           <span>
-                            {actieStaat.blokkadeReden === 'al-geinstalleerd'
-                              ? tr(lang, `${doelVersie} вже встановлено на сервері`, `${doelVersie} is al geïnstalleerd`)
-                              : actieStaat.blokkadeReden === 'al-op-server'
-                                ? tr(lang, `${doelVersie} вже завантажено на сервер`, `${doelVersie} staat al op de server`)
-                                : tr(lang, `${doelVersie} старіша за встановлену`, `${doelVersie} is ouder dan geïnstalleerd`)}
+                            {ghLaatsteLaadt
+                              ? tr(lang, 'Перевіряю…', 'Controleren…')
+                              : ghKlaarFlits
+                                ? tr(lang, 'Оновлень немає', 'Geen updates')
+                                : actieStaat.blokkadeReden === 'al-op-server'
+                                  ? tr(lang, 'Вже на сервері', 'Al op server')
+                                  : tr(lang, 'Перевірити оновлення', 'Controleer updates')}
                           </span>
                         </button>
+                        <span className='ut-gh-controle-tijd' role='status'>
+                          {ghLaatsteLaadt
+                            ? tr(lang, 'Перевіряю GitHub…', 'GitHub wordt gecontroleerd…')
+                            : ghLaatsteFout
+                              ? tr(lang, 'Перевірка не вдалася — спробуйте ще раз', 'Controle mislukt — probeer opnieuw')
+                              : (() => {
+                                  const t = ghControleTijd ? new Date(ghControleTijd).toLocaleTimeString(lang === 'uk' ? 'uk-UA' : 'nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
+                                  const inst = ghLaatste?.actieveVersie || actieveVersie || '';
+                                  const basis = actieStaat.blokkadeReden === 'al-geinstalleerd'
+                                    ? tr(lang, `Встановлено ${inst} — найновіша`, `Geïnstalleerd ${inst} — nieuwste`)
+                                    : actieStaat.blokkadeReden === 'al-op-server'
+                                      ? tr(lang, 'Цей випуск уже на сервері — можна встановлювати', 'Deze release staat al op de server — klaar om te installeren')
+                                      : tr(lang, 'На GitHub лише старіша версія', 'Op GitHub alleen een oudere versie');
+                                  return t ? `${basis} · ${tr(lang, `перевірено ${t}`, `gecontroleerd ${t}`)}` : basis;
+                                })()}
+                        </span>
 
-                        {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (
-                          <button
-                            type='button'
-                            className='ut-knop ut-knop-primair ut-knop-klein'
-                            disabled={!!busy}
-                            data-ut-gh-laatste-hervat
-                            onClick={() => hervatten(voorstelOpServer)}
-                          >
-                            <PlayCircle aria-hidden='true' />
-                            {tr(lang, `Встановити завантажений ${doelVersie}`, `Geladen ${doelVersie} installeren`)}
-                          </button>
+                        {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (() => {
+                          // Eén dynamische knop: hetzelfde voorstel kan in elke stap staan; de knop volgt de echte stand (nooit «installeren»
+                          // voor iets dat nog op goedkeuring wacht — dat gaf STATUS_ONGELDIG).
+                          const vs = voorstelOpServer;
+                          const a = volgendeActie({ id: vs.id, versie: vs.versie, status: vs.status as never }, { uploaden: !!data.ik, goedkeuren: !!data.ik, installeren: !!data.ik });
+                          const c = beoordeelConflict({ basis: vs.commit || '' }, pijplijn?.geinstalleerd?.commit || '', (pijplijn?.actief || []).filter((x) => x.id !== vs.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
+                          const keuzeOk = keuzeGeldig(c, conflictKeuze, conflictOpmerking);
+                          const wachtOpMij = vs.status === 'wacht-op-goedkeuring';
+                          const label = wachtOpMij ? tr(lang, `Схвалити встановлення ${doelVersie}`, `Installatie van ${doelVersie} goedkeuren`) : tr(lang, `${a.label[0]} ${doelVersie}`, `${a.label[1]} ${doelVersie}`);
+                          return (
+                            <>
+                              {c.soort !== 'geen' && !wachtOpMij && (
+                                <div className='ut-hint' data-ut-conflict-keuze>
+                                  <label><input type='radio' name='ut-conflict' checked={conflictKeuze === 'herbouwen'} onChange={() => setConflictKeuze('herbouwen')} /> {tr(lang, 'Перезібрати на новішій основі (рекомендовано)', 'Opnieuw bouwen op nieuwere basis (aanbevolen)')}</label>
+                                  <label><input type='radio' name='ut-conflict' checked={conflictKeuze === 'parallel'} onChange={() => setConflictKeuze('parallel')} /> {tr(lang, 'Залишити паралельно (потрібен коментар)', 'Parallel laten staan (toelichting verplicht)')}</label>
+                                  {conflictKeuze === 'parallel' && <input type='text' value={conflictOpmerking} onChange={(e) => setConflictOpmerking(e.target.value)} placeholder={tr(lang, 'Чому паралельно (мін. 5 символів)', 'Waarom parallel (min. 5 tekens)')} />}
+                                  {conflictKeuze === 'herbouwen' && <span>{tr(lang, 'Складіть пакет заново на актуальній основі; цей лишається в історії.', 'Bouw het pakket opnieuw op de actuele basis; dit blijft in de geschiedenis.')}</span>}
+                                </div>
+                              )}
+                              <button
+                                type='button'
+                                className='ut-knop ut-knop-primair ut-knop-klein'
+                                disabled={!!busy || a.stap === 'geblokkeerd' || a.stap === 'klaar' || (!wachtOpMij && (!keuzeOk || conflictKeuze === 'herbouwen'))}
+                                data-ut-gh-laatste-hervat
+                                data-ut-volgende-stap={a.stap}
+                                onClick={() => { if (wachtOpMij) { setNieuwId(vs.id); onNieuwId(vs.id); } else hervatten(vs); }}
+                              >
+                                <PlayCircle aria-hidden='true' />
+                                {label}
+                              </button>
+                            </>
+                          );
+                        })()}
+
+                        {voorstelOpServer && (() => {
+                          // Eén dynamische stap: toont wat nu kan en waarom iets niet kan (geen verborgen blokken).
+                          const a = volgendeActie({ id: voorstelOpServer.id, versie: voorstelOpServer.versie, status: voorstelOpServer.status as never }, { uploaden: !!data.ik, goedkeuren: !!data.ik, installeren: !!data.ik });
+                          if (a.stap === 'klaar') return null;
+                          return (
+                            <span className='ut-hint' data-ut-volgende-stap={a.stap} role='status'>
+                              {tr(lang, 'Наступний крок: ', 'Volgende stap: ')}{tr(lang, a.label[0], a.label[1])}{a.reden ? ` — ${tr(lang, a.reden[0], a.reden[1])}` : ''}
+                            </span>
+                          );
+                        })()}
+
+                        {pijplijn && voorstelOpServer && (() => {
+                          const c = beoordeelConflict({ basis: voorstelOpServer.commit || '' }, pijplijn.geinstalleerd?.commit || '', pijplijn.actief.filter((x) => x.id !== voorstelOpServer.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
+                          if (c.soort === 'geen') return null;
+                          return <span className='ut-hint' data-ut-conflict={c.soort} role='alert'>{tr(lang, c.uitleg[0], c.uitleg[1])}</span>;
+                        })()}
+                        {pijplijn && pijplijn.afgewezen.length > 0 && (
+                          <details className='ut-hint' data-ut-afgewezen>
+                            <summary>{tr(lang, `Відхилені або перервані версії (${pijplijn.afgewezen.length}) — не будуйте на них`, `Afgewezen of afgebroken versies (${pijplijn.afgewezen.length}) — bouw er niet op voort`)}</summary>
+                            <ul>{pijplijn.afgewezen.slice(0, 8).map((x) => <li key={x.id}>{x.versie} · {x.status}{x.code ? ` · ${x.code}` : ''}</li>)}</ul>
+                          </details>
                         )}
 
                         {actieStaat.kanVerwijderenVanServer && voorstelOpServer && (
@@ -1057,7 +1181,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
               </div>
             ) : ghLaatsteFout ? (
               <span className='ut-gh-laatste-status ut-sub'>
-                {tr(lang, `Не вдалося попередньо зчитати список випусків (${ghLaatsteFout}).`, `Kon releaselijst niet vooraf lezen (${ghLaatsteFout}).`)}{' '}
+                {(() => { const f = githubFoutUitleg(ghLaatsteFout); return <span data-ut-gh-fout-uitleg data-tijdelijk={f.tijdelijk || undefined}><b>{tr(lang, f.wat[0], f.wat[1])}</b> {tr(lang, f.stap[0], f.stap[1])}</span>; })()}{' '}
                 <button type='button' className='ut-knop ut-knop-klein' onClick={() => void verversGhLaatste()}>
                   <RefreshCw aria-hidden='true' />{tr(lang, 'Повторити', 'Opnieuw')}
                 </button>
@@ -1077,16 +1201,15 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       {!bestand && onvoltooid.length > 0 && <ul className='ut-lijst' data-meester-onvoltooid>{onvoltooid.map((v) => <li key={v.id}><span>{tr(lang, `Незавершене завантаження ${v.versie}: ${v.bytes ? Math.round(((v.ontvangen || 0) / v.bytes) * 100) : 0}%. Оберіть той самий файл — завантаження продовжиться з місця зупинки.`, `Onvoltooide upload ${v.versie}: ${v.bytes ? Math.round(((v.ontvangen || 0) / v.bytes) * 100) : 0}%. Kies hetzelfde bestand — de upload gaat verder waar hij stopte.`)}</span>
         <button type='button' className='ut-knop' disabled={!!busy} onClick={() => annuleren(v.id)}>{tr(lang, 'Скасувати', 'Annuleren')}</button></li>)}</ul>}
       {/* UITROL-002: archieven van mislukte/verlopen/afgebroken pogingen die nog op de server liggen — hervatten zonder upload. */}
-      {!bestand && hervatLijst.length > 0 && <div className='ut-hervat-lijst' data-meester-hervatbaar={hervatLijst.length}>
-        <h4><PackageCheck aria-hidden='true' />{tr(lang, 'Збережені на сервері архіви попередніх спроб (повтор без завантаження)', 'Op de server bewaarde archieven van eerdere pogingen (opnieuw zonder upload)')}</h4>
-        <p className='ut-sub'>{tr(lang, 'Повторно завантажувати не треба: сервер ще раз звірить контрольну суму збереженого файлу, повторить перевірку й попросить ваш ключ доступу. Root пропустить копіювання, npm ci і збірку, якщо вони вже були виконані для цього самого архіву.', 'Opnieuw uploaden is niet nodig: de server vergelijkt de controlesom van het bewaarde bestand opnieuw, herhaalt de controle en vraagt uw passkey. Root slaat kopie, npm ci en bouwen over als die voor ditzelfde archief al gedaan waren.')}</p>
-        <ul className='ut-lijst'>{hervatLijst.map((v) => <li key={v.id} data-ut-hervatbaar={v.id}><span><b className='ut-mono'>{hervatTekst(v)}</b><small className='ut-sub'> · {mb(v.bytes)}{(lang === 'uk' ? v.uitkomst?.uk : v.uitkomst?.nl) ? ` · ${lang === 'uk' ? v.uitkomst?.uk : v.uitkomst?.nl}` : ''}</small></span>
+      {!bestand && hervatZichtbaar.length > 0 && <details className='ut-hervat-lijst ut-hervat-compact' data-meester-hervatbaar={hervatZichtbaar.length} open={hervatZichtbaar.length === 1}>
+        <summary title={tr(lang, 'Повторно завантажувати не треба: сервер ще раз звірить контрольну суму збереженого файлу, повторить перевірку й попросить ваш ключ доступу.', 'Opnieuw uploaden is niet nodig: de server vergelijkt de controlesom opnieuw, herhaalt de controle en vraagt uw passkey.')}><PackageCheck aria-hidden='true' />{tr(lang, `Збережені архіви · ${hervatZichtbaar.length}`, `Bewaarde archieven · ${hervatZichtbaar.length}`)}<span className='ut-sub'>{tr(lang, 'повтор без завантаження', 'opnieuw zonder upload')}</span></summary>
+        <ul className='ut-lijst'>{hervatZichtbaar.map((v) => <li key={v.id} data-ut-hervatbaar={v.id}><span><b className='ut-mono'>{hervatTekst(v)}</b><small className='ut-sub'> · {mb(v.bytes)}</small></span>
           <span className='ut-acties ut-hervat-keuze-rij'>
-            <button type='button' className='ut-knop ut-knop-primair' data-ut-hervat-knop disabled={!!busy || !data.ik} onClick={() => hervatten(v)} title={tr(lang, 'Узяти цей збережений архів із сервера, повторити перевірку й перейти до схвалення ключем доступу — без повторного завантаження', 'Dit bewaarde archief van de server nemen, de controle herhalen en naar de passkey-goedkeuring gaan — zonder nieuwe upload')}><PlayCircle aria-hidden='true' />{tr(lang, `Спробувати знову з архівом ${v.versie} (без завантаження)`, `Opnieuw met archief ${v.versie} (zonder upload)`)}</button>
-            <button type='button' className='ut-knop' disabled={!!busy} onClick={() => invoer.current?.click()} title={tr(lang, 'Обрати інший новий пакет із пристрою', 'Een ander nieuw pakket vanaf het apparaat kiezen')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
-            <button type='button' className='ut-knop' disabled={!!busy} onClick={() => pakketVerwijderen(v.id)} title={tr(lang, 'Видалити збережений архів із сервера (наступна спроба потребуватиме повного завантаження)', 'Het bewaarde archief van de server verwijderen (de volgende poging vraagt dan een volledige upload)')}><X aria-hidden='true' />{tr(lang, 'Прибрати архів', 'Archief verwijderen')}</button>
+            <button type='button' className='ut-knop ut-knop-primair' data-ut-hervat-knop disabled={!!busy || !data.ik} onClick={() => hervatten(v)} title={tr(lang, `Спробувати знову з архівом ${v.versie} без повторного завантаження`, `Opnieuw met archief ${v.versie} zonder upload`)}><PlayCircle aria-hidden='true' />{tr(lang, 'Повторити', 'Opnieuw')}</button>
+            <button type='button' className='ut-knop ut-knop-ikoon' disabled={!!busy} aria-label={tr(lang, 'Прибрати архів', 'Archief verwijderen')} onClick={() => pakketVerwijderen(v.id)} title={tr(lang, 'Прибрати збережений архів із сервера (наступна спроба потребуватиме повного завантаження)', 'Het bewaarde archief van de server verwijderen')}><X aria-hidden='true' /></button>
           </span></li>)}</ul>
-      </div>}
+        {hervatZichtbaar.length > 1 && <div className='ut-acties'><button type='button' className='ut-knop' disabled={!!busy} onClick={() => pakkettenVerwijderen(hervatZichtbaar.map((v) => v.id))}><X aria-hidden='true' />{tr(lang, 'Прибрати всі', 'Alles verwijderen')}</button>{opruimStand && <span className='ut-opruim-stand' data-fase={opruimStand.fase} role='status'>{opruimStand.fase === 'bezig' ? tr(lang, `Видалення… ${opruimStand.klaar}/${opruimStand.totaal}`, `Verwijderen… ${opruimStand.klaar}/${opruimStand.totaal}`) : opruimStand.fase === 'klaar' ? tr(lang, `✓ Видалено: ${opruimStand.klaar}`, `✓ Verwijderd: ${opruimStand.klaar}`) : tr(lang, `Видалено ${opruimStand.klaar}, не вдалося ${opruimStand.mislukt}`, `Verwijderd ${opruimStand.klaar}, mislukt ${opruimStand.mislukt}`)}</span>}</div>}
+      </details>}
     </section>
 
     {/* 2. Перевірка */}

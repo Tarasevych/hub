@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AppWindow, Bot, Clock, Flag, Home, KeyRound, LifeBuoy, LogOut, Menu, MonitorUp, Network, Palette, Rocket, Search, ShieldCheck, SlidersHorizontal, SquareTerminal, Timer, Users } from 'lucide-react';
 import { Venster } from '../platform/vensters';
 import { api } from '../platform/client';
+import { useVlag } from '../functievlag-lezen';
 import { canonicalNavigationUrl, routeLang } from '../canoniek-navigatie';
 import { HELP_TECH, contrast, maxMinutenVoor, openEindeToegestaan, rolInfo, type BandKleur, type BandPatroon, type TechRol } from '../../shared/tech-rollen';
 import { SSH_CA_VLAG } from '../../shared/ssh-ca';
@@ -93,7 +94,8 @@ export default function TechLaag() {
   const zoekRef = useRef<HTMLInputElement | null>(null);
   const meerRef = useRef<HTMLButtonElement | null>(null);
   const bandRef = useRef<HTMLDivElement | null>(null);
-  const [sshZichtbaar, setSshZichtbaar] = useState(false);
+  const sshVlag = useVlag(SSH_CA_VLAG, false);
+  const sshZichtbaar = sshVlag && techMag('ssh.host', t);
   const kies = (v: TechVenster) => { setMeer(false); setVenster(v); };
   const [nu, setNu] = useState(Date.now());
   const actief = techActief(t);
@@ -154,12 +156,6 @@ export default function TechLaag() {
   useEffect(() => { if (vorigeModus.current !== modus) { vorigeModus.current = modus; inschuif.current?.herstel(); } }, [modus]);
 
   useEffect(() => { startTech(); }, []);
-  useEffect(() => {
-    if (!techMag('ssh.host', t)) { setSshZichtbaar(false); return; }
-    let stop = false;
-    api.post(`/api/ofrep/v1/evaluate/flags/${SSH_CA_VLAG}`, techBody()).then((r) => { if (!stop) setSshZichtbaar(r.data?.value === true); }).catch(() => { if (!stop) setSshZichtbaar(false); });
-    return () => { stop = true; };
-  }, [t.activatie?.id, t.activatie?.eind, t.activatie?.mogelijkheden]);
   useEffect(() => {
     const op = (e: Event) => { neemOpgespaardVenster(); setVenster((e as CustomEvent<TechVenster>).detail); };
     window.addEventListener('mr-tech-venster', op);

@@ -11,6 +11,7 @@ export type ToastTitel = { titel: string; code?: string; agent?: { naam: string;
 const AGENTEN: Array<[RegExp, string, LogoKind]> = [
   [/^claude(?: code)?$/i, 'Claude', 'claude'], [/^(?:chatgpt|openai)$/i, 'ChatGPT', 'openai'], [/^codex$/i, 'Codex', 'codex'],
   [/^gemini$/i, 'Gemini', 'gemini'], [/^grok$/i, 'Grok', 'grok'], [/^(?:github )?copilot$/i, 'Copilot', 'copilot'],
+  [/^(?:zcode|z code)$/i, 'ZCode', 'zcode'],
   [/^(?:mscopilot|(?:microsoft|m365|microsoft 365) copilot|copilot studio)$/i, 'Microsoft Copilot', 'mscopilot'],
   // Tot 16.11.2026 ontbraken deze vijf: hun meldingen kregen het algemene teken in plaats van het eigen logo.
   [/^autoclaw$/i, 'AutoClaw', 'autoclaw'], [/^windsurf$/i, 'Windsurf', 'windsurf'], [/^cline$/i, 'Cline', 'cline'], [/^devin$/i, 'Devin', 'devin'], [/^opencode$/i, 'OpenCode', 'opencode'],

@@ -52,6 +52,30 @@
 .kr-leeg, .kr-datum, .kr-rijtekst small, .kr-tijdlijn small { color: var(--kr-bijschrift); }
 .kr-leeg { padding: .6rem 0; }
 .kr-fout, .kr-bericht { padding: .7rem .85rem; border-inline-start: .25rem solid var(--kr-merk,#803b52); background: var(--kr-zacht,var(--surface)); }
+.kr-kluis-kaart {
+  display: grid;
+  gap: 1rem;
+  background: var(--kr-papier);
+  border: 1px solid var(--kr-lijn);
+  border-inline-start: .3rem solid var(--kr-merk);
+  border-radius: .9rem;
+  padding: clamp(1rem, 2vw, 1.6rem);
+}
+.kr-kluis-kop { display: flex; align-items: flex-start; gap: .9rem; }
+.kr-kluis-icoon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: .75rem;
+  background: var(--kr-zacht);
+  color: var(--kr-merk);
+}
+.kr-kluis-uitleg { margin-top: .35rem; color: var(--kr-bijschrift); max-width: 62ch; }
+.kr-kluis-acties { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.kr-kluis-acties a.kr-knop { text-decoration: none; }
+.kr-kluis-acties .kr-tekstknop { display: inline-flex; align-items: center; gap: .35rem; }
 .kr-taak, .kr-fasen li, .kr-uitkomst > div, .kr-tijdlijn li, .kr-kansen li { padding-block: .64rem; border-bottom: 1px solid var(--kr-lijn); }
 .kr-taak, .kr-tijdlijn li { display: flex; align-items: flex-start; gap: .7rem; }
 .kr-rijtekst { flex: 1; display: grid; justify-items: start; }

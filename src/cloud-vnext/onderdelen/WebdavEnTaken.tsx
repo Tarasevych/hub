@@ -29,6 +29,10 @@ import {
 import type { CloudTaak } from '../../../shared/cloud-overdracht-model';
 import { cloudClient } from '../cloud-client';
 import { cloudVnextUitbreidingClient, webdavFoutTekst } from '../cloud-vnext-client';
+import { api, ApiError } from '../../platform/client';
+import { sessieDienst } from '../../canoniek-navigatie';
+import { ecosystemTabContext } from '../../tab-context';
+import { useVlag } from '../../functievlag-lezen';
 import { locale, tr, type Lang } from '../tekst';
 
 const formatGrootte = (lang: Lang, bytes: number | null): string => {
@@ -363,9 +367,10 @@ export function AutomatiseringenSectie({
   opRegelsAantal?: (actieveAantal: number) => void;
 }) {
   const verbondenDrive = googleAccounts.filter((a) => a.status === 'connected');
+  const webdavAan = useVlag('cloud-webdav-v1', false);
   const [regels, setRegels] = useState<CloudAutomatiseringRegel[]>([]);
   const [taken, setTaken] = useState<CloudTaak[]>([]);
-  const [laden, setLaden] = useState(true);
+  const [laden, setLaden] = useState(() => webdavAan || verbondenDrive.length > 0);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState('');
   const [melding, setMelding] = useState('');
@@ -383,6 +388,13 @@ export function AutomatiseringenSectie({
   }, [driveAccountId, verbondenDrive]);
 
   const laadAlles = useCallback(async () => {
+    if (!webdavAan && verbondenDrive.length === 0) {
+      setRegels([]);
+      setTaken([]);
+      opRegelsAantal?.(0);
+      setLaden(false);
+      return;
+    }
     try {
       const [r, t] = await Promise.all([
         cloudVnextUitbreidingClient.automatiseringLijst(),
@@ -397,7 +409,7 @@ export function AutomatiseringenSectie({
     } finally {
       setLaden(false);
     }
-  }, [lang, opRegelsAantal]);
+  }, [lang, opRegelsAantal, webdavAan, verbondenDrive.length]);
 
   useEffect(() => {
     void laadAlles();
@@ -625,6 +637,263 @@ export function AutomatiseringenSectie({
           ) : null}
         </>
       )}
+    </section>
+  );
+}
+
+type AdapterBoomIngang = {
+  pad: string;
+  naam: string;
+  map: boolean;
+  bytes: number;
+  gewijzigdOp: string | null;
+};
+
+type AdapterBoomAntwoord = {
+  aanbieder: 'nextcloud' | 's3';
+  koppelingId: string;
+  bronNaam: string;
+  basis: string;
+  ingangen: AdapterBoomIngang[];
+  afgekapt: boolean;
+  volgendeToken: string | null;
+};
+
+export function AdapterBoomEnOverdrachten({ lang, heeftBronnen }: { lang: Lang; heeftBronnen?: { nextcloud: boolean; s3: boolean } }) {
+  const boomAan = useVlag('cloud-adapters-boom-v1', false);
+  const [aanbieder, setAanbieder] = useState<'nextcloud' | 's3'>(() => (heeftBronnen && !heeftBronnen.nextcloud && heeftBronnen.s3 ? 's3' : 'nextcloud'));
+  const [prefix, setPrefix] = useState('');
+  const [laden, setLaden] = useState(false);
+  const [fout, setFout] = useState('');
+  const [melding, setMelding] = useState('');
+  const [boom, setBoom] = useState<AdapterBoomAntwoord | null>(null);
+  const [doelDienst, setDoelDienst] = useState<'eigen' | 'nextcloud' | 's3'>('eigen');
+  const [doelMapPad, setDoelMapPad] = useState('');
+  const [soort, setSoort] = useState<'kopie' | 'verplaats'>('kopie');
+  const [bezigOverdracht, setBezigOverdracht] = useState<string | null>(null);
+  const kanBron = heeftBronnen ? (aanbieder === 'nextcloud' ? heeftBronnen.nextcloud : heeftBronnen.s3) : true;
+
+  const laadtBoom = useCallback(async (doelAanbieder: 'nextcloud' | 's3', doelPrefix: string, token?: string) => {
+    setLaden(true);
+    setFout('');
+    try {
+      const resp = await api.post('/api/owner/cloud/vnext/adapter-boom', {
+        service: sessieDienst(),
+        tabContext: ecosystemTabContext(),
+        sourceOrigin: location.origin,
+        aanbieder: doelAanbieder,
+        ...(doelAanbieder === 'nextcloud' ? { subpad: doelPrefix, diepte: 1 } : { prefix: doelPrefix }),
+        ...(token ? { continuationToken: token } : {}),
+        maxItems: 100,
+      });
+      setBoom(resp.data as AdapterBoomAntwoord);
+    } catch (e) {
+      const code = e instanceof ApiError ? e.message : String((e as Error)?.message || 'FOUT');
+      setFout(webdavFoutTekst(lang, code));
+      setBoom(null);
+    } finally {
+      setLaden(false);
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    if (!boomAan || !kanBron) {
+      setBoom(null);
+      return;
+    }
+    void laadtBoom(aanbieder, prefix);
+  }, [boomAan, kanBron, aanbieder, prefix, laadtBoom]);
+
+  const startOverdracht = async (ingang: AdapterBoomIngang) => {
+    if (ingang.map) return;
+    setBezigOverdracht(ingang.pad);
+    setFout('');
+    setMelding('');
+    try {
+      const bron = aanbieder === 'nextcloud'
+        ? { dienst: 'nextcloud', koppelingId: boom?.koppelingId, pad: ingang.pad, naam: ingang.naam }
+        : { dienst: 's3', koppelingId: boom?.koppelingId, sleutel: ingang.pad, naam: ingang.naam };
+      const doel = doelDienst === 'eigen'
+        ? { dienst: 'eigen', naam: ingang.naam }
+        : doelDienst === 'nextcloud'
+          ? { dienst: 'nextcloud', mapPad: doelMapPad.trim(), naam: ingang.naam }
+          : { dienst: 's3', mapPad: doelMapPad.trim(), naam: ingang.naam };
+      await api.post('/api/owner/cloud/vnext/taken', {
+        service: sessieDienst(),
+        tabContext: ecosystemTabContext(),
+        sourceOrigin: location.origin,
+        actie: 'nieuw',
+        soort,
+        bron,
+        doel,
+        bytes: ingang.bytes,
+      });
+      setMelding(
+        tr(
+          lang,
+          `Завдання перенесення «${ingang.naam}» поставлено в чергу.`,
+          `Overdrachtstaak «${ingang.naam}» staat in de wachtrij.`,
+        ),
+      );
+    } catch (e) {
+      const code = e instanceof ApiError ? e.message : String((e as Error)?.message || 'FOUT');
+      setFout(webdavFoutTekst(lang, code));
+    } finally {
+      setBezigOverdracht(null);
+    }
+  };
+
+  if (!boomAan) return null;
+
+  const bovenPad = (() => {
+    const delen = prefix.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+    return delen.slice(0, -1).join('/');
+  })();
+
+  return (
+    <section className='cvn-blok' aria-labelledby='cvi-adapter-boom-kop' data-cvi-adapter-boom='1'>
+      <h3 id='cvi-adapter-boom-kop'>
+        <FolderSync aria-hidden='true' />
+        {tr(lang, 'Живе дерево зовнішніх адаптерів (Nextcloud / S3)', 'Live mappenboom van externe adapters (Nextcloud / S3)')}
+      </h3>
+      <p className='cvn-hint'>
+        {tr(
+          lang,
+          'Переглядайте теки й файли підключених сховищ WebDAV (Nextcloud) і S3 та запускайте фонові перенесення у власну хмару або між адаптерами.',
+          'Blader door mappen en bestanden van gekoppelde WebDAV (Nextcloud)- en S3-opslagen en start achtergrondoverdrachten naar uw eigen cloud of tussen adapters.',
+        )}
+      </p>
+
+      {!kanBron ? (
+        <p className='cvn-hint'>
+          {tr(
+            lang,
+            'Підключіть активний адаптер Nextcloud (WebDAV) або S3 вище, щоб завантажити живе дерево тек без зайвих запитів.',
+            'Koppel eerst een actieve Nextcloud (WebDAV)- of S3-adapter om de live mappenboom te openen.',
+          )}
+        </p>
+      ) : null}
+
+      <div className='cvi-auto-rooster'>
+        <label className='cvi-veld'>
+          <span>{tr(lang, 'Джерело адаптера', 'Adapterbron')}</span>
+          <select
+            value={aanbieder}
+            onChange={(e) => {
+              const nieuw = e.target.value === 's3' ? 's3' : 'nextcloud';
+              setAanbieder(nieuw);
+              setPrefix('');
+              setDoelDienst(nieuw === 'nextcloud' ? 'eigen' : 'eigen');
+            }}
+          >
+            <option value='nextcloud'>Nextcloud (WebDAV)</option>
+            <option value='s3'>S3 (SigV4)</option>
+          </select>
+        </label>
+        <label className='cvi-veld'>
+          <span>{tr(lang, 'Поточний шлях / префікс', 'Huidig pad / prefix')}</span>
+          <input
+            type='text'
+            value={prefix}
+            onChange={(e) => setPrefix(e.target.value)}
+            placeholder={tr(lang, 'Напр.: documents/', 'Bijv.: documents/')}
+          />
+        </label>
+        <label className='cvi-veld'>
+          <span>{tr(lang, 'Призначення перенесення', 'Doel van overdracht')}</span>
+          <select value={doelDienst} onChange={(e) => setDoelDienst(e.target.value as 'eigen' | 'nextcloud' | 's3')}>
+            <option value='eigen'>{tr(lang, 'Власна хмара', 'Eigen cloud')}</option>
+            <option value='nextcloud'>Nextcloud (WebDAV)</option>
+            <option value='s3'>S3</option>
+          </select>
+        </label>
+        {doelDienst !== 'eigen' ? (
+          <label className='cvi-veld'>
+            <span>{tr(lang, 'Цільова тека', 'Doelmap')}</span>
+            <input
+              type='text'
+              value={doelMapPad}
+              onChange={(e) => setDoelMapPad(e.target.value)}
+              placeholder={tr(lang, 'Напр.: backup/', 'Bijv.: backup/')}
+            />
+          </label>
+        ) : null}
+        <label className='cvi-veld'>
+          <span>{tr(lang, 'Дія', 'Actie')}</span>
+          <select value={soort} onChange={(e) => setSoort(e.target.value === 'verplaats' ? 'verplaats' : 'kopie')}>
+            <option value='kopie'>{tr(lang, 'Копіювати', 'Kopiëren')}</option>
+            <option value='verplaats'>{tr(lang, 'Перемістити', 'Verplaatsen')}</option>
+          </select>
+        </label>
+      </div>
+
+      <div className='cvi-acties'>
+        {prefix ? (
+          <button type='button' className='cvn-knop' onClick={() => setPrefix(bovenPad)} disabled={laden}>
+            <ChevronRight aria-hidden='true' />
+            {tr(lang, 'Вгору', 'Omhoog')}
+          </button>
+        ) : null}
+        <button type='button' className='cvn-knop' onClick={() => void laadtBoom(aanbieder, prefix)} disabled={laden}>
+          {laden ? <LoaderCircle className='cvn-draai' aria-hidden='true' /> : <RefreshCw aria-hidden='true' />}
+          {tr(lang, 'Оновити дерево', 'Boom vernieuwen')}
+        </button>
+      </div>
+
+      {fout ? <p className='cvn-melding is-fout'>{fout}</p> : null}
+      {melding ? <p className='cvn-melding is-ok'>{melding}</p> : null}
+
+      {boom ? (
+        <div className='cvi-webdav-verkenner'>
+          <div className='cvi-webdav-pad'>
+            <span>
+              <strong>{boom.bronNaam}</strong>: /{boom.basis}
+            </span>
+          </div>
+          {boom.ingangen.length ? (
+            <ul className='cvi-webdav-lijst'>
+              {boom.ingangen.map((ing) => (
+                <li key={ing.pad}>
+                  {ing.map ? (
+                    <button type='button' className='cvi-webdav-map' onClick={() => setPrefix(ing.pad)}>
+                      <Folder aria-hidden='true' />
+                      <span>{ing.naam}</span>
+                      <ChevronRight aria-hidden='true' />
+                    </button>
+                  ) : (
+                    <div className='cvi-webdav-bestand'>
+                      <FileText aria-hidden='true' />
+                      <span>{ing.naam}</span>
+                      <span className='cvi-webdav-grootte'>{formatGrootte(lang, ing.bytes)}</span>
+                      <button
+                        type='button'
+                        className='cvn-knop'
+                        onClick={() => void startOverdracht(ing)}
+                        disabled={bezigOverdracht === ing.pad}
+                      >
+                        <Play aria-hidden='true' />
+                        {tr(lang, 'Перенести', 'Overdragen')}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className='cvn-hint'>{tr(lang, 'Тека порожня.', 'Deze map is leeg.')}</p>
+          )}
+          {boom.afgekapt && boom.volgendeToken ? (
+            <button
+              type='button'
+              className='cvn-knop'
+              onClick={() => void laadtBoom(aanbieder, prefix, boom.volgendeToken || undefined)}
+              disabled={laden}
+            >
+              {tr(lang, 'Показати ще', 'Meer laden')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

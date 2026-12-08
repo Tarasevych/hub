@@ -88,3 +88,7 @@ description: Готуй випуски Mijn Ruimte, перевіряй осно�
 Завжди чітко розділяй стани: «підготовлено», «опубліковано», «завантажено на сервер», «перевірено», «очікує погодження», «встановлено», «збережено в Telegram». Не замінюй звітними перевірками рішення власника.
 
 Відтворюваний зразок і заповнений документ передавання: [VOORBEELD.uk.md](VOORBEELD.uk.md) та [WERKOVERDRACHT.uk.md](../ontwikkelgeheugen-bewaken/WERKOVERDRACHT.uk.md).
+
+## Пам'ять конвеєра перед складанням / Pijplijngeheugen vóór het bouwen (EXT095-001)
+Перед складанням пакета прочитайте стан сервера `POST /api/owner/uitrol/pijplijn` (лише читання): що встановлено, що завантажується чи чекає схвалення, які версії відхилено чи перервано та чому. Не будуйте на відхиленій основі; за конфлікту оберіть «перезібрати на новішій основі» або «залишити паралельно» з обов'язковим коментарем.
+Lees vóór het bouwen de serverstand: wat is geïnstalleerd, wat wordt geüpload of wacht, welke versies zijn afgewezen en waarom. Bouw niet op een afgewezen basis; kies bij conflict «opnieuw bouwen op nieuwere basis» of «parallel laten staan» met verplichte toelichting.

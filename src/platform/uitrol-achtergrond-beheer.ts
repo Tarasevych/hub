@@ -577,6 +577,10 @@ export function huidigeDienstUitHost(hostname: string): string {
   if (h.startsWith('cloud.')) return 'cloud';
   if (h.startsWith('id.')) return 'identity';
   if (h.startsWith('mcp.')) return 'mcp';
+  if (h.startsWith('huis.')) return 'huis';
+  if (h.startsWith('crm.')) return 'crm';
+  if (h.startsWith('api.')) return 'api';
+  if (h.startsWith('github.')) return 'github';
   return 'hub';
 }
 
@@ -598,31 +602,62 @@ let pollStop = false;
 let pollActief = false;
 let pollTimer = 0;
 let pollVerboden = false;
+let inVlucht: Promise<AchtergrondServerStand | null> | null = null;
+let laatsteStandOp = 0;
+const MIN_CACHE_MS = 30_000;
 
-export async function verversServerAchtergrondStand(): Promise<AchtergrondServerStand | null> {
+function eigenaarUitrolToegestaan(): boolean {
+  if (typeof window === 'undefined') return false;
+  const bootAuth = (globalThis as {
+    __TSV_BOOTSTRAP_AUTH__?: { authorized?: boolean; isOwner?: boolean; uitrolAchtergrond?: boolean };
+  }).__TSV_BOOTSTRAP_AUTH__;
+  if (bootAuth) {
+    return Boolean(bootAuth.authorized === true && (bootAuth.isOwner === true || bootAuth.uitrolAchtergrond === true));
+  }
+  const pres = (window as unknown as {
+    __TSV_PRESENTATION__?: { session?: string; role?: string; uitrolAchtergrond?: boolean };
+  }).__TSV_PRESENTATION__;
+  if (!pres || pres.session === 'out') return false;
+  if (pres.uitrolAchtergrond === false) return false;
+  if (pres.role && pres.role !== 'owner') return false;
+  return pres.uitrolAchtergrond === true || pres.role === 'owner';
+}
+
+export async function verversServerAchtergrondStand(forceer = false): Promise<AchtergrondServerStand | null> {
   if (typeof window === 'undefined' || pollVerboden) return null;
-  try {
-    const { ecosystemSessionLikely, ecosystemTabContext } = await import('../tab-context');
-    if (!ecosystemSessionLikely()) return null;
-    const service = huidigeDienstUitHost(window.location.hostname);
-    const res = await fetch('/api/owner/uitrol/achtergrond', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service, tabContext: ecosystemTabContext(), sourceOrigin: window.location.origin }),
-    });
-    if (res.status === 401 || res.status === 403 || res.status === 404) {
-      pollVerboden = true;
-      zetSnapshot({ server: null });
-      return null;
-    }
-    if (!res.ok) return snapshot.server;
-    const data = (await res.json()) as AchtergrondServerStand;
-    zetSnapshot({ server: data, externLokaal: leesExternLokaal() });
-    return data;
-  } catch {
+  if (!eigenaarUitrolToegestaan()) return null;
+  if (!forceer && !heeftActiefUitrolProces(snapshot) && snapshot.server && Date.now() - laatsteStandOp < MIN_CACHE_MS) {
     return snapshot.server;
   }
+  if (inVlucht) return inVlucht;
+  inVlucht = (async () => {
+    try {
+      const { ecosystemSessionLikely, ecosystemTabContext } = await import('../tab-context');
+      const bootAuth = (globalThis as { __TSV_BOOTSTRAP_AUTH__?: { authorized?: boolean } }).__TSV_BOOTSTRAP_AUTH__;
+      if ((!ecosystemSessionLikely() && bootAuth?.authorized !== true) || !eigenaarUitrolToegestaan()) return null;
+      const service = huidigeDienstUitHost(window.location.hostname);
+      const res = await api.post(
+        '/api/owner/uitrol/achtergrond',
+        { service, tabContext: ecosystemTabContext(), sourceOrigin: window.location.origin },
+        { achtergrond: true },
+      );
+      const data = res.data as AchtergrondServerStand;
+      laatsteStandOp = Date.now();
+      zetSnapshot({ server: data, externLokaal: leesExternLokaal() });
+      return data;
+    } catch (e) {
+      const status = Number((e as { status?: number; response?: { status?: number } })?.status || (e as { response?: { status?: number } })?.response?.status || 0);
+      if (status === 401 || status === 403 || status === 404) {
+        pollVerboden = true;
+        zetSnapshot({ server: null });
+        return null;
+      }
+      return snapshot.server;
+    } finally {
+      inVlucht = null;
+    }
+  })();
+  return inVlucht;
 }
 
 /** Запускає єдиний цикл фонового відстеження оновлень на поточній сторінці. */
@@ -634,11 +669,12 @@ export function startUitrolAchtergrondPolling(): () => void {
   pollVerboden = false;
 
   const plan = () => {
-    if (pollStop || pollVerboden) return;
+    if (pollStop || pollVerboden || !eigenaarUitrolToegestaan()) return;
     const snel = heeftActiefUitrolProces(snapshot);
     const ms = snel ? 4_000 : (document.hidden ? 90_000 : 45_000);
+    window.clearTimeout(pollTimer);
     pollTimer = window.setTimeout(async () => {
-      if (pollStop || pollVerboden) return;
+      if (pollStop || pollVerboden || !eigenaarUitrolToegestaan()) return;
       if (!document.hidden || heeftActiefUitrolProces(snapshot)) {
         await verversServerAchtergrondStand();
       }
@@ -647,24 +683,28 @@ export function startUitrolAchtergrondPolling(): () => void {
   };
 
   const opZicht = () => {
-    if (!document.hidden && !pollVerboden) {
+    if (!document.hidden && !pollVerboden && eigenaarUitrolToegestaan()) {
       window.clearTimeout(pollTimer);
       void verversServerAchtergrondStand().finally(plan);
     }
   };
-  const opAuth = () => {
+  const opAuth = (ev?: Event) => {
     if (pollStop) return;
     pollVerboden = false;
     window.clearTimeout(pollTimer);
-    void verversServerAchtergrondStand().finally(plan);
+    if (eigenaarUitrolToegestaan()) {
+      const forceer = ev?.type === 'tsv:canonical-auth-change';
+      void verversServerAchtergrondStand(forceer).finally(plan);
+    } else {
+      zetSnapshot({ server: null });
+    }
   };
   document.addEventListener('visibilitychange', opZicht);
   window.addEventListener('tsv:canonical-auth-change', opAuth);
-  void import('../tab-context').then(({ ecosystemSessionLikely, wachtOpSessieHint }) => {
-    if (pollStop) return;
-    if (ecosystemSessionLikely()) void verversServerAchtergrondStand().finally(plan);
-    else void wachtOpSessieHint().then((h) => { if (!pollStop && h === 'known') void verversServerAchtergrondStand().finally(plan); });
-  });
+  window.addEventListener('tsv:uitrol-auth', opAuth);
+  if (eigenaarUitrolToegestaan()) {
+    void verversServerAchtergrondStand().finally(plan);
+  }
 
   return () => {
     pollStop = true;
@@ -672,6 +712,7 @@ export function startUitrolAchtergrondPolling(): () => void {
     window.clearTimeout(pollTimer);
     document.removeEventListener('visibilitychange', opZicht);
     window.removeEventListener('tsv:canonical-auth-change', opAuth);
+    window.removeEventListener('tsv:uitrol-auth', opAuth);
   };
 }
 

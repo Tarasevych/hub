@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/connectors-agent-v2",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-06T22:31:32.694Z",
+  "wie": {
+    "naam": "antigravity",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Архівовано робочу копію ontwikkeling/hub на диск R; 5 локальних комітів збережено в архівному пучку git для подальшого розгляду"
+  },
+  "titel": {
+    "uk": "Мобільна пошта та виправлення сервісу архівування"
+  },
+  "samenvatting": {
+    "uk": "5 комітів на базі гілки feature/connectors-agent-v2 з локальної копії ontwikkeling/hub."
+  },
+  "laatsteCommit": "0d467ee188337edbc2d3f5122f6bc84721c191b3",
+  "taken": [
+    "HYGIENE-001"
+  ]
+}

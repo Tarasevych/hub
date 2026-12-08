@@ -4,6 +4,7 @@ import {ecosystemTabContext} from './tab-context';
 import {startPrimaryRedirectLogin} from './aanmeld-omleiding';
 import {leesAanmeldenOnthouden} from './aanmelden-onthouden';
 import {aanmeldPauzeBericht,aanmeldStartFoutTekst,leesAanmeldPauze,leesActieveAanmeldPauze,wisAanmeldPauze,zetAanmeldPauze} from './aanmeld-pauze';
+import {hydrateVlaggen,vlaggenBekend} from './functievlag-lezen';
 
 type Lang='uk'|'nl';
 type Intent='login'|'replace-tab';
@@ -16,7 +17,7 @@ export default function useCanonicalHubAuth(options:Options){
   const loginStartInFlight=useRef(false);
   const clear=()=>{loginStartInFlight.current=false};
   useEffect(()=>{const restore=()=>{loginStartInFlight.current=false};window.addEventListener('pageshow',restore);return()=>window.removeEventListener('pageshow',restore)},[]);
-  const bootstrap=async()=>{const response=await api.post('/api/owner/session/bootstrap',hubAuthBody());return response.data as Record<string,unknown>};
+  const bootstrap=async()=>{const response=await api.post('/api/owner/session/bootstrap',hubAuthBody());const data=response.data as Record<string,unknown>;if(!vlaggenBekend()&&data?.featureFlags!==undefined){const u=data.user as {id?:unknown}|undefined;hydrateVlaggen(u?.id?String(u.id):null,data.featureFlags)}return data};
   const connect=async(intent:Intent='replace-tab',hintGrantId?:string):Promise<ConnectResult>=>{
     if(loginStartInFlight.current)return{ok:false,foutUk:'Вхід уже виконується…',foutNl:'Aanmelden is al bezig…'};
     const wacht=leesActieveAanmeldPauze();

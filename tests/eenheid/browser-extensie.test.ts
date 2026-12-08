@@ -81,8 +81,8 @@ export async function main(): Promise<number> {
   // Eigen CRX3: alleen als hij voor DEZE versie is ondertekend (de sleutel staat op de pc van de eigenaar, T:\mijn-ruimte\geheim).
   // Is hij verouderd, dan moet de build hem NIET publiceren (crx: null) en volgt ondertekenen als releasestap.
   const crxInfoNu = JSON.parse(readFileSync(join(process.cwd(), 'extension', 'signed', 'crx-info.json'), 'utf8'));
-  if (crxInfoNu.version !== manifest.version) {
-    check(`CRX: verouderd (${crxInfoNu.version} ≠ ${manifest.version}) en dus niet gepubliceerd; ondertekenen = releasestap op de pc`, versie.crx === null);
+  if (crxInfoNu.version !== manifest.version || versie.crxStatus === 'verouderd') {
+    check(`CRX: verouderd (${crxInfoNu.version} / ${versie.crxStatus ?? 'versie'}) en dus niet gepubliceerd; ondertekenen = releasestap op de pc`, versie.crx === null);
   } else {
     // Eigen CRX3: handtekening geldig, id hoort bij de sleutel, inhoud = de huidige extensiebestanden (plus update_url), updates.xml klopt.
     const crxInfo = JSON.parse(readFileSync(join(process.cwd(), 'extension', 'signed', 'crx-info.json'), 'utf8'));
@@ -110,8 +110,8 @@ export async function main(): Promise<number> {
     manifest.content_scripts.some((c: any) => c.js.includes('bridge.js') && c.world === 'ISOLATED') && manifest.content_scripts.some((c: any) => c.js.includes('collector.js') && c.world === 'MAIN' && c.run_at === 'document_start'));
   // 0.5: webRequest (niet-blokkerend) is bewust toegevoegd: netwerkverzameling in de achtergrond, alleen voor *.tarasevych.com
   // (host_permissions) en alleen als ontgrendeld. Permissions zijn nu exact de lijst uit het contract.
-  check('manifest 0.9.2: Manifest V3, alleen tarasevych.com, exact storage/alarms/scripting/activeTab/sidePanel/webRequest/offscreen (offscreen sinds 0.9.1/0.9.2: ingebouwde AI; geen debugger, tabs/cookies/history/<all_urls>), CSP en vaste sleutel (extensie-id)',
-    JSON.stringify(manifest.permissions) === '["storage","alarms","scripting","activeTab","sidePanel","webRequest","offscreen"]'
+  check('manifest 0.9.2: Manifest V3, alleen tarasevych.com, exact storage/alarms/scripting/activeTab/tabGroups/sidePanel/webRequest/offscreen (offscreen sinds 0.9.1/0.9.2: ingebouwde AI; geen debugger, tabs/cookies/history/<all_urls>), CSP en vaste sleutel (extensie-id)',
+    JSON.stringify(manifest.permissions) === '["storage","alarms","scripting","activeTab","tabGroups","sidePanel","webRequest","offscreen"]'
     && manifest.content_security_policy?.extension_pages === "script-src 'self'; object-src 'none'; base-uri 'none'"
     && manifest.key === JSON.parse(readFileSync(join(process.cwd(), 'extension', 'signed', 'crx-info.json'), 'utf8')).publicKeyBase64 && manifest.version === '0.9.7'
     && manifest.description.length <= 132 &&

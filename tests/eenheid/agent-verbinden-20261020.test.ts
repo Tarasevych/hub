@@ -50,7 +50,8 @@ export async function main(): Promise<number> {
     check(`${slug}: het recept noemt het eigen adres en nooit een oud pad`,
       alles.includes(agentUrl(slug)) && !alles.includes(OUD_GEDEELD_URL) && !alles.includes(oudAgentUrl(slug)) && !/\/ai\/[a-z]+/.test(alles) && !/mcp\.tarasevych\.com\/mcp\b/.test(alles));
     check(`${slug}: er zijn stappen in uk én nl, en elke knop heeft een tweetalig opschrift`,
-      r.stappen.length >= 3 && r.stappen.every(([uk, nl]) => uk.length > 10 && nl.length > 10 && uk !== nl) && r.knoppen.every((k) => k.label[0] && k.label[1] && (k.href || k.kopieer)));
+      r.stappen.length >= 3 && r.stappen.every(([uk, nl]) => uk.length > 10 && nl.length > 10 && uk !== nl) && r.knoppen.every((k) => k.label[0] && k.label[1] && (k.href || k.kopieer || k.soort === 'sleutel')));
+    // KOPPELAARS-001: de knop 'sleutel' (ZCode) maakt een sleutel via de server en heeft dus geen href of kopieertekst.
     check(`${slug}: geen «plak een token» waar OAuth bestaat`, !/вставте токен|plak het token|Bearer/i.test(r.stappen.map((s) => s.join(' ')).join(' ')) || slug === 'grok');
   }
 

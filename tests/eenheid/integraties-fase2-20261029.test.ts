@@ -29,8 +29,8 @@ export async function main(): Promise<number> {
   check('periodiek hoogstens elke 30 min', PERIODIEK_MIN_MS === 30 * 60_000);
   check('wizard heeft precies zes stappen', STAPPEN.length === 6 && volgende('kies') === 'wijze' && vorige('kies') === 'kies' && volgende('klaar') === 'klaar');
   const nc = INTEGRATIES.find((i) => i.id === 'nextcloud')!;
-  check('nextcloud: adapter webdav, wizard kan, NIET werkend', registerVan('nextcloud')?.adapter === 'webdav' && autorisatieSoort(nc) === 'adapter' && wizardKan(nc, null) && registerVan('nextcloud')?.uitvoering !== 'werkend');
-  check('s3 adapter s3, mqtt adapter mqtt, geen van beide werkend', registerVan('s3')?.adapter === 's3' && registerVan('mqtt')?.adapter === 'mqtt' && registerVan('s3')?.uitvoering !== 'werkend' && registerVan('mqtt')?.uitvoering !== 'werkend');
+  check('nextcloud: adapter webdav, wizard kan, werkend (VERRIJK-001)', registerVan('nextcloud')?.adapter === 'webdav' && autorisatieSoort(nc) === 'adapter' && wizardKan(nc, null) && registerVan('nextcloud')?.uitvoering === 'werkend');
+  check('s3 adapter s3, mqtt adapter mqtt, beide werkend (VERRIJK-001)', registerVan('s3')?.adapter === 's3' && registerVan('mqtt')?.adapter === 'mqtt' && registerVan('s3')?.uitvoering === 'werkend' && registerVan('mqtt')?.uitvoering === 'werkend');
   check('outlook blijft eerlijk: geen adapter, noemt sleutels van de eigenaar', !registerVan('outlook-mail')?.adapter && /ключ/.test(registerVan('outlook-mail')?.nogTeDoen[0] ?? ''));
   check('register nog steeds één rij per catalogusitem', REGISTER.length === INTEGRATIES.length);
   check('elke themadienst van de strook heeft registerrijen', (['mail', 'cloud', 'foto', 'agenda', 'ai', 'huis', 'github'] as const).every((d) => REGISTER.some((r) => r.doelDienst === d)));

@@ -991,21 +991,21 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(.aie-container, .aie-cha
   --text-on-accent: var(--mq-accent-op);
 }
 
-/* Світлочутливий термінал і консоль команд агентів у темах «Біла класика» та «Чорна класика» */
-html.palet-maquette.palet-klassiek-wit[data-maquette-stijl="klassiek"] :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden),
-html.palet-klassiek-wit[data-maquette-stijl="klassiek"] :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
-  --mq-aie-console-bg: #f1f3f6;
+/* Світлочутливий термінал і консоль команд агентів у темах «Біла класика» та «Чорна класика» (світла й темна теми) */
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"].theme-light :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden),
+html.palet-klassiek-wit[data-maquette-stijl="klassiek"]:not(.theme-dark):not(.donker) :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
+  --mq-aie-console-bg: var(--mq-oppervlak-2);
   --mq-aie-console-kop: #e7eaef;
   --mq-aie-console-rand: var(--mq-rand-sterk);
-  --mq-aie-console-tekst: #111418;
+  --mq-aie-console-tekst: var(--mq-tekst);
 }
 
-html.palet-maquette.palet-klassiek-zwart[data-maquette-stijl="klassiek"] :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden),
-html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart)[data-maquette-stijl="klassiek"]:is(.theme-dark, .donker) :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden),
+html.palet-klassiek-zwart[data-maquette-stijl="klassiek"]:not(.theme-light) :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
   --mq-aie-console-bg: #0f1217;
   --mq-aie-console-kop: #161a22;
   --mq-aie-console-rand: var(--mq-rand-sterk);
-  --mq-aie-console-tekst: #f3f4f6;
+  --mq-aie-console-tekst: var(--mq-tekst);
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] .aie-container {

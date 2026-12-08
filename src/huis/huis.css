@@ -314,3 +314,8 @@ button.hv-tegel:hover { background: var(--surface); }
 /* HUIS-001: кнопка-посилання на макет «Живий дім» у вітрині / knop-link naar de maquette in de toonzaal */
 a.hv-knop { text-decoration: none; }
 .hv-maquette-kaart .hv-knop svg { width: 18px; height: 18px; }
+.hv-huiszin { display: grid; gap: var(--ruimte-2); padding: var(--ruimte-3) var(--ruimte-4); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); }
+.hv-huiszin-tekst { display: grid; gap: 3px; }
+.hv-huiszin-etiket { font-size: var(--tekst-mini); font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.hv-huiszin-tekst strong { font-size: 14px; font-weight: 600; color: var(--text); }
+.hv-kamer-telemetrie, .hv-showroom-telemetrie { margin-top: 4px; }

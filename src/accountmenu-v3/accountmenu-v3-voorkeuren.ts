@@ -13,7 +13,7 @@ import type { Palet } from '../thema/kern';
 export const ACCOUNTMENU_V3_INDELINGEN = ['orbita', 'kaart'] as const;
 export type AccountmenuV3Indeling = typeof ACCOUNTMENU_V3_INDELINGEN[number];
 
-export const ACCOUNTMENU_V3_SYSTEEM_PALETTEN = ['kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart', 'grifel', 'puur', 'violet'] as const;
+export const ACCOUNTMENU_V3_SYSTEEM_PALETTEN = ['kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart'] as const;
 export const ACCOUNTMENU_V3_VASTE_TINTEN = ['blauw', 'hemel', 'teal', 'groen', 'oranje', 'roze', 'indigo', 'bruin'] as const;
 export type AccountmenuV3VasteTint = typeof ACCOUNTMENU_V3_VASTE_TINTEN[number];
 export const ACCOUNTMENU_V3_PALET_KEUZES = [
@@ -37,13 +37,10 @@ export type PaletKeuzeInfo = {
 };
 
 export const PALET_KEUZES_INFO: readonly PaletKeuzeInfo[] = [
-  { id: 'kleur', groep: 'systeem', kleur: '#0f766e', uk: 'Кольоровий (за розділом)', nl: 'Kleurrijk (per onderdeel)', subUk: 'Кожна служба має власний колір', subNl: 'Elke dienst zijn eigen kleur' },
-  { id: 'maquette', groep: 'systeem', kleur: '#7c66dc', uk: 'Макет (студійний)', nl: 'Ontwerp (studio)', subUk: 'Нічні вітрини, скло та якірна навігація', subNl: 'Nachtvitrines, glas en ankernavigatie' },
-  { id: 'klassiek-wit', groep: 'systeem', kleur: '#cbd5e1', uk: 'Біла класика', nl: 'Witte klassiek', subUk: 'Завжди світле полотно без розфарбовок', subNl: 'Altijd lichte klassiek zonder opsmuk' },
-  { id: 'klassiek-zwart', groep: 'systeem', kleur: '#14171d', uk: 'Чорна класика', nl: 'Zwarte klassiek', subUk: 'Завжди темний онікс без вітрин', subNl: 'Altijd donkere klassiek zonder etalages' },
-  { id: 'grifel', groep: 'systeem', kleur: '#475569', uk: 'Грифельний (класичний)', nl: 'Grafiet (klassiek)', subUk: 'Спокійний темно-грифельний тон', subNl: 'Rustig donker leisteen' },
-  { id: 'puur', groep: 'systeem', kleur: '#18181b', uk: 'Чистий (виразний)', nl: 'Puur (hoog contrast)', subUk: 'Чіткий чорно-білий вигляд', subNl: 'Helder zwart-wit uiterlijk' },
-  { id: 'violet', groep: 'systeem', kleur: '#9333ea', uk: 'Фіолетовий (лише ШІ)', nl: 'Violet (alleen AI)', subUk: 'Фірмовий тон простору ШІ', subNl: 'Kenmerkende tint voor AI' },
+  { id: 'kleur', groep: 'systeem', kleur: '#0e6f67', uk: 'Стандартний (Кольори)', nl: 'Standaard (Kleurrijk)', subUk: 'Бірюза на Hub і колір кожної служби у світлому й темному режимах', subNl: 'Turkoois op Hub en elke dienst zijn eigen kleur in licht én donker' },
+  { id: 'maquette', groep: 'systeem', kleur: '#b47b00', uk: 'Макет (студійний)', nl: 'Ontwerp (studio)', subUk: 'Золотисто-теплий студійний акцент у світлому й темному режимах', subNl: 'Warm goudaccent in zowel licht als donker' },
+  { id: 'klassiek-wit', groep: 'systeem', kleur: '#cbd5e1', uk: 'Біла класика', nl: 'Witte klassiek', subUk: 'Світлий і темний режими + кольори піддоменів у меню', subNl: 'Licht én donker + kleuren van subdomeinen in het menu' },
+  { id: 'klassiek-zwart', groep: 'systeem', kleur: '#14171d', uk: 'Чорна класика', nl: 'Zwarte klassiek', subUk: 'Оніксова класика у світлому й темному режимах + кольори піддоменів', subNl: 'Onyx klassiek in licht én donker + kleuren van subdomeinen' },
   { id: 'blauw', groep: 'vast', kleur: '#1a5fd6', uk: 'Синій', nl: 'Blauw', subUk: 'Пошта та спокійний робочий тон', subNl: 'Mail en rustige werktint' },
   { id: 'hemel', groep: 'vast', kleur: '#027fbd', uk: 'Небесний', nl: 'Hemelsblauw', subUk: 'Хмарне сховище та легкість', subNl: 'Cloudopslag en luchtigheid' },
   { id: 'teal', groep: 'vast', kleur: '#0f766e', uk: 'Бірюзовий', nl: 'Teal', subUk: 'Фірмовий колір Mijn Ruimte', subNl: 'Kenmerkende Mijn Ruimte-kleur' },
@@ -249,19 +246,18 @@ export function pasVasteTintStijlToe(tint: AccountmenuV3VasteTint | null): void 
   document.documentElement.setAttribute('data-am3-vaste-tint', tint);
 }
 
-/** Визначає поточний вибір палітри (7 системних або 8 фіксованих відтінків). */
-export function huidigePaletKeuze(systeemPalet: Palet | undefined, voorkeuren: AccountmenuV3Voorkeuren, violetToegestaan: boolean): AccountmenuV3PaletKeuze {
+/** Визначає поточний вибір палітри (4 системні палітри або 8 фіксованих відтінків). */
+export function huidigePaletKeuze(systeemPalet: Palet | string | undefined, voorkeuren: AccountmenuV3Voorkeuren, _violetToegestaan = false): AccountmenuV3PaletKeuze {
   if (voorkeuren.vasteTint && isVasteTint(voorkeuren.vasteTint)) {
     return voorkeuren.vasteTint;
   }
-  if (systeemPalet === 'violet' && !violetToegestaan) return 'grifel';
   if (systeemPalet && isSysteemPalet(systeemPalet)) return systeemPalet;
-  return 'grifel';
+  return 'kleur';
 }
 
-/** Модель В: короткий натиск перемикає на наступну доступну палітру по колу (лише палітри; відтінок — окремий вибір). */
-export function volgendePaletKeuze(huidig: AccountmenuV3PaletKeuze, violetToegestaan: boolean): AccountmenuV3PaletKeuze {
-  const beschikbaar = PALET_KEUZES_INFO.filter((p) => p.groep === 'systeem' && (p.id !== 'violet' || violetToegestaan)).map((p) => p.id);
+/** Модель В: короткий натиск перемикає на наступну доступну палітру по колу (лише 4 системні палітри). */
+export function volgendePaletKeuze(huidig: AccountmenuV3PaletKeuze, _violetToegestaan = false): AccountmenuV3PaletKeuze {
+  const beschikbaar = PALET_KEUZES_INFO.filter((p) => p.groep === 'systeem').map((p) => p.id);
   const idx = beschikbaar.indexOf(huidig);
   if (idx < 0) return beschikbaar[0] || 'kleur';
   return beschikbaar[(idx + 1) % beschikbaar.length]!;
@@ -270,18 +266,17 @@ export function volgendePaletKeuze(huidig: AccountmenuV3PaletKeuze, violetToeges
 /** Встановлює палітру (системну або фіксований відтінок) і синхронізує стан теми. */
 export function kiesAccountmenuV3Palet(
   keuze: AccountmenuV3PaletKeuze,
-  violetToegestaan = true,
+  _violetToegestaan = false,
   zetSysteemPalet?: (p: Palet) => void,
 ): AccountmenuV3PaletKeuze {
-  const doel: AccountmenuV3PaletKeuze = keuze === 'violet' && !violetToegestaan ? 'kleur' : keuze;
   const huidig = leesAccountmenuV3Voorkeuren();
-  if (isVasteTint(doel)) {
-    schrijfNaarOpslag({ ...huidig, vasteTint: doel });
+  if (isVasteTint(keuze)) {
+    schrijfNaarOpslag({ ...huidig, vasteTint: keuze });
     zetSysteemPalet?.('kleur');
-    pasVasteTintStijlToe(doel);
-    return doel;
+    pasVasteTintStijlToe(keuze);
+    return keuze;
   }
-  const sys: Palet = isSysteemPalet(doel) ? doel : 'grifel';
+  const sys: Palet = isSysteemPalet(keuze) ? keuze : 'kleur';
   schrijfNaarOpslag({ ...huidig, vasteTint: null });
   pasVasteTintStijlToe(null);
   zetSysteemPalet?.(sys);
@@ -316,14 +311,8 @@ export function paletIcoonKleur(keuze: AccountmenuV3PaletKeuze, dienst: string, 
     const d = (DIENST_ACCENT[dienst as DienstId] || 'teal') as Accent;
     return ACCENT_KLEUREN[d][donker ? 'donker' : 'licht'].hoofd;
   }
-  if (keuze === 'maquette') return donker ? '#b3a0ff' : '#5c46a3';
-  if (keuze === 'klassiek-wit') return donker ? '#e7eaf0' : '#181c24';
+  if (keuze === 'maquette') return donker ? '#e8b84b' : '#855800';
+  if (keuze === 'klassiek-wit') return donker ? '#e5e9f0' : '#181c24';
   if (keuze === 'klassiek-zwart') return donker ? '#f3f4f6' : '#14171d';
-  if (keuze === 'violet') {
-    return ACCENT_KLEUREN.violet[donker ? 'donker' : 'licht'].hoofd;
-  }
-  if (keuze === 'puur') {
-    return donker ? '#f4f4f5' : '#18181b';
-  }
-  return donker ? '#94a3b8' : '#475569';
+  return donker ? '#5eead4' : '#0e6f67';
 }

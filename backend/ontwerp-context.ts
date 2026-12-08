@@ -2,7 +2,7 @@
 // eruitziet als DEZE site — en niets meer. Alleen stijlen, nooit gegevens van de mens:
 //   • de tokens van src/ontwerp/tokens.css (statuskleuren licht/donker, ritme: ruimte, straal, tekstgroottes, tikhoogte, schaduwen,
 //     focus, overlay) — gelezen uit de bron van de live release, niet nagetypt;
-//   • het PALET van deze mens (zijn keuze op de site: kleur per sectie / grifel / puur / violet, en licht-donker-modus) met de
+//   • het PALET van deze mens (zijn keuze op de site: kleur per sectie / maquette / klassiek-wit / klassiek-zwart, en licht-donker-modus) met de
 //     echte hexwaarden uit src/thema/paletten.ts (dezelfde tabel waaruit paletten.css gegenereerd wordt en die de contrasttest meet);
 //   • de primitieven van src/ontwerp/primitieven.css (knop, veld, kaart, pil, melding …) als selector → declaraties;
 //   • de lettertypen uit src/index.css.
@@ -11,7 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getPool } from '../server/platform/pg';
-import { PUUR, SECTIES, kleurWaarden, type Waarden } from '../src/thema/paletten';
+import { KLASSIEK_WIT_MODI, KLASSIEK_ZWART_MODI, MAQUETTE, SECTIES, klassiekWaarden, kleurWaarden, type Waarden } from '../src/thema/paletten';
 import { uiterlijkVoorRuimte, UITERLIJK_PALETTEN } from '../shared/uiterlijk';
 
 export type CssBlok = { selector: string; media: string; declaraties: Array<[string, string]> };
@@ -85,14 +85,24 @@ export async function ontwerpContext(userId: string, opties: { sectie?: string }
   const index = bron['src/index.css'] ? cssBlokken(bron['src/index.css']!) : [];
   const keuze = await keuzeVan(userId);
   const sectie = (SECTIES as readonly string[]).includes(String(opties.sectie)) ? String(opties.sectie) : 'hub';
-  // Palet: de echte waarden. «kleur» = per sectie (de gevraagde vooraan, alle andere erbij); grifel/violet = de basiswaarden uit tokens.css.
+  // Palet: de echte waarden van de 4 actieve paletten (kleur, maquette, klassiek-wit, klassiek-zwart) in licht en donker.
   let palet: Record<string, unknown>;
-  if (keuze.palet === 'kleur') {
+  if (keuze.palet === 'maquette') {
+    palet = { naam: 'maquette', licht: alsVars(MAQUETTE.licht), donker: alsVars(MAQUETTE.donker) };
+  } else if (keuze.palet === 'klassiek-wit' || keuze.palet === 'klassiek-zwart') {
+    const kw = klassiekWaarden(keuze.palet, sectie as never);
+    const basis = keuze.palet === 'klassiek-wit' ? KLASSIEK_WIT_MODI : KLASSIEK_ZWART_MODI;
+    palet = {
+      naam: keuze.palet,
+      sectie,
+      licht: alsVars(kw.licht || basis.licht),
+      donker: alsVars(kw.donker || basis.donker),
+      perSectie: Object.fromEntries(SECTIES.map((s) => { const x = klassiekWaarden(keuze.palet as 'klassiek-wit' | 'klassiek-zwart', s); return [s, { licht: x.licht.accent, donker: x.donker.accent }]; })),
+    };
+  } else {
     const w = kleurWaarden(sectie as never);
     palet = { naam: 'kleur', sectie, licht: alsVars(w.licht), donker: alsVars(w.donker), perSectie: Object.fromEntries(SECTIES.map((s) => { const x = kleurWaarden(s); return [s, { licht: x.licht.accent, donker: x.donker.accent }]; })) };
-  } else if (keuze.palet === 'puur') palet = { naam: 'puur', licht: alsVars(PUUR.licht), donker: alsVars(PUUR.donker) };
-  else if (keuze.palet === 'violet') palet = { naam: 'violet', licht: variabelen(blok(tokens, '.theme-plum-light')), donker: variabelen(blok(tokens, '.theme-plum-dark')) };
-  else palet = { naam: 'grifel', licht: variabelen(blok(tokens, ':root, .theme-light')), donker: variabelen(blok(tokens, '.theme-dark')) };
+  }
   const ritme = variabelen(tokens.find((b) => !b.media && b.selector === ':root' && b.declaraties.some(([p]) => p === '--ruimte-1')));
   const fonts = index.flatMap((b) => b.declaraties.filter(([p]) => p === 'font-family').map(([, v]) => ({ selector: b.selector, fontFamily: v }))).slice(0, 10);
   const primitieven = prim.filter((b) => /\.[a-z]/i.test(b.selector)).slice(0, 120).map((b) => ({ selector: b.selector, ...(b.media ? { media: b.media } : {}), stijl: Object.fromEntries(b.declaraties) }));
@@ -105,7 +115,7 @@ export async function ontwerpContext(userId: string, opties: { sectie?: string }
     ritme,
     lettertypen: fonts,
     primitieven,
-    themaKlassen: { modus: ['theme-light', 'theme-dark'], palet: ['palet-grifel', 'palet-puur', 'palet-violet', 'palet-kleur'] },
+    themaKlassen: { modus: ['theme-light', 'theme-dark'], palet: ['palet-kleur', 'palet-maquette', 'palet-klassiek-wit', 'palet-klassiek-zwart'] },
     bron: Object.fromEntries(Object.entries(bron).map(([k, v]) => [k, v === null ? 'ontbreekt' : 'gelezen'])),
   };
 }

@@ -320,19 +320,45 @@ export async function haalAfleveringOverzichtVanServer(opties: {
   return null;
 }
 
-export async function haalProfielVanServer(scope: string, ruimte: RuimteType): Promise<MeldingEcosysteemProfiel> {
+const ECO_SWR_MS = 15_000;
+const profielSwr = new Map<string, { waarde: MeldingEcosysteemProfiel; op: number }>();
+const profielLopend = new Map<string, Promise<MeldingEcosysteemProfiel>>();
+const profielGeneratie = new Map<string, number>();
+const stroomSwr = new Map<string, { lijst: MeldingEcosysteemGebeurtenis[]; op: number }>();
+const stroomLopend = new Map<string, Promise<MeldingEcosysteemGebeurtenis[] | null>>();
+const stroomGeneratie = new Map<string, number>();
+
+export async function haalProfielVanServer(scope: string, ruimte: RuimteType, force = false): Promise<MeldingEcosysteemProfiel> {
   if (!scope || scope === 'anon') return leesLokaalProfiel(scope, ruimte);
-  try {
-    const r = await api.post('/api/owner/meldingen/ecosysteem/profiel', meldingLichaam({ ruimte }));
-    if (r.data?.profiel && (!r.data?.ruimte || r.data.ruimte === ruimte)) {
-      const p = normaliseerProfiel(r.data.profiel, ruimte);
-      schrijfLokaalProfiel(scope, ruimte, p);
-      return p;
-    }
-  } catch {
-    /* повертаємо локальне сховище без падіння */
+  const sleutel = `${scope}:${ruimte}`;
+  if (!force) {
+    const vers = profielSwr.get(sleutel);
+    if (vers && Date.now() - vers.op < ECO_SWR_MS) return vers.waarde;
+    const bezig = profielLopend.get(sleutel);
+    if (bezig) return bezig;
   }
-  return leesLokaalProfiel(scope, ruimte);
+  const gen = (profielGeneratie.get(sleutel) ?? 0) + 1;
+  profielGeneratie.set(sleutel, gen);
+  const req = (async () => {
+    try {
+      const r = await api.post('/api/owner/meldingen/ecosysteem/profiel', meldingLichaam({ ruimte }));
+      if (r.data?.profiel && (!r.data?.ruimte || r.data.ruimte === ruimte)) {
+        const p = normaliseerProfiel(r.data.profiel, ruimte);
+        if (profielGeneratie.get(sleutel) === gen) {
+          schrijfLokaalProfiel(scope, ruimte, p);
+          profielSwr.set(sleutel, { waarde: p, op: Date.now() });
+        }
+        return profielSwr.get(sleutel)?.waarde ?? p;
+      }
+    } catch {
+      /* повертаємо локальне сховище без падіння */
+    }
+    return profielSwr.get(sleutel)?.waarde ?? leesLokaalProfiel(scope, ruimte);
+  })().finally(() => {
+    if (profielLopend.get(sleutel) === req) profielLopend.delete(sleutel);
+  });
+  profielLopend.set(sleutel, req);
+  return req;
 }
 
 export async function bewaarProfielOpServer(
@@ -343,12 +369,19 @@ export async function bewaarProfielOpServer(
   const genorm = normaliseerProfiel({ ...profiel, bijgewerktOp: Date.now() }, ruimte);
   schrijfLokaalProfiel(scope, ruimte, genorm);
   if (!scope || scope === 'anon') return genorm;
+  const sleutel = `${scope}:${ruimte}`;
+  const gen = (profielGeneratie.get(sleutel) ?? 0) + 1;
+  profielGeneratie.set(sleutel, gen);
+  profielSwr.set(sleutel, { waarde: genorm, op: Date.now() });
   try {
     const r = await api.post('/api/owner/meldingen/ecosysteem/profiel/opslaan', meldingLichaam({ ruimte, profiel: genorm }));
     if (r.data?.profiel && (!r.data?.ruimte || r.data.ruimte === ruimte)) {
       const vanServer = normaliseerProfiel(r.data.profiel, ruimte);
-      schrijfLokaalProfiel(scope, ruimte, vanServer);
-      return vanServer;
+      if (profielGeneratie.get(sleutel) === gen) {
+        schrijfLokaalProfiel(scope, ruimte, vanServer);
+        profielSwr.set(sleutel, { waarde: vanServer, op: Date.now() });
+      }
+      return profielSwr.get(sleutel)?.waarde ?? vanServer;
     }
   } catch {
     /* зміни вже збережено локально */
@@ -968,27 +1001,52 @@ export function useMeldingEcosysteem(opties: {
   const ruimteRef = useRef<RuimteType>(opties.ruimte);
   ruimteRef.current = opties.ruimte;
 
-  const verversStroom = useCallback(async () => {
+  const verversStroom = useCallback(async (force = false) => {
     if (!opties.scope || opties.scope === 'anon') return;
     const doelRuimte = opties.ruimte;
-    setLaden(true);
-    try {
-      const r = await api.post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam({ ruimte: doelRuimte, limiet: 80 }));
-      if (ruimteRef.current !== doelRuimte) return;
-      if (r.data?.ruimte && r.data.ruimte !== doelRuimte) return;
-      if (Array.isArray(r.data?.gebeurtenissen)) {
-        const lijst = r.data.gebeurtenissen.map((x: Record<string, unknown>) => normaliseerGebeurtenis(x));
-        setServerGebeurtenissen(lijst);
-        // Події реально доставлені по мережі у клієнтську шину сповіщень цього користувача (✓):
-        const ongeregistreerd = lijst.filter((g: MeldingEcosysteemGebeurtenis) => !g.afgeleverdOp);
-        if (ongeregistreerd.length > 0) {
-          registreerAfgeleverd(ongeregistreerd);
-        }
+    const sleutel = `${opties.scope}:${doelRuimte}`;
+    if (!force) {
+      const vers = stroomSwr.get(sleutel);
+      if (vers && Date.now() - vers.op < ECO_SWR_MS) {
+        if (ruimteRef.current === doelRuimte) setServerGebeurtenissen(vers.lijst);
+        return;
       }
-    } catch {
-      /* працюємо з локальним сховищем та іншими джерелами */
+    }
+    let req = !force ? stroomLopend.get(sleutel) : undefined;
+    const zelfGestart = !req;
+    if (!req) {
+      const gen = (stroomGeneratie.get(sleutel) ?? 0) + 1;
+      stroomGeneratie.set(sleutel, gen);
+      const belofte = api.post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam({ ruimte: doelRuimte, limiet: 80 })).then(
+        (r) => {
+          if (r.data?.ruimte && r.data.ruimte !== doelRuimte) return null;
+          if (!Array.isArray(r.data?.gebeurtenissen)) return null;
+          const lijst = r.data.gebeurtenissen.map((x: Record<string, unknown>) => normaliseerGebeurtenis(x));
+          if (stroomGeneratie.get(sleutel) === gen) {
+            stroomSwr.set(sleutel, { lijst, op: Date.now() });
+            return lijst;
+          }
+          return stroomSwr.get(sleutel)?.lijst ?? null;
+        },
+        () => null,
+      ).finally(() => {
+        if (stroomLopend.get(sleutel) === belofte) stroomLopend.delete(sleutel);
+      });
+      stroomLopend.set(sleutel, belofte);
+      req = belofte;
+    }
+    if (zelfGestart) setLaden(true);
+    try {
+      const lijst = await req;
+      if (!lijst || ruimteRef.current !== doelRuimte) return;
+      setServerGebeurtenissen(lijst);
+      // Події реально доставлені по мережі у клієнтську шину сповіщень цього користувача (✓):
+      const ongeregistreerd = lijst.filter((g: MeldingEcosysteemGebeurtenis) => !g.afgeleverdOp);
+      if (ongeregistreerd.length > 0) {
+        registreerAfgeleverd(ongeregistreerd);
+      }
     } finally {
-      setLaden(false);
+      if (zelfGestart) setLaden(false);
     }
   }, [opties.scope, opties.ruimte, registreerAfgeleverd]);
 
@@ -1000,7 +1058,7 @@ export function useMeldingEcosysteem(opties: {
       opties.lang,
     );
     if (aantal > 0) {
-      void verversStroom();
+      void verversStroom(true);
     }
   }, [opties.scope, opties.lang, verversStroom]);
 
@@ -1013,7 +1071,7 @@ export function useMeldingEcosysteem(opties: {
     });
     const bijOnline = () => {
       void syncVerbindingBewijzen();
-      void verversStroom();
+      void verversStroom(true);
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('online', bijOnline);
@@ -1041,7 +1099,7 @@ export function useMeldingEcosysteem(opties: {
     if (!opties.actief && !profiel.geometrie.minimalePil) return;
     void verversStroom();
     const t = window.setInterval(() => {
-      if (!document.hidden) void verversStroom();
+      if (!document.hidden) void verversStroom(true);
     }, 35_000);
     return () => window.clearInterval(t);
   }, [opties.actief, profiel.geometrie.minimalePil, verversStroom]);

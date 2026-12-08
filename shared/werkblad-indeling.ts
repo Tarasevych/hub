@@ -456,7 +456,12 @@ export function eersteWerkblad(bron: { bureau?: unknown; blokken?: readonly OudB
 /** Technische samenvatting (POST /api/owner/hub/werkblad/tech, backend/werkblad.ts): alleen in de technische lade. */
 export type TechSamenvatting = {
   nu: number;
-  server: { node: string; uptimeS: number; load1: number; kernen: number; geheugenPct: number; geheugenTotaalMb: number; db: boolean; dbMs: number };
+  server: {
+    node: string; uptimeS: number; load1: number; kernen: number; geheugenPct: number; geheugenTotaalMb: number; db: boolean; dbMs: number;
+    /** GEHSTAND-001: echte bezetting en cache/swap; `geheugenPct` blijft de oude formule (vlag uit). */
+    geheugenBezetPct?: number; geheugenBeschikbaarMb?: number; geheugenCacheMb?: number;
+    geheugenSwapTotaalMb?: number; geheugenSwapGebruiktMb?: number; geheugenBron?: 'meminfo' | 'os';
+  };
   release: { versie: string | null; commit: string | null; commitStatus: string; samenvatting: string | null };
   uitrol: Array<{ id: string; versie: string; staat: string; stap: string; pct: number; gestart: string; geeindigd: string; uk: string; nl: string }>;
   /** 23.10 (integratie): `naam`/`reden` als leesbare tekst (uk, nl) uit het register — het werkblad toonde de interne id en code. */

@@ -3,7 +3,7 @@
 // (afgewezen, verlopen). Een klik op een regel klapt de details open (stappen, oorzaak, volledig logboek; etappe en percentage van een
 // afgebroken poging; de reden van een afwijzing). «Спробувати знову» staat UIT met uitleg als na die poging een nieuwere release is
 // geïnstalleerd of als de poging ouder is dan de actieve versie (src/uitrol/geschiedenis-tijdlijn.ts). Mobiel: kaarten, tap ≥ 44 px.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AlertTriangle, Archive, Bot, ChevronDown, ChevronLeft, ChevronRight, FolderArchive, Globe, PlayCircle, RotateCcw, Search, Server, UserCheck } from 'lucide-react';
 import { api } from '../platform/client';
 import RunDetail from './RunDetail';
@@ -192,6 +192,8 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
         <dt>{tr(lang, 'Стан', 'Stand')}</dt><dd>{VOORSTEL_STATUS[it.voorstel.status] ? tr(lang, VOORSTEL_STATUS[it.voorstel.status][0], VOORSTEL_STATUS[it.voorstel.status][1]) : it.voorstel.status}{it.code ? ` · ${it.code}` : ''}</dd>
         <dt>{tr(lang, 'Підготував', 'Voorbereid door')}</dt><dd>{it.voorstel.voorbereider} · {datumLang(lang, it.voorstel.aangemaaktOp)}</dd>
         {it.voorstel.beslistDoor && <><dt>{tr(lang, 'Вирішив', 'Besloten door')}</dt><dd>{[it.voorstel.uitkomst?.door?.naam, it.voorstel.uitkomst?.door?.email || it.voorstel.beslistDoor].filter(Boolean).join(' · ')} · {datumLang(lang, it.voorstel.beslistOp)}</dd></>}
+        {(it.voorstel.voorcontrole?.controles || []).filter((c) => c.niveau === 'fout').map((c) => <Fragment key={c.id}><dt>{tr(lang, 'Причина відхилення', 'Reden van afwijzing')}</dt><dd data-ut-tl-voorcontrole-reden={c.id}>{lang === 'uk' ? c.uk : c.nl}</dd></Fragment>)}
+        {it.voorstel.opmerking && <><dt>{tr(lang, 'Коментар власника', 'Toelichting van de eigenaar')}</dt><dd data-ut-tl-opmerking>{it.voorstel.opmerking}{it.voorstel.opmerkingDoor ? ` — ${it.voorstel.opmerkingDoor}` : ''}</dd></>}
         {(it.voorstel.uitkomst?.reden || samenvatting) && <><dt>{tr(lang, 'Причина', 'Reden')}</dt><dd>{it.voorstel.uitkomst?.reden || samenvatting}</dd></>}
         {it.voorstel.uitkomst?.github && <><dt>GitHub</dt><dd>{it.voorstel.uitkomst.github.stand === 'ok' && it.voorstel.uitkomst.github.url?.startsWith('https://github.com/')
           ? <a href={it.voorstel.uitkomst.github.url} target='_blank' rel='noopener noreferrer' title={tr(lang, 'Коментар із причиною відхилення біля коміту пакета на GitHub', 'Commentaar met de reden van afwijzen bij de commit van het pakket op GitHub')}>{tr(lang, 'Причину опубліковано', 'Reden gepubliceerd')}</a>

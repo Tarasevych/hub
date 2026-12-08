@@ -9,12 +9,9 @@ import {
   zetAccountmenuV3Indeling,
   type AccountmenuV3Indeling,
 } from './accountmenu-v3-voorkeuren';
-import { useAccountmenuV3 } from './vlag';
 
 export function AccountMenuV3Instellingen({ lang }: { lang: 'uk' | 'nl' }) {
-  const v3Aan = useAccountmenuV3();
   const voorkeuren = useAccountmenuV3Voorkeuren();
-  if (!v3Aan) return null;
   const uk = lang === 'uk';
 
   const keuzes: ReadonlyArray<{

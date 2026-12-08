@@ -38,7 +38,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CONTEXT_PAD, SHA40, compacteContext, controleerAdapter, controleerLock, eigenaarStatus, kritiekBericht, normaliseer, statusAfleiden, valideerBeleid, valideerTaak,
+  CONTEXT_PAD, OVERDRACHT_ZIP, SHA40, TAR_NAAM, compacteContext, controleerAdapter, controleerLock, eigenaarStatus, kritiekBericht, normaliseer, statusAfleiden, valideerBeleid, valideerTaak,
   vergrendel, verifieerSshsig, versheid, wachtrijKlaar, wachtrijTerugtrekken, wachtrijVolgende, REGELS_NAMESPACE, TAAK_STATEN,
 } from './orch/kern.mjs';
 import { inleveren, registreerInlevering } from './orch/inleveren.mjs';

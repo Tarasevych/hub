@@ -79,7 +79,8 @@ export async function main(): Promise<number> {
 
   // 1. Відсікання студійних світлих блоків .theme-light / .theme-plum-light через :not([data-maquette-stijl="klassiek"]).
   const aieStudioLicht = aieRegels.filter((r) =>
-    r.selectors.some((s) => s.includes('.theme-light') || s.includes('.theme-plum-light')),
+    r.selectors.some((s) => s.includes('.theme-light') || s.includes('.theme-plum-light')) &&
+    !r.selectors.some((s) => s.includes('palet-klassiek-wit') || s.includes('palet-klassiek-zwart')),
   );
   const abStudioLicht = abRegels.filter((r) =>
     r.selectors.some((s) => s.includes('.theme-light') || s.includes('.theme-plum-light')),
@@ -136,11 +137,13 @@ export async function main(): Promise<number> {
       abVarMap.get('--text-on-accent') === 'var(--mq-accent-op)',
   );
 
-  // 3. Світлочутливий термінал і консоль команд агентів (--mq-aie-console-*) для palet-klassiek-wit та palet-klassiek-zwart.
+  // 3. Світлочутливий термінал і консоль команд агентів (--mq-aie-console-*) для світлих і темних тем у Білій та Чорній класиці.
   const consoleWitRegel = aieRegels.find((r) =>
     r.selectors.some(
       (s) =>
-        s.includes('palet-klassiek-wit[data-maquette-stijl="klassiek"]') &&
+        s.includes('palet-klassiek-wit') &&
+        s.includes('[data-maquette-stijl="klassiek"]') &&
+        s.includes('.theme-light') &&
         s.includes('.aie-container') &&
         s.includes('.aie-chat-koppeling'),
     ),
@@ -148,7 +151,9 @@ export async function main(): Promise<number> {
   const consoleZwartRegel = aieRegels.find((r) =>
     r.selectors.some(
       (s) =>
-        s.includes('palet-klassiek-zwart[data-maquette-stijl="klassiek"]') &&
+        s.includes('palet-klassiek-zwart') &&
+        s.includes('[data-maquette-stijl="klassiek"]') &&
+        s.includes('.theme-dark') &&
         s.includes('.aie-container') &&
         s.includes('.aie-chat-koppeling'),
     ),
@@ -156,15 +161,15 @@ export async function main(): Promise<number> {
   const consoleWitMap = mapDecls(consoleWitRegel);
   const consoleZwartMap = mapDecls(consoleZwartRegel);
   check(
-    'термінальна консоль команд агентів має світлочутливі поверхні #f1f3f6 / #e7eaef / #111418 у palet-klassiek-wit та #0f1217 / #161a22 / #f3f4f6 у palet-klassiek-zwart',
-    consoleWitMap.get('--mq-aie-console-bg') === '#f1f3f6' &&
+    'термінальна консоль команд агентів має світлочутливі поверхні var(--mq-oppervlak-2) / #e7eaef / var(--mq-tekst) у світлому режимі класики та #0f1217 / #161a22 / var(--mq-tekst) у темному',
+    consoleWitMap.get('--mq-aie-console-bg') === 'var(--mq-oppervlak-2)' &&
       consoleWitMap.get('--mq-aie-console-kop') === '#e7eaef' &&
       consoleWitMap.get('--mq-aie-console-rand') === 'var(--mq-rand-sterk)' &&
-      consoleWitMap.get('--mq-aie-console-tekst') === '#111418' &&
+      consoleWitMap.get('--mq-aie-console-tekst') === 'var(--mq-tekst)' &&
       consoleZwartMap.get('--mq-aie-console-bg') === '#0f1217' &&
       consoleZwartMap.get('--mq-aie-console-kop') === '#161a22' &&
       consoleZwartMap.get('--mq-aie-console-rand') === 'var(--mq-rand-sterk)' &&
-      consoleZwartMap.get('--mq-aie-console-tekst') === '#f3f4f6' &&
+      consoleZwartMap.get('--mq-aie-console-tekst') === 'var(--mq-tekst)' &&
       klassiekAie.includes('.aie-mq-console-wikkel') &&
       klassiekAie.includes('.aie-mq-console-kop') &&
       klassiekAie.includes('.aie-codeblok'),

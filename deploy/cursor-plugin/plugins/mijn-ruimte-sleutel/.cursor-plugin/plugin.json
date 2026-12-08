@@ -1,0 +1,39 @@
+{
+  "name": "mijn-ruimte-sleutel",
+  "displayName": "Mijn Ruimte (ключ)",
+  "version": "0.1.0",
+  "description": "Запасний шлях до Mijn Ruimte для хмарних агентів Cursor і команд: MCP /cursor із ключем tvh_, прив'язаним до Cursor. Ключ вводять лише в кабінеті Cursor (Plugins → Configure).",
+  "author": {
+    "name": "Тарасевич Павло"
+  },
+  "publisher": "Тарасевич Павло",
+  "homepage": "https://mcp.tarasevych.com/agenten#agent/cursor",
+  "repository": "https://github.com/Tarasevych/mijn-ruimte-cursor",
+  "license": "Proprietary",
+  "logo": "assets/logo.svg",
+  "keywords": [
+    "mijn-ruimte",
+    "tarasevych",
+    "mcp"
+  ],
+  "category": "productivity",
+  "tags": [
+    "mcp"
+  ],
+  "mcpServers": "./mcp.json",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "MIJN_RUIMTE_SLEUTEL": {
+        "type": "string",
+        "title": "Ключ tvh_ для Cursor",
+        "description": "Ключ створюють на сайті: Агенти → Cursor → «Створити ключ для Cursor». Діє лише на https://mcp.tarasevych.com/cursor, лише читання приватного простору, 30 днів.",
+        "minLength": 24,
+        "maxLength": 68
+      }
+    },
+    "required": [
+      "MIJN_RUIMTE_SLEUTEL"
+    ]
+  }
+}

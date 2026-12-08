@@ -16,9 +16,8 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
-import CanonicalImplementationTruthMatrix from './CanoniekImplementatieWaarheidMatrix';
-import { useAfstemmingVnext } from './afstemming-vnext/afstemming-vlag';
 import type { AfstemmingSectie } from '../shared/afstemming-model';
+import { useAfstemmingVnextStaat } from './afstemming-vnext/afstemming-vlag';
 import { canonicalNavigationUrl } from './canoniek-navigatie';
 import {
   MaquetteAnkerRail,
@@ -31,6 +30,7 @@ import { useIsMaquette } from './thema/useThema';
 import './afstemming-vnext/afstemming-maquette.css';
 import './afstemming-vnext/afstemming-klassiek.css';
 
+const CanonicalImplementationTruthMatrix = lazy(() => import('./CanoniekImplementatieWaarheidMatrix'));
 const Nieuw = lazy(() => import('./afstemming-vnext/AfstemmingPagina'));
 
 const LAAG_OPEN_SELECTOR =
@@ -77,7 +77,7 @@ const HELD_TEKSTEN = {
 
 type Props = { lang: 'uk' | 'nl'; sourceOrigin: string; tabContext: string };
 export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Props) {
-  const vnext = useAfstemmingVnext();
+  const { aan: vnext, klaar } = useAfstemmingVnextStaat();
   const isMaquette = useIsMaquette();
   const [laagOpen, setLaagOpen] = useState(false);
   const [stand, setStand] = useState<AfvStand>({ sectie: 'overzicht' });
@@ -282,10 +282,14 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
           opslagSleutel={vnext ? 'api-afstemming-vnext' : 'api-afstemming-matrix'}
         />
       ) : null}
-      {!vnext ? (
-        <CanonicalImplementationTruthMatrix lang={lang} />
+      {!klaar ? (
+        <p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>
+      ) : !vnext ? (
+        <Suspense fallback={<p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>}>
+          <CanonicalImplementationTruthMatrix lang={lang} />
+        </Suspense>
       ) : (
-        <Suspense fallback={<p role='status' aria-busy='true' style={{ margin: 16 }}>…</p>}>
+        <Suspense fallback={<p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>}>
           <Nieuw lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} />
         </Suspense>
       )}

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "KOPPELAARS-001/20261203-083913-grok",
+  "taakId": "KOPPELAARS-001",
+  "tijd": "2026-12-03T08:39:13.127Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "Grok Bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Аудит і план з'єднувачів; плагін mijn-ruimte в окремому публічному репозиторії (Antigravity plugin.json і mcp_config.json із serverUrl, ZCode .zcode-plugin/plugin.json і marketplace.json); виправлений рецепт Antigravity; документовані адреси повернення OAuth Antigravity за прапорцем koppelaar-antigravity-v2; віха В2: агент zcode (/zcode) за прапорцем koppelaar-zcode-v1 з ключем tvh_, прив'язаним до zcode (міграція 0354), рецептом, логотипом і приховуванням в інтерфейсі; сценарій Verbind пише serverUrl для Antigravity; випробування й пакет оновлення.",
+    "nl": "Audit en plan van de koppelaars; plug-in mijn-ruimte in een aparte openbare repository (Antigravity plugin.json en mcp_config.json met serverUrl, ZCode .zcode-plugin/plugin.json en marketplace.json); hersteld Antigravity-recept; gedocumenteerde OAuth-terugkeeradressen van Antigravity achter koppelaar-antigravity-v2; mijlpaal M2: agent zcode (/zcode) achter koppelaar-zcode-v1 met een aan zcode gebonden tvh_-sleutel (migratie 0354), recept, logo en verbergen in de interface; script Verbind schrijft serverUrl voor Antigravity; tests en updatepakket."
+  },
+  "waarom": {
+    "uk": "Доручення власника t486u–t491u: довести підтримку Antigravity і ZCode до кінця й випустити оновлення для власного розгортання.",
+    "nl": "Opdracht van de eigenaar t486u–t491u: ondersteuning van Antigravity en ZCode afronden en een update uitbrengen voor eigen uitrol."
+  },
+  "tak": "feature/koppelaars-antigravity-zcode-20261203-084729",
+  "pr": 221,
+  "commits": [
+    "edd3f2c25e6a3fae2afedf4154ba77f089ee0a73",
+    "3f8af98df04060ca6829a09860176cbb64593596",
+    "35ef254f27f8c106f5e02c1472e65aec1240d310",
+    "52eb88d81e28bb2e535d9a2ce0cf9b3a0bf45e4d",
+    "aa6818e607baa6cba2720d7c6310cc5a985e82c0",
+    "1acf23466fb17259f3b9a99ffa9bb860a37e287a",
+    "077c2187758f0e600b01819c3be56c6f2e33fc43",
+    "3cca3395216bc88fd7cfda723e766d2f65d50d16"
+  ],
+  "onderwerpen": [
+    "vertaling-en-integraties"
+  ]
+}

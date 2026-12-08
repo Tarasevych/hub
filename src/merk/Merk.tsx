@@ -9,9 +9,9 @@
 // Onbekend merk → monogram met een vaste kleurtoon, en de luie tabel wordt alsnog opgehaald; komt het merk daarna binnen, dan
 // vervangt het logo het monogram vanzelf. Altijd decoratief (aria-hidden) tenzij `titel` is gezet: de naam staat meestal al
 // ernaast.
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
-  databaseMerk, eigenMerk, gebruikerMerk, laadMerken, laadOfficieel, merkDef, merkDomein, merkHelderheid, merkKleuren, merkKleurStijl, merkLaag, merkSleutel,
+  databaseMerk, eigenMerk, gebruikerMerk, isDirectOfficieel, laadMerken, laadOfficieel, merkDef, merkDomein, merkHelderheid, merkKleuren, merkKleurStijl, merkLaag, merkSleutel,
   merkLaagZonderGebruiker, merkTint, merkVulling, monogram, officieelGeladen, officieelMerk, opMerken, registreerDirecteMerken,
   type MerkDef,
 } from './merk-register';
@@ -50,14 +50,29 @@ export type MerkProps = {
   zonderGebruiker?: boolean;
   /** PLAATS-TEKENS-001: keten van plaatstekens (stad → regio → land); het eerste dat bestaat wint. */
   keten?: string[];
+  /** Interne melding zodra dit merk zichtbaar in beeld komt (voor luie tabellen in MerkLogo). */
+  onZichtbaar?: () => void;
 };
 
 /** Hoeveel van het vlak het gliefje inneemt (de rest is lucht rond het logo). */
 const INZET = 0.64;
 
-export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, className, terugval, zonderGebruiker, keten }: MerkProps) {
+function planIdle(fn: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+  if (typeof w.requestIdleCallback === 'function') {
+    const id = w.requestIdleCallback(fn, { timeout: 250 });
+    return () => w.cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(fn, 16);
+  return () => window.clearTimeout(id);
+}
+
+export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, className, terugval, zonderGebruiker, keten, onZichtbaar }: MerkProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [, hertel] = useState(0);
+  const elRef = useRef<Element | null>(null);
+  const [zichtbaar, setZichtbaar] = useState(false);
   const gevonden = def ?? merkDef(merk);
   // Het OFFICIËLE bestand dat de beheerder zelf neerlegde (src/merk/merk-register.ts → eigenMerk) gaat vóór elke ingebouwde vorm.
   const sleutel = merkSleutel(merk) || merkSleutel(def?.naam);
@@ -66,25 +81,61 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
   const eigen = sleutel ? ((vanGebruiker ? gebruikerMerk(sleutel) : null) ?? eigenMerk(sleutel)) : null;
   // PLAATS-TEKENS-001: land-/regio-/stad-sleutels zijn bestanden (vlag, wapen), geen merk uit de tabel — eigen weg, zonder de luie tabel.
   const plaats = !eigen && (isPlaatsSleutel(sleutel) || (!!keten?.length && (!sleutel || keten.every(isPlaatsSleutel))));
+  const directOpgelost = !!(sleutel && isDirectOfficieel(sleutel));
 
-  // Nog niet bekend? Haal de tabel op en teken opnieuw zodra ze binnen is. De eigen logo's: één keer per sessie, ook als het
-  // merk al bekend is (een eigen bestand vervangt dan de ingebouwde vorm of de neutrale plaat).
+  useEffect(() => {
+    if (plaats) return undefined;
+    if (zichtbaar) {
+      onZichtbaar?.();
+      return undefined;
+    }
+    const el = elRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      return planIdle(() => {
+        setZichtbaar(true);
+        onZichtbaar?.();
+      });
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setZichtbaar(true);
+          onZichtbaar?.();
+          io.disconnect();
+        }
+      },
+      { rootMargin: '240px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [plaats, zichtbaar, onZichtbaar]);
+
+  // Nog niet bekend? Haal de tabel pas op zodra dit merk zichtbaar is én nog niet in MERK_DIRECT staat.
+  // De eigen logo's: eenmaal rustig op achtergrond (requestIdleCallback) zodat ze geen koude start vertragen.
   useEffect(() => {
     if (plaats) return undefined;
     const af = opMerken(() => hertel((n) => n + 1));
-    eigenMerkenOphalen();
-    gebruikerMerkenOphalen();
-    if (!gevonden) void laadMerken();
-    // Geen vorm met herkomst (neutrale plaat) of nog onbekend: eerst het OFFICIËLE logo uit de ingebouwde basis; is dat er niet,
-    // dan vraagt de site het logo uit de merkendatabase van de eigen server (die het van de website/BIMI van het domein haalde).
-    if (sleutel && (!gevonden || gevonden.neutraal)) {
-      void laadOfficieel().then(() => { const d = merkDomein(sleutel); if (d && !officieelMerk(sleutel) && !eigenMerk(sleutel)) merkBeeldVragen(d); });
+    if (!zichtbaar) return af;
+    const cancelIdle = planIdle(() => {
+      eigenMerkenOphalen();
+      gebruikerMerkenOphalen();
+    });
+    if (!directOpgelost) {
+      if (!gevonden) void laadMerken();
+      // Geen vorm met herkomst (neutrale plaat) of nog onbekend: eerst het OFFICIËLE logo uit de ingebouwde basis; is dat er niet,
+      // dan vraagt de site het logo uit de merkendatabase van de eigen server (die het van de website/BIMI van het domein haalde).
+      if (sleutel && (!gevonden || gevonden.neutraal)) {
+        void laadOfficieel().then(() => { const d = merkDomein(sleutel); if (d && !officieelMerk(sleutel) && !eigenMerk(sleutel)) merkBeeldVragen(d); });
+      }
+      // Merk MET een eigen vorm, maar ook met een officieel bestand (bv. de AI-agenten): het officiële bestand wint (merkLaag), dus
+      // de luie tabel moet ook dan geladen worden — anders bleef de nagetekende vorm staan. Справжній логотип має перевагу над фігурою.
+      else if (sleutel && OFFICIEEL_SLEUTELS.has(sleutel)) void laadOfficieel();
     }
-    // Merk MET een eigen vorm, maar ook met een officieel bestand (bv. de AI-agenten): het officiële bestand wint (merkLaag), dus
-    // de luie tabel moet ook dan geladen worden — anders bleef de nagetekende vorm staan. Справжній логотип має перевагу над фігурою.
-    else if (sleutel && OFFICIEEL_SLEUTELS.has(sleutel)) void laadOfficieel();
-    return af;
-  }, [gevonden, sleutel, plaats]);
+    return () => {
+      cancelIdle();
+      af();
+    };
+  }, [gevonden, sleutel, plaats, zichtbaar, directOpgelost]);
 
   if (plaats) {
     const k = [...(sleutel && isPlaatsSleutel(sleutel) ? [sleutel] : []), ...(keten || []).filter((x) => x !== sleutel)];
@@ -102,7 +153,7 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
     // Eigen bestand als <img> (een SVG in <img> voert nooit script uit; de server ontsmette het bovendien al).
     const r = maat ? Math.round(maat * (vorm === 'rond' ? 0.5 : 0.28)) : undefined;
     return (
-      <span {...a11y} className={`${klasse} merk-eigen${vanGebruiker ? ' merk-gebruiker' : ''}`} data-merk={gevonden?.naam || naam || sleutel} data-merk-eigen={sleutel}
+      <span ref={(el) => { elRef.current = el; }} {...a11y} className={`${klasse} merk-eigen${vanGebruiker ? ' merk-gebruiker' : ''}`} data-merk={gevonden?.naam || naam || sleutel} data-merk-eigen={sleutel}
         data-merk-laag={vanGebruiker ? 'gebruiker' : 'eigen'} style={{ ...maatStijl, borderRadius: r }}>
         <img src={eigen.data} alt='' draggable={false} />
       </span>
@@ -123,7 +174,7 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
     const plaat = !!merkPlaat || vorm !== 'gliefje' || (o ? o.ondergrond === 'licht' : true);
     const r = maat ? Math.round(maat * (vorm === 'rond' ? 0.5 : 0.28)) : undefined;
     return (
-      <span {...a11y} className={`${klasse} merk-beeld merk-${laag}${plaat ? ' merk-plaat' : ''}`} data-merk={gevonden?.naam || naam || sleutel}
+      <span ref={(el) => { elRef.current = el; }} {...a11y} className={`${klasse} merk-beeld merk-${laag}${plaat ? ' merk-plaat' : ''}`} data-merk={gevonden?.naam || naam || sleutel}
         data-merk-laag={laag} data-merk-officieel={o ? sleutel : undefined} data-merk-database={db ? db.domein : undefined} data-merk-bron={db ? db.bron : undefined}
         data-merk-plaatkleur={merkPlaat || undefined}
         style={{ ...maatStijl, borderRadius: r, ...(merkPlaat ? { background: merkPlaat, boxShadow: 'none' } : null) }}>
@@ -138,7 +189,7 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
     const rx = vorm === 'rond' ? 24 : 13;
     const letter = String(gevonden.letter || monogram(gevonden.naam).slice(0, 1)).slice(0, 2);
     return (
-      <svg {...a11y} {...maatAttr} focusable='false' className={`${klasse} merk-neutraal`} data-merk='neutraal' data-merk-naam={gevonden.naam}
+      <svg ref={(el) => { elRef.current = el; }} {...a11y} {...maatAttr} focusable='false' className={`${klasse} merk-neutraal`} data-merk='neutraal' data-merk-naam={gevonden.naam}
         viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg' style={maatStijl}>
         <rect width='48' height='48' rx={rx} fill={gevonden.vlak || 'var(--surface)'} />
         <text x='24' y='25.2' textAnchor='middle' dominantBaseline='middle' fill={gevonden.kleur} fontSize={letter.length > 1 ? 22 : 26} fontWeight={700}
@@ -152,12 +203,12 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
     // REESTR-LOGO-001: er IS een officieel bestand, alleen de luie tabel is nog onderweg — een lege plek van dezelfde maat in plaats
     // van een monogram dat een tel later in een logo verandert (die «sprong» zag men op de koppelingen en bij Telegram/Discord).
     if (sleutel && OFFICIEEL_SLEUTELS.has(sleutel) && !officieelGeladen()) {
-      return <span {...a11y} className={`${klasse} merk-wacht`} data-merk='wacht' data-merk-naam={sleutel} style={{ ...maatStijl, borderRadius: maat ? Math.round(maat * (vorm === 'rond' ? 0.5 : 0.28)) : undefined }} />;
+      return <span ref={(el) => { elRef.current = el; }} {...a11y} className={`${klasse} merk-wacht`} data-merk='wacht' data-merk-naam={sleutel} style={{ ...maatStijl, borderRadius: maat ? Math.round(maat * (vorm === 'rond' ? 0.5 : 0.28)) : undefined }} />;
     }
     const n = String(naam || merk || '?').trim() || '?';
     const h = merkTint(n);
     return (
-      <span {...a11y} className={`${klasse} merk-mono`} data-merk='onbekend'
+      <span ref={(el) => { elRef.current = el; }} {...a11y} className={`${klasse} merk-mono`} data-merk='onbekend'
         style={{ ...maatStijl, ['--merk-kleur' as string]: `hsl(${h} 55% 42%)`, fontSize: maat ? Math.round(maat * 0.36) : undefined, borderRadius: maat ? Math.round(maat * (vorm === 'rond' ? 0.5 : 0.28)) : undefined }}>
         {monogram(n)}
       </span>
@@ -183,7 +234,7 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
   const verschuif = (24 - 24 * schaal) / 2;
 
   return (
-    <svg {...a11y} {...maatAttr} focusable='false' className={klasse} data-merk={m.naam} viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'
+    <svg ref={(el) => { elRef.current = el; }} {...a11y} {...maatAttr} focusable='false' className={klasse} data-merk={m.naam} viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'
       data-merk-kleur={kleuren.aangepast ? `${kleuren.licht === m.kleur ? '' : 'licht '}${kleuren.donker === m.kleur ? '' : 'donker'}`.trim() || undefined : undefined}
       style={{ ...maatStijl, ...(getint ? { ['--merk-kleur' as string]: tintKleur } : null), ...merkKleurStijl(kleuren) }}>
       {m.verloop && (

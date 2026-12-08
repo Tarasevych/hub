@@ -70,7 +70,7 @@ export async function main(): Promise<number> {
 
   try {
     // ------------------------------------------------------------------ migratie 0086: idempotent, en niets verhuist
-    for (const naam of ['0082_ruimte_scheiding.sql', '0086_ruimte_bord_github.sql', '0087_ruimte_besluit_verslag.sql']) {
+    for (const naam of ['0082_ruimte_scheiding.sql', '0086_ruimte_bord_github.sql', '0087_ruimte_besluit_verslag.sql', '0362_ecosysteem_koppelingen.sql']) {
       const mig = lees(`migrations/${naam}`);
       await getPool('migratie').query(mig);
       await getPool('migratie').query(mig);
@@ -155,10 +155,14 @@ export async function main(): Promise<number> {
     check('het bureaublad van de technische lade bestaat niet (de persoonlijke rij blijft en is persoonlijk)',
       bureauTech.filter((r) => hoortBij(r, { userId: dev.id, ruimte: 'technisch' })).length === 0
       && bureauTech.filter((r) => hoortBij(r, { userId: dev.id, ruimte: 'prive' })).length === 1);
-    // «notities» is geen eigen dienst: zij volgt het bord (één tabel, etiket 'hub').
-    const notitiesVolgt = await rbg.bordPoort({ userId: dev.id, tabContext: tD });
-    check('notities volgen het bord: dezelfde lade, dus dezelfde stand (geen tweede waarheid)',
-      notitiesVolgt.ok && notitiesVolgt.dienst === 'bord' && notitiesVolgt.lade.ruimte === 'technisch');
+    // «notities» heeft een eigen zelfstandige poort naast «bord».
+    const notitiesVoor = await rbg.notitiePoort({ userId: dev.id, tabContext: tD });
+    await rs.dienstZetten(dev.id, 'notities', 'verbind-eigen', { stapOpGedaan: true });
+    const notitiesAan = await rbg.notitiePoort({ userId: dev.id, tabContext: tD });
+    await rs.dienstZetten(dev.id, 'notities', 'ontkoppel');
+    check('notities hebben een eigen zelfstandige poort naast bord',
+      !notitiesVoor.ok && notitiesVoor.code === 'DIENST_UIT'
+      && notitiesAan.ok && notitiesAan.dienst === 'notities' && notitiesAan.lade.ruimte === 'technisch');
 
     await rs.dienstZetten(dev.id, 'bord', 'ontkoppel');
     await rs.dienstZetten(dev.id, 'bord', 'verbind-gedeeld', { stapOpGedaan: true });

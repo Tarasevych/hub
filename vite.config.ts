@@ -53,7 +53,22 @@ export default defineConfig({
       // (vroeger faalde hij af en toe met 2560).
       cache: false,
       maxParallelFileOps: 32,
-      output: { chunkFileNames: chunkNaam, assetFileNames: assetNaam },
+      output: {
+        chunkFileNames: chunkNaam,
+        assetFileNames: assetNaam,
+        manualChunks(id) {
+          const norm = id.replace(/\\/g, '/');
+          if (norm.includes('/node_modules/lucide-react/')) return 'vendor-icons';
+          if (
+            norm.includes('/node_modules/react/') ||
+            norm.includes('/node_modules/react-dom/') ||
+            norm.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          return undefined;
+        },
+      },
     },
   },
 });

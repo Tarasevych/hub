@@ -28,6 +28,19 @@ const rechten = (lade: Lade) => ({ userId: lade.userId, ruimte: lade.ruimte });
 export const sha256Hex = (v: string | Uint8Array) => createHash('sha256').update(v).digest('hex');
 /** Veilige tekst: geheimen gemaskeerd, begrensd. */
 export const veiligeTekst = (v: unknown, m = MAX_TEKST): string => maskeerGeheimen(s(v, m)).tekst;
+const tweetalig = (v: unknown, m = 500): { uk: string; nl: string; tekst: string } => {
+  if (Array.isArray(v)) {
+    const uk = veiligeTekst(v[0], m), nl = veiligeTekst(v[1] ?? v[0], m);
+    return { uk, nl, tekst: [uk, nl !== uk ? nl : ''].filter(Boolean).join(' · ') };
+  }
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    const uk = veiligeTekst(o.uk ?? '', m), nl = veiligeTekst(o.nl ?? uk, m);
+    return { uk, nl, tekst: [uk, nl !== uk ? nl : ''].filter(Boolean).join(' · ') };
+  }
+  const t = veiligeTekst(v, m);
+  return { uk: t, nl: t, tekst: t };
+};
 /** Bestandsformaat (facet): de ene eerlijke lijst van Z3 (shared/zoek-formaten.ts); 'onbekend' → 'overig', niets → ''. */
 export function formaatVan(mime: unknown, naam: unknown, kop?: Uint8Array): string {
   if (!mime && !naam) return '';
@@ -184,6 +197,215 @@ export const githubIssueObject = (lade: Lade, repo: string, i: Rij): ZoekObject 
     taal: '', formaat: '', bijgewerktOp: n(i.updatedAt) || n(i.createdAt),
     versie: sha256Hex(`${s(i.title, 300)}|${s(i.state, 20)}|${s(i.body, 20000)}|${labels.join(',')}|${n(i.updatedAt)}`),
     extra: { url: s(i.url, 200), nummer: nr, staat: s(i.state, 20), auteur: s(i.author, 60), pull },
+    rechten: rechten(lade),
+  };
+};
+
+// ---------------------------------------------------------------- notities (0127 app.notities)
+export const notitieObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = s(r.id, 120);
+  const titel = veiligeTekst(r.titel, 300) || '(нотатка)';
+  const inhoud = veiligeTekst(r.inhoud_plat || r.inhoud_md, MAX_TEKST);
+  const etiketten = lijst(r.etiketten, 60);
+  return {
+    id,
+    bron: 'notities',
+    soort: 'notitie',
+    titel,
+    omschrijving: [s(r.soort, 30), ...etiketten.slice(0, 4)].filter(Boolean).join(' · '),
+    tekst: inhoud,
+    fragmentBron: 'tekst',
+    trefwoorden: [...etiketten, s(r.soort, 30), s(r.kleur, 20)].filter(Boolean),
+    pad: 'Мій простір › Нотатки',
+    route: { host: 'hub', pad: 'notes', params: { [DIEPE_PARAMS.item]: id } },
+    taal: '',
+    formaat: 'md',
+    bijgewerktOp: n(r.updated_at) || n(r.gewijzigdOp) || Date.now(),
+    aangemaaktOp: n(r.created_at) || n(r.aangemaaktOp) || undefined,
+    versie: sha256Hex(`${titel}|${inhoud}|${etiketten.join(',')}|${s(r.versie, 20)}`),
+    extra: { soortNotitie: s(r.soort, 30), vast: Boolean(r.vast_sinds), tags: etiketten.slice(0, 8) },
+    rechten: rechten(lade),
+  };
+};
+
+// ---------------------------------------------------------------- afstemming (afstemming_kaarten_v1)
+export const afstemmingObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = s(r.id, 160);
+  const ext = s(r.externId, 60);
+  const t = tweetalig(r.titel, 200);
+  const samenv = tweetalig(r.samenvatting, 500);
+  const tekst = [samenv.tekst, veiligeTekst(r.eigenNotitie, 2000), s(r.provenance, 200)].filter(Boolean).join('\n');
+  return {
+    id,
+    bron: 'afstemming',
+    soort: 'kaart',
+    titel: t.uk || t.nl || ext || '(картка звірки)',
+    titels: { ...(t.uk ? { uk: t.uk } : {}), ...(t.nl ? { nl: t.nl } : {}) },
+    omschrijving: [ext, s(r.dienst, 40), s(r.levensfase, 30), s(r.gezondheid, 30)].filter(Boolean).join(' · '),
+    tekst,
+    fragmentBron: 'tekst',
+    trefwoorden: [ext, s(r.dienst, 40), s(r.categorie, 40), s(r.prioriteit, 10), s(r.levensfase, 30)].filter(Boolean),
+    pad: `Звірка ідей › ${s(r.dienst, 40) || 'Екосистема'}`,
+    route: { host: 'api', pad: 'reconciliation', params: { [DIEPE_PARAMS.item]: id } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.bijgewerktOp) || n(r.aangemaaktOp) || Date.now(),
+    aangemaaktOp: n(r.aangemaaktOp) || undefined,
+    versie: sha256Hex(`${t.tekst}|${samenv.tekst}|${s(r.levensfase, 30)}|${s(r.gezondheid, 30)}|${s(r.versie, 20)}`),
+    extra: { externId: ext, dienst: s(r.dienst, 40), levensfase: s(r.levensfase, 30), gezondheid: s(r.gezondheid, 30) },
+    rechten: rechten(lade),
+  };
+};
+
+// ---------------------------------------------------------------- huis (0128 apparaten, ruimtes, scenes)
+export const huisApparaatObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = `apparaat:${s(r.id, 120)}`;
+  const naam = veiligeTekst(r.naam, 160) || '(пристрій)';
+  const mogs = Array.isArray(r.mogelijkheden)
+    ? (r.mogelijkheden as Rij[]).map((m) => s(typeof m === 'string' ? m : m?.soort, 40)).filter(Boolean)
+    : [];
+  const meta = [s(r.soort, 40), s(r.fabrikant, 60), s(r.model, 60), s(r.ruimteNaam, 60)].filter(Boolean);
+  return {
+    id,
+    bron: 'huis',
+    soort: 'apparaat',
+    titel: naam,
+    omschrijving: meta.join(' · '),
+    tekst: veiligeTekst([...meta, ...mogs, s(r.bron_id, 120)].join(' '), 2000),
+    fragmentBron: 'omschrijving',
+    trefwoorden: [...meta, ...mogs].filter(Boolean),
+    pad: `Дім › ${s(r.woningNaam, 60) || 'Пристрої'}`,
+    route: { host: 'huis', pad: 'devices', params: { [DIEPE_PARAMS.item]: s(r.id, 120) } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.updated_at) || n(r.laatst_gezien) || Date.now(),
+    versie: sha256Hex(`${naam}|${meta.join('|')}|${mogs.join(',')}|${Boolean(r.online)}`),
+    extra: { apparaatSoort: s(r.soort, 40), kritiek: Boolean(r.kritiek), online: r.online ?? null },
+    rechten: rechten(lade),
+  };
+};
+
+export const huisRuimteObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = `ruimte:${s(r.id, 120)}`;
+  const naam = veiligeTekst(r.naam, 120) || '(кімната)';
+  return {
+    id,
+    bron: 'huis',
+    soort: 'overig',
+    titel: naam,
+    omschrijving: [s(r.soort, 40), s(r.verdieping, 20), s(r.woningNaam, 60)].filter(Boolean).join(' · '),
+    tekst: veiligeTekst(`${naam} ${s(r.soort, 40)} ${s(r.verdieping, 20)}`, 500),
+    fragmentBron: 'omschrijving',
+    trefwoorden: [naam, s(r.soort, 40), s(r.verdieping, 20)].filter(Boolean),
+    pad: `Дім › ${s(r.woningNaam, 60) || 'Кімнати'}`,
+    route: { host: 'huis', pad: 'rooms', params: { [DIEPE_PARAMS.item]: s(r.id, 120) } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.updated_at) || n(r.created_at) || Date.now(),
+    versie: sha256Hex(`${naam}|${s(r.soort, 40)}|${s(r.verdieping, 20)}`),
+    extra: { huisSoort: 'ruimte', verdieping: s(r.verdieping, 20) },
+    rechten: rechten(lade),
+  };
+};
+
+export const huisSceneObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = `scene:${s(r.id, 120)}`;
+  const naam = veiligeTekst(r.naam, 120) || '(сценарій)';
+  return {
+    id,
+    bron: 'huis',
+    soort: 'actie',
+    titel: naam,
+    omschrijving: [s(r.woningNaam, 60), r.favoriet ? '★' : ''].filter(Boolean).join(' · '),
+    tekst: veiligeTekst(naam, 500),
+    fragmentBron: 'titel',
+    trefwoorden: [naam, 'scene', 'сценарій'],
+    pad: `Дім › Сценарії`,
+    route: { host: 'huis', pad: 'scenes', params: { [DIEPE_PARAMS.item]: s(r.id, 120) } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.created_at) || Date.now(),
+    versie: sha256Hex(`${naam}|${Boolean(r.favoriet)}|${JSON.stringify(r.stappen || []).slice(0, 500)}`),
+    extra: { huisSoort: 'scene', favoriet: Boolean(r.favoriet) },
+    rechten: rechten(lade),
+  };
+};
+
+// ---------------------------------------------------------------- social (0320 app.sociale_netwerken)
+export const socialObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = s(r.id, 120);
+  const titel = veiligeTekst(r.titel, 200) || veiligeTekst(r.handvat, 160) || s(r.netwerk, 40) || '(соцмережа)';
+  const inhoud = veiligeTekst(r.inhoud, 4000);
+  return {
+    id,
+    bron: 'social',
+    soort: 'bericht_sociaal',
+    titel,
+    omschrijving: [s(r.netwerk, 40), s(r.soort, 30), s(r.handvat, 120), s(r.status, 30)].filter(Boolean).join(' · '),
+    tekst: inhoud,
+    fragmentBron: 'tekst',
+    trefwoorden: [s(r.netwerk, 40), s(r.handvat, 120), s(r.status, 30)].filter(Boolean),
+    pad: `Соцмережі › ${s(r.netwerk, 40) || 'Канали'}`,
+    route: { host: 'identity', pad: 'netwerken', params: { [DIEPE_PARAMS.item]: id } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.bijgewerkt_op) || n(r.aangemaakt_op) || Date.now(),
+    aangemaaktOp: n(r.aangemaakt_op) || undefined,
+    versie: sha256Hex(`${titel}|${inhoud}|${s(r.netwerk, 40)}|${s(r.status, 30)}`),
+    extra: { netwerk: s(r.netwerk, 40), soortSocial: s(r.soort, 30), status: s(r.status, 30) },
+    rechten: rechten(lade),
+  };
+};
+
+// ---------------------------------------------------------------- DEK-beschermd (ALLEEN IN-SESSIE RAM, NOOIT NAAR SCHIJF!)
+export const klantObject = (lade: Lade, r: Rij, contextTekst = ''): ZoekObject => {
+  const id = s(r.id, 120);
+  const naam = veiligeTekst(r.naam, 200) || '(клієнт)';
+  const org = veiligeTekst(r.organisatie, 200);
+  const mail = veiligeTekst(r.mail, 200);
+  const tel = veiligeTekst(r.telefoon, 80);
+  const tekst = veiligeTekst([naam, org, mail, tel, contextTekst].filter(Boolean).join('\n'), 20000);
+  return {
+    id,
+    bron: 'klant',
+    soort: 'klant',
+    titel: naam,
+    omschrijving: [org, mail, tel].filter(Boolean).join(' · '),
+    tekst,
+    fragmentBron: 'tekst',
+    trefwoorden: [org, mail].filter(Boolean),
+    pad: 'Клієнти (CRM)',
+    route: { host: 'crm', pad: 'klanten', params: { [DIEPE_PARAMS.item]: id } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.aangemaakt) || Date.now(),
+    extra: { inSessie: true, dekBeschermd: true },
+    rechten: rechten(lade),
+  };
+};
+
+export const geheugenKnoopObject = (lade: Lade, r: Rij): ZoekObject => {
+  const id = s(r.id, 120);
+  const titel = veiligeTekst(r.titel, 240) || veiligeTekst(r.sleutel, 120) || '(вузол пам’яті)';
+  const inhoud = veiligeTekst(r.inhoud, 16000);
+  const samenvatting = veiligeTekst(r.samenvatting, 600);
+  const labels = lijst(r.labels, 60);
+  return {
+    id,
+    bron: 'geheugen',
+    soort: 'knoop',
+    titel,
+    omschrijving: [s(r.soort, 30), s(r.bronDienst, 40), samenvatting].filter(Boolean).join(' · ').slice(0, 500),
+    tekst: [samenvatting, inhoud].filter(Boolean).join('\n'),
+    fragmentBron: 'tekst',
+    trefwoorden: [...labels, s(r.sleutel, 96), s(r.soort, 30), s(r.bronDienst, 40)].filter(Boolean),
+    pad: `Пам’ять ШІ › ${s(r.soort, 30) || 'Вузли'}`,
+    route: { host: 'hub', pad: 'tasks', params: { [DIEPE_PARAMS.item]: id } },
+    taal: '',
+    formaat: '',
+    bijgewerktOp: n(r.bijgewerktOp) || n(r.aangemaaktOp) || Date.now(),
+    aangemaaktOp: n(r.aangemaaktOp) || undefined,
+    extra: { sleutel: s(r.sleutel, 96), soortKnoop: s(r.soort, 30), tags: labels.slice(0, 8), inSessie: true, dekBeschermd: true },
     rechten: rechten(lade),
   };
 };

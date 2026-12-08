@@ -5,12 +5,15 @@
 // wordt onthouden en vraagt herverbinden. Een massale wijziging toont eerst per agent wat er bij komt en wegvalt; uitbreiden of
 // «alle acties» vraagt een verse passkey-bevestiging (zelfde stap als elders: STEP_UP_REQUIRED).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Ban, Check, Copy, Eye, Fingerprint, KeyRound, Link2, RefreshCw, Search, ShieldCheck, ShieldQuestion, SlidersHorizontal, Trash2, UserRound, Wrench, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Ban, Check, Copy, Eye, Fingerprint, KeyRound, Link2, Puzzle, RefreshCw, Search, ShieldCheck, ShieldQuestion, SlidersHorizontal, Trash2, UserRound, Wrench, X, Zap } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { ondertekenAgentBeleidInPlaats } from '../agenten/beleid-ondertekenen';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { v2Agent, V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
+import { useAgentZichtbaar } from './zichtbare-agenten';
+import { useVlag } from '../functievlag-lezen';
+import { VLAG_CURSOR } from '../../shared/connector-v2/koppelaar-cursor';
 import { KANT_TEKST, RISICO_TEKST, V2_GROEPEN, V2_OPTIES, type GroepId, type Kant } from '../../shared/connector-v2/catalogus';
 import { toolNaam } from '../../shared/connector-v2/namen';
 import { breidtUit, hoogsteRisico, MODI, MODUS_TEKST, schoon, STANDAARD, type Modus } from '../../shared/connector-v2/rechten';
@@ -54,7 +57,7 @@ const datum = (ms: number | null, uk: boolean) => (ms ? new Date(ms).toLocaleStr
 
 const LOGO: Record<AgentSlug, LogoKind> = {
   claude: 'claude', gpt: 'openai', codex: 'codex', grok: 'grok', gemini: 'gemini', copilot: 'copilot', cursor: 'cursor',
-  antigravity: 'antigravity', autoclaw: 'autoclaw', windsurf: 'windsurf', cline: 'cline', devin: 'devin', opencode: 'opencode', mscopilot: 'mscopilot',
+  antigravity: 'antigravity', autoclaw: 'autoclaw', windsurf: 'windsurf', cline: 'cline', devin: 'devin', opencode: 'opencode', mscopilot: 'mscopilot', zcode: 'zcode',
 };
 const s = (v: unknown) => (typeof v === 'string' ? v : '');
 const ALLE_SLUGS: AgentSlug[] = V2_AGENTEN.map((a) => a.slug);
@@ -82,6 +85,7 @@ export function agentVanItem(e: JournaalItem): AgentSlug | null {
   if (/chatgpt|openai|gpt/.test(n)) return 'gpt';
   if (/grok|xai/.test(n)) return 'grok';
   if (/gemini/.test(n)) return 'gemini';
+  if (/\b(zcode|z code)\b/.test(n)) return 'zcode';
   if (/mscopilot|microsoft copilot|microsoft 365 copilot|m365 copilot|copilot studio|power platform|powerplatform/.test(n)) return 'mscopilot';
   if (/copilot|vscode/.test(n)) return 'copilot';
   if (/cursor/.test(n)) return 'cursor';
@@ -290,6 +294,8 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
 type KaartProps = { tr: Tr; uk: boolean; a: AgentStand; eigenaar: boolean; laatste: number | null; gekozen: boolean; onKies: (v: boolean) => void; naWijziging: () => Promise<void> };
 function AgentKaart({ tr, uk, a, laatste, gekozen, onKies }: KaartProps) {
   const info = v2Agent(a.slug);
+  // KOPPELAAR-CURSOR-001: regel «Плагін Cursor» alleen op de kaart van Cursor en alleen met de vlag koppelaar-cursor-v1 aan.
+  const cursorPlugin = useVlag(VLAG_CURSOR) && a.slug === 'cursor';
   // De WARE stand: een AI die via het oude /mcp of de serverdeur werkt, is verbonden — alleen langs een oude weg.
   const ware = standVanAgent(a);
   const verbonden = ware.verbonden;
@@ -313,6 +319,13 @@ function AgentKaart({ tr, uk, a, laatste, gekozen, onKies }: KaartProps) {
         </label>
       </div>
       <p className='v2b-kaart-tekst'>{uitleg}</p>
+      {cursorPlugin ? (
+        <a className='v2b-kaart-plugin' href={`#agent/${a.slug}`} data-v2-plugin='cursor'>
+          <Puzzle size={14} aria-hidden='true' />
+          <span>{tr('Плагін Cursor: навички, правила і MCP через кабінет Cursor → Plugins & MCPs', 'Plug-in Cursor: vaardigheden, regels en MCP via het dashboard van Cursor → Plugins & MCPs')}</span>
+          <ArrowRight size={13} aria-hidden='true' />
+        </a>
+      ) : null}
       <div className='v2b-teller'>
         <span className='v2b-teller-icoon' aria-hidden='true'><Zap size={15} /></span>
         <span className='v2b-teller-tekst'>
@@ -439,7 +452,9 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
     return m;
   }, [acties, data]);
 
-  const agenten = data?.agenten ?? [];
+  // KOPPELAARS-001: de server laat zcode al weg als de vlag uit staat; hier ook per gebruiker (vlag koppelaar-zcode-v1).
+  const zichtbaarAgent = useAgentZichtbaar();
+  const agenten = useMemo(() => (data?.agenten ?? []).filter((a) => zichtbaarAgent(a.slug)), [data, zichtbaarAgent]);
   const eigenaar = !!data?.account.eigenaar;
   const aantallen = useMemo(() => ({
     alle: agenten.length,
@@ -471,7 +486,7 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
   }, [agenten, filter, zoek, sorteer, laatstePerAgent]);
 
   // ------------------------------------------------ massaal
-  const doelAgenten: AgentSlug[] = alleAgenten ? ALLE_SLUGS : selectie;
+  const doelAgenten: AgentSlug[] = alleAgenten ? ALLE_SLUGS.filter((s) => zichtbaarAgent(s)) : selectie;
   const werkModus: Modus = alleActies ? 'alles' : modus;
   const kiesAgent = (slug: AgentSlug, aan: boolean) => setSelectie((l) => (aan ? [...new Set([...l, slug])] : l.filter((x) => x !== slug)));
   const zetPreset = (p: Preset) => {

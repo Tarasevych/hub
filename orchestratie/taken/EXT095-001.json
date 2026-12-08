@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "EXT095-001",
+  "agent": "antigravity",
+  "tak": "fix/ui-herhaly-20261204-110000",
+  "basisCommit": "dc4e073e19c90479ecd3cf16f382ad8c8f7d10f9",
+  "basisVersie": "20261105-061659",
+  "regelsVersie": "1.9.4",
+  "regelsHash": "ec6c45b3379ade999fc1dde0abe5c89541f0bdd410aec977972846ea1f4d2e6d",
+  "staat": "in_progress",
+  "gestart": "2026-12-04T12:06:22.903Z",
+  "bijgewerkt": "2026-12-05T15:26:46.438Z",
+  "omschrijving": "Резервні копії з причиною відмови, надсилання на ПК, підключення ПК з вибором способу (за прапорцем), виправлення повторних дій",
+  "kanaal": "github_pr",
+  "overdrachten": [],
+  "releaseVersie": "20261205-152646",
+  "releaseSha256": "f2ee4912ac8b7c9704949b06961f893609b7f23ed47d23765f94a8360a9723c0",
+  "releaseCommit": "db90db31a3e41dd07056b8ed26d808665c4fc254",
+  "releaseZip": "mijn-ruimte-20261205-152646-antigravity-overdracht.zip"
+}

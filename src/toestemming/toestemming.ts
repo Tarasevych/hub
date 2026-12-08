@@ -13,6 +13,7 @@ export const GEBEURTENIS_ROUTE = '/api/owner/privacy/gebeurtenis';
 /** Подія на сервері: ^[a-z0-9][a-z0-9_.-]{0,59}$ (backend/privacy.ts → GEBEURTENIS). */
 export const GEBEURTENIS_PATROON = /^[a-z0-9][a-z0-9_.-]{0,59}$/;
 export const HEROPEN_GEBEURTENIS = 'mr-toestemming-heropenen';
+export const TOESTEMMING_GEBEURTENIS = 'mr-toestemming-gewijzigd';
 
 export type Keuze = { versie: number; analyse: boolean; tijd: number };
 type Opslag = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -69,7 +70,6 @@ export function leesKeuze(opslag: Opslag | null = veiligeOpslag()): Keuze | null
   let ruw: string | null = null;
   try { ruw = opslag.getItem(TOESTEMMING_SLEUTEL); } catch { ruw = null; }
   const lokaal = ontleedKeuze(ruw);
-  if (ruw !== null && ruw !== undefined && !lokaal) return null;
   const uitCookie = isStandaardOpslag(opslag) ? leesCookieKeuze() : null;
   if (lokaal && uitCookie) {
     const nieuwste = uitCookie.tijd > lokaal.tijd ? uitCookie : lokaal;
@@ -86,13 +86,36 @@ export function leesKeuze(opslag: Opslag | null = veiligeOpslag()): Keuze | null
 export function bewaarKeuze(analyse: boolean, opslag: Opslag | null = veiligeOpslag(), nu = Date.now()): Keuze {
   const k: Keuze = { versie: TOESTEMMING_VERSIE, analyse: analyse === true, tijd: nu };
   try { opslag?.setItem(TOESTEMMING_SLEUTEL, JSON.stringify(k)); } catch { /* приватний режим без сховища: вибір діє до перезавантаження */ }
-  if (isStandaardOpslag(opslag)) schrijfCookieKeuze(k);
+  if (isStandaardOpslag(opslag)) {
+    schrijfCookieKeuze(k);
+    try { window.dispatchEvent(new Event(TOESTEMMING_GEBEURTENIS)); } catch { /* поза оглядачем */ }
+  }
   return k;
 }
 
 export function wisKeuze(opslag: Opslag | null = veiligeOpslag()): void {
   try { opslag?.removeItem(TOESTEMMING_SLEUTEL); } catch { /* немає сховища */ }
-  if (isStandaardOpslag(opslag)) schrijfCookieKeuze(null);
+  if (isStandaardOpslag(opslag)) {
+    schrijfCookieKeuze(null);
+    try { window.dispatchEvent(new Event(TOESTEMMING_GEBEURTENIS)); } catch { /* поза оглядачем */ }
+  }
+}
+
+/** Синхронізує вибір із відповіді /api/owner/session/bootstrap (analyticsConsent + analyticsConsentUpdatedAt) у cookie .tarasevych.com і localStorage. */
+export function syncKeuzeUitBootstrap(
+  analyticsConsent: boolean | null | undefined,
+  updatedAt: number | null | undefined,
+  opslag: Opslag | null = veiligeOpslag(),
+): Keuze | null {
+  const serverTijd = Number(updatedAt);
+  if (typeof analyticsConsent !== 'boolean' || !Number.isFinite(serverTijd) || serverTijd <= 0) {
+    return leesKeuze(opslag);
+  }
+  const lokaal = leesKeuze(opslag);
+  if (!lokaal || serverTijd > lokaal.tijd) {
+    return bewaarKeuze(analyticsConsent, opslag, serverTijd);
+  }
+  return lokaal;
 }
 
 /** Смуга згоди потрібна, лише поки немає дійсного вибору. */

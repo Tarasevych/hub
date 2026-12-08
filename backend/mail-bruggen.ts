@@ -12,9 +12,10 @@ import { schoneInvoer, type NotitieSoort } from '../shared/notities-vnext-model'
 import type { DeelbareDienst, Lade } from '../shared/ruimte-scheiding';
 import { DIEPE_PARAMS, agendaItemId, bordDoel } from '../shared/zoek-diepe-link';
 import { gebeurtenisAanmaken } from './agenda-google';
-import { alsGebruiker } from './ai-toestemmingen';
 import { journaalSchrijf } from './beheer-journaal';
 import { SERVICE_HOSTS } from './deployment-identiteit';
+import { inLade, isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
+import { veiligeMailUriId, veiligeMrUriId } from '../shared/ecosysteem-uri';
 import { Klantfout } from './klantrelatiebeheer-invoer';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { huidigeLade, ladeVoorVerzoek } from './mail-ruimte';
@@ -123,8 +124,7 @@ async function leesBrugRij(
   lade: Lade,
   sleutel: string,
 ): Promise<{ doelSoort: BrugDoelSoort; doelId: string } | null> {
-  return alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
+  return inLade(lade, async (q) => {
     await q('SAVEPOINT mail_brug_lees');
     try {
       const { rows } = await q(
@@ -159,8 +159,7 @@ async function bewaarBrugRij(
     doelId: string;
   },
 ): Promise<void> {
-  await alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
+  await inLade(lade, async (q) => {
     await q('SAVEPOINT mail_brug_schrijf');
     try {
       await q(
@@ -186,6 +185,49 @@ async function bewaarBrugRij(
       if (!isTabelOntbreekt(err)) throw err;
     }
   });
+  await registreerMailBrugInGraaf(lade, rij);
+}
+
+async function registreerMailBrugInGraaf(
+  lade: Lade,
+  rij: {
+    sleutel: string;
+    bronSoort: BrugBronSoort;
+    accountId: string;
+    messageId: string;
+    bijlageId: string;
+    doelSoort: BrugDoelSoort;
+    doelId: string;
+  },
+): Promise<void> {
+  try {
+    if (!(await isEcosysteemKoppelingenAan(lade.userId))) return;
+    const doelMap: Record<BrugDoelSoort, { dienst: string; soort: string }> = {
+      notitie: { dienst: 'notities', soort: 'notitie' },
+      taak: { dienst: 'bord', soort: 'taak' },
+      afstemming: { dienst: 'afstemming', soort: 'kaart' },
+      agenda: { dienst: 'agenda', soort: 'afspraak' },
+      klant: { dienst: 'crm', soort: 'klant' },
+    };
+    const doel = doelMap[rij.doelSoort];
+    await registreerEcosysteemKoppeling(lade, {
+      bron: {
+        dienst: 'mail',
+        soort: rij.bronSoort === 'bijlage' ? 'bijlage' : 'bericht',
+        id: veiligeMailUriId(rij.accountId, rij.messageId, rij.bronSoort === 'bijlage' ? rij.bijlageId : undefined),
+      },
+      doel: {
+        dienst: doel.dienst,
+        soort: doel.soort,
+        id: veiligeMrUriId(rij.doelId),
+      },
+      relatie: 'gemaakt_uit',
+      metadata: { herkomst: 'mail.brug', doelSoort: rij.doelSoort },
+      idempotentieSleutel: `mailbrug:${rij.sleutel}`.slice(0, 200),
+    });
+  } catch {
+    // Граф зв'язків не має ламати основний міст Пошти.
+  }
 }
 
 async function lijstBruggenVoorBericht(
@@ -193,8 +235,7 @@ async function lijstBruggenVoorBericht(
   accountId: string,
   messageId: string,
 ): Promise<BrugKoppelingRij[]> {
-  return alsGebruiker(lade.userId, async (q) => {
-    await q("SELECT set_config('app.ruimte', $1, true)", [lade.ruimte]);
+  return inLade(lade, async (q) => {
     await q('SAVEPOINT mail_brug_lijst');
     try {
       const { rows } = await q(
@@ -335,7 +376,7 @@ export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
         if ('weigering' in toegang) return toegang.weigering;
         const { auth, lade, body } = toegang;
 
-        const ruimteCheck = await controleerDoelDienstRuimte(auth.user.id, lade, 'bord', body);
+        const ruimteCheck = await controleerDoelDienstRuimte(auth.user.id, lade, 'notities', body);
         if (!ruimteCheck.ok) return ruimteCheck.antwoord;
 
         const accountId = schoonVeld(body.accountId, 300);
@@ -481,7 +522,7 @@ export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
 
         const taakId = randomUUID();
         const tags = ['mail', ...(termijn && /^\d{4}-\d{2}-\d{2}$/.test(termijn) ? [`termijn:${termijn}`] : [])];
-        await alsGebruiker(lade.userId, async (q) => {
+        await inLade(lade, async (q) => {
           await q(
             `INSERT INTO app.mcp_console_items (id, user_id, kind, title, body, status, author, tags, ruimte, created_at, updated_at)
              VALUES ($1, $2, 'task', $3, $4, 'open', 'mail', $5, $6, now(), now())`,

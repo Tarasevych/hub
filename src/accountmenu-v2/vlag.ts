@@ -1,90 +1,35 @@
-// Меню облікового запису v2 (прапорець `accountmenu-v2`). Делегує до спільної проміжної пам’яті functievlag-lezen
-// із резервним зверненням OFREP та миттєво оновлюється за подією `mr:vlaggen-vernieuwd`.
-import { useEffect, useState } from 'react';
+// Меню облікового запису v2 (прапорець `accountmenu-v2`). Делегує до спільної проміжної пам’яті functievlag-lezen.
+import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 export const ACCOUNTMENU_V2_VLAG = 'accountmenu-v2';
 const OPSLAG = `mr-vlag:${ACCOUNTMENU_V2_VLAG}`;
 
-let waarde: boolean | null = (() => {
+function leesHint(): boolean {
   try {
-    const v = sessionStorage.getItem(OPSLAG);
-    return v === '1' ? true : v === '0' ? false : null;
+    return sessionStorage.getItem(OPSLAG) === '1';
   } catch {
-    return null;
+    return false;
   }
-})();
-
-let bezig: Promise<boolean> | null = null;
-const luisteraars = new Set<(v: boolean) => void>();
-
-export function laadAccountmenuV2Vlag(opnieuw = false): Promise<boolean> {
-  if (opnieuw) {
-    bezig = null;
-    try {
-      sessionStorage.removeItem(OPSLAG);
-    } catch {
-      /* сховище сеансу недоступне */
-    }
-  } else if (bezig) {
-    return bezig;
-  }
-  bezig = import('../functievlag-lezen')
-    .then(({ laadVlaggen }) => laadVlaggen(opnieuw))
-    .then(async (m) => {
-      if (m.has(ACCOUNTMENU_V2_VLAG)) {
-        return m.get(ACCOUNTMENU_V2_VLAG)?.value === true;
-      }
-      try {
-        const [{ api }, { vlagBody }] = await Promise.all([
-          import('../platform/client'),
-          import('../tech/ruimtes/ruimtes-vlag'),
-        ]);
-        const r = await api.post(`/api/ofrep/v1/evaluate/flags/${ACCOUNTMENU_V2_VLAG}`, vlagBody());
-        return r.data?.value === true;
-      } catch {
-        return null;
-      }
-    })
-    .then((x) => {
-      const v = x === true;
-      if (x !== null) {
-        try {
-          sessionStorage.setItem(OPSLAG, v ? '1' : '0');
-        } catch {
-          /* сховище сеансу недоступне */
-        }
-      }
-      waarde = v;
-      bezig = null;
-      luisteraars.forEach((f) => f(v));
-      return v;
-    });
-  return bezig;
 }
 
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('mr:vlaggen-vernieuwd', () => {
+export async function laadAccountmenuV2Vlag(opnieuw = false): Promise<boolean> {
+  const m = await laadVlaggen(opnieuw);
+  if (m.has(ACCOUNTMENU_V2_VLAG)) {
+    const v = m.get(ACCOUNTMENU_V2_VLAG)?.value === true;
     try {
-      sessionStorage.removeItem(OPSLAG);
-    } catch {
-      /* сховище сеансу недоступне */
-    }
-    waarde = null;
-    bezig = null;
-    if (luisteraars.size > 0) void laadAccountmenuV2Vlag(true);
-  });
+      sessionStorage.setItem(OPSLAG, v ? '1' : '0');
+    } catch { /* сховище сеансу недоступне */ }
+    return v;
+  }
+  return false;
 }
 
 export function useAccountmenuV2(): boolean {
-  const [v, setV] = useState(waarde === true);
-  useEffect(() => {
-    luisteraars.add(setV);
-    void laadAccountmenuV2Vlag();
-    return () => {
-      luisteraars.delete(setV);
-    };
-  }, []);
-  return v;
+  const { aan, klaar } = useVlagStaat(ACCOUNTMENU_V2_VLAG, false);
+  if (!klaar) {
+    return vlaggenBekend() ? vlagNu(ACCOUNTMENU_V2_VLAG, false) : leesHint();
+  }
+  return aan;
 }
 
 /** Підказка маленького аватара: ім'я, адреса та (за наявності кількох) кількість інших збережених облікових записів. */

@@ -40,8 +40,29 @@
 .vlag-tuimel[aria-pressed=true] span{left:21px}
 .vlag-tuimel:disabled{cursor:not-allowed;opacity:.5}
 .vlag-toast,.vlag-fout{font-size:13px}
-.vlag-rij .vlag-toast,.vlag-rij .vlag-fout,.vlag-rij .vlag-opruimen{grid-column:1/-1;margin:-4px 0 4px}
+.vlag-rij .vlag-toast,.vlag-rij .vlag-fout,.vlag-rij .vlag-opruimen,.vlag-rij .vlag-hint,.vlag-rij .vlag-rij-regels{grid-column:1/-1;margin:-4px 0 4px}
 .vlag-opruimen{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:3px 10px;border-radius:8px;background:var(--warn-zacht);color:var(--text);font-size:12px;line-height:1.35}
+.vlag-hint{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:3px 10px;border-radius:8px;background:var(--fout-zacht);color:var(--text);font-size:12px;line-height:1.35}
+.vlag-governance-samenvatting{padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.vlag-governance-samenvatting summary{cursor:pointer;font-weight:600;font-size:13px}
+.vlag-governance-lijst{margin:8px 0 0;padding-left:18px;font-size:12px;display:grid;gap:4px}
+.vlag-governance-lijst .is-fout{color:var(--fout)}
+.vlag-governance-lijst .is-waarschuwing{color:var(--warn)}
+.vlag-groepen{display:flex;flex-direction:column;gap:10px}
+.vlag-groep{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel)}
+.vlag-groep-kop{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.vlag-groep-kop::-webkit-details-marker{display:none}
+.vlag-groep-kop>span{display:grid;gap:2px}
+.vlag-groep-inhoud{display:flex;flex-direction:column;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.vlag-functie-kop{margin:4px 0 2px;font-size:12px;font-weight:600;color:var(--muted);text-transform:none}
+.vlag-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:11px;font-weight:600;vertical-align:middle}
+.vlag-badge.is-verouderd{background:var(--warn-zacht);color:var(--text)}
+.vlag-badge.is-exp{background:var(--surface);color:var(--muted)}
+.vlag-badge.is-fout{background:var(--fout-zacht);color:var(--fout)}
+.vlag-rij-regels{border-top:0;padding-top:2px;font-size:12px}
+.vlag-rij-regels summary{cursor:pointer;color:var(--muted)}
+.vlag-rij-regels-inhoud{padding:4px 0 2px}
+.vlag-params{margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
 .vlag-toast{color:var(--ok)}
 .vlag-fout{color:var(--fout)}
 .vlag-leeg{margin:24px 0;color:var(--muted);text-align:center}

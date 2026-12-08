@@ -1,14 +1,7 @@
 // MOBIEL-BREEDTE-VEILIG v1 — vlag `mobiel-breedte-veilig-v1` (standaard UIT, migratie 0302).
-// Met de vlag aan krijgt <html> het attribuut data-mobiel-breedte-veilig; src/ontwerp/mobiel.css schakelt daarop de brede regel
-// (max-width:100% op elke div/section/… bij ≤700 px, de oorzaak van 5–10 s lay-out en gigabytes geheugen in Chrome) om naar een
-// smalle vervanging. Plek.tsx en AgentenPagina.tsx lezen dezelfde stand voor hun zuinigere waarnemers.
-// Waarom het attribuut vóór de eerste weergave: de CSS-regel werkt vanaf de eerste lay-out; een late vlag zou de dure lay-out
-// al laten beginnen. Daarom de laatst bekende uitkomst uit localStorage (blijft over tabbladen en herstarts), daarna één
-// OFREP-verzoek dat de stand bevestigt of terugzet. Fout of geen antwoord = laatst bekende stand; nooit bekend = UIT = de site
-// precies zoals de basisuitgave (20261119-072255).
+// Gebruikt de centrale bootstrap-vlagcache `functievlag-lezen` (geen losse OFREP-poller of retry-storm).
 import { useSyncExternalStore } from 'react';
-// platform/client en ruimtes-vlag pas bij het verzoek laden: Plek.tsx (en zijn eenheidstests in Node, zonder window) importeert
-// deze module, en canoniek-dienst leest window al bij het laden.
+// functievlag-lezen pas in de browser laden: Plek.tsx (en eenheidstests in Node zonder window) importeert deze module.
 
 export const MOBIEL_VEILIG_VLAG = 'mobiel-breedte-veilig-v1';
 export const MOBIEL_VEILIG_ATTR = 'data-mobiel-breedte-veilig';
@@ -28,39 +21,36 @@ function zet(aan: boolean) {
 /** Huidige stand (synchroon, voor effecten en waarnemers). */
 export const mobielVeiligAan = (): boolean => stand;
 
-/** Eén OFREP-verzoek; null = geen bruikbaar antwoord (netwerk, nog geen sessie). */
+/** Haalt de vlag uit de centrale vlagcache; null = nog niet bekend. */
 export function vraagMobielVeilig(): Promise<boolean | null> {
-  return Promise.all([import('../platform/client'), import('../tech/ruimtes/ruimtes-vlag')])
-    .then(([{ api }, { vlagBody }]) => api.post(`/api/ofrep/v1/evaluate/flags/${MOBIEL_VEILIG_VLAG}`, vlagBody()))
-    .then((r) => (r.data as { value?: boolean })?.value === true, () => null);
+  return import('../functievlag-lezen')
+    .then(async ({ laadVlaggen, vlaggenBekend, vlagNu }) => {
+      if (vlaggenBekend()) return vlagNu(MOBIEL_VEILIG_VLAG, false);
+      const m = await laadVlaggen();
+      return m.has(MOBIEL_VEILIG_VLAG) ? m.get(MOBIEL_VEILIG_VLAG)?.value === true : null;
+    })
+    .catch(() => null);
 }
 
 let geïnstalleerd = false;
-/** Vóór de eerste weergave aanroepen (src/main.tsx). Zet het attribuut meteen en bevestigt daarna bij de server. */
+/** Vóór de eerste weergave aanroepen (src/main.tsx). Zet het attribuut meteen en synchroniseert zodra bootstrap hydrateert. */
 export function installeerMobielVeilig(): void {
   if (geïnstalleerd || typeof document === 'undefined') return;
   geïnstalleerd = true;
   zet(stand);
-  // De sessie kan bij het opstarten nog ontbreken: dan later opnieuw (2, 6 en 15 s), daarna niet meer tot de volgende pagina.
-  const pogingen = [2000, 6000, 15000];
-  const vraag = () => {
-    void vraagMobielVeilig().then((v) => {
-      if (v === null) { const w = pogingen.shift(); if (w !== undefined) window.setTimeout(vraag, w); return; }
+  void import('../functievlag-lezen').then(({ abonneerVlaggen, vlaggenBekend, vlagNu }) => {
+    const werkBij = () => {
+      if (!vlaggenBekend()) return;
+      const v = vlagNu(MOBIEL_VEILIG_VLAG, false);
       try { localStorage.setItem(OPSLAG, v ? '1' : '0'); } catch { /* geen opslag */ }
       zet(v);
-    });
-  };
-  vraag();
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('mr:vlaggen-vernieuwd', () => {
-      try { localStorage.removeItem(OPSLAG); } catch { /* geen opslag */ }
-      void vraagMobielVeilig().then((v) => {
-        if (v === null) return;
-        try { localStorage.setItem(OPSLAG, v ? '1' : '0'); } catch { /* geen opslag */ }
-        zet(v);
-      });
-    });
-  }
+    };
+    werkBij();
+    abonneerVlaggen(werkBij);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('mr:vlaggen-vernieuwd', werkBij);
+    }
+  });
 }
 
 const abonneer = (f: () => void) => { luisteraars.add(f); return () => { luisteraars.delete(f); }; };

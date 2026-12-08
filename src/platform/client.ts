@@ -6,6 +6,7 @@ import { neemAlgemeneHervat, neemStapOpFout, onthoudKeuzeVerzenden, stapOpVragen
 import { meldServerAntwoord } from './nieuwe-versie';
 import { registreerActiefVerzoek } from './adaptief-laden';
 import { leesBase64, metLeesfout } from '../../shared/bestand-lezen';
+import { huidigeVlagEpoch, huidigeVlagGebruiker, hydrateVlaggen, vlagCacheVerlopen, vlaggenBekend, vlaggenUitCache, vlagUitCache } from '../functievlag-lezen';
 
 // Terug van «Підтвердити повторним входом через Google» zonder bekende actie: korte melding «повторіть дію».
 // Mislukte Google-step-up zonder bekende actie: dezelfde melding, maar met de reden (nooit «підтверджено» als het niet zo is).
@@ -111,7 +112,7 @@ function withQuery(url: string, data: unknown): string {
 
 // Menu v2 fase B1: aantal lopende API-verzoeken (voor de voortgangsbalk: klaar als het stil is) en optioneel afbreken
 // (alleen voor LEZENDE verzoeken die door een nieuwe navigatie overbodig zijn geworden — nooit voor schrijvende acties).
-export type ApiOpties = { signal?: AbortSignal; achtergrond?: boolean; keepalive?: boolean };
+export type ApiOpties = { signal?: AbortSignal; achtergrond?: boolean; keepalive?: boolean; forceerVlag?: boolean };
 export const ACHTERGROND_PAD = /^\/api\/(flags|ofrep\/v1\/evaluate\/flags|owner\/(session\/bootstrap|mail\/(bootstrap|resume|view-preferences|snooze\/list|google-suite\/(labels|period-bounds|accounts|attachments\/metadata)|imap\/aanbieders|accounts\/list)|tech\/status|hub\/tech\/ruimtes\/(status|controle)|sleutelkluis\/stand|cognitive\/resume))(\/|$)/;
 let lopend = 0;
 const activiteitLuisteraars = new Set<(n: number) => void>();
@@ -166,9 +167,16 @@ export const vlagVerzoek = (url: string): boolean => url === '/api/flags' || url
 type VlagWacht = { sleutel: string; ok: (r: ApiResponse) => void; nee: (e: unknown) => void };
 const vlagRijen = new Map<string, { lichaam: unknown; wacht: VlagWacht[] }>();
 const ofrepVorm = (x: Record<string, unknown>) => ({ key: x.key, value: x.value, reason: x.reason, variant: x.variant, ...(x.errorCode ? { errorCode: x.errorCode, errorDetails: 'flag not found' } : {}), metadata: x.metadata ?? {} });
-function vlagBundelVersturen(sleutelLichaam: string) {
+let lopendeBootstrap: Promise<unknown> | null = null;
+export const wachtOpBootstrap = (): Promise<unknown> =>
+  lopendeBootstrap ? lopendeBootstrap.catch(() => undefined) : Promise.resolve();
+
+async function vlagBundelVersturen(sleutelLichaam: string) {
   const rij = vlagRijen.get(sleutelLichaam); vlagRijen.delete(sleutelLichaam);
   if (!rij) return;
+  if ((!vlaggenBekend() || vlagCacheVerlopen()) && lopendeBootstrap) {
+    await wachtOpBootstrap();
+  }
   const sleutels = [...new Set(rij.wacht.map((w) => w.sleutel))];
   // Eén netwerkverzoek per sleutel, ook als meerdere onderdelen dezelfde vlag tegelijk vragen; elk krijgt een eigen kopie.
   const losPerSleutel = new Map<string, Promise<ApiResponse>>();
@@ -177,7 +185,28 @@ function vlagBundelVersturen(sleutelLichaam: string) {
     if (!p) { p = requestKern('POST', `/api/ofrep/v1/evaluate/flags/${w.sleutel}`, rij.lichaam, false, {}); losPerSleutel.set(w.sleutel, p); }
     return p.then((r) => w.ok(kopie(r)), w.nee);
   };
-  if (sleutels.length === 1) { rij.wacht.forEach(los); return; }
+  if (sleutels.length === 1) {
+    if (vlaggenBekend() && !vlagCacheVerlopen()) {
+      for (const w of rij.wacht) {
+        const gevonden = vlagUitCache(w.sleutel);
+        const antwoord = ofrepVorm((gevonden ?? { key: w.sleutel, value: false, variant: 'uit', reason: 'ERROR', errorCode: 'FLAG_NOT_FOUND' }) as unknown as Record<string, unknown>);
+        if (antwoord.errorCode) w.nee(new ApiError(404, 'Not Found', antwoord, JSON.stringify(antwoord)));
+        else w.ok({ data: antwoord, status: 200, headers: new Headers() });
+      }
+      return;
+    }
+    rij.wacht.forEach(los);
+    return;
+  }
+  if (vlaggenBekend() && !vlagCacheVerlopen()) {
+    for (const w of rij.wacht) {
+      const gevonden = vlagUitCache(w.sleutel);
+      const antwoord = ofrepVorm((gevonden ?? { key: w.sleutel, value: false, variant: 'uit', reason: 'ERROR', errorCode: 'FLAG_NOT_FOUND' }) as unknown as Record<string, unknown>);
+      if (antwoord.errorCode) w.nee(new ApiError(404, 'Not Found', antwoord, JSON.stringify(antwoord)));
+      else w.ok({ data: antwoord, status: 200, headers: new Headers() });
+    }
+    return;
+  }
   const basis = rij.lichaam && typeof rij.lichaam === 'object' ? rij.lichaam as Record<string, unknown> : {};
   requestKern('POST', '/api/flags', { ...basis, sleutels }, false, {}).then((r) => {
     const lijst = Array.isArray(r.data?.vlaggen) ? r.data.vlaggen as Record<string, unknown>[] : null;
@@ -209,11 +238,53 @@ async function request(method: string, url: string, data?: unknown, opnieuw = fa
     // IDENTITEIT-015 (gastcodes e2e): прапорці потребують сесії. Поки не відомо, чи вона є (перше відкриття, bootstrap ще йде), чекаємо
     // відповіді (не довше 4 с); «out» — відмова тут же, без запиту й без 401 у консолі відвідувача чи гостя.
     // Vlaggen vragen een sessie: eerst wachten tot bekend is of er een is; zonder sessie meteen weigeren, zonder netwerkverzoek.
-    if (method === 'POST' && typeof window !== 'undefined' && vlagVerzoek(url) && (await (await import('../tab-context')).wachtOpSessieHint()) === 'out') {
-      const weiger = { error: 'OWNER_SESSION_REQUIRED' };
-      throw new ApiError(401, 'Unauthorized', weiger, JSON.stringify(weiger));
+    if (method === 'POST' && typeof window !== 'undefined' && vlagVerzoek(url)) {
+      const presSession = (window as unknown as { __TSV_PRESENTATION__?: { session?: string } }).__TSV_PRESENTATION__?.session;
+      let hintNu: 'known' | 'out' | '' = '';
+      let gewachtHint: 'known' | 'out' | '' = '';
+      try {
+        const { ecosystemSessionHint, wachtOpSessieHint } = await import('../tab-context');
+        hintNu = ecosystemSessionHint();
+        gewachtHint = await wachtOpSessieHint();
+      } catch {
+        // Buiten volledige browseromgeving (bijv. eenheidstests zonder __TSV_CANONICAL_SERVICE__)
+      }
+      if ((presSession === 'out' && hintNu !== 'known') || gewachtHint === 'out') {
+        const weiger = { error: 'OWNER_SESSION_REQUIRED' };
+        throw new ApiError(401, 'Unauthorized', weiger, JSON.stringify(weiger));
+      }
     }
-    const vlag = method === 'POST' && !opnieuw && !opties.signal && typeof window !== 'undefined' ? VLAG_PAD.exec(url) : null;
+    if (method === 'POST' && !opnieuw && !opties.forceerVlag && vlagVerzoek(url) && (!vlaggenBekend() || vlagCacheVerlopen()) && lopendeBootstrap) {
+      await wachtOpBootstrap();
+    }
+    if (method === 'POST' && !opnieuw && !opties.forceerVlag && vlagVerzoek(url) && vlaggenBekend() && !vlagCacheVerlopen()) {
+      const padAlleen = url.split('?')[0];
+      const losseVlag = VLAG_PAD.exec(padAlleen);
+      if (losseVlag) {
+        const gevonden = vlagUitCache(losseVlag[1]);
+        const antwoord = ofrepVorm((gevonden ?? { key: losseVlag[1], value: false, variant: 'uit', reason: 'ERROR', errorCode: 'FLAG_NOT_FOUND' }) as unknown as Record<string, unknown>);
+        if (antwoord.errorCode) throw new ApiError(404, 'Not Found', antwoord, JSON.stringify(antwoord));
+        return { data: antwoord, status: 200, headers: new Headers() };
+      }
+      if (padAlleen === '/api/ofrep/v1/evaluate/flags') {
+        return {
+          data: { flags: vlaggenUitCache().map((x) => ofrepVorm(x as unknown as Record<string, unknown>)) },
+          status: 200,
+          headers: new Headers(),
+        };
+      }
+      if (padAlleen === '/api/flags') {
+        const reqKeys = Array.isArray((data as { sleutels?: unknown } | null)?.sleutels)
+          ? (data as { sleutels: unknown[] }).sleutels.map(String)
+          : undefined;
+        return {
+          data: { vlaggen: vlaggenUitCache(reqKeys) },
+          status: 200,
+          headers: new Headers(),
+        };
+      }
+    }
+    const vlag = method === 'POST' && !opnieuw && !opties.forceerVlag && !opties.signal && typeof window !== 'undefined' ? VLAG_PAD.exec(url) : null;
     if (vlag) return await vlagInBundel(vlag[1], data);
     if (magSamenvoegen(method, url, opnieuw)) {
       if (opties.signal?.aborted) throw afgebroken();
@@ -227,6 +298,15 @@ async function request(method: string, url: string, data?: unknown, opnieuw = fa
         lopende.then(weg, weg);
       }
       return kopie(await metEigenSignaal(lopende, opties.signal));
+    }
+    if (url.split('?')[0] === '/api/owner/session/bootstrap') {
+      const taak = requestKern(method, url, data, opnieuw, opties);
+      lopendeBootstrap = taak;
+      try {
+        return await taak;
+      } finally {
+        if (lopendeBootstrap === taak) lopendeBootstrap = null;
+      }
     }
     return await requestKern(method, url, data, opnieuw, opties);
   } finally { meldActiviteit(-1); }
@@ -245,6 +325,7 @@ async function requestKern(method: string, url: string, data: unknown, opnieuw: 
   if (opties.signal?.aborted) throw new ApiError(0, 'ABORTED', { error: 'ABORTED' }, '');
   const pad = target.split('?')[0];
   const route = `${method} ${pad}`;
+  const startVlagEpoch = pad === '/api/flags' ? huidigeVlagEpoch() : 0;
   const klaarVerzoek = registreerActiefVerzoek(route, { achtergrond: Boolean(opties.achtergrond || ACHTERGROND_PAD.test(pad)) });
   let response: Response;
   let text: string;
@@ -294,6 +375,14 @@ async function requestKern(method: string, url: string, data: unknown, opnieuw: 
     try { window.dispatchEvent(new CustomEvent('mr-ruimte-antwoord', { detail: { status: response.status, ruimte: response.headers.get('X-Ruimte'), pad: target.split('?')[0], code: antwoordCode } })); } catch { /* geen venster */ }
   }
   if (!response.ok) {
+    if (response.status === 401 && pad === '/api/owner/session/bootstrap') {
+      hydrateVlaggen(null, []);
+      (globalThis as { __TSV_BOOTSTRAP_AUTH__?: { authorized: boolean; isOwner: boolean; uitrolAchtergrond: boolean } }).__TSV_BOOTSTRAP_AUTH__ = {
+        authorized: false,
+        isOwner: false,
+        uitrolAchtergrond: false,
+      };
+    }
     const parsedObj = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
     const retryAfter = leesRetryAfter(
       response.headers?.get?.('Retry-After') ?? response.headers?.get?.('retry-after') ?? null,
@@ -328,6 +417,47 @@ async function requestKern(method: string, url: string, data: unknown, opnieuw: 
       if (bevestigd) return request(method, url, data, true);
     }
     throw fout;
+  }
+  if (response.ok && parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (pad === '/api/owner/session/bootstrap' || pad === '/api/owner/session/replace-tab-remembered' || pad === '/api/owner/identity/redirect/finalize') {
+      const u = obj.user && typeof obj.user === 'object' ? (obj.user as { id?: unknown; role?: unknown; status?: unknown }) : null;
+      const uid = u?.id ? String(u.id) : null;
+      if (obj.featureFlags !== undefined) {
+        hydrateVlaggen(uid, obj.featureFlags);
+      } else if (!u) {
+        hydrateVlaggen(null, []);
+      }
+      if (typeof window !== 'undefined' && 'analyticsConsent' in obj) {
+        const ac = typeof obj.analyticsConsent === 'boolean' ? obj.analyticsConsent : null;
+        const acu = typeof obj.analyticsConsentUpdatedAt === 'number' ? obj.analyticsConsentUpdatedAt : null;
+        void import('../toestemming/toestemming').then((m) => m.syncKeuzeUitBootstrap(ac, acu)).catch(() => undefined);
+      }
+      const authorized = Boolean(u && u.status !== 'deleted' && u.status !== 'blocked' && !obj.codewoordPoort && !obj.tweedeFactorPoort);
+      const isOwner = u?.role === 'owner';
+      const uitrolAchtergrond = obj.uitrolAchtergrond === true || isOwner;
+      (globalThis as { __TSV_BOOTSTRAP_AUTH__?: { authorized: boolean; isOwner: boolean; uitrolAchtergrond: boolean } }).__TSV_BOOTSTRAP_AUTH__ = {
+        authorized,
+        isOwner,
+        uitrolAchtergrond,
+      };
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        try { window.dispatchEvent(new CustomEvent('tsv:uitrol-auth')); } catch { /* geen venster */ }
+      }
+    } else if (pad === '/api/owner/session/logout-current' || pad === '/api/owner/session/logout-browser-all' || pad === '/api/owner/session/logout-account-browser' || pad === '/api/owner/session/logout-account-everywhere') {
+      (globalThis as { __TSV_BOOTSTRAP_AUTH__?: { authorized: boolean; isOwner: boolean; uitrolAchtergrond: boolean } }).__TSV_BOOTSTRAP_AUTH__ = {
+        authorized: false,
+        isOwner: false,
+        uitrolAchtergrond: false,
+      };
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        try { window.dispatchEvent(new CustomEvent('tsv:uitrol-auth')); } catch { /* geen venster */ }
+      }
+    } else if (pad === '/api/flags' && Array.isArray(obj.vlaggen) && !Array.isArray((data as { sleutels?: unknown } | null)?.sleutels)) {
+      if (huidigeVlagGebruiker() !== null && startVlagEpoch === huidigeVlagEpoch()) {
+        hydrateVlaggen(undefined, obj.vlaggen);
+      }
+    }
   }
   return { data: parsed, status: response.status, headers: response.headers };
 }

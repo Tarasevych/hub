@@ -6,7 +6,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getPool } from '../../server/platform/pg';
+import { closePool, getPool } from '../../server/platform/pg';
 import {
   ACCOUNT_DIENSTEN, CODE_ADVIES, SERVER_CONTROLES, adviesVoor, beoordeelAccount, conclusie, schoonAccountUitslag, serverCel, tabel,
   type AccountFeiten,
@@ -170,5 +170,6 @@ export async function main(): Promise<number> {
   check('Діагностика: tab «Для всіх / цей обліковий запис» + tabel bij «Скарга користувача»', lees('src/diagnostiek/Diagnostiek.tsx').includes("tab === 'account' && <AccountTabel") && lees('src/diagnostiek/GebruikerTab.tsx').includes('<AccountTabel lang={lang} ctx={ctx} gebruikerId={detail.gebruiker.id} />'));
   const css = lees('src/instellingen/mijn-diensten.css');
   check('390px: tabel wordt kaarten (geen horizontaal scrollen), kleuren uit het thema', /@media \(max-width:560px\)/.test(css) && css.includes('var(--panel)') && !/#fff\b|#000\b/.test(css));
+  await closePool().catch(() => undefined);
   return einde();
 }

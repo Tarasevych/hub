@@ -15,7 +15,7 @@ export const isEigenaarDefinitie = (rol: string | null | undefined, emailIsOwner
 
 /** Open modi (zonder klok) vragen een rol met een plafond van minstens 4 uur. */
 export const OPEN_MIN_PLAFOND = 240;
-export const RUIMTE_MAX_MINUTEN = 480;
+export const RUIMTE_MAX_MINUTEN = 525600;
 
 /** Rollen die bij een termijn meekomen: alleen die waarvan het plafond de termijn toelaat (ipv het MINIMUM over alle rollen). */
 export function rollenVoorTermijn(rollen: readonly string[], profielMax: number, modus: RuimteModus, minuten?: number): TechRol[] {
@@ -30,7 +30,14 @@ export function rollenVoorTermijn(rollen: readonly string[], profielMax: number,
 }
 
 export type TermijnOptie = { modus: RuimteModus; minuten?: number; label: Tweetalig; beschikbaar: boolean; reden?: Tweetalig; rollen: TechRol[] };
-const minLabel = (m: number): Tweetalig => m < 60 ? { uk: `${m} хв`, nl: `${m} min` } : { uk: `${m / 60} год`, nl: `${m / 60} uur` };
+export const minLabel = (m: number): Tweetalig => {
+  if (m < 60) return { uk: `${m} хв`, nl: `${m} min` };
+  if (m < 1440) return { uk: `${m / 60} год`, nl: `${m / 60} uur` };
+  if (m < 10080) { const d = m / 1440; return { uk: d === 1 ? '1 доба' : `${d} доби`, nl: d === 1 ? '1 dag' : `${d} dagen` }; }
+  if (m < 43200) { const w = m / 10080; return { uk: w === 1 ? '1 тиждень' : `${w} тижні`, nl: w === 1 ? '1 week' : `${w} weken` }; }
+  if (m < 525600) { const mo = Math.round(m / 43200); return mo === 1 ? { uk: '1 місяць', nl: '1 maand' } : mo === 6 ? { uk: 'півроку', nl: 'halfjaar' } : { uk: `${mo} міс.`, nl: `${mo} mnd` }; }
+  return { uk: '1 рік', nl: '1 jaar' };
+};
 const naam = (r: string) => rolInfo(r)?.naam ?? [r, r];
 
 /** Alle termijnen, ook de onbeschikbare (met reden). Nooit verbergen. */

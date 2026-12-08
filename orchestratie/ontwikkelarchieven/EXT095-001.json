@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "taakId": "EXT095-001",
+  "datum": "2026-12-04",
+  "taal": "uk",
+  "titel": "EXT095-001 · Виправлення повторних дій на сайті, розширення 0.9.7, строки технічного доступу",
+  "opdracht": "Усунути скарги на повторні дії (повторне завантаження, повторне погодження, переходи) та поламані інтерфейси; звести пакет на фактично встановлений вміст 20261204-070920 (64227e7d1f773cfbd234439d304277e95a3c8b00).",
+  "herkomst": {
+    "eigenaar": "Tarasevych",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/ui-herhaly-20261204-110000",
+    "basisCommit": "dc4e073e19c90479ecd3cf16f382ad8c8f7d10f9",
+    "basisVersie": "20261204-070920",
+    "geinstalleerdeBasis": "64227e7d1f773cfbd234439d304277e95a3c8b00",
+    "geinstalleerdeVersie": "20261204-070920",
+    "regelsVersie": "1.9.2",
+    "regelsHash": "e0d5e650c5fc2b2f04e86faee6b6ec90d53438cfc696c5d5a2ed06ed56791b74"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Звірено живий /api/version: 20261204-070920 @ 64227e7d; geinstalleerd.json виправлено рішенням власника.",
+      "resultaat": "levende-basis збігається зі живим сайтом."
+    },
+    {
+      "stap": "Помилкову основу EXT-094 відхилено (сайт: відсутні міграції 0200–0212); нову гілку побудовано на вмісті встановленого випуску.",
+      "resultaat": "Основа збігається з тим, що працює на сервері."
+    },
+    {
+      "stap": "Злито розширення 0.9.7, правило профілю вкладки, перелік строків доступу з 11 варіантів, старий адрес #integraties/apparaten.",
+      "resultaat": "Набір agenten-hash 3/3, extensie-tabmag-profiel 3/3, typecheck:server чистий."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Строки доступу розширено переліком (15 хв … рік), а не піднято межу 8 годин у базі.",
+      "reden": "Рішення власника; обмеження бази 0030/0048 не змінюється, діє плафон ролі."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/agenten-hash.ts",
+      "omschrijving": "Старий адрес #integraties/apparaten відкриває вкладку apparaten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/tech-rollen.ts",
+      "omschrijving": "Перелік строків доступу з 11 варіантів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "extension/background.js",
+      "omschrijving": "Злиття розширення 0.9.7, правило профілю вкладки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/extensie/ExtensiePrive.tsx",
+      "omschrijving": "Виправлено ReferenceError: змінну o використано до оголошення."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/Upload.tsx",
+      "omschrijving": "Компактний перелік збережених архівів (згорнутий, до трьох, застарілі не показано)."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": ".github/workflows/uitgave-publiceren.yml",
+      "uk": "Потік публікує випуск у GitHub Releases з гілки release/*, бо з ВМ завантаження ресурсів дає помилку 401; звіряє SHA-256 і digest, не має доступу до таємниць сервера.",
+      "nl": "De workflow publiceert de uitgave in GitHub Releases vanaf release/*-takken, omdat uploaden vanaf de VM met 401 faalt; controleert SHA-256 en digest en heeft geen toegang tot servergeheimen."
+    },
+    {
+      "pad": ".github/workflows/uitgave-testen.yml",
+      "uk": "Потік лише запускає тести з тимчасовою базою PostgreSQL і зберігає результати як артефакт; не публікує, не розгортає й не читає таємниць.",
+      "nl": "De workflow draait alleen tests met een tijdelijke PostgreSQL-database en bewaart de resultaten als artefact; hij publiceert, installeert en leest geen geheimen."
+    },
+    {
+      "pad": "deploy/backup-maken.sh",
+      "uk": "Додано перевірку вільного місця до створення резервної копії (показує доступно й потрібно в МБ) і прибирання недоробних каталогів .bezig-* від невдалих спроб; нових прав чи мережевих викликів немає.",
+      "nl": "Ruimtecontrole vóór het maken van de back-up (toont beschikbaar en nodig in MB) en opruimen van onvoltooide .bezig-*-mappen van mislukte pogingen; geen nieuwe rechten of netwerkaanroepen."
+    },
+    {
+      "pad": "deploy/backup-doorsturen.sh",
+      "uk": "Новий сценарій надсилає завершені запасні копії на комп'ютер власника (R:) окремим ключем із вузькими правами; без файла налаштувань нічого не робить; позначку DOORGESTUURD ставить лише після точного збігу розмірів; ключів у Git нема.",
+      "nl": "Nieuw script stuurt voltooide back-ups naar de computer van de eigenaar (R:) met een eigen, beperkte sleutel; doet niets zonder instellingenbestand; zet DOORGESTUURD pas bij exact gelijke grootte; geen sleutels in Git."
+    },
+    {
+      "pad": "deploy/mijn-ruimte-backup-doorsturen.service",
+      "uk": "Служба запускає надсилання копій від користувача mijnruimte з жорсткою ізоляцією systemd (лише запис у каталог копій, без привілеїв, лише мережа); потрібна для автоматичного перенесення копій на ПК.",
+      "nl": "De dienst draait het doorsturen als gebruiker mijnruimte met strikte systemd-isolatie (alleen schrijven in de back-upmap, geen bevoegdheden, alleen netwerk); nodig voor automatisch verplaatsen naar de pc."
+    },
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Додано неблокувальний виклик служби надсилання копій одразу після резервної копії під час встановлення (без таймера); збій чи очікування не зупиняють встановлення; решта логіки без змін.",
+      "nl": "Een niet-blokkerende aanroep van de doorstuurdienst direct na de back-up tijdens de uitrol (geen timer); falen of wachten stopt de uitrol niet; overige logica ongewijzigd."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "GitHub Actions uitgave-testen.yml (PostgreSQL 16, 83 наборів)",
+      "resultaat": "2818 перевірок пройшло, 25 не пройшли; усі 25 падають так само (або гірше) на встановленій версії 20261204-070920."
+    },
+    {
+      "opdracht": "npm run typecheck:server; node scripts/eenheidstests.mjs orch-cli-20261031",
+      "resultaat": "Чисто; 18/18."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Пакет не встановлюється автоматично; встановлює лише власник на сторінці Оновлення.",
+    "У середовищі збирача немає PostgreSQL; тести з базою і повне складання виконує GitHub Actions."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

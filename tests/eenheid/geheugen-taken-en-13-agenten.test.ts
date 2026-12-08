@@ -60,8 +60,9 @@ export async function main(): Promise<number> {
 
   // ================================================================ 1. Повна матриця 13 ШІ-агентів
   const slugs = V2_AGENTEN.map((a) => a.slug);
-  check('1a: V2_AGENTEN містить усіх 14 очікуваних ШІ-агентів без дублікатів',
-    slugs.length === 14 && VERWACHTE_13.every((s) => slugs.includes(s)) && new Set(slugs).size === 14,
+  // 03.12.2026 (KOPPELAARS-001): п'ятнадцятий — ZCode (/zcode, за прапорцем koppelaar-zcode-v1).
+  check('1a: V2_AGENTEN містить усіх 15 очікуваних ШІ-агентів без дублікатів',
+    slugs.length === 15 && VERWACHTE_13.every((s) => slugs.includes(s)) && slugs.includes('zcode') && new Set(slugs).size === 15,
     slugs.join(','));
 
   check('1b: KLANTEN, BORD_AGENTEN, MATRIX_AGENTEN, MERKEN і AGENT_NAAM покривають усіх 13 агентів',

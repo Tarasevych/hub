@@ -118,7 +118,10 @@ export const hostsVoorRuimte = (ruimte: AiRuimte): readonly string[] => (ruimte 
 
 // ---------------------------------------------------------------- duur
 /** Technisch: minuten (korte keuzes; de lange termijnen staan in shared/extensie-matrix.ts ONTGRENDEL_TERMIJNEN). */
-export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240]);
+export const DUUR_KEUZES = Object.freeze([
+  15, 30, 60, 120, 240, 480, // 15хв - 8год
+  1440, 10080, 43200, 129600, 525600, 0 // 1д, 7д, 30д, 90д, 1р, безстроково
+]);
 export const STANDAARD_MINUTEN = 60;
 /**
  * 0.7.0 (zone E): de eigenaar kiest zelf hoe lang een ontgrendeling leeft — tot een jaar, in beide ruimtes (klacht 2 van
@@ -130,7 +133,15 @@ export const PRIVE_MAX_DAGEN_OUD = 30;
 export const MAX_DAGEN = 366;
 export const MAX_MINUTEN = MAX_DAGEN * 24 * 60;
 /** Privé: dagen (korte keuzes; de volledige lijst — tot een jaar, tot uitloggen, tot intrekken — in shared/extensie-matrix.ts). */
-export const PRIVE_DAGEN_KEUZES = Object.freeze([1, 7, 30, 182, 365] as const);
+export const PRIVE_DAGEN_KEUZES = Object.freeze([
+  0.0104, // 15 хв
+  0.0208, // 30 хв
+  0.0417, // 1 год
+  0.0833, // 2 год
+  0.1667, // 4 год
+  0.333,  // 8 год
+  1, 3, 7, 14, 30, 90, 182, 365, 0 // 0 = безстроково
+] as const);
 export type PriveDagen = typeof PRIVE_DAGEN_KEUZES[number];
 export const PRIVE_STANDAARD_DAGEN: PriveDagen = 1;
 export const PRIVE_MAX_DAGEN = MAX_DAGEN;

@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "taakId": "GEHSTAND-001",
+  "datum": "2026-12-03",
+  "taal": "uk",
+  "titel": "GEHSTAND-001 · Справжній показник пам’яті в блоці «Сервер»",
+  "opdracht": "Блок «Сервер» на Робочому столі показував «Пам’ять 91 % з 5.3 GB», бо кеш рахувався як зайнятий. Треба показувати справжню зайнятість (MemTotal − MemAvailable, близько 20 %), окремо кеш і запас на диску, і одну підказку «?» українською: кеш звільняється сам. Прапорець типово вимкнений (VLAG-001).",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "grok",
+    "model": "Grok Bot",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/geheugenstand-20261203-131557",
+    "basisCommit": "84418085a3005a99c4c305b9c03d98f71c4785db",
+    "basisVersie": "20261203-120528",
+    "geinstalleerdeBasis": "84418085a3005a99c4c305b9c03d98f71c4785db",
+    "geinstalleerdeVersie": "20261203-120528",
+    "regelsVersie": "1.9.1",
+    "regelsHash": "22fca5d8e0c54fd5dc3d050c0ed6b82f2ca4c9eeba20c74b699b6185b0f23464"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Прочитано живий /api/version: установлено 20261203-120528 @ 84418085. Знайти код показника й наявні компоненти.",
+      "resultaat": "Віджет «Сервер» у src/werkblad/widgets/Overig.tsx бере geheugenPct з backend/werkblad.ts, де стоїть os.totalmem − os.freemem (це MemFree, тож кеш входить у зайнятість). Діагностика вже читає MemAvailable через meminfoWaarde — цей підхід перевикористано, наявної функції не видалено."
+    },
+    {
+      "stap": "Нова гілка від живого коміту, задача GEHSTAND-001, прапорець geheugenstand-v1 (міграція 0356, типово вимкнений), розрахунок у shared/geheugen-cijfers.ts, підказка InfoTip, знімки 390 px.",
+      "resultaat": "З вимкненим прапорцем лишається стара цифра; з увімкненим — близько 19 %, окремо кеш і запас на диску, одна «?»."
+    },
+    {
+      "stap": "Випробування на прикладі /proc/meminfo з free -h власника, інструкція й перелік перевірки з телефона, пакет поверх живої основи.",
+      "resultaat": "18/18 нових випробувань. Основа пакета — жива 20261203-120528. Нічого не розгорнуто."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "geheugenPct у відповіді сервера лишається старою формулою; нові поля додаються поруч.",
+      "reden": "З вимкненим прапорцем і на старшому клієнті цифра має бути тією самою, що й у попередньому випуску (VLAG-001)."
+    },
+    {
+      "besluit": "Одна підказка InfoTip біля слова «Пам’ять», уже наявний компонент, зручний на телефоні (кругла кнопка 22 px, поле натискання 44 px).",
+      "reden": "Правило «один знак «?» на блок»; новий компонент не створювався."
+    },
+    {
+      "besluit": "Кеш = Buffers + Cached + SReclaimable; зайнятість = MemTotal − MemAvailable; запас на диску = SwapTotal − SwapFree.",
+      "reden": "Це ті самі величини, що показує free -h (buff/cache, available, swap), тож цифри збігатимуться з тим, що власник уже бачив у терміналі."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "nieuw",
+      "pad": "shared/geheugen-cijfers.ts",
+      "omschrijving": "Чистий розрахунок із тексту /proc/meminfo та форматування рядків блоку."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/werkblad.ts",
+      "omschrijving": "techSamenvatting читає /proc/meminfo; старе поле geheugenPct не змінює формулу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/werkblad/widgets/Overig.tsx",
+      "omschrijving": "За прапорцем — нові рядки, одна InfoTip; без прапорця вигляд як раніше."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Опис прапорця geheugenstand-v1 для сторінки «Нові можливості сайту»."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "migrations/0356_geheugenstand_vlag.sql",
+      "omschrijving": "Прапорець типово вимкнений, ON CONFLICT DO NOTHING."
+    },
+    {
+      "soort": "nieuw",
+      "pad": "tests/eenheid/gehstand-001-20261203.test.ts",
+      "omschrijving": "18 перевірок розрахунку на прикладі meminfo власника."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "backend/werkblad.ts",
+      "uk": "Змінено лише технічну зводку віджета «Сервер»: додано читання /proc/meminfo й нові поля. Поле geheugenPct і далі рахується по-старому (os.freemem), тож без прапорця цифра не змінюється. Нових маршрутів, прав і секретів немає.",
+      "nl": "Alleen de technische samenvatting van het widget «Server» is gewijzigd: /proc/meminfo wordt gelezen en er zijn nieuwe velden. geheugenPct volgt nog de oude formule (os.freemem), dus zonder vlag blijft het cijfer gelijk. Geen nieuwe routes, rechten of geheimen."
+    },
+    {
+      "pad": "migrations/0356_geheugenstand_vlag.sql",
+      "uk": "Лише додається рядок прапорця geheugenstand-v1 у app.feature_flags, вимкнений типово. Нічого не видаляється й прав у базі не змінюється. Повторний запуск безпечний (ON CONFLICT DO NOTHING).",
+      "nl": "Er wordt alleen de rij van de vlag geheugenstand-v1 in app.feature_flags toegevoegd, standaard uit. Niets wordt verwijderd en databankrechten veranderen niet. Opnieuw uitvoeren is veilig (ON CONFLICT DO NOTHING)."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs gehstand-001",
+      "resultaat": "18/18."
+    },
+    {
+      "opdracht": "node scripts/hulp-vraagtekens-controle.mjs --stil",
+      "resultaat": "0 помилок (існуючі попередження інших сторінок не змінено)."
+    },
+    {
+      "opdracht": "Знімки 390 px, світла й темна тема (scripts/geheugenstand-beelden/maak-beelden.mjs)",
+      "resultaat": "docs/geheugenstand/beelden/server-geheugen-390-licht-uk.png і server-geheugen-390-donker-uk.png."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "https://hub.tarasevych.com/api/version",
+    "backend/beheer-diagnostiek.ts",
+    "src/InfoTip.tsx",
+    "docs/geheugenstand/ІНСТРУКЦІЯ-РОЗГОРТАННЯ.uk.md"
+  ],
+  "beperkingen": [
+    "Пакет не встановлюється автоматично: власник розгортає його сам у розділі Оновлення.",
+    "Прапорець geheugenstand-v1 типово вимкнений; без нього блок виглядає як раніше.",
+    "Пробу міграції 0356 на копії схеми живого сервера виконує майстер «Нове оновлення».",
+    "Цифри на знімках — приклад з free -h власника від 3.12.2026; на момент установлення вони можуть трохи відрізнятися."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, ключів чи паролів. У випробуваннях — лише приклад тексту /proc/meminfo без даних інших людей."
+  }
+}

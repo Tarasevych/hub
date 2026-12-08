@@ -32,7 +32,7 @@ description: Двосторонній модуль розширення і з’
 
 ### 1. Налаштування та перевірка з’єднання
 ```bash
-# Зберегти кінцеву точку та налаштувати ~/.gemini/settings.json для Antigravity
+# Зберегти кінцеву точку та налаштувати ~/.gemini/config/mcp_config.json (serverUrl) для Antigravity
 node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url https://mcp.tarasevych.com/antigravity [--token <МАРКЕР_ДОСТУПУ>]
 
 # Перевірити метадані RFC 9728, стан сеансу MCP і видимі інструменти за каналами

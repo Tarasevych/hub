@@ -14,7 +14,7 @@
 // RECHTEN ZITTEN NIET IN HET PAD: één connector per agent toont zowel de privé- als de technische hulpmiddelen; wat er op dit
 // moment zichtbaar en aanroepbaar is, beslist de LEVENDE staat van de gebruiker (backend/ai-ruimte-poort.ts → effectieveRuimte).
 // Puur (geen React/DOM/Node): browser en server gebruiken dezelfde lijst.
-import { klantVan, type KlantId } from '../ai-verbinding';
+import { ANTIGRAVITY_TERUGKEER, CURSOR_TERUGKEER, klantVan, type KlantId } from '../ai-verbinding';
 
 export const AGENT_PAD_PREFIX = '';
 /** Het pad van vóór 20.10.2026. Alleen om oude adressen te blijven lezen (en om er 308 op te antwoorden); nooit om er een te bouwen. */
@@ -35,7 +35,8 @@ export type AgentSlug =
   | 'cline'
   | 'devin'
   | 'opencode'
-  | 'mscopilot';
+  | 'mscopilot'
+  | 'zcode';
 export interface V2Agent {
   slug: AgentSlug;
   naam: string;
@@ -77,8 +78,8 @@ export const V2_AGENTEN: readonly V2Agent[] = Object.freeze([
     uk: 'Cursor: кнопка «Add to Cursor» або Settings → Tools & MCP → New MCP server → url.',
     nl: 'Cursor: knop «Add to Cursor» of Settings → Tools & MCP → New MCP server → url.' },
   { slug: 'antigravity', naam: 'Antigravity', klant: 'antigravity', webHosts: [], appSchemas: [], loopback: true,
-    uk: 'Antigravity: плагін mijn-ruimte (CLI + навичка) або ~/.gemini/settings.json → mcpServers → url із цією адресою.',
-    nl: 'Antigravity: plug-in mijn-ruimte (CLI + vaardigheid) of ~/.gemini/settings.json → mcpServers → url met dit adres.' },
+    uk: 'Antigravity: плагін mijn-ruimte (agy plugin install) або ~/.gemini/config/mcp_config.json → mcpServers → serverUrl із цією адресою.',
+    nl: 'Antigravity: plug-in mijn-ruimte (agy plugin install) of ~/.gemini/config/mcp_config.json → mcpServers → serverUrl met dit adres.' },
   { slug: 'autoclaw', naam: 'AutoClaw', klant: 'autoclaw', webHosts: ['autoclaw.z.ai', 'chat.z.ai', 'z.ai'], appSchemas: [], loopback: true,
     uk: 'AutoClaw (Z.ai / GLM-5.3-flashX-Legal): команда мосту mijn-ruimte або mcp.json із власною адресою /autoclaw та правничою перевіркою джерел.',
     nl: 'AutoClaw (Z.ai / GLM-5.3-flashX-Legal): opdracht van de mijn-ruimte-brug of mcp.json met het eigen adres /autoclaw en juridische broncontrole.' },
@@ -101,6 +102,13 @@ export const V2_AGENTEN: readonly V2Agent[] = Object.freeze([
   { slug: 'mscopilot', naam: 'Microsoft Copilot', klant: 'mscopilot', webHosts: ['global.consent.azure-apim.net'], appSchemas: [], loopback: false,
     uk: 'Microsoft Copilot Studio (робочий обліковий запис): агент → Tools → Add a tool → New tool → Model Context Protocol, OAuth 2.0 → Dynamic discovery, власна адреса /copilot.',
     nl: 'Microsoft Copilot Studio (werkaccount): agent → Tools → Add a tool → New tool → Model Context Protocol, OAuth 2.0 → Dynamic discovery, eigen adres /copilot.' },
+  // KOPPELAARS-001 (03.12.2026): ZCode (Z.ai, ontwikkelomgeving rond GLM). Bron: zcode.z.ai/en/docs (MCP en plug-ins).
+  // Eigen MCP-instellingen: ~/.zcode/cli/config.json of <project>/.zcode/config.json → mcp.servers (type http, url, headers).
+  // Hoofdweg: handmatige sleutel tvh_… als «Authorization: Bearer», alleen voor /zcode. OAuth alleen via loopback (RFC 8252):
+  // ZCode documenteert geen eigen terugkeeradres, dus geen webHosts en geen app-schema. Alles achter de vlag koppelaar-zcode-v1.
+  { slug: 'zcode', naam: 'ZCode', klant: 'zcode', webHosts: [], appSchemas: [], loopback: true,
+    uk: 'ZCode (Z.ai): ~/.zcode/cli/config.json або .zcode/config.json → mcp.servers → type http, url з адресою /zcode і заголовок Authorization із ключем tvh_.',
+    nl: 'ZCode (Z.ai): ~/.zcode/cli/config.json of .zcode/config.json → mcp.servers → type http, url met het adres /zcode en de kop Authorization met een tvh_-sleutel.' },
 ]);
 
 const PER_SLUG = new Map(V2_AGENTEN.map((a) => [a.slug, a]));
@@ -135,7 +143,8 @@ export function agentUitPadNaam(naam: string): AgentSlug | null {
 /** Alle geldige padstukken, in de volgorde van V2_AGENTEN (voor de routering in server/start.ts en de tests). */
 export const AGENT_PADNAMEN: readonly string[] = Object.freeze(V2_AGENTEN.map((a) => agentPadNaam(a.slug)));
 /** Agenten die vóór 20.10.2026 een adres /ai/<code> hadden kunnen hebben: alle behalve de later toegevoegde met een eigen adres. */
-const isOudeCode = (v: string): v is AgentSlug => isAgentSlug(v) && v !== 'mscopilot';
+// zcode (03.12.2026) kwam na 20.10.2026 en had dus nooit een adres /ai/zcode.
+const isOudeCode = (v: string): v is AgentSlug => isAgentSlug(v) && v !== 'mscopilot' && v !== 'zcode';
 export const agentPad = (slug: AgentSlug) => `${AGENT_PAD_PREFIX}/${agentPadNaam(slug)}`;
 export const agentUrl = (slug: AgentSlug) => `${MCP_BASIS}${agentPad(slug)}`;
 /** Oud adres van deze agent (/ai/<agent>): voor de 308-omleiding en voor de uitleg in de UI. */
@@ -180,11 +189,16 @@ export function slugUitResource(resource: string | null | undefined): AgentSlug 
  * Hoort dit terugkeeradres bij deze agent? Zo kan claude.ai zich niet op /grok aanmelden. Altijd toegestaan: het eigen
  * terugkeeradres van de site en de extra adressen van de eigenaar (mcp-rechten.json → oauthRedirects).
  */
-export function redirectPastBijAgent(slug: AgentSlug, uri: string, altijd: readonly string[] = []): boolean {
+export function redirectPastBijAgent(slug: AgentSlug, uri: string, altijd: readonly string[] = [], opties: { cursorStrikt?: boolean } = {}): boolean {
   let u: URL;
   try { u = new URL(uri); } catch { return false; }
   if (altijd.some((e) => e && (uri === e || (e.endsWith('/') && uri.startsWith(e))))) return true;
   const a = v2Agent(slug);
+  // KOPPELAAR-CURSOR-001: met de vlag koppelaar-cursor-v1 aan (opties.cursorStrikt) gelden voor de agent cursor ALLEEN de twee
+  // gedocumenteerde adressen, als gelijke tekenreeks. Geen ander pad op *.cursor.com, geen andere loopbackpoort, geen cursor://.
+  if (slug === 'cursor' && opties.cursorStrikt) return CURSOR_TERUGKEER.includes(uri);
+  // KOPPELAARS-001: de twee exacte adressen van Antigravity horen ALLEEN bij de agent antigravity (gelijke tekenreeks, geen URL-normalisatie).
+  if (slug === 'antigravity' && ANTIGRAVITY_TERUGKEER.includes(uri)) return true;
   const schema = u.protocol.replace(/:$/, '');
   if (schema === 'https') { const h = u.hostname.toLowerCase(); return a.webHosts.some((w) => h === w || h.endsWith(`.${w}`)); }
   if (schema === 'http') return a.loopback && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);

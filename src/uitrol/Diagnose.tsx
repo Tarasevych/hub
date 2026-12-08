@@ -3,9 +3,10 @@
 //  2. een leesbaar journaal (kleur, pictogram, zoeken, filters, groepen per run, nieuwste bovenaan);
 //  3. een catalogus van alleen-lezen controles die de eigenaar hier direct kan uitvoeren (POST /api/owner/uitrol/diagnose/uitvoeren,
 //     vaste whitelist op de server) — met uitleg «?» en de gelijkwaardige SSH-opdracht.
+import KopieerKnop from './KopieerKnop';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, ClipboardCopy, Clock, Cpu, Database, Download, FileCode2, FolderOpen,
+  AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock, Cpu, Database, Download, FileCode2, FolderOpen,
   Gauge, Globe, HardDrive, HeartPulse, Inbox, Info, KeyRound, Layers, ListChecks, Loader2, Lock, MemoryStick, Package, Play, Radio, RefreshCw, Rocket, ScrollText,
   Search, Server, ShieldCheck, Terminal, Workflow, X, XCircle,
 } from 'lucide-react';
@@ -36,11 +37,8 @@ const BRON_BELOFTE: Record<string, [string, string]> = {
   root: ['Бере дані зі знімка від root', 'Leest de momentopname van root'], database: ['Читає базу даних сайту', 'Leest de database van de site'], app: ['Перевірка робиться самим сайтом', 'De site voert de controle zelf uit'],
 };
 
-function Kopieerknop({ lang, tekst, label, klein }: { lang: Lang; tekst: string; label?: string; klein?: boolean }) {
-  const [ok, setOk] = useState(false);
-  return <button type='button' className={`ut-knop${klein ? ' ud-klein' : ''}`} onClick={() => {
-    void navigator.clipboard?.writeText(tekst).then(() => { setOk(true); window.setTimeout(() => setOk(false), 1500); }).catch(() => undefined);
-  }}>{ok ? <Check aria-hidden='true' /> : <ClipboardCopy aria-hidden='true' />}{ok ? tr(lang, 'Скопійовано', 'Gekopieerd') : label || tr(lang, 'Копіювати', 'Kopiëren')}</button>;
+function Kopieerknop({ lang, tekst, label }: { lang: Lang; tekst: string; label?: string; klein?: boolean }) {
+  return <KopieerKnop lang={lang} tekst={tekst} titel={label ? [label, label] : undefined} />;
 }
 
 function Kop({ icoon: I, titel, sub, rechts, id }: { icoon: typeof Server; titel: string; sub?: string; rechts?: ReactNode; id?: string }) {

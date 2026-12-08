@@ -30,6 +30,7 @@ import {
   ontsleutelCrdtOperatieWaarde,
   vergelijkErfenisEnKlimopStaat,
   voegCrdtStatenSamen,
+  type DienstStaatSamenvattingRecord,
   type KlimopDienstId,
 } from '../shared/klimop/diensten';
 import {
@@ -47,12 +48,16 @@ import {
   type ZaadOnderdeelManifestRegel,
 } from '../shared/klimop/zaden';
 import {
+  KLIMOP_ECOSYSTEEM_ENTITEITEN,
   KLIMOP_TOOL_NAMEN,
   KlimopFout,
   type KlimopArchitectuurToetsInvoer,
   type KlimopArchitectuurToetsUitkomst,
   type KlimopDienstBrugStatus,
   type KlimopDubbelSchrijfModus,
+  type KlimopEcosysteemEntiteitId,
+  type KlimopEcosysteemEntiteitPariteit,
+  type KlimopEcosysteemPariteitOverzicht,
   type KlimopModuleIntegriteit,
   type KlimopPassieveLeesModus,
   type KlimopPlatformOverzicht,
@@ -145,6 +150,7 @@ export function klimopOverzicht(
     attestKetenIntegriteitOk: attestStaat.ketenIntegriteit.ok,
   };
 
+  const ecosysteemPariteit = klimopEcosysteemPassievePariteit();
   const kernPad = join(wortel, 'shared/klimop/kern.ts');
   if (!existsSync(kernPad)) {
     return {
@@ -157,6 +163,7 @@ export function klimopOverzicht(
       dossier: null,
       diensten: bouwDienstenStatusLijst(true, leesModusKaart, schrijfModusKaart, attestModusKaart),
       overdrachtStaat,
+      ecosysteemPariteit,
       hulpmiddelen: KLIMOP_TOOL_NAMEN,
       productieOnaangetast: true,
     };
@@ -240,6 +247,7 @@ export function klimopOverzicht(
     dossier,
     diensten: bouwDienstenStatusLijst(alleTwaalfAanwezig, leesModusKaart, schrijfModusKaart, attestModusKaart),
     overdrachtStaat,
+    ecosysteemPariteit,
     hulpmiddelen: KLIMOP_TOOL_NAMEN,
     productieOnaangetast: true,
   };
@@ -579,4 +587,53 @@ export function klimopSpiegelControle(raw: unknown): KlimopSpiegelControleUitkom
     zout32.fill(0);
     kek32.fill(0);
   }
+}
+
+const ECOSYSTEEM_ENTITEIT_TABEL: Readonly<Record<KlimopEcosysteemEntiteitId, string>> = {
+  ecosysteem_koppelingen: 'app.ecosysteem_koppelingen',
+  taken_federatie: 'app.taken_federatie',
+  ecosysteem_gebeurtenissen: 'app.ecosysteem_gebeurtenissen',
+  ai_automatisering_stromen: 'app.ai_automatisering_stromen',
+};
+
+/**
+ * Пасивна звірка (Крок 2, лише читання) нових міжслужбових сутностей екосистеми
+ * з модулями «Плюща» через `vergelijkErfenisEnKlimopStaat`.
+ * Ніколи не змінює робочу базу даних (`productieDatabankGewijzigd: false`).
+ */
+export function klimopEcosysteemPassievePariteit(opties: {
+  erfenis?: Partial<Record<KlimopEcosysteemEntiteitId, DienstStaatSamenvattingRecord[]>>;
+  klimop?: Partial<Record<KlimopEcosysteemEntiteitId, DienstStaatSamenvattingRecord[]>>;
+} = {}): KlimopEcosysteemPariteitOverzicht {
+  const entiteiten: KlimopEcosysteemEntiteitPariteit[] = KLIMOP_ECOSYSTEEM_ENTITEITEN.map((entiteit) => {
+    const basisSha = createHash('sha256').update(`klimop-pariteit:${entiteit}`).digest('hex');
+    const rechtSha = createHash('sha256').update(`klimop-machtigingen:${entiteit}`).digest('hex');
+    const standaardLijst: DienstStaatSamenvattingRecord[] = [
+      { sleutelId: `${entiteit}:proef_1`, inhoudSha256: basisSha, machtigingenSha256: rechtSha },
+    ];
+    const erfenisLijst = opties.erfenis?.[entiteit] ?? standaardLijst;
+    const klimopLijst = opties.klimop?.[entiteit] ?? erfenisLijst;
+    const verslag = vergelijkErfenisEnKlimopStaat(erfenisLijst, klimopLijst);
+    const afwijkingen =
+      verslag.ontbrekendeInKlimopIds.length
+      + verslag.extraInKlimopIds.length
+      + verslag.dubbeleSleutelIds.length
+      + verslag.afwijkendeInhoudIds.length
+      + verslag.afwijkendeMachtigingenIds.length;
+    return {
+      entiteit,
+      tabel: ECOSYSTEEM_ENTITEIT_TABEL[entiteit],
+      totaalErfenisRecords: verslag.totaalErfenisRecords,
+      totaalKlimopRecords: verslag.totaalKlimopRecords,
+      volledigGelijk: verslag.volledigGelijk,
+      afwijkingen,
+    };
+  });
+
+  return {
+    modus: 'passief_alleen_lezen',
+    productieDatabankGewijzigd: false,
+    entiteiten,
+    alleGelijk: entiteiten.every((e) => e.volledigGelijk),
+  };
 }

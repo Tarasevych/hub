@@ -1,10 +1,8 @@
 // Прапорці `telegram-aanmelden-v1` (міграція 0201) та `telegram-aanmeld-maket-v1` (міграція 0321, макет №169).
-// Реактивно оновлюються за подією mr:vlaggen-vernieuwd та зберігають вибраний стиль вікна входу ('compact' | 'maket').
+// Делегує до центрального сховища `functievlag-lezen` та зберігає вибраний стиль вікна входу ('compact' | 'maket').
 import { useCallback, useEffect, useState } from 'react';
 import { TELEGRAM_VLAG } from '../../shared/telegram-aanmelden/model';
-import { useVlag } from '../functievlag-lezen';
-import { api } from '../platform/client';
-import { vlagBody } from '../tech/ruimtes/ruimtes-vlag';
+import { laadVlaggen, useVlag, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 export const TELEGRAM_MAKET_VLAG = 'telegram-aanmeld-maket-v1';
 export type TelegramInlogStijl = 'compact' | 'maket';
@@ -14,75 +12,22 @@ const STIJL_SLEUTEL = 'mr-tg-inlog-stijl';
 const STIJL_EVENT = 'mr:tg-inlog-stijl';
 const MAKET_PUB_SLEUTEL = `mr-vlag-pub:${TELEGRAM_MAKET_VLAG}`;
 
+function leesHint(): boolean {
+  try { return sessionStorage.getItem(SLEUTEL) === '1'; } catch { return false; }
+}
+
 export async function laadTelegramVlag(opnieuw = false): Promise<boolean> {
-  if (!opnieuw) {
-    try {
-      const c = sessionStorage.getItem(SLEUTEL);
-      if (c === '1') return true;
-      if (c === '0') return false;
-    } catch {
-      /* без сховища сеансу */
-    }
+  const m = await laadVlaggen(opnieuw);
+  const aan = m.get(TELEGRAM_VLAG)?.value === true;
+  if (m.has(TELEGRAM_VLAG)) {
+    try { sessionStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* без сховища сеансу */ }
   }
-  try {
-    const { laadVlaggen } = await import('../functievlag-lezen');
-    const m = await laadVlaggen(opnieuw);
-    if (m.has(TELEGRAM_VLAG)) {
-      const aan = m.get(TELEGRAM_VLAG)?.value === true;
-      try {
-        sessionStorage.setItem(SLEUTEL, aan ? '1' : '0');
-      } catch {
-        /* без сховища сеансу */
-      }
-      return aan;
-    }
-  } catch {
-    /* резервний шлях OFREP */
-  }
-  return api
-    .post(`/api/ofrep/v1/evaluate/flags/${TELEGRAM_VLAG}`, vlagBody())
-    .then((r) => {
-      const aan = (r.data as { value?: boolean })?.value === true;
-      try {
-        sessionStorage.setItem(SLEUTEL, aan ? '1' : '0');
-      } catch {
-        /* без сховища сеансу */
-      }
-      return aan;
-    })
-    .catch(() => false);
+  return aan;
 }
 
 export function useTelegramVlag(): boolean {
-  const [aan, setAan] = useState(() => {
-    try {
-      return sessionStorage.getItem(SLEUTEL) === '1';
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    let actief = true;
-    const herlaad = (opnieuw: boolean) => {
-      if (opnieuw) {
-        try {
-          sessionStorage.removeItem(SLEUTEL);
-        } catch {
-          /* без сховища сеансу */
-        }
-      }
-      void laadTelegramVlag(opnieuw).then((v) => {
-        if (actief) setAan(v);
-      });
-    };
-    herlaad(false);
-    const bijVernieuwing = () => herlaad(true);
-    window.addEventListener('mr:vlaggen-vernieuwd', bijVernieuwing);
-    return () => {
-      actief = false;
-      window.removeEventListener('mr:vlaggen-vernieuwd', bijVernieuwing);
-    };
-  }, []);
+  const { aan, klaar } = useVlagStaat(TELEGRAM_VLAG, false);
+  if (!klaar) return vlaggenBekend() ? vlagNu(TELEGRAM_VLAG, false) : leesHint();
   return aan;
 }
 

@@ -3617,6 +3617,291 @@
    "pad": "tests/eenheid/identiteit-016-herontwerp.test.ts",
    "wat": "Volledige eenheidstest voor het eengemaakte ontwerp en de herindeling van id.tarasevych.com in drie groepen zonder oude weergavekiezers.",
    "sinds": "IDENTITEIT-016"
+  },
+  {
+   "pad": "extension/bewaker.js",
+   "wat": "Paginabewaker voor de browserextensie tegen agentacties op rechten-, goedkeurings- en sleutelpagina's (uit mijn-ruimte-access-control).",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "tests/eenheid/hygiene-001-overname-20261206.test.ts",
+   "wat": "Eenheidstest voor de in HYGIENE-001 overgenomen modules (ai-toegang tijdvensters/tijdlijn, mail-acties en extensie-bewaker).",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "shared/ecosysteem-uri.ts",
+   "wat": "Zuivere browser-veilige module voor mr:// bron-URI's (bouwMrUri, parseMrUri, isMrUri, mrUriNaarRoute en relaties).",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "backend/ecosysteem-koppelingen.ts",
+   "wat": "Graaf van ecosysteemkoppelingen (app.ecosysteem_koppelingen), gedeelde inLade-helper en routes achter vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/ecosysteem-koppelingen-client.ts",
+   "wat": "Clienthelpers en veilige canonieke navigatie voor het ophalen, aanmaken en verwijderen van ecosysteemkoppelingen.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/ecosysteem-koppelingen.css",
+   "wat": "Stijlregels voor de balk met gekoppelde middelen op basis van bestaande thema-variabelen.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "src/ecosysteem/GekoppeldeMiddelenBalk.tsx",
+   "wat": "Tweetalige balk met gekoppelde middelen voor alle 9 diensten, alleen zichtbaar bij vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-uri-en-koppelingen.test.ts",
+   "wat": "Eenheids- en PG-RLS-tests voor mr:// URI's, 13 deelbare diensten, notities-lade, 0362-migratie en standaard-uit vlag.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "migrations/0363_taken_federatie.sql",
+   "wat": "Migratie 0363: app.taken_federatie_spiegel met RLS en standaard-uit vlag taken-federatie-v1.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "migrations/0364_verrijk_vlaggen.sql",
+   "wat": "Migratie 0364: app.huis_mqtt_koppelingen met RLS en 4 standaard-uit vlaggen voor CRM, cloud-adapters, huisregels en GitHub-stroom.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "migrations/0365_zoek_kennis_en_pgvector.sql",
+   "wat": "Migratie 0365: app.zoek_vectoren (pgvector indien beschikbaar + jsonb fallback) met RLS en vlaggen zoek-alle-diensten-v1, zoek-semantisch-hybride-v1.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "migrations/0366_toegang_bus_en_vlaggen.sql",
+   "wat": "Migratie 0366: ecosysteem_gebeurtenissen, api_webhooks, mcp_klant_oauth_sessies, api_idempotentie met RLS en vlaggen voor MCP v2, klant-OAuth en API-schrijf/webhooks.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "shared/taken-federatie-model.ts",
+   "wat": "Gedeeld model, status/prioriteit-normalisatie en types voor taken-federatie (bord, mail, agenda, github, crm, nahaduvannya).",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "scripts/nahaduvannya-sync.mjs",
+   "wat": "Parser, geheim-detectie en optimistische SHA-256 sync-helpers voor NAHADUVANNYA.md.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "scripts/nahaduvannya-sync.d.mts",
+   "wat": "TypeScript-declaraties voor scripts/nahaduvannya-sync.mjs.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "backend/taken-federatie.ts",
+   "wat": "Gefedereerde taken-aggregator, mutaties en NAHADUVANNYA.md-synchronisatie achter taken-federatie-v1.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "backend/klantrelatiebeheer-dossier.ts",
+   "wat": "CRM 360-dossierroutes met e-mailtijdlijn, gekoppelde middelen en vervolgacties achter crm-ecosysteem-dossier-v1.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/mail-regels-pijplijn.ts",
+   "wat": "Uitgebreide mailregelacties naar bordtaak, CRM-interactie, agenda-evenement en hub-notitie.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/huis-mqtt-brug.ts",
+   "wat": "MQTT-naar-ecosysteem-brugroutes voor Smart Home koppelingen achter huis-levende-regels-v1.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/huis-regels-uitvoerder.ts",
+   "wat": "Periodieke cron-uitvoerder (huisRegelsCron) voor Smart Home regelketens (bordtaak, mailmelding, gebeurtenissenbus).",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/github-afstemming-stroom.ts",
+   "wat": "GitHub issue/PR-afstemming en gebeurtenissenstroom achter github-afstemming-stroom-v1.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "backend/zoek/vectoren.ts",
+   "wat": "pgvector- en jsonb-vectoropslag met cosinusgelijkenis voor hybride kenniszoeken.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "backend/zoek-sleutelkluis-index.ts",
+   "wat": "Ephemere geheugenindex achter geopende sleutelkluis-DEK met directe opschoning bij vergrendelen of uitloggen.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "backend/ecosysteem-gebeurtenissen.ts",
+   "wat": "Interne ecosysteem-gebeurtenissenbus (app.ecosysteem_gebeurtenissen) en abonnee-contract.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/ecosysteem-webhooks.ts",
+   "wat": "Uitgaande HMAC-ondertekende webhook-bezorging (SSRF-veilig) en ecosysteemBusCron.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/api-v1-schrijven.ts",
+   "wat": "API v1 schrijfeindpunten en webhookbeheer met Idempotency-Key achter api-v1-schrijf-en-webhooks-v1.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/connector-v2-ecosysteem.ts",
+   "wat": "Volledig MCP v2 toolcontract over 9 diensten achter mcp-v2-volledig-ecosysteem-v1.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "backend/mcp-klant-oauth.ts",
+   "wat": "OAuth 2.1 + PKCE klanttoegang tot MCP achter mcp-klant-oauth-v1 met sterke step-up bij goedkeuring.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "src/taken/TakenFederatiePagina.tsx",
+   "wat": "Centrale takenpagina op hub (/taken) met bronfilters, mutaties en NAHADUVANNYA.md-overzicht.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "src/taken/taken-client.ts",
+   "wat": "Clienthelpers voor gefedereerde takenlijst, mutaties en NAHADUVANNYA-synchronisatie.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "src/taken/taken-federatie.css",
+   "wat": "Stijlregels voor de gefedereerde takenpagina in lijn met de bestaande hub-thema's.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "src/klantrelatiebeheer/KlantDossier360.tsx",
+   "wat": "CRM 360-dossierpaneel met gekoppelde mail, taken, agenda, GitHub, bestanden en notities.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "src/zoek/VerwanteKennisBlok.tsx",
+   "wat": "Zijbalkblok met verwante kennisitems en hybride zoekresultaten bij zoek-semantisch-hybride-v1.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "tests/eenheid/taken-federatie.test.ts",
+   "wat": "Eenheidstests voor takenfederatie-aggregator, mutaties, NAHADUVANNYA.md-conflict/geheimweigering en migratie 0363.",
+   "sinds": "TAKENFED-001"
+  },
+  {
+   "pad": "tests/eenheid/verrijk-mail-crm-dossier.test.ts",
+   "wat": "Eenheidstests voor CRM 360-dossier en uitgebreide mailregels-pijplijn.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "tests/eenheid/verrijk-cloud-huis.test.ts",
+   "wat": "Eenheidstests voor cloud-adapters-boom, Smart Home levende regels en MQTT-brug.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "tests/eenheid/verrijk-github-stroom.test.ts",
+   "wat": "Eenheidstests voor GitHub-afstemmingsstroom en koppelingen.",
+   "sinds": "VERRIJK-001"
+  },
+  {
+   "pad": "tests/eenheid/zoek-kennis-hybride.test.ts",
+   "wat": "Eenheidstests voor alle-diensten zoeken, hybride vectoren, sleutelkluis-index en migratie 0365.",
+   "sinds": "ZOEKKENNIS-001"
+  },
+  {
+   "pad": "tests/eenheid/toegang-bus-contract.test.ts",
+   "wat": "Eenheidstests voor MCP v2 contract, OAuth 2.1 PKCE, gebeurtenissenbus, webhooks, API v1 schrijfroutes en migratie 0366.",
+   "sinds": "TOEGANGBUS-001"
+  },
+  {
+   "pad": "shared/werkstromen-model.ts",
+   "wat": "Puur gedeeld werkstromenmodel, DAG-/lusvalidator en uitsluiting van kritieke soorten en verboden scopes.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "backend/ecosysteem-werkstromen.ts",
+   "wat": "Serverroutes /api/owner/ai/werkstromen/*, gebeurtenisabonnee (cron) met ketendieptelimiet en directe noodstop binnen inLade.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "src/ai-ecosysteem/werkstromen-client.ts",
+   "wat": "Client-aanroepen voor de tweetalige werkstromenbouwer achter vlag ecosysteem-werkstromen-v1.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "src/ai-ecosysteem/WerkstromenBouwer.tsx",
+   "wat": "Tweetalige (uk + nl) werkstromenbouwer met noodstopknop, trigger-/voorwaarden-/stappeneditor en simulatie.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-werkstromen.test.ts",
+   "wat": "Eenheidstests en contracttests voor migratie 0367, Lade-isolatie, noodstop, lusdetectie, achterwaartse compatibiliteit en passieve Klimop-pariteit.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "tests/eenheid/ecosysteem-acceptatie-7-golven.test.ts",
+   "wat": "Zwarte-doos cross-golf acceptatie- en veiligheidsgrenzentest voor alle 7 golven tegen echte PostgreSQL 18.6 testdb (RLS, vlaggen, DEK, API/v1, werkstromen).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "docs/ontwerp/MAIL-TELEGRAM-CONTROLS-PORT.md",
+   "wat": "Ontwerpnotitie voor de in HYGIENE-001 overgenomen e-mailfilterregels en Telegram-acties uit gmail-telegram-controls.",
+   "sinds": "HYGIENE-001"
+  },
+  {
+   "pad": "migrations/0362_ecosysteem_koppelingen.sql",
+   "wat": "Migratie 0362: ruimteskern (13 diensten), app.ecosysteem_koppelingen met FORCE RLS en standaard-uit vlag ecosysteem-koppelingen-v1.",
+   "sinds": "KERN-GRAF-001"
+  },
+  {
+   "pad": "migrations/0367_ecosysteem_werkstromen.sql",
+   "wat": "Migratie 0367: idempotente uitbreiding van 0350-werkstromentabellen met FORCE RLS en standaard-uit vlag ecosysteem-werkstromen-v1.",
+   "sinds": "KLIMOPECO-001"
+  },
+  {
+   "pad": "server/achtergrond-werker.ts",
+   "wat": "Geïsoleerde achtergrondwerker voor periodieke taken zoals Google Suite-synchronisatie, onderhoud en webhook-levering.",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "scripts/vlaggen-bestuur-controle.mjs",
+   "wat": "Bouwwachter voor VLAG-002: controleert registratie van SQL- en codevlaggen, cyclusvrije regels en conflictvrije standaardstanden.",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/agenten-ontdubbelen-en-crm-kluis-20261207.test.ts",
+   "wat": "Eenheidstests voor ontdubbelen en herverpakken van agenten of koppelaars en voor CRM- en Sleutelkluis-grenzen (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/vlag-opstart-en-bestuur-20261207.test.ts",
+   "wat": "Eenheidstests voor éénmalige vlaghydratatie vanuit opstartgegevens, nul losse OFREP-aanvragen en valideerVlaggenCombinatie() (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/paletten-en-toestemming-20261207.test.ts",
+   "wat": "Eenheidstests voor vier ontkoppelde themapaletten, het verenigde AccountMenuV3 en geïsoleerde AI-toestemmingsweergave (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/wissel-en-uitrol-20261207.test.ts",
+   "wat": "Eenheidstests voor Wissel, uitrolbeheer, achtergrondwerker en zoekcatalogus (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/paletten-swr-en-taal-regressie-20261207.test.ts",
+   "wat": "Regressietests voor SWR-cache van werkblad, profielopslag, toestemmingskeuze en behoud van taalkeuze (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/poort2-deel3-regressies-20261207.test.ts",
+   "wat": "Regressietests voor opgeschoonde bronbestanden, ontbrekende verouderde paden en grensbewaking in Poort 2 deel 3 (RELEASE-001).",
+   "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "tests/eenheid/gate2-vlaggen-en-uitrol-regressie-20261207.test.ts",
+   "wat": "Regressietests voor vlaghydratatie bij uitgelogde sessie, TTL-herstel van lege cache en uitrolpeilingen (RELEASE-001).",
+   "sinds": "RELEASE-001"
   }
  ]
 }

@@ -16,7 +16,7 @@
 import type http from 'node:http';
 import { aiPoortNu } from './ai-ruimte-poort';
 import { isAgentSlug } from '../shared/connector-v2/agenten';
-import { koppelingVan } from './connector-v2';
+import { koppelaarDicht, koppelingVan } from './connector-v2';
 import { authenticate, unauthorized } from './mcp-connector';
 import { rateLimit } from '../server/platform';
 import { limietSleutel } from '../shared/ip-limiet';
@@ -151,6 +151,9 @@ export async function openStroom(req: http.IncomingMessage, res: http.ServerResp
  */
 export async function stroomVerzoek(req: http.IncomingMessage, res: http.ServerResponse, slug: string, ip = ''): Promise<void> {
   if (!isAgentSlug(slug)) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ error: 'unknown_agent' })); return; }
+  // KOPPELAARS-001: een gesloten /zcode (vlag koppelaar-zcode-v1 uit) opent ook geen stroom.
+  const dicht = await koppelaarDicht(slug);
+  if (dicht) { res.writeHead(dicht.statusCode, dicht.headers); res.end(dicht.body); return; }
   const toegang = await koppelingVan(slug, String(req.headers.authorization || ''));
   if ('statusCode' in toegang) {
     if (await sseFoutGeweigerd(res, ip)) return;

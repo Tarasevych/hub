@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "SLKAART-001",
+  "agent": "grok",
+  "tak": "feature/sleutelkaart-vaste-links-20261205-194500",
+  "basisCommit": "100e7ad2a3c08eae3f7c95a816faa7226fd19c87",
+  "basisVersie": "20261205-160126",
+  "regelsVersie": "1.9.4",
+  "regelsHash": "ec6c45b3379ade999fc1dde0abe5c89541f0bdd410aec977972846ea1f4d2e6d",
+  "staat": "in_progress",
+  "gestart": "2026-12-05T18:45:00.000Z",
+  "bijgewerkt": "2026-12-05T18:52:09.684Z",
+  "omschrijving": "Етап Е1 плану ключів, авторства й ліцензії: карта ключів (вкладка на сторінці «Секрети й ключі») і сталі посилання /go/<назва>. Прапорці sleutelkaart-v1 і vaste-links-v1 (типово вимкнені).",
+  "kanaal": "github_pr",
+  "overdrachten": [],
+  "releaseVersie": "20261205-195209",
+  "releaseSha256": "03489ab72d7006a6c740d216090ff058b7def42ed5671f1048d56db3d24da8d7",
+  "releaseCommit": "f2d6fd6f8ffb4bcbbe140f66aac99af31ec41cdc",
+  "releaseZip": "mijn-ruimte-20261205-195209-grok-overdracht.zip"
+}

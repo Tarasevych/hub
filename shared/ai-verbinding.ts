@@ -40,6 +40,7 @@ export type KlantId =
   | 'devin'
   | 'opencode'
   | 'mscopilot'
+  | 'zcode'
   | 'overig';
 export type Klant = { id: KlantId; naam: string; deur: string | null };
 /** deur = pad van de MCP-deur op mcp.* (zoals in de tunnelregel); null = alleen via de connector /mcp. */
@@ -58,6 +59,7 @@ export const KLANTEN: readonly Klant[] = Object.freeze([
   { id: 'devin', naam: 'Devin', deur: null },
   { id: 'opencode', naam: 'OpenCode', deur: null },
   { id: 'mscopilot', naam: 'Microsoft Copilot', deur: null },
+  { id: 'zcode', naam: 'ZCode', deur: null },
   { id: 'overig', naam: 'Інший клієнт', deur: null },
 ]);
 const normaal = (s: string) => s.toLowerCase().normalize('NFKC').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -67,6 +69,8 @@ export function klantVan(naam: string | null | undefined): KlantId {
   if (!n) return 'overig';
   // «Microsoft Copilot» (Copilot Studio) is een andere klant dan GitHub Copilot, maar bevat hetzelfde woord: daarom eerst.
   if (/\b(mscopilot|microsoft copilot|microsoft 365 copilot|m365 copilot|copilot studio|power platform|powerplatform)\b/.test(n)) return 'mscopilot';
+  // ZCode (Z.ai) is een andere klant dan AutoClaw, maar komt van dezelfde maker («Z.ai ZCode»): daarom vóór de regel van z.ai.
+  if (/\b(zcode|z code)\b/.test(n)) return 'zcode';
   for (const k of KLANTEN) if (k.id !== 'overig' && (n === k.id || n.split(' ').includes(k.id))) return k.id;
   if (/\bcodex\b/.test(n)) return 'codex';
   if (/\b(openai|gpt)\b/.test(n)) return 'chatgpt';
@@ -101,6 +105,27 @@ export const WEB_HOSTS: readonly string[] = Object.freeze([
 ]);
 /** Eigen schema's van desktopapps (RFC 8252 §7.1): alleen deze, met een host (cursor://anysphere.cursor-mcp/oauth/callback). */
 export const APP_SCHEMAS: readonly string[] = Object.freeze(['cursor', 'vscode', 'vscode-insiders', 'windsurf']);
+/**
+ * KOPPELAARS-001 (03.12.2026, besluit van de eigenaar): de TWEE exacte terugkeeradressen van Google Antigravity (bron:
+ * https://antigravity.google/docs/mcp.md, «Redirect URIs and Dynamic Client Registration»). Nooit het hele domein, nooit een patroon,
+ * nooit een subdomein: alleen een gelijke tekenreeks. Ze staan bewust NIET in WEB_HOSTS en redirectSoort() kent ze niet: ze gelden
+ * alleen (a) achter de vlag koppelaar-antigravity-v2 (backend/koppelaar-vlag.ts) en (b) voor de agent antigravity
+ * (redirectPastBijAgent in shared/connector-v2/agenten.ts). Het root-bestand mcp-rechten.json blijft ongemoeid.
+ */
+export const ANTIGRAVITY_TERUGKEER: readonly string[] = Object.freeze([
+  'https://antigravity.google/oauth-callback',
+  'https://antigravity.google.com/oauth/callback',
+]);
+/**
+ * KOPPELAAR-CURSOR-001 (03.12.2026): de TWEE vaste terugkeeradressen van Cursor (bron: https://cursor.com/docs/context/mcp, «Static
+ * redirect URL»): web en cloudagenten, en de desktopapp. Alleen met de vlag koppelaar-cursor-v1 aan en alleen voor de agent cursor
+ * gelden UITSLUITEND deze twee, als gelijke tekenreeks (redirectPastBijAgent in shared/connector-v2/agenten.ts). Zonder vlag blijft
+ * de oude, ruimere regel (WEB_HOSTS cursor.com, loopback, schema cursor://) zoals in de vorige uitgave.
+ */
+export const CURSOR_TERUGKEER: readonly string[] = Object.freeze([
+  'https://www.cursor.com/agents/mcp/oauth/callback',
+  'http://localhost:8787/callback',
+]);
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const parse = (v: string): URL | null => { try { return new URL(v); } catch { return null; } };
 

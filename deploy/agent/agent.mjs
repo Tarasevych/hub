@@ -133,7 +133,7 @@ function checkInterpreterArgs(name, args) {
 // ---------- rechten per opdracht (0.7.0) ----------
 /** Alle opdrachten die je met rechten.json per stuk aan of uit kunt zetten. Een ontbrekende sleutel = aan (zoals vóór 0.7.0).
  *  Nooit aanzetbaar, ook niet met rechten.json: shells, sudo en het wijzigen van de dienst zelf (zie SHELLS en de agent-regels). */
-const RECHT_SLEUTELS = ['sys.info', 'sys.metrics', 'fs.list', 'fs.stat', 'fs.search', 'fs.read', 'fs.write', 'exec', 'docker.ps', 'docker.manage'];
+const RECHT_SLEUTELS = ['sys.info', 'sys.metrics', 'fs.list', 'fs.stat', 'fs.search', 'fs.read', 'fs.write', 'exec', 'docker.ps', 'docker.manage', 'nahaduvannya.sync'];
 let REC = {};
 /** Leest rechten.json naast de config. Geen bestand of kapot bestand = alles zoals voorheen; een ongeldige sleutel wordt genegeerd. */
 function laadRechten() {
@@ -202,15 +202,21 @@ async function safePath(cfg, p, { schrijven = false } = {}) {
   }
   const real = path.join(await fs.realpath(existing), ...tail);
   if (isGeheim(real)) throw new Error('path is a protected secret location (keys, .env, geheim) and is never available to agents');
-  for (const root of cfg.roots) {
-    const rr = await fs.realpath(root).catch(() => root);
-    if (!binnen(real, rr)) continue;
-    if (schrijven && (cfg.readonlyRoots ?? []).some((ro) => norm(metSep(ro)) === norm(metSep(root)))) {
+  const resolvedRoots = await Promise.all(
+    (cfg.roots ?? []).map(async (root) => await fs.realpath(root).catch(() => path.resolve(root))),
+  );
+  if (!resolvedRoots.some((rr) => binnen(real, rr))) {
+    throw new Error('path outside allowed roots');
+  }
+  if (schrijven) {
+    const resolvedRo = await Promise.all(
+      (cfg.readonlyRoots ?? []).map(async (ro) => await fs.realpath(ro).catch(() => path.resolve(ro))),
+    );
+    if (resolvedRo.some((ro) => binnen(real, ro))) {
       throw new Error('path is in a read-only root (the owner allowed reading only)');
     }
-    return real;
   }
-  throw new Error('path outside allowed roots');
+  return real;
 }
 
 // ---------- vaste programma's (docker, powershell): altijd shell:false, vaste argumenten ----------
@@ -980,6 +986,291 @@ const handlers = {
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, content, 'utf8');
     return { path: file, bytes: Buffer.byteLength(content) };
+  },
+  // 0.8.0 (TAKEN-001): beveiligde synchronisatie van NAHADUVANNYA.md (enkel relPad === 'NAHADUVANNYA.md',
+  // respecteert --readonly-root via safePath(..., { schrijven }), weigert geheimen en eist optimistische SHA-256).
+  async 'nahaduvannya.sync'(cfg, args = {}) {
+    const actie = String(args?.actie || 'lezen').trim();
+    if (!['lezen', 'aanmaken', 'bijwerken', 'status', 'schrijf_ruw'].includes(actie)) {
+      throw new Error('nahaduvannya.sync: invalid action');
+    }
+    const p = typeof args?.path === 'string' && args.path.trim() ? args.path.trim() : 'NAHADUVANNYA.md';
+    if (!path.isAbsolute(p)) {
+      const relNorm = p.replace(/\\/g, '/').replace(/^\.\//, '');
+      if (relNorm !== 'NAHADUVANNYA.md') {
+        throw new Error('nahaduvannya.sync: only NAHADUVANNYA.md is allowed');
+      }
+    }
+    const schrijven = actie !== 'lezen';
+    const file = await safePath(cfg, p, { schrijven });
+    const resolvedRoots = await Promise.all(
+      (cfg.roots ?? []).map(async (root) => await fs.realpath(root).catch(() => path.resolve(root))),
+    );
+    const isTopLevelNahaduvannya =
+      path.basename(file) === 'NAHADUVANNYA.md' &&
+      resolvedRoots.some((rr) => norm(path.dirname(file)) === norm(rr));
+    if (!isTopLevelNahaduvannya) {
+      throw new Error('nahaduvannya.sync: only NAHADUVANNYA.md is allowed');
+    }
+    const st = await fs.stat(file);
+    if (st.size > MAX_READ) throw new Error(`file too large (${st.size} > ${MAX_READ})`);
+    const huidigeTekst = await fs.readFile(file, 'utf8');
+    const huidigSha256 = createHash('sha256').update(huidigeTekst, 'utf8').digest('hex');
+    const normSha256 = createHash('sha256').update(huidigeTekst.replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+    if (!schrijven) {
+      return { path: file, sha256: huidigSha256, bytes: Buffer.byteLength(huidigeTekst, 'utf8'), content: huidigeTekst };
+    }
+    const verwacht = typeof args?.verwachteSha256 === 'string' ? args.verwachteSha256.trim() : '';
+    if (!verwacht || (verwacht !== huidigSha256 && verwacht !== normSha256)) {
+      throw new Error(`NAHADUVANNYA_CONFLICT:${huidigSha256}`);
+    }
+    const kandidaatTekst = [args?.markdown, args?.titel, args?.beschrijving, args?.notitie, args?.prioriteit]
+      .filter((v) => typeof v === 'string' && v.length > 0)
+      .join('\n');
+    const GEHEIM_RE = [
+      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/,
+      /\bAGE-SECRET-KEY-1[0-9A-Z]{20,}\b/,
+      /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/,
+      /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+      /\bAKIA[0-9A-Z]{16}\b/,
+      /\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{16,}\b/,
+      /\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{20,}\b/,
+      /\bAIza[0-9A-Za-z_-]{30,}\b/,
+      /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/,
+      /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+      /\bpostgres(?:ql)?:\/\/[^:\s]+:[^@\s]+@/i,
+      /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}\b/i,
+      /\b(?:password|wachtwoord|пароль|secret|api[_-]?key|token)\s*[:=]\s*['"]?\S{8,}/i,
+    ];
+    if (GEHEIM_RE.some((re) => re.test(kandidaatTekst))) {
+      throw new Error('NAHADUVANNYA_GEHEIM_GEWEIGERD');
+    }
+    const ontsmetTitel = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim();
+    const ontsmetBeschrijving = (v) =>
+      String(v ?? '')
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((l) => l.replace(/^(\s*)(#{1,3})(\s+)/, '$1\\$2$3'))
+        .join('\n');
+    const maakId = (titel, toegevoegd) =>
+      `nhd_${createHash('sha256').update(`${String(toegevoegd || '').trim()}|${String(titel || '').trim().toLowerCase()}`, 'utf8').digest('hex').slice(0, 12)}`;
+
+    let volgende = typeof args?.markdown === 'string' ? args.markdown : '';
+    if (!volgende && (actie === 'aanmaken' || actie === 'bijwerken' || actie === 'status')) {
+      const eol = huidigeTekst.includes('\r\n') ? '\r\n' : '\n';
+      const normTekst = huidigeTekst.replace(/\r\n/g, '\n');
+      const vandaag = new Date().toISOString().slice(0, 10);
+      const mActief = /(?:^|\n)(## Активні нагадування)(?=\n|$)/.exec(normTekst);
+      const mAfgerond = /(?:^|\n)(## Виконані нагадування)(?=\n|$)/.exec(normTekst);
+      const idxActief = mActief ? mActief.index + (mActief[0].startsWith('\n') ? 1 : 0) : -1;
+      const idxAfgerond = mAfgerond ? mAfgerond.index + (mAfgerond[0].startsWith('\n') ? 1 : 0) : -1;
+      if (idxActief === -1 || idxAfgerond === -1 || idxAfgerond < idxActief) {
+        if (actie !== 'aanmaken') throw new Error('NAHADUVANNYA_ONGELDIG_FORMAAT');
+        const titel = ontsmetTitel(args?.titel);
+        if (!titel) throw new Error('nahaduvannya.sync: titel required');
+        const nrMatch = [...normTekst.matchAll(/^###\s+(\d+)\./gm)].map((m) => Number(m[1]));
+        const volgendeNr = (nrMatch.length ? Math.max(...nrMatch) : 0) + 1;
+        const prio = ontsmetTitel(args?.prioriteit || 'Середній');
+        const beschrijving = ontsmetBeschrijving(args?.beschrijving).trim();
+        const blok = [
+          `### ${volgendeNr}. ${titel}`,
+          `- **Додано:** \`${vandaag}\``,
+          `- **Пріоритет:** ${prio}`,
+          ...(beschrijving ? beschrijving.split('\n') : []),
+        ].join(eol);
+        volgende = `${huidigeTekst.trimEnd()}${eol}${eol}${blok}${eol}`;
+      } else {
+        const KOP_ACTIEF = '## Активні нагадування';
+        const KOP_AFGEROND = '## Виконані нагадування';
+        const LEEG_MARKER = '*(поки порожньо)*';
+        const voorwoord = normTekst.slice(0, idxActief);
+        const naActief = normTekst.slice(idxActief + KOP_ACTIEF.length, idxAfgerond);
+        let scheider = '\n\n---\n\n';
+        let actiefDeel = naActief;
+        const sm = naActief.match(/(\n+---\n+)$/);
+        if (sm) {
+          scheider = sm[1];
+          actiefDeel = naActief.slice(0, naActief.length - sm[1].length);
+        }
+        const naAfgerond = normTekst.slice(idxAfgerond + KOP_AFGEROND.length);
+        const vm = naAfgerond.match(/\n(##\s+[^\n]+[\s\S]*)$/);
+        const afgerondDeel = vm ? naAfgerond.slice(0, naAfgerond.length - vm[1].length) : naAfgerond;
+        const nawoord = vm ? `\n${vm[1]}` : '';
+
+        const parseSectie = (txt) => {
+          const items = [];
+          const intro = [];
+          let cur = null;
+          for (const r of txt.replace(/^\n+/, '').split('\n')) {
+            if (r.trim() === LEEG_MARKER) continue;
+            if (/^###\s+\d+\.\s+/.test(r)) {
+              if (cur) {
+                while (cur.length > 1 && cur[cur.length - 1].trim() === '') cur.pop();
+                items.push(cur);
+              }
+              cur = [r];
+              continue;
+            }
+            if (cur) cur.push(r);
+            else if (r.trim() !== '') intro.push(r);
+          }
+          if (cur) {
+            while (cur.length > 1 && cur[cur.length - 1].trim() === '') cur.pop();
+            items.push(cur);
+          }
+          return {
+            intro,
+            items: items.map((regels) => {
+              const hm = (regels[0] ?? '').match(/^###\s+(\d+)\.\s*(.+?)\s*$/);
+              const nummer = hm ? Number(hm[1]) : 1;
+              const titel = hm ? hm[2].trim() : (regels[0] ?? '').replace(/^###\s*/, '').trim();
+              let toegevoegdOp = '';
+              let toegevoegdRauw = '';
+              let prioriteitRauw = '';
+              let voltooidOp = '';
+              let bijgewerktOp = '';
+              let explicietId = '';
+              const rest = [];
+              for (let i = 1; i < regels.length; i += 1) {
+                const l = regels[i];
+                const mA = l.match(/^\s*-\s+\*\*Додано:\*\*\s*(.+)$/);
+                if (mA && !toegevoegdOp) {
+                  toegevoegdRauw = mA[1].trim();
+                  const md = toegevoegdRauw.match(/`?(\d{4}-\d{2}-\d{2})`?/);
+                  toegevoegdOp = md ? md[1] : toegevoegdRauw;
+                  continue;
+                }
+                const mP = l.match(/^\s*-\s+\*\*Пріоритет:\*\*\s*(.+)$/);
+                if (mP && !prioriteitRauw) { prioriteitRauw = mP[1].trim(); continue; }
+                const mV = l.match(/^\s*-\s+\*\*Виконано:\*\*\s*(.+)$/);
+                if (mV && !voltooidOp) {
+                  const md = mV[1].match(/`?(\d{4}-\d{2}-\d{2})`?/);
+                  voltooidOp = md ? md[1] : mV[1].trim();
+                  continue;
+                }
+                const mO = l.match(/^\s*-\s+\*\*Оновлено:\*\*\s*(.+)$/);
+                if (mO && !bijgewerktOp) {
+                  const md = mO[1].match(/`?(\d{4}-\d{2}-\d{2})`?/);
+                  bijgewerktOp = md ? md[1] : mO[1].trim();
+                  continue;
+                }
+                const mI = l.match(/^\s*-\s+\*\*ID:\*\*\s*(.+)$/);
+                if (mI && !explicietId) { explicietId = mI[1].replace(/^`|`$/g, '').trim(); continue; }
+                rest.push(l);
+              }
+              return {
+                externId: explicietId || maakId(titel, toegevoegdOp),
+                nummer,
+                titel,
+                toegevoegdOp: toegevoegdOp || null,
+                toegevoegdRauw: toegevoegdRauw || null,
+                prioriteitRauw: prioriteitRauw || null,
+                voltooidOp: voltooidOp || null,
+                bijgewerktOp: bijgewerktOp || null,
+                beschrijving: rest.map((x) => x.trimEnd()).join('\n').trim(),
+                rawBlok: regels.join('\n'),
+                gemuteerd: false,
+              };
+            }),
+          };
+        };
+
+        const actiefSec = parseSectie(actiefDeel);
+        const afgerondSec = parseSectie(afgerondDeel);
+
+        if (actie === 'aanmaken') {
+          const titel = ontsmetTitel(args?.titel);
+          if (!titel) throw new Error('nahaduvannya.sync: titel required');
+          actiefSec.items.push({
+            externId: maakId(titel, vandaag),
+            nummer: actiefSec.items.length + 1,
+            titel,
+            toegevoegdOp: vandaag,
+            toegevoegdRauw: `\`${vandaag}\``,
+            prioriteitRauw: ontsmetTitel(args?.prioriteit || 'Середній'),
+            voltooidOp: null,
+            bijgewerktOp: null,
+            beschrijving: ontsmetBeschrijving(args?.beschrijving).trim(),
+            rawBlok: '',
+            gemuteerd: true,
+          });
+        } else {
+          const zoekId = String(args?.externId ?? '').trim();
+          const zoekNr = typeof args?.nummer === 'number' ? args.nummer : null;
+          const zoekTitel = ontsmetTitel(args?.doelTitel ?? args?.titel);
+          const vind = (lijst) =>
+            lijst.findIndex((it) =>
+              (zoekId && it.externId === zoekId) ||
+              (zoekNr !== null && it.nummer === zoekNr) ||
+              (zoekTitel && it.titel === zoekTitel),
+            );
+          const idxA = vind(actiefSec.items);
+          const idxC = vind(afgerondSec.items);
+          if (idxA === -1 && idxC === -1) {
+            throw new Error('NAHADUVANNYA_NIET_GEVONDEN');
+          }
+          const bronLijst = idxA !== -1 ? actiefSec.items : afgerondSec.items;
+          const idx = idxA !== -1 ? idxA : idxC;
+          const doel = { ...bronLijst[idx], gemuteerd: true };
+          if (typeof args?.titel === 'string' && args.titel.trim() && (zoekId || zoekNr !== null || args?.doelTitel)) {
+            doel.titel = ontsmetTitel(args.titel);
+          }
+          if (typeof args?.prioriteit === 'string' && args.prioriteit.trim()) {
+            doel.prioriteitRauw = ontsmetTitel(args.prioriteit);
+          }
+          if (typeof args?.beschrijving === 'string') {
+            doel.beschrijving = ontsmetBeschrijving(args.beschrijving).trim();
+          }
+          doel.bijgewerktOp = vandaag;
+          const doelStatus =
+            actie === 'status'
+              ? String(args?.status || (idxA !== -1 ? 'afgerond' : 'open'))
+              : String(args?.status || (idxA !== -1 ? 'open' : 'afgerond'));
+          if (doelStatus === 'afgerond' && idxA !== -1) {
+            actiefSec.items.splice(idxA, 1);
+            doel.voltooidOp = vandaag;
+            afgerondSec.items.unshift(doel);
+          } else if (doelStatus !== 'afgerond' && idxC !== -1) {
+            afgerondSec.items.splice(idxC, 1);
+            doel.voltooidOp = null;
+            actiefSec.items.push(doel);
+          } else {
+            bronLijst[idx] = doel;
+          }
+        }
+
+        const renderItem = (it, nr, sectie) => {
+          if (!it.gemuteerd && it.rawBlok && it.nummer === nr) return it.rawBlok;
+          if (!it.gemuteerd && it.rawBlok) return it.rawBlok.replace(/^###\s+\d+\.\s+/, `### ${nr}. `);
+          const lines = [`### ${nr}. ${ontsmetTitel(it.titel)}`];
+          lines.push(`- **Додано:** ${it.toegevoegdRauw || `\`${it.toegevoegdOp || vandaag}\``}`);
+          lines.push(`- **Пріоритет:** ${it.prioriteitRauw || 'Середній'}`);
+          if (sectie === 'afgerond') lines.push(`- **Виконано:** \`${it.voltooidOp || vandaag}\``);
+          if (it.bijgewerktOp) lines.push(`- **Оновлено:** \`${it.bijgewerktOp}\``);
+          if (it.beschrijving && it.beschrijving.trim()) {
+            lines.push(...ontsmetBeschrijving(it.beschrijving).split('\n'));
+          }
+          return lines.join('\n');
+        };
+        const renderSec = (sec, naam) => {
+          const parts = [];
+          if (sec.intro.length) parts.push(sec.intro.join('\n'));
+          if (!sec.items.length) parts.push(LEEG_MARKER);
+          else parts.push(sec.items.map((it, i) => renderItem(it, i + 1, naam)).join('\n\n'));
+          return parts.join('\n\n');
+        };
+        const nawoordDeel = nawoord ? (nawoord.startsWith('\n') ? `\n${nawoord}` : `\n\n${nawoord}`) : '\n';
+        const normUit =
+          `${voorwoord}${KOP_ACTIEF}\n\n${renderSec(actiefSec, 'actief')}${scheider}` +
+          `${KOP_AFGEROND}\n\n${renderSec(afgerondSec, 'afgerond')}${nawoordDeel}`;
+        volgende = eol === '\r\n' ? normUit.replace(/\n/g, '\r\n') : normUit;
+      }
+    }
+    if (!volgende) throw new Error('nahaduvannya.sync: markdown or structured payload required');
+    if (Buffer.byteLength(volgende, 'utf8') > MAX_WRITE) throw new Error('content too large');
+    await fs.writeFile(file, volgende, 'utf8');
+    const nieuwSha256 = createHash('sha256').update(volgende, 'utf8').digest('hex');
+    return { ok: true, path: file, sha256: nieuwSha256, vorigeSha256: huidigSha256, bytes: Buffer.byteLength(volgende, 'utf8') };
   },
   // 0.7.0: alleen lezen. Grootte, datum en type van één pad (zelfde padcontrole als fs.read).
   async 'fs.stat'(cfg, { path: p }) {

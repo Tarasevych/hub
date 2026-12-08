@@ -65,8 +65,8 @@ export async function main(): Promise<number> {
   const klassiekPad = 'src/afstemming-vnext/afstemming-klassiek.css';
   const controlePad = 'tests/eenheid/klassiek-009b-afstemming.test.ts';
 
-  const wisselTsx = readFileSync(wisselPad, 'utf8');
-  const paginaTsx = readFileSync(paginaPad, 'utf8');
+  const wisselTsx = readFileSync(wisselPad, 'utf8').replace(/\r\n/g, '\n');
+  const paginaTsx = readFileSync(paginaPad, 'utf8').replace(/\r\n/g, '\n');
   const studioCss = readFileSync(studioPad, 'utf8');
   const klassiekCss = readFileSync(klassiekPad, 'utf8');
   const zelfControle = readFileSync(controlePad, 'utf8');
@@ -168,9 +168,10 @@ export async function main(): Promise<number> {
       hoofdVarMap.get('--afz-info') === 'var(--info)',
   );
 
-  // 4. Позаоболонкові шари .afv-laag у body для Білої та Чорної класики, матова завіса без розмиття, радіус 16px і правий відступ шапки <= 20px.
-  const laagWitRegel = klassiekRegels.find((r) => r.selectors.includes('html.palet-klassiek-wit .afv-laag'));
-  const laagZwartRegel = klassiekRegels.find((r) => r.selectors.includes('html.palet-klassiek-zwart .afv-laag'));
+  // 4. Позаоболонкові шари .afv-laag у body для Білої та Чорної класики (успадковані від палітри/теми), матова завіса без розмиття, радіус 16px і правий відступ шапки <= 20px.
+  const laagKlassiekRegel = klassiekRegels.find((r) =>
+    r.selectors.includes('html:is(.palet-klassiek-wit, .palet-klassiek-zwart) .afv-laag'),
+  );
   const laagSluierRegel = klassiekRegels.find((r) =>
     r.selectors.includes('html.palet-maquette[data-maquette-stijl="klassiek"] .afv-laag'),
   );
@@ -181,13 +182,10 @@ export async function main(): Promise<number> {
   const laagKopPc = wint(klassiekRegels, laagKopSel, 'padding', pcProfiel)?.waarde;
   const laagKopTel = wint(klassiekRegels, laagKopSel, 'padding', telProfiel)?.waarde;
   check(
-    'позаоболонкові шари html.palet-klassiek-wit/zwart .afv-laag задають color-scheme: light/dark і монохромні змінні, завіса не має backdrop-filter, .afv-laag-vak має радіус 16px, а правий відступ .afv-laag-kop <= 20px',
-    mapDecls(laagWitRegel).get('color-scheme') === 'light' &&
-      mapDecls(laagWitRegel).get('--mq-knop-primair-bg') === 'var(--mq-kl-wit-accent)' &&
-      mapDecls(laagWitRegel).get('--mq-knop-primair-tekst') === 'var(--mq-kl-wit-accent-op)' &&
-      mapDecls(laagZwartRegel).get('color-scheme') === 'dark' &&
-      mapDecls(laagZwartRegel).get('--mq-knop-primair-bg') === 'var(--mq-kl-zwart-accent)' &&
-      mapDecls(laagZwartRegel).get('--mq-knop-primair-tekst') === 'var(--mq-kl-zwart-accent-op)' &&
+    'позаоболонкові шари html:is(.palet-klassiek-wit, .palet-klassiek-zwart) .afv-laag задають монохромні змінні з палітри, завіса не має backdrop-filter, .afv-laag-vak має радіус 16px, а правий відступ .afv-laag-kop <= 20px',
+    mapDecls(laagKlassiekRegel).get('--mq-knop-primair-bg') === 'var(--mq-accent)' &&
+      mapDecls(laagKlassiekRegel).get('--mq-knop-primair-tekst') === 'var(--mq-accent-op)' &&
+      mapDecls(laagKlassiekRegel).get('--accent') === 'var(--mq-accent)' &&
       mapDecls(laagSluierRegel).get('background') === 'var(--mq-sluier-glas)' &&
       mapDecls(laagSluierRegel).get('-webkit-backdrop-filter') === 'none' &&
       mapDecls(laagSluierRegel).get('backdrop-filter') === 'none' &&

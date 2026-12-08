@@ -1,39 +1,34 @@
-// Vlag `afstemming-vnext` (standaard UIT, migratie 0197): één OFREP-verzoek per pagina, uitkomst in sessionStorage zodat de volgende
-// pagina meteen de juiste afstemmingspagina toont. Fout of geen antwoord = UIT = precies de oude pagina (src/CanoniekImplementatieWaarheidMatrix.tsx).
-// Zelfde patroon als src/cloud-vnext/cloud-vlag.ts.
-import { useEffect, useState } from 'react';
-import { api } from '../platform/client';
-import { vlagBody } from '../tech/ruimtes/ruimtes-vlag';
+// Vlag `afstemming-vnext` (standaard UIT, migratie 0197): delegeert aan `functievlag-lezen`.
 import { AFSTEMMING_VLAG } from '../../shared/afstemming-model';
+import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 const SLEUTEL = `mr-vlag:${AFSTEMMING_VLAG}`;
 
-export function laadAfstemmingVlag(opnieuw = false): Promise<boolean> {
-  if (opnieuw) {
-    try { sessionStorage.removeItem(SLEUTEL); } catch { /* geen opslag */ }
-  } else {
-    try { const c = sessionStorage.getItem(SLEUTEL); if (c === '1') return Promise.resolve(true); if (c === '0') return Promise.resolve(false); } catch { /* geen opslag */ }
+function leesHint(): boolean {
+  try {
+    return sessionStorage.getItem(SLEUTEL) === '1';
+  } catch {
+    return false;
   }
-  return api.post(`/api/ofrep/v1/evaluate/flags/${AFSTEMMING_VLAG}`, vlagBody())
-    .then((r) => { const aan = (r.data as { value?: boolean })?.value === true; try { sessionStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* geen opslag */ } return aan; })
-    .catch(() => false);
 }
 
-/** true zodra de vlag aan staat; begint met de gecachete waarde (of UIT) en reageert op mr:vlaggen-vernieuwd. */
+export async function laadAfstemmingVlag(opnieuw = false): Promise<boolean> {
+  const m = await laadVlaggen(opnieuw);
+  const aan = m.get(AFSTEMMING_VLAG)?.value === true;
+  if (m.has(AFSTEMMING_VLAG)) {
+    try { sessionStorage.setItem(SLEUTEL, aan ? '1' : '0'); } catch { /* geen opslag */ }
+  }
+  return aan;
+}
+
+/** Synchrone toestand { aan, klaar } zonder oud->nieuw flits voor AfstemmingWissel. */
+export function useAfstemmingVnextStaat(): { aan: boolean; klaar: boolean } {
+  return useVlagStaat(AFSTEMMING_VLAG, false);
+}
+
+/** true zodra de vlag aan staat; gebruikt centrale vlagcache. */
 export function useAfstemmingVnext(): boolean {
-  const [aan, setAan] = useState(() => { try { return sessionStorage.getItem(SLEUTEL) === '1'; } catch { return false; } });
-  useEffect(() => {
-    let actief = true;
-    const herlaad = (opnieuw: boolean) => {
-      void laadAfstemmingVlag(opnieuw).then((v) => { if (actief) setAan(v); });
-    };
-    herlaad(false);
-    const opVernieuwd = () => herlaad(true);
-    window.addEventListener('mr:vlaggen-vernieuwd', opVernieuwd);
-    return () => {
-      actief = false;
-      window.removeEventListener('mr:vlaggen-vernieuwd', opVernieuwd);
-    };
-  }, []);
+  const { aan, klaar } = useVlagStaat(AFSTEMMING_VLAG, false);
+  if (!klaar) return vlaggenBekend() ? vlagNu(AFSTEMMING_VLAG, false) : leesHint();
   return aan;
 }

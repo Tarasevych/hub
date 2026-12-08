@@ -12,7 +12,7 @@ import { ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
 import { Venster } from '../platform/vensters';
 import { ecosystemTabContext } from '../tab-context';
 import Symbool, { tegelKleurStijl } from './Symbool';
-import { abonneer, stroomVerbonden } from './stroom';
+import { abonneer, abonneerVerbinding, stroomVerbonden } from './stroom';
 import { bekrachtigen, foutCode, metSleutel, open, weigeren, type Ctx } from './api';
 import { useApparaatVlag } from './vlag';
 import { foutTekst, tijd, tr, type Lang } from './teksten';
@@ -124,6 +124,8 @@ export default function ApparaatLuisteraar({ lang, service }: { lang: Lang; serv
   const [toonAls, setToonAls] = useState<'venster' | 'melding'>('venster');
   const [weg, setWeg] = useState<Set<string>>(() => new Set());
   const gezien = useRef<Set<string>>(new Set());
+  const geluidRef = useRef(false);
+  geluidRef.current = geluid;
 
   const laad = useCallback(async () => {
     try {
@@ -143,23 +145,24 @@ export default function ApparaatLuisteraar({ lang, service }: { lang: Lang; serv
 
   useEffect(() => {
     if (!vlag) return;
-    let t = 0; let actief = true;
-    const plan = () => { window.clearTimeout(t); t = window.setTimeout(ronde, stroomVerbonden() ? TRAAG_MS : document.visibilityState === 'visible' ? SNEL_MS : TRAAG_MS); };
+    let t = 0; let actief = true; let gepland = false;
+    const plan = () => { gepland = true; window.clearTimeout(t); t = window.setTimeout(ronde, stroomVerbonden() ? TRAAG_MS : document.visibilityState === 'visible' ? SNEL_MS : TRAAG_MS); };
     const ronde = async () => { if (!actief) return; await laad(); plan(); };
     const zicht = () => { if (document.visibilityState === 'visible') void ronde(); };
     document.addEventListener('visibilitychange', zicht);
-    void ronde();
+    const afVerb = abonneerVerbinding(() => { if (actief && gepland) plan(); });
     const af = abonneer(ctx, (g) => {
       if (g.soort === 'apparaat.verzoek') {
         setVerzoeken((oud) => (oud.some((x) => x.id === g.verzoek.id) ? oud : [g.verzoek, ...oud]));
-        if (!gezien.current.has(g.verzoek.id)) { gezien.current.add(g.verzoek.id); if (geluid) piep(); }
+        if (!gezien.current.has(g.verzoek.id)) { gezien.current.add(g.verzoek.id); if (geluidRef.current) piep(); }
         void laad();
       } else if (g.soort === 'apparaat.afgerond') {
         setVerzoeken((oud) => oud.map((x) => (x.id === g.id ? { ...x, stand: g.stand } : x)));
       }
     });
-    return () => { actief = false; window.clearTimeout(t); document.removeEventListener('visibilitychange', zicht); af(); };
-  }, [vlag, ctx, laad, geluid]);
+    void ronde();
+    return () => { actief = false; window.clearTimeout(t); document.removeEventListener('visibilitychange', zicht); afVerb(); af(); };
+  }, [vlag, ctx, laad]);
 
   const verberg = useCallback((id: string) => { setWeg((s) => new Set(s).add(id)); setVerzoeken((oud) => oud.filter((x) => x.id !== id)); }, []);
   if (!vlag) return null;

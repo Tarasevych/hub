@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Інтерактивна карта аудиту швидкості та шарів — Mijn Ruimte (RELEASE-001)</title>
+<style>
+  :root {
+    --bg: #0d1216;
+    --bg-soft: #131a20;
+    --card: #182128;
+    --card-2: #1f2a33;
+    --border: rgba(255,255,255,0.10);
+    --border-strong: rgba(94,234,212,0.45);
+    --text: #eef3f7;
+    --muted: #98a6b3;
+    --accent: #5eead4;
+    --accent-ink: #062520;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --ok: #34d399;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(1200px 600px at 10% -10%, rgba(94,234,212,0.08), transparent 60%), var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 110px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px; }
+  .hero {
+    background: linear-gradient(135deg, rgba(94,234,212,0.10), rgba(96,165,250,0.06));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: rgba(94,234,212,0.14); color: var(--accent); border: 1px solid rgba(94,234,212,0.28);
+  }
+  h1 { margin: 10px 0 8px; font-size: 26px; line-height: 1.2; }
+  .lead { color: var(--muted); max-width: 820px; margin: 0; font-size: 14.5px; }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 18px;
+  }
+  .kpi {
+    background: rgba(13,18,22,0.72); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  }
+  .kpi .v { font-size: 22px; font-weight: 700; color: var(--text); }
+  .kpi .v.danger { color: var(--danger); }
+  .kpi .v.warn { color: var(--warn); }
+  .kpi .v.accent { color: var(--accent); }
+  .kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    margin: 18px 0 22px; padding: 12px 14px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px;
+    position: sticky; top: 8px; z-index: 20; backdrop-filter: blur(10px);
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .f-btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    padding: 7px 13px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; transition: .15s;
+  }
+  .f-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+  .f-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .progress-pill { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .progress-bar { width: 130px; height: 8px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
+
+  .cards { display: flex; flex-direction: column; gap: 22px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  }
+  .card.decided { border-color: rgba(52,211,153,0.42); }
+  .card-head {
+    padding: 18px 22px; border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start;
+    background: rgba(255,255,255,0.015);
+  }
+  .card-num {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border-radius: 8px; background: var(--card-2); font-weight: 700; font-size: 13px; color: var(--accent); margin-right: 8px;
+  }
+  .card-title { font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 6px; background: var(--card-2); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .pill.sev-crit { background: rgba(248,113,113,0.14); color: #fca5a5; border-color: rgba(248,113,113,0.3); }
+  .pill.sev-high { background: rgba(251,191,36,0.14); color: #fde68a; border-color: rgba(251,191,36,0.3); }
+  .pill.sev-choice { background: rgba(96,165,250,0.14); color: #93c5fd; border-color: rgba(96,165,250,0.3); }
+  .pill.metric { color: #e2e8f0; font-family: ui-monospace, Consolas, monospace; }
+
+  .card-body { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; padding: 20px 22px; }
+  @media (max-width: 960px) { .card-body { grid-template-columns: 1fr; } }
+
+  .explain-box { display: flex; flex-direction: column; gap: 12px; }
+  .sub-block { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .sub-block h4 { margin: 0 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+  .sub-block p, .sub-block ul { margin: 0; font-size: 13.5px; color: #d5dde5; }
+  .sub-block ul { padding-left: 18px; }
+  .sub-block li + li { margin-top: 4px; }
+  code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; font-size: 12px; color: #a5f3fc; }
+
+  .media-box { display: flex; flex-direction: column; gap: 12px; }
+  .player-wrap {
+    background: #090d10; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .player-stage {
+    position: relative; aspect-ratio: 16/10; background: #070a0d; display: flex; align-items: center; justify-content: center; cursor: zoom-in;
+  }
+  .player-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .player-time {
+    position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,0.75); color: var(--accent);
+    font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; padding: 3px 7px; border-radius: 6px;
+  }
+  .player-controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px;
+    border-top: 1px solid var(--border); background: var(--bg-soft); font-size: 12px;
+  }
+  .p-btn {
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text); padding: 4px 9px;
+    border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .p-btn:hover { border-color: var(--accent); }
+  .p-btn.primary { background: rgba(94,234,212,0.16); color: var(--accent); border-color: rgba(94,234,212,0.4); }
+  .p-range { flex: 1; min-width: 90px; accent-color: var(--accent); }
+
+  .thumbs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .thumb {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: zoom-in;
+    transition: transform .15s, border-color .15s;
+  }
+  .thumb:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .thumb img { width: 100%; height: 96px; object-fit: cover; object-position: top center; display: block; }
+  .thumb .cap { padding: 5px 8px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .decision-zone {
+    padding: 16px 22px 20px; border-top: 1px solid var(--border); background: rgba(13,18,22,0.45);
+  }
+  .decision-zone h4 { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+  .opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 11px;
+    background: var(--bg-soft); border: 1px solid var(--border); cursor: pointer; transition: .15s;
+  }
+  .opt:hover { border-color: rgba(255,255,255,0.28); }
+  .opt.selected { border-color: var(--accent); background: rgba(94,234,212,0.09); }
+  .opt input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+  .opt .ot { font-size: 13.5px; font-weight: 600; color: var(--text); display: block; }
+  .opt .od { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+  .multi-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .multi-box .m-label { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  .m-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .m-chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
+    background: var(--bg-soft); border: 1px solid var(--border); font-size: 12.5px; cursor: pointer;
+  }
+  .m-chip.checked { border-color: var(--accent); background: rgba(94,234,212,0.12); color: #fff; }
+  .m-chip input { accent-color: var(--accent); }
+
+  .comment-wrap { margin-top: 12px; }
+  .comment-wrap textarea {
+    width: 100%; min-height: 58px; resize: vertical; border-radius: 10px; padding: 9px 12px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); font-family: inherit; font-size: 13px;
+  }
+  .comment-wrap textarea:focus { outline: none; border-color: var(--accent); }
+
+  .footer-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: rgba(13,18,22,0.95); border-top: 1px solid var(--border); backdrop-filter: blur(12px);
+    padding: 12px 20px;
+  }
+  .footer-inner {
+    max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .btn-main {
+    background: var(--accent); color: var(--accent-ink); border: none; padding: 11px 20px; border-radius: 10px;
+    font-size: 14.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-main:hover { filter: brightness(1.06); }
+  .btn-sec {
+    background: var(--card-2); color: var(--text); border: 1px solid var(--border); padding: 9px 14px;
+    border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .draft-status { font-size: 12.5px; color: var(--muted); }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 820px; width: 100%;
+    max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-body { padding: 16px 20px; overflow: auto; }
+  .modal pre {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    white-space: pre-wrap; font-size: 12.5px; max-height: 340px; overflow: auto; color: #dbeafe;
+  }
+  .zoom-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 120; display: none;
+    align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+  }
+  .zoom-bg.open { display: flex; }
+  .zoom-bg img { max-width: 96vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+
+  /* До / Після Comparison Dashboard */
+  .ba-panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 20px 22px; margin-bottom: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  }
+  .ba-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .ba-head h2 { margin: 0; font-size: 20px; }
+  .ba-sub { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  .ba-eld-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px;
+  }
+  .ba-eld-card {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+  }
+  .ba-eld-card .lbl { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .ba-eld-card .vals { font-family: ui-monospace, Consolas, monospace; font-size: 14px; margin-top: 4px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .delta-good { color: var(--ok); font-weight: 700; }
+  .delta-bad { color: var(--danger); font-weight: 700; }
+  .delta-flat { color: var(--muted); font-weight: 600; }
+  .ba-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); }
+  table.ba-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ba-table th, table.ba-table td {
+    padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap;
+  }
+  table.ba-table th { background: rgba(255,255,255,0.03); color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+  table.ba-table th:first-child, table.ba-table td:first-child { text-align: left; white-space: normal; min-width: 210px; }
+  table.ba-table tr:last-child td { border-bottom: none; }
+  table.ba-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .ba-sc-id { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--accent); display: block; }
+  .ba-sc-title { font-size: 12.5px; color: var(--text); font-weight: 600; }
+  .ba-mono { font-family: ui-monospace, Consolas, monospace; }
+  .ba-err-badge {
+    display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 11px; cursor: help;
+    background: rgba(248,113,113,0.16); color: #fca5a5; border: 1px solid rgba(248,113,113,0.3);
+  }
+  .ba-ok-badge {
+    display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 11px;
+    background: rgba(52,211,153,0.14); color: var(--ok); border: 1px solid rgba(52,211,153,0.3);
+  }
+  .ba-gallery-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 12px; }
+  .ba-select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 10px; font-size: 13px; max-width: 100%;
+  }
+  .ba-pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .ba-pair {
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+  }
+  .ba-pair-title { font-size: 12px; color: var(--accent); font-family: ui-monospace, Consolas, monospace; margin-bottom: 8px; }
+  .ba-pair-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ba-shot { background: #090d10; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: zoom-in; }
+  .ba-shot img { width: 100%; height: 130px; object-fit: cover; object-position: top center; display: block; }
+  .ba-shot .tag { font-size: 11px; padding: 4px 7px; color: var(--muted); display: flex; justify-content: space-between; }
+  .ba-shot .tag.voor { color: #fde68a; }
+  .ba-shot .tag.na { color: var(--accent); }
+  .thumb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #090d10; }
+  .thumb-pair img { height: 76px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <span class="badge" id="hero-badge">ЖИВИЙ СТЕНД · RELEASE-001 · До / Після · Chromium + PostgreSQL 18.6</span>
+        <h1>Інтерактивна карта аудиту швидкості та порівняння «До / Після»</h1>
+        <p class="lead">
+          Порівняння базового знімку <code>afde75b8</code> (До) та оновленого стенду <code>RELEASE-001</code> (Після) у реальному Chromium на loopback <code>127.0.0.1</code> із фіксацією часу стабілізації, HTTP-запитів, OFREP, довгих задач, мутацій DOM, Event Loop Delay сервера та покадрових скріншотів.
+        </p>
+      </div>
+    </div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+  </section>
+
+  <section class="ba-panel" id="before-after-section">
+    <div class="ba-head">
+      <div>
+        <h2>Порівняння «До / Після» (Baseline <code>afde75b8</code> vs Поточний стенд)</h2>
+        <p class="ba-sub" id="ba-meta">Завантаження телеметрії...</p>
+      </div>
+      <a href="#cards" class="f-btn" style="text-decoration:none;">Перейти до карти рішень ↓</a>
+    </div>
+    <div class="ba-eld-grid" id="ba-eld-grid"></div>
+    <div class="ba-table-wrap">
+      <table class="ba-table" id="ba-table">
+        <thead>
+          <tr>
+            <th>Сценарій</th>
+            <th>Час (ms)</th>
+            <th>HTTP</th>
+            <th>Трафік (KB)</th>
+            <th>OFREP</th>
+            <th>LongTasks (max)</th>
+            <th>Мутації</th>
+            <th>FCP (ms)</th>
+            <th>Помилки</th>
+          </tr>
+        </thead>
+        <tbody id="ba-tbody"></tbody>
+      </table>
+    </div>
+    <div class="ba-gallery-controls">
+      <strong style="font-size:13.5px;">Покадрове порівняння «До / Після» (frames-voor vs frames):</strong>
+      <select class="ba-select" id="ba-scenario-select"></select>
+    </div>
+    <div class="ba-pairs" id="ba-pairs"></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="filters" id="filters">
+      <button class="f-btn active" data-filter="all">Усі пункти (12)</button>
+      <button class="f-btn" data-filter="speed">Критичні гальма</button>
+      <button class="f-btn" data-filter="visual">Візуальні шари (ваш вибір)</button>
+      <button class="f-btn" data-filter="arch">Архітектура і сервер</button>
+      <button class="f-btn" data-filter="release">Нові модулі RELEASE-001</button>
+    </div>
+    <div class="progress-pill">
+      <span id="progress-text">Обрано 0 із 12</span>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <section class="card" style="margin-top: 22px; padding: 18px 22px;">
+    <h3 style="margin:0 0 8px;">Загальний коментар або пріоритети для наступного патча</h3>
+    <p style="margin:0 0 10px; color:var(--muted); font-size:13px;">Напишіть усе, що важливо врахувати понад окремі картки (наприклад, які сторінки ви відкриваєте найчастіше або що дратує найбільше).</p>
+    <textarea id="global-comment" style="width:100%; min-height:76px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:inherit;" placeholder="Ваші загальні побажання..."></textarea>
+  </section>
+</div>
+
+<div class="footer-bar">
+  <div class="footer-inner">
+    <div class="draft-status" id="draft-status">Чернетка зберігається автоматично локально в report-теку.</div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn-sec" id="btn-recommend">Обрати рекомендовані (безпечний максимум швидкості)</button>
+      <button class="btn-sec" id="btn-download">Завантажити .md</button>
+      <button class="btn-main" id="btn-submit">Відправити рішення в чат</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="submit-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong>Готово! Відповідь сформовано та збережено</strong>
+      <button class="p-btn" id="modal-close">Закрити</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0; color:var(--muted); font-size:13.5px;">
+        Рішення збережено у файли <code>рішення-власника.json</code> та <code>рішення-власника.md</code>, а також скопійовано в буфер обміну. Вставте (<strong>Ctrl+V</strong>) текст нижче прямо в чат агенту, або просто напишіть <em>«Рішення збережено, застосовуй»</em>.
+      </p>
+      <pre id="modal-md"></pre>
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button class="btn-main" id="modal-copy">Скопіювати знову</button>
+        <button class="btn-sec" id="modal-dl">Зберегти як файл .md</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="zoom-bg" id="zoom-bg"><img id="zoom-img" alt="Збільшений кадр" /></div>
+
+<script>
+const ITEMS = [
+  {
+    num: 1,
+    id: 'flag-storm-and-chunks',
+    cat: 'speed',
+    sev: 'crit',
+    sevLabel: 'Критичне гальмо №1',
+    scenarioIds: ['01-hub-cold-boot-pass1', '02-hub-cold-boot-release001', '09-id-security-settings', '11-ai-mcp-orchestration'],
+    title: 'Шторм запитів прапорців (/api/flags ×7) і 200+ дрібних JS-файлів на кожному відкритті',
+    whatHappens: 'Коли ви відкриваєте будь-який піддомен (навіть один екран Hub), браузер робить не 1 перевірку налаштувань, а 7 однакових запитів POST /api/flags підряд, плюс окремі запити /api/ofrep/v1/evaluate/flags/*. За серію із 3–5 кліків по меню накопичується від 21 до 35 викликів /api/flags і до 200 дрібних JS-чанків (кожна іконка Lucide вантажиться окремим HTTP-запитом).',
+    whyConflict: 'У коді співіснують старий груповий читач (src/functievlag-lezen.ts → POST /api/flags) і ~18 окремих підсистемних модулів OFREP (cloud-vflag.ts, huis-vlag.ts, mobiel-veilig/vlag.ts тощо). Додатково після завантаження профілю подія mr:vlaggen-vernieuwd стирає sessionStorage-кеш і змушує модулі робити повторні запити.',
+    whyAction: 'Об’єднання всіх прапорців в один кешований знімок усередині /api/owner/session/bootstrap і згортання дрібних чанків іконок прибере 6 зайвих кіл на старті та зменшить кількість запитів зі ~204 до ~25–35.',
+    frames: [
+      { label: 'Старт (0335): капсула завантаження', file: '01-hub-cold-boot-pass1__1-boot-early.jpg' },
+      { label: 'Підміна шару під час буту', file: '01-hub-cold-boot-pass1__2-layer-swap.jpg' },
+      { label: 'Стабілізація RELEASE-001', file: '02-hub-cold-boot-release001__3-settled.jpg' }
+    ],
+    castScenario: '02-hub-cold-boot-release001',
+    options: [
+      { value: 'unify_bootstrap', label: 'Об’єднати всі прапорці в /api/owner/session/bootstrap + прибрати зайве скидання кешу (Рекомендовано)', desc: '1 єдиний запит замість 7× /api/flags і ~18 OFREP; без миготіння при перемиканні.' },
+      { value: 'batch_only', label: 'Лишити окремі запити, але об’єднати їх в один /api/flags із жорстким кешем', desc: 'Менше змін у бекенді, проте збережеться 1 додатковий запит після bootstrap.' },
+      { value: 'keep_as_is', label: 'Поки не чіпати', desc: 'Залишити поточну поведінку без змін.' }
+    ],
+    multiLabel: 'Додаткові оптимізації завантаження:',
+    multiOptions: [
+      { id: 'bundle_icons', label: 'Згрупувати дрібні чанки іконок Vite (manualChunks), щоб не було 150+ дрібних HTTP-запитів' },
+      { id: 'fix_lang_redirect', label: 'Прибрати подвійне перезавантаження сторінки при ?lang= у canonical-service.js' }
+    ]
+  },
+  {
+    num: 2,
+    id: 'hub-dual-workspace',
+    cat: 'visual',
+    sev: 'crit',
+    sevLabel: 'Подвійний шар + Вибір UI',
+    scenarioIds: ['01-hub-cold-boot-pass1', '02-hub-cold-boot-release001', '14-hub-workspace-dual-layers'],
+    title: 'Робочий стіл Hub: паралельно вантажаться старі блоки (workspace_blocks) і нове полотно Werkblad v3',
+    whatHappens: 'На головній hub.tarasevych.com система під час відкриття одночасно тягне стару модель блоків (/api/owner/hub/blocks/data до 518–690 ms + /api/workspace/load 825 ms), нове полотно (/api/owner/hub/werkblad/v3/laden 590 ms), одразу робить автозапис (/werkblad/bewaren 46 ms), ще й дошку MCP (/api/mcp/board/list 62–602 ms). У режимі редагування з’являється ще 163 елементи каталогу.',
+    whyConflict: 'Коли увімкнені одночасно werkblad-blokken (старі блоки), werkblad-v3 (вільне полотно) і werkblad-snelkoppelingen-v1, жоден шар не вимкнув інший — обидва ініціалізуються і тягнуть свої API паралельно.',
+    whyAction: 'Потрібен ваш візуальний вибір: залишити сучасне полотно «Вільна композиція» (Werkblad v3) основним і завантажувати старі блоки лише за потреби, або залишити класичну сітку блоків.',
+    frames: [
+      { label: 'Полотно Werkblad v3 + картки', file: '14-hub-workspace-dual-layers__1-werkblad-settled.jpg' },
+      { label: 'Редактор: «Все на сайті» (163 картки)', file: '14-hub-workspace-dual-layers__2-werkblad-edit-mode.jpg' }
+    ],
+    castScenario: '14-hub-workspace-dual-layers',
+    options: [
+      { value: 'werkblad_v3_only', label: 'Залишити «Вільну композицію» (Werkblad v3) основною, старі blocks/data — прибрати зі старту (Рекомендовано)', desc: 'Мінус 3 важких API-запити на вході та чистіший інтерфейс.' },
+      { value: 'classic_blocks_only', label: 'Залишити стару сітку блоків (workspace_blocks), вимкнути Werkblad v3', desc: 'Швидший легкий екран без вільного перетягування полотна.' },
+      { value: 'both_lazy', label: 'Залишити обидва, але завантажувати старі блоки тільки при відкритті вкладки', desc: 'Зберігає зворотну сумісність, не гальмуючи старт Hub.' }
+    ]
+  },
+  {
+    num: 3,
+    id: 'tab-switch-layer-flash',
+    cat: 'speed',
+    sev: 'crit',
+    sevLabel: 'Миготіння шару + 403/перезавантаження',
+    scenarioIds: ['03-hub-tabs-layer-flash', '06-cloud-preload-vs-vnext'],
+    title: 'Спалах «Порожній екран / Старий шар → Новий шар» при кліку по Нотатках, Хмарі та Звірці',
+    whatHappens: 'На 110 мс після переходу в Нотатки сторінка повністю гасне до темного екрана зі спінером («Завантаження...»), хоча перехід можна робити миттєво всередині оболонки. Перед появою NotitiesPagina встигає спрацювати HubNotesOud (/api/mcp/board/list), а у VerenigdDienstApp функція preloadCurrentView() завантажує стару CloudFunctioneelWeergave навіть при ввімкненій cloud-vnext.',
+    whyConflict: 'Поки OFREP-прапорці (useNotitiesVnext, useCloudVnext, useAfstemmingVnext) ще не повернулися або коли браузер відкриває нову вкладку, обгортки *Wissel монтують старий компонент як тимчасовий стан за замовчуванням, а потім зносять його й монтують vNext.',
+    whyAction: 'Якщо прапорці вже відомі з bootstrap, обгортка одразу має монтувати обраний вами шар без тимчасового запуску старого коду й без повторного /api/flags ×35 на перемиканні вкладок.',
+    frames: [
+      { label: 'Спалах +110ms при переході в Нотатки', file: '03-hub-tabs-layer-flash__2-notes-110ms-flash.jpg', voorFile: '03-hub-tabs-layer-flash__2-notes-100ms-flash.jpg' },
+      { label: 'Після стабілізації: Нотатки vNext', file: '03-hub-tabs-layer-flash__3-notes-vnext-settled.jpg' },
+      { label: 'Федерація завдань (отримала 403)', file: '03-hub-tabs-layer-flash__4-tasks-federation.jpg' },
+      { label: 'Календар v3 після перемикання', file: '03-hub-tabs-layer-flash__5-calendar-v3.jpg' }
+    ],
+    castScenario: '03-hub-tabs-layer-flash',
+    options: [
+      { value: 'spa_direct_vnext', label: 'Прибрати монтування старого шару до вирішення прапорця + кешувати обгортки (Рекомендовано)', desc: 'Жодного подвійного рендеру і мінус 250–600 мс на кожен клік.' },
+      { value: 'keep_skeleton_only', label: 'Показувати легкий локальний скелетон замість старого компонента під час переходу', desc: 'Безпечніше при повільному інтернеті, якщо прапорець ще не прийшов.' },
+      { value: 'keep_as_is', label: 'Не змінювати перемикання вкладок', desc: 'Залишити поточну логіку *Wissel.' }
+    ]
+  },
+  {
+    num: 4,
+    id: 'notifications-bell-layers',
+    cat: 'visual',
+    sev: 'high',
+    sevLabel: 'Конфлікт 3+ шарів у дзвонику',
+    scenarioIds: ['04-notifications-bell-layers'],
+    title: 'Дзвоник сповіщень (CanoniekMeldingencentrum): одночасно активні v1, v2, Екосистема та 9 кнопок у шапці',
+    whatHappens: 'При натисканні на дзвоник відкривається панель, де змішані елементи одразу трьох поколінь сповіщень: у БД одночасно активні meldingen-v2, meldingen-uitleg-v3 і melding-kapsel-aflevering-v1. На панелі 5 вкладок фільтрів, 9 крихітних кнопок у верхньому рядку та 3 іконки внизу, плюс іде подвійний запит /api/owner/meldingen/ecosysteem/stroom.',
+    whyConflict: 'Кожен наступний етап розробки додавав нову систему сповіщень поверх старої (NotificationPanelBody → MeldingenV2 → MeldingenPortaal Екосистема) із перемикачем режимів замість єдиної реалізації.',
+    whyAction: 'Залишити одну швидку систему сповіщень за вашим вибором і прибрати дублюючі підписки / запити правил + пояснень.',
+    frames: [
+      { label: '1. Кнопка дзвоника до кліку', file: '04-notifications-bell-layers__1-bell-closed.jpg' },
+      { label: '2. Мить +150ms (відкриття панелі)', file: '04-notifications-bell-layers__2-bell-150ms.jpg', voorFile: '04-notifications-bell-layers__2-bell-140ms.jpg' },
+      { label: '3. Повністю відкрита панель (усі елементи)', file: '04-notifications-bell-layers__3-bell-settled.jpg' }
+    ],
+    castScenario: '04-notifications-bell-layers',
+    options: [
+      { value: 'ecosystem_clean', label: 'Залишити «Сповіщення Екосистеми» (MeldingenPortaal), але спростити шапку панелі (Рекомендовано)', desc: 'Єдиний потік подій усіх 15 сервісів без зайвих 9 іконок і подвійних запитів.' },
+      { value: 'meldingen_v2_only', label: 'Залишити компактний режим v2 (meldingen-v2)', desc: 'Мінімалістичний список без важких правил і вкладок екосистеми.' },
+      { value: 'keep_v1_classic', label: 'Повернутися до класичної простої панелі v1', desc: 'Найлегший варіант без журналу і капсул.' },
+      { value: 'keep_all_modes', label: 'Лишити перемикач режимів (прибрати лише подвійний мережевий запит)', desc: 'Залишає гнучкість, оптимізуючи лише швидкість.' }
+    ]
+  },
+  {
+    num: 5,
+    id: 'account-menu-v2-v3',
+    cat: 'visual',
+    sev: 'choice',
+    sevLabel: 'Дубль v2 + v3 у БД',
+    scenarioIds: ['05-account-menu-and-palettes', '09-id-security-settings'],
+    title: 'Меню облікового запису (аватарка): одночасно увімкнені accountmenu-v2 та accountmenu-v3 + 4 режими на /menu',
+    whatHappens: 'У базі одночасно увімкнені обидва прапорці accountmenu-v2=t і accountmenu-v3=t. У налаштуваннях /menu користувач може перемикати «Орбіта світлин (Режим А)» vs «Секційна картка (Режим Б)» + 4 стилі, а CanoniekAccountMenu.tsx (1645 рядків!) тримає у бандлі код і v1, і v2, і v3, плюс виклик /api/owner/session/accounts ×3 рази.',
+    whyConflict: 'AccountMenuV3 додали поверх v2 і v1 через різні прапорці замість заміни, через що компонент роздувся до 1645 рядків і тягне зайві залежності.',
+    whyAction: 'Оберіть на скриншотах, який вигляд випадаючого меню аватарки ви хочете залишити основним — тоді ми приберемо зайвий код і прискоримо рендер.',
+    frames: [
+      { label: 'Випадаюче меню v3 («Орбіта світлин»)', file: '05-account-menu-and-palettes__2-account-menu-open.jpg' },
+      { label: 'Вибір стилів меню у /menu', file: '09-id-security-settings__3-id-settings-menu-modes.jpg' },
+      { label: 'Перемикання у Технічний простір', file: '05-account-menu-and-palettes__6-tech-space-switch.jpg' }
+    ],
+    castScenario: '05-account-menu-and-palettes',
+    options: [
+      { value: 'v3_orbit', label: 'Залишити AccountMenu v3 («Орбіта світлин» — як на скриншоті) і видалити v1/v2 (Рекомендовано)', desc: 'Швидке перемикання акаунтів кружечками + Простір Звичайний/Технічний.' },
+      { value: 'v3_section', label: 'Залишити AccountMenu v3 («Секційна картка», Режим Б)', desc: 'Велика картка активного профілю + розкривний список.' },
+      { value: 'v2_compact', label: 'Залишити компактне v2 з прямими кнопками палітр «Макет / Класика»', desc: 'Без орбіти, але з прямим доступом до палітр у 1 клік.' }
+    ]
+  },
+  {
+    num: 6,
+    id: 'palettes-and-themes',
+    cat: 'visual',
+    sev: 'choice',
+    sevLabel: 'Важливий візуальний вибір!',
+    scenarioIds: ['05-account-menu-and-palettes', '09-id-security-settings'],
+    title: 'Палітри, теми оформлення та нижній банер Cookie (щоб не видалити те, що вам подобається)',
+    whatHappens: 'У системі паралельно існують кілька систем палітр: стандартні («Кольори» / Світла / Темна / За добою), «Макет» (золотисто-земляні акценти, яку видно на скриншотах), «Біла класика», «Чорна класика» + налаштування щільності/руху у /personalisatie. Водночас банер «Реп’яшки (cookie) та аналітика» (#toestemming-band) перекриває нижню частину інтерфейсу.',
+    whyConflict: 'Окремі CSS-змінні для «Макет», «Класика» і базових тем вантажаться паралельно й ініціалізуються через окремий React-корінь #toestemming-band.',
+    whyAction: 'Позначте нижче галочками ВСІ палітри, які ви хочете зберегти — інші можна безпечно прибрати або сховати в «Розширені налаштування».',
+    frames: [
+      { label: 'Налаштування вигляду й щільності', file: '09-id-security-settings__2-id-settings-appearance.jpg' },
+      { label: 'Вигляд «Макет» (на прикладі Huis)', file: '07c-huis-vnext-live__1-huis-vnext-overview.jpg' },
+      { label: 'Стандартна бірюзова тема (Hub)', file: '03-hub-tabs-layer-flash__3-notes-vnext-settled.jpg' }
+    ],
+    castScenario: '09-id-security-settings',
+    options: [
+      { value: 'keep_selected_palettes', label: 'Залишити тільки позначені нижче палітри, інші прибрати з коду', desc: 'Чистіший CSS без зайвих перемикачів.' },
+      { value: 'keep_all_palettes', label: 'Залишити всі палітри, просто сховати рідкісні в /personalisatie', desc: 'Нічого не видаляємо з дизайну, але спрощуємо меню аватарки.' }
+    ],
+    multiLabel: 'Які палітри та елементи ОБОВ’ЯЗКОВО залишити:',
+    multiOptions: [
+      { id: 'pal_default', label: 'Стандартна тема («Кольори» / бірюзовий акцент, Світла/Темна)' },
+      { id: 'pal_maquette', label: 'Студійна палітра «Макет» (золотисто-теплий акцент)' },
+      { id: 'pal_klassiek_wit', label: 'Прагматична «Біла класика»' },
+      { id: 'pal_klassiek_zwart', label: 'Прагматична «Чорна класика»' },
+      { id: 'hide_cookie_after_accept', label: 'Прибрати настирливий банер Cookie після першого кліку на всіх піддоменах' }
+    ]
+  },
+  {
+    num: 7,
+    id: 'huis-3-variants',
+    cat: 'visual',
+    sev: 'choice',
+    sevLabel: '3 паралельні варіанти UI',
+    scenarioIds: ['07a-huis-oud', '07b-huis-static-maquette', '07c-huis-vnext-live'],
+    title: 'Розумний дім (huis.tarasevych.com): 3 варіанти інтерфейсу — який має залишитися?',
+    whatHappens: 'Зараз на huis.* співіснують: (A) старий SmartHomeOud (при вимкненому huis-vnext — візуально майже дублює порожній екран vNext), (B) живий HuisPagina vNext з підключенням Home Assistant (3828 ms на старті), і (C) окрема статична HTML-сторінка /huis-maquette/ («Живий дім» із пультом сценаріїв, графіком кімнат і термостатами — відкривається за 1390 ms лише в 4 запити!).',
+    whyConflict: 'DomoticaWeergave.tsx тримає в собі старий SmartHomeOud та HuisPagina, тоді як /huis-maquette/ є окремою статичною вітриною, схожою на повний пульт будинку.',
+    whyAction: 'Порівняйте 3 скриншоти поруч і вкажіть, які з варіантів залишати. Це не дозволить випадково видалити улюблений пульт чи симулятор.',
+    frames: [
+      { label: 'A. Старий SmartHomeOud (huis-vnext OFF)', file: '07a-huis-oud__1-smart-home-oud.jpg' },
+      { label: 'B. Статичний макет /huis-maquette/', file: '07b-huis-static-maquette__1-huis-maquette-html.jpg' },
+      { label: 'C. Новий Huis vNext (огляд + Home Assistant)', file: '07c-huis-vnext-live__1-huis-vnext-overview.jpg' },
+      { label: 'C2. Вкладка Huis vNext', file: '07c-huis-vnext-live__2-huis-vnext-tab.jpg' }
+    ],
+    castScenario: '07c-huis-vnext-live',
+    options: [
+      { value: 'vnext_plus_maquette', label: 'Прибрати старий SmartHomeOud; залишити живий Huis vNext + демо /huis-maquette/ (якщо потрібне як зразок)', desc: 'Позбуваємося мертвого старого шару; живий дім працює через Huis vNext.' },
+      { value: 'port_maquette_design_to_vnext', label: 'Перенести дизайн /huis-maquette/ у живий Huis vNext і прибрати окрему статичну папку та SmartHomeOud', desc: 'Єдиний сучасний пульт керування реальним будинком.' },
+      { value: 'vnext_only', label: 'Тільки живий Huis vNext (видалити SmartHomeOud та /huis-maquette/)', desc: 'Максимально легкий модуль будинку.' }
+    ]
+  },
+  {
+    num: 8,
+    id: 'identity-methods-and-route',
+    cat: 'visual',
+    sev: 'high',
+    sevLabel: '21× /api/flags + дубль способів входу',
+    scenarioIds: ['09-id-security-settings'],
+    title: 'Ідентичність (id.*): дубль aanmeldmethoden-kaart-v2 + vnext та редирект ?lang= у canonical-service.js',
+    whatHappens: 'Перехід по 3 сторінках /aanmeldmethoden → /personalisatie → /menu зайняв 8325 мс і згенерував 628 HTTP-запитів (зокрема POST /api/flags ×21 і OFREP mobiel-breedte-veilig-v1 ×4). На «Способах входу» одночасно активні старіший картковий шар (aanmeldmethoden-kaart-v2) і новий (aanmeldmethoden-vnext). У персоналізації ліве меню і 5 підвкладок дублюють ті самі розділи.',
+    whyConflict: 'Окрім двох активних прапорців для однієї сторінки, ?lang=uk у URL змушує canonical-service.js виконувати примусове перезавантаження location.replace(), подвоюючи завантаження документа.',
+    whyAction: 'Залишити один шар для «Способів входу» (vNext з картками та новими методами RELEASE-001: ПК і Telegram) і замінити жорстке location.replace для ?lang= на history.replaceState без перезавантаження.',
+    frames: [
+      { label: 'Способи входу (/aanmeldmethoden)', file: '09-id-security-settings__1-id-security-methods.jpg' },
+      { label: 'Налаштування (/personalisatie)', file: '09-id-security-settings__2-id-settings-appearance.jpg' },
+      { label: 'Меню й простір (/menu)', file: '09-id-security-settings__3-id-settings-menu-modes.jpg' }
+    ],
+    castScenario: '09-id-security-settings',
+    options: [
+      { value: 'id_vnext_clean', label: 'Залишити aanmeldmethoden-vnext + безперезавантажний ?lang= через history.replaceState (Рекомендовано)', desc: 'Прибирає подвійне перезавантаження сторінки та зайві 10+ викликів API.' },
+      { value: 'id_cards_only', label: 'Залишити компактні картки без повної сторінки vNext', desc: 'Якщо подобається простіший старий вигляд без майстрів підключення.' },
+      { value: 'keep_as_is', label: 'Залишити як є', desc: 'Не змінювати поведінку id.*.' }
+    ]
+  },
+  {
+    num: 9,
+    id: 'mail-and-attachments',
+    cat: 'speed',
+    sev: 'high',
+    sevLabel: '11.5 с + 485 запитів',
+    scenarioIds: ['08-mail-workspace-attachments'],
+    title: 'Пошта (mail.*): 11.5 с на сценарій, ×4 запити акаунтів Google і два прапорці перегляду вкладень',
+    whatHappens: 'Завантаження Пошти + відкриття вікна «Написати» + перехід у /accounts зайняло 11559 мс і викликало 485 запитів: зокрема 16× POST /api/flags, 4× /api/owner/mail/google-suite/accounts, 2× /api/owner/hub/tech/ruimtes/status (648 ms!) і дублі mail/bootstrap, mail/accounts/list, mail/view-preferences/load.',
+    whyConflict: 'MailFunctioneelWeergave + GoogleMailWorkspace + MailAccountsHub і два прапорці вкладень (bijlage-viewer-v2 та bijlage-weergave-gedeeld-v1) ініціалізують контекст незалежно один від одного.',
+    whyAction: 'Об’єднати стан скриньок в один кеш контексту пошти та прибрати стару логіку перегляду вкладень, залишивши єдиний спільний v2-переглядач.',
+    frames: [
+      { label: 'Вхідні (mail.*)', file: '08-mail-workspace-attachments__1-mail-inbox.jpg' },
+      { label: 'Модальне вікно нового листа', file: '08-mail-workspace-attachments__2-mail-compose-modal.jpg' },
+      { label: 'Хаб акаунтів (/accounts)', file: '08-mail-workspace-attachments__3-mail-accounts-hub.jpg' }
+    ],
+    castScenario: '08-mail-workspace-attachments',
+    options: [
+      { value: 'mail_unified_cache', label: 'Залишити єдиний переглядач вкладень (v2 + shared) і закешувати bootstrap/accounts Пошти (Рекомендовано)', desc: 'Скорочує час переходу між поштою, листом і акаунтами вдвічі.' },
+      { value: 'mail_classic_attach', label: 'Прибрати новий переглядач вкладень, лишити базовий v1', desc: 'Тільки якщо в новому переглядачі вкладень вам щось заважає.' }
+    ]
+  },
+  {
+    num: 10,
+    id: 'cloud-and-afstemming',
+    cat: 'visual',
+    sev: 'high',
+    sevLabel: 'Перевантаження передзавантаження',
+    scenarioIds: ['06-cloud-preload-vs-vnext', '12-afstemming-and-github'],
+    title: 'Хмара (cloud.*) і Звірка (api.*/afstemming): старе передзавантаження + нашарування M4..M11 та адаптерів',
+    whatHappens: 'Хмара завантажилася за 5705 мс (447 запитів, 14× /api/flags, 3× mobiel-breedte-veilig-v1), причому VerenigdDienstApp імпортує старий CloudFunctioneelWeergave ще до рендеру CloudPagina. На /accounts одночасно живуть панелі M4, M5, M6, M8, M10, WebDAV і нове дерево cloud-adapters-boom-v1. А на api.* і github.* додатково падає HTTP 401 на /api/owner/uitrol/achtergrond.',
+    whyConflict: 'Поетапне впровадження M4 → M11 + Verbindingen v2 + Дерево адаптерів (RELEASE-001) додало багато прапорців і окремих викликів; аналогічно у Звірці паралельно увімкнені afstemming-vnext і afstemming-volledig-v1.',
+    whyAction: 'Прибрати імпорт старого CloudFunctioneelWeergave із preload, а на /accounts злити дублюючі списки M4..M11 у єдине «Дерево сховищ та адаптерів».',
+    frames: [
+      { label: 'Хмара на 120ms (до завершення прапорця)', file: '06-cloud-preload-vs-vnext__1-cloud-120ms.jpg', voorFile: '06-cloud-preload-vs-vnext__1-cloud-100ms.jpg' },
+      { label: 'Хмара vNext після стабілізації', file: '06-cloud-preload-vs-vnext__2-cloud-vnext-settled.jpg' },
+      { label: 'Акаунти й адаптери M4..M11 (/accounts)', file: '06-cloud-preload-vs-vnext__3-cloud-accounts-verbindingen.jpg' },
+      { label: 'Звірка (api.*/afstemming)', file: '12-afstemming-and-github__1-afstemming-vnext.jpg' }
+    ],
+    castScenario: '06-cloud-preload-vs-vnext',
+    options: [
+      { value: 'cloud_vnext_clean', label: 'Прибрати preload старого Cloud і злити налаштування підключень в одне дерево адаптерів (Рекомендовано)', desc: 'Мінус зайві завантаження при старті, чистіший /accounts.' },
+      { value: 'keep_m4_panels', label: 'Залишити окремі картки M4..M11 поруч із новим деревом', desc: 'Якщо ви звикли до детальних плашок політик M6.' }
+    ]
+  },
+  {
+    num: 11,
+    id: 'react-roots-observer-server',
+    cat: 'arch',
+    sev: 'crit',
+    sevLabel: 'Сервер + 5 коренів React',
+    scenarioIds: ['01-hub-cold-boot-pass1', '13-admin-tech-flags-updates'],
+    title: '5 окремих коренів React у main.tsx, помилкові 401 на /uitrol/achtergrond і фонові крони в HTTP-процесі',
+    whatHappens: 'main.tsx створює 5 незалежних React-дерев (createRoot) на кожній сторінці, а index.html вішає глобальний MutationObserver на весь <html> до 12 с. Смуга UitrolAchtergrondBand шле /api/owner/uitrol/achtergrond на всіх піддоменах (отримуючи 401 HTTP на huis, crm, api, github!). На боці Node Event-Loop пік під час фонових циклів сягав 166.07 мс. (Плюс виявлено баг у scripts/nahaduvannya-sync.mjs при бандлінгу.)',
+    whyConflict: 'Кожен системний банер (#toestemming-band, #tech-laag, #ext-update-band, #nieuwe-versie-band) монтувався окремим коренем React поза основним додатком, а внутрішні фонові крони (sleutelkluis, zoekIndexCron, googleSuiteSync) виконуються в тому ж процесі, що й ваші кліки.',
+    whyAction: 'Перенести перевірку /uitrol/achtergrond лише туди, де дозволено тех-сесію (або сховати за адмін-прапорцем — зникнуть усі 401!), звести допоміжні банери під один портал React і винести важкий пошук/індексацію з головного потоку запитів.',
+    frames: [
+      { label: 'Адмін: Секрети й ключі (/contour)', file: '13-admin-tech-flags-updates__1-admin-contour-secrets.jpg' },
+      { label: 'Адмін: Діагностика (/diagnostiek)', file: '13-admin-tech-flags-updates__3-admin-diagnostics.jpg' }
+    ],
+    castScenario: '13-admin-tech-flags-updates',
+    options: [
+      { value: 'portal_and_fix_401', label: 'Звести 5 коренів React у спільний портал + виправити 401 на /uitrol/achtergrond і захист у nahaduvannya-sync.mjs (Рекомендовано)', desc: 'Усуває 401 у консолі та розвантажує головний потік браузера.' },
+      { value: 'fix_401_only', label: 'Виправити тільки 401 /uitrol/achtergrond та піки Event-Loop, 5 коренів не чіпати', desc: 'Менш інвазивне втручання перед релізом.' }
+    ]
+  },
+  {
+    num: 12,
+    id: 'release001-ecosystem-integrations',
+    cat: 'release',
+    sev: 'high',
+    sevLabel: 'Найважчий вузол (14.1 с / 7.5 МБ) + 403/423',
+    scenarioIds: ['10-crm-ecosysteem-360', '11-ai-mcp-orchestration', '03-hub-tabs-layer-flash'],
+    title: 'Нові модулі RELEASE-001: ШІ/MCP (949 запитів / 7.5 МБ!), CRM (423 Locked) та Федерація завдань (403)',
+    whatHappens: 'Під час тесту RELEASE-001 виявилися 3 конкретні проблеми перед релізом: (1) Сценарій ШІ та MCP дав рекордну затримку 14181 мс, 949 запитів, 7.57 МБ і 34 дублікати (mcp/tokens/list, approvals, agents/list, agent/overzicht, agents/journaal повторились по ×4 рази по 900 мс кожен!). (2) Федерація завдань (taken-federatie-v1) при відкритті /taken повернула HTTP 403 на /api/owner/taken/federatie/overzicht. (3) CRM при закритому сейфі ключів повернув 423 Locked на /klantrelatiebeheer/overzicht.',
+    whyConflict: 'У MCP/AI кожна вкладка та панель логотипів брендів (merk-tabel.js ~934 ms) викликає одні й ті ж ендпоїнти незалежно. У Федерації завдань сервер вимагає суворого контексту або перевірки, якої бракує при переході з Hub. А у CRM користувач має бачити зрозумілу картку розблокування замість мовчазного 423.',
+    whyAction: 'Це критично полагодити ПЕРЕД тим, як ви встановите RELEASE-001 на бойовий сервер: закешувати спільні запити AI/MCP (замість ×4), перевірити доступи /api/owner/taken/federatie/overzicht (щоб зник 403) і забезпечити коректне авто-відкриття або підказку сейфа в CRM.',
+    frames: [
+      { label: 'ШІ (/agenten)', file: '11-ai-mcp-orchestration__1-ai-service.jpg' },
+      { label: 'MCP v2 Консоль (важке завантаження)', file: '11-ai-mcp-orchestration__2-mcp-v2-console.jpg' },
+      { label: 'MCP Інструменти й зв’язки', file: '11-ai-mcp-orchestration__3-mcp-tools-v2.jpg' },
+      { label: 'CRM при закритому сейфі (423 Locked)', file: '10-crm-ecosysteem-360__1-crm-list.jpg' }
+    ],
+    castScenario: '11-ai-mcp-orchestration',
+    options: [
+      { value: 'fix_all_release001', label: 'Полагодити всі 3 пункти в RELEASE-001 перед релізом (дедуплікація AI/MCP ×4, 403 у Федерації завдань, UX сейфа CRM) (Рекомендовано)', desc: 'Зробить новий реліз швидким і стабільним з першого дня на сервері.' },
+      { value: 'defer_heavy_mcp_flags', label: 'Полагодити 403/423, а важкі модулі RELEASE-001 поки тримати за прапорцями вимкненими на проді', desc: 'Безпечний поетапний запуск на бойовому сервері.' }
+    ]
+  }
+];
+
+let auditData = null;
+let auditVoorData = null;
+const state = { selections: {}, multi: {}, comments: {}, globalComment: '' };
+let filter = 'all';
+let draftTimer = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function scheduleDraftSave() {
+  const el = document.getElementById('draft-status');
+  el.textContent = 'Збереження чернетки...';
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(async () => {
+    try {
+      await fetch('/api/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload()),
+      });
+      el.textContent = 'Чернетку збережено на диск (' + new Date().toLocaleTimeString('uk-UA') + ')';
+    } catch {
+      el.textContent = 'Помилка автозбереження (перевірте локальний сервер).';
+    }
+  }, 280);
+}
+
+function buildPayload() {
+  return {
+    globalComment: state.globalComment || '',
+    selections: state.selections,
+    multi: state.multi,
+    comments: state.comments,
+    items: ITEMS.map((it) => {
+      const val = state.selections[it.id] || '';
+      const opt = it.options.find((o) => o.value === val);
+      const checkedIds = Object.entries(state.multi[it.id] || {}).filter(([, v]) => v).map(([k]) => k);
+      const multiLabels = (it.multiOptions || []).filter((m) => checkedIds.includes(m.id)).map((m) => m.label);
+      return {
+        num: it.num,
+        id: it.id,
+        title: it.title,
+        choice: val,
+        choiceLabel: opt ? opt.label : '(рішення ще не обрано)',
+        multiIds: checkedIds,
+        multiLabels,
+        comment: state.comments[it.id] || '',
+      };
+    }),
+  };
+}
+
+function updateProgress() {
+  const done = ITEMS.filter((it) => Boolean(state.selections[it.id])).length;
+  document.getElementById('progress-text').textContent = `Обрано ${done} із ${ITEMS.length}`;
+  document.getElementById('progress-fill').style.width = `${Math.round((done / ITEMS.length) * 100)}%`;
+}
+
+function scenarioSummary(id) {
+  return auditData?.scenarios?.find((s) => s.id === id) || null;
+}
+
+function scenarioVoorSummary(id) {
+  return auditVoorData?.scenarios?.find((s) => s.id === id) || null;
+}
+
+function fmtDelta(beforeVal, afterVal, unit = '', lowerIsBetter = true) {
+  if (beforeVal == null && afterVal == null) return '<span class="delta-flat">—</span>';
+  if (beforeVal == null) return `<span class="ba-mono">${esc(afterVal)}${unit}</span> <span class="pill" style="font-size:10px;">НОВИЙ</span>`;
+  if (afterVal == null) return `<span class="ba-mono">${esc(beforeVal)}${unit}</span> → —`;
+  const diff = Number((afterVal - beforeVal).toFixed(2));
+  const pct = beforeVal > 0 ? Math.round((diff / beforeVal) * 100) : 0;
+  let cls = 'delta-flat';
+  if (diff !== 0) {
+    const improved = lowerIsBetter ? diff < 0 : diff > 0;
+    cls = improved ? 'delta-good' : 'delta-bad';
+  }
+  const sign = diff > 0 ? '+' : '';
+  const pctTxt = beforeVal > 0 ? ` (${sign}${pct}%)` : '';
+  return `<span class="ba-mono" style="color:var(--muted)">${beforeVal}</span> → <strong class="ba-mono">${afterVal}${unit}</strong><br><span class="${cls}">${sign}${diff}${unit}${pctTxt}</span>`;
+}
+
+const players = new Map();
+
+function renderPlayerControl(cardEl, scenarioId) {
+  const sc = scenarioSummary(scenarioId);
+  if (!sc || !sc.castFrames || !sc.castFrames.length) return '';
+  const initIdx = Math.min(sc.castFrames.length - 1, Math.floor(sc.castFrames.length * 0.65));
+  return `
+    <div class="player-wrap" data-player="${esc(scenarioId)}" data-init-idx="${initIdx}">
+      <div class="player-stage" title="Натисніть для збільшення кадру">
+        <img src="/${esc(sc.castFrames[initIdx].file)}" alt="Скрінкаст ${esc(sc.titel)}" />
+        <div class="player-time">+${sc.castFrames[initIdx].atMs} ms (кадр ${initIdx + 1}/${sc.castFrames.length})</div>
+      </div>
+      <div class="player-controls">
+        <button type="button" class="p-btn primary" data-act="toggle">▶ Відео (${sc.castFrames.length} к.)</button>
+        <button type="button" class="p-btn" data-act="prev">◀</button>
+        <button type="button" class="p-btn" data-act="next">▶</button>
+        <input type="range" class="p-range" min="0" max="${sc.castFrames.length - 1}" value="${initIdx}" />
+        <button type="button" class="p-btn" data-act="speed" title="Швидкість відтворення">0.5×</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindPlayers() {
+  for (const [, p] of players) { clearTimeout(p.timer); }
+  players.clear();
+
+  document.querySelectorAll('[data-player]').forEach((wrap) => {
+    const id = wrap.getAttribute('data-player');
+    const sc = scenarioSummary(id);
+    if (!sc || !sc.castFrames?.length) return;
+    const frames = sc.castFrames;
+    const img = wrap.querySelector('.player-stage img');
+    const timeEl = wrap.querySelector('.player-time');
+    const range = wrap.querySelector('.p-range');
+    const toggleBtn = wrap.querySelector('[data-act="toggle"]');
+    const speedBtn = wrap.querySelector('[data-act="speed"]');
+    const speeds = [0.25, 0.5, 1];
+    let speedIdx = 1;
+    let idx = Number(wrap.getAttribute('data-init-idx') || 0);
+    let startedOnce = false;
+    let playing = false;
+    let timer = null;
+
+    const show = (i) => {
+      idx = Math.max(0, Math.min(frames.length - 1, i));
+      img.src = '/' + frames[idx].file;
+      range.value = String(idx);
+      timeEl.textContent = `+${frames[idx].atMs} ms (кадр ${idx + 1}/${frames.length})`;
+    };
+
+    const tick = () => {
+      if (!playing) return;
+      if (idx >= frames.length - 1) idx = 0; else idx++;
+      show(idx);
+      const nextIdx = idx >= frames.length - 1 ? 0 : idx + 1;
+      const rawDt = nextIdx > idx ? (frames[nextIdx].atMs - frames[idx].atMs) : 500;
+      const wait = Math.max(55, Math.min(900, Math.round(rawDt / speeds[speedIdx])));
+      timer = setTimeout(tick, wait);
+      players.set(id, { timer });
+    };
+
+    toggleBtn.addEventListener('click', () => {
+      playing = !playing;
+      if (playing && !startedOnce) { startedOnce = true; idx = -1; }
+      toggleBtn.textContent = playing ? '⏸ Пауза' : `▶ Відео (${frames.length} к.)`;
+      if (playing) tick(); else clearTimeout(timer);
+    });
+    wrap.querySelector('[data-act="prev"]').addEventListener('click', () => { playing = false; toggleBtn.textContent = `▶ Відео (${frames.length} к.)`; clearTimeout(timer); show(idx - 1); });
+    wrap.querySelector('[data-act="next"]').addEventListener('click', () => { playing = false; toggleBtn.textContent = `▶ Відео (${frames.length} к.)`; clearTimeout(timer); show(idx + 1); });
+    range.addEventListener('input', () => { playing = false; toggleBtn.textContent = `▶ Відео (${frames.length} к.)`; clearTimeout(timer); show(Number(range.value)); });
+    speedBtn.addEventListener('click', () => { speedIdx = (speedIdx + 1) % speeds.length; speedBtn.textContent = speeds[speedIdx] + '×'; });
+    img.addEventListener('click', () => openZoom(img.src));
+  });
+}
+
+function openZoom(src) {
+  document.getElementById('zoom-img').src = src;
+  document.getElementById('zoom-bg').classList.add('open');
+}
+
+function renderKPIs() {
+  const scenarios = auditData?.scenarios || [];
+  const voorScenarios = auditVoorData?.scenarios || [];
+  const commonIds = new Set(voorScenarios.map((s) => s.id));
+  const afterCommon = scenarios.filter((s) => commonIds.has(s.id));
+
+  const voorHttpSum = voorScenarios.reduce((a, s) => a + (s.httpCount || 0), 0);
+  const afterHttpSum = afterCommon.reduce((a, s) => a + (s.httpCount || 0), 0);
+  const voorOfrepSum = voorScenarios.reduce((a, s) => a + (s.ofrepCount || 0), 0);
+  const afterOfrepSum = scenarios.reduce((a, s) => a + (s.ofrepCount || 0), 0);
+  const totalFlags = auditData?.totalFlagsCount ?? 87;
+  const defaultOn = auditData?.defaultOnFlagsCount ?? 77;
+  const maxSettle = Math.max(0, ...scenarios.map((s) => s.clickToSettleMs || 0));
+  const voorMaxSettle = Math.max(0, ...voorScenarios.map((s) => s.clickToSettleMs || 0));
+  const elders = auditData?.eventLoopDelay?.maxMs ?? 0;
+  const voorElders = auditVoorData?.eventLoopDelay?.maxMs ?? 0;
+
+  const badge = document.getElementById('hero-badge');
+  if (badge) {
+    badge.textContent = `ЖИВИЙ СТЕНД · ${auditVoorData?.commit || 'afde75b8'} (До) → ${auditData?.commit || 'HEAD'} (Після) · Chromium + PostgreSQL 18.6`;
+  }
+
+  const kpis = [
+    { v: `${voorScenarios.length} → ${scenarios.length}`, l: 'Сценаріїв у Chromium (До → Після)', cls: 'accent' },
+    { v: `${defaultOn} / ${totalFlags}`, l: 'Прапорців увімкнено типово', cls: 'warn' },
+    { v: `${voorHttpSum} → ${afterHttpSum}`, l: 'Сума HTTP-запитів (спільні 16 сценаріїв)', cls: afterHttpSum <= voorHttpSum ? 'accent' : 'danger' },
+    { v: `${voorOfrepSum} → ${afterOfrepSum}`, l: 'OFREP-запитів (усі сценарії)', cls: afterOfrepSum === 0 ? 'accent' : 'warn' },
+    { v: `${voorMaxSettle} → ${maxSettle} ms`, l: 'Найдовший сценарій (До → Після)', cls: maxSettle <= voorMaxSettle ? 'accent' : 'danger' },
+    { v: `${voorElders} → ${elders} ms`, l: 'Піковий Event Loop Delay сервера', cls: elders < 50 ? 'accent' : 'danger' }
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map((k) =>
+    `<div class="kpi"><div class="v ${k.cls}">${esc(k.v)}</div><div class="l">${esc(k.l)}</div></div>`
+  ).join('');
+}
+
+function renderBeforeAfter() {
+  const after = auditData;
+  const voor = auditVoorData;
+  const metaEl = document.getElementById('ba-meta');
+  if (metaEl) {
+    metaEl.textContent = `До: ${voor?.commit || '—'} (${voor?.generatedAt ? new Date(voor.generatedAt).toLocaleString('uk-UA') : 'немає'}) · Після: ${after?.commit || '—'} (${after?.generatedAt ? new Date(after.generatedAt).toLocaleString('uk-UA') : 'немає'}) · Пакет: ${after?.package || '—'}`;
+  }
+
+  const eldMetrics = [
+    { key: 'p50Ms', label: 'Node ELD p50' },
+    { key: 'p95Ms', label: 'Node ELD p95' },
+    { key: 'p99Ms', label: 'Node ELD p99' },
+    { key: 'maxMs', label: 'Node ELD max (< 50 ms)' },
+  ];
+  const eldGrid = document.getElementById('ba-eld-grid');
+  if (eldGrid) {
+    eldGrid.innerHTML = eldMetrics.map((m) => {
+      const bv = voor?.eventLoopDelay?.[m.key];
+      const av = after?.eventLoopDelay?.[m.key];
+      return `<div class="ba-eld-card"><div class="lbl">${esc(m.label)}</div><div class="vals">${fmtDelta(bv, av, ' ms', true)}</div></div>`;
+    }).join('');
+  }
+
+  const voorMap = new Map((voor?.scenarios || []).map((s) => [s.id, s]));
+  const afterList = after?.scenarios || [];
+  const allIds = [...new Set([...(voor?.scenarios || []).map((s) => s.id), ...afterList.map((s) => s.id)])];
+  const afterMap = new Map(afterList.map((s) => [s.id, s]));
+
+  const tbody = document.getElementById('ba-tbody');
+  if (tbody) {
+    tbody.innerHTML = allIds.map((id) => {
+      const b = voorMap.get(id);
+      const a = afterMap.get(id);
+      const ref = a || b;
+      const bKb = b ? Math.round((b.totalBytes || 0) / 1024) : null;
+      const aKb = a ? Math.round((a.totalBytes || 0) / 1024) : null;
+      const bLt = b ? `${b.longTasksCount} (${b.maxLongTaskMs}ms)` : '—';
+      const aLt = a ? `${a.longTasksCount} (${a.maxLongTaskMs}ms)` : '—';
+      const bErr = b?.errors?.length ?? 0;
+      const aErr = a?.errors?.length ?? 0;
+      const errTitle = (a?.errors || []).join('\n');
+      const errCell = a
+        ? (aErr === 0
+            ? `<span class="ba-ok-badge">${b ? `${bErr} → ` : ''}0</span>`
+            : `<span class="ba-err-badge" title="${esc(errTitle)}">${b ? `${bErr} → ` : ''}${aErr}</span>`)
+        : '—';
+      return `
+        <tr>
+          <td>
+            <span class="ba-sc-id">${esc(id)}</span>
+            <span class="ba-sc-title">${esc(ref?.titel || id)}</span>
+          </td>
+          <td>${fmtDelta(b?.duurMs ?? null, a?.duurMs ?? null, 'ms', true)}</td>
+          <td>${fmtDelta(b?.httpCount ?? null, a?.httpCount ?? null, '', true)}</td>
+          <td>${fmtDelta(bKb, aKb, ' KB', true)}</td>
+          <td>${fmtDelta(b?.ofrepCount ?? null, a?.ofrepCount ?? null, '', true)}</td>
+          <td class="ba-mono">${esc(bLt)} → <strong>${esc(aLt)}</strong></td>
+          <td>${fmtDelta(b?.totalMutations ?? null, a?.totalMutations ?? null, '', true)}</td>
+          <td>${fmtDelta(b?.fcpMs ?? null, a?.fcpMs ?? null, 'ms', true)}</td>
+          <td>${errCell}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const sel = document.getElementById('ba-scenario-select');
+  if (sel) {
+    sel.innerHTML = allIds.map((id) => {
+      const ref = afterMap.get(id) || voorMap.get(id);
+      return `<option value="${esc(id)}">${esc(id)} — ${esc(ref?.titel || '')}</option>`;
+    }).join('');
+    const renderGallery = () => {
+      const sid = sel.value;
+      const b = voorMap.get(sid);
+      const a = afterMap.get(sid);
+      const bFrames = new Map((b?.frames || []).map((f) => [f.label, f]));
+      const aFrames = new Map((a?.frames || []).map((f) => [f.label, f]));
+      const labels = [...new Set([...bFrames.keys(), ...aFrames.keys()])];
+      const pairsEl = document.getElementById('ba-pairs');
+      if (!pairsEl) return;
+      pairsEl.innerHTML = labels.map((lbl) => {
+        const bf = bFrames.get(lbl);
+        const af = aFrames.get(lbl);
+        const bSrc = bf ? '/' + bf.file.replace(/^frames\//, 'frames-voor/') : '';
+        const aSrc = af ? '/' + af.file : '';
+        return `
+          <div class="ba-pair">
+            <div class="ba-pair-title">${esc(lbl)}</div>
+            <div class="ba-pair-imgs">
+              <div class="ba-shot" ${bSrc ? `data-zoom="${esc(bSrc)}"` : ''}>
+                ${bSrc ? `<img src="${esc(bSrc)}" alt="До: ${esc(lbl)}" />` : `<div style="height:130px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">Немає у baseline</div>`}
+                <div class="tag voor"><span>ДО (afde75b8)</span><span>${bf ? `+${bf.atMs}ms` : ''}</span></div>
+              </div>
+              <div class="ba-shot" ${aSrc ? `data-zoom="${esc(aSrc)}"` : ''}>
+                ${aSrc ? `<img src="${esc(aSrc)}" alt="Після: ${esc(lbl)}" />` : `<div style="height:130px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">Немає в поточному</div>`}
+                <div class="tag na"><span>ПІСЛЯ</span><span>${af ? `+${af.atMs}ms` : ''}</span></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      pairsEl.querySelectorAll('.ba-shot[data-zoom]').forEach((el) => {
+        el.addEventListener('click', () => openZoom(el.getAttribute('data-zoom')));
+      });
+    };
+    sel.onchange = renderGallery;
+    renderGallery();
+  }
+}
+
+function renderCards() {
+  const list = ITEMS.filter((it) => filter === 'all' || it.cat === filter);
+  const root = document.getElementById('cards');
+  root.innerHTML = list.map((it) => {
+    const metricsPills = it.scenarioIds.map((sid) => {
+      const sc = scenarioSummary(sid);
+      if (!sc) return '';
+      return `<span class="pill metric">${esc(sid)}: ${sc.clickToSettleMs}ms · ${sc.httpCount} req · ${Math.round(sc.totalBytes/1024)}KB</span>`;
+    }).join('');
+
+    const thumbsHtml = it.frames.map((f) => {
+      const vFile = f.voorFile || f.file;
+      return `
+      <div class="thumb">
+        <div class="thumb-pair">
+          <img src="/frames-voor/${esc(vFile)}" data-zoom="/frames-voor/${esc(vFile)}" alt="До: ${esc(f.label)}" title="До (afde75b8)" />
+          <img src="/frames/${esc(f.file)}" data-zoom="/frames/${esc(f.file)}" alt="Після: ${esc(f.label)}" title="Після" />
+        </div>
+        <div class="cap" title="${esc(f.label)}">До / Після · ${esc(f.label)}</div>
+      </div>
+    `;
+    }).join('');
+
+    const chosen = state.selections[it.id] || '';
+    const optsHtml = it.options.map((o) => `
+      <label class="opt ${chosen === o.value ? 'selected' : ''}">
+        <input type="radio" name="opt_${esc(it.id)}" value="${esc(o.value)}" ${chosen === o.value ? 'checked' : ''} data-item="${esc(it.id)}" />
+        <span>
+          <span class="ot">${esc(o.label)}</span>
+          <span class="od">${esc(o.desc)}</span>
+        </span>
+      </label>
+    `).join('');
+
+    const multiHtml = it.multiOptions ? `
+      <div class="multi-box">
+        <div class="m-label">${esc(it.multiLabel || 'Додаткові прапорці:')}</div>
+        <div class="m-chips">
+          ${it.multiOptions.map((m) => {
+            const on = Boolean(state.multi[it.id]?.[m.id]);
+            return `
+              <label class="m-chip ${on ? 'checked' : ''}">
+                <input type="checkbox" data-multi-item="${esc(it.id)}" data-multi-id="${esc(m.id)}" ${on ? 'checked' : ''} />
+                <span>${esc(m.label)}</span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    return `
+      <article class="card ${chosen ? 'decided' : ''}" id="card-${esc(it.id)}">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title"><span class="card-num">${it.num}</span> ${esc(it.title)}</h2>
+            <div class="pills">
+              <span class="pill sev-${it.sev}">${esc(it.sevLabel)}</span>
+              ${metricsPills}
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="explain-box">
+            <div class="sub-block">
+              <h4>Що відбувається від кліку до завершення</h4>
+              <p>${esc(it.whatHappens)}</p>
+            </div>
+            <div class="sub-block">
+              <h4>Чому виникає затримка / конфлікт шарів</h4>
+              <p>${esc(it.whyConflict)}</p>
+            </div>
+            <div class="sub-block">
+              <h4>Чому прибрати / об’єднати / оптимізувати</h4>
+              <p>${esc(it.whyAction)}</p>
+            </div>
+          </div>
+          <div class="media-box">
+            ${renderPlayerControl(null, it.castScenario)}
+            <div class="thumbs-grid">${thumbsHtml}</div>
+          </div>
+        </div>
+        <div class="decision-zone">
+          <h4>Ваше рішення щодо цього вузла:</h4>
+          <div class="opt-grid">${optsHtml}</div>
+          ${multiHtml}
+          <div class="comment-wrap">
+            <textarea data-comment="${esc(it.id)}" placeholder="Коментар або правка для агента (за потреби)...">${esc(state.comments[it.id] || '')}</textarea>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  root.querySelectorAll('input[type="radio"][data-item]').forEach((el) => {
+    el.addEventListener('change', (e) => {
+      const id = e.target.getAttribute('data-item');
+      state.selections[id] = e.target.value;
+      const card = document.getElementById('card-' + id);
+      card.classList.add('decided');
+      card.querySelectorAll('.opt').forEach((lbl) => lbl.classList.toggle('selected', lbl.querySelector('input').checked));
+      updateProgress();
+      scheduleDraftSave();
+    });
+  });
+
+  root.querySelectorAll('input[type="checkbox"][data-multi-item]').forEach((el) => {
+    el.addEventListener('change', (e) => {
+      const id = e.target.getAttribute('data-multi-item');
+      const mid = e.target.getAttribute('data-multi-id');
+      state.multi[id] = state.multi[id] || {};
+      state.multi[id][mid] = e.target.checked;
+      e.target.closest('.m-chip').classList.toggle('checked', e.target.checked);
+      scheduleDraftSave();
+    });
+  });
+
+  root.querySelectorAll('textarea[data-comment]').forEach((el) => {
+    el.addEventListener('input', (e) => {
+      state.comments[e.target.getAttribute('data-comment')] = e.target.value;
+      scheduleDraftSave();
+    });
+  });
+
+  root.querySelectorAll('[data-zoom]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openZoom(el.getAttribute('data-zoom'));
+    });
+  });
+
+  bindPlayers();
+  updateProgress();
+}
+
+async function init() {
+  const [resp, respVoor] = await Promise.all([fetch('/api/audit'), fetch('/api/audit-voor')]);
+  const data = await resp.json();
+  const dataVoor = respVoor.ok ? await respVoor.json() : { audit: null };
+  auditData = data.audit;
+  auditVoorData = dataVoor.audit;
+  if (data.draft) {
+    Object.assign(state.selections, data.draft.selections || {});
+    Object.assign(state.multi, data.draft.multi || {});
+    Object.assign(state.comments, data.draft.comments || {});
+    state.globalComment = data.draft.globalComment || '';
+    document.getElementById('global-comment').value = state.globalComment;
+  } else {
+    // За замовчуванням у палітрах вибираємо не втрачати стандарт + макет, але користувач вільно змінює
+    state.multi['palettes-and-themes'] = { pal_default: true, pal_maquette: true, hide_cookie_after_accept: true };
+    state.multi['flag-storm-and-chunks'] = { bundle_icons: true, fix_lang_redirect: true };
+  }
+  renderKPIs();
+  renderBeforeAfter();
+  renderCards();
+}
+
+document.getElementById('filters').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-filter]');
+  if (!btn) return;
+  filter = btn.getAttribute('data-filter');
+  document.querySelectorAll('.f-btn').forEach((b) => b.classList.toggle('active', b === btn));
+  renderCards();
+});
+
+document.getElementById('global-comment').addEventListener('input', (e) => {
+  state.globalComment = e.target.value;
+  scheduleDraftSave();
+});
+
+document.getElementById('btn-recommend').addEventListener('click', () => {
+  for (const it of ITEMS) {
+    state.selections[it.id] = it.options[0].value;
+  }
+  renderCards();
+  scheduleDraftSave();
+});
+
+function downloadMd(text) {
+  const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rishennya-audit-release001.md';
+  a.click();
+}
+
+document.getElementById('btn-download').addEventListener('click', async () => {
+  const res = await fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildPayload()) });
+  const d = await res.json();
+  downloadMd(d.markdown);
+});
+
+let lastMarkdown = '';
+document.getElementById('btn-submit').addEventListener('click', async () => {
+  const res = await fetch('/api/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(buildPayload()),
+  });
+  const d = await res.json();
+  lastMarkdown = d.markdown || '';
+  try { await navigator.clipboard.writeText(lastMarkdown); } catch {}
+  document.getElementById('modal-md').textContent = lastMarkdown;
+  document.getElementById('submit-modal').classList.add('open');
+  document.getElementById('draft-status').textContent = 'Відправлено і збережено в рішення-власника.md!';
+});
+
+document.getElementById('modal-close').addEventListener('click', () => document.getElementById('submit-modal').classList.remove('open'));
+document.getElementById('modal-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastMarkdown); } catch {} });
+document.getElementById('modal-dl').addEventListener('click', () => downloadMd(lastMarkdown));
+document.getElementById('zoom-bg').addEventListener('click', () => document.getElementById('zoom-bg').classList.remove('open'));
+
+init();
+</script>
+</body>
+</html>

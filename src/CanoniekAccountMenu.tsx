@@ -1,6 +1,4 @@
 import {
-  Suspense,
-  lazy,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,45 +6,25 @@ import {
   useState,
   type CSSProperties,
   type ChangeEvent,
-  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ladeBediening } from './plaatsing/plaatsing-staat';
 import {
-  Camera,
   Check,
-  ChevronDown,
-  FileText,
-  KeyRound,
-  LifeBuoy,
-  Languages,
-  LogOut,
   Moon,
-  Monitor,
-  Palette,
-  Plus,
-  Settings,
-  ShieldCheck,
   Sun,
-  SunMoon,
   UserRound,
-  Users,
   X,
 } from 'lucide-react';
 import StableAvatar from './StabielAvatar';
 // INTEG-001 (taal): één taalvlag-component (SVG-bestanden in src/taalvlaggen/), voor dit menu én het aanmeldscherm; geen emoji, geen CSS-blokjes.
 import MoviPrapor, { MOVA_NAAM, MOVA_VOLLEDIG } from './MoviPrapor';
-import { openTechVenster, techActief, techGebruiker, useTech } from './tech/tech-opslag';
-// Twee ruimtes (vlag tech-ruimtes-v2, standaard uit → precies het oude menu).
+import { techActief, techGebruiker, useTech } from './tech/tech-opslag';
+// Twee ruimtes (vlag tech-ruimtes-v2).
 import { useRuimtesV2 } from './tech/ruimtes/ruimtes-vlag';
 import { startRuimtes } from './tech/ruimtes/ruimtes-opslag';
-import { UITLOG_KEUZES, WOORDEN } from './tech/ruimtes/teksten';
-const RuimteWissel = lazy(() => import('./tech/ruimtes/RuimteWissel'));
 const UITLOG_GEBEURTENIS = 'mr-ruimtes-uitloggen';
 import { weergaveGebruiker } from './weergave/weergave-opslag';
-import { openDiagnose } from './diagnose/open';
-import { leesKeuze } from './thema/kern';
-import { hervatAuto, pauzeerAuto, useAutoStatus, zetPalet } from './thema/useThema';
 import {
   forgetAccountPreviewHistory,
   readAccountPreviewHistory,
@@ -54,30 +32,29 @@ import {
   type AccountPreviewHistoryItem,
 } from './account-voorbeeld-geschiedenis';
 import {
-  accountIdentityKey,
   buildCanonicalAccountMenuModel,
   isSameAccount,
   normalizeAccountMenuSnapshot,
-  rememberedAccountStatus,
   resolveAccountPhoto,
   type AccountMenuSnapshot,
   type AccountMenuUser,
   type AccountPresenceStatus,
-  type ExternalConnectableCandidate,
   type RememberedAccount,
 } from './canoniek-account-menu-model';
 import './canoniek-account-menu.css';
 import './account-afgemeld-menu.css'; // INTEG-001: afgemeld menu op een telefoon — paneel in het midden, kleine taalknop
-// UI-008 (vlag accountmenu-v2, standaard UIT): verfijnd menu. Zonder vlag blijft alles hieronder letterlijk zoals v6.
-import { avatarTip, useAccountmenuV2 } from './accountmenu-v2/vlag';
-import './accountmenu-v2/accountmenu-v2.css';
-import { useAccountmenuV3Voorkeuren } from './accountmenu-v3/accountmenu-v3-voorkeuren';
-import { useAccountmenuV3 } from './accountmenu-v3/vlag';
 import { AccountMenuV3 } from './accountmenu-v3/AccountMenuV3';
-import AanmeldKeuzePaneel from './aanmelden/AanmeldKeuzePaneel';
-import Vraag from './tech/Vraag';
 import { isLeesfout } from '../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../shared/foutuitleg';
+
+function avatarTip(lang: 'uk' | 'nl', naam: string, email: string, anderen: number): string {
+  const uk = lang === 'uk';
+  const rijen = [naam.trim(), email.trim()].filter((v, i, a) => v && a.indexOf(v) === i);
+  if (anderen > 0) {
+    rijen.push(uk ? `Ще облікових записів: ${anderen} — натисніть, щоб перемкнутися` : `Nog ${anderen} account(s) — klik om te wisselen`);
+  }
+  return rijen.join('\n');
+}
 
 export {
   rememberedAccountStatus,
@@ -296,18 +273,6 @@ const copy = {
  *   • `actie` is er alleen als dit account zelf een technisch profiel HEEFT: dan is het één knop (met de gewone
  *     bevestiging). Heeft het er geen, dan `geenRecht`: een eerlijke regel in plaats van een knop die zou falen.
  */
-/** UI-008: één ⓘ per blok in het v2-menu; vervangt de vaste uitlegregels (zelfde inhoud, alleen op verzoek). */
-const V2_HULP = {
-  sessie: {
-    wat: ['Вихід, додавання іншого облікового запису й вихід з усіх облікових записів у цьому браузері.', 'Afmelden, een ander account toevoegen en afmelden bij alle accounts in deze browser.'],
-    gevolg: [UITLOG_KEUZES[1].gevolg.uk, UITLOG_KEUZES[1].gevolg.nl],
-  },
-  weergave: {
-    wat: ['Мова сайту й тема. «Пристрій» — як у налаштуваннях телефона чи комп’ютера. «Авто» — темна, коли надворі темно (або за вашим розкладом).', 'Taal van de site en thema. «Apparaat» volgt de instelling van telefoon of computer. «Auto» — donker wanneer het buiten donker is (of volgens uw schema).'],
-    gevolg: ['Кольори теми й розклад автоперемикання — у «Налаштування → Вигляд і кольори» (кнопка з палітрою).', 'Themakleuren en het schema voor automatisch wisselen staan in «Instellingen → Weergave en kleuren» (knop met het palet).'],
-  },
-} as const;
-
 export type AccountWisselStand = { techBeeindigd: boolean; heeftTechProfiel: boolean; techActief: boolean; techGeladen: boolean };
 export type AccountWisselMelding = { kop: string; profielId: 'gebruiker' | 'technisch'; profiel: string; uitleg: string; actie: string | null; geenRecht: string | null };
 export const accountWisselMelding = (lang: 'uk' | 'nl', stand: AccountWisselStand): AccountWisselMelding => {
@@ -343,52 +308,6 @@ function Avatar({ user, size = 'regular' }: { user: AccountMenuUser; size?: 'pro
         ? <StableAvatar key={photo.src} src={photo.src} alt='' fallback={fallback} />
         : fallback}
     </span>
-  );
-}
-
-type PreviewItem = RememberedAccount | ExternalConnectableCandidate;
-
-function IllustrativePreviews({ items, mode }: { items: PreviewItem[]; mode: 'quick' | 'stacked' }) {
-  if (!items.length) return null;
-  return (
-    <span
-      className={mode === 'stacked' ? 'canonical-stacked-preview' : 'canonical-quick-previews'}
-      data-account-preview={mode}
-      data-preview-interactive='false'
-      aria-hidden='true'
-    >
-      {items.map((item, index) => (
-        <span
-          className='canonical-preview-avatar'
-          key={`${accountIdentityKey(item.user)}-${index}`}
-          style={mode === 'stacked' ? { '--preview-index': index } as CSSProperties : undefined}
-        >
-          <Avatar user={item.user} size='mini' />
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function IconAction({
-  icon,
-  label,
-  onClick,
-  className = '',
-  disabled = false,
-  children,
-}: {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-  className?: string;
-  disabled?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <button type='button' className={className} onClick={onClick} disabled={disabled}>
-      {icon}<span>{label}</span>{children}
-    </button>
   );
 }
 
@@ -433,12 +352,6 @@ export default function CanonicalAccountMenu({
   const t = copy[lang];
   const tech = useTech();
   const v2 = useRuimtesV2();
-  const am2Vlag = useAccountmenuV2();
-  const am3Vlag = useAccountmenuV3();
-  const menuVoorkeuren = useAccountmenuV3Voorkeuren();
-  const gekozenMenuStijl = menuVoorkeuren.indeling;
-  const am3 = am3Vlag && (gekozenMenuStijl === 'orbita' || gekozenMenuStijl === 'kaart');
-  const am2 = !am3 && am2Vlag;
   const mobielVenster = useMobielAccountVenster();
   useEffect(() => { if (v2) startRuimtes(); }, [v2]);
   // «Вийти з облікового запису на сайті» / «Вийти всюди» uit het venster «Вийти» (src/tech/ruimtes/UitloggenKeuze.tsx) → de echte afmelding hier.
@@ -453,9 +366,10 @@ export default function CanonicalAccountMenu({
   const root = useRef<HTMLDivElement>(null);
   const portaalRef = useRef<HTMLDivElement>(null);
   const taalMenuRef = useRef<HTMLDivElement>(null);
-  const photoInput = useRef<HTMLInputElement>(null);
   // UI-008: de tooltip van de kleine avatar noemt ook hoeveel andere accounts er zijn; die lijst één keer ophalen bij aanwijzen.
   const geladenVoorTip = useRef(false);
+  const loadInFlightRef = useRef<Promise<void> | null>(null);
+  const lastLoadMetaRef = useRef<{ uid: string; at: number }>({ uid: '', at: -1 });
   const [open, setOpen] = useState(false);
   const [taalMenuOpen, setTaalMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -477,13 +391,11 @@ export default function CanonicalAccountMenu({
    */
   const [gewisseld, setGewisseld] = useState<{ naam: string; email: string; techBeeindigd: boolean } | null>(null);
   const [wisselFout, setWisselFout] = useState<WisselFout | null>(null);
-  const [aanmeldKeuzeOpen, setAanmeldKeuzeOpen] = useState(false);
 
   const close = () => {
     setOpen(false);
     setTaalMenuOpen(false);
     setExpanded(false);
-    setAanmeldKeuzeOpen(false);
     setGewisseld(null);
     setWisselFout(null);
   };
@@ -521,24 +433,37 @@ export default function CanonicalAccountMenu({
     return next;
   };
 
-  const load = async () => {
+  const load = async (force = false) => {
     if (!onLoadAccounts) return;
-    setLoading(true);
-    setLoadFailed(false);
-    try {
-      applySnapshot(normalizeAccountMenuSnapshot(await onLoadAccounts()));
-    } catch (caught) {
-      const status = Number(
-        (caught as { status?: number; response?: { status?: number } })?.status ??
-          (caught as { response?: { status?: number } })?.response?.status ??
-          0,
-      );
-      if (user && status !== 401 && status !== 403) {
-        setLoadFailed(true);
+    const uid = user?.id || 'anon';
+    if (!force) {
+      if (loadInFlightRef.current) return loadInFlightRef.current;
+      if (lastLoadMetaRef.current.uid === uid && lastLoadMetaRef.current.at >= 0 && Date.now() - lastLoadMetaRef.current.at < 3_000) {
+        return;
       }
-    } finally {
-      setLoading(false);
     }
+    const taak = (async () => {
+      setLoading(true);
+      setLoadFailed(false);
+      try {
+        applySnapshot(normalizeAccountMenuSnapshot(await onLoadAccounts()));
+        lastLoadMetaRef.current = { uid, at: Date.now() };
+      } catch (caught) {
+        const status = Number(
+          (caught as { status?: number; response?: { status?: number } })?.status ??
+            (caught as { response?: { status?: number } })?.response?.status ??
+            0,
+        );
+        if (user && status !== 401 && status !== 403) {
+          setLoadFailed(true);
+        }
+      } finally {
+        setLoading(false);
+        if (loadInFlightRef.current === taak) loadInFlightRef.current = null;
+      }
+    })();
+    loadInFlightRef.current = taak;
+    return taak;
   };
 
   useEffect(() => {
@@ -647,13 +572,13 @@ export default function CanonicalAccountMenu({
           tekst: res.fout || (lang === 'uk' ? 'Не вдалося перемкнути обліковий запис.' : 'Kan niet naar dit account wisselen.'),
           reauth: res.reauth,
         });
-        void load();
+        void load(true);
         return;
       }
       const beeindigd = Number(res?.techBeeindigd || 0) > 0;
       setGewisseld({ naam: item.user.name || item.user.email, email: item.user.email, techBeeindigd: beeindigd });
       setExpanded(false);
-      void load();
+      void load(true);
     } catch {
       setGewisseld(null);
       setWisselFout({
@@ -673,6 +598,7 @@ export default function CanonicalAccountMenu({
     setLoadFailed(false);
     try {
       const next = applySnapshot(normalizeAccountMenuSnapshot(await onForgetAccount(item.grantId)));
+      lastLoadMetaRef.current = { uid: user?.id || 'anon', at: Date.now() };
       const retained = next.accounts.some((row) => isSameAccount(row.user, item.user)) || Boolean(displayUser && isSameAccount(displayUser, item.user));
       if (!retained) setHistory(forgetAccountPreviewHistory(item.user));
     } catch {
@@ -700,19 +626,7 @@ export default function CanonicalAccountMenu({
     }
   };
 
-  const light = theme === 'light';
-  const dark = theme === 'dark';
-  const device = theme === 'device';
-  const auto = theme === 'auto';
-  const autoStatus = useAutoStatus(theme);
-  const huidigPalet = leesKeuze(theme, autoStatus.palet).palet;
-  const wisselSysteemPalet = (doel: 'maquette' | 'klassiek-wit' | 'klassiek-zwart') => {
-    zetPalet(huidigPalet === doel ? 'kleur' : doel);
-    if (theme === 'plum-light' || theme === 'plum-dark') {
-      onTheme(theme === 'plum-dark' ? 'dark' : 'light');
-    }
-  };
-  const wisselMaquette = () => wisselSysteemPalet('maquette');
+  const dark = theme === 'dark' || theme === 'plum-dark';
   const showLogoutAll = Boolean(onLogoutAll) && model.shouldShowLogoutAll;
   const visibleRows = displayUser ? model.visibleExpandedAccounts : model.knownAccounts;
   const [portaalStijl, setPortaalStijl] = useState<CSSProperties>({});
@@ -722,7 +636,7 @@ export default function CanonicalAccountMenu({
     if (!open || typeof document === 'undefined') return;
     const chrome = document.querySelector<HTMLElement>('.canonical-chrome');
     chrome?.setAttribute('data-account-menu-open', '1');
-    const mobielLaag = Boolean(am3 && mobielVenster);
+    const mobielLaag = Boolean(mobielVenster);
 
     const werkBij = () => {
       const ctx = leesPortaalContext(theme);
@@ -779,14 +693,6 @@ export default function CanonicalAccountMenu({
           width: 'min(370px, calc(100vw - 24px))',
           maxHeight: `calc(100dvh - ${topPx + 14}px)`,
         };
-      } else if (vw <= 520 && !am3) {
-        stijl = {
-          top: '68px',
-          left: '10px',
-          right: 'auto',
-          width: 'calc(100vw - 20px)',
-          maxHeight: 'calc(100dvh - 80px)',
-        };
       } else {
         const topPx = rect && rect.height > 0
           ? Math.max(10, Math.round(rect.bottom + (ctx.opAanmelden ? 12 : 10)))
@@ -795,26 +701,18 @@ export default function CanonicalAccountMenu({
         const ankerRechts = rect && rect.right < 260
           ? { left: `${Math.max(10, Math.round(rect.left))}px`, right: 'auto' as const }
           : { right: `${rechtPx}px`, left: 'auto' as const };
-        const maxHoogte = am3
-          ? undefined
-          : ctx.opAanmelden
-            ? `min(650px, calc(100dvh - ${topPx + 14}px))`
-            : `min(760px, calc(100dvh - ${topPx + 16}px))`;
         stijl = {
           top: `${topPx}px`,
           ...ankerRechts,
-          ...(maxHoogte ? { maxHeight: maxHoogte } : {}),
         };
       }
 
       // MENU-STROOK-001: меню v3 — межа висоти картки за вікном (прокрутка всередині картки), див. src/canoniek-account-menu.css.
       // NL: v3 — maximale kaarthoogte volgens het venster; de kaart scrollt zelf.
-      if (am3) {
-        const grens = typeof stijl.maxHeight === 'string'
-          ? stijl.maxHeight
-          : `calc(100dvh - ${(parseInt(String(stijl.top), 10) || 70) + 16}px)`;
-        stijl = { ...stijl, ['--am3-portaal-max' as string]: grens } as CSSProperties;
-      }
+      const grens = typeof stijl.maxHeight === 'string'
+        ? stijl.maxHeight
+        : `calc(100dvh - ${(parseInt(String(stijl.top), 10) || 70) + 16}px)`;
+      stijl = { ...stijl, ['--am3-portaal-max' as string]: grens } as CSSProperties;
       setPortaalStijl((prev) => (JSON.stringify(prev) === JSON.stringify(stijl) ? prev : stijl));
     };
 
@@ -837,220 +735,7 @@ export default function CanonicalAccountMenu({
       window.removeEventListener('scroll', werkBij, true);
       window.visualViewport?.removeEventListener('resize', werkBij);
     };
-  }, [open, am3, mobielVenster, displayUser, theme, huidigPalet]);
-
-  const list = (
-    <div className='canonical-account-list' data-account-list={displayUser ? 'other-known' : 'known'}>
-      {visibleRows.length ? visibleRows.map((item) => {
-        const status = rememberedAccountStatus(item);
-        return (
-          <div
-            className={`canonical-account-row status-${status}`}
-            key={item.grantId || accountIdentityKey(item.user)}
-            data-account-row-status={status}
-            data-current-account='false'
-          >
-            <button
-              type='button'
-              className='canonical-account-select'
-              disabled={busy || selecting === item.grantId || !item.grantId}
-              onClick={() => void select(item)}
-            >
-              <Avatar user={item.user} />
-              <span className='canonical-account-copy' data-account-visual-isolation='text'>
-                <strong>{item.user.name || item.user.email}</strong>
-                <small>{item.user.email}</small>
-                <span className='canonical-account-statuses'>
-                  <em>
-                    {selecting === item.grantId
-                      ? (lang === 'uk' ? 'Переходимо до входу…' : 'Doorsturen naar aanmelding…')
-                      : rememberedAccountStatusLabel(status, lang)}
-                  </em>
-                </span>
-              </span>
-              {selecting === item.grantId
-                ? <span className='canonical-account-spinner' />
-                : <ChevronDown className='canonical-account-enter' />}
-            </button>
-            {onForgetAccount && item.grantId && (
-              <button
-                type='button'
-                className='canonical-account-forget'
-                aria-label={`${t.forget}: ${item.user.email}`}
-                title={t.forget}
-                disabled={busy || forgetting === item.grantId}
-                onClick={() => void forget(item)}
-              >
-                <X />
-              </button>
-            )}
-          </div>
-        );
-      }) : <p className='canonical-account-empty'>{t.none}</p>}
-    </div>
-  );
-
-  const controls = (
-    <div className='canonical-preference-strip with-plum'>
-      <div className='canonical-compact-setting' aria-label={t.language} title={t.language}>
-        <Languages />
-        <div className='canonical-segmented language-switch' role='group' aria-label={t.language}>
-          <button type='button' className={lang === 'uk' ? 'active' : ''} onClick={() => onLanguage('uk')}>
-            <MoviPrapor taal='uk' /><b>{MOVA_NAAM.uk}</b>
-          </button>
-          <button type='button' className={lang === 'nl' ? 'active' : ''} onClick={() => onLanguage('nl')}>
-            <MoviPrapor taal='nl' /><b>{MOVA_NAAM.nl}</b>
-          </button>
-        </div>
-      </div>
-      <span className='canonical-setting-divider' />
-      <div className='canonical-compact-setting' aria-label={t.theme} title={t.theme}>
-        <Palette />
-        <div className='canonical-segmented theme-switch' role='group' aria-label={t.theme}>
-          <button type='button' className={light ? 'active' : ''} onClick={() => onTheme('light')}>
-            <Sun /><b>{t.light}</b>
-          </button>
-          <button type='button' className={dark ? 'active' : ''} onClick={() => onTheme('dark')}>
-            <Moon /><b>{t.dark}</b>
-          </button>
-          <button type='button' className={device ? 'active' : ''} onClick={() => onTheme('device')}>
-            <Monitor /><b>{t.device}</b>
-          </button>
-          <button type='button' className={auto ? 'active' : ''} onClick={() => onTheme('auto')} title={t.autoHint} data-thema-auto>
-            <SunMoon /><b>{t.auto}</b>
-          </button>
-        </div>
-      </div>
-      {auto && (
-        <div className='canonical-thema-auto' data-thema-auto-status={autoStatus.gepauzeerd ? 'gepauzeerd' : 'actief'}>
-          <button type='button' className='canonical-thema-pauze' onClick={() => (autoStatus.gepauzeerd ? hervatAuto() : pauzeerAuto())} data-thema-pauze>
-            {autoStatus.gepauzeerd ? t.hervat : t.pauze}
-          </button>
-        </div>
-      )}
-      <div className='canonical-thema-kleuren-link' style={{ justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <button
-          type='button'
-          aria-pressed={huidigPalet === 'maquette'}
-          title={t.maquetteHint}
-          onClick={wisselMaquette}
-          data-thema-maquette={huidigPalet === 'maquette' ? 'aan' : 'uit'}
-        >
-          {huidigPalet === 'maquette' ? t.maquetteAan : t.maquette}
-        </button>
-        <button
-          type='button'
-          aria-pressed={huidigPalet === 'klassiek-wit'}
-          title={t.klassiekWitHint}
-          onClick={() => wisselSysteemPalet('klassiek-wit')}
-          data-thema-klassiek-wit={huidigPalet === 'klassiek-wit' ? 'aan' : 'uit'}
-        >
-          {huidigPalet === 'klassiek-wit' ? t.klassiekWitAan : t.klassiekWit}
-        </button>
-        <button
-          type='button'
-          aria-pressed={huidigPalet === 'klassiek-zwart'}
-          title={t.klassiekZwartHint}
-          onClick={() => wisselSysteemPalet('klassiek-zwart')}
-          data-thema-klassiek-zwart={huidigPalet === 'klassiek-zwart' ? 'aan' : 'uit'}
-        >
-          {huidigPalet === 'klassiek-zwart' ? t.klassiekZwartAan : t.klassiekZwart}
-        </button>
-        <button type='button' onClick={() => { close(); onThemeColors?.(); }} data-thema-kleuren>{t.kleuren}</button>
-      </div>
-    </div>
-  );
-
-  const themaKnoppen = [
-    { id: 'light' as const, aan: light, icon: <Sun />, label: t.light },
-    { id: 'dark' as const, aan: dark, icon: <Moon />, label: t.dark },
-    { id: 'device' as const, aan: device, icon: <Monitor />, label: t.device },
-    { id: 'auto' as const, aan: auto, icon: <SunMoon />, label: t.auto },
-  ];
-  const controlsV2 = (
-    <div className='am2-blok am2-weergave' data-am2-blok='weergave'>
-      <div className='am2-rij' role='group' aria-label={t.language}>
-        <span className='am2-rij-kop' title={t.language}><Languages aria-hidden='true' /><span className='am2-verborgen'>{t.language}</span></span>
-        <div className='canonical-segmented am2-seg language-switch' role='group' aria-label={t.language}>
-          <button type='button' className={lang === 'uk' ? 'active' : ''} aria-pressed={lang === 'uk'} onClick={() => onLanguage('uk')} title={MOVA_VOLLEDIG.uk} lang='uk'>
-            <span className='am2-vlag' data-am2-vlag='uk' aria-hidden='true'><MoviPrapor taal='uk' /></span><b>{MOVA_NAAM.uk}</b>
-          </button>
-          <button type='button' className={lang === 'nl' ? 'active' : ''} aria-pressed={lang === 'nl'} onClick={() => onLanguage('nl')} title={MOVA_VOLLEDIG.nl} lang='nl'>
-            <span className='am2-vlag' data-am2-vlag='nl' aria-hidden='true'><MoviPrapor taal='nl' /></span><b>{MOVA_NAAM.nl}</b>
-          </button>
-        </div>
-        <Vraag help={V2_HULP.weergave} uk={lang === 'uk'} label={`${t.language} · ${t.theme}`} />
-      </div>
-      <div className='am2-rij' role='group' aria-label={t.theme}>
-        <span className='am2-rij-kop' title={t.theme}><Palette aria-hidden='true' /><span className='am2-verborgen'>{t.theme}</span></span>
-        <div className='canonical-segmented am2-seg theme-switch' role='group' aria-label={t.theme}>
-          {themaKnoppen.map((k) => (
-            <button key={k.id} type='button' className={k.aan ? 'active' : ''} aria-pressed={k.aan} aria-label={k.label} title={k.id === 'auto' ? t.autoHint : k.label} onClick={() => onTheme(k.id)} data-thema-auto={k.id === 'auto' ? '' : undefined} data-am2-thema={k.id}>
-              {k.icon}<b className='am2-thema-naam'>{k.label}</b>
-            </button>
-          ))}
-        </div>
-        {auto ? (
-          <button type='button' className='am2-ikoon' data-thema-pauze aria-label={autoStatus.gepauzeerd ? t.hervat : t.pauze} title={autoStatus.gepauzeerd ? t.hervat : t.pauze} aria-pressed={autoStatus.gepauzeerd} onClick={() => (autoStatus.gepauzeerd ? hervatAuto() : pauzeerAuto())} data-thema-auto-status={autoStatus.gepauzeerd ? 'gepauzeerd' : 'actief'}>
-            {autoStatus.gepauzeerd ? <SunMoon /> : <Moon />}
-          </button>
-        ) : null}
-        <button type='button' className='am2-ikoon' data-thema-kleuren aria-label={t.kleuren.replace('…', '')} title={t.kleuren.replace('…', '')} onClick={() => { close(); onThemeColors?.(); }}>
-          <Settings />
-        </button>
-      </div>
-      <button
-        type='button'
-        className='canonical-menu-action'
-        aria-pressed={huidigPalet === 'maquette'}
-        title={t.maquetteHint}
-        onClick={wisselMaquette}
-        data-thema-maquette={huidigPalet === 'maquette' ? 'aan' : 'uit'}
-      >
-        <Palette aria-hidden='true' />
-        <span>{t.maquette}</span>
-        <em className={`am2-stand${huidigPalet === 'maquette' ? ' is-aan' : ''}`}>
-          {huidigPalet === 'maquette' ? (lang === 'uk' ? 'увімкнено' : 'aan') : (lang === 'uk' ? 'вимкнено' : 'uit')}
-        </em>
-      </button>
-      <button
-        type='button'
-        className='canonical-menu-action'
-        aria-pressed={huidigPalet === 'klassiek-wit'}
-        title={t.klassiekWitHint}
-        onClick={() => wisselSysteemPalet('klassiek-wit')}
-        data-thema-klassiek-wit={huidigPalet === 'klassiek-wit' ? 'aan' : 'uit'}
-      >
-        <Sun aria-hidden='true' />
-        <span>{t.klassiekWit}</span>
-        <em className={`am2-stand${huidigPalet === 'klassiek-wit' ? ' is-aan' : ''}`}>
-          {huidigPalet === 'klassiek-wit' ? (lang === 'uk' ? 'увімкнено' : 'aan') : (lang === 'uk' ? 'вимкнено' : 'uit')}
-        </em>
-      </button>
-      <button
-        type='button'
-        className='canonical-menu-action'
-        aria-pressed={huidigPalet === 'klassiek-zwart'}
-        title={t.klassiekZwartHint}
-        onClick={() => wisselSysteemPalet('klassiek-zwart')}
-        data-thema-klassiek-zwart={huidigPalet === 'klassiek-zwart' ? 'aan' : 'uit'}
-      >
-        <Moon aria-hidden='true' />
-        <span>{t.klassiekZwart}</span>
-        <em className={`am2-stand${huidigPalet === 'klassiek-zwart' ? ' is-aan' : ''}`}>
-          {huidigPalet === 'klassiek-zwart' ? (lang === 'uk' ? 'увімкнено' : 'aan') : (lang === 'uk' ? 'вимкнено' : 'uit')}
-        </em>
-      </button>
-    </div>
-  );
-
-  const footer = (
-    <div className='canonical-account-legal'>
-      <a href='?legal=privacy' data-legal-link='privacy' onClick={close}><ShieldCheck />{t.privacy}</a>
-      <span>·</span>
-      <a href='?legal=terms' data-legal-link='terms' onClick={close}><FileText />{t.terms}</a>
-    </div>
-  );
+  }, [open, mobielVenster, displayUser, theme]);
 
   const wisselMeldingData = gewisseld
     ? {
@@ -1068,7 +753,7 @@ export default function CanonicalAccountMenu({
     <div
       className='canonical-account-menu'
       ref={root}
-      data-account-menu-version='v6'
+      data-account-menu-version='v3'
       data-account-menu-model='canonical-v1'
       data-account-menu-expanded={expanded ? 'true' : 'false'}
       data-current-account-header-only={model.currentAccount ? 'true' : 'not-applicable'}
@@ -1079,8 +764,7 @@ export default function CanonicalAccountMenu({
       data-first-login={model.isFirstLogin ? 'true' : 'false'}
       data-signed-out={!displayUser ? 'true' : 'false'}
       data-profile-photo-control={onProfilePhotoChange ? 'enabled' : 'unavailable'}
-      data-account-menu-v2={am2 ? 'aan' : undefined}
-      data-account-menu-v3={am3 ? 'aan' : undefined}
+      data-account-menu-v3='aan'
     >
       {!displayUser && <div className='mr-sign-in-quick-controls' role='group' aria-label={lang === 'uk' ? 'Мова й тема' : 'Taal en thema'}>
         {/* HERSTEL-001 (K1-T1): compacte taalpil (vlag + korte taalnaam, 38 px hoog) op één gelijke as en oppervlak
@@ -1147,17 +831,16 @@ export default function CanonicalAccountMenu({
             onTheme(theme === 'dark' ? 'light' : theme === 'plum-dark' ? 'plum-light' : theme === 'plum-light' ? 'plum-dark' : 'dark');
           }}
         >
-          {dark || theme === 'plum-dark' ? <Moon aria-hidden='true'/> : <Sun aria-hidden='true'/>}
+          {dark ? <Moon aria-hidden='true'/> : <Sun aria-hidden='true'/>}
         </button>
       </div>}
       <button
         type='button'
         className={`canonical-avatar-trigger${!displayUser ? ' is-icoon' : ''}`}
-        aria-label={open ? t.close : (am2 || am3) && displayUser ? `${t.accounts}: ${displayUser.name || displayUser.email}` : t.accounts}
-        title={(am2 || am3) && !open && displayUser ? avatarTip(lang, displayUser.name || '', displayUser.email || '', model.knownAccounts.filter((a) => !isSameAccount(a.user, displayUser)).length) : undefined}
-        data-am2-tip={am2 && displayUser ? 'ja' : undefined}
-        onPointerEnter={(am2 || am3) && !open && !geladenVoorTip.current ? () => { geladenVoorTip.current = true; void load(); } : undefined}
-        onFocus={(am2 || am3) && !open && !geladenVoorTip.current ? () => { geladenVoorTip.current = true; void load(); } : undefined}
+        aria-label={open ? t.close : displayUser ? `${t.accounts}: ${displayUser.name || displayUser.email}` : t.accounts}
+        title={!open && displayUser ? avatarTip(lang, displayUser.name || '', displayUser.email || '', model.knownAccounts.filter((a) => !isSameAccount(a.user, displayUser)).length) : undefined}
+        onPointerEnter={!open && !geladenVoorTip.current ? () => { geladenVoorTip.current = true; void load(); } : undefined}
+        onFocus={!open && !geladenVoorTip.current ? () => { geladenVoorTip.current = true; void load(); } : undefined}
         aria-haspopup='dialog'
         aria-expanded={open}
         onClick={() => {
@@ -1172,7 +855,7 @@ export default function CanonicalAccountMenu({
             : <span className='canonical-account-avatar avatar-hero'><UserRound /></span>}
       </button>
 
-      {open && am3 && mobielVenster && typeof document !== 'undefined'
+      {open && mobielVenster && typeof document !== 'undefined'
         ? createPortal(
             <div
               ref={portaalRef}
@@ -1237,10 +920,9 @@ export default function CanonicalAccountMenu({
           )
         : null}
 
-      {open && !(am3 && mobielVenster && typeof document !== 'undefined') && (() => {
+      {open && !(mobielVenster && typeof document !== 'undefined') && (() => {
         const paneel = (
           <section className='canonical-account-panel' role='dialog' aria-label={t.accounts}>
-          {am3 ? (
             <AccountMenuV3
               lang={lang}
               theme={theme}
@@ -1281,333 +963,6 @@ export default function CanonicalAccountMenu({
               onClose={close}
               renderAvatar={(u, sz) => <Avatar user={u} size={sz} />}
             />
-          ) : (
-            <>
-          {displayUser ? (
-            <>
-              <header className='canonical-current-account'>
-                <div className='canonical-current-photo'>
-                  <Avatar user={displayUser} size='profile' />
-                  {onProfilePhotoChange && (
-                    <>
-                      <button
-                        type='button'
-                        className='canonical-profile-camera'
-                        aria-label={t.changePhoto}
-                        title={t.changePhoto}
-                        disabled={busy || photoBusy}
-                        aria-busy={photoBusy}
-                        data-camera-state={photoBusy ? 'busy' : 'ready'}
-                        onClick={() => photoInput.current?.click()}
-                      >
-                        <Camera />
-                      </button>
-                      <input
-                        ref={photoInput}
-                        className='canonical-profile-photo-input'
-                        type='file'
-                        accept='image/jpeg,image/png,image/webp'
-                        onChange={(event) => void changePhoto(event)}
-                      />
-                    </>
-                  )}
-                </div>
-                <span className='canonical-account-copy canonical-current-copy' data-account-visual-isolation='text'>
-                  <strong>{displayUser.name || displayUser.email}</strong>
-                  <small>{displayUser.email}</small>
-                </span>
-                {photoError && <small className='canonical-profile-photo-error' role='status'>{photoLeesfout || t.photoFailed}</small>}
-              </header>
-
-              {onManage && (
-                <IconAction
-                  icon={<UserRound />}
-                  label={t.manage}
-                  onClick={() => { close(); onManage(); }}
-                  className='canonical-menu-action primary'
-                />
-              )}
-
-              {wisselFout && (
-                <section className='canonical-account-wissel-fout' role='alert' data-account-wissel-fout='true'>
-                  <p>{wisselFout.tekst}</p>
-                  {wisselFout.reauth && (
-                    <button type='button' className='canonical-menu-action primary' onClick={add} disabled={busy}>
-                      <KeyRound /><span>{lang === 'uk' ? 'Увійти через Google' : 'Aanmelden via Google'}</span>
-                    </button>
-                  )}
-                </section>
-              )}
-
-              {/* Klacht 2: wat er net gebeurde, in gewone woorden — en de enige volgende stap die er is. */}
-              {gewisseld && (() => {
-                const m = accountWisselMelding(lang, { techBeeindigd: gewisseld.techBeeindigd, heeftTechProfiel: !!tech.profiel, techActief: techActief(tech), techGeladen: tech.geladen });
-                return (
-                  <section className='canonical-account-gewisseld' role='status' data-account-gewisseld='true' data-account-gewisseld-tech={techActief(tech) ? 'aan' : 'uit'}>
-                    <strong>{m.kop}</strong>
-                    <small data-account-gewisseld-email='true'>{gewisseld.email}</small>
-                    <em data-account-gewisseld-profiel={m.profielId}>{m.profiel}</em>
-                    <p>{m.uitleg}</p>
-                    {m.actie ? (
-                      <button
-                        type='button'
-                        className='canonical-menu-action primary'
-                        data-account-gewisseld-actie='tech-aan'
-                        onClick={() => { close(); openTechVenster('activeren'); }}
-                      >
-                        <ShieldCheck /><span>{m.actie}</span>
-                      </button>
-                    ) : m.geenRecht ? (
-                      <p data-account-gewisseld-actie='geen-recht'>{m.geenRecht}</p>
-                    ) : null}
-                  </section>
-                );
-              })()}
-
-              {model.shouldShowOtherAccountsToggle && (
-                <div className='canonical-other-accounts-bar'>
-                  {/* Eén hit-vlak: tekst, voorbeeldfoto's en pijl zitten in dezelfde knop (geen los pijltje-vakje ernaast). */}
-                  <div className='canonical-other-toggle' data-preview-location='inside-toggle'>
-                    <button
-                      type='button'
-                      className='canonical-other-toggle-main'
-                      aria-expanded={expanded}
-                      onClick={() => { setWisselFout(null); setExpanded((value) => !value); }}
-                    >
-                      <Users />
-                      <span>{expanded ? t.hide : t.show}</span>
-                      {!expanded && (
-                        <IllustrativePreviews items={model.collapsedSwitchPreviewAccounts} mode='quick' />
-                      )}
-                      <span className='canonical-other-toggle-pijl' aria-hidden='true'>
-                        <ChevronDown />
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {expanded && model.shouldShowOtherAccountsToggle && (
-                <section className='canonical-expanded-accounts'>
-                  <h3>{t.chooseExpanded}</h3>
-                  <div className='canonical-add-account-control' data-add-account-control='composite'>
-                    <button
-                      type='button'
-                      className='canonical-menu-action add-account'
-                      aria-expanded={aanmeldKeuzeOpen}
-                      onClick={() => setAanmeldKeuzeOpen((v) => !v)}
-                      disabled={busy}
-                    >
-                      <Plus /><span>{t.add}</span>
-                      <IllustrativePreviews items={model.expandedAddPreviewAccounts} mode='stacked' />
-                    </button>
-                  </div>
-                  {aanmeldKeuzeOpen ? (
-                    <AanmeldKeuzePaneel
-                      lang={lang}
-                      intent='replace-tab'
-                      titel={t.add}
-                      busy={busy}
-                      onGoogle={add}
-                      onSluit={() => setAanmeldKeuzeOpen(false)}
-                    />
-                  ) : null}
-                  {loading && <p className='canonical-account-state'>{t.loading}</p>}
-                  {loadFailed && <p className='canonical-account-state error'>{t.loadFailed}</p>}
-                  {list}
-                  {showLogoutAll && (
-                    <IconAction
-                      icon={<Users />}
-                      label={t.logoutAll}
-                      onClick={() => { close(); onLogoutAll?.(); }}
-                      className='canonical-menu-action logout-all'
-                      disabled={busy}
-                    />
-                  )}
-                </section>
-              )}
-
-              {am2 ? (
-                <>
-                  <div className='am2-blok am2-acties' data-am2-blok='acties'>
-                    {onSettings && (
-                      <IconAction icon={<Settings />} label={t.settings} onClick={() => { close(); onSettings(); }} className='canonical-menu-action' />
-                    )}
-                    {tech.profiel && v2 ? (
-                      <IconAction icon={<KeyRound />} label={WOORDEN.toegangPagina[lang === 'uk' ? 'uk' : 'nl']} onClick={() => { close(); openTechVenster('toegang'); }} className='canonical-menu-action' />
-                    ) : null}
-                    {tech.profiel && !v2 ? (
-                      <button type='button' className='canonical-menu-action' onClick={() => { close(); openTechVenster('activeren'); }}>
-                        <ShieldCheck /><span>{lang === 'uk' ? 'Технічний профіль' : 'Technisch profiel'}</span>
-                        <em className={`am2-stand${techActief(tech) ? ' is-aan' : ''}`}>{techActief(tech) ? (lang === 'uk' ? 'увімкнено' : 'aan') : (lang === 'uk' ? 'вимкнено' : 'uit')}</em>
-                      </button>
-                    ) : null}
-                    {user ? <IconAction icon={<LifeBuoy />} label={lang === 'uk' ? 'Щось не працює? Перевірка' : 'Werkt iets niet? Controle'} onClick={() => { close(); openDiagnose(); }} className='canonical-menu-action' /> : null}
-                  </div>
-                  <div className={`am2-blok am2-sessie canonical-session-actions ${expanded ? 'expanded' : 'collapsed'}`} data-am2-blok='sessie' data-account-add-placement={expanded ? 'expanded-list' : 'session-row'}>
-                    <div className='am2-sessie-rij'>
-                      {!expanded && (
-                        <IconAction icon={<Plus />} label={lang === 'uk' ? 'Додати обліковий запис' : 'Account toevoegen'} onClick={() => setAanmeldKeuzeOpen((v) => !v)} className='canonical-menu-action add-account session-add-account' disabled={busy} />
-                      )}
-                      {onLogout && (
-                        <IconAction icon={<LogOut />} label={lang === 'uk' ? 'Вийти' : 'Afmelden'} onClick={() => { close(); onLogout(); }} className='canonical-menu-action logout-current' disabled={busy} />
-                      )}
-                      <Vraag help={V2_HULP.sessie} uk={lang === 'uk'} label={t.logout} />
-                    </div>
-                    {!expanded && aanmeldKeuzeOpen ? (
-                      <AanmeldKeuzePaneel
-                        lang={lang}
-                        intent='replace-tab'
-                        titel={lang === 'uk' ? 'Додати обліковий запис' : 'Account toevoegen'}
-                        busy={busy}
-                        onGoogle={add}
-                        onSluit={() => setAanmeldKeuzeOpen(false)}
-                      />
-                    ) : null}
-                    {!expanded && showLogoutAll && (
-                      <IconAction icon={<Users />} label={t.logoutAll} onClick={() => { close(); onLogoutAll?.(); }} className='canonical-menu-action logout-all' disabled={busy} />
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-              {user ? (
-                <IconAction
-                  icon={<LifeBuoy />}
-                  label={lang === 'uk' ? 'Щось не працює? Перевірка' : 'Werkt iets niet? Controle'}
-                  onClick={() => { close(); openDiagnose(); }}
-                  className='canonical-menu-action'
-                />
-              ) : null}
-              {tech.profiel && v2 ? (
-                <div className='canonical-ruimtes' data-ruimtes-menu='1'>
-                  <Suspense fallback={null}><RuimteWissel taal={lang === 'uk' ? 'uk' : 'nl'} /></Suspense>
-                  <IconAction
-                    icon={<ShieldCheck />}
-                    label={WOORDEN.toegangPagina[lang === 'uk' ? 'uk' : 'nl']}
-                    onClick={() => { close(); openTechVenster('toegang'); }}
-                    className='canonical-menu-action'
-                  />
-                </div>
-              ) : null}
-              {tech.profiel && !v2 ? (
-                <IconAction
-                  icon={<ShieldCheck />}
-                  label={`${lang === 'uk' ? 'Технічний профіль' : 'Technisch profiel'} · ${techActief(tech) ? (lang === 'uk' ? 'увімкнено' : 'aan') : (lang === 'uk' ? 'вимкнено' : 'uit')}`}
-                  onClick={() => { close(); openTechVenster('activeren'); }}
-                  className='canonical-menu-action'
-                />
-              ) : null}
-              {onSettings && (
-                <IconAction
-                  icon={<Settings />}
-                  label={t.settings}
-                  onClick={() => { close(); onSettings(); }}
-                  className='canonical-menu-action'
-                />
-              )}
-
-              <div
-                className={`canonical-session-actions ${expanded ? 'expanded' : 'collapsed'}`}
-                data-account-add-placement={expanded ? 'expanded-list' : 'session-row'}
-              >
-                {onLogout && (
-                  <IconAction
-                    icon={<LogOut />}
-                    label={t.logout}
-                    onClick={() => { close(); onLogout(); }}
-                    className='canonical-menu-action logout-current'
-                    disabled={busy}
-                  />
-                )}
-                {v2 && onLogout ? <small className='canonical-ruimtes-gevolg' data-uitlog-gevolg='site'>{UITLOG_KEUZES[1].gevolg[lang === 'uk' ? 'uk' : 'nl']}</small> : null}
-                {!expanded && (
-                  <IconAction
-                    icon={<Plus />}
-                    label={t.add}
-                    onClick={() => setAanmeldKeuzeOpen((v) => !v)}
-                    className='canonical-menu-action add-account session-add-account'
-                    disabled={busy}
-                  />
-                )}
-                {!expanded && aanmeldKeuzeOpen ? (
-                  <AanmeldKeuzePaneel
-                    lang={lang}
-                    intent='replace-tab'
-                    titel={t.add}
-                    busy={busy}
-                    onGoogle={add}
-                    onSluit={() => setAanmeldKeuzeOpen(false)}
-                  />
-                ) : null}
-                {!expanded && showLogoutAll && (
-                  <IconAction
-                    icon={<Users />}
-                    label={t.logoutAll}
-                    onClick={() => { close(); onLogoutAll?.(); }}
-                    className='canonical-menu-action logout-all'
-                    disabled={busy}
-                  />
-                )}
-              </div>
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              <header className='canonical-account-heading'>
-                <KeyRound />
-                <div>
-                  <h2>{t.accounts}</h2>
-                  <p>{model.isFirstLogin ? t.firstLoginHint : t.choose}</p>
-                </div>
-              </header>
-              {loading && <p className='canonical-account-state'>{t.loading}</p>}
-              {loadFailed && <p className='canonical-account-state error'>{t.loadFailed}</p>}
-              {wisselFout && (
-                <section className='canonical-account-wissel-fout' role='alert' data-account-wissel-fout='true'>
-                  <p>{wisselFout.tekst}</p>
-                  {wisselFout.reauth && (
-                    <button type='button' className='canonical-menu-action primary' onClick={add} disabled={busy}>
-                      <KeyRound /><span>{lang === 'uk' ? 'Увійти через Google' : 'Aanmelden via Google'}</span>
-                    </button>
-                  )}
-                </section>
-              )}
-              {!model.isFirstLogin && list}
-              <div className='canonical-add-account-control' data-add-account-control='composite'>
-                <button
-                  type='button'
-                  className='canonical-menu-action add-account'
-                  aria-expanded={aanmeldKeuzeOpen}
-                  onClick={() => setAanmeldKeuzeOpen((v) => !v)}
-                  disabled={busy}
-                >
-                  {model.isFirstLogin ? <KeyRound /> : <Plus />}
-                  <span>{model.isFirstLogin ? t.firstLogin : t.add}</span>
-                </button>
-              </div>
-              {aanmeldKeuzeOpen ? (
-                <AanmeldKeuzePaneel
-                  lang={lang}
-                  intent='login'
-                  titel={model.isFirstLogin ? t.firstLogin : t.add}
-                  busy={busy}
-                  onGoogle={add}
-                  onSluit={() => setAanmeldKeuzeOpen(false)}
-                />
-              ) : null}
-            </>
-          )}
-          {am2 ? controlsV2 : controls}
-          {am2 && displayUser && tech.profiel && v2 ? (
-            <div className='am2-ruimte' data-ruimtes-menu='1' data-am2-blok='ruimte'>
-              <Suspense fallback={null}><RuimteWissel taal={lang === 'uk' ? 'uk' : 'nl'} compact acties /></Suspense>
-            </div>
-          ) : null}
-          {footer}
-            </>
-          )}
           </section>
         );
         return typeof document !== 'undefined'
@@ -1625,12 +980,11 @@ export default function CanonicalAccountMenu({
               >
                 <div
                   className='canonical-account-menu'
-                  data-account-menu-version='v6'
+                  data-account-menu-version='v3'
                   data-account-menu-model='canonical-v1'
                   data-account-menu-expanded={expanded ? 'true' : 'false'}
                   data-signed-out={!displayUser ? 'true' : 'false'}
-                  data-account-menu-v2={am2 ? 'aan' : undefined}
-                  data-account-menu-v3={am3 ? 'aan' : undefined}
+                  data-account-menu-v3='aan'
                   data-portaal-volbreed={portaalStijl.width !== undefined ? '1' : undefined}
                 >
                   {paneel}

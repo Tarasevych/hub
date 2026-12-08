@@ -82,7 +82,7 @@ export async function main(): Promise<number> {
     'src/accountmenu-v2/vlag.ts',
     'src/accountmenu-v3/vlag.ts',
   ];
-  const zonderEvent = clientVlagBestanden.filter((p) => !readFileSync(p, 'utf8').includes('mr:vlaggen-vernieuwd'));
+  const zonderEvent = clientVlagBestanden.filter((p) => { const s = readFileSync(p, 'utf8'); return !s.includes('mr:vlaggen-vernieuwd') && !s.includes('useVlag(') && !s.includes('useVlagStaat('); });
   check('усі оновлені клієнтські модулі прапорців реагують на подію mr:vlaggen-vernieuwd', zonderEvent.length === 0, zonderEvent.join(', '));
 
   // 5. Записи спадкоємності для відкритих PR (№208 і №211 samengevoegd + 50 поглинутих gesloten)

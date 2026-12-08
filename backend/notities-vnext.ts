@@ -19,8 +19,8 @@ import { meld } from './melder';
 import { isAlleenLezen } from '../server/platform/context';
 import type { RouterMiddleware } from '../server/platform/router';
 import { denyMutation } from './rbac';
-import { alsGebruiker } from './ai-toestemmingen';
-import { bordLade } from './ruimte-bord-github';
+import { inLade } from './ecosysteem-koppelingen';
+import { notitieLade } from './ruimte-bord-github';
 import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import {
@@ -89,7 +89,7 @@ async function eenRij(q: Q, lade: Lade, id: string, opts: { ookPrullenbak?: bool
   return rows[0] ?? null;
 }
 export async function notitieLezen(lade: Lade, id: string): Promise<Notitie | null> {
-  return alsGebruiker(lade.userId, async (q) => { const r = await eenRij(q, lade, id, { ookPrullenbak: true }); return r ? notitieUit(r) : null; });
+  return inLade(lade, async (q) => { const r = await eenRij(q, lade, id, { ookPrullenbak: true }); return r ? notitieUit(r) : null; });
 }
 
 export type LijstVraag = { weergave?: Weergave; mapId?: string | null; etiket?: string; vraag?: string; soort?: NotitieSoort | ''; kleur?: NotitieKleur | ''; offset?: number; limiet?: number };
@@ -139,7 +139,7 @@ async function notitiesLijstIntern(lade: Lade, vraag: LijstVraag): Promise<Lijst
   const limiet = Math.min(VN_LIJST_MAX, Math.max(1, Math.floor(eindigGetal(vraag.limiet) || VN_LIJST_LIMIET)));
   const offset = Math.min(VN_LIJST_OFFSET_MAX, Math.max(0, Math.floor(eindigGetal(vraag.offset))));
   const woorden = zoekWoorden(vraag.vraag);
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     // SEC-002 wolk-11: onder impersonatie «alleen lezen» is de transactie read-only (alsGebruiker); een DELETE daarin breekt de
     // hele transactie af (25006 → 25P02) en de lijst gaf dan altijd 500. De kijker ruimt dus niets op; de eigenaar zelf wel.
     if (!isAlleenLezen()) await prullenbakOpruimen(q, lade);
@@ -220,7 +220,7 @@ async function mapBestaat(q: Q, lade: Lade, mapId: string | null) {
 }
 
 export async function notitieMaken(lade: Lade, invoer: NotitieInvoer, opts: { auteur?: string; herkomst?: Record<string, unknown>; id?: string; gearchiveerd?: boolean } = {}): Promise<Notitie | { fout: 'MAP_ONBEKEND' }> {
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     if (!(await mapBestaat(q, lade, invoer.mapId))) return { fout: 'MAP_ONBEKEND' as const };
     const { rows } = await q(
       `INSERT INTO app.notities (id, user_id, ruimte, titel, inhoud_md, inhoud_plat, soort, kleur, etiketten, map_id, vast_sinds, gearchiveerd_op, auteur, herkomst)
@@ -239,7 +239,7 @@ export type WijzigUit = { ok: true; notitie: Notitie } | { ok: false; fout: 'NIE
  * (de oude weg via het bord kent geen versies; die slaat altijd eerst een revisie op).
  */
 export async function notitieWijzigen(lade: Lade, id: string, patch: Partial<NotitieInvoer> & { gearchiveerd?: boolean }, versie: number | null, opts: { auteur?: string; reden?: string } = {}): Promise<WijzigUit> {
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     const cur = await eenRij(q, lade, id);
     if (!cur) return { ok: false, fout: 'NIET_GEVONDEN' as const };
     if (versie !== null && Number(cur.versie) !== versie) return { ok: false, fout: 'VERSIE_VEROUDERD' as const, huidig: notitieUit(cur) };
@@ -269,7 +269,7 @@ export type Actie = 'vast' | 'losmaken' | 'archief' | 'uit-archief' | 'prullenba
 export const ACTIES: readonly Actie[] = Object.freeze(['vast', 'losmaken', 'archief', 'uit-archief', 'prullenbak', 'herstel', 'definitief']);
 /** Toestandsacties zonder versiecontrole (zij raken de inhoud niet). Prullenbak haalt de spiegel weg; herstel zet haar terug. */
 export async function notitieActie(lade: Lade, id: string, actie: Actie, auteur = 'operator'): Promise<Notitie | null> {
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     const cur = await eenRij(q, lade, id, { ookPrullenbak: true });
     if (!cur) return null;
     if (actie === 'definitief') {
@@ -291,21 +291,21 @@ export async function notitieActie(lade: Lade, id: string, actie: Actie, auteur 
 }
 
 export async function revisiesLezen(lade: Lade, id: string): Promise<NotitieRevisie[] | null> {
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     if (!(await eenRij(q, lade, id, { ookPrullenbak: true }))) return null;
     return (await q(`SELECT * FROM app.notities_revisies WHERE notitie_id::text = $2 AND user_id = $1 ORDER BY versie DESC, id DESC LIMIT ${VN_REVISIES_PER_NOTITIE}`, [lade.userId, id])).rows.map(revisieUit);
   });
 }
 /** Een oudere revisie terugzetten = een gewone wijziging (dus met een nieuwe revisie van wat er nu staat). */
 export async function revisieHerstellen(lade: Lade, id: string, revisieId: string, auteur = 'operator'): Promise<WijzigUit> {
-  const rev = await alsGebruiker(lade.userId, async (q) => (await q(`SELECT * FROM app.notities_revisies WHERE id::text = $2 AND notitie_id::text = $3 AND user_id = $1`, [lade.userId, revisieId, id])).rows[0]);
+  const rev = await inLade(lade, async (q) => (await q(`SELECT * FROM app.notities_revisies WHERE id::text = $2 AND notitie_id::text = $3 AND user_id = $1`, [lade.userId, revisieId, id])).rows[0]);
   if (!rev) return { ok: false, fout: 'NIET_GEVONDEN' };
   return notitieWijzigen(lade, id, { titel: rev.titel, inhoud: rev.inhoud_md, soort: rev.soort, kleur: rev.kleur, etiketten: rev.etiketten || [] }, null, { auteur, reden: `herstel v${rev.versie}` });
 }
 
 // ---------------------------------------------------------------- mappen
 export async function mappenLijst(lade: Lade): Promise<NotitieMap[]> {
-  return alsGebruiker(lade.userId, async (q) => (await q(
+  return inLade(lade, async (q) => (await q(
     `SELECT m.*, (SELECT count(*)::int FROM app.notities n WHERE n.map_id = m.id AND n.verwijderd_op IS NULL AND n.gearchiveerd_op IS NULL) AS aantal
        FROM app.notities_mappen m WHERE ${WAAR(lade)} ORDER BY volgorde, naam`, [lade.userId])).rows.map(mapUit));
 }
@@ -314,7 +314,7 @@ export async function mapMaken(lade: Lade, naam: string, kleur: NotitieKleur = '
   if (naam.length > VN_MAX_NAAM_RUW) return { fout: 'NAAM_ONGELDIG' };
   const schoon = naam.replace(/\s+/g, ' ').trim();
   if (!schoon || schoon.length > VN_MAX_MAPNAAM) return { fout: 'NAAM_ONGELDIG' };
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     const n = Number((await q(`SELECT count(*)::int AS n FROM app.notities_mappen WHERE ${WAAR(lade)}`, [lade.userId])).rows[0].n);
     if (n >= VN_MAX_MAPPEN) return { fout: 'TE_VEEL' as const };
     if ((await q(`SELECT 1 FROM app.notities_mappen WHERE ${WAAR(lade)} AND lower(naam) = lower($2)`, [lade.userId, schoon])).rows.length) return { fout: 'BESTAAT_AL' as const };
@@ -324,7 +324,7 @@ export async function mapMaken(lade: Lade, naam: string, kleur: NotitieKleur = '
 }
 export async function mapWijzigen(lade: Lade, id: string, patch: { naam?: string; kleur?: NotitieKleur }): Promise<NotitieMap | { fout: 'NIET_GEVONDEN' | 'NAAM_ONGELDIG' | 'BESTAAT_AL' }> {
   if (patch.naam !== undefined && patch.naam.length > VN_MAX_NAAM_RUW) return { fout: 'NAAM_ONGELDIG' }; // ronde 2, notitie 6
-  return alsGebruiker(lade.userId, async (q) => {
+  return inLade(lade, async (q) => {
     const cur = (await q(`SELECT * FROM app.notities_mappen WHERE id::text = $2 AND ${WAAR(lade)}`, [lade.userId, id])).rows[0];
     if (!cur) return { fout: 'NIET_GEVONDEN' as const };
     const naam = patch.naam === undefined ? cur.naam : patch.naam.replace(/\s+/g, ' ').trim();
@@ -337,7 +337,7 @@ export async function mapWijzigen(lade: Lade, id: string, patch: { naam?: string
 }
 /** Een map weghalen laat de notities staan (map_id → NULL via ON DELETE SET NULL). Nooit notities mee verwijderen. */
 export async function mapVerwijderen(lade: Lade, id: string): Promise<boolean> {
-  return alsGebruiker(lade.userId, async (q) => (await q(`DELETE FROM app.notities_mappen WHERE id::text = $2 AND ${WAAR(lade)} RETURNING id`, [lade.userId, id])).rows.length > 0);
+  return inLade(lade, async (q) => (await q(`DELETE FROM app.notities_mappen WHERE id::text = $2 AND ${WAAR(lade)} RETURNING id`, [lade.userId, id])).rows.length > 0);
 }
 
 // ---------------------------------------------------------------- import en export
@@ -356,7 +356,7 @@ function bestandenUit(raw: unknown): { naam: string; tekst: string }[] | null {
 export async function importVoorbeeld(lade: Lade, bestanden: { naam: string; tekst: string }[]): Promise<ImportVoorbeeld> {
   const items: ImportItem[] = []; const fouten: ImportFout[] = [];
   for (const b of bestanden) { const r = parseerImport(b); items.push(...r.items); fouten.push(...r.fouten); }
-  const bestaand = await alsGebruiker(lade.userId, async (q) => new Set<string>((await q(`SELECT titel, inhoud_md FROM app.notities WHERE ${WAAR(lade)} AND verwijderd_op IS NULL`, [lade.userId])).rows.map((r) => vingerafdruk(r.titel, r.inhoud_md))));
+  const bestaand = await inLade(lade, async (q) => new Set<string>((await q(`SELECT titel, inhoud_md FROM app.notities WHERE ${WAAR(lade)} AND verwijderd_op IS NULL`, [lade.userId])).rows.map((r) => vingerafdruk(r.titel, r.inhoud_md))));
   const gemarkeerd = markeerDubbelen(items.slice(0, VN_IMPORT_MAX_BESTANDEN), bestaand);
   return { items: gemarkeerd, fouten, bestanden: bestanden.length, nieuw: gemarkeerd.filter((i) => !i.dubbel).length, dubbel: gemarkeerd.filter((i) => i.dubbel).length };
 }
@@ -366,7 +366,7 @@ export async function importUitvoeren(lade: Lade, bestanden: { naam: string; tek
   const partij = createHash('sha256').update(bestanden.map((b) => `${b.naam}\n${b.tekst}`).join('\0')).digest('hex').slice(0, 16);
   const extra = vnEtiketten([opts.etiket]);
   const aangemaakt: Notitie[] = []; let overgeslagen = 0;
-  await alsGebruiker(lade.userId, async (q) => {
+  await inLade(lade, async (q) => {
     if (opts.mapId && !(await mapBestaat(q, lade, opts.mapId))) throw new Error('MAP_ONBEKEND');
     for (const it of vb.items) {
       if (it.dubbel && !opts.ookDubbelen) { overgeslagen++; continue; }
@@ -383,7 +383,7 @@ export async function importUitvoeren(lade: Lade, bestanden: { naam: string; tek
   return { aangemaakt, overgeslagen, fouten: vb.fouten };
 }
 export async function exportAlles(lade: Lade, opts: { ookArchief?: boolean } = {}): Promise<{ notities: Notitie[]; mappen: NotitieMap[] }> {
-  return alsGebruiker(lade.userId, async (q) => ({
+  return inLade(lade, async (q) => ({
     notities: (await q(`SELECT * FROM app.notities WHERE ${WAAR(lade)} AND verwijderd_op IS NULL${opts.ookArchief ? '' : ' AND gearchiveerd_op IS NULL'} ORDER BY updated_at DESC LIMIT 5000`, [lade.userId])).rows.map(notitieUit),
     mappen: (await q(`SELECT *, 0 AS aantal FROM app.notities_mappen WHERE ${WAAR(lade)} ORDER BY volgorde, naam`, [lade.userId])).rows.map(mapUit),
   }));
@@ -396,7 +396,7 @@ export async function bordNotitieToevoegen(lade: Lade, title: string, body: stri
     const i = invoerUitBord(title, body, tags);
     const n = await notitieMaken(lade, i, { auteur: author, herkomst: { bron: 'bord', via: 'manage_hub_notes' }, gearchiveerd: i.gearchiveerd });
     if ('fout' in n) return null;
-    const rij = await alsGebruiker(lade.userId, async (q) => (await q(`SELECT * FROM app.mcp_console_items WHERE id::text = $2 AND ${WAAR(lade)}`, [lade.userId, n.id])).rows[0]);
+    const rij = await inLade(lade, async (q) => (await q(`SELECT * FROM app.mcp_console_items WHERE id::text = $2 AND ${WAAR(lade)}`, [lade.userId, n.id])).rows[0]);
     return rij ? { note: bordUit(rij) } : null;
   } catch (err) { if (tabelOntbreekt(err)) return null; throw err; }
 }
@@ -420,7 +420,7 @@ export async function bordNotitieWijzigen(lade: Lade, id: string, patch: { title
     }
     const uit = await notitieWijzigen(lade, id, p, null, { auteur: author, reden: 'bord' });
     if (!uit.ok) return null;
-    const rij = await alsGebruiker(lade.userId, async (q) => (await q(`SELECT * FROM app.mcp_console_items WHERE id::text = $2 AND ${WAAR(lade)}`, [lade.userId, id])).rows[0]);
+    const rij = await inLade(lade, async (q) => (await q(`SELECT * FROM app.mcp_console_items WHERE id::text = $2 AND ${WAAR(lade)}`, [lade.userId, id])).rows[0]);
     return rij ? { note: bordUit(rij) } : null;
   } catch (err) { if (tabelOntbreekt(err)) return null; throw err; }
 }
@@ -444,7 +444,7 @@ export function notitiesRoutes(requireSession: RequireSession): Record<string, R
     if (!(BORD_DIENSTEN as readonly string[]).includes(auth.service)) return error('MCP_SERVICE_REQUIRED', 403);
     if (auth.user.status !== 'approved' && auth.user.role !== 'owner') return error('ACCOUNT_NOT_APPROVED', 403);
     const data = bodyOf(ctx.body);
-    const poort = await bordLade({ userId: auth.user.id, rol: auth.user.role ?? null, tabContext: data.tabContext });
+    const poort = await notitieLade({ userId: auth.user.id, rol: auth.user.role ?? null, tabContext: data.tabContext });
     if (!poort.ok) return poort.resp;
     try { return await run(ctx, auth, poort.lade, poort.kop, data); }
     catch (err) {

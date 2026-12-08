@@ -1,7 +1,8 @@
 // Details van één run: uitkomst + reden, stappen met tijden, pakketgegevens, gebeurtenissen en het volledige logboek (opnieuw te lezen, kopieerbaar, downloadbaar).
 // De logregels komen uit de database; bij een lopende run wordt elke ~2 s bijgewerkt.
+import KopieerKnop from './KopieerKnop';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ClipboardCopy, XCircle, CheckCircle2, Loader2, CircleDashed } from 'lucide-react';
+import { XCircle, CheckCircle2, Loader2, CircleDashed } from 'lucide-react';
 import { api } from '../platform/client';
 import Terminal from './Terminal';
 import { codeTekst } from './fouten';
@@ -17,9 +18,8 @@ import { DEELSTAPPEN, datumLang, deelStanden, duur, methodeTekst, mb, runDuur, s
 type Props = { lang: Lang; context: Record<string, unknown>; runId: string; hoogte?: number; naarStroom?: (versie: string) => void };
 
 function Kopieerbaar({ lang, tekst }: { lang: Lang; tekst: string }) {
-  const [ok, setOk] = useState(false);
   return <span className='ut-kopieerbaar'><code>{tekst}</code>
-    <button type='button' className='ut-icoon' aria-label={tr(lang, 'Копіювати', 'Kopiëren')} onClick={() => { void navigator.clipboard?.writeText(tekst).then(() => { setOk(true); window.setTimeout(() => setOk(false), 1500); }).catch(() => undefined); }}>{ok ? <Check aria-hidden='true' /> : <ClipboardCopy aria-hidden='true' />}</button></span>;
+    <KopieerKnop lang={lang} tekst={tekst} /></span>;
 }
 
 export default function RunDetail({ lang, context, runId, hoogte, naarStroom }: Props) {

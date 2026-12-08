@@ -208,11 +208,12 @@ export default function AgentenPagina({ tr }: { tr: Tr }) {
 }
 
 function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
+  const [dicht, setDicht] = useState<Set<TabId>>(leesDicht);
   const { agents: alleAgents, pending: allePending, last, loaded, reload, fout: agentsFout } = useAgentsData(tr);
   const { calls, reload: reloadCalls } = useToolApprovals();
   const ov = useOverzicht();
   const v2 = useV2Overzicht();
-  const tok = useDeurTokens();
+  const tok = useDeurTokens({ actief: !dicht.has('tokens') || !dicht.has('overzicht') || !dicht.has('ai') });
   const tech = useTech();
   const techAan = techActief(tech);
   const liveT = useExtensieLiveToestand();
@@ -223,7 +224,6 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   const tokens = useMemo(() => (tok.data ? inRuimte(tok.data.tokens, 'prive') : null), [tok.data]);
   const [versie, setVersie] = useState(0);
   const [inBeeld, setInBeeld] = useState<TabId | null>(null);
-  const [dicht, setDicht] = useState<Set<TabId>>(leesDicht);
   const vastTot = useRef(0);
   // MOBIEL-BREEDTE-VEILIG v1 (vlag 0302): de sectie in beeld volgt alleen ECHT scrollen door de gebruiker (wiel, aanraking, toets,
   // muisknop), niet het eigen scrollIntoView of het mounten van luie secties erboven. Zo blijft het adres wat de gebruiker opende.
@@ -576,7 +576,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
             {toon.map((t) => (
               <LuieSectie key={t} tab={t} tr={tr} dicht={dicht.has(t)} actief={plek.tab === t || plek.anker !== '' && ((plek.anker === 'ruimte' && t === 'technisch') || (plek.anker === 'extension-lokaal' && t === 'extensie'))} zien={inBeeld === t || toon[Math.max(0, toon.indexOf(huidig) + 1)] === t} kop={blokKop(t)}>
                 {t === 'overzicht' ? (
-                  <Overzicht tr={tr} ga={ga} versie={versie} cijfers={{ ai: aiVerbonden, online, totaal: apparaten.length, tokens: tokensActief, wachten }}
+                  <Overzicht tr={tr} ga={ga} versie={versie} actief={!dicht.has('overzicht')} cijfers={{ ai: aiVerbonden, online, totaal: apparaten.length, tokens: tokensActief, wachten }}
                     wacht={wachten ? <>
                       {pending.length ? <PendingList tr={tr} pending={pending} reload={naActie} compact /> : null}
                       {toolPending.length ? <ToolApprovals tr={tr} calls={calls} reload={reloadCalls} /> : null}
@@ -594,7 +594,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
                 {t === 'tokens' ? <TabTokens tr={tr} data={tok.data ? { ...tok.data, tokens: tokens ?? [] } : null} naActie={naActie} item={plek.item} kies={kies} /> : null}
                 {t === 'toegang' ? <TabToegang tr={tr} /> : null}
                 {t === 'technisch' ? <TabTechnisch tr={tr} /> : null}
-                {t === 'journaal' ? <Journaal tr={tr} onderwerpen={onderwerpen} versie={versie} actief={plek.tab === 'journaal' || inBeeld === 'journaal'} /> : null}
+                {t === 'journaal' ? <Journaal tr={tr} onderwerpen={onderwerpen} versie={versie} actief={!dicht.has('journaal') && (plek.tab === 'journaal' || inBeeld === 'journaal')} /> : null}
               </LuieSectie>
             ))}
           </div>
@@ -607,9 +607,9 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
 /** «Огляд» = het dashboard: vier cijfers, wat op u wacht, de AI-verzoeken, de laatste gebeurtenissen en de matrix.
  *  INTEG-001: de rij «Керування окремим ШІ» (zes AI-tegels) is weg — exact dezelfde zes AI met dezelfde ware stand en dezelfde
  *  weg naar #agent/<slug> staan één blok lager in «Конектори». Eén plek per ding, geen herhaling. */
-function Overzicht({ tr, ga, versie, cijfers, wacht, leeg, matrix }: { tr: Tr; ga: (t: TabId, item?: string) => void; versie: number; cijfers: { ai: number; online: number; totaal: number; tokens: number; wachten: number }; wacht: ReactElement | null; leeg: ReactElement | null; matrix: ReactElement }) {
-  const filter = useMemo(() => ({ soort: '', onderwerp: '', limit: 10 }), []);
-  const j = useJournaal(filter, true, versie);
+function Overzicht({ tr, ga, versie, actief, cijfers, wacht, leeg, matrix }: { tr: Tr; ga: (t: TabId, item?: string) => void; versie: number; actief: boolean; cijfers: { ai: number; online: number; totaal: number; tokens: number; wachten: number }; wacht: ReactElement | null; leeg: ReactElement | null; matrix: ReactElement }) {
+  const filter = useMemo(() => ({ soort: '', onderwerp: '', limit: 100 }), []);
+  const j = useJournaal(filter, actief, versie);
   /** «чекають рішення»: naar het blok met wat wacht, anders naar de AI-verzoeken (hetzelfde overzicht, geen ander tabblad). */
   const naarWacht = () => {
     const el = document.getElementById('ag-overzicht-wacht') ?? document.getElementById('ag-overzicht-bevestigen');

@@ -11,6 +11,7 @@ export const OUDE_HASH: Record<string, string> = {
   overview: 'overzicht', claude: 'ai', tools: 'ai/hulpmiddelen', pending: 'overzicht', extension: 'extensie', doors: 'tokens', pair: 'apparaten/koppelen',
   'apparaten/extensie': 'extensie', verbindingen: 'technisch', tech: 'technisch', bord: 'ai', dostupy: 'toegang', toegangen: 'toegang',
   'extension-lokaal': 'extensie', ruimte: 'technisch',
+  'integraties/apparaten': 'apparaten', integraties: 'overzicht',
 };
 export type HashPlek = { tab: TabId; item: string; oud: boolean; vraag: URLSearchParams; anker: string };
 export function leesHash(hash: string): HashPlek {

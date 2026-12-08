@@ -19,6 +19,8 @@ import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platfo
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
+import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
+import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
@@ -58,6 +60,7 @@ import { limietSleutel } from '../shared/ip-limiet';
 import { leesBodyBegrensd, zetAanmeldControle } from './platform/tekst-budget';
 import { aanmeldingEcht } from './platform/tekst-aanmelding';
 import { startMailUtf8TerugvalVlag } from '../backend/mail-utf8-terugval-vlag'; /* MAIL-TEKST-UTF8-TERUGVAL v1 */
+import { maakAchtergrondWerker } from './achtergrond-werker';
 // SEC-002 (toets g10e-toets-2): ruimere grenzen voor lichamen alleen bij een ECHTE sessie of een echt token (niet «Cookie: x=1»).
 zetAanmeldControle(aanmeldingEcht);
 
@@ -489,14 +492,16 @@ const CONNECTOR_PADEN: Record<string, string> = {
 // client in een GET veranderen (RFC 9110 §15.4), waardoor elke bestaande koppeling zou breken. 308 houdt methode én body.
 // De groep bevat PUBLIEKE padstukken (shared/connector-v2/agenten.ts → AGENT_PADNAMEN): /copilot is Microsoft Copilot (interne code
 // mscopilot), /githubcopilot is GitHub Copilot (interne code copilot). Vertalen naar de code: agentUitPadNaam().
-const V2_KORT = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)(\/\.well-known\/oauth-protected-resource)?\/?$/;
-const V2_KORT_PRM = /^\/\.well-known\/oauth-protected-resource\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
+const V2_KORT = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)(\/\.well-known\/oauth-protected-resource)?\/?$/;
+const V2_KORT_PRM = /^\/\.well-known\/oauth-protected-resource\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)\/?$/;
 // Het oude pad /ai/<code> draagt de interne code van vóór 20.10.2026: /ai/copilot was GitHub Copilot en leidt nu naar /githubcopilot.
 const V2_OUD = /^\/ai\/(claude|gpt|codex|grok|gemini|copilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)(\/\.well-known\/oauth-protected-resource)?\/?$/;
 const V2_OUD_PRM = /^\/\.well-known\/oauth-protected-resource\/ai\/(claude|gpt|codex|grok|gemini|copilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
 // Stroom (GET + text/event-stream) per agentadres: dezelfde agenten als V2_KORT. Vóór 16.11.2026 stonden hier maar acht agenten,
 // zodat codex, windsurf, cline, devin en opencode nooit notifications/tools/list_changed kregen.
-const V2_STROOM = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw)\/?$/;
+// KOPPELAARS-001 (03.12.2026): /zcode staat in V2_KORT, V2_KORT_PRM en V2_STROOM, maar NIET in V2_OUD: zcode had nooit een /ai/-adres.
+// Of het adres antwoordt, beslist de vlag koppelaar-zcode-v1 in backend/connector-v2.ts (uit = 404 met uitleg).
+const V2_STROOM = /^\/(claude|gpt|codex|grok|gemini|copilot|githubcopilot|cursor|windsurf|cline|devin|opencode|antigravity|autoclaw|zcode)\/?$/;
 
 /** Oud connectoradres → het nieuwe, korte adres (of null). Alleen een pad: query en host blijven van het verzoek. */
 export function oudConnectorPad(pathname: string): string | null {
@@ -653,6 +658,21 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   // DOMEIN-001 (частина 2.3): на *.tarasevych.com карта завжди порожня — поведінка без змін. · Op het systeemdomein: leeg.
   if (url.pathname === DOMEIN_KAART_PAD) { const a = standaardKaartAntwoord(); return send(res, a.status, a.headers, String(req.method).toUpperCase() === 'HEAD' ? '' : a.body); }
+  // SLKAART-001 · Сталі посилання /go/<назва> (shared/vaste-links.ts) · vaste links. Лише системні хости, лише GET/HEAD,
+  // лише з увімкненим прапорцем vaste-links-v1 (інакше поведінка як раніше: справжня 404). 302 + no-store, щоб після переїзду
+  // сторінки браузер не тримав стару ціль. Ціль будується лише з реєстру й SERVICE_HOSTS: жодної адреси із запиту.
+  if (APP_HOSTS.has(host) && (url.pathname === '/go' || url.pathname.startsWith('/go/'))) {
+    const besluitGo = vasteLinkBesluit(url.pathname, SERVICE_HOSTS);
+    if (besluitGo.soort !== 'geen' && await vlagPubliekActief(VLAG_VASTE_LINKS)) {
+      const method = String(req.method || 'GET').toUpperCase();
+      if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+      const wacht = await rateLimitAfwijzing(method, '/go', clientIp(req));
+      if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+      if (besluitGo.soort === 'door') return send(res, 302, { Location: besluitGo.naar, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }, method === 'HEAD' ? '' : `Переходимо / Doorsturen: ${besluitGo.naar}`);
+      if (besluitGo.soort === 'lijst') return send(res, 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify(vasteLinksLijst(SERVICE_HOSTS)));
+      return send(res, 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify({ error: 'VASTE_LINK_ONBEKEND', naam: besluitGo.naam, uk: 'Такого сталого посилання немає. Перелік усіх: /go', nl: 'Deze vaste link bestaat niet. Overzicht van alle: /go' }));
+    }
+  }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
   if (JURIDISCHE_PADEN.has(url.pathname)) {
@@ -797,59 +817,73 @@ if (isMain) {
     if (max >= LUS_DREMPEL_MS) console.warn(`[lus] hoofdthread tot ${Math.round(max)} ms geblokkeerd (p99 ${Math.round(lus.percentile(99) / 1e6)} ms; achtergrond in deze minuut: ${[...achtergrondGezien].join(', ') || 'geen'})`);
     lus.reset(); achtergrondGezien.clear(); for (const n of achtergrondLopend) achtergrondGezien.add(n);
   }, 60_000).unref();
+  // PERF-001 (RELEASE-001 M2): niet-DEK achtergrondcrons (root-audit, diagnose-opruimen, apparaat-opruimen,
+  // Telegram-status, SIEM) draaien in een aparte worker_thread; alle starttimers worden gespreid met jitter
+  // zodat koude start en eerste HTTP-verkeer nul achtergronddruk op de event loop ervaren.
+  const cronWerker = maakAchtergrondWerker();
+  const jitter = (maxMs: number) => Math.floor(Math.random() * maxMs);
+  const planEenmalig = (vertragingMs: number, fn: () => void) => { setTimeout(fn, vertragingMs).unref(); };
+  const planPeriodiek = (vertragingMs: number, intervalMs: number, fn: () => void) => {
+    setTimeout(() => {
+      fn();
+      setInterval(fn, intervalMs).unref();
+    }, vertragingMs).unref();
+  };
   // Fase 3: verouderde eigenaarsrollen (adres ≠ OWNER_EMAIL) intrekken; faalt nooit de start.
-  verouderdeEigenarenIntrekken().catch((err) => console.error('[eigenaar] opschonen mislukt:', (err as Error).message));
-  // Diagnose-archief: verlopen archieven (90 dagen) bij de start en daarna elke 6 uur verwijderen; faalt nooit de start.
-  const diagOpruimen = () => purgeExpiredDiagnostics((sql) => getPool('systeem').query(sql)).catch((err) => console.error('[diagnose] opruimen mislukt:', (err as Error).message));
-  diagOpruimen();
-  setInterval(diagOpruimen, 6 * 3600_000).unref();
-  // Root-gebeurtenissen (GitOps, gepantserde opdracht) uit het root-statusbestand in de audit opnemen; alleen lezen.
-  const rootAudit = () => achtergrond('root-audit', () => neemRootGebeurtenissenOp()).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
-  rootAudit();
-  setInterval(rootAudit, 5 * 60_000).unref();
-  // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
-  const telegramRonde = () => achtergrond('telegram-aanmelden', () => telegramStatusRonde())
-    .catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
-  setTimeout(telegramRonde, 30_000).unref();
-  setInterval(telegramRonde, 60_000).unref();
+  planEenmalig(25_000 + jitter(5_000), () => {
+    void verouderdeEigenarenIntrekken().catch((err) => console.error('[eigenaar] opschonen mislukt:', (err as Error).message));
+  });
   // MAIL-TEKST-UTF8-TERUGVAL v1 (vlag mail-tekst-utf8-terugval-v1, standaard UIT): algemene stand elke minuut lezen; fout = uit.
-  startMailUtf8TerugvalVlag();
+  planEenmalig(15_000 + jitter(5_000), () => startMailUtf8TerugvalVlag());
   // DOMEIN-001 (частина 2.5, прапорець eigen-domeinen-v1, типово ВИМКНЕНО): прапорець щохвилини, домени з бази, зміни через LISTEN/NOTIFY.
   // nl: vlag elke minuut, domeinen uit de database, wijzigingen via LISTEN/NOTIFY; vlag uit of fout = leeg register (oud gedrag).
-  startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag);
+  planEenmalig(20_000 + jitter(5_000), () => startEigenDomeinLader(eigenDomeinRegister, zetEigenDomeinenVlag));
+  // Diagnose-archief: verlopen archieven (90 dagen) vertraagd na start en daarna elke 6 uur verwijderen; faalt nooit de start.
+  const diagOpruimen = () => achtergrond('diag-opruimen', () =>
+    cronWerker.voerUit('diag-opruimen', () => purgeExpiredDiagnostics((sql) => getPool('systeem').query(sql))),
+  ).catch((err) => console.error('[diagnose] opruimen mislukt:', (err as Error).message));
+  planPeriodiek(35_000 + jitter(10_000), 6 * 3600_000, diagOpruimen);
+  // Root-gebeurtenissen (GitOps, gepantserde opdracht) uit het root-statusbestand in de audit opnemen; alleen lezen.
+  const rootAudit = () => achtergrond('root-audit', () =>
+    cronWerker.voerUit('root-audit', () => neemRootGebeurtenissenOp()),
+  ).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
+  planPeriodiek(45_000 + jitter(10_000), 5 * 60_000, rootAudit);
+  // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
+  const telegramRonde = () => achtergrond('telegram-aanmelden', () =>
+    cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),
+  ).catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
+  planPeriodiek(55_000 + jitter(10_000), 60_000, telegramRonde);
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
-  const apparaatRonde = () => achtergrond('apparaat-bevestiging', () => apparaatOpruimen())
-    .catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));
-  setTimeout(apparaatRonde, 45_000).unref();
-  setInterval(apparaatRonde, 10 * 60_000).unref();
+  const apparaatRonde = () => achtergrond('apparaat-bevestiging', () =>
+    cronWerker.voerUit('apparaat-opruimen', () => apparaatOpruimen()),
+  ).catch((err) => console.error('[apparaat-bevestiging] opruimen mislukt:', (err as Error).message));
+  planPeriodiek(70_000 + jitter(10_000), 10 * 60_000, apparaatRonde);
   // Sleutelkluis (0092): het achtergrondwerk dat een OPEN gegevenssleutel nodig heeft (Drive/agenda/CalDAV, postonderhoud) loopt hier,
   // in het proces waar de sleutel staat — onder dezelfde advisory lock als de cron, en alleen als er een sleutel open staat.
+  // Kleine deeltaken + coöperatief wijken (backend/sleutelkluis-achtergrond.ts, backend/zoek/bronnen.ts) houden de event loop vrij.
   const kluisRonde = () => achtergrond('sleutelkluis-ronde', () => sleutelkluisAchtergrondRonde([
-    { naam: 'google-suite-bplus-sync', handler: googleSuiteSyncCron as never, payload: { accountLimit: 10 } },
-    { naam: 'mail-provider-maintenance', handler: mailMaintenanceCron as never, payload: { batchLimit: 3 } },
+    { naam: 'google-suite-bplus-sync', handler: googleSuiteSyncCron as never, payload: { accountLimit: 4 } },
+    { naam: 'mail-provider-maintenance', handler: mailMaintenanceCron as never, payload: { batchLimit: 2 } },
     // Z2: de zoekindex leest bijlagen/Drive/GitHub alleen met een open sleutel; hier dus óók, onder dezelfde lock als de cron.
-    { naam: 'zoek-index', handler: zoekIndexCron as never, payload: { limiet: 60 } },
+    { naam: 'zoek-index', handler: zoekIndexCron as never, payload: { limiet: 20, budgetMs: 20_000 } },
   ]).then((u) => { const gedaan = u.filter((x) => x.status === 'ok' || x.status === 'fout'); if (gedaan.length) console.log(`[sleutelkluis] achtergrondronde: ${u.map((x) => `${x.naam}=${x.status}`).join(' ')}`); })
     .catch((err) => console.error('[sleutelkluis] achtergrondronde mislukt:', (err as Error).message)));
-  setTimeout(kluisRonde, 90_000).unref();
-  setInterval(kluisRonde, ACHTERGROND_INTERVAL_MS).unref();
+  planPeriodiek(90_000 + jitter(15_000), ACHTERGROND_INTERVAL_MS, kluisRonde);
   // SEC-002 geheimen-05: omslagen van de gegevenssleutel van ingetrokken/verlopen AI-verbindingen en verwijderde passkeys weg —
   // onafhankelijk van welke sleutels open staan (de belofte «intrekken of verlopen = dicht» van backend/sleutelkluis.ts).
   const omslagRonde = () => omslagenOpruimen().then((u) => { if (u.grant || u.passkey) console.log(`[sleutelkluis] omslagen opgeruimd: verbindingen=${u.grant} passkeys=${u.passkey}`); }).catch(() => undefined);
-  setTimeout(omslagRonde, 120_000).unref();
-  setInterval(omslagRonde, 15 * 60_000).unref();
+  planPeriodiek(115_000 + jitter(15_000), 15 * 60_000, omslagRonde);
   // Etap E: journaal naar uw eigen SIEM (bestand en/of Loki op loopback). Uit tenzij /etc/mijn-ruimte/siem.env het aanzet.
   const siem = siemConfig();
   if (siem.lokiGeweigerd) console.error('[siem] SIEM_LOKI_URL geweigerd: alleen http://127.0.0.1, localhost of [::1] (deploy/SIEM.md)');
   if (siem.aan) {
     console.log(`[siem] export aan: ${[siem.bestand && 'bestand', siem.loki && 'loki'].filter(Boolean).join(' + ')}, elke ${siem.intervalS} s`);
-    const ronde = () => { void achtergrond('siem', () => siemRonde(siem)); };
-    setTimeout(ronde, 5_000).unref();
-    setInterval(ronde, siem.intervalS * 1000).unref();
+    const ronde = () => { void achtergrond('siem', () => cronWerker.voerUit('siem', () => siemRonde(siem))).catch(() => undefined); };
+    planPeriodiek(30_000 + jitter(10_000), siem.intervalS * 1000, ronde);
   }
   const stop = (signal: string) => {
     console.log(`[server] ${signal} ontvangen, stoppen...`);
-    server.close(() => { closePool().finally(() => process.exit(0)); });
+    server.close(() => { Promise.allSettled([cronWerker.sluiten(), closePool()]).finally(() => process.exit(0)); });
     // Keep-alive-verbindingen (bv. pagina's die elke paar seconden pollen) houden server.close() open: rust eerst, daarna geforceerd, zodat een release-wissel geen "exit-code 1" geeft.
     closeAllAgents();
     sluitAlleStromen();

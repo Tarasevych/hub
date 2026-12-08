@@ -7,6 +7,7 @@ import { api } from '../../platform/client';
 import { sessionBody } from '../../agenten-gegevens';
 import type { Tr } from '../../mcp-ui';
 import { V2_AGENTEN, type AgentSlug } from '../../../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from '../../connector-v2/zichtbare-agenten';
 import {
   KENNIS_AFDELINGEN,
   KENNIS_AFDELING_LABELS,
@@ -313,7 +314,7 @@ export default function KennisModelPaneel({
             <div className='acs-veld-groep' style={{ gridColumn: '1 / -1' }}>
               <label>{tr('Обмежити доступ лише вибраним агентам (порожньо = за правилами розділу знань)', 'Toegang beperken tot specifieke agenten (leeg = volgens afdelingsrechten)')}</label>
               <div className='acs-knoppen-rij'>
-                {V2_AGENTEN.map((ag) => {
+                {zichtbareV2Agenten().map((ag) => {
                   const aan = form.toegestaneAgenten.includes(ag.slug);
                   return (
                     <button
@@ -364,7 +365,7 @@ export default function KennisModelPaneel({
         {!vastAgent ? (
           <select className='acs-select' value={voorbeeldAgent} onChange={(e) => setVoorbeeldAgent(e.target.value)} aria-label={tr('Перевірити видимість очима агента', 'Zichtbaarheid bekijken vanuit agent')}>
             <option value=''>{tr('Очима власника простору (усе)', 'Weergave van eigenaar (volledig)')}</option>
-            {V2_AGENTEN.map((a) => (
+            {zichtbareV2Agenten().map((a) => (
               <option key={a.slug} value={a.slug}>{tr(`Очима агента: ${a.naam}`, `Zichtbaar voor: ${a.naam}`)}</option>
             ))}
           </select>

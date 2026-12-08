@@ -8,6 +8,7 @@
 // token). Elk resultaat van een vreemde server is onbetrouwbare inhoud.
 import { auditToevoegen } from '../../server/platform/audit';
 import { readOwnerVaultPlaintext } from '../api-platform-kluis';
+import { isMcpKlantOauthAan, leesOauthAccessToken } from '../mcp-klant-oauth';
 import { MCP_FOUT, MCP_GRENZEN, zonderGeheim, type ExterneTool } from '../../shared/mcp-klant-model';
 import * as store from '../mcp-klant-opslag';
 import { McpFout, McpSessie, keurAdres, openSessie, toegestaneHosts } from './klant';
@@ -20,6 +21,16 @@ const journaal = (userId: string, actie: string, resultaat: 'success' | 'denied'
 
 /** Het token uit de kluis. Mislukt het, dan gaan we ZONDER token niet verder: dat zou een stille 401 geven. */
 async function tokenVan(userId: string, rij: store.VerbindingRij): Promise<string | undefined> {
+  if (rij.authWijze === 'oauth') {
+    if (!(await isMcpKlantOauthAan(userId))) throw new McpFout(MCP_FOUT.oauthNietKlaar);
+    if (!rij.sleutelNaam) throw new McpFout(MCP_FOUT.geenToegang, 'sleutel-ontbreekt');
+    try {
+      return await leesOauthAccessToken(userId, rij.id, rij.sleutelNaam);
+    } catch (err) {
+      if (err instanceof McpFout) throw err;
+      throw new McpFout(MCP_FOUT.geenToegang, 'oauth-token-onleesbaar');
+    }
+  }
   if (rij.authWijze !== 'bearer') return undefined;
   if (!rij.sleutelNaam) throw new McpFout(MCP_FOUT.geenToegang, 'sleutel-ontbreekt');
   const waarde = await readOwnerVaultPlaintext(userId, rij.sleutelNaam).catch(() => '');
@@ -35,7 +46,9 @@ export type SessieHaak<T> = (sessie: McpSessie) => Promise<T>;
  */
 export async function metSessie<T>(userId: string, rij: store.VerbindingRij, haak: SessieHaak<T>, opties: { haler?: import('./vervoer').HttpHaler } = {}): Promise<T> {
   if (!rij.actief) throw new McpFout(MCP_FOUT.uit);
-  if (rij.authWijze === 'oauth') throw new McpFout(MCP_FOUT.oauthNietKlaar);
+  if (rij.authWijze === 'oauth' && !(await isMcpKlantOauthAan(userId))) {
+    throw new McpFout(MCP_FOUT.oauthNietKlaar);
+  }
   const token = await tokenVan(userId, rij);
   await store.bezig(userId, rij.id);
   let sessie: McpSessie | null = null;
@@ -132,7 +145,7 @@ export const externeMcpMogelijkheden = Object.freeze({
   vervoer: { streamable: true, sse: true, stdio: false, stdioReden: 'STDIO_IS_LOKAAL_PROCES_NIET_VOOR_EEN_SERVER' },
   methoden: ['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list'],
   meldingen: ['notifications/tools/list_changed', 'notifications/resources/list_changed', 'notifications/prompts/list_changed'],
-  auth: { bearer: true, oauth: false, oauthOntbreekt: true },
+  auth: { bearer: true, oauth: true, pkce: 'S256', oauthVlag: 'mcp-klant-oauth-v1' },
   grenzen: MCP_GRENZEN,
   witteLijstBron: 'mcp-rechten.json → externeMcpHosts (of EXTERNE_MCP_HOSTS)',
 });

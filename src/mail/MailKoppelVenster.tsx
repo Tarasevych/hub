@@ -20,6 +20,7 @@
 // раз»): een geminimaliseerd venster mag nooit een wachtwoord in de lucht laten hangen, want zijn beschrijving reist mee
 // naar een ander subdomein.
 import { meldMailAccountsGewijzigd } from './mail-wisselaar-model';
+import { invalidateMailAccountsSwrCache, loadMailGoogleAccountsCached } from '../mail-aanbieder-toestand';
 import { useEffect, useId, useRef, useState } from 'react';
 import GeheimInvoer from '../geheim/GeheimInvoer';
 import { ArrowRight, ChevronLeft, ExternalLink, Loader2, LockKeyhole, MailCheck, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
@@ -94,8 +95,12 @@ export default function MailKoppelVenster({ lang, id, aanbieder, adres, stap, kl
     if (aanbieder !== 'gmail' || !opMail) return;
     let leeft = true;
     setGoogleStandFout('');
-    void api.post('/api/owner/mail/google-suite/accounts', context())
-      .then((r) => { const d = r.data as { accounts?: Array<{ email: string; accountRole: string }>; sessionEmail?: string; connectEnabled?: boolean }; if (leeft) setGoogleStand({ accounts: d.accounts || [], sessionEmail: String(d.sessionEmail || ''), connectEnabled: d.connectEnabled !== false }); })
+    void loadMailGoogleAccountsCached<{ accounts?: Array<{ email: string; accountRole: string }>; sessionEmail?: string; connectEnabled?: boolean }>(
+      context(),
+      () => api.post('/api/owner/mail/google-suite/accounts', context()).then((r) => r.data as { accounts?: Array<{ email: string; accountRole: string }>; sessionEmail?: string; connectEnabled?: boolean }),
+      googleStandHerlaad > 0,
+    )
+      .then((d) => { if (leeft) setGoogleStand({ accounts: d.accounts || [], sessionEmail: String(d.sessionEmail || ''), connectEnabled: d.connectEnabled !== false }); })
       .catch((gevangen) => { if (leeft) { setGoogleStand(null); setGoogleStandFout(googleStartFoutTekst(codeVan(gevangen), lang)); } });
     return () => { leeft = false; };
   }, [aanbieder, opMail, googleStandHerlaad, lang]);
@@ -124,7 +129,7 @@ export default function MailKoppelVenster({ lang, id, aanbieder, adres, stap, kl
       const r = await api.post('/api/owner/mail/google-suite/onboarding/start', googleStartLichaam({ taal: lang, returnTo: location.href, sourceOrigin: c.sourceOrigin, tabContext: c.tabContext, rol }));
       const d = r.data as { authUrl?: string; alreadyGranted?: boolean };
       // De hoofdmailbox was al gekoppeld (bv. in een ander tabblad): dat is GEEN fout. Zeg het, en bied «інший обліковий запис» aan.
-      if (d.alreadyGranted && !d.authUrl) { setGoogleKlaar(tr(lang, 'Основна скринька Gmail уже підключена. Щоб додати ще один обліковий запис Google, натисніть «Вибрати інший обліковий запис Google».', 'De hoofd-Gmail is al gekoppeld. Om nog een Google-account toe te voegen, kies «Ander Google-account kiezen».')); const hoofd: GoogleRol = 'primary'; setGoogleStand((v) => ({ accounts: [...(v?.accounts || []), { email: v?.sessionEmail || '', accountRole: hoofd }], sessionEmail: v?.sessionEmail || '', connectEnabled: true })); setBezig(false); return; }
+      if (d.alreadyGranted && !d.authUrl) { invalidateMailAccountsSwrCache(); setGoogleKlaar(tr(lang, 'Основна скринька Gmail уже підключена. Щоб додати ще один обліковий запис Google, натисніть «Вибрати інший обліковий запис Google».', 'De hoofd-Gmail is al gekoppeld. Om nog een Google-account toe te voegen, kies «Ander Google-account kiezen».')); const hoofd: GoogleRol = 'primary'; setGoogleStand((v) => ({ accounts: [...(v?.accounts || []), { email: v?.sessionEmail || '', accountRole: hoofd }], sessionEmail: v?.sessionEmail || '', connectEnabled: true })); setBezig(false); return; }
       const url = String(d.authUrl || '');
       if (!url) throw new Error('GEEN_URL');
       location.assign(url);
@@ -181,6 +186,7 @@ export default function MailKoppelVenster({ lang, id, aanbieder, adres, stap, kl
       setKlaar({ mappen: data.koppeling.mappen, smtpGoed: data.koppeling.smtpGoed });
       setOpnieuwNodig(false); setAlGekoppeld(false);
       onStap('klaar', schoon);
+      invalidateMailAccountsSwrCache();
       meldMailAccountsGewijzigd(); // 15.11.2026: перемикач скриньок у списку листів оновлюється одразу
     } catch (gevangen) {
       // De server antwoordt 400 { ok:false, fout } → de ApiError draagt die code niet in message: lees het lichaam.

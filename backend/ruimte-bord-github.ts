@@ -46,9 +46,11 @@ export type Herkomst = { userId: string; rol?: string | null; tabContext?: unkno
 /**
  * Uit welke lade mag dit verzoek van het BORD lezen en schrijven? Taken, notities (etiket 'hub'), het bureaublad en de
  * werkruimtes/blokken van de hub horen bij dezelfde lade: het zijn verschillende tabellen van ÉÉN dienst, dus één stand.
- * De aliassen notities/notes/taken/tasks/board komen in de kern op 'bord' uit; hier wordt de naam nooit zelf verzonnen.
+ * De aliassen taken/tasks/board komen in de kern op 'bord' uit; notities heeft zijn eigen zelfstandige dienst 'notities'.
  */
 export const bordPoort = (h: Herkomst): Promise<LadeBesluit> => poort(h, 'bord');
+/** Zelfstandige poort voor NOTITIES (vNext-notities, mappen en koppelingen). */
+export const notitiePoort = (h: Herkomst): Promise<LadeBesluit> => poort(h, 'notities');
 /** Idem voor GITHUB: OAuth, GitHub App, de PAT-weg, het MCP-adres en de stand van de koppelkaart. */
 export const githubPoort = (h: Herkomst): Promise<LadeBesluit> => poort(h, 'github');
 
@@ -93,6 +95,10 @@ export async function bordLade(h: Herkomst): Promise<{ ok: true; lade: Lade; kop
   const b = await bordPoort(h);
   return b.ok ? { ok: true, lade: b.lade, kop: ruimteKop(b) } : { ok: false, resp: ruimteWeigering(b, 'bord') };
 }
+export async function notitieLade(h: Herkomst): Promise<{ ok: true; lade: Lade; kop: RuimteKop } | { ok: false; resp: ReturnType<typeof json> }> {
+  const b = await notitiePoort(h);
+  return b.ok ? { ok: true, lade: b.lade, kop: ruimteKop(b) } : { ok: false, resp: ruimteWeigering(b, 'notities') };
+}
 export async function githubLade(h: Herkomst): Promise<{ ok: true; lade: Lade; kop: RuimteKop } | { ok: false; resp: ReturnType<typeof json> }> {
   const b = await githubPoort(h);
   return b.ok ? { ok: true, lade: b.lade, kop: ruimteKop(b) } : { ok: false, resp: ruimteWeigering(b, 'github') };
@@ -105,8 +111,12 @@ export class RuimteGeslotenFout extends Error {
     super(`RUIMTE_GESLOTEN:${code} — ${uitleg.uk} / ${uitleg.nl}`);
   }
 }
-export async function ladeVoorTool(h: Herkomst, dienst: 'bord' | 'github'): Promise<Lade> {
-  const b = dienst === 'bord' ? await bordPoort(h) : await githubPoort(h);
+export async function ladeVoorTool(h: Herkomst, dienst: 'bord' | 'github' | 'notities'): Promise<Lade> {
+  const b = dienst === 'bord'
+    ? await bordPoort(h)
+    : dienst === 'notities'
+      ? await notitiePoort(h)
+      : await githubPoort(h);
   if (!b.ok) throw new RuimteGeslotenFout(b.code, b.uitleg, dienst);
   return b.lade;
 }

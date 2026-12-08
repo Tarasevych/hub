@@ -110,9 +110,26 @@ export default function LiveKaart({ lang, context, wachtendOpGoedkeuring, goedge
   const rootStil = goedgekeurd.length > 0 && !(run && run.staat === 'bezig') && wachtSec > 60;
   // Nieuw bestand in de wizard (en er loopt niets): de fases tonen DIT bestand, de vorige run wordt een gedempte samenvatting.
   const nieuweFlow = !!flow && flow.fase !== 'leeg' && !(laatsteRun && laatsteRun.staat === 'bezig') && goedgekeurd.length === 0;
-  const fasen = useMemo<Record<Fase, FaseStand>>(() => nieuweFlow
+  const fasenBasis = useMemo<Record<Fase, FaseStand>>(() => nieuweFlow
     ? { voorbereiding: flow!.fase === 'voorbereiding' ? 'actief' : 'ok', goedkeuring: flow!.fase === 'goedkeuring' ? 'actief' : 'wacht', controles: 'wacht', uitrol: 'wacht' }
     : faseStanden(run, wachtendOpGoedkeuring, goedgekeurd.length), [nieuweFlow, flow, run, wachtendOpGoedkeuring, goedgekeurd.length]);
+  // Vasthouden tussen twee fases: heeft het proces net nog gelopen en is er nu heel even niets (run nog niet geschreven, poll leeg),
+  // dan blijft de volgende fase «actief» in plaats van dat alles grijs wordt. Pas bij een eindstand (klaar/fout) of na 3 min stopt dit.
+  const rustig = !nieuweFlow && !run && goedgekeurd.length === 0 && wachtendOpGoedkeuring === 0;
+  const laatsteFasen = useRef<{ f: Record<Fase, FaseStand>; ts: number } | null>(null);
+  const eindstand = (f: Record<Fase, FaseStand>) => f.uitrol === 'ok' || (Object.values(f) as FaseStand[]).includes('fout');
+  if (!rustig) laatsteFasen.current = { f: fasenBasis, ts: Date.now() };
+  const vast = rustig && !!laatsteFasen.current && !eindstand(laatsteFasen.current.f) && Date.now() - laatsteFasen.current.ts < 180_000
+    && (Object.values(laatsteFasen.current.f) as FaseStand[]).some((x) => x !== 'wacht');
+  const [, setVastTik] = useState(0);
+  useEffect(() => { if (!vast) return; const i = window.setInterval(() => setVastTik((x) => x + 1), 2000); return () => window.clearInterval(i); }, [vast]);
+  const fasen = useMemo<Record<Fase, FaseStand>>(() => {
+    if (!vast || !laatsteFasen.current) return fasenBasis;
+    const l = { ...laatsteFasen.current.f };
+    const orde: Fase[] = ['voorbereiding', 'goedkeuring', 'controles', 'uitrol'];
+    if (!orde.some((x) => l[x] === 'actief')) { const volgende = orde.find((x) => l[x] === 'wacht'); if (volgende) l[volgende] = 'actief'; }
+    return l;
+  }, [vast, fasenBasis]);
   const delen = useMemo(() => deelStanden(run), [run]);
   const knopen = useMemo(() => conveyorStand({ run, regels, flow, nieuweFlow, wachtend: wachtendOpGoedkeuring, goedgekeurd: goedgekeurd.length, nu }), [run, regels, flow, nieuweFlow, wachtendOpGoedkeuring, goedgekeurd.length, nu]);
   const toon = !!run;
@@ -121,6 +138,7 @@ export default function LiveKaart({ lang, context, wachtendOpGoedkeuring, goedge
   const lopendeDeel = DEELSTAPPEN.find((d) => delen[d.id] === 'bezig');
   const faseSub = (f: Fase): string => {
     if (fasen[f] !== 'actief') return '';
+    if (vast) return tr(lang, 'очікуємо наступний етап…', 'wachten op de volgende fase…');
     if (nieuweFlow) return f === 'voorbereiding' ? (flow!.detail || tr(lang, 'пакет готується', 'pakket wordt voorbereid')) : tr(lang, 'чекає вашого ключа доступу', 'wacht op uw passkey');
     if (f === 'goedkeuring') return tr(lang, 'чекає вашого ключа доступу', 'wacht op uw passkey');
     if (f === 'controles' && !run) return tr(lang, 'сервер підхоплює пакет…', 'de server pakt het pakket op…');

@@ -1,9 +1,9 @@
 // Контроль контрасту токенів дизайну (фундамент 20.10.2026). Читає src/ontwerp/tokens.css (статуси, фокус, текст на
-// заливці) та ВСІ палітри (grifel/violet із src/canoniek-omlijsting.css, «Чистий» і «Кольоровий» із src/thema/paletten.ts)
+// заливці) та всі 4 активні палітри (kleur, maquette, klassiek-wit, klassiek-zwart — licht én donker, met subdomeinkleuren)
 // і перевіряє числом (WCAG 2.x): текст ≥ 4,5:1, великий текст/іконки/рамки фокуса ≥ 3:1 — в обох темах.
 // Падає з кодом 1, якщо хоч одна пара не проходить. Викликається з `npm run build` і з тесту ontwerp-fundament-20261020.
 // Gebruik: node scripts/kleur-contrast-controle.mjs [--stil]
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
@@ -49,30 +49,39 @@ function parseerChrome(css) {
   return uit;
 }
 async function paletten() {
+  mkdirSync('rapporten', { recursive: true });
   const tmp = mkdtempSync(join('rapporten', 'contrast-'));
   try {
     const uitJs = join(tmp, 'paletten.mjs');
     await build({ entryPoints: ['src/thema/paletten.ts'], outfile: uitJs, bundle: true, platform: 'node', format: 'esm', logLevel: 'warning' });
-    const { PUUR, KLASSIEK_WIT, KLASSIEK_ZWART, SECTIES, kleurWaarden } = await import(pathToFileURL(join(process.cwd(), uitJs)).href);
+    const { MAQUETTE, KLASSIEK_WIT_MODI, KLASSIEK_ZWART_MODI, SECTIES, kleurWaarden, klassiekWaarden } = await import(pathToFileURL(join(process.cwd(), uitJs)).href);
     const lijst = [
-      { naam: 'puur licht', donker: false, w: PUUR.licht },
-      { naam: 'puur donker', donker: true, w: PUUR.donker },
-      { naam: 'klassiek-wit', donker: false, w: KLASSIEK_WIT },
-      { naam: 'klassiek-zwart', donker: true, w: KLASSIEK_ZWART },
+      { naam: 'maquette licht', donker: false, w: MAQUETTE.licht },
+      { naam: 'maquette donker', donker: true, w: MAQUETTE.donker },
+      { naam: 'klassiek-wit licht', donker: false, w: KLASSIEK_WIT_MODI.licht },
+      { naam: 'klassiek-wit donker', donker: true, w: KLASSIEK_WIT_MODI.donker },
+      { naam: 'klassiek-zwart licht', donker: false, w: KLASSIEK_ZWART_MODI.licht },
+      { naam: 'klassiek-zwart donker', donker: true, w: KLASSIEK_ZWART_MODI.donker },
     ];
-    for (const s of SECTIES) { const k = kleurWaarden(s); lijst.push({ naam: `kleur ${s} licht`, donker: false, w: k.licht }, { naam: `kleur ${s} donker`, donker: true, w: k.donker }); }
+    for (const s of SECTIES) {
+      const k = kleurWaarden(s);
+      lijst.push({ naam: `kleur ${s} licht`, donker: false, w: k.licht }, { naam: `kleur ${s} donker`, donker: true, w: k.donker });
+      const kw = klassiekWaarden('klassiek-wit', s);
+      lijst.push({ naam: `klassiek-wit ${s} licht`, donker: false, w: kw.licht }, { naam: `klassiek-wit ${s} donker`, donker: true, w: kw.donker });
+      const kz = klassiekWaarden('klassiek-zwart', s);
+      lijst.push({ naam: `klassiek-zwart ${s} licht`, donker: false, w: kz.licht }, { naam: `klassiek-zwart ${s} donker`, donker: true, w: kz.donker });
+    }
     return lijst.map((p) => ({ naam: p.naam, donker: p.donker, w: { '--bg': p.w.bg, '--panel': p.w.panel, '--surface': p.w.surface, '--surface2': p.w.surface2, '--line': p.w.line, '--text': p.w.text, '--muted': p.w.muted, '--faint': p.w.faint, '--accent': p.w.accent, '--accentText': p.w.accentText, '--accent-soft': p.w.accentSoft } }));
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
-/** Alle 26 paletten (grifel, violet, puur, 10 × kleur — elk licht en donker) als { naam, donker, w: {'--bg': hex, …} }, plus de
- *  tokens van tokens.css per modus. Ook gebruikt door tests/eenheid/contrast-knoppen-logos-20261021 (logo's, monogrammen). */
+/** Alle 4 actieve paletten + canonieke schil (elk licht en donker) als { naam, donker, w: {'--bg': hex, …} }, plus de
+ *  tokens van tokens.css per modus. */
 export async function allePaletten() {
   const tokens = parseerTokens(lees('src/ontwerp/tokens.css'));
   const chrome = parseerChrome(lees('src/canoniek-omlijsting.css'));
   const vlakken = [
-    { naam: 'grifel licht', donker: false, w: chrome['theme-light'] }, { naam: 'grifel donker', donker: true, w: chrome['theme-dark'] },
-    { naam: 'violet licht', donker: false, w: chrome['theme-plum-light'] }, { naam: 'violet donker', donker: true, w: chrome['theme-plum-dark'] },
+    { naam: 'canoniek licht', donker: false, w: chrome['theme-light'] }, { naam: 'canoniek donker', donker: true, w: chrome['theme-dark'] },
     ...(await paletten()),
   ];
   // #fff → #ffffff, zodat elke waarde met dezelfde rekenregels werkt.

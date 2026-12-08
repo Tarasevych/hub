@@ -4,6 +4,7 @@ import { afspraakroute, type Klantbronnen, type Koppelstanden, type Koppeltoesta
 import { api, ApiError } from '../platform/client';
 import { routeUrl } from '../zoek/zoek-kern';
 import { tekst, type Taal } from './relatietaal';
+import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 
 type Basis = { lang: Taal; tabContext: string; magSchrijven: boolean };
 const wortel = '/api/owner/klantrelatiebeheer/';
@@ -94,5 +95,5 @@ export function Klantafspraak({ klantId, klantNaam, lang, tabContext, magSchrijv
         <button className="kr-knop" type="submit">{t('Записати в календар', 'In agenda zetten')}</button>
       </fieldset></form>}
       {bericht && <p role="status">{bericht} {pad && <a href={pad}>{t('Відкрити зустріч', 'Afspraak openen')}</a>}</p>}
-    </>}</details></section>;
+    </>}</details><GekoppeldeMiddelenBalk dienst='crm' soort='klant' id={klantId} lang={lang} tabContext={tabContext} kanBewerken={magSchrijven} compact /></section>;
 }

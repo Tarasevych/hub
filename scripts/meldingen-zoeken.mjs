@@ -134,7 +134,7 @@ export function zoek() {
   }
   // ── activiteit
   { const f = 'src/connector-activiteit.ts'; const s = lees(f);
-    for (const m of s.matchAll(/'(owner\.[a-z_.]+)'\s*:\s*\['([^']+)'/g)) voeg({ kanaal: 'activiteit', bestand: f, regel: regel(s, m.index), soort: m[1], titel: m[2] }); }
+    for (const m of s.matchAll(/'(owner\.[a-z0-9_.]+)'\s*:\s*\['([^']+)'/g)) voeg({ kanaal: 'activiteit', bestand: f, regel: regel(s, m.index), soort: m[1], titel: m[2] }); }
   // ── extensie
   for (const f of bestanden('extension', /\.js$/)) {
     const s = lees(f);

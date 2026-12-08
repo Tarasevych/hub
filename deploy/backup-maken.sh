@@ -126,6 +126,52 @@ schrijf() { if [ -n "$ext" ]; then age --encrypt --recipients-file "$ONTVANGER" 
 stempel="$(date +%Y%m%d-%H%M%S)"
 doel="$BACKUP_DIR/$stempel"
 tmp="$BACKUP_DIR/.bezig-$stempel"
+# Ruimtecontrole VOOR het schrijven (Оновлення 20261204): eerst oude, onvoltooide mappen van mislukte pogingen opruimen en dan
+# vergelijken wat beschikbaar is met wat nodig is, zodat «geen ruimte» meteen met cijfers verschijnt in plaats van halverwege.
+mkdir -p "$BACKUP_DIR"
+find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name '.bezig-*' -mmin +10 -exec rm -rf {} + || true
+mb() { echo $(( $1 / 1048576 )); }
+# Aantal begrenzen: de oudste datumcopieën vervallen zodra er meer zijn dan BACKUP_MAX_AANTAL (standaard 5); «behoud» = minimum dat nooit wordt gewist.
+# Кількість обмежено: найстаріші датовані копії видаляються, коли їх більше за BACKUP_MAX_AANTAL (типово 5); найновіші завжди лишаються.
+MAX_AANTAL="${BACKUP_MAX_AANTAL:-5}"
+DOEL_CONFIG="${BACKUP_DOEL_CONFIG:-/etc/mijn-ruimte/backup-doel.env}"
+# Regel: de 5 nieuwste mappen blijven, en daarbinnen minstens de 2 nieuwste GESLAAGDE (KLAAR + SHA256SUMS aanwezig).
+# Is er een doelcomputer ingesteld ($DOEL_CONFIG), dan wordt een geslaagde kopie pas gewist als ze is doorgestuurd (marker DOORGESTUURD),
+# Bij te weinig ruimte wordt NIET automatisch extra gewist: de back-up stopt met een duidelijke oorzaak (ONVOLDOENDE_RUIMTE) zodat de beheerder beslist.
+# Правило: 5 найновіших каталогів лишаються, серед них щонайменше 2 найновіші ВДАЛІ (є KLAAR і SHA256SUMS).
+# Якщо задано комп'ютер-приймач, вдала копія видаляється лише після надсилання (позначка DOORGESTUURD), Додаткового автоматичного видалення через нестачу місця нема: копія зупиняється з чіткою причиною, рішення приймає адміністратор.
+snoei() { # $1 = aantal nieuwste dat blijft
+  local n="$1" i=0 succes=0 d ok bewaren doel_aan=0
+  [ -s "$DOEL_CONFIG" ] && doel_aan=1
+  while read -r d; do
+    i=$(( i + 1 )); bewaren=0; ok=0
+    if [ -e "$d/KLAAR" ] && [ -s "$d/SHA256SUMS" ]; then ok=1; succes=$(( succes + 1 )); fi
+    if [ "$i" -le "$n" ]; then bewaren=1; fi
+    if [ "$ok" = 1 ] && [ "$succes" -le 2 ]; then bewaren=1; fi
+    if [ "$bewaren" = 0 ] && [ "$doel_aan" = 1 ] && [ "$ok" = 1 ] && [ ! -e "$d/DOORGESTUURD" ]; then
+      bewaren=1; echo "[backup] bewaard: nog niet doorgestuurd naar de doelcomputer / збережено: ще не надіслано: $d"
+    fi
+    if [ "$bewaren" = 0 ]; then echo "[backup] oude kopie verwijderd / стару копію видалено: $d"; rm -rf "$d"; fi
+  done < <(ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r)
+  return 0
+}
+snoei "$MAX_AANTAL" || true
+uploads_bytes="$(du -sb "$UPLOADS_DIR" 2>/dev/null | cut -f1 || true)"
+db_bytes="$(du -sb /var/lib/postgresql 2>/dev/null | cut -f1 || true)"
+nodig=$(( (${uploads_bytes:-0} + ${db_bytes:-0}) * 12 / 10 + 104857600 ))
+# Echte maat: de nieuwste bestaande kopie (+20%), want /var/lib/postgresql is voor deze dienst vaak onleesbaar of niet de databasemap.
+# Реальна міра: найновіша наявна копія (+20%).
+nieuwste="$(ls -1d "$BACKUP_DIR"/20* 2>/dev/null | sort -r | head -n1 || true)"
+if [ -n "$nieuwste" ]; then
+  nb="$(du -sb "$nieuwste" 2>/dev/null | cut -f1 || true)"
+  [ -n "$nb" ] && [ $(( nb * 12 / 10 )) -gt "$nodig" ] && nodig=$(( nb * 12 / 10 ))
+fi
+beschikbaar="$(df -B1 --output=avail "$BACKUP_DIR" 2>/dev/null | tail -1 | tr -d ' ' || true)"
+echo "[backup] ruimte: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB (uploads $(mb "${uploads_bytes:-0}") MB, database $(mb "${db_bytes:-0}") MB)"
+if [ -n "$beschikbaar" ] && [ "$beschikbaar" -lt "$nodig" ]; then
+  echo "[backup] ONVOLDOENDE_RUIMTE: beschikbaar $(mb "$beschikbaar") MB, nodig ongeveer $(mb "$nodig") MB in $BACKUP_DIR. Maak ruimte vrij (oude back-ups die de host al heeft opgehaald) en probeer opnieuw. / недостатньо місця: доступно $(mb "$beschikbaar") МБ, потрібно близько $(mb "$nodig") МБ" >&2
+  exit 1
+fi
 mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' ERR
 

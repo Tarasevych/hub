@@ -36,6 +36,15 @@ export async function privacyVoorkeur(userId: string): Promise<{ analyticsConsen
   return { analyticsConsent: d.analyticsConsent === true, updatedAt: Number(d.updatedAt || 0) };
 }
 
+/** Стан згоди для відповіді /api/owner/session/bootstrap: null, доки людина ще не робила явного вибору. */
+export async function analyticsBootstrapStand(userId: string): Promise<{ analyticsConsent: boolean | null; analyticsConsentUpdatedAt: number | null }> {
+  const v = await privacyVoorkeur(userId);
+  if (!Number.isFinite(v.updatedAt) || v.updatedAt <= 0) {
+    return { analyticsConsent: null, analyticsConsentUpdatedAt: null };
+  }
+  return { analyticsConsent: v.analyticsConsent, analyticsConsentUpdatedAt: v.updatedAt };
+}
+
 export async function zetAnalyticsToestemming(userId: string, waarde: boolean): Promise<{ analyticsConsent: boolean; updatedAt: number }> {
   const nu = Date.now();
   const data = { userId, analyticsConsent: waarde === true, updatedAt: nu };

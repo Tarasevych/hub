@@ -39,6 +39,10 @@ export const KEUZES = {
   'telegram-of-apparaat': [['telegram'], ['apparaat']],
   'telegram-of-apparaat-of-passkey': [['telegram'], ['apparaat'], ['passkey']],
   'apparaat-en-code': [['apparaat', 'code']],
+  // Власний вибір користувача: будь-який із його власних способів, крім самого Telegram, що прив’язується.
+  // Telegram telt alleen mee als er al een Telegram gekoppeld is (zie eisZonderTelegram).
+  'passkey-of-apparaat-of-code': [['passkey'], ['apparaat'], ['code']],
+  'alle-eigen': [['telegram'], ['passkey'], ['apparaat'], ['code']],
 } as const satisfies Record<string, readonly (readonly Methode[])[]>;
 export type KeuzeId = keyof typeof KEUZES;
 export const KEUZE_IDS = Object.keys(KEUZES) as KeuzeId[];
@@ -58,6 +62,8 @@ export const KEUZE_NAMEN: Record<KeuzeId, Tekst> = {
   'telegram-of-apparaat': ['Telegram або інший пристрій', 'Telegram of een ander apparaat'],
   'telegram-of-apparaat-of-passkey': ['Telegram, інший пристрій або ключ доступу', 'Telegram, een ander apparaat of toegangssleutel'],
   'apparaat-en-code': ['Інший пристрій і таємний код', 'Ander apparaat en geheime code'],
+  'passkey-of-apparaat-of-code': ['Ключ доступу, інший пристрій або таємний код', 'Toegangssleutel, ander apparaat of geheime code'],
+  'alle-eigen': ['Будь-який із ваших способів (Telegram — якщо вже прив’язано)', 'Elke eigen manier (Telegram — als al gekoppeld)'],
 };
 
 /** Eén soort bewaakte handeling. `gevoelig` = altijd toegangssleutel (besluit van de eigenaar, punt D). */
@@ -73,9 +79,9 @@ export const INGEBOUWDE_ACTIES: readonly ActieSoort[] = Object.freeze([
   { sleutel: 'nieuw-apparaat', naam: ['Новий пристрій', 'Nieuw apparaat'], minimum: 'telegram', standaard: 'telegram-en-passkey', gevoelig: false, ingebouwd: true },
   { sleutel: 'bestanden-bekijken', naam: ['Перегляд файлів', 'Bestanden bekijken'], minimum: 'telegram', standaard: 'telegram', gevoelig: false, ingebouwd: true },
   { sleutel: 'wijziging-bevestigen', naam: ['Підтвердження зміни в Telegram', 'Wijziging in Telegram bevestigen'], minimum: 'passkey', standaard: 'passkey', gevoelig: true, ingebouwd: true },
-  { sleutel: 'koppelen', naam: ['Прив’язати Telegram', 'Telegram koppelen'], minimum: 'passkey', standaard: 'passkey', gevoelig: true, ingebouwd: true },
-  { sleutel: 'ontkoppelen', naam: ['Відв’язати Telegram', 'Telegram ontkoppelen'], minimum: 'passkey', standaard: 'passkey', gevoelig: true, ingebouwd: true },
-  { sleutel: 'koppeling-wijzigen', naam: ['Назва й права прив’язки', 'Naam en rechten van een koppeling'], minimum: 'passkey', standaard: 'passkey', gevoelig: true, ingebouwd: true },
+  { sleutel: 'koppelen', naam: ['Прив’язати Telegram', 'Telegram koppelen'], minimum: 'alle-eigen', standaard: 'alle-eigen', gevoelig: false, ingebouwd: true },
+  { sleutel: 'ontkoppelen', naam: ['Відв’язати Telegram', 'Telegram ontkoppelen'], minimum: 'alle-eigen', standaard: 'alle-eigen', gevoelig: false, ingebouwd: true },
+  { sleutel: 'koppeling-wijzigen', naam: ['Назва й права прив’язки', 'Naam en rechten van een koppeling'], minimum: 'alle-eigen', standaard: 'alle-eigen', gevoelig: false, ingebouwd: true },
   { sleutel: 'aanmeldmethoden', naam: ['Способи входу та ключі', 'Aanmeldmethoden en sleutels'], minimum: 'passkey', standaard: 'telegram-en-passkey', gevoelig: true, ingebouwd: true },
   { sleutel: 'telefoon', naam: ['Зміна номера телефону', 'Telefoonnummer wijzigen'], minimum: 'passkey', standaard: 'passkey', gevoelig: true, ingebouwd: true },
   { sleutel: 'e-mail-wachtwoord', naam: ['Зміна пошти чи пароля', 'E-mail of wachtwoord wijzigen'], minimum: 'passkey', standaard: 'passkey', gevoelig: true, ingebouwd: true },
@@ -122,6 +128,15 @@ export function werkelijkeEis(soort: ActieSoort, keuze: KeuzeId | null | undefin
   if (soort.gevoelig) eis = metVerplichtePasskey(eis);
   if (opties.codeVerplicht) eis = eisNormaliseren(eis.map((a) => (a.includes('telegram') && !a.includes('code') ? [...a, 'code'] : a)));
   return eisNormaliseren(eis);
+}
+
+/**
+ * Telegram blijft een optie voor een eis ALLEEN als er al een Telegram-account gekoppeld is. Zonder koppeling wordt «telegram»
+ * uit de eis gehaald (anders: een kring bij het koppelen van de eerste); blijft er niets over, dan geldt `terugval`.
+ */
+export function eisZonderTelegram(eis: Eis, terugval: Eis): Eis {
+  const zonder = eisNormaliseren(eis.map((a) => a.filter((m) => m !== 'telegram')));
+  return zonder.length ? zonder : terugval;
 }
 
 /** Mag de gebruiker deze keuze voor deze handeling opslaan? (alleen strenger of gelijk aan het minimum) */

@@ -4,6 +4,15 @@
 // Dynamische huisstijl-PNG-kaart voor Telegram met actiepictogram, ronde foto van het specifieke account en compacte details.
 import { crc32, deflateSync } from 'node:zlib';
 import { BEVESTIG_CATEGORIEEN, type BevestigCategorieId } from '../../shared/bevestig-categorie';
+import {
+  MAIL_CALLBACK_PREFIXEN,
+  SNELLE_MAIL_ACTIE_LABELS,
+  TELEGRAM_SNELLE_ACTIES,
+  bouwMailCallbackData,
+  parseMailCallbackData,
+  type ParsedMailCallback,
+  type TelegramSnelleMailActie,
+} from '../../shared/mail-acties';
 import { decodeBeeld, haalFotoBytes, type GedecodeerdBeeld } from './beeld-decode';
 
 type Rgb = [number, number, number];
@@ -464,4 +473,144 @@ export function bouwActieKaartPng(invoer: ActieKaartInvoer): Buffer {
 export async function bouwActieKaartMetFoto(invoer: ActieKaartInvoer): Promise<Buffer> {
   const bytes = invoer.accountFotoBytes ?? (await haalFotoBytes(invoer.accountFoto).catch(() => null));
   return bouwActieKaartPng({ ...invoer, accountFotoBytes: bytes });
+}
+
+// ------------------------------------------------------------------------------------------------ VERRIJK-001 (Хвиля 3A): швидкі поштові дії Telegram (≤ 64 байти)
+export const TELEGRAM_MAIL_ACTIES_VLAG = 'crm-ecosysteem-dossier-v1';
+
+let mailActiesVlagOverride: ((userId: string) => Promise<boolean> | boolean) | null = null;
+export function zetTelegramMailActiesVlagVoorTest(
+  fn: ((userId: string) => Promise<boolean> | boolean) | null,
+): void {
+  mailActiesVlagOverride = fn;
+}
+
+let mailActiesVlagResolver: ((userId: string) => Promise<boolean> | boolean) | null = null;
+export function zetTelegramActieKaartVlagResolver(
+  fn: ((userId: string) => Promise<boolean> | boolean) | null,
+): void {
+  mailActiesVlagResolver = fn;
+}
+
+export async function isTelegramMailActiesAan(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  const fn = mailActiesVlagOverride ?? mailActiesVlagResolver;
+  if (!fn) return false;
+  try {
+    return Boolean(await fn(userId));
+  } catch {
+    return false;
+  }
+}
+
+export type TelegramMailInlineKnop = { text: string; callback_data: string };
+
+/**
+ * Формує inline-клавіатуру швидких поштових дій Telegram (`eml`, `archive`, `trash`, `spam`, `unsubscribe`),
+ * гарантуючи ліміт `<= 64` байти UTF-8 для кожного `callback_data` через `shared/mail-acties.ts`.
+ */
+export function bouwMailSnelleActieKnoppen(
+  messageId: string,
+  opties: {
+    connectionId?: string;
+    taal?: 'uk' | 'nl';
+    heeftUnsubscribe?: boolean;
+    acties?: readonly TelegramSnelleMailActie[];
+  } = {},
+): TelegramMailInlineKnop[][] {
+  const taal = opties.taal === 'nl' ? 'nl' : 'uk';
+  const gekozen = opties.acties && opties.acties.length ? opties.acties : TELEGRAM_SNELLE_ACTIES;
+  const knoppen: TelegramMailInlineKnop[] = [];
+
+  for (const actie of gekozen) {
+    if (actie === 'unsubscribe' && opties.heeftUnsubscribe === false) {
+      knoppen.push({
+        text: `${SNELLE_MAIL_ACTIE_LABELS.unsubscribe[taal]} (—)`.slice(0, 48),
+        callback_data: MAIL_CALLBACK_PREFIXEN.UNSUBSCRIBE_UNAVAILABLE,
+      });
+      continue;
+    }
+    const callbackData = bouwMailCallbackData(actie, messageId, opties.connectionId);
+    if (Buffer.byteLength(callbackData, 'utf8') > 64) {
+      throw new Error('TELEGRAM_CALLBACK_TE_GROOT');
+    }
+    knoppen.push({
+      text: SNELLE_MAIL_ACTIE_LABELS[actie][taal].slice(0, 48),
+      callback_data: callbackData,
+    });
+  }
+
+  const rijen: TelegramMailInlineKnop[][] = [];
+  for (let i = 0; i < knoppen.length; i += 2) {
+    rijen.push(knoppen.slice(i, i + 2));
+  }
+  return rijen;
+}
+
+export type ParsedTelegramMailKnopUitkomst =
+  | { ok: true; nietBeschikbaar: false; parsed: ParsedMailCallback }
+  | { ok: true; nietBeschikbaar: true }
+  | { ok: false; code: 'CALLBACK_TE_GROOT' | 'CALLBACK_ONGELDIG' };
+
+/**
+ * Перевіряє й розбирає `callback_data` швидких поштових дій Telegram (жорстка межа `<= 64` байти UTF-8).
+ */
+export function parseTelegramMailKnopData(raw: string): ParsedTelegramMailKnopUitkomst {
+  const s = String(raw || '');
+  if (!s) return { ok: false, code: 'CALLBACK_ONGELDIG' };
+  if (Buffer.byteLength(s, 'utf8') > 64) return { ok: false, code: 'CALLBACK_TE_GROOT' };
+  if (s === MAIL_CALLBACK_PREFIXEN.UNSUBSCRIBE_UNAVAILABLE) {
+    return { ok: true, nietBeschikbaar: true };
+  }
+  const parsed = parseMailCallbackData(s);
+  if (!parsed) return { ok: false, code: 'CALLBACK_ONGELDIG' };
+  return { ok: true, nietBeschikbaar: false, parsed };
+}
+
+export type MailActieKaartInvoer = {
+  taal: 'uk' | 'nl';
+  accountNaam: string;
+  accountEmail?: string;
+  accountFotoBytes?: Buffer | null;
+  afzenderLabel: string;
+  prioriteit?: 'critical' | 'high' | 'medium' | 'low' | 'none';
+  tijd?: string;
+  onderwerpKort?: string;
+};
+
+/** Будує фірмову PNG-картку (800×400) для сповіщення про важливий лист із кнопками швидких дій. */
+export function bouwMailActieKaartPng(invoer: MailActieKaartInvoer): Buffer {
+  const categorie: BevestigCategorieId = invoer.prioriteit === 'critical' ? 'verwijderen' : 'gegevens';
+  const titel = invoer.onderwerpKort
+    ? invoer.onderwerpKort.slice(0, 64)
+    : invoer.taal === 'nl'
+      ? `Bericht van ${invoer.afzenderLabel}`.slice(0, 64)
+      : `Лист від ${invoer.afzenderLabel}`.slice(0, 64);
+  return bouwActieKaartPng({
+    categorie,
+    taal: invoer.taal,
+    titel,
+    accountNaam: invoer.accountNaam,
+    accountEmail: invoer.accountEmail,
+    accountFotoBytes: invoer.accountFotoBytes,
+    plaats: invoer.afzenderLabel.slice(0, 32),
+    tijd: invoer.tijd,
+  });
+}
+
+/** Асинхронний збирач пакета картки листа + inline-кнопок під прапорцем `crm-ecosysteem-dossier-v1`. */
+export async function bouwMailSnelleActieKaartPakket(
+  userId: string,
+  invoer: MailActieKaartInvoer & { messageId: string; connectionId?: string; heeftUnsubscribe?: boolean },
+): Promise<{ ok: true; png: Buffer; knoppen: TelegramMailInlineKnop[][] } | { ok: false; code: 'CRM_ECOSYSTEEM_DOSSIER_UIT' }> {
+  if (!(await isTelegramMailActiesAan(userId))) {
+    return { ok: false, code: 'CRM_ECOSYSTEEM_DOSSIER_UIT' };
+  }
+  const png = bouwMailActieKaartPng(invoer);
+  const knoppen = bouwMailSnelleActieKnoppen(invoer.messageId, {
+    connectionId: invoer.connectionId,
+    taal: invoer.taal,
+    heeftUnsubscribe: invoer.heeftUnsubscribe,
+  });
+  return { ok: true, png, knoppen };
 }

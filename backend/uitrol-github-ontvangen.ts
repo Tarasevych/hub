@@ -301,15 +301,53 @@ function downloadHostToegestaan(urlStr: string): boolean {
   }
 }
 
-async function ghApiJson(token: string | undefined, padUrl: string): Promise<{ status: number; data: any }> {
+// GitHub-запити: за офіційними правилами (docs.github.com, «Rate limits» і «Best practices») — умовні запити ETag/If-None-Match
+// (відповідь 304 з маркером доступу не зараховується до ліміту), короткий кеш одного й того самого запиту (у фоні та при частих
+// натисканнях не йдемо до GitHub щоразу) і пауза після 403/429 за заголовками retry-after та x-ratelimit-reset, з показом
+// останніх відомих даних замість помилки. Ліміти: без маркера 60 на годину на адресу, з маркером 5000; вторинні — серійні сплески.
+type GhКешЗапис = { etag: string; data: any; status: number; тіло: number };
+const GH_КЕШ = new Map<string, GhКешЗапис>();
+const GH_СВІЖІСТЬ_МС = 45_000;
+let ghПаузаДо = 0;
+export const ghСтанЛіміту = () => ({ паузаДо: ghПаузаДо > Date.now() ? ghПаузаДо : 0 });
+export const ghКешСкинути = () => { GH_КЕШ.clear(); ghПаузаДо = 0; };
+
+async function ghApiJson(token: string | undefined, padUrl: string): Promise<{ status: number; data: any; застарілі?: boolean }> {
+  const sleutel = `${token ? 'T' : 'A'}|${padUrl}`;
+  const inCache = GH_КЕШ.get(sleutel);
+  const nu = Date.now();
+  if (inCache && nu - inCache.тіло < GH_СВІЖІСТЬ_МС) return { status: inCache.status, data: inCache.data };
+  if (ghПаузаДо > nu) {
+    if (inCache) return { status: inCache.status, data: inCache.data, застарілі: true };
+    return { status: 429, data: null };
+  }
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'mijn-ruimte-uitrol-ontvanger',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (inCache?.etag) headers['If-None-Match'] = inCache.etag;
   const res = await doFetch(padUrl, { method: 'GET', redirect: 'error', headers, signal: AbortSignal.timeout(30_000) });
+  const hdr = (n: string) => (res.headers && typeof res.headers.get === 'function' ? res.headers.get(n) : null);
+  if (res.status === 304 && inCache) { inCache.тіло = Date.now(); return { status: inCache.status, data: inCache.data }; }
   const data = await res.json().catch(() => null);
+  if (res.status === 403 || res.status === 429) {
+    const retry = Number(hdr('retry-after') || 0);
+    const rest = hdr('x-ratelimit-remaining');
+    const reset = Number(hdr('x-ratelimit-reset') || 0);
+    const bericht = String((data as { message?: unknown } | null)?.message || '').toLowerCase();
+    const isLimiet = res.status === 429 || retry > 0 || rest === '0' || /rate limit|abuse|secondary/.test(bericht);
+    if (isLimiet) {
+      // Офіційно: чекати retry-after; інакше до x-ratelimit-reset; інакше щонайменше 1 хвилину (потім довше). Не більше 1 години.
+      const мс = retry > 0 ? retry * 1000 : reset > 0 ? Math.max(60_000, reset * 1000 - Date.now()) : 60_000;
+      ghПаузаДо = Date.now() + Math.min(мс, 3_600_000);
+      if (inCache) return { status: inCache.status, data: inCache.data, застарілі: true };
+      return { status: 429, data };
+    }
+    return { status: res.status, data };
+  }
+  if (res.status >= 200 && res.status < 300) GH_КЕШ.set(sleutel, { etag: hdr('etag') || '', data, status: res.status, тіло: Date.now() });
   return { status: res.status, data };
 }
 

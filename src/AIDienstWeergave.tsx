@@ -19,7 +19,7 @@ import { canonicalNavigationUrl, routeLang, sharedRouteSnapshot, writeLocalTab }
 import { RichtingBand } from './weergave/Weergave';
 
 import { aiVerbindingenNaar } from '../shared/ai-agent-bord';
-import { V2_AGENTEN } from '../shared/connector-v2/agenten';
+import { zichtbareV2Agenten } from './connector-v2/zichtbare-agenten';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
 import { useIsMaquette } from './thema/useThema';
 import { useVlag } from './functievlag-lezen';
@@ -247,7 +247,7 @@ function AIServiceInhoud({
 
   const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
-      { waarde: V2_AGENTEN.length, label: tr('Зовнішніх агентів', 'Externe agenten') },
+      { waarde: zichtbareV2Agenten().length, label: tr('Зовнішніх агентів', 'Externe agenten') },
       { waarde: 4, label: tr('Робочі розділи', 'Werkonderdelen') },
       { waarde: eigenaar === true ? tr('Власник', 'Eigenaar') : tr('Учасник', 'Deelnemer'), label: tr('Рівень доступу', 'Toegangsniveau') },
       { waarde: tr('Ізольовано', 'Geïsoleerd'), label: tr('Межі простору', 'Ruimtegrenzen') },
@@ -265,7 +265,7 @@ function AIServiceInhoud({
           soort: 'groep',
           openStandaard: true,
           kiesbaar: false,
-          badge: V2_AGENTEN.length,
+          badge: zichtbareV2Agenten().length,
           actiefBij: ['agents-ingangen', 'agents-ruimtes'],
           kinderen: [
             {
@@ -319,7 +319,7 @@ function AIServiceInhoud({
           ],
         },
         { id: 'workspace', label: tr('Робоча область', 'Werkgebied'), icoon: LayoutDashboard },
-        { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: V2_AGENTEN.length },
+        { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: zichtbareV2Agenten().length },
         { id: 'workflows', label: tr('Сценарії', 'Werkstromen'), icoon: Workflow },
         { id: 'verbindingen', label: tr('Підключення ШІ', 'AI-koppelingen'), icoon: PlugZap },
       ];
@@ -351,7 +351,7 @@ function AIServiceInhoud({
           ],
         },
         { id: 'workspace', label: tr('Робоча область', 'Werkgebied'), icoon: LayoutDashboard },
-        { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: V2_AGENTEN.length },
+        { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: zichtbareV2Agenten().length },
         { id: 'runs', label: tr('Процеси', 'Processen'), icoon: ArrowRightLeft },
         { id: 'verbindingen', label: tr('Підключення ШІ', 'AI-koppelingen'), icoon: PlugZap },
       ];
@@ -387,7 +387,7 @@ function AIServiceInhoud({
         icoon: LayoutDashboard,
         onActie: () => stuurWerkWeergave('werk'),
       },
-      { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: V2_AGENTEN.length },
+      { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: zichtbareV2Agenten().length },
       { id: 'runs', label: tr('Процеси', 'Processen'), icoon: ArrowRightLeft },
       { id: 'workflows', label: tr('Сценарії', 'Werkstromen'), icoon: Workflow },
       { id: 'verbindingen', label: tr('Підключення ШІ', 'AI-koppelingen'), icoon: PlugZap },

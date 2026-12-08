@@ -501,7 +501,240 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть спочатку для себе, щоб перевірити центральне керування агентами, реєстр можливостей і робочі послідовності, а після перевірки відкрийте для схвалених користувачів.', 'Zet eerst voor uzelf aan om het centrale agentenbeheer, mogelijkhedenregister en automatiseringsstromen te toetsen en open daarna voor goedgekeurde gebruikers.'],
     gevolg: ['Вимкнення повертає класичний вигляд сторінки підключень ШІ та призупиняє нові маршрути центральної системи без видалення збережених налаштувань агентів, джерел знань чи робочих послідовностей.', 'Uitschakelen herstelt de klassieke weergave van AI-koppelingen en pauzeert de nieuwe routes van het centrale systeem zonder bewaarde agentinstellingen, kennisbronnen of automatiseringsstromen te wissen.'],
   },
+  // KOPPELAARS-001 (03.12.2026): з'єднувачі /zcode і /antigravity v2 (міграція 0352). · Koppelaars /zcode en /antigravity v2.
+  'koppelaar-zcode-v1': {
+    naam: ["З'єднувач ZCode за адресою /zcode", 'Koppelaar ZCode op /zcode'],
+    wat: ['Показує ZCode в Агенти → Конектори й відкриває адресу https://mcp.tarasevych.com/zcode. Основний вхід — ключ tvh_, прив\'язаний до ZCode: лише читання, лише приватний простір. OAuth — лише через локальну адресу loopback.', 'Toont ZCode in Agenten → Connectors en opent https://mcp.tarasevych.com/zcode. Hoofdweg: een aan ZCode gebonden tvh_-sleutel, alleen lezen, alleen privéruimte. OAuth alleen via een lokaal loopback-adres.'],
+    wanneer: ['Увімкніть спершу для себе, щоб підключити ZCode на своєму комп\'ютері, потім для всіх.', 'Zet eerst voor uzelf aan om ZCode op uw computer te koppelen, daarna voor iedereen.'],
+    gevolg: ['Вимкнення ховає ZCode в усіх списках, а /zcode відповідає 404; ключі ZCode перестають діяти, інші агенти не змінюються.', 'Uitzetten verbergt ZCode overal en /zcode antwoordt 404; ZCode-sleutels werken niet meer, andere agenten blijven gelijk.'],
+  },
+  'koppelaar-antigravity-v2': {
+    naam: ['Antigravity: документовані адреси повернення OAuth', 'Antigravity: gedocumenteerde OAuth-terugkeeradressen'],
+    wat: ['Дозволяє для агента Antigravity лише дві документовані адреси повернення OAuth (antigravity.google), точним збігом. Локальна адреса loopback діє й без прапорця.', 'Staat voor de agent Antigravity alleen de twee gedocumenteerde OAuth-terugkeeradressen (antigravity.google) toe, als exacte gelijke tekenreeks. Loopback werkt ook zonder vlag.'],
+    wanneer: ['Увімкніть, коли підключаєте Antigravity через вхід OAuth у браузері.', 'Zet aan wanneer u Antigravity via OAuth in de browser koppelt.'],
+    gevolg: ['Вимкнення знову відкидає ці адреси; підключення через loopback і mcp_config.json лишаються.', 'Uitzetten weigert deze adressen weer; koppelen via loopback en mcp_config.json blijft werken.'],
+  },
+  'koppelaar-cursor-v1': {
+    naam: ['Cursor: плагін, суворий вхід і ключ для /cursor', 'Cursor: plug-in, strikte aanmelding en sleutel voor /cursor'],
+    wat: ['Показує на сторінці Cursor кнопки плагіна (кабінет Cursor → Plugins & MCPs) і ключа tvh_, а на картці в Агенти → Конектори — рядок «Плагін Cursor». Для Cursor діють лише дві документовані адреси повернення входу. Ключ tvh_ для Cursor діє лише на /cursor: лише читання, лише приватний простір.', 'Toont op de pagina van Cursor knoppen voor de plug-in (dashboard van Cursor → Plugins & MCPs) en voor een tvh_-sleutel, en op de kaart in Agenten → Connectors de regel «Plug-in Cursor». Voor Cursor gelden alleen de twee gedocumenteerde terugkeeradressen. De tvh_-sleutel voor Cursor werkt alleen op /cursor: alleen lezen, alleen privéruimte.'],
+    wanneer: ['Увімкніть, коли додаєте плагін Mijn Ruimte в Cursor або підключаєте хмарні агенти Cursor ключем.', 'Zet aan wanneer u de plug-in Mijn Ruimte aan Cursor toevoegt of cloudagenten van Cursor met een sleutel koppelt.'],
+    gevolg: ['Вимкнення повертає попередню поведінку: вхід Cursor як раніше, ключі для Cursor перестають діяти, кнопок плагіна не видно. Інші агенти не змінюються.', 'Uitzetten brengt het oude gedrag terug: aanmelden van Cursor zoals vroeger, sleutels voor Cursor werken niet meer, geen plug-inknoppen. Andere agenten blijven gelijk.'],
+  },
+  // PCKOP-001 (04.12.2026, міграція 0358): вибір способу підключення ПК.
+  'pc-koppelen-v1': {
+    naam: ['Підключення ПК з вибором способу', 'PC koppelen met keuze van methode'],
+    wat: ['На сторінці підключення пристроїв з’являються картки способів для Windows, macOS і Linux та кнопка створення одноразового коду з готовою командою.', 'Op de pagina voor het koppelen van apparaten verschijnen kaarten met methoden voor Windows, macOS en Linux en een knop die een eenmalige code met kant-en-klare opdracht maakt.'],
+    wanneer: ['Увімкніть спершу для себе й випробуйте на справжньому ПК. Потім — для всіх.', 'Zet eerst voor uzelf aan en probeer op een echte pc. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення повертає попередній покроковий майстер без карток. Підключені пристрої лишаються.', 'Uitschakelen brengt de vorige stap-voor-stap-wizard zonder kaarten terug. Gekoppelde apparaten blijven.'],
+  },
+  // SLKAART-001 (05.12.2026, міграція 0359): карта ключів на сторінці «Секрети й ключі».
+  'sleutelkaart-v1': {
+    naam: ['Карта ключів на сторінці «Секрети й ключі»', 'Sleutelkaart op de pagina «Geheimen en sleutels»'],
+    wat: ['Додає вкладку «Карта ключів»: для кожного виду даних один рядок — яким ключем зашифровано, де лежить ключ, хто може відкрити, як відновити й що буде на власному сервері. Лише назви, жодних значень.', 'Voegt het tabblad «Sleutelkaart» toe: per soort gegevens één regel — met welke sleutel versleuteld, waar de sleutel ligt, wie kan openen, hoe herstellen en wat er op een eigen server gebeurt. Alleen namen, geen waarden.'],
+    wanneer: ['Увімкніть спершу для себе й перегляньте карту з телефона за переліком з інструкції. Потім — для всіх адміністраторів.', 'Zet eerst voor uzelf aan en bekijk de kaart op de telefoon volgens de lijst uit de instructie. Daarna voor alle beheerders.'],
+    gevolg: ['Вимкнення ховає вкладку «Карта ключів». Самі ключі й секрети не змінюються.', 'Uitschakelen verbergt het tabblad «Sleutelkaart». De sleutels en geheimen zelf veranderen niet.'],
+  },
+  // SLKAART-001 (05.12.2026, міграція 0359): сталі посилання /go/<назва>.
+  'vaste-links-v1': {
+    naam: ['Сталі посилання /go/<назва>', 'Vaste links /go/<naam>'],
+    wat: ['Адреси виду hub.tarasevych.com/go/updates завжди ведуть туди, де сторінка зараз, навіть після переробки сайту. Агенти й інструкції використовують лише їх. На сторінці «Секрети й ключі» з’являється вкладка з переліком і кнопкою «Копіювати».', 'Adressen als hub.tarasevych.com/go/updates leiden altijd naar de huidige plaats van een pagina, ook na een verbouwing van de site. Agenten en instructies gebruiken alleen deze. Op «Geheimen en sleutels» verschijnt een tabblad met de lijst en een knop «Kopiëren».'],
+    wanneer: ['Увімкніть для всіх, коли перевірите з телефона, що кілька посилань із переліку відкривають правильні сторінки.', 'Zet aan voor iedereen zodra u op de telefoon hebt gecontroleerd dat enkele links uit de lijst de juiste pagina’s openen.'],
+    gevolg: ['Вимкнення: адреси /go знову дають «сторінку не знайдено», вкладка зникає. Інші сторінки не змінюються.', 'Uitschakelen: adressen /go geven weer «pagina niet gevonden», het tabblad verdwijnt. Andere pagina’s veranderen niet.'],
+  },
+  // GEHSTAND-001 (03.12.2026, міграція 0356): справжній показник пам’яті в блоці «Сервер».
+  'geheugenstand-v1': {
+    naam: ['Справжня зайнятість пам’яті в блоці «Сервер»', 'Echte geheugenbezetting in het blok «Server»'],
+    wat: ['Блок «Сервер» на Робочому столі показує, скільки пам’яті займають програми (без кешу), окремо кеш і запас на диску. Є одна підказка «?»: кеш система тримає, щоб сайт працював швидше, і звільняє його сама, щойно треба програмам.', 'Het blok «Server» op het Werkblad toont hoeveel geheugen de programma’s innemen (zonder cache), en apart de cache en de reserve op schijf. Er is één toelichting «?»: de cache houdt het systeem bij zodat de site sneller werkt, en geeft die vanzelf vrij zodra programma’s het nodig hebben.'],
+    wanneer: ['Увімкніть спершу для себе, відкрийте технічний простір Робочого столу й перевірте блок «Сервер» за переліком з інструкції. Потім — для всіх.', 'Zet eerst voor uzelf aan, open de technische ruimte van het Werkblad en controleer het blok «Server» volgens de lijst uit de instructie. Daarna voor iedereen.'],
+    gevolg: ['Вимкнення після оновлення сторінки повертає попередню одну цифру (зайнятість разом із кешем). Інші блоки не змінюються.', 'Uitschakelen brengt na het herladen van de pagina het vorige ene cijfer terug (bezetting inclusief cache). Andere blokken veranderen niet.'],
+  },
+  // KERN-GRAF-001 (07.12.2026, міграція 0362): міжслужбовий граф зв’язків mr:// та панель у 9 службах.
+  'ecosysteem-koppelingen-v1': {
+    naam: ['Міжслужбові зв’язки ресурсів (mr://)', 'Dienstoverstijgende bronkoppelingen (mr://)'],
+    wat: [
+      'Показує у 9 службах блок пов’язаних елементів (пошта, хмара, нотатки, календар, клієнти, завдання, звірка, GitHub, дім) та зберігає зв’язки за адресами mr:// в межах простору.',
+      'Toont in 9 diensten een balk met gekoppelde middelen (e-mail, cloud, notities, agenda, klanten, taken, afstemming, GitHub, huis) en bewaart koppelingen op basis van mr://-adressen binnen de ruimte.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте переходи між службами та ізоляцію приватного й технічного просторів. Після перевірки можна ввімкнути для всіх.',
+      'Zet eerst voor uzelf aan, controleer de navigatie tussen diensten en de scheiding tussen privé- en technische ruimte. Na controle kan deze voor iedereen aan.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панель пов’язаних ресурсів і зупиняє запис нових зв’язків у граф. Існуючі записи в базі лишаються недоторканими.',
+      'Uitschakelen verbergt de balk met gekoppelde middelen en stopt het vastleggen van nieuwe koppelingen in de graaf. Bestaande gegevens blijven behouden.',
+    ],
+  },
+  // TAKENFED-001 (07.12.2026, міграція 0363): федерація завдань із 8 джерел та синхронізація NAHADUVANNYA.md.
+  'taken-federatie-v1': {
+    naam: ['Федерація завдань із 8 джерел та NAHADUVANNYA.md', 'Takenfederatie over 8 bronnen en NAHADUVANNYA.md'],
+    wat: [
+      'Збирає завдання з Дошки, Пам’яті, Нотаток, CRM (за відкритого Сховища ключів), Звірки, GitHub, Календаря та файла NAHADUVANNYA.md в одному списку в межах простору з двостороннім оновленням.',
+      'Verzamelt taken uit Bord, Geheugen, Notities, CRM (bij geopende Sleutelkluis), Afstemming, GitHub, Agenda en NAHADUVANNYA.md in één overzicht binnen de ruimte met tweerichtingsbijwerking.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте розділ «Завдання» та перевірте фільтрацію, оновлення станів і планування в календар.',
+      'Zet eerst voor uzelf aan, open «Taken» en controleer filteren, statusupdates en inplannen in de agenda.',
+    ],
+    gevolg: [
+      'Вимкнення повертає класичний вигляд завдань без втрати жодного запису в джерелах чи у файлі NAHADUVANNYA.md.',
+      'Uitschakelen herstelt de klassieke takenweergave zonder gegevens in de bronnen of NAHADUVANNYA.md te verliezen.',
+    ],
+  },
+  // VERRIJK-001 (07.12.2026, міграція 0364): чотири прапорці збагачення служб (хвиля 3).
+  'crm-ecosysteem-dossier-v1': {
+    naam: ['360°-досьє клієнта та конвеєр Пошта → Хмара → CRM', '360°-klantdossier en pijplijn E-mail → Cloud → CRM'],
+    wat: [
+      'Додає в картку клієнта пов’язані листи, файли, події календаря, нотатки й завдання, а також автоматичний конвеєр збереження вкладень і звернень за умови відкритого Сховища ключів.',
+      'Toont in het klantdossier gekoppelde e-mails, bestanden, agenda-afspraken, notities en taken, plus de pijplijn voor bijlagen en aanvragen zolang de Sleutelkluis open is.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте Сховище ключів та перевірте досьє клієнта й конвеєр пошти без розкриття ПДн при замкненому ключі.',
+      'Zet eerst voor uzelf aan, ontgrendel de Sleutelkluis en controleer het 360°-dossier en de mailpijplijn (faalt veilig dicht bij vergrendelde kluis).',
+    ],
+    gevolg: [
+      'Вимкнення ховає розширене 360°-досьє та зупиняє конвеєр правил пошти; зашифровані записи CRM залишаються недоторканими.',
+      'Uitschakelen verbergt het uitgebreide 360°-dossier en pauzeert de mailpijplijn; versleutelde CRM-gegevens blijven intact.',
+    ],
+  },
+  'cloud-adapters-boom-v1': {
+    naam: ['Живе дерево WebDAV/S3 і перенесення між сховищами', 'Live WebDAV/S3-mappenboom en overdracht tussen opslagen'],
+    wat: [
+      'Показує дерево тек підключених сховищ Nextcloud (WebDAV) та S3 у розділі Хмари й дозволяє фоново переносити файли між власним сховищем, Nextcloud і S3.',
+      'Toont de live mappenboom van gekoppelde Nextcloud- (WebDAV) en S3-opslag in Cloud en maakt achtergrondoverdracht tussen eigen opslag, Nextcloud en S3 mogelijk.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе після підключення Nextcloud або S3 у Центрі підключень і перевірте перегляд тек та фонове перенесення.',
+      'Zet eerst voor uzelf aan nadat Nextcloud of S3 in het Verbindingencentrum is gekoppeld en test mappen en overdracht.',
+    ],
+    gevolg: [
+      'Вимкнення приховує живе дерево адаптерів і блокує нові перенесення між зовнішніми сховищами без видалення збережених файлів чи підключень.',
+      'Uitschakelen verbergt de live adapterboom en stopt nieuwe overdrachten tussen externe opslagen zonder opgeslagen bestanden of koppelingen te wissen.',
+    ],
+  },
+  'huis-levende-regels-v1': {
+    naam: ['Живі стани MQTT / Zigbee2MQTT та некритичні правила Дому', 'Live MQTT / Zigbee2MQTT en niet-kritieke Huis-regels'],
+    wat: [
+      'Приймає події й пристрої MQTT / Zigbee2MQTT у «Розумний будинок» і виконує лише безпечні некритичні автоматизації з обмеженням частоти, безумовно блокуючи замки, тривоги, дим і газ.',
+      'Verwerkt MQTT- / Zigbee2MQTT-toestanden in «Slim huis» en voert uitsluitend niet-kritieke automatiseringen met frequentielimiet uit; sloten, alarm, rook en gas blijven altijd geblokkeerd.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе після прив’язки топіків MQTT у Домі; перевірте, що критичні команди відхиляються правилом безпеки.',
+      'Zet eerst voor uzelf aan nadat MQTT-topics in Huis zijn gekoppeld en controleer dat kritieke acties strikt geweigerd worden.',
+    ],
+    gevolg: [
+      'Вимкнення зупиняє прийом нових станів MQTT і фоновий запуск правил автоматизації Дому без зміни списку пристроїв і сценаріїв.',
+      'Uitschakelen stopt de verwerking van MQTT-berichten en de achtergrondregels in Huis zonder apparaten of scènes te wissen.',
+    ],
+  },
+  'github-afstemming-stroom-v1': {
+    naam: ['Потік GitHub ↔ Звірка ↔ Стрім пам’яті', 'Stroom GitHub ↔ Afstemming ↔ Geheugenstroom'],
+    wat: [
+      'Синхронізує відкриті задачі, запити на злиття та збої перевірок GitHub у картки «Звірки» й вузли знань у Стрімі пам’яті зі взаємними посиланнями mr://.',
+      'Synchroniseert openstaande issues, samenvoegingsverzoeken en mislukte CI-runs van GitHub naar Afstemming-kaarten en kennisknopen in de Geheugenstroom met mr://-koppelingen.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе на обліковому записі з підключеним GitHub і перевірте появу карток узгодження та вузлів пам’яті у відповідному просторі.',
+      'Zet eerst voor uzelf aan op een account met gekoppelde GitHub en controleer de aangemaakte kaarten en geheugenknopen in dezelfde ruimte.',
+    ],
+    gevolg: [
+      'Вимкнення припиняє автоматичну синхронізацію між GitHub, Звіркою та Пам’яттю; раніше створені картки й зв’язки лишаються.',
+      'Uitschakelen stopt verdere synchronisatie tussen GitHub, Afstemming en Geheugen; eerder aangemaakte kaarten en koppelingen blijven behouden.',
+    ],
+  },
+  // ZOEK-KENNIS-001 (07.12.2026, міграція 0365): розширений і гібридний семантичний пошук (хвиля 4).
+  'zoek-alle-diensten-v1': {
+    naam: ['Пошук по всіх службах із оперативним індексом Сховища ключів', 'Zoeken over alle diensten met sessie-index van Sleutelkluis'],
+    wat: [
+      'Додає до глобального пошуку нотатки, Звірку, Дім, Соцмережі, а за відкритого Сховища ключів — миттєвий оперативний пошук у пам’яті по CRM і Пам’яті без запису відкритого тексту на диск.',
+      'Breidt globaal zoeken uit naar Notities, Afstemming, Huis en Sociale netwerken, plus bij geopende Sleutelkluis een vluchtige geheugenindex over CRM en Geheugen zonder platte tekst op schijf.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте пошук по всіх джерелах і миттєве очищення результатів CRM після блокування Сховища ключів.',
+      'Zet eerst voor uzelf aan, test zoeken over alle bronnen en controleer dat CRM- en geheugenresultaten verdwijnen zodra de Sleutelkluis sluit.',
+    ],
+    gevolg: [
+      'Вимкнення повертає класичний набір джерел пошуку та негайно стирає оперативні індекси сесії з пам’яті.',
+      'Uitschakelen herstelt de oorspronkelijke zoekbronnen en wist alle vluchtige sessie-indexen onmiddellijk uit het geheugen.',
+    ],
+  },
+  'zoek-semantisch-hybride-v1': {
+    naam: ['Гібридний семантичний пошук (pgvector + RRF) і пов’язані знання', 'Hybride semantisch zoeken (pgvector + RRF) en verwante kennis'],
+    wat: [
+      'Поєднує лексичний пошук, триграми та векторну близькість у побічній таблиці app.zoek_vectoren із локальним або власним рушієм (BYOS) і показує блок «Пов’язані знання вашого простору».',
+      'Combineert woordzoekopdrachten, trigrammen en vectorovereenkomst in app.zoek_vectoren via een lokale of eigen BYOS-motor en toont het blok «Verwante kennis van uw ruimte».',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте побудову векторів лише для незашифрованих служб і видачу пов’язаних знань у межах простору.',
+      'Zet eerst voor uzelf aan, controleer vectoropbouw voor niet-DEK-diensten en test verwante kennis binnen de eigen ruimte.',
+    ],
+    gevolg: [
+      'Вимкнення повертає суто лексичне ранжування та ховає панель пов’язаних знань без видалення побудованих векторів.',
+      'Uitschakelen keert terug naar zuiver woordelijk rangschikken en verbergt het blok voor verwante kennis zonder vectoren te wissen.',
+    ],
+  },
+  // TOEGANGBUS-001 (07.12.2026, міграція 0366): повний MCP v2, OAuth 2.1 PKCE та /api/v1 запис + вебвиклики (хвиля 5).
+  'mcp-v2-volledig-ecosysteem-v1': {
+    naam: ['Повний набір інструментів екосистеми в MCP v2', 'Volledige ecosysteemset in MCP v2'],
+    wat: [
+      'Відкриває для схвалених агентів MCP v2 безпечні інструменти для нотаток, федерації завдань, CRM (лише за відкритого ключа), некритичного Дому, пошуку, пам’яті, звірки й зв’язків mr:// із підтвердженням запису.',
+      'Stelt voor goedgekeurde MCP v2-agenten veilige hulpmiddelen beschikbaar voor notities, takenfederatie, CRM (bij open kluis), niet-kritiek Huis, zoeken, geheugen, afstemming en mr://-koppelingen met bevestiging bij schrijven.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе та перевірте список інструментів (усі назви до 64 символів) і чергу підтвердження чутливих записів.',
+      'Zet eerst voor uzelf aan en controleer de hulpmiddelenlijst (alle namen tot 64 tekens) en de bevestigingswachtrij voor schrijfacties.',
+    ],
+    gevolg: [
+      'Вимкнення приховує розширені інструменти екосистеми в MCP v2, залишаючи класичний набір інструментів без змін.',
+      'Uitschakelen verbergt de uitgebreide ecosysteemhulpmiddelen in MCP v2 en behoudt de klassieke hulpmiddelenset ongewijzigd.',
+    ],
+  },
+  'mcp-klant-oauth-v1': {
+    naam: ['OAuth 2.1 + PKCE (S256) для зовнішніх серверів MCP', 'OAuth 2.1 + PKCE (S256) voor externe MCP-servers'],
+    wat: [
+      'Дозволяє підключати зовнішні сервери MCP через справжній потік OAuth 2.1 з PKCE (S256), захистом від SSRF і зашифрованим зберіганням маркерів у сховищі власника.',
+      'Maakt koppeling van externe MCP-servers mogelijk via OAuth 2.1 met PKCE (S256), SSRF-bescherming en versleutelde tokenopslag in de eigenaarskluis.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, коли потрібно авторизувати зовнішній MCP-сервер із дозволеного списку адрес.',
+      'Zet eerst voor uzelf aan wanneer een externe MCP-server van de toegestane hostlijst via OAuth gekoppeld moet worden.',
+    ],
+    gevolg: [
+      'Вимкнення зупиняє нові потоки OAuth 2.1 для зовнішніх MCP-клієнтів без видалення вже збережених налаштувань підключень.',
+      'Uitschakelen stopt nieuwe OAuth 2.1-stromen voor externe MCP-klanten zonder bestaande verbindingsinstellingen te wissen.',
+    ],
+  },
+  'api-v1-schrijf-en-webhooks-v1': {
+    naam: ['Розширений /api/v1 (читання й ідемпотентний запис) та HMAC-вебвиклики', 'Uitgebreide /api/v1 (lezen en idempotent schrijven) en HMAC-webhooks'],
+    wat: [
+      'Додає нові області читання й ідемпотентного запису (/api/v1, лише приватний простір, із ключем Idempotency-Key), транзакційну шину подій та вхідні/вихідні вебвиклики з підписом HMAC-SHA256.',
+      'Voegt nieuwe lees- en idempotente schrijfscopes (/api/v1, uitsluitend privéruimte, met Idempotency-Key), de transactionele gebeurtenissenbus en HMAC-SHA256-webhooks toe.',
+    ],
+    wanneer: [
+      'Увімкніть лише тоді, коли зовнішнім сценаріям потрібні розширені області /api/v1 або доставлення подій через підписані вебвиклики; заборонені області (site.deploy, source.write, vault.write, device.command) завжди заблоковані.',
+      'Zet alleen aan wanneer scripts uitgebreide /api/v1-scopes of ondertekende webhooks nodig hebben; verboden scopes (site.deploy, source.write, vault.write, device.command) blijven altijd geblokkeerd.',
+    ],
+    gevolg: [
+      'Вимкнення блокує нові маршрути запису /api/v1, призупиняє вихідні вебвиклики та ховає розширені області у випуску токенів без зміни існуючих ключів.',
+      'Uitschakelen blokkeert de nieuwe /api/v1-schrijfroutes, pauzeert uitgaande webhooks en verbergt de extra scopes bij tokenuitgifte zonder bestaande sleutels te wijzigen.',
+    ],
+  },
+  'ecosysteem-werkstromen-v1': {
+    naam: ['Міжслужбові робочі потоки ШІ та передплатник шини подій', 'Ecosysteem-werkstromen en gebeurtenissenbus-abonnee'],
+    wat: [
+      'Додає конструктор правил «Коли подія → Якщо умови → То кроки» у межах однієї шухляди (Lade), передплатника шини подій із захистом від циклів (глибина до 5) і миттєвим аварійним вимикачем (noodstop).',
+      'Voegt de bouwer voor «Wanneer gebeurtenis → Als voorwaarden → Dan stappen» binnen één gegevensruimte (Lade), de gebeurtenissenbus-abonnee met lusbewaking (diepte tot 5) en de directe noodstop toe.',
+    ],
+    wanneer: [
+      'Увімкніть після перевірки, коли потрібні автоматичні ланцюжки між службами простору; критичні пристрої (замки, тривога, дим, газ) та привілейовані області завжди виключені.',
+      'Zet aan na controle wanneer automatische ketens tussen diensten nodig zijn; kritieke mogelijkheden (slot, alarm, rook, gas) en bevoorrechte scopes blijven altijd uitgesloten.',
+    ],
+    gevolg: [
+      'Вимкнення приховує конструктор потоків та призупиняє фонового передплатника подій без втрати вже збережених правил і попередніх розширень.',
+      'Uitschakelen verbergt de werkstromenbouwer en pauzeert de achtergrond-abonnee zonder opgeslagen regels of bestaande uitbreidingen te wijzigen.',
+    ],
+  },
 };
+
 
 export const HELP_FLAGS: HelpLagen = {
   wat: ['Перемикачі функцій вмикають нову можливість сайту поступово: спершу для себе, потім для вибраних людей або частини користувачів.',
@@ -513,3 +746,774 @@ export const HELP_FLAGS: HelpLagen = {
   dev: ['Таблиця app.feature_flags на вашому сервері; відповідь у форматі OpenFeature OFREP: POST /api/ofrep/v1/evaluate/flags[/<ключ>]. Частка — постійний «кошик» FNV-1a(ключ:користувач) % 100. Порядок: тест тестувальника → головний перемикач → список → частка → типове значення.',
     'Tabel app.feature_flags op uw server; antwoord in OpenFeature-OFREP-vorm: POST /api/ofrep/v1/evaluate/flags[/<sleutel>]. Deel = vaste emmer FNV-1a(sleutel:gebruiker) % 100. Volgorde: test van de tester → hoofdschakelaar → lijst → deel → standaard.'],
 };
+
+/**
+ * R4 (VLAG-002): структуровані правила прапорців — групування за функціями, залежності (`vereist`),
+ * несумісності (`conflicten`), застарілі прапорці (`verouderd`), життєвий цикл (`status`) і параметри.
+ */
+export type VlagStatus = 'actief' | 'verouderd' | 'experimenteel' | 'opruimen';
+export type VlagGroepId =
+  | 'identiteit'
+  | 'schil'
+  | 'werkruimte'
+  | 'mail-agenda'
+  | 'cloud-foto'
+  | 'meldingen-zoek'
+  | 'integraties-api'
+  | 'tech-ai';
+
+export type VlagVerouderd = {
+  sinds: string;
+  vervanger?: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagParameter = {
+  sleutel: string;
+  naam: [string, string];
+  beschrijving: [string, string];
+  standaard: string | number | boolean;
+};
+
+export type VlagRegel = VlagUitleg & {
+  sleutel: string;
+  functie: [string, string];
+  groep: VlagGroepId;
+  status: VlagStatus;
+  vereist?: string[];
+  conflicten?: string[];
+  verouderd?: VlagVerouderd;
+  parameters?: VlagParameter[];
+};
+
+export type VlagConflictMelding = {
+  sleutel: string;
+  tegenhanger: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagVereisteMelding = {
+  sleutel: string;
+  vereist: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagWaarschuwing = {
+  code: 'VLAG_VEROUDERD' | 'VLAG_OPRUIMEN';
+  sleutel: string;
+  vervanger?: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagFoutMelding = {
+  code: 'VLAG_CONFLICT' | 'VLAG_VEREIST_ONTBREEKT';
+  sleutel: string;
+  gerelateerd: string;
+  redenUk: string;
+  redenNl: string;
+};
+
+export type VlagValidatieUitkomst = {
+  ok: boolean;
+  conflicten: VlagConflictMelding[];
+  ontbrekendeVereisten: VlagVereisteMelding[];
+  ontbreekt: VlagVereisteMelding[];
+  waarschuwingen: VlagWaarschuwing[];
+  fouten: VlagFoutMelding[];
+};
+
+export const VLAG_GROEPEN: ReadonlyArray<{
+  id: VlagGroepId;
+  naam: [string, string];
+  omschrijving: [string, string];
+}> = [
+  {
+    id: 'identiteit',
+    naam: ['Ідентичність і вхід', 'Identiteit en aanmelden'],
+    omschrijving: [
+      'Сторінка облікового запису, способи входу, гостьові коди, Telegram та підтвердження пристроїв.',
+      'Accountpagina, aanmeldmethoden, gastcodes, Telegram en apparaatbevestiging.',
+    ],
+  },
+  {
+    id: 'schil',
+    naam: ['Оболонка, меню й вигляд', 'Schil, menu en weergave'],
+    omschrijving: [
+      'Меню облікового запису, навігаційна рейка, безпечна ширина на телефоні, сталі посилання та режим памʼяті.',
+      'Accountmenu, navigatierail, veilige mobiele breedte, vaste links en geheugenstand.',
+    ],
+  },
+  {
+    id: 'werkruimte',
+    naam: ['Дім, робочий стіл, нотатки й CRM', 'Huis, werkblad, notities en CRM'],
+    omschrijving: [
+      'Головний екран, блоки робочого столу, нотатки, федерація завдань, контакти та огляд мереж.',
+      'Thuisscherm, werkbladblokken, notities, takenfederatie, CRM en sociaal overzicht.',
+    ],
+  },
+  {
+    id: 'mail-agenda',
+    naam: ['Пошта, календар і вкладення', 'Mail, agenda en bijlagen'],
+    omschrijving: [
+      'Пошук і мости пошти, надійне декодування листів, календар v3 та переглядач вкладень.',
+      'Mailzoeken en -bruggen, robuuste e-mailweergave, agenda v3 en bijlageviewer.',
+    ],
+  },
+  {
+    id: 'cloud-foto',
+    naam: ['Файли (Cloud) і Фото', 'Bestanden (Cloud) en Foto’s'],
+    omschrijving: [
+      'Сховище файлів, зовнішні диски та WebDAV, дерево адаптерів і служба фотографій.',
+      'Bestandsopslag, externe schijven en WebDAV, adapterboom en fotodienst.',
+    ],
+  },
+  {
+    id: 'meldingen-zoek',
+    naam: ['Сповіщення та пошук', 'Meldingen en zoeken'],
+    omschrijving: [
+      'Центр сповіщень, пояснення й докази доставлення, єдиний і семантичний пошук.',
+      'Meldingencentrum, uitleg en afleverbewijs, geïntegreerd en semantisch zoeken.',
+    ],
+  },
+  {
+    id: 'integraties-api',
+    naam: ['Інтеграції, GitHub, API та MCP', 'Integraties, GitHub, API en MCP'],
+    omschrijving: [
+      'Каталог сервісів, GitHub-контекст, платформовий API, MCP-інструменти, екосистемні потоки та власні домени.',
+      'Dienstencatalogus, GitHub-context, platform-API, MCP-gereedschap, werkstromen en eigen domeinen.',
+    ],
+  },
+  {
+    id: 'tech-ai',
+    naam: ['Технічні простори, агенти й ШІ', 'Tech-ruimtes, agenten en AI'],
+    omschrijving: [
+      'Технічні простори й сертифікати, оновлення та розгортання, агенти, конектори та моделі ШІ.',
+      'Technische ruimtes en certificaten, uitrol, agenten, koppelaars en AI-modellen.',
+    ],
+  },
+];
+
+type VlagMeta = {
+  functie: [string, string];
+  groep: VlagGroepId;
+  status: VlagStatus;
+  vereist?: string[];
+  conflicten?: string[];
+  verouderd?: VlagVerouderd;
+  parameters?: VlagParameter[];
+};
+
+const VLAG_META: Record<string, VlagMeta> = {
+  'identiteit-account-atelier': {
+    functie: ['Кабінет і вхід', 'Account en inloggen'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'identiteit-account-maquette': {
+    functie: ['Кабінет і вхід', 'Account en inloggen'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['identiteit-account-atelier'],
+  },
+  'apparaat-bevestiging-v1': {
+    functie: ['Безпека пристроїв', 'Apparaatbeveiliging'],
+    groep: 'identiteit',
+    status: 'actief',
+    parameters: [
+      {
+        sleutel: 'ttl_min',
+        naam: ['Термін очікування коду (хв)', 'Geldigheid bevestigingscode (min)'],
+        beschrijving: ['Скільки хвилин діє запит підтвердження нового пристрою.', 'Hoeveel minuten een verzoek tot apparaatbevestiging geldig blijft.'],
+        standaard: 10,
+      },
+    ],
+  },
+  'mobiel-breedte-veilig-v1': {
+    functie: ['Мобільна верстка', 'Mobiele weergave'],
+    groep: 'schil',
+    status: 'actief',
+  },
+  'lezer-fout-blijft-open-v1': {
+    functie: ['Читач листів', 'Berichtlezer'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'mail-tekst-utf8-terugval-v1': {
+    functie: ['Читач листів', 'Berichtlezer'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'maquette-zwevend-rail-verbergen-v1': {
+    functie: ['Навігаційна рейка', 'Navigatierail'],
+    groep: 'schil',
+    status: 'actief',
+  },
+  'posta-vensters-herstel-v1': {
+    functie: ['Вікна пошти', 'Mailvensters'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'bijlage-weergave-gedeeld-v1': {
+    functie: ['Перегляд вкладень', 'Bijlageweergave'],
+    groep: 'mail-agenda',
+    status: 'actief',
+    vereist: ['bijlage-viewer-v2'],
+  },
+  'telegram-aanmelden-v1': {
+    functie: ['Вхід через Telegram', 'Inloggen via Telegram'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'telegram-v2': {
+    functie: ['Вхід через Telegram', 'Inloggen via Telegram'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['telegram-aanmelden-v1'],
+  },
+  'telegram-aanmeld-maket-v1': {
+    functie: ['Вхід через Telegram', 'Inloggen via Telegram'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['telegram-aanmelden-v1'],
+  },
+  'gastcodes-iedereen': {
+    functie: ['Гостьові коди доступу', 'Gasttoegangscodes'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-passkey': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-wachtwoord': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-extern': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmelden-sms': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmeldmethoden-vnext': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+  },
+  'aanmeldmethoden-kaart-v2': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'actief',
+    vereist: ['aanmeldmethoden-vnext'],
+  },
+  'afstemming-vnext': {
+    functie: ['Синхронізація та обслуговування', 'Afstemming en onderhoud'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'cloud-vnext': {
+    functie: ['Файлове сховище Cloud', 'Bestandsopslag Cloud'],
+    groep: 'cloud-foto',
+    status: 'actief',
+  },
+  'foto-dienst': {
+    functie: ['Служба Фото', 'Fotodienst'],
+    groep: 'cloud-foto',
+    status: 'actief',
+  },
+  'cloud-m4-koppelingen-v1': {
+    functie: ['Посилання у Cloud', 'Cloud-deellinks'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m5-catalogus-v1': {
+    functie: ['Каталог дисків Cloud', 'Cloud-schijvencatalogus'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m6-beheer-v1': {
+    functie: ['Керування дисками Cloud', 'Beheer van Cloud-schijven'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m8-mappen-v1': {
+    functie: ['Дерево папок Cloud', 'Cloud-mappenboom'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m10-beheer-v1': {
+    functie: ['Політики Cloud', 'Cloud-beleid'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-m10-omgeving-v1': {
+    functie: ['Політики Cloud', 'Cloud-beleid'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-m10-beheer-v1'],
+  },
+  'cloud-m11-voorbeeld-v1': {
+    functie: ['Попередній перегляд Cloud', 'Cloud-voorvertoning'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'cloud-webdav-v1': {
+    functie: ['Зовнішні WebDAV-диски', 'Externe WebDAV-schijven'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['cloud-vnext'],
+  },
+  'foto-google-drive-v1': {
+    functie: ['Служба Фото', 'Fotodienst'],
+    groep: 'cloud-foto',
+    status: 'actief',
+    vereist: ['foto-dienst'],
+  },
+  'menu-kalender-foto-eigen': {
+    functie: ['Пункти меню сервісів', 'Menu-items voor diensten'],
+    groep: 'schil',
+    status: 'verouderd',
+    verouderd: {
+      sinds: 'CONSOLIDATIE-001',
+      vervanger: 'accountmenu-v3',
+      redenUk: 'Окремий перемикач пунктів поглинуто єдиним меню сервісів v3.',
+      redenNl: 'Afzonderlijke menuschakelaar is opgenomen in het uniforme accountmenu v3.',
+    },
+  },
+  'huis-vnext': {
+    functie: ['Служба «Дім»', 'Dienst «Huis»'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'notities-vnext': {
+    functie: ['Служба «Нотатки»', 'Dienst «Notities»'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'notities-agenda-brug-v1': {
+    functie: ['Звʼязок Нотаток і Календаря', 'Brug Notities en Agenda'],
+    groep: 'werkruimte',
+    status: 'actief',
+    vereist: ['notities-vnext', 'agenda-v3'],
+  },
+  'bijlage-viewer-v2': {
+    functie: ['Перегляд вкладень', 'Bijlageweergave'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'accountmenu-v2': {
+    functie: ['Меню облікового запису', 'Accountmenu'],
+    groep: 'schil',
+    status: 'verouderd',
+    verouderd: {
+      sinds: 'RELEASE-001',
+      vervanger: 'accountmenu-v3',
+      redenUk: 'Уніфіковане меню облікового запису v3 (R2.4) замінило попередні варіанти v1/v2.',
+      redenNl: 'Het uniforme accountmenu v3 (R2.4) vervangt de eerdere v1/v2-varianten.',
+    },
+  },
+  'accountmenu-v3': {
+    functie: ['Меню облікового запису', 'Accountmenu'],
+    groep: 'schil',
+    status: 'actief',
+  },
+  'integraties-catalogus-v2': {
+    functie: ['Каталог інтеграцій', 'Integratiecatalogus'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'verbindingen-centrum-v2': {
+    functie: ['Центр зʼєднань', 'Verbindingencentrum'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'uitrol-weergave-v2': {
+    functie: ['Розгортання та випуски', 'Uitrol en releases'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'mail-zoeken-v2': {
+    functie: ['Пошук у пошті', 'Zoeken in mail'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'mail-dienstbruggen-v1': {
+    functie: ['Мости пошти до інших служб', 'Mail-dienstbruggen'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'agenda-v3': {
+    functie: ['Служба «Календар»', 'Dienst «Agenda»'],
+    groep: 'mail-agenda',
+    status: 'actief',
+  },
+  'agenda-koppelingen-v1': {
+    functie: ['Зовнішні календарі CalDAV/ICS', 'Externe CalDAV/ICS-agenda’s'],
+    groep: 'mail-agenda',
+    status: 'actief',
+    vereist: ['agenda-v3'],
+  },
+  'meldingen-v2': {
+    functie: ['Центр сповіщень', 'Meldingencentrum'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+  },
+  'meldingen-uitleg-v3': {
+    functie: ['Центр сповіщень', 'Meldingencentrum'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+    vereist: ['meldingen-v2'],
+  },
+  'ruimtes-scheiding': {
+    functie: ['Технічні простори', 'Technische ruimtes'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'ssh-certificaat': {
+    functie: ['SSH-сертифікати', 'SSH-certificaten'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'tech-ruimtes-v2': {
+    functie: ['Технічні простори', 'Technische ruimtes'],
+    groep: 'tech-ai',
+    status: 'actief',
+    vereist: ['ruimtes-scheiding'],
+  },
+  'tech-ruimtes-v2-schaduw': {
+    functie: ['Технічні простори', 'Technische ruimtes'],
+    groep: 'tech-ai',
+    status: 'verouderd',
+    vereist: ['tech-ruimtes-v2'],
+    verouderd: {
+      sinds: 'RELEASE-001',
+      vervanger: 'tech-ruimtes-v2',
+      redenUk: 'Тіньова звірка технічних просторів v2 більше не потрібна після переходу на v2.',
+      redenNl: 'Schaduwvergelijking voor tech-ruimtes v2 is overbodig na volledige overstap op v2.',
+    },
+  },
+  'werkblad-v3': {
+    functie: ['Робочий стіл', 'Werkblad'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'werkblad-blokken': {
+    functie: ['Робочий стіл', 'Werkblad'],
+    groep: 'werkruimte',
+    status: 'actief',
+    vereist: ['werkblad-v3'],
+  },
+  'klantrelatiebeheer-v1': {
+    functie: ['CRM і контакти', 'CRM en contacten'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'werkblad-snelkoppelingen-v1': {
+    functie: ['Робочий стіл', 'Werkblad'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'social-overzicht-v1': {
+    functie: ['Соціальні мережі', 'Sociale netwerken'],
+    groep: 'werkruimte',
+    status: 'actief',
+  },
+  'integraties-adapter-opslaan-v1': {
+    functie: ['Власні адаптери інтеграцій', 'Eigen integratie-adapters'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'afstemming-volledig-v1': {
+    functie: ['Синхронізація та обслуговування', 'Afstemming en onderhoud'],
+    groep: 'integraties-api',
+    status: 'actief',
+    vereist: ['afstemming-vnext'],
+  },
+  'ai-chat-apparaatkeuze-v1': {
+    functie: ['ШІ-асистент і вибір моделей', 'AI-chat en modelkeuze'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'api-platform-lees-v1': {
+    functie: ['Платформовий API v1', 'Platform-API v1'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'mcp-bronnen-live-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'ai-prijzen-ophalen': {
+    functie: ['Тарифи та ліміти ШІ', 'AI-prijzen en verbruik'],
+    groep: 'tech-ai',
+    status: 'actief',
+  },
+  'uitrol-telegram-koppeling-v1': {
+    functie: ['Розгортання та випуски', 'Uitrol en releases'],
+    groep: 'tech-ai',
+    status: 'actief',
+    vereist: ['uitrol-weergave-v2'],
+  },
+  'melding-verbinding-bewijs-v1': {
+    functie: ['Надійність сповіщень', 'Meldingsbetrouwbaarheid'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+  },
+  'melding-kapsel-aflevering-v1': {
+    functie: ['Надійність сповіщень', 'Meldingsbetrouwbaarheid'],
+    groep: 'meldingen-zoek',
+    status: 'actief',
+  },
+  'eigen-domeinen-v1': {
+    functie: ['Власні домени і DNS', 'Eigen domeinen en DNS'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'github-werkruimte-volledig': {
+    functie: ['Робочий простір GitHub', 'GitHub-werkruimte'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'agenten-systeem-v1': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'koppelaar-zcode-v1': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+    vereist: ['agenten-systeem-v1'],
+  },
+  'koppelaar-antigravity-v2': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+    vereist: ['agenten-systeem-v1'],
+  },
+  'koppelaar-cursor-v1': {
+    functie: ['Агенти розробки', 'Ontwikkelagenten'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+    vereist: ['agenten-systeem-v1'],
+  },
+  'pc-koppelen-v1': {
+    functie: ['Підключення робочих ПК', 'Werk-pc’s koppelen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'sleutelkaart-v1': {
+    functie: ['Фізична ключ-картка', 'Fysieke sleutelkaart'],
+    groep: 'identiteit',
+    status: 'experimenteel',
+  },
+  'vaste-links-v1': {
+    functie: ['Постійні посилання', 'Vaste links'],
+    groep: 'schil',
+    status: 'experimenteel',
+  },
+  'geheugenstand-v1': {
+    functie: ['Режим памʼяті оболонки', 'Geheugenstand'],
+    groep: 'schil',
+    status: 'experimenteel',
+  },
+  'ecosysteem-koppelingen-v1': {
+    functie: ['Граф міжслужбових звʼязків', 'Ecosysteemkoppelingen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'taken-federatie-v1': {
+    functie: ['Федерація завдань', 'Takenfederatie'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    parameters: [
+      {
+        sleutel: 'sync_interval_s',
+        naam: ['Інтервал звірки (сек)', 'Synchronisatie-interval (sec)'],
+        beschrijving: ['Як часто перевіряється NAHADUVANNYA.md на зміни.', 'Hoe vaak NAHADUVANNYA.md op wijzigingen wordt gecontroleerd.'],
+        standaard: 300,
+      },
+    ],
+  },
+  'crm-ecosysteem-dossier-v1': {
+    functie: ['CRM і контакти', 'CRM en contacten'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    vereist: ['klantrelatiebeheer-v1'],
+  },
+  'cloud-adapters-boom-v1': {
+    functie: ['Каталог дисків Cloud', 'Cloud-schijvencatalogus'],
+    groep: 'cloud-foto',
+    status: 'experimenteel',
+    vereist: ['cloud-vnext'],
+  },
+  'huis-levende-regels-v1': {
+    functie: ['Служба «Дім»', 'Dienst «Huis»'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    vereist: ['huis-vnext'],
+  },
+  'github-afstemming-stroom-v1': {
+    functie: ['Робочий простір GitHub', 'GitHub-werkruimte'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['github-werkruimte-volledig'],
+  },
+  'zoek-alle-diensten-v1': {
+    functie: ['Глобальний пошук екосистеми', 'Globaal ecosysteemzoeken'],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+  },
+  'zoek-semantisch-hybride-v1': {
+    functie: ['Глобальний пошук екосистеми', 'Globaal ecosysteemzoeken'],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+    vereist: ['zoek-alle-diensten-v1'],
+  },
+  'mcp-v2-volledig-ecosysteem-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['mcp-bronnen-live-v1'],
+  },
+  'mcp-klant-oauth-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['mcp-bronnen-live-v1'],
+  },
+  'api-v1-schrijf-en-webhooks-v1': {
+    functie: ['Платформовий API v1', 'Platform-API v1'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['api-platform-lees-v1'],
+  },
+  'ecosysteem-werkstromen-v1': {
+    functie: ['Міжслужбові потоки подій', 'Ecosysteem-werkstromen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['ecosysteem-koppelingen-v1'],
+    parameters: [
+      {
+        sleutel: 'max_diepte',
+        naam: ['Макс. глибина ланцюжка', 'Max. ketendiepte'],
+        beschrijving: ['Захист від зациклення міжслужбових тригерів.', 'Lusbeveiliging voor ketens van gebeurtenissen.'],
+        standaard: 5,
+      },
+    ],
+  },
+};
+
+export const VLAG_REGELS: Record<string, VlagRegel> = Object.fromEntries(
+  Object.entries(VLAG_UITLEG).map(([sleutel, uitleg]) => {
+    const meta = VLAG_META[sleutel] ?? {
+      functie: ['Загальна функція', 'Algemene functie'] as [string, string],
+      groep: 'schil' as VlagGroepId,
+      status: 'actief' as VlagStatus,
+    };
+    return [sleutel, { sleutel, ...uitleg, ...meta }];
+  }),
+);
+
+export function vlagRegel(sleutel: string): VlagRegel | null {
+  return VLAG_REGELS[sleutel] ?? null;
+}
+
+/**
+ * Перевірка сумісності комбінації прапорців (R4 / VLAG-002):
+ * - блокує взаємні виключення (`conflicten`) і відсутні залежності (`vereist`), повертаючи `ok: false`;
+ * - збирає неблокувальні попередження для активних застарілих (`verouderd`) і готових до прибирання (`opruimen`) прапорців.
+ */
+export function valideerVlaggenCombinatie(
+  standen: Record<string, boolean>,
+  regels: Record<string, Pick<VlagRegel, 'naam' | 'status' | 'vereist' | 'conflicten' | 'verouderd'>> = VLAG_REGELS,
+): VlagValidatieUitkomst {
+  const conflicten: VlagConflictMelding[] = [];
+  const ontbrekendeVereisten: VlagVereisteMelding[] = [];
+  const waarschuwingen: VlagWaarschuwing[] = [];
+  const fouten: VlagFoutMelding[] = [];
+  const gezienConflict = new Set<string>();
+  const gezienVereiste = new Set<string>();
+
+  for (const [sleutel, actief] of Object.entries(standen)) {
+    if (actief !== true) continue;
+    const regel = regels[sleutel];
+    if (!regel) continue;
+
+    for (const tegenhanger of regel.conflicten ?? []) {
+      if (standen[tegenhanger] !== true) continue;
+      const paar = sleutel < tegenhanger ? `${sleutel}::${tegenhanger}` : `${tegenhanger}::${sleutel}`;
+      if (gezienConflict.has(paar)) continue;
+      gezienConflict.add(paar);
+      const tegenRegel = regels[tegenhanger];
+      const naamUk = regel.naam[0] || sleutel;
+      const naamNl = regel.naam[1] || sleutel;
+      const tegenUk = tegenRegel?.naam[0] || tegenhanger;
+      const tegenNl = tegenRegel?.naam[1] || tegenhanger;
+      const redenUk = `Прапорець «${naamUk}» (${sleutel}) несумісний із «${tegenUk}» (${tegenhanger}).`;
+      const redenNl = `Schakelaar «${naamNl}» (${sleutel}) is onverenigbaar met «${tegenNl}» (${tegenhanger}).`;
+      conflicten.push({ sleutel, tegenhanger, redenUk, redenNl });
+      fouten.push({ code: 'VLAG_CONFLICT', sleutel, gerelateerd: tegenhanger, redenUk, redenNl });
+    }
+
+    for (const vereist of regel.vereist ?? []) {
+      if (standen[vereist] === true) continue;
+      const paar = `${sleutel}=>${vereist}`;
+      if (gezienVereiste.has(paar)) continue;
+      gezienVereiste.add(paar);
+      const reqRegel = regels[vereist];
+      const naamUk = regel.naam[0] || sleutel;
+      const naamNl = regel.naam[1] || sleutel;
+      const reqUk = reqRegel?.naam[0] || vereist;
+      const reqNl = reqRegel?.naam[1] || vereist;
+      const redenUk = `Для «${naamUk}» (${sleutel}) спочатку потрібно ввімкнути «${reqUk}» (${vereist}).`;
+      const redenNl = `Voor «${naamNl}» (${sleutel}) moet eerst «${reqNl}» (${vereist}) ingeschakeld zijn.`;
+      ontbrekendeVereisten.push({ sleutel, vereist, redenUk, redenNl });
+      fouten.push({ code: 'VLAG_VEREIST_ONTBREEKT', sleutel, gerelateerd: vereist, redenUk, redenNl });
+    }
+
+    if (regel.status === 'verouderd' || regel.status === 'opruimen' || regel.verouderd) {
+      const code = regel.status === 'opruimen' ? 'VLAG_OPRUIMEN' : 'VLAG_VEROUDERD';
+      const redenUk =
+        regel.verouderd?.redenUk ||
+        `Прапорець «${regel.naam[0] || sleutel}» позначено як застарілий і готовий до переведення у постійний стан.`;
+      const redenNl =
+        regel.verouderd?.redenNl ||
+        `Schakelaar «${regel.naam[1] || sleutel}» is als verouderd gemarkeerd en klaar om blijvend in de code op te nemen.`;
+      waarschuwingen.push({
+        code,
+        sleutel,
+        vervanger: regel.verouderd?.vervanger,
+        redenUk,
+        redenNl,
+      });
+    }
+  }
+
+  return {
+    ok: conflicten.length === 0 && ontbrekendeVereisten.length === 0,
+    conflicten,
+    ontbrekendeVereisten,
+    ontbreekt: ontbrekendeVereisten,
+    waarschuwingen,
+    fouten,
+  };
+}
+

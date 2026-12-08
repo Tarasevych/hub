@@ -1,7 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { api } from './platform/client';
+import { CANONICAL_AUTH_CHANGE } from './canoniek-gebeurtenissen';
+import { weergaveAccountNu } from './gedeelde-voorkeuren';
 import { ecosystemTabContext } from './tab-context';
 import { emitCanonicalNotice } from './canoniek-meldingen';
+import { huidigeRuimte, RUIMTE_WISSEL_GEBEURTENIS } from './tech/ruimtes/ruimte-signaal';
 
 export type Agent = {
   id: string; name: string; platform: string | null; status: 'connected' | 'disconnected';
@@ -66,35 +69,86 @@ export function ago(value: number | null | undefined, tr: Tr): string {
 export const AGENTS_POLL_MS = 10_000;
 
 /** Eén gedeelde poller voor een bron: hoeveel componenten er ook luisteren, er loopt maar één timer en één verzoek tegelijk. */
-export function maakGedeeldePoller<T>(laadFn: () => Promise<T>, interval: number, opties: { nu?: () => number } = {}) {
+export function maakGedeeldePoller<T>(laadFn: () => Promise<T>, interval: number, opties: { nu?: () => number; ttlMs?: number } = {}) {
   let waarde: T | null = null, geladen = false, versie = 0, timer: number | undefined, bezig: Promise<T | null> | null = null, laatstOp = 0;
   // Audit 19.10 (U-03): laatste fout bewaren; bij API_RECHT_VEREIST (geldige sessie zonder recht) stopt de poller — de hub toont één muur.
-  let fout: unknown = null, gestopt = false;
+  let fout: unknown = null, gestopt = false, generatie = 0;
   const isRechtFout = (e: unknown) => String((e as { message?: string } | null)?.message || '') === 'API_RECHT_VEREIST';
   const luisteraars = new Set<() => void>();
   const meld = () => { versie += 1; for (const f of luisteraars) f(); };
   const nu = opties.nu ?? (() => Date.now());
+  const ttlMs = opties.ttlMs ?? Math.min(interval, 8_000);
+  const stopIntern = () => {
+    if (timer !== undefined && typeof window !== 'undefined') window.clearInterval(timer);
+    timer = undefined;
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', zichtbaar);
+  };
   const laad = (): Promise<T | null> => {
     if (bezig) return bezig;
     if (gestopt) return Promise.resolve(waarde);
-    bezig = laadFn().then((d) => { waarde = d; geladen = true; laatstOp = nu(); fout = null; meld(); return d; }).catch((e: unknown) => { fout = e; if (isRechtFout(e)) { gestopt = true; geladen = true; stop(); } meld(); return null; }).finally(() => { bezig = null; });
+    const gen = generatie;
+    bezig = laadFn()
+      .then((d) => {
+        if (gen !== generatie) return waarde;
+        waarde = d; geladen = true; laatstOp = nu(); fout = null; meld(); return d;
+      })
+      .catch((e: unknown) => {
+        if (gen !== generatie) return null;
+        fout = e;
+        if (isRechtFout(e)) { gestopt = true; geladen = true; stopIntern(); }
+        meld();
+        return null;
+      })
+      .finally(() => { if (gen === generatie) bezig = null; });
     return bezig;
   };
   const tick = () => { if (gestopt) return; if (typeof document === 'undefined' || !document.hidden) void laad(); };
-  const zichtbaar = () => { if (!document.hidden && nu() - laatstOp >= Math.min(interval, 3_000)) tick(); };
-  const start = () => { tick(); timer = window.setInterval(tick, interval); document.addEventListener('visibilitychange', zichtbaar); };
-  const stop = () => { window.clearInterval(timer); timer = undefined; document.removeEventListener('visibilitychange', zichtbaar); };
+  const vers = () => geladen && !fout && nu() - laatstOp < ttlMs;
+  const zichtbaar = () => { if (typeof document !== 'undefined' && !document.hidden && !vers()) tick(); };
+  const start = () => {
+    if (!vers()) tick();
+    if (typeof window !== 'undefined') timer = window.setInterval(tick, interval);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', zichtbaar);
+  };
+  const stop = () => {
+    stopIntern();
+    gestopt = false;
+    generatie += 1;
+    bezig = null;
+    waarde = null;
+    geladen = false;
+    fout = null;
+    laatstOp = 0;
+  };
   return {
-    get: () => waarde, geladen: () => geladen, versie: () => versie, laad, fout: () => fout, gestopt: () => gestopt,
-    subscribe: (f: () => void) => { luisteraars.add(f); if (luisteraars.size === 1) start(); return () => { luisteraars.delete(f); if (luisteraars.size === 0) stop(); }; },
+    get: () => waarde, geladen: () => geladen, versie: () => versie, laad, fout: () => fout, gestopt: () => gestopt, stop,
+    subscribe: (f: () => void) => { luisteraars.add(f); if (luisteraars.size === 1) start(); return () => { luisteraars.delete(f); if (luisteraars.size === 0) stopIntern(); }; },
     info: () => ({ luisteraars: luisteraars.size, actief: timer !== undefined }),
   };
 }
 
 type AgentsLijst = { agents: Agent[]; pending: Pending[]; last: Record<string, LastCommand> };
-let agentsPoller: ReturnType<typeof maakGedeeldePoller<AgentsLijst>> | null = null;
-let vorigeStatus: Map<string, string> | null = null;
+const agentsPollers = new Map<string, ReturnType<typeof maakGedeeldePoller<AgentsLijst>>>();
 let meldTr: Tr | null = null;
+const noopSubscribe = () => () => undefined;
+const contextLuisteraars = new Set<() => void>();
+let contextTik = 0;
+let geluisterdOpWindow: unknown = null;
+const bijContextWissel = () => { resetAgentsPoller(); };
+function zorgContextLuisteraars() {
+  if (typeof window === 'undefined' || geluisterdOpWindow === window) return;
+  geluisterdOpWindow = window;
+  window.addEventListener(RUIMTE_WISSEL_GEBEURTENIS, bijContextWissel);
+  window.addEventListener(CANONICAL_AUTH_CHANGE, bijContextWissel);
+}
+if (typeof window !== 'undefined') zorgContextLuisteraars();
+const abonneerContext = (f: () => void) => {
+  zorgContextLuisteraars();
+  contextLuisteraars.add(f);
+  return () => { contextLuisteraars.delete(f); };
+};
+const geefContextTik = () => contextTik;
+
 /** Toast «підключився/відключився» alleen bij een ECHTE overgang tussen twee geslaagde antwoorden (fouten/herstel van de server tellen niet). */
 export function agentOvergangen(voor: Map<string, string> | null, na: Agent[]): Array<{ agent: Agent; verbonden: boolean }> {
   if (!voor) return [];
@@ -102,9 +156,18 @@ export function agentOvergangen(voor: Map<string, string> | null, na: Agent[]): 
   for (const a of na) { const was = voor.get(a.id); if (was && was !== a.status) uit.push({ agent: a, verbonden: a.status === 'connected' }); }
   return uit;
 }
-function agentsPollerVan() {
-  if (agentsPoller) return agentsPoller;
-  agentsPoller = maakGedeeldePoller<AgentsLijst>(async () => {
+function agentsPollerSleutel(filterKey = 'standaard', ruimte?: string): string {
+  const ownerUserId = weergaveAccountNu() || 'anon';
+  const r = ruimte || huidigeRuimte();
+  return `${standaardAgentenService()}:${ownerUserId}:${r}:${filterKey}`;
+}
+function agentsPollerVan(filterKey = 'standaard', ruimte?: string) {
+  zorgContextLuisteraars();
+  const sleutel = agentsPollerSleutel(filterKey, ruimte);
+  let poller = agentsPollers.get(sleutel);
+  if (poller) return poller;
+  let vorigeStatus: Map<string, string> | null = null;
+  poller = maakGedeeldePoller<AgentsLijst>(async () => {
     const res = await api.post('/api/owner/agents/list', sessionBody());
     const agents: Agent[] = res.data?.agents ?? [];
     const pending: Pending[] = res.data?.pending ?? [];
@@ -115,21 +178,31 @@ function agentsPollerVan() {
     }
     vorigeStatus = new Map(agents.map((a) => [a.id, a.status]));
     return { agents, pending, last };
-  }, AGENTS_POLL_MS);
-  return agentsPoller;
+  }, AGENTS_POLL_MS, { ttlMs: AGENTS_POLL_MS });
+  agentsPollers.set(sleutel, poller);
+  return poller;
 }
-/** Voor tests: de gedeelde poller vergeten (volgende hook maakt een nieuwe). */
-export function resetAgentsPoller(): void { agentsPoller = null; vorigeStatus = null; approvalsPoller = null; }
+/** Voor tests en ruimte-/sessiewissels: actieve pollers netjes stoppen (incl. gestopt = false) en maps legen. */
+export function resetAgentsPoller(): void {
+  for (const p of agentsPollers.values()) p.stop();
+  agentsPollers.clear();
+  for (const p of approvalsPollers.values()) p.stop();
+  approvalsPollers.clear();
+  contextTik += 1;
+  for (const f of contextLuisteraars) f();
+}
 
 const LEEG_LIJST: AgentsLijst = { agents: [], pending: [], last: {} };
 /**
  * Eén bron van waarheid voor apparaten, wachtende acties en laatste opdrachten voor de hele pagina (zijbalk, overzicht, details).
  * Alle componenten delen ÉÉN poller (HUB-04); pollt zolang het tabblad zichtbaar is en meldt wat verandert (apparaat online/offline) via het meldingencentrum.
  */
-export function useAgentsData(tr: Tr) {
+export function useAgentsData(tr: Tr, opties?: { actief?: boolean; filterKey?: string; ruimte?: string }) {
   meldTr = tr;
-  const p = agentsPollerVan();
-  useSyncExternalStore(p.subscribe, p.versie, p.versie);
+  useSyncExternalStore(abonneerContext, geefContextTik, geefContextTik);
+  const actief = opties?.actief !== false;
+  const p = agentsPollerVan(opties?.filterKey, opties?.ruimte);
+  useSyncExternalStore(actief ? p.subscribe : noopSubscribe, p.versie, p.versie);
   const d = p.get() ?? LEEG_LIJST;
   const reload = useCallback(async () => { await p.laad(); }, [p]);
   return { agents: d.agents, pending: d.pending, last: d.last, loaded: p.geladen(), reload, fout: p.fout() };
@@ -137,12 +210,18 @@ export function useAgentsData(tr: Tr) {
 
 export type ToolCall = { id: string; tool: string; args: Record<string, unknown>; status: string; createdAt: number; preview: string; aanvrager?: Aanvrager };
 
-let approvalsPoller: ReturnType<typeof maakGedeeldePoller<ToolCall[]>> | null = null;
+const approvalsPollers = new Map<string, ReturnType<typeof maakGedeeldePoller<ToolCall[]>>>();
 /** Aanroepen van site-hulpmiddelen in de modus "Vragen": één poller voor de hele pagina. Meldingen komen van het meldingencentrum (connector-activiteit.ts). */
-export function useToolApprovals() {
-  approvalsPoller ??= maakGedeeldePoller<ToolCall[]>(async () => ((await api.post('/api/owner/mcp-connector/approvals', sessionBody())).data?.calls ?? []) as ToolCall[], AGENTS_POLL_MS);
-  const p = approvalsPoller;
-  useSyncExternalStore(p.subscribe, p.versie, p.versie);
+export function useToolApprovals(opties?: { actief?: boolean; filterKey?: string; ruimte?: string }) {
+  useSyncExternalStore(abonneerContext, geefContextTik, geefContextTik);
+  const actief = opties?.actief !== false;
+  const sleutel = agentsPollerSleutel(opties?.filterKey, opties?.ruimte);
+  let p = approvalsPollers.get(sleutel);
+  if (!p) {
+    p = maakGedeeldePoller<ToolCall[]>(async () => ((await api.post('/api/owner/mcp-connector/approvals', sessionBody())).data?.calls ?? []) as ToolCall[], AGENTS_POLL_MS, { ttlMs: AGENTS_POLL_MS });
+    approvalsPollers.set(sleutel, p);
+  }
+  useSyncExternalStore(actief ? p.subscribe : noopSubscribe, p.versie, p.versie);
   const reload = useCallback(async () => { await p.laad(); }, [p]);
   return { calls: p.get() ?? LEEG_CALLS, reload };
 }

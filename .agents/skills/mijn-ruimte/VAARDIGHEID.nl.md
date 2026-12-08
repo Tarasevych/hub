@@ -32,7 +32,7 @@ Roep het meegeleverde script altijd aan met `node .agents/skills/mijn-ruimte/scr
 
 ### 1. Verbinding instellen en controleren
 ```bash
-# Eindpunt opslaan en ~/.gemini/settings.json voor Antigravity instellen
+# Eindpunt opslaan en ~/.gemini/config/mcp_config.json (serverUrl) voor Antigravity instellen
 node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url https://mcp.tarasevych.com/antigravity [--token <TOKEN>]
 
 # RFC 9728-metadata, MCP-sessiestatus en zichtbare hulpmiddelen per kanaal controleren

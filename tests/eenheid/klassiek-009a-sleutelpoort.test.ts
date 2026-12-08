@@ -153,21 +153,15 @@ export async function main(): Promise<number> {
       ),
   );
 
-  // 3. Колірні схеми «Білої класики» та «Чорної класики» і префікси класичної таблиці стилів.
-  const witSchemaRegel = klassiekPcRegels.find(
+  // 3. Успадковані колірні схеми «Білої класики» та «Чорної класики» (без примусового замикання) і префікси класичної таблиці стилів.
+  const schemaRegel = klassiekPcRegels.find(
     (r) =>
-      r.selectors.includes('html.palet-klassiek-wit .api-platform.mq-schil') &&
-      r.decls.some((d) => d.eig === 'color-scheme' && d.waarde === 'light'),
-  );
-  const zwartSchemaRegel = klassiekPcRegels.find(
-    (r) =>
-      r.selectors.includes('html.palet-klassiek-zwart .api-platform.mq-schil') &&
-      r.decls.some((d) => d.eig === 'color-scheme' && d.waarde === 'dark'),
+      r.selectors.includes('html:is(.palet-klassiek-wit, .palet-klassiek-zwart) .api-platform.mq-schil') &&
+      r.decls.some((d) => d.eig === 'color-scheme' && d.waarde === 'inherit'),
   );
   check(
-    'обидві класичні теми явно задають color-scheme: light для palet-klassiek-wit і color-scheme: dark для palet-klassiek-zwart, а всі селектори обмежені класичними палітрами',
-    witSchemaRegel !== undefined &&
-      zwartSchemaRegel !== undefined &&
+    'обидві класичні теми успадковують color-scheme: inherit для palet-klassiek-wit і palet-klassiek-zwart, а всі селектори обмежені класичними палітрами',
+    schemaRegel !== undefined &&
       klassiekRegels.every((r) =>
         r.selectors.every(
           (s) =>
@@ -175,7 +169,9 @@ export async function main(): Promise<number> {
             s.startsWith('html.palet-klassiek-wit') ||
             s.startsWith('html.palet-klassiek-zwart') ||
             s.startsWith('html.palet-maquette.palet-klassiek-wit') ||
-            s.startsWith('html.palet-maquette.palet-klassiek-zwart'),
+            s.startsWith('html.palet-maquette.palet-klassiek-zwart') ||
+            s.startsWith('html:is(.palet-klassiek-wit, .palet-klassiek-zwart)') ||
+            s.startsWith('html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart)'),
         ),
       ),
   );
@@ -242,7 +238,12 @@ export async function main(): Promise<number> {
     r.selectors.includes(`${KLASSIEK_PREFIX} .api-platform.mq-schil .api-platform-secret>code`),
   );
   const secretZwartCodeRegel = klassiekPcRegels.find((r) =>
-    r.selectors.includes('html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] .api-platform.mq-schil .api-platform-secret>code'),
+    r.selectors.some(
+      (s) =>
+        s.includes('html.palet-klassiek-zwart[data-maquette-stijl="klassiek"]') &&
+        s.includes('.api-platform-secret') &&
+        s.includes('code'),
+    ),
   );
   const secretKaart = declKaart(secretRegel);
   const secretCodeKaart = declKaart(secretCodeRegel);
@@ -256,11 +257,11 @@ export async function main(): Promise<number> {
 
   check(
     'одноразовий секрет .api-platform-secret і блок коду мають матові контрастні поверхні (≥ 14:1 у Білій і Чорній класиці) та чітку рамку 1px solid var(--mq-rand-sterk)',
-    kernKlassiekCss.includes('--mq-oppervlak-2: #f1f3f6;') &&
-      kernKlassiekCss.includes('--mq-tekst: #111418;') &&
-      kernKlassiekCss.includes('--mq-bg: #0c0e12;') &&
-      kernKlassiekCss.includes('--mq-oppervlak-2: #1b1f27;') &&
-      kernKlassiekCss.includes('--mq-tekst: #f3f4f6;') &&
+    kernKlassiekCss.includes('--mq-oppervlak-2: var(--surface, #f1f3f6);') &&
+      kernKlassiekCss.includes('--mq-tekst: var(--text, #111418);') &&
+      kernKlassiekCss.includes('--mq-bg: var(--bg, #0c0e12);') &&
+      kernKlassiekCss.includes('--mq-oppervlak-2: var(--surface, #1b1f27);') &&
+      kernKlassiekCss.includes('--mq-tekst: var(--text, #f3f4f6);') &&
       secretKaart.get('background') === 'var(--mq-oppervlak-2)' &&
       secretKaart.get('color') === 'var(--mq-tekst)' &&
       secretKaart.get('border') === '1px solid var(--mq-rand-sterk)' &&

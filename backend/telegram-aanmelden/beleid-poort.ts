@@ -15,7 +15,8 @@ import { actieSoorten, instellingen, sql } from './opslag';
 // APPARAAT-001: vierde methode «apparaat» (bevestigen vanaf een ander apparaat) in dezelfde poort; geen tweede waarheid.
 import { apparaatBeschikbaar, voldaan as apparaatVoldaan, verbruik as apparaatVerbruik } from '../apparaat-bevestiging/kern';
 import { plaatsEisSchoon, type PlaatsEisMethode } from '../../shared/aanmeld-plaats-eis';
-import { beoordeel, werkelijkeEis, type ActieSoort, type Beoordeling, type KeuzeId, type Methode } from '../../shared/telegram-aanmelden/beleid';
+import type { Reden } from '../../shared/telegram-aanmelden/redenen';
+import { eisZonderTelegram, eisVan, beoordeel, werkelijkeEis, type ActieSoort, type Beoordeling, type KeuzeId, type Methode } from '../../shared/telegram-aanmelden/beleid';
 
 export const BEVESTIGING_GELDIG_MS = 5 * 60 * 1000;
 export type PoortAuth = StapOpAuth & { user: { id: string; role?: string; email?: string } };
@@ -72,11 +73,12 @@ export async function eisVoor(userId: string, actie: string) {
   return { soort, eis: werkelijkeEis(soort, keuzes[actie], { codeVerplicht: inst.code.verplichtVoor.includes(actie) }) };
 }
 
-/** Welke methoden heeft deze gebruiker en werken ze nu? (eerlijk: een methode in storing telt niet als beschikbaar) */
-export async function beschikbaarVoor(userId: string, rol?: string): Promise<Set<Methode>> {
+/** Welke methoden heeft deze gebruiker en werken ze nu? Met de ECHTE reden per methode die niet werkt (nooit een stille «nee»). */
+export async function beschikbaarMetRedenen(userId: string, rol?: string): Promise<{ set: Set<Methode>; redenen: Reden[] }> {
   const uit = new Set<Methode>();
+  const redenen: Reden[] = [];
   // Ander apparaat: vlag, noodschakelaar, voorkeur, teller én minstens één andere levende browser (backend/apparaat-bevestiging/kern.ts).
-  if (await apparaatBeschikbaar(userId, rol).catch(() => false)) uit.add('apparaat');
+  if (await apparaatBeschikbaar(userId, rol).catch(() => false)) uit.add('apparaat'); else redenen.push({ methode: 'apparaat', code: 'APPARAAT_NIET_BESCHIKBAAR' });
   const inst = await instellingen();
   const [tg] = await sql("SELECT count(*)::int AS n FROM app.tg_koppelingen WHERE user_id = $1 AND stand = 'actief' AND 'bevestigen' = ANY(rechten)", [userId]);
   const [st] = await sql<{ stand: string; soort: string }>("SELECT stand, soort FROM app.tg_status WHERE methode = 'telegram'");
@@ -85,10 +87,21 @@ export async function beschikbaarVoor(userId: string, rol?: string): Promise<Set
   // Te veel foute codes of een code in de chat gezien: Telegram-bevestiging staat uit tot een aanmelding met toegangssleutel (punt F).
   const telegramGesloten = !!c && c.uitgeschakeld && (c.reden === 'te-veel-pogingen' || c.reden === 'in-chat-gezien' || c.reden === 'alarm');
   if (inst.aan && Number(tg?.n || 0) > 0 && telegramWerkt && !telegramGesloten) uit.add('telegram');
-  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId]).catch(() => [{ n: 0 }]);
-  if (Number(pk?.n || 0) > 0) uit.add('passkey');
+  else redenen.push({ methode: 'telegram', code: !inst.aan ? 'TELEGRAM_UIT' : Number(tg?.n || 0) === 0 ? 'TELEGRAM_NIET_GEKOPPELD' : !telegramWerkt ? 'TELEGRAM_STORING' : 'TELEGRAM_GESLOTEN' });
+  let pkFout = false;
+  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId]).catch((e: unknown) => {
+    pkFout = true;
+    console.error('[poort] controle toegangssleutels mislukt (PASSKEY_CONTROLE_MISLUKT):', e instanceof Error ? e.message : String(e));
+    return [{ n: 0 }];
+  });
+  if (Number(pk?.n || 0) > 0) uit.add('passkey'); else redenen.push({ methode: 'passkey', code: pkFout ? 'PASSKEY_CONTROLE_MISLUKT' : 'PASSKEY_GEEN_SLEUTEL' });
   if (c && !c.uitgeschakeld && (!c.pauze_tot || new Date(c.pauze_tot).getTime() < Date.now())) uit.add('code');
-  return uit;
+  else redenen.push({ methode: 'code', code: c && !c.uitgeschakeld ? 'CODE_PAUZE' : 'CODE_NIET_INGESTELD' });
+  return { set: uit, redenen };
+}
+
+export async function beschikbaarVoor(userId: string, rol?: string): Promise<Set<Methode>> {
+  return (await beschikbaarMetRedenen(userId, rol)).set;
 }
 
 export async function voldaanVoor(auth: PoortAuth, actie: string, nu = Date.now()): Promise<Set<Methode>> {
@@ -104,17 +117,25 @@ export async function voldaanVoor(auth: PoortAuth, actie: string, nu = Date.now(
   return uit;
 }
 
-export type PoortUitkomst = { ok: true; beoordeling: Beoordeling } | { ok: false; status: number; fout: string; beoordeling: Beoordeling | null };
+export type PoortUitkomst = { ok: true; beoordeling: Beoordeling } | { ok: false; status: number; fout: string; beoordeling: Beoordeling | null; redenen?: Reden[]; vanGebruiker?: boolean };
 
 /** DE beslissing. Volgorde: onbekende handeling → weigeren; dan beoordeel(); toegangssleutel eerst (de browser opent het venster vanzelf). */
 export async function poort(auth: PoortAuth, actie: string): Promise<PoortUitkomst> {
   const e = await eisVoor(auth.user.id, actie);
   if (!e) return { ok: false, status: 400, fout: 'ONBEKENDE_ACTIE', beoordeling: null };
-  const b = beoordeel(e.eis, await voldaanVoor(auth, actie), await beschikbaarVoor(auth.user.id, auth.user.role));
+  const bv = await beschikbaarMetRedenen(auth.user.id, auth.user.role);
+  // Telegram blijft een optie voor het koppelen alleen als er al een Telegram gekoppeld is.
+  const nietGekoppeld = bv.redenen.some((r) => r.methode === 'telegram' && r.code === 'TELEGRAM_NIET_GEKOPPELD');
+  const eis = actie === 'koppelen' && nietGekoppeld ? eisZonderTelegram(e.eis, eisVan(e.soort.minimum)) : e.eis;
+  const b = beoordeel(eis, await voldaanVoor(auth, actie), bv.set);
   if (b.toegestaan) return { ok: true, beoordeling: b };
-  if (b.geblokkeerd) return { ok: false, status: 409, fout: 'METHODE_ONBESCHIKBAAR', beoordeling: b };
-  if (b.ontbreekt.includes('passkey')) return { ok: false, status: 403, fout: 'STEP_UP_PASSKEY_REQUIRED', beoordeling: b };
-  return { ok: false, status: 403, fout: 'TELEGRAM_BEVESTIGING_NODIG', beoordeling: b };
+  // ALLE niet-werkende methoden met reden (niets verborgen); die de handeling zelf vraagt zijn gemarkeerd.
+  const inEis = new Set(b.eis.flat());
+  const redenen: Reden[] = bv.redenen.map((r) => ({ ...r, inEis: inEis.has(r.methode) }));
+  const vanGebruiker = !!(await keuzesVan(auth.user.id))[actie];
+  if (b.geblokkeerd) return { ok: false, status: 409, fout: 'METHODE_ONBESCHIKBAAR', beoordeling: b, redenen, vanGebruiker };
+  if (b.ontbreekt.includes('passkey')) return { ok: false, status: 403, fout: 'STEP_UP_PASSKEY_REQUIRED', beoordeling: b, redenen, vanGebruiker };
+  return { ok: false, status: 403, fout: 'TELEGRAM_BEVESTIGING_NODIG', beoordeling: b, redenen, vanGebruiker };
 }
 
 /** Na een geslaagde handeling: Telegram- en codebevestigingen voor deze handeling zijn verbruikt (eenmalig). */

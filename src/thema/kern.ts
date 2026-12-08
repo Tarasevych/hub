@@ -9,12 +9,12 @@
 // beeld zonder flits; een eenheidstest vergelijkt beide.
 
 export type Modus = 'light' | 'dark' | 'device' | 'auto';
-export type Palet = 'grifel' | 'puur' | 'violet' | 'kleur' | 'maquette' | 'klassiek-wit' | 'klassiek-zwart';
+export type Palet = 'kleur' | 'maquette' | 'klassiek-wit' | 'klassiek-zwart';
 export type AutoSoort = 'interval' | 'zon';
 export type AutoInstelling = { soort: AutoSoort; van: string; tot: string; lat?: number; lon?: number; plaats?: string; pauzeTot?: number; pauzeModus?: 'light' | 'dark' };
 export type Presentatie = 'light' | 'dark' | 'plum-light' | 'plum-dark';
 
-export const PALETTEN: readonly Palet[] = ['kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart', 'grifel', 'puur', 'violet'];
+export const PALETTEN: readonly Palet[] = ['kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart'];
 /** Standaard: de kleur van de sectie (zoals het menu), gevraagd door de eigenaar. */
 export const STANDAARD_PALET: Palet = 'kleur';
 export const STANDAARD_AUTO: AutoInstelling = { soort: 'zon', van: '20:00', tot: '07:00' };
@@ -23,7 +23,8 @@ export const STANDAARD_PLAATS = { lat: 50.8, lon: 4.4, plaats: 'Brussel' };
 
 const UUR = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export const isModus = (v: unknown): v is Modus => v === 'light' || v === 'dark' || v === 'device' || v === 'auto';
-export const isPalet = (v: unknown): v is Palet => v === 'grifel' || v === 'puur' || v === 'violet' || v === 'kleur' || v === 'maquette' || v === 'klassiek-wit' || v === 'klassiek-zwart';
+export const isPalet = (v: unknown): v is Palet => v === 'kleur' || v === 'maquette' || v === 'klassiek-wit' || v === 'klassiek-zwart';
+export const normaalPalet = (v: unknown): Palet => (isPalet(v) ? v : STANDAARD_PALET);
 export const isKlassiekPalet = (v: unknown): v is 'klassiek-wit' | 'klassiek-zwart' => v === 'klassiek-wit' || v === 'klassiek-zwart';
 export const isMaquetteStelsel = (v: unknown): v is 'maquette' | 'klassiek-wit' | 'klassiek-zwart' => v === 'maquette' || v === 'klassiek-wit' || v === 'klassiek-zwart';
 const getal = (v: unknown, min: number, max: number) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : undefined; };
@@ -118,23 +119,21 @@ export function pauzeer(a: AutoInstelling, nu: number): AutoInstelling {
 }
 export function hervat(a: AutoInstelling): AutoInstelling { const { pauzeTot: _t, pauzeModus: _m, ...rest } = a; return rest; }
 
-/** Oude waarden ('plum-dark' …) en de nieuwe twee keuzes → modus + palet. */
+/** Oude waarden ('plum-dark' …) en verouderde paletten ('grifel', 'puur', 'violet') → modus + actief palet ('kleur'). */
 export function leesKeuze(theme: unknown, palet: unknown): { modus: Modus; palet: Palet } {
-  if (theme === 'plum-dark' || theme === 'plum-light' || theme === 'plum') return { modus: theme === 'plum-dark' ? 'dark' : 'light', palet: 'violet' };
-  return { modus: isModus(theme) ? theme : 'device', palet: isPalet(palet) ? palet : STANDAARD_PALET };
+  if (theme === 'plum-dark' || theme === 'plum-light' || theme === 'plum') return { modus: theme === 'plum-dark' ? 'dark' : 'light', palet: 'kleur' };
+  return { modus: isModus(theme) ? theme : 'device', palet: normaalPalet(palet) };
 }
 
-/** Wat er nu getoond wordt. Violet zonder recht (geen eigenaar/entitlement) valt terug op grifel; de opgeslagen keuze blijft. */
+/** Wat er nu getoond wordt: licht/donker-modus staat los van alle 4 paletten (ook klassiek-wit en klassiek-zwart). */
 export function resolveer(o: { theme: unknown; palet: unknown; auto: unknown; apparaatDonker: boolean; nu: number; violetToegestaan?: boolean }): { donker: boolean; palet: Palet; presentatie: Presentatie; volgende: number | null; gepauzeerd: boolean } {
   const k = leesKeuze(o.theme, o.palet);
-  const palet: Palet = k.palet === 'violet' && o.violetToegestaan === false ? 'grifel' : k.palet;
-  if (palet === 'klassiek-wit') return { donker: false, palet, presentatie: 'light', volgende: null, gepauzeerd: false };
-  if (palet === 'klassiek-zwart') return { donker: true, palet, presentatie: 'dark', volgende: null, gepauzeerd: false };
+  const palet: Palet = k.palet;
   let donker = false, volgende: number | null = null, gepauzeerd = false;
   if (k.modus === 'dark') donker = true;
   else if (k.modus === 'device') donker = o.apparaatDonker;
   else if (k.modus === 'auto') { const r = autoNu(normaalAuto(o.auto), o.nu); donker = r.donker; volgende = r.volgende; gepauzeerd = r.gepauzeerd; }
-  const presentatie: Presentatie = palet === 'violet' ? (donker ? 'plum-dark' : 'plum-light') : (donker ? 'dark' : 'light');
+  const presentatie: Presentatie = donker ? 'dark' : 'light';
   return { donker, palet, presentatie, volgende, gepauzeerd };
 }
 

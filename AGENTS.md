@@ -48,9 +48,9 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
 - Виявив стару помилку — виправ (окремою фіксацією змін), не ігноруй. Нічого не прибирай «щоб запрацювало»: кнопку, вкладку, тест, перевірку.
 - Секрети, маркери доступу, приватні ключі, вміст листів — ніколи в чат, журнал, фіксація змін чи пакет. Приватні ключі власника агентам не передаються.
 - Робоче середовище, основна гілка, резервні копії, критичні дозволи — тільки після явного погодження власника (не іншого агента).
-- Логотипи (REESTR-LOGO-001): лише з реєстру `src/merk/` (`<Merk>`, `MerkLogo`); новий знак — через `scripts/merk-officieel-maken.mjs`, без копій `<svg>`. Деталі — §6. · Elk logo uit het ene merkregister.
+- Логотипи (REESTR-LOGO-001): лише з реєстру `src/merk/` (`<Merk>`, `MerkLogo`); новий знак — через `scripts/merk-officieel-maken.mjs`, без копій `<svg>`. Деталі — §6.
 - База сповіщень і дій (MELDINGEN-REGISTER-001, B-026): кожна нова служба чи код дії сервера обов'язково отримує людську назву `[uk, nl]`, предметну категорію (без `overig`) і схему доказів у `shared/beheer-journaal.ts` / `shared/meldingen-catalogus.ts`, а технічний шум — фільтр у `RUIS_PATROON`; перевіряє `node scripts/meldingen-register-controle.mjs` (§11).
-- Діагностика й час власника (B-009): не просити власника вручну виконувати команди в терміналі (`df -h`, `journalctl`) чи вручну збирати пакети; без доступу до `<VM-IP>` дати стислий висновок (1–2 речення) для інфраструктурного агента на ПК власника. Не вгадувати причину збою `voorcontrole` (не списувати на `.zip`, якщо `structuur` пройдено). Деталі нижче, B-009.
+- Діагностика (B-009): не просити власника вручну виконувати команди в терміналі чи збирати пакети; без доступу до `<VM-IP>` дати стислий висновок для інфраструктурного агента. Не вгадувати причину збою `voorcontrole`. Деталі нижче, B-009.
 
 ## 3а. Авторство, досьє, навички · Auteurschap, dossiers, vaardigheden (BIJDRAGE-001, деталі — §9)
 
@@ -93,9 +93,12 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
   або passkey на сайті (`eigenaar.soort = passkey`, запис у root-журналі); до того — «пропозиція».
 - **TRACE-001 (з 20261103-211555):** обов'язковий `ONTWIKKELARCHIEF.json` і підтверджена точна GitHub Release-asset SHA-256. Журнал зафіксовано, сервер і root відхиляють відсутнє, неправильне чи недоступне. Детальні умови нижче, B-007, deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md §7.
 - **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001):** після перевірки архіву агент сам оприлюднює випуск у `Tarasevych/hub` (`gh release create` із `.tar.gz`, `.sha256` і `-overdracht.zip`), звіряє digest і лише тоді звітує з посиланням. Публікація не є розгортанням. Повні умови нижче.
+- **B-031:** з ВМ 401; лише `uitgave-publiceren.yml`.
 - **Жива основа:** перед складанням і публікацією прочитай `/api/version` і звіри з `UITROL-BASIS`. Розбіжність — перенести й скласти знову. `geinstalleerd.json` пише встановлювач/власник. Перелік передконтролю — нижче.
 <!-- compact:einde -->
 ### Повні умови випуску, журналу й перевірок (§5)
+
+- **Публікація лише через GitHub Actions (B-031, REGELS-UPLOAD-001):** з віртуальної машини агента завантаження ресурсів випуску НЕ працює (`uploads.github.com` → `HTTP 401 Bad credentials`: підстановний токен підміняється лише для `api.github.com`/`github.com`; це обмеження середовища, не помилка). Обходити його заборонено. Тому агент збирає пакет через `orch pakket`, кладе готові файли в `dist-uitgave/` разом із `UITGAVE.json` на гілку `release/<ID>-<версія>` і відправляє її: потік `.github/workflows/uitgave-publiceren.yml` сам звіряє SHA-256, оприлюднює випуск (`.tar.gz`, `.sha256`, `-overdracht.zip`) і звіряє digest. Не пробувати завантажувати з ВМ повторно; після встановлення гілку `release/*` можна видалити.
 
 - Зміна правил власником без SSH: сайт `mcp.tarasevych.com/agents` → «Координація» → редагування файлів правил → перевірка пропозиції (`regelsVersie`
   вища, запис у `BESLUITEN.md`, `beleid.json` дійсний) → ключ доступу (рішення `orch-regels`; root лише фіксує підтвердження у своєму журналі) →
@@ -170,6 +173,11 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
   4. **Перевірене — у постійний стан:** коли функцію перевірено й увімкнено «Для всіх», власник переносить її в «Архів». Не пізніше ніж за 30 днів після перенесення в «Архів» наступний випуск прибирає перевірку прапорця з коду (нова поведінка стає постійною, стара — видаляється) з `zonderVlag.reden = "vlag-opruiming"` і міграцією, що видаляє рядок прапорця. Сторінка «Нові можливості сайту» і `orch controleer` мають попереджати про архівні прапорці, які довше за 30 днів лишаються в коді (`VLAG_OPRUIMEN`) — ще не втілено, наступний крок.
   5. Тестувальників і частку людей (лише я / вибрані / частина) власник регулює на сторінці «Нові можливості сайту»; у разі вади функцію вимикають перемикачем без нового випуску.
   B-027 · VLAG-001: elk pakket dat gedrag wijzigt, declareert `functievlaggen` in `UITROL-MANIFEST.json` met een migratie die de vlag standaard UIT toevoegt; zonder vlag weigert `orch pakket` (`VLAG_ONTBREEKT`), behalve met een expliciete, smalle `zonderVlag`-reden. Vlaggen worden één keer per pagina gelezen en in het geheugen gehouden; geteste functies gaan via «Archief» binnen 30 dagen naar een permanente toestand en de vlagcontrole verdwijnt uit de code.
+- **B-035 · VLAG-002 (з 07.12.2026 · розумне керування прапорцями, залежності, конфлікти, застарілість і сторож складання):**
+  1. **Реєстр правил `VLAG_REGELS`:** кожен прапорець у `migrations/*.sql` та в коді (`useVlag`, `useVlagStaat`, `isVlagAan`, `vlagNu`, `vlagPubliekActief`, `vlagActief`) обов’язково описується в `shared/vlaggen.ts` (`VLAG_UITLEG` і `VLAG_REGELS`: `functie`, `groep`, `status: 'actief' | 'verouderd' | 'experimenteel' | 'opruimen'`, необов’язкові `vereist`, `conflicten`, `verouderd`, `parameters`).
+  2. **Перевірка сумісності:** `valideerVlaggenCombinatie(standen)` у `shared/vlaggen.ts` та серверний захист у `backend/vlaggen.ts` блокують взаємно несумісні (`VLAG_CONFLICT`) і неповні (`VLAG_VEREIST_ONTBREEKT`) комбінації з HTTP 409, фіксують відмови (`owner.flags.conflict_geweigerd`) в аудиті й публікують живі діагностичні зведення через `POST /api/beheer/flags/diagnostiek` у `Vlaggen.tsx` та `Адміністрування → Діагностика`.
+  3. **Сторож складання:** `npm run build` виконує `node scripts/vlaggen-bestuur-controle.mjs --stil` і зупиняє складання при незареєстрованих прапорцях (у `migrations/`, `src/`, `backend/`, `shared/`, `server/`), циклах/суперечностях у `vereist`/`conflicten` або будь-яких конфліктах/відсутніх залежностях у стандартно ввімкнених (`aan=true, standaard=true`) міграціях.
+  B-035 · VLAG-002: alle SQL- en codevlaggen staan in `shared/vlaggen.ts` (`VLAG_REGELS` met `functie`, `groep`, `status`, `vereist`, `conflicten`, `verouderd`, `parameters`); `valideerVlaggenCombinatie` en `backend/vlaggen.ts` weigeren conflicten/ontbrekende vereisten (HTTP 409, `owner.flags.conflict_geweigerd`), leveren `/api/beheer/flags/diagnostiek` aan UI/Beheer en `scripts/vlaggen-bestuur-controle.mjs` bewaakt dit in `npm run build`.
 
 ---
 

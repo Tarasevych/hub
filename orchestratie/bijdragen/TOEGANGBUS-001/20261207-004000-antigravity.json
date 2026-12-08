@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "TOEGANGBUS-001/20261207-004000-antigravity",
+  "taakId": "TOEGANGBUS-001",
+  "tijd": "2026-12-07T00:40:00Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Реалізовано Хвилю 5 (TOEGANGBUS-001): міграція 0366 із трьома прапорцями (default off) і чотирма RLS-таблицями; повний екосистемний набір MCP v2 у catalogus/namen із підтвердженням ai-bevestiging; OAuth 2.1 + PKCE (S256) із AES-256-GCM AAD та атомарним одноразовим споживанням; розширений /api/v1 із прив’язкою до ruimte 'prive', Idempotency-Key (409 при конфлікті), 423 для заблокованої Sleutelkluis та безумовним 403 для заборонених областей; транзакційна шина подій і HMAC-SHA256 вебвиклики.",
+    "nl": "Golf 5 (TOEGANGBUS-001) geïmplementeerd: migratie 0366 met drie standaard-uit vlaggen en vier RLS-tabellen; volledige ecosysteem-set MCP v2 in catalogus/namen via ai-bevestiging; OAuth 2.1 + PKCE (S256) met AES-256-GCM AAD en atomair eenmalig verbruik; uitgebreide /api/v1 vastgezet op ruimte 'prive', Idempotency-Key (409 bij conflict), 423 bij gesloten Sleutelkluis en onvoorwaardelijke 403 voor verboden scopes; transactionele gebeurtenissenbus en HMAC-SHA256 webhooks."
+  },
+  "tak": "feature/toegang-bus-001-20261207-004000",
+  "onderwerpen": []
+}

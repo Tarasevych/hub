@@ -78,6 +78,24 @@ export default function Kamers({ lang, smal, woningId, ov, vernieuw, toon }: Ond
             </form>
           ) : null}
           <h3 className='hv-sub'>{tr(lang, 'Пристрої', 'Apparaten')} <small>{inKamer.length}</small></h3>
+          {inKamer.length ? (() => {
+            const lichtAanKamer = inKamer.filter((a) => a.soort === 'light' && toestandVan(a, 'aan')?.waarde === true && versheid(toestandVan(a, 'aan')) === 'vers').length;
+            const tempKamer = inKamer.map((a) => toestandVan(a, 'temperatuur')).find((t) => t && typeof t.waarde === 'number' && versheid(t) === 'vers');
+            const vochtKamer = inKamer.map((a) => toestandVan(a, 'vochtigheid')).find((t) => t && typeof t.waarde === 'number' && versheid(t) === 'vers');
+            const versAantal = inKamer.filter((a) => {
+              const m = a.mogelijkheden[0];
+              const t = m ? toestandVan(a, m.soort) : undefined;
+              return Boolean(t && versheid(t) === 'vers');
+            }).length;
+            return (
+              <div className='hv-chips hv-kamer-telemetrie' data-hv-kamer-telemetrie={kamer.id}>
+                <span className='hv-chip is-passief'>{tr(lang, `Свіжі дані: ${versAantal}/${inKamer.length}`, `Actueel: ${versAantal}/${inKamer.length}`)}</span>
+                {tempKamer ? <span className='hv-chip is-passief'>{`${tempKamer.waarde}${tempKamer.eenheid}`}</span> : null}
+                {vochtKamer ? <span className='hv-chip is-passief'>{`${vochtKamer.waarde}${vochtKamer.eenheid}`}</span> : null}
+                {lichtAanKamer ? <span className='hv-chip is-actief'>{lichtAanKamer} {tr(lang, 'світло увімк.', 'licht aan')}</span> : null}
+              </div>
+            );
+          })() : null}
           {!inKamer.length ? <p className='hv-hint'>{tr(lang, 'У цій кімнаті ще немає пристроїв.', 'Nog geen apparaten in deze kamer.')}</p> : null}
           {inKamer.map((a) => { const h = hoofdTekst(lang, a); return (
             <article key={a.id} className={`hv-apparaat is-${h.vers}`} data-hv-apparaat={a.id}>

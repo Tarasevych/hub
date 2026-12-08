@@ -41,3 +41,14 @@
 }
 html body .canonical-chrome button[aria-busy="true"]{cursor:progress;opacity:.72;pointer-events:none}
 
+
+/* 05.12.2026: виділення тексту. Кнопки, значки, лічильники й підписи елементів керування не беруть участі у виділенні,
+   тож почати виділення зі слова в тексті сторінки не захоплює попередні кнопки (лічильник сповіщень, меню розділів). Зміст сторінки лишається виділюваним. */
+button, [role='button'], [role='tab'], [role='menuitem'], summary, .canonical-chrome nav, .canonical-chrome header button *, .cnc-chip, [aria-hidden='true'] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, [contenteditable='true'], pre, code, p, li, dd, dt, td, h1, h2, h3, h4 {
+  -webkit-user-select: text;
+  user-select: text;
+}

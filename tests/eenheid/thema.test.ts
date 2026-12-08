@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { UITERLIJK_PALETTEN } from '../../shared/uiterlijk';
 import { autoNu, echteWissel, isKlassiekPalet, isMaquetteStelsel, leesKeuze, normaalAuto, PALETTEN, pauzeer, resolveer, zonTijden } from '../../src/thema/kern';
-import { bootCss, contrast, KLASSIEK_WIT, KLASSIEK_ZWART, kleurWaarden, MAQUETTE, paletCss, PUUR, SECTIES } from '../../src/thema/paletten';
+import { bootCss, contrast, KLASSIEK_WIT_MODI, KLASSIEK_ZWART_MODI, klassiekWaarden, kleurWaarden, MAQUETTE, paletCss, SECTIES } from '../../src/thema/paletten';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {
@@ -49,29 +49,29 @@ export async function main(): Promise<number> {
   check('na de pauze weer automatisch', !autoNu(p, t('2026-10-11T08:00')).gepauzeerd && !autoNu(p, t('2026-10-11T08:00')).donker && autoNu(p, t('2026-10-11T21:00')).donker);
 
   // keuzes en oude waarden
-  check('oud «plum-dark» → violet + donker', JSON.stringify(leesKeuze('plum-dark', undefined)) === '{"modus":"dark","palet":"violet"}');
+  check('oud «plum-dark» → kleur + donker', JSON.stringify(leesKeuze('plum-dark', undefined)) === '{"modus":"dark","palet":"kleur"}');
   check('standaard: palet «kleur», modus «device»', JSON.stringify(leesKeuze(undefined, undefined)) === '{"modus":"device","palet":"kleur"}');
   check('palet «maquette» + modus «dark»', JSON.stringify(leesKeuze('dark', 'maquette')) === '{"modus":"dark","palet":"maquette"}');
-  check('PALETTEN en UITERLIJK_PALETTEN bevatten exact dezelfde 7 paletten', PALETTEN.length === 7 && UITERLIJK_PALETTEN.length === 7 && PALETTEN.every((x) => (UITERLIJK_PALETTEN as readonly string[]).includes(x)));
+  check('PALETTEN en UITERLIJK_PALETTEN bevatten exact dezelfde 4 paletten', PALETTEN.length === 4 && UITERLIJK_PALETTEN.length === 4 && PALETTEN.every((x) => (UITERLIJK_PALETTEN as readonly string[]).includes(x)));
   check('isKlassiekPalet en isMaquetteStelsel herkennen maquette en beide klassieke paletten', isKlassiekPalet('klassiek-wit') && isKlassiekPalet('klassiek-zwart') && !isKlassiekPalet('maquette') && isMaquetteStelsel('maquette') && isMaquetteStelsel('klassiek-wit') && isMaquetteStelsel('klassiek-zwart') && !isMaquetteStelsel('kleur'));
   check(
-    'klassiek-wit dwingt altijd een vaste lichte toon af zonder de opgeslagen modus te wissen',
+    'klassiek-wit ontkoppelt licht/donker zonder de opgeslagen modus te wijzigen',
     leesKeuze('dark', 'klassiek-wit').modus === 'dark' &&
-      (['light', 'dark', 'device', 'auto'] as const).every((m) => {
-        const uit = resolveer({ theme: m, palet: 'klassiek-wit', auto: p, apparaatDonker: true, nu: t('2026-10-10T23:00') });
-        return !uit.donker && uit.palet === 'klassiek-wit' && uit.presentatie === 'light' && uit.volgende === null && !uit.gepauzeerd;
-      }),
+      !resolveer({ theme: 'light', palet: 'klassiek-wit', auto: p, apparaatDonker: true, nu: t('2026-10-10T23:00') }).donker &&
+      resolveer({ theme: 'dark', palet: 'klassiek-wit', auto: p, apparaatDonker: false, nu: t('2026-10-10T12:00') }).donker &&
+      resolveer({ theme: 'device', palet: 'klassiek-wit', auto: p, apparaatDonker: true, nu: t('2026-10-10T12:00') }).donker &&
+      resolveer({ theme: 'auto', palet: 'klassiek-wit', auto: a, apparaatDonker: false, nu: t('2026-10-10T23:00') }).donker,
   );
   check(
-    'klassiek-zwart dwingt altijd een vaste donkere toon af zonder de opgeslagen modus te wissen',
+    'klassiek-zwart ontkoppelt licht/donker zonder de opgeslagen modus te wijzigen',
     leesKeuze('light', 'klassiek-zwart').modus === 'light' &&
-      (['light', 'dark', 'device', 'auto'] as const).every((m) => {
-        const uit = resolveer({ theme: m, palet: 'klassiek-zwart', auto: a, apparaatDonker: false, nu: t('2026-10-10T12:00') });
-        return uit.donker && uit.palet === 'klassiek-zwart' && uit.presentatie === 'dark' && uit.volgende === null && !uit.gepauzeerd;
-      }),
+      !resolveer({ theme: 'light', palet: 'klassiek-zwart', auto: a, apparaatDonker: true, nu: t('2026-10-10T23:00') }).donker &&
+      resolveer({ theme: 'dark', palet: 'klassiek-zwart', auto: a, apparaatDonker: false, nu: t('2026-10-10T12:00') }).donker &&
+      !resolveer({ theme: 'device', palet: 'klassiek-zwart', auto: a, apparaatDonker: false, nu: t('2026-10-10T23:00') }).donker &&
+      !resolveer({ theme: 'auto', palet: 'klassiek-zwart', auto: a, apparaatDonker: true, nu: t('2026-10-10T12:00') }).donker,
   );
   const r = resolveer({ theme: 'dark', palet: 'violet', auto: undefined, apparaatDonker: false, nu: 0, violetToegestaan: false });
-  check('violet zonder recht → grifel (opgeslagen keuze blijft)', r.palet === 'grifel' && r.presentatie === 'dark');
+  check('verouderd palet «violet» → kleur', r.palet === 'kleur' && r.presentatie === 'dark');
   check('normaalAuto: rommel → standaard, coördinaten afgerond op 0,1°', JSON.stringify(normaalAuto({ soort: 'x', van: '25:00', lat: 50.84567, lon: 4.35678 })) === '{"soort":"zon","van":"20:00","tot":"07:00","lat":50.8,"lon":4.4}');
 
   // opstart-kopie (public/canonical-service.js) beslist exact hetzelfde
@@ -95,21 +95,26 @@ export async function main(): Promise<number> {
 
   // gegenereerde bestanden actueel
   const indexHtml = readFileSync('index.html', 'utf8');
+  const boot = bootCss();
   check('src/thema/paletten.css actueel (node scripts/thema-css.mjs)', readFileSync('src/thema/paletten.css', 'utf8') === paletCss());
-  check('index.html bevat de actuele opstartregels en maquetteStijl-synchronisatie', indexHtml.includes(`/*thema-paletten*/${bootCss()}/*/thema-paletten*/`) && indexHtml.includes("'palet-klassiek-wit','palet-klassiek-zwart'") && indexHtml.includes("root.dataset.maquetteStijl='klassiek'"));
+  check('bootCss() en index.html ondersteunen 4 paletten + Light/Dark + maquetteStijl', boot.includes('html.palet-klassiek-wit.theme-dark') && boot.includes('html.palet-klassiek-zwart.theme-light') && indexHtml.includes('/*thema-paletten*/' + boot + '/*/thema-paletten*/') && indexHtml.includes("'palet-klassiek-wit','palet-klassiek-zwart'") && indexHtml.includes("root.dataset.maquetteStijl='klassiek'"));
 
   // contrast (AA 4,5:1 voor tekst): tekst/gedempt op achtergrond en paneel, accent als tekst op paneel en zachte accentvlak,
   // tekst op accentknop
   const fouten: string[] = [];
-  const meet = (naam: string, w: typeof PUUR.licht) => {
+  const meet = (naam: string, w: typeof MAQUETTE.licht) => {
     for (const [a1, b1, wat] of [[w.text, w.bg, 'tekst/bg'], [w.text, w.panel, 'tekst/paneel'], [w.muted, w.bg, 'gedempt/bg'], [w.muted, w.panel, 'gedempt/paneel'], [w.muted, w.surface, 'gedempt/surface'], [w.accent, w.panel, 'accent/paneel'], [w.accent, w.accentSoft, 'accent/zacht'], [w.accentText, w.accent, 'knoptekst/accent']] as const) {
       const c = contrast(a1, b1); if (c < 4.5) fouten.push(`${naam} ${wat} ${c.toFixed(2)}`);
     }
   };
-  meet('puur licht', PUUR.licht); meet('puur donker', PUUR.donker);
   meet('maquette licht', MAQUETTE.licht); meet('maquette donker', MAQUETTE.donker);
-  meet('klassiek-wit', KLASSIEK_WIT); meet('klassiek-zwart', KLASSIEK_ZWART);
-  for (const s of SECTIES) { const k = kleurWaarden(s); meet(`${s} licht`, k.licht); meet(`${s} donker`, k.donker); }
-  check('contrast ≥ 4,5:1 in «Чистий», «Макет», «Біла класика», «Чорна класика» en «Кольоровий» (alle secties, licht en donker)', fouten.length === 0, fouten.join(', '));
+  meet('klassiek-wit licht', KLASSIEK_WIT_MODI.licht); meet('klassiek-wit donker', KLASSIEK_WIT_MODI.donker);
+  meet('klassiek-zwart licht', KLASSIEK_ZWART_MODI.licht); meet('klassiek-zwart donker', KLASSIEK_ZWART_MODI.donker);
+  for (const s of SECTIES) {
+    const k = kleurWaarden(s); meet(`kleur/${s} licht`, k.licht); meet(`kleur/${s} donker`, k.donker);
+    const kw = klassiekWaarden('klassiek-wit', s); meet(`klassiek-wit/${s} licht`, kw.licht); meet(`klassiek-wit/${s} donker`, kw.donker);
+    const kz = klassiekWaarden('klassiek-zwart', s); meet(`klassiek-zwart/${s} licht`, kz.licht); meet(`klassiek-zwart/${s} donker`, kz.donker);
+  }
+  check('contrast ≥ 4,5:1 in «Кольоровий», «Макет», «Біла класика», «Чорна класика» (alle secties, licht en donker)', fouten.length === 0, fouten.join(', '));
   return einde();
 }

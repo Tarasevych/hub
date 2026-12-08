@@ -157,3 +157,28 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
   .gm-root .gm-knop{min-height:var(--tik-hoogte)}
   .gm-kluis-formulier .gm-knop{min-height:var(--tik-hoogte)}
 }
+/* SLKAART-001 · «Карта ключів» і «Сталі посилання»: спершу телефон, тонкі рядки, без фіксованих чи накладних елементів. */
+.gm-sk{display:grid;gap:10px}
+.gm-sk h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1.02rem}
+.gm-sk h3 svg{width:17px;height:17px;flex:none;color:var(--gm-accent)}
+.gm-sk-lijst{display:grid;gap:6px}
+.gm-sk-rij{border:1px solid var(--gm-line);border-radius:11px;background:var(--gm-bg)}
+.gm-sk-rij summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 12px;cursor:pointer;list-style:none}
+.gm-sk-rij summary::-webkit-details-marker{display:none}
+.gm-sk-naam{flex:1 1 200px;min-width:0;font-weight:600;font-size:.9rem}
+.gm-sk-soort{font-size:.72rem;padding:2px 8px;border-radius:999px;border:1px solid var(--gm-line);color:var(--gm-muted);white-space:nowrap}
+.gm-sk-soort.is-gebruiker{border-color:color-mix(in srgb,var(--gm-ok) 45%,var(--gm-line));color:var(--gm-text)}
+.gm-sk-soort.is-offline{border-color:color-mix(in srgb,var(--gm-warn) 50%,var(--gm-line));color:var(--gm-text)}
+.gm-sk-soort.is-handtekening{border-color:color-mix(in srgb,var(--gm-accent) 45%,var(--gm-line));color:var(--gm-text)}
+.gm-sk-rij dl{display:grid;gap:7px;margin:0;padding:0 12px 11px}
+.gm-sk-rij dl>div{display:grid;gap:1px}
+.gm-sk-rij dt{font-size:.74rem;color:var(--gm-muted)}
+.gm-sk-rij dd{margin:0;font-size:.86rem;overflow-wrap:anywhere}
+.gm-sk-rij dd code,.gm-sk code{display:inline-block;margin:2px 6px 0 0;padding:1px 6px;border-radius:6px;background:var(--gm-bg2);font-size:.76rem;overflow-wrap:anywhere}
+.gm-vl-lijst{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.gm-vl-lijst li{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--gm-line);border-radius:11px;background:var(--gm-bg)}
+.gm-vl-lijst li>div{display:grid;gap:2px;flex:1;min-width:0}
+.gm-vl-lijst strong{font-size:.88rem}
+.gm-vl-lijst a{color:var(--gm-accent);text-decoration:none;overflow-wrap:anywhere}
+.gm-root .gm-vl-knop{min-height:32px;padding:5px 10px;font-size:.8rem;flex:none}
+@media (max-width:420px){.gm-vl-lijst li{flex-wrap:wrap}.gm-root .gm-vl-knop{width:100%}}

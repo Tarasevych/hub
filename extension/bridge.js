@@ -62,6 +62,7 @@
   }
   // 0.6.1 (punt 8): de zichtbare markering zit in een eigen module met een eigen shadow DOM; faalt het laden, dan werkt de rest gewoon.
   const mark = await import(chrome.runtime.getURL('markering.js')).catch(() => null);
+  const muis = await import(chrome.runtime.getURL('ai-muis.js')).catch(() => null);
   // 0.6.2: WIE leest nu, en in welke kleur? Zuivere regels, gedeeld met de server en de tests (shared/markering-agenten.ts).
   const ma = await import(chrome.runtime.getURL('markering-agenten.js')).catch(() => null);
   const VERSION = chrome.runtime.getManifest().version;
@@ -415,6 +416,9 @@
     weigerGeenActie(el);
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') throw new Error(`"${name}" is disabled`);
     el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    try { muis && muis.klikMuis(x, y, '#3b82f6'); } catch {}
     el.click();
     return { clicked: name, role };
   }
@@ -483,6 +487,9 @@
     const { el, name } = picked.item;
     weigerGeenActie(el);
     el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    try { muis && muis.toonMuis(x, y, '#3b82f6'); } catch {}
     for (const t of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove']) el.dispatchEvent(new MouseEvent(t, { bubbles: t !== 'mouseenter' && t !== 'pointerenter' }));
     return { hovered: name };
   }
@@ -797,3 +804,4 @@
     return true;
   });
 })();
+

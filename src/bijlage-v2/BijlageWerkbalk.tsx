@@ -3,7 +3,7 @@
 // в один компактний однорядковий переглядач без зайвого перемикача трьох режимів:
 //   [назва ⓘ] [‹ 1/3 ›] [масштаб] | [ШІ] [редагувати] | [Завантажити ▾] [Друк] [•••] | [згорнути] [закрити]
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Download, FileText, GitCompare, Info, Minimize2, Moon, MoreHorizontal, PenLine, Printer, Save, Search, Share2, Sparkles, X } from 'lucide-react';
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Download, FileText, GitCompare, Info, LoaderCircle, Minimize2, Moon, MoreHorizontal, PenLine, Printer, RotateCcw, Save, Search, Share2, Sparkles, X } from 'lucide-react';
 import { formaatVan, kies, soortVan } from '../bijlage-weergave/soort';
 import { bewijsUitBlob, metAfzender, type AfzenderBewijs, type Vertrouwen } from '../bijlage-weergave/vertrouwen';
 import { technischeRijen } from '../bijlage-weergave/details';
@@ -14,7 +14,7 @@ import { KalenderBetalingVenster } from '../bijlage-weergave/KalenderBetalingVen
 import { groepVoor, vorigeVersie } from '../bijlage-weergave/versies';
 import { ZoekVeld } from '../bijlage-weergave/ZoekVeld';
 import { ONDERTEKEN_LABEL, toontOndertekenen } from '../bijlage-weergave/ondertekenen';
-import type { ContextActie, WeergaveBron } from '../bijlage-weergave/Weergave';
+import { foutTekst, type ContextActie, type WeergaveBron } from '../bijlage-weergave/Weergave';
 import type { BijlageWeergaveWissel } from '../bijlage-weergave/weergave-modus';
 import { useDonkerThema } from '../mail-donker/weergave';
 import { IconKnop, ZoomGroep, type KnopStaat } from './Knoppen';
@@ -173,11 +173,15 @@ export default function BijlageWerkbalk(p: WerkbalkProps) {
     ? <a role='menuitem' className='bv2-menu-item' href={href} download={p.bestandsnaam} data-bv2={data} onClick={() => { setMenu(null); doe(); }}>{pict}<span>{label}</span></a>
     : <button role='menuitem' type='button' className='bv2-menu-item' data-bv2={data} onClick={() => { setMenu(null); doe(); }}>{pict}<span>{label}</span></button>;
 
-  return <header ref={kop} className='bv2-kop' data-bv2-niveau={niveau}>
+  const leegBestand = typeof p.grootteBytes === 'number' ? p.grootteBytes === 0 : p.blob ? p.blob.size === 0 : false;
+  const infoLabel = vertrouwen && vertrouwen.niveau !== 'goed' ? `${t('Про файл', 'Over het bestand')} — ${kies(p.lang, vertrouwen.zin)}` : t('Про файл', 'Over het bestand');
+
+  return <header ref={kop} className='bv2-kop' data-bv2-niveau={niveau} data-bv2-vertrouwen={vertrouwen?.niveau}>
     <div className='bv2-titel'>
       <strong title={p.bestandsnaam}>{p.bestandsnaam}</strong>
+      {leegBestand && <span className='bv2-titel-leeg'>{t('Порожній файл', 'Leeg bestand')}</span>}
       {smal && p.nav && p.nav.totaal > 1 && <small aria-hidden='true'>{p.nav.index + 1}/{p.nav.totaal}</small>}
-      {!smal && <IconKnop label={t('Про файл', 'Over het bestand')} actief={paneel === 'details'} onClick={() => setPaneel(paneel === 'details' ? null : 'details')} data='details'><Info size={17} /></IconKnop>}
+      {!smal && <IconKnop label={infoLabel} actief={paneel === 'details'} toon={vertrouwen?.niveau === 'let-op' ? 'gevaar' : 'neutraal'} onClick={() => setPaneel(paneel === 'details' ? null : 'details')} data='details'><Info size={17} /></IconKnop>}
     </div>
     <div className='bv2-werkbalk' role='toolbar' aria-label={t('Дії вкладення', 'Bijlageacties')} data-mail-viewer-toolbar='content'>
       <div className='bv2-werkbalk-pdf-slot' data-bv2='pdf-kop-slot' />
@@ -273,6 +277,14 @@ export default function BijlageWerkbalk(p: WerkbalkProps) {
       <Suspense fallback={null}>
         <VersieVergelijk lang={p.lang} bron={versie.bron} groep={versie.groep} beginKeuze={{ oud: versie.vorige.nummer, nieuw: versie.huidig.nummer }} onSluit={() => setActieVenster(null)} />
       </Suspense>
+    )}
+    {p.staat && (
+      <div className='bv2-staat' data-fase={p.staat.fase} role={p.staat.fase === 'fout' ? 'alert' : 'status'} aria-live='polite'>
+        {p.staat.fase === 'laden'
+          ? <><LoaderCircle size={15} className='spin' aria-hidden='true' /><span>{t(`Відкриваємо «${p.staat.naam}»…`, `«${p.staat.naam}» wordt geopend…`)}</span></>
+          : <><span>{t(`Не вдалося відкрити «${p.staat.naam}»: `, `Kan «${p.staat.naam}» niet openen: `)}{kies(p.lang, foutTekst(p.staat.code, p.bron))}</span>
+              <button type='button' className='bv2-tekstknop is-hoofd' onClick={p.staat.onOpnieuw}><RotateCcw size={14} aria-hidden='true' /><span>{t('Спробувати ще раз', 'Opnieuw proberen')}</span></button></>}
+      </div>
     )}
   </header>;
 }

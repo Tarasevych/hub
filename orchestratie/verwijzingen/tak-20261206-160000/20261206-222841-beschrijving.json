@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "20261206-160000",
+  "gebeurtenis": "beschrijving",
+  "tijd": "2026-12-06T22:28:41.023Z",
+  "wie": {
+    "naam": "antigravity",
+    "agent": "antigravity"
+  },
+  "titel": {
+    "uk": "Гілка випуску 20261206-160000 (THINQ-001 / міграція 0361)",
+    "nl": "Releasetak 20261206-160000 (THINQ-001 / migratie 0361)"
+  },
+  "samenvatting": {
+    "uk": "Містить THINQ-001 (migrations/0361_huis_thinq_soort.sql) понад живу основу 18ac166c; нові міграції інтеграції починаються з 0362 щоб уникнути конфлікту.",
+    "nl": "Bevat THINQ-001 (0361) voorbij live 18ac166c; nieuwe migraties starten vanaf 0362."
+  },
+  "laatsteCommit": "efb29e3e47dd48d714a1f75a953f3235c3aed5f5",
+  "taken": [
+    "HYGIENE-001"
+  ]
+}

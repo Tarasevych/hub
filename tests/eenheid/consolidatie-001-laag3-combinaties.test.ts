@@ -797,7 +797,7 @@ test('L3-C06: Одночасна зміна прапорця на сервері
 // 3.2. Взаємосумісність усіх пар альтернативних реалізацій із перемикачами вигляду (L3-C07 .. L3-C16)
 // ============================================================================
 
-test('L3-C07: Меню облікового запису при одночасному accountmenu-v3 та accountmenu-v2 зберігає всі чотири стилі й поважає серверне вимкнення', async () => {
+test('L3-C07: Єдине меню облікового запису AccountMenuV3 зберігає обидва режими (orbita, kaart) без v2 і поважає серверне вимкнення', async () => {
   zorgWindowGebeurtenissen();
   const origFetch = globalThis.fetch;
   try {
@@ -834,15 +834,8 @@ test('L3-C07: Меню облікового запису при одночасн
       'Мають бути збережені обидва варіанти v3: Орбіта світлин та Секційна картка',
     );
     assert.ok(
-      existsSync(resolve(process.cwd(), 'src/accountmenu-v2/vlag.ts')) && lees('src/CanoniekAccountMenu.tsx').includes('useAccountmenuV2'),
-      'Реалізація компактного меню v2 має залишатися підключеною та непошкодженою',
-    );
-    const heeftVierStijlenKiezer =
-      (samenBron.includes('v2') || samenBron.includes('compact')) &&
-      (samenBron.includes('klassiek') || samenBron.includes('v6') || samenBron.includes('klasychn'));
-    assert.ok(
-      heeftVierStijlenKiezer,
-      'При одночасному увімкненні accountmenu-v3 та accountmenu-v2 користувач має мати явний перемикач між 4 стилями меню (v3 Орбіта, v3 Секційна картка, v2 Компактне, Класичне)',
+      !lees('src/CanoniekAccountMenu.tsx').includes('useAccountmenuV2') && lees('src/CanoniekAccountMenu.tsx').includes('<AccountMenuV3'),
+      'CanoniekAccountMenu використовує єдине меню AccountMenuV3 без застарілого v2',
     );
   } finally {
     globalThis.fetch = origFetch;

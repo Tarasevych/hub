@@ -28,12 +28,13 @@ const RULES: Array<[RegExp, string]> = [
   [/^owner\.mail\.microsoft|^mail\.microsoft/, 'mail:microsoft'],
   [/^owner\.mail\.|^mail\./, 'mail:google'], [/^owner\.cloud\.|^cloud\./, 'cloud:google'], [/^owner\.calendar\.|^agenda\./, 'calendar:google'], [/^owner\.github\./, 'github'],
   [/^owner\.ai\.agenten\./, 'claude'],
+  [/^owner\.ai\.werkstroom\./, 'ai'],
   [/^owner\.ai\.|^owner\.chat\./, 'ai:anthropic'], [/^owner\.(agent|agents)\.|^owner\.(terminal|remote)\./, 'agent'],
   [/^owner\.(mcp|vaardigheden|connector)\.|^koppeling_gewijzigd$/, 'claude'], [/^owner\.(browser|extensie)\./, 'browser'],
   [/^owner\.api\.|^owner\.vault\./, 'api'],
   [/^owner\.(admin|uitrol|tech|ruimte|flags|ondersteuning|impersonatie|diagnose|beleid)\.|^uitrol[._]|^klimop_|^orch_|^eigenaar_besluit_|^diag\.|^zoek\.index\./, 'admin'],
   [/^owner\.(identity|privacy|profile|session|step_up|auth|access|rol|apparaat)\.|^apparaat\.|^account\.|^privacy\./, 'identity'],
-  [/^owner\.klantrelatie\./, 'crm'], [/^huis\./, 'huis'], [/^notitie\./, 'hub'],
+  [/^owner\.(klantrelatie|crm)\./, 'crm'], [/^owner\.(ecosysteem|taken|zoek)\./, 'hub'], [/^(?:owner\.)?huis\./, 'huis'], [/^notitie\./, 'hub'],
   // SEC-002 (privacy-logboek-03): veiligheidskritieke acties ZONDER «owner.»-voorvoegsel vielen hier stil weg (sourceOfAudit → null):
   // een wachtwoord erbij, TOTP uit, passkey weg, sleutelkluis, een AI-token of een namens-sessie — de eigenaar zag niets in de stroom.
   [/^access\.|^aanmeld\.|^aanmelden\.|^sleutelkluis\.|^(toegangscode|gast)_|^bevestigen\.|^code\.|^inlog\.|^koppelen\.|^koppeling\.|^telegram|^venster\.|^widget\.|^wijziging\.|^plaats-eis\.|^stap-op$|^niet-ik$|^fout-symbool$/, 'identity'],

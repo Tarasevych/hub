@@ -189,6 +189,17 @@ export const AGENT_KLANT_PROFIELEN: Readonly<Record<AgentSlug, AgentKlantProfiel
     beperkingUk: 'Вимагає створення власного з’єднувача у Microsoft Copilot Studio; особистий побутовий чат Microsoft не підключає сторонні MCP без Studio.',
     beperkingNl: 'Vereist een eigen verbinder in Microsoft Copilot Studio; de standaard consumentenchat koppelt geen externe MCP zonder Studio.',
   },
+  zcode: {
+    slug: 'zcode',
+    aanbieder: 'Z.ai',
+    ondersteundeMethoden: ['bearer_token', 'handmatig_config', 'mcp_streamable_http', 'oauth_pkce_lokaal'],
+    automatischeOauth: false,
+    handmatigeStapVereist: true,
+    watKanUk: 'Підключається до власної адреси /zcode через Streamable HTTP із ключем tvh_ у заголовку Authorization; за замовчуванням лише безпечне читання приватного простору.',
+    watKanNl: 'Koppelt met het eigen adres /zcode via Streamable HTTP met een tvh_-sleutel in de kop Authorization; standaard alleen veilig lezen in de privéruimte.',
+    beperkingUk: 'Сервери з .zcode/config.json проєкту під’єднуються лише після кнопки «Trust»; уся можливість прихована, доки вимкнено прапорець koppelaar-zcode-v1.',
+    beperkingNl: 'Servers uit .zcode/config.json van een project koppelen pas na de knop «Trust»; de hele mogelijkheid blijft verborgen zolang de vlag koppelaar-zcode-v1 uit staat.',
+  },
   cursor: {
     slug: 'cursor',
     aanbieder: 'Anysphere',

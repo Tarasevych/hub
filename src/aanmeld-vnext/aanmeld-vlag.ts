@@ -1,83 +1,44 @@
 // Прапорець `aanmeldmethoden-vnext` (міграція 0198) та взаємосумісний `aanmeldmethoden-kaart-v2` (міграція 0321).
-// Підтримує як спільний реактивний читач functievlag-lezen (з миттєвим оновленням за подією mr:vlaggen-vernieuwd),
-// так і сумісність із sessionStorage / OFREP для ізольованих випробувань.
-import { useEffect, useState } from 'react';
+// Делегує до центральної проміжної пам'яті `functievlag-lezen` без окремих запитів OFREP.
 import { AANMELD_VLAG } from '../../shared/aanmeld-vnext-model';
 import { AANMELDMETHODEN_KAART_V2_VLAG } from '../aanmeldmethoden-v2/vlag';
-import { api } from '../platform/client';
-import { vlagBody } from '../tech/ruimtes/ruimtes-vlag';
+import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 const SLEUTEL = `mr-vlag:${AANMELD_VLAG}`;
 
-export async function laadAanmeldVlag(opnieuw = false): Promise<boolean> {
-  if (!opnieuw) {
-    try {
-      const c = sessionStorage.getItem(SLEUTEL);
-      if (c === '1') return true;
-      if (c === '0') return false;
-    } catch {
-      /* без сховища сеансу */
-    }
-  }
+function leesHint(): boolean {
   try {
-    const { laadVlaggen } = await import('../functievlag-lezen');
-    const m = await laadVlaggen(opnieuw);
-    if (m.has(AANMELD_VLAG) || m.has(AANMELDMETHODEN_KAART_V2_VLAG)) {
-      const aan = m.get(AANMELD_VLAG)?.value === true || m.get(AANMELDMETHODEN_KAART_V2_VLAG)?.value === true;
-      try {
-        sessionStorage.setItem(SLEUTEL, aan ? '1' : '0');
-      } catch {
-        /* без сховища сеансу */
-      }
-      return aan;
-    }
+    return sessionStorage.getItem(SLEUTEL) === '1';
   } catch {
-    /* резервний шлях OFREP */
+    return false;
   }
-  return api
-    .post(`/api/ofrep/v1/evaluate/flags/${AANMELD_VLAG}`, vlagBody())
-    .then((r) => {
-      const aan = (r.data as { value?: boolean })?.value === true;
-      try {
-        sessionStorage.setItem(SLEUTEL, aan ? '1' : '0');
-      } catch {
-        /* без сховища сеансу */
-      }
-      return aan;
-    })
-    .catch(() => false);
 }
 
-/** true, щойно прапорець увімкнено; реактивно оновлюється за подією mr:vlaggen-vernieuwd. */
-export function useAanmeldVnext(): boolean {
-  const [aan, setAan] = useState(() => {
+export async function laadAanmeldVlag(opnieuw = false): Promise<boolean> {
+  const m = await laadVlaggen(opnieuw);
+  const aan = m.get(AANMELD_VLAG)?.value === true || m.get(AANMELDMETHODEN_KAART_V2_VLAG)?.value === true;
+  if (m.has(AANMELD_VLAG) || m.has(AANMELDMETHODEN_KAART_V2_VLAG)) {
     try {
-      return sessionStorage.getItem(SLEUTEL) === '1';
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    let actief = true;
-    const herlaad = (opnieuw: boolean) => {
-      if (opnieuw) {
-        try {
-          sessionStorage.removeItem(SLEUTEL);
-        } catch {
-          /* без сховища сеансу */
-        }
-      }
-      void laadAanmeldVlag(opnieuw).then((v) => {
-        if (actief) setAan(v);
-      });
-    };
-    herlaad(false);
-    const bijVernieuwing = () => herlaad(true);
-    window.addEventListener('mr:vlaggen-vernieuwd', bijVernieuwing);
-    return () => {
-      actief = false;
-      window.removeEventListener('mr:vlaggen-vernieuwd', bijVernieuwing);
-    };
-  }, []);
+      sessionStorage.setItem(SLEUTEL, aan ? '1' : '0');
+    } catch { /* без сховища сеансу */ }
+  }
   return aan;
+}
+
+/** Synchrone toestand { aan, klaar } zonder oud->nieuw flits voor ToegangslaagWeergave. */
+export function useAanmeldVnextStaat(): { aan: boolean; klaar: boolean } {
+  const s1 = useVlagStaat(AANMELD_VLAG, false);
+  const s2 = useVlagStaat(AANMELDMETHODEN_KAART_V2_VLAG, false);
+  if (!s1.klaar && !s2.klaar) {
+    if (vlaggenBekend()) {
+      return { aan: vlagNu(AANMELD_VLAG, false) || vlagNu(AANMELDMETHODEN_KAART_V2_VLAG, false), klaar: true };
+    }
+    return { aan: leesHint(), klaar: false };
+  }
+  return { aan: s1.aan || s2.aan, klaar: true };
+}
+
+/** true, щойно прапорець увімкнено; реактивно оновлюється зі спільної пам'яті без блимання. */
+export function useAanmeldVnext(): boolean {
+  return useAanmeldVnextStaat().aan;
 }

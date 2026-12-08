@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto';
 import * as kern from '../deploy/goedkeuring/webauthn-kern.mjs';
 import { error, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
+import { verwijderSessieIndexVoorGebruiker } from './zoek-sleutelkluis-index';
 import { auditToevoegen } from '../server/platform/audit';
 import type { RouterMiddleware } from '../server/platform/router';
 import { alsGebruiker } from './ai-toestemmingen';
@@ -181,6 +182,7 @@ export function sleutelkluisRoutes(deps: SleutelkluisRouteDeps): Record<string, 
       const eigen = houder(a).id, anker = onthoudSessie(a)?.id || '';
       let gesloten = sleutelSluitenVoorHouder('sessie', eigen);
       if (anker && anker !== eigen) gesloten += sleutelSluitenVoorHouder('sessie', anker);
+      verwijderSessieIndexVoorGebruiker(a.user.id);
       return { ok: true, gesloten };
     })],
     // Passkey koppelen: opties (+ de DEK om om te slaan, alleen hier en alleen na sterke step-up met open sleutel), dan opslaan.

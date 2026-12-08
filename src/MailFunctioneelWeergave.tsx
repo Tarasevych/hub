@@ -1,7 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
 import {api} from './platform/client';
 import {ArrowUp,Bell,Check,Clock3,FileText,Inbox,ListChecks,Pencil,Plus,RefreshCw,ShieldCheck,Sparkles,Star,Upload,UserCheck,X} from 'lucide-react';
-import MailAccountsHub from './MailAccountsHub';import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';
+import MailAccountsHub from './MailAccountsHub';import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';import{invalidateMailAccountsSwrCache,loadMailBootstrapCached,seedMailAccountsListCache,seedMailGoogleAccountsCache}from'./mail-aanbieder-toestand';
 import GoogleMailWorkspace from './GoogleMailWerkruimte';const ContactenWeergave=lazy(()=>import('./afzenders/ContactenWeergave'));const ContactenScanMelding=lazy(()=>import('./afzenders/ContactenScanMelding'));import{emitCanonicalNotice}from'./canoniek-meldingen';
 import {MaquetteHeld,MaquetteAnkerRail,useIsKlassiekMaquette,type MaquetteAnkerItem} from './maquette-kern';
 import {useIsMaquette} from './thema/useThema';
@@ -182,19 +182,22 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const springNaarSectie=useCallback((sectieId:string)=>{
   setActiefAnker(sectieId);
   if(sectieId==='actie:import'){setImportOpen(true);return;}
-  if(sectieId==='actie:vernieuw'){void load();return;}
+  if(sectieId==='actie:vernieuw'){invalidateMailAccountsSwrCache();void load(false,true);return;}
   if(sectieId==='actie:classic'){openClassicMail();return;}
   if(typeof document==='undefined')return;
   const doel=document.getElementById(sectieId);
   if(doel)doel.scrollIntoView({behavior:'smooth',block:'start'});
  },[]);
 
- const load=async(stil=false)=>{
-  const gecachet=leesMailBootstrapCache(userId);
+ const load=async(stil=false,force=false)=>{
+  const gecachet=force?null:leesMailBootstrapCache(userId);
+  if(gecachet){
+   if(gecachet.googleMail)seedMailGoogleAccountsCache(context,gecachet.googleMail,userId);
+   if(Array.isArray(gecachet.mailAccounts))seedMailAccountsListCache(context,{accounts:gecachet.mailAccounts,platform:gecachet.platform},userId);
+  }
   if(!stil&&!gecachet&&!data.googleMail?.accounts?.length)setLoading(true);
   try{
-   const response=await api.post('/api/owner/mail/bootstrap',context);
-   const raw=(response.data||{}) as Partial<Bootstrap>;
+   const raw=await loadMailBootstrapCached<Partial<Bootstrap>>(userId,context,async()=>{const response=await api.post('/api/owner/mail/bootstrap',context);return(response.data||{})as Partial<Bootstrap>;},force);
    const next:Bootstrap={
     ...INITIAL_BOOTSTRAP,
     ...raw,
@@ -218,8 +221,8 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
    if(!gecachet&&!data.googleMail?.accounts?.length)notify(text(lang,'Не вдалося відкрити поштовий фронт. Дані не втрачено.','De mailwerkruimte kon niet worden geopend. Er zijn geen gegevens verloren.'),'error');
   }finally{setLoading(false)}
  };
- useEffect(()=>{try{const url=new URL(location.href);if(url.searchParams.get('google_suite_callback')==='success'&&url.searchParams.get('google_suite_connected')==='mail'){notify(text(lang,'Gmail підключено. Останній лист — у картці облікового запису, без теми.','Gmail is gekoppeld. Het laatste bericht staat op de accountkaart, zonder onderwerp.'),'success');url.searchParams.delete('google_suite_callback');url.searchParams.delete('google_suite_connected');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`)}}catch{}},[lang]);
- useEffect(()=>{if(sessionReady)void load(Boolean(leesMailBootstrapCache(userId)))},[userId,sessionReady]);useEffect(()=>{if(!sessionReady)return;return opRuimteWissel(()=>{const gecachet=leesMailBootstrapCache(userId);setData(gecachet||({...INITIAL_BOOTSTRAP,googleMail:undefined}));setLoading(!gecachet);void load(Boolean(gecachet))})},[sessionReady,userId]);useEffect(()=>()=>{onFocusChange(false)},[onFocusChange]);
+ useEffect(()=>{try{const url=new URL(location.href);if(url.searchParams.get('google_suite_callback')==='success'&&url.searchParams.get('google_suite_connected')==='mail'){invalidateMailAccountsSwrCache();notify(text(lang,'Gmail підключено. Останній лист — у картці облікового запису, без теми.','Gmail is gekoppeld. Het laatste bericht staat op de accountkaart, zonder onderwerp.'),'success');url.searchParams.delete('google_suite_callback');url.searchParams.delete('google_suite_connected');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`)}}catch{}},[lang]);
+ useEffect(()=>{if(sessionReady)void load()},[userId,sessionReady]);useEffect(()=>{if(!sessionReady)return;return opRuimteWissel(()=>{const gecachet=leesMailBootstrapCache(userId);setData(gecachet||({...INITIAL_BOOTSTRAP,googleMail:undefined}));setLoading(!gecachet);void load(Boolean(gecachet))})},[sessionReady,userId]);useEffect(()=>()=>{onFocusChange(false)},[onFocusChange]);
  useEffect(()=>{onFocusChange(focus)},[focus,onFocusChange]);
 
  const current=useMemo(()=>data.items.find(item=>item.id===selectedId)||null,[data.items,selectedId]);
@@ -338,7 +341,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const accountView=(
   <section className='mail-provider-view' data-mail-provider-foundation='v1'>
    <div className='mail-kicker'><ShieldCheck/>{text(lang,'Підключення','Koppelingen')}</div>
-   <div className='mail-account-intro'><h1>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h1><p>{text(lang,'Керуйте основною поштою та додатковими адресами в одному місці.','Beheer uw primaire mailbox en extra adressen op één plek.')}</p></div><div className='mail-account-manager' data-mail-account-manager='canonical-v1'><MailAccountsHub lang={lang} userName={userName||''} onConnect={connectProvider} accounts={(data.googleMail?.accounts||[]).map(a=>({id:a.id,email:a.email,provider:'Google',status:a.status,accountRole:a.accountRole}))} tabContext={tabContext} sourceOrigin={sourceOrigin} onVeranderd={()=>void load()} onLeegVeranderd={setHubLeeg} onAantalVeranderd={setHubAantal} />
+   <div className='mail-account-intro'><h1>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h1><p>{text(lang,'Керуйте основною поштою та додатковими адресами в одному місці.','Beheer uw primaire mailbox en extra adressen op één plek.')}</p></div><div className='mail-account-manager' data-mail-account-manager='canonical-v1'><MailAccountsHub lang={lang} userName={userName||''} ownerUserId={userId} onConnect={connectProvider} accounts={(data.googleMail?.accounts||[]).map(a=>({id:a.id,email:a.email,provider:'Google',status:a.status,accountRole:a.accountRole}))} tabContext={tabContext} sourceOrigin={sourceOrigin} onVeranderd={()=>{invalidateMailAccountsSwrCache();void load(false,true)}} onLeegVeranderd={setHubLeeg} onAantalVeranderd={setHubAantal} />
    {/* 05.11.2026 (ZOEKDIEP-001, стара помилка): de beheerweergave van GoogleMailWorkspace (mode='accounts') werd nergens gerenderd. Alleen daar
        staan «Оновити доступ» (zoektoestemming van Gmail, mailSearchConsentRequired) en «Обрати» (actieve Gmail-postbus) — dus wie de zoektoegang
        moest bijwerken, kon dat nergens. Ingeklapt; vanzelf open als een account de toegang moet bijwerken. */}

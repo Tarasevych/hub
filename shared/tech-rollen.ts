@@ -18,34 +18,34 @@ export type RolInfo = { id: TechRol; naam: Tekst; kort: Tekst; mogelijkheden: re
 
 export const TECH_ROLLEN: readonly RolInfo[] = Object.freeze([
   { id: 'ondersteuning', naam: ['Підтримка', 'Ondersteuning'], kort: ['діагностика й журнал без вмісту', 'diagnose en logboek zonder inhoud'],
-    mogelijkheden: ['diagnose.lezen', 'journaal.metadata', 'impersonatie.aanvragen'], plafondMinuten: 240,
+    mogelijkheden: ['diagnose.lezen', 'journaal.metadata', 'impersonatie.aanvragen'], plafondMinuten: 525600,
     help: { wat: ['Бачить стан служб і помилки клієнтів, але не їхні листи чи файли.', 'Ziet de stand van diensten en fouten van klanten, maar niet hun mail of bestanden.'],
       gevolg: ['Може попросити клієнта про «Увійти як»; сам увійти без згоди не може.', 'Kan de klant om «Inloggen als» vragen; zonder toestemming kan het niet.'],
       dev: ['Мінімальна роль для розбору звернень (принцип найменших прав). Альтернатива — дати support_viewer назавжди, як раніше; відкинуто, бо постійні права = ціль для атаки.', 'Minimale rol voor meldingen (least privilege). Alternatief: support_viewer permanent zoals vroeger; afgewezen, permanente rechten zijn een doelwit.'] } },
   { id: 'tester', naam: ['Тестувальник', 'Tester'], kort: ['тестові простори й прапорці', 'testruimtes en vlaggen'],
-    mogelijkheden: ['diagnose.lezen', 'flags.test', 'testruimtes'], plafondMinuten: 480,
+    mogelijkheden: ['diagnose.lezen', 'flags.test', 'testruimtes'], plafondMinuten: 525600,
     help: { wat: ['Вмикає нові функції лише в тестових просторах і перевіряє їх.', 'Zet nieuwe functies alleen in testruimtes aan en test ze.'],
       gevolg: ['Справжні клієнти нічого не бачать, доки функцію не ввімкне адміністратор.', 'Echte klanten zien niets tot een beheerder de functie aanzet.'],
       dev: ['Прапорець лише показує або ховає функцію, прав не дає (права вирішує рушій політик OPA).', 'Een vlag toont of verbergt alleen; rechten beslist de policy-engine (OPA).'] } },
   { id: 'ontwikkelaar', naam: ['Розробник', 'Ontwikkelaar'], kort: ['випуски до підпису, журнали служб, тестові термінали', 'releases tot ondertekenen, dienstlogs, testterminals'],
-    mogelijkheden: ['diagnose.lezen', 'flags.test', 'testruimtes', 'uitrol.voorbereiden', 'logboeken.diensten', 'terminal.test'], plafondMinuten: 240,
+    mogelijkheden: ['diagnose.lezen', 'flags.test', 'testruimtes', 'uitrol.voorbereiden', 'logboeken.diensten', 'terminal.test'], plafondMinuten: 525600,
     help: { wat: ['Готує випуски й бачить журнали служб; встановлює лише власник своїм підписом.', 'Bereidt releases voor en ziet dienstlogs; installeren doet alleen de eigenaar met zijn handtekening.'],
       gevolg: ['Може відкрити термінал лише тестових машин.', 'Kan alleen terminals van testmachines openen.'],
       risico: ['Журнали служб можуть містити адреси й назви — не копіюйте їх назовні.', 'Dienstlogs kunnen adressen en namen bevatten — kopieer ze niet naar buiten.'],
       dev: ['Поділ «готує / підписує» як у наявному uitrol-goedkeuring: ключ підпису лишається на ПК власника.', 'Scheiding voorbereiden / ondertekenen zoals in uitrol-goedkeuring: de sleutel blijft op de pc van de eigenaar.'] } },
   { id: 'beheerder', naam: ['Адміністратор', 'Beheerder'], kort: ['користувачі, доступи, служби, термінали серверів', 'gebruikers, toegang, diensten, serverterminals'],
-    mogelijkheden: ['diagnose.lezen', 'journaal.lezen', 'diensten.beheren', 'users.manage', 'roles.delegate', 'terminal.servers'], plafondMinuten: 60,
+    mogelijkheden: ['diagnose.lezen', 'journaal.lezen', 'diensten.beheren', 'users.manage', 'roles.delegate', 'terminal.servers'], plafondMinuten: 525600,
     help: { wat: ['Керує користувачами й доступами, може призначати технічні профілі (не більше своїх прав).', 'Beheert gebruikers en toegang, kan technische profielen toekennen (niet meer dan de eigen rechten).'],
       gevolg: ['Найсильніша делегована роль, тому найкоротша: одна активація ≤ 1 год.', 'Sterkste gedelegeerde rol, dus de kortste: één activering ≤ 1 uur.'],
       risico: ['Помилка тут зачіпає всіх користувачів сервера.', 'Een fout hier raakt alle gebruikers van de server.'],
       dev: ['Делегування обмежене підмножиною власних ролей — класичний захист від ескалації прав.', 'Delegeren is beperkt tot een deelverzameling van de eigen rollen — klassieke bescherming tegen escalatie.'] } },
   { id: 'auditor', naam: ['Аудитор', 'Auditor'], kort: ['лише читання журналу й записів сеансів', 'alleen logboek en sessieopnames lezen'],
-    mogelijkheden: ['journaal.lezen', 'opnames.bekijken'], plafondMinuten: 480,
+    mogelijkheden: ['journaal.lezen', 'opnames.bekijken'], plafondMinuten: 525600,
     help: { wat: ['Читає повний журнал і записи сеансів; нічого не змінює.', 'Leest het volledige logboek en sessieopnames; wijzigt niets.'],
       gevolg: ['Кожен перегляд запису сам потрапляє в журнал.', 'Elk bekijken van een opname komt zelf in het logboek.'],
       dev: ['Окрема роль, щоб контролер не міг сам себе перевіряти (розділення обов\'язків).', 'Aparte rol zodat de controleur zichzelf niet controleert (functiescheiding).'] } },
   { id: 'eigenaar', naam: ['Власник сервера', 'Eigenaar van de server'], kort: ['усе + делегування', 'alles + delegeren'],
-    mogelijkheden: ['diagnose.lezen', 'journaal.lezen', 'opnames.bekijken', 'impersonatie.aanvragen', 'flags.test', 'testruimtes', 'uitrol.voorbereiden', 'logboeken.diensten', 'terminal.test', 'terminal.servers', 'diensten.beheren', 'users.manage', 'roles.delegate', 'ssh.host'], plafondMinuten: 480,
+    mogelijkheden: ['diagnose.lezen', 'journaal.lezen', 'opnames.bekijken', 'impersonatie.aanvragen', 'flags.test', 'testruimtes', 'uitrol.voorbereiden', 'logboeken.diensten', 'terminal.test', 'terminal.servers', 'diensten.beheren', 'users.manage', 'roles.delegate', 'ssh.host'], plafondMinuten: 525600,
     help: { wat: ['Власник сервера (OWNER_EMAIL). Профіль створюється сам і не може бути відкликаний через сайт.', 'Eigenaar van de server (OWNER_EMAIL). Het profiel ontstaat vanzelf en kan niet via de site worden ingetrokken.'],
       gevolg: ['Root-дії все одно лише через підпис на вашому ПК.', 'Root-acties blijven alleen via een handtekening op uw pc.'],
       dev: ['Власник теж активує профіль на час: викрадена клієнтська сесія не дає адмін-прав навіть йому.', 'Ook de eigenaar activeert op tijd: een gestolen klantsessie geeft zelfs hem geen beheerrechten.'] } },
@@ -58,7 +58,7 @@ export const maxMinutenVoor = (rollen: readonly string[], profielMax: number): n
   Math.max(15, Math.min(profielMax, ...rollen.map((r) => rolInfo(r)?.plafondMinuten ?? 15)));
 /** «Tot uitloggen» / «tot verlaten» (zonder tijdsgrens) mogen alleen profielen waarvan elke rol minstens 4 uur plafond heeft. */
 export const openEindeToegestaan = (rollen: readonly string[]): boolean => rollen.length > 0 && rollen.every((r) => (rolInfo(r)?.plafondMinuten ?? 0) >= 240);
-export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240, 480]);
+export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240, 480, 1440, 10080, 43200, 259200, 525600]); // 15 хв … 1 рік (включно з піврічним)
 
 // ---------------------------------------------------------------- band: kleur en patroon (keuze van de gebruiker zelf)
 export type BandKleur = 'amber' | 'oranje' | 'paars' | 'blauw' | 'groen' | 'grafiet' | 'roze' | 'turkoois';
@@ -95,7 +95,7 @@ export const HELP_TECH: Readonly<Record<'activeren' | 'duur' | 'reden' | 'band' 
     gevolg: ['Згори з\'явиться смуга; інші вкладки лишаються клієнтськими.', 'Bovenaan verschijnt een band; andere tabbladen blijven klantprofiel.'],
     risico: ['Поки смуга видна, ваші дії мають адмін-силу. Завершіть, щойно закінчите.', 'Zolang de band zichtbaar is, hebben uw acties beheerkracht. Beëindig zodra u klaar bent.'],
     dev: ['JIT/PIM: права існують лише в записі app.tech_activaties із жорстким кінцем (≤ 8 год, CHECK у базі). Прив\'язка до tabContext (window.name) — щоб права не перетікали в інші вкладки. Альтернатива — постійні ролі (super_admin); відкинуто.', 'JIT/PIM: rechten bestaan alleen in een rij van app.tech_activaties met een hard einde (≤ 8 u, CHECK in de database). Gebonden aan tabContext (window.name) zodat rechten niet naar andere tabbladen lekken. Alternatief: permanente rollen (super_admin); afgewezen.'] },
-  duur: { wat: ['Як довго діє активація: обраний час (до 8 год, залежно від ролі) або без обмеження — до виходу з облікового запису чи з технічного профілю.', 'Hoe lang de activering geldt: een gekozen tijd (tot 8 uur, afhankelijk van uw rol) of zonder tijdsgrens — tot uitloggen of tot u het technisch profiel verlaat.'],
+  duur: { wat: ['Як довго діє активація: обраний час (до 8 год, залежно від ролі) або без обмеження — до виходу з акаунта чи з технічного профілю.', 'Hoe lang de activering geldt: een gekozen tijd (tot 8 uur, afhankelijk van uw rol) of zonder tijdsgrens — tot uitloggen of tot u het technisch profiel verlaat.'],
     gevolg: ['Після обраного часу смуга зникне сама, а сервер відмовить у технічних діях. Режими «до виходу» тривають, доки ви не вийдете.', 'Na de gekozen tijd verdwijnt de band vanzelf en weigert de server technische acties. De «tot»-modi blijven aan tot u uitlogt of het profiel verlaat.'],
     dev: ['Кінець перевіряє сервер (eind_op), а не браузер; таймер у смузі — лише підказка.', 'Het einde controleert de server (eind_op), niet de browser; de timer in de band is alleen een hulp.'] },
   reden: { wat: ['Коротко: навіщо вмикаєте (номер запиту, задача).', 'Kort: waarom u aanzet (nummer van een melding, taak).'],

@@ -319,28 +319,31 @@ export function maakOverdrachtPakket(o) {
     const vw = bouwVerwijzingen({ git, head, basis: bijdrageBasis, bijdragen, taken: takenMap, register, doelTak: tak });
     z.push(...vw.zaken);
     let manifestBron = o.manifestPad ? resolve(o.manifestPad) : null;
-    if (manifestBron && bijdragen.length) {
+    if (manifestBron) {
       try {
         const m = JSON.parse(readFileSync(manifestBron, 'utf8'));
-        if (!Array.isArray(m.bijdragen)) {
-          let lijst = manifestBijdragen(bijdragen);
-          // UITROL-MANIFEST.json ≤ 64 000 байтів у тому вигляді, як його записано (з відступами) — раніше рахувалося без відступів і файл міг вийти завеликим.
-          // Спершу без nl-перекладів, потім лише найновіші записи. Місце лишається й для посилань. Повний облік — у BIJDRAGEN.json.
-          const past = (l) => Buffer.byteLength(JSON.stringify({ ...m, bijdragen: l }, null, 2)) <= 42_000;
-          if (!past(lijst)) lijst = lijst.map(({ wat, waarom, ...r }) => ({ ...r, wat: { uk: wat.uk }, ...(waarom ? { waarom: { uk: waarom.uk } } : {}) }));
-          while (lijst.length && !past(lijst)) lijst = lijst.slice(1);
-          m.bijdragen = lijst;
+        m.versie = versie;
+        if (bijdragen.length) {
+          if (!Array.isArray(m.bijdragen)) {
+            let lijst = manifestBijdragen(bijdragen);
+            // UITROL-MANIFEST.json ≤ 64 000 байтів у тому вигляді, як його записано (з відступами) — раніше рахувалося без відступів і файл міг вийти завеликим.
+            // Спершу без nl-перекладів, потім лише найновіші записи. Місце лишається й для посилань. Повний облік — у BIJDRAGEN.json.
+            const past = (l) => Buffer.byteLength(JSON.stringify({ ...m, bijdragen: l }, null, 2)) <= 42_000;
+            if (!past(lijst)) lijst = lijst.map(({ wat, waarom, ...r }) => ({ ...r, wat: { uk: wat.uk }, ...(waarom ? { waarom: { uk: waarom.uk } } : {}) }));
+            while (lijst.length && !past(lijst)) lijst = lijst.slice(1);
+            m.bijdragen = lijst;
+          }
+          if (!Array.isArray(m.verwijzingen) && vw.verwijzingen.length) {
+            // Спершу з підсумками; якщо не вміщається — без них; повний перелік — у BIJDRAGEN.json.
+            const past = (l) => Buffer.byteLength(JSON.stringify({ ...m, verwijzingen: l }, null, 2)) <= 61_000;
+            let l = manifestVerwijzingen(vw.verwijzingen);
+            if (!past(l)) l = manifestVerwijzingen(vw.verwijzingen, { zonderSamenvatting: true });
+            while (l.length && !past(l)) l = l.slice(0, -1);
+            if (l.length) m.verwijzingen = l;
+          }
+          const bekend = new Set((m.deelnemers ?? []).map((d) => `${d.soort}|${d.naam}|${d.model?.id ?? ''}`));
+          for (const d of deelnemersUitBijdragen(bijdragen)) if (!bekend.has(`${d.soort}|${d.naam}|${d.model?.id ?? ''}`) && (m.deelnemers ?? []).length < 30) (m.deelnemers ??= []).push(d);
         }
-        if (!Array.isArray(m.verwijzingen) && vw.verwijzingen.length) {
-          // Спершу з підсумками; якщо не вміщається — без них; повний перелік — у BIJDRAGEN.json.
-          const past = (l) => Buffer.byteLength(JSON.stringify({ ...m, verwijzingen: l }, null, 2)) <= 61_000;
-          let l = manifestVerwijzingen(vw.verwijzingen);
-          if (!past(l)) l = manifestVerwijzingen(vw.verwijzingen, { zonderSamenvatting: true });
-          while (l.length && !past(l)) l = l.slice(0, -1);
-          if (l.length) m.verwijzingen = l;
-        }
-        const bekend = new Set((m.deelnemers ?? []).map((d) => `${d.soort}|${d.naam}|${d.model?.id ?? ''}`));
-        for (const d of deelnemersUitBijdragen(bijdragen)) if (!bekend.has(`${d.soort}|${d.naam}|${d.model?.id ?? ''}`) && (m.deelnemers ?? []).length < 30) (m.deelnemers ??= []).push(d);
         manifestBron = join(werk, 'UITROL-MANIFEST.json'); writeFileSync(manifestBron, `${JSON.stringify(m, null, 2)}\n`);
       } catch { z.push(waarsch('BIJDRAGEN_MANIFEST', 'облік авторства не вдалося додати до UITROL-MANIFEST.json — маніфест лишився як був', 'auteurschap niet aan het manifest toegevoegd')); }
     }
@@ -427,7 +430,15 @@ export function maakOverdrachtPakket(o) {
     mkdirSync(o.uit, { recursive: true });
     const zipPad = join(resolve(o.uit), overdrachtZipNaam(versie, agent));
     rmSync(zipPad, { force: true });
-    const zr = spawnSync('zip', ['-q', '-j', zipPad, ...readdirSync(map).map((n) => join(map, n))], { encoding: 'utf8' });
+    const zipBestanden = readdirSync(map).map((n) => join(map, n));
+    let zr = spawnSync('zip', ['-q', '-j', zipPad, ...zipBestanden], { encoding: 'utf8' });
+    if (zr.error?.code === 'ENOENT') {
+      const pyScript = 'import sys,zipfile,os\nwith zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED) as z:\n for f in sys.argv[2:]: z.write(f,os.path.basename(f))';
+      for (const py of ['python', 'python3']) {
+        zr = spawnSync(py, ['-c', pyScript, zipPad, ...zipBestanden], { encoding: 'utf8' });
+        if (zr.status === 0) break;
+      }
+    }
     if (zr.status !== 0) return { zaken: [fout('ZIP_MISLUKT', `zip: ${(zr.stderr || zr.error?.message || '').trim()}`, 'zip mislukt')] };
     copyFileSync(tarPad, join(resolve(o.uit), basename(tarPad)));
     taak.releaseVersie = versie; taak.releaseSha256 = sha; taak.releaseCommit = head; taak.releaseZip = basename(zipPad); taak.bijgewerkt = nu;

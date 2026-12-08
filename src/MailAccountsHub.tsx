@@ -29,6 +29,7 @@ import { ShieldCheck } from 'lucide-react';
 import Logo from './merk/MerkLogo';
 import MailOrbitIntro from './mail/MailOrbitIntro';
 import { api } from './platform/client';
+import { invalidateMailAccountsSwrCache, loadMailAccountsListCached, loadMailGoogleAccountsCached, loadMailImapProvidersCached } from './mail-aanbieder-toestand';
 import { mailKoppelenOpenen } from './platform/VensterHerstel';
 import { mailAanbieder, mailAanbiederHeeftKnop, mailImapFoutTekst, type MailAanbieder, type MailImapKoppelingPubliek } from '../shared/mail-aanbieders';
 import { isMailMeldingNiveau, type MailMeldingNiveau } from '../shared/mail-melding-niveau';
@@ -65,6 +66,7 @@ type Props = {
   dienst?: string;
   tabContext?: string;
   sourceOrigin?: string;
+  ownerUserId?: string;
 };
 
 /** Eén regel in «Підключені облікові записи», ongeacht de dienst. */
@@ -75,7 +77,7 @@ type Koppeling = {
 
 const kaart: React.CSSProperties = { background: 'var(--panel,#fff)', borderRadius: 16, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.08)' };
 
-export default function MailAccountsHub({ lang, userName = '', accounts = [], onConnect, onVeranderd, onLeegVeranderd, onAantalVeranderd, dienst = 'mail', tabContext, sourceOrigin }: Props) {
+export default function MailAccountsHub({ lang, userName = '', accounts = [], onConnect, onVeranderd, onLeegVeranderd, onAantalVeranderd, dienst = 'mail', tabContext, sourceOrigin, ownerUserId = '' }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const isMaquette = useIsMaquette();
   const [imap, setImap] = useState<MailImapKoppelingPubliek[]>([]);
@@ -113,16 +115,15 @@ export default function MailAccountsHub({ lang, userName = '', accounts = [], on
     return { service: dienst === 'hub' ? 'mail' : dienst, tabContext: tab, sourceOrigin: sourceOrigin || (typeof location !== 'undefined' ? location.origin : '') };
   }, [dienst, tabContext, sourceOrigin]);
 
-  const laden = useCallback(async () => {
+  const laden = useCallback(async (force = false) => {
     const c = context();
     // Drie bronnen, elk apart: valt er één weg, dan blijven de andere zichtbaar.
     await Promise.all([
-      api.post('/api/owner/mail/imap/aanbieders', c).then((r) => setImap(((r.data as { koppelingen?: MailImapKoppelingPubliek[] }).koppelingen) || [])).catch(() => undefined),
-      api.post('/api/owner/mail/google-suite/accounts', c).then((r) => {
-        const d = r.data as { accounts?: GoogleRij[]; inactiveAccounts?: GoogleRij[] };
+      loadMailImapProvidersCached<{ koppelingen?: MailImapKoppelingPubliek[] }>(c, () => api.post('/api/owner/mail/imap/aanbieders', c).then((r) => (r.data || {}) as { koppelingen?: MailImapKoppelingPubliek[] }), force, ownerUserId).then((d) => setImap(d.koppelingen || [])).catch(() => undefined),
+      loadMailGoogleAccountsCached<{ accounts?: GoogleRij[]; inactiveAccounts?: GoogleRij[] }>(c, () => api.post('/api/owner/mail/google-suite/accounts', c).then((r) => (r.data || {}) as { accounts?: GoogleRij[]; inactiveAccounts?: GoogleRij[] }), force, ownerUserId).then((d) => {
         setGoogle([...(d.accounts || []), ...(d.inactiveAccounts || [])]);
       }).catch(() => undefined),
-      api.post('/api/owner/mail/accounts/list', c).then((r) => setMicrosoft(((r.data as { accounts?: MicrosoftRij[] }).accounts || []).filter((a) => a.provider === 'microsoft' && a.status !== 'disconnected'))).catch(() => undefined),
+      loadMailAccountsListCached<{ accounts?: MicrosoftRij[] }>(c, () => api.post('/api/owner/mail/accounts/list', c).then((r) => (r.data || {}) as { accounts?: MicrosoftRij[] }), force, ownerUserId).then((d) => setMicrosoft((d.accounts || []).filter((a) => a.provider === 'microsoft' && a.status !== 'disconnected'))).catch(() => undefined),
       api.post('/api/owner/mail/notification-preferences/list', c).then((r) => {
         const data = r.data as { legacy?: { minimum?: unknown }; accounts?: Array<{ accountKey?: string; minimum?: unknown }> };
         const map: Record<string, MailMeldingNiveau> = {};
@@ -134,7 +135,7 @@ export default function MailAccountsHub({ lang, userName = '', accounts = [], on
       }).catch(() => undefined),
     ]);
     setGeladen(true);
-  }, [context]);
+  }, [context, ownerUserId]);
 
   // De eigen koppelingen erbij (alleen op de maildienst: daar is de sessie die deze routes vragen).
   useEffect(() => { if (dienst === 'mail') void laden(); }, [dienst, laden]);
@@ -241,7 +242,8 @@ export default function MailAccountsHub({ lang, userName = '', accounts = [], on
       else await api.post('/api/owner/mail/imap/ontkoppelen', { ...context(), id: k.id });
       setVraag(null);
       setMelding({ fout: false, tekst: `${k.email}: ${t('відключено.', 'losgekoppeld.')} ${wissen ? t('Локальні дані видалено.', 'De lokale gegevens zijn gewist.') : k.soort === 'imap' ? '' : t('Локальні дані збережено.', 'De lokale gegevens zijn bewaard.')}`.trim() });
-      await laden();
+      invalidateMailAccountsSwrCache();
+      await laden(true);
       onVeranderd?.();
       meldMailAccountsGewijzigd(); // 15.11.2026: перемикач скриньок у списку листів (інша вкладка) оновлюється одразу
     } catch (gevangen) {

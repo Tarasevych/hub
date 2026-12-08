@@ -32,6 +32,8 @@ import * as nativeModule from './native.js';
 import { ruimteFout, sluitFout } from './ruimte-fouten.js';
 // SEC-002 extensie-06: de debugger blijft alleen aan een tabblad op een toegestane administratieve host (zie debugger-wacht.js).
 import { contextWacht, debugAdresMag } from './debugger-wacht.js';
+// HYGIENE-001: paginabewaker tegen agentacties op rechten-, goedkeurings- en sleutelpagina's (uit mijn-ruimte-access-control).
+import { guardBrowserOp } from './bewaker.js';
 
 const VERSION = chrome.runtime.getManifest().version;
 const SITE = 'https://mcp.tarasevych.com';
@@ -91,7 +93,7 @@ function nieuwSlot(ruimte) {
     ruimte, ws: null, ready: false, lastError: '', pingTimer: null, settings: { epoch: -1, caps: [], blocked: false },
     /** { grant, sig, ontvangenOp } — alleen na verifyOntgrendeling; ook in chrome.storage.session. */
     ontgrendeling: null, eindeTimer: null, noodstop: false, laatsteVergrendeling: null, ai: { verbonden: false, agenten: [] },
-    /** 0.6.2: accent per agent zoals de eigenaar het op de site koos ({slug: accent}); leeg = de standaard uit het palet. */
+    /** 0.6.2: accent per agent zoals de eigenaar het op de site koos ({slug: accent}); leeg = de standaard aan het palet. */
     agentKleuren: {},
     /** 0.6.2: de laatste AI die in dit slot een browseropdracht uitvoerde — voor de badge en als de opdracht zelf geen naam draagt. */
     laatsteLezer: null,
@@ -384,6 +386,8 @@ async function bevestigIntrekking(r, gid) {
 const profielVan = (tabId) => { const i = tabInfo.get(tabId); return i ? i.profiel : 'onbekend'; };
 /** Mag slot r (met grant g) dit tabblad raken? Host exact ∈ domeinen ∩ hosts van de ruimte, en het profiel volgens de regel. */
 function tabMag(r, g, tab, profiel = profielVan(tab.id)) {
+  // Nederlands: het profiel van het tabblad blijft de regel (technisch vereist profiel technisch, privé verbiedt het).
+  // Zo komen verzamelen (hier) en uitvoeren (tabOk/PROFIEL_FOUT) overeen; anders toont de status «actief» maar weigert elke opdracht.
   return !!(g && tab && isOwnSiteUrl(tab.url || '') && adresInRuimte(r, tab.url || '', g.domeinen) && profielToegestaan(r, profiel));
 }
 /** Voor welk slot verzamelt dit tabblad NU? (de regels sluiten elkaar uit: technisch vereist profiel technisch, prive verbiedt het) */
@@ -984,6 +988,16 @@ async function guarded(r, msg, bron) {
   if (typeof params.url === 'string' && !inBereik(params.url)) throw new Error('EXTENSIE_DOMEIN: the address is outside the pages that were unlocked on the site');
   // 0.9.5 (EXTUI-001): адресу сайту ШІ можна лише читати — не відкривати, не переходити туди (дзеркало перевірки на сервері).
   if (typeof params.url === 'string' && isAiSiteUrl(params.url) && !AI_SITE_TYPES.includes(type)) throw new Error('EXTENSIE_AI_SITE: on AI sites the extension only reads (snapshot, scroll, wait, list tabs); it never navigates, clicks or types there. Tell the user; do not retry.');
+  // HYGIENE-001: paginabewaker voor toegangs-, goedkeurings-, sleutel- en kluispagina's.
+  const BEWAKER_LEES_OPDRACHTEN = new Set([
+    'browser.snapshot', 'browser.diagnostics', 'browser.deep_diagnostics', 'browser.screenshot',
+    'browser.console', 'browser.network', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.audit',
+  ]);
+  const bewakerOp = BEWAKER_LEES_OPDRACHTEN.has(type) || (type === 'browser.pages' && params.action === 'list') ? 'read' : 'act';
+  if (typeof params.url === 'string') {
+    const gr = guardBrowserOp(bewakerOp, params.url);
+    if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
+  }
   if (type === 'browser.self_test') return selfTest(r);
   // 0.9.6 (LAI-CON-001): ingebouwde AI van Chrome — geen tabblad nodig; alleen van de server (ondertekend), nooit van de lokale agent.
   if (type === 'browser.lokale_ai') {
@@ -995,6 +1009,10 @@ async function guarded(r, msg, bron) {
   if (type === 'browser.tabs' || (type === 'browser.pages' && params.action === 'new') || type === 'browser.navigate') return run(r, type, params, null, inBereik, tabOk, msg);
   // 7. doeltabblad: host + profiel (vers gevraagd aan de brug), accountclaim = userId van DIT slot
   const tab = await needTab(tabOk);
+  {
+    const gr = guardBrowserOp(bewakerOp, tab.url);
+    if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
+  }
   if (isAiSiteUrl(tab.url || '')) return leesAiSite(r, type, params, tab, msg);
   const vers = await claimVan(tab.id, true);
   if (!profielToegestaan(r, vers.profiel)) throw new Error(PROFIEL_FOUT[r]);
@@ -1514,6 +1532,8 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     if (t) t = await chrome.tabs.update(t.id, { url: params.url, active: true });
     else t = await chrome.tabs.create({ url: params.url });
     await waitComplete(t.id);
+    // Nederlands: wacht tot de brug het profiel van de nieuwe pagina meldt (vers gevraagd, max. 5 pogingen) in plaats van een vaste pauze.
+    for (let poging = 0; poging < 5; poging++) { const v = await claimVan(t.id, true); if (profielToegestaan(r, v.profiel)) break; await sleep(300); }
     const now = await chrome.tabs.get(t.id);
     if (!isOwnSiteUrl(now.url || '') || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
     return { pageId: now.id, url: stripQuery(now.url), title: now.title };
@@ -1526,6 +1546,11 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     const lijst = (await ownTabs()).filter(tabOk);
     const target = Number.isInteger(params.pageIdx) ? lijst[params.pageIdx] : lijst.find((t) => t.id === params.pageId);
     if (!target) throw new Error('No such Mijn Ruimte page (use list_pages)');
+    if (params.action === 'select' || params.action === 'close') {
+      if (!target.url) throw new Error('EXTENSIE_BEWAKER: Refused: target tab has no URL');
+      const gr = guardBrowserOp('act', target.url);
+      if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
+    }
     if (params.action === 'select') { await chrome.tabs.update(target.id, { active: true }); await chrome.windows.update(target.windowId, { focused: true }); return { selected: target.id }; }
     if (params.action === 'close') {
       if ((await ownTabs()).length <= 1) throw new Error('Refused: this is the last Mijn Ruimte tab');
@@ -1693,7 +1718,7 @@ async function pair(code, name) {
 // ---------------------------------------------------------------- 0.9.1: lokale AI via offscreen.html
 // De ingebouwde AI van Chrome bestaat niet in de service worker. Voor aanvragen van de site (en later andere achtergrondtaken)
 // opent de worker één onzichtbaar document (offscreen.html) en sluit het weer na een minuut zonder werk.
-// Site-aanvragen alleen als de gebruiker «!» siteToegang aanzette (standaard uit); nooit een modeldownload zonder klik.
+// Site-aanvragen alleen als de gebruiker «!» siteToegang aanzette (standaard aan); nooit een modeldownload zonder klik.
 const OFFSCREEN_URL = 'offscreen.html';
 let offscreenBezig = null;
 let offscreenSluiter = null;
@@ -1926,7 +1951,7 @@ async function lokaleAiVoorSite(message, origin) {
   const beleid = laiBeleid();
   if (beleid && beleid.aan === false) return { ok: false, reason: 'BELEID_UIT', detail: beleid.reden, door: beleid.door, op: beleid.op };
   if (inst.aan === false) return { ok: false, reason: 'UIT' };
-  if (inst.siteToegang !== true) return { ok: false, reason: 'SITE_TOEGANG_UIT' };
+  if (inst.siteToegang !== true) return { ok: false, reason: 'SITE_TOEGANG_UIT', hint: 'Enable site access in extension settings to use local AI for mail translation, summaries, etc.' };
   if (message.type === 'LOKALE_AI_STAND') return naarOffscreen({ op: 'lokale-ai-stand' });
   const modus = String(message.modus || '');
   if (!LOKALE_AI_SITE_MODI.includes(modus)) return { ok: false, reason: 'MODUS' };
@@ -2228,3 +2253,43 @@ chrome.runtime.onStartup.addListener(() => { connect(); void versieOphalen(); })
 if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((wijz, gebied) => { if (gebied === 'local' && wijz && wijz.lokaleAi) { laiMeting.t = 0; void statusWijziging(); } });
 void versieOphalen();
 connect();
+
+// ---------------------------------------------------------------- AI tab groups (autonomous)
+async function zorgGroep(naam, kleur = 'blue') {
+  try {
+    const groups = await chrome.tabGroups.query({ title: naam });
+    if (groups.length) return groups[0].id;
+    const tab = await chrome.tabs.create({ url: 'about:blank', active: false });
+    const gid = await chrome.tabs.group({ tabIds: tab.id });
+    await chrome.tabGroups.update(gid, { title: naam, color: kleur, collapsed: false });
+    return gid;
+  } catch { return null; }
+}
+async function openInGroep(url, naam = 'AI') {
+  const gid = await zorgGroep(naam);
+  const tab = await chrome.tabs.create({ url, active: true });
+  if (gid != null) await chrome.tabs.group({ tabIds: tab.id, groupId: gid });
+  return tab.id;
+}
+
+// ---------------------------------------------------------------- Passkey wait + notify
+async function wachtOpPasskey(tabId, timeoutMs = 120000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const r = await chrome.tabs.sendMessage(tabId, { op: 'passkey-status?' });
+      if (r && r.done) return true;
+      if (r && r.needed) {
+        // notify user
+        chrome.notifications?.create?.({
+          type: 'basic',
+          iconUrl: 'icons/128.png',
+          title: 'Потрібне підтвердження',
+          message: 'Підтвердіть passkey у браузері, щоб продовжити'
+        });
+      }
+    } catch {}
+    await new Promise(res => setTimeout(res, 1500));
+  }
+  return false;
+}

@@ -129,6 +129,7 @@ export const AFWEZIG = ['microsoftentra', 'fastmail', 'freshdesk', 'mollie', 'tu
 const OPEN = new Set(['CC0-1.0', 'MIT', 'Apache-2.0']);
 
 // ------------------------------------------------------------------------------------------------ ontsmetting (shared/merk-eigen.ts)
+mkdirSync(join(WORTEL, 'rapporten'), { recursive: true });
 const tmp = mkdtempSync(join(WORTEL, 'rapporten', 'merk-officieel-'));
 let ontsmetSvg, controleerMerkEigen;
 try {

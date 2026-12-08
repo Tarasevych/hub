@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "soort": "pr",
+  "id": 231,
+  "gebeurtenis": "gesloten",
+  "tijd": "2026-12-08T08:45:19.010Z",
+  "wie": {
+    "naam": "Тарасевич Павло"
+  },
+  "waarom": {
+    "uk": "Застарілий випускний запит замінено перевіреним встановленим випуском RELEASE-001 (20261207-222132)",
+    "nl": "Vervangen door de geverifieerde geïnstalleerde uitgave RELEASE-001 (20261207-222132)"
+  },
+  "opgenomenIn": "20261207-222132",
+  "taken": [
+    "RELEASE-001"
+  ]
+}

@@ -161,23 +161,16 @@ export async function main(): Promise<number> {
       ),
   );
 
-  // 2. Явні колірні схеми для «Білої класики» та «Чорної класики» і чистота префіксів класичних селекторів.
-  const witSchemaRegel = klassiekPcRegels.find(
+  // 2. Успадковані колірні схеми для «Білої класики» та «Чорної класики» (без примусового замикання) і чистота префіксів класичних селекторів.
+  const schemaRegel = klassiekPcRegels.find(
     (r) =>
-      r.selectors.some((s) => s.startsWith('html.palet-klassiek-wit')) &&
-      r.decls.some((d) => d.eig === 'color-scheme' && d.waarde === 'light'),
-  );
-  const zwartSchemaRegel = klassiekPcRegels.find(
-    (r) =>
-      r.selectors.some((s) => s.startsWith('html.palet-klassiek-zwart')) &&
-      r.decls.some((d) => d.eig === 'color-scheme' && d.waarde === 'dark'),
+      r.selectors.some((s) => s.includes('.palet-klassiek-wit') && s.includes('.palet-klassiek-zwart')) &&
+      r.decls.some((d) => d.eig === 'color-scheme' && d.waarde === 'inherit'),
   );
   check(
-    'обидві класичні теми явно встановлюють color-scheme: light для palet-klassiek-wit та color-scheme: dark для palet-klassiek-zwart на всіх чотирьох контурах',
-    witSchemaRegel !== undefined &&
-      witSchemaRegel.selectors.length === 4 &&
-      zwartSchemaRegel !== undefined &&
-      zwartSchemaRegel.selectors.length === 4 &&
+    'обидві класичні теми успадковують color-scheme: inherit для palet-klassiek-wit і palet-klassiek-zwart на всіх чотирьох контурах',
+    schemaRegel !== undefined &&
+      schemaRegel.selectors.length === 4 &&
       klassiekPcRegels.length >= 45 &&
       klassiekMediaRegels.length >= 8 &&
       alleKlassiekRegels.every((r) =>
@@ -187,7 +180,9 @@ export async function main(): Promise<number> {
             s.startsWith('html.palet-klassiek-wit') ||
             s.startsWith('html.palet-klassiek-zwart') ||
             s.startsWith('html.palet-maquette.palet-klassiek-wit') ||
-            s.startsWith('html.palet-maquette.palet-klassiek-zwart'),
+            s.startsWith('html.palet-maquette.palet-klassiek-zwart') ||
+            s.startsWith('html:is(.palet-klassiek-wit, .palet-klassiek-zwart)') ||
+            s.startsWith('html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart)'),
         ),
       ),
   );

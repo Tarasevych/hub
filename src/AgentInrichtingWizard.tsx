@@ -9,6 +9,8 @@ import { guessArch, nodeInstallMethods, type Arch } from './installeer-opdrachte
 import './extensie-wizard.css';
 import './agenten/agenten-toegang-maquette.css';
 import { alleenMens, geenAi, verborgenVoorAi } from './menselijke-actie';
+import { PcKoppelenKeuze } from './pc-koppelen/PcKoppelenKeuze';
+import { useVlag } from './functievlag-lezen';
 
 const ALLOW_CHOICES = ['git', 'node', 'npm', 'python', 'docker'];
 
@@ -92,8 +94,12 @@ export function PairCard({ tr, reload, agents }: { tr: Tr; reload: () => Promise
     );
   };
 
+  const handmatigRef = useRef<HTMLDivElement | null>(null);
+  const pcVlag = useVlag('pc-koppelen-v1', false);
   return (
-    <div className='wiz' data-agents-pairing={pairing ? 'true' : undefined}>
+    <>
+    {pcVlag ? <PcKoppelenKeuze tr={tr} reload={reload} agents={agents} naarHandmatig={() => handmatigRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /> : null}
+    <div className='wiz' ref={handmatigRef} data-agents-pairing={pairing ? 'true' : undefined}>
       <div className='wiz-head'>
         <span className='wiz-badge'><Plug aria-hidden='true' />{tr('Підключення ПК чи віртуальної машини', 'Pc of virtuele machine koppelen')}</span>
         <h3>{tr('Агент на вашому комп’ютері: покроково', 'De agent op uw computer: stap voor stap')}</h3>
@@ -177,5 +183,6 @@ export function PairCard({ tr, reload, agents }: { tr: Tr; reload: () => Promise
       {notice ? <p className='wiz-note' role='status'>{notice}</p> : null}
       <p className='wiz-foot'><ShieldCheck aria-hidden='true' />{tr('Код ми не зберігаємо в файлі довше, ніж потрібно: він одноразовий. Токен агента лежить лише на вашому комп’ютері (~/.hub-agent/config.json). Відключити пристрій можна в його картці.', 'We bewaren de code nergens langer dan nodig: hij werkt één keer. Het agenttoken staat alleen op uw computer (~/.hub-agent/config.json). U koppelt het apparaat los op zijn kaart.')}</p>
     </div>
+    </>
   );
 }

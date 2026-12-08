@@ -7,6 +7,9 @@ import { dienstenControleren, haalDiensten, haalGezondheid, haalTechSamenvatting
 import { geleden, regelsVoor, tr, wanneer, type Lang, type WidgetProps } from '../soorten';
 import { Fout, Leeg, Skelet } from './Vlak';
 import type { TabelRij } from '../../../shared/diagnostiek-account';
+import { InfoTip } from '../../InfoTip';
+import { useVlag } from '../../functievlag-lezen';
+import { GEHEUGEN_TIP, GEHEUGEN_TIP_LABEL, VLAG_GEHEUGENSTAND, geheugenWeergave } from '../../../shared/geheugen-cijfers';
 
 // ---------------------------------------------------------------- recente zoekopdrachten (server, deze lade)
 export function ZoekRecentWidget({ lang, item, acties, zichtbaar, kolommen }: WidgetProps) {
@@ -97,6 +100,7 @@ export function SysteemWidget({ lang, zichtbaar, item, kolommen }: WidgetProps) 
 const uptime = (lang: Lang, s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? tr(lang, `${d} д ${h} год`, `${d} d ${h} u`) : h ? tr(lang, `${h} год ${m} хв`, `${h} u ${m} min`) : tr(lang, `${m} хв`, `${m} min`); };
 export function TechWidget({ lang, item, acties, zichtbaar, kolommen }: WidgetProps) {
   const { waarde, fout, bezig, herlaad } = useBron<TechSamenvatting>((f) => haalTechSamenvatting(f), null, zichtbaar);
+  const geheugenVlag = useVlag(VLAG_GEHEUGENSTAND);
   if (fout) return <Fout lang={lang} code={fout} opnieuw={herlaad} />;
   if (!waarde) return bezig || !zichtbaar ? <Skelet rijen={4} /> : <Fout lang={lang} code='GEEN_BRON' opnieuw={herlaad} />;
   if (item.id === 'tech-server') {
@@ -105,11 +109,16 @@ export function TechWidget({ lang, item, acties, zichtbaar, kolommen }: WidgetPr
     // «Робочий стіл» (TypeError load1). Тепер віджет показує «немає даних» з повтором. Zonder serverblok geen crash meer.
     if (!s || typeof s.load1 !== 'number') return <Fout lang={lang} code='GEEN_BRON' opnieuw={herlaad} />;
     const last = s.load1 / Math.max(1, s.kernen || 1);
+    // GEHSTAND-001: typisch uit → oude ene cijfer; aan → echte bezetting, cache, swap en één «?».
+    const g = geheugenWeergave(s, geheugenVlag);
+    const pilKlasse = (p: 'ok' | 'warn' | 'fout') => (p === 'fout' ? 'pil-fout' : p === 'warn' ? 'pil-warn' : 'pil-ok');
     return (
-      <ul className='wb-systeem' data-wb-tech='server'>
+      <ul className='wb-systeem' data-wb-tech='server' data-wb-geheugen-bron={s.geheugenBron || undefined} data-wb-geheugen-nieuw={g.nieuw || undefined}>
         <li><Database aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'База даних', 'Database')}</span><span className={`pil ${s.db ? 'pil-ok' : 'pil-fout'}`}>{s.db ? `${tr(lang, 'працює', 'werkt')} · ${s.dbMs} ms` : tr(lang, 'збій', 'storing')}</span></li>
         <li><Activity aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Навантаження', 'Belasting')}</span><span className={`pil ${last > 3 ? 'pil-fout' : last > 1.5 ? 'pil-warn' : 'pil-ok'}`}>{s.load1} / {s.kernen} {tr(lang, 'ядер', 'kernen')}</span></li>
-        <li><HardDrive aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Пам’ять', 'Geheugen')}</span><span className={`pil ${s.geheugenPct > 96 ? 'pil-fout' : s.geheugenPct > 90 ? 'pil-warn' : 'pil-ok'}`}>{s.geheugenPct} % {tr(lang, 'з', 'van')} {Math.round(s.geheugenTotaalMb / 1024 * 10) / 10} GB</span></li>
+        <li data-wb-geheugen='bezet'><HardDrive aria-hidden='true' /><span className='wb-rij-titel wb-rij-titel-tip'>{tr(lang, 'Пам’ять', 'Geheugen')}{g.nieuw ? <InfoTip className='wb-geheugen-tip' label={lang === 'uk' ? GEHEUGEN_TIP_LABEL[0] : GEHEUGEN_TIP_LABEL[1]}>{lang === 'uk' ? GEHEUGEN_TIP[0] : GEHEUGEN_TIP[1]}</InfoTip> : null}</span><span className={`pil ${pilKlasse(g.pil)}`}>{g.pct} % {tr(lang, 'з', 'van')} {g.totaal}</span></li>
+        {g.cache ? <li data-wb-geheugen='cache'><HardDrive aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Кеш', 'Cache')}</span><span className='pil pil-stil'>{g.cache}</span></li> : null}
+        {g.swap ? <li data-wb-geheugen='swap'><HardDrive aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Запас на диску', 'Reserve op schijf')}</span><span className={`pil ${pilKlasse(g.swap.pil)}`}>{g.swap.gebruikt} {tr(lang, 'з', 'van')} {g.swap.totaal}</span></li> : null}
         <li><Clock aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Час роботи процесу', 'Uptime proces')}</span><small>{uptime(lang, s.uptimeS)} · Node {s.node}</small></li>
       </ul>
     );

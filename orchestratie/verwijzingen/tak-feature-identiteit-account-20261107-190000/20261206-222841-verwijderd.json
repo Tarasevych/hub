@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/identiteit-account-20261107-190000",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-06T22:28:41.218Z",
+  "wie": {
+    "naam": "antigravity",
+    "agent": "antigravity"
+  },
+  "waarom": {
+    "uk": "Старе робоче дерево identity-release очищено під час HYGIENE-001; коміти збережено в архівному пакеті на R: (0 нових відносно 18ac166c).",
+    "nl": "Oude worktree identity-release opgeruimd in HYGIENE-001; gearchiveerd op R:."
+  },
+  "titel": {
+    "uk": "ІДЕНТИТЕТ-002 (worktree identity-release)",
+    "nl": "IDENTITEIT-002 (worktree identity-release)"
+  },
+  "laatsteCommit": "a2e46b8dc1474b68661d589704923476926c3153",
+  "opgenomenIn": "18ac166c81a17124997c25985b7d5eae89291a29",
+  "taken": [
+    "HYGIENE-001"
+  ]
+}

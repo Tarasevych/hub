@@ -35,6 +35,9 @@ regexes = [
   # Назви контрактів і правил у таблицях документації · namen van contracten en regels.
   '''^owner_scoped_[a-z0-9_]+$''',
   '''^stap-op-onthouden''',
+  # Сталі назви аудит-події та CSS-класу меню поруч зі змінною token (перевірено 07.12.2026) · vaste audit-/CSS-namen naast variabele token.
+  '''^owner\.api\.v1\.schrijf$''',
+  '''^am3-achtergrond-btn$''',
 ]
 
 # Публічні ідентифікатори моделей автентифікаторів FIDO (AAGUID) — не таємниці.
