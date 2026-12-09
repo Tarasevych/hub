@@ -49,6 +49,10 @@
     {
       "tijd": "2026-12-09T18:52:00Z",
       "stap": "Незалежна перевірка у живому headless Chrome виявила та усунула крайові дефекти: berekenElementSleutel тепер не обривається на глибині >7 і не ріже селектор навпіл, HostEditorShell тримає selectedElRef + capture-слухач scroll для внутрішніх контейнерів і не читає застарілий offsetParent при переході контент→topbar, .sb-host-selectie-kader має явний box-sizing: border-box, а повторний клік активної вкладки («Огляд») виходить із власної сторінки без псування стеку history.back()."
+    },
+    {
+      "tijd": "2026-12-09T19:08:00Z",
+      "stap": "Злито актуальну інтеграційну гілку origin/integratie (c2247d8f, встановлений живий випуск UITROL-003 20261209-192500 @ a60ccaaf07de95c462960537a771c58a3aa3f84f, orch levende-basis OK); повторно пройдено всі набори тестів (sitebouwer 85/85, uitrol-003 15/15, migraties-terugdraaibaar 80/80, vlag-001-pakket 11/11), typecheck:server, фільтрований клієнтський tsc --noEmit (0 помилок), повну виробничу збірку npm run build із [tech-assets] in orde (0 витоків) та orch controleer; прибрано застарілий пакет 20261209-192659 із hub\\uitvoer."
     }
   ],
   "keuzes": [
@@ -87,24 +91,24 @@
   ],
   "controles": [
     {
-      "opdracht": "node scripts/eenheidstests.mjs sitebouwer",
-      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (32/32) = 85/85; живі 19/19 перевірок headless Chrome CDP (0 похибок рамки й URL ?sb_pag)."
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer && node scripts/eenheidstests.mjs uitrol-003",
+      "uitkomst": "Пройдено після злиття a60ccaaf07de: sitebouwer-001..006 = 85/85 (001: 15/15, 002: 9/9, 003: 13/13, 004: 9/9, 005: 7/7, 006: 32/32) та uitrol-003 = 15/15; попередні живі 19/19 перевірок headless Chrome CDP на 749cf9c2."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar && node scripts/eenheidstests.mjs vlag-001-pakket",
-      "uitkomst": "Пройдено 80/80 включно з migrations/0374_sitebouwer_host_editor.sql та 11/11 vlag-001-pakket."
+      "uitkomst": "Пройдено після злиття a60ccaaf07de: 80/80 (вкл. 0374_sitebouwer_host_editor.sql) та 11/11 vlag-001-pakket."
     },
     {
-      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/orch.mjs controleer",
-      "uitkomst": "Пройдено (вихід 0): 675 кодів дій, 846 ACTIE_LABELS, 'overig': 0; VLAG-002 OK (90 прапорців); ORCH controleer OK."
+      "opdracht": "node scripts/orch.mjs controleer",
+      "uitkomst": "Пройдено (вихід 0): ORCH усе гаразд (regelsVersie 1.9.8)."
     },
     {
       "opdracht": "npm run typecheck:server && tsc --noEmit (фільтр sitebouwer/CanoniekOmlijsting)",
-      "uitkomst": "0 помилок TypeScript у серверному та клієнтському коді SiteBouwer і CanoniekOmlijsting."
+      "uitkomst": "Пройдено після злиття a60ccaaf07de: typecheck:server вихід 0, клієнтський фільтр — 0 помилок TypeScript у файлах SiteBouwer, CanoniekOmlijsting.tsx і tests/eenheid/sitebouwer*."
     },
     {
       "opdracht": "NODE_ENV=production npm run build",
-      "uitkomst": "Пройдено (вихід 0): усі 11 статичних аудитів + vite build + huis-maquette + tech-bundels-controle + build:server."
+      "uitkomst": "Пройдено після злиття a60ccaaf07de (вихід 0): усі статичні аудити + vite build + huis-maquette + tech-bundels-controle ([tech-assets] in orde: 27 технічних у assets/tech/, 893 відкритих, 0 витоків) + build:server."
     }
   ],
   "beperkingen": [
