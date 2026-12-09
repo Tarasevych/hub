@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-001",
+  "agent": "antigravity",
+  "tak": "feature/sitebouwer-001-20261209-124500",
+  "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T11:55:48.701Z",
+  "bijgewerkt": "2026-12-09T11:55:48.702Z",
+  "omschrijving": "Візуальний конструктор сайтів і сторінок SiteBouwer (Етап 1: Harmony Studio, гібридний ШІ-майстер, пісочниця, WCAG/LCP-аудит і ZIP-експорт)",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

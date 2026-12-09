@@ -159,8 +159,8 @@ const HUIS_HELD_TEKSTEN: Record<HuisTab, HeldTekst> = {
     voor: ['Мешканці, права й', 'Bewoners, rechten en'],
     cursief: ['спільний лад.', 'gedeelde orde.'],
     beschrijving: [
-      'Керуйте назвою оселі, поверхами, учасниками, рівнями доступу та запрошеннями в єдиному захищеному просторі.',
-      'Beheer de woningnaam, verdiepingen, deelnemers, toegangsniveaus en uitnodigingen in één afgeschermde omgeving.',
+      'Керуйте назвою оселі, поверхами, учасниками дому, рівнями доступу та запрошеннями в окремому захищеному просторі (незалежно від системних пристроїв).',
+      'Beheer de woningnaam, verdiepingen, woningleden, toegangsniveaus en uitnodigingen in een afgeschermde omgeving (los van systeemtoestellen).',
     ],
     secundairDoel: 'integrations',
   },

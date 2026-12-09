@@ -291,12 +291,13 @@ function InstelBlok({ feiten, tr }: { feiten: GithubKoppelingFeiten | null; tr: 
  * Eén weg om te koppelen: wat ze doet, of de server haar vandaag echt kan lopen, en — als de eigenaar zijn app nog niet in de
  * kluis heeft gezet — wat hij daarvoor eerst moet doen. Een niet-gebouwde weg krijgt nog steeds nooit een knop.
  */
-function PadRij({ pad, tr, klaar, bezig, onActie, onOpenKluis }: { pad: KoppelPad; tr: Tr; klaar: boolean; bezig: boolean; onActie: (pad: KoppelPad) => void; onOpenKluis: (doel: VaultDoel) => void }) {
+function PadRij({ pad, tr, klaar, bezig, eigenaar = false, heeftApi = false, onActie, onOpenKluis }: { pad: KoppelPad; tr: Tr; klaar: boolean; bezig: boolean; eigenaar?: boolean; heeftApi?: boolean; onActie: (pad: KoppelPad) => void; onOpenKluis: (doel: VaultDoel) => void }) {
   const uk = tr('uk', 'nl') === 'uk';
   const actief = padKnopActief(pad);
-  // Een weg die de server kan lopen maar waarvoor de sleutel nog ontbreekt: de knop opent het canonieke kluisvenster ter plekke.
+  // Een weg die de server kan lopen maar waarvoor de sleutel nog ontbreekt: de knop opent het canonieke kluisvenster ter plekke (alleen voor de eigenaar).
   const naarKluis = pad.actie === 'kluis' || !klaar;
   const doel: VaultDoel = isVaultDoel(pad.doel) ? pad.doel : 'github';
+  const kanKluisOpenen = eigenaar || (pad.actie === 'kluis' && heeftApi);
   const label = pad.actie === 'oauth' ? tr('Увійти через GitHub', 'Aanmelden met GitHub')
     : pad.actie === 'app' ? tr('Під’єднати застосунок', 'App verbinden')
     : tr('Відкрити безпечне поле', 'Beveiligd veld openen');
@@ -310,11 +311,13 @@ function PadRij({ pad, tr, klaar, bezig, onActie, onOpenKluis }: { pad: KoppelPa
     <span className='gh-sub'>{uk ? pad.uitleg[0] : pad.uitleg[1]}</span>
     {!actief && pad.ontbreekt ? <span className='gh-sub gh-pad-mist'>{tr('Ще не реалізовано: ', 'Nog niet gebouwd: ')}{uk ? pad.ontbreekt[0] : pad.ontbreekt[1]}</span> : null}
     {actief && !klaar && pad.doel && pad.actie !== 'kluis'
-      ? <span className='gh-sub gh-pad-mist'>{tr(`Спершу покладіть дані у сховище (призначення «${pad.doel}») — точні значення для GitHub показані вище.`, `Zet eerst de gegevens in de kluis (doel «${pad.doel}») — de exacte waarden voor GitHub staan hierboven.`)}</span>
+      ? <span className='gh-sub gh-pad-mist'>{eigenaar
+        ? tr(`Спершу покладіть дані у сховище (призначення «${pad.doel}») — точні значення для GitHub показані вище.`, `Zet eerst de gegevens in de kluis (doel «${pad.doel}») — de exacte waarden voor GitHub staan hierboven.`)
+        : tr('Потрібне налаштування адміністратором платформи.', 'Instelling door de platformbeheerder vereist.')}</span>
       : null}
-    {actief ? <button type='button' className={naarKluis ? 'gh-btn' : 'gh-btn gh-primary'} data-gh-pad-actie={pad.id} disabled={bezig} onClick={() => (naarKluis ? onOpenKluis(doel) : onActie(pad))}>
+    {actief ? <button type='button' className={naarKluis ? 'gh-btn' : 'gh-btn gh-primary'} data-gh-pad-actie={pad.id} disabled={bezig || (naarKluis && !kanKluisOpenen)} onClick={() => (naarKluis ? (eigenaar ? onOpenKluis(doel) : heeftApi ? openVault(doel) : undefined) : onActie(pad))}>
       {bezig ? <Loader2 size={14} className='gh-spin' /> : naarKluis ? <KeyRound size={14} /> : <Plug size={14} />}
-      {naarKluis ? tr('Відкрити безпечне поле', 'Beveiligd veld openen') : label}
+      {naarKluis ? (kanKluisOpenen ? tr('Відкрити безпечне поле', 'Beveiligd veld openen') : tr('Не налаштовано адміністратором', 'Nog niet ingesteld door beheerder')) : label}
     </button> : null}
   </li>;
 }
@@ -324,7 +327,7 @@ function PadRij({ pad, tr, klaar, bezig, onActie, onOpenKluis }: { pad: KoppelPa
  * sleutelnaam, het doel en de termijn uit de kluis. De tokenwaarde staat nergens in het antwoord en wordt hier dus ook nooit
  * getoond; «Підключити» leidt naar het beveiligde veld van de kluis, waar passkey of TOTP nodig is.
  */
-function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate }: { tr: Tr; invoer: KaartInvoer; onHerlaad: () => void; ruimte: RuimteFeiten | null; rate?: Rate }) {
+function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate, eigenaar = false, heeftApi = false }: { tr: Tr; invoer: KaartInvoer; onHerlaad: () => void; ruimte: RuimteFeiten | null; rate?: Rate; eigenaar?: boolean; heeftApi?: boolean }) {
   const uk = tr('uk', 'nl') === 'uk';
   const lang: 'uk' | 'nl' = uk ? 'uk' : 'nl';
   const staat = koppelKaartStaat(invoer);
@@ -449,11 +452,16 @@ function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate }: { tr: Tr; invoer: 
     </div>}
 
     <div className='gh-actions'>
-      {/* «Увійти через GitHub» werkt echt zodra de OAuth-app van de eigenaar in de kluis staat; anders opent het canonieke kluisvenster ter plekke. */}
-      <button type='button' className='gh-btn gh-primary' data-gh-hoofd-actie='1' disabled={!staat.kanVerbinden || !!bezig}
-        onClick={() => (feiten?.oauthKlaar ? void start(koppelPad('oauth')) : setKluisDoel(sleutel?.purpose && isVaultDoel(sleutel.purpose) ? sleutel.purpose : 'github-oauth'))}>
+      {/* «Увійти через GitHub» werkt echt zodra de OAuth-app van de eigenaar in de kluis staat; anders opent het canonieke kluisvenster (eigenaar) of de kluis op api.* (API-toegang). */}
+      <button type='button' className='gh-btn gh-primary' data-gh-hoofd-actie='1' disabled={!staat.kanVerbinden || !!bezig || (!feiten?.oauthKlaar && !eigenaar && !heeftApi)}
+        onClick={() => {
+          if (feiten?.oauthKlaar) { void start(koppelPad('oauth')); return; }
+          const doel = sleutel?.purpose && isVaultDoel(sleutel.purpose) ? sleutel.purpose : 'github-oauth';
+          if (eigenaar) { setKluisDoel(doel); return; }
+          if (heeftApi) openVault(doel);
+        }}>
         {bezig === 'oauth' ? <Loader2 size={14} className='gh-spin' /> : feiten?.oauthKlaar ? <Github size={14} /> : <KeyRound size={14} />}
-        {feiten?.oauthKlaar ? tr('Увійти через GitHub', 'Aanmelden met GitHub') : sleutel ? tr('Замінити токен', 'Token vervangen') : tr('Підключити', 'Verbinden')}
+        {feiten?.oauthKlaar ? tr('Увійти через GitHub', 'Aanmelden met GitHub') : !eigenaar && !heeftApi ? tr('Не налаштовано адміністратором', 'Nog niet ingesteld door de beheerder') : sleutel ? tr('Замінити токен', 'Token vervangen') : tr('Підключити', 'Verbinden')}
       </button>
       <button type='button' className='gh-btn' onClick={onHerlaad}><RefreshCw size={14} />{tr('Перевірити', 'Controleren')}</button>
       {feiten?.verbinding?.vernieuwbaar && feiten.verbinding.via === 'oauth'
@@ -475,17 +483,17 @@ function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate }: { tr: Tr; invoer: 
       : tr('Персональний токен уводиться лише в безпечному полі сховища ключів (Кабінет → API-платформа → Сховище ключів), із підтвердженням ключ доступу або TOTP. Значення ніколи не потрапляє в цей браузер.',
         'Een persoonlijke token voert u alleen in het beveiligde veld van de sleutelkluis in (Account → API-platform → Sleutelkluis), met passkey of TOTP. De waarde komt nooit in deze browser.')}</p>
 
-    <InstelBlok feiten={feiten} tr={tr} />
+    {eigenaar ? <InstelBlok feiten={feiten} tr={tr} /> : null}
 
     <div className='gh-koppel-blok'>
       <h4><Plug size={15} aria-hidden='true' />{tr('Способи підключення', 'Manieren om te koppelen')}</h4>
-      <ul className='gh-paden'>{KOPPEL_PADEN.map((pad) => <PadRij key={pad.id} pad={pad} tr={tr} bezig={bezig === pad.id}
+      <ul className='gh-paden'>{KOPPEL_PADEN.map((pad) => <PadRij key={pad.id} pad={pad} tr={tr} bezig={bezig === pad.id} eigenaar={eigenaar} heeftApi={heeftApi}
         klaar={pad.id === 'oauth' ? !!feiten?.oauthKlaar : pad.id === 'github-app' ? !!feiten?.appKlaar : pad.id === 'pat' ? !!sleutel : false}
         onActie={(p) => void start(p)}
         onOpenKluis={(d) => setKluisDoel(d)} />)}</ul>
     </div>
 
-    {kluisDoel ? (
+    {eigenaar && kluisDoel ? (
       <GeheimVenster
         id='gh-kluis-venster'
         lang={lang}
@@ -1401,6 +1409,19 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   const isMaquette = useIsMaquette();
   const status = useCall<Status>('status', tab === 'accounts' ? null : {}, tr, [tab]);
   const koppeling = useCall<GithubKoppelingFeiten>('koppeling', tab === 'accounts' ? {} : null, tr, [tab]);
+  const [toegang, setToegang] = useState<{ eigenaar: boolean; heeftApi: boolean }>({ eigenaar: false, heeftApi: false });
+  useEffect(() => {
+    let actief = true;
+    void api.post('/api/owner/integraties/klant-overzicht', {
+      service: 'github',
+      tabContext: ecosystemTabContext(),
+      sourceOrigin: typeof location !== 'undefined' ? location.origin : '',
+    }).then((res) => {
+      const r = res?.data as { kanBeheer?: boolean; heeftApiRecht?: boolean } | undefined;
+      if (actief) setToegang({ eigenaar: Boolean(r?.kanBeheer), heeftApi: Boolean(r?.heeftApiRecht) });
+    }).catch(() => undefined);
+    return () => { actief = false; };
+  }, []);
   const [diepeParams, setDiepeParams] = useState(leesDiepeParams);
   const [query, setQuery] = useState('');
   const [repoSoortFilter, setRepoSoortFilter] = useState<'alle' | 'prive' | 'openbaar' | 'eigen' | 'afsplitsing' | 'archief'>('alle');
@@ -1914,7 +1935,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     <section className="gh-card gh-repo-balk"><GhAfdelingNav tab={tab} tr={tr} onGaNaarTab={gaNaarTab} /></section>
     {koppeling.gesloten ? <RuimteGeslotenVlak gesloten={koppeling.gesloten} lang={ruimteLang} /> : <>
       <EenklikKoppelPaneel tr={tr} gekoppeld={Boolean(koppeling.data?.connected)} login={koppeling.data?.login} eenklik={koppeling.data?.eenklik} onGekoppeld={koppeling.reload} />
-      <KoppelKaart tr={tr} onHerlaad={koppeling.reload} ruimte={koppeling.ruimte ?? null} rate={koppeling.rate}
+      <KoppelKaart tr={tr} onHerlaad={koppeling.reload} ruimte={koppeling.ruimte ?? null} rate={koppeling.rate} eigenaar={toegang.eigenaar} heeftApi={toegang.heeftApi}
         invoer={{ laden: koppeling.loading && !koppeling.data, fout: koppeling.code, feiten: koppeling.data }} />
       <AccountProfielenEnRechtenKaart tr={tr} gekoppeld={Boolean(koppeling.data?.connected)} onGewisseld={koppeling.reload} />
     </>}
@@ -1925,12 +1946,22 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     <EenklikKoppelPaneel tr={tr} gekoppeld={false} eenklik={status.data?.eenklik} onGekoppeld={status.reload} />
     <section className="gh-card gh-connect">
       <Github size={38} /><h2>{tr('Підключіть GitHub', 'Koppel GitHub')}</h2>
-      <p>{tr('Токен зберігається лише в зашифрованому сховищі ключів і ніколи не потрапляє в браузер чи в ШІ. Створіть персональний токен (classic: repo, read:project; або fine-grained з доступом до потрібних репозиторіїв) і додайте його.', 'De token staat alleen in de versleutelde sleutelkluis en komt nooit in de browser of bij de AI. Maak een persoonlijke token (classic: repo, read:project; of fine-grained met toegang tot de gewenste repositories) en voeg hem toe.')}</p>
-      <ol><li>{tr('Відкрийте github.com → Settings → Developer settings → Personal access tokens.', 'Open github.com → Settings → Developer settings → Personal access tokens.')}</li><li>{tr('Кабінет → API-платформа → Сховище ключів → призначення «github».', 'Account → API-platform → Sleutelkluis → doel "github".')}</li><li>{tr('Поверніться сюди й натисніть «Перевірити».', 'Kom terug en klik op "Controleren".')}</li></ol>
-      {/* G1 (audit 19.10.2026): één tokenbron — deze pagina én de GitHub-instrumenten van de AI-koppelingen lezen dezelfde kluissleutel (doel «github»). */}
-      <p className="gh-sub">{tr('Той самий ключ використовують і інструменти GitHub у підключеннях ШІ (мій простір → Підключені ШІ): окремого токена для них немає.', 'Dezelfde sleutel gebruiken ook de GitHub-instrumenten van de AI-koppelingen: er is geen aparte token voor.')}</p>
-      <div className="gh-actions"><button className="gh-btn gh-primary" onClick={openVault}><KeyRound size={14} />{tr('Відкрити сховище ключів', 'Sleutelkluis openen')}</button><button className="gh-btn" onClick={status.reload}><RefreshCw size={14} />{tr('Перевірити', 'Controleren')}</button>
-        <a className="gh-btn" href={canonicalNavigationUrl('github', 'accounts', tr('uk', 'nl') === 'uk' ? 'uk' : 'nl')}><Plug size={14} />{tr('Картка підключення', 'Koppelkaart')}</a></div>
+      {toegang.eigenaar || toegang.heeftApi ? (
+        <>
+          <p>{tr('Токен зберігається лише в зашифрованому сховищі ключів і ніколи не потрапляє в браузер чи в ШІ. Створіть персональний токен (classic: repo, read:project; або fine-grained з доступом до потрібних репозиторіїв) і додайте його.', 'De token staat alleen in de versleutelde sleutelkluis en komt nooit in de browser of bij de AI. Maak een persoonlijke token (classic: repo, read:project; of fine-grained met toegang tot de gewenste repositories) en voeg hem toe.')}</p>
+          <ol><li>{tr('Відкрийте github.com → Settings → Developer settings → Personal access tokens.', 'Open github.com → Settings → Developer settings → Personal access tokens.')}</li><li>{tr('Кабінет → API-платформа → Сховище ключів → призначення «github».', 'Account → API-platform → Sleutelkluis → doel "github".')}</li><li>{tr('Поверніться сюди й натисніть «Перевірити».', 'Kom terug en klik op "Controleren".')}</li></ol>
+          {/* G1 (audit 19.10.2026): één tokenbron — deze pagina én de GitHub-instrumenten van de AI-koppelingen lezen dezelfde kluissleutel (doel «github»). */}
+          <p className="gh-sub">{tr('Той самий ключ використовують і інструменти GitHub у підключеннях ШІ (мій простір → Підключені ШІ): окремого токена для них немає.', 'Dezelfde sleutel gebruiken ook de GitHub-instrumenten van de AI-koppelingen: er is geen aparte token voor.')}</p>
+          <div className="gh-actions"><button className="gh-btn gh-primary" onClick={openVault}><KeyRound size={14} />{tr('Відкрити сховище ключів', 'Sleutelkluis openen')}</button><button className="gh-btn" onClick={status.reload}><RefreshCw size={14} />{tr('Перевірити', 'Controleren')}</button>
+            <a className="gh-btn" href={canonicalNavigationUrl('github', 'accounts', tr('uk', 'nl') === 'uk' ? 'uk' : 'nl')}><Plug size={14} />{tr('Картка підключення', 'Koppelkaart')}</a></div>
+        </>
+      ) : (
+        <>
+          <p>{tr('Підключення GitHub через OAuth ще не налаштовано адміністратором або ви ще не ввійшли через GitHub.', 'De GitHub-koppeling via OAuth is nog niet ingesteld door de beheerder of u bent nog niet via GitHub aangemeld.')}</p>
+          <div className="gh-actions"><button className="gh-btn" onClick={status.reload}><RefreshCw size={14} />{tr('Перевірити', 'Controleren')}</button>
+            <a className="gh-btn gh-primary" href={canonicalNavigationUrl('github', 'accounts', tr('uk', 'nl') === 'uk' ? 'uk' : 'nl')}><Plug size={14} />{tr('Картка підключення', 'Koppelkaart')}</a></div>
+        </>
+      )}
     </section>
   </div></GhMaquetteSchil>;
 
@@ -2085,7 +2116,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
         ) : geenRepoKaart}
       </div>
     )}
-    {tab === 'sync' && <div id="gh-inhoud-paneel"><SpiegelEnBrugPaneel repo={selected} tr={tr} onKiesRepo={pick} /></div>}
+    {tab === 'sync' && <div id="gh-inhoud-paneel"><SpiegelEnBrugPaneel repo={selected} tr={tr} onKiesRepo={pick} eigenaar={toegang.eigenaar} /></div>}
     {tab === 'projects' && <ProjectsCard id="gh-inhoud-paneel" selectedRepo={selected} tr={tr} />}
     {tab === 'documentation' && <>
       <div className="gh-mobiel-wissel">

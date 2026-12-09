@@ -112,7 +112,7 @@ export default function Bron(props: OnderdeelProps & { bron: 'google-drive' | 'o
           <span className={`cvi-stand is-${a.stand}`}>{cloudTekst(CLOUD_STAND_LABEL[a.stand], lang)}</span>
         </div>
         <p>{cloudTekst(a.uitleg, lang)}</p>
-        <p className='cvn-hint'>{cloudTekst(a.detail, lang)}</p>
+        {a.stand !== 'sleutels-nodig' ? <p className='cvn-hint'>{cloudTekst(a.detail, lang)}</p> : null}
         {laden ? <p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Перевіряємо живий стан ключів…', 'Levende sleutelstatus controleren…')}</p> : <SleutelsChecklist lang={lang} aanbieder={a} m4={integr?.m4 || null} />}
         {m4rij?.accounts.length ? (
           <ul className='cvi-accounts'>

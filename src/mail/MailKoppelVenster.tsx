@@ -163,9 +163,8 @@ export default function MailKoppelVenster({ lang, id, aanbieder, adres, stap, kl
       setFout(tr(lang, 'Microsoft не повернув адресу для входу.', 'Microsoft gaf geen aanmeldadres terug.'));
     } catch (gevangen) {
       const code = codeVan(gevangen);
-      const ontbreekt = ((gevangen as { response?: { data?: { provider?: { missing?: string[] } } } })?.response?.data?.provider?.missing || []).join(', ');
       setFout(code === 'MAIL_PROVIDER_GATES_INCOMPLETE'
-        ? `${tr(lang, 'Microsoft 365 ще не ввімкнено на цьому сервері. Бракує:', 'Microsoft 365 is op deze server nog niet aangezet. Ontbreekt:')} ${ontbreekt || '—'}`
+        ? tr(lang, 'Поштовий шлюз ще не налаштовано адміністратором.', 'Mailkoppeling is nog niet ingesteld door de beheerder.')
         : code === 'MAIL_ADDITIONAL_ACCOUNTS_DISABLED' ? tr(lang, 'Адміністратор вимкнув додаткові поштові облікові записи.', 'De beheerder heeft extra mailaccounts uitgezet.')
         : code === 'MAIL_ACCOUNT_LIMIT_REACHED' ? tr(lang, 'Досягнуто межі в 12 поштових облікових записів.', 'De grens van 12 mailaccounts is bereikt.')
         : code === 'OWNER_MAIL_SESSION_REQUIRED' ? googleStartFoutTekst(code, lang)

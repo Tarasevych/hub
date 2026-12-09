@@ -1,5 +1,5 @@
-// Оформлення сторінки облікового запису (завдання IDENTITY-002): один екран для тринадцяти сторінок категорії «ідентичність».
-// Перелік ідентичний shared/menu-model.ts:23 і public/canonical-service.js:6; порядок — як у меню.
+// Оформлення сторінки облікового запису (завдання IDENTITY-002): один екран для тринадцяти базових сторінок категорії «ідентичність».
+// Перелік відповідає 13 основним вкладкам у shared/menu-model.ts і public/canonical-service.js; «netwerken» обслуговує SocialOverzicht, а «domeinen» вмикається динамічно прапорцем eigen-domeinen-v1 у VerenigdDienstApp.tsx.
 export type IdentiteitTab =
   | 'personalization' | 'menu' | 'themes' | 'languages' | 'widgets' | 'melding' | 'sharing'
   | 'identity' | 'account' | 'sessions' | 'methods' | 'security' | 'recovery';

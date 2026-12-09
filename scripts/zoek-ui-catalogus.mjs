@@ -27,6 +27,7 @@ export const PLEKKEN = [
   ['MailRijSnelleActieInstellingen', 'mail', 'settings', 'iedereen'], ['Mail', 'mail', 'inbox', 'iedereen'], ['GoogleMailWerkruimte', 'mail', 'inbox', 'iedereen'],
   ['agenda/', 'cloud', 'calendar', 'iedereen'], ['media/', 'cloud', 'photos', 'iedereen'], ['GoogleSuiteMediaWeergave', 'cloud', 'photos', 'iedereen'],
   ['foto/FotoHubTab', 'hub', 'photos', 'iedereen'], ['foto/', 'cloud', 'photos', 'iedereen'],
+  ['sitebouwer/', 'hub', 'sites', 'iedereen'],
   ['DriveBrowser', 'cloud', 'accounts', 'iedereen'], ['CloudFunctioneelWeergave', 'cloud', 'overview', 'iedereen'],
   // CLOUD-001: cloud-vnext tabbladen (GedeeldWeergave staat alleen op /gedeeld/<code> met een uitnodigingscode en hoort hier niet).
   ['cloud-vnext/onderdelen/Gedeeld', 'cloud', 'shared', 'iedereen'],
@@ -105,6 +106,7 @@ export const PLEKKEN = [
   ['AgentenPaneel', 'mcp', 'agents', 'iedereen'], ['AgentInrichtingWizard', 'mcp', 'agents', 'iedereen'],
   ['AiToestemmingen', 'mcp', 'agents', 'iedereen'], ['BrowserExtensiePaneel', 'mcp', 'agents', 'iedereen'], ['ExtensieWizard', 'mcp', 'agents', 'iedereen'],
   ['ApparatenWeergave', 'mcp', 'agents', 'iedereen'],
+  ['integraties/KlantIntegratieOverzicht', 'hub', 'integrations', 'iedereen'],
   // ---- technisch profiel: de band (TechLaag) zelf mag wie een profiel heeft; wat erachter zit alleen met een actieve activering
   ['tech/', 'hub', 'overview', 'profiel'], ['ssh/', 'hub', 'overview', 'technisch'], ['terminal/', 'mcp', 'dashboard', 'technisch'],
   ['extern/', 'hub', 'overview', 'technisch'], ['vlaggen/', 'hub', 'overview', 'technisch'],

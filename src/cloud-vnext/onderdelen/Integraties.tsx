@@ -39,7 +39,7 @@ export const accountStatusTekst = (lang: Lang, status: string): string => {
  * ja/nee voor de ID+SECRET-paar (de server meldt het paar als één boolean) en voor CLOUD_M4_CONNECTIONS_STAGING; de overige
  * vlaggen rapporteert deze route niet — dat staat er dan eerlijk bij in plaats van een verzonnen vinkje.
  */
-export function SleutelsChecklist({ lang, aanbieder, m4 }: { lang: Lang; aanbieder: CloudVnextAanbieder; m4: IntegratiesUit['m4'] | null }) {
+export function SleutelsChecklist({ lang, aanbieder, m4, beheer = false }: { lang: Lang; aanbieder: CloudVnextAanbieder; m4: IntegratiesUit['m4'] | null; beheer?: boolean }) {
   const rij = m4?.aanbieders.find((x) => x.id === aanbieder.id) || null;
   const standVan = (naam: string): 'ja' | 'nee' | 'onbekend' => {
     if (!m4) return 'onbekend';
@@ -48,6 +48,21 @@ export function SleutelsChecklist({ lang, aanbieder, m4 }: { lang: Lang; aanbied
     return 'onbekend';
   };
   if (!aanbieder.vereist?.length) return null;
+  if (!beheer) {
+    if (rij?.sleutelsAanwezig && m4?.stagingAan) return null;
+    return (
+      <div className='cvi-checklist' data-cvi-checklist={aanbieder.id}>
+        <strong>{tr(lang, 'Потрібне налаштування адміністратором', 'Instelling door de beheerder vereist')}</strong>
+        <p className='cvn-hint'>
+          {tr(
+            lang,
+            'Цей сервіс ще не налаштовано адміністратором на сервері. Щойно адміністратор увімкне підключення, тут з’явиться кнопка входу.',
+            'Deze dienst is nog niet ingesteld door de beheerder op de server. Zodra de beheerder de koppeling activeert, verschijnt hier de aanmeldknop.',
+          )}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className='cvi-checklist' data-cvi-checklist={aanbieder.id}>
       <strong>{tr(lang, 'Що потрібно від власника сервера', 'Wat de servereigenaar moet zetten')}</strong>
@@ -74,7 +89,7 @@ export const Monogram = ({ tekst, merk, naam }: { tekst: string; merk?: string; 
   ? <span className='cvi-monogram is-merk' aria-hidden='true'><MerkLogo id={merk} naam={naam || tekst} logo={merk} maat={28} /></span>
   : <span className='cvi-monogram' aria-hidden='true'>{tekst}</span>;
 
-export default function Integraties({ lang, naarTab }: OnderdeelProps) {
+export default function Integraties({ lang, naarTab, beheer = false }: OnderdeelProps & { beheer?: boolean }) {
   const webdavAan = useVlag('cloud-webdav-v1', false);
   const boomAan = useVlag('cloud-adapters-boom-v1', false);
   const [data, setData] = useState<(IntegratiesUit & { webdav?: { koppelingen: CloudWebdavKoppeling[] } }) | null>(null);
@@ -240,10 +255,10 @@ export default function Integraties({ lang, naarTab }: OnderdeelProps) {
                 </summary>
                 <div className='cvi-kaart-inhoud'>
                   <p>{cloudTekst(a.uitleg, lang)}</p>
-                  <p className='cvn-hint'>{cloudTekst(a.detail, lang)}</p>
+                  {!(a.stand === 'sleutels-nodig' && !beheer) ? <p className='cvn-hint'>{cloudTekst(a.detail, lang)}</p> : null}
                   {a.stand === 'sleutels-nodig' ? (
                     <>
-                      <SleutelsChecklist lang={lang} aanbieder={a} m4={data?.m4 || null} />
+                      <SleutelsChecklist lang={lang} aanbieder={a} m4={data?.m4 || null} beheer={beheer} />
                       {m4rij?.accounts.length ? (
                         <ul className='cvi-accounts'>
                           {m4rij.accounts.map((acc) => (

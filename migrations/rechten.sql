@@ -360,6 +360,34 @@ BEGIN
         app.profiel_signalen
       TO mijnruimte_app;
     END IF;
+    -- 0370 (SITEBOUWER-001): visuele site- en paginabouwer onder strikte (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.sitebouwer_sites') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_sites,
+        app.sitebouwer_paginas,
+        app.sitebouwer_revisies
+      TO mijnruimte_app;
+    END IF;
+    -- 0371 (SITEBOUWER-002): CMS-collecties, items, formulieren v4 en inzendingen onder FORCE RLS.
+    IF to_regclass('app.sitebouwer_cms_collecties') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_cms_collecties,
+        app.sitebouwer_cms_items,
+        app.sitebouwer_formulieren,
+        app.sitebouwer_inzendingen
+      TO mijnruimte_app;
+    END IF;
+    -- 0372 (SITEBOUWER-003): 301/302-omleidingen en eigen-domeinkoppelingen (vitrine) onder FORCE RLS.
+    IF to_regclass('app.sitebouwer_redirects') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_redirects,
+        app.sitebouwer_domein_koppelingen
+      TO mijnruimte_app;
+    END IF;
+    -- 0373 (SITEBOUWER-004): mediabibliotheek onder FORCE RLS.
+    IF to_regclass('app.sitebouwer_media') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_media TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -485,6 +513,31 @@ BEGIN
         app.profiel_levenscyclus,
         app.profiel_signalen
       TO mijnruimte_system;
+    END IF;
+    -- 0370..0373 (SITEBOUWER-001..004): SiteBouwer-tabellen ook voor de systeemrol (publieke weergave /s/:slug, vitrine en formulierinzendingen).
+    IF to_regclass('app.sitebouwer_sites') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_sites,
+        app.sitebouwer_paginas,
+        app.sitebouwer_revisies
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_cms_collecties') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_cms_collecties,
+        app.sitebouwer_cms_items,
+        app.sitebouwer_formulieren,
+        app.sitebouwer_inzendingen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_redirects') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_redirects,
+        app.sitebouwer_domein_koppelingen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_media') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_media TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

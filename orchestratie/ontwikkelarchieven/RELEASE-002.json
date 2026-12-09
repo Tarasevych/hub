@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "taakId": "RELEASE-002",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "RELEASE-002 · Зведений випуск SiteBouwer (Етапи 1–4 у стилі Wix Harmony) та KOPPEL-001 (Microsoft Entra/OAuth і розмежування інтеграцій)",
+  "opdracht": "Об’єднати поверх живої бази 20261208-093451 (c6474467bb49108db0b2fc750f2c998cef0c5ef6 / d0b9843d) усі завершені розробки: KOPPEL-001 (відновлення Microsoft OAuth/Entra, xms_edov та розмежування адмін-керування ключів і клієнтського хабу інтеграцій) і консолідований конструктор сайтів і сторінок SiteBouwer (Етапи 1–4 у SITEBOUWER-005: студія Wix Harmony, гібридний ШІ-майстер і пісочниця, WCAG/LCP-аудит, CMS-колекції та 8 вертикалей, форми v4, власні домени vitrine і 301/302, OpenGraph/JSON-LD, міст Werkblad v3, медіатека з magic-bytes, SVG-роздільники, анімації, чисто-CSS Lightbox, 8-точкове масштабування, Smart Guides 7 px, багатомовність hreflang і ZIP/HTML-імпорт/експорт), пройти всі тести та аудити й випустити офіційний пакет оновлення.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/release-002-20261209-154500",
+    "basisTak": "integratie",
+    "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+    "basisVersie": "20261208-093451",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "гілки завершених розробок",
+      "omschrijving": "Об’єднані перевірені гілки KOPPEL-001 та SITEBOUWER-005 (Етапи 1–4).",
+      "bewijzen": [
+        "orchestratie/taken/KOPPEL-001.json",
+        "orchestratie/ontwikkelarchieven/KOPPEL-001.json",
+        "orchestratie/taken/SITEBOUWER-001.json",
+        "orchestratie/taken/SITEBOUWER-005.json",
+        "orchestratie/ontwikkelarchieven/SITEBOUWER-005.json",
+        "orchestratie/onderwerpen/sitebouwer.json"
+      ]
+    },
+    {
+      "soort": "живий стан сайту та правила координації",
+      "omschrijving": "Жива версія /api/version, встановлений стан і політика складання пакетів.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/beleid.json",
+        "orchestratie/geinstalleerd.json",
+        "orchestratie/taken/RELEASE-002.json"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-09T14:48:00Z",
+      "stap": "Створено ізольований worktree release-002 від integratie (d0b9843d) і перевірено збіг з живим /api/version (20261208-093451 @ c6474467bb49)."
+    },
+    {
+      "tijd": "2026-12-09T14:52:00Z",
+      "stap": "Без втрат об’єднано KOPPEL-001 (6ccdab3c) та SITEBOUWER-005 (4b28c59d), вручну узгоджено всі 9 конфліктних точок навігації, прапорців і оболонки Hub (вкладки integrations та sites)."
+    },
+    {
+      "tijd": "2026-12-09T14:56:00Z",
+      "stap": "Зареєстровано задачу RELEASE-002, облік об’єднання (samenvoeging) та консолідоване досьє із поясненнями risicoUitleg для міграцій 0369–0373 і серверних шляхів."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Збереження обох вкладок «Інтеграції» (koppel-scheiding-v1) і «Сайти» (sitebouwer-v1) за незалежними прапорцями VLAG-001",
+      "reden": "Обидві функції безпечно вимкнені за замовчуванням після оновлення і вмикаються власником окремо через панель прапорців без побічних ефектів.",
+      "alternatief": "Увімкнення функцій за замовчуванням або випуск однієї без іншої залишило б частину готових розробок поза випуском."
+    },
+    {
+      "keuze": "Окреме злиття KOPPEL-001 та SITEBOUWER-005 із --no-ff в ізольованому release-002 без зміни первинних гілок",
+      "reden": "Зберігає повну історію комітів та авторських внесків (BIJDRAGEN) для автоматичної генерації маніфесту і TRACE-001.",
+      "alternatief": "Squash-коміт стер би посилання на попередні внески та міграційні контексти."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0369_koppel_beheer_klant_scheiding_v1.sql", "omschrijving": "Прапорець koppel-scheiding-v1 (false/false) для розмежування керування інтеграціями адміна та клієнтського хабу." },
+    { "soort": "toegevoegd", "pad": "migrations/0370_sitebouwer_v1.sql", "omschrijving": "Таблиці sitebouwer_sites, sitebouwer_paginas, sitebouwer_revisies (FORCE RLS) та прапорець sitebouwer-v1 (false/false)." },
+    { "soort": "toegevoegd", "pad": "migrations/0371_sitebouwer_cms_en_formulieren.sql", "omschrijving": "Таблиці CMS-колекцій, записів, форм v4 та вхідних заявок із FORCE RLS." },
+    { "soort": "toegevoegd", "pad": "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql", "omschrijving": "Таблиці перенаправлень 301/302 і прив’язки власних доменів вітрини vitrine із FORCE RLS." },
+    { "soort": "toegevoegd", "pad": "migrations/0373_sitebouwer_media_en_talen.sql", "omschrijving": "Таблиця медіатеки sitebouwer_media (FORCE RLS) та стовпець talen_json." },
+    { "soort": "gewijzigd", "pad": "migrations/rechten.sql", "omschrijving": "Ідемпотентні права SELECT/INSERT/UPDATE/DELETE для mijnruimte_app і mijnruimte_system на всі таблиці app.sitebouwer_*." },
+    { "soort": "gewijzigd", "pad": "backend/aanmeld-sleutels.ts", "omschrijving": "Відновлення читання ключів OAuth і підтримка Microsoft Entra ID без витоків секретів." },
+    { "soort": "gewijzigd", "pad": "backend/aanmeld-koppel.ts", "omschrijving": "Самоперевірка Microsoft OAuth та очищення чутливих полів для клієнтського подання." },
+    { "soort": "toegevoegd", "pad": "backend/beheer-integraties.ts", "omschrijving": "Розділені маршрути керування адмін-інтеграціями та клієнтським оглядом /api/owner/integraties/klant-overzicht." },
+    { "soort": "gewijzigd", "pad": "backend/index.ts", "omschrijving": "Підключення адмін-інтеграцій KOPPEL-001 та всіх маршрутів SiteBouwer (ядро, CMS, форми, вітрина, Werkblad-міст, медіа) через metSchrijfwacht." },
+    { "soort": "gewijzigd", "pad": "server/start.ts", "omschrijving": "Публічне приймання форм POST /api/vitrine/inzending, публічні вітрини /s/:slug і власні домени vitrine з DOMEIN-001." },
+    { "soort": "gewijzigd", "pad": "src/App.tsx", "omschrijving": "Узгоджена інтеграція лінивих вкладок «Інтеграції» (koppel-scheiding-v1) та «Сайти» (sitebouwer-v1) у Hub." },
+    { "soort": "gewijzigd", "pad": "src/CanoniekOmlijsting.tsx", "omschrijving": "Умовне приховування вкладок hub/integrations і hub/sites у боковому меню за їхніми прапорцями." },
+    { "soort": "gewijzigd", "pad": "shared/vlaggen.ts", "omschrijving": "Описи та метадані для прапорців koppel-scheiding-v1 і sitebouwer-v1." },
+    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Перебудовано каталог пошуку UI під час складання (2642 елементи)." },
+    { "soort": "toegevoegd", "pad": "orchestratie/taken/RELEASE-002.json", "omschrijving": "Реєстраційна картка зведеного випуску RELEASE-002." },
+    { "soort": "toegevoegd", "pad": "orchestratie/ontwikkelarchieven/RELEASE-002.json", "omschrijving": "Зведене доказове досьє TRACE-001 випуску RELEASE-002." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer-001..005.test.ts",
+      "uitkomst": "Пройдено 53/53 перевірок (001: 15/15, 002: 9/9, 003: 13/13, 004: 9/9, 005: 7/7)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs menu-v2 / vlag-001-pakket / migraties-terugdraaibaar-20261117 / meldlink-001-20261116 / tech-bundels",
+      "uitkomst": "Пройдено 169 безбазових перевірок: menu-v2 (35/35), vlag-001-pakket (11/11), migraties-terugdraaibaar (79/79 вкл. 0369..0373), meldlink-001 (26/26; крок G без БД пропущено), tech-bundels (18/18 до кроку DATABASE_URL_ONTBREEKT)."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs",
+      "uitkomst": "Пройдено (вихід 0): 670 кодів дій, 841 ACTIE_LABELS, 'overig': 0; VLAG-002 OK (90 прапорців)."
+    },
+    {
+      "opdracht": "npm run typecheck:server & npx tsc --noEmit -p tsconfig.json (фільтр об’єднаних файлів)",
+      "uitkomst": "typecheck:server — вихід 0 (0 помилок); клієнтський tsc по файлах SiteBouwer, KOPPEL-001, App.tsx, CanoniekOmlijsting.tsx і server/start.ts — 0 помилок."
+    },
+    {
+      "opdracht": "$env:NODE_ENV='production'; npm run build && node scripts/zoek-ui-catalogus.mjs --controle",
+      "uitkomst": "Вихід 0: усі 14 статичних аудитів + vite build (4528 модулів, 1m 38s) + build:server (dist-server/, 1864ms) + каталог пошуку actueel (2642 елементи)."
+    }
+  ],
+  "beperkingen": [
+    "Прапорці koppel-scheiding-v1 і sitebouwer-v1 типово вимкнено (false/false) до свідомого ввімкнення власником після встановлення.",
+    "Встановлення на бойовий сервер 10.77.0.10 у межах підготовки випуску не запускається й вимагає схвалення власником ключем доступу в Admin → Оновлення.",
+    "Інтеграційні тести з реальною PostgreSQL (DATABASE_URL) у цьому Windows worktree не запускалися (пройдено безбазові тести та перевірку міграцій SQL на зворотну сумісність)."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0369_koppel_beheer_klant_scheiding_v1.sql",
+      "uk": "Ідемпотентно реєструє вимкнений за замовчуванням прапорець koppel-scheiding-v1 (aan=false, standaard=false) через ON CONFLICT (sleutel) DO NOTHING без змін існуючих таблиць або прав.",
+      "nl": "Registreert idempotent de standaard-uit functievlag koppel-scheiding-v1 (aan=false, standaard=false) via ON CONFLICT DO NOTHING zonder wijzigingen aan bestaande tabellen."
+    },
+    {
+      "pad": "migrations/0370_sitebouwer_v1.sql",
+      "uk": "Додає три ізольовані таблиці конструктора сайтів із FORCE ROW LEVEL SECURITY за (user_id, ruimte) і реєструє вимкнений за замовчуванням прапорець sitebouwer-v1 без зміни наявних даних.",
+      "nl": "Voegt drie geïsoleerde SiteBouwer-tabellen toe met FORCE ROW LEVEL SECURITY op (user_id, ruimte) en registreert standaard-uit vlag sitebouwer-v1."
+    },
+    {
+      "pad": "migrations/0371_sitebouwer_cms_en_formulieren.sql",
+      "uk": "Додає ізольовані таблиці CMS-колекцій, записів, форм і заявок конструктора із FORCE ROW LEVEL SECURITY за (user_id, ruimte) виключно для нової функціональності.",
+      "nl": "Voegt geïsoleerde CMS-collectie-, item-, formulier- en inzendtabellen toe met FORCE ROW LEVEL SECURITY op (user_id, ruimte)."
+    },
+    {
+      "pad": "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql",
+      "uk": "Додає таблиці перенаправлень 301/302 і прив’язки власних доменів вітрини vitrine з FORCE ROW LEVEL SECURITY і захистом системних доменів платформи.",
+      "nl": "Voegt tabellen voor 301/302-redirects en vitrine-domeinkoppelingen toe met FORCE ROW LEVEL SECURITY en bescherming van systeemdomeinen."
+    },
+    {
+      "pad": "migrations/0373_sitebouwer_media_en_talen.sql",
+      "uk": "Додає таблицю медіатеки sitebouwer_media із FORCE ROW LEVEL SECURITY (обмеження 2 МБ на запис) та необов’язковий стовпець talen_json у таблиці sitebouwer_sites.",
+      "nl": "Voegt de tabel sitebouwer_media met FORCE ROW LEVEL SECURITY (limiet 2 MB) en een optionele kolom talen_json aan sitebouwer_sites toe."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Ідемпотентно надає права SELECT, INSERT, UPDATE і DELETE прикладним ролям mijnruimte_app та mijnruimte_system виключно на нові таблиці app.sitebouwer_* без DDL і прав суперкористувача.",
+      "nl": "Verleent idempotent SELECT, INSERT, UPDATE en DELETE aan mijnruimte_app en mijnruimte_system uitsluitend op de nieuwe app.sitebouwer_*-tabellen."
+    },
+    {
+      "pad": "backend/aanmeld-sleutels.ts",
+      "uk": "Виправляє зчитування зашифрованих ключів OAuth (GitHub, Microsoft Entra ID, Apple) з owner_vault_v1 та гарантує маскування секретів із видачею назовні лише публічних ідентифікаторів.",
+      "nl": "Herstelt het lezen van versleutelde OAuth-sleutels uit owner_vault_v1 en maskeert alle geheimen zodat alleen publieke id's worden teruggegeven."
+    },
+    {
+      "pad": "backend/aanmeld-koppel.ts",
+      "uk": "Виконує адмін-перевірки запису й самоперевірки OAuth провайдерів, очищаючи внутрішні деталі помилок та назви серверних ключів у клієнтських поданнях.",
+      "nl": "Voert eigenaarscontroles uit voor OAuth-configuratie en zelftests, en verwijdert interne details en sleutelnamen uit klantweergaven."
+    },
+    {
+      "pad": "backend/beheer-integraties.ts",
+      "uk": "Надає відокремлені маршрути адмін-конфігурації інтеграцій (лише через adminContext) та особистий огляд підключень клієнта із суворою ізоляцією за auth.user.id без секретів.",
+      "nl": "Biedt gescheiden routes voor beheerdersintegraties via adminContext en een persoonlijk klantoverzicht op basis van auth.user.id zonder geheimen."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Підключає адмін-маршрути інтеграцій KOPPEL-001 та захищені маршрути SiteBouwer крізь штатну обгортку metSchrijfwacht та перевірку відповідних прапорців функцій.",
+      "nl": "Registreert beheerdersintegratieroutes van KOPPEL-001 en alle SiteBouwer-routes via metSchrijfwacht en verplichte functievlagcontroles."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Додає публічний маршрут приймання форм POST /api/vitrine/inzending із rate-limit/honeypot, публічні сайти /s/:slug під VITRINE_CSP та маршрутизацію власних доменів dienst === 'vitrine'.",
+      "nl": "Voegt publieke POST /api/vitrine/inzending met rate-limit/honeypot, publieke sites /s/:slug onder VITRINE_CSP en routering voor eigen domeinen met dienst === 'vitrine' toe."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі досьє, тести, маніфести та шаблони повністю очищено від паролів, токенів і ключів доступу."
+  }
+}

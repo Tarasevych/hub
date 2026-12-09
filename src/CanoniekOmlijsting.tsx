@@ -1,6 +1,7 @@
 import{heropenToestemming}from'./toestemming/toestemming';
 import{useHuidigeRuimte,ruimteFilterActief}from'./tech/ruimtes/ruimte-signaal';
 import{paginaVerborgen,useFotoVlaggen}from'./foto/foto-vlaggen';
+import{useVlag}from'./functievlag-lezen';
 import{lazy,Suspense}from'react';import{useRuimtesV2}from'./tech/ruimtes/ruimtes-vlag';
 // 28.10.2026: ruimtewissel onderaan het zijmenu (vervangt de zwevende strook onderaan); alleen met vlag tech-ruimtes-v2 en een technisch profiel.
 const ZijbalkRuimte=lazy(()=>import('./tech/ruimtes/ZijbalkRuimte'));
@@ -326,7 +327,7 @@ export default function CanonicalChrome({lang,theme,current,items,tabs,activeTab
  // Etap 3: in «простий» staan de onderdelen van «розширений» (mcp.*) niet in het menu; eigen kopieën blijven (zelf geplaatst).
  const wModus=huidigeModus(useWeergave());
  // У звичайному просторі техярлики приховані, доки адміністратор не дозволив їх і користувач сам їх не розмістив; у технічному просторі показується лише керування.
- const fotoVlaggen=useFotoVlaggen();const weergave=useMemo(()=>{const w=menuWeergave(zijbalk,{diensten:entries.map(e=>e.id),toegestaan}),tech=oppervlak==='technisch',b=(rs:Rij[])=>rs.filter(r=>!(r.pagina&&paginaVerborgen(r.dienst,r.pagina))/* UI-002 */&&(tech?isSiteBeheer(r.dienst)||(!!r.pagina&&isBeheerPagina(r.dienst,r.pagina)):isItemZichtbaarInGebruiker(r.item,!!r.kopie,zijbalk.items,yarlykMag,apiPlat))),m=(rs:Rij[])=>wModus&&!tech?rs.filter(r=>r.kopie||zichtbaar(r.dienst,r.pagina||'',wModus)):rs;return{snelbalk:b(w.snelbalk),zijbalk:b(w.zijbalk),start:b(w.start),secties:Object.fromEntries(Object.entries(w.secties).map(([d,rs])=>[d,m(b(rs))]))}},[zijbalk,entries,toegestaan,wModus,oppervlak,fotoVlaggen,yarlykMag,apiPlat]);
+ const fotoVlaggen=useFotoVlaggen(),koppelScheidingAan=useVlag('koppel-scheiding-v1',false),sitebouwerAan=useVlag('sitebouwer-v1',false);const weergave=useMemo(()=>{const w=menuWeergave(zijbalk,{diensten:entries.map(e=>e.id),toegestaan}),tech=oppervlak==='technisch',b=(rs:Rij[])=>rs.filter(r=>!(r.pagina&&paginaVerborgen(r.dienst,r.pagina))/* UI-002 */&&!(r.dienst==='hub'&&r.pagina==='integrations'&&!koppelScheidingAan)/* KOPPEL-001 */&&!(r.dienst==='hub'&&r.pagina==='sites'&&!sitebouwerAan)&&(tech?isSiteBeheer(r.dienst)||(!!r.pagina&&isBeheerPagina(r.dienst,r.pagina)):isItemZichtbaarInGebruiker(r.item,!!r.kopie,zijbalk.items,yarlykMag,apiPlat))),m=(rs:Rij[])=>wModus&&!tech?rs.filter(r=>r.kopie||zichtbaar(r.dienst,r.pagina||'',wModus)):rs;return{snelbalk:b(w.snelbalk),zijbalk:b(w.zijbalk),start:b(w.start),secties:Object.fromEntries(Object.entries(w.secties).map(([d,rs])=>[d,m(b(rs))]))}},[zijbalk,entries,toegestaan,wModus,oppervlak,fotoVlaggen,koppelScheidingAan,sitebouwerAan,yarlykMag,apiPlat]);
  // Punt 17: een ZELF gekozen kleur wijkt af van de kleur van de dienst van herkomst; die markeren we, zodat de CSS hem altijd toont.
  const eigenKleur=(r?:Rij)=>r&&r.accent!==(DIENST_ACCENT[r.dienst as keyof typeof DIENST_ACCENT]||'grijs')?'ja':undefined;
  const dienstLabel=(d:string)=>(d==='mcp'&&(oppervlak==='technisch'||!apiPlat)?TECH_NAAM[lang].mcp:undefined)||MENU_CATALOG.find(e=>e.id===d)?.[lang]||d;

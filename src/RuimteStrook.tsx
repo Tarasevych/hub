@@ -9,15 +9,24 @@ import { useEffect } from 'react';
 import { Lock, ShieldCheck, Snowflake, Users } from 'lucide-react';
 import { RUIMTE_NAAM, ruimteRegel, type RuimteFeiten, type RuimteGesloten } from '../shared/ruimte-weergave';
 import { canonicalNavigationUrl } from './canoniek-navigatie';
+import { vlagNu } from './functievlag-lezen';
 import { publiceerPaginaSignaal, verwijderPaginaSignaal } from './canoniek-meldingen';
 
 export type Taal = 'uk' | 'nl';
 const tr = (lang: Taal, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
 
 export const RUIMTE_VERBIND_TAB = 'verbindingen';
-export const ruimteVerbindAdres = (lang: Taal): string => {
-  try { return canonicalNavigationUrl('ai', RUIMTE_VERBIND_TAB, lang); }
-  catch { return `/${RUIMTE_VERBIND_TAB}`; }
+export const ruimteVerbindAdres = (lang: Taal, opt?: { technisch?: boolean; koppelScheiding?: boolean }): string => {
+  const scheiding = opt?.koppelScheiding ?? vlagNu('koppel-scheiding-v1', false);
+  try {
+    if (scheiding) {
+      if (opt?.technisch) return `${canonicalNavigationUrl('mcp', 'agents', lang).replace(/#.*$/, '')}#technisch`;
+      return canonicalNavigationUrl('hub', 'integrations', lang);
+    }
+    return canonicalNavigationUrl('ai', RUIMTE_VERBIND_TAB, lang);
+  } catch {
+    return scheiding ? (opt?.technisch ? '/agents#technisch' : '/integraties') : `/${RUIMTE_VERBIND_TAB}`;
+  }
 };
 /** Wat de knop zegt, per weigeringscode: nooit «Спробуйте ще раз», altijd de stap die werkelijk helpt. */
 export const ruimteActieTekst = (code: string, lang: Taal): string =>
@@ -54,7 +63,7 @@ export function RuimteStrook({ feiten, lang }: { feiten: RuimteFeiten | null; la
       berichtUk: feiten.uitleg.uk,
       berichtNl: feiten.uitleg.nl,
       contextLabel: RUIMTE_NAAM[feiten.ruimte][lang],
-      link: ruimteVerbindAdres(lang),
+      link: ruimteVerbindAdres(lang, { technisch: feiten.ruimte === 'technisch' }),
     });
     return () => verwijderPaginaSignaal('band:ruimte-actief');
   }, [feiten, lang]);
@@ -77,7 +86,7 @@ export function RuimteStrook({ feiten, lang }: { feiten: RuimteFeiten | null; la
  * mag de mens zien zonder de uitleg te hoeven lezen.
  */
 export function RuimteGeslotenVlak({ gesloten, lang, actie = true }: { gesloten: RuimteGesloten; lang: Taal; actie?: boolean }) {
-  const href = ruimteVerbindAdres(lang);
+  const href = ruimteVerbindAdres(lang, { technisch: gesloten.code === 'KEUZE_ONTBREEKT' || gesloten.code === 'BEVROREN' });
   useEffect(() => {
     const id = `band:ruimte-gesloten:${gesloten.dienstNaam.nl}`;
     const kUk = gesloten.code === 'BEVROREN' ? 'Заморожено' : gesloten.code === 'KEUZE_ONTBREEKT' ? 'Технічний простір ще порожній' : 'Служба вимкнена в технічному просторі';
