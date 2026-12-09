@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "FACTUUR-001/20261209-224430-antigravity",
+  "taakId": "FACTUUR-001",
+  "tijd": "2026-12-09T22:44:30.844Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Прості рахунки з картки CRM, повний ланцюжок CRM - Пошта - Сповіщення та прозорість обробки ШІ в Пошті з діями виправлення і скасування",
+    "nl": "Eenvoudige facturen vanuit CRM, keten CRM - Post - Meldingen en AI-transparantie in Post met corrigeren en terugdraaien"
+  },
+  "tak": "feature/factuur-001-20261209-231550",
+  "pr": null,
+  "commits": [
+    "90e51a1ee6d1ed1ad379324d7bf8119315c8892d"
+  ]
+}

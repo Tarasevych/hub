@@ -17,6 +17,7 @@ import { SERVICE_HOSTS } from './deployment-identiteit';
 import { inLade, isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { veiligeMailUriId, veiligeMrUriId } from '../shared/ecosysteem-uri';
 import { Klantfout } from './klantrelatiebeheer-invoer';
+import { facturenVoorBericht } from './eenvoudige-facturen';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { huidigeLade, ladeVoorVerzoek } from './mail-ruimte';
 import { notitieLezen, notitieMaken } from './notities-vnext';
@@ -32,7 +33,7 @@ export type MailBrugAuthorize = (event: Record<string, unknown>, body: unknown) 
 type Context = { event: Record<string, unknown>; body: unknown; params: Record<string, string> };
 
 export type BrugBronSoort = 'bericht' | 'bijlage';
-export type BrugDoelSoort = 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant';
+export type BrugDoelSoort = 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant' | 'factuur';
 
 export type BrugKoppelingRij = {
   sleutel: string;
@@ -208,6 +209,7 @@ async function registreerMailBrugInGraaf(
       afstemming: { dienst: 'afstemming', soort: 'kaart' },
       agenda: { dienst: 'agenda', soort: 'afspraak' },
       klant: { dienst: 'crm', soort: 'klant' },
+      factuur: { dienst: 'crm', soort: 'factuur' },
     };
     const doel = doelMap[rij.doelSoort];
     await registreerEcosysteemKoppeling(lade, {
@@ -366,7 +368,36 @@ export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
           return error('MAIL_BRUG_INVOER_ONGELDIG', 400);
         }
         const koppelingen = await lijstBruggenVoorBericht(lade, accountId, messageId);
-        return json({ ok: true, ruimte: lade.ruimte, koppelingen });
+        const facturen = await facturenVoorBericht(lade, messageId).catch(() => []);
+        const extra: BrugKoppelingRij[] = facturen.map((f) => ({
+          sleutel: `factuur:${f.id}`,
+          bronSoort: 'bericht',
+          accountId,
+          messageId,
+          bijlageId: '',
+          doelSoort: 'factuur',
+          doelId: f.id,
+          href: `https://${SERVICE_HOSTS.crm}${f.routes.crm}`,
+          aangemaaktOp: f.aangemaaktOp,
+        }));
+        const bekendeKlanten = new Set(koppelingen.filter((k) => k.doelSoort === 'klant').map((k) => k.doelId));
+        for (const f of facturen) {
+          if (f.klantId && !bekendeKlanten.has(f.klantId)) {
+            bekendeKlanten.add(f.klantId);
+            extra.push({
+              sleutel: `klant:${f.klantId}:factuur:${f.id}`,
+              bronSoort: 'bericht',
+              accountId,
+              messageId,
+              bijlageId: '',
+              doelSoort: 'klant',
+              doelId: f.klantId,
+              href: `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(f.klantId)}&factuur=${encodeURIComponent(f.id)}`,
+              aangemaaktOp: f.aangemaaktOp,
+            });
+          }
+        }
+        return json({ ok: true, ruimte: lade.ruimte, koppelingen: [...koppelingen, ...extra], facturen });
       },
     ],
 

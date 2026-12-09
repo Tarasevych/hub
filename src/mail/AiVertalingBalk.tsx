@@ -43,6 +43,7 @@ import {
 import { InfoTip } from '../InfoTip';
 import { aiHrefOplossen, herlaadAiStaat, zetDienstAkkoord, zetMotorGebruik, useBalkSessieVerborgen, useLaatsteAiStaat, useMotorVoorkeur, zetAiBalkTonen, zetBalkSessieVerborgen, zetMotorVoorkeur } from './ai-staat';
 import AiUitleg from './AiUitleg';
+import AiVerwerkingBadge from './AiVerwerkingBadge';
 import MotorKiezer, { MotorLogo } from './MotorKiezer';
 import { lokaalExtra, lokaalGebruik, LokaleFout, useLokaleStand, vatSamenLokaal, vertaalLokaal } from './lokale-motor';
 import { andereMotor, kiesMotor, LOKAAL_MOTOR_ID, MOTOR_AUTO, motorenVoorPost, verwerktDoor, type MotorKaart, type MotorPrijzen } from '../../shared/mail-ai-motor';
@@ -929,11 +930,60 @@ export default function AiVertalingBalk({
           )}
         </div>
       )}
-      {lastResult && !errorText && (
-        <p className="ai-vb-verwerkt" data-testid="ai-vb-verwerkt">
-          <ShieldCheck size={13} aria-hidden="true" />
-          {t('Оброблено: ', 'Verwerkt: ')}{verwerktDoor({ lokaal: lastResult.motorId === LOKAAL_MOTOR_ID, aanbiederId: lastResult.aanbiederId, agentName: lastResult.agentName, dienst: lastResult.dienstId ? dienst.find(d => d.id === lastResult.dienstId) || null : null }, nl)}
-        </p>
+      {(lastResult || messageId) && !errorText && (
+        <AiVerwerkingBadge
+          lang={nl ? 'nl' : 'uk'}
+          accountId={accountId}
+          berichtId={messageId}
+          verwerkContext={context}
+          liveVerwerking={
+            lastResult
+              ? {
+                  id: lastResult.aiVerwerkingId,
+                  soort: lastResult.mode === 'translate' ? 'vertaling' : 'samenvatting',
+                  actorNaam: verwerktDoor(
+                    {
+                      lokaal: lastResult.motorId === LOKAAL_MOTOR_ID,
+                      aanbiederId: lastResult.aanbiederId,
+                      agentName: lastResult.agentName,
+                      dienst: lastResult.dienstId ? dienst.find((d) => d.id === lastResult.dienstId) || null : null,
+                    },
+                    nl,
+                  ),
+                  motorId: lastResult.motorId,
+                  doelTaal: lastResult.targetLang,
+                  watGewijzigd:
+                    lastResult.mode === 'translate'
+                      ? t(`Перекладено на ${lastResult.targetLang}`, `Vertaald naar ${lastResult.targetLang}`)
+                      : t('ШІ-аналіз листа', 'AI-analyse van bericht'),
+                  origineelTekst: bodyText || subject,
+                  resultaatTekst: lastResult.translations
+                    ? Object.values(lastResult.translations).join('\n')
+                    : lastResult.summary?.headline || lastResult.purpose?.whatAbout || lastResult.contextAnalysis?.overview || '',
+                }
+              : null
+          }
+          onCorrigeren={(rec) => {
+            if (lastResult && lastResult.mode === 'translate' && rec.gecorrigeerdTekst) {
+              const keys = Object.keys(lastResult.translations || {});
+              if (keys.length === 1) {
+                const updated = { [keys[0]]: rec.gecorrigeerdTekst };
+                onTranslationsReady(updated, lastResult.detectedSourceLang || '', {
+                  motorNaam: lastResult.motorNaam || '',
+                  doelTaal: lastResult.targetLang,
+                  onvertaald: 0,
+                });
+              }
+            }
+          }}
+          onTerugdraaien={() => {
+            onTranslationsReady({}, '', { motorNaam: '', doelTaal: targetLang, onvertaald: 0 });
+            onToggleTranslationActive(false);
+            setHasTranslation(false);
+            setLastResult(null);
+            setActiveMode(null);
+          }}
+        />
       )}
 
       {lastResult && activeMode === 'translate' && (

@@ -29,7 +29,7 @@ export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'toegang', uk: 'Способи входу та доступ', nl: 'Aanmeldmethoden en toegang', patroon: '^(access\\.|aanmeld\\.|aanmelden\\.|owner\\.aanmelden\\.|owner\\.profiel\\.|owner\\.domein\\.(aanmelden|passkey)\\.|bevestigen\\.|beveiliging\\.|code\\.|inlog\\.|koppelen\\.|koppeling\\.|matrix\\.gewijzigd$|niet-ik$|fout-symbool$|plaats-eis\\.|stap-op$|telegram-sterk$|telegram\\.|venster\\.geopend$|widget\\.|wijziging\\.|owner\\.step_up|passkey_|toegang|toegangscode_|gast_|(TELEGRAM|PASSKEY|PASSWORD|MICROSOFT|DISCORD|APPLE|GITHUB)_COMPLETE$)' },
   { id: 'sessie', uk: 'Входи та сесії', nl: 'Aanmeldingen en sessies', patroon: '^(sign_in|owner_sign_in_|owner_first_google_binding$|account\\.email\\.conflict$|sessie\\.|identity_linked|email_conflict|service_handoff|owner\\.(session|tab|redirect|auth|account|account-menu|security|browser)\\.|owner\\.browser\\.|GOOGLE_|LOGIN_|TRANSACTION_|PRIMARY_REDIRECT_|POPUP_|IDENTITY_|SERVICE_SESSION_)' },
   { id: 'mail', uk: 'Пошта', nl: 'E-mail', patroon: '^(owner\\.mail\\.|mail\\.)' },
-  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|huis|sitebouwer)|cloud\\.|agenda\\.|huis\\.|notitie\\.|vitrine\\.|connector_|connectors\\.)' },
+  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|factuur|huis|sitebouwer)|cloud\\.|agenda\\.|huis\\.|notitie\\.|vitrine\\.|connector_|connectors\\.)' },
   { id: 'privacy', uk: 'Приватність', nl: 'Privacy', patroon: '^(owner\\.privacy|privacy\\.|owner\\.profile|owner\\.notifications|owner\\.meldingen\\.|owner\\.melding\\.|owner\\.ui)' },
 ];
 export const CATEGORIE_OVERIG: Categorie = { id: 'overig', uk: 'Інше', nl: 'Overig', patroon: '' };
@@ -570,6 +570,12 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.github.workflow.dispatch': ['Запущено вручну робочий процес дій GitHub', 'GitHub-werkstroom handmatig gestart'],
   'owner.mail.ai_vertaling.dienst_akkoord': ['Оновлено згоду на використання рушія перекладу в пошті', 'Toestemming voor vertaalmotor in e-mail bijgewerkt'],
   'owner.mail.ai_vertaling.settings': ['Змінено налаштування перекладу та ШІ у пошті', 'Instellingen voor AI-vertaling in e-mail gewijzigd'],
+  'owner.mail.ai_verwerking.geregistreerd': ['Зафіксовано прозорий запис обробки листа ШІ', 'Transparante registratie van AI-verwerking op bericht vastgelegd'],
+  'owner.mail.ai_verwerking.gecorrigeerd': ['Виправлено результат обробки листа ШІ без втрати оригіналу', 'Resultaat van AI-verwerking op bericht gecorrigeerd met behoud van origineel'],
+  'owner.mail.ai_verwerking.teruggedraaid': ['Скасовано обробку листа ШІ та відновлено оригінал', 'AI-verwerking op bericht teruggedraaid en origineel hersteld'],
+  'owner.factuur.aangemaakt': ['Створено простий рахунок із картки клієнта CRM', 'Eenvoudige factuur aangemaakt vanuit CRM-klantkaart'],
+  'owner.factuur.verzonden': ['Рахунок надіслано клієнту Поштою', 'Factuur verzonden naar klant via Post'],
+  'owner.factuur.betaald': ['Рахунок позначено як оплачений', 'Factuur gemarkeerd als betaald'],
   'owner.mail.compose.cancelled': ['Скасовано відкладене надсилання листа', 'Geplande verzending van e-mail geannuleerd'],
   'owner.mail.compose.scheduled': ['Заплановано відкладене надсилання листа', 'Verzending van e-mail ingepland'],
   'owner.mail.compose.send': ['Лист успішно надіслано зі скриньки', 'E-mail verzonden vanuit postvak'],

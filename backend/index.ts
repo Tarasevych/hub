@@ -166,6 +166,10 @@ import { aiWerkruimteRoutes } from './ai-werkruimte';
 import { aiEcosysteemRoutes } from './ai-ecosysteem';
 import { ecosysteemKoppelingenRoutes } from './ecosysteem-koppelingen';
 import { takenFederatieRoutes } from './taken-federatie';
+import {
+  eenvoudigeFacturenRoutes,
+  zetEenvoudigeFacturenVlagResolver,
+} from './eenvoudige-facturen';
 import { klantDossierRoutes, zetKlantDossierVlagResolver } from './klantrelatiebeheer-dossier';
 import { mailRegelsPijplijnRoutes, zetMailPijplijnVlagResolver } from './mail-regels-pijplijn';
 import { huisMqttBrugRoutes } from './huis-mqtt-brug';
@@ -847,6 +851,7 @@ const telegramSessiesIntrekken=(userId:string,ids:string[])=>sessiesIntrekkenMet
 const klantVlag = async (u: { id: string }) => (await flagsBerekenen(u as never, ['klantrelatiebeheer-v1']))[0]?.value === true;
 const bijlageWeergaveVlag = async (u: { id: string }) => (await flagsBerekenen(u as never, ['bijlage-weergave-gedeeld-v1']))[0]?.value === true;
 zetKlantDossierVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-dossier-v1'));
+zetEenvoudigeFacturenVlagResolver((userId) => aanmeldVlagAan(userId, 'eenvoudige-facturen-v1'));
 zetMailOpdrachtenVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-dossier-v1'));
 zetMailPijplijnVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-dossier-v1'));
 zetTelegramActieKaartVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-dossier-v1'));
@@ -1000,6 +1005,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   // Een geldige sessie zonder het recht 'api-platform' krijgt hier API_RECHT_VEREIST, nooit OWNER_API_SESSION_REQUIRED.
   ...klantrelatieRoutes(ownerRequireSession, { vlagAan: klantVlag }),
   ...klantDossierRoutes(ownerRequireSession as never),
+  ...eenvoudigeFacturenRoutes(ownerRequireSession as never),
   ...relatiehulpRoutes(ownerRequireSession, { vlagAan: klantVlag }),
   ...createSocialRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [SOCIAL_OVERZICHT_VLAG]))[0]?.value === true }),
   ...aiWerkruimteRoutes({ requireSession: ownerRequireSession as never, apparaatkeuzeVlagAan: async (u) => (await flagsBerekenen(u as never, ['ai-chat-apparaatkeuze-v1']))[0]?.value === true }),

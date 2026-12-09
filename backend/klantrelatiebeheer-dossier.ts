@@ -25,6 +25,8 @@ import {
   lijstEcosysteemKoppelingen,
   type EcosysteemKoppelingItem,
 } from './ecosysteem-koppelingen';
+import type { FactuurKetenRoutes, FactuurStatus } from '../shared/eenvoudige-factuur-model';
+import { facturenVoorDossier, isEenvoudigeFacturenAan } from './eenvoudige-facturen';
 import { kenmerk, Klantfout } from './klantrelatiebeheer-invoer';
 import { leesKlantgegevens } from './klantrelatiebeheer-opslag';
 import { klanttoegang, type Klantsessie } from './klantrelatiebeheer-toegang';
@@ -120,6 +122,20 @@ export interface DossierTaakItem {
 
 export type DossierBronToegang = 'ok' | 'afgeschermd';
 
+export interface DossierFactuurItem {
+  id: string;
+  factuurnummer: string;
+  titel: string;
+  totaalCent: number;
+  valuta: string;
+  status: FactuurStatus;
+  mailBerichtId: string;
+  aiVerwerkingId: string;
+  verzondenOp: string | null;
+  betaaldOp: string | null;
+  routes: FactuurKetenRoutes;
+}
+
 export interface KlantDossier360Data {
   ok: true;
   ruimte: 'prive' | 'technisch';
@@ -131,6 +147,7 @@ export interface KlantDossier360Data {
   afspraken: DossierAfspraakItem[];
   notities: DossierNotitieItem[];
   taken: DossierTaakItem[];
+  facturen: DossierFactuurItem[];
   koppelingen: EcosysteemKoppelingItem[];
   bronnenStatus: {
     mail: DossierBronToegang;
@@ -146,6 +163,7 @@ export interface KlantDossier360Data {
     afspraken: number;
     notities: number;
     taken: number;
+    facturen: number;
     koppelingen: number;
   };
 }
@@ -185,6 +203,7 @@ export interface KlantDossierAdapters {
     notities: DossierNotitieItem[];
     taken: DossierTaakItem[];
   }>;
+  leesFacturen?: (lade: Lade, klantId: string) => Promise<DossierFactuurItem[]>;
   audit?: (userId: string, klantId: string, ruimte: 'prive' | 'technisch') => Promise<void>;
 }
 
@@ -711,6 +730,24 @@ export async function bouwKlantDossier360(
     });
   await auditFn(user.id, klant.id, lade.ruimte);
 
+  const facturen: DossierFactuurItem[] = adapters.leesFacturen
+    ? await adapters.leesFacturen(lade, klant.id).catch(() => [])
+    : (await isEenvoudigeFacturenAan(user.id).catch(() => false))
+      ? (await facturenVoorDossier(lade, klant.id).catch(() => [])).map((f) => ({
+          id: f.id,
+          factuurnummer: f.factuurnummer,
+          titel: f.titel,
+          totaalCent: f.totaalCent,
+          valuta: f.valuta,
+          status: f.status,
+          mailBerichtId: f.mailBerichtId,
+          aiVerwerkingId: f.aiVerwerkingId,
+          verzondenOp: f.verzondenOp,
+          betaaldOp: f.betaaldOp,
+          routes: f.routes,
+        }))
+      : [];
+
   return {
     ok: true,
     ruimte: lade.ruimte,
@@ -722,6 +759,7 @@ export async function bouwKlantDossier360(
     afspraken,
     notities,
     taken,
+    facturen,
     koppelingen,
     bronnenStatus: {
       mail: mailOk ? 'ok' : 'afgeschermd',
@@ -737,6 +775,7 @@ export async function bouwKlantDossier360(
       afspraken: afspraken.length,
       notities: notities.length,
       taken: taken.length,
+      facturen: facturen.length,
       koppelingen: koppelingen.length,
     },
   };
