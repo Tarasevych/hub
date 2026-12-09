@@ -31,7 +31,8 @@ export interface BouwerHulpPaneelProps {
 }
 
 export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
-  const uk = p.taal === 'uk';
+  const { taal } = p;
+  const uk = taal === 'uk';
   const [zoek, setZoek] = useState('');
   const [categorie, setCategorie] = useState<HulpOnderwerpCategorie | 'alle'>('alle');
   const [vragen, setVragen] = useState<SiteBouwerHulpVraag[]>([]);
@@ -94,8 +95,8 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
           afzenderEmail,
           onderwerp,
           vraagTekst,
-          taal: p.taal,
-          bronPad: '/sitebouwer',
+          taal,
+          bronPad: '/sites',
         },
       );
       if (uit.vraag) {
@@ -105,7 +106,7 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
       setOnderwerp('');
       setVraagTekst('');
       setStatusMelding(
-        uk
+        taal === 'uk'
           ? 'Звернення збережено, передано до CRM і Центру сповіщень.'
           : 'Vraag opgeslagen en verbonden met CRM en het Meldingencentrum.',
       );
@@ -127,10 +128,10 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
         setVragen((oud) => oud.map((item) => (item.id === vraagId ? uit.vraag! : item)));
         setStatusMelding(
           uit.vraag.klantId
-            ? uk
+            ? taal === 'uk'
               ? 'Картку клієнта в CRM пов’язано.'
               : 'CRM-klantkaart gekoppeld.'
-            : uk
+            : taal === 'uk'
               ? 'Розблокуйте Sleutelkluis у «Способах входу», щоб завершити запис у CRM.'
               : 'Ontgrendel eerst de Sleutelkluis bij «Aanmeldmethoden» om in CRM op te slaan.',
         );
@@ -160,10 +161,10 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
       <div className='sb-hulp-kop'>
         <div className='sb-hulp-titel'>
           <HelpCircle size={16} aria-hidden='true' />
-          <strong>{uk ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen'}</strong>
+          <strong>{taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen'}</strong>
         </div>
         <button type='button' className='secondary' onClick={() => void laadOverzicht()} disabled={bezig}>
-          <RefreshCw size={13} aria-hidden='true' /> {uk ? 'Оновити' : 'Vernieuwen'}
+          <RefreshCw size={13} aria-hidden='true' /> {taal === 'uk' ? 'Оновити звернення' : 'Aanvragen vernieuwen'}
         </button>
       </div>
 
@@ -172,15 +173,15 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
 
       <div className='sb-hulp-zoek'>
         <label className='sb-veld-label'>
-          <span><Search size={13} aria-hidden='true' /> {uk ? 'Пошук підказок' : 'Zoek in tips'}</span>
+          <span><Search size={13} aria-hidden='true' /> {taal === 'uk' ? 'Пошук підказок' : 'Zoek in tips'}</span>
           <input
             type='search'
             value={zoek}
             onChange={(e) => setZoek(e.target.value)}
-            placeholder={uk ? 'Публікація, форма v4, CRM, домен…' : 'Publicatie, formulier v4, CRM, domein…'}
+            placeholder={taal === 'uk' ? 'Публікація, форма v4, CRM, домен…' : 'Publicatie, formulier v4, CRM, domein…'}
           />
         </label>
-        <div className='sb-hulp-cats' role='tablist' aria-label={uk ? 'Теми довідки' : 'Onderwerpen'}>
+        <div className='sb-hulp-cats' role='tablist' aria-label={taal === 'uk' ? 'Теми довідки' : 'Onderwerpen'}>
           {SITEBOUWER_HULP_CATEGORIEEN.map((cat) => (
             <button
               key={cat.id}
@@ -218,25 +219,25 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
       {vlagUit ? (
         <div className='sb-fout-balk'>
           <Lock size={14} aria-hidden='true' />{' '}
-          {uk
+          {taal === 'uk'
             ? 'Живий прийом звернень міні-довідки (прапорець sitebouwer-hulp-v1) зараз вимкнений.'
             : 'Live afhandeling van minihulp-vragen (vlag sitebouwer-hulp-v1) staat momenteel uit.'}
         </div>
       ) : (
         <>
           <div className='sb-hulp-formulier'>
-            <h4>{uk ? 'Форма зворотного зв’язку' : 'Feedback- en vraagformulier'}</h4>
+            <h4>{taal === 'uk' ? 'Форма зворотного зв’язку' : 'Feedback- en vraagformulier'}</h4>
             <div className='sb-cms-velden-grid'>
               <label className='sb-veld-label'>
-                <span>{uk ? 'Ім’я відправника' : 'Naam afzender'}</span>
+                <span>{taal === 'uk' ? 'Ім’я відправника' : 'Naam afzender'}</span>
                 <input
                   value={afzenderNaam}
                   onChange={(e) => setAfzenderNaam(e.target.value)}
-                  placeholder={uk ? 'Наприклад: Олена Коваль' : 'Bijv. Olena Koval'}
+                  placeholder={taal === 'uk' ? 'Наприклад: Олена Коваль' : 'Bijv. Olena Koval'}
                 />
               </label>
               <label className='sb-veld-label'>
-                <span>{uk ? 'Ел. пошта' : 'E-mailadres'}</span>
+                <span>{taal === 'uk' ? 'Ел. пошта' : 'E-mailadres'}</span>
                 <input
                   type='email'
                   value={afzenderEmail}
@@ -246,38 +247,38 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
               </label>
             </div>
             <label className='sb-veld-label'>
-              <span>{uk ? 'Тема звернення' : 'Onderwerp'}</span>
+              <span>{taal === 'uk' ? 'Тема звернення' : 'Onderwerp'}</span>
               <input
                 value={onderwerp}
                 onChange={(e) => setOnderwerp(e.target.value)}
-                placeholder={uk ? 'Наприклад: Налаштування форми чи домену' : 'Bijv. Formulier- of domeinvraag'}
+                placeholder={taal === 'uk' ? 'Наприклад: Налаштування форми чи домену' : 'Bijv. Formulier- of domeinvraag'}
               />
             </label>
             <label className='sb-veld-label'>
-              <span>{uk ? 'Опис питання або відгуку' : 'Uw vraag of terugkoppeling'}</span>
+              <span>{taal === 'uk' ? 'Опис питання або відгуку' : 'Uw vraag of terugkoppeling'}</span>
               <textarea
                 rows={3}
                 value={vraagTekst}
                 onChange={(e) => setVraagTekst(e.target.value)}
-                placeholder={uk ? 'Коротко опишіть ситуацію…' : 'Beschrijf uw vraag in het kort…'}
+                placeholder={taal === 'uk' ? 'Коротко опишіть ситуацію…' : 'Beschrijf uw vraag in het kort…'}
               />
             </label>
             <button type='button' className='sb-primair-knop' onClick={() => void verstuurVraag()}>
-              <Send size={14} aria-hidden='true' /> {uk ? 'Надіслати і зв’язати з CRM' : 'Verzenden en koppelen aan CRM'}
+              <Send size={14} aria-hidden='true' /> {taal === 'uk' ? 'Надіслати і зв’язати з CRM' : 'Verzenden en koppelen aan CRM'}
             </button>
 
             {laatsteAntwoord && (
               <div className='sb-hulp-antwoord' role='status'>
-                <strong>{uk ? 'Швидка підказка довідки:' : 'Directe tip uit minihulp:'}</strong>
+                <strong>{taal === 'uk' ? 'Швидка підказка довідки:' : 'Directe tip uit minihulp:'}</strong>
                 <p>{laatsteAntwoord.aiAntwoord}</p>
                 <div className='sb-hulp-bruggen-rij'>
                   {laatsteAntwoord.klantId ? (
                     <a className='sb-brug-link' href={laatsteAntwoord.klantHref || klantHrefVoor(laatsteAntwoord.klantId)}>
-                      <Users size={13} aria-hidden='true' /> {uk ? 'Картка клієнта в CRM' : 'CRM-klantkaart'}
+                      <Users size={13} aria-hidden='true' /> {taal === 'uk' ? 'Картка клієнта в CRM' : 'CRM-klantkaart'}
                     </a>
                   ) : null}
                   <a className='sb-brug-link' href={laatsteAntwoord.meldingHref || meldingHrefVoor(laatsteAntwoord.meldingEventId)}>
-                    <Bell size={13} aria-hidden='true' /> {uk ? 'Центр сповіщень' : 'Meldingencentrum'}
+                    <Bell size={13} aria-hidden='true' /> {taal === 'uk' ? 'Центр сповіщень' : 'Meldingencentrum'}
                   </a>
                 </div>
               </div>
@@ -286,11 +287,11 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
 
           <div className='sb-hulp-vragen'>
             <h4>
-              {uk ? `Отримані звернення (${vragen.length})` : `Ingekomen hulpvragen (${vragen.length})`}
+              {taal === 'uk' ? `Отримані звернення (${vragen.length})` : `Ingekomen hulpvragen (${vragen.length})`}
             </h4>
             {vragen.length === 0 ? (
               <p className='sb-leeg-tekst'>
-                {uk ? 'Поки немає звернень через міні-довідку.' : 'Nog geen vragen via de minihulp.'}
+                {taal === 'uk' ? 'Поки немає звернень через міні-довідку.' : 'Nog geen vragen via de minihulp.'}
               </p>
             ) : (
               <div className='sb-sites-rooster'>
@@ -313,11 +314,11 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
                           data-brug-doel='crm-klant'
                           href={v.klantHref || klantHrefVoor(v.klantId)}
                         >
-                          <Users size={13} aria-hidden='true' /> {uk ? 'Картка в CRM' : 'CRM-klantkaart'}
+                          <Users size={13} aria-hidden='true' /> {taal === 'uk' ? 'Картка в CRM' : 'CRM-klantkaart'}
                         </a>
                       ) : (
                         <button type='button' className='secondary' onClick={() => void syncNaarCrm(v.id)}>
-                          <Users size={13} aria-hidden='true' /> {uk ? 'Синхронізувати з CRM' : 'Koppelen aan CRM'}
+                          <Users size={13} aria-hidden='true' /> {taal === 'uk' ? 'Синхронізувати з CRM' : 'Koppelen aan CRM'}
                         </button>
                       )}
                       <a
@@ -325,7 +326,7 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
                         data-brug-doel='meldingencentrum'
                         href={v.meldingHref || meldingHrefVoor(v.meldingEventId)}
                       >
-                        <Bell size={13} aria-hidden='true' /> {uk ? 'Центр сповіщень' : 'Meldingencentrum'}
+                        <Bell size={13} aria-hidden='true' /> {taal === 'uk' ? 'Центр сповіщень' : 'Meldingencentrum'}
                       </a>
                     </div>
                     <div className='sb-site-kaart-acties'>

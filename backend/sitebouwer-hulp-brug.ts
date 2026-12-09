@@ -23,6 +23,7 @@ import {
   type SiteBouwerHulpVraag,
 } from '../shared/sitebouwer-hulp-model';
 import { alsGebruiker } from './ai-toestemmingen';
+import { SERVICE_HOSTS } from './deployment-identiteit';
 import { isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { meld as meldBasis, meldingVoorkeurenVan } from './melder';
@@ -580,7 +581,7 @@ export async function verwerkSiteBouwerCrmEnMeldingBrug(
       labelUk: 'Відкрити картку клієнта в CRM',
       labelNl: 'CRM-klantkaart openen',
       soort: 'navigeer',
-      href: klantHref,
+      href: `https://${SERVICE_HOSTS.crm}${klantHref}`,
     });
   }
   acties.push({
@@ -588,8 +589,12 @@ export async function verwerkSiteBouwerCrmEnMeldingBrug(
     labelUk: 'Відкрити SiteBouwer',
     labelNl: 'SiteBouwer openen',
     soort: 'navigeer',
-    href: '/sitebouwer',
+    href: `https://${SERVICE_HOSTS.hub}/sites`,
   });
+
+  const meldingDoelLink = klantId
+    ? `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(klantId)}`
+    : `https://${SERVICE_HOSTS.hub}/sites`;
 
   try {
     const geb = await slaOpFn(lade, {
@@ -606,7 +611,7 @@ export async function verwerkSiteBouwerCrmEnMeldingBrug(
           ? 'Сховище ключів було зачинене під час заявки — відкрийте його для синхронізації з CRM.'
           : 'Картку клієнта та запис у Центрі сповіщень пов’язано автоматично.',
       contextLabel: 'SiteBouwer',
-      link: klantHref || '/sitebouwer',
+      link: meldingDoelLink,
       acties,
       meta: {
         siteId: invoer.siteId || '',
@@ -627,13 +632,23 @@ export async function verwerkSiteBouwerCrmEnMeldingBrug(
     const voorkeuren = await voorkeurenFn(invoer.ownerUserId).catch(() => undefined);
     const magMelden = voorkeuren?.aan !== false && voorkeuren?.soorten?.systeem?.tonen !== false;
     if (magMelden) {
-      await meld(
-        invoer.ownerUserId,
-        'sitebouwer_inzending',
-        meldingTitel.slice(0, 160),
-        meldingBericht.slice(0, 320),
-        klantHref || '/sitebouwer',
-      );
+      if (klantId) {
+        await meld(
+          invoer.ownerUserId,
+          'sitebouwer_inzending',
+          meldingTitel.slice(0, 160),
+          meldingBericht.slice(0, 320),
+          `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(klantId)}`,
+        );
+      } else {
+        await meld(
+          invoer.ownerUserId,
+          'sitebouwer_inzending',
+          meldingTitel.slice(0, 160),
+          meldingBericht.slice(0, 320),
+          `https://${SERVICE_HOSTS.hub}/sites`,
+        );
+      }
     }
   } catch {
     // Помилка каналу сповіщення не повинна ламати приймання заявки.
@@ -728,7 +743,7 @@ export async function meldSiteBouwerPublicatieFout(
         bericht: meldingBericht.slice(0, 600),
         uitleg: 'Перевірте налаштування сторінок, аудит WCAG або обов’язкові поля перед повторною публікацією.',
         contextLabel: invoer.bron === 'sitebouwer-host' ? 'Живий редактор' : 'SiteBouwer',
-        link: invoer.bron === 'sitebouwer-host' ? '/sites' : '/sitebouwer',
+        link: `https://${SERVICE_HOSTS.hub}/sites`,
         meta: {
           bron: invoer.bron,
           siteId: invoer.siteId || '',
@@ -750,7 +765,7 @@ export async function meldSiteBouwerPublicatieFout(
         'sitebouwer_publicatie_fout',
         meldingTitel.slice(0, 160),
         meldingBericht.slice(0, 320),
-        invoer.bron === 'sitebouwer-host' ? '/sites' : '/sitebouwer',
+        `https://${SERVICE_HOSTS.hub}/sites`,
       );
     }
   } catch {

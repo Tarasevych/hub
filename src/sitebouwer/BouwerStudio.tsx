@@ -756,7 +756,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
               <Sparkles size={14} /> Lightbox · SVG
             </button>
             <button type='button' className={studioPaneel === 'hulp' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'hulp' ? null : 'hulp'))}>
-              <HelpCircle size={14} /> {uk ? 'Довідка' : 'Help'}
+              <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка SiteBouwer' : 'SiteBouwer-minihulp'}
             </button>
             <button type='button' className={werkbladModalOpen ? 'is-actief' : ''} onClick={() => setWerkbladModalOpen(true)}>
               <Code2 size={14} /> Werkblad v3 · SKILL.md
@@ -906,7 +906,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                     : studioPaneel === 'media' ? (uk ? 'Медіатека' : 'Mediabibliotheek')
                       : studioPaneel === 'seo' ? (uk ? 'SEO · Домен · 301' : 'SEO · Domein · 301')
                         : studioPaneel === 'talen' ? (uk ? 'Мови та Імпорт' : 'Talen & Import')
-                          : studioPaneel === 'hulp' ? (uk ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
+                          : studioPaneel === 'hulp' ? (taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
                             : 'Lightbox · SVG · Анімації'}
               </strong>
               <button type='button' className='sb-icon-btn' onClick={() => setStudioPaneel(null)}><X size={15} /></button>

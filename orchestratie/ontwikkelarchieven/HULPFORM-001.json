@@ -32,7 +32,7 @@
     },
     {
       "stap": "Створено src/sitebouwer/BouwerHulpPaneel.tsx, вбудовано панель до BouwerStudio.tsx і BouwerFormulierenPaneel.tsx та додано 1-клік перехід у MailDienstBruggen.tsx.",
-      "resultaat": "Перегенеровано shared/zoek-ui-knoppen.generated.ts (2643 елементи) і створено набір перевірок tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts."
+      "resultaat": "Перегенеровано shared/zoek-ui-knoppen.generated.ts (2650 елементів, зокрема кнопки з BouwerHulpPaneel.tsx), виправлено посилання сповіщень на канонічні адреси https://<host>/sites та https://<host>/klanten (26/26 у meldlink-001) і створено tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts."
     }
   ],
   "keuzes": [
@@ -183,7 +183,7 @@
     {
       "soort": "gewijzigd",
       "pad": "shared/zoek-ui-knoppen.generated.ts",
-      "omschrijving": "Оновлено каталог UI-елементів пошуку (2643 елементи) через scripts/zoek-ui-catalogus.mjs."
+      "omschrijving": "Оновлено каталог UI-елементів пошуку (2650 елементів, включно з BouwerHulpPaneel.tsx) через scripts/zoek-ui-catalogus.mjs."
     },
     {
       "soort": "toegevoegd",
@@ -230,8 +230,8 @@
   ],
   "controles": [
     {
-      "opdracht": "npx vitest run tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts && node scripts/eenheidstests.mjs hulpform-001-sitebouwer-crm-meldingen.test.ts",
-      "resultaat": "Усі 6/6 перевірок пройшли в обох запусках із кодом 0."
+      "opdracht": "npx vitest run tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts && node scripts/eenheidstests.mjs hulpform-001-sitebouwer-crm-meldingen.test.ts && node scripts/eenheidstests.mjs meldlink-001-20261116.test.ts",
+      "resultaat": "hulpform-001: 6/6 в обох запусках; meldlink-001: 26/26 із кодом 0."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117.test.ts && node scripts/eenheidstests.mjs sitebouwer-002.test.ts",

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
+import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
 import { sourceOfAudit } from '../../backend/site-activiteit';
 import { geheugenSiteBouwerCmsOpslag } from '../../backend/sitebouwer-cms-opslag';
 import { behandelPubliekeFormulierInzending, createSiteBouwerCmsRoutes } from '../../backend/sitebouwer-cms-routes';
@@ -167,7 +168,7 @@ async function scenarioPubliekFormulierCrmEnMelding(): Promise<void> {
   assert.equal(ecosysteemEvents[0].subdomein, 'hub');
   assert.equal(ecosysteemEvents[0].bron, 'sitebouwer');
   assert.equal(belMeldingen[0].kind, 'sitebouwer_inzending');
-  assert.equal(belMeldingen[0].link, '/klanten?klant=11111111-1111-4111-8111-111111111111');
+  assert.equal(belMeldingen[0].link, `https://${SERVICE_HOSTS.crm}/klanten?klant=11111111-1111-4111-8111-111111111111`);
 
   const routes = createSiteBouwerCmsRoutes({
     requireSession: async () => ({ user: { id: 'eigenaar-1' } }),

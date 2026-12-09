@@ -307,7 +307,7 @@ export default function BouwerFormulierenPaneel({
             <Inbox size={14} /> {uk ? 'Вхідні заявки' : 'Inzendingen'}
           </button>
           <button type='button' className={tab === 'hulp' ? 'is-actief' : ''} onClick={() => setTab('hulp')}>
-            <HelpCircle size={14} /> {uk ? 'Міні-довідка' : 'Minihulp'}
+            <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка' : 'Minihulp'}
           </button>
         </div>
       )}
@@ -318,7 +318,7 @@ export default function BouwerFormulierenPaneel({
           <strong>{uk ? 'Форм ще немає' : 'Nog geen formulieren'}</strong>
           <p>{uk ? 'Натисніть «Нова форма v4», щоб створити форму з CRM-мостом і GDPR-згодою.' : 'Klik op «Nieuw formulier v4» om een formulier met CRM-koppeling te maken.'}</p>
           <button type='button' className='secondary' onClick={() => setTab((t) => (t === 'hulp' ? 'bouwer' : 'hulp'))}>
-            <HelpCircle size={14} /> {uk ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen'}
+            <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen'}
           </button>
         </div>
       )}
@@ -540,7 +540,7 @@ export default function BouwerFormulierenPaneel({
                           }
                         }}
                       >
-                        <Users size={13} aria-hidden='true' /> {uk ? 'Передати в CRM' : 'Naar CRM'}
+                        <Users size={13} aria-hidden='true' /> {taal === 'uk' ? 'Передати в CRM' : 'Naar CRM'}
                       </button>
                     )}
                     <a
