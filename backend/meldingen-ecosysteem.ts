@@ -7,7 +7,7 @@ import { auditToevoegen } from '../server/platform/audit';
 import { db } from '../server/platform/db';
 import type { RouterMiddleware } from '../server/platform/router';
 import { alsGebruiker } from './ai-toestemmingen';
-import { stuurBijlageMeldingNaarTelegram } from './bijlage-telegram-melding';
+import { stuurBijlageMeldingNaarTelegram, stuurKritiekeMeldingNaarTelegram } from './bijlage-telegram-melding';
 import { defaultChatDeps } from './connectors-chat';
 import { gegevensRuimteVeilig, RuimteFout, technischeRechten } from './ruimte-scheiding';
 import { AI_AANBIEDER_BIJ_ID, type AiAanbiederId } from '../shared/ai-aanbieders';
@@ -1063,6 +1063,15 @@ export function meldingEcosysteemRoutes(deps: {
         ) {
           void stuurBijlageMeldingNaarTelegram(lade, gebeurtenis, {
             vlagAan: deps.bijlageWeergaveVlag,
+            leesProfielFn: leesProfiel,
+          }).catch(() => undefined);
+        } else if (
+          gebeurtenis.bijlagen.length === 0 &&
+          gebeurtenis.prioriteit === 'kritiek' &&
+          gebeurtenis.herhalingen <= 1 &&
+          gebeurtenis.status !== 'opgelost'
+        ) {
+          void stuurKritiekeMeldingNaarTelegram(lade, gebeurtenis, {
             leesProfielFn: leesProfiel,
           }).catch(() => undefined);
         }

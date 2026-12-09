@@ -949,6 +949,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.sitebouwer.aanbod.verwijderd': ['Видалено картку вітрини товарів/послуг у SiteBouwer', 'Aanbodkaart verwijderd uit SiteBouwer'],
   'vitrine.aanbod.bestelling': ['Оформлено замовлення з картки вітрини в CRM', 'Bestelling via aanbodkaart vastgelegd in CRM'],
   'vitrine.aanbod.afspraak_doorverwezen': ['Переведено відвідувача з картки вітрини на бронювання зустрічі', 'Bezoeker vanuit aanbodkaart doorgestuurd naar afspraak'],
+  'owner.meldingen.kritiek.telegram': ['Надіслано критичне сповіщення в Telegram (за згодою)', 'Kritieke melding naar Telegram verzonden (opt-in)'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };
