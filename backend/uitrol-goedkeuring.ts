@@ -879,7 +879,13 @@ export async function sluitIngehaaldeVoorstellen(geinstalleerdeVersie: string): 
 }
 
 /** Stand van root (status.json van de passkey-uitrol) overnemen; verlopen en onvoltooide voorstellen opruimen. */
-export async function synchroniseer() {
+// UITROL-003: не ганяємо 30 запитів закриття сповіщень і масове прибирання БД на кожному опитуванні overzicht().
+const geslotenWachtVersies = new Set<string>();
+let laatsteOpruimSyncMs = 0;
+const OPRUIM_INTERVAL_MS = 15_000;
+const laatsteBeleidSyncVingerafdruk = new Map<string, string>();
+
+export async function synchroniseer(forceer = false) {
   try {
     const st = JSON.parse(await readFile(path.join(statusDir(), 'status.json'), 'utf8')) as Record<string, string>;
     if (st && st.methode === 'passkey' && VERSIE.test(String(st.versie || ''))) {
@@ -891,6 +897,7 @@ export async function synchroniseer() {
         for (const r of rows) {
           if (!pakketBewarenNaUitkomst(nieuw, String(st.code || ''))) await rm(pakketPad(r.id), { force: true });
           await wachtMeldingSluiten(r.versie);
+          geslotenWachtVersies.add(String(r.versie));
           if (nieuw === 'geinstalleerd') await sluitIngehaaldeVoorstellen(String(r.versie));
         }
       }
@@ -899,14 +906,22 @@ export async function synchroniseer() {
   await stopVerzoekOpruimen();
   await runsSynchroniseren();
   await rootUitkomstenOpnemen();
-  await opruimenVoorstellen();
-  try {
-    const { rows: nietMeerWachtend } = await sys().query(
-      `SELECT DISTINCT versie FROM app.uitrol_voorstellen WHERE status IN ('goedgekeurd', 'geinstalleerd') AND bijgewerkt_op > now() - interval '24 hours' LIMIT 15`,
-    );
-    for (const r of nietMeerWachtend) await wachtMeldingSluiten(r.versie);
-  } catch { /* необов'язково */ }
-  await sys().query(`DELETE FROM app.goedkeur_uitdagingen WHERE verloopt_ms < (extract(epoch FROM now()) * 1000)::bigint - 86400000`);
+  const nu = Date.now();
+  if (forceer || nu - laatsteOpruimSyncMs >= OPRUIM_INTERVAL_MS) {
+    laatsteOpruimSyncMs = nu;
+    await opruimenVoorstellen();
+    try {
+      const { rows: nietMeerWachtend } = await sys().query(
+        `SELECT DISTINCT versie FROM app.uitrol_voorstellen WHERE status IN ('goedgekeurd', 'geinstalleerd') AND bijgewerkt_op > now() - interval '24 hours' LIMIT 15`,
+      );
+      const nieuwTeSluiten = nietMeerWachtend.map((r) => String(r.versie || '')).filter((v) => v && !geslotenWachtVersies.has(v));
+      if (nieuwTeSluiten.length) {
+        await Promise.all(nieuwTeSluiten.map((v) => wachtMeldingSluiten(v).then(() => { geslotenWachtVersies.add(v); })));
+        if (geslotenWachtVersies.size > 200) geslotenWachtVersies.clear();
+      }
+    } catch { /* необов'язково */ }
+    await sys().query(`DELETE FROM app.goedkeur_uitdagingen WHERE verloopt_ms < (extract(epoch FROM now()) * 1000)::bigint - 86400000`);
+  }
 }
 
 /**
@@ -1356,32 +1371,48 @@ export async function intrekkenAnnuleren(fp: string): Promise<boolean> {
 }
 
 // ------------------------------------------------------------------------------------------------ overzicht (eigenaar)
-export async function overzicht(eigenaar?: { id: string; email?: string }) {
-  await synchroniseer();
+export async function overzicht(eigenaar?: { id: string; email?: string }, opties?: { forceer?: boolean }) {
+  await synchroniseer(opties?.forceer === true);
   // Beleid → rechten: heeft de eigenaar in «Доступ ШІ» «Розгортати сайт» voor een agent aangezet, dan staat die agent hier ook (en andersom).
-  // Dynamische import: ai-beleid importeert dit bestand (anders een kringverwijzing). Een fout hier mag het overzicht nooit breken.
+  // UITROL-003: beleidPerAgent() рахується ОДИН раз замість трьох, а 15 SQL-записів synchroniseerGrants виконуються лише при реальній зміні політики або forceer.
   let beleid: unknown = null;
   if (eigenaar) {
-    try { const m = await import('./uitrol-beleid-sync'); await m.synchroniseerGrants(eigenaar, 'overzicht geopend'); beleid = { ...(await m.beleidPerAgent()), tegels: await m.agentTegels(eigenaar.id) }; }
+    try {
+      const m = await import('./uitrol-beleid-sync');
+      const beleidStand = await m.beleidPerAgent();
+      const vinger = `${beleidStand.staat}|${beleidStand.agents.map((a) => `${a.slug}:${a.modus ?? ''}:${a.uitdrukkelijk ? 1 : 0}`).join(',')}`;
+      if (opties?.forceer || laatsteBeleidSyncVingerafdruk.get(eigenaar.id) !== vinger) {
+        await m.synchroniseerGrants(eigenaar, 'overzicht geopend', Date.now(), beleidStand);
+        laatsteBeleidSyncVingerafdruk.set(eigenaar.id, vinger);
+      }
+      beleid = { ...beleidStand, tegels: await m.agentTegels(eigenaar.id, Date.now(), beleidStand) };
+    }
     catch (err) { console.error('[uitrol-goedkeuring] beleid-synchronisatie mislukt:', (err as Error).message); }
   }
-  const b = await leesSleutels();
-  const voorstellen = await metPakketAanwezig((await sys().query('SELECT * FROM app.uitrol_voorstellen ORDER BY aangemaakt_op DESC LIMIT 50')).rows.map(voorstelUit));
-  let rootStatus: unknown = null; let sleutelStatus: unknown = null; let ruw = '';
-  try { rootStatus = JSON.parse(await readFile(path.join(statusDir(), 'status.json'), 'utf8')); } catch { rootStatus = null; }
-  try { sleutelStatus = JSON.parse(await readFile(path.join(statusDir(), 'goedkeur-sleutels.json'), 'utf8')); } catch { sleutelStatus = null; }
-  try { ruw = await readFile(path.join(statusDir(), 'gebeurtenissen.jsonl'), 'utf8'); } catch { ruw = ''; }
-  const stand = await huidigeStand().catch((err) => { console.error('[uitrol-goedkeuring] stand samenvoegen mislukt:', (err as Error).message); return { versie: '', release: '', commit: '', staat: '', methode: '', tijd: '', hoofdbron: 'runs' as const, gebruikteBron: 'runs' as const, afwijkingen: [] }; });
+  // UITROL-003: усі незалежні читання виконуємо паралельно через Promise.all замість послідовного очікування.
+  const [b, voorstelRows, rootStatus, sleutelStatus, ruw, stand, schakelaar, wachtendLijst, voorbereiders, kand] = await Promise.all([
+    leesSleutels(),
+    sys().query('SELECT * FROM app.uitrol_voorstellen ORDER BY aangemaakt_op DESC LIMIT 50').then((r) => metPakketAanwezig(r.rows.map(voorstelUit))),
+    readFile(path.join(statusDir(), 'status.json'), 'utf8').then((s) => JSON.parse(s) as unknown).catch(() => null),
+    readFile(path.join(statusDir(), 'goedkeur-sleutels.json'), 'utf8').then((s) => JSON.parse(s) as unknown).catch(() => null),
+    readFile(path.join(statusDir(), 'gebeurtenissen.jsonl'), 'utf8').catch(() => ''),
+    huidigeStand().catch((err) => { console.error('[uitrol-goedkeuring] stand samenvoegen mislukt:', (err as Error).message); return { versie: '', release: '', commit: '', staat: '', methode: '', tijd: '', hoofdbron: 'runs' as const, gebruikteBron: 'runs' as const, afwijkingen: [] }; }),
+    schakelaarAan(),
+    wachtendeAanmeldingen(),
+    grantsLijst(),
+    kandidaten(),
+  ]);
+  const voorstellen = voorstelRows;
   const gezet = voorstellen.filter((v) => v.status === 'geinstalleerd').map((v) => v.versie);
   const installaties = toonbareInstallaties(parseRootGebeurtenissen(ruw), gezet).slice(-50).reverse().map((g) => ({
     id: g.id, tijd: g.tijd, code: g.code, herkomst: g.herkomst || '', wie: g.wie || '', pakket: g.pakket || '', release: g.release || g.tag || '',
     commit: g.commit || '', adres: g.adres || '', uk: g.uk, nl: g.nl,
   }));
   return {
-    schakelaar: await schakelaarAan(), rpId: b.rpId, origins: b.origins,
+    schakelaar, rpId: b.rpId, origins: b.origins,
     passkeys: b.sleutels.map((s) => ({ vingerafdruk: s.vingerafdruk, kort: kern.vingerafdrukKort(s.vingerafdruk), label: s.label, toegevoegd: s.toegevoegd, door: s.door })),
-    wachtend: (await wachtendeAanmeldingen()).map((w) => ({ vingerafdruk: w.vingerafdruk, kort: kern.vingerafdrukKort(w.vingerafdruk), label: w.label, aangemaakt: w.aangemaakt, sshOpdracht: sshOpdracht(w.vingerafdruk) })),
-    voorstellen, installaties, voorbereiders: await grantsLijst(), kandidaten: await kandidaten(), beleid, rootStatus, sleutelStatus, limieten: UITROL_LIMIETEN,
+    wachtend: wachtendLijst.map((w) => ({ vingerafdruk: w.vingerafdruk, kort: kern.vingerafdrukKort(w.vingerafdruk), label: w.label, aangemaakt: w.aangemaakt, sshOpdracht: sshOpdracht(w.vingerafdruk) })),
+    voorstellen, installaties, voorbereiders, kandidaten: kand, beleid, rootStatus, sleutelStatus, limieten: UITROL_LIMIETEN,
     // Eén bron van waarheid (0062): de pagina en de MCP-tools tonen dezelfde «actieve versie»; de losse bronnen staan alleen nog op de kaart.
     actieveVersie: stand.versie || releaseInfo().versie, stand: { versie: stand.versie, release: stand.release, commit: stand.commit, staat: stand.staat, methode: stand.methode, tijd: stand.tijd, hoofdbron: stand.hoofdbron, gebruikteBron: stand.gebruikteBron, afwijkingen: stand.afwijkingen },
   };
@@ -1562,12 +1593,28 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     if (!isEigenaar(auth.user)) return error('OWNER_REQUIRED', 403);
     return metFouten(() => run(ctx, auth));
   }) as RouterMiddleware;
+  /** UITROL-003: для підтвердженого власника сервер сам забезпечує активне право завантаження (uploaden) без проміжного step-up #1;
+   *  для інших користувачів діє сувора перевірка явного дозволу (uitrol_voorbereiders). */
+  const zorgVoorEigenaarUploadGrant = async (user: SessionOk['user']) => {
+    const o: Onderwerp[] = [{ soort: 'account', id: user.id, accountId: user.id }];
+    if (await actieveGrant(o)) return;
+    const label = tekst(user.email || 'eigenaar', 80);
+    await sys().query(
+      `INSERT INTO app.uitrol_voorbereiders (soort, onderwerp, account_id, label, gegeven_door, verloopt_op, onbepaald, bron)
+       SELECT 'account', $1, $1, $2, 'eigenaar-auto', now() + interval '7 days', false, 'handmatig'
+        WHERE NOT EXISTS (SELECT 1 FROM app.uitrol_voorbereiders WHERE soort = 'account' AND onderwerp = $1 AND account_id = $1 AND ingetrokken_op IS NULL AND verloopt_op > now())`,
+      [user.id, label],
+    );
+  };
   /** Voorbereider via een gewone sessie (onderwerp = het account). */
   const voorbereider = (run: (o: Onderwerp[], a: Record<string, unknown>) => Promise<unknown>) => (async (raw) => {
     const ctx = raw as unknown as Ctx;
     const auth = await deps.requireSession(ctx.event, ctx.body);
     if ('errorCode' in auth) return error(auth.errorCode, 401);
     if (auth.user.status !== 'approved' && auth.user.role !== 'owner') return error('ACCOUNT_NOT_APPROVED', 403);
+    if (isEigenaar(auth.user)) {
+      await zorgVoorEigenaarUploadGrant(auth.user).catch(() => undefined);
+    }
     return metFouten(() => run([{ soort: 'account', id: auth.user.id, accountId: auth.user.id }], body(ctx.body)));
   }) as RouterMiddleware;
   const wie = (auth: SessionOk): Eigenaar => ({ id: auth.user.id, email: auth.user.email });
@@ -1576,8 +1623,8 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     // UPD-010: фоновий стан завантаження/встановлення на всіх піддоменах (лише читання, лише власник).
     'POST /api/owner/uitrol/achtergrond': [eigenaarOveral(async (_ctx, auth) => achtergrondStand(auth.user.id))],
     // `ik`: wie de pagina bekijkt (voor «Розгорнути з цього пристрою»: de eigenaar als voorbereider van zijn eigen pakket).
-    'POST /api/owner/uitrol/overzicht': [eigenaar({}, async (_ctx, auth) => {
-      const ov = await overzicht({ id: auth.user.id, email: auth.user.email });
+    'POST /api/owner/uitrol/overzicht': [eigenaar({}, async (ctx, auth) => {
+      const ov = await overzicht({ id: auth.user.id, email: auth.user.email }, { forceer: body(ctx.body).forceer === true });
       const eig = (await eigenaren([auth.user.id])).get(auth.user.id);
       const userRec = auth.user as unknown as Record<string, unknown>;
       return { ...ov, ik: { id: auth.user.id, email: auth.user.email || eig?.email || '', naam: eig?.naam || tekst(userRec.name || '', 120), foto: eig?.foto || kiesAccountFoto(userRec) } };
@@ -1642,11 +1689,12 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
         const su = await deps.sterkeStapOp(ctx, auth);
         if (su) return su;
       }
+      laatsteBeleidSyncVingerafdruk.delete(auth.user.id);
       return { voorbereider: await grantGeven(wie(auth), invoer) };
     })],
-    'POST /api/owner/uitrol/voorbereiders/rechten': [eigenaar({ sterk: true }, async (ctx, auth) => ({ voorbereider: await grantRechtenWijzigen(wie(auth), body(ctx.body).id, body(ctx.body)) }))],
-    'POST /api/owner/uitrol/voorbereiders/termijn': [eigenaar({ stepUp: true }, async (ctx, auth) => ({ voorbereider: await grantTermijn(wie(auth), body(ctx.body).id, body(ctx.body)) }))],
-    'POST /api/owner/uitrol/voorbereiders/intrekken': [eigenaar({ sterk: true, reden: true }, async (ctx, auth) => ({ voorbereider: await grantIntrekken(wie(auth), body(ctx.body).id, { reden: body(ctx.body).reden, auth: auth as never }) }))],
+    'POST /api/owner/uitrol/voorbereiders/rechten': [eigenaar({ sterk: true }, async (ctx, auth) => { laatsteBeleidSyncVingerafdruk.delete(auth.user.id); return { voorbereider: await grantRechtenWijzigen(wie(auth), body(ctx.body).id, body(ctx.body)) }; })],
+    'POST /api/owner/uitrol/voorbereiders/termijn': [eigenaar({ stepUp: true }, async (ctx, auth) => { laatsteBeleidSyncVingerafdruk.delete(auth.user.id); return { voorbereider: await grantTermijn(wie(auth), body(ctx.body).id, body(ctx.body)) }; })],
+    'POST /api/owner/uitrol/voorbereiders/intrekken': [eigenaar({ sterk: true, reden: true }, async (ctx, auth) => { laatsteBeleidSyncVingerafdruk.delete(auth.user.id); return { voorbereider: await grantIntrekken(wie(auth), body(ctx.body).id, { reden: body(ctx.body).reden, auth: auth as never }) }; })],
     'POST /api/owner/uitrol/voorstel/uitdaging': [eigenaar({}, async (ctx, auth) => goedkeurUitdaging(wie(auth), body(ctx.body).id, body(ctx.body).risicoBevestigd))],
     'POST /api/owner/uitrol/voorstel/goedkeuren': [eigenaar({}, async (ctx, auth) => {
       const limiet = await rateLimit(`uitrol-goedkeuren:${auth.user.id}`, 10, 600);

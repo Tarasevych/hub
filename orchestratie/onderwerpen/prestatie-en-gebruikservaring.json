@@ -144,7 +144,12 @@
     "src/aanmeld-vnext/AanmeldVnextPanelen.tsx",
     "src/identiteit/melding/MeldingRegisterVerkenner.tsx",
     "src/identiteit/melding/melding-pagina.css",
-    "src/identiteit/ProfielRuimteKaart.tsx"
+    "src/identiteit/ProfielRuimteKaart.tsx",
+    "src/BeheerConsoleWeergave.tsx",
+    "src/uitrol/LiveKaart.tsx",
+    "src/uitrol/Zijkant.tsx",
+    "backend/uitrol-beleid-sync.ts",
+    "backend/uitrol-stroom.ts"
   ],
   "werk": [
     {
@@ -210,6 +215,14 @@
       "model": "Gemini 3.1 Pro (Google Antigravity)",
       "datum": "2026-12-01",
       "uk": "Виконано замовлення власника IDENTITY-004 та повну візуальну симуляцію 43 станів у Google Chrome поверх живої основи 20261201-184603 @ 3ff864c4d1f1: вилучено 23 застарілі файли альтернативних макетів із безпечним очищенням ruimVerouderdeVormgevingOp(), переорганізовано всі 13 розділів id.tarasevych.com у 3 тематичні групи («Ваш простір», «Профіль і дані», «Вхід і захист») із 16 неповторними значками й монтуванням лише одного активного розділу, ізольовано каскад стилів форм у instellingencentrum.css без жодного !important та втілено всі 3 затверджені власником рішення (2 режими спадного меню облікового запису «orbita» та «kaart», єдине подання «Способів входу» без перемикача вигляду й дублювання Telegram, розкривні блоки <details> для 6 інженерних секцій у «Сповіщеннях» з описами всіх 12 каналів; 43/43 станів у Chrome з 0 відхилень)."
+    },
+    {
+      "taakId": "UITROL-003",
+      "tak": "fix/uitrol-003-20261209-174000",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6 (Google Antigravity)",
+      "datum": "2026-12-09",
+      "uk": "Комплексне прискорення сторінки оновлень admin.tarasevych.com/updates, усунення конфліктів контексту вкладки/вікна та перехід до одного підтвердження ключем доступу (Passkey) замість двох поверх живої бази RELEASE-002 (20261209-151000 @ d2f8260a): 1) у src/tab-context.ts виправлено перехоплення чужої кукі tsv_tab_overdracht між вкладками (одноразове споживання + ніколи не перезаписує наявний window.name) і прибрано перезапис document.cookie на кожному рендері; 2) у src/tech/tech-opslag.ts і ruimtes-opslag.ts усунуто гонку techVolgnummer, через яку фонове опитування просторів зривало перший /api/owner/tech/status; 3) у BeheerConsoleWeergave.tsx та BeheerUitrolWeergave.tsx винесено всі підсторінки в lazyTech, знято зайве блокування /updates на /api/owner/admin/bootstrap, прибрано зайві перерендери й паралелізовано /runs та /pogingen; 4) у Upload.tsx, LiveKaart.tsx, Zijkant.tsx, UitrolAchtergrondBand.tsx і client.ts прибрано повторний запит GitHub при виборі версії зі списку, прибрано дубльовані /pijplijn, другий /live, ранній /api/version, 3-секундний тікер у простої та розширено дедуплікацію читаючих маршрутів; 5) у backend/uitrol-github-ontvangen.ts і backend/uitrol-goedkeuring.ts прибрано зайвий Passkey #1 при завантаженні власником із GitHub або з пристрою (система сама визначає права власника й вимагає рівно ОДИН Passkey при схваленні встановлення), а також паралелізовано overzicht і додано dirty-check у uitrol-stroom.ts та uitrol-beleid-sync.ts."
     }
   ],
   "mogelijkheden": [
@@ -803,10 +816,20 @@
         "Значок шестірні ⚙ зі збереженням контексту технічної вкладки (bewaarTabOverdracht) у kluis-poort.tsx та bevestig-toegang.tsx",
         "Всі напрацювання встановленого на сервері випуску 20261201-220131 (AGENTEN-001, IDENTITEIT-016, GITHUB-001, DOMEIN-001, SITE-001)"
       ]
+    },
+    {
+      "datum": "2026-12-09",
+      "betreft": "Швидке завантаження admin.tarasevych.com/updates, усунення конфліктів контексту й вікна та одне підтвердження ключем доступу замість двох (UITROL-003)",
+      "uk": "Усунути повільне відкриття сторінки оновлень та вибору доступних випусків, прибрати конфлікти контексту вкладки/вікна та зайві перевірки, і зробити так, щоб система сама визначала право завантажувати чи встановлювати та просила ключ доступу один раз при встановленні замість двох разів (окремо на завантаження й окремо на встановлення).",
+      "behouden": [
+        "Обов’язкове схвалення кожного встановлення ключем доступу власника (na_bevestiging, криптографічна перевірка root)",
+        "Сувора перевірка явних дозволів (uitrol_voorbereiders) для сторонніх користувачів і агентів та step-up при видачі прав іншим",
+        "Ізоляція технічних модулів у assets/tech/ через lazyTech та всі напрацювання встановленого випуску RELEASE-002 (20261209-151000)"
+      ]
     }
   ],
   "open": [
     "Подальше винесення інтерфейсу швидких налаштувань (MailSnelleInstellingen) та локального перегляду вкладених файлів із основного ядра GoogleMailWerkruimte.tsx за потреби подальшого зменшення нижче 500 кБ."
   ],
-  "bijgewerkt": "2026-12-02"
+  "bijgewerkt": "2026-12-09"
 }

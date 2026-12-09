@@ -142,7 +142,6 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const maxBytes = data.limieten.maxBytes || 300 * 1024 * 1024;
   const actieveVersie = data.actieveVersie || '';
   const beschrijvingRef = useRef<HTMLDivElement | null>(null);
-  const mijnGrant = data.voorbereiders.find((g) => g.status === 'actief' && g.soort === 'account' && !!data.ik && g.onderwerp === data.ik.id);
 
   const nieuw = useMemo(() => data.voorstellen.find((v) => v.id === nieuwId), [data.voorstellen, nieuwId]);
   const ghBezig = achtergrond.server?.githubBezig?.[0] || null;
@@ -202,11 +201,13 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   // Автоматичне визначення останнього випуску з GitHub ДО натискання кнопки «Завантажити»
   const [ghControleTijd, setGhControleTijd] = useState<number | null>(null);
   const [ghKlaarFlits, setGhKlaarFlits] = useState(false);
-  const verversGhLaatste = useCallback(async (tagOverride?: string) => {
+  const ghLaatsteRef = useRef<LaatsteGithubReleaseInfo | null>(null);
+  ghLaatsteRef.current = ghLaatste;
+  const verversGhLaatste = useCallback(async (tagOverride?: string, forceer = false) => {
     setGhLaatsteLaadt(true);
     setGhLaatsteFout('');
     try {
-      const info = await haalLaatsteGithubReleaseClient(context, { tag: (tagOverride ?? ghTag).trim() || undefined });
+      const info = await haalLaatsteGithubReleaseClient(context, { tag: (tagOverride ?? ghTag).trim() || undefined, forceer });
       setGhLaatste(info);
       if (info.hervatOntvangst && info.hervatOntvangst.ontvangenBytes > 0) {
         const tot = info.hervatOntvangst.totaalBytes || info.assetBytes || info.hervatOntvangst.ontvangenBytes;
@@ -227,18 +228,33 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     }
   }, [context, ghTag]);
 
-  // Stand ververst zichzelf: bij terugkeren naar het tabblad (na 60 s) en elke 5 minuten — ook zonder knop.
+  // Початкове визначення доступних випусків на GitHub одразу при монтуванні (без штучної затримки 60 мс).
+  const ghInitGedaan = useRef(false);
+  useEffect(() => {
+    if (ghInitGedaan.current) return;
+    ghInitGedaan.current = true;
+    void verversGhLaatste('', false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Stand ververst zichzelf: bij terugkeren naar het tabblad (na 2 min) en elke 5 minuten — ook zonder knop.
   const ghControleRef = useRef<number | null>(null);
   ghControleRef.current = ghControleTijd;
   useEffect(() => {
-    const bijTerugkeer = () => { if (document.visibilityState === 'visible' && (!ghControleRef.current || Date.now() - ghControleRef.current > 60_000)) void verversGhLaatste(); };
+    const bijTerugkeer = () => { if (document.visibilityState === 'visible' && (!ghControleRef.current || Date.now() - ghControleRef.current > 120_000)) void verversGhLaatste(); };
     const iv = window.setInterval(bijTerugkeer, 300_000);
     document.addEventListener('visibilitychange', bijTerugkeer); window.addEventListener('focus', bijTerugkeer);
     return () => { window.clearInterval(iv); document.removeEventListener('visibilitychange', bijTerugkeer); window.removeEventListener('focus', bijTerugkeer); };
   }, [verversGhLaatste]);
 
+  // UITROL-003: вибір версії зі списку uitgavenLijst працює миттєво локально (0 запитів у GitHub).
+  // Запит на сервер іде лише при ручному вводі невідомої мітки, якої немає в уже завантаженому списку.
   useEffect(() => {
-    const t = window.setTimeout(() => { void verversGhLaatste(ghTag); }, ghTag.trim() ? 450 : 60);
+    const tag = ghTag.trim();
+    if (!tag) return undefined;
+    const bekend = ghLaatsteRef.current?.uitgaven?.some((u) => u.versie === tag || u.tag === tag);
+    if (bekend) return undefined;
+    const t = window.setTimeout(() => { void verversGhLaatste(tag, false); }, 450);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghTag]);
@@ -253,7 +269,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
         setGhOvergangVersie(actV);
       }
       const t = window.setInterval(() => {
-        void verversServerAchtergrondStand();
+        void verversServerAchtergrondStand(true);
       }, 700);
       return () => window.clearInterval(t);
     }
@@ -262,7 +278,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       vorigGhBezigVersie.current = '';
       setGhOvergangVersie(doelVersie);
       void laden()
-        .then(() => verversGhLaatste())
+        .then(() => verversGhLaatste('', true))
         .finally(() => {
           window.setTimeout(() => setGhOvergangVersie(''), 600);
         });
@@ -465,7 +481,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       meldAfbreking(context, { etappe: 'lezen', code: bestandLeesfoutCode(e), voorstelId: hervatbaar?.id, versie: a.info.versie, sha256: a.sha256, bytes: f.size, verstuurd: hervatbaar?.ontvangen || 0, bestand: f.name });
       throw e;
     }
-    if (!mijnGrant) await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, soort: 'account', onderwerp: data.ik!.id, dagen: 1, label: tr(lang, 'Власник — з пристрою', 'Eigenaar — vanaf apparaat') });
+    // UITROL-003: для власника сервер сам визначає право завантаження в /api/uitrol/voorstel/begin без додаткового step-up #1.
     let id: string; let offset: number; let maxStuk: number;
     if (hervatbaar) { id = hervatbaar.id; offset = hervatbaar.ontvangen || 0; maxStuk = data.limieten.maxStuk || 512 * 1024; }
     else {
@@ -591,20 +607,27 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   const statusIcoon = (i: VersieStatus['icoon']) => (i === 'check' ? <CheckCircle2 aria-hidden='true' /> : i === 'history' ? <History aria-hidden='true' /> : i === 'x' ? <XCircle aria-hidden='true' /> : i === 'ban' ? <Ban aria-hidden='true' /> : i === 'clock' ? <Clock aria-hidden='true' /> : i === 'server' ? <Server aria-hidden='true' /> : i === 'skip' ? <SkipForward aria-hidden='true' /> : i === 'new' ? <Sparkles aria-hidden='true' /> : <Github aria-hidden='true' />);
   const [conflictKeuze, setConflictKeuze] = useState<'herbouwen' | 'parallel' | null>(null);
   const [conflictOpmerking, setConflictOpmerking] = useState('');
-  const [pijplijn, setPijplijn] = useState<{ alle: PijplijnAlle[]; geinstalleerd: PijplijnItem | null; actief: PijplijnItem[]; afgewezen: PijplijnItem[] } | null>(null);
-  useEffect(() => {
-    let weg = false;
-    api.post('/api/owner/uitrol/pijplijn', context).then((r) => { if (!weg) setPijplijn(r.data as typeof pijplijn); }).catch(() => { if (!weg) setPijplijn(null); });
-    return () => { weg = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // UITROL-003: формуємо pijplijn безпосередньо з data.voorstellen (який вже повернув overzicht), без зайвого POST /api/owner/uitrol/pijplijn на кожному опитуванні.
+  const pijplijn = useMemo(() => {
+    const lijst: PijplijnItem[] = data.voorstellen.map((v) => ({
+      id: v.id,
+      versie: v.versie,
+      status: v.status,
+      commit: v.commit || '',
+      code: String(v.uitkomstCode || ''),
+      tijd: v.bijgewerktOp || v.aangemaaktOp || '',
+    }));
+    const geinstalleerd = lijst.find((v) => v.status === 'geinstalleerd') || null;
+    return {
+      alle: lijst.map((v): PijplijnAlle => ({ versie: v.versie, status: v.status, code: v.code })),
+      geinstalleerd,
+      actief: lijst.filter((v) => ['uploaden', 'wacht-op-goedkeuring', 'goedgekeurd'].includes(v.status)),
+      afgewezen: lijst.filter((v) => ['afgewezen', 'geweigerd', 'mislukt', 'afgebroken', 'verlopen'].includes(v.status)).slice(0, 20),
+    };
   }, [data.voorstellen]);
   const hervatten = (v: Voorstel) => { if (!data.ik) return; uploadAfbreken.current = false; void doe('pakket', async () => {
     setServerCheck(null); setLeesfout(null);
-    if (!mijnGrant) {
-      // Een mislukte grant mag niet als «onbekende fout» eindigen: de echte code wordt zichtbaar met een eigen voorvoegsel.
-      try { await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, soort: 'account', onderwerp: data.ik!.id, dagen: 1, label: tr(lang, 'Власник — з пристрою', 'Eigenaar — vanaf apparaat') }); }
-      catch (e) { throw foutCode(e) ? e : new Error("GEEN_VOORBEREIDER_GRANT"); }
-    }
+    // UITROL-003: сервер сам перевіряє права власника без повторного step-up #1 на /voorbereiders/toevoegen.
     let kl: { id: string; status: string; voorcontrole?: VoorcontroleUit };
     try { kl = (await api.post('/api/uitrol/voorstel/hervat', { ...context, id: v.id, sha256: v.sha256, ...(conflictKeuze === 'parallel' ? { parallelOpmerking: conflictOpmerking.trim() } : {}) })).data as { id: string; status: string; voorcontrole?: VoorcontroleUit }; }
     catch (e) {
@@ -852,7 +875,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 className='ut-gh-ververs-pil'
                 disabled={ghLaatsteLaadt}
                 data-ut-gh-laatste-ververs
-                onClick={() => void verversGhLaatste()}
+                onClick={() => void verversGhLaatste(undefined, true)}
                 title={tr(lang, 'Перевірити найновіший випуск на GitHub зараз', 'Nieuwste release op GitHub nu controleren')}
               >
                 <RefreshCw aria-hidden='true' className={ghLaatsteLaadt ? 'ut-draai' : undefined} />
@@ -1064,7 +1087,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                           title={ghLaatsteLaadt ? tr(lang, 'Триває перевірка GitHub…', 'GitHub wordt gecontroleerd…') : tr(lang, 'Натисніть, щоб ще раз перевірити нові випуски на GitHub', 'Klik om GitHub opnieuw op nieuwe releases te controleren')}
                           onClick={() => {
                             if (actieStaat.blokkadeReden === 'al-op-server') { setGhBlokkadeUitleg((v) => !v); return; }
-                            void Promise.resolve(verversGhLaatste()).then(() => { setGhKlaarFlits(true); window.setTimeout(() => setGhKlaarFlits(false), 3000); });
+                            void Promise.resolve(verversGhLaatste(undefined, true)).then(() => { setGhKlaarFlits(true); window.setTimeout(() => setGhKlaarFlits(false), 3000); });
                           }}
                         >
                           {ghLaatsteLaadt ? <Loader2 aria-hidden='true' className='ut-draai' /> : ghKlaarFlits ? <CheckCircle2 aria-hidden='true' /> : <RefreshCw aria-hidden='true' />}
@@ -1120,7 +1143,18 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                                 disabled={!!busy || a.stap === 'geblokkeerd' || a.stap === 'klaar' || (!wachtOpMij && (!keuzeOk || conflictKeuze === 'herbouwen'))}
                                 data-ut-gh-laatste-hervat
                                 data-ut-volgende-stap={a.stap}
-                                onClick={() => { if (wachtOpMij) { setNieuwId(vs.id); onNieuwId(vs.id); } else hervatten(vs); }}
+                                onClick={() => {
+                                  if (wachtOpMij) {
+                                    setNieuwId(vs.id);
+                                    onNieuwId(vs.id);
+                                    // UITROL-003 (1-клік): якщо червоних прапорців немає й система готова, одразу запитуємо єдиний Passkey без зайвого кроку.
+                                    if (klaar && !andereInstallatie && !(rodeVlaggen(vs.voorcontrole)?.length)) {
+                                      goedkeurenId(vs.id);
+                                    }
+                                  } else {
+                                    hervatten(vs);
+                                  }
+                                }}
                               >
                                 <PlayCircle aria-hidden='true' />
                                 {label}

@@ -776,15 +776,10 @@ export async function voerLokaleUploadUit(params: {
       throw e;
     }
 
-    if (!heeftEigenGrant) {
-      await api.post('/api/owner/uitrol/voorbereiders/toevoegen', {
-        ...context,
-        soort: 'account',
-        onderwerp: ikId,
-        dagen: 1,
-        label: lang === 'uk' ? 'Власник — з пристрою' : 'Eigenaar — vanaf apparaat',
-      });
-    }
+    // UITROL-003: сервер автоматично підтверджує право завантаження власника без проміжного step-up на /voorbereiders/toevoegen.
+    void heeftEigenGrant;
+    void ikId;
+    void lang;
 
     let id: string;
     let offset: number;
@@ -904,19 +899,20 @@ export async function startGithubAchtergrondUpload(
     hervatOntvangstId: invoer.hervatOntvangstId?.trim() || undefined,
     achtergrond: true,
   });
-  void verversServerAchtergrondStand();
+  void verversServerAchtergrondStand(true);
   return res.data as { ok: boolean; ontvangstId?: string; repo?: string; tag?: string };
 }
 
 /** Отримує попередню інформацію про визначений останній (або вказаний за міткою) випуск на GitHub ДО початку завантаження. */
 export async function haalLaatsteGithubReleaseClient(
   context: Record<string, unknown>,
-  invoer?: { repo?: string; tag?: string },
+  invoer?: { repo?: string; tag?: string; forceer?: boolean },
 ): Promise<LaatsteGithubReleaseInfo> {
   const res = await api.post('/api/owner/uitrol/github/laatste', {
     ...context,
     repo: invoer?.repo?.trim() || undefined,
     tag: invoer?.tag?.trim() || undefined,
+    ...(invoer?.forceer ? { forceer: true } : {}),
   });
   return res.data as LaatsteGithubReleaseInfo;
 }

@@ -6,7 +6,7 @@ import { sessionBody } from '../agenten-gegevens';
 import { sessieDienst } from '../canoniek-navigatie';
 import { foutCode, passkeyBevestigen, type AssertieOpties } from '../platform/webauthn';
 import { api } from '../platform/client';
-import { verwachteUitdaging, deelFoutTekst } from '../BeheerAiBeleidWeergave';
+import { verwachteUitdaging, deelFoutTekst } from './ai-beleid-hulp';
 import { bouwAgentBeleidOps } from '../../shared/ai-beleid/agent-ontwerp';
 import { agentSlugUitNaam } from '../../shared/markering-agenten';
 import type { Policy } from '../../shared/ai-beleid/model';

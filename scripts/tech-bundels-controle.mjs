@@ -5,7 +5,8 @@
 // Dynamisch laden (`import("./tech/…")`, na activering) mag wel. Ook: zonder één enkele technische bundel klopt de configuratie niet.
 // Gebruik: node scripts/tech-bundels-controle.mjs [distmap]   (standaard dist)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export function statischeTechImports(code) {
   const uit = [];
@@ -30,7 +31,7 @@ export function controleer(dist) {
   return { fouten, openbaar: openbaar.length, technisch: technisch.length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const dist = process.argv[2] || 'dist';
   const r = controleer(dist);
   if (r.fouten.length) {

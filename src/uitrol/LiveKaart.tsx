@@ -13,6 +13,7 @@ import { DEELSTAPPEN, FASEN, deelStanden, duur, methodeTekst, runDuur, staatTeks
 
 export type WachtOpRoot = { id: string; versie: string; beslistOp: string };
 type Props = {
+  actiefTab?: boolean;
   lang: Lang; context: Record<string, unknown>; wachtendOpGoedkeuring: number; goedgekeurd: WachtOpRoot[];
   openLog: (runId: string) => void; openDiagnose: () => void; onRunVerandert?: (run: Run | null) => void;
   /** Stand van de wizard «Нове оновлення»: bij een nieuw bestand beginnen de vier fases opnieuw, los van de vorige run. */
@@ -56,7 +57,7 @@ export function isOudeRun(run: Run | null, goedgekeurd: WachtOpRoot[]): boolean 
   return Number.isFinite(eerst) && Date.parse(run.gestart) < eerst - 2000;
 }
 
-export default function LiveKaart({ lang, context, wachtendOpGoedkeuring, goedgekeurd, openLog, openDiagnose, onRunVerandert, flow, stoppen, busy }: Props) {
+export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpGoedkeuring, goedgekeurd, openLog, openDiagnose, onRunVerandert, flow, stoppen, busy }: Props) {
   const [laatsteRun, setRun] = useState<Run | null>(null);
   const [stopVeld, setStopVeld] = useState(false);
   const [stopReden, setStopReden] = useState('');
@@ -89,7 +90,25 @@ export default function LiveKaart({ lang, context, wachtendOpGoedkeuring, goedge
       const sn = Date.parse(r.nu); if (Number.isFinite(sn)) skew.current = sn - Date.now();
       setNu(Date.now());
       const nieuwId = r.run?.id || '';
-      if (nieuwId !== runId.current) { runId.current = nieuwId; cursor.current = -1; setRegels([]); if (nieuwId) { const volledig = (await api.post('/api/owner/uitrol/live', { ...context, run: nieuwId, na: -1 })).data as LiveAntwoord; setRun(volledig.run); setRegels(volledig.regels); meer.current = volledig.regels.length >= PAGINA; cursor.current = volledig.regels.length ? volledig.regels[volledig.regels.length - 1].nr : -1; onRunVerandert?.(volledig.run); setFout(''); return; } }
+      if (nieuwId !== runId.current) {
+        runId.current = nieuwId;
+        cursor.current = -1;
+        setRegels([]);
+        // UITROL-003: не шлемо другий POST /api/owner/uitrol/live на 2000 рядків журналу для давно завершеного старого запуску,
+        // який компонент усе одно відкине на рендері (overMs === 0). Повний хвіст тягнемо лише для активного або свіжого запуску.
+        const rEind = r.run && r.run.staat !== 'bezig' ? Date.parse(r.run.geeindigd || r.run.bijgewerkt) : NaN;
+        const rVers = Boolean(r.run && (r.run.staat === 'bezig' || (Number.isFinite(rEind) && Date.now() + skew.current - rEind < OPSCHONEN_MS)));
+        if (nieuwId && rVers) {
+          const volledig = (await api.post('/api/owner/uitrol/live', { ...context, run: nieuwId, na: -1 })).data as LiveAntwoord;
+          setRun(volledig.run);
+          setRegels(volledig.regels);
+          meer.current = volledig.regels.length >= PAGINA;
+          cursor.current = volledig.regels.length ? volledig.regels[volledig.regels.length - 1].nr : -1;
+          onRunVerandert?.(volledig.run);
+          setFout('');
+          return;
+        }
+      }
       setRun(r.run);
       if (r.regels.length) { meer.current = r.regels.length >= PAGINA; cursor.current = r.regels[r.regels.length - 1].nr; setRegels((oud) => [...oud, ...r.regels].slice(-MAX_REGELS)); }
       onRunVerandert?.(r.run);
@@ -99,11 +118,12 @@ export default function LiveKaart({ lang, context, wachtendOpGoedkeuring, goedge
   }, [context, lang, onRunVerandert]);
 
   useEffect(() => {
+    if (!actiefTab && !actiefRef.current) return undefined;
     let weg = false; let t = 0;
-    const lus = async () => { if (weg) return; if (!document.hidden) await poll(); if (!weg) t = window.setTimeout(lus, meer.current ? 50 : actiefRef.current ? 1500 : 8000); };
+    const lus = async () => { if (weg) return; if (!document.hidden && (actiefTab || actiefRef.current)) await poll(); if (!weg) t = window.setTimeout(lus, meer.current ? 50 : actiefRef.current ? 1500 : 20000); };
     void lus();
     return () => { weg = true; window.clearTimeout(t); };
-  }, [poll, actief]); // bij het wisselen van rust ↔ actief meteen opnieuw peilen (anders wacht een rustige lus nog tot 8 s)
+  }, [poll, actief, actiefTab]); // bij het wisselen van rust ↔ actief meteen opnieuw peilen
   useEffect(() => { if (!tikt) return; const t = window.setInterval(() => setNu(Date.now()), 1000); return () => window.clearInterval(t); }, [tikt]);
 
   const wachtSec = goedgekeurd.length ? Math.max(0, Math.round((nu - Math.min(...goedgekeurd.map((g) => Date.parse(g.beslistOp)))) / 1000)) : 0;
