@@ -314,6 +314,9 @@ const metLade = <T>(lade: Lade, fn: (q: Q) => Promise<T>): Promise<T> =>
     return fn(q);
   });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
+
 const mapSiteRow = (r: Record<string, unknown>): SiteMeta => ({
   id: String(r.id),
   slug: String(r.slug),
@@ -397,26 +400,30 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
       if (bezet) slug = `${slug.slice(0, 40)}-${randomUUID().slice(0, 5)}`;
 
       const siteR = (await q(
-        `INSERT INTO app.sitebouwer_sites (user_id, ruimte, slug, titel, beschrijving, taal, thema_json)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
-         RETURNING id, slug, titel, beschrijving, taal, status, thema_json, versie`,
-        [lade.userId, lade.ruimte, slug, start.site.titel, start.site.beschrijving, start.site.taal, jsonbTekst(JSON.stringify(start.site.thema))],
+        `INSERT INTO app.sitebouwer_sites (user_id, ruimte, slug, titel, beschrijving, taal, thema_json, talen_json)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)
+         RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie`,
+        [lade.userId, lade.ruimte, slug, start.site.titel, start.site.beschrijving, start.site.taal, jsonbTekst(start.site.thema), jsonbTekst(start.talen ?? {})],
       )).rows[0];
 
       const siteMeta = mapSiteRow(siteR);
-      const pagStart = start.paginas[0];
-      const pagR = (await q(
-        `INSERT INTO app.sitebouwer_paginas (site_id, user_id, ruimte, pad, titel, volgorde, is_home, seo_json, secties_json)
-         VALUES ($1, $2, $3, $4, $5, 0, true, $6::jsonb, $7::jsonb)
-         RETURNING id, pad, titel, volgorde, is_home, is_404, seo_json, secties_json, versie`,
-        [siteMeta.id, lade.userId, lade.ruimte, pagStart.pad, pagStart.titel, jsonbTekst(JSON.stringify(pagStart.seo)), jsonbTekst(JSON.stringify(pagStart.secties))],
-      )).rows[0];
+      const opgeslagenPaginas: SitePagina[] = [];
+      for (let idx = 0; idx < start.paginas.length; idx += 1) {
+        const p = start.paginas[idx];
+        const pagR = (await q(
+          `INSERT INTO app.sitebouwer_paginas (site_id, user_id, ruimte, pad, titel, volgorde, is_home, is_404, seo_json, secties_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb)
+           RETURNING id, pad, titel, volgorde, is_home, is_404, seo_json, secties_json, versie`,
+          [siteMeta.id, lade.userId, lade.ruimte, padNorm(p.pad), p.titel, idx, p.isHome, Boolean(p.is404), jsonbTekst(packSeoJson(p)), jsonbTekst(p.secties)],
+        )).rows[0];
+        opgeslagenPaginas.push(mapPaginaRow(pagR));
+      }
 
-      const doc: SiteDocument = { schema: SITEBOUWER_SCHEMA, site: siteMeta, paginas: [mapPaginaRow(pagR)] };
+      const doc: SiteDocument = { schema: SITEBOUWER_SCHEMA, site: siteMeta, paginas: opgeslagenPaginas, ...(start.talen ? { talen: start.talen } : {}) };
       await q(
         `INSERT INTO app.sitebouwer_revisies (site_id, user_id, ruimte, bron, omschrijving, document_json)
          VALUES ($1, $2, $3, 'handmatig', $4, $5::jsonb)`,
-        [siteMeta.id, lade.userId, lade.ruimte, 'Початкова версія', jsonbTekst(JSON.stringify(doc))],
+        [siteMeta.id, lade.userId, lade.ruimte, 'Початкова версія', jsonbTekst(doc)],
       );
       return doc;
     });
@@ -442,8 +449,8 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
           invoerDoc.site.titel,
           invoerDoc.site.beschrijving || '',
           invoerDoc.site.taal === 'nl' ? 'nl' : 'uk',
-          jsonbTekst(JSON.stringify(invoerDoc.site.thema)),
-          jsonbTekst(JSON.stringify(talenJson)),
+          jsonbTekst(invoerDoc.site.thema),
+          jsonbTekst(talenJson),
         ],
       )).rows[0];
 
@@ -464,8 +471,8 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
             idx,
             p.isHome,
             Boolean(p.is404),
-            jsonbTekst(JSON.stringify(packSeoJson(p))),
-            jsonbTekst(JSON.stringify(p.secties)),
+            jsonbTekst(packSeoJson(p)),
+            jsonbTekst(p.secties),
           ],
         )).rows[0];
         opgeslagenPaginas.push(mapPaginaRow(pagR));
@@ -478,13 +485,14 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
       await q(
         `INSERT INTO app.sitebouwer_revisies (site_id, user_id, ruimte, bron, omschrijving, document_json)
          VALUES ($1, $2, $3, 'handmatig', $4, $5::jsonb)`,
-        [siteMeta.id, lade.userId, lade.ruimte, 'Імпортований сайт', jsonbTekst(JSON.stringify(doc))],
+        [siteMeta.id, lade.userId, lade.ruimte, 'Імпортований сайт', jsonbTekst(doc)],
       );
       return doc;
     });
   },
 
   async laadSite(lade, siteId) {
+    if (!isUuid(siteId)) return null;
     return metLade(lade, async (q) => {
       const s = (await q(
         `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie
@@ -516,35 +524,44 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
   },
 
   async bewaarSiteMeta(lade, invoer) {
-    return metLade(lade, async (q) => {
-      const cur = (await q(
-        `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie
-         FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
-        [invoer.siteId, lade.userId, lade.ruimte],
-      )).rows[0];
-      if (!cur) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
-      if (Number(cur.versie) !== invoer.verwachteVersie) {
-        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, mapSiteRow(cur));
-      }
-      const nextTitel = invoer.titel !== undefined ? (invoer.titel.trim() || String(cur.titel)) : String(cur.titel);
-      const nextBeschr = invoer.beschrijving !== undefined ? invoer.beschrijving.trim() : String(cur.beschrijving || '');
-      const nextTaal = invoer.taal ?? (cur.taal === 'nl' ? 'nl' : 'uk');
-      const nextThema = invoer.thema ?? cur.thema_json;
-      const nextTalen = invoer.talen ?? cur.talen_json ?? {};
-      const nextSlug = invoer.slug ? normaliseerSlug(invoer.slug) : String(cur.slug);
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+    try {
+      return await metLade(lade, async (q) => {
+        const cur = (await q(
+          `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie
+           FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
+          [invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+        if (!cur) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+        if (Number(cur.versie) !== invoer.verwachteVersie) {
+          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, mapSiteRow(cur));
+        }
+        const nextTitel = invoer.titel !== undefined ? (invoer.titel.trim() || String(cur.titel)) : String(cur.titel);
+        const nextBeschr = invoer.beschrijving !== undefined ? invoer.beschrijving.trim() : String(cur.beschrijving || '');
+        const nextTaal = invoer.taal ?? (cur.taal === 'nl' ? 'nl' : 'uk');
+        const nextThema = invoer.thema ?? cur.thema_json;
+        const nextTalen = invoer.talen ?? cur.talen_json ?? {};
+        const nextSlug = invoer.slug ? normaliseerSlug(invoer.slug) : String(cur.slug);
 
-      const upd = (await q(
-        `UPDATE app.sitebouwer_sites
-         SET titel = $4, beschrijving = $5, slug = $6, taal = $7, thema_json = $8::jsonb, talen_json = $9::jsonb, versie = versie + 1, bijgewerkt_op = now()
-         WHERE id = $1 AND user_id = $2 AND ruimte = $3
-         RETURNING id, slug, titel, beschrijving, taal, status, thema_json, versie`,
-        [invoer.siteId, lade.userId, lade.ruimte, nextTitel, nextBeschr, nextSlug, nextTaal, jsonbTekst(JSON.stringify(nextThema)), jsonbTekst(JSON.stringify(nextTalen))],
-      )).rows[0];
-      return mapSiteRow(upd);
-    });
+        const upd = (await q(
+          `UPDATE app.sitebouwer_sites
+           SET titel = $4, beschrijving = $5, slug = $6, taal = $7, thema_json = $8::jsonb, talen_json = $9::jsonb, versie = versie + 1, bijgewerkt_op = now()
+           WHERE id = $1 AND user_id = $2 AND ruimte = $3
+           RETURNING id, slug, titel, beschrijving, taal, status, thema_json, versie`,
+          [invoer.siteId, lade.userId, lade.ruimte, nextTitel, nextBeschr, nextSlug, nextTaal, jsonbTekst(nextThema), jsonbTekst(nextTalen)],
+        )).rows[0];
+        return mapSiteRow(upd);
+      });
+    } catch (err) {
+      if (err instanceof SiteBouwerFout) throw err;
+      if ((err as { code?: string })?.code === '23505') throw new SiteBouwerFout('SLUG_BEZET', 409);
+      throw err;
+    }
   },
 
   async bewaarPagina(lade, invoer) {
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+    if (!isUuid(invoer.paginaId)) throw new SiteBouwerFout('PAGINA_NIET_GEVONDEN', 404);
     return metLade(lade, async (q) => {
       const cur = (await q(
         `SELECT id, pad, titel, volgorde, is_home, is_404, seo_json, secties_json, versie
@@ -575,7 +592,7 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
          SET titel = $5, pad = $6, seo_json = $7::jsonb, secties_json = $8::jsonb, versie = versie + 1, bijgewerkt_op = now()
          WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
          RETURNING id, pad, titel, volgorde, is_home, is_404, seo_json, secties_json, versie`,
-        [invoer.paginaId, invoer.siteId, lade.userId, lade.ruimte, kandidaat.titel, kandidaat.pad, jsonbTekst(JSON.stringify(packSeoJson(kandidaat))), jsonbTekst(JSON.stringify(kandidaat.secties))],
+        [invoer.paginaId, invoer.siteId, lade.userId, lade.ruimte, kandidaat.titel, kandidaat.pad, jsonbTekst(packSeoJson(kandidaat)), jsonbTekst(kandidaat.secties)],
       )).rows[0];
       await q(`UPDATE app.sitebouwer_sites SET bijgewerkt_op = now() WHERE id = $1 AND user_id = $2 AND ruimte = $3`, [invoer.siteId, lade.userId, lade.ruimte]);
       return { pagina: mapPaginaRow(upd) };
@@ -583,21 +600,30 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
   },
 
   async voegPaginaToe(lade, invoer) {
-    return metLade(lade, async (q) => {
-      const pad = padNorm(invoer.pad || invoer.titel);
-      const titel = invoer.titel.trim() || 'Нова сторінка';
-      const maxVolg = Number((await q(`SELECT COALESCE(MAX(volgorde), 0) AS m FROM app.sitebouwer_paginas WHERE site_id = $1 AND user_id = $2 AND ruimte = $3`, [invoer.siteId, lade.userId, lade.ruimte])).rows[0]?.m || 0);
-      const ins = (await q(
-        `INSERT INTO app.sitebouwer_paginas (site_id, user_id, ruimte, pad, titel, volgorde, is_home, seo_json, secties_json)
-         VALUES ($1, $2, $3, $4, $5, $6, false, $7::jsonb, '[]'::jsonb)
-         RETURNING id, pad, titel, volgorde, is_home, is_404, seo_json, secties_json, versie`,
-        [invoer.siteId, lade.userId, lade.ruimte, pad, titel, maxVolg + 1, jsonbTekst(JSON.stringify({ titel, beschrijving: '' }))],
-      )).rows[0];
-      return mapPaginaRow(ins);
-    });
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+    try {
+      return await metLade(lade, async (q) => {
+        const pad = padNorm(invoer.pad || invoer.titel);
+        const titel = invoer.titel.trim() || 'Нова сторінка';
+        const maxVolg = Number((await q(`SELECT COALESCE(MAX(volgorde), 0) AS m FROM app.sitebouwer_paginas WHERE site_id = $1 AND user_id = $2 AND ruimte = $3`, [invoer.siteId, lade.userId, lade.ruimte])).rows[0]?.m || 0);
+        const ins = (await q(
+          `INSERT INTO app.sitebouwer_paginas (site_id, user_id, ruimte, pad, titel, volgorde, is_home, seo_json, secties_json)
+           VALUES ($1, $2, $3, $4, $5, $6, false, $7::jsonb, '[]'::jsonb)
+           RETURNING id, pad, titel, volgorde, is_home, is_404, seo_json, secties_json, versie`,
+          [invoer.siteId, lade.userId, lade.ruimte, pad, titel, maxVolg + 1, jsonbTekst({ titel, beschrijving: '' })],
+        )).rows[0];
+        return mapPaginaRow(ins);
+      });
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === '23505') throw new SiteBouwerFout('PAD_BESTAAT', 409);
+      if (code === '23503') throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+      throw err;
+    }
   },
 
   async verwijderPagina(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.paginaId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(
         `DELETE FROM app.sitebouwer_paginas WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 AND is_home = false`,
@@ -608,6 +634,8 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
   },
 
   async herstelRevisie(lade, invoer) {
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+    if (!isUuid(invoer.revisieId)) throw new SiteBouwerFout('REVISIE_NIET_GEVONDEN', 404);
     return metLade(lade, async (q) => {
       const rev = (await q(
         `SELECT document_json FROM app.sitebouwer_revisies WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -616,15 +644,15 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
       if (!rev) throw new SiteBouwerFout('REVISIE_NIET_GEVONDEN', 404);
       const doc = rev.document_json as SiteDocument;
       await q(
-        `UPDATE app.sitebouwer_sites SET titel = $4, beschrijving = $5, thema_json = $6::jsonb, versie = versie + 1, bijgewerkt_op = now()
+        `UPDATE app.sitebouwer_sites SET titel = $4, beschrijving = $5, thema_json = $6::jsonb, talen_json = $7::jsonb, versie = versie + 1, bijgewerkt_op = now()
          WHERE id = $1 AND user_id = $2 AND ruimte = $3`,
-        [invoer.siteId, lade.userId, lade.ruimte, doc.site.titel, doc.site.beschrijving, jsonbTekst(JSON.stringify(doc.site.thema))],
+        [invoer.siteId, lade.userId, lade.ruimte, doc.site.titel, doc.site.beschrijving, jsonbTekst(doc.site.thema), jsonbTekst(doc.talen ?? {})],
       );
       for (const p of doc.paginas) {
         await q(
           `UPDATE app.sitebouwer_paginas SET titel = $4, seo_json = $5::jsonb, secties_json = $6::jsonb, versie = versie + 1, bijgewerkt_op = now()
            WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 AND pad = $7`,
-          [invoer.siteId, lade.userId, lade.ruimte, p.titel, jsonbTekst(JSON.stringify(p.seo)), jsonbTekst(JSON.stringify(p.secties)), p.pad],
+          [invoer.siteId, lade.userId, lade.ruimte, p.titel, jsonbTekst(packSeoJson(p)), jsonbTekst(p.secties), p.pad],
         );
       }
       const res = await pgSiteBouwerOpslag.laadSite(lade, invoer.siteId);
@@ -634,6 +662,7 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
   },
 
   async publiceerSite(lade, siteId, omschrijving = 'Публікація випуску') {
+    if (!isUuid(siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const geladen = await pgSiteBouwerOpslag.laadSite(lade, siteId);
     if (!geladen) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const doc = geladen.doc;
@@ -647,7 +676,7 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
         `INSERT INTO app.sitebouwer_revisies (site_id, user_id, ruimte, bron, omschrijving, document_json)
          VALUES ($1, $2, $3, 'publicatie', $4, $5::jsonb)
          RETURNING id, site_id, bron, omschrijving, aangemaakt_op`,
-        [siteId, lade.userId, lade.ruimte, omschrijving.slice(0, 200), jsonbTekst(JSON.stringify(doc))],
+        [siteId, lade.userId, lade.ruimte, omschrijving.slice(0, 200), jsonbTekst(doc)],
       )).rows[0];
       const siteR = (await q(
         `UPDATE app.sitebouwer_sites SET status = 'gepubliceerd', gepubliceerde_revisie_id = $4, versie = versie + 1, bijgewerkt_op = now()
@@ -669,6 +698,7 @@ export const pgSiteBouwerOpslag: SiteBouwerOpslag = {
   },
 
   async verwijderSite(lade, siteId) {
+    if (!isUuid(siteId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(`DELETE FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3`, [siteId, lade.userId, lade.ruimte]);
       return (r.rowCount ?? 0) > 0;

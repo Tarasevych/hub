@@ -225,8 +225,12 @@ const mapDomeinRow = (r: Record<string, unknown>): DomeinKoppeling => ({
   bijgewerktOp: new Date(String(r.bijgewerkt_op)).toISOString(),
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v.trim());
+
 export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   async lijstRedirects(lade, siteId) {
+    if (!isUuid(siteId)) return [];
     return metLade(lade, async (q) => {
       const { rows } = await q(
         `SELECT id, van_pad, naar_pad, status_code, taal_code, actief
@@ -240,6 +244,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   },
 
   async zetRedirect(lade, siteId, invoer) {
+    if (!isUuid(siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     return metLade(lade, async (q) => {
       const eigenaar = (await q(
         `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 LIMIT 1`,
@@ -290,6 +295,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   },
 
   async verwijderRedirect(lade, siteId, redirectId) {
+    if (!isUuid(siteId) || !isUuid(redirectId)) return false;
     return metLade(lade, async (q) => {
       const res = await q(
         `DELETE FROM app.sitebouwer_redirects WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -300,6 +306,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   },
 
   async lijstDomeinen(lade, siteId) {
+    if (!isUuid(siteId)) return [];
     return metLade(lade, async (q) => {
       const { rows } = await q(
         `SELECT id, site_id, domein_host, is_primair, status, aangemaakt_op, bijgewerkt_op
@@ -313,6 +320,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   },
 
   async koppelDomein(lade, siteId, invoer) {
+    if (!isUuid(siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const chk = canoniekDomein(invoer.domeinHost, { minLabels: 2 });
     if (!chk.ok) throw new SiteBouwerFout(chk.code, 400, chk);
 
@@ -350,13 +358,14 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
         return mapDomeinRow(r);
       } catch (err) {
         const code = String((err as { code?: string })?.code || '');
-        if (code === '23505') throw new SiteBouwerFout('DOMEIN_AL_GEKOPPELD', 409);
+        if (code === '23505' || code === '42501') throw new SiteBouwerFout('DOMEIN_AL_GEKOPPELD', 409);
         throw err;
       }
     });
   },
 
   async ontkoppelDomein(lade, siteId, koppelingId) {
+    if (!isUuid(siteId) || !isUuid(koppelingId)) return false;
     return metLade(lade, async (q) => {
       const res = await q(
         `DELETE FROM app.sitebouwer_domein_koppelingen WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -389,6 +398,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   },
 
   async haalRedirectsVoorSiteId(siteId) {
+    if (!isUuid(siteId)) return [];
     const sys = getPool('systeem');
     const { rows } = await sys.query(
       `SELECT id, van_pad, naar_pad, status_code, taal_code, actief
@@ -584,7 +594,12 @@ export async function behandelVitrineVerzoek(
       const key404 = pag404.pad === '/' ? 'index.html' : `${pag404.pad.replace(/^\/+/, '')}/index.html`;
       const html404 = injecteerSeoMeta(
         uitvoer.bestanden[key404] || vitrineFoutHtml('404', 'Сторінку не знайдено.'),
-        bouwPaginaSeoMetaHtml({ doc, pagina: pag404, basisUrl: canonicalBasisUrl }),
+        bouwPaginaSeoMetaHtml({
+          doc,
+          pagina: pag404,
+          seo: { ...(pag404.seo as SeoUitgebreid), ...(pag404.seoUitgebreid || {}) },
+          basisUrl: canonicalBasisUrl,
+        }),
       );
       return {
         status: 404,
@@ -821,6 +836,9 @@ export function createSiteBouwerVitrineRoutes(deps: SiteBouwerVitrineRouteDeps) 
               verwachteVersie: opgeslagenPagina.versie,
               titel: toegepast.pagina.titel,
               seo: toegepast.pagina.seo,
+              seoUitgebreid: toegepast.pagina.seoUitgebreid,
+              lightboxen: toegepast.pagina.lightboxen,
+              toegang: toegepast.pagina.toegang,
               secties: toegepast.pagina.secties,
               bron: 'ai',
             });

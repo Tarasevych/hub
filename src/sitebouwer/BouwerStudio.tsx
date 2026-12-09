@@ -128,6 +128,8 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   const [bewaarStatus, setBewaarStatus] = useState<'opgeslagen' | 'bezig' | 'fout' | 'concept'>('opgeslagen');
   const [statusMelding, setStatusMelding] = useState<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
+  const actiefPagIdRef = useRef<string>(actiefPagId);
+  actiefPagIdRef.current = actiefPagId;
 
   const actiefPagina = useMemo(
     () => doc.paginas.find((p) => p.id === actiefPagId) ?? doc.paginas[0],
@@ -185,24 +187,11 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     void herlaadStudioGegevens();
   }, [herlaadStudioGegevens]);
 
-  const commitDoc = useCallback((updater: (prev: SiteDocument) => SiteDocument, meta: 'pagina' | 'site' = 'pagina') => {
-    setDoc((prev) => {
-      const next = updater(prev);
-      setUndoStack((u) => [...u.slice(-(MAX_GESCHIEDENIS - 1)), prev]);
-      setRedoStack([]);
-      setBewaarStatus('concept');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(() => {
-        void bewaarNu(next, meta);
-      }, 650);
-      return next;
-    });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const bewaarNu = async (huidigDoc: SiteDocument, alleen: 'pagina' | 'site' | 'alles' = 'pagina') => {
+  const bewaarNu = async (huidigDoc: SiteDocument, alleen: 'pagina' | 'site' | 'alles' = 'pagina', doelPaginaId?: string) => {
     setBewaarStatus('bezig');
     try {
-      let nextDoc = huidigDoc;
+      let bijgewerkteSite: SiteDocument['site'] | null = null;
+      let bijgewerktePagina: SitePagina | null = null;
       if (alleen === 'site' || alleen === 'alles') {
         const ms = await siteBouwerKlant.bewaarSiteMeta(tabContext, {
           siteId: huidigDoc.site.id,
@@ -212,13 +201,14 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
           thema: huidigDoc.site.thema,
           talen: huidigDoc.talen,
         });
-        nextDoc = { ...nextDoc, site: ms.site };
+        bijgewerkteSite = ms.site;
       }
       if (alleen === 'pagina' || alleen === 'alles') {
-        const pag = nextDoc.paginas.find((p) => p.id === actiefPagId) ?? nextDoc.paginas[0];
+        const pagId = doelPaginaId ?? actiefPagIdRef.current;
+        const pag = huidigDoc.paginas.find((p) => p.id === pagId) ?? huidigDoc.paginas[0];
         if (pag) {
           const mp = await siteBouwerKlant.bewaarPagina(tabContext, {
-            siteId: nextDoc.site.id,
+            siteId: huidigDoc.site.id,
             paginaId: pag.id,
             verwachteVersie: pag.versie,
             titel: pag.titel,
@@ -228,16 +218,37 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             toegang: pag.toegang,
             secties: pag.secties,
           });
-          nextDoc = { ...nextDoc, paginas: nextDoc.paginas.map((p) => (p.id === mp.pagina.id ? mp.pagina : p)) };
+          bijgewerktePagina = mp.pagina;
           if (mp.revisie) setRevisies((r) => [mp.revisie!, ...r]);
         }
       }
-      setDoc(nextDoc);
+      setDoc((prev) => ({
+        ...prev,
+        ...(bijgewerkteSite ? { site: { ...prev.site, versie: bijgewerkteSite.versie, status: bijgewerkteSite.status, slug: bijgewerkteSite.slug } } : {}),
+        ...(bijgewerktePagina ? {
+          paginas: prev.paginas.map((p) => (p.id === bijgewerktePagina!.id ? { ...p, versie: bijgewerktePagina!.versie } : p)),
+        } : {}),
+      }));
       setBewaarStatus('opgeslagen');
     } catch {
       setBewaarStatus('fout');
     }
   };
+
+  const commitDoc = useCallback((updater: (prev: SiteDocument) => SiteDocument, meta: 'pagina' | 'site' = 'pagina') => {
+    const pagId = actiefPagIdRef.current;
+    setDoc((prev) => {
+      const next = updater(prev);
+      setUndoStack((u) => [...u.slice(-(MAX_GESCHIEDENIS - 1)), prev]);
+      setRedoStack([]);
+      setBewaarStatus('concept');
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => {
+        void bewaarNu(next, meta, pagId);
+      }, 650);
+      return next;
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const undo = useCallback(() => {
     setUndoStack((u) => {
@@ -902,13 +913,34 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       setStudioPaneel(null);
                     }
                   }}
-                  onImporteerPagina={(pag) => {
-                    commitDoc((prev) => ({
-                      ...prev,
-                      paginas: [...prev.paginas, pag],
-                    }));
-                    setActiefPagId(pag.id);
-                    setStudioPaneel(null);
+                  onImporteerPagina={async (pag) => {
+                    try {
+                      const uniekPad = doc.paginas.some((p) => p.pad === pag.pad)
+                        ? `/${maakId('imp')}`
+                        : pag.pad;
+                      const toegevoegd = await siteBouwerKlant.voegPaginaToe(tabContext, {
+                        siteId: doc.site.id,
+                        titel: pag.titel,
+                        pad: uniekPad,
+                      });
+                      const bewaard = await siteBouwerKlant.bewaarPagina(tabContext, {
+                        siteId: doc.site.id,
+                        paginaId: toegevoegd.pagina.id,
+                        verwachteVersie: toegevoegd.pagina.versie,
+                        titel: pag.titel,
+                        seo: pag.seo,
+                        seoUitgebreid: pag.seoUitgebreid,
+                        lightboxen: pag.lightboxen,
+                        toegang: pag.toegang,
+                        secties: pag.secties,
+                      });
+                      setDoc((prev) => ({ ...prev, paginas: [...prev.paginas, bewaard.pagina] }));
+                      setActiefPagId(bewaard.pagina.id);
+                      setStudioPaneel(null);
+                      setStatusMelding(uk ? `Сторінку «${bewaard.pagina.titel}» імпортовано.` : `Pagina «${bewaard.pagina.titel}» geïmporteerd.`);
+                    } catch (err) {
+                      setStatusMelding(err instanceof Error ? err.message : String(err));
+                    }
                   }}
                 />
               )}

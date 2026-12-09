@@ -23,7 +23,7 @@ import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/v
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { behandelPubliekeFormulierInzending } from '../backend/sitebouwer-cms-routes';
-import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
+import { VITRINE_CSP, behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
@@ -626,12 +626,28 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
   } catch (err) {
     return bodyWeigeren(req, res, err);
   }
-  const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+  const contentType = String(req.headers['content-type'] || '');
+  const parsed = parsePubliekFormLichaam(ruw, contentType);
   if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
   const response = await behandelPubliekeFormulierInzending(
     { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
     { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) },
   ) as RouterResponse;
+  if (/application\/x-www-form-urlencoded/i.test(contentType)) {
+    let data: { ok?: boolean; bericht?: string; doorstuurUrl?: string | null; error?: string } = {};
+    try { data = JSON.parse(String(response.body || '{}')); } catch {}
+    if (response.statusCode === 200 && data.ok) {
+      if (data.doorstuurUrl && (data.doorstuurUrl.startsWith('/') && !data.doorstuurUrl.startsWith('//') || /^https?:\/\//i.test(data.doorstuurUrl))) {
+        return send(res, 303, { Location: data.doorstuurUrl.replace(/[\r\n\u0000-\u001f\u007f]/g, ''), 'Cache-Control': 'no-store', 'Content-Security-Policy': VITRINE_CSP }, '');
+      }
+      const msg = String(data.bericht || 'Дякуємо! Заявку отримано. / Bedankt! Uw inzending is ontvangen.').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+      const html = `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OK</title></head><body style="font-family:system-ui,sans-serif;max-width:560px;margin:64px auto;padding:24px;text-align:center;color:#0f172a"><h1>${msg}</h1><p><a href="/" style="color:#0f766e;font-weight:600">← На головну / Terug</a></p></body></html>`;
+      return send(res, 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': VITRINE_CSP }, html);
+    }
+    const errMsg = String(data.error || 'Помилка форми / Formulierfout').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+    const errHtml = `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${response.statusCode || 400}</title></head><body style="font-family:system-ui,sans-serif;max-width:560px;margin:64px auto;padding:24px;text-align:center;color:#0f172a"><h1>${errMsg}</h1><p><a href="/" style="color:#0f766e;font-weight:600">← Назад / Terug</a></p></body></html>`;
+    return send(res, response.statusCode || 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': VITRINE_CSP }, errHtml);
+  }
   return writeRouterResponse(res, response);
 }
 

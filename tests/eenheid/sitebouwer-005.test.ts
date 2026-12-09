@@ -39,10 +39,10 @@ export async function main(): Promise<number> {
       }
     }
   }
-  check('12 шаблонів сайтів × 6 бренд-наборів × 2 мови (144 документи) і 16 секцій проходять валідацію', docsOk, {
+  check('12 шаблонів сайтів × 6 бренд-наборів × 2 мови (144 документи) і 16 секцій проходять валідацію', docsOk, JSON.stringify({
     sites: SITE_SJABLONEN.length,
     secties: SECTIE_SJABLONEN.length,
-  });
+  }));
 
   // 2. Розширений захист veiligeAfbeeldingSrc (AVIF / 2.9 МБ base64 / відносні медіа / блокування XSS)
   const validPng25Mb = `data:image/png;base64,${'A'.repeat(2_700_000)}`;
@@ -199,7 +199,7 @@ export async function main(): Promise<number> {
   check(
     'Компілятор Етапу 5 генерує CMS, Form v4, SVG-роздільник, Lightbox, SEO/JSON-LD, LCP і мовні версії без !important і <script>',
     Object.values(compChecks).every(Boolean),
-    compChecks,
+    JSON.stringify(compChecks),
   );
 
   // 4. Вітрина на власному домені + 301 + /nl/ + публічне приймання форми
@@ -227,6 +227,13 @@ export async function main(): Promise<number> {
       && v301.headers.Location === '/',
   );
 
+  const formUitRes = await behandelPubliekeFormulierInzending(
+    {
+      event: { headers: { 'x-forwarded-for': '198.51.100.1' } },
+      body: { siteSlug: 'studio-horizont', formulierId: form.id, waarden: {} },
+    },
+    { vlagPubliekAan: async () => false, opslag: cmsOpslag },
+  );
   const formRes = await behandelPubliekeFormulierInzending(
     {
       event: { headers: { 'x-forwarded-for': '198.51.100.1' } },
@@ -237,7 +244,7 @@ export async function main(): Promise<number> {
       },
     },
     {
-      vlagAan: async () => true,
+      vlagPubliekAan: async () => true,
       opslag: cmsOpslag,
       rateLimitFn: async () => ({ ok: true, remaining: 10, resetAt: Date.now() + 60_000, retryAfter: 0 }),
       auditFn: async () => undefined,
@@ -245,14 +252,32 @@ export async function main(): Promise<number> {
   );
   const inzendingen = await cmsOpslag.lijstInzendingen(lade, { siteId: basisDoc.site.id, formulierId: form.id });
   check(
-    'Публічний маршрут приймання форм зберігає заявку й ізолює за власником сайту',
-    formRes.statusCode === 200 && inzendingen.length === 1 && inzendingen[0].contact.email === 'olena@example.com',
+    'Публічний маршрут приймання форм блокує вимкнений прапорець (403), зберігає заявку й ізолює за власником',
+    formUitRes.statusCode === 403 && formRes.statusCode === 200 && inzendingen.length === 1 && inzendingen[0].contact.email === 'olena@example.com',
   );
 
-  // 5. Перевірка ACTIE_LABELS і відсутності русизмів / !important / zoom: / position: fixed
+  // 5. Перевірка ACTIE_LABELS і відсутності русизмів / !important / zoom: / position: fixed / подвійної JSON-серіалізації
   const alleSbActies = Object.keys(ACTIE_LABELS).filter((k) => k.startsWith('owner.sitebouwer.') || k.startsWith('vitrine.'));
   const alleInIntegraties = alleSbActies.length >= 30 && alleSbActies.every((k) => categorieVan(k) === 'integraties');
-  check('Усі 30+ подій SiteBouwer/Vitrine зареєстровані в ACTIE_LABELS під категорією integraties', alleInIntegraties, { aantal: alleSbActies.length });
+  check('Усі 30+ подій SiteBouwer/Vitrine зареєстровані в ACTIE_LABELS під категорією integraties', alleInIntegraties, String(alleSbActies.length));
+
+  const opslagBron = fs.readFileSync(path.join(process.cwd(), 'backend/sitebouwer-opslag.ts'), 'utf8');
+  const seoPaneelBron = fs.readFileSync(path.join(process.cwd(), 'src/sitebouwer/BouwerSeoDomeinPaneel.tsx'), 'utf8');
+  const homeKnopDoc = {
+    ...basisDoc,
+    paginas: [{
+      ...homePag,
+      secties: [{
+        ...homePag.secties[0],
+        kinderen: [{ ...maakNieuwElement('knop', 'uk', basisDoc.site.thema), actie: { soort: 'pagina' as const, doel: '/' } }],
+      }],
+    }],
+  };
+  const homeKnopHtml = compileerSiteNaarStatisch(homeKnopDoc, { basisPad: '' }).bestanden['index.html'] || '';
+  check(
+    'Регресійні перевірки: без подвійного jsonbTekst(JSON.stringify), seoUitgebreid у панелі та коректний href="/"',
+    !opslagBron.includes('jsonbTekst(JSON.stringify') && seoPaneelBron.includes('seoUitgebreid') && homeKnopHtml.includes('href="/"'),
+  );
 
   const ruRe = new RegExp('[\\u0401\\u0451\\u042A\\u044A\\u042B\\u044B\\u042D\\u044D]');
   const root = process.cwd();

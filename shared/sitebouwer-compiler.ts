@@ -170,7 +170,7 @@ function verzamelCssEnRender(
         return `<p class="${kl}">${escHtml(el.tekst || '')}</p>`;
       case 'knop': {
         const href = el.actie?.soort === 'pagina' && el.actie.doel
-          ? `${basisPad}${el.actie.doel === '/' ? '' : el.actie.doel}`
+          ? (`${basisPad}${el.actie.doel === '/' ? '' : el.actie.doel}` || '/')
           : veiligeHref(el.actie?.doel || '#');
         const ext = el.actie?.nieuwTabblad ? ' target="_blank" rel="noopener noreferrer"' : '';
         return `<a class="sb-knop ${kl}" href="${escHtml(href)}"${ext}>${escHtml(el.tekst || (taal === 'uk' ? 'Дія' : 'Actie'))}</a>`;
@@ -187,7 +187,13 @@ function verzamelCssEnRender(
       case 'kaart':
         return `<article class="sb-kaart ${kl}"><h3>${escHtml(el.tekst || '')}</h3>${el.subtekst ? `<p style="margin:0;opacity:.85">${escHtml(el.subtekst)}</p>` : ''}</article>`;
       case 'menu':
-        return `<nav class="sb-menu ${kl}" aria-label="${escHtml(el.tekst || 'Navigatie')}">${(el.items || []).map((it) => `<a href="${escHtml(veiligeHref(it.tekst || '#'))}">${escHtml(it.titel)}</a>`).join('')}</nav>`;
+        return `<nav class="sb-menu ${kl}" aria-label="${escHtml(el.tekst || 'Navigatie')}">${(el.items || []).map((it) => {
+          const rawHref = veiligeHref(it.tekst || '#');
+          const href = rawHref.startsWith('/') && !rawHref.startsWith('/api/') && !rawHref.startsWith('/s/')
+            ? (`${basisPad}${rawHref === '/' ? '' : rawHref}` || '/')
+            : rawHref;
+          return `<a href="${escHtml(href)}">${escHtml(it.titel)}</a>`;
+        }).join('')}</nav>`;
       case 'galerij':
         return `<div class="sb-gal ${kl}">${(el.items || []).map((it) => `<article class="sb-gal-item"><strong>${escHtml(it.titel)}</strong>${it.tekst ? `<p style="margin:6px 0 0;opacity:.8">${escHtml(it.tekst)}</p>` : ''}</article>`).join('')}</div>`;
       case 'repeater': {

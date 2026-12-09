@@ -113,7 +113,7 @@
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs sitebouwer-001..005.test.ts",
-      "uitkomst": "Пройдено 53/53 перевірок (sitebouwer-001: 15/15, sitebouwer-002: 9/9, sitebouwer-003: 13/13, sitebouwer-004: 9/9, sitebouwer-005: 7/7)."
+      "uitkomst": "Пройдено 54/54 перевірок (sitebouwer-001: 15/15, sitebouwer-002: 9/9, sitebouwer-003: 13/13, sitebouwer-004: 9/9, sitebouwer-005: 8/8)."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs menu-v2.test.ts / vlag-001-pakket.test.ts / migraties-terugdraaibaar-20261117.test.ts / meldlink-001-20261116.test.ts",

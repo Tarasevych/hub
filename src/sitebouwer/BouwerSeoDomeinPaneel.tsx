@@ -63,7 +63,10 @@ export default function BouwerSeoDomeinPaneel({
   const [voorstellen, setVoorstellen] = useState<SeoVoorstel[]>([]);
   const [toonMetaBron, setToonMetaBron] = useState(false);
 
-  const seoExtra = (actiefPagina.seo || {}) as SitePagina['seo'] & SeoUitgebreid;
+  const seoExtra = {
+    ...(actiefPagina.seo || {}),
+    ...(actiefPagina.seoUitgebreid || {}),
+  } as SitePagina['seo'] & SeoUitgebreid;
   const primaireHost = domeinen.find((d) => d.isPrimair)?.domeinHost || domeinen[0]?.domeinHost || '';
   const basisUrl = seoExtra.canonicalBaseUrl || (primaireHost ? `https://${primaireHost}` : '');
 
@@ -102,11 +105,17 @@ export default function BouwerSeoDomeinPaneel({
   );
 
   const patchSeo = (patch: Partial<SitePagina['seo'] & SeoUitgebreid>) => {
+    const { titel, beschrijving, noIndex, ...uitgebreidPatch } = patch;
+    const basisPatch: Partial<SitePagina['seo']> = {
+      ...(titel !== undefined ? { titel } : {}),
+      ...(beschrijving !== undefined ? { beschrijving } : {}),
+      ...(noIndex !== undefined ? { noIndex } : {}),
+    };
+    const heeftBasis = Object.keys(basisPatch).length > 0;
+    const heeftUitgebreid = Object.keys(uitgebreidPatch).length > 0;
     onUpdatePagina({
-      seo: {
-        ...actiefPagina.seo,
-        ...patch,
-      } as SitePagina['seo'],
+      ...(heeftBasis ? { seo: { ...actiefPagina.seo, ...basisPatch } } : {}),
+      ...(heeftUitgebreid ? { seoUitgebreid: { ...(actiefPagina.seoUitgebreid ?? {}), ...uitgebreidPatch } } : {}),
     });
   };
 
