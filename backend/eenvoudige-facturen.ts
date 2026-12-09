@@ -29,6 +29,7 @@ import { journaalSchrijf } from './beheer-journaal';
 import { sendNow, type ComposeInput } from './mail-opstel';
 import { can, denyMutation, rejectForeignOwnerUserId, SCHRIJFWACHT, type Permission } from './rbac';
 import { ruimteVanSessie } from './ruimte-sessie';
+import { SERVICE_HOSTS } from './deployment-identiteit';
 
 export type FactuurLade = { userId: string; ruimte: 'prive' | 'technisch' };
 
@@ -482,6 +483,8 @@ export async function stuurFactuurPerMail(
 
   const bedragUk = formaatBedragCent(bijgewerkt.totaalCent, bijgewerkt.valuta, 'uk');
   const bedragNl = formaatBedragCent(bijgewerkt.totaalCent, bijgewerkt.valuta, 'nl');
+  const crmAbsoluteUrl = `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(bijgewerkt.klantId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`;
+  const mailAbsoluteUrl = `https://${SERVICE_HOSTS.mail}/?bericht=${encodeURIComponent(mailBerichtId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`;
   const schrijfGebeurtenis = adapters?.schrijfGebeurtenis ?? ((l, p) => slaGebeurtenisOp(l, p as never));
   await Promise.resolve(
     schrijfGebeurtenis(lade, {
@@ -489,19 +492,18 @@ export async function stuurFactuurPerMail(
       kanaal: 'mail',
       bron: 'crm',
       soort: 'owner.factuur.verzonden',
-      urgentie: 'normaal',
-      titelUk: `Рахунок ${bijgewerkt.factuurnummer} надіслано клієнту «${klant.naam}» (${bedragUk})`,
-      titelNl: `Factuur ${bijgewerkt.factuurnummer} verzonden naar klant «${klant.naam}» (${bedragNl})`,
-      samenvattingUk: `Надіслано на ${ontvanger}. Відкрийте картку клієнта або лист у Пошті в 1 клік.`,
-      samenvattingNl: `Verzonden naar ${ontvanger}. Open de klantenkaart of het bericht in Post met 1 klik.`,
-      sleutel: `factuur-verzonden:${bijgewerkt.id}`,
+      ernst: 'gewoon',
+      titel: `Рахунок ${bijgewerkt.factuurnummer} надіслано клієнту «${klant.naam}» (${bedragUk}) / Factuur ${bijgewerkt.factuurnummer} verzonden naar klant «${klant.naam}» (${bedragNl})`,
+      bericht: `Надіслано на ${ontvanger}. Відкрийте картку клієнта або лист у Пошті в 1 клік. / Verzonden naar ${ontvanger}. Open de klantenkaart of het bericht in Post met 1 klik.`,
+      externeSleutel: `factuur-verzonden:${bijgewerkt.id}`,
+      link: crmAbsoluteUrl,
       acties: [
-        { id: 'crm', labelUk: 'Картка CRM і рахунок', labelNl: 'CRM-kaart en factuur', soort: 'navigeer', doel: bijgewerkt.routes.crm },
+        { id: 'crm', labelUk: 'Картка CRM і рахунок', labelNl: 'CRM-kaart en factuur', soort: 'navigeer', href: crmAbsoluteUrl },
         ...(bijgewerkt.routes.mail
-          ? [{ id: 'mail', labelUk: 'Відкрити лист у Пошті', labelNl: 'Open bericht in Post', soort: 'navigeer', doel: bijgewerkt.routes.mail }]
+          ? [{ id: 'mail', labelUk: 'Відкрити лист у Пошті', labelNl: 'Open bericht in Post', soort: 'navigeer', href: mailAbsoluteUrl }]
           : []),
       ],
-      meta: { service: 'crm', factuurId: bijgewerkt.id, klantId: bijgewerkt.klantId, mailBerichtId },
+      meta: { service: 'crm', factuurId: bijgewerkt.id, klantId: bijgewerkt.klantId, mailBerichtId, link: crmAbsoluteUrl },
     }),
   ).catch(() => undefined);
 
@@ -509,8 +511,20 @@ export async function stuurFactuurPerMail(
   const meldTekstVerzonden = `${klant.naam} (${ontvanger}) — ${bedragUk} · Лист / Bericht: ${bijgewerkt.routes.mail || mailBerichtId}`;
   await Promise.resolve(
     adapters?.schrijfMelding
-      ? adapters.schrijfMelding(lade.userId, 'factuur_verzonden', meldTitelVerzonden, meldTekstVerzonden, bijgewerkt.routes.crm)
-      : meld(lade.userId, 'factuur_verzonden', meldTitelVerzonden, meldTekstVerzonden, bijgewerkt.routes.crm),
+      ? adapters.schrijfMelding(
+          lade.userId,
+          'factuur_verzonden',
+          meldTitelVerzonden,
+          meldTekstVerzonden,
+          `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(bijgewerkt.klantId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`,
+        )
+      : meld(
+          lade.userId,
+          'factuur_verzonden',
+          meldTitelVerzonden,
+          meldTekstVerzonden,
+          `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(bijgewerkt.klantId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`,
+        ),
   ).catch(() => undefined);
 
   const schrijfJournaal = adapters?.schrijfJournaal ?? journaalSchrijf;
@@ -551,6 +565,9 @@ export async function markeerFactuurBetaald(
 
   const bedragUk = formaatBedragCent(bijgewerkt.totaalCent, bijgewerkt.valuta, 'uk');
   const bedragNl = formaatBedragCent(bijgewerkt.totaalCent, bijgewerkt.valuta, 'nl');
+  const crmAbsoluteUrl = `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(bijgewerkt.klantId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`;
+  const mailAbsoluteUrl = `https://${SERVICE_HOSTS.mail}/?bericht=${encodeURIComponent(bijgewerkt.mailBerichtId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`;
+  const meldingAbsoluteUrl = `https://${SERVICE_HOSTS.identity}/melding?bron=factuur&factuur=${encodeURIComponent(bijgewerkt.id)}`;
 
   const schrijfGebeurtenis = adapters?.schrijfGebeurtenis ?? ((l, p) => slaGebeurtenisOp(l, p as never));
   await Promise.resolve(
@@ -559,24 +576,24 @@ export async function markeerFactuurBetaald(
       kanaal: 'systeem',
       bron: 'crm',
       soort: 'owner.factuur.betaald',
-      urgentie: 'normaal',
-      titelUk: `Рахунок ${bijgewerkt.factuurnummer} оплачено (${bedragUk})`,
-      titelNl: `Factuur ${bijgewerkt.factuurnummer} betaald (${bedragNl})`,
-      samenvattingUk: `Клієнт: ${klant.naam}. Досьє CRM, лист і сповіщення синхронізовано.`,
-      samenvattingNl: `Klant: ${klant.naam}. CRM-dossier, e-mail en melding zijn gesynchroniseerd.`,
-      sleutel: `factuur-betaald:${bijgewerkt.id}`,
+      ernst: 'gewoon',
+      titel: `Рахунок ${bijgewerkt.factuurnummer} оплачено (${bedragUk}) / Factuur ${bijgewerkt.factuurnummer} betaald (${bedragNl})`,
+      bericht: `Клієнт: ${klant.naam}. Досьє CRM, лист і сповіщення синхронізовано. / Klant: ${klant.naam}. CRM-dossier, e-mail en melding zijn gesynchroniseerd.`,
+      externeSleutel: `factuur-betaald:${bijgewerkt.id}`,
+      link: crmAbsoluteUrl,
       acties: [
-        { id: 'crm', labelUk: 'Картка CRM', labelNl: 'CRM-kaart', soort: 'navigeer', doel: bijgewerkt.routes.crm },
+        { id: 'crm', labelUk: 'Картка CRM', labelNl: 'CRM-kaart', soort: 'navigeer', href: crmAbsoluteUrl },
         ...(bijgewerkt.routes.mail
-          ? [{ id: 'mail', labelUk: 'Пов’язаний лист', labelNl: 'Gekoppeld bericht', soort: 'navigeer', doel: bijgewerkt.routes.mail }]
+          ? [{ id: 'mail', labelUk: 'Пов’язаний лист', labelNl: 'Gekoppeld bericht', soort: 'navigeer', href: mailAbsoluteUrl }]
           : []),
-        { id: 'melding', labelUk: 'У сповіщеннях', labelNl: 'In meldingen', soort: 'navigeer', doel: bijgewerkt.routes.meldingen },
+        { id: 'melding', labelUk: 'У сповіщеннях', labelNl: 'In meldingen', soort: 'navigeer', href: meldingAbsoluteUrl },
       ],
       meta: {
         service: 'crm',
         factuurId: bijgewerkt.id,
         klantId: bijgewerkt.klantId,
         mailBerichtId: bijgewerkt.mailBerichtId || null,
+        link: crmAbsoluteUrl,
       },
     }),
   ).catch(() => undefined);
@@ -585,8 +602,20 @@ export async function markeerFactuurBetaald(
   const meldTekstBetaald = `${klant.naam} — ${bedragUk}${bijgewerkt.routes.mail ? ` · ${bijgewerkt.routes.mail}` : ''}`;
   await Promise.resolve(
     adapters?.schrijfMelding
-      ? adapters.schrijfMelding(lade.userId, 'factuur_betaald', meldTitelBetaald, meldTekstBetaald, bijgewerkt.routes.crm)
-      : meld(lade.userId, 'factuur_betaald', meldTitelBetaald, meldTekstBetaald, bijgewerkt.routes.crm),
+      ? adapters.schrijfMelding(
+          lade.userId,
+          'factuur_betaald',
+          meldTitelBetaald,
+          meldTekstBetaald,
+          `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(bijgewerkt.klantId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`,
+        )
+      : meld(
+          lade.userId,
+          'factuur_betaald',
+          meldTitelBetaald,
+          meldTekstBetaald,
+          `https://${SERVICE_HOSTS.crm}/klanten?klant=${encodeURIComponent(bijgewerkt.klantId)}&factuur=${encodeURIComponent(bijgewerkt.id)}`,
+        ),
   ).catch(() => undefined);
 
   const schrijfJournaal = adapters?.schrijfJournaal ?? journaalSchrijf;

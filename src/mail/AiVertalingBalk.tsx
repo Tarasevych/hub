@@ -965,14 +965,30 @@ export default function AiVertalingBalk({
           }
           onCorrigeren={(rec) => {
             if (lastResult && lastResult.mode === 'translate' && rec.gecorrigeerdTekst) {
-              const keys = Object.keys(lastResult.translations || {});
-              if (keys.length === 1) {
-                const updated = { [keys[0]]: rec.gecorrigeerdTekst };
+              const origTranslations = lastResult.translations || {};
+              const keys = Object.keys(origTranslations);
+              if (keys.length > 0) {
+                const regels = rec.gecorrigeerdTekst.split('\n');
+                const updated: Record<string, string> = { ...origTranslations };
+                if (keys.length === 1) {
+                  updated[keys[0]] = rec.gecorrigeerdTekst;
+                } else if (regels.length === keys.length) {
+                  keys.forEach((k, idx) => {
+                    updated[k] = regels[idx];
+                  });
+                } else {
+                  updated[keys[0]] = rec.gecorrigeerdTekst;
+                  for (let i = 1; i < keys.length; i += 1) {
+                    updated[keys[i]] = '';
+                  }
+                }
+                setLastResult((prev) => (prev ? { ...prev, translations: updated } : prev));
                 onTranslationsReady(updated, lastResult.detectedSourceLang || '', {
                   motorNaam: lastResult.motorNaam || '',
                   doelTaal: lastResult.targetLang,
                   onvertaald: 0,
                 });
+                onToggleTranslationActive(true);
               }
             }
           }}

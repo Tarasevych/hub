@@ -38,6 +38,8 @@ import {
   zetKlantDossierVlagVoorTest,
 } from '../../backend/klantrelatiebeheer-dossier';
 import type { Klantsessie } from '../../backend/klantrelatiebeheer-toegang';
+import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { interpreteerGebeurtenis } from '../../shared/meldingen-ecosysteem/tolk';
 
 const lees = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const VERBODEN_CYRILLISCH = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
@@ -300,8 +302,11 @@ export async function main(): Promise<number> {
     );
 
     const verzonden = await stuurFactuurPerMail(lade, { factuurId: concept.id, taal: 'uk' }, adapters);
+    const verzondenGeb = gebeurtenissen.find((g) => g.soort === 'owner.factuur.verzonden');
+    const verzondenTolk = verzondenGeb ? interpreteerGebeurtenis(verzondenGeb as never, 'prive') : null;
+    const verwachteCrmUrl = `https://${SERVICE_HOSTS.crm}/klanten?klant=${TEST_KLANT_ID}&factuur=${verzonden.id}`;
     check(
-      'надсилання Поштою переводить рахунок у verzonden, фіксує mailBerichtId і пише сповіщення та подію з посиланнями в 1 клік',
+      'надсилання Поштою переводить рахунок у verzonden, фіксує mailBerichtId і пише валідний GebeurtenisInvoer + meld із посиланнями в 1 клік',
       verzonden.status === 'verzonden'
         && Boolean(verzonden.mailBerichtId)
         && verzonden.verzondenOp !== null
@@ -309,8 +314,15 @@ export async function main(): Promise<number> {
         && verzondenMails[0].to[0] === 'taras@klant.example'
         && verzonden.routes.mail === `/mail?ruimte=prive&bericht=${verzonden.mailBerichtId}&factuur=${verzonden.id}`
         && koppelingen.some((k) => (k.bron as { soort?: string })?.soort === 'factuur' && (k.doel as { soort?: string; id?: string })?.soort === 'bericht' && (k.doel as { id?: string })?.id === verzonden.mailBerichtId)
-        && gebeurtenissen.some((g) => g.soort === 'owner.factuur.verzonden' && (g.meta as { service?: string })?.service === 'crm')
-        && meldingen.some((m) => m.kind === 'factuur_verzonden' && m.link === verzonden.routes.crm),
+        && Boolean(verzondenTolk)
+        && verzondenTolk!.titel.includes(verzonden.factuurnummer)
+        && !verzondenTolk!.titel.includes('Подія системи')
+        && Boolean(verzondenTolk!.bericht)
+        && verzondenTolk!.externeSleutel === `factuur-verzonden:${verzonden.id}`
+        && verzondenTolk!.meta?.link === verwachteCrmUrl
+        && verzondenTolk!.acties.some((a) => a.id === 'crm' && a.href === verwachteCrmUrl)
+        && verzondenTolk!.acties.some((a) => a.id === 'mail' && typeof a.href === 'string' && a.href.includes(verzonden.mailBerichtId))
+        && meldingen.some((m) => m.kind === 'factuur_verzonden' && m.link === verwachteCrmUrl),
     );
 
     const uitMail = await facturenVoorBericht(lade, verzonden.mailBerichtId, adapters);
@@ -323,18 +335,21 @@ export async function main(): Promise<number> {
     );
 
     const betaald = await markeerFactuurBetaald(lade, verzonden.id, adapters);
+    const betaaldGeb = gebeurtenissen.find((g) => g.soort === 'owner.factuur.betaald');
+    const betaaldTolk = betaaldGeb ? interpreteerGebeurtenis(betaaldGeb as never, 'prive') : null;
     check(
-      'позначка «Оплачено» оновлює статус на betaald, betaaldOp і створює сповіщення з переходами в усі 3 боки',
+      'позначка «Оплачено» оновлює статус на betaald, betaaldOp і формує валідний GebeurtenisInvoer + meld із переходами в усі 3 боки',
       betaald.status === 'betaald'
         && betaald.betaaldOp !== null
-        && gebeurtenissen.some((g) => {
-          if (g.soort !== 'owner.factuur.betaald') return false;
-          const acties = (g.acties as Array<{ id: string; doel: string }>) || [];
-          return acties.some((a) => a.id === 'crm' && a.doel.includes(TEST_KLANT_ID))
-            && acties.some((a) => a.id === 'mail' && a.doel.includes(betaald.mailBerichtId))
-            && acties.some((a) => a.id === 'melding' && a.doel.includes('bron=factuur'));
-        })
-        && meldingen.some((m) => m.kind === 'factuur_betaald' && m.link === betaald.routes.crm),
+        && Boolean(betaaldTolk)
+        && betaaldTolk!.titel.includes(betaald.factuurnummer)
+        && !betaaldTolk!.titel.includes('Подія системи')
+        && Boolean(betaaldTolk!.bericht)
+        && betaaldTolk!.externeSleutel === `factuur-betaald:${betaald.id}`
+        && betaaldTolk!.acties.some((a) => a.id === 'crm' && a.href === verwachteCrmUrl)
+        && betaaldTolk!.acties.some((a) => a.id === 'mail' && typeof a.href === 'string' && a.href.includes(betaald.mailBerichtId))
+        && betaaldTolk!.acties.some((a) => a.id === 'melding' && typeof a.href === 'string' && a.href.includes('bron=factuur'))
+        && meldingen.some((m) => m.kind === 'factuur_betaald' && m.link === verwachteCrmUrl),
     );
 
     // 360-досьє клієнта CRM із рахунками
