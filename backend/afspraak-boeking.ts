@@ -104,7 +104,7 @@ export interface AfspraakIntegraties {
     lade: Lade,
     boeking: { id: string; startTijd: string; gastNaam: string; gastEmail: string; notitie: string; titel: string; agendaUid: string | null; kalenderBron: AfspraakKalenderBron | null },
   ) => Promise<{ klantId: string; klantHref: string }>;
-  voegCrmNotitieToe?: (lade: Lade, invoer: { klantId: string; boekingId: string; tekst: string; agendaUid?: string | null }) => Promise<void>;
+  voegCrmNotitieToe?: (lade: Lade, invoer: { klantId: string; boekingId: string; tekst: string; agendaUid?: string | null; kalenderBron?: AfspraakKalenderBron | null }) => Promise<void>;
   registreerKoppeling?: (
     lade: Lade,
     params: { boekingId: string; klantId: string; klantHref: string; agendaHref: string; profielId: string; agendaUid: string | null; titel: string },
@@ -791,11 +791,12 @@ function standaardIntegraties(): Required<AfspraakIntegraties> {
       return { klantId: res.klantId, klantHref: `/klanten?klant=${res.klantId}` };
     },
     voegCrmNotitieToe: async (lade, invoer) => {
+      const bron = invoer.kalenderBron === 'google' ? 'google' : invoer.kalenderBron === 'caldav' ? 'caldav' : 'spiegel';
       await voegAfspraakNotitieToeAanKlant(lade, {
         sleutel: `${invoer.boekingId}-${Date.now()}`,
         klantId: invoer.klantId,
         tekst: invoer.tekst,
-        ...(invoer.agendaUid ? { afspraakId: `spiegel:primary:${invoer.agendaUid}` } : {}),
+        ...(invoer.agendaUid ? { afspraakId: `${bron}:primary:${invoer.agendaUid}` } : {}),
       });
     },
     registreerKoppeling: async (lade, p) => {
@@ -896,7 +897,7 @@ async function stuurAfspraakMeldingen(
     },
   } as Record<string, unknown>).catch(() => undefined);
 
-  const belUrl = `https://${SERVICE_HOSTS.hub}${agendaHref}`;
+  const belUrl = `https://${SERVICE_HOSTS.hub}/agenda?afspraak=${encodeURIComponent(boeking.id)}`;
   if (isNieuw) {
     if (integ.meldBel === meld) {
       await meld(lade.userId, 'afspraak_nieuw', titel, bericht, belUrl).catch(() => undefined);
@@ -1086,6 +1087,7 @@ export async function annuleerAfspraakBijAgendaVerwijdering(
       klantId: bijgewerkt.klantId,
       boekingId: bijgewerkt.id,
       agendaUid: bijgewerkt.agendaUid,
+      kalenderBron: bijgewerkt.kalenderBron,
       tekst: `${reden} (${bijgewerkt.startTijd.slice(0, 16).replace('T', ' ')})`,
     }).catch(() => undefined);
   }
@@ -1454,6 +1456,7 @@ export function createAfspraakOwnerRoutes(deps: AfspraakRouteDeps) {
           klantId: bijgewerkt.klantId,
           boekingId: bijgewerkt.id,
           agendaUid: bijgewerkt.agendaUid,
+          kalenderBron: bijgewerkt.kalenderBron,
           tekst: reden || `Бронювання скасовано (${AFSPRAAK_STATUS_LABEL.geannuleerd[0]}) / Boeking geannuleerd`,
         }).catch(() => undefined);
       }

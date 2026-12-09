@@ -500,10 +500,6 @@ export const createAgendaRoutes = (authorize: Authorize) => ladePoort('agenda', 
       organisatorEmail: String(gebruiker.user.email || ''),
     });
     if (uitslag.ok) {
-      await annuleerAfspraakBijAgendaVerwijdering(ladeOf(gebruiker.user.id), {
-        agendaUid: kort(body.uid, 500),
-        reden: kort(body.reden, 300),
-      }).catch(() => undefined);
       return json(uitslag);
     }
     const status = uitslag.uitslag === 'conflict' || uitslag.uitslag === 'bezig' ? 409 : uitslag.uitslag === 'weg' ? 404 : uitslag.uitslag === 'geen-recht' ? 403 : 400;

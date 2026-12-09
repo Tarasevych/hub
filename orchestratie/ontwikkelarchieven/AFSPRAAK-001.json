@@ -96,8 +96,8 @@
   ],
   "controles": [
     {
-      "opdracht": "node scripts/eenheidstests.mjs afspraak-001-boeking-keten.test.ts",
-      "resultaat": "14/14 перевірок пройшли успішно з кодом 0."
+      "opdracht": "node scripts/eenheidstests.mjs afspraak-001-boeking-keten.test.ts && node scripts/eenheidstests.mjs meldlink-001-20261116.test.ts",
+      "resultaat": "15/15 (afspraak-001-boeking-keten) та 26/26 (meldlink-001-20261116) перевірок пройшли успішно з кодом 0."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117.test.ts",

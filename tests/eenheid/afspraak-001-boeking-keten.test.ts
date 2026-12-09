@@ -299,6 +299,31 @@ export async function main(): Promise<number> {
     && telegramVerzonden.length === 1,
   );
 
+  // 3f-pre. Збереження/оновлення події через CalDAV (POST /api/owner/agenda/caldav/bewaar-item) НЕ скасовує бронювання
+  const caldavBewaarRoute = agendaRoutes['POST /api/owner/agenda/caldav/bewaar-item'];
+  const caldavBewaarMw = caldavBewaarRoute[caldavBewaarRoute.length - 1];
+  await caldavBewaarMw({
+    event: {},
+    body: { sleutel: 'test', uid: boekData.agendaUid, accountId: 'acc', agendaUrl: 'https://cal.example/u' },
+    params: {},
+    query: {},
+  } as never).catch(() => undefined);
+  const voorAnnulering = await opslag.haalBoeking({ userId: ownerId, ruimte: 'prive' }, boekData.boeking.id);
+  const agendaRoutesBron = readFileSync(resolve('backend/agenda-routes.ts'), 'utf8');
+  const bewaarBlokStart = agendaRoutesBron.indexOf("'POST /api/owner/agenda/caldav/bewaar-item'");
+  const wisBlokStart = agendaRoutesBron.indexOf("'POST /api/owner/agenda/caldav/wis-item'");
+  const bewaarBlok = bewaarBlokStart >= 0 && wisBlokStart > bewaarBlokStart
+    ? agendaRoutesBron.slice(bewaarBlokStart, wisBlokStart)
+    : '';
+  const wisBlok = wisBlokStart >= 0 ? agendaRoutesBron.slice(wisBlokStart, wisBlokStart + 900) : '';
+  check(
+    'збереження події CalDAV (caldav/bewaar-item) не скасовує повʼязане бронювання',
+    voorAnnulering?.status === 'gepland'
+    && bewaarBlok.length > 0
+    && !bewaarBlok.includes('annuleerAfspraakBijAgendaVerwijdering')
+    && wisBlok.includes('annuleerAfspraakBijAgendaVerwijdering'),
+  );
+
   // 3f. Зворотне скасування в Календарі (DELETE /api/owner/agenda/gebeurtenissen/:uid) -> скасування бронювання + CRM + сповіщення
   const delRoute = agendaRoutes['DELETE /api/owner/agenda/gebeurtenissen/:uid'];
   const delMiddleware = delRoute[delRoute.length - 1];
