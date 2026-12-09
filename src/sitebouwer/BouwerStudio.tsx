@@ -5,8 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Check, ClipboardList, Cloud, Code2, Columns3, Database, Download, Eye, Globe, HelpCircle, History,
   Image as ImageIcon, Languages, Layers, Palette, Plus, Redo2, Rocket, Save, Search, ShieldCheck,
-  Sparkles, Trash2, Undo2, Wand2, X,
+  Sparkles, Tag, Trash2, Undo2, Wand2, X,
 } from 'lucide-react';
+import BouwerAanbodPaneel from './BouwerAanbodPaneel';
 import BouwerActieBalk from './BouwerActieBalk';
 import BouwerAnimatieEnLightboxPaneel from './BouwerAnimatieEnLightboxPaneel';
 import BouwerCanvas from './BouwerCanvas';
@@ -19,6 +20,8 @@ import BouwerMeertaligEnImportPaneel from './BouwerMeertaligEnImportPaneel';
 import BouwerSeoDomeinPaneel from './BouwerSeoDomeinPaneel';
 import BouwerWerkbladEnSkillsModal from './BouwerWerkbladEnSkillsModal';
 import { siteBouwerKlant } from './sitebouwer-client';
+import { useVlag } from '../functievlag-lezen';
+import { formatteerAanbodPrijs, SITEBOUWER_AANBOD_VLAG, type AanbodKaartItem } from '../../shared/sitebouwer-aanbod-model';
 import { controleerPaginaKwaliteit, herstelPaginaAutomatisch } from '../../shared/sitebouwer-audit';
 import { maakSiteZip } from '../../shared/sitebouwer-compiler';
 import type { CmsCollectie, CmsItem, CmsRepeaterBinding, SiteFormulierSchema } from '../../shared/sitebouwer-cms';
@@ -97,13 +100,15 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   const [zoekElementTerm, setZoekElementTerm] = useState('');
   const [invoegIndex, setInvoegIndex] = useState<number | null>(null);
   const [onderPaneel, setOnderPaneel] = useState<'lagen' | 'audit' | 'revisies' | null>(null);
-  const [studioPaneel, setStudioPaneel] = useState<'cms' | 'formulieren' | 'media' | 'seo' | 'talen' | 'animatie' | 'hulp' | null>(null);
+  const [studioPaneel, setStudioPaneel] = useState<'cms' | 'formulieren' | 'aanbod' | 'media' | 'seo' | 'talen' | 'animatie' | 'hulp' | null>(null);
+  const aanbodAan = useVlag(SITEBOUWER_AANBOD_VLAG, false);
   const [werkbladModalOpen, setWerkbladModalOpen] = useState(false);
 
-  // Дані CMS, форм та медіатеки сайту для прев’ю, інспектора й ZIP-компіляції
+  // Дані CMS, форм, вітрини пропозицій та медіатеки сайту для прев’ю, інспектора й ZIP-компіляції
   const [cmsCollecties, setCmsCollecties] = useState<CmsCollectie[]>([]);
   const [cmsItems, setCmsItems] = useState<CmsItem[]>([]);
   const [formulieren, setFormulieren] = useState<SiteFormulierSchema[]>([]);
+  const [aanbodItems, setAanbodItems] = useState<AanbodKaartItem[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaCatalogusItem[]>([]);
   const [mediaTotaalBytes, setMediaTotaalBytes] = useState<number>(0);
   const [mediaBezig, setMediaBezig] = useState(false);
@@ -176,10 +181,13 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
 
   const herlaadStudioGegevens = useCallback(async () => {
     try {
-      const [cmsRes, formRes, mediaRes] = await Promise.all([
+      const [cmsRes, formRes, mediaRes, aanbodRes] = await Promise.all([
         siteBouwerKlant.cmsCollectiesOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, collecties: [] as CmsCollectie[] })),
         siteBouwerKlant.formulierenOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, formulieren: [] as SiteFormulierSchema[] })),
         siteBouwerKlant.mediaLijst(tabContext, doc.site.id).catch(() => ({ ok: false, items: [] as MediaCatalogusItem[], totaalBytes: 0 })),
+        aanbodAan
+          ? siteBouwerKlant.aanbodLijst(tabContext, doc.site.id).catch(() => ({ ok: false, items: [] as AanbodKaartItem[] }))
+          : Promise.resolve({ ok: false, items: [] as AanbodKaartItem[] }),
       ]);
       if (cmsRes.ok) {
         setCmsCollecties(cmsRes.collecties);
@@ -195,10 +203,11 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         setMediaItems(mediaRes.items);
         setMediaTotaalBytes(mediaRes.totaalBytes);
       }
+      if (aanbodRes.ok) setAanbodItems(aanbodRes.items);
     } catch {
       // Фонове оновлення не блокує редагування
     }
-  }, [tabContext, doc.site.id]);
+  }, [tabContext, doc.site.id, aanbodAan]);
 
   useEffect(() => {
     void herlaadStudioGegevens();
@@ -565,11 +574,33 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     setStatusMelding(uk ? `Форму «${formulier.titel}» вставлено на сторінку.` : `Formulier «${formulier.titel}» ingevoegd.`);
   };
 
+  const plaatsAanbodOpCanvas = (item: AanbodKaartItem) => {
+    const nieuw: SiteElement = {
+      ...maakNieuwElement('kaart', taal, doc.site.thema),
+      naam: item.titel,
+      tekst: item.titel,
+      subtekst: `${formatteerAanbodPrijs(item.prijsCent, item.valuta, taal)}${item.samenvatting ? ` · ${item.samenvatting}` : ''}`,
+      aanbodSlug: item.slug,
+    };
+    const doelId = geselecteerdSectieId || actiefPagina?.secties[0]?.id;
+    if (doelId) {
+      commitDoc((prev) => ({
+        ...prev,
+        paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelId, nieuw) } : p)),
+      }));
+      setGeselecteerdSectieId(doelId);
+      setGeselecteerdElementId(nieuw.id);
+    }
+    setStudioPaneel(null);
+    setStatusMelding(uk ? `Картку вітрини «${item.titel}» додано на сторінку.` : `Aanbodkaart «${item.titel}» op pagina geplaatst.`);
+  };
+
   const exporteerZip = () => {
     const bytes = maakSiteZip(doc, {
       cmsCollecties,
       cmsItems,
       formulieren,
+      aanbodItems,
     });
     const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
     const url = URL.createObjectURL(blob);
@@ -743,6 +774,11 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             <button type='button' className={studioPaneel === 'formulieren' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'formulieren' ? null : 'formulieren'))}>
               <ClipboardList size={14} /> {uk ? 'Форми' : 'Formulieren'} {formulieren.length > 0 ? `(${formulieren.length})` : ''}
             </button>
+            {aanbodAan && (
+              <button type='button' className={studioPaneel === 'aanbod' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'aanbod' ? null : 'aanbod'))}>
+                <Tag size={14} /> {taal === 'uk' ? 'Вітрина' : 'Aanbod'} {aanbodItems.length > 0 ? `(${aanbodItems.length})` : ''}
+              </button>
+            )}
             <button type='button' className={studioPaneel === 'media' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'media' ? null : 'media'))}>
               <ImageIcon size={14} /> {uk ? 'Медіа' : 'Media'} {mediaItems.length > 0 ? `(${mediaItems.length})` : ''}
             </button>
@@ -903,10 +939,11 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
               <strong>
                 {studioPaneel === 'cms' ? 'CMS'
                   : studioPaneel === 'formulieren' ? (uk ? 'Форми v4 та заявки' : 'Formulieren v4')
-                    : studioPaneel === 'media' ? (uk ? 'Медіатека' : 'Mediabibliotheek')
-                      : studioPaneel === 'seo' ? (uk ? 'SEO · Домен · 301' : 'SEO · Domein · 301')
-                        : studioPaneel === 'talen' ? (uk ? 'Мови та Імпорт' : 'Talen & Import')
-                          : studioPaneel === 'hulp' ? (taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
+                    : studioPaneel === 'aanbod' ? (uk ? 'Вітрина товарів і послуг' : 'Aanbodkaarten')
+                      : studioPaneel === 'media' ? (uk ? 'Медіатека' : 'Mediabibliotheek')
+                        : studioPaneel === 'seo' ? (uk ? 'SEO · Домен · 301' : 'SEO · Domein · 301')
+                          : studioPaneel === 'talen' ? (uk ? 'Мови та Імпорт' : 'Talen & Import')
+                            : studioPaneel === 'hulp' ? (taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
                             : 'Lightbox · SVG · Анімації'}
               </strong>
               <button type='button' className='sb-icon-btn' onClick={() => setStudioPaneel(null)}><X size={15} /></button>
@@ -928,6 +965,17 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   tabContext={tabContext}
                   siteId={doc.site.id}
                   onPlaatsFormulier={(formulier) => plaatsFormulierOpCanvas(formulier)}
+                  onSluiten={() => setStudioPaneel(null)}
+                />
+              )}
+              {studioPaneel === 'aanbod' && (
+                <BouwerAanbodPaneel
+                  taal={taal}
+                  tabContext={tabContext}
+                  siteId={doc.site.id}
+                  thema={doc.site.thema}
+                  onPlaatsAanbodKaart={(item) => plaatsAanbodOpCanvas(item)}
+                  onItemsBijgewerkt={setAanbodItems}
                   onSluiten={() => setStudioPaneel(null)}
                 />
               )}

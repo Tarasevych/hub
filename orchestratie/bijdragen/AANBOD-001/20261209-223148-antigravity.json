@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "AANBOD-001/20261209-223148-antigravity",
+  "taakId": "AANBOD-001",
+  "tijd": "2026-12-09T22:31:48.429Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 2.5 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Реалізовано вітрину товарів і послуг у SiteBouwer без окремого магазину (міграція 0378 із FORCE RLS, прапорець sitebouwer-aanbod-v1, чиста модель і рендер під VITRINE_CSP, маршрути власника та публічні /api/vitrine/aanbod/* із прямим мостом у CRM, ecosysteem_koppelingen, Центр сповіщень і бронювання /afspraak/<slug>, панель BouwerAanbodPaneel.tsx та тести).",
+    "nl": "Aanbodkaarten voor producten en diensten in SiteBouwer zonder aparte webwinkel gerealiseerd (migratie 0378 met FORCE RLS, vlag sitebouwer-aanbod-v1, model en VITRINE_CSP-veilige weergave, CRM- en afspraakkoppeling, BouwerAanbodPaneel.tsx en tests)."
+  },
+  "waarom": {
+    "uk": "Щоб відвідувач сайту міг замовити послугу чи товар в 1 клік прямо в CRM або перейти на сторінку бронювання без дублювання інтернет-магазину.",
+    "nl": "Zodat bezoekers met één klik in CRM of op de afspraakpagina terechtkomen zonder een losse webwinkel te bouwen."
+  },
+  "tak": "feature/aanbod-001-20261209-231550",
+  "pr": null,
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}

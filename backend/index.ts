@@ -82,6 +82,7 @@ import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* 
 import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
+import { createSiteBouwerAanbodRoutes } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
@@ -1140,6 +1141,13 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
         requireSession: (event, body) => ownerRequireSession(event, body),
         vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
       }),
+      ...createSiteBouwerAanbodRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => {
+          const res = await flagsBerekenen(u as never, [SITEBOUWER_VLAG, 'sitebouwer-aanbod-v1']);
+          return res[0]?.value === true && res[1]?.value === true;
+        },
+      }),
       ...hostSiteOwnerRoutes,
     },
     (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
@@ -1157,6 +1165,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
       'POST /api/owner/sitebouwer/vitrine/overzicht',
       'POST /api/owner/sitebouwer/media/lijst',
       'POST /api/owner/sitebouwer/media/voorraad',
+      'POST /api/owner/sitebouwer/aanbod/lijst',
     ]),
   ),
   'POST /api/ecosystem/auth/start': VEROUDERDE_ROUTE_WEG,

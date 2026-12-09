@@ -800,7 +800,8 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     ],
     gevolg: [
       'Вимкнення ховає панель простих рахунків у CRM та зупиняє створення нових рахунків без видалення вже збережених записів у базі.',
-      'Uitschakelen verbergt het factuurpaneel in CRM en stopt nieuwe facturen zonder opgeslagen facturen uit de database te verwijderen.',    ],
+      'Uitschakelen verbergt het factuurpaneel in CRM en stopt nieuwe facturen zonder opgeslagen facturen uit de database te verwijderen.',
+    ],
   },
   // HULPFORM-001 (09.12.2026, міграція 0377): міні-довідка та форма зворотного зв’язку з мостом у CRM, Пошту й Центр сповіщень.
   'sitebouwer-hulp-v1': {
@@ -816,6 +817,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: [
       'Вимкнення приховує інтерфейс міні-довідки та публічний прийом /api/vitrine/hulp/inzending; раніше збережені звернення й зв’язки в CRM залишаються без змін.',
       'Uitschakelen verbergt het mini-helppaneel en /api/vitrine/hulp/inzending; eerder opgeslagen vragen en CRM-koppelingen blijven bewaard.',
+    ],
+  },
+  // AANBOD-001 (09.12.2026, міграція 0378): вітрина товарів та послуг без окремого магазину (CRM або бронювання).
+  'sitebouwer-aanbod-v1': {
+    naam: ['Вітрина товарів і послуг у SiteBouwer', 'Aanbodkaarten voor producten en diensten in SiteBouwer'],
+    wat: [
+      'Додає в студію SiteBouwer панель «Вітрина»: прості картки товарів і послуг із кнопкою «Замовити», що створює клієнта й угоду в CRM або переводить у бронювання /afspraak/<slug> без окремого магазину чи кошика.',
+      'Voegt het paneel «Aanbod» toe aan SiteBouwer: eenvoudige kaarten voor producten en diensten met een knop «Bestellen» die een klant en verkoopkans in CRM aanmaakt of doorverwijst naar /afspraak/<slug>, zonder losse webwinkel of winkelwagen.',
+    ],
+    wanneer: [
+      'Потребує ввімкненого прапорця «Візуальний конструктор сайтів» (sitebouwer-v1). Спершу ввімкніть для себе, додайте картку послуги чи товару в SiteBouwer і перевірте перехід у CRM та /afspraak/<slug>.',
+      'Vereist de vlag «Visuele site- en paginabouwer» (sitebouwer-v1). Zet eerst voor uzelf aan, voeg een product- of dienstkaart toe en test de stroom naar CRM en /afspraak/<slug>.',
+    ],
+    gevolg: [
+      'Вимкнення приховує панель «Вітрина» в конструкторі та блокує маршрути /api/owner/sitebouwer/aanbod/* і /api/vitrine/aanbod/*; збережені картки залишаються в базі даних.',
+      'Uitschakelen verbergt het aanbodpaneel in de studio en sluit /api/owner/sitebouwer/aanbod/* en /api/vitrine/aanbod/*; opgeslagen kaarten blijven in de database bewaard.',
     ],
   },
 };
@@ -1533,6 +1550,12 @@ const VLAG_META: Record<string, VlagMeta> = {
   },
   'sitebouwer-hulp-v1': {
     functie: ['Міні-довідка і міст заявок SiteBouwer ↔ CRM', 'Mini-help en brug SiteBouwer ↔ CRM'],
+    groep: 'schil',
+    status: 'experimenteel',
+    vereist: ['sitebouwer-v1'],
+  },
+  'sitebouwer-aanbod-v1': {
+    functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
     groep: 'schil',
     status: 'experimenteel',
     vereist: ['sitebouwer-v1'],

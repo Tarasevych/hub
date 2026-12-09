@@ -27,6 +27,7 @@ import { behandelPubliekAfspraakBoek, behandelPubliekeAfspraakPagina, behandelPu
 import { SITEBOUWER_HULP_VLAG } from '../shared/sitebouwer-hulp-model';
 import { behandelPubliekeFormulierInzending, type CrmLeadPayload } from '../backend/sitebouwer-cms-routes';
 import { behandelPubliekeHulpInzending, verwerkSiteBouwerCrmEnMeldingBrug } from '../backend/sitebouwer-hulp-brug';
+import { behandelPubliekeAanbodBestelling, behandelPubliekeAanbodLijst } from '../backend/sitebouwer-aanbod';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
@@ -697,6 +698,69 @@ async function verwerkVitrineHulpInzending(req: http.IncomingMessage, res: http.
   return writeRouterResponse(res, response);
 }
 
+async function verwerkVitrineAanbodLijst(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/aanbod/lijst', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  if (method === 'POST') {
+    try {
+      ruw = await readBody(req, '/api/vitrine/aanbod/lijst', ip);
+    } catch (err) {
+      return bodyWeigeren(req, res, err);
+    }
+  }
+  const parsed = method === 'POST' ? (parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || '')) ?? {}) : {};
+  const response = await behandelPubliekeAanbodLijst(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    {
+      vlagPubliekAan: async () =>
+        (await vlagPubliekActief(SITEBOUWER_VLAG)) && (await vlagPubliekActief('sitebouwer-aanbod-v1')),
+    },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
+async function verwerkVitrineAanbodBestelling(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'POST').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/aanbod/bestellen', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  try {
+    ruw = await readBody(req, '/api/vitrine/aanbod/bestellen', ip);
+  } catch (err) {
+    return bodyWeigeren(req, res, err);
+  }
+  const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+  if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const response = await behandelPubliekeAanbodBestelling(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    {
+      vlagPubliekAan: async () =>
+        (await vlagPubliekActief(SITEBOUWER_VLAG)) && (await vlagPubliekActief('sitebouwer-aanbod-v1')),
+    },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
@@ -748,6 +812,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         }
         if (url.pathname === '/api/vitrine/hulp/inzending' && await vlagPubliekActief(SITEBOUWER_HULP_VLAG)) {
           return verwerkVitrineHulpInzending(req, res, url);
+        }
+        if (url.pathname === '/api/vitrine/aanbod/lijst' && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+          return verwerkVitrineAanbodLijst(req, res, url);
+        }
+        if (url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+          return verwerkVitrineAanbodBestelling(req, res, url);
         }
         const vAnt = await behandelVitrineVerzoek({
           host,
@@ -864,6 +934,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     && await vlagPubliekActief(SITEBOUWER_HULP_VLAG)
   ) {
     return verwerkVitrineHulpInzending(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/aanbod/lijst' && await vlagPubliekActief(SITEBOUWER_VLAG) && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+    return verwerkVitrineAanbodLijst(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief(SITEBOUWER_VLAG) && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+    return verwerkVitrineAanbodBestelling(req, res, url);
   }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();
