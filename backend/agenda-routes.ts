@@ -19,7 +19,8 @@ import {
   agendaLijst, gebeurtenisAanmaken, gebeurtenisAntwoord, gebeurtenisDeelnemers, gebeurtenisLees,
   gebeurtenisVanLokaal, gebeurtenisVerplaatsen, gebeurtenisVerwijderen, gebeurtenisWijzigen, type AgendaContext,
 } from './agenda-google';
-import { agendaItems, geldigeSleutel } from './agenda-spiegel';
+import { agendaItems, geldigeSleutel, spiegelWis } from './agenda-spiegel';
+import { annuleerAfspraakBijAgendaVerwijdering } from './afspraak-boeking';
 import { caldavKoppelen, caldavLijst, caldavOphalen, caldavRondeVoorEigenaar, caldavVerwijderen } from './agenda-caldav';
 import { caldavBewaarGebeurtenis, caldavControleerSchrijfrecht, caldavWisGebeurtenis, isAgendaKoppelingenVlagAan } from './agenda-caldav-schrijven';
 import {
@@ -303,10 +304,53 @@ export const createAgendaRoutes = (authorize: Authorize) => ladePoort('agenda', 
     if (geweigerd) return geweigerd;
     const body = lichaamVan(ctx.body), sleutel = sleutelVan(body);
     if (!sleutel) return error(AGENDA_FOUT.sleutel, 400);
-    return schrijfAntwoord(await gebeurtenisVerwijderen(ctxVan(gebruiker), {
-      sleutel, agendaId: kort(body.agendaId, 500) || 'primary', gebeurtenisId: kort(body.gebeurtenisId, 1024),
+    const agendaId = kort(body.agendaId, 500) || 'primary';
+    const gebeurtenisId = kort(body.gebeurtenisId, 1024);
+    const uitslag = await gebeurtenisVerwijderen(ctxVan(gebruiker), {
+      sleutel, agendaId, gebeurtenisId,
       etag: kort(body.etag, 300), negeerVersie: body.negeerVersie === true, meldDeelnemers: meldKeuze(body.meldDeelnemers),
-    }));
+    });
+    if (uitslag.ok && gebeurtenisId) {
+      await annuleerAfspraakBijAgendaVerwijdering(ladeOf(gebruiker.user.id), {
+        agendaUid: gebeurtenisId,
+        gebeurtenisId,
+        itemId: `google:${agendaId}:${gebeurtenisId}`,
+        reden: kort(body.reden, 300),
+      }).catch(() => undefined);
+    }
+    return schrijfAntwoord(uitslag);
+  }],
+
+  'DELETE /api/owner/agenda/gebeurtenissen/:uid': [async (ctx: Context) => {
+    const gebruiker = await auth(authorize, ctx);
+    if (!gebruiker) return error('OWNER_AGENDA_SESSIE_VEREIST', 403);
+    const geweigerd = mutatieGeweigerd(gebruiker, ctx.body);
+    if (geweigerd) return geweigerd;
+    const body = lichaamVan(ctx.body);
+    const uid = kort(ctx.params.uid, 500);
+    if (!uid) return error(AGENDA_FOUT.agenda, 400);
+    const agendaId = kort(body.agendaId, 500) || 'primary';
+    const sleutel = sleutelVan(body) || `del-${uid}`.slice(0, 120);
+    const kaleUid = uid.startsWith('google:') || uid.startsWith('spiegel:') ? uid.split(':').slice(2).join(':') : uid;
+    await spiegelWis(gebruiker.user.id, agendaId, kaleUid).catch(() => false);
+    const toegang = await googleSuiteAgendaScopeStatusVoorEmail(gebruiker.user.id, String(gebruiker.user.email || '')).catch(() => ({ schrijven: false }));
+    if (toegang.schrijven) {
+      await gebeurtenisVerwijderen(ctxVan(gebruiker), {
+        sleutel, agendaId, gebeurtenisId: kaleUid, negeerVersie: true, meldDeelnemers: 'none',
+      }).catch(() => undefined);
+    }
+    const afspraakUit = await annuleerAfspraakBijAgendaVerwijdering(ladeOf(gebruiker.user.id), {
+      agendaUid: uid,
+      gebeurtenisId: kaleUid,
+      itemId: uid,
+      reden: kort(body.reden, 300),
+    });
+    return json({
+      ok: true,
+      uid,
+      afspraakGeannuleerd: afspraakUit.geannuleerd,
+      boeking: afspraakUit.boeking,
+    });
   }],
 
   'POST /api/owner/agenda/gebeurtenis/deelnemers': [async (ctx: Context) => {
@@ -455,7 +499,13 @@ export const createAgendaRoutes = (authorize: Authorize) => ladePoort('agenda', 
       vorm: body.vorm ?? body,
       organisatorEmail: String(gebruiker.user.email || ''),
     });
-    if (uitslag.ok) return json(uitslag);
+    if (uitslag.ok) {
+      await annuleerAfspraakBijAgendaVerwijdering(ladeOf(gebruiker.user.id), {
+        agendaUid: kort(body.uid, 500),
+        reden: kort(body.reden, 300),
+      }).catch(() => undefined);
+      return json(uitslag);
+    }
     const status = uitslag.uitslag === 'conflict' || uitslag.uitslag === 'bezig' ? 409 : uitslag.uitslag === 'weg' ? 404 : uitslag.uitslag === 'geen-recht' ? 403 : 400;
     return json(uitslag, status);
   }],
@@ -477,7 +527,13 @@ export const createAgendaRoutes = (authorize: Authorize) => ladePoort('agenda', 
       etag: body.etag,
       negeerVersie: body.negeerVersie === true,
     });
-    if (uitslag.ok) return json(uitslag);
+    if (uitslag.ok) {
+      await annuleerAfspraakBijAgendaVerwijdering(ladeOf(gebruiker.user.id), {
+        agendaUid: kort(body.uid, 500),
+        reden: kort(body.reden, 300),
+      }).catch(() => undefined);
+      return json(uitslag);
+    }
     const status = uitslag.uitslag === 'conflict' || uitslag.uitslag === 'bezig' ? 409 : uitslag.uitslag === 'geen-recht' ? 403 : 400;
     return json(uitslag, status);
   }],

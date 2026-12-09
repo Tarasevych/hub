@@ -147,3 +147,30 @@ export const afspraakNotitieKoppelen = (invoer: {
   post<{ ok: boolean; notitieId: string; doelPad: string }>('/api/owner/agenda/notities/koppelen', invoer);
 export const afspraakNotitieOntkoppelen = (notitieId: string, eventId: string) =>
   post<{ ok: boolean }>('/api/owner/agenda/notities/ontkoppelen', { notitieId, eventId });
+
+// ---------------------------------------------------------------------------
+// AFSPRAAK-001: профілі запису на зустріч і бронювання
+// ---------------------------------------------------------------------------
+import type { AfspraakBoeking, AfspraakProfiel } from '../../shared/afspraak-boeking-model';
+
+export type AfspraakProfielMetKoppeling = AfspraakProfiel & {
+  koppeling?: { pad: string; url: string; embedHtml: string };
+};
+
+export const afspraakOverzicht = () =>
+  post<{ ok: boolean; ruimte: 'prive' | 'technisch'; profielen: AfspraakProfielMetKoppeling[]; boekingen: AfspraakBoeking[] }>('/api/owner/afspraak/overzicht');
+
+export const afspraakProfielOpslaan = (invoer: Record<string, unknown>) =>
+  post<{ ok: boolean; profiel?: AfspraakProfielMetKoppeling; error?: string }>('/api/owner/afspraak/profielen', invoer);
+
+export const afspraakProfielVerwijderen = (id: string) =>
+  post<{ ok: boolean; error?: string }>('/api/owner/afspraak/profielen/verwijderen', { id });
+
+export const afspraakBoekingenLijst = (filter: { profielId?: string; status?: string; agendaUid?: string } = {}) =>
+  post<{ ok: boolean; boekingen: AfspraakBoeking[] }>('/api/owner/afspraak/boekingen', filter);
+
+export const afspraakBoekingBevestigen = (id: string) =>
+  post<{ ok: boolean; boeking?: AfspraakBoeking; error?: string }>('/api/owner/afspraak/boekingen/bevestigen', { id });
+
+export const afspraakBoekingAnnuleren = (id: string, reden = '') =>
+  post<{ ok: boolean; boeking?: AfspraakBoeking; error?: string }>('/api/owner/afspraak/boekingen/annuleren', { id, reden });

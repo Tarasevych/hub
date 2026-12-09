@@ -22,6 +22,8 @@ import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit'
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
+import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
+import { behandelPubliekAfspraakBoek, behandelPubliekeAfspraakPagina, behandelPubliekeAfspraakSlots } from '../backend/afspraak-boeking';
 import { behandelPubliekeFormulierInzending } from '../backend/sitebouwer-cms-routes';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
@@ -745,6 +747,52 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // SITEBOUWER-002..005: публічне приймання заявок форм v4 (/api/vitrine/inzending) та публічний перегляд /s/<slug> із VITRINE_CSP.
   if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/inzending' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     return verwerkVitrineInzending(req, res, url);
+  }
+  // AFSPRAAK-001: публічна сторінка запису /afspraak/:slug та API /api/vitrine/afspraak/slots|boek під прапорцем afspraak-boeking-v1.
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/afspraak/slots' && await vlagPubliekActief(AFSPRAAK_BOEKING_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'POST') return sendText(res, 405, 'Method not allowed');
+    const ip = clientIp(req);
+    const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/afspraak/slots', ip);
+    if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+    let parsed: Record<string, unknown> = {};
+    if (method === 'POST') {
+      let ruw = '';
+      try { ruw = await readBody(req, '/api/vitrine/afspraak/slots', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+      parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || '')) || {};
+    }
+    const response = await behandelPubliekeAfspraakSlots(
+      { slug: String(parsed.slug || url.searchParams.get('slug') || ''), datum: String(parsed.datum || url.searchParams.get('datum') || '') },
+      { vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG) },
+    ) as RouterResponse;
+    return writeRouterResponse(res, response);
+  }
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/afspraak/boek' && await vlagPubliekActief(AFSPRAAK_BOEKING_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+    const ip = clientIp(req);
+    const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/afspraak/boek', ip);
+    if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+    let ruw = '';
+    try { ruw = await readBody(req, '/api/vitrine/afspraak/boek', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+    const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+    if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+    const response = await behandelPubliekAfspraakBoek(
+      { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+      { vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG) },
+    ) as RouterResponse;
+    return writeRouterResponse(res, response);
+  }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/afspraak/') && await vlagPubliekActief(AFSPRAAK_BOEKING_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+    const wacht = await rateLimitAfwijzing(method, '/afspraak', clientIp(req));
+    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    const slug = url.pathname.replace(/^\/afspraak\/?/, '').split('/').filter(Boolean)[0] || '';
+    const vAnt = await behandelPubliekeAfspraakPagina(slug, url.searchParams.get('datum') || undefined, {
+      vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG),
+    });
+    return send(res, vAnt.statusCode, vAnt.headers, method === 'HEAD' ? '' : vAnt.body);
   }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();

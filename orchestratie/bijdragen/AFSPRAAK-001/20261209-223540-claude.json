@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "AFSPRAAK-001/20261209-223540-claude",
+  "taakId": "AFSPRAAK-001",
+  "tijd": "2026-12-09T22:35:40.505Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "claude",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Реалізовано двостороннє бронювання зустрічей (AFSPRAAK-001): міграція 0375_afspraak_boeking_v1.sql та права, модель слотів, бекенд і публічна вітрина /afspraak/:slug, інтеграція з Календарем, CRM, Центром сповіщень і Telegram, панель BoekingPaneel та 14/14 тестів"
+  },
+  "waarom": {
+    "uk": "Власник ініціював модуль запису на зустріч із повною міжсервісною сумісністю між Календарем, CRM (KLANT-001), Центром сповіщень, SiteBouwer і Telegram opt-in за прапорцем afspraak-boeking-v1."
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "Жива база dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460 (Календар v3, CRM KLANT-001, Центр сповіщень, SiteBouwer)"
+    }
+  ],
+  "tak": "feature/afspraak-001-20261209-231550",
+  "pr": null,
+  "commits": [
+    "65d657d7a60c98dd132269a0a08979be0fefc330"
+  ],
+  "onderwerpen": [
+    "agenda",
+    "crm"
+  ]
+}

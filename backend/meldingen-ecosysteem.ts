@@ -142,7 +142,10 @@ export async function slaGebeurtenisOp(
       link: typeof invoer.link === 'string' ? invoer.link : undefined,
       bijlagen: Array.isArray(invoer.bijlagen) ? invoer.bijlagen : undefined,
       acties: Array.isArray(invoer.acties) ? invoer.acties : undefined,
-      meta: invoer.meta && typeof invoer.meta === 'object' ? (invoer.meta as Record<string, unknown>) : undefined,
+      meta: {
+        ...(typeof invoer.service === 'string' && invoer.service ? { service: invoer.service } : {}),
+        ...(invoer.meta && typeof invoer.meta === 'object' ? (invoer.meta as Record<string, unknown>) : {}),
+      },
     },
     lade.ruimte,
   );
