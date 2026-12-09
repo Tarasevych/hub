@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "naam": "sitebouwer",
+  "titel": {
+    "uk": "Візуальний конструктор сайтів і сторінок SiteBouwer",
+    "nl": "Visuele site- en paginabouwer SiteBouwer"
+  },
+  "samenvatting": {
+    "uk": "Модульний редактор у стилі Wix Harmony для окремих публічних сайтів (/s/<slug>, експорт у статичний HTML/CSS/ZIP) та сумісних блоків робочого столу (адаптер Werkblad v3): двомовні бренд-набори, адаптивні перегляди для комп’ютера/планшета/телефона, гібридний ШІ-помічник (BYOK Anthropic, Ollama або офлайн-синтез із попереднім переглядом), ізольована HTML/CSS/JS-пісочниця, аудит WCAG/LCP із виправленням в один клік та версійні ревізії під прапорцем sitebouwer-v1.",
+    "nl": "Modulaire bewerker in Harmony-stijl voor losse publieke sites (/s/<slug>, export naar statische HTML/CSS/ZIP) en Werkblad v3-blokken: tweetalige huisstijlen, responsieve weergaven, hybride AI-assistent met voorvertoning, zandbak voor widgets, WCAG/LCP-controle met eenklikherstel en revisies achter de vlag sitebouwer-v1."
+  },
+  "termen": {
+    "uk": [
+      "конструктор сайтів",
+      "візуальний редактор",
+      "сайти",
+      "бренд-набір",
+      "пісочниця віджетів",
+      "експорт zip",
+      "публічний сайт"
+    ],
+    "nl": [
+      "sitebouwer",
+      "paginabouwer",
+      "visuele editor",
+      "huisstijl",
+      "zandbak widget",
+      "zip export",
+      "publieke site"
+    ]
+  },
+  "paden": [
+    "migrations/0370_sitebouwer_v1.sql",
+    "migrations/rechten.sql",
+    "shared/sitebouwer-model.ts",
+    "shared/sitebouwer-audit.ts",
+    "shared/sitebouwer-sjablonen.ts",
+    "shared/sitebouwer-ai-patch.ts",
+    "shared/sitebouwer-compiler.ts",
+    "backend/sitebouwer-opslag.ts",
+    "backend/sitebouwer-ai.ts",
+    "backend/sitebouwer-routes.ts",
+    "server/start.ts",
+    "src/sitebouwer/"
+  ],
+  "werk": [
+    {
+      "taakId": "SITEBOUWER-001",
+      "tak": "feature/sitebouwer-001-20261209-124500",
+      "agent": "antigravity",
+      "model": "Claude Sonnet 4.6",
+      "datum": "2026-12-09",
+      "uk": "Реалізовано Етап 1 SiteBouwer: схему БД 0370 із FORCE RLS, прапорець sitebouwer-v1, чисте ядро моделі/аудиту/шаблонів/ШІ-патчів/компілятора ZIP, маршрути /api/owner/sitebouwer/* і публічний маршрут /s/:slug, інтерфейс Harmony Studio у вкладці «Сайти» та двосторонній адаптер Werkblad v3.",
+      "nl": "Fase 1 van SiteBouwer gerealiseerd: schema 0370 met FORCE RLS, vlag sitebouwer-v1, gedeelde kern (model, audit, sjablonen, AI-patches, ZIP-compiler), routes /api/owner/sitebouwer/* en /s/:slug, Harmony Studio onder het tabblad «Sites» en Werkblad v3-adapter."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "harmony-studio",
+      "uk": "Візуальне полотно з контекстною верхньою панеллю, бібліотекою розділів, шарами та перемиканням комп’ютер/планшет/телефон.",
+      "nl": "Visueel canvas met contextuele bovenbalk, sectiebibliotheek, lagenboom en weergave voor desktop/tablet/telefoon.",
+      "staat": "actief"
+    },
+    {
+      "id": "hybride-ai-voorstel",
+      "uk": "Гібридний ШІ-помічник (BYOK Anthropic, Ollama або детермінований офлайн-синтез) із живим прев’ю «Застосувати / Відкотити».",
+      "nl": "Hybride AI-assistent (BYOK Anthropic, Ollama of offline-synthese) met live voorvertoning «Toepassen / Terugdraaien».",
+      "staat": "actief"
+    },
+    {
+      "id": "widget-zandbak",
+      "uk": "Ізольована пісочниця інтерактивних HTML/CSS/JS-віджетів у <iframe sandbox=\"allow-scripts\"> без доступу до домену власника.",
+      "nl": "Geïsoleerde zandbak voor HTML/CSS/JS-widgets via <iframe sandbox=\"allow-scripts\"> zonder allow-same-origin.",
+      "staat": "actief"
+    },
+    {
+      "id": "wcag-lcp-audit",
+      "uk": "Миттєвий аудит доступності WCAG 2.2 (контраст, підписи alt, єдиний H1) та швидкодії LCP з виправленням в один клік.",
+      "nl": "Directe WCAG 2.2- en LCP-controle met eenklikherstel voor contrast, alt-teksten en koppenhiërarchie.",
+      "staat": "actief"
+    },
+    {
+      "id": "statische-zip-export",
+      "uk": "Компіляція сайту в автономний чистий HTML5/CSS та пакування у завантажуваний архів ZIP через fflate.",
+      "nl": "Compilatie naar losse statische HTML5/CSS-bestanden en export als ZIP-archief via fflate.",
+      "staat": "actief"
+    },
+    {
+      "id": "publieke-site-route",
+      "uk": "Публічний маршрут GET/HEAD /s/:slug із замороженим знімком публікації та суворим заголовком CSP (VITRINE_CSP).",
+      "nl": "Publieke route GET/HEAD /s/:slug met vastgelegde publicatie-momentopname en strikte CSP (VITRINE_CSP).",
+      "staat": "actief"
+    },
+    {
+      "id": "werkblad-v3-adapter",
+      "uk": "Двостороннє перетворення секцій конструктора в валідні контейнери BlokInhoud для Werkblad v3 та навпаки.",
+      "nl": "Tweezijdige omzetting tussen SiteSectie en gevalideerde BlokInhoud-containers van Werkblad v3.",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": []
+}

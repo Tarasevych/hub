@@ -29,7 +29,7 @@ export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'toegang', uk: 'Способи входу та доступ', nl: 'Aanmeldmethoden en toegang', patroon: '^(access\\.|aanmeld\\.|aanmelden\\.|owner\\.aanmelden\\.|owner\\.profiel\\.|owner\\.domein\\.(aanmelden|passkey)\\.|bevestigen\\.|beveiliging\\.|code\\.|inlog\\.|koppelen\\.|koppeling\\.|matrix\\.gewijzigd$|niet-ik$|fout-symbool$|plaats-eis\\.|stap-op$|telegram-sterk$|telegram\\.|venster\\.geopend$|widget\\.|wijziging\\.|owner\\.step_up|passkey_|toegang|toegangscode_|gast_|(TELEGRAM|PASSKEY|PASSWORD|MICROSOFT|DISCORD|APPLE|GITHUB)_COMPLETE$)' },
   { id: 'sessie', uk: 'Входи та сесії', nl: 'Aanmeldingen en sessies', patroon: '^(sign_in|owner_sign_in_|owner_first_google_binding$|account\\.email\\.conflict$|sessie\\.|identity_linked|email_conflict|service_handoff|owner\\.(session|tab|redirect|auth|account|account-menu|security|browser)\\.|owner\\.browser\\.|GOOGLE_|LOGIN_|TRANSACTION_|PRIMARY_REDIRECT_|POPUP_|IDENTITY_|SERVICE_SESSION_)' },
   { id: 'mail', uk: 'Пошта', nl: 'E-mail', patroon: '^(owner\\.mail\\.|mail\\.)' },
-  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|huis)|cloud\\.|agenda\\.|huis\\.|notitie\\.|connector_|connectors\\.)' },
+  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|huis|sitebouwer)|cloud\\.|agenda\\.|huis\\.|notitie\\.|connector_|connectors\\.)' },
   { id: 'privacy', uk: 'Приватність', nl: 'Privacy', patroon: '^(owner\\.privacy|privacy\\.|owner\\.profile|owner\\.notifications|owner\\.meldingen\\.|owner\\.melding\\.|owner\\.ui)' },
 ];
 export const CATEGORIE_OVERIG: Categorie = { id: 'overig', uk: 'Інше', nl: 'Overig', patroon: '' };
@@ -892,6 +892,13 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.ai.werkstroom.uitgevoerd': ['Виконано міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom uitgevoerd'],
   'owner.ai.werkstroom.noodstop': ['Активовано аварійний вимикач робочих потоків', 'Noodstop voor ecosysteem-werkstromen geactiveerd'],
   'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
+  'owner.sitebouwer.site.gemaakt': ['Створено сайт у конструкторі SiteBouwer', 'Site aangemaakt in SiteBouwer'],
+  'owner.sitebouwer.site.bewaard': ['Оновлено налаштування чи тему сайту в SiteBouwer', 'Site-instellingen of thema bijgewerkt in SiteBouwer'],
+  'owner.sitebouwer.pagina.bewaard': ['Збережено сторінку в конструкторі SiteBouwer', 'Pagina opgeslagen in SiteBouwer'],
+  'owner.sitebouwer.revisie.hersteld': ['Відновлено ревізію сайту в SiteBouwer', 'Siterevisie hersteld in SiteBouwer'],
+  'owner.sitebouwer.site.gepubliceerd': ['Опубліковано сайт із конструктора SiteBouwer', 'Site gepubliceerd vanuit SiteBouwer'],
+  'owner.sitebouwer.site.verwijderd': ['Видалено сайт із конструктора SiteBouwer', 'Site verwijderd uit SiteBouwer'],
+  'owner.sitebouwer.ai.voorstel': ['Згенеровано ШІ-пропозицію змін у SiteBouwer', 'AI-voorstel gegenereerd in SiteBouwer'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

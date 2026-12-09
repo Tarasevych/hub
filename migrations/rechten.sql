@@ -360,6 +360,14 @@ BEGIN
         app.profiel_signalen
       TO mijnruimte_app;
     END IF;
+    -- 0370 (SITEBOUWER-001): visuele site- en paginabouwer onder strikte (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.sitebouwer_sites') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_sites,
+        app.sitebouwer_paginas,
+        app.sitebouwer_revisies
+      TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -484,6 +492,14 @@ BEGIN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.profiel_levenscyclus,
         app.profiel_signalen
+      TO mijnruimte_system;
+    END IF;
+    -- 0370 (SITEBOUWER-001): SiteBouwer-tabellen ook voor de systeemrol (publieke weergave /s/:slug).
+    IF to_regclass('app.sitebouwer_sites') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_sites,
+        app.sitebouwer_paginas,
+        app.sitebouwer_revisies
       TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;

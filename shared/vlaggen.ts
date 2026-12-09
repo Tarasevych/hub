@@ -739,6 +739,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de werkstromenbouwer en pauzeert de achtergrond-abonnee zonder opgeslagen regels of bestaande uitbreidingen te wijzigen.',
     ],
   },
+  // SITEBOUWER-001 (09.12.2026, міграція 0370): візуальний конструктор сайтів і сторінок у стилі Wix Harmony.
+  'sitebouwer-v1': {
+    naam: ['Візуальний конструктор сайтів (SiteBouwer)', 'Visuele site- en paginabouwer (SiteBouwer)'],
+    wat: [
+      'Додає в «Мій простір» вкладку «Сайти» з візуальним редактором у стилі Wix Harmony: полотно, контекстна верхня панель, 6 бренд-наборів, 3 екрани (ПК/планшет/смартфон), гібридний ШІ-майстер, ізольована пісочниця віджетів, живий WCAG-аудит з автовиправленням і 1-клік ZIP-експорт.',
+      'Voegt het tabblad «Sites» toe aan Mijn Ruimte met een visuele editor in Wix Harmony-stijl: doek, contextuele bovenbalk, 6 merksets, 3 apparaten, hybride AI-assistent, geïsoleerde widget-zandbak, live WCAG-controle en 1-klik ZIP-export.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте Мій простір → Сайти та перевірте створення сайту, редагування в один клік, ШІ-прев’ю і публікацію на /s/<slug>.',
+      'Schakel eerst voor uzelf in, open Mijn ruimte → Sites en test het maken, visueel bewerken, AI-voorbeeld en publiceren op /s/<slug>.',
+    ],
+    gevolg: [
+      'Вимкнення приховує вкладку «Сайти» й вимикає публічний перегляд /s/<slug>; усі збережені сайти й ревізії лишаються в базі недоторканими.',
+      'Uitschakelen verbergt het tabblad «Sites» en de publieke route /s/<slug>; opgeslagen sites en revisies blijven intact in de database.',
+    ],
+  },
 };
 
 
@@ -1430,6 +1446,11 @@ const VLAG_META: Record<string, VlagMeta> = {
         standaard: 5,
       },
     ],
+  },
+  'sitebouwer-v1': {
+    functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
+    groep: 'schil',
+    status: 'experimenteel',
   },
 };
 

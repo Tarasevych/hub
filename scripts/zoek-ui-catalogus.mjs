@@ -27,6 +27,7 @@ export const PLEKKEN = [
   ['MailRijSnelleActieInstellingen', 'mail', 'settings', 'iedereen'], ['Mail', 'mail', 'inbox', 'iedereen'], ['GoogleMailWerkruimte', 'mail', 'inbox', 'iedereen'],
   ['agenda/', 'cloud', 'calendar', 'iedereen'], ['media/', 'cloud', 'photos', 'iedereen'], ['GoogleSuiteMediaWeergave', 'cloud', 'photos', 'iedereen'],
   ['foto/FotoHubTab', 'hub', 'photos', 'iedereen'], ['foto/', 'cloud', 'photos', 'iedereen'],
+  ['sitebouwer/', 'hub', 'sites', 'iedereen'],
   ['DriveBrowser', 'cloud', 'accounts', 'iedereen'], ['CloudFunctioneelWeergave', 'cloud', 'overview', 'iedereen'],
   // CLOUD-001: cloud-vnext tabbladen (GedeeldWeergave staat alleen op /gedeeld/<code> met een uitnodigingscode en hoort hier niet).
   ['cloud-vnext/onderdelen/Gedeeld', 'cloud', 'shared', 'iedereen'],

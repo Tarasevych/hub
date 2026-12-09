@@ -29,7 +29,7 @@ export const TAB_SLUG: Readonly<Record<string, string>> = {
   security: 'beveiliging', recovery: 'herstel', personalization: 'personalisatie', vault: 'kluis', access: 'toegang', reconciliation: 'afstemming', devices: 'apparaten',
   directories: 'mappen', roles: 'rollen', diagnostics: 'diagnostiek', services: 'diensten', tools: 'hulpmiddelen', board: 'bord', playground: 'zandbak', traffic: 'verkeer',
   connect: 'verbinden', roadmap: 'routekaart', download: 'downloaden', files: 'bestanden', shared: 'gedeeld', rooms: 'kamers', scenes: 'scenes', automations: 'automatiseringen',
-  energy: 'energie', integrations: 'integraties', assistant: 'assistent', showroom: 'showroom', planner: 'planner',
+  energy: 'energie', integrations: 'integraties', assistant: 'assistent', showroom: 'showroom', planner: 'planner', sites: 'sites',
 };
 /** Kopie van LEGACY_ALIAS uit public/canonical-service.js. */
 export const LEGACY_ALIAS: Readonly<Record<string, string>> = {

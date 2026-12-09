@@ -21,6 +21,9 @@ import { fileURLToPath } from 'node:url';
 import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
+import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
+import { compileerSiteNaarStatisch } from '../shared/sitebouwer-compiler';
+import { pgSiteBouwerOpslag } from '../backend/sitebouwer-opslag';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
@@ -672,6 +675,33 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       if (besluitGo.soort === 'lijst') return send(res, 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify(vasteLinksLijst(SERVICE_HOSTS)));
       return send(res, 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify({ error: 'VASTE_LINK_ONBEKEND', naam: besluitGo.naam, uk: 'Такого сталого посилання немає. Перелік усіх: /go', nl: 'Deze vaste link bestaat niet. Overzicht van alle: /go' }));
     }
+  }
+
+  // SITEBOUWER-001 (Етап 1): публічний перегляд опублікованої вітрини за /s/<slug> із окремим суворим CSP.
+  if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+    const wacht = await rateLimitAfwijzing(method, '/s', clientIp(req));
+    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    const rest = url.pathname.replace(/^\/s\/?/, '');
+    const [slug, ...sub] = rest.split('/').filter(Boolean);
+    if (!slug) return sendText(res, 404, 'Niet gevonden');
+    const doc = await pgSiteBouwerOpslag.haalGepubliceerdeSiteOpSlug(slug).catch(() => null);
+    if (!doc) return sendText(res, 404, 'Site niet gevonden');
+    const uitvoer = compileerSiteNaarStatisch(doc, { basisPad: `/s/${slug}` });
+    const subPad = sub.join('/');
+    const vitrineCsp = "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+    if (subPad === 'assets/site.css') {
+      return send(res, 200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=120', 'Content-Security-Policy': vitrineCsp, 'X-Content-Type-Options': 'nosniff' }, method === 'HEAD' ? '' : (uitvoer.bestanden['assets/site.css'] || ''));
+    }
+    if (subPad === 'sitemap.xml' || subPad === 'robots.txt') {
+      const mime = subPad === 'sitemap.xml' ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8';
+      return send(res, 200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=120', 'Content-Security-Policy': vitrineCsp, 'X-Content-Type-Options': 'nosniff' }, method === 'HEAD' ? '' : (uitvoer.bestanden[subPad] || ''));
+    }
+    const htmlKey = !subPad ? 'index.html' : `${subPad}/index.html`;
+    const html = uitvoer.bestanden[htmlKey] || uitvoer.bestanden['index.html'];
+    if (!html) return sendText(res, 404, 'Pagina niet gevonden');
+    return send(res, 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Security-Policy': vitrineCsp, 'X-Content-Type-Options': 'nosniff' }, method === 'HEAD' ? '' : html);
   }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
