@@ -24,7 +24,7 @@ import {
   importeerSiteUitJson,
   importeerSiteUitZip,
 } from '../../shared/sitebouwer-import';
-import { maakSiteZip } from '../../shared/sitebouwer-compiler';
+import { compileerSiteNaarStatisch, maakSiteZip } from '../../shared/sitebouwer-compiler';
 import { valideerPagina, valideerSiteDocument } from '../../shared/sitebouwer-model';
 import { BRAND_KITS, bouwStartSiteDocument } from '../../shared/sitebouwer-sjablonen';
 import {
@@ -94,14 +94,29 @@ export async function main(): Promise<number> {
   const leegReject = herkenAfbeeldingMagicBytes(new Uint8Array(4));
   const teGrootReject = herkenAfbeeldingMagicBytes(maakPngBytes(MAX_MEDIA_BESTAND_BYTES));
 
+  // JPEG із метаданими, що містять '<svg' у перших 256 байтах, не повинен хибно відхилятися;
+  // AVIF 'mif1' не повинен читати за межами ftyp-боксу.
+  const jpegMetXmp = new Uint8Array(64);
+  jpegMetXmp.set([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x20], 0);
+  jpegMetXmp.set(strToU8('http://ns.adobe.com/xap <svg-tag/>'), 8);
+  const jpegXmpRes = herkenAfbeeldingMagicBytes(jpegMetXmp);
+
+  const ftypBuitenBox = new Uint8Array(40);
+  ftypBuitenBox.set([0x00, 0x00, 0x00, 0x14], 0); // box size = 20
+  ftypBuitenBox.set(strToU8('ftypmif1heic'), 4);
+  ftypBuitenBox.set(strToU8('avif'), 24); // за межами ftyp (pos 24 >= 20)
+  const avifBuitenRes = herkenAfbeeldingMagicBytes(ftypBuitenBox);
+
   check(
-    'magic-bytes приймає PNG/JPEG/GIF/WebP/AVIF та відхиляє SVG/XML/HTML/MZ/ZIP/малі/великі файли',
+    'magic-bytes приймає PNG/JPEG/GIF/WebP/AVIF (вкл. JPEG з XMP) та відхиляє SVG/XML/HTML/MZ/ZIP/підроблений AVIF',
     pngRes.ok && pngRes.mime === 'image/png'
       && jpgRes.ok && jpgRes.mime === 'image/jpeg'
+      && jpegXmpRes.ok && jpegXmpRes.mime === 'image/jpeg'
       && gifRes.ok && gifRes.mime === 'image/gif'
       && webpRes.ok && webpRes.mime === 'image/webp'
       && avifRes.ok && avifRes.mime === 'image/avif'
       && avifMifRes.ok && avifMifRes.mime === 'image/avif'
+      && !avifBuitenRes.ok
       && !svgReject.ok
       && !xmlSvgReject.ok
       && !htmlReject.ok
@@ -248,9 +263,11 @@ export async function main(): Promise<number> {
 
   const resizeNw = klemResizeRechthoek({ x: 100, y: 100, w: 200, h: 120 }, 'nw', 30, 20, { minW: 60, minH: 40 });
   const resizeSeClamp = klemResizeRechthoek({ x: 50, y: 50, w: 100, h: 80 }, 'se', -90, -70, { minW: 60, minH: 40 });
+  const resizeWMaxClamp = klemResizeRechthoek({ x: 200, y: 100, w: 400, h: 100 }, 'w', -150, 0, { maxW: 450 });
+  const resizeNMaxClamp = klemResizeRechthoek({ x: 100, y: 200, w: 100, h: 400 }, 'n', 0, -150, { maxH: 450 });
 
   check(
-    'berekenSmartGuides прилипає в межах 7 px і не прилипає поза порогом, а klemResizeRechthoek коректно обмежує 8 ручок',
+    'berekenSmartGuides прилипає в межах 7 px і не прилипає поза порогом, а klemResizeRechthoek коректно обмежує 8 ручок і не зсуває протилежний край',
     binnenDrempel.x === 120
       && binnenDrempel.y === 80
       && binnenDrempel.lijnen.length === 2
@@ -259,7 +276,9 @@ export async function main(): Promise<number> {
       && buitenDrempel.lijnen.length === 0
       && middenSnap.x === 170
       && resizeNw.x === 130 && resizeNw.y === 120 && resizeNw.w === 170 && resizeNw.h === 100
-      && resizeSeClamp.w === 60 && resizeSeClamp.h === 40,
+      && resizeSeClamp.w === 60 && resizeSeClamp.h === 40
+      && resizeWMaxClamp.x === 150 && resizeWMaxClamp.w === 450 && resizeWMaxClamp.x + resizeWMaxClamp.w === 600
+      && resizeNMaxClamp.y === 150 && resizeNMaxClamp.h === 450 && resizeNMaxClamp.y + resizeNMaxClamp.h === 600,
   );
 
   // 5. Анімації, SVG-роздільники та чисто-CSS Lightbox
@@ -295,10 +314,13 @@ export async function main(): Promise<number> {
       tekstKleur: '#f8fafc',
     },
   ];
-  const lbOut = bouwLightboxHtmlEnCss(lbs, 'uk');
+  const lbOut = bouwLightboxHtmlEnCss([
+    ...lbs,
+    { ...lbs[0], titel: 'Дублікат ID' },
+  ], 'uk');
 
   check(
-    'анімації містять prefers-reduced-motion без !important, SVG-роздільники працюють, а Lightbox без <script>',
+    'анімації містять prefers-reduced-motion без !important, SVG-роздільники працюють, а Lightbox без <script> і з унікальними ID',
     animCss.includes('@keyframes sb-fade-up')
       && animCss.includes('@media (prefers-reduced-motion: reduce)')
       && !animCss.includes('!important')
@@ -306,6 +328,7 @@ export async function main(): Promise<number> {
       && svgGeen === ''
       && svgUnsafe.includes('fill="#ffffff"')
       && lbOut.html.includes('id="sb-lb-promo-1"')
+      && lbOut.html.includes('id="sb-lb-promo-1-2"')
       && lbOut.html.includes('sb-lb-chk-tijd-1')
       && lbOut.html.includes('href="#"')
       && lbOut.html.includes('https://example.com/news')
@@ -327,9 +350,15 @@ export async function main(): Promise<number> {
     paginaPad: '/',
     hoofdTaal: 'uk',
   });
+  const unsafeHreflangs = bouwHreflangLinksHtml({
+    talen: ['uk', 'nl'],
+    basisUrl: 'javascript:alert(1)',
+    paginaPad: '/',
+    hoofdTaal: 'uk',
+  });
   const wisselaar = bouwTaalWisselaarHtmlEnCss({
     actieveTaal: 'uk',
-    beschikbareTalen: ['uk', 'nl', 'en'],
+    beschikbareTalen: ['uk', 'nl', 'en', 'uk'],
   });
   const vertaalRes = vertaalPaginaStructuur(startDoc.paginas[0], 'uk', 'nl');
   const vertaaldDoc = pasTaalVariantToeOpDocument(startDoc, {
@@ -345,7 +374,9 @@ export async function main(): Promise<number> {
     hreflangs.includes('hreflang="uk"')
       && hreflangs.includes('hreflang="nl"')
       && hreflangs.includes('hreflang="x-default"')
+      && !unsafeHreflangs.includes('javascript:')
       && wisselaar.html.includes('aria-current="page"')
+      && (wisselaar.html.match(/sb-taal-link/g) || []).length === 3
       && !wisselaar.html.includes('<script')
       && !wisselaar.css.includes('!important')
       && vertaalRes.tekstLijst.length > 0
@@ -384,11 +415,36 @@ export async function main(): Promise<number> {
   const statischeZipIm = importeerSiteUitZip(statischeZip, { standaardTitel: 'Статичний ZIP', taal: 'uk' });
   const jsonImBad = importeerSiteUitJson('{bad json');
 
+  // Перевірка розгортання <main><section>...</section></main>, вкладених <section>, безпробільного onload= і санітизації menu/galerij у JSON
+  const compiledHtml = compileerSiteNaarStatisch(startDoc).bestanden['index.html'] || '';
+  const compiledReimport = importeerSchoneHtmlNaarPagina(compiledHtml, { pad: '//demo///sub', taal: 'uk' });
+  const genesteHtml = '<section><h1>Зовнішня</h1><section><p>Вкладена</p></section><p>Після вкладеної</p><img src="https://cdn.example.com/a.png"onload="evil()" alt="ok"/><script>x=1</script ></section>';
+  const genesteIm = importeerSchoneHtmlNaarPagina(genesteHtml, { pad: '/nested', taal: 'uk' });
+
+  const jsonMetEvilItems = JSON.parse(JSON.stringify(startDoc)) as typeof startDoc;
+  jsonMetEvilItems.paginas[0].secties[0].kinderen.push(
+    {
+      id: 'evil-menu-1',
+      soort: 'menu',
+      items: [{ id: 'mi-1', titel: 'Зле меню', tekst: 'javascript:alert(1)' }],
+      stijl: {},
+    },
+    {
+      id: 'evil-gal-1',
+      soort: 'galerij',
+      items: [{ id: 'gi-1', titel: 'Зла галерея', src: 'data:text/html,<script>1</script>' }],
+      stijl: {},
+    },
+  );
+  const jsonEvilIm = importeerSiteUitJson(jsonMetEvilItems);
+  const importedMenu = jsonEvilIm.doc?.paginas[0].secties[0].kinderen.find((e) => e.id === 'evil-menu-1');
+  const importedGal = jsonEvilIm.doc?.paginas[0].secties[0].kinderen.find((e) => e.id === 'evil-gal-1');
+
   const alleKnoppen = htmlIm.pagina.secties.flatMap((s) => s.kinderen).filter((e) => e.soort === 'knop');
   const alleImgs = htmlIm.pagina.secties.flatMap((s) => s.kinderen).filter((e) => e.soort === 'afbeelding');
 
   check(
-    'імпортер виконує повний ZIP round-trip і санітизує статичний HTML від <script>, <iframe>, on*= та javascript:',
+    'імпортер виконує повний ZIP round-trip, розгортає <main>/вкладені <section> і санітизує HTML та JSON menu/galerij',
     zipRestore.ok === true
       && zipRestore.doc !== undefined
       && zipRestore.doc.paginas.length === startDoc.paginas.length
@@ -400,6 +456,14 @@ export async function main(): Promise<number> {
       && alleKnoppen.some((k) => k.actie?.doel === 'https://tarasevych.com')
       && alleImgs.every((im) => !im.src?.startsWith('data:text/html'))
       && alleImgs.some((im) => im.src === 'https://cdn.example.com/ok.webp')
+      && compiledReimport.pagina.pad === '/demo/sub'
+      && compiledReimport.pagina.secties.length === startDoc.paginas[0].secties.length
+      && genesteIm.pagina.secties[0].kinderen.some((k) => k.tekst === 'Після вкладеної')
+      && genesteIm.waarschuwingen.some((w) => w.includes('on*-event'))
+      && genesteIm.waarschuwingen.some((w) => w.includes('script'))
+      && jsonEvilIm.ok === true
+      && importedMenu?.items?.[0].tekst === '#'
+      && importedGal?.items?.[0].src === ''
       && statischeZipIm.ok === true
       && statischeZipIm.doc !== undefined
       && valideerSiteDocument(statischeZipIm.doc).ok === true

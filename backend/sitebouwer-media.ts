@@ -126,7 +126,7 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
     return { ok: false, reden: 'BESTAND_TE_GROOT' };
   }
 
-  // Явно блокуємо текстові SVG/XML/HTML-підробки
+  // Явно блокуємо текстові SVG/XML/HTML-підробки (початок буфера, щоб не хибно відхиляти JPEG/PNG із XMP-метаданими)
   const kopTekst = Buffer.from(bytes.subarray(0, Math.min(bytes.length, 256)))
     .toString('utf8')
     .replace(/^\uFEFF/, '')
@@ -138,7 +138,6 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
     || kopTekst.startsWith('<!doctype')
     || kopTekst.startsWith('<html')
     || kopTekst.startsWith('<script')
-    || kopTekst.includes('<svg')
   ) {
     return { ok: false, reden: 'SVG_OF_HTML_NIET_TOEGESTAAN' };
   }
@@ -191,7 +190,8 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
       return { ok: true, mime: 'image/avif', extensie: 'avif' };
     }
     if (major === 'mif1' || major === 'msf1') {
-      const boxEinde = Math.min(bytes.length, 64);
+      const ftypGrootte = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+      const boxEinde = ftypGrootte >= 16 ? Math.min(bytes.length, ftypGrootte, 128) : Math.min(bytes.length, 64);
       for (let pos = 16; pos + 4 <= boxEinde; pos += 4) {
         const merk = ascii(bytes, pos, 4);
         if (merk === 'avif' || merk === 'avis') {
@@ -199,6 +199,10 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
         }
       }
     }
+  }
+
+  if (kopTekst.includes('<svg')) {
+    return { ok: false, reden: 'SVG_OF_HTML_NIET_TOEGESTAAN' };
   }
 
   return { ok: false, reden: 'ONBEKEND_FORMAAT' };
@@ -348,8 +352,13 @@ const mapMediaRij = (r: Record<string, unknown>): MediaBestandItem => ({
   aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = {
   async lijstMedia(lade, siteId) {
+    if (!UUID_RE.test(siteId)) {
+      return { items: [], totaalBytes: 0, maxBytes: MAX_MEDIA_PER_SITE_BYTES, maxAantal: MAX_MEDIA_PER_SITE_AANTAL };
+    }
     return metLade(lade, async (q) => {
       const { rows } = await q(
         `SELECT id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, aangemaakt_op
@@ -372,6 +381,7 @@ export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = {
 
   async voegMediaToe(lade, invoer) {
     if (!invoer.siteId) throw new SiteBouwerFout('SITE_ID_ONTBREEKT', 400);
+    if (!UUID_RE.test(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const magic = herkenAfbeeldingMagicBytes(invoer.bytes);
     if (!magic.ok) throw new SiteBouwerFout(magic.reden, 400);
 
@@ -384,7 +394,7 @@ export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = {
 
     return metLade(lade, async (q) => {
       const siteOk = (await q(
-        `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+        `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
         [invoer.siteId, lade.userId, lade.ruimte],
       )).rows[0];
       if (!siteOk) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
@@ -426,6 +436,7 @@ export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = {
   },
 
   async verwijderMedia(lade, invoer) {
+    if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(
         `DELETE FROM app.sitebouwer_media
@@ -437,6 +448,7 @@ export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = {
   },
 
   async werkAltTekstBij(lade, invoer) {
+    if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return null;
     return metLade(lade, async (q) => {
       const alt = knipVeilig(invoer.altTekst, 300);
       const r = (await q(

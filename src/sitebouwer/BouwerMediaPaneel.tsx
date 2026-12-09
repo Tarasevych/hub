@@ -146,6 +146,9 @@ export default function BouwerMediaPaneel({
     }
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setFout(uk ? 'Помилка читання файлу.' : 'Fout bij het lezen van het bestand.');
+    };
     reader.onload = async () => {
       const result = typeof reader.result === 'string' ? reader.result : '';
       if (!result) {
@@ -266,7 +269,7 @@ export default function BouwerMediaPaneel({
                       </small>
                     </div>
                     <label className='sb-veld'>
-                      <small>alt-текст / alt-tekst</small>
+                      <small>{uk ? 'Alt-текст зображення' : 'Alt-tekst van afbeelding'}</small>
                       <input
                         value={huidigAlt}
                         onChange={(e) => {

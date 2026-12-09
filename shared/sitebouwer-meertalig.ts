@@ -88,7 +88,7 @@ export function normaliseerMeertaligConfig(
         actief: v.actief !== false,
         siteTitel: typeof v.siteTitel === 'string' ? knipVeiligTekst(v.siteTitel, 180) : undefined,
         siteBeschrijving: typeof v.siteBeschrijving === 'string' ? knipVeiligTekst(v.siteBeschrijving, 400) : undefined,
-        paginas: v.paginas && typeof v.paginas === 'object' ? (v.paginas as Record<string, PaginaVertaling>) : {},
+        paginas: v.paginas && typeof v.paginas === 'object' && !Array.isArray(v.paginas) ? (v.paginas as Record<string, PaginaVertaling>) : {},
       };
     }
   }
@@ -174,7 +174,7 @@ export function bouwTaalWisselaarHtmlEnCss(opties: {
   padPerTaal?: Partial<Record<BezoekerTaal, string>>;
   basisPad?: string;
 }): { html: string; css: string } {
-  const talen = opties.beschikbareTalen.length ? opties.beschikbareTalen : [opties.actieveTaal];
+  const talen = opties.beschikbareTalen.length ? [...new Set(opties.beschikbareTalen)] : [opties.actieveTaal];
   const basisPad = (opties.basisPad || '').replace(/\/+$/, '');
   const ariaLabel = opties.actieveTaal === 'uk' ? 'Вибір мови сайту' : 'Taalkeuze van de site';
 
@@ -205,7 +205,8 @@ export function bouwHreflangLinksHtml(opties: {
   paginaPad: string;
   hoofdTaal?: BezoekerTaal;
 }): string {
-  const basis = String(opties.basisUrl || '').replace(/\/+$/, '');
+  const ruweBasis = String(opties.basisUrl || '').replace(/\/+$/, '');
+  const basis = ruweBasis && /^https?:\/\//i.test(ruweBasis) ? ruweBasis : '';
   const schoonPad = opties.paginaPad === '/' ? '/' : `/${String(opties.paginaPad || '').replace(/^\/+|\/+$/g, '')}/`;
   const hoofd = opties.hoofdTaal ?? opties.talen[0] ?? 'uk';
   const uniek = [...new Set(opties.talen)];
@@ -250,7 +251,7 @@ function vertaalTerm(
 ): string {
   const schoon = tekst.trim();
   if (!schoon || bronTaal === doelTaal) return tekst;
-  if (extra && typeof extra[schoon] === 'string') return extra[schoon];
+  if (extra && Object.prototype.hasOwnProperty.call(extra, schoon) && typeof extra[schoon] === 'string') return extra[schoon];
   const laag = schoon.toLowerCase();
   for (const rij of OFFLINE_TERMEN) {
     if (rij[bronTaal].toLowerCase() === laag) return rij[doelTaal];

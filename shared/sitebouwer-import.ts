@@ -66,18 +66,18 @@ export function schoonHtmlVanGevaar(html: string): { schoon: string; verwijderd:
     }
   };
 
-  verwijderBlok(/<script\b[^>]*>[\s\S]*?<\/script>/gi, 'script');
+  verwijderBlok(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, 'script');
   verwijderBlok(/<script\b[^>]*\/?>/gi, 'script-tag');
-  verwijderBlok(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, 'iframe');
+  verwijderBlok(/<iframe\b[^>]*>[\s\S]*?<\/iframe\s*>/gi, 'iframe');
   verwijderBlok(/<iframe\b[^>]*\/?>/gi, 'iframe-tag');
-  verwijderBlok(/<object\b[^>]*>[\s\S]*?<\/object>/gi, 'object');
+  verwijderBlok(/<object\b[^>]*>[\s\S]*?<\/object\s*>/gi, 'object');
   verwijderBlok(/<embed\b[^>]*\/?>/gi, 'embed');
-  verwijderBlok(/<style\b[^>]*>[\s\S]*?<\/style>/gi, 'style');
+  verwijderBlok(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, 'style');
   verwijderBlok(/<!--[\s\S]*?-->/g, 'comment');
 
-  if (/\son[a-z]+\s*=/i.test(uit)) {
+  if (/(?:^|[\s"'/])on[a-z]+\s*=/i.test(uit)) {
     verwijderd.push('on*-event');
-    uit = uit.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    uit = uit.replace(/(\s|["'])on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
   }
 
   if (/(?:javascript|vbscript)\s*:|data\s*:\s*text\/html/i.test(uit)) {
@@ -183,6 +183,67 @@ function extraheerElementenUitBlok(blokHtml: string, thema: SiteThemaTokens, waa
   return elementen;
 }
 
+interface GeextraheerdBlok {
+  tag: string;
+  innerHtml: string;
+}
+
+function extraheerTopLevelSecties(kernHtml: string): GeextraheerdBlok[] {
+  const tagRe = /<(\/?)(header|main|section|article|aside|footer|nav)\b([^>]*)>/gi;
+  const blokken: GeextraheerdBlok[] = [];
+  const stack: string[] = [];
+  let currentTag = '';
+  let innerStart = -1;
+  let m: RegExpExecArray | null;
+
+  const duwBlok = (tag: string, innerHtml: string) => {
+    if (tag === 'main' && /<(?:header|section|article|aside|footer|nav)\b/i.test(innerHtml)) {
+      const genest = extraheerTopLevelSecties(innerHtml);
+      if (genest.length) {
+        blokken.push(...genest);
+        return;
+      }
+    }
+    blokken.push({ tag, innerHtml });
+  };
+
+  while ((m = tagRe.exec(kernHtml)) !== null) {
+    const isSluit = m[1] === '/';
+    const tag = m[2].toLowerCase();
+    const attrs = m[3] || '';
+    if (!isSluit && /\/\s*$/.test(attrs)) continue;
+
+    if (!isSluit) {
+      stack.push(tag);
+      if (stack.length === 1) {
+        currentTag = tag;
+        innerStart = m.index + m[0].length;
+      }
+    } else if (stack.length > 0) {
+      let gevonden = -1;
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i] === tag) {
+          gevonden = i;
+          break;
+        }
+      }
+      if (gevonden >= 0) {
+        stack.length = gevonden;
+        if (stack.length === 0 && innerStart >= 0) {
+          duwBlok(currentTag, kernHtml.slice(innerStart, m.index));
+          innerStart = -1;
+          currentTag = '';
+        }
+      }
+    }
+  }
+
+  if (stack.length > 0 && innerStart >= 0 && currentTag) {
+    duwBlok(currentTag, kernHtml.slice(innerStart));
+  }
+  return blokken;
+}
+
 /** Перетворює довільний статичний HTML на безпечну валідовану SitePagina без <script>, on*= та небезпечних URL. */
 export function importeerSchoneHtmlNaarPagina(
   html: string,
@@ -199,18 +260,15 @@ export function importeerSchoneHtmlNaarPagina(
   const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body>/i.exec(schoon);
   const kernHtml = bodyMatch ? bodyMatch[1] : schoon;
 
-  const sectieRe = /<(header|main|section|article|aside|footer|nav)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   const secties: SiteSectie[] = [];
-  let m: RegExpExecArray | null;
-
-  while ((m = sectieRe.exec(kernHtml)) !== null) {
+  for (const blok of extraheerTopLevelSecties(kernHtml)) {
     if (secties.length >= SITEBOUWER_LIMIETEN.maxSectiesPerPagina) break;
-    const tag = m[1].toLowerCase();
+    const tag = blok.tag;
     const semantiek: SiteSectie['semantiek'] =
       tag === 'header' || tag === 'footer' || tag === 'nav' || tag === 'aside' || tag === 'main'
         ? tag
         : 'section';
-    const kinderen = extraheerElementenUitBlok(m[2], thema, waarschuwingen);
+    const kinderen = extraheerElementenUitBlok(blok.innerHtml, thema, waarschuwingen);
     if (!kinderen.length) continue;
     secties.push({
       id: maakId('sec'),
@@ -257,8 +315,12 @@ export function importeerSchoneHtmlNaarPagina(
     });
   }
 
-  const rawPad = String(opties.pad || '/').toLowerCase().replace(/[^a-z0-9/-]+/g, '-').replace(/^\/+|\/+$/g, '');
-  const pad = rawPad ? `/${rawPad}` : '/';
+  const padDelen = String(opties.pad || '/')
+    .toLowerCase()
+    .split('/')
+    .map((d) => d.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48))
+    .filter(Boolean);
+  const pad = padDelen.length ? `/${padDelen.join('/')}` : '/';
   const pagTitel = (opties.titel || (titleMatch ? stripTags(titleMatch[1]) : '') || (taal === 'uk' ? 'Імпортована сторінка' : 'Geïmporteerde pagina')).slice(0, 140);
 
   const pagina: SitePagina = {
@@ -297,12 +359,43 @@ function saneerElementVoorImport(el: SiteElement, waarschuwingen: string[]): Sit
       src = veilig;
     }
   }
+  const items = Array.isArray(el.items)
+    ? el.items.map((it) => {
+        let nextTekst = it.tekst;
+        if (el.soort === 'menu' && typeof nextTekst === 'string') {
+          const veilig = veiligeHref(nextTekst);
+          if (veilig !== nextTekst.trim()) {
+            waarschuwingen.push(`SANITIZED_MENU_URL:${el.id}`);
+          }
+          nextTekst = veilig;
+        } else if (typeof nextTekst === 'string') {
+          nextTekst = nextTekst.slice(0, 600);
+        }
+        let nextItemSrc = it.src;
+        if (typeof nextItemSrc === 'string' && nextItemSrc) {
+          const veilig = veiligeAfbeeldingSrc(nextItemSrc);
+          if (!veilig) {
+            waarschuwingen.push(`SANITIZED_ITEM_IMG:${el.id}`);
+            nextItemSrc = '';
+          } else {
+            nextItemSrc = veilig;
+          }
+        }
+        return {
+          ...it,
+          titel: String(it.titel || '').slice(0, 200),
+          ...(nextTekst !== undefined ? { tekst: nextTekst } : {}),
+          ...(nextItemSrc !== undefined ? { src: nextItemSrc } : {}),
+        };
+      })
+    : undefined;
   return {
     ...el,
     id: el.id || maakId('el'),
     tekst: el.tekst ? el.tekst.slice(0, SITEBOUWER_LIMIETEN.maxTekstLengte) : el.tekst,
     ...(actie ? { actie } : {}),
     ...(src !== undefined ? { src } : {}),
+    ...(items ? { items } : {}),
     ...(el.kinderen ? { kinderen: el.kinderen.map((k) => saneerElementVoorImport(k, waarschuwingen)) } : {}),
   };
 }
@@ -411,7 +504,7 @@ export function importeerSiteUitZip(
     }
   }
 
-  const projectSleutel = namen.find((n) => /(?:^|\/)project\.sitebouwer\.json$/i.test(n));
+  const projectSleutel = namen.find((n) => !n.includes('__MACOSX') && /(?:^|\/)project\.sitebouwer\.json$/i.test(n));
   if (projectSleutel) {
     const jsonTekst = strFromU8(uitgepakt[projectSleutel]);
     const res = importeerSiteUitJson(jsonTekst);

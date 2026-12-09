@@ -105,11 +105,15 @@ export function bouwAnimatiesCss(
   ];
 
   const actieveSelectors: string[] = [];
+  const gezieneSelectors = new Set<string>();
   for (const item of items) {
     const norm = normaliseerAnimatie(item.animatie);
     if (norm.soort === 'geen') continue;
     const sel = veiligeCssSelector(item.selector);
-    actieveSelectors.push(sel);
+    if (!gezieneSelectors.has(sel)) {
+      gezieneSelectors.add(sel);
+      actieveSelectors.push(sel);
+    }
     regels.push(
       `${sel}{animation:sb-${norm.soort} ${norm.duurMs}ms cubic-bezier(.22,.61,.36,1) ${norm.vertragingMs}ms both}`,
     );
@@ -151,11 +155,11 @@ export function bouwLightboxHtmlEnCss(
 
   const sluitLabel = taal === 'uk' ? 'Закрити вікно' : 'Venster sluiten';
   const cssRegels: string[] = [
-    '@keyframes sb-lb-vertraagd{0%,99%{opacity:0;pointer-events:none;visibility:hidden}100%{opacity:1;pointer-events:auto;visibility:visible}}',
+    '@keyframes sb-lb-vertraagd{0%{opacity:0;pointer-events:none;visibility:hidden}100%{opacity:1;pointer-events:auto;visibility:visible}}',
     '.sb-lb-chk{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}',
     '.sb-lb-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.62)}',
     '.sb-lb-overlay:target{display:flex}',
-    '.sb-lb-overlay.is-tijd{display:flex;opacity:0;visibility:hidden;pointer-events:none;animation:sb-lb-vertraagd var(--sb-lb-wacht,4s) linear forwards}',
+    '.sb-lb-overlay.is-tijd{display:flex;opacity:0;visibility:hidden;pointer-events:none;animation:sb-lb-vertraagd 150ms ease-out var(--sb-lb-wacht,4s) forwards}',
     '.sb-lb-chk:checked + .sb-lb-overlay.is-tijd{display:none}',
     '.sb-lb-backdrop{position:absolute;inset:0;cursor:default}',
     '.sb-lb-kaart{position:relative;z-index:1;max-width:480px;width:100%;border-radius:18px;padding:28px;box-shadow:0 24px 60px rgba(15,23,42,.28);display:grid;gap:14px}',
@@ -167,9 +171,17 @@ export function bouwLightboxHtmlEnCss(
 
   const htmlDelen: string[] = [];
   const triggerDelen: string[] = [];
+  const gezieneIds = new Set<string>();
 
   for (const lb of lightboxes) {
-    const id = veiligId(lb.id);
+    const basisId = veiligId(lb.id);
+    let id = basisId;
+    let suffix = 2;
+    while (gezieneIds.has(id)) {
+      id = `${basisId}-${suffix}`;
+      suffix += 1;
+    }
+    gezieneIds.add(id);
     const bg = isVeiligeKleur(lb.achtergrond) ? lb.achtergrond.trim() : '#ffffff';
     const fg = isVeiligeKleur(lb.tekstKleur) ? lb.tekstKleur.trim() : '#0f172a';
     const href = veiligeHref(lb.knopHref);
@@ -220,7 +232,7 @@ export function berekenSmartGuides(
   overigeRects: readonly CanvasRechthoek[],
   drempelPx = 7,
 ): SmartGuidesResultaat {
-  const drempel = Math.max(1, drempelPx);
+  const drempel = Math.max(0, drempelPx);
   let besteDx = drempel + 1;
   let besteX = Math.max(0, Math.round(actiefRect.x));
   let xLijn: SmartGuideLijn | null = null;
@@ -308,14 +320,16 @@ export function klemResizeRechthoek(
     h = Math.min(maxH, Math.max(minH, snap(startRect.h + dy)));
   }
   if (greep.includes('w')) {
+    const minShift = startRect.w - maxW;
     const maxShift = startRect.w - minW;
-    const shift = Math.min(maxShift, Math.max(-startRect.x, snap(dx)));
+    const shift = Math.max(minShift, Math.min(maxShift, Math.max(-startRect.x, snap(dx))));
     x = Math.max(0, startRect.x + shift);
     w = Math.min(maxW, Math.max(minW, startRect.w - shift));
   }
   if (greep.includes('n')) {
+    const minShift = startRect.h - maxH;
     const maxShift = startRect.h - minH;
-    const shift = Math.min(maxShift, Math.max(-startRect.y, snap(dy)));
+    const shift = Math.max(minShift, Math.min(maxShift, Math.max(-startRect.y, snap(dy))));
     y = Math.max(0, startRect.y + shift);
     h = Math.min(maxH, Math.max(minH, startRect.h - shift));
   }

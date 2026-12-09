@@ -18,7 +18,7 @@ import {
   type MeertaligConfig,
   type SiteTaalVariant,
 } from '../../shared/sitebouwer-meertalig';
-import type { BouwerTaal, SiteDocument, SitePagina } from '../../shared/sitebouwer-model';
+import { SITEBOUWER_SCHEMA, maakId, normaliseerSlug, type BouwerTaal, type SiteDocument, type SitePagina } from '../../shared/sitebouwer-model';
 
 export interface BouwerMeertaligEnImportPaneelProps {
   taal: BouwerTaal;
@@ -42,7 +42,9 @@ export default function BouwerMeertaligEnImportPaneel({
   const uk = taal === 'uk';
   const [tab, setTab] = useState<'talen' | 'import'>('talen');
   const [doelTaal, setDoelTaal] = useState<BezoekerTaal>(
-    meertalig.talen.find((t) => t !== meertalig.hoofdTaal) ?? 'nl',
+    meertalig.talen.find((t) => t !== meertalig.hoofdTaal)
+      ?? BEZOEKER_TALEN.find((t) => t !== meertalig.hoofdTaal)
+      ?? 'nl',
   );
   const [vertalingStatus, setVertalingStatus] = useState<string | null>(null);
   const [htmlInvoer, setHtmlInvoer] = useState('');
@@ -187,6 +189,13 @@ export default function BouwerMeertaligEnImportPaneel({
                 const talen = meertalig.talen.includes(hoofdTaal)
                   ? meertalig.talen
                   : [hoofdTaal, ...meertalig.talen];
+                if (doelTaal === hoofdTaal) {
+                  setDoelTaal(
+                    talen.find((t) => t !== hoofdTaal)
+                      ?? BEZOEKER_TALEN.find((t) => t !== hoofdTaal)
+                      ?? 'en',
+                  );
+                }
                 onWijzigMeertalig({ ...meertalig, hoofdTaal, talen });
               }}
             >
@@ -310,20 +319,43 @@ export default function BouwerMeertaligEnImportPaneel({
                 </div>
               )}
 
-              {importPaginaPreview && onImporteerPagina && (
+              {importPaginaPreview && (
                 <div className='sb-nieuw-acties'>
                   <span>
                     {uk
                       ? `Сторінка «${importPaginaPreview.titel}» (${importPaginaPreview.secties.length} секц.)`
                       : `Pagina «${importPaginaPreview.titel}» (${importPaginaPreview.secties.length} secties)`}
                   </span>
-                  <button
-                    type='button'
-                    className='primary'
-                    onClick={() => onImporteerPagina(importPaginaPreview)}
-                  >
-                    <Check size={14} /> {uk ? 'Додати сторінку в сайт' : 'Pagina toevoegen aan site'}
-                  </button>
+                  {onImporteerPagina ? (
+                    <button
+                      type='button'
+                      className='primary'
+                      onClick={() => onImporteerPagina(importPaginaPreview)}
+                    >
+                      <Check size={14} /> {uk ? 'Додати сторінку в сайт' : 'Pagina toevoegen aan site'}
+                    </button>
+                  ) : (
+                    <button
+                      type='button'
+                      className='primary'
+                      onClick={() => onImporteerDocument({
+                        schema: SITEBOUWER_SCHEMA,
+                        site: {
+                          id: maakId('site'),
+                          slug: normaliseerSlug(importPaginaPreview.titel || siteDoc.site.slug),
+                          titel: importPaginaPreview.titel || siteDoc.site.titel,
+                          beschrijving: importPaginaPreview.seo.beschrijving || '',
+                          taal,
+                          status: 'concept',
+                          thema: siteDoc.site.thema,
+                          versie: 1,
+                        },
+                        paginas: [{ ...importPaginaPreview, pad: '/', isHome: true }],
+                      })}
+                    >
+                      <Check size={14} /> {uk ? 'Імпортувати як новий сайт' : 'Importeren als nieuwe site'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
