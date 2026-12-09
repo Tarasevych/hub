@@ -23,6 +23,10 @@ import type { BlokInhoud } from '../../shared/werkblad-blokken';
 import type { SiteSamenvatting } from '../../backend/sitebouwer-opslag';
 import type { DomeinKoppeling } from '../../backend/sitebouwer-vitrine';
 import type { MediaBestandItem, MediaVoorraadKaart } from '../../backend/sitebouwer-media';
+import type {
+  HostRevisieInfo,
+  HostSiteOntwerp,
+} from '../../shared/sitebouwer-host-model';
 
 export type { SiteSamenvatting };
 
@@ -154,4 +158,68 @@ export const siteBouwerKlant = {
 
   mediaVoorraad: (tabContext: string) =>
     post<{ ok: boolean; kaarten: MediaVoorraadKaart[] }>('/api/owner/sitebouwer/media/voorraad', tabContext),
+};
+
+export const hostSiteKlant = {
+  actief: (tabContext: string) =>
+    post<{
+      ok: boolean;
+      actief: boolean;
+      magBewerken: boolean;
+      concept?: HostSiteOntwerp;
+      gepubliceerd: HostSiteOntwerp | null;
+      revisies?: HostRevisieInfo[];
+      status?: 'concept' | 'gepubliceerd';
+    }>('/api/sitebouwer/host/actief', tabContext, {}),
+
+  bewaren: (
+    tabContext: string,
+    invoer: { doc: HostSiteOntwerp; verwachteVersie: number; bron?: 'handmatig' | 'ai'; omschrijving?: string },
+  ) =>
+    post<{ ok: boolean; concept: HostSiteOntwerp; revisie?: HostRevisieInfo }>(
+      '/api/owner/sitebouwer/host/bewaren',
+      tabContext,
+      invoer,
+    ),
+
+  publiceren: (tabContext: string, omschrijving?: string) =>
+    post<{ ok: boolean; concept: HostSiteOntwerp; gepubliceerd: HostSiteOntwerp; revisie: HostRevisieInfo }>(
+      '/api/owner/sitebouwer/host/publiceren',
+      tabContext,
+      { omschrijving },
+    ),
+
+  herstelRevisie: (tabContext: string, revisieId: string) =>
+    post<{ ok: boolean; concept: HostSiteOntwerp; revisie: HostRevisieInfo }>(
+      '/api/owner/sitebouwer/host/revisie/herstellen',
+      tabContext,
+      { revisieId },
+    ),
+
+  reset: (tabContext: string, ookPublicatie = false) =>
+    post<{ ok: boolean; concept: HostSiteOntwerp; gepubliceerd: HostSiteOntwerp | null; revisie: HostRevisieInfo }>(
+      '/api/owner/sitebouwer/host/reset',
+      tabContext,
+      { ookPublicatie },
+    ),
+
+  ai: (
+    tabContext: string,
+    invoer: {
+      opdracht: string;
+      paginaSleutel: string;
+      doc: HostSiteOntwerp;
+      geselecteerdSectieId?: string | null;
+      geselecteerdElementId?: string | null;
+      plaats?: string;
+      modus?: 'pagina' | 'widget' | 'thema';
+      motorVoorkeur?: 'auto' | 'offline';
+      taal: BouwerTaal;
+    },
+  ) =>
+    post<{ ok: boolean; bron: string; samenvatting: string; voorbeeldDoc: HostSiteOntwerp }>(
+      '/api/owner/sitebouwer/host/ai',
+      tabContext,
+      invoer,
+    ),
 };

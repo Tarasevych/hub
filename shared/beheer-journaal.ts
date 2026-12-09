@@ -924,6 +924,11 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.sitebouwer.werkblad.importeren': ['Імпортовано блок Werkblad v3 до SiteBouwer', 'Werkblad v3-blok geïmporteerd in SiteBouwer'],
   'owner.sitebouwer.media.geupload': ['Завантажено зображення до медіатеки SiteBouwer', 'Afbeelding geüpload naar SiteBouwer-mediabibliotheek'],
   'owner.sitebouwer.media.verwijderd': ['Видалено зображення з медіатеки SiteBouwer', 'Afbeelding verwijderd uit SiteBouwer-mediabibliotheek'],
+  'owner.sitebouwer.host.bewaard': ['Збережено чернетку живого оформлення нашого сайту', 'Concept van live site-opmaak opgeslagen'],
+  'owner.sitebouwer.host.gepubliceerd': ['Опубліковано живі зміни оформлення нашого сайту', 'Live wijzigingen van hoofdsite gepubliceerd'],
+  'owner.sitebouwer.host.revisie.hersteld': ['Відновлено ревізію живого оформлення нашого сайту', 'Revisie van live site-opmaak hersteld'],
+  'owner.sitebouwer.host.gereset': ['Скинуто живе оформлення нашого сайту до початкового стану', 'Live site-opmaak teruggezet naar standaard'],
+  'owner.sitebouwer.host.ai': ['Згенеровано ШІ-зміну наживо для нашого сайту', 'AI-wijziging live gegenereerd voor de hoofdsite'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

@@ -63,7 +63,10 @@ export default function BouwerSeoDomeinPaneel({
   const [voorstellen, setVoorstellen] = useState<SeoVoorstel[]>([]);
   const [toonMetaBron, setToonMetaBron] = useState(false);
 
-  const seoExtra = (actiefPagina.seo || {}) as SitePagina['seo'] & SeoUitgebreid;
+  const seoExtra = useMemo(
+    () => ({ ...actiefPagina.seo, ...(actiefPagina.seoUitgebreid ?? {}) }) as SitePagina['seo'] & SeoUitgebreid,
+    [actiefPagina.seo, actiefPagina.seoUitgebreid],
+  );
   const primaireHost = domeinen.find((d) => d.isPrimair)?.domeinHost || domeinen[0]?.domeinHost || '';
   const basisUrl = seoExtra.canonicalBaseUrl || (primaireHost ? `https://${primaireHost}` : '');
 
@@ -102,11 +105,19 @@ export default function BouwerSeoDomeinPaneel({
   );
 
   const patchSeo = (patch: Partial<SitePagina['seo'] & SeoUitgebreid>) => {
+    const nextBasis: SitePagina['seo'] = { ...actiefPagina.seo };
+    const nextExtra: SeoUitgebreid = { ...(actiefPagina.seoUitgebreid ?? {}) };
+    if (patch.titel !== undefined) nextBasis.titel = patch.titel;
+    if (patch.beschrijving !== undefined) nextBasis.beschrijving = patch.beschrijving;
+    if (patch.noIndex !== undefined) nextBasis.noIndex = patch.noIndex;
+    if (patch.schemaSoort !== undefined) nextExtra.schemaSoort = patch.schemaSoort;
+    if (patch.ogType !== undefined) nextExtra.ogType = patch.ogType;
+    if (patch.twitterCard !== undefined) nextExtra.twitterCard = patch.twitterCard;
+    if (patch.ogImage !== undefined) nextExtra.ogImage = patch.ogImage;
+    if (patch.canonicalBaseUrl !== undefined) nextExtra.canonicalBaseUrl = patch.canonicalBaseUrl;
     onUpdatePagina({
-      seo: {
-        ...actiefPagina.seo,
-        ...patch,
-      } as SitePagina['seo'],
+      seo: nextBasis,
+      seoUitgebreid: nextExtra,
     });
   };
 

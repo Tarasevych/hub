@@ -48,8 +48,10 @@
     "migrations/0371_sitebouwer_cms_en_formulieren.sql",
     "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql",
     "migrations/0373_sitebouwer_media_en_talen.sql",
+    "migrations/0374_sitebouwer_host_editor.sql",
     "migrations/rechten.sql",
     "shared/sitebouwer-model.ts",
+    "shared/sitebouwer-host-model.ts",
     "shared/sitebouwer-audit.ts",
     "shared/sitebouwer-sjablonen.ts",
     "shared/sitebouwer-ai-patch.ts",
@@ -68,8 +70,11 @@
     "backend/sitebouwer-vitrine.ts",
     "backend/sitebouwer-werkblad-brug.ts",
     "backend/sitebouwer-media.ts",
+    "backend/sitebouwer-host-opslag.ts",
+    "backend/sitebouwer-host-routes.ts",
     "backend/index.ts",
     "server/start.ts",
+    "src/CanoniekOmlijsting.tsx",
     "src/sitebouwer/"
   ],
   "werk": [
@@ -90,6 +95,15 @@
       "datum": "2026-12-09",
       "uk": "Повна консолідація Етапів 1–4 у гілку SITEBOUWER-005: злиття та наскрізне підключення CMS (11 типів полів, 8 вертикалей, репітери), форм Schemas v4 (13 полів, CRM, публічний маршрут /api/vitrine/inzending з form-action 'self'), SEO/JSON-LD/OpenGraph/301-302, власних доменів vitrine (DOMEIN-001), мосту Werkblad v3 та SKILL.md, медіатеки magic-bytes (PNG/JPEG/WebP/AVIF/GIF), SVG-роздільників, анімацій, Lightbox, 8-точкового масштабування зі Smart Guides 7 px, багатомовності (hreflang), відкритого імпортера ZIP/JSON/HTML, 12 шаблонів сайтів, 16 секцій і живого індикатора SEO % · A11y.",
       "nl": "Volledige consolidatie van fase 1–4 naar SITEBOUWER-005: samenvoeging en end-to-end koppeling van CMS (11 veldtypes, 8 branches, repeaters), formulieren v4 (13 velden, CRM, publieke route /api/vitrine/inzending), SEO/JSON-LD/OpenGraph/301-302, eigen domeinen (vitrine), Werkblad v3-brug en SKILL.md, mediabibliotheek (magic-bytes), SVG-verdelers, animaties, CSS-lightbox, 8-grepen schalen met Smart Guides 7 px, meertaligheid (hreflang), open ZIP/JSON/HTML-importer, 12 sitesjablonen, 16 secties en live SEO % · A11y-badge."
+    },
+    {
+      "taakId": "SITEBOUWER-006",
+      "tak": "feature/sitebouwer-006-20261209-181935",
+      "agent": "antigravity",
+      "model": "Claude Sonnet 4.6",
+      "datum": "2026-12-09",
+      "uk": "Усунуто помилку 500 у pgSiteBouwerOpslag (подвійний JSON.stringify у 14 параметрах ::jsonb, колізії slug під FORCE RLS через SAVEPOINT, CHECK talen_json, збереження _seoUitgebreid, синхронізацію сторінок при herstelRevisie, Undo/Redo, перетягування на полотні) та реалізовано повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte на місці (кнопка «Редактор сайту» у верхній панелі кожної сторінки, редагування текстів/кнопок/кольорів/шрифтів/розмірів/порядку/посилань/позицій, приховування, вставка секцій/форм/CMS/ШІ-віджетів, додавання власних сторінок, ревізії, скид і публікація).",
+      "nl": "HTTP 500-fout in pgSiteBouwerOpslag hersteld (dubbele JSON.stringify in 14 ::jsonb-parameters, slug-botsingen onder FORCE RLS via SAVEPOINT, talen_json CHECK, _seoUitgebreid, herstelRevisie-paginasync, Undo/Redo, canvas-slepen) en een volledige live visuele in-place editor voor onze bestaande site Mijn Ruimte gebouwd (knop «Site-editor» in de bovenbalk, live teksten/knoppen/kleuren/posities/secties/AI-widgets/eigen pagina’s, revisies, reset en publicatie)."
     }
   ],
   "mogelijkheden": [
@@ -133,6 +147,12 @@
       "id": "werkblad-v3-adapter",
       "uk": "Повний двосторонній міст із робочим столом Mijn Ruimte Werkblad v3 (відправка секцій, імпорт блоків, контроль технічного простору).",
       "nl": "Volledige tweezijdige brug met Mijn Ruimte Werkblad v3 (secties sturen, blokken importeren en tech-beveiliging).",
+      "staat": "actief"
+    },
+    {
+      "id": "live-host-site-editor",
+      "uk": "Живий візуальний редактор самого існуючого сайту Mijn Ruimte на місці для власника, адміністратора та уповноважених осіб з правом diensten.beheren: редагування будь-якого елемента на місці, теми, приховування, переміщення, вставка секцій/форм/ШІ-віджетів, власні сторінки, чернетка/публікація та історія ревізій.",
+      "nl": "Live visuele in-place editor voor de bestaande Mijn Ruimte-site voor eigenaar, beheerder en gemachtigden met diensten.beheren: elementen op de plek aanpassen, thema, verbergen, verplaatsen, secties/formulieren/AI-widgets, eigen pagina’s, concept/publicatie en revisies.",
       "staat": "actief"
     }
   ],

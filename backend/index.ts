@@ -80,6 +80,7 @@ import { createSiteBouwerCmsRoutes } from './sitebouwer-cms-routes'; /* SITEBOUW
 import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
 import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
 import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
+import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { pgDnsBronnen, pgKoppelingBronnen, pgStandBronnen } from './eigen-domein-dns-bronnen';
 import { eigenDomeinStandRoutes } from './eigen-domein-stand'; /* DOMEIN-001 Віха 4, частина 4.10 */
@@ -851,6 +852,19 @@ zetMailPijplijnVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-d
 zetTelegramActieKaartVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-dossier-v1'));
 zetConnectorV2EcoVlagResolver((userId) => aanmeldVlagAan(userId, 'mcp-v2-volledig-ecosysteem-v1'));
 zetMcpKlantOauthVlagResolver((userId) => aanmeldVlagAan(userId, 'mcp-klant-oauth-v1'));
+const hostSiteRoutesAll = createSiteBouwerHostRoutes({
+  requireSession: (event, body) => ownerRequireSession(event, body),
+  vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+  vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG),
+  magBewerkenFn: async (u) => {
+    if (u.role === 'owner' || u.role === 'admin' || techIsEigenaar(u)) return true;
+    const p = await techProfielVan(u).catch(() => null);
+    if (!p || p.ingetrokkenOp) return false;
+    return techMogelijkhedenVan(p.rollen).includes('diensten.beheren');
+  },
+});
+const { 'POST /api/sitebouwer/host/actief': hostSiteActiefRoute, ...hostSiteOwnerRoutes } = hostSiteRoutesAll;
+
 export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte({ /* SEC-002: na een geslaagde aanmelding de eigen apparaatcookie meegeven (backend/apparaat-cookie.ts) */
   ...juridischeRoutes,
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
@@ -1084,6 +1098,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
         requireSession: (event, body) => ownerRequireSession(event, body),
         vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
       }),
+      ...hostSiteOwnerRoutes,
     },
     (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
     'workspace.write',
@@ -1121,6 +1136,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   'POST /api/identity/security/sessions/revoke-all': VEROUDERDE_ROUTE_WEG,
   'POST /api/identity/security/location': VEROUDERDE_ROUTE_WEG,
   'GET /api/auth/methods': [async () => json({ providers: providerCatalog })],
+  'POST /api/sitebouwer/host/actief': hostSiteActiefRoute,
   'POST /api/auth/broker/request/create': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/complete': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/consume': VEROUDERDE_ROUTE_WEG,

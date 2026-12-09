@@ -50,6 +50,7 @@ export interface BouwerCanvasProps {
   onDupliceerSectie: (sectieId: string) => void;
   onVerwijderSectie: (sectieId: string) => void;
   onDupliceerElement: (elId: string) => void;
+  onVerplaatsElement?: (sectieId: string, elId: string, doelElId: string) => void;
   onVerwijderElement: (elId: string) => void;
 }
 
@@ -91,12 +92,15 @@ export default function BouwerCanvas({
   onSelectPagina, onNieuwePagina, onChangeApparaat,
   onSelectSectie, onSelectElement, onStartInlineEdit, onCommitInlineEdit,
   onUpdateElementStijl, onInsertSectieNa, onVerplaatsSectie, onDupliceerSectie, onVerwijderSectie,
-  onDupliceerElement, onVerwijderElement,
+  onDupliceerElement, onVerplaatsElement, onVerwijderElement,
 }: BouwerCanvasProps) {
   const uk = taal === 'uk';
   const [pagMenuOpen, setPagMenuOpen] = useState(false);
   const [inlineTekst, setInlineTekst] = useState('');
   const [smartGids, setSmartGids] = useState<{ x?: number; y?: number } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{ elementId: string; x?: number; y?: number; w?: number; minHoogte?: number; dropTargetId?: string } | null>(null);
+  const dragCommitRef = useRef<Partial<ElementStijl> | null>(null);
+  const dropTargetRef = useRef<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; sectieId: string; elementId?: string } | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +121,7 @@ export default function BouwerCanvas({
 
   const startVrijSlepen = (ev: RPointerEvent, sectie: SiteSectie, el: SiteElement, actie: 'sleep' | ResizeGreep) => {
     if (voorbeeldModus || el.vergrendeld || inlineEditId === el.id) return;
-    if (actie === 'sleep' && sectie.indeling !== 'vrij') return;
+    if (actie === 'sleep' && ev.button !== 0) return;
     ev.stopPropagation();
     const target = ev.currentTarget as HTMLElement;
     try { target.setPointerCapture(ev.pointerId); } catch { /* тестове середовище */ }
@@ -129,6 +133,8 @@ export default function BouwerCanvas({
     const origY = el.stijl.y ?? 24;
     const origW = el.stijl.w ?? 260;
     const origH = el.stijl.minHoogte ?? 64;
+    dragCommitRef.current = null;
+    dropTargetRef.current = null;
 
     const anderenRects = sectie.kinderen
       .filter((o) => o.id !== el.id)
@@ -143,7 +149,9 @@ export default function BouwerCanvas({
     const onMove = (m: PointerEvent) => {
       const dx = (m.clientX - startX) / schaal;
       const dy = (m.clientY - startY) / schaal;
-      if (actie === 'sleep') {
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3 && !dragCommitRef.current && !dropTargetRef.current) return;
+
+      if (actie === 'sleep' && sectie.indeling === 'vrij') {
         const gids = berekenSmartGuides(
           { id: el.id, x: Math.max(0, origX + dx), y: Math.max(0, origY + dy), w: origW, h: origH },
           anderenRects,
@@ -152,7 +160,18 @@ export default function BouwerCanvas({
         const gx = gids.lijnen.find((l) => l.as === 'x')?.positie;
         const gy = gids.lijnen.find((l) => l.as === 'y')?.positie;
         setSmartGids(gx !== undefined || gy !== undefined ? { x: gx, y: gy } : null);
-        onUpdateElementStijl(el.id, { x: gids.x, y: gids.y });
+        dragCommitRef.current = { x: gids.x, y: gids.y };
+        setDragPreview({ elementId: el.id, x: gids.x, y: gids.y });
+      } else if (actie === 'sleep') {
+        // Впорядкування елементів перетягуванням у потоковому макеті (kolom / rij / raster)
+        const onder = document.elementsFromPoint(m.clientX, m.clientY);
+        const doelNode = onder.find((n) => {
+          const id = (n as HTMLElement).dataset?.sbElement;
+          return id && id !== el.id && sectie.kinderen.some((k) => k.id === id);
+        }) as HTMLElement | undefined;
+        const doelId = doelNode?.dataset?.sbElement ?? undefined;
+        dropTargetRef.current = doelId ?? null;
+        setDragPreview({ elementId: el.id, dropTargetId: doelId });
       } else {
         const res = klemResizeRechthoek(
           { id: el.id, x: origX, y: origY, w: origW, h: origH },
@@ -166,12 +185,21 @@ export default function BouwerCanvas({
           patch.x = res.x;
           patch.y = res.y;
         }
-        onUpdateElementStijl(el.id, patch);
+        dragCommitRef.current = patch;
+        setDragPreview({ elementId: el.id, ...patch });
       }
     };
 
     const onEnd = () => {
       setSmartGids(null);
+      setDragPreview(null);
+      if (dragCommitRef.current) {
+        onUpdateElementStijl(el.id, dragCommitRef.current);
+        dragCommitRef.current = null;
+      } else if (dropTargetRef.current && onVerplaatsElement) {
+        onVerplaatsElement(sectie.id, el.id, dropTargetRef.current);
+      }
+      dropTargetRef.current = null;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
@@ -182,9 +210,12 @@ export default function BouwerCanvas({
   };
 
   const renderElement = (sectie: SiteSectie, el: SiteElement) => {
-    const s = stijlVoorApparaat(el.stijl, apparaat);
+    const liveDrag = dragPreview?.elementId === el.id ? dragPreview : null;
+    const baseS = stijlVoorApparaat(el.stijl, apparaat);
+    const s = liveDrag ? { ...baseS, ...liveDrag } : baseS;
     const verborgen = el.stijl.verborgenOp?.includes(apparaat);
     const geselecteerd = !voorbeeldModus && geselecteerdElementId === el.id;
+    const isDropDoel = dragPreview?.dropTargetId === el.id;
     const isVrij = sectie.indeling === 'vrij';
 
     const stijlBox: React.CSSProperties = {
@@ -318,7 +349,7 @@ export default function BouwerCanvas({
       <div
         key={el.id}
         data-sb-element={el.id}
-        className={`sb-el ${geselecteerd ? 'is-geselecteerd' : ''} ${isVrij ? 'is-vrij' : ''}`}
+        className={`sb-el ${geselecteerd ? 'is-geselecteerd' : ''} ${isVrij ? 'is-vrij' : ''} ${isDropDoel ? 'is-drop-doel' : ''}`}
         style={stijlBox}
         onClick={(e) => {
           if (voorbeeldModus) return;

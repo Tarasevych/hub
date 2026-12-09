@@ -1,0 +1,268 @@
+// SITEBOUWER-006 — рендерер вставлених розділів (секцій, кнопок, карток, форм, CMS, ШІ-віджетів) наживо на сторінках Mijn Ruimte.
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2 } from 'lucide-react';
+import WidgetZandbak from './WidgetZandbak';
+import type { HostInvoegSectie, HostSlotPlaats } from '../../shared/sitebouwer-host-model';
+import {
+  sectieVoorApparaat,
+  stijlVoorApparaat,
+  veiligeAfbeeldingSrc,
+  veiligeHref,
+  type BouwerApparaat,
+  type BouwerTaal,
+  type SiteElement,
+  type SiteSectie,
+  type SiteThemaTokens,
+} from '../../shared/sitebouwer-model';
+
+export interface HostSectieSlotProps {
+  plaats: HostSlotPlaats;
+  secties: HostInvoegSectie[];
+  taal: BouwerTaal;
+  thema: SiteThemaTokens;
+  apparaat: BouwerApparaat;
+  bewerkModus: boolean;
+  geselecteerdSectieId: string | null;
+  geselecteerdElementId: string | null;
+  onSelectSectie: (sectieId: string) => void;
+  onSelectElement: (sectieId: string, elementId: string) => void;
+  onCommitElementTekst: (sectieId: string, elementId: string, tekst: string) => void;
+  onVerplaatsSectie: (sectieId: string, dir: -1 | 1) => void;
+  onVerwijderSectie: (sectieId: string) => void;
+  onVerwijderElement: (sectieId: string, elementId: string) => void;
+  onOpenToevoegenInSlot: (plaats: HostSlotPlaats, sectieId?: string) => void;
+  onOpenAiVoorSlot: (plaats: HostSlotPlaats, sectieId?: string) => void;
+}
+
+export default function HostSectieSlot({
+  plaats, secties, taal, thema, apparaat, bewerkModus,
+  geselecteerdSectieId, geselecteerdElementId,
+  onSelectSectie, onSelectElement, onCommitElementTekst,
+  onVerplaatsSectie, onVerwijderSectie, onVerwijderElement,
+  onOpenToevoegenInSlot, onOpenAiVoorSlot,
+}: HostSectieSlotProps) {
+  const uk = taal === 'uk';
+  const [inlineId, setInlineId] = useState<string | null>(null);
+  const [inlineTekst, setInlineTekst] = useState('');
+
+  const opPlaats = secties
+    .filter((s) => s.plaats === plaats)
+    .sort((a, b) => a.volgorde - b.volgorde);
+
+  if (!opPlaats.length && !bewerkModus) return null;
+
+  const renderEl = (sectie: SiteSectie, el: SiteElement) => {
+    const s = stijlVoorApparaat(el.stijl, apparaat);
+    const verborgen = el.stijl.verborgenOp?.includes(apparaat);
+    if (verborgen && !bewerkModus) return null;
+    const isSel = bewerkModus && geselecteerdElementId === el.id;
+
+    const stijl: React.CSSProperties = {
+      background: s.verloop || s.achtergrond,
+      color: s.tekstKleur,
+      border: s.randKleur || s.randDiktePx !== undefined ? `${s.randDiktePx ?? 1}px solid ${s.randKleur || 'currentColor'}` : undefined,
+      borderRadius: s.straalPx !== undefined ? `${s.straalPx}px` : undefined,
+      padding: s.paddingPx !== undefined ? `${s.paddingPx}px` : undefined,
+      fontSize: s.groottePx !== undefined ? `${s.groottePx}px` : undefined,
+      fontWeight: s.gewicht,
+      lineHeight: s.regelhoogte,
+      textAlign: s.tekstUitlijning,
+      width: s.w ? `${s.w}px` : undefined,
+      minHeight: s.minHoogte ? `${s.minHoogte}px` : undefined,
+      opacity: verborgen ? 0.38 : s.doorzichtigheid,
+      boxShadow: s.schaduw === 'zacht' ? '0 8px 22px rgba(15,23,42,.1)' : s.schaduw === 'sterk' ? '0 16px 38px rgba(15,23,42,.2)' : undefined,
+      ...(sectie.indeling === 'vrij' ? { position: 'absolute', left: `${s.x ?? 24}px`, top: `${s.y ?? 24}px` } : { position: 'relative' }),
+    };
+
+    const isInline = bewerkModus && inlineId === el.id;
+    let body: React.ReactNode = null;
+    if (isInline) {
+      body = (
+        <textarea
+          className='sb-inline-edit'
+          autoFocus
+          value={inlineTekst}
+          onChange={(e) => setInlineTekst(e.target.value)}
+          onBlur={() => { setInlineId(null); onCommitElementTekst(sectie.id, el.id, inlineTekst); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); setInlineId(null); onCommitElementTekst(sectie.id, el.id, inlineTekst); }
+            if (e.key === 'Escape') { e.preventDefault(); setInlineId(null); }
+          }}
+        />
+      );
+    } else if (el.soort === 'kop') {
+      const Tag = (`h${Math.min(6, Math.max(1, el.niveau ?? 2))}`) as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+      body = <Tag style={{ margin: 0, fontFamily: thema.kopLettertype }}>{el.tekst}</Tag>;
+    } else if (el.soort === 'tekst') {
+      body = <p style={{ margin: 0 }}>{el.tekst}</p>;
+    } else if (el.soort === 'knop') {
+      const href = el.actie?.doel ? veiligeHref(el.actie.doel) : '#';
+      body = bewerkModus ? (
+        <span className='sb-canvas-knop-inner'>{el.tekst}</span>
+      ) : (
+        <a
+          className='sb-canvas-knop-inner'
+          href={href}
+          target={el.actie?.nieuwTabblad ? '_blank' : undefined}
+          rel={el.actie?.nieuwTabblad ? 'noreferrer' : undefined}
+        >
+          {el.tekst}
+        </a>
+      );
+    } else if (el.soort === 'kaart') {
+      body = (
+        <div className='sb-canvas-kaart'>
+          <strong>{el.tekst}</strong>
+          {el.subtekst && <span>{el.subtekst}</span>}
+        </div>
+      );
+    } else if (el.soort === 'galerij') {
+      body = (
+        <div className='sb-canvas-galerij'>
+          {(el.items || []).map((it) => (
+            <div key={it.id} className='sb-canvas-gal-item'>
+              <strong>{it.titel}</strong>
+              {it.tekst && <small>{it.tekst}</small>}
+            </div>
+          ))}
+        </div>
+      );
+    } else if (el.soort === 'afbeelding') {
+      const src = veiligeAfbeeldingSrc(el.src);
+      body = src ? <img src={src} alt={el.alt || ''} className='sb-canvas-img' /> : <div className='sb-canvas-img-placeholder'>{el.alt || 'Image'}</div>;
+    } else if (el.soort === 'formulier') {
+      body = (
+        <div className='sb-canvas-form'>
+          <strong>{el.tekst}</strong>
+          {(el.velden || []).map((v) => (
+            <div key={v.id} className='sb-canvas-form-veld'>
+              <span>{v.label}</span>
+              <input className='sb-canvas-form-vak' type={v.type === 'textarea' ? 'text' : v.type} readOnly={bewerkModus} />
+            </div>
+          ))}
+          <span className='sb-canvas-form-submit'>{el.subtekst || (uk ? 'Надіслати' : 'Verzenden')}</span>
+        </div>
+      );
+    } else if (el.soort === 'widget-zandbak' && el.zandbak) {
+      body = (
+        <WidgetZandbak
+          id={el.id}
+          titel={el.naam || 'Widget'}
+          html={el.zandbak.html}
+          css={el.zandbak.css}
+          js={el.zandbak.js}
+          startHoogte={el.zandbak.hoogtePx}
+        />
+      );
+    } else {
+      body = <span>{el.tekst || el.naam || el.soort}</span>;
+    }
+
+    return (
+      <div
+        key={el.id}
+        data-sb-host-ui='element'
+        className={`sb-el ${isSel ? 'is-geselecteerd' : ''}`}
+        style={stijl}
+        onClick={(e) => {
+          if (!bewerkModus) return;
+          e.stopPropagation();
+          onSelectElement(sectie.id, el.id);
+        }}
+        onDoubleClick={(e) => {
+          if (!bewerkModus) return;
+          e.stopPropagation();
+          if (['kop', 'tekst', 'knop', 'kaart', 'vorm'].includes(el.soort)) {
+            setInlineTekst(el.tekst || '');
+            setInlineId(el.id);
+          }
+        }}
+      >
+        {isSel && (
+          <div className='sb-host-el-chip' data-sb-host-ui='chip'>
+            <span>{el.naam || el.soort}</span>
+            <button type='button' onClick={(e) => { e.stopPropagation(); onVerwijderElement(sectie.id, el.id); }} aria-label={uk ? 'Прибрати елемент' : 'Verwijderen'}>
+              <Trash2 size={11} />
+            </button>
+          </div>
+        )}
+        {body}
+      </div>
+    );
+  };
+
+  return (
+    <div className={`sb-host-slot ${bewerkModus ? 'is-bewerken' : ''}`} data-sb-host-slot={plaats} data-sb-host-ui='slot'>
+      {opPlaats.map((inv, idx) => {
+        const s = sectieVoorApparaat(inv.sectie, apparaat);
+        const selSect = bewerkModus && geselecteerdSectieId === s.id;
+        return (
+          <section
+            key={inv.id}
+            data-sb-host-ui='sectie'
+            className={`sb-sectie sb-host-sectie ${selSect ? 'is-geselecteerd' : ''}`}
+            style={{
+              background: s.verloop || s.achtergrond,
+              color: s.tekstKleur,
+              padding: `${s.paddingY}px ${s.paddingX ?? 24}px`,
+              minHeight: s.minHoogtePx ? `${s.minHoogtePx}px` : undefined,
+              borderRadius: '14px',
+            }}
+            onClick={(e) => {
+              if (!bewerkModus) return;
+              e.stopPropagation();
+              onSelectSectie(s.id);
+            }}
+          >
+            {bewerkModus && (
+              <div className='sb-sectie-kop' data-sb-host-ui='sectie-kop'>
+                <span>{s.naam}</span>
+                <div className='sb-sectie-kop-acties'>
+                  <button type='button' title={uk ? 'Додати елемент сюди' : 'Element toevoegen'} onClick={(e) => { e.stopPropagation(); onOpenToevoegenInSlot(plaats, s.id); }}>
+                    <Plus size={12} />
+                  </button>
+                  <button type='button' title={uk ? 'Змінити через ШІ' : 'AI voor sectie'} onClick={(e) => { e.stopPropagation(); onOpenAiVoorSlot(plaats, s.id); }}>
+                    <Sparkles size={12} />
+                  </button>
+                  {idx > 0 && (
+                    <button type='button' title={uk ? 'Вгору' : 'Omhoog'} onClick={(e) => { e.stopPropagation(); onVerplaatsSectie(s.id, -1); }}>
+                      <ArrowUp size={12} />
+                    </button>
+                  )}
+                  {idx < opPlaats.length - 1 && (
+                    <button type='button' title={uk ? 'Вниз' : 'Omlaag'} onClick={(e) => { e.stopPropagation(); onVerplaatsSectie(s.id, 1); }}>
+                      <ArrowDown size={12} />
+                    </button>
+                  )}
+                  <button type='button' title={uk ? 'Видалити розділ' : 'Sectie verwijderen'} onClick={(e) => { e.stopPropagation(); onVerwijderSectie(s.id); }}>
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              </div>
+            )}
+            <div
+              className={`sb-sectie-binnen sb-indeling-${s.indeling}`}
+              style={{
+                maxWidth: `${s.maxBreedtePx}px`,
+                gap: `${s.gapPx}px`,
+                gridTemplateColumns: s.indeling === 'raster' ? `repeat(${s.kolommen ?? 3}, minmax(0, 1fr))` : undefined,
+              }}
+            >
+              {s.kinderen.map((el) => renderEl(s, el))}
+            </div>
+          </section>
+        );
+      })}
+      {bewerkModus && opPlaats.length === 0 && (
+        <div className='sb-host-slot-leeg' data-sb-host-ui='slot-leeg'>
+          <button type='button' className='sb-invoeg-knop' onClick={() => onOpenToevoegenInSlot(plaats)}>
+            <Plus size={13} /> {uk ? `Додати секцію (${plaats})` : `Sectie toevoegen (${plaats})`}
+          </button>
+          <button type='button' className='sb-invoeg-knop' onClick={() => onOpenAiVoorSlot(plaats)}>
+            <Sparkles size={13} /> {uk ? 'Згенерувати через ШІ' : 'Met AI maken'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

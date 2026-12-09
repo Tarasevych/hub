@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-006",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "SITEBOUWER-006 · Усунення помилки 500 SiteBouwer та повноцінний живий візуальний редактор існуючого сайту Mijn Ruimte на місці",
+  "opdracht": "Виправити помилку 500 Internal server error під час створення сайту (подвійна JSON-серіалізація у pgSiteBouwerOpslag, колізії slug під FORCE RLS, CHECK для talen_json, _seoUitgebreid, herstelRevisie, Undo/Redo, перетягування на полотні) та реалізувати повноцінний редактор нашого існуючого сайту Mijn Ruimte у стилі Wix прямо на живих сторінках для власника, адміністратора й уповноважених осіб.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sitebouwer-006-20261209-181935",
+    "basisTak": "integratie",
+    "basisCommit": "dc48cbcc91834b4ca7a7a597b4cdf1d9f0612217",
+    "basisVersie": "20261209-151000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "живий стан сайту та правила координації",
+      "omschrijving": "Перевірена жива версія /api/version (20261209-151000 @ d2f8260ae085) і політики ORCH-001.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/beleid.json",
+        "orchestratie/geinstalleerd.json",
+        "orchestratie/taken/SITEBOUWER-006.json",
+        "orchestratie/onderwerpen/sitebouwer.json"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-09T17:20:00Z",
+      "stap": "Виявлено першопричину 500 Internal server error: jsonbTekst(JSON.stringify(...)) у 14 ::jsonb параметрах backend/sitebouwer-opslag.ts, що ламали CHECK (jsonb_typeof(...) = 'object'|'array'), а також колізії slug під FORCE RLS, скидання talen_json/seoUitgebreid та стару версію при Undo/Redo."
+    },
+    {
+      "tijd": "2026-12-09T17:30:00Z",
+      "stap": "Реалізовано міграцію 0374, модель HostSiteOntwerp, сховище та маршрути /api/sitebouwer/host/actief і /api/owner/sitebouwer/host/*, а також живий візуальний редактор у CanoniekOmlijsting.tsx і запуск із вкладки «Сайти»."
+    },
+    {
+      "tijd": "2026-12-09T17:40:00Z",
+      "stap": "Усі тести sitebouwer-001..006 (у т.ч. SQL/jsonb перевірка pgSiteBouwerOpslag і pgHostOntwerpOpslag), аудити реєстру сповіщень/прапорців/міграцій, typecheck і виробнича збірка npm run build успішно пройдені."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Пряма робота на базі чинного прапорця sitebouwer-v1",
+      "reden": "Власник уже ввімкнув sitebouwer-v1; повторне приховування за новим вимкненим прапорцем знову вимагало б зайвого ручного перемикання, тоді як вимкнення sitebouwer-v1 вимикає і конструктор, і живий редактор сайту.",
+      "alternatief": "Додавання ще одного вимкненого прапорця сповільнило б доступ власника до редагування."
+    },
+    {
+      "keuze": "Неруйнівний шар перевизначень DOM + слоти HostSectieSlot у CanoniekOmlijsting.tsx",
+      "reden": "Дозволяє редагувати будь-яку реальну сторінку Mijn Ruimte (тексти, кольори, розміри, порядок, позицію, приховування, власні секції/форми/CMS/ШІ-віджети та нові сторінки) без переписування кожного модуля окремо і з повним скидом у один клік.",
+      "alternatief": "Копіювання всіх служб у окремі шаблони дублювало б код і ламало б оновлення даних."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0374_sitebouwer_host_editor.sql", "omschrijving": "Нормалізація подвійного JSON у talen_json, CHECK на talen_json, таблиці app.sitebouwer_host_ontwerpen і app.sitebouwer_host_revisies із FORCE RLS." },
+    { "soort": "gewijzigd", "pad": "migrations/rechten.sql", "omschrijving": "Права доступу для mijnruimte_system і блокування прямого доступу mijnruimte_app до таблиць app.sitebouwer_host_*." },
+    { "soort": "gewijzigd", "pad": "backend/sitebouwer-opslag.ts", "omschrijving": "Усунуто подвійний JSON.stringify у всіх 14 ::jsonb параметрах, додано SAVEPOINT-повтор для slug під FORCE RLS, 409 SLUG_BEZET/PAD_BESTAAT, синхронізацію herstelRevisie в одній транзакції та захист від не-UUID." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-host-model.ts", "omschrijving": "Чиста модель HostSiteOntwerp, перевизначень елементів, вставлених секцій, власних сторінок і валідатора безпеки URL/кольорів." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-host-opslag.ts", "omschrijving": "PostgreSQL-сховище і копія в пам’яті для чернетки, публікації, ревізій і скидання живого оформлення Mijn Ruimte." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-host-routes.ts", "omschrijving": "Маршрути /api/sitebouwer/host/actief і /api/owner/sitebouwer/host/* із перевіркою прав власника/адміна/diensten.beheren, ШІ та аудитом." },
+    { "soort": "gewijzigd", "pad": "backend/index.ts", "omschrijving": "Підключено маршрути живого редактора сайту з обгорткою metSchrijfwacht і перевіркою прав." },
+    { "soort": "gewijzigd", "pad": "shared/beheer-journaal.ts", "omschrijving": "Зареєстровано 5 кодів аудиту owner.sitebouwer.host.* у категорії integraties." },
+    { "soort": "toegevoegd", "pad": "src/sitebouwer/HostDomApplicator.ts", "omschrijving": "Неруйнівний застосувач перевизначень стилю, тексту, посилань, порядку й позицій живого DOM." },
+    { "soort": "toegevoegd", "pad": "src/sitebouwer/HostSectieSlot.tsx", "omschrijving": "Рендерер вставлених секцій, кнопок, форм v4, галерей і пісочниці ШІ-віджетів на існуючих сторінках." },
+    { "soort": "toegevoegd", "pad": "src/sitebouwer/HostEditorShell.tsx", "omschrijving": "Інтерфейс живого візуального редактора нашого сайту на місці (панель, виділення елементів, інлайн-текст, перетягування, тема, сторінки, історія, ШІ)." },
+    { "soort": "gewijzigd", "pad": "src/CanoniekOmlijsting.tsx", "omschrijving": "Кнопка «Редактор сайту» у верхній панелі та ліниве монтування HostEditorOverlay на всіх сторінках." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/SiteBouwerPagina.tsx", "omschrijving": "Картка прямого переходу до живого редактора нашого сайту та безпечні try/catch-обробники." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/BouwerStudio.tsx", "omschrijving": "Збереження актуальних версій при Undo/Redo та видима обробка помилок асинхронних запитів." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/BouwerSeoDomeinPaneel.tsx", "omschrijving": "Роздільне читання/збереження seo і seoUitgebreid." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/BouwerCanvas.tsx", "omschrijving": "Плавне перетягування з фіксацією стану на pointerup та перевпорядкування елементів у потокових макетах." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/BouwerActieBalk.tsx", "omschrijving": "Швидке перемикання секції у режим вільного полотна (vrij)." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer-client.ts", "omschrijving": "Типізований клієнт hostSiteKlant для живого редактора сайту." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer.css", "omschrijving": "Оформлення живого редактора сайту без заборонених CSS-правил." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-006-host-editor.test.ts", "omschrijving": "23 SQL/модельних/RBAC/мовних перевірки для SITEBOUWER-006." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer",
+      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (23/23) = 76/76."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar",
+      "uitkomst": "Пройдено 80/80 включно з migrations/0374_sitebouwer_host_editor.sql."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs",
+      "uitkomst": "Пройдено (вихід 0): 675 кодів дій, 846 ACTIE_LABELS, 'overig': 0; VLAG-002 OK (90 прапорців)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npx tsc --noEmit (sitebouwer/CanoniekOmlijsting)",
+      "uitkomst": "0 помилок TypeScript у серверному та клієнтському коді SiteBouwer і CanoniekOmlijsting."
+    },
+    {
+      "opdracht": "NODE_ENV=production npm run build",
+      "uitkomst": "Пройдено (вихід 0): усі 11 статичних аудитів + vite build + huis-maquette + tech-bundels-controle + build:server."
+    }
+  ],
+  "beperkingen": [
+    "Живий сервер PostgreSQL (DATABASE_URL) у цьому Windows worktree не піднято — роботу pgSiteBouwerOpslag і pgHostOntwerpOpslag перевірено на інспекції кожного ::jsonb параметра через тестовий SQL-виконавець, а не проти запущеного екземпляра PG.",
+    "Встановлення на 10.77.0.10 не виконувалось — зібрано лише пакет передачі для схвалення власником."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0374_sitebouwer_host_editor.sql",
+      "uk": "Безпечно вирівнює можливі старі рядки talen_json, додає обмеження CHECK та створює дві нові таблиці живого редактора сайту (sitebouwer_host_ontwerpen і sitebouwer_host_revisies) із FORCE ROW LEVEL SECURITY.",
+      "nl": "Normaliseert veilig eventuele oude talen_json-rijen, voegt een CHECK-beperking toe en maakt twee nieuwe tabellen (sitebouwer_host_ontwerpen en sitebouwer_host_revisies) aan met FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає права виключно системній ролі mijnruimte_system на app.sitebouwer_host_* та явно блокує прямий доступ для mijnruimte_app.",
+      "nl": "Verleent uitsluitend mijnruimte_system rechten op app.sitebouwer_host_* en trekt directe toegang voor mijnruimte_app in."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Реєструє маршрут читання /api/sitebouwer/host/actief (відвідувачі отримують лише опублікований шар, а редактор — чернетку) та мутації /api/owner/sitebouwer/host/* через metSchrijfwacht і перевірку ролі/diensten.beheren.",
+      "nl": "Registreert /api/sitebouwer/host/actief (bezoekers zien alleen gepubliceerde opmaak) en mutaties /api/owner/sitebouwer/host/* via metSchrijfwacht en rolcontrole."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі досьє, тести та код повністю очищено від паролів і ключів доступу."
+  }
+}

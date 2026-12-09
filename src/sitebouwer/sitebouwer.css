@@ -1391,3 +1391,331 @@
   font-size: 0.7rem;
   color: var(--muted);
 }
+
+/* SITEBOUWER-006: живий візуальний редактор нашого існуючого сайту Mijn Ruimte (липка панель у потоці) */
+.sb-host-topbar-knop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sb-host-topbar-knop.is-actief {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+}
+
+.sb-host-hero-kaart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(15, 118, 110, 0.08));
+}
+
+.sb-host-hero-kaart h3 {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-host-hero-kaart p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 680px;
+}
+
+.sb-host-root {
+  position: relative;
+}
+
+.sb-host-root.is-bewerken .canonical-content {
+  outline: 1px dashed rgba(37, 99, 235, 0.35);
+}
+
+.sb-host-balk {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.sb-host-balk-groep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-host-balk button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.sb-host-balk button.is-actief {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.14);
+  font-weight: 600;
+}
+
+.sb-host-merk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.sb-host-pagbadge {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.sb-host-ai-knop {
+  border-color: rgba(124, 58, 237, 0.45);
+  background: rgba(124, 58, 237, 0.1);
+}
+
+.sb-host-melding,
+.sb-host-ai-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
+
+.sb-host-lade {
+  position: sticky;
+  top: 56px;
+  z-index: 38;
+  max-height: 70vh;
+  overflow: auto;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.sb-host-lade-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sb-host-lade-body {
+  display: grid;
+  gap: 10px;
+}
+
+.sb-host-chipgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-host-sectielijst {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.sb-host-sjabloon-knop {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.sb-host-kleuren {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.sb-host-kleurrij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.sb-host-pag-maken {
+  display: flex;
+  gap: 8px;
+}
+
+.sb-host-pag-maken input {
+  flex: 1;
+}
+
+.sb-host-rij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sb-host-el-balk {
+  position: sticky;
+  top: 52px;
+  z-index: 39;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid #2563eb;
+  background: var(--panel);
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.16);
+}
+
+.sb-host-el-naam {
+  font-size: 0.78rem;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-host-tekst-editor {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid #2563eb;
+  background: var(--panel);
+}
+
+.sb-host-pag-balk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sb-host-pag-balk button {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.sb-host-pag-balk button.is-actief {
+  border-color: var(--accent, #2563eb);
+  background: rgba(37, 99, 235, 0.12);
+  font-weight: 600;
+}
+
+.sb-host-inhoud-schil {
+  position: relative;
+}
+
+.sb-host-selectie-kader {
+  position: absolute;
+  pointer-events: none;
+  z-index: 25;
+  border: 2px solid #2563eb;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.sb-host-slot {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.sb-host-slot-leeg {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.sb-host-el-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.7rem;
+}
+
+.sb-host-el-chip button {
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+}
+
+.sb-el.is-drop-doel {
+  outline: 2px dashed #2563eb;
+}

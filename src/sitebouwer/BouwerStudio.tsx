@@ -234,32 +234,52 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       }
       setDoc(nextDoc);
       setBewaarStatus('opgeslagen');
-    } catch {
+    } catch (err) {
       setBewaarStatus('fout');
+      const msg = err instanceof Error ? err.message : String(err);
+      setStatusMelding(msg.includes('409') || msg.includes('VEROUDERD')
+        ? (uk ? 'Сторінку змінено в іншому сеансі — оновіть студію перед повторним збереженням.' : 'Pagina elders gewijzigd — herlaad de studio.')
+        : msg);
     }
+  };
+
+  const behoudLiveVersies = (doelDoc: SiteDocument, huidigDoc: SiteDocument): SiteDocument => {
+    const livePagVersies = new Map(huidigDoc.paginas.map((p) => [p.id, p.versie]));
+    return {
+      ...doelDoc,
+      site: { ...doelDoc.site, versie: huidigDoc.site.versie },
+      paginas: doelDoc.paginas.map((p) => ({
+        ...p,
+        versie: livePagVersies.get(p.id) ?? p.versie,
+      })),
+    };
   };
 
   const undo = useCallback(() => {
     setUndoStack((u) => {
       if (!u.length) return u;
-      const vorig = u[u.length - 1];
+      const vorig = behoudLiveVersies(u[u.length - 1], doc);
       setRedoStack((r) => [doc, ...r.slice(0, MAX_GESCHIEDENIS - 1)]);
       setDoc(vorig);
       setBewaarStatus('concept');
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => { void bewaarNu(vorig, 'alles'); }, 650);
       return u.slice(0, -1);
     });
-  }, [doc]);
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const redo = useCallback(() => {
     setRedoStack((r) => {
       if (!r.length) return r;
-      const volgend = r[0];
+      const volgend = behoudLiveVersies(r[0], doc);
       setUndoStack((u) => [...u.slice(-(MAX_GESCHIEDENIS - 1)), doc]);
       setDoc(volgend);
       setBewaarStatus('concept');
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => { void bewaarNu(volgend, 'alles'); }, 650);
       return r.slice(1);
     });
-  }, [doc]);
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Гарячі клавіші (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y, Ctrl+S, Delete, Escape)
   useEffect(() => {
@@ -391,6 +411,8 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         site: { ...prev.site, thema: ant.voorbeeldThema },
         paginas: prev.paginas.map((p) => (p.id === basisPag.id ? ant.voorbeeldPagina : p)),
       }));
+    } catch (err) {
+      setStatusMelding(err instanceof Error ? err.message : String(err));
     } finally {
       setAiBezig(false);
     }
@@ -509,12 +531,16 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   const voegPagina = async () => {
     const titel = uk ? `Сторінка ${doc.paginas.length + 1}` : `Pagina ${doc.paginas.length + 1}`;
     const pad = `/${maakId('p')}`;
-    const ant = await siteBouwerKlant.voegPaginaToe(tabContext, { siteId: doc.site.id, titel, pad });
-    const nieuwe = ant.pagina;
-    setDoc((prev) => ({ ...prev, paginas: [...prev.paginas, nieuwe] }));
-    setActiefPagId(nieuwe.id);
-    setGeselecteerdSectieId(null);
-    setGeselecteerdElementId(null);
+    try {
+      const ant = await siteBouwerKlant.voegPaginaToe(tabContext, { siteId: doc.site.id, titel, pad });
+      const nieuwe = ant.pagina;
+      setDoc((prev) => ({ ...prev, paginas: [...prev.paginas, nieuwe] }));
+      setActiefPagId(nieuwe.id);
+      setGeselecteerdSectieId(null);
+      setGeselecteerdElementId(null);
+    } catch (err) {
+      setStatusMelding(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const autoHerstelKwaliteit = () => {
@@ -751,6 +777,22 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
               ...p,
               paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: dupliceerElement(pg.secties, eId).secties } : pg)),
             }))}
+            onVerplaatsElement={(sId, eId, doelElId) => commitDoc((p) => ({
+              ...p,
+              paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? {
+                ...pg,
+                secties: pg.secties.map((sec) => {
+                  if (sec.id !== sId) return sec;
+                  const van = sec.kinderen.findIndex((k) => k.id === eId);
+                  const naar = sec.kinderen.findIndex((k) => k.id === doelElId);
+                  if (van < 0 || naar < 0 || van === naar) return sec;
+                  const lijst = [...sec.kinderen];
+                  const [verplaatst] = lijst.splice(van, 1);
+                  lijst.splice(naar, 0, verplaatst);
+                  return { ...sec, kinderen: lijst };
+                }),
+              } : pg)),
+            }))}
             onVerwijderElement={(eId) => {
               commitDoc((p) => ({
                 ...p,
@@ -824,13 +866,19 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       await siteBouwerKlant.mediaUploaden(tabContext, invoer);
                       await herlaadStudioGegevens();
                       setStatusMelding(uk ? 'Зображення завантажено в медіатеку.' : 'Afbeelding geüpload.');
+                    } catch (err) {
+                      setStatusMelding(err instanceof Error ? err.message : String(err));
                     } finally {
                       setMediaBezig(false);
                     }
                   }}
                   onVerwijderen={async (mediaId) => {
-                    await siteBouwerKlant.mediaVerwijderen(tabContext, doc.site.id, mediaId);
-                    await herlaadStudioGegevens();
+                    try {
+                      await siteBouwerKlant.mediaVerwijderen(tabContext, doc.site.id, mediaId);
+                      await herlaadStudioGegevens();
+                    } catch (err) {
+                      setStatusMelding(err instanceof Error ? err.message : String(err));
+                    }
                   }}
                   onInvoegenAfbeelding={(item) => {
                     const nieuw: SiteElement = {
@@ -1010,10 +1058,14 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                             className='sb-icon-btn'
                             aria-label={uk ? 'Видалити сторінку' : 'Pagina verwijderen'}
                             onClick={async () => {
-                              await siteBouwerKlant.verwijderPagina(tabContext, { siteId: doc.site.id, paginaId: p.id });
-                              const rest = doc.paginas.filter((x) => x.id !== p.id);
-                              setDoc((prev) => ({ ...prev, paginas: rest }));
-                              setActiefPagId(rest[0]?.id || '');
+                              try {
+                                await siteBouwerKlant.verwijderPagina(tabContext, { siteId: doc.site.id, paginaId: p.id });
+                                const rest = doc.paginas.filter((x) => x.id !== p.id);
+                                setDoc((prev) => ({ ...prev, paginas: rest }));
+                                setActiefPagId(rest[0]?.id || '');
+                              } catch (err) {
+                                setStatusMelding(err instanceof Error ? err.message : String(err));
+                              }
                             }}
                           >
                             <Trash2 size={13} />
@@ -1117,10 +1169,14 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       type='button'
                       className='secondary small'
                       onClick={async () => {
-                        const hersteld = await siteBouwerKlant.herstelRevisie(tabContext, { siteId: doc.site.id, revisieId: rev.id });
-                        setDoc(hersteld.doc);
-                        setActiefPagId(hersteld.doc.paginas[0]?.id || '');
-                        setStatusMelding(uk ? 'Ревізію відновлено.' : 'Revisie hersteld.');
+                        try {
+                          const hersteld = await siteBouwerKlant.herstelRevisie(tabContext, { siteId: doc.site.id, revisieId: rev.id });
+                          setDoc(hersteld.doc);
+                          setActiefPagId(hersteld.doc.paginas[0]?.id || '');
+                          setStatusMelding(uk ? 'Ревізію відновлено.' : 'Revisie hersteld.');
+                        } catch (err) {
+                          setStatusMelding(err instanceof Error ? err.message : String(err));
+                        }
                       }}
                     >
                       <Save size={12} /> {uk ? 'Відновити' : 'Herstellen'}
