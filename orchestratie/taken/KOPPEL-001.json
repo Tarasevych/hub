@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "ter_integratie",
   "gestart": "2026-12-09T08:57:03.176Z",
-  "bijgewerkt": "2026-12-09T12:16:43.500Z",
+  "bijgewerkt": "2026-12-09T12:20:29.024Z",
   "omschrijving": "Audit van 11 subdomeinen, Microsoft Entra/OAuth-herstel op id.tarasevych.com/aanmeldmethoden en heldere scheiding tussen beheerders- en klantintegraties.",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261209-122029",
+  "releaseSha256": "2b2f96b2f3d64c8d183b3b9668969cece224e8c3fee7902f4fdb7dbf0f8e7bf2",
+  "releaseCommit": "86e90d9cca5591466a540e6b4929c69cd8340103",
+  "releaseZip": "mijn-ruimte-20261209-122029-antigravity-overdracht.zip"
 }
