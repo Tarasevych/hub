@@ -1679,6 +1679,10 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
 }
 
+.sb-host-selectie-kader.is-topbar {
+  z-index: 230;
+}
+
 .sb-host-slot {
   display: grid;
   gap: 12px;

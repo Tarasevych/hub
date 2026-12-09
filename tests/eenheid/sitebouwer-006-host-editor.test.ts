@@ -19,7 +19,11 @@ import {
   voegHostSectieToe,
 } from '../../shared/sitebouwer-host-model';
 import { maakSectieVanSjabloon, themaVoor } from '../../shared/sitebouwer-sjablonen';
-import { magTekstInlineVervangen } from '../../src/sitebouwer/HostDomApplicator';
+import {
+  berekenSelectieKaderRect,
+  bouwCustomPaginaUrl,
+  magTekstInlineVervangen,
+} from '../../src/sitebouwer/HostDomApplicator';
 import type { SiteDocument } from '../../shared/sitebouwer-model';
 
 const RU_LETTERS = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
@@ -447,6 +451,37 @@ export async function main(): Promise<number> {
   const inputEl = { tagName: 'INPUT', children: { length: 0 } } as unknown as HTMLElement;
   check('magTekstInlineVervangen дозволяє лише чисті текстові листи без дочірніх DOM-елементів',
     magTekstInlineVervangen(leafEl) && !magTekstInlineVervangen(parentWithChildEl) && !magTekstInlineVervangen(inputEl));
+
+  // 4c. Координати рамки виділення відносно .sb-host-inhoud-schil / topbar та синхронізація URL ?sb_pag
+  const schilBox = berekenSelectieKaderRect(
+    { left: 140, top: 480, width: 220, height: 48 },
+    { left: 100, top: 420 },
+  );
+  check('berekenSelectieKaderRect обчислює точні координати відносно .sb-host-inhoud-schil попри панелі редактора',
+    schilBox.left === 40 && schilBox.top === 60 && schilBox.width === 220 && schilBox.height === 48);
+
+  const bovenSchilBox = berekenSelectieKaderRect(
+    { left: 60, top: 180, width: 300, height: 40 },
+    { left: 60, top: 260 },
+  );
+  check('berekenSelectieKaderRect зберігає від’ємний top для елементів над .sb-host-inhoud-schil (наприклад .menu-start)',
+    bovenSchilBox.left === 0 && bovenSchilBox.top === -80);
+
+  const topbarBox = berekenSelectieKaderRect(
+    { left: 1180, top: 54, width: 44, height: 44 },
+    { left: 0, top: 40 },
+  );
+  check('berekenSelectieKaderRect коректно враховує зсув контейнера topbar (наприклад data-tech=aan)',
+    topbarBox.left === 1180 && topbarBox.top === 14 && topbarBox.width === 44 && topbarBox.height === 44);
+
+  check('bouwCustomPaginaUrl не чіпає звичайні вкладки hub без ?sb_pag при null',
+    bouwCustomPaginaUrl('https://hub.tarasevych.com/notes?foo=1#sec', null) === null);
+  check('bouwCustomPaginaUrl додає ?sb_pag при виборі власної сторінки та не дублює запис',
+    bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_edit=1', 'cpg_abc') === '/?sb_edit=1&sb_pag=cpg_abc'
+    && bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_edit=1&sb_pag=cpg_abc', 'cpg_abc') === null);
+  check('bouwCustomPaginaUrl прибирає лише sb_pag при закритті власної сторінки',
+    bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_edit=1&sb_pag=cpg_abc#top', null) === '/?sb_edit=1#top'
+    && bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_pag=cpg_abc', null) === '/');
 
   // 5. Мовний закон і заборонені CSS-правила у нових файлах
   const bestanden = [

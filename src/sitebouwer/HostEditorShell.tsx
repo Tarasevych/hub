@@ -4,11 +4,13 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import './sitebouwer.css';
 import {
   AlignCenter,
@@ -84,6 +86,8 @@ import {
 } from '../../shared/sitebouwer-sjablonen';
 import {
   berekenElementSleutel,
+  berekenSelectieKaderRect,
+  bouwCustomPaginaUrl,
   isHostUiElement,
   leesElementLabel,
   magTekstInlineVervangen,
@@ -164,9 +168,13 @@ export default function HostEditorOverlay({
   const [doelSlot, setDoelSlot] = useState<HostSlotPlaats>('onder-held');
   const [doelSectieVoorEl, setDoelSectieVoorEl] = useState<string | null>(null);
 
+  const inhoudSchilRef = useRef<HTMLDivElement | null>(null);
+  const kaderRef = useRef<HTMLDivElement | null>(null);
+
   const [geselecteerdDom, setGeselecteerdDom] = useState<{
     sleutel: string;
     label: string;
+    inTopbar: boolean;
     rect: { left: number; top: number; width: number; height: number };
     kanTekst: boolean;
     huidigTekst: string;
@@ -178,13 +186,64 @@ export default function HostEditorOverlay({
   const [inlineInvoegTekst, setInlineInvoegTekst] = useState<string | null>(null);
   const [zandbakCodeOpen, setZandbakCodeOpen] = useState(false);
 
-  // Власні сторінки
+  // Власні сторінки + синхронізація ?sb_pag у URL без поломки звичайних вкладок hub
   const [actiefCustomPagId, setActiefCustomPagId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const p = new URLSearchParams(window.location.search).get('sb_pag');
     return p || null;
   });
   const [nieuwePaginaTitel, setNieuwePaginaTitel] = useState('');
+
+  const kiesCustomPagina = useCallback((nextId: string | null) => {
+    setActiefCustomPagId(nextId);
+    setGeselecteerdDom(null);
+    setGeselecteerdSectieId(null);
+    setGeselecteerdElementId(null);
+    setInlineDomTekst(null);
+    setInlineInvoegTekst(null);
+    setZandbakCodeOpen(false);
+    if (typeof window !== 'undefined') {
+      const volgendeUrl = bouwCustomPaginaUrl(window.location.href, nextId);
+      if (volgendeUrl !== null) {
+        window.history.replaceState(window.history.state, '', volgendeUrl);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const volgendeUrl = bouwCustomPaginaUrl(window.location.href, actiefCustomPagId);
+    if (volgendeUrl !== null) {
+      window.history.replaceState(window.history.state, '', volgendeUrl);
+    }
+  }, [actiefCustomPagId]);
+
+  const prevPaginaSleutelRef = useRef(paginaSleutel);
+  useEffect(() => {
+    if (prevPaginaSleutelRef.current === paginaSleutel) return;
+    prevPaginaSleutelRef.current = paginaSleutel;
+    if (typeof window === 'undefined') return;
+    const qp = new URLSearchParams(window.location.search).get('sb_pag') || null;
+    if (qp !== actiefCustomPagId) {
+      setActiefCustomPagId(qp);
+      setGeselecteerdDom(null);
+      setGeselecteerdSectieId(null);
+      setGeselecteerdElementId(null);
+      setInlineDomTekst(null);
+      setInlineInvoegTekst(null);
+      setZandbakCodeOpen(false);
+    }
+  }, [paginaSleutel, actiefCustomPagId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const qp = new URLSearchParams(window.location.search).get('sb_pag') || null;
+      setActiefCustomPagId(qp);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // ШІ-майстер
   const [aiOpdracht, setAiOpdracht] = useState('');
@@ -366,6 +425,46 @@ export default function HostEditorOverlay({
 
   useEffect(() => () => clearPendingSave(), [clearPendingSave]);
 
+  const berekenDomRect = useCallback((el: HTMLElement, inTopbar: boolean) => {
+    const r = el.getBoundingClientRect();
+    if (!inTopbar) {
+      const schil = inhoudSchilRef.current;
+      if (schil) {
+        const sr = schil.getBoundingClientRect();
+        return berekenSelectieKaderRect(r, sr, {
+          scrollLeft: schil.scrollLeft,
+          scrollTop: schil.scrollTop,
+          clientLeft: schil.clientLeft,
+          clientTop: schil.clientTop,
+        });
+      }
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+
+    let container: HTMLElement | null = (kaderRef.current?.offsetParent as HTMLElement | null) ?? null;
+    if (!container && typeof window !== 'undefined') {
+      let p = el.closest('.canonical-topbar')?.parentElement ?? null;
+      while (p && p !== document.documentElement) {
+        const cs = window.getComputedStyle(p);
+        if (cs.position !== 'static' || (cs.transform && cs.transform !== 'none')) {
+          container = p;
+          break;
+        }
+        p = p.parentElement;
+      }
+    }
+    if (container) {
+      const cr = container.getBoundingClientRect();
+      return berekenSelectieKaderRect(r, cr, {
+        scrollLeft: container.scrollLeft,
+        scrollTop: container.scrollTop,
+        clientLeft: container.clientLeft,
+        clientTop: container.clientTop,
+      });
+    }
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }, []);
+
   // Перехоплювач кліків наживо по реальній сторінці у режимі редагування
   useEffect(() => {
     if (!bewerkModus || voorbeeldModus || !magBewerken) {
@@ -381,10 +480,8 @@ export default function HostEditorOverlay({
       e.stopPropagation();
 
       const sleutel = berekenElementSleutel(doel);
-      const r = doel.getBoundingClientRect();
-      const wsRect = workspaceEl?.getBoundingClientRect() ?? { left: 0, top: 0 };
-      const scrollTop = workspaceEl?.scrollTop ?? 0;
-      const scrollLeft = workspaceEl?.scrollLeft ?? 0;
+      const inTopbar = Boolean(doel.closest('.canonical-topbar'));
+      const rect = berekenDomRect(doel, inTopbar);
       const bestaande = haalHostPagina(concept, paginaSleutel).elementen[sleutel];
 
       setGeselecteerdSectieId(null);
@@ -395,12 +492,8 @@ export default function HostEditorOverlay({
       setGeselecteerdDom({
         sleutel,
         label: bestaande?.label || leesElementLabel(doel),
-        rect: {
-          left: r.left - wsRect.left + scrollLeft,
-          top: r.top - wsRect.top + scrollTop,
-          width: r.width,
-          height: r.height,
-        },
+        inTopbar,
+        rect,
         kanTekst: magTekstInlineVervangen(doel),
         huidigTekst: (doel.textContent || '').trim(),
         huidigHref: doel.tagName === 'A' ? (doel.getAttribute('href') || '') : '',
@@ -422,45 +515,54 @@ export default function HostEditorOverlay({
       document.removeEventListener('click', onKlik, true);
       document.removeEventListener('dblclick', onDbl, true);
     };
-  }, [bewerkModus, voorbeeldModus, magBewerken, workspaceEl, concept, paginaSleutel]);
+  }, [bewerkModus, voorbeeldModus, magBewerken, concept, paginaSleutel, berekenDomRect]);
 
-  // Синхронізуємо координати рамки виділення DOM-елемента після змін, прокрутки або зміни вікна
-  useEffect(() => {
+  // Синхронізуємо координати рамки виділення DOM-елемента після змін, відкриття панелей, прокрутки або зміни вікна
+  useLayoutEffect(() => {
     if (!bewerkModus || voorbeeldModus || !geselecteerdDom) return;
     const sleutel = geselecteerdDom.sleutel;
     const herbereken = () => {
       try {
         const el = document.querySelector<HTMLElement>(sleutel);
         if (!el || isHostUiElement(el)) return;
-        const r = el.getBoundingClientRect();
-        const wsRect = workspaceEl?.getBoundingClientRect() ?? { left: 0, top: 0 };
-        const scrollTop = workspaceEl?.scrollTop ?? 0;
-        const scrollLeft = workspaceEl?.scrollLeft ?? 0;
-        const nextRect = {
-          left: r.left - wsRect.left + scrollLeft,
-          top: r.top - wsRect.top + scrollTop,
-          width: r.width,
-          height: r.height,
-        };
+        const inTopbar = Boolean(el.closest('.canonical-topbar'));
+        const nextRect = berekenDomRect(el, inTopbar);
         setGeselecteerdDom((prev) => {
           if (!prev || prev.sleutel !== sleutel) return prev;
-          if (Math.abs(prev.rect.left - nextRect.left) < 1 && Math.abs(prev.rect.top - nextRect.top) < 1
-            && Math.abs(prev.rect.width - nextRect.width) < 1 && Math.abs(prev.rect.height - nextRect.height) < 1) {
+          if (
+            prev.inTopbar === inTopbar
+            && Math.abs(prev.rect.left - nextRect.left) < 1
+            && Math.abs(prev.rect.top - nextRect.top) < 1
+            && Math.abs(prev.rect.width - nextRect.width) < 1
+            && Math.abs(prev.rect.height - nextRect.height) < 1
+          ) {
             return prev;
           }
-          return { ...prev, rect: nextRect };
+          return { ...prev, inTopbar, rect: nextRect };
         });
       } catch { /* селектор тимчасово недоступний */ }
     };
+    herbereken();
     const raf = window.requestAnimationFrame(herbereken);
     window.addEventListener('resize', herbereken);
     workspaceEl?.addEventListener('scroll', herbereken, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(herbereken);
+      if (inhoudSchilRef.current) ro.observe(inhoudSchilRef.current);
+      if (workspaceEl) ro.observe(workspaceEl);
+      try {
+        const el = document.querySelector<HTMLElement>(sleutel);
+        if (el) ro.observe(el);
+      } catch { /* селектор тимчасово недоступний */ }
+    }
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', herbereken);
       workspaceEl?.removeEventListener('scroll', herbereken);
+      ro?.disconnect();
     };
-  }, [bewerkModus, voorbeeldModus, geselecteerdDom?.sleutel, concept, apparaat, zijPaneel, melding, aiPreview, workspaceEl]);
+  }, [bewerkModus, voorbeeldModus, geselecteerdDom?.sleutel, geselecteerdDom?.inTopbar, concept, apparaat, zijPaneel, melding, aiPreview, actiefCustomPagId, workspaceEl, berekenDomRect]);
 
   const pagOntwerp = useMemo(
     () => (zichtbaarOntwerp ? haalHostPagina(zichtbaarOntwerp, paginaSleutel) : null),
@@ -495,18 +597,25 @@ export default function HostEditorOverlay({
       laatstDy = Math.round(origDy + (m.clientY - startY));
       try {
         const el = document.querySelector<HTMLElement>(geselecteerdDom.sleutel);
-        if (el) el.style.transform = `translate(${laatstDx}px, ${laatstDy}px)`;
+        if (el) {
+          el.style.transform = `translate(${laatstDx}px, ${laatstDy}px)`;
+          const inTopbar = Boolean(el.closest('.canonical-topbar'));
+          const nextRect = berekenDomRect(el, inTopbar);
+          setGeselecteerdDom((prev) => (prev && prev.sleutel === geselecteerdDom.sleutel ? { ...prev, inTopbar, rect: nextRect } : prev));
+        }
       } catch { /* ігноруємо тимчасово */ }
     };
     const onEnd = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
       if (laatstDx !== origDx || laatstDy !== origDy) {
         updateDomOverride({ stijlPatch: { x: laatstDx, y: laatstDy } });
       }
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
   };
 
   const publiceerNu = async () => {
@@ -771,6 +880,20 @@ export default function HostEditorOverlay({
   const contrastFg = geselecteerdDomOv?.stijl?.tekstKleur || basisThema.tekst;
   const contrastBg = geselecteerdDomOv?.stijl?.achtergrond || basisThema.achtergrond;
   const contrastRatio = berekenContrast(contrastFg, contrastBg);
+  const topbarEl = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.canonical-topbar') : null;
+  const selectieKaderNode = isEditVisueel && !voorbeeldModus && geselecteerdDom ? (
+    <div
+      ref={kaderRef}
+      className={`sb-host-selectie-kader${geselecteerdDom.inTopbar ? ' is-topbar' : ''}`}
+      data-sb-host-ui='selectie-kader'
+      style={{
+        left: `${geselecteerdDom.rect.left - 3}px`,
+        top: `${geselecteerdDom.rect.top - 3}px`,
+        width: `${Math.max(24, geselecteerdDom.rect.width + 6)}px`,
+        height: `${Math.max(20, geselecteerdDom.rect.height + 6)}px`,
+      }}
+    />
+  ) : null;
 
   return (
     <div className={`sb-host-root ${isEditVisueel && !voorbeeldModus ? 'is-bewerken' : ''}`}>
@@ -977,26 +1100,26 @@ export default function HostEditorOverlay({
                   };
                   commitConcept((prev) => ({ ...prev, aangepastePaginas: [...prev.aangepastePaginas, nieuw] }));
                   setNieuwePaginaTitel('');
-                  setActiefCustomPagId(id);
+                  kiesCustomPagina(id);
                 }}>
                   <Plus size={13} /> {uk ? 'Створити' : 'Maken'}
                 </button>
               </div>
               {customPaginas.map((p) => (
                 <div key={p.id} className='sb-host-rij'>
-                  <button type='button' className={actiefCustomPagId === p.id ? 'is-actief' : ''} onClick={() => setActiefCustomPagId(actiefCustomPagId === p.id ? null : p.id)}>
+                  <button type='button' className={actiefCustomPagId === p.id ? 'is-actief' : ''} onClick={() => kiesCustomPagina(actiefCustomPagId === p.id ? null : p.id)}>
                     {p.titel} ({p.pad})
                   </button>
                   <button type='button' className='sb-icon-btn' title={uk ? 'Видалити сторінку' : 'Verwijderen'} onClick={() => {
                     commitConcept((prev) => ({ ...prev, aangepastePaginas: prev.aangepastePaginas.filter((x) => x.id !== p.id) }));
-                    if (actiefCustomPagId === p.id) setActiefCustomPagId(null);
+                    if (actiefCustomPagId === p.id) kiesCustomPagina(null);
                   }}>
                     <Trash2 size={13} />
                   </button>
                 </div>
               ))}
               {actiefCustomPagId && (
-                <button type='button' className='secondary small' onClick={() => setActiefCustomPagId(null)}>
+                <button type='button' className='secondary small' onClick={() => kiesCustomPagina(null)}>
                   {uk ? 'Повернутися до основної сторінки' : 'Terug naar hoofdpagina'}
                 </button>
               )}
@@ -1402,34 +1525,26 @@ export default function HostEditorOverlay({
       {/* Панель перемикання власних сторінок, якщо їх додано в наш сайт */}
       {customPaginas.length > 0 && !signedOut && (
         <nav className='sb-host-pag-balk' data-sb-host-ui='custom-pages-nav' aria-label={uk ? 'Власні сторінки сайту' : 'Eigen pagina’s'}>
-          <button type='button' className={!actieveCustomPagina ? 'is-actief' : ''} onClick={() => setActiefCustomPagId(null)}>
+          <button type='button' className={!actieveCustomPagina ? 'is-actief' : ''} onClick={() => kiesCustomPagina(null)}>
             {uk ? 'Основна сторінка' : 'Hoofdpagina'}
           </button>
           {customPaginas.map((p) => (
-            <button key={p.id} type='button' className={actieveCustomPagina?.id === p.id ? 'is-actief' : ''} onClick={() => setActiefCustomPagId(p.id)}>
+            <button key={p.id} type='button' className={actieveCustomPagina?.id === p.id ? 'is-actief' : ''} onClick={() => kiesCustomPagina(p.id)}>
               {p.titel}
             </button>
           ))}
         </nav>
       )}
 
+      {geselecteerdDom?.inTopbar && topbarEl && selectieKaderNode ? createPortal(selectieKaderNode, topbarEl) : null}
+
       <div
+        ref={inhoudSchilRef}
         className='sb-host-inhoud-schil'
         style={isEditVisueel && apparaatBreedte ? { maxWidth: apparaatBreedte, margin: '0 auto' } : undefined}
       >
         {/* Рамка підсвітки вибраного елемента поверх сторінки */}
-        {isEditVisueel && !voorbeeldModus && geselecteerdDom && (
-          <div
-            className='sb-host-selectie-kader'
-            data-sb-host-ui='selectie-kader'
-            style={{
-              left: `${Math.max(0, geselecteerdDom.rect.left - 3)}px`,
-              top: `${Math.max(0, geselecteerdDom.rect.top - 3)}px`,
-              width: `${Math.max(24, geselecteerdDom.rect.width + 6)}px`,
-              height: `${Math.max(20, geselecteerdDom.rect.height + 6)}px`,
-            }}
-          />
-        )}
+        {!geselecteerdDom?.inTopbar ? selectieKaderNode : null}
 
         {actieveCustomPagina ? (
           <div className='sb-host-custom-pag' data-sb-host-ui='custom-page'>

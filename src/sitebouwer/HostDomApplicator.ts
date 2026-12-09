@@ -8,6 +8,41 @@ export function isHostUiElement(el: Element | null): boolean {
   return Boolean(el?.closest(HOST_UI_SELECTORS));
 }
 
+export interface SelectieRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Обчислює координати рамки виділення відносно фактичного контейнера позиціювання. */
+export function berekenSelectieKaderRect(
+  elRect: SelectieRect,
+  containerRect: Pick<SelectieRect, 'left' | 'top'>,
+  scroll?: { scrollLeft?: number; scrollTop?: number; clientLeft?: number; clientTop?: number },
+): SelectieRect {
+  return {
+    left: elRect.left - containerRect.left + (scroll?.scrollLeft ?? 0) - (scroll?.clientLeft ?? 0),
+    top: elRect.top - containerRect.top + (scroll?.scrollTop ?? 0) - (scroll?.clientTop ?? 0),
+    width: elRect.width,
+    height: elRect.height,
+  };
+}
+
+/** Повертає оновлений відносний URL для ?sb_pag або null, якщо URL уже синхронізовано (не чіпає звичайні вкладки hub). */
+export function bouwCustomPaginaUrl(href: string, customPagId: string | null): string | null {
+  const u = new URL(href);
+  const huidig = u.searchParams.get('sb_pag');
+  if (customPagId) {
+    if (huidig === customPagId) return null;
+    u.searchParams.set('sb_pag', customPagId);
+    return `${u.pathname}${u.search}${u.hash}`;
+  }
+  if (!u.searchParams.has('sb_pag')) return null;
+  u.searchParams.delete('sb_pag');
+  return `${u.pathname}${u.search}${u.hash}`;
+}
+
 /** Будує стабільний CSS-ключ елемента в межах живого DOM сторінки (без тимчасових класів стану). */
 export function berekenElementSleutel(el: HTMLElement): string {
   const expliciet = el.getAttribute('data-sb-sleutel');

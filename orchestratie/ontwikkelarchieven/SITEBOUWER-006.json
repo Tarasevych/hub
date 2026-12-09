@@ -41,6 +41,10 @@
     {
       "tijd": "2026-12-09T18:05:00Z",
       "stap": "Проведено глибоку перевірку й виправлення крайових випадків: захищено React-вузли від textContent-перезапису (magTekstInlineVervangen), усунуто подвійне збереження ШІ та гонку таймерів у HostEditorShell і BouwerStudio, додано панель властивостей вставлених секцій/елементів/ШІ-віджетів, виправлено редагування й переміщення секцій на власних сторінках, інтерактивні форми у HostSectieSlot, збереження теми під час ШІ-генерації секції та блокування FOR UPDATE у herstelRevisie/resetNaarStandaard."
+    },
+    {
+      "tijd": "2026-12-09T18:24:00Z",
+      "stap": "Виправлено обчислення координат рамки виділення .sb-host-selectie-kader відносно фактичного контейнера (.sb-host-inhoud-schil для вмісту та портал у .canonical-topbar для верхньої панелі, без зсуву панелями редактора та з живим оновленням під час startDomDrag), синхронізовано ?sb_pag=<id> у window.history.replaceState без поломки звичайних вкладок hub, і вирівняно basisVersie в orchestratie/taken/SITEBOUWER-006.json до живої бази 20261209-151000."
     }
   ],
   "keuzes": [
@@ -80,18 +84,18 @@
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs sitebouwer",
-      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (25/25) = 78/78."
+      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (31/31) = 84/84."
     },
     {
-      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar",
-      "uitkomst": "Пройдено 80/80 включно з migrations/0374_sitebouwer_host_editor.sql."
+      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar && node scripts/eenheidstests.mjs vlag-001-pakket",
+      "uitkomst": "Пройдено 80/80 включно з migrations/0374_sitebouwer_host_editor.sql та 11/11 vlag-001-pakket."
     },
     {
-      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs",
-      "uitkomst": "Пройдено (вихід 0): 675 кодів дій, 846 ACTIE_LABELS, 'overig': 0; VLAG-002 OK (90 прапорців)."
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/orch.mjs controleer",
+      "uitkomst": "Пройдено (вихід 0): 675 кодів дій, 846 ACTIE_LABELS, 'overig': 0; VLAG-002 OK (90 прапорців); ORCH controleer OK."
     },
     {
-      "opdracht": "npm run typecheck:server && npx tsc --noEmit (sitebouwer/CanoniekOmlijsting)",
+      "opdracht": "npm run typecheck:server && tsc --noEmit (фільтр sitebouwer/CanoniekOmlijsting)",
       "uitkomst": "0 помилок TypeScript у серверному та клієнтському коді SiteBouwer і CanoniekOmlijsting."
     },
     {
