@@ -1,0 +1,497 @@
+// SITEBOUWER-002 (Етап 2) — конструктор форм Wix Form Schemas v4 (13 типів полів, кроки, CRM-міст, honeypot) та вхідні заявки.
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  Eye,
+  Inbox,
+  Plus,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { api } from '../platform/client';
+import {
+  FORMULIER_VELD_LABELS_V4,
+  FORMULIER_VELD_SOORTEN_V4,
+  exporteerInzendingenCsv,
+  normaliseerCmsSleutel,
+  normaliseerVeldSleutel,
+  renderFormulierV4Html,
+  standaardFormulierSchema,
+  type ContactMappingVeld,
+  type FormulierInzending,
+  type FormulierStapV4,
+  type FormulierVeldSoortV4,
+  type FormulierVeldV4,
+  type SiteFormulierSchema,
+} from '../../shared/sitebouwer-cms';
+import { maakId, type BouwerTaal } from '../../shared/sitebouwer-model';
+
+export interface BouwerFormulierenPaneelProps {
+  taal: BouwerTaal;
+  tabContext: string;
+  siteId: string;
+  onPlaatsFormulier?: (formulier: SiteFormulierSchema) => void;
+  onSluiten?: () => void;
+}
+
+type FormTab = 'bouwer' | 'inzendingen' | 'voorvertoning';
+
+export default function BouwerFormulierenPaneel({
+  taal,
+  tabContext,
+  siteId,
+  onPlaatsFormulier,
+  onSluiten,
+}: BouwerFormulierenPaneelProps) {
+  const uk = taal === 'uk';
+  const [formulieren, setFormulieren] = useState<SiteFormulierSchema[]>([]);
+  const [actiefId, setActiefId] = useState<string>('');
+  const [concept, setConcept] = useState<SiteFormulierSchema | null>(null);
+  const [inzendingen, setInzendingen] = useState<FormulierInzending[]>([]);
+  const [inzStatusFilter, setInzStatusFilter] = useState<FormulierInzending['status'] | 'alle'>('alle');
+  const [tab, setTab] = useState<FormTab>('bouwer');
+  const [fout, setFout] = useState<string | null>(null);
+  const [melding, setMelding] = useState<string | null>(null);
+
+  // Додавання нового поля v4
+  const [nieuwLabel, setNieuwLabel] = useState('');
+  const [nieuwSoort, setNieuwSoort] = useState<FormulierVeldSoortV4>('TEXT_INPUT');
+  const [nieuwMapping, setNieuwMapping] = useState<ContactMappingVeld>('geen');
+  const [nieuwOpties, setNieuwOpties] = useState('');
+  const [nieuweStapTitel, setNieuweStapTitel] = useState('');
+
+  const post = useCallback(
+    async <T,>(pad: string, lichaam: Record<string, unknown> = {}): Promise<T> => {
+      const res = await api.post(pad, { ...lichaam, service: 'hub', tabContext, siteId });
+      return res.data as T;
+    },
+    [tabContext, siteId],
+  );
+
+  const laadFormulieren = useCallback(async () => {
+    setFout(null);
+    try {
+      const res = await post<{ ok: boolean; formulieren: SiteFormulierSchema[] }>('/api/owner/sitebouwer/formulieren/overzicht');
+      const lijst = res.formulieren || [];
+      setFormulieren(lijst);
+      if (lijst.length > 0 && !lijst.some((f) => f.id === actiefId)) {
+        setActiefId(lijst[0].id);
+        setConcept(lijst[0]);
+      } else if (lijst.length === 0) {
+        setActiefId('');
+        setConcept(null);
+      }
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  }, [post, actiefId]);
+
+  const laadInzendingen = useCallback(async () => {
+    try {
+      const res = await post<{ ok: boolean; inzendingen: FormulierInzending[] }>(
+        '/api/owner/sitebouwer/formulieren/inzendingen/overzicht',
+        { formulierId: actiefId || undefined, status: inzStatusFilter },
+      );
+      setInzendingen(res.inzendingen || []);
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  }, [post, actiefId, inzStatusFilter]);
+
+  useEffect(() => {
+    void laadFormulieren();
+  }, [laadFormulieren]);
+
+  useEffect(() => {
+    if (tab === 'inzendingen') void laadInzendingen();
+  }, [tab, laadInzendingen]);
+
+  useEffect(() => {
+    const gevonden = formulieren.find((f) => f.id === actiefId) ?? null;
+    setConcept(gevonden);
+  }, [actiefId, formulieren]);
+
+  const maakStandaardFormulier = async () => {
+    setFout(null);
+    setMelding(null);
+    try {
+      const basis = standaardFormulierSchema(siteId, taal);
+      const sleutel = normaliseerCmsSleutel(`${basis.sleutel}_${formulieren.length + 1}`, 'contact_v4');
+      const res = await post<{ ok: boolean; formulier: SiteFormulierSchema }>('/api/owner/sitebouwer/formulieren/maken', {
+        sleutel,
+        titel: basis.titel,
+        omschrijving: basis.omschrijving,
+        velden: basis.velden,
+        stappen: basis.stappen,
+        instellingen: basis.instellingen,
+        actief: true,
+      });
+      await laadFormulieren();
+      setActiefId(res.formulier.id);
+      setMelding(uk ? 'Нову форму v4 створено.' : 'Nieuw v4-formulier aangemaakt.');
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const bewaarFormulier = async () => {
+    if (!concept) return;
+    setFout(null);
+    setMelding(null);
+    try {
+      const res = await post<{ ok: boolean; formulier: SiteFormulierSchema }>('/api/owner/sitebouwer/formulieren/bewaren', {
+        formulierId: concept.id,
+        verwachteVersie: concept.versie,
+        titel: concept.titel,
+        omschrijving: concept.omschrijving,
+        velden: concept.velden,
+        stappen: concept.stappen,
+        instellingen: concept.instellingen,
+        actief: concept.actief,
+      });
+      setFormulieren((prev) => prev.map((f) => (f.id === res.formulier.id ? res.formulier : f)));
+      setConcept(res.formulier);
+      setMelding(uk ? 'Схему форми збережено.' : 'Formulierschema opgeslagen.');
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const voegVeldToe = () => {
+    if (!concept || !nieuwLabel.trim()) return;
+    const sleutel = normaliseerVeldSleutel(nieuwLabel, `veld_${concept.velden.length + 1}`);
+    const opties = nieuwSoort === 'DROPDOWN' || nieuwSoort === 'RADIO_GROUP' || nieuwSoort === 'CHECKBOX_GROUP'
+      ? nieuwOpties
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((s) => ({ waarde: normaliseerCmsSleutel(s, 'opt'), label: s }))
+      : undefined;
+    const nieuwVeld: FormulierVeldV4 = {
+      id: maakId('fv'),
+      sleutel,
+      soort: nieuwSoort,
+      label: nieuwLabel.trim(),
+      verplicht: false,
+      stapId: concept.stappen[0]?.id,
+      contactMapping: nieuwMapping,
+      ...(opties ? { opties } : {}),
+    };
+    setConcept({ ...concept, velden: [...concept.velden, nieuwVeld] });
+    setNieuwLabel('');
+    setNieuwOpties('');
+  };
+
+  const voegStapToe = () => {
+    if (!concept || !nieuweStapTitel.trim()) return;
+    const stap: FormulierStapV4 = { id: maakId('stap'), titel: nieuweStapTitel.trim() };
+    setConcept({ ...concept, stappen: [...concept.stappen, stap] });
+    setNieuweStapTitel('');
+  };
+
+  const downloadInzendingenCsv = () => {
+    if (!concept) return;
+    const inhoud = exporteerInzendingenCsv(concept, inzendingen);
+    const blob = new Blob([inhoud], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${concept.sleutel}-inzendingen.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  const previewSrcDoc = concept
+    ? `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:14px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-form-v4{display:grid;gap:12px}.sb-form-stap{border:1px solid #cbd5e1;border-radius:10px;padding:12px;display:grid;gap:10px}.sb-form-veld{display:grid;gap:4px;font-size:14px}.sb-form-veld input,.sb-form-veld textarea,.sb-form-veld select{padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.sb-form-groep{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;display:grid;gap:6px}.sb-form-optie,.sb-form-gdpr{display:flex;align-items:center;gap:8px;font-size:14px}.sb-form-submit{padding:10px 16px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;justify-self:start}</style></head><body>${renderFormulierV4Html(concept, { taal })}</body></html>`
+    : '';
+
+  return (
+    <section className='sb-beheer'>
+      <header className='sb-beheer-kop'>
+        <div>
+          <h2><ClipboardList size={20} /> {uk ? 'Форми v4 та вхідні заявки' : 'Formulieren v4 & inzendingen'}</h2>
+          <p>
+            {uk
+              ? 'Конструктор багатоетапних форм із 13 типами полів, прихованим захистом від ботів (honeypot) та автоматичним CRM-мостом.'
+              : 'Bouw meerstapsformulieren met 13 veldtypes, honeypot-spambeveiliging en automatische CRM-koppeling.'}
+          </p>
+        </div>
+        <div className='sb-boven-rechts'>
+          <button type='button' className='primary' onClick={() => void maakStandaardFormulier()}>
+            <Plus size={15} /> {uk ? 'Нова форма v4' : 'Nieuw formulier v4'}
+          </button>
+          {onSluiten && (
+            <button type='button' className='sb-icon-btn' aria-label={uk ? 'Закрити' : 'Sluiten'} onClick={onSluiten}>
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {fout && <div className='sb-fout-strook'>{fout}</div>}
+      {melding && <div className='sb-status-toast'><span>{melding}</span></div>}
+
+      <div className='sb-actiebalk'>
+        {formulieren.map((f) => (
+          <button
+            key={f.id}
+            type='button'
+            className={`sb-actie-btn ${f.id === actiefId ? 'is-actief' : ''}`}
+            onClick={() => setActiefId(f.id)}
+          >
+            {f.titel} ({f.velden.length})
+          </button>
+        ))}
+      </div>
+
+      {concept && (
+        <div className='sb-insp-tabs'>
+          <button type='button' className={tab === 'bouwer' ? 'is-actief' : ''} onClick={() => setTab('bouwer')}>
+            {uk ? 'Конструктор полів' : 'Velden & stappen'}
+          </button>
+          <button type='button' className={tab === 'voorvertoning' ? 'is-actief' : ''} onClick={() => setTab('voorvertoning')}>
+            <Eye size={14} /> {uk ? 'Перегляд HTML' : 'HTML-voorbeeld'}
+          </button>
+          <button type='button' className={tab === 'inzendingen' ? 'is-actief' : ''} onClick={() => setTab('inzendingen')}>
+            <Inbox size={14} /> {uk ? 'Вхідні заявки' : 'Inzendingen'}
+          </button>
+        </div>
+      )}
+
+      {!concept && (
+        <div className='sb-leeg-kaart'>
+          <ClipboardList size={28} />
+          <strong>{uk ? 'Форм ще немає' : 'Nog geen formulieren'}</strong>
+          <p>{uk ? 'Натисніть «Нова форма v4», щоб створити форму з CRM-мостом і GDPR-згодою.' : 'Klik op «Nieuw formulier v4» om een formulier met CRM-koppeling te maken.'}</p>
+        </div>
+      )}
+
+      {concept && tab === 'bouwer' && (
+        <div className='sb-nieuw-kaart'>
+          <div className='sb-insp-grid2'>
+            <label className='sb-veld'>
+              <span>{uk ? 'Назва форми' : 'Formuliertitel'}</span>
+              <input value={concept.titel} onChange={(e) => setConcept({ ...concept, titel: e.target.value })} />
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Текст кнопки' : 'Knoptekst'}</span>
+              <input
+                value={concept.instellingen.knopTekst}
+                onChange={(e) => setConcept({ ...concept, instellingen: { ...concept.instellingen, knopTekst: e.target.value } })}
+              />
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Повідомлення після відправлення' : 'Succesbericht'}</span>
+              <input
+                value={concept.instellingen.succesBericht}
+                onChange={(e) => setConcept({ ...concept, instellingen: { ...concept.instellingen, succesBericht: e.target.value } })}
+              />
+            </label>
+            <label className='sb-check'>
+              <input
+                type='checkbox'
+                checked={concept.instellingen.crmSync !== false}
+                onChange={(e) => setConcept({ ...concept, instellingen: { ...concept.instellingen, crmSync: e.target.checked } })}
+              />
+              <span>{uk ? 'Автоматично створювати лід у CRM' : 'Automatisch doorsturen naar CRM'}</span>
+            </label>
+          </div>
+
+          <div className='sb-insp-veldengroep'>
+            <h4>{uk ? 'Кроки форми (Multi-step)' : 'Formulierstappen'}</h4>
+            <div className='sb-merk-chips'>
+              {concept.stappen.map((st, idx) => (
+                <button
+                  key={st.id}
+                  type='button'
+                  onClick={() => setConcept({ ...concept, stappen: concept.stappen.filter((_, i) => i !== idx) })}
+                >
+                  {idx + 1}. {st.titel} ×
+                </button>
+              ))}
+            </div>
+            <div className='sb-boven-links'>
+              <input
+                className='sb-zoek-invoer'
+                value={nieuweStapTitel}
+                onChange={(e) => setNieuweStapTitel(e.target.value)}
+                placeholder={uk ? 'Назва нового кроку' : 'Naam nieuwe stap'}
+              />
+              <button type='button' className='secondary' onClick={voegStapToe}><Plus size={14} /> {uk ? 'Додати крок' : 'Stap toevoegen'}</button>
+            </div>
+          </div>
+
+          <div className='sb-insp-veldengroep'>
+            <h4>{uk ? 'Поля форми (13 типів v4)' : 'Formuliervelden (13 v4-types)'}</h4>
+            {concept.velden.map((v, idx) => (
+              <div key={v.id} className='sb-revisie-rij'>
+                <div>
+                  <strong>{v.label}</strong>
+                  <small>
+                    {v.sleutel} · {FORMULIER_VELD_LABELS_V4[v.soort][taal]} · CRM: {v.contactMapping || 'geen'}
+                  </small>
+                </div>
+                <div className='sb-boven-rechts'>
+                  <label className='sb-check'>
+                    <input
+                      type='checkbox'
+                      checked={Boolean(v.verplicht)}
+                      onChange={(e) => {
+                        const volgende = concept.velden.map((x, i) => (i === idx ? { ...x, verplicht: e.target.checked } : x));
+                        setConcept({ ...concept, velden: volgende });
+                      }}
+                    />
+                    <span>{uk ? 'Обов’язкове' : 'Verplicht'}</span>
+                  </label>
+                  <button
+                    type='button'
+                    className='secondary'
+                    onClick={() => setConcept({ ...concept, velden: concept.velden.filter((_, i) => i !== idx) })}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className='sb-insp-grid2'>
+            <label className='sb-veld'>
+              <span>{uk ? 'Назва нового поля' : 'Veldlabel'}</span>
+              <input value={nieuwLabel} onChange={(e) => setNieuwLabel(e.target.value)} />
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Тип поля v4' : 'Veldtype v4'}</span>
+              <select value={nieuwSoort} onChange={(e) => setNieuwSoort(e.target.value as FormulierVeldSoortV4)}>
+                {FORMULIER_VELD_SOORTEN_V4.map((s) => (
+                  <option key={s} value={s}>{FORMULIER_VELD_LABELS_V4[s][taal]}</option>
+                ))}
+              </select>
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Поле CRM (contactMapping)' : 'CRM-koppeling'}</span>
+              <select value={nieuwMapping} onChange={(e) => setNieuwMapping(e.target.value as ContactMappingVeld)}>
+                <option value='geen'>{uk ? 'Без прив’язки' : 'Geen'}</option>
+                <option value='naam'>{uk ? 'Повне ім’я' : 'Volledige naam'}</option>
+                <option value='voornaam'>{uk ? 'Ім’я' : 'Voornaam'}</option>
+                <option value='achternaam'>{uk ? 'Прізвище' : 'Achternaam'}</option>
+                <option value='email'>{uk ? 'Ел. пошта' : 'E-mail'}</option>
+                <option value='telefoon'>{uk ? 'Телефон' : 'Telefoon'}</option>
+                <option value='bedrijf'>{uk ? 'Компанія' : 'Bedrijf'}</option>
+                <option value='notitie'>{uk ? 'Нотатка' : 'Notitie'}</option>
+              </select>
+            </label>
+            {(nieuwSoort === 'DROPDOWN' || nieuwSoort === 'RADIO_GROUP' || nieuwSoort === 'CHECKBOX_GROUP') && (
+              <label className='sb-veld'>
+                <span>{uk ? 'Варіанти через кому' : 'Opties (komma-gescheiden)'}</span>
+                <input value={nieuwOpties} onChange={(e) => setNieuwOpties(e.target.value)} placeholder='A, B, C' />
+              </label>
+            )}
+          </div>
+
+          <div className='sb-nieuw-acties'>
+            <button type='button' className='secondary' onClick={voegVeldToe}>
+              <Plus size={14} /> {uk ? 'Додати поле' : 'Veld toevoegen'}
+            </button>
+            {onPlaatsFormulier && (
+              <button type='button' className='secondary' onClick={() => onPlaatsFormulier(concept)}>
+                <CheckCircle2 size={14} /> {uk ? 'Вставити на сторінку' : 'Op pagina plaatsen'}
+              </button>
+            )}
+            <button type='button' className='primary' onClick={() => void bewaarFormulier()}>
+              <Save size={14} /> {uk ? 'Зберегти форму' : 'Formulier opslaan'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {concept && tab === 'voorvertoning' && (
+        <div className='sb-nieuw-kaart'>
+          <h3><Eye size={16} /> {uk ? 'Статична розмітка форми v4 (з honeypot)' : 'Statische HTML-weergave v4 (met honeypot)'}</h3>
+          <iframe
+            sandbox=''
+            title='Form v4 Preview'
+            className='sb-zandbak-frame'
+            style={{ minHeight: 360, border: '1px solid var(--line)', borderRadius: 8 }}
+            srcDoc={previewSrcDoc}
+          />
+        </div>
+      )}
+
+      {concept && tab === 'inzendingen' && (
+        <div className='sb-nieuw-kaart'>
+          <div className='sb-beheer-kop'>
+            <h3><Inbox size={16} /> {uk ? 'Отримані заявки' : 'Inzendingen'} ({inzendingen.length})</h3>
+            <div className='sb-boven-rechts'>
+              <select
+                className='sb-actie-select'
+                value={inzStatusFilter}
+                onChange={(e) => setInzStatusFilter(e.target.value as FormulierInzending['status'] | 'alle')}
+              >
+                <option value='alle'>{uk ? 'Усі' : 'Alle'}</option>
+                <option value='nieuw'>{uk ? 'Нові' : 'Nieuw'}</option>
+                <option value='gelezen'>{uk ? 'Прочитані' : 'Gelezen'}</option>
+                <option value='afgehandeld'>{uk ? 'Опрацьовані' : 'Afgehandeld'}</option>
+                <option value='spam'>{uk ? 'Спам' : 'Spam'}</option>
+              </select>
+              <button type='button' className='secondary' onClick={downloadInzendingenCsv}>
+                <Download size={14} /> {uk ? 'Експорт CSV' : 'CSV exporteren'}
+              </button>
+            </div>
+          </div>
+
+          {inzendingen.length === 0 ? (
+            <p>{uk ? 'Заявок для цього фільтра поки немає.' : 'Nog geen inzendingen voor dit filter.'}</p>
+          ) : (
+            <div className='sb-sites-rooster'>
+              {inzendingen.map((inz) => (
+                <article key={inz.id} className='sb-site-kaart'>
+                  <div className='sb-site-kaart-kop'>
+                    <div>
+                      <strong>{inz.contact?.naam || inz.contact?.email || inz.id.slice(0, 8)}</strong>
+                      <code>{inz.contact?.email || inz.bronPad}</code>
+                    </div>
+                    <span className='sb-status-pil'>{inz.status}</span>
+                  </div>
+                  <div className='sb-site-kaart-acties'>
+                    <select
+                      className='sb-actie-select'
+                      value={inz.status}
+                      onChange={async (e) => {
+                        await post('/api/owner/sitebouwer/formulieren/inzendingen/status', {
+                          inzendingId: inz.id,
+                          status: e.target.value,
+                        });
+                        void laadInzendingen();
+                      }}
+                    >
+                      <option value='nieuw'>nieuw</option>
+                      <option value='gelezen'>gelezen</option>
+                      <option value='afgehandeld'>afgehandeld</option>
+                      <option value='spam'>spam</option>
+                    </select>
+                    <button
+                      type='button'
+                      className='secondary'
+                      onClick={async () => {
+                        await post('/api/owner/sitebouwer/formulieren/inzendingen/verwijderen', { inzendingId: inz.id });
+                        void laadInzendingen();
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
