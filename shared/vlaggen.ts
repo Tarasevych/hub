@@ -787,6 +787,21 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het boekingpaneel in Agenda en sluit publieke routes /afspraak/:slug; bestaande profielen, boekingen en CRM-kaarten blijven behouden.',
     ],
   },
+  // FACTUUR-001 (09.12.2026, міграція 0376): прості рахунки з картки CRM та прозора обробка ШІ в Пошті.
+  'eenvoudige-facturen-v1': {
+    naam: ['Прості рахунки CRM та прозорість ШІ в Пошті', 'Eenvoudige CRM-facturen en AI-transparantie in Post'],
+    wat: [
+      'Додає створення простих рахунків із картки клієнта CRM, надсилання їх Поштою, позначку оплати з переходом у всі боки (CRM ↔ Пошта ↔ Сповіщення) та помітну позначку «Оброблено ШІ» у Пошті з діями виправлення й скасування.',
+      'Voegt eenvoudige facturen toe in de CRM-klantkaart, verzenden via Post, betaaldmarkering met directe koppelingen tussen CRM ↔ Post ↔ Meldingen en het label «Verwerkt door AI» in Post met acties om te corrigeren of terug te draaien.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте картку клієнта в CRM, створіть рахунок, надішліть його Поштою та перевірте позначку оплати й зворотний перехід із Пошти та сповіщень.',
+      'Zet eerst voor uzelf aan, open een klantkaart in CRM, maak een factuur, verstuur die via Post en controleer de betaalmarkering en klikbare koppelingen in Post en meldingen.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панель простих рахунків у CRM та зупиняє створення нових рахунків без видалення вже збережених записів у базі.',
+      'Uitschakelen verbergt het factuurpaneel in CRM en stopt nieuwe facturen zonder opgeslagen facturen uit de database te verwijderen.',    ],
+  },
 };
 
 
@@ -1494,6 +1509,11 @@ const VLAG_META: Record<string, VlagMeta> = {
     groep: 'mail-agenda',
     status: 'experimenteel',
   },
+  'eenvoudige-facturen-v1': {
+    functie: ['CRM і рахунки', 'CRM en facturen'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    vereist: ['klantrelatiebeheer-v1'],  },
 };
 
 export const VLAG_REGELS: Record<string, VlagRegel> = Object.fromEntries(

@@ -23,6 +23,7 @@ import { normalizeMailAddress } from '../mail-email';
 import { formatMailAttachmentSize, type MailAttachment } from '../MailBijlageVoorbeeld';
 import type { MailThreadMessage } from '../MailGesprekInhoud';
 import { useLeesVenster } from './LeesVenster';
+import AiVerwerkingBadge from './AiVerwerkingBadge';
 import { TOON_ALINEA } from './alinea-aanwijzen';
 import { beeldenInstelling as beeldenInstellingVan, useBeeldenAltijd, zetBeeldenAltijd } from './beelden-toestemming';
 import {
@@ -471,6 +472,15 @@ function Paneel(p: Props & { vorm: 'kolom' | 'blad'; sluit: () => void }) {
           {blad && <span className='ctx-greep' aria-hidden='true' />}
           <h2 id={`${id}-kop`}>{t('Контекст', 'Context')}</h2>
           <small>{wn?.opbouw === 'model' ? t('з даних листів; пункти ШІ позначено «ШІ»', 'uit de berichten zelf; punten van AI dragen «AI»') : t('з даних листів, без ШІ', 'uit de berichten zelf, zonder AI')}</small>
+          {open?.id && (
+            <AiVerwerkingBadge
+              lang={p.lang}
+              accountId={bron.accountId}
+              berichtId={open.id}
+              verwerkContext={bron.context}
+              verwijzingTestId="ctx-ai-verwerkt"
+            />
+          )}
           {blad && lv?.breedte === 'smal' && (
             <button
               type='button'

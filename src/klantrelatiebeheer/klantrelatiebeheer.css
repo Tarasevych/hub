@@ -124,3 +124,22 @@
   .kr-fasekeuze select { width: 100%; }
   .kr-cijfers dt { align-items: flex-start; }
 }
+
+.kr-facturen-kop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.kr-facturen-kop h3 { display: inline-flex; align-items: center; gap: .35rem; margin: 0; }
+.kr-factuur-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; }
+.kr-factuur-samenvatting { margin: .5rem 0; font-size: .92rem; }
+.kr-factuur-lijst { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .5rem; }
+.kr-factuur-rij { border: 1px solid rgba(128, 128, 128, .25); border-radius: .5rem; padding: .6rem .75rem; display: grid; gap: .35rem; }
+.kr-factuur-gekozen { border-color: #2563eb; background: rgba(37, 99, 235, .06); }
+.kr-factuur-rij-kop { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.kr-factuur-status { font-size: .8rem; padding: .1rem .45rem; border-radius: 999px; border: 1px solid rgba(128, 128, 128, .35); }
+.kr-factuur-status-betaald { border-color: #16a34a; color: #15803d; }
+.kr-factuur-status-verzonden { border-color: #2563eb; color: #1d4ed8; }
+.kr-factuur-rij-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; font-size: .9rem; }
+.kr-factuur-links { display: inline-flex; flex-wrap: wrap; gap: .65rem; }
+.kr-factuur-links a { display: inline-flex; align-items: center; gap: .2rem; }
+.kr-factuur-acties { display: flex; flex-wrap: wrap; gap: .45rem; }
+.kr-factuur-fout { color: #b91c1c; margin: .35rem 0; }
+.kr-factuur-melding { color: #15803d; margin: .35rem 0; }
+

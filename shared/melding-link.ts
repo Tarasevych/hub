@@ -120,7 +120,7 @@ export function dienstVoorSoort(soort: string | undefined): LinkDienst | undefin
   if (/^(klimop|owner\.klimop|ai|mcp|agent|extensie)/.test(s)) return 'mcp';
   if (/^(vault|afstemming|reconciliation|owner\.afstemming)/.test(s)) return 'api';
   if (/^(huis|domotica|woning|owner\.huis)/.test(s)) return 'huis';
-  if (/^(klant|klantrelatie|klantrelatiebeheer|crm|owner\.klantrelatie)/.test(s)) return 'crm';
+  if (/^(klant|klantrelatie|klantrelatiebeheer|crm|owner\.klantrelatie|factuur|owner\.factuur)/.test(s)) return 'crm';
   if (/^(social|netwerken|owner\.social|security|access|passkey|toegang|herstel|recovery|login|session|sessie|apparaat|impersonatie|ondersteuning)/.test(s)) return 'identity';
   return undefined;
 }

@@ -10,6 +10,11 @@ import { veiligeMailUriId } from '../../shared/ecosysteem-uri';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 import { useVlag } from '../functievlag-lezen';
 import type { MailThreadMessage } from '../MailGesprekInhoud';
+import {
+  FACTUUR_STATUS_LABEL,
+  formaatBedragCent,
+  type EenvoudigeFactuur,
+} from '../../shared/eenvoudige-factuur-model';
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { adresVan, naamVan } from './gesprek-context';
@@ -125,6 +130,7 @@ export const MAIL_BRUG_TEKSTEN = {
     afstemming: { uk: 'Звірка', nl: 'Afstemming' },
     agenda: { uk: 'Календар', nl: 'Agenda' },
     klant: { uk: 'Клієнт', nl: 'Klant' },
+    factuur: { uk: 'Рахунок CRM', nl: 'CRM-factuur' },
   },
 } as const;
 
@@ -343,7 +349,7 @@ export function bouwBijlageNotitieInhoud(invoer: {
 
 type GekoppeldeRij = {
   sleutel: string;
-  doelSoort: 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant';
+  doelSoort: 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant' | 'factuur';
   doelId: string;
   href: string;
 };
@@ -392,6 +398,7 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
   const [bezigActie, setBezigActie] = useState<'' | 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant'>('');
   const [status, setStatus] = useState<StatusMelding | null>(null);
   const [koppelingen, setKoppelingen] = useState<GekoppeldeRij[]>([]);
+  const [facturen, setFacturen] = useState<EenvoudigeFactuur[]>([]);
 
   const bericht = p.bericht || p.afzenderBrief || null;
   const afzenderBron = p.afzenderBrief || bericht;
@@ -406,6 +413,7 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
   useEffect(() => {
     if (p.variant !== 'taken' || !bruggenAan || !accountId || !messageId) {
       setKoppelingen([]);
+      setFacturen([]);
       return;
     }
     let actief = true;
@@ -414,10 +422,15 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
       .then((res) => {
         if (!actief) return;
         const lijst = Array.isArray(res.data?.koppelingen) ? (res.data.koppelingen as GekoppeldeRij[]) : [];
+        const facLijst = Array.isArray(res.data?.facturen) ? (res.data.facturen as EenvoudigeFactuur[]) : [];
         setKoppelingen(lijst);
+        setFacturen(facLijst);
       })
       .catch(() => {
-        if (actief) setKoppelingen([]);
+        if (actief) {
+          setKoppelingen([]);
+          setFacturen([]);
+        }
       });
     return () => {
       actief = false;
@@ -724,6 +737,31 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
               {status.secundairLabel}
             </a>
           )}
+        </div>
+      )}
+      {bruggenAan && facturen.length > 0 && (
+        <div className='ctx-brug-lijst' data-testid='mail-gekoppelde-facturen'>
+          <small className='ctx-noot'>
+            {p.lang === 'nl' ? 'Gekoppelde facturen uit CRM' : 'Пов’язані рахунки з CRM'}:
+          </small>
+          <span className='ctx-knoppen'>
+            {facturen.map((f) => {
+              const stLabel = FACTUUR_STATUS_LABEL[f.status];
+              return (
+                <a
+                  key={f.id}
+                  className='ctx-brug-link'
+                  href={f.routes.crm}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  data-testid={`mail-factuur-link-${f.id}`}
+                >
+                  <ExternalLink aria-hidden='true' />
+                  {f.factuurnummer} · {formaatBedragCent(f.totaalCent, f.valuta, p.lang)} · {stLabel[p.lang]}
+                </a>
+              );
+            })}
+          </span>
         </div>
       )}
       {bruggenAan && koppelingen.length > 0 && (

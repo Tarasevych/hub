@@ -8,6 +8,7 @@ import { KLUIS_OPEN_GEBEURTENIS, openKluisKaart } from '../platform/kluis-poort'
 import Invoervenster from './Invoervenster';
 import Koppelingen, { Klantafspraak } from './Koppelingen';
 import KlantDossier360 from './KlantDossier360';
+import FactuurPaneel from './FactuurPaneel';
 import Relatiehulp from './Relatiehulp';
 import Rekenvoorstel from './Rekenvoorstel';
 import Werkoverzicht, { eerstvolgende, Faseoverzicht, Kader, Kerncijfers, Leeg, Takenlijst, Tijdlijn } from './Werkoverzicht';
@@ -278,6 +279,7 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
             <Kader titel={t('Угоди клієнта', 'Verkoopkansen van deze klant')}>{kansenlijst(dossier.kansen, false)}</Kader>
             <Kader titel={t('Завдання клієнта', 'Taken voor deze klant')}><Takenlijst lang={lang} overzicht={overzicht} taken={[...dossier.taken].sort(eerstvolgende)} naarKlant={naarKlant} afronden={afronden} bezig={bezig}/></Kader>
             <Klantafspraak key={klant.id} lang={lang} tabContext={tabContext} magSchrijven={overzicht.magSchrijven} klantId={klant.id} klantNaam={klant.naam} naWijziging={laad}/>
+            <FactuurPaneel key={`fac-${klant.id}`} lang={lang} tabContext={tabContext} sourceOrigin={sourceOrigin} magSchrijven={overzicht.magSchrijven} klantId={klant.id} klantNaam={klant.naam} klantMail={klant.mail} naWijziging={laad}/>
             <KlantDossier360 key={`360-${klant.id}`} lang={lang} klantId={klant.id} klantNaam={klant.naam} tabContext={tabContext} sourceOrigin={sourceOrigin} magSchrijven={overzicht.magSchrijven}/>
             {hulp}
             <details className="kr-kader"><summary>{t('Керування досьє', 'Dossierbeheer')}</summary>
