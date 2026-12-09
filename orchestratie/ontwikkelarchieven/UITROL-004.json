@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "taakId": "UITROL-004",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "UITROL-004 · Усунення 5,52 МБ роздуття /overzicht, миттєвий runsSynchroniseren у простої та ранній паралельний старт /updates",
+  "opdracht": "З’ясувати за допомогою Chrome DevTools точну причину тривалого зависання вікна «Завантажуємо оновлення сервера…» на https://admin.tarasevych.com/updates після встановлення UITROL-003 (20261209-192500 @ a60ccaaf) та випустити оновлення з трьома узгодженими виправленнями: схуднення /api/owner/uitrol/overzicht без 4,5+ МБ мертвих git-diff і старих verwijzingen у закритих пропозиціях, миттєвий runsSynchroniseren() у простої та ранній паралельний префетч даних /updates.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/uitrol-004-20261209-200500",
+    "basisTak": "integratie",
+    "basisCommit": "c2247d8fab1886ec511f7b76ded8363722fb1d89",
+    "basisVersie": "20261209-192500",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "живий замір Chrome DevTools та аналіз коду",
+      "omschrijving": "Зняття PerformanceResourceTiming і живого заміру POST /api/owner/uitrol/overzicht на вкладці admin.tarasevych.com/updates (5 521 859 байтів decoded JSON, тривалість 8,15–14,11 с, з яких 4,05 МБ — controles[risico].vlaggen у 39 старих afgebroken пропозиціях і 465 КБ — verwijzingen; TTFB 1,8–3,9 с у runsSynchroniseren; старт /overzicht на 2 767 мс).",
+      "bewijzen": [
+        "backend/uitrol-goedkeuring.ts",
+        "backend/uitrol-runs.ts",
+        "src/uitrol/voorlaad.ts",
+        "src/BeheerConsoleWeergave.tsx",
+        "src/BeheerUitrolWeergave.tsx",
+        "src/platform/uitrol-achtergrond-beheer.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-09T18:52:00Z",
+      "stap": "Через Chrome DevTools на живій вкладці admin.tarasevych.com/updates виявлено 3 точні вузькі місця: 5,52 МБ JSON у відповіді /api/owner/uitrol/overzicht (99,2 % = voorstellen, з них 4,05 МБ сирих git-diff у 39 старих afgebroken записах), повторне читання всіх runs/*.log кожні 700 мс у runsSynchroniseren() (1,8–3,9 с TTFB) та 2,77 с послідовний каскад чанків перед стартом /overzicht."
+    },
+    {
+      "tijd": "2026-12-09T19:04:00Z",
+      "stap": "Синхронізовано вже встановлений випуск UITROL-003 (20261209-192500 @ a60ccaaf) у integratie/voornaamst та geinstalleerd.json (levende-basis збігається з живим сайтом), створено ізольований worktree fix/uitrol-004-20261209-200500."
+    },
+    {
+      "tijd": "2026-12-09T19:15:00Z",
+      "stap": "Реалізовано всі 3 виправлення, додано модульний тест tests/eenheid/uitrol-004-overzicht-snelheid-20261209.test.ts (10/10) та перевірено 14 тест-наборів (374/374), typecheck:server і повний npm run build із реальним tech-bundels-controle."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Вилучення сирих git-diff (controles[risico].vlaggen) і старих verwijzingen лише із закритих історичних пропозицій у проєкції /overzicht (без зміни рядків у БД)",
+      "reden": "Компонент RodeVlaggen рендериться виключно для пропозицій у статусі wacht-op-goedkeuring, а вкладка Історії використовує лише статуси/тексти перевірок і учасників. Таке полегшення зменшує відповідь /overzicht на >95 % (з 5,52 МБ до ~150 КБ) без втрати жодної деталі в інтерфейсі та без зміни історичних даних у PostgreSQL.",
+      "alternatief": "Зменшити LIMIT 50 до LIMIT 5 — приховало б частину історичних спроб у таймлайні Історії."
+    },
+    {
+      "keuze": "Перевірка відбитка stat() файлів статусу root та stat() перед readFile() логів у runsSynchroniseren()",
+      "reden": "У простої 5 локальних викликів stat() виконуються за < 2 мс замість перечитування всіх багатомегабайтних runs/*.log і сотень SQL-запитів (1,8–3,3 с), а при зміні будь-якого файла або активному встановленні синхронізація спрацьовує миттєво.",
+      "alternatief": "Просто збільшити інтервал 700 мс — затримувало б оновлення живого прогресу під час реального встановлення."
+    },
+    {
+      "keuze": "Одноразовий 4-секундний слот раннього префетчу в технічному модулі src/uitrol/voorlaad.ts замість глобального кешу в client.ts",
+      "reden": "Зберігає суворий інваріант PERF-001 у client.ts («нічого не кешується після завершення запиту»), дотримується ізоляції assets/tech/ і дозволяє BeheerConsoleWeergave запустити /overzicht на ~800 мс раніше — паралельно із завантаженням чанка BeheerUitrolWeergave.",
+      "alternatief": "Додати TTL-кеш у client.ts — порушило б контракт PERF-001 для інших розділів платформи."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "gewijzigd", "pad": "backend/uitrol-goedkeuring.ts", "omschrijving": "Додано OVERZICHT_VOORSTELLEN_SQL і slankVoorstellenVoorOverzicht() (схуднення /overzicht на >95 % без втрати даних для активних пропозицій і чинної версії) та паралелізовано 5 SQL-читань у achtergrondStand()." },
+    { "soort": "gewijzigd", "pad": "backend/uitrol-runs.ts", "omschrijving": "Додано відбиток stat() файлів root (statusBestandenVinger), перевірку stat() перед readFile() у logregelsOpnemen() та кеш завершених запусків/подій (klaarRunVinger, verwerkteEvents)." },
+    { "soort": "toegevoegd", "pad": "src/uitrol/voorlaad.ts", "omschrijving": "Одноразовий ранній префетч /overzicht, /runs (5) та /pogingen (5) зі строком життя 4 с та скиданням при forceer або мутації." },
+    { "soort": "gewijzigd", "pad": "src/BeheerConsoleWeergave.tsx", "omschrijving": "Паралельний прелоад чанка BeheerUitrolWeergave та запуск voorlaadUitrolGegevens(context) одразу при відкритті /updates." },
+    { "soort": "gewijzigd", "pad": "src/BeheerUitrolWeergave.tsx", "omschrijving": "Споживання передзавантажених відповідей /overzicht, /runs і /pogingen через neemVoorgeladen* та очищення слота перед діями." },
+    { "soort": "gewijzigd", "pad": "src/platform/uitrol-achtergrond-beheer.ts", "omschrijving": "Відкладення стартового фонового опитування /api/owner/uitrol/achtergrond на 2,5 с на самій сторінці admin.*/updates у простої." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/uitrol-004-overzicht-snelheid-20261209.test.ts", "omschrijving": "Модульні тести (10/10) схуднення 50 пропозицій (96,6 % економії), збереження активних vlaggen/verwijzingen, одноразового префетчу voorlaad.ts та оптимізацій runsSynchroniseren." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs uitrol-004-overzicht-snelheid-20261209 + 13 регресійних наборів",
+      "uitkomst": "Пройдено 374/374 перевірок: uitrol-004 (10/10), uitrol-003 (15/15), perf-001 (41/41), uitrol-centrering (11/11), upd-010 (16/16), wissel-en-uitrol (20/20), uitrol-pijplijn (19/19), uitrol-codes (17/17), uitrol-conveyor (37/37), uitrol-tijden (9/9), site-001-snelheid (64/64), agentscheiding (9/9), agent-verbinden (92/92), klassiek-010a (14/14)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/tech-bundels-controle.mjs dist",
+      "uitkomst": "Вихід 0: typecheck:server (0 помилок), усі 14 статичних аудитів, vite build, [tech-assets] in orde (0 статичних посилань на assets/tech/), build:server OK."
+    }
+  ],
+  "beperkingen": [
+    "Інтеграційні тести з реальною PostgreSQL (DATABASE_URL) та POSIX bash-тести у Windows worktree не запускалися; серверна й клієнтська логіка перевірені напряму модульними тестами та повною виробничою збіркою.",
+    "Встановлення на бойовий сервер здійснюється виключно власником через Admin → Оновлення ключем доступу."
+  ],
+  "risicoUitleg": [],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі файли, тести, досьє й маніфест не містять секретів, паролів, токенів чи персональних даних."
+  }
+}

@@ -13,6 +13,7 @@ import { api } from './platform/client';
 import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
 import { foutCode, kanPasskey as passkeyMogelijk, passkeyBevestigen } from './platform/webauthn';
 import { lazyTech } from './tech/tech-bundel';
+import { neemVoorgeladenOverzicht, neemVoorgeladenPogingen, neemVoorgeladenRuns, wisUitrolVoorlaad } from './uitrol/voorlaad';
 import Upload from './uitrol/Upload';
 import ZoneKiezer, { useZone } from './uitrol/ZoneKiezer';
 import LiveKaart from './uitrol/LiveKaart';
@@ -91,7 +92,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
   const laden = useCallback(async (forceerSync = false) => {
     try {
-      const ov = (await api.post('/api/owner/uitrol/overzicht', forceerSync ? { ...context, forceer: true } : context)).data as Overzicht;
+      const ov = (await neemVoorgeladenOverzicht(context, forceerSync)).data as Overzicht;
       setData(ov);
       wisPoging('admin|POST /api/owner/uitrol/overzicht');
       setNotice((n) => (n?.herstart ? null : n));
@@ -108,10 +109,10 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
   const recenteLaden = useCallback(async (aantal = 5) => {
     await Promise.all([
-      api.post('/api/owner/uitrol/runs', { ...context, perPagina: aantal })
+      neemVoorgeladenRuns(context, aantal)
         .then((r) => setRecent((r.data as RunsAntwoord).runs))
         .catch(() => undefined),
-      api.post('/api/owner/uitrol/pogingen', { ...context, limiet: Math.max(5, aantal) })
+      neemVoorgeladenPogingen(context, Math.max(5, aantal))
         .then((r) => setPogingen((r.data as PogingenAntwoord).pogingen))
         .catch(() => undefined),
     ]);
@@ -126,7 +127,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   }, [recenteLaden, tab, heeftLopendeRun, actiefGoedgekeurd]);
 
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
-    setBusy(sleutel); setNotice(null); setHerhaal(null);
+    setBusy(sleutel); setNotice(null); setHerhaal(null); wisUitrolVoorlaad();
     try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(); }
     catch (c) { const code = foutCode(c); setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, sleutel)), herstart: isHerstart(code) }); }
     finally { setBusy(''); }

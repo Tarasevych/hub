@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "UITROL-004/20261209-191535-antigravity",
+  "taakId": "UITROL-004",
+  "tijd": "2026-12-09T19:15:35.384Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "claude-opus-4-6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунення 11–14 с затримки «Завантажуємо оновлення сервера…»: схуднення /api/owner/uitrol/overzicht на 96,6 % (вилучено 4+ МБ сирих git-diff із 39 закритих afgebroken пропозицій без зміни БД), миттєвий runsSynchroniseren (< 2 мс у простої через відбиток stat() та stat перед readFile логів) і ранній паралельний префетч /updates (src/uitrol/voorlaad.ts)"
+  },
+  "waarom": {
+    "uk": "Живий замір Chrome DevTools показав 5,52 МБ JSON у відповіді /overzicht, 1,8–3,9 с TTFB у runsSynchroniseren та 2,77 с каскад чанків перед стартом /overzicht"
+  },
+  "bouwtVoortOp": [
+    "UITROL-003/20261209-165943-antigravity"
+  ],
+  "tak": "fix/uitrol-004-20261209-200500",
+  "pr": null,
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

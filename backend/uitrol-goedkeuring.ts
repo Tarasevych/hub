@@ -1371,6 +1371,86 @@ export async function intrekkenAnnuleren(fp: string): Promise<boolean> {
 }
 
 // ------------------------------------------------------------------------------------------------ overzicht (eigenaar)
+const ACTIEVE_VOORSTEL_STATUSSEN = new Set(['wacht-op-goedkeuring', 'goedgekeurd', 'uploaden']);
+
+/**
+ * UITROL-004: у відповіді POST /api/owner/uitrol/overzicht прибираємо 4,5+ МБ сирих git-diff (controles[risico].vlaggen)
+ * та історичних списків verwijzingen із закритих/відхилених пропозицій (afgebroken, verlopen, afgewezen, старих geinstalleerd),
+ * залишаючи повні дані для всіх активних/очікуючих пропозицій, чинної встановленої версії та відновлюваних архівів.
+ * Сама база даних не змінюється — повні JSONB залишаються в app.uitrol_voorstellen.
+ */
+export function slankVoorstellenVoorOverzicht<
+  T extends {
+    id: string;
+    versie: string;
+    status: string;
+    pakketAanwezig?: boolean;
+    voorcontrole: Record<string, unknown> | null;
+    pakketMeta: Record<string, unknown> | null;
+  },
+>(lijst: T[], actieveVersie = ''): T[] {
+  let actieveGezetGezien = false;
+  return lijst.map((v, idx) => {
+    const isActief = ACTIEVE_VOORSTEL_STATUSSEN.has(v.status);
+    const isHuidigeGezet = Boolean(
+      !actieveGezetGezien && actieveVersie && v.versie === actieveVersie && v.status === 'geinstalleerd',
+    );
+    if (isHuidigeGezet) actieveGezetGezien = true;
+    // Активні/очікуючі пропозиції зберігають повний voorcontrole (з vlaggen для RodeVlaggen) і повний manifest.
+    if (isActief) return v;
+
+    let voorcontrole = v.voorcontrole;
+    if (voorcontrole && Array.isArray(voorcontrole.controles)) {
+      let gewijzigd = false;
+      const controles = (voorcontrole.controles as Array<Record<string, unknown>>).map((c) => {
+        if (!c || typeof c !== 'object' || !('vlaggen' in c)) return c;
+        gewijzigd = true;
+        const { vlaggen: _vlaggen, ...zonderVlaggen } = c;
+        return zonderVlaggen;
+      });
+      if (gewijzigd) voorcontrole = { ...voorcontrole, controles };
+    }
+
+    let pakketMeta = v.pakketMeta;
+    const behoudVolledigManifest = idx === 0 || isHuidigeGezet || v.pakketAanwezig === true;
+    if (!behoudVolledigManifest && pakketMeta && typeof pakketMeta.manifest === 'object' && pakketMeta.manifest !== null) {
+      const manifest = pakketMeta.manifest as Record<string, unknown>;
+      if ('verwijzingen' in manifest) {
+        const { verwijzingen: _verwijzingen, ...manifestZonderVerwijzingen } = manifest;
+        pakketMeta = { ...pakketMeta, manifest: manifestZonderVerwijzingen };
+      }
+    }
+
+    return voorcontrole === v.voorcontrole && pakketMeta === v.pakketMeta
+      ? v
+      : { ...v, voorcontrole, pakketMeta };
+  });
+}
+
+const OVERZICHT_VOORSTELLEN_SQL = `
+  SELECT id, versie, status, bytes, sha256, ontvangen, voorbereider_id, voorbereider_label, account_id,
+         bron_commit, wijzigingen, tests, diff_samenvatting, aangemaakt_op, bijgewerkt_op, beslist_op,
+         beslist_door, uitkomst_code, uitkomst, ingehaald_door_versie,
+         CASE
+           WHEN status IN ('wacht-op-goedkeuring', 'goedgekeurd', 'uploaden')
+             OR voorcontrole IS NULL
+             OR jsonb_typeof(voorcontrole->'controles') <> 'array'
+             THEN voorcontrole
+           ELSE jsonb_set(
+             voorcontrole,
+             '{controles}',
+             COALESCE((
+               SELECT jsonb_agg(CASE WHEN elem->>'id' = 'risico' THEN elem - 'vlaggen' ELSE elem END)
+               FROM jsonb_array_elements(voorcontrole->'controles') AS elem
+             ), '[]'::jsonb)
+           )
+         END AS voorcontrole,
+         pakket_meta
+    FROM app.uitrol_voorstellen
+   ORDER BY aangemaakt_op DESC
+   LIMIT 50
+`;
+
 export async function overzicht(eigenaar?: { id: string; email?: string }, opties?: { forceer?: boolean }) {
   await synchroniseer(opties?.forceer === true);
   // Beleid → rechten: heeft de eigenaar in «Доступ ШІ» «Розгортати сайт» voor een agent aangezet, dan staat die agent hier ook (en andersom).
@@ -1389,10 +1469,10 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
     }
     catch (err) { console.error('[uitrol-goedkeuring] beleid-synchronisatie mislukt:', (err as Error).message); }
   }
-  // UITROL-003: усі незалежні читання виконуємо паралельно через Promise.all замість послідовного очікування.
+  // UITROL-003 + UITROL-004: усі незалежні читання виконуємо паралельно, а voorstellen одразу полегшуємо від мертвих 4+ МБ diff-ів.
   const [b, voorstelRows, rootStatus, sleutelStatus, ruw, stand, schakelaar, wachtendLijst, voorbereiders, kand] = await Promise.all([
     leesSleutels(),
-    sys().query('SELECT * FROM app.uitrol_voorstellen ORDER BY aangemaakt_op DESC LIMIT 50').then((r) => metPakketAanwezig(r.rows.map(voorstelUit))),
+    sys().query(OVERZICHT_VOORSTELLEN_SQL).then((r) => metPakketAanwezig(r.rows.map(voorstelUit))),
     readFile(path.join(statusDir(), 'status.json'), 'utf8').then((s) => JSON.parse(s) as unknown).catch(() => null),
     readFile(path.join(statusDir(), 'goedkeur-sleutels.json'), 'utf8').then((s) => JSON.parse(s) as unknown).catch(() => null),
     readFile(path.join(statusDir(), 'gebeurtenissen.jsonl'), 'utf8').catch(() => ''),
@@ -1402,7 +1482,8 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
     grantsLijst(),
     kandidaten(),
   ]);
-  const voorstellen = voorstelRows;
+  const actieveVersie = stand.versie || releaseInfo().versie || '';
+  const voorstellen = slankVoorstellenVoorOverzicht(voorstelRows, actieveVersie);
   const gezet = voorstellen.filter((v) => v.status === 'geinstalleerd').map((v) => v.versie);
   const installaties = toonbareInstallaties(parseRootGebeurtenissen(ruw), gezet).slice(-50).reverse().map((g) => ({
     id: g.id, tijd: g.tijd, code: g.code, herkomst: g.herkomst || '', wie: g.wie || '', pakket: g.pakket || '', release: g.release || g.tag || '',
@@ -1414,7 +1495,7 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
     wachtend: wachtendLijst.map((w) => ({ vingerafdruk: w.vingerafdruk, kort: kern.vingerafdrukKort(w.vingerafdruk), label: w.label, aangemaakt: w.aangemaakt, sshOpdracht: sshOpdracht(w.vingerafdruk) })),
     voorstellen, installaties, voorbereiders, kandidaten: kand, beleid, rootStatus, sleutelStatus, limieten: UITROL_LIMIETEN,
     // Eén bron van waarheid (0062): de pagina en de MCP-tools tonen dezelfde «actieve versie»; de losse bronnen staan alleen nog op de kaart.
-    actieveVersie: stand.versie || releaseInfo().versie, stand: { versie: stand.versie, release: stand.release, commit: stand.commit, staat: stand.staat, methode: stand.methode, tijd: stand.tijd, hoofdbron: stand.hoofdbron, gebruikteBron: stand.gebruikteBron, afwijkingen: stand.afwijkingen },
+    actieveVersie, stand: { versie: stand.versie, release: stand.release, commit: stand.commit, staat: stand.staat, methode: stand.methode, tijd: stand.tijd, hoofdbron: stand.hoofdbron, gebruikteBron: stand.gebruikteBron, afwijkingen: stand.afwijkingen },
   };
 }
 
@@ -1459,26 +1540,32 @@ export const isEigenaar = (u: SessionOk['user']) => u.role === 'owner' && isOwne
 export async function achtergrondStand(eigenaarId: string) {
   await runsSynchroniseren().catch(() => undefined);
   await rootUitkomstenOpnemen().catch(() => undefined);
-  const live = await liveStand(undefined, undefined).catch(() => ({ run: null, regels: [], nu: new Date().toISOString() }));
-  const goedgekeurdRows = (await sys().query(
-    `SELECT id, versie, beslist_op, beslist_door FROM app.uitrol_voorstellen WHERE status = 'goedgekeurd' ORDER BY beslist_op DESC LIMIT 3`,
-  ).catch(() => ({ rows: [] as any[] }))).rows;
-  const uploadRows = (await sys().query(
-    `SELECT id, versie, bytes, ontvangen, voorbereider_label, bijgewerkt_op
-       FROM app.uitrol_voorstellen
-      WHERE status = 'uploaden' AND bijgewerkt_op > now() - interval '30 minutes'
-      ORDER BY bijgewerkt_op DESC LIMIT 5`,
-  ).catch(() => ({ rows: [] as any[] }))).rows;
-  const wachtRows = (await sys().query(
-    `SELECT versie FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring' ORDER BY versie DESC LIMIT 20`,
-  ).catch(() => ({ rows: [] as any[] }))).rows;
-  const githubRows = (await sys().query(
-    `SELECT id, repo, tag, versie, asset_bytes, status, samenvatting_uk, samenvatting_nl, bijgewerkt_op
-       FROM app.uitrol_github_ontvangen
-      WHERE user_id = $1 AND status = 'ontvangen' AND bijgewerkt_op > now() - interval '30 minutes'
-      ORDER BY bijgewerkt_op DESC LIMIT 3`,
-    [eigenaarId],
-  ).catch(() => ({ rows: [] as any[] }))).rows;
+  const [live, goedgekeurdRes, uploadRes, wachtRes, githubRes] = await Promise.all([
+    liveStand(undefined, undefined).catch(() => ({ run: null, regels: [], nu: new Date().toISOString() })),
+    sys().query(
+      `SELECT id, versie, beslist_op, beslist_door FROM app.uitrol_voorstellen WHERE status = 'goedgekeurd' ORDER BY beslist_op DESC LIMIT 3`,
+    ).catch(() => ({ rows: [] as any[] })),
+    sys().query(
+      `SELECT id, versie, bytes, ontvangen, voorbereider_label, bijgewerkt_op
+         FROM app.uitrol_voorstellen
+        WHERE status = 'uploaden' AND bijgewerkt_op > now() - interval '30 minutes'
+        ORDER BY bijgewerkt_op DESC LIMIT 5`,
+    ).catch(() => ({ rows: [] as any[] })),
+    sys().query(
+      `SELECT versie FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring' ORDER BY versie DESC LIMIT 20`,
+    ).catch(() => ({ rows: [] as any[] })),
+    sys().query(
+      `SELECT id, repo, tag, versie, asset_bytes, status, samenvatting_uk, samenvatting_nl, bijgewerkt_op
+         FROM app.uitrol_github_ontvangen
+        WHERE user_id = $1 AND status = 'ontvangen' AND bijgewerkt_op > now() - interval '30 minutes'
+        ORDER BY bijgewerkt_op DESC LIMIT 3`,
+      [eigenaarId],
+    ).catch(() => ({ rows: [] as any[] })),
+  ]);
+  const goedgekeurdRows = goedgekeurdRes.rows;
+  const uploadRows = uploadRes.rows;
+  const wachtRows = wachtRes.rows;
+  const githubRows = githubRes.rows;
 
   let actieveGhMap = new Map<string, { versie: string; ontvangenBytes: number; totaalBytes: number; pct: number; fase: string; substap?: string; substapUk?: string; substapNl?: string; gestartOp: number; assetNaam: string; voorstelId: string | null }>();
   try {
