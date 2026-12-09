@@ -8,9 +8,13 @@ import {
   type BouwerTaal,
   type ElementStijl,
   type SiteElement,
+  type SitePagina,
   type SiteSectie,
   type SiteThemaTokens,
 } from '../../shared/sitebouwer-model';
+import type { AnimatieInstelling, AnimatieSoort, SectieVerdeler, VerdelerSoort } from '../../shared/sitebouwer-animaties';
+import type { CmsCollectie, CmsRepeaterBinding, SiteFormulierSchema } from '../../shared/sitebouwer-cms';
+import { SCHEMA_SOORTEN, type SchemaSoort } from '../../shared/sitebouwer-seo';
 
 export interface BouwerInspecteurProps {
   taal: BouwerTaal;
@@ -18,15 +22,37 @@ export interface BouwerInspecteurProps {
   apparaat: BouwerApparaat;
   sectie: SiteSectie | null;
   element: SiteElement | null;
+  actiefPagina?: SitePagina | null;
+  cmsCollecties?: CmsCollectie[];
+  formulieren?: SiteFormulierSchema[];
   onUpdateSectie: (patch: Partial<SiteSectie>) => void;
   onUpdateElement: (patch: Partial<SiteElement> & { stijlPatch?: Partial<ElementStijl> }) => void;
+  onUpdatePagina?: (patch: Partial<SitePagina>) => void;
   onSluiten: () => void;
 }
 
 type InspecteurTab = 'maket' | 'ontwerp' | 'staten' | 'apparaten';
 
+const ANIMATIE_OPTIES: ReadonlyArray<{ waarde: AnimatieSoort; uk: string; nl: string }> = [
+  { waarde: 'geen', uk: 'Без анімації', nl: 'Geen animatie' },
+  { waarde: 'fade-in', uk: 'Плавна поява', nl: 'Fade in' },
+  { waarde: 'fade-up', uk: 'Поява знизу', nl: 'Fade up' },
+  { waarde: 'zoom-in', uk: 'Наближення', nl: 'Zoom in' },
+  { waarde: 'slide-links', uk: 'Зсув ліворуч', nl: 'Slide links' },
+  { waarde: 'slide-rechts', uk: 'Зсув праворуч', nl: 'Slide rechts' },
+];
+
+const VERDELER_OPTIES: ReadonlyArray<{ waarde: VerdelerSoort; uk: string; nl: string }> = [
+  { waarde: 'geen', uk: 'Без роздільника', nl: 'Geen verdeler' },
+  { waarde: 'golf', uk: 'Хвиля (SVG)', nl: 'Golf (SVG)' },
+  { waarde: 'schuin', uk: 'Діагональ (SVG)', nl: 'Schuin (SVG)' },
+  { waarde: 'boog', uk: 'Дуга (SVG)', nl: 'Boog (SVG)' },
+  { waarde: 'zigzag', uk: 'Зигзаг (SVG)', nl: 'Zigzag (SVG)' },
+];
+
 export default function BouwerInspecteur({
-  taal, thema, apparaat, sectie, element, onUpdateSectie, onUpdateElement, onSluiten,
+  taal, thema, apparaat, sectie, element, actiefPagina, cmsCollecties, formulieren,
+  onUpdateSectie, onUpdateElement, onUpdatePagina, onSluiten,
 }: BouwerInspecteurProps) {
   const uk = taal === 'uk';
   const [tab, setTab] = useState<InspecteurTab>('maket');
@@ -166,6 +192,60 @@ export default function BouwerInspecteur({
             <label>{uk ? 'Градієнт (необов’язково)' : 'Kleurverloop (optioneel)'}
               <input value={sectie.verloop ?? ''} placeholder='linear-gradient(135deg, #0f766e, #115e59)' onChange={(e) => onUpdateSectie({ verloop: e.target.value || undefined })} />
             </label>
+            {(() => {
+              const verdelerOnder: SectieVerdeler = typeof sectie.verdelerOnder === 'object' && sectie.verdelerOnder
+                ? sectie.verdelerOnder
+                : { soort: sectie.verdelerOnder ? 'golf' : 'geen', kleur: thema.achtergrond, hoogtePx: 44 };
+              const verdelerBoven: SectieVerdeler = sectie.verdelerBoven ?? { soort: 'geen', kleur: thema.achtergrond, hoogtePx: 44 };
+              const anim: AnimatieInstelling = sectie.animatie ?? { soort: 'geen', duurMs: 450, vertragingMs: 0 };
+              return (
+                <>
+                  <label>{uk ? 'Верхній SVG-роздільник' : 'Bovenste SVG-verdeler'}
+                    <select
+                      value={verdelerBoven.soort}
+                      onChange={(e) => {
+                        const soort = e.target.value as VerdelerSoort;
+                        onUpdateSectie({ verdelerBoven: soort === 'geen' ? undefined : { ...verdelerBoven, soort } });
+                      }}
+                    >
+                      {VERDELER_OPTIES.map((o) => <option key={o.waarde} value={o.waarde}>{uk ? o.uk : o.nl}</option>)}
+                    </select>
+                  </label>
+                  <label>{uk ? 'Нижній SVG-роздільник' : 'Onderste SVG-verdeler'}
+                    <select
+                      value={verdelerOnder.soort}
+                      onChange={(e) => {
+                        const soort = e.target.value as VerdelerSoort;
+                        onUpdateSectie({ verdelerOnder: soort === 'geen' ? undefined : { ...verdelerOnder, soort } });
+                      }}
+                    >
+                      {VERDELER_OPTIES.map((o) => <option key={o.waarde} value={o.waarde}>{uk ? o.uk : o.nl}</option>)}
+                    </select>
+                  </label>
+                  {verdelerOnder.soort !== 'geen' && (
+                    <div className='sb-insp-grid2'>
+                      <label>{uk ? 'Колір хвилі' : 'Verdelerkleur'}
+                        <input type='color' value={/^#[0-9a-f]{6}$/i.test(verdelerOnder.kleur) ? verdelerOnder.kleur : thema.achtergrond} onChange={(e) => onUpdateSectie({ verdelerOnder: { ...verdelerOnder, kleur: e.target.value } })} />
+                      </label>
+                      <label>{uk ? 'Висота (px)' : 'Hoogte (px)'}
+                        <input type='number' min={16} max={180} value={verdelerOnder.hoogtePx} onChange={(e) => onUpdateSectie({ verdelerOnder: { ...verdelerOnder, hoogtePx: Math.max(16, Math.min(180, Number(e.target.value) || 44)) } })} />
+                      </label>
+                    </div>
+                  )}
+                  <label>{uk ? 'Анімація появи секції' : 'Sectie-animatie'}
+                    <select
+                      value={anim.soort}
+                      onChange={(e) => {
+                        const soort = e.target.value as AnimatieSoort;
+                        onUpdateSectie({ animatie: soort === 'geen' ? undefined : { ...anim, soort } });
+                      }}
+                    >
+                      {ANIMATIE_OPTIES.map((o) => <option key={o.waarde} value={o.waarde}>{uk ? o.uk : o.nl}</option>)}
+                    </select>
+                  </label>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -177,6 +257,17 @@ export default function BouwerInspecteur({
             <label>{uk ? 'Колір тексту при наведенні (Hover)' : 'Hover-tekstkleur'}
               <input type='color' value={/^#[0-9a-f]{6}$/i.test(element.stijl.hoverTekstKleur || '') ? element.stijl.hoverTekstKleur : '#ffffff'} onChange={(e) => onUpdateElement({ stijlPatch: { hoverTekstKleur: e.target.value } })} />
             </label>
+            <label>{uk ? 'Анімація появи елемента' : 'Elementanimatie'}
+              <select
+                value={element.animatie?.soort ?? 'geen'}
+                onChange={(e) => {
+                  const soort = e.target.value as AnimatieSoort;
+                  onUpdateElement({ animatie: soort === 'geen' ? undefined : { soort, duurMs: element.animatie?.duurMs ?? 450, vertragingMs: element.animatie?.vertragingMs ?? 0 } });
+                }}
+              >
+                {ANIMATIE_OPTIES.map((o) => <option key={o.waarde} value={o.waarde}>{uk ? o.uk : o.nl}</option>)}
+              </select>
+            </label>
             {element.soort === 'afbeelding' && (
               <>
                 <label>{uk ? 'Адреса зображення (https:// або /)' : 'Afbeeldings-URL'}
@@ -187,6 +278,57 @@ export default function BouwerInspecteur({
                 </label>
               </>
             )}
+            {element.soort === 'formulier' && (
+              <label>{uk ? 'Прив’язана форма (Form v4)' : 'Gekoppeld formulier (Form v4)'}
+                <select
+                  value={element.formulierId ?? ''}
+                  onChange={(e) => onUpdateElement({ formulierId: e.target.value || undefined })}
+                >
+                  <option value=''>{uk ? 'Базова контактна форма' : 'Standaard contactformulier'}</option>
+                  {(formulieren ?? []).map((f) => (
+                    <option key={f.id} value={f.id}>{f.titel}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {element.soort === 'repeater' && (() => {
+              const binding: CmsRepeaterBinding = element.cmsBinding ?? {
+                id: `rep-${element.id}`,
+                collectieSleutel: cmsCollecties?.[0]?.sleutel ?? 'catalogus',
+                indeling: 'kaarten',
+                kolommen: 3,
+                limiet: 12,
+                alleenGepubliceerd: true,
+                veldMapping: { titelVeld: 'titel', subtekstVeld: 'omschrijving' },
+              };
+              const wijzigBinding = (patch: Partial<CmsRepeaterBinding>) => onUpdateElement({ cmsBinding: { ...binding, ...patch } });
+              return (
+                <>
+                  <label>{uk ? 'CMS-колекція' : 'CMS-collectie'}
+                    <select
+                      value={binding.collectieSleutel}
+                      onChange={(e) => wijzigBinding({ collectieSleutel: e.target.value })}
+                    >
+                      {(cmsCollecties ?? []).length === 0 && <option value={binding.collectieSleutel}>{binding.collectieSleutel}</option>}
+                      {(cmsCollecties ?? []).map((c) => <option key={c.id} value={c.sleutel}>{c.naam} ({c.sleutel})</option>)}
+                    </select>
+                  </label>
+                  <div className='sb-insp-grid2'>
+                    <label>{uk ? 'Вигляд списку' : 'Indeling'}
+                      <select value={binding.indeling} onChange={(e) => wijzigBinding({ indeling: e.target.value as CmsRepeaterBinding['indeling'] })}>
+                        <option value='kaarten'>{uk ? 'Картки' : 'Kaarten'}</option>
+                        <option value='rooster'>{uk ? 'Сітка' : 'Rooster'}</option>
+                        <option value='lijst'>{uk ? 'Список' : 'Lijst'}</option>
+                        <option value='tabel'>{uk ? 'Таблиця' : 'Tabel'}</option>
+                      </select>
+                    </label>
+                    <label>{uk ? 'Макс. записів' : 'Limiet'}
+                      <input type='number' min={1} max={100} value={binding.limiet ?? 12} onChange={(e) => wijzigBinding({ limiet: Math.max(1, Math.min(100, Number(e.target.value) || 12)) })} />
+                    </label>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -205,6 +347,50 @@ export default function BouwerInspecteur({
                 />
                 <span>{uk ? `Приховати елемент на «${apparaat}»` : `Element verbergen op «${apparaat}»`}</span>
               </label>
+            )}
+            {actiefPagina && onUpdatePagina && (
+              <>
+                <label>{uk ? 'Доступ до сторінки' : 'Paginatoegang'}
+                  <select
+                    value={actiefPagina.toegang?.modus ?? 'iedereen'}
+                    onChange={(e) => onUpdatePagina({
+                      toegang: {
+                        modus: e.target.value as 'iedereen' | 'ingelogd' | 'wachtwoord',
+                        label: actiefPagina.toegang?.label,
+                      },
+                    })}
+                  >
+                    <option value='iedereen'>{uk ? 'Публічна (для всіх)' : 'Openbaar (iedereen)'}</option>
+                    <option value='ingelogd'>{uk ? 'Лише для учасників' : 'Alleen ingelogd'}</option>
+                    <option value='wachtwoord'>{uk ? 'За кодом доступу' : 'Wachtwoordbeveiligd'}</option>
+                  </select>
+                </label>
+                <label>{uk ? 'Тип Schema.org (JSON-LD)' : 'Schema.org-type (JSON-LD)'}
+                  <select
+                    value={actiefPagina.seoUitgebreid?.schemaSoort ?? 'WebSite'}
+                    onChange={(e) => onUpdatePagina({
+                      seoUitgebreid: {
+                        ...(actiefPagina.seoUitgebreid ?? {}),
+                        schemaSoort: e.target.value as SchemaSoort,
+                      },
+                    })}
+                  >
+                    {SCHEMA_SOORTEN.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </label>
+                <label>{uk ? 'Соціальне зображення (og:image)' : 'Sociaal delen-afbeelding (og:image)'}
+                  <input
+                    value={actiefPagina.seoUitgebreid?.ogImage ?? ''}
+                    placeholder='https://…'
+                    onChange={(e) => onUpdatePagina({
+                      seoUitgebreid: {
+                        ...(actiefPagina.seoUitgebreid ?? {}),
+                        ogImage: e.target.value || undefined,
+                      },
+                    })}
+                  />
+                </label>
+              </>
             )}
             {sectie && (
               <div className='sb-insp-werkblad-kaart'>

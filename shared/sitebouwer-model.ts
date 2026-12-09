@@ -4,6 +4,10 @@ import {
   BLOKKEN_SCHEMA, MAAT_AUTO, STANDAARD_INDELING,
   type Blok, type BlokInhoud, type Kleur, type Knoop, type Onderdeel,
 } from './werkblad-blokken';
+import type { CmsRepeaterBinding } from './sitebouwer-cms';
+import type { AnimatieInstelling, SectieVerdeler, SiteLightbox } from './sitebouwer-animaties';
+import type { SeoUitgebreid } from './sitebouwer-seo';
+import type { MeertaligConfig } from './sitebouwer-meertalig';
 
 export const SITEBOUWER_VLAG = 'sitebouwer-v1';
 export const SITEBOUWER_SCHEMA = 1;
@@ -93,6 +97,7 @@ export type SiteElementSoort =
   | 'menu'
   | 'galerij'
   | 'formulier'
+  | 'repeater'
   | 'widget-zandbak';
 
 export interface FormulierVeld {
@@ -131,6 +136,9 @@ export interface SiteElement {
   velden?: FormulierVeld[];
   items?: GalerijItem[];
   zandbak?: ZandbakBron;
+  cmsBinding?: CmsRepeaterBinding;
+  formulierId?: string;
+  animatie?: AnimatieInstelling;
   stijl: ElementStijl;
   vergrendeld?: boolean;
   kinderen?: SiteElement[];
@@ -159,7 +167,9 @@ export interface SiteSectie {
   achtergrond: string;
   verloop?: string;
   tekstKleur?: string;
-  verdelerOnder?: boolean;
+  animatie?: AnimatieInstelling;
+  verdelerBoven?: SectieVerdeler;
+  verdelerOnder?: boolean | SectieVerdeler;
   kinderen: SiteElement[];
   verborgenOp?: BouwerApparaat[];
   perApparaat?: Partial<Record<'tablet' | 'telefoon', SectieApparaatOverride>>;
@@ -173,6 +183,9 @@ export interface SitePagina {
   isHome: boolean;
   is404?: boolean;
   seo: { titel: string; beschrijving: string; noIndex?: boolean };
+  seoUitgebreid?: SeoUitgebreid;
+  lightboxen?: SiteLightbox[];
+  toegang?: { modus: 'iedereen' | 'ingelogd' | 'wachtwoord'; label?: string };
   secties: SiteSectie[];
   versie: number;
 }
@@ -192,6 +205,7 @@ export interface SiteDocument {
   schema: typeof SITEBOUWER_SCHEMA;
   site: SiteMeta;
   paginas: SitePagina[];
+  talen?: MeertaligConfig;
 }
 
 export interface SiteRevisieInfo {
@@ -226,13 +240,13 @@ export function veiligeHref(raw: unknown): string {
   return '#';
 }
 
-/** Дозволяє лише безпечні джерела зображень (`https://`, `/...`, або растровий data:image). */
+/** Дозволяє лише безпечні джерела зображень (`https://`, `/...`, або растровий data:image до 2,9 МБ). */
 export function veiligeAfbeeldingSrc(raw: unknown): string {
   const s = String(raw ?? '').replace(CONTROL_CHARS, '').trim();
   if (!s) return '';
   if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 1000);
   if (/^https:\/\//i.test(s)) return s.slice(0, 1000);
-  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(s)) return s.slice(0, 120_000);
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(s) && s.length <= 2_900_000) return s;
   return '';
 }
 

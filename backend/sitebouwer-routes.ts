@@ -11,7 +11,9 @@ import {
   type SiteBouwerOpslag,
 } from './sitebouwer-opslag';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
-import type { BouwerTaal, SitePagina, SiteSectie, SiteThemaTokens } from '../shared/sitebouwer-model';
+import type { BouwerTaal, SiteDocument, SitePagina, SiteSectie, SiteThemaTokens } from '../shared/sitebouwer-model';
+import type { MeertaligConfig } from '../shared/sitebouwer-meertalig';
+import { SITE_SJABLONEN, type SiteSjabloonId } from '../shared/sitebouwer-sjablonen';
 
 type SessionOk = {
   user: { id: string; email?: string; role?: string; name?: string };
@@ -97,16 +99,29 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
       const r = await toegang(ctx, 'maken', 25);
       if ('fout' in r) return r.fout;
       try {
+        const geldigeSjablonen = new Set<string>(SITE_SJABLONEN.map((s) => s.id));
+        const sjabloonId = (geldigeSjablonen.has(String(r.body.sjabloonId))
+          ? String(r.body.sjabloonId)
+          : 'zakelijk') as SiteSjabloonId;
         const doc = await opslag.maakSite(r.lade, {
           titel: String(r.body.titel || 'Мій новий сайт'),
           slug: typeof r.body.slug === 'string' ? r.body.slug : undefined,
-          sjabloonId: (['leeg', 'zakelijk', 'portfolio', 'product'].includes(String(r.body.sjabloonId))
-            ? String(r.body.sjabloonId)
-            : 'zakelijk') as 'leeg' | 'zakelijk' | 'portfolio' | 'product',
+          sjabloonId,
           merkId: typeof r.body.merkId === 'string' ? r.body.merkId : undefined,
           taal: (r.body.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.site.gemaakt', r.lade, { siteId: doc.site.id, slug: doc.site.slug });
+        return json({ ok: true, doc });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/site/importeren': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'importeren', 15);
+      if ('fout' in r) return r.fout;
+      try {
+        if (!opslag.importeerSite) return json({ ok: false, error: 'IMPORT_NIET_ONDERSTEUND' }, 400);
+        const doc = await opslag.importeerSite(r.lade, r.body.doc as SiteDocument);
+        await audit(r.auth.user.id, 'owner.sitebouwer.site.geimporteerd', r.lade, { siteId: doc.site.id, slug: doc.site.slug, paginas: doc.paginas.length });
         return json({ ok: true, doc });
       } catch (e) { return afhandelen(e); }
     }],
@@ -134,6 +149,7 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
           slug: typeof r.body.slug === 'string' ? r.body.slug : undefined,
           taal: r.body.taal === 'nl' ? 'nl' : r.body.taal === 'uk' ? 'uk' : undefined,
           thema: r.body.thema && typeof r.body.thema === 'object' ? (r.body.thema as SiteThemaTokens) : undefined,
+          talen: r.body.talen && typeof r.body.talen === 'object' ? (r.body.talen as MeertaligConfig) : undefined,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.site.bewaard', r.lade, { siteId: site.id, versie: site.versie });
         return json({ ok: true, site });
@@ -151,6 +167,9 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
           titel: typeof r.body.titel === 'string' ? r.body.titel : undefined,
           pad: typeof r.body.pad === 'string' ? r.body.pad : undefined,
           seo: r.body.seo && typeof r.body.seo === 'object' ? (r.body.seo as SitePagina['seo']) : undefined,
+          seoUitgebreid: r.body.seoUitgebreid && typeof r.body.seoUitgebreid === 'object' ? (r.body.seoUitgebreid as SitePagina['seoUitgebreid']) : undefined,
+          lightboxen: Array.isArray(r.body.lightboxen) ? (r.body.lightboxen as SitePagina['lightboxen']) : undefined,
+          toegang: r.body.toegang && typeof r.body.toegang === 'object' ? (r.body.toegang as SitePagina['toegang']) : undefined,
           secties: Array.isArray(r.body.secties) ? (r.body.secties as SiteSectie[]) : [],
           bron: r.body.bron === 'ai' ? 'ai' : 'handmatig',
         });

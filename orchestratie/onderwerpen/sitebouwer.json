@@ -6,8 +6,8 @@
     "nl": "Visuele site- en paginabouwer SiteBouwer"
   },
   "samenvatting": {
-    "uk": "Модульний редактор у стилі Wix Harmony для окремих публічних сайтів (/s/<slug>, експорт у статичний HTML/CSS/ZIP) та сумісних блоків робочого столу (адаптер Werkblad v3): двомовні бренд-набори, адаптивні перегляди для комп’ютера/планшета/телефона, гібридний ШІ-помічник (BYOK Anthropic, Ollama або офлайн-синтез із попереднім переглядом), ізольована HTML/CSS/JS-пісочниця, аудит WCAG/LCP із виправленням в один клік та версійні ревізії під прапорцем sitebouwer-v1.",
-    "nl": "Modulaire bewerker in Harmony-stijl voor losse publieke sites (/s/<slug>, export naar statische HTML/CSS/ZIP) en Werkblad v3-blokken: tweetalige huisstijlen, responsieve weergaven, hybride AI-assistent met voorvertoning, zandbak voor widgets, WCAG/LCP-controle met eenklikherstel en revisies achter de vlag sitebouwer-v1."
+    "uk": "Модульний редактор у стилі Wix Harmony для окремих публічних сайтів (/s/<slug>, власні домени vitrine, експорт у статичний HTML/CSS/ZIP і відкритий імпорт) та сумісних блоків робочого столу (міст Werkblad v3): 12 галузевих шаблонів, 16 секцій, 6 бренд-наборів, CMS із 8 вертикалями, форми v4 (13 полів + CRM), SEO/OpenGraph/JSON-LD + 301/302, медіатека (PNG/JPEG/WebP/AVIF/GIF), SVG-роздільники, анімації, чисто-CSS Lightbox, Smart Guides 7 px, багатомовні сайти з hreflang та відкритий SKILL.md для ШІ-агентів під прапорцем sitebouwer-v1.",
+    "nl": "Modulaire bewerker in Harmony-stijl voor publieke sites (/s/<slug>, eigen domeinen vitrine, HTML/CSS/ZIP-export en open import) en Werkblad v3-blokken: 12 sitesjablonen, 16 secties, 6 huisstijlen, CMS met 8 branches, formulieren v4 (13 velden + CRM), SEO/OpenGraph/JSON-LD + 301/302, mediabibliotheek (magic-bytes), SVG-verdelers, animaties, CSS-lightbox, Smart Guides 7 px, meertalige sites met hreflang en open SKILL.md onder de vlag sitebouwer-v1."
   },
   "termen": {
     "uk": [
@@ -15,8 +15,15 @@
       "візуальний редактор",
       "сайти",
       "бренд-набір",
+      "cms колекції",
+      "форми v4",
       "пісочниця віджетів",
       "експорт zip",
+      "імпорт сайту",
+      "seo оптимізація",
+      "власний домен",
+      "медіатека",
+      "багатомовність",
       "публічний сайт"
     ],
     "nl": [
@@ -24,22 +31,44 @@
       "paginabouwer",
       "visuele editor",
       "huisstijl",
+      "cms collecties",
+      "formulieren v4",
       "zandbak widget",
       "zip export",
+      "site import",
+      "seo optimalisatie",
+      "eigen domein",
+      "mediabibliotheek",
+      "meertaligheid",
       "publieke site"
     ]
   },
   "paden": [
     "migrations/0370_sitebouwer_v1.sql",
+    "migrations/0371_sitebouwer_cms_en_formulieren.sql",
+    "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql",
+    "migrations/0373_sitebouwer_media_en_talen.sql",
     "migrations/rechten.sql",
     "shared/sitebouwer-model.ts",
     "shared/sitebouwer-audit.ts",
     "shared/sitebouwer-sjablonen.ts",
     "shared/sitebouwer-ai-patch.ts",
     "shared/sitebouwer-compiler.ts",
+    "shared/sitebouwer-cms.ts",
+    "shared/sitebouwer-seo.ts",
+    "shared/sitebouwer-vaardigheden.ts",
+    "shared/sitebouwer-animaties.ts",
+    "shared/sitebouwer-meertalig.ts",
+    "shared/sitebouwer-import.ts",
     "backend/sitebouwer-opslag.ts",
     "backend/sitebouwer-ai.ts",
     "backend/sitebouwer-routes.ts",
+    "backend/sitebouwer-cms-opslag.ts",
+    "backend/sitebouwer-cms-routes.ts",
+    "backend/sitebouwer-vitrine.ts",
+    "backend/sitebouwer-werkblad-brug.ts",
+    "backend/sitebouwer-media.ts",
+    "backend/index.ts",
     "server/start.ts",
     "src/sitebouwer/"
   ],
@@ -52,19 +81,28 @@
       "datum": "2026-12-09",
       "uk": "Реалізовано Етап 1 SiteBouwer: схему БД 0370 із FORCE RLS, прапорець sitebouwer-v1, чисте ядро моделі/аудиту/шаблонів/ШІ-патчів/компілятора ZIP, маршрути /api/owner/sitebouwer/* і публічний маршрут /s/:slug, інтерфейс Harmony Studio у вкладці «Сайти» та двосторонній адаптер Werkblad v3.",
       "nl": "Fase 1 van SiteBouwer gerealiseerd: schema 0370 met FORCE RLS, vlag sitebouwer-v1, gedeelde kern (model, audit, sjablonen, AI-patches, ZIP-compiler), routes /api/owner/sitebouwer/* en /s/:slug, Harmony Studio onder het tabblad «Sites» en Werkblad v3-adapter."
+    },
+    {
+      "taakId": "SITEBOUWER-005",
+      "tak": "feature/sitebouwer-005-volledig-20261209-141500",
+      "agent": "antigravity",
+      "model": "Claude Sonnet 4.6",
+      "datum": "2026-12-09",
+      "uk": "Повна консолідація Етапів 1–4 у гілку SITEBOUWER-005: злиття та наскрізне підключення CMS (11 типів полів, 8 вертикалей, репітери), форм Schemas v4 (13 полів, CRM, публічний маршрут /api/vitrine/inzending з form-action 'self'), SEO/JSON-LD/OpenGraph/301-302, власних доменів vitrine (DOMEIN-001), мосту Werkblad v3 та SKILL.md, медіатеки magic-bytes (PNG/JPEG/WebP/AVIF/GIF), SVG-роздільників, анімацій, Lightbox, 8-точкового масштабування зі Smart Guides 7 px, багатомовності (hreflang), відкритого імпортера ZIP/JSON/HTML, 12 шаблонів сайтів, 16 секцій і живого індикатора SEO % · A11y.",
+      "nl": "Volledige consolidatie van fase 1–4 naar SITEBOUWER-005: samenvoeging en end-to-end koppeling van CMS (11 veldtypes, 8 branches, repeaters), formulieren v4 (13 velden, CRM, publieke route /api/vitrine/inzending), SEO/JSON-LD/OpenGraph/301-302, eigen domeinen (vitrine), Werkblad v3-brug en SKILL.md, mediabibliotheek (magic-bytes), SVG-verdelers, animaties, CSS-lightbox, 8-grepen schalen met Smart Guides 7 px, meertaligheid (hreflang), open ZIP/JSON/HTML-importer, 12 sitesjablonen, 16 secties en live SEO % · A11y-badge."
     }
   ],
   "mogelijkheden": [
     {
       "id": "harmony-studio",
-      "uk": "Візуальне полотно з контекстною верхньою панеллю, бібліотекою розділів, шарами та перемиканням комп’ютер/планшет/телефон.",
-      "nl": "Visueel canvas met contextuele bovenbalk, sectiebibliotheek, lagenboom en weergave voor desktop/tablet/telefoon.",
+      "uk": "Візуальне полотно Wix Harmony з 12 шаблонами сайтів, 16 секціями, 8-точковим масштабуванням, Smart Guides 7 px, шарами та живим індикатором SEO % · A11y.",
+      "nl": "Visueel Harmony-canvas met 12 sitesjablonen, 16 secties, 8-grepen schalen, Smart Guides 7 px, lagenboom en live SEO % · A11y-indicator.",
       "staat": "actief"
     },
     {
       "id": "hybride-ai-voorstel",
-      "uk": "Гібридний ШІ-помічник (BYOK Anthropic, Ollama або детермінований офлайн-синтез) із живим прев’ю «Застосувати / Відкотити».",
-      "nl": "Hybride AI-assistent (BYOK Anthropic, Ollama of offline-synthese) met live voorvertoning «Toepassen / Terugdraaien».",
+      "uk": "Гібридний ШІ-помічник (BYOK Anthropic, Ollama або офлайн-синтез) із живим прев’ю та експортом відкритих інструментів SKILL.md.",
+      "nl": "Hybride AI-assistent (BYOK Anthropic, Ollama of offline-synthese) met live voorvertoning en open SKILL.md voor externe AI-agents.",
       "staat": "actief"
     },
     {
@@ -74,27 +112,27 @@
       "staat": "actief"
     },
     {
-      "id": "wcag-lcp-audit",
-      "uk": "Миттєвий аудит доступності WCAG 2.2 (контраст, підписи alt, єдиний H1) та швидкодії LCP з виправленням в один клік.",
-      "nl": "Directe WCAG 2.2- en LCP-controle met eenklikherstel voor contrast, alt-teksten en koppenhiërarchie.",
+      "id": "cms-en-formulieren-v4",
+      "uk": "Вбудована CMS (11 типів полів, 8 бізнес-вертикалей, чернетка/публікація, CSV/JSON з антиін’єкцією, репітери) та форми v4 (13 полів, CRM-міст, honeypot, POST /api/vitrine/inzending).",
+      "nl": "Ingebouwd CMS (11 veldtypes, 8 branches, concept/publicatie, veilige CSV/JSON, repeaters) en formulieren v4 (13 velden, CRM-brug, honeypot, POST /api/vitrine/inzending).",
       "staat": "actief"
     },
     {
-      "id": "statische-zip-export",
-      "uk": "Компіляція сайту в автономний чистий HTML5/CSS та пакування у завантажуваний архів ZIP через fflate.",
-      "nl": "Compilatie naar losse statische HTML5/CSS-bestanden en export als ZIP-archief via fflate.",
+      "id": "seo-domeinen-redirects",
+      "uk": "SEO-рушій (OpenGraph, Twitter, canonical, JSON-LD, оптимізатор «До/Після»), перенаправлення 301/302 (захист від петель/ланцюжків) та власні домени vitrine (DOMEIN-001).",
+      "nl": "SEO-engine (OpenGraph, Twitter, canonical, JSON-LD, voor/na-optimalisatie), 301/302-redirects (lus- en ketendetectie) en eigen domeinen voor vitrine.",
       "staat": "actief"
     },
     {
-      "id": "publieke-site-route",
-      "uk": "Публічний маршрут GET/HEAD /s/:slug із замороженим знімком публікації та суворим заголовком CSP (VITRINE_CSP).",
-      "nl": "Publieke route GET/HEAD /s/:slug met vastgelegde publicatie-momentopname en strikte CSP (VITRINE_CSP).",
+      "id": "media-animaties-meertalig-import",
+      "uk": "Медіатека з перевіркою magic-bytes (PNG/JPEG/WebP/AVIF/GIF, квота 50 файлів / 25 МБ), SVG-роздільники секцій, анімації, чисто-CSS Lightbox, багатомовність (hreflang) та відкритий імпорт ZIP/JSON/HTML.",
+      "nl": "Mediabibliotheek met magic-bytes-validatie (50 bestanden / 25 MB), SVG-sectieverdelers, animaties, CSS-lightbox, meertaligheid (hreflang) en open ZIP/JSON/HTML-importer.",
       "staat": "actief"
     },
     {
       "id": "werkblad-v3-adapter",
-      "uk": "Двостороннє перетворення секцій конструктора в валідні контейнери BlokInhoud для Werkblad v3 та навпаки.",
-      "nl": "Tweezijdige omzetting tussen SiteSectie en gevalideerde BlokInhoud-containers van Werkblad v3.",
+      "uk": "Повний двосторонній міст із робочим столом Mijn Ruimte Werkblad v3 (відправка секцій, імпорт блоків, контроль технічного простору).",
+      "nl": "Volledige tweezijdige brug met Mijn Ruimte Werkblad v3 (secties sturen, blokken importeren en tech-beveiliging).",
       "staat": "actief"
     }
   ],

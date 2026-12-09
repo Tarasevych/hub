@@ -160,6 +160,11 @@ export interface SiteBouwerCmsOpslag {
     siteSlug: string;
     collectieSleutel: string;
   }): Promise<{ collectie: CmsCollectie; items: CmsItem[] } | null>;
+  haalPubliekeSiteGegevens?(siteId: string): Promise<{
+    cmsCollecties: CmsCollectie[];
+    cmsItems: CmsItem[];
+    formulieren: SiteFormulierSchema[];
+  }>;
 }
 
 const kloon = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -616,6 +621,24 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         gebruikGepubliceerdeWaarden: true,
       });
       return { collectie: kloon(col.data), items: pubItems };
+    },
+
+    async haalPubliekeSiteGegevens(siteId) {
+      const pubCollecties = [...collecties.values()]
+        .filter((r) => r.data.siteId === siteId && r.data.rechten.lezen === 'iedereen')
+        .map((r) => kloon(r.data));
+      const toegestaneIds = new Set(pubCollecties.map((c) => c.id));
+      const ruweItems = [...items.values()]
+        .filter((it) => it.data.siteId === siteId && toegestaneIds.has(it.data.collectieId) && it.data.status === 'gepubliceerd')
+        .map((it) => kloon(it.data));
+      const { items: pubItems } = filterEnSorteerCmsItems(ruweItems, {
+        alleenGepubliceerd: true,
+        gebruikGepubliceerdeWaarden: true,
+      });
+      const pubFormulieren = [...formulieren.values()]
+        .filter((f) => f.data.siteId === siteId && f.data.actief)
+        .map((f) => kloon(f.data));
+      return { cmsCollecties: pubCollecties, cmsItems: pubItems, formulieren: pubFormulieren };
     },
   };
 }
@@ -1314,5 +1337,26 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       gebruikGepubliceerdeWaarden: true,
     });
     return { collectie, items };
+  },
+
+  async haalPubliekeSiteGegevens(siteId) {
+    if (!isUuid(siteId)) return { cmsCollecties: [], cmsItems: [], formulieren: [] };
+    const sys = getPool('systeem');
+    const [colRes, itemRes, formRes] = await Promise.all([
+      sys.query(`SELECT * FROM app.sitebouwer_cms_collecties WHERE site_id = $1 ORDER BY aangemaakt_op`, [siteId]),
+      sys.query(
+        `SELECT * FROM app.sitebouwer_cms_items WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY volgorde, gepubliceerd_op DESC LIMIT 500`,
+        [siteId],
+      ),
+      sys.query(`SELECT * FROM app.sitebouwer_formulieren WHERE site_id = $1 AND actief = true ORDER BY aangemaakt_op`, [siteId]),
+    ]);
+    const cmsCollecties = colRes.rows.map(mapCollectieRow).filter((c) => c.rechten.lezen === 'iedereen');
+    const colIds = new Set(cmsCollecties.map((c) => c.id));
+    const { items: cmsItems } = filterEnSorteerCmsItems(
+      itemRes.rows.map(mapItemRow).filter((it) => colIds.has(it.collectieId)),
+      { alleenGepubliceerd: true, gebruikGepubliceerdeWaarden: true },
+    );
+    const formulieren = formRes.rows.map(mapFormulierRow);
+    return { cmsCollecties, cmsItems, formulieren };
   },
 };

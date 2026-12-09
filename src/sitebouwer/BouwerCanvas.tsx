@@ -2,9 +2,16 @@
 // вставка розділу на межі, 8 ручок ресайзу, вільне перетягування зі Smart Guides (7 px), інлайн-редагування і контекстне меню.
 import { useEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react';
 import {
-  ArrowDown, ArrowUp, ChevronDown, Copy, Globe, Monitor, Plus, Smartphone, Tablet, Trash2,
+  ArrowDown, ArrowUp, ChevronDown, Copy, Database, Globe, Lock, Monitor, Plus, Smartphone, Sparkles, Tablet, Trash2,
 } from 'lucide-react';
 import WidgetZandbak from './WidgetZandbak';
+import {
+  berekenSmartGuides,
+  klemResizeRechthoek,
+  normaliseerVerdeler,
+  type ResizeGreep,
+  type SectieVerdeler,
+} from '../../shared/sitebouwer-animaties';
 import {
   sectieVoorApparaat,
   stijlVoorApparaat,
@@ -47,6 +54,36 @@ export interface BouwerCanvasProps {
 }
 
 const RICHTLIJN_DREMPEL = 7;
+const RESIZE_GREPEN: readonly ResizeGreep[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+
+const VERDELER_PADEN: Record<Exclude<SectieVerdeler['soort'], 'geen'>, string> = {
+  golf: 'M0,48 C240,116 480,0 720,56 C960,112 1080,28 1200,52 L1200,120 L0,120 Z',
+  schuin: 'M0,16 L1200,108 L1200,120 L0,120 Z',
+  boog: 'M0,120 Q600,0 1200,120 Z',
+  zigzag: 'M0,84 L120,36 L240,84 L360,36 L480,84 L600,36 L720,84 L840,36 L960,84 L1080,36 L1200,84 L1200,120 L0,120 Z',
+};
+
+function SectieVerdelerPreview({ verdeler }: { verdeler?: SectieVerdeler | boolean | null }) {
+  if (!verdeler || typeof verdeler !== 'object') return null;
+  const v = normaliseerVerdeler(verdeler);
+  if (v.soort === 'geen') return null;
+  return (
+    <div className='sb-verdeler-preview' aria-hidden='true'>
+      <svg
+        viewBox='0 0 1200 120'
+        preserveAspectRatio='none'
+        style={{
+          display: 'block',
+          width: '100%',
+          height: `${v.hoogtePx}px`,
+          transform: v.omgekeerd ? 'scaleX(-1)' : undefined,
+        }}
+      >
+        <path d={VERDELER_PADEN[v.soort]} fill={v.kleur} />
+      </svg>
+    </div>
+  );
+}
 
 export default function BouwerCanvas({
   taal, slug, thema, paginas, actiefPagina, apparaat, zoomPct, toonLeidraden, voorbeeldModus,
@@ -78,7 +115,7 @@ export default function BouwerCanvas({
     return () => window.removeEventListener('click', sluit);
   }, [ctxMenu]);
 
-  const startVrijSlepen = (ev: RPointerEvent, sectie: SiteSectie, el: SiteElement, actie: 'sleep' | 'e' | 's' | 'se') => {
+  const startVrijSlepen = (ev: RPointerEvent, sectie: SiteSectie, el: SiteElement, actie: 'sleep' | ResizeGreep) => {
     if (voorbeeldModus || el.vergrendeld || inlineEditId === el.id) return;
     if (actie === 'sleep' && sectie.indeling !== 'vrij') return;
     ev.stopPropagation();
@@ -93,28 +130,42 @@ export default function BouwerCanvas({
     const origW = el.stijl.w ?? 260;
     const origH = el.stijl.minHoogte ?? 64;
 
-    const anderen = sectie.kinderen.filter((o) => o.id !== el.id);
+    const anderenRects = sectie.kinderen
+      .filter((o) => o.id !== el.id)
+      .map((o) => ({
+        id: o.id,
+        x: o.stijl.x ?? 24,
+        y: o.stijl.y ?? 24,
+        w: o.stijl.w ?? 260,
+        h: o.stijl.minHoogte ?? 64,
+      }));
 
     const onMove = (m: PointerEvent) => {
       const dx = (m.clientX - startX) / schaal;
       const dy = (m.clientY - startY) / schaal;
       if (actie === 'sleep') {
-        let nx = Math.max(0, Math.round(origX + dx));
-        let ny = Math.max(0, Math.round(origY + dy));
-        let gx: number | undefined;
-        let gy: number | undefined;
-        for (const o of anderen) {
-          const ox = o.stijl.x ?? 0;
-          const oy = o.stijl.y ?? 0;
-          if (Math.abs(nx - ox) <= RICHTLIJN_DREMPEL) { nx = ox; gx = ox; }
-          if (Math.abs(ny - oy) <= RICHTLIJN_DREMPEL) { ny = oy; gy = oy; }
-        }
+        const gids = berekenSmartGuides(
+          { id: el.id, x: Math.max(0, origX + dx), y: Math.max(0, origY + dy), w: origW, h: origH },
+          anderenRects,
+          RICHTLIJN_DREMPEL,
+        );
+        const gx = gids.lijnen.find((l) => l.as === 'x')?.positie;
+        const gy = gids.lijnen.find((l) => l.as === 'y')?.positie;
         setSmartGids(gx !== undefined || gy !== undefined ? { x: gx, y: gy } : null);
-        onUpdateElementStijl(el.id, { x: nx, y: ny });
+        onUpdateElementStijl(el.id, { x: gids.x, y: gids.y });
       } else {
-        const patch: Partial<ElementStijl> = {};
-        if (actie === 'e' || actie === 'se') patch.w = Math.max(80, Math.round(origW + dx));
-        if (actie === 's' || actie === 'se') patch.minHoogte = Math.max(36, Math.round(origH + dy));
+        const res = klemResizeRechthoek(
+          { id: el.id, x: origX, y: origY, w: origW, h: origH },
+          actie,
+          dx,
+          dy,
+          { minW: 64, minH: 36, maxW: 1200, maxH: 1200 },
+        );
+        const patch: Partial<ElementStijl> = { w: res.w, minHoogte: res.h };
+        if (sectie.indeling === 'vrij') {
+          patch.x = res.x;
+          patch.y = res.y;
+        }
         onUpdateElementStijl(el.id, patch);
       }
     };
@@ -208,6 +259,25 @@ export default function BouwerCanvas({
           ))}
         </div>
       );
+    } else if (el.soort === 'repeater') {
+      const b = el.cmsBinding;
+      inhoud = (
+        <div className='sb-canvas-repeater'>
+          <div className='sb-canvas-repeater-kop'>
+            <Database size={14} />
+            <strong>{b?.titel || el.tekst || (uk ? 'Репітер CMS' : 'CMS-repeater')}</strong>
+            <code>{b?.collectieSleutel || 'cms'} · {b?.indeling || 'kaarten'}</code>
+          </div>
+          <div className='sb-canvas-galerij'>
+            {[1, 2, 3].map((n) => (
+              <div key={n} className='sb-canvas-gal-item'>
+                <strong>{uk ? `Запис CMS #${n}` : `CMS-item #${n}`}</strong>
+                <small>{b?.veldMapping.titelVeld || 'titel'} · {b?.veldMapping.prijsVeld || 'prijs'}</small>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
     } else if (el.soort === 'formulier') {
       inhoud = (
         <div className='sb-canvas-form'>
@@ -280,9 +350,9 @@ export default function BouwerCanvas({
         {inhoud}
         {geselecteerd && !inlineEditId && (
           <>
-            <span className='sb-greep is-e' onPointerDown={(e) => startVrijSlepen(e, sectie, el, 'e')} />
-            <span className='sb-greep is-s' onPointerDown={(e) => startVrijSlepen(e, sectie, el, 's')} />
-            <span className='sb-greep is-se' onPointerDown={(e) => startVrijSlepen(e, sectie, el, 'se')} />
+            {RESIZE_GREPEN.map((g) => (
+              <span key={g} className={`sb-greep is-${g}`} onPointerDown={(e) => startVrijSlepen(e, sectie, el, g)} />
+            ))}
           </>
         )}
       </div>
@@ -325,6 +395,12 @@ export default function BouwerCanvas({
           <Globe size={13} />
           <code>/s/{slug}{actiefPagina.pad === '/' ? '' : actiefPagina.pad}</code>
           <span className='sb-domein-badge'>vitrine</span>
+          {Boolean(actiefPagina.lightboxen?.length) && (
+            <span className='sb-domein-badge'><Sparkles size={11} /> {actiefPagina.lightboxen!.length} Lightbox</span>
+          )}
+          {actiefPagina.toegang?.modus && actiefPagina.toegang.modus !== 'iedereen' && (
+            <span className='sb-domein-badge'><Lock size={11} /> {actiefPagina.toegang.modus}</span>
+          )}
         </div>
 
         <div className='sb-browser-apparaten' role='group' aria-label={uk ? 'Перемикач екранів' : 'Apparaten'}>
@@ -383,7 +459,7 @@ export default function BouwerCanvas({
                   color: s.tekstKleur || thema.tekst,
                   padding: `${s.paddingY}px ${s.paddingX}px`,
                   minHeight: `${s.minHoogtePx}px`,
-                  borderBottom: s.verdelerOnder ? `1px solid ${thema.rand}` : undefined,
+                  borderBottom: s.verdelerOnder === true ? `1px solid ${thema.rand}` : undefined,
                 }}
                 onClick={(e) => {
                   if (voorbeeldModus) return;
@@ -391,6 +467,7 @@ export default function BouwerCanvas({
                   onSelectSectie(s.id);
                 }}
               >
+                <SectieVerdelerPreview verdeler={s.verdelerBoven} />
                 {geselecteerd && (
                   <>
                     <div className='sb-sec-badge'>
@@ -425,6 +502,7 @@ export default function BouwerCanvas({
                     <Plus size={12} /> {uk ? 'Додати розділ' : 'Sectie toevoegen'}
                   </button>
                 )}
+                <SectieVerdelerPreview verdeler={s.verdelerOnder} />
               </section>
             );
           })}

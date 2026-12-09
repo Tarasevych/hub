@@ -75,7 +75,12 @@ installeerRuimteKoppen(); /* ruimtes-scheiding (0123): no-store + Vary: Cookie +
 import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
-import { createSiteBouwerRoutes } from './sitebouwer-routes'; /* SITEBOUWER-001 (Етап 1): візуальний конструктор сайтів і сторінок */
+import { createSiteBouwerRoutes } from './sitebouwer-routes'; /* SITEBOUWER-001..005: візуальний конструктор сайтів і сторінок */
+import { createSiteBouwerCmsRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002: CMS-колекції та форми v4 */
+import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
+import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
+import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
+import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { pgDnsBronnen, pgKoppelingBronnen, pgStandBronnen } from './eigen-domein-dns-bronnen';
 import { eigenDomeinStandRoutes } from './eigen-domein-stand'; /* DOMEIN-001 Віха 4, частина 4.10 */
 import { eigenDomeinDnsKoppelingRoutes } from './eigen-domein-dns-koppeling'; /* DOMEIN-001 Віха 4, частина 4.8 */
@@ -1055,13 +1060,44 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...wrapFactoryMutations(createMailAdvancedSearchRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
   ...wrapFactoryMutations(createMailHandwritingRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
   ...metSchrijfwacht(
-    createSiteBouwerRoutes({
-      requireSession: (event, body) => ownerRequireSession(event, body),
-      vlagAan: async (u) => (await flagsBerekenen(u as never, ['sitebouwer-v1']))[0]?.value === true,
-    }),
+    {
+      ...createSiteBouwerRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerCmsRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerVitrineRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerWerkbladRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+        techToegangFn: werkbladTechToegang,
+      }),
+      ...createSiteBouwerMediaRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+    },
     (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
     'workspace.write',
-    new Set(['POST /api/owner/sitebouwer/overzicht', 'POST /api/owner/sitebouwer/site/laden']),
+    new Set([
+      'POST /api/owner/sitebouwer/overzicht',
+      'POST /api/owner/sitebouwer/site/laden',
+      'POST /api/owner/sitebouwer/cms/collecties/overzicht',
+      'POST /api/owner/sitebouwer/cms/items/overzicht',
+      'POST /api/owner/sitebouwer/cms/items/exporteren',
+      'POST /api/owner/sitebouwer/formulieren/overzicht',
+      'POST /api/owner/sitebouwer/formulieren/inzendingen/overzicht',
+      'POST /api/owner/sitebouwer/formulieren/inzendingen/exporteren',
+      'POST /api/owner/sitebouwer/vitrine/overzicht',
+      'POST /api/owner/sitebouwer/media/lijst',
+      'POST /api/owner/sitebouwer/media/voorraad',
+    ]),
   ),
   'POST /api/ecosystem/auth/start': VEROUDERDE_ROUTE_WEG,
   'POST /api/ecosystem/auth/status': VEROUDERDE_ROUTE_WEG,

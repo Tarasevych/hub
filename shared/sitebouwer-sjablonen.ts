@@ -1,4 +1,4 @@
-// SITEBOUWER-001 — бренд-набори (6 гармонійних палітр + шрифтів), 10 готових двомовних секцій та 4 стартові шаблони сайтів.
+// SITEBOUWER-005 — бренд-набори (6 гармонійних палітр + шрифтів), 16 готових двомовних секцій та 12 галузевих шаблонів сайтів.
 import {
   SITEBOUWER_SCHEMA,
   maakId,
@@ -290,6 +290,38 @@ export function maakNieuwElement(soort: SiteElementSoort, taal: BouwerTaal, them
           randDiktePx: 1,
           straalPx: thema.straalPx,
           paddingPx: 24,
+        },
+      };
+    case 'repeater':
+      return {
+        id: maakId('el'),
+        soort: 'repeater',
+        naam: t(taal, 'Динамічний список CMS', 'Dynamische CMS-lijst'),
+        tekst: t(taal, 'Колекція елементів CMS', 'CMS-collectie'),
+        cmsBinding: {
+          id: maakId('rep'),
+          collectieSleutel: 'producten',
+          titel: t(taal, 'Актуальні позиції', 'Actueel aanbod'),
+          indeling: 'kaarten',
+          kolommen: 3,
+          limiet: 6,
+          alleenGepubliceerd: true,
+          veldMapping: {
+            titelVeld: 'titel',
+            subtekstVeld: 'samenvatting',
+            afbeeldingVeld: 'afbeelding',
+            prijsVeld: 'prijs',
+            datumVeld: 'datum',
+            badgeVeld: 'categorie',
+          },
+          leegTekst: t(taal, 'Опублікуйте записи у вкладці CMS, щоб показати їх тут.', 'Publiceer items in het CMS-tabblad om ze hier te tonen.'),
+        },
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          straalPx: thema.straalPx,
+          paddingPx: 16,
         },
       };
     case 'widget-zandbak':
@@ -588,6 +620,149 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
       ],
     }),
   },
+  {
+    id: 'team-rooster',
+    titel: { uk: 'Команда експертів', nl: 'Ons team' },
+    beschrijving: { uk: 'Сітка карток фахівців із ролями та коротким профілем.', nl: 'Raster met teamleden, rollen en korte profielen.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Команда', 'Ons team'),
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 3,
+      maxBreedtePx: 1140,
+      minHoogtePx: 250,
+      paddingY: 52,
+      paddingX: 28,
+      gapPx: 20,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      perApparaat: { tablet: { kolommen: 2 }, telefoon: { kolommen: 1 } },
+      kinderen: [
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, 'Олена Коваль · Дизайн-директорка', 'Olena Koval · Ontwerpleider'), subtekst: t(taal, '10 років досвіду у бренд-системах та інтерфейсах.', '10 jaar ervaring in huisstijlen en toegankelijke interfaces.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, 'Марко Вермеєр · Архітектор рішень', 'Marco Vermeer · Technisch architect'), subtekst: t(taal, 'Швидка статична збірка, безпека та власні домени.', 'Snelle statische builds, beveiliging en eigen domeinen.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, 'Софія Мельник · SEO та контент', 'Sofie Melnyk · SEO en strategie'), subtekst: t(taal, 'Структуровані дані JSON-LD, переклади й аналітика.', 'Gestructureerde JSON-LD-data, meertaligheid en groei.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+      ],
+    }),
+  },
+  {
+    id: 'statistieken',
+    titel: { uk: 'Ключові цифри', nl: 'Cijfers & impact' },
+    beschrijving: { uk: 'Три виразні показники довіри й результатів.', nl: 'Drie heldere kerncijfers die vertrouwen wekken.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Показники', 'Kerncijfers'),
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 3,
+      maxBreedtePx: 1120,
+      minHoogtePx: 190,
+      paddingY: 44,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      perApparaat: { telefoon: { kolommen: 1 } },
+      kinderen: [
+        { id: maakId('el'), soort: 'kaart', tekst: '99/100', subtekst: t(taal, 'Оцінка швидкодії Lighthouse і чистоти коду', 'Lighthouse-score voor snelheid en schone code'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: '0 трекерів', subtekst: t(taal, 'Жодних сторонніх реп’яшків і прихованої телеметрії', 'Geen externe trackers of verborgen cookies'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: '< 5 хв', subtekst: t(taal, 'Від ідеї до власного домену й автономного ZIP', 'Van idee naar eigen domein en zelfstandige ZIP'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+      ],
+    }),
+  },
+  {
+    id: 'stappenplan',
+    titel: { uk: 'Як це працює (3 кроки)', nl: 'Hoe het werkt (3 stappen)' },
+    beschrijving: { uk: 'Покроковий процес взаємодії з клієнтом.', nl: 'Duidelijk stappenplan van aanvraag tot resultaat.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Процес роботи', 'Stappenplan'),
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 3,
+      maxBreedtePx: 1140,
+      minHoogtePx: 240,
+      paddingY: 50,
+      paddingX: 28,
+      gapPx: 20,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      perApparaat: { tablet: { kolommen: 2 }, telefoon: { kolommen: 1 } },
+      kinderen: [
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '1. Оберіть формат', '1. Kies uw pakket'), subtekst: t(taal, 'Погодьте вимоги, терміни й обсяг завдань у короткому брифу.', 'Bepaal wensen, planning en omvang in een korte intake.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '2. Побудова й перевірка', '2. Ontwerp & controle'), subtekst: t(taal, 'Контроль доступності WCAG, SEO-структури та адаптивності.', 'Controle op WCAG-toegankelijkheid, SEO en mobiele weergave.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '3. Запуск і супровід', '3. Lancering & beheer'), subtekst: t(taal, 'Публікація на власному домені й легке оновлення в один клік.', 'Livegang op eigen domein met eenvoudig onderhoud.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+      ],
+    }),
+  },
+  {
+    id: 'cta-banner',
+    titel: { uk: 'Заклик до дії (CTA-банер)', nl: 'Actiebanner (CTA)' },
+    beschrijving: { uk: 'Акцентний блок із заголовком і кнопкою переходу.', nl: 'Opvallend blok met koptekst en directe actieknop.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Заклик до дії', 'Actiebanner'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1040,
+      minHoogtePx: 210,
+      paddingY: 52,
+      paddingX: 32,
+      gapPx: 16,
+      achtergrond: thema.primair,
+      tekstKleur: knopTekstVoor(thema.primair),
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Готові запустити власний проєкт сьогодні?', 'Klaar om vandaag nog te starten?'), stijl: { groottePx: 32, gewicht: 700, tekstKleur: knopTekstVoor(thema.primair) } },
+        { id: maakId('el'), soort: 'tekst', tekst: t(taal, 'Залиште заявку або перейдіть до налаштування тарифу без жодних зобов’язань.', 'Stuur een vrijblijvend bericht of bekijk de beschikbare mogelijkheden.'), stijl: { groottePx: 16, tekstKleur: knopTekstVoor(thema.primair), doorzichtigheid: 0.92 } },
+        { ...maakNieuwElement('knop', taal, thema), tekst: t(taal, 'Залишити заявку', 'Direct aanvragen'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, straalPx: thema.straalPx, paddingPx: 14, minHoogte: 46, gewicht: 600 } },
+      ],
+    }),
+  },
+  {
+    id: 'cms-showcase',
+    titel: { uk: 'Динамічна вітрина CMS', nl: 'Dynamische CMS-showcase' },
+    beschrijving: { uk: 'Прив’язаний репітер колекції CMS (товари, події, статті).', nl: 'Gekoppelde CMS-repeater voor producten, blogs of evenementen.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Каталог CMS', 'CMS-catalogus'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1140,
+      minHoogtePx: 260,
+      paddingY: 48,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Актуальні матеріали та позиції', 'Actueel aanbod & artikelen'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
+        maakNieuwElement('repeater', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'afspraken-blok',
+    titel: { uk: 'Бронювання і запис', nl: 'Afspraken & boeking' },
+    beschrijving: { uk: 'Секція консультацій із форматом зустрічей і записом.', nl: 'Consultatiesectie met afsprakenvormen en aanmeldformulier.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Запис на консультацію', 'Afspraak maken'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 880,
+      minHoogtePx: 280,
+      paddingY: 50,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Оберіть зручний час зустрічі', 'Plan uw kennismakingsgesprek'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
+        { id: maakId('el'), soort: 'tekst', tekst: t(taal, 'Онлайн або в студії · 30 або 60 хвилин із підготовленим планом дій.', 'Online of op locatie · 30 of 60 minuten met een concreet actieplan.'), stijl: { groottePx: 16, tekstKleur: thema.gedempt } },
+        maakNieuwElement('formulier', taal, thema),
+      ],
+    }),
+  },
 ];
 
 export const maakSectieVanSjabloon = (sjabloonId: string, taal: BouwerTaal, thema: SiteThemaTokens): SiteSectie => {
@@ -595,8 +770,23 @@ export const maakSectieVanSjabloon = (sjabloonId: string, taal: BouwerTaal, them
   return def.maak(taal, thema);
 };
 
+export type SiteSjabloonId =
+  | 'leeg'
+  | 'zakelijk'
+  | 'portfolio'
+  | 'product'
+  | 'winkel'
+  | 'afspraken'
+  | 'restaurant'
+  | 'blog'
+  | 'evenementen'
+  | 'tarieven'
+  | 'donaties'
+  | 'agentschap';
+
 export interface SiteSjabloonDef {
-  id: 'leeg' | 'zakelijk' | 'portfolio' | 'product';
+  id: SiteSjabloonId;
+  categorie: { uk: string; nl: string };
   titel: { uk: string; nl: string };
   beschrijving: { uk: string; nl: string };
   standaardMerkId: string;
@@ -605,26 +795,86 @@ export interface SiteSjabloonDef {
 export const SITE_SJABLONEN: readonly SiteSjabloonDef[] = [
   {
     id: 'zakelijk',
+    categorie: { uk: 'Бізнес', nl: 'Zakelijk' },
     titel: { uk: 'Бізнес-вітрина', nl: 'Zakelijke site' },
     beschrijving: { uk: 'Готовий лендинг із головним екраном, перевагами, тарифами, відгуками та контактами.', nl: 'Complete startsite met hero, voordelen, tarieven, ervaringen en contact.' },
     standaardMerkId: 'harmony-warm',
   },
   {
     id: 'portfolio',
+    categorie: { uk: 'Творчість', nl: 'Portfolio' },
     titel: { uk: 'Портфоліо студії', nl: 'Studio portfolio' },
     beschrijving: { uk: 'Темний студійний макет для демонстрації робіт, підходу та запитів клієнтів.', nl: 'Donker studio-ontwerp voor projecten, aanpak en aanvragen.' },
     standaardMerkId: 'grafiet-studio',
   },
   {
     id: 'product',
+    categorie: { uk: 'Продукт', nl: 'Product' },
     titel: { uk: 'Запуск продукту', nl: 'Productlancering' },
     beschrijving: { uk: 'Сторінка продукту з тарифами, FAQ та інтерактивним калькулятором у пісочниці.', nl: 'Productpagina met tarieven, FAQ en interactieve calculator.' },
     standaardMerkId: 'oceaan-ruimte',
   },
   {
+    id: 'winkel',
+    categorie: { uk: 'Комерція', nl: 'Winkel' },
+    titel: { uk: 'Інтернет-крамниця', nl: 'Webwinkel' },
+    beschrijving: { uk: 'Вітрина товарів із динамічним CMS-репітером, перевагами доставки та формою замовлення.', nl: 'Productetalage met CMS-repeater, voordelen en bestelaanvraag.' },
+    standaardMerkId: 'harmony-warm',
+  },
+  {
+    id: 'afspraken',
+    categorie: { uk: 'Послуги', nl: 'Afspraken' },
+    titel: { uk: 'Запис і консультації', nl: 'Afspraken & boekingen' },
+    beschrijving: { uk: 'Сайт спеціаліста чи клініки з кроками роботи, командою, відгуками та формою запису.', nl: 'Praktijk- of adviessite met stappenplan, team, ervaringen en afsprakenformulier.' },
+    standaardMerkId: 'smaragd-natuur',
+  },
+  {
+    id: 'restaurant',
+    categorie: { uk: 'Гастрономія', nl: 'Horeca' },
+    titel: { uk: 'Ресторан і меню', nl: 'Restaurant & menu' },
+    beschrijving: { uk: 'Тепла вітрина закладу з добіркою страв, історією кухні, відгуками та резервуванням столика.', nl: 'Sfeervolle horecasite met menugalerij, verhaal, beoordelingen en reservering.' },
+    standaardMerkId: 'harmony-warm',
+  },
+  {
+    id: 'blog',
+    categorie: { uk: 'Публікації', nl: 'Blog' },
+    titel: { uk: 'Авторський блог і медіа', nl: 'Blog & publicaties' },
+    beschrijving: { uk: 'Редакційний макет із CMS-стрічкою статей, профілем автора та підпискою.', nl: 'Redactioneel ontwerp met CMS-artikelenoverzicht, auteursprofiel en contact.' },
+    standaardMerkId: 'helder-minimaal',
+  },
+  {
+    id: 'evenementen',
+    categorie: { uk: 'Події', nl: 'Evenementen' },
+    titel: { uk: 'Конференції та події', nl: 'Evenementen & conferenties' },
+    beschrijving: { uk: 'Афіша подій із програмою, спікерами, цифрами та реєстрацією учасників.', nl: 'Evenementensite met programma, sprekers, kerncijfers en aanmelding.' },
+    standaardMerkId: 'nacht-neon',
+  },
+  {
+    id: 'tarieven',
+    categorie: { uk: 'Сервіси', nl: 'Diensten' },
+    titel: { uk: 'Платформа й тарифи (SaaS)', nl: 'Diensten & tarieven' },
+    beschrijving: { uk: 'Сторінка сервісу з порівнянням пакетів, цифрами довіри, FAQ та CTA-банером.', nl: 'Dienstensite met pakketvergelijking, kerncijfers, veelgestelde vragen en CTA.' },
+    standaardMerkId: 'oceaan-ruimte',
+  },
+  {
+    id: 'donaties',
+    categorie: { uk: 'Спільнота', nl: 'Goede doelen' },
+    titel: { uk: 'Ініціатива та збір підтримки', nl: 'Stichting & donaties' },
+    beschrijving: { uk: 'Прозора сторінка фонду з місією, результатами в цифрах, форматами участі й формою.', nl: 'Transparante stichtingssite met missie, impactcijfers, bijdragen en contact.' },
+    standaardMerkId: 'smaragd-natuur',
+  },
+  {
+    id: 'agentschap',
+    categorie: { uk: 'Студія', nl: 'Bureau' },
+    titel: { uk: 'Агентство повного циклу', nl: 'Creatief bureau' },
+    beschrijving: { uk: 'Корпоративний макет із кейсами, командою, процесом у 3 кроки та брифом проєкту.', nl: 'Bureausite met projecten, team, stappenplan en aanvraagformulier.' },
+    standaardMerkId: 'grafiet-studio',
+  },
+  {
     id: 'leeg',
+    categorie: { uk: 'Старт', nl: 'Basis' },
     titel: { uk: 'Чистий аркуш', nl: 'Leeg canvas' },
-    beschrijving: { uk: 'Мінімальна стартова сторінка: один заголовок і кнопка для побудови з нуля.', nl: 'Minimale beginpagina om vanaf nul op te bouwen.' },
+    beschrijving: { uk: 'Мінімальна стартова сторінка: шапка, заголовок і кнопка для побудови з нуля.', nl: 'Minimale beginpagina om vanaf nul op te bouwen.' },
     standaardMerkId: 'helder-minimaal',
   },
 ];
@@ -633,7 +883,7 @@ export function bouwStartSiteDocument(invoer: {
   id?: string;
   titel: string;
   slug?: string;
-  sjabloonId?: SiteSjabloonDef['id'];
+  sjabloonId?: SiteSjabloonId;
   merkId?: string;
   taal?: BouwerTaal;
 }): SiteDocument {
@@ -645,37 +895,128 @@ export function bouwStartSiteDocument(invoer: {
   const slug = normaliseerSlug(invoer.slug || titel);
 
   let secties: SiteSectie[];
-  if (sjabloon.id === 'leeg') {
-    secties = [maakSectieVanSjabloon('kop-nav', taal, thema), maakSectieVanSjabloon('held-modern', taal, thema), maakSectieVanSjabloon('voet-master', taal, thema)];
-  } else if (sjabloon.id === 'portfolio') {
-    secties = [
-      maakSectieVanSjabloon('kop-nav', taal, thema),
-      maakSectieVanSjabloon('held-modern', taal, thema),
-      maakSectieVanSjabloon('galerij-raster', taal, thema),
-      maakSectieVanSjabloon('over-ons', taal, thema),
-      maakSectieVanSjabloon('contact-formulier', taal, thema),
-      maakSectieVanSjabloon('voet-master', taal, thema),
-    ];
-  } else if (sjabloon.id === 'product') {
-    secties = [
-      maakSectieVanSjabloon('kop-nav', taal, thema),
-      maakSectieVanSjabloon('held-modern', taal, thema),
-      maakSectieVanSjabloon('voordelen-drie', taal, thema),
-      maakSectieVanSjabloon('tarieven-drie', taal, thema),
-      maakSectieVanSjabloon('veelgestelde-vragen', taal, thema),
-      maakSectieVanSjabloon('contact-formulier', taal, thema),
-      maakSectieVanSjabloon('voet-master', taal, thema),
-    ];
-  } else {
-    secties = [
-      maakSectieVanSjabloon('kop-nav', taal, thema),
-      maakSectieVanSjabloon('held-modern', taal, thema),
-      maakSectieVanSjabloon('voordelen-drie', taal, thema),
-      maakSectieVanSjabloon('tarieven-drie', taal, thema),
-      maakSectieVanSjabloon('ervaringen', taal, thema),
-      maakSectieVanSjabloon('contact-formulier', taal, thema),
-      maakSectieVanSjabloon('voet-master', taal, thema),
-    ];
+  switch (sjabloon.id) {
+    case 'leeg':
+      secties = [maakSectieVanSjabloon('kop-nav', taal, thema), maakSectieVanSjabloon('held-modern', taal, thema), maakSectieVanSjabloon('voet-master', taal, thema)];
+      break;
+    case 'portfolio':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('galerij-raster', taal, thema),
+        maakSectieVanSjabloon('over-ons', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'product':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('voordelen-drie', taal, thema),
+        maakSectieVanSjabloon('tarieven-drie', taal, thema),
+        maakSectieVanSjabloon('veelgestelde-vragen', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'winkel':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('cms-showcase', taal, thema),
+        maakSectieVanSjabloon('voordelen-drie', taal, thema),
+        maakSectieVanSjabloon('veelgestelde-vragen', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'afspraken':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('stappenplan', taal, thema),
+        maakSectieVanSjabloon('team-rooster', taal, thema),
+        maakSectieVanSjabloon('afspraken-blok', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'restaurant':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('galerij-raster', taal, thema),
+        maakSectieVanSjabloon('over-ons', taal, thema),
+        maakSectieVanSjabloon('ervaringen', taal, thema),
+        maakSectieVanSjabloon('afspraken-blok', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'blog':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('cms-showcase', taal, thema),
+        maakSectieVanSjabloon('over-ons', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'evenementen':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('statistieken', taal, thema),
+        maakSectieVanSjabloon('team-rooster', taal, thema),
+        maakSectieVanSjabloon('tarieven-drie', taal, thema),
+        maakSectieVanSjabloon('afspraken-blok', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'tarieven':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('tarieven-drie', taal, thema),
+        maakSectieVanSjabloon('statistieken', taal, thema),
+        maakSectieVanSjabloon('veelgestelde-vragen', taal, thema),
+        maakSectieVanSjabloon('cta-banner', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'donaties':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('statistieken', taal, thema),
+        maakSectieVanSjabloon('stappenplan', taal, thema),
+        maakSectieVanSjabloon('cta-banner', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    case 'agentschap':
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('galerij-raster', taal, thema),
+        maakSectieVanSjabloon('team-rooster', taal, thema),
+        maakSectieVanSjabloon('stappenplan', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
+    default:
+      secties = [
+        maakSectieVanSjabloon('kop-nav', taal, thema),
+        maakSectieVanSjabloon('held-modern', taal, thema),
+        maakSectieVanSjabloon('voordelen-drie', taal, thema),
+        maakSectieVanSjabloon('tarieven-drie', taal, thema),
+        maakSectieVanSjabloon('ervaringen', taal, thema),
+        maakSectieVanSjabloon('contact-formulier', taal, thema),
+        maakSectieVanSjabloon('voet-master', taal, thema),
+      ];
+      break;
   }
 
   // Персоналізуємо бренд у шапці сайту

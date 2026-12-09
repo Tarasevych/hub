@@ -226,8 +226,8 @@ export default function BouwerAnimatieEnLightboxPaneel({
 
           <small style={{ color: 'var(--muted)' }}>
             {uk
-              ? 'Доступність WCAG: правило @media (prefers-reduced-motion: reduce) автоматично вимикає рух без !important.'
-              : 'WCAG-toegankelijkheid: @media (prefers-reduced-motion: reduce) schakelt beweging automatisch uit zonder !important.'}
+              ? 'Доступність WCAG: правило @media (prefers-reduced-motion: reduce) автоматично вимикає рух без примусових перевизначень.'
+              : 'WCAG-toegankelijkheid: @media (prefers-reduced-motion: reduce) schakelt beweging automatisch uit zonder geforceerde CSS-regels.'}
           </small>
 
           <pre style={{ margin: 0, padding: '10px', borderRadius: '8px', background: 'var(--surface)', overflowX: 'auto', fontSize: '12px' }}>

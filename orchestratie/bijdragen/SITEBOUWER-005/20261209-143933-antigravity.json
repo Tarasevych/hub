@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-005/20261209-143933-antigravity",
+  "taakId": "SITEBOUWER-005",
+  "tijd": "2026-12-09T14:39:33.916Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Sonnet 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Повна консолідація SITEBOUWER-001..004 у гілку SITEBOUWER-005: 12 шаблонів, 16 секцій, CMS, форми v4, SEO/JSON-LD, домени vitrine, Werkblad v3, SKILL.md, медіатека, SVG-роздільники, анімації, Lightbox, багатомовність та відкритий імпортер"
+  },
+  "waarom": {
+    "uk": "Випуск єдиного перевіреного релізного пакета SiteBouwer під прапорцем sitebouwer-v1"
+  },
+  "bouwtVoortOp": [
+    "SITEBOUWER-001/20261209-121749-antigravity"
+  ],
+  "tak": "feature/sitebouwer-005-volledig-20261209-141500",
+  "pr": null,
+  "commits": [
+    "39ecc10e5e7ed2f2239c0ee91778407dc12476b7",
+    "0659524c9b85560978feb5a23c59a1bd97fcdc91",
+    "87489f3fd5e98480c45cf1a375270bc5393cf1c5",
+    "a9590ae7734b5531db2ffd1424f82d238ea222dd",
+    "c05d941f2ac8878f94ea54b7157537f1e42df770",
+    "77aef938420cb7e7e2dbb1bcd58849510a774a4e",
+    "148be1a466cc51dbbb29581cd309a0ed6d425955"
+  ],
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}

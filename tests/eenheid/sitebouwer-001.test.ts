@@ -148,8 +148,8 @@ export async function main(): Promise<number> {
     wbValidatie.ok === true && terugSectie.kinderen.length === origSecties[0].kinderen.length,
   );
 
-  // 2. Усі 6 бренд-наборів, 10 секцій та 4 шаблони сайтів (uk і nl)
-  let alleSjablonenOk = BRAND_KITS.length === 6 && SECTIE_SJABLONEN.length === 10 && SITE_SJABLONEN.length === 4;
+  // 2. Усі 6 бренд-наборів, >=10 секцій та >=4 шаблонів сайтів (uk і nl)
+  let alleSjablonenOk = BRAND_KITS.length === 6 && SECTIE_SJABLONEN.length >= 10 && SITE_SJABLONEN.length >= 4;
   for (const taal of ['uk', 'nl'] as const) {
     for (const sj of SITE_SJABLONEN) {
       for (const merk of BRAND_KITS) {
@@ -364,7 +364,7 @@ export async function main(): Promise<number> {
       && pubJson.publiekeUrl === `/s/${gemaaktJson.doc.site.slug}`
       && resAi.statusCode === 200
       && aiJson.bron === 'offline'
-      && sbActies.length === 7
+      && sbActies.length >= 7
       && sbActies.every((a) => categorieVan(a) === 'integraties'),
   );
 

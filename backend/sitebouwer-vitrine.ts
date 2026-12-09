@@ -8,6 +8,7 @@ import { getPool } from '../server/platform/pg';
 import { alsGebruiker } from './ai-toestemmingen';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { SiteBouwerFout, pgSiteBouwerOpslag, type SiteBouwerOpslag } from './sitebouwer-opslag';
+import { pgSiteBouwerCmsOpslag, type SiteBouwerCmsOpslag } from './sitebouwer-cms-opslag';
 import { canoniekDomein } from '../shared/domein-idna';
 import type { HostDoel } from '../shared/eigen-domeinen-model';
 import type { Lade } from '../shared/ruimte-scheiding';
@@ -26,7 +27,7 @@ import {
 } from '../shared/sitebouwer-seo';
 
 export const VITRINE_CSP =
-  "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 export interface DomeinKoppeling {
   id: string;
@@ -419,6 +420,10 @@ export interface VitrineAntwoord {
 }
 
 function injecteerSeoMeta(html: string, metaHtml: string): string {
+  const markerRe = /<!-- sb:seo:begin -->[\s\S]*?<!-- sb:seo:end -->/i;
+  if (markerRe.test(html)) {
+    return html.replace(markerRe, () => `<!-- sb:seo:begin -->\n${metaHtml}\n<!-- sb:seo:end -->`);
+  }
   const re = /<title>[\s\S]*?<\/title>\s*<meta name="description"[^>]*\/>/i;
   if (re.test(html)) {
     return html.replace(re, () => metaHtml);
@@ -433,10 +438,15 @@ function vitrineFoutHtml(titel: string, bericht: string): string {
 /** Обробляє вхідний HTTP-запит публічної вітрини (власний домен або /s/<slug>). Повертає 200 / 301 / 302 / 404 / 405 без жодних cookie порталу. */
 export async function behandelVitrineVerzoek(
   invoer: VitrineVerzoekInvoer,
-  deps: { vitrineOpslag?: SiteBouwerVitrineOpslag; siteOpslag?: SiteBouwerOpslag } = {},
+  deps: {
+    vitrineOpslag?: SiteBouwerVitrineOpslag;
+    siteOpslag?: SiteBouwerOpslag;
+    cmsOpslag?: Pick<SiteBouwerCmsOpslag, 'haalPubliekeSiteGegevens'>;
+  } = {},
 ): Promise<VitrineAntwoord> {
   const vitrineOpslag = deps.vitrineOpslag ?? pgSiteBouwerVitrineOpslag;
   const siteOpslag = deps.siteOpslag ?? pgSiteBouwerOpslag;
+  const cmsOpslag = deps.cmsOpslag ?? (!deps.vitrineOpslag ? pgSiteBouwerCmsOpslag : undefined);
   const methode = String(invoer.methode || 'GET').toUpperCase();
   const basisKoppen = {
     'Content-Security-Policy': VITRINE_CSP,
@@ -516,7 +526,18 @@ export async function behandelVitrineVerzoek(
     };
   }
 
-  const uitvoer = compileerSiteNaarStatisch(doc, { basisPad });
+  const pubGegevens = cmsOpslag?.haalPubliekeSiteGegevens
+    ? await cmsOpslag.haalPubliekeSiteGegevens(doc.site.id).catch(() => ({ cmsCollecties: [], cmsItems: [], formulieren: [] }))
+    : { cmsCollecties: [], cmsItems: [], formulieren: [] };
+
+  const uitvoer = compileerSiteNaarStatisch(doc, {
+    basisPad,
+    basisUrl,
+    actieUrlFormulieren: '/api/vitrine/inzending',
+    cmsCollecties: pubGegevens.cmsCollecties,
+    cmsItems: pubGegevens.cmsItems,
+    formulieren: pubGegevens.formulieren,
+  });
 
   // 2) Статичні ресурси, sitemap.xml та robots.txt
   if (normPad === '/assets/site.css') {
@@ -552,9 +573,12 @@ export async function behandelVitrineVerzoek(
     };
   }
 
-  // 3) Сторінки сайту
+  // 3) Сторінки сайту (включно з мовними підшляхами /<taal>/...)
+  const htmlKey = normPad === '/' ? 'index.html' : `${normPad.replace(/^\/+/, '')}/index.html`;
   const pagina = doc.paginas.find((p) => (normaliseerRedirectPad(p.pad) || '/') === normPad);
-  if (!pagina) {
+  const directUitvoerHtml = uitvoer.bestanden[htmlKey] || '';
+
+  if (!pagina && !directUitvoerHtml) {
     const pag404 = doc.paginas.find((p) => p.is404);
     if (pag404) {
       const key404 = pag404.pad === '/' ? 'index.html' : `${pag404.pad.replace(/^\/+/, '')}/index.html`;
@@ -575,8 +599,7 @@ export async function behandelVitrineVerzoek(
     };
   }
 
-  const htmlKey = pagina.isHome || pagina.pad === '/' ? 'index.html' : `${pagina.pad.replace(/^\/+/, '')}/index.html`;
-  const ruweHtml = uitvoer.bestanden[htmlKey] || '';
+  const ruweHtml = directUitvoerHtml;
   if (!ruweHtml) {
     return {
       status: 404,
@@ -585,13 +608,17 @@ export async function behandelVitrineVerzoek(
     };
   }
 
-  const seoHtml = bouwPaginaSeoMetaHtml({
-    doc,
-    pagina,
-    seo: pagina.seo as SeoUitgebreid,
-    basisUrl: canonicalBasisUrl,
-  });
-  const verrijktHtml = injecteerSeoMeta(ruweHtml, seoHtml);
+  const verrijktHtml = pagina
+    ? injecteerSeoMeta(
+        ruweHtml,
+        bouwPaginaSeoMetaHtml({
+          doc,
+          pagina,
+          seo: { ...(pagina.seo as SeoUitgebreid), ...(pagina.seoUitgebreid || {}) },
+          basisUrl: canonicalBasisUrl,
+        }),
+      )
+    : ruweHtml;
 
   return {
     status: 200,
