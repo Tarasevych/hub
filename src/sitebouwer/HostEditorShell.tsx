@@ -11,11 +11,17 @@ import {
 } from 'react';
 import './sitebouwer.css';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Check,
+  Code2,
+  Columns3,
   Eye,
   EyeOff,
   History,
   Layers,
+  LayoutGrid,
   Monitor,
   Move,
   Paintbrush,
@@ -24,6 +30,7 @@ import {
   Redo2,
   Rocket,
   RotateCcw,
+  Rows3,
   Save,
   Smartphone,
   Sparkles,
@@ -53,12 +60,16 @@ import {
 } from '../../shared/sitebouwer-host-model';
 import {
   maakId,
+  veiligeAfbeeldingSrc,
   veiligeHref,
   voegElementToeAanSectie,
   verwijderElement as verwijderSectieElement,
+  wijzigElement,
+  zoekElement,
   type BouwerApparaat,
   type BouwerTaal,
   type ElementStijl,
+  type SiteElement,
   type SiteElementSoort,
   type SitePagina,
   type SiteSectie,
@@ -131,6 +142,20 @@ export default function HostEditorOverlay({
   const [bewaarStatus, setBewaarStatus] = useState<'idle' | 'concept' | 'bezig' | 'opgeslagen' | 'fout'>('idle');
   const [melding, setMelding] = useState<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
+  const conceptRef = useRef<HostSiteOntwerp>(concept);
+  const undoRef = useRef<HostSiteOntwerp[]>([]);
+  const redoRef = useRef<HostSiteOntwerp[]>([]);
+  const editSeqRef = useRef(0);
+  conceptRef.current = concept;
+  undoRef.current = undoStack;
+  redoRef.current = redoStack;
+
+  const clearPendingSave = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+  }, []);
 
   // Режим редагування: вибір DOM-елемента або вставленої секції
   const [voorbeeldModus, setVoorbeeldModus] = useState(false);
@@ -150,6 +175,8 @@ export default function HostEditorOverlay({
   const [inlineDomTekst, setInlineDomTekst] = useState<string | null>(null);
   const [geselecteerdSectieId, setGeselecteerdSectieId] = useState<string | null>(null);
   const [geselecteerdElementId, setGeselecteerdElementId] = useState<string | null>(null);
+  const [inlineInvoegTekst, setInlineInvoegTekst] = useState<string | null>(null);
+  const [zandbakCodeOpen, setZandbakCodeOpen] = useState(false);
 
   // Власні сторінки
   const [actiefCustomPagId, setActiefCustomPagId] = useState<string | null>(() => {
@@ -179,7 +206,10 @@ export default function HostEditorOverlay({
       setMagBewerken(kan);
       onKanBewerkenChange?.(kan);
       setGepubliceerd(res.gepubliceerd ?? null);
-      if (kan && res.concept) setConcept(res.concept);
+      if (kan && res.concept) {
+        conceptRef.current = res.concept;
+        setConcept(res.concept);
+      }
       if (Array.isArray(res.revisies)) setRevisies(res.revisies);
     } catch {
       // Публічний або тимчасовий збій мережі не ламає основний сайт
@@ -244,8 +274,10 @@ export default function HostEditorOverlay({
     };
   }, [actief, zichtbaarOntwerp, paginaSleutel, apparaat, bewerkModus, voorbeeldModus, workspaceEl]);
 
-  const bewaarConceptNu = useCallback(async (doelDoc: HostSiteOntwerp, bron: 'handmatig' | 'ai' = 'handmatig', omschrijving?: string) => {
-    if (!magBewerken) return;
+  const bewaarConceptNu = useCallback(async (doelDoc: HostSiteOntwerp, bron: 'handmatig' | 'ai' = 'handmatig', omschrijving?: string): Promise<boolean> => {
+    if (!magBewerken) return false;
+    clearPendingSave();
+    const seqAtSend = editSeqRef.current;
     setBewaarStatus('bezig');
     try {
       const ant = await hostSiteKlant.bewaren(tabContext, {
@@ -254,54 +286,85 @@ export default function HostEditorOverlay({
         bron,
         omschrijving,
       });
-      setConcept(ant.concept);
+      if (editSeqRef.current === seqAtSend) {
+        conceptRef.current = ant.concept;
+        setConcept(ant.concept);
+        setBewaarStatus('opgeslagen');
+      } else {
+        const merged = { ...conceptRef.current, versie: ant.concept.versie, status: ant.concept.status };
+        conceptRef.current = merged;
+        setConcept(merged);
+        setBewaarStatus('concept');
+        saveTimerRef.current = window.setTimeout(() => {
+          void bewaarConceptNu(conceptRef.current);
+        }, 450);
+      }
       if (ant.revisie) setRevisies((r) => [ant.revisie!, ...r]);
-      setBewaarStatus('opgeslagen');
+      return true;
     } catch (err) {
       setBewaarStatus('fout');
       setMelding(err instanceof Error ? err.message : String(err));
+      return false;
     }
-  }, [magBewerken, tabContext]);
+  }, [magBewerken, tabContext, clearPendingSave]);
 
   const commitConcept = useCallback((updater: (prev: HostSiteOntwerp) => HostSiteOntwerp) => {
-    setConcept((prev) => {
-      const next = updater(prev);
-      setUndoStack((u) => [...u.slice(-(MAX_UNDO - 1)), prev]);
-      setRedoStack([]);
-      setBewaarStatus('concept');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(() => {
-        void bewaarConceptNu(next);
-      }, 650);
-      return next;
-    });
-  }, [bewaarConceptNu]);
+    const prev = conceptRef.current;
+    const next = updater(prev);
+    editSeqRef.current += 1;
+    conceptRef.current = next;
+    setConcept(next);
+    const nextUndo = [...undoRef.current.slice(-(MAX_UNDO - 1)), prev];
+    undoRef.current = nextUndo;
+    redoRef.current = [];
+    setUndoStack(nextUndo);
+    setRedoStack([]);
+    setBewaarStatus('concept');
+    clearPendingSave();
+    saveTimerRef.current = window.setTimeout(() => {
+      void bewaarConceptNu(conceptRef.current);
+    }, 650);
+  }, [bewaarConceptNu, clearPendingSave]);
 
   const undo = useCallback(() => {
-    setUndoStack((u) => {
-      if (!u.length) return u;
-      const vorig = { ...u[u.length - 1], versie: concept.versie };
-      setRedoStack((r) => [concept, ...r.slice(0, MAX_UNDO - 1)]);
-      setConcept(vorig);
-      setBewaarStatus('concept');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(() => { void bewaarConceptNu(vorig); }, 650);
-      return u.slice(0, -1);
-    });
-  }, [concept, bewaarConceptNu]);
+    const u = undoRef.current;
+    if (!u.length) return;
+    const huidig = conceptRef.current;
+    const vorig = { ...u[u.length - 1], versie: huidig.versie };
+    const nextUndo = u.slice(0, -1);
+    const nextRedo = [huidig, ...redoRef.current.slice(0, MAX_UNDO - 1)];
+    editSeqRef.current += 1;
+    conceptRef.current = vorig;
+    undoRef.current = nextUndo;
+    redoRef.current = nextRedo;
+    setUndoStack(nextUndo);
+    setRedoStack(nextRedo);
+    setConcept(vorig);
+    setBewaarStatus('concept');
+    clearPendingSave();
+    saveTimerRef.current = window.setTimeout(() => { void bewaarConceptNu(conceptRef.current); }, 650);
+  }, [bewaarConceptNu, clearPendingSave]);
 
   const redo = useCallback(() => {
-    setRedoStack((r) => {
-      if (!r.length) return r;
-      const volgend = { ...r[0], versie: concept.versie };
-      setUndoStack((u) => [...u.slice(-(MAX_UNDO - 1)), concept]);
-      setConcept(volgend);
-      setBewaarStatus('concept');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(() => { void bewaarConceptNu(volgend); }, 650);
-      return r.slice(1);
-    });
-  }, [concept, bewaarConceptNu]);
+    const r = redoRef.current;
+    if (!r.length) return;
+    const huidig = conceptRef.current;
+    const volgend = { ...r[0], versie: huidig.versie };
+    const nextRedo = r.slice(1);
+    const nextUndo = [...undoRef.current.slice(-(MAX_UNDO - 1)), huidig];
+    editSeqRef.current += 1;
+    conceptRef.current = volgend;
+    undoRef.current = nextUndo;
+    redoRef.current = nextRedo;
+    setUndoStack(nextUndo);
+    setRedoStack(nextRedo);
+    setConcept(volgend);
+    setBewaarStatus('concept');
+    clearPendingSave();
+    saveTimerRef.current = window.setTimeout(() => { void bewaarConceptNu(conceptRef.current); }, 650);
+  }, [bewaarConceptNu, clearPendingSave]);
+
+  useEffect(() => () => clearPendingSave(), [clearPendingSave]);
 
   // Перехоплювач кліків наживо по реальній сторінці у режимі редагування
   useEffect(() => {
@@ -327,6 +390,8 @@ export default function HostEditorOverlay({
       setGeselecteerdSectieId(null);
       setGeselecteerdElementId(null);
       setInlineDomTekst(null);
+      setInlineInvoegTekst(null);
+      setZandbakCodeOpen(false);
       setGeselecteerdDom({
         sleutel,
         label: bestaande?.label || leesElementLabel(doel),
@@ -358,6 +423,44 @@ export default function HostEditorOverlay({
       document.removeEventListener('dblclick', onDbl, true);
     };
   }, [bewerkModus, voorbeeldModus, magBewerken, workspaceEl, concept, paginaSleutel]);
+
+  // Синхронізуємо координати рамки виділення DOM-елемента після змін, прокрутки або зміни вікна
+  useEffect(() => {
+    if (!bewerkModus || voorbeeldModus || !geselecteerdDom) return;
+    const sleutel = geselecteerdDom.sleutel;
+    const herbereken = () => {
+      try {
+        const el = document.querySelector<HTMLElement>(sleutel);
+        if (!el || isHostUiElement(el)) return;
+        const r = el.getBoundingClientRect();
+        const wsRect = workspaceEl?.getBoundingClientRect() ?? { left: 0, top: 0 };
+        const scrollTop = workspaceEl?.scrollTop ?? 0;
+        const scrollLeft = workspaceEl?.scrollLeft ?? 0;
+        const nextRect = {
+          left: r.left - wsRect.left + scrollLeft,
+          top: r.top - wsRect.top + scrollTop,
+          width: r.width,
+          height: r.height,
+        };
+        setGeselecteerdDom((prev) => {
+          if (!prev || prev.sleutel !== sleutel) return prev;
+          if (Math.abs(prev.rect.left - nextRect.left) < 1 && Math.abs(prev.rect.top - nextRect.top) < 1
+            && Math.abs(prev.rect.width - nextRect.width) < 1 && Math.abs(prev.rect.height - nextRect.height) < 1) {
+            return prev;
+          }
+          return { ...prev, rect: nextRect };
+        });
+      } catch { /* селектор тимчасово недоступний */ }
+    };
+    const raf = window.requestAnimationFrame(herbereken);
+    window.addEventListener('resize', herbereken);
+    workspaceEl?.addEventListener('scroll', herbereken, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', herbereken);
+      workspaceEl?.removeEventListener('scroll', herbereken);
+    };
+  }, [bewerkModus, voorbeeldModus, geselecteerdDom?.sleutel, concept, apparaat, zijPaneel, melding, aiPreview, workspaceEl]);
 
   const pagOntwerp = useMemo(
     () => (zichtbaarOntwerp ? haalHostPagina(zichtbaarOntwerp, paginaSleutel) : null),
@@ -407,11 +510,14 @@ export default function HostEditorOverlay({
   };
 
   const publiceerNu = async () => {
+    clearPendingSave();
     setBewaarStatus('bezig');
     setMelding(null);
     try {
-      await bewaarConceptNu(concept);
+      const ok = await bewaarConceptNu(conceptRef.current);
+      if (!ok) return;
       const res = await hostSiteKlant.publiceren(tabContext);
+      conceptRef.current = res.concept;
       setConcept(res.concept);
       setGepubliceerd(res.gepubliceerd);
       setRevisies((r) => [res.revisie, ...r]);
@@ -424,18 +530,31 @@ export default function HostEditorOverlay({
   };
 
   const resetNu = async (ookPublicatie: boolean) => {
+    clearPendingSave();
     setMelding(null);
     try {
       const res = await hostSiteKlant.reset(tabContext, ookPublicatie);
+      editSeqRef.current += 1;
+      conceptRef.current = res.concept;
+      undoRef.current = [];
+      redoRef.current = [];
+      setUndoStack([]);
+      setRedoStack([]);
       setConcept(res.concept);
       setGepubliceerd(res.gepubliceerd);
       setRevisies((r) => [res.revisie, ...r]);
       setGeselecteerdDom(null);
+      setGeselecteerdSectieId(null);
+      setGeselecteerdElementId(null);
+      setBewaarStatus('opgeslagen');
       setMelding(uk ? 'Скидання виконано успішно.' : 'Ontwerp teruggezet naar standaard.');
     } catch (err) {
       setMelding(err instanceof Error ? err.message : String(err));
     }
   };
+
+  const customPaginas = zichtbaarOntwerp?.aangepastePaginas ?? [];
+  const actieveCustomPagina = customPaginas.find((p) => p.id === actiefCustomPagId || p.pad === actiefCustomPagId) ?? null;
 
   const vraagAi = async () => {
     const prompt = aiOpdracht.trim();
@@ -443,11 +562,12 @@ export default function HostEditorOverlay({
     setAiBezig(true);
     setMelding(null);
     try {
-      const basis = aiPreview ? aiPreview.origineel : concept;
+      const basis = aiPreview ? aiPreview.origineel : conceptRef.current;
       const res = await hostSiteKlant.ai(tabContext, {
         opdracht: prompt,
         paginaSleutel,
         doc: basis,
+        customPaginaId: actieveCustomPagina?.id ?? null,
         geselecteerdSectieId,
         geselecteerdElementId,
         plaats: doelSlot,
@@ -469,18 +589,62 @@ export default function HostEditorOverlay({
 
   const voegSectieInSlotToe = (sjabloonId: Parameters<typeof maakSectieVanSjabloon>[0]) => {
     const sec = maakSectieVanSjabloon(sjabloonId, lang, basisThema);
-    commitConcept((prev) => voegHostSectieToe(prev, paginaSleutel, doelSlot, sec));
+    if (actieveCustomPagina) {
+      const targetId = actieveCustomPagina.id;
+      commitConcept((prev) => ({
+        ...prev,
+        aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === targetId ? { ...pg, secties: [...pg.secties, sec] } : pg)),
+      }));
+    } else {
+      commitConcept((prev) => voegHostSectieToe(prev, paginaSleutel, doelSlot, sec));
+    }
     setGeselecteerdSectieId(sec.id);
+    setGeselecteerdElementId(null);
+    setGeselecteerdDom(null);
     setZijPaneel(null);
   };
 
   const voegElementInSlotToe = (soort: SiteElementSoort) => {
     const el = maakNieuwElement(soort, lang, basisThema);
-    if (doelSectieVoorEl) {
+    if (actieveCustomPagina) {
+      const targetId = actieveCustomPagina.id;
+      if (doelSectieVoorEl) {
+        commitConcept((prev) => ({
+          ...prev,
+          aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === targetId ? {
+            ...pg,
+            secties: voegElementToeAanSectie(pg.secties, doelSectieVoorEl, el),
+          } : pg)),
+        }));
+        setGeselecteerdSectieId(doelSectieVoorEl);
+        setDoelSectieVoorEl(null);
+      } else {
+        const nieuweSec: SiteSectie = {
+          id: maakId('sec'),
+          naam: uk ? 'Блок сторінки' : 'Paginablok',
+          semantiek: 'section',
+          indeling: 'kolom',
+          achtergrond: basisThema.oppervlak,
+          tekstKleur: basisThema.tekst,
+          minHoogtePx: 140,
+          paddingY: 28,
+          paddingX: 24,
+          maxBreedtePx: 1100,
+          gapPx: 16,
+          kinderen: [el],
+        };
+        commitConcept((prev) => ({
+          ...prev,
+          aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === targetId ? { ...pg, secties: [...pg.secties, nieuweSec] } : pg)),
+        }));
+        setGeselecteerdSectieId(nieuweSec.id);
+      }
+    } else if (doelSectieVoorEl) {
       commitConcept((prev) => updateHostSectie(prev, paginaSleutel, doelSectieVoorEl, (s) => ({
         ...s,
         kinderen: voegElementToeAanSectie([s], s.id, el)[0].kinderen,
       })));
+      setGeselecteerdSectieId(doelSectieVoorEl);
       setDoelSectieVoorEl(null);
     } else {
       const nieuweSec: SiteSectie = {
@@ -500,12 +664,65 @@ export default function HostEditorOverlay({
       commitConcept((prev) => voegHostSectieToe(prev, paginaSleutel, doelSlot, nieuweSec));
       setGeselecteerdSectieId(nieuweSec.id);
     }
+    setGeselecteerdDom(null);
     setGeselecteerdElementId(el.id);
     setZijPaneel(null);
   };
 
-  const customPaginas = zichtbaarOntwerp?.aangepastePaginas ?? [];
-  const actieveCustomPagina = customPaginas.find((p) => p.id === actiefCustomPagId || p.pad === actiefCustomPagId) ?? null;
+  // Визначення вибраної вставленої секції та елемента (на основній або власній сторінці)
+  const actieveSectieLijst: SiteSectie[] = useMemo(() => {
+    if (actieveCustomPagina) return actieveCustomPagina.secties;
+    return pagOntwerp ? pagOntwerp.secties.map((s) => s.sectie) : [];
+  }, [actieveCustomPagina, pagOntwerp]);
+
+  const geselecteerdInvoegSectie = useMemo(
+    () => (geselecteerdSectieId ? actieveSectieLijst.find((s) => s.id === geselecteerdSectieId) ?? null : null),
+    [actieveSectieLijst, geselecteerdSectieId],
+  );
+  const geselecteerdInvoegElement = useMemo(
+    () => (geselecteerdInvoegSectie && geselecteerdElementId
+      ? zoekElement([geselecteerdInvoegSectie], geselecteerdElementId)?.element ?? null
+      : null),
+    [geselecteerdInvoegSectie, geselecteerdElementId],
+  );
+
+  const updateInvoegSectie = (sectieId: string, patch: Partial<SiteSectie>) => {
+    if (actieveCustomPagina) {
+      const targetId = actieveCustomPagina.id;
+      commitConcept((prev) => ({
+        ...prev,
+        aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === targetId ? {
+          ...pg,
+          secties: pg.secties.map((s) => (s.id === sectieId ? { ...s, ...patch } : s)),
+        } : pg)),
+      }));
+    } else {
+      commitConcept((prev) => updateHostSectie(prev, paginaSleutel, sectieId, (s) => ({ ...s, ...patch })));
+    }
+  };
+
+  const updateInvoegElement = (sectieId: string, elId: string, patch: Partial<SiteElement> & { stijlPatch?: Partial<ElementStijl> }) => {
+    const pasToe = (s: SiteSectie): SiteSectie => ({
+      ...s,
+      kinderen: wijzigElement([s], elId, (el) => ({
+        ...el,
+        ...patch,
+        stijl: patch.stijlPatch ? { ...el.stijl, ...patch.stijlPatch } : el.stijl,
+      }))[0]?.kinderen ?? s.kinderen,
+    });
+    if (actieveCustomPagina) {
+      const targetId = actieveCustomPagina.id;
+      commitConcept((prev) => ({
+        ...prev,
+        aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === targetId ? {
+          ...pg,
+          secties: pg.secties.map((s) => (s.id === sectieId ? pasToe(s) : s)),
+        } : pg)),
+      }));
+    } else {
+      commitConcept((prev) => updateHostSectie(prev, paginaSleutel, sectieId, pasToe));
+    }
+  };
 
   const sectieSlots = (plaats: HostSlotPlaats) => pagOntwerp ? (
     <HostSectieSlot
@@ -634,11 +851,21 @@ export default function HostEditorOverlay({
           <span><Sparkles size={14} /> <strong>{aiPreview.bron}</strong> · {aiPreview.samenvatting}</span>
           <div className='sb-host-balk-groep'>
             <button type='button' className='primary small' onClick={() => {
-              const volgende = aiPreview.kandidaat;
+              const samenvatting = aiPreview.samenvatting;
+              const origineel = aiPreview.origineel;
+              const volgende: HostSiteOntwerp = { ...aiPreview.kandidaat, versie: conceptRef.current.versie };
+              clearPendingSave();
+              editSeqRef.current += 1;
+              conceptRef.current = volgende;
+              const nextUndo = [...undoRef.current.slice(-(MAX_UNDO - 1)), origineel];
+              undoRef.current = nextUndo;
+              redoRef.current = [];
+              setUndoStack(nextUndo);
+              setRedoStack([]);
+              setConcept(volgende);
               setAiPreview(null);
               setAiOpdracht('');
-              commitConcept(() => volgende);
-              void bewaarConceptNu(volgende, 'ai', aiPreview.samenvatting);
+              void bewaarConceptNu(volgende, 'ai', samenvatting);
             }}>
               <Check size={13} /> {uk ? 'Застосувати зміни' : 'Toepassen'}
             </button>
@@ -822,10 +1049,26 @@ export default function HostEditorOverlay({
                     <small>{rev.bron} · {new Date(rev.aangemaaktOp).toLocaleString()}</small>
                   </div>
                   <button type='button' className='secondary small' onClick={async () => {
-                    const ant = await hostSiteKlant.herstelRevisie(tabContext, rev.id);
-                    setConcept(ant.concept);
-                    setRevisies((r) => [ant.revisie, ...r]);
-                    setMelding(uk ? 'Ревізію відновлено в чернетку.' : 'Revisie hersteld naar concept.');
+                    clearPendingSave();
+                    setMelding(null);
+                    try {
+                      const ant = await hostSiteKlant.herstelRevisie(tabContext, rev.id);
+                      editSeqRef.current += 1;
+                      conceptRef.current = ant.concept;
+                      undoRef.current = [];
+                      redoRef.current = [];
+                      setUndoStack([]);
+                      setRedoStack([]);
+                      setConcept(ant.concept);
+                      setRevisies((r) => [ant.revisie, ...r]);
+                      setGeselecteerdDom(null);
+                      setGeselecteerdSectieId(null);
+                      setGeselecteerdElementId(null);
+                      setBewaarStatus('opgeslagen');
+                      setMelding(uk ? 'Ревізію відновлено в чернетку.' : 'Revisie hersteld naar concept.');
+                    } catch (err) {
+                      setMelding(err instanceof Error ? err.message : String(err));
+                    }
                   }}>
                     {uk ? 'Відновити' : 'Herstellen'}
                   </button>
@@ -937,6 +1180,202 @@ export default function HostEditorOverlay({
         </div>
       )}
 
+      {/* Контекстна панель вибраної вставленої секції або елемента */}
+      {isEditVisueel && !voorbeeldModus && !geselecteerdDom && geselecteerdInvoegSectie && (
+        <div className='sb-host-el-balk' data-sb-host-ui='invoeg-balk' role='toolbar' aria-label={uk ? 'Властивості блока' : 'Blokeigenschappen'}>
+          {geselecteerdInvoegElement ? (() => {
+            const el = geselecteerdInvoegElement;
+            const sId = geselecteerdInvoegSectie.id;
+            const fg = el.stijl.tekstKleur || basisThema.tekst;
+            const bg = el.stijl.achtergrond && el.stijl.achtergrond !== 'transparent' ? el.stijl.achtergrond : geselecteerdInvoegSectie.achtergrond;
+            const elRatio = berekenContrast(fg, bg);
+            const isVerborgenOp = Boolean(el.stijl.verborgenOp?.includes(apparaat));
+            return (
+              <>
+                <strong className='sb-host-el-naam'>{el.naam || el.soort}</strong>
+                {['kop', 'tekst', 'knop', 'kaart', 'vorm', 'formulier'].includes(el.soort) && (
+                  <button type='button' className='sb-actie-btn' onClick={() => setInlineInvoegTekst(el.tekst || '')}>
+                    <Pencil size={13} /> {uk ? 'Текст' : 'Tekst'}
+                  </button>
+                )}
+                {el.soort === 'widget-zandbak' && (
+                  <button type='button' className={`sb-actie-btn ${zandbakCodeOpen ? 'is-actief' : ''}`} onClick={() => setZandbakCodeOpen((v) => !v)}>
+                    <Code2 size={13} /> {uk ? 'Код HTML/CSS/JS' : 'Code HTML/CSS/JS'}
+                  </button>
+                )}
+                <label className='sb-actie-field' title={uk ? 'Розмір тексту (px)' : 'Tekstgrootte'}>
+                  <span>px</span>
+                  <input
+                    type='number'
+                    min={10}
+                    max={96}
+                    value={el.stijl.groottePx ?? 16}
+                    onChange={(e) => updateInvoegElement(sId, el.id, { stijlPatch: { groottePx: Math.max(10, Math.min(96, Number(e.target.value) || 16)) } })}
+                  />
+                </label>
+                <label className='sb-actie-kleur' title={uk ? 'Колір тексту' : 'Tekstkleur'}>
+                  <span>A</span>
+                  <input
+                    type='color'
+                    value={/^#[0-9a-f]{6}$/i.test(fg) ? fg : '#1f2937'}
+                    onChange={(e) => updateInvoegElement(sId, el.id, { stijlPatch: { tekstKleur: e.target.value } })}
+                  />
+                </label>
+                <label className='sb-actie-kleur' title={uk ? 'Колір тла' : 'Achtergrond'}>
+                  <span>■</span>
+                  <input
+                    type='color'
+                    value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
+                    onChange={(e) => updateInvoegElement(sId, el.id, { stijlPatch: { achtergrond: e.target.value } })}
+                  />
+                </label>
+                {elRatio < 4.5 && (
+                  <button type='button' className='sb-contrast-pil is-laag' onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstKleur: kiesContrastKleur(fg, bg, 4.6) } })}>
+                    <Wand2 size={12} /> {elRatio.toFixed(1)}:1
+                  </button>
+                )}
+                <label className='sb-actie-field' title={uk ? 'Скруглення (px)' : 'Hoekradius'}>
+                  <span>R</span>
+                  <input
+                    type='number'
+                    min={0}
+                    max={99}
+                    value={el.stijl.straalPx ?? 8}
+                    onChange={(e) => updateInvoegElement(sId, el.id, { stijlPatch: { straalPx: Math.max(0, Math.min(99, Number(e.target.value) || 0)) } })}
+                  />
+                </label>
+                <div className='sb-actie-groep'>
+                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'left' ? 'is-actief' : ''}`} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'left' } })}><AlignLeft size={13} /></button>
+                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'center' ? 'is-actief' : ''}`} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'center' } })}><AlignCenter size={13} /></button>
+                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'right' ? 'is-actief' : ''}`} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'right' } })}><AlignRight size={13} /></button>
+                </div>
+                {el.soort === 'knop' && (
+                  <input
+                    type='text'
+                    className='sb-actie-url'
+                    placeholder='https://… / #anker'
+                    value={el.actie?.doel ?? ''}
+                    onChange={(e) => updateInvoegElement(sId, el.id, {
+                      actie: {
+                        soort: e.target.value.startsWith('#') ? 'anker' : e.target.value.startsWith('/') ? 'pagina' : 'url',
+                        doel: e.target.value.startsWith('http') ? veiligeHref(e.target.value) : e.target.value,
+                      },
+                    })}
+                  />
+                )}
+                {el.soort === 'afbeelding' && (
+                  <input
+                    type='text'
+                    className='sb-actie-url'
+                    placeholder='https://…/image.webp'
+                    value={el.src ?? ''}
+                    onChange={(e) => updateInvoegElement(sId, el.id, { src: veiligeAfbeeldingSrc(e.target.value) })}
+                  />
+                )}
+                <button
+                  type='button'
+                  className='sb-actie-btn'
+                  onClick={() => {
+                    const prevLijst = el.stijl.verborgenOp ?? [];
+                    const nextLijst = isVerborgenOp ? prevLijst.filter((a) => a !== apparaat) : [...prevLijst, apparaat];
+                    updateInvoegElement(sId, el.id, { stijlPatch: { verborgenOp: nextLijst } });
+                  }}
+                >
+                  {isVerborgenOp ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {isVerborgenOp ? (uk ? 'Показати' : 'Tonen') : (uk ? 'Сховати' : 'Verbergen')}
+                </button>
+                <button type='button' className='sb-actie-icon' onClick={() => { setGeselecteerdElementId(null); setInlineInvoegTekst(null); setZandbakCodeOpen(false); }}><X size={13} /></button>
+              </>
+            );
+          })() : (
+            <>
+              <strong className='sb-host-el-naam'>{geselecteerdInvoegSectie.naam}</strong>
+              <div className='sb-actie-groep'>
+                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'kolom' ? 'is-actief' : ''}`} title={uk ? 'Колонка' : 'Kolom'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'kolom' })}><Rows3 size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'rij' ? 'is-actief' : ''}`} title={uk ? 'Рядок' : 'Rij'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'rij' })}><Columns3 size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'raster' ? 'is-actief' : ''}`} title={uk ? 'Сітка' : 'Raster'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'raster', kolommen: geselecteerdInvoegSectie.kolommen ?? 3 })}><LayoutGrid size={13} /></button>
+              </div>
+              <label className='sb-actie-kleur' title={uk ? 'Тло секції' : 'Sectie-achtergrond'}>
+                <span>■</span>
+                <input
+                  type='color'
+                  value={/^#[0-9a-f]{6}$/i.test(geselecteerdInvoegSectie.achtergrond) ? geselecteerdInvoegSectie.achtergrond : '#ffffff'}
+                  onChange={(e) => updateInvoegSectie(geselecteerdInvoegSectie.id, { achtergrond: e.target.value })}
+                />
+              </label>
+              <label className='sb-actie-field' title={uk ? 'Вертикальний відступ (px)' : 'Verticale ruimte'}>
+                <span>Y</span>
+                <input
+                  type='number'
+                  min={8}
+                  max={220}
+                  value={geselecteerdInvoegSectie.paddingY}
+                  onChange={(e) => updateInvoegSectie(geselecteerdInvoegSectie.id, { paddingY: Math.max(8, Math.min(220, Number(e.target.value) || 24)) })}
+                />
+              </label>
+              <button type='button' className='sb-actie-icon' onClick={() => setGeselecteerdSectieId(null)}><X size={13} /></button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Інлайн-редагування тексту вставленого елемента */}
+      {isEditVisueel && !voorbeeldModus && !geselecteerdDom && geselecteerdInvoegSectie && geselecteerdInvoegElement && inlineInvoegTekst !== null && (
+        <div className='sb-host-tekst-editor' data-sb-host-ui='invoeg-tekst-editor'>
+          <textarea autoFocus rows={3} value={inlineInvoegTekst} onChange={(e) => setInlineInvoegTekst(e.target.value)} />
+          <div className='sb-host-balk-groep'>
+            <button type='button' className='primary small' onClick={() => {
+              updateInvoegElement(geselecteerdInvoegSectie.id, geselecteerdInvoegElement.id, { tekst: inlineInvoegTekst });
+              setInlineInvoegTekst(null);
+            }}>
+              <Check size={13} /> {uk ? 'Зберегти текст' : 'Opslaan'}
+            </button>
+            <button type='button' className='secondary small' onClick={() => setInlineInvoegTekst(null)}>
+              {uk ? 'Скасувати' : 'Annuleren'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Редактор коду ШІ-віджета (HTML / CSS / JS) на льоту */}
+      {isEditVisueel && !voorbeeldModus && zandbakCodeOpen && geselecteerdInvoegSectie && geselecteerdInvoegElement?.soort === 'widget-zandbak' && geselecteerdInvoegElement.zandbak && (
+        <div className='sb-host-tekst-editor' data-sb-host-ui='zandbak-code-editor'>
+          <strong><Code2 size={14} /> {uk ? 'Код віджета у безпечній пісочниці' : 'Widgetcode in zandbak'}</strong>
+          <label className='sb-veld'><span>HTML</span>
+            <textarea
+              rows={3}
+              value={geselecteerdInvoegElement.zandbak.html}
+              onChange={(e) => updateInvoegElement(geselecteerdInvoegSectie.id, geselecteerdInvoegElement.id, {
+                zandbak: { ...geselecteerdInvoegElement.zandbak!, html: e.target.value },
+              })}
+            />
+          </label>
+          <label className='sb-veld'><span>CSS</span>
+            <textarea
+              rows={3}
+              value={geselecteerdInvoegElement.zandbak.css}
+              onChange={(e) => updateInvoegElement(geselecteerdInvoegSectie.id, geselecteerdInvoegElement.id, {
+                zandbak: { ...geselecteerdInvoegElement.zandbak!, css: e.target.value },
+              })}
+            />
+          </label>
+          <label className='sb-veld'><span>JavaScript</span>
+            <textarea
+              rows={3}
+              value={geselecteerdInvoegElement.zandbak.js}
+              onChange={(e) => updateInvoegElement(geselecteerdInvoegSectie.id, geselecteerdInvoegElement.id, {
+                zandbak: { ...geselecteerdInvoegElement.zandbak!, js: e.target.value },
+              })}
+            />
+          </label>
+          <div className='sb-host-balk-groep'>
+            <button type='button' className='secondary small' onClick={() => setZandbakCodeOpen(false)}>
+              <Check size={13} /> {uk ? 'Готово' : 'Klaar'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Інлайн-віконце редагування тексту вибраного елемента */}
       {isEditVisueel && !voorbeeldModus && geselecteerdDom && inlineDomTekst !== null && (
         <div className='sb-host-tekst-editor' data-sb-host-ui='tekst-editor'>
@@ -1003,8 +1442,8 @@ export default function HostEditorOverlay({
               bewerkModus={isEditVisueel && !voorbeeldModus}
               geselecteerdSectieId={geselecteerdSectieId}
               geselecteerdElementId={geselecteerdElementId}
-              onSelectSectie={(sId) => { setGeselecteerdSectieId(sId); setGeselecteerdElementId(null); }}
-              onSelectElement={(sId, eId) => { setGeselecteerdSectieId(sId); setGeselecteerdElementId(eId); }}
+              onSelectSectie={(sId) => { setGeselecteerdSectieId(sId); setGeselecteerdElementId(null); setGeselecteerdDom(null); setInlineInvoegTekst(null); setZandbakCodeOpen(false); }}
+              onSelectElement={(sId, eId) => { setGeselecteerdSectieId(sId); setGeselecteerdElementId(eId); setGeselecteerdDom(null); setInlineInvoegTekst(null); setZandbakCodeOpen(false); }}
               onCommitElementTekst={(sId, eId, tekst) => commitConcept((prev) => ({
                 ...prev,
                 aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === actieveCustomPagina.id ? {
@@ -1012,23 +1451,47 @@ export default function HostEditorOverlay({
                   secties: pg.secties.map((sec) => (sec.id === sId ? { ...sec, kinderen: sec.kinderen.map((k) => (k.id === eId ? { ...k, tekst } : k)) } : sec)),
                 } : pg)),
               }))}
-              onVerplaatsSectie={() => undefined}
-              onVerwijderSectie={(sId) => commitConcept((prev) => ({
+              onVerplaatsSectie={(sId, dir) => commitConcept((prev) => ({
                 ...prev,
-                aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === actieveCustomPagina.id ? {
-                  ...pg,
-                  secties: pg.secties.filter((sec) => sec.id !== sId),
-                } : pg)),
+                aangepastePaginas: prev.aangepastePaginas.map((pg) => {
+                  if (pg.id !== actieveCustomPagina.id) return pg;
+                  const idx = pg.secties.findIndex((s) => s.id === sId);
+                  const nieuwIdx = idx + dir;
+                  if (idx < 0 || nieuwIdx < 0 || nieuwIdx >= pg.secties.length) return pg;
+                  const lijst = [...pg.secties];
+                  const [item] = lijst.splice(idx, 1);
+                  lijst.splice(nieuwIdx, 0, item);
+                  return { ...pg, secties: lijst };
+                }),
               }))}
-              onVerwijderElement={(sId, eId) => commitConcept((prev) => ({
-                ...prev,
-                aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === actieveCustomPagina.id ? {
-                  ...pg,
-                  secties: pg.secties.map((sec) => (sec.id === sId ? { ...sec, kinderen: verwijderSectieElement([sec], eId)[0]?.kinderen ?? sec.kinderen } : sec)),
-                } : pg)),
-              }))}
-              onOpenToevoegenInSlot={() => setZijPaneel('toevoegen')}
-              onOpenAiVoorSlot={() => setZijPaneel('ai')}
+              onVerwijderSectie={(sId) => {
+                commitConcept((prev) => ({
+                  ...prev,
+                  aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === actieveCustomPagina.id ? {
+                    ...pg,
+                    secties: pg.secties.filter((sec) => sec.id !== sId),
+                  } : pg)),
+                }));
+                if (geselecteerdSectieId === sId) { setGeselecteerdSectieId(null); setGeselecteerdElementId(null); }
+              }}
+              onVerwijderElement={(sId, eId) => {
+                commitConcept((prev) => ({
+                  ...prev,
+                  aangepastePaginas: prev.aangepastePaginas.map((pg) => (pg.id === actieveCustomPagina.id ? {
+                    ...pg,
+                    secties: pg.secties.map((sec) => (sec.id === sId ? { ...sec, kinderen: verwijderSectieElement([sec], eId)[0]?.kinderen ?? sec.kinderen } : sec)),
+                  } : pg)),
+                }));
+                if (geselecteerdElementId === eId) setGeselecteerdElementId(null);
+              }}
+              onOpenToevoegenInSlot={(_pl, sId) => {
+                setDoelSectieVoorEl(sId ?? null);
+                setZijPaneel('toevoegen');
+              }}
+              onOpenAiVoorSlot={(_pl, sId) => {
+                if (sId) setGeselecteerdSectieId(sId);
+                setZijPaneel('ai');
+              }}
             />
           </div>
         ) : (

@@ -55,10 +55,14 @@ export function leesElementLabel(el: HTMLElement): string {
   return tag;
 }
 
-/** Перевіряє, чи безпечно перезаписувати текст (тільки текстовий лист або без вкладених інтерактивних вузлів). */
+const NIET_TEKST_TAGS = new Set([
+  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'IMG', 'SVG', 'IFRAME', 'VIDEO', 'AUDIO', 'CANVAS', 'SCRIPT', 'STYLE', 'BR', 'HR',
+]);
+
+/** Перевіряє, чи безпечно перезаписувати текст (лише чистий текстовий лист без дочірніх DOM-елементів React). */
 export function magTekstInlineVervangen(el: HTMLElement): boolean {
-  if (el.querySelector('button, a, input, textarea, select, iframe')) return false;
-  if (el.children.length > 2) return false;
+  if (NIET_TEKST_TAGS.has(el.tagName)) return false;
+  if (el.children.length > 0) return false;
   return true;
 }
 

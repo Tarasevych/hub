@@ -209,6 +209,7 @@ export const hostSiteKlant = {
       opdracht: string;
       paginaSleutel: string;
       doc: HostSiteOntwerp;
+      customPaginaId?: string | null;
       geselecteerdSectieId?: string | null;
       geselecteerdElementId?: string | null;
       plaats?: string;

@@ -19,6 +19,7 @@ import {
   voegHostSectieToe,
 } from '../../shared/sitebouwer-host-model';
 import { maakSectieVanSjabloon, themaVoor } from '../../shared/sitebouwer-sjablonen';
+import { magTekstInlineVervangen } from '../../src/sitebouwer/HostDomApplicator';
 import type { SiteDocument } from '../../shared/sitebouwer-model';
 
 const RU_LETTERS = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
@@ -382,8 +383,33 @@ export async function main(): Promise<number> {
     doc: ownerActief.data.concept,
     taal: 'uk',
   });
-  check('ШІ-майстер на льоту генерує прев’ю розділу прямо для існуючої сторінки',
-    aiAnt.status === 200 && aiAnt.data.voorbeeldDoc.paginas['hub:overview'].secties.length >= 1);
+  check('ШІ-майстер на льоту генерує прев’ю розділу прямо для існуючої сторінки та зберігає вихідну тему',
+    aiAnt.status === 200
+    && aiAnt.data.voorbeeldDoc.paginas['hub:overview'].secties.length >= 1
+    && Object.keys(aiAnt.data.voorbeeldDoc.thema || {}).length === 0);
+
+  const customDocBase = {
+    ...ownerActief.data.concept,
+    aangepastePaginas: [{
+      id: 'cpg_test_1',
+      pad: '/cpg_test_1',
+      titel: 'Послуги',
+      volgorde: 0,
+      isHome: false,
+      seo: { titel: 'Послуги', beschrijving: '' },
+      secties: [],
+      versie: 1,
+    }],
+  };
+  const aiCustomAnt = await roep('POST /api/owner/sitebouwer/host/ai', {
+    opdracht: 'Додай секцію з трьома картками',
+    paginaSleutel: 'hub:overview',
+    customPaginaId: 'cpg_test_1',
+    doc: customDocBase,
+    taal: 'uk',
+  });
+  check('ШІ-майстер на льоту оновлює вибрану власну сторінку (customPaginaId)',
+    aiCustomAnt.status === 200 && aiCustomAnt.data.voorbeeldDoc.aangepastePaginas[0].secties.length >= 1);
 
   const bewAnt = await roep('POST /api/owner/sitebouwer/host/bewaren', {
     doc: aiAnt.data.voorbeeldDoc,
@@ -414,6 +440,13 @@ export async function main(): Promise<number> {
   const rstAnt = await roep('POST /api/owner/sitebouwer/host/reset', { ookPublicatie: true });
   check('Повний скид очищує чернетку й публікацію до стандартного вигляду сайту',
     rstAnt.status === 200 && rstAnt.data.gepubliceerd === null);
+
+  // 4b. Захист React-вузлів у magTekstInlineVervangen
+  const leafEl = { tagName: 'H1', children: { length: 0 } } as unknown as HTMLElement;
+  const parentWithChildEl = { tagName: 'H1', children: { length: 1 } } as unknown as HTMLElement;
+  const inputEl = { tagName: 'INPUT', children: { length: 0 } } as unknown as HTMLElement;
+  check('magTekstInlineVervangen дозволяє лише чисті текстові листи без дочірніх DOM-елементів',
+    magTekstInlineVervangen(leafEl) && !magTekstInlineVervangen(parentWithChildEl) && !magTekstInlineVervangen(inputEl));
 
   // 5. Мовний закон і заборонені CSS-правила у нових файлах
   const bestanden = [

@@ -402,7 +402,11 @@ export function maakPgHostOntwerpOpslag(
       if (!isUuid(revisieId)) throw new SiteBouwerFout('REVISIE_NIET_GEVONDEN', 404);
       const sl = omgevingSleutel || HOST_OMGEVING_HOOFD;
       return metTx(async (q) => {
-        const cur = await zorgVoorRijInTx(q, sl);
+        await zorgVoorRijInTx(q, sl);
+        const cur = (await q(
+          `SELECT id, status, versie FROM app.sitebouwer_host_ontwerpen WHERE omgeving_sleutel = $1 FOR UPDATE`,
+          [sl],
+        )).rows[0];
         const rev = (await q(
           `SELECT id, omschrijving, document_json FROM app.sitebouwer_host_revisies WHERE id = $1 AND ontwerp_id = $2`,
           [revisieId, cur.id],
@@ -440,7 +444,11 @@ export function maakPgHostOntwerpOpslag(
     async resetNaarStandaard({ omgevingSleutel = HOST_OMGEVING_HOOFD, auteurId, ookPublicatie = false }) {
       const sl = omgevingSleutel || HOST_OMGEVING_HOOFD;
       return metTx(async (q) => {
-        const cur = await zorgVoorRijInTx(q, sl);
+        await zorgVoorRijInTx(q, sl);
+        const cur = (await q(
+          `SELECT id, status, versie FROM app.sitebouwer_host_ontwerpen WHERE omgeving_sleutel = $1 FOR UPDATE`,
+          [sl],
+        )).rows[0];
         const nextStatus = ookPublicatie ? 'concept' : (cur.status === 'gepubliceerd' ? 'gepubliceerd' : 'concept');
         const basis: HostSiteOntwerp = {
           ...maakLeegHostOntwerp(sl),

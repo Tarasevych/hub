@@ -236,12 +236,17 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
         const ontwerp = r.body.doc as HostSiteOntwerp | undefined;
         if (!ontwerp || typeof ontwerp !== 'object') return json({ ok: false, error: 'HOST_ONTWERP_ONTBREEKT' }, 400);
 
+        const customPaginaId = typeof r.body.customPaginaId === 'string' && r.body.customPaginaId ? r.body.customPaginaId : null;
+        const customPag = customPaginaId
+          ? (ontwerp.aangepastePaginas || []).find((p) => p.id === customPaginaId) ?? null
+          : null;
+
         const basisThema: SiteThemaTokens = {
           ...themaVoor('harmony-warm'),
           ...(ontwerp.thema || {}),
         };
         const pagOntwerp = haalHostPagina(ontwerp, paginaSleutel);
-        const virtueelPagina: SitePagina = {
+        const virtueelPagina: SitePagina = customPag ?? {
           id: `host-${paginaSleutel}`,
           pad: '/',
           titel: paginaSleutel,
@@ -270,24 +275,50 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
         const plaats = (['boven-held', 'onder-held', 'boven-inhoud', 'onder-inhoud', 'voet'].includes(String(r.body.plaats))
           ? String(r.body.plaats)
           : 'onder-held') as HostInvoegSectie['plaats'];
-        const bestaandMap = new Map(pagOntwerp.secties.map((s) => [s.sectie.id, s]));
-        const nieuwSecties: HostInvoegSectie[] = aiUit.voorbeeldPagina.secties.map((sec, i) => {
-          const oud = bestaandMap.get(sec.id);
-          return oud ? { ...oud, sectie: sec } : { id: sec.id, plaats, volgorde: i, sectie: sec };
-        });
 
-        const kandidaatDoc: HostSiteOntwerp = {
-          ...ontwerp,
-          schema: HOST_SITE_SCHEMA,
-          thema: modus === 'thema' ? aiUit.voorbeeldThema : { ...ontwerp.thema, ...(aiUit.voorbeeldThema !== basisThema ? aiUit.voorbeeldThema : {}) },
-          paginas: {
-            ...ontwerp.paginas,
-            [paginaSleutel]: {
-              ...pagOntwerp,
-              secties: nieuwSecties,
+        // Лишаємо власні кольори Mijn Ruimte недоторканими, якщо зміна стосується секції/віджета, а не палітри теми
+        let volgendeThema: HostSiteOntwerp['thema'] = ontwerp.thema || {};
+        if (modus === 'thema') {
+          volgendeThema = aiUit.voorbeeldThema;
+        } else {
+          const themaDiff: Partial<SiteThemaTokens> = {};
+          for (const [k, v] of Object.entries(aiUit.voorbeeldThema)) {
+            if ((basisThema as unknown as Record<string, unknown>)[k] !== v) {
+              (themaDiff as Record<string, unknown>)[k] = v;
+            }
+          }
+          if (Object.keys(themaDiff).length > 0) {
+            volgendeThema = { ...volgendeThema, ...themaDiff };
+          }
+        }
+
+        let kandidaatDoc: HostSiteOntwerp;
+        if (customPag) {
+          kandidaatDoc = {
+            ...ontwerp,
+            schema: HOST_SITE_SCHEMA,
+            thema: volgendeThema,
+            aangepastePaginas: (ontwerp.aangepastePaginas || []).map((pg) => (pg.id === customPag.id ? aiUit.voorbeeldPagina : pg)),
+          };
+        } else {
+          const bestaandMap = new Map(pagOntwerp.secties.map((s) => [s.sectie.id, s]));
+          const nieuwSecties: HostInvoegSectie[] = aiUit.voorbeeldPagina.secties.map((sec, i) => {
+            const oud = bestaandMap.get(sec.id);
+            return oud ? { ...oud, sectie: sec } : { id: sec.id, plaats, volgorde: i, sectie: sec };
+          });
+          kandidaatDoc = {
+            ...ontwerp,
+            schema: HOST_SITE_SCHEMA,
+            thema: volgendeThema,
+            paginas: {
+              ...ontwerp.paginas,
+              [paginaSleutel]: {
+                ...pagOntwerp,
+                secties: nieuwSecties,
+              },
             },
-          },
-        };
+          };
+        }
         await audit(r.auth.user.id, 'owner.sitebouwer.host.ai', {
           paginaSleutel,
           modus,

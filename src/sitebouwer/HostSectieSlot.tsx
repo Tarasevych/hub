@@ -44,6 +44,7 @@ export default function HostSectieSlot({
   const uk = taal === 'uk';
   const [inlineId, setInlineId] = useState<string | null>(null);
   const [inlineTekst, setInlineTekst] = useState('');
+  const [verzondenForms, setVerzondenForms] = useState<Record<string, boolean>>({});
 
   const opPlaats = secties
     .filter((s) => s.plaats === plaats)
@@ -131,16 +132,70 @@ export default function HostSectieSlot({
       const src = veiligeAfbeeldingSrc(el.src);
       body = src ? <img src={src} alt={el.alt || ''} className='sb-canvas-img' /> : <div className='sb-canvas-img-placeholder'>{el.alt || 'Image'}</div>;
     } else if (el.soort === 'formulier') {
+      const alVerzonden = Boolean(verzondenForms[el.id]);
+      if (bewerkModus) {
+        body = (
+          <div className='sb-canvas-form'>
+            <strong>{el.tekst}</strong>
+            {(el.velden || []).map((v) => (
+              <div key={v.id} className='sb-canvas-form-veld'>
+                <span>{v.label}</span>
+                <input className='sb-canvas-form-vak' type={v.type === 'textarea' ? 'text' : v.type} readOnly />
+              </div>
+            ))}
+            <span className='sb-canvas-form-submit'>{el.subtekst || (uk ? 'Надіслати' : 'Verzenden')}</span>
+          </div>
+        );
+      } else {
+        body = (
+          <form
+            className='sb-canvas-form'
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              setVerzondenForms((prev) => ({ ...prev, [el.id]: true }));
+            }}
+          >
+            <strong>{el.tekst}</strong>
+            {alVerzonden ? (
+              <p className='sb-status-toast'>
+                {uk ? 'Дякуємо! Заявку прийнято.' : 'Bedankt! Uw inzending is ontvangen.'}
+              </p>
+            ) : (
+              <>
+                {(el.velden || []).map((v) => (
+                  <label key={v.id} className='sb-canvas-form-veld'>
+                    <span>{v.label}{v.verplicht ? ' *' : ''}</span>
+                    {v.type === 'textarea' ? (
+                      <textarea className='sb-canvas-form-vak' name={v.id} required={v.verplicht} placeholder={v.label} rows={3} />
+                    ) : (
+                      <input className='sb-canvas-form-vak' name={v.id} type={v.type || 'text'} required={v.verplicht} placeholder={v.label} />
+                    )}
+                  </label>
+                ))}
+                <button type='submit' className='sb-canvas-form-submit'>
+                  {el.subtekst || (uk ? 'Надіслати' : 'Verzenden')}
+                </button>
+              </>
+            )}
+          </form>
+        );
+      }
+    } else if (el.soort === 'menu') {
       body = (
-        <div className='sb-canvas-form'>
-          <strong>{el.tekst}</strong>
-          {(el.velden || []).map((v) => (
-            <div key={v.id} className='sb-canvas-form-veld'>
-              <span>{v.label}</span>
-              <input className='sb-canvas-form-vak' type={v.type === 'textarea' ? 'text' : v.type} readOnly={bewerkModus} />
-            </div>
+        <nav className='sb-canvas-menu' aria-label={el.naam || 'Menu'}>
+          {(el.items || []).map((it) => (
+            <a key={it.id} href={veiligeHref(it.src || '#')}>
+              {it.titel}
+            </a>
           ))}
-          <span className='sb-canvas-form-submit'>{el.subtekst || (uk ? 'Надіслати' : 'Verzenden')}</span>
+        </nav>
+      );
+    } else if (el.soort === 'vorm') {
+      body = <span style={{ display: 'inline-block' }}>{el.tekst || el.naam}</span>;
+    } else if (el.soort === 'container') {
+      body = (
+        <div className='sb-canvas-container' style={{ gap: `${s.gapPx ?? 12}px` }}>
+          {(el.kinderen || []).map((k) => renderEl(sectie, k))}
         </div>
       );
     } else if (el.soort === 'widget-zandbak' && el.zandbak) {

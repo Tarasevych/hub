@@ -39,8 +39,8 @@
       "stap": "Реалізовано міграцію 0374, модель HostSiteOntwerp, сховище та маршрути /api/sitebouwer/host/actief і /api/owner/sitebouwer/host/*, а також живий візуальний редактор у CanoniekOmlijsting.tsx і запуск із вкладки «Сайти»."
     },
     {
-      "tijd": "2026-12-09T17:40:00Z",
-      "stap": "Усі тести sitebouwer-001..006 (у т.ч. SQL/jsonb перевірка pgSiteBouwerOpslag і pgHostOntwerpOpslag), аудити реєстру сповіщень/прапорців/міграцій, typecheck і виробнича збірка npm run build успішно пройдені."
+      "tijd": "2026-12-09T18:05:00Z",
+      "stap": "Проведено глибоку перевірку й виправлення крайових випадків: захищено React-вузли від textContent-перезапису (magTekstInlineVervangen), усунуто подвійне збереження ШІ та гонку таймерів у HostEditorShell і BouwerStudio, додано панель властивостей вставлених секцій/елементів/ШІ-віджетів, виправлено редагування й переміщення секцій на власних сторінках, інтерактивні форми у HostSectieSlot, збереження теми під час ШІ-генерації секції та блокування FOR UPDATE у herstelRevisie/resetNaarStandaard."
     }
   ],
   "keuzes": [
@@ -75,12 +75,12 @@
     { "soort": "gewijzigd", "pad": "src/sitebouwer/BouwerActieBalk.tsx", "omschrijving": "Швидке перемикання секції у режим вільного полотна (vrij)." },
     { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer-client.ts", "omschrijving": "Типізований клієнт hostSiteKlant для живого редактора сайту." },
     { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer.css", "omschrijving": "Оформлення живого редактора сайту без заборонених CSS-правил." },
-    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-006-host-editor.test.ts", "omschrijving": "23 SQL/модельних/RBAC/мовних перевірки для SITEBOUWER-006." }
+    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-006-host-editor.test.ts", "omschrijving": "25 SQL/модельних/RBAC/DOM/мовних перевірок для SITEBOUWER-006." }
   ],
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs sitebouwer",
-      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (23/23) = 76/76."
+      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (25/25) = 78/78."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar",
