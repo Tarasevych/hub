@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-09T19:05:29.059Z",
-  "bijgewerkt": "2026-12-09T19:05:29.060Z",
+  "bijgewerkt": "2026-12-09T19:21:39.293Z",
   "omschrijving": "Усунення 5,5 МБ роздуття /overzicht, миттєвий runsSynchroniseren у простої та ранній паралельний префетч /updates",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261209-201500",
+  "releaseSha256": "ee96d78b31ee0f15266726c5c654f4fb6b77dda90f3f4db2c1278cc4342f0aae",
+  "releaseCommit": "b194bf4a37cab82218b8a3915b5f205011a6f0ef",
+  "releaseZip": "mijn-ruimte-20261209-201500-antigravity-overdracht.zip"
 }
