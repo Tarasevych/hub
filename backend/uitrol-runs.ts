@@ -107,30 +107,65 @@ const eindEvent = (events: RootGebeurtenis[], run: { versie: string; methode: Me
 
 // ------------------------------------------------------------------------------------------------ opnemen (root → database)
 const gezienLog = new Map<string, { size: number; mtimeMs: number }>();
+// UITROL-004: уникаємо повного перечитування всіх runs/*.log (сотні МБ) і сотень послідовних SQL-запитів кожні 700 мс у простої.
+let laatsteSyncDir = '';
+let laatsteBestandenVinger = '';
+let laatsteVolleSync = 0;
+let heeftActieveRunInGeheugen = true;
+const klaarRunVinger = new Map<string, string>();
+const verwerkteEvents = new Set<string>();
 let laatsteSync = 0;
 let syncLoopt: Promise<void> | null = null;
+
+async function statusBestandenVinger(dir: string): Promise<string> {
+  const paden = ['stappen.jsonl', 'gebeurtenissen.jsonl', 'status.json', 'installeer.log', 'runs'];
+  const delen = await Promise.all(
+    paden.map((p) => stat(path.join(dir, p)).then((s) => `${p}:${s.size}:${Math.trunc(s.mtimeMs)}`).catch(() => `${p}:-`)),
+  );
+  return delen.join('|');
+}
 
 /** Alle nieuwe stappen, logregels en uitkomsten van root in de database zetten. Veilig om vaak aan te roepen (gedeeld, ≥ 700 ms apart). */
 export function runsSynchroniseren(force = false): Promise<void> {
   if (syncLoopt) return force ? syncLoopt.then(() => runsSynchroniseren(true)) : syncLoopt;
   if (!force && Date.now() - laatsteSync < 700) return Promise.resolve();
   syncLoopt = (async () => {
-    try { await synchroniseerEcht(); laatsteSync = Date.now(); }
+    try { await synchroniseerEcht(force); laatsteSync = Date.now(); }
     catch (err) { console.error('[uitrol-runs] synchroniseren mislukt:', (err as Error).message); }
     finally { syncLoopt = null; }
   })();
   return syncLoopt;
 }
 
-async function synchroniseerEcht() {
-  const stappenRaw = await leesTekst('stappen.jsonl');
-  const events = parseRootGebeurtenissen(await leesTekst('gebeurtenissen.jsonl'));
+async function synchroniseerEcht(force = false) {
+  const dir = statusDir();
+  if (dir !== laatsteSyncDir) {
+    laatsteSyncDir = dir;
+    laatsteBestandenVinger = '';
+    laatsteVolleSync = 0;
+    heeftActieveRunInGeheugen = true;
+    gezienLog.clear();
+    klaarRunVinger.clear();
+    verwerkteEvents.clear();
+  }
+  const vingerVooraf = await statusBestandenVinger(dir);
+  if (!force && !heeftActieveRunInGeheugen && vingerVooraf === laatsteBestandenVinger && Date.now() - laatsteVolleSync < 60_000) {
+    return;
+  }
+
+  const [stappenRaw, eventsRaw, statusRaw] = await Promise.all([
+    leesTekst('stappen.jsonl'),
+    leesTekst('gebeurtenissen.jsonl'),
+    leesTekst('status.json'),
+  ]);
+  const events = parseRootGebeurtenissen(eventsRaw);
   let statusBezig = '';
-  try { const st = JSON.parse(await leesTekst('status.json')) as Record<string, string>; if (st.staat === 'bezig') statusBezig = String(st.versie || ''); } catch { /* geen status */ }
+  try { const st = JSON.parse(statusRaw) as Record<string, string>; if (st.staat === 'bezig') statusBezig = String(st.versie || ''); } catch { /* geen status */ }
 
   const perRun = new Map<string, StapRegel[]>();
   for (const r of parseStappen(stappenRaw)) { const l = perRun.get(r.run); if (l) l.push(r); else perRun.set(r.run, [r]); }
 
+  let nogBezig = Boolean(statusBezig);
   const afgerondeRuns: string[] = [];
   const afgerondeTelegram: Array<{
     versie: string;
@@ -151,13 +186,21 @@ async function synchroniseerEcht() {
     let staat: RunStaat = s.staat;
     // Root meldt een onderbreking (SIGTERM/timeout) of een interne fout zelf (trap in mijn-ruimte-uitrol.sh): dat is «перервано», geen weigering.
     if (ev && (ev.code === 'AFGEBROKEN' || ev.code === 'ONDERBROKEN')) staat = 'afgebroken';
+    const runSleutel = `${dir}|${id}`;
+    const runVinger = `${staat}|${s.stap}|${s.pct}|${regels.length}|${s.laatsteTijd}|${code}|${ev?.reden || ''}`;
+    if (!force && staat !== 'bezig' && klaarRunVinger.get(runSleutel) === runVinger) {
+      continue;
+    }
     // Een run zonder nieuwe regel (stap of log) die root niet meer als «bezig» meldt, is vastgelopen.
-    const logTijd = await stat(path.join(statusDir(), 'runs', `${id}.log`)).then((x) => x.mtimeMs).catch(() => 0);
+    const logTijd = staat === 'bezig'
+      ? await stat(path.join(dir, 'runs', `${id}.log`)).then((x) => x.mtimeMs).catch(() => 0)
+      : 0;
     const laatsteActiviteit = Math.max(Date.parse(s.laatsteTijd), logTijd);
     if (staat === 'bezig' && Date.now() - laatsteActiviteit > RUN_STIL_MINUTEN * 60_000 && statusBezig !== s.versie) {
       staat = 'afgebroken'; code = 'RUN_STIL';
       uk = 'Запуск зупинився без завершення (немає нових записів від сервера). Перегляньте журнал і діагностику.'; nl = 'De run is gestopt zonder einde (geen nieuwe regels van de server). Bekijk het logboek en de diagnose.';
     }
+    if (staat === 'bezig') nogBezig = true;
     const klaarTijd = staat === 'bezig' ? null : (ev?.tijd || s.laatsteTijd);
     // Oorzaak (punt 6): de echte foutregel + context uit de gebeurtenis van root; blijft bij de run, ook als het logboek wordt ingekort.
     const reden = ev?.reden ? tekst(ev.reden, 400) : '';
@@ -171,6 +214,10 @@ async function synchroniseerEcht() {
       WHERE app.uitrol_runs.staat IN ('bezig', 'afgebroken') OR app.uitrol_runs.stappen IS DISTINCT FROM EXCLUDED.stappen OR app.uitrol_runs.reden IS DISTINCT FROM EXCLUDED.reden
       RETURNING id`,
       [id, s.methode, s.versie, staat, s.stap, s.pct, tekst(code, 40), tekst(uk, 300), tekst(nl, 300), JSON.stringify(s.stappen), s.gestart, s.laatsteTijd, klaarTijd, reden, context]);
+    if (staat !== 'bezig') {
+      klaarRunVinger.set(runSleutel, runVinger);
+      if (klaarRunVinger.size > 500) klaarRunVinger.clear();
+    }
     if (upd.rows[0] && staat !== 'bezig') {
       afgerondeRuns.push(id);
       if (klaarTijd && Date.now() - Date.parse(klaarTijd) < 30 * 60_000) {
@@ -187,10 +234,13 @@ async function synchroniseerEcht() {
     }
   }
 
-  await logregelsOpnemen();
-  await oudeUitkomstenOpnemen(events, perRun);
+  await logregelsOpnemen(dir, force);
+  await oudeUitkomstenOpnemen(events, perRun, dir, force);
   await voorstelKoppelen();
-  await pakketKoppelen(events);
+  await pakketKoppelen(events, dir, force);
+  heeftActieveRunInGeheugen = nogBezig;
+  laatsteBestandenVinger = await statusBestandenVinger(dir);
+  laatsteVolleSync = Date.now();
   if (afgerondeRuns.length) {
     try { const s = await import('./uitrol-stroom'); for (const id of afgerondeRuns) await s.stroomVastleggenVanRun(id); } catch (err) { console.error('[uitrol-runs] stroom-bewijs:', (err as Error).message); }
   }
@@ -218,10 +268,12 @@ async function synchroniseerEcht() {
  * sha256 en grootte in de uitkomstregel. Daarna kan «Історія» «Завантажити цей випуск» aanbieden en kan de site op GitHub publiceren.
  * Nieuw archief gekoppeld en automatisch publiceren aan → de publicatie in de wachtrij (dynamische import: geen kringverwijzing).
  */
-async function pakketKoppelen(events: RootGebeurtenis[]) {
+async function pakketKoppelen(events: RootGebeurtenis[], dir = statusDir(), force = false) {
   const nieuw: string[] = [];
   for (const g of events) {
     if (g.bron !== 'uitrol' || !g.pakketPad || !g.pakketSha256) continue;
+    const evSleutel = `${dir}|pak|${g.id}|${g.code}|${g.pakketSha256}`;
+    if (!force && verwerkteEvents.has(evSleutel)) continue;
     let r;
     if (g.code === 'SSH_OK') {
       r = await sys().query(`UPDATE app.uitrol_runs SET pakket_pad = $2, pakket_sha256 = $3, pakket_grootte = $4, pakket_geleverd_sha256 = $5, pakket_herkomst = $6
@@ -233,6 +285,8 @@ async function pakketKoppelen(events: RootGebeurtenis[]) {
                       AND gestart_op <= $5::timestamptz + interval '1 minute' ORDER BY gestart_op DESC LIMIT 1) RETURNING id`,
         [g.tag, g.pakketPad, g.pakketSha256, g.pakketBytes || 0, g.tijd, g.geleverdSha256 || '', g.pakketHerkomst || '']);
     } else continue;
+    verwerkteEvents.add(evSleutel);
+    if (verwerkteEvents.size > 2000) verwerkteEvents.clear();
     for (const row of r.rows) nieuw.push(String(row.id));
   }
   if (!nieuw.length) return;
@@ -260,16 +314,24 @@ export async function leesRunLog(id: string): Promise<{ raw: string; size: numbe
   } catch { return null; }
 }
 
-async function logregelsOpnemen() {
+async function logregelsOpnemen(dir = statusDir(), force = false) {
   let namen: string[] = [];
-  try { namen = (await readdir(path.join(statusDir(), 'runs'))).filter((n) => n.endsWith('.log') && RUN_ID.test(n.slice(0, -4))).map((n) => n.slice(0, -4)); } catch { /* map ontbreekt of onleesbaar */ }
+  try { namen = (await readdir(path.join(dir, 'runs'))).filter((n) => n.endsWith('.log') && RUN_ID.test(n.slice(0, -4))).map((n) => n.slice(0, -4)); } catch { /* map ontbreekt of onleesbaar */ }
   // Ook runs waarvan het eigen logboek niet leesbaar is (of nog niet bestaat) komen in aanmerking: lopende, of recent afgesloten zonder regels.
   const kandidaten = (await sys().query(`SELECT id FROM app.uitrol_runs WHERE methode <> 'ssh' AND (staat = 'bezig' OR (log_regels = 0 AND bijgewerkt_op > now() - interval '12 hours')) ORDER BY gestart_op DESC LIMIT 5`)).rows
     .map((r) => String(r.id)).filter((i) => RUN_ID.test(i));
   for (const id of new Set([...namen, ...kandidaten])) {
+    const logSleutel = `${dir}|${id}`;
+    // UITROL-004: перевіряємо stat(runs/<id>.log) ПЕРЕД readFile, щоб не читати в пам'ять мегабайти незмінених логів на кожній синхронізації.
+    const eigenPad = path.join(dir, 'runs', `${id}.log`);
+    const eigenSt = await stat(eigenPad).catch(() => null);
+    if (eigenSt) {
+      const vorig = gezienLog.get(logSleutel);
+      if (!force && vorig && vorig.size === eigenSt.size && vorig.mtimeMs === eigenSt.mtimeMs) continue;
+    }
     const log = await leesRunLog(id);
     if (!log) continue;
-    const vorig = gezienLog.get(id);
+    const vorig = gezienLog.get(logSleutel);
     if (vorig && vorig.size === log.size && vorig.mtimeMs === log.mtimeMs) continue;
     const { rows } = await sys().query('SELECT log_regels, sub, pct, staat, stap FROM app.uitrol_runs WHERE id = $1', [id]);
     if (!rows[0]) continue; // run nog niet opgenomen (stappen volgen zo)
@@ -296,7 +358,7 @@ async function logregelsOpnemen() {
         bijgewerkt_op = now() WHERE id = $1`,
       [id, al + nieuw.length, sub, bezigInstalleren && !installatieKlaar, procentVoor(sub)]);
     }
-    gezienLog.set(id, { size: log.size, mtimeMs: log.mtimeMs });
+    gezienLog.set(logSleutel, { size: log.size, mtimeMs: log.mtimeMs });
   }
 }
 
@@ -307,10 +369,12 @@ async function logregelsOpnemen() {
  */
 /** Waarde in goedgekeurd_door voor een installatie via SSH (de site toont daar «SSH, root, без passkey» met uitleg). */
 export const SSH_ROOT_GOEDKEURING = 'ssh-root';
-async function oudeUitkomstenOpnemen(events: RootGebeurtenis[], perRun: Map<string, StapRegel[]>) {
+async function oudeUitkomstenOpnemen(events: RootGebeurtenis[], perRun: Map<string, StapRegel[]>, dir = statusDir(), force = false) {
   for (const g of events) {
     if (g.bron !== 'uitrol') continue;
     const tijd = g.tijd; if (!tijdOk(tijd)) continue;
+    const evSleutel = `${dir}|oud|${g.id}|${g.code}|${tijd}`;
+    if (!force && verwerkteEvents.has(evSleutel)) continue;
     // SSH-installatie/-terugdraaiing, en (0062) terugdraaien via dashboard (opdracht) of bewaker (nazorg): de installer schrijft TERUG_OK met die herkomst.
     // «besluit» (22.10.2026, §15): terugdraaien op een met passkey ondertekend besluit van de eigenaar — in de geschiedenis als methode 'opdracht', wie = 'passkey'.
     const terug = g.code === 'TERUG_OK' && (g.herkomst === 'opdracht' || g.herkomst === 'nazorg' || g.herkomst === 'besluit') ? (g.herkomst === 'besluit' ? 'opdracht' : g.herkomst) : '';
@@ -326,6 +390,7 @@ async function oudeUitkomstenOpnemen(events: RootGebeurtenis[], perRun: Map<stri
             sha256 = CASE WHEN sha256 = '' THEN $4 ELSE sha256 END, bytes = CASE WHEN bytes = 0 THEN $5 ELSE bytes END WHERE id = $1`,
         [`ssh-${g.id}`, [g.auteur, g.agent].filter(Boolean).join(' · '), g.goedkeuring === 'ssh-root' ? SSH_ROOT_GOEDKEURING : '', g.pakketSha256 || '', g.pakketBytes || 0]);
       }
+      verwerkteEvents.add(evSleutel);
       if (insOud.rows[0] && Date.now() - Date.parse(tijd) < 30 * 60_000) {
         const isTerug = g.code === 'SSH_TERUG' || Boolean(terug);
         void import('./uitrol-telegram').then((t) => t.stuurTelegramUitrolGebeurtenis({
@@ -347,15 +412,16 @@ async function oudeUitkomstenOpnemen(events: RootGebeurtenis[], perRun: Map<stri
     const versie = /^\d{8}-\d{6}$/.test(g.tag || '') ? (g.tag as string) : '';
     // Hoort deze uitkomst bij een run met stappen? Dan is die al opgenomen.
     const heeftRun = [...perRun.values()].some((r) => r[0].methode === methode && r[0].versie === versie && Math.abs(Date.parse(r[0].tijd) - Date.parse(tijd)) < 15 * 60_000);
-    if (heeftRun) continue;
+    if (heeftRun) { verwerkteEvents.add(evSleutel); continue; }
     const staat: RunStaat = g.code === 'OK' ? 'klaar' : g.code === 'INSTALLATIE_MISLUKT' ? 'mislukt' : 'geweigerd';
     const dubbel = await sys().query(`SELECT 1 FROM app.uitrol_runs WHERE versie = $1 AND methode = $2 AND gestart_op BETWEEN $3::timestamptz - interval '15 minutes' AND $3::timestamptz + interval '15 minutes' LIMIT 1`, [versie, methode, tijd]);
-    if (dubbel.rows[0]) continue;
+    if (dubbel.rows[0]) { verwerkteEvents.add(evSleutel); continue; }
     const laatsteStap: Stap = staat === 'klaar' ? 'klaar' : staat === 'mislukt' ? 'installeren' : 'echtheid';
     await sys().query(`INSERT INTO app.uitrol_runs (id, methode, versie, staat, stap, pct, code, uk, nl, stappen, gestart_op, bijgewerkt_op, geeindigd_op)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $11, $11) ON CONFLICT (id) DO NOTHING`,
     [`ev-${g.id}`, methode, versie, staat, laatsteStap, staat === 'klaar' ? 100 : 0, g.code, tekst(g.uk, 300), tekst(g.nl, 300),
       JSON.stringify([{ stap: laatsteStap, staat: staat === 'klaar' ? 'ok' : 'fout', pct: staat === 'klaar' ? 100 : 0, tijd, uk: tekst(g.uk, 300), nl: tekst(g.nl, 300) }]), tijd]);
+    verwerkteEvents.add(evSleutel);
   }
 }
 

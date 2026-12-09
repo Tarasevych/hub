@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "UITROL-004",
+  "agent": "antigravity",
+  "tak": "fix/uitrol-004-20261209-200500",
+  "basisCommit": "c2247d8fab1886ec511f7b76ded8363722fb1d89",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T19:05:29.059Z",
+  "bijgewerkt": "2026-12-09T19:05:29.060Z",
+  "omschrijving": "Усунення 5,5 МБ роздуття /overzicht, миттєвий runsSynchroniseren у простої та ранній паралельний префетч /updates",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

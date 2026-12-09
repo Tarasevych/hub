@@ -703,7 +703,20 @@ export function startUitrolAchtergrondPolling(): () => void {
   window.addEventListener('tsv:canonical-auth-change', opAuth);
   window.addEventListener('tsv:uitrol-auth', opAuth);
   if (eigenaarUitrolToegestaan()) {
-    void verversServerAchtergrondStand().finally(plan);
+    // UITROL-004: на самій сторінці admin.*/updates перший пріоритет має /api/owner/uitrol/overzicht,
+    // тому відкладаємо стартове фонове опитування /achtergrond на 2,5 с, щоб не конкурувати за сервер під час завантаження.
+    const opUpdatesPagina = huidigeDienstUitHost(window.location.hostname) === 'admin'
+      && /^\/updates(?:\/|$)/.test(window.location.pathname)
+      && !heeftActiefUitrolProces(snapshot);
+    if (opUpdatesPagina) {
+      pollTimer = window.setTimeout(() => {
+        if (!pollStop && !pollVerboden && eigenaarUitrolToegestaan()) {
+          void verversServerAchtergrondStand().finally(plan);
+        }
+      }, 2_500);
+    } else {
+      void verversServerAchtergrondStand().finally(plan);
+    }
   }
 
   return () => {
