@@ -42,16 +42,17 @@ function verband(velden: Record<string, unknown>) {
 function afspraak(waarde: unknown) {
   const id = tekst(waarde, 1100);
   if (!id) return {};
-  if (!/^google:[^\s:/]+:[^\s:/]+$/.test(id)) throw new Klantfout('KLANT_AFSPRAAK_ONGELDIG');
+  if (!/^(?:google|spiegel|caldav|afspraak):[^\s/]+(?::[^\s/]+)?$/.test(id)) throw new Klantfout('KLANT_AFSPRAAK_ONGELDIG');
   return { afspraakId: id };
 }
 export function klantopdracht(soort: Klantbewerking, velden: Record<string, unknown>) {
   const sleutel = kenmerk(velden.sleutel);
+  const klantIdOpt = velden.klantId === '' || velden.klantId == null ? undefined : kenmerk(velden.klantId);
   switch (soort) {
-    case 'klant': return { soort, sleutel, persoon: persoon(velden) };
+    case 'klant': return { soort, sleutel, ...(klantIdOpt ? { klantId: klantIdOpt } : {}), persoon: persoon(velden) };
     case 'wijzig': return { soort, sleutel, klantId: kenmerk(velden.klantId), versie: geheel(velden.versie, 2147483647), persoon: persoon(velden) };
     case 'wissen': return { soort, sleutel, klantId: kenmerk(velden.klantId), versie: geheel(velden.versie, 2147483647) };
-    case 'aanvraag': return { soort, sleutel, persoon: persoon(velden), kanaal: keuze(velden.kanaal ?? 'formulier', KANALEN),
+    case 'aanvraag': return { soort, sleutel, ...(klantIdOpt ? { klantId: klantIdOpt } : {}), persoon: persoon(velden), kanaal: keuze(velden.kanaal ?? 'formulier', KANALEN),
       tekst: tekst(velden.tekst, 8000, true), titel: tekst(velden.titel, 240, true), datum: dag(velden.datum) };
     case 'kans': return { soort, sleutel, klantId: kenmerk(velden.klantId), titel: tekst(velden.titel, 240, true), centen: geheel(velden.centen, 999999999999), fase: keuze(velden.fase ?? 'aanvraag', FASEN) };
     case 'fase': return { soort, sleutel, kansId: kenmerk(velden.kansId), fase: keuze(velden.fase, FASEN), vorigeFase: keuze(velden.vorigeFase, FASEN) };

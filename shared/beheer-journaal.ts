@@ -29,7 +29,7 @@ export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'toegang', uk: 'Способи входу та доступ', nl: 'Aanmeldmethoden en toegang', patroon: '^(access\\.|aanmeld\\.|aanmelden\\.|owner\\.aanmelden\\.|owner\\.profiel\\.|owner\\.domein\\.(aanmelden|passkey)\\.|bevestigen\\.|beveiliging\\.|code\\.|inlog\\.|koppelen\\.|koppeling\\.|matrix\\.gewijzigd$|niet-ik$|fout-symbool$|plaats-eis\\.|stap-op$|telegram-sterk$|telegram\\.|venster\\.geopend$|widget\\.|wijziging\\.|owner\\.step_up|passkey_|toegang|toegangscode_|gast_|(TELEGRAM|PASSKEY|PASSWORD|MICROSOFT|DISCORD|APPLE|GITHUB)_COMPLETE$)' },
   { id: 'sessie', uk: 'Входи та сесії', nl: 'Aanmeldingen en sessies', patroon: '^(sign_in|owner_sign_in_|owner_first_google_binding$|account\\.email\\.conflict$|sessie\\.|identity_linked|email_conflict|service_handoff|owner\\.(session|tab|redirect|auth|account|account-menu|security|browser)\\.|owner\\.browser\\.|GOOGLE_|LOGIN_|TRANSACTION_|PRIMARY_REDIRECT_|POPUP_|IDENTITY_|SERVICE_SESSION_)' },
   { id: 'mail', uk: 'Пошта', nl: 'E-mail', patroon: '^(owner\\.mail\\.|mail\\.)' },
-  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|huis|sitebouwer)|cloud\\.|agenda\\.|huis\\.|notitie\\.|vitrine\\.|connector_|connectors\\.)' },
+  { id: 'integraties', uk: 'Інтеграції', nl: 'Integraties', patroon: '^(integration\\.|owner\\.(connectors|github|cloud|google|calendar|hub|klantrelatie|social|ecosysteem|taken|crm|huis|sitebouwer|afspraak)|cloud\\.|agenda\\.|afspraak\\.|huis\\.|notitie\\.|vitrine\\.|connector_|connectors\\.)' },
   { id: 'privacy', uk: 'Приватність', nl: 'Privacy', patroon: '^(owner\\.privacy|privacy\\.|owner\\.profile|owner\\.notifications|owner\\.meldingen\\.|owner\\.melding\\.|owner\\.ui)' },
 ];
 export const CATEGORIE_OVERIG: Categorie = { id: 'overig', uk: 'Інше', nl: 'Overig', patroon: '' };
@@ -929,6 +929,11 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.sitebouwer.host.revisie.hersteld': ['Відновлено ревізію живого оформлення нашого сайту', 'Revisie van live site-opmaak hersteld'],
   'owner.sitebouwer.host.gereset': ['Скинуто живе оформлення нашого сайту до початкового стану', 'Live site-opmaak teruggezet naar standaard'],
   'owner.sitebouwer.host.ai': ['Згенеровано ШІ-зміну наживо для нашого сайту', 'AI-wijziging live gegenereerd voor de hoofdsite'],
+  'owner.afspraak.profiel.opgeslagen': ['Збережено профіль запису на зустріч', 'Afspraakprofiel opgeslagen'],
+  'owner.afspraak.profiel.verwijderd': ['Видалено профіль запису на зустріч', 'Afspraakprofiel verwijderd'],
+  'owner.afspraak.nieuw': ['Створено нове бронювання зустрічі', 'Nieuwe afspraakboeking aangemaakt'],
+  'owner.afspraak.bevestigd': ['Підтверджено бронювання зустрічі', 'Afspraakboeking bevestigd'],
+  'owner.afspraak.geannuleerd': ['Скасовано бронювання зустрічі', 'Afspraakboeking geannuleerd'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

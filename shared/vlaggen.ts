@@ -771,6 +771,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het tabblad «Sites» en de publieke route /s/<slug>; opgeslagen sites en revisies blijven intact in de database.',
     ],
   },
+  // AFSPRAAK-001 (09.12.2026, міграція 0375): публічний запис на зустріч із Календарем, CRM та Центром сповіщень.
+  'afspraak-boeking-v1': {
+    naam: ['Запис на зустріч і публічне бронювання', 'Afsprakenboeking en publieke boekingspagina'],
+    wat: [
+      'Додає профілі доступності, публічну сторінку запису /afspraak/:slug і вбудовування в SiteBouwer з автоматичним створенням події в Календарі, картки клієнта в CRM, сповіщення з прямими переходами та двостороннім скасуванням.',
+      'Voegt beschikbaarheidsprofielen, de publieke boekingspagina /afspraak/:slug en SiteBouwer-inbedding toe met automatische gebeurtenis in Agenda, klantkaart in CRM, melding met directe koppelingen en tweerichtingsannulering.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, створіть профіль у Календарі та перевірте бронювання на /afspraak/:slug, картку клієнта в CRM і скасування з Календаря.',
+      'Zet eerst voor uzelf aan, maak een profiel in Agenda en test het boeken op /afspraak/:slug, de CRM-klantkaart en annulering vanuit Agenda.',
+    ],
+    gevolg: [
+      'Вимкнення приховує панель запису в Календарі та закриває публічні маршрути /afspraak/:slug; уже збережені профілі, бронювання й картки CRM не видаляються.',
+      'Uitschakelen verbergt het boekingpaneel in Agenda en sluit publieke routes /afspraak/:slug; bestaande profielen, boekingen en CRM-kaarten blijven behouden.',
+    ],
+  },
 };
 
 
@@ -1471,6 +1487,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   'sitebouwer-v1': {
     functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
     groep: 'schil',
+    status: 'experimenteel',
+  },
+  'afspraak-boeking-v1': {
+    functie: ['Запис на зустріч і бронювання', 'Afsprakenboeking'],
+    groep: 'mail-agenda',
     status: 'experimenteel',
   },
 };

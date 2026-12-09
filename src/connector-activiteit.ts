@@ -115,6 +115,8 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.ai.werkstroom.uitgevoerd': ['Виконано міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom uitgevoerd'],
   'owner.ai.werkstroom.noodstop': ['Активовано аварійний вимикач робочих потоків', 'Noodstop voor ecosysteem-werkstromen geactiveerd'],
   'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
+  'owner.afspraak.nieuw': ['Створено нове бронювання зустрічі', 'Nieuwe afspraakboeking aangemaakt'],
+  'owner.afspraak.geannuleerd': ['Скасовано бронювання зустрічі', 'Afspraakboeking geannuleerd'],
 };
 const siteTitle = (e: ActivityEvent, lang: Lang): string => {
   // Een AI-actie noemt wat ze deed en waarop («Прочитав файл …»), niet het algemene «mcp tool».

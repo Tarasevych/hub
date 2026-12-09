@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "taakId": "AFSPRAAK-001",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "AFSPRAAK-001 · Двосторонній запис на зустріч (Afsprakenboeking)",
+  "opdracht": "Реалізувати підзадачу AFSPRAAK-001 («Запис на зустріч») поверх живої основи dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460: міграцію БД із прапорцем afspraak-boeking-v1 (типово вимкненим), модель слотів, бекенд власника й публічну сторінку бронювання /afspraak/:slug, двосторонню синхронізацію з Календарем, CRM (KLANT-001), Центром сповіщень, Telegram opt-in, SiteBouwer та інтеграцію в Календар v3 (BoekingPaneel).",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "claude",
+    "platform": "Google Antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/afspraak-001-20261209-231550",
+    "basisCommit": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+    "basisVersie": "20261205-202146",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Підготовлено міграцію БД, права ролей і керування прапорцем afspraak-boeking-v1.",
+      "resultaat": "Створено migrations/0375_afspraak_boeking_v1.sql (таблиці app.afspraak_profielen і app.afspraak_boekingen з ENABLE/FORCE ROW LEVEL SECURITY та прапорець afspraak-boeking-v1 із aan=false, standaard=false, ON CONFLICT DO NOTHING), оновлено migrations/rechten.sql і shared/vlaggen.ts."
+    },
+    {
+      "stap": "Зареєстровано всі коди журналу та види сповіщень згідно з MELDINGEN-REGISTER-001.",
+      "resultaat": "Додано owner.afspraak.* у shared/beheer-journaal.ts і src/connector-activiteit.ts, afspraak_nieuw та afspraak_geannuleerd у shared/melding-soorten.ts, shared/meldingen-catalogus.ts та shared/melding-link.ts."
+    },
+    {
+      "stap": "Створено чисту спільну модель слотів і бекенд-модуль бронювання з міжсервісною інтеграцією.",
+      "resultaat": "Реалізовано shared/afspraak-boeking-model.ts і backend/afspraak-boeking.ts: маршрути власника, публічна вітрина /afspraak/:slug + /api/vitrine/afspraak/* у server/start.ts, інтеграція з дзеркалом Календаря (spiegelLeg) / Google / CalDAV, зворотне скасування з DELETE /api/owner/agenda/gebeurtenissen/:uid і маршрутів видалення, автостворення картки CRM (KLANT-001) + app.ecosysteem_koppelingen, запис у Центр сповіщень і Telegram opt-in."
+    },
+    {
+      "stap": "Вбудовано інтерфейс бронювання в Календар v3 та виконано всі перевірки і збірку.",
+      "resultaat": "Створено src/agenda/v3/onderdelen/BoekingPaneel.tsx, оновлено AgendaPagina.tsx, KalenderZijbalk.tsx, GebeurtenisDetail.tsx, agenda-client.ts, agenda-v3.css, згенеровано shared/zoek-ui-knoppen.generated.ts, пройдено 14/14 перевірок у tests/eenheid/afspraak-001-boeking-keten.test.ts і повну збірку npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Відокремлено createAfspraakOwnerRoutes (під wrapFactoryMutations) і createAfspraakVitrineRoutes (публічний доступ за прапорцем afspraak-boeking-v1).",
+      "reden": "Гостьове бронювання працює без авторизації користувача, тоді як керування профілями й скасування бронювань власника вимагають автентифікації, CSRF та RBAC-захисту."
+    },
+    {
+      "besluit": "У звʼязках екосистеми використано службу agenda (soort: 'afspraak') -> crm (soort: 'klant') із клікабельними посиланнями у metadata.",
+      "reden": "Схема shared/ecosysteem-uri.ts фіксує рівно 13 служб DEELBARE_DIENSTEN; використання служби agenda зі soort='afspraak' зберігає цілісність графа без зміни контракту служб."
+    },
+    {
+      "besluit": "Винесено логіку бронювання в окремий Laag-компонент BoekingPaneel із 1-кліковими переходами з GebeurtenisDetail.",
+      "reden": "Панель не використовує position: fixed і дотримується обмежень верстки Календаря v3 та пошукового каталогу UI."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0375_afspraak_boeking_v1.sql", "omschrijving": "Таблиці профілів та бронювань із FORCE RLS і прапорець afspraak-boeking-v1 (вимкнений типово)." },
+    { "soort": "gewijzigd", "pad": "migrations/rechten.sql", "omschrijving": "Права SELECT/INSERT/UPDATE/DELETE для mijnruimte_app та mijnruimte_system на нові таблиці." },
+    { "soort": "gewijzigd", "pad": "shared/vlaggen.ts", "omschrijving": "Реєстрація прапорця afspraak-boeking-v1 у VLAG_UITLEG та VLAG_META." },
+    { "soort": "gewijzigd", "pad": "shared/beheer-journaal.ts", "omschrijving": "Реєстрація категорії afspraak та кодів owner.afspraak.* у ACTIE_LABELS." },
+    { "soort": "gewijzigd", "pad": "shared/melding-soorten.ts", "omschrijving": "Додано afspraak_nieuw, afspraak_geannuleerd та префікс afspraak." },
+    { "soort": "gewijzigd", "pad": "shared/meldingen-catalogus.ts", "omschrijving": "Реєстрація записів дзвіночка й активності для бронювання та скасування." },
+    { "soort": "gewijzigd", "pad": "shared/melding-link.ts", "omschrijving": "Маршрутизація сповіщень afspraak на /agenda." },
+    { "soort": "gewijzigd", "pad": "src/connector-activiteit.ts", "omschrijving": "Підписи owner.afspraak.nieuw та owner.afspraak.geannuleerd у SITE_LABELS." },
+    { "soort": "toegevoegd", "pad": "shared/afspraak-boeking-model.ts", "omschrijving": "Чиста типізована модель профілів, бронювань і розрахунку часових слотів." },
+    { "soort": "gewijzigd", "pad": "backend/klantrelatiebeheer-invoer.ts", "omschrijving": "Підтримка опційного klantId UUID і префіксів spiegel:/caldav:/afspraak:." },
+    { "soort": "gewijzigd", "pad": "backend/klantrelatiebeheer-opslag.ts", "omschrijving": "Хелпери vindOfMaakKlantVoorAfspraak і voegAfspraakNotitieToeAanKlant." },
+    { "soort": "gewijzigd", "pad": "backend/meldingen-ecosysteem.ts", "omschrijving": "Збереження поля service у meta під час виклику slaGebeurtenisOp." },
+    { "soort": "toegevoegd", "pad": "backend/afspraak-boeking.ts", "omschrijving": "Серверне сховище, маршрути власника й вітрини /afspraak/:slug та двостороння інтеграція." },
+    { "soort": "gewijzigd", "pad": "backend/agenda-routes.ts", "omschrijving": "Маршрут DELETE /api/owner/agenda/gebeurtenissen/:uid і скасування бронювання при видаленні події." },
+    { "soort": "gewijzigd", "pad": "backend/index.ts", "omschrijving": "Монтування маршрутів власника та вітрини запису на зустріч." },
+    { "soort": "gewijzigd", "pad": "server/start.ts", "omschrijving": "Публічна маршрутизація /afspraak/:slug та /api/vitrine/afspraak/* до шлюзу автентифікації." },
+    { "soort": "gewijzigd", "pad": "src/agenda/agenda-client.ts", "omschrijving": "Клієнтські методи API профілів і бронювань." },
+    { "soort": "toegevoegd", "pad": "src/agenda/v3/onderdelen/BoekingPaneel.tsx", "omschrijving": "Панель керування профілями запису й бронюваннями в Календарі v3." },
+    { "soort": "gewijzigd", "pad": "src/agenda/v3/AgendaPagina.tsx", "omschrijving": "Інтеграція BoekingPaneel, глибокого посилання ?afspraak=... і відкриття з події." },
+    { "soort": "gewijzigd", "pad": "src/agenda/v3/onderdelen/KalenderZijbalk.tsx", "omschrijving": "Кнопка переходу до панелі «Запис на зустріч» у бічній панелі Календаря." },
+    { "soort": "gewijzigd", "pad": "src/agenda/v3/onderdelen/GebeurtenisDetail.tsx", "omschrijving": "1-клікові переходи з події календаря до бронювання та картки CRM." },
+    { "soort": "gewijzigd", "pad": "src/agenda/v3/agenda-v3.css", "omschrijving": "Стилі панелі бронювання без position: fixed." },
+    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Оновлений каталог UI-елементів пошуку (2653 елементи)." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/afspraak-001-boeking-keten.test.ts", "omschrijving": "Наскрізний модульний набір перевірок ланцюжка бронювання (14/14)." },
+    { "soort": "toegevoegd", "pad": "orchestratie/bijdragen/AFSPRAAK-001/20261209-223540-claude.json", "omschrijving": "Запис обліку авторства AFSPRAAK-001 (BIJDRAGE-001)." },
+    { "soort": "toegevoegd", "pad": "orchestratie/ontwikkelarchieven/AFSPRAAK-001.json", "omschrijving": "Архів походження та пояснення ризикових змін AFSPRAAK-001." }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0375_afspraak_boeking_v1.sql",
+      "uk": "Лише додавання нових ізольованих таблиць app.afspraak_profielen та app.afspraak_boekingen із ENABLE/FORCE ROW LEVEL SECURITY і додаванням прапорця afspraak-boeking-v1 зі значенням aan=false, standaard=false, ON CONFLICT DO NOTHING — без змін наявних таблиць.",
+      "nl": "Voegt uitsluitend nieuwe geïsoleerde tabellen app.afspraak_profielen en app.afspraak_boekingen met ENABLE/FORCE ROW LEVEL SECURITY en de vlag afspraak-boeking-v1 (aan=false, standaard=false, ON CONFLICT DO NOTHING) toe zonder bestaande tabellen te wijzigen."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає стандартні права SELECT/INSERT/UPDATE/DELETE для робочих ролей mijnruimte_app та mijnruimte_system виключно на нові таблиці app.afspraak_profielen і app.afspraak_boekingen.",
+      "nl": "Verleent standaardrechten SELECT/INSERT/UPDATE/DELETE aan de rollen mijnruimte_app en mijnruimte_system uitsluitend voor de nieuwe tabellen app.afspraak_profielen en app.afspraak_boekingen."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Додає публічну обробку /afspraak/:slug та /api/vitrine/afspraak/* до шлюзу автентифікації, строго обмежену перевіркою прапорця afspraak-boeking-v1 і обмеженням частоти запитів; при вимкненому прапорці повертає 404.",
+      "nl": "Voegt publieke afhandeling voor /afspraak/:slug en /api/vitrine/afspraak/* toe vóór de authenticatiepoort, streng begrensd door de vlag afspraak-boeking-v1 en snelheidsbegrenzing; geeft 404 terug wanneer de vlag uit staat."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs afspraak-001-boeking-keten.test.ts && node scripts/eenheidstests.mjs meldlink-001-20261116.test.ts",
+      "resultaat": "15/15 (afspraak-001-boeking-keten) та 26/26 (meldlink-001-20261116) перевірок пройшли успішно з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117.test.ts",
+      "resultaat": "81/81 перевірок пройшли успішно з кодом 0 (включно з 0375_afspraak_boeking_v1)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs klantrelatie-integratie-20261122.test.ts && node scripts/eenheidstests.mjs ecosysteem-uri-en-koppelingen.test.ts",
+      "resultaat": "23/23 (klantrelatie-integratie) та 18/18 (ecosysteem-uri-en-koppelingen, без PG-частини через відсутність DATABASE_URL) пройшли з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs meldingen-catalogus-20261117.test.ts",
+      "resultaat": "16/17 пройшли; мертвих рядків AFSPRAAK немає («немає мертвих рядків реєстру» OK), єдине зауваження стосується 4 сторонніх файлів бази (GoogleMailWerkruimte.tsx, uitgaande-post-achtergrond.ts, PcKoppelenKeuze.tsx, RuimteDok.tsx)."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/klant-servergrens-controle.mjs && node scripts/plaatsing-controle.mjs && node scripts/hulp-vraagtekens-controle.mjs",
+      "resultaat": "Усі 5 контрольних скриптів завершилися з кодом 0."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "resultaat": "Повна перевірка типів сервера, усі вбудовані аудити збірки, вітрина, розширення та складання dist/ і dist-server/ завершилися з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "shared/vlaggen.ts",
+    "shared/ontwikkelarchief.ts",
+    "orchestratie/taken/AFSPRAAK-001.json",
+    "migrations/0371_sitebouwer_cms_en_formulieren.sql"
+  ],
+  "beperkingen": [
+    "У поточному середовищі Windows відсутній запущений PostgreSQL, тому SQL-міграція 0375_afspraak_boeking_v1.sql та RLS перевірені статичним аналізом і зворотністю (migraties-terugdraaibaar-20261117), а наскрізний ланцюжок — на ізольованому сховищі в памʼяті.",
+    "Тестовий запуск репозиторію виконується через node scripts/eenheidstests.mjs (формат main() з checker), а не через Vitest suite."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

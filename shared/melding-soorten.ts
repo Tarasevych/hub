@@ -45,6 +45,8 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   cloud_alleen_lezen: { type: 'cloud', ernst: 'info' },                     // SEC-002 (g03, afwerking A): schrijven geweigerd — rol «лише перегляд»
   toegang_alleen_lezen: { type: 'toegang', ernst: 'info' },               // SEC-002 (slot «u»): schrijven buiten de hmara geweigerd — rol «лише перегляд»
   agenda: { type: 'agenda', ernst: 'info' },                             // agenda: grens bereikt, CalDAV afgekapt (backend/agenda-routes.ts, agenda-caldav.ts) — nu expliciet
+  afspraak_nieuw: { type: 'agenda', ernst: 'belangrijk' },              // AFSPRAAK-001: нове бронювання зустрічі з публічної сторінки або панелі
+  afspraak_geannuleerd: { type: 'agenda', ernst: 'belangrijk' },        // AFSPRAAK-001: скасування бронювання (вручну або з Календаря)
   impersonatie: { type: 'inzage', ernst: 'kritiek' },                      // een beheerder vraagt mijn account in te zien
   ondersteuning: { type: 'inzage', ernst: 'belangrijk' },                  // ondersteuning vraagt een overzicht
   ai_bevestiging: { type: 'ai', ernst: 'belangrijk' },                    // een AI vraagt uw bevestiging op de site (backend/ai-bevestiging.ts)
@@ -87,7 +89,7 @@ const VOORVOEGSELS: Array<[RegExp, SoortInfo]> = [
   [/^(security|beveiliging_|passkey|login|session|sessie|herstel|recovery|access_(method|recovery|totp))/, { type: 'beveiliging', ernst: 'belangrijk' }],
   [/^(access|toegang|invite|uitnodig)/, { type: 'toegang', ernst: 'info' }],
   [/^(mail|post)/, { type: 'post', ernst: 'info' }],
-  [/^(calendar|agenda)/, { type: 'agenda', ernst: 'info' }],
+  [/^(calendar|agenda|afspraak)/, { type: 'agenda', ernst: 'info' }],
   [/^(drive|cloud|photos|bestand)/, { type: 'cloud', ernst: 'info' }],
   [/^(share|deel|workspace)/, { type: 'delen', ernst: 'info' }],
   [/^(ai|agent|mcp|connector)/, { type: 'ai', ernst: 'info' }],

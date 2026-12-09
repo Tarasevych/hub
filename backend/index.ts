@@ -82,6 +82,8 @@ import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* 
 import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
+import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
+import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
 import { pgDnsBronnen, pgKoppelingBronnen, pgStandBronnen } from './eigen-domein-dns-bronnen';
 import { eigenDomeinStandRoutes } from './eigen-domein-stand'; /* DOMEIN-001 Віха 4, частина 4.10 */
 import { eigenDomeinDnsKoppelingRoutes } from './eigen-domein-dns-koppeling'; /* DOMEIN-001 Віха 4, частина 4.8 */
@@ -1054,6 +1056,14 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...wrapFactoryMutations(createGoogleSuiteMailBrowserRoutes((event,body)=>ownerRequireSession(event,body),{/* LEZER-FOUT-BLIJFT-OPEN v1 */lezerFoutVlag:async(u)=>(await flagsBerekenen(u as never,['lezer-fout-blijft-open-v1']))[0]?.value===true}),(event,body)=>ownerRequireSession(event,body)),
   ...wrapFactoryMutations(createGoogleSuiteCalendarPhotosRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
   ...wrapFactoryMutations(createAgendaRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
+  ...wrapFactoryMutations(createAfspraakOwnerRoutes({
+    requireSession: (event, body) => ownerRequireSession(event, body),
+    vlagAan: async (u) => (await flagsBerekenen(u as never, [AFSPRAAK_BOEKING_VLAG]))[0]?.value === true,
+    vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG),
+  }), (event, body) => ownerRequireSession(event, body)),
+  ...createAfspraakVitrineRoutes({
+    vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG),
+  }),
   ...createExterneMcpRoutes((event,body)=>ownerRequireSession(event,body)),
   ...createMcpInspectorRoutes(ownerRequireSession as never),
   ...wrapFactoryMutations(createGlobalSearchRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),

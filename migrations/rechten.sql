@@ -388,6 +388,13 @@ BEGIN
     IF to_regclass('app.sitebouwer_media') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_media TO mijnruimte_app;
     END IF;
+    -- 0375 (AFSPRAAK-001): afspraakprofielen en boekingen onder strikte (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.afspraak_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.afspraak_profielen,
+        app.afspraak_boekingen
+      TO mijnruimte_app;
+    END IF;
     -- 0374 (SITEBOUWER-006): het live ontwerp van onze hoofdsite wordt uitsluitend via de systeemrol en geautoriseerde beheerroutes beheerd.
     IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
       REVOKE ALL ON app.sitebouwer_host_ontwerpen, app.sitebouwer_host_revisies FROM mijnruimte_app;
@@ -547,6 +554,13 @@ BEGIN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.sitebouwer_host_ontwerpen,
         app.sitebouwer_host_revisies
+      TO mijnruimte_system;
+    END IF;
+    -- 0375 (AFSPRAAK-001): publieke boekingspagina /afspraak/:slug en tweerichtingskoppeling ook via de systeemrol.
+    IF to_regclass('app.afspraak_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.afspraak_profielen,
+        app.afspraak_boekingen
       TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
