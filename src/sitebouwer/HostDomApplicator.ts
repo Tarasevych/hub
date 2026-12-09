@@ -29,6 +29,25 @@ export function berekenSelectieKaderRect(
   };
 }
 
+/** Повертає оновлений відносний URL без ?sb_edit або null, якщо ?sb_edit відсутній. */
+export function bouwUrlZonderSbEdit(href: string): string | null {
+  const u = new URL(href);
+  if (!u.searchParams.has('sb_edit')) return null;
+  u.searchParams.delete('sb_edit');
+  return `${u.pathname}${u.search}${u.hash}`;
+}
+
+/** Визначає чернеткове значення та безпечний URL для негайного запису під час набору посилання в редакторі. */
+export function bepaalDomHrefInvoerActie(ruw: string): { draft: string; commitHref?: string } {
+  const schoon = ruw.trim();
+  if (ruw === '') return { draft: '', commitHref: '#' };
+  const veilig = veiligeHref(ruw);
+  if (veilig === schoon && (schoon.startsWith('#') || schoon.startsWith('/') || /^https?:\/\/.+/i.test(schoon) || /^mailto:.+/i.test(schoon) || /^tel:.+/i.test(schoon))) {
+    return { draft: ruw, commitHref: veilig };
+  }
+  return { draft: ruw };
+}
+
 /** Повертає оновлений відносний URL для ?sb_pag або null, якщо URL уже синхронізовано (не чіпає звичайні вкладки hub). */
 export function bouwCustomPaginaUrl(href: string, customPagId: string | null): string | null {
   const u = new URL(href);

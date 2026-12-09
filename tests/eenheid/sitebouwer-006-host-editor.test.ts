@@ -20,9 +20,11 @@ import {
 } from '../../shared/sitebouwer-host-model';
 import { maakSectieVanSjabloon, themaVoor } from '../../shared/sitebouwer-sjablonen';
 import {
+  bepaalDomHrefInvoerActie,
   berekenElementSleutel,
   berekenSelectieKaderRect,
   bouwCustomPaginaUrl,
+  bouwUrlZonderSbEdit,
   magTekstInlineVervangen,
 } from '../../src/sitebouwer/HostDomApplicator';
 import type { SiteDocument } from '../../shared/sitebouwer-model';
@@ -483,6 +485,14 @@ export async function main(): Promise<number> {
   check('bouwCustomPaginaUrl прибирає лише sb_pag при закритті власної сторінки',
     bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_edit=1&sb_pag=cpg_abc#top', null) === '/?sb_edit=1#top'
     && bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_pag=cpg_abc', null) === '/');
+  check('bouwUrlZonderSbEdit прибирає ?sb_edit=1 при виході з редактора, зберігаючи інші параметри',
+    bouwUrlZonderSbEdit('https://hub.tarasevych.com/?sb_edit=1&tab=overview#top') === '/?tab=overview#top'
+    && bouwUrlZonderSbEdit('https://hub.tarasevych.com/?tab=overview') === null);
+  check('bepaalDomHrefInvoerActie дає вільно набирати URL посимвольно без перетворення "h" на "#" до завершення вводу',
+    bepaalDomHrefInvoerActie('').commitHref === '#'
+    && bepaalDomHrefInvoerActie('h').draft === 'h' && bepaalDomHrefInvoerActie('h').commitHref === undefined
+    && bepaalDomHrefInvoerActie('https://tarasevych.com').commitHref === 'https://tarasevych.com'
+    && bepaalDomHrefInvoerActie('javascript:alert(1)').commitHref === undefined);
 
   // 4d. berekenElementSleutel для глибокого DOM (>7 рівнів) і довгих шляхів (>300 символів)
   const gScope = globalThis as unknown as { document?: unknown; CSS?: unknown };

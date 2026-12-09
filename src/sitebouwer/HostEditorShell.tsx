@@ -85,9 +85,11 @@ import {
   themaVoor,
 } from '../../shared/sitebouwer-sjablonen';
 import {
+  bepaalDomHrefInvoerActie,
   berekenElementSleutel,
   berekenSelectieKaderRect,
   bouwCustomPaginaUrl,
+  bouwUrlZonderSbEdit,
   isHostUiElement,
   leesElementLabel,
   magTekstInlineVervangen,
@@ -182,10 +184,13 @@ export default function HostEditorOverlay({
     huidigHref: string;
   } | null>(null);
   const [inlineDomTekst, setInlineDomTekst] = useState<string | null>(null);
+  const [domHrefTekst, setDomHrefTekst] = useState<string | null>(null);
   const [geselecteerdSectieId, setGeselecteerdSectieId] = useState<string | null>(null);
   const [geselecteerdElementId, setGeselecteerdElementId] = useState<string | null>(null);
   const [inlineInvoegTekst, setInlineInvoegTekst] = useState<string | null>(null);
   const [zandbakCodeOpen, setZandbakCodeOpen] = useState(false);
+  const sbEditVerwerktRef = useRef(false);
+  const prevBewerkModusRef = useRef(bewerkModus);
 
   // Власні сторінки + синхронізація ?sb_pag у URL без поломки звичайних вкладок hub
   const [actiefCustomPagId, setActiefCustomPagId] = useState<string | null>(() => {
@@ -202,6 +207,7 @@ export default function HostEditorOverlay({
     setGeselecteerdSectieId(null);
     setGeselecteerdElementId(null);
     setInlineDomTekst(null);
+    setDomHrefTekst(null);
     setInlineInvoegTekst(null);
     setZandbakCodeOpen(false);
     if (typeof window !== 'undefined') {
@@ -239,6 +245,7 @@ export default function HostEditorOverlay({
       setGeselecteerdSectieId(null);
       setGeselecteerdElementId(null);
       setInlineDomTekst(null);
+      setDomHrefTekst(null);
       setInlineInvoegTekst(null);
       setZandbakCodeOpen(false);
     }
@@ -290,10 +297,21 @@ export default function HostEditorOverlay({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const qp = new URLSearchParams(window.location.search);
-    if (qp.get('sb_edit') === '1' && magBewerken && !bewerkModus) {
-      onSetBewerkModus(true);
+    if (!sbEditVerwerktRef.current) {
+      const qp = new URLSearchParams(window.location.search);
+      if (qp.get('sb_edit') === '1' && magBewerken) {
+        sbEditVerwerktRef.current = true;
+        if (!bewerkModus) onSetBewerkModus(true);
+      }
     }
+    if (prevBewerkModusRef.current && !bewerkModus) {
+      setVoorbeeldModus(false);
+      const zonder = bouwUrlZonderSbEdit(window.location.href);
+      if (zonder !== null) {
+        window.history.replaceState(window.history.state, '', zonder);
+      }
+    }
+    prevBewerkModusRef.current = bewerkModus;
   }, [magBewerken, bewerkModus, onSetBewerkModus]);
 
   const zichtbaarOntwerp = useMemo<HostSiteOntwerp | null>(() => {
@@ -490,6 +508,7 @@ export default function HostEditorOverlay({
       selectedElRef.current = null;
       setGeselecteerdDom(null);
       setInlineDomTekst(null);
+      setDomHrefTekst(null);
       return;
     }
     const onKlik = (e: MouseEvent) => {
@@ -508,6 +527,7 @@ export default function HostEditorOverlay({
       setGeselecteerdSectieId(null);
       setGeselecteerdElementId(null);
       setInlineDomTekst(null);
+      setDomHrefTekst(null);
       setInlineInvoegTekst(null);
       setZandbakCodeOpen(false);
       setGeselecteerdDom({
@@ -984,10 +1004,11 @@ export default function HostEditorOverlay({
             <button type='button' title={uk ? 'Закрити редактор' : 'Editor sluiten'} onClick={() => {
               setVoorbeeldModus(false);
               onSetBewerkModus(false);
-              if (typeof window !== 'undefined' && window.location.search.includes('sb_edit=')) {
-                const u = new URL(window.location.href);
-                u.searchParams.delete('sb_edit');
-                window.history.replaceState(window.history.state, '', `${u.pathname}${u.search}${u.hash}`);
+              if (typeof window !== 'undefined') {
+                const zonder = bouwUrlZonderSbEdit(window.location.href);
+                if (zonder !== null) {
+                  window.history.replaceState(window.history.state, '', zonder);
+                }
               }
             }}>
               <X size={14} /> {uk ? 'Готово' : 'Klaar'}
@@ -1321,8 +1342,26 @@ export default function HostEditorOverlay({
               type='text'
               className='sb-actie-url'
               placeholder='https://…'
-              value={geselecteerdDomOv?.href ?? geselecteerdDom.huidigHref}
-              onChange={(e) => updateDomOverride({ href: veiligeHref(e.target.value) })}
+              value={domHrefTekst ?? geselecteerdDomOv?.href ?? geselecteerdDom.huidigHref}
+              onChange={(e) => {
+                const actie = bepaalDomHrefInvoerActie(e.target.value);
+                setDomHrefTekst(actie.draft);
+                if (actie.commitHref !== undefined) {
+                  updateDomOverride({ href: actie.commitHref });
+                }
+              }}
+              onBlur={() => {
+                if (domHrefTekst === null) return;
+                updateDomOverride({ href: veiligeHref(domHrefTekst) });
+                setDomHrefTekst(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && domHrefTekst !== null) {
+                  updateDomOverride({ href: veiligeHref(domHrefTekst) });
+                  setDomHrefTekst(null);
+                  (e.currentTarget as HTMLInputElement).blur();
+                }
+              }}
             />
           )}
           <button type='button' className='sb-actie-icon' title={uk ? 'Посунути раніше (order -1)' : 'Eerder plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) - 1 })}>↑</button>

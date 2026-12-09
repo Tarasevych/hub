@@ -53,6 +53,10 @@
     {
       "tijd": "2026-12-09T19:08:00Z",
       "stap": "Злито актуальну інтеграційну гілку origin/integratie (c2247d8f, встановлений живий випуск UITROL-003 20261209-192500 @ a60ccaaf07de95c462960537a771c58a3aa3f84f, orch levende-basis OK); повторно пройдено всі набори тестів (sitebouwer 85/85, uitrol-003 15/15, migraties-terugdraaibaar 80/80, vlag-001-pakket 11/11), typecheck:server, фільтрований клієнтський tsc --noEmit (0 помилок), повну виробничу збірку npm run build із [tech-assets] in orde (0 витоків) та orch controleer; прибрано застарілий пакет 20261209-192659 із hub\\uitvoer."
+    },
+    {
+      "tijd": "2026-12-09T19:30:00Z",
+      "stap": "Незалежний аудит виявив і виправив два дефекти UI у HostEditorShell/HostDomApplicator: (1) ?sb_edit=1 більше не блокує повторне натискання кнопки «Редагується» у верхній панелі для виходу з режиму редагування (одноразове спрацьовування через sbEditVerwerktRef + очищення sb_edit із URL при закритті), (2) поле введення URL посилання DOM-елемента використовує чернетковий буфер bepaalDomHrefInvoerActie без передчасного перетворення «h» на «#» під час набору. Пройдено 87/87 тестів SiteBouwer (34/34 у sitebouwer-006), 15/15 uitrol-003, 80/80 міграцій, 11/11 vlag-001-pakket, typecheck:server, фільтрований tsc (0 помилок) та виробничу збірку npm run build."
     }
   ],
   "keuzes": [
@@ -87,12 +91,12 @@
     { "soort": "gewijzigd", "pad": "src/sitebouwer/BouwerActieBalk.tsx", "omschrijving": "Швидке перемикання секції у режим вільного полотна (vrij)." },
     { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer-client.ts", "omschrijving": "Типізований клієнт hostSiteKlant для живого редактора сайту." },
     { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer.css", "omschrijving": "Оформлення живого редактора сайту без заборонених CSS-правил." },
-    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-006-host-editor.test.ts", "omschrijving": "25 SQL/модельних/RBAC/DOM/мовних перевірок для SITEBOUWER-006." }
+    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-006-host-editor.test.ts", "omschrijving": "34 SQL/модельних/RBAC/DOM/мовних перевірок для SITEBOUWER-006." }
   ],
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs sitebouwer && node scripts/eenheidstests.mjs uitrol-003",
-      "uitkomst": "Пройдено після злиття a60ccaaf07de: sitebouwer-001..006 = 85/85 (001: 15/15, 002: 9/9, 003: 13/13, 004: 9/9, 005: 7/7, 006: 32/32) та uitrol-003 = 15/15; попередні живі 19/19 перевірок headless Chrome CDP на 749cf9c2."
+      "uitkomst": "Пройдено після фінальних виправлень: sitebouwer-001..006 = 87/87 (001: 15/15, 002: 9/9, 003: 13/13, 004: 9/9, 005: 7/7, 006: 34/34) та uitrol-003 = 15/15."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar && node scripts/eenheidstests.mjs vlag-001-pakket",
