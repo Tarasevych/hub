@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { weergaveScopeNu } from '../gedeelde-voorkeuren';
 import {
-  Bot, BarChart3, CalendarDays, CheckCircle2, Clock3, Cloud, Code2, Database, ExternalLink, FileText, Home, LayoutGrid, LifeBuoy, ListChecks, Mail,
+  Bot, BarChart3, CalendarDays, CheckCircle2, Clock3, Cloud, Code2, Database, ExternalLink, FileText, Home, KeyRound, LayoutGrid, LifeBuoy, ListChecks, Mail,
   MessageSquare, PlayCircle, RefreshCw, Search, Server, Settings2, Share2, ShieldCheck, Sparkles, Star, Store, TrendingUp, Users, Wallet, Workflow, X, Zap, Info, type LucideIcon,
 } from 'lucide-react';
 import { api } from '../platform/client';
@@ -337,6 +337,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
           </button>
         ))}
         <button type='button' className='il-ververs' onClick={() => void leesStatus()} disabled={laden} title={tr('Оновити стан підключень', 'Status van koppelingen vernieuwen')}><RefreshCw className={laden ? 'spin' : ''} aria-hidden />{tr('Оновити стан', 'Status vernieuwen')}</button>
+        <a className='il-ververs' href={canonicalServiceUrl('admin', 'sso', lang, true)} title={tr('Ключі входу (Microsoft, GitHub, Discord, Apple)', 'Aanmeldsleutels (Microsoft, GitHub, Discord, Apple)')}><KeyRound aria-hidden />{tr('Ключі входу (admin/sso)', 'Aanmeldsleutels (admin/sso)')}</a>
       </div>
 
       {suiteFout ? <p className='il-melding' role='status'>{tr('Стан Google-підключень зараз не вдалося прочитати — картки показують лише каталог.', 'De status van de Google-koppelingen kon nu niet worden gelezen — de kaarten tonen alleen de catalogus.')}{suiteCode ? <code> {suiteCode}</code> : null}</p> : null}

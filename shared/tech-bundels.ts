@@ -27,8 +27,11 @@ export const TECH_MARKERING = '// @tech-asset';
 // Tot PERF-001 (09.11.2026) zat ze toevallig in de ingangsbundel; sinds GitHub/API lui laden krijgt ze een eigen chunk, en die
 // werd «technisch» → zonder tech-cookie 403 op openbare pagina's. Відкритий смуговий блок інтеграцій потрібен звичайним сторінкам.
 export const TECH_OPENBAAR: readonly string[] = [
-  'src/integraties/IntegratieStrook.tsx', 'src/integraties/catalogus-vlag.ts', 'src/integraties/integraties.css',
+  'src/integraties/IntegratieStrook.tsx', 'src/integraties/KlantIntegratieOverzicht.tsx', 'src/integraties/catalogus-vlag.ts', 'src/integraties/integraties.css',
 ];
+const TECH_OPENBAAR_BASIS = new Set(
+  TECH_OPENBAAR.filter((p) => !/\.(?:css|scss|json)$/.test(p)).map((p) => p.replace(/\.(?:tsx?|jsx?)$/, '')),
+);
 
 /** Pad van een module (absoluut of relatief, met of zonder ?query) naar 'src/…' relatief aan de repo; '' als het geen eigen bron is. */
 export function bronPad(id: string, wortel = ''): string {
@@ -47,6 +50,7 @@ export function isTechModule(id: string, wortel = '', lees?: (pad: string) => st
   const rel = bronPad(id, wortel);
   if (!rel) return false;
   if (TECH_OPENBAAR.includes(rel)) return false;
+  if (!/\.(?:css|scss|json)$/.test(rel) && TECH_OPENBAAR_BASIS.has(rel.replace(/\.(?:tsx?|jsx?)$/, ''))) return false;
   if (TECH_MAPPEN.some((m) => rel.startsWith(m))) return true;
   if (TECH_BESTANDEN.some((r) => r.test(rel))) return true;
   if (lees) { try { return lees(rel).trimStart().startsWith(TECH_MARKERING); } catch { return false; } }

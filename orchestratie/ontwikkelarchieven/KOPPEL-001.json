@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "taakId": "KOPPEL-001",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "KOPPEL-001 · Аудит 11 піддоменів, виправлення Microsoft OAuth/Entra та розмежування адмінських і клієнтських інтеграцій",
+  "opdracht": "Провести повний аудит усіх 11 піддоменів (hub, ai, mail, cloud, github, crm, huis, identity, api, admin, mcp) у public/canonical-service.js, надати точну рекомендацію щодо optional claims Microsoft Entra (acct, xms_edov, ztdid) для застосунку e9df5f9b-c63c-41a5-bc0f-061c60a61c78, усунути помилку AADSTS700016 / unauthorized_client на id.tarasevych.com/aanmeldmethoden (збереження й передача налаштованого appId замість Secret ID, збереження через owner/user і step-up без витоку секретів) та чітко розділити адмінську панель інтеграцій (admin/sso, admin/directories) і клієнтський самообслуговуваний огляд інтеграцій та 1-клікової прив’язки входу.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/koppel-001-20261209-095700",
+    "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+    "basisVersie": "20261205-202146",
+    "geinstalleerdeBasis": "c6474467bb490098e46874e9a2797c52a8eb1938",
+    "geinstalleerdeVersie": "20261208-093451",
+    "regelsVersie": "1.9.8"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Повний аудит 11 піддоменів і діагностика Microsoft Entra / OAuth (public/canonical-service.js, aanmeld-koppel.ts, aanmeld-sleutels.ts).",
+      "resultaat": "Зафіксовано всі дублікати й змішані інтерфейси (id/aanmeldmethoden, admin/sso, admin/directories, cloud-vnext, github/accounts, mail/accounts, ai/verbindingen, mcp, huis, api/kluis) та визначено політику optional claims Microsoft Entra (увімкнути xms_edov; acct і ztdid не потрібні)."
+    },
+    {
+      "stap": "2) Міграція 0369, бекенд-розмежування та виправлення Microsoft OAuth (migrations/0369, shared/, backend/).",
+      "resultaat": "Додано типово вимкнений прапорець koppel-scheiding-v1 (false/false), валідацію appId проти UUID/Secret ID, перевірку Entra token endpoint у самотесті, парсинг xms_edov, прив’язку ключів до eigenaarId() через owner_vault_v1, дозвіл DIENSTEN для admin, агрегатор POST /api/owner/integraties/klant-overzicht та очищення службових діагностик від клієнтів."
+    },
+    {
+      "stap": "3) Адмінський консоль-інтерфейс на admin/sso і розмежування id/aanmeldmethoden (AanbiederSleutelFormulier, AanbiederCatalogus, ToegangslaagWeergave, BeheerConsoleWeergave).",
+      "resultaat": "Керування ключами провайдерів OAuth і самотест винесено до admin/sso (adminWeergave=true) з відображенням несекретного Client ID, чернетками sessionStorage після Google step-up і захистом від збереження Secret ID замість App ID; на id/aanmeldmethoden залишено лише чисту 1-клікову прив’язку для користувачів (і адмінів як користувачів)."
+    },
+    {
+      "stap": "4) Клієнтський огляд інтеграцій та уніфікація навігації (hub/integraties, KlantIntegratieOverzicht.tsx, canonical-service.js, menu-model.ts, cloud/mail/github/huis/ai).",
+      "resultaat": "Створено категорійний клієнтський хаб інтеграцій hub/integraties (ШІ, Зовнішні сервіси, Застосунки й розширення, Ключі та вхід з переходом до api/kluis та id/aanmeldmethoden), прибрано посилання клієнтів на admin/directories та витоки серверних env-змінних у cloud-vnext."
+    },
+    {
+      "stap": "5) Незалежна перевірка Gate 1 і Gate 2 на PostgreSQL 18.6 та усунення зауважень.",
+      "resultaat": "Виправлено регресію tech-bundels.test.ts (34/34), узгоджено MICROSOFT_TENANT_RE, збережено secret при частковому оновленні gedeeld-github, захищено step-up чернетку від перезапису під час зміни beheer, додано adminWeergave={false} при вимкненому aanmeldVnext і розширено koppel-001-microsoft-en-scheiding.test.ts до 32/32."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Увімкнути optional claim xms_edov у Microsoft Entra ID-токені та не вмикати acct і ztdid.",
+      "reden": "backend/aanmeld-koppel.ts передає emailVerified у логіку спорідненості та створення профілю (aanmelden-methoden.ts); xms_edov підтверджує верифікованість домену пошти в multi-tenant common-режимі, тоді як acct не потрібен (ключ ${tid}:${sub}), а ztdid створює зайві метадані пристрою всупереч принципу мінімальних метаданих."
+    },
+    {
+      "besluit": "Залишити admin/sso основним місцем налаштування OAuth-провайдерів і перемикання активності, а id/aanmeldmethoden — суто клієнтською 1-кліковою прив’язкою (adminWeergave=false).",
+      "reden": "Усуває змішування секретів/ключів провайдерів із особистими способами входу користувача, зберігаючи можливість для адміністратора перевіряти вхід/прив’язку як звичайний користувач без 403 ALLEEN_EIGENAAR."
+    },
+    {
+      "besluit": "Консолідувати клієнтський огляд інтеграцій у hub/integraties (з посиланням на api/kluis для технічних/уповноважених користувачів та id/aanmeldmethoden для входу) без нового дублювання сховища.",
+      "reden": "Підтримує єдину точку входу для клієнтів за збереження зворотної сумісності всіх старих маршрутів і без дублювання owner_vault_v1."
+    },
+    {
+      "besluit": "Ізолювати всі нові поведінкові зміни під прапорцем koppel-scheiding-v1 (false/false) за правилом VLAG-001.",
+      "reden": "Гарантує безпечне розгортання без порушення чинних маршрутів до активації власником."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "pad": "migrations/0369_koppel_beheer_klant_scheiding_v1.sql",
+      "uk": "Міграція 0369: ідемпотентно додає типово вимкнений прапорець koppel-scheiding-v1 (aan=false, standaard=false).",
+      "nl": "Migratie 0369: voegt idempotent de standaard-uit functievlag koppel-scheiding-v1 (false/false) toe."
+    },
+    {
+      "pad": "backend/aanmeld-sleutels.ts",
+      "uk": "Валідація Microsoft tenant/clientId проти Secret ID, уніфікація owner vault id, збереження secret при частковому оновленні github із github-oauth та повернення несекретного clientId/tenant у метаданих.",
+      "nl": "Validatie van Microsoft-tenant en clientId, uniforme eigenaarscontext in owner_vault_v1, behoud van github-secret bij gedeeltelijke update en teruggave van niet-geheim clientId/tenant."
+    },
+    {
+      "pad": "backend/aanmeld-koppel.ts",
+      "uk": "Парсинг xms_edov, перевірка форми clientId/tenant, розширений Entra token probe у самотесті, дозвіл DIENSTEN для admin, розділення weergave='beheer'|'klant' зі зняттям zelftestCode та імен ключів для клієнта.",
+      "nl": "xms_edov-verwerking, clientId/tenant-validatie, Entra token-probe bij zelftest, admin-toegang voor DIENSTEN en strikte scheiding tussen beheer- en klantweergave."
+    },
+    {
+      "pad": "backend/beheer-integraties.ts",
+      "uk": "Новий клієнтський агрегатор POST /api/owner/integraties/klant-overzicht без витоку секретів і технічних ключів адміністратора.",
+      "nl": "Nieuwe klantaggregator POST /api/owner/integraties/klant-overzicht zonder geheimen of beheerderssleutelnamen."
+    },
+    {
+      "pad": "src/aanmeld-vnext/onderdelen/AanbiederSleutelFormulier.tsx",
+      "uk": "Відображення поточного Application (client) ID, підказка розрізнення App ID і Secret ID, збереження несекретної чернетки в sessionStorage крізь Google step-up навіть при зміні beheer false->true.",
+      "nl": "Weergave van huidig Application (client) ID, onderscheid App ID vs Secret ID en behoud van niet-geheim sessionStorage-ontwerp tijdens step-up."
+    },
+    {
+      "pad": "src/BeheerConsoleWeergave.tsx",
+      "uk": "Вбудовано повне адмін-налаштування OAuth-провайдерів входу і самотест у розділ admin/sso.",
+      "nl": "Beheer van OAuth-aanmeldingsproviders en zelftest ondergebracht in admin/sso."
+    },
+    {
+      "pad": "src/integraties/KlantIntegratieOverzicht.tsx",
+      "uk": "Новий категорійний клієнтський хаб інтеграцій на hub/integraties (ШІ, зовнішні сервіси, застосунки/розширення, посилання на api/kluis та id/aanmeldmethoden).",
+      "nl": "Nieuw gecategoriseerd klantoverzicht van integraties op hub/integraties."
+    },
+    {
+      "pad": "public/canonical-service.js",
+      "uk": "Додано вкладку integrations (/integraties) для сервісу hub із збереженням усіх 11 піддоменів та існуючих канонічних маршрутів.",
+      "nl": "Tabblad integrations (/integraties) toegevoegd voor de hub-dienst met behoud van alle 11 subdomeinen."
+    },
+    {
+      "pad": "src/cloud-vnext/onderdelen/Integraties.tsx",
+      "uk": "Приховано серверні назви env-змінних (ONEDRIVE_CLIENT_*, CLOUD_*) та суперечливу підказку SleutelsChecklist від звичайних клієнтів.",
+      "nl": "Server-omgevingsvariabelen en tegenstrijdige SleutelsChecklist-meldingen verborgen voor reguliere klanten."
+    },
+    {
+      "pad": "tests/eenheid/koppel-001-microsoft-en-scheiding.test.ts",
+      "uk": "Набір із 32 перевірок проти PostgreSQL 18.6 для Microsoft OAuth/Entra, xms_edov, owner/admin ізоляції, hub/integraties, cloud-vnext і step-up чернеток.",
+      "nl": "Suite met 32 tests tegen PostgreSQL 18.6 voor Microsoft OAuth/Entra, xms_edov, eigenaar/klant-scheiding, hub/integraties en step-up."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "0369_koppel_beheer_klant_scheiding_v1",
+      "uk": "Міграція 0369 лише додає типово вимкнений прапорець koppel-scheiding-v1 (aan=false, standaard=false) через ON CONFLICT DO NOTHING без змін у таблицях або правах.",
+      "nl": "Migratie 0369 voegt uitsluitend de standaard-uit functievlag koppel-scheiding-v1 (false/false) idempotent toe via ON CONFLICT DO NOTHING zonder tabelwijzigingen."
+    },
+    {
+      "pad": "0369_koppel_beheer_klant_scheiding_v1.sql",
+      "uk": "SQL-міграція 0369 містить тільки безпечний idempotent INSERT у app.vlaggen із standaard=false, aan=false, без DDL або зовнішніх функцій.",
+      "nl": "SQL-migratie 0369 bevat alleen een veilige idempotente INSERT in app.vlaggen met standaard=false en aan=false zonder DDL."
+    },
+    {
+      "pad": "migrations/0369_koppel_beheer_klant_scheiding_v1.sql",
+      "uk": "Файл migrations/0369_koppel_beheer_klant_scheiding_v1.sql відповідає VLAG-001/VLAG-002 та ідемпотентно реєструє прапорець koppel-scheiding-v1 (false/false).",
+      "nl": "Het migratiebestand migrations/0369_koppel_beheer_klant_scheiding_v1.sql voldoet aan VLAG-001/VLAG-002 en registreert koppel-scheiding-v1 (false/false)."
+    },
+    {
+      "pad": "backend/aanmeld-sleutels.ts",
+      "uk": "Усі секрети OAuth залишаються шифрованими в owner_vault_v1 і маскуються; назовні повертається лише несекретний Application (client) ID та tenant.",
+      "nl": "Alle OAuth-geheimen blijven versleuteld in owner_vault_v1 en gemaskeerd; alleen het niet-geheime Application (client) ID en tenant worden getoond."
+    },
+    {
+      "pad": "backend/aanmeld-koppel.ts",
+      "uk": "Маршрути адміна перевіряють права власника на запис/самотест, а клієнтське подання (weergave='klant') примусово очищає zelftestCode, zelftestDetails та імена серверних ключів.",
+      "nl": "Beheerdersroutes vereisen eigenaarsrechten voor opslag en zelftest; klantweergave verwijdert zelftestCode, zelftestDetails en sleutelnamen."
+    },
+    {
+      "pad": "backend/beheer-integraties.ts",
+      "uk": "Ендпоїнт POST /api/owner/integraties/klant-overzicht доступний лише авторизованому користувачеві з ізоляцією за auth.user.id та без повернення секретів.",
+      "nl": "Het eindpunt POST /api/owner/integraties/klant-overzicht is alleen voor aangemelde gebruikers op basis van auth.user.id zonder geheimen."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server && npm run build (включно з kaart-controle, plaatsing-controle, zoek-ui-catalogus, kleur-contrast-controle, vlaggen-bestuur-controle, klant-servergrens-controle, tech-bundels-controle, build:server)",
+      "resultaat": "Успішно пройдено (код 0; 4503 модулі Vite, 543/3409 kaart, 5402 пар контрасту >= eis, 2642 UI-елементи)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs koppel-001-microsoft-en-scheiding.test.ts && tech-bundels.test.ts (проти PostgreSQL 18.6)",
+      "resultaat": "32/32 (koppel-001-microsoft-en-scheiding) і 34/34 (tech-bundels) пройдено без помилок (код 0)."
+    },
+    {
+      "opdracht": "Тестові набори автентифікації, інтеграцій, меню та прапорців (23 цільові набори)",
+      "resultaat": "Усі 23/23 цільові набори пройдено на 100%, зокрема aanmeld-ui-20261030 (105/105), aanmeld-koppel-20261030 (69/69), aanmeld-001-slimme-koppeling (26/26), identiteit-015-aanmelden-sleutels (11/11), cloud-vnext-catalogus-20261029 (68/68), integraties-catalogus-v2-20261029 (29/29), menu-v2 (35/35), werkblad-register (38/38), vlaggen (54/54), aanmelden (23/23)."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs controleer && незалежна Gate 2 перевірка (5 Reviewers + 3 Challengers)",
+      "resultaat": "ORCH controleer (regelsVersie 1.9.8) пройдено; усі 8 незалежних Gate 2 перевірок повернули PASS на фінальному дереві коду."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "public/canonical-service.js",
+    "orchestratie/beleid.json",
+    "orchestratie/geinstalleerd.json",
+    "tests/eenheid/koppel-001-microsoft-en-scheiding.test.ts"
+  ],
+  "beperkingen": [
+    "Прапорець koppel-scheiding-v1 типово вимкнений (false/false) згідно з VLAG-001 до активації власником у панелі керування.",
+    "На Windows модульні тести з POSIX /bin/bash та tar.gz (orch-uitrol-basis, orch-site-20261031, mcp-orch-integratie) та набір pre-existing (diagnostiek-account) мають відомі не-Windows або до-задачні обмеження; 23/23 цільові набори KOPPEL-001 і всі 15 воріт збірки пройдено на 100%.",
+    "SSH на 10.77.0.10 не виконувався; зміни зафіксовані локально на гілці feature/koppel-001-20261209-095700 без втручання в integratie або voornaamst."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Архів розробки, код і тести не містять реальних секретів OAuth, токенів чи паролів; приклади UUID застосунку та помилкового Secret ID взяті з публічної постановки задачі без жодних секретних значень."
+  }
+}

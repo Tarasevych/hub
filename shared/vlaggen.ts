@@ -739,6 +739,38 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de werkstromenbouwer en pauzeert de achtergrond-abonnee zonder opgeslagen regels of bestaande uitbreidingen te wijzigen.',
     ],
   },
+  // KOPPEL-001 (09.12.2026, міграція 0369): розмежування адмін-конфігурації та клієнтського хабу інтеграцій.
+  'koppel-scheiding-v1': {
+    naam: ['Розділення керування інтеграціями (адмін) та хабу клієнта', 'Scheiding van integratiebeheer (admin) en klanthub'],
+    wat: [
+      'Переносить налаштування ключів провайдерів входу до адмін-панелі (admin/sso), приховує технічні змінні середовища від звичайних користувачів і відкриває єдиний клієнтський хаб інтеграцій (hub/integraties).',
+      'Verplaatst het sleutelbeheer van aanmeldaanbieders naar de beheerconsole (admin/sso), verbergt technische omgevingsvariabelen voor gewone gebruikers en opent de gecentraliseerde klant-integratiehub (hub/integraties).',
+    ],
+    wanneer: [
+      'Увімкніть спершу лише для себе, перевірте вхід через Microsoft/GitHub, сторінку id/aanmeldmethoden і нову вкладку «Інтеграції» в hub.',
+      'Zet eerst alleen voor uzelf aan, controleer aanmelden via Microsoft/GitHub, de pagina id/aanmeldmethoden en het nieuwe tabblad «Integraties» in hub.',
+    ],
+    gevolg: [
+      'Вимкнення негайно повертає попередній вигляд навігації й посилань без втрати збереженних ключів та прив’язок. Захист валідації ключів OAuth і приховування секретів діють завжди.',
+      'Uitschakelen herstelt direct de vorige navigatie en koppelingen zonder opgeslagen sleutels of koppelingen te verliezen. OAuth-sleutelvalidatie en bescherming tegen geheimlekken blijven altijd actief.',
+    ],
+  },
+  // SITEBOUWER-001 (09.12.2026, міграція 0370): візуальний конструктор сайтів і сторінок у стилі Wix Harmony.
+  'sitebouwer-v1': {
+    naam: ['Візуальний конструктор сайтів (SiteBouwer)', 'Visuele site- en paginabouwer (SiteBouwer)'],
+    wat: [
+      'Додає в «Мій простір» вкладку «Сайти» з візуальним редактором у стилі Wix Harmony: полотно, контекстна верхня панель, 6 бренд-наборів, 3 екрани (ПК/планшет/смартфон), гібридний ШІ-майстер, ізольована пісочниця віджетів, живий WCAG-аудит з автовиправленням і 1-клік ZIP-експорт.',
+      'Voegt het tabblad «Sites» toe aan Mijn Ruimte met een visuele editor in Wix Harmony-stijl: doek, contextuele bovenbalk, 6 merksets, 3 apparaten, hybride AI-assistent, geïsoleerde widget-zandbak, live WCAG-controle en 1-klik ZIP-export.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте Мій простір → Сайти та перевірте створення сайту, редагування в один клік, ШІ-прев’ю і публікацію на /s/<slug>.',
+      'Schakel eerst voor uzelf in, open Mijn ruimte → Sites en test het maken, visueel bewerken, AI-voorbeeld en publiceren op /s/<slug>.',
+    ],
+    gevolg: [
+      'Вимкнення приховує вкладку «Сайти» й вимикає публічний перегляд /s/<slug>; усі збережені сайти й ревізії лишаються в базі недоторканими.',
+      'Uitschakelen verbergt het tabblad «Sites» en de publieke route /s/<slug>; opgeslagen sites en revisies blijven intact in de database.',
+    ],
+  },
 };
 
 
@@ -1430,6 +1462,16 @@ const VLAG_META: Record<string, VlagMeta> = {
         standaard: 5,
       },
     ],
+  },
+  'koppel-scheiding-v1': {
+    functie: ['Розділення адмін- та клієнтських інтеграцій', 'Scheiding van beheer- en klantintegraties'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+  },
+  'sitebouwer-v1': {
+    functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
+    groep: 'schil',
+    status: 'experimenteel',
   },
 };
 

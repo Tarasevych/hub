@@ -77,6 +77,8 @@ type Props={
   recoverySaved:()=>Promise<void>;
   /** IDENTITEIT-014: перехід до іншого розділу облікового запису (огляд і сценарії відновлення). Немає → прокрутка в межах панелі. */
   onKies?:(sectie:HerstelSectie)=>void;
+  /** KOPPEL-001: false in identity-klantweergave (id.tarasevych.com), zodat sleutelbeheer daar verborgen blijft ook bij vlag UIT. */
+  adminWeergave?:boolean;
 };
 
 const tr=(lang:Lang,uk:string,nl:string)=>lang==='nl'?nl:uk;
@@ -207,7 +209,7 @@ export function AccessPlanePanels(p:Props){
         <Suspense fallback={null}><AndereMethoden lang={lang} admin={!!data.admin} telegramSectie={!!p.telegramSectie}/></Suspense>
         {/* IDENTITEIT-014 (herstel): каталог з назвами серверних ключів і самотестом — лише власнику сайту (data.admin); Telegram у ньому
             не повторюємо — його живий стан уже є в рядку вище і в розділі «Telegram» (інакше статична плитка «Потрібні ключі» суперечила «Працює»). */}
-        <div className='amv'><Suspense fallback={null}><AanbiederCatalogus lang={lang} context={p.context} zonder={['telegram']} beheer={!!data.admin}/></Suspense></div>
+        <div className='amv'><Suspense fallback={null}><AanbiederCatalogus lang={lang} context={p.context} zonder={['telegram']} beheer={!!data.admin} adminWeergave={p.adminWeergave}/></Suspense></div>
       </div>
       {!toonBeveiliging&&<p className='access-plane-hint-line' data-passkeys-verwijzing><Fingerprint/>{tr(lang,'Ключі доступу (passkey) — у розділі «Безпека».','Toegangssleutels (passkeys) staan bij «Beveiliging».')}</p>}
     </section>}

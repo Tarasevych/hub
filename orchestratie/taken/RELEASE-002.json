@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "RELEASE-002",
+  "agent": "antigravity",
+  "tak": "feature/release-002-20261209-154500",
+  "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+  "basisVersie": "20261208-093451",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T14:45:00.000Z",
+  "bijgewerkt": "2026-12-09T15:06:47.625Z",
+  "omschrijving": "Зведений випуск RELEASE-002: повний візуальний конструктор сайтів і сторінок SiteBouwer (Етапи 1–4, Wix Harmony, CMS, форми v4, домени vitrine, SEO, медіатека, багатомовність, ZIP/HTML-імпорт/експорт) + KOPPEL-001 (відновлення Microsoft Entra/OAuth та розмежування інтеграцій адміна й клієнта).",
+  "kanaal": "github_pr",
+  "overdrachten": [],
+  "releaseVersie": "20261209-151000",
+  "releaseSha256": "c9d5827bbd49bf3fa4937660796f973c02902812880d1329041fec9d852b8593",
+  "releaseCommit": "d2f8260ae085caf7f78ba18065d7819f7f2f9fa3",
+  "releaseZip": "mijn-ruimte-20261209-151000-antigravity-overdracht.zip"
+}

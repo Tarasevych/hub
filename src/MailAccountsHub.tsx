@@ -218,7 +218,7 @@ export default function MailAccountsHub({ lang, userName = '', accounts = [], on
       await startMicrosoftConnection(k);
     } catch (gevangen) {
       const code = fout(gevangen);
-      setMelding({ fout: true, tekst: k.soort === 'google' ? googleStartFoutTekst(code, lang) : code === 'MAIL_PROVIDER_GATES_INCOMPLETE' ? t('Microsoft 365 ще не ввімкнено на цьому сервері.', 'Microsoft 365 is op deze server nog niet aangezet.') : `${t('Повторне підключення не розпочато. Код сервера:', 'Opnieuw koppelen is niet gestart. Servercode:')} ${code}` });
+      setMelding({ fout: true, tekst: k.soort === 'google' ? googleStartFoutTekst(code, lang) : code === 'MAIL_PROVIDER_GATES_INCOMPLETE' ? t('Поштовий шлюз ще не налаштовано адміністратором.', 'Mailkoppeling is nog niet ingesteld door de beheerder.') : `${t('Повторне підключення не розпочато. Код сервера:', 'Opnieuw koppelen is niet gestart. Servercode:')} ${code}` });
     } finally { setBezig(''); }
   };
 
@@ -426,7 +426,7 @@ export default function MailAccountsHub({ lang, userName = '', accounts = [], on
           <div className='mail-accounts-kaart-titel' style={isMaquette ? undefined : { fontWeight: 600, marginBottom: 12 }}>{t('Як саме це працює', 'Hoe het precies werkt')}</div>
           <ul style={isMaquette ? undefined : { margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--muted,#475569)', lineHeight: 1.6 }}>
             <li>{t('Gmail — OAuth Google. Другий і наступні облікові записи Google: Google покаже вибір облікового запису.', 'Gmail — OAuth van Google. Een tweede en volgend Google-account: Google toont een accountkeuze.')}</li>
-            <li>{t('Outlook — OAuth Microsoft; адресу вводите у вікні. Якщо адміністратор ще не завершив налаштування, вікно покаже, чого бракує.', 'Outlook — OAuth van Microsoft; het adres vult u in het venster in. Heeft de beheerder de configuratie nog niet af, dan toont het venster wat ontbreekt.')}</li>
+            <li>{t('Outlook — OAuth Microsoft; адресу вводите у вікні. Якщо адміністратор ще не налаштував інтеграцію, вікно повідомить про це.', 'Outlook — OAuth van Microsoft; het adres vult u in het venster in. Is de koppeling door de beheerder nog niet ingesteld, dan meldt het venster dat.')}</li>
             <li>{t('iCloud, Ukr.net, Yahoo, I.ua — сервер справді входить у скриньку по IMAP і перевіряє SMTP, перш ніж щось зберегти.', 'iCloud, Ukr.net, Yahoo, I.ua — de server meldt zich echt via IMAP aan en controleert SMTP voordat er iets bewaard wordt.')}</li>
             <li>{t('Online.ua і Proton — кнопки немає: під «Чому недоступно?» перелічено, чого саме бракує.', 'Online.ua en Proton — geen knop: onder «Waarom niet beschikbaar?» staat wat er precies ontbreekt.')}</li>
           </ul>

@@ -1,0 +1,250 @@
+// SITEBOUWER-001 — контекстна верхня підпанель дій (ергономіка Wix Harmony: швидкі налаштування саме під вибраний розділ або елемент).
+import {
+  AlignCenter, AlignLeft, AlignRight, CheckCircle2, ClipboardCopy, ClipboardPaste,
+  Columns3, LayoutGrid, Paintbrush, Pencil, Rows3, SlidersHorizontal, Sparkles, Wand2,
+} from 'lucide-react';
+import { berekenContrast, kiesContrastKleur } from '../../shared/sitebouwer-audit';
+import { veiligeHref, type BouwerTaal, type ElementStijl, type SiteElement, type SiteSectie, type SiteThemaTokens } from '../../shared/sitebouwer-model';
+
+export interface BouwerActieBalkProps {
+  taal: BouwerTaal;
+  thema: SiteThemaTokens;
+  sectie: SiteSectie | null;
+  element: SiteElement | null;
+  heeftStijlKopie: boolean;
+  onUpdateSectie: (patch: Partial<SiteSectie>) => void;
+  onUpdateElement: (patch: Partial<SiteElement> & { stijlPatch?: Partial<ElementStijl> }) => void;
+  onStartInlineEdit: () => void;
+  onOpenAiVoorSelectie: (voorgedefinieerd?: string) => void;
+  onKopieerStijl: () => void;
+  onPlakStijl: () => void;
+  onOpenVolledigeInspecteur: () => void;
+}
+
+export default function BouwerActieBalk({
+  taal, thema, sectie, element, heeftStijlKopie,
+  onUpdateSectie, onUpdateElement, onStartInlineEdit,
+  onOpenAiVoorSelectie, onKopieerStijl, onPlakStijl, onOpenVolledigeInspecteur,
+}: BouwerActieBalkProps) {
+  const uk = taal === 'uk';
+
+  if (!sectie && !element) {
+    return (
+      <div className='sb-actiebalk is-leeg'>
+        <span className='sb-actiebalk-hint'>
+          {uk
+            ? 'Клацніть будь-який розділ або елемент на полотні, щоб миттєво змінити стиль, колір, шрифт чи макет.'
+            : 'Klik op een sectie of element op het doek om stijl, kleur, lettertype of indeling direct te wijzigen.'}
+        </span>
+      </div>
+    );
+  }
+
+  // Контекст вибраного елемента
+  if (element) {
+    const bg = element.stijl.achtergrond && element.stijl.achtergrond !== 'transparent'
+      ? element.stijl.achtergrond
+      : (sectie?.achtergrond || thema.achtergrond);
+    const fg = element.stijl.tekstKleur || (element.soort === 'knop' ? '#ffffff' : (sectie?.tekstKleur || thema.tekst));
+    const ratio = berekenContrast(fg, bg);
+    const contrastOk = ratio >= 4.5;
+
+    return (
+      <div className='sb-actiebalk' role='toolbar' aria-label={uk ? 'Контекстна панель елемента' : 'Elementwerkbalk'}>
+        <button type='button' className='sb-actie-ai-chip' onClick={() => onOpenAiVoorSelectie()}>
+          <Sparkles size={14} /> {uk ? 'Чат із ШІ' : 'AI voor element'}
+        </button>
+
+        {(element.soort === 'kop' || element.soort === 'tekst' || element.soort === 'knop' || element.soort === 'kaart') && (
+          <button type='button' className='sb-actie-btn' onClick={onStartInlineEdit}>
+            <Pencil size={14} /> {uk ? 'Редагувати' : 'Bewerken'}
+          </button>
+        )}
+
+        {element.soort === 'kop' && (
+          <select
+            className='sb-actie-select'
+            aria-label={uk ? 'Рівень заголовка' : 'Kopniveau'}
+            value={element.niveau ?? 2}
+            onChange={(e) => onUpdateElement({ niveau: Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6 })}
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>H{n}</option>)}
+          </select>
+        )}
+
+        <label className='sb-actie-field' title={uk ? 'Розмір тексту (px)' : 'Tekstgrootte (px)'}>
+          <span>px</span>
+          <input
+            type='number'
+            min={11}
+            max={120}
+            value={element.stijl.groottePx ?? 16}
+            onChange={(e) => onUpdateElement({ stijlPatch: { groottePx: Math.max(11, Math.min(120, Number(e.target.value) || 16)) } })}
+          />
+        </label>
+
+        <label className='sb-actie-kleur' title={uk ? 'Колір тексту' : 'Tekstkleur'}>
+          <span>A</span>
+          <input
+            type='color'
+            value={/^#[0-9a-f]{6}$/i.test(fg) ? fg : '#0f172a'}
+            onChange={(e) => onUpdateElement({ stijlPatch: { tekstKleur: e.target.value } })}
+          />
+        </label>
+
+        <label className='sb-actie-kleur' title={uk ? 'Колір тла' : 'Achtergrondkleur'}>
+          <Paintbrush size={13} />
+          <input
+            type='color'
+            value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
+            onChange={(e) => onUpdateElement({ stijlPatch: { achtergrond: e.target.value } })}
+          />
+        </label>
+
+        <button
+          type='button'
+          className={`sb-contrast-pil ${contrastOk ? 'is-ok' : 'is-laag'}`}
+          title={contrastOk
+            ? (uk ? `Контраст WCAG ${ratio.toFixed(1)}:1 у нормі` : `WCAG-contrast ${ratio.toFixed(1)}:1 is goed`)
+            : (uk ? `Контраст ${ratio.toFixed(1)}:1 занизький — натисніть для автовиправлення` : `Contrast ${ratio.toFixed(1)}:1 te laag — klik om te herstellen`)}
+          onClick={() => {
+            if (!contrastOk) onUpdateElement({ stijlPatch: { tekstKleur: kiesContrastKleur(fg, bg, 4.6) } });
+          }}
+        >
+          {contrastOk ? <CheckCircle2 size={13} /> : <Wand2 size={13} />}
+          <span>{ratio.toFixed(1)}:1</span>
+        </button>
+
+        <div className='sb-actie-groep'>
+          <button
+            type='button'
+            className={`sb-actie-icon ${element.stijl.tekstUitlijning === 'left' ? 'is-actief' : ''}`}
+            aria-label={uk ? 'Ліворуч' : 'Links'}
+            onClick={() => onUpdateElement({ stijlPatch: { tekstUitlijning: 'left' } })}
+          ><AlignLeft size={14} /></button>
+          <button
+            type='button'
+            className={`sb-actie-icon ${element.stijl.tekstUitlijning === 'center' ? 'is-actief' : ''}`}
+            aria-label={uk ? 'По центру' : 'Gecentreerd'}
+            onClick={() => onUpdateElement({ stijlPatch: { tekstUitlijning: 'center' } })}
+          ><AlignCenter size={14} /></button>
+          <button
+            type='button'
+            className={`sb-actie-icon ${element.stijl.tekstUitlijning === 'right' ? 'is-actief' : ''}`}
+            aria-label={uk ? 'Праворуч' : 'Rechts'}
+            onClick={() => onUpdateElement({ stijlPatch: { tekstUitlijning: 'right' } })}
+          ><AlignRight size={14} /></button>
+        </div>
+
+        <label className='sb-actie-field' title={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}>
+          <span>R</span>
+          <input
+            type='number'
+            min={0}
+            max={999}
+            value={element.stijl.straalPx ?? 12}
+            onChange={(e) => onUpdateElement({ stijlPatch: { straalPx: Math.max(0, Math.min(999, Number(e.target.value) || 0)) } })}
+          />
+        </label>
+
+        {element.soort === 'knop' && (
+          <input
+            type='text'
+            className='sb-actie-url'
+            placeholder={uk ? 'Посилання (#contact або https://…)' : 'Link (#contact of https://…)'}
+            value={element.actie?.doel ?? ''}
+            onChange={(e) => onUpdateElement({
+              actie: {
+                soort: e.target.value.startsWith('#') ? 'anker' : e.target.value.startsWith('/') ? 'pagina' : 'url',
+                doel: e.target.value.startsWith('http') ? veiligeHref(e.target.value) : e.target.value,
+              },
+            })}
+          />
+        )}
+
+        <button type='button' className='sb-actie-icon' title={uk ? 'Копіювати стиль' : 'Stijl kopiëren'} onClick={onKopieerStijl}>
+          <ClipboardCopy size={14} />
+        </button>
+        {heeftStijlKopie && (
+          <button type='button' className='sb-actie-icon' title={uk ? 'Вставити стиль' : 'Stijl plakken'} onClick={onPlakStijl}>
+            <ClipboardPaste size={14} />
+          </button>
+        )}
+
+        <button type='button' className='sb-actie-btn' onClick={onOpenVolledigeInspecteur}>
+          <SlidersHorizontal size={14} /> {uk ? 'Усі варіанти' : 'Alle opties'}
+        </button>
+      </div>
+    );
+  }
+
+  // Контекст вибраного розділу
+  return (
+    <div className='sb-actiebalk' role='toolbar' aria-label={uk ? 'Контекстна панель розділу' : 'Sectiewerkbalk'}>
+      <button type='button' className='sb-actie-ai-chip' onClick={() => onOpenAiVoorSelectie()}>
+        <Sparkles size={14} /> {uk ? 'Чат із ШІ' : 'AI voor sectie'}
+      </button>
+
+      <div className='sb-actie-groep'>
+        <button
+          type='button'
+          className={`sb-actie-icon ${sectie!.indeling === 'kolom' ? 'is-actief' : ''}`}
+          title={uk ? 'Колонка' : 'Kolom'}
+          onClick={() => onUpdateSectie({ indeling: 'kolom' })}
+        ><Rows3 size={14} /></button>
+        <button
+          type='button'
+          className={`sb-actie-icon ${sectie!.indeling === 'rij' ? 'is-actief' : ''}`}
+          title={uk ? 'Рядок' : 'Rij'}
+          onClick={() => onUpdateSectie({ indeling: 'rij' })}
+        ><Columns3 size={14} /></button>
+        <button
+          type='button'
+          className={`sb-actie-icon ${sectie!.indeling === 'raster' ? 'is-actief' : ''}`}
+          title={uk ? 'Сітка карток' : 'Raster'}
+          onClick={() => onUpdateSectie({ indeling: 'raster', kolommen: sectie!.kolommen ?? 3 })}
+        ><LayoutGrid size={14} /></button>
+      </div>
+
+      <label className='sb-actie-kleur' title={uk ? 'Замінити тло розділу' : 'Sectie-achtergrond'}>
+        <Paintbrush size={13} />
+        <input
+          type='color'
+          value={/^#[0-9a-f]{6}$/i.test(sectie!.achtergrond) ? sectie!.achtergrond : '#ffffff'}
+          onChange={(e) => onUpdateSectie({ achtergrond: e.target.value })}
+        />
+      </label>
+
+      <label className='sb-actie-field' title={uk ? 'Вертикальний відступ (px)' : 'Verticale ruimte (px)'}>
+        <span>Y</span>
+        <input
+          type='number'
+          min={8}
+          max={220}
+          value={sectie!.paddingY}
+          onChange={(e) => onUpdateSectie({ paddingY: Math.max(8, Math.min(220, Number(e.target.value) || 24)) })}
+        />
+      </label>
+
+      <button
+        type='button'
+        className={`sb-actie-btn ${sectie!.verdelerOnder ? 'is-actief' : ''}`}
+        onClick={() => onUpdateSectie({ verdelerOnder: !sectie!.verdelerOnder })}
+      >
+        {uk ? 'Розділювач' : 'Scheidingslijn'}
+      </button>
+
+      <button
+        type='button'
+        className='sb-actie-btn'
+        onClick={() => onOpenAiVoorSelectie(uk ? 'Покращити макет і вирівнювання вибраного розділу' : 'Verbeter de indeling en uitlijning van deze sectie')}
+      >
+        <Wand2 size={14} /> {uk ? 'Покращити макет' : 'Indeling verbeteren'}
+      </button>
+
+      <button type='button' className='sb-actie-btn' onClick={onOpenVolledigeInspecteur}>
+        <SlidersHorizontal size={14} /> {uk ? 'Усі варіанти' : 'Alle opties'}
+      </button>
+    </div>
+  );
+}

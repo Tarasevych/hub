@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-001",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "SITEBOUWER-001 (Етап 1) · Візуальний конструктор сайтів і сторінок у стилі Wix Harmony з ШІ-помічником, пісочницею та експортом",
+  "opdracht": "Створити модульний візуальний конструктор сайтів і сторінок SiteBouwer (прапорець sitebouwer-v1) на єдиному ядрі для окремих публічних сайтів (/s/:slug, статичний HTML/CSS/ZIP) та блоків робочого столу (Werkblad v3): полотно з контекстною верхньою панеллю, бібліотеку 10 секцій і 6 бренд-наборів, гібридний ШІ-помічник із попереднім переглядом, ізольовану пісочницю віджетів, аудит WCAG/LCP із виправленням в один клік та версійні ревізії.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sitebouwer-001-20261209-124500",
+    "basisTak": "integratie",
+    "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+    "basisVersie": "20261205-202146",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "завдання та схвалений архітектурний план",
+      "omschrijving": "Узгоджені вимоги власника щодо Wix Harmony-ергономіки, гібридного ШІ, пісочниці та ізольованої розробки Етапу 1.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/taken/SITEBOUWER-001.json",
+        "orchestratie/onderwerpen/sitebouwer.json"
+      ]
+    },
+    {
+      "soort": "чинна архітектура платформи",
+      "omschrijving": "Модулі прапорців, RLS-ізоляції просторів, маршрутизації, Werkblad v3 та меню хабу.",
+      "bewijzen": [
+        "shared/vlaggen.ts",
+        "shared/beheer-journaal.ts",
+        "shared/werkblad-blokken-boom.ts",
+        "shared/menu-model.ts",
+        "backend/index.ts",
+        "backend/ai-dienst-motoren.ts",
+        "server/start.ts",
+        "src/App.tsx",
+        "src/CanoniekOmlijsting.tsx"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-09T11:55:00Z",
+      "stap": "Розгорнуто ізольований worktree sitebouwer-001 на гілці feature/sitebouwer-001-20261209-124500 від d0b9843d і зареєстровано задачу SITEBOUWER-001."
+    },
+    {
+      "tijd": "2026-12-09T12:05:00Z",
+      "stap": "Створено міграцію 0370_sitebouwer_v1.sql (FORCE RLS, вимкнений за замовчуванням прапорець sitebouwer-v1), оновлено migrations/rechten.sql та чисте ядро shared/sitebouwer-*.ts."
+    },
+    {
+      "tijd": "2026-12-09T12:15:00Z",
+      "stap": "Реалізовано серверну частину backend/sitebouwer-{opslag,ai,routes}.ts, інтеграцію в backend/index.ts і публічний маршрут /s/:slug у server/start.ts."
+    },
+    {
+      "tijd": "2026-12-09T12:25:00Z",
+      "stap": "Побудовано клієнтські компоненти src/sitebouwer/* (Harmony Studio, контекстна панель, полотно, інспектор, пісочниця), інтегровано вкладку «Сайти» у src/App.tsx та навігаційні довідники."
+    },
+    {
+      "tijd": "2026-12-09T12:35:00Z",
+      "stap": "Додано модульні тести tests/eenheid/sitebouwer-001.test.ts, досьє ORCH та пройдено перевірки типізації, тестів і складання."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Єдине ядро даних (SiteDocument/SiteSectie/SiteElement) з двостороннім адаптером Werkblad v3 замість двох окремих рушіїв",
+      "reden": "Забезпечує спільний ШІ-генератор, спільний WCAG/LCP-аудит і перенесення секцій на робочий стіл без дублювання коду.",
+      "alternatief": "Два окремих конструктори (для сторінок і для віджетів) призвели б до розходження моделей і подвійного супроводу."
+    },
+    {
+      "keuze": "Виконання користувацьких HTML/CSS/JS-віджетів виключно в <iframe sandbox=\"allow-scripts\"> без allow-same-origin і без скриптів у основній оболонці",
+      "reden": "Повністю ізолює куки, сховища та API-сесію власника від будь-якого коду, згенерованого ШІ або вставленого у віджет.",
+      "alternatief": "Пряме вставлення DOM/eval у полотно несло би критичний ризик XSS і викрадення сесії."
+    },
+    {
+      "keuze": "Заморожений знімок публікації (gepubliceerd_snapshot_json) для GET /s/:slug під суворим заголовком VITRINE_CSP",
+      "reden": "Незавершені чернетки редактора ніколи не потрапляють на публічну адресу до явної публікації.",
+      "alternatief": "Читання живої чернетки на /s/:slug могло б показати зламану чи проміжну версію відвідувачам."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0370_sitebouwer_v1.sql", "omschrijving": "Таблиці sitebouwer_sites, sitebouwer_paginas і sitebouwer_revisies із FORCE RLS за (user_id, ruimte) та прапорцем sitebouwer-v1 (вимкнений за замовчуванням)." },
+    { "soort": "gewijzigd", "pad": "migrations/rechten.sql", "omschrijving": "Ідемпотентні права SELECT/INSERT/UPDATE/DELETE для ролей mijnruimte_app і mijnruimte_system на нові таблиці конструктора." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-model.ts", "omschrijving": "Чиста модель документа, валідація XSS/лімітів, незмінні операції над деревом та двосторонній адаптер Werkblad v3." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-audit.ts", "omschrijving": "Аудит WCAG 2.2 (контраст, підписи alt, H1) і LCP з автоматичним виправленням в один клік." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-sjablonen.ts", "omschrijving": "6 двомовних бренд-наборів (BRAND_KITS), 10 шаблонів секцій і 4 стартові шаблони сайтів." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-ai-patch.ts", "omschrijving": "Типізовані ШІ-операції над деревом, детермінований офлайн-синтез і незмінне попереднє застосування." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-compiler.ts", "omschrijving": "Компілятор у статичний HTML5/CSS, генератор ізольованої пісочниці та ZIP-експорт через fflate." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-opslag.ts", "omschrijving": "Сховище PostgreSQL (alsGebruiker + app.ruimte + FORCE RLS) та копія в пам’яті для тестів з оптимістичним блокуванням 409 і ревізіями." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-ai.ts", "omschrijving": "Гібридний рушій ШІ-пропозицій (BYOK Anthropic, Ollama, офлайн-синтез) із очищенням ін’єкцій." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-routes.ts", "omschrijving": "11 захищених маршрутів POST /api/owner/sitebouwer/* із перевіркою прапорця sitebouwer-v1, rate limit та аудитом." },
+    { "soort": "gewijzigd", "pad": "backend/index.ts", "omschrijving": "Реєстрація маршрутів SiteBouwer через metSchrijfwacht і перевірку vlagActief('sitebouwer-v1')." },
+    { "soort": "gewijzigd", "pad": "server/start.ts", "omschrijving": "Публічний маршрут GET/HEAD /s/:slug із перевіркою vlagPubliekActief і суворим заголовком VITRINE_CSP." },
+    { "soort": "gewijzigd", "pad": "shared/vlaggen.ts", "omschrijving": "Додано прапорець sitebouwer-v1 (status: experimenteel, група schil)." },
+    { "soort": "gewijzigd", "pad": "shared/beheer-journaal.ts", "omschrijving": "Додано категорію integraties та двомовні мітки для 7 подій owner.sitebouwer.*." },
+    { "soort": "toegevoegd", "pad": "src/sitebouwer/", "omschrijving": "Клієнтські компоненти Harmony Studio, контекстна панель, полотно, інспектор, пісочниця та стилі без position: fixed і !important." },
+    { "soort": "gewijzigd", "pad": "src/App.tsx", "omschrijving": "Додано ліниву вкладку «Сайти» ('sites') під прапорцем sitebouwer-v1." },
+    { "soort": "gewijzigd", "pad": "src/CanoniekOmlijsting.tsx", "omschrijving": "Приховування пункту меню hub/sites при вимкненому прапорці sitebouwer-v1." },
+    { "soort": "gewijzigd", "pad": "shared/menu-model.ts", "omschrijving": "Додано вкладку 'sites' до MENU_PAGINAS.hub." },
+    { "soort": "gewijzigd", "pad": "public/canonical-service.js", "omschrijving": "Синхронізовано tabs.hub та TAB_SLUG із вкладкою 'sites'." },
+    { "soort": "gewijzigd", "pad": "shared/melding-link.ts", "omschrijving": "Додано 'sites' до TAB_SLUG." },
+    { "soort": "gewijzigd", "pad": "src/dienst-tab-labels.ts", "omschrijving": "Додано двомовний підпис sites: ['Сайти', 'Sites']." },
+    { "soort": "gewijzigd", "pad": "src/canoniek-navigatie.ts", "omschrijving": "Розширено HubTabId типом 'sites'." },
+    { "soort": "gewijzigd", "pad": "src/menu-voorkeuren.tsx", "omschrijving": "Додано унікальну іконку 'blocks' для LOCAL_ICONS.hub.sites." },
+    { "soort": "gewijzigd", "pad": "shared/werkblad-register.ts", "omschrijving": "Зареєстровано іконку сторінки hub.sites." },
+    { "soort": "gewijzigd", "pad": "scripts/zoek-ui-catalogus.mjs", "omschrijving": "Додано префікс sitebouwer/ для каталогу глобального пошуку інтерфейсу." },
+    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Перебудовано каталог UI-елементів під час збірки (2638 елементів)." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-001.test.ts", "omschrijving": "Одиничні тести ядра, шаблонів, ШІ-патчів, аудиту, пісочниці/ZIP, сховища, маршрутів і мовної чистоти." },
+    { "soort": "toegevoegd", "pad": "orchestratie/onderwerpen/sitebouwer.json", "omschrijving": "Досьє можливостей і шляхів SiteBouwer для координації агентів." },
+    { "soort": "toegevoegd", "pad": "orchestratie/ontwikkelarchieven/SITEBOUWER-001.json", "omschrijving": "Доказове досьє завдання SITEBOUWER-001." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer-001.test.ts",
+      "uitkomst": "Пройдено 15/15 (вихід 0) після фінальних правок."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs menu-v2.test.ts / vlag-001-pakket.test.ts / migraties-terugdraaibaar-20261117.test.ts / meldlink-001-20261116.test.ts",
+      "uitkomst": "Пройдено без помилок: menu-v2 (35/35), vlag-001-pakket (11/11), migraties-terugdraaibaar-20261117 (75/75 включно з 0370_sitebouwer_v1), meldlink-001-20261116 (26/26; DB-крок G пропущено без DATABASE_URL)."
+    },
+    {
+      "opdracht": "npm run typecheck:server & npx tsc --noEmit -p tsconfig.json (фільтр файлів SiteBouwer та інтеграції)",
+      "uitkomst": "0 помилок типізації в усіх створених і змінених файлах (sitebouwer/*, App.tsx, CanoniekOmlijsting.tsx, backend/index.ts, server/start.ts)."
+    },
+    {
+      "opdracht": "$env:NODE_ENV='production'; npm run build",
+      "uitkomst": "Пройдено (вихід 0): усі 14 статичних аудитів (kaart, stap-op, meldingen, vlaggen, plaatsing, hulp-vraagtekens, zoek-ui-catalogus 2638, l002, mail-slimme-inbox, kleur-contrast, klant-servergrens, huis-maquette, tech-bundels, extensie) + vite build (55.27s) + build:server (dist-server/)."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs controleer && versheid --taak SITEBOUWER-001 --fase overdracht",
+      "uitkomst": "Пройдено (вихід 0): ORCH усе гаразд, передумов для конфлікту бази немає."
+    }
+  ],
+  "beperkingen": [
+    "Прапорець sitebouwer-v1 за замовчуванням вимкнено до свідомого ввімкнення власником після викладення Етапу 1 на сервер.",
+    "Візуальна перевірка в живому оглядачі на бойовому сервері 10.77.0.10 у межах цієї ізольованої гілки не виконувалася (зміни підготовлено лише в гілці розробки)."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0370_sitebouwer_v1.sql",
+      "uk": "Додає три ізольовані таблиці конструктора сайтів із FORCE ROW LEVEL SECURITY за (user_id, ruimte) і вносить вимкнений за замовчуванням прапорець sitebouwer-v1; існуючі дані не змінюються.",
+      "nl": "Voegt drie geïsoleerde SiteBouwer-tabellen toe met FORCE ROW LEVEL SECURITY op (user_id, ruimte) en registreert de standaard uitgeschakelde vlag sitebouwer-v1."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає ідемпотентні права SELECT, INSERT, UPDATE і DELETE для прикладних ролей mijnruimte_app та mijnruimte_system виключно на нові таблиці app.sitebouwer_* без прав DDL чи суперкористувача.",
+      "nl": "Verleent idempotente rechten SELECT, INSERT, UPDATE en DELETE aan mijnruimte_app en mijnruimte_system uitsluitend op de nieuwe app.sitebouwer_*-tabellen."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Підключає маршрути конструктора POST /api/owner/sitebouwer/* крізь штатну обгортку metSchrijfwacht та обов’язкову перевірку прапорця sitebouwer-v1 без зміни існуючих маршрутів.",
+      "nl": "Sluit de SiteBouwer-routes POST /api/owner/sitebouwer/* aan via metSchrijfwacht en verplichte vlagcontrole op sitebouwer-v1."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Додає публічний маршрут читання GET/HEAD /s/:slug лише коли прапорець sitebouwer-v1 публічно активний, віддаючи виключно заморожений опублікований знімок із суворим заголовком VITRINE_CSP без скриптів і кукі.",
+      "nl": "Voegt publieke leesroute GET/HEAD /s/:slug toe achter vlagPubliekActief, uitsluitend voor vastgelegde publicaties met strikte VITRINE_CSP zonder scripts of cookies."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі тести, шаблони, досьє та приклади очищено від ключів, токенів, персональних адрес і секретів."
+  }
+}

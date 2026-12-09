@@ -56,7 +56,7 @@ export default function Instellingen({ lang, woningId, ov, vernieuw, toon, onWon
       </section>
 
       <section className='hv-blok mq-accent-cyan' aria-labelledby='hv-inst-leden' data-mq-inst-blok='leden'>
-        <h3 id='hv-inst-leden'><Users aria-hidden='true' /> {tr(lang, 'Учасники', 'Leden')}</h3>
+        <h3 id='hv-inst-leden'><Users aria-hidden='true' /> {tr(lang, 'Учасники цієї оселі', 'Leden van deze woning')}</h3>
         <ul className='hv-lijst is-dicht' data-hv-leden={leden?.length ?? 0}>
           {(leden ?? []).map((l) => <li key={l.userId} className={rolAccent(l.rol)} data-hv-lid={l.userId} data-mq-rol={l.rol}><span><strong>{l.naam || l.email || l.userId}</strong> <small>{l.email} · <span className='mq-hb-rol-pil'>{tr(lang, ROL[l.rol]?.[0] ?? l.rol, ROL[l.rol]?.[1] ?? l.rol)}</span>{l.geldigTot ? ` · ${tr(lang, 'до', 'tot')} ${datumTekst(lang, l.geldigTot, false)}` : ''}</small></span>{eigenaar && l.userId !== ov.lid.userId ? <button type='button' className='hv-icoonknop is-gevaar' disabled={bezig} title={tr(lang, 'Учасник одразу втратить доступ до пристроїв і подій цієї оселі.', 'Het lid verliest meteen de toegang tot de apparaten en gebeurtenissen van deze woning.')} onClick={() => { if (window.confirm(tr(lang, 'Прибрати учасника? Він одразу втратить доступ до пристроїв і подій цієї оселі.', 'Lid weghalen? Het verliest meteen de toegang tot de apparaten en gebeurtenissen van deze woning.'))) void doe(async () => { await huisClient.lidVerwijder(woningId, l.userId); await laadLeden(); }, tr(lang, 'Учасника прибрано.', 'Lid weggehaald.')); }} aria-label={tr(lang, 'Прибрати', 'Weghalen')}><Trash2 /></button> : null}</li>)}
         </ul>
@@ -93,7 +93,7 @@ export default function Instellingen({ lang, woningId, ov, vernieuw, toon, onWon
           <button type='submit' className='hv-knop' disabled={bezig || !nieuweWoning.trim()}><Plus aria-hidden='true' />{tr(lang, 'Створити', 'Aanmaken')}</button>
         </form>
       </section>
-      <p className='hv-hint'>{tr(lang, 'Дані оселі ізольовані на рівні бази (RLS): інші користувачі сервера їх не бачать. Маркери доступу інтеграцій зашифровані ключем сервера.', 'De gegevens van de woning zijn op databankniveau geïsoleerd (RLS): andere gebruikers van de server zien ze niet. Tokens van integraties zijn versleuteld met de serversleutel.')}</p>
+      <p className='hv-hint'>{tr(lang, 'Дані оселі ізольовані на рівні бази (RLS): ролі учасників стосуються лише цієї оселі. Довірені пристрої облікового запису й системні сесії керуються окремо в розділі «Сесії та пристрої». Маркери доступу інтеграцій зашифровані ключем сервера.', 'De gegevens van de woning zijn op databankniveau geïsoleerd (RLS): ledenrollen gelden alleen voor deze woning. Vertrouwde toestellen van uw account en systeemsessies beheert u apart onder «Sessies en apparaten». Tokens van integraties zijn versleuteld met de serversleutel.')}</p>
     </div>
   );
 }

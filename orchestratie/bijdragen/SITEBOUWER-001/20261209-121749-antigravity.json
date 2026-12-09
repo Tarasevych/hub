@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-001/20261209-121749-antigravity",
+  "taakId": "SITEBOUWER-001",
+  "tijd": "2026-12-09T12:17:49.611Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Sonnet 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Створено Етап 1 візуального конструктора сайтів і сторінок SiteBouwer: схему БД 0370 із FORCE RLS, прапорець sitebouwer-v1, чисте ядро моделі/аудиту/шаблонів/ШІ-патчів/компілятора ZIP, маршрути API та /s/:slug, інтерфейс Harmony Studio і двосторонній адаптер Werkblad v3."
+  },
+  "tak": "feature/sitebouwer-001-20261209-124500",
+  "pr": null,
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}

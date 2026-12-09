@@ -3942,6 +3942,16 @@
    "pad": "tests/eenheid/aanmeld-001-slimme-koppeling.test.ts",
    "wat": "Eenheids- en integratietests voor GitHub-aanmelding met bereikkeuze, webkluissleutels, multi-account, verwantschapsdetectie, samenvoeging en inactiviteit (AANMELD-001).",
    "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "src/integraties/KlantIntegratieOverzicht.tsx",
+   "wat": "Gecategoriseerd klantoverzicht van integraties en koppelingen op hub/integraties achter vlag koppel-scheiding-v1 (KOPPEL-001).",
+   "sinds": "KOPPEL-001"
+  },
+  {
+   "pad": "tests/eenheid/koppel-001-microsoft-en-scheiding.test.ts",
+   "wat": "Zwarte-doos acceptatie- en regressietests voor KOPPEL-001 (Microsoft Entra OAuth/validatie/xms_edov, beleid/lockout en scheiding tussen beheer en klant over 11 subdomeinen).",
+   "sinds": "KOPPEL-001"
   }
  ]
 }

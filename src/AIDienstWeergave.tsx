@@ -170,6 +170,7 @@ function AIServiceInhoud({
   agentenSysteemAan?: boolean;
 }) {
   const isMaquette = useIsMaquette();
+  const koppelScheiding = useVlag('koppel-scheiding-v1', false);
   const agentAnkers = useAgentAnkers();
   const centraalActief = tab === 'agents' && Boolean(agentenSysteemAan);
   const toonAnkerRail = isMaquette || centraalActief;
@@ -433,6 +434,10 @@ function AIServiceInhoud({
           <Suspense fallback={null}>
             <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
           </Suspense>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'flex-end', marginTop: '12px', fontSize: '0.86rem' }}>
+            <a href={canonicalNavigationUrl('mcp', 'agents', lang)}>{tr('Перейти до ШІ-мосту та MCP', 'Naar AI-brug en MCP')}</a>
+            {koppelScheiding ? <a href={canonicalNavigationUrl('hub', 'integrations', lang)}>{tr('Усі підключення в хабі', 'Alle koppelingen in de hub')}</a> : null}
+          </div>
         </div>
       );
     }
@@ -466,7 +471,7 @@ function AIServiceInhoud({
       ? { label: tr('Процеси та передачі', 'Processen en overdracht'), onClick: () => gaNaarAiTab('runs') }
       : actieveTab === 'runs'
         ? { label: tr('Сценарії та випуск', 'Werkstromen en uitrol'), onClick: () => gaNaarAiTab('workflows') }
-        : { label: tr('Осередок підключень', 'Koppelcentrum'), onClick: () => location.assign(hubUrl('ai')) };
+        : { label: koppelScheiding ? tr('Усі підключення', 'Alle koppelingen') : tr('Осередок підключень', 'Koppelcentrum'), onClick: () => location.assign(koppelScheiding ? canonicalNavigationUrl('hub', 'integrations', lang) : hubUrl('ai')) };
 
   const band = <div className='ai-richting'><RichtingBand richting='ai' uk={uk} /></div>;
 
@@ -500,9 +505,15 @@ function AIServiceInhoud({
       ) : null}
       <div className='ai-maquette-inhoud'>
         {centraalActief ? (
-          <Suspense fallback={null}>
-            <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
-          </Suspense>
+          <>
+            <Suspense fallback={null}>
+              <AgentenCentraalSysteem tr={tr} eigenaarProp={eigenaar} />
+            </Suspense>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'flex-end', marginTop: '12px', fontSize: '0.86rem' }}>
+              <a href={canonicalNavigationUrl('mcp', 'agents', lang)}>{tr('Перейти до ШІ-мосту та MCP', 'Naar AI-brug en MCP')}</a>
+              {koppelScheiding ? <a href={canonicalNavigationUrl('hub', 'integrations', lang)}>{tr('Усі підключення в хабі', 'Alle koppelingen in de hub')}</a> : null}
+            </div>
+          </>
         ) : isOnderdeel ? (
           <AiOnderdeel tab={tab} tr={tr} />
         ) : (

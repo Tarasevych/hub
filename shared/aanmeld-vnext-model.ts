@@ -73,13 +73,22 @@ export type AanbiederOverzichtRij = {
   id: AanbiederId;
   stand: AanmeldAanbiederStand;
   sleutels: Array<{ naam: string; aanwezig: boolean }>;
+  sleutelsCompleet?: boolean;
   zelftest: 'ok' | 'niet-uitgevoerd' | 'fout';
   zelftestOp?: string;
   zelftestReden?: string;
+  zelftestDetails?: string[];
+  zelftestCode?: string;
+  vormFouten?: string[];
   klaarVoorKoppeling: boolean;
   gekoppeld?: { label: string; op: string; subject?: string; bereik?: string } | null;
   koppelingen?: AanbiederKoppelingRij[];
   bron?: 'kluis' | 'omgeving' | 'gedeeld-github' | null;
+  clientId?: string;
+  tenant?: string;
+  heeftSecret?: boolean;
+  uitgeschakeldDoorBeheer?: boolean;
+  voorGebruikers?: boolean;
 };
 export const AANMELD_AANBIEDERS: readonly AanmeldAanbieder[] = Object.freeze([
   { id: 'github', naam: 'GitHub', monogram: 'G', site: 'https://github.com/settings/developers', stand: 'sleutels-nodig',

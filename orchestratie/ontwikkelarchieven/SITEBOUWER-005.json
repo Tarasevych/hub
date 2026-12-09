@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-005",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "SITEBOUWER-005 (Етап 5 · Повна консолідація і випуск) · Повнофункціональний конструктор сайтів у стилі Wix Harmony",
+  "opdracht": "Звести гілки SITEBOUWER-001..004 в ізольований worktree sitebouwer-005, усунути всі міжмодульні розриви (rechten.sql, data:image/avif/2.9 МБ, компілятор CMS/Form v4/SVG/Lightbox/SEO/hreflang/LCP, маршрути backend/index.ts і server/start.ts для публічних форм і власних доменів vitrine, 25 міток ACTIE_LABELS, інтеграція студії 12 шаблонів × 16 секцій та імпорту в 1 клік), пройти всі одиничні тести, аудит реєстру повідомлень, типізацію і виробниче складання та сформувати релізний пакет ORCH.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sitebouwer-005-volledig-20261209-141500",
+    "basisTak": "integratie",
+    "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+    "basisVersie": "20261205-202146",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "етапні гілки та консолідоване завдання",
+      "omschrijving": "Об’єднання SITEBOUWER-001..004 (148be1a4 + етапи 2, 3, 4) та специфікація Wix Harmony Editor parity.",
+      "bewijzen": [
+        "orchestratie/taken/SITEBOUWER-001.json",
+        "orchestratie/taken/SITEBOUWER-005.json",
+        "orchestratie/onderwerpen/sitebouwer.json"
+      ]
+    },
+    {
+      "soort": "суміжні модулі платформи",
+      "omschrijving": "Прапорці, домени DOMEIN-001, RBAC-обмеження, реєстр дій аудиту, Werkblad v3 і маршрутизатор сервера.",
+      "bewijzen": [
+        "shared/vlaggen.ts",
+        "shared/beheer-journaal.ts",
+        "shared/eigen-domeinen-model.ts",
+        "backend/index.ts",
+        "backend/rbac.ts",
+        "server/start.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-09T14:16:00Z",
+      "stap": "Розгорнуто worktree sitebouwer-005 від Етапу 1 (148be1a4) і влито без конфліктів гілки Етапів 2, 3 і 4; пройдено базові тести 001..004."
+    },
+    {
+      "tijd": "2026-12-09T14:22:00Z",
+      "stap": "Оновлено migrations/rechten.sql для 7 нових таблиць, розширено shared/sitebouwer-model.ts (repeater, animatie, verdelerBoven/Onder, seoUitgebreid, lightboxen, toegang, talen, veiligeAfbeeldingSrc до 2.9 МБ + avif + /api/owner/sitebouwer/media/) та 12 шаблонів / 16 секцій у shared/sitebouwer-sjablonen.ts."
+    },
+    {
+      "tijd": "2026-12-09T14:26:00Z",
+      "stap": "Оновлено компілятор shared/sitebouwer-compiler.ts і вітрину backend/sitebouwer-vitrine.ts + backend/sitebouwer-cms-opslag.ts для репітерів CMS, Form v4, SVG-роздільників, анімацій, Lightbox, OpenGraph/JSON-LD, LCP і багатомовних підшляхів."
+    },
+    {
+      "tijd": "2026-12-09T14:30:00Z",
+      "stap": "Підключено всі маршрути в backend/index.ts і публічні маршрути POST /api/vitrine/inzending + власні домени vitrine в server/start.ts; додано 25 міток ACTIE_LABELS у shared/beheer-journaal.ts."
+    },
+    {
+      "tijd": "2026-12-09T14:38:00Z",
+      "stap": "Повністю з’єднано студію src/sitebouwer/* (панелі CMS, Форми, Медіа, SEO/Домен/301, Мови/Імпорт, Lightbox/SVG, Werkblad v3/SKILL.md, 8-точкове масштабування + Smart Guides 7 px, живий індикатор SEO % · A11y) і пройдено всі тести, аудити й виробничу збірку."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Перейменування гілки у формат із часом (feature/sitebouwer-005-volledig-20261209-141500) відповідно до orchestratie/beleid.json",
+      "reden": "Суворі перевірки takPatroon та pakket.mjs вимагають суфікс -HHMMSS; без нього випусковий пакет блокується.",
+      "alternatief": "Послаблення правил beleid.json або pakket.mjs порушило б незмінність оркестраційної політики."
+    },
+    {
+      "keuze": "Пакування розширених полів сторінки (seoUitgebreid, lightboxen, toegang) всередині seo_json у sitebouwer-opslag.ts",
+      "reden": "Повна зворотна сумісність зі схемами 0370–0373 без додаткового ALTER TABLE і ризику міграцій.",
+      "alternatief": "Додавання окремої міграції 0374 без явної потреби збільшило б кількість DDL-операцій на БД."
+    },
+    {
+      "keuze": "Дозвіл base64 data:image/* до 2_900_000 символів (≈ 2 МБ бінарно) у veiligeAfbeeldingSrc без дозволу SVG/http/javascript",
+      "reden": "Узгоджує клієнтську і серверну валідацію зображень із лімітом MAX_MEDIA_BESTAND_BYTES (2 МБ) у міграції 0373.",
+      "alternatief": "Коротший ліміт 200 тис. символів відхиляв би коректні завантажені фото з медіатеки."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0371_sitebouwer_cms_en_formulieren.sql", "omschrijving": "Таблиці CMS-колекцій, записів, форм v4 та вхідних заявок із FORCE RLS." },
+    { "soort": "toegevoegd", "pad": "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql", "omschrijving": "Таблиці 301/302-перенаправлень і прив’язки доменів vitrine із FORCE RLS." },
+    { "soort": "toegevoegd", "pad": "migrations/0373_sitebouwer_media_en_talen.sql", "omschrijving": "Таблиця sitebouwer_media (квоти, ліміт 2 МБ, FORCE RLS) і стовпець talen_json." },
+    { "soort": "gewijzigd", "pad": "migrations/rechten.sql", "omschrijving": "Ідемпотентні права SELECT/INSERT/UPDATE/DELETE для mijnruimte_app і mijnruimte_system на всі 7 нових таблиць." },
+    { "soort": "gewijzigd", "pad": "shared/sitebouwer-model.ts", "omschrijving": "Додано repeater, animatie, verdelerBoven/Onder, seoUitgebreid, lightboxen, toegang, talen та оновлено veiligeAfbeeldingSrc до 2.9 МБ + AVIF + /api/owner/sitebouwer/media/." },
+    { "soort": "gewijzigd", "pad": "shared/sitebouwer-sjablonen.ts", "omschrijving": "Розширено до 12 галузевих шаблонів сайтів і 16 шаблонів секцій (uk/nl) із підтримкою repeater." },
+    { "soort": "gewijzigd", "pad": "shared/sitebouwer-compiler.ts", "omschrijving": "Наскрізна компіляція CMS-репітерів, форм v4, SVG-роздільників, анімацій, Lightbox, OpenGraph/JSON-LD, LCP і багатомовних підшляхів без !important." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-cms.ts", "omschrijving": "Ядро CMS (11 типів полів, 8 вертикалей), безпечний CSV/JSON і форми Schemas v4." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-seo.ts", "omschrijving": "SEO-рушій OpenGraph/Twitter/JSON-LD, перенаправлення 301/302 та оптимізатор «До/Після»." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-vaardigheden.ts", "omschrijving": "Відкриті схеми ШІ-інструментів і генератор SKILL.md." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-animaties.ts", "omschrijving": "Анімації (prefers-reduced-motion), SVG-роздільники, CSS-Lightbox, Smart Guides 7 px і 8-точкове масштабування." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-meertalig.ts", "omschrijving": "Багатомовні варіанти сайту, hreflang та перемикач мов без JS." },
+    { "soort": "toegevoegd", "pad": "shared/sitebouwer-import.ts", "omschrijving": "Відкритий імпортер .zip, project.sitebouwer.json і чистого HTML." },
+    { "soort": "gewijzigd", "pad": "backend/sitebouwer-opslag.ts", "omschrijving": "Підтримка 12 шаблонів, talen_json, seoUitgebreid/lightboxen/toegang та імпорту сайтів." },
+    { "soort": "gewijzigd", "pad": "backend/sitebouwer-routes.ts", "omschrijving": "Маршрут POST /api/owner/sitebouwer/site/importeren і передача нових полів сторінки/мови." },
+    { "soort": "gewijzigd", "pad": "backend/sitebouwer-cms-opslag.ts", "omschrijving": "Додано haalPubliekeSiteGegevens для передачі опублікованих CMS-даних і форм у вітрину." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-cms-routes.ts", "omschrijving": "Захищені маршрути CMS/форм і публічний обробник POST /api/vitrine/inzending." },
+    { "soort": "gewijzigd", "pad": "backend/sitebouwer-vitrine.ts", "omschrijving": "VITRINE_CSP з form-action 'self', рендеринг CMS/форм/мовних підшляхів у вітрині, маршрути доменів і перенаправлень." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-werkblad-brug.ts", "omschrijving": "Маршрути мосту Werkblad v3 і експорту SKILL.md." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-media.ts", "omschrijving": "Медіатека з перевіркою magic-bytes (PNG/JPEG/WebP/AVIF/GIF) та квотами." },
+    { "soort": "gewijzigd", "pad": "backend/index.ts", "omschrijving": "Підключення всіх маршрутів CMS, форм, вітрини, Werkblad-мосту та медіатеки під metSchrijfwacht і прапорцем sitebouwer-v1." },
+    { "soort": "gewijzigd", "pad": "server/start.ts", "omschrijving": "Публічне приймання форм POST /api/vitrine/inzending і маршрутизація власних доменів DOMEIN-001 (dienst === 'vitrine') на behandelVitrineVerzoek." },
+    { "soort": "gewijzigd", "pad": "shared/beheer-journaal.ts", "omschrijving": "Розширено категорію integraties для vitrine.* і додано всі 25 двомовних міток ACTIE_LABELS." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/", "omschrijving": "Інтеграція панелей CMS, Форми, Медіа, SEO/Домен/301, Мови/Імпорт, Lightbox/SVG, Werkblad v3/SKILL.md, 8-точкове масштабування, Smart Guides 7 px, SEO % · A11y та імпорт у 1 клік." },
+    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Перебудовано каталог UI-елементів під час складання (2638 елементів)." },
+    { "soort": "gewijzigd", "pad": "tests/eenheid/sitebouwer-001.test.ts", "omschrijving": "Оновлено очікування на >=10 секцій, >=4 шаблонів сайтів і >=7 подій журналу." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-005.test.ts", "omschrijving": "Наскрізні тести повної інтеграції: 144 документи шаблонів, 16 секцій, AVIF/2.9 МБ, компіляція CMS+Form+SVG+Lightbox+SEO+hreflang, вітрина на власному домені, публічне приймання форми і чистота всіх файлів." },
+    { "soort": "toegevoegd", "pad": "orchestratie/taken/SITEBOUWER-005.json", "omschrijving": "Картка консолідаційного завдання SITEBOUWER-005." },
+    { "soort": "gewijzigd", "pad": "orchestratie/onderwerpen/sitebouwer.json", "omschrijving": "Оновлено опис можливостей і шляхів SiteBouwer після злиття Етапів 1–4." },
+    { "soort": "toegevoegd", "pad": "orchestratie/ontwikkelarchieven/SITEBOUWER-005.json", "omschrijving": "Повне доказове досьє консолідації та випуску SITEBOUWER-005." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer-001..005.test.ts",
+      "uitkomst": "Пройдено 53/53 перевірок (sitebouwer-001: 15/15, sitebouwer-002: 9/9, sitebouwer-003: 13/13, sitebouwer-004: 9/9, sitebouwer-005: 7/7)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs menu-v2.test.ts / vlag-001-pakket.test.ts / migraties-terugdraaibaar-20261117.test.ts / meldlink-001-20261116.test.ts",
+      "uitkomst": "Пройдено 150/150 перевірок: menu-v2 (35/35), vlag-001-pakket (11/11), migraties-terugdraaibaar-20261117 (78/78 включно з 0370..0373), meldlink-001-20261116 (26/26)."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs",
+      "uitkomst": "OK · перевірено серверних кодів дій: 670, записів ACTIE_LABELS: 841, 'overig': 0."
+    },
+    {
+      "opdracht": "npm run typecheck:server & npx tsc --noEmit -p tsconfig.json",
+      "uitkomst": "npm run typecheck:server: вихід 0 (0 помилок). npx tsc --noEmit -p tsconfig.json: 0 помилок у файлах SiteBouwer, server/start.ts, shared/beheer-journaal.ts та наших рядках backend/index.ts (наявні TS6133 у старих рядках backend/index.ts і src/agenten/* існували до змін)."
+    },
+    {
+      "opdracht": "$env:NODE_ENV='production'; npm run build",
+      "uitkomst": "Вихід 0: усі 14 статичних аудитів (kaart, stap-op, meldingen, vlaggen, plaatsing, hulp-vraagtekens 0 помилок, zoek-ui-catalogus 2638 елементів, l002, mail-slimme-inbox, kleur-contrast, klant-servergrens) + vite build (4527 модулів, 1m 16s) + huis-maquette + tech-bundels-controle + bouw-extensie + build:server (dist-server/, 1245ms)."
+    }
+  ],
+  "beperkingen": [
+    "Прапорець sitebouwer-v1 за замовчуванням вимкнено в міграції 0370 до свідомого ввімкнення власником після викладення на сервер.",
+    "Візуальний огляд у живому браузері на бойовому сервері 10.77.0.10 та інтеграційні тести з живою PostgreSQL 18 (DATABASE_URL) у цьому ізольованому worktree не виконувалися."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0370_sitebouwer_v1.sql",
+      "uk": "Створює базові таблиці sitebouwer_sites, sitebouwer_paginas і sitebouwer_revisies із FORCE RLS за (user_id, ruimte) та вносить вимкнений за замовчуванням прапорець sitebouwer-v1.",
+      "nl": "Maakt basistabellen sitebouwer_sites, sitebouwer_paginas en sitebouwer_revisies aan met FORCE RLS op (user_id, ruimte) en registreert standaard uitgeschakelde vlag sitebouwer-v1."
+    },
+    {
+      "pad": "migrations/0371_sitebouwer_cms_en_formulieren.sql",
+      "uk": "Додає ізольовані таблиці CMS і форм (sitebouwer_cms_collecties, sitebouwer_cms_items, sitebouwer_formulieren, sitebouwer_inzendingen) із FORCE RLS за (user_id, ruimte).",
+      "nl": "Voegt geïsoleerde CMS- en formuliertabellen toe (sitebouwer_cms_collecties, sitebouwer_cms_items, sitebouwer_formulieren, sitebouwer_inzendingen) met FORCE RLS."
+    },
+    {
+      "pad": "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql",
+      "uk": "Додає таблиці перенаправлень і прив’язок власних доменів вітрини (sitebouwer_redirects, sitebouwer_domein_koppelingen) із FORCE RLS і забороною системних доменів.",
+      "nl": "Voegt tabellen voor 301/302-redirects en domeinkoppelingen van vitrine toe (sitebouwer_redirects, sitebouwer_domein_koppelingen) met FORCE RLS."
+    },
+    {
+      "pad": "migrations/0373_sitebouwer_media_en_talen.sql",
+      "uk": "Додає таблицю медіатеки sitebouwer_media (ліміт 2 МБ на файл, FORCE RLS) і необов’язковий стовпець talen_json у sitebouwer_sites.",
+      "nl": "Voegt mediabibliotheektabel sitebouwer_media (max 2 MB per bestand, FORCE RLS) en optionele kolom talen_json toe."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає ідемпотентні права SELECT, INSERT, UPDATE і DELETE для ролей mijnruimte_app та mijnruimte_system на всі 10 таблиць app.sitebouwer_* без прав DDL.",
+      "nl": "Verleent idempotente rechten SELECT, INSERT, UPDATE en DELETE aan mijnruimte_app en mijnruimte_system op alle 10 app.sitebouwer_*-tabellen."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Реєструє захищені маршрути SiteBouwer (ядро, CMS, форми, вітрина, Werkblad-міст, медіа) крізь metSchrijfwacht та перевірку прапорця sitebouwer-v1 без зміни чужих маршрутів.",
+      "nl": "Registreert alle SiteBouwer-routes (kern, CMS, formulieren, vitrine, Werkblad-brug, media) via metSchrijfwacht en verplichte controle op vlag sitebouwer-v1."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Обробляє публічний POST /api/vitrine/inzending (із rate limit і honeypot), публічний /s/:slug (VITRINE_CSP з form-action 'self') та маршрутизацію власних доменів DOMEIN-001 із dienst === 'vitrine' на статичний рушій вітрини без реп’яшків порталу.",
+      "nl": "Verwerkt publieke POST /api/vitrine/inzending (met rate-limit en honeypot), /s/:slug (VITRINE_CSP met form-action 'self') en eigen domeinen met dienst === 'vitrine' zonder portaalcookies."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі тести, досьє, маніфести та шаблони очищено від секретів, токенів і персональних ключів."
+  }
+}
