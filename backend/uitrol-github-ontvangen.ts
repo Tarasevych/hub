@@ -307,16 +307,16 @@ function downloadHostToegestaan(urlStr: string): boolean {
 // останніх відомих даних замість помилки. Ліміти: без маркера 60 на годину на адресу, з маркером 5000; вторинні — серійні сплески.
 type GhКешЗапис = { etag: string; data: any; status: number; тіло: number };
 const GH_КЕШ = new Map<string, GhКешЗапис>();
-const GH_СВІЖІСТЬ_МС = 45_000;
+const GH_СВІЖІСТЬ_МС = 120_000;
 let ghПаузаДо = 0;
 export const ghСтанЛіміту = () => ({ паузаДо: ghПаузаДо > Date.now() ? ghПаузаДо : 0 });
 export const ghКешСкинути = () => { GH_КЕШ.clear(); ghПаузаДо = 0; };
 
-async function ghApiJson(token: string | undefined, padUrl: string): Promise<{ status: number; data: any; застарілі?: boolean }> {
+async function ghApiJson(token: string | undefined, padUrl: string, forceer = false): Promise<{ status: number; data: any; застарілі?: boolean }> {
   const sleutel = `${token ? 'T' : 'A'}|${padUrl}`;
   const inCache = GH_КЕШ.get(sleutel);
   const nu = Date.now();
-  if (inCache && nu - inCache.тіло < GH_СВІЖІСТЬ_МС) return { status: inCache.status, data: inCache.data };
+  if (!forceer && inCache && nu - inCache.тіло < GH_СВІЖІСТЬ_МС) return { status: inCache.status, data: inCache.data };
   if (ghПаузаДо > nu) {
     if (inCache) return { status: inCache.status, data: inCache.data, застарілі: true };
     return { status: 429, data: null };
@@ -400,6 +400,7 @@ export async function vindNieuwsteGithubRelease(
   token: string | undefined,
   repo: string,
   toegestaneTagPrefix = '',
+  forceer = false,
 ): Promise<{
   status: number;
   release: Record<string, any> | null;
@@ -407,8 +408,8 @@ export async function vindNieuwsteGithubRelease(
   bron: 'lijst-versie' | 'latest' | 'geen';
 }> {
   const [lijstRes, latestRes] = await Promise.all([
-    ghApiJson(token, `${API}/repos/${repo}/releases?per_page=30`).catch(() => ({ status: 0, data: null })),
-    ghApiJson(token, `${API}/repos/${repo}/releases/latest`).catch(() => ({ status: 0, data: null })),
+    ghApiJson(token, `${API}/repos/${repo}/releases?per_page=30`, forceer).catch(() => ({ status: 0, data: null })),
+    ghApiJson(token, `${API}/repos/${repo}/releases/latest`, forceer).catch(() => ({ status: 0, data: null })),
   ]);
 
   const kandidatenMap = new Map<string, Record<string, any>>();
@@ -478,6 +479,7 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   eigenaarId: string;
   repo?: string;
   tag?: string;
+  forceer?: boolean;
 }) {
   const inst = await githubOntvangstInstellingenVan(invoer.eigenaarId);
   const explicieteRepo = String(invoer.repo || '').trim();
@@ -495,7 +497,7 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   const gevraagdeTag = schoonGithubReleaseTag(invoer.tag);
   if (gevraagdeTag && !TAG_RE.test(gevraagdeTag)) throw new GithubOntvangstFout('TAG_ONGELDIG', 400);
 
-  const gevonden = await vindNieuwsteGithubRelease(token, repo, inst.toegestaneTagPrefix);
+  const gevonden = await vindNieuwsteGithubRelease(token, repo, inst.toegestaneTagPrefix, invoer.forceer === true);
   let release: Record<string, any> | null = null;
   let bepalingBron: 'expliciete-tag' | 'lijst-versie' | 'latest' = 'lijst-versie';
   if (gevraagdeTag) {
@@ -507,7 +509,7 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
       release = uitLijst;
       bepalingBron = 'expliciete-tag';
     } else {
-      const res = await ghApiJson(token, `${API}/repos/${repo}/releases/tags/${encodeURIComponent(gevraagdeTag)}`);
+      const res = await ghApiJson(token, `${API}/repos/${repo}/releases/tags/${encodeURIComponent(gevraagdeTag)}`, invoer.forceer === true);
       if (res.status < 200 || res.status >= 300 || !res.data) {
         throw new GithubOntvangstFout(`GITHUB_HTTP_${res.status || 502}`, res.status === 404 ? 404 : 502);
       }
@@ -546,46 +548,64 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   let hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null = null;
   if (versieLijst.length > 0) {
     try {
-      const vRes = await sys().query(
-        `SELECT id, versie, status, bytes, ontvangen FROM app.uitrol_voorstellen WHERE versie = ANY($1::text[]) ORDER BY aangemaakt_op DESC`,
-        [versieLijst],
-      );
+      const [vRes, oRes] = await Promise.all([
+        sys().query(
+          `SELECT id, versie, status, bytes, ontvangen FROM app.uitrol_voorstellen WHERE versie = ANY($1::text[]) ORDER BY aangemaakt_op DESC`,
+          [versieLijst],
+        ),
+        info.versie
+          ? sys().query(
+              `SELECT id, asset_bytes, status FROM app.uitrol_github_ontvangen
+                WHERE user_id = $1 AND repo = $2 AND (tag = $3 OR versie = $4)
+                ORDER BY bijgewerkt_op DESC LIMIT 3`,
+              [invoer.eigenaarId, repo, info.tag, info.versie],
+            )
+          : Promise.resolve({ rows: [] as any[] }),
+      ]);
+      // UITROL-003: паралельна перевірка fs.stat по унікальних версіях замість послідовного циклу.
+      const eerstePerVersie: Array<Record<string, any>> = [];
+      const gezienV = new Set<string>();
       for (const row of vRes.rows) {
         const ver = String(row.versie || '');
-        if (!ver || voorstelPerVersie.has(ver)) continue;
-        const vid = String(row.id);
-        const vbytes = Number(row.bytes || 0);
-        const st = await stat(pakketPad(vid)).catch(() => null);
-        voorstelPerVersie.set(ver, {
-          id: vid,
-          status: String(row.status),
-          bytes: vbytes,
-          ontvangen: Number(row.ontvangen || 0),
-          pakketAanwezig: Boolean(st && st.isFile() && (vbytes === 0 || st.size === vbytes)),
-        });
+        if (!ver || gezienV.has(ver)) continue;
+        gezienV.add(ver);
+        eerstePerVersie.push(row);
       }
+      const [vStats, oStats] = await Promise.all([
+        Promise.all(eerstePerVersie.map(async (row) => {
+          const vid = String(row.id);
+          const vbytes = Number(row.bytes || 0);
+          const st = await stat(pakketPad(vid)).catch(() => null);
+          return {
+            ver: String(row.versie || ''),
+            item: {
+              id: vid,
+              status: String(row.status),
+              bytes: vbytes,
+              ontvangen: Number(row.ontvangen || 0),
+              pakketAanwezig: Boolean(st && st.isFile() && (vbytes === 0 || st.size === vbytes)),
+            },
+          };
+        })),
+        Promise.all(oRes.rows.map(async (r: Record<string, any>) => {
+          const oid = String(r.id);
+          const deelSt = await stat(path.join(voorstelDir(), `gh-${oid}.deel`)).catch(() => null);
+          return { r, oid, deelSt };
+        })),
+      ]);
+      for (const { ver, item } of vStats) voorstelPerVersie.set(ver, item);
       if (info.versie) {
         bestaandVoorstel = voorstelPerVersie.get(info.versie) || null;
       }
-      if (info.versie) {
-        const oRes = await sys().query(
-          `SELECT id, asset_bytes, status FROM app.uitrol_github_ontvangen
-            WHERE user_id = $1 AND repo = $2 AND (tag = $3 OR versie = $4)
-            ORDER BY bijgewerkt_op DESC LIMIT 3`,
-          [invoer.eigenaarId, repo, info.tag, info.versie],
-        );
-        for (const r of oRes.rows) {
-          const oid = String(r.id);
-          const deelSt = await stat(path.join(voorstelDir(), `gh-${oid}.deel`)).catch(() => null);
-          if (deelSt && deelSt.isFile() && deelSt.size > 0) {
-            hervatOntvangst = {
-              id: oid,
-              ontvangenBytes: deelSt.size,
-              totaalBytes: info.assetBytes || Number(r.asset_bytes || 0),
-              status: String(r.status || ''),
-            };
-            break;
-          }
+      for (const { r, oid, deelSt } of oStats) {
+        if (deelSt && deelSt.isFile() && deelSt.size > 0) {
+          hervatOntvangst = {
+            id: oid,
+            ontvangenBytes: deelSt.size,
+            totaalBytes: info.assetBytes || Number(r.asset_bytes || 0),
+            status: String(r.status || ''),
+          };
+          break;
         }
       }
     } catch { /* таблиця необов'язкова */ }
@@ -1707,6 +1727,7 @@ export function uitrolGithubOntvangenRoutes(deps: GithubOntvangstRouteDeps): Rec
         eigenaarId: a.user.id,
         repo: b.repo ? String(b.repo) : undefined,
         tag: b.tag ? String(b.tag) : undefined,
+        forceer: b.forceer === true,
       });
     })],
     'POST /api/owner/uitrol/github/annuleren': [eigenaar({}, async (c, a) => {
@@ -1728,7 +1749,9 @@ export function uitrolGithubOntvangenRoutes(deps: GithubOntvangstRouteDeps): Rec
         genereerGeheim: b.genereerGeheim,
       });
     })],
-    'POST /api/owner/uitrol/github/ophalen': [eigenaar({ sterk: true, mcpToegestaan: true }, async (c, a, viaMcp) => {
+    // UITROL-003: завантаження релізу з GitHub НІКОЛИ не встановлює його (лише кладе в чергу wacht-op-goedkeuring після перевірки SHA-256 і TRACE-001).
+    // Власник підтверджує ключ доступу ОДИН раз — при схваленні встановлення (/voorstel/goedkeuren), а не двічі на кожному етапі.
+    'POST /api/owner/uitrol/github/ophalen': [eigenaar({ mcpToegestaan: true }, async (c, a, viaMcp) => {
       const limiet = await rateLimit(`uitrol-gh-ophalen:${a.user.id}`, 10, 3600);
       if (!limiet.ok) return error('RATE_LIMITED', 429);
       const b = lichaam(c.body);

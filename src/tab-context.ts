@@ -42,14 +42,39 @@ const leesOverdrachtTab=():string=>{
   const[id,t]=ruw.split('.');
   const tijd=Number(t||0);
   if(valid(id||'')&&Number.isFinite(tijd)&&Date.now()-tijd>=0&&Date.now()-tijd<=OVERDRACHT_TTL)return id;
+  /* Прострочена або пошкоджена кукі передачі одразу очищається, щоб не висіла в браузері. */
+  zetCookie(OVERDRACHT_COOKIE,'',0);
   return'';
 };
+const wisOverdrachtCookie=()=>{if(leesCookie(OVERDRACHT_COOKIE))zetCookie(OVERDRACHT_COOKIE,'',0)};
 /* Staat er (nog) een «view:»-deel in window.name — ondergeschoven door een andere site, of achtergebleven van vóór de patch? */
 const draagtView=()=>vensterNaam().startsWith(WINDOW_PREFIX)&&vensterNaam().split('|').some(item=>item.startsWith(VIEW_PREFIX));
 const parsedWindow=():ParsedWindow=>{const wn=vensterNaam();if(!wn.startsWith(WINDOW_PREFIX))return empty();const[id,...parts]=wn.slice(WINDOW_PREFIX.length).split('|'),part=(prefix:string)=>(parts.find(item=>item.startsWith(prefix))||'').slice(prefix.length),session=part('session:'),sidebar=part('sidebar:')==='pinned'?'pinned':'closed',transientTarget=part('transient-target:'),transientAt=Number(part('transient-at:')||0);return{id:valid(id)?id:'',session:validSession(session)?session:'',menu:validMenu(part('menu:')),sidebar,submenu:sidebar==='pinned'?validSubmenu(part('submenu:')):'',transientTarget:validParent(transientTarget)?transientTarget:'',transientAt:Number.isFinite(transientAt)?transientAt:0,transientSubmenu:validSubmenu(part('transient-submenu:'))}};
 const sharedMenu=()=>{const menu=readSharedPreferences().menu;return validMenu(Array.isArray(menu)?menu.join(','):'')},storedMenu=()=>{const local=validMenu(leesSess(MENU_KEY));return local.length?local:sharedMenu()};
 const writeWindow=(state:ParsedWindow)=>{const menu=validMenu(state.menu.join(',')),parts=[`${WINDOW_PREFIX}${valid(state.id)?state.id:create()}`];if(state.session)parts.push(`session:${state.session}`);if(menu.length)parts.push(`menu:${menu.join(',')}`);parts.push(`sidebar:${state.sidebar}`);if(state.sidebar==='pinned'&&validSubmenu(state.submenu))parts.push(`submenu:${state.submenu}`);if(state.transientTarget&&state.transientAt>0){parts.push(`transient-target:${state.transientTarget}`,`transient-at:${state.transientAt}`);if(validSubmenu(state.transientSubmenu))parts.push(`transient-submenu:${state.transientSubmenu}`)}if(typeof window!=='undefined')window.name=parts.join('|')};
-const ensureState=()=>{const current=parsedWindow();const overdracht=leesOverdrachtTab();if(current.id){/* interface-05: een «view:»-deel verdwijnt bij het eerste gebruik (writeWindow schrijft het nooit) */const actiefId=valid(overdracht)?overdracht:current.id;const bijgewerkt=actiefId!==current.id?{...current,id:actiefId}:current;if(draagtView()||actiefId!==current.id)writeWindow(bijgewerkt);schrijfSess(STORAGE_KEY,bijgewerkt.id);zetCookie(TAB_COOKIE,bijgewerkt.id);if(bijgewerkt.menu.length)schrijfSess(MENU_KEY,bijgewerkt.menu.join(','));return bijgewerkt}const stored=leesSess(STORAGE_KEY),cookieTab=leesCookie(TAB_COOKIE),gekozenId=valid(overdracht)?overdracht:valid(stored)?stored:valid(cookieTab)?cookieTab:create(),state={...empty(),id:gekozenId,menu:storedMenu()};schrijfSess(STORAGE_KEY,state.id);zetCookie(TAB_COOKIE,state.id);writeWindow(state);return state};
+/* UITROL-003: вкладка з уже власним window.name НІКОЛИ не перехоплює чужу кукі передачі іншої вкладки;
+   кукі передачі одноразова (одразу стирається після зчитування), а sessionStorage / document.cookie пишуться лише при зміні. */
+const ensureState=()=>{
+  const current=parsedWindow();
+  const overdracht=leesOverdrachtTab();
+  if(current.id){
+    /* interface-05: een «view:»-deel verdwijnt bij het eerste gebruik (writeWindow schrijft het nooit) */
+    if(overdracht&&overdracht===current.id)wisOverdrachtCookie();
+    if(draagtView())writeWindow(current);
+    if(leesSess(STORAGE_KEY)!==current.id)schrijfSess(STORAGE_KEY,current.id);
+    if(leesCookie(TAB_COOKIE)!==current.id)zetCookie(TAB_COOKIE,current.id);
+    if(current.menu.length){const m=current.menu.join(',');if(leesSess(MENU_KEY)!==m)schrijfSess(MENU_KEY,m)}
+    return current;
+  }
+  const stored=leesSess(STORAGE_KEY),cookieTab=leesCookie(TAB_COOKIE);
+  const gekozenId=valid(overdracht)?overdracht:valid(stored)?stored:valid(cookieTab)?cookieTab:create();
+  if(valid(overdracht))wisOverdrachtCookie();
+  const state={...empty(),id:gekozenId,menu:storedMenu()};
+  if(leesSess(STORAGE_KEY)!==state.id)schrijfSess(STORAGE_KEY,state.id);
+  if(leesCookie(TAB_COOKIE)!==state.id)zetCookie(TAB_COOKIE,state.id);
+  writeWindow(state);
+  return state;
+};
 const updateWindow=(patch:Partial<ParsedWindow>)=>{const state={...ensureState(),...patch};writeWindow(state);return state};
 export const bewaarTabOverdracht=(id?:string)=>{const tabId=id&&valid(id)?id:ensureState().id;zetCookie(TAB_COOKIE,tabId);zetCookie(OVERDRACHT_COOKIE,`${tabId}.${Date.now()}`,60)};
 if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){try{window.addEventListener('pagehide',()=>{const id=leesSess(STORAGE_KEY)||parsedWindow().id;if(valid(id))bewaarTabOverdracht(id)})}catch{}}

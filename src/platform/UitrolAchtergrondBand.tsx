@@ -79,7 +79,21 @@ export default function UitrolAchtergrondBand() {
   // «lopend» item. Het venster mag dan NIET verdwijnen: het houdt de laatste stand vast met «volgende fase», tot echt alles klaar is.
   const laatsteRef = useRef<{ titel: string; kortTitel: string; pct: number | null; soort: 'upload' | 'github' | 'installatie'; ts: number } | null>(null);
   const [, setTik] = useState(0);
-  useEffect(() => { const i = window.setInterval(() => setTik((x) => x + 1), 3000); return () => window.clearInterval(i); }, []);
+  const heeftLopendOfVast = Boolean(
+    snap.lokaal.bezigUpload
+    || snap.externLokaal
+    || snap.server?.run?.staat === 'bezig'
+    || (snap.server?.goedgekeurd?.length ?? 0) > 0
+    || (snap.server?.lopendeUploads?.length ?? 0) > 0
+    || (snap.server?.githubBezig?.length ?? 0) > 0
+    || laatsteRef.current !== null,
+  );
+  // UITROL-003: не перерендерюємо компонент кожні 3 с у повному простої, коли жодного оновлення не відбувається.
+  useEffect(() => {
+    if (!heeftLopendOfVast) return undefined;
+    const i = window.setInterval(() => setTik((x) => x + 1), 3000);
+    return () => window.clearInterval(i);
+  }, [heeftLopendOfVast]);
 
   useEffect(() => startUitrolAchtergrondPolling(), []);
 

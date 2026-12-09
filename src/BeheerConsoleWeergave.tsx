@@ -11,11 +11,19 @@ import{MaquetteAnkerRail,MaquetteHeld,abonneerOpenLaag,type MaquetteAnkerItem,ty
 import{useIsMaquette}from'./thema/useThema';
 import StableAvatar from'./StabielAvatar';
 import{groepeerVergelijkbareGebruikers,redenLabel,type GebruikersGroep,type GroepReden}from'../shared/gebruikers-groepering';
-import AuditPagina from'./audit/AuditPagina';import AdminDiagnosticsView from'./BeheerDiagnostiekWeergave';import AdminOverviewView from'./BeheerOverzichtWeergave';import Integraties from'./integraties/Integraties';
-import AdminAiBeleidView from'./BeheerAiBeleidWeergave';import Geheimen from'./geheimen/Geheimen';import AdminUitrolView from'./BeheerUitrolWeergave';import{Term,fieldLabel}from'./beheer-termen';
+import{lazyTech}from'./tech/tech-bundel';
+import{Term,fieldLabel}from'./beheer-termen';
 import HulpVraag from'./hulp/HulpVraag';
 import{useTelegramVlag}from'./telegram-aanmelden/vlag';
 import{useApparaatVlag}from'./apparaat-bevestiging/vlag'; /* APPARAAT-001 */
+/* UITROL-003: кожну велику підсторінку адмінки підвантажуємо ліниво (lazyTech), щоб /updates не тягнув усі 12 розділів адмінки (~1.1 МБ). */
+const AuditPagina=lazyTech(()=>import('./audit/AuditPagina'));
+const AdminDiagnosticsView=lazyTech(()=>import('./BeheerDiagnostiekWeergave'));
+const AdminOverviewView=lazyTech(()=>import('./BeheerOverzichtWeergave'));
+const Integraties=lazyTech(()=>import('./integraties/Integraties'));
+const AdminAiBeleidView=lazyTech(()=>import('./BeheerAiBeleidWeergave'));
+const Geheimen=lazyTech(()=>import('./geheimen/Geheimen'));
+const AdminUitrolView=lazyTech(()=>import('./BeheerUitrolWeergave'));
 const TelegramBeheer=lazy(()=>import('./telegram-aanmelden/TelegramBeheer')); /* TELEGRAM-AANMELDEN v1: onder «Система єдиного входу», alleen met vlag */
 const ApparaatBeheer=lazy(()=>import('./apparaat-bevestiging/BeheerSectie')); /* APPARAAT-001: onder «Єдиний вхід», alleen met vlag apparaat-bevestiging-v1 */
 const AanbiederCatalogus=lazy(async()=>{
@@ -27,6 +35,8 @@ type AdminRole='super_admin'|'security_admin'|'apps_admin'|'directory_admin'|'su
 const ADMIN_TABS=['overview','access','ai','apps','devices','sso','directories','roles','diagnostics','audit','contour','updates']as const;
 type AdminTabId=typeof ADMIN_TABS[number];
 const isAdminTab=(waarde:string):waarde is AdminTabId=>(ADMIN_TABS as readonly string[]).includes(waarde);
+/* Самостійні вкладки адмінки, яким не потрібні 10+ важких запитів /api/owner/admin/bootstrap (вони самі перевіряють права на сервері). */
+const ZELFSTANDIGE_ADMIN_TABS:ReadonlySet<AdminTabId>=new Set(['updates']);
 const ADMIN_MODAAL_SELECTOR='.admin-key-dialog, .ov-modal-schaduw, .ut-modal-schaduw, .ut-vr-scrim, .il-modal, .aj-schaduw, .venster-achter, .venster:not([hidden]), .aib-keuze, [data-mq-laag-open="1"], dialog[open], [role="dialog"][aria-modal="true"]';
 const ADMIN_RAIL_TITEL_PER_TAB:Record<AdminTabId,readonly[string,string]>={
   overview:['Розділи огляду','Onderdelen van het overzicht'],
@@ -84,10 +94,11 @@ const beleidFout=(lang:Lang,e:unknown):string|null=>{const c=String((e as Error)
 export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContext}:{lang:Lang;tab:string;userId:string;sourceOrigin:string;tabContext:string}){
   const isMaquette=useIsMaquette();
   const actieveTab:AdminTabId=isAdminTab(tab)?tab:'overview';
+  const isZelfstandigeTab=ZELFSTANDIGE_ADMIN_TABS.has(actieveTab);
   const taalIdx=lang==='uk'?0:1;
   const telegramAan=useTelegramVlag();
   const apparaatAan=useApparaatVlag();
-  const[data,setData]=useState<AdminData>(blank),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[roleEmail,setRoleEmail]=useState(''),[roleValue,setRoleValue]=useState<AdminRole>('support_viewer');
+  const[data,setData]=useState<AdminData>(blank),[loading,setLoading]=useState(()=>!isZelfstandigeTab),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[roleEmail,setRoleEmail]=useState(''),[roleValue,setRoleValue]=useState<AdminRole>('support_viewer');
   const[laagOpen,setLaagOpen]=useState(false);
   const[uitrolStand,setUitrolStand]=useState<{tab:string;wachtend:number;recentAantal:number;instellenAandacht?:boolean}>({tab:'overzicht',wachtend:0,recentAantal:0,instellenAandacht:false});
   const[overviewStand,setOverviewStand]=useState<{pauze:boolean;bewerken:boolean;zichtbaarIds:string[]}>({pauze:false,bewerken:false,zichtbaarIds:[]});
@@ -131,7 +142,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   },[actieveTab]);
 
   useEffect(()=>{
-    const onUitrol=(e:Event)=>{const d=(e as CustomEvent<typeof uitrolStand>).detail;if(d)setUitrolStand(d);};
+    const onUitrol=(e:Event)=>{const d=(e as CustomEvent<typeof uitrolStand>).detail;if(d)setUitrolStand(o=>(o.tab===d.tab&&o.wachtend===d.wachtend&&o.recentAantal===d.recentAantal&&o.instellenAandacht===d.instellenAandacht?o:d));};
     const onOverview=(e:Event)=>{const d=(e as CustomEvent<typeof overviewStand>).detail;if(d)setOverviewStand(d);};
     const onDiag=(e:Event)=>{const d=(e as CustomEvent<typeof diagStand>).detail;if(d)setDiagStand(d);};
     const onAi=(e:Event)=>{const d=(e as CustomEvent<typeof aiStand>).detail;if(d)setAiStand(d);};
@@ -177,15 +188,17 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   },[context]);
   useEffect(()=>{if(actieveTab==='diagnostics')void laadVlagDiag();},[actieveTab,laadVlagDiag]);
   const load=useCallback(async()=>{setLoading(true);try{const response=await api.post('/api/owner/admin/bootstrap',context);setData(normalizeAdminData(response.data));setNotice('')}catch(e){setNotice(beleidFout(lang,e)||tr(lang,'Адміністративний доступ не підтверджено.','Beheerderstoegang is niet bevestigd.'))}setLoading(false)},[context,lang]);
-  useEffect(()=>{void load()},[userId,lang,load]);
+  /* UITROL-003: вкладка /updates не використовує жодного поля з /api/owner/admin/bootstrap — не затримуємо її старт 10+ запитами БД. */
+  useEffect(()=>{if(isZelfstandigeTab){setLoading(false);return}void load()},[userId,lang,load,isZelfstandigeTab]);
   const confirmWrite=()=>window.confirm(tr(lang,'Підтвердити зміну адміністративної політики?','Wijziging van het beheerbeleid bevestigen?'));
   const write=async(route:string,payload:Record<string,unknown>)=>{if(!confirmWrite())return;setBusy(true);try{await api.post(route,{...context,...payload,confirmation:'ADMIN_POLICY_CHANGE'});await load();setNotice(tr(lang,'Зміну збережено й додано до журналу.','De wijziging is opgeslagen en aan het logboek toegevoegd.'))}catch(e){setNotice(beleidFout(lang,e)||tr(lang,'Зміну відхилено або бракує повноважень.','De wijziging is geweigerd of de bevoegdheid ontbreekt.'))}setBusy(false)};
 
-  const groepering=useMemo(()=>groepeerVergelijkbareGebruikers(data.users),[data.users]);
+  const groepering=useMemo(()=>actieveTab==='access'?groepeerVergelijkbareGebruikers(data.users):groepeerVergelijkbareGebruikers([]),[actieveTab,data.users]);
   const gekozenGroepId=activeGroepId&&groepering.groepen.some(g=>g.id===activeGroepId)?activeGroepId:'';
   const userFilterActief=userZoek.trim()!==''||userStatusFilter!=='alle'||userRolFilter!=='alle'||userAlleenSamen||gekozenGroepId!=='';
   const resetUserFilters=()=>{setUserZoek('');setUserStatusFilter('alle');setUserRolFilter('alle');setUserAlleenSamen(false);setActiveGroepId('');};
   const gefilterdeUsers=useMemo(()=>{
+    if(actieveTab!=='access')return[];
     const q=userZoek.trim().toLowerCase();
     return data.users.filter(item=>{
       const groep=groepering.groepPerUserId.get(item.id);
@@ -205,15 +218,16 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
       }
       return true;
     });
-  },[data.users,gekozenGroepId,groepering.groepPerUserId,userAlleenSamen,userRolFilter,userStatusFilter,userZoek]);
+  },[actieveTab,data.users,gekozenGroepId,groepering.groepPerUserId,userAlleenSamen,userRolFilter,userStatusFilter,userZoek]);
   const{zichtbareGroepen,losseUsers}=useMemo(()=>{
+    if(actieveTab!=='access')return{zichtbareGroepen:[],losseUsers:[]};
     const idSet=new Set(gefilterdeUsers.map(u=>u.id));
     const groepenOut=groepering.groepen
       .map(g=>({groep:g,zichtbareLeden:g.leden.filter(l=>idSet.has(l.id))}))
       .filter(entry=>entry.zichtbareLeden.length>0);
     const los=gefilterdeUsers.filter(u=>!groepering.groepPerUserId.has(u.id));
     return{zichtbareGroepen:groepenOut,losseUsers:los};
-  },[gefilterdeUsers,groepering.groepPerUserId,groepering.groepen]);
+  },[actieveTab,gefilterdeUsers,groepering.groepPerUserId,groepering.groepen]);
 
   const ankerItems=useMemo<ReadonlyArray<MaquetteAnkerItem>>(()=>{
     switch(actieveTab){
@@ -543,9 +557,17 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   if(!hostAllowed)return <div className={isMaquette?'admin-boundary mq-admin-boundary':'admin-boundary'} data-admin-host-boundary='denied'><TriangleAlert/><h1>{tr(lang,'Адміністративна панель доступна лише на admin.tarasevych.com','Het beheerpaneel is alleen beschikbaar op admin.tarasevych.com')}</h1></div>;
   /* Завантаження: лише анімована піктограма з підписом по центру, без панелі (побажання власника 15.11.2026). · Laden: alleen een draaiend pictogram met tekst. */
   if(loading)return <div className='admin-laden' role='status' aria-busy='true' data-admin-laden><RefreshCw className='spin' aria-hidden='true'/><p>{tr(lang,'Завантажуємо адміністративний контекст…','Beheercontext wordt geladen…')}</p></div>;
-  if(data.authority.role==='none')return <div className={isMaquette?'admin-boundary mq-admin-boundary':'admin-boundary'} data-admin-rbac='denied'><ShieldCheck/><h1>{tr(lang,'Потрібна адміністративна роль','Een beheerdersrol is vereist')}</h1><p>{notice}</p></div>;
+  if(!isZelfstandigeTab&&data.authority.role==='none')return <div className={isMaquette?'admin-boundary mq-admin-boundary':'admin-boundary'} data-admin-rbac='denied'><ShieldCheck/><h1>{tr(lang,'Потрібна адміністративна роль','Een beheerdersrol is vereist')}</h1><p>{notice}</p></div>;
 
-  const overview=<AdminOverviewView lang={lang} context={context} bron={{summary:data.summary,role:data.authority.role,capabilities:data.authority.capabilities,limitations:data.limitations}}/>;
+  const heldTekst=ADMIN_HELD_TEKSTEN[actieveTab];
+  const ActiefTabIcoon=ADMIN_ANKER_TABS.find(rij=>rij[0]===actieveTab)?.[3]||ShieldCheck;
+  const subLaden=<div className='admin-laden' role='status' aria-busy='true'><RefreshCw className='spin' aria-hidden='true'/><p>{tr(lang,'Завантажуємо розділ…','Onderdeel wordt geladen…')}</p></div>;
+  const tabInhoud=():import('react').JSX.Element=>{
+    if(tab==='updates')return <Suspense fallback={subLaden}><AdminUitrolView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>;
+    if(tab==='contour')return <Suspense fallback={subLaden}><Geheimen lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>;
+    if(tab==='audit')return <Suspense fallback={subLaden}><AuditPagina lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>;
+    if(tab==='ai')return <Suspense fallback={subLaden}><AdminAiBeleidView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} dienst='admin'/></Suspense>;
+    const overview=<Suspense fallback={subLaden}><AdminOverviewView lang={lang} context={context} bron={{summary:data.summary,role:data.authority.role,capabilities:data.authority.capabilities,limitations:data.limitations}}/></Suspense>;
   const apps=<section className='admin-section' data-admin-oauth-policy><header><Link2/><div><h2>{tr(lang,'API та OAuth-доступ','API- en OAuth-toegang')}</h2><p>{tr(lang,'Політика визначає стандартне рішення для зовнішніх додатків. Основний клієнт ідентифікації (Core Identity) захищений.','Het beleid bepaalt de standaardbeslissing voor externe apps. De kernclient voor identiteit is beschermd.')}</p></div></header><label id='admin-apps-policy'>{tr(lang,'Стандартний доступ зовнішніх додатків','Standaardtoegang voor externe apps')} <HulpVraag k='admin.oauth.extern' lang={lang} /><select data-hulp='admin.oauth.extern' disabled={!can('apps.manage')||busy} value={data.oauth.policy.defaultExternalAccess} onChange={event=>setData(current=>({...current,oauth:{...current.oauth,policy:{...current.oauth.policy,defaultExternalAccess:event.target.value as'blocked'|'review'|'allowed'}}}))}><option value='blocked'>{tr(lang,'Блокувати','Blokkeren')}</option><option value='review'>{tr(lang,'Потребує перевірки','Beoordeling vereist')}</option><option value='allowed'>{tr(lang,'Дозволяти','Toestaan')}</option></select></label><button disabled={!can('apps.manage')||busy} onClick={()=>void write('/api/owner/admin/oauth-policy/save',{defaultExternalAccess:data.oauth.policy.defaultExternalAccess})}>{tr(lang,'Зберегти політику','Beleid opslaan')}</button><div id='admin-apps-clients' className='admin-cards'>{data.oauth.clients.map(client=><article key={client.id}><KeyRound/><div><strong>{client.name}</strong><span><Term lang={lang} raw={client.provider}/> · <Term lang={lang} raw={client.status}/></span><code>{client.id}</code><small>{client.scopes.join(' · ')}</small><small>{tr(lang,'Доступ до пошти','Toegang tot mailbox')}: <Term lang={lang} raw={client.mailboxAccess}/></small></div>{client.protected&&<b>{tr(lang,'Захищений','Beschermd')}</b>}</article>)}</div></section>;
   const devices=<section className='admin-section' data-admin-device-events><header id='admin-devices-head'><MonitorSmartphone/><div><h2>{tr(lang,'Події пристроїв','Apparaatgebeurtenissen')}</h2><p>{tr(lang,'Реальні записи сесій і дозволів браузера (browser grants). Сигнали систем керування пристроями (MDM/EDR), які не підключені, не вигадуються.','Echte sessie- en browsergrantrecords. Niet-gekoppelde MDM/EDR-signalen worden niet verzonnen.')}</p></div></header><div id='admin-devices-list' className='admin-table'><div className='admin-table-head'><span>{tr(lang,'Дата','Datum')}</span><span>ID</span><span>{tr(lang,'Подія / користувач','Gebeurtenis / gebruiker')}</span><span>{tr(lang,'Пристрій / ОС','Apparaat / OS')}</span><span>{tr(lang,'Політика','Beleid')}</span></div>{data.deviceEvents.map(item=><article key={item.id}><time>{new Date(item.date).toLocaleString(lang==='uk'?'uk-UA':'nl-BE')}</time><code>{item.deviceId}</code><span data-label={tr(lang,'Подія / користувач','Gebeurtenis / gebruiker')}><strong><Term lang={lang} raw={item.event}/></strong><small>{item.email}</small><small>{item.description}</small></span><span data-label={tr(lang,'Пристрій / ОС','Apparaat / OS')}><strong>{item.deviceType} · {item.model}</strong><small>{item.os} {item.osVersion}</small><small>{item.browser} {item.browserVersion}</small></span><span data-label={tr(lang,'Політика','Beleid')}><strong><Term lang={lang} raw={item.policyStatus}/></strong><small><Term lang={lang} raw={item.compliance}/> · <Term lang={lang} raw={item.maliciousApps}/></small><small>{tr(lang,'Невдалі паролі','Mislukte wachtwoorden')}: {item.failedPasswordSupported?item.failedPasswordAttempts:<Term lang={lang} raw='not_supported'/>}</small></span></article>)}</div></section>;
   const sso=<section id='admin-sso-policy' className='admin-section' data-admin-sso-policy><header><KeyRound/><div><h2>{tr(lang,'Система єдиного входу','Eenmalige aanmelding')} <HulpVraag k='admin.sso.aan' naam={['Увімкнути єдиний вхід','Eenmalige aanmelding inschakelen']} meer={[['admin.sso.koppel-mail','Автоматично звʼязувати з основною поштою','Automatisch koppelen aan de primaire mailbox'],['admin.sso.extra-mail','Додаткові поштові облікові записи','Extra e-mailaccounts']]} label={tr(lang,'Система єдиного входу','Eenmalige aanmelding')} lang={lang} /></h2><p>{tr(lang,'Google Identity є первинним входом. Поштова скринька потребує окремого дозволу від постачальника пошти.','Google Identity is de primaire aanmelding. De mailbox vereist afzonderlijke providertoestemming.')}</p></div></header><div className='admin-checks'><label><input data-hulp='admin.sso.aan' type='checkbox' checked={data.ssoPolicy.enabled} disabled={!can('sso.manage')||busy} onChange={event=>setData(current=>({...current,ssoPolicy:{...current.ssoPolicy,enabled:event.target.checked}}))}/>{tr(lang,'Увімкнути єдиний вхід','Eenmalige aanmelding inschakelen')}</label><label><input data-hulp='admin.sso.koppel-mail' type='checkbox' checked={data.ssoPolicy.autoLinkPrimaryMail} disabled={!can('sso.manage')||busy} onChange={event=>setData(current=>({...current,ssoPolicy:{...current.ssoPolicy,autoLinkPrimaryMail:event.target.checked}}))}/>{tr(lang,'Автоматично звʼязувати особу з основною Google-поштою','Automatisch een identiteitskoppeling voor de primaire Google-mailbox maken')}</label><label><input data-hulp='admin.sso.extra-mail' type='checkbox' checked={data.ssoPolicy.allowAdditionalMailAccounts} disabled={!can('sso.manage')||busy} onChange={event=>setData(current=>({...current,ssoPolicy:{...current.ssoPolicy,allowAdditionalMailAccounts:event.target.checked}}))}/>{tr(lang,'Дозволити додаткові поштові облікові записи','Extra e-mailaccounts toestaan')}</label></div><p className='admin-honest-state'>{tr(lang,'Делегування на весь домен (domain-wide delegation) вимкнено. Дозволи Gmail (scopes) не надані; читання або надсилання пошти не активується цією політикою.','Domeinbrede delegatie is uitgeschakeld. Gmail-scopes zijn niet verleend; lezen of verzenden van mail wordt niet door dit beleid geactiveerd.')}</p><button disabled={!can('sso.manage')||busy} onClick={()=>void write('/api/owner/admin/sso-policy/save',{enabled:data.ssoPolicy.enabled,autoLinkPrimaryMail:data.ssoPolicy.autoLinkPrimaryMail,allowAdditionalMailAccounts:data.ssoPolicy.allowAdditionalMailAccounts})}>{tr(lang,'Зберегти політику єдиного входу','Beleid voor eenmalige aanmelding opslaan')}</button></section>;
@@ -920,9 +942,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
     </section>
   );
   const roles=<section className='admin-section' data-admin-roles><header><Users/><div><h2>{tr(lang,'Адміністративні ролі','Beheerdersrollen')} <HulpVraag k='admin.rol.rol' lang={lang} /></h2><p>{tr(lang,'Суперадміністратор-власник захищений. Делеговані ролі отримують лише визначені повноваження.','De superbeheerder-eigenaar is beschermd. Gedelegeerde rollen krijgen alleen vastgelegde bevoegdheden.')}</p></div></header><div id='admin-roles-form' className='admin-role-form'><select data-hulp-vrij='keuze' value={roleEmail} onChange={event=>setRoleEmail(event.target.value)} disabled={!can('roles.manage')||busy}><option value=''>{tr(lang,'Оберіть користувача','Kies een gebruiker')}</option>{data.users.filter(item=>!item.owner).map(item=><option value={item.email} key={item.id}>{item.name} · {item.email}</option>)}</select><select data-hulp='admin.rol.rol' value={roleValue} onChange={event=>setRoleValue(event.target.value as AdminRole)} disabled={!can('roles.manage')||busy}><option value='security_admin'>{roleLabel(lang,'security_admin')}</option><option value='apps_admin'>{roleLabel(lang,'apps_admin')}</option><option value='directory_admin'>{roleLabel(lang,'directory_admin')}</option><option value='support_viewer'>{roleLabel(lang,'support_viewer')}</option><option value='none'>{roleLabel(lang,'none')}</option></select><button disabled={!can('roles.manage')||!roleEmail||busy} onClick={()=>void write('/api/owner/admin/roles/save',{email:roleEmail,role:roleValue})}>{tr(lang,'Застосувати роль','Rol toepassen')}</button></div><div id='admin-roles-list' className='admin-cards'>{data.users.map(item=><article key={item.id}><Users/><div><strong>{item.name}</strong><span>{item.email}</span><small><Term lang={lang} raw={item.status}/> · {roleLabel(lang,item.adminRole)}</small></div>{item.owner&&<b>{tr(lang,'Захищений власник','Beschermde eigenaar')}</b>}</article>)}</div></section>;
-  const heldTekst=ADMIN_HELD_TEKSTEN[actieveTab];
-  const ActiefTabIcoon=ADMIN_ANKER_TABS.find(rij=>rij[0]===actieveTab)?.[3]||ShieldCheck;
-  const diagnostics=<><AdminDiagnosticsView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>
+  const diagnostics=<><Suspense fallback={subLaden}><AdminDiagnosticsView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>
     <section id='admin-vlag-diagnostiek' className='admin-section' data-admin-vlag-diagnostiek='1'>
       <header>
         <Settings2/>
@@ -965,15 +985,18 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
       )}
     </section>
   </>;
-  const contour=<Geheimen lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;
-  const updates=<AdminUitrolView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;
-  const audit=<AuditPagina lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/>;
-  const ai=<AdminAiBeleidView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} dienst='admin'/>;
+  const contour=<Suspense fallback={subLaden}><Geheimen lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>;
+  const updates=<Suspense fallback={subLaden}><AdminUitrolView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>;
+  const audit=<Suspense fallback={subLaden}><AuditPagina lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext}/></Suspense>;
+  const ai=<Suspense fallback={subLaden}><AdminAiBeleidView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} dienst='admin'/></Suspense>;
   const pages:Record<string,import('react').JSX.Element>={
     overview,access,ai,apps,devices,
     sso:(telegramAan||apparaatAan)?<>{sso}{ssoProviders}<Suspense fallback={null}>{telegramAan&&<TelegramBeheer lang={lang}/>}{apparaatAan&&<ApparaatBeheer lang={lang}/>}</Suspense></>:<>{sso}{ssoProviders}</>,
-    directories:<><Integraties lang={lang} context={context} ssoActief={data.ssoPolicy.enabled} directories={data.directories} mappen={directories}/>{CLOUD_M10_STAGE&&data.authority.role==='super_admin'&&<Suspense fallback={<p>Cloud governance…</p>}><CloudM10Governance tabContext={tabContext}/></Suspense>}</>,
+    directories:<><Suspense fallback={subLaden}><Integraties lang={lang} context={context} ssoActief={data.ssoPolicy.enabled} directories={data.directories} mappen={directories}/></Suspense>{CLOUD_M10_STAGE&&data.authority.role==='super_admin'&&<Suspense fallback={<p>Cloud governance…</p>}><CloudM10Governance tabContext={tabContext}/></Suspense>}</>,
     roles,diagnostics,audit,contour,updates,
   };
-  return <main className='admin-console mq-schil' data-mq-dienst={isMaquette?'admin':undefined} data-admin-control-plane='v1' data-admin-role={data.authority.role}>{!laagOpen?(<MaquetteAnkerRail lang={lang} opslagSleutel='admin-anker' titel={ADMIN_RAIL_TITEL_PER_TAB[actieveTab][taalIdx]} ondertitel={ADMIN_RAIL_SUB[taalIdx]} items={ankerItems} actief={actiefAnker} onKies={gaNaarAdminAnker}/>):null}{isMaquette?(<MaquetteHeld key={`admin-held-${actieveTab}`} id='admin-maquette-held' dienst='admin' lang={lang} modus={actieveTab==='overview'?'volledig':'compact'} opslagSleutel={`admin-${actieveTab}`} bovenregel={heldTekst.boven[taalIdx]} titelVoor={heldTekst.voor[taalIdx]} titelCursief={heldTekst.cursief[taalIdx]} beschrijving={heldTekst.beschrijving[taalIdx]} primair={{label:heldTekst.primair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.primair.tab)}} secundair={{label:heldTekst.secundair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.secundair.tab)}} statistieken={actieveTab==='overview'?overviewStatistieken:undefined} extraActies={<span className='mq-admin-held-status'><ActiefTabIcoon aria-hidden='true'/><span>{heldTekst.status[taalIdx]}</span></span>}/>):null}<header className='admin-title'><div><span>{tr(lang,'Приватний адміністративний контур','Privé beheeromgeving')}</span><h1>{tr(lang,'Адміністрування Tarasevych','Tarasevych-beheer')}</h1><p>{data.authority.host} · {roleLabel(lang,data.authority.role)}</p></div><div className='admin-title-actions'>{tab!=='updates'&&<button onClick={()=>void load()} disabled={busy}><RefreshCw/>{tr(lang,'Оновити','Vernieuwen')}</button>}</div></header>{notice&&<p className='admin-notice'>{notice}</p>}{pages[tab]||overview}</main>;
+  return pages[tab]||overview;
+  };
+  const rolOnderregel=data.authority.role!=='none'?` · ${roleLabel(lang,data.authority.role)}`:'';
+  return <main className='admin-console mq-schil' data-mq-dienst={isMaquette?'admin':undefined} data-admin-control-plane='v1' data-admin-role={data.authority.role}>{!laagOpen?(<MaquetteAnkerRail lang={lang} opslagSleutel='admin-anker' titel={ADMIN_RAIL_TITEL_PER_TAB[actieveTab][taalIdx]} ondertitel={ADMIN_RAIL_SUB[taalIdx]} items={ankerItems} actief={actiefAnker} onKies={gaNaarAdminAnker}/>):null}{isMaquette?(<MaquetteHeld key={`admin-held-${actieveTab}`} id='admin-maquette-held' dienst='admin' lang={lang} modus={actieveTab==='overview'?'volledig':'compact'} opslagSleutel={`admin-${actieveTab}`} bovenregel={heldTekst.boven[taalIdx]} titelVoor={heldTekst.voor[taalIdx]} titelCursief={heldTekst.cursief[taalIdx]} beschrijving={heldTekst.beschrijving[taalIdx]} primair={{label:heldTekst.primair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.primair.tab)}} secundair={{label:heldTekst.secundair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.secundair.tab)}} statistieken={actieveTab==='overview'?overviewStatistieken:undefined} extraActies={<span className='mq-admin-held-status'><ActiefTabIcoon aria-hidden='true'/><span>{heldTekst.status[taalIdx]}</span></span>}/>):null}<header className='admin-title'><div><span>{tr(lang,'Приватний адміністративний контур','Privé beheeromgeving')}</span><h1>{tr(lang,'Адміністрування Tarasevych','Tarasevych-beheer')}</h1><p>{data.authority.host}{rolOnderregel}</p></div><div className='admin-title-actions'>{tab!=='updates'&&<button onClick={()=>void load()} disabled={busy}><RefreshCw/>{tr(lang,'Оновити','Vernieuwen')}</button>}</div></header>{notice&&<p className='admin-notice'>{notice}</p>}{tabInhoud()}</main>;
 }

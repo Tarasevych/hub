@@ -8,32 +8,35 @@
 import ProblemenSamenvatting from './uitrol/ProblemenSamenvatting';
 import { Deelnemers } from './uitrol/UitgaveBeschrijving';
 import { useUitrolV2 } from './uitrol/uitrol-vlag';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './platform/client';
 import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
 import { foutCode, kanPasskey as passkeyMogelijk, passkeyBevestigen } from './platform/webauthn';
-import UitrolMeester from './UitrolMeester';
+import { lazyTech } from './tech/tech-bundel';
 import Upload from './uitrol/Upload';
 import ZoneKiezer, { useZone } from './uitrol/ZoneKiezer';
 import LiveKaart from './uitrol/LiveKaart';
-import Geschiedenis from './uitrol/Geschiedenis';
 import Pogingen from './uitrol/Pogingen';
 import type { PogingUit, PogingenAntwoord } from '../shared/uitrol-pogingen';
-import RunDetail from './uitrol/RunDetail';
-import Diagnose from './uitrol/Diagnose';
-import Bronnen from './uitrol/Bronnen';
 import Goedkeuring from './uitrol/Goedkeuring';
-import UitrolStroom from './uitrol/UitrolStroom';
 import UitrolStroomKaart from './uitrol/UitrolStroomKaart';
-import Voorbereiders, { type RechtenWijzigInvoer } from './uitrol/Voorbereiders';
+import type { RechtenWijzigInvoer } from './uitrol/Voorbereiders';
 import type { GevenInvoer } from './uitrol/AgentToevoegen';
-import GithubInstellingen from './uitrol/GithubInstellingen';
-import TelegramArchief from './uitrol/TelegramArchief';
-import SleutelsDrieFactoren from './uitrol/SleutelsDrieFactoren';
-import SelectiefTerugdraaien from './uitrol/SelectiefTerugdraaien';
-import VerdeeldeOpslagPaneel from './uitrol/VerdeeldeOpslagPaneel';
 import './uitrol/pakket.css';
 import Zijkant from './uitrol/Zijkant';
+/* UITROL-003: неактивні підвкладки (Історія, Журнал, Діагностика, Потік, Налаштування) вантажимо ліниво — зменшує перший бандл /updates. */
+const UitrolMeester = lazyTech(() => import('./UitrolMeester'));
+const Geschiedenis = lazyTech(() => import('./uitrol/Geschiedenis'));
+const RunDetail = lazyTech(() => import('./uitrol/RunDetail'));
+const Diagnose = lazyTech(() => import('./uitrol/Diagnose'));
+const Bronnen = lazyTech(() => import('./uitrol/Bronnen'));
+const UitrolStroom = lazyTech(() => import('./uitrol/UitrolStroom'));
+const Voorbereiders = lazyTech(() => import('./uitrol/Voorbereiders'));
+const GithubInstellingen = lazyTech(() => import('./uitrol/GithubInstellingen'));
+const TelegramArchief = lazyTech(() => import('./uitrol/TelegramArchief'));
+const SleutelsDrieFactoren = lazyTech(() => import('./uitrol/SleutelsDrieFactoren'));
+const SelectiefTerugdraaien = lazyTech(() => import('./uitrol/SelectiefTerugdraaien'));
+const VerdeeldeOpslagPaneel = lazyTech(() => import('./uitrol/VerdeeldeOpslagPaneel'));
 import { foutTekst, isHerstart } from './uitrol/fouten';
 import { telPoging, wisPoging } from '../shared/foutuitleg';
 import { datum, methodeTekst, runDuur, staatTekst, tr, type Flow, type Grant, type Keuze, type Lang, type LopendeInstallatie, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from './uitrol/types';
@@ -86,21 +89,41 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     } catch { /* опційно */ }
   }, [context]);
 
-  const laden = useCallback(async () => {
-    try { setData((await api.post('/api/owner/uitrol/overzicht', context)).data as Overzicht); wisPoging('admin|POST /api/owner/uitrol/overzicht'); setNotice((n) => (n?.herstart ? null : n)); void tgStandLaden(); }
+  const laden = useCallback(async (forceerSync = false) => {
+    try {
+      const ov = (await api.post('/api/owner/uitrol/overzicht', forceerSync ? { ...context, forceer: true } : context)).data as Overzicht;
+      setData(ov);
+      wisPoging('admin|POST /api/owner/uitrol/overzicht');
+      setNotice((n) => (n?.herstart ? null : n));
+      // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
+      if (ov.voorstellen.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
+    }
     catch (c) { const code = foutCode(c); setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart: isHerstart(code) }); }
   }, [context, lang, tgStandLaden]);
   const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
-  useEffect(() => { void laden(); const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart ? 3000 : actiefGoedgekeurd ? 4000 : 20000); return () => window.clearInterval(t); }, [laden, actiefGoedgekeurd, notice?.herstart]);
+  useEffect(() => { void laden(); const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart ? 3000 : actiefGoedgekeurd ? 4000 : 25000); return () => window.clearInterval(t); }, [laden, actiefGoedgekeurd, notice?.herstart]);
 
   // Een succesmelding verdwijnt na 12 s; een herstartmelding (502) ook zodra de volgende poging slaagt (zie laden()).
   useEffect(() => { if (!notice?.ok) return; const t = window.setTimeout(() => setNotice(null), 12000); return () => window.clearTimeout(t); }, [notice]);
 
   const recenteLaden = useCallback(async (aantal = 5) => {
-    try { setRecent(((await api.post('/api/owner/uitrol/runs', { ...context, perPagina: aantal })).data as RunsAntwoord).runs); } catch { /* lijst blijft zoals ze was */ }
-    try { setPogingen(((await api.post('/api/owner/uitrol/pogingen', { ...context, limiet: Math.max(5, aantal) })).data as PogingenAntwoord).pogingen); } catch { /* lijst blijft zoals ze was */ }
+    await Promise.all([
+      api.post('/api/owner/uitrol/runs', { ...context, perPagina: aantal })
+        .then((r) => setRecent((r.data as RunsAntwoord).runs))
+        .catch(() => undefined),
+      api.post('/api/owner/uitrol/pogingen', { ...context, limiet: Math.max(5, aantal) })
+        .then((r) => setPogingen((r.data as PogingenAntwoord).pogingen))
+        .catch(() => undefined),
+    ]);
   }, [context]);
-  useEffect(() => { void recenteLaden(tab === 'log' ? 50 : 5); const t = window.setInterval(() => { if (!document.hidden) void recenteLaden(tab === 'log' ? 50 : 5); }, 10000); return () => window.clearInterval(t); }, [recenteLaden, tab]);
+  const heeftLopendeRun = recent.some((r) => r.staat === 'bezig');
+  useEffect(() => {
+    const aantal = tab === 'log' ? 50 : 5;
+    void recenteLaden(aantal);
+    const ms = heeftLopendeRun || actiefGoedgekeurd ? 5000 : 30000;
+    const t = window.setInterval(() => { if (!document.hidden) void recenteLaden(aantal); }, ms);
+    return () => window.clearInterval(t);
+  }, [recenteLaden, tab, heeftLopendeRun, actiefGoedgekeurd]);
 
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
     setBusy(sleutel); setNotice(null); setHerhaal(null);
@@ -179,17 +202,19 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   ].sort((a, b) => b.tijd - a.tijd).slice(0, 6), [recent, pogingen]);
 
   // Контекстна навігація з меню якорів усередині сторінки оновлень (UPD-007).
+  const wachtendAantal = data?.voorstellen.filter((v) => v.status === 'wacht-op-goedkeuring').length ?? 0;
+  const heeftData = Boolean(data);
+  const instellenAandacht = heeftData && !Boolean(data?.schakelaar && (data?.passkeys?.length ?? 0) > 0 && kanPasskey);
   const broadcastUitrolStand = useCallback(() => {
-    const isKlaar = Boolean(data?.schakelaar && (data?.passkeys?.length ?? 0) > 0 && kanPasskey);
     window.dispatchEvent(new CustomEvent('tsv:uitrol-tab', {
       detail: {
         tab,
-        wachtend: data?.voorstellen.filter((v) => v.status === 'wacht-op-goedkeuring').length ?? 0,
+        wachtend: wachtendAantal,
         recentAantal: recent.length,
-        instellenAandacht: Boolean(data) && !isKlaar,
+        instellenAandacht,
       },
     }));
-  }, [tab, data, recent.length, kanPasskey]);
+  }, [tab, wachtendAantal, recent.length, instellenAandacht]);
 
   useEffect(() => {
     broadcastUitrolStand();
@@ -200,7 +225,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
       const detail = (ev as CustomEvent<{ tab?: Tab; anker?: string; actie?: 'vernieuw' }>).detail;
       if (!detail) return;
       if (detail.actie === 'vernieuw') {
-        void laden();
+        void laden(true);
         void recenteLaden(tab === 'log' ? 50 : 5);
         return;
       }
@@ -238,7 +263,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     <header className='ut-hoofd'>
       <div><h1><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h1>
         <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключ доступу і дивіться установку крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
-      <button type='button' className='ut-knop' onClick={() => { void laden(); void recenteLaden(tab === 'log' ? 50 : 5); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
+      <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(tab === 'log' ? 50 : 5); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
     </header>
 
     {(notice || herhaal) && <div className='ut-melding' role='status'>
@@ -287,9 +312,9 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
           )}
           {/* Eerst de handeling (uploaden); daarna de levende kaart en de goedkeuring, die alleen iets tonen als er echt iets loopt of wacht. */}
           <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
-          <LiveKaart lang={lang} context={context} wachtendOpGoedkeuring={wachtend} goedgekeurd={goedgekeurd} openLog={openLog} openDiagnose={() => setTab('diagnose')} onRunVerandert={onRunVerandert} flow={flow} stoppen={stoppen} busy={busy} />
+          <LiveKaart actiefTab={tab === 'overzicht'} lang={lang} context={context} wachtendOpGoedkeuring={wachtend} goedgekeurd={goedgekeurd} openLog={openLog} openDiagnose={() => setTab('diagnose')} onRunVerandert={onRunVerandert} flow={flow} stoppen={stoppen} busy={busy} />
           <Goedkeuring lang={lang} data={data} busy={busy} klaar={klaar} goedkeuren={(v, risicoBevestigd) => void goedkeuren(v, risicoBevestigd)} afwijzen={afwijzen} verberg={nieuwId} naarStroom={naarStroom} lopend={lopendeInstallatie} />
-          <UitrolStroomKaart lang={lang} context={context} versie={data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} refreshSleutel={`${data.voorstellen.length}:${recent.length}:${data.actieveVersie || ''}`} naarStroom={naarStroom} />
+          <UitrolStroomKaart lang={lang} context={context} versie={data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}`} naarStroom={naarStroom} />
           <section className='ut-kaart' aria-labelledby='ut-recent-titel'>
             <header className='ut-kaart-kop'><h2 id='ut-recent-titel'>{tr(lang, 'Останні розгортання', 'Laatste uitrollen')}</h2><button type='button' className='ut-knop' onClick={() => setTab('historie')}>{tr(lang, 'Уся історія', 'Volledige geschiedenis')}</button></header>
             <ul className='ut-lijst ut-recent'>
@@ -320,9 +345,10 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
               : <Pogingen lang={lang} pogingen={pogingen.slice(0, 5)} naarUpload={naarUploadPoging} compact />}
           </section>
         </div>
-        <Zijkant lang={lang} context={context} data={data} kanPasskey={kanPasskey} naarUpload={naarUpload} naarLog={() => openLog(lopendeRun.current || recent[0]?.id || '')} naarDiagnose={() => setTab('diagnose')} naarInstellen={() => setTab('instellen')} naarToegang={naarToegang} />
+        <Zijkant actiefTab={tab === 'overzicht'} lang={lang} context={context} data={data} kanPasskey={kanPasskey} naarUpload={naarUpload} naarLog={() => openLog(lopendeRun.current || recent[0]?.id || '')} naarDiagnose={() => setTab('diagnose')} naarInstellen={() => setTab('instellen')} naarToegang={naarToegang} />
       </div>
 
+      <Suspense fallback={<div className='admin-laden' role='status' aria-busy='true'><RefreshCw className='spin' aria-hidden='true' /><p>{tr(lang, 'Завантажуємо вкладку…', 'Tabblad wordt geladen…')}</p></div>}>
       {tab === 'stroom' && <UitrolStroom lang={lang} context={context} versie={stroomVersie} onVersie={setStroomVersie} />}
 
       {/* Eén tijdlijn (22.10.2026): runs, afgebroken pogingen én pakketten die niet tot installatie kwamen staan samen op datum (src/uitrol/Geschiedenis.tsx). */}
@@ -351,11 +377,12 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
         <UitrolMeester lang={lang} context={context} sourceOrigin={sourceOrigin} tabContext={tabContext} data={data} laden={laden} naarOverzicht={naarUpload} teGoedkeuren={wachtend} />
         <Voorbereiders lang={lang} data={data} busy={busy} geven={grantGeven} intrekken={grantIntrekken} termijn={grantTermijn} rechten={grantRechten} zoekAccounts={zoekAccounts} />
         <SleutelsDrieFactoren lang={lang} context={context} data={data} />
-        <GithubInstellingen lang={lang} context={context} onVoorstelOntvangen={() => { void laden(); setTab('overzicht'); }} />
-        <TelegramArchief lang={lang} context={context} runs={recent} onGewijzigd={() => void laden()} />
+        <GithubInstellingen lang={lang} context={context} onVoorstelOntvangen={() => { void laden(true); setTab('overzicht'); }} />
+        <TelegramArchief lang={lang} context={context} runs={recent} onGewijzigd={() => void laden(true)} />
         <VerdeeldeOpslagPaneel lang={lang} context={context} />
         <ZoneKiezer lang={lang} />
       </>}
+      </Suspense>
     </div>
   </div>;
 }

@@ -467,6 +467,13 @@ function runBewijsAfleiden(r: Record<string, unknown>, voorstelId: string | null
 }
 
 /** Синхронізує авто-нотатку, контекстний контрольний список та повертає актуальне зведення потоку для версії. */
+// UITROL-003: пропускаємо 15–20 повторних SQL-записів при читанні /stroom/stand, якщо стан версії (voorstel/run/actieveVersie) не змінився.
+const stroomSyncVingerafdruk = new Map<string, string>();
+export const stroomSyncCacheWissen = (versie?: string) => {
+  if (!versie) { stroomSyncVingerafdruk.clear(); return; }
+  for (const k of stroomSyncVingerafdruk.keys()) if (k.endsWith(`|${versie}`)) stroomSyncVingerafdruk.delete(k);
+};
+
 async function synchroniseerEnBouwOverzicht(
   userId: string,
   versie: string,
@@ -483,29 +490,44 @@ async function synchroniseerEnBouwOverzicht(
 
   const voorstelId = voorstel ? String(voorstel.id) : null;
   const runId = run ? String(run.id) : '';
+  const actieveVersie = releaseInfo().versie || null;
+  const cacheSleutel = `${userId}|${versie}`;
+  const vinger = [
+    voorstelId || '',
+    voorstel ? String(voorstel.status || '') : '',
+    voorstel?.bijgewerkt_op ? iso(voorstel.bijgewerkt_op) : '',
+    runId,
+    run ? String(run.staat || '') : '',
+    run?.bijgewerkt_op ? iso(run.bijgewerkt_op) : '',
+    actieveVersie || '',
+    diag ? `${diag.gezond ? 1 : 0}:${diag.problemenAantal}:${diag.vrijMB ?? ''}` : '',
+  ].join('|');
+  const moetSchrijven = opties?.verzamelDiagnose === true || stroomSyncVingerafdruk.get(cacheSleutel) !== vinger;
 
-  if (voorstel) {
-    for (const b of voorstelBewijzenAfleiden(voorstel)) {
-      await bewijsToevoegen(userId, b);
+  if (moetSchrijven) {
+    if (voorstel) {
+      for (const b of voorstelBewijzenAfleiden(voorstel)) {
+        await bewijsToevoegen(userId, b);
+      }
     }
-  }
-  if (run) {
-    const rb = runBewijsAfleiden(run, voorstelId);
-    if (rb) await bewijsToevoegen(userId, rb);
-  }
-  if (opties?.verzamelDiagnose && diag) {
-    await bewijsToevoegen(userId, {
-      versie,
-      voorstelId,
-      runId,
-      soort: 'server-diagnose',
-      bron: 'diagnose.json',
-      status: diag.gezond && diag.problemenAantal === 0 && (diag.vrijMB ?? 1024) >= 800 ? 'geslaagd' : 'waarschuwing',
-      samenvattingUk: `Сервер: ${diag.gezond ? 'справний' : 'є зауваження'}, проблем: ${diag.problemenAantal}, вільно на диску: ${diag.vrijMB ?? '—'} МБ.`,
-      samenvattingNl: `Server: ${diag.gezond ? 'gezond' : 'opmerkingen'}, problemen: ${diag.problemenAantal}, vrij op schijf: ${diag.vrijMB ?? '—'} MB.`,
-      pakketSha256: String(voorstel?.sha256 || run?.pakket_sha256 || ''),
-      bewijsData: diag,
-    });
+    if (run) {
+      const rb = runBewijsAfleiden(run, voorstelId);
+      if (rb) await bewijsToevoegen(userId, rb);
+    }
+    if (opties?.verzamelDiagnose && diag) {
+      await bewijsToevoegen(userId, {
+        versie,
+        voorstelId,
+        runId,
+        soort: 'server-diagnose',
+        bron: 'diagnose.json',
+        status: diag.gezond && diag.problemenAantal === 0 && (diag.vrijMB ?? 1024) >= 800 ? 'geslaagd' : 'waarschuwing',
+        samenvattingUk: `Сервер: ${diag.gezond ? 'справний' : 'є зауваження'}, проблем: ${diag.problemenAantal}, вільно на диску: ${diag.vrijMB ?? '—'} МБ.`,
+        samenvattingNl: `Server: ${diag.gezond ? 'gezond' : 'opmerkingen'}, problemen: ${diag.problemenAantal}, vrij op schijf: ${diag.vrijMB ?? '—'} MB.`,
+        pakketSha256: String(voorstel?.sha256 || run?.pakket_sha256 || ''),
+        bewijsData: diag,
+      });
+    }
   }
 
   // Читаємо поточні докази версії
@@ -521,7 +543,6 @@ async function synchroniseerEnBouwOverzicht(
   const meta = (voorstel?.pakket_meta && typeof voorstel.pakket_meta === 'object' ? voorstel.pakket_meta : {}) as Record<string, unknown>;
   const vc = (voorstel?.voorcontrole && typeof voorstel.voorcontrole === 'object' ? voorstel.voorcontrole : null) as VoorcontroleSamenvatting | null;
   const tests = (voorstel?.tests && typeof voorstel.tests === 'object' ? voorstel.tests : null) as StroomAnalyseInvoer['tests'];
-  const actieveVersie = releaseInfo().versie || null;
 
   const analyseInvoer: StroomAnalyseInvoer = {
     versie,
@@ -555,82 +576,86 @@ async function synchroniseerEnBouwOverzicht(
 
   const duiding = analyseerUitrolStroom(analyseInvoer);
 
-  // Оновлюємо (або створюємо) автоматичну нотатку 'auto-duiding' для цієї версії — власні нотатки залишаються недоторканими
-  await sys().query(
-    `INSERT INTO app.uitrol_stroom_notities
-       (user_id, ruimte, versie, voorstel_id, run_id, soort, risico, titel_uk, titel_nl, inhoud_uk, inhoud_nl, onderdelen, vastgepind, geschoond, auteur, sleutel)
-     VALUES ($1, $2, $3, $4, $5, 'ai-duiding', $6, $7, $8, $9, $10, $11::jsonb, false, true, 'systeem', 'auto-duiding')
-     ON CONFLICT (user_id, ruimte, versie, sleutel) WHERE sleutel IS NOT NULL DO UPDATE
-       SET voorstel_id = COALESCE(EXCLUDED.voorstel_id, app.uitrol_stroom_notities.voorstel_id),
-           run_id = CASE WHEN EXCLUDED.run_id <> '' THEN EXCLUDED.run_id ELSE app.uitrol_stroom_notities.run_id END,
-           risico = EXCLUDED.risico,
-           titel_uk = EXCLUDED.titel_uk,
-           titel_nl = EXCLUDED.titel_nl,
-           inhoud_uk = EXCLUDED.inhoud_uk,
-           inhoud_nl = EXCLUDED.inhoud_nl,
-           onderdelen = EXCLUDED.onderdelen,
-           bijgewerkt_op = now()`,
-    [
-      userId,
-      RUIMTE,
-      versie,
-      voorstelId,
-      runId,
-      duiding.risico,
-      duiding.titelUk.slice(0, STROOM_LIMIETEN.maxTitel),
-      duiding.titelNl.slice(0, STROOM_LIMIETEN.maxTitel),
-      zonderGeheimenUitrol(`${duiding.samenvattingUk}\n\n${duiding.aanbevelingenUk.map((x) => `• ${x}`).join('\n')}`, STROOM_LIMIETEN.maxInhoud),
-      zonderGeheimenUitrol(`${duiding.samenvattingNl}\n\n${duiding.aanbevelingenNl.map((x) => `• ${x}`).join('\n')}`, STROOM_LIMIETEN.maxInhoud),
-      JSON.stringify(duiding.gebieden),
-    ],
-  );
-
-  // Синхронізуємо контекстний контрольний список:
-  // пункти з handmatigBevestigen=true чи herkomst='eigenaar' НІКОЛИ не перезаписують свій статус автоматично!
-  const sjablonen = bouwContextControlelijst(analyseInvoer);
-  for (const s of sjablonen) {
+  if (moetSchrijven) {
+    // Оновлюємо (або створюємо) автоматичну нотатку 'auto-duiding' для цієї версії — власні нотатки залишаються недоторканими
     await sys().query(
-      `INSERT INTO app.uitrol_stroom_controlelijsten
-         (user_id, ruimte, versie, voorstel_id, run_id, sleutel, groep, herkomst, verplicht, handmatig_bevestigen, titel_uk, titel_nl, toelichting_uk, toelichting_nl, status, bewijs_soort, volgorde)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-       ON CONFLICT (user_id, ruimte, versie, sleutel) DO UPDATE
-         SET voorstel_id = COALESCE(EXCLUDED.voorstel_id, app.uitrol_stroom_controlelijsten.voorstel_id),
-             run_id = CASE WHEN EXCLUDED.run_id <> '' THEN EXCLUDED.run_id ELSE app.uitrol_stroom_controlelijsten.run_id END,
-             verplicht = EXCLUDED.verplicht,
+      `INSERT INTO app.uitrol_stroom_notities
+         (user_id, ruimte, versie, voorstel_id, run_id, soort, risico, titel_uk, titel_nl, inhoud_uk, inhoud_nl, onderdelen, vastgepind, geschoond, auteur, sleutel)
+       VALUES ($1, $2, $3, $4, $5, 'ai-duiding', $6, $7, $8, $9, $10, $11::jsonb, false, true, 'systeem', 'auto-duiding')
+       ON CONFLICT (user_id, ruimte, versie, sleutel) WHERE sleutel IS NOT NULL DO UPDATE
+         SET voorstel_id = COALESCE(EXCLUDED.voorstel_id, app.uitrol_stroom_notities.voorstel_id),
+             run_id = CASE WHEN EXCLUDED.run_id <> '' THEN EXCLUDED.run_id ELSE app.uitrol_stroom_notities.run_id END,
+             risico = EXCLUDED.risico,
              titel_uk = EXCLUDED.titel_uk,
              titel_nl = EXCLUDED.titel_nl,
-             toelichting_uk = EXCLUDED.toelichting_uk,
-             toelichting_nl = EXCLUDED.toelichting_nl,
-             status = CASE
-               WHEN app.uitrol_stroom_controlelijsten.handmatig_bevestigen = true THEN app.uitrol_stroom_controlelijsten.status
-               WHEN app.uitrol_stroom_controlelijsten.status = 'overgeslagen' AND app.uitrol_stroom_controlelijsten.reden <> '' THEN app.uitrol_stroom_controlelijsten.status
-               ELSE EXCLUDED.status
-             END,
-             volgorde = EXCLUDED.volgorde,
-             bijgewerkt_op = CASE
-               WHEN app.uitrol_stroom_controlelijsten.handmatig_bevestigen = true THEN app.uitrol_stroom_controlelijsten.bijgewerkt_op
-               ELSE now()
-             END`,
+             inhoud_uk = EXCLUDED.inhoud_uk,
+             inhoud_nl = EXCLUDED.inhoud_nl,
+             onderdelen = EXCLUDED.onderdelen,
+             bijgewerkt_op = now()`,
       [
         userId,
         RUIMTE,
         versie,
         voorstelId,
         runId,
-        s.sleutel,
-        s.groep,
-        s.herkomst,
-        s.verplicht,
-        s.handmatigBevestigen,
-        s.titelUk.slice(0, STROOM_LIMIETEN.maxTitel),
-        s.titelNl.slice(0, STROOM_LIMIETEN.maxTitel),
-        s.toelichtingUk.slice(0, STROOM_LIMIETEN.maxToelichting),
-        s.toelichtingNl.slice(0, STROOM_LIMIETEN.maxToelichting),
-        s.status,
-        s.bewijsSoort,
-        s.volgorde,
+        duiding.risico,
+        duiding.titelUk.slice(0, STROOM_LIMIETEN.maxTitel),
+        duiding.titelNl.slice(0, STROOM_LIMIETEN.maxTitel),
+        zonderGeheimenUitrol(`${duiding.samenvattingUk}\n\n${duiding.aanbevelingenUk.map((x) => `• ${x}`).join('\n')}`, STROOM_LIMIETEN.maxInhoud),
+        zonderGeheimenUitrol(`${duiding.samenvattingNl}\n\n${duiding.aanbevelingenNl.map((x) => `• ${x}`).join('\n')}`, STROOM_LIMIETEN.maxInhoud),
+        JSON.stringify(duiding.gebieden),
       ],
     );
+
+    // Синхронізуємо контекстний контрольний список:
+    // пункти з handmatigBevestigen=true чи herkomst='eigenaar' НІКОЛИ не перезаписують свій статус автоматично!
+    const sjablonen = bouwContextControlelijst(analyseInvoer);
+    for (const s of sjablonen) {
+      await sys().query(
+        `INSERT INTO app.uitrol_stroom_controlelijsten
+           (user_id, ruimte, versie, voorstel_id, run_id, sleutel, groep, herkomst, verplicht, handmatig_bevestigen, titel_uk, titel_nl, toelichting_uk, toelichting_nl, status, bewijs_soort, volgorde)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+         ON CONFLICT (user_id, ruimte, versie, sleutel) DO UPDATE
+           SET voorstel_id = COALESCE(EXCLUDED.voorstel_id, app.uitrol_stroom_controlelijsten.voorstel_id),
+               run_id = CASE WHEN EXCLUDED.run_id <> '' THEN EXCLUDED.run_id ELSE app.uitrol_stroom_controlelijsten.run_id END,
+               verplicht = EXCLUDED.verplicht,
+               titel_uk = EXCLUDED.titel_uk,
+               titel_nl = EXCLUDED.titel_nl,
+               toelichting_uk = EXCLUDED.toelichting_uk,
+               toelichting_nl = EXCLUDED.toelichting_nl,
+               status = CASE
+                 WHEN app.uitrol_stroom_controlelijsten.handmatig_bevestigen = true THEN app.uitrol_stroom_controlelijsten.status
+                 WHEN app.uitrol_stroom_controlelijsten.status = 'overgeslagen' AND app.uitrol_stroom_controlelijsten.reden <> '' THEN app.uitrol_stroom_controlelijsten.status
+                 ELSE EXCLUDED.status
+               END,
+               volgorde = EXCLUDED.volgorde,
+               bijgewerkt_op = CASE
+                 WHEN app.uitrol_stroom_controlelijsten.handmatig_bevestigen = true THEN app.uitrol_stroom_controlelijsten.bijgewerkt_op
+                 ELSE now()
+               END`,
+        [
+          userId,
+          RUIMTE,
+          versie,
+          voorstelId,
+          runId,
+          s.sleutel,
+          s.groep,
+          s.herkomst,
+          s.verplicht,
+          s.handmatigBevestigen,
+          s.titelUk.slice(0, STROOM_LIMIETEN.maxTitel),
+          s.titelNl.slice(0, STROOM_LIMIETEN.maxTitel),
+          s.toelichtingUk.slice(0, STROOM_LIMIETEN.maxToelichting),
+          s.toelichtingNl.slice(0, STROOM_LIMIETEN.maxToelichting),
+          s.status,
+          s.bewijsSoort,
+          s.volgorde,
+        ],
+      );
+    }
+    stroomSyncVingerafdruk.set(cacheSleutel, vinger);
+    if (stroomSyncVingerafdruk.size > 100) stroomSyncVingerafdruk.clear();
   }
 
   const [notitieRows, controleRows, versies] = await Promise.all([
