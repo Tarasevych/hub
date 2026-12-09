@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "versie": "20261209-201500",
+  "aangemaakt": "2026-12-09T20:15:00+01:00",
+  "herkomst": "git: fix/uitrol-004-20261209-200500 (basis UITROL-003 20261209-192500 @ a60ccaaf)",
+  "auteur": "Тарасевич Павло",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Тарасевич Павло",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "claude-opus-4-6",
+        "versie": "4.6",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Усунення 5,52 МБ роздуття відповіді POST /api/owner/uitrol/overzicht (мертві git-diff у закритих пропозиціях), 1,8–3,3 с затримки runsSynchroniseren у простої та 2,77 с клієнтського каскаду перед стартом /overzicht."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-004 · Миттєвий /overzicht без 5,5 МБ історичних diff-ів та ранній паралельний старт /updates",
+      "samenvatting": "Усунення головної затримки екрана «Завантажуємо оновлення сервера…» (11–14 с → < 0,5 с): зменшення відповіді POST /api/owner/uitrol/overzicht у понад 35 разів (5,52 МБ → ~150 КБ), миттєвий runsSynchroniseren (< 2 мс замість 1,8–3,3 с у простої) та паралельний ранній префетч даних /updates.",
+      "wijzigingen": [
+        "Схуднення POST /api/owner/uitrol/overzicht із 5,52 МБ до ~150 КБ (−97 %): і в SQL-проєкції PostgreSQL, і через slankVoorstellenVoorOverzicht() із закритих історичних/перерваних пропозицій (afgebroken, verlopen, afgewezen, старих geinstalleerd) вилучено важкі сирі git-diff (controles[risico].vlaggen по ~139 КБ на запис) та старі списки verwijzingen, зі 100 % збереженням повних даних для очікуючих/активних пропозицій (wacht-op-goedkeuring, goedgekeurd, uploaden), чинної версії та відновлюваних архівів.",
+        "Миттєвий runsSynchroniseren() у простої (< 2 мс замість 1,8–3,3 с): додано перевірку відбитка stat() файлів stappen.jsonl, gebeurtenissen.jsonl, status.json, installeer.log і теки runs/, перевірку stat() перед readFile() багатомегабайтних логів у logregelsOpnemen() та кеш уже записаних завершених запусків і подій.",
+        "Розірвано 2,77-секундний клієнтський каскад перед стартом /overzicht: BeheerConsoleWeergave на маршруті /updates одночасно прелоадить чанк BeheerUitrolWeergave і запускає одноразовий префетч /overzicht + /runs + /pogingen (src/uitrol/voorlaad.ts), а стартовий фоновий запит /uitrol/achtergrond відкладено на 2,5 с, щоб не конкурувати за сервер."
+      ],
+      "fixes": [
+        "Прибрано пересилання 4,05 МБ сирих diff-ів із 39 закритих пропозицій afgebroken у кожному опитуванні /api/owner/uitrol/overzicht.",
+        "Усунено повторне читання в пам’ять усіх runs/*.log кожні 700 мс у logregelsOpnemen() до перевірки їхнього розміру й mtimeMs.",
+        "Паралелізовано 5 читаючих SQL-запитів у achtergrondStand() через Promise.all."
+      ],
+      "beperkingen": [
+        "Усі виправлення працюють одразу після встановлення (zonderVlag: herstel); у самій БД app.uitrol_voorstellen усі історичні JSONB залишаються без жодних змін."
+      ],
+      "instructies": "Встановіть випуск у Admin → Оновлення з підтвердженням ключем доступу; після встановлення оновіть сторінку."
+    },
+    "nl": {
+      "titel": "UITROL-004 · Directe /overzicht zonder 5,5 MB historische diffs en vroege parallelle start van /updates",
+      "samenvatting": "Oplossing van de laadtijd «Serverupdates worden geladen…» (11–14 s → < 0,5 s): POST /api/owner/uitrol/overzicht teruggebracht van 5,52 MB naar ~150 KB (−97 %), runsSynchroniseren in ruststand < 2 ms en vroege parallelle prefetch op /updates.",
+      "wijzigingen": [
+        "POST /api/owner/uitrol/overzicht verkleind van 5,52 MB naar ~150 KB (−97 %): zware git-diffs (controles[risico].vlaggen) en oude verwijzingen worden voor afgesloten historische/afgebroken voorstellen zowel in SQL als via slankVoorstellenVoorOverzicht() weggelaten, met volledig behoud voor actieve/wachtende voorstellen, de huidige versie en hervatbare archieven.",
+        "runsSynchroniseren() in ruststand < 2 ms in plaats van 1,8–3,3 s: stat()-vingerafdruk op stappen.jsonl, gebeurtenissen.jsonl, status.json, installeer.log en runs/, stat()-controle vóór readFile() in logregelsOpnemen() en geheugencache voor afgeronde runs en gebeurtenissen.",
+        "Clientwaterval van 2,77 s vóór /overzicht doorbroken: BeheerConsoleWeergave start op /updates direct zowel BeheerUitrolWeergave als een eenmalige prefetch van /overzicht + /runs + /pogingen (src/uitrol/voorlaad.ts), terwijl de eerste /uitrol/achtergrond-poll 2,5 s wacht."
+      ],
+      "fixes": [
+        "4,05 MB aan ruwe diffs uit 39 afgebroken voorstellen verwijderd uit elke /overzicht-respons.",
+        "Herhaald inlezen van ongewijzigde runs/*.log-bestanden elke 700 ms in logregelsOpnemen() verholpen.",
+        "Vijf leesquery’s in achtergrondStand() geparallelliseerd met Promise.all."
+      ],
+      "beperkingen": [
+        "Alle verbeteringen werken direct na installatie (zonderVlag: herstel); de onderliggende JSONB-gegevens in app.uitrol_voorstellen blijven ongewijzigd."
+      ],
+      "instructies": "Installeer deze uitgave via Beheer → Updates met uw passkey en vernieuw daarna de pagina."
+    }
+  }
+}
