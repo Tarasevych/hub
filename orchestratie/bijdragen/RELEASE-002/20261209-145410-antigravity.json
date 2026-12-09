@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "RELEASE-002/20261209-145410-antigravity",
+  "taakId": "RELEASE-002",
+  "tijd": "2026-12-09T14:54:10.996Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Sonnet 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Зведено в єдиний випуск RELEASE-002 повний конструктор сайтів SiteBouwer (Етапи 1–4, Wix Harmony, CMS, форми v4, вітрина vitrine, SEO, медіа, багатомовність, ZIP) та виправлення KOPPEL-001 (Microsoft Entra/OAuth і клієнтський хаб інтеграцій)."
+  },
+  "waarom": {
+    "uk": "Підготовка узгодженого єдиного пакета оновлення поверх живої версії 20261208-093451 без втрати жодної функції чи перетинного файлу."
+  },
+  "bouwtVoortOp": [
+    "KOPPEL-001/20261209-121643-antigravity",
+    "SITEBOUWER-005/20261209-143933-antigravity"
+  ],
+  "tak": "feature/release-002-20261209-154500",
+  "pr": null,
+  "commits": [
+    "4b28c59d9c3471f5c5ba8acc61c80bceac3d8975",
+    "39ecc10e5e7ed2f2239c0ee91778407dc12476b7",
+    "0659524c9b85560978feb5a23c59a1bd97fcdc91",
+    "87489f3fd5e98480c45cf1a375270bc5393cf1c5",
+    "a9590ae7734b5531db2ffd1424f82d238ea222dd",
+    "c05d941f2ac8878f94ea54b7157537f1e42df770",
+    "77aef938420cb7e7e2dbb1bcd58849510a774a4e",
+    "148be1a466cc51dbbb29581cd309a0ed6d425955",
+    "6ccdab3cae3dae97a9ba50578cf1b71b9e91517d",
+    "86e90d9cca5591466a540e6b4929c69cd8340103"
+  ],
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}
