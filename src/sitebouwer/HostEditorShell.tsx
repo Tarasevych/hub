@@ -170,6 +170,7 @@ export default function HostEditorOverlay({
 
   const inhoudSchilRef = useRef<HTMLDivElement | null>(null);
   const kaderRef = useRef<HTMLDivElement | null>(null);
+  const selectedElRef = useRef<HTMLElement | null>(null);
 
   const [geselecteerdDom, setGeselecteerdDom] = useState<{
     sleutel: string;
@@ -196,6 +197,7 @@ export default function HostEditorOverlay({
 
   const kiesCustomPagina = useCallback((nextId: string | null) => {
     setActiefCustomPagId(nextId);
+    selectedElRef.current = null;
     setGeselecteerdDom(null);
     setGeselecteerdSectieId(null);
     setGeselecteerdElementId(null);
@@ -209,6 +211,13 @@ export default function HostEditorOverlay({
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onSluit = () => kiesCustomPagina(null);
+    window.addEventListener('sb:host-sluit-custom-pag', onSluit);
+    return () => window.removeEventListener('sb:host-sluit-custom-pag', onSluit);
+  }, [kiesCustomPagina]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -441,17 +450,27 @@ export default function HostEditorOverlay({
       return { left: r.left, top: r.top, width: r.width, height: r.height };
     }
 
-    let container: HTMLElement | null = (kaderRef.current?.offsetParent as HTMLElement | null) ?? null;
+    let container: HTMLElement | null = (
+      kaderRef.current?.classList.contains('is-topbar')
+        ? (kaderRef.current.offsetParent as HTMLElement | null)
+        : null
+    ) ?? null;
     if (!container && typeof window !== 'undefined') {
       let p = el.closest('.canonical-topbar')?.parentElement ?? null;
       while (p && p !== document.documentElement) {
         const cs = window.getComputedStyle(p);
-        if (cs.position !== 'static' || (cs.transform && cs.transform !== 'none')) {
+        const heeftContainingBlock = cs.position !== 'static'
+          || (cs.transform && cs.transform !== 'none')
+          || (cs.perspective && cs.perspective !== 'none')
+          || (cs.filter && cs.filter !== 'none')
+          || (cs.contain && /(layout|paint|strict|content)/.test(cs.contain));
+        if (heeftContainingBlock) {
           container = p;
           break;
         }
         p = p.parentElement;
       }
+      if (!container) container = document.documentElement;
     }
     if (container) {
       const cr = container.getBoundingClientRect();
@@ -468,6 +487,7 @@ export default function HostEditorOverlay({
   // Перехоплювач кліків наживо по реальній сторінці у режимі редагування
   useEffect(() => {
     if (!bewerkModus || voorbeeldModus || !magBewerken) {
+      selectedElRef.current = null;
       setGeselecteerdDom(null);
       setInlineDomTekst(null);
       return;
@@ -481,6 +501,7 @@ export default function HostEditorOverlay({
 
       const sleutel = berekenElementSleutel(doel);
       const inTopbar = Boolean(doel.closest('.canonical-topbar'));
+      selectedElRef.current = doel;
       const rect = berekenDomRect(doel, inTopbar);
       const bestaande = haalHostPagina(concept, paginaSleutel).elementen[sleutel];
 
@@ -519,47 +540,58 @@ export default function HostEditorOverlay({
 
   // Синхронізуємо координати рамки виділення DOM-елемента після змін, відкриття панелей, прокрутки або зміни вікна
   useLayoutEffect(() => {
-    if (!bewerkModus || voorbeeldModus || !geselecteerdDom) return;
+    if (!bewerkModus || voorbeeldModus || !geselecteerdDom) {
+      if (!geselecteerdDom) selectedElRef.current = null;
+      return;
+    }
     const sleutel = geselecteerdDom.sleutel;
-    const herbereken = () => {
+    const vindDoelEl = (): HTMLElement | null => {
+      const refEl = selectedElRef.current;
+      if (refEl && refEl.isConnected && !isHostUiElement(refEl)) return refEl;
       try {
-        const el = document.querySelector<HTMLElement>(sleutel);
-        if (!el || isHostUiElement(el)) return;
-        const inTopbar = Boolean(el.closest('.canonical-topbar'));
-        const nextRect = berekenDomRect(el, inTopbar);
-        setGeselecteerdDom((prev) => {
-          if (!prev || prev.sleutel !== sleutel) return prev;
-          if (
-            prev.inTopbar === inTopbar
-            && Math.abs(prev.rect.left - nextRect.left) < 1
-            && Math.abs(prev.rect.top - nextRect.top) < 1
-            && Math.abs(prev.rect.width - nextRect.width) < 1
-            && Math.abs(prev.rect.height - nextRect.height) < 1
-          ) {
-            return prev;
-          }
-          return { ...prev, inTopbar, rect: nextRect };
-        });
-      } catch { /* селектор тимчасово недоступний */ }
+        const q = document.querySelector<HTMLElement>(sleutel);
+        return q && !isHostUiElement(q) ? q : null;
+      } catch {
+        return null;
+      }
+    };
+    const herbereken = () => {
+      const el = vindDoelEl();
+      if (!el) return;
+      const inTopbar = Boolean(el.closest('.canonical-topbar'));
+      const nextRect = berekenDomRect(el, inTopbar);
+      setGeselecteerdDom((prev) => {
+        if (!prev || prev.sleutel !== sleutel) return prev;
+        if (
+          prev.inTopbar === inTopbar
+          && Math.abs(prev.rect.left - nextRect.left) < 1
+          && Math.abs(prev.rect.top - nextRect.top) < 1
+          && Math.abs(prev.rect.width - nextRect.width) < 1
+          && Math.abs(prev.rect.height - nextRect.height) < 1
+        ) {
+          return prev;
+        }
+        return { ...prev, inTopbar, rect: nextRect };
+      });
     };
     herbereken();
     const raf = window.requestAnimationFrame(herbereken);
     window.addEventListener('resize', herbereken);
     workspaceEl?.addEventListener('scroll', herbereken, { passive: true });
+    document.addEventListener('scroll', herbereken, { capture: true, passive: true });
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(herbereken);
       if (inhoudSchilRef.current) ro.observe(inhoudSchilRef.current);
       if (workspaceEl) ro.observe(workspaceEl);
-      try {
-        const el = document.querySelector<HTMLElement>(sleutel);
-        if (el) ro.observe(el);
-      } catch { /* селектор тимчасово недоступний */ }
+      const el = vindDoelEl();
+      if (el) ro.observe(el);
     }
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', herbereken);
       workspaceEl?.removeEventListener('scroll', herbereken);
+      document.removeEventListener('scroll', herbereken, true);
       ro?.disconnect();
     };
   }, [bewerkModus, voorbeeldModus, geselecteerdDom?.sleutel, geselecteerdDom?.inTopbar, concept, apparaat, zijPaneel, melding, aiPreview, actiefCustomPagId, workspaceEl, berekenDomRect]);
@@ -596,7 +628,9 @@ export default function HostEditorOverlay({
       laatstDx = Math.round(origDx + (m.clientX - startX));
       laatstDy = Math.round(origDy + (m.clientY - startY));
       try {
-        const el = document.querySelector<HTMLElement>(geselecteerdDom.sleutel);
+        const refEl = selectedElRef.current;
+        const el = (refEl && refEl.isConnected && !isHostUiElement(refEl) ? refEl : null)
+          ?? document.querySelector<HTMLElement>(geselecteerdDom.sleutel);
         if (el) {
           el.style.transform = `translate(${laatstDx}px, ${laatstDy}px)`;
           const inTopbar = Boolean(el.closest('.canonical-topbar'));
@@ -655,6 +689,7 @@ export default function HostEditorOverlay({
       setGeselecteerdDom(null);
       setGeselecteerdSectieId(null);
       setGeselecteerdElementId(null);
+      kiesCustomPagina(null);
       setBewaarStatus('opgeslagen');
       setMelding(uk ? 'Скидання виконано успішно.' : 'Ontwerp teruggezet naar standaard.');
     } catch (err) {
@@ -952,7 +987,7 @@ export default function HostEditorOverlay({
               if (typeof window !== 'undefined' && window.location.search.includes('sb_edit=')) {
                 const u = new URL(window.location.href);
                 u.searchParams.delete('sb_edit');
-                window.history.replaceState({}, '', u.toString());
+                window.history.replaceState(window.history.state, '', `${u.pathname}${u.search}${u.hash}`);
               }
             }}>
               <X size={14} /> {uk ? 'Готово' : 'Klaar'}
@@ -1187,6 +1222,9 @@ export default function HostEditorOverlay({
                       setGeselecteerdDom(null);
                       setGeselecteerdSectieId(null);
                       setGeselecteerdElementId(null);
+                      if (actiefCustomPagId && !ant.concept.aangepastePaginas.some((p) => p.id === actiefCustomPagId || p.pad === actiefCustomPagId)) {
+                        kiesCustomPagina(null);
+                      }
                       setBewaarStatus('opgeslagen');
                       setMelding(uk ? 'Ревізію відновлено в чернетку.' : 'Revisie hersteld naar concept.');
                     } catch (err) {

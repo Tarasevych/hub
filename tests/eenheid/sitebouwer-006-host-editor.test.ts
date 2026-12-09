@@ -20,6 +20,7 @@ import {
 } from '../../shared/sitebouwer-host-model';
 import { maakSectieVanSjabloon, themaVoor } from '../../shared/sitebouwer-sjablonen';
 import {
+  berekenElementSleutel,
   berekenSelectieKaderRect,
   bouwCustomPaginaUrl,
   magTekstInlineVervangen,
@@ -482,6 +483,34 @@ export async function main(): Promise<number> {
   check('bouwCustomPaginaUrl прибирає лише sb_pag при закритті власної сторінки',
     bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_edit=1&sb_pag=cpg_abc#top', null) === '/?sb_edit=1#top'
     && bouwCustomPaginaUrl('https://hub.tarasevych.com/?sb_pag=cpg_abc', null) === '/');
+
+  // 4d. berekenElementSleutel для глибокого DOM (>7 рівнів) і довгих шляхів (>300 символів)
+  const gScope = globalThis as unknown as { document?: unknown; CSS?: unknown };
+  const prevDoc = gScope.document;
+  const prevCss = gScope.CSS;
+  try {
+    const bodyNode = { tagName: 'BODY', classList: { contains: () => false }, children: [], parentElement: null, getAttribute: () => null, id: '' };
+    const contentNode = { tagName: 'DIV', classList: { contains: (c: string) => c === 'canonical-content' }, children: [] as unknown[], parentElement: bodyNode, getAttribute: () => null, id: '' };
+    let cur: { tagName: string; classList: { contains: (c: string) => boolean }; children: unknown[]; parentElement: unknown; getAttribute: () => string | null; id: string } = contentNode;
+    for (let i = 0; i < 14; i++) {
+      const child = { tagName: 'DIV', classList: { contains: () => false }, children: [] as unknown[], parentElement: cur, getAttribute: () => null, id: '' };
+      const sibling = { tagName: 'DIV', classList: { contains: () => false }, children: [], parentElement: cur, getAttribute: () => null, id: '' };
+      cur.children = [sibling, child];
+      cur = child;
+    }
+    const deepBtn = { tagName: 'BUTTON', classList: { contains: () => false }, children: [], parentElement: cur, getAttribute: () => null, id: '' };
+    cur.children = [deepBtn];
+    gScope.document = { body: bodyNode };
+    gScope.CSS = { escape: (s: string) => s };
+    const sleutelDiep = berekenElementSleutel(deepBtn as unknown as HTMLElement);
+    check('berekenElementSleutel зберігає якір .canonical-content на глибокому DOM (>7 рівнів) і не обрізає токен навпіл',
+      sleutelDiep.startsWith('.canonical-content')
+      && sleutelDiep.length <= 300
+      && sleutelDiep.endsWith('button'));
+  } finally {
+    gScope.document = prevDoc;
+    gScope.CSS = prevCss;
+  }
 
   // 5. Мовний закон і заборонені CSS-правила у нових файлах
   const bestanden = [

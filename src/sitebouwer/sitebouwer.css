@@ -1672,6 +1672,7 @@
 
 .sb-host-selectie-kader {
   position: absolute;
+  box-sizing: border-box;
   pointer-events: none;
   z-index: 25;
   border: 2px solid #2563eb;

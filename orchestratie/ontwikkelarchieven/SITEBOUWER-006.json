@@ -45,6 +45,10 @@
     {
       "tijd": "2026-12-09T18:24:00Z",
       "stap": "Виправлено обчислення координат рамки виділення .sb-host-selectie-kader відносно фактичного контейнера (.sb-host-inhoud-schil для вмісту та портал у .canonical-topbar для верхньої панелі, без зсуву панелями редактора та з живим оновленням під час startDomDrag), синхронізовано ?sb_pag=<id> у window.history.replaceState без поломки звичайних вкладок hub, і вирівняно basisVersie в orchestratie/taken/SITEBOUWER-006.json до живої бази 20261209-151000."
+    },
+    {
+      "tijd": "2026-12-09T18:52:00Z",
+      "stap": "Незалежна перевірка у живому headless Chrome виявила та усунула крайові дефекти: berekenElementSleutel тепер не обривається на глибині >7 і не ріже селектор навпіл, HostEditorShell тримає selectedElRef + capture-слухач scroll для внутрішніх контейнерів і не читає застарілий offsetParent при переході контент→topbar, .sb-host-selectie-kader має явний box-sizing: border-box, а повторний клік активної вкладки («Огляд») виходить із власної сторінки без псування стеку history.back()."
     }
   ],
   "keuzes": [
@@ -84,7 +88,7 @@
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs sitebouwer",
-      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (31/31) = 84/84."
+      "uitkomst": "Усі 6 наборів (sitebouwer-001..006) пройдені: 001 (15/15), 002 (9/9), 003 (13/13), 004 (9/9), 005 (7/7), 006 (32/32) = 85/85; живі 19/19 перевірок headless Chrome CDP (0 похибок рамки й URL ?sb_pag)."
     },
     {
       "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar && node scripts/eenheidstests.mjs vlag-001-pakket",

@@ -51,20 +51,21 @@ export function berekenElementSleutel(el: HTMLElement): string {
     return `#${CSS.escape(el.id)}`;
   }
 
+  let anchor = '';
   const delen: string[] = [];
   let huidig: HTMLElement | null = el;
   let diepte = 0;
-  while (huidig && huidig !== document.body && diepte < 7) {
+  while (huidig && huidig !== document.body && diepte < 32) {
     if (huidig.classList.contains('canonical-content')) {
-      delen.unshift('.canonical-content');
+      anchor = '.canonical-content';
       break;
     }
     if (huidig.classList.contains('canonical-topbar')) {
-      delen.unshift('.canonical-topbar');
+      anchor = '.canonical-topbar';
       break;
     }
     if (huidig.id && /^[a-zA-Z][\w-]{1,60}$/.test(huidig.id) && !/^:r/.test(huidig.id)) {
-      delen.unshift(`#${CSS.escape(huidig.id)}`);
+      anchor = `#${CSS.escape(huidig.id)}`;
       break;
     }
     const parent: HTMLElement | null = huidig.parentElement;
@@ -79,7 +80,19 @@ export function berekenElementSleutel(el: HTMLElement): string {
     huidig = parent;
     diepte += 1;
   }
-  return delen.join(' > ').slice(0, 300);
+
+  const volledig = anchor ? [anchor, ...delen].join(' > ') : delen.join(' > ');
+  if (volledig.length <= 300) return volledig;
+
+  const staart = [...delen];
+  while (staart.length > 1) {
+    const kandidaat = anchor ? `${anchor} ${staart.join(' > ')}` : staart.join(' > ');
+    if (kandidaat.length <= 300) return kandidaat;
+    staart.shift();
+  }
+  const laatste = delen[delen.length - 1] || el.tagName.toLowerCase();
+  const kort = anchor ? `${anchor} ${laatste}` : laatste;
+  return kort.slice(0, 300);
 }
 
 /** Короткий читабельний підпис для вибраного елемента у панелі «Шари» та інспекторі. */
