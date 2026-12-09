@@ -1,10 +1,12 @@
 > 🌐 **Taal / Мова:** [Українська](WIJZIGINGEN-20261208-AANMELD-001.uk.md) · **Nederlands** | [Hoofdpagina](../LEESMIJ.md) · [Documentatie-index](../docs/INDEX.nl.md)
 
-# Uitgave `AANMELD-001` — Slim multi-account aanmelden (GitHub, Microsoft, Apple) en profielecosysteem
+# Uitgave `AANMELD-001` (`20261208-093451`) — Slim multi-account aanmelden (GitHub, Microsoft, Apple) en profielecosysteem
 
+- **Tag en versie:** `20261208-093451` (`c6474467bb49108db0b2fc750f2c998cef0c5ef6`)
 - **Taak:** `AANMELD-001`
-- **Ontwikkeltak:** `feature/aanmeld-001-20261208-095500` (vanaf `integratie` / live basis `20261207-222132`)
+- **Ontwikkeltak:** `feature/aanmeld-001-20261208-095500` → met `--no-ff` samengevoegd in `integratie` en `voornaamst`
 - **Herkomst en bewijs:** [TRACE-001 dossier](../orchestratie/ontwikkelarchieven/AANMELD-001.json)
+- **Serverstatus:** Geïnstalleerd op `https://hub.tarasevych.com` (geverifieerd via `/api/version`)
 - **Uitgavevlag:** `aanmelden-github-en-kluis-v1` (standaard `false` conform `VLAG-001`, door de eigenaar in te schakelen na sleutelopslag)
 
 ## Wat zit in deze uitgave
