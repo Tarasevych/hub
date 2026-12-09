@@ -271,3 +271,9 @@ Volgens de standaard **TRACE-001** (`B-007` / `B-008`) wordt elke release gepubl
 
 - **Samenvoegen in `integratie` en `voornaamst`:** de tak [`feature/release-001-20261207-021000`](https://github.com/Tarasevych/hub/tree/feature/release-001-20261207-021000) is met `--no-ff` samengevoegd in `integratie` en `voornaamst`; de live serverversie is bevestigd als `20261207-222132` (`487876e543bb926eb4a2797733c54c1f027c1e4e`).
 - **PR `#231` (`release/uitrol-20261206-152500` → `voornaamst`):** netjes gesloten met `orch verwijzing`, vervangen door de geverifieerde geïnstalleerde uitgave [`20261207-222132`](https://github.com/Tarasevych/hub/releases/tag/20261207-222132).
+
+---
+
+## 5. Consolidatie van `AANMELD-001` (`20261208-093451`, December 2026)
+
+- **Samenvoegen in `integratie` en `voornaamst`:** de tak [`feature/aanmeld-001-20261208-095500`](https://github.com/Tarasevych/hub/tree/feature/aanmeld-001-20261208-095500) is met `--no-ff` samengevoegd in `integratie` en `voornaamst`; de live serverversie is bevestigd als [`20261208-093451`](https://github.com/Tarasevych/hub/releases/tag/20261208-093451) (`c6474467bb49108db0b2fc750f2c998cef0c5ef6`).

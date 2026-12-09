@@ -134,7 +134,7 @@ export async function main(): Promise<number> {
     check('verkeerde dienst (cloud) → OWNER_CLOUD_SESSION_REQUIRED (403)', await roep(maak(a, 'cloud'), 'aanbieders').then((r) => r.status === 403 && r.uit.error === 'OWNER_CLOUD_SESSION_REQUIRED'));
     const wacht = aanmeldKoppelRoutes(async () => ({ user: { id: a, role: 'member', status: 'pending' }, service: 'identity' }));
     check('niet-goedgekeurd account → ACCOUNT_NOT_APPROVED (403)', await roep(wacht, 'aanbieders').then((r) => r.status === 403 && r.uit.error === 'ACCOUNT_NOT_APPROVED'));
-    check('identity én hub mogen: zes aanbieders uit de catalogus', await roep(rA, 'aanbieders').then((r) => r.status === 200 && r.uit.aanbieders.length === 6)
+    check('identity én hub mogen: zeven aanbieders uit de catalogus', await roep(rA, 'aanbieders').then((r) => r.status === 200 && r.uit.aanbieders.length === 7)
       && await roep(maak(a, 'hub'), 'aanbieders').then((r) => r.status === 200));
 
     // ================================================================ 2. waarheid zonder omgevingssleutels
@@ -298,12 +298,20 @@ export async function main(): Promise<number> {
     const sa = await roep(rA, 'start', { id: 'apple' });
     const ua = new URL(String(sa.uit.url));
     const qa = ua.searchParams;
-    check('apple-authorize: ZONDER scope (vereist voor response_mode=query), mét nonce en PKCE', `${ua.origin}${ua.pathname}` === `${nep.url}/auth/authorize`
-      && !qa.has('scope') && qa.get('response_mode') === 'query' && !!qa.get('nonce') && !!qa.get('code_challenge'));
+    check('apple-authorize: scope name email en response_mode=form_post, mét nonce en PKCE', `${ua.origin}${ua.pathname}` === `${nep.url}/auth/authorize`
+      && qa.get('scope') === 'name email' && qa.get('response_mode') === 'form_post' && !!qa.get('nonce') && !!qa.get('code_challenge'));
     const subApple = `apple-sub-${sfx}`;
     const codea = nep.codeVoor({ aanbieder: 'apple', sub: subApple, nonce: qa.get('nonce')!, challenge: qa.get('code_challenge')! });
-    check('apple terug → ok; de nep heeft het ES256-clientgeheim ECHT tegen de publieke sleutel geverifieerd',
-      (await terug(rA, 'apple', { state: qa.get('state')!, code: codea })).naar.endsWith('koppel=apple-ok') && nep.appleSecretGeldig() === true);
+    const appleCookie = cookieHeader(rA);
+    const applePostRes = await (rA['POST /api/aanmeld/koppel/:aanbieder/terug'][0] as unknown as (x: unknown) => Promise<RuwAntwoord>)({
+      event: { headers: { ...(appleCookie ? { cookie: appleCookie } : {}), 'content-type': 'application/x-www-form-urlencoded' } },
+      body: new URLSearchParams({ state: qa.get('state')!, code: codea }).toString(),
+      params: { aanbieder: 'apple' },
+      query: {},
+    });
+    bewaarCookies(rA, applePostRes);
+    check('apple terug (POST form_post) → ok; de nep heeft het ES256-clientgeheim ECHT tegen de publieke sleutel geverifieerd',
+      String(applePostRes.headers?.Location || '').endsWith('koppel=apple-ok') && nep.appleSecretGeldig() === true);
     const kAp = (await koppelingen(a, 'apple'))[0];
     check('apple-koppeling: subject = sub, label gemaskeerd («Apple ap…»)', !!kAp && kAp.subject === subApple && String(kAp.label).startsWith('Apple ap…') && !String(kAp.label).includes(subApple));
 

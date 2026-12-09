@@ -54,7 +54,7 @@ const writeSubmenuPreferences=(value:SubmenuPreferences)=>{try{sessionStorage.se
 // Google-knop dan draaien zolang het menu open stond).
 import AanmeldAndereOpties from './AanmeldAndereOpties';
 import AanmeldTelegram from './telegram-aanmelden/AanmeldTelegram'; /* TELEGRAM-AANMELDEN v1: toont niets zolang de server zichtbaar=false zegt */
-import AanmeldZonderGoogle, { PlaatsNaTerugFout, ZONDER_GOOGLE, useTerugFout, type ZonderGoogleId } from './aanmelden/AanmeldZonderGoogle'; /* IDENTITEIT-015 (aanmelden): ключ доступу, пароль, Microsoft/Discord/Apple */
+import AanmeldZonderGoogle, { ExternProfielKeuze, PlaatsNaTerugFout, ZONDER_GOOGLE, useTerugFout, type ZonderGoogleId } from './aanmelden/AanmeldZonderGoogle'; /* IDENTITEIT-015 (aanmelden): ключ доступу, пароль, Microsoft/Discord/Apple */
 import { useAanmeldConfig } from './telegram-aanmelden/aanmeld-config';
 import { aanmeldIndeling } from '../shared/aanmeld-plaatsing/plaatsing';
 import { GOOGLE_G_DATA_URI } from './merk/google-g-officieel';
@@ -192,7 +192,8 @@ export function SignedOutCenter({lang,checking=false,onOpenAccount,rememberBrows
    </div>}
    {/* Focus naar een ander element op de pagina (bv. de accountkeuze die opent) = geen aanmelding meer; het venster verlaten (relatedTarget leeg) niet. */}
    {/* AANMELD-PLAATSING v1 + SITE-001 (пункт 20): рівно один головний заклик до дії (перший збережений запис або перший видимий спосіб у hoofd). */}
-   {indeling.hoofd.map(m=>m==='google'?<Fragment key='google'>{maakGoogleKnop(eersteHoofdMethode==='google')}</Fragment>:m==='telegram'&&!checking?<AanmeldTelegram key='telegram' lang={lang} remember={rememberBrowser}/>:werkendZonderGoogle.includes(m)&&!checking?<AanmeldZonderGoogle key={m} id={m as ZonderGoogleId} lang={lang} remember={rememberBrowser} hoofd={eersteHoofdMethode===m}/>:null)}
+   <ExternProfielKeuze lang={lang} />
+   {indeling.hoofd.map(m=>m==='google'?<Fragment key='google'>{maakGoogleKnop(eersteHoofdMethode==='google')}</Fragment>:m==='telegram'&&!checking?<AanmeldTelegram key='telegram' lang={lang} remember={rememberBrowser}/>:werkendZonderGoogle.includes(m)&&!checking?<AanmeldZonderGoogle key={m} id={m as ZonderGoogleId} lang={lang} remember={rememberBrowser} hoofd={eersteHoofdMethode===m} opHoofd/>:null)}
    {!checking&&pauzeTekst&&(pauze.actief||pauze.zojuistVrij)&&<div className={`mr-sign-in-pauze${pauze.zojuistVrij?' is-vrij':''}`} role='status' aria-live='polite' data-aanmeld-pauze={pauze.actief?'wacht':'vrij'}>
     {pauze.actief?<><strong>{pauzeTekst.kop}</strong><span>{pauzeTekst.uitleg}</span></>:<span>{pauzeTekst.vrij}</span>}
    </div>}

@@ -1,0 +1,181 @@
+/* AANMELD-001 · Стилі для веб-налаштування ключів OAuth, вибору прав GitHub, мультиакаунтів, споріднених профілів та автовидалення. */
+.amv-sleutel-blok {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line, currentColor);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.amv-sleutel-bron {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.amv-sleutel-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line, currentColor);
+  background: var(--surface, transparent);
+}
+
+.amv-sleutel-veld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.amv-sleutel-veld input,
+.amv-sleutel-veld textarea,
+.amv-profiel-select {
+  width: 100%;
+  min-height: var(--tik-hoogte, 44px);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, currentColor);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.amv-sleutel-veld textarea {
+  min-height: 88px;
+  font-family: monospace;
+  font-size: 0.78rem;
+}
+
+.amv-sleutel-callback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.amv-sleutel-callback code {
+  word-break: break-all;
+}
+
+.amv-koppelingen-lijst {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amv-koppeling-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, currentColor);
+  font-size: 0.82rem;
+}
+
+.amv-bereik-keuze {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, currentColor);
+}
+
+.amv-bereik-optie {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: var(--tik-hoogte, 44px);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.amv-slim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.amv-slim-kaart {
+  border: 1px solid var(--line, currentColor);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.amv-signaal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.amv-signaal-chip {
+  font-size: 0.76rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line, currentColor);
+}
+
+.amv-slim-acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amv-slim-acties > button {
+  min-height: var(--tik-hoogte, 44px);
+}
+
+@media (max-width: 599px) {
+  .amv-sleutel-veld input,
+  .amv-sleutel-veld textarea,
+  .amv-profiel-select,
+  .amv-slim-acties > button {
+    min-height: var(--tik-hoogte-mobiel, 48px);
+  }
+}
+
+.mr-sign-in-scope-dialoog {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line, currentColor);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mr-sign-in-scope-optie {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line, currentColor);
+  min-height: 48px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.mr-sign-in-extern-keuze {
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line, currentColor);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

@@ -514,6 +514,12 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Увімкніть, коли підключаєте Antigravity через вхід OAuth у браузері.', 'Zet aan wanneer u Antigravity via OAuth in de browser koppelt.'],
     gevolg: ['Вимкнення знову відкидає ці адреси; підключення через loopback і mcp_config.json лишаються.', 'Uitzetten weigert deze adressen weer; koppelen via loopback en mcp_config.json blijft werken.'],
   },
+  'aanmelden-github-en-kluis-v1': {
+    naam: ['Розумний вхід через GitHub і веб-ключі OAuth', 'Slim aanmelden via GitHub en OAuth-webkluis'],
+    wat: ['Додає вхід і реєстрацію через GitHub з вибором користувача («Лише вхід» або «Вхід + сховища коду»), налаштування ключів GitHub/Microsoft/Apple через веб-інтерфейс у Сховищі секретів, кілька акаунтів на профіль, виявлення споріднених профілів, безвтратне злиття і 8 опцій автовидалення за неактивністю.', 'Voegt aanmelden en registreren via GitHub met eigen rechtenkeuze toe («Alleen aanmelden» of «Aanmelden + codeopslag»), webbheer van OAuth-sleutels in de kluis, meerdere koppelingen per profiel, verwante profielen, verliesvrij samenvoegen en 8 keuzes voor inactiviteitsopschoning.'],
+    wanneer: ['Після додавання ключів OAuth і проходження самоперевірки на сторінці «Способи входу».', 'Nadat de OAuth-sleutels zijn toegevoegd en de zelftest bij «Aanmeldmethoden» is geslaagd.'],
+    gevolg: ['Вимкнення ховає кнопки GitHub-входу та панель споріднених профілів без видалення прив’язок чи налаштувань неактивності.', 'Uitschakelen verbergt GitHub-aanmelding en het verwantschapspaneel zonder koppelingen of inactiviteitsbeleid te wissen.'],
+  },
   'koppelaar-cursor-v1': {
     naam: ['Cursor: плагін, суворий вхід і ключ для /cursor', 'Cursor: plug-in, strikte aanmelding en sleutel voor /cursor'],
     wat: ['Показує на сторінці Cursor кнопки плагіна (кабінет Cursor → Plugins & MCPs) і ключа tvh_, а на картці в Агенти → Конектори — рядок «Плагін Cursor». Для Cursor діють лише дві документовані адреси повернення входу. Ключ tvh_ для Cursor діє лише на /cursor: лише читання, лише приватний простір.', 'Toont op de pagina van Cursor knoppen voor de plug-in (dashboard van Cursor → Plugins & MCPs) en voor een tvh_-sleutel, en op de kaart in Agenten → Connectors de regel «Plug-in Cursor». Voor Cursor gelden alleen de twee gedocumenteerde terugkeeradressen. De tvh_-sleutel voor Cursor werkt alleen op /cursor: alleen lezen, alleen privéruimte.'],
@@ -999,6 +1005,12 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Способи входу', 'Aanmeldmethoden'],
     groep: 'identiteit',
     status: 'actief',
+  },
+  'aanmelden-github-en-kluis-v1': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
+    status: 'experimenteel',
+    vereist: ['aanmelden-extern'],
   },
   'aanmelden-sms': {
     functie: ['Способи входу', 'Aanmeldmethoden'],
