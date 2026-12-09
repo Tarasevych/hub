@@ -75,6 +75,12 @@ installeerRuimteKoppen(); /* ruimtes-scheiding (0123): no-store + Vary: Cookie +
 import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
+import { createSiteBouwerRoutes } from './sitebouwer-routes'; /* SITEBOUWER-001..005: візуальний конструктор сайтів і сторінок */
+import { createSiteBouwerCmsRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002: CMS-колекції та форми v4 */
+import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
+import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
+import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
+import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { pgDnsBronnen, pgKoppelingBronnen, pgStandBronnen } from './eigen-domein-dns-bronnen';
 import { eigenDomeinStandRoutes } from './eigen-domein-stand'; /* DOMEIN-001 Віха 4, частина 4.10 */
 import { eigenDomeinDnsKoppelingRoutes } from './eigen-domein-dns-koppeling'; /* DOMEIN-001 Віха 4, частина 4.8 */
@@ -223,7 +229,7 @@ import {sluitStromenVan as sluitApparaatStromenVan} from './apparaat-bevestiging
 import {blokkenNaarEigenaar,magBlokSchrijven} from './blok-toegang';
 import {isEmailAdres,veiligeWebUrl} from '../shared/adres-controle'; /* SEC-002 aanv-gat-c-02 (g11) */
 import {alleenVerzoekSluiten,toegangsBesluitFout,toegangsVerzoekClaimen,TOEGANGSBESLUIT_HTTP} from './toegangsverzoek-besluit'; /* SEC-002 aanv-gat-a-01 (g11) */
-import {createMailHandwritingRoutes} from './mail-handschrift';import {metMailRuimte,postRecordsVanLade,postRecordVanLade,postRecordVelden} from './mail-ruimte';import {mailRuimteRoutes} from './mail-ruimte-routes';import {apiPlatformOwnerContract} from './api-platform-tokens';import {createApiPlatformRoutes} from './api-platform-tokens';import {createApiPlatformVaultRoutes,vaultTermijnMeldingen} from './api-platform-kluis';import {createApiPlatformConnectionRoutes} from './api-platform-verbindingen';import {rateLimit} from '../server/platform';import {privacyVoorkeur,zetAnalyticsToestemming,analyticsTellen,analyseOverzicht,persoonsgegevensExport,persoonsgegevensZip,ZIP_FORMAAT} from './privacy';import {codewoordEis,codewoordHeeft,codewoordLoginVastleggen,codewoordPoortOpen,codewoordRoutes,codewoordRouteVrij,codewoordSessieId} from './codewoord';import {accountMeteenWissen} from './account-wissen';import {kritiekeActie} from '../shared/kritieke-acties';import {werkruimteRol,magDelen,magRolBeheren,scopeBlokkenControleren,ledenVoorWeergave,uitnodigingVerlopen,hoogsteRol,UITNODIGING_GELDIG_MS,rollenUitLidmaatschappen,deelMeldingTekst,deelWie,type DeelMeldingSoort} from './werkruimte-delen';import {can,canManageRole,canonicalWorkspaceRole,denyMutation,grantFromDecision,permissionsFor,rbacLab,rejectForeignOwnerUserId,shareRoleFromInput,wrapFactoryMutations} from './rbac';import {KijkerWeigering,kijkerAlleenEigen,kijkerControle,kijkerWacht} from './kijker-alleen-lezen';
+import {createMailHandwritingRoutes} from './mail-handschrift';import {metMailRuimte,postRecordsVanLade,postRecordVanLade,postRecordVelden} from './mail-ruimte';import {mailRuimteRoutes} from './mail-ruimte-routes';import {apiPlatformOwnerContract} from './api-platform-tokens';import {createApiPlatformRoutes} from './api-platform-tokens';import {createApiPlatformVaultRoutes,vaultTermijnMeldingen} from './api-platform-kluis';import {createApiPlatformConnectionRoutes} from './api-platform-verbindingen';import {rateLimit} from '../server/platform';import {privacyVoorkeur,zetAnalyticsToestemming,analyticsTellen,analyseOverzicht,persoonsgegevensExport,persoonsgegevensZip,ZIP_FORMAAT} from './privacy';import {codewoordEis,codewoordHeeft,codewoordLoginVastleggen,codewoordPoortOpen,codewoordRoutes,codewoordRouteVrij,codewoordSessieId} from './codewoord';import {accountMeteenWissen} from './account-wissen';import {kritiekeActie} from '../shared/kritieke-acties';import {werkruimteRol,magDelen,magRolBeheren,scopeBlokkenControleren,ledenVoorWeergave,uitnodigingVerlopen,hoogsteRol,UITNODIGING_GELDIG_MS,rollenUitLidmaatschappen,deelMeldingTekst,deelWie,type DeelMeldingSoort} from './werkruimte-delen';import {can,canManageRole,canonicalWorkspaceRole,denyMutation,grantFromDecision,metSchrijfwacht,permissionsFor,rbacLab,rejectForeignOwnerUserId,shareRoleFromInput,wrapFactoryMutations} from './rbac';import {KijkerWeigering,kijkerAlleenEigen,kijkerControle,kijkerWacht} from './kijker-alleen-lezen';
 import {fotoVanLink} from './profielfoto-link';import {normaliseerMeldingen} from '../shared/menu-meldingen-voorkeuren'; // IDENTITEIT-015 (herstel): перемикач «Нагадувати про резервний доступ»
 import {overdrachtHerstelNodig,overdrachtKandidaten,overdrachtMeldingTekst,werkruimteLezen,werkruimteOverdragen} from './werkruimte-overdracht'; // IDENTITEIT-015 (profiel-blokken)
 
@@ -1055,6 +1061,46 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   ...wrapFactoryMutations(createMailSnoozeRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
   ...wrapFactoryMutations(createMailAdvancedSearchRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
   ...wrapFactoryMutations(createMailHandwritingRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),
+  ...metSchrijfwacht(
+    {
+      ...createSiteBouwerRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerCmsRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerVitrineRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerWerkbladRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+        techToegangFn: werkbladTechToegang,
+      }),
+      ...createSiteBouwerMediaRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+    },
+    (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
+    'workspace.write',
+    new Set([
+      'POST /api/owner/sitebouwer/overzicht',
+      'POST /api/owner/sitebouwer/site/laden',
+      'POST /api/owner/sitebouwer/cms/collecties/overzicht',
+      'POST /api/owner/sitebouwer/cms/items/overzicht',
+      'POST /api/owner/sitebouwer/cms/items/exporteren',
+      'POST /api/owner/sitebouwer/formulieren/overzicht',
+      'POST /api/owner/sitebouwer/formulieren/inzendingen/overzicht',
+      'POST /api/owner/sitebouwer/formulieren/inzendingen/exporteren',
+      'POST /api/owner/sitebouwer/vitrine/overzicht',
+      'POST /api/owner/sitebouwer/media/lijst',
+      'POST /api/owner/sitebouwer/media/voorraad',
+    ]),
+  ),
   'POST /api/ecosystem/auth/start': VEROUDERDE_ROUTE_WEG,
   'POST /api/ecosystem/auth/status': VEROUDERDE_ROUTE_WEG,
   'POST /api/ecosystem/auth/remembered': VEROUDERDE_ROUTE_WEG,

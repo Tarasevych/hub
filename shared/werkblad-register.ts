@@ -45,7 +45,7 @@ export const ICOON_PRESETS: readonly string[] = ICOON_IDS;
 
 /** Pagina-iconen per dienst — gelijk aan LOCAL_ICONS in src/menu-voorkeuren.tsx (eenheidstest vergelijkt via localTabIcon). */
 const PAGINA_ICOON: Record<string, Record<string, string>> = {
-  hub: { overview: 'overview', recent: 'recent', tasks: 'tasks', calendar: 'calendar', notes: 'notes', zoek: 'research', photos: 'photos', integrations: 'connections' },
+  hub: { overview: 'overview', recent: 'recent', tasks: 'tasks', calendar: 'calendar', notes: 'notes', zoek: 'research', photos: 'photos', integrations: 'connections', sites: 'blocks' },
   ai: { workspace: 'workspace', agents: 'agents', runs: 'runs', workflows: 'workflows', verbindingen: 'connections' },
   mail: { mailboxes: 'mailboxes', inbox: 'inbox', starred: 'star', snoozed: 'snooze', sent: 'sent', drafts: 'drafts', archive: 'archive', labels: 'labels', accounts: 'accounts', local: 'local', unread: 'dot', all: 'all-mail', important: 'important', spam: 'spam', trash: 'trash', subscriptions: 'news', scheduled: 'scheduled', settings: 'tune' },
   cloud: { overview: 'overview', files: 'local', shared: 'link', workspaces: 'projects', capture: 'import', inbox: 'inbox', search: 'research', recent: 'recent', calendar: 'scheduled', photos: 'photos', accounts: 'accounts', google: 'drive', onedrive: 'onedrive', dropbox: 'dropbox' },

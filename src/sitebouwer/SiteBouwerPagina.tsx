@@ -1,0 +1,293 @@
+// SITEBOUWER-005 — кабінет сайтів у вкладці «Мій простір → Сайти»: 12 галузевих шаблонів,
+// імпорт в один клік (.zip / .json / HTML), відкриття студії Wix Harmony, ZIP-експорт та публікація.
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import { Download, ExternalLink, Globe, Paintbrush, Plus, Rocket, Sparkles, Trash2, Upload } from 'lucide-react';
+import BouwerStudio from './BouwerStudio';
+import { siteBouwerKlant, type SiteSamenvatting } from './sitebouwer-client';
+import './sitebouwer.css';
+import { maakSiteZip } from '../../shared/sitebouwer-compiler';
+import {
+  importeerSchoneHtmlNaarPagina,
+  importeerSiteUitJson,
+  importeerSiteUitZip,
+} from '../../shared/sitebouwer-import';
+import {
+  SITEBOUWER_SCHEMA,
+  maakId,
+  normaliseerSlug,
+  type BouwerTaal,
+  type SiteDocument,
+  type SiteRevisieInfo,
+} from '../../shared/sitebouwer-model';
+import { BRAND_KITS, SITE_SJABLONEN, type SiteSjabloonId } from '../../shared/sitebouwer-sjablonen';
+
+export interface SiteBouwerPaginaProps {
+  lang: BouwerTaal;
+  tabContext: string;
+}
+
+export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaProps) {
+  const uk = lang === 'uk';
+  const [sites, setSites] = useState<SiteSamenvatting[]>([]);
+  const [laden, setLaden] = useState(true);
+  const [fout, setFout] = useState<string | null>(null);
+  const [actiefStudio, setActiefStudio] = useState<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null>(null);
+
+  // Майстер створення нового сайту (12 шаблонів × 6 бренд-наборів)
+  const [nieuwOpen, setNieuwOpen] = useState(false);
+  const [titel, setTitel] = useState('');
+  const [sjabloonId, setSjabloonId] = useState<SiteSjabloonId>('zakelijk');
+  const [merkId, setMerkId] = useState<string>(BRAND_KITS[0].merkId);
+  const [bezigMaken, setBezigMaken] = useState(false);
+  const [bezigImport, setBezigImport] = useState(false);
+
+  const herlaad = useCallback(async () => {
+    setLaden(true);
+    setFout(null);
+    try {
+      const r = await siteBouwerKlant.overzicht(tabContext);
+      setSites(r.sites || []);
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLaden(false);
+    }
+  }, [tabContext]);
+
+  useEffect(() => { void herlaad(); }, [herlaad]);
+
+  const openSite = async (siteId: string) => {
+    const res = await siteBouwerKlant.laadSite(tabContext, siteId);
+    setActiefStudio({ doc: res.doc, revisies: res.revisies });
+  };
+
+  const maakSiteNu = async () => {
+    setBezigMaken(true);
+    setFout(null);
+    try {
+      const res = await siteBouwerKlant.maakSite(tabContext, {
+        titel: titel.trim() || (uk ? 'Мій новий сайт' : 'Mijn nieuwe site'),
+        sjabloonId,
+        merkId,
+        taal: lang,
+      });
+      setNieuwOpen(false);
+      setTitel('');
+      setActiefStudio({ doc: res.doc, revisies: [] });
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBezigMaken(false);
+    }
+  };
+
+  const importeerBestand = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const bestand = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!bestand) return;
+    setBezigImport(true);
+    setFout(null);
+    try {
+      let doc: SiteDocument | undefined;
+      const naam = bestand.name.toLowerCase();
+      if (naam.endsWith('.zip')) {
+        const bytes = new Uint8Array(await bestand.arrayBuffer());
+        const res = importeerSiteUitZip(bytes, { standaardTitel: bestand.name.replace(/\.zip$/i, ''), taal: lang });
+        if (!res.ok || !res.doc) throw new Error(res.fouten.join(', ') || 'ZIP_ONGELDIG');
+        doc = res.doc;
+      } else if (naam.endsWith('.json')) {
+        const tekst = await bestand.text();
+        const res = importeerSiteUitJson(tekst);
+        if (!res.ok || !res.doc) throw new Error(res.fouten.join(', ') || 'JSON_ONGELDIG');
+        doc = res.doc;
+      } else if (naam.endsWith('.html') || naam.endsWith('.htm')) {
+        const html = await bestand.text();
+        const titelBasis = bestand.name.replace(/\.html?$/i, '') || (uk ? 'Імпортований сайт' : 'Geïmporteerde site');
+        const { pagina } = importeerSchoneHtmlNaarPagina(html, { pad: '/', titel: titelBasis, taal: lang, isHome: true });
+        doc = {
+          schema: SITEBOUWER_SCHEMA,
+          site: {
+            id: maakId('site'),
+            slug: normaliseerSlug(titelBasis),
+            titel: pagina.titel || titelBasis,
+            beschrijving: pagina.seo.beschrijving || '',
+            taal: lang,
+            status: 'concept',
+            thema: BRAND_KITS[0],
+            versie: 1,
+          },
+          paginas: [pagina],
+        };
+      } else {
+        throw new Error(uk ? 'Підтримуються лише файли .zip, .json або .html' : 'Alleen .zip, .json of .html worden ondersteund');
+      }
+      const opgeslagen = await siteBouwerKlant.importeerSite(tabContext, doc);
+      setActiefStudio({ doc: opgeslagen.doc, revisies: [] });
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBezigImport(false);
+    }
+  };
+
+  const downloadZip = async (siteId: string, slug: string) => {
+    const res = await siteBouwerKlant.laadSite(tabContext, siteId);
+    const bytes = maakSiteZip(res.doc);
+    const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}-sitebouwer.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  if (actiefStudio) {
+    return (
+      <BouwerStudio
+        taal={lang}
+        tabContext={tabContext}
+        startDoc={actiefStudio.doc}
+        startRevisies={actiefStudio.revisies}
+        onTerug={() => { setActiefStudio(null); void herlaad(); }}
+      />
+    );
+  }
+
+  return (
+    <section className='sb-beheer'>
+      <header className='sb-beheer-kop'>
+        <div>
+          <h2>{uk ? 'Конструктор сайтів і сторінок' : 'Site- en paginabouwer'}</h2>
+          <p>
+            {uk
+              ? 'Створюйте власні сайти з 12 галузевих шаблонів, налаштовуйте CMS-колекції, форми, SEO й власні домени або імпортуйте .zip/.json/.html в один клік.'
+              : 'Maak uw eigen sites vanuit 12 branchesjablonen, beheer CMS-collecties, formulieren, SEO en domeinen of importeer .zip/.json/.html met één klik.'}
+          </p>
+        </div>
+        <div className='sb-site-kaart-acties'>
+          <label className='secondary sb-import-knop'>
+            <Upload size={15} /> {bezigImport ? (uk ? 'Імпорт…' : 'Importeren…') : (uk ? 'Імпортувати сайт (.zip / .json / HTML)' : 'Site importeren (.zip / .json / HTML)')}
+            <input
+              type='file'
+              accept='.zip,.json,.html,.htm'
+              disabled={bezigImport}
+              onChange={(e) => void importeerBestand(e)}
+              hidden
+            />
+          </label>
+          <button type='button' className='primary' onClick={() => setNieuwOpen((v) => !v)}>
+            <Plus size={16} /> {uk ? 'Створити сайт' : 'Nieuwe site'}
+          </button>
+        </div>
+      </header>
+
+      {fout && <div className='sb-fout-strook'>{fout}</div>}
+
+      {nieuwOpen && (
+        <div className='sb-nieuw-kaart'>
+          <h3><Sparkles size={16} /> {uk ? 'Новий сайт із шаблону (12 галузей)' : 'Nieuwe site vanuit sjabloon (12 branches)'}</h3>
+          <label className='sb-veld'>
+            <span>{uk ? 'Назва сайту' : 'Naam van de site'}</span>
+            <input
+              value={titel}
+              placeholder={uk ? 'Наприклад: Студія кераміки або Особисте портфоліо' : 'Bijv. Keramiekstudio of Mijn portfolio'}
+              onChange={(e) => setTitel(e.target.value)}
+            />
+          </label>
+
+          <div className='sb-sjabloon-rooster'>
+            {SITE_SJABLONEN.map((sj) => (
+              <button
+                key={sj.id}
+                type='button'
+                className={`sb-sjabloon-optie ${sjabloonId === sj.id ? 'is-actief' : ''}`}
+                onClick={() => { setSjabloonId(sj.id); setMerkId(sj.standaardMerkId); }}
+              >
+                <small className='sb-sjabloon-cat'>{sj.categorie[lang]}</small>
+                <strong>{sj.titel[lang]}</strong>
+                <span>{sj.beschrijving[lang]}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className='sb-merk-kiezer'>
+            <span><Paintbrush size={14} /> {uk ? 'Палітра бренду:' : 'Merkset:'}</span>
+            <div className='sb-merk-chips'>
+              {BRAND_KITS.map((k) => (
+                <button
+                  key={k.merkId}
+                  type='button'
+                  className={merkId === k.merkId ? 'is-actief' : ''}
+                  onClick={() => setMerkId(k.merkId)}
+                >
+                  <i style={{ background: k.primair }} /> {k.naam.split('·')[uk ? 0 : 1]?.trim() || k.naam}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className='sb-nieuw-acties'>
+            <button type='button' className='secondary' onClick={() => setNieuwOpen(false)}>{uk ? 'Скасувати' : 'Annuleren'}</button>
+            <button type='button' className='primary' disabled={bezigMaken} onClick={() => void maakSiteNu()}>
+              <Rocket size={15} /> {bezigMaken ? (uk ? 'Створюю…' : 'Aanmaken…') : (uk ? 'Відкрити в редакторі' : 'Openen in editor')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {laden ? (
+        <div className='sb-laden'>{uk ? 'Завантаження ваших сайтів…' : 'Sites laden…'}</div>
+      ) : sites.length === 0 ? (
+        <div className='sb-leeg-kaart'>
+          <Globe size={28} />
+          <strong>{uk ? 'Ще немає жодного сайту' : 'Nog geen sites'}</strong>
+          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .zip/.json/.html у студію Wix Harmony.' : 'Klik op «Nieuwe site» of importeer een bestaand .zip/.json/.html-pakket.'}</p>
+        </div>
+      ) : (
+        <div className='sb-sites-rooster'>
+          {sites.map((s) => (
+            <article key={s.id} className='sb-site-kaart'>
+              <div className='sb-site-kaart-kop'>
+                <div>
+                  <strong>{s.titel}</strong>
+                  <code>/s/{s.slug}</code>
+                </div>
+                <span className={`sb-status-pil is-${s.status}`}>
+                  {s.status === 'gepubliceerd' ? (uk ? 'Опубліковано' : 'Gepubliceerd') : (uk ? 'Чернетка' : 'Concept')}
+                </span>
+              </div>
+              {s.beschrijving && <p>{s.beschrijving}</p>}
+              <div className='sb-site-kaart-acties'>
+                <button type='button' className='primary' onClick={() => void openSite(s.id)}>
+                  {uk ? 'Редагувати в студії' : 'Bewerken in studio'}
+                </button>
+                {s.heeftPublicatie && (
+                  <a className='secondary sb-link-btn' href={`/s/${s.slug}`} target='_blank' rel='noreferrer'>
+                    <ExternalLink size={14} /> {uk ? 'Відкрити' : 'Openen'}
+                  </a>
+                )}
+                <button type='button' className='secondary' title={uk ? 'Експорт ZIP' : 'ZIP exporteren'} onClick={() => void downloadZip(s.id, s.slug)}>
+                  <Download size={14} />
+                </button>
+                <button
+                  type='button'
+                  className='secondary'
+                  title={uk ? 'Видалити сайт' : 'Verwijderen'}
+                  onClick={async () => {
+                    await siteBouwerKlant.verwijderSite(tabContext, s.id);
+                    void herlaad();
+                  }}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

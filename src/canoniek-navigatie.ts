@@ -1,7 +1,7 @@
 import{canonicalServiceUrl,defaults,domains,idForTab,publicServiceIds,resolveCanonicalRoute,serviceForHostname,serviceIds,serviceTabs,tabSlug,type CanonicalLang,type CanonicalRoute,type CanonicalService,type PublicService,type ServiceId}from'./canoniek-dienst';
 import{lastPathForService,rememberedTabForPath,rememberServicePath}from'./gedeelde-voorkeuren';
 import{leesGedeeldKoppelingUitPadOfZoek}from'../shared/cloud-vnext-model';
-export type HubTabId='overview'|'recent'|'tasks'|'calendar'|'notes'|'zoek'|'photos'|'integrations';
+export type HubTabId='overview'|'recent'|'tasks'|'calendar'|'notes'|'zoek'|'photos'|'integrations'|'sites';
 export type TargetService=CanonicalService;
 export type{CanonicalLang,PublicService,ServiceId};
 export{defaults,domains,publicServiceIds,serviceIds};

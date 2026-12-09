@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-005",
+  "agent": "antigravity",
+  "tak": "feature/sitebouwer-005-volledig-20261209-141500",
+  "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T14:15:00.000Z",
+  "bijgewerkt": "2026-12-09T14:40:00.000Z",
+  "omschrijving": "Консолідація Етапів 1–4 SiteBouwer (SITEBOUWER-005): CMS і 8 вертикалей, форми Schemas v4, SEO/JSON-LD і перенаправлення 301/302, власні домени vitrine, міст Werkblad v3, SKILL.md, медіатека з magic-bytes, SVG-роздільники, анімації, чисто-CSS Lightbox, 8-точкове масштабування і Smart Guides 7 px, багатомовність, відкритий імпортер ZIP/HTML та Wix Harmony Editor (12 шаблонів сайтів і 16 секцій).",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

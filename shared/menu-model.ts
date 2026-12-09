@@ -14,7 +14,7 @@ export type DienstId = typeof DIENST_IDS[number];
 
 /** Pagina's per dienst — moet gelijk blijven aan `tabs` in public/canonical-service.js (eenheidstest controleert dat). */
 export const MENU_PAGINAS: Record<string, readonly string[]> = {
-  hub: ['overview', 'recent', 'tasks', 'calendar', 'notes', 'zoek', 'photos', 'integrations'], // photos: UI-002 (vlag foto-dienst / menu-kalender-foto-eigen; verborgen in het menu zolang beide UIT); integrations: KOPPEL-001 (vlag koppel-scheiding-v1)
+  hub: ['overview', 'recent', 'tasks', 'calendar', 'notes', 'zoek', 'photos', 'integrations', 'sites'], // photos: UI-002; integrations: KOPPEL-001 (vlag koppel-scheiding-v1); sites: SITEBOUWER-001 (vlag sitebouwer-v1)
   ai: ['workspace', 'agents', 'runs', 'workflows', 'verbindingen'],
   mail: ['mailboxes', 'inbox', 'starred', 'snoozed', 'sent', 'drafts', 'archive', 'labels', 'accounts', 'local', 'unread', 'all', 'important', 'spam', 'trash', 'subscriptions', 'scheduled', 'settings', 'contacts'],
   cloud: ['overview', 'files', 'shared', 'workspaces', 'capture', 'inbox', 'search', 'recent', 'calendar', 'photos', 'accounts', 'google', 'onedrive', 'dropbox'],

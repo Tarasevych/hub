@@ -21,6 +21,9 @@ import { fileURLToPath } from 'node:url';
 import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
+import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
+import { behandelPubliekeFormulierInzending } from '../backend/sitebouwer-cms-routes';
+import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
@@ -581,6 +584,57 @@ export const eigenDomeinenRegister = (): EigenDomeinRegister => eigenDomeinRegis
 // ---------------------------------------------------------------------------------------------
 // Request-afhandeling
 // ---------------------------------------------------------------------------------------------
+function parsePubliekFormLichaam(ruw: string, contentType: string): Record<string, unknown> | null {
+  if (!ruw) return {};
+  if (/application\/x-www-form-urlencoded/i.test(contentType)) {
+    const params = new URLSearchParams(ruw);
+    const obj: Record<string, unknown> = {};
+    for (const [k, v] of params.entries()) {
+      if (k in obj) {
+        const cur = obj[k];
+        obj[k] = Array.isArray(cur) ? [...cur, v] : [cur, v];
+      } else {
+        obj[k] = v;
+      }
+    }
+    return obj;
+  }
+  try {
+    const j = JSON.parse(ruw);
+    return j && typeof j === 'object' && !Array.isArray(j) ? (j as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/inzending', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  try {
+    ruw = await readBody(req, '/api/vitrine/inzending', ip);
+  } catch (err) {
+    return bodyWeigeren(req, res, err);
+  }
+  const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+  if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const response = await behandelPubliekeFormulierInzending(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
@@ -624,6 +678,20 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // nl: aanmelden en passkey op een eigen domein, overige /api/ via de brug; onbekend pad — 404; bekend pad — de app; anders 421.
     const eigenCtx = eigenDomeinenVlagAan ? eigenDomeinRegister.contextVoor(host) : null;
     if (eigenCtx) {
+      const eigenKaart = eigenDomeinRegister.kaartVoor(host);
+      const hostDoel = eigenKaart?.hosts[eigenCtx.host] ?? null;
+      if (hostDoel?.dienst === 'vitrine' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+        if (url.pathname === '/api/vitrine/inzending') {
+          return verwerkVitrineInzending(req, res, url);
+        }
+        const vAnt = await behandelVitrineVerzoek({
+          host,
+          pad: url.pathname,
+          methode: String(req.method || 'GET').toUpperCase(),
+          hostDoel,
+        });
+        return send(res, vAnt.status, vAnt.headers, vAnt.body);
+      }
       if (url.pathname.startsWith('/api/')) {
         if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
         const methode = String(req.method || 'GET').toUpperCase();
@@ -672,6 +740,27 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       if (besluitGo.soort === 'lijst') return send(res, 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify(vasteLinksLijst(SERVICE_HOSTS)));
       return send(res, 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, method === 'HEAD' ? '' : JSON.stringify({ error: 'VASTE_LINK_ONBEKEND', naam: besluitGo.naam, uk: 'Такого сталого посилання немає. Перелік усіх: /go', nl: 'Deze vaste link bestaat niet. Overzicht van alle: /go' }));
     }
+  }
+
+  // SITEBOUWER-002..005: публічне приймання заявок форм v4 (/api/vitrine/inzending) та публічний перегляд /s/<slug> із VITRINE_CSP.
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/inzending' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineInzending(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+    const wacht = await rateLimitAfwijzing(method, '/s', clientIp(req));
+    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    const rest = url.pathname.replace(/^\/s\/?/, '');
+    const [slug, ...sub] = rest.split('/').filter(Boolean);
+    if (!slug) return sendText(res, 404, 'Niet gevonden');
+    const vAnt = await behandelVitrineVerzoek({
+      host,
+      pad: `/${sub.join('/')}`,
+      methode: method,
+      slugFallback: slug,
+    });
+    return send(res, vAnt.status, vAnt.headers, vAnt.body);
   }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
