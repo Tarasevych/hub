@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-09T17:21:10.400Z",
-  "bijgewerkt": "2026-12-09T17:21:10.401Z",
+  "bijgewerkt": "2026-12-09T17:45:03.661Z",
   "omschrijving": "Виправлення помилки 500 SiteBouwer (подвійний JSON.stringify у pgSiteBouwerOpslag, колізії slug, Undo/Redo, SeoUitgebreid, Canvas) та повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte на місці (тексти, кнопки, блоки, кольори, перетягування, нові секції/форми/CMS/ШІ-віджети, сторінки, історія й публікація).",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261209-184503",
+  "releaseSha256": "8948b27f33e6a81841ab0241b802027658527b5a33742decc5b6aa15a18bcd15",
+  "releaseCommit": "d66a867b2e3d9cf5d92328c7bff8937c459f3d97",
+  "releaseZip": "mijn-ruimte-20261209-184503-antigravity-overdracht.zip"
 }
