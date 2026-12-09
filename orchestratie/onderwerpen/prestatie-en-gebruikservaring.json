@@ -149,7 +149,8 @@
     "src/uitrol/LiveKaart.tsx",
     "src/uitrol/Zijkant.tsx",
     "backend/uitrol-beleid-sync.ts",
-    "backend/uitrol-stroom.ts"
+    "backend/uitrol-stroom.ts",
+    "src/uitrol/voorlaad.ts"
   ],
   "werk": [
     {
@@ -223,6 +224,14 @@
       "model": "Claude Opus 4.6 (Google Antigravity)",
       "datum": "2026-12-09",
       "uk": "Комплексне прискорення сторінки оновлень admin.tarasevych.com/updates, усунення конфліктів контексту вкладки/вікна та перехід до одного підтвердження ключем доступу (Passkey) замість двох поверх живої бази RELEASE-002 (20261209-151000 @ d2f8260a): 1) у src/tab-context.ts виправлено перехоплення чужої кукі tsv_tab_overdracht між вкладками (одноразове споживання + ніколи не перезаписує наявний window.name) і прибрано перезапис document.cookie на кожному рендері; 2) у src/tech/tech-opslag.ts і ruimtes-opslag.ts усунуто гонку techVolgnummer, через яку фонове опитування просторів зривало перший /api/owner/tech/status; 3) у BeheerConsoleWeergave.tsx та BeheerUitrolWeergave.tsx винесено всі підсторінки в lazyTech, знято зайве блокування /updates на /api/owner/admin/bootstrap, прибрано зайві перерендери й паралелізовано /runs та /pogingen; 4) у Upload.tsx, LiveKaart.tsx, Zijkant.tsx, UitrolAchtergrondBand.tsx і client.ts прибрано повторний запит GitHub при виборі версії зі списку, прибрано дубльовані /pijplijn, другий /live, ранній /api/version, 3-секундний тікер у простої та розширено дедуплікацію читаючих маршрутів; 5) у backend/uitrol-github-ontvangen.ts і backend/uitrol-goedkeuring.ts прибрано зайвий Passkey #1 при завантаженні власником із GitHub або з пристрою (система сама визначає права власника й вимагає рівно ОДИН Passkey при схваленні встановлення), а також паралелізовано overzicht і додано dirty-check у uitrol-stroom.ts та uitrol-beleid-sync.ts."
+    },
+    {
+      "taakId": "UITROL-004",
+      "tak": "fix/uitrol-004-20261209-200500",
+      "agent": "antigravity",
+      "model": "claude-opus-4-6 (Google Antigravity)",
+      "datum": "2026-12-09",
+      "uk": "Усунення 11–14-секундної затримки екрана «Завантажуємо оновлення сервера…» на admin.tarasevych.com/updates за живими замірами Chrome DevTools поверх UITROL-003 (20261209-192500 @ a60ccaaf): 1) зменшено обсяг POST /api/owner/uitrol/overzicht із 5,52 МБ до ~150 КБ (−97 %) шляхом вилучення сирих 139 КБ git-diff (controles[risico].vlaggen) і старих списків verwijzingen із закритих історичних/перерваних пропозицій (OVERZICHT_VOORSTELLEN_SQL + slankVoorstellenVoorOverzicht) при повному збереженні їх для активних/очікуючих пропозицій і чинної версії; 2) прискорено runsSynchroniseren() у простої з 1,8–3,3 с до < 2 мс через перевірку відбитка stat() файлів root, перевірку stat() перед readFile() у logregelsOpnemen() та кеш завершених запусків і подій; 3) розірвано 2,77 с клієнтський каскад перед стартом /overzicht через ранній паралельний префетч (src/uitrol/voorlaad.ts) і відкладення стартового /uitrol/achtergrond на 2,5 с."
     }
   ],
   "mogelijkheden": [
@@ -825,6 +834,16 @@
         "Обов’язкове схвалення кожного встановлення ключем доступу власника (na_bevestiging, криптографічна перевірка root)",
         "Сувора перевірка явних дозволів (uitrol_voorbereiders) для сторонніх користувачів і агентів та step-up при видачі прав іншим",
         "Ізоляція технічних модулів у assets/tech/ через lazyTech та всі напрацювання встановленого випуску RELEASE-002 (20261209-151000)"
+      ]
+    },
+    {
+      "datum": "2026-12-09",
+      "betreft": "Усунення довгого очікування «Завантажуємо оновлення сервера…» на admin.tarasevych.com/updates (UITROL-004)",
+      "uk": "З’ясувати через Chrome DevTools і усунути причину довгого зависання індикатора «Завантажуємо оновлення сервера…» (5,52 МБ JSON у /overzicht через сирі diff-и в 39 старих afgebroken пропозиціях, 1,8–3,3 с перечитування логів у runsSynchroniseren та 2,77 с каскад перед стартом /overzicht).",
+      "behouden": [
+        "Повні червоні прапорці ризику (RodeVlaggen з vlaggen[].diff) та повний реєстр verwijzingen для всіх очікуючих і активних пропозицій (wacht-op-goedkeuring, goedgekeurd, uploaden) і чинної версії",
+        "Повний список усіх 50 пропозицій в історії зі статусами всіх 14 перевірок передконтролю та учасниками випусків, без зміни даних у БД app.uitrol_voorstellen",
+        "Усі прискорення й режим одного підтвердження Passkey із встановленого випуску UITROL-003 (20261209-192500)"
       ]
     }
   ],

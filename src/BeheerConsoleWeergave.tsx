@@ -12,6 +12,7 @@ import{useIsMaquette}from'./thema/useThema';
 import StableAvatar from'./StabielAvatar';
 import{groepeerVergelijkbareGebruikers,redenLabel,type GebruikersGroep,type GroepReden}from'../shared/gebruikers-groepering';
 import{lazyTech}from'./tech/tech-bundel';
+import{voorlaadUitrolGegevens}from'./uitrol/voorlaad';
 import{Term,fieldLabel}from'./beheer-termen';
 import HulpVraag from'./hulp/HulpVraag';
 import{useTelegramVlag}from'./telegram-aanmelden/vlag';
@@ -24,6 +25,8 @@ const Integraties=lazyTech(()=>import('./integraties/Integraties'));
 const AdminAiBeleidView=lazyTech(()=>import('./BeheerAiBeleidWeergave'));
 const Geheimen=lazyTech(()=>import('./geheimen/Geheimen'));
 const AdminUitrolView=lazyTech(()=>import('./BeheerUitrolWeergave'));
+/* UITROL-004: якщо консоль вже завантажена на маршруті /updates (тех-профіль активний), паралельно стартуємо завантаження чанка BeheerUitrolWeergave без очікування першого рендеру. */
+if(typeof window!=='undefined'&&/^\/updates(?:\/|$)/.test(window.location.pathname)){void import('./BeheerUitrolWeergave');}
 const TelegramBeheer=lazy(()=>import('./telegram-aanmelden/TelegramBeheer')); /* TELEGRAM-AANMELDEN v1: onder «Система єдиного входу», alleen met vlag */
 const ApparaatBeheer=lazy(()=>import('./apparaat-bevestiging/BeheerSectie')); /* APPARAAT-001: onder «Єдиний вхід», alleen met vlag apparaat-bevestiging-v1 */
 const AanbiederCatalogus=lazy(async()=>{
@@ -188,7 +191,8 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   },[context]);
   useEffect(()=>{if(actieveTab==='diagnostics')void laadVlagDiag();},[actieveTab,laadVlagDiag]);
   const load=useCallback(async()=>{setLoading(true);try{const response=await api.post('/api/owner/admin/bootstrap',context);setData(normalizeAdminData(response.data));setNotice('')}catch(e){setNotice(beleidFout(lang,e)||tr(lang,'Адміністративний доступ не підтверджено.','Beheerderstoegang is niet bevestigd.'))}setLoading(false)},[context,lang]);
-  /* UITROL-003: вкладка /updates не використовує жодного поля з /api/owner/admin/bootstrap — не затримуємо її старт 10+ запитами БД. */
+  /* UITROL-003 + UITROL-004: вкладка /updates не чекає /api/owner/admin/bootstrap і негайно запускає префетч /overzicht + /runs + /pogingen паралельно із завантаженням чанка BeheerUitrolWeergave. */
+  useEffect(()=>{if(actieveTab==='updates'){void import('./BeheerUitrolWeergave');voorlaadUitrolGegevens(context);}},[actieveTab,context]);
   useEffect(()=>{if(isZelfstandigeTab){setLoading(false);return}void load()},[userId,lang,load,isZelfstandigeTab]);
   const confirmWrite=()=>window.confirm(tr(lang,'Підтвердити зміну адміністративної політики?','Wijziging van het beheerbeleid bevestigen?'));
   const write=async(route:string,payload:Record<string,unknown>)=>{if(!confirmWrite())return;setBusy(true);try{await api.post(route,{...context,...payload,confirmation:'ADMIN_POLICY_CHANGE'});await load();setNotice(tr(lang,'Зміну збережено й додано до журналу.','De wijziging is opgeslagen en aan het logboek toegevoegd.'))}catch(e){setNotice(beleidFout(lang,e)||tr(lang,'Зміну відхилено або бракує повноважень.','De wijziging is geweigerd of de bevoegdheid ontbreekt.'))}setBusy(false)};
