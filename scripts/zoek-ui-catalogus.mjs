@@ -105,6 +105,7 @@ export const PLEKKEN = [
   ['AgentenPaneel', 'mcp', 'agents', 'iedereen'], ['AgentInrichtingWizard', 'mcp', 'agents', 'iedereen'],
   ['AiToestemmingen', 'mcp', 'agents', 'iedereen'], ['BrowserExtensiePaneel', 'mcp', 'agents', 'iedereen'], ['ExtensieWizard', 'mcp', 'agents', 'iedereen'],
   ['ApparatenWeergave', 'mcp', 'agents', 'iedereen'],
+  ['integraties/KlantIntegratieOverzicht', 'hub', 'integrations', 'iedereen'],
   // ---- technisch profiel: de band (TechLaag) zelf mag wie een profiel heeft; wat erachter zit alleen met een actieve activering
   ['tech/', 'hub', 'overview', 'profiel'], ['ssh/', 'hub', 'overview', 'technisch'], ['terminal/', 'mcp', 'dashboard', 'technisch'],
   ['extern/', 'hub', 'overview', 'technisch'], ['vlaggen/', 'hub', 'overview', 'technisch'],

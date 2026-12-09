@@ -27,6 +27,9 @@ import { s3Lijst } from './verbinding-adapters/s3';
 import { mqttControle } from './verbinding-adapters/mqtt';
 import { REGISTER } from '../shared/integraties-register';
 import type { MailImapKoppelingPubliek } from '../shared/mail-aanbieders';
+import { aanbiedersVoorToegangsSnapshot } from './aanmeld-koppel';
+import { webdavOverzichtDeel } from './cloud-vnext-webdav';
+import { heeftApiRecht } from './api-recht';
 
 type AdminAuth = { user: { id: string; email?: string; name?: string }; capabilities?: string[] };
 export type AdminGate = (ctx: { event: Record<string, unknown>; body: unknown }, capability: string) => Promise<AdminAuth | { errorCode: string }>;
@@ -275,6 +278,294 @@ export function adminIntegratieRoutes(gate: AdminGate, requireSession: RequireSe
         const ids = Object.entries(m).filter(([id, v]) => v.voorGebruikers && integratie(id)?.status === 'klaar').map(([id]) => id);
         return json({ ids });
       } catch (e) { console.error('[admin-integraties] beschikbaar', (e as Error).message); return error('INTEGRATIES_FOUT', 500); }
+    }) as RouterMiddleware],
+
+    // KOPPEL-001: gecentraliseerd klantoverzicht in 4 categorieën, zonder geheimen of ruwe omgevingsnamen.
+    'POST /api/owner/integraties/klant-overzicht': [(async (raw) => {
+      const ctx = raw as unknown as Ctx;
+      const auth = await requireSession(ctx.event, ctx.body);
+      if ('errorCode' in auth) return error('OWNER_SESSION_REQUIRED', 403);
+      const KLANT_DIENSTEN = ['hub', 'identity', 'cloud', 'mail', 'github', 'huis', 'api', 'ai', 'crm', 'admin'];
+      if (!KLANT_DIENSTEN.includes(auth.service)) return error('OWNER_SESSION_REQUIRED', 403);
+      if (auth.user.status !== 'approved') return error('ACCOUNT_NOT_APPROVED', 403);
+
+      type KlantStatus = 'verbonden' | 'klaar' | 'niet-ingesteld' | 'uitgeschakeld';
+      type KlantItem = {
+        id: string;
+        naam: { uk: string; nl: string };
+        merk: string;
+        status: KlantStatus;
+        samenvatting: { uk: string; nl: string };
+        aantal?: number;
+        doel: { dienst: string; tab: string; anker?: string };
+      };
+
+      const uid = auth.user.id;
+      const email = auth.user.email || '';
+      const cache: { kaarten?: Awaited<ReturnType<typeof apiPlatformConnectionCards>> } = {};
+
+      const [beleid, aanbieders, googleSnap, imapLijst, webdavRes, agentKoppelingen, ghLevend, haLevend, tgLevend, aiLevend] =
+        await Promise.all([
+          beleidMap().catch(() => ({} as Record<string, { voorGebruikers: boolean }>)),
+          aanbiedersVoorToegangsSnapshot(auth.user, false).catch(() => []),
+          googleSuiteOnboardingSnapshot(uid, email).catch(() => null),
+          mailImapLijst(uid, 'prive').catch(() => [] as MailImapKoppelingPubliek[]),
+          webdavOverzichtDeel(uid).catch(() => ({ koppelingen: [] })),
+          actieveKoppelingen(uid).catch(() => []),
+          (() => {
+            const i = integratie('github');
+            return i ? levendVoor(i, uid, email, cache).catch(() => null) : Promise.resolve(null);
+          })(),
+          (() => {
+            const i = integratie('home-assistant');
+            return i ? levendVoor(i, uid, email, cache).catch(() => null) : Promise.resolve(null);
+          })(),
+          (() => {
+            const i = integratie('telegram');
+            return i ? levendVoor(i, uid, email, cache).catch(() => null) : Promise.resolve(null);
+          })(),
+          (() => {
+            const i = integratie('anthropic');
+            return i ? levendVoor(i, uid, email, cache).catch(() => null) : Promise.resolve(null);
+          })(),
+        ]);
+
+      const beleidIds = Object.entries(beleid)
+        .filter(([id, v]) => v.voorGebruikers && integratie(id)?.status === 'klaar')
+        .map(([id]) => id);
+
+      const googleMap = new Map((googleSnap?.services ?? []).map((s) => [s.id, Boolean(s.granted)]));
+      const apiRecht = heeftApiRecht(auth.user as never);
+      const webdavLijstKlant = Array.isArray(webdavRes?.koppelingen) ? webdavRes.koppelingen : [];
+
+      const AANBIEDER_NAMEN: Record<string, { uk: string; nl: string }> = {
+        github: { uk: 'GitHub', nl: 'GitHub' },
+        microsoft: { uk: 'Microsoft Entra', nl: 'Microsoft Entra' },
+        apple: { uk: 'Apple', nl: 'Apple' },
+        discord: { uk: 'Discord', nl: 'Discord' },
+        telegram: { uk: 'Telegram', nl: 'Telegram' },
+      };
+
+      const identiteitItems: KlantItem[] = aanbieders.map((a) => {
+        const status: KlantStatus =
+          a.status === 'actief'
+            ? 'verbonden'
+            : a.status === 'gereed-om-te-koppelen'
+              ? 'klaar'
+              : a.status === 'uitgeschakeld'
+                ? 'uitgeschakeld'
+                : 'niet-ingesteld';
+        const samenvatting =
+          a.status === 'actief' && a.accountLabel
+            ? { uk: `Підключено (${a.accountLabel})`, nl: `Gekoppeld (${a.accountLabel})` }
+            : status === 'uitgeschakeld'
+              ? { uk: 'Вимкнено адміністратором', nl: 'Uitgeschakeld door beheerder' }
+              : status === 'niet-ingesteld'
+                ? { uk: 'Не налаштовано адміністратором', nl: 'Niet ingesteld door beheerder' }
+                : { uk: 'Готово до підключення в 1 клік', nl: 'Klaar om in 1 klik te koppelen' };
+        return {
+          id: `auth-${a.id}`,
+          naam: AANBIEDER_NAMEN[a.id] ?? { uk: a.id, nl: a.id },
+          merk: a.id,
+          status,
+          samenvatting,
+          ...(a.koppelingen?.length ? { aantal: a.koppelingen.length } : {}),
+          doel: { dienst: 'identity', tab: 'methods' },
+        };
+      });
+
+      const aiItems: KlantItem[] = [
+        {
+          id: 'ai-assistent',
+          naam: { uk: 'ШІ-асистент і моделі', nl: 'AI-assistent en modellen' },
+          merk: 'anthropic',
+          status: aiLevend?.toestand === 'verbonden' || aiLevend?.toestand === 'ingesteld' ? 'verbonden' : 'klaar',
+          samenvatting:
+            aiLevend?.toestand === 'verbonden' || aiLevend?.toestand === 'ingesteld'
+              ? { uk: 'Власне підключення активне', nl: 'Eigen koppeling actief' }
+              : { uk: 'Вибір моделей і діалоги в просторі ШІ', nl: 'Modelkeuze en gesprekken in de AI-ruimte' },
+          doel: { dienst: 'ai', tab: 'overview' },
+        },
+        {
+          id: 'mcp-agenten',
+          naam: { uk: 'ШІ-агенти та з’єднувачі (MCP)', nl: 'AI-agenten en koppelaars (MCP)' },
+          merk: 'mcp',
+          status: agentKoppelingen.length > 0 ? 'verbonden' : 'klaar',
+          samenvatting:
+            agentKoppelingen.length > 0
+              ? { uk: `Активних підключень: ${agentKoppelingen.length}`, nl: `Actieve koppelingen: ${agentKoppelingen.length}` }
+              : { uk: 'Підключення Claude, ChatGPT, Gemini, Cursor тощо', nl: 'Koppel Claude, ChatGPT, Gemini, Cursor enz.' },
+          ...(agentKoppelingen.length > 0 ? { aantal: agentKoppelingen.length } : {}),
+          doel: { dienst: 'mcp', tab: 'agents' },
+        },
+      ];
+
+      const gmailAan = googleMap.get('mail') === true;
+      const driveAan = googleMap.get('drive') === true;
+      const calAan = googleMap.get('calendar') === true;
+      const photosAan = googleMap.get('photos') === true;
+
+      const dienstenItems: KlantItem[] = [
+        {
+          id: 'gmail',
+          naam: { uk: 'Gmail (Google Пошта)', nl: 'Gmail (Google Mail)' },
+          merk: 'gmail',
+          status: gmailAan ? 'verbonden' : 'klaar',
+          samenvatting: gmailAan
+            ? { uk: 'Синхронізація пошти активна', nl: 'Mailsynchronisatie actief' }
+            : { uk: 'Доступно для підключення', nl: 'Beschikbaar om te koppelen' },
+          doel: { dienst: 'mail', tab: 'accounts' },
+        },
+        {
+          id: 'imap',
+          naam: { uk: 'Пошта IMAP / SMTP', nl: 'IMAP / SMTP-mail' },
+          merk: 'mail',
+          status: imapLijst.length > 0 ? 'verbonden' : 'klaar',
+          samenvatting:
+            imapLijst.length > 0
+              ? { uk: `Підключено скриньок: ${imapLijst.length}`, nl: `Gekoppelde postvakken: ${imapLijst.length}` }
+              : { uk: 'iCloud, Yahoo, Ukr.net та власні сервери', nl: 'iCloud, Yahoo, Ukr.net en eigen servers' },
+          ...(imapLijst.length > 0 ? { aantal: imapLijst.length } : {}),
+          doel: { dienst: 'mail', tab: 'accounts' },
+        },
+        {
+          id: 'google-drive',
+          naam: { uk: 'Google Drive', nl: 'Google Drive' },
+          merk: 'googledrive',
+          status: driveAan ? 'verbonden' : 'klaar',
+          samenvatting: driveAan
+            ? { uk: 'Хмарне сховище підключено', nl: 'Cloudopslag gekoppeld' }
+            : { uk: 'Доступно для підключення', nl: 'Beschikbaar om te koppelen' },
+          doel: { dienst: 'cloud', tab: 'accounts' },
+        },
+        {
+          id: 'google-calendar',
+          naam: { uk: 'Google Календар', nl: 'Google Agenda' },
+          merk: 'googlecalendar',
+          status: calAan ? 'verbonden' : 'klaar',
+          samenvatting: calAan
+            ? { uk: 'Події та календарі підключено', nl: 'Afspraken en agenda’s gekoppeld' }
+            : { uk: 'Доступно для підключення', nl: 'Beschikbaar om te koppelen' },
+          doel: { dienst: 'cloud', tab: 'calendar' },
+        },
+        {
+          id: 'google-photos',
+          naam: { uk: 'Google Фото', nl: 'Google Foto’s' },
+          merk: 'googlephotos',
+          status: photosAan ? 'verbonden' : 'klaar',
+          samenvatting: photosAan
+            ? { uk: 'Доступ до фото надано', nl: 'Toegang tot foto’s verleend' }
+            : { uk: 'Імпорт світлин у ваш простір', nl: 'Foto’s importeren naar uw ruimte' },
+          doel: { dienst: 'cloud', tab: 'photos' },
+        },
+        {
+          id: 'nextcloud-webdav',
+          naam: { uk: 'Nextcloud / WebDAV', nl: 'Nextcloud / WebDAV' },
+          merk: 'nextcloud',
+          status: webdavLijstKlant.length > 0 ? 'verbonden' : 'klaar',
+          samenvatting:
+            webdavLijstKlant.length > 0
+              ? { uk: `Підключено сховищ: ${webdavLijstKlant.length}`, nl: `Gekoppelde opslag: ${webdavLijstKlant.length}` }
+              : { uk: 'Підключення власного мережевого диска', nl: 'Eigen netwerkschijf koppelen' },
+          ...(webdavLijstKlant.length > 0 ? { aantal: webdavLijstKlant.length } : {}),
+          doel: { dienst: 'cloud', tab: 'accounts' },
+        },
+        {
+          id: 'github-code',
+          naam: { uk: 'GitHub-репозиторії', nl: 'GitHub-repositories' },
+          merk: 'github',
+          status: ghLevend?.toestand === 'verbonden' || ghLevend?.toestand === 'ingesteld' ? 'verbonden' : 'klaar',
+          samenvatting:
+            ghLevend?.toestand === 'verbonden' || ghLevend?.toestand === 'ingesteld'
+              ? { uk: 'Доступ до коду налаштовано', nl: 'Codetoegang ingesteld' }
+              : { uk: 'Репозиторії, гілки й проєкти', nl: 'Repositories, branches en projecten' },
+          doel: { dienst: 'github', tab: 'accounts' },
+        },
+        {
+          id: 'home-assistant',
+          naam: { uk: 'Home Assistant (Розумний дім)', nl: 'Home Assistant (Slim huis)' },
+          merk: 'homeassistant',
+          status: haLevend?.toestand === 'verbonden' || haLevend?.toestand === 'ingesteld' ? 'verbonden' : 'klaar',
+          samenvatting:
+            haLevend?.toestand === 'verbonden' || haLevend?.toestand === 'ingesteld'
+              ? { uk: 'Шлюз розумного дому підключено', nl: 'Gateway voor slim huis gekoppeld' }
+              : { uk: 'Пристрої, сенсори та сценарії дому', nl: 'Apparaten, sensoren en huisscènes' },
+          doel: { dienst: 'huis', tab: 'integrations' },
+        },
+        {
+          id: 'telegram-meldingen',
+          naam: { uk: 'Telegram-сповіщення', nl: 'Telegram-meldingen' },
+          merk: 'telegram',
+          status: tgLevend?.toestand === 'verbonden' || tgLevend?.toestand === 'ingesteld' ? 'verbonden' : 'klaar',
+          samenvatting:
+            tgLevend?.toestand === 'verbonden' || tgLevend?.toestand === 'ingesteld'
+              ? { uk: 'Сповіщення бота налаштовано', nl: 'Botmeldingen ingesteld' }
+              : { uk: 'Отримання сповіщень та підтверджень', nl: 'Meldingen en bevestigingen ontvangen' },
+          doel: { dienst: 'identity', tab: 'methods' },
+        },
+        {
+          id: 'crm-sync',
+          naam: { uk: 'CRM і контакти', nl: 'CRM en contacten' },
+          merk: 'crm',
+          status: 'klaar',
+          samenvatting: { uk: 'Синхронізація контактів і досьє простору', nl: 'Synchronisatie van contacten en dossiers' },
+          doel: { dienst: 'crm', tab: 'overview' },
+        },
+      ];
+
+      const apiKluisItems: KlantItem[] = apiRecht
+        ? [
+            {
+              id: 'api-kluis',
+              naam: { uk: 'Особисте сховище ключів (Vault)', nl: 'Persoonlijke geheimenkluis (Vault)' },
+              merk: 'api',
+              status: 'klaar',
+              samenvatting: { uk: 'Шифроване зберігання особистих токенів і ключів', nl: 'Versleutelde opslag voor persoonlijke tokens en sleutels' },
+              doel: { dienst: 'api', tab: 'vault' },
+            },
+            {
+              id: 'api-verbindingen',
+              naam: { uk: 'API-токени та з’єднання', nl: 'API-tokens en verbindingen' },
+              merk: 'api',
+              status: 'klaar',
+              samenvatting: { uk: 'Керування програмними ключами доступу', nl: 'Beheer van programmatische toegangssleutels' },
+              doel: { dienst: 'api', tab: 'connections' },
+            },
+          ]
+        : [];
+
+      return json({
+        ok: true,
+        heeftApiRecht: apiRecht,
+        kanBeheer: auth.user.role === 'owner',
+        beleidIds,
+        categorieen: [
+          {
+            id: 'identiteit',
+            titel: { uk: 'Вхід та ідентичність', nl: 'Aanmelden en identiteit' },
+            omschrijving: { uk: 'Прив’язка зовнішніх провайдерів для входу в 1 клік', nl: 'Externe aanbieders koppelen om in 1 klik aan te melden' },
+            items: identiteitItems,
+          },
+          {
+            id: 'ai',
+            titel: { uk: 'ШІ та асистенти', nl: 'AI en assistenten' },
+            omschrijving: { uk: 'Моделі ШІ, агенти та розширення MCP', nl: 'AI-modellen, agenten en MCP-koppelingen' },
+            items: aiItems,
+          },
+          {
+            id: 'diensten',
+            titel: { uk: 'Зовнішні служби та хмара', nl: 'Externe diensten en cloud' },
+            omschrijving: { uk: 'Пошта, файлові сховища, календар, фото, код і розумний дім', nl: 'E-mail, bestandsopslag, agenda, foto’s, code en slim huis' },
+            items: dienstenItems,
+          },
+          {
+            id: 'api-kluis',
+            titel: { uk: 'API та сховище ключів', nl: 'API en geheimenkluis' },
+            omschrijving: { uk: 'Особисті секрети та програмні інтеграції', nl: 'Persoonlijke geheimen en API-koppelingen' },
+            items: apiKluisItems,
+          },
+        ],
+      });
     }) as RouterMiddleware],
   };
 }

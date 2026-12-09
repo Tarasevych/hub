@@ -30,6 +30,7 @@ export const ACTIE_PER_PAD: ReadonlyArray<readonly [RegExp, string]> = [
   // er nog één keer om een passkey of code werd gevraagd. (`/mcp-connector/consent` staat hier bewust nog NIET: de bestaande test
   // mailmob-001 legt vast dat die onthouden mag worden — zie het verslag van SEC-002 g10a, «відкладено».)
   [/\/(approve|browser-enabled|policy|pairing-code)$/, 'onbekend'], [/\/mcp-connector\/tools\/set(-all)?$/, 'onbekend'],
+  [/\/aanmeld\/vnext\/aanbieders\/[^/]+\/beleid$/, 'onbekend'],
   [/\/(agents|connectors|mcp-connector|mcp)\b/, 'agenten'],
 ];
 export function actieVoorPad(pad: string): string {

@@ -22,7 +22,7 @@ import {magEigenToegang} from '../shared/eigen-toegang'; /* IDENTITEIT-012 */
 import {registreerTweedeFactorBeleid,tweedeFactorBeleidVergeten,tweedeFactorBevestigdOp,tweedeFactorVers} from './tweede-factor-poort';
 import {codewoordSessieId} from '../shared/codewoord-poort'; /* IDENTITEIT-015: правило mfa діє під час входу */
 import {aanmeldVlagVoor,extraAanmeldWegen,registreerLaatsteWegControle} from './aanmeld-wegen'; /* IDENTITEIT-015 (aanmelden): нові шляхи входу в захисті від блокування */
-import {aanbiedersVoorToegangsSnapshot} from './aanmeld-koppel'; /* Віха M2 (UI-015A/B): живий стан зовнішніх постачальників у знімку */
+import {aanbiedersVoorToegangsSnapshot,isAanbiederVoorGebruikers} from './aanmeld-koppel'; /* Віха M2 (UI-015A/B): живий стан зовнішніх постачальників у знімку */
 import {grantsIntrekkenMetSessie} from './sessie-grant-intrekken'; /* Віха M2 (Т-1): негайне відкликання підозрілого сеансу й грантів */
 import {beeindigenBijIntrekken} from './tech-profiel';
 import {SMS_KLUIS_NAAM,SMS_VOORWAARDE,isTelefoonnummer,nummerMasker,registreerSmsSleutelLezer,smsAanbieder} from '../server/platform/sms'; /* IDENTITEIT-015 (aanmelden): SMS */
@@ -357,7 +357,10 @@ async function usableLoginMethods(
     if(nextBindings.some(item=>item.method===method&&item.status==='active'&&methodConfigured(method,contour,nextPassword,nextPhone)))usable.push({id:method,bound:true});
   }
   /* IDENTITEIT-015 (aanmelden): ключ доступу і прив'язані Microsoft/Discord/Apple — коли вхід ними справді працює для цієї людини. */
-  for(const id of await extraAanmeldWegen(userId,skip?.method))if(!usable.some(u=>u.id===id))usable.push({id,bound:true});
+  for(const id of await extraAanmeldWegen(userId,skip?.method)){
+    if(['github','microsoft','discord','apple'].includes(id)&&!(await isAanbiederVoorGebruikers(id)))continue;
+    if(!usable.some(u=>u.id===id))usable.push({id,bound:true});
+  }
   return usable;
 }
 

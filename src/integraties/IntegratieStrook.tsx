@@ -7,6 +7,7 @@ import { GROEPEN, groepVan, registerVan, type DoelDienst } from '../../shared/in
 import { canonicalServiceUrl } from '../canoniek-dienst';
 import Logo from '../merk/MerkLogo';
 import { useCatalogusV2 } from './catalogus-vlag';
+import { useVlag } from '../functievlag-lezen';
 import { routeLang } from '../canoniek-navigatie';
 import HulpVraag from '../hulp/HulpVraag';
 import './integraties.css';
@@ -20,18 +21,19 @@ export function strookItems(dienst: DoelDienst, overslaan: readonly string[] = [
 
 export default function IntegratieStrook({ lang: taal, dienst, overslaan }: { lang?: 'uk' | 'nl'; dienst: DoelDienst; overslaan?: readonly string[] }) {
   const aan = useCatalogusV2() === true;
+  const koppelScheiding = useVlag('koppel-scheiding-v1', false);
   const lang: 'uk' | 'nl' = taal ?? (routeLang() === 'nl' ? 'nl' : 'uk');
   if (!aan) return null;
   const tr = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const { zichtbaar, inOntwikkeling } = strookItems(dienst, overslaan);
   if (!zichtbaar.length && !inOntwikkeling) return null;
-  let catalogus = ''; try { catalogus = canonicalServiceUrl('admin', 'directories', lang, true); } catch { catalogus = ''; }
+  let catalogus = ''; try { catalogus = koppelScheiding ? canonicalServiceUrl('hub', 'integrations', lang, true) : canonicalServiceUrl('admin', 'directories', lang, true); } catch { catalogus = ''; }
   return (
     <section className='is2' data-integratie-strook={dienst} aria-label={tr('Підключення для цього розділу', 'Koppelingen voor dit onderdeel')}>
       <div className='is2-kop'>
         <h3>{tr('Що можна підключити тут', 'Wat u hier kunt koppelen')}</h3>
         <HulpVraag k='integraties.strook' lang={lang} />
-        {catalogus ? <a className='ic2-knop' href={catalogus}>{tr('Увесь каталог', 'Hele catalogus')}</a> : null}
+        {catalogus ? <a className='ic2-knop' href={catalogus}>{koppelScheiding ? tr('Усі підключення', 'Alle koppelingen') : tr('Увесь каталог', 'Hele catalogus')}</a> : null}
       </div>
       <ul className='is2-lijst'>
         {zichtbaar.map((i) => { const g = groepVan(i, null); return (

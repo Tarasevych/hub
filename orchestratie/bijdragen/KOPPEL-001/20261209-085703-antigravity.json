@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "KOPPEL-001/20261209-085703-antigravity",
+  "taakId": "KOPPEL-001",
+  "tijd": "2026-12-09T08:57:03.414Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Початок повного аудиту 11 піддоменів, виправлення Microsoft OAuth/Entra та розмежування адмінської й клієнтської інтеграції."
+  },
+  "waarom": {
+    "uk": "Усунення AADSTS700016/unauthorized_client та дублювання налаштувань інтеграцій між піддоменами."
+  },
+  "tak": "feature/koppel-001-20261209-095700",
+  "pr": null
+}
