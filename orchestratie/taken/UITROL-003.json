@@ -9,12 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-09T16:38:19.153Z",
-  "bijgewerkt": "2026-12-09T17:04:08.798Z",
+  "bijgewerkt": "2026-12-09T18:23:43.557Z",
   "omschrijving": "Прискорення сторінки /updates, усунення конфліктів контексту вкладки/вікна, миттєвий вибір версії GitHub та одне підтвердження Passkey замість двох",
   "kanaal": "github_pr",
   "overdrachten": [],
-  "releaseVersie": "20261209-170500",
-  "releaseSha256": "9968afaea11750b6f3f016c0991eb5a0c1193a59bb18ec2f2cdb2eee6463fcd2",
-  "releaseCommit": "18f157d237d9a471e1ca7b1c4daebf4f9d07c4ba",
-  "releaseZip": "mijn-ruimte-20261209-170500-antigravity-overdracht.zip"
+  "releaseVersie": "20261209-192500",
+  "releaseSha256": "96db179c15052adfc3e942571c02efc80c46652ac806f97d150e97ad4159f7db",
+  "releaseCommit": "a60ccaaf07de95c462960537a771c58a3aa3f84f",
+  "releaseZip": "mijn-ruimte-20261209-192500-antigravity-overdracht.zip"
 }
