@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "versie": "20261209-170500",
-  "aangemaakt": "2026-12-09T17:05:00+01:00",
+  "versie": "20261209-192500",
+  "aangemaakt": "2026-12-09T19:25:00+01:00",
   "herkomst": "git: fix/uitrol-003-20261209-174000 (basis RELEASE-002 20261209-151000 @ d2f8260a)",
   "auteur": "Тарасевич Павло",
   "zonderAi": false,
@@ -41,7 +41,8 @@
       "fixes": [
         "Виправлено перехоплення кукі tsv_tab_overdracht між відкритими вкладками у src/tab-context.ts (одноразове споживання, захист наявного window.name, усунено перезапис document.cookie на кожному рендері).",
         "Усунено гонку techVolgnummer між tech-opslag.ts і ruimtes-opslag.ts, яка скидала відповідь першого /api/owner/tech/status і затримувала екран на «Перевіряємо технічний профіль…».",
-        "Вимкнено безумовний 3-секундний таймер перерендеру у UitrolAchtergrondBand.tsx у простої та зайві перерендери BeheerConsoleWeergave на кожному опитуванні."
+        "Вимкнено безумовний 3-секундний таймер перерендеру у UitrolAchtergrondBand.tsx у простої та зайві перерендери BeheerConsoleWeergave на кожному опитуванні.",
+        "Усунено статичне протікання технічного модуля BeheerAiBeleidWeergave (і assets/tech/fouten) у відкриті бандли AgentenCentraalSysteem / McpDienstWeergave через src/agenten/beleid-ondertekenen.ts (чисті помічники винесено у src/agenten/ai-beleid-hulp.ts) та виправлено кросплатформний CLI-запуск scripts/tech-bundels-controle.mjs на Windows."
       ],
       "beperkingen": [
         "Усі зміни набувають чинності одразу після встановлення без додаткового вмикання прапорців (zonderVlag: herstel); обов’язкове підтвердження встановлення ключем доступу (Passkey) збережено без змін."
@@ -60,7 +61,8 @@
       "fixes": [
         "Overname van tsv_tab_overdracht tussen open tabbladen in src/tab-context.ts hersteld (eenmalig verbruik, bestaand window.name nooit overschrijven, geen document.cookie-schrijfacties per render).",
         "Raceconditie op techVolgnummer tussen tech-opslag.ts en ruimtes-opslag.ts opgelost waardoor /api/owner/tech/status niet langer werd weggegooid.",
-        "Onvoorwaardelijke 3-secondentimer in UitrolAchtergrondBand.tsx in ruststand en onnodige herrenders van BeheerConsoleWeergave op elke poll verwijderd."
+        "Onvoorwaardelijke 3-secondentimer in UitrolAchtergrondBand.tsx in ruststand en onnodige herrenders van BeheerConsoleWeergave op elke poll verwijderd.",
+        "Statische lekkage van BeheerAiBeleidWeergave (en assets/tech/fouten) naar openbare bundels via src/agenten/beleid-ondertekenen.ts opgelost (zuivere helpers verplaatst naar src/agenten/ai-beleid-hulp.ts) en Windows-CLI-aanroep van scripts/tech-bundels-controle.mjs hersteld."
       ],
       "beperkingen": [
         "Alle verbeteringen werken direct na installatie zonder extra functievlag (zonderVlag: herstel); de verplichte Passkey-goedkeuring voor installatie blijft ongewijzigd."

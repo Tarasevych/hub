@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { checker } from './hulp/nep-google';
 import { nepBrowser } from './hulp/nep-browser';
 import { uitrolGithubOntvangenRoutes } from '../../backend/uitrol-github-ontvangen';
+import { deelFoutTekst, verwachteUitdaging } from '../../src/agenten/ai-beleid-hulp';
 
 function geheugenOpslag(): Storage {
   const m = new Map<string, string>();
@@ -241,6 +242,30 @@ export async function main(): Promise<number> {
     goedkTs.includes('zorgVoorEigenaarUploadGrant')
       && goedkTs.includes('geslotenWachtVersies')
       && stroomTs.includes('stroomSyncVingerafdruk'),
+  );
+
+  // ---------------------------------------------------------------- 6. Ізоляція технічних бандлів (assets/tech/) та кросплатформний контроль
+  const beleidOndertekenenTs = readFileSync('src/agenten/beleid-ondertekenen.ts', 'utf8');
+  const techControleMjs = readFileSync('scripts/tech-bundels-controle.mjs', 'utf8');
+  check(
+    'beleid-ondertekenen.ts: відкритий модуль не імпортує статично технічну сторінку BeheerAiBeleidWeergave або src/uitrol/',
+    beleidOndertekenenTs.includes("from './ai-beleid-hulp'")
+      && !/from\s+['"][^'"]*BeheerAiBeleidWeergave['"]/.test(beleidOndertekenenTs)
+      && !/from\s+['"][^'"]*uitrol\/fouten['"]/.test(beleidOndertekenenTs),
+  );
+  const uitd = await verwachteUitdaging({ version: 1, seq: 1, agents: {} } as never, 'nonce-1', 1700000000);
+  const fout502 = deelFoutTekst('uk', 'overzicht', 'HTTP_502');
+  check(
+    'ai-beleid-hulp.ts: WYSIWYS-хеш/challenge та людиночитабельна помилка HTTP_502 працюють без залежності від src/uitrol/',
+    /^[0-9a-f]{64}$/.test(uitd.hash)
+      && uitd.challenge.length > 20
+      && fout502.includes('502')
+      && !fout502.includes('HTTP_502'),
+    JSON.stringify({ hashLen: uitd.hash.length, challengeLen: uitd.challenge.length, fout502 }),
+  );
+  check(
+    'tech-bundels-controle.mjs: кросплатформний CLI-запуск через pathToFileURL(resolve(process.argv[1]))',
+    techControleMjs.includes('pathToFileURL(resolve(process.argv[1])).href'),
   );
 
   return einde();

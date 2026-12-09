@@ -35,7 +35,10 @@
         "backend/uitrol-github-ontvangen.ts",
         "backend/uitrol-goedkeuring.ts",
         "backend/uitrol-beleid-sync.ts",
-        "backend/uitrol-stroom.ts"
+        "backend/uitrol-stroom.ts",
+        "src/agenten/beleid-ondertekenen.ts",
+        "src/agenten/ai-beleid-hulp.ts",
+        "scripts/tech-bundels-controle.mjs"
       ]
     }
   ],
@@ -51,6 +54,10 @@
     {
       "tijd": "2026-12-09T16:50:00Z",
       "stap": "Реалізовано всі виправлення фронтенду й бекенду, створено спеціалізований модульний тест tests/eenheid/uitrol-003-snelheid-en-een-klik-20261209.test.ts (12/12) та прогнано 15 наборів регресійних тестів (359/359), typecheck:server і повний production build."
+    },
+    {
+      "tijd": "2026-12-09T18:20:00Z",
+      "stap": "Після відхилення пробної збірки 20261209-170500 на сервері через tech-bundels-controle (відкритий src/agenten/beleid-ondertekenen.ts статично імпортував 2 утиліти з технічного BeheerAiBeleidWeergave.tsx, тягнучи assets/tech/fouten-*.js у відкриті чанки; на Windows скрипт пропускав CLI-перевірку через порівняння file://) винесено 2 чисті утиліти у src/agenten/ai-beleid-hulp.ts і виправлено CLI-запуск scripts/tech-bundels-controle.mjs; повна збірка пройшла ([tech-assets] in orde: 27 технічних бандлів, 0 помилок)."
     }
   ],
   "keuzes": [
@@ -86,16 +93,19 @@
     { "soort": "gewijzigd", "pad": "backend/uitrol-goedkeuring.ts", "omschrijving": "Автоматичне забезпечення власного права завантаження для підтвердженого власника без step-up #1; паралелізація overzicht, тротлінг прибирання та кеш закритих сповіщень і політики." },
     { "soort": "gewijzigd", "pad": "backend/uitrol-beleid-sync.ts", "omschrijving": "Повторне використання одного розрахунку beleidPerAgent() замість трьох та паралельні запити в agentTegels." },
     { "soort": "gewijzigd", "pad": "backend/uitrol-stroom.ts", "omschrijving": "Перевірка відбитка стану (stroomSyncVingerafdruk), щоб повторні читання /stroom/stand не виконували 15–20 повторних SQL-записів." },
-    { "soort": "toegevoegd", "pad": "tests/eenheid/uitrol-003-snelheid-en-een-klik-20261209.test.ts", "omschrijving": "Модульні перевірки (12/12) ізоляції tab-context, відсутності гонки tech-opslag, дедуплікації client.ts, одного Passkey на /github/ophalen та оптимізацій фронтенду/бекенду." }
+    { "soort": "toegevoegd", "pad": "src/agenten/ai-beleid-hulp.ts", "omschrijving": "Винесено чисті відкриті помічники verwachteUitdaging і deelFoutTekst для ter-plaatse підпису політики доступу ШІ без статичного імпорту технічних модулів." },
+    { "soort": "gewijzigd", "pad": "src/agenten/beleid-ondertekenen.ts", "omschrijving": "Замінено статичний імпорт із технічного BeheerAiBeleidWeergave на відкритий ./ai-beleid-hulp, що повністю ізолює assets/tech/BeheerAiBeleidWeergave та assets/tech/fouten." },
+    { "soort": "gewijzigd", "pad": "scripts/tech-bundels-controle.mjs", "omschrijving": "Виправлено порівняння import.meta.url через pathToFileURL(resolve(process.argv[1])).href, щоб перевірка технічних бандлів однаково виконувалася і на Linux, і на Windows." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/uitrol-003-snelheid-en-een-klik-20261209.test.ts", "omschrijving": "Модульні перевірки ізоляції tab-context, відсутності гонки tech-opslag, дедуплікації client.ts, одного Passkey на /github/ophalen, ізоляції tech-бандлів та оптимізацій фронтенду/бекенду." }
   ],
   "controles": [
     {
-      "opdracht": "node scripts/eenheidstests.mjs uitrol-003-snelheid-en-een-klik-20261209 + 14 регресійних наборів",
-      "uitkomst": "Пройдено 359/359 перевірок: uitrol-003 (12/12), uitrol-centrering (11/11), upd-010 (16/16), site-001-toestemming (32/32), wissel-en-uitrol (20/20), gate2-vlaggen-en-uitrol (6/6), uitrol-pijplijn (19/19), uitrol-codes (17/17), uitrol-conveyor (37/37), uitrol-tijden (9/9), site-001-snelheid (64/64), klassiek-010a (14/14), sec-002-g07 (53/53), tech-ruimte-f5 (8/8), perf-001 (41/41)."
+      "opdracht": "node scripts/eenheidstests.mjs uitrol-003-snelheid-en-een-klik-20261209 + 16 регресійних наборів",
+      "uitkomst": "Пройдено 463/463 перевірок: uitrol-003 (15/15), uitrol-centrering (11/11), upd-010 (16/16), agentscheiding (9/9), agent-verbinden (92/92), site-001-toestemming (32/32), wissel-en-uitrol (20/20), gate2-vlaggen-en-uitrol (6/6), uitrol-pijplijn (19/19), uitrol-codes (17/17), uitrol-conveyor (37/37), uitrol-tijden (9/9), site-001-snelheid (64/64), klassiek-010a (14/14), sec-002-g07 (53/53), tech-ruimte-f5 (8/8), perf-001 (41/41)."
     },
     {
       "opdracht": "npm run typecheck:server && npm run build && node scripts/tech-bundels-controle.mjs dist && node scripts/zoek-ui-catalogus.mjs --controle",
-      "uitkomst": "Вихід 0: typecheck:server (0 помилок), усі 14 статичних аудитів, vite build (BeheerConsoleWeergave 1129→96,2 КБ, BeheerUitrolWeergave 340 КБ), tech-bundels-controle OK, build:server OK, каталог пошуку actueel (2642 елементи)."
+      "uitkomst": "Вихід 0: typecheck:server (0 помилок), усі 14 статичних аудитів, vite build (BeheerConsoleWeergave 1129→96,2 КБ, BeheerUitrolWeergave 348 КБ), [tech-assets] in orde: 27 технічних бандлів у assets/tech/, 891 відкритих, 0 статичних посилань на технічні бандли; build:server OK; каталог пошуку actueel (2642 елементи)."
     },
     {
       "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs",
