@@ -75,7 +75,24 @@ export function converteerSectieNaarWerkbladBlok(
   if (!sectie || typeof sectie !== 'object' || Array.isArray(sectie)) {
     return { ok: false, code: 'SECTIE_ONGELDIG', fouten: ['SECTIE_NIET_OBJECT'] };
   }
-  const s = sectie as SiteSectie;
+  const raw = sectie as Partial<SiteSectie>;
+  if (typeof raw.naam !== 'string' || !raw.naam.trim()) {
+    return { ok: false, code: 'SECTIE_ONGELDIG', fouten: ['SECTIE_NAAM_ONTBREEKT'] };
+  }
+  const s: SiteSectie = {
+    ...raw,
+    id: typeof raw.id === 'string' ? raw.id : '',
+    naam: raw.naam.trim(),
+    semantiek: raw.semantiek ?? 'section',
+    indeling: raw.indeling ?? 'raster',
+    maxBreedtePx: typeof raw.maxBreedtePx === 'number' && Number.isFinite(raw.maxBreedtePx) ? raw.maxBreedtePx : 1160,
+    minHoogtePx: typeof raw.minHoogtePx === 'number' && Number.isFinite(raw.minHoogtePx) ? raw.minHoogtePx : 200,
+    paddingY: typeof raw.paddingY === 'number' && Number.isFinite(raw.paddingY) ? raw.paddingY : 32,
+    paddingX: typeof raw.paddingX === 'number' && Number.isFinite(raw.paddingX) ? raw.paddingX : 24,
+    gapPx: typeof raw.gapPx === 'number' && Number.isFinite(raw.gapPx) ? raw.gapPx : 16,
+    achtergrond: typeof raw.achtergrond === 'string' && raw.achtergrond.trim() ? raw.achtergrond : '#ffffff',
+    kinderen: Array.isArray(raw.kinderen) ? raw.kinderen : [],
+  };
   const pagCheck = valideerPagina(synthetischePaginaMetSectie(s));
   if (!pagCheck.ok) {
     return { ok: false, code: 'SECTIE_ONGELDIG', fouten: pagCheck.fouten };

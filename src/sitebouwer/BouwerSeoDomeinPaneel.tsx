@@ -90,6 +90,12 @@ export default function BouwerSeoDomeinPaneel({
     void laadOverzicht();
   }, [laadOverzicht]);
 
+  useEffect(() => {
+    setVoorstellen([]);
+    setFout(null);
+    setMelding(null);
+  }, [actiefPagina.id]);
+
   const liveMetaHtml = useMemo(
     () => bouwPaginaSeoMetaHtml({ doc, pagina: actiefPagina, seo: seoExtra, basisUrl }),
     [doc, actiefPagina, seoExtra, basisUrl],
@@ -142,9 +148,10 @@ export default function BouwerSeoDomeinPaneel({
       await api.post('/api/owner/sitebouwer/vitrine/seo/optimaliseren', {
         siteId: doc.site.id,
         paginaId: actiefPagina.id,
-        pagina: actiefPagina,
+        pagina: bijgewerkt,
         taal,
         toepassen: true,
+        opslaan: false,
         service: 'hub',
         tabContext,
       });

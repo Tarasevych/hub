@@ -12,7 +12,7 @@ import { canoniekDomein } from '../shared/domein-idna';
 import type { HostDoel } from '../shared/eigen-domeinen-model';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { compileerSiteNaarStatisch, escHtml } from '../shared/sitebouwer-compiler';
-import type { BouwerTaal, SiteDocument, SitePagina } from '../shared/sitebouwer-model';
+import { valideerPagina, type BouwerTaal, type SiteDocument, type SitePagina } from '../shared/sitebouwer-model';
 import {
   bouwPaginaSeoMetaHtml,
   genereerSeoOptimalisatieVoorstellen,
@@ -60,7 +60,7 @@ function normaliseerHost(raw: string): string {
 /** Сховище вітрини в пам’яті з ізоляцією за (userId, ruimte) — для швидких одиничних тестів. */
 export function geheugenSiteBouwerVitrineOpslag(siteOpslag?: SiteBouwerOpslag): SiteBouwerVitrineOpslag {
   type OpgeslagenRedirect = RedirectRegel & { siteId: string; eigenaarKey: string };
-  type OpgeslagenDomein = DomeinKoppeling & { eigenaarKey: string; siteSlug?: string };
+  type OpgeslagenDomein = DomeinKoppeling & { eigenaarKey: string; siteSlug?: string; siteLade?: Lade };
 
   const redirects = new Map<string, OpgeslagenRedirect>();
   const domeinen = new Map<string, OpgeslagenDomein>();
@@ -91,6 +91,12 @@ export function geheugenSiteBouwerVitrineOpslag(siteOpslag?: SiteBouwerOpslag): 
       const res = voegRedirectVeiligToe(bestaande, invoer);
       if (!res.ok) {
         throw new SiteBouwerFout(res.code, 400, res.fout);
+      }
+      // Синхронно з UNIQUE (site_id, van_pad) у PostgreSQL: замінюємо неактивний запис із тим самим vanPad.
+      for (const [bestaandeId, r] of redirects.entries()) {
+        if (r.eigenaarKey === k && r.siteId === siteId && r.vanPad === res.regel.vanPad && bestaandeId !== res.regel.id) {
+          redirects.delete(bestaandeId);
+        }
       }
       const id = res.regel.id || randomUUID();
       const opgeslagen: OpgeslagenRedirect = { ...res.regel, id, siteId, eigenaarKey: k };
@@ -151,9 +157,10 @@ export function geheugenSiteBouwerVitrineOpslag(siteOpslag?: SiteBouwerOpslag): 
         bijgewerktOp: nu,
         eigenaarKey: k,
         siteSlug: doc?.site.slug,
+        siteLade: kloon(lade),
       };
       domeinen.set(nieuw.id, nieuw);
-      const { eigenaarKey: _e, siteSlug: _sl, ...uit } = nieuw;
+      const { eigenaarKey: _e, siteSlug: _sl, siteLade: _ld, ...uit } = nieuw;
       return kloon(uit);
     },
 
@@ -167,8 +174,14 @@ export function geheugenSiteBouwerVitrineOpslag(siteOpslag?: SiteBouwerOpslag): 
     async haalGepubliceerdeSiteOpHost(host) {
       const norm = normaliseerHost(host);
       const match = [...domeinen.values()].find((d) => d.domeinHost === norm && d.status === 'actief');
-      if (!match || !siteOpslag || !match.siteSlug) return null;
-      const doc = await siteOpslag.haalGepubliceerdeSiteOpSlug(match.siteSlug);
+      if (!match || !siteOpslag) return null;
+      let slug = match.siteSlug || '';
+      if (match.siteLade) {
+        const huidig = await siteOpslag.laadSite(match.siteLade, match.siteId).catch(() => null);
+        if (huidig?.doc.site.slug) slug = huidig.doc.site.slug;
+      }
+      if (!slug) return null;
+      const doc = await siteOpslag.haalGepubliceerdeSiteOpSlug(slug);
       if (!doc) return null;
       const rdrs = [...redirects.values()]
         .filter((r) => r.siteId === match.siteId && r.actief)
@@ -241,6 +254,23 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
 
       const val = voegRedirectVeiligToe(bestaande, invoer);
       if (!val.ok) throw new SiteBouwerFout(val.code, 400, val.fout);
+
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (typeof invoer.id === 'string' && uuidRe.test(invoer.id.trim())) {
+        const upd = (await q(
+          `UPDATE app.sitebouwer_redirects
+           SET van_pad = $5,
+               naar_pad = $6,
+               status_code = $7,
+               taal_code = $8,
+               actief = $9
+           WHERE id = $1::uuid AND site_id = $2 AND user_id = $3 AND ruimte = $4
+           RETURNING id, van_pad, naar_pad, status_code, taal_code, actief`,
+          [invoer.id.trim(), siteId, lade.userId, lade.ruimte, val.regel.vanPad, val.regel.naarPad, val.regel.statusCode, val.regel.taalCode || '', val.regel.actief],
+        )).rows[0];
+        if (!upd) throw new SiteBouwerFout('REDIRECT_NIET_GEVONDEN', 404);
+        return mapRedirectRow(upd);
+      }
 
       const r = (await q(
         `INSERT INTO app.sitebouwer_redirects (user_id, ruimte, site_id, van_pad, naar_pad, status_code, taal_code, actief)
@@ -391,9 +421,9 @@ export interface VitrineAntwoord {
 function injecteerSeoMeta(html: string, metaHtml: string): string {
   const re = /<title>[\s\S]*?<\/title>\s*<meta name="description"[^>]*\/>/i;
   if (re.test(html)) {
-    return html.replace(re, metaHtml);
+    return html.replace(re, () => metaHtml);
   }
-  return html.replace('</head>', `${metaHtml}\n</head>`);
+  return html.replace('</head>', () => `${metaHtml}\n</head>`);
 }
 
 function vitrineFoutHtml(titel: string, bericht: string): string {
@@ -453,25 +483,39 @@ export async function behandelVitrineVerzoek(
   }
 
   const { doc, redirects } = gevonden;
-  const normPad = normaliseerRedirectPad(invoer.pad || '/') || '/';
-
-  // 1) Спершу перевіряємо 301/302 перенаправлення
-  const redirectHit = zoekRedirectVoorPad(redirects, normPad);
-  if (redirectHit) {
+  const ruwPad = String(invoer.pad || '/');
+  const normPad = normaliseerRedirectPad(ruwPad);
+  if (!normPad) {
     return {
-      status: redirectHit.statusCode,
-      headers: {
-        ...basisKoppen,
-        Location: redirectHit.naarPad,
-        'Cache-Control': redirectHit.statusCode === 301 ? 'public, max-age=60' : 'no-store',
-        'Content-Type': 'text/plain; charset=utf-8',
-      },
-      body: methode === 'HEAD' ? '' : `Redirect ${redirectHit.statusCode} -> ${redirectHit.naarPad}`,
+      status: 404,
+      headers: { ...basisKoppen, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      body: methode === 'HEAD' ? '' : vitrineFoutHtml('404', 'Некоректний шлях сторінки.'),
     };
   }
 
   const basisPad = invoer.slugFallback ? `/s/${doc.site.slug}` : '';
   const basisUrl = host ? `https://${host}` : undefined;
+  const canonicalBasisUrl = basisUrl ? `${basisUrl}${basisPad}` : undefined;
+
+  // 1) Спершу перевіряємо 301/302 перенаправлення
+  const redirectHit = zoekRedirectVoorPad(redirects, normPad);
+  if (redirectHit) {
+    const schoonDoel = redirectHit.naarPad.replace(/[\r\n\u0000-\u001f\u007f]/g, '');
+    const doelLocatie = basisPad && schoonDoel.startsWith('/')
+      ? `${basisPad}${schoonDoel === '/' ? '' : schoonDoel}`
+      : schoonDoel;
+    return {
+      status: redirectHit.statusCode,
+      headers: {
+        ...basisKoppen,
+        Location: doelLocatie,
+        'Cache-Control': redirectHit.statusCode === 301 ? 'public, max-age=60' : 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+      },
+      body: methode === 'HEAD' ? '' : `Redirect ${redirectHit.statusCode} -> ${doelLocatie}`,
+    };
+  }
+
   const uitvoer = compileerSiteNaarStatisch(doc, { basisPad });
 
   // 2) Статичні ресурси, sitemap.xml та robots.txt
@@ -516,7 +560,7 @@ export async function behandelVitrineVerzoek(
       const key404 = pag404.pad === '/' ? 'index.html' : `${pag404.pad.replace(/^\/+/, '')}/index.html`;
       const html404 = injecteerSeoMeta(
         uitvoer.bestanden[key404] || vitrineFoutHtml('404', 'Сторінку не знайдено.'),
-        bouwPaginaSeoMetaHtml({ doc, pagina: pag404, basisUrl }),
+        bouwPaginaSeoMetaHtml({ doc, pagina: pag404, basisUrl: canonicalBasisUrl }),
       );
       return {
         status: 404,
@@ -545,7 +589,7 @@ export async function behandelVitrineVerzoek(
     doc,
     pagina,
     seo: pagina.seo as SeoUitgebreid,
-    basisUrl,
+    basisUrl: canonicalBasisUrl,
   });
   const verrijktHtml = injecteerSeoMeta(ruweHtml, seoHtml);
 
@@ -723,7 +767,16 @@ export function createSiteBouwerVitrineRoutes(deps: SiteBouwerVitrineRouteDeps) 
         const paginaId = String(r.body.paginaId || '');
         const geladen = await opslag.laadSite(r.lade, siteId);
         if (!geladen) return json({ ok: false, error: 'SITE_NIET_GEVONDEN' }, 404);
-        const pagina = geladen.doc.paginas.find((p) => p.id === paginaId) || (r.body.pagina as SitePagina | undefined);
+        const opgeslagenPagina = geladen.doc.paginas.find((p) => p.id === paginaId);
+        const bodyPagina = r.body.pagina && typeof r.body.pagina === 'object' && !Array.isArray(r.body.pagina)
+          ? (r.body.pagina as SitePagina)
+          : undefined;
+        let pagina = opgeslagenPagina;
+        if (bodyPagina) {
+          const chk = valideerPagina(bodyPagina);
+          if (!chk.ok) return json({ ok: false, error: 'PAGINA_ONGELDIG', details: chk.fouten }, 400);
+          pagina = bodyPagina;
+        }
         if (!pagina || !Array.isArray(pagina.secties)) {
           return json({ ok: false, error: 'PAGINA_NIET_GEVONDEN' }, 404);
         }
@@ -732,16 +785,29 @@ export function createSiteBouwerVitrineRoutes(deps: SiteBouwerVitrineRouteDeps) 
         const toegepast = r.body.toepassen === true
           ? pasAlleSeoVoorstellenToe(pagina, voorstellen)
           : { pagina, toegepastAantal: 0 };
+        let resultaatPagina = toegepast.pagina;
         if (r.body.toepassen === true && toegepast.toegepastAantal > 0) {
-          await audit(r.auth.user.id, 'owner.sitebouwer.vitrine.seo', r.lade, { siteId, paginaId: pagina.id, toegepastAantal: toegepast.toegepastAantal });
+          if (r.body.opslaan !== false && opgeslagenPagina && (!bodyPagina || r.body.opslaan === true)) {
+            const bewaard = await opslag.bewaarPagina(r.lade, {
+              siteId,
+              paginaId: opgeslagenPagina.id,
+              verwachteVersie: opgeslagenPagina.versie,
+              titel: toegepast.pagina.titel,
+              seo: toegepast.pagina.seo,
+              secties: toegepast.pagina.secties,
+              bron: 'ai',
+            });
+            resultaatPagina = bewaard.pagina;
+          }
+          await audit(r.auth.user.id, 'owner.sitebouwer.vitrine.seo', r.lade, { siteId, paginaId: resultaatPagina.id, toegepastAantal: toegepast.toegepastAantal });
         }
         return json({
           ok: true,
           voorstellen,
           toegepastAantal: toegepast.toegepastAantal,
           voor: pagina.seo,
-          na: toegepast.pagina.seo,
-          pagina: toegepast.pagina,
+          na: resultaatPagina.seo,
+          pagina: resultaatPagina,
         });
       } catch (e) { return afhandelen(e); }
     }],

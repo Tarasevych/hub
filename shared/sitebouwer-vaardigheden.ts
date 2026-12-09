@@ -373,7 +373,7 @@ export function genereerSiteBouwerSkillMd(
   const domeinen = opties.domeinHosts?.length ? opties.domeinHosts.join(', ') : (uk ? '(власний домен ще не прив’язано)' : '(nog geen eigen domein gekoppeld)');
 
   const paginasTabel = doc.paginas
-    .map((p) => `| \`${p.id}\` | \`${p.pad}\` | ${p.titel.replace(/\|/g, '\\|')} | v${p.versie} | ${p.secties.length} |`)
+    .map((p) => `| \`${p.id}\` | \`${p.pad}\` | ${p.titel.replace(/[\r\n]+/g, ' ').replace(/\|/g, '\\|')} | v${p.versie} | ${p.secties.length} |`)
     .join('\n');
 
   const toolsTabel = SITEBOUWER_AI_HULPMIDDELEN
@@ -386,7 +386,7 @@ export function genereerSiteBouwerSkillMd(
       '',
       t.description,
       '',
-      `- **Endpoint:** \`POST ${t.endpoint}\``,
+      `- **Endpoint:** \`${t.endpoint.startsWith('client:') ? t.endpoint : `POST ${t.endpoint}`}\``,
       `- **Activated:** \`${t.activated}\``,
       '',
       '```json',
@@ -395,16 +395,18 @@ export function genereerSiteBouwerSkillMd(
     ].join('\n'))
     .join('\n\n');
 
+  const veiligeYamlTitel = doc.site.titel.replace(/[\r\n\\]+/g, ' ').replace(/"/g, "'").trim();
+
   if (uk) {
     return [
       '---',
       `name: sitebouwer-${doc.site.slug}`,
-      `description: "Відкрита навичка керування сайтом «${doc.site.titel.replace(/"/g, "'")}» (${doc.site.slug}) у Mijn Ruimte SiteBouwer без прив’язки до сторонніх хмар."`,
+      `description: "Відкрита навичка керування сайтом «${veiligeYamlTitel}» (${doc.site.slug}) у Mijn Ruimte SiteBouwer без прив’язки до сторонніх хмар."`,
       'license: open-self-hosted',
       'compatibility: Mijn Ruimte SiteBouwer v1+ / MCP / Open Agent Tools',
       '---',
       '',
-      `# SiteBouwer Open Skill — ${doc.site.titel}`,
+      `# SiteBouwer Open Skill — ${veiligeYamlTitel}`,
       '',
       'Цей файл описує відкриту структуру сайту, доступні маршрути API та типізовані схеми інструментів (`SITEBOUWER_AI_HULPMIDDELEN`), щоб будь-який сумісний ШІ-асистент міг редагувати, перевіряти й експортувати сайт без vendor lock-in.',
       '',
@@ -442,7 +444,7 @@ export function genereerSiteBouwerSkillMd(
   return [
     '---',
     `name: sitebouwer-${doc.site.slug}`,
-    `description: "Open vaardigheid voor het beheren van website «${doc.site.titel.replace(/"/g, "'")}» (${doc.site.slug}) in Mijn Ruimte SiteBouwer zonder vendor lock-in."`,
+    `description: "Open vaardigheid voor het beheren van website «${veiligeYamlTitel}» (${doc.site.slug}) in Mijn Ruimte SiteBouwer zonder vendor lock-in."`,
     'license: open-self-hosted',
     'compatibility: Mijn Ruimte SiteBouwer v1+ / MCP / Open Agent Tools',
     '---',

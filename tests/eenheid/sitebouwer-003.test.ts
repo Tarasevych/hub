@@ -352,5 +352,147 @@ export async function main(): Promise<number> {
     vuileBestanden.length === 0 && sharedRein && geenVlagImport,
   );
 
+  // 10. Регресійні перевірки: $'-екранування, /s/<slug> redirect+canonical, обрізка довгих заголовків,
+  // часткова секція без crash 500, зміна slug домену, збереження SEO-оптимізації та безпека YAML/URL
+  const dollarTitelDoc = bouwStartSiteDocument({
+    id: 'site-dollar-1',
+    titel: "Promo $' Deal $& $1",
+    slug: 'promo-dollar',
+    sjabloonId: 'leeg',
+    taal: 'uk',
+  });
+  dollarTitelDoc.paginas[0].seo = {
+    titel: "Promo $' Deal $& $1",
+    beschrijving: "Опис з $' та $& символами для перевірки replace",
+  };
+  await siteOpslag.maakSite(ladeA, { titel: 'Тимчасовий', slug: 'temp-slug', sjabloonId: 'leeg', taal: 'uk' });
+  const tempSites = await siteOpslag.lijstSites(ladeA);
+  const slugChangeSite = tempSites.find((s) => s.slug === 'temp-slug');
+  if (slugChangeSite) {
+    await vitrineOpslag.koppelDomein(ladeA, slugChangeSite.id, { domeinHost: 'rename.example.com', isPrimair: true });
+    await siteOpslag.bewaarSiteMeta(ladeA, { siteId: slugChangeSite.id, verwachteVersie: 1, slug: 'renamed-slug', titel: 'Оновлений Slug' });
+    await siteOpslag.publiceerSite(ladeA, slugChangeSite.id, 'Після перейменування slug');
+  }
+  const resRenamedHost = await behandelVitrineVerzoek(
+    { host: 'rename.example.com', pad: '/' },
+    { vitrineOpslag, siteOpslag },
+  );
+
+  const resSlugRedir = await behandelVitrineVerzoek(
+    { host: 'hub.tarasevych.com', pad: '/stara-str', slugFallback: gemaakteSite.site.slug },
+    { vitrineOpslag, siteOpslag },
+  );
+  const resSlugCanon = await behandelVitrineVerzoek(
+    { host: 'hub.tarasevych.com', pad: '/poslugy', slugFallback: gemaakteSite.site.slug },
+    { vitrineOpslag, siteOpslag },
+  );
+  const resProtoRel = await behandelVitrineVerzoek(
+    { host: 'keramika.example.com', pad: '//evil.com' },
+    { vitrineOpslag, siteOpslag },
+  );
+
+  // Довгий заголовок з коротким першим словом + довгим другим (>60)
+  const langTitelPag = JSON.parse(JSON.stringify(seoTestDoc.paginas[0])) as typeof seoTestDoc.paginas[0];
+  langTitelPag.seo = { titel: 'Shop SupercalifragilisticexpialidociousLongBrandNameWithNoSpaces123', beschrijving: 'Опис достатньої довжини для пошуку щоб уникнути зайвих правок у заголовку та мати коректний результат 123456' };
+  const langVoorstel = genereerSeoOptimalisatieVoorstellen(seoTestDoc, langTitelPag, 'uk').find((v) => v.soort === 'titel');
+
+  // Невалідний canonicalBaseUrl із пробілом + вкладений FAQ у container
+  const badCanonHtml = bouwPaginaSeoMetaHtml({
+    doc: dollarTitelDoc,
+    pagina: {
+      ...dollarTitelDoc.paginas[0],
+      secties: [{
+        id: 'sec-faq',
+        naam: 'FAQ',
+        semantiek: 'section',
+        indeling: 'kolom',
+        maxBreedtePx: 1160,
+        minHoogtePx: 100,
+        paddingY: 20,
+        paddingX: 20,
+        gapPx: 12,
+        achtergrond: '#ffffff',
+        kinderen: [{
+          id: 'cnt-faq',
+          soort: 'container',
+          stijl: {},
+          kinderen: [{ id: 'q-1', soort: 'kaart', tekst: 'Питання?', subtekst: 'Відповідь.', stijl: {} }],
+        }],
+      }],
+    },
+    basisUrl: 'https://bad host/path',
+    seo: { schemaSoort: 'FAQPage', jsonLdData: { '@context': 'https://evil.example' } },
+  });
+
+  // Збереження неактивного та повторного активного redirect без дублікатів у пам’яті
+  await vitrineOpslag.zetRedirect(ladeA, gemaakteSite.site.id, { vanPad: '/inactief', naarPad: '/poslugy', statusCode: 302, actief: false });
+  await vitrineOpslag.zetRedirect(ladeA, gemaakteSite.site.id, { vanPad: '/inactief', naarPad: '/', statusCode: 301, actief: true });
+  const naDubbelRedirects = await vitrineOpslag.lijstRedirects(ladeA, gemaakteSite.site.id);
+
+  // Часткова секція без naam на werkblad/sectie-sturen -> чиста 400 (не crash 500)
+  const resPartieleSectie = await wSturen({ event: {}, body: { sectie: { id: 'sec-partial', kinderen: [] } } });
+
+  // Повторне застосування SEO-оптимізації через API реально зберігає зміни в opslag
+  const seoSaveSite = await siteOpslag.maakSite(ladeA, { titel: 'Малий', slug: 'seo-save-test', sjabloonId: 'leeg', taal: 'uk' });
+  const resSeoPersist = await vSeoOpt({
+    event: {},
+    body: { siteId: seoSaveSite.site.id, paginaId: seoSaveSite.paginas[0].id, toepassen: true },
+  });
+  const geladenNaSeo = await siteOpslag.laadSite(ladeA, seoSaveSite.site.id);
+
+  // Перевірка $' у injecteerSeoMeta через поведінку вітрини
+  const dollarSite = await siteOpslag.maakSite(ladeA, { titel: "Promo $' Deal", slug: 'dollar-site', sjabloonId: 'leeg', taal: 'uk' });
+  await siteOpslag.bewaarPagina(ladeA, {
+    siteId: dollarSite.site.id,
+    paginaId: dollarSite.paginas[0].id,
+    verwachteVersie: 1,
+    seo: { titel: "Promo $' Deal $& $1", beschrijving: "Опис $' тест" },
+    secties: dollarSite.paginas[0].secties,
+  });
+  await siteOpslag.publiceerSite(ladeA, dollarSite.site.id);
+  const resDollarHtml = await behandelVitrineVerzoek(
+    { host: 'hub.tarasevych.com', pad: '/', slugFallback: 'dollar-site' },
+    { vitrineOpslag, siteOpslag },
+  );
+
+  // YAML frontmatter із переведенням рядка у назві сайту та client: endpoint
+  const yamlSkill = genereerSiteBouwerSkillMd({
+    ...gemaakteSite,
+    site: { ...gemaakteSite.site, titel: 'Сайт\nmalicious: true' },
+  }, 'uk');
+
+  check(
+    'injecteerSeoMeta не пошкоджує HTML через $’ / $& / $1 і оновлений slug домену підхоплюється вітриною',
+    resDollarHtml.status === 200
+      && (resDollarHtml.body.match(/<\/head>/gi)?.length ?? 0) === 1
+      && resDollarHtml.body.includes('Promo $&#39; Deal $&amp; $1')
+      && resRenamedHost.status === 200
+      && resRenamedHost.body.includes('Оновлений Slug'),
+  );
+  check(
+    'вітрина на /s/<slug> зберігає префікс у redirect/canonical і відхиляє //evil.com (404)',
+    resSlugRedir.status === 301
+      && resSlugRedir.headers.Location === `/s/${gemaakteSite.site.slug}/poslugy`
+      && resSlugCanon.status === 200
+      && resSlugCanon.body.includes(`<link rel="canonical" href="https://hub.tarasevych.com/s/${gemaakteSite.site.slug}/poslugy" />`)
+      && resProtoRel.status === 404,
+  );
+  check(
+    'SEO-оптимізатор тримає довжину 30–60 символів, відсіює невалідний canonicalBaseUrl і збирає вкладений FAQ',
+    Boolean(langVoorstel && langVoorstel.na.length >= 30 && langVoorstel.na.length <= 60)
+      && !badCanonHtml.includes('rel="canonical"')
+      && badCanonHtml.includes('https://schema.org')
+      && badCanonHtml.includes('Питання?'),
+  );
+  check(
+    'перенаправлення не дублюються при заміні неактивних, часткова секція дає 400, SEO зберігається в opslag, а SKILL.md чистий',
+    naDubbelRedirects.filter((r) => r.vanPad === '/inactief').length === 1
+      && resPartieleSectie.statusCode === 400
+      && resSeoPersist.statusCode === 200
+      && Boolean(geladenNaSeo && geladenNaSeo.doc.paginas[0].versie > 1 && (geladenNaSeo.doc.paginas[0].seo.titel?.length ?? 0) >= 30)
+      && !yamlSkill.includes('POST client:maakSiteZip')
+      && !yamlSkill.includes('\nmalicious: true'),
+  );
+
   return einde();
 }

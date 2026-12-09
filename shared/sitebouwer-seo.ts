@@ -67,18 +67,24 @@ export function veiligJsonLd(data: unknown): string {
 function bouwCanonicalUrl(baseUrlRaw: string | undefined, pad: string): string {
   const schoonPad = pad === '/' ? '/' : `/${pad.replace(/^\/+|\/+$/g, '')}`;
   const base = SCHOON_TEKST(baseUrlRaw || '', 500).replace(/\/+$/, '');
-  if (!base) return '';
+  if (!base || /\s/.test(base)) return '';
   if (/^https?:\/\//i.test(base)) {
-    return `${base}${schoonPad === '/' ? '' : schoonPad}`;
+    try {
+      const parsed = new URL(base);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      const basisZonderSlash = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+      return `${basisZonderSlash}${schoonPad === '/' ? '' : schoonPad}`;
+    } catch {
+      return '';
+    }
   }
   return '';
 }
 
 function verzamelFaqUitSecties(secties: readonly SiteSectie[]): Array<{ '@type': 'Question'; name: string; acceptedAnswer: { '@type': 'Answer'; text: string } }> {
   const items: Array<{ '@type': 'Question'; name: string; acceptedAnswer: { '@type': 'Answer'; text: string } }> = [];
-  for (const s of secties) {
-    if (!/faq|питан|vraag|vragen/i.test(s.naam)) continue;
-    for (const el of s.kinderen) {
+  const verzamelElementen = (lijst: readonly SiteElement[]) => {
+    for (const el of lijst) {
       if (el.soort === 'kaart' && el.tekst && el.subtekst) {
         items.push({
           '@type': 'Question',
@@ -89,7 +95,12 @@ function verzamelFaqUitSecties(secties: readonly SiteSectie[]): Array<{ '@type':
           },
         });
       }
+      if (el.kinderen?.length) verzamelElementen(el.kinderen);
     }
+  };
+  for (const s of secties) {
+    if (!/faq|питан|vraag|vragen/i.test(s.naam)) continue;
+    verzamelElementen(s.kinderen);
   }
   return items;
 }
@@ -154,15 +165,18 @@ export function bouwPaginaSeoMetaHtml(invoer: {
     }
   }
 
-  const extraLd = (seo?.jsonLdData || paginaSeoExtra.jsonLdData || {}) as Record<string, unknown>;
+  const ruwExtraLd = seo?.jsonLdData ?? paginaSeoExtra.jsonLdData;
+  const extraLd = ruwExtraLd && typeof ruwExtraLd === 'object' && !Array.isArray(ruwExtraLd)
+    ? (ruwExtraLd as Record<string, unknown>)
+    : {};
   const jsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
     '@type': schemaSoort,
     name: titel,
     description: beschrijving,
     inLanguage: doc.site.taal,
     ...(canonical ? { url: canonical } : {}),
     ...extraLd,
+    '@context': 'https://schema.org',
   };
   if (schemaSoort === 'FAQPage' && !jsonLd.mainEntity) {
     const faq = verzamelFaqUitSecties(pagina.secties);
@@ -386,7 +400,7 @@ export function voegRedirectVeiligToe(
     vanPad,
     naarPad,
     statusCode,
-    taalCode: typeof nieuw.taalCode === 'string' ? SCHOON_TEKST(nieuw.taalCode, 16) : '',
+    taalCode: typeof nieuw.taalCode === 'string' ? SCHOON_TEKST(nieuw.taalCode, 16).replace(/[^a-zA-Z0-9-]/g, '') : '',
     actief: nieuw.actief !== false,
   };
   const bijgewerkt = anderen.map((r) =>
@@ -462,10 +476,14 @@ function maakOptimaleTitel(doc: SiteDocument, pagina: SitePagina, eersteKop: str
     kandidaat = `${kandidaat} | ${taal === 'uk' ? 'Сучасні рішення та деталі' : 'Diensten en meer informatie'}`;
   }
   if (kandidaat.length > 60) {
-    kandidaat = kandidaat.slice(0, 57).replace(/\s+\S*$/, '') || kandidaat.slice(0, 57);
-    if (kandidaat.length < 30) kandidaat = kandidaat.padEnd(32, ' ');
+    const ingekort = kandidaat.slice(0, 57).replace(/\s+\S*$/, '').trim();
+    kandidaat = ingekort.length >= 30 ? ingekort : kandidaat.slice(0, 57).trim();
   }
-  return kandidaat.trim();
+  if (kandidaat.length < 30) {
+    const uitbreiding = taal === 'uk' ? 'Офіційний сайт та послуги' : 'Officiële site en diensten';
+    kandidaat = `${kandidaat} — ${uitbreiding}`.slice(0, 60).trim();
+  }
+  return kandidaat.slice(0, 60).trim();
 }
 
 function maakOptimaleBeschrijving(doc: SiteDocument, pagina: SitePagina, teksten: readonly string[], taal: BouwerTaal): string {
