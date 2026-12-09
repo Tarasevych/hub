@@ -2,14 +2,12 @@
 -- 0378 — Aanbodkaart voor producten/diensten in SiteBouwer (AANBOD-001) met koppeling naar CRM of afspraak, onder FORCE RLS.
 
 -- 1) Прапорець функції (типово вимкнений для безпечного поетапного запуску).
-INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard, percentage, gebruikers)
+INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard)
 VALUES (
   'sitebouwer-aanbod-v1',
   'Вітрина товарів та послуг у SiteBouwer без окремого магазину з переходом у CRM або бронювання',
   false,
-  false,
-  0,
-  '[]'::jsonb
+  false
 )
 ON CONFLICT (sleutel) DO NOTHING;
 
