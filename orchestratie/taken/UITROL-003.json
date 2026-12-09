@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "UITROL-003",
+  "agent": "antigravity",
+  "tak": "fix/uitrol-003-20261209-174000",
+  "basisCommit": "dc48cbcc91834b4ca7a7a597b4cdf1d9f0612217",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T16:38:19.153Z",
+  "bijgewerkt": "2026-12-09T16:38:19.155Z",
+  "omschrijving": "Прискорення сторінки /updates, усунення конфліктів контексту вкладки/вікна, миттєвий вибір версії GitHub та одне підтвердження Passkey замість двох",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

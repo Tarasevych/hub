@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "versie": "20261209-170500",
+  "aangemaakt": "2026-12-09T17:05:00+01:00",
+  "herkomst": "git: fix/uitrol-003-20261209-174000 (basis RELEASE-002 20261209-151000 @ d2f8260a)",
+  "auteur": "Тарасевич Павло",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Тарасевич Павло",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "claude-opus-4-6",
+        "versie": "4.6",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Виправлення регресій швидкодії сторінки /updates, конфліктів контексту вкладки/вікна (tsv_tab_overdracht, techVolgnummer) та подвійного запиту Passkey (залишено одне підтвердження при встановленні)."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-003 · Швидке завантаження /updates, чистий контекст вікна та одне підтвердження Passkey",
+      "samenvatting": "Комплексне прискорення сторінки оновлень admin.tarasevych.com/updates, усунення конфліктів контексту вкладок і вікна, миттєвий вибір версій із GitHub та перехід до одного підтвердження ключем доступу (Passkey) замість двох.",
+      "wijzigingen": [
+        "Розірвано 6-етапний водоспад /updates: усі 12 розділів BeheerConsoleWeergave та неактивні підвкладки BeheerUitrolWeergave переведено на lazyTech (початковий JS −61,4 %, сам BeheerConsoleWeergave 1129 → 96,2 КБ, CSS −52,2 %), а вкладка /updates більше не блокується на 10+ запитах /api/owner/admin/bootstrap.",
+        "Миттєвий вибір версії зі списку GitHub без повторних запитів у GitHub API, прибрано дубльовані запити (/pijplijn, другий /live для старих запусків, подвійний /stroom/stand, ранній /api/version 50 КБ), розширено дедуплікацію читаючих запитів у client.ts і додано паузу поллерів на прихованих підвкладках.",
+        "Одне підтвердження Passkey замість двох: система сама розпізнає права власника на завантаження з GitHub (/github/ophalen) і з пристрою (/voorstel/begin) без зайвого Passkey #1, зберігаючи єдиний криптографічний Passkey при схваленні встановлення та суворі дозволи для сторонніх користувачів і агентів.",
+        "Оптимізовано бекенд: паралелізовано overzicht(), fs.stat у github/laatste (кеш 120 с + forceer), зменшено виклики beleidPerAgent() із 3 до 1 та додано dirty-check у uitrol-stroom.ts, щоб читання /stroom/stand не виконувало 15–20 повторних SQL-записів."
+      ],
+      "fixes": [
+        "Виправлено перехоплення кукі tsv_tab_overdracht між відкритими вкладками у src/tab-context.ts (одноразове споживання, захист наявного window.name, усунено перезапис document.cookie на кожному рендері).",
+        "Усунено гонку techVolgnummer між tech-opslag.ts і ruimtes-opslag.ts, яка скидала відповідь першого /api/owner/tech/status і затримувала екран на «Перевіряємо технічний профіль…».",
+        "Вимкнено безумовний 3-секундний таймер перерендеру у UitrolAchtergrondBand.tsx у простої та зайві перерендери BeheerConsoleWeergave на кожному опитуванні."
+      ],
+      "beperkingen": [
+        "Усі зміни набувають чинності одразу після встановлення без додаткового вмикання прапорців (zonderVlag: herstel); обов’язкове підтвердження встановлення ключем доступу (Passkey) збережено без змін."
+      ],
+      "instructies": "Встановіть випуск у Admin → Оновлення з підтвердженням ключем доступу; після встановлення оновіть сторінку."
+    },
+    "nl": {
+      "titel": "UITROL-003 · Snelle /updates-pagina, schone tabcontext en één Passkey-bevestiging",
+      "samenvatting": "Versnelling van admin.tarasevych.com/updates, herstel van tab- en venstercontextconflicten, directe versiekeuze uit GitHub en terugbrengen van twee naar één Passkey-bevestiging bij installatie.",
+      "wijzigingen": [
+        "Zesstaps waterval op /updates doorbroken: alle 12 beheertabbladen en niet-actieve subtabbladen laden lui via lazyTech (initiële JS −61,4 %, BeheerConsoleWeergave 1129 → 96,2 KB, CSS −52,2 %) en /updates blokkeert niet langer op /api/owner/admin/bootstrap.",
+        "Directe versiekeuze uit de GitHub-lijst zonder nieuwe API-aanroep; dubbele aanroepen (/pijplijn, tweede /live voor oude runs, dubbele /stroom/stand, vroege /api/version) verwijderd, lees-deduplicatie in client.ts uitgebreid en pollers op verborgen subtabbladen gepauzeerd.",
+        "Eén Passkey-bevestiging in plaats van twee: de server herkent het uploadrecht van de eigenaar voor GitHub (/github/ophalen) en apparaat (/voorstel/begin) zonder tussenliggende step-up, met behoud van de verplichte Passkey bij goedkeuring en strikte grants voor derden en agenten.",
+        "Backend versneld: overzicht() en fs.stat in github/laatste geparallelliseerd (cache 120 s + forceer), beleidPerAgent() teruggebracht van 3 naar 1 en dirty-check in uitrol-stroom.ts tegen overbodige SQL-schrijfacties."
+      ],
+      "fixes": [
+        "Overname van tsv_tab_overdracht tussen open tabbladen in src/tab-context.ts hersteld (eenmalig verbruik, bestaand window.name nooit overschrijven, geen document.cookie-schrijfacties per render).",
+        "Raceconditie op techVolgnummer tussen tech-opslag.ts en ruimtes-opslag.ts opgelost waardoor /api/owner/tech/status niet langer werd weggegooid.",
+        "Onvoorwaardelijke 3-secondentimer in UitrolAchtergrondBand.tsx in ruststand en onnodige herrenders van BeheerConsoleWeergave op elke poll verwijderd."
+      ],
+      "beperkingen": [
+        "Alle verbeteringen werken direct na installatie zonder extra functievlag (zonderVlag: herstel); de verplichte Passkey-goedkeuring voor installatie blijft ongewijzigd."
+      ],
+      "instructies": "Installeer deze uitgave via Beheer → Updates met uw passkey en vernieuw daarna de pagina."
+    }
+  }
+}

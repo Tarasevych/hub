@@ -23,10 +23,11 @@ import { meld } from './melder';
 export const UITROL_CAPABILITY = 'deploy.release';
 export type BeleidModus = 'always' | 'ask' | 'off';
 export type BeleidAgent = { slug: AgentSlug; modus: BeleidModus | null; code: string; beleidId: string | null; uitdrukkelijk: boolean };
+export type BeleidStand = { staat: string; agents: BeleidAgent[] };
 const sys = () => getPool('systeem');
 
 /** Per agent: wat zegt het beleid over «Розгортати сайт»? modus null = beleid niet (geldig) ingesteld of agent niet in het beleid. */
-export async function beleidPerAgent(nu = Date.now()): Promise<{ staat: string; agents: BeleidAgent[] }> {
+export async function beleidPerAgent(nu = Date.now()): Promise<BeleidStand> {
   const stand = await leesStand();
   if (stand.staat !== 'geldig') return { staat: stand.staat, agents: V2_AGENTEN.map((a) => ({ slug: a.slug, modus: null, code: stand.staat, beleidId: null, uitdrukkelijk: false })) };
   return {
@@ -42,8 +43,8 @@ export async function beleidPerAgent(nu = Date.now()): Promise<{ staat: string; 
 
 export type SyncUitkomst = { gegeven: AgentSlug[]; ingetrokken: AgentSlug[]; overgeslagen: string | null };
 /** Gelijktrekken (idempotent). Aanroepen na een beleidswijziging en bij het openen van het updates-overzicht. */
-export async function synchroniseerGrants(eigenaar: { id: string; email?: string }, reden: string, nu = Date.now()): Promise<SyncUitkomst> {
-  const stand = await beleidPerAgent(nu);
+export async function synchroniseerGrants(eigenaar: { id: string; email?: string }, reden: string, nu = Date.now(), voorafBeleid?: BeleidStand): Promise<SyncUitkomst> {
+  const stand = voorafBeleid ?? await beleidPerAgent(nu);
   const uit: SyncUitkomst = { gegeven: [], ingetrokken: [], overgeslagen: null };
   if (stand.staat !== 'geldig') { uit.overgeslagen = stand.staat; return uit; }
   const systeem = { id: 'systeem:ai-beleid', type: 'systeem' as const };
@@ -101,20 +102,22 @@ export type AgentTegel = {
   uitgezetDoorEigenaar: string | null;
 };
 /** Alle agents die op de site kunnen aansluiten, met hun beleid, hun recht en hun verbindingen (voor het scherm «Усі агенти»). */
-export async function agentTegels(eigenaarId: string, nu = Date.now()): Promise<AgentTegel[]> {
-  const beleid = await beleidPerAgent(nu);
-  const rechten = (await sys().query(`SELECT DISTINCT ON (onderwerp) id, onderwerp, onbepaald, verloopt_op, bron FROM app.uitrol_voorbereiders
-     WHERE soort = 'agent' AND account_id = $1 AND ingetrokken_op IS NULL AND verloopt_op > now() ORDER BY onderwerp, verloopt_op DESC`, [eigenaarId])).rows;
-  // Laatste beëindiging per agent (zelfde regel als synchroniseerGrants): kwam die van de eigenaar, dan blijft het recht uit tot hij het zelf weer geeft.
-  const einden = (await sys().query(`SELECT DISTINCT ON (onderwerp) onderwerp, COALESCE(ingetrokken_op, verloopt_op) AS einde,
+export async function agentTegels(eigenaarId: string, nu = Date.now(), voorafBeleid?: BeleidStand): Promise<AgentTegel[]> {
+  const [beleid, rechtenRes, eindenRes, verbRes] = await Promise.all([
+    voorafBeleid ? Promise.resolve(voorafBeleid) : beleidPerAgent(nu),
+    sys().query(`SELECT DISTINCT ON (onderwerp) id, onderwerp, onbepaald, verloopt_op, bron FROM app.uitrol_voorbereiders
+     WHERE soort = 'agent' AND account_id = $1 AND ingetrokken_op IS NULL AND verloopt_op > now() ORDER BY onderwerp, verloopt_op DESC`, [eigenaarId]),
+    // Laatste beëindiging per agent (zelfde regel als synchroniseerGrants): kwam die van de eigenaar, dan blijft het recht uit tot hij het zelf weer geeft.
+    sys().query(`SELECT DISTINCT ON (onderwerp) onderwerp, COALESCE(ingetrokken_op, verloopt_op) AS einde,
        (ingetrokken_op IS NOT NULL AND ingetrokken_door = 'ai-beleid') AS door_beleid FROM app.uitrol_voorbereiders
      WHERE soort = 'agent' AND account_id = $1 AND (ingetrokken_op IS NOT NULL OR verloopt_op <= now())
-     ORDER BY onderwerp, COALESCE(ingetrokken_op, verloopt_op) DESC`, [eigenaarId])).rows;
-  let verb: any[] = [];
-  try {
-    verb = (await sys().query(`SELECT agent, ruimte, count(*)::int AS n, max(last_used_at) AS laatst FROM app.mcp_oauth_tokens
-       WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now() GROUP BY agent, ruimte`, [eigenaarId])).rows;
-  } catch { verb = []; }
+     ORDER BY onderwerp, COALESCE(ingetrokken_op, verloopt_op) DESC`, [eigenaarId]),
+    sys().query(`SELECT agent, ruimte, count(*)::int AS n, max(last_used_at) AS laatst FROM app.mcp_oauth_tokens
+       WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now() GROUP BY agent, ruimte`, [eigenaarId]).catch(() => ({ rows: [] as any[] })),
+  ]);
+  const rechten = rechtenRes.rows as any[];
+  const einden = eindenRes.rows as any[];
+  const verb = verbRes.rows as any[];
   return V2_AGENTEN.map((a) => {
     const b = beleid.agents.find((x) => x.slug === a.slug)!;
     const r = rechten.find((x) => x.onderwerp === a.slug);
