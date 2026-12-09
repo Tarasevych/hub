@@ -3902,6 +3902,46 @@
    "pad": "tests/eenheid/gate2-vlaggen-en-uitrol-regressie-20261207.test.ts",
    "wat": "Regressietests voor vlaghydratatie bij uitgelogde sessie, TTL-herstel van lege cache en uitrolpeilingen (RELEASE-001).",
    "sinds": "RELEASE-001"
+  },
+  {
+   "pad": "migrations/0368_aanmelden_github_en_profiel_slim.sql",
+   "wat": "Migratie 0368: vlag aanmelden-github-en-kluis-v1 (standaard uit), profiel_levenscyclus (8 inactiviteitsopties) en profiel_signalen met FORCE RLS (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "shared/profiel-slim-model.ts",
+   "wat": "Gedeeld model en hulpfuncties voor GitHub-aanmeldbereik, 8-traps inactiviteitsbeleid, verliesloze samenvoegweergave en verwantschapsscore (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "backend/aanmeld-sleutels.ts",
+   "wat": "Versleutelde webkluisopslag voor OAuth-sleutels per aanbieder met geheugenmaskering en test-override (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "backend/profiel-verwantschap.ts",
+   "wat": "HMAC-signaalindexering, niet-opdringerige verwantschapsdetectie zonder stilzwijgende samenvoeging, verliesloze profielsamenvoeging en herstel/verwijdering (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "src/aanmeld-vnext/onderdelen/AanbiederSleutelFormulier.tsx",
+   "wat": "Webformulier voor versleutelde OAuth-sleutels (GitHub, Microsoft, Apple) en beheer van meerdere gekoppelde accounts per aanbieder (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "src/aanmeld-vnext/onderdelen/SlimmeProfielenSectie.tsx",
+   "wat": "Sectie voor voorgestelde profielkoppelingen zonder stilzwijgende samenvoeging, herstel/verwijdering en inactiviteitsbeleid (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "src/aanmeld-vnext/slimme-profielen.css",
+   "wat": "Toegankelijke themagebonden opmaak voor sleutelfomulieren en slim profielbeheer (AANMELD-001).",
+   "sinds": "AANMELD-001"
+  },
+  {
+   "pad": "tests/eenheid/aanmeld-001-slimme-koppeling.test.ts",
+   "wat": "Eenheids- en integratietests voor GitHub-aanmelding met bereikkeuze, webkluissleutels, multi-account, verwantschapsdetectie, samenvoeging en inactiviteit (AANMELD-001).",
+   "sinds": "AANMELD-001"
   }
  ]
 }

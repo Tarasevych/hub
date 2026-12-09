@@ -22,9 +22,19 @@ import { getPool } from '../server/platform/pg';
 import type { RouterContext, RouterMiddleware, RouterResponse } from '../server/platform/router';
 import { AANMELD_AANBIEDERS, aanmeldAanbieder, type AanmeldAanbieder } from '../shared/aanmeld-vnext-model';
 import { magEigenToegang } from '../shared/eigen-toegang';
+import { githubScopesVoorBereik, type GithubAanmeldBereik } from '../shared/profiel-slim-model';
+import {
+  aanbiederSleutelsBewaren,
+  aanbiederSleutelsOphalen,
+  type AanbiederSleutelSet,
+  type OAuthAanbiederMetSleutels,
+} from './aanmeld-sleutels';
 import { aanmeldVlagVoor, laatsteWegFout } from './aanmeld-wegen';
 import { meldBeveiligingsWijziging } from './beveiliging-meldingen';
+import { koppelingBewaren as githubKoppelingBewaren, verzegelVoor as githubVerzegelVoor, zegelPad as githubZegelPad } from './github-koppeling-opslag';
 import { koppelBindingKlopt, koppelBindingVoorAanmaken, koppelBindingWissen, metBindingCookie } from './koppel-binding';
+import { indexeerProfielSignalen, ipNaarPrefix, type SignaalInvoer } from './profiel-verwantschap';
+import { plaatsingLezen, plaatsingOpslaan } from './telegram-aanmelden/plaatsing';
 import {
   instellingen as tgInstellingen,
   koppelingenVanGebruiker as tgKoppelingenVan,
@@ -47,7 +57,7 @@ const STATE_TTL_MS = 10 * 60 * 1000;
 const TELEGRAM_VERS_SEC = 10 * 60;
 const HTTP_LIMIET_MS = 10_000;
 
-type KoppelRecord = { ownerUserId: string; aanbieder: string; subject: string; label: string; op: string };
+type KoppelRecord = { ownerUserId: string; aanbieder: string; subject: string; label: string; op: string; bereik?: GithubAanmeldBereik; handle?: string };
 type StateRecord = {
   ownerUserId: string;
   aanbieder: string;
@@ -55,6 +65,8 @@ type StateRecord = {
   bindingHash: string;
   verifier: string;
   nonce: string;
+  bereik?: GithubAanmeldBereik;
+  meervoudig?: boolean;
   aangemaaktOp: number;
   verlooptOp: number;
   gebruiktOp: number;
@@ -77,6 +89,14 @@ const appleClientId = (): string => env('AANMELD_APPLE_CLIENT_ID') || env('AANME
 const sleutelAanwezig = (naam: string): boolean =>
   naam === 'AANMELD_APPLE_CLIENT_ID' ? appleClientId().length > 0 : env(naam).length > 0;
 const sleutelsOntbreken = (a: AanmeldAanbieder): string[] => (a.vereist ?? []).filter((naam) => !sleutelAanwezig(naam));
+
+async function sleutelsVoor(id: OAuthAanbiederMetSleutels): Promise<AanbiederSleutelSet> {
+  const s = await aanbiederSleutelsOphalen(id).catch(() => ({ bron: null, clientId: '', clientSecret: '' } as AanbiederSleutelSet));
+  if (id === 'apple' && !s.clientId && env('AANMELD_APPLE_SERVICES_ID')) {
+    return { ...s, clientId: env('AANMELD_APPLE_SERVICES_ID') };
+  }
+  return s;
+}
 
 /** Валідація орендаря Microsoft (AANMELD_MICROSOFT_TENANT): common, consumers, organizations, UUID або чистий домен. */
 const MS_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -128,39 +148,63 @@ export async function sleutelsOntbrekenVoor(a: AanmeldAanbieder): Promise<string
     if (!tg.naam) weg.push('AANMELD_TELEGRAM_BOT_NAAM');
     return weg;
   }
+  if (a.id === 'github' || a.id === 'microsoft' || a.id === 'discord' || a.id === 'apple') {
+    const s = await sleutelsVoor(a.id);
+    const weg: string[] = [];
+    if (a.id === 'apple') {
+      if (!s.clientId) weg.push('AANMELD_APPLE_CLIENT_ID');
+      if (!s.teamId) weg.push('AANMELD_APPLE_TEAM_ID');
+      if (!s.keyId) weg.push('AANMELD_APPLE_KEY_ID');
+      if (!s.privateKey) weg.push('AANMELD_APPLE_PRIVATE_KEY');
+      return weg;
+    }
+    const prefix = `AANMELD_${a.id.toUpperCase()}`;
+    if (!s.clientId) weg.push(`${prefix}_CLIENT_ID`);
+    if (!s.clientSecret) weg.push(`${prefix}_CLIENT_SECRET`);
+    return weg;
+  }
   return sleutelsOntbreken(a);
 }
 
 /**
- * Перевірка форми налаштованих секретів постачальника (UI-015B).
+ * Перевірка форми налаштованих секретів постачальника (UI-015B + AANMELD-001).
  * Ніколи не повертає значень секретів — виключно назву змінної та фіксоване двомовне або українське пояснення.
  */
 export async function sleutelVormFouten(id: string): Promise<string[]> {
   const fouten: string[] = [];
-  if (id === 'microsoft') {
-    const tenantRuw = env('AANMELD_MICROSOFT_TENANT');
+  if (id === 'github') {
+    const s = await sleutelsVoor('github');
+    if (s.clientId && s.clientId.length < 6) {
+      fouten.push('AANMELD_GITHUB_CLIENT_ID: закороткий ідентифікатор застосунку');
+    }
+    if (s.clientSecret && s.clientSecret.length < 8) {
+      fouten.push('AANMELD_GITHUB_CLIENT_SECRET: закороткий ключ');
+    }
+  } else if (id === 'microsoft') {
+    const s = await sleutelsVoor('microsoft');
+    const tenantRuw = s.tenant || env('AANMELD_MICROSOFT_TENANT');
     if (tenantRuw && !isGeldigeMicrosoftTenant(tenantRuw)) {
       fouten.push('AANMELD_MICROSOFT_TENANT: недійсний формат орендаря (дозволено common, consumers, organizations, UUID або домен)');
     }
-    const geheim = env('AANMELD_MICROSOFT_CLIENT_SECRET');
-    if (geheim && geheim.length < 8) {
+    if (s.clientSecret && s.clientSecret.length < 8) {
       fouten.push('AANMELD_MICROSOFT_CLIENT_SECRET: закороткий ключ');
     }
   } else if (id === 'discord') {
-    const geheim = env('AANMELD_DISCORD_CLIENT_SECRET');
-    if (geheim && geheim.length < 8) {
+    const s = await sleutelsVoor('discord');
+    if (s.clientSecret && s.clientSecret.length < 8) {
       fouten.push('AANMELD_DISCORD_CLIENT_SECRET: закороткий ключ');
     }
   } else if (id === 'apple') {
-    const team = env('AANMELD_APPLE_TEAM_ID');
+    const s = await sleutelsVoor('apple');
+    const team = s.teamId || '';
     if (team && !/^[A-Za-z0-9]{6,20}$/.test(team)) {
       fouten.push('AANMELD_APPLE_TEAM_ID: очікується 6–20 літер або цифр');
     }
-    const kid = env('AANMELD_APPLE_KEY_ID');
+    const kid = s.keyId || '';
     if (kid && !/^[A-Za-z0-9]{6,24}$/.test(kid)) {
       fouten.push('AANMELD_APPLE_KEY_ID: очікується 6–24 літери або цифри');
     }
-    const pemRuw = env('AANMELD_APPLE_PRIVATE_KEY');
+    const pemRuw = s.privateKey || '';
     if (pemRuw) {
       const pem = pemRuw.replace(/\\n/g, '\n');
       const pkcs8Kop = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ');
@@ -211,9 +255,14 @@ const redirect = (naar: string): RouterResponse => ({
 
 // ------------------------------------------------------------------------------------------------ aanbieder-contouren
 const basisVan = (id: string, standaard: string): string => (env(`AANMELD_${id.toUpperCase()}_BASIS`) || standaard).replace(/\/+$/, '');
-const MS = () => {
+const GITHUB = () => {
+  const b = basisVan('github', 'https://github.com');
+  const api = (env('AANMELD_GITHUB_API_BASIS') || (b === 'https://github.com' ? 'https://api.github.com' : b)).replace(/\/+$/, '');
+  return { authorize: `${b}/login/oauth/authorize`, token: `${b}/login/oauth/access_token`, user: `${api}/user`, emails: `${api}/user/emails` };
+};
+const MS = (tenantOverride?: string) => {
   const b = basisVan('microsoft', 'https://login.microsoftonline.com');
-  const { tenant } = microsoftTenant();
+  const tenant = tenantOverride && isGeldigeMicrosoftTenant(tenantOverride) ? tenantOverride : microsoftTenant().tenant;
   return {
     authorize: `${b}/${tenant}/oauth2/v2.0/authorize`,
     token: `${b}/${tenant}/oauth2/v2.0/token`,
@@ -248,21 +297,38 @@ function jwtLezen(token: string): JwtDelen {
 
 /** Apple-clientgeheim: ES256-JWT uit de p8-sleutel van de eigenaar (TTL 5 minuten). */
 export function appleClientSecret(nuMs = Date.now()): string {
-  const sleutel = createPrivateKey(env('AANMELD_APPLE_PRIVATE_KEY').replace(/\\n/g, '\n'));
-  const kop = b64url(Buffer.from(JSON.stringify({ alg: 'ES256', kid: env('AANMELD_APPLE_KEY_ID') })));
+  return appleClientSecretUitSleutels({
+    clientId: appleClientId(),
+    teamId: env('AANMELD_APPLE_TEAM_ID'),
+    keyId: env('AANMELD_APPLE_KEY_ID'),
+    privateKey: env('AANMELD_APPLE_PRIVATE_KEY'),
+  }, nuMs);
+}
+
+function appleClientSecretUitSleutels(
+  s: { clientId: string; teamId?: string; keyId?: string; privateKey?: string },
+  nuMs = Date.now(),
+): string {
+  const sleutel = createPrivateKey(String(s.privateKey || '').replace(/\\n/g, '\n'));
+  const kop = b64url(Buffer.from(JSON.stringify({ alg: 'ES256', kid: s.keyId || '' })));
   const inhoud = b64url(
     Buffer.from(
       JSON.stringify({
-        iss: env('AANMELD_APPLE_TEAM_ID'),
+        iss: s.teamId || '',
         iat: Math.floor(nuMs / 1000),
         exp: Math.floor(nuMs / 1000) + 300,
         aud: 'https://appleid.apple.com',
-        sub: appleClientId(),
+        sub: s.clientId || '',
       }),
     ),
   );
   const handtekening = cryptoSign('sha256', Buffer.from(`${kop}.${inhoud}`), { key: sleutel, dsaEncoding: 'ieee-p1363' });
   return `${kop}.${inhoud}.${b64url(handtekening)}`;
+}
+
+export async function appleClientSecretAsync(nuMs = Date.now()): Promise<string> {
+  const s = await sleutelsVoor('apple');
+  return appleClientSecretUitSleutels(s, nuMs);
 }
 
 // Проміжне сховище JWKS (10 хв) з одноразовим примусовим оновленням при ротації kid (UI-015B).
@@ -332,7 +398,11 @@ async function idTokenControle(
 }
 
 // ------------------------------------------------------------------------------------------------ state (eenmalig, 10 min, browsergebonden)
-async function stateNieuw(ownerUserId: string, aanbieder: string): Promise<{ state: string; verifier: string; nonce: string; setCookie: string }> {
+async function stateNieuw(
+  ownerUserId: string,
+  aanbieder: string,
+  opties: { bereik?: GithubAanmeldBereik; meervoudig?: boolean } = {},
+): Promise<{ state: string; verifier: string; nonce: string; setCookie: string }> {
   const state = b64url(randomBytes(24));
   const verifier = b64url(randomBytes(48));
   const nonce = b64url(randomBytes(18));
@@ -345,6 +415,8 @@ async function stateNieuw(ownerUserId: string, aanbieder: string): Promise<{ sta
     bindingHash: binding.bindingHash,
     verifier,
     nonce,
+    ...(opties.bereik ? { bereik: opties.bereik } : {}),
+    ...(opties.meervoudig ? { meervoudig: true } : {}),
     aangemaaktOp: Date.now(),
     verlooptOp: Date.now() + STATE_TTL_MS,
     gebruiktOp: 0,
@@ -378,9 +450,20 @@ async function stateInnemen(aanbieder: string, state: string, event: Record<stri
 }
 
 // ------------------------------------------------------------------------------------------------ koppelingen en zelftest
+type ExternOAuthId = 'github' | 'microsoft' | 'discord' | 'apple';
+
+async function koppelingenVan(ownerUserId: string, aanbieder: string): Promise<Array<{ id: string } & KoppelRecord>> {
+  const { items } = await db.list<KoppelRecord>(KOPPELINGEN, { filter: { ownerUserId, aanbieder }, limit: 50 });
+  return (items as Array<{ id: string } & KoppelRecord>).sort((a, b) => String(b.op || '').localeCompare(String(a.op || '')));
+}
+
 async function koppelingVan(ownerUserId: string, aanbieder: string): Promise<({ id: string } & KoppelRecord) | null> {
-  const { items } = await db.list<KoppelRecord>(KOPPELINGEN, { filter: { ownerUserId, aanbieder }, limit: 1 });
-  return (items as Array<{ id: string } & KoppelRecord>)[0] || null;
+  return (await koppelingenVan(ownerUserId, aanbieder))[0] || null;
+}
+
+async function koppelingVoorSubject(ownerUserId: string, aanbieder: string, subject: string): Promise<({ id: string } & KoppelRecord) | null> {
+  const lijst = await koppelingenVan(ownerUserId, aanbieder);
+  return lijst.find((x) => x.subject === subject) || null;
 }
 
 async function subjectBestaat(aanbieder: string, subject: string): Promise<boolean> {
@@ -388,14 +471,25 @@ async function subjectBestaat(aanbieder: string, subject: string): Promise<boole
   return items.length > 0;
 }
 
-export async function koppelingEigenaar(aanbieder: string, subject: string): Promise<string | null> {
-  if (!aanbieder || !subject) return null;
-  const { items } = await db.list<KoppelRecord>(KOPPELINGEN, { filter: { aanbieder, subject }, limit: 2 });
-  const rijen = items as Array<{ id: string } & KoppelRecord>;
-  return rijen.length === 1 && rijen[0].ownerUserId ? rijen[0].ownerUserId : null;
+export async function koppelingEigenaren(aanbieder: string, subject: string): Promise<Array<{ ownerUserId: string; label: string; bereik?: GithubAanmeldBereik }>> {
+  if (!aanbieder || !subject) return [];
+  const { items } = await db.list<KoppelRecord>(KOPPELINGEN, { filter: { aanbieder, subject }, limit: 50 });
+  const gezien = new Set<string>();
+  const uit: Array<{ ownerUserId: string; label: string; bereik?: GithubAanmeldBereik }> = [];
+  for (const r of items as Array<{ id: string } & KoppelRecord>) {
+    if (!r.ownerUserId || gezien.has(r.ownerUserId)) continue;
+    gezien.add(r.ownerUserId);
+    uit.push({ ownerUserId: r.ownerUserId, label: r.label, ...(r.bereik ? { bereik: r.bereik } : {}) });
+  }
+  return uit;
 }
 
-export async function externKlaar(id: 'microsoft' | 'discord' | 'apple'): Promise<boolean> {
+export async function koppelingEigenaar(aanbieder: string, subject: string): Promise<string | null> {
+  const lijst = await koppelingEigenaren(aanbieder, subject);
+  return lijst.length === 1 ? lijst[0].ownerUserId : null;
+}
+
+export async function externKlaar(id: ExternOAuthId): Promise<boolean> {
   const a = aanmeldAanbieder(id);
   if (!a || a.stand !== 'sleutels-nodig') return false;
   if ((await sleutelsOntbrekenVoor(a)).length) return false;
@@ -403,8 +497,12 @@ export async function externKlaar(id: 'microsoft' | 'discord' | 'apple'): Promis
   return (await zelftestLaatste(id).catch(() => null))?.zelftest === 'ok';
 }
 
-export function externAutoriseerUrl(id: 'microsoft' | 'discord' | 'apple', o: { state: string; challenge: string; nonce: string }): string {
-  const clientId = id === 'apple' ? appleClientId() : env(`AANMELD_${id.toUpperCase()}_CLIENT_ID`);
+export async function externAutoriseerUrl(
+  id: ExternOAuthId,
+  o: { state: string; challenge: string; nonce: string; bereik?: GithubAanmeldBereik },
+): Promise<string> {
+  const sleutelSet = await sleutelsVoor(id);
+  const clientId = sleutelSet.clientId;
   const basis: Record<string, string> = {
     response_type: 'code',
     client_id: clientId,
@@ -413,20 +511,28 @@ export function externAutoriseerUrl(id: 'microsoft' | 'discord' | 'apple', o: { 
     code_challenge: o.challenge,
     code_challenge_method: 'S256',
   };
-  return id === 'microsoft'
-    ? `${MS().authorize}?${new URLSearchParams({ ...basis, scope: 'openid profile email', nonce: o.nonce, response_mode: 'query' })}`
-    : id === 'discord'
-      ? `${DISCORD().authorize}?${new URLSearchParams({ ...basis, scope: 'identify email', prompt: 'consent' })}`
-      : `${APPLE().authorize}?${new URLSearchParams({ ...basis, nonce: o.nonce, response_mode: 'query' })}`;
+  if (id === 'github') {
+    return `${GITHUB().authorize}?${new URLSearchParams({
+      ...basis,
+      scope: githubScopesVoorBereik(o.bereik).join(' '),
+    })}`;
+  }
+  if (id === 'microsoft') {
+    const ms = MS(sleutelSet.tenant);
+    return `${ms.authorize}?${new URLSearchParams({ ...basis, scope: 'openid profile email', nonce: o.nonce, response_mode: 'query' })}`;
+  }
+  return id === 'discord'
+    ? `${DISCORD().authorize}?${new URLSearchParams({ ...basis, scope: 'identify email', prompt: 'consent' })}`
+    : `${APPLE().authorize}?${new URLSearchParams({ ...basis, scope: 'name email', nonce: o.nonce, response_mode: 'form_post' })}`;
 }
 
 export async function externIdentiteit(
-  id: 'microsoft' | 'discord' | 'apple',
+  id: ExternOAuthId,
   query: Record<string, string>,
-  o: { verifier: string; nonce: string },
-): Promise<{ subject: string; label: string }> {
+  o: { verifier: string; nonce: string; bereik?: GithubAanmeldBereik },
+): Promise<TerugUit> {
   if (str(query.error)) fout('TOKEN_ONGELDIG');
-  return oauthTerug(id, query, { verifier: o.verifier, nonce: o.nonce } as StateRecord);
+  return oauthTerug(id, query, { verifier: o.verifier, nonce: o.nonce, ...(o.bereik ? { bereik: o.bereik } : {}) } as StateRecord);
 }
 
 async function zelftestLaatste(aanbieder: string): Promise<({ id: string } & ZelftestRecord) | null> {
@@ -470,9 +576,10 @@ export async function zelftestUitvoeren(a: AanmeldAanbieder): Promise<{ zelftest
       }
       details.push('форма ключа і назви бота коректна; підпис перевіряється через HMAC-SHA256(sha256(sleutel))');
     } else if (a.id === 'apple') {
-      const geheim = appleClientSecret();
+      const s = await sleutelsVoor('apple');
+      const geheim = await appleClientSecretAsync();
       const { kop, getekend, handtekening } = jwtLezen(geheim);
-      const publiek = createPublicKey(createPrivateKey(env('AANMELD_APPLE_PRIVATE_KEY').replace(/\\n/g, '\n')));
+      const publiek = createPublicKey(createPrivateKey(String(s.privateKey || '').replace(/\\n/g, '\n')));
       if (
         String(kop.alg) !== 'ES256' ||
         !cryptoVerify('sha256', Buffer.from(getekend), { key: publiek, dsaEncoding: 'ieee-p1363' }, handtekening)
@@ -480,12 +587,19 @@ export async function zelftestUitvoeren(a: AanmeldAanbieder): Promise<{ zelftest
         return { zelftest: 'fout', details: ['пробний підпис ES256 не пройшов перевірку'] };
       }
       details.push('приватний ключ PKCS#8 читається; пробний ES256-JWT підписано й перевірено локально');
-      if (env('AANMELD_APPLE_BASIS')) await ping(APPLE().jwks, (s) => s === 200, 'публічні ключі Apple');
+      if (env('AANMELD_APPLE_BASIS')) await ping(APPLE().jwks, (s2) => s2 === 200, 'публічні ключі Apple');
       else details.push('мережеву перевірку пропущено (без AANMELD_APPLE_BASIS)');
+    } else if (a.id === 'github') {
+      new URL(GITHUB().authorize);
+      details.push('адреса авторизації GitHub OAuth2 + PKCE валідна; профіль і email перевіряються через /user');
+      if (env('AANMELD_GITHUB_BASIS')) await ping(GITHUB().user, (st) => st === 401 || st === 403 || st === 200, 'маршрут /user');
+      else details.push('мережеву перевірку пропущено (без AANMELD_GITHUB_BASIS)');
     } else if (a.id === 'microsoft') {
-      new URL(MS().authorize);
-      details.push(`адреса авторизації (${MS().tenant}) валідна; id_token перевіряється підписом із JWKS`);
-      if (env('AANMELD_MICROSOFT_BASIS')) await ping(MS().jwks, (s) => s === 200, 'публічні ключі JWKS');
+      const s = await sleutelsVoor('microsoft');
+      const ms = MS(s.tenant);
+      new URL(ms.authorize);
+      details.push(`адреса авторизації (${ms.tenant}) валідна; id_token перевіряється підписом із JWKS`);
+      if (env('AANMELD_MICROSOFT_BASIS')) await ping(ms.jwks, (s2) => s2 === 200, 'публічні ключі JWKS');
       else details.push('мережеву перевірку пропущено (без AANMELD_MICROSOFT_BASIS)');
     } else if (a.id === 'discord') {
       new URL(DISCORD().authorize);
@@ -550,10 +664,23 @@ export function telegramControle(query: Record<string, string>, botToken: string
 }
 
 // ------------------------------------------------------------------------------------------------ de callback-afhandeling per aanbieder
-type TerugUit = { subject: string; label: string };
+export type TerugUit = {
+  subject: string;
+  label: string;
+  email?: string;
+  emailVerified?: boolean;
+  naam?: string;
+  handle?: string;
+  bereik?: GithubAanmeldBereik;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresIn?: number;
+  refreshExpiresIn?: number;
+  grantedScopes?: string[];
+};
 const MS_CONSUMERS_TID = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
-async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<string, string>, rij: StateRecord): Promise<TerugUit> {
+async function oauthTerug(id: ExternOAuthId, query: Record<string, string>, rij: StateRecord): Promise<TerugUit> {
   const code = str(query.code);
   if (!code) fout('TOKEN_ONGELDIG');
   const vorm = (o: Record<string, string>) => new URLSearchParams(o).toString();
@@ -567,16 +694,74 @@ async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<s
     if (!r || !r.ok || !data) fout('TOKEN_ONGELDIG');
     return data!;
   };
+  if (id === 'github') {
+    const s = await sleutelsVoor('github');
+    const gh = GITHUB();
+    const t = await haal(
+      gh.token,
+      vorm({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: callbackUrl(id),
+        client_id: s.clientId,
+        client_secret: s.clientSecret,
+        code_verifier: rij.verifier,
+      }),
+    );
+    const toegang = str(t.access_token);
+    if (!toegang) fout('TOKEN_ONGELDIG');
+    const r = await fetchMetLimiet(gh.user, {
+      headers: { authorization: `Bearer ${toegang}`, accept: 'application/json', 'user-agent': 'MijnRuimte-Auth' },
+    });
+    const mij = (r && r.ok ? ((await r.json().catch(() => null)) as Record<string, unknown> | null) : null) ?? fout('TOKEN_ONGELDIG');
+    const ghId = String(mij.id ?? '').trim();
+    if (!ghId || !/^\d{1,25}$/.test(ghId)) fout('TOKEN_ONGELDIG');
+    const login = str(mij.login).trim();
+    let email = str(mij.email).trim().toLowerCase();
+    let emailVerified = Boolean(email);
+    if (!email) {
+      const er = await fetchMetLimiet(gh.emails, {
+        headers: { authorization: `Bearer ${toegang}`, accept: 'application/json', 'user-agent': 'MijnRuimte-Auth' },
+      });
+      if (er && er.ok) {
+        const lijst = (await er.json().catch(() => null)) as Array<{ email?: string; primary?: boolean; verified?: boolean }> | null;
+        if (Array.isArray(lijst)) {
+          const primair = lijst.find((e) => e.primary && e.verified) || lijst.find((e) => e.verified) || lijst[0];
+          if (primair?.email) {
+            email = String(primair.email).trim().toLowerCase();
+            emailVerified = Boolean(primair.verified);
+          }
+        }
+      }
+    }
+    const grantedScopes = String(t.scope || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+    const bereik: GithubAanmeldBereik = grantedScopes.includes('repo') ? 'aanmelden-en-code' : (rij.bereik || 'alleen-aanmelden');
+    return {
+      subject: ghId,
+      label: maskLabel(login ? `@${login}` : email || ghId),
+      email,
+      emailVerified,
+      naam: str(mij.name).trim() || login,
+      handle: login,
+      bereik,
+      accessToken: toegang,
+      refreshToken: str(t.refresh_token),
+      expiresIn: Number(t.expires_in || 0) || undefined,
+      refreshExpiresIn: Number(t.refresh_token_expires_in || 0) || undefined,
+      grantedScopes,
+    };
+  }
   if (id === 'microsoft') {
-    const ms = MS();
+    const s = await sleutelsVoor('microsoft');
+    const ms = MS(s.tenant);
     const t = await haal(
       ms.token,
       vorm({
         grant_type: 'authorization_code',
         code,
         redirect_uri: callbackUrl(id),
-        client_id: env('AANMELD_MICROSOFT_CLIENT_ID'),
-        client_secret: env('AANMELD_MICROSOFT_CLIENT_SECRET'),
+        client_id: s.clientId,
+        client_secret: s.clientSecret,
         code_verifier: rij.verifier,
       }),
     );
@@ -586,7 +771,7 @@ async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<s
         const tid = str(inhoudTid(t.id_token)).trim();
         return Boolean(tid && !/[\s/]/.test(tid) && iss === `${ms.issBasis}/${tid}/v2.0`);
       },
-      aud: env('AANMELD_MICROSOFT_CLIENT_ID'),
+      aud: s.clientId,
       nonce: rij.nonce,
     });
     const tid = str(inhoud.tid).trim();
@@ -599,10 +784,19 @@ async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<s
       if (MS_UUID_RE.test(ingesteld) && tid.toLowerCase() !== ingesteld) fout('TOKEN_ONGELDIG');
     }
     const sub = str(inhoud.sub);
-    return { subject: `${tid}:${sub}`, label: maskLabel(str(inhoud.preferred_username) || str(inhoud.email) || sub) };
+    const msEmail = (str(inhoud.email) || str(inhoud.preferred_username)).trim().toLowerCase();
+    return {
+      subject: `${tid}:${sub}`,
+      label: maskLabel(msEmail || sub),
+      email: msEmail.includes('@') ? msEmail : undefined,
+      emailVerified: Boolean(msEmail.includes('@')),
+      naam: str(inhoud.name).trim() || undefined,
+      handle: str(inhoud.preferred_username).trim() || undefined,
+    };
   }
   if (id === 'apple') {
-    const cid = appleClientId();
+    const s = await sleutelsVoor('apple');
+    const cid = s.clientId;
     const t = await haal(
       APPLE().token,
       vorm({
@@ -610,7 +804,7 @@ async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<s
         code,
         redirect_uri: callbackUrl(id),
         client_id: cid,
-        client_secret: appleClientSecret(),
+        client_secret: appleClientSecretUitSleutels(s),
         code_verifier: rij.verifier,
       }),
     );
@@ -621,16 +815,33 @@ async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<s
       nonce: rij.nonce,
     });
     const sub = str(inhoud.sub);
-    return { subject: sub, label: `Apple ${maskLabel(sub)}` };
+    let appleNaam = '';
+    if (query.user) {
+      try {
+        const uObj = JSON.parse(String(query.user)) as { name?: { firstName?: string; lastName?: string } };
+        appleNaam = [uObj?.name?.firstName, uObj?.name?.lastName].filter(Boolean).join(' ').trim();
+      } catch {
+        /* необов’язкове поле лише при першому вході */
+      }
+    }
+    const appleEmail = str(inhoud.email).trim().toLowerCase();
+    return {
+      subject: sub,
+      label: appleEmail ? maskLabel(appleEmail) : `Apple ${maskLabel(sub)}`,
+      email: appleEmail || undefined,
+      emailVerified: inhoud.email_verified === true || inhoud.email_verified === 'true',
+      naam: appleNaam || undefined,
+    };
   }
+  const s = await sleutelsVoor('discord');
   const t = await haal(
     DISCORD().token,
     vorm({
       grant_type: 'authorization_code',
       code,
       redirect_uri: callbackUrl(id),
-      client_id: env('AANMELD_DISCORD_CLIENT_ID'),
-      client_secret: env('AANMELD_DISCORD_CLIENT_SECRET'),
+      client_id: s.clientId,
+      client_secret: s.clientSecret,
       code_verifier: rij.verifier,
     }),
   );
@@ -644,7 +855,85 @@ async function oauthTerug(id: 'microsoft' | 'discord' | 'apple', query: Record<s
   const discordId = str(mij.id);
   if (!discordId || discordId.length > 64) fout('TOKEN_ONGELDIG');
   if (!env('AANMELD_DISCORD_BASIS') && !/^\d{5,25}$/.test(discordId)) fout('TOKEN_ONGELDIG');
-  return { subject: discordId, label: maskLabel(str(mij.global_name) || str(mij.username) || discordId) };
+  return {
+    subject: discordId,
+    label: maskLabel(str(mij.global_name) || str(mij.username) || discordId),
+    email: str(mij.email).trim().toLowerCase() || undefined,
+    emailVerified: mij.verified === true,
+    naam: str(mij.global_name).trim() || str(mij.username).trim() || undefined,
+    handle: str(mij.username).trim() || undefined,
+  };
+}
+
+/** Спільне збереження прив’язки, моста GitHub-коду (за вибором користувача) та сигналів спорідненості. */
+export async function koppelingVoorProfielBewaren(o: {
+  ownerUserId: string;
+  aanbieder: string;
+  uit: TerugUit;
+  bereik?: GithubAanmeldBereik;
+  meervoudig?: boolean;
+  ip?: string;
+}): Promise<{ ok: true; record: KoppelRecord; codeKluisGesloten?: boolean }> {
+  const { ownerUserId, aanbieder, uit } = o;
+  const nuOp = nu();
+  const effBereik = aanbieder === 'github' ? (o.bereik || uit.bereik || 'alleen-aanmelden') : undefined;
+  const bestaandZelfde = await koppelingVoorSubject(ownerUserId, aanbieder, uit.subject);
+  let record: KoppelRecord;
+
+  if (bestaandZelfde) {
+    record = {
+      ownerUserId,
+      aanbieder,
+      subject: uit.subject,
+      label: uit.label,
+      op: nuOp,
+      ...(effBereik ? { bereik: effBereik } : {}),
+      ...(uit.handle ? { handle: uit.handle } : {}),
+    };
+    await db.update(KOPPELINGEN, [{ id: bestaandZelfde.id, record: record as unknown as Record<string, unknown> }]);
+  } else {
+    record = {
+      ownerUserId,
+      aanbieder,
+      subject: uit.subject,
+      label: uit.label,
+      op: nuOp,
+      ...(effBereik ? { bereik: effBereik } : {}),
+      ...(uit.handle ? { handle: uit.handle } : {}),
+    };
+    await db.add(KOPPELINGEN, [record as unknown as Record<string, unknown>]);
+  }
+
+  let codeKluisGesloten = false;
+  if (aanbieder === 'github' && effBereik === 'aanmelden-en-code' && uit.accessToken) {
+    try {
+      const nuMs = Date.now();
+      const verlooptOp = uit.expiresIn && uit.expiresIn > 0 ? nuMs + uit.expiresIn * 1000 : 0;
+      await githubKoppelingBewaren(ownerUserId, 'oauth', {
+        login: uit.handle || uit.label,
+        scopes: uit.grantedScopes?.length ? uit.grantedScopes : [...githubScopesVoorBereik('aanmelden-en-code')],
+        tokenZegel: await githubVerzegelVoor(uit.accessToken, ownerUserId, githubZegelPad('oauth', 'prive'), 'prive'),
+        verversZegel: uit.refreshToken ? await githubVerzegelVoor(uit.refreshToken, ownerUserId, `${githubZegelPad('oauth', 'prive')}:verversen`, 'prive') : '',
+        verlooptOp,
+        verversVerlooptOp: uit.refreshExpiresIn && uit.refreshExpiresIn > 0 ? nuMs + uit.refreshExpiresIn * 1000 : 0,
+      }, 'prive');
+    } catch {
+      codeKluisGesloten = true;
+    }
+  }
+
+  const signalen: SignaalInvoer[] = [
+    { soort: 'koppeling', waarde: `${aanbieder}:${uit.subject}`, labelMasker: `${aanbieder} ${uit.label}` },
+    { soort: 'dienst', waarde: aanbieder, labelMasker: aanbieder },
+  ];
+  if (uit.email && uit.emailVerified !== false) signalen.push({ soort: 'email', waarde: uit.email, labelMasker: maskLabel(uit.email) });
+  if (uit.naam) signalen.push({ soort: 'naam', waarde: uit.naam, labelMasker: maskLabel(uit.naam) });
+  if (uit.handle) signalen.push({ soort: 'handle', waarde: uit.handle, labelMasker: maskLabel(uit.handle) });
+  const pref = o.ip ? ipNaarPrefix(o.ip) : '';
+  if (pref) signalen.push({ soort: 'ip_prefix', waarde: pref, labelMasker: 'локальна мережа' });
+  await indexeerProfielSignalen(ownerUserId, signalen).catch(() => undefined);
+
+  return { ok: true, record, ...(codeKluisGesloten ? { codeKluisGesloten: true } : {}) };
 }
 
 function inhoudTid(idToken: unknown): string {
@@ -660,11 +949,12 @@ function inhoudTid(idToken: unknown): string {
 
 // ------------------------------------------------------------------------------------------------ знімок для accessSnapshot (UI-015A ↔ UI-015B)
 export type AanbiederSnapshotKaart = {
-  id: 'microsoft' | 'apple' | 'discord' | 'telegram';
+  id: 'github' | 'microsoft' | 'apple' | 'discord' | 'telegram';
   status: 'actief' | 'gereed-om-te-koppelen' | 'niet-geconfigureerd' | 'uitgeschakeld';
   reden: { uk: string; nl: string };
   accountLabel?: string;
   gekoppeldOp?: string;
+  koppelingen?: Array<{ subject: string; label: string; op: string; bereik?: string }>;
   actieKoppelUrl?: string;
   kanLosmaken: boolean;
   losmaakUrl: string;
@@ -672,6 +962,7 @@ export type AanbiederSnapshotKaart = {
   aanmeldenVoorGebruiker: boolean;
   ontbrekendeSleutels?: string[];
   vormFouten?: string[];
+  bron?: string | null;
 };
 
 export async function aanbiedersVoorToegangsSnapshot(
@@ -679,20 +970,23 @@ export async function aanbiedersVoorToegangsSnapshot(
   admin: boolean,
 ): Promise<AanbiederSnapshotKaart[]> {
   const externAan = await aanmeldVlagVoor(user.id, 'aanmelden-extern');
+  const githubAan = externAan && (await aanmeldVlagVoor(user.id, 'aanmelden-github-en-kluis-v1'));
   const tgVlag = await tgVlagAan().catch(() => false);
-  const ids = ['microsoft', 'apple', 'discord', 'telegram'] as const;
+  const ids = ['github', 'microsoft', 'apple', 'discord', 'telegram'] as const;
   return Promise.all(
     ids.map(async (id): Promise<AanbiederSnapshotKaart> => {
       const a = aanmeldAanbieder(id)!;
       const ontbrekend = await sleutelsOntbrekenVoor(a);
       const vorm = await sleutelVormFouten(id);
       const tg = id === 'telegram' ? await telegramEffectieveSleutels() : null;
+      const sleutelMeta = id === 'telegram' ? null : await sleutelsVoor(id);
       const test = await zelftestLaatste(id).catch(() => null);
       const zelftest: 'ok' | 'fout' | 'niet-uitgevoerd' =
         vorm.length > 0
           ? 'fout'
           : (test?.zelftest ?? (tg?.uitKluis && tg.token && tg.naam ? 'ok' : 'niet-uitgevoerd'));
-      const koppeling = await koppelingVan(user.id, id);
+      const koppelingen = await koppelingenVan(user.id, id);
+      const koppeling = koppelingen[0] || null;
       const tgActief = !koppeling && tg?.uitKluis ? (await tgKoppelingenVan(user.id).catch(() => []))[0] ?? null : null;
       const gekoppeld = koppeling
         ? { label: koppeling.label, op: koppeling.op }
@@ -703,7 +997,7 @@ export async function aanbiedersVoorToegangsSnapshot(
             }
           : null;
       const klaar = ontbrekend.length === 0 && vorm.length === 0 && zelftest === 'ok';
-      const kanLosmaken = gekoppeld ? !(await laatsteWegFout(user, id)) : false;
+      const kanLosmaken = gekoppeld ? (koppelingen.length > 1 || !(await laatsteWegFout(user, id))) : false;
       const status: AanbiederSnapshotKaart['status'] = gekoppeld
         ? 'actief'
         : klaar
@@ -723,12 +1017,13 @@ export async function aanbiedersVoorToegangsSnapshot(
         status,
         reden,
         ...(gekoppeld ? { accountLabel: gekoppeld.label, gekoppeldOp: gekoppeld.op } : {}),
+        ...(koppelingen.length > 0 ? { koppelingen: koppelingen.map((k) => ({ subject: k.subject, label: k.label, op: k.op, ...(k.bereik ? { bereik: k.bereik } : {}) })) } : {}),
         ...(klaar ? { actieKoppelUrl: '/api/owner/aanmeld/vnext/start' } : {}),
         kanLosmaken,
         losmaakUrl: '/api/owner/aanmeld/vnext/ontkoppel',
         zelftest,
-        aanmeldenVoorGebruiker: id === 'telegram' ? tgVlag : externAan,
-        ...(admin ? { ontbrekendeSleutels: ontbrekend, vormFouten: vorm } : {}),
+        aanmeldenVoorGebruiker: id === 'telegram' ? tgVlag : id === 'github' ? githubAan : externAan,
+        ...(admin ? { ontbrekendeSleutels: ontbrekend, vormFouten: vorm, bron: sleutelMeta?.bron ?? (tg?.uitKluis ? 'kluis' : tg?.token ? 'omgeving' : null) } : {}),
       };
     }),
   );
@@ -779,21 +1074,29 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
           vormFouten: undefined,
         };
 
-  const statusVan = async (a: AanmeldAanbieder, userId: string) => {
+  const statusVan = async (a: AanmeldAanbieder, userId: string, beheer = false) => {
     const tg = a.id === 'telegram' ? await telegramEffectieveSleutels() : null;
-    const sleutels = (a.vereist ?? []).map((naam) => ({
-      naam,
-      aanwezig: tg
-        ? naam === 'AANMELD_TELEGRAM_BOT_TOKEN'
-          ? !!tg.token
-          : naam === 'AANMELD_TELEGRAM_BOT_NAAM'
-            ? !!tg.naam
-            : sleutelAanwezig(naam)
-        : sleutelAanwezig(naam),
-    }));
+    const sleutelSet =
+      a.id === 'github' || a.id === 'microsoft' || a.id === 'apple' || a.id === 'discord'
+        ? await sleutelsVoor(a.id)
+        : null;
+    const sleutels = (a.vereist ?? []).map((naam) => {
+      if (tg) {
+        return { naam, aanwezig: naam === 'AANMELD_TELEGRAM_BOT_TOKEN' ? !!tg.token : naam === 'AANMELD_TELEGRAM_BOT_NAAM' ? !!tg.naam : false };
+      }
+      if (sleutelSet) {
+        if (naam.endsWith('_CLIENT_ID')) return { naam, aanwezig: !!sleutelSet.clientId };
+        if (naam.endsWith('_CLIENT_SECRET')) return { naam, aanwezig: !!sleutelSet.clientSecret };
+        if (naam === 'AANMELD_APPLE_TEAM_ID') return { naam, aanwezig: !!sleutelSet.teamId };
+        if (naam === 'AANMELD_APPLE_KEY_ID') return { naam, aanwezig: !!sleutelSet.keyId };
+        if (naam === 'AANMELD_APPLE_PRIVATE_KEY') return { naam, aanwezig: !!sleutelSet.privateKey };
+      }
+      return { naam, aanwezig: sleutelAanwezig(naam) };
+    });
     const vorm = a.stand === 'sleutels-nodig' ? await sleutelVormFouten(a.id) : [];
     const test = a.stand === 'sleutels-nodig' ? await zelftestLaatste(a.id) : null;
-    const koppeling = await koppelingVan(userId, a.id);
+    const koppelingen = await koppelingenVan(userId, a.id);
+    const koppeling = koppelingen[0] || null;
     const tgActief = !koppeling && tg?.uitKluis ? (await tgKoppelingenVan(userId).catch(() => []))[0] ?? null : null;
     const zelftestStand =
       test?.zelftest ?? (tg?.uitKluis && tg.token && tg.naam && vorm.length === 0 ? 'ok' : 'niet-uitgevoerd');
@@ -811,23 +1114,45 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         vorm.length === 0 &&
         zelftestStand === 'ok',
       gekoppeld: koppeling
-        ? { label: koppeling.label, op: koppeling.op }
+        ? { label: koppeling.label, op: koppeling.op, subject: koppeling.subject, ...(koppeling.bereik ? { bereik: koppeling.bereik } : {}) }
         : tgActief
           ? {
               label: tgActief.gebruikersnaam ? `@${tgActief.gebruikersnaam}` : tgActief.telefoon || tgActief.telegram_id,
               op: new Date(tgActief.aangemaakt_op).toISOString(),
             }
           : null,
+      koppelingen: koppelingen.map((k) => ({ subject: k.subject, label: k.label, op: k.op, ...(k.bereik ? { bereik: k.bereik } : {}) })),
+      ...(beheer && (sleutelSet || tg) ? { bron: sleutelSet ? sleutelSet.bron : (tg?.uitKluis ? 'kluis' : tg?.token ? 'omgeving' : null) } : {}),
     };
+  };
+
+  const paramsUitVerzoek = (rc: RouterContext): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rc.query || {})) {
+      if (typeof v === 'string') out[k] = v;
+    }
+    const rawBody = (rc as unknown as { body?: unknown }).body;
+    if (typeof rawBody === 'string' && rawBody.includes('=')) {
+      for (const [k, v] of new URLSearchParams(rawBody)) out[k] = v;
+    } else if (rawBody && typeof rawBody === 'object') {
+      for (const [k, v] of Object.entries(rawBody as Record<string, unknown>)) {
+        if (typeof v === 'string') out[k] = v;
+        else if (v && typeof v === 'object') out[k] = JSON.stringify(v);
+      }
+    }
+    return out;
   };
 
   const terug: RouterMiddleware = async (rc: RouterContext): Promise<RouterResponse> => {
     const id = String(rc.params.aanbieder || '');
     const a = aanmeldAanbieder(id);
     if (!a || a.stand !== 'sleutels-nodig') return redirect(paginaUrl(`${id || 'onbekend'}-fout&reden=AANBIEDER_ONBEKEND`));
-    const q = rc.query || {};
+    const q = paramsUitVerzoek(rc);
     if (opties.inloggen && id !== 'telegram') {
-      const r = await opties.inloggen(rc, id, q as Record<string, string>).catch(() => null);
+      const r = await opties.inloggen(rc, id, q).catch((err) => {
+        console.warn('[aanmeld-koppel] inloggen callback fout:', (err as Error)?.message);
+        return null;
+      });
       if (r) return r;
     }
     let geclaimdeStateHash = '';
@@ -842,7 +1167,7 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
       let uit: TerugUit;
       if (id === 'telegram') {
         const tg = await telegramEffectieveSleutels();
-        const c = telegramControle(q as Record<string, string>, tg.token);
+        const c = telegramControle(q, tg.token);
         if (!c.ok) fout('HANDTEKENING_ONGELDIG');
         if (!c.vers) fout('VERLOPEN');
         const tgId = str(q.id);
@@ -850,9 +1175,10 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         if (!neemTelegramHashIn(str(q.hash))) fout('STATE_ONGELDIG');
         uit = { subject: tgId, label: maskLabel(str(q.username) ? `@${str(q.username)}` : tgId) };
       } else {
-        uit = await oauthTerug(id as 'microsoft' | 'discord' | 'apple', q as Record<string, string>, rij);
+        uit = await oauthTerug(id as ExternOAuthId, q, rij);
       }
-      if (await subjectBestaat(id, uit.subject)) {
+      const zelfdeOpProfiel = await koppelingVoorSubject(rij.ownerUserId, id, uit.subject);
+      if (!rij.meervoudig && (zelfdeOpProfiel || (await subjectBestaat(id, uit.subject)))) {
         await auditToevoegen({
           ownerId: rij.ownerUserId,
           actorId: rij.ownerUserId,
@@ -863,15 +1189,20 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         }).catch(() => undefined);
         return stuurTerug(paginaUrl(`${id}-fout&reden=KOPPELING_BESTAAT`));
       }
-      const record: KoppelRecord = { ownerUserId: rij.ownerUserId, aanbieder: id, subject: uit.subject, label: uit.label, op: nu() };
-      await db.add(KOPPELINGEN, [record as unknown as Record<string, unknown>]);
+      await koppelingVoorProfielBewaren({
+        ownerUserId: rij.ownerUserId,
+        aanbieder: id,
+        uit,
+        bereik: rij.bereik,
+        meervoudig: rij.meervoudig,
+      });
       await auditToevoegen({
         ownerId: rij.ownerUserId,
         actorId: rij.ownerUserId,
         action: 'aanmeld.koppeling',
         type: 'identity',
         result: 'ok',
-        details: { aanbieder: id, label: uit.label },
+        details: { aanbieder: id, label: uit.label, ...(rij.bereik ? { bereik: rij.bereik } : {}) },
       }).catch(() => undefined);
       await meldBeveiligingsWijziging(rij.ownerUserId, 'aanmeldmethode-gekoppeld', { aanbieder: id, label: uit.label });
       return stuurTerug(paginaUrl(`${id}-ok`));
@@ -882,16 +1213,15 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
   };
 
   return {
-    'POST /api/owner/aanmeld/vnext/aanbieders': route(async (_c, auth) =>
-      json({
+    'POST /api/owner/aanmeld/vnext/aanbieders': route(async (_c, auth) => {
+      const beheer = auth.user.role === 'owner' || auth.user.role === 'admin';
+      return json({
         aanbieders: await Promise.all(
-          AANMELD_AANBIEDERS.map(async (a) =>
-            zonderSleutelnamen(await statusVan(a, auth.user.id), auth.user.role === 'owner' || auth.user.role === 'admin'),
-          ),
+          AANMELD_AANBIEDERS.map(async (a) => zonderSleutelnamen(await statusVan(a, auth.user.id, beheer), beheer)),
         ),
         koppelPad: '/api/aanmeld/koppel/:aanbieder/terug',
-      }),
-    ),
+      });
+    }),
     'POST /api/owner/aanmeld/vnext/zelftest': route(async (_c, auth, d) => {
       if (auth.user.role !== 'owner' && auth.user.role !== 'admin') return error('ZELFTEST_ALLEEN_BEHEER', 403);
       const a = aanmeldAanbieder(str(d.id)) ?? fout('AANBIEDER_ONBEKEND');
@@ -908,6 +1238,46 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
       }).catch(() => undefined);
       return json({ id: a.id, ...uit });
     }),
+    'POST /api/owner/aanmeld/vnext/sleutels': route(async (c, auth, d) => {
+      if (auth.user.role !== 'owner') return error('ALLEEN_EIGENAAR', 403);
+      const id = str(d.id);
+      if (!['github', 'microsoft', 'apple', 'discord'].includes(id)) fout('AANBIEDER_ONBEKEND');
+      const a = aanmeldAanbieder(id)!;
+      {
+        const stap = await stapOp(c, auth);
+        if (stap) return stap;
+      }
+      const bewaard = await aanbiederSleutelsBewaren(auth.user.id, {
+        id: id as OAuthAanbiederMetSleutels,
+        clientId: str(d.clientId),
+        clientSecret: str(d.clientSecret),
+        tenant: str(d.tenant) || undefined,
+        teamId: str(d.teamId) || undefined,
+        keyId: str(d.keyId) || undefined,
+        privateKey: str(d.privateKey) || undefined,
+        wis: d.wis === true,
+      });
+      const uit = await zelftestUitvoeren(a);
+      await zelftestBewaar(a.id, { ...uit, op: nu(), doorUserId: auth.user.id });
+      if (uit.zelftest === 'ok' && d.plaatsOpHoofd !== false && (id === 'github' || id === 'microsoft' || id === 'apple' || id === 'discord')) {
+        const cur = await plaatsingLezen().catch(() => null);
+        if (cur) {
+          await plaatsingOpslaan(auth.user.id, {
+            ...cur,
+            plek: { ...cur.plek, [id]: d.plaatsOpHoofd === false ? 'andere' : 'hoofd' },
+          }).catch(() => undefined);
+        }
+      }
+      await auditToevoegen({
+        ownerId: auth.user.id,
+        actorId: auth.user.id,
+        action: 'owner.aanmelden.sleutels.opgeslagen',
+        type: 'identity',
+        result: uit.zelftest === 'ok' ? 'ok' : 'failed',
+        details: { aanbieder: a.id, bron: bewaard.bron, wis: d.wis === true },
+      }).catch(() => undefined);
+      return json({ ok: true, id: a.id, bron: bewaard.bron, zelftest: uit.zelftest, details: uit.details });
+    }),
     'POST /api/owner/aanmeld/vnext/start': route(async (c, auth, d) => {
       const a = aanmeldAanbieder(str(d.id)) ?? fout('AANBIEDER_ONBEKEND');
       {
@@ -922,7 +1292,12 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
       if (test?.zelftest !== 'ok' && !tg?.uitKluis) fout('ZELFTEST_VEREIST');
       const limiet = startToegestaan(auth.user.id, a.id);
       if (!limiet.ok) fout('RATE_LIMITED', limiet.retryAfter);
-      const { state, verifier, nonce, setCookie } = await stateNieuw(auth.user.id, a.id);
+      const bereik: GithubAanmeldBereik | undefined =
+        a.id === 'github'
+          ? (d.bereik === 'aanmelden-en-code' ? 'aanmelden-en-code' : 'alleen-aanmelden')
+          : undefined;
+      const meervoudig = d.meervoudig === true || a.id === 'github';
+      const { state, verifier, nonce, setCookie } = await stateNieuw(auth.user.id, a.id, { bereik, meervoudig });
       const challenge = b64url(createHash('sha256').update(verifier).digest());
       if (a.id === 'telegram') {
         return metBindingCookie(
@@ -936,27 +1311,15 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
           setCookie,
         );
       }
-      const clientId = a.id === 'apple' ? appleClientId() : env(`AANMELD_${a.id.toUpperCase()}_CLIENT_ID`);
-      const basis: Record<string, string> = {
-        response_type: 'code',
-        client_id: clientId,
-        redirect_uri: callbackUrl(a.id),
-        state,
-        code_challenge: challenge,
-        code_challenge_method: 'S256',
-      };
-      const url =
-        a.id === 'microsoft'
-          ? `${MS().authorize}?${new URLSearchParams({ ...basis, scope: 'openid profile email', nonce, response_mode: 'query' })}`
-          : a.id === 'discord'
-            ? `${DISCORD().authorize}?${new URLSearchParams({ ...basis, scope: 'identify email', prompt: 'consent' })}`
-            : `${APPLE().authorize}?${new URLSearchParams({ ...basis, nonce, response_mode: 'query' })}`;
+      const url = await externAutoriseerUrl(a.id as ExternOAuthId, { state, challenge, nonce, bereik });
       return metBindingCookie(json({ id: a.id, url }), setCookie);
     }),
     'POST /api/owner/aanmeld/vnext/ontkoppel': route(async (c, auth, d) => {
       const a = aanmeldAanbieder(str(d.id)) ?? fout('AANBIEDER_ONBEKEND');
-      const koppeling = (await koppelingVan(auth.user.id, a.id)) ?? fout('KOPPELING_ONBEKEND');
-      {
+      const alleKoppelingen = await koppelingenVan(auth.user.id, a.id);
+      const gekozenSubject = str(d.subject);
+      const koppeling = (gekozenSubject ? alleKoppelingen.find((k) => k.subject === gekozenSubject) : alleKoppelingen[0]) ?? fout('KOPPELING_ONBEKEND');
+      if (alleKoppelingen.length <= 1) {
         const blok = await laatsteWegFout(auth.user, a.id);
         if (blok) return error(blok, 409);
       }
@@ -971,11 +1334,12 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         action: 'aanmeld.ontkoppeling',
         type: 'identity',
         result: 'ok',
-        details: { aanbieder: a.id, label: koppeling.label },
+        details: { aanbieder: a.id, label: koppeling.label, subject: koppeling.subject },
       }).catch(() => undefined);
       await meldBeveiligingsWijziging(auth.user.id, 'aanmeldmethode-ontkoppeld', { aanbieder: a.naam || a.id });
       return json({ ok: true });
     }),
     'GET /api/aanmeld/koppel/:aanbieder/terug': [terug],
+    'POST /api/aanmeld/koppel/:aanbieder/terug': [terug],
   };
 }

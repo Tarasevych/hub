@@ -8,3 +8,12 @@
 .canonical-signed-out.mr-sign-in .mr-sign-in-optie small{display:block;opacity:.8}
 /* TELEGRAM-004: «Надати місце пристрою» під відмовою PLAATS_NODIG */
 .canonical-signed-out.mr-sign-in .mr-sign-in-plaats{display:grid;gap:6px;margin-top:8px}.canonical-signed-out.mr-sign-in .mr-sign-in-plaats .mr-sign-in-optie-actie{padding:0 14px}.canonical-signed-out.mr-sign-in .mr-sign-in-plaats svg{width:18px;height:18px}
+/* AANMELD-001: розумний вибір прав GitHub та вибір профілю/реєстрації без автозлиття */
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-dialoog,.canonical-signed-out.mr-sign-in .mr-sign-in-extern-keuze{display:grid;gap:10px;margin-top:10px;margin-bottom:10px;padding:12px 14px;border:1px solid var(--mr-login-border);border-radius:16px;background:var(--mr-login-card);color:var(--mr-login-ink);text-align:left}
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-titel{margin:0;font-weight:700;font-size:.96rem}
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-opties{display:grid;gap:8px}
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-knop{display:grid;gap:3px;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--mr-login-border);background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-knop:hover,.canonical-signed-out.mr-sign-in .mr-sign-in-scope-knop:focus-visible{border-color:var(--mr-login-ink);outline:none}
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-knop small{opacity:.82;font-size:.82rem;line-height:1.35}
+.canonical-signed-out.mr-sign-in .mr-sign-in-scope-annuleer{justify-self:start;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--mr-login-border);background:transparent;color:inherit;font:inherit;font-size:.88rem;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.canonical-signed-out.mr-sign-in .mr-sign-in-scope-dialoog,.canonical-signed-out.mr-sign-in .mr-sign-in-extern-keuze{transition:none}}

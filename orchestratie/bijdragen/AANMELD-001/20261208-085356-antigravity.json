@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "AANMELD-001/20261208-085356-antigravity",
+  "taakId": "AANMELD-001",
+  "tijd": "2026-12-08T08:53:56.353Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity",
+    "model": {
+      "id": "gemini-2.5-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Консолідовано RELEASE-001 та розпочато впровадження розумної багатопрофільної системи входу GitHub, Microsoft і Apple (AANMELD-001)"
+  },
+  "waarom": {
+    "uk": "Виконання затвердженого плану AANMELD-001 без порушення ізоляції профілів і чинних тестів"
+  },
+  "tak": "feature/aanmeld-001-20261208-095500",
+  "pr": null
+}

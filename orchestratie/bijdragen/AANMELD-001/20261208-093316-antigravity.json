@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "AANMELD-001/20261208-093316-antigravity",
+  "taakId": "AANMELD-001",
+  "tijd": "2026-12-08T09:33:16.666Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity",
+    "tool": "Antigravity",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Реалізовано розумний вхід через GitHub (вибір лише вхід або вхід+сховища коду), Microsoft (common), Apple (form_post), веб-сховище ключів OAuth, мультиакаунт, споріднені профілі, безвтратне злиття і 8 рівнів автовидалення",
+    "nl": "Slim aanmelden via GitHub (rechtenkeuze), Microsoft (common), Apple (form_post), versleutelde OAuth-webkluis, multi-account, verwante profielen, verliesvrij samenvoegen en 8-traps inactiviteitsbeleid geïmplementeerd"
+  },
+  "waarom": {
+    "uk": "Завершення завдання AANMELD-001 із перевіркою 26/26 тестів AANMELD-001, 69/69 тестів прив’язки та повної збірки",
+    "nl": "Afronding van taak AANMELD-001 met 26/26 nieuwe tests, 69/69 koppelingstests en volledige build"
+  },
+  "bouwtVoortOp": [
+    "AANMELD-001/20261208-085356-antigravity"
+  ],
+  "tak": "feature/aanmeld-001-20261208-095500",
+  "pr": null,
+  "onderwerpen": [
+    "aanmelden-ecosysteem"
+  ]
+}

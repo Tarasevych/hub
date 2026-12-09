@@ -8,7 +8,9 @@ import { ToegangWijziging, wijzigingUitUrl } from '../ToegangWijziging';
 import type { AccessPlanePanels } from '../toegangslaag-panelen';
 import type { Lang } from '../toegangslaag-teksten';
 import './aanmeld-vnext.css';
+import './slimme-profielen.css';
 import AanbiederCatalogus from './onderdelen/AanbiederCatalogus';
+import SlimmeProfielenSectie from './onderdelen/SlimmeProfielenSectie';
 import Hero from './onderdelen/Hero';
 import MethodeDetail from './onderdelen/MethodeDetail';
 import MethodeFilter from './onderdelen/MethodeFilter';
@@ -110,6 +112,8 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
           </div>
         </div>
       </section>}
+
+      <SlimmeProfielenSectie lang={lang} context={p.context} />
 
       <AanbiederCatalogus
         lang={lang}

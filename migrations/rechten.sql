@@ -353,6 +353,13 @@ BEGIN
         app.ai_automatisering_runs
       TO mijnruimte_app;
     END IF;
+    -- 0368 (AANMELD-001): profiellevenscyclus en gehashte verwantschapssignalen onder FORCE RLS.
+    IF to_regclass('app.profiel_levenscyclus') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.profiel_levenscyclus,
+        app.profiel_signalen
+      TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -470,6 +477,13 @@ BEGIN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.ai_automatisering_stromen,
         app.ai_automatisering_runs
+      TO mijnruimte_system;
+    END IF;
+    -- 0368 (AANMELD-001): profiellevenscyclus en gehashte verwantschapssignalen.
+    IF to_regclass('app.profiel_levenscyclus') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.profiel_levenscyclus,
+        app.profiel_signalen
       TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;

@@ -12,7 +12,10 @@ import MethodeMerk from '../../merk/MethodeMerk'; // REESTR-LOGO-001: het merk u
 
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'nl' ? nl : uk);
 
-type Levend = { id: string; stand: string; sleutels: Array<{ naam: string; aanwezig: boolean }>; vormFouten?: string[]; zelftest: 'ok' | 'niet-uitgevoerd' | 'fout'; klaarVoorKoppeling: boolean; gekoppeld?: { label: string; op: string } | null; sleutelsCompleet?: boolean };
+import AanbiederSleutelFormulier from './AanbiederSleutelFormulier';
+import type { AanbiederKoppelingRij } from '../../../shared/aanmeld-vnext-model';
+
+type Levend = { id: string; stand: string; sleutels: Array<{ naam: string; aanwezig: boolean }>; vormFouten?: string[]; zelftest: 'ok' | 'niet-uitgevoerd' | 'fout'; klaarVoorKoppeling: boolean; gekoppeld?: { label: string; op: string } | null; sleutelsCompleet?: boolean; koppelingen?: AanbiederKoppelingRij[]; bron?: string | null };
 
 /** `zonder` — aanbieders die elders op dezelfde pagina al met hun LEVENDE stand staan (oude paneel: Telegram), zodat er geen tweede, tegenstrijdige stand komt. */
 /** `beheer` — IDENTITEIT-015 (aanmelden): власник/адміністратор бачить назви ключів і самоперевірку; схвалений не-власник — лише «готово / ще не налаштовано власником» і кнопку прив'язки (сервер тоді назв ключів і не надсилає). */
@@ -134,6 +137,18 @@ export default function AanbiederCatalogus({ lang, context, zonder = [], beheer 
               ) : null}
               {klaar ? <button type='button' className='amv-knop is-hoofd is-klein' data-amv-koppelknop={a.id} disabled={pauze.actief} onClick={() => void koppel(a.id)}>{opPauze && pauzeTekst ? pauzeTekst.knop : tr(lang, 'Підключити', 'Koppelen')}</button> : null}
               {live?.gekoppeld ? <small className='amv-hint' data-amv-gekoppeld={a.id}>{tr(lang, 'Прив’язано:', 'Gekoppeld:')} <code>{live.gekoppeld.label}</code></small> : null}
+              <AanbiederSleutelFormulier
+                id={a.id}
+                lang={lang}
+                context={context}
+                beheer={beheer}
+                klaar={klaar}
+                bron={live?.bron}
+                koppelingen={live?.koppelingen}
+                pauzeActief={pauze.actief}
+                onHerladen={laad}
+                onStartUrl={(url) => { pauze.wis(); window.location.assign(url); }}
+              />
             </article>
           );
         })}

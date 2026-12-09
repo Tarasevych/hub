@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "taakId": "AANMELD-001",
+  "datum": "2026-12-08",
+  "taal": "uk",
+  "titel": "AANMELD-001 · Розумний мультиакаунтний вхід (GitHub, Microsoft, Apple) і екосистема профілів",
+  "opdracht": "Реалізувати повноцінний вхід та реєстрацію через GitHub (із вибором користувача: «Лише для входу в профіль» або «Вхід + підключити сховища коду» на github.tarasevych.com), Microsoft (multi-tenant common) та Apple (Sign in with Apple, form_post + ES256 .p8), шифроване веб-сховище ключів OAuth у owner_vault_v1 без SSH, мультиакаунтну прив’язку кількох акаунтів до профілю, ненав’язливе виявлення споріднених профілів без тихого автозлиття, безвтратне об’єднання з криптографічним підтвердженням володіння і 1-разовим вибором вигляду, відновлення/стирання дублів та 8-рівневу політику автовидалення за неактивністю.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/aanmeld-001-20261208-095500",
+    "basisCommit": "4d6d404d9375ba419e80041d9884599c81579abd",
+    "basisVersie": "20261207-222132",
+    "geinstalleerdeBasis": "487876e543bb926eb4a2797733c54c1f027c1e4e",
+    "geinstalleerdeVersie": "20261207-222132",
+    "regelsVersie": "1.9.8"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Міграція 0368 і спільна модель (shared/profiel-slim-model.ts, vlaggen.ts, aanmeld-vnext-model.ts, rechten.sql).",
+      "resultaat": "Додано типово вимкнений прапорець aanmelden-github-en-kluis-v1 (false/false), таблиці app.profiel_levenscyclus та app.profiel_signalen з FORCE ROW LEVEL SECURITY і розширено каталог провайдерів до 7 (додано github)."
+    },
+    {
+      "stap": "2) Шифроване веб-сховище ключів та OAuth-маршрути (backend/aanmeld-sleutels.ts, aanmeld-koppel.ts, aanmelden-methoden.ts).",
+      "resultaat": "Реалізовано читання/збереження ключів GitHub, Microsoft (common) і Apple (.p8) у owner_vault_v1 через POST /api/owner/aanmeld/vnext/sleutels без кешування порожніх значень і без витоку секретів, вибір обсягу прав GitHub (alleen-aanmelden vs aanmelden-en-code), мультиакаунт та картку ?extern_keuze= без тихого автозлиття."
+    },
+    {
+      "stap": "3) Спорідненість профілів, безвтратне злиття і життєвий цикл (backend/profiel-verwantschap.ts, nieuw-apparaat.ts, opruimen.ts).",
+      "resultaat": "Впроваджено HMAC-SHA256 сигнали спорідненості, криптодоказ володіння другим профілем (браузерний грант або пароль), перенесення зв’язків без утрат, 3-варіантний вибір інтерфейсу (doel/bron/standaard), відновлення/видалення дублів та автоочищення неактивних профілів із захистом власника."
+    },
+    {
+      "stap": "4) Доступний інтерфейс керування й входу (AanbiederSleutelFormulier.tsx, SlimmeProfielenSectie.tsx, AanmeldZonderGoogle.tsx, CanoniekOmlijsting.tsx, AanmeldKeuzePaneel.tsx).",
+      "resultaat": "Побудовано діалог вибору прав GitHub, картку <ExternProfielKeuze />, веб-форму ключів OAuth і панель споріднених профілів без порушення суворих статичних перевірок AanbiederCatalogus.tsx та теми."
+    },
+    {
+      "stap": "5) Повна верифікація на PostgreSQL 18.6 і збірка продукту.",
+      "resultaat": "Усі 26/26 перевірок aanmeld-001-slimme-koppeling.test.ts, 69/69 aanmeld-koppel-20261030.test.ts, 105/105 aanmeld-ui-20261030.test.ts, 29/29 aanmeld-plaatsing-20261109.test.ts, 146/146 pakket-geheimen-20261116.test.ts, 20/20 trace-001, 11/11 vlag-001, typecheck:server і повний npm run build (12 воріт) пройдено без помилок."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Розділити вибір прав GitHub на «alleen-aanmelden» (read:user, user:email) та «aanmelden-en-code» (repo, read:org, read:project, read:user, user:email) як під час входу, так і під час прив’язки.",
+      "reden": "Забезпечує необов’язковість сервісу сховищ коду на github.tarasevych.com і дозволяє використовувати окремі акаунти GitHub для входу та для коду."
+    },
+    {
+      "besluit": "Зберігати тимчасові виклики ?extern_keuze= в app.records (aanmeld_extern_keuzes_v1) з атомарним одноразовим споживанням і AES-256-GCM шифруванням.",
+      "reden": "Таблиця app.aanmeld_uitdagingen (0275) має обмеження soort та length(uitdaging) <= 200, тоді як список профілів без тихого злиття потребує довільного розміру корисного навантаження."
+    },
+    {
+      "besluit": "Ніколи не зливати профілі автоматично за email чи патернами; будь-яке злиття або очищення дубля вимагає криптографічного доказу володіння обома профілями і 1-разового вибору вигляду інтерфейсу.",
+      "reden": "Виключає захоплення чужих облікових записів через неперевірений чи повторно використаний OAuth та зберігає дані користувача без втрат."
+    },
+    {
+      "besluit": "Читати змінні середовища в backend/aanmeld-sleutels.ts синхронно до кешу й не кешувати порожній результат.",
+      "reden": "Гарантує миттєву реакцію на зміни конфігурації та сумісність із динамічним перемиканням ключів."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "pad": "migrations/0368_aanmelden_github_en_profiel_slim.sql",
+      "uk": "Міграція 0368: додає типово вимкнений прапорець aanmelden-github-en-kluis-v1 (false/false), таблицю app.profiel_levenscyclus (8 політик неактивності) та app.profiel_signalen з ENABLE та FORCE ROW LEVEL SECURITY.",
+      "nl": "Migratie 0368: voegt de standaard-uit vlag aanmelden-github-en-kluis-v1 (false/false), app.profiel_levenscyclus (8 inactiviteitsopties) en app.profiel_signalen met ENABLE en FORCE ROW LEVEL SECURITY toe."
+    },
+    {
+      "pad": "backend/aanmeld-sleutels.ts",
+      "uk": "Зберігання і читання ключів OAuth (GitHub, Microsoft common, Apple .p8, Discord) у шифрованій owner_vault_v1 з маскуванням у відповідях.",
+      "nl": "Opslag en lezing van OAuth-sleutels in de versleutelde owner_vault_v1 zonder geheimen naar de browser te sturen."
+    },
+    {
+      "pad": "backend/profiel-verwantschap.ts",
+      "uk": "Індексація HMAC-сигналів, виявлення споріднених профілів, криптодоказ володіння, безвтратне злиття, відновлення/стирання дублів і автоочищення неактивних профілів.",
+      "nl": "HMAC-signaalindexering, verwantschapsdetectie, eigendomsbewijs, verliesvrij samenvoegen, herstel/verwijdering van dubbelen en inactiviteitsopschoning."
+    },
+    {
+      "pad": "backend/aanmeld-koppel.ts",
+      "uk": "Підтримка GitHub OAuth2+PKCE з мостом до сховищ коду лише за вибором, Microsoft multi-tenant JWKS, Apple POST form_post, мультиакаунту та POST /api/owner/aanmeld/vnext/sleutels.",
+      "nl": "Ondersteuning voor GitHub OAuth2+PKCE met optionele code-koppeling, Microsoft common JWKS, Apple form_post, multi-account en sleutelopslag via webkluis."
+    },
+    {
+      "pad": "backend/aanmelden-methoden.ts",
+      "uk": "Вхід і реєстрація через GitHub/Microsoft/Apple з карткою вибору ?extern_keuze= та зворотно сумісним NIET_GEKOPPELD за вимкненого прапорця.",
+      "nl": "Aanmelden en registreren via GitHub/Microsoft/Apple met profielkeuze (?extern_keuze=) en achterwaarts compatibele NIET_GEKOPPELD-weigering wanneer de vlag uit staat."
+    },
+    {
+      "pad": "src/aanmeld-vnext/onderdelen/AanbiederSleutelFormulier.tsx",
+      "uk": "Веб-форма налаштування ключів OAuth (з копіюванням Redirect URI), мультиакаунтне керування й вибір прав GitHub у розділі «Способи входу».",
+      "nl": "Webformulier voor OAuth-sleutels (met kopieerbare Redirect URI), beheer van meerdere accounts en GitHub-rechtenkeuze."
+    },
+    {
+      "pad": "src/aanmeld-vnext/onderdelen/SlimmeProfielenSectie.tsx",
+      "uk": "Інтерфейс споріднених профілів, 1-разового вибору вигляду при об’єднанні, відновлення, очищення дублів і 8-рівневого строку неактивності.",
+      "nl": "Beheerpaneel voor verwante profielen, eenmalige uiterlijkkeuze bij samenvoegen, herstel, opschoning en 8-traps inactiviteitstermijn."
+    },
+    {
+      "pad": "src/aanmelden/AanmeldZonderGoogle.tsx",
+      "uk": "Кнопка входу GitHub із діалогом 2 варіантів прав, активний перехід до зовнішнього входу та компонент <ExternProfielKeuze /> на екрані входу.",
+      "nl": "Aanmeldknop voor GitHub met rechtenkeuzedialoog en <ExternProfielKeuze /> op het aanmeldscherm."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "0368_aanmelden_github_en_profiel_slim",
+      "uk": "Міграція 0368 створює лише дві нові ізольовані таблиці (app.profiel_levenscyclus і app.profiel_signalen) з ENABLE + FORCE ROW LEVEL SECURITY для ролі app та додає типово вимкнений прапорець aanmelden-github-en-kluis-v1 (aan=false, standaard=false) з ON CONFLICT DO NOTHING; чинні таблиці не змінюються.",
+      "nl": "Migratie 0368 maakt uitsluitend twee nieuwe geïsoleerde tabellen (app.profiel_levenscyclus en app.profiel_signalen) met ENABLE en FORCE ROW LEVEL SECURITY voor mijnruimte_app en voegt de standaard-uit vlag aanmelden-github-en-kluis-v1 (false/false) idempotent toe."
+    },
+    {
+      "pad": "0368_aanmelden_github_en_profiel_slim.sql",
+      "uk": "SQL-міграція 0368 використовує лише стандартні таблиці з FORCE ROW LEVEL SECURITY, не створює розширень чи небезпечних функцій, обмежує доступ REVOKE ALL FROM PUBLIC та тримає прапорець aanmelden-github-en-kluis-v1 вимкненим до рішення власника.",
+      "nl": "SQL-migratie 0368 gebruikt standaardtabellen met FORCE ROW LEVEL SECURITY, zonder extensies of onveilige functies, met REVOKE ALL FROM PUBLIC en standaard uitgeschakelde functievlag."
+    },
+    {
+      "pad": "migrations/0368_aanmelden_github_en_profiel_slim.sql",
+      "uk": "Файл міграції 0368 повністю ідемпотентний (CREATE TABLE IF NOT EXISTS, DROP POLICY IF EXISTS, ON CONFLICT DO NOTHING) та додає індекси лише на хешовані HMAC-сигнали й політику неактивності.",
+      "nl": "Migratiebestand 0368 is volledig idempotent en indexeert alleen gehashte HMAC-signalen en inactiviteitsbeleid onder strikte RLS."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Додано лише стандартні права SELECT, INSERT, UPDATE, DELETE для ролей mijnruimte_app і mijnruimte_system на нові таблиці app.profiel_levenscyclus і app.profiel_signalen за збереження REVOKE ALL FROM PUBLIC і FORCE ROW LEVEL SECURITY.",
+      "nl": "Alleen standaard SELECT-, INSERT-, UPDATE- en DELETE-rechten toegevoegd voor mijnruimte_app en mijnruimte_system op de twee nieuwe tabellen van migratie 0368 onder behoud van FORCE ROW LEVEL SECURITY."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs aanmeld-001-slimme-koppeling.test.ts (проти PostgreSQL 18.6)",
+      "resultaat": "26/26 пройдено (міграція 0368, веб-сховище OAuth, вибір прав GitHub, мультиакаунт, Apple form_post, ?extern_keuze=, безвтратне злиття, відновлення, очищення, автовидалення)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs aanmeld-koppel-20261030.test.ts (проти PostgreSQL 18.6)",
+      "resultaat": "69/69 пройдено (каталог із 7 провайдерів, Apple scope name email + POST form_post, PKCE/nonce/JWKS, ізоляція, маскування)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs aanmeld-ui-20261030, aanmeld-plaatsing-20261109, paletten-en-toestemming-20261207, routes, vlag-opstart-en-bestuur-20261207, pakket-geheimen-20261116, trace-001-ontwikkelarchief, vlag-001-pakket",
+      "resultaat": "Усі перелічені набори пройдено на 100%: 105/105, 29/29, 12/12, 5/5, 9/9, 146/146, 20/20 та 11/11 відповідно."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/kaart-controle.mjs",
+      "resultaat": "Успішно пройдено (код 0, усі 12 воріт збірки включно з VLAG-002 та 3407 файлами bestandskaart.json)."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "deploy/WIJZIGINGEN-20261208-AANMELD-001.uk.md",
+    "tests/eenheid/aanmeld-001-slimme-koppeling.test.ts",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Прапорець aanmelden-github-en-kluis-v1 типово вимкнений (false) за правилом VLAG-001 до моменту збереження ключів OAuth власником у веб-інтерфейсі.",
+    "Вхід через Apple повністю готовий у коді та веб-формі ключів (.p8 ES256, form_post), але для бойового запуску потребує активного платного облікового запису Apple Developer Program із Services ID.",
+    "Чотири сторонні регресійні перевірки мали попередні незв’язані з AANMELD-001 розбіжності ще з основи або Linux-шляхів (/usr/bin/google-chrome у herstel-001 на Windows; CSS hover у aanmelden-integ-20261103; наявний рядок у AanmeldAndereOpties для identiteit-015; сторонні модулі в meldingen-catalogus і HTML вікна в stap-op-omschrijving)."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Досьє та тести не містять жодних реальних секретів, токенів, приватних ключів чи персональних даних; усі секрети OAuth зберігаються виключно в шифрованому веб-сховищі owner_vault_v1."
+  }
+}
