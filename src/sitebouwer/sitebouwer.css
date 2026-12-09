@@ -1724,3 +1724,215 @@
 .sb-el.is-drop-doel {
   outline: 2px dashed #2563eb;
 }
+
+/* AANBOD-001: панель вітрини товарів і послуг у студії (без фіксованого позиціонування) */
+.sb-aanbod-paneel {
+  display: grid;
+  gap: 14px;
+}
+
+.sb-aanbod-paneel-kop {
+  display: grid;
+  gap: 8px;
+}
+
+.sb-aanbod-uitleg {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.sb-aanbod-snelkoppelingen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sb-aanbod-fout {
+  padding: 8px 10px;
+  border-radius: var(--straal-s);
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  font-size: 0.82rem;
+}
+
+.sb-aanbod-ok {
+  padding: 8px 10px;
+  border-radius: var(--straal-s);
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+  font-size: 0.82rem;
+}
+
+.sb-aanbod-form-kaart,
+.sb-aanbod-preview-blok,
+.sb-aanbod-lijst-blok {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+}
+
+.sb-aanbod-form-kaart h4,
+.sb-aanbod-lijst-blok h4 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sb-aanbod-form-kaart label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.sb-aanbod-form-kaart input,
+.sb-aanbod-form-kaart textarea,
+.sb-aanbod-form-kaart select {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.sb-aanbod-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sb-aanbod-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sb-aanbod-acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sb-aanbod-preview-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.sb-aanbod-link-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.72rem;
+  text-decoration: none;
+}
+
+.sb-aanbod-live-kaart {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--panel);
+}
+
+.sb-aanbod-live-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sb-aanbod-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #0f766e;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.sb-aanbod-live-kaart h5,
+.sb-aanbod-live-kaart p {
+  margin: 0;
+}
+
+.sb-aanbod-live-knoprij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-aanbod-live-knop {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--straal-s);
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sb-aanbod-lijst {
+  display: grid;
+  gap: 8px;
+}
+
+.sb-aanbod-rij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--panel);
+}
+
+.sb-aanbod-rij.is-actief {
+  border-color: var(--accent, #0f766e);
+}
+
+.sb-aanbod-rij-info {
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.sb-aanbod-rij-info strong {
+  font-size: 0.85rem;
+}
+
+.sb-aanbod-rij-info small {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.sb-aanbod-rij-knoppen {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-aanbod-leeg {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

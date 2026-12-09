@@ -392,6 +392,10 @@ BEGIN
     IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
       REVOKE ALL ON app.sitebouwer_host_ontwerpen, app.sitebouwer_host_revisies FROM mijnruimte_app;
     END IF;
+    -- 0378 (AANBOD-001): etalagekaarten voor producten en diensten onder FORCE RLS.
+    IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -548,6 +552,9 @@ BEGIN
         app.sitebouwer_host_ontwerpen,
         app.sitebouwer_host_revisies
       TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

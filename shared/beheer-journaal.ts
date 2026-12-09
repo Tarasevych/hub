@@ -929,6 +929,10 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.sitebouwer.host.revisie.hersteld': ['Відновлено ревізію живого оформлення нашого сайту', 'Revisie van live site-opmaak hersteld'],
   'owner.sitebouwer.host.gereset': ['Скинуто живе оформлення нашого сайту до початкового стану', 'Live site-opmaak teruggezet naar standaard'],
   'owner.sitebouwer.host.ai': ['Згенеровано ШІ-зміну наживо для нашого сайту', 'AI-wijziging live gegenereerd voor de hoofdsite'],
+  'owner.sitebouwer.aanbod.opgeslagen': ['Збережено картку вітрини товарів/послуг у SiteBouwer', 'Aanbodkaart opgeslagen in SiteBouwer'],
+  'owner.sitebouwer.aanbod.verwijderd': ['Видалено картку вітрини товарів/послуг у SiteBouwer', 'Aanbodkaart verwijderd uit SiteBouwer'],
+  'vitrine.aanbod.bestelling': ['Оформлено замовлення з картки вітрини в CRM', 'Bestelling via aanbodkaart vastgelegd in CRM'],
+  'vitrine.aanbod.afspraak_doorverwezen': ['Переведено відвідувача з картки вітрини на бронювання зустрічі', 'Bezoeker vanuit aanbodkaart doorgestuurd naar afspraak'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

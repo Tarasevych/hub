@@ -751,6 +751,8 @@ export const MELDINGEN: readonly MeldingItem[] = [
     titel: ['Службу вимкнено або заморожено в технічному просторі', 'Dienst uitgeschakeld of bevroren in de technische ruimte'] },
   { id: 'pagina.melding-ecosysteem.zandbak', kanaal: 'pagina', soort: '(variabel)', bestand: 'src/identiteit/melding/MeldingEcosysteemPagina.tsx', type: 'systeem', niveau: 'gewoon', schema: 'S13',
     titel: ['Перевірковий сигнал зі стенда сторінки сповіщень', 'Proefsignaal vanuit de zandbak op de meldingenpagina'] },
+  { id: 'bel.sitebouwer-aanbod.vitrine-aanbod-bestelling', kanaal: 'bel', soort: 'vitrine.aanbod.bestelling', bestand: 'backend/sitebouwer-aanbod.ts', type: 'systeem', niveau: 'gewoon', schema: 'S13',
+    titel: ['Нове замовлення або запис із вітрини SiteBouwer', 'Nieuwe bestelling of afspraakaanvraag via SiteBouwer-aanbod'] },
 ];
 
 /** Вид описано в shared/melding-soorten.ts, але жоден сервіс його ще не надсилає (запас на майбутнє). Soort bestaat, nog geen afzender. */

@@ -3,6 +3,10 @@
 // та експорт у автономний ZIP-архів через fflate (нуль залежності від node:* — працює і в браузері, і на сервері).
 import { strToU8, zipSync } from 'fflate';
 import {
+  renderAanbodKaartHtml,
+  type AanbodKaartItem,
+} from './sitebouwer-aanbod-model';
+import {
   renderCmsRepeaterHtml,
   renderFormulierV4Html,
   type CmsCollectie,
@@ -127,9 +131,11 @@ export interface CompileerOpties {
   basisPad?: string;
   basisUrl?: string;
   actieUrlFormulieren?: string;
+  actieUrlAanbod?: string;
   cmsCollecties?: readonly CmsCollectie[];
   cmsItems?: readonly CmsItem[];
   formulieren?: readonly SiteFormulierSchema[];
+  aanbodItems?: readonly AanbodKaartItem[];
 }
 
 function verzamelCssEnRender(
@@ -149,6 +155,7 @@ function verzamelCssEnRender(
     `.sb-cms-repeater{width:100%;display:grid;gap:16px}.sb-cms-kaart{display:grid;gap:8px;padding:18px;border:1px solid var(--sb-line);border-radius:var(--sb-r);background:var(--sb-surf)}.sb-cms-badge{display:inline-block;justify-self:start;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sb-pri);color:#fff}.sb-cms-prijs{font-size:16px;color:var(--sb-pri)}.sb-cms-link{justify-self:start;color:var(--sb-pri);font-weight:600;text-decoration:none}.sb-cms-tabel{width:100%;border-collapse:collapse}.sb-cms-tabel th,.sb-cms-tabel td{padding:10px 12px;border-bottom:1px solid var(--sb-line);text-align:left}`,
     `.sb-form-v4{display:grid;gap:14px}.sb-form-stap{border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:16px;display:grid;gap:12px}.sb-form-veld{display:grid;gap:6px;font-size:14px;font-weight:600}.sb-form-veld input,.sb-form-veld textarea,.sb-form-veld select{padding:10px 12px;border-radius:8px;border:1px solid var(--sb-line);font:inherit;background:var(--sb-bg);color:var(--sb-fg)}.sb-form-groep{border:1px solid var(--sb-line);border-radius:8px;padding:12px;display:grid;gap:8px}.sb-form-optie,.sb-form-gdpr{display:flex;align-items:center;gap:8px;font-weight:500}.sb-form-submit{padding:12px 20px;border:0;border-radius:var(--sb-r);background:var(--sb-pri);color:#fff;font-weight:600;justify-self:start}`,
     `.sb-taal-balk{display:flex;justify-content:flex-end;padding:8px 20px;border-bottom:1px solid var(--sb-line);background:var(--sb-surf)}.sb-lb-triggers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 20px}`,
+    `.sb-aanbod-rooster{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%}.sb-aanbod-kaart{display:grid;gap:10px;padding:18px;border:1px solid var(--sb-line);border-radius:var(--sb-r);background:var(--sb-surf)}.sb-aanbod-kop{display:flex;align-items:center;justify-content:space-between;gap:8px}.sb-aanbod-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sb-pri);color:#fff}.sb-aanbod-prijs{font-size:16px;color:var(--sb-pri)}.sb-aanbod-titel{margin:0;font-size:18px}.sb-aanbod-tekst{margin:0;opacity:.85}.sb-aanbod-form{display:grid;gap:8px;position:relative}.sb-aanbod-veld{display:grid;gap:4px;font-size:13px;font-weight:600}.sb-aanbod-veld input{padding:8px 10px;border-radius:8px;border:1px solid var(--sb-line);font:inherit;background:var(--sb-bg);color:var(--sb-fg)}.sb-aanbod-knop{padding:10px 16px;border:0;border-radius:var(--sb-r);background:var(--sb-pri);color:#fff;font-weight:600;justify-self:start}`,
   ];
 
   const animItems: Array<{ selector: string; animatie?: Partial<AnimatieInstelling> | null }> = [];
@@ -184,8 +191,20 @@ function verzamelCssEnRender(
       }
       case 'vorm':
         return `<span class="${kl}" style="display:inline-block">${escHtml(el.tekst || '')}</span>`;
-      case 'kaart':
+      case 'kaart': {
+        if (el.aanbodSlug) {
+          const aanbodItem = opties.aanbodItems?.find((it) => it.slug === el.aanbodSlug && it.actief !== false);
+          if (aanbodItem) {
+            return `<div class="${kl}">${renderAanbodKaartHtml(aanbodItem, {
+              taal,
+              siteSlug,
+              actieUrl: opties.actieUrlAanbod ?? '/api/vitrine/aanbod/bestellen',
+              bronPad: pagina.pad,
+            })}</div>`;
+          }
+        }
         return `<article class="sb-kaart ${kl}"><h3>${escHtml(el.tekst || '')}</h3>${el.subtekst ? `<p style="margin:0;opacity:.85">${escHtml(el.subtekst)}</p>` : ''}</article>`;
+      }
       case 'menu':
         return `<nav class="sb-menu ${kl}" aria-label="${escHtml(el.tekst || 'Navigatie')}">${(el.items || []).map((it) => `<a href="${escHtml(veiligeHref(it.tekst || '#'))}">${escHtml(it.titel)}</a>`).join('')}</nav>`;
       case 'galerij':

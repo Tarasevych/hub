@@ -269,6 +269,11 @@ export default function BouwerCanvas({
     } else if (el.soort === 'kaart') {
       inhoud = (
         <div className='sb-canvas-kaart'>
+          {el.aanbodSlug && (
+            <span className='sb-domein-badge'>
+              {uk ? 'Вітрина' : 'Aanbod'}: {el.aanbodSlug}
+            </span>
+          )}
           <strong>{el.tekst}</strong>
           {el.subtekst && <span>{el.subtekst}</span>}
         </div>

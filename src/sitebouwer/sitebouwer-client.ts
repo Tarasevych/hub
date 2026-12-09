@@ -1,5 +1,6 @@
 // SITEBOUWER-005 — повний клієнт API конструктора `/api/owner/sitebouwer/*` із підтримкою tabContext.
 import { api } from '../platform/client';
+import type { AanbodBestelDoel, AanbodKaartItem, AanbodSoort } from '../../shared/sitebouwer-aanbod-model';
 import type { SiteAiVoorstel } from '../../shared/sitebouwer-ai-patch';
 import type {
   CmsCollectie,
@@ -158,6 +159,31 @@ export const siteBouwerKlant = {
 
   mediaVoorraad: (tabContext: string) =>
     post<{ ok: boolean; kaarten: MediaVoorraadKaart[] }>('/api/owner/sitebouwer/media/voorraad', tabContext),
+
+  // Вітрина товарів та послуг (AANBOD-001)
+  aanbodLijst: (tabContext: string, siteId: string) =>
+    post<{ ok: boolean; items: AanbodKaartItem[] }>('/api/owner/sitebouwer/aanbod/lijst', tabContext, { siteId }),
+
+  aanbodOpslaan: (
+    tabContext: string,
+    invoer: {
+      siteId: string;
+      id?: string;
+      slug?: string;
+      titel: string;
+      samenvatting?: string;
+      soort: AanbodSoort;
+      prijsCent: number;
+      valuta: string;
+      bestelDoel: AanbodBestelDoel;
+      afspraakSlug?: string;
+      actief?: boolean;
+      volgorde?: number;
+    },
+  ) => post<{ ok: boolean; item: AanbodKaartItem }>('/api/owner/sitebouwer/aanbod/opslaan', tabContext, invoer),
+
+  aanbodVerwijderen: (tabContext: string, siteId: string, itemId: string) =>
+    post<{ ok: boolean }>('/api/owner/sitebouwer/aanbod/verwijderen', tabContext, { siteId, itemId }),
 };
 
 export const hostSiteKlant = {
