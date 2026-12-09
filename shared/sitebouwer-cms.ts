@@ -1311,6 +1311,10 @@ export interface FormulierInzending {
     notitie?: string;
   };
   bronPad: string;
+  klantId?: string;
+  klantHref?: string;
+  meldingEventId?: string;
+  meldingHref?: string;
   aangemaaktOp: string;
   bijgewerktOp?: string;
 }

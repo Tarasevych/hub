@@ -353,6 +353,109 @@ function metSchrijfMerk<T extends (ctx: Context) => Promise<unknown>>(fn: T, per
   return fn;
 }
 
+export interface MailKlantMatch {
+  klantId: string;
+  naam: string;
+  email: string;
+  bron: 'crm' | 'sitebouwer_hulp' | 'sitebouwer_formulier';
+  href: string;
+}
+
+/**
+ * Шукає картку клієнта за адресою відправника листа: спершу в CRM (коли сховище ключів відчинене),
+ * а також у заявках форм v4 і міні-довідки SiteBouwer, щоб у Пошті одразу був 1-клік перехід до CRM.
+ */
+export async function zoekKlantVoorEmailInLade(
+  lade: Lade,
+  email: string,
+  deps: {
+    kluisStandFn?: typeof kluisStand;
+    leesKlantgegevensFn?: typeof leesKlantgegevens;
+  } = {},
+): Promise<MailKlantMatch | null> {
+  const doelEmail = schoonVeld(email, 254).toLowerCase();
+  if (!doelEmail || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(doelEmail)) return null;
+
+  const kluisFn = deps.kluisStandFn ?? kluisStand;
+  const leesKlantFn = deps.leesKlantgegevensFn ?? leesKlantgegevens;
+
+  try {
+    const stand = await kluisFn(lade);
+    if (stand === 'open') {
+      const gegevens = await leesKlantFn(lade);
+      const crmKlant = gegevens.klanten.find((k) => String(k.mail || '').trim().toLowerCase() === doelEmail);
+      if (crmKlant) {
+        return {
+          klantId: crmKlant.id,
+          naam: crmKlant.naam,
+          email: doelEmail,
+          bron: 'crm',
+          href: klantBrugHref(crmKlant.id),
+        };
+      }
+    }
+  } catch {
+    // Якщо Sleutelkluis зачинена або недоступна — продовжуємо пошук через таблиці SiteBouwer.
+  }
+
+  return inLade(lade, async (q) => {
+    await q('SAVEPOINT mail_klant_hulp');
+    try {
+      const hulpR = await q(
+        `SELECT klant_id, afzender_naam
+           FROM app.sitebouwer_hulpvragen
+          WHERE user_id = $1 AND ruimte = $2 AND lower(afzender_email) = $3 AND klant_id <> ''
+          ORDER BY aangemaakt_op DESC
+          LIMIT 1`,
+        [lade.userId, lade.ruimte, doelEmail],
+      );
+      await q('RELEASE SAVEPOINT mail_klant_hulp');
+      if (hulpR.rows[0]?.klant_id) {
+        const kid = String(hulpR.rows[0].klant_id);
+        return {
+          klantId: kid,
+          naam: String(hulpR.rows[0].afzender_naam || doelEmail),
+          email: doelEmail,
+          bron: 'sitebouwer_hulp' as const,
+          href: klantBrugHref(kid),
+        };
+      }
+    } catch (err) {
+      await q('ROLLBACK TO SAVEPOINT mail_klant_hulp');
+      if (!isTabelOntbreekt(err) && (err as { code?: string })?.code !== '42703') throw err;
+    }
+
+    await q('SAVEPOINT mail_klant_form');
+    try {
+      const formR = await q(
+        `SELECT klant_id, contact_json
+           FROM app.sitebouwer_inzendingen
+          WHERE user_id = $1 AND ruimte = $2 AND lower(coalesce(contact_json->>'email', '')) = $3 AND klant_id <> ''
+          ORDER BY aangemaakt_op DESC
+          LIMIT 1`,
+        [lade.userId, lade.ruimte, doelEmail],
+      );
+      await q('RELEASE SAVEPOINT mail_klant_form');
+      if (formR.rows[0]?.klant_id) {
+        const kid = String(formR.rows[0].klant_id);
+        const cj = (formR.rows[0].contact_json || {}) as Record<string, unknown>;
+        return {
+          klantId: kid,
+          naam: String(cj.naam || doelEmail),
+          email: doelEmail,
+          bron: 'sitebouwer_formulier' as const,
+          href: klantBrugHref(kid),
+        };
+      }
+    } catch (err) {
+      await q('ROLLBACK TO SAVEPOINT mail_klant_form');
+      if (!isTabelOntbreekt(err) && (err as { code?: string })?.code !== '42703') throw err;
+    }
+
+    return null;
+  });
+}
+
 export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
   return {
     'POST /api/owner/mail/bruggen/lijst': [
@@ -366,7 +469,32 @@ export function createMailBruggenRoutes(authorize: MailBrugAuthorize) {
           return error('MAIL_BRUG_INVOER_ONGELDIG', 400);
         }
         const koppelingen = await lijstBruggenVoorBericht(lade, accountId, messageId);
-        return json({ ok: true, ruimte: lade.ruimte, koppelingen });
+        const afzenderEmail = schoonVeld(body.afzenderEmail ?? body.email, 254).toLowerCase();
+        const klantMatch = afzenderEmail ? await zoekKlantVoorEmailInLade(lade, afzenderEmail).catch(() => null) : null;
+        if (klantMatch && !koppelingen.some((k) => k.doelSoort === 'klant' && k.doelId === klantMatch.klantId)) {
+          koppelingen.unshift({
+            sleutel: `auto-klant:${klantMatch.klantId}`,
+            bronSoort: 'bericht',
+            accountId,
+            messageId,
+            bijlageId: '',
+            doelSoort: 'klant',
+            doelId: klantMatch.klantId,
+            href: klantMatch.href,
+            aangemaaktOp: '',
+          });
+        }
+        return json({ ok: true, ruimte: lade.ruimte, koppelingen, klantMatch });
+      },
+    ],
+    'POST /api/owner/mail/bruggen/klant-opzoeken': [
+      async (ctx: Context) => {
+        const toegang = await controleerBrugToegang(authorize, ctx);
+        if ('weigering' in toegang) return toegang.weigering;
+        const { lade, body } = toegang;
+        const email = schoonVeld(body.afzenderEmail ?? body.email, 254).toLowerCase();
+        const klantMatch = email ? await zoekKlantVoorEmailInLade(lade, email).catch(() => null) : null;
+        return json({ ok: true, ruimte: lade.ruimte, klantMatch });
       },
     ],
 

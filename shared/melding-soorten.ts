@@ -52,6 +52,8 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   mail_queue_cancelled: { type: 'post', ernst: 'info' },                   // SEC-002 (g10c): geplande berichten geannuleerd
   mail_ai_balk: { type: 'post', ernst: 'info' },                           // MAILAI-001: paneel «ШІ-аналіз і переклад» boven brieven aan/uit gezet
   mail_ai_motor: { type: 'post', ernst: 'info' },                          // MAILAI-003: akkoord voor een gedeelde AI-motor gegeven/ingetrokken
+  sitebouwer_inzending: { type: 'systeem', ernst: 'info' },                 // HULPFORM-001: нове звернення з форми або міні-довідки SiteBouwer
+  sitebouwer_publicatie_fout: { type: 'systeem', ernst: 'belangrijk' },     // HULPFORM-001: збій публікації або перевірки сайту SiteBouwer
   // ------------------------------------------------------------ technisch: beheer van de site
   'beheer.ai_motor': { type: 'tech.integraties', ernst: 'belangrijk', vereist: 'diensten.beheren' },   // MAILAI-003: gedeelde AI-motor aan/uit/gewijzigd/storing
   access_request: { type: 'tech.toegang', ernst: 'belangrijk', vereist: 'users.manage' },

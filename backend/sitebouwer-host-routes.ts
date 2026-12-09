@@ -5,6 +5,7 @@ import { error, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import { genereerSiteAiVoorstel } from './sitebouwer-ai';
+import { meldSiteBouwerPublicatieFout, type PublicatieFoutMeldingInvoer } from './sitebouwer-hulp-brug';
 import {
   pgHostOntwerpOpslag,
   type HostOntwerpOpslag,
@@ -38,6 +39,7 @@ export interface SiteBouwerHostRouteDeps {
   aiFn?: typeof genereerSiteAiVoorstel;
   auditFn?: typeof auditToevoegen;
   rateLimitFn?: typeof rateLimit;
+  publicatieFoutFn?: (invoer: PublicatieFoutMeldingInvoer) => Promise<unknown>;
 }
 
 const bObj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
@@ -47,6 +49,7 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
   const aiFn = deps.aiFn ?? genereerSiteAiVoorstel;
   const auditFn = deps.auditFn ?? auditToevoegen;
   const rlFn = deps.rateLimitFn ?? rateLimit;
+  const publicatieFoutFn = deps.publicatieFoutFn ?? meldSiteBouwerPublicatieFout;
 
   const bewerkerToegang = async (ctx: Ctx, sleutelLimiet: string, maxPerMin = 90) => {
     const auth = await deps.requireSession(ctx.event, ctx.body);
@@ -185,7 +188,10 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
           revisieId: uit.revisie.id,
         });
         return json({ ok: true, ...uit });
-      } catch (e) { return afhandelen(e); }
+      } catch (e) {
+        await publicatieFoutFn({ userId: r.auth.user.id, ruimte: 'prive', bron: 'sitebouwer-host', siteId: HOST_OMGEVING_HOOFD, fout: e }).catch(() => undefined);
+        return afhandelen(e);
+      }
     }],
 
     'POST /api/owner/sitebouwer/host/revisie/herstellen': [async (ctx: Ctx) => {

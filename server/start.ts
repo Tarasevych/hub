@@ -22,7 +22,9 @@ import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit'
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
-import { behandelPubliekeFormulierInzending } from '../backend/sitebouwer-cms-routes';
+import { SITEBOUWER_HULP_VLAG } from '../shared/sitebouwer-hulp-model';
+import { behandelPubliekeFormulierInzending, type CrmLeadPayload } from '../backend/sitebouwer-cms-routes';
+import { behandelPubliekeHulpInzending, verwerkSiteBouwerCrmEnMeldingBrug } from '../backend/sitebouwer-hulp-brug';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
@@ -607,6 +609,16 @@ function parsePubliekFormLichaam(ruw: string, contentType: string): Record<strin
   }
 }
 
+function vitrineFormulierTekst(payload: CrmLeadPayload): string {
+  const delen: string[] = [];
+  for (const [k, v] of Object.entries(payload.waarden || {})) {
+    if (v === undefined || v === null || v === '') continue;
+    const tekst = Array.isArray(v) ? v.join(', ') : String(v);
+    delen.push(`${k}: ${tekst}`);
+  }
+  return delen.join('\n').slice(0, 4000) || payload.formulierTitel;
+}
+
 async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
   const method = String(req.method || 'GET').toUpperCase();
   if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
@@ -628,9 +640,57 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
   }
   const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
   if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const brugVoor = (payload: CrmLeadPayload) =>
+    verwerkSiteBouwerCrmEnMeldingBrug({
+      ownerUserId: payload.ownerUserId,
+      ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+      bronSoort: 'formulier',
+      bronId: payload.inzendingId,
+      siteId: payload.siteId,
+      titel: payload.formulierTitel,
+      contact: payload.contact,
+      berichtTekst: vitrineFormulierTekst(payload),
+      bronPad: payload.bronPad,
+      crmSync: payload.crmSync !== false,
+    });
   const response = await behandelPubliekeFormulierInzending(
     { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
-    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) },
+    {
+      vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG),
+      crmLeadFn: brugVoor,
+      meldingZonderCrmFn: (payload) => brugVoor({ ...payload, crmSync: false }),
+    },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
+async function verwerkVitrineHulpInzending(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/hulp/inzending', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  try {
+    ruw = await readBody(req, '/api/vitrine/hulp/inzending', ip);
+  } catch (err) {
+    return bodyWeigeren(req, res, err);
+  }
+  const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+  if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const response = await behandelPubliekeHulpInzending(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    {
+      vlagPubliekAan: async () =>
+        (await vlagPubliekActief(SITEBOUWER_VLAG)) && (await vlagPubliekActief(SITEBOUWER_HULP_VLAG)),
+    },
   ) as RouterResponse;
   return writeRouterResponse(res, response);
 }
@@ -683,6 +743,9 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       if (hostDoel?.dienst === 'vitrine' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
         if (url.pathname === '/api/vitrine/inzending') {
           return verwerkVitrineInzending(req, res, url);
+        }
+        if (url.pathname === '/api/vitrine/hulp/inzending' && await vlagPubliekActief(SITEBOUWER_HULP_VLAG)) {
+          return verwerkVitrineHulpInzending(req, res, url);
         }
         const vAnt = await behandelVitrineVerzoek({
           host,
@@ -742,9 +805,17 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     }
   }
 
-  // SITEBOUWER-002..005: публічне приймання заявок форм v4 (/api/vitrine/inzending) та публічний перегляд /s/<slug> із VITRINE_CSP.
+  // SITEBOUWER-002..005: публічне приймання заявок форм v4 (/api/vitrine/inzending), міні-довідки (/api/vitrine/hulp/inzending) та перегляд /s/<slug> із VITRINE_CSP.
   if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/inzending' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     return verwerkVitrineInzending(req, res, url);
+  }
+  if (
+    APP_HOSTS.has(host)
+    && url.pathname === '/api/vitrine/hulp/inzending'
+    && await vlagPubliekActief(SITEBOUWER_VLAG)
+    && await vlagPubliekActief(SITEBOUWER_HULP_VLAG)
+  ) {
+    return verwerkVitrineHulpInzending(req, res, url);
   }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();

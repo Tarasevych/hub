@@ -6,6 +6,7 @@ import { SiteBouwerFout } from './sitebouwer-opslag';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import { normaliseerSlug, type BouwerTaal } from '../shared/sitebouwer-model';
+import { klantHrefVoor, meldingHrefVoor } from '../shared/sitebouwer-hulp-model';
 import {
   STANDAARD_CMS_RECHTEN,
   bouwVerticalCollectieEnItems,
@@ -143,6 +144,11 @@ export interface SiteBouwerCmsOpslag {
     invoer: { siteId: string; inzendingId: string; status: FormulierInzending['status'] },
   ): Promise<FormulierInzending | null>;
   verwijderInzending(lade: Lade, siteId: string, inzendingId: string): Promise<boolean>;
+  koppelInzending?(
+    lade: Lade,
+    inzendingId: string,
+    patch: { klantId?: string; meldingEventId?: string },
+  ): Promise<FormulierInzending | null>;
 
   noteerPubliekeInzending(invoer: {
     siteId?: string;
@@ -542,6 +548,23 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
       return true;
     },
 
+    async koppelInzending(lade, inzendingId, patch) {
+      const k = eigenaarSleutel(lade);
+      const r = inzendingen.get(inzendingId);
+      if (!r || r.eigenaar !== k) return null;
+      const klantId = patch.klantId !== undefined ? patch.klantId : r.data.klantId || '';
+      const meldingEventId = patch.meldingEventId !== undefined ? patch.meldingEventId : r.data.meldingEventId || '';
+      r.data = {
+        ...r.data,
+        klantId,
+        klantHref: klantId ? klantHrefVoor(klantId) : '',
+        meldingEventId,
+        meldingHref: meldingHrefVoor(meldingEventId),
+        bijgewerktOp: new Date().toISOString(),
+      };
+      return kloon(r.data);
+    },
+
     async noteerPubliekeInzending(invoer) {
       let doelSiteId = invoer.siteId;
       if (invoer.siteSlug && opties.vindSiteOpSlug) {
@@ -707,17 +730,25 @@ const mapFormulierRow = (r: Record<string, unknown>): SiteFormulierSchema => ({
   bijgewerktOp: r.bijgewerkt_op ? new Date(String(r.bijgewerkt_op)).toISOString() : undefined,
 });
 
-const mapInzendingRow = (r: Record<string, unknown>): FormulierInzending => ({
-  id: String(r.id),
-  formulierId: String(r.formulier_id),
-  siteId: String(r.site_id),
-  status: (['nieuw', 'gelezen', 'afgehandeld', 'spam'].includes(String(r.status)) ? String(r.status) : 'nieuw') as FormulierInzending['status'],
-  waarden: (r.waarden_json && typeof r.waarden_json === 'object' ? r.waarden_json : {}) as Record<string, unknown>,
-  contact: (r.contact_json && typeof r.contact_json === 'object' ? r.contact_json : {}) as FormulierInzending['contact'],
-  bronPad: String(r.bron_pad || '/'),
-  aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
-  bijgewerktOp: r.bijgewerkt_op ? new Date(String(r.bijgewerkt_op)).toISOString() : undefined,
-});
+const mapInzendingRow = (r: Record<string, unknown>): FormulierInzending => {
+  const klantId = typeof r.klant_id === 'string' ? r.klant_id.trim() : '';
+  const meldingEventId = typeof r.melding_event_id === 'string' ? r.melding_event_id.trim() : '';
+  return {
+    id: String(r.id),
+    formulierId: String(r.formulier_id),
+    siteId: String(r.site_id),
+    status: (['nieuw', 'gelezen', 'afgehandeld', 'spam'].includes(String(r.status)) ? String(r.status) : 'nieuw') as FormulierInzending['status'],
+    waarden: (r.waarden_json && typeof r.waarden_json === 'object' ? r.waarden_json : {}) as Record<string, unknown>,
+    contact: (r.contact_json && typeof r.contact_json === 'object' ? r.contact_json : {}) as FormulierInzending['contact'],
+    bronPad: String(r.bron_pad || '/'),
+    klantId,
+    klantHref: klantId ? klantHrefVoor(klantId) : '',
+    meldingEventId,
+    meldingHref: meldingHrefVoor(meldingEventId),
+    aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
+    bijgewerktOp: r.bijgewerkt_op ? new Date(String(r.bijgewerkt_op)).toISOString() : undefined,
+  };
+};
 
 export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   async lijstCollecties(lade, siteId) {
@@ -1227,6 +1258,22 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
         [inzendingId, siteId, lade.userId, lade.ruimte],
       );
       return (r.rowCount ?? 0) > 0;
+    });
+  },
+
+  async koppelInzending(lade, inzendingId, patch) {
+    if (!isUuid(inzendingId)) return null;
+    return metLade(lade, async (q) => {
+      const row = (await q(
+        `UPDATE app.sitebouwer_inzendingen
+            SET klant_id = CASE WHEN $4 <> '' THEN $4 ELSE klant_id END,
+                melding_event_id = CASE WHEN $5 <> '' THEN $5 ELSE melding_event_id END,
+                bijgewerkt_op = now()
+          WHERE id = $1 AND user_id = $2 AND ruimte = $3
+          RETURNING *`,
+        [inzendingId, lade.userId, lade.ruimte, patch.klantId || '', patch.meldingEventId || ''],
+      )).rows[0];
+      return row ? mapInzendingRow(row) : null;
     });
   },
 

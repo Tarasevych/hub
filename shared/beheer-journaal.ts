@@ -929,6 +929,11 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.sitebouwer.host.revisie.hersteld': ['Відновлено ревізію живого оформлення нашого сайту', 'Revisie van live site-opmaak hersteld'],
   'owner.sitebouwer.host.gereset': ['Скинуто живе оформлення нашого сайту до початкового стану', 'Live site-opmaak teruggezet naar standaard'],
   'owner.sitebouwer.host.ai': ['Згенеровано ШІ-зміну наживо для нашого сайту', 'AI-wijziging live gegenereerd voor de hoofdsite'],
+  'owner.sitebouwer.publicatie.fout': ['Помилка публікації сайту SiteBouwer', 'Fout bij publiceren van SiteBouwer-site'],
+  'vitrine.hulp.ingezonden': ['Надіслано звернення через міні-довідку SiteBouwer', 'Hulpvraag via SiteBouwer-minihulp ingezonden'],
+  'owner.sitebouwer.hulp.status': ['Оновлено статус звернення міні-довідки SiteBouwer', 'Status van SiteBouwer-hulpvraag bijgewerkt'],
+  'owner.sitebouwer.hulp.crm_sync': ['Синхронізовано звернення міні-довідки з CRM', 'SiteBouwer-hulpvraag met CRM gesynchroniseerd'],
+  'owner.sitebouwer.inzending.crm_sync': ['Синхронізовано заявку форми SiteBouwer з CRM', 'SiteBouwer-formulierinzending met CRM gesynchroniseerd'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };
