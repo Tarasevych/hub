@@ -57,6 +57,10 @@
     {
       "tijd": "2026-12-09T19:30:00Z",
       "stap": "Незалежний аудит виявив і виправив два дефекти UI у HostEditorShell/HostDomApplicator: (1) ?sb_edit=1 більше не блокує повторне натискання кнопки «Редагується» у верхній панелі для виходу з режиму редагування (одноразове спрацьовування через sbEditVerwerktRef + очищення sb_edit із URL при закритті), (2) поле введення URL посилання DOM-елемента використовує чернетковий буфер bepaalDomHrefInvoerActie без передчасного перетворення «h» на «#» під час набору. Пройдено 87/87 тестів SiteBouwer (34/34 у sitebouwer-006), 15/15 uitrol-003, 80/80 міграцій, 11/11 vlag-001-pakket, typecheck:server, фільтрований tsc (0 помилок) та виробничу збірку npm run build."
+    },
+    {
+      "tijd": "2026-12-09T19:50:00Z",
+      "stap": "Синхронізовано integratie й voornaamst зі щойно встановленим на живому сайті випуском UITROL-004 (20261209-201500 @ b194bf4a37cab82218b8a3915b5f205011a6f0ef), влито origin/integratie в гілку SITEBOUWER-006 (levende-basis збігається) та повторно пройдено всі перевірки: 87/87 SiteBouwer, 10/10 uitrol-004, 15/15 uitrol-003, 80/80 міграцій, 11/11 vlag-001-pakket, typecheck:server, orch controleer і NODE_ENV=production npm run build ([tech-assets] in orde, 0 витоків)."
     }
   ],
   "keuzes": [
