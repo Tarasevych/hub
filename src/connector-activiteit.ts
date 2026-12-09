@@ -123,6 +123,8 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
   'owner.afspraak.nieuw': ['Створено нове бронювання зустрічі', 'Nieuwe afspraakboeking aangemaakt'],
   'owner.afspraak.geannuleerd': ['Скасовано бронювання зустрічі', 'Afspraakboeking geannuleerd'],
+  'owner.sitebouwer.publicatie.fout': ['Помилка публікації сайту SiteBouwer', 'Fout bij publiceren van SiteBouwer-site'],
+  'vitrine.hulp.ingezonden': ['Надіслано звернення через міні-довідку SiteBouwer', 'Hulpvraag via SiteBouwer-minihulp ingezonden'],
 };
 const siteTitle = (e: ActivityEvent, lang: Lang): string => {
   // Een AI-actie noemt wat ze deed en waarop («Прочитав файл …»), niet het algemene «mcp tool».

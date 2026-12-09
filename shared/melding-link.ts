@@ -111,7 +111,7 @@ function padVoorSoort(soort: string | undefined): readonly [LinkDienst, string] 
 export function dienstVoorSoort(soort: string | undefined): LinkDienst | undefined {
   const s = String(soort || '').toLowerCase();
   if (!s) return undefined;
-  if (/^(agenda|calendar|owner\.calendar|afspraak|owner\.afspraak|notitie|owner\.notitie)/.test(s)) return 'hub';
+  if (/^(agenda|calendar|owner\.calendar|afspraak|owner\.afspraak|notitie|owner\.notitie|sitebouwer|owner\.sitebouwer|vitrine)/.test(s)) return 'hub';
   if (/^(mail|post|owner\.mail)/.test(s)) return 'mail';
   if (/^(cloud|bestand|drive|foto|fotos|photos|owner\.cloud|owner\.foto)/.test(s)) return 'cloud';
   if (/^(uitrol|beveiliging\.zekering|google_login_config)/.test(s)) return 'admin';

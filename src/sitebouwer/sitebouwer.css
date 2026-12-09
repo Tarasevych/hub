@@ -1724,3 +1724,101 @@
 .sb-el.is-drop-doel {
   outline: 2px dashed #2563eb;
 }
+
+.sb-hulp-paneel {
+  display: grid;
+  gap: 12px;
+}
+
+.sb-hulp-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sb-hulp-titel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-hulp-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sb-hulp-cats button {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.sb-hulp-cats button.is-actief {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.sb-hulp-kaarten {
+  display: grid;
+  gap: 8px;
+}
+
+.sb-hulp-stappen {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 3px;
+  font-size: 0.84rem;
+}
+
+.sb-hulp-formulier {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--surface);
+}
+
+.sb-hulp-antwoord {
+  padding: 8px 10px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.sb-hulp-bruggen-rij {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.sb-brug-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sb-brug-link:hover {
+  border-color: var(--accent);
+}

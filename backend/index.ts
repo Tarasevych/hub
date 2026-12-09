@@ -81,9 +81,11 @@ import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOU
 import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
 import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
+import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
+import { SITEBOUWER_HULP_VLAG } from '../shared/sitebouwer-hulp-model';
 import { pgDnsBronnen, pgKoppelingBronnen, pgStandBronnen } from './eigen-domein-dns-bronnen';
 import { eigenDomeinStandRoutes } from './eigen-domein-stand'; /* DOMEIN-001 Віха 4, частина 4.10 */
 import { eigenDomeinDnsKoppelingRoutes } from './eigen-domein-dns-koppeling'; /* DOMEIN-001 Віха 4, частина 4.8 */
@@ -1100,6 +1102,30 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
       ...createSiteBouwerCmsRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
         vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+        crmLeadFn: async (payload) =>
+          verwerkSiteBouwerCrmEnMeldingBrug({
+            ownerUserId: payload.ownerUserId,
+            ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+            bronSoort: 'formulier',
+            bronId: payload.inzendingId,
+            siteId: payload.siteId,
+            titel: payload.formulierTitel,
+            contact: payload.contact,
+            berichtTekst: Object.entries(payload.waarden || {})
+              .filter(([, v]) => v !== undefined && v !== null && v !== '')
+              .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
+              .join('\n')
+              .slice(0, 4000) || payload.formulierTitel,
+            bronPad: payload.bronPad,
+            crmSync: payload.crmSync !== false,
+          }),
+      }),
+      ...createSiteBouwerHulpRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => {
+          const fl = await flagsBerekenen(u as never, [SITEBOUWER_VLAG, SITEBOUWER_HULP_VLAG]);
+          return fl.every((x) => x.value === true);
+        },
       }),
       ...createSiteBouwerVitrineRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
@@ -1127,6 +1153,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
       'POST /api/owner/sitebouwer/formulieren/overzicht',
       'POST /api/owner/sitebouwer/formulieren/inzendingen/overzicht',
       'POST /api/owner/sitebouwer/formulieren/inzendingen/exporteren',
+      'POST /api/owner/sitebouwer/hulp/overzicht',
       'POST /api/owner/sitebouwer/vitrine/overzicht',
       'POST /api/owner/sitebouwer/media/lijst',
       'POST /api/owner/sitebouwer/media/voorraad',

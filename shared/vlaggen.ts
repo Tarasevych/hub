@@ -802,6 +802,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Вимкнення ховає панель простих рахунків у CRM та зупиняє створення нових рахунків без видалення вже збережених записів у базі.',
       'Uitschakelen verbergt het factuurpaneel in CRM en stopt nieuwe facturen zonder opgeslagen facturen uit de database te verwijderen.',    ],
   },
+  // HULPFORM-001 (09.12.2026, міграція 0377): міні-довідка та форма зворотного зв’язку з мостом у CRM, Пошту й Центр сповіщень.
+  'sitebouwer-hulp-v1': {
+    naam: ['Міні-довідка і міст заявок у CRM (SiteBouwer)', 'Mini-help en CRM-aanvraagbrug (SiteBouwer)'],
+    wat: [
+      'Додає панель міні-довідки та форму зворотного зв’язку в конструкторі SiteBouwer і на вітрині, миттєво створює або знаходить картку клієнта в CRM (навіть при зачиненому сховищі ключів — без збоїв), записує подію в Центр сповіщень і показує 1-клік перехід між Поштою та CRM.',
+      'Voegt een mini-helppaneel en feedbackformulier toe aan SiteBouwer en de etalage, maakt of vindt meteen een klantkaart in CRM (ook als de Sleutelkluis dicht is), schrijft een melding in het Meldingencentrum en toont directe koppelingen tussen Post en CRM.',
+    ],
+    wanneer: [
+      'Потребує ввімкненого прапорця sitebouwer-v1. Увімкніть для себе, перевірте надсилання форми на вітрині або звернення в міні-довідці, перехід на /klanten?klant=… та сповіщення.',
+      'Vereist sitebouwer-v1. Schakel voor uzelf in, test het indienen van een etalageformulier of mini-helpvraag, de directe link naar /klanten?klant=… en de melding in het Meldingencentrum.',
+    ],
+    gevolg: [
+      'Вимкнення приховує інтерфейс міні-довідки та публічний прийом /api/vitrine/hulp/inzending; раніше збережені звернення й зв’язки в CRM залишаються без змін.',
+      'Uitschakelen verbergt het mini-helppaneel en /api/vitrine/hulp/inzending; eerder opgeslagen vragen en CRM-koppelingen blijven bewaard.',
+    ],
+  },
 };
 
 
@@ -1513,7 +1529,14 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['CRM і рахунки', 'CRM en facturen'],
     groep: 'werkruimte',
     status: 'experimenteel',
-    vereist: ['klantrelatiebeheer-v1'],  },
+    vereist: ['klantrelatiebeheer-v1'],
+  },
+  'sitebouwer-hulp-v1': {
+    functie: ['Міні-довідка і міст заявок SiteBouwer ↔ CRM', 'Mini-help en brug SiteBouwer ↔ CRM'],
+    groep: 'schil',
+    status: 'experimenteel',
+    vereist: ['sitebouwer-v1'],
+  },
 };
 
 export const VLAG_REGELS: Record<string, VlagRegel> = Object.fromEntries(

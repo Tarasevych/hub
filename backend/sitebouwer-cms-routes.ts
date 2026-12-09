@@ -35,6 +35,14 @@ type SessionOk = {
 type RequireSession = (event: Record<string, unknown>, body: unknown) => Promise<SessionOk | { errorCode: string }>;
 type Ctx = { event: Record<string, unknown>; body: unknown };
 
+export interface CrmLeadUitkomst {
+  klantId?: string;
+  klantHref?: string;
+  meldingEventId?: string;
+  meldingHref?: string;
+  crmStatus?: string;
+}
+
 export interface CrmLeadPayload {
   ownerUserId: string;
   ruimte: string;
@@ -44,6 +52,8 @@ export interface CrmLeadPayload {
   inzendingId: string;
   contact: FormulierInzending['contact'];
   waarden: Record<string, unknown>;
+  bronPad?: string;
+  crmSync?: boolean;
 }
 
 export interface SiteBouwerCmsRouteDeps {
@@ -53,7 +63,7 @@ export interface SiteBouwerCmsRouteDeps {
   ladeFn?: (userId: string, body: unknown) => Promise<Lade>;
   auditFn?: typeof auditToevoegen;
   rateLimitFn?: typeof rateLimit;
-  crmLeadFn?: (payload: CrmLeadPayload) => Promise<void>;
+  crmLeadFn?: (payload: CrmLeadPayload) => Promise<CrmLeadUitkomst | void>;
 }
 
 const bObj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {});
@@ -440,6 +450,47 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       } catch (e) { return afhandelen(e); }
     }],
 
+    'POST /api/owner/sitebouwer/formulieren/inzendingen/crm-sync': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'inz-crm-sync', 30);
+      if ('fout' in r) return r.fout;
+      try {
+        if (!deps.crmLeadFn) {
+          return json({ ok: false, error: 'CRM_BRUG_NIET_GECONFIGUREERD' }, 503);
+        }
+        const siteId = String(r.body.siteId || '');
+        const inzendingId = String(r.body.inzendingId || '');
+        const lijst = await opslag.lijstInzendingen(r.lade, { siteId });
+        const inz = lijst.find((it) => it.id === inzendingId);
+        if (!inz) return json({ ok: false, error: 'INZENDING_NIET_GEVONDEN' }, 404);
+        const form = await opslag.laadFormulier(r.lade, siteId, inz.formulierId);
+        const brug = await deps.crmLeadFn({
+          ownerUserId: r.lade.userId,
+          ruimte: r.lade.ruimte,
+          siteId,
+          formulierId: inz.formulierId,
+          formulierTitel: form?.titel || 'Форма сайту',
+          inzendingId: inz.id,
+          contact: inz.contact,
+          waarden: inz.waarden,
+          bronPad: inz.bronPad,
+          crmSync: true,
+        });
+        const bijgewerkt =
+          brug && opslag.koppelInzending
+            ? (await opslag.koppelInzending(r.lade, inz.id, {
+                klantId: brug.klantId,
+                meldingEventId: brug.meldingEventId,
+              })) ?? inz
+            : inz;
+        await audit(r.auth.user.id, 'owner.sitebouwer.inzending.crm_sync', r.lade, {
+          siteId,
+          inzendingId,
+          klantId: brug?.klantId || '',
+        });
+        return json({ ok: true, inzending: bijgewerkt, brug: brug ?? null });
+      } catch (e) { return afhandelen(e); }
+    }],
+
     'POST /api/owner/sitebouwer/formulieren/inzendingen/exporteren': [async (ctx: Ctx) => {
       const r = await toegang(ctx, 'inz-exporteren', 30);
       if ('fout' in r) return r.fout;
@@ -477,7 +528,8 @@ export async function behandelPubliekeFormulierInzending(
     rateLimitFn?: typeof rateLimit;
     auditFn?: typeof auditToevoegen;
     vlagPubliekAan?: () => Promise<boolean>;
-    crmLeadFn?: (payload: CrmLeadPayload) => Promise<void>;
+    crmLeadFn?: (payload: CrmLeadPayload) => Promise<CrmLeadUitkomst | void>;
+    meldingZonderCrmFn?: (payload: CrmLeadPayload) => Promise<CrmLeadUitkomst | void>;
   } = {},
 ) {
   if (deps.vlagPubliekAan) {
@@ -520,18 +572,31 @@ export async function behandelPubliekeFormulierInzending(
     return json({ ok: false, error: res.error, details: res.details ?? null }, res.status);
   }
 
+  const leadPayload: CrmLeadPayload = {
+    ownerUserId: res.ownerUserId,
+    ruimte: res.ruimte,
+    siteId: res.formulier.siteId,
+    formulierId: res.formulier.id,
+    formulierTitel: res.formulier.titel,
+    inzendingId: res.inzending.id,
+    contact: res.inzending.contact,
+    waarden: res.inzending.waarden,
+    bronPad: res.inzending.bronPad,
+    crmSync: res.formulier.instellingen.crmSync !== false,
+  };
+  let brugUit: CrmLeadUitkomst | void = undefined;
   if (res.formulier.instellingen.crmSync !== false && deps.crmLeadFn) {
-    await deps
-      .crmLeadFn({
-        ownerUserId: res.ownerUserId,
-        ruimte: res.ruimte,
-        siteId: res.formulier.siteId,
-        formulierId: res.formulier.id,
-        formulierTitel: res.formulier.titel,
-        inzendingId: res.inzending.id,
-        contact: res.inzending.contact,
-        waarden: res.inzending.waarden,
-      })
+    brugUit = await deps.crmLeadFn(leadPayload).catch(() => undefined);
+  } else if (deps.meldingZonderCrmFn) {
+    brugUit = await deps.meldingZonderCrmFn(leadPayload).catch(() => undefined);
+  }
+  if (brugUit && opslag.koppelInzending && (brugUit.klantId || brugUit.meldingEventId)) {
+    await opslag
+      .koppelInzending(
+        { userId: res.ownerUserId, ruimte: res.ruimte === 'technisch' ? 'technisch' : 'prive' },
+        res.inzending.id,
+        { klantId: brugUit.klantId, meldingEventId: brugUit.meldingEventId },
+      )
       .catch(() => undefined);
   }
 

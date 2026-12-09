@@ -1,17 +1,22 @@
 // SITEBOUWER-002 (Етап 2) — конструктор форм Wix Form Schemas v4 (13 типів полів, кроки, CRM-міст, honeypot) та вхідні заявки.
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Bell,
   CheckCircle2,
   ClipboardList,
   Download,
   Eye,
+  HelpCircle,
   Inbox,
   Plus,
   Save,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { api } from '../platform/client';
+import BouwerHulpPaneel from './BouwerHulpPaneel';
+import { klantHrefVoor, meldingHrefVoor } from '../../shared/sitebouwer-hulp-model';
 import {
   FORMULIER_VELD_LABELS_V4,
   FORMULIER_VELD_SOORTEN_V4,
@@ -37,7 +42,7 @@ export interface BouwerFormulierenPaneelProps {
   onSluiten?: () => void;
 }
 
-type FormTab = 'bouwer' | 'inzendingen' | 'voorvertoning';
+type FormTab = 'bouwer' | 'inzendingen' | 'voorvertoning' | 'hulp';
 
 export default function BouwerFormulierenPaneel({
   taal,
@@ -301,6 +306,9 @@ export default function BouwerFormulierenPaneel({
           <button type='button' className={tab === 'inzendingen' ? 'is-actief' : ''} onClick={() => setTab('inzendingen')}>
             <Inbox size={14} /> {uk ? 'Вхідні заявки' : 'Inzendingen'}
           </button>
+          <button type='button' className={tab === 'hulp' ? 'is-actief' : ''} onClick={() => setTab('hulp')}>
+            <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка' : 'Minihulp'}
+          </button>
         </div>
       )}
 
@@ -309,7 +317,14 @@ export default function BouwerFormulierenPaneel({
           <ClipboardList size={28} />
           <strong>{uk ? 'Форм ще немає' : 'Nog geen formulieren'}</strong>
           <p>{uk ? 'Натисніть «Нова форма v4», щоб створити форму з CRM-мостом і GDPR-згодою.' : 'Klik op «Nieuw formulier v4» om een formulier met CRM-koppeling te maken.'}</p>
+          <button type='button' className='secondary' onClick={() => setTab((t) => (t === 'hulp' ? 'bouwer' : 'hulp'))}>
+            <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen'}
+          </button>
         </div>
+      )}
+
+      {tab === 'hulp' && (
+        <BouwerHulpPaneel taal={taal} tabContext={tabContext} siteId={siteId} compact />
       )}
 
       {concept && tab === 'bouwer' && (
@@ -501,6 +516,40 @@ export default function BouwerFormulierenPaneel({
                       <code>{inz.contact?.email || inz.bronPad}</code>
                     </div>
                     <span className='sb-status-pil'>{inz.status}</span>
+                  </div>
+                  <div className='sb-hulp-bruggen-rij'>
+                    {inz.klantId ? (
+                      <a
+                        className='sb-brug-link'
+                        data-brug-doel='crm-klant'
+                        href={inz.klantHref || klantHrefVoor(inz.klantId)}
+                      >
+                        <Users size={13} aria-hidden='true' /> {uk ? 'Картка в CRM' : 'CRM-klantkaart'}
+                      </a>
+                    ) : (
+                      <button
+                        type='button'
+                        className='secondary'
+                        onClick={async () => {
+                          setFout(null);
+                          try {
+                            await post('/api/owner/sitebouwer/formulieren/inzendingen/crm-sync', { inzendingId: inz.id });
+                            await laadInzendingen();
+                          } catch (err) {
+                            setFout(err instanceof Error ? err.message : String(err));
+                          }
+                        }}
+                      >
+                        <Users size={13} aria-hidden='true' /> {taal === 'uk' ? 'Передати в CRM' : 'Naar CRM'}
+                      </button>
+                    )}
+                    <a
+                      className='sb-brug-link'
+                      data-brug-doel='meldingencentrum'
+                      href={inz.meldingHref || meldingHrefVoor(inz.meldingEventId)}
+                    >
+                      <Bell size={13} aria-hidden='true' /> {uk ? 'Центр сповіщень' : 'Meldingencentrum'}
+                    </a>
                   </div>
                   <div className='sb-site-kaart-acties'>
                     <select

@@ -158,6 +158,16 @@ export const siteBouwerKlant = {
 
   mediaVoorraad: (tabContext: string) =>
     post<{ ok: boolean; kaarten: MediaVoorraadKaart[] }>('/api/owner/sitebouwer/media/voorraad', tabContext),
+
+  hulpOverzicht: (tabContext: string, siteId?: string) =>
+    post<{ ok: boolean; vragen: Array<Record<string, unknown>> }>('/api/owner/sitebouwer/hulp/overzicht', tabContext, { siteId }),
+
+  inzendingNaarCrm: (tabContext: string, siteId: string, inzendingId: string) =>
+    post<{ ok: boolean; inzending: Record<string, unknown> }>(
+      '/api/owner/sitebouwer/formulieren/inzendingen/crm-sync',
+      tabContext,
+      { siteId, inzendingId },
+    ),
 };
 
 export const hostSiteKlant = {

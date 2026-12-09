@@ -3,7 +3,7 @@
 // контекстна підпанель дій, полотно, плаваючий док «+ Додати» (Елементи/Розділи/Сторінки), Шари, Аудит WCAG та ШІ-майстер на льоту.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Check, ClipboardList, Cloud, Code2, Columns3, Database, Download, Eye, Globe, History,
+  ArrowLeft, Check, ClipboardList, Cloud, Code2, Columns3, Database, Download, Eye, Globe, HelpCircle, History,
   Image as ImageIcon, Languages, Layers, Palette, Plus, Redo2, Rocket, Save, Search, ShieldCheck,
   Sparkles, Trash2, Undo2, Wand2, X,
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import BouwerAnimatieEnLightboxPaneel from './BouwerAnimatieEnLightboxPaneel';
 import BouwerCanvas from './BouwerCanvas';
 import BouwerCmsPaneel from './BouwerCmsPaneel';
 import BouwerFormulierenPaneel from './BouwerFormulierenPaneel';
+import BouwerHulpPaneel from './BouwerHulpPaneel';
 import BouwerInspecteur from './BouwerInspecteur';
 import BouwerMediaPaneel, { type MediaCatalogusItem, type MediaVoorraadPreset } from './BouwerMediaPaneel';
 import BouwerMeertaligEnImportPaneel from './BouwerMeertaligEnImportPaneel';
@@ -96,7 +97,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   const [zoekElementTerm, setZoekElementTerm] = useState('');
   const [invoegIndex, setInvoegIndex] = useState<number | null>(null);
   const [onderPaneel, setOnderPaneel] = useState<'lagen' | 'audit' | 'revisies' | null>(null);
-  const [studioPaneel, setStudioPaneel] = useState<'cms' | 'formulieren' | 'media' | 'seo' | 'talen' | 'animatie' | null>(null);
+  const [studioPaneel, setStudioPaneel] = useState<'cms' | 'formulieren' | 'media' | 'seo' | 'talen' | 'animatie' | 'hulp' | null>(null);
   const [werkbladModalOpen, setWerkbladModalOpen] = useState(false);
 
   // Дані CMS, форм та медіатеки сайту для прев’ю, інспектора й ZIP-компіляції
@@ -754,6 +755,9 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             <button type='button' className={studioPaneel === 'animatie' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'animatie' ? null : 'animatie'))}>
               <Sparkles size={14} /> Lightbox · SVG
             </button>
+            <button type='button' className={studioPaneel === 'hulp' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'hulp' ? null : 'hulp'))}>
+              <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка SiteBouwer' : 'SiteBouwer-minihulp'}
+            </button>
             <button type='button' className={werkbladModalOpen ? 'is-actief' : ''} onClick={() => setWerkbladModalOpen(true)}>
               <Code2 size={14} /> Werkblad v3 · SKILL.md
             </button>
@@ -902,7 +906,8 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                     : studioPaneel === 'media' ? (uk ? 'Медіатека' : 'Mediabibliotheek')
                       : studioPaneel === 'seo' ? (uk ? 'SEO · Домен · 301' : 'SEO · Domein · 301')
                         : studioPaneel === 'talen' ? (uk ? 'Мови та Імпорт' : 'Talen & Import')
-                          : 'Lightbox · SVG · Анімації'}
+                          : studioPaneel === 'hulp' ? (taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
+                            : 'Lightbox · SVG · Анімації'}
               </strong>
               <button type='button' className='sb-icon-btn' onClick={() => setStudioPaneel(null)}><X size={15} /></button>
             </div>
@@ -1050,6 +1055,14 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   onWijzigVerdeler={(next) => geselecteerdSectie && updateSectie(geselecteerdSectie.id, { verdelerOnder: next.soort === 'geen' ? undefined : next })}
                   onWijzigAnimatie={(next) => geselecteerdSectie && updateSectie(geselecteerdSectie.id, { animatie: next.soort === 'geen' ? undefined : next })}
                   onWijzigLightboxes={(next) => updatePagina({ lightboxen: next })}
+                />
+              )}
+              {studioPaneel === 'hulp' && (
+                <BouwerHulpPaneel
+                  taal={taal}
+                  tabContext={tabContext}
+                  siteId={doc.site.id}
+                  onSluiten={() => setStudioPaneel(null)}
                 />
               )}
             </div>
