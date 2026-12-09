@@ -27,11 +27,11 @@ let laatsteRuimtesSync = 0;
 let laatsteRuimteBijSync: Ruimte = 'prive';
 const meld = () => { try { kanaal?.postMessage({ t: 'ruimtes' }); } catch { /* geen kanaal: poll vangt het op */ } };
 const code = (e: unknown) => String((e as Error)?.message || 'FOUT');
-const synchroniseerSchil = (naar: Ruimte, sessie: RuimtesStatus['sessie'] | null = null) => {
+const synchroniseerSchil = (naar: Ruimte, sessie: RuimtesStatus['sessie'] | null = null, actieBron = false) => {
   const menuRuimte = naar === 'technisch' ? 'technisch' : 'gebruiker';
   zetWeergaveRuimte(menuRuimte);
   zijbalkRuimte(menuRuimte);
-  techSynchroniseerRuimte(naar, sessie);
+  techSynchroniseerRuimte(naar, sessie, { actie: actieBron });
 };
 
 export async function ruimtesVernieuwen(): Promise<void> {
@@ -41,7 +41,7 @@ export async function ruimtesVernieuwen(): Promise<void> {
     if (v !== ruimtesVolgnummer) return;
     if (s.aan) {
       zetGebruikerPrive(s.actief === 'prive');
-      synchroniseerSchil(s.actief, s.sessie);
+      synchroniseerSchil(s.actief, s.sessie, false);
     }
     laatsteRuimtesSync = Date.now();
     laatsteRuimteBijSync = s.aan ? s.actief : 'prive';
@@ -58,13 +58,13 @@ async function actie(soort: RuimtesToestand['bezig'], f: () => Promise<RuimtesSt
   try {
     const s = await f();
     ruimtesVolgnummer += 1;
-    if (s.aan) synchroniseerSchil(s.actief, s.sessie);
+    if (s.aan) synchroniseerSchil(s.actief, s.sessie, true);
     laatsteRuimtesSync = Date.now();
     laatsteRuimteBijSync = s.aan ? s.actief : 'prive';
     zet({ status: s, bezig: '' }, false);
     meld();
     await techVernieuwen();
-    if (s.aan) synchroniseerSchil(s.actief, s.sessie);
+    if (s.aan) synchroniseerSchil(s.actief, s.sessie, false);
     // UPD-008: сигнал зміни простору для пошти, хмари й лічильників іде ТІЛЬКИ після того, як сервер зафіксував новий простір і techVernieuwen() узгодив оболонку.
     meldRuimte(ruimteVanStatus(s));
     return s;
@@ -79,7 +79,7 @@ export async function wissel(naar: Ruimte): Promise<RuimtesStatus> {
   bewaarTabOverdracht();
   // UPD-007: фіксуємо вибір користувача ще до techVernieuwen() усередині actie(), інакше TechPoort одразу поверне вкладку в технічний простір.
   zetGebruikerPrive(naar === 'prive');
-  synchroniseerSchil(naar, oud?.sessie ?? null);
+  synchroniseerSchil(naar, oud?.sessie ?? null, true);
   // RUIMTE-WEERGAVE-001 + UPD-008: wisselen = alleen wat dit tabblad toont; optimistisch zonder meldRuimte zodat de post pas ná serverbevestiging herlaadt.
   if (oud) zet({ status: { ...oud, actief: naar, pauze: naar === 'technisch' ? false : oud.pauze } }, false);
   try {
@@ -90,7 +90,7 @@ export async function wissel(naar: Ruimte): Promise<RuimtesStatus> {
   } catch (e) {
     zetGebruikerPrive(wasPrive);
     if (oud) {
-      synchroniseerSchil(oud.actief, oud.sessie);
+      synchroniseerSchil(oud.actief, oud.sessie, true);
       zet({ status: oud }, false);
     }
     throw e;

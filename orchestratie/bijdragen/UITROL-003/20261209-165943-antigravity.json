@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "UITROL-003/20261209-165943-antigravity",
+  "taakId": "UITROL-003",
+  "tijd": "2026-12-09T16:59:43.895Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "claude-opus-4-6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Прискорення сторінки /updates (-61% JS і -52% CSS через lazyTech, знято блокування admin/bootstrap, прибрано повторні запити GitHub, дублюючі /pijplijn, /live, /stroom/stand і N+1 у overzicht), виправлено конфлікти контексту вкладки/вікна (tsv_tab_overdracht, techVolgnummer, 3с тікер) та зведено оновлення до одного підтвердження Passkey замість двох"
+  },
+  "waarom": {
+    "uk": "Сторінка admin.tarasevych.com/updates завантажувалася надто повільно, перехоплювала контекст між вкладками та двічі просила Passkey (на завантаження й на встановлення)"
+  },
+  "bouwtVoortOp": [
+    "RELEASE-002/20261209-145410-antigravity"
+  ],
+  "tak": "fix/uitrol-003-20261209-174000",
+  "pr": null
+}

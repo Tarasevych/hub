@@ -136,8 +136,19 @@ export const isAfgebroken = (e: unknown) => e instanceof ApiError && e.message =
 // ---------------------------------------------------------------------------------------------
 export const LEES_PAD = /\/(lijst|list|load|laden|snapshot|overzicht|status|voor-mij|tellers|activity|extensie-status|mijn-diensten|gelezen|accounts)$/;
 const NOOIT_SAMENVOEGEN = /^\/api\/(beheer|owner\/session)\//;
-// Losse leesroutes die niet op het patroon eindigen (backend/sleutelkluis-routes.ts: «stand» = overzicht, schrijft niets).
-const LEES_EXTRA = new Set(['/api/owner/sleutelkluis/stand']);
+// Losse leesroutes die niet op het patroon eindigen (backend/sleutelkluis-routes.ts: «stand» = overzicht, schrijft niets; UITROL-003: leesroutes van /updates ontdubbelen).
+const LEES_EXTRA = new Set([
+  '/api/owner/sleutelkluis/stand',
+  '/api/owner/admin/bootstrap',
+  '/api/owner/uitrol/runs',
+  '/api/owner/uitrol/pogingen',
+  '/api/owner/uitrol/diagnose',
+  '/api/owner/uitrol/github/laatste',
+  '/api/owner/uitrol/stroom/stand',
+  '/api/owner/uitrol/telegram/stand',
+  '/api/owner/uitrol/achtergrond',
+  '/api/version',
+]);
 const lopendeLezingen = new Map<string, Promise<ApiResponse>>();
 const kopie = (r: ApiResponse): ApiResponse => {
   let data = r.data;

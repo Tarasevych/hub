@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, Fingerprint, ScrollText, Settings2, Stethoscope, Upload, XCircle } from 'lucide-react';
 import { api } from '../platform/client';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
-import { Avatar } from './Voorbereiders';
 import AgentLogo from '../agenten/AgentLogo';
 import Persoon from './Persoon';
 import CommitTekst from './CommitTekst';
@@ -12,20 +11,34 @@ import { useUitrolV2 } from './uitrol-vlag';
 import UitgaveBeschrijving, { Deelnemers, mensWeergaveNaam } from './UitgaveBeschrijving';
 import { datum, duur, mb, tr, type DiagnoseAntwoord, type Lang, type Overzicht, type Versie } from './types';
 
-type Props = { lang: Lang; context: Record<string, unknown>; data: Overzicht; kanPasskey: boolean; naarUpload: () => void; naarLog: () => void; naarDiagnose: () => void; naarInstellen: () => void; /** Naar «Налаштування» → «Хто готує оновлення» (scrollt naar de lijst). */ naarToegang?: () => void };
+// UITROL-003: легкий монограм-аватар локально, щоб Zijkant не тягнув увесь модуль Voorbereiders у перший бандл /updates.
+const avatarHue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+function Avatar({ naam, id, klein = false }: { naam: string; id?: string; klein?: boolean }) {
+  const h = avatarHue(id || naam);
+  return <span className={`ut-avatar${klein ? ' is-klein' : ''}`} style={{ background: `linear-gradient(140deg,hsl(${h} 58% 30%),hsl(${(h + 50) % 360} 62% 26%))` }} aria-hidden='true'>{[...naam.trim()][0]?.toUpperCase() || '?'}</span>;
+}
+
+type Props = { actiefTab?: boolean; lang: Lang; context: Record<string, unknown>; data: Overzicht; kanPasskey: boolean; naarUpload: () => void; naarLog: () => void; naarDiagnose: () => void; naarInstellen: () => void; /** Naar «Налаштування» → «Хто готує оновлення» (scrollt naar de lijst). */ naarToegang?: () => void };
 
 const Rij = ({ ok, children }: { ok: boolean | null; children: React.ReactNode }) => <li data-ok={ok === null ? 'n' : ok}>{ok === null ? <i aria-hidden='true' /> : ok ? <CheckCircle2 aria-hidden='true' /> : <XCircle aria-hidden='true' />}<span>{children}</span></li>;
 
-export default function Zijkant({ lang, context, data, kanPasskey, naarUpload, naarLog, naarDiagnose, naarInstellen, naarToegang }: Props) {
+export default function Zijkant({ actiefTab = true, lang, context, data, kanPasskey, naarUpload, naarLog, naarDiagnose, naarInstellen, naarToegang }: Props) {
   const [versie, setVersie] = useState<Versie | null>(null);
   const v2 = useUitrolV2() === true;
   const [diag, setDiag] = useState<DiagnoseAntwoord | null>(null);
-  useEffect(() => { void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => undefined); }, []);
+  // UITROL-003: /api/version (~50 КБ через повний маніфест) підвантажуємо лише за потребою (коли розгорнуто «Про цей випуск» або бракує stand.versie).
+  const [versieGevraagd, setVersieGevraagd] = useState(false);
   useEffect(() => {
+    if (!versieGevraagd && data.stand?.versie) return;
+    if (versie) return;
+    void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => undefined);
+  }, [versieGevraagd, data.stand?.versie, versie]);
+  useEffect(() => {
+    if (!actiefTab) return undefined;
     let weg = false;
     const haal = () => { if (document.hidden) return; void api.post('/api/owner/uitrol/diagnose', context).then((r) => { if (!weg) setDiag(r.data as DiagnoseAntwoord); }).catch(() => undefined); };
-    haal(); const t = window.setInterval(haal, 20000); return () => { weg = true; window.clearInterval(t); };
-  }, [context]);
+    haal(); const t = window.setInterval(haal, 60000); return () => { weg = true; window.clearInterval(t); };
+  }, [context, actiefTab]);
   const root = diag?.root;
   const eenheid = (n: string) => root?.eenheden[n];
   const pathOk = eenheid('mijn-ruimte-goedkeuring.path')?.actief === 'active';
@@ -44,7 +57,7 @@ export default function Zijkant({ lang, context, data, kanPasskey, naarUpload, n
       </dl>
       {data.stand && data.stand.afwijkingen.length > 0 && <button type='button' className='ut-stand-afw' onClick={naarDiagnose}>
         <XCircle aria-hidden='true' />{tr(lang, `Джерела статусу розходяться (${data.stand.afwijkingen.length}) — відкрити «Діагностика»`, `Statusbronnen lopen uiteen (${data.stand.afwijkingen.length}) — open «Діагностика»`)}</button>}
-      {(versie?.samenvatting || versie?.manifest) && <details><summary>{tr(lang, 'Про цей випуск', 'Over deze release')}</summary><UitgaveBeschrijving lang={lang} manifest={versie.manifest} samenvatting={versie.samenvatting} kort />{versie.manifest && <Deelnemers lang={lang} m={versie.manifest} account={data.ik} accounts={data.kandidaten.accounts} />}</details>}
+      {(versie?.samenvatting || versie?.manifest || data.stand?.versie) && <details onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setVersieGevraagd(true); }}><summary>{tr(lang, 'Про цей випуск', 'Over deze release')}</summary>{versie ? (<><UitgaveBeschrijving lang={lang} manifest={versie.manifest} samenvatting={versie.samenvatting} kort />{versie.manifest && <Deelnemers lang={lang} m={versie.manifest} account={data.ik} accounts={data.kandidaten.accounts} />}</>) : <p className='ut-hint'>{tr(lang, 'Завантажуємо опис випуску…', 'Releasebeschrijving laden…')}</p>}</details>}
       <ul className='ut-checks'>
         <Rij ok={data.schakelaar}>{data.schakelaar ? tr(lang, 'Схвалення ключ доступу увімкнено', 'Goedkeuren met passkey staat aan') : tr(lang, 'Схвалення ключ доступу вимкнено на сервері', 'Goedkeuren met passkey staat uit')}</Rij>
         <Rij ok={data.passkeys.length > 0}>{tr(lang, `Passkey, що схвалюють: ${data.passkeys.length}`, `Passkeys die goedkeuren: ${data.passkeys.length}`)}{data.wachtend.length ? tr(lang, ` (+${data.wachtend.length} чекає)`, ` (+${data.wachtend.length} wacht)`) : ''}</Rij>

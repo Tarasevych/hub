@@ -114,15 +114,25 @@ const neem = (data: any) => {
 export function techSynchroniseerRuimte(
   naar: 'prive' | 'technisch',
   sessie?: { id: string; rollen?: TechRol[]; mogelijkheden?: TechMogelijkheid[]; reden?: string; gestartOp: number | null; eindTijd: number | null; grensTijd?: number | null; modus: 'tijd' | 'tot-site-uitloggen' | 'tot-technisch-einde' } | null,
+  opties?: { actie?: boolean },
 ): void {
-  techVolgnummer += 1;
-  techMoetVers = true;
+  // UITROL-003: фонове опитування ruimtesVernieuwen() НЕ має зривати перший in-flight POST /api/owner/tech/status
+  // (інакше techVolgnummer відкидав відповідь сервера й залишав tech.geladen === false на «Перевіряємо технічний профіль…»).
+  const isExplicieteActie = opties?.actie === true;
+  if (isExplicieteActie) {
+    techVolgnummer += 1;
+    techMoetVers = true;
+  }
   if (naar === 'prive') {
     wisBandHint();
-    if (toestand.activatie !== null) zet({ activatie: null, fout: null });
+    if (toestand.activatie !== null) {
+      if (!isExplicieteActie && toestand.geladen) { techVolgnummer += 1; techMoetVers = true; }
+      zet({ activatie: null, fout: null });
+    }
     return;
   }
   if (naar === 'technisch' && sessie && !toestand.activatie) {
+    if (!isExplicieteActie && toestand.geladen) { techVolgnummer += 1; techMoetVers = true; }
     const eind = sessie.eindTijd ?? sessie.grensTijd ?? (Date.now() + 3600_000);
     const activatie: TechActivatie = {
       id: sessie.id,
@@ -136,6 +146,7 @@ export function techSynchroniseerRuimte(
       herkomst: 'eigen',
     };
     bewaarBandHint(activatie, toestand.scheef);
+    // Оптимістично показуємо активацію, але якщо початковий /api/owner/tech/status ще в польоті — він спокійно дозаповнить profiel/catalogus.
     zet({ geladen: true, activatie, fout: null });
   }
 }
@@ -158,11 +169,18 @@ export async function techVernieuwen(vers = false): Promise<void> {
   techMoetVers = false;
   try {
     const data = (await api.post('/api/owner/tech/status', gebruikVers ? { ...techBody(), vers: v } : techBody())).data;
-    if (v !== techVolgnummer) return;
+    if (v !== techVolgnummer) {
+      // Якщо запит перебила ручна дія, поки профіль ще не завантажився — дозавантажуємо свіжий стан, щоб екран не завис.
+      if (!toestand.geladen && sleutel) void techVernieuwen(true);
+      return;
+    }
     neem(data);
     herkansMs = 0;
   } catch (e) {
-    if (v !== techVolgnummer) return;
+    if (v !== techVolgnummer) {
+      if (!toestand.geladen && sleutel) void techVernieuwen(true);
+      return;
+    }
     if (techFoutReset(e)) { wisBandHint(); zet({ geladen: true, profiel: null, activatie: null, fout: null }); herkansMs = 0; }
     else { zet({ geladen: true, fout: 'netwerk' }); herkansPlannen(); }
   }
