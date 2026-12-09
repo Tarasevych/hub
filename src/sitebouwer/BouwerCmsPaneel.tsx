@@ -56,6 +56,7 @@ export default function BouwerCmsPaneel({
   const [collecties, setCollecties] = useState<CmsCollectie[]>([]);
   const [actieveColId, setActieveColId] = useState<string>('');
   const [items, setItems] = useState<CmsItem[]>([]);
+  const [alleItems, setAlleItems] = useState<CmsItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<CmsItemStatus | 'alle'>('alle');
   const [zoekTekst, setZoekTekst] = useState('');
   const [tab, setTab] = useState<CmsTab>('items');
@@ -126,15 +127,26 @@ export default function BouwerCmsPaneel({
   const laadItems = useCallback(async () => {
     if (!actieveColId) {
       setItems([]);
+      setAlleItems([]);
       return;
     }
     try {
-      const res = await post<{ ok: boolean; items: CmsItem[] }>('/api/owner/sitebouwer/cms/items/overzicht', {
-        collectieId: actieveColId,
-        status: statusFilter,
-        zoek: zoekTekst.trim() || undefined,
-      });
-      setItems(res.items || []);
+      const [gefilterdRes, alleRes] = await Promise.all([
+        post<{ ok: boolean; items: CmsItem[] }>('/api/owner/sitebouwer/cms/items/overzicht', {
+          collectieId: actieveColId,
+          status: statusFilter,
+          zoek: zoekTekst.trim() || undefined,
+        }),
+        statusFilter !== 'alle' || zoekTekst.trim()
+          ? post<{ ok: boolean; items: CmsItem[] }>('/api/owner/sitebouwer/cms/items/overzicht', {
+              collectieId: actieveColId,
+              status: 'alle',
+            })
+          : Promise.resolve(null),
+      ]);
+      const lijst = gefilterdRes.items || [];
+      setItems(lijst);
+      setAlleItems(alleRes ? alleRes.items || [] : lijst);
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
@@ -163,13 +175,13 @@ export default function BouwerCmsPaneel({
     }
   }, [actieveCollectie]);
 
-  const installeerVertical = async (verticalId: CmsVerticalId) => {
+  const installeerVertical = async (verticalId: CmsVerticalId, overschrijf = false) => {
     setFout(null);
     setMelding(null);
     try {
       const res = await post<{ ok: boolean; collectie: CmsCollectie; items: CmsItem[] }>(
         '/api/owner/sitebouwer/cms/vertical/installeren',
-        { verticalId, taal, overschrijf: true },
+        { verticalId, taal, overschrijf },
       );
       await laadCollecties();
       setActieveColId(res.collectie.id);
@@ -210,15 +222,28 @@ export default function BouwerCmsPaneel({
 
   const voegVeldToe = () => {
     if (!nieuwVeldLabel.trim()) return;
-    const sleutel = normaliseerVeldSleutel(nieuwVeldLabel, `veld_${schemaVelden.length + 1}`);
+    setFout(null);
+    const opties = nieuwVeldSoort === 'keuze'
+      ? nieuwVeldOpties.split(',').map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    if (nieuwVeldSoort === 'keuze' && (!opties || opties.length === 0)) {
+      setFout(uk ? 'Вкажіть хоча б один варіант через кому для списку вибору.' : 'Geef minstens één optie op (komma-gescheiden) voor een keuzelijst.');
+      return;
+    }
+    const basisSleutel = normaliseerVeldSleutel(nieuwVeldLabel, `veld_${schemaVelden.length + 1}`);
+    const bezetteSleutels = new Set(schemaVelden.map((f) => f.sleutel));
+    let sleutel = basisSleutel;
+    let teller = 2;
+    while (bezetteSleutels.has(sleutel)) {
+      sleutel = `${basisSleutel.slice(0, 42)}_${teller}`;
+      teller += 1;
+    }
     const veld: CmsVeld = {
       id: maakId('fld'),
       sleutel,
       label: nieuwVeldLabel.trim(),
       soort: nieuwVeldSoort,
-      ...(nieuwVeldSoort === 'keuze'
-        ? { opties: nieuwVeldOpties.split(',').map((s) => s.trim()).filter(Boolean) }
-        : {}),
+      ...(opties ? { opties } : {}),
       ...(nieuwVeldSoort === 'referentie' || nieuwVeldSoort === 'meervoudige_referentie'
         ? { doelCollectie: normaliseerCmsSleutel(nieuwVeldDoel || 'collectie') }
         : {}),
@@ -309,7 +334,8 @@ export default function BouwerCmsPaneel({
 
   const downloadExport = (formaat: 'csv' | 'json') => {
     if (!actieveCollectie) return;
-    const inhoud = formaat === 'csv' ? exporteerCmsCsv(actieveCollectie, items) : exporteerCmsJson(actieveCollectie, items);
+    const bron = alleItems.length > 0 ? alleItems : items;
+    const inhoud = formaat === 'csv' ? exporteerCmsCsv(actieveCollectie, bron) : exporteerCmsJson(actieveCollectie, bron);
     const blob = new Blob([inhoud], { type: formaat === 'csv' ? 'text/csv;charset=utf-8' : 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -339,8 +365,9 @@ export default function BouwerCmsPaneel({
       }
     : null;
 
+  const repeaterItemsBron = alleItems.length > 0 ? alleItems : items;
   const repeaterPreviewSrcDoc = actieveCollectie && huidigeBinding
-    ? `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:12px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-cms-kaart{border:1px solid #e2e8f0;border-radius:10px;padding:12px;display:grid;gap:6px}.sb-cms-badge{font-size:12px;color:#475569;font-weight:600}.sb-cms-titel{margin:0;font-size:16px}.sb-cms-tabel{width:100%;border-collapse:collapse}.sb-cms-tabel th,.sb-cms-tabel td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;font-size:13px}</style></head><body>${renderCmsRepeaterHtml(huidigeBinding, actieveCollectie, items, { taal, thema })}</body></html>`
+    ? `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:12px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-cms-kaart{border:1px solid #e2e8f0;border-radius:10px;padding:12px;display:grid;gap:6px}.sb-cms-badge{font-size:12px;color:#475569;font-weight:600}.sb-cms-titel{margin:0;font-size:16px}.sb-cms-tabel{width:100%;border-collapse:collapse}.sb-cms-tabel th,.sb-cms-tabel td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;font-size:13px}</style></head><body>${renderCmsRepeaterHtml(huidigeBinding, actieveCollectie, repeaterItemsBron, { taal, thema })}</body></html>`
     : '';
 
   return (
@@ -418,15 +445,33 @@ export default function BouwerCmsPaneel({
         <div className='sb-nieuw-kaart'>
           <h3><Sparkles size={16} /> {uk ? 'Встановлення готових вертикалей у 1 клік' : 'Kant-en-klare Wix-presets in 1 klik'}</h3>
           <div className='sb-sjabloon-rooster'>
-            {CMS_VERTICALEN.map((ver) => (
-              <div key={ver.id} className='sb-site-kaart'>
-                <strong>{ver.titel[taal]}</strong>
-                <p>{ver.omschrijving[taal]}</p>
-                <button type='button' className='primary' onClick={() => void installeerVertical(ver.id)}>
-                  <Rocket size={14} /> {uk ? 'Встановити в 1 клік' : 'In 1 klik installeren'}
-                </button>
-              </div>
-            ))}
+            {CMS_VERTICALEN.map((ver) => {
+              const bestaand = collecties.find((c) => c.sleutel === ver.sleutel);
+              return (
+                <div key={ver.id} className='sb-site-kaart'>
+                  <strong>{ver.titel[taal]}</strong>
+                  <p>{ver.omschrijving[taal]}</p>
+                  {bestaand ? (
+                    <div className='sb-site-kaart-acties'>
+                      <button
+                        type='button'
+                        className='secondary'
+                        onClick={() => { setActieveColId(bestaand.id); setTab('items'); }}
+                      >
+                        {uk ? 'Відкрити' : 'Openen'}
+                      </button>
+                      <button type='button' className='primary' onClick={() => void installeerVertical(ver.id, true)}>
+                        <Rocket size={14} /> {uk ? 'Перевстановити' : 'Herinstalleren'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type='button' className='primary' onClick={() => void installeerVertical(ver.id, false)}>
+                      <Rocket size={14} /> {uk ? 'Встановити в 1 клік' : 'In 1 klik installeren'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -484,7 +529,13 @@ export default function BouwerCmsPaneel({
                     ) : (
                       <input
                         type={v.soort === 'getal' || v.soort === 'prijs' ? 'number' : v.soort === 'datum' ? 'date' : 'text'}
-                        value={Array.isArray(val) ? val.join('; ') : String(val ?? '')}
+                        value={
+                          Array.isArray(val)
+                            ? val.join('; ')
+                            : v.soort === 'datum' && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)
+                              ? val.slice(0, 10)
+                              : String(val ?? '')
+                        }
                         onChange={(e) => setItemWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
                       />
                     )}
@@ -539,8 +590,13 @@ export default function BouwerCmsPaneel({
                       className='secondary'
                       title={uk ? 'Видалити' : 'Verwijderen'}
                       onClick={async () => {
-                        await post('/api/owner/sitebouwer/cms/items/verwijderen', { collectieId: actieveCollectie.id, itemId: it.id });
-                        void laadItems();
+                        setFout(null);
+                        try {
+                          await post('/api/owner/sitebouwer/cms/items/verwijderen', { collectieId: actieveCollectie.id, itemId: it.id });
+                          await laadItems();
+                        } catch (err) {
+                          setFout(err instanceof Error ? err.message : String(err));
+                        }
                       }}
                     >
                       <Trash2 size={14} />
@@ -563,13 +619,23 @@ export default function BouwerCmsPaneel({
                   <strong>{v.label}</strong>
                   <small>{v.sleutel} · {CMS_VELD_LABELS[v.soort][taal]} {v.verplicht ? '· *' : ''}</small>
                 </div>
-                <button
-                  type='button'
-                  className='secondary'
-                  onClick={() => setSchemaVelden((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 size={14} />
-                </button>
+                <div className='sb-boven-rechts'>
+                  <label className='sb-check'>
+                    <input
+                      type='checkbox'
+                      checked={Boolean(v.verplicht)}
+                      onChange={(e) => setSchemaVelden((prev) => prev.map((x, i) => (i === idx ? { ...x, verplicht: e.target.checked } : x)))}
+                    />
+                    <span>{uk ? 'Обов’язкове' : 'Verplicht'}</span>
+                  </label>
+                  <button
+                    type='button'
+                    className='secondary'
+                    onClick={() => setSchemaVelden((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -648,7 +714,7 @@ export default function BouwerCmsPaneel({
           </div>
           {onPlaatsRepeater && (
             <div className='sb-nieuw-acties'>
-              <button type='button' className='primary' onClick={() => onPlaatsRepeater(huidigeBinding, actieveCollectie, items)}>
+              <button type='button' className='primary' onClick={() => onPlaatsRepeater(huidigeBinding, actieveCollectie, repeaterItemsBron)}>
                 <Plus size={14} /> {uk ? 'Додати Repeater на сторінку' : 'Repeater op pagina plaatsen'}
               </button>
             </div>

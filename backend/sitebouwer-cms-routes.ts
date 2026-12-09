@@ -26,7 +26,7 @@ import {
   type FormulierStapV4,
   type FormulierVeldV4,
 } from '../shared/sitebouwer-cms';
-import type { BouwerTaal } from '../shared/sitebouwer-model';
+import { veiligeHref, type BouwerTaal } from '../shared/sitebouwer-model';
 
 type SessionOk = {
   user: { id: string; email?: string; role?: string; name?: string };
@@ -56,7 +56,8 @@ export interface SiteBouwerCmsRouteDeps {
   crmLeadFn?: (payload: CrmLeadPayload) => Promise<void>;
 }
 
-const bObj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
+const bObj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {});
+const parseVersie = (v: unknown): number => (v === undefined || v === null || v === '' ? 1 : Number(v));
 
 async function standaardLade(userId: string, body: unknown): Promise<Lade> {
   const tab = bObj(body).tabContext;
@@ -133,8 +134,10 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       const r = await toegang(ctx, 'col-maken', 40);
       if ('fout' in r) return r.fout;
       try {
+        const siteId = String(r.body.siteId || '').trim();
+        if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
         const collectie = await opslag.maakCollectie(r.lade, {
-          siteId: String(r.body.siteId || ''),
+          siteId,
           sleutel: String(r.body.sleutel || r.body.naam || ''),
           naam: String(r.body.naam || ''),
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
@@ -154,7 +157,7 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
         const collectie = await opslag.bewaarCollectie(r.lade, {
           siteId: String(r.body.siteId || ''),
           collectieId: String(r.body.collectieId || ''),
-          verwachteVersie: Number(r.body.verwachteVersie || 1),
+          verwachteVersie: parseVersie(r.body.verwachteVersie),
           naam: typeof r.body.naam === 'string' ? r.body.naam : undefined,
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
           velden: Array.isArray(r.body.velden) ? (r.body.velden as CmsVeld[]) : undefined,
@@ -181,12 +184,14 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       const r = await toegang(ctx, 'vertical', 25);
       if ('fout' in r) return r.fout;
       try {
+        const siteId = String(r.body.siteId || '').trim();
+        if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
         const verticalId = String(r.body.verticalId || '') as CmsVerticalId;
         if (!CMS_VERTICALEN.some((v) => v.id === verticalId)) {
           return json({ ok: false, error: 'ONBEKENDE_VERTICAL' }, 400);
         }
         const res = await opslag.zaaiVerticalCollectie(r.lade, {
-          siteId: String(r.body.siteId || ''),
+          siteId,
           verticalId,
           taal: (r.body.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal,
           overschrijf: r.body.overschrijf === true,
@@ -242,11 +247,12 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
           siteId: String(r.body.siteId || ''),
           collectieId: String(r.body.collectieId || ''),
           itemId: String(r.body.itemId || ''),
-          verwachteVersie: Number(r.body.verwachteVersie || 1),
+          verwachteVersie: parseVersie(r.body.verwachteVersie),
           slug: typeof r.body.slug === 'string' ? r.body.slug : undefined,
           waarden: bObj(r.body.waarden),
           volgorde: typeof r.body.volgorde === 'number' ? r.body.volgorde : undefined,
         });
+        await audit(r.auth.user.id, 'owner.sitebouwer.cms.item.bewaard', r.lade, { siteId: item.siteId, collectieId: item.collectieId, itemId: item.id, versie: item.versie });
         return json({ ok: true, item });
       } catch (e) { return afhandelen(e); }
     }],
@@ -275,12 +281,11 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       const r = await toegang(ctx, 'items-verwijderen', 60);
       if ('fout' in r) return r.fout;
       try {
-        const gewist = await opslag.verwijderItem(
-          r.lade,
-          String(r.body.siteId || ''),
-          String(r.body.collectieId || ''),
-          String(r.body.itemId || ''),
-        );
+        const siteId = String(r.body.siteId || '');
+        const collectieId = String(r.body.collectieId || '');
+        const itemId = String(r.body.itemId || '');
+        const gewist = await opslag.verwijderItem(r.lade, siteId, collectieId, itemId);
+        if (gewist) await audit(r.auth.user.id, 'owner.sitebouwer.cms.item.verwijderd', r.lade, { siteId, collectieId, itemId });
         return json({ ok: gewist });
       } catch (e) { return afhandelen(e); }
     }],
@@ -290,12 +295,15 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       if ('fout' in r) return r.fout;
       try {
         const formaat = r.body.formaat === 'json' ? 'json' : 'csv';
+        const standaardStatus = r.body.standaardStatus === 'gepubliceerd' || r.body.standaardStatus === 'concept'
+          ? (r.body.standaardStatus as CmsItemStatus)
+          : undefined;
         const res = await opslag.importeerItemsBulk(r.lade, {
           siteId: String(r.body.siteId || ''),
           collectieId: String(r.body.collectieId || ''),
           formaat,
           inhoud: String(r.body.inhoud || ''),
-          standaardStatus: (r.body.standaardStatus === 'gepubliceerd' ? 'gepubliceerd' : 'concept') as CmsItemStatus,
+          standaardStatus,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.cms.items.geimporteerd', r.lade, { formaat, aangemaakt: res.aangemaakt });
         return json({ ok: true, aangemaakt: res.aangemaakt, fouten: res.fouten, items: res.items });
@@ -335,8 +343,10 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       const r = await toegang(ctx, 'form-maken', 40);
       if ('fout' in r) return r.fout;
       try {
+        const siteId = String(r.body.siteId || '').trim();
+        if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
         const formulier = await opslag.maakFormulier(r.lade, {
-          siteId: String(r.body.siteId || ''),
+          siteId,
           sleutel: String(r.body.sleutel || r.body.titel || ''),
           titel: String(r.body.titel || ''),
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
@@ -359,7 +369,7 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
         const formulier = await opslag.bewaarFormulier(r.lade, {
           siteId: String(r.body.siteId || ''),
           formulierId: String(r.body.formulierId || ''),
-          verwachteVersie: Number(r.body.verwachteVersie || 1),
+          verwachteVersie: parseVersie(r.body.verwachteVersie),
           titel: typeof r.body.titel === 'string' ? r.body.titel : undefined,
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
           velden: Array.isArray(r.body.velden) ? (r.body.velden as FormulierVeldV4[]) : undefined,
@@ -378,7 +388,10 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       const r = await toegang(ctx, 'form-verwijderen', 25);
       if ('fout' in r) return r.fout;
       try {
-        const gewist = await opslag.verwijderFormulier(r.lade, String(r.body.siteId || ''), String(r.body.formulierId || ''));
+        const siteId = String(r.body.siteId || '');
+        const formulierId = String(r.body.formulierId || '');
+        const gewist = await opslag.verwijderFormulier(r.lade, siteId, formulierId);
+        if (gewist) await audit(r.auth.user.id, 'owner.sitebouwer.formulier.verwijderd', r.lade, { siteId, formulierId });
         return json({ ok: gewist });
       } catch (e) { return afhandelen(e); }
     }],
@@ -406,12 +419,11 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
         if (!['nieuw', 'gelezen', 'afgehandeld', 'spam'].includes(status)) {
           return json({ ok: false, error: 'ONGELDIGE_STATUS' }, 400);
         }
-        const inzending = await opslag.wijzigInzendingStatus(r.lade, {
-          siteId: String(r.body.siteId || ''),
-          inzendingId: String(r.body.inzendingId || ''),
-          status,
-        });
+        const siteId = String(r.body.siteId || '');
+        const inzendingId = String(r.body.inzendingId || '');
+        const inzending = await opslag.wijzigInzendingStatus(r.lade, { siteId, inzendingId, status });
         if (!inzending) return json({ ok: false, error: 'INZENDING_NIET_GEVONDEN' }, 404);
+        await audit(r.auth.user.id, 'owner.sitebouwer.inzending.status', r.lade, { siteId, inzendingId, status });
         return json({ ok: true, inzending });
       } catch (e) { return afhandelen(e); }
     }],
@@ -420,7 +432,10 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
       const r = await toegang(ctx, 'inz-verwijderen', 40);
       if ('fout' in r) return r.fout;
       try {
-        const gewist = await opslag.verwijderInzending(r.lade, String(r.body.siteId || ''), String(r.body.inzendingId || ''));
+        const siteId = String(r.body.siteId || '');
+        const inzendingId = String(r.body.inzendingId || '');
+        const gewist = await opslag.verwijderInzending(r.lade, siteId, inzendingId);
+        if (gewist) await audit(r.auth.user.id, 'owner.sitebouwer.inzending.verwijderd', r.lade, { siteId, inzendingId });
         return json({ ok: gewist });
       } catch (e) { return afhandelen(e); }
     }],
@@ -447,10 +462,11 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
 function haalClientIp(event: Record<string, unknown>): string {
   const headers = (event.headers || {}) as Record<string, string | undefined>;
   const h = (naam: string) => String(headers[naam] || headers[naam.toLowerCase()] || headers[naam.toUpperCase()] || '');
-  const xff = h('x-forwarded-for').split(',')[0].trim();
-  const cf = h('cf-connecting-ip').trim();
   const rc = (event.requestContext || {}) as { http?: { sourceIp?: string } };
-  return xff || cf || String(rc.http?.sourceIp || 'onbekend');
+  const sourceIp = String(rc.http?.sourceIp || '').trim();
+  const cf = h('cf-connecting-ip').trim();
+  const xff = h('x-forwarded-for').split(',')[0].trim();
+  return sourceIp || cf || xff || 'onbekend';
 }
 
 /** Публічний обробник відвідувачів `POST /api/vitrine/inzending` (honeypot + rate limit + CRM-міст). */
@@ -478,12 +494,18 @@ export async function behandelPubliekeFormulierInzending(
   const ipHash = createHash('sha256').update(haalClientIp(ctx.event)).digest('hex').slice(0, 24);
   const sleutel = String(body.formulierId || body.formulierSleutel || 'algemeen').slice(0, 60);
 
+  const ipLim = await rlFn(`vitrine:inzending-ip:${ipHash}`, 30, 60);
+  if (!ipLim.ok) {
+    return json({ ok: false, error: 'RATE_LIMITED', retryAfter: ipLim.retryAfter }, 429);
+  }
   const lim = await rlFn(`vitrine:inzending:${ipHash}:${sleutel}`, 15, 60);
   if (!lim.ok) {
     return json({ ok: false, error: 'RATE_LIMITED', retryAfter: lim.retryAfter }, 429);
   }
 
-  const waarden = body.waarden && typeof body.waarden === 'object' ? (body.waarden as Record<string, unknown>) : body;
+  const waarden = body.waarden && typeof body.waarden === 'object' && !Array.isArray(body.waarden)
+    ? (body.waarden as Record<string, unknown>)
+    : body;
   const res = await opslag.noteerPubliekeInzending({
     siteId: typeof body.siteId === 'string' ? body.siteId : undefined,
     siteSlug: typeof body.siteSlug === 'string' ? body.siteSlug : undefined,
@@ -527,10 +549,12 @@ export async function behandelPubliekeFormulierInzending(
     },
   }).catch(() => undefined);
 
+  const rawDoorstuur = res.formulier.instellingen.doorstuurUrl?.trim();
+  const veiligeDoorstuur = rawDoorstuur ? veiligeHref(rawDoorstuur) : '';
   return json({
     ok: true,
     inzendingId: res.inzending.id,
     bericht: res.formulier.instellingen.succesBericht,
-    doorstuurUrl: res.formulier.instellingen.doorstuurUrl || null,
+    doorstuurUrl: veiligeDoorstuur && veiligeDoorstuur !== '#' ? veiligeDoorstuur : null,
   });
 }

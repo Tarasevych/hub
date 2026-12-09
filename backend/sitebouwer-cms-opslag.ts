@@ -164,6 +164,16 @@ export interface SiteBouwerCmsOpslag {
 
 const kloon = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const eigenaarSleutel = (l: Lade) => `${l.userId}::${l.ruimte}`;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
+
+function pgFout(err: unknown, bestaandCode = 'COLLECTIE_BESTAAT'): never {
+  const code = (err as { code?: string })?.code;
+  if (code === '23505') throw new SiteBouwerFout(bestaandCode, 409);
+  if (code === '23503') throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+  if (code === '22P02') throw new SiteBouwerFout('ONGELDIG_ID', 400);
+  throw err;
+}
 
 export function geheugenSiteBouwerCmsOpslag(opties: {
   vindSiteOpSlug?: (slug: string) => Promise<{ id: string; userId: string; ruimte: string; status: string } | null>;
@@ -283,10 +293,11 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
       const k = eigenaarSleutel(lade);
       const alle = [...items.values()]
         .filter((r) => r.eigenaar === k && r.data.siteId === invoer.siteId && r.data.collectieId === invoer.collectieId)
+        .filter((r) => !invoer.status || invoer.status === 'alle' || r.data.status === invoer.status)
         .map((r) => kloon(r.data));
       return filterEnSorteerCmsItems(alle, {
         alleenGepubliceerd: invoer.status === 'gepubliceerd',
-        filter: invoer.status === 'concept' ? [{ veld: '__status', op: 'eq', waarde: 'concept' }] : invoer.filter,
+        filter: invoer.filter,
         zoek: invoer.zoek,
         sorteer: invoer.sorteer,
         pagina: invoer.pagina,
@@ -528,10 +539,13 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
 
     async noteerPubliekeInzending(invoer) {
       let doelSiteId = invoer.siteId;
-      if (!doelSiteId && invoer.siteSlug && opties.vindSiteOpSlug) {
+      if (invoer.siteSlug && opties.vindSiteOpSlug) {
         const site = await opties.vindSiteOpSlug(invoer.siteSlug);
         if (!site || site.status !== 'gepubliceerd') {
           return { ok: false, error: 'SITE_NIET_GEVONDEN', status: 404 };
+        }
+        if (doelSiteId && site.id !== doelSiteId) {
+          return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
         }
         doelSiteId = site.id;
       }
@@ -583,6 +597,7 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
     },
 
     async haalPubliekeCollectieItems(invoer) {
+      if (!invoer.siteSlug?.trim() || !invoer.collectieSleutel?.trim()) return null;
       let siteId: string | null = null;
       if (opties.vindSiteOpSlug) {
         const s = await opties.vindSiteOpSlug(invoer.siteSlug);
@@ -683,6 +698,7 @@ const mapInzendingRow = (r: Record<string, unknown>): FormulierInzending => ({
 
 export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   async lijstCollecties(lade, siteId) {
+    if (!isUuid(siteId)) return [];
     return metLade(lade, async (q) => {
       const { rows } = await q(
         `SELECT * FROM app.sitebouwer_cms_collecties WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 ORDER BY aangemaakt_op`,
@@ -693,6 +709,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async laadCollectie(lade, siteId, collectieId) {
+    if (!isUuid(siteId) || !isUuid(collectieId)) return null;
     return metLade(lade, async (q) => {
       const row = (await q(
         `SELECT * FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -703,33 +720,41 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async maakCollectie(lade, invoer) {
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const sleutel = normaliseerCmsSleutel(invoer.sleutel || invoer.naam);
     const rechten: CmsRechten = { ...STANDAARD_CMS_RECHTEN, ...(invoer.rechten || {}) };
     const chk = valideerCmsCollectie({ sleutel, naam: invoer.naam, velden: invoer.velden, rechten });
     if (!chk.ok) throw new SiteBouwerFout('COLLECTIE_ONGELDIG', 400, chk.fouten);
 
-    return metLade(lade, async (q) => {
-      const row = (await q(
-        `INSERT INTO app.sitebouwer_cms_collecties (site_id, user_id, ruimte, sleutel, naam, omschrijving, vertical_id, velden_json, rechten_json)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
-         RETURNING *`,
-        [
-          invoer.siteId,
-          lade.userId,
-          lade.ruimte,
-          sleutel,
-          invoer.naam.trim(),
-          String(invoer.omschrijving || '').trim(),
-          invoer.verticalId ?? null,
-          jsonbTekst(invoer.velden),
-          jsonbTekst(rechten),
-        ],
-      )).rows[0];
-      return mapCollectieRow(row);
-    });
+    try {
+      return await metLade(lade, async (q) => {
+        const row = (await q(
+          `INSERT INTO app.sitebouwer_cms_collecties (site_id, user_id, ruimte, sleutel, naam, omschrijving, vertical_id, velden_json, rechten_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
+           RETURNING *`,
+          [
+            invoer.siteId,
+            lade.userId,
+            lade.ruimte,
+            sleutel,
+            invoer.naam.trim(),
+            String(invoer.omschrijving || '').trim(),
+            invoer.verticalId ?? null,
+            jsonbTekst(invoer.velden),
+            jsonbTekst(rechten),
+          ],
+        )).rows[0];
+        return mapCollectieRow(row);
+      });
+    } catch (err) {
+      pgFout(err, 'COLLECTIE_BESTAAT');
+    }
   },
 
   async bewaarCollectie(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.collectieId)) {
+      throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
+    }
     return metLade(lade, async (q) => {
       const cur = (await q(
         `SELECT * FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 FOR UPDATE`,
@@ -758,6 +783,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async verwijderCollectie(lade, siteId, collectieId) {
+    if (!isUuid(siteId) || !isUuid(collectieId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(
         `DELETE FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -768,60 +794,74 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async zaaiVerticalCollectie(lade, invoer) {
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const { collectie, items: demoItems } = bouwVerticalCollectieEnItems(invoer.verticalId, invoer.siteId, invoer.taal ?? 'uk');
-    return metLade(lade, async (q) => {
-      const bestaand = (await q(
-        `SELECT * FROM app.sitebouwer_cms_collecties WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 AND sleutel = $4`,
-        [invoer.siteId, lade.userId, lade.ruimte, collectie.sleutel],
-      )).rows[0];
-      if (bestaand) {
-        if (!invoer.overschrijf) throw new SiteBouwerFout('COLLECTIE_BESTAAT', 409, mapCollectieRow(bestaand));
-        await q(`DELETE FROM app.sitebouwer_cms_collecties WHERE id = $1 AND user_id = $2 AND ruimte = $3`, [bestaand.id, lade.userId, lade.ruimte]);
-      }
-      const colRow = (await q(
-        `INSERT INTO app.sitebouwer_cms_collecties (site_id, user_id, ruimte, sleutel, naam, omschrijving, vertical_id, velden_json, rechten_json)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
-         RETURNING *`,
-        [
-          invoer.siteId,
-          lade.userId,
-          lade.ruimte,
-          collectie.sleutel,
-          collectie.naam,
-          collectie.omschrijving,
-          collectie.verticalId ?? null,
-          jsonbTekst(collectie.velden),
-          jsonbTekst(collectie.rechten),
-        ],
-      )).rows[0];
-      const opgeslagenCol = mapCollectieRow(colRow);
-      const opgeslagenItems: CmsItem[] = [];
-      for (const it of demoItems) {
-        const itRow = (await q(
-          `INSERT INTO app.sitebouwer_cms_items (collectie_id, site_id, user_id, ruimte, slug, status, waarden_json, gepubliceerde_waarden_json, volgorde, gepubliceerd_op)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10)
+    try {
+      return await metLade(lade, async (q) => {
+        const bestaand = (await q(
+          `SELECT * FROM app.sitebouwer_cms_collecties WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 AND sleutel = $4`,
+          [invoer.siteId, lade.userId, lade.ruimte, collectie.sleutel],
+        )).rows[0];
+        if (bestaand) {
+          if (!invoer.overschrijf) throw new SiteBouwerFout('COLLECTIE_BESTAAT', 409, mapCollectieRow(bestaand));
+          await q(`DELETE FROM app.sitebouwer_cms_collecties WHERE id = $1 AND user_id = $2 AND ruimte = $3`, [bestaand.id, lade.userId, lade.ruimte]);
+        }
+        const colRow = (await q(
+          `INSERT INTO app.sitebouwer_cms_collecties (site_id, user_id, ruimte, sleutel, naam, omschrijving, vertical_id, velden_json, rechten_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
            RETURNING *`,
           [
-            opgeslagenCol.id,
             invoer.siteId,
             lade.userId,
             lade.ruimte,
-            it.slug,
-            it.status,
-            jsonbTekst(it.waarden),
-            it.gepubliceerdeWaarden ? jsonbTekst(it.gepubliceerdeWaarden) : null,
-            it.volgorde,
-            it.status === 'gepubliceerd' ? new Date().toISOString() : null,
+            collectie.sleutel,
+            collectie.naam,
+            collectie.omschrijving,
+            collectie.verticalId ?? null,
+            jsonbTekst(collectie.velden),
+            jsonbTekst(collectie.rechten),
           ],
         )).rows[0];
-        opgeslagenItems.push(mapItemRow(itRow));
-      }
-      return { collectie: opgeslagenCol, items: opgeslagenItems };
-    });
+        const opgeslagenCol = mapCollectieRow(colRow);
+        const opgeslagenItems: CmsItem[] = [];
+        for (const it of demoItems) {
+          const itRow = (await q(
+            `INSERT INTO app.sitebouwer_cms_items (collectie_id, site_id, user_id, ruimte, slug, status, waarden_json, gepubliceerde_waarden_json, volgorde, gepubliceerd_op)
+             VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10)
+             RETURNING *`,
+            [
+              opgeslagenCol.id,
+              invoer.siteId,
+              lade.userId,
+              lade.ruimte,
+              it.slug,
+              it.status,
+              jsonbTekst(it.waarden),
+              it.gepubliceerdeWaarden ? jsonbTekst(it.gepubliceerdeWaarden) : null,
+              it.volgorde,
+              it.status === 'gepubliceerd' ? new Date().toISOString() : null,
+            ],
+          )).rows[0];
+          opgeslagenItems.push(mapItemRow(itRow));
+        }
+        return { collectie: opgeslagenCol, items: opgeslagenItems };
+      });
+    } catch (err) {
+      if (err instanceof SiteBouwerFout) throw err;
+      pgFout(err, 'COLLECTIE_BESTAAT');
+    }
   },
 
   async lijstItems(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.collectieId)) {
+      throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
+    }
     return metLade(lade, async (q) => {
+      const colOk = (await q(
+        `SELECT 1 FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+        [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte],
+      )).rows[0];
+      if (!colOk) throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
       const { rows } = await q(
         `SELECT * FROM app.sitebouwer_cms_items WHERE collectie_id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 ORDER BY volgorde, aangemaakt_op DESC`,
         [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte],
@@ -843,6 +883,9 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async maakItem(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.collectieId)) {
+      throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
+    }
     return metLade(lade, async (q) => {
       const colRow = (await q(
         `SELECT * FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -851,8 +894,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       if (!colRow) throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
       const col = mapCollectieRow(colRow);
       const bestaande = (await q(
-        `SELECT * FROM app.sitebouwer_cms_items WHERE collectie_id = $1 AND user_id = $2 AND ruimte = $3`,
-        [invoer.collectieId, lade.userId, lade.ruimte],
+        `SELECT * FROM app.sitebouwer_cms_items WHERE collectie_id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+        [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte],
       )).rows.map(mapItemRow);
       const val = valideerCmsItem(col, invoer.waarden, { bestaandeItems: bestaande });
       if (!val.ok) throw new SiteBouwerFout('ITEM_ONGELDIG', 400, val.fouten);
@@ -882,6 +925,10 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async bewaarItem(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.collectieId)) {
+      throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
+    }
+    if (!isUuid(invoer.itemId)) throw new SiteBouwerFout('ITEM_NIET_GEVONDEN', 404);
     return metLade(lade, async (q) => {
       const colRow = (await q(
         `SELECT * FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -898,8 +945,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
         throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, mapItemRow(cur));
       }
       const bestaande = (await q(
-        `SELECT * FROM app.sitebouwer_cms_items WHERE collectie_id = $1 AND user_id = $2 AND ruimte = $3`,
-        [invoer.collectieId, lade.userId, lade.ruimte],
+        `SELECT * FROM app.sitebouwer_cms_items WHERE collectie_id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+        [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte],
       )).rows.map(mapItemRow);
       const val = valideerCmsItem(col, invoer.waarden, { bestaandeItems: bestaande, negeerItemId: invoer.itemId });
       if (!val.ok) throw new SiteBouwerFout('ITEM_ONGELDIG', 400, val.fouten);
@@ -918,9 +965,21 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async publiceerCmsItems(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.collectieId)) {
+      throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
+    }
     return metLade(lade, async (q) => {
+      const colOk = (await q(
+        `SELECT 1 FROM app.sitebouwer_cms_collecties WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+        [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte],
+      )).rows[0];
+      if (!colOk) throw new SiteBouwerFout('COLLECTIE_NIET_GEVONDEN', 404);
       const depub = invoer.actie === 'depubliceer';
       const hasIds = Boolean(invoer.itemIds?.length);
+      const geldigeIds = hasIds ? invoer.itemIds!.filter(isUuid) : [];
+      if (hasIds && geldigeIds.length === 0) {
+        return { bijgewerkt: 0, items: [] };
+      }
       const sql = depub
         ? `UPDATE app.sitebouwer_cms_items
            SET status = 'concept', gepubliceerde_waarden_json = NULL, gepubliceerd_op = NULL, versie = versie + 1, bijgewerkt_op = now()
@@ -933,7 +992,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
            ${hasIds ? 'AND id = ANY($5::uuid[])' : ''}
            RETURNING *`;
       const params: unknown[] = hasIds
-        ? [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte, invoer.itemIds]
+        ? [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte, geldigeIds]
         : [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte];
       const { rows } = await q(sql, params);
       return { bijgewerkt: rows.length, items: rows.map(mapItemRow) };
@@ -941,6 +1000,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async verwijderItem(lade, siteId, collectieId, itemId) {
+    if (!isUuid(siteId) || !isUuid(collectieId) || !isUuid(itemId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(
         `DELETE FROM app.sitebouwer_cms_items WHERE id = $1 AND collectie_id = $2 AND site_id = $3 AND user_id = $4 AND ruimte = $5`,
@@ -975,6 +1035,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async lijstFormulieren(lade, siteId) {
+    if (!isUuid(siteId)) return [];
     return metLade(lade, async (q) => {
       const { rows } = await q(
         `SELECT * FROM app.sitebouwer_formulieren WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 ORDER BY aangemaakt_op DESC`,
@@ -985,6 +1046,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async laadFormulier(lade, siteId, formulierId) {
+    if (!isUuid(siteId) || !isUuid(formulierId)) return null;
     return metLade(lade, async (q) => {
       const row = (await q(
         `SELECT * FROM app.sitebouwer_formulieren WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -995,6 +1057,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async maakFormulier(lade, invoer) {
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const sleutel = normaliseerCmsSleutel(invoer.sleutel || invoer.titel, 'formulier');
     const instellingen: FormulierInstellingenV4 = {
       knopTekst: invoer.instellingen?.knopTekst || 'Надіслати',
@@ -1012,29 +1075,36 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     });
     if (!chk.ok) throw new SiteBouwerFout('FORMULIER_ONGELDIG', 400, chk.fouten);
 
-    return metLade(lade, async (q) => {
-      const row = (await q(
-        `INSERT INTO app.sitebouwer_formulieren (site_id, user_id, ruimte, sleutel, titel, omschrijving, velden_json, stappen_json, instellingen_json, actief)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10)
-         RETURNING *`,
-        [
-          invoer.siteId,
-          lade.userId,
-          lade.ruimte,
-          sleutel,
-          invoer.titel.trim(),
-          String(invoer.omschrijving || '').trim(),
-          jsonbTekst(invoer.velden),
-          jsonbTekst(invoer.stappen || []),
-          jsonbTekst(instellingen),
-          invoer.actief !== false,
-        ],
-      )).rows[0];
-      return mapFormulierRow(row);
-    });
+    try {
+      return await metLade(lade, async (q) => {
+        const row = (await q(
+          `INSERT INTO app.sitebouwer_formulieren (site_id, user_id, ruimte, sleutel, titel, omschrijving, velden_json, stappen_json, instellingen_json, actief)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10)
+           RETURNING *`,
+          [
+            invoer.siteId,
+            lade.userId,
+            lade.ruimte,
+            sleutel,
+            invoer.titel.trim(),
+            String(invoer.omschrijving || '').trim(),
+            jsonbTekst(invoer.velden),
+            jsonbTekst(invoer.stappen || []),
+            jsonbTekst(instellingen),
+            invoer.actief !== false,
+          ],
+        )).rows[0];
+        return mapFormulierRow(row);
+      });
+    } catch (err) {
+      pgFout(err, 'FORMULIER_BESTAAT');
+    }
   },
 
   async bewaarFormulier(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.formulierId)) {
+      throw new SiteBouwerFout('FORMULIER_NIET_GEVONDEN', 404);
+    }
     return metLade(lade, async (q) => {
       const cur = (await q(
         `SELECT * FROM app.sitebouwer_formulieren WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 FOR UPDATE`,
@@ -1084,6 +1154,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async verwijderFormulier(lade, siteId, formulierId) {
+    if (!isUuid(siteId) || !isUuid(formulierId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(
         `DELETE FROM app.sitebouwer_formulieren WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -1094,6 +1165,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async lijstInzendingen(lade, invoer) {
+    if (!isUuid(invoer.siteId)) return [];
+    if (invoer.formulierId && !isUuid(invoer.formulierId)) return [];
     return metLade(lade, async (q) => {
       const params: unknown[] = [invoer.siteId, lade.userId, lade.ruimte];
       let where = `site_id = $1 AND user_id = $2 AND ruimte = $3`;
@@ -1111,6 +1184,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async wijzigInzendingStatus(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.inzendingId)) return null;
     return metLade(lade, async (q) => {
       const row = (await q(
         `UPDATE app.sitebouwer_inzendingen SET status = $4, bijgewerkt_op = now()
@@ -1123,6 +1197,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async verwijderInzending(lade, siteId, inzendingId) {
+    if (!isUuid(siteId) || !isUuid(inzendingId)) return false;
     return metLade(lade, async (q) => {
       const r = await q(
         `DELETE FROM app.sitebouwer_inzendingen WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
@@ -1133,25 +1208,44 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async noteerPubliekeInzending(invoer) {
-    const sys = getPool('systeem');
     let formRow: Record<string, unknown> | undefined;
 
     if (invoer.formulierId) {
+      if (!isUuid(invoer.formulierId)) {
+        return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
+      }
+      if (invoer.siteId && !isUuid(invoer.siteId)) {
+        return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
+      }
+      const sys = getPool('systeem');
+      const params: unknown[] = [invoer.formulierId];
+      let extra = '';
+      if (invoer.siteSlug?.trim()) {
+        params.push(normaliseerSlug(invoer.siteSlug));
+        extra += ` AND s.slug = $${params.length}`;
+      }
+      if (invoer.siteId) {
+        params.push(invoer.siteId);
+        extra += ` AND f.site_id = $${params.length}`;
+      }
       formRow = (await sys.query(
         `SELECT f.* FROM app.sitebouwer_formulieren f
          JOIN app.sitebouwer_sites s ON s.id = f.site_id
-         WHERE f.id = $1 AND s.status = 'gepubliceerd'
+         WHERE f.id = $1 AND s.status = 'gepubliceerd'${extra}
          LIMIT 1`,
-        [invoer.formulierId],
+        params,
       )).rows[0];
-    } else if (invoer.siteSlug && invoer.formulierSleutel) {
+    } else if (invoer.siteSlug?.trim() && invoer.formulierSleutel?.trim()) {
+      const sys = getPool('systeem');
       formRow = (await sys.query(
         `SELECT f.* FROM app.sitebouwer_formulieren f
          JOIN app.sitebouwer_sites s ON s.id = f.site_id
          WHERE s.slug = $1 AND s.status = 'gepubliceerd' AND f.sleutel = $2
          LIMIT 1`,
-        [normaliseerSlug(invoer.siteSlug), invoer.formulierSleutel],
+        [normaliseerSlug(invoer.siteSlug), invoer.formulierSleutel.trim()],
       )).rows[0];
+    } else {
+      return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
     }
 
     if (!formRow) return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
@@ -1165,6 +1259,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     if (!val.ok) {
       return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
     }
+
+    const sys = getPool('systeem');
 
     const ownerUserId = String(formRow.user_id);
     const ruimte = String(formRow.ruimte);
@@ -1194,13 +1290,14 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async haalPubliekeCollectieItems(invoer) {
+    if (!invoer.siteSlug?.trim() || !invoer.collectieSleutel?.trim()) return null;
     const sys = getPool('systeem');
     const colRow = (await sys.query(
       `SELECT c.* FROM app.sitebouwer_cms_collecties c
        JOIN app.sitebouwer_sites s ON s.id = c.site_id
        WHERE s.slug = $1 AND s.status = 'gepubliceerd' AND c.sleutel = $2
        LIMIT 1`,
-      [normaliseerSlug(invoer.siteSlug), invoer.collectieSleutel],
+      [normaliseerSlug(invoer.siteSlug), invoer.collectieSleutel.trim()],
     )).rows[0];
     if (!colRow) return null;
     const collectie = mapCollectieRow(colRow);

@@ -16,10 +16,13 @@ import {
   exporteerCmsJson,
   exporteerInzendingenCsv,
   filterEnSorteerCmsItems,
+  normaliseerCmsSleutel,
+  normaliseerVeldSleutel,
   parseerCmsCsv,
   parseerCmsJson,
   renderCmsRepeaterHtml,
   renderFormulierV4Html,
+  sanitiseerRijkTekst,
   standaardFormulierSchema,
   valideerCmsCollectie,
   valideerCmsItem,
@@ -30,7 +33,7 @@ import {
   type CmsRepeaterBinding,
   type SiteFormulierSchema,
 } from '../../shared/sitebouwer-cms';
-import { geheugenSiteBouwerCmsOpslag } from '../../backend/sitebouwer-cms-opslag';
+import { geheugenSiteBouwerCmsOpslag, pgSiteBouwerCmsOpslag } from '../../backend/sitebouwer-cms-opslag';
 import { SiteBouwerFout } from '../../backend/sitebouwer-opslag';
 import {
   behandelPubliekeFormulierInzending,
@@ -415,6 +418,90 @@ export async function main(): Promise<number> {
     'усі 7 файлів дотримуються мовного закону, чистоти shared/client, без прямого імпорту vlaggen і без зауважень (?)',
     vuil.length === 0 && pureChecks && geenVlagImport && vraagFouten.length === 0,
     vuil.join(','),
+  );
+
+  // 9. Регресійні перевірки: XSS-обхідні вектори, транслітерація ключів, concept-фільтр у lijstItems, імпорт статусів, 0-версія, UUID-захист PG
+  const xss1 = sanitiseerRijkTekst('<img src=x/onerror=alert(1)><svg onload=alert(2)><scr<script>ipt>alert(3)</script>');
+  const xss2 = sanitiseerRijkTekst('<a href=javascript:alert(1)>a</a><a href="java&#x09;script:alert(2)">b</a><img src="data:image/svg+xml;base64,PHN2Zz4=">');
+  const sleutelUk1 = normaliseerVeldSleutel('Ціна товару', 'veld_1');
+  const sleutelUk2 = normaliseerVeldSleutel('Назва послуги', 'veld_2');
+  const sleutelLeeg = normaliseerVeldSleutel('!!!', 'veld_fallback');
+  const cmsSleutelUk = normaliseerCmsSleutel('Команда', 'col');
+
+  const conceptLijst = await opslag.lijstItems(ladeA, {
+    siteId: 'site-a',
+    collectieId: seeded.collectie.id,
+    status: 'concept',
+  });
+  const conceptAlleenPubFalse = renderCmsRepeaterHtml(
+    { ...binding, alleenGepubliceerd: false },
+    seeded.collectie,
+    conceptLijst.items,
+    { taal: 'uk', thema: { ...{ merkId: 'm', naam: 'n', primair: 'red;position:fixed', secundair: '#000', achtergrond: '#fff', oppervlak: '#fff', tekst: '#000', gedempt: '#666', rand: '#ddd', kopLettertype: 'sans-serif', tekstLettertype: 'sans-serif', straalPx: 8, schaduw: 'geen' } } },
+  );
+
+  const importRoute = routes['POST /api/owner/sitebouwer/cms/items/importeren'][0] as (
+    ctx: { event: Record<string, unknown>; body: unknown },
+  ) => Promise<{ statusCode: number; body: string }>;
+  const colMaakRoute = routes['POST /api/owner/sitebouwer/cms/collecties/maken'][0] as (
+    ctx: { event: Record<string, unknown>; body: unknown },
+  ) => Promise<{ statusCode: number; body: string }>;
+  const colBewaarRoute = routes['POST /api/owner/sitebouwer/cms/collecties/bewaren'][0] as (
+    ctx: { event: Record<string, unknown>; body: unknown },
+  ) => Promise<{ statusCode: number; body: string }>;
+
+  const colVoorImport = parseJson((await colMaakRoute({
+    event: {},
+    body: { siteId: 'site-imp', sleutel: 'imp_test', naam: 'Імпорт', velden: [{ id: 'f1', sleutel: 'titel', label: 'Назва', soort: 'tekst', verplicht: true }] },
+  })).body).collectie as CmsCollectie;
+
+  const vers0Res = await colBewaarRoute({
+    event: {},
+    body: { siteId: 'site-imp', collectieId: colVoorImport.id, verwachteVersie: 0, naam: 'Обхід' },
+  });
+  const impCsvRes = await importRoute({
+    event: {},
+    body: {
+      siteId: 'site-imp',
+      collectieId: colVoorImport.id,
+      formaat: 'csv',
+      inhoud: 'slug,status,titel\nitem-pub,gepubliceerd,Живий\nitem-con,concept,Чернетка\n',
+    },
+  });
+  const impItems = (parseJson(impCsvRes.body).items as Array<{ status: string }>) || [];
+  const pgBadUuid = await pgSiteBouwerCmsOpslag.noteerPubliekeInzending({
+    formulierId: 'not-a-uuid',
+    waarden: { voornaam: 'Тест' },
+  });
+  const fakeDatumCheck = valideerCmsItem(collectie11, { titel: 'Дата-тест', datum: 'abc 1' });
+  const badPatroonCheck = valideerFormulierSchema({
+    ...standaardFormulierSchema('site-a', 'uk'),
+    velden: [{ id: 'p1', sleutel: 'code', soort: 'TEXT_INPUT', label: 'Код', patroon: '[unclosed' }],
+  });
+
+  check(
+    'регресійні перевірки: XSS-очищення, транслітерація, lijstItems(concept), збереження статусу імпорту, версія 0 і невалідний UUID для PG',
+    !xss1.toLowerCase().includes('onerror')
+      && !xss1.toLowerCase().includes('<svg')
+      && !xss1.toLowerCase().includes('<script')
+      && !xss2.toLowerCase().includes('javascript:')
+      && !xss2.toLowerCase().includes('data:image/svg+xml')
+      && sleutelUk1 === 'tsina_tovaru'
+      && sleutelUk2 === 'nazva_posluhy'
+      && sleutelLeeg === 'veld_fallback'
+      && cmsSleutelUk === 'komanda'
+      && conceptLijst.items.length === 1
+      && conceptLijst.items[0].status === 'concept'
+      && conceptAlleenPubFalse.includes('sb-cms-kaart')
+      && !conceptAlleenPubFalse.includes('position:fixed')
+      && vers0Res.statusCode === 409
+      && impItems.length === 2
+      && impItems.some((x) => x.status === 'gepubliceerd')
+      && impItems.some((x) => x.status === 'concept')
+      && !pgBadUuid.ok
+      && pgBadUuid.status === 404
+      && !fakeDatumCheck.ok
+      && !badPatroonCheck.ok,
   );
 
   return einde();

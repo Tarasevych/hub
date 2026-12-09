@@ -119,7 +119,13 @@ export default function BouwerFormulierenPaneel({
     setMelding(null);
     try {
       const basis = standaardFormulierSchema(siteId, taal);
-      const sleutel = normaliseerCmsSleutel(`${basis.sleutel}_${formulieren.length + 1}`, 'contact_v4');
+      const bezet = new Set(formulieren.map((f) => f.sleutel));
+      let idx = formulieren.length + 1;
+      let sleutel = normaliseerCmsSleutel(`${basis.sleutel}_${idx}`, 'contact_v4');
+      while (bezet.has(sleutel)) {
+        idx += 1;
+        sleutel = normaliseerCmsSleutel(`${basis.sleutel}_${idx}`, 'contact_v4');
+      }
       const res = await post<{ ok: boolean; formulier: SiteFormulierSchema }>('/api/owner/sitebouwer/formulieren/maken', {
         sleutel,
         titel: basis.titel,
@@ -162,14 +168,36 @@ export default function BouwerFormulierenPaneel({
 
   const voegVeldToe = () => {
     if (!concept || !nieuwLabel.trim()) return;
-    const sleutel = normaliseerVeldSleutel(nieuwLabel, `veld_${concept.velden.length + 1}`);
-    const opties = nieuwSoort === 'DROPDOWN' || nieuwSoort === 'RADIO_GROUP' || nieuwSoort === 'CHECKBOX_GROUP'
-      ? nieuwOpties
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((s) => ({ waarde: normaliseerCmsSleutel(s, 'opt'), label: s }))
-      : undefined;
+    setFout(null);
+    const isKeuze = nieuwSoort === 'DROPDOWN' || nieuwSoort === 'RADIO_GROUP' || nieuwSoort === 'CHECKBOX_GROUP';
+    let opties: FormulierVeldV4['opties'];
+    if (isKeuze) {
+      const ruwe = nieuwOpties.split(',').map((s) => s.trim()).filter(Boolean);
+      if (ruwe.length === 0) {
+        setFout(uk ? 'Вкажіть варіанти через кому для вибраного типу поля.' : 'Geef minstens één optie op (komma-gescheiden).');
+        return;
+      }
+      const gebruikteWaarden = new Set<string>();
+      opties = ruwe.map((s, idx) => {
+        const basisW = normaliseerCmsSleutel(s, `opt_${idx + 1}`);
+        let w = basisW;
+        let t = 2;
+        while (gebruikteWaarden.has(w)) {
+          w = `${basisW.slice(0, 42)}_${t}`;
+          t += 1;
+        }
+        gebruikteWaarden.add(w);
+        return { waarde: w, label: s };
+      });
+    }
+    const basisSleutel = normaliseerVeldSleutel(nieuwLabel, `veld_${concept.velden.length + 1}`);
+    const bezet = new Set(concept.velden.map((f) => f.sleutel));
+    let sleutel = basisSleutel;
+    let teller = 2;
+    while (bezet.has(sleutel)) {
+      sleutel = `${basisSleutel.slice(0, 42)}_${teller}`;
+      teller += 1;
+    }
     const nieuwVeld: FormulierVeldV4 = {
       id: maakId('fv'),
       sleutel,
@@ -183,6 +211,19 @@ export default function BouwerFormulierenPaneel({
     setConcept({ ...concept, velden: [...concept.velden, nieuwVeld] });
     setNieuwLabel('');
     setNieuwOpties('');
+  };
+
+  const verwijderHuidigFormulier = async () => {
+    if (!concept) return;
+    setFout(null);
+    setMelding(null);
+    try {
+      await post('/api/owner/sitebouwer/formulieren/verwijderen', { formulierId: concept.id });
+      await laadFormulieren();
+      setMelding(uk ? 'Форму видалено.' : 'Formulier verwijderd.');
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const voegStapToe = () => {
@@ -395,6 +436,9 @@ export default function BouwerFormulierenPaneel({
           </div>
 
           <div className='sb-nieuw-acties'>
+            <button type='button' className='secondary' onClick={() => void verwijderHuidigFormulier()}>
+              <Trash2 size={14} /> {uk ? 'Видалити форму' : 'Verwijderen'}
+            </button>
             <button type='button' className='secondary' onClick={voegVeldToe}>
               <Plus size={14} /> {uk ? 'Додати поле' : 'Veld toevoegen'}
             </button>
@@ -463,11 +507,16 @@ export default function BouwerFormulierenPaneel({
                       className='sb-actie-select'
                       value={inz.status}
                       onChange={async (e) => {
-                        await post('/api/owner/sitebouwer/formulieren/inzendingen/status', {
-                          inzendingId: inz.id,
-                          status: e.target.value,
-                        });
-                        void laadInzendingen();
+                        setFout(null);
+                        try {
+                          await post('/api/owner/sitebouwer/formulieren/inzendingen/status', {
+                            inzendingId: inz.id,
+                            status: e.target.value,
+                          });
+                          await laadInzendingen();
+                        } catch (err) {
+                          setFout(err instanceof Error ? err.message : String(err));
+                        }
                       }}
                     >
                       <option value='nieuw'>nieuw</option>
@@ -479,8 +528,13 @@ export default function BouwerFormulierenPaneel({
                       type='button'
                       className='secondary'
                       onClick={async () => {
-                        await post('/api/owner/sitebouwer/formulieren/inzendingen/verwijderen', { inzendingId: inz.id });
-                        void laadInzendingen();
+                        setFout(null);
+                        try {
+                          await post('/api/owner/sitebouwer/formulieren/inzendingen/verwijderen', { inzendingId: inz.id });
+                          await laadInzendingen();
+                        } catch (err) {
+                          setFout(err instanceof Error ? err.message : String(err));
+                        }
                       }}
                     >
                       <Trash2 size={14} />

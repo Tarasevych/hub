@@ -2,6 +2,7 @@
 // Pure module (geen node:*, geen DOM, geen Array.at, geen String.replaceAll, geen vlaggen-import).
 import { escHtml } from './sitebouwer-compiler';
 import {
+  isVeiligeKleur,
   maakId,
   veiligeAfbeeldingSrc,
   veiligeHref,
@@ -144,10 +145,21 @@ const SLEUTEL_RE = /^[a-z0-9]([a-z0-9_-]{0,46}[a-z0-9])?$/;
 const VELD_SLEUTEL_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const CTRL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const UK_TRANSLIT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ye', ж: 'zh', з: 'z',
+  и: 'y', і: 'i', ї: 'yi', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
+  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch',
+  ь: '', ю: 'yu', я: 'ya', '’': '', "'": '',
+};
+
+function translitereerUk(tekst: string): string {
+  return String(tekst || '')
+    .toLowerCase()
+    .replace(/[а-яґєії’']/g, (ch) => (ch in UK_TRANSLIT ? UK_TRANSLIT[ch] : ''));
+}
 
 export function normaliseerCmsSleutel(invoer: string, fallback = 'collectie'): string {
-  const s = String(invoer || '')
-    .toLowerCase()
+  const s = translitereerUk(invoer)
     .replace(/[^a-z0-9_-]+/g, '_')
     .replace(/^[_-]+|[_-]+$/g, '')
     .slice(0, 48);
@@ -156,25 +168,58 @@ export function normaliseerCmsSleutel(invoer: string, fallback = 'collectie'): s
 }
 
 export function normaliseerVeldSleutel(invoer: string, fallback = 'veld'): string {
-  let s = String(invoer || '')
-    .toLowerCase()
+  let s = translitereerUk(invoer)
     .replace(/[^a-z0-9_]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 48);
+  if (!s) return fallback;
   if (!/^[a-z]/.test(s)) s = `v_${s}`;
-  s = s.replace(/_+$/g, '');
+  s = s.replace(/_+$/g, '').slice(0, 48);
   return VELD_SLEUTEL_RE.test(s) ? s : fallback;
 }
 
-/** Очищує багатий текст від небезпечних тегів і вбудованих обробників подій. */
+function decodeerBasisEntiteiten(s: string): string {
+  return s
+    .replace(/&#(\d+);?/g, (_, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&(colon|tab|newline);/gi, (_m, naam) => {
+      const low = naam.toLowerCase();
+      return low === 'colon' ? ':' : low === 'tab' ? '\t' : '\n';
+    });
+}
+
+/** Очищує багатий текст від небезпечних тегів, обхідних кодувань і вбудованих обробників подій. */
 export function sanitiseerRijkTekst(raw: unknown): string {
   let s = String(raw ?? '').replace(CTRL_RE, '').slice(0, 50_000);
-  s = s.replace(/<\s*(script|iframe|object|embed|style|link|meta)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-  s = s.replace(/<\s*(script|iframe|object|embed|style|link|meta)\b[^>]*\/?>/gi, '');
-  s = s.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  s = s.replace(/(href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data:text\/html)[^"]*"|'\s*(?:javascript|vbscript|data:text\/html)[^']*')/gi, '$1="#"');
+  let vorig = '';
+  for (let pass = 0; pass < 6 && s !== vorig; pass += 1) {
+    vorig = s;
+    s = s.replace(/<\s*(script|iframe|object|embed|style|link|meta|svg|math|template|noscript|form|textarea|select)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+    s = s.replace(/<\s*\/?\s*(script|iframe|object|embed|style|link|meta|svg|math|base|form|input|button|textarea|select|template|noscript|video|audio|source)\b[^>]*\/?>/gi, '');
+    s = s.replace(/(^|[\s"'/])on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
+    s = s.replace(/(^|[\s"'/])(style|srcdoc|formaction|xlink:href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
+  }
+  s = s.replace(/(^|[\s"'/])(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi, (_m, prefix: string, attr: string, q1?: string, q2?: string, q3?: string) => {
+    const waarde = decodeerBasisEntiteiten(q1 ?? q2 ?? q3 ?? '').replace(/[\u0000-\u0020]/g, '');
+    if (attr.toLowerCase() === 'src') {
+      const veilig = veiligeAfbeeldingSrc(waarde);
+      return veilig ? `${prefix}src="${escHtml(veilig)}"` : `${prefix}src=""`;
+    }
+    const veilig = veiligeHref(waarde);
+    return `${prefix}href="${escHtml(veilig)}"`;
+  });
   return s.trim();
 }
+
+const GELDIG_RECHT_LEZEN = new Set(['iedereen', 'ingelogd', 'eigenaar']);
+const GELDIG_RECHT_AANMAKEN = new Set(['eigenaar', 'ingelogd', 'iedereen']);
+const GELDIG_RECHT_BEWERKEN = new Set(['eigenaar', 'auteur']);
 
 export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: boolean; fouten: string[] } {
   const fouten: string[] = [];
@@ -182,6 +227,12 @@ export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: bo
   const sleutel = String(collectie.sleutel || '');
   if (!SLEUTEL_RE.test(sleutel)) fouten.push(`COLLECTIE_SLEUTEL_ONGELDIG:${sleutel}`);
   if (!String(collectie.naam || '').trim()) fouten.push('COLLECTIE_NAAM_ONTBREEKT');
+  if (collectie.rechten) {
+    if (!GELDIG_RECHT_LEZEN.has(collectie.rechten.lezen)) fouten.push('RECHTEN_LEZEN_ONGELDIG');
+    if (!GELDIG_RECHT_AANMAKEN.has(collectie.rechten.aanmaken)) fouten.push('RECHTEN_AANMAKEN_ONGELDIG');
+    if (!GELDIG_RECHT_BEWERKEN.has(collectie.rechten.bewerken)) fouten.push('RECHTEN_BEWERKEN_ONGELDIG');
+    if (collectie.rechten.verwijderen !== 'eigenaar') fouten.push('RECHTEN_VERWIJDEREN_ONGELDIG');
+  }
   if (!Array.isArray(collectie.velden) || collectie.velden.length === 0) {
     fouten.push('COLLECTIE_VELDEN_ONTBREKEN');
     return { ok: false, fouten };
@@ -290,7 +341,8 @@ export function valideerCmsItem(
       case 'datum': {
         const s = String(raw).trim();
         const ms = Date.parse(s);
-        if (Number.isNaN(ms)) {
+        const geldigVorm = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(s);
+        if (!geldigVorm || Number.isNaN(ms)) {
           fouten.push(`ONGELDIGE_DATUM:${veld.sleutel}`);
         } else {
           genormaliseerd[veld.sleutel] = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : new Date(ms).toISOString();
@@ -1320,6 +1372,17 @@ export function valideerFormulierSchema(form: Partial<SiteFormulierSchema>): { o
     if ((v.soort === 'DROPDOWN' || v.soort === 'RADIO_GROUP' || v.soort === 'CHECKBOX_GROUP') && (!Array.isArray(v.opties) || v.opties.length === 0)) {
       fouten.push(`OPTIES_ONTBREKEN:${v.sleutel}`);
     }
+    if (v.patroon) {
+      if (v.patroon.length > 250) {
+        fouten.push(`PATROON_TE_LANG:${v.sleutel}`);
+      } else {
+        try {
+          new RegExp(v.patroon);
+        } catch {
+          fouten.push(`PATROON_ONGELDIG:${v.sleutel}`);
+        }
+      }
+    }
   }
   if (form.instellingen?.doorstuurUrl) {
     const raw = form.instellingen.doorstuurUrl.trim();
@@ -1500,7 +1563,9 @@ export function valideerFormulierInzending(
       }
       case 'DATE': {
         const s = String(raw).trim();
-        if (Number.isNaN(Date.parse(s))) {
+        const ms = Date.parse(s);
+        const geldigVorm = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(s);
+        if (!geldigVorm || Number.isNaN(ms)) {
           fouten.push({ veld: veld.sleutel, code: 'ONGELDIGE_DATUM', bericht: `${veld.label}: некоректна дата / ongeldige datum` });
         } else {
           genormaliseerd[veld.sleutel] = s;
@@ -1578,12 +1643,13 @@ export function renderCmsRepeaterHtml(
   opties: { taal?: BouwerTaal; thema?: SiteThemaTokens } = {},
 ): string {
   const taal = opties.taal ?? 'uk';
+  const alleenPub = binding.alleenGepubliceerd !== false;
   const { items: gefilterd } = filterEnSorteerCmsItems(items, {
-    alleenGepubliceerd: binding.alleenGepubliceerd !== false,
-    gebruikGepubliceerdeWaarden: true,
+    alleenGepubliceerd: alleenPub,
+    gebruikGepubliceerdeWaarden: alleenPub,
     filter: binding.filter,
     sorteer: binding.sorteer,
-    limiet: binding.limiet ?? 24,
+    limiet: Math.max(1, Math.min(200, binding.limiet ?? 24)),
   });
 
   const titelKop = binding.titel ? `<h3 class="sb-cms-kop">${escHtml(binding.titel)}</h3>` : '';
@@ -1604,7 +1670,10 @@ export function renderCmsRepeaterHtml(
         const tds = zichtbareVelden
           .map((f) => {
             const val = it.waarden[f.sleutel];
-            if (f.soort === 'rijk_tekst') return `<td>${sanitiseerRijkTekst(val)}</td>`;
+            if (f.soort === 'rijk_tekst') {
+              const rijk = val === null || val === undefined || val === '' ? '' : sanitiseerRijkTekst(val);
+              return `<td>${rijk || '—'}</td>`;
+            }
             if (f.soort === 'afbeelding') {
               const s = veiligeAfbeeldingSrc(val);
               return `<td>${s ? `<img src="${escHtml(s)}" alt="${escHtml(f.label)}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:6px" />` : '—'}</td>`;
@@ -1635,26 +1704,31 @@ export function renderCmsRepeaterHtml(
       const urlRaw = m.urlVeld ? it.waarden[m.urlVeld] : it.waarden.link ?? it.waarden.project_url ?? it.waarden.cta_url;
       const href = urlRaw ? veiligeHref(urlRaw) : '';
 
+      const titelStr = titel !== null && titel !== undefined ? String(titel) : '';
       const imgHtml = imgSrc
-        ? `<img class="sb-cms-img" src="${escHtml(imgSrc)}" alt="${escHtml(titel || '')}" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:8px" />`
+        ? `<img class="sb-cms-img" src="${escHtml(imgSrc)}" alt="${escHtml(titelStr)}" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:8px" />`
         : '';
-      const badgeHtml = badgeVal ? `<span class="sb-cms-badge">${escHtml(badgeVal)}</span>` : '';
+      const badgeHtml = badgeVal !== null && badgeVal !== undefined && badgeVal !== ''
+        ? `<span class="sb-cms-badge">${escHtml(badgeVal)}</span>`
+        : '';
       const prijsHtml = prijsVal !== null && prijsVal !== undefined && prijsVal !== ''
         ? `<strong class="sb-cms-prijs">${escHtml(prijsVal)} ${escHtml(valuta)}</strong>`
         : '';
-      const datumHtml = datumVal ? `<time class="sb-cms-datum">${escHtml(datumVal)}</time>` : '';
-      const subHtml = subtekst
+      const datumHtml = datumVal !== null && datumVal !== undefined && datumVal !== ''
+        ? `<time class="sb-cms-datum">${escHtml(datumVal)}</time>`
+        : '';
+      const subHtml = subtekst !== null && subtekst !== undefined && subtekst !== ''
         ? `<div class="sb-cms-tekst">${typeof subtekst === 'string' && subtekst.includes('<') ? sanitiseerRijkTekst(subtekst) : escHtml(subtekst)}</div>`
         : '';
       const linkHtml = href && href !== '#'
         ? `<a class="sb-cms-link" href="${escHtml(href)}">${escHtml(taal === 'uk' ? 'Детальніше' : 'Meer info')}</a>`
         : '';
 
-      return `<article class="sb-cms-kaart" data-item-id="${escHtml(it.id)}">${imgHtml}${badgeHtml}<h4 class="sb-cms-titel">${escHtml(titel || '')}</h4>${datumHtml}${subHtml}${prijsHtml}${linkHtml}</article>`;
+      return `<article class="sb-cms-kaart" data-item-id="${escHtml(it.id)}">${imgHtml}${badgeHtml}<h4 class="sb-cms-titel">${escHtml(titelStr)}</h4>${datumHtml}${subHtml}${prijsHtml}${linkHtml}</article>`;
     })
     .join('');
 
-  const accent = opties.thema?.primair ? ` style="--sb-cms-pri:${escHtml(opties.thema.primair)}"` : '';
+  const accent = isVeiligeKleur(opties.thema?.primair) ? ` style="--sb-cms-pri:${escHtml(opties.thema!.primair)}"` : '';
   return `<section class="sb-cms-repeater sb-cms-${escHtml(binding.indeling)}" data-collectie="${escHtml(collectie.sleutel)}"${accent}>${titelKop}<div class="sb-cms-rooster" style="${gridStyle}">${kaarten}</div></section>`;
 }
 
@@ -1677,8 +1751,8 @@ function renderVeldV4Html(veld: FormulierVeldV4, formulierId: string): string {
     case 'URL':
       return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="url"${ph}${req} />${help}</label>`;
     case 'NUMBER': {
-      const minA = veld.min !== undefined ? ` min="${veld.min}"` : '';
-      const maxA = veld.max !== undefined ? ` max="${veld.max}"` : '';
+      const minA = veld.min !== undefined && Number.isFinite(veld.min) ? ` min="${veld.min}"` : '';
+      const maxA = veld.max !== undefined && Number.isFinite(veld.max) ? ` max="${veld.max}"` : '';
       return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="number"${minA}${maxA}${ph}${req} />${help}</label>`;
     }
     case 'RATING_1_5': {
