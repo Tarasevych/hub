@@ -775,7 +775,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             </button>
             {aanbodAan && (
               <button type='button' className={studioPaneel === 'aanbod' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'aanbod' ? null : 'aanbod'))}>
-                <Tag size={14} /> {uk ? 'Вітрина' : 'Aanbod'} {aanbodItems.length > 0 ? `(${aanbodItems.length})` : ''}
+                <Tag size={14} /> {taal === 'uk' ? 'Вітрина' : 'Aanbod'} {aanbodItems.length > 0 ? `(${aanbodItems.length})` : ''}
               </button>
             )}
             <button type='button' className={studioPaneel === 'media' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'media' ? null : 'media'))}>

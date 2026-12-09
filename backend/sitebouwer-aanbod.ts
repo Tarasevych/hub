@@ -596,58 +596,70 @@ export interface AanbodCrmVerbinding {
   }) => Promise<{ klantId: string; kansId: string; bestaandKlant: boolean }>;
 }
 
-const standaardCrmVerbinding: AanbodCrmVerbinding = {
-  async maakOfKoppelBestelling({ lade, item, klant, bestelSleutel }) {
-    const gegevens = await leesKlantgegevens(lade);
-    const mailNorm = klant.email.trim().toLowerCase();
-    const naamNorm = klant.naam.trim().toLowerCase();
-    const gevonden = mailNorm
-      ? gegevens.klanten.find((k) => String(k.mail || '').trim().toLowerCase() === mailNorm)
-      : gegevens.klanten.find((k) => k.naam.trim().toLowerCase() === naamNorm);
+export function maakStandaardCrmVerbinding(
+  crmDeps: {
+    leesKlantgegevensFn?: typeof leesKlantgegevens;
+    schrijfKlantopdrachtFn?: typeof schrijfKlantopdracht;
+  } = {},
+): AanbodCrmVerbinding {
+  const leesGegevens = crmDeps.leesKlantgegevensFn ?? leesKlantgegevens;
+  const schrijfOpdracht = crmDeps.schrijfKlantopdrachtFn ?? schrijfKlantopdracht;
 
-    let klantId: string;
-    let bestaandKlant = false;
-    if (gevonden) {
-      klantId = gevonden.id;
-      bestaandKlant = true;
-    } else {
-      const klantUitkomst = await schrijfKlantopdracht(lade, 'klant', {
-        sleutel: deterministischeUuid(`aanbod:klant:${bestelSleutel}`),
-        naam: klant.naam,
-        organisatie: klant.organisatie,
-        mail: klant.email,
-        telefoon: klant.telefoon,
+  return {
+    async maakOfKoppelBestelling({ lade, item, klant, bestelSleutel }) {
+      const gegevens = await leesGegevens(lade);
+      const mailNorm = klant.email.trim().toLowerCase();
+      const naamNorm = klant.naam.trim().toLowerCase();
+      const gevonden = mailNorm
+        ? gegevens.klanten.find((k) => String(k.mail || '').trim().toLowerCase() === mailNorm)
+        : gegevens.klanten.find((k) => k.naam.trim().toLowerCase() === naamNorm);
+
+      let klantId: string;
+      let bestaandKlant = false;
+      if (gevonden) {
+        klantId = gevonden.id;
+        bestaandKlant = true;
+      } else {
+        const klantUitkomst = await schrijfOpdracht(lade, 'klant', {
+          sleutel: deterministischeUuid(`aanbod:klant:${bestelSleutel}`),
+          naam: klant.naam,
+          organisatie: klant.organisatie,
+          mail: klant.email,
+          telefoon: klant.telefoon,
+        });
+        klantId = klantUitkomst.id;
+      }
+
+      const soortLabel = item.soort === 'product' ? 'Товар' : 'Послуга';
+      const kansUitkomst = await schrijfOpdracht(lade, 'kans', {
+        sleutel: deterministischeUuid(`aanbod:kans:${bestelSleutel}`),
+        klantId,
+        titel: `${item.titel} (${soortLabel})`.slice(0, 240),
+        centen: Math.max(0, Math.round(item.prijsCent)),
+        fase: 'aanvraag',
       });
-      klantId = klantUitkomst.id;
-    }
 
-    const soortLabel = item.soort === 'product' ? 'Товар' : 'Послуга';
-    const kansUitkomst = await schrijfKlantopdracht(lade, 'kans', {
-      sleutel: deterministischeUuid(`aanbod:kans:${bestelSleutel}`),
-      klantId,
-      titel: `${item.titel} (${soortLabel})`.slice(0, 240),
-      centen: Math.max(0, Math.round(item.prijsCent)),
-      fase: 'aanvraag',
-    });
+      const notitieDelen = [
+        `Замовлення з вітрини: ${item.titel} (${formatteerAanbodPrijs(item.prijsCent, item.valuta, 'uk')})`,
+        klant.opmerking ? `Коментар: ${klant.opmerking}` : '',
+      ].filter(Boolean).join('\n');
 
-    const notitieDelen = [
-      `Замовлення з вітрини: ${item.titel} (${formatteerAanbodPrijs(item.prijsCent, item.valuta, 'uk')})`,
-      klant.opmerking ? `Коментар: ${klant.opmerking}` : '',
-    ].filter(Boolean).join('\n');
+      await schrijfOpdracht(lade, 'contact', {
+        sleutel: deterministischeUuid(`aanbod:contact:${bestelSleutel}`),
+        klantId,
+        kansId: kansUitkomst.id,
+        kanaal: 'website',
+        richting: 'in',
+        tekst: notitieDelen,
+        minuten: 0,
+      });
 
-    await schrijfKlantopdracht(lade, 'contact', {
-      sleutel: deterministischeUuid(`aanbod:contact:${bestelSleutel}`),
-      klantId,
-      kansId: kansUitkomst.id,
-      kanaal: 'website',
-      richting: 'in',
-      tekst: notitieDelen,
-      minuten: 0,
-    });
+      return { klantId, kansId: kansUitkomst.id, bestaandKlant };
+    },
+  };
+}
 
-    return { klantId, kansId: kansUitkomst.id, bestaandKlant };
-  },
-};
+const standaardCrmVerbinding: AanbodCrmVerbinding = maakStandaardCrmVerbinding();
 
 export interface PubliekeAanbodDeps {
   opslag?: SiteBouwerAanbodOpslag;
@@ -879,10 +891,16 @@ export async function behandelPubliekeAanbodBestelling(
   const klantHref = klantId ? `/klanten?klant=${encodeURIComponent(klantId)}` : '/klanten';
   const crmAbsUrl = `https://${SERVICE_HOSTS.crm}${klantHref}`;
   const prijsLabel = formatteerAanbodPrijs(item.prijsCent, item.valuta, 'uk');
+  const contactSamenvatting = [
+    val.waarde.klantEmail ? `Пошта: ${val.waarde.klantEmail}` : '',
+    val.waarde.klantTelefoon ? `Тел.: ${val.waarde.klantTelefoon}` : '',
+    val.waarde.organisatie ? `Орг.: ${val.waarde.organisatie}` : '',
+    val.waarde.opmerking ? `Коментар: ${val.waarde.opmerking}` : '',
+  ].filter(Boolean).join(' · ');
   const meldingTitel = `Нове замовлення з вітрини: ${item.titel}`;
   const meldingBericht = crmStatus === 'aangemaakt'
     ? `${val.waarde.klantNaam} замовив(ла) «${item.titel}» (${prijsLabel}). Картку та угоду створено в CRM.`
-    : `${val.waarde.klantNaam} замовив(ла) «${item.titel}» (${prijsLabel}). Відкрийте сховище ключів, щоб завершити запис у CRM.`;
+    : `${val.waarde.klantNaam} замовив(ла) «${item.titel}» (${prijsLabel}). Сховище ключів зачинене — відкрийте ключ, щоб зберегти в CRM.${contactSamenvatting ? ` ${contactSamenvatting}` : ''}`;
 
   await gebeurtenisFn(lade, {
     externeSleutel: `vitrine:aanbod:crm:${item.id}:${bestelSleutel}`,
@@ -916,6 +934,18 @@ export async function behandelPubliekeAanbodBestelling(
       klantHref,
       prijsCent: item.prijsCent,
       valuta: item.valuta,
+      ...(crmStatus === 'wacht_op_kluis'
+        ? {
+            wachtendeAanvraag: {
+              klantNaam: val.waarde.klantNaam,
+              klantEmail: val.waarde.klantEmail,
+              klantTelefoon: val.waarde.klantTelefoon,
+              organisatie: val.waarde.organisatie,
+              opmerking: val.waarde.opmerking,
+              bronPad: val.waarde.bronPad,
+            },
+          }
+        : {}),
     },
   }).catch(() => undefined);
 

@@ -11,6 +11,7 @@ import {
   behandelPubliekeAanbodLijst,
   createSiteBouwerAanbodRoutes,
   geheugenSiteBouwerAanbodOpslag,
+  maakStandaardCrmVerbinding,
 } from '../../backend/sitebouwer-aanbod';
 import { VITRINE_CSP, behandelVitrineVerzoek, geheugenSiteBouwerVitrineOpslag } from '../../backend/sitebouwer-vitrine';
 import { Klantfout } from '../../backend/klantrelatiebeheer-invoer';
@@ -22,6 +23,7 @@ import {
 } from '../../shared/sitebouwer-aanbod-model';
 import { compileerSiteNaarStatisch } from '../../shared/sitebouwer-compiler';
 import { VLAG_REGELS } from '../../shared/vlaggen';
+import { UI_ELEMENTEN } from '../../shared/zoek-ui-knoppen.generated';
 
 const RU_LETTERS = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
 const parseJson = (raw: string): Record<string, unknown> => JSON.parse(raw) as Record<string, unknown>;
@@ -196,12 +198,59 @@ export async function main(): Promise<number> {
     { opslag: aanbodOpslag, vlagPubliekAan: async () => true, rateLimitFn: async () => ({ ok: true, remaining: 99, retryAfter: 0 }) },
   );
 
-  const crmKlanten: Array<{ id: string; naam: string; mail: string }> = [];
+  const crmKlanten: Array<{ id: string; naam: string; mail: string; organisatie: string; telefoon: string; aangemaakt: number }> = [];
   const crmKansen: Array<{ id: string; klantId: string; titel: string; centen: number; fase: string }> = [];
+  const crmContacten: Array<{ id: string; klantId: string; kansId: string; kanaal: string; tekst: string }> = [];
   const koppelingen: Array<{ bron: unknown; doel: unknown; relatie: string; metadata?: Record<string, unknown> }> = [];
-  const gebeurtenissen: Array<{ soort?: string; link?: string; meta?: Record<string, unknown> }> = [];
+  const gebeurtenissen: Array<{ soort?: string; link?: string; bericht?: string; meta?: Record<string, unknown> }> = [];
   const meldingen: Array<{ userId: string; kind: string; title: string; message: string; link?: string }> = [];
   const pubAudit: Array<{ action: string }> = [];
+
+  const echteCrmVerbinding = maakStandaardCrmVerbinding({
+    leesKlantgegevensFn: async () => ({
+      klanten: crmKlanten,
+      kansen: [],
+      momenten: [],
+      taken: [],
+    }),
+    schrijfKlantopdrachtFn: async (_lade, bewerking, velden) => {
+      if (bewerking === 'klant') {
+        const id = `klant-uuid-${100 + crmKlanten.length + 1}`;
+        crmKlanten.push({
+          id,
+          naam: String(velden.naam || ''),
+          mail: String(velden.mail || ''),
+          organisatie: String(velden.organisatie || ''),
+          telefoon: String(velden.telefoon || ''),
+          aangemaakt: Date.now(),
+        });
+        return { id };
+      }
+      if (bewerking === 'kans') {
+        const id = `kans-uuid-${crmKansen.length + 1}`;
+        crmKansen.push({
+          id,
+          klantId: String(velden.klantId || ''),
+          titel: String(velden.titel || ''),
+          centen: Number(velden.centen || 0),
+          fase: String(velden.fase || 'aanvraag'),
+        });
+        return { id };
+      }
+      if (bewerking === 'contact') {
+        const id = `contact-uuid-${crmContacten.length + 1}`;
+        crmContacten.push({
+          id,
+          klantId: String(velden.klantId || ''),
+          kansId: String(velden.kansId || ''),
+          kanaal: String(velden.kanaal || ''),
+          tekst: String(velden.tekst || ''),
+        });
+        return { id };
+      }
+      return { id: 'overig' };
+    },
+  });
 
   const crmBestelRes = await behandelPubliekeAanbodBestelling(
     {
@@ -219,30 +268,12 @@ export async function main(): Promise<number> {
       opslag: aanbodOpslag,
       vlagPubliekAan: async () => true,
       rateLimitFn: async () => ({ ok: true, remaining: 99, retryAfter: 0 }),
-      crmVerbinding: {
-        async maakOfKoppelBestelling({ item, klant }) {
-          let k = crmKlanten.find((x) => x.mail === klant.email);
-          let bestaandKlant = Boolean(k);
-          if (!k) {
-            k = { id: 'klant-uuid-101', naam: klant.naam, mail: klant.email };
-            crmKlanten.push(k);
-          }
-          const kans = {
-            id: `kans-uuid-${crmKansen.length + 1}`,
-            klantId: k.id,
-            titel: item.titel,
-            centen: item.prijsCent,
-            fase: 'aanvraag',
-          };
-          crmKansen.push(kans);
-          return { klantId: k.id, kansId: kans.id, bestaandKlant };
-        },
-      },
+      crmVerbinding: echteCrmVerbinding,
       koppelingFn: (async (_lade: unknown, p: { bron: unknown; doel: unknown; relatie: string; metadata?: Record<string, unknown> }) => {
         koppelingen.push(p);
         return {} as never;
       }) as never,
-      gebeurtenisFn: (async (_lade: unknown, inv: { soort?: string; link?: string; meta?: Record<string, unknown> }) => {
+      gebeurtenisFn: (async (_lade: unknown, inv: { soort?: string; link?: string; bericht?: string; meta?: Record<string, unknown> }) => {
         gebeurtenissen.push(inv);
         return {} as never;
       }) as never,
@@ -254,8 +285,33 @@ export async function main(): Promise<number> {
   );
   const crmJson = parseJson(crmBestelRes.body);
 
+  // Повторне замовлення тим самим клієнтом має знайти наявного клієнта в реальній maakStandaardCrmVerbinding
+  const crmBestelHerhaalRes = await behandelPubliekeAanbodBestelling(
+    {
+      event: { headers: {} },
+      body: {
+        siteSlug: siteDoc.site.slug,
+        itemSlug: prodKaart.slug,
+        klantNaam: 'Олена Коваленко',
+        klantEmail: 'olena@example.com',
+        opmerking: 'Друге замовлення',
+      },
+    },
+    {
+      opslag: aanbodOpslag,
+      vlagPubliekAan: async () => true,
+      rateLimitFn: async () => ({ ok: true, remaining: 99, retryAfter: 0 }),
+      crmVerbinding: echteCrmVerbinding,
+      koppelingFn: (async () => ({}) as never) as never,
+      gebeurtenisFn: (async () => ({}) as never) as never,
+      meldFn: (async () => undefined) as never,
+      auditFn: (async () => undefined) as never,
+    },
+  );
+  const crmHerhaalJson = parseJson(crmBestelHerhaalRes.body);
+
   check(
-    'дія «Замовити» для bestel_doel=crm створює клієнта + угоду + звʼязок ecosysteem_koppelingen + сповіщення з /klanten?klant=...',
+    'дія «Замовити» через реальну maakStandaardCrmVerbinding створює і знаходить клієнта + угоду + контакт + звʼязок + сповіщення з /klanten?klant=...',
     pubListRes.statusCode === 200
       && (parseJson(pubListRes.body).items as unknown[]).length === 2
       && spamRes.statusCode === 400
@@ -266,8 +322,12 @@ export async function main(): Promise<number> {
       && crmJson.klantId === 'klant-uuid-101'
       && crmJson.kansId === 'kans-uuid-1'
       && crmJson.klantHref === '/klanten?klant=klant-uuid-101'
+      && crmBestelHerhaalRes.statusCode === 200
+      && crmHerhaalJson.bestaandKlant === true
+      && crmHerhaalJson.klantId === 'klant-uuid-101'
       && crmKlanten.length === 1
-      && crmKansen.length === 1 && crmKansen[0].centen === 14900 && crmKansen[0].fase === 'aanvraag'
+      && crmKansen.length === 2 && crmKansen[0].centen === 14900 && crmKansen[0].fase === 'aanvraag'
+      && crmContacten.length === 2 && crmContacten[0].kanaal === 'website'
       && koppelingen.length === 1
       && gebeurtenissen.length === 1 && gebeurtenissen[0].soort === 'vitrine.aanbod.bestelling'
       && meldingen.length === 1 && meldingen[0].kind === 'vitrine.aanbod.bestelling'
@@ -275,7 +335,7 @@ export async function main(): Promise<number> {
       && pubAudit.some((a) => a.action === 'vitrine.aanbod.bestelling'),
   );
 
-  // 4b. Закрита ключова скринька CRM не ламає замовлення (чесний статус wacht_op_kluis + сповіщення)
+  // 4b. Закрита ключова скринька CRM не ламає замовлення та зберігає контакти в meta.wachtendeAanvraag і в meld(...)
   const kluisDichtRes = await behandelPubliekeAanbodBestelling(
     {
       event: { headers: {} },
@@ -284,6 +344,8 @@ export async function main(): Promise<number> {
         itemSlug: prodKaart.slug,
         klantNaam: 'Тарас Шевченко',
         klantEmail: 'taras@example.com',
+        klantTelefoon: '+380509998877',
+        opmerking: 'Передзвонити після 15:00',
       },
     },
     {
@@ -295,18 +357,31 @@ export async function main(): Promise<number> {
           throw new Klantfout('SLEUTELKLUIS_GESLOTEN', 423);
         },
       },
-      gebeurtenisFn: (async (_l: unknown, inv: { soort?: string }) => { gebeurtenissen.push(inv); return {} as never; }) as never,
+      gebeurtenisFn: (async (_l: unknown, inv: { soort?: string; bericht?: string; meta?: Record<string, unknown> }) => {
+        gebeurtenissen.push(inv);
+        return {} as never;
+      }) as never,
       meldFn: (async (userId: string, kind: string, title: string, message: string, link?: string) => {
         meldingen.push({ userId, kind, title, message, link });
       }) as never,
       auditFn: (async () => undefined) as never,
     },
   );
+  const laatsteGeb = gebeurtenissen[gebeurtenissen.length - 1];
+  const wachtende = laatsteGeb?.meta?.wachtendeAanvraag as Record<string, unknown> | undefined;
+  const laatsteMeld = meldingen[meldingen.length - 1];
   check(
-    'закрите сховище ключів повертає чесний crmStatus=wacht_op_kluis без 500 і все одно надсилає сповіщення',
+    'закрите сховище ключів повертає crmStatus=wacht_op_kluis і зберігає контакти заявки в meta.wachtendeAanvraag та meld(...)',
     kluisDichtRes.statusCode === 200
       && parseJson(kluisDichtRes.body).crmStatus === 'wacht_op_kluis'
-      && meldingen.length === 2,
+      && Boolean(wachtende)
+      && wachtende?.klantEmail === 'taras@example.com'
+      && wachtende?.klantTelefoon === '+380509998877'
+      && wachtende?.opmerking === 'Передзвонити після 15:00'
+      && meldingen.length === 2
+      && String(laatsteMeld?.message || '').includes('taras@example.com')
+      && String(laatsteMeld?.message || '').includes('+380509998877')
+      && String(laatsteMeld?.message || '').includes('Передзвонити після 15:00'),
   );
 
   // 5. Дія «Замовити» для bestel_doel=afspraak веде прямо на /afspraak/<slug>?aanbod=...
@@ -348,7 +423,7 @@ export async function main(): Promise<number> {
       && !foutEmail.ok && foutEmail.code === 'KLANT_EMAIL_ONGELDIG',
   );
 
-  // 7. Міграція 0378, права, прапорець у vlaggen.ts, мовний закон і відсутність position: fixed
+  // 7. Міграція 0378, права, прапорець у vlaggen.ts, каталог пошуку, мовний закон і відсутність position: fixed
   const sql0378 = readFileSync(join(process.cwd(), 'migrations/0378_sitebouwer_aanbod_kaart_v1.sql'), 'utf8');
   const rechtenSql = readFileSync(join(process.cwd(), 'migrations/rechten.sql'), 'utf8');
   const nieuweBestanden = [
@@ -360,13 +435,21 @@ export async function main(): Promise<number> {
   ];
   const heeftRu = nieuweBestanden.some((pad) => RU_LETTERS.test(readFileSync(join(process.cwd(), pad), 'utf8')));
   const cssTekst = readFileSync(join(process.cwd(), 'src/sitebouwer/sitebouwer.css'), 'utf8');
+  const heeftAanbodInZoek = UI_ELEMENTEN.some(
+    (e) => e.bestand === 'src/sitebouwer/BouwerAanbodPaneel.tsx' && e.dienst === 'hub' && e.tab === 'sites',
+  );
+  const heeftStudioInZoek = UI_ELEMENTEN.some(
+    (e) => e.bestand === 'src/sitebouwer/BouwerStudio.tsx' && e.dienst === 'hub' && e.tab === 'sites',
+  );
   check(
-    'міграція 0378 (FORCE RLS + прапорець off), права в rechten.sql, реєстр vlaggen.ts, чиста мова й без position: fixed',
+    'міграція 0378, права, vlaggen.ts, каталог пошуку (BouwerAanbodPaneel + BouwerStudio на hub/sites), чиста мова й без position: fixed',
     sql0378.includes('app.sitebouwer_aanbod_items')
       && sql0378.includes('FORCE ROW LEVEL SECURITY')
       && /'sitebouwer-aanbod-v1'[\s\S]*false\s*,\s*false/.test(sql0378)
       && rechtenSql.includes('app.sitebouwer_aanbod_items')
       && Boolean(VLAG_REGELS['sitebouwer-aanbod-v1'])
+      && heeftAanbodInZoek
+      && heeftStudioInZoek
       && !heeftRu
       && !/position:\s*fixed/i.test(cssTekst),
   );

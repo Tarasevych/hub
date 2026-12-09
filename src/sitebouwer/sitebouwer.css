@@ -1775,8 +1775,9 @@
   background: var(--surface);
 }
 
-.sb-aanbod-form-kaart h4,
-.sb-aanbod-lijst-blok h4 {
+.sb-aanbod-paneel-kop h3,
+.sb-aanbod-form-kaart h3,
+.sb-aanbod-lijst-blok h3 {
   margin: 0;
   font-size: 0.9rem;
 }

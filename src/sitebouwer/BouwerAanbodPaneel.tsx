@@ -51,7 +51,7 @@ export default function BouwerAanbodPaneel({
   onPlaatsAanbodKaart,
   onItemsBijgewerkt,
 }: BouwerAanbodPaneelProps) {
-  const uk = taal === 'uk';
+  const t = (ukTekst: string, nlTekst: string) => (taal === 'uk' ? ukTekst : nlTekst);
   const [items, setItems] = useState<AanbodKaartItem[]>([]);
   const [laden, setLaden] = useState(true);
   const [bezig, setBezig] = useState(false);
@@ -128,8 +128,8 @@ export default function BouwerAanbodPaneel({
       id: bewerkId || 'voorbeeld',
       siteId,
       slug: schoneSlug,
-      titel: titel.trim() || (uk ? 'Консультація або товар' : 'Consult of product'),
-      samenvatting: samenvatting.trim() || (uk ? 'Короткий опис пропозиції на картці сайту.' : 'Korte omschrijving op de sitekaart.'),
+      titel: titel.trim() || (taal === 'uk' ? 'Консультація або товар' : 'Consult of product'),
+      samenvatting: samenvatting.trim() || (taal === 'uk' ? 'Короткий опис пропозиції на картці сайту.' : 'Korte omschrijving op de sitekaart.'),
       soort,
       prijsCent: cent,
       valuta: valuta.toUpperCase() || 'EUR',
@@ -138,7 +138,7 @@ export default function BouwerAanbodPaneel({
       actief,
       volgorde,
     };
-  }, [bewerkId, siteId, slug, titel, samenvatting, soort, prijsEuro, valuta, bestelDoel, afspraakSlug, actief, volgorde, uk]);
+  }, [bewerkId, siteId, slug, titel, samenvatting, soort, prijsEuro, valuta, bestelDoel, afspraakSlug, actief, volgorde, taal]);
 
   const previewAfspraakHref = useMemo(() => bouwAfspraakHrefVoorAanbod(previewItem), [previewItem]);
 
@@ -164,7 +164,7 @@ export default function BouwerAanbodPaneel({
       });
       await laadItems();
       if (res.item) kiesItem(res.item);
-      setMelding(uk ? 'Картку вітрини збережено.' : 'Aanbodkaart opgeslagen.');
+      setMelding(t('Картку вітрини збережено.', 'Aanbodkaart opgeslagen.'));
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     } finally {
@@ -180,7 +180,7 @@ export default function BouwerAanbodPaneel({
       await siteBouwerKlant.aanbodVerwijderen(tabContext, siteId, itemId);
       if (bewerkId === itemId) resetFormulier();
       await laadItems();
-      setMelding(uk ? 'Картку вітрини видалено.' : 'Aanbodkaart verwijderd.');
+      setMelding(t('Картку вітрини видалено.', 'Aanbodkaart verwijderd.'));
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     } finally {
@@ -191,17 +191,19 @@ export default function BouwerAanbodPaneel({
   return (
     <div className='sb-aanbod-paneel'>
       <div className='sb-aanbod-paneel-kop'>
+        <h3>{t('Вітрина товарів і послуг', 'Aanbodkaarten voor producten en diensten')}</h3>
         <p className='sb-aanbod-uitleg'>
-          {uk
-            ? 'Прості картки товарів і послуг без окремого магазину: кнопка «Замовити» створює клієнта й угоду в CRM або переводить у бронювання.'
-            : 'Eenvoudige kaarten voor producten en diensten zonder aparte webwinkel: «Bestellen» maakt een klant en kans in CRM of opent een afspraak.'}
+          {t(
+            'Прості картки товарів і послуг без окремого магазину: кнопка «Замовити» створює клієнта й угоду в CRM або переводить у бронювання.',
+            'Eenvoudige kaarten voor producten en diensten zonder aparte webwinkel: «Bestellen» maakt een klant en kans in CRM of opent een afspraak.',
+          )}
         </p>
         <div className='sb-aanbod-snelkoppelingen'>
           <a className='sb-btn-ghost' href={crmHref} target='_blank' rel='noreferrer'>
-            <Users size={13} /> {uk ? 'Відкрити CRM' : 'Open CRM'} <ExternalLink size={12} />
+            <Users size={13} /> {t('Відкрити CRM', 'Open CRM')} <ExternalLink size={12} />
           </a>
           <button type='button' className='sb-btn-ghost' onClick={resetFormulier}>
-            <Plus size={13} /> {uk ? 'Нова картка' : 'Nieuwe kaart'}
+            <Plus size={13} /> {t('Нова картка', 'Nieuwe kaart')}
           </button>
         </div>
       </div>
@@ -210,19 +212,19 @@ export default function BouwerAanbodPaneel({
       {melding && <div className='sb-aanbod-ok' role='status'>{melding}</div>}
 
       <div className='sb-aanbod-form-kaart'>
-        <h4>{bewerkId ? (uk ? 'Редагування картки' : 'Kaart bewerken') : (uk ? 'Додати товар або послугу' : 'Product of dienst toevoegen')}</h4>
+        <h3>{bewerkId ? t('Редагування картки вітрини', 'Aanbodkaart bewerken') : t('Додати товар або послугу', 'Product of dienst toevoegen')}</h3>
         <div className='sb-aanbod-grid-2'>
           <label>
-            <span>{uk ? 'Назва позиції' : 'Titel'}</span>
+            <span>{t('Назва позиції', 'Titel')}</span>
             <input
               value={titel}
               maxLength={140}
-              placeholder={uk ? 'Наприклад: Аудит безпеки сайту' : 'Bijv. Website-audit'}
+              placeholder={t('Наприклад: Аудит безпеки сайту', 'Bijv. Website-audit')}
               onChange={(e) => setTitel(e.target.value)}
             />
           </label>
           <label>
-            <span>{uk ? 'Короткий ключ (slug)' : 'Korte sleutel (slug)'}</span>
+            <span>{t('Короткий ключ (slug)', 'Korte sleutel (slug)')}</span>
             <input
               value={slug}
               maxLength={64}
@@ -233,26 +235,26 @@ export default function BouwerAanbodPaneel({
         </div>
 
         <label>
-          <span>{uk ? 'Короткий опис' : 'Korte omschrijving'}</span>
+          <span>{t('Короткий опис', 'Korte omschrijving')}</span>
           <textarea
             rows={2}
             maxLength={600}
             value={samenvatting}
-            placeholder={uk ? 'Що входить у послугу чи товар…' : 'Wat is inbegrepen…'}
+            placeholder={t('Що входить у послугу чи товар…', 'Wat is inbegrepen…')}
             onChange={(e) => setSamenvatting(e.target.value)}
           />
         </label>
 
         <div className='sb-aanbod-grid-3'>
           <label>
-            <span>{uk ? 'Тип' : 'Soort'}</span>
+            <span>{t('Тип', 'Soort')}</span>
             <select value={soort} onChange={(e) => setSoort(e.target.value as AanbodSoort)}>
-              <option value='dienst'>{uk ? 'Послуга' : 'Dienst'}</option>
-              <option value='product'>{uk ? 'Товар' : 'Product'}</option>
+              <option value='dienst'>{t('Послуга', 'Dienst')}</option>
+              <option value='product'>{t('Товар', 'Product')}</option>
             </select>
           </label>
           <label>
-            <span>{uk ? 'Ціна' : 'Prijs'}</span>
+            <span>{t('Ціна', 'Prijs')}</span>
             <input
               type='number'
               min={0}
@@ -262,7 +264,7 @@ export default function BouwerAanbodPaneel({
             />
           </label>
           <label>
-            <span>{uk ? 'Валюта' : 'Valuta'}</span>
+            <span>{t('Валюта', 'Valuta')}</span>
             <select value={valuta} onChange={(e) => setValuta(e.target.value)}>
               <option value='EUR'>EUR</option>
               <option value='UAH'>UAH</option>
@@ -273,15 +275,15 @@ export default function BouwerAanbodPaneel({
 
         <div className='sb-aanbod-grid-2'>
           <label>
-            <span>{uk ? 'Дія кнопки «Замовити»' : 'Actie van knop «Bestellen»'}</span>
+            <span>{t('Дія кнопки «Замовити»', 'Actie van knop «Bestellen»')}</span>
             <select value={bestelDoel} onChange={(e) => setBestelDoel(e.target.value as AanbodBestelDoel)}>
-              <option value='crm'>{uk ? 'У CRM (клієнт + угода)' : 'Naar CRM (klant + kans)'}</option>
-              <option value='afspraak'>{uk ? 'У бронювання (/afspraak/...)' : 'Naar afspraak (/afspraak/...)'}</option>
+              <option value='crm'>{t('У CRM (клієнт + угода)', 'Naar CRM (klant + kans)')}</option>
+              <option value='afspraak'>{t('У бронювання (/afspraak/...)', 'Naar afspraak (/afspraak/...)')}</option>
             </select>
           </label>
           {bestelDoel === 'afspraak' ? (
             <label>
-              <span>{uk ? 'Slug сторінки бронювання' : 'Slug van afspraakpagina'}</span>
+              <span>{t('Slug сторінки бронювання', 'Slug van afspraakpagina')}</span>
               <input
                 value={afspraakSlug}
                 maxLength={64}
@@ -291,7 +293,7 @@ export default function BouwerAanbodPaneel({
             </label>
           ) : (
             <label>
-              <span>{uk ? 'Порядок у вітрині' : 'Volgorde'}</span>
+              <span>{t('Порядок у вітрині', 'Volgorde')}</span>
               <input
                 type='number'
                 value={volgorde}
@@ -303,16 +305,16 @@ export default function BouwerAanbodPaneel({
 
         <label className='sb-check'>
           <input type='checkbox' checked={actief} onChange={(e) => setActief(e.target.checked)} />
-          <span>{uk ? 'Показувати на вітрині (активна)' : 'Actief tonen op etalage'}</span>
+          <span>{t('Показувати на вітрині (активна)', 'Actief tonen op etalage')}</span>
         </label>
 
         <div className='sb-aanbod-acties'>
           <button type='button' className='primary' disabled={bezig || !titel.trim()} onClick={() => void opslaan()}>
-            {bezig ? (uk ? 'Зберігаю…' : 'Opslaan…') : (uk ? 'Зберегти картку' : 'Kaart opslaan')}
+            {t('Зберегти картку вітрини', 'Aanbodkaart opslaan')}
           </button>
           {bewerkId && (
             <button type='button' className='sb-btn-ghost' onClick={resetFormulier}>
-              {uk ? 'Скасувати' : 'Annuleren'}
+              {t('Скинути форму', 'Formulier wissen')}
             </button>
           )}
         </div>
@@ -321,7 +323,7 @@ export default function BouwerAanbodPaneel({
       {/* Живий попередній перегляд картки */}
       <div className='sb-aanbod-preview-blok'>
         <div className='sb-aanbod-preview-kop'>
-          <strong>{uk ? 'Живий перегляд картки' : 'Live voorbeeld van de kaart'}</strong>
+          <strong>{t('Живий перегляд картки', 'Live voorbeeld van de kaart')}</strong>
           {previewAfspraakHref && (
             <a className='sb-aanbod-link-pil' href={previewAfspraakHref} target='_blank' rel='noreferrer'>
               <CalendarClock size={12} /> {previewAfspraakHref}
@@ -340,8 +342,8 @@ export default function BouwerAanbodPaneel({
           <div className='sb-aanbod-live-top'>
             <span className='sb-aanbod-live-badge' style={thema ? { background: thema.primair } : undefined}>
               {previewItem.soort === 'product'
-                ? <><Package size={12} /> {uk ? 'Товар' : 'Product'}</>
-                : <><Briefcase size={12} /> {uk ? 'Послуга' : 'Dienst'}</>}
+                ? <><Package size={12} /> {t('Товар', 'Product')}</>
+                : <><Briefcase size={12} /> {t('Послуга', 'Dienst')}</>}
             </span>
             <strong style={thema ? { color: thema.primair } : undefined}>
               {formatteerAanbodPrijs(previewItem.prijsCent, previewItem.valuta, taal)}
@@ -352,13 +354,13 @@ export default function BouwerAanbodPaneel({
           <div className='sb-aanbod-live-knoprij'>
             <span className='sb-aanbod-live-knop' style={thema ? { background: thema.primair } : undefined}>
               {previewItem.bestelDoel === 'afspraak'
-                ? (uk ? 'Забронювати' : 'Afspraak maken')
-                : (uk ? 'Замовити' : 'Bestellen')}
+                ? t('Забронювати', 'Afspraak maken')
+                : t('Замовити', 'Bestellen')}
             </span>
             <small>
               {previewItem.bestelDoel === 'afspraak'
-                ? (previewAfspraakHref || (uk ? 'Вкажіть slug бронювання' : 'Geef een afspraak-slug op'))
-                : (uk ? 'Прямо в CRM (клієнт + угода)' : 'Direct naar CRM (klant + kans)')}
+                ? (previewAfspraakHref || t('Вкажіть slug бронювання', 'Geef een afspraak-slug op'))
+                : t('Прямо в CRM (клієнт + угода)', 'Direct naar CRM (klant + kans)')}
             </small>
           </div>
         </article>
@@ -366,12 +368,12 @@ export default function BouwerAanbodPaneel({
 
       {/* Перелік збережених карток */}
       <div className='sb-aanbod-lijst-blok'>
-        <h4>{uk ? `Картки вітрини (${items.length})` : `Aanbodkaarten (${items.length})`}</h4>
+        <h3>{t('Збережені картки вітрини', 'Opgeslagen aanbodkaarten')} ({items.length})</h3>
         {laden ? (
-          <p className='sb-aanbod-leeg'>{uk ? 'Завантаження…' : 'Laden…'}</p>
+          <p className='sb-aanbod-leeg'>{t('Завантаження…', 'Laden…')}</p>
         ) : items.length === 0 ? (
           <p className='sb-aanbod-leeg'>
-            {uk ? 'Ще немає карток вітрини. Додайте першу послугу чи товар вище.' : 'Nog geen aanbodkaarten. Voeg er hierboven een toe.'}
+            {t('Ще немає карток вітрини. Додайте першу послугу чи товар вище.', 'Nog geen aanbodkaarten. Voeg er hierboven een toe.')}
           </p>
         ) : (
           <div className='sb-aanbod-lijst'>
@@ -382,12 +384,12 @@ export default function BouwerAanbodPaneel({
                   <div className='sb-aanbod-rij-info' onClick={() => kiesItem(it)}>
                     <strong>{it.titel}</strong>
                     <small>
-                      {it.soort === 'product' ? (uk ? 'Товар' : 'Product') : (uk ? 'Послуга' : 'Dienst')}
+                      {it.soort === 'product' ? t('Товар', 'Product') : t('Послуга', 'Dienst')}
                       {' · '}
                       {formatteerAanbodPrijs(it.prijsCent, it.valuta, taal)}
                       {' · '}
                       {it.bestelDoel === 'afspraak' ? `/afspraak/${it.afspraakSlug}` : 'CRM'}
-                      {!it.actief ? (uk ? ' · приховано' : ' · verborgen') : ''}
+                      {!it.actief ? t(' · приховано', ' · verborgen') : ''}
                     </small>
                   </div>
                   <div className='sb-aanbod-rij-knoppen'>
@@ -395,10 +397,10 @@ export default function BouwerAanbodPaneel({
                       <button
                         type='button'
                         className='sb-btn-ghost'
-                        title={uk ? 'Розмістити картку на полотні сторінки' : 'Kaart op pagina plaatsen'}
+                        title={t('Розмістити картку на полотні сторінки', 'Kaart op pagina plaatsen')}
                         onClick={() => onPlaatsAanbodKaart(it)}
                       >
-                        <Layers size={13} /> {uk ? 'На полотно' : 'Op doek'}
+                        <Layers size={13} /> {t('Розмістити на полотні', 'Op doek plaatsen')}
                       </button>
                     )}
                     {it.bestelDoel === 'crm' ? (
@@ -413,7 +415,7 @@ export default function BouwerAanbodPaneel({
                     <button
                       type='button'
                       className='sb-icon-btn'
-                      aria-label={uk ? 'Видалити картку' : 'Kaart verwijderen'}
+                      aria-label={t('Видалити картку вітрини', 'Aanbodkaart verwijderen')}
                       onClick={() => void verwijderen(it.id)}
                     >
                       <Trash2 size={13} />
