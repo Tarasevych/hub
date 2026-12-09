@@ -739,6 +739,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de werkstromenbouwer en pauzeert de achtergrond-abonnee zonder opgeslagen regels of bestaande uitbreidingen te wijzigen.',
     ],
   },
+  // KOPPEL-001 (09.12.2026, міграція 0369): розмежування адмін-конфігурації та клієнтського хабу інтеграцій.
+  'koppel-scheiding-v1': {
+    naam: ['Розділення керування інтеграціями (адмін) та хабу клієнта', 'Scheiding van integratiebeheer (admin) en klanthub'],
+    wat: [
+      'Переносить налаштування ключів провайдерів входу до адмін-панелі (admin/sso), приховує технічні змінні середовища від звичайних користувачів і відкриває єдиний клієнтський хаб інтеграцій (hub/integraties).',
+      'Verplaatst het sleutelbeheer van aanmeldaanbieders naar de beheerconsole (admin/sso), verbergt technische omgevingsvariabelen voor gewone gebruikers en opent de gecentraliseerde klant-integratiehub (hub/integraties).',
+    ],
+    wanneer: [
+      'Увімкніть спершу лише для себе, перевірте вхід через Microsoft/GitHub, сторінку id/aanmeldmethoden і нову вкладку «Інтеграції» в hub.',
+      'Zet eerst alleen voor uzelf aan, controleer aanmelden via Microsoft/GitHub, de pagina id/aanmeldmethoden en het nieuwe tabblad «Integraties» in hub.',
+    ],
+    gevolg: [
+      'Вимкнення негайно повертає попередній вигляд навігації й посилань без втрати збережених ключів та прив’язок. Захист валідації ключів OAuth і приховування секретів діють завжди.',
+      'Uitschakelen herstelt direct de vorige navigatie en koppelingen zonder opgeslagen sleutels of koppelingen te verliezen. OAuth-sleutelvalidatie en bescherming tegen geheimlekken blijven altijd actief.',
+    ],
+  },
 };
 
 
@@ -1430,6 +1446,11 @@ const VLAG_META: Record<string, VlagMeta> = {
         standaard: 5,
       },
     ],
+  },
+  'koppel-scheiding-v1': {
+    functie: ['Розділення адмін- та клієнтських інтеграцій', 'Scheiding van beheer- en klantintegraties'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
   },
 };
 

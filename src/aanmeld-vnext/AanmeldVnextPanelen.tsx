@@ -18,7 +18,7 @@ import MethodeKaart from './onderdelen/MethodeKaart';
 import { eersteInTeStellen, snapshotNaarKaarten, zoekFilter } from './snapshotNaarKaarten';
 
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'nl' ? nl : uk);
-export type PaneelProps = ComponentProps<typeof AccessPlanePanels>;
+export type PaneelProps = ComponentProps<typeof AccessPlanePanels> & { adminWeergave?: boolean };
 
 /** Kaart-id ↔ het bestaande deep-link-anker (dossier §8.5); de ankers staan als id op de kaarten zelf. */
 const ANKER: Partial<Record<MethodeUi['id'], (typeof AANMELD_ANKERS)[number]>> = {
@@ -84,6 +84,12 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
 
   const van = (ids: Array<MethodeUi['id']>) => zichtbaar.filter((k) => ids.includes(k.id));
 
+  const adminWeergave = Boolean(p.adminWeergave);
+  const catalogusContext = useMemo(
+    () => (adminWeergave ? p.context : { ...p.context, weergave: 'klant' }),
+    [adminWeergave, p.context],
+  );
+
   return (
     <div className='amv' data-amv-pagina=''>
       {notice ? <p className='amv-melding is-fout' role='alert'>{notice}</p> : null}
@@ -117,9 +123,10 @@ export default function AanmeldVnextPanelen(p: PaneelProps) {
 
       <AanbiederCatalogus
         lang={lang}
-        context={p.context}
+        context={catalogusContext}
         zonder={p.telegramSectie ? ['telegram'] : []}
-        beheer={Boolean((data as { admin?: unknown }).admin)}
+        beheer={adminWeergave && Boolean((data as { admin?: unknown }).admin)}
+        adminWeergave={adminWeergave}
       />
 
       {detail ? <MethodeDetail lang={lang} kaart={kaarten.find((k) => k.id === detail.id) || detail} p={p} smal={smal} onSluit={() => setDetail(null)} /> : null}

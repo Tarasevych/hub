@@ -22,10 +22,12 @@ export default function SpiegelEnBrugPaneel({
   repo,
   tr,
   onKiesRepo,
+  eigenaar = false,
 }: {
   repo: string;
   tr: Tr;
   onKiesRepo?: (fullName: string) => void;
+  eigenaar?: boolean;
 }) {
   const isMaquette = useIsMaquette();
   const taal: 'uk' | 'nl' = tr('uk', 'nl') === 'uk' ? 'uk' : 'nl';
@@ -344,7 +346,9 @@ export default function SpiegelEnBrugPaneel({
                 className="gh-mq-mono-veld"
                 value={lokaalPad}
                 onChange={(e) => setLokaalPad(e.target.value)}
-                placeholder={tr('Шлях до робочої теки на пристрої (наприклад, /srv/projecten/app)', 'Map op het apparaat (bijv. /srv/projecten/app)')}
+                placeholder={eigenaar
+                  ? tr('Шлях до робочої теки на пристрої (наприклад, /srv/projecten/app)', 'Map op het apparaat (bijv. /srv/projecten/app)')
+                  : tr('Шлях до робочої теки на пристрої', 'Map op het apparaat')}
                 aria-label={tr('Локальний шлях на пристрої', 'Lokaal pad op het apparaat')}
               />
 
@@ -380,9 +384,11 @@ export default function SpiegelEnBrugPaneel({
                 <button type="button" className="gh-btn" disabled={Boolean(bezigActie) || !apparaatId} onClick={() => void stuurApparaatOpdracht('clone')}>
                   <FolderGit2 size={14} /> {tr('Клонувати сховище', 'Opslagplaats klonen')}
                 </button>
-                <button type="button" className="gh-btn gh-primary" disabled={Boolean(bezigActie) || !apparaatId} onClick={() => void stuurApparaatOpdracht('deploy')}>
-                  <Rocket size={14} /> {tr('Розгорнути службу', 'Dienst uitrollen')}
-                </button>
+                {eigenaar ? (
+                  <button type="button" className="gh-btn gh-primary" disabled={Boolean(bezigActie) || !apparaatId} onClick={() => void stuurApparaatOpdracht('deploy')}>
+                    <Rocket size={14} /> {tr('Розгорнути службу', 'Dienst uitrollen')}
+                  </button>
+                ) : null}
               </div>
             </div>
           </section>

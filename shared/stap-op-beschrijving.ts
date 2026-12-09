@@ -145,6 +145,8 @@ const PER_PAD: readonly Regel[] = [
     'Сервіс зовнішнього входу (GitHub, Microsoft, Apple або Discord) буде активовано після проходження самоперевірки.', 'De externe aanmeldingsdienst (GitHub, Microsoft, Apple of Discord) wordt actief na een geslaagde zelftest.', true],
   [/\/aanmeld\/vnext\/ontkoppel$/, 'Від’єднати спосіб входу', 'Een aanmeldmethode loskoppelen',
     'Через цей сервіс більше не можна буде увійти. Останній спосіб входу від’єднати не можна.', 'Via deze dienst kan men niet meer inloggen. De laatste aanmeldmethode kan niet losgekoppeld worden.', true],
+  [/\/aanmeld\/vnext\/aanbieders\/[^/]+\/beleid$/, 'Змінити доступність зовнішнього способу входу для користувачів', 'De beschikbaarheid van een externe aanmeldmethode voor gebruikers wijzigen',
+    'Користувачі зможуть або не зможуть входити та прив’язувати цей сервіс; наявні прив’язки зберігаються, а власник завжди може тестувати підключення.', 'Gebruikers kunnen deze dienst wel of niet gebruiken om in te loggen en te koppelen; bestaande koppelingen blijven bewaard en de eigenaar kan altijd testen.', true],
   [/\/profiel\/verwantschap\/samenvoegen$/, 'Об’єднати два профілі без втрати даних і вибрати вигляд', 'Twee profielen verliesvrij samenvoegen en weergave kiezen',
     'Усі прив’язки, файли та дані другого профілю перейдуть до поточного профілю з вибраним оформленням, а порожній дубль буде очищено.', 'Alle koppelingen, bestanden en gegevens van het andere profiel gaan naar het huidige profiel met de gekozen opmaak; het lege duplicaat wordt gewist.', true],
   [/\/profiel\/verwantschap\/herstellen$/, 'Відновити раніше видалений профіль і повернути доступ', 'Een eerder verwijderd profiel herstellen en toegang teruggeven',

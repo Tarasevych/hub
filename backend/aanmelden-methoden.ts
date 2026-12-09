@@ -34,12 +34,14 @@ import {
   externAutoriseerUrl,
   externIdentiteit,
   externKlaar,
+  isAanbiederVoorGebruikers,
   koppelingEigenaar,
   koppelingEigenaren,
   koppelingVoorProfielBewaren,
   maskLabel,
   type TerugUit,
 } from './aanmeld-koppel';
+import { aanbiederSleutelsOphalen, MS_UUID_RE } from './aanmeld-sleutels';
 import { registreerExtraWegen } from './aanmeld-wegen';
 import { meld } from './melder';
 import { indexeerProfielSignalen, raaktProfielActief } from './profiel-verwantschap';
@@ -247,7 +249,7 @@ export async function extraWegenVoor(deps: Pick<AanmeldWegDeps, 'vlagAan'>, user
   for (const id of EXTERN) {
     if (id === zonder) continue;
     const aan = id === 'github' ? ghAan : externAan;
-    if (aan && (await externKlaar(id)) && (await koppelingVanGebruiker(userId, id))) uit.push(id);
+    if (aan && (await isAanbiederVoorGebruikers(id)) && (await externKlaar(id)) && (await koppelingVanGebruiker(userId, id))) uit.push(id);
   }
   return uit;
 }
@@ -264,7 +266,7 @@ export async function werkendePubliek(deps: Pick<AanmeldWegDeps, 'vlagPubliek'>)
   const ghPub = externPub && (await deps.vlagPubliek(WEG_VLAG.github).catch(() => false));
   for (const id of EXTERN) {
     const aan = id === 'github' ? ghPub : externPub;
-    if (aan && (await externKlaar(id).catch(() => false))) uit.push(id);
+    if (aan && (await isAanbiederVoorGebruikers(id)) && (await externKlaar(id).catch(() => false))) uit.push(id);
   }
   return uit;
 }
@@ -423,9 +425,18 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
       const b = lichaam(rc);
       const id = str(b.id, 20) as Extern;
       if (!EXTERN.includes(id)) return fout('AANBIEDER_ONBEKEND', 404);
+      if (!(await isAanbiederVoorGebruikers(id))) return fout('AANBIEDER_UITGESCHAKELD', 403);
       const externAan = await deps.vlagPubliek('aanmelden-extern');
       const vlagAan = id === 'github' ? (externAan && (await deps.vlagPubliek(WEG_VLAG.github))) : externAan;
       if (!vlagAan || !(await externKlaar(id))) return fout('METHODE_UIT', 404);
+      const sleutels = await aanbiederSleutelsOphalen(id);
+      if (!sleutels.clientId) return fout('SLEUTELS_ONTBREKEN', 503);
+      if (sleutels.clientId === sleutels.clientSecret || sleutels.clientId.includes('~')) {
+        return fout('SLEUTEL_ONGELDIG', 400);
+      }
+      if (id === 'microsoft' && !String(process.env.AANMELD_MICROSOFT_BASIS || '').trim() && !MS_UUID_RE.test(sleutels.clientId)) {
+        return fout('SLEUTEL_ONGELDIG', 400);
+      }
       { const l = await ipLimiet(rc, 'extern', 30); if (l) return l; }
       const bereik: GithubAanmeldBereik | undefined =
         id === 'github'
