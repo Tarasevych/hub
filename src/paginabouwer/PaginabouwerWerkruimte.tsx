@@ -186,6 +186,7 @@ export default function PaginabouwerWerkruimte({
   const [zoom, setZoom] = useState<number>(100);
   const [linkerTab, setLinkerTab] = useState<LinkerTab>('elementen');
   const [voorvertoning, setVoorvertoning] = useState(false);
+  const [toonLeidraden, setToonLeidraden] = useState(false);
 
   const [geschiedenis, setGeschiedenis] = useState<GeschiedenisStap[]>([]);
   const [toekomst, setToekomst] = useState<GeschiedenisStap[]>([]);
@@ -352,15 +353,34 @@ export default function PaginabouwerWerkruimte({
     return () => window.clearTimeout(timer);
   }, [vuil, conflict, magBewerken, voorvertoning, voerOpslagUit]);
 
-  // Sneltoetsen (Ctrl+Z / Ctrl+Y / Pijltjes / Delete)
+  // Sneltoetsen (Ctrl+S / Ctrl+D / Ctrl+Z / Ctrl+Y / Escape / Pijltjes / Delete)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (magBewerken && !voorvertoning && vuil && !bezig) {
+          void voerOpslagUit();
+        }
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       const inInvoer = Boolean(
         target &&
           (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable),
       );
       if (inInvoer) return;
+
+      if (e.key === 'Escape') {
+        if (aiVoorstel) {
+          setAiVoorstel(null);
+          return;
+        }
+        if (geselecteerdId) {
+          setGeselecteerdId(null);
+          return;
+        }
+      }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -377,6 +397,16 @@ export default function PaginabouwerWerkruimte({
 
       const geselecteerd = vindKnoop(boom, geselecteerdId);
       if (!geselecteerd || geselecteerd.vergrendeld) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        const res = dupliceerKnoopInLijst(boom.wortels, geselecteerdId);
+        if (res.nieuwId) {
+          setGeselecteerdId(res.nieuwId);
+          zetBoomEnGeschiedenis({ ...boom, wortels: res.lijst });
+        }
+        return;
+      }
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
@@ -410,7 +440,7 @@ export default function PaginabouwerWerkruimte({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [boom, geselecteerdId, magBewerken, voorvertoning, ongedaanMaken, opnieuwUitvoeren, zetBoomEnGeschiedenis]);
+  }, [boom, geselecteerdId, magBewerken, voorvertoning, vuil, bezig, aiVoorstel, ongedaanMaken, opnieuwUitvoeren, zetBoomEnGeschiedenis, voerOpslagUit]);
 
   const handleKiesBlad = (bladId: string) => {
     if (!geladen) return;
@@ -528,6 +558,18 @@ export default function PaginabouwerWerkruimte({
             .catch((e) => setMelding({ soort: 'fout', tekst: vertaalBouwerFout(foutCodeUitFout(e), taal) }));
         }}
         onTerug={onTerug}
+        toonLeidraden={toonLeidraden}
+        onToggleLeidraden={() => setToonLeidraden((v) => !v)}
+        geselecteerdeKnoop={geselecteerdeKnoop}
+        onOpenLinkerTab={(tabDoel) => setLinkerTab(tabDoel)}
+        onContextPatchStijl={(patch) => {
+          if (!geselecteerdId || !magBewerken) return;
+          const res = pasKnoopAanInLijst(boom.wortels, geselecteerdId, (oud) => ({
+            ...oud,
+            stijl: { ...oud.stijl, ...patch },
+          }));
+          if (res.geraakt) zetBoomEnGeschiedenis({ ...boom, wortels: res.lijst });
+        }}
       />
 
       {conflict ? (
@@ -798,6 +840,26 @@ export default function PaginabouwerWerkruimte({
             const knoop = hero.bouw(taal, thema);
             setGeselecteerdId(knoop.id);
             zetBoomEnGeschiedenis({ ...boom, wortels: [...boom.wortels, knoop] });
+          }}
+          toonLeidraden={toonLeidraden}
+          actiefBladTitel={actiefBlad.titel}
+          siteSlug={geladen.ruimte.slug}
+          eigenDomein={geladen.ruimte.eigenDomein}
+          onOpenPublicatie={() => setPublicatieOpen(true)}
+          onOpenAiVoorKnoop={(id) => {
+            setGeselecteerdId(id);
+            setLinkerTab('ai');
+          }}
+          onVoegSectieNa={(wortelId) => {
+            const sec = PAGINABOUWER_SECTIES.find((s) => s.categorie === 'inhoud') ?? PAGINABOUWER_SECTIES[1] ?? PAGINABOUWER_SECTIES[0];
+            if (!sec) return;
+            const knoop = sec.bouw(taal, thema);
+            const idx = boom.wortels.findIndex((w) => w.id === wortelId);
+            const kopie = [...boom.wortels];
+            if (idx >= 0) kopie.splice(idx + 1, 0, knoop);
+            else kopie.push(knoop);
+            setGeselecteerdId(knoop.id);
+            zetBoomEnGeschiedenis({ ...boom, wortels: kopie });
           }}
         />
 

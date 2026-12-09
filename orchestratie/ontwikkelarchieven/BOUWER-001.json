@@ -10,7 +10,7 @@
     "agent": "antigravity",
     "repo": "Tarasevych/hub",
     "tak": "feature/bouwer-001-20261208-183802",
-    "basisCommit": "4d6d404d9375ba419e80041d9884599c81579abd",
+    "basisCommit": "d0b9843d6ae7ea55774bdcd6a275b8625b80c22e",
     "basisVersie": "20261205-202146",
     "regelsVersie": "1.9.8",
     "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
@@ -60,6 +60,10 @@
     {
       "tijd": "2026-12-08T20:10:00Z",
       "stap": "Оптимізовано LCP зображень (fetchpriority=\"high\" для першого зображення та lazy-завантаження для решти), усунуто кліпінг лівого краю широкого полотна, проведено браузерний Lighthouse- та trace-аудит і прогнано повну фінальну збірку й тести."
+    },
+    {
+      "tijd": "2026-12-09T05:35:00Z",
+      "stap": "Після підключення Chrome DevTools MCP (--autoConnect) обстежено живий редактор Wix Harmony (572 MB JS Heap, 30.2 с loadComplete, 1238 DOM-вузлів), додано контекстну під-панель, браузерну рамку полотна з доменом, 12-колонкові напрямні макета, кнопку вставки секції на межі, 6 бренд-наборів і контекстний чіп ШІ; перевірено в Chrome (Heap 11.6 MB, Accessibility 100) та перезібрано."
     }
   ],
   "keuzes": [
@@ -119,8 +123,8 @@
     { "soort": "gewijzigd", "pad": "src/dienst-tab-labels.ts", "omschrijving": "Українська й нідерландська назви вкладки конструктора." },
     { "soort": "gewijzigd", "pad": "src/menu-voorkeuren.tsx", "omschrijving": "Іконка меню для розділу конструктора." },
     { "soort": "gewijzigd", "pad": "scripts/zoek-ui-catalogus.mjs", "omschrijving": "Врахування елементів конструктора в індексаторі пошуку інтерфейсу." },
-    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Перегенерований індекс елементів пошуку (2688 елементів)." },
-    { "soort": "toegevoegd", "pad": "tests/eenheid/paginabouwer-001.test.ts", "omschrijving": "47 модульних перевірок усіх 4 етапів Paginabouwer." },
+    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Перегенерований індекс елементів пошуку (2724 елементів)." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/paginabouwer-001.test.ts", "omschrijving": "48 модульних перевірок усіх 4 етапів Paginabouwer (включно з Etappe 4d UX рівня Wix Harmony)." },
     { "soort": "toegevoegd", "pad": "tests/eenheid/paginabouwer-uitdaging.test.ts", "omschrijving": "23 змагальних і безпекових тести (XSS, CSP, RBAC, 413, honeypot, UTF-8, мовна чистота)." },
     { "soort": "toegevoegd", "pad": "orchestratie/taken/BOUWER-001.json", "omschrijving": "Реєстраційне досьє задачі BOUWER-001." },
     { "soort": "toegevoegd", "pad": "orchestratie/onderwerpen/paginabouwer.json", "omschrijving": "Тематичне досьє можливостей Paginabouwer." },
@@ -130,7 +134,7 @@
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs paginabouwer-001 && node scripts/eenheidstests.mjs paginabouwer-uitdaging && node scripts/eenheidstests.mjs werkblad-register-20261027",
-      "uitkomst": "Усі перевірки пройшли (вихід 0): paginabouwer-001 — 47/47, paginabouwer-uitdaging — 23/23, werkblad-register-20261027 — 38/38."
+      "uitkomst": "Усі перевірки пройшли (вихід 0): paginabouwer-001 — 48/48, paginabouwer-uitdaging — 23/23, werkblad-register-20261027 — 38/38."
     },
     {
       "opdracht": "npm run typecheck:server && npx tsc --noEmit -p tsconfig.json (фільтр по файлах Paginabouwer)",
@@ -138,17 +142,16 @@
     },
     {
       "opdracht": "npm run build",
-      "uitkomst": "Пройдено (вихід 0): усі 11 захисних аудитів (включно з kaart-controle, plaatsing-controle, kleur-contrast-controle, l002-audit, zoek-ui-catalogus = 2688 елементів), Vite-збірка (4510 модулів), huis-maquette, tech-bundels-controle, bouw-extensie та build:server."
+      "uitkomst": "Пройдено (вихід 0): усі 11 захисних аудитів (включно з kaart-controle, plaatsing-controle, kleur-contrast-controle, l002-audit, zoek-ui-catalogus = 2724 елементів), Vite-збірка (4514 модулів після злиття з AANMELD-001), huis-maquette, tech-bundels-controle, bouw-extensie та build:server."
     },
     {
-      "opdracht": "Chrome DevTools MCP: lighthouse_audit + performance_start_trace на http://127.0.0.1:4319/p/demo",
-      "uitkomst": "Lighthouse /p/demo (desktop): Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100 (44/44 passed, 0 помилок консолі); LCP 163 ms (TTFB 5 ms, Render delay 158 ms), CLS 0.00. Lighthouse /editor (desktop): Accessibility 100, Best Practices 100, Agentic Browsing 100, SEO 90, 0 помилок консолі."
+      "opdracht": "Chrome DevTools MCP (--autoConnect): живий аудит Wix Harmony + перевірка оновленого Paginabouwer (/editor та /p/demo)",
+      "uitkomst": "Wix Harmony: 572 MB JS Heap, 1238 DOM-вузлів, loadComplete 30210 ms, 14 клієнтських кукі, 4 помилки консолі. Paginabouwer /editor (оновлений): Heap snapshot 11.6 MB (performance.memory 6 MB used / 7 MB total), 389 DOM-вузлів, loadComplete 141 ms, 0 помилок консолі, Lighthouse Accessibility 100 / Best Practices 100 / Agentic Browsing 100 / SEO 90. Публічний /p/demo: Accessibility 100 / Best Practices 100 / SEO 100 / Agentic Browsing 100, LCP 163 ms, CLS 0.00."
     }
   ],
   "beperkingen": [
     "Прапорець paginabouwer-v1 за замовчуванням вимкнено (false) для безпечного поетапного запуску; увімкнення здійснюється власником після деплою.",
-    "Живі БД-тести PostgreSQL 18.6, інтеграція зовнішнього ШІ-ключа провайдера на сервері та міграція 0369 перевірені статично/модульними тестами, без підключення до робочої ВМ і живого сервера.",
-    "Огляд зовнішнього редактора Wix через браузер переадресував на сторінку входу users.wix.com (LOGIN_REQUIRED), тож проєктування спиралося на повну погоджену дорожню карту та розширення під вимоги Mijn Ruimte."
+    "Живі БД-тести PostgreSQL 18.6, інтеграція зовнішнього ШІ-ключа провайдера на сервері та міграція 0369 перевірені статично/модульними тестами, без підключення до робочої ВМ і живого сервера."
   ],
   "privacy": {
     "geheimenUitgesloten": true,

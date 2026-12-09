@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "BOUWER-001/20261209-055338-antigravity",
+  "taakId": "BOUWER-001",
+  "tijd": "2026-12-09T05:53:38.508Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (high)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Дослідження живого редактора Wix Harmony через Chrome DevTools MCP та впровадження контекстної під-панелі, браузерної рамки полотна, 12-колонкових напрямних макета, вставки розділів на межі, 6 бренд-наборів і контекстного чіпа ШІ"
+  },
+  "waarom": {
+    "uk": "Перенесення найкращих живих UX-практик Wix Harmony у відкритий Paginabouwer зі збереженням легкості й доступності"
+  },
+  "bouwtVoortOp": [
+    "BOUWER-001/20261208-201216-antigravity"
+  ],
+  "tak": "feature/bouwer-001-20261208-183802",
+  "pr": null,
+  "commits": [
+    "8af5bdfb81bb8f82ba728345e9333cd86bcc898d"
+  ],
+  "onderwerpen": [
+    "paginabouwer"
+  ]
+}

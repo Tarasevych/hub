@@ -293,13 +293,53 @@
   top: 0;
   z-index: 20;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.pb-bovenbalk-hoofd {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--ruimte-2);
   padding: var(--ruimte-2) var(--ruimte-3);
+}
+
+.pb-contextbalk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-2);
+  padding: 6px var(--ruimte-3);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.pb-kleur-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--line);
   background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: var(--tekst-mini);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pb-kleur-pil input[type='color'] {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .pb-bovenbalk-groep {
@@ -875,4 +915,198 @@
   border: 1px solid var(--line);
   border-radius: var(--straal-s);
   background: var(--surface);
+}
+
+/* ---------- Harmony UX: vensterbalk, hulplijnen, sectie-tussenknop, merksets, AI-context ---------- */
+
+.pb-doek-vensterbalk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  padding: 7px 12px;
+  margin-bottom: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  box-shadow: var(--schaduw-1);
+  font-size: var(--tekst-mini);
+  color: var(--text);
+}
+
+.pb-venster-knoppen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pb-venster-knoppen span {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.pb-venster-pagina {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pb-venster-pagina strong {
+  color: var(--text);
+}
+
+.pb-venster-adres {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-leidraden-laag {
+  position: absolute;
+  inset: 0;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.pb-leidraad-kol {
+  background: rgba(14, 165, 233, 0.08);
+  border-left: 1px dashed rgba(14, 165, 233, 0.35);
+  border-right: 1px dashed rgba(14, 165, 233, 0.35);
+  height: 100%;
+}
+
+.pb-knop-pil-klein {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pb-knop-pil-klein:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pb-knop-pil-klein.is-accent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pb-sectie-tussen-rij {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 6px;
+}
+
+.pb-sectie-tussen-knop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast, #ffffff);
+  font: inherit;
+  font-size: var(--tekst-mini);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--schaduw-1);
+}
+
+.pb-merk-lijst {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pb-merk-kaart {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pb-merk-kaart:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pb-merk-stalen {
+  display: inline-flex;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.pb-merk-stalen span {
+  width: 12px;
+  height: 26px;
+  display: block;
+}
+
+.pb-merk-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--tekst-mini);
+}
+
+.pb-ai-categorieen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+}
+
+.pb-ai-categorieen button {
+  justify-content: center;
+  padding: 5px 4px;
+  font-size: 11px;
+}
+
+.pb-ai-context-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--tekst-mini);
 }

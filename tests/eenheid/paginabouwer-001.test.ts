@@ -1207,5 +1207,32 @@ export async function main(): Promise<number> {
       && zandbakSrc.includes('URL.revokeObjectURL(url)'),
   );
 
+  const bovenbalkSrc = readFileSync('src/paginabouwer/BouwerBovenbalk.tsx', 'utf8');
+  check(
+    'Etappe 4d: Harmony UX — contextuele bovenbalk, vensterbalk, 12-koloms hulplijnen, sectie-tussenknop, 6 merksets en AI-contextchip',
+    bovenbalkSrc.includes('data-pb-contextbalk="1"')
+      && bovenbalkSrc.includes('data-pb-snel-toevoegen="1"')
+      && bovenbalkSrc.includes('data-pb-snel-merk="1"')
+      && bovenbalkSrc.includes('data-pb-leidraden-knop="1"')
+      && bovenbalkSrc.includes('data-pb-snel-ai="1"')
+      && bovenbalkSrc.includes('data-pb-snel-straal="1"')
+      && doekSrc.includes('data-pb-vensterbalk="1"')
+      && doekSrc.includes('data-pb-venster-domein="1"')
+      && doekSrc.includes('data-pb-leidraden="1"')
+      && doekSrc.includes('pb-leidraad-kol')
+      && doekSrc.includes('data-pb-snel="ouder"')
+      && doekSrc.includes('data-pb-snel="ai"')
+      && doekSrc.includes('data-pb-sectie-onder-toevoegen="1"')
+      && linkerSrc.includes('MERK_PAKKETTEN')
+      && linkerSrc.includes('data-pb-merk-pakketten="1"')
+      && linkerSrc.includes('data-pb-ai-context-chip="1"')
+      && (['genereer', 'toevoegen', 'ontwerp', 'zandbak'] as const).every((c) => linkerSrc.includes(`'${c}'`))
+      && werkruimteSrc.includes("key.toLowerCase() === 's'")
+      && werkruimteSrc.includes("key.toLowerCase() === 'd'")
+      && werkruimteSrc.includes("e.key === 'Escape'")
+      && werkruimteSrc.includes('onVoegSectieNa=')
+      && werkruimteSrc.includes('toonLeidraden='),
+  );
+
   return einde();
 }
