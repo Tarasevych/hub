@@ -56,7 +56,10 @@ export async function geheimenLijst(userId: string, nu = Date.now()): Promise<{ 
       const staat: GeheimStaat = st.staat === 'verlopen' ? 'verlopen' : st.staat === 'bijna' ? 'bijna' : st.staat === 'nog-niet' ? 'nog-niet' : 'ingesteld';
       voeg({ id: `vault:${v.id}`, naam: v.keyName, bron: 'vault', groep: info.groep, dienst: info.dienst, staat, gemaskeerd: MASKER, kanTonen: vaultKlaar, kanWijzigen: vaultKlaar, kanVerwijderen: true,
         doel, aangemaaktOp: v.createdAt, bijgewerktOp: v.rotatedAt || v.updatedAt, meta, vaultStaat: st.staat,
-        verlooptOp: meta.geldigTot ? Date.parse(`${meta.geldigTot}T23:59:59Z`) : undefined });
+        verlooptOp: meta.geldigTot ? Date.parse(`${meta.geldigTot}T23:59:59Z`) : undefined,
+        deprecated: Boolean(v.deprecated), canonicalId: v.canonicalId, storageLocation: v.storageLocation || 'owner_vault_v1',
+        encryptionKeyName: v.encryptionKeyName || v.keySource, encryptionFallback: Boolean(v.encryptionFallback),
+        lastEditedBy: v.lastEditedBy, version: Number(v.version || 1), clusterId: v.clusterId });
     }
   } catch (e) { console.error('[geheimen] kluis:', (e as Error).message); }
 
@@ -134,8 +137,10 @@ export function alsGebeurtenis(r: Pick<AuditRij, 'id' | 'action' | 'result' | 'd
   if (actie === 'aangemaakt' && d.purpose) delen.push(veiligTekst(d.purpose, 40));
   if (actie === 'geweigerd') { if (d.poging) delen.push(veiligTekst(d.poging, 16)); if (d.reden) delen.push(veiligTekst(d.reden, 60)); }
   if (d.reason) delen.push(veiligTekst(d.reason, 60));
+  if (d.clusterKey) delen.push(veiligTekst(d.clusterKey, 60));
+  if (d.host) delen.push(veiligTekst(d.host, 60));
   if (actie === 'overig') delen.unshift(`${actieLabel(r.action, 'uk')} (${veiligTekst(r.action, 60)})`);
-  return { id: r.id, at: r.createdAt, actie, resultaat: veiligTekst(r.result, 20), naam, wie, methode: veiligTekst(d.methode ?? '', 20), apparaat: veiligTekst(r.device ?? '', 40), info: delen.join(' · ') };
+  return { id: r.id, at: r.createdAt, actie, resultaat: veiligTekst(r.result, 20), naam, wie, methode: veiligTekst(d.methode ?? d.method ?? '', 20), apparaat: veiligTekst(r.device ?? '', 40), info: delen.join(' · ') };
 }
 
 /** Audit 19.10.2026 (A12): zelfde bron en limiet als Beheer → «Журнал» (journaalZoeken, categorie «geheimen», max. 200, ruis inbegrepen) —

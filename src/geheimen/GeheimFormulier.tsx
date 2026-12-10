@@ -1,7 +1,7 @@
 // Канонічна адаптивна форма «Сховище секретів» (UX-AI-VAULT-001):
 // єдиний компонент для admin.tarasevych.com/contour, api.tarasevych.com/vault та github.tarasevych.com/accounts.
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, Check, ClipboardCopy, Dices, Lock, RefreshCw } from 'lucide-react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { AlertTriangle, Check, ClipboardCopy, Dices, FileUp, Lock, RefreshCw } from 'lucide-react';
 import { domains } from '../canoniek-dienst';
 import { sessieDienst } from '../canoniek-navigatie';
 import GeheimInvoer from '../geheim/GeheimInvoer';
@@ -19,7 +19,12 @@ import {
   valideerEnPakGeheimIn,
   type GeheimFormulierVeld,
 } from '../../shared/geheimen-formulier';
-import { githubInstelWaarden } from '../../shared/github-koppeling';
+import {
+  extraheerEnValideerRsaPem,
+  githubInstelWaarden,
+  isGithubAppIdentifier,
+  isGithubOauthClientId,
+} from '../../shared/github-koppeling';
 import type { VaultMeta } from '../../shared/kluis-meta';
 import { foutTekst, genereerGeheim, kies, tr, type Lang } from './hulp';
 import './geheimen.css';
@@ -86,6 +91,7 @@ export function GeheimFormulier({
   const [gekopieerd, setGekopieerd] = useState<'' | 'homepage' | 'callback'>('');
   const [veldFouten, setVeldFouten] = useState<Partial<Record<GeheimFormulierVeld, Tekst>>>({});
   const [algemeneFout, setAlgemeneFout] = useState<{ code: string; tekst: string } | null>(null);
+  const [conflictPrompt, setConflictPrompt] = useState<{ clusterKey: string; count: number } | null>(null);
   const [succesMelding, setSuccesMelding] = useState('');
 
   useEffect(() => {
@@ -155,10 +161,28 @@ export function GeheimFormulier({
     }
   };
 
-  const verstuur = async (e: FormEvent) => {
-    e.preventDefault();
+  const leesPemBestand = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const tekst = (await file.text()).trim();
+    setPrivateKey(tekst);
+    const pemCheck = extraheerEnValideerRsaPem(tekst);
+    if (!pemCheck.ok) {
+      setVeldFouten((h) => ({
+        ...h,
+        privateKey: [foutTekst(pemCheck.code, 'uk'), foutTekst(pemCheck.code, 'nl')],
+      }));
+    } else {
+      wisFout('privateKey');
+    }
+  };
+
+  const verstuur = async (e?: FormEvent, extraFlags?: { replaceCanonical?: boolean; allowDuplicate?: boolean }) => {
+    e?.preventDefault();
     if (bezig || !vaultKlaar) return;
     setAlgemeneFout(null);
+    setConflictPrompt(null);
     setSuccesMelding('');
 
     const controle = valideerEnPakGeheimIn({
@@ -185,6 +209,8 @@ export function GeheimFormulier({
       const reqBody = {
         ...(context ?? { service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin }),
         ...(vasteItem?.id ? { id: vasteItem.id } : {}),
+        ...(extraFlags?.replaceCanonical ? { replaceCanonical: true } : {}),
+        ...(extraFlags?.allowDuplicate ? { allowDuplicate: true } : {}),
         name: controle.naam,
         purpose: controle.doel,
         usedBy: controle.doel,
@@ -212,6 +238,15 @@ export function GeheimFormulier({
       }
     } catch (err) {
       const code = apiFoutCode(err);
+      if (code === 'OWNER_VAULT_DUPLICATE_CONFLICT') {
+        const d = (err as { response?: { data?: { clusterKey?: string; existingVariants?: unknown[] } } })?.response?.data;
+        setConflictPrompt({
+          clusterKey: String(d?.clusterKey || controle.doel),
+          count: Array.isArray(d?.existingVariants) ? d.existingVariants.length : 1,
+        });
+        setAlgemeneFout({ code, tekst: foutTekst(code, lang) });
+        return;
+      }
       const leesbaar = foutTekst(code, lang);
       const doelVeld = foutVeldVoorServerCode(code, doel);
       if (doelVeld) {
@@ -327,23 +362,53 @@ export function GeheimFormulier({
       ) : doel === 'github-app' ? (
         <>
           <label>
-            <span>App ID</span>
+            <span>{tr(lang, 'App ID або Client ID (Iv…)', 'App ID of Client ID (Iv…)')}</span>
             <input
               data-kluis-veld='app-id'
               name='github-app-id'
-              inputMode='numeric'
               autoComplete='off'
               spellCheck={false}
               value={appId}
-              onChange={(e) => { setAppId(e.target.value); wisFout('appId'); }}
-              placeholder='123456'
+              onChange={(e) => {
+                const val = e.target.value;
+                setAppId(val);
+                const trimmed = val.trim();
+                if (isGithubOauthClientId(trimmed)) {
+                  setVeldFouten((h) => ({
+                    ...h,
+                    appId: [
+                      'Ідентифікатор Ov23… належить OAuth-застосунку GitHub, а не GitHub App.',
+                      'Een ID met Ov23… hoort bij een GitHub OAuth-app, niet bij een GitHub App.',
+                    ],
+                  }));
+                } else if (trimmed && !isGithubAppIdentifier(trimmed)) {
+                  setVeldFouten((h) => ({
+                    ...h,
+                    appId: [foutTekst('GITHUB_APP_ID_ONGELDIG', 'uk'), foutTekst('GITHUB_APP_ID_ONGELDIG', 'nl')],
+                  }));
+                } else {
+                  wisFout('appId');
+                }
+              }}
+              placeholder={tr(lang, '123456 або Iv1.…', '123456 of Iv1.…')}
               aria-invalid={!!veldFouten.appId}
             />
             {veldFouten.appId ? <small className='gm-veld-fout' data-kluis-fout='appId' role='alert'>{kies(lang, veldFouten.appId)}</small> : null}
           </label>
 
           <label>
-            <span>Private Key (PEM)</span>
+            <span>Private Key (.pem — RSA / PKCS#8)</span>
+            <label className='gm-knop' style={{ alignSelf: 'flex-start', cursor: 'pointer' }}>
+              <FileUp aria-hidden='true' />
+              <span>{tr(lang, 'Завантажити .pem-файл', '.pem-bestand uploaden')}</span>
+              <input
+                type='file'
+                accept='.pem,.key,text/plain,application/x-pem-file'
+                style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}
+                onChange={(e) => void leesPemBestand(e)}
+                data-kluis-veld='pem-upload'
+              />
+            </label>
             <GeheimInvoer
               lang={lang}
               name='github-private-key'
@@ -353,7 +418,22 @@ export function GeheimFormulier({
               max={8192}
               soort='pem'
               value={privateKey}
-              onChange={(v) => { setPrivateKey(v); wisFout('privateKey'); }}
+              onChange={(v) => {
+                setPrivateKey(v);
+                if (v.trim()) {
+                  const pemCheck = extraheerEnValideerRsaPem(v);
+                  if (!pemCheck.ok) {
+                    setVeldFouten((h) => ({
+                      ...h,
+                      privateKey: [foutTekst(pemCheck.code, 'uk'), foutTekst(pemCheck.code, 'nl')],
+                    }));
+                  } else {
+                    wisFout('privateKey');
+                  }
+                } else {
+                  wisFout('privateKey');
+                }
+              }}
               placeholder={'-----BEGIN RSA PRIVATE' + ' KEY-----\n...\n-----END RSA PRIVATE' + ' KEY-----'}
               data={{ 'kluis-veld': 'private-key' }}
             />
@@ -444,6 +524,39 @@ export function GeheimFormulier({
           <AlertTriangle aria-hidden='true' />
           <span>{algemeneFout.tekst}</span>
         </p>
+      ) : null}
+
+      {conflictPrompt ? (
+        <div className='gm-banner is-warn' data-kluis-conflict-keuze={conflictPrompt.clusterKey} role='status'>
+          <AlertTriangle aria-hidden='true' />
+          <div style={{ display: 'grid', gap: 8 }}>
+            <span>
+              {tr(
+                lang,
+                `У сховищі вже є ${conflictPrompt.count} активний запис для цієї служби. Замінити канонічний запис чи зберегти окремим дублікатом?`,
+                `Er bestaat al ${conflictPrompt.count} actief record voor deze dienst. Canoniek record vervangen of als apart duplicaat bewaren?`,
+              )}
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button
+                type='button'
+                className='gm-knop is-primair'
+                disabled={bezig}
+                onClick={() => void verstuur(undefined, { replaceCanonical: true })}
+              >
+                {tr(lang, 'Замінити канонічний запис', 'Canoniek record vervangen')}
+              </button>
+              <button
+                type='button'
+                className='gm-knop'
+                disabled={bezig}
+                onClick={() => void verstuur(undefined, { allowDuplicate: true })}
+              >
+                {tr(lang, 'Зберегти як окремий варіант', 'Als aparte variant bewaren')}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {succesMelding ? (

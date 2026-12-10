@@ -4,12 +4,14 @@
 //    (venster «Підтвердіть доступ», één bevestiging = één actie);
 //  - een getoonde waarde staat alleen in het geheugen van deze pagina en verdwijnt na 30 s, bij een andere tab of bij sluiten;
 //  - tonen, vervangen en verwijderen worden met wie/wanneer/hoe vastgelegd in het auditlogboek (nooit de waarde).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, Check, ClipboardCopy, Eye, EyeOff, History, Info, KeyRound, Link2, Lock, Map as KaartIcoon, Plus, RefreshCw, Replace, Search, ShieldCheck, Trash2, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CalendarClock, Check, ClipboardCopy, ExternalLink, Eye, EyeOff, History, Info, KeyRound, Link2, Lock, Map as KaartIcoon, Plus, RefreshCw, Replace, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { api } from '../platform/client';
 import { Venster } from '../platform/vensters';
+import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { VaultMetaBewerker, VaultMetaRegel } from '../KluisMeta';
 import { ACTIE_NAAM, BRON_NAAM, DIENSTEN, DOEL_INFO, GEHEIM_GROEPEN, GROEP_NAAM, STAAT_NAAM, VAULT_DOELEN, isVaultDoel, type Geheim, type GeheimActie, type GeheimGebeurtenis, type GeheimGroep, type VaultDoel } from '../../shared/geheimen';
+import { type ConflictCluster, type ConflictSummary } from '../../shared/kluis-conflicten';
 import { DienstLogo, GROEP_ICOON } from './logos';
 import { Avatar, Historie } from './Historie';
 import { aandacht, datum, datumTijd, filterGeheimen, filterJournaal, foutTekst, geleden, groepeer, kies, laatstePerNaam, sorteerGeheimen, standaardFilters, standaardJournaal, telStanden, tr, type Filters, type JournaalFilter, type Lang } from './hulp';
@@ -19,8 +21,14 @@ import { SleutelkaartTab, VasteLinksTab } from './Sleutelkaart';
 import { useVlag } from '../functievlag-lezen';
 import { VLAG_SLEUTELKAART } from '../../shared/sleutelkaart';
 import { VLAG_VASTE_LINKS } from '../../shared/vaste-links';
+import KluisSleutelStatus from '../kluis/KluisSleutelStatus';
+import KluisKaart from '../kluis/KluisKaart';
+import type { KluisKaartRecord } from '../kluis/kluis-taal';
+import '../kluis/kluis-gedeeld.css';
 import './geheimen.css';
 import './geheimen-maquette.css';
+
+const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictModal'));
 
 type Props = { lang: Lang; sourceOrigin: string; tabContext: string };
 type Bericht = { soort: 'ok' | 'fout' | 'info'; tekst: string } | null;
@@ -42,6 +50,10 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   // SLKAART-001: вкладки «Карта ключів» і «Сталі посилання» за прапорцями; ?weergave=… відкриває вкладку одразу (сталі посилання /go).
   const kaartVlag = useVlag(VLAG_SLEUTELKAART);
   const linksVlag = useVlag(VLAG_VASTE_LINKS);
+  const herontwerpVlag = useVlag('kluis-wizard-herontwerp-v1', false);
+  const [conflicten, setConflicten] = useState<ConflictCluster[]>([]);
+  const [conflictSummary, setConflictSummary] = useState<ConflictSummary>({ totalClusters: 0, openConflicts: 0, deprecatedCount: 0 });
+  const [actiefConflict, setActiefConflict] = useState<ConflictCluster | null>(null);
   const [weergave, setWeergave] = useState<'lijst' | 'journaal' | 'sleutelkaart' | 'vaste-links'>(() => {
     try { const w = new URLSearchParams(window.location.search).get('weergave'); return w === 'sleutelkaart' || w === 'vaste-links' || w === 'journaal' ? w : 'lijst'; } catch { return 'lijst'; }
   });
@@ -62,20 +74,26 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   const laad = useCallback(async () => {
     setLaden(true);
     try {
-      const [lijst, hist] = await Promise.all([
+      const [lijst, hist, conf] = await Promise.all([
         api.post('/api/owner/geheimen/lijst', context),
         api.post('/api/owner/geheimen/historie', { ...context, limiet: 300 }).catch(() => null),
+        herontwerpVlag
+          ? api.post('/api/owner/kluis/conflicten/lijst', { ...context, includeSingletons: false }).catch(() => null)
+          : Promise.resolve(null),
       ]);
       const d = (lijst.data || {}) as { items?: Geheim[]; vaultKlaar?: boolean };
       setItems(Array.isArray(d.items) ? d.items : []);
       setVaultKlaar(d.vaultKlaar !== false);
       const h = (hist?.data || {}) as { items?: GeheimGebeurtenis[] };
       setJournaal(Array.isArray(h.items) ? h.items : []);
+      const c = (conf?.data || {}) as { clusters?: ConflictCluster[]; summary?: ConflictSummary };
+      setConflicten(Array.isArray(c.clusters) ? c.clusters : []);
+      setConflictSummary(c.summary ?? { totalClusters: 0, openConflicts: 0, deprecatedCount: 0 });
     } catch (e) {
       setBericht({ soort: 'fout', tekst: tr(lang, 'Не вдалося завантажити секрети: ', 'Geheimen laden mislukt: ') + foutTekst(apiFout(e), lang) });
     }
     setLaden(false);
-  }, [context, lang]);
+  }, [context, herontwerpVlag, lang]);
 
   useEffect(() => { void laad(); }, [laad]);
 
@@ -191,7 +209,77 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   };
   const rest = getoond ? Math.max(0, Math.ceil((getoond.tot - nu) / 1000)) : 0;
 
+  const clusterVoorGeheim = useMemo(() => {
+    const map = new Map<string, ConflictCluster>();
+    for (const cl of conflicten) {
+      for (const v of cl.variants) {
+        if (v.recordId && v.source !== 'env' && v.source !== 'platform') {
+          map.set(v.recordId, cl);
+        }
+        if (v.keyName) {
+          map.set(`name:${v.keyName}`, cl);
+        }
+      }
+    }
+    return map;
+  }, [conflicten]);
+
+  const naarKluisKaartRecord = (g: Geheim): KluisKaartRecord => {
+    const l = laatste.get(g.naam);
+    return {
+      id: g.bron === 'vault' ? vaultId(g) : g.id,
+      naam: g.naam,
+      doel: g.doel || 'other',
+      gebruiktDoor: g.doel,
+      groep: g.groep,
+      dienst: g.dienst,
+      staat: g.staat,
+      bron: g.bron,
+      opslag: g.storageLocation || (g.bron === 'vault' ? 'owner_vault_v1' : g.bron === 'env' ? 'server_env' : 'runtime_config'),
+      versleutelingSleutel:
+        g.encryptionKeyName ||
+        (g.bron === 'vault' ? 'OWNER_VAULT_ENCRYPTION_KEY_V1' : undefined),
+      fallbackSleutel: Boolean(g.encryptionFallback),
+      algoritme: g.bron === 'vault' ? 'AES-256-GCM' : undefined,
+      aangemaaktOp: g.aangemaaktOp,
+      bijgewerktOp: g.bijgewerktOp,
+      geroteerdOp: g.bijgewerktOp,
+      laatstBewerktDoor: g.lastEditedBy ?? (l ? { userId: l.wie.id, naam: l.wie.naam, email: l.wie.email, bron: 'kluis' } : undefined),
+      meta: g.meta,
+      versie: g.version,
+      verouderd: Boolean(g.deprecated),
+      kanoniekId: g.canonicalId,
+      clusterId: g.clusterId,
+      bewerkbaar: g.bron === 'vault' && g.kanWijzigen,
+      onthulbaar: g.bron === 'vault' && g.kanTonen,
+      verwijderbaar: g.bron === 'vault',
+      uitleg: g.notitie ? kies(lang, g.notitie) : g.beheerdIn ? kies(lang, g.beheerdIn) : undefined,
+    };
+  };
+
   const kaart = (g: Geheim) => {
+    if (herontwerpVlag) {
+      const cluster = clusterVoorGeheim.get(vaultId(g)) || clusterVoorGeheim.get(`name:${g.naam}`);
+      const rec = naarKluisKaartRecord(g);
+      return (
+        <KluisKaart
+          key={g.id}
+          lang={lang}
+          context={context}
+          record={rec}
+          cluster={cluster}
+          onVernieuw={laad}
+          onOpenConflict={(cl) => setActiefConflict(cl)}
+          onVerwijder={g.bron === 'vault' ? () => setVerwijderen({ item: g, typed: '' }) : undefined}
+          dataAttributen={{
+            'data-gm-geheim': g.naam,
+            'data-gm-staat': g.staat,
+            'data-gm-bron': g.bron,
+            ...(aandacht(g) ? { 'data-aandacht': '' } : {}),
+          }}
+        />
+      );
+    }
     const isGetoond = getoond?.id === g.id;
     const l = laatste.get(g.naam);
     return (
@@ -252,6 +340,45 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
         <p>{tr(lang, 'Показ, заміна й видалення — лише після підтвердження ключем доступу, кодом із застосунку або кодом відновлення; одне підтвердження діє на одну дію. Кожна дія (хто, коли, що, чим підтверджено) пишеться в журнал аудиту — без самого значення.', 'Tonen, vervangen en verwijderen kan alleen na bevestiging met passkey, app-code of herstelcode; één bevestiging geldt voor één actie. Elke actie (wie, wanneer, wat, waarmee bevestigd) wordt gelogd in het auditlogboek — zonder de waarde zelf.')}</p>
       </div>
       {!vaultKlaar ? <p className='gm-banner is-bad' role='alert'><AlertTriangle aria-hidden='true' />{tr(lang, 'Шифрування сховища недоступне на сервері (OWNER_VAULT_ENCRYPTION_KEY_V1): нові секрети зараз не зберігаються.', 'Kluisversleuteling is niet beschikbaar op de server (OWNER_VAULT_ENCRYPTION_KEY_V1): nieuwe geheimen worden nu niet opgeslagen.')}</p> : null}
+      {herontwerpVlag ? (
+        <>
+          <nav className='kl-kruisnavigatie' aria-label={tr(lang, 'Швидкий перехід між екранами ключів', 'Snelle navigatie tussen sleutelschermen')}>
+            <a href={canonicalNavigationUrl('api', 'vault', lang)}>
+              <KeyRound aria-hidden='true' size={15} />
+              {tr(lang, 'API-сховище (api/vault)', 'API-kluis (api/vault)')}
+              <ExternalLink aria-hidden='true' size={14} />
+            </a>
+            <a href={canonicalNavigationUrl('api', 'verbindingen', lang)}>
+              <Link2 aria-hidden='true' size={15} />
+              {tr(lang, 'Реєстр підключень', 'Koppelingenregister')}
+              <ExternalLink aria-hidden='true' size={14} />
+            </a>
+            <a href={`${canonicalNavigationUrl('admin', 'directories', lang)}#wizard`}>
+              <ShieldCheck aria-hidden='true' size={15} />
+              {tr(lang, 'Майстер підключень', 'Koppelwizard')}
+              <ExternalLink aria-hidden='true' size={14} />
+            </a>
+          </nav>
+          <KluisSleutelStatus lang={lang} context={context} />
+          {conflictSummary.openConflicts > 0 ? (
+            <div className='kl-melding is-warn' data-kluis-conflict-banner='true' role='status' style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <span>
+                <AlertTriangle aria-hidden='true' size={16} />{' '}
+                {tr(
+                  lang,
+                  `Виявлено відкритих конфліктів або дублікатів: ${conflictSummary.openConflicts}. Розгорніть підсвічений кластер або відкрийте порівняння.`,
+                  `Openstaande conflicten of duplicaten gedetecteerd: ${conflictSummary.openConflicts}. Klap het gemarkeerde cluster uit of open de vergelijking.`,
+                )}
+              </span>
+              {conflicten[0] ? (
+                <button type='button' className='kl-knop is-primair' onClick={() => setActiefConflict(conflicten[0])}>
+                  {tr(lang, 'Вирішити перший конфлікт', 'Eerste conflict oplossen')}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
       {bericht ? <p className={`gm-banner is-${bericht.soort}`} role={bericht.soort === 'fout' ? 'alert' : 'status'}>{bericht.soort === 'fout' ? <AlertTriangle aria-hidden='true' /> : bericht.soort === 'ok' ? <Check aria-hidden='true' /> : <Info aria-hidden='true' />}<span>{bericht.tekst}</span><button type='button' className='gm-sluit' aria-label={tr(lang, 'Закрити повідомлення', 'Melding sluiten')} onClick={() => setBericht(null)}><X aria-hidden='true' /></button></p> : null}
 
       <div className='gm-tegels'>
@@ -288,10 +415,25 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
           {GEHEIM_GROEPEN.filter((gr) => telPerGroep.get(gr)).map((gr) => { const Ic = GROEP_ICOON[gr]; return <button key={gr} type='button' data-gm-groep={gr} className={filters.groep === gr ? 'is-actief' : ''} onClick={() => setFilters({ ...filters, groep: gr })}><Ic aria-hidden />{kies(lang, GROEP_NAAM[gr])}<i>{telPerGroep.get(gr)}</i></button>; })}
         </div>
 
-        {groepen.length ? groepen.map(([gr, lijst]) => { const Ic = GROEP_ICOON[gr]; return (
+        {groepen.length ? groepen.map(([gr, lijst]) => {
+          const Ic = GROEP_ICOON[gr];
+          const getoondeClusters = new Set<string>();
+          const gefilterdeLijst = herontwerpVlag
+            ? lijst.flatMap((g) => {
+                const cl = clusterVoorGeheim.get(vaultId(g)) || clusterVoorGeheim.get(`name:${g.naam}`);
+                if (!cl || (cl.variants.length <= 1 && !cl.hasConflict)) return [g];
+                if (getoondeClusters.has(cl.clusterKey)) return [];
+                getoondeClusters.add(cl.clusterKey);
+                const canoniek = cl.canonicalRecordId
+                  ? lijst.find((x) => vaultId(x) === cl.canonicalRecordId) ?? g
+                  : g;
+                return [canoniek];
+              })
+            : lijst;
+          return (
           <section key={gr} className='gm-groep' data-gm-groepssectie={gr}>
-            <h3><Ic aria-hidden />{kies(lang, GROEP_NAAM[gr])}<i>{lijst.length}</i></h3>
-            <div className='gm-lijst'>{lijst.map(kaart)}</div>
+            <h3><Ic aria-hidden />{kies(lang, GROEP_NAAM[gr])}<i>{gefilterdeLijst.length}</i></h3>
+            <div className='gm-lijst'>{gefilterdeLijst.map(kaart)}</div>
           </section>); }) : <p className='gm-leeg'>{items.length ? tr(lang, 'Нічого не знайдено за цими фільтрами.', 'Niets gevonden met deze filters.') : tr(lang, 'Секретів ще немає. Додайте перший.', 'Nog geen geheimen. Voeg het eerste toe.')} {filters.zoek || filters.groep !== 'alle' || filters.staat !== 'alle' || filters.bron !== 'alle' ? <button type='button' className='gm-link' onClick={() => setFilters(standaardFilters)}>{tr(lang, 'Скинути фільтри', 'Filters wissen')}</button> : null}</p>}
       </> : (
         <div className='gm-journaal' data-gm-journaal>
@@ -375,6 +517,20 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
             }}
           />
         </Venster>
+      ) : null}
+
+      {actiefConflict && herontwerpVlag ? (
+        <Suspense fallback={null}>
+          <KluisConflictModalLazy
+            lang={lang}
+            context={context}
+            cluster={actiefConflict}
+            onSluit={() => setActiefConflict(null)}
+            onOpgelost={async () => {
+              await laad();
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {verwijderen ? (

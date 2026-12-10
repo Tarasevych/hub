@@ -5,17 +5,28 @@
 // Wat hier bewust NIET gebeurt: een geheim tonen, een geheim loggen, een geheim in een URL zetten. Het secret-veld gaat als
 // POST naar de bestaande kluisroute (passkey/TOTP via client.ts → stap-op) en wordt daarna leeggemaakt. De server stuurt codes
 // terug (shared/integraties-wizard.ts WIZARD_CODES), de browser kiest de taal.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardCopy, ExternalLink, KeyRound, RefreshCw, ServerCog, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { CheckCircle2, ClipboardCopy, ExternalLink, Eye, EyeOff, FileUp, GitCompareArrows, KeyRound, Lock, RefreshCw, ServerCog, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { api } from '../platform/client';
 import Logo from '../merk/MerkLogo';
+import { canonicalNavigationUrl } from '../canoniek-navigatie';
+import { useVlag } from '../functievlag-lezen';
+import HulpVraag from '../hulp/HulpVraag';
 import { integratie } from '../../shared/integraties-catalogus';
 import {
   WIZARD_PROVIDERS, WIZARD_STAPPEN, geldigSecret, geldigeClientId, geldigeStripeSleutel, googleKluisTekst, wizardCodeTekst,
   type WizardProvider, type WizardProviderId, type WizardWaarde,
 } from '../../shared/integraties-wizard';
-import { leesAppSleutel, leesOauthApp } from '../../shared/github-koppeling';
+import { extraheerEnValideerRsaPem, isGithubAppIdentifier, isGithubOauthClientId, leesOauthApp, valideerGithubAppInvoer } from '../../shared/github-koppeling';
+import type { ConflictCluster, ConflictSummary } from '../../shared/kluis-conflicten';
 import GeheimInvoer from '../geheim/GeheimInvoer';
+import KluisSleutelStatus from '../kluis/KluisSleutelStatus';
+import KluisHulpPopover from '../kluis/KluisHulpPopover';
+import { kies, kluisFoutTekst, type KluisContext } from '../kluis/kluis-taal';
+import '../kluis/kluis-gedeeld.css';
+
+const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictModal'));
+const KluisNotitiesLazy = lazy(() => import('../kluis/KluisNotities'));
 
 type Lang = 'uk' | 'nl';
 type Stand = 'ok' | 'let-op' | 'fout' | 'onbekend';
@@ -49,24 +60,51 @@ function Kopieer({ tekst, lang, label }: { tekst: string; lang: Lang; label: str
 export default function Wizard({ lang, context, onGewijzigd }: Props) {
   const tr = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const t = (x: readonly [string, string]) => x[lang === 'uk' ? 0 : 1];
+  const herontwerpVlag = useVlag('kluis-wizard-herontwerp-v1', false);
+  const kluisContext = useMemo<KluisContext>(() => ({
+    service: String(context?.service || 'admin'),
+    tabContext: String(context?.tabContext || ''),
+    sourceOrigin: typeof context?.sourceOrigin === 'string' ? context.sourceOrigin : (typeof location !== 'undefined' ? location.origin : ''),
+  }), [context]);
   const [stand, setStand] = useState<WizardStand | null>(null);
   const [laden, setLaden] = useState(true);
   const [fout, setFout] = useState('');
   const [open, setOpen] = useState<WizardProviderId>('google');
   const [bezig, setBezig] = useState<'' | `test:${WizardProviderId}` | `save:${WizardProviderId}`>('');
   const [bericht, setBericht] = useState<{ voor: WizardProviderId; soort: 'ok' | 'fout'; tekst: string } | null>(null);
+  const [ghFouten, setGhFouten] = useState<{ identifier?: string; privateKey?: string }>({});
+  const [pemZichtbaar, setPemZichtbaar] = useState(false);
+  const [conflicten, setConflicten] = useState<ConflictCluster[]>([]);
+  const [conflictSummary, setConflictSummary] = useState<ConflictSummary>({ totalClusters: 0, openConflicts: 0, deprecatedCount: 0 });
+  const [actiefConflict, setActiefConflict] = useState<ConflictCluster | null>(null);
+  const [conflictPrompt, setConflictPrompt] = useState<{ providerId: WizardProviderId; clusterKey: string; count: number } | null>(null);
   // Invoer per provider. Het secret blijft alleen in de React-state tot het is verzonden; nooit in browseropslag, nooit in een URL.
   const [invoer, setInvoer] = useState<Record<WizardProviderId, { id: string; secret: string; pem: string }>>({ google: { id: '', secret: '', pem: '' }, microsoft: { id: '', secret: '', pem: '' }, github: { id: '', secret: '', pem: '' }, 'github-app': { id: '', secret: '', pem: '' }, stripe: { id: '', secret: '', pem: '' } });
 
   const laad = useCallback(async () => {
     setLaden(true); setFout('');
-    try { setStand((await api.post('/api/owner/admin/integraties/wizard/stand', context)).data as WizardStand); }
+    try {
+      const [standRes, confRes] = await Promise.all([
+        api.post('/api/owner/admin/integraties/wizard/stand', context),
+        herontwerpVlag ? api.post('/api/owner/kluis/conflicten/lijst', { ...kluisContext, includeSingletons: false }).catch(() => null) : Promise.resolve(null),
+      ]);
+      setStand(standRes.data as WizardStand);
+      if (confRes?.data) {
+        setConflicten(Array.isArray(confRes.data.clusters) ? confRes.data.clusters : []);
+        setConflictSummary(confRes.data.summary ?? { totalClusters: 0, openConflicts: 0, deprecatedCount: 0 });
+      }
+    }
     catch { setStand(null); setFout(tr('Не вдалося прочитати стан майстра з сервера.', 'De stand van de wizard kon niet van de server worden gelezen.')); }
     setLaden(false);
-  }, [context]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [context, herontwerpVlag, kluisContext]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void laad(); }, [laad]);
 
-  const foutTekst = (e: unknown) => { const code = String((e as Error)?.message || ''); return KLUIS_FOUTEN[code] ? t(KLUIS_FOUTEN[code]) : tr(`Не вдалося виконати дію${code ? ` (${code})` : ''}.`, `De actie is niet gelukt${code ? ` (${code})` : ''}.`); };
+  const foutTekst = (e: unknown) => {
+    const resErr = (e as { response?: { data?: { error?: unknown; reasonCode?: unknown } } })?.response?.data;
+    const code = String(resErr?.error || resErr?.reasonCode || (e as Error)?.message || '').trim();
+    if (KLUIS_FOUTEN[code]) return t(KLUIS_FOUTEN[code]);
+    return code ? kluisFoutTekst(code, lang) : tr('Не вдалося виконати дію.', 'De actie is niet gelukt.');
+  };
 
   const controleer = async (p: WizardProvider) => {
     setBezig(`test:${p.id}`); setBericht(null);
@@ -79,18 +117,39 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
     setBezig('');
   };
 
+  const leesPemBestand = async (e: ChangeEvent<HTMLInputElement>) => {
+    const bestand = e.target.files?.[0];
+    e.target.value = '';
+    if (!bestand) return;
+    const inhoud = (await bestand.text()).trim();
+    setInvoer((x) => ({ ...x, 'github-app': { ...x['github-app'], pem: inhoud } }));
+    const pemCheck = extraheerEnValideerRsaPem(inhoud);
+    if (!pemCheck.ok) {
+      setGhFouten((f) => ({ ...f, privateKey: kluisFoutTekst(pemCheck.code, lang) }));
+    } else {
+      setGhFouten((f) => ({ ...f, privateKey: undefined }));
+    }
+  };
+
   /** Client id + secret → kluis (bestaande route met passkey/TOTP). Daarna cache wissen en de stand opnieuw lezen. */
-  const bewaar = async (p: WizardProvider) => {
+  const bewaar = async (p: WizardProvider, extraFlags?: { replaceCanonical?: boolean; allowDuplicate?: boolean }) => {
     const v = invoer[p.id];
     let waarde = '';
+    setConflictPrompt(null);
     if (p.id === 'stripe') {
       // Alleen een BEPERKTE sleutel (rk_…): een volledige geheime sleutel kan geld verplaatsen en hoort niet bij een leeshulpmiddel.
       if (!geldigeStripeSleutel(v.secret)) { setBericht({ voor: p.id, soort: 'fout', tekst: tr('Потрібен обмежений ключ (rk_live_… або rk_test_…); повний секретний ключ sk_… сайт не прийме.', 'Een beperkte sleutel is nodig (rk_live_… of rk_test_…); een volledige geheime sleutel sk_… neemt de site niet aan.') }); return; }
       waarde = v.secret.trim();
     } else if (p.id === 'github-app') {
-      const s = leesAppSleutel(v.pem);
-      if (!s) { setBericht({ voor: p.id, soort: 'fout', tekst: tr('Очікується «app_id: <число>» і повний PEM приватного ключа.', 'Verwacht «app_id: <getal>» en de volledige PEM van de persoonlijke sleutel.') }); return; }
-      waarde = v.pem.trim();
+      const check = valideerGithubAppInvoer({ identifier: v.id, privateKey: v.pem });
+      if (!check.ok) {
+        const tekst = kies(lang, check.fout);
+        setGhFouten({ [check.veld]: tekst });
+        setBericht({ voor: p.id, soort: 'fout', tekst });
+        return;
+      }
+      setGhFouten({});
+      waarde = check.tekst;
     } else {
       const id = v.id.trim(), secret = v.secret.trim();
       if (!geldigeClientId(p.id, id)) { setBericht({ voor: p.id, soort: 'fout', tekst: tr('Client ID має неправильний формат.', 'Client ID heeft een ongeldig formaat.') }); return; }
@@ -100,15 +159,34 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
     }
     setBezig(`save:${p.id}`); setBericht(null);
     try {
-      const r = await api.post('/api/owner/api-platform/vault/save', { ...context, name: p.kluisNaam, purpose: p.kluisDoel, usedBy: p.kluisDoel, value: waarde });
+      const r = await api.post('/api/owner/api-platform/vault/save', {
+        ...context,
+        name: p.kluisNaam,
+        purpose: p.kluisDoel,
+        usedBy: p.kluisDoel,
+        value: waarde,
+        ...(extraFlags?.replaceCanonical ? { replaceCanonical: true } : {}),
+        ...(extraFlags?.allowDuplicate ? { allowDuplicate: true } : {}),
+      });
       const d = (r as { data?: Record<string, unknown> })?.data || {};
       if (d.plaintext || d.value || d.secret) throw new Error('LEK');
       setInvoer((x) => ({ ...x, [p.id]: { id: '', secret: '', pem: '' } }));
+      setGhFouten({});
       await api.post('/api/owner/admin/integraties/wizard/vernieuwen', context).catch(() => undefined);
       await laad();
       setBericht({ voor: p.id, soort: 'ok', tekst: tr('Збережено у зашифрованому сховищі. Дію записано в журнал. Натисніть «Перевірити».', 'Opgeslagen in de versleutelde kluis. De actie staat in het logboek. Kies «Controleren».') });
       onGewijzigd?.();
-    } catch (e) { setBericht({ voor: p.id, soort: 'fout', tekst: foutTekst(e) }); }
+    } catch (e) {
+      const resData = (e as { response?: { data?: { error?: string; clusterKey?: string; existingVariants?: unknown[] } } })?.response?.data;
+      if (resData?.error === 'OWNER_VAULT_DUPLICATE_CONFLICT') {
+        setConflictPrompt({
+          providerId: p.id,
+          clusterKey: String(resData.clusterKey || p.kluisDoel || p.id),
+          count: Array.isArray(resData.existingVariants) ? resData.existingVariants.length : 1,
+        });
+      }
+      setBericht({ voor: p.id, soort: 'fout', tekst: foutTekst(e) });
+    }
     setBezig('');
   };
 
@@ -126,6 +204,45 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
   return (
     <div className='il-w' data-integraties-wizard='v1'>
       <p className='il-w-intro'>{tr('Зовнішні консолі (Google Cloud, Microsoft Entra, GitHub) вимагають вашого входу й згоди — це сайт зробити за вас не може. Усе інше майстер робить сам: готові адреси, перевірка у сервісу, збереження у сховищі. Значення секретів ніколи не показуються й не потрапляють у журнал.', 'De externe consoles (Google Cloud, Microsoft Entra, GitHub) vragen uw eigen aanmelding en toestemming — dat kan de site niet voor u doen. Al het andere doet de wizard: kant-en-klare adressen, controle bij de dienst, opslaan in de kluis. Waarden van geheimen worden nooit getoond en komen nooit in het logboek.')}</p>
+      {herontwerpVlag ? (
+        <>
+          <nav className='kl-kruisnavigatie' aria-label={tr('Повʼязані екрани ключів', 'Gerelateerde sleutelschermen')}>
+            <a href={canonicalNavigationUrl('admin', 'contour', lang)}>
+              <Lock aria-hidden='true' size={15} />
+              {tr('Секрети й ключі (admin/contour)', 'Geheimen en sleutels (admin/contour)')}
+              <ExternalLink aria-hidden='true' size={14} />
+            </a>
+            <a href={canonicalNavigationUrl('api', 'vault', lang)}>
+              <KeyRound aria-hidden='true' size={15} />
+              {tr('API-сховище (api/vault)', 'API-kluis (api/vault)')}
+              <ExternalLink aria-hidden='true' size={14} />
+            </a>
+            <a href={canonicalNavigationUrl('api', 'verbindingen', lang)}>
+              <ServerCog aria-hidden='true' size={15} />
+              {tr('Реєстр підключень', 'Koppelingenregister')}
+              <ExternalLink aria-hidden='true' size={14} />
+            </a>
+          </nav>
+          <KluisSleutelStatus lang={lang} context={kluisContext} />
+          {conflictSummary.openConflicts > 0 ? (
+            <div className='kl-melding is-warn' data-kluis-conflict-banner='true' role='status' style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <span>
+                <TriangleAlert aria-hidden='true' size={16} />{' '}
+                {tr(
+                  `У сховищі виявлено конфлікти/дублікати: ${conflictSummary.openConflicts}.`,
+                  `Conflicten/duplicaten gedetecteerd in de kluis: ${conflictSummary.openConflicts}.`,
+                )}
+              </span>
+              {conflicten[0] ? (
+                <button type='button' className='kl-knop is-primair' onClick={() => setActiefConflict(conflicten[0])}>
+                  <GitCompareArrows aria-hidden='true' size={15} />
+                  {tr('Вирішити конфлікт', 'Conflict oplossen')}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
       {fout ? <p className='il-melding' role='alert'>{fout}</p> : null}
 
       {/* Serversleutels: zonder MAIL_APP_WACHTWOORD_SLEUTEL_V1 werkt mail met app-wachtwoord stil niet — daarom hier, hardop. */}
@@ -152,11 +269,13 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
           const isOpen = open === p.id;
           const v = invoer[p.id];
           const b = bericht?.voor === p.id ? bericht : null;
+          const pConflict = conflicten.find((cl) => cl.hasConflict && (cl.purpose === p.kluisDoel || (p.kluisDoel ? cl.clusterKey === `purpose:${p.kluisDoel}` : false)));
           return (
             <section key={p.id} className='il-w-kaart' data-provider={p.id} data-open={isOpen ? 'ja' : 'nee'}>
               <button type='button' className='il-w-kop' aria-expanded={isOpen} aria-controls={`il-w-${p.id}`} onClick={() => setOpen(p.id)}>
                 <Logo id={p.catalogusId} naam={cat?.naam || p.naam} logo={cat?.logo || ''} />
                 <span className='il-w-titel'><strong>{p.naam}</strong><small>{ps ? bronTekst(ps) : laden ? tr('читаємо стан…', 'stand lezen…') : ''}{ps?.clientId ? ` · ${ps.clientId}` : ''}</small></span>
+                {pConflict ? <span className='kl-badge is-warn' data-wizard-conflict={p.id}>{tr('Конфлікт', 'Conflict')}</span> : null}
                 {chip(ps)}
               </button>
               {isOpen ? (
@@ -192,16 +311,150 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
                   </section>
 
                   <section className='il-d-sectie'>
-                    <h4><ShieldCheck aria-hidden />{tr('Збереження на сервері', 'Opslaan op de server')}</h4>
+                    <h4>
+                      <ShieldCheck aria-hidden />
+                      {tr('Збереження на сервері', 'Opslaan op de server')}
+                      {p.id === 'github-app' ? (
+                        <HulpVraag
+                          k='wizard.github-app.id-of-client-id'
+                          lang={lang}
+                          meer={[['wizard.github-app.pem-sleutel', 'Приватний ключ (.pem)', 'Privésleutel (.pem)']]}
+                        />
+                      ) : null}
+                    </h4>
+                    {pConflict ? (
+                      <div className='kl-melding is-warn' style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <span>{tr('Для цього провайдера виявлено дублікат або конфлікт у сховищі.', 'Voor deze provider is een duplicaat of conflict in de kluis gevonden.')}</span>
+                        <button type='button' className='kl-knop is-primair' onClick={() => setActiefConflict(pConflict)}>
+                          <GitCompareArrows aria-hidden='true' size={15} />
+                          {tr('Порівняти й вирішити', 'Vergelijken en oplossen')}
+                        </button>
+                      </div>
+                    ) : null}
                     {p.kluisDoel ? (
                       <form className='il-w-formulier' onSubmit={(e) => { e.preventDefault(); void bewaar(p); }} autoComplete='off'>
                         {p.id === 'google' && stand && !stand.isEigenaar ? <p className='il-d-noot' data-let-op='ja'>{tr('Ви не власник сайту (OWNER_EMAIL): Google-клієнт зі сховища читається лише зі сховища власника. Збережіть його під обліковим записом власника або через серверну команду.', 'U bent niet de eigenaar (OWNER_EMAIL): de Google-client uit de kluis wordt alleen uit de kluis van de eigenaar gelezen. Sla hem op onder het eigenaarsaccount of via de serveropdracht.')}</p> : null}
                         {p.id === 'stripe' ? (
                           <label className='il-w-veld'><span>{tr('Обмежений ключ (restricted key)', 'Beperkte sleutel (restricted key)')}</span><GeheimInvoer lang={lang} value={v.secret} onChange={(secret) => setInvoer((x) => ({ ...x, [p.id]: { ...x[p.id], secret } }))} autoComplete='new-password' spellCheck={false} placeholder='rk_live_…' max={8192} soort='integratie' data={{ geheim: 'ja' }} /></label>
                         ) : p.id === 'github-app' ? (
-                          <label className='il-w-veld'><span>{tr('App ID + приватний ключ (PEM)', 'App ID + persoonlijke sleutel (PEM)')}</span>
-                            <GeheimInvoer lang={lang} value={v.pem} onChange={(pem) => setInvoer((x) => ({ ...x, [p.id]: { ...x[p.id], pem } }))} rijen={6} spellCheck={false} autoComplete='off' max={16384} soort='pem' placeholder={'app_id: 123456\n-----BEGIN RSA PRIVATE' + ' KEY-----\n…\n-----END RSA PRIVATE' + ' KEY-----' /* opgeknipt: anders ziet de geheimenscan van de uitrol deze placeholder als sleutel */} data={{ geheim: 'ja' }} />
-                          </label>
+                          <div className='kl-gh-app-raster' data-wizard-github-app='twee-velden'>
+                            <div className='il-w-veld'>
+                              <div className='kl-gh-pem-kop'>
+                                <label htmlFor='wizard-gh-app-id'>
+                                  <span>{tr('App ID або Client ID GitHub App (не Ov23…)', 'App ID of Client ID van GitHub App (geen Ov23…)')}</span>
+                                </label>
+                                <KluisHulpPopover
+                                  lang={lang}
+                                  doel='github-app'
+                                  knopLabel={tr('Де знайти App ID / Client ID на GitHub', 'Waar vind ik App ID / Client ID op GitHub')}
+                                />
+                              </div>
+                              <input
+                                id='wizard-gh-app-id'
+                                type='text'
+                                value={v.id}
+                                onChange={(e) => {
+                                  const next = e.target.value;
+                                  setInvoer((x) => ({ ...x, 'github-app': { ...x['github-app'], id: next } }));
+                                  const trimmed = next.trim();
+                                  if (isGithubOauthClientId(trimmed)) {
+                                    setGhFouten((f) => ({
+                                      ...f,
+                                      identifier: tr(
+                                        'Ідентифікатор Ov23… належить OAuth-застосунку GitHub, а не GitHub App. Оберіть вкладку GitHub OAuth або введіть App ID / Iv….',
+                                        'ID Ov23… hoort bij een GitHub OAuth-app, niet bij een GitHub App. Kies het tabblad GitHub OAuth of vul het App ID / Iv… in.',
+                                      ),
+                                    }));
+                                  } else if (trimmed && !isGithubAppIdentifier(trimmed)) {
+                                    setGhFouten((f) => ({
+                                      ...f,
+                                      identifier: kluisFoutTekst('GITHUB_APP_ID_ONGELDIG', lang),
+                                    }));
+                                  } else {
+                                    setGhFouten((f) => ({ ...f, identifier: undefined }));
+                                  }
+                                }}
+                                autoComplete='off'
+                                spellCheck={false}
+                                inputMode='text'
+                                placeholder={tr('123456 або Iv1.… / Iv23li…', '123456 of Iv1.… / Iv23li…')}
+                                aria-invalid={Boolean(ghFouten.identifier)}
+                                data-wizard-veld='github-app-identifier'
+                              />
+                              {ghFouten.identifier ? (
+                                <p className='kl-melding is-fout' role='alert' data-wizard-fout='identifier'>
+                                  {ghFouten.identifier}
+                                </p>
+                              ) : null}
+                            </div>
+
+                            <div className='il-w-veld'>
+                              <div className='kl-gh-pem-kop'>
+                                <label htmlFor='wizard-gh-app-pem'>
+                                  <span>{tr('Приватний ключ GitHub App (.pem — RSA / PKCS#8)', 'Privésleutel van GitHub App (.pem — RSA / PKCS#8)')}</span>
+                                </label>
+                                <div className='kl-kaart-acties'>
+                                  <label className='kl-upload-label'>
+                                    <FileUp aria-hidden='true' size={16} />
+                                    <span>{tr('Завантажити .pem-файл', '.pem-bestand uploaden')}</span>
+                                    <input
+                                      type='file'
+                                      accept='.pem,.key,text/plain,application/x-pem-file'
+                                      className='kl-sr-alleen'
+                                      onChange={(e) => void leesPemBestand(e)}
+                                      data-wizard-veld='github-app-pem-upload'
+                                    />
+                                  </label>
+                                  <button
+                                    type='button'
+                                    className='kl-knop is-icoon'
+                                    aria-pressed={pemZichtbaar}
+                                    aria-label={pemZichtbaar ? tr('Приховати текст PEM', 'PEM-tekst verbergen') : tr('Показати текст PEM', 'PEM-tekst tonen')}
+                                    onClick={() => setPemZichtbaar((z) => !z)}
+                                    data-wizard-actie='pem-zichtbaarheid'
+                                  >
+                                    {pemZichtbaar ? <EyeOff aria-hidden='true' size={16} /> : <Eye aria-hidden='true' size={16} />}
+                                  </button>
+                                  <KluisHulpPopover
+                                    lang={lang}
+                                    doel='github-app'
+                                    knopLabel={tr('Вимоги до .pem ключа (RS256)', 'Vereisten voor .pem-sleutel (RS256)')}
+                                  />
+                                </div>
+                              </div>
+                              <GeheimInvoer
+                                id='wizard-gh-app-pem'
+                                lang={lang}
+                                value={v.pem}
+                                onChange={(pem) => {
+                                  setInvoer((x) => ({ ...x, 'github-app': { ...x['github-app'], pem } }));
+                                  if (pem.trim()) {
+                                    const pemCheck = extraheerEnValideerRsaPem(pem);
+                                    if (!pemCheck.ok) {
+                                      setGhFouten((f) => ({ ...f, privateKey: kluisFoutTekst(pemCheck.code, lang) }));
+                                    } else {
+                                      setGhFouten((f) => ({ ...f, privateKey: undefined }));
+                                    }
+                                  } else {
+                                    setGhFouten((f) => ({ ...f, privateKey: undefined }));
+                                  }
+                                }}
+                                rijen={6}
+                                spellCheck={false}
+                                autoComplete='new-password'
+                                max={16384}
+                                soort='pem'
+                                verborgen={!pemZichtbaar}
+                                placeholder={'-----BEGIN RSA PRIVATE' + ' KEY-----\n…\n-----END RSA PRIVATE' + ' KEY-----' /* opgeknipt voor de geheimenscan */}
+                                data={{ geheim: 'ja', 'wizard-veld': 'github-app-pem' }}
+                              />
+                              {ghFouten.privateKey ? (
+                                <p className='kl-melding is-fout' role='alert' data-wizard-fout='privateKey'>
+                                  {ghFouten.privateKey}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
                         ) : (
                           <>
                             <label className='il-w-veld'><span>Client ID</span><input type='text' value={v.id} onChange={(e) => setInvoer((x) => ({ ...x, [p.id]: { ...x[p.id], id: e.target.value } }))} autoComplete='off' spellCheck={false} inputMode='text' /></label>
@@ -209,6 +462,29 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
                           </>
                         )}
                         <p className='il-d-noot'>{tr(`Записується у ваше зашифроване сховище (призначення «${p.kluisDoel}», назва «${p.kluisNaam}»); при збереженні сайт попросить ключ доступу або код. Діє одразу, без перезапуску сервера.`, `Gaat naar uw versleutelde kluis (doel «${p.kluisDoel}», naam «${p.kluisNaam}»); bij het opslaan vraagt de site een passkey of code. Werkt meteen, zonder herstart.`)}{p.id === 'google' ? ` ${tr('Виняток: кнопка «Увійти через Google» підхоплює нового клієнта протягом 5 хвилин. Якщо на сервері задано env-змінні GOOGLE_OAUTH_CLIENT_ID/SECRET, вони мають пріоритет над сховищем.', 'Uitzondering: «Aanmelden met Google» pikt een nieuwe client binnen 5 minuten op. Staan GOOGLE_OAUTH_CLIENT_ID/SECRET als env op de server, dan winnen die van de kluis.')}` : ''}</p>
+                        {conflictPrompt && conflictPrompt.providerId === p.id ? (
+                          <div className='kl-melding is-warn' data-wizard-conflict-prompt={p.id} role='status' style={{ display: 'grid', gap: 8 }}>
+                            <span>
+                              {tr(
+                                `Для «${p.naam}» у сховищі вже є ${conflictPrompt.count} активний запис. Замінити канонічний запис без створення дублікатів чи відкрити конфлікти?`,
+                                `Voor «${p.naam}» bestaat al ${conflictPrompt.count} actief record in de kluis. Canoniek record vervangen zonder duplicaten of conflicten openen?`,
+                              )}
+                            </span>
+                            <div className='kl-kaart-acties'>
+                              <button type='button' className='kl-knop is-primair' disabled={bezig !== ''} onClick={() => void bewaar(p, { replaceCanonical: true })}>
+                                {tr('Замінити канонічний запис', 'Canoniek record vervangen')}
+                              </button>
+                              <button type='button' className='kl-knop' disabled={bezig !== ''} onClick={() => void bewaar(p, { allowDuplicate: true })}>
+                                {tr('Додати окремий варіант', 'Als aparte variant opslaan')}
+                              </button>
+                              {pConflict ? (
+                                <button type='button' className='kl-knop' onClick={() => setActiefConflict(pConflict)}>
+                                  {tr('Відкрити порівняння конфлікту', 'Conflictvergelijking openen')}
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : null}
                         <button type='submit' className='il-knop is-primair' disabled={bezig !== ''}>{bezig === `save:${p.id}` ? tr('Зберігаємо…', 'Opslaan…') : tr('Зберегти у сховищі', 'In de kluis opslaan')}</button>
                       </form>
                     ) : (
@@ -229,6 +505,18 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
                   </section>
 
                   {b ? <p className='il-d-bericht' data-soort={b.soort} role='status'>{b.soort === 'fout' ? <TriangleAlert aria-hidden /> : <CheckCircle2 aria-hidden />}{b.tekst}</p> : null}
+                  {herontwerpVlag ? (
+                    <Suspense fallback={null}>
+                      <KluisNotitiesLazy
+                        lang={lang}
+                        context={kluisContext}
+                        recordScope='wizard'
+                        recordKey={p.id}
+                        titelUk={`Нотатки майстра (${p.naam})`}
+                        titelNl={`Wizardnotities (${p.naam})`}
+                      />
+                    </Suspense>
+                  ) : null}
                 </div>
               ) : null}
             </section>
@@ -244,6 +532,19 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
           <li>{tr('Cloudflare Tunnel: налаштовується на сервері (deploy/cloudflared-config.yml), не через OAuth.', 'Cloudflare Tunnel: op de server (deploy/cloudflared-config.yml), niet via OAuth.')}</li>
         </ul>
       </section>
+      {herontwerpVlag && actiefConflict ? (
+        <Suspense fallback={null}>
+          <KluisConflictModalLazy
+            lang={lang}
+            context={kluisContext}
+            cluster={actiefConflict}
+            onSluit={() => setActiefConflict(null)}
+            onOpgelost={async () => {
+              await laad();
+            }}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

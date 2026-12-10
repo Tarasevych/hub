@@ -2,7 +2,14 @@
 // єдині типові значення метаданих, підказки форматів і клієнтсько-серверне пакування для всіх 17 VAULT_DOELEN.
 // Жодних секретних значень тут не зберігається — лише чисті функції перевірки й пакування.
 import { DIENSTEN, DOEL_INFO, isVaultDoel, type Tekst, type VaultDoel } from './geheimen';
-import { leesAppSleutel, leesOauthApp } from './github-koppeling';
+import {
+  bouwAppSleutelTekst,
+  extraheerEnValideerRsaPem,
+  isGithubAppIdentifier,
+  isGithubOauthClientId,
+  leesAppSleutel,
+  leesOauthApp,
+} from './github-koppeling';
 import { normaliseerVaultMeta, vandaag, type VaultMeta, type VaultSoort } from './kluis-meta';
 
 export const STANDAARD_NAAM_PER_DOEL: Record<VaultDoel, string> = {
@@ -33,7 +40,7 @@ export const PLACEHOLDER_PER_DOEL: Record<VaultDoel, Tekst> = {
   telegram: ['123456789:ABCdefGHIjklMNOpqrsTUVwxyz', '123456789:ABCdefGHIjklMNOpqrsTUVwxyz'],
   github: ['ghp_... або github_pat_11A...', 'ghp_... of github_pat_11A...'],
   'github-oauth': ['Ov23li...', 'Ov23li...'],
-  'github-app': ['123456', '123456'],
+  'github-app': ['123456 або Iv1.… / Iv23li…', '123456 of Iv1.… / Iv23li…'],
   'github-uitrol': ['github_pat_11A... (Contents: write)', 'github_pat_11A... (Contents: write)'],
   anthropic: ['sk-ant-api03-...', 'sk-ant-api03-...'],
   openai: ['sk-proj-...', 'sk-proj-...'],
@@ -56,9 +63,6 @@ export type GeheimFormulierVeld = 'naam' | 'waarde' | 'clientId' | 'clientSecret
 const NAAM_PATROON = /^[A-Za-z0-9][A-Za-z0-9._-]{1,79}$/;
 const GITHUB_CLIENT_ID_PATROON = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{6,78})[A-Za-z0-9]$/;
 const GITHUB_CLIENT_SECRET_PATROON = /^[A-Za-z0-9._~+/=-]{20,200}$/;
-const GITHUB_APP_ID_PATROON = /^[0-9]{1,20}$/;
-// PEM-kop opgeknipt zodat de geheimenscan (shared/geheim-patronen.ts) deze constante niet als echte privésleutel aanziet.
-const PEM_BLOK = new RegExp('-----BEGIN (?:RSA )?PRIVATE' + ' KEY-----[\\s\\S]+?-----END (?:RSA )?PRIVATE' + ' KEY-----');
 
 export function standaardSoortVoorDoel(doel: VaultDoel): VaultSoort {
   if (doel === 'anthropic' || doel === 'openai' || doel === 'gemini' || doel === 'grok' || doel === 'autoclaw') return 'ai';
@@ -170,25 +174,42 @@ export function valideerEnPakGeheimIn(invoer: GeheimFormulierInvoer): GeheimForm
   } else if (doel === 'github-app') {
     const appId = String(invoer.appId ?? '').trim();
     const privateKey = String(invoer.privateKey ?? '').replace(/\\n/g, '\n').trim();
-    if (!appId || !GITHUB_APP_ID_PATROON.test(appId)) {
+    if (!appId) {
       fout('appId', 'GITHUB_APP_ID_ONGELDIG', [
-        'Введіть числовий App ID вашого GitHub App (наприклад, 123456).',
-        'Voer het numerieke App ID van uw GitHub App in (bijv. 123456).',
+        'Введіть числовий App ID (наприклад, 123456) або Client ID вашого GitHub App (Iv1.… / Iv23li…).',
+        'Voer het numerieke App ID (bijv. 123456) of Client ID van uw GitHub App in (Iv1.… / Iv23li…).',
+      ]);
+    } else if (isGithubOauthClientId(appId)) {
+      fout('appId', 'GITHUB_APP_OAUTH_ID_VERKEERD_VELD', [
+        'Ідентифікатор Ov23… належить OAuth-застосунку GitHub, а не GitHub App. Оберіть «github-oauth» або введіть App ID / Client ID (Iv…).',
+        'Een ID met Ov23… hoort bij een GitHub OAuth-app, niet bij een GitHub App. Kies «github-oauth» of vul een App ID / Client ID (Iv…) in.',
+      ]);
+    } else if (!isGithubAppIdentifier(appId)) {
+      fout('appId', 'GITHUB_APP_ID_ONGELDIG', [
+        'Введіть числовий App ID (наприклад, 123456) або Client ID формату Iv1.… / Iv23li….',
+        'Voer een numeriek App ID (bijv. 123456) of Client ID in (Iv1.… / Iv23li…).',
       ]);
     }
-    const pemMatch = PEM_BLOK.exec(privateKey);
-    if (!privateKey || !pemMatch) {
-      fout('privateKey', 'GITHUB_APP_PEM_ONGELDIG', [
-        'Вставте повний приватний ключ PEM (блок -----BEGIN RSA PRIVATE' + ' KEY----- або -----BEGIN PRIVATE' + ' KEY-----).',
-        'Plak de volledige PEM-privésleutel (blok -----BEGIN RSA PRIVATE' + ' KEY----- of -----BEGIN PRIVATE' + ' KEY-----).',
-      ]);
+    const pem = extraheerEnValideerRsaPem(privateKey);
+    if (!pem.ok) {
+      if (pem.code === 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND') {
+        fout('privateKey', 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND', [
+          'Ключі EC / DSA / OpenSSH не підтримуються: для GitHub App (RS256) потрібен ключ RSA або PKCS#8 PEM.',
+          'EC- / DSA- / OpenSSH-sleutels worden niet ondersteund: een GitHub App (RS256) vereist een RSA- of PKCS#8-PEM-sleutel.',
+        ]);
+      } else {
+        fout('privateKey', 'GITHUB_APP_PEM_ONGELDIG', [
+          'Вставте дійсний приватний ключ PEM (блок -----BEGIN RSA PRIVATE' + ' KEY----- або -----BEGIN PRIVATE' + ' KEY----- без пошкоджень).',
+          'Plak een geldige PEM-privésleutel (blok -----BEGIN RSA PRIVATE' + ' KEY----- of -----BEGIN PRIVATE' + ' KEY----- zonder beschadigingen).',
+        ]);
+      }
     }
-    if (!veldFouten.appId && !veldFouten.privateKey) {
-      const gepakt = `app_id: ${appId}\n${pemMatch![0]}`;
+    if (!veldFouten.appId && !veldFouten.privateKey && pem.ok) {
+      const gepakt = bouwAppSleutelTekst({ identifier: appId, privateKey: pem.pem });
       if (!leesAppSleutel(gepakt)) {
         fout('privateKey', 'GITHUB_APP_SLEUTEL_ONLEESBAAR', [
-          'Ключ GitHub App не розпізнано: перевірте App ID та PEM-блок приватного ключа.',
-          'GitHub-App-sleutel niet herkend: controleer het App ID en het PEM-blok.',
+          'Ключ GitHub App не розпізнано: перевірте App ID / Client ID та PEM-блок приватного ключа.',
+          'GitHub-App-sleutel niet herkend: controleer het App ID / Client ID en het PEM-blok.',
         ]);
       } else {
         waarde = gepakt;
@@ -228,8 +249,10 @@ export function foutVeldVoorServerCode(code: string, doel: VaultDoel): GeheimFor
     case 'GITHUB_OAUTH_APP_ONLEESBAAR':
       return doel === 'github-oauth' ? 'clientSecret' : 'waarde';
     case 'GITHUB_APP_ID_ONGELDIG':
+    case 'GITHUB_APP_OAUTH_ID_VERKEERD_VELD':
       return 'appId';
     case 'GITHUB_APP_PEM_ONGELDIG':
+    case 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND':
     case 'GITHUB_APP_SLEUTEL_ONLEESBAAR':
       return doel === 'github-app' ? 'privateKey' : 'waarde';
     case 'OWNER_VAULT_VALUE_EMPTY':
@@ -242,4 +265,32 @@ export function foutVeldVoorServerCode(code: string, doel: VaultDoel): GeheimFor
     default:
       return null;
   }
+}
+
+export function formulierNaarKluis(invoer: GeheimFormulierInvoer & { identifier?: unknown }): GeheimFormulierUitkomst {
+  return valideerEnPakGeheimIn({
+    ...invoer,
+    appId: invoer.appId ?? invoer.identifier,
+  });
+}
+
+export type KluisFormulierVelden = {
+  waarde: string;
+  clientId: string;
+  clientSecret: string;
+  appId: string;
+  privateKey: string;
+};
+
+export function kluisNaarFormulier(doel: VaultDoel, plaintext: string): KluisFormulierVelden {
+  const tekst = String(plaintext ?? '');
+  if (doel === 'github-oauth') {
+    const o = leesOauthApp(tekst);
+    if (o) return { waarde: '', clientId: o.clientId, clientSecret: o.clientSecret, appId: '', privateKey: '' };
+  }
+  if (doel === 'github-app') {
+    const a = leesAppSleutel(tekst);
+    if (a) return { waarde: '', clientId: a.clientId, clientSecret: '', appId: a.appId || a.clientId, privateKey: a.privateKey };
+  }
+  return { waarde: tekst, clientId: '', clientSecret: '', appId: '', privateKey: '' };
 }

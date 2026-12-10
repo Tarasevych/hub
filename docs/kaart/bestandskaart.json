@@ -3952,6 +3952,91 @@
    "pad": "tests/eenheid/koppel-001-microsoft-en-scheiding.test.ts",
    "wat": "Zwarte-doos acceptatie- en regressietests voor KOPPEL-001 (Microsoft Entra OAuth/validatie/xms_edov, beleid/lockout en scheiding tussen beheer en klant over 11 subdomeinen).",
    "sinds": "KOPPEL-001"
+  },
+  {
+   "pad": "migrations/0380_kluis_herontwerp_v1.sql",
+   "wat": "Migratie 0380: functievlag kluis-wizard-herontwerp-v1 (standaard uit), tabellen app.kluis_notities en app.kluis_conflicten onder FORCE RLS.",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "shared/kluis-conflicten.ts",
+   "wat": "Pure gedeelde conflictengine voor clustering, aliasnormalisatie en classificatie van de 6 conflictsoorten (R2).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "shared/kluis-notities.ts",
+   "wat": "Gedeelde contracten en invoervalidatie voor bloknotities in kluis, verbindingen en koppelwizard (R4).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "shared/kluis-sleutel-status.ts",
+   "wat": "Gedeelde types voor de sleutelstatus-transparantiebalk (R1).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "scripts/age-versleutel.d.ts",
+   "wat": "TypeScript-declaraties voor scripts/age-versleutel.mjs ten behoeve van kluisreservekopieën (R3).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "backend/kluis-sleutel-status.ts",
+   "wat": "API-route voor de encryptiesleutelstatus van de kluis en diensten (R1).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "backend/kluis-reservekopie.ts",
+   "wat": "Age-versleutelde voor-verwijdering- en voor-samenvoeging-reservekopieën voor de kluis (R3).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "backend/kluis-conflicten.ts",
+   "wat": "Conflict- en duplicaatengine, vergelijking en oplossing met verplichte reservekopie (R2).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "backend/kluis-notities.ts",
+   "wat": "Bloknotities en opmerkingen bij kluisrecords, verbindingen en de koppelwizard (R4).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/kluis-taal.ts",
+   "wat": "Gedeelde tweetalige helpers, opslag-/foutlabels, logo-aanpassing en klembordmeldingen voor de kluis (R1–R5).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/kluis-gedeeld.css",
+   "wat": "Gedeelde thema-conforme stijlen zonder position:fixed voor kaarten, sleutelstatus, conflicten en bloknotities.",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/KluisHulpPopover.tsx",
+   "wat": "Gestructureerde stapsgewijze hulppopover (?) met externe documentatielinks voor kluis- en wizardvelden (R1, R5).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/KluisSleutelStatus.tsx",
+   "wat": "Diagnostisch paneel voor actieve, fallback- en ontbrekende server-versleutelingssleutels (R1).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/KluisNotities.tsx",
+   "wat": "Bloknotities in chatvorm met auteursnaam, avatar, tijdstip en rechten voor bewerken/verwijderen (R4).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/KluisActieBalk.tsx",
+   "wat": "Snelle kaartacties (potlood, kopie, 30s onthullen, verwijderen, ?) met toegankelijke tooltips (R1, R3).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/KluisConflictModal.tsx",
+   "wat": "Vergelijkings- en oplossingsvenster voor duplicaat- en formaatconflicten met verplichte .age-reservekopie (R2).",
+   "sinds": "KLUIS-HERONTWERP-001"
+  },
+  {
+   "pad": "src/kluis/KluisKaart.tsx",
+   "wat": "Uitklapbare gedeelde kluiskaart voor afzonderlijke records en conflictclusters inclusief directe bewerking en notities (R1–R4).",
+   "sinds": "KLUIS-HERONTWERP-001"
   }
  ]
 }

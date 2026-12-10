@@ -92,6 +92,129 @@ export function githubInstelWaarden(githubHost: unknown): GithubInstelWaarden {
 // ------------------------------------------------------------------------------------------------ invoer van de eigenaar lezen
 
 const CLIENT_ID = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{6,78})[A-Za-z0-9]$/;
+export const GITHUB_APP_NUMERIC_ID_PATROON = /^[0-9]{1,20}$/;
+export const GITHUB_APP_CLIENT_ID_DOT_PATROON = /^Iv[0-9]\.[A-Za-z0-9]{10,40}$/;
+export const GITHUB_APP_CLIENT_ID_COMPACT_PATROON = /^Iv[0-9]{1,3}[A-Za-z0-9]{10,40}$/;
+export const GITHUB_OAUTH_CLIENT_ID_PATROON = /^Ov23[A-Za-z0-9]{6,}$/;
+
+// PEM-koppen opgeknipt zodat de geheimenscan (shared/geheim-patronen.ts) deze patronen niet als echte privésleutels aanziet.
+export const GITHUB_APP_RSA_PEM_RE = new RegExp(
+  '-----BEGIN ((?:RSA )?PRIVATE' + ' KEY)-----\\s*([A-Za-z0-9+/=\\r\\n\\s]{128,})\\s*-----END \\1-----',
+);
+export const GITHUB_APP_EC_PEM_RE = new RegExp('-----BEGIN (?:EC|DSA|OPENSSH|ENCRYPTED) PRIVATE' + ' KEY-----');
+
+const B64_ALFABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const B64_TABEL = (() => {
+  const t = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64_ALFABET.length; i++) t[B64_ALFABET.charCodeAt(i)] = i;
+  return t;
+})();
+
+function decodeBase64Bytes(b64: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64) || b64.length % 4 !== 0 || b64.length < 128) return null;
+  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  const outLen = (b64.length / 4) * 3 - pad;
+  const out = new Uint8Array(outLen);
+  let j = 0;
+  for (let i = 0; i < b64.length; i += 4) {
+    const c0 = b64.charCodeAt(i);
+    const c1 = b64.charCodeAt(i + 1);
+    const c2 = b64.charCodeAt(i + 2);
+    const c3 = b64.charCodeAt(i + 3);
+    const v0 = c0 < 128 ? B64_TABEL[c0] : -1;
+    const v1 = c1 < 128 ? B64_TABEL[c1] : -1;
+    const v2 = c2 === 61 ? 0 : c2 < 128 ? B64_TABEL[c2] : -1;
+    const v3 = c3 === 61 ? 0 : c3 < 128 ? B64_TABEL[c3] : -1;
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return null;
+    const n = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
+    if (j < outLen) out[j++] = (n >> 16) & 0xff;
+    if (j < outLen) out[j++] = (n >> 8) & 0xff;
+    if (j < outLen) out[j++] = n & 0xff;
+  }
+  return out;
+}
+
+const RSA_OID_BYTES = [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01] as const;
+
+function leesDerLengte(bytes: Uint8Array, offset: number): { len: number; headerLen: number } | null {
+  if (offset + 2 > bytes.length) return null;
+  const b1 = bytes[offset + 1];
+  if ((b1 & 0x80) === 0) return { len: b1, headerLen: 2 };
+  const numOctets = b1 & 0x7f;
+  if (numOctets === 0 || numOctets > 4 || offset + 2 + numOctets > bytes.length) return null;
+  if (bytes[offset + 2] === 0) return null;
+  let len = 0;
+  for (let k = 0; k < numOctets; k++) len = (len << 8) | bytes[offset + 2 + k];
+  len = len >>> 0;
+  if (len < 128) return null;
+  return { len, headerLen: 2 + numOctets };
+}
+
+function isGeldigRsaDer(bytes: Uint8Array, isPkcs8: boolean): 'ok' | 'ec_of_ander' | 'ongeldig' {
+  if (bytes.length < 64 || bytes[0] !== 0x30) return 'ongeldig';
+  const outer = leesDerLengte(bytes, 0);
+  if (!outer || outer.headerLen + outer.len !== bytes.length) return 'ongeldig';
+  const vOff = outer.headerLen;
+  if (vOff + 3 > bytes.length || bytes[vOff] !== 0x02 || bytes[vOff + 1] !== 0x01) return 'ongeldig';
+  const ver = bytes[vOff + 2];
+  if (ver !== 0 && ver !== 1) return 'ongeldig';
+  const nextOff = vOff + 3;
+  if (isPkcs8) {
+    if (ver !== 0 || nextOff >= bytes.length || bytes[nextOff] !== 0x30) return 'ongeldig';
+    const alg = leesDerLengte(bytes, nextOff);
+    if (!alg || nextOff + alg.headerLen + alg.len > bytes.length) return 'ongeldig';
+    const oidOff = nextOff + alg.headerLen;
+    if (oidOff + RSA_OID_BYTES.length > nextOff + alg.headerLen + alg.len) return 'ongeldig';
+    if (bytes[oidOff] !== 0x06) return 'ongeldig';
+    const isRsaOid = RSA_OID_BYTES.every((b, idx) => bytes[oidOff + idx] === b);
+    if (!isRsaOid) return 'ec_of_ander';
+    const pkOff = nextOff + alg.headerLen + alg.len;
+    if (pkOff >= bytes.length || bytes[pkOff] !== 0x04) return 'ongeldig';
+    const oct = leesDerLengte(bytes, pkOff);
+    if (!oct || pkOff + oct.headerLen + oct.len !== bytes.length) return 'ongeldig';
+    return 'ok';
+  }
+  if (nextOff >= bytes.length || bytes[nextOff] !== 0x02) return 'ongeldig';
+  return 'ok';
+}
+
+export type RsaPemExtractie =
+  | { ok: true; pem: string; index: number; soort: 'RSA PRIVATE KEY' | 'PRIVATE KEY' }
+  | { ok: false; code: 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND' | 'GITHUB_APP_PEM_ONGELDIG' };
+
+export function extraheerEnValideerRsaPem(raw: unknown): RsaPemExtractie {
+  const genorm = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/\\n/g, '\n');
+  if (GITHUB_APP_EC_PEM_RE.test(genorm)) {
+    return { ok: false, code: 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND' };
+  }
+  const m = GITHUB_APP_RSA_PEM_RE.exec(genorm);
+  if (!m) {
+    return { ok: false, code: 'GITHUB_APP_PEM_ONGELDIG' };
+  }
+  const b64 = m[2].replace(/\s+/g, '');
+  const bytes = decodeBase64Bytes(b64);
+  if (!bytes) {
+    return { ok: false, code: 'GITHUB_APP_PEM_ONGELDIG' };
+  }
+  const soort = m[1] as 'RSA PRIVATE KEY' | 'PRIVATE KEY';
+  const der = isGeldigRsaDer(bytes, soort === 'PRIVATE KEY');
+  if (der === 'ec_of_ander') {
+    return { ok: false, code: 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND' };
+  }
+  if (der !== 'ok') {
+    return { ok: false, code: 'GITHUB_APP_PEM_ONGELDIG' };
+  }
+  return { ok: true, pem: m[0], index: m.index, soort };
+}
+
+export const isGithubAppNumericId = (v: unknown): boolean => GITHUB_APP_NUMERIC_ID_PATROON.test(String(v ?? '').trim());
+export const isGithubAppClientId = (v: unknown): boolean => {
+  const s = String(v ?? '').trim();
+  return GITHUB_APP_CLIENT_ID_DOT_PATROON.test(s) || GITHUB_APP_CLIENT_ID_COMPACT_PATROON.test(s);
+};
+export const isGithubAppIdentifier = (v: unknown): boolean => isGithubAppNumericId(v) || isGithubAppClientId(v);
+export const isGithubOauthClientId = (v: unknown): boolean => GITHUB_OAUTH_CLIENT_ID_PATROON.test(String(v ?? '').trim());
+
 const velden = (tekst: string): Record<string, string> => {
   const uit: Record<string, string> = {};
   // JSON zoals GitHub het bij een app-sleutel aanbiedt.
@@ -127,18 +250,120 @@ export function leesOauthApp(invoer: unknown): OauthApp | null {
   return { clientId, clientSecret };
 }
 
-/** App ID (of client id) + persoonlijke sleutel van de GitHub App. De sleutel blijft versleuteld in de kluis. */
+/** App ID (of client id Iv…) + persoonlijke RSA-sleutel van de GitHub App. De sleutel blijft versleuteld in de kluis. */
 export type AppSleutel = { appId: string; clientId: string; privateKey: string };
 export function leesAppSleutel(invoer: unknown): AppSleutel | null {
   const tekst = String(invoer ?? '').trim();
-  if (!tekst || tekst.length > 8000) return null;
-  const pem = /-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]+?-----END (?:RSA )?PRIVATE KEY-----/.exec(tekst.replace(/\\n/g, '\n'));
-  if (!pem) return null;
-  const v = velden(tekst.slice(0, pem.index));
-  const appId = (v.appid || v.app || '').replace(/[^0-9]/g, '');
-  const clientId = v.clientid || v.id || '';
-  if (!appId && !CLIENT_ID.test(clientId)) return null;
-  return { appId, clientId: CLIENT_ID.test(clientId) ? clientId : '', privateKey: pem[0] };
+  if (!tekst || tekst.length > 16000) return null;
+  const genorm = tekst.replace(/\r\n?/g, '\n').replace(/\\n/g, '\n');
+  const pem = extraheerEnValideerRsaPem(genorm);
+  if (!pem.ok) return null;
+  const v = velden(genorm.slice(0, pem.index));
+  const rawApp = (v.appid || v.app || '').trim();
+  const rawClient = (v.clientid || v.id || '').trim();
+  if (isGithubOauthClientId(rawApp) || isGithubOauthClientId(rawClient)) return null;
+  let appId = '';
+  let clientId = '';
+  if (isGithubAppNumericId(rawApp)) appId = rawApp;
+  else if (isGithubAppClientId(rawApp)) clientId = rawApp;
+  if (isGithubAppClientId(rawClient)) clientId = rawClient;
+  else if (!appId && isGithubAppNumericId(rawClient)) appId = rawClient;
+  if (!appId && !clientId) return null;
+  return { appId, clientId, privateKey: pem.pem };
+}
+
+export function bouwAppSleutelTekst(input: { identifier: string; privateKey: string }): string {
+  const id = String(input.identifier ?? '').trim();
+  const pem = String(input.privateKey ?? '').replace(/\\n/g, '\n').trim();
+  const prefix = isGithubAppClientId(id) ? 'client_id' : 'app_id';
+  return `${prefix}: ${id}\n${pem}`;
+}
+
+export type GithubAppValidatieUitkomst =
+  | { ok: true; kind: 'app_id' | 'client_id'; identifier: string; privateKey: string; tekst: string }
+  | { ok: false; code: string; veld: 'identifier' | 'privateKey'; fout: Tekst };
+
+export function valideerGithubAppInvoer(input: { identifier: unknown; privateKey: unknown }): GithubAppValidatieUitkomst {
+  const id = String(input.identifier ?? '').trim();
+  if (!id) {
+    return {
+      ok: false,
+      code: 'GITHUB_APP_ID_ONGELDIG',
+      veld: 'identifier',
+      fout: [
+        'Введіть числовий App ID (наприклад, 123456) або Client ID застосунку GitHub App (формату Iv1.… чи Iv23li…).',
+        'Voer het numerieke App ID (bijv. 123456) of het Client ID van uw GitHub App in (formaat Iv1.… of Iv23li…).',
+      ],
+    };
+  }
+  if (isGithubOauthClientId(id)) {
+    return {
+      ok: false,
+      code: 'GITHUB_APP_OAUTH_ID_VERKEERD_VELD',
+      veld: 'identifier',
+      fout: [
+        'Ідентифікатор формату Ov23… належить OAuth-застосунку (GitHub OAuth + Client Secret), а не GitHub App. Перейдіть на вкладку «GitHub — OAuth-застосунок» або вставте App ID / Iv… із налаштувань GitHub App.',
+        'Een ID met formaat Ov23… hoort bij een GitHub OAuth-app (met Client Secret), niet bij een GitHub App. Gebruik het tabblad «GitHub — OAuth-app» of vul het App ID / Iv… van uw GitHub App in.',
+      ],
+    };
+  }
+  if (!isGithubAppIdentifier(id)) {
+    return {
+      ok: false,
+      code: 'GITHUB_APP_ID_ONGELDIG',
+      veld: 'identifier',
+      fout: [
+        'Неправильний формат ідентифікатора GitHub App: очікується число (App ID, напр. 123456) або Client ID формату Iv1.… / Iv23li….',
+        'Ongeldig formaat voor GitHub App: verwacht een getal (App ID, bijv. 123456) of een Client ID zoals Iv1.… / Iv23li….',
+      ],
+    };
+  }
+
+  const pemRaw = String(input.privateKey ?? '').replace(/\r\n?/g, '\n').replace(/\\n/g, '\n').trim();
+  const pem = extraheerEnValideerRsaPem(pemRaw);
+  if (!pem.ok) {
+    if (pem.code === 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND') {
+      return {
+        ok: false,
+        code: 'GITHUB_APP_EC_KEY_NIET_ONDERSTEUND',
+        veld: 'privateKey',
+        fout: [
+          'Ключі EC / DSA / OpenSSH не підтримуються: для підпису JWT (RS256) GitHub App потрібен приватний ключ RSA або PKCS#8 PEM.',
+          'EC- / DSA- / OpenSSH-sleutels worden niet ondersteund: voor de GitHub App-JWT (RS256) is een RSA- of PKCS#8-PEM-privésleutel vereist.',
+        ],
+      };
+    }
+    return {
+      ok: false,
+      code: 'GITHUB_APP_PEM_ONGELDIG',
+      veld: 'privateKey',
+      fout: [
+        'Завантажте .pem-файл або вставте дійсний приватний ключ RSA/PKCS#8 PEM (блок -----BEGIN RSA PRIVATE' + ' KEY----- або -----BEGIN PRIVATE' + ' KEY----- без пошкоджень).',
+        'Upload een .pem-bestand of plak een geldige RSA/PKCS#8-PEM-privésleutel (blok -----BEGIN RSA PRIVATE' + ' KEY----- of -----BEGIN PRIVATE' + ' KEY----- zonder beschadigingen).',
+      ],
+    };
+  }
+
+  const tekst = bouwAppSleutelTekst({ identifier: id, privateKey: pem.pem });
+  if (!leesAppSleutel(tekst)) {
+    return {
+      ok: false,
+      code: 'GITHUB_APP_SLEUTEL_ONLEESBAAR',
+      veld: 'privateKey',
+      fout: [
+        'Ключ GitHub App не розпізнано: перевірте ідентифікатор застосунку та PEM-блок приватного ключа.',
+        'GitHub-App-sleutel niet herkend: controleer het app-ID en het PEM-blok van de privésleutel.',
+      ],
+    };
+  }
+
+  return {
+    ok: true,
+    kind: isGithubAppClientId(id) ? 'client_id' : 'app_id',
+    identifier: id,
+    privateKey: pem.pem,
+    tekst,
+  };
 }
 
 // ------------------------------------------------------------------------------------------------ wegen om te koppelen
@@ -387,8 +612,12 @@ export const GITHUB_OAUTH_FOUTEN: Record<string, Tekst> = {
     'In de kluis staat geen GitHub-App-sleutel (doel «github-app»): App ID en de persoonlijke sleutel (PEM) zijn nodig.'],
   // De PEM-kop is hier opgeknipt zodat de geheimenscan van de uitrol-voorcontrole (shared/geheim-patronen.ts) deze
   // FOUTMELDING niet als privésleutel aanziet; de getoonde tekst blijft gelijk.
-  GITHUB_APP_SLEUTEL_ONLEESBAAR: ['Ключ GitHub App не розпізнано: потрібні рядок «app_id: …» і блок «-----BEGIN PRIVATE' + ' KEY-----».',
-    'De GitHub-App-sleutel is niet herkend: nodig zijn een regel «app_id: …» en een blok «-----BEGIN PRIVATE' + ' KEY-----».'],
+  GITHUB_APP_SLEUTEL_ONLEESBAAR: ['Ключ GitHub App не розпізнано: потрібні «app_id: …» або «client_id: Iv…» і блок «-----BEGIN PRIVATE' + ' KEY-----».',
+    'De GitHub-App-sleutel is niet herkend: nodig zijn «app_id: …» of «client_id: Iv…» en een blok «-----BEGIN PRIVATE' + ' KEY-----».'],
+  GITHUB_APP_OAUTH_ID_VERKEERD_VELD: ['Ідентифікатор Ov23… належить OAuth-застосунку GitHub, а не GitHub App. Використайте форму OAuth або введіть App ID / Client ID (Iv…).',
+    'Een ID met Ov23… hoort bij een GitHub OAuth-app, niet bij een GitHub App. Gebruik het OAuth-formulier of vul App ID / Client ID (Iv…) in.'],
+  GITHUB_APP_EC_KEY_NIET_ONDERSTEUND: ['Ключі EC / OpenSSH не підтримуються: GitHub App JWT (RS256) потребує ключ RSA або PKCS#8 PEM.',
+    'EC- / OpenSSH-sleutels worden niet ondersteund: GitHub App JWT (RS256) vereist een RSA- of PKCS#8-PEM-sleutel.'],
   GITHUB_APP_SLEUTEL_ONGELDIG: ['GitHub не прийняв підпис застосунку. Перевірте App ID і те, що особистий ключ належить саме цьому застосунку.',
     'GitHub accepteerde de ondertekening van de app niet. Controleer het App ID en of de sleutel bij déze app hoort.'],
   GITHUB_APP_GEEN_INSTALLATIE: ['Застосунок ще не встановлений у жодному обліковому записі. Натисніть «Встановити застосунок на GitHub» на картці нижче.',

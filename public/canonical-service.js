@@ -44,8 +44,10 @@
     const query=new URLSearchParams(loc.search||'');
     const parts=pathParts(loc.pathname||'/');
     let service='hub',pathTab='';
+    const lokaal8091=(host==='127.0.0.1'||host==='localhost'||host==='[::1]')&&String(loc.port||'')==='8091';
     if(productionService){service=productionService;pathTab=parts[0]||''}
-    const requestedTab=pathTab||query.get('tab')||'';
+    else if(lokaal8091&&isService(query.get('service'))){service=query.get('service');pathTab=parts[0]||''}
+    const requestedTab=(lokaal8091&&isService(query.get('service')))?(query.get('tab')||parts[0]||''):(pathTab||query.get('tab')||'');
     const explicitLang=['uk','nl'].includes(query.get('lang')||'')?query.get('lang'):'';
     // Onbekend pad (19.10.2026): een eerste padsegment dat geen tabblad (of oud alias) van deze dienst is → 404-pagina in de app, geen stille terugval naar het standaardtabblad.
     const onbekend=Boolean(productionService)&&Boolean(pathTab)&&!(tabs[service]||[]).includes(idForTab(pathTab));

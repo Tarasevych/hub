@@ -1,0 +1,706 @@
+/* Спільні адаптивні стилі для оновленого сховища секретів, реєстру підключень і майстра (R1–R5).
+   Gebruikt uitsluitend thema-tokens van de site (geen eigen kleuren, geen position:fixed). */
+
+.kl-sectie {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.kl-kop-balk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.kl-kop-titel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kl-kop-titel h2,
+.kl-kop-titel h3,
+.kl-kop-titel h4 {
+  margin: 0;
+}
+
+.kl-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 10px;
+  background: var(--surface, var(--panel));
+  border: 1px solid var(--line);
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+.kl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--panel));
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.kl-badge.is-ok {
+  border-color: var(--ok-vlak, var(--ok));
+  background: var(--ok-zacht);
+  color: var(--ok);
+}
+
+.kl-badge.is-warn {
+  border-color: var(--warn-vlak, var(--warn));
+  background: var(--warn-zacht);
+  color: var(--warn);
+}
+
+.kl-badge.is-fout {
+  border-color: var(--fout-vlak, var(--fout));
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+
+.kl-badge.is-info {
+  border-color: var(--accent);
+  background: var(--accent-soft, var(--info-zacht));
+  color: var(--accent);
+}
+
+.kl-badge.is-muted {
+  color: var(--muted);
+  background: var(--surface2, var(--surface));
+}
+
+.kl-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.kl-knop:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+.kl-knop:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+.kl-knop:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kl-knop.is-primair {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accentText, #fff);
+}
+
+.kl-knop.is-primair:hover:not(:disabled) {
+  filter: brightness(1.06);
+  background: var(--accent);
+}
+
+.kl-knop.is-gevaar {
+  border-color: var(--fout-vlak, var(--fout));
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+
+.kl-knop.is-icoon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+
+/* Tooltip / підказка біля кнопок швидких дій (relative, без position:fixed) */
+.kl-actie-balk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.kl-actie-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kl-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 25;
+  width: max-content;
+  max-width: min(260px, 72vw);
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 14%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.kl-actie-wrap:hover .kl-tooltip,
+.kl-actie-wrap:focus-within .kl-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Покроковий поповер довідки (?) із зовнішніми посиланнями */
+.kl-hulp-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kl-hulp-paneel {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--panel));
+  color: var(--text);
+  display: grid;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.kl-hulp-paneel ol {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.kl-hulp-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kl-hulp-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.kl-hulp-links a:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft, var(--surface2));
+}
+
+/* Картка сховища / кластер конфліктів */
+.kl-lijst {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kl-kaart {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kl-kaart.is-conflict {
+  border-color: var(--warn-vlak, var(--warn));
+}
+
+.kl-kaart.is-fout {
+  border-color: var(--fout-vlak, var(--fout));
+}
+
+.kl-kaart-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kl-kaart-ident {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.kl-kaart-tekst {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.kl-kaart-naam-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kl-kaart-naam {
+  font-weight: 700;
+  font-size: 1rem;
+  word-break: break-word;
+}
+
+.kl-kaart-meta-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.kl-kaart-acties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kl-kaart-lichaam {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: grid;
+  gap: 14px;
+}
+
+.kl-detail-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.kl-detail-raster > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface, var(--panel));
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.kl-detail-raster dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.kl-detail-raster dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.kl-onthuld-blok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--warn-vlak, var(--warn));
+  background: var(--warn-zacht);
+  color: var(--text);
+}
+
+.kl-onthuld-blok code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  word-break: break-all;
+}
+
+/* Вбудований редактор запису без створення дублікатів */
+.kl-bewerk-vorm {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--panel));
+}
+
+.kl-bewerk-velden {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 14px;
+}
+
+.kl-veld {
+  display: grid;
+  gap: 5px;
+  font-size: 0.84rem;
+}
+
+.kl-veld > span {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.kl-veld input[type='text'],
+.kl-veld input[type='date'],
+.kl-veld input[type='password'],
+.kl-veld select,
+.kl-veld textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.kl-veld textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.kl-vorm-acties {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Панель статусу ключів шифрування */
+.kl-sleutels-paneel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.kl-sleutels-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.kl-sleutel-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, var(--panel));
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.kl-sleutel-item.is-fallback {
+  border-color: var(--warn-vlak, var(--warn));
+}
+
+.kl-sleutel-item.is-missing {
+  border-color: var(--fout-vlak, var(--fout));
+}
+
+/* Конфлікти (варіанти + порівняння у модальному вікні) */
+.kl-varianten-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.kl-variant-rij {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, var(--panel));
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.kl-variant-rij.is-canoniek {
+  border-color: var(--ok-vlak, var(--ok));
+  background: color-mix(in srgb, var(--ok-zacht) 45%, var(--surface, var(--panel)));
+}
+
+.kl-variant-rij.is-deprecated {
+  opacity: 0.78;
+}
+
+.kl-vergelijk-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.kl-vergelijk-kaart {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, var(--panel));
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+/* Блокові нотатки (формат чату з автором, фото і часом) */
+.kl-notities {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.kl-notities-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.kl-notitie-bubbel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--panel));
+}
+
+.kl-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--accent-soft, var(--surface2));
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.kl-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kl-notitie-inhoud {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.kl-notitie-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.82rem;
+}
+
+.kl-notitie-tekst {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.9rem;
+}
+
+.kl-notitie-invoer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.kl-notitie-invoer textarea {
+  flex: 1 1 240px;
+  min-height: 44px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* Навігаційна смуга між екранами (contour ↔ api/vault ↔ wizard) */
+.kl-kruisnavigatie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.kl-kruisnavigatie a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--panel));
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.kl-kruisnavigatie a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Поля GitHub App у Майстрі (двохкроковий ввід + завантаження .pem) */
+.kl-gh-app-raster {
+  display: grid;
+  gap: 12px;
+}
+
+.kl-gh-pem-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kl-upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kl-upload-label:hover {
+  border-color: var(--accent);
+}
+
+.kl-sr-alleen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.kl-melding {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--panel));
+  font-size: 0.86rem;
+}
+
+.kl-melding.is-fout {
+  border-color: var(--fout-vlak, var(--fout));
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+
+.kl-melding.is-warn {
+  border-color: var(--warn-vlak, var(--warn));
+  background: var(--warn-zacht);
+  color: var(--text);
+}
+
+.kl-melding.is-ok {
+  border-color: var(--ok-vlak, var(--ok));
+  background: var(--ok-zacht);
+  color: var(--ok);
+}
+
+@media (max-width: 640px) {
+  .kl-kaart {
+    padding: 12px;
+  }
+
+  .kl-kaart-acties {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .kl-tooltip {
+    right: auto;
+    left: 0;
+  }
+}

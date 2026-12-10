@@ -851,6 +851,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het tabblad en de routes /api/owner/postkwantum/* en /api/owner/identity/postkwantum/*; opgeslagen beleid, sleutels en audits blijven bewaard.',
     ],
   },
+  // KLUIS-HERONTWERP-001 (10.12.2026, міграція 0380): єдиний стиль сховища, підключень і майстра, кластери дублікатів, нотатки та .age-копіювання.
+  'kluis-wizard-herontwerp-v1': {
+    naam: ['Оновлене «Сховище секретів», підключення й майстер', 'Vernieuwde kluis, verbindingen en koppelwizard'],
+    wat: [
+      'Об’єднує «Сховище секретів», «Реєстр підключень» і «Майстер підключень» єдиним стилем карток із логотипами сервісів, швидким редагуванням і копіюванням, статусом ключів шифрування, групуванням дублікатів і конфліктів, блоковими нотатками та підтримкою Client ID і .pem у майстрі GitHub App.',
+      'Verenigt de geheimenkluis, het verbindingsregister en de koppelwizard met uniforme kaarten, merklogo’s, snel bewerken en kopiëren, sleutelstatus, duplicaat- en conflictclusters, bloknotities en Client ID + .pem-ondersteuning in de GitHub App-wizard.',
+    ],
+    wanneer: [
+      'Спершу увімкніть лише для себе, перевірте Сховище секретів, Реєстр підключень і Майстер підключень, а потім відкрийте для адміністраторів.',
+      'Schakel eerst alleen voor uzelf in, controleer Geheimenkluis, Verbindingen en Koppelwizard, en stel daarna open voor beheerders.',
+    ],
+    gevolg: [
+      'Вимкнення негайно повертає попередній інтерфейс без втрати жодного секрету, конфліктного статусу чи нотатки. Захист step-up, перевірка форматів і резервне .age-копіювання залишаються активними.',
+      'Uitschakelen brengt onmiddellijk de vorige weergave terug zonder verlies van geheimen, conflictstatus of notities. Step-up-bescherming, formaatcontroles en .age-voorback-ups blijven actief.',
+    ],
+  },
 };
 
 
@@ -1580,6 +1596,11 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Постквантовий щит і аудит', 'Postkwantumschild en audit'],
     groep: 'identiteit',
     status: 'experimenteel',
+  },
+  'kluis-wizard-herontwerp-v1': {
+    functie: ['Сховище секретів, підключення й майстер', 'Geheimenkluis, verbindingen en koppelwizard'],
+    groep: 'integraties-api',
+    status: 'actief',
   },
 };
 

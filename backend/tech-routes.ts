@@ -19,6 +19,23 @@ export type TechRouteDeps = {
 };
 
 const bodyOf = (b: unknown) => (b && typeof b === 'object' ? b as Record<string, unknown> : {});
+const LOKAAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const LOKAAL_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+function isLokaalTechEvent(event: Record<string, unknown>): boolean {
+  if (process.env.MR_LOKAAL_VOORVERTONING !== '1') return false;
+  const h = (event.headers || {}) as Record<string, unknown>;
+  let rawHost = '';
+  for (const [k, v] of Object.entries(h)) {
+    const lk = k.toLowerCase();
+    if ((lk === 'cf-connecting-ip' || lk === 'cf-ray') && String(v || '').trim() !== '') return false;
+    if (lk === 'host' && !rawHost) rawHost = String(v || '').trim().toLowerCase();
+  }
+  const host = rawHost.startsWith('[') ? rawHost.slice(0, rawHost.indexOf(']') + 1) : rawHost.split(':')[0];
+  if (!LOKAAL_HOSTS.has(host)) return false;
+  const rc = (event.requestContext || {}) as { http?: { sourceIp?: string }; sourceIp?: string };
+  const ip = String(rc.http?.sourceIp || rc.sourceIp || '').trim().toLowerCase();
+  return Boolean(ip && LOKAAL_IPS.has(ip));
+}
 
 export function techRoutes(requireSession: RequireSession, deps: TechRouteDeps = {}): Record<string, RouterMiddleware[]> {
   const gate = (opts: { stepUp?: boolean }, run: (ctx: Ctx, auth: SessionOk, tab: string) => Promise<Resp>) => (async (raw) => {
@@ -55,7 +72,7 @@ export function techRoutes(requireSession: RequireSession, deps: TechRouteDeps =
     const resp = json(s);
     try {
       const h = (ctx.event.headers || {}) as Record<string, string | undefined>;
-      const kop = await assetCookieVoor(h.cookie || h.Cookie, s.activatie ? { id: s.activatie.id, eind: s.activatie.eind } : null, auth.user.id);
+      const kop = await assetCookieVoor(h.cookie || h.Cookie, s.activatie ? { id: s.activatie.id, eind: s.activatie.eind } : null, auth.user.id, Date.now(), isLokaalTechEvent(ctx.event));
       if (kop) (resp.headers as Record<string, string>)['Set-Cookie'] = kop;
     } catch (e) { console.error('[tech-assets] cookie', (e as Error).message); }
     return resp;

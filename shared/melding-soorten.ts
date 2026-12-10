@@ -66,6 +66,8 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   mcp_app_secret: { type: 'tech.geheimen', ernst: 'belangrijk', vereist: 'diensten.beheren' },
   vault_key_expiring: { type: 'tech.geheimen', ernst: 'belangrijk', vereist: 'diensten.beheren' },
   vault_key_expired: { type: 'tech.geheimen', ernst: 'kritiek', vereist: 'diensten.beheren' },
+  vault_conflict_detected: { type: 'tech.geheimen', ernst: 'belangrijk', vereist: 'diensten.beheren' },
+  vault_backup_created: { type: 'tech.geheimen', ernst: 'info', vereist: 'diensten.beheren' },
   'beveiliging.zekering': { type: 'tech.bescherming', ernst: 'kritiek', vereist: 'diensten.beheren' },
   'impersonatie.beheerder': { type: 'tech.impersonatie', ernst: 'info', vereist: 'impersonatie.aanvragen' },
   'uitrol.mislukt': { type: 'tech.uitrol-mislukt', ernst: 'kritiek', vereist: 'uitrol.voorbereiden' },

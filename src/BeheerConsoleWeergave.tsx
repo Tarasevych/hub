@@ -177,7 +177,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
     window.setTimeout(()=>{document.querySelector(selector)?.scrollIntoView({behavior:'smooth',block:'start'});},40);
   },[]);
 
-  const hostAllowed=location.hostname==='admin.tarasevych.com';
+  const hostAllowed=location.hostname==='admin.tarasevych.com'||(/^(127\.0\.0\.1|localhost|\[::1\])$/i.test(location.hostname)&&location.port==='8091');
   const can=(value:string)=>data.authority.capabilities.includes(value);
   const laadVlagDiag=useCallback(async()=>{
     try{

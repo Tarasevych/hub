@@ -117,6 +117,33 @@ export const lijktOpGeheim = (naam: string) => /^[A-Za-z][A-Za-z0-9_]{1,80}$/.te
 
 export type GeheimBron = 'vault' | 'google' | 'platform' | 'env' | 'token';
 export type GeheimStaat = 'ingesteld' | 'ontbreekt' | 'bijna' | 'verlopen' | 'ingetrokken' | 'nog-niet';
+export type OpslagBestemming =
+  | 'owner_vault_v1'
+  | 'sleutelkluis_dek'
+  | 'integraties_kluis'
+  | 'server_env'
+  | 'runtime_config';
+
+export type KluisBewerker = {
+  userId: string;
+  naam: string;
+  email: string;
+  foto?: string;
+  bron: 'kluis' | 'wizard' | 'verbindingen' | 'api';
+};
+
+export type KluisUitbreiding = {
+  deprecated?: boolean;
+  deprecatedAt?: number;
+  deprecatedReason?: string;
+  canonicalId?: string;
+  storageLocation: OpslagBestemming;
+  encryptionKeyName: string;
+  encryptionFallback?: boolean;
+  lastEditedBy?: KluisBewerker;
+  version: number;
+  clusterId?: string;
+};
 export const STAAT_NAAM: Record<GeheimStaat, Tekst> = {
   ingesteld: ['Задано', 'Ingesteld'],
   ontbreekt: ['Відсутній', 'Ontbreekt'],
@@ -156,6 +183,18 @@ export type Geheim = {
   meta?: VaultMeta;
   vaultStaat?: VaultStaat;
   notitie?: Tekst;
+  deprecated?: boolean;
+  deprecatedAt?: number;
+  deprecatedReason?: string;
+  canonicalId?: string;
+  storageLocation?: OpslagBestemming;
+  encryptionKeyName?: string;
+  encryptionFallback?: boolean;
+  lastEditedBy?: KluisBewerker;
+  version?: number;
+  clusterId?: string;
+  conflictKind?: string;
+  conflictCount?: number;
 };
 
 export type GeheimActie = 'aangemaakt' | 'vervangen' | 'hernoemd' | 'termijn' | 'getoond' | 'verwijderd' | 'geweigerd' | 'bekeken' | 'overig';
@@ -174,6 +213,7 @@ export const ACTIE_NAAM: Record<GeheimActie, Tekst> = {
 export const AUDIT_ACTIES: Record<string, GeheimActie> = {
   'owner.api.vault.created': 'aangemaakt',
   'owner.api.vault.updated': 'vervangen',
+  'owner.api.vault.edit': 'vervangen',
   'owner.api.vault.renamed': 'hernoemd',
   'owner.api.vault.meta': 'termijn',
   'owner.api.vault.revealed': 'getoond',

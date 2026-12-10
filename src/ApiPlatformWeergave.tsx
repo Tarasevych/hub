@@ -1,5 +1,5 @@
-import {useCallback,useEffect,useMemo,useState} from 'react';
-import {KeyRound,Layers,Lock,Plug,Plus,RefreshCw,ShieldAlert,ShieldCheck,Sparkles} from 'lucide-react';
+import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
+import {AlertTriangle,ExternalLink,GitCompareArrows,KeyRound,Layers,Lock,Plug,Plus,RefreshCw,ShieldAlert,ShieldCheck,Sparkles} from 'lucide-react';
 import {verborgenVoorAi} from './menselijke-actie'; // SEC-002 extensie-09 (g10a-3): eenmalige geheimen leest de AI-extensie niet
 import IntegratieStrook from './integraties/IntegratieStrook'; // UI-013 fase 2: gedeelde verbindingenstrook (vlag integraties-catalogus-v2)
 import {useCatalogusV2} from './integraties/catalogus-vlag';
@@ -9,22 +9,31 @@ import {API_PLATFORM_LEES_VLAG,API_PLATFORM_VERSION,apiPlatformContractPayload,t
 import {ecosystemTabContext} from './tab-context';
 import {VaultMetaBewerker,VaultMetaRegel} from './KluisMeta';
 import type {VaultMeta,VaultStaat} from '../shared/kluis-meta';
-import {DOEL_INFO,isVaultDoel,type VaultDoel} from '../shared/geheimen';
+import {DOEL_INFO,isVaultDoel,type KluisBewerker,type OpslagBestemming,type VaultDoel} from '../shared/geheimen';
+import {type ConflictCluster,type ConflictSummary} from '../shared/kluis-conflicten';
 // Kluisinvoer loopt via het canonieke GeheimFormulier (GeheimInvoer met schermtoetsenbord).
 import {GeheimFormulier} from './geheimen/GeheimFormulier';
 import {foutTekst,kies} from './geheimen/hulp';
 import {canonicalNavigationUrl,serviceIds,type TargetService} from './canoniek-navigatie';
 import {MaquetteAnkerRail,MaquetteHeld,abonneerOpenLaag,type MaquetteAnkerItem,type MaquetteHeldStatistiek} from './maquette-kern';
 import {useIsMaquette} from './thema/useThema';
+import KluisSleutelStatus from './kluis/KluisSleutelStatus';
+import KluisKaart from './kluis/KluisKaart';
+import KluisHulpPopover from './kluis/KluisHulpPopover';
+import {KluisDienstLogo,datumTijdTekst,vaultStaatNaarGeheimStaat,type KluisKaartRecord} from './kluis/kluis-taal';
+import './kluis/kluis-gedeeld.css';
 import './api-platform-weergave.css';
 import './api-sleutels-maquette.css';
 import './api-sleutels-klassiek.css';
+
+const KluisConflictModalLazy=lazy(()=>import('./kluis/KluisConflictModal'));
+const KluisNotitiesLazy=lazy(()=>import('./kluis/KluisNotities'));
 type Tr=(uk:string,nl:string)=>string;
 type ApiActieveTab='access'|'vault'|'verbindingen';
 type Contract=ReturnType<typeof apiPlatformContractPayload>;
 type TokenItem={id:string;prefix:string;display:string;scopes:string[];label:string;createdAt:number;expiresAt:number;lastUsedAt:number|null;revokedAt:number|null;status:'active'|'expired'|'revoked'};
-type VaultItem={id:string;name:string;purpose:string;usedBy:string;updatedAt:number;createdAt:number;hasValue:boolean;meta?:VaultMeta;staat?:VaultStaat};
-type ConnectionItem={id:string;kind:'google-link'|'vault-secret';labelUk:string;labelNl:string;noteUk:string;noteNl:string;status:'not_connected'|'configured'|'error'|'revoked';source:string;hasVaultSecret:boolean;vaultName:string;lastError:string;nextStep:{href:string;labelUk:string;labelNl:string};canMarkStatus:boolean;oauthSecondPass:boolean};
+type VaultItem={id:string;name:string;purpose:string;usedBy:string;updatedAt:number;createdAt:number;rotatedAt?:number;hasValue:boolean;meta?:VaultMeta;staat?:VaultStaat;vaultStaat?:VaultStaat;deprecated?:boolean;canonicalId?:string;storageLocation?:OpslagBestemming|string;encryptionKeyName?:string;encryptionFallback?:boolean;algorithm?:string;lastEditedBy?:KluisBewerker;version?:number;clusterId?:string};
+type ConnectionItem={id:string;kind:'google-link'|'vault-secret';labelUk:string;labelNl:string;noteUk:string;noteNl:string;status:'not_connected'|'configured'|'error'|'revoked';source:string;hasVaultSecret:boolean;vaultName:string;lastError:string;updatedAt?:number;hasConflict?:boolean;conflictCount?:number;nextStep:{href:string;labelUk:string;labelNl:string};canMarkStatus:boolean;oauthSecondPass:boolean};
 const LEES_SCOPES_KEUZES:ReadonlyArray<{id:string;pad:string;uk:string;nl:string;toelichtingUk:string;toelichtingNl:string}>=[
   {id:'identity.me.read',pad:'/api/v1/me',uk:'Профіль ключа (identity.me.read)',nl:'Sleutelprofiel (identity.me.read)',toelichtingUk:'Читає ідентифікатор власника та видані області.',toelichtingNl:'Leest eigenaar-id en verleende scopes.'},
   {id:'mail.read',pad:'/api/v1/mail/messages',uk:'Читання пошти (mail.read)',nl:'E-mail lezen (mail.read)',toelichtingUk:'Лише читання тем і коротких уривків у приватному просторі.',toelichtingNl:'Alleen lezen van onderwerpen en korte fragmenten in de privéruimte.'},
@@ -88,7 +97,6 @@ const API_HELD_TEKSTEN:Record<ApiActieveTab,{
   }
 };
 const fallback=():Contract=>apiPlatformContractPayload({id:'',email:'',role:''});
-const sessionBody=()=>({service:'api',tabContext:ecosystemTabContext(),sourceOrigin:location.origin});
 const statusLabel=(status:ApiPlatformCapability['status'],tr:Tr)=>status==='published'?tr('Опубліковано','Gepubliceerd'):status==='planned'?tr('Заплановано','Gepland'):tr('Заборонено','Verboden');
 const connectionStatusLabel=(status:ConnectionItem['status'],tr:Tr)=>status==='configured'?tr('Налаштовано','Geconfigureerd'):status==='error'?tr('Помилка','Fout'):status==='revoked'?tr('Відкликано','Ingetrokken'):tr('Не підключено','Niet gekoppeld');
 const when=(value:number|null)=>value?new Date(value).toLocaleString():'—';
@@ -97,6 +105,15 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
   const isMaquette=useIsMaquette();
   const catalogusV2Aan=useCatalogusV2()===true;
   const apiLeesVlagAan=useVlag('api-platform-lees-v1',false);
+  const herontwerpVlag=useVlag('kluis-wizard-herontwerp-v1',false);
+  const tabContextWaarde=ecosystemTabContext();
+  const originWaarde=typeof location!=='undefined'?location.origin:'';
+  const sessionBody=useMemo(()=>({service:'api',tabContext:tabContextWaarde,sourceOrigin:originWaarde}),[originWaarde,tabContextWaarde]);
+  const[conflicten,setConflicten]=useState<ConflictCluster[]>([]);
+  const[conflictSummary,setConflictSummary]=useState<ConflictSummary>({totalClusters:0,openConflicts:0,deprecatedCount:0});
+  const[actiefConflict,setActiefConflict]=useState<ConflictCluster|null>(null);
+  const[openVerbindingNotities,setOpenVerbindingNotities]=useState<Record<string,boolean>>({});
+  const[bevestigVerwijderId,setBevestigVerwijderId]=useState<string|null>(null);
   const zichtbareLeesScopes=useMemo(()=>apiLeesVlagAan?LEES_SCOPES_KEUZES:LEES_SCOPES_KEUZES.filter(k=>k.id==='identity.me.read'),[apiLeesVlagAan]);
   const actieveTab:ApiActieveTab=tab==='vault'?'vault':tab==='verbindingen'?'verbindingen':'access';
   const[actiefAnker,setActiefAnker]=useState<string>(() => actieveTab==='vault'?'api-vault-panel':actieveTab==='verbindingen'?'api-connections-panel':'api-access-panel');
@@ -139,18 +156,23 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
   const[busy,setBusy]=useState(false);
   const[notice,setNotice]=useState('');
   const load=useCallback(async()=>{
-    const[contractRes,tokenRes,vaultRes,connectionRes]=await Promise.all([
-      api.post('/api/owner/api-platform/contract',sessionBody()),
-      api.post('/api/owner/api-platform/tokens',sessionBody()),
-      api.post('/api/owner/api-platform/vault',sessionBody()),
-      api.post('/api/owner/api-platform/connections',sessionBody())
+    const[contractRes,tokenRes,vaultRes,connectionRes,conflictRes]=await Promise.all([
+      api.post('/api/owner/api-platform/contract',sessionBody),
+      api.post('/api/owner/api-platform/tokens',sessionBody),
+      api.post('/api/owner/api-platform/vault',sessionBody),
+      api.post('/api/owner/api-platform/connections',sessionBody),
+      herontwerpVlag?api.post('/api/owner/kluis/conflicten/lijst',{...sessionBody,includeSingletons:false}).catch(()=>null):Promise.resolve(null),
     ]);
     if(contractRes?.data)setContract({...fallback(),...contractRes.data,writeScopesEnabled:false,version:API_PLATFORM_VERSION});
     if(Array.isArray(tokenRes?.data?.items))setTokens(tokenRes.data.items);
     if(Array.isArray(vaultRes?.data?.items))setVault(vaultRes.data.items);
     if(Array.isArray(connectionRes?.data?.items))setConnections(connectionRes.data.items);
     setVaultReady(Boolean(vaultRes?.data?.encryptionReady||contractRes?.data?.vaultReady));
-  },[]);
+    if(conflictRes?.data){
+      setConflicten(Array.isArray(conflictRes.data.clusters)?conflictRes.data.clusters:[]);
+      setConflictSummary(conflictRes.data.summary??{totalClusters:0,openConflicts:0,deprecatedCount:0});
+    }
+  },[herontwerpVlag,sessionBody]);
   useEffect(()=>{let active=true;void load().catch(()=>{if(active){setContract(fallback());setTokens([]);setVault([]);setConnections([]);}});return()=>{active=false};},[tab,load]);
   const capabilities=contract.capabilities||[];
   const forbidden=contract.forbidden?.length?contract.forbidden:capabilities.filter(item=>item.status==='forbidden').map(item=>item.id);
@@ -170,7 +192,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       return volgende.length?volgende:['identity.me.read'];
     });
   };
-  const create=useCallback(async()=>{if(busy)return;setBusy(true);setNotice('');try{const toegestaan=gekozenScopes.filter(s=>apiLeesVlagAan||s==='identity.me.read');const scopes=toegestaan.length?toegestaan:['identity.me.read'];const response=await api.post('/api/owner/api-platform/tokens/create',{...sessionBody(),label:tr('Ключ API','API-sleutel'),scopes,expiresInDays:90});const key=String(response?.data?.plaintext||'');if(!key)throw new Error('empty');setPlaintext(key);setLaatstUitgegevenScopes(Array.isArray(response?.data?.item?.scopes)?response.data.item.scopes:scopes);setNotice(tr('Ключ показано один раз. Скопіюйте зараз. Сервер зберіг лише незворотний відбиток.','Sleutel één keer getoond. Kopieer nu. De server bewaart alleen de onomkeerbare vingerafdruk.'));await load();}catch{setNotice(tr('Не вдалося створити ключ.','Sleutel aanmaken mislukt.'))}setBusy(false);},[apiLeesVlagAan,busy,gekozenScopes,load,tr]);
+  const create=useCallback(async()=>{if(busy)return;setBusy(true);setNotice('');try{const toegestaan=gekozenScopes.filter(s=>apiLeesVlagAan||s==='identity.me.read');const scopes=toegestaan.length?toegestaan:['identity.me.read'];const response=await api.post('/api/owner/api-platform/tokens/create',{...sessionBody,label:tr('Ключ API','API-sleutel'),scopes,expiresInDays:90});const key=String(response?.data?.plaintext||'');if(!key)throw new Error('empty');setPlaintext(key);setLaatstUitgegevenScopes(Array.isArray(response?.data?.item?.scopes)?response.data.item.scopes:scopes);setNotice(tr('Ключ показано один раз. Скопіюйте зараз. Сервер зберіг лише незворотний відбиток.','Sleutel één keer getoond. Kopieer nu. De server bewaart alleen de onomkeerbare vingerafdruk.'));await load();}catch{setNotice(tr('Не вдалося створити ключ.','Sleutel aanmaken mislukt.'))}setBusy(false);},[apiLeesVlagAan,busy,gekozenScopes,load,sessionBody,tr]);
   const ankerItems=useMemo<ReadonlyArray<MaquetteAnkerItem>>(()=>{
     const ververs:MaquetteAnkerItem={id:'api-actie-vernieuw',label:tr('Оновити дані','Gegevens verversen'),icoon:RefreshCw,soort:'actie',onActie:()=>void load()};
     if(actieveTab==='vault'){
@@ -259,12 +281,39 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       }
     ];
   },[actieveTab,capabilities.length,catalogusV2Aan,connections.length,create,forbidden.length,liveCount,load,tr,vault.length]);
-  const revoke=async(id:string)=>{if(busy||!window.confirm(tr('Відкликати ключ одразу?','Sleutel nu intrekken?')))return;setBusy(true);try{await api.post(`/api/owner/api-platform/tokens/${id}/revoke`,sessionBody());if(plaintext)setPlaintext('');await load();setNotice(tr('Ключ відкликано. Маршрути /api/v1/* більше його не приймуть.','Sleutel ingetrokken. De routes onder /api/v1/* weigeren hem direct.'))}catch{setNotice(tr('Не вдалося відкликати.','Intrekken mislukt.'))}setBusy(false);};
-  const verify=async()=>{if(!plaintext||busy)return;setBusy(true);try{const response=await api.post('/api/owner/api-platform/tokens/verify',{...sessionBody(),plaintext});setNotice(tr(`Перевірка успішна. Ідентифікатор власника: ${response.data.ownerId}. Області: ${(response.data.scopes||[]).join(', ')}`,`Controle geslaagd. Eigenaar-id: ${response.data.ownerId}. Scopes: ${(response.data.scopes||[]).join(', ')}`));}catch{setNotice(tr('Ключ недійсний, прострочений або відкликаний.','Sleutel ongeldig, verlopen of ingetrokken.'))}setBusy(false);};
+  const revoke=async(id:string)=>{if(busy||!window.confirm(tr('Відкликати ключ одразу?','Sleutel nu intrekken?')))return;setBusy(true);try{await api.post(`/api/owner/api-platform/tokens/${id}/revoke`,sessionBody);if(plaintext)setPlaintext('');await load();setNotice(tr('Ключ відкликано. Маршрути /api/v1/* більше його не приймуть.','Sleutel ingetrokken. De routes onder /api/v1/* weigeren hem direct.'))}catch{setNotice(tr('Не вдалося відкликати.','Intrekken mislukt.'))}setBusy(false);};
+  const verify=async()=>{if(!plaintext||busy)return;setBusy(true);try{const response=await api.post('/api/owner/api-platform/tokens/verify',{...sessionBody,plaintext});setNotice(tr(`Перевірка успішна. Ідентифікатор власника: ${response.data.ownerId}. Області: ${(response.data.scopes||[]).join(', ')}`,`Controle geslaagd. Eigenaar-id: ${response.data.ownerId}. Scopes: ${(response.data.scopes||[]).join(', ')}`));}catch{setNotice(tr('Ключ недійсний, прострочений або відкликаний.','Sleutel ongeldig, verlopen of ingetrokken.'))}setBusy(false);};
   const proefLeesPad=async(pad:string)=>{if(!plaintext||busy)return;setBusy(true);try{const res=await fetch(pad,{method:'GET',headers:{Authorization:`Bearer ${plaintext}`}});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(String((data as {error?:unknown})?.error||res.status));const aantal=typeof (data as {count?:unknown})?.count==='number'?Number((data as {count?:number}).count):null;setNotice(aantal!==null?tr(`Читання ${pad} успішне: записів у приватному просторі — ${aantal}.`,`Lezen van ${pad} geslaagd: ${aantal} items in de privéruimte.`):tr(`Читання ${pad} успішне.`,`Lezen van ${pad} geslaagd.`));}catch(e){const foutCode=String((e as Error)?.message||'');setNotice(`${tr(`Читання ${pad} відхилено: `,`Lezen van ${pad} geweigerd: `)}${foutCode}`);}setBusy(false);};
-  const renameVault=async(id:string)=>{const name=String(renameDraft[id]||'').trim();if(busy||!name)return;setBusy(true);try{const response=await api.post(`/api/owner/api-platform/vault/${id}/rename`,{...sessionBody(),name});if(response?.data?.plaintext||response?.data?.value)throw new Error('leak');await load();setNotice(tr('Назву оновлено. Значення лишилось зашифрованим.','Naam bijgewerkt. De waarde blijft versleuteld.'));}catch(e){setNotice(`${tr('Не вдалося перейменувати: ','Hernoemen mislukt: ')}${foutTekst(apiFout(e),lang)}`)}setBusy(false);};
-  const deleteVault=async(id:string,name:string)=>{if(busy||!window.confirm(tr(`Видалити секрет «${name}» без відновлення?`,`Geheim «${name}» definitief verwijderen?`)))return;setBusy(true);try{await api.post(`/api/owner/api-platform/vault/${id}/delete`,sessionBody());await load();setNotice(tr('Секрет видалено.','Geheim verwijderd.'));}catch(e){setNotice(`${tr('Не вдалося видалити: ','Verwijderen mislukt: ')}${foutTekst(apiFout(e),lang)}`)}setBusy(false);};
-  const markConnection=async(id:string,status:ConnectionItem['status'])=>{if(busy)return;setBusy(true);try{await api.post(`/api/owner/api-platform/connections/${id}/status`,{...sessionBody(),status});await load();setNotice(tr('Статус підключення оновлено.','Koppelingsstatus bijgewerkt.'));}catch{setNotice(tr('Не вдалося оновити статус.','Status bijwerken mislukt.'))}setBusy(false);};
+  const renameVault=async(id:string)=>{const name=String(renameDraft[id]||'').trim();if(busy||!name)return;setBusy(true);try{const response=await api.post(`/api/owner/api-platform/vault/${id}/rename`,{...sessionBody,name});if(response?.data?.plaintext||response?.data?.value)throw new Error('leak');await load();setNotice(tr('Назву оновлено. Значення лишилось зашифрованим.','Naam bijgewerkt. De waarde blijft versleuteld.'));}catch(e){setNotice(`${tr('Не вдалося перейменувати: ','Hernoemen mislukt: ')}${foutTekst(apiFout(e),lang)}`)}setBusy(false);};
+  const deleteVault=async(id:string,name:string)=>{if(busy||!window.confirm(tr(`Видалити секрет «${name}» без відновлення?`,`Geheim «${name}» definitief verwijderen?`)))return;setBusy(true);try{await api.post(`/api/owner/api-platform/vault/${id}/delete`,sessionBody);await load();setNotice(tr('Секрет видалено.','Geheim verwijderd.'));}catch(e){setNotice(`${tr('Не вдалося видалити: ','Verwijderen mislukt: ')}${foutTekst(apiFout(e),lang)}`)}setBusy(false);};
+  const markConnection=async(id:string,status:ConnectionItem['status'])=>{if(busy)return;setBusy(true);try{await api.post(`/api/owner/api-platform/connections/${id}/status`,{...sessionBody,status});await load();setNotice(tr('Статус підключення оновлено.','Koppelingsstatus bijgewerkt.'));}catch{setNotice(tr('Не вдалося оновити статус.','Status bijwerken mislukt.'))}setBusy(false);};
+  const deleteVaultDirect=async(id:string)=>{setBusy(true);try{await api.post(`/api/owner/api-platform/vault/${id}/delete`,sessionBody);setBevestigVerwijderId(null);await load();setNotice(tr('Секрет видалено після створення зашифрованої .age-копії.','Geheim verwijderd na het aanmaken van de versleutelde .age-reservekopie.'));}catch(e){setNotice(`${tr('Не вдалося видалити: ','Verwijderen mislukt: ')}${foutTekst(apiFout(e),lang)}`)}setBusy(false);};
+  const clusterVoorVaultItem=useMemo(()=>{const map=new Map<string,ConflictCluster>();for(const cl of conflicten){for(const v of cl.variants){if(v.recordId&&v.source!=='env'&&v.source!=='platform')map.set(v.recordId,cl);if(v.keyName)map.set(`name:${v.keyName}`,cl);}}return map;},[conflicten]);
+  const groepeerdVault=useMemo(()=>{if(!herontwerpVlag)return vault.map(item=>({item,cluster:undefined as ConflictCluster|undefined}));const gezien=new Set<string>();const uit:Array<{item:VaultItem;cluster?:ConflictCluster}>=[];for(const item of vault){const cl=clusterVoorVaultItem.get(item.id)||clusterVoorVaultItem.get(`name:${item.name}`);if(cl&&(cl.variants.length>1||cl.hasConflict)){if(gezien.has(cl.clusterKey))continue;gezien.add(cl.clusterKey);const can=vault.find(x=>x.id===cl.canonicalRecordId)||item;uit.push({item:can,cluster:cl});}else{uit.push({item,cluster:cl});}}return uit;},[clusterVoorVaultItem,herontwerpVlag,vault]);
+  const naarKaartRecord=(item:VaultItem):KluisKaartRecord=>({
+    id:item.id,
+    naam:item.name,
+    doel:item.purpose,
+    gebruiktDoor:item.usedBy,
+    staat:vaultStaatNaarGeheimStaat(item.staat||item.vaultStaat),
+    bron:'vault',
+    opslag:item.storageLocation||'owner_vault_v1',
+    versleutelingSleutel:item.encryptionKeyName||'OWNER_VAULT_ENCRYPTION_KEY_V1',
+    fallbackSleutel:Boolean(item.encryptionFallback),
+    algoritme:item.algorithm||'AES-256-GCM',
+    aangemaaktOp:item.createdAt,
+    bijgewerktOp:item.updatedAt,
+    geroteerdOp:item.rotatedAt,
+    laatstBewerktDoor:item.lastEditedBy,
+    meta:item.meta,
+    versie:item.version,
+    verouderd:Boolean(item.deprecated),
+    kanoniekId:item.canonicalId,
+    clusterId:item.clusterId,
+    bewerkbaar:true,
+    onthulbaar:true,
+    verwijderbaar:true,
+  });
   const heading=tab==='vault'?tr('Сховище секретів','Geheimenkluis'):tab==='verbindingen'?tr('Реєстр підключень','Koppelingenregister'):tab==='access'?tr('API-доступ','API-toegang'):tr('API та інтеграції','API en integraties');
   const railTitel=actieveTab==='vault'?tr('Розділи сховища','Kluisonderdelen'):actieveTab==='verbindingen'?tr('Навігація підключень','Koppelingennavigatie'):tr('Розділи доступу','Toegangsonderdelen');
   return <section className={isMaquette?'api-platform mq-schil':'api-platform'} data-mq-dienst={isMaquette?'api':undefined} data-api-platform={API_PLATFORM_VERSION} data-api-tab={tab} data-api-token-count={String(liveCount)} data-api-create-token='enabled' data-api-vault={vaultReady?'ready':'blocked'} data-api-connections={String(connections.length)}>
@@ -311,6 +360,10 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       <a href={canonicalNavigationUrl('api','vault',lang)} data-api-tab-link='vault' aria-current={actieveTab==='vault'?'page':undefined}>{tr('Сховище секретів','Geheimenkluis')}</a>
       <a href={canonicalNavigationUrl('api','verbindingen',lang)} data-api-tab-link='verbindingen' aria-current={actieveTab==='verbindingen'?'page':undefined}>{tr('Підключення','Koppelingen')}</a>
     </nav>
+    {herontwerpVlag?<nav className='kl-kruisnavigatie' aria-label={tr('Швидкі переходи між екранами','Snelle navigatie tussen schermen')}>
+      <a href={canonicalNavigationUrl('admin','contour',lang)}><Lock aria-hidden='true' size={15}/>{tr('Секрети й ключі (admin/contour)','Geheimen en sleutels (admin/contour)')}<ExternalLink aria-hidden='true' size={14}/></a>
+      <a href={`${canonicalNavigationUrl('admin','directories',lang)}#wizard`}><ShieldCheck aria-hidden='true' size={15}/>{tr('Майстер підключень','Koppelwizard')}<ExternalLink aria-hidden='true' size={14}/></a>
+    </nav>:null}
     {tab!=='vault'&&tab!=='verbindingen'?<article id='api-access-panel' className='api-platform-panel' data-api-access-panel='true' data-vlag={API_PLATFORM_LEES_VLAG}>
       <strong>{tr('Машинні ключі доступу','Machinesleutels')}</strong>
       <div className='api-platform-meta'>
@@ -357,18 +410,33 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
         <span data-api-connections-count={String(connections.length)}>{tr('Карток','Kaarten')}: {connections.length}</span>
         <span>{tr('Налаштовано','Geconfigureerd')}: {connections.filter(item=>item.status==='configured').length}</span>
       </div>
-      <ul className='api-platform-connections'>{connections.map(item=><li key={item.id} data-api-connection-id={item.id} data-api-connection-status={item.status} data-api-connection-kind={item.kind}>
-        <div><strong>{tr(item.labelUk,item.labelNl)}</strong> · <span data-api-connection-badge={item.status}>{connectionStatusLabel(item.status,tr)}</span></div>
-        <small>{tr(item.noteUk,item.noteNl)}{item.vaultName?` · vault: ${item.vaultName}`:''}{item.lastError?` · ${item.lastError}`:''}</small>
+      <ul className='api-platform-connections'>{connections.map(item=>{
+        const conflictCluster=conflicten.find(cl=>cl.purpose===item.id||(item.id==='github'&&(cl.purpose==='github'||cl.purpose==='github-app'||cl.purpose==='github-oauth')));
+        const notitiesOpen=Boolean(openVerbindingNotities[item.id]);
+        return <li key={item.id} data-api-connection-id={item.id} data-api-connection-status={item.status} data-api-connection-kind={item.kind}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+          <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+            {herontwerpVlag?<KluisDienstLogo doel={item.id} naam={item.labelUk} grootte={36}/>:null}
+            <div>
+              <strong>{tr(item.labelUk,item.labelNl)}</strong> · <span data-api-connection-badge={item.status}>{connectionStatusLabel(item.status,tr)}</span>
+              {herontwerpVlag&&item.hasConflict?<span className='kl-badge is-warn' style={{marginLeft:8}} data-api-connection-conflict={String(item.conflictCount||1)}><AlertTriangle aria-hidden='true' size={13}/>{tr(`Конфліктів: ${item.conflictCount||1}`,`Conflicten: ${item.conflictCount||1}`)}</span>:null}
+            </div>
+          </div>
+          {herontwerpVlag?<KluisHulpPopover lang={lang} doel={item.id}/>:null}
+        </div>
+        <small>{tr(item.noteUk,item.noteNl)}{item.vaultName?` · vault: ${item.vaultName}`:''}{item.lastError?` · ${item.lastError}`:''}{herontwerpVlag&&item.updatedAt?` · ${datumTijdTekst(item.updatedAt,lang)}`:''}</small>
         <div className='api-platform-secret-actions'>
           <a href={canoniekeStapHref(item.nextStep.href,lang)} data-api-connection-next={item.id}>{tr(item.nextStep.labelUk,item.nextStep.labelNl)}</a>
+          {herontwerpVlag&&item.hasConflict&&conflictCluster?<button type='button' className='kl-knop is-primair' onClick={()=>setActiefConflict(conflictCluster)}><GitCompareArrows aria-hidden='true' size={15}/>{tr('Вирішити конфлікт','Conflict oplossen')}</button>:null}
+          {herontwerpVlag?<button type='button' className='kl-knop' aria-expanded={notitiesOpen} onClick={()=>setOpenVerbindingNotities(h=>({...h,[item.id]:!notitiesOpen}))} data-api-connection-notities={item.id}>{notitiesOpen?tr('Сховати нотатки','Notities verbergen'):tr('Нотатки блоку','Bloknotities')}</button>:null}
           {item.canMarkStatus?<>
             <button type='button' onClick={()=>void markConnection(item.id,'error')} disabled={busy}>{tr('Помилка','Fout')}</button>
             <button type='button' onClick={()=>void markConnection(item.id,'revoked')} disabled={busy}>{tr('Відкликано','Ingetrokken')}</button>
             <button type='button' onClick={()=>void markConnection(item.id,item.hasVaultSecret?'configured':'not_connected')} disabled={busy}>{tr('Зняти позначку','Markering wissen')}</button>
           </>:null}
         </div>
-      </li>)}</ul>
+        {herontwerpVlag&&notitiesOpen?<Suspense fallback={null}><KluisNotitiesLazy lang={lang} context={sessionBody} recordScope='connection' recordKey={item.id}/></Suspense>:null}
+      </li>;})}</ul>
     </article>:null}
     {tab==='verbindingen'&&catalogusV2Aan?<div id='api-integrations-strip'><IntegratieStrook lang={lang} dienst='api' overslaan={['telegram']}/></div>:null}
     {tab==='vault'?<article id='api-vault-panel' className='api-platform-panel' data-api-vault-panel='true'>
@@ -378,11 +446,16 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
         <span data-api-vault-ready={vaultReady?'yes':'no'}>{vaultReady?tr('Шифрування AES-256-GCM готове','AES-256-GCM-versleuteling klaar'):tr('Ключ шифрування недоступний','Versleutelingsleutel ontbreekt')}</span>
         <span>{tr('Читає лише backend конектора','Alleen connector-backend leest')}</span>
       </div>
+      {herontwerpVlag?<KluisSleutelStatus lang={lang} context={sessionBody}/>:null}
+      {herontwerpVlag&&conflictSummary.openConflicts>0?<div className='kl-melding is-warn' data-kluis-conflict-banner='true' role='status' style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10}}>
+        <span><AlertTriangle aria-hidden='true' size={16}/> {tr(`Виявлено відкритих конфліктів у сховищі: ${conflictSummary.openConflicts}.`,`Openstaande conflicten in de kluis: ${conflictSummary.openConflicts}.`)}</span>
+        {conflicten[0]?<button type='button' className='kl-knop is-primair' onClick={()=>setActiefConflict(conflicten[0])}>{tr('Вирішити конфлікт','Conflict oplossen')}</button>:null}
+      </div>:null}
       <GeheimFormulier
         lang={lang}
         beginDoel={beginDoel}
         vaultKlaar={vaultReady}
-        context={sessionBody()}
+        context={sessionBody}
         formulierNaam='api-kluis'
         onOpgeslagen={async ({ naam, rotated }) => {
           await load();
@@ -391,16 +464,35 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
             : tr(`Секрет «${naam}» збережено зашифровано. Значення в UI не повертається.`, `Geheim «${naam}» versleuteld opgeslagen. De waarde keert niet terug in de UI.`));
         }}
       />
-      <small>{tr('Після збереження поле очищується. Значення ніколи не передається відкритим текстом.', 'Na opslaan wordt het veld leeggemaakt. De waarde wordt nooit onversleuteld verzonden.')}</small>
-      <ul id='api-vault-list' className='api-platform-tokens' data-api-vault-list='true'>{vault.map(item=><li key={item.id} data-api-vault-id={item.id} data-api-vault-name={item.name}>
-        <div><code>{item.name}</code> · {isVaultDoel(item.purpose)?kies(lang,DOEL_INFO[item.purpose].naam):(item.usedBy||item.purpose)} · {tr('оновлено','bijgewerkt')} {when(item.updatedAt)}<VaultMetaRegel lang={lang} meta={item.meta} staat={item.staat}/><VaultMetaBewerker lang={lang} id={item.id} meta={item.meta} context={sessionBody()} onOpgeslagen={load}/></div>
+      <small>{herontwerpVlag?tr('Натисніть олівець на картці для редагування на місці або око для разового показу на 30 с (з підтвердженням).','Klik op het potlood op een kaart om ter plaatse te bewerken of op het oog om eenmalig 30 s te tonen (met bevestiging).'):tr('Після збереження поле очищується. Значення ніколи не передається відкритим текстом.', 'Na opslaan wordt het veld leeggemaakt. De waarde wordt nooit onversleuteld verzonden.')}</small>
+      {herontwerpVlag?<div id='api-vault-list' className='kl-lijst' data-api-vault-list='true'>{groepeerdVault.map(({item,cluster})=><div key={item.id}>
+        <KluisKaart
+          lang={lang}
+          context={sessionBody}
+          record={naarKaartRecord(item)}
+          cluster={cluster}
+          onVernieuw={load}
+          onOpenConflict={cl=>setActiefConflict(cl)}
+          onVerwijder={rec=>setBevestigVerwijderId(rec.id)}
+          dataAttributen={{'data-api-vault-id':item.id,'data-api-vault-name':item.name}}
+        />
+        {bevestigVerwijderId===item.id?<div className='kl-melding is-fout' style={{marginTop:8,display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}} role='alert'>
+          <span>{tr(`Підтвердьте видалення «${item.name}» (спочатку створиться .age-резервна копія):`,`Verwijderen van «${item.name}» bevestigen (maakt eerst een .age-reservekopie):`)}</span>
+          <span className='kl-kaart-acties'>
+            <button type='button' className='kl-knop is-gevaar' disabled={busy} onClick={()=>void deleteVaultDirect(item.id)}>{tr('Видалити остаточно','Definitief verwijderen')}</button>
+            <button type='button' className='kl-knop' disabled={busy} onClick={()=>setBevestigVerwijderId(null)}>{tr('Скасувати','Annuleren')}</button>
+          </span>
+        </div>:null}
+      </div>)}</div>:<ul id='api-vault-list' className='api-platform-tokens' data-api-vault-list='true'>{vault.map(item=><li key={item.id} data-api-vault-id={item.id} data-api-vault-name={item.name}>
+        <div><code>{item.name}</code> · {isVaultDoel(item.purpose)?kies(lang,DOEL_INFO[item.purpose].naam):(item.usedBy||item.purpose)} · {tr('оновлено','bijgewerkt')} {when(item.updatedAt)}<VaultMetaRegel lang={lang} meta={item.meta} staat={item.staat}/><VaultMetaBewerker lang={lang} id={item.id} meta={item.meta} context={sessionBody} onOpgeslagen={load}/></div>
         <div className='api-platform-secret-actions'>
           <input aria-label={tr('Нова назва','Nieuwe naam')} value={renameDraft[item.id]??item.name} onChange={event=>setRenameDraft(current=>({...current,[item.id]:event.target.value}))} />
           <button type='button' onClick={()=>void renameVault(item.id)} disabled={busy}>{tr('Перейменувати','Hernoemen')}</button>
           <button type='button' onClick={()=>void deleteVault(item.id,item.name)} disabled={busy}>{tr('Видалити','Verwijderen')}</button>
         </div>
-      </li>)}</ul>
+      </li>)}</ul>}
     </article>:null}
+    {herontwerpVlag&&actiefConflict?<Suspense fallback={null}><KluisConflictModalLazy lang={lang} context={sessionBody} cluster={actiefConflict} onSluit={()=>setActiefConflict(null)} onOpgelost={async()=>{await load();}}/></Suspense>:null}
     {notice?<p data-api-notice='true'>{notice}</p>:null}
     {tab!=='verbindingen'&&tab!=='vault'?<article id='api-capabilities-panel' className='api-platform-table'>
       <strong>{tr('Можливості','Mogelijkheden')}</strong>

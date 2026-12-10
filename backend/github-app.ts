@@ -67,7 +67,7 @@ export async function appInstallaties(userId: string, ruimteIn: AiRuimte = 'priv
   if (!jwt.ok) return jwt;
   const uit = await vraag('/app/installations?per_page=30', jwtKoppen(jwt.data.jwt));
   if (!uit) return mis('GITHUB_UNREACHABLE', 502);
-  if (uit.status === 401) return mis('GITHUB_APP_SLEUTEL_ONGELDIG', 401);
+  if (uit.status === 401 || (uit.status === 403 && /jwt|iss|claim|expiration/i.test(String(uit.data?.message || '')))) return mis('GITHUB_APP_SLEUTEL_ONGELDIG', 401);
   if (uit.status !== 200 || !Array.isArray(uit.data)) return mis(`GITHUB_ERROR_${uit.status}`, 502);
   const installaties = (uit.data as any[]).slice(0, 30).map((rij) => ({
     id: Number(rij?.id) || 0,
@@ -115,7 +115,7 @@ export async function appTokenVernieuwen(userId: string, installatie = 0, ruimte
   }
   const uit = await vraag(`/app/installations/${id}/access_tokens`, jwtKoppen(jwt.data.jwt), 'POST');
   if (!uit) return mis('GITHUB_UNREACHABLE', 502);
-  if (uit.status === 401) return mis('GITHUB_APP_SLEUTEL_ONGELDIG', 401);
+  if (uit.status === 401 || (uit.status === 403 && /jwt|iss|claim|expiration/i.test(String(uit.data?.message || '')))) return mis('GITHUB_APP_SLEUTEL_ONGELDIG', 401);
   if (uit.status === 404) return mis('GITHUB_APP_GEEN_INSTALLATIE', 409);
   if (uit.status !== 201 || !uit.data?.token) return mis(`GITHUB_ERROR_${uit.status}`, 502);
 

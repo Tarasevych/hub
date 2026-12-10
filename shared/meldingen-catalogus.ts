@@ -378,6 +378,10 @@ export const MELDINGEN: readonly MeldingItem[] = [
     titel: ['Ключ у сховищі прострочено', 'Sleutel in de kluis verlopen'] },
   { id: 'bel.api-platform-kluis.vault-key-expiring', kanaal: 'bel', soort: 'vault_key_expiring', bestand: 'backend/api-platform-kluis.ts', type: 'tech.geheimen', niveau: 'gewoon', schema: 'S16',
     titel: ['Ключ у сховищі скоро втратить чинність', 'Sleutel in de kluis verloopt binnenkort'] },
+  { id: 'bel.kluis-conflicten.vault-conflict-detected', kanaal: 'bel', soort: 'vault_conflict_detected', bestand: 'backend/kluis-conflicten.ts', type: 'tech.geheimen', niveau: 'besluit', schema: 'S16',
+    titel: ['Виявлено конфлікт або дублікат у сховищі', 'Conflict of duplicaat in de kluis gedetecteerd'] },
+  { id: 'bel.kluis-reservekopie.vault-backup-created', kanaal: 'bel', soort: 'vault_backup_created', bestand: 'backend/kluis-reservekopie.ts', type: 'tech.geheimen', niveau: 'gewoon', schema: 'S16',
+    titel: ['Резервну копію сховища створено', 'Kluisreservekopie aangemaakt'] },
   { id: 'bel.index.google-login-config', kanaal: 'bel', soort: 'google_login_config', bestand: 'backend/index.ts', type: 'tech.integraties', niveau: 'gevaar', schema: 'S16',
     titel: ['Google-вхід недоступний', 'Aanmelden met Google niet beschikbaar'] },
   { id: 'bel.beveiliging-schakelaars.beveiliging.zekering', kanaal: 'bel', soort: 'beveiliging.zekering', bestand: 'backend/beveiliging-schakelaars.ts', type: 'tech.bescherming', niveau: 'gevaar', schema: 'S17',
@@ -560,6 +564,14 @@ export const MELDINGEN: readonly MeldingItem[] = [
     titel: ['Не вдалося видалити збережені зображення', 'Wissen van bewaarde afbeeldingen is niet gelukt'] },
   { id: 'toast.mailabonnementenweergave.mail-subscriptions', kanaal: 'toast', soort: 'mail-subscriptions', bestand: 'src/MailAbonnementenWeergave.tsx', type: 'post', niveau: 'gewoon', schema: 'S20',
     titel: ['Не вдалося отримати список підписок.', 'De abonnementen konden niet worden geladen.'] },
+  { id: 'toast.kluis-taal.kluis.kopie', kanaal: 'toast', soort: 'kluis.kopie', bestand: 'src/kluis/kluis-taal.ts', type: 'tech.geheimen', niveau: 'gewoon', schema: 'S13',
+    titel: ['Скопійовано ідентифікатор або значення у буфер обміну', 'Identificatie of waarde naar klembord gekopieerd'] },
+  { id: 'toast.kluis-notities.kluis.notitie', kanaal: 'toast', soort: 'kluis.notitie', bestand: 'src/kluis/KluisNotities.tsx', type: 'tech.geheimen', niveau: 'gewoon', schema: 'S13',
+    titel: ['Операція з блоковою нотаткою сховища', 'Actie op bloknotitie in de kluis'] },
+  { id: 'toast.kluis-conflict-modal.kluis.conflict', kanaal: 'toast', soort: 'kluis.conflict', bestand: 'src/kluis/KluisConflictModal.tsx', type: 'tech.geheimen', niveau: 'gewoon', schema: 'S13',
+    titel: ['Конфлікт або дублікат сховища опрацьовано', 'Conflict of duplicaat in de kluis verwerkt'] },
+  { id: 'toast.kluis-kaart.kluis.bewerkt', kanaal: 'toast', soort: 'kluis.bewerkt', bestand: 'src/kluis/KluisKaart.tsx', type: 'tech.geheimen', niveau: 'gewoon', schema: 'S13',
+    titel: ['Операція редагування або перегляду запису сховища', 'Bewerking of inzage van kluisrecord'] },
   { id: 'activiteit.connector-activiteit.auth.transaction.completed', kanaal: 'activiteit', soort: 'owner.auth.transaction.completed', bestand: 'src/connector-activiteit.ts', type: 'beveiliging', niveau: 'gewoon', schema: 'S2',
     titel: ['Вхід виконано', 'Aanmelding voltooid'] },
   { id: 'activiteit.connector-activiteit.session.revoked.one', kanaal: 'activiteit', soort: 'owner.session.revoked.one', bestand: 'src/connector-activiteit.ts', type: 'beveiliging', niveau: 'gewoon', schema: 'S2',
@@ -785,8 +797,13 @@ export const MELDINGEN: readonly MeldingItem[] = [
     titel: ['Нове замовлення або запис із вітрини SiteBouwer', 'Nieuwe bestelling of afspraakaanvraag via SiteBouwer-aanbod'] },
 ];
 
-/** Вид описано в shared/melding-soorten.ts, але жоден сервіс його ще не надсилає (запас на майбутнє). Soort bestaat, nog geen afzender. */
-export const MELDING_SOORTEN_IN_RESERVE: readonly string[] = ['uitrol_voorstel', 'release', 'server', 'deur', 'siem'];
+export const MELDING_SOORTEN_IN_RESERVE: readonly string[] = [
+  'uitrol_voorstel',
+  'release',
+  'server',
+  'deur',
+  'siem',
+];
 
 export const meldingVanId = (id: string): MeldingItem | undefined => MELDINGEN.find((m) => m.id === id);
 export const meldingenVanSchema = (s: MeldingSchemaId): MeldingItem[] => MELDINGEN.filter((m) => m.schema === s);

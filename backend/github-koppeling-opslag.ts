@@ -10,7 +10,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from '../server/platform';
 import { envKey32, envSleutelBeschikbaar, openWithEnvKey, sealWithEnvKey } from '../server/platform/beveiliging';
-import { apiPlatformVaultItems, readOwnerVaultPlaintext } from './api-platform-kluis';
+import { apiPlatformVaultItems, kiesKanoniekeKluisRij, readOwnerVaultPlaintext } from './api-platform-kluis';
 import { GITHUB_APP_DOEL, GITHUB_OAUTH_DOEL, leesAppSleutel, leesOauthApp, type AppSleutel, type OauthApp } from '../shared/github-koppeling';
 import { hoortBij, type Lade } from '../shared/ruimte-scheiding';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
@@ -106,16 +106,16 @@ export function platformOauthApp(): OauthApp | null {
 }
 
 const uitKluis = async (userId: string, doel: string): Promise<string | null> => {
-  let rijen: Array<{ keyName: string; purpose: string }>;
+  let rijen: Array<{ id?: string; keyName: string; purpose: string; deprecated?: boolean; canonicalId?: string; updatedAt?: number; createdAt?: number }>;
   try { rijen = await kluisRijen(userId); } catch { return null; }
-  const rij = rijen.find((r) => r.purpose === doel);
+  const rij = kiesKanoniekeKluisRij(rijen, doel);
   if (!rij) return null;
   try { return await kluisWaarde(userId, rij.keyName, doel); } catch { return null; }
 };
 
 /** Staat er een sleutel met dit doel in de kluis? (Zonder de waarde te lezen.) */
 export async function doelAanwezig(userId: string, doel: string): Promise<boolean> {
-  try { return (await kluisRijen(userId)).some((r) => r.purpose === doel); } catch { return false; }
+  try { return kiesKanoniekeKluisRij(await kluisRijen(userId), doel) !== null; } catch { return false; }
 }
 
 /**

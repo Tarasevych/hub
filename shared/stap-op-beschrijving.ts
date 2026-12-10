@@ -248,6 +248,13 @@ const PER_PAD: readonly Regel[] = [
     'Цей ключ негайно втратить чинність і більше не зможе підтверджувати завантаження чи встановлення оновлень.', 'Deze sleutel vervalt direct en kan geen uploads of installaties meer bevestigen.', true],
   [/\/uitrol\/releases\/selectief-aanvragen$/, 'Зафіксувати план вибіркового відкликання конкретного випуску', 'Een plan voor selectief intrekken van één release vastleggen',
     'Буде збережено пофайловий план відкликання лише вибраного оновлення без втрати пізніших випусків і сформовано завдання для ШІ та GitHub.', 'Er wordt een bestandsplan opgeslagen om alleen de gekozen update in te trekken zonder latere releases te verliezen, met een opdracht voor AI en GitHub.', true],
+  // KLUIS-HERONTWERP-001: пряме редагування секретів, порівняння та вирішення конфліктів дублікатів.
+  [/\/api-platform\/vault\/[^/]+\/edit$/, 'Прямо змінити запис у сховищі секретів (значення або метадані)', 'Een record in de geheimenkluis rechtstreeks wijzigen (waarde of metadata)',
+    'Обраний запис буде оновлено на місці без створення дубліката; у разі зміни назви значення буде повторно зашифровано, а дія зафіксується в журналі аудиту.', 'Het gekozen kluisrecord wordt ter plaatse bijgewerkt zonder een duplicaat aan te maken; bij een naamswijziging wordt de waarde opnieuw versleuteld en wordt de actie in het auditlogboek vastgelegd.', true],
+  [/\/kluis\/conflicten\/vergelijk$/, 'Розшифрувати та порівняти конфліктні варіанти секрету поруч', 'Conflicterende geheimvarianten ontsleutelen en naast elkaar vergelijken',
+    'Значення конфліктних записів буде розшифровано виключно для разового перегляду в модальному вікні порівняння; кожен перегляд записується в журнал аудиту.', 'De waarden van conflicterende records worden uitsluitend voor eenmalige weergave in het vergelijkingsvenster ontsleuteld; elke weergave wordt vastgelegd in het auditlogboek.', true],
+  [/\/kluis\/conflicten\/oplossen$/, 'Вирішити конфлікт дублікатів у сховищі (після .age-резервної копії)', 'Een duplicaatconflict in de kluis oplossen (na .age-voorback-up)',
+    'Буде зафіксовано канонічний запис, позначено або очищено застарілі дублікати та попередньо збережено зашифровану резервну копію розділу сховища на R:\\.', 'Het canonieke record wordt vastgelegd, verouderde duplicaten worden gemarkeerd of verwijderd en vooraf wordt een versleutelde .age-reservekopie van het kluisdeel opgeslagen.', true],
 ];
 
 /** Per code van actieVoorPad (dezelfde lijst als de server). */

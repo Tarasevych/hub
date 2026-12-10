@@ -31,7 +31,7 @@ const RULES: Array<[RegExp, string]> = [
   [/^owner\.ai\.werkstroom\./, 'ai'],
   [/^owner\.ai\.|^owner\.chat\./, 'ai:anthropic'], [/^owner\.(agent|agents)\.|^owner\.(terminal|remote)\./, 'agent'],
   [/^owner\.(mcp|vaardigheden|connector)\.|^koppeling_gewijzigd$/, 'claude'], [/^owner\.(browser|extensie)\./, 'browser'],
-  [/^owner\.api\.|^owner\.vault\./, 'api'],
+  [/^owner\.api\.|^owner\.vault\.|^owner\.kluis\./, 'api'],
   [/^owner\.(admin|uitrol|tech|ruimte|flags|ondersteuning|impersonatie|diagnose|beleid)\.|^uitrol[._]|^klimop_|^orch_|^eigenaar_besluit_|^diag\.|^zoek\.index\./, 'admin'],
   [/^owner\.(identity|privacy|profile|session|step_up|auth|access|rol|apparaat|postkwantum)\.|^apparaat\.|^account\.|^privacy\./, 'identity'],
   [/^owner\.(klantrelatie|crm)\./, 'crm'], [/^owner\.(ecosysteem|taken|zoek)\./, 'hub'], [/^(?:owner\.)?huis\./, 'huis'], [/^notitie\./, 'hub'],

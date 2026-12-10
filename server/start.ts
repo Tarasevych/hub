@@ -85,6 +85,31 @@ const DASHBOARD_NAAR = `https://${SERVICE_HOSTS.mcp}/dashboard`;
 
 const APP_HOSTS = new Set<string>(Object.values(SERVICE_HOSTS));
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const LOKAAL_HTTP_RES = new WeakSet<http.ServerResponse>();
+const LOKAAL_ECOSYSTEM_COOKIE_NAAM = 'tsv_ecosystem_migrated-bg2v4h';
+const LOKAAL_SESSIE_SET_COOKIE = new WeakMap<http.ServerResponse, string>();
+function heeftCookie(header: unknown, naam: string): boolean {
+  const raw = String(header || '');
+  if (!raw) return false;
+  return raw.split(';').some((part) => part.trim().startsWith(`${naam}=`));
+}
+function metLokaalSessieCookie(res: http.ServerResponse, headers: Record<string, string | string[]>) {
+  const extraCookie = LOKAAL_SESSIE_SET_COOKIE.get(res);
+  if (!extraCookie) return;
+  const huidig = headers['Set-Cookie'];
+  if (!huidig) headers['Set-Cookie'] = extraCookie;
+  else if (Array.isArray(huidig)) headers['Set-Cookie'] = [...huidig, extraCookie];
+  else headers['Set-Cookie'] = [String(huidig), extraCookie];
+}
+function isLokaalVoorvertoning(req: http.IncomingMessage, host: string): boolean {
+  return (
+    process.env.MR_LOKAAL_VOORVERTONING === '1' &&
+    LOCAL_HOSTS.has(host) &&
+    LOOPBACK_SOCKET.has(String(req.socket?.remoteAddress || '')) &&
+    !req.headers['cf-connecting-ip'] &&
+    !req.headers['cf-ray']
+  );
+}
 
 // CSP voor de app: gelijk aan het productiebeleid in public/canonical-security.js (meta), zonder
 // AppDeploy-hosts, plus frame-ancestors (werkt alleen als header). Header en meta worden door de
@@ -97,6 +122,7 @@ const APP_CSP = [
   "worker-src 'self' blob:", "manifest-src 'self'", "media-src 'self' blob: data:", "frame-ancestors 'none'",
   'upgrade-insecure-requests',
 ].join('; ');
+const LOCAL_PREVIEW_CSP = APP_CSP.replace('; upgrade-insecure-requests', '');
 // Voorlopig beleid voor het losse dashboard (wordt bij integratie aangescherpt).
 const DASHBOARD_CSP = [
   "default-src 'self'", "base-uri 'none'", "object-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
@@ -161,6 +187,8 @@ const splitSetCookie = (value: string) => value.split(/,\s*(?=[!#$%&'*+\-.^_`|~0
 function send(res: http.ServerResponse, status: number, headers: Record<string, string | string[]>, body?: string | Buffer) {
   if (res.headersSent) return;
   const alle: Record<string, string | string[]> = { ...BASE_HEADERS, ...headers };
+  if (LOKAAL_HTTP_RES.has(res)) delete alle['Strict-Transport-Security'];
+  metLokaalSessieCookie(res, alle);
   // TELEGRAM-002: een route mag X-Frame-Options weglaten (lege waarde) als haar eigen CSP frame-ancestors zet (Telegram-venster).
   if (alle['X-Frame-Options'] === '' && /frame-ancestors https:\/\//.test(String(alle['Content-Security-Policy'] || ''))) {
     delete alle['X-Frame-Options'];
@@ -290,7 +318,7 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     // лише дозволяє ЦІЙ сторінці попросити дозвіл; діалог показує сам браузер. Камера, мікрофон,
     // оплата й USB лишаються закритими. Чужий хост і не-HTML лишаються на geolocation=().
     const htmlHost = String(req.headers.host || '').split(':')[0].toLowerCase();
-    if (APP_HOSTS.has(htmlHost)) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
+    if (APP_HOSTS.has(htmlHost) || LOKAAL_HTTP_RES.has(res)) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
   }
   if (basisNaam === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
   if (basisNaam === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
@@ -313,7 +341,12 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   if (status === 200 && req.headers['if-none-match'] === etag) { send(res, 304, headers); return true; }
   headers['Content-Length'] = String(s.size);
   if (req.method === 'HEAD') { send(res, status, headers); return true; }
-  res.writeHead(status, { ...BASE_HEADERS, ...headers });
+  const baseHeaders: Record<string, string> = LOKAAL_HTTP_RES.has(res)
+    ? Object.fromEntries(Object.entries(BASE_HEADERS).filter(([k]) => k !== 'Strict-Transport-Security'))
+    : BASE_HEADERS;
+  const finalHeaders: Record<string, string | string[]> = { ...baseHeaders, ...headers };
+  metLokaalSessieCookie(res, finalHeaders);
+  res.writeHead(status, finalHeaders);
   createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 }
@@ -323,7 +356,7 @@ const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
 // Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
 // (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
 
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true) {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true, lokaal = false) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
   // SEC-002 (http-rand-04): ÉÉN keer decoderen en normaliseren (server/platform/statisch-pad.ts); elke beslissing hieronder én het
   // bestand zelf komen uit dat ene resultaat — vroeger besliste de poort op het ruwe pad («/assets/%74ech/…» was geen techbundel).
@@ -337,7 +370,7 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
   // Technische bundels (shared/tech-bundels.ts, backend/tech-bundels.ts): alleen met een geldige toegangscookie van een actieve
   // technische activering; anders 404 (niet 403: het bestaan blijft verborgen). Nooit in een gedeelde cache, Vary: Cookie.
   if (doel.tech) {
-    if (!(await assetToegestaan(req.headers.cookie))) return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
+    if (!(await assetToegestaan(req.headers.cookie, Date.now(), false, lokaal))) return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
     if (await serveFile(req, res, file, csp, false, TECH_ASSET_KOPPEN)) return;
     return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
   }
@@ -365,10 +398,11 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // SEC-002 extensie-08: ook de HTTP-terugval van «Відкликати/Стоп» (agenttoken, kan alleen vergrendelen) — anders kwam een intrekking
 // tijdens een verbroken WebSocket nooit aan (403 CSRF_ORIGIN_DENIED) en bleef de toegang op de server geldig.
 const EXTENSIE_PADEN = new Set(['/api/owner/agents/pair', '/api/owner/agents/diagnostics/archive', '/api/owner/agents/extensie/chat', '/api/owner/agents/ontgrendeling/intrekken-extensie']);
-export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders, pad = ''): string {
+export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders, pad = '', lokaal = false): string {
   if (SAFE_METHODS.has(method)) return '';
   const origin = String(headers.origin || '').trim().toLowerCase();
   if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && EXTENSIE_PADEN.has(pad) && !headers.cookie) return '';
+  if (lokaal && origin && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
   if (origin) return ALLOWED_ORIGINS.has(origin) ? '' : 'CSRF_ORIGIN_DENIED';
   return headers.cookie ? 'CSRF_ORIGIN_REQUIRED' : '';
 }
@@ -764,6 +798,31 @@ async function verwerkVitrineAanbodBestelling(req: http.IncomingMessage, res: ht
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
+  const lokaalPreview = isLokaalVoorvertoning(req, host);
+  if (lokaalPreview) {
+    LOKAAL_HTTP_RES.add(res);
+    const lokaalSessieWaarde = String(process.env.MR_LOKAAL_SESSIE_COOKIE || '').trim();
+    const methodTop = String(req.method || 'GET').toUpperCase();
+    if (lokaalSessieWaarde && (methodTop === 'GET' || methodTop === 'HEAD')) {
+      const lokaalCookie = `${LOKAAL_ECOSYSTEM_COOKIE_NAAM}=${encodeURIComponent(lokaalSessieWaarde)}; Path=/; HttpOnly; SameSite=Lax`;
+      if (url.pathname === '/__lokaal-sessie') {
+        return send(
+          res,
+          302,
+          {
+            Location: `/${url.search}`,
+            'Cache-Control': 'no-store',
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Set-Cookie': lokaalCookie,
+          },
+          methodTop === 'HEAD' ? '' : `Redirecting to /${url.search}`
+        );
+      }
+      if (!heeftCookie(req.headers.cookie, LOKAAL_ECOSYSTEM_COOKIE_NAAM)) {
+        LOKAAL_SESSIE_SET_COOKIE.set(res, lokaalCookie);
+      }
+    }
+  }
   // DOMEIN-001 (Віха 3, частина 3.5): внутрішні заголовки мосту власного домену ставить лише цей сервер — ззовні їх стираємо завжди.
   // nl: de interne koppen van de eigen-domeinbrug zet alleen deze server; van buiten altijd gewist.
   eigenKoppenWissen(req.headers as Record<string, unknown>);
@@ -800,7 +859,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const doel = `https://${SERVICE_HOSTS.hub}${url.pathname}${url.search}`;
     return send(res, 302, { Location: doel, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" }, `Verplaatst naar ${doel}`);
   }
-  if (!APP_HOSTS.has(host)) {
+  if (!APP_HOSTS.has(host) && !lokaalPreview) {
     // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
     const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
     if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
@@ -1019,7 +1078,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // verzoeken van Anthropic (server-naar-server) onterecht weigeren; CSRF is hier niet van toepassing.
     // MCP-001 R1: CSRF geldt hier niet, maar de MCP-specificatie eist wél een Origin-controle (DNS-rebinding): 403 bij een
     // aanwezige, niet-toegestane Origin op het JSON-RPC-eindpunt. Zonder Origin (server-naar-server) verandert niets.
-    const csrf = connector ? '' : csrfAfwijzing(method, req.headers, apiUrl.pathname);
+    const csrf = connector ? '' : csrfAfwijzing(method, req.headers, apiUrl.pathname, lokaalPreview);
     if (csrf) return sendJson(res, 403, { error: csrf, reasonCode: csrf });
     const afwijzing = await rateLimitAfwijzingDetail(method, apiUrl.pathname, ip);
     if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter, maxAttempts: afwijzing.maxAttempts, windowSec: afwijzing.windowSec }));
@@ -1031,7 +1090,9 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     try { body = req.method === 'GET' || req.method === 'HEAD' ? '' : await readBody(req, apiUrl.pathname, ip); }
     catch (err) { return bodyWeigeren(req, res, err); }
     const t0 = performance.now();
-    const response = await handler(buildEvent(req, apiUrl, body, ip) as never) as RouterResponse;
+    const ev = buildEvent(req, apiUrl, body, ip);
+    if (lokaalPreview) ev.headers['x-forwarded-proto'] = 'http';
+    const response = await handler(ev as never) as RouterResponse;
     // PERF-001: hoe lang de server zelf over dit verzoek deed (zichtbaar in DevTools → Network → Timing en voor de paginacontrole
     // van de extensie). Alleen de duur in ms, niets over de inhoud; zo is «traag door de server» te onderscheiden van «traag door
     // de tunnel/het netwerk».
@@ -1041,7 +1102,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const timingMag = Number(response.statusCode) < 400 && !STRIKTE_LIMIETEN.some(([patroon]) => patroon.test(apiUrl.pathname));
     return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } });
   }
-  return serveStatic(req, res, url, DIST_DIR, true, APP_CSP);
+  return serveStatic(req, res, url, DIST_DIR, true, lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP, !lokaalPreview, lokaalPreview);
 }
 
 export function createServer() {

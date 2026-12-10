@@ -14,6 +14,7 @@
 //    aan de kluis; de server stuurt alleen codes terug (WIZARD_CODES), nooit een secret.
 import type { VaultDoel } from './geheimen';
 import { DEV_MG_FOUTEN } from './dev-media-github';
+import { isGithubAppIdentifier } from './github-koppeling';
 
 export type Tekst = readonly [uk: string, nl: string];
 export type WizardProviderId = 'google' | 'microsoft' | 'github' | 'github-app' | 'stripe';
@@ -183,6 +184,7 @@ export const geldigeClientId = (provider: WizardProviderId, v: unknown): boolean
   const s = String(v ?? '').trim();
   if (provider === 'google') return GOOGLE_ID.test(s);
   if (provider === 'microsoft') return GUID.test(s);
+  if (provider === 'github-app') return isGithubAppIdentifier(s);
   return GITHUB_ID.test(s);
 };
 export const geldigSecret = (v: unknown): boolean => SECRET.test(String(v ?? '').trim());
@@ -237,9 +239,9 @@ export const WIZARD_STAPPEN: Readonly<Record<WizardProviderId, readonly WizardSt
   ],
   'github-app': [
     { kop: ['GitHub Apps → New GitHub App', 'GitHub Apps → New GitHub App'], tekst: ['Відкрийте консоль і створіть GitHub App: назва та Homepage URL — як показано; Webhook → зніміть «Active». Repository permissions: лише те, що потрібно сторінці GitHub (вміст, issues, pull requests, metadata); точний набір обирайте за своїми потребами.', 'Open de console en maak een GitHub App: naam en Homepage URL zoals getoond; Webhook → «Active» uit. Repository permissions: alleen wat de GitHub-pagina nodig heeft (inhoud, issues, pull requests, metadata); kies de precieze set naar uw behoefte.'] },
-    { kop: ['Private key і App ID', 'Private key en App ID'], tekst: ['На сторінці застосунку: запам’ятайте App ID; у «Private keys» натисніть «Generate a private key» — завантажиться .pem.', 'Op de app-pagina: noteer het App ID; bij «Private keys» kiest u «Generate a private key» — er wordt een .pem gedownload.'] },
+    { kop: ['Private key і App ID / Client ID', 'Private key en App ID / Client ID'], tekst: ['На сторінці застосунку скопіюйте числовий App ID або Client ID (формату Iv1.… чи Iv23li… — не Ov23… від OAuth App!); у «Private keys» натисніть «Generate a private key» — завантажиться .pem-файл (RSA/PKCS#8).', 'Kopieer op de app-pagina het numerieke App ID of het Client ID (formaat Iv1.… of Iv23li… — geen Ov23… van een OAuth-app!); kies bij «Private keys» «Generate a private key» — er wordt een .pem-bestand gedownload (RSA/PKCS#8).'] },
     { kop: ['Install App', 'Install App'], tekst: ['«Install App» → оберіть обліковий запис і репозиторії (Only select repositories).', '«Install App» → kies het account en de repositories (Only select repositories).'] },
-    { kop: ['Збереження у сховищі', 'Opslaan in de kluis'], tekst: ['Вставте нижче «app_id: <число>» і далі вміст .pem (PEM цілком). Йде у сховище (призначення «github-app»), діє одразу; «Перевірити» запитає GitHub перелік інсталяцій.', 'Plak hieronder «app_id: <getal>» en daaronder de inhoud van het .pem (hele PEM). Gaat naar de kluis (doel «github-app»), geldt meteen; «Controleren» vraagt GitHub de lijst installaties.'] },
+    { kop: ['Збереження у сховищі', 'Opslaan in de kluis'], tekst: ['Введіть App ID або Client ID в окреме поле та завантажте .pem-файл (або вставте вміст RSA/PKCS#8 PEM). Запис іде у сховище (призначення «github-app»), діє одразу; «Перевірити» запитає GitHub перелік інсталяцій.', 'Vul het App ID of Client ID in het aparte veld in en upload het .pem-bestand (of plak een RSA/PKCS#8 PEM). Dit gaat naar de kluis (doel «github-app») en werkt meteen; «Controleren» vraagt GitHub de lijst installaties.'] },
   ],
   stripe: [
     { kop: ['Restricted key', 'Restricted key'], tekst: ['Відкрийте консоль Stripe (Developers → API keys) і натисніть «Create restricted key». Для перевірки можна спершу зробити це в режимі «Test mode» — тоді ключ починається з rk_test_.', 'Open de Stripe-console (Developers → API keys) en kies «Create restricted key». Om te proberen kan dat eerst in «Test mode» — dan begint de sleutel met rk_test_.'] },
@@ -274,7 +276,9 @@ export const WIZARD_CODES: Readonly<Record<string, Tekst>> = Object.freeze({
   GH_CLIENT_ONGELDIG: ['GitHub відхилив Client ID або secret (401).', 'GitHub wees Client ID of secret af (401).'],
   GH_APP_OK: ['GitHub App дійсний; інсталяцій: {n}.', 'GitHub App geldig; installaties: {n}.'],
   GH_APP_GEEN_INSTALLATIES: ['GitHub App дійсний, але ще не встановлений на жодному обліковому записі («Install App»).', 'GitHub App geldig, maar nog nergens geïnstalleerd («Install App»).'],
-  GH_APP_SLEUTEL_ONGELDIG: ['GitHub не приймає JWT: приватний ключ не належить цьому App ID.', 'GitHub accepteert de JWT niet: de persoonlijke sleutel hoort niet bij dit App ID.'],
+  GH_APP_SLEUTEL_ONGELDIG: ['GitHub не приймає JWT: приватний ключ не належить цьому App ID або Client ID.', 'GitHub accepteert de JWT niet: de persoonlijke sleutel hoort niet bij dit App ID of Client ID.'],
+  GITHUB_APP_OAUTH_ID_VERKEERD_VELD: ['Ідентифікатор Ov23… належить OAuth-застосунку GitHub, а не GitHub App.', 'Een ID met Ov23… hoort bij een GitHub OAuth-app, niet bij een GitHub App.'],
+  GITHUB_APP_EC_KEY_NIET_ONDERSTEUND: ['Ключі EC / OpenSSH не підтримуються для GitHub App JWT (RS256): потрібен RSA або PKCS#8 PEM.', 'EC- / OpenSSH-sleutels worden niet ondersteund voor GitHub App JWT (RS256): gebruik RSA of PKCS#8 PEM.'],
   GH_RATE: ['GitHub обмежив кількість запитів; спробуйте пізніше.', 'GitHub beperkte het aantal verzoeken; probeer het later.'],
   // stripe (backend/betalingen-stripe.ts → controleerStripe): dezelfde teksten als het hulpmiddel payments_list.
   STRIPE_OK: DEV_MG_FOUTEN.STRIPE_OK,
