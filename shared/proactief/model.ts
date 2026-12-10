@@ -36,7 +36,7 @@ export const PROACTIEF_VLAGGEN = [
 export type ProactiefVlag = (typeof PROACTIEF_VLAGGEN)[number];
 
 // ---------------------------------------------------------------------------------------------- regels
-export const REGEL_SOORTEN = ['prijs-mail', 'agenda-overlap', 'ochtend-briefing'] as const;
+export const REGEL_SOORTEN = ['prijs-mail', 'agenda-overlap', 'ochtend-briefing', 'advertenties'] as const;
 export type RegelSoort = (typeof REGEL_SOORTEN)[number];
 
 /** Welke vlag een regelsoort nodig heeft (naast PROACTIEF_VLAG). */
@@ -44,7 +44,18 @@ export const VLAG_VAN_REGEL: Record<RegelSoort, ProactiefVlag> = {
   'prijs-mail': PROACTIEF_VLAG_PRIJS_MAIL,
   'agenda-overlap': PROACTIEF_VLAG_AGENDA_OVERLAP,
   'ochtend-briefing': PROACTIEF_VLAG_BRIEFING,
+  /** PROACTIEF-002: «Оголошення» leest, net als de prijsregel, alleen koppen van post; tot er een eigen vlag is, valt hij onder die vlag. */
+  advertenties: PROACTIEF_VLAG_PRIJS_MAIL,
 };
+
+/** PROACTIEF-002/003: regel «Оголошення» (meldingsmails van advertentiesites in de eigen postbus). */
+export const ADVERTENTIE_SOORT = 'advertenties' as const;
+export type AdvertentieCriteria = { sites: string[]; prijsMin?: number; prijsMax?: number; plaats?: string; straalKm?: number; trefwoorden?: string[] };
+/** Voorstellen in het formulier; de mens kan elke andere site (domein) toevoegen. */
+export const ADVERTENTIE_SITES: readonly string[] = ['2dehands.be', 'immoweb.be', 'marktplaats.nl', 'olx.ua', 'autoscout24.be', 'facebook.com'];
+export const MAX_ADVERTENTIE_SITES = 20;
+export const SITE_RE = /^(?=.{3,80}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+export const MAX_STRAAL_KM = 200;
 
 export const MIN_INTERVAL_MIN = 15;
 export const MAX_INTERVAL_MIN = 1440;
@@ -60,6 +71,15 @@ export type RegelCriteria = {
   vensterDagen?: number;
   /** prijs-mail: extra trefwoorden in het onderwerp (uk/nl/en). */
   trefwoorden?: string[];
+  /** advertenties: sites waarvan de meldingsmails komen (domeinen, bv. «2dehands.be»); minstens één als de regel aan staat. */
+  sites?: string[];
+  /** advertenties: prijsgrenzen in de munt van de melding; weg = geen grens. */
+  prijsMin?: number;
+  prijsMax?: number;
+  /** advertenties: plaats of postcode die in de melding moet staan. */
+  plaats?: string;
+  /** advertenties: straal rond de plaats (km), 1..200; zie ADVERTENTIE_STRAAL_UITLEG voor wat de server daarmee doet. */
+  straalKm?: number;
   /** Korte toelichting van de mens; wordt NOOIT als opdracht uitgevoerd, alleen als context getoond en aan de motor meegegeven als gegevens. */
   instructie?: string;
 };
@@ -176,6 +196,23 @@ export type MotorInfo = {
   /** extern: de mens moet eerst een expliciete toestemming geven (recht analyse.extern). */
   vraagtToestemming: boolean;
 };
+
+// ---------------------------------------------------------------------------------------------- motorstatus (route «motor/status»)
+/** Echte toestand van een analysemotor, net gemeten door de server (geen «скоро»):
+ *  werkt = antwoordt en is klaar; model-ontbreekt = Ollama antwoordt, het model staat er niet op; niet-ingericht = nog niet gekoppeld
+ *  of uitgezet; geen-verbinding = de server bereikt de motor niet; geen-sleutel = geen eigen sleutel voor de externe aanbieder. */
+export const MOTOR_STATUS_CODES = ['werkt', 'model-ontbreekt', 'niet-ingericht', 'geen-verbinding', 'geen-sleutel'] as const;
+export type MotorStatusCode = (typeof MOTOR_STATUS_CODES)[number];
+export type MotorStatus = {
+  motor: MotorId;
+  code: MotorStatusCode;
+  /** Korte uitleg van de server (bv. welk model ontbreekt, of dat de toestemming nog nodig is). Nooit een geheim. */
+  detail?: Tweetalig;
+  /** Volledig adres van het bestaande scherm waar de mens dit regelt («Налаштувати»); null = niets te regelen. */
+  instellenPad: string | null;
+  gecontroleerdOp: number;
+};
+export const motorStatusBruikbaar = (s: MotorStatus | undefined): boolean => s?.code === 'werkt';
 
 // ---------------------------------------------------------------------------------------------- instellingen en wizard
 export const WIZARD_STAPPEN = ['welkom', 'motor', 'bronnen', 'acties', 'briefing', 'samenvatting'] as const;

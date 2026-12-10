@@ -485,6 +485,23 @@
 
 `telegram.status`: `niet-gevraagd`, `verstuurd` (з `chats`), `overgeslagen` із причиною `geen-recht · geen-chat · vlag-uit · geen-toestemming`.
 
+### 15. `motor/status` (додано 10.12.2026, PROACTIEF-002/003)
+Справжній стан кожного рушія аналізу, щойно виміряний сервером (не «Скоро»). Працює й до завершення майстра.
+- Вхід: `{ "opnieuw": true }` — перевірити заново, без кешу (інакше результат Ollama до 60 с береться з пам'яті).
+- Вихід: `{ "ok": true, "statussen": [ { "motor": "ollama", "code": "model-ontbreekt", "detail": ["…", "…"], "instellenPad": "https://mcp…/agents#technisch", "gecontroleerdOp": 1796895440685 } ] }`.
+- `code`: `werkt` · `model-ontbreekt` · `niet-ingericht` · `geen-verbinding` · `geen-sleutel`. `instellenPad` — повна адреса наявної сторінки, де це налаштовується (Ollama: вкладка «Технічне» на `mcp…/agents`; ключ зовнішнього AI: сховище `api…/vault`); `null`, якщо нічого налаштовувати не треба.
+- Зовнішній AI з ключем має `code: "werkt"`; якщо згоди `analyse.extern` ще немає, `detail` про це каже, і жоден запит назовні не йде.
+
+### 16. `journaal/terugdraaien` (додано 10.12.2026)
+Скасувати автоматичну дію з журналу (`soort: "automatisch"`, `terugdraaibaar: true`), наприклад повернути перенесену подію на попередній час.
+- Вхід: `{ "id": "<id запису журналу>" }`. Вихід: `{ "ok": true, "teruggedraaid": true }`.
+- Помилки: `PROACTIEF_INVOER_ONGELDIG` (запис не скасовний), `PROACTIEF_VOORSTEL_ONBEKEND`; конфлікт версії в календарі — `teruggedraaid: false`, нічого не перезаписано.
+
+### Правило «Оголошення» (`soort: "advertenties"`, додано 10.12.2026)
+Той самий `regel/opslaan`; `bronnen` — поштові джерела; `criteria`: `{ "sites": ["2dehands.be"], "prijsMin": 0, "prijsMax": 250000, "plaats": "Gent", "straalKm": 10, "trefwoorden": ["appartement"] }`. Поки без окремого прапорця: діє прапорець `proactief-prijs-mail-v1`. Що сервер робить із `straalKm`, чесно пояснює `ADVERTENTIE_STRAAL_UITLEG`.
+
+Тіло кожного запиту може містити `service`, `tabContext`, `sourceOrigin` (їх додає `src/platform/client.ts`); сервер їх не відхиляє.
+
 ## Прапорці (усі типово вимкнені)
 
 `proactief-v1` (головний), `proactief-prijs-mail-v1`, `proactief-agenda-overlap-v1`, `proactief-briefing-v1`, `proactief-briefing-telegram-v1`. Підпрапорці потребують головного (`vereist` у `shared/vlaggen.ts`).
