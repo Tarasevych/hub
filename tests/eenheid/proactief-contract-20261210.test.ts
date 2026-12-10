@@ -84,7 +84,7 @@ export async function main(): Promise<number> {
   check('geen Engelse stopwoorden in de teksten (behalve onvertaalbare namen)', alleTeksten.filter((t) => /[А-ЯІЇЄҐа-яіїєґ]/.test(t)).every((t) => !/\b(the|and|with|please|click)\b/i.test(t)));
 
   // ---------------------------------------------------------------- 6. routes en vlaggen
-  check('veertien routes, allemaal onder /api/owner/proactief/', PROACTIEF_ROUTE_NAMEN.length === 14 && PROACTIEF_ROUTE_NAMEN.every((n) => proactiefPad(n).startsWith('/api/owner/proactief/')) && new Set(PROACTIEF_ROUTE_NAMEN).size === 14);
+  check('zestien routes (veertien + motor/status en journaal/terugdraaien), allemaal onder /api/owner/proactief/', PROACTIEF_ROUTE_NAMEN.length === 16 && PROACTIEF_ROUTE_NAMEN.every((n) => proactiefPad(n).startsWith('/api/owner/proactief/')) && new Set(PROACTIEF_ROUTE_NAMEN).size === 16);
   check('routesleutel is «POST /api/owner/proactief/…»', proactiefRouteSleutel('overzicht') === 'POST /api/owner/proactief/overzicht');
   check('routes zonder wizard bestaan allemaal, en «alles-stoppen» hoort erbij', ROUTES_ZONDER_WIZARD.every((n) => PROACTIEF_ROUTE_NAMEN.includes(n)) && ROUTES_ZONDER_WIZARD.includes('alles-stoppen'));
   check('alle vijf vlaggen staan in het register', PROACTIEF_VLAGGEN.every((k) => !!VLAG_REGELS[k] && !!VLAG_UITLEG[k]));
