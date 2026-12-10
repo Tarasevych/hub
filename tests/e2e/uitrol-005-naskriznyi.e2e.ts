@@ -594,14 +594,22 @@ export async function main(): Promise<number> {
     factLog.push({ ts: tsKlaar, bron: 'root', pct: 100, stap: 'klaar', detail: 'Оновлення встановлено', uiPct: uiKlaar });
 
     // Перевірка Б1 (версія у Zijkant) + Б5 (живе сповіщення на /updates) + В3 (нуль спінерів у Conveyor)
-    const eindUi = await waitFor(async () => evalJs<{ zijkantVersie: string; convSpinners: number; bodyText: string; notiCount: number } | null>(cdp!, s, `(() => {
+    const eindUi = await waitFor(async () => evalJs<{ zijkantVersie: string; convSpinners: number; convStand: string; uiPct: number | null; bodyText: string; notiCount: number } | null>(cdp!, s, `(() => {
       const z = document.querySelector('aside.ut-zijkant .ut-mono')?.textContent?.trim() || '';
+      const conv = document.querySelector('[data-ut-conveyor]');
       const sp = document.querySelectorAll('[data-ut-conveyor] .ut-draai, [data-ut-conveyor] .spin').length;
+      const convStand = conv?.getAttribute('data-stand') || '';
+      const pEl = document.querySelector('[data-ut-live] .ut-voortgang[aria-valuenow], .ut-voortgang[aria-valuenow]');
+      const uiPct = pEl ? Number(pEl.getAttribute('aria-valuenow')) : null;
       const body = document.body.innerText || '';
       const bells = document.querySelectorAll('.canonical-notification-badge, [data-canonical-notification]').length;
-      if (z !== ${JSON.stringify(nieuweVersie)}) return null;
-      return { zijkantVersie: z, convSpinners: sp, bodyText: body, notiCount: bells };
-    })()`), 25_000);
+      if (z !== ${JSON.stringify(nieuweVersie)} || sp !== 0 || convStand !== 'ok') return null;
+      return { zijkantVersie: z, convSpinners: sp, convStand, uiPct: Number.isFinite(uiPct) ? uiPct : null, bodyText: body, notiCount: bells };
+    })()`), 25_000, 250);
+    if (eindUi.uiPct !== null) {
+      geobserveerdUiPct.push(eindUi.uiPct);
+      factLog[factLog.length - 1].uiPct = eindUi.uiPct;
+    }
 
     const shotKlaar = await screenshot(cdp, s, 'uitrol-005-3-klaar-100pct.png');
     console.log(`SCREENSHOT_KLAAR=${shotKlaar}`);
@@ -609,15 +617,21 @@ export async function main(): Promise<number> {
     const nietDalend = geobserveerdUiPct.every((v, i) => i === 0 || v >= geobserveerdUiPct[i - 1]);
     check('А3 / Б3: жодного відкату відсотків у UI протягом 0% → 100%', geobserveerdUiPct.length >= 2 && nietDalend, `uiPct=${JSON.stringify(geobserveerdUiPct)}`);
     check('Б1: Zijkant показує нову встановлену версію після оновлення', eindUi.zijkantVersie === nieuweVersie, `${eindUi.zijkantVersie} vs ${nieuweVersie}`);
-    check('В3: нуль вічних спінерів у Conveyor після завершення (100%)', eindUi.convSpinners === 0, `spinners=${eindUi.convSpinners}`);
+    check('В3: нуль вічних спінерів у Conveyor після завершення (100%)', eindUi.convSpinners === 0, `spinners=${eindUi.convSpinners} stand=${eindUi.convStand}`);
 
-    const dbMeldingen = (await sys.query(`SELECT data->>'kind' AS soort, data->>'title' AS titel FROM app.records WHERE tbl = 'site_notifications' AND data->>'recipientUserId' = $1 AND data->>'title' LIKE $2 ORDER BY created_at DESC`, [ownerId, `%${nieuweVersie}%`])).rows;
+    const dbMeldingen = await waitFor(async () => {
+      const rows = (await sys.query(`SELECT data->>'kind' AS soort, data->>'title' AS titel FROM app.records WHERE tbl = 'site_notifications' AND data->>'recipientUserId' = $1 AND data->>'title' LIKE $2 ORDER BY created_at DESC`, [ownerId, `%${nieuweVersie}%`])).rows;
+      return rows.length ? rows : null;
+    }, 12_000, 300).catch(() => [] as Array<{ soort: string; titel: string }>);
     const notifDomOk = await evalJs<boolean>(cdp, s, `(() => {
       const bel = document.querySelector('[data-qa-id="canonical-notification-bell"], .canonical-notification-bell');
       if (bel) bel.click();
       return Boolean(bel);
     })()`).then(async () => {
-      await slaap(700);
+      await waitFor(() => evalJs<boolean>(cdp!, s, `(() => {
+        const panel = document.querySelector('.canonical-notification-panel, .mel-ecosysteem-portaal');
+        return Boolean(panel && new RegExp(${JSON.stringify(nieuweVersie)}).test(panel.textContent || ''));
+      })()`), 6_000, 200).catch(() => false);
       return evalJs<boolean>(cdp!, s, `(() => {
         const panel = document.querySelector('.canonical-notification-panel, .mel-ecosysteem-portaal, body');
         return new RegExp(${JSON.stringify(nieuweVersie)}).test(panel?.textContent || '');
