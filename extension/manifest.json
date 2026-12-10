@@ -16,7 +16,9 @@
     "offscreen"
   ],
   "optional_permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "privacy",
+    "contentSettings"
   ],
   "host_permissions": [
     "https://*.tarasevych.com/*"

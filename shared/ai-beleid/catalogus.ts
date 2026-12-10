@@ -135,6 +135,8 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   browser_get_diagnostics: 'browser.diagnose',
   browser_audit: 'browser.diagnose',
   browser_local_ai: 'browser.read',
+  browser_chrome_settings: 'browser.read',
+  browser_chrome_setting_set: 'browser.act',
   browser_get_deep_diagnostics: 'browser.diagnose',
   new_page: 'browser.navigate',
   navigate_page: 'browser.navigate',

@@ -20,8 +20,8 @@ export async function main(): Promise<number> {
     'https://eviltarasevych.com/', 'https://u:p@mail.tarasevych.com/', 'javascript:alert(1)', 'data:text/html,x', '', 'niet-een-url', 'https://mail.tarasevych.com/' + 'a'.repeat(600)];
   check('extensie en server hanteren dezelfde adresregel (alle voorbeelden gelijk)', urls.every((u) => isOwnSiteUrl(u) === serverRegel(u)), urls.filter((u) => isOwnSiteUrl(u) !== serverRegel(u)).join(' | '));
   check('adresregel: alleen https op tarasevych.com en subdomeinen', isOwnSiteUrl(urls[0]) && isOwnSiteUrl(urls[1]) && !isOwnSiteUrl(urls[2]) && !isOwnSiteUrl(urls[3]) && !isOwnSiteUrl(urls[4]) && !isOwnSiteUrl(urls[5]) && !isOwnSiteUrl(urls[6]));
-  check('mogelijkheden: de lijst van de server = de browseropdrachten in COMMAND_TYPES = wat de extensie kent (23, sinds 0.7 met browser.script, sinds 0.9.6 met browser.lokale_ai)',
-    JSON.stringify([...BROWSER_TYPES].sort()) === JSON.stringify((COMMAND_TYPES as readonly string[]).filter((t) => t.startsWith('browser.')).sort()) && BROWSER_TYPES.length === 23
+  check('mogelijkheden: de lijst van de server = de browseropdrachten in COMMAND_TYPES = wat de extensie kent (25, sinds 0.7 met browser.script, sinds 0.9.6 met browser.lokale_ai, sinds 0.9.8 met browser.chrome_lezen en browser.chrome_instelling)',
+    JSON.stringify([...BROWSER_TYPES].sort()) === JSON.stringify((COMMAND_TYPES as readonly string[]).filter((t) => t.startsWith('browser.')).sort()) && BROWSER_TYPES.length === 25
     && JSON.stringify([...ALLOWED_COMMANDS].sort()) === JSON.stringify([...BROWSER_TYPES].sort()));
   check('standaarden: alleen lezen/kijken aan en automatisch; automatisch goedkeuren kan nooit voor handelen, screenshot of diepe diagnose',
     BROWSER_DEFAULT_AUTO.every((t) => BROWSER_DEFAULT_ENABLED.includes(t) && BROWSER_AUTO_APPROVABLE.includes(t))
@@ -102,8 +102,8 @@ export async function main(): Promise<number> {
   }
   // 0.5: debugger is een OPTIONELE permissie (de opties vragen hem met een gebruikersgebaar); vroeger vast in permissions.
   // 0.8.1: het standaardpakket heeft GEEN debugger (bewuste keuze); alleen het pakket «diagnose» voegt hem vast toe (zie scripts/bouw-extensie.mjs).
-  check('manifest 0.9.2: debugger NIET in het standaardpakket, alleen nativeMessaging optioneel, sidePanel, externally_connectable alleen tarasevych.com, Chrome ≥ 116',
-    JSON.stringify(manifest.optional_permissions) === '["nativeMessaging"]' && !manifest.permissions.includes('debugger') && manifest.permissions.includes('sidePanel') && manifest.minimum_chrome_version === '116'
+  check('manifest 0.9.2: debugger NIET in het standaardpakket, optioneel alleen nativeMessaging + (0.9.8, рішення власника 5) privacy en contentSettings, sidePanel, externally_connectable alleen tarasevych.com, Chrome ≥ 116',
+    JSON.stringify(manifest.optional_permissions) === '["nativeMessaging","privacy","contentSettings"]' && !manifest.permissions.includes('debugger') && manifest.permissions.includes('sidePanel') && manifest.minimum_chrome_version === '116'
     && JSON.stringify(manifest.externally_connectable) === '{"matches":["https://*.tarasevych.com/*"]}' && manifest.side_panel?.default_path === 'sidepanel.html'
     && manifest.options_ui?.page === 'options.html' && vergelijkVersie(manifest.version, EXT_MIN_VERSIE) >= 0); // 0.4.1 sinds audit 18.10.2026 (update-melding)
   check('manifest 0.4: bridge.js in ISOLATED, collector.js in MAIN (document_start)',

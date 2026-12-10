@@ -24,6 +24,7 @@ import {
   ALLOWED_COMMANDS, DIAG_CAP, DIAG_PAKKET, DIAG_RUIMTE, LOKAAL_CAPS, MARKERING_BADGE, MARKERING_KLEUREN, RUIMTES, TYPE_CAPABILITY,
   AI_SITE_TYPES, accountState, adresInRuimte, debuggerToegestaan, isAiSiteUrl, isOwnSiteUrl, isRuimte,
   parseAccountClaim, parseProfiel, profielToegestaan, ruimteOf, stripQuery, urlInScope, valideerOpdracht, verifyCommand, verifyOntgrendeling,
+  CHROME_INSTELLINGEN, CHROME_EIGEN_PATROON, chromeInstellingVan,
 } from './shared.js';
 // 0.6.2 (opdracht eigenaar 20.10.2026): WIE leest het tabblad nu, en welke kleur hoort bij die agent.
 import { MARKERING_STAART_MS, agentSlugUitNaam, kleurVoorAgent } from './markering-agenten.js';
@@ -1015,6 +1016,12 @@ async function guarded(r, msg, bron) {
     if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
   }
   if (type === 'browser.self_test') return selfTest(r);
+  // 0.9.8 (ПАІ-БРАУЗЕР): налаштування Chrome — без вкладки, лише від сервера (підписано) і лише в приватному слоті.
+  if (type === 'browser.chrome_lezen' || type === 'browser.chrome_instelling') {
+    if (bron !== 'ws') throw new Error('EXTENSIE_LOKAAL: the local agent cannot change Chrome settings through the extension');
+    if (r !== 'prive') throw new Error('EXTENSIE_RUIMTE: Chrome settings are managed only from the private slot');
+    return type === 'browser.chrome_lezen' ? chromeInstellingenLezen() : chromeInstellingZetten(params);
+  }
   // 0.9.6 (LAI-CON-001): ingebouwde AI van Chrome — geen tabblad nodig; alleen van de server (ondertekend), nooit van de lokale agent.
   if (type === 'browser.lokale_ai') {
     if (bron !== 'ws') throw new Error('EXTENSIE_LOKAAL: the local agent cannot use the built-in AI through the extension');
@@ -2308,6 +2315,42 @@ async function wachtOpPasskey(tabId, timeoutMs = 120000) {
     await new Promise(res => setTimeout(res, 1500));
   }
   return false;
+}
+// ---- 0.9.8 (ПАІ-БРАУЗЕР): налаштування Chrome через chrome.privacy / chrome.contentSettings ----
+// Право Chrome («privacy», «contentSettings») людина дає сама на сторінці розширення (запит дозволу після натискання на сторінці налаштувань).
+// Немає права → чесна відмова з місцем, де його дати. Налаштування, яким керує організація чи інше розширення, не змінюємо.
+const ciApi = (pad) => pad.split('.').reduce((o, k) => (o ? o[k] : undefined), chrome);
+const ciHeeftRecht = async (recht) => { try { return (await chrome.permissions.contains({ permissions: [recht] })) === true; } catch { return false; } };
+async function ciLees(i) {
+  if (!(await ciHeeftRecht(i.recht))) return { id: i.id, recht: false };
+  const api = ciApi(i.api);
+  if (!api || typeof api.get !== 'function') return { id: i.id, recht: true, bestaat: false };
+  try {
+    if (i.recht === 'contentSettings') {
+      const d = await api.get({ primaryUrl: 'https://mcp.tarasevych.com/' });
+      return { id: i.id, recht: true, bestaat: true, waarde: d && d.setting, beheer: 'controllable_by_this_extension' };
+    }
+    const d = await api.get({});
+    return { id: i.id, recht: true, bestaat: true, waarde: d && d.value, beheer: d && d.levelOfControl };
+  } catch (e) { return { id: i.id, recht: true, bestaat: false, fout: String((e && e.message) || e).slice(0, 160) }; }
+}
+async function chromeInstellingenLezen() {
+  const lijst = [];
+  for (const i of CHROME_INSTELLINGEN) lijst.push(await ciLees(i));
+  return { instellingen: lijst, rechten: { privacy: await ciHeeftRecht('privacy'), contentSettings: await ciHeeftRecht('contentSettings') } };
+}
+async function chromeInstellingZetten(params) {
+  const i = chromeInstellingVan(params && params.instelling);
+  if (!i) throw new Error('EXTENSIE_INSTELLING: unknown Chrome setting');
+  const voor = await ciLees(i);
+  if (!voor.recht) throw new Error('EXTENSIE_RECHT_ONTBREEKT: Chrome permission «' + i.recht + '» is not granted. The user grants it once on the extension page (Mijn Ruimte → Instellingen → «Налаштування Chrome»). Tell the user; do not retry.');
+  if (!voor.bestaat) throw new Error('EXTENSIE_INSTELLING: this Chrome version does not offer ' + i.api + '. Tell the user; do not retry.');
+  if (voor.beheer === 'not_controllable' || voor.beheer === 'controlled_by_other_extensions') throw new Error('EXTENSIE_INSTELLING_BEHEERD: ' + i.api + ' is ' + voor.beheer + ' (organisation policy or another extension). Tell the user; do not retry.');
+  const api = ciApi(i.api);
+  if (i.recht === 'contentSettings') await api.set({ primaryPattern: CHROME_EIGEN_PATROON, setting: params.waarde });
+  else await api.set({ value: params.waarde });
+  const na = await ciLees(i);
+  return { instelling: i.id, voor: voor.waarde, na: na.waarde, gelukt: na.waarde === params.waarde, ...(i.recht === 'contentSettings' ? { bereik: CHROME_EIGEN_PATROON } : {}) };
 }
 // 0.9.8 (ПАІ-БРАУЗЕР): одна вимірювальна спроба після старту, щоб сервер одразу отримав стан вбудованого ШІ (capabilities.lokaleAi).
 void lokaleAiKeuze().catch(() => undefined);

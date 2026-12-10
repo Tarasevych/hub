@@ -17,6 +17,8 @@ export const BROWSER_TYPES = [
   'browser.script',
   // LAI-CON-001 (0.9.6): ingebouwde AI van Chrome (offscreen.html); cap browser.read, beleid «Локальний ШІ» van de beheerder.
   'browser.lokale_ai',
+  // PAI-BROWSER (0.9.8): instellingen van Chrome lezen en (met een eigen grant per instelling) wijzigen; standaard uit.
+  'browser.chrome_lezen', 'browser.chrome_instelling',
 ] as const;
 export type BrowserType = typeof BROWSER_TYPES[number];
 

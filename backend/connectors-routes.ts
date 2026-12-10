@@ -581,7 +581,7 @@ export function createAgentRoutes(deps: Deps) {
       // (script)klik. Het pad /ai/grants/… wordt nooit «onthouden» (actieVoorPad = 'onbekend').
       { const su = await stepUp(ctx, auth); if (su) return su; }
       try {
-        const out = await grants.addGrants(auth.user.id, auth.user.id, list.map((g) => ({ agentId: String(g.agentId || ''), capability: g.capability, domains: g.domains, always: g.always === true, minutes: g.minutes == null ? undefined : Number(g.minutes) })), { steppedUp: true });
+        const out = await grants.addGrants(auth.user.id, auth.user.id, list.map((g) => ({ agentId: String(g.agentId || ''), capability: g.capability, domains: g.domains, always: g.always === true, minutes: g.minutes == null ? undefined : Number(g.minutes), instellingen: g.instellingen })), { steppedUp: true });
         return deps.respond({ ok: true, epoch: out.epoch, ids: out.grants.map((g) => g.id) });
       } catch (err) { return deps.fail((err as Error).message, 400); }
     }],

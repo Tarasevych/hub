@@ -96,6 +96,8 @@ export const MARKERING_ACTIES: Readonly<Record<string, Tweetalig>> = Object.free
   'browser.snapshot': ['читає сторінку', 'leest de pagina'],
   'browser.audit': ['читає сторінку', 'leest de pagina'],
   'browser.lokale_ai': ['рахує локальним ШІ', 'rekent met lokale AI'],
+  'browser.chrome_lezen': ['читає налаштування Chrome', 'leest de instellingen van Chrome'],
+  'browser.chrome_instelling': ['змінює налаштування Chrome', 'wijzigt een instelling van Chrome'],
   'browser.diagnostics': ['читає діагностику', 'leest de diagnose'],
   'browser.console': ['читає діагностику', 'leest de diagnose'],
   'browser.network': ['читає запити', 'leest de verzoeken'],

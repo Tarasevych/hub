@@ -10,6 +10,7 @@ export const ALLOWED_COMMANDS = [
   'browser.audit', // 0.5.0
   'browser.script', // 0.7.0: evaluate_script via chrome.debugger (alleen technisch slot, pakket «diagnose», cap browser.script)
   'browser.lokale_ai', // 0.9.6 (LAI-CON-001): ingebouwde AI van Chrome via offscreen.html; tekst via een eenmalig ticket, nooit in params
+  'browser.chrome_lezen', 'browser.chrome_instelling', // 0.9.8 (ПАІ-БРАУЗЕР): налаштування Chrome через chrome.privacy / chrome.contentSettings
 ];
 
 /** Toetsen die de extensie mag indrukken (alleen navigatie, geen letters of sneltoetsen). */
@@ -139,11 +140,39 @@ export const TYPE_CAPABILITY = {
   'browser.audit': 'browser.read', 'browser.script': 'browser.script',
   // 0.9.6: rekent alleen op dit apparaat, leest geen pagina (zelfde cap als de server: browser.read).
   'browser.lokale_ai': 'browser.read',
+  // 0.9.8: читати налаштування Chrome = читання; змінювати = дія (як клік), плюс окремий дозвіл на КОЖНЕ налаштування на сервері.
+  'browser.chrome_lezen': 'browser.read', 'browser.chrome_instelling': 'browser.interact',
   'browser.navigate': 'browser.navigate', 'browser.history': 'browser.navigate', 'browser.pages': 'browser.navigate',
   'browser.invoke': 'browser.interact', 'browser.click': 'browser.interact', 'browser.type': 'browser.interact', 'browser.select': 'browser.interact',
   'browser.key': 'browser.interact', 'browser.hover': 'browser.interact', 'browser.fill_form': 'browser.interact',
   'browser.screenshot': 'browser.screenshot', 'browser.deep_diagnostics': 'browser.debug',
 };
+
+// 0.9.8 (ПАІ-БРАУЗЕР): копія основних полів shared/chrome-instellingen.ts (тест порівнює). Лише те, що відкривають API Chrome.
+const CI_EIGEN = ['allow', 'block', 'ask'];
+export const CHROME_INSTELLINGEN = Object.freeze([
+  { id: 'netwerk.voorspelling', api: 'privacy.network.networkPredictionEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'netwerk.webrtc', api: 'privacy.network.webRTCIPHandlingPolicy', recht: 'privacy', soort: 'keuze', waarden: ['default', 'default_public_and_private_interfaces', 'default_public_interface_only', 'disable_non_proxied_udp'] },
+  { id: 'diensten.wachtwoorden', api: 'privacy.services.passwordSavingEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'diensten.adressen', api: 'privacy.services.autofillAddressEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'diensten.kaarten', api: 'privacy.services.autofillCreditCardEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'diensten.safebrowsing', api: 'privacy.services.safeBrowsingEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'diensten.zoeksuggesties', api: 'privacy.services.searchSuggestEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'diensten.vertalen', api: 'privacy.services.translationServiceEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'sites.derde-cookies', api: 'privacy.websites.thirdPartyCookiesAllowed', recht: 'privacy', soort: 'janee' },
+  { id: 'sites.dnt', api: 'privacy.websites.doNotTrackEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'sites.hyperlink-audit', api: 'privacy.websites.hyperlinkAuditingEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'sites.topics', api: 'privacy.websites.topicsEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'sites.advertentiemeting', api: 'privacy.websites.adMeasurementEnabled', recht: 'privacy', soort: 'janee' },
+  { id: 'eigen-sites.meldingen', api: 'contentSettings.notifications', recht: 'contentSettings', soort: 'keuze', waarden: CI_EIGEN },
+  { id: 'eigen-sites.popups', api: 'contentSettings.popups', recht: 'contentSettings', soort: 'keuze', waarden: ['allow', 'block'] },
+  { id: 'eigen-sites.locatie', api: 'contentSettings.location', recht: 'contentSettings', soort: 'keuze', waarden: CI_EIGEN },
+  { id: 'eigen-sites.camera', api: 'contentSettings.camera', recht: 'contentSettings', soort: 'keuze', waarden: CI_EIGEN },
+  { id: 'eigen-sites.microfoon', api: 'contentSettings.microphone', recht: 'contentSettings', soort: 'keuze', waarden: CI_EIGEN },
+]);
+export const chromeInstellingVan = (id) => CHROME_INSTELLINGEN.find((i) => i.id === id) || null;
+/** Шаблон власних сайтів для contentSettings: розширення ніколи не змінює дозволи інших сайтів. */
+export const CHROME_EIGEN_PATROON = 'https://*.tarasevych.com/*';
 
 export const DIAG_LIMITS = Object.freeze({ maxEntries: 200, ttlMs: 15 * 60 * 1000 });
 
@@ -541,6 +570,10 @@ const SCHEMA = Object.freeze({
   // 0.9.6 (LAI-CON-001): functie + eenmalig ticket (de tekst haalt de extensie zelf op bij de server) + talen; nooit de tekst zelf.
   'browser.lokale_ai': { velden: { modus: [keuze(LOKALE_AI_MODI), true], ticket: [patroon(/^[A-Za-z0-9_-]{40,64}$/, 'eenmalig ticket van de server'), true],
     tekens: [getal(1, 20000, true), false], bron: [patroon(TAALCODE, 'taalcode zoals en, uk of nl'), false], doel: [patroon(TAALCODE, 'taalcode zoals en, uk of nl'), false] } },
+  // 0.9.8 (ПАІ-БРАУЗЕР): лише налаштування з переліку й лише дозволене значення.
+  'browser.chrome_lezen': { velden: {} },
+  'browser.chrome_instelling': { velden: { instelling: [keuze(CHROME_INSTELLINGEN.map((i) => i.id)), true], waarde: [(v) => (typeof v === 'boolean' || typeof v === 'string' ? goed(v) : mis('TYPE', 'true, false of een waarde uit de lijst')), true] },
+    extra: (v) => { const i = chromeInstellingVan(v.instelling); const ok = i && (i.soort === 'janee' ? typeof v.waarde === 'boolean' : i.waarden.includes(v.waarde)); return ok ? null : { code: 'WAARDE', detail: 'waarde past niet bij ' + v.instelling }; } },
 });
 
 /**

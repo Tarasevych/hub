@@ -18,6 +18,7 @@ import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import { grantsSluitenVoorGebruiker } from './sleutelkluis-opruimen';
 import { deurIntrekkenVoorGebruiker } from './mcp-deur-brug';
+import { chromeInstelling } from '../shared/chrome-instellingen';
 
 export const CAPABILITIES = [
   // 0110 (zone E): 'browser.console' (console + netwerk, tot dan onder browser.read) en 'browser.script' (evaluate_script via de debugger).
@@ -25,6 +26,8 @@ export const CAPABILITIES = [
   'machine.read', 'machine.write', 'machine.exec', 'machine.docker',
   // PAI-BROWSER (0391): een lokaal taalmodel op het eigen apparaat laten rekenen (Ollama via de pc-agent). Leest geen bestanden.
   'llm.run',
+  // PAI-BROWSER (0392): één instelling van Chrome laten wijzigen; elke grant draagt precies één instelling in scope.instellingen.
+  'browser.chrome',
 ] as const;
 export type Capability = typeof CAPABILITIES[number];
 export const isCapability = (v: unknown): v is Capability => typeof v === 'string' && (CAPABILITIES as readonly string[]).includes(v);
@@ -42,6 +45,9 @@ export const TYPE_CAPABILITY: Readonly<Record<string, Capability>> = Object.free
   'browser.audit': 'browser.read',
   // LAI-CON-001: ingebouwde AI van Chrome op het apparaat van de gebruiker; leest geen pagina, rekent alleen (cap browser.read).
   'browser.lokale_ai': 'browser.read',
+  // PAI-BROWSER (0.9.8): instellingen van Chrome lezen = lezen; wijzigen = handelen (zoals een klik) PLUS een eigen grant
+  // 'browser.chrome' per instelling (checkCommand hieronder). Zo blijven ontgrendeling, matrix en de extensie ongewijzigd.
+  'browser.chrome_lezen': 'browser.read', 'browser.chrome_instelling': 'browser.interact',
   'browser.navigate': 'browser.navigate', 'browser.history': 'browser.navigate', 'browser.pages': 'browser.navigate',
   'browser.invoke': 'browser.interact', 'browser.click': 'browser.interact', 'browser.type': 'browser.interact', 'browser.select': 'browser.interact',
   'browser.key': 'browser.interact', 'browser.hover': 'browser.interact', 'browser.fill_form': 'browser.interact',
@@ -258,6 +264,17 @@ export async function checkCommand(agent: { id: string; user_id: string }, type:
     const best = fits[0];
     return { ok: true, capability, grantId: best.id, needsFreshApproval: DESTRUCTIVE.has(capability) && !best.always && !(matrix?.zonderBevestiging === true), domains: (best.scope?.domains ?? []) as string[] };
   });
+  // PAI-BROWSER: een instelling van Chrome wijzigen vraagt bovendien een eigen, lopende grant 'browser.chrome' voor DIE instelling
+  // (eigenaar, termijn, knop «Stop», journaal). Geen matrix-uitzondering: zonder zo'n grant altijd NO_GRANT, ook bij 'dispatch'.
+  if (res.ok && type === 'browser.chrome_instelling') {
+    const id = String((params as { instelling?: unknown } | null)?.instelling ?? '');
+    const r2 = await alsGebruiker(agent.user_id, async (q) => (await q(
+      `SELECT id, always FROM app.ai_grants WHERE user_id = $1 AND agent_id = $2 AND capability = 'browser.chrome' AND revoked_at IS NULL
+          AND expires_at > now() AND scope -> 'instellingen' ? $3 ORDER BY always DESC, expires_at DESC LIMIT 1`, [agent.user_id, agent.id, id])).rows);
+    const settings = await getSettings(agent.user_id);
+    if (!r2.length || settings.capabilities['browser.chrome'] === false) return { ok: false, code: 'NO_GRANT' };
+    res.needsFreshApproval = res.needsFreshApproval && !r2[0].always;
+  }
   if (!res.ok || stage === 'dispatch') return res;
   const perAgent = await rateLimit(`agent-cmd:${agent.id}`, GRANT_LIMITS.commandsPerAgentPerMinute, 60);
   if (!perAgent.ok) return { ok: false, code: 'RATE_LIMITED' };
@@ -287,7 +304,15 @@ export async function pushSettings(userId: string, agentIds?: string[]): Promise
   }
 }
 
-export interface NewGrant { agentId: string; capability: Capability; domains?: unknown; always?: boolean; minutes?: number; preset?: PresetId | 'handmatig' }
+export interface NewGrant { agentId: string; capability: Capability; domains?: unknown; always?: boolean; minutes?: number; preset?: PresetId | 'handmatig'; instellingen?: unknown }
+
+/** PAI-BROWSER: een grant 'browser.chrome' geldt voor precies één bekende instelling (shared/chrome-instellingen.ts); anders weigeren. */
+export function chromeScope(g: Pick<NewGrant, 'capability' | 'instellingen'>): string[] | null {
+  if (g.capability !== 'browser.chrome') return null;
+  const l = Array.isArray(g.instellingen) ? g.instellingen : [];
+  if (l.length !== 1 || !chromeInstelling(l[0])) throw new Error('CHROME_INSTELLING_INVALID');
+  return [String(l[0])];
+}
 
 function durationMinutes(g: NewGrant): number {
   const def = g.always ? GRANT_LIMITS.alwaysDefaultDays * 24 * 60 : 30 * 24 * 60;
@@ -305,6 +330,9 @@ export async function addGrants(userId: string, actorId: string, grants: NewGran
   for (const g of grants) {
     if (!isCapability(g.capability)) throw new Error('CAPABILITY_INVALID');
     if (g.always && !opts.steppedUp) throw new Error('STEP_UP_REQUIRED');
+    // PAI-BROWSER: instellingen van Chrome alleen met een verse bevestiging (ook zonder «altijd»).
+    if (g.capability === 'browser.chrome' && !opts.steppedUp) throw new Error('STEP_UP_REQUIRED');
+    chromeScope(g);
   }
   const out = await alsGebruiker(userId, async (q) => {
     const settings = await getSettings(userId, q);
@@ -316,10 +344,11 @@ export async function addGrants(userId: string, actorId: string, grants: NewGran
       const isBrowser = agent[0].platform === 'browser';
       if (isBrowser !== g.capability.startsWith('browser.')) throw new Error('CAPABILITY_WRONG_AGENT');
       const domains = isBrowser ? normalizeDomains(g.domains) : [];
+      const instellingen = chromeScope(g);
       const { rows } = await q(
         `INSERT INTO app.ai_grants (user_id, agent_id, capability, scope, always, preset, granted_by, expires_at)
          VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, now() + make_interval(mins => $8)) RETURNING *`,
-        [userId, g.agentId, g.capability, JSON.stringify({ domains }), !!g.always, g.preset ?? 'handmatig', actorId, durationMinutes(g)]);
+        [userId, g.agentId, g.capability, JSON.stringify(instellingen ? { domains, instellingen } : { domains }), !!g.always, g.preset ?? 'handmatig', actorId, durationMinutes(g)]);
       saved.push(rows[0] as GrantRow);
     }
     const epoch = await bumpEpoch(q, userId);
@@ -327,7 +356,7 @@ export async function addGrants(userId: string, actorId: string, grants: NewGran
   });
   for (const g of out.grants) {
     await auditToevoegen({ ownerId: userId, actorId, action: g.always ? 'ai_grant_always_enabled' : 'ai_grant_added', type: 'ai', result: 'ok',
-      details: { grantId: g.id, agentId: g.agent_id, capability: g.capability, always: g.always, expiresAt: new Date(g.expires_at).toISOString(), domains: g.scope.domains, preset: g.preset } }).catch(() => undefined);
+      details: { grantId: g.id, agentId: g.agent_id, capability: g.capability, always: g.always, expiresAt: new Date(g.expires_at).toISOString(), domains: g.scope.domains, ...((g.scope as { instellingen?: string[] }).instellingen ? { instellingen: (g.scope as { instellingen?: string[] }).instellingen } : {}), preset: g.preset } }).catch(() => undefined);
   }
   await pushSettings(userId, [...new Set(out.grants.map((g) => g.agent_id))]);
   return out;

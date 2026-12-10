@@ -29,6 +29,33 @@ async function leverIn(recht) {
   try { await chrome.permissions.remove({ permissions: [recht] }); } catch { /* al weg of niet optioneel */ }
 }
 
+// ---------------------------------------------------------------- 0.9.8 (ПАІ-БРАУЗЕР): права Chrome для налаштувань
+// Запит СИНХРОННО в обробнику натискання (як вище). Показуємо справжній стан після кожної дії; нічого не відбувається мовчки.
+const CI = [['ci-privacy', 'privacy'], ['ci-content', 'contentSettings']];
+async function ciToon() {
+  const stand = document.getElementById('ci-stand');
+  const aan = [];
+  for (const [id, recht] of CI) { const ja = await heeftRecht(recht); const el = document.getElementById(id); if (el) el.checked = ja; if (ja) aan.push(recht); }
+  meld(stand, aan.length ? 'Право Chrome надано: ' + aan.join(', ') + '. Окремі налаштування дозволяєте на сайті.' : 'Права Chrome не надано: ШІ не може змінювати налаштування Chrome.',
+    aan.length ? 'Chrome-recht gegeven: ' + aan.join(', ') + '. Aparte instellingen staat u toe op de site.' : 'Geen Chrome-recht gegeven: de AI kan geen Chrome-instellingen wijzigen.');
+}
+for (const [id, recht] of CI) {
+  const el = document.getElementById(id);
+  if (!el) continue;
+  el.addEventListener('click', () => {
+    const stand = document.getElementById('ci-stand');
+    if (el.checked) {
+      const poging = vraagRecht(recht);
+      meld(stand, 'Чекаємо на відповідь Chrome…', 'Wachten op het antwoord van Chrome…');
+      void poging.then((r) => { if (r.stand !== 'ja') meld(stand, 'Chrome не надав право (' + r.stand + ').', 'Chrome gaf het recht niet (' + r.stand + ').', 'let-op'); return ciToon(); });
+    } else {
+      meld(stand, 'Повертаємо право Chrome…', 'Recht teruggeven aan Chrome…');
+      void leverIn(recht).then(ciToon);
+    }
+  });
+}
+void ciToon();
+
 // ---------------------------------------------------------------- koppelingen (per slot)
 function toonKoppeling(s, sl) {
   const regels = [['prive', sl.prive]];

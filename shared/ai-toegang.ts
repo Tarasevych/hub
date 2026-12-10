@@ -172,6 +172,8 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
       'browser_get_diagnostics', 'browser_audit', 'browser_wait_for_text', 'browser_scroll',
       // LAI-CON-001: ingebouwde AI van Chrome op het apparaat van de gebruiker (leest geen pagina).
       'browser_local_ai',
+      // PAI-BROWSER: instellingen van Chrome lezen (alleen het privéslot).
+      'browser_chrome_settings',
     ],
   },
   {
@@ -189,6 +191,8 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
       'browser_screenshot', 'browser_get_deep_diagnostics',
       // 0110 (zone E): evaluate_script; de matrix «Браузер і агенти» beslist per agent, dit houdt alleen de scope gelijk.
       'browser_script',
+      // PAI-BROWSER: één instelling van Chrome wijzigen (eigen grant per instelling, verse bevestiging).
+      'browser_chrome_setting_set',
     ],
   },
   {

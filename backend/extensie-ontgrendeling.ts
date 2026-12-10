@@ -43,6 +43,7 @@ import { aanBrowserGebonden, BROWSER_BEHEER_PAD_EN, capsVoorRuimte, matrixCap, m
 import { meld } from './melder';
 import * as matrix from './extensie-matrix';
 import type { TabProfiel } from '../shared/browser-technisch-slot';
+import { CHROME_INSTELLINGEN_MIN_EXTENSIE } from '../shared/chrome-instellingen';
 
 const sys = () => getPool('systeem');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -538,6 +539,11 @@ export async function controleerBrowserOpdracht(agentId: string, userId: string,
   // Scripts (evaluate_script) nooit in het privéslot en nooit zonder een extensie die ze kent.
   if (cap === 'browser.script' && (ruimte !== 'technisch' || !versieMinstens(liveVersie(agentId), EXTENSIE_VERSIE_MATRIX))) {
     return { ok: false, fout: `EXTENSIE_SCRIPT: evaluate_script runs only in the TECHNICAL slot, with extension ${EXTENSIE_VERSIE_MATRIX} or newer in the «diagnose» package and the row «Скрипти» ticked at ${BROWSER_BEHEER_PAD_EN}. Tell the user; do not retry.` };
+  }
+  // PAI-BROWSER: instellingen van Chrome alleen in het privéslot (de eigen browser van de mens) en alleen met extensie 0.9.8+.
+  if (type === 'browser.chrome_lezen' || type === 'browser.chrome_instelling') {
+    if (ruimte !== 'prive') return { ok: false, fout: 'EXTENSIE_RUIMTE: Chrome settings are managed only through the PRIVATE slot of the user’s own browser, never from the technical space. Tell the user; do not retry.' };
+    if (!versieMinstens(liveVersie(agentId), CHROME_INSTELLINGEN_MIN_EXTENSIE)) return { ok: false, fout: 'EXTENSIE_VERSIE: Chrome settings need extension ' + CHROME_INSTELLINGEN_MIN_EXTENSIE + ' or newer. Tell the user to update it (mcp.tarasevych.com → AI connections → Browser extension); do not retry.' };
   }
   // LAI-CON-001: de ingebouwde AI van Chrome via de connector kent pas extensie 0.9.6; beleid van de beheerder (0287) gaat vóór.
   if (type === 'browser.lokale_ai') {

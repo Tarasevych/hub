@@ -72,6 +72,19 @@
         <p id="ai-sites-uitleg" class="zacht" data-nl="Risico: met «Altijd» mag de extensie op deze sites de tekst lezen van pagina’s die u opent, en Chrome toont dat recht in zijn eigen venster. Gesprekken met andere AI’s kunnen persoonlijke gegevens bevatten. Op «Uit» geeft de extensie het recht meteen terug aan Chrome. Uw keuze komt in het meldingencentrum.">Ризик: у режимі «Завжди» розширення може читати текст сторінок, які ви відкриваєте на цих сайтах, і Chrome покаже цей дозвіл у своєму вікні. Розмови з іншими ШІ можуть містити особисті дані. У режимі «Вимкнено» розширення одразу повертає дозвіл Chrome. Ваш вибір потрапляє в центр сповіщень.</p>
         <p id="ai-sites-stand" class="diag-werkelijk" role="status" aria-live="polite"></p>
       </div>
+      <!-- 0.9.8 (ПАІ-БРАУЗЕР): права Chrome для керування налаштуваннями. Тут лише право Chrome; КОЖНЕ налаштування окремо дозволяєте на сайті. -->
+      <div class="instelling gevaar-instelling" id="chrome-instellingen">
+        <h3 data-nl="Chrome-instellingen">Налаштування Chrome</h3>
+        <label class="schakel slank"><input type="checkbox" role="switch" id="ci-privacy" aria-describedby="ci-uitleg ci-stand">
+          <span><span class="gevaar-teken" aria-hidden="true">!</span><span data-nl="Privacy-instellingen van Chrome (wachtwoorden, cookies, voorspelling …)">Налаштування приватності Chrome (паролі, cookie, передбачення …)</span></span></label>
+        <label class="schakel slank"><input type="checkbox" role="switch" id="ci-content" aria-describedby="ci-uitleg ci-stand">
+          <span><span class="gevaar-teken" aria-hidden="true">!</span><span data-nl="Rechten van de sites *.tarasevych.com (meldingen, camera, microfoon …)">Дозволи сайтів *.tarasevych.com (сповіщення, камера, мікрофон …)</span></span></label>
+        <p id="ci-uitleg" class="zacht" data-nl="Risico: met dit recht kan de extensie deze instellingen van Chrome wijzigen. Het doet dat alleen na een ondertekende opdracht van de site, alleen voor een instelling die u daar apart toestond (met een termijn en de knop «Stop»), en elke wijziging komt in het journaal. Uit = Chrome neemt het recht meteen terug.">Ризик: з цим правом розширення може змінювати ці налаштування Chrome. Воно робить це лише за підписаною командою сайту, лише для налаштування, яке ви окремо дозволили там (зі строком і кнопкою «Стоп»), і кожна зміна потрапляє в журнал. Вимкнено — Chrome одразу забирає право.</p>
+        <p id="ci-stand" class="diag-werkelijk" role="status" aria-live="polite"></p>
+        <details class="zacht"><summary data-nl="Wat de extensie NIET kan wijzigen">Чого розширення НЕ може змінити</summary>
+          <p data-nl="chrome://flags (ook de ingebouwde AI), het downloaden van het model (alleen na uw klik), synchronisatie, standaardzoekmachine en startpagina, andere extensies, en instellingen die een organisatie vastlegt. Chrome geeft extensies daar geen toegang toe.">chrome://flags (зокрема вбудований ШІ), завантаження моделі (лише після вашого натискання), синхронізацію, типову пошукову систему й стартову сторінку, інші розширення та налаштування, задані організацією. Chrome не дає розширенням до них доступу.</p>
+        </details>
+      </div>
     </section>
 
     <section id="diagnose" class="sectie" aria-labelledby="kop-diag" hidden>
