@@ -10,7 +10,7 @@ import { zonderGeheimen } from '../../shared/meldingen-ecosysteem/ai';
 import type { AnalyseMotor, AnalysePakket, AnalyseUitslag } from '../../shared/proactief/model';
 import { analyseerOverlap } from './agenda-overlap';
 import { leverancierVan } from './prijs-herkenning';
-import type { MotorStatusCode } from './aanvulling';
+import type { InterneMotorStatus as MotorStatusCode } from './aanvulling';
 
 let fetchFn: typeof fetch = (...a) => fetch(...a);
 let motorenLezer: () => Promise<DienstRij[]> = leesDienstMotoren;
@@ -32,8 +32,8 @@ let cache: { at: number; uit: OllamaGezondheid } | null = null;
 export type OllamaGezondheid = { status: MotorStatusCode; host?: string; model?: string };
 
 /** Echte controle: GET <url>/api/tags (4 s). Resultaat 60 s in het geheugen (geen persoonsgegevens). */
-export async function ollamaGezondheid(nu = Date.now()): Promise<OllamaGezondheid> {
-  if (cache && nu - cache.at < 60_000) return cache.uit;
+export async function ollamaGezondheid(nu = Date.now(), opnieuw = false): Promise<OllamaGezondheid> {
+  if (!opnieuw && cache && nu - cache.at < 60_000) return cache.uit;
   const rij = await ollamaRij();
   let uit: OllamaGezondheid;
   if (!rij || !rij.url) uit = { status: 'niet-ingericht' };

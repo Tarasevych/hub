@@ -1,56 +1,58 @@
-// PROACTIEF-002 (10.12.2026) — status van de drie analysemotoren (route «motor/status» en overzicht.motoren).
-// Eerlijk en echt gecontroleerd: regels = altijd klaar; ollama = GET /api/tags op de eigen server; extern = eigen sleutel in de kluis
-// + toestemming «analyse.extern». Geen «binnenkort»: alle drie zijn gebouwd. Niets wordt stil vervangen door een andere motor.
+// PROACTIEF-002 (10.12.2026) — echte status van de drie analysemotoren (route «motor/status» en overzicht.motoren).
+// regels = altijd «werkt»; ollama = GET /api/tags op de eigen Ollama-server (bereikbaar? model aanwezig?); extern = eigen sleutel
+// in de kluis (zonder sleutel «geen-sleutel»; met sleutel «werkt», en zolang de toestemming «analyse.extern» ontbreekt zegt
+// detail dat er nog niets naar buiten gaat). Geen «binnenkort»: alle drie zijn gebouwd. Nooit stil een andere motor.
 import type { Q } from './poort';
 import { actieveToestemming } from './toestemming';
 import { ollamaGezondheid } from './motor-ollama';
 import { heeftEigenSleutel } from './motor-extern';
-import { AI_AANBIEDERS, type AiAanbiederId } from '../../shared/ai-aanbieders';
-import { MOTOREN, type Instelling, type MotorBeschikbaarheid, type MotorId, type MotorInfo } from '../../shared/proactief/model';
+import { SERVICE_HOSTS } from '../deployment-identiteit';
+import { AI_AANBIEDERS, AI_AANBIEDER_BIJ_ID, type AiAanbiederId } from '../../shared/ai-aanbieders';
+import { MOTOREN, type Instelling, type MotorBeschikbaarheid, type MotorId, type MotorInfo, type MotorStatus, type Tweetalig } from '../../shared/proactief/model';
 import { motorInfoMet } from '../../shared/proactief/teksten';
-import { MOTOR_STATUS_TEKST, beschikbaarheidVan, type MotorStatus } from './aanvulling';
+import { INTERNE_STATUS_TEKST, contractCode, type InterneMotorStatus } from './aanvulling';
 
-/** Waar de mens de volgende stap zet (paden op de site; de interface maakt er een knop van). */
-export const MOTOR_ACTIE_LINK = { ollama: '/agents#technisch', sleutel: '/agents', privacy: '/proactief/privacy' } as const;
+/** Bestaande schermen waar de mens het regelt (volledige adressen, want ze staan op andere subdomeinen):
+ *  Ollama-motoren: tabblad «Технічне» van «Підключення ШІ» (src/agenten/TechVerbindingen.tsx → DienstMotoren);
+ *  eigen sleutel: de kluis van de API-dienst (src/ApiPlatformWeergave.tsx, tab «vault»; ?doel= kiest het doel vooraf). */
+export const instellenPadOllama = (): string => 'https://' + SERVICE_HOSTS.mcp + '/agents#technisch';
+export const instellenPadSleutel = (aanbieder?: AiAanbiederId | null): string =>
+  'https://' + SERVICE_HOSTS.api + '/vault' + (aanbieder && /^[a-z0-9-]+$/.test(aanbieder) ? '?doel=' + aanbieder : '');
 
-export async function motorStatussen(q: Q, userId: string, instelling: Instelling, nu: number, alleen?: MotorId): Promise<MotorStatus[]> {
-  const uit: MotorStatus[] = [];
-  for (const id of MOTOREN) {
-    if (alleen && id !== alleen) continue;
-    if (id === 'regels') {
-      uit.push({ id, status: 'klaar', beschikbaarheid: 'beschikbaar', uitleg: ['Працює завжди: правила виконуються на вашому сервері.', 'Werkt altijd: de regels draaien op uw eigen server.'], actie: null, details: {}, gecontroleerdOp: nu });
-    } else if (id === 'ollama') {
-      const g = await ollamaGezondheid(nu);
-      const actie = g.status === 'klaar' ? null : {
-        tekst: (g.status === 'model-ontbreekt'
-          ? ['Завантажте модель на сервер Ollama (команда «ollama pull …») або виберіть іншу модель у налаштуваннях рушіїв.', 'Laad het model op de Ollama-server («ollama pull …») of kies een ander model bij de motorinstellingen.']
-          : g.status === 'onbereikbaar'
-            ? ['Перевірте, що сервер Ollama запущено і адреса правильна, у налаштуваннях рушіїв сайту.', 'Controleer bij de motorinstellingen van de site of de Ollama-server draait en het adres klopt.']
-            : ['Власник сайту додає рушій Ollama в налаштуваннях рушіїв (технічний простір).', 'De eigenaar van de site voegt een Ollama-motor toe bij de motorinstellingen (technische ruimte).']) as readonly [string, string],
-        link: MOTOR_ACTIE_LINK.ollama,
-      };
-      uit.push({ id, status: g.status, beschikbaarheid: beschikbaarheidVan(id, g.status), uitleg: MOTOR_STATUS_TEKST[g.status], actie, details: { ...(g.host ? { host: g.host } : {}), ...(g.model ? { model: g.model } : {}) }, gecontroleerdOp: nu });
+/** Interne meting met de toestand die de server nodig heeft (bv. voor afronden). */
+export type MotorMeting = MotorStatus & { intern: InterneMotorStatus; aanbieder?: AiAanbiederId };
+
+const metDetail = (basis: Tweetalig, extra?: string): Tweetalig => (extra ? [basis[0] + ' (' + extra + ')', basis[1] + ' (' + extra + ')'] : basis);
+
+export async function motorMetingen(q: Q, userId: string, instelling: Instelling, nu: number, opnieuw = false): Promise<MotorMeting[]> {
+  const uit: MotorMeting[] = [];
+  for (const motor of MOTOREN) {
+    if (motor === 'regels') {
+      uit.push({ motor, code: 'werkt', intern: 'klaar', instellenPad: null, gecontroleerdOp: nu, detail: ['Правила виконуються на вашому сервері, назовні нічого не йде.', 'De regels draaien op uw eigen server; er gaat niets naar buiten.'] });
+    } else if (motor === 'ollama') {
+      const g = await ollamaGezondheid(nu, opnieuw);
+      const wat = [g.host, g.model].filter(Boolean).join(', ');
+      uit.push({ motor, code: contractCode(g.status), intern: g.status, instellenPad: g.status === 'klaar' ? null : instellenPadOllama(), gecontroleerdOp: nu, detail: metDetail(INTERNE_STATUS_TEKST[g.status], wat) });
     } else {
-      // Extern: de gekozen aanbieder, anders de eerste waarvoor de mens een eigen sleutel heeft.
-      let aanbieder: AiAanbiederId | null = instelling.externAanbieder;
-      if (aanbieder && !(await heeftEigenSleutel(userId, aanbieder))) aanbieder = null;
-      if (!aanbieder && !instelling.externAanbieder) {
-        for (const a of AI_AANBIEDERS) if (await heeftEigenSleutel(userId, a.id)) { aanbieder = a.id; break; }
-      }
+      // De gekozen aanbieder; anders de eerste waarvoor de mens een eigen sleutel heeft.
+      let aanbieder: AiAanbiederId | null = null;
+      if (instelling.externAanbieder) { if (await heeftEigenSleutel(userId, instelling.externAanbieder)) aanbieder = instelling.externAanbieder; }
+      else for (const a of AI_AANBIEDERS) if (await heeftEigenSleutel(userId, a.id)) { aanbieder = a.id; break; }
       const toestemming = aanbieder ? await actieveToestemming(q, userId, 'analyse', 'analyse.extern', nu) : null;
-      const status = !aanbieder ? 'niet-ingericht' : toestemming ? 'klaar' : 'geen-toestemming';
-      const actie = status === 'klaar' ? null : status === 'niet-ingericht'
-        ? { tekst: ['Додайте свій особистий ключ постачальника AI у сховище ключів, тоді цей рушій стане доступним.', 'Voeg uw persoonlijke sleutel van een AI-aanbieder toe aan de sleutelkluis; dan wordt deze motor beschikbaar.'] as const, link: MOTOR_ACTIE_LINK.sleutel }
-        : { tekst: ['Дайте окрему згоду «Передавати дані зовнішньому AI» (зі свіжим підтвердженням входу).', 'Geef de aparte toestemming «Gegevens naar een externe AI sturen» (met een verse login-bevestiging).'] as const, link: MOTOR_ACTIE_LINK.privacy };
-      uit.push({ id, status, beschikbaarheid: beschikbaarheidVan(id, status), uitleg: MOTOR_STATUS_TEKST[status], actie, details: aanbieder ? { aanbieder } : {}, gecontroleerdOp: nu });
+      const intern: InterneMotorStatus = !aanbieder ? 'geen-sleutel' : toestemming ? 'klaar' : 'geen-toestemming';
+      const naam = aanbieder ? AI_AANBIEDER_BIJ_ID[aanbieder]?.naamNl || aanbieder : '';
+      uit.push({ motor, code: contractCode(intern), intern, ...(aanbieder ? { aanbieder } : {}), instellenPad: intern === 'geen-sleutel' ? instellenPadSleutel(instelling.externAanbieder) : null, gecontroleerdOp: nu, detail: metDetail(INTERNE_STATUS_TEKST[intern], naam) });
     }
   }
   return uit;
 }
 
-export const beschikbaarheidUit = (s: MotorStatus[]): Record<MotorId, MotorBeschikbaarheid> => {
+/** Naar buiten: precies de vorm van het contract (zonder interne velden). */
+export const naarContract = (m: MotorMeting): MotorStatus => ({ motor: m.motor, code: m.code, ...(m.detail ? { detail: m.detail } : {}), instellenPad: m.instellenPad, gecontroleerdOp: m.gecontroleerdOp });
+
+export const beschikbaarheidUit = (s: readonly MotorStatus[]): Record<MotorId, MotorBeschikbaarheid> => {
   const b: Record<MotorId, MotorBeschikbaarheid> = { regels: 'niet-ingericht', ollama: 'niet-ingericht', extern: 'niet-ingericht' };
-  for (const m of s) b[m.id] = m.beschikbaarheid;
+  for (const m of s) b[m.motor] = m.code === 'werkt' ? 'beschikbaar' : 'niet-ingericht';
   return b;
 };
-export const motorInfo = (s: MotorStatus[]): MotorInfo[] => motorInfoMet(beschikbaarheidUit(s));
+export const motorInfo = (s: readonly MotorStatus[]): MotorInfo[] => motorInfoMet(beschikbaarheidUit(s));

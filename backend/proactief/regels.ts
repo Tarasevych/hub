@@ -7,23 +7,20 @@ import { fout, nu as nuNu } from './poort';
 import { schrijfJournaal } from './journaal';
 import { regelVan, regelVanId, type RegelRij } from './opslag';
 import { actieveToestemming } from './toestemming';
+import { MAX_ADVERTENTIE_WOORDEN, REGEL_ADVERTENTIE, isRegelSoortUitgebreid, type RegelSoortUitgebreid } from './aanvulling';
 import {
-  ADVERTENTIE_NAAM, ADVERTENTIE_PLATFORMEN, MAX_ADVERTENTIE_WOORDEN, REGEL_ADVERTENTIE, isRegelSoortUitgebreid, type RegelSoortUitgebreid,
-} from './aanvulling';
-import {
-  MAX_BRONNEN_PER_REGEL, MAX_INSTRUCTIE, MAX_INTERVAL_MIN, MAX_TREFWOORDEN, MIN_INTERVAL_MIN, PROACTIEF_VLAG_PRIJS_MAIL, VLAG_VAN_REGEL,
+  MAX_ADVERTENTIE_SITES, MAX_BRONNEN_PER_REGEL, MAX_INSTRUCTIE, MAX_INTERVAL_MIN, MAX_STRAAL_KM, MAX_TREFWOORDEN, MIN_INTERVAL_MIN, SITE_RE, VLAG_VAN_REGEL,
   bronSoortVan, type ProactiefVlag, type Tweetalig,
 } from '../../shared/proactief/model';
 import { REGEL_NAAM } from '../../shared/proactief/teksten';
 import type { ProactiefBron } from '../../shared/proactief/contract';
 
-export const regelNaam = (s: RegelSoortUitgebreid): Tweetalig => (s === REGEL_ADVERTENTIE ? ADVERTENTIE_NAAM : REGEL_NAAM[s]);
-/** Vlag van een regelsoort. «advertentie-mail» heeft (nog) geen eigen vlag in shared/vlaggen.ts: tot de coördinator
- * «proactief-advertenties-v1» toevoegt, valt hij onder de vlag van de prijsregel (beide lezen alleen koppen van post). */
-export const vlagVanRegel = (s: RegelSoortUitgebreid): ProactiefVlag => (s === REGEL_ADVERTENTIE ? PROACTIEF_VLAG_PRIJS_MAIL : VLAG_VAN_REGEL[s]);
+export const regelNaam = (s: RegelSoortUitgebreid): Tweetalig => REGEL_NAAM[s];
+/** Vlag van een regelsoort (VLAG_VAN_REGEL van het contract; «advertenties» valt voorlopig onder de vlag van de prijsregel). */
+export const vlagVanRegel = (s: RegelSoortUitgebreid): ProactiefVlag => VLAG_VAN_REGEL[s];
 /** Welke soort bron een regel mag lezen. De ochtendbriefing leest wat de mens kiest: post en/of agenda. */
 export const BRON_SOORT_VAN_REGEL: Record<RegelSoortUitgebreid, readonly string[]> = {
-  'prijs-mail': ['mail'], 'agenda-overlap': ['agenda'], 'ochtend-briefing': ['mail', 'agenda'], [REGEL_ADVERTENTIE]: ['mail'],
+  'prijs-mail': ['mail'], 'agenda-overlap': ['agenda'], 'ochtend-briefing': ['mail', 'agenda'], advertenties: ['mail'],
 };
 
 const woorden = (v: unknown, max: number): string[] | undefined => {
@@ -64,14 +61,19 @@ export function controleerRegel(b: Record<string, unknown>, bronnen: readonly Pr
   } else if (soort === 'agenda-overlap') {
     zet('vensterDagen', getal(c.vensterDagen, 1, 30));
   } else if (soort === REGEL_ADVERTENTIE) {
+    const sites = woorden(c.sites, MAX_ADVERTENTIE_SITES)?.map((x) => x.toLowerCase().replace(/^www\./, ''));
+    if (sites && sites.some((x) => !SITE_RE.test(x))) fout('PROACTIEF_REGEL_ONGELDIG');
+    if (b.aan && !(sites && sites.length)) fout('PROACTIEF_REGEL_ONGELDIG');
+    zet('sites', sites);
     zet('trefwoorden', woorden(c.trefwoorden, MAX_ADVERTENTIE_WOORDEN));
-    zet('uitsluiten', woorden(c.uitsluiten, MAX_ADVERTENTIE_WOORDEN));
-    zet('minPrijs', getal(c.minPrijs, 0, 1e9));
-    zet('maxPrijs', getal(c.maxPrijs, 0, 1e9));
-    if (typeof criteria.minPrijs === 'number' && typeof criteria.maxPrijs === 'number' && criteria.minPrijs > criteria.maxPrijs) fout('PROACTIEF_REGEL_ONGELDIG');
-    const p = woorden(c.platformen, ADVERTENTIE_PLATFORMEN.length);
-    if (p && p.some((id) => !ADVERTENTIE_PLATFORMEN.some((x) => x.id === id))) fout('PROACTIEF_REGEL_ONGELDIG');
-    zet('platformen', p);
+    zet('prijsMin', getal(c.prijsMin, 0, 1e9));
+    zet('prijsMax', getal(c.prijsMax, 0, 1e9));
+    if (typeof criteria.prijsMin === 'number' && typeof criteria.prijsMax === 'number' && criteria.prijsMin > criteria.prijsMax) fout('PROACTIEF_REGEL_ONGELDIG');
+    if (c.plaats != null) {
+      if (typeof c.plaats !== 'string' || c.plaats.trim().length > 80 || /[<>]/.test(c.plaats)) fout('PROACTIEF_REGEL_ONGELDIG');
+      if (String(c.plaats).trim()) zet('plaats', String(c.plaats).trim());
+    }
+    zet('straalKm', getal(c.straalKm, 0, MAX_STRAAL_KM));
   }
   const intervalMin = getal(b.intervalMin, MIN_INTERVAL_MIN, MAX_INTERVAL_MIN) ?? 60;
   return { ...(typeof b.id === 'string' ? { id: b.id } : {}), soort, aan: b.aan as boolean, bronnen: ids, criteria, intervalMin: Math.floor(intervalMin) };

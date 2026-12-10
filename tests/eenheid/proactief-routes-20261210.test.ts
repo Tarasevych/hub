@@ -11,8 +11,8 @@ const { check, einde } = checker('proactief-routes-20261210');
 export async function main(): Promise<number> {
   const { proactiefRoutes, zetRuimteDeps, ALLE_ROUTES } = await import('../../backend/proactief/routes');
   const { PROACTIEF_ROUTE_NAMEN } = await import('../../shared/proactief/contract');
-  const { MOTOR_STATUS_ROUTE } = await import('../../backend/proactief/aanvulling');
-  check('alle 14 routes van het contract plus «motor/status» zijn er', PROACTIEF_ROUTE_NAMEN.every((n) => ALLE_ROUTES.includes(n)) && ALLE_ROUTES.includes(MOTOR_STATUS_ROUTE) && ALLE_ROUTES.length === 15);
+  const MOTOR_STATUS_ROUTE = 'motor/status';
+  check('alle 16 routes van het contract zijn er (ook motor/status en journaal/terugdraaien)', PROACTIEF_ROUTE_NAMEN.every((n) => ALLE_ROUTES.includes(n)) && ALLE_ROUTES.includes(MOTOR_STATUS_ROUTE) && ALLE_ROUTES.includes('journaal/terugdraaien') && ALLE_ROUTES.length === 16);
   if (!process.env.DATABASE_URL_APP) { console.log('OVERGESLAGEN proactief-routes (integratie): geen DATABASE_URL_APP'); return einde(); }
 
   const { zetPoortDeps } = await import('../../backend/proactief/poort');
@@ -71,7 +71,7 @@ export async function main(): Promise<number> {
     const tech = await roep('overzicht');
     ruimte = 'prive';
     check('technisch tabblad → 403 PROACTIEF_RUIMTE_TECHNISCH', tech.status === 403 && tech.data.error === 'PROACTIEF_RUIMTE_TECHNISCH');
-    const wiz = await Promise.all(['regel/opslaan', 'journaal', 'voorstellen', 'briefing'].map((n) => roep(n)));
+    const wiz = await Promise.all(['regel/opslaan', 'journaal', 'voorstellen', 'briefing', 'journaal/terugdraaien'].map((n) => roep(n)));
     check('wizard niet afgerond → 409 PROACTIEF_INSTELLEN_NODIG (regels, journaal, voorstellen, briefing)', wiz.every((r) => r.status === 409 && r.data.error === 'PROACTIEF_INSTELLEN_NODIG'), JSON.stringify(wiz.map((r) => r.data.error)));
 
     // ---- overzicht en wizard: niets voorgekozen
@@ -116,32 +116,37 @@ export async function main(): Promise<number> {
     let ollamaAntwoord: () => Promise<Response> = async () => new Response(JSON.stringify({ models: [{ name: 'llama3.1:8b' }] }), { status: 200 });
     const rij = { id: 'o1', soort: 'ollama', naam: 'Ollama', url: 'http://10.0.0.5:11434', model: 'llama3.1:8b', aan: true, heeftSleutel: false } as never;
     zetOllamaDeps({ motoren: async () => [rij], fetch: (async () => ollamaAntwoord()) as never });
-    const st1 = await roep(MOTOR_STATUS_ROUTE, { motor: 'ollama' });
-    check('Ollama bereikbaar en model aanwezig → klaar, beschikbaar, host zonder poort/pad', st1.status === 200 && st1.data.motoren[0].status === 'klaar' && st1.data.motoren[0].beschikbaarheid === 'beschikbaar' && st1.data.motoren[0].details.host === '10.0.0.5', JSON.stringify(st1.data));
+    const st1 = await roep(MOTOR_STATUS_ROUTE, { opnieuw: true, service: 'hub', tabContext: 'x', sourceOrigin: 'https://hub.voorbeeld.invalid' });
+    const ol1 = st1.data.statussen?.find((m: any) => m.motor === 'ollama');
+    check('Ollama bereikbaar en model aanwezig → «werkt», geen instellenPad; de extra velden service, tabContext en sourceOrigin worden aanvaard', st1.status === 200 && ol1?.code === 'werkt' && ol1.instellenPad === null && st1.data.statussen.length === 3 && !('intern' in ol1), JSON.stringify(st1.data));
     ollamaAntwoord = async () => new Response(JSON.stringify({ models: [{ name: 'mistral:7b' }] }), { status: 200 });
     zetOllamaDeps({ motoren: async () => [rij], fetch: (async () => ollamaAntwoord()) as never });
-    const st2 = await roep(MOTOR_STATUS_ROUTE, { motor: 'ollama' });
-    check('model ontbreekt → model-ontbreekt met een actie (ollama pull)', st2.data.motoren[0].status === 'model-ontbreekt' && !!st2.data.motoren[0].actie?.link);
+    const st2 = await roep(MOTOR_STATUS_ROUTE, { opnieuw: true });
+    const ol2 = st2.data.statussen?.find((m: any) => m.motor === 'ollama');
+    check('model ontbreekt → «model-ontbreekt» met het echte adres van de motorinstellingen', ol2?.code === 'model-ontbreekt' && /^https:\/\/mcp\..+\/agents#technisch$/.test(ol2.instellenPad), JSON.stringify(ol2));
     zetOllamaDeps({ motoren: async () => [rij], fetch: (async () => { throw new Error('ECONNREFUSED'); }) as never });
-    const st3 = await roep(MOTOR_STATUS_ROUTE, { motor: 'ollama' });
-    check('server weg → onbereikbaar', st3.data.motoren[0].status === 'onbereikbaar');
-    const st4 = await roep(MOTOR_STATUS_ROUTE, { motor: 'extern' });
-    check('extern zonder eigen sleutel → niet-ingericht, actie: sleutel toevoegen', st4.data.motoren[0].status === 'niet-ingericht' && st4.data.motoren[0].actie?.link === '/agents');
+    const st3 = await roep(MOTOR_STATUS_ROUTE, { opnieuw: true });
+    check('server weg → «geen-verbinding»', st3.data.statussen.find((m: any) => m.motor === 'ollama')?.code === 'geen-verbinding');
+    const st4 = await roep(MOTOR_STATUS_ROUTE, {});
+    const ex4 = st4.data.statussen.find((m: any) => m.motor === 'extern');
+    check('extern zonder eigen sleutel → «geen-sleutel» met het adres van de kluis', ex4?.code === 'geen-sleutel' && /^https:\/\/api\..+\/vault/.test(ex4.instellenPad), JSON.stringify(ex4));
     sleutel = true;
-    const st5 = await roep(MOTOR_STATUS_ROUTE, { motor: 'extern' });
-    check('extern met sleutel maar zonder toestemming → geen-toestemming (wel kiesbaar, er gaat niets weg)', st5.data.motoren[0].status === 'geen-toestemming' && st5.data.motoren[0].beschikbaarheid === 'beschikbaar');
+    const st5 = await roep(MOTOR_STATUS_ROUTE, {});
+    const ex5 = st5.data.statussen.find((m: any) => m.motor === 'extern');
+    check('extern met sleutel maar zonder toestemming → «werkt», detail zegt dat er nog niets naar buiten gaat', ex5?.code === 'werkt' && /згода/.test(ex5.detail?.[0] || ''), JSON.stringify(ex5));
     await passkeyStapOpVastleggen(auth as never);
     const ext = await roep('toestemming/verlenen', { bron: 'analyse', recht: 'analyse.extern', termijn: '7d' });
-    const st6 = await roep(MOTOR_STATUS_ROUTE, { motor: 'extern' });
-    check('na toestemming «analyse.extern» → klaar', ext.status === 200 && st6.data.motoren[0].status === 'klaar', JSON.stringify(st6.data));
+    const st6 = await roep(MOTOR_STATUS_ROUTE, {});
+    const ex6 = st6.data.statussen.find((m: any) => m.motor === 'extern');
+    check('na toestemming «analyse.extern» → «werkt», detail «перевірено щойно»', ext.status === 200 && ex6?.code === 'werkt' && /щойно/.test(ex6.detail?.[0] || ''), JSON.stringify(ex6));
     const ex = await roep('instellen/opslaan', { motor: 'extern', externAanbieder: 'anthropic' });
     check('extern kiezen met aanbieder en toestemming → opgeslagen', ex.status === 200 && ex.data.instelling.motor === 'extern');
 
     // ---- intrekken en alles stoppen
     const tr = await roep('toestemming/intrekken', { bron: 'analyse' });
     check('intrekken per bron', tr.status === 200 && tr.data.ingetrokken === 1);
-    const st7 = await roep(MOTOR_STATUS_ROUTE, { motor: 'extern' });
-    check('na intrekken: extern weer geen-toestemming (niets meer naar buiten)', st7.data.motoren[0].status === 'geen-toestemming');
+    const st7 = await roep(MOTOR_STATUS_ROUTE, {});
+    check('na intrekken: detail zegt weer dat de toestemming nodig is (niets meer naar buiten)', /згода/.test(st7.data.statussen.find((m: any) => m.motor === 'extern')?.detail?.[0] || ''));
     const stop = await roep('alles-stoppen');
     check('alles stoppen: overige toestemmingen ingetrokken', stop.status === 200 && stop.data.toestemmingenIngetrokken === 2, JSON.stringify(stop.data));
     const j = await sys.query("SELECT count(*)::int AS n FROM app.proactief_journaal WHERE user_id = $1", [A]);

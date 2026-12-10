@@ -22,7 +22,7 @@ import { bedragenUit, isPrijsOnderwerp, leverancierVan, verschilProcent } from '
 import { analyseerAdvertentie } from './advertentie-herkenning';
 import { korteHash, schrijfInzicht } from './inzichten';
 import { regelNaam, stopRegel, vlagVanRegel } from './regels';
-import { MOTOR_STATUS_TEKST, REGEL_ADVERTENTIE, type AdvertentieCriteria, type MotorStatusCode } from './aanvulling';
+import { INTERNE_STATUS_TEKST, REGEL_ADVERTENTIE, type AdvertentieCriteria, type InterneMotorStatus } from './aanvulling';
 import { PROACTIEF_VLAG, type AnalyseMotor, type Instelling, type ProactiefVlag, type Tweetalig } from '../../shared/proactief/model';
 import type { RondeUitslag } from '../../shared/proactief/contract';
 import type { AiAanbiederId } from '../../shared/ai-aanbieders';
@@ -95,7 +95,7 @@ export async function voerRegelUit(userId: string, regel: RegelRij, i: Instellin
   const toestand: Toestand = { ...(regel.toestand as Toestand) };
   const fouten = { n: 0 };
   const naam = regelNaam(regel.soort);
-  let motorFout: MotorStatusCode | 'antwoord-ongeldig' | 'fout' | null = null;
+  let motorFout: InterneMotorStatus | 'antwoord-ongeldig' | 'fout' | null = null;
 
   await metGebruiker(userId, async (q) => {
     if (regel.soort === 'prijs-mail') {
@@ -138,7 +138,7 @@ export async function voerRegelUit(userId: string, regel: RegelRij, i: Instellin
         if ((toestand.gezien || []).includes(h)) continue;
         uit.gecontroleerd++;
         gezienToevoegen(toestand, h);
-        const a = analyseerAdvertentie({ onderwerp: k.onderwerp, afzenderDomein: k.afzenderDomein, datum: k.datum }, c);
+        const a = analyseerAdvertentie({ onderwerp: k.onderwerp, afzenderDomein: k.afzenderDomein, datum: k.datum, begin: k.begin }, c);
         if (!a.treffer) continue;
         uit.gevonden++;
         const prijs = a.prijs ? ' · ' + a.prijs.waarde.toLocaleString('nl-BE') + ' ' + a.prijs.valuta : '';
@@ -202,7 +202,7 @@ export async function voerRegelUit(userId: string, regel: RegelRij, i: Instellin
     }
     if (motorFout) {
       const code = motorFout as string;
-      const tekst: Tweetalig = (MOTOR_STATUS_TEKST as Record<string, Tweetalig>)[code] ?? ['Рушій аналізу відповів неправильно.', 'De analysemotor gaf een ongeldig antwoord.'];
+      const tekst: Tweetalig = (INTERNE_STATUS_TEKST as Record<string, Tweetalig>)[code] ?? ['Рушій аналізу відповів неправильно.', 'De analysemotor gaf een ongeldig antwoord.'];
       await stopRegel(q, userId, regel.id, ['рушій аналізу недоступний (' + tekst[0] + '). Інший рушій не підставлено. Відкрийте налаштування асистента.', 'de analysemotor is niet bruikbaar (' + tekst[1] + '). Er is geen andere motor ingezet. Open de instellingen van de assistent.']);
     }
   });

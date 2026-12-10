@@ -19,12 +19,11 @@ import { leesInstelling, rondAf, slaInstellingOp, wizardStap } from './instellen
 import { controleerVerlenen, toestemmingNaarBuiten, trekIn, verleen } from './toestemming';
 import { regelNaarBuiten, regelsVan, toestemmingenVan } from './opslag';
 import { schrijfJournaal } from './journaal';
-import { beschikbaarheidUit, motorInfo, motorStatussen } from './motoren';
+import { beschikbaarheidUit, motorInfo, motorMetingen, naarContract } from './motoren';
 import { alleBronnen, bronLabel } from './bronnen';
-import { MOTOR_STATUS_ROUTE, type MotorStatusUit } from './aanvulling';
 import { FOUT_TEKST } from '../../shared/proactief/teksten';
-import { PROACTIEF_VLAG, RECHT_INFO, isMotorId, type MotorId } from '../../shared/proactief/model';
-import { PROACTIEF_ROUTE_NAMEN, PROACTIEF_ROUTE_VOORVOEGSEL, ROUTES_ZONDER_WIZARD, type OverzichtUit, type ProactiefRouteNaam } from '../../shared/proactief/contract';
+import { PROACTIEF_VLAG, RECHT_INFO } from '../../shared/proactief/model';
+import { PROACTIEF_ROUTE_NAMEN, PROACTIEF_ROUTE_VOORVOEGSEL, ROUTES_ZONDER_WIZARD, type MotorStatusUit, type OverzichtUit, type ProactiefRouteNaam } from '../../shared/proactief/contract';
 
 type SessionOk = StapOpAuth & { user: { id: string; email?: string; role?: string; status?: string }; service: string };
 type RequireSession = (event: Record<string, unknown>, body: unknown) => Promise<SessionOk | { errorCode: string }>;
@@ -64,7 +63,7 @@ async function vraagStapOp(v: Verzoek): Promise<Resp | null> {
 async function overzicht(v: Verzoek, q: Q): Promise<OverzichtUit> {
   const t = nu();
   const instelling = await leesInstelling(q, v.userId);
-  const statussen = await motorStatussen(q, v.userId, instelling, t);
+  const statussen = await motorMetingen(q, v.userId, instelling, t);
   const bronnen = await alleBronnen(v.userId);
   const toestemmingen = (await toestemmingenVan(q, v.userId)).map((x) => toestemmingNaarBuiten(x, bronLabel(bronnen, x.bron), t));
   const open = await q("SELECT count(*)::int AS n FROM app.proactief_voorstel WHERE user_id = $1 AND status = 'wacht-op-eigenaar' AND verloopt_op > now()", [v.userId]);
@@ -74,16 +73,16 @@ async function overzicht(v: Verzoek, q: Q): Promise<OverzichtUit> {
   };
 }
 
-export const HANDLERS_STAP3: Partial<Record<ProactiefRouteNaam | typeof MOTOR_STATUS_ROUTE, Handler>> = {
+export const HANDLERS_STAP3: Partial<Record<ProactiefRouteNaam, Handler>> = {
   overzicht: (v) => metGebruiker(v.userId, async (q) => overzicht(v, q) as unknown as Record<string, unknown>),
   'instellen/opslaan': (v) => metGebruiker(v.userId, async (q) => {
     const i = await leesInstelling(q, v.userId);
-    const b = beschikbaarheidUit(await motorStatussen(q, v.userId, { ...i, ...(typeof v.b.externAanbieder === 'string' ? { externAanbieder: v.b.externAanbieder as never } : {}) }, nu()));
+    const b = beschikbaarheidUit(await motorMetingen(q, v.userId, { ...i, ...(typeof v.b.externAanbieder === 'string' ? { externAanbieder: v.b.externAanbieder as never } : {}) }, nu()));
     return { instelling: await slaInstellingOp(q, v.userId, v.b, b) };
   }),
   'instellen/afronden': (v) => metGebruiker(v.userId, async (q) => {
     const i = await leesInstelling(q, v.userId);
-    return { instelling: await rondAf(q, v.userId, beschikbaarheidUit(await motorStatussen(q, v.userId, i, nu())), nu()) };
+    return { instelling: await rondAf(q, v.userId, beschikbaarheidUit(await motorMetingen(q, v.userId, i, nu())), nu()) };
   }),
   'toestemming/verlenen': async (v) => {
     const inv = (() => { try { return controleerVerlenen(v.b); } catch (e) { return e as ProactiefFout; } })();
@@ -104,26 +103,25 @@ export const HANDLERS_STAP3: Partial<Record<ProactiefRouteNaam | typeof MOTOR_ST
     const t = await q('UPDATE app.proactief_toestemming SET ingetrokken_op = now() WHERE user_id = $1 AND ingetrokken_op IS NULL', [v.userId]);
     const p = await q("UPDATE app.proactief_voorstel SET status = 'afgewezen', besloten_op = now(), besloten_door = 'eigenaar' WHERE user_id = $1 AND status = 'wacht-op-eigenaar'", [v.userId]);
     const uit = { regelsGestopt: r.rowCount ?? 0, toestemmingenIngetrokken: t.rowCount ?? 0, voorstellenAfgewezen: p.rowCount ?? 0 };
-    await schrijfJournaal(q, v.userId, { soort: 'instelling', samenvatting: [
+    await schrijfJournaal(q, v.userId, { soort: 'stop', samenvatting: [
       'Усе зупинено: правил ' + uit.regelsGestopt + ', дозволів відкликано ' + uit.toestemmingenIngetrokken + ', пропозицій відхилено ' + uit.voorstellenAfgewezen + '.',
       'Alles gestopt: regels ' + uit.regelsGestopt + ', toestemmingen ingetrokken ' + uit.toestemmingenIngetrokken + ', voorstellen afgewezen ' + uit.voorstellenAfgewezen + '.'] });
     return uit;
   }),
-  [MOTOR_STATUS_ROUTE]: (v) => metGebruiker(v.userId, async (q): Promise<MotorStatusUit> => {
-    const alleen = isMotorId(v.b.motor) ? (v.b.motor as MotorId) : undefined;
-    return { motoren: await motorStatussen(q, v.userId, await leesInstelling(q, v.userId), nu(), alleen) };
-  }) as unknown as Promise<Record<string, unknown>>,
+  'motor/status': (v) => metGebruiker(v.userId, async (q): Promise<MotorStatusUit> => ({
+    statussen: (await motorMetingen(q, v.userId, await leesInstelling(q, v.userId), nu(), v.b.opnieuw === true)).map(naarContract),
+  })) as unknown as Promise<Record<string, unknown>>,
 };
 
 /** Extra handlers van latere stappen (regels, voorstellen, briefing) melden zich hier aan. */
 const HANDLERS: Partial<Record<string, Handler>> = { ...HANDLERS_STAP3 };
 export function registreerHandlers(h: Partial<Record<string, Handler>>): void { Object.assign(HANDLERS, h); }
-export const ROUTES_ZONDER_WIZARD_UITGEBREID: readonly string[] = [...ROUTES_ZONDER_WIZARD, MOTOR_STATUS_ROUTE];
+export const ROUTES_ZONDER_WIZARD_UITGEBREID: readonly string[] = ROUTES_ZONDER_WIZARD;
 
 /** Alleen voor tests: de ruimte van het tabblad nabootsen (technisch). */
 let ruimteVan: typeof gegevensRuimteVeilig = gegevensRuimteVeilig;
 export function zetRuimteDeps(f: typeof gegevensRuimteVeilig | null): void { ruimteVan = f ?? gegevensRuimteVeilig; }
-export const ALLE_ROUTES: readonly string[] = [...PROACTIEF_ROUTE_NAMEN, MOTOR_STATUS_ROUTE];
+export const ALLE_ROUTES: readonly string[] = PROACTIEF_ROUTE_NAMEN;
 
 export function proactiefRoutes(deps: ProactiefRouteDeps, namen: readonly string[] = ALLE_ROUTES): Record<string, RouterMiddleware[]> {
   const uit: Record<string, RouterMiddleware[]> = {};

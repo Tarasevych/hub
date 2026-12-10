@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS app.proactief_regel (
   id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       text        NOT NULL,
   ruimte        text        NOT NULL DEFAULT 'prive' CHECK (ruimte = 'prive'),
-  soort         text        NOT NULL CHECK (soort IN ('prijs-mail', 'agenda-overlap', 'ochtend-briefing', 'advertentie-mail')),
+  soort         text        NOT NULL CHECK (soort IN ('prijs-mail', 'agenda-overlap', 'ochtend-briefing', 'advertenties')),
   aan           boolean     NOT NULL DEFAULT false,
   bronnen       jsonb       NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(bronnen) = 'array' AND jsonb_array_length(bronnen) <= 10),
   criteria      jsonb       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(criteria) = 'object'),
