@@ -43,3 +43,10 @@ END $$;
 -- Agenttokens (WebSocket-agents): het token volgt voortaan de langste toestemming (backend/ai-toestemmingen.ts addGrants);
 -- bij «Завжди» is het einde NULL. Zonder toestemming blijft de vaste 30 dagen van het koppelen gelden.
 ALTER TABLE app.agents ALTER COLUMN token_expires_at DROP NOT NULL;
+
+-- Agenttokens tvh_ («Підключити вручну»): de mens kiest de termijn; «Завжди» = expires_at NULL (backend/mcp-console.ts tokenMinuten).
+DO $$ BEGIN
+  IF to_regclass('app.mcp_console_tokens') IS NOT NULL THEN
+    ALTER TABLE app.mcp_console_tokens ALTER COLUMN expires_at DROP NOT NULL;
+  END IF;
+END $$;

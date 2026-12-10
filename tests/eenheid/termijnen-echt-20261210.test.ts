@@ -5,6 +5,7 @@
 //   B. MCP-verbinding (app.mcp_oauth_tokens, /mcp) per gekozen duur: de AI verbindt (ping), het toegangstoken werkt tot het einde en
 //      daarna niet; vernieuwen kan binnen het venster en niet erna; «Безстроково» = geen einde, vernieuwen blijft na 20 jaar werken.
 //   C. «Стоп» (blockUser) trekt alles meteen in, ook wat zonder einde is.
+//   D. Agenttoken tvh_ (backend/mcp-console.ts): elke termijn precies, «Завжди» = expires_at NULL.
 import { randomBytes, createHash, randomUUID } from 'node:crypto';
 import { checker } from './hulp/nep-google';
 
@@ -103,6 +104,29 @@ export async function main(): Promise<number> {
         verbindt && juist && voor === 200 && na === 401 && !!t2?.access_token && t3.statusCode === 400, JSON.stringify({ toegang, venster, voor, na, t2: !!t2?.access_token, t3: t3.statusCode }));
     }
 
+    // ------------------------------------------------------------------------------------------------ D. agenttoken tvh_ («вручну»)
+    {
+      const con = await import('../../backend/mcp-console');
+      check('D. zonder keuze: de zichtbare 30 dagen; een onbekende termijn wordt geweigerd',
+        con.tokenMinuten(undefined) === 30 * DAG_MIN && (() => { try { con.tokenMinuten('5j'); return false; } catch (e) { return (e as Error).message === 'TERMIJN_ONGELDIG'; } })());
+      for (const t of SITE_TERMIJNEN) {
+        const tok = await con.issuePriveToken(U, 'tvh-' + t, null, t);
+        const geldig = async () => !!(await con.agentTokenVanGebruiker(U, String(tok.id)));
+        if (t === 'altijd') {
+          await sys.query("UPDATE app.mcp_console_tokens SET created_at = now() - interval '20 years' WHERE id = $1", [tok.id]);
+          check('D. tvh_ «Завжди»: expiresAt null, na 20 jaar nog geldig', tok.expiresAt === null && await geldig(), String(tok.expiresAt));
+          continue;
+        }
+        const dagen = SITE_TERMIJN_DAGEN[t];
+        const lengte = Date.parse(String(tok.expiresAt)) - Date.parse(String(tok.createdAt));
+        await sys.query('UPDATE app.mcp_console_tokens SET created_at = created_at - make_interval(mins => $2), expires_at = expires_at - make_interval(mins => $2) WHERE id = $1', [tok.id, dagen * DAG_MIN - 1]);
+        const voor = await geldig();
+        await sys.query("UPDATE app.mcp_console_tokens SET expires_at = expires_at - interval '2 minutes' WHERE id = $1", [tok.id]);
+        const na = await geldig();
+        check('D. tvh_ ' + t + ': einde precies na ' + dagen + ' d; 1 min ervoor geldig, erna niet', Math.abs(lengte - dagen * 86_400_000) < 5_000 && voor && !na, JSON.stringify({ lengte, voor, na }));
+        await sys.query('UPDATE app.mcp_console_tokens SET revoked_at = now() WHERE id = $1', [tok.id]);
+      }
+    }
     // ------------------------------------------------------------------------------------------------ C. «Стоп»
     const eenAltijd = (await sys.query("SELECT access_hash FROM app.mcp_oauth_tokens WHERE user_id = $1 AND duur = 'altijd' AND revoked_at IS NULL LIMIT 1", [U])).rows[0];
     await grants.blockUser(U, U, 'test');

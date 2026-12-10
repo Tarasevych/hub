@@ -1,6 +1,7 @@
 // Routes voor de MCP-connector van Claude. De publieke eindpunten (metadata, registratie, autorisatie, token, MCP) staan
 // onder /api/mcp-connector/*; server/start.ts koppelt de nette URL's aan Claude (/mcp, /oauth2/*, /.well-known/...) daaraan.
 // De routes voor toestemming en beheer vragen een sessie (service mcp) en het recht 'api-platform'.
+import { isSiteTermijn, type SiteTermijn } from '../shared/termijnen';
 import { GEEN_RECHT, heeftApiRecht, weigerCode } from './api-recht';
 import * as c from './mcp-connector';
 import { bindingKlopt } from './mcp-oauth-binding';
@@ -492,8 +493,11 @@ export function createMcpConnectorRoutes(deps: Deps) {
       const w = connectGeweigerd(await leesStaat(), { ruimte: 'prive', klant: body.klant, methode: 'token' });
       if (w) return deps.fail(w.code, 403);
       try {
-        const token = await issuePriveToken(auth.user.id, naam, zcode ? 'zcode' : cursor ? 'cursor' : null);
-        await deps.audit(auth.user.id, 'owner.ai.bord.token', 'success', { klant: body.klant, ruimte: 'prive', ...(zcode || cursor ? { gebonden: body.klant } : {}) });
+        // TERMIJN-001: de mens kiest de termijn van de sleutel (1/7/30/90 dagen of «Завжди» = zonder einde).
+        const termijn = body.termijn;
+        if (termijn !== undefined && !isSiteTermijn(termijn)) return deps.fail('TERMIJN_ONGELDIG', 400);
+        const token = await issuePriveToken(auth.user.id, naam, zcode ? 'zcode' : cursor ? 'cursor' : null, termijn as SiteTermijn | undefined);
+        await deps.audit(auth.user.id, 'owner.ai.bord.token', 'success', { klant: body.klant, ruimte: 'prive', termijn: termijn ?? null, ...(zcode || cursor ? { gebonden: body.klant } : {}) });
         return deps.respond({ token });
       } catch (err) {
         const code = err instanceof Error ? err.message : 'TOKEN_MISLUKT';

@@ -541,7 +541,7 @@ export async function agentToken(token: string, agent: GebondenAgent | null = nu
   const { rows } = await getPool('systeem').query(
     `UPDATE app.mcp_console_tokens t SET calls = calls + 1, last_seen_at = now()
        FROM app.records r
-      WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND t.expires_at > now() AND r.tbl = 'users' AND r.id = t.user_id
+      WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now()) AND r.tbl = 'users' AND r.id = t.user_id
         AND r.data->>'status' = 'approved' AND COALESCE((r.data->>'retiredAt')::numeric, 0) = 0
         AND NOT EXISTS (SELECT 1 FROM app.user_ai_settings s WHERE s.user_id = t.user_id AND s.blocked_at IS NOT NULL)
         AND COALESCE(to_jsonb(t)->>'agent', '') = $2

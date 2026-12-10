@@ -17,7 +17,7 @@ import ConnectorsTab from '../connector-v2/ConnectorsTab';
 import SiteSchakelaars from './SiteSchakelaars';
 import DienstMotoren from './DienstMotoren';
 import DeurVerbindingen, { useDeurVerbindingen } from './DeurVerbindingen';
-import { aiEigenaar, aiLogo, inRuimte, isoMs, useDeurTokens, useOverzicht, type DeurToken, type OauthVerbinding } from './gegevens';
+import { aiEigenaar, aiLogo, inRuimte, isoMs, useDeurTokens, useOverzicht, type DeurToken, type OauthVerbinding, tokenLevend } from './gegevens';
 import { foutTekst } from './fouten';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Melding, Rij, Tech, useActies } from './ui';
 import '../mcp-hub.css';
@@ -47,7 +47,7 @@ export default function TechVerbindingen({ tr, ingebed = false }: { tr: Tr; inge
   const nu = Date.now();
   const alle: Item[] = useMemo(() => [
     ...oauth.map((g) => ({ sleutel: `oauth:${g.id}`, soort: 'oauth' as const, naam: g.clientName, laatst: g.lastUsedAt, sinds: g.createdAt, actief: g.status === 'active', oauth: g })),
-    ...tokens.map((t) => ({ sleutel: `token:${t.id}`, soort: 'token' as const, naam: t.name, laatst: isoMs(t.lastSeenAt), sinds: isoMs(t.createdAt), actief: !t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu, token: t })),
+    ...tokens.map((t) => ({ sleutel: `token:${t.id}`, soort: 'token' as const, naam: t.name, laatst: isoMs(t.lastSeenAt), sinds: isoMs(t.createdAt), actief: tokenLevend(t, nu), token: t })),
   ], [oauth, tokens, nu]);
   const actief = alle.filter((x) => x.actief).sort((a, b) => (b.laatst ?? 0) - (a.laatst ?? 0));
   const historie = alle.filter((x) => !x.actief).sort((a, b) => (b.sinds ?? 0) - (a.sinds ?? 0));

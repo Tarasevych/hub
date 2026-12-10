@@ -79,7 +79,7 @@ async function opzoeken(headers: http.IncomingHttpHeaders): Promise<boolean> {
   if (b) {
     const h = sha(b[1]);
     if (await kandidaat(`b:${h}`, async () => (await sys.query(`SELECT 1 WHERE EXISTS (SELECT 1 FROM app.mcp_oauth_tokens WHERE access_hash = $1 AND revoked_at IS NULL AND (access_expires_at IS NULL OR access_expires_at > now()))
-      OR EXISTS (SELECT 1 FROM app.mcp_console_tokens WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now())
+      OR EXISTS (SELECT 1 FROM app.mcp_console_tokens WHERE token_hash = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()))
       OR EXISTS (SELECT 1 FROM app.agents WHERE token_hash = $1 AND revoked_at IS NULL)`, [h])).rows.length > 0, nu)) return true;
   }
   return false;
