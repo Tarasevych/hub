@@ -25,6 +25,7 @@ const T = {
   bezig: ['Виконую зміну…', 'Wijziging wordt uitgevoerd…'] as Tweetalig,
   vernieuwen: ['Перевіряю новий стан на сервері…', 'Nieuwe toestand op de server controleren…'] as Tweetalig,
   gelukt: ['Готово. Стан оновлено з сервера.', 'Klaar. De toestand is opnieuw van de server gelezen.'] as Tweetalig,
+  geenConflict: ['Суперечностей між налаштуваннями більше немає.', 'Er zijn geen tegenstrijdige instellingen meer.'] as Tweetalig,
   plus: ['Переваги', 'Voordelen'] as Tweetalig,
   min: ['Недоліки', 'Nadelen'] as Tweetalig,
   alleenEigenaar: ['Змінити це може лише власник сайту.', 'Alleen de eigenaar van de site kan dit wijzigen.'] as Tweetalig,
@@ -68,7 +69,7 @@ function GaKnop({ taal, pad, terug }: { taal: Taal; pad: string; terug?: string 
 }
 
 
-export function SamenhangMelding({ taal, conflict, onVernieuwd, open: beginOpen = false }: { taal: Taal; conflict: SamenhangConflict; onVernieuwd: () => Promise<void>; open?: boolean }) {
+export function SamenhangMelding({ taal, conflict, onVernieuwd, onGelukt, open: beginOpen = false }: { taal: Taal; conflict: SamenhangConflict; onVernieuwd: () => Promise<void>; /** De melding kan na het vernieuwen verdwijnen (conflict weg): de ouder toont dan het resultaat. */ onGelukt?: (tekst: string) => void; open?: boolean }) {
   const [open, setOpen] = useState(beginOpen);
   const [fase, setFase] = useState<'rust' | 'voorbeeld' | 'bezig' | 'vernieuwen' | 'gelukt' | 'mislukt'>('rust');
   const [melding, setMelding] = useState('');
@@ -81,6 +82,7 @@ export function SamenhangMelding({ taal, conflict, onVernieuwd, open: beginOpen 
     setFase('vernieuwen'); setMelding(t2(T.vernieuwen, taal));
     await onVernieuwd();
     setFase('gelukt'); setMelding(t2(T.gelukt, taal));
+    onGelukt?.(t2(T.gelukt, taal) + ' (' + t2(actie.tekst, taal) + ')');
   };
   const id = 'sh-' + conflict.met.replace(/[^a-z0-9-]/gi, '-');
   return <section className='sh' data-sh-conflict={conflict.met} aria-labelledby={id + '-kop'}>
@@ -143,11 +145,13 @@ export function UitschakelWaarschuwing({ taal, wat, onJa, onNee, bezig }: { taal
 /** Alle samenhangmeldingen van één pagina (#toegang, sleutels, MCP, meldingen). Geen conflicten of geen antwoord → niets. */
 export function SamenhangBlok({ plek, taal }: { plek: SamenhangPlek; taal: Taal }) {
   const s = useSamenhang(plek);
+  const [afgerond, setAfgerond] = useState('');
   if (!s.data) return null;
   const lijst = conflictenVoor(s.data.items, plek);
-  if (!lijst.length) return null;
+  if (!lijst.length && !afgerond) return null;
   return <div className='tk' data-sh-blok={plek}>
-    {lijst.map(({ conflict }) => <SamenhangMelding key={conflict.met + conflict.reden[0]} taal={taal} conflict={conflict} onVernieuwd={s.herlaad} />)}
+    {lijst.map(({ conflict }) => <SamenhangMelding key={conflict.met + conflict.reden[0]} taal={taal} conflict={conflict} onVernieuwd={s.herlaad} onGelukt={setAfgerond} />)}
+    {afgerond && !lijst.length ? <p className='sh-status' role='status' aria-live='polite' data-stand='gelukt' data-sh-afgerond>{afgerond} {t2(T.geenConflict, taal)}</p> : null}
   </div>;
 }
 
