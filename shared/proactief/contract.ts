@@ -14,10 +14,12 @@
 //     (bestaande code; de interface toont de bestaande bevestigingsstap src/platform/stap-op.ts en stuurt de aanvraag opnieuw);
 //   • elke wijziging komt in het journaal (app.proactief_journaal) en is te stoppen;
 //   • tijden zijn ms sinds 1970 (UTC), datums «JJJJ-MM-DD» in Europe/Brussels.
+//   • extra velden van de site-client (service, tabContext, sourceOrigin) zijn toegestaan en worden nooit geweigerd; tabContext
+//     bepaalt samen met de server de ruimte, de andere twee gebruikt alleen de bestaande bevestigingsstap.
 import type { AiAanbiederId } from '../ai-aanbieders';
 import {
   PROACTIEF_ROUTE_VOORVOEGSEL,
-  type BronSoort, type Instelling, type JournaalSoort, type MotorId, type MotorInfo, type ProactiefVlag, type Recht, type RegelCriteria,
+  type BronSoort, type Instelling, type MotorStatus, type JournaalSoort, type MotorId, type MotorInfo, type ProactiefVlag, type Recht, type RegelCriteria,
   type RegelSoort, type Risico, type Termijn, type ToestemmingRij, type ToestemmingStand, type Tweetalig, type VoorstelSoort,
   type VoorstelStatus, type WizardStap,
 } from './model';
@@ -176,6 +178,13 @@ export type ToestemmingVerlenenUit = { toestemming: ProactiefToestemming };
 export type ToestemmingIntrekkenIn = { id: string } | { bron: string };
 export type ToestemmingIntrekkenUit = { ingetrokken: number };
 
+export type MotorStatusIn = { opnieuw?: boolean };
+export type MotorStatusUit = { statussen: MotorStatus[] };
+
+/** Een automatische actie (journaal «automatisch», terugdraaibaar) ongedaan maken, bv. een verplaatste afspraak terugzetten. */
+export type JournaalTerugdraaienIn = { id: string };
+export type JournaalTerugdraaienUit = { teruggedraaid: boolean };
+
 export type BriefingIn = { datum?: string };
 export type BriefingUit = { briefing: Briefing };
 
@@ -195,12 +204,15 @@ export type ProactiefRoutes = {
   'toestemming/verlenen': { in: ToestemmingVerlenenIn; uit: ToestemmingVerlenenUit };
   'toestemming/intrekken': { in: ToestemmingIntrekkenIn; uit: ToestemmingIntrekkenUit };
   briefing: { in: BriefingIn; uit: BriefingUit };
+  'motor/status': { in: MotorStatusIn; uit: MotorStatusUit };
+  'journaal/terugdraaien': { in: JournaalTerugdraaienIn; uit: JournaalTerugdraaienUit };
 };
 export type ProactiefRouteNaam = keyof ProactiefRoutes;
 
 export const PROACTIEF_ROUTE_NAMEN: readonly ProactiefRouteNaam[] = [
   'overzicht', 'instellen/opslaan', 'instellen/afronden', 'regel/opslaan', 'regel/stoppen', 'regel/nu', 'alles-stoppen',
   'journaal', 'journaal/wissen', 'voorstellen', 'voorstel/besluit', 'toestemming/verlenen', 'toestemming/intrekken', 'briefing',
+  'motor/status', 'journaal/terugdraaien',
 ];
 export const proactiefPad = (naam: ProactiefRouteNaam): string => PROACTIEF_ROUTE_VOORVOEGSEL + naam;
 /** «POST /api/owner/proactief/…» zoals de routetabellen van de server het schrijven. */
@@ -208,6 +220,6 @@ export const proactiefRouteSleutel = (naam: ProactiefRouteNaam): string => 'POST
 
 /** Routes die ook werken als de wizard nog niet is afgerond (zie de kop van dit bestand). */
 export const ROUTES_ZONDER_WIZARD: readonly ProactiefRouteNaam[] = [
-  'overzicht', 'instellen/opslaan', 'instellen/afronden', 'toestemming/verlenen', 'toestemming/intrekken', 'alles-stoppen',
+  'overzicht', 'instellen/opslaan', 'instellen/afronden', 'toestemming/verlenen', 'toestemming/intrekken', 'alles-stoppen', 'motor/status',
 ];
 
