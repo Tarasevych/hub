@@ -218,6 +218,7 @@ const KANAAL_ANKERS: Record<MeldingKanaal, { uk: string; nl: string; icoon: Puls
   systeem: { uk: 'Система та оновлення', nl: 'Systeem en uitrol', icoon: 'systeem', toon: 'systeem' },
   app: { uk: 'Мій простір', nl: 'Mijn Ruimte', icoon: 'bel', toon: 'systeem' },
   pagina: { uk: 'Стан сторінки', nl: 'Paginastatus', icoon: 'bel', toon: 'systeem' },
+  proactief: { uk: 'AI-асистент', nl: 'AI-assistent', icoon: 'ai', toon: 'ai' },
 };
 
 const SUBDOMEIN_LABELS: Record<MeldingSubdomein, [uk: string, nl: string]> = {
