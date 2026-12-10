@@ -9,6 +9,7 @@
 //    summarizer-api-performance-preference, web-speech-on-device-small-expert-model, enable-webmcp-testing, web-app-installation-api).
 //  - Протокол LOKALE_AI_STEL_IN: сайт може безпечно вмикати й налаштовувати під задачу користувача; чутливі «!»-параметри
 //    (siteToegang, tabTekst, multimodaal, autoDownload) змінюються ТІЛЬКИ за явним підтвердженням користувача (bevestigGevaar: true).
+import { vergelijkVersie } from './extensie-bijwerken';
 
 export type LokaleAiApi =
   | 'prompt'
@@ -834,4 +835,48 @@ export function bouwAanbevolenFlagsJson(opties: { metDecisions?: boolean } = {})
     customized_flags: {},
     enabled_flags: [...new Set(lijst)],
   }, null, 2);
+}
+
+// ---------------------------------------------------------------------------------------------- ПАІ-БРАУЗЕР крок 5 (0.9.8)
+// Розширено наявне: розширення ≥ 0.9.8 саме кладе стан вбудованого ШІ в capabilities.lokaleAi (лише приватний слот), як pc-агент
+// кладе capabilities.llm. Сервер зберігає їх у наявних app.agents.capabilities (pong). Ця чиста функція перетворює стан на
+// «доступно за умов»: кожна невиконана умова — одне просте речення і, де можливо, дія на сайті. Технічний простір сюди не входить.
+
+export const LOKALE_AI_STAND_MIN_EXTENSIE = '0.9.8';
+export type ChromeModelAgent = {
+  id: string; platform: string | null; status: 'connected' | 'disconnected'; revoked_at?: unknown;
+  agent_version?: string | null; capabilities?: Record<string, unknown> | null; ruimte?: string | null;
+};
+export type ChromeVoorwaardeId = 'extensie' | 'versie' | 'aan' | 'beleid' | 'pc-geschikt' | 'model' | 'online';
+export type ChromeVoorwaarde = { id: ChromeVoorwaardeId; vervuld: boolean; uk: string; nl: string; actie?: { pad: string; uk: string; nl: string } };
+export type ChromeModelStand = { code: 'werkt' | 'model-ontbreekt' | 'niet-ingericht' | 'geen-verbinding'; agentId: string | null; voorwaarden: ChromeVoorwaarde[] };
+type LaiRapport = { aan: boolean; reden: string | null };
+
+const LAI_REDENEN = ['klaar', 'model-ontbreekt', 'niet-hier', 'uit', 'beleid-uit'];
+export function laiRapportVan(caps: Record<string, unknown> | null | undefined): LaiRapport | null {
+  const l = (caps ?? {})['lokaleAi'] as { aan?: unknown; reden?: unknown } | undefined;
+  if (!l || typeof l !== 'object' || typeof l.aan !== 'boolean') return null;
+  return { aan: l.aan, reden: typeof l.reden === 'string' && LAI_REDENEN.includes(l.reden) ? l.reden : null };
+}
+
+/** Zuiver: kan ПАІ nu de ingebouwde AI van Chrome op de eigen pc gebruiken? Elke open voorwaarde: één zin + één plek om het te regelen. */
+export function chromeModelStand(agents: readonly ChromeModelAgent[]): ChromeModelStand {
+  const ext = agents.filter((a) => !a.revoked_at && a.platform === 'browser' && (a.ruimte ?? 'prive') === 'prive');
+  const rang = (a: ChromeModelAgent) => (laiRapportVan(a.capabilities)?.reden === 'klaar' ? 8 : 0) + (laiRapportVan(a.capabilities) ? 4 : 0)
+    + (vergelijkVersie(a.agent_version, LOKALE_AI_STAND_MIN_EXTENSIE) >= 0 ? 2 : 0) + (a.status === 'connected' ? 1 : 0);
+  const b = [...ext].sort((x, y) => rang(y) - rang(x))[0] ?? null;
+  const r = b ? laiRapportVan(b.capabilities) : null;
+  const naar = (uk: string, nl: string) => ({ pad: '#extensie', uk, nl });
+  const v: ChromeVoorwaarde[] = [
+    { id: 'extensie', vervuld: !!b, uk: 'Розширення «Мій простір» у Chrome підключено до приватного простору.', nl: 'De extensie «Мій простір» in Chrome is gekoppeld aan de privéruimte.', actie: naar('Встановити розширення', 'Extensie installeren') },
+    { id: 'versie', vervuld: !!b && vergelijkVersie(b.agent_version, LOKALE_AI_STAND_MIN_EXTENSIE) >= 0, uk: 'Розширення версії ' + LOKALE_AI_STAND_MIN_EXTENSIE + ' або новішої (воно повідомляє стан моделі).', nl: 'Extensie versie ' + LOKALE_AI_STAND_MIN_EXTENSIE + ' of nieuwer (die meldt de stand van het model).', actie: naar('Оновити розширення', 'Extensie bijwerken') },
+    { id: 'aan', vervuld: !!r && r.aan && r.reden !== 'uit', uk: 'Вбудований ШІ ввімкнено в розширенні.', nl: 'De ingebouwde AI staat aan in de extensie.', actie: naar('Увімкнути вбудований ШІ', 'Ingebouwde AI aanzetten') },
+    { id: 'beleid', vervuld: !!r && r.reden !== 'beleid-uit', uk: 'Адміністратор сайту не вимкнув вбудований ШІ.', nl: 'De beheerder van de site heeft de ingebouwde AI niet uitgezet.' },
+    { id: 'pc-geschikt', vervuld: !!r && r.reden !== null && r.reden !== 'niet-hier', uk: 'Chrome на цьому ПК підтримує вбудований ШІ (Chrome 138 або новіший на Windows, macOS чи Linux; близько 22 ГБ вільного місця; відеокарта з понад 4 ГБ пам’яті або 16 ГБ оперативної пам’яті).', nl: 'Chrome op deze pc ondersteunt de ingebouwde AI (Chrome 138 of nieuwer op Windows, macOS of Linux; ongeveer 22 GB vrije ruimte; een videokaart met meer dan 4 GB geheugen of 16 GB werkgeheugen).' },
+    { id: 'model', vervuld: r?.reden === 'klaar', uk: 'Модель завантажено на ПК. Chrome дозволяє почати завантаження лише після вашого натискання, тому це одна дія на ПК.', nl: 'Het model staat op de pc. Chrome laat het downloaden pas beginnen na uw klik, dus dit is één handeling op de pc.', actie: naar('Завантажити модель', 'Model downloaden') },
+    { id: 'online', vervuld: b?.status === 'connected', uk: 'Chrome відкрито, і розширення на зв’язку.', nl: 'Chrome staat open en de extensie is verbonden.' },
+  ];
+  const basis = v.filter((x) => ['extensie', 'versie', 'aan', 'beleid', 'pc-geschikt'].includes(x.id)).every((x) => x.vervuld);
+  const code = !basis ? 'niet-ingericht' : r?.reden !== 'klaar' ? 'model-ontbreekt' : b!.status === 'connected' ? 'werkt' : 'geen-verbinding';
+  return { code, agentId: b?.id ?? null, voorwaarden: v };
 }

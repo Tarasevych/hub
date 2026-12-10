@@ -214,6 +214,39 @@ export type MotorStatus = {
 };
 export const motorStatusBruikbaar = (s: MotorStatus | undefined): boolean => s?.code === 'werkt';
 
+// ---------------------------------------------------------------------------------------------- lokale motoren op de eigen pc (ПАІ-БРАУЗЕР)
+/** Twee motoren die op de EIGEN pc rekenen, alleen in de privéruimte: Ollama via de pc-agent (llm.chat, recht llm.run) en de
+ *  ingebouwde AI van Chrome via de extensie (browser.lokale_ai). Bewust NIET in MOTOREN: de achterkant (proactief/motoren.ts) loopt
+ *  exhaustief over MOTOREN; dit is het afgesproken koppelpunt — na het samenvoegen voegt motorMetingen deze twee toe met
+ *  lokaleMotorStatus() hieronder, zonder dat de drie bestaande motoren veranderen. Stand komt uit app.agents.capabilities
+ *  (llm van de pc-agent, lokaleAi van de extensie): shared/pc-koppelen.ts pcModelStand, shared/lokale-ai-model.ts chromeModelStand. */
+export const LOKALE_MOTOREN = ['pc-ollama', 'chrome'] as const;
+export type LokaleMotorId = (typeof LOKALE_MOTOREN)[number];
+export const isLokaleMotorId = (v: unknown): v is LokaleMotorId => typeof v === 'string' && (LOKALE_MOTOREN as readonly string[]).includes(v);
+export type LokaleVoorwaarde = { id: string; vervuld: boolean; uk: string; nl: string; actie?: { pad?: string; opdracht?: string; uk: string; nl: string } };
+export type LokaleMotorStatus = Omit<MotorStatus, 'motor'> & { motor: LokaleMotorId; ruimte: 'prive'; voorwaarden: LokaleVoorwaarde[] };
+
+/** Zuiver: stand (uit pcModelStand / chromeModelStand) → contractvorm. instellenPad = de eerste open voorwaarde met een plek op de site. */
+export function lokaleMotorStatus(
+  motor: LokaleMotorId,
+  stand: { code: MotorStatusCode; voorwaarden: readonly LokaleVoorwaarde[] },
+  mcpBasis: string,
+  nu: number,
+): LokaleMotorStatus {
+  const open = stand.voorwaarden.filter((v) => !v.vervuld);
+  const eerste = open.find((v) => v.actie?.pad);
+  const detail: Tweetalig | undefined = open.length
+    ? [open.map((v) => v.uk).join(' '), open.map((v) => v.nl).join(' ')]
+    : motor === 'chrome'
+      ? ['Модель Chrome на вашому ПК готова; текст не залишає ПК.', 'Het Chrome-model op uw pc is klaar; de tekst verlaat de pc niet.']
+      : ['Модель Ollama на вашому ПК готова; текст не залишає ПК.', 'Het Ollama-model op uw pc is klaar; de tekst verlaat de pc niet.'];
+  return {
+    motor, ruimte: 'prive', code: stand.code, detail,
+    instellenPad: stand.code === 'werkt' ? null : mcpBasis.replace(/\/+$/, '') + '/agents' + (eerste?.actie?.pad ?? '#apparaten'),
+    gecontroleerdOp: nu, voorwaarden: [...stand.voorwaarden],
+  };
+}
+
 // ---------------------------------------------------------------------------------------------- instellingen en wizard
 export const WIZARD_STAPPEN = ['welkom', 'motor', 'bronnen', 'acties', 'briefing', 'samenvatting'] as const;
 export type WizardStap = (typeof WIZARD_STAPPEN)[number];

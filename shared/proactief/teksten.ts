@@ -4,7 +4,7 @@
 import {
   MOTOR_BESCHIKBAARHEDEN, MOTOREN, RECHT_INFO, RECHTEN, WIZARD_STAPPEN,
   type JournaalSoort, type MotorBeschikbaarheid, type MotorId, type MotorInfo, type ProactiefFoutCode, type Recht, type RegelSoort, type Risico,
-  type Taal, type TermijnKeuze, type ToestemmingStand, type Tweetalig, type VoorstelStatus, type WizardStap, type MotorStatusCode,
+  type Taal, type TermijnKeuze, type ToestemmingStand, type Tweetalig, type VoorstelStatus, type WizardStap, type MotorStatusCode, type LokaleMotorId,
 } from './model';
 
 export const proactiefTekst = (paar: Tweetalig, taal: Taal): string => (taal === 'uk' ? paar[0] : paar[1]);
@@ -217,6 +217,31 @@ export const MOTOR_TEKST: Record<MotorId, MotorTekst> = {
     dataWaarheen: [
       'Тема, домен відправника, суми й часи подій підуть на сервери вибраного постачальника. Тіло листа не надсилається ніколи, ключі й паролі вирізаються.',
       'Onderwerp, afzenderdomein, bedragen en tijden gaan naar de servers van de gekozen aanbieder. De inhoud van e-mails wordt nooit verstuurd; sleutels en wachtwoorden worden eruit gehaald.',
+    ],
+  },
+};
+/** ПАІ-БРАУЗЕР: тексти двох рушіїв на власному ПК (лише приватний простір); див. LOKALE_MOTOREN у model.ts. */
+export const LOKALE_MOTOR_TEKST: Record<LokaleMotorId, { naam: Tweetalig; beschrijving: Tweetalig; dataWaarheen: Tweetalig }> = {
+  'pc-ollama': {
+    naam: ['Ollama на моєму ПК', 'Ollama op mijn pc'],
+    beschrijving: [
+      'Ваша власна модель Ollama на вашому ПК через агента ПК. Працює, лише коли ПК увімкнено; рахує на процесорі й пам’яті ПК.',
+      'Uw eigen Ollama-model op uw pc via de pc-agent. Werkt alleen als de pc aan staat; rekent op processor en geheugen van de pc.',
+    ],
+    dataWaarheen: [
+      'Тема, домен відправника, суми й часи йдуть підписаною командою лише на ваш ПК. Назовні нічого.',
+      'Onderwerp, afzenderdomein, bedragen en tijden gaan met een ondertekende opdracht alleen naar uw pc. Niets naar buiten.',
+    ],
+  },
+  chrome: {
+    naam: ['Chrome на моєму ПК', 'Chrome op mijn pc'],
+    beschrijving: [
+      'Вбудована модель Chrome на вашому ПК через розширення «Мій простір». Працює, лише коли Chrome відкрито.',
+      'Het ingebouwde model van Chrome op uw pc via de extensie «Мій простір». Werkt alleen als Chrome open staat.',
+    ],
+    dataWaarheen: [
+      'Тема, домен відправника, суми й часи йдуть лише в Chrome на вашому ПК. Google їх не отримує.',
+      'Onderwerp, afzenderdomein, bedragen en tijden gaan alleen naar Chrome op uw pc. Google krijgt ze niet.',
     ],
   },
 };

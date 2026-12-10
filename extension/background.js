@@ -64,7 +64,12 @@ const K = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stil = async (fn) => { try { return await fn(); } catch { return undefined; } };
-const capabilities = (ruimte) => ({ kind: 'browser', version: VERSION, commands: ALLOWED_COMMANDS, account: true, signed: true, ontgrendeling: 2, ruimte, profielen: true });
+// 0.9.8 (ПАІ-БРАУЗЕР): стан вбудованого ШІ йде на сервер у capabilities.lokaleAi — лише для приватного слота (технічний не бачить),
+// лише коротка причина (klaar · model-ontbreekt · niet-hier · uit · beleid-uit) і стан по API, без тексту й без налаштувань «!».
+// Сервер зберігає це в наявних app.agents.capabilities (pong) і показує «доступно за умов» (shared/lokale-ai-model.ts chromeModelStand).
+let laiVoorServer = null;
+const capabilities = (ruimte) => ({ kind: 'browser', version: VERSION, commands: ALLOWED_COMMANDS, account: true, signed: true, ontgrendeling: 2, ruimte, profielen: true,
+  ...(ruimte === 'prive' && laiVoorServer ? { lokaleAi: laiVoorServer } : {}) });
 const sessie = {
   get: (k) => stil(() => chrome.storage.session.get(k)).then((v) => v || {}),
   set: (o) => stil(() => chrome.storage.session.set(o)),
@@ -475,6 +480,7 @@ async function lokaleAiKeuze() {
   // siteToegang («!», standaard uit): mogen pagina's van de site zelf de lokale AI gebruiken (LOKALE_AI via externally_connectable).
   // 0.9.6 (LAI-CON-001): beleid van de beheerder alleen als het UIT staat (reden + wie + wanneer); aan = geen veld (status ongewijzigd).
   const b = laiBeleid();
+  laiVoorServer = laiServerStand({ aan, apis: LAI_APIS.filter((id) => apis[id] !== false), ...(aan && laiMeting.data ? { stand: { ...laiMeting.data } } : {}) }, b, laiMeting.t);
   return {
     aan,
     apis: LAI_APIS.filter((id) => apis[id] !== false),
@@ -525,6 +531,14 @@ function laiRedenen(k, siteToegang, beleid = null) {
   if (!stand) return {};
   const beste = LAI_REDEN_RANG.find((r) => Object.values(redenen).includes(r));
   return { ...(beste ? { reden: beste } : { reden: 'uit' }), redenen };
+}
+/**
+ * 0.9.8 (ПАІ-БРАУЗЕР): zuiver — wat de server over de ingebouwde AI mag weten (capabilities.lokaleAi). siteToegang telt hier niet:
+ * de server gebruikt de AI via ondertekende opdrachten (browser.lokale_ai), niet via pagina's van de site.
+ */
+function laiServerStand(k, beleid, gemetenOp) {
+  const r = laiRedenen(k, true, beleid);
+  return { aan: !!(k && k.aan !== false), ...(r.reden ? { reden: r.reden } : {}), ...(r.redenen ? { redenen: r.redenen } : {}), ...(gemetenOp ? { gemeten: gemetenOp } : {}) };
 }
 /**
  * 0.9.6 (LAI-CON-001): beleid van de beheerder voor de lokale AI, uit het settings-bericht van de server (migratie 0287). Zuiver filter:
@@ -2295,3 +2309,5 @@ async function wachtOpPasskey(tabId, timeoutMs = 120000) {
   }
   return false;
 }
+// 0.9.8 (ПАІ-БРАУЗЕР): одна вимірювальна спроба після старту, щоб сервер одразу отримав стан вбудованого ШІ (capabilities.lokaleAi).
+void lokaleAiKeuze().catch(() => undefined);
