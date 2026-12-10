@@ -4,7 +4,7 @@ import { conflictenVoor, leesSamenhang, metTerug, schakelbaar, terugUitAdres, ve
 import { maakSamenhangServer } from './hulp/samenhang-server';
 import { afgeleideRijen } from '../../src/proactief/afhankelijkheid';
 import { leesVernieuwd } from '../../src/gedeeld/sleutel-client';
-import { maakProactiefMacket } from '../../src/proactief/proactief-mock';
+import { maakProactiefMacket } from './hulp/proactief-mock';
 import { haalSamenhang, voerActieUit, zetSamenhangMacket } from '../../src/gedeeld/samenhang-client';
 
 export async function main(): Promise<number> {

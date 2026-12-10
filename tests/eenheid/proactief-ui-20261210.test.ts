@@ -11,7 +11,7 @@ import {
   LEGE_WIZARD_KEUZES, briefingZichtbaar, foutCodeUit, foutTekst, huidigeTermijnKeuze, proactiefAanroep, termijnNaarVerzoek, toonUitroepteken,
   vraagtStapOp, voorstelUitMeta, wizardVolgendeMag, zetProactiefMacket,
 } from '../../src/proactief/proactief-client';
-import { MacketFout, maakProactiefMacket } from '../../src/proactief/proactief-mock';
+import { MacketFout, maakProactiefMacket } from './hulp/proactief-mock';
 import * as TV from '../../shared/proactief/teksten';
 import { TERMIJN_KEUZES, WIZARD_STAPPEN } from '../../shared/proactief/model';
 import type { ProactiefToestemming } from '../../shared/proactief/contract';

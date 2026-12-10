@@ -33,5 +33,8 @@ export async function main(): Promise<number> {
   check('journaal: ПАІ-regel toont de samenvatting van de server (details.samenvatting), anders de naam van de actie, nooit de kale code', journaal.includes('e.details.samenvatting') && journaal.includes('ACTIE_LABELS[e.actie]') && journaal.includes('regelId') && journaal.includes('toestemmingId'));
   const labels = lees('shared/beheer-journaal.ts');
   check('journaal: de server kent de acties owner.proactief.journaal.* (labels aanwezig)', ['controle', 'vondst', 'voorstel', 'besluit', 'automatisch', 'telegram', 'instelling', 'fout', 'stop'].every((x) => labels.includes("'owner.proactief.journaal." + x + "'")));
+  check('geen macket van de assistent meer in src/ (alleen proefserver in tests)', !lees('src/proactief/proactief-client.ts').includes("import('./proactief-mock')") && !lees('src/proactief/useProactief.ts').includes('macketUrl'));
+  const privacy = lees('src/proactief/PrivacyCentrum.tsx');
+  check('privacycentrum zegt eerlijk dat gedeelde journaalregels niet verwijderd worden', privacy.includes('JOURNAAL_EERLIJK') && lees('src/proactief/journaal-tekst.ts').includes('лише додаються') && !privacy.includes('watGelezenTekst'));
   return einde();
 }

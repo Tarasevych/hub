@@ -3,8 +3,8 @@
 // • Elk verzoek draagt service/tabContext/sourceOrigin zoals de andere /api/owner/…-routes; daardoor opent client.ts bij
 //   403 STEP_UP_STRONG_REQUIRED zelf het bestaande venster «Підтвердіть доступ» (src/platform/bevestig-toegang.tsx) en herhaalt
 //   het verzoek één keer. Weigert de mens, dan komt de code hier terug en toont het scherm FOUT_TEKST.
-// • In de ontwikkeling (import.meta.env.DEV) en in tests kan de macket (proactief-mock.ts) het werk doen; in de productiebouw valt
-//   die tak weg (Vite vervangt import.meta.env.DEV door false).
+// • De server heeft deze routes echt (backend/proactief). Tests en schermafdrukken zetten een proefserver met zetProactiefMacket
+//   (tests/eenheid/hulp/proactief-mock.ts); de app zelf laadt nooit een macket.
 // • Hier staan ook de zuivere regels van de schermen (strijk → verzoek, «!», wizardstappen, foutteksten) zodat de tests ze los nagaan.
 import {
   proactiefPad, type OverzichtUit, type ProactiefRoutes, type ProactiefToestemming,
@@ -29,28 +29,6 @@ let macketStapOp: (() => Promise<boolean>) | null = null;
  * stapOp bootst «Підтвердіть доступ» na (de macket heeft geen echte sessie). */
 export const zetProactiefMacket = (m: Macket | null, stapOp: (() => Promise<boolean>) | null = null): void => { macket = m; macketStapOp = stapOp; };
 export const proactiefMacketAan = (): boolean => macket !== null;
-
-let macketGeladen: Promise<void> | null = null;
-/** In de ontwikkeling: ?proactief-macket=1 of localStorage «proactief-macket»=1 zet de macket aan. In productie doet dit niets:
- * Vite vervangt import.meta.env.DEV door false en Rollup laat de hele tak (met de import van de macket) weg. Zonder Vite (tests)
- * bestaat import.meta.env niet; dan vangt try/catch dat op. */
-function laadMacketIndienGevraagd(): Promise<void> {
-  if (macketGeladen) return macketGeladen;
-  macketGeladen = (async () => {
-    try {
-      // @ts-ignore -- import.meta.env komt van Vite (geen vite/client-typen in dit project)
-      if (import.meta.env.DEV) {
-        if (typeof window === 'undefined') return;
-        const wil = new URLSearchParams(window.location.search).get('proactief-macket') === '1' || window.localStorage.getItem('proactief-macket') === '1';
-        if (!wil) return;
-        const m = await import('./proactief-mock');
-        const mk = m.maakProactiefMacket();
-        zetProactiefMacket(mk.aanroep, async () => { mk.bevestigStapOp(); return true; });
-      }
-    } catch { /* geen Vite of geen opslag: gewoon de server */ }
-  })();
-  return macketGeladen;
-}
 
 /** De platformclient wordt pas bij het eerste echte verzoek geladen: zo blijven de zuivere regels hieronder testbaar zonder browser. */
 async function serverPost(naam: ProactiefRouteNaamUi, invoer: unknown): Promise<unknown> {
@@ -80,7 +58,6 @@ async function macketMetStapOp(naam: string, invoer: unknown): Promise<unknown> 
 
 /** Eén aanroep naar /api/owner/proactief/<naam>. Gooit nooit: de fout komt als code terug. */
 export async function proactiefAanroep<N extends ProactiefRouteNaamUi>(naam: N, invoer: ProactiefRoutesUi[N]['in']): Promise<Uitkomst<ProactiefRoutesUi[N]['uit']>> {
-  await laadMacketIndienGevraagd();
   try {
     const data = macket
       ? await macketMetStapOp(naam, invoer)

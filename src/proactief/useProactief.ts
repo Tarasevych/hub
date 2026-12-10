@@ -12,14 +12,12 @@ import type { MotorStatus } from '../../shared/proactief/model';
 export type Voortgang = { stand: 'bezig' | 'gelukt' | 'mislukt'; tekst: string; code?: FoutCodeUi };
 export type ProactiefStaat = ReturnType<typeof useProactief>;
 
-/** Vlag aan? In de ontwikkeling met de macket telt de vlag als aan (de macket heeft geen echte vlaggen). */
+/** Vlag aan? Alleen met een ingezette proefserver (tests, schermafdrukken) telt de vlag als aan; anders beslist de server. */
 export function useProactiefVlag(): boolean {
   const vlag = useVlag(PROACTIEF_VLAG);
-  return vlag || proactiefMacketAan() || macketUrl();
+  return vlag || proactiefMacketAan();
 }
-const macketUrl = (): boolean => {
-  try { return Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) && typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('proactief-macket') === '1' || window.localStorage.getItem('proactief-macket') === '1'); } catch { return false; }
-};
+
 
 export function useProactief(taal: Taal) {
   const vlag = useProactiefVlag();

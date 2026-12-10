@@ -1,18 +1,19 @@
 // PROACTIEF-003 (10.12.2026) — macket van de server van de Proactieve AI-assistent, in het geheugen, met VERZONNEN gegevens.
 // Zelfde routes en vormen als shared/proactief/contract.ts (+ motor/status en de advertentieregel, zie proactief-client.ts).
-// Alleen voor de ontwikkeling (import.meta.env.DEV + ?proactief-macket=1) en de tests; nooit in de productiebouw.
+// Alleen voor tests en schermafdrukken (tests/eenheid/hulp); nooit in src/ en nooit in de productiebouw. De server heeft deze routes echt
+// (backend/proactief); de macket houdt alleen na wat nog niet bestaat: bevestigingId van voorstel/besluit, de gedeelde «Стоп», Telegram, MCP-tools.
 // Ook de fouten zijn er (PROACTIEF_INSTELLEN_NODIG, STEP_UP_STRONG_REQUIRED, PROACTIEF_MOTOR_NIET_BESCHIKBAAR …), zodat elk scherm
 // elke toestand kan tonen. Een verse bevestiging van de aanmelding wordt nagebootst met bevestigStapOp().
 import {
   LEGE_INSTELLING, PROACTIEF_FOUTEN, RECHT_INFO, WIZARD_STAPPEN, afrondenBlokkade, isRecht, isTermijn, rechtPastBijBron,
   toestemmingStand, verlooptOpVan, voorstelIsAfgerond,
   type Instelling, type MotorBeschikbaarheid, type MotorId, type ProactiefFoutCode, type WizardStap,
-} from '../../shared/proactief/model';
-import { motorInfoMet, toestemmingUitleg } from '../../shared/proactief/teksten';
+} from '../../../shared/proactief/model';
+import { motorInfoMet, toestemmingUitleg } from '../../../shared/proactief/teksten';
 import type {
   Briefing, JournaalRij, OverzichtUit, ProactiefBron, ProactiefRegel, ProactiefToestemming, Voorstel,
-} from '../../shared/proactief/contract';
-import type { MotorStatus } from '../../shared/proactief/model';
+} from '../../../shared/proactief/contract';
+import type { MotorStatus } from '../../../shared/proactief/model';
 
 export class MacketFout extends Error {
   readonly code: ProactiefFoutCode;

@@ -7,6 +7,7 @@ import { InfoTip } from '../InfoTip';
 import { MAX_INSTRUCTIE, toestemmingActief, type Taal } from '../../shared/proactief/model';
 import { MOTOR_TEKST, RECHT_NAAM, SCHERM, STAND_NAAM, STOP_ALLES_KNOP, STOP_ALLES_UITLEG, proactiefTekst as pt } from '../../shared/proactief/teksten';
 import { VoortgangTekst } from './TermijnKiezer';
+import { JOURNAAL_EERLIJK, WAT_GELEZEN_EERLIJK } from './journaal-tekst';
 import { ToestemmingBlok } from './ToestemmingBlok';
 import { GROEP_NAAM, HULP, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
@@ -73,7 +74,8 @@ export function PrivacyCentrum({ s, taal }: { s: ProactiefStaat; taal: Taal }) {
     </div>}
     <div className='pai-blok'>
       <h4>{pt(UI.watGelezen, taal)}</h4>
-      <p className='pai-klein'>{pt(UI.watGelezenTekst, taal)}</p>
+      <p className='pai-klein' data-pai-watgelezen>{pt(WAT_GELEZEN_EERLIJK, taal)}</p>
+      <p className='pai-klein' data-pai-journaal-eerlijk>{pt(JOURNAAL_EERLIJK, taal)}</p>
     </div>
     <div className='pai-knoppen'>
       <button type='button' className='pai-knop gevaar' onClick={() => setVraag('intrekken')}>{pt(UI.allesIntrekken, taal)}</button>
