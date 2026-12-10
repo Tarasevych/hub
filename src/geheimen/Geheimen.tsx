@@ -38,6 +38,53 @@ const apiFout = (e: unknown) => {
   return String(v?.response?.data?.error || v?.response?.data?.reasonCode || v?.message || '');
 };
 const vaultId = (g: Geheim) => (g.bron === 'vault' ? g.id.slice('vault:'.length) : '');
+const GEHEIM_HOOFD_PRIORITEIT: Record<Geheim['staat'], number> = {
+  ingesteld: 0,
+  bijna: 1,
+  'nog-niet': 2,
+  ontbreekt: 3,
+  ingetrokken: 4,
+  verlopen: 5,
+};
+
+function kiesClusterHoofd(
+  lijst: readonly Geheim[],
+  cl: ConflictCluster,
+  clusterVoorGeheim: ReadonlyMap<string, ConflictCluster>,
+): Geheim | undefined {
+  if (cl.canonicalRecordId) {
+    const exact = lijst.find((x) => vaultId(x) === cl.canonicalRecordId);
+    if (exact) return exact;
+  }
+  const kandidaten = lijst.filter((x) => {
+    const xCl = clusterVoorGeheim.get(vaultId(x)) || clusterVoorGeheim.get(`name:${x.naam}`);
+    return xCl?.clusterKey === cl.clusterKey;
+  });
+  if (!kandidaten.length) return undefined;
+  const variantPerId = new Map(cl.variants.map((v) => [v.recordId, v]));
+  const variantPerNaam = new Map(cl.variants.map((v) => [v.keyName, v]));
+  return [...kandidaten].sort((a, b) => {
+    const va = variantPerId.get(vaultId(a)) ?? variantPerNaam.get(a.naam);
+    const vb = variantPerId.get(vaultId(b)) ?? variantPerNaam.get(b.naam);
+    const depA = a.deprecated || va?.deprecated ? 1 : 0;
+    const depB = b.deprecated || vb?.deprecated ? 1 : 0;
+    if (depA !== depB) return depA - depB;
+
+    const badA = va?.decryptError || va?.formatError || va?.status === 'unreadable' ? 1 : 0;
+    const badB = vb?.decryptError || vb?.formatError || vb?.status === 'unreadable' ? 1 : 0;
+    if (badA !== badB) return badA - badB;
+
+    const stA = GEHEIM_HOOFD_PRIORITEIT[a.staat] ?? 9;
+    const stB = GEHEIM_HOOFD_PRIORITEIT[b.staat] ?? 9;
+    if (stA !== stB) return stA - stB;
+
+    const vaultA = a.bron === 'vault' ? 0 : 1;
+    const vaultB = b.bron === 'vault' ? 0 : 1;
+    if (vaultA !== vaultB) return vaultA - vaultB;
+
+    return Number(b.bijgewerktOp || b.aangemaaktOp || 0) - Number(a.bijgewerktOp || a.aangemaaktOp || 0);
+  })[0];
+}
 
 export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
   const context = useMemo(() => ({ service: 'admin', tabContext, sourceOrigin }), [tabContext, sourceOrigin]);
@@ -424,9 +471,7 @@ export default function Geheimen({ lang, sourceOrigin, tabContext }: Props) {
                 if (!cl || (cl.variants.length <= 1 && !cl.hasConflict)) return [g];
                 if (getoondeClusters.has(cl.clusterKey)) return [];
                 getoondeClusters.add(cl.clusterKey);
-                const canoniek = cl.canonicalRecordId
-                  ? lijst.find((x) => vaultId(x) === cl.canonicalRecordId) ?? g
-                  : g;
+                const canoniek = kiesClusterHoofd(lijst, cl, clusterVoorGeheim) ?? g;
                 return [canoniek];
               })
             : lijst;

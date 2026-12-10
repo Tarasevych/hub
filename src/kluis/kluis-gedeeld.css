@@ -13,6 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
+  min-width: 0;
 }
 
 .kl-kop-titel {
@@ -45,7 +46,9 @@
   align-items: center;
   gap: 5px;
   min-height: 26px;
-  padding: 2px 9px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--surface, var(--panel));
@@ -53,7 +56,13 @@
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.25;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+.kl-badge svg {
+  flex: none;
 }
 
 .kl-badge.is-ok {
@@ -187,11 +196,18 @@
 .kl-hulp-wrap {
   position: relative;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .kl-hulp-paneel {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: 8px;
   padding: 12px 14px;
   border-radius: 12px;
@@ -201,6 +217,13 @@
   display: grid;
   gap: 8px;
   font-size: 0.86rem;
+}
+
+.kl-hulp-stap.is-focus {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft, var(--surface2));
 }
 
 .kl-hulp-paneel ol {
@@ -306,6 +329,12 @@
   gap: 6px;
   font-size: 0.82rem;
   color: var(--muted);
+  min-width: 0;
+}
+
+.kl-kaart-meta-rij code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .kl-kaart-acties {
@@ -432,12 +461,14 @@
   padding: 12px 14px;
   display: grid;
   gap: 10px;
+  min-width: 0;
 }
 
 .kl-sleutels-raster {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 10px;
+  min-width: 0;
 }
 
 .kl-sleutel-item {
@@ -447,6 +478,28 @@
   padding: 10px 12px;
   display: grid;
   gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+
+.kl-sleutel-item-kop,
+.kl-sleutel-item .kl-kop-balk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.kl-sleutel-item strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kl-sleutel-item code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .kl-sleutel-item.is-fallback {
@@ -687,6 +740,12 @@
   border-color: var(--ok-vlak, var(--ok));
   background: var(--ok-zacht);
   color: var(--ok);
+}
+
+.il-w .il-w-waarden .kl-tooltip,
+.il-w .il-w-opdracht .kl-tooltip {
+  right: auto;
+  left: 0;
 }
 
 @media (max-width: 640px) {

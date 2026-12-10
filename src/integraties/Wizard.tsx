@@ -6,7 +6,7 @@
 // POST naar de bestaande kluisroute (passkey/TOTP via client.ts → stap-op) en wordt daarna leeggemaakt. De server stuurt codes
 // terug (shared/integraties-wizard.ts WIZARD_CODES), de browser kiest de taal.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { CheckCircle2, ClipboardCopy, ExternalLink, Eye, EyeOff, FileUp, GitCompareArrows, KeyRound, Lock, RefreshCw, ServerCog, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, Copy, ClipboardCopy, ExternalLink, Eye, EyeOff, FileUp, GitCompareArrows, KeyRound, Lock, RefreshCw, ServerCog, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { api } from '../platform/client';
 import Logo from '../merk/MerkLogo';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
@@ -22,7 +22,7 @@ import type { ConflictCluster, ConflictSummary } from '../../shared/kluis-confli
 import GeheimInvoer from '../geheim/GeheimInvoer';
 import KluisSleutelStatus from '../kluis/KluisSleutelStatus';
 import KluisHulpPopover from '../kluis/KluisHulpPopover';
-import { kies, kluisFoutTekst, type KluisContext } from '../kluis/kluis-taal';
+import { kies, kluisFoutTekst, kopieerMetMelding, type KluisContext } from '../kluis/kluis-taal';
 import '../kluis/kluis-gedeeld.css';
 
 const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictModal'));
@@ -45,15 +45,36 @@ const KLUIS_FOUTEN: Record<string, readonly [string, string]> = {
   OWNER_REQUIRED: ['Лише власник може писати у сховище.', 'Alleen de eigenaar kan in de kluis schrijven.'],
 };
 
-/** Eén regel met een kopieerknop. Het is nooit een geheim: alleen adressen, namen, scopes. */
+const SLEUTEL_RESERVE: Readonly<Record<string, string>> = {
+  GITHUB_KOPPELING_SLEUTEL_V1: 'TOTP_ENCRYPTION_KEY_V1',
+};
+
+/** Eén regel met een kopieerknop (два блоки + tooltip наслідку + toast). Het is nooit een geheim: alleen adressen, namen, scopes. */
 function Kopieer({ tekst, lang, label }: { tekst: string; lang: Lang; label: string }) {
   const [ok, setOk] = useState(false);
   const tr = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
-  const kopieer = async () => { try { await navigator.clipboard.writeText(tekst); setOk(true); window.setTimeout(() => setOk(false), 1800); } catch { /* browser weigerde */ } };
+  const onderwerpUk = label === 'opdracht' ? 'серверну команду' : label;
+  const onderwerpNl = label === 'opdracht' ? 'serveropdracht' : label;
+  const tip = label === 'opdracht'
+    ? tr('Скопіювати серверну команду в буфер обміну для запуску на сервері', 'Serveropdracht naar klembord kopiëren om op de server uit te voeren')
+    : tr(`Скопіювати «${label}» у буфер обміну для вставлення в зовнішню консоль`, `«${label}» naar klembord kopiëren om in de externe console te plakken`);
+  const kopieer = async () => {
+    const gelukt = await kopieerMetMelding(tekst, onderwerpUk, onderwerpNl, lang);
+    if (gelukt) {
+      setOk(true);
+      window.setTimeout(() => setOk(false), 1800);
+    }
+  };
   return (
-    <button type='button' className='il-w-kopieer' onClick={() => void kopieer()} disabled={!tekst} title={tr('Скопіювати', 'Kopiëren')} aria-label={`${tr('Скопіювати', 'Kopiëren')}: ${label}`}>
-      {ok ? <CheckCircle2 aria-hidden /> : <ClipboardCopy aria-hidden />}<span>{ok ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')}</span>
-    </button>
+    <span className='kl-actie-wrap'>
+      <button type='button' className='il-w-kopieer' onClick={() => void kopieer()} disabled={!tekst} aria-label={tip}>
+        {ok ? <CheckCircle2 aria-hidden='true' /> : <Copy aria-hidden='true' />}
+        <span>{ok ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')}</span>
+      </button>
+      <span className='kl-tooltip' role='tooltip'>
+        {tip}
+      </span>
+    </span>
   );
 }
 
@@ -199,11 +220,27 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
   };
   const bronTekst = (ps: ProviderStand) => ps.bron === 'env' ? tr('джерело: env на сервері', 'bron: env op de server') : ps.bron === 'kluis' ? tr('джерело: зашифроване сховище', 'bron: versleutelde kluis') : ps.bron === 'onleesbaar' ? tr('у сховищі є запис, але він нечитабельний', 'er staat iets in de kluis, maar onleesbaar') : tr('облікові дані відсутні', 'geen gegevens');
 
-  const sleutelsMis = useMemo(() => Object.entries(stand?.sleutels || {}).filter(([, ok]) => !ok).map(([n]) => n), [stand]);
+  const sleutelsMis = useMemo(
+    () =>
+      Object.entries(stand?.sleutels || {})
+        .filter(([n, ok]) => !ok && !(SLEUTEL_RESERVE[n] && stand?.sleutels?.[SLEUTEL_RESERVE[n]]))
+        .map(([n]) => n),
+    [stand],
+  );
 
   return (
     <div className='il-w' data-integraties-wizard='v1'>
-      <p className='il-w-intro'>{tr('Зовнішні консолі (Google Cloud, Microsoft Entra, GitHub) вимагають вашого входу й згоди — це сайт зробити за вас не може. Усе інше майстер робить сам: готові адреси, перевірка у сервісу, збереження у сховищі. Значення секретів ніколи не показуються й не потрапляють у журнал.', 'De externe consoles (Google Cloud, Microsoft Entra, GitHub) vragen uw eigen aanmelding en toestemming — dat kan de site niet voor u doen. Al het andere doet de wizard: kant-en-klare adressen, controle bij de dienst, opslaan in de kluis. Waarden van geheimen worden nooit getoond en komen nooit in het logboek.')}</p>
+      <p className='il-w-intro'>
+        {herontwerpVlag
+          ? tr(
+              'Зовнішні консолі (Google Cloud, Microsoft Entra, GitHub) вимагають вашого входу й згоди — це сайт зробити за вас не може. Усе інше майстер робить сам: готові адреси, перевірка у сервісу, збереження у сховищі. У самому майстрі введені значення не відображаються й не логуються, а збережені записи можна безпечно переглянути на 30 с або змінити у «Сховищі секретів» після підтвердження доступом.',
+              'De externe consoles (Google Cloud, Microsoft Entra, GitHub) vragen uw eigen aanmelding en toestemming — dat kan de site niet voor u doen. Al het andere doet de wizard: kant-en-klare adressen, controle bij de dienst, opslaan in de kluis. In de wizard zelf worden ingevoerde waarden nooit getoond of gelogd; opgeslagen records kunt u veilig 30 s bekijken of wijzigen in de «Geheimenkluis» na toegangsbevestiging.',
+            )
+          : tr(
+              'Зовнішні консолі (Google Cloud, Microsoft Entra, GitHub) вимагають вашого входу й згоди — це сайт зробити за вас не може. Усе інше майстер робить сам: готові адреси, перевірка у сервісу, збереження у сховищі. Значення секретів ніколи не показуються й не потрапляють у журнал.',
+              'De externe consoles (Google Cloud, Microsoft Entra, GitHub) vragen uw eigen aanmelding en toestemming — dat kan de site niet voor u doen. Al het andere doet de wizard: kant-en-klare adressen, controle bij de dienst, opslaan in de kluis. Waarden van geheimen worden nooit getoond en komen nooit in het logboek.',
+            )}
+      </p>
       {herontwerpVlag ? (
         <>
           <nav className='kl-kruisnavigatie' aria-label={tr('Повʼязані екрани ключів', 'Gerelateerde sleutelschermen')}>
@@ -250,7 +287,24 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
         <section className='il-d-sectie il-w-sleutels' data-sleutels-missen={sleutelsMis.length}>
           <h4><KeyRound aria-hidden />{tr('Ключі шифрування на сервері', 'Versleutelingssleutels op de server')}</h4>
           <ul className='il-w-sleutellijst'>
-            {Object.entries(stand.sleutels).map(([n, ok]) => <li key={n} data-ok={ok ? 'ja' : 'nee'}>{ok ? <CheckCircle2 aria-hidden /> : <TriangleAlert aria-hidden />}<code>{n}</code><span>{ok ? tr('задано', 'ingesteld') : tr('відсутній', 'ontbreekt')}</span></li>)}
+            {Object.entries(stand.sleutels).map(([n, ok]) => {
+              const reserve = !ok ? SLEUTEL_RESERVE[n] : undefined;
+              const reserveActief = Boolean(reserve && stand.sleutels[reserve]);
+              const dataOk = ok ? 'ja' : reserveActief ? 'fallback' : 'nee';
+              return (
+                <li key={n} data-ok={dataOk}>
+                  {ok ? <CheckCircle2 aria-hidden /> : <TriangleAlert aria-hidden />}
+                  <code>{n}</code>
+                  <span>
+                    {ok
+                      ? tr('задано', 'ingesteld')
+                      : reserveActief
+                        ? tr(`резервний режим → ${reserve}`, `terugvalmodus → ${reserve}`)
+                        : tr('відсутній', 'ontbreekt')}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
           {sleutelsMis.length ? (
             <p className='il-d-noot'>
@@ -346,6 +400,7 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
                                 <KluisHulpPopover
                                   lang={lang}
                                   doel='github-app'
+                                  focusVeld='identifier'
                                   knopLabel={tr('Де знайти App ID / Client ID на GitHub', 'Waar vind ik App ID / Client ID op GitHub')}
                                 />
                               </div>
@@ -418,6 +473,7 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
                                   <KluisHulpPopover
                                     lang={lang}
                                     doel='github-app'
+                                    focusVeld='privateKey'
                                     knopLabel={tr('Вимоги до .pem ключа (RS256)', 'Vereisten voor .pem-sleutel (RS256)')}
                                   />
                                 </div>
@@ -495,7 +551,31 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
                       </>
                     )}
                     {p.id === 'google' ? <p className='il-d-noot'>{tr('Альтернатива для Google — та сама серверна команда:', 'Alternatief voor Google — dezelfde serveropdracht:')} <code>{p.serverOpdracht}</code></p> : null}
-                    {ps ? <ul className='il-w-env'>{Object.entries(ps.env).map(([n, ok]) => <li key={n} data-ok={ok ? 'ja' : 'nee'}><code>{n}</code> {ok ? tr('задано', 'ingesteld') : tr('не задано', 'niet ingesteld')}</li>)}</ul> : null}
+                    {ps ? (
+                      <ul className='il-w-env'>
+                        {Object.entries(ps.env).map(([n, ok]) => {
+                          const reserve = !ok ? SLEUTEL_RESERVE[n] : undefined;
+                          const reserveActief = Boolean(reserve && stand?.sleutels?.[reserve]);
+                          return (
+                            <li key={n} data-ok={ok ? 'ja' : reserveActief ? 'fallback' : 'nee'}>
+                              <code>{n}</code>{' '}
+                              {ok ? (
+                                tr('задано', 'ingesteld')
+                              ) : reserveActief ? (
+                                <span className='kl-badge is-warn'>
+                                  {tr(
+                                    `Резервний режим → ${reserve} (окремий ключ необовʼязковий)`,
+                                    `Terugvalmodus → ${reserve} (aparte sleutel optioneel)`,
+                                  )}
+                                </span>
+                              ) : (
+                                tr('не задано', 'niet ingesteld')
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
                   </section>
 
                   <section className='il-d-sectie'>

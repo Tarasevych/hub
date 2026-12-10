@@ -20,6 +20,7 @@ import { createAccessPlaneRoutes } from '../../backend/toegangslaag';
 import { db } from '../../server/platform';
 import { sealWithEnvKey } from '../../server/platform/beveiliging';
 import { closePool, getPool } from '../../server/platform/pg';
+import { gidsVoorDoel } from '../../src/kluis/KluisHulpPopover';
 import { formulierNaarKluis, foutVeldVoorServerCode } from '../../shared/geheimen-formulier';
 import { bouwAppSleutelTekst, leesAppSleutel, valideerGithubAppInvoer } from '../../shared/github-koppeling';
 import { clusterKluisVariants, type ConflictVariant } from '../../shared/kluis-conflicten';
@@ -74,7 +75,30 @@ export async function main(): Promise<number> {
         wizardSrc.includes("data-wizard-github-app='twee-velden'") &&
         wizardSrc.includes("data-wizard-veld='github-app-identifier'") &&
         wizardSrc.includes("data-wizard-veld='github-app-pem-upload'") &&
-        wizardSrc.includes("'wizard-veld': 'github-app-pem'")
+        wizardSrc.includes("'wizard-veld': 'github-app-pem'") &&
+        wizardSrc.includes("focusVeld='identifier'") &&
+        wizardSrc.includes("focusVeld='privateKey'") &&
+        wizardSrc.includes('kopieerMetMelding') &&
+        wizardSrc.includes('SLEUTEL_RESERVE')
+    );
+
+    const gidsId = gidsVoorDoel('github-app', 'identifier');
+    const gidsPem = gidsVoorDoel('github-app', 'privateKey');
+    check(
+      'R1/R5 KluisHulpPopover: gidsVoorDoel focust per veld (identifier vs privateKey) met aparte titel, focusStap en docs',
+      gidsId.titelUk !== gidsPem.titelUk &&
+        gidsId.focusStap === 1 &&
+        gidsPem.focusStap === 1 &&
+        gidsId.links.some((l) => l.href.includes('generating-a-json-web-token')) &&
+        gidsPem.links.some((l) => l.href.includes('managing-private-keys'))
+    );
+
+    const apiViewSrc = readFileSync('src/ApiPlatformWeergave.tsx', 'utf8');
+    const geheimenSrc = readFileSync('src/geheimen/Geheimen.tsx', 'utf8');
+    check(
+      'R1/R2/R3 UI-consistentie: ApiPlatformWeergave (herontwerpVlag subtitle) en Geheimen (kiesClusterHoofd) aanwezig',
+      apiViewSrc.includes('herontwerpVlag?tr(') &&
+        geheimenSrc.includes('kiesClusterHoofd')
     );
 
     // R5: validatie GitHub App met synthetische RSA/EC/corrupt PEM en numerieke + Iv... + Ov23... IDs

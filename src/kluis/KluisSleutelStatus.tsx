@@ -156,7 +156,7 @@ export default function KluisSleutelStatus({
                 data-kluis-sleutel-env={item.envName}
                 data-kluis-sleutel-mode={item.mode}
               >
-                <div className='kl-kop-balk'>
+                <div className='kl-kop-balk kl-sleutel-item-kop'>
                   <strong>{kies(lang, item.label)}</strong>
                   <span className={`kl-badge ${modeClass}`}>{modeLabel}</span>
                 </div>

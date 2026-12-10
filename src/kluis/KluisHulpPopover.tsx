@@ -17,6 +17,7 @@ export type KluisHulpGids = {
   stappenUk: readonly string[];
   stappenNl: readonly string[];
   links: readonly KluisHulpLink[];
+  focusStap?: number;
 };
 
 const DOEL_GIDSEN: Record<string, KluisHulpGids> = {
@@ -239,8 +240,72 @@ const DOEL_GIDSEN: Record<string, KluisHulpGids> = {
   },
 };
 
-export function gidsVoorDoel(doel: string): KluisHulpGids {
+const DOEL_VELD_GIDSEN: Record<string, Record<string, KluisHulpGids>> = {
+  'github-app': {
+    identifier: {
+      titelUk: 'GitHub App: де взяти App ID або Client ID (і відмінність від OAuth App)',
+      titelNl: 'GitHub App: waar vindt u App ID of Client ID (en verschil met OAuth-app)',
+      samenvattingUk:
+        'Для поля ідентифікатора потрібен числовий App ID (наприклад, 123456) або Client ID формату Iv1.… / Iv23li… зі сторінки GitHub App. Код Ov23… належить GitHub OAuth App — не вставляйте його сюди, інакше підпис JWT поверне 401.',
+      samenvattingNl:
+        'Voor dit veld hebt u het numerieke App ID (bijv. 123456) of Client ID in formaat Iv1.… / Iv23li… van uw GitHub App nodig. Een code met Ov23… hoort bij een GitHub OAuth-app — vul die hier niet in, anders geeft de JWT-aanvraag fout 401.',
+      stappenUk: [
+        'Відкрийте GitHub → Settings → Developer settings → GitHub Apps (не OAuth Apps!) та оберіть ваш застосунок.',
+        'У блоці About знайдіть і скопіюйте App ID (лише цифри) або Client ID (починається з Iv…).',
+        'Вставте ідентифікатор у поле App ID / Client ID і перевірте, що нижче додано відповідний .pem-ключ того самого застосунку.',
+      ],
+      stappenNl: [
+        'Open GitHub → Settings → Developer settings → GitHub Apps (niet OAuth Apps!) en kies uw app.',
+        'Kopieer onder About het App ID (alleen cijfers) of het Client ID (begint met Iv…).',
+        'Plak de id in het veld App ID / Client ID en controleer of de bijbehorende .pem-sleutel van dezelfde app eronder staat.',
+      ],
+      focusStap: 1,
+      links: [
+        { labelUk: 'Відкрити GitHub Apps', labelNl: 'GitHub Apps openen', href: 'https://github.com/settings/apps' },
+        {
+          labelUk: 'Генерація JWT для GitHub App',
+          labelNl: 'JWT genereren voor GitHub App',
+          href: 'https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app',
+        },
+      ],
+    },
+    privateKey: {
+      titelUk: 'GitHub App: вимоги та завантаження приватного ключа (.pem)',
+      titelNl: 'GitHub App: vereisten en uploaden van privésleutel (.pem)',
+      samenvattingUk:
+        'Сервер підписує JWT для GitHub App алгоритмом RS256, тому підходить лише RSA або PKCS#8 приватний ключ (.pem). Ключі EC / DSA / OpenSSH відхиляються одразу під час перевірки.',
+      samenvattingNl:
+        'De server ondertekent JWT’s voor GitHub App met RS256 en accepteert dus alleen een RSA- of PKCS#8-privésleutel (.pem). EC-, DSA- en OpenSSH-sleutels worden direct geweigerd.',
+      stappenUk: [
+        'Відкрийте GitHub → Settings → Developer settings → GitHub Apps та перейдіть у налаштування вашого застосунку.',
+        'Прокрутіть до розділу Private keys і натисніть Generate a private key — GitHub згенерує та завантажить файл .pem.',
+        'Натисніть «Завантажити .pem-файл» (читається локально в браузері) або вставте повний блок -----BEGIN RSA PRIVATE KEY----- … -----END RSA PRIVATE KEY-----.',
+      ],
+      stappenNl: [
+        'Open GitHub → Settings → Developer settings → GitHub Apps en open de instellingen van uw app.',
+        'Scrol naar Private keys en klik op Generate a private key — GitHub genereert en downloadt een .pem-bestand.',
+        'Klik op «.pem-bestand uploaden» (wordt lokaal in de browser gelezen) of plak het volledige blok -----BEGIN RSA PRIVATE KEY----- … -----END RSA PRIVATE KEY-----.',
+      ],
+      focusStap: 1,
+      links: [
+        { labelUk: 'Відкрити GitHub Apps', labelNl: 'GitHub Apps openen', href: 'https://github.com/settings/apps' },
+        {
+          labelUk: 'Керування приватними ключами GitHub App',
+          labelNl: 'Privésleutels van GitHub App beheren',
+          href: 'https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps',
+        },
+      ],
+    },
+  },
+};
+
+export function gidsVoorDoel(doel: string, focusVeld?: string): KluisHulpGids {
   const norm = String(doel || '').toLowerCase();
+  if (focusVeld) {
+    const veldNorm = norm.includes('github-app') ? 'github-app' : norm;
+    const veldHit = DOEL_VELD_GIDSEN[veldNorm]?.[focusVeld];
+    if (veldHit) return veldHit;
+  }
   if (DOEL_GIDSEN[norm]) return DOEL_GIDSEN[norm];
   if (norm.includes('github-app')) return DOEL_GIDSEN['github-app'];
   if (norm.includes('github-oauth')) return DOEL_GIDSEN['github-oauth'];
@@ -276,17 +341,19 @@ export function gidsVoorDoel(doel: string): KluisHulpGids {
 export default function KluisHulpPopover({
   lang,
   doel,
+  focusVeld,
   gids: eigenGids,
   knopLabel,
 }: {
   lang: Lang;
   doel: string;
+  focusVeld?: string;
   gids?: KluisHulpGids;
   knopLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const paneelId = useId();
-  const gids = eigenGids ?? gidsVoorDoel(doel);
+  const gids = eigenGids ?? gidsVoorDoel(doel, focusVeld);
   const label = knopLabel || tr(lang, 'Довідка та посилання', 'Hulp en documentatie');
 
   return (
@@ -299,7 +366,7 @@ export default function KluisHulpPopover({
           aria-controls={paneelId}
           aria-label={label}
           onClick={() => setOpen((v) => !v)}
-          data-kluis-hulp-knop={doel}
+          data-kluis-hulp-knop={focusVeld ? `${doel}:${focusVeld}` : doel}
         >
           <CircleHelp aria-hidden='true' size={18} />
         </button>
@@ -308,12 +375,24 @@ export default function KluisHulpPopover({
         </span>
       </span>
       {open ? (
-        <div id={paneelId} className='kl-hulp-paneel' role='region' aria-label={tr(lang, gids.titelUk, gids.titelNl)}>
+        <div
+          id={paneelId}
+          className='kl-hulp-paneel'
+          role='region'
+          aria-label={tr(lang, gids.titelUk, gids.titelNl)}
+          data-kluis-hulp-focus={focusVeld || undefined}
+        >
           <strong>{tr(lang, gids.titelUk, gids.titelNl)}</strong>
           <p style={{ margin: 0 }}>{tr(lang, gids.samenvattingUk, gids.samenvattingNl)}</p>
           <ol>
             {(lang === 'uk' ? gids.stappenUk : gids.stappenNl).map((stap, i) => (
-              <li key={i}>{stap}</li>
+              <li
+                key={i}
+                className={`kl-hulp-stap${gids.focusStap === i ? ' is-focus' : ''}`}
+                data-kluis-hulp-focus-stap={gids.focusStap === i ? 'ja' : undefined}
+              >
+                {stap}
+              </li>
             ))}
           </ol>
           {gids.links.length ? (
