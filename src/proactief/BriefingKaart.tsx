@@ -6,7 +6,7 @@ import type { Briefing } from '../../shared/proactief/contract';
 import type { Taal } from '../../shared/proactief/model';
 import { SCHERM, proactiefTekst as pt } from '../../shared/proactief/teksten';
 import { briefingZichtbaar, foutTekst, proactiefAanroep, tijdTekst } from './proactief-client';
-import { HULP, UI } from './teksten-voorkant';
+import { HULP, UI } from '../../shared/proactief/teksten';
 import { useProactief } from './useProactief';
 import './proactief.css';
 

@@ -7,28 +7,17 @@
 //   die tak weg (Vite vervangt import.meta.env.DEV door false).
 // • Hier staan ook de zuivere regels van de schermen (strijk → verzoek, «!», wizardstappen, foutteksten) zodat de tests ze los nagaan.
 import {
-  proactiefPad, type OverzichtUit, type ProactiefRoutes, type ProactiefToestemming, type RegelOpslaanIn, type RegelOpslaanUit,
+  proactiefPad, type OverzichtUit, type ProactiefRoutes, type ProactiefToestemming,
 } from '../../shared/proactief/contract';
 import {
   RECHT_INFO, TERMIJN_KEUZES, isProactiefFoutCode, toestemmingActief,
   type MotorId, type ProactiefFoutCode, type Recht, type Taal, type TermijnKeuze, type WizardStap,
 } from '../../shared/proactief/model';
 import { FOUT_TEKST, VOORTGANG, proactiefTekst } from '../../shared/proactief/teksten';
-import type { AdvertentieCriteria, MotorStatus } from './teksten-voorkant';
-import { ADVERTENTIE_SOORT } from './teksten-voorkant';
 
-// ---------------------------------------------------------------------------------------------- routes van de voorkant
-/** Advertentieregel: zelfde route als de andere regels; de soort komt bij de achterkant (wacht op het contract). */
-export type AdvertentieRegelIn = Omit<RegelOpslaanIn, 'soort' | 'criteria'> & { soort: typeof ADVERTENTIE_SOORT; criteria: AdvertentieCriteria & { instructie?: string } };
-export type MotorStatusIn = { opnieuw?: boolean };
-export type MotorStatusUit = { statussen: MotorStatus[] };
-/** Contractroutes + wat de achterkant aankondigde (motor/status, advertentieregel). Zie СТАН-ФРОНТЕНД.uk.md, «Зміни контракту». */
-export type ProactiefRoutesUi = Omit<ProactiefRoutes, 'regel/opslaan'> & {
-  'regel/opslaan': { in: RegelOpslaanIn | AdvertentieRegelIn; uit: RegelOpslaanUit };
-  'motor/status': { in: MotorStatusIn; uit: MotorStatusUit };
-  /** Ontbreekt in het contract: een automatische actie (journaal «automatisch», terugdraaibaar) ongedaan maken. */
-  'journaal/terugdraaien': { in: { id: string }; uit: { teruggedraaid: boolean } };
-};
+// ---------------------------------------------------------------------------------------------- routes
+/** Sinds contract b78baf8e staan motor/status, journaal/terugdraaien en de regel «Оголошення» in het contract zelf. */
+export type ProactiefRoutesUi = ProactiefRoutes;
 export type ProactiefRouteNaamUi = keyof ProactiefRoutesUi;
 export type FoutCodeUi = ProactiefFoutCode | 'GEEN_VERBINDING' | 'ONBEKEND';
 export type Uitkomst<T> = ({ ok: true } & T) | { ok: false; code: FoutCodeUi };

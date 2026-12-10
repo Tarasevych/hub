@@ -11,7 +11,7 @@ import { KNOP, RISICO_NAAM, VOORSTEL_STATUS_NAAM, VOORTGANG, proactiefTekst as p
 import { foutTekst, proactiefAanroep, tijdTekst } from './proactief-client';
 import { regelNaam as regelNaamVan } from './RegelBlok';
 import { VoortgangTekst } from './TermijnKiezer';
-import { UI } from './teksten-voorkant';
+import { UI } from '../../shared/proactief/teksten';
 import { useProactief, type Voortgang } from './useProactief';
 import './proactief.css';
 

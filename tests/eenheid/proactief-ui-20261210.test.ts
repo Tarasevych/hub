@@ -12,7 +12,7 @@ import {
   vraagtStapOp, voorstelUitMeta, wizardVolgendeMag, zetProactiefMacket,
 } from '../../src/proactief/proactief-client';
 import { MacketFout, maakProactiefMacket } from '../../src/proactief/proactief-mock';
-import * as TV from '../../src/proactief/teksten-voorkant';
+import * as TV from '../../shared/proactief/teksten';
 import { TERMIJN_KEUZES, WIZARD_STAPPEN } from '../../shared/proactief/model';
 import type { ProactiefToestemming } from '../../shared/proactief/contract';
 
@@ -109,6 +109,6 @@ export async function main(): Promise<number> {
   verzamel(TV);
   check('teksten van de voorkant: meer dan 100 regels', alleTeksten.length > 100);
   const slecht = alleTeksten.filter((s) => VERBODEN.test(s));
-  check('geen verboden letters of deelwoorden in teksten-voorkant' + (slecht.length ? ': ' + slecht[0] : ''), slecht.length === 0);
+  check('geen verboden letters of deelwoorden in shared/proactief/teksten' + (slecht.length ? ': ' + slecht[0] : ''), slecht.length === 0);
   return einde();
 }

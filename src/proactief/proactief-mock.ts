@@ -12,7 +12,7 @@ import { motorInfoMet, toestemmingUitleg } from '../../shared/proactief/teksten'
 import type {
   Briefing, JournaalRij, OverzichtUit, ProactiefBron, ProactiefRegel, ProactiefToestemming, Voorstel,
 } from '../../shared/proactief/contract';
-import type { MotorStatus } from './teksten-voorkant';
+import type { MotorStatus } from '../../shared/proactief/model';
 
 export class MacketFout extends Error {
   readonly code: ProactiefFoutCode;

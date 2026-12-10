@@ -7,7 +7,8 @@ import { KNOP, REGEL_NAAM, REGEL_UITLEG, proactiefTekst as pt } from '../../shar
 import type { RegelSoort, Taal } from '../../shared/proactief/model';
 import { tijdTekst } from './proactief-client';
 import { VoortgangTekst } from './TermijnKiezer';
-import { ADVERTENTIE_SITES, ADVERTENTIE_SOORT, ADVERTENTIE_TEKST, GROEP_NAAM, UI, type AdvertentieCriteria } from './teksten-voorkant';
+import { ADVERTENTIE_SITES, ADVERTENTIE_SOORT, type AdvertentieCriteria } from '../../shared/proactief/model';
+import { ADVERTENTIE_TEKST, GROEP_NAAM, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 
 const isAdvertentie = (r: { soort: string }) => r.soort === ADVERTENTIE_SOORT;

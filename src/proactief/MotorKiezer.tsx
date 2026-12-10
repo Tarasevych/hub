@@ -9,7 +9,8 @@ import { MOTOREN, TERMIJN_KEUZES, toestemmingActief, type MotorId, type Taal, ty
 import { BESCHIKBAARHEID_TEKST, MOTOR_TEKST, STOP_KNOP, proactiefTekst as pt, rechtRisicoTekst, rechtToelichting, TERMIJN_NAAM } from '../../shared/proactief/teksten';
 import { tijdTekst } from './proactief-client';
 import { TermijnKiezer, VoortgangTekst } from './TermijnKiezer';
-import { MOTOR_STATUS_NAAM, MOTOR_STATUS_UITLEG, UI, motorStatusBruikbaar } from './teksten-voorkant';
+import { motorStatusBruikbaar } from '../../shared/proactief/model';
+import { MOTOR_STATUS_NAAM, MOTOR_STATUS_UITLEG, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 
 /** Kan deze motor nu gekozen worden? Server zegt «beschikbaar» én (als gemeten) de status is «werkt». */

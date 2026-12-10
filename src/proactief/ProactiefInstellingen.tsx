@@ -19,7 +19,8 @@ import { ToestemmingBlok } from './ToestemmingBlok';
 import { VoortgangTekst } from './TermijnKiezer';
 import { JournaalScherm } from './JournaalScherm';
 import { PrivacyCentrum } from './PrivacyCentrum';
-import { ADVERTENTIE_SOORT, GROEP_NAAM, HULP, UI } from './teksten-voorkant';
+import { ADVERTENTIE_SOORT } from '../../shared/proactief/model';
+import { GROEP_NAAM, HULP, UI } from '../../shared/proactief/teksten';
 import './proactief.css';
 
 type Scherm = 'instellingen' | 'journaal' | 'privacy';

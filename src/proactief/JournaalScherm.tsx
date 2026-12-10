@@ -11,7 +11,7 @@ import { foutTekst, proactiefAanroep, tijdTekst } from './proactief-client';
 import { RegelBlok, regelNaam } from './RegelBlok';
 import { VoortgangTekst } from './TermijnKiezer';
 import { VoorstelKaart } from './VoorstelKaart';
-import { HULP, UI } from './teksten-voorkant';
+import { HULP, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 
 export function JournaalScherm({ s, taal }: { s: ProactiefStaat; taal: Taal }) {

@@ -6,7 +6,7 @@ import { RECHT_NAAM, proactiefTekst as pt, rechtToelichting } from '../../shared
 import type { Recht, Taal } from '../../shared/proactief/model';
 import { huidigeTermijnKeuze, termijnNaarVerzoek, vraagtStapOp } from './proactief-client';
 import { TermijnKiezer, VoortgangTekst } from './TermijnKiezer';
-import { UI } from './teksten-voorkant';
+import { UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 
 export function ToestemmingBlok({ s, taal, bron, recht }: { s: ProactiefStaat; taal: Taal; bron: ProactiefBron; recht: Recht }) {

@@ -11,7 +11,7 @@ import { foutTekst, wizardVolgendeMag, type WizardKeuzes } from './proactief-cli
 import { ExternAkkoord, MotorKiezer, motorKiesbaar } from './MotorKiezer';
 import { ToestemmingBlok } from './ToestemmingBlok';
 import { VoortgangTekst } from './TermijnKiezer';
-import { HULP, UI } from './teksten-voorkant';
+import { HULP, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 import './proactief.css';
 

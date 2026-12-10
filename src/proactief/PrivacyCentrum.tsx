@@ -8,7 +8,7 @@ import { MAX_INSTRUCTIE, toestemmingActief, type Taal } from '../../shared/proac
 import { MOTOR_TEKST, RECHT_NAAM, SCHERM, STAND_NAAM, STOP_ALLES_KNOP, STOP_ALLES_UITLEG, proactiefTekst as pt } from '../../shared/proactief/teksten';
 import { VoortgangTekst } from './TermijnKiezer';
 import { ToestemmingBlok } from './ToestemmingBlok';
-import { GROEP_NAAM, HULP, UI } from './teksten-voorkant';
+import { GROEP_NAAM, HULP, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 
 export function PrivacyCentrum({ s, taal }: { s: ProactiefStaat; taal: Taal }) {

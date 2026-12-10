@@ -7,7 +7,7 @@ import { PROACTIEF_VLAG, type MotorId, type Taal } from '../../shared/proactief/
 import type { OverzichtUit, ProactiefRegel } from '../../shared/proactief/contract';
 import { VOORTGANG, proactiefTekst } from '../../shared/proactief/teksten';
 import { foutTekst, proactiefAanroep, proactiefMacketAan, type FoutCodeUi, type ProactiefRoutesUi, type ProactiefRouteNaamUi, type Uitkomst } from './proactief-client';
-import type { MotorStatus } from './teksten-voorkant';
+import type { MotorStatus } from '../../shared/proactief/model';
 
 export type Voortgang = { stand: 'bezig' | 'gelukt' | 'mislukt'; tekst: string; code?: FoutCodeUi };
 export type ProactiefStaat = ReturnType<typeof useProactief>;
