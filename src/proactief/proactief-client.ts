@@ -26,6 +26,8 @@ export type MotorStatusUit = { statussen: MotorStatus[] };
 export type ProactiefRoutesUi = Omit<ProactiefRoutes, 'regel/opslaan'> & {
   'regel/opslaan': { in: RegelOpslaanIn | AdvertentieRegelIn; uit: RegelOpslaanUit };
   'motor/status': { in: MotorStatusIn; uit: MotorStatusUit };
+  /** Ontbreekt in het contract: een automatische actie (journaal «automatisch», terugdraaibaar) ongedaan maken. */
+  'journaal/terugdraaien': { in: { id: string }; uit: { teruggedraaid: boolean } };
 };
 export type ProactiefRouteNaamUi = keyof ProactiefRoutesUi;
 export type FoutCodeUi = ProactiefFoutCode | 'GEEN_VERBINDING' | 'ONBEKEND';

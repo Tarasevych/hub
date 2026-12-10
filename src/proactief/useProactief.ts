@@ -82,5 +82,5 @@ export function useProactief(taal: Taal) {
     { id: r.id, soort: r.soort, aan, bronnen: r.bronnen, criteria: r.criteria, intervalMin: r.intervalMin },
     { optimistisch: (o) => ({ ...o, regels: o.regels.map((x) => (x.id === r.id ? { ...x, aan } : x)) }) }), [doe]);
 
-  return { vlag, overzicht, statussen, laden, fout, voortgang, herlaad, doe, statusVan, controleerMotoren, zetRegel };
+  return { vlag, overzicht, statussen, laden, fout, voortgang, zet, herlaad, doe, statusVan, controleerMotoren, zetRegel };
 }

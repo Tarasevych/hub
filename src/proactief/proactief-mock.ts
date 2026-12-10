@@ -69,6 +69,7 @@ export function maakProactiefMacket(opties: MacketOpties = {}) {
   };
   // Verzonnen geschiedenis, zodat journaal en kaarten iets tonen.
   log('controle', ['Перевірено 14 нових листів (лише заголовки)', '14 nieuwe e-mails gecontroleerd (alleen koppen)'], { regelId: 'regel-prijs', aantal: 14 });
+  log('automatisch', ['Подію «Тренування» перенесено на 19:00 за вашим дозволом', 'Afspraak «Training» naar 19:00 verplaatst met uw toestemming'], { regelId: 'regel-agenda', terugdraaibaar: true });
   log('vondst', ['Voorbeeld Telecom: ціна інтернету 39,99 \u2192 44,99 \u20ac з 1 січня', 'Voorbeeld Telecom: prijs internet 39,99 \u2192 44,99 \u20ac vanaf 1 januari'], { regelId: 'regel-prijs', gebeurtenisId: 'melding-prijs-1' });
   maakVoorstel({
     regelId: 'regel-agenda', gebeurtenisId: 'melding-overlap-1', soort: 'agenda.verplaatsen', risico: 'hoog',
@@ -186,6 +187,14 @@ export function maakProactiefMacket(opties: MacketOpties = {}) {
         const voor = journaal.length;
         for (let i = journaal.length - 1; i >= 0; i--) if (ids.has(journaal[i].id)) journaal.splice(i, 1);
         return { gewist: voor - journaal.length };
+      }
+      case 'journaal/terugdraaien': {
+        wizardNodig();
+        const j = journaal.find((x) => x.id === b.id) ?? fout('PROACTIEF_INVOER_ONGELDIG');
+        if (!j.terugdraaibaar) fout('PROACTIEF_INVOER_ONGELDIG');
+        j.terugdraaibaar = false;
+        log('besluit', ['Автоматичну дію скасовано на вашу вимогу', 'Automatische actie op uw vraag ongedaan gemaakt'], { regelId: j.regelId });
+        return { teruggedraaid: true };
       }
       case 'voorstellen': wizardNodig(); return { voorstellen: voorstellen.filter((v) => !b.status || v.status === b.status).map((v) => ({ ...v })) };
       case 'voorstel/besluit': {
