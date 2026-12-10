@@ -58,8 +58,8 @@ export async function main(): Promise<number> {
       await app.query("INSERT INTO app.proactief_instelling (user_id) VALUES ($1)", [A]);
       const regel = (await app.query("INSERT INTO app.proactief_regel (user_id, soort, bronnen) VALUES ($1, 'prijs-mail', '[\"mail:x\"]') RETURNING id", [A])).rows[0].id as string;
       const altijd = (await app.query("INSERT INTO app.proactief_toestemming (user_id, bron, recht, termijn, verloopt_op) VALUES ($1, 'agenda:k1', 'agenda.verplaatsen', 'altijd', NULL) RETURNING id, verloopt_op", [A])).rows[0];
-      await app.query("INSERT INTO app.proactief_journaal (user_id, soort, samenvatting) VALUES ($1, 'controle', '{\"uk\":\"т\",\"nl\":\"t\"}')", [A]);
-      await app.query("INSERT INTO app.proactief_voorstel (user_id, regel_id, soort, bron, bron_sleutel, titel, samenvatting, risico, parameters, hash, status, verloopt_op) VALUES ($1, $2, 'agenda.verplaatsen', 'agenda:k1', 'k1', '{}', '{}', 'hoog', 'v1.abc', repeat('a', 64), 'wacht-op-eigenaar', now() + interval '7 days')", [A, regel]);
+      await app.query("INSERT INTO app.proactief_journaal (user_id, soort, samenvatting) VALUES ($1, 'controle', '[\"т\",\"t\"]')", [A]);
+      await app.query("INSERT INTO app.proactief_voorstel (user_id, regel_id, soort, bron, bron_sleutel, titel, samenvatting, risico, parameters, hash, status, verloopt_op) VALUES ($1, $2, 'agenda.verplaatsen', 'agenda:k1', 'k1', '[\"\",\"\"]', '[\"\",\"\"]', 'hoog', 'v1.abc', repeat('a', 64), 'wacht-op-eigenaar', now() + interval '7 days')", [A, regel]);
       return { regel, altijd };
     });
     // 5
@@ -69,10 +69,10 @@ export async function main(): Promise<number> {
     const samen = await fout(() => alsGebr(A, () => app.query("INSERT INTO app.proactief_toestemming (user_id, bron, recht, termijn, verloopt_op) VALUES ($1, 'mail:m2', 'lezen.koppen', 'altijd', now())", [A])));
     check('samenhang: «altijd» met een einde wordt geweigerd (Завжди kan niets verbergen)', samen === '23514');
     // 6
-    const klaar = await fout(() => alsGebr(A, () => app.query("INSERT INTO app.proactief_voorstel (user_id, regel_id, soort, bron, bron_sleutel, titel, samenvatting, risico, parameters, hash, status, verloopt_op) VALUES ($1, $2, 'mail.concept', 'mail:x', 'k2', '{}', '{}', 'midden', '{\"aan\":\"x\"}', repeat('a', 64), 'wacht-op-eigenaar', now())", [A, ids.regel])));
+    const klaar = await fout(() => alsGebr(A, () => app.query("INSERT INTO app.proactief_voorstel (user_id, regel_id, soort, bron, bron_sleutel, titel, samenvatting, risico, parameters, hash, status, verloopt_op) VALUES ($1, $2, 'mail.concept', 'mail:x', 'k2', '[\"\",\"\"]', '[\"\",\"\"]', 'midden', '{\"aan\":\"x\"}', repeat('a', 64), 'wacht-op-eigenaar', now())", [A, ids.regel])));
     check('parameters in klare tekst worden geweigerd (alleen v1./dek1.)', klaar === '23514');
     // 4
-    const tech = await fout(() => alsGebr(A, () => app.query("INSERT INTO app.proactief_journaal (user_id, ruimte, soort, samenvatting) VALUES ($1, 'technisch', 'controle', '{}')", [A])));
+    const tech = await fout(() => alsGebr(A, () => app.query("INSERT INTO app.proactief_journaal (user_id, ruimte, soort, samenvatting) VALUES ($1, 'technisch', 'controle', '[\"\",\"\"]')", [A])));
     check('ruimte technisch wordt geweigerd', tech === '23514' || tech === '42501');
 
     // 2
@@ -82,7 +82,7 @@ export async function main(): Promise<number> {
       const del = await alsGebr(B, () => app.query(`DELETE FROM app.${t} WHERE user_id = $1`, [A]));
       check(`${t}: B ziet 0 rijen, wijzigt 0 en verwijdert 0 van A`, zicht.rows[0].n === 0 && upd.rowCount === 0 && del.rowCount === 0);
     }
-    const opNaam = await fout(() => alsGebr(B, () => app.query("INSERT INTO app.proactief_journaal (user_id, soort, samenvatting) VALUES ($1, 'controle', '{}')", [A])));
+    const opNaam = await fout(() => alsGebr(B, () => app.query("INSERT INTO app.proactief_journaal (user_id, soort, samenvatting) VALUES ($1, 'controle', '[\"\",\"\"]')", [A])));
     check('B kan niets op naam van A schrijven (WITH CHECK)', opNaam === '42501');
     const steel = await fout(() => alsGebr(A, () => app.query("UPDATE app.proactief_regel SET user_id = $2 WHERE user_id = $1", [A, B])));
     check('A kan een rij niet aan B geven (WITH CHECK bij UPDATE)', steel === '42501');
