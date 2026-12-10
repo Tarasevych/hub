@@ -1041,6 +1041,8 @@ export const PULS_TYPE_FILTERS: readonly PulsTypeFilterDef[] = [
   { sleutel: 'uitrol', uk: 'Оновлення', nl: 'Uitrol', merkSleutel: null, icoon: 'systeem', toon: 'besluit', stijl: 'uitrol' },
   { sleutel: 'mail', uk: 'Пошта', nl: 'Post', merkSleutel: 'gmail', icoon: 'post', toon: 'post', stijl: 'gmail' },
   { sleutel: 'ai', uk: 'ШІ-агенти', nl: 'AI-agenten', merkSleutel: 'gemini', icoon: 'ai', toon: 'ai', stijl: 'ai' },
+  // PROACTIEF-003: snelfilter «AI-асистент» (kanaal proactief) — inzichten en voorstellen van de assistent.
+  { sleutel: 'proactief', uk: 'AI-асистент', nl: 'AI-assistent', merkSleutel: null, icoon: 'ai', toon: 'ai', stijl: 'ai' },
   { sleutel: 'systeem', uk: 'Система', nl: 'Systeem', merkSleutel: 'docker', icoon: 'systeem', toon: 'systeem', stijl: 'systeem' },
   { sleutel: 'cloud', uk: 'Хмара й файли', nl: 'Cloud & bestanden', merkSleutel: 'googledrive', icoon: 'wolk', toon: 'wolk', stijl: 'standaard' },
   { sleutel: 'mcp', uk: 'Пристрої й MCP', nl: 'Apparaten & MCP', merkSleutel: null, icoon: 'sleutel', toon: 'besluit', stijl: 'standaard' },
