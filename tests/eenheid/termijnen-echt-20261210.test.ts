@@ -69,6 +69,17 @@ export async function main(): Promise<number> {
     const reg = body(await c.registerClient(JSON.stringify({ client_name: 'Cursor', redirect_uris: [red] })));
     clients.push(reg.client_id);
     const ping = async (access: string) => (await c.rpcPost('Bearer ' + access, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }))).statusCode;
+    {
+      // Eén bron: de deur (los .mjs-bestand) moet precies dezelfde MCP-lijst hebben als shared/termijnen.ts.
+      const { MCP_TERMIJNEN } = await import('../../shared/termijnen');
+      const { readFileSync } = await import('node:fs');
+      const deur = readFileSync(new URL('../../deploy/mcp/server.mjs', import.meta.url), 'utf8');
+      const m = /const DUREN = Object\.freeze\(\{([^}]*)\}\)/.exec(deur);
+      const kopie = m ? [...m[1].matchAll(/"?([0-9a-z]+)"?:\s*\[([^\]]*)\]/g)].map((x) => [x[1], x[2].split(',').map((n) => Function('return ' + n)())]) : [];
+      const zelfde = kopie.length === MCP_TERMIJNEN.length && MCP_TERMIJNEN.every((t, i) => kopie[i][0] === t.id && kopie[i][1][0] === t.accessSec && kopie[i][1][1] === t.vensterDagen);
+      check('B. MCP-lijst overal gelijk: 1u · 8u · 1d · 7d · 30d · 90d · altijd (shared/termijnen.ts = DUREN = kopie in de deur)',
+        zelfde && DUREN.map((d) => d.id).join(',') === '1u,8u,1d,7d,30d,90d,altijd', JSON.stringify(kopie));
+    }
     for (const d of DUREN) {
       const v = randomBytes(32).toString('base64url'); const ch = createHash('sha256').update(v).digest('base64url');
       const a = await c.authorize({ response_type: 'code', client_id: reg.client_id, redirect_uri: red, code_challenge: ch, code_challenge_method: 'S256', state: 's', resource: c.RESOURCE });
@@ -107,8 +118,8 @@ export async function main(): Promise<number> {
     // ------------------------------------------------------------------------------------------------ D. agenttoken tvh_ («вручну»)
     {
       const con = await import('../../backend/mcp-console');
-      check('D. zonder keuze: de zichtbare 30 dagen; een onbekende termijn wordt geweigerd',
-        con.tokenMinuten(undefined) === 30 * DAG_MIN && (() => { try { con.tokenMinuten('5j'); return false; } catch (e) { return (e as Error).message === 'TERMIJN_ONGELDIG'; } })());
+      check('D. zonder keuze: TERMIJN_KEUZE_NODIG (geen stille 30 dagen); een onbekende termijn wordt geweigerd',
+        (() => { try { con.tokenMinuten(undefined); return false; } catch (e) { return (e as Error).message === 'TERMIJN_KEUZE_NODIG'; } })() && (() => { try { con.tokenMinuten('5j'); return false; } catch (e) { return (e as Error).message === 'TERMIJN_ONGELDIG'; } })());
       for (const t of SITE_TERMIJNEN) {
         const tok = await con.issuePriveToken(U, 'tvh-' + t, null, t);
         const geldig = async () => !!(await con.agentTokenVanGebruiker(U, String(tok.id)));

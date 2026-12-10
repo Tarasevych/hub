@@ -5,17 +5,12 @@
 // tests/eenheid/mcp-een-klik.test.ts houdt beide gelijk met dezelfde voorbeelden.
 
 // ---------------------------------------------------------------- duur van een verbinding
-export type DuurId = '1u' | '8u' | '1d' | '7d' | '30d' | 'altijd';
+import { MCP_TERMIJNEN, type McpTermijnId } from './termijnen';
+export type DuurId = McpTermijnId;
 export type Duur = { id: DuurId; accessSec: number; refreshDagen: number; uk: string; nl: string; lang: boolean };
 /** accessSec/refreshDagen 0 = geen vervaldatum (tot intrekken). «lang» = vraagt bij het kiezen een verse aanmelding. */
-export const DUREN: readonly Duur[] = Object.freeze([
-  { id: '1u', accessSec: 3600, refreshDagen: 14, uk: '1 година, поновлюється до 14 днів (рекомендовано)', nl: '1 uur, vernieuwd tot 14 dagen (aanbevolen)', lang: false },
-  { id: '8u', accessSec: 8 * 3600, refreshDagen: 30, uk: '8 годин, поновлюється до 30 днів', nl: '8 uur, vernieuwd tot 30 dagen', lang: false },
-  { id: '1d', accessSec: 86400, refreshDagen: 30, uk: '1 доба, поновлюється до 30 днів', nl: '1 dag, vernieuwd tot 30 dagen', lang: false },
-  { id: '7d', accessSec: 7 * 86400, refreshDagen: 90, uk: '7 днів, поновлюється до 90 днів', nl: '7 dagen, vernieuwd tot 90 dagen', lang: true },
-  { id: '30d', accessSec: 30 * 86400, refreshDagen: 180, uk: '30 днів, поновлюється до 180 днів', nl: '30 dagen, vernieuwd tot 180 dagen', lang: true },
-  { id: 'altijd', accessSec: 0, refreshDagen: 0, uk: 'Безстроково — до відкликання', nl: 'Onbeperkt — tot intrekken', lang: true },
-]);
+/** Eén bron: MCP_TERMIJNEN in shared/termijnen.ts (1u · 8u · 1d · 7d · 30d · 90d · altijd). */
+export const DUREN: readonly Duur[] = Object.freeze(MCP_TERMIJNEN.map((t) => ({ id: t.id, accessSec: t.accessSec, refreshDagen: t.vensterDagen, uk: t.uk, nl: t.nl, lang: t.lang })));
 export const STANDAARD_DUUR: DuurId = '1u';
 export const isDuurId = (v: unknown): v is DuurId => typeof v === 'string' && DUREN.some((d) => d.id === v);
 export const duur = (id: unknown): Duur => DUREN.find((d) => d.id === id) ?? DUREN[0];

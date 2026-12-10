@@ -114,7 +114,7 @@ function naarApp(req, res, pad) {
   req.pipe(uit);
 }
 /** Duur per verbinding [toegang s, refresh dagen]; 0 = tot intrekken. Zelfde ids als shared/ai-verbinding.ts. */
-const DUREN = Object.freeze({ "1u": [3600, 14], "8u": [8 * 3600, 30], "1d": [86400, 30], "7d": [7 * 86400, 90], "30d": [30 * 86400, 180], altijd: [0, 0] });
+const DUREN = Object.freeze({ "1u": [3600, 14], "8u": [8 * 3600, 30], "1d": [86400, 30], "7d": [7 * 86400, 90], "30d": [30 * 86400, 180], "90d": [90 * 86400, 365], altijd: [0, 0] });
 // TERMIJN-001 (10.12.2026): «altijd» is echt zonder einde (exp null), niet meer «100 jaar». Vernieuwen (rotatie) blijft gewoon werken.
 const duurMs = (id) => { const [a, r] = DUREN[id] || DUREN["1u"]; return { access: a ? a * 1000 : null, refresh: r ? r * 86_400_000 : null }; };
 /** exp null = zonder einde; anders geldig zolang exp in de toekomst ligt. */
