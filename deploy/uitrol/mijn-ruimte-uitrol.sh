@@ -198,11 +198,11 @@ publiceer_log() {
   return 0
 }
 
-# Voortgang van de installatie (audit 18.10.2026, punt 6): deploy/installeer-app.sh schrijft per onderdeel één regel
-# «[installeer] stap: <id> (<pct>%) …» in het logboek; hier wordt elke nieuwe regel een stap «installeren» met dat percentage in
-# stappen.jsonl, zodat de balk op de site meeloopt (kopie 45 → npm 55 → bouwen 70 → backup 75 → migraties 80 → activeren 90 →
-# gezondheid 95 → nabewaken 98). Het aantal al verwerkte regels staat in $WERK/stap-teller (zowel de publicatielus in de achtergrond
-# als de hoofdlus na afloop roepen dit aan; nooit dubbel). Nooit fataal.
+# Voortgang van de installatie (UITROL-005): deploy/installeer-app.sh schrijft per onderdeel één regel
+# «[installeer] stap: <id> (<pct>%) …» in het logboek; hier wordt elke nieuwe regel een stap «installeren» met het canonieke
+# percentage uit shared/uitrol-keten.ts / uitrol-keten.env (geheimen 43 → proef 45 → kopie 48 → npm 58 → bouwen 70 → pgversie 74 →
+# backup 76 → migraties 82 → activeren 90 → gezondheid 93 → nabewaken 95 → rook 97 → afronden 99). Het aantal al verwerkte regels
+# staat in $WERK/stap-teller (zowel de publicatielus in de achtergrond als de hoofdlus na afloop roepen dit aan; nooit dubbel). Nooit fataal.
 installeer_stappen() {
   local al regel id pct uk nl
   [ -n "${WERK:-}" ] && [ -f "$WERK/installeer.log" ] || return 0

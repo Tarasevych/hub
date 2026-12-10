@@ -135,5 +135,20 @@ export async function main(): Promise<number> {
     && ond[3].knoop === 'gezondheid',
     JSON.stringify(ond));
 
+  // 6. types.ts використовує єдиний контракт ketenSubVanRegel / KETEN_SUB_VOLGORDE без паралельного SUB_REGEL
+  const typesBron = readFileSync(resolve('src/uitrol/types.ts'), 'utf8');
+  const typesMod = await import('../../src/uitrol/types');
+  const st = typesMod.subTijden([
+    { nr: 1, tijd: '2026-12-10T08:00:01.000Z', niveau: 'info', tekst: '[installeer] stap: geheimen (43%)' },
+    { nr: 2, tijd: '2026-12-10T08:00:02.000Z', niveau: 'info', tekst: '[installeer] stap: bouwen (70%)' },
+    { nr: 3, tijd: '2026-12-10T08:00:03.000Z', niveau: 'info', tekst: '[installeer] stap: pgversie (74%)' },
+    { nr: 4, tijd: '2026-12-10T08:00:04.000Z', niveau: 'info', tekst: '[installeer] stap: rook (97%)' },
+  ]);
+  check('types.ts subTijden делегує до shared/uitrol-keten і не має паралельного SUB_REGEL',
+    !typesBron.includes('SUB_REGEL')
+    && typesBron.includes('ketenSubVanRegel')
+    && Boolean(st.bron?.tijd) && Boolean(st.bouwen?.tijd) && Boolean(st.backup?.tijd) && Boolean(st.actief?.tijd),
+    JSON.stringify(st));
+
   return einde();
 }

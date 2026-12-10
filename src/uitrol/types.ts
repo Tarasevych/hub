@@ -1,4 +1,5 @@
 import { datumInZone, tijdInZone, zoneKeuze } from './tijdzone';
+import { KETEN_SUB_VOLGORDE, ROOT_KETEN_MAP, ketenSubVanRegel } from '../../shared/uitrol-keten';
 // Gedeelde types en hulpfuncties van het «Оновлення»-paneel. De vorm komt 1-op-1 uit backend/uitrol-runs.ts (runUit, liveStand, diagnose).
 export type Lang = 'uk' | 'nl';
 export type RunStaat = 'bezig' | 'klaar' | 'mislukt' | 'geweigerd' | 'afgebroken';
@@ -59,27 +60,27 @@ export const METHODE: Record<Methode, [string, string]> = {
 export const staatTekst = (lang: Lang, s: string) => { const t = STAAT[s as RunStaat]; return t ? tr(lang, t[0], t[1]) : s; };
 export const methodeTekst = (lang: Lang, m: string) => { const t = METHODE[m as Methode]; return t ? tr(lang, t[0], t[1]) : m; };
 
-// De negen zichtbare deelstappen van een installatie: eerst de controles van root, daarna de eigenlijke installatie (sub-fases van installeer-app.sh).
+// De negen zichtbare deelstappen van een installatie: eerst de controles van root, daarna de vijf hoofdfasen uit shared/uitrol-keten.ts.
 export const DEELSTAPPEN: Array<{ id: string; stap: string; sub?: string; uk: string; nl: string; hulpUk: string; hulpNl: string }> = [
   { id: 'ontvangen', stap: 'ontvangen', uk: 'Отримання пакета', nl: 'Pakket ontvangen', hulpUk: 'Сервер знайшов схвалений пакет у inbox', hulpNl: 'De server vond het goedgekeurde pakket in de inbox' },
-  { id: 'kopie', stap: 'kopie', uk: 'Копіювання на сервер', nl: 'Kopiëren naar de server', hulpUk: 'Пакет копіюється в закриту робочу теку root', hulpNl: 'Het pakket wordt naar de afgesloten werkmap van root gekopieerd' },
-  { id: 'echtheid', stap: 'echtheid', uk: 'Перевірка автентичності', nl: 'Echtheid controleren', hulpUk: 'Підпис ключа доступу (або ключа випуску) і sha256', hulpNl: 'Passkey-handtekening (of release-sleutel) en sha256' },
-  { id: 'inhoud', stap: 'inhoud', uk: 'Перевірка вмісту', nl: 'Inhoud controleren', hulpUk: 'Структура архіву, метадані, версія новіша за встановлену', hulpNl: 'Archiefstructuur, metadata, versie nieuwer dan geïnstalleerd' },
-  { id: 'bron', stap: 'installeren', sub: 'bron', uk: 'Копіювання коду', nl: 'Broncode kopiëren', hulpUk: 'Файли випуску кладуться в нову теку релізу', hulpNl: 'Bestanden van de release naar een nieuwe releasemap' },
+  { id: ROOT_KETEN_MAP.kopie.id, stap: ROOT_KETEN_MAP.kopie.id, uk: 'Копіювання на сервер', nl: 'Kopiëren naar de server', hulpUk: 'Пакет копіюється в закриту робочу теку root', hulpNl: 'Het pakket wordt naar de afgesloten werkmap van root gekopieerd' },
+  { id: ROOT_KETEN_MAP.echtheid.id, stap: ROOT_KETEN_MAP.echtheid.id, uk: 'Перевірка автентичності', nl: 'Echtheid controleren', hulpUk: 'Підпис ключа доступу (або ключа випуску) і sha256', hulpNl: 'Passkey-handtekening (of release-sleutel) en sha256' },
+  { id: ROOT_KETEN_MAP.inhoud.id, stap: ROOT_KETEN_MAP.inhoud.id, uk: 'Перевірка вмісту', nl: 'Inhoud controleren', hulpUk: 'Структура архіву, метадані, версія новіша за встановлену', hulpNl: 'Archiefstructuur, metadata, versie nieuwer dan geïnstalleerd' },
+  { id: 'bron', stap: 'installeren', sub: 'bron', uk: 'Копіювання коду', nl: 'Broncode kopiëren', hulpUk: 'Секрети, проба та файли випуску в нову теку релізу', hulpNl: 'Geheimen, proef en bestanden naar een nieuwe releasemap' },
   { id: 'bouwen', stap: 'installeren', sub: 'bouwen', uk: 'Збірка (npm ci + vite)', nl: 'Bouwen (npm ci + vite)', hulpUk: 'Залежності й фронтенд збираються ізольовано', hulpNl: 'Afhankelijkheden en frontend worden geïsoleerd gebouwd' },
-  { id: 'backup', stap: 'installeren', sub: 'backup', uk: 'Резервна копія бази', nl: 'Back-up van de database', hulpUk: 'Копія перед міграціями — для відкату', hulpNl: 'Kopie vóór de migraties — om terug te kunnen' },
+  { id: 'backup', stap: 'installeren', sub: 'backup', uk: 'Резервна копія бази', nl: 'Back-up van de database', hulpUk: 'Версія PostgreSQL і копія перед міграціями — для відкату', hulpNl: 'PostgreSQL-versie en kopie vóór de migraties — om terug te kunnen' },
   { id: 'migraties', stap: 'installeren', sub: 'migraties', uk: 'Міграції бази даних', nl: 'Databasemigraties', hulpUk: 'Нові SQL-міграції застосовуються автоматично', hulpNl: 'Nieuwe SQL-migraties worden automatisch uitgevoerd' },
-  { id: 'actief', stap: 'installeren', sub: 'actief', uk: 'Активація й перевірка', nl: 'Activeren en controleren', hulpUk: 'Перезапуск сервісу і health-check; за невдачі — автоматичний відкат', hulpNl: 'Dienst herstarten en health-check; bij falen automatisch terug' },
+  { id: 'actief', stap: 'installeren', sub: 'actief', uk: 'Активація й перевірка', nl: 'Activeren en controleren', hulpUk: 'Перезапуск, health-check, нагляд, браузер і завершення; за невдачі — відкат', hulpNl: 'Dienst herstarten, gezondheid, nabewaking, rookcontrole en afronden' },
 ];
-const SUB_VOLGORDE = ['bron', 'bouwen', 'backup', 'migraties', 'actief'];
-// Ook de voortgangsregels «[installeer] stap: <id> (<pct>%)» (audit 18.10.2026) markeren het begin van een onderdeel.
-const SUB_REGEL: Array<[string, RegExp]> = [['bron', /^\[installeer\] (bron kopiëren|stap: kopie \()/], ['bouwen', /^\[installeer\] (bouwen \(|stap: (npm|bouwen) \()/], ['backup', /^\[installeer\] (back-up vóór migratie|stap: backup \()/], ['migraties', /^\[installeer\] (migraties uitvoeren|stap: migraties \()/], ['actief', /^\[installeer\] (stap: activeren \(|actief:)/]];
-/** Begintijd (en duur tot het volgende onderdeel) van de onderdelen van de installatie, uit de logregels (de eerste regel van elk onderdeel). */
+/** Begintijd (en duur tot het volgende onderdeel) van de onderdelen van de installatie via het canonieke contract in shared/uitrol-keten.ts. */
 export function subTijden(regels: Regel[], eind?: string): Record<string, { tijd: string; duurMs: number | null }> {
   const eerste: Record<string, string> = {};
-  for (const r of regels) for (const [sub, re] of SUB_REGEL) if (!eerste[sub] && re.test(r.tekst)) eerste[sub] = r.tijd;
+  for (const r of regels) {
+    const sub = ketenSubVanRegel(r.tekst);
+    if (sub && sub !== 'klaar' && !eerste[sub]) eerste[sub] = r.tijd;
+  }
   const uit: Record<string, { tijd: string; duurMs: number | null }> = {};
-  const namen = SUB_REGEL.map(([n]) => n).filter((n) => eerste[n]);
+  const namen = KETEN_SUB_VOLGORDE.filter((n) => eerste[n]);
   namen.forEach((n, i) => { const volgende = i + 1 < namen.length ? eerste[namen[i + 1]] : eind; const ms = volgende ? Date.parse(volgende) - Date.parse(eerste[n]) : NaN; uit[n] = { tijd: eerste[n], duurMs: Number.isFinite(ms) && ms >= 0 ? ms : null }; });
   return uit;
 }
@@ -94,9 +95,9 @@ export function deelStanden(run: Run | null): Record<string, DeelStaat> {
   for (const d of DEELSTAPPEN.filter((x) => !x.sub)) { const s = stap(d.stap); if (s) uit[d.id] = s.staat === 'ok' ? 'ok' : s.staat === 'fout' ? 'fout' : 'bezig'; }
   const inst = stap('installeren');
   if (inst) {
-    const subIdx = run.sub ? SUB_VOLGORDE.indexOf(run.sub) : -1;
+    const subIdx = run.sub ? KETEN_SUB_VOLGORDE.indexOf(run.sub as (typeof KETEN_SUB_VOLGORDE)[number]) : -1;
     const mislukt = inst.staat === 'fout' || run.staat === 'mislukt';
-    SUB_VOLGORDE.forEach((sub, i) => {
+    KETEN_SUB_VOLGORDE.forEach((sub, i) => {
       if (inst.staat === 'ok' || run.staat === 'klaar') uit[sub] = 'ok';
       else if (i < subIdx) uit[sub] = 'ok';
       else if (i === subIdx) uit[sub] = mislukt ? 'fout' : 'bezig';

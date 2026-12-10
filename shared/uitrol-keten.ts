@@ -14,6 +14,14 @@ export type KetenKnoopId =
 
 export type KetenSub = '' | 'bron' | 'bouwen' | 'backup' | 'migraties' | 'actief';
 
+export const KETEN_SUB_VOLGORDE: readonly Exclude<KetenSub, ''>[] = [
+  'bron',
+  'bouwen',
+  'backup',
+  'migraties',
+  'actief',
+] as const;
+
 export type KetenTagId =
   | 'root'
   | 'installer'
