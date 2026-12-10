@@ -416,6 +416,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
       systeem: ['Оновлення сервера, резервні копії та стан служб', 'Serverupdates, reservekopieën en dienststatus'],
       app: ['Вбудовані застосунки простору та нотатки', 'Ingebouwde ruimtetoepassingen en notities'],
       pagina: ['Локальні повідомлення та підказки поточної сторінки', 'Lokale meldingen en aanwijzingen van de huidige pagina'],
+      proactief: ['Знахідки й пропозиції AI-асистента, які чекають вашого рішення', 'Vondsten en voorstellen van de AI-assistent die op uw besluit wachten'],
     };
     const paar = teksten[k];
     return t(paar[0], paar[1]);
