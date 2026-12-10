@@ -18,18 +18,20 @@ const KANDIDATEN: readonly TermijnOptie[] = [
 ];
 
 export type ServerTermijnCatalogus = {
-  termijnen?: ReadonlyArray<{ id?: unknown; minuten?: unknown }> | null;
-  limits?: { maxDays?: number | null; zonderEinde?: boolean } | null;
+  /** Echte vorm van de server (TERMIJN-001, shared/termijnen.ts): ['1d','7d','30d','90d','altijd']; objecten {id, minuten} blijven ook geldig. */
+  termijnen?: ReadonlyArray<string | { id?: unknown; minuten?: unknown }> | null;
+  limits?: { maxDays?: number | null; zonderEinde?: boolean; termijnen?: ReadonlyArray<string> | null } | null;
 } | null | undefined;
 
 const geldigeMinuten = (m: unknown): m is number => typeof m === 'number' && Number.isFinite(m) && m > 0;
 
 /** De termijnen die deze server echt aanvaardt, in oplopende volgorde; «Завжди» (minuten null) als laatste. */
 export function termijnOptiesVanServer(cat: ServerTermijnCatalogus): TermijnOptie[] {
-  const lijst = cat?.termijnen;
+  const lijst = cat?.termijnen ?? cat?.limits?.termijnen;
   if (Array.isArray(lijst) && lijst.length) {
     const uit: TermijnOptie[] = [];
     for (const t of lijst) {
+      if (typeof t === 'string') { const o = optieUitId(t); if (o) uit.push(o); continue; }
       const id = typeof t?.id === 'string' && /^[a-z0-9-]{1,20}$/.test(t.id) ? t.id : null;
       if (!id) continue;
       if (t.minuten === null) uit.push({ id, minuten: null });
@@ -40,6 +42,13 @@ export function termijnOptiesVanServer(cat: ServerTermijnCatalogus): TermijnOpti
   const max = cat?.limits?.maxDays;
   const zonderEinde = cat?.limits?.zonderEinde === true || max === null;
   return KANDIDATEN.filter((k) => k.minuten === null ? zonderEinde : (max == null || k.minuten <= max * 1440));
+}
+
+/** Een termijn-id van de server: 'altijd' = zonder einde, '<n>d' = n dagen, '<n>u' = n uur; iets anders wordt niet getoond. */
+export function optieUitId(id: string): TermijnOptie | null {
+  if (id === 'altijd') return { id, minuten: null };
+  const m = /^([1-9][0-9]{0,4})(d|u)$/.exec(id);
+  return m ? { id, minuten: Number(m[1]) * (m[2] === 'd' ? 1440 : 60) } : null;
 }
 
 const sorteer = (l: TermijnOptie[]): TermijnOptie[] => [...l].sort((a, b) => (a.minuten ?? Infinity) - (b.minuten ?? Infinity));

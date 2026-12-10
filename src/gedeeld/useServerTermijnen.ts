@@ -27,4 +27,5 @@ export function useServerTermijnen(taal: Taal) {
 }
 
 /** Velden voor /api/owner/ai/grants/add bij een gekozen termijn: minuten null = echt zonder einde. */
-export const termijnVelden = (o: TermijnOptie) => ({ minutes: o.minuten, zonderEinde: o.minuten === null });
+/** Wat de server krijgt: de gekozen termijn-id (TERMIJN-001: 'termijn' gaat vóór 'minutes'); minutes alleen als terugval voor een oudere server. */
+export const termijnVelden = (o: TermijnOptie) => ({ termijn: o.id, ...(o.minuten === null ? {} : { minutes: o.minuten }) });

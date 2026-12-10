@@ -1,5 +1,5 @@
 // Gedeelde termijnkeuze (shared/toestemming-termijn.ts): opties alleen van de server, geen eigen plafond, echte vervaldatum.
-import { optieVoorToestemming, resterendTekst, termijnNaam, termijnOptiesVanServer } from '../../shared/toestemming-termijn';
+import { optieUitId, optieVoorToestemming, resterendTekst, termijnNaam, termijnOptiesVanServer } from '../../shared/toestemming-termijn';
 
 import { checker } from './hulp/nep-google';
 
@@ -21,5 +21,10 @@ export async function main(): Promise<number> {
   check('verlopen', resterendTekst(nu - 1000, nu, 'uk') === 'строк минув');
   check('resterend met datum', /^ще 6 дн\. 3 год \(до \d\d\.12\.2026\)$/.test(resterendTekst(nu + (6 * 1440 + 3 * 60) * 60000, nu, 'uk')));
   check('optie voor toestemming: null → «Завжди», 7 dagen → 7d', optieVoorToestemming(nieuw, nu, null) === 'altijd' && optieVoorToestemming(nieuw, nu, nu + 10080 * 60000) === '7d');
+  // Echte vorm van de server (TERMIJN-001): catalog.termijnen = ['1d','7d','30d','90d','altijd'].
+  const echt = termijnOptiesVanServer({ termijnen: ['1d', '7d', '30d', '90d', 'altijd'] });
+  check('echte servervorm: vijf keuzes, «Завжди» zonder einde als laatste', echt.length === 5 && echt[4].id === 'altijd' && echt[4].minuten === null && echt[3].minuten === 90 * 1440);
+  check('echte servervorm via limits.termijnen werkt ook', termijnOptiesVanServer({ limits: { maxDays: 90, termijnen: ['7d', 'altijd'] } }).map((o) => o.id).join() === '7d,altijd');
+  check('onbekende id wordt niet getoond', optieUitId('zomaar') === null && optieUitId('0d') === null && optieUitId('12u')?.minuten === 720);
   return einde();
 }

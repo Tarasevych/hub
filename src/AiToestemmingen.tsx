@@ -13,6 +13,7 @@ import { alleenMens, geenAi } from './menselijke-actie';
 import './ai-bevestiging/ai-bevestigingen-maquette.css';
 import { TermijnKiezer } from './gedeeld/TermijnKiezer';
 import { resterendTekst, termijnNaam, termijnOptiesVanServer, type ServerTermijnCatalogus } from '../shared/toestemming-termijn';
+import { termijnVelden } from './gedeeld/useServerTermijnen';
 
 type Capability = 'browser.read' | 'browser.navigate' | 'browser.interact' | 'browser.screenshot' | 'browser.console' | 'browser.debug' | 'browser.script' | 'machine.read' | 'machine.write' | 'machine.exec' | 'machine.docker';
 type Grant = { id: string; agentId: string; capability: Capability; domains: string[]; always: boolean; preset: string | null; grantedAt: number; expiresAt: number | null; revokedAt: number | null };
@@ -190,7 +191,7 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
       <div className='ai-blok' {...geenAi}>
         <div className='ai-blok-kop'><h4>{tr('Окремий дозвіл', 'Losse toestemming')}</h4></div>
         <form className='ai-grant-form' onSubmit={alleenMens((e: { preventDefault: () => void }) => { e.preventDefault(); if (!optie) return; void act('add', async () => {
-            const res = await api.post('/api/owner/ai/grants/add', { ...body(), agentId, capability: cap, minutes: optie.minuten, zonderEinde: optie.minuten === null, always, ...(platform === 'browser' && domainList.length ? { domains: domainList } : {}) });
+            const res = await api.post('/api/owner/ai/grants/add', { ...body(), agentId, capability: cap, ...termijnVelden(optie), always, ...(platform === 'browser' && domainList.length ? { domains: domainList } : {}) });
             // Wat de server echt vastlegde (niet wat gevraagd werd): de vervaldatum van de nieuwe toestemming.
             const id = (res.data as { ids?: string[] })?.ids?.[0];
             const lijst = (await api.post('/api/owner/ai/grants/list', body())).data as ListResponse;
