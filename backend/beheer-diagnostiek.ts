@@ -178,7 +178,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
       if (s.stand === 'ok' && r.status === 200) { const t = (await r.tekst()).slice(0, 8000); if (!/"issuer"/.test(t)) s = { stand: 'fout', code: 'GEEN_HTML', detail: 'Опис сервера авторизації без "issuer"' }; }
     } catch (e) { s = netFout(e); }
     let n = -1;
-    try { n = Number((await sys().query(`SELECT count(*) AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND refresh_expires_at > now()`)).rows[0]?.n); } catch { /* geen toegang → zonder aantal */ }
+    try { n = Number((await sys().query(`SELECT count(*) AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`)).rows[0]?.n); } catch { /* geen toegang → zonder aantal */ }
     return { ...s, detail: `${s.detail || ''}${n >= 0 ? ` · активних токенів: ${n}` : ''}`.replace(/^ · /, '') };
   },
   'verb-mcp': uitServer('mcp-deur'),
@@ -220,7 +220,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
   'ai-verbindingen': async () => {
     const rows = (await sys().query(
       `SELECT client_name, count(*)::int AS n, max(last_used_at) AS laatst
-         FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND refresh_expires_at > now() GROUP BY client_name ORDER BY n DESC LIMIT 5`)).rows;
+         FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()) GROUP BY client_name ORDER BY n DESC LIMIT 5`)).rows;
     if (!rows.length) return { stand: 'ok', code: 'TOKENS_GEEN', detail: 'Активних підключень немає' };
     const delen = rows.map((r) => `${String(r.client_name).replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 30)} ×${r.n}`);
     const laatst = Math.max(...rows.map((r) => (r.laatst ? new Date(r.laatst).getTime() : 0)));
@@ -233,7 +233,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
         `SELECT count(*) FILTER (WHERE v.verloopt_op > now())::int AS geldig,
                 count(*) FILTER (WHERE v.verloopt_op > now() AND v.verloopt_op < now() + interval '24 hours')::int AS bijna,
                 count(*) FILTER (WHERE v.verloopt_op > now() AND v.soort = 'mcp-koppeling'
-                                   AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.id::text = v.onderwerp AND t.revoked_at IS NULL AND t.refresh_expires_at > now()))::int AS wees
+                                   AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.id::text = v.onderwerp AND t.revoked_at IS NULL AND (t.refresh_expires_at IS NULL OR t.refresh_expires_at > now())))::int AS wees
            FROM app.uitrol_voorbereiders v WHERE v.ingetrokken_op IS NULL`)).rows[0];
     } catch { return { stand: 'onbekend', code: 'GEEN_TOEGANG', detail: 'Таблиця дозволів недоступна' }; }
     const geldig = Number(r.geldig), bijna = Number(r.bijna), wees = Number(r.wees);

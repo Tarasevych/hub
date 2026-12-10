@@ -547,7 +547,7 @@ export async function rpcDelete(slug: string, authorization: string | undefined)
 export type BeheerFout = 'AGENT_ONBEKEND' | 'KANT_BEHEER_ALLEEN_EIGENAAR' | 'TECH_PROFIEL_VEREIST';
 
 /** Een verbinding via de serverdeur (deploy/mcp/server.mjs), teruggebracht tot wat de pagina van één agent nodig heeft. */
-export type DeurStand = { id: string; klant: string; deur: string; laatst: number; refreshTot: number };
+export type DeurStand = { id: string; klant: string; deur: string; laatst: number; /** null = zonder einde (TERMIJN-001) */ refreshTot: number | null };
 
 /**
  * De verbindingen via de serverdeur per AI-klant — alleen voor de eigenaar (de deur is sitebeheer). null = onbekend: geen
@@ -563,7 +563,7 @@ async function deurPerSlug(userId: string): Promise<Map<AgentSlug, DeurStand[]> 
       const klant = klantVan(v.klant);
       const agent = V2_AGENTEN.find((a) => a.klant === klant);
       if (!agent) continue;
-      uit.set(agent.slug, [...(uit.get(agent.slug) ?? []), { id: String(v.id), klant: String(v.klant), deur: String(v.deur || ''), laatst: Number(v.laatst) || 0, refreshTot: Number(v.refreshTot) || 0 }]);
+      uit.set(agent.slug, [...(uit.get(agent.slug) ?? []), { id: String(v.id), klant: String(v.klant), deur: String(v.deur || ''), laatst: Number(v.laatst) || 0, refreshTot: v.refreshTot === null ? null : Number(v.refreshTot) || 0 }]);
     }
     return uit;
   } catch { return null; }

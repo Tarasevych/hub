@@ -16,7 +16,7 @@ import { resterendTekst, termijnNaam, termijnOptiesVanServer, type ServerTermijn
 import { termijnVelden } from './gedeeld/useServerTermijnen';
 
 type Capability = 'browser.read' | 'browser.navigate' | 'browser.interact' | 'browser.screenshot' | 'browser.console' | 'browser.debug' | 'browser.script' | 'machine.read' | 'machine.write' | 'machine.exec' | 'machine.docker';
-type Grant = { id: string; agentId: string; capability: Capability; domains: string[]; always: boolean; preset: string | null; grantedAt: number; expiresAt: number | null; revokedAt: number | null };
+type Grant = { id: string; agentId: string; capability: Capability; domains: string[]; always: boolean; preset: string | null; grantedAt: number; /** null = zonder einde («Завжди») */ expiresAt: number | null; termijn?: string | null; revokedAt: number | null };
 type Preset = { uk: string; nl: string; minutes: number; browser: Capability[]; machine: Capability[] };
 type ListResponse = { settings: { blocked: boolean; epoch: number }; grants: Grant[]; catalog: { destructive: Capability[]; presets: Record<string, Preset>; limits: { maxDays?: number | null; zonderEinde?: boolean } } & NonNullable<ServerTermijnCatalogus> };
 

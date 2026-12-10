@@ -40,7 +40,7 @@ import AgentVerbinden from './AgentVerbinden';
 import { ondertekenAgentBeleidInPlaats } from './beleid-ondertekenen';
 import TabTokens from './TabTokens';
 import { JournaalLijst } from './Journaal';
-import { inRuimte, isoMs, useDeurTokens, useJournaal } from './gegevens';
+import { inRuimte, useDeurTokens, useJournaal, tokenLevend } from './gegevens';
 import { foutTekst } from './fouten';
 import { GevaarKnop, Melding, useActies } from './ui';
 import BevestigingenPaneel from '../ai-bevestiging/BevestigingenPaneel';
@@ -791,7 +791,7 @@ export default function AgentPagina({ tr, slug, terug }: { tr: Tr; slug: AgentSl
   // «Claude Code» bij de juiste agent terechtkomen. Een token met een vrije naam («ноутбук Олени») hoort bij geen enkele agent
   // en blijft op het algemene tabblad «Токени» staan.
   const eigenTokens = useMemo(() => inRuimte(tok.data?.tokens, 'prive').filter((t) => agentSlugUitNaam(t.name) === slug), [tok.data, slug]);
-  const actieveTokens = eigenTokens.filter((t) => !t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu).length;
+  const actieveTokens = eigenTokens.filter((t) => tokenLevend(t, nu)).length;
   const journaal = useJournaal(useMemo(() => ({ soort: '', onderwerp: '', limit: 80 }), []), true, versie);
   const eigenEvents = useMemo(() => (journaal.items ?? []).filter((e) => agentVanItem(e) === slug), [journaal.items, slug]);
 

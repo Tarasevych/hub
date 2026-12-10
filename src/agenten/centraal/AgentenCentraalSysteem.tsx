@@ -58,7 +58,7 @@ import {
   type AiAgentInstellingen,
   type AgentKlantProfiel,
 } from '../../../shared/agenten-systeem-model';
-import { inRuimte, isoMs, useDeurTokens, useOverzicht } from '../gegevens';
+import { inRuimte, tokenLevend, useDeurTokens, useOverzicht } from '../gegevens';
 import { isRechtFout, RECHT_UITLEG } from '../fouten';
 import { wisAgentAnkers, zetAgentAnkers } from '../anker-bron';
 import { koppelVraag, ontgrendelDoel } from '../agenten-hash';
@@ -569,7 +569,7 @@ export default function AgentenCentraalSysteem({
     const nuMs = Date.now();
     const oauthPrive = (overzichtPrive?.oauth ?? []).filter((g) => g.status === 'active').length;
     const oauthTech = inRuimte(ov.data?.oauth, 'technisch').filter((g) => g.status === 'active').length;
-    const tokOk = (x: { revokedAt?: string; expiresAt?: string }) => !x.revokedAt && (isoMs(x.expiresAt) ?? 0) > nuMs;
+    const tokOk = (x: { revokedAt?: string | null; expiresAt?: string | null }) => tokenLevend(x, nuMs);
     const pcs = apparaten.filter((a) => a.platform !== 'browser');
     return matrixInvoer({
       techProfiel: techAan,

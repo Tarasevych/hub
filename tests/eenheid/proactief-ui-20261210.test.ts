@@ -28,7 +28,7 @@ export async function main(): Promise<number> {
   });
 
   // ---------------------------------------------------------------- 1. strijk → verzoek
-  check('vijf keuzes in de strijk, met «altijd»', TERMIJN_KEUZES.join(',') === 'uit,1d,7d,30d,altijd');
+  check('zes keuzes in de strijk, met 90 dagen en «altijd»', TERMIJN_KEUZES.join(',') === 'uit,1d,7d,30d,90d,altijd');
   for (const k of ['1d', '7d', '30d', 'altijd'] as const) {
     const v = termijnNaarVerzoek([], bron, 'concept.mail', k, nu);
     check('keuze ' + k + ' → verlenen met termijn ' + k, v?.naam === 'toestemming/verlenen' && v.invoer.termijn === k);

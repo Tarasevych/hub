@@ -77,7 +77,7 @@ export const standaardBronnen: AccountBronnen = {
   ai: async (id) => {
     const r = (await sys().query(
       `SELECT count(*)::int AS n, count(*) FILTER (WHERE refresh_expires_at < now() + interval '3 days')::int AS bijna
-         FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now()`, [id])).rows[0];
+         FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, [id])).rows[0];
     return { actief: Number(r?.n || 0), bijnaVerlopen: Number(r?.bijna || 0) };
   },
   apparaten: async (id) => {

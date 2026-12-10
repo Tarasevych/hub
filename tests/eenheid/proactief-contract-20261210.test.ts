@@ -29,7 +29,7 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- 1. termijnen
   check('«altijd» geeft verloopt = null (zonder einde)', verlooptOpVan('altijd', nu) === null);
   check('1d / 7d / 30d geven precies 1 / 7 / 30 dagen', verlooptOpVan('1d', nu) === nu + DAG && verlooptOpVan('7d', nu) === nu + 7 * DAG && verlooptOpVan('30d', nu) === nu + 30 * DAG);
-  check('termijnen: 1d, 7d, 30d, altijd (en niets anders)', TERMIJNEN.join(',') === '1d,7d,30d,altijd');
+  check('termijnen: 1d, 7d, 30d, 90d, altijd (dezelfde als de rest van de site)', TERMIJNEN.join(',') === '1d,7d,30d,90d,altijd');
   const altijd = { termijn: 'altijd' as const, verlooptOp: null, ingetrokkenOp: null };
   check('toestemming «altijd» blijft actief, ook na tien jaar', toestemmingActief(altijd, nu + 3650 * DAG) && toestemmingStand(altijd, nu + 3650 * DAG) === 'altijd');
   const week = { termijn: '7d' as const, verlooptOp: nu + 7 * DAG, ingetrokkenOp: null };

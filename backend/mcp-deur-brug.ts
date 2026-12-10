@@ -66,7 +66,7 @@ export async function deurBesluit(rid: string, approve: boolean, duur: DuurId, w
   if (r.status !== 200 || typeof r.data?.redirect !== 'string') throw new DeurFout('DEUR_FOUT');
   return { redirect: r.data.redirect };
 }
-export type DeurVerbinding = { id: string; klant: string; deur: string; duur: string; aangemaakt: number; laatst: number; accessTot: number; refreshTot: number; wie: { id: string; email: string } | null; via: string };
+export type DeurVerbinding = { id: string; klant: string; deur: string; duur: string; aangemaakt: number; laatst: number; /** null = zonder einde (TERMIJN-001) */ accessTot: number | null; refreshTot: number | null; wie: { id: string; email: string } | null; via: string };
 export async function deurVerbindingen(): Promise<DeurVerbinding[]> {
   const r = await deur('GET', '/intern/verbindingen');
   if (r.status !== 200 || !Array.isArray(r.data?.verbindingen)) throw new DeurFout('DEUR_FOUT');

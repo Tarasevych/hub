@@ -110,7 +110,7 @@ export type AiToegangSamenvatting = {
     browsersActief: number;
   };
   verbindingen: Array<{ id: string; naam: string; scope: string; laatstGebruiktOp: number }>;
-  toestemmingen: Array<{ id: string; agentId: string; mogelijkheid: string; altijd: boolean; verlooptOp: number }>;
+  toestemmingen: Array<{ id: string; agentId: string; mogelijkheid: string; altijd: boolean; verlooptOp: number | null }>;
   apparaten: Array<{ id: string; naam: string; platform: string; online: boolean; laatstGezienOp: number }>;
   browser: { totaal: number; actief: number };
 };
@@ -138,7 +138,7 @@ export const haalAiToegangSamenvatting = (force = false) => viaBak(aiToegangBak,
     toestemmingen: Array.isArray(d.toestemmingen)
       ? d.toestemmingen.map((t) => {
           const o = (t || {}) as Record<string, unknown>;
-          return { id: String(o.id || ''), agentId: String(o.agentId || ''), mogelijkheid: String(o.mogelijkheid || ''), altijd: o.altijd === true, verlooptOp: Number(o.verlooptOp || 0) };
+          return { id: String(o.id || ''), agentId: String(o.agentId || ''), mogelijkheid: String(o.mogelijkheid || ''), altijd: o.altijd === true, verlooptOp: o.verlooptOp == null ? null : Number(o.verlooptOp) };
         })
       : [],
     apparaten: Array.isArray(d.apparaten)

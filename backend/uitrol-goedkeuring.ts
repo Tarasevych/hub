@@ -207,12 +207,12 @@ async function onderwerpControleren(soort: Soort, onderwerp: string, eigenaarId 
   // Updates voorbereiden raakt de server: alleen een token of koppeling uit de TECHNISCHE ruimte (0042) komt in aanmerking.
   // Een privéverbinding krijgt dit recht nooit, ook niet van de eigenaar — zo kan een AI in de accountruimte de site niet raken.
   if (soort === 'agenttoken') {
-    const { rows } = await sys().query(`SELECT id, user_id, name, prefix, ruimte FROM app.mcp_console_tokens WHERE id::text = $1 AND revoked_at IS NULL AND expires_at > now()`, [onderwerp]);
+    const { rows } = await sys().query(`SELECT id, user_id, name, prefix, ruimte FROM app.mcp_console_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())`, [onderwerp]);
     if (!rows[0]) fout('ONDERWERP_ONBEKEND', 404);
     if (ruimteOf(rows[0].ruimte) !== 'technisch') fout('RUIMTE_PRIVE', 409);
     return { id: String(rows[0].id), accountId: String(rows[0].user_id), label: tekst(`${rows[0].name} (${rows[0].prefix}…)`, 80) };
   }
-  const { rows } = await sys().query(`SELECT id, user_id, client_name, ruimte FROM app.mcp_oauth_tokens WHERE id::text = $1 AND revoked_at IS NULL AND refresh_expires_at > now()`, [onderwerp]);
+  const { rows } = await sys().query(`SELECT id, user_id, client_name, ruimte FROM app.mcp_oauth_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, [onderwerp]);
   if (!rows[0]) fout('ONDERWERP_ONBEKEND', 404);
   if (ruimteOf(rows[0].ruimte) !== 'technisch') fout('RUIMTE_PRIVE', 409);
   return { id: String(rows[0].id), accountId: String(rows[0].user_id), label: tekst(rows[0].client_name || 'MCP', 80) };
@@ -468,7 +468,7 @@ async function kandidaten(zoek = '') {
   let koppelingen: Array<{ id: string; label: string }> = [];
   try {
     koppelingen = (await sys().query(`SELECT o.id, o.client_name, r.data->>'email' AS email FROM app.mcp_oauth_tokens o LEFT JOIN app.records r ON r.tbl = 'users' AND r.id = o.user_id
-      WHERE o.revoked_at IS NULL AND o.refresh_expires_at > now() AND o.ruimte = 'technisch' ORDER BY o.created_at DESC LIMIT 100`)).rows
+      WHERE o.revoked_at IS NULL AND (o.refresh_expires_at IS NULL OR o.refresh_expires_at > now()) AND o.ruimte = 'technisch' ORDER BY o.created_at DESC LIMIT 100`)).rows
       .map((r) => ({ id: String(r.id), label: tekst(`${r.client_name || 'MCP'} · ${r.email || ''}`, 120) }));
   } catch { koppelingen = []; }
   const agents = V2_AGENTEN.map((a) => ({ id: a.slug, label: a.naam }));
@@ -477,8 +477,8 @@ async function kandidaten(zoek = '') {
   let uitgesloten = { koppelingenPrive: 0, tokensPrive: 0 };
   try {
     uitgesloten = {
-      koppelingenPrive: Number((await sys().query(`SELECT count(*)::int AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND refresh_expires_at > now() AND ruimte <> 'technisch'`)).rows[0]?.n || 0),
-      tokensPrive: Number((await sys().query(`SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE revoked_at IS NULL AND expires_at > now() AND ruimte <> 'technisch'`)).rows[0]?.n || 0),
+      koppelingenPrive: Number((await sys().query(`SELECT count(*)::int AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()) AND ruimte <> 'technisch'`)).rows[0]?.n || 0),
+      tokensPrive: Number((await sys().query(`SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) AND ruimte <> 'technisch'`)).rows[0]?.n || 0),
     };
   } catch { /* alleen uitleg; mag nooit het overzicht breken */ }
   return { accounts, accountsTotaal, accountsAfgekapt: accountsTotaal > accounts.length, accountsZoek: term, agenttokens: tokens, koppelingen, agents, uitgesloten };

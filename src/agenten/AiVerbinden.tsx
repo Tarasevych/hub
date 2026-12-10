@@ -14,9 +14,9 @@ import { DUREN, KLANTEN, duur as duurVan, type DuurId, type KlantId } from '../.
 import { RUIMTE_NAAM, RUIMTE_UITLEG, type AiRuimte } from '../../shared/ai-ruimte';
 import { agentVoorKlant, oudAgentUrl, OUD_GEDEELD_URL } from '../../shared/connector-v2/agenten';
 import { aiLogo } from './gegevens';
+import { SITE_TERMIJNEN, SITE_TERMIJN_NAAM, isSiteTermijn, type SiteTermijn } from '../../shared/termijnen';
 import { adressen, EenKlikFout, verbindInEenKlik, type Doel } from './een-klik';
 import { Knop, Melding, Segment, useActies } from './ui';
-import { resterendTekst } from '../../shared/toestemming-termijn';
 // SEC-002 extensie-02/-09 (g10a-2/-3): een AI geeft zichzelf geen token (zone + alleen een echte klik) en leest het verse token niet.
 import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
 import './agenten-toegang-maquette.css';
@@ -97,16 +97,17 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
   // TOK-01 (audit 19.10): eigen naam voor het token (bv. «ноутбук Олени»); leeg = de naam van de AI-client. `klant` blijft het
   // bord-id, zodat het sitebeleid (AGENT_UIT/METHODE_UIT) niet van de vrije naam afhangt.
   const [tokenNaam, setTokenNaam] = useState('');
+  const [tokenTermijn, setTokenTermijn] = useState<SiteTermijn | ''>('');
   const handmatig = () => acties.voerUit('handmatig', async () => {
-    const r = await api.post('/api/mcp/tokens', { ...sessionBody(), name: tokenNaam.trim().slice(0, 80) || (k.id === 'overig' ? 'agent' : k.id), klant: k.id, ...(technisch ? { ruimte: 'technisch' } : {}) });
+    const r = await api.post('/api/mcp/tokens', { ...sessionBody(), name: tokenNaam.trim().slice(0, 80) || (k.id === 'overig' ? 'agent' : k.id), klant: k.id, termijn: tokenTermijn, ...(technisch ? { ruimte: 'technisch' } : {}) });
     const tok = String(r.data?.token?.token || '');
-    // De vervaldatum komt van de server (token.expiresAt; null = zonder einde), nooit een vaste waarde van deze pagina.
-    const ruw = r.data?.token?.expiresAt;
-    const verloopt = ruw === null ? null : typeof ruw === 'string' || typeof ruw === 'number' ? new Date(ruw).getTime() : NaN;
-    setRes({ soort: 'token', token: tok, verloopt: Number.isFinite(verloopt) ? verloopt : null, endpoint: adres, naam: k.naam });
+    // De server is de bron: expiresAt null = zonder einde.
+    const eindIso = r.data?.token?.expiresAt as string | null | undefined;
+    const verloopt = eindIso ? Date.parse(eindIso) : null;
+    setRes({ soort: 'token', token: tok, verloopt, endpoint: adres, naam: k.naam });
     await naActie();
-    const stand = resterendTekst(Number.isFinite(verloopt) || verloopt === null ? verloopt : undefined, Date.now(), tr('uk', 'nl') === 'uk' ? 'uk' : 'nl');
-    return tr(`Токен для ${k.naam} випущено. Діє: ${stand || '—'}. Скопіюйте його зараз — потім буде видно лише префікс.`, `Token voor ${k.naam} uitgegeven. Geldt: ${stand || '—'}. Kopieer het nu — daarna is alleen het voorvoegsel zichtbaar.`);
+    const duur = verloopt === null ? tr('діє завжди — до відкликання або «Стоп»', 'altijd geldig — tot intrekken of «Stop»') : tr(`діє до ${new Date(verloopt).toLocaleString()}`, `geldig tot ${new Date(verloopt).toLocaleString()}`);
+    return tr(`Токен для ${k.naam} випущено: ${duur}. Скопіюйте його зараз — потім буде видно лише префікс.`, `Token voor ${k.naam} uitgegeven: ${duur}. Kopieer het nu — daarna is alleen het voorvoegsel zichtbaar.`);
   }, ['Не вдалося випустити токен', 'Token uitgeven mislukt']);
 
   const config = res ? JSON.stringify({ mcpServers: { 'mijn-ruimte': { url: res.endpoint, headers: { Authorization: `Bearer ${res.token}` } } } }, null, 2) : '';
@@ -185,14 +186,22 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
 
       {methode === 'handmatig' ? (
         <div className='ag-verbind-paneel' data-paneel='handmatig'>
-          <p>{tr(`Сайт випустить токен для ${k.naam} (строк дії покаже сервер одразу після випуску). Вставте його в конфігурацію клієнта як заголовок Authorization: Bearer …, адреса: `, `De site geeft een token voor ${k.naam} uit (de server toont meteen hoe lang het geldig is). Zet het in de configuratie van de client als kop Authorization: Bearer …, adres: `)}<code>{adres}</code></p>
+          <p>{tr(`Сайт випустить токен для ${k.naam} на обраний вами строк. Вставте його в конфігурацію клієнта як заголовок Authorization: Bearer …, адреса: `, `De site geeft een token voor ${k.naam} uit voor de termijn die u kiest. Zet het in de configuratie van de client als kop Authorization: Bearer …, adres: `)}<code>{adres}</code></p>
           {doel.soort === 'deur' ? <small className='hub-meta'>{tr('Двері сервера приймають лише токени власника сервера.', 'De serverdeur accepteert alleen tokens van de eigenaar van de server.')}</small> : null}
           <label className='ag-veld' data-veld='token-naam'>
             <span>{tr('Назва токена (необов’язково)', 'Naam van het token (optioneel)')}</span>
             <input type='text' maxLength={80} value={tokenNaam} onChange={(e) => setTokenNaam(e.target.value)} placeholder={k.id === 'overig' ? tr('напр. ноутбук Олени', 'bv. laptop van Olena') : k.naam} data-token-naam='1' />
           </label>
+          <label className='ag-veld' data-veld='token-termijn'>
+            <span>{tr('Строк дії токена (обов’язково)', 'Geldigheid van het token (verplicht)')}</span>
+            <select value={tokenTermijn} onChange={(e) => setTokenTermijn(isSiteTermijn(e.target.value) ? e.target.value : '')} data-token-termijn='1'>
+              <option value=''>{tr('Оберіть строк…', 'Kies een termijn…')}</option>
+              {SITE_TERMIJNEN.map((t) => <option key={t} value={t}>{tr(SITE_TERMIJN_NAAM[t][0], SITE_TERMIJN_NAAM[t][1])}</option>)}
+            </select>
+            {tokenTermijn === 'altijd' ? <small className='hub-meta'>{tr('«Завжди»: токен не закінчується сам. Діє, доки ви його не відкличете або не натиснете «Стоп». Зручно для постійного агента; ризик — якщо токен витече, він працюватиме, поки ви його не відкличете.', '«Altijd»: het token verloopt niet vanzelf. Het geldt tot u het intrekt of op «Stop» drukt. Handig voor een vaste agent; risico — lekt het token, dan werkt het tot u het intrekt.')}</small> : null}
+          </label>
           <div className='ag-knoppen'>
-            <Knop toon='primary' icoon={<KeyRound />} bezig={acties.bezig === 'handmatig'} disabled={!magTokens} onClick={alleenMens(() => void handmatig())} data='token-nieuw'>{tr('Випустити токен', 'Token uitgeven')}</Knop>
+            <Knop toon='primary' icoon={<KeyRound />} bezig={acties.bezig === 'handmatig'} disabled={!magTokens || !tokenTermijn} onClick={alleenMens(() => void handmatig())} data='token-nieuw'>{tr('Випустити токен', 'Token uitgeven')}</Knop>
             {!magTokens ? <small className='hub-meta'>{tr('Випуск токенів вимкнено у файлі дозволів сервера.', 'Tokens uitgeven staat uit in het rechtenbestand van de server.')}</small> : null}
           </div>
         </div>
@@ -204,7 +213,7 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
         <div className='ag-kaart ag-vers' data-vers-token='1' {...verborgenVoorAi}>
           <b>{tr(`Токен для ${res.naam} — видно лише зараз`, `Token voor ${res.naam} — alleen nu zichtbaar`)}</b>
           <span className='ag-verbind-adres'><code className='hub-code' data-token='1'>{res.token}</code><Kopieer tekst={res.token} tr={tr} data='token-kopieer' /></span>
-          <small className='hub-meta'>{res.verloopt && res.verloopt - Date.now() < 50 * 365 * 86_400_000 ? tr(`Діє до ${new Date(res.verloopt).toLocaleString()}`, `Geldig tot ${new Date(res.verloopt).toLocaleString()}`) : tr('Діє до відкликання', 'Geldig tot intrekken')}{res.refresh ? tr(' · клієнт із OAuth поновлює його сам (refresh-токен не показуємо)', ' · een client met OAuth vernieuwt het zelf (het refresh-token tonen we niet)') : ''}</small>
+          <small className='hub-meta'>{res.verloopt !== null ? tr(`Діє до ${new Date(res.verloopt).toLocaleString()}`, `Geldig tot ${new Date(res.verloopt).toLocaleString()}`) : tr('Діє до відкликання', 'Geldig tot intrekken')}{res.refresh ? tr(' · клієнт із OAuth поновлює його сам (refresh-токен не показуємо)', ' · een client met OAuth vernieuwt het zelf (het refresh-token tonen we niet)') : ''}</small>
           {kort ? <p className='ag-verbind-let' role='note'>{tr('Цей токен короткий. Для статичної конфігурації оберіть довший термін вище або вставте адресу в клієнт — він сам поновлюватиме доступ.', 'Dit token is kort geldig. Kies voor een vaste configuratie hierboven een langere duur, of plak het adres in de client — die vernieuwt zelf.')}</p> : null}
           <details className='ag-verbind-snippet'><summary>{tr('Конфігурація (Cursor / mcp.json та інші)', 'Configuratie (Cursor / mcp.json en andere)')}</summary><pre><code>{config}</code></pre><Kopieer tekst={config} tr={tr} data='config-kopieer' /></details>
           <details className='ag-verbind-snippet'><summary>{tr('Перевірити з терміналу (curl)', 'Testen vanuit de terminal (curl)')}</summary><pre><code>{curl}</code></pre><Kopieer tekst={curl} tr={tr} /></details>

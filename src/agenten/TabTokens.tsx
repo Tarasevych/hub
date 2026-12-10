@@ -8,7 +8,7 @@ import { KeyRound, Trash2 } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { Logo, type Tr } from '../mcp-ui';
-import { aiLogo, inRuimte, isoMs, type DeurToken } from './gegevens';
+import { aiLogo, inRuimte, isoMs, type DeurToken, tokenLevend } from './gegevens';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Melding, Rij, Tech, useActies } from './ui';
 import AiVerbinden from './AiVerbinden';
 import type { KlantId } from '../../shared/ai-verbinding';
@@ -26,7 +26,7 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
   const nu = Date.now();
   // Alleen tokens van de privéruimte: technische tokens (server) staan op mcp.*/verbindingen.
   const eigen = inRuimte(data?.tokens, 'prive');
-  const actief = eigen.filter((t) => !t.revokedAt && (t.expiresAt == null || (isoMs(t.expiresAt) ?? 0) > nu));
+  const actief = eigen.filter((t) => tokenLevend(t, nu));
   const weg = eigen.filter((t) => !actief.includes(t));
 
   const intrekken = (t: DeurToken) => acties.voerUit(`tok:${t.id}`, async () => {
@@ -50,7 +50,7 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
           [tr('ID токена', 'Token-id'), <code>{t.id}</code>], [tr('Префікс', 'Voorvoegsel'), <code>{t.prefix}…</code>],
           [tr('Дозволи', 'Rechten'), <code>{Array.isArray(t.scopes) ? t.scopes.join(' ') : String(t.scopes ?? '—')}</code>],
           [tr('Викликів', 'Aanroepen'), String(t.calls)], [tr('Створено', 'Gemaakt'), exact(isoMs(t.createdAt))], [tr('Остання активність', 'Laatste activiteit'), exact(isoMs(t.lastSeenAt))],
-          [tr('Діє до', 'Geldig tot'), t.expiresAt == null ? tr('безстроково', 'zonder einde') : exact(isoMs(t.expiresAt))], t.revokedAt ? [tr('Відкликано', 'Ingetrokken'), exact(isoMs(t.revokedAt))] : null,
+          [tr('Діє до', 'Geldig tot'), t.expiresAt === null ? tr('Завжди (без кінця)', 'Altijd (zonder einde)') : exact(isoMs(t.expiresAt))], t.revokedAt ? [tr('Відкликано', 'Ingetrokken'), exact(isoMs(t.revokedAt))] : null,
           [tr('Як користуватися', 'Gebruik'), <code>Authorization: Bearer {t.prefix}…</code>],
         ]} />
       </Rij>

@@ -47,6 +47,7 @@ export const TERMIJN_NAAM: Record<TermijnKeuze, Tweetalig> = {
   '1d': ['1 день', '1 dag'],
   '7d': ['7 днів', '7 dagen'],
   '30d': ['30 днів', '30 dagen'],
+  '90d': ['90 днів', '90 dagen'],
   altijd: ['Завжди (без строку)', 'Altijd (zonder einde)'],
 };
 export const TERMIJN_UITLEG: Record<TermijnKeuze, Tweetalig> = {
@@ -54,6 +55,7 @@ export const TERMIJN_UITLEG: Record<TermijnKeuze, Tweetalig> = {
   '1d': ['Діє добу від моменту вибору, потім вимикається сам.', 'Geldt één dag vanaf nu en schakelt dan zelf uit.'],
   '7d': ['Діє тиждень, потім вимикається сам.', 'Geldt een week en schakelt dan zelf uit.'],
   '30d': ['Діє 30 днів, потім вимикається сам.', 'Geldt 30 dagen en schakelt dan zelf uit.'],
+  '90d': ['Діє 90 днів, потім вимикається сам.', 'Geldt 90 dagen en schakelt dan zelf uit.'],
   altijd: [
     'Діє без строку, доки ви самі не зупините. Кнопка «Зупинити» завжди поруч.',
     'Geldt zonder einddatum totdat u zelf stopt. De knop «Stoppen» staat altijd binnen handbereik.',

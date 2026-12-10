@@ -71,7 +71,7 @@ export function sleutelsUitScopes(kanten: readonly Kant[], scopes: readonly stri
   return schoon(uit, kanten);
 }
 
-export type OudeGrant = { id: string; clientId: string; clientName: string; ruimte: 'prive' | 'technisch'; scopes: string[]; createdAt: number; lastUsedAt: number | null; expiresAt: number };
+export type OudeGrant = { id: string; clientId: string; clientName: string; ruimte: 'prive' | 'technisch'; scopes: string[]; createdAt: number; lastUsedAt: number | null; /** null = zonder einde */ expiresAt: number | null };
 
 /** Nog geldige /mcp-grants (agent IS NULL) van deze mens; optioneel alleen die van één klant. */
 async function oudeGrants(userId: string): Promise<OudeGrant[]> {
@@ -79,11 +79,11 @@ async function oudeGrants(userId: string): Promise<OudeGrant[]> {
     `SELECT t.id::text AS id, t.client_id, t.client_name, t.ruimte, t.created_at, t.last_used_at, t.refresh_expires_at, COALESCE(a.scopes, '{}'::text[]) AS scopes
        FROM app.mcp_oauth_tokens t
        LEFT JOIN app.ai_toegang a ON a.soort = 'mcp-koppeling' AND a.onderwerp_id = t.id::text
-      WHERE t.user_id = $1 AND t.agent IS NULL AND t.revoked_at IS NULL AND t.refresh_expires_at > now()
+      WHERE t.user_id = $1 AND t.agent IS NULL AND t.revoked_at IS NULL AND (t.refresh_expires_at IS NULL OR t.refresh_expires_at > now())
       ORDER BY t.created_at DESC`, [userId]);
   return rows.map((r) => ({
     id: String(r.id), clientId: String(r.client_id || ''), clientName: String(r.client_name || ''), ruimte: ruimteOf(r.ruimte), scopes: Array.isArray(r.scopes) ? r.scopes.map(String) : [],
-    createdAt: new Date(r.created_at).getTime(), lastUsedAt: r.last_used_at ? new Date(r.last_used_at).getTime() : null, expiresAt: new Date(r.refresh_expires_at).getTime(),
+    createdAt: new Date(r.created_at).getTime(), lastUsedAt: r.last_used_at ? new Date(r.last_used_at).getTime() : null, expiresAt: r.refresh_expires_at ? new Date(r.refresh_expires_at).getTime() : null,
   }));
 }
 

@@ -38,7 +38,7 @@ type Sess = { user: { id: string; email?: string; status?: string; role?: string
 type RequireSession = (event: Record<string, unknown>, body: unknown) => Promise<Sess | { errorCode: string }>;
 
 export type Toestand = 'verbonden' | 'ingesteld' | 'niet' | 'fout' | 'onbekend';
-export type Levend = { toestand: Toestand; code: string; detail: string; n?: number; tot?: number; laatstGebruikt?: number | null; gecontroleerdOp?: number };
+export type Levend = { toestand: Toestand; code: string; detail: string; n?: number; /** null = zonder einde (TERMIJN-001) */ tot?: number | null; laatstGebruikt?: number | null; gecontroleerdOp?: number };
 
 /** UI-013: IMAP-aanbieder (shared/mail-aanbieders.ts) → catalogus-id. Onbekende/overige aanbieders tellen als «IMAP / SMTP». */
 const IMAP_NAAR_CATALOGUS: Record<string, string> = { icloud: 'icloud-mail', yahoo: 'yahoo-mail', proton: 'proton-mail', outlook: 'outlook-mail' };
@@ -80,7 +80,8 @@ export async function levendVoor(i: Integratie, userId: string, email: string, c
     const lijst = await actieveKoppelingen(userId, slug);
     if (!lijst.length) return { toestand: 'niet', code: 'AGENT_GEEN', detail: 'Geen actieve koppeling van dit account.' };
     const laatste = lijst.reduce((m, x) => Math.max(m, x.lastUsedAt ?? 0), 0);
-    const tot = lijst.reduce((m, x) => Math.max(m, x.expiresAt), 0);
+    // TERMIJN-001: één koppeling zonder einde → tot = null («до відкликання»).
+    const tot = lijst.some((x) => x.expiresAt === null) ? null : lijst.reduce((m, x) => Math.max(m, x.expiresAt ?? 0), 0);
     return { toestand: 'verbonden', code: 'AGENT_ACTIEF', n: lijst.length, detail: `${lijst.length} actieve koppeling(en).`, tot, laatstGebruikt: laatste || null };
   }
   const vaultId = VAULT_ID[k];

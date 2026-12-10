@@ -3,12 +3,13 @@
 //  - elke route vraagt een goedgekeurd account (status 'approved'); serverbrede zaken (gezondheid, release, archief, back-ups,
 //    serverbestanden lezen) alleen de eigenaar (rol 'owner');
 //  - bord, notities, agenttokens en verkeerslog per gebruiker in de database (0019, strikte RLS) in plaats van één gedeeld bestand;
-//  - tokens alleen als sha256, met vervaldatum (30 dagen); uitgeven vraagt step-up;
+//  - tokens alleen als sha256, met de gekozen termijn (1/7/30/90 dagen of «Завжди» = NULL); uitgeven vraagt step-up;
 //  - rechten (vlaggen) zijn alleen-lezen: ze staan in /etc/mijn-ruimte/mcp-rechten.json (root), de site kan ze niet wijzigen;
 //  - geen deur-aanroepen, geen bridge-token, geen klad (staging), geen install/backup-hulpmiddelen meer: uitrollen gaat alleen
 //    via een ondertekend pakket (deploy/RUNBOOK-VEILIGE-UITROL.md);
 //  - het archief is age-versleuteld en staat in een root-map; er blijven twee generaties over. Downloaden alleen door de eigenaar
 //    na step-up via een eenmalige willekeurige downloadId (5 minuten).
+import { isSiteTermijn, termijnMinuten, type SiteTermijn } from '../shared/termijnen';
 import { huidigeRuimte } from './mcp-namens';
 import { ruimteVanSessie, scheidingAan } from './ruimte-sessie';
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -26,7 +27,7 @@ import { aiPoortNu, ruimteUitVerzoek } from "./ai-ruimte-poort";
 import { veiligeToolFout } from "./mcp-console-fout"; /* SEC-002 toets-g10d №5 */
 import { leesStaat } from "./ai-site-schakelaars";
 import { connectGeweigerd, klantUit, verbindingGeweigerd } from "../shared/ai-agent-bord";
-import { geefStandaard, isOntbrekendeTabel, magTool, verwijderToegang } from "./ai-toegang";
+import { geefStandaard, isOntbrekendeTabel, leesToegang, magTool, verwijderToegang, zetToegang } from "./ai-toegang";
 import { RUIMTE_GESCHEIDEN, ruimteOf, toolInRuimte, type AiRuimte } from "../shared/ai-ruimte";
 import { scopeVoorTool } from "../shared/ai-toegang";
 import { beslissing, weigerTekst } from "./ai-beleid";
@@ -81,13 +82,22 @@ const SERVICE_ROLE: Record<string, string> = {
   mcp: "This connector and its console.",
 };
 
+/** tokenDays = termijn als de mens niets kiest (zichtbaar: «діє 30 днів»). Met termijn (shared/termijnen.ts) kiest de mens 1/7/30/90 dagen
+ *  of «Завжди» = expires_at NULL (TERMIJN-001). */
 export const MCP_CONSOLE_LIMITS = Object.freeze({ tokenDays: 30, downloadIdMinutes: 5, logPerUser: 200, tokensPerUser: 20 });
+/** Einde van een nieuw tvh_-token in minuten; null = zonder einde. */
+export function tokenMinuten(termijn: unknown): number | null {
+  if (termijn === undefined || termijn === null || termijn === '') return MCP_CONSOLE_LIMITS.tokenDays * 1440;
+  if (!isSiteTermijn(termijn)) throw new Error('TERMIJN_ONGELDIG');
+  return termijnMinuten(termijn);
+}
+const EINDE_SQL = 'CASE WHEN @MIN@::int IS NULL THEN NULL ELSE now() + make_interval(mins => @MIN@::int) END';
 
 // ---------------------------------------------------------------- rechten: alleen lezen uit /etc
 const PERMISSIONS = [
   { id: "read", group: "agent", uk: "Читати сайт і код", nl: "Site en code lezen", detailUk: "Агент бачить випуск, здоров'я сайту і список релізів. Змінюється лише у файлі на сервері.", detailNl: "De agent ziet de release, de gezondheid en de lijst. Alleen te wijzigen in het bestand op de server.", def: true },
   { id: "board", group: "agent", uk: "Писати дошку", nl: "Bord schrijven", detailUk: "Ваші задачі й нотатки (кожен користувач має свою дошку).", detailNl: "Uw taken en notities (elke gebruiker heeft een eigen bord).", def: true },
-  { id: "tokens", group: "agent", uk: "Випускати токени агентів", nl: "Agenttokens uitgeven", detailUk: "Токен показується один раз і діє 30 днів. Потрібне повторне підтвердження входу.", detailNl: "Het token verschijnt één keer en geldt 30 dagen. Vraagt een nieuwe bevestiging van de aanmelding.", def: true },
+  { id: "tokens", group: "agent", uk: "Випускати токени агентів", nl: "Agenttokens uitgeven", detailUk: "Токен показується один раз і діє обраний строк: 1, 7, 30, 90 днів або «Завжди» (до відкликання). Потрібне повторне підтвердження входу.", detailNl: "Het token verschijnt één keer en geldt de gekozen termijn: 1, 7, 30, 90 dagen of «Altijd» (tot intrekken). Vraagt een nieuwe bevestiging van de aanmelding.", def: true },
   { id: "uitrol", group: "release", uk: "Викладати підписаний випуск", nl: "Ondertekende release plaatsen", detailUk: "Лише підписаний пакет через двері; ввімкнення — тільки у файлі /etc/mijn-ruimte/mcp-rechten.json на сервері.", detailNl: "Alleen een ondertekend pakket via de deur; aanzetten alleen in /etc/mijn-ruimte/mcp-rechten.json op de server.", def: false },
   { id: "gitops", group: "release", uk: "GitOps: підписані теги з GitHub", nl: "GitOps: ondertekende tags uit GitHub", detailUk: "Сервер сам забирає теги uitrol-… і встановлює лише підписані вашим ключем.", detailNl: "De server haalt zelf uitrol-…-tags op en installeert alleen tags met uw handtekening.", def: false },
   { id: "opdracht.status", group: "server", uk: "Стан сервера", nl: "Serverstatus", detailUk: "Лише читання.", detailNl: "Alleen lezen.", def: OPDRACHT_STANDAARD.status },
@@ -155,24 +165,25 @@ const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : "");
 // SEC-002 (integraties-08): kaarten van derden (bv. een GitHub-issue) dragen thirdParty + source (shared/bord-herkomst.ts).
 const taskOut = (r: any) => ({ id: r.id, title: r.title, body: r.body, status: r.status, tags: r.tags || [], service: "mcp", author: r.author, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), ...bordHerkomst(r) });
 const noteOut = (r: any) => ({ id: r.id, title: r.title, body: r.body, tags: r.tags || [], author: r.author, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), ...bordHerkomst(r) });
-const tokenOut = (r: any) => ({ id: r.id, name: r.name, prefix: r.prefix, scopes: r.scopes, createdAt: iso(r.created_at), expiresAt: iso(r.expires_at), revokedAt: iso(r.revoked_at), calls: Number(r.calls || 0), lastSeenAt: iso(r.last_seen_at), ruimte: ruimteOf(r.ruimte) });
+const tokenOut = (r: any) => ({ id: r.id, name: r.name, prefix: r.prefix, scopes: r.scopes, createdAt: iso(r.created_at), expiresAt: r.expires_at ? iso(r.expires_at) : null, revokedAt: iso(r.revoked_at), calls: Number(r.calls || 0), lastSeenAt: iso(r.last_seen_at), ruimte: ruimteOf(r.ruimte) });
 
 /**
  * Приватний токен з дошки ШІ. Завжди ruimte=prive. Секрет повертається один раз; списки його не містять.
  * KOPPELAARS-001: `agent = 'zcode'` прив'язує ключ до адреси /zcode (колонка agent, міграція 0354); такий ключ ніде більше не діє.
  * KOPPELAAR-CURSOR-001: так само `agent = 'cursor'` — лише адреса /cursor (міграція 0355, прапорець koppelaar-cursor-v1).
  */
-export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | 'cursor' | null = null) {
+export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | 'cursor' | null = null, termijn?: SiteTermijn) {
+  const minuten = tokenMinuten(termijn);
   const raw = `tvh_${randomBytes(24).toString("base64url")}`;
   const row = await alsGebruiker(userId, async (q) => {
-    const active = Number((await q("SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()", [userId])).rows[0].n);
+    const active = Number((await q("SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())", [userId])).rows[0].n);
     if (active >= MCP_CONSOLE_LIMITS.tokensPerUser) return null;
     if (agent) {
-      return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte, agent) VALUES ($1, $2, $3, $4, now() + interval '${MCP_CONSOLE_LIMITS.tokenDays} days', 'prive', $5) RETURNING *`,
-        [userId, name.slice(0, 80), raw.slice(0, 12), sha(raw), agent])).rows[0];
+      return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte, agent) VALUES ($1, $2, $3, $4, ${EINDE_SQL.split('@MIN@').join('$6')}, 'prive', $5) RETURNING *`,
+        [userId, name.slice(0, 80), raw.slice(0, 12), sha(raw), agent, minuten])).rows[0];
     }
-    return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte) VALUES ($1, $2, $3, $4, now() + interval '${MCP_CONSOLE_LIMITS.tokenDays} days', 'prive') RETURNING *`,
-      [userId, name.slice(0, 80), raw.slice(0, 12), sha(raw)])).rows[0];
+    return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte) VALUES ($1, $2, $3, $4, ${EINDE_SQL.split('@MIN@').join('$5')}, 'prive') RETURNING *`,
+      [userId, name.slice(0, 80), raw.slice(0, 12), sha(raw), minuten])).rows[0];
   });
   if (!row) throw new Error("TOKEN_LIMIT_REACHED");
   await geefStandaard(userId, { soort: "agenttoken", id: String(row.id) }, "prive").catch(() => undefined);
@@ -180,10 +191,51 @@ export async function issuePriveToken(userId: string, name: string, agent: 'zcod
 }
 
 /** Agenttoken van deze gebruiker (voor de toegangs-tab «Доступ ШІ»): id + naam + ruimte, nooit het geheim. */
+/**
+ * TERMIJN-001 / SAMENHANG (t529u): een bestaand tvh_-token opnieuw uitgeven met een gekozen termijn (1/7/30/90 dagen of «Завжди»).
+ * Zelfde naam, ruimte, binding (agent) en rechten (ai_toegang wordt gekopieerd); het oude token werkt meteen niet meer. Het nieuwe
+ * geheim komt één keer terug. Dit is de route van de sleutelpagina zelf; de samenhangmelding roept precies deze aan.
+ * Перевипуск ключа tvh_ з обраним строком: та сама назва, простір, прив'язка й права; старий ключ одразу перестає діяти.
+ */
+export async function vernieuwPriveToken(userId: string, id: string, termijn: SiteTermijn, ruimte: AiRuimte | null = null): Promise<{ oud: Record<string, unknown>; nieuw: Record<string, unknown>; token: string }> {
+  const minuten = termijnMinuten(termijn);
+  const raw = `tvh_${randomBytes(24).toString("base64url")}`;
+  const uit = await alsGebruiker(userId, async (q) => {
+    const oud = (await q("SELECT * FROM app.mcp_console_tokens WHERE id::text = $1 AND user_id = $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) FOR UPDATE", [id, userId])).rows[0];
+    if (!oud) return null;
+    if (ruimte && oud.ruimte !== ruimte) throw new Error("RUIMTE_ANDERS");
+    await q("UPDATE app.mcp_console_tokens SET revoked_at = now() WHERE id = $1", [oud.id]);
+    const nieuw = (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte, agent, scopes)
+      VALUES ($1, $2, $3, $4, ${EINDE_SQL.split('@MIN@').join('$5')}, $6, $7, $8) RETURNING *`,
+      [userId, oud.name, raw.slice(0, 12), sha(raw), minuten, oud.ruimte, oud.agent ?? null, oud.scopes])).rows[0];
+    return { oud, nieuw };
+  });
+  if (!uit) throw new Error("TOKEN_NOT_FOUND");
+  // Rechten (app.ai_toegang, alleen via de systeemlezer van ai-toegang.ts) meenemen naar de nieuwe sleutel.
+  const rechten = await leesToegang({ soort: 'agenttoken', id: String(uit.oud.id) }).catch(() => [] as string[]);
+  if (rechten.length) await zetToegang(userId, { soort: 'agenttoken', id: String(uit.nieuw.id) }, rechten);
+  try {
+    await auditToevoegen({ ownerId: userId, actorId: userId, action: "mcp_console_token_reissued", type: "ai", result: "ok",
+      details: { oudTokenId: uit.oud.id, tokenId: uit.nieuw.id, name: uit.oud.name, ruimte: uit.oud.ruimte, termijn } });
+  } catch (err) {
+    // Geen journaalregel → alles terug zoals het was (oude sleutel blijft werken, de nieuwe bestaat niet).
+    console.error("[mcp-console] vernieuwen teruggedraaid, journaalregel mislukt:", String((err as Error)?.message || err).slice(0, 200));
+    await alsGebruiker(userId, async (q) => {
+      await q("UPDATE app.mcp_console_tokens SET revoked_at = now() WHERE id = $1", [uit.nieuw.id]);
+      await q("UPDATE app.mcp_console_tokens SET revoked_at = NULL WHERE id = $1", [uit.oud.id]);
+    }).catch(() => undefined);
+    await verwijderToegang({ soort: 'agenttoken', id: String(uit.nieuw.id) }).catch(() => undefined);
+    throw new Error("JOURNAAL_NIET_BESCHIKBAAR");
+  }
+  await verwijderToegang({ soort: 'agenttoken', id: String(uit.oud.id) }).catch(() => undefined);
+  await meldBeveiligingsWijziging(userId, "ai-token", { naam: String(uit.oud.name || "") }).catch(() => undefined);
+  return { oud: tokenOut(uit.oud), nieuw: tokenOut(uit.nieuw), token: raw };
+}
+
 export async function agentTokenVanGebruiker(userId: string, id: string): Promise<{ id: string; name: string; ruimte: AiRuimte } | null> {
   const { rows } = await getPool("systeem").query(
     `SELECT id::text AS id, name, ruimte FROM app.mcp_console_tokens
-      WHERE id::text = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()`, [id, userId]);
+      WHERE id::text = $1 AND user_id = $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())`, [id, userId]);
   return rows[0] ? { id: String(rows[0].id), name: String(rows[0].name), ruimte: ruimteOf(rows[0].ruimte) } : null;
 }
 
@@ -736,6 +788,9 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       json({ tokens: await alsGebruiker(auth.user.id, async (q) => (await q("SELECT * FROM app.mcp_console_tokens WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100", [auth.user.id])).rows.map(tokenOut)) }))],
     "POST /api/mcp/tokens": [gate("member", { stepUp: true }, async (ctx, auth) => {
       const name = String(bodyOf(ctx.body).name || "Agent").slice(0, 80);
+      // TERMIJN-001: de mens kiest de termijn (1/7/30/90 dagen of «Завжди» = zonder einde); zonder keuze de zichtbare 30 dagen.
+      let minuten: number | null;
+      try { minuten = tokenMinuten(bodyOf(ctx.body).termijn); } catch { return error("TERMIJN_ONGELDIG", 400); }
       // Ruimte van het token (0042): 'prive' (eigen ruimte) of 'technisch' (alleen eigenaar met actief technisch profiel). De AI kiest dit nooit zelf.
       const poort = await ruimteUitVerzoek(auth.user, bodyOf(ctx.body));
       if ("fout" in poort) return error(poort.fout, poort.status);
@@ -746,10 +801,10 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       }
       const raw = `tvh_${randomBytes(24).toString("base64url")}`;
       const row = await alsGebruiker(auth.user.id, async (q) => {
-        const active = Number((await q("SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()", [auth.user.id])).rows[0].n);
+        const active = Number((await q("SELECT count(*)::int AS n FROM app.mcp_console_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())", [auth.user.id])).rows[0].n);
         if (active >= MCP_CONSOLE_LIMITS.tokensPerUser) return null;
-        return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte) VALUES ($1, $2, $3, $4, now() + interval '${MCP_CONSOLE_LIMITS.tokenDays} days', $5) RETURNING *`,
-          [auth.user.id, name, raw.slice(0, 12), sha(raw), poort.ruimte])).rows[0];
+        return (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte) VALUES ($1, $2, $3, $4, ${EINDE_SQL.split('@MIN@').join('$6')}, $5) RETURNING *`,
+          [auth.user.id, name, raw.slice(0, 12), sha(raw), poort.ruimte, minuten])).rows[0];
       });
       if (!row) return error("TOKEN_LIMIT_REACHED", 409);
       // Gedetailleerde toegang (0043): een nieuw token krijgt de niet-gevoelige standaardscopes.
@@ -776,6 +831,24 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       await auditToevoegen({ ownerId: auth.user.id, actorId: auth.user.id, action: "mcp_console_token_revoked", type: "ai", result: "ok", details: { tokenId: String(bodyOf(ctx.body).id || ""), name: String(weg.name || ""), prefix: String(weg.prefix || "") } }).catch(() => undefined);
       await meldBeveiligingsWijziging(auth.user.id, "ai-token-ingetrokken", { naam: String(weg.name || "") }); /* SEC-002 privacy-logboek-03 */
       return json({ ok: true });
+    })],
+    // TERMIJN-001 / SAMENHANG: sleutel opnieuw uitgeven met de gekozen termijn (knop «Перевипустити» en de samenhangmelding).
+    "POST /api/mcp/tokens/vernieuwen": [gate("member", { stepUp: true }, async (ctx, auth) => {
+      const b = bodyOf(ctx.body);
+      if (!isSiteTermijn(b.termijn)) return error("TERMIJN_KEUZE_NODIG", 400);
+      const poort = await ruimteUitVerzoek(auth.user, b);
+      if ("fout" in poort) return error(poort.fout, poort.status);
+      try {
+        const uit = await vernieuwPriveToken(auth.user.id, String(b.id || ""), b.termijn, poort.ruimte);
+        await logCall(auth.user.id, { method: "token.reissue", detail: String(uit.nieuw.name || ""), ...wie(ctx, auth), ok: true, ms: 0 });
+        return json({ ok: true, vervangen: uit.oud.id, token: { ...uit.nieuw, token: uit.token } });
+      } catch (err) {
+        const code = (err as Error).message;
+        if (code === "TOKEN_NOT_FOUND") return error(code, 404);
+        if (code === "RUIMTE_ANDERS") return error(code, 409);
+        if (code === "JOURNAAL_NIET_BESCHIKBAAR") return error(code, 503, { retryAfter: 60 });
+        throw err;
+      }
     })],
     "POST /api/mcp/call": [gate("member", {}, async (ctx, auth) => {
       const data = bodyOf(ctx.body);
@@ -886,7 +959,7 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       const { rows } = await sys.query(
         `SELECT t.id, t.user_id, t.name, t.ruimte, r.data->>'role' AS role, r.data->>'email' AS email FROM app.mcp_console_tokens t
            JOIN app.records r ON r.tbl = 'users' AND r.id = t.user_id
-          WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND t.expires_at > now()
+          WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
             AND r.data->>'status' = 'approved' AND COALESCE((r.data->>'retiredAt')::numeric, 0) = 0
             AND NOT EXISTS (SELECT 1 FROM app.user_ai_settings s WHERE s.user_id = t.user_id AND s.blocked_at IS NOT NULL)
             AND to_jsonb(t)->>'agent' IS NULL`, [sha(got)]);
