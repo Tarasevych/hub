@@ -11,6 +11,7 @@ import { isWeigercode, weigerUitleg } from '../../shared/extensie-ontgrendeling'
 import { datum, Knop, Rij, Tech, Tijd, exact } from './ui';
 import { foutTekst } from './fouten';
 import { useJournaal, type JournaalItem } from './gegevens';
+import { proactiefAanroep } from '../proactief/proactief-client';
 import './agenten-tabs-2.css';
 import './agenten-toegang-maquette.css';
 
@@ -160,6 +161,23 @@ const toon = (e: JournaalItem) => (/revoked|stop_all|blocked|expired|disabled|de
 /** Etap E: context van de regel (details._ctx, onder de hashketen). */
 const ctxVan = (e: JournaalItem): { profiel?: string; namens?: string; ruimte?: string } => { const c = (e.details as Record<string, unknown>)._ctx; return c && typeof c === 'object' ? c as { profiel?: string; namens?: string; ruimte?: string } : {}; };
 
+/** ПАІ: автоматичну дію, яку ще можна скасувати (details.terugdraaibaar), скасовують тут же — тим самим маршрутом, що й на вкладці «Асистент».
+ *  Ідентифікатор запису ПАІ: details.proactiefId (як домовлено з бекендом), інакше id рядка журналу. */
+function TerugdraaiKnop({ e, tr }: { e: JournaalItem; tr: Tr }) {
+  const [stand, setStand] = useState<{ s: 'bezig' | 'ok' | 'fout'; t: string } | null>(null);
+  if (e.soort !== 'proactief' || e.details.terugdraaibaar !== true) return null;
+  const doe = async () => {
+    setStand({ s: 'bezig', t: tr('Скасовую дію…', 'Actie wordt teruggedraaid…') });
+    const u = await proactiefAanroep('journaal/terugdraaien', { id: s(e.details.proactiefId) || e.id });
+    if (u.ok && u.teruggedraaid) setStand({ s: 'ok', t: tr('Дію скасовано. Новий запис з’явиться в журналі.', 'Actie teruggedraaid. Er verschijnt een nieuwe regel in het journaal.') });
+    else setStand({ s: 'fout', t: u.ok ? tr('Сервер не зміг скасувати цю дію.', 'De server kon deze actie niet terugdraaien.') : tr('Не вдалося скасувати: ', 'Terugdraaien mislukt: ') + u.code });
+  };
+  return <p className='ag-terugdraai' data-journaal-terugdraai={stand?.s ?? 'klaar'}>
+    <Knop onClick={() => void doe()} bezig={stand?.s === 'bezig'} disabled={stand?.s === 'bezig' || stand?.s === 'ok'}>{tr('Скасувати цю дію', 'Deze actie terugdraaien')}</Knop>
+    {stand ? <span role='status' className={'ag-klein ' + (stand.s === 'fout' ? 'is-fout' : '')}> {stand.t}</span> : null}
+  </p>;
+}
+
 export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: JournaalItem[]; compact?: boolean }) {
   const [open, setOpen] = useState('');
   const regels = useMemo(() => groepeerWerk(items), [items]);
@@ -205,6 +223,7 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
             ctxVan(e).ruimte ? [tr('Простір', 'Werkruimte'), <code>{ctxVan(e).ruimte}</code>] : null,
             [tr('Запис журналу', 'Logregel'), <code>{e.id}</code>],
           ]} />
+          <TerugdraaiKnop e={e} tr={tr} />
           {Object.keys(e.details).length ? <pre className='ag-ruw' aria-label={tr('Технічні дані', 'Technische gegevens')}>{JSON.stringify(e.details, null, 2)}</pre> : null}
         </Rij>
       ); })())}

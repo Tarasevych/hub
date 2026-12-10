@@ -92,7 +92,7 @@ export default function ServerKoppelen({ lang, apparaten, onGekoppeld }: { lang:
   async function kopieer() {
     try { await navigator.clipboard.writeText(commando.replace(/ && \\\n {2}/g, ' && ')); setGekopieerd(true); } catch { setGekopieerd(false); }
   }
-  // Termijn: de gedeelde keuze met de opties van de server; geen vaste 30 dagen meer (besluit t528u).
+  // Termijn: de gedeelde keuze met de opties van de server; geen vaste termijn meer (besluit t528u).
   const termijnen = useServerTermijnen(lang === 'uk' ? 'uk' : 'nl');
   const [termijn, setTermijn] = useState('');
   const [stand, setStand] = useState('');

@@ -121,7 +121,7 @@ export default function McpAppsView({ lang }: { lang: Lang }) {
   }
 
   // Toestemming geven zonder de pagina te verlaten (zelfde route als «Агенти» → Пристрої; bevestiging van toegang vraagt de site zelf).
-  // Termijn: de gedeelde keuze met de opties van de server; geen vaste 30 dagen meer (besluit t528u). Wat daarna geldt, komt van de server.
+  // Termijn: de gedeelde keuze met de opties van de server; geen vaste termijn meer (besluit t528u). Wat daarna geldt, komt van de server.
   const termijnen = useServerTermijnen(lang === 'uk' ? 'uk' : 'nl');
   const [termijn, setTermijn] = useState('');
   const optie = termijnen.opties?.find((o) => o.id === termijn) ?? null;

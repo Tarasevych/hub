@@ -4,7 +4,7 @@
 //     ruimte (releases, updates voorbereiden, serverstand, agenten op de server). De ruimte staat vast op de verbinding (0042).
 //   • «Підключити автоматично (в один клік)» — adres plakken in de AI-klant (die doet OAuth/PKCE en opent het venster «Дозволити»),
 //     of hier meteen een Bearer-token halen met PKCE in de browser (src/agenten/een-klik.ts);
-//   • «Підключити вручну (прямий токен)» — agenttoken tvh_… (30 dagen) voor de Authorization-kop van de klant (zoals vroeger).
+//   • «Підключити вручну (прямий токен)» — agenttoken tvh_… (termijn bepaalt de server) voor de Authorization-kop van de klant (zoals vroeger).
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Check, Copy, KeyRound, Link2, ShieldCheck, Zap } from 'lucide-react';
 import { api } from '../platform/client';
@@ -185,7 +185,7 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
 
       {methode === 'handmatig' ? (
         <div className='ag-verbind-paneel' data-paneel='handmatig'>
-          <p>{tr(`Сайт випустить токен для ${k.naam} (діє 30 днів). Вставте його в конфігурацію клієнта як заголовок Authorization: Bearer …, адреса: `, `De site geeft een token voor ${k.naam} uit (30 dagen geldig). Zet het in de configuratie van de client als kop Authorization: Bearer …, adres: `)}<code>{adres}</code></p>
+          <p>{tr(`Сайт випустить токен для ${k.naam} (строк дії покаже сервер одразу після випуску). Вставте його в конфігурацію клієнта як заголовок Authorization: Bearer …, адреса: `, `De site geeft een token voor ${k.naam} uit (de server toont meteen hoe lang het geldig is). Zet het in de configuratie van de client als kop Authorization: Bearer …, adres: `)}<code>{adres}</code></p>
           {doel.soort === 'deur' ? <small className='hub-meta'>{tr('Двері сервера приймають лише токени власника сервера.', 'De serverdeur accepteert alleen tokens van de eigenaar van de server.')}</small> : null}
           <label className='ag-veld' data-veld='token-naam'>
             <span>{tr('Назва токена (необов’язково)', 'Naam van het token (optioneel)')}</span>
