@@ -311,7 +311,7 @@ export function aiTeller(
   const sleutel = (naam: string) => { const k = aiLogo(naam); return k === 'aiclient' ? `naam:${naam.trim().toLowerCase()}` : k; };
   const s = new Set<string>();
   for (const g of oauth ?? []) if (g.status === undefined || g.status === 'active') s.add(sleutel(g.clientName));
-  for (const t of tokens ?? []) if (!t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu && aiLogo(t.name) !== 'aiclient') s.add(sleutel(t.name));
+  for (const t of tokens ?? []) if (!t.revokedAt && (t.expiresAt == null || (isoMs(t.expiresAt) ?? 0) > nu) && aiLogo(t.name) !== 'aiclient') s.add(sleutel(t.name));
   for (const a of v2Agenten ?? []) {
     if ((Array.isArray(a.koppelingen) && a.koppelingen.length > 0) || (Array.isArray(a.deur) && a.deur.length > 0)) {
       s.add(sleutel(a.slug));
