@@ -17,6 +17,7 @@ import {
 import { watValtUit, type SamenhangItem } from '../../shared/samenhang';
 import { resterendTekst } from '../../shared/toestemming-termijn';
 import { SamenhangRij, UitschakelWaarschuwing, useSamenhang, foutTekstSamenhang } from '../gedeeld/Samenhang';
+import { afgeleideRijen } from './afhankelijkheid';
 import { useProactief, type ProactiefStaat } from './useProactief';
 import { InrichtWizard } from './InrichtWizard';
 import { ExternAkkoord, MotorKiezer } from './MotorKiezer';
@@ -90,7 +91,7 @@ function InstellingenInhoud({ s, taal, items, herlaadSamenhang, onWizard }: { s:
   const actief = o.toestemmingen.filter((t) => toestemmingActief(t, nu));
   /** Vóór elke wijziging die iets anders uitzet: eerst in de pagina vragen (geen dialoog van de browser). */
   const metWaarschuwing = (id: string, doe: () => Promise<unknown>) => {
-    const wat = watValtUit(items, id);
+    const wat = watValtUit([...items, ...afgeleideRijen(o, nu)], id);
     if (!wat.length) { void doe().then(() => herlaadSamenhang()); return; }
     setVraag({ wat, doe });
   };
@@ -102,7 +103,7 @@ function InstellingenInhoud({ s, taal, items, herlaadSamenhang, onWizard }: { s:
       {regels('prijs-mail').map((r) => <RegelBlok key={r.id} s={s} taal={taal} regel={r} />)}
       {mail.map((b) => <div key={b.id} className='pai-blok' data-pai-bron-blok={b.id}>
         {(['lezen.koppen', 'lezen.inhoud', 'concept.mail', 'mail.verzenden'] as const).map((rc) => <ToestemmingBlok key={rc} s={s} taal={taal} bron={b} recht={rc}
-          voorUit={(doe) => metWaarschuwing(rc.startsWith('lezen.') ? 'bron.mail' : 'recht.' + rc, doe)} />)}
+          voorUit={(doe) => metWaarschuwing(rc === 'lezen.koppen' ? 'bron.' + b.id : 'recht.' + rc, doe)} />)}
       </div>)}
       {!mail.length && <p className='pai-klein'>{pt(UI.geenBronnen, taal)}</p>}
     </Groep>
@@ -136,7 +137,7 @@ function InstellingenInhoud({ s, taal, items, herlaadSamenhang, onWizard }: { s:
         {actief.map((t) => <li key={t.id} className='pai-kaart' data-pai-toestemming={t.recht}>
           <span className='pai-rij'>{t.uitroepteken && <span className='pai-uitroep' aria-hidden='true'>!</span>}<strong className='pai-groei'>{pt(RECHT_NAAM[t.recht], taal)}</strong>
             <span className='pai-klein'>{resterendTekst(t.verlooptOp, nu, taal)}</span>
-            <button type='button' className='pai-knop gevaar' onClick={() => metWaarschuwing(t.recht.startsWith('lezen.') ? 'bron.mail' : 'recht.' + t.recht, () => s.doe('stop-' + t.id, 'toestemming/intrekken', { id: t.id }))}>{pt(STOP_KNOP, taal)}</button></span>
+            <button type='button' className='pai-knop gevaar' onClick={() => metWaarschuwing(t.recht === 'lezen.koppen' ? 'bron.' + t.bron : 'recht.' + t.recht, () => s.doe('stop-' + t.id, 'toestemming/intrekken', { id: t.id }))}>{pt(STOP_KNOP, taal)}</button></span>
           <span className='pai-klein'>{pt(t.uitleg, taal)}</span>
           <VoortgangTekst v={s.voortgang['stop-' + t.id]} />
         </li>)}

@@ -14,7 +14,8 @@ import { DUREN, KLANTEN, duur as duurVan, type DuurId, type KlantId } from '../.
 import { RUIMTE_NAAM, RUIMTE_UITLEG, type AiRuimte } from '../../shared/ai-ruimte';
 import { agentVoorKlant, oudAgentUrl, OUD_GEDEELD_URL } from '../../shared/connector-v2/agenten';
 import { aiLogo } from './gegevens';
-import { SITE_TERMIJNEN, SITE_TERMIJN_NAAM, isSiteTermijn, type SiteTermijn } from '../../shared/termijnen';
+import { TokenTermijnKiezer } from '../gedeeld/TokenTermijn';
+import { useTokenTermijnen } from '../gedeeld/useServerTermijnen';
 import { adressen, EenKlikFout, verbindInEenKlik, type Doel } from './een-klik';
 import { Knop, Melding, Segment, useActies } from './ui';
 // SEC-002 extensie-02/-09 (g10a-2/-3): een AI geeft zichzelf geen token (zone + alleen een echte klik) en leest het verse token niet.
@@ -97,7 +98,8 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
   // TOK-01 (audit 19.10): eigen naam voor het token (bv. «ноутбук Олени»); leeg = de naam van de AI-client. `klant` blijft het
   // bord-id, zodat het sitebeleid (AGENT_UIT/METHODE_UIT) niet van de vrije naam afhangt.
   const [tokenNaam, setTokenNaam] = useState('');
-  const [tokenTermijn, setTokenTermijn] = useState<SiteTermijn | ''>('');
+  const [tokenTermijn, setTokenTermijn] = useState('');
+  const tokenOpties = useTokenTermijnen();
   const handmatig = () => acties.voerUit('handmatig', async () => {
     const r = await api.post('/api/mcp/tokens', { ...sessionBody(), name: tokenNaam.trim().slice(0, 80) || (k.id === 'overig' ? 'agent' : k.id), klant: k.id, termijn: tokenTermijn, ...(technisch ? { ruimte: 'technisch' } : {}) });
     const tok = String(r.data?.token?.token || '');
@@ -192,14 +194,10 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
             <span>{tr('Назва токена (необов’язково)', 'Naam van het token (optioneel)')}</span>
             <input type='text' maxLength={80} value={tokenNaam} onChange={(e) => setTokenNaam(e.target.value)} placeholder={k.id === 'overig' ? tr('напр. ноутбук Олени', 'bv. laptop van Olena') : k.naam} data-token-naam='1' />
           </label>
-          <label className='ag-veld' data-veld='token-termijn'>
+          <div className='ag-veld' data-veld='token-termijn'>
             <span>{tr('Строк дії токена (обов’язково)', 'Geldigheid van het token (verplicht)')}</span>
-            <select value={tokenTermijn} onChange={(e) => setTokenTermijn(isSiteTermijn(e.target.value) ? e.target.value : '')} data-token-termijn='1'>
-              <option value=''>{tr('Оберіть строк…', 'Kies een termijn…')}</option>
-              {SITE_TERMIJNEN.map((t) => <option key={t} value={t}>{tr(SITE_TERMIJN_NAAM[t][0], SITE_TERMIJN_NAAM[t][1])}</option>)}
-            </select>
-            {tokenTermijn === 'altijd' ? <small className='hub-meta'>{tr('«Завжди»: токен не закінчується сам. Діє, доки ви його не відкличете або не натиснете «Стоп». Зручно для постійного агента; ризик — якщо токен витече, він працюватиме, поки ви його не відкличете.', '«Altijd»: het token verloopt niet vanzelf. Het geldt tot u het intrekt of op «Stop» drukt. Handig voor een vaste agent; risico — lekt het token, dan werkt het tot u het intrekt.')}</small> : null}
-          </label>
+            <TokenTermijnKiezer taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} opties={tokenOpties} waarde={tokenTermijn} onKies={setTokenTermijn} bezig={acties.bezig === 'handmatig'} data='token-termijn' />
+          </div>
           <div className='ag-knoppen'>
             <Knop toon='primary' icoon={<KeyRound />} bezig={acties.bezig === 'handmatig'} disabled={!magTokens || !tokenTermijn} onClick={alleenMens(() => void handmatig())} data='token-nieuw'>{tr('Випустити токен', 'Token uitgeven')}</Knop>
             {!magTokens ? <small className='hub-meta'>{tr('Випуск токенів вимкнено у файлі дозволів сервера.', 'Tokens uitgeven staat uit in het rechtenbestand van de server.')}</small> : null}

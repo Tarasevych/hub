@@ -1,7 +1,10 @@
 // Samenhang (shared/samenhang.ts + macket + client): vorm, veilige adressen, «Повернутися», wat uitvalt, «Змінити тут» met step-up.
 import { checker } from './hulp/nep-google';
 import { conflictenVoor, leesSamenhang, metTerug, schakelbaar, terugUitAdres, veiligAdres, veiligeRoute, watValtUit } from '../../shared/samenhang';
-import { maakSamenhangMacket } from '../../src/gedeeld/samenhang-mock';
+import { maakSamenhangServer } from './hulp/samenhang-server';
+import { afgeleideRijen } from '../../src/proactief/afhankelijkheid';
+import { leesVernieuwd } from '../../src/gedeeld/sleutel-client';
+import { maakProactiefMacket } from '../../src/proactief/proactief-mock';
 import { haalSamenhang, voerActieUit, zetSamenhangMacket } from '../../src/gedeeld/samenhang-client';
 
 export async function main(): Promise<number> {
@@ -14,27 +17,41 @@ export async function main(): Promise<number> {
   check('terugUitAdres: uit de query', terugUitAdres('?terug=' + encodeURIComponent('/agents#asistent'), '#tokens') === '/agents#asistent');
   check('terugUitAdres: vreemd adres genegeerd', terugUitAdres('?terug=' + encodeURIComponent('https://evil.example'), '') === null);
 
-  const mk = maakSamenhangMacket();
+  const mk = maakSamenhangServer();
   const pai = leesSamenhang(await mk.haal('proactief'))!;
-  check('macket gelezen: items met naam en staat', pai.items.length >= 10);
-  const uit = watValtUit(pai.items, 'bron.mail').map((i) => i.id).sort().join(',');
-  check('bron.mail uit → ook prijsregel en advertenties (keten)', uit.includes('regel.prijs-mail') && uit.includes('regel.advertenties'));
-  check('pai uit → alles erachter, niet zichzelf', !watValtUit(pai.items, 'pai').some((i) => i.id === 'pai') && watValtUit(pai.items, 'pai').some((i) => i.id === 'regel.prijs-mail'));
+  check('echte bouwSamenhang gelezen: items met naam en staat', pai.items.length >= 8 && pai.items.some((i) => i.id === 'pai') && pai.items.some((i) => i.id === 'stop.ai'));
+  // De keten bron → regel komt uit het overzicht van de assistent (afgeleid), niet uit een macket van de samenhang.
+  const ov = await maakProactiefMacket({ wizardKlaar: true }).aanroep('overzicht', {}) as { overzicht?: unknown } & Record<string, any>;
+  const o = (ov.overzicht ?? ov) as { bronnen: any[]; regels: any[]; toestemmingen: any[] };
+  const afgeleid = afgeleideRijen(o, Date.now());
+  const alle = [...pai.items, ...afgeleid];
+  const bron = o.bronnen.find((b) => b.soort === 'mail');
+  const uit = watValtUit(alle, 'bron.' + bron.id).map((i) => i.id).join(',');
+  check('bron uit → de regels die haar lezen vallen mee uit (afgeleid uit het overzicht)', o.regels.filter((r) => r.bronnen.includes(bron.id) && r.aan).every((r) => uit.includes('regel.' + r.id)), uit);
+  check('pai uit → alles erachter, niet zichzelf', !watValtUit(alle, 'pai').some((i) => i.id === 'pai') && watValtUit(alle, 'pai').some((i) => i.id.startsWith('regel.')));
   const ollama = pai.items.find((i) => i.id === 'motor.ollama')!;
-  check('Ollama: onbeschikbaar en alleen eigenaar → geen schakelaar voor gebruiker', !schakelbaar(ollama, false) && !schakelbaar(ollama, true));
-  check('onbeschikbaar heeft reden en plussen/minnen', !!ollama.reden && ollama.voordelen.length > 0 && ollama.nadelen.length > 0);
+  check('Ollama (echte kern): onbeschikbaar en alleen eigenaar → geen schakelaar voor gebruiker', !schakelbaar(ollama, false) && ollama.staat === 'onbeschikbaar' && ollama.wieKan === 'eigenaar');
+  check('onbeschikbaar heeft een reden', !!ollama.reden);
   const toegang = leesSamenhang(await mk.haal('toegang'))!;
   const c = conflictenVoor(toegang.items, 'toegang');
-  check('«Завжди» + sleutel met einddatum → één conflict met oplossing', c.length === 1 && !!c[0].conflict.oplossingActie && c[0].conflict.oplossingActie.gevolgen.uit.length === 1);
+  const sleutelConflict = c.find((x) => x.conflict.met === 'sleutel:voorbeeld-claude');
+  check('rechten zonder einde + sleutel met einddatum → conflict met oplossing {id, termijn:"altijd"}', !!sleutelConflict && sleutelConflict.conflict.oplossingActie?.route === '/api/mcp/tokens/vernieuwen'
+    && (sleutelConflict.conflict.oplossingActie.lichaam as any).termijn === 'altijd' && (sleutelConflict.conflict.oplossingActie.lichaam as any).minuten === undefined);
+  const actie = sleutelConflict!.conflict.oplossingActie!;
 
   zetSamenhangMacket({ haal: mk.haal, actie: mk.actie }, null);
-  const zonderStapOp = await voerActieUit(c[0].conflict.oplossingActie!);
+  const zonderStapOp = await voerActieUit(actie);
   check('zonder bevestiging van de aanmelding: geweigerd, niets veranderd', !zonderStapOp.ok && zonderStapOp.code === 'STEP_UP_STRONG_REQUIRED' && mk.toestand.sleutelTot !== null);
   zetSamenhangMacket({ haal: mk.haal, actie: mk.actie }, async () => { mk.bevestigStapOp(); return true; });
-  const met = await voerActieUit(c[0].conflict.oplossingActie!);
+  const met = await voerActieUit(actie);
   check('met step-up: dezelfde route van de sleutelpagina aangeroepen', met.ok && mk.toestand.aanroepen.length === 1 && mk.toestand.aanroepen[0].route === '/api/mcp/tokens/vernieuwen');
+  const nieuw = met.ok ? leesVernieuwd(met.antwoord) : null;
+  check('antwoord van de server: nieuwe sleutel één keer, zonder einde', !!nieuw && nieuw.token.expiresAt === null && nieuw.token.token.startsWith('tvh_') && nieuw.vervangen === 'voorbeeld-claude');
+  check('leesVernieuwd: zonder token of met rommel-einde → null', leesVernieuwd({ ok: true, token: { expiresAt: null } }) === null && leesVernieuwd({ ok: true, token: { token: 'tvh_x', expiresAt: 'geen-datum' } }) === null && leesVernieuwd({ ok: false }) === null);
   const na = await haalSamenhang('toegang');
-  check('daarna opnieuw gelezen: conflict weg, «Завжди» aan', na.ok && conflictenVoor(na.data.items, 'toegang').length === 0 && na.data.items.find((i) => i.id === 'toegang.altijd')?.staat === 'aan');
+  check('daarna opnieuw gelezen: sleutelconflict weg', na.ok && !conflictenVoor(na.data.items, 'toegang').some((x) => x.conflict.met === 'sleutel:voorbeeld-claude'));
+  const zonderTermijn = await mk.actie('/api/mcp/tokens/vernieuwen', { id: 'voorbeeld-claude', minuten: null }).then(() => 'ok', (e: { code?: string }) => e.code);
+  check('oude vorm {id, minuten} wordt door de server geweigerd (TERMIJN_KEUZE_NODIG)', zonderTermijn === 'TERMIJN_KEUZE_NODIG');
   const slecht = await voerActieUit({ tekst: ['x', 'x'], route: 'https://evil.example/api', lichaam: {}, stapOp: false, gevolgen: { aan: [], uit: [] } });
   check('vreemde route wordt nooit aangeroepen', !slecht.ok && slecht.code === 'ONGELDIG');
   check('leesSamenhang: rommel → null; vreemde deepLink → null', leesSamenhang({}) === null && leesSamenhang({ items: [{ id: 'a', naam: ['a', 'a'], staat: 'uit', conflicten: [{ met: 'b', beperkend: ['b', 'b'], reden: ['c', 'c'], deepLink: 'https://evil.example' }] }] })!.items[0].conflicten[0].deepLink === null);

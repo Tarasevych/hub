@@ -3,7 +3,7 @@
 // mcp.*/verbindingen en mcp.*/dashboard (technisch profiel), niet hier in de accountruimte.
 import { resterendTekst } from '../../shared/toestemming-termijn';
 import { SamenhangBlok } from '../gedeeld/Samenhang';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { KeyRound, Trash2 } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
@@ -11,6 +11,9 @@ import { Logo, type Tr } from '../mcp-ui';
 import { aiLogo, inRuimte, isoMs, type DeurToken, tokenLevend } from './gegevens';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Melding, Rij, Tech, useActies } from './ui';
 import AiVerbinden from './AiVerbinden';
+import { SleutelVernieuwen } from './SleutelVernieuwen';
+import { NieuweSleutelBlok } from '../gedeeld/TokenTermijn';
+import type { VernieuwdeSleutel } from '../gedeeld/sleutel-client';
 import type { KlantId } from '../../shared/ai-verbinding';
 import './agenten-tabs-2.css';
 import './agenten-toegang-maquette.css';
@@ -20,6 +23,7 @@ type Data = { tokens: DeurToken[]; rechten: Record<string, boolean>; catalogus: 
 /** `vastKlant`: op de pagina van één agent staat de AI al vast — dan koppelt deze tab alleen die ene AI (geen tweede keuzerij). */
 export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: { tr: Tr; data: Data | null; naActie: () => Promise<void>; item: string; kies: (id: string) => void; vastKlant?: KlantId }) {
   const acties = useActies(tr);
+  const [nieuw, setNieuw] = useState<VernieuwdeSleutel | null>(null);
   // Eigen id: TabTokens staat op de hub én (met vastKlant) op de pagina van één agent.
   const kopId = useId();
   const mag = !data || data.rechten.tokens !== false;
@@ -46,6 +50,7 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
           ? <>{t.revokedAt ? tr(`Відкликано ${datum(isoMs(t.revokedAt))}`, `Ingetrokken op ${datum(isoMs(t.revokedAt))}`) : tr(`Закінчився ${datum(isoMs(t.expiresAt))}`, `Verlopen op ${datum(isoMs(t.expiresAt))}`)} · <code>{t.prefix}…</code></>
           : <>{gebruiktBinnen(isoMs(t.lastSeenAt), tr)} · <code>{t.prefix}…</code> · {tr(`викликів: ${t.calls}`, `aanroepen: ${t.calls}`)} · {tr('діє: ', 'geldig: ')}{resterendTekst(t.expiresAt == null ? null : isoMs(t.expiresAt), nu, tr('uk', 'nl') === 'uk' ? 'uk' : 'nl')}</>}
         acties={historisch ? undefined : <GevaarKnop tr={tr} sleutel={sleutel} label={tr('Відкликати', 'Intrekken')} ja={tr('Так, відкликати', 'Ja, intrekken')} acties={acties} icoon={<Trash2 />} klein vraag={tr(`Агент із токеном «${t.name}» одразу втратить доступ.`, `Een agent met token «${t.name}» verliest meteen de toegang.`)} onJa={() => void intrekken(t)} />}>
+        {!historisch ? <SleutelVernieuwen tr={tr} t={t} naActie={naActie} onNieuw={setNieuw} /> : null}
         <Tech rijen={[
           [tr('ID токена', 'Token-id'), <code>{t.id}</code>], [tr('Префікс', 'Voorvoegsel'), <code>{t.prefix}…</code>],
           [tr('Дозволи', 'Rechten'), <code>{Array.isArray(t.scopes) ? t.scopes.join(' ') : String(t.scopes ?? '—')}</code>],
@@ -62,6 +67,7 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
   return (
     <div className='ag-tab ag2-blokken' data-tab-inhoud='tokens'>
       <SamenhangBlok plek='sleutels' taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} />
+      {nieuw ? <NieuweSleutelBlok taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} naam={nieuw.token.name} token={nieuw.token.token} expiresAt={nieuw.token.expiresAt} onSluit={() => setNieuw(null)} /> : null}
       <AiVerbinden tr={tr} magTokens={mag} naActie={naActie} ruimte='prive' vastKlant={vastKlant} />
       <section className='ag-blok' data-ag-blok='tokens' aria-labelledby={kopId}>
         <header className='ag-blok-kop'>

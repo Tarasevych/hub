@@ -23,5 +23,12 @@ export async function main(): Promise<number> {
     const t = lees(bestand);
     check('немає вшитого строку 30/90 днів: ' + bestand, !/30 \* 24 \* 60|30\*24\*60|30 \* 86_?400_?000|90 \* 24 \* 60|«30 днів»|30 dagen/.test(t));
   }
+  for (const bestand of ['src/agenten/AiVerbinden.tsx', 'src/agenten/AgentVerbinden.tsx', 'src/agenten/AgentBord.tsx']) {
+    const t = lees(bestand);
+    check('sleutel uitgeven: gedeelde termijnkeuze en termijn meegestuurd: ' + bestand, t.includes('TokenTermijnKiezer') && /termijn(: tokenTermijn|,| \})/.test(t) && !t.includes('SITE_TERMIJNEN'));
+  }
+  const tokens = lees('src/agenten/TabTokens.tsx');
+  check('sleutelpagina: knop «Перевипустити» met dezelfde route als de samenhangmelding', tokens.includes('SleutelVernieuwen') && lees('src/gedeeld/sleutel-client.ts').includes("'/api/mcp/tokens/vernieuwen'") && lees('src/agenten/SleutelVernieuwen.tsx').includes('vernieuwSleutel'));
+  check('geen macket van de samenhang meer in de app', !lees('src/gedeeld/samenhang-client.ts').includes('samenhang-mock') && (() => { try { lees('src/gedeeld/samenhang-mock.ts'); return false; } catch { return true; } })());
   return einde();
 }

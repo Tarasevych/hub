@@ -7,6 +7,8 @@
 // Plus: SamenhangRij (afhankelijkheidsrij zonder schakelaar als iets onbeschikbaar is: reden, «Перейти», plussen en minnen),
 // UitschakelWaarschuwing (vóór het opslaan: wat er mee uitgaat) en SamenhangBlok (alle meldingen van één pagina).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { NieuweSleutelBlok } from './TokenTermijn';
+import { foutSleutelVernieuwen, leesVernieuwd, type VernieuwdeSleutel } from './sleutel-client';
 import { metTerug, conflictenVoor, schakelbaar, terugUitAdres, type SamenhangConflict, type SamenhangItem, type SamenhangPlek, type SamenhangUit, type Taal, type Tweetalig } from '../../shared/samenhang';
 import { haalSamenhang, voerActieUit, type SamenhangFout } from './samenhang-client';
 import './gedeeld.css';
@@ -37,6 +39,8 @@ const T = {
 };
 
 export function foutTekstSamenhang(code: SamenhangFout, taal: Taal): string {
+  const sleutel = foutSleutelVernieuwen(code, taal);
+  if (sleutel) return sleutel;
   const m: Record<string, Tweetalig> = {
     GEEN_ROUTE: ['Сервер ще не вміє перевіряти залежності (оновлення сервера в роботі).', 'De server kan de samenhang nog niet controleren (serverupdate in aanbouw).'],
     GEEN_VERBINDING: ['Немає зв’язку із сервером. Перевірте мережу й спробуйте ще раз.', 'Geen verbinding met de server. Controleer het netwerk en probeer opnieuw.'],
@@ -69,7 +73,7 @@ function GaKnop({ taal, pad, terug }: { taal: Taal; pad: string; terug?: string 
 }
 
 
-export function SamenhangMelding({ taal, conflict, onVernieuwd, onGelukt, open: beginOpen = false }: { taal: Taal; conflict: SamenhangConflict; onVernieuwd: () => Promise<void>; /** De melding kan na het vernieuwen verdwijnen (conflict weg): de ouder toont dan het resultaat. */ onGelukt?: (tekst: string) => void; open?: boolean }) {
+export function SamenhangMelding({ taal, conflict, onVernieuwd, onGelukt, open: beginOpen = false }: { taal: Taal; conflict: SamenhangConflict; onVernieuwd: () => Promise<void>; /** De melding kan na het vernieuwen verdwijnen (conflict weg): de ouder toont dan het resultaat. */ onGelukt?: (tekst: string, nieuw: VernieuwdeSleutel | null) => void; open?: boolean }) {
   const [open, setOpen] = useState(beginOpen);
   const [fase, setFase] = useState<'rust' | 'voorbeeld' | 'bezig' | 'vernieuwen' | 'gelukt' | 'mislukt'>('rust');
   const [melding, setMelding] = useState('');
@@ -79,10 +83,12 @@ export function SamenhangMelding({ taal, conflict, onVernieuwd, onGelukt, open: 
     setFase('bezig'); setMelding(t2(T.bezig, taal));
     const u = await voerActieUit(actie);
     if (!u.ok) { setFase('mislukt'); setMelding(foutTekstSamenhang(u.code, taal)); return; }
+    // De server geeft bij een nieuwe sleutel het geheim één keer terug; het moet zichtbaar blijven ook als het conflict verdwijnt.
+    const nieuw = leesVernieuwd(u.antwoord);
     setFase('vernieuwen'); setMelding(t2(T.vernieuwen, taal));
     await onVernieuwd();
     setFase('gelukt'); setMelding(t2(T.gelukt, taal));
-    onGelukt?.(t2(T.gelukt, taal) + ' (' + t2(actie.tekst, taal) + ')');
+    onGelukt?.(t2(T.gelukt, taal) + ' (' + t2(actie.tekst, taal) + ')', nieuw);
   };
   const id = 'sh-' + conflict.met.replace(/[^a-z0-9-]/gi, '-');
   return <section className='sh' data-sh-conflict={conflict.met} aria-labelledby={id + '-kop'}>
@@ -146,11 +152,13 @@ export function UitschakelWaarschuwing({ taal, wat, onJa, onNee, bezig }: { taal
 export function SamenhangBlok({ plek, taal }: { plek: SamenhangPlek; taal: Taal }) {
   const s = useSamenhang(plek);
   const [afgerond, setAfgerond] = useState('');
+  const [sleutel, setSleutel] = useState<VernieuwdeSleutel | null>(null);
   if (!s.data) return null;
   const lijst = conflictenVoor(s.data.items, plek);
-  if (!lijst.length && !afgerond) return null;
+  if (!lijst.length && !afgerond && !sleutel) return null;
   return <div className='tk' data-sh-blok={plek}>
-    {lijst.map(({ conflict }) => <SamenhangMelding key={conflict.met + conflict.reden[0]} taal={taal} conflict={conflict} onVernieuwd={s.herlaad} onGelukt={setAfgerond} />)}
+    {lijst.map(({ conflict }) => <SamenhangMelding key={conflict.met + conflict.reden[0]} taal={taal} conflict={conflict} onVernieuwd={s.herlaad} onGelukt={(tekst, nieuw) => { setAfgerond(tekst); if (nieuw) setSleutel(nieuw); }} />)}
+    {sleutel ? <NieuweSleutelBlok taal={taal} naam={sleutel.token.name} token={sleutel.token.token} expiresAt={sleutel.token.expiresAt} onSluit={() => setSleutel(null)} /> : null}
     {afgerond && !lijst.length ? <p className='sh-status' role='status' aria-live='polite' data-stand='gelukt' data-sh-afgerond>{afgerond} {t2(T.geenConflict, taal)}</p> : null}
   </div>;
 }
