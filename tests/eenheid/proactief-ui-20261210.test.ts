@@ -92,7 +92,7 @@ export async function main(): Promise<number> {
   const fout = v ? await proactiefAanroep('voorstel/besluit', { id: v.id, keuze: 'goedkeuren', hash: '0'.repeat(64) }) : null;
   check('besluit met verkeerde hash: PROACTIEF_HASH_KLOPT_NIET', !!fout && !fout.ok && fout.code === 'PROACTIEF_HASH_KLOPT_NIET');
   const goed = v ? await proactiefAanroep('voorstel/besluit', { id: v.id, keuze: 'goedkeuren', hash: v.hash }) : null;
-  check('hoog risico goedgekeurd: bevestigingId voor de bestaande bevestiging', !!goed && goed.ok && goed.bevestigingId === 'macket-bevestiging');
+  check('hoog risico goedgekeurd: bevestigingId voor de bestaande bevestiging', !!goed && goed.ok && goed.bevestigingId === goed.voorstel.id);
   const nog = v ? await proactiefAanroep('voorstel/besluit', { id: v.id, keuze: 'afwijzen', hash: v.hash }) : null;
   check('tweede besluit: PROACTIEF_VOORSTEL_AL_BESLOTEN', !!nog && !nog.ok && nog.code === 'PROACTIEF_VOORSTEL_AL_BESLOTEN');
   const adv0 = await proactiefAanroep('regel/opslaan', { soort: 'advertenties', aan: true, bronnen: ['mail:voorbeeld-gmail'], criteria: { sites: [] } });

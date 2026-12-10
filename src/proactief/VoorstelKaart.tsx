@@ -1,9 +1,10 @@
 // PROACTIEF-003 — kaart van een ПАІ-voorstel, voor het meldingencentrum en het journaal. Uit zichzelf begrijpelijk:
 // wie (AI-асистент + regel), wat (titel), wanneer, waarom (samenvatting), wat nu («Схвалити» / «Відхилити» of «niets te doen»).
 // Icoon van de bron (post, agenda, advertenties); uitklappen toont de details van de server. «Схвалити» stuurt de hash terug;
-// klopt die niet meer (PROACTIEF_HASH_KLOPT_NIET), dan haalt de kaart de nieuwe versie op en zegt dat eerlijk. Vraagt de uitvoering
-// nog de bestaande bevestiging (bevestigingId), dan opent hier het bestaande paneel «Запити ШІ на підтвердження».
-import { Suspense, lazy, useEffect, useState } from 'react';
+// klopt die niet meer (PROACTIEF_HASH_KLOPT_NIET), dan haalt de kaart de nieuwe versie op en zegt dat eerlijk. Elk voorstel IS een
+// verzoek in de gedeelde wachtrij (bevestigingId = voorstel.id): het besluit is de goedkeuring zelf, bij hoog risico met een verse
+// stap-op (de api-client opent die en herhaalt het verzoek). Er opent dus geen tweede paneel.
+import { useEffect, useState } from 'react';
 import { CalendarDays, Mail, Tag } from 'lucide-react';
 import type { Voorstel } from '../../shared/proactief/contract';
 import { voorstelIsAfgerond, type Taal, type VoorstelSoort } from '../../shared/proactief/model';
@@ -15,7 +16,6 @@ import { UI } from '../../shared/proactief/teksten';
 import { useProactief, type Voortgang } from './useProactief';
 import './proactief.css';
 
-const BevestigingenPaneel = lazy(() => import('../ai-bevestiging/BevestigingenPaneel'));
 
 export const bronVanVoorstel = (soort: VoorstelSoort | string): 'mail' | 'agenda' | 'advertenties' =>
   soort.startsWith('agenda') ? 'agenda' : soort.startsWith('advert') ? 'advertenties' : 'mail';
@@ -33,16 +33,15 @@ export function VoorstelKaart({ taal, voorstel, regelNaam, onVerandering, annule
   useEffect(() => setV(voorstel), [voorstel]);
   const [open, setOpen] = useState(false);
   const [voortgang, setVoortgang] = useState<Voortgang | undefined>();
-  const [bevestiging, setBevestiging] = useState(false);
-  const bron = bronVanVoorstel(v.soort);
+    const bron = bronVanVoorstel(v.soort);
   const wacht = v.status === 'wacht-op-eigenaar';
   const besluit = async (keuze: 'goedkeuren' | 'afwijzen') => {
     setVoortgang({ stand: 'bezig', tekst: pt(VOORTGANG.bezig, taal) });
     const u = await proactiefAanroep('voorstel/besluit', { id: v.id, keuze, hash: v.hash });
     if (u.ok) {
       setV(u.voorstel);
-      if (u.bevestigingId) { setBevestiging(true); setVoortgang({ stand: 'gelukt', tekst: pt(UI.bevestigingOpen, taal) }); }
-      else setVoortgang({ stand: 'gelukt', tekst: pt(VOORSTEL_STATUS_NAAM[u.voorstel.status], taal) });
+      // Het besluit IS de goedkeuring in de gedeelde wachtrij (bevestigingId = hetzelfde verzoek); geen tweede paneel nodig.
+      setVoortgang({ stand: 'gelukt', tekst: pt(VOORSTEL_STATUS_NAAM[u.voorstel.status], taal) });
       onVerandering?.();
       return;
     }
@@ -86,7 +85,6 @@ export function VoorstelKaart({ taal, voorstel, regelNaam, onVerandering, annule
       <button type='button' className='pai-knop' disabled={voortgang?.stand === 'bezig'} onClick={() => void regelUit()}>{pt(KNOP.regelUit, taal)}</button>
     </div>
     <VoortgangTekst v={voortgang} />
-    {bevestiging && <Suspense fallback={<p className='pai-klein'>{pt(UI.laden, taal)}</p>}><BevestigingenPaneel tr={(uk: string, nl: string) => (taal === 'nl' ? nl : uk)} /></Suspense>}
   </article>;
 }
 

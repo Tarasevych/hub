@@ -14,6 +14,7 @@ export function telegramRegel(b: Briefing): readonly [string, string] {
   const t = b.telegram;
   if (t.status === 'verstuurd') return [UI.telegramStatus.verstuurd[0] + ' (' + t.chats + ')', UI.telegramStatus.verstuurd[1] + ' (' + t.chats + ')'];
   if (t.status === 'niet-gevraagd') return UI.telegramStatus['niet-gevraagd'];
+  if (t.status === 'uitgesteld') return UI.telegramStatus[t.reden];
   return UI.telegramStatus[t.reden];
 }
 

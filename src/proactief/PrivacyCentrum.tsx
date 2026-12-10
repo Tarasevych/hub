@@ -7,15 +7,16 @@ import { InfoTip } from '../InfoTip';
 import { MAX_INSTRUCTIE, toestemmingActief, type Taal } from '../../shared/proactief/model';
 import { MOTOR_TEKST, RECHT_NAAM, SCHERM, STAND_NAAM, STOP_ALLES_KNOP, STOP_ALLES_UITLEG, proactiefTekst as pt } from '../../shared/proactief/teksten';
 import { VoortgangTekst } from './TermijnKiezer';
-import { JOURNAAL_EERLIJK, WAT_GELEZEN_EERLIJK } from './journaal-tekst';
-import { ToestemmingBlok } from './ToestemmingBlok';
+import { JOURNAAL_EERLIJK, WAT_GELEZEN_EERLIJK, WIS_KEUZES, WIS_KNOP, WIS_NIETS, wisResultaat } from './journaal-tekst';
+import { TelegramBlok } from './TelegramBlok';
 import { GROEP_NAAM, HULP, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
 
 export function PrivacyCentrum({ s, taal }: { s: ProactiefStaat; taal: Taal }) {
   const o = s.overzicht!;
   const nu = Date.now();
-  const [vraag, setVraag] = useState<null | 'intrekken' | 'stoppen'>(null);
+  const [vraag, setVraag] = useState<null | 'intrekken' | 'stoppen' | 'wissen'>(null);
+  const [wis, setWis] = useState<readonly string[]>([]);
   const eerste = o.regels.find((r) => r.soort === 'prijs-mail') ?? o.regels[0];
   const [instructie, setInstructie] = useState(eerste?.criteria.instructie ?? '');
   const telegram = o.bronnen.find((b) => b.soort === 'telegram');
@@ -57,13 +58,10 @@ export function PrivacyCentrum({ s, taal }: { s: ProactiefStaat; taal: Taal }) {
       <p>{o.instelling.motor ? pt(MOTOR_TEKST[o.instelling.motor].naam, taal) : pt(UI.nietsGekozen, taal)}</p>
       {o.instelling.motor && <p className='pai-klein'><b>{pt(UI.dataWaarheen, taal)}:</b> {pt(MOTOR_TEKST[o.instelling.motor].dataWaarheen, taal)}</p>}
     </div>
-    {telegram && <div className='pai-blok'>
-      <h4>{pt(UI.telegramKop, taal)}</h4>
-      <ToestemmingBlok s={s} taal={taal} bron={telegram} recht='kanaal.telegram' />
+    {telegram && <TelegramBlok taal={taal} titels={<>
       <label className='pai-schakel-rij'><input type='checkbox' role='switch' className='pai-schakel' checked={o.instelling.telegramTitels}
         onChange={(e) => void s.doe('telegram-titels', 'instellen/opslaan', { telegramTitels: e.target.checked })} /> <span>{pt(UI.telegramTitels, taal)}</span></label>
-      <VoortgangTekst v={s.voortgang['telegram-titels']} />
-    </div>}
+      <VoortgangTekst v={s.voortgang['telegram-titels']} /></>} />}
     {eerste && <div className='pai-blok'>
       <h4>{pt(UI.instructie, taal)}</h4>
       <p className='pai-klein'>{pt(UI.instructieUitleg, taal)}</p>
@@ -77,14 +75,29 @@ export function PrivacyCentrum({ s, taal }: { s: ProactiefStaat; taal: Taal }) {
       <p className='pai-klein' data-pai-watgelezen>{pt(WAT_GELEZEN_EERLIJK, taal)}</p>
       <p className='pai-klein' data-pai-journaal-eerlijk>{pt(JOURNAAL_EERLIJK, taal)}</p>
     </div>
+    <div className='pai-blok' data-pai-wissen>
+      <h4>{pt(UI.wisVraag, taal)}</h4>
+      <p className='pai-klein'>{pt(UI.wisUitleg, taal)}</p>
+      {WIS_KEUZES.map((k) => <label key={k.id} className='pai-schakel-rij'><input type='checkbox' role='switch' className='pai-schakel' checked={wis.includes(k.id)} data-pai-wis={k.id}
+        onChange={(e) => setWis((x) => (e.target.checked ? [...x, k.id] : x.filter((y) => y !== k.id)))} /> <span>{pt(k.naam, taal)}</span></label>)}
+      <button type='button' className='pai-knop gevaar' disabled={!wis.length || s.voortgang['wissen']?.stand === 'bezig'} onClick={() => setVraag('wissen')} data-pai-wis-knop>{pt(WIS_KNOP, taal)}</button>
+      {!wis.length && <p className='pai-klein'>{pt(WIS_NIETS, taal)}</p>}
+      <VoortgangTekst v={s.voortgang['wissen']} />
+    </div>
     <div className='pai-knoppen'>
       <button type='button' className='pai-knop gevaar' onClick={() => setVraag('intrekken')}>{pt(UI.allesIntrekken, taal)}</button>
       <button type='button' className='pai-knop gevaar' onClick={() => setVraag('stoppen')}>{pt(STOP_ALLES_KNOP, taal)}</button>
     </div>
     <VoortgangTekst v={s.voortgang['alles-intrekken'] ?? s.voortgang['alles-stoppen']} />
-    <BevestigDialoog open={vraag !== null} titel={pt(vraag === 'stoppen' ? UI.stopVraag : UI.allesIntrekken, taal)}
-      uitleg={pt(vraag === 'stoppen' ? STOP_ALLES_UITLEG : UI.allesIntrekkenUitleg, taal)} bevestigTekst={pt(vraag === 'stoppen' ? STOP_ALLES_KNOP : UI.allesIntrekken, taal)}
+    <BevestigDialoog open={vraag !== null} titel={pt(vraag === 'stoppen' ? UI.stopVraag : vraag === 'wissen' ? UI.wisVraag : UI.allesIntrekken, taal)}
+      uitleg={pt(vraag === 'stoppen' ? STOP_ALLES_UITLEG : vraag === 'wissen' ? UI.wisUitleg : UI.allesIntrekkenUitleg, taal)} bevestigTekst={pt(vraag === 'stoppen' ? STOP_ALLES_KNOP : vraag === 'wissen' ? WIS_KNOP : UI.allesIntrekken, taal)}
       annuleerTekst={pt(UI.annuleren, taal)} gevaarlijk onAnnuleer={() => setVraag(null)} lang={taal} id='pai-privacy-bevestig'
-      onBevestig={async () => { if (vraag === 'stoppen') { await s.doe('alles-stoppen', 'alles-stoppen', {}); setVraag(null); } else await allesIntrekken(); }} />
+      onBevestig={async () => {
+        if (vraag === 'wissen') {
+          const u = await s.doe('wissen', 'gegevens/wissen', { wat: wis as never }, { gelukt: undefined });
+          if (u.ok) { s.zet('wissen', { stand: 'gelukt', tekst: pt(wisResultaat(u), taal) }); setWis([]); }
+          setVraag(null); return;
+        }
+        if (vraag === 'stoppen') { await s.doe('alles-stoppen', 'alles-stoppen', {}); setVraag(null); } else await allesIntrekken(); }} />
   </div>;
 }

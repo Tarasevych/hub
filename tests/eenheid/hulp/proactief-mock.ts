@@ -1,7 +1,7 @@
 // PROACTIEF-003 (10.12.2026) — macket van de server van de Proactieve AI-assistent, in het geheugen, met VERZONNEN gegevens.
 // Zelfde routes en vormen als shared/proactief/contract.ts (+ motor/status en de advertentieregel, zie proactief-client.ts).
 // Alleen voor tests en schermafdrukken (tests/eenheid/hulp); nooit in src/ en nooit in de productiebouw. De server heeft deze routes echt
-// (backend/proactief); de macket houdt alleen na wat nog niet bestaat: bevestigingId van voorstel/besluit, de gedeelde «Стоп», Telegram, MCP-tools.
+// (backend/proactief); de proefserver volgt het echte contract (voorstellen met bevestigingId, gegevens/wissen, Telegram via naarTelegrams, geen recht kanaal.telegram).
 // Ook de fouten zijn er (PROACTIEF_INSTELLEN_NODIG, STEP_UP_STRONG_REQUIRED, PROACTIEF_MOTOR_NIET_BESCHIKBAAR …), zodat elk scherm
 // elke toestand kan tonen. Een verse bevestiging van de aanmelding wordt nagebootst met bevestigStapOp().
 import {
@@ -59,11 +59,11 @@ export function maakProactiefMacket(opties: MacketOpties = {}) {
   const voorstellen: Voorstel[] = [];
 
   const log = (soort: JournaalRij['soort'], s: readonly [string, string], extra: Partial<JournaalRij> = {}) => {
-    journaal.unshift({ id: id('j'), regelId: null, soort, samenvatting: s, aantal: 1, gebeurtenisId: null, voorstelId: null, op: nu(), toestemmingId: null, terugdraaibaar: false, ...extra });
+    journaal.unshift({ id: id('j'), proactiefId: null, regelId: null, soort, samenvatting: s, aantal: 1, gebeurtenisId: null, voorstelId: null, op: nu(), toestemmingId: null, terugdraaibaar: false, ...extra });
   };
-  const maakVoorstel = (v: Omit<Voorstel, 'id' | 'hash' | 'aangemaakt' | 'verlooptOp' | 'besloten' | 'status'>) => {
+  const maakVoorstel = (v: Omit<Voorstel, 'id' | 'bevestigingId' | 'hash' | 'aangemaakt' | 'verlooptOp' | 'besloten' | 'status'>) => {
     const vid = id('v');
-    const rij: Voorstel = { ...v, id: vid, status: 'wacht-op-eigenaar', hash: hashVan(vid + JSON.stringify(v.details)), aangemaakt: nu(), verlooptOp: nu() + 7 * 86_400_000, besloten: null };
+    const rij: Voorstel = { ...v, id: vid, bevestigingId: vid, status: 'wacht-op-eigenaar', hash: hashVan(vid + JSON.stringify(v.details)), aangemaakt: nu(), verlooptOp: nu() + 7 * 86_400_000, besloten: null };
     voorstellen.unshift(rij);
     log('voorstel', v.titel, { regelId: v.regelId, voorstelId: vid, gebeurtenisId: v.gebeurtenisId });
     return rij;
@@ -182,12 +182,17 @@ export function maakProactiefMacket(opties: MacketOpties = {}) {
         const rijen = journaal.filter((j) => (!b.regelId || j.regelId === b.regelId) && (b.voor == null || j.op < b.voor)).slice(0, lim);
         return { rijen, volgendeVoor: rijen.length === lim ? rijen[rijen.length - 1].op : null };
       }
-      case 'journaal/wissen': {
+      case 'gegevens/wissen': {
         wizardNodig();
-        const ids = new Set<string>(Array.isArray(b.ids) ? b.ids : []);
-        const voor = journaal.length;
-        for (let i = journaal.length - 1; i >= 0; i--) if (ids.has(journaal[i].id)) journaal.splice(i, 1);
-        return { gewist: voor - journaal.length };
+        const wat: string[] = Array.isArray(b.wat) ? b.wat : [];
+        if (!wat.length || wat.some((w) => !['regels', 'inzichten', 'samenvattingen'].includes(w))) fout('PROACTIEF_INVOER_ONGELDIG');
+        const uit = { regels: 0, inzichten: 0, samenvattingen: 0 };
+        if (wat.includes('regels')) { uit.regels = regels.length; regels.length = 0; }
+        if (wat.includes('inzichten')) uit.inzichten = 3;
+        if (wat.includes('samenvattingen')) uit.samenvattingen = 1;
+        // Het gedeelde journaal blijft: alleen toevoegen. De stap zelf wordt een nieuw record.
+        log('instelling', ['Дані асистента видалено (журнал лишається)', 'Gegevens van de assistent gewist (journaal blijft)']);
+        return uit;
       }
       case 'journaal/terugdraaien': {
         wizardNodig();
@@ -207,7 +212,7 @@ export function maakProactiefMacket(opties: MacketOpties = {}) {
         if (b.keuze === 'afwijzen') { v.status = 'afgewezen'; log('besluit', ['Пропозицію відхилено', 'Voorstel afgewezen'], { voorstelId: v.id, regelId: v.regelId }); return { voorstel: { ...v } }; }
         v.status = 'uitgevoerd';
         log('besluit', ['Пропозицію схвалено й виконано', 'Voorstel goedgekeurd en uitgevoerd'], { voorstelId: v.id, regelId: v.regelId, terugdraaibaar: v.soort === 'agenda.verplaatsen' });
-        return v.risico === 'hoog' ? { voorstel: { ...v, status: 'goedgekeurd' }, bevestigingId: 'macket-bevestiging' } : { voorstel: { ...v } };
+        return { voorstel: { ...v }, bevestigingId: v.id };
       }
       case 'toestemming/verlenen': {
         if (!isRecht(b.recht) || typeof b.bron !== 'string') fout('PROACTIEF_INVOER_ONGELDIG');
@@ -242,7 +247,7 @@ export function maakProactiefMacket(opties: MacketOpties = {}) {
             { soort: 'post', titel: ['Важливі листи', 'Belangrijke e-mails'], items: [{ tijd: null, tekst: 'Voorbeeld Telecom: нова ціна з 1 січня' }] },
             { soort: 'voorstellen', titel: ['Чекають вашого рішення', 'Wachten op uw besluit'], items: [{ tijd: null, tekst: String(voorstellen.filter((v) => v.status === 'wacht-op-eigenaar').length) }] },
           ],
-          telegram: toestemmingen.some((t) => t.recht === 'kanaal.telegram' && t.ingetrokkenOp == null) ? { status: 'verstuurd', chats: 1 } : { status: 'overgeslagen', reden: 'geen-toestemming' },
+          telegram: { status: 'verstuurd', chats: 1 },
         };
         return { briefing };
       }

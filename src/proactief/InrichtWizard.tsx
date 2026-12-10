@@ -9,6 +9,7 @@ import { MOTOR_TEKST, WIZARD_KNOPPEN, WIZARD_TEKST, proactiefTekst as pt, wizard
 import { InfoTip } from '../InfoTip';
 import { foutTekst, wizardVolgendeMag, type WizardKeuzes } from './proactief-client';
 import { ExternAkkoord, MotorKiezer, motorKiesbaar } from './MotorKiezer';
+import { TelegramBlok } from './TelegramBlok';
 import { ToestemmingBlok } from './ToestemmingBlok';
 import { VoortgangTekst } from './TermijnKiezer';
 import { HULP, UI } from '../../shared/proactief/teksten';
@@ -106,9 +107,7 @@ export function InrichtWizard({ s, taal, onSluit }: { s: ProactiefStaat; taal: T
           <label className='pai-veld'>{pt(UI.eigenTijd, taal)}
             <input type='time' value={k.briefingTijd && k.briefingTijd !== 'geen' ? k.briefingTijd : ''} onChange={(e) => setKeuzes((x) => ({ ...x, briefingTijd: e.target.value || null }))} />
           </label>
-          {telegram && k.briefingTijd && k.briefingTijd !== 'geen' && <div className='pai-blok'>
-            <ToestemmingBlok s={s} taal={taal} bron={telegram} recht='kanaal.telegram' />
-          </div>}
+          {telegram && k.briefingTijd && k.briefingTijd !== 'geen' && <TelegramBlok taal={taal} />}
         </>}
         {stap === 'samenvatting' && <>
           <div className='pai-blok'>

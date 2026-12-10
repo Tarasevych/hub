@@ -36,5 +36,9 @@ export async function main(): Promise<number> {
   check('geen macket van de assistent meer in src/ (alleen proefserver in tests)', !lees('src/proactief/proactief-client.ts').includes("import('./proactief-mock')") && !lees('src/proactief/useProactief.ts').includes('macketUrl'));
   const privacy = lees('src/proactief/PrivacyCentrum.tsx');
   check('privacycentrum zegt eerlijk dat gedeelde journaalregels niet verwijderd worden', privacy.includes('JOURNAAL_EERLIJK') && lees('src/proactief/journaal-tekst.ts').includes('лише додаються') && !privacy.includes('watGelezenTekst'));
+  const priv2 = lees('src/proactief/PrivacyCentrum.tsx');
+  check('privacycentrum roept de echte route gegevens/wissen aan, met een keuze en bevestiging (geen journaal/wissen)', priv2.includes("'gegevens/wissen'") && !priv2.includes('journaal/wissen') && priv2.includes('data-pai-wis-knop') && priv2.includes("vraag === 'wissen'"));
+  check('geen recht kanaal.telegram meer in de interface; Telegram-blok toont de echte stand uit samenhang', !/kanaal\.telegram/.test(lees('src/proactief/InrichtWizard.tsx') + priv2) && lees('src/proactief/TelegramBlok.tsx').includes("useSamenhang('proactief')"));
+  check('voorstelkaart opent geen tweede bevestigingspaneel meer', !lees('src/proactief/VoorstelKaart.tsx').includes('BevestigingenPaneel'));
   return einde();
 }
