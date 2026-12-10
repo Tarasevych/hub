@@ -17,3 +17,19 @@ export const SITE_TERMIJN_NAAM: Readonly<Record<SiteTermijn, readonly [string, s
 });
 /** Nog geldig op tijdstip nu? null = altijd geldig (tot intrekken). */
 export const nogGeldig = (einde: number | null | undefined, nu: number): boolean => einde === null || (typeof einde === 'number' && einde > nu);
+
+// ------------------------------------------------------------------------------------------------ MCP-verbindingen (OAuth, /mcp en de deur :8091)
+// Besluit van de eigenaar (10.12.2026): één lijst, overal dezelfde — 1 uur, 8 uur, 1 dag, 7 dagen, 30 dagen, 90 dagen, «Безстроково».
+// accessSec = hoe lang één toegangssleutel geldt; vensterDagen = hoe lang de AI hem zelf mag vernieuwen. 0 = zonder einde.
+// lang = vraagt bij het kiezen een verse aanmelding. De deur (deploy/mcp/server.mjs, los bestand zonder imports) heeft een kopie die
+// tests/eenheid/termijnen-echt-20261210.test.ts gelijk houdt met deze lijst.
+export const MCP_TERMIJNEN = Object.freeze([
+  { id: '1u', accessSec: 3600, vensterDagen: 14, uk: '1 година, поновлюється до 14 днів', nl: '1 uur, vernieuwd tot 14 dagen', lang: false },
+  { id: '8u', accessSec: 8 * 3600, vensterDagen: 30, uk: '8 годин, поновлюється до 30 днів', nl: '8 uur, vernieuwd tot 30 dagen', lang: false },
+  { id: '1d', accessSec: 86400, vensterDagen: 30, uk: '1 доба, поновлюється до 30 днів', nl: '1 dag, vernieuwd tot 30 dagen', lang: false },
+  { id: '7d', accessSec: 7 * 86400, vensterDagen: 90, uk: '7 днів, поновлюється до 90 днів', nl: '7 dagen, vernieuwd tot 90 dagen', lang: true },
+  { id: '30d', accessSec: 30 * 86400, vensterDagen: 180, uk: '30 днів, поновлюється до 180 днів', nl: '30 dagen, vernieuwd tot 180 dagen', lang: true },
+  { id: '90d', accessSec: 90 * 86400, vensterDagen: 365, uk: '90 днів, поновлюється до 365 днів', nl: '90 dagen, vernieuwd tot 365 dagen', lang: true },
+  { id: 'altijd', accessSec: 0, vensterDagen: 0, uk: 'Безстроково — до відкликання або «Стоп»', nl: 'Zonder einde — tot intrekken of «Stop»', lang: true },
+] as const);
+export type McpTermijnId = (typeof MCP_TERMIJNEN)[number]['id'];

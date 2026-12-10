@@ -105,7 +105,7 @@ export function verlooptOpVan(termijn: Termijn, nu: number): number | null {
 }
 
 export const RECHTEN = [
-  'lezen.koppen', 'lezen.inhoud', 'concept.mail', 'mail.verzenden', 'agenda.verplaatsen', 'kanaal.telegram', 'analyse.extern',
+  'lezen.koppen', 'lezen.inhoud', 'concept.mail', 'mail.verzenden', 'agenda.verplaatsen', 'analyse.extern',
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 export const isRecht = (v: unknown): v is Recht => typeof v === 'string' && (RECHTEN as readonly string[]).includes(v);
@@ -113,8 +113,10 @@ export const isRecht = (v: unknown): v is Recht => typeof v === 'string' && (REC
 export const RISICOS = ['laag', 'midden', 'hoog'] as const;
 export type Risico = (typeof RISICOS)[number];
 
-/** lezen = alleen kijken; actie = zonder te vragen uitvoeren; kanaal = naar een andere dienst sturen; analyse = gegevens naar een motor buiten de server. */
-export type RechtSoort = 'lezen' | 'actie' | 'kanaal' | 'analyse';
+/** lezen = alleen kijken; actie = zonder te vragen uitvoeren; analyse = gegevens naar een motor buiten de server.
+ *  (Besluit 10.12.2026: geen apart recht «kanaal.telegram» meer. De briefing gaat via het bestaande Telegram-pad naarTelegrams():
+ *  alleen naar gekoppelde chats met het recht «Сповіщення», met de stille uren van de mens en de vlaggen telegram-v2 + briefing.) */
+export type RechtSoort = 'lezen' | 'actie' | 'analyse';
 export type RechtInfo = { soort: RechtSoort; risico: Risico; stapOp: boolean; uitroepteken: boolean; bronSoort: BronSoort };
 
 export const BRON_SOORTEN = ['mail', 'agenda', 'telegram', 'analyse'] as const;
@@ -127,7 +129,6 @@ export const RECHT_INFO: Readonly<Record<Recht, RechtInfo>> = {
   'concept.mail': { soort: 'actie', risico: 'midden', stapOp: true, uitroepteken: true, bronSoort: 'mail' },
   'mail.verzenden': { soort: 'actie', risico: 'hoog', stapOp: true, uitroepteken: true, bronSoort: 'mail' },
   'agenda.verplaatsen': { soort: 'actie', risico: 'hoog', stapOp: true, uitroepteken: true, bronSoort: 'agenda' },
-  'kanaal.telegram': { soort: 'kanaal', risico: 'midden', stapOp: true, uitroepteken: true, bronSoort: 'telegram' },
   'analyse.extern': { soort: 'analyse', risico: 'hoog', stapOp: true, uitroepteken: true, bronSoort: 'analyse' },
 };
 
@@ -140,9 +141,17 @@ export const bronSoortVan = (bron: string): BronSoort | null => {
 /** Past dit recht bij deze bron? (concept.mail hoort bij mail:…, agenda.verplaatsen bij agenda:…, enz.) */
 export const rechtPastBijBron = (recht: Recht, bron: string): boolean => BRON_RE.test(bron) && bronSoortVan(bron) === RECHT_INFO[recht].bronSoort;
 
+/** Elk recht van ПАІ is een gewone toestemming in app.ai_grants (agent «ПАІ», platform 'proactief'): deze mogelijkheid, met
+ *  scope { bron, recht }. Dezelfde lijst, termijnen, «Стоп» en intrekken als voor elke andere AI op de site. */
+export const RECHT_CAPABILITY: Readonly<Record<Recht, 'mail.read' | 'mail.draft' | 'mail.send' | 'calendar.write' | 'ai.extern'>> = {
+  'lezen.koppen': 'mail.read', 'lezen.inhoud': 'mail.read', 'concept.mail': 'mail.draft', 'mail.verzenden': 'mail.send',
+  'agenda.verplaatsen': 'calendar.write', 'analyse.extern': 'ai.extern',
+};
+
 /** Toestemming zoals het contract haar toont. */
 export type ToestemmingStand = 'uit' | 'aan' | 'altijd' | 'verlopen';
 export type ToestemmingRij = {
+  /** = app.ai_grants.id */
   id: string; bron: string; recht: Recht; termijn: Termijn;
   verleendOp: number;
   /** null = zonder einde. */
@@ -169,8 +178,9 @@ export const MOTOREN = ['regels', 'ollama', 'extern'] as const;
 export type MotorId = (typeof MOTOREN)[number];
 export const isMotorId = (v: unknown): v is MotorId => typeof v === 'string' && (MOTOREN as readonly string[]).includes(v);
 
-/** beschikbaar = nu te kiezen; niet-ingericht = de eigenaar van de site heeft de motor nog niet ingesteld; binnenkort = nog niet gebouwd. */
-export const MOTOR_BESCHIKBAARHEDEN = ['beschikbaar', 'niet-ingericht', 'binnenkort'] as const;
+/** beschikbaar = nu te kiezen; niet-ingericht = de eigenaar van de site heeft de motor nog niet ingesteld (met een echte statuscontrole
+ *  en een instelactie, zie motor/status). Er bestaat geen stand «binnenkort»: alle drie de motoren zijn gebouwd. */
+export const MOTOR_BESCHIKBAARHEDEN = ['beschikbaar', 'niet-ingericht'] as const;
 export type MotorBeschikbaarheid = (typeof MOTOR_BESCHIKBAARHEDEN)[number];
 
 /** Het minimale «analysepakket»: nooit de tekst van de brief, nooit geheimen (zonderGeheimen). */
@@ -265,7 +275,11 @@ export const assistentActief = (hoofdvlagAan: boolean, i: Pick<Instelling, 'inge
 // ---------------------------------------------------------------------------------------------- journaal, voorstellen
 export const JOURNAAL_SOORTEN = ['controle', 'vondst', 'voorstel', 'besluit', 'automatisch', 'telegram', 'instelling', 'fout', 'stop'] as const;
 export type JournaalSoort = (typeof JOURNAAL_SOORTEN)[number];
-export const JOURNAAL_BEWAAR_DAGEN = 30;
+/** Het journaal van ПАІ IS het gedeelde journaal van de site (app.audit, acties owner.proactief.*): alleen toevoegen, nooit wijzigen of
+ *  wissen (hashketen). «Видалити» in het privacycentrum wist de GEGEVENS van ПАІ (zie PAI_GEGEVENS), niet de journaalrecords. */
+export const PAI_GEGEVENS = ['regels', 'inzichten', 'samenvattingen'] as const;
+export type PaiGegeven = (typeof PAI_GEGEVENS)[number];
+export const isPaiGegeven = (v: unknown): v is PaiGegeven => typeof v === 'string' && (PAI_GEGEVENS as readonly string[]).includes(v);
 
 /** «wacht-op-eigenaar» = «Чекає власника». */
 export const VOORSTEL_STATUSSEN = ['wacht-op-eigenaar', 'goedgekeurd', 'bezig', 'uitgevoerd', 'mislukt', 'afgewezen', 'verlopen'] as const;
