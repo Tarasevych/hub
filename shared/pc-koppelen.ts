@@ -2,38 +2,76 @@
 // Принцип: один протокол (одноразовий код → agent.mjs pair --code - → підписані команди), різні обгортки. Тут лише чисті функції;
 // тест: tests/eenheid/pc-koppelen-20261204.test.ts. Gedrag op een echte Windows-/macOS-/Linux-machine moet nog in een aanvaardingstest worden bevestigd.
 export type PcOs = 'windows' | 'macos' | 'linux';
-export type MethodeStatus = 'beschikbaar' | 'binnenkort';
+/**
+ * PAI-BROWSER (крок 3): geen «binnenkort» meer. beschikbaar = werkt nu (opdracht of echt gebouwd pakket);
+ * eigenaar-nodig = kan alleen met iets dat de eigenaar zelf moet leveren (codesigning-certificaat, Store-account, winget-PR).
+ * De build (scripts/bouw-extensie.mjs) meldt per pakket de echte stand in extension-version.json → pcPakketten.
+ */
+export type MethodeStatus = 'beschikbaar' | 'eigenaar-nodig';
 export type Handtekening = 'geen' | 'in-voorbereiding';
 export type MethodeSoort = 'opdracht' | 'sessie' | 'handmatig' | 'bestand';
 
 export type PcMethode = {
   id: string; os: PcOs | 'elk'; soort: MethodeSoort; status: MethodeStatus; handtekening: Handtekening;
   titel: [string, string]; uitleg: [string, string]; duur: [string, string];
+  /** eigenaar-nodig: wat precies ontbreekt en wat de eigenaar doet (uk, nl). */
+  nodig?: [string, string]; stappen?: Array<[string, string]>;
 };
 
-const M = (id: string, os: PcMethode['os'], soort: MethodeSoort, status: MethodeStatus, titel: [string, string], uitleg: [string, string], duur: [string, string], handtekening: Handtekening = 'geen'): PcMethode =>
-  ({ id, os, soort, status, handtekening, titel, uitleg, duur });
+const M = (id: string, os: PcMethode['os'], soort: MethodeSoort, status: MethodeStatus, titel: [string, string], uitleg: [string, string], duur: [string, string], handtekening: Handtekening = 'geen', extra: Pick<PcMethode, 'nodig' | 'stappen'> = {}): PcMethode =>
+  ({ id, os, soort, status, handtekening, titel, uitleg, duur, ...extra });
+const OPLADEN: [string, string] = ['Покладіть підписаний файл у deploy/agent/signed/ і зберіть сайт: збірка перевірить його й опублікує з контрольною сумою.', 'Leg het ondertekende bestand in deploy/agent/signed/ en bouw de site: de build controleert het en publiceert het met controlesom.'];
 
-/** De volledige lijst: wat nog niet bestaat staat er eerlijk als «binnenkort» in (nooit als beschikbaar of ondertekend). */
+/** De volledige lijst. Wat een handtekening of account van de eigenaar vraagt, staat er als «eigenaar-nodig» met de reden en de stappen. */
 export const PC_METHODEN: PcMethode[] = [
   M('win-snel', 'windows', 'opdracht', 'beschikbaar', ['Швидке підключення (PowerShell)', 'Snel koppelen (PowerShell)'], ['Одна команда: перевіряє Node.js, завантажує агента, підключає та запускає його при вході.', 'Eén opdracht: controleert Node.js, haalt de agent op, koppelt en start hem bij het aanmelden.'], ['≈ 2 хв', '≈ 2 min']),
   M('win-sessie', 'windows', 'sessie', 'beschikbaar', ['Лише на цей сеанс', 'Alleen deze sessie'], ['Агент працює, доки відкрите вікно; нічого не лишається в автозапуску.', 'De agent draait zolang het venster open is; er blijft niets in de autostart.'], ['≈ 2 хв', '≈ 2 min']),
   M('win-handmatig', 'windows', 'handmatig', 'beschikbaar', ['Покроково вручну', 'Stap voor stap handmatig'], ['Ви самі обираєте теки й дозволені команди.', 'U kiest zelf mappen en toegestane opdrachten.'], ['≈ 5 хв', '≈ 5 min']),
-  M('win-msi', 'windows', 'bestand', 'binnenkort', ['Програма встановлення .msi', 'Installatieprogramma .msi'], ['Подвійне клацання; підпис — після рішення власника.', 'Dubbelklik; ondertekening volgt na besluit van de eigenaar.'], ['—', '—'], 'in-voorbereiding'),
-  M('win-msix', 'windows', 'bestand', 'binnenkort', ['MSIX / Microsoft Store', 'MSIX / Microsoft Store'], ['Підписує Магазин; умови ще перевіряються.', 'De Store tekent; voorwaarden worden nog gecontroleerd.'], ['—', '—'], 'in-voorbereiding'),
-  M('win-zip', 'windows', 'bestand', 'binnenkort', ['Переносний архів .zip', 'Draagbaar archief .zip'], ['Без встановлення: розпакувати й запустити.', 'Zonder installatie: uitpakken en starten.'], ['—', '—']),
-  M('win-winget', 'windows', 'opdracht', 'binnenkort', ['winget', 'winget'], ['Встановлення однією командою winget.', 'Installatie met één winget-opdracht.'], ['—', '—']),
+  M('win-msi', 'windows', 'bestand', 'eigenaar-nodig', ['Програма встановлення .msi', 'Installatieprogramma .msi'], ['Подвійне клацання, без PowerShell.', 'Dubbelklik, zonder PowerShell.'], ['≈ 1 хв', '≈ 1 min'], 'in-voorbereiding', { nodig: ['Windows показує .msi без підпису як небезпечний файл. Потрібен сертифікат підпису коду власника сайту (OV/EV або Azure Trusted Signing); агенти ШІ його не отримують.', 'Windows toont een .msi zonder handtekening als gevaarlijk. Er is een codesigning-certificaat van de eigenaar van de site nodig (OV/EV of Azure Trusted Signing); AI-agenten krijgen het nooit.'], stappen: [['Оформіть сертифікат підпису коду на своє ім’я.', 'Vraag een codesigning-certificaat op uw naam aan.'], ['Зберіть .msi із вмісту переносного архіву й підпишіть його signtool на своєму ПК.', 'Bouw de .msi uit de inhoud van het draagbare archief en onderteken hem met signtool op uw pc.'], OPLADEN] }),
+  M('win-msix', 'windows', 'bestand', 'eigenaar-nodig', ['MSIX / Microsoft Store', 'MSIX / Microsoft Store'], ['Встановлення з Microsoft Store, оновлення автоматично.', 'Installatie uit de Microsoft Store, automatisch bijgewerkt.'], ['≈ 1 хв', '≈ 1 min'], 'in-voorbereiding', { nodig: ['Потрібен обліковий запис розробника Microsoft Partner Center власника сайту; підписує Магазин після перевірки.', 'Er is een Microsoft Partner Center-ontwikkelaarsaccount van de eigenaar nodig; de Store ondertekent na controle.'], stappen: [['Зареєструйтесь у Partner Center (одноразовий внесок).', 'Registreer bij Partner Center (eenmalige bijdrage).'], ['Подайте пакет MSIX на перевірку Магазину.', 'Dien het MSIX-pakket in ter controle door de Store.'], OPLADEN] }),
+  M('win-zip', 'windows', 'bestand', 'beschikbaar', ['Переносний архів .zip', 'Draagbaar archief .zip'], ['Без PowerShell-команди: розпакувати, двічі клацнути «Koppelen-MijnRuimte.cmd», ввести код.', 'Zonder PowerShell-opdracht: uitpakken, dubbelklikken op «Koppelen-MijnRuimte.cmd», de code typen.'], ['≈ 3 хв', '≈ 3 min']),
+  M('win-winget', 'windows', 'opdracht', 'eigenaar-nodig', ['winget', 'winget'], ['Встановлення однією командою winget.', 'Installatie met één winget-opdracht.'], ['≈ 1 хв', '≈ 1 min'], 'in-voorbereiding', { nodig: ['winget приймає лише підписаний .msi або .msix, внесений до репозиторію winget-pkgs від імені власника сайту.', 'winget aanvaardt alleen een ondertekende .msi of .msix, door de eigenaar in de repository winget-pkgs ingediend.'], stappen: [['Спершу підписаний .msi (див. «Програма встановлення .msi»).', 'Eerst een ondertekende .msi (zie «Installatieprogramma .msi»).'], ['Подайте маніфест у github.com/microsoft/winget-pkgs від свого облікового запису.', 'Dien een manifest in bij github.com/microsoft/winget-pkgs vanuit uw account.']] }),
   M('mac-snel', 'macos', 'opdracht', 'beschikbaar', ['Швидке підключення (Термінал)', 'Snel koppelen (Terminal)'], ['Одна команда: завантажує агента, підключає та запускає при вході (launchd).', 'Eén opdracht: haalt de agent op, koppelt en start hem bij het aanmelden (launchd).'], ['≈ 2 хв', '≈ 2 min']),
   M('mac-sessie', 'macos', 'sessie', 'beschikbaar', ['Лише на цей сеанс', 'Alleen deze sessie'], ['Працює, доки відкрите вікно Термінала.', 'Draait zolang het Terminal-venster open is.'], ['≈ 2 хв', '≈ 2 min']),
   M('mac-handmatig', 'macos', 'handmatig', 'beschikbaar', ['Покроково вручну', 'Stap voor stap handmatig'], ['Ви самі обираєте теки й дозволені команди.', 'U kiest zelf mappen en toegestane opdrachten.'], ['≈ 5 хв', '≈ 5 min']),
-  M('mac-pkg', 'macos', 'bestand', 'binnenkort', ['Пакет .pkg', 'Pakket .pkg'], ['Подвійне клацання; підпис — після рішення власника.', 'Dubbelklik; ondertekening volgt na besluit van de eigenaar.'], ['—', '—'], 'in-voorbereiding'),
+  M('mac-pkg', 'macos', 'bestand', 'eigenaar-nodig', ['Пакет .pkg', 'Pakket .pkg'], ['Подвійне клацання, без Термінала.', 'Dubbelklik, zonder Terminal.'], ['≈ 1 хв', '≈ 1 min'], 'in-voorbereiding', { nodig: ['macOS відкриває .pkg лише з підписом Developer ID і нотаризацією Apple; потрібен обліковий запис Apple Developer власника сайту.', 'macOS opent een .pkg alleen met een Developer ID-handtekening en notarisatie door Apple; er is een Apple Developer-account van de eigenaar nodig.'], stappen: [['Зареєструйтесь в Apple Developer Program.', 'Registreer bij het Apple Developer Program.'], ['Підпишіть (productsign) і нотаризуйте (notarytool) пакет на своєму Mac.', 'Onderteken (productsign) en notariseer (notarytool) het pakket op uw Mac.'], OPLADEN] }),
   M('linux-snel', 'linux', 'opdracht', 'beschikbaar', ['Швидке підключення (термінал)', 'Snel koppelen (terminal)'], ['Одна команда: завантажує агента, підключає та запускає службою користувача systemd.', 'Eén opdracht: haalt de agent op, koppelt en start hem als systemd-gebruikersdienst.'], ['≈ 2 хв', '≈ 2 min']),
   M('linux-sessie', 'linux', 'sessie', 'beschikbaar', ['Лише на цей сеанс', 'Alleen deze sessie'], ['Працює, доки відкрите вікно термінала.', 'Draait zolang het terminalvenster open is.'], ['≈ 2 хв', '≈ 2 min']),
   M('linux-handmatig', 'linux', 'handmatig', 'beschikbaar', ['Покроково вручну', 'Stap voor stap handmatig'], ['Ви самі обираєте теки й дозволені команди.', 'U kiest zelf mappen en toegestane opdrachten.'], ['≈ 5 хв', '≈ 5 min']),
-  M('linux-deb', 'linux', 'bestand', 'binnenkort', ['Пакет .deb', 'Pakket .deb'], ['Для Debian/Ubuntu.', 'Voor Debian/Ubuntu.'], ['—', '—']),
+  M('linux-deb', 'linux', 'bestand', 'beschikbaar', ['Пакет .deb', 'Pakket .deb'], ['Для Debian/Ubuntu: sudo apt install ./файл.deb, далі одна команда підключення.', 'Voor Debian/Ubuntu: sudo apt install ./bestand.deb, daarna één koppelopdracht.'], ['≈ 3 хв', '≈ 3 min']),
 ];
 
 export const methodenVoor = (os: PcOs): PcMethode[] => PC_METHODEN.filter((m) => m.os === os || m.os === 'elk');
+
+/** Stand van een pakket zoals de build hem in extension-version.json → pcPakketten zet (scripts/bouw-extensie.mjs). */
+export type PakketStand = { status: MethodeStatus; file: string | null; sha256?: string; bytes?: number; verwacht?: string };
+/**
+ * Echte stand van een methode: voor een pakket telt wat de build werkelijk publiceerde. Een pakket dat de lijst «beschikbaar» noemt
+ * maar dat de build niet maakte, is NIET beschikbaar (eigenaar-nodig met de reden «niet gebouwd»); een ondertekend pakket dat de
+ * eigenaar aanleverde, wordt wel beschikbaar.
+ */
+export function echteStatus(m: PcMethode, pakketten: Record<string, PakketStand> | null | undefined): { status: MethodeStatus; pakket: PakketStand | null } {
+  if (m.soort !== 'bestand' && m.id !== 'win-winget') return { status: m.status, pakket: null };
+  const p = pakketten?.[m.id] ?? null;
+  if (p && p.status === 'beschikbaar' && p.file) return { status: 'beschikbaar', pakket: p };
+  return { status: 'eigenaar-nodig', pakket: p };
+}
+/** Stappen na het downloaden van een pakket (de code komt van de site, nooit in het pakket zelf). */
+export function pakketStappen(m: PcMethode, o: { server: string; code: string; naam: string; file: string }): Array<[string, string]> {
+  const naam = veiligeNaam(o.naam);
+  if (m.id === 'win-zip') return [
+    ['Розпакуйте архів «' + o.file + '» у будь-яку теку.', 'Pak het archief «' + o.file + '» uit in een map naar keuze.'],
+    ['Двічі клацніть «Koppelen-MijnRuimte.cmd».', 'Dubbelklik op «Koppelen-MijnRuimte.cmd».'],
+    ['Введіть код ' + o.code + ' і назву «' + naam + '».', 'Typ de code ' + o.code + ' en de naam «' + naam + '».'],
+  ];
+  if (m.id === 'linux-deb') return [
+    ['Встановіть пакет: sudo apt install ./' + o.file, 'Installeer het pakket: sudo apt install ./' + o.file],
+    ['Від свого користувача (не root): printf ' + shQuote(o.code) + ' | mijn-ruimte-agent pair --server ' + shQuote(o.server) + ' --code - --name ' + shQuote(naam) + ' --root "$HOME/Mijn Ruimte"',
+      'Als uw eigen gebruiker (niet root): printf ' + shQuote(o.code) + ' | mijn-ruimte-agent pair --server ' + shQuote(o.server) + ' --code - --name ' + shQuote(naam) + ' --root "$HOME/Mijn Ruimte"'],
+    ['Автозапуск: systemctl --user enable --now mijn-ruimte-agent.service', 'Autostart: systemctl --user enable --now mijn-ruimte-agent.service'],
+  ];
+  return [['Запустіть завантажений файл і введіть код ' + o.code + '.', 'Start het gedownloade bestand en typ de code ' + o.code + '.']];
+}
 /** De eerste beschikbare snelle methode van het systeem: alleen een aanbeveling, er wordt niets verborgen. */
 export const aanbevolen = (os: PcOs): string => methodenVoor(os).find((m) => m.soort === 'opdracht' && m.status === 'beschikbaar')?.id ?? methodenVoor(os).find((m) => m.status === 'beschikbaar')!.id;
 

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Mijn Ruimte pc-agent (pakket .deb). Start /opt/mijn-ruimte-agent/agent.mjs met de Node.js van het systeem (22+).
+command -v node >/dev/null 2>&1 || { echo "Node.js 22+ ontbreekt. / Node.js 22+ не знайдено."; exit 1; }
+node -e 'process.exit(Number(process.versions.node.split(".")[0])>=22?0:1)' || { echo "Node.js is te oud (22+ nodig). / Node.js застарий (потрібно 22+)."; exit 1; }
+exec node /opt/mijn-ruimte-agent/agent.mjs "$@"

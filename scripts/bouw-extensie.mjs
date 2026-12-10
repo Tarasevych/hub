@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CRX_URL, contentHash, extensionEntries, parseCrx3, zip } from './extensie-lib.mjs';
+import { CRX_URL, SITE, contentHash, deb, extensionEntries, parseCrx3, zip } from './extensie-lib.mjs';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const extDir = join(root, 'extension');
@@ -128,6 +128,50 @@ if (existsSync(agentSrc)) {
   const versie = /const VERSION = '([0-9.]+)'/.exec(bytes.toString('utf8'))?.[1] ?? null;
   agent = { file: 'agent.mjs', version: versie, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length };
 }
+// PAI-BROWSER (крок 3): de pc-agent als echte pakketten naast de opdrachten (shared/pc-koppelen.ts PC_METHODEN):
+//   mijn-ruimte-agent-windows.zip   agent.mjs + Koppelen-MijnRuimte.cmd (controleert de som, vraagt de code, taak bij aanmelden)
+//   mijn-ruimte-agent_<v>_all.deb   /opt/mijn-ruimte-agent/agent.mjs, /usr/bin/mijn-ruimte-agent, systemd-gebruikersdienst
+// Pakketten die een handtekening of winkelaccount van de eigenaar vragen (.msi, .msix, .pkg, winget) bouwt dit script NIET:
+// legt de eigenaar een ondertekend bestand in deploy/agent/signed/, dan wordt het gepubliceerd; anders staat de echte reden in
+// extension-version.json (pcPakketten.*.status = 'eigenaar-nodig'), en de site toont die met de stappen.
+const pcPakketten = {};
+if (agent) {
+  const agentBytes = readFileSync(agentSrc);
+  const inst = join(root, 'scripts', 'installer');
+  const vul = (t) => t.replaceAll('@@VERSION@@', agent.version || '').replaceAll('@@SERVER@@', SITE).replaceAll('@@AGENT_SHA256@@', agent.sha256.toUpperCase());
+  const winZip = zip([
+    { name: 'agent.mjs', data: agentBytes },
+    { name: 'Koppelen-MijnRuimte.cmd', data: Buffer.from(vul(readFileSync(join(inst, 'Koppelen-MijnRuimte.cmd'), 'utf8')).replace(/\r?\n/g, '\r\n')) },
+    { name: 'LEESMIJ.txt', data: Buffer.from(readFileSync(join(inst, 'agent-pakket', 'LEESMIJ.txt'), 'utf8').replace(/\r?\n/g, '\r\n')) },
+  ]);
+  writeFileSync(join(outDir, 'mijn-ruimte-agent-windows.zip'), winZip);
+  pcPakketten['win-zip'] = { status: 'beschikbaar', file: 'mijn-ruimte-agent-windows.zip', sha256: createHash('sha256').update(winZip).digest('hex'), bytes: winZip.length };
+  const debNaam = 'mijn-ruimte-agent_' + agent.version + '_all.deb';
+  const debBytes = deb({
+    control: ['Package: mijn-ruimte-agent', 'Version: ' + agent.version, 'Architecture: all', 'Maintainer: Mijn Ruimte <noreply@tarasevych.com>',
+      'Depends: nodejs', 'Section: net', 'Priority: optional', 'Homepage: ' + SITE,
+      'Description: Mijn Ruimte pc-agent', ' Verbindt deze pc met uw eigen ruimte op ' + SITE + ': ondertekende opdrachten, alleen gekozen mappen.'].join('\n'),
+    scripts: { postinst: vul(readFileSync(join(inst, 'agent-pakket', 'postinst'), 'utf8')) },
+    bestanden: [
+      { pad: '/opt/mijn-ruimte-agent/agent.mjs', data: agentBytes, mode: 0o644 },
+      { pad: '/usr/bin/mijn-ruimte-agent', data: readFileSync(join(inst, 'agent-pakket', 'mijn-ruimte-agent')), mode: 0o755 },
+      { pad: '/usr/lib/systemd/user/mijn-ruimte-agent.service', data: readFileSync(join(inst, 'agent-pakket', 'mijn-ruimte-agent.service')), mode: 0o644 },
+    ],
+  });
+  writeFileSync(join(outDir, debNaam), debBytes);
+  pcPakketten['linux-deb'] = { status: 'beschikbaar', file: debNaam, sha256: createHash('sha256').update(debBytes).digest('hex'), bytes: debBytes.length };
+}
+// Ondertekend door de eigenaar (nooit door de build): alleen publiceren wat er echt ligt, met controlesom.
+const ondertekendeAgentDir = join(root, 'deploy', 'agent', 'signed');
+for (const [id, bestand] of [['win-msi', 'mijn-ruimte-agent.msi'], ['win-msix', 'mijn-ruimte-agent.msix'], ['mac-pkg', 'mijn-ruimte-agent.pkg']]) {
+  const pad = join(ondertekendeAgentDir, bestand);
+  if (existsSync(pad)) {
+    const b = readFileSync(pad);
+    copyFileSync(pad, join(outDir, bestand));
+    pcPakketten[id] = { status: 'beschikbaar', file: bestand, sha256: createHash('sha256').update(b).digest('hex'), bytes: b.length };
+  } else pcPakketten[id] = { status: 'eigenaar-nodig', file: null, verwacht: 'deploy/agent/signed/' + bestand };
+}
+pcPakketten['win-winget'] = { status: 'eigenaar-nodig', file: null, verwacht: 'winget-pkgs: manifest met de ondertekende .msi' };
 // Lokale AI-agent via Native Messaging (extensie 0.5, alleen lezen): host + MCP-server + installatiescripts als één zip.
 let lokaal = null;
 const lokaalDir = join(root, 'deploy', 'extensie-native');
@@ -140,6 +184,6 @@ if (existsSync(lokaalDir)) {
 // Minimale versie: één bron (shared/extensie-bijwerken.ts), hier met een regex gelezen omdat dit script geen TypeScript laadt.
 const minVersion = /EXT_MIN_VERSIE = '([0-9.]+)'/.exec(readFileSync(join(root, 'shared', 'extensie-bijwerken.ts'), 'utf8'))?.[1] ?? manifest.version;
 const ondertekend = existsSync(infoPath) ? JSON.parse(readFileSync(infoPath, 'utf8')).version ?? null : null;
-writeFileSync(join(outDir, 'extension-version.json'), JSON.stringify({ version: manifest.version, minVersion, file: 'mijn-ruimte-extension.zip', sha256, files: entries.length, storeUrl, installers, crx, crxStatus, ondertekendeVersie: ondertekend, agent, lokaal, debug, diagnose }));
+writeFileSync(join(outDir, 'extension-version.json'), JSON.stringify({ version: manifest.version, minVersion, file: 'mijn-ruimte-extension.zip', sha256, files: entries.length, storeUrl, installers, crx, crxStatus, pcPakketten, ondertekendeVersie: ondertekend, agent, lokaal, debug, diagnose }));
 console.log(`Extensie ${manifest.version}: ${entries.length} bestanden -> ${relative(root, target)} (${statSync(target).size} bytes, sha256 ${sha256.slice(0, 12)}…, helpers: ${installers.join(', ') || 'geen'}), CRX: ${crxNote}`);
 console.log(`Pakket diagnose (debugger vast in het manifest): ${diagnose.file} (${diagnose.bytes} bytes, sha256 ${diagnose.sha256.slice(0, 12)}…)`);

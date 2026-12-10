@@ -16,7 +16,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('pc-koppelen-20261204');
 
   check('elk systeem heeft een aanbevolen beschikbare methode', (['windows', 'macos', 'linux'] as const).every((os) => methodenVoor(os).some((m) => m.id === aanbevolen(os) && m.status === 'beschikbaar')));
-  check('«binnenkort» geeft nooit een opdracht', PC_METHODEN.filter((m) => m.status === 'binnenkort').every((m) => 'fout' in bouwOpdracht({ methode: m.id, server: SERVER, code: 'ABCD2345', naam: 'x' })));
+  check('«eigenaar-nodig» geeft nooit een opdracht', PC_METHODEN.filter((m) => m.status === 'eigenaar-nodig').every((m) => 'fout' in bouwOpdracht({ methode: m.id, server: SERVER, code: 'ABCD2345', naam: 'x' })));
   check('nog niet bestaande methoden zijn nooit als ondertekend gemarkeerd', PC_METHODEN.every((m) => m.handtekening !== ('ondertekend' as never)));
   check('ongeldige code wordt geweigerd', 'fout' in bouwOpdracht({ methode: 'win-snel', server: SERVER, code: 'abc; rm -rf', naam: 'x' }));
   check('onveilige server wordt geweigerd', 'fout' in bouwOpdracht({ methode: 'win-snel', server: 'http://evil.example', code: 'ABCD2345', naam: 'x' }) && 'fout' in bouwOpdracht({ methode: 'linux-snel', server: 'https://a.b/pad; id', code: 'ABCD2345', naam: 'x' }));

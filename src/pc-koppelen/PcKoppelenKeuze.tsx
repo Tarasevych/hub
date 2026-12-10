@@ -5,7 +5,7 @@ import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { sessionBody, type Agent } from '../agenten-gegevens';
 import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
 import type { Tr } from '../mcp-ui';
-import { aanbevolen, bouwOpdracht, methodenVoor, veiligeNaam, type PcMethode, type PcOs } from '../../shared/pc-koppelen';
+import { aanbevolen, bouwOpdracht, echteStatus, methodenVoor, pakketStappen, veiligeNaam, type PakketStand, type PcMethode, type PcOs } from '../../shared/pc-koppelen';
 import './pc-koppelen.css';
 
 const detectOs = (): PcOs => {
@@ -15,7 +15,8 @@ const detectOs = (): PcOs => {
 
 /**
  * PCKOP-001: kiezen hoe u uw pc koppelt. Elke methode is een kaart (systeem, duur, ondertekeningsstatus). De snelle methoden maken één
- * opdracht om te plakken; «handmatig» opent de bestaande stap-voor-stap-hulp (onderaan). Wat nog niet bestaat staat eerlijk als «binnenkort».
+ * opdracht om te plakken; «handmatig» opent de bestaande stap-voor-stap-hulp (onderaan). PAI-BROWSER: pakketten (.zip, .deb) zijn echt
+ * gebouwd (extension-version.json → pcPakketten); wat een handtekening van de eigenaar vraagt, toont de reden en de stappen.
  * De code is één keer bruikbaar (5 min), alleen de mens vraagt hem aan (step-up), hij verschijnt niet in de AI-weergave en niet in logboeken.
  */
 export function PcKoppelenKeuze({ tr, reload, agents, naarHandmatig }: { tr: Tr; reload: () => Promise<void>; agents?: Agent[]; naarHandmatig: () => void }) {
@@ -28,9 +29,10 @@ export function PcKoppelenKeuze({ tr, reload, agents, naarHandmatig }: { tr: Tr;
   const [notice, setNotice] = useState('');
   const [gekopieerd, setGekopieerd] = useState(false);
   const [sha, setSha] = useState<string | null>(null);
+  const [pakketten, setPakketten] = useState<Record<string, PakketStand> | null>(null);
   const baseline = useRef<Set<string> | null>(null);
 
-  useEffect(() => { fetch('/downloads/extension-version.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => setSha((j as { agent?: { sha256?: string } }).agent?.sha256 ?? null)).catch(() => undefined); }, []);
+  useEffect(() => { fetch('/downloads/extension-version.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { const v = j as { agent?: { sha256?: string }; pcPakketten?: Record<string, PakketStand> }; setSha(v.agent?.sha256 ?? null); setPakketten(v.pcPakketten ?? {}); }).catch(() => undefined); }, []);
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, []);
   // Echte stand: zodra er een nieuw apparaat in de lijst staat, melden we dat het gekoppeld is.
   useEffect(() => {
@@ -46,9 +48,11 @@ export function PcKoppelenKeuze({ tr, reload, agents, naarHandmatig }: { tr: Tr;
 
   const methoden = useMemo(() => methodenVoor(os), [os]);
   const actief: PcMethode = methoden.find((m) => m.id === gekozen) ?? methoden[0];
+  const stand = echteStatus(actief, pakketten);
   const uk = (m: [string, string]) => tr(m[0], m[1]);
   const over = pairing ? Math.max(0, Math.round((pairing.expiresAt - now) / 1000)) : 0;
   const verlopen = !!pairing && over === 0;
+  const klok = Math.floor(over / 60) + ':' + String(over % 60).padStart(2, '0');
   const resultaat = pairing && !verlopen && (actief.soort === 'opdracht' || actief.soort === 'sessie')
     ? bouwOpdracht({ methode: actief.id, server: location.origin, code: pairing.code, naam: veiligeNaam(naam, tr('Мій ПК', 'Mijn pc')), sha256: sha }) : null;
 
@@ -73,19 +77,31 @@ export function PcKoppelenKeuze({ tr, reload, agents, naarHandmatig }: { tr: Tr;
       </div>
       <ul className='pck-kaarten'>
         {methoden.map((m) => {
-          const binnenkort = m.status === 'binnenkort';
+          const st = echteStatus(m, pakketten);
+          const nodig = st.status === 'eigenaar-nodig';
           return (
             <li key={m.id}>
-              <button type='button' className='pck-kaart' aria-pressed={actief.id === m.id} disabled={binnenkort} data-methode={m.id} data-status={m.status} onClick={() => { setGekozen(m.id); setPairing(null); }}>
+              <button type='button' className='pck-kaart' aria-pressed={actief.id === m.id} data-methode={m.id} data-status={st.status} onClick={() => { setGekozen(m.id); setPairing(null); }}>
                 <b>{uk(m.titel)}{m.id === aanbevolen(os) ? <em>{tr(' · рекомендовано', ' · aanbevolen')}</em> : null}</b>
                 <span>{uk(m.uitleg)}</span>
-                <small>{binnenkort ? tr('Незабаром — ще не готово', 'Binnenkort — nog niet gereed') : `${uk(m.duur)} · ${m.handtekening === 'geen' ? tr('без підпису (команда)', 'zonder ondertekening (opdracht)') : tr('підпис очікується', 'ondertekening volgt')}`}</small>
+                <small>{nodig ? tr('Потрібна дія власника сайту — див. причину', 'Actie van de eigenaar van de site nodig — zie de reden') : `${uk(m.duur)} · ${m.handtekening === 'geen' ? tr('без підпису (команда)', 'zonder ondertekening (opdracht)') : tr('підпис очікується', 'ondertekening volgt')}`}</small>
               </button>
             </li>
           );
         })}
       </ul>
-      {actief.soort === 'handmatig' ? (
+      {stand.status === 'eigenaar-nodig' ? (
+        <div className='pck-paneel' data-pck-eigenaar={actief.id}>
+          <p className='pck-noot' role='status'><b>{tr('Чому зараз недоступно: ', 'Waarom nu niet beschikbaar: ')}</b>{actief.nodig ? uk(actief.nodig) : tr('Цей пакет ще не зібрано на сервері.', 'Dit pakket is op de server nog niet gebouwd.')}</p>
+          {actief.stappen?.length ? (
+            <details className='pck-stappen'><summary>{tr('Налаштувати: що робить власник сайту', 'Instellen: wat de eigenaar van de site doet')}</summary>
+              <ol>{actief.stappen.map((x, i) => <li key={i}>{uk(x)}</li>)}</ol>
+              {stand.pakket?.verwacht ? <p className='pck-noot'>{tr('Сервер шукає: ', 'De server zoekt: ')}<code>{stand.pakket.verwacht}</code></p> : null}
+            </details>
+          ) : null}
+          <button type='button' className='pck-primair' onClick={() => { setGekozen(aanbevolen(os)); setPairing(null); }}>{tr('Обрати доступний спосіб', 'Een beschikbare methode kiezen')}</button>
+        </div>
+      ) : actief.soort === 'handmatig' ? (
         <div className='pck-paneel'><button type='button' className='pck-primair' onClick={naarHandmatig}>{tr('Відкрити покрокову допомогу', 'Open de stap-voor-stap-hulp')}</button></div>
       ) : (
         <div className='pck-paneel'>
@@ -96,6 +112,14 @@ export function PcKoppelenKeuze({ tr, reload, agents, naarHandmatig }: { tr: Tr;
               {verlopen ? <p className='pck-noot' role='status'>{tr('Код прострочено. Створіть новий.', 'De code is verlopen. Maak een nieuwe.')}</p> : null}
               <button type='button' className='pck-primair' disabled={busy} {...geenAi} onClick={alleenMens(() => void maakCode())}><Plug aria-hidden='true' />{tr('Створити код і показати команду', 'Code maken en opdracht tonen')}</button>
             </>
+          ) : actief.soort === 'bestand' && stand.pakket?.file ? (
+            <div data-pck-pakket={actief.id}>
+              <a className='pck-primair' href={'/downloads/' + stand.pakket.file} download>{tr('Завантажити ', 'Downloaden: ')}{stand.pakket.file}</a>
+              {stand.pakket.sha256 ? <p className='pck-noot'>SHA-256: <code>{stand.pakket.sha256}</code></p> : null}
+              <p>{tr('Код діє ще ' + klok + '. Далі:', 'De code werkt nog ' + klok + '. Daarna:')}</p>
+              <ol className='pck-stappen' {...verborgenVoorAi}>{pakketStappen(actief, { server: location.origin, code: pairing.code, naam: veiligeNaam(naam, tr('Мій ПК', 'Mijn pc')), file: stand.pakket.file }).map((x, i) => <li key={i}>{uk(x)}</li>)}</ol>
+              <p className='pck-wacht'><LoaderCircle className='pck-spin' aria-hidden='true' />{tr('Чекаємо на підключення…', 'Wachten op de koppeling…')}</p>
+            </div>
           ) : resultaat && 'tekst' in resultaat ? (
             <>
               <p>{tr(`Вставте в ${os === 'windows' ? 'PowerShell' : 'термінал'} (код діє ще ${Math.floor(over / 60)}:${String(over % 60).padStart(2, '0')}):`, `Plak in ${os === 'windows' ? 'PowerShell' : 'de terminal'} (de code werkt nog ${Math.floor(over / 60)}:${String(over % 60).padStart(2, '0')}):`)}</p>

@@ -20,3 +20,11 @@
 .pck-spin { animation: pck-draai 1s linear infinite; }
 @keyframes pck-draai { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pck-spin { animation: none; } }
+
+/* PAI-BROWSER (крок 3): kaart «eigenaar-nodig» blijft klikbaar (toont reden en stappen), maar oogt rustiger; stappen compact. */
+.pck-kaart[data-status='eigenaar-nodig'] { opacity: .78; border-style: dashed; }
+.pck-stappen { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; word-break: break-word; }
+details.pck-stappen { padding-left: 0; }
+details.pck-stappen > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+details.pck-stappen ol { margin: 4px 0 0; padding-left: 18px; }
+[data-pck-pakket] code, [data-pck-eigenaar] code { word-break: break-all; font-size: 12px; }

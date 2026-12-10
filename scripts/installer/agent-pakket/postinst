@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+echo ""
+echo "Mijn Ruimte pc-agent @@VERSION@@ is geïnstalleerd. / агент ПК встановлено."
+echo "Koppelen (als uw eigen gebruiker, niet als root) / Підключення (від свого користувача, не root):"
+echo "  mkdir -p \"\$HOME/Mijn Ruimte\""
+echo "  mijn-ruimte-agent pair --server @@SERVER@@ --code - --name \"Mijn pc\" --root \"\$HOME/Mijn Ruimte\""
+echo "  systemctl --user enable --now mijn-ruimte-agent.service"
+exit 0

@@ -1,0 +1,11 @@
+[Unit]
+Description=Mijn Ruimte pc-agent
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/mijn-ruimte-agent run
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

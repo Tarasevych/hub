@@ -1,0 +1,15 @@
+Mijn Ruimte — агент ПК (переносний архів) / pc-agent (draagbaar archief)
+
+UK
+1. Розпакуйте весь архів у будь-яку теку.
+2. На сайті: «Підключення ШІ» → «Підключити ПК» → Windows → «Переносний архів .zip» → «Створити код».
+3. Двічі клацніть «Koppelen-MijnRuimte.cmd» і введіть код. Агент скопіюється в %LOCALAPPDATA%\MijnRuimte\agent
+   і стартуватиме при кожному вході. Відʼєднати: на сайті «Відʼєднати» або в Планувальнику завдань видаліть «MijnRuimteAgent».
+Потрібен Node.js 22 або новіший (https://nodejs.org).
+
+NL
+1. Pak het hele archief uit in een map naar keuze.
+2. Op de site: «AI-verbindingen» → «Pc koppelen» → Windows → «Draagbaar archief .zip» → «Code maken».
+3. Dubbelklik «Koppelen-MijnRuimte.cmd» en typ de code. De agent komt in %LOCALAPPDATA%\MijnRuimte\agent
+   en start bij elke aanmelding. Ontkoppelen: op de site «Ontkoppelen», of verwijder de taak «MijnRuimteAgent».
+Node.js 22 of nieuwer is nodig (https://nodejs.org).

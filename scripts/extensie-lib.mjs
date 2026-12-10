@@ -132,3 +132,62 @@ export function readZipEntries(zipBuf) {
 }
 import { inflateRawSync } from 'node:zlib';
 function require_zlib() { return { inflateRawSync }; }
+
+
+// ---- PAI-BROWSER (крок 3): pakketten van de pc-agent zonder externe programma's (reproduceerbaar, vaste datum) ----
+const VASTE_MTIME = Math.floor(Date.UTC(2026, 0, 1) / 1000);
+/** ustar-archief: entries {name, data, mode?, dir?}; namen beginnen met './'. */
+export function tar(entries) {
+  const blokken = [];
+  const veld = (buf, off, len, waarde) => { Buffer.from(waarde, 'utf8').copy(buf, off, 0, len); };
+  const octaal = (n, len) => n.toString(8).padStart(len - 1, '0') + '\0';
+  for (const e of entries) {
+    const data = e.dir ? Buffer.alloc(0) : Buffer.from(e.data);
+    const h = Buffer.alloc(512);
+    veld(h, 0, 100, e.name);
+    veld(h, 100, 8, octaal(e.mode ?? (e.dir ? 0o755 : 0o644), 8));
+    veld(h, 108, 8, octaal(0, 8)); veld(h, 116, 8, octaal(0, 8));
+    veld(h, 124, 12, octaal(data.length, 12)); veld(h, 136, 12, octaal(VASTE_MTIME, 12));
+    h.fill(0x20, 148, 156);
+    veld(h, 156, 1, e.dir ? '5' : '0');
+    veld(h, 257, 6, 'ustar\0'); veld(h, 263, 2, '00'); veld(h, 265, 32, 'root'); veld(h, 297, 32, 'root');
+    let som = 0; for (const b of h) som += b;
+    veld(h, 148, 8, som.toString(8).padStart(6, '0') + '\0 ');
+    blokken.push(h, data);
+    if (data.length % 512) blokken.push(Buffer.alloc(512 - (data.length % 512)));
+  }
+  blokken.push(Buffer.alloc(1024));
+  return Buffer.concat(blokken);
+}
+/** GNU ar-archief (zoals in een .deb): entries {name, data}. */
+export function ar(entries) {
+  const delen = [Buffer.from('!<arch>\n')];
+  for (const e of entries) {
+    const data = Buffer.from(e.data);
+    const kop = e.name.padEnd(16) + String(VASTE_MTIME).padEnd(12) + '0'.padEnd(6) + '0'.padEnd(6) + '100644'.padEnd(8) + String(data.length).padEnd(10) + '\x60\n';
+    delen.push(Buffer.from(kop, 'latin1'), data);
+    if (data.length % 2) delen.push(Buffer.from('\n'));
+  }
+  return Buffer.concat(delen);
+}
+/** Debian-pakket: control-velden, maintainer-scripts en bestanden {pad: '/opt/…', data, mode}. Mappen worden afgeleid. */
+export function deb({ control, scripts = {}, bestanden }) {
+  const mappen = new Set();
+  for (const b of bestanden) { const delen = b.pad.split('/').filter(Boolean); for (let i = 1; i < delen.length; i += 1) mappen.add(delen.slice(0, i).join('/')); }
+  const data = tar([
+    { name: './', dir: true },
+    ...[...mappen].sort().map((m) => ({ name: './' + m + '/', dir: true })),
+    ...bestanden.map((b) => ({ name: '.' + b.pad, data: b.data, mode: b.mode })),
+  ]);
+  const ctl = tar([
+    { name: './', dir: true },
+    { name: './control', data: Buffer.from(control.endsWith('\n') ? control : control + '\n') },
+    ...Object.entries(scripts).map(([n, d]) => ({ name: './' + n, data: Buffer.from(d), mode: 0o755 })),
+  ]);
+  return ar([
+    { name: 'debian-binary', data: Buffer.from('2.0\n') },
+    { name: 'control.tar.gz', data: gzipSync(ctl, { level: 9 }) },
+    { name: 'data.tar.gz', data: gzipSync(data, { level: 9 }) },
+  ]);
+}
+import { gzipSync } from 'node:zlib';
