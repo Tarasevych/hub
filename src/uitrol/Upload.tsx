@@ -1264,18 +1264,6 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                           {lang === 'uk' ? actieStaat.uitlegUk : actieStaat.uitlegNl}
                         </p>
                       )}
-                      {ghAchtergrondFout && (
-                        <div className='ut-probleem' role='alert' data-ut-gh-achtergrond-fout='1'>
-                          <AlertTriangle aria-hidden='true' />
-                          <div>
-                            <b>{tr(lang, 'Завантаження або передперевірка з GitHub завершилися з помилкою', 'Ophalen of voorcontrole uit GitHub is mislukt')}</b>
-                            <p>{ghAchtergrondFout}</p>
-                            <button type='button' className='ut-knop ut-knop-klein' onClick={() => setGhAchtergrondFout('')}>
-                              <X aria-hidden='true' />{tr(lang, 'Зрозуміло', 'Begrepen')}
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
@@ -1288,6 +1276,18 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                 </button>
               </span>
             ) : null}
+            {ghAchtergrondFout && (
+              <div className='ut-probleem' role='alert' data-ut-gh-achtergrond-fout='1'>
+                <AlertTriangle aria-hidden='true' />
+                <div>
+                  <b>{tr(lang, 'Завантаження або передперевірка з GitHub завершилися з помилкою', 'Ophalen of voorcontrole uit GitHub is mislukt')}</b>
+                  <p>{ghAchtergrondFout}</p>
+                  <button type='button' className='ut-knop ut-knop-klein' onClick={() => setGhAchtergrondFout('')}>
+                    <X aria-hidden='true' />{tr(lang, 'Зрозуміло', 'Begrepen')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>;
       })()}

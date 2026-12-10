@@ -44,5 +44,11 @@ export async function main(): Promise<number> {
     upload.includes('github/ontvangst/stand') && upload.includes('setGhAchtergrondFout'),
     'Upload.tsx мовчки ховає збій фонового завантаження GitHub');
 
+  const idxGhLaatsteFout = upload.indexOf(') : ghLaatsteFout ? (');
+  const idxGhBanner = upload.indexOf("data-ut-gh-achtergrond-fout='1'");
+  check('Upload.tsx рендерить [data-ut-gh-achtergrond-fout] поза гілками kanOphalen та ghLaatste',
+    idxGhLaatsteFout > 0 && idxGhBanner > idxGhLaatsteFout,
+    `idxGhLaatsteFout=${idxGhLaatsteFout} idxGhBanner=${idxGhBanner}`);
+
   return einde();
 }
