@@ -1,7 +1,7 @@
 // PROACTIEF-002 (10.12.2026) — zuivere regel «накладки в календарі» (Proactieve AI-assistent).
 // Rekent alleen met tijden (ms sinds 1970). Een overlap is exacte rekenkunde: geen motor hoeft hier iets te «begrijpen»,
 // daarom gaan agendagegevens nooit naar Ollama of een externe AI (data-minimalisatie).
-import type { AnalysePakket, AnalyseUitslag } from './model';
+import type { AnalysePakket, AnalyseUitslag } from '../../shared/proactief/model';
 
 export type Tijdvak = { id: string; start: number; einde: number; titel?: string };
 const MIN = 60_000;

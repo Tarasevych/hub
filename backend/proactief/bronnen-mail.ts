@@ -6,7 +6,7 @@
 import { fetchMetTijd, gmailFoutVan, tokenVoor, verbondenAccounts } from '../mail-afzender-bronnen';
 import { mailImapBerichten } from '../mail-imap-lezen';
 import { mailImapLijst } from '../mail-imap';
-import { domeinVanAfzender } from '../../shared/proactief/prijs-herkenning';
+import { domeinVanAfzender } from './prijs-herkenning';
 import type { ProactiefBron } from '../../shared/proactief/contract';
 
 export type MailKop = { id: string; onderwerp: string; afzenderDomein: string; datum: number };

@@ -8,8 +8,8 @@ import { AI_AANBIEDER_BIJ_ID, type AiAanbiederId } from '../../shared/ai-aanbied
 import { defaultChatDeps } from '../connectors-chat';
 import { apiPlatformVaultItems } from '../api-platform-kluis';
 import type { AnalyseMotor, AnalysePakket, AnalyseUitslag } from '../../shared/proactief/model';
-import { analyseerOverlap } from '../../shared/proactief/agenda-overlap';
-import { leverancierVan } from '../../shared/proactief/prijs-herkenning';
+import { analyseerOverlap } from './agenda-overlap';
+import { leverancierVan } from './prijs-herkenning';
 import { MotorNietBruikbaar, OLLAMA_SYSTEEM, leesModelAntwoord, pakketVoorModel } from './motor-ollama';
 
 type ExternDeps = { fetch: typeof fetch; sleutel: (userId: string, a: AiAanbiederId) => Promise<string | null>; heeftSleutel: (userId: string, a: AiAanbiederId) => Promise<boolean> };

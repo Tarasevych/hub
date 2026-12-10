@@ -6,10 +6,11 @@
 //      toestemming), met een duidelijke volgende stap voor de mens;
 //   2. de regelsoort «advertentie-mail» (Оголошення): meldingen van zoekertjes (Immoweb, 2dehands, AutoScout24, vacaturesites …)
 //      herkennen aan afzender en onderwerp, plus de eigen criteria van de mens.
-// Zodra de coördinator dit in contract.ts/model.ts opneemt, verwijst dit bestand alleen nog daarheen.
+// Het staat bewust in backend/proactief/ (niet in shared/proactief/): de coördinator neemt het via een eigen commit op de
+// ouderbranch over in contract.ts/model.ts; daarna verwijst dit bestand alleen nog daarheen.
 // Zuiver: geen Node, geen DOM.
-import type { AiAanbiederId } from '../ai-aanbieders';
-import type { MotorBeschikbaarheid, MotorId, RegelSoort, Tweetalig } from './model';
+import type { AiAanbiederId } from '../../shared/ai-aanbieders';
+import type { MotorBeschikbaarheid, MotorId, RegelSoort, Tweetalig } from '../../shared/proactief/model';
 
 // ---------------------------------------------------------------------------------------------- regelsoort «advertentie-mail»
 export const REGEL_ADVERTENTIE = 'advertentie-mail' as const;

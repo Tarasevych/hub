@@ -1,7 +1,7 @@
 // PROACTIEF-002 (10.12.2026) — zuivere regels voor «зміна ціни» uit e-mailkoppen (Proactieve AI-assistent, regelmotor).
 // Leest ALLEEN het analysepakket (onderwerp, domein van de afzender, datum, bedragen); nooit de tekst van de brief.
 // Geen Node, geen DOM: dezelfde code in tests, op de server en (zo nodig) in de browser.
-import type { AnalysePakket, AnalyseUitslag } from './model';
+import type { AnalysePakket, AnalyseUitslag } from '../../shared/proactief/model';
 
 export type Bedrag = { waarde: number; valuta: string };
 

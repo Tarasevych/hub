@@ -8,7 +8,7 @@ import { heeftEigenSleutel } from './motor-extern';
 import { AI_AANBIEDERS, type AiAanbiederId } from '../../shared/ai-aanbieders';
 import { MOTOREN, type Instelling, type MotorBeschikbaarheid, type MotorId, type MotorInfo } from '../../shared/proactief/model';
 import { motorInfoMet } from '../../shared/proactief/teksten';
-import { MOTOR_STATUS_TEKST, beschikbaarheidVan, type MotorStatus } from '../../shared/proactief/aanvulling';
+import { MOTOR_STATUS_TEKST, beschikbaarheidVan, type MotorStatus } from './aanvulling';
 
 /** Waar de mens de volgende stap zet (paden op de site; de interface maakt er een knop van). */
 export const MOTOR_ACTIE_LINK = { ollama: '/agents#technisch', sleutel: '/agents', privacy: '/proactief/privacy' } as const;

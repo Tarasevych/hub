@@ -8,7 +8,7 @@ import {
 import type { JournaalRij, ProactiefRegel, Voorstel, VoorstelDetail } from '../../shared/proactief/contract';
 import type { AiAanbiederId } from '../../shared/ai-aanbieders';
 import { AI_AANBIEDER_BIJ_ID } from '../../shared/ai-aanbieders';
-import { isRegelSoortUitgebreid, type RegelSoortUitgebreid } from '../../shared/proactief/aanvulling';
+import { isRegelSoortUitgebreid, type RegelSoortUitgebreid } from './aanvulling';
 
 export const ms = (v: unknown): number | null => (v == null ? null : new Date(v as string).getTime());
 const paar = (v: unknown): Tweetalig => (Array.isArray(v) && v.length === 2 ? [String(v[0]), String(v[1])] : ['', '']);

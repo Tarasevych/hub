@@ -8,9 +8,9 @@ import { dienstKlaar } from '../../shared/ai-dienst-motor';
 import { leesDienstMotoren, vraagOllama, type DienstRij } from '../ai-dienst-motoren';
 import { zonderGeheimen } from '../../shared/meldingen-ecosysteem/ai';
 import type { AnalyseMotor, AnalysePakket, AnalyseUitslag } from '../../shared/proactief/model';
-import { analyseerOverlap } from '../../shared/proactief/agenda-overlap';
-import { leverancierVan } from '../../shared/proactief/prijs-herkenning';
-import type { MotorStatusCode } from '../../shared/proactief/aanvulling';
+import { analyseerOverlap } from './agenda-overlap';
+import { leverancierVan } from './prijs-herkenning';
+import type { MotorStatusCode } from './aanvulling';
 
 let fetchFn: typeof fetch = (...a) => fetch(...a);
 let motorenLezer: () => Promise<DienstRij[]> = leesDienstMotoren;
