@@ -24,15 +24,15 @@
     },
     {
       "stap": "Створено міграцію 0379_postkwantum_schild_v1.sql (FORCE RLS + прапорець postkwantum-schild-v1), спільну модель shared/postkwantum-beveiliging-model.ts, криптоядро ML-KEM-768 + ML-DSA-65 (pqc1/pqa1), 10 захищених маршрутів і перевірку net-pqc.",
-      "resultaat": "Оновлено також deploy/backup-maken.sh, deploy/archief-maken.sh, deploy/cloudflared-config.yml, deploy/cloudflared.service, deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf, deploy/goedkeuring/webauthn-kern.mjs, backend/aanmelden-methoden.ts, shared/klimop/{opslag,stengels}.ts та server/start.ts."
+      "resultaat": "Оновлено також deploy/backup-maken.sh, deploy/archief-maken.sh, deploy/installeer-app.sh, deploy/cloudflared-config.yml, deploy/cloudflared.service, deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf, deploy/goedkeuring/webauthn-kern.mjs, backend/aanmelden-methoden.ts, shared/klimop/{opslag,stengels}.ts та server/start.ts."
     },
     {
       "stap": "Створено та підʼєднано інтерфейси в «Діагностиці → Постквантовий щит», «Карті ключів» і «Безпеці» облікового запису + оновлено всі реєстри (stap-op, journaal, hulp-register, site-activiteit).",
       "resultaat": "Технічні та публічні бандли розділено чисто (27 технічних бандлів у assets/tech/, 896 публічних)."
     },
     {
-      "stap": "Проведено повну перевірку типів, модульних випробувань і 16 шлюзів виробничої збірки та живого паралельного аудиту 13 піддоменів + 6 вузлів.",
-      "resultaat": "11/11 тестів postkwantum-001-beveiliging.test.ts, 33/33 slkaart-001, 20/20 trace-001, typecheck:server, усі 16 кроків npm run build пройшли з кодом 0."
+      "stap": "Проведено повну перевірку типів, модульних випробувань, симуляцію передконтролю SEC-PAKKET-001 (risicoUitleg для всіх 7 файлів deploy/) та 16 шлюзів виробничої збірки.",
+      "resultaat": "Усі 7 змін root у deploy/ мають двомовні пояснення risicoUitleg (0 незрозумілих прапорців), модульні тести та 16 кроків npm run build пройшли з кодом 0."
     }
   ],
   "keuzes": [
@@ -53,12 +53,53 @@
     { "soort": "gewijzigd", "pad": "backend/beheer-diagnostiek.ts", "omschrijving": "Додано виконавець діагностики net-pqc для перевірки X25519MLKEM768 на всіх 9 службах." },
     { "soort": "gewijzigd", "pad": "deploy/goedkeuring/webauthn-kern.mjs", "omschrijving": "Підтримка WebAuthn COSE ML-DSA-44/65/87 (-48/-49/-50) зі збереженням регресії ES256/EdDSA/RS256." },
     { "soort": "gewijzigd", "pad": "deploy/backup-maken.sh", "omschrijving": "Підтримка постквантових ключів age1pq1… та запис ontvanger_postkwantum у метадані бекапу." },
+    { "soort": "gewijzigd", "pad": "deploy/archief-maken.sh", "omschrijving": "Підтримка постквантових публічних ключів отримувача архіву age1pq1… поряд з age1…." },
+    { "soort": "gewijzigd", "pad": "deploy/installeer-app.sh", "omschrijving": "Прийняття age1pq1… у валідаторі ключа отримувача резервних копій під час налаштування." },
     { "soort": "gewijzigd", "pad": "deploy/cloudflared-config.yml", "omschrijving": "Увімкнено post-quantum: true та маршрут кореневого домену tarasevych.com." },
+    { "soort": "gewijzigd", "pad": "deploy/cloudflared.service", "omschrijving": "Додано прапорець --post-quantum у запуск служби тунелю Cloudflare." },
+    { "soort": "toegevoegd", "pad": "deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf", "omschrijving": "Шаблон профілю OpenSSH 10.2 із пріоритетом mlkem768x25519-sha256, sntrup761x25519-sha512 і сумісністю curve25519-sha256." },
     { "soort": "gewijzigd", "pad": "server/start.ts", "omschrijving": "Безпечне переспрямування tarasevych.com з CSP/no-store, CSP на 302 dashboard і видалення порожнього LOOPBACK_SOCKET." },
     { "soort": "toegevoegd", "pad": "src/diagnostiek/PostkwantumTab.tsx", "omschrijving": "Адмін-інтерфейс «Постквантовий щит» з окремими і паралельними кнопками перевірки, політикою та ротацією ключів." },
     { "soort": "toegevoegd", "pad": "src/postkwantum/AccountPostkwantumSectie.tsx", "omschrijving": "Інтерфейс «Постквантовий захист даних» в акаунті з генерацією ключів і капсулою pqc1." },
     { "soort": "gewijzigd", "pad": "src/geheimen/Sleutelkaart.tsx", "omschrijving": "Квантові позначки й фільтри по всіх рядках карти ключів під прапорцем postkwantum-schild-v1." },
     { "soort": "toegevoegd", "pad": "tests/eenheid/postkwantum-001-beveiliging.test.ts", "omschrijving": "Модульні випробування PQC-001 (11/11 пройдено)." }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/archief-maken.sh",
+      "uk": "Розширено регулярний вираз перевірки публічного ключа отримувача age, щоб поряд із класичним age1… приймати постквантові гібридні ключі age1pq1… (X25519 + ML-KEM-768, age >= 1.3); прав чи мережевих викликів не змінено.",
+      "nl": "Reguliere expressie voor de age-ontvangersleutel uitgebreid zodat naast klassieke age1… ook hybride postkwantumsleutels age1pq1… (X25519 + ML-KEM-768, age >= 1.3) worden geaccepteerd; geen wijziging aan rechten of netwerk."
+    },
+    {
+      "pad": "deploy/backup-maken.sh",
+      "uk": "Дозволено постквантові публічні ключі отримувача резервних копій age1pq1… (X25519 + ML-KEM-768) поряд із класичним age1… та додано фіксацію ознаки ontvanger_postkwantum=ja|nee у info.txt знімка без зміни логіки бекапів.",
+      "nl": "Accepteert hybride postkwantumsleutels age1pq1… (X25519 + ML-KEM-768) naast age1… voor nachtelijke back-ups en noteert ontvanger_postkwantum=ja|nee in info.txt zonder de back-uplogica te wijzigen."
+    },
+    {
+      "pad": "deploy/cloudflared-config.yml",
+      "uk": "Додано параметр post-quantum: true для примусового гібридного обміну ключами X25519MLKEM768 у тунелі Cloudflare та маршрут кореневого домену tarasevych.com -> http://127.0.0.1:8080 перед http_status:404 для усунення 522.",
+      "nl": "Voegt post-quantum: true toe om hybride X25519MLKEM768 op de Cloudflare-tunnel af te dwingen en routeert hoofddomein tarasevych.com -> http://127.0.0.1:8080 vóór http_status:404 om 522 te verhelpen."
+    },
+    {
+      "pad": "deploy/cloudflared.service",
+      "uk": "До команди ExecStart служби cloudflared додано прапорець --post-quantum для запобігання тихому відкату тунелю до класичного обміну ключами; усі обмеження пісочниці systemd (NoNewPrivileges=yes, ProtectSystem=strict, RestrictSUIDSGID=no) незмінні.",
+      "nl": "Voegt --post-quantum toe aan ExecStart van cloudflared om stille terugval naar klassieke sleuteluitwisseling te voorkomen; alle systemd-beperkingen blijven onveranderd."
+    },
+    {
+      "pad": "deploy/goedkeuring/webauthn-kern.mjs",
+      "uk": "Додано підтримку постквантових алгоритмів WebAuthn COSE ML-DSA-44/65/87 (-48, -49, -50; kty=7 AKP) засобами вбудованого node:crypto зі збереженням повної зворотної сумісності з ключами ES256 (-7), EdDSA (-8) і RS256 (-257).",
+      "nl": "Voegt ondersteuning toe voor postkwantum-WebAuthn COSE ML-DSA-44/65/87 (-48, -49, -50; kty=7 AKP) via ingebouwde node:crypto met behoud van ES256 (-7), EdDSA (-8) en RS256 (-257)."
+    },
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Оновлено лише перевірку формату публічного ключа отримувача бекапів (приймає age1… та age1pq1…), щоб інсталятор працював із постквантовими ключами age 1.3+; жодні root-права, користувачі чи етапи запуску не змінювалися.",
+      "nl": "Alleen de formaatcontrole van de publieke back-upsleutel bijgewerkt (age1… en age1pq1…) zodat de installer met age 1.3+ PQ-sleutels werkt; geen rechten of opstartstappen gewijzigd."
+    },
+    {
+      "pad": "deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf",
+      "uk": "Новий конфігураційний шаблон OpenSSH 10.2 (sshd_config.d): задає пріоритет mlkem768x25519-sha256 і sntrup761x25519-sha512, лишає curve25519-sha256 для сумісності з ПК Windows та вимикає слабкі криві NIST, aes-ctr і SHA-1 (сам файл не змінює порт чи доступ без окремої активації).",
+      "nl": "Nieuw OpenSSH 10.2-configuratiesjabloon (sshd_config.d): geeft voorrang aan mlkem768x25519-sha256 en sntrup761x25519-sha512, behoudt curve25519-sha256 voor Windows en verwijdert NIST-curves, aes-ctr en SHA-1."
+    }
   ],
   "controles": [
     { "opdracht": "npm run typecheck:server", "resultaat": "Пройдено чисто (exit 0)." },

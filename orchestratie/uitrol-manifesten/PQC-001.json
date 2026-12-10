@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "versie": "20261210-064800",
-  "aangemaakt": "2026-12-10T06:48:00+01:00",
+  "versie": "20261210-071000",
+  "aangemaakt": "2026-12-10T07:10:00+01:00",
   "herkomst": "git: feature/pqc-001-20261210-061118 (основа 20261210-002034 @ e61e57f0d700c1db17c46f0e85eb4e1bd542a26f / basis fff11a8b698e3c3b8112fb6b43ca630f619d34e4)",
   "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
   "zonderAi": false,
