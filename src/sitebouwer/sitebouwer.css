@@ -437,19 +437,29 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 7px;
+  min-height: 30px;
+  padding: 3px 8px;
   border-radius: var(--straal-s);
   border: 1px solid var(--line);
   background: var(--panel);
   font-size: 0.78rem;
 }
 
-.sb-actie-field input {
-  width: 48px;
+.sb-actie-field input,
+.sb-host-el-balk .sb-actie-field input.sb-actie-num {
+  width: 58px;
+  min-width: 58px;
+  min-height: 24px;
+  height: 24px;
+  padding: 2px 4px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
+  box-shadow: none;
   color: var(--text);
   font: inherit;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .sb-actie-kleur input[type='color'] {
@@ -1394,23 +1404,47 @@
 
 /* SITEBOUWER-006: живий візуальний редактор нашого існуючого сайту Mijn Ruimte (липка панель у потоці) */
 .sb-host-topbar-knop {
+  order: -1;
+  flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 6px 11px;
+  min-height: 36px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow, rgba(15, 23, 42, 0.14)) 45%, transparent);
   cursor: pointer;
+}
+
+.sb-host-topbar-knop:hover {
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 48%, var(--line));
+  background: var(--surface);
 }
 
 .sb-host-topbar-knop.is-actief {
   border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.14);
-  color: #1d4ed8;
+  background: color-mix(in srgb, #2563eb 20%, var(--panel));
+  color: var(--text);
+}
+
+.plaats-boven-telefoon .sb-host-topbar-knop {
+  width: var(--tik-hoogte-mobiel, 44px);
+  height: var(--tik-hoogte-mobiel, 44px);
+  min-height: var(--tik-hoogte-mobiel, 44px);
+  padding: 0;
+  border-radius: 50%;
+}
+
+.plaats-boven-telefoon .sb-host-topbar-knop > span {
+  display: none;
 }
 
 .sb-host-hero-kaart {

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-007",
+  "agent": "antigravity",
+  "tak": "fix/sitebouwer-007-20261210-153000",
+  "basisCommit": "cb3c6c2b48435e492736130c084a4103eb422eb6",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-10T14:39:24.544Z",
+  "bijgewerkt": "2026-12-10T14:39:24.547Z",
+  "omschrijving": "",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

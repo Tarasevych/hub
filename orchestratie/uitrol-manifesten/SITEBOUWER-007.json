@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "versie": "20261210-155500",
+  "aangemaakt": "2026-12-10T15:55:00+01:00",
+  "herkomst": "Tarasevych/hub · гілка fix/sitebouwer-007-20261210-153000 · основа 20261210-071000 (d57c5c77a22826cfef1e0ba4aacca3a7edce355a)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 3.1 Pro",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    { "sleutel": "sitebouwer-v1", "migratie": "0370_sitebouwer_v1.sql" }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "SITEBOUWER-007 · Розташування кнопки «Редактор сайту» праворуч біля пошуку та ширина числового поля px",
+      "samenvatting": "Усунуто перекриття кнопки «Редактор сайту» закріпленим лівим меню (303 px) та розширено числові поля введення px, R і Y у плаваючій панелі живого редактора сайту.",
+      "wijzigingen": [
+        "Кнопку «Редактор сайту» / «Site-editor» (.sb-host-topbar-knop) у src/CanoniekOmlijsting.tsx перенесено з лівого краю .canonical-topbar праворуч усередину .canonical-account-anchor перед полем пошуку (на телефоні — компактна кругла кнопка всередині .plaats-boven-telefoon із приховуванням на пошті за !zoekInMenu).",
+        "Уточнено CSS .sb-host-topbar-knop у src/sitebouwer/sitebouwer.css (order: -1, flex: none, white-space: nowrap, високий контраст стану is-actief і мобільний вигляд 44×44)."
+      ],
+      "fixes": [
+        "Виправлено перекриття верхньої кнопки «Редактор сайту» розгорнутою лівою бічною панеллю .zijbalk-werkbalk (303 px) у режимі «Завжди розгорнута».",
+        "Виправлено обрізання двозначних і тризначних значень (наприклад, 16 або 220) у числових полях px, R і Y плаваючої панелі .sb-host-el-balk (HostEditorShell.tsx + sitebouwer.css): скинуто глобальні padding/min-height із primitieven.css і задано width: 58px; min-width: 58px; min-height: 24px; padding: 2px 4px; tabular-nums для .sb-actie-field input / .sb-actie-num."
+      ],
+      "beperkingen": [
+        "Нові міграції БД відсутні; випуск побудовано поверх чинної версії 20261210-071000 під прапорцем sitebouwer-v1."
+      ],
+      "instructies": "Встановіть оновлення в Admin → Оновлення ключем доступу; переконайтеся, що кнопка «Редактор сайту» відображається праворуч біля пошуку та повністю показує двозначні значення у полі px."
+    },
+    "nl": {
+      "titel": "SITEBOUWER-007 · Knop «Site-editor» rechts naast zoeken en bredere invoervelden voor px",
+      "samenvatting": "Overlap van de knop «Site-editor» door de vastgezette zijbalk (303 px) opgelost en de numerieke velden px, R en Y in de zwevende eigenschappenbalk verbreed.",
+      "wijzigingen": [
+        "De knop «Site-editor» (.sb-host-topbar-knop) in src/CanoniekOmlijsting.tsx is verplaatst naar rechts binnen .canonical-account-anchor vóór het zoekveld (en compact 44×44 in .plaats-boven-telefoon, verborgen in e-mail op mobiel).",
+        "Opmaak van .sb-host-topbar-knop bijgewerkt in src/sitebouwer/sitebouwer.css (order: -1, flex: none, white-space: nowrap, hoog contrast voor is-actief)."
+      ],
+      "fixes": [
+        "Opgelost dat de knop «Site-editor» werd bedekt door de uitgeklapte linker zijbalk (303 px) bij «Altijd uitgeklapt».",
+        "Afkappen van tweecijferige waarden (zoals 16 of 220) in de numerieke velden px, R en Y opgelost via padding-reset tegenover primitieven.css en breedte 58 px met tabular-nums."
+      ],
+      "beperkingen": [
+        "Geen nieuwe databasemigraties; gebouwd boven op de live versie 20261210-071000 onder functievlag sitebouwer-v1."
+      ],
+      "instructies": "Installeer de uitgave via Beheer → Updates met uw eigenaarspasskey en controleer de positie rechts naast zoeken en het px-veld in de live editor."
+    }
+  }
+}

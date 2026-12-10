@@ -104,6 +104,15 @@
       "datum": "2026-12-09",
       "uk": "Усунуто помилку 500 у pgSiteBouwerOpslag (подвійний JSON.stringify у 14 параметрах ::jsonb, колізії slug під FORCE RLS через SAVEPOINT, CHECK talen_json, збереження _seoUitgebreid, синхронізацію сторінок при herstelRevisie, Undo/Redo, перетягування на полотні) та реалізовано повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte на місці (кнопка «Редактор сайту» у верхній панелі кожної сторінки, редагування текстів/кнопок/кольорів/шрифтів/розмірів/порядку/посилань/позицій, приховування, вставка секцій/форм/CMS/ШІ-віджетів, додавання власних сторінок, ревізії, скид і публікація).",
       "nl": "HTTP 500-fout in pgSiteBouwerOpslag hersteld (dubbele JSON.stringify in 14 ::jsonb-parameters, slug-botsingen onder FORCE RLS via SAVEPOINT, talen_json CHECK, _seoUitgebreid, herstelRevisie-paginasync, Undo/Redo, canvas-slepen) en een volledige live visuele in-place editor voor onze bestaande site Mijn Ruimte gebouwd (knop «Site-editor» in de bovenbalk, live teksten/knoppen/kleuren/posities/secties/AI-widgets/eigen pagina’s, revisies, reset en publicatie)."
+    },
+    {
+      "taakId": "SITEBOUWER-007",
+      "tak": "fix/sitebouwer-007-20261210-153000",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro",
+      "datum": "2026-12-10",
+      "uk": "Перенесено кнопку «Редактор сайту» (.sb-host-topbar-knop) праворуч усередину .canonical-account-anchor поруч із пошуком (без перекриття закріпленим лівим меню .zijbalk-werkbalk 303 px і без появи над аватаром пошти на телефоні) та розширено числові поля шрифту px, скруглення R і відступу Y (.sb-actie-num: 58 px із скинутим padding/min-height) у плаваючій панелі вибраного елемента.",
+      "nl": "De knop «Site-editor» (.sb-host-topbar-knop) naar rechts binnen .canonical-account-anchor naast zoeken verplaatst (niet meer bedekt door de vastgezette zijbalk 303 px) en de numerieke invoervelden px, R en Y (.sb-actie-num: 58 px met strakke padding) in de zwevende eigenschappenbalk verbreed."
     }
   ],
   "mogelijkheden": [

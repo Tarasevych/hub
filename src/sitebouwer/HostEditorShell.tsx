@@ -1300,6 +1300,8 @@ export default function HostEditorOverlay({
             <span>px</span>
             <input
               type='number'
+              className='sb-actie-num'
+              aria-label={uk ? 'Розмір шрифту (px)' : 'Tekstgrootte (px)'}
               min={10}
               max={96}
               value={geselecteerdDomOv?.stijl?.groottePx ?? 16}
@@ -1331,6 +1333,8 @@ export default function HostEditorOverlay({
             <span>R</span>
             <input
               type='number'
+              className='sb-actie-num'
+              aria-label={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}
               min={0}
               max={99}
               value={geselecteerdDomOv?.stijl?.straalPx ?? 8}
@@ -1407,6 +1411,8 @@ export default function HostEditorOverlay({
                   <span>px</span>
                   <input
                     type='number'
+                    className='sb-actie-num'
+                    aria-label={uk ? 'Розмір шрифту (px)' : 'Tekstgrootte (px)'}
                     min={10}
                     max={96}
                     value={el.stijl.groottePx ?? 16}
@@ -1438,6 +1444,8 @@ export default function HostEditorOverlay({
                   <span>R</span>
                   <input
                     type='number'
+                    className='sb-actie-num'
+                    aria-label={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}
                     min={0}
                     max={99}
                     value={el.stijl.straalPx ?? 8}
@@ -1507,6 +1515,8 @@ export default function HostEditorOverlay({
                 <span>Y</span>
                 <input
                   type='number'
+                  className='sb-actie-num'
+                  aria-label={uk ? 'Вертикальний відступ (px)' : 'Verticale ruimte (px)'}
                   min={8}
                   max={220}
                   value={geselecteerdInvoegSectie.paddingY}

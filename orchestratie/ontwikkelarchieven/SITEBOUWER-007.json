@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-007",
+  "datum": "2026-12-10",
+  "taal": "uk",
+  "titel": "SITEBOUWER-007 · Перенесення кнопки «Редактор сайту» праворуч усередину .canonical-account-anchor і розширення числового поля px",
+  "opdracht": "Перенести верхню кнопку .sb-host-topbar-knop («Редактор сайту») праворуч усередину .canonical-account-anchor поруч із пошуком, щоб при закріпленій лівій панелі «Завжди розгорнута» (303 px) її не перекривало бічне меню, та розширити числове поле шрифту px у плаваючій панелі вибраного елемента (HostEditorShell.tsx / sitebouwer.css), щоб двозначні значення (як-от 16) не підрізалися праворуч.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/sitebouwer-007-20261210-153000",
+    "basisTak": "d57c5c77a22826cfef1e0ba4aacca3a7edce355a",
+    "basisCommit": "d57c5c77a22826cfef1e0ba4aacca3a7edce355a",
+    "basisVersie": "20261210-071000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "жива перевірка браузером і правила координації",
+      "omschrijving": "Живий /api/version (20261210-071000 @ d57c5c77a228) і перевірка верстки через chrome-devtools-mcp та NAHADUVANNYA.md п. 3.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/beleid.json",
+        "orchestratie/geinstalleerd.json",
+        "orchestratie/onderwerpen/sitebouwer.json"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-10T14:38:00Z",
+      "stap": "Створено ізольоване робоче дерево T:\\mijn-ruimte\\ontwikkeling\\sitebouwer-007 на гілці fix/sitebouwer-007-20261210-153000 від живої основи 20261210-071000 (d57c5c77) і синхронізовано orchestratie/geinstalleerd.json."
+    },
+    {
+      "tijd": "2026-12-10T14:39:40Z",
+      "stap": "Перенесено hostTopbarKnop (.sb-host-topbar-knop) у src/CanoniekOmlijsting.tsx усередину .canonical-account-anchor перед <ZoekGlobaal> (на телефоні — всередину .plaats-boven-telefoon із !zoekInMenu) та оновлено тести перевірки верхньої панелі в tests/eenheid/zoek-in-menu-20261024.test.ts."
+    },
+    {
+      "tijd": "2026-12-10T14:40:10Z",
+      "stap": "Встановлено першопричину підрізання числових значень у полі px (глобальний padding 8px 12px із src/ontwerp/primitieven.css на input без type=checkbox/radio/color з шириною 48px). Додано className='sb-actie-num' і aria-label до всіх 5 числових полів (px, R, Y) у HostEditorShell.tsx та оновлено правила CSS (.sb-actie-field input, .sb-host-topbar-knop) у sitebouwer.css без заборонених !important / position: fixed / zoom."
+    },
+    {
+      "tijd": "2026-12-10T14:50:18Z",
+      "stap": "Створено модульні тести tests/eenheid/sitebouwer-007-topbar-en-velden.test.ts (7/7) та пройдено 260/260 перевірок у цільових наборах (sitebouwer 100/100, site-001-snelheid 64/64, vlag-001-pakket 11/11, migraties-terugdraaibaar 85/85), meldingen-register-controle, typecheck:server, клієнтський tsc --noEmit по змінених модулях (0 помилок) та повне виробниче збирання NODE_ENV=production npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Розміщення hostTopbarKnop як першого елемента (order: -1) усередині .canonical-account-anchor замість абсолютного позиціювання у .canonical-topbar",
+      "reden": "При розміщенні всередині .canonical-account-anchor кнопка автоматично враховується у вимірах zoneBoven (ResizeObserver -> --plaats-boven-reserve) і не перекривається ані лівим меню 303 px, ані вікнами робочої області.",
+      "alternatief": "Фіксований left-відступ ламався б при зміні режимів бічної панелі («Автоматично», «Завжди згорнута», док)."
+    },
+    {
+      "keuze": "Скидання глобального padding і min-height із src/ontwerp/primitieven.css + ширина 58 px із tabular-nums",
+      "reden": "Без скидання padding: 8px 12px і min-height: 40px нативному input[type='number'] лишалося ~9 px на цифри; 58 px + padding: 2px 4px дає ~34 px чистого поля без !important.",
+      "alternatief": "Штучне збільшення ширини лише до 60 px без скидання padding лишало б зайві внутрішні поля з боків."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "gewijzigd", "pad": "src/CanoniekOmlijsting.tsx", "omschrijving": "Винесено hostTopbarKnop усередину .canonical-account-anchor перед <ZoekGlobaal> на комп’ютері та в .plaats-boven-telefoon (поза поштою) на телефоні." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/HostEditorShell.tsx", "omschrijving": "Додано className='sb-actie-num' і двомовні aria-label до всіх 5 числових полів (px, R, Y) у .sb-host-el-balk." },
+    { "soort": "gewijzigd", "pad": "src/sitebouwer/sitebouwer.css", "omschrijving": "Оновлено стилі .sb-host-topbar-knop (вкл. мобільну круглу кнопку) та скинуто padding/min-height із розширенням до 58 px для .sb-actie-field input / .sb-actie-num." },
+    { "soort": "gewijzigd", "pad": "tests/eenheid/zoek-in-menu-20261024.test.ts", "omschrijving": "Оновлено перевірки точної структури .canonical-account-anchor із урахуванням {hostTopbarKnop}." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/sitebouwer-007-topbar-en-velden.test.ts", "omschrijving": "7 модульних перевірок розміщення кнопки у верхній панелі, ширини поля px, доступності aria-label, мовного закону та чистоти CSS." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer && node scripts/eenheidstests.mjs site-001-snelheid && node scripts/eenheidstests.mjs vlag-001-pakket && node scripts/eenheidstests.mjs migraties-terugdraaibaar",
+      "uitkomst": "Пройдено 260/260: sitebouwer (100/100: hulpform-001 6/6, sitebouwer-001..007 = 15+9+13+9+7+34+7), site-001-snelheid (64/64), vlag-001-pakket (11/11), migraties-terugdraaibaar (85/85)."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && npm run typecheck:server && npx tsc --noEmit (фільтр CanoniekOmlijsting/sitebouwer)",
+      "uitkomst": "Пройдено (вихід 0, 0 помилок TypeScript у змінених файлах)."
+    },
+    {
+      "opdracht": "NODE_ENV=production npm run build",
+      "uitkomst": "Пройдено (вихід 0): усі 14 аудитів + Vite + dist/huis-maquette + [tech-assets] in orde (27 технічних у assets/tech/, 896 відкритих) + dist-server/."
+    }
+  ],
+  "beperkingen": [
+    "Додатковий живий тест у браузері буде можливим після схвалення та встановлення цього випуску ключем доступу власника в Admin → Оновлення.",
+    "У сторонніх наборах zoek-in-menu-20261024 (22/23) та plaatsing-20261025 (67/68) зафіксовано по 1 задавненій платформеній перевірці бази d57c5c77 (ZijbalkWerkbalk.tsx без нашої участі та мобільний безголовий Chromium), водночас обидві перевірки .canonical-account-anchor пройшли."
+  ],
+  "risicoUitleg": [],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі зміни стосуються лише клієнтського інтерфейсу та тестів; жодних секретів або змін прав немає."
+  }
+}
