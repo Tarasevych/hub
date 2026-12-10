@@ -12,13 +12,13 @@
 .pai-rij { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pai-rij > .pai-groei { flex: 1 1 180px; min-width: 0; }
 .pai-klein { font-size: .85rem; color: var(--muted); line-height: 1.35; margin: 0; }
-.pai-knop { min-height: var(--tik-hoogte); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
+.pai-knop { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: var(--tik-hoogte); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
 .pai-knop:disabled { opacity: .55; cursor: not-allowed; }
 .pai-knop.hoofd { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .pai-knop.gevaar { border-color: var(--danger); color: var(--danger); }
 .pai-knop:focus-visible, .pai-chip:focus-visible, .pai-schakel:focus-visible, .pai-motor:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* strijk met vijf termijnen: compact, één regel op de telefoon met scrollen als het niet past */
-.pai-strijk { display: flex; gap: 4px; overflow-x: auto; padding: 2px 0; }
+.pai-strijk { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0; }
 .pai-chip { flex: 0 0 auto; min-height: var(--tik-hoogte); padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
 .pai-chip[aria-checked='true'] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 /* slanke schakelaar: 34×18, maar het raakvlak (label) is de hele rij */
@@ -66,5 +66,5 @@
 .pai-details dt { color: var(--muted); }
 .pai-details dd { margin: 0; overflow-wrap: anywhere; }
 .pai-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.pai-filter { display: flex; gap: 4px; overflow-x: auto; }
+.pai-filter { display: flex; flex-wrap: wrap; gap: 4px; }
 @media (max-width: 400px) { .pai-blok { padding: 8px 10px; } .pai-knop { padding: 0 10px; } }
