@@ -41,19 +41,24 @@ let macketStapOp: (() => Promise<boolean>) | null = null;
 export const zetProactiefMacket = (m: Macket | null, stapOp: (() => Promise<boolean>) | null = null): void => { macket = m; macketStapOp = stapOp; };
 export const proactiefMacketAan = (): boolean => macket !== null;
 
-const ontwikkeling = (): boolean => { try { return Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV); } catch { return false; } };
 let macketGeladen: Promise<void> | null = null;
-/** In de ontwikkeling: ?proactief-macket=1 of localStorage «proactief-macket»=1 zet de macket aan. In productie doet dit niets. */
+/** In de ontwikkeling: ?proactief-macket=1 of localStorage «proactief-macket»=1 zet de macket aan. In productie doet dit niets:
+ * Vite vervangt import.meta.env.DEV door false en Rollup laat de hele tak (met de import van de macket) weg. Zonder Vite (tests)
+ * bestaat import.meta.env niet; dan vangt try/catch dat op. */
 function laadMacketIndienGevraagd(): Promise<void> {
   if (macketGeladen) return macketGeladen;
   macketGeladen = (async () => {
-    if (!ontwikkeling() || typeof window === 'undefined') return;
-    let wil = false;
-    try { wil = new URLSearchParams(window.location.search).get('proactief-macket') === '1' || window.localStorage.getItem('proactief-macket') === '1'; } catch { wil = false; }
-    if (!wil) return;
-    const m = await import('./proactief-mock');
-    const mk = m.maakProactiefMacket();
-    zetProactiefMacket(mk.aanroep, async () => { mk.bevestigStapOp(); return true; });
+    try {
+      // @ts-ignore -- import.meta.env komt van Vite (geen vite/client-typen in dit project)
+      if (import.meta.env.DEV) {
+        if (typeof window === 'undefined') return;
+        const wil = new URLSearchParams(window.location.search).get('proactief-macket') === '1' || window.localStorage.getItem('proactief-macket') === '1';
+        if (!wil) return;
+        const m = await import('./proactief-mock');
+        const mk = m.maakProactiefMacket();
+        zetProactiefMacket(mk.aanroep, async () => { mk.bevestigStapOp(); return true; });
+      }
+    } catch { /* geen Vite of geen opslag: gewoon de server */ }
   })();
   return macketGeladen;
 }
