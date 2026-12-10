@@ -11,7 +11,8 @@ import { auditToevoegen } from '../../server/platform/audit';
 import { ProactiefFout, inGebruikersContext, metGebruiker, nu as nuNu, rollenGescheiden, vlaggenVoor, type Q } from './poort';
 import { leesInstelling } from './instellen';
 import { regelsVan, type RegelRij } from './opslag';
-import { ruimJournaalOp, schrijfJournaal } from './journaal';
+import { schrijfJournaal } from './journaal';
+import { getSettings } from '../ai-toestemmingen';
 import { actieveToestemming } from './toestemming';
 import { regelsMotor } from './motor-regels';
 import { MotorNietBruikbaar, ollamaMotor } from './motor-ollama';
@@ -234,7 +235,8 @@ export async function rondeVoorGebruiker(userId: string, vlaggen: Record<Proacti
       }
       return { klaar: false, i: null, regels: [] };
     }
-    await ruimJournaalOp(q, userId);
+    // «Стоп» / blokkeren (app.user_ai_settings.blocked_at, dezelfde stand als voor elke AI op de site): ПАІ leest en doet niets.
+    if ((await getSettings(userId)).blocked_at) return { klaar: false, i: null, regels: [] };
     const i = await leesInstelling(q, userId);
     const regels = (await regelsVan(q, userId)).filter((r) => r.aan && (r.volgendeOp == null || r.volgendeOp <= nu) && vlaggen[vlagVanRegel(r.soort)]);
     return { klaar: true, i, regels };

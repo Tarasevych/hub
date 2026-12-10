@@ -4,7 +4,8 @@
 import type { Q } from './poort';
 import { fout } from './poort';
 import { schrijfJournaal } from './journaal';
-import { instellingVan, leesInstellingRij, toestemmingenVan } from './opslag';
+import { instellingVan, leesInstellingRij } from './opslag';
+import { toestemmingenVan } from './toestemming';
 import { AI_AANBIEDER_BIJ_ID } from '../../shared/ai-aanbieders';
 import {
   BRIEFING_TIJD_RE, afrondenBlokkade, isMotorId, toestemmingActief,

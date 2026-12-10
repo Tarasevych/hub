@@ -78,9 +78,14 @@ export type BevestigSoortDef<P = Record<string, unknown>> = {
   valideerKeuze?: (keuze: Record<string, unknown>, params: P) => string | null;
   /** Pas na de bevestiging, in de gegevenslade van het verzoek. Geeft een foutcode, gooit liever niet. */
   voerUit: (ctx: UitvoerContext<P>) => Promise<UitvoerUitslag>;
-  /** Hoe lang het verzoek open blijft (hoogstens BEVESTIG_TERMIJN_MS). */
+  /** Hoe lang het verzoek open blijft: hoogstens BEVESTIG_TERMIJN_MS (30 min); soorten «proactief.*» (voorstellen van ПАІ, «чекає
+   *  власника») hoogstens BEVESTIG_TERMIJN_PROACTIEF_MS. Ook de databank dwingt dit af (CHECK ai_bevestiging_termijn, 0383). */
   termijnMs?: number;
 };
+/** Voorstellen van ПАІ wachten tot 7 dagen op de eigenaar (shared/proactief/model.ts VOORSTEL_WACHT_DAGEN; 0383). */
+export const BEVESTIG_TERMIJN_PROACTIEF_MS = 7 * 86_400_000;
+export const isProactiefSoort = (soort: string): boolean => soort.startsWith('proactief.');
+export const maxTermijnVoorSoort = (soort: string): number => (isProactiefSoort(soort) ? BEVESTIG_TERMIJN_PROACTIEF_MS : BEVESTIG_TERMIJN_MS);
 const REGISTER = new Map<string, BevestigSoortDef<any>>(); // eslint-disable-line @typescript-eslint/no-explicit-any
 export function registreerBevestigSoort<P>(def: BevestigSoortDef<P>): void {
   if (!SOORT_RE.test(def.soort)) throw new Error(`BEVESTIGING_SOORT_ONGELDIG:${def.soort}`);
@@ -150,6 +155,16 @@ export async function verloopOpen(userId?: string): Promise<number> {
 const ladePastBij = (ruimte: BevestigRuimte, b: { ok: true; lade: Lade; gedeeld: boolean }): boolean =>
   ruimte !== 'technisch' || b.lade.ruimte === 'technisch' || b.gedeeld;
 
+/** De echte geldigheid in de melding (niet vast «30 хвилин»): minuten bij korte verzoeken, de datum bij voorstellen van ПАІ. */
+export function geldigTekst(termijnMs: number, eindMs: number, taal: 'uk' | 'nl'): string {
+  if (termijnMs <= 31 * 60_000) {
+    const min = Math.max(1, Math.round(termijnMs / 60_000));
+    return taal === 'nl' ? `Geldig ${min} minuten; zonder uw klik gebeurt er niets.` : `Діє ${min} хв; без вашого кліку нічого не станеться.`;
+  }
+  const d = new Intl.DateTimeFormat('nl-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(eindMs).replace(/\//g, '.');
+  return taal === 'nl' ? `Wacht op uw besluit tot ${d}; zonder uw klik gebeurt er niets.` : `Чекає вашого рішення до ${d}; без вашого кліку нічого не станеться.`;
+}
+
 // ------------------------------------------------------------------------------------------------ AANMAKEN (de agent)
 export type VraagInvoer = {
   userId: string; ruimte: BevestigRuimte; soort: string; params: unknown;
@@ -157,8 +172,16 @@ export type VraagInvoer = {
   tool?: string;
   /** Standaard uit de lopende MCP-aanroep (backend/mcp-namens.ts); meegeven alleen in tests of vanuit de chat. */
   agent?: string; klant?: string; grantId?: string;
+  /** Ontdubbelen (bv. dezelfde vondst van ПАІ): bestaat er al een verzoek met deze sleutel voor deze mens, dan komt dat terug. */
+  bronSleutel?: string;
+  /** Uiterlijk tijdstip (ms) waarop een besluit nog zin heeft (bv. vóór het begin van een afspraak); korter dan de soorttermijn. */
+  uiterlijk?: number;
+  /** Geen melding sturen: alleen als het verzoek meteen met een geldige toestemming wordt uitgevoerd (ПАІ), niet om iets te verbergen —
+   *  het journaal krijgt het verzoek en de uitvoering gewoon. */
+  stil?: boolean;
 };
-export type VraagUitslag = { ok: true; id: string; hash: string; verlooptOp: number; risico: BevestigRisico; link: string } | { ok: false; fout: string };
+export type VraagUitslag = { ok: true; id: string; hash: string; verlooptOp: number; risico: BevestigRisico; link: string; bestaand?: boolean } | { ok: false; fout: string };
+const BRON_SLEUTEL_RE = /^[\w:.@-]{1,180}$/;
 
 export async function vraagBevestiging(inv: VraagInvoer): Promise<VraagUitslag> {
   const def = bevestigSoort(inv.soort);
@@ -177,8 +200,19 @@ export async function vraagBevestiging(inv: VraagInvoer): Promise<VraagUitslag> 
   const grantId = kort(inv.grantId ?? namens?.grantId ?? '', 120);
   const tool = kort(inv.tool ?? '', 64).replace(/[^a-z0-9_]/g, '');
   await verloopOpen(inv.userId);
-  const open = await sys().query(`SELECT count(*)::int AS n FROM ${TABEL} WHERE user_id = $1 AND status = 'wacht'`, [inv.userId]);
+  const bronSleutel = inv.bronSleutel && BRON_SLEUTEL_RE.test(inv.bronSleutel) ? inv.bronSleutel : null;
+  const bestaand = async (): Promise<VraagUitslag | null> => {
+    if (!bronSleutel) return null;
+    const b = (await sys().query(`SELECT * FROM ${TABEL} WHERE user_id = $1 AND bron_sleutel = $2`, [inv.userId, bronSleutel])).rows[0] as Rij | undefined;
+    return b ? { ok: true, id: b.id, hash: b.hash, verlooptOp: ms(b.verloopt_op), risico: isBevestigRisico(b.risico) ? b.risico : 'kritiek', link: bevestigLink(SERVICE_HOSTS.mcp, b.id, b.agent), bestaand: true } : null;
+  };
+  const al = await bestaand();
+  if (al) return al;
+  // Elke familie (voorstellen van ПАІ / alle andere AI) heeft haar eigen plafond: ПАІ kan de wachtrij van andere AI nooit vullen.
+  const open = await sys().query(`SELECT count(*)::int AS n FROM ${TABEL} WHERE user_id = $1 AND status = 'wacht' AND (soort LIKE 'proactief.%') = $2`, [inv.userId, isProactiefSoort(def.soort)]);
   if (Number(open.rows[0]?.n || 0) >= BEVESTIG_MAX_OPEN) return { ok: false, fout: 'BEVESTIGING_TE_VEEL_OPEN' };
+  const tegen = typeof inv.uiterlijk === 'number' && Number.isFinite(inv.uiterlijk) ? inv.uiterlijk - Date.now() : Infinity;
+  if (tegen < 60_000) return { ok: false, fout: 'BEVESTIGING_TE_LAAT' };
   const id = randomUUID();
   const risico = risicoVan(def, geldig.params);
   const hash = parameterHash({ soort: def.soort, ruimte, userId: inv.userId, params: geldig.params });
@@ -186,20 +220,28 @@ export async function vraagBevestiging(inv: VraagInvoer): Promise<VraagUitslag> 
   let envelop: string;
   try { envelop = await verzegel({ userId: inv.userId, ruimte }, TABEL, JSON.stringify(geldig.params), aad(inv.userId, ruimte, id, 'parameters'), sleutelNaam); }
   catch (e) { return { ok: false, fout: isGeslotenFout(e) ? SLEUTEL_GESLOTEN_CODE : 'BEVESTIGING_SLEUTEL_ONTBREEKT' }; }
-  const termijn = Math.max(60_000, Math.min(BEVESTIG_TERMIJN_MS, def.termijnMs ?? BEVESTIG_TERMIJN_MS));
-  const r = await sys().query(`INSERT INTO ${TABEL} (id, user_id, ruimte, agent, klant, grant_id, soort, tool, risico, parameters, sleutel_naam, hash, verloopt_op)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now() + make_interval(secs => $13)) RETURNING *`,
-    [id, inv.userId, ruimte, agent, klant, grantId, def.soort, tool, risico, envelop, isServerEnvelop(envelop) ? sleutelNaam : '', hash, Math.round(termijn / 1000)]);
+  const termijn = Math.max(60_000, Math.min(maxTermijnVoorSoort(def.soort), def.termijnMs ?? BEVESTIG_TERMIJN_MS, tegen));
+  let r;
+  try {
+    r = await sys().query(`INSERT INTO ${TABEL} (id, user_id, ruimte, agent, klant, grant_id, soort, tool, risico, parameters, sleutel_naam, hash, verloopt_op, bron_sleutel)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now() + make_interval(secs => $13), $14) RETURNING *`,
+      [id, inv.userId, ruimte, agent, klant, grantId, def.soort, tool, risico, envelop, isServerEnvelop(envelop) ? sleutelNaam : '', hash, Math.floor(termijn / 1000), bronSleutel]);
+  } catch (e) {
+    // Twee gelijktijdige rondes met dezelfde vondst: de tweede krijgt het verzoek van de eerste.
+    if ((e as { code?: string })?.code === '23505') { const dubbel = await bestaand(); if (dubbel) return dubbel; }
+    throw e;
+  }
   const rij = r.rows[0] as Rij;
   await journaal(rij, 'gevraagd', 'pending');
   const link = bevestigLink(SERVICE_HOSTS.mcp, id, agent);
   // Melding in DE ruimte van het verzoek (backend/meldingen-ruimte.ts leest de lade van de lopende aanroep).
+  if (inv.stil) return { ok: true, id, hash, verlooptOp: ms(rij.verloopt_op), risico, link };
   const taal = await taalVan(inv.userId);
   const b = def.beschrijf(geldig.params);
   const wie = klant || agent || (taal === 'nl' ? 'Een AI' : 'ШІ');
   await metLade({ userId: inv.userId, ruimte }, 'ai', () => meld(inv.userId, 'ai_bevestiging',
     taal === 'nl' ? `${wie} vraagt uw bevestiging` : `${wie} просить вашого підтвердження`,
-    `${b.titel[taal]}: ${b.samenvatting[taal]} ${taal === 'nl' ? 'Geldig 30 minuten; zonder uw klik gebeurt er niets.' : 'Діє 30 хвилин; без вашого кліку нічого не станеться.'}`, link)).catch(() => undefined);
+    `${b.titel[taal]}: ${b.samenvatting[taal]} ${geldigTekst(termijn, ms(rij.verloopt_op), taal)}`, link)).catch(() => undefined);
   return { ok: true, id, hash, verlooptOp: ms(rij.verloopt_op), risico, link };
 }
 
@@ -384,23 +426,90 @@ export async function bevestig(inv: BevestigInvoer): Promise<BevestigingWeergave
     [rij.id, inv.userId, inv.userId, methode, rij.hash]);
   if (!claim.rowCount) await weiger('BEVESTIGING_NIET_OPEN', 409);
   await journaal(rij, 'bevestigd', 'success', { stapOp: methode || 'geen' });
+  return voerUitNaClaim(rij, inv.userId, ruimte, def!, params, keuze, (lade as { ok: true; lade: Lade }).lade, inv.bevestiger);
+}
+
+/** Na de claim wacht→bezig: uitvoeren in de lade, resultaat verzegelen, uitgevoerd/mislukt + journaal. Eén pad voor mens en toestemming. */
+async function voerUitNaClaim(rij: Rij, userId: string, ruimte: BevestigRuimte, def: BevestigSoortDef<any>, params: unknown, keuze: Record<string, unknown>, ladeOk: Lade, bevestiger?: BevestigInvoer['bevestiger']): Promise<BevestigingWeergave> { // eslint-disable-line @typescript-eslint/no-explicit-any
   let uitslag: UitvoerUitslag;
-  const ladeOk = (lade as { ok: true; lade: Lade }).lade;
   try {
-    uitslag = await metLade(ladeOk, def!.dienst, () => def!.voerUit({
-      userId: inv.userId, ruimte, lade: ladeOk, params, keuze,
+    uitslag = await metLade(ladeOk, def.dienst, () => def.voerUit({
+      userId, ruimte, lade: ladeOk, params, keuze,
       aanvraag: { id: rij.id, agent: rij.agent, klant: rij.klant, grantId: rij.grant_id, tool: rij.tool, soort: rij.soort },
-      ...(inv.bevestiger ? { bevestiger: { ...(inv.bevestiger.tabContext ? { tabContext: String(inv.bevestiger.tabContext).slice(0, 120) } : {}), ...(inv.bevestiger.stapOpMethode ? { stapOpMethode: String(inv.bevestiger.stapOpMethode).slice(0, 20) } : {}) } } : {}),
+      ...(bevestiger ? { bevestiger: { ...(bevestiger.tabContext ? { tabContext: String(bevestiger.tabContext).slice(0, 120) } : {}), ...(bevestiger.stapOpMethode ? { stapOpMethode: String(bevestiger.stapOpMethode).slice(0, 20) } : {}) } } : {}),
     }));
   } catch (e) { uitslag = { ok: false, fout: code((e as Error)?.message) }; }
   const opslag = uitslag.ok ? { resultaat: uitslag.resultaat, uitkomst: uitslag.uitkomst ?? [] } : { resultaat: uitslag.resultaat, uitkomst: [] };
   let resEnvelop: string | null = null;
-  try { resEnvelop = await verzegel({ userId: inv.userId, ruimte }, TABEL, JSON.stringify(opslag), aad(inv.userId, ruimte, rij.id, 'resultaat'), rij.sleutel_naam || serverSleutelNaam()); }
+  try { resEnvelop = await verzegel({ userId, ruimte }, TABEL, JSON.stringify(opslag), aad(userId, ruimte, rij.id, 'resultaat'), rij.sleutel_naam || serverSleutelNaam()); }
   catch { resEnvelop = null; }
   await sys().query(`UPDATE ${TABEL} SET status = $3, resultaat = $4, fout = $5 WHERE id = $1 AND user_id = $2 AND status = 'bezig'`,
-    [rij.id, inv.userId, uitslag.ok ? 'uitgevoerd' : 'mislukt', resEnvelop, uitslag.ok ? '' : code(uitslag.fout)]);
+    [rij.id, userId, uitslag.ok ? 'uitgevoerd' : 'mislukt', resEnvelop, uitslag.ok ? '' : code(uitslag.fout)]);
   await journaal(rij, uitslag.ok ? 'uitgevoerd' : 'mislukt', uitslag.ok ? 'success' : 'failure', uitslag.ok ? {} : { fout: code(uitslag.fout) });
-  return weergave((await lees(inv.userId, rij.id)) as Rij);
+  return weergave((await lees(userId, rij.id)) as Rij);
+}
+
+/**
+ * Uitvoeren ZONDER klik, omdat de mens er vooraf een geldige toestemming (app.ai_grants) voor gaf — alleen voor soorten die dat
+ * toelaten (ПАІ: «proactief.*»). Zelfde controles als «Підтвердити» (hash, ruimte, lade, één keer via de claim), behalve de klik zelf;
+ * besloten_door = 'toestemming', grant_id = de toestemming. De aanroeper controleert de toestemming vlak hiervoor.
+ */
+export async function voerUitMetToestemming(inv: { userId: string; id: string; grantId: string }): Promise<BevestigingWeergave> {
+  const r = await lees(inv.userId, inv.id);
+  if (!r) fout('BEVESTIGING_ONBEKEND', 404);
+  const rij = r as Rij;
+  if (!isProactiefSoort(rij.soort)) fout('BEVESTIGING_SOORT_ONBEKEND', 409);
+  if (statusVan(rij) !== 'wacht') fout('BEVESTIGING_NIET_OPEN', 409);
+  const def = bevestigSoort(rij.soort);
+  if (!def) fout('BEVESTIGING_SOORT_ONBEKEND', 409);
+  const ruimte = ruimteVan(rij.ruimte);
+  let params: unknown;
+  try { params = await paramsVan(rij); } catch (e) { fout(isGeslotenFout(e) ? SLEUTEL_GESLOTEN_CODE : 'BEVESTIGING_PARAMETERS_GEWIJZIGD', 409); }
+  if (!gelijk(parameterHash({ soort: rij.soort, ruimte, userId: inv.userId, params }), rij.hash)) fout('BEVESTIGING_PARAMETERS_GEWIJZIGD', 409);
+  const lade = await gegevensLade({ userId: inv.userId, aiRuimte: ruimte, dienst: def!.dienst });
+  if (!lade.ok) fout(`RUIMTE_GESLOTEN_${lade.code}`, 403);
+  const grant = kort(inv.grantId, 120);
+  const claim = await sys().query(`UPDATE ${TABEL} SET status = 'bezig', besloten_op = now(), besloten_door = 'toestemming', grant_id = $3
+    WHERE id = $1 AND user_id = $2 AND status = 'wacht' AND verloopt_op > now() RETURNING *`, [rij.id, inv.userId, grant]);
+  if (!claim.rowCount) fout('BEVESTIGING_NIET_OPEN', 409);
+  await journaal(rij, 'bevestigd', 'success', { door: 'toestemming', grantId: grant });
+  return voerUitNaClaim(claim.rows[0] as Rij, inv.userId, ruimte, def!, params, {}, (lade as { ok: true; lade: Lade }).lade);
+}
+
+/** Voor een dienst met eigen weergave (ПАІ): verzoeken van één soortfamilie, met de ontsleutelde parameters. Nieuwste eerst. */
+export async function lijstVanSoort(userId: string, voorvoegsel: string, opties: { status?: BevestigStatus; limiet?: number; id?: string } = {}): Promise<Array<{ weergave: BevestigingWeergave; params: unknown; grantId: string; beslotenDoor: string }>> {
+  if (!/^[a-z][a-z0-9-]{1,30}\.$/.test(voorvoegsel)) return [];
+  await verloopOpen(userId);
+  const p: unknown[] = [userId, voorvoegsel + '%'];
+  let waar = 'user_id = $1 AND soort LIKE $2';
+  if (opties.status && isBevestigStatus(opties.status)) { p.push(opties.status); waar += ` AND status = $${p.length}`; }
+  if (opties.id) { if (!ID_RE.test(opties.id)) return []; p.push(opties.id); waar += ` AND id = $${p.length}`; }
+  const limiet = Math.max(1, Math.min(200, Math.floor(opties.limiet ?? 100)));
+  const r = await sys().query(`SELECT * FROM ${TABEL} WHERE ${waar} ORDER BY aangemaakt_op DESC LIMIT ${limiet}`, p);
+  const uit: Array<{ weergave: BevestigingWeergave; params: unknown; grantId: string; beslotenDoor: string }> = [];
+  for (const rij of r.rows as Rij[]) {
+    let params: unknown = null;
+    try { params = await paramsVan(rij); } catch { params = null; }
+    uit.push({ weergave: await weergave(rij), params, grantId: rij.grant_id, beslotenDoor: rij.besloten_door || '' });
+  }
+  return uit;
+}
+/** Het (ontsleutelde) resultaat van een uitgevoerd verzoek van deze mens, bv. om een actie terug te draaien. */
+export async function resultaatVoor(userId: string, id: string): Promise<{ resultaat?: unknown; uitkomst?: BevestigDetail[] } | null> {
+  const r = await lees(userId, id);
+  if (!r) return null;
+  try { return await resultaatVan(r); } catch { return null; }
+}
+/** Hoeveel verzoeken van één soortfamilie op een besluit wachten (badge van ПАІ). */
+export async function aantalOpenVanSoort(userId: string, voorvoegsel: string): Promise<number> {
+  const r = await sys().query(`SELECT count(*)::int AS n FROM ${TABEL} WHERE user_id = $1 AND soort LIKE $2 AND status = 'wacht' AND verloopt_op > now()`, [userId, voorvoegsel + '%']);
+  return Number(r.rows[0]?.n || 0);
+}
+/** Open verzoeken van één soortfamilie intrekken (bv. «Зупинити все» van ПАІ). */
+export async function trekInVanSoort(userId: string, voorvoegsel: string): Promise<number> {
+  const r = await sys().query(`UPDATE ${TABEL} SET status = 'ingetrokken', besloten_op = now() WHERE user_id = $1 AND soort LIKE $2 AND status = 'wacht' RETURNING id, user_id, ruimte, agent, klant, soort, tool, risico`, [userId, voorvoegsel + '%']);
+  for (const rij of r.rows as Rij[]) await journaal(rij, 'ingetrokken', 'revoked');
+  return r.rowCount ?? 0;
 }
 
 /** «Відхилити»: zelfde mens, zelfde ruimte, nog open. */

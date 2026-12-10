@@ -16,13 +16,15 @@ import { gedelegeerdeSessie } from '../site-aanroep';
 import { metStapOpEenmalig, sterkeStapOpGeldig, stapOpMethode, type StapOpAuth } from '../stap-op';
 import { ProactiefFout, metGebruiker, nu, rollenGescheiden, vlaggenVoor, type Q } from './poort';
 import { leesInstelling, rondAf, slaInstellingOp, wizardStap } from './instellen';
-import { controleerVerlenen, toestemmingNaarBuiten, trekIn, verleen } from './toestemming';
-import { regelNaarBuiten, regelsVan, toestemmingenVan } from './opslag';
-import { schrijfJournaal } from './journaal';
+import { controleerVerlenen, toestemmingNaarBuiten, toestemmingenVan, trekAllesIn, trekIn, verleen } from './toestemming';
+import { regelNaarBuiten, regelsVan } from './opslag';
+import { lijstJournaal, schrijfJournaal, wisGegevens } from './journaal';
+import { besluitVraagtStapOp, draaiTerug, keurGoed, lijstVoorstellen, voorstelNaarBuiten, voorstelVanId, wijsAf } from './voorstellen';
+import { aantalOpenVanSoort, trekInVanSoort } from '../ai-bevestiging';
 import { beschikbaarheidUit, motorInfo, motorMetingen, naarContract } from './motoren';
 import { alleBronnen, bronLabel } from './bronnen';
 import { FOUT_TEKST } from '../../shared/proactief/teksten';
-import { PROACTIEF_VLAG, RECHT_INFO } from '../../shared/proactief/model';
+import { PROACTIEF_VLAG, RECHT_INFO, isPaiGegeven, type PaiGegeven } from '../../shared/proactief/model';
 import { PROACTIEF_ROUTE_NAMEN, PROACTIEF_ROUTE_VOORVOEGSEL, ROUTES_ZONDER_WIZARD, type MotorStatusUit, type OverzichtUit, type ProactiefRouteNaam } from '../../shared/proactief/contract';
 
 type SessionOk = StapOpAuth & { user: { id: string; email?: string; role?: string; status?: string }; service: string };
@@ -66,10 +68,10 @@ async function overzicht(v: Verzoek, q: Q): Promise<OverzichtUit> {
   const statussen = await motorMetingen(q, v.userId, instelling, t);
   const bronnen = await alleBronnen(v.userId);
   const toestemmingen = (await toestemmingenVan(q, v.userId)).map((x) => toestemmingNaarBuiten(x, bronLabel(bronnen, x.bron), t));
-  const open = await q("SELECT count(*)::int AS n FROM app.proactief_voorstel WHERE user_id = $1 AND status = 'wacht-op-eigenaar' AND verloopt_op > now()", [v.userId]);
+  const open = await aantalOpenVanSoort(v.userId, 'proactief.');
   return {
     vlagAan: true, vlaggen: v.vlaggen, instelling, motoren: motorInfo(statussen), wizardStap: await wizardStap(q, v.userId, instelling, t),
-    bronnen, regels: (await regelsVan(q, v.userId)).map(regelNaarBuiten), toestemmingen, openVoorstellen: Number(open.rows[0]?.n || 0),
+    bronnen, regels: (await regelsVan(q, v.userId)).map(regelNaarBuiten), toestemmingen, openVoorstellen: open,
   };
 }
 
@@ -88,7 +90,7 @@ export const HANDLERS_STAP3: Partial<Record<ProactiefRouteNaam, Handler>> = {
     const inv = (() => { try { return controleerVerlenen(v.b); } catch (e) { return e as ProactiefFout; } })();
     if (inv instanceof ProactiefFout) throw inv;
     const label = bronLabel(await alleBronnen(v.userId), inv.bron);
-    const geef = (bewijs: { at: number; methode: string } | null) => metGebruiker(v.userId, async (q) => ({ toestemming: toestemmingNaarBuiten(await verleen(q, v.userId, inv, bewijs, nu(), label), label, nu()) }));
+    const geef = async (bewijs: { at: number; methode: string } | null) => ({ toestemming: toestemmingNaarBuiten(await verleen(null, v.userId, inv, bewijs, nu(), label), label, nu()) });
     if (!RECHT_INFO[inv.recht].stapOp) return geef(null);
     const vraag = await vraagStapOp(v);
     if (vraag) return vraag;
@@ -97,17 +99,41 @@ export const HANDLERS_STAP3: Partial<Record<ProactiefRouteNaam, Handler>> = {
     if (!stap.ok) return error('STEP_UP_STRONG_REQUIRED', 403);
     return stap.uit;
   },
-  'toestemming/intrekken': (v) => metGebruiker(v.userId, async (q) => ({ ingetrokken: await trekIn(q, v.userId, v.b) })),
-  'alles-stoppen': (v) => metGebruiker(v.userId, async (q) => {
-    const r = await q("UPDATE app.proactief_regel SET aan = false, gestopt_op = now(), bijgewerkt_op = now() WHERE user_id = $1 AND (aan OR gestopt_op IS NULL)", [v.userId]);
-    const t = await q('UPDATE app.proactief_toestemming SET ingetrokken_op = now() WHERE user_id = $1 AND ingetrokken_op IS NULL', [v.userId]);
-    const p = await q("UPDATE app.proactief_voorstel SET status = 'afgewezen', besloten_op = now(), besloten_door = 'eigenaar' WHERE user_id = $1 AND status = 'wacht-op-eigenaar'", [v.userId]);
-    const uit = { regelsGestopt: r.rowCount ?? 0, toestemmingenIngetrokken: t.rowCount ?? 0, voorstellenAfgewezen: p.rowCount ?? 0 };
-    await schrijfJournaal(q, v.userId, { soort: 'stop', samenvatting: [
+  'toestemming/intrekken': async (v) => ({ ingetrokken: await trekIn(null, v.userId, v.b) }),
+  // «Зупинити все» van ПАІ: regels stoppen + de grants van de agent ПАІ intrekken (revokeGrants, app.ai_grants) + open voorstellen in de
+  // gedeelde wachtrij intrekken (ai_bevestiging, status «ingetrokken»). Andere AI blijft werken; «Стоп» voor alle AI is POST /api/owner/ai/stop.
+  'alles-stoppen': async (v) => {
+    const r = await metGebruiker(v.userId, async (q) => (await q("UPDATE app.proactief_regel SET aan = false, gestopt_op = now(), bijgewerkt_op = now() WHERE user_id = $1 AND (aan OR gestopt_op IS NULL)", [v.userId])).rowCount ?? 0);
+    const t = await trekAllesIn(v.userId);
+    const p = await trekInVanSoort(v.userId, 'proactief.');
+    const uit = { regelsGestopt: r, toestemmingenIngetrokken: t, voorstellenAfgewezen: p };
+    await schrijfJournaal(null, v.userId, { soort: 'stop', samenvatting: [
       'Усе зупинено: правил ' + uit.regelsGestopt + ', дозволів відкликано ' + uit.toestemmingenIngetrokken + ', пропозицій відхилено ' + uit.voorstellenAfgewezen + '.',
       'Alles gestopt: regels ' + uit.regelsGestopt + ', toestemmingen ingetrokken ' + uit.toestemmingenIngetrokken + ', voorstellen afgewezen ' + uit.voorstellenAfgewezen + '.'] });
     return uit;
-  }),
+  },
+  journaal: async (v) => lijstJournaal(v.userId, { regelId: typeof v.b.regelId === 'string' ? v.b.regelId : undefined, voor: typeof v.b.voor === 'number' ? v.b.voor : undefined, limiet: typeof v.b.limiet === 'number' ? v.b.limiet : undefined }),
+  'gegevens/wissen': async (v) => {
+    const wat = Array.isArray(v.b.wat) ? [...new Set(v.b.wat)] : [];
+    if (!wat.length || !wat.every(isPaiGegeven)) throw new ProactiefFout('PROACTIEF_INVOER_ONGELDIG');
+    return wisGegevens(v.userId, wat as PaiGegeven[]);
+  },
+  voorstellen: async (v) => ({ voorstellen: (await lijstVoorstellen(v.userId, v.b.status)).map(voorstelNaarBuiten) }),
+  'voorstel/besluit': async (v) => {
+    if (v.b.keuze !== 'goedkeuren' && v.b.keuze !== 'afwijzen') throw new ProactiefFout('PROACTIEF_INVOER_ONGELDIG');
+    const vs = await voorstelVanId(v.userId, v.b.id);
+    if (v.b.keuze === 'afwijzen') { const w = await wijsAf(v.userId, vs, v.b.hash); return { voorstel: voorstelNaarBuiten(w), bevestigingId: w.bevestigingId }; }
+    if (typeof v.b.hash !== 'string' || v.b.hash !== vs.hash) throw new ProactiefFout('PROACTIEF_HASH_KLOPT_NIET');
+    // Zelfde regel als «Підтвердити» in de gedeelde wachtrij: hoog risico vraagt een verse sterke bevestiging (eenmalig verbruikt).
+    if (!besluitVraagtStapOp(vs)) { const g = await keurGoed(v.userId, vs, v.b.hash, null); return { voorstel: voorstelNaarBuiten(g), bevestigingId: g.bevestigingId }; }
+    const vraag = await vraagStapOp(v);
+    if (vraag) return vraag;
+    const methode = (await stapOpMethode(v.auth)) || 'sterk';
+    const stap = await metStapOpEenmalig(v.auth, sterkeStapOpGeldig, () => keurGoed(v.userId, vs, v.b.hash, { methode }));
+    if (!stap.ok) return error('STEP_UP_STRONG_REQUIRED', 403);
+    return { voorstel: voorstelNaarBuiten(stap.uit), bevestigingId: stap.uit.bevestigingId };
+  },
+  'journaal/terugdraaien': async (v) => ({ teruggedraaid: await draaiTerug(v.userId, v.b.id) }),
   'motor/status': (v) => metGebruiker(v.userId, async (q): Promise<MotorStatusUit> => ({
     statussen: (await motorMetingen(q, v.userId, await leesInstelling(q, v.userId), nu(), v.b.opnieuw === true)).map(naarContract),
   })) as unknown as Promise<Record<string, unknown>>,

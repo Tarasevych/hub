@@ -149,11 +149,69 @@ export async function main(): Promise<number> {
     check('na intrekken: detail zegt weer dat de toestemming nodig is (niets meer naar buiten)', /згода/.test(st7.data.statussen.find((m: any) => m.motor === 'extern')?.detail?.[0] || ''));
     const stop = await roep('alles-stoppen');
     check('alles stoppen: overige toestemmingen ingetrokken', stop.status === 200 && stop.data.toestemmingenIngetrokken === 2, JSON.stringify(stop.data));
-    const j = await sys.query("SELECT count(*)::int AS n FROM app.proactief_journaal WHERE user_id = $1", [A]);
-    check('elke wijziging staat in het journaal van A', Number(j.rows[0].n) >= 7, String(j.rows[0].n));
+    const j = await sys.query("SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action LIKE 'owner.proactief.journaal.%'", [A]);
+    check('elke wijziging staat in het gedeelde journaal (app.audit) van A', Number(j.rows[0].n) >= 7, String(j.rows[0].n));
+    const gr = await sys.query("SELECT count(*)::int AS n FROM app.ai_grants g JOIN app.agents a ON a.id = g.agent_id WHERE g.user_id = $1 AND a.platform = 'proactief' AND g.revoked_at IS NULL", [A]);
+    check('na alles stoppen: geen actieve grant van ПАІ meer in app.ai_grants', Number(gr.rows[0].n) === 0);
+    // ---- voorstellen in de gedeelde wachtrij (ai_bevestiging), besluit met bevestigingId, terugdraaien, gegevens wissen
+    const { maakVoorstel, zetUitvoerDeps } = await import('../../backend/proactief/voorstellen');
+    let agendaStand = { begin: '2026-12-11T10:00', einde: '2026-12-11T11:00', etag: '"1"' };
+    const wijzigingen: string[] = [];
+    zetUitvoerDeps({
+      email: async () => A + '@test.invalid',
+      agendaLees: (async () => ({ vorm: { titel: 'Overleg', ...agendaStand } })) as never,
+      agendaWijzig: (async (_c: unknown, w: { vorm: { begin: string; einde: string } }) => { agendaStand = { ...agendaStand, begin: w.vorm.begin, einde: w.vorm.einde, etag: '"' + (wijzigingen.length + 2) + '"' }; wijzigingen.push(w.vorm.begin); return { ok: true }; }) as never,
+    });
+    const regelId = randomUUID();
+    const nieuw = (sleutel: string) => maakVoorstel(A, { regelId, soort: 'agenda.verplaatsen', bron: 'agenda:google', bronSleutel: sleutel, titel: ['Перенести «Overleg»', 'Verplaats «Overleg»'], samenvatting: ['Перетин із «Tandarts».', 'Overlapt met «Tandarts».'], details: [], params: { agendaId: 'primary', gebeurtenisId: 'e2', etag: '"1"', tijdzone: 'Europe/Brussels', oud: { begin: '2026-12-11T10:00', einde: '2026-12-11T11:00' }, nieuw: { begin: '2026-12-11T12:00', einde: '2026-12-11T13:00' } } }, Date.now());
+    const v1 = await nieuw('agenda:google:e2:1');
+    const v1b = await nieuw('agenda:google:e2:1');
+    check('voorstel in de gedeelde wachtrij: «чекає власника» tot 7 dagen; dezelfde bronsleutel = hetzelfde voorstel', !!v1 && v1.nieuw && !v1.automatisch && v1b?.id === v1.id && !v1b.nieuw && v1.verlooptOp - Date.now() > 6.9 * 86400000 && v1.verlooptOp - Date.now() <= 7 * 86400000 + 60000, JSON.stringify({ v1, v1b }));
+    const lijst = await roep('voorstellen', { status: 'wacht-op-eigenaar' });
+    check('route voorstellen toont het voorstel (id = bevestigingId) met hash', lijst.status === 200 && lijst.data.voorstellen.some((x: any) => x.id === v1!.id && x.hash === v1!.hash), JSON.stringify(lijst.data).slice(0, 300));
+    const ov = await roep('overzicht');
+    check('overzicht telt het open voorstel uit de gedeelde wachtrij', ov.data.openVoorstellen === 1, String(ov.data.openVoorstellen));
+    const zonderStap = await roep('voorstel/besluit', { id: v1!.id, hash: v1!.hash, keuze: 'goedkeuren' });
+    check('hoog risico goedkeuren zonder verse sterke bevestiging → 403 STEP_UP_STRONG_REQUIRED, niets gewijzigd', zonderStap.status === 403 && zonderStap.data.error === 'STEP_UP_STRONG_REQUIRED' && wijzigingen.length === 0, JSON.stringify(zonderStap.data));
+    const scheefHash = await roep('voorstel/besluit', { id: v1!.id, hash: 'b'.repeat(64), keuze: 'goedkeuren' });
+    check('verkeerde hash → geweigerd, niets gewijzigd', scheefHash.status >= 400 && wijzigingen.length === 0);
+    await passkeyStapOpVastleggen(auth as never);
+    const goed = await roep('voorstel/besluit', { id: v1!.id, hash: v1!.hash, keuze: 'goedkeuren' });
+    check('na verse bevestiging: uitgevoerd, bevestigingId = voorstel-id, agenda één keer gewijzigd', goed.status === 200 && goed.data.bevestigingId === v1!.id && goed.data.voorstel.status === 'uitgevoerd' && wijzigingen.length === 1, JSON.stringify(goed.data).slice(0, 400));
+    const nogmaals = await roep('voorstel/besluit', { id: v1!.id, hash: v1!.hash, keuze: 'goedkeuren' });
+    check('tweede keer goedkeuren: geweigerd (al besloten), niets opnieuw uitgevoerd', nogmaals.status >= 400 && wijzigingen.length === 1, JSON.stringify(nogmaals));
+    const j1 = await roep('journaal', {});
+    const uitgevoerd = j1.data.rijen?.find((x: any) => x.voorstelId === v1!.id && x.terugdraaibaar);
+    check('gedeeld journaal: «besluit» met terugdraaibaar en voorstelId', j1.status === 200 && !!uitgevoerd, JSON.stringify(j1.data.rijen?.slice(0, 2)));
+    const terug = await roep('journaal/terugdraaien', { id: uitgevoerd?.id });
+    check('terugdraaien via het journaalrecord: oude tijd terug', terug.status === 200 && terug.data.teruggedraaid === true && agendaStand.begin === '2026-12-11T10:00', JSON.stringify(terug));
+    const terug2 = await roep('journaal/terugdraaien', { id: v1!.id });
+    check('twee keer terugdraaien kan niet', terug2.status >= 400 && wijzigingen.length === 2);
+    const v2 = await nieuw('agenda:google:e2:2');
+    const afw = await roep('voorstel/besluit', { id: v2!.id, hash: v2!.hash, keuze: 'afwijzen' });
+    check('afwijzen: afgewezen, bevestigingId mee, niets uitgevoerd', afw.status === 200 && afw.data.bevestigingId === v2!.id && afw.data.voorstel.status === 'afgewezen' && wijzigingen.length === 2, JSON.stringify(afw.data).slice(0, 300));
+    const telA = async () => Number((await sys.query("SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action LIKE 'owner.proactief.journaal.%'", [A])).rows[0].n);
+    const voorAudit = await telA();
+    const wis = await roep('gegevens/wissen', { wat: ['regels', 'inzichten', 'samenvattingen'] });
+    const naAudit = await telA();
+    const regelsNa = Number((await sys.query('SELECT count(*)::int AS n FROM app.proactief_regel WHERE user_id = $1', [A])).rows[0].n);
+    check('gegevens/wissen: regels, inzichten en briefings weg; journaalrecords blijven (alleen-toevoegen) en krijgen er één bij', wis.status === 200 && regelsNa === 0 && naAudit === voorAudit + 1, JSON.stringify({ wis: wis.data, voorAudit, naAudit, regelsNa }));
+    const wisFout = await roep('gegevens/wissen', { wat: ['journaal'] });
+    check('gegevens/wissen weigert «journaal»: records van het gedeelde journaal zijn niet te wissen', wisFout.status === 400);
+    // «Стоп» voor alle AI (stopAll, POST /api/owner/ai/stop) stopt via bijNoodstop ook de regels van ПАІ en trekt de open voorstellen in.
+    const { stopAll } = await import('../../backend/ai-toestemmingen');
+    await sys.query("INSERT INTO app.proactief_regel (user_id, soort, aan, bronnen) VALUES ($1, 'prijs-mail', true, '[\"mail:gmail:acc1\"]')", [A]);
+    const v3 = await nieuw('agenda:google:e2:3');
+    await stopAll(A, A);
+    const aanNa = Number((await sys.query('SELECT count(*)::int AS n FROM app.proactief_regel WHERE user_id = $1 AND aan', [A])).rows[0].n);
+    const v3Stand = (await sys.query('SELECT status FROM app.ai_bevestiging WHERE id = $1', [v3!.id])).rows[0]?.status;
+    check('«Стоп» voor alle AI: regels van ПАІ uit en het open voorstel ingetrokken (bijNoodstop)', aanNa === 0 && v3Stand === 'ingetrokken', JSON.stringify({ aanNa, v3Stand }));
+    zetUitvoerDeps(null);
+
   } finally {
     for (const u of [A, B]) {
-      for (const t of ['proactief_voorstel', 'proactief_journaal', 'proactief_toestemming', 'proactief_regel', 'proactief_instelling']) await sys.query('DELETE FROM app.' + t + ' WHERE user_id = $1', [u]).catch(() => undefined);
+      // app.audit is alleen-toevoegen (zo ontworpen): de journaalregels van deze wegwerp-accounts blijven staan.
+      for (const t of ['ai_bevestiging', 'ai_grants', 'user_ai_settings', 'agents', 'proactief_regel', 'proactief_instelling']) await sys.query('DELETE FROM app.' + t + ' WHERE user_id = $1', [u]).catch(() => undefined);
       await sys.query("DELETE FROM app.records WHERE tbl = 'users' AND id = $1", [u]).catch(() => undefined);
     }
     zetPoortDeps(null); zetOllamaDeps(null); zetExternDeps(null); zetMailDeps(null); zetAgendaDeps(null); zetTelegramBronDeps(null); zetRuimteDeps(null);

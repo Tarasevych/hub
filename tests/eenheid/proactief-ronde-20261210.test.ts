@@ -40,6 +40,9 @@ export async function main(): Promise<number> {
   const { zetAgendaDeps } = await import('../../backend/proactief/bronnen-agenda');
   const { zetMelder } = await import('../../backend/proactief/inzichten');
   const { zetOllamaDeps } = await import('../../backend/proactief/motor-ollama');
+  const { verleen, trekIn } = await import('../../backend/proactief/toestemming');
+  const { lijstJournaal } = await import('../../backend/proactief/journaal');
+  const { auditLijst } = await import('../../server/platform/audit');
   const sys = getPool('systeem');
   const A = 'rd-a-' + randomUUID(), B = 'rd-b-' + randomUUID(), C = 'rd-c-' + randomUUID();
   const nu = Date.now();
@@ -68,7 +71,9 @@ export async function main(): Promise<number> {
     for (const u of [A, B, C]) await sys.query("INSERT INTO app.records (tbl,id,data) VALUES ('users',$1,$2)", [u, { email: u + '@test.invalid', role: 'member', status: 'approved' }]);
     // A: ingericht met regels; B: wizard niet af; C: ingericht met Ollama (dat er niet is)
     await sys.query("INSERT INTO app.proactief_instelling (user_id, ingesteld_op, analyse_motor) VALUES ($1, now(), 'regels'), ($2, NULL, NULL), ($3, now(), 'ollama')", [A, B, C]);
-    await sys.query("INSERT INTO app.proactief_toestemming (user_id, bron, recht, termijn, verloopt_op) VALUES ($1, 'mail:gmail:a1', 'lezen.koppen', 'altijd', NULL), ($2, 'mail:gmail:a1', 'lezen.koppen', 'altijd', NULL)", [A, C]);
+    // Leesrecht via de gedeelde toestemmingen (app.ai_grants, agent ПАІ), niet via een eigen tabel.
+    const leesrecht = (u: string) => verleen(null, u, { bron: 'mail:gmail:a1', recht: 'lezen.koppen', termijn: 'altijd' }, null, nu, 'Gmail');
+    await leesrecht(A); await leesrecht(C);
     const regel = async (u: string, soort: string, bronnen: string[], criteria: Record<string, unknown>) => String((await sys.query("INSERT INTO app.proactief_regel (user_id, soort, aan, bronnen, criteria, interval_min, volgende_op) VALUES ($1, $2, true, $3::jsonb, $4::jsonb, 60, now() - interval '1 minute') RETURNING id", [u, soort, JSON.stringify(bronnen), JSON.stringify(criteria)])).rows[0].id);
     const rPrijs = await regel(A, 'prijs-mail', ['mail:gmail:a1'], {});
     const rAdv = await regel(A, 'advertenties', ['mail:gmail:a1'], { sites: ['immoweb.be'], plaats: 'Gent', prijsMax: 300000 });
@@ -85,8 +90,13 @@ export async function main(): Promise<number> {
     check('agenda: één inzicht over de overlap van 30 minuten', vanA.filter((m) => m.invoer.bron === 'proactief:agenda-overlap').length === 1 && vanA.some((m) => /30/.test(String(m.invoer.titel)) && (m.invoer.meta as any).regelId === rAgenda));
     check('elk inzicht heeft uitleg, de knop «Відкрити джерело» en een Nederlandse tekst in meta', vanA.every((m) => String(m.invoer.uitleg).length > 20 && (m.invoer.acties as any[]).some((a) => a.id === 'proactief.bron-openen') && !!(m.invoer.meta as any).nl?.titel));
     check('B (wizard niet af): geen melding, geen post gelezen voor B', meldingen.every((m) => m.userId !== B));
-    const jB = await sys.query("SELECT count(*)::int AS n FROM app.proactief_journaal WHERE user_id = $1 AND samenvatting->>0 LIKE 'Пропущено%'", [B]);
+    const jB = await sys.query("SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action LIKE 'owner.proactief.journaal.%' AND details->'samenvatting'->>0 LIKE 'Пропущено%'", [B]);
     check('B: één journaalregel «пропущено: майстер не завершено»', Number(jB.rows[0].n) === 1);
+    // Het gedeelde journaal (app.audit) krijgt de regels van ПАІ: zichtbaar in het algemene journaal én in de ПАІ-weergave.
+    const algemeen = (await auditLijst({ ownerId: B, limit: 50 } as never)).items as Array<{ action?: string }>;
+    const eigenJ = await lijstJournaal(B, {});
+    check('gedeeld journaal: de regel van ПАІ staat in het algemene journaal (app.audit, owner.proactief.journaal.*)', algemeen.some((x) => String(x.action || '').startsWith('owner.proactief.journaal.')), JSON.stringify(algemeen.slice(0, 2)));
+    check('gedeeld journaal: dezelfde regel verschijnt in de ПАІ-weergave (lijstJournaal), met uk- en nl-tekst', eigenJ.rijen.length >= 1 && eigenJ.rijen.every((x) => !!x.samenvatting[0] && !!x.samenvatting[1]));
 
     // C: Ollama niet ingericht → regel stopt, melding «потрібна ваша дія», geen stille overstap op regels
     const c = (await sys.query('SELECT aan, gestopt_op FROM app.proactief_regel WHERE id = $1', [rC])).rows[0];
@@ -101,33 +111,43 @@ export async function main(): Promise<number> {
     await sys.query("UPDATE app.proactief_regel SET volgende_op = now() - interval '1 minute' WHERE user_id = $1", [A]);
     await proactiefRonde(25, nu + 120e3, async () => [A]);
     check('ronde 3 (zelfde post opnieuw): idempotent, geen enkele nieuwe melding', meldingen.length === voor, String(meldingen.length - voor));
-    const jB2 = await sys.query("SELECT count(*)::int AS n FROM app.proactief_journaal WHERE user_id = $1 AND samenvatting->>0 LIKE 'Пропущено%'", [B]);
+    const jB2 = await sys.query("SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action LIKE 'owner.proactief.journaal.%' AND details->'samenvatting'->>0 LIKE 'Пропущено%'", [B]);
     check('B: ook na drie rondes nog steeds één regel «пропущено» (hoogstens één per dag)', Number(jB2.rows[0].n) === 1);
 
     // leesrecht ingetrokken → niets gelezen
-    await sys.query("UPDATE app.proactief_toestemming SET ingetrokken_op = now() WHERE user_id = $1", [A]);
+    await trekIn(null, A, { bron: 'mail:gmail:a1' });
     await sys.query("UPDATE app.proactief_regel SET volgende_op = now() - interval '1 minute' WHERE user_id = $1", [A]);
     post['mail:gmail:a1'].push({ id: 'm4', onderwerp: 'Nieuwe prijs € 70,00', afzenderDomein: 'proximus.be', datum: nu });
     const l4 = mailLezingen;
     await proactiefRonde(25, nu + 180e3, async () => [A]);
     check('zonder geldige «lezen.koppen» wordt de postbus niet gelezen', mailLezingen === l4);
 
+    // «Стоп» voor alle AI (app.user_ai_settings.blocked_at): ook met een geldig leesrecht leest ПАІ niets.
+    await leesrecht(A);
+    await sys.query("INSERT INTO app.user_ai_settings (user_id, blocked_at) VALUES ($1, now()) ON CONFLICT (user_id) DO UPDATE SET blocked_at = now()", [A]);
+    await sys.query("UPDATE app.proactief_regel SET volgende_op = now() - interval '1 minute' WHERE user_id = $1", [A]);
+    const l5 = mailLezingen;
+    await proactiefRonde(25, nu + 200e3, async () => [A]);
+    check('geblokkeerd (blocked_at): ronde leest niets, ook met een geldige toestemming', mailLezingen === l5);
+    await sys.query("UPDATE app.user_ai_settings SET blocked_at = NULL WHERE user_id = $1", [A]);
+
     // limiet en foutisolatie
     zetMailDeps({ koppen: async () => { throw new Error('IMAP weg'); } });
-    await sys.query("UPDATE app.proactief_toestemming SET ingetrokken_op = NULL WHERE user_id = $1", [A]);
+    await leesrecht(A);
     await sys.query("UPDATE app.proactief_regel SET volgende_op = now() - interval '1 minute', aan = true WHERE user_id IN ($1, $2)", [A, C]);
     await sys.query("UPDATE app.proactief_instelling SET analyse_motor = 'regels' WHERE user_id = $1", [C]);
     const t4 = await proactiefRonde(1, nu + 240e3, async () => [A, C]);
     check('limiet 1: na één account met werk stopt de ronde; een kapotte postbus breekt de ronde niet', t4.ok && t4.metWerk === 1 && t4.bekeken === 1 && t4.fouten === 0, JSON.stringify(t4));
-    const jFout = await sys.query("SELECT count(*)::int AS n FROM app.proactief_journaal WHERE user_id = $1 AND soort = 'fout'", [A]);
+    const jFout = await sys.query("SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.proactief.journaal.fout'", [A]);
     check('kapotte postbus staat als «fout» in het journaal, zonder inhoud', Number(jFout.rows[0].n) >= 1);
     const cron = await proactiefCron({ payload: { limiet: 2 } });
     check('cron-handler geeft 200 met de telling', cron.statusCode === 200 && JSON.parse(cron.body).ok === true);
-    const inhoud = await sys.query("SELECT count(*)::int AS n FROM app.proactief_journaal WHERE user_id = ANY($1) AND (samenvatting::text ILIKE '%telenet%tarief%' OR samenvatting::text ILIKE '%Vanaf 1 januari%')", [[A, C]]);
+    const inhoud = await sys.query("SELECT count(*)::int AS n FROM app.audit WHERE owner_id = ANY($1) AND action LIKE 'owner.proactief.%' AND (details::text ILIKE '%telenet%tarief%' OR details::text ILIKE '%Vanaf 1 januari%')", [[A, C]]);
     check('het journaal bevat geen onderwerpen of tekst van brieven', Number(inhoud.rows[0].n) === 0);
   } finally {
     for (const u of [A, B, C]) {
-      for (const t of ['proactief_voorstel', 'proactief_journaal', 'proactief_toestemming', 'proactief_regel', 'proactief_instelling']) await sys.query('DELETE FROM app.' + t + ' WHERE user_id = $1', [u]).catch(() => undefined);
+      // app.audit is alleen-toevoegen (zo ontworpen): de journaalregels van deze wegwerp-accounts blijven staan.
+      for (const t of ['ai_bevestiging', 'ai_grants', 'user_ai_settings', 'agents', 'proactief_regel', 'proactief_instelling']) await sys.query('DELETE FROM app.' + t + ' WHERE user_id = $1', [u]).catch(() => undefined);
       await sys.query("DELETE FROM app.records WHERE tbl = 'users' AND id = $1", [u]).catch(() => undefined);
     }
     zetPoortDeps(null); zetMailDeps(null); zetAgendaDeps(null); zetMelder(null); zetOllamaDeps(null);

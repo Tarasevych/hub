@@ -214,7 +214,7 @@ BEGIN
     END IF;
     -- 0380 (PROACTIEF-002): Проактивний AI-асистент — п'ять таблиць під суворою RLS без винятку; читає лише mijnruimte_app через alsGebruiker.
     IF to_regclass('app.proactief_instelling') IS NOT NULL THEN
-      GRANT SELECT, INSERT, UPDATE, DELETE ON app.proactief_instelling, app.proactief_regel, app.proactief_toestemming, app.proactief_journaal, app.proactief_voorstel TO mijnruimte_app;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.proactief_instelling, app.proactief_regel TO mijnruimte_app;
     END IF;
     -- 0283 (UITROL-002): Telegram-архівування та прийом GitHub-випусків — суто адміністративний контур через mijnruimte_system.
     IF to_regclass('app.uitrol_telegram_instellingen') IS NOT NULL THEN
