@@ -45,7 +45,7 @@ export function registreerBriefingHaak(h: BriefingHaak | null): void { briefingH
 type Aanroep = { aanbieder: AiAanbiederId; ok: boolean };
 /** De motor die de mens koos — nooit een andere. Agenda en zoekertjes zijn bij elke motor deterministisch (gegevensminimalisatie). */
 export function motorVoor(userId: string, i: Instelling, extraWoorden: readonly string[], aanroepen: Aanroep[], nu: number): AnalyseMotor {
-  if (i.motor === 'ollama') return ollamaMotor();
+  if (i.motor === 'ollama') return ollamaMotor(userId);
   if (i.motor === 'extern') {
     return externMotor(userId, i.externAanbieder,
       () => metGebruiker(userId, async (q) => !!(await actieveToestemming(q, userId, 'analyse', 'analyse.extern', nu))),
@@ -201,14 +201,17 @@ export async function voerRegelUit(userId: string, regel: RegelRij, i: Instellin
         '«' + naam[0] + '»: перевірено ' + uit.gecontroleerd + ', знайдено ' + uit.gevonden + (uit.voorstellen ? ', пропозицій ' + uit.voorstellen : '') + (uit.fouten ? ', помилок ' + uit.fouten : '') + '.',
         '«' + naam[1] + '»: gecontroleerd ' + uit.gecontroleerd + ', gevonden ' + uit.gevonden + (uit.voorstellen ? ', voorstellen ' + uit.voorstellen : '') + (uit.fouten ? ', fouten ' + uit.fouten : '') + '.'] });
     }
-    if (motorFout) {
+    if (motorFout === 'limiet') {
+      // Daglimiet van de gedeelde motor: GEEN stop en geen andere motor; alleen een eerlijke regel in het journaal, morgen verder.
+      await schrijfJournaal(q, userId, { soort: 'fout', regelId: regel.id, samenvatting: [...INTERNE_STATUS_TEKST.limiet] as unknown as Tweetalig });
+    } else if (motorFout) {
       const code = motorFout as string;
       const tekst: Tweetalig = (INTERNE_STATUS_TEKST as Record<string, Tweetalig>)[code] ?? ['Рушій аналізу відповів неправильно.', 'De analysemotor gaf een ongeldig antwoord.'];
       await stopRegel(q, userId, regel.id, ['рушій аналізу недоступний (' + tekst[0] + '). Інший рушій не підставлено. Відкрийте налаштування асистента.', 'de analysemotor is niet bruikbaar (' + tekst[1] + '). Er is geen andere motor ingezet. Open de instellingen van de assistent.']);
     }
   });
 
-  if (motorFout) {
+  if (motorFout && motorFout !== 'limiet') {
     uit.fouten++;
     await schrijfInzicht(userId, {
       soort: 'motor', sleutel: korteHash(regel.id, motorFout, new Date(nu).toISOString().slice(0, 10)), regelId: regel.id, ernst: 'waarschuwing', knoppen: false, bronLink: '/proactief',

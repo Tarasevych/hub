@@ -4,8 +4,8 @@
 // datum) gaat alleen naar die server. Overlap in de agenda is exacte rekenkunde en blijft op de server (regels), ook met deze motor.
 // Het antwoord van het model is onbetrouwbaar: alleen JSON volgens een vast schema, getallen worden gecontroleerd, tekst wordt niet
 // overgenomen (de naam van de leverancier komt uit onze eigen regel).
-import { dienstKlaar } from '../../shared/ai-dienst-motor';
-import { leesDienstMotoren, vraagOllama, type DienstRij } from '../ai-dienst-motoren';
+import { dienstKlaar, dienstMagFunctie, gebruikSleutelDienst } from '../../shared/ai-dienst-motor';
+import { geefGebruikTerug, leesDienstMotoren, reserveerGebruik, vraagOllama, type DienstRij } from '../ai-dienst-motoren';
 import { zonderGeheimen } from '../../shared/meldingen-ecosysteem/ai';
 import type { AnalyseMotor, AnalysePakket, AnalyseUitslag } from '../../shared/proactief/model';
 import { analyseerOverlap } from './agenda-overlap';
@@ -38,6 +38,7 @@ export async function ollamaGezondheid(nu = Date.now(), opnieuw = false): Promis
   let uit: OllamaGezondheid;
   if (!rij || !rij.url) uit = { status: 'niet-ingericht' };
   else if (!rij.aan) uit = { status: 'uitgeschakeld', host: hostVan(rij.url), model: rij.model };
+  else if (dienstMagFunctie(rij, 'proactief') !== 'ok') uit = { status: 'privacy-modus', host: hostVan(rij.url), model: rij.model };
   else {
     try {
       const res = await fetchFn(rij.url.replace(/\/+$/, '') + '/api/tags', { method: 'GET', signal: AbortSignal.timeout(4000) });
@@ -83,15 +84,20 @@ export class MotorNietBruikbaar extends Error {
   constructor(status: MotorStatusCode | 'antwoord-ongeldig' | 'fout') { super('PROACTIEF_MOTOR_NIET_BESCHIKBAAR'); this.status = status; }
 }
 
-export function ollamaMotor(): AnalyseMotor {
+/** De motor «Локальна модель» via de gedeelde motor van de site (functie «proactief» in backend/ai-dienst-motoren.ts):
+ *  dezelfde privacycontrole (dienstMagFunctie) en dezelfde daglimiet per mens (reserveerGebruik, teller «dienst:<id>») als vertaling. */
+export function ollamaMotor(userId: string): AnalyseMotor {
   return {
     id: 'ollama',
     async analyseer(p: AnalysePakket): Promise<AnalyseUitslag> {
       if (p.soort === 'agenda-overlap') return analyseerOverlap(p);
       const rij = await ollamaRij();
       if (!rij || !rij.aan || !rij.url) throw new MotorNietBruikbaar(rij ? 'uitgeschakeld' : 'niet-ingericht');
+      if (dienstMagFunctie(rij, 'proactief') !== 'ok') throw new MotorNietBruikbaar('privacy-modus');
+      const teller = gebruikSleutelDienst(rij.id);
+      if ((await reserveerGebruik(userId, teller, rij.limietPerDag)) === null) throw new MotorNietBruikbaar('limiet');
       const r = await vraagOllama(fetchFn, rij, OLLAMA_SYSTEEM, pakketVoorModel(p), 200);
-      if (!r.ok) throw new MotorNietBruikbaar('onbereikbaar');
+      if (!r.ok) { await geefGebruikTerug(userId, teller); throw new MotorNietBruikbaar('onbereikbaar'); }
       const a = leesModelAntwoord(r.waarde);
       if (!a) throw new MotorNietBruikbaar('antwoord-ongeldig');
       return { soort: 'prijs-mail', leverancier: leverancierVan(p.afzenderDomein), ...a, gewijzigd: a.gewijzigd && a.nieuw != null };
