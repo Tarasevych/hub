@@ -142,6 +142,10 @@ export default function Wizard({ lang, context, onGewijzigd }: Props) {
     const bestand = e.target.files?.[0];
     e.target.value = '';
     if (!bestand) return;
+    if (bestand.size > 65536) {
+      setGhFouten((f) => ({ ...f, privateKey: kluisFoutTekst('GITHUB_APP_PEM_ONGELDIG', lang) }));
+      return;
+    }
     const inhoud = (await bestand.text()).trim();
     setInvoer((x) => ({ ...x, 'github-app': { ...x['github-app'], pem: inhoud } }));
     const pemCheck = extraheerEnValideerRsaPem(inhoud);

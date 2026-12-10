@@ -165,6 +165,13 @@ export function GeheimFormulier({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > 65536) {
+      setVeldFouten((h) => ({
+        ...h,
+        privateKey: [foutTekst('GITHUB_APP_PEM_ONGELDIG', 'uk'), foutTekst('GITHUB_APP_PEM_ONGELDIG', 'nl')],
+      }));
+      return;
+    }
     const tekst = (await file.text()).trim();
     setPrivateKey(tekst);
     const pemCheck = extraheerEnValideerRsaPem(tekst);

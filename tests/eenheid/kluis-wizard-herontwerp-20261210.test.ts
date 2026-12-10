@@ -95,10 +95,16 @@ export async function main(): Promise<number> {
 
     const apiViewSrc = readFileSync('src/ApiPlatformWeergave.tsx', 'utf8');
     const geheimenSrc = readFileSync('src/geheimen/Geheimen.tsx', 'utf8');
+    const kluisKaartSrc = readFileSync('src/kluis/KluisKaart.tsx', 'utf8');
+    const kluisTaalSrc = readFileSync('src/kluis/kluis-taal.ts', 'utf8');
     check(
-      'R1/R2/R3 UI-consistentie: ApiPlatformWeergave (herontwerpVlag subtitle) en Geheimen (kiesClusterHoofd) aanwezig',
+      'R1/R2/R3 UI-consistentie: ApiPlatformWeergave (herontwerpVlag subtitle & VaultStaat actief), Geheimen (kiesClusterHoofd), KluisKaart (geen dubbele titel) en klembord-terugval aanwezig',
       apiViewSrc.includes('herontwerpVlag?tr(') &&
-        geheimenSrc.includes('kiesClusterHoofd')
+        apiViewSrc.includes("s==='actief'||s==='zonder-termijn'") &&
+        !apiViewSrc.includes("s==='ingesteld'") &&
+        geheimenSrc.includes('kiesClusterHoofd') &&
+        kluisKaartSrc.includes('toonCodeNaastTitel') &&
+        kluisTaalSrc.includes("execCommand('copy')")
     );
 
     // R5: validatie GitHub App met synthetische RSA/EC/corrupt PEM en numerieke + Iv... + Ov23... IDs

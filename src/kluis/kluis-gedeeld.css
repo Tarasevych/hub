@@ -758,8 +758,30 @@
     justify-content: flex-start;
   }
 
+  .kl-actie-balk {
+    position: relative;
+  }
+
+  .kl-actie-balk .kl-actie-wrap {
+    position: static;
+  }
+
   .kl-tooltip {
     right: auto;
     left: 0;
+    max-width: min(240px, calc(100vw - 48px));
+  }
+
+  .il-w .il-w-waarden dd,
+  .il-w .il-w-waarden li,
+  .il-w .il-w-opdracht {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .il-w .il-w-waarden ul {
+    flex-basis: auto;
+    width: 100%;
   }
 }

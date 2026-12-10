@@ -15,7 +15,7 @@ import { verborgenVoorAi } from '../menselijke-actie';
 import GeheimInvoer from '../geheim/GeheimInvoer';
 import HulpVraag from '../hulp/HulpVraag';
 import { VaultMetaRegel, VaultMetaVelden } from '../KluisMeta';
-import { DOEL_INFO, STAAT_NAAM, VAULT_DOELEN, isVaultDoel } from '../../shared/geheimen';
+import { DIENSTEN, DOEL_INFO, STAAT_NAAM, VAULT_DOELEN, isVaultDoel } from '../../shared/geheimen';
 import { leegMeta, type VaultMeta } from '../../shared/kluis-meta';
 import { CONFLICT_KIND_LABELS, type ConflictCluster } from '../../shared/kluis-conflicten';
 import KluisActieBalk from './KluisActieBalk';
@@ -27,6 +27,7 @@ import {
   kies,
   kluisFoutTekst,
   kopieerMetMelding,
+  losDienstOp,
   opslagLabel,
   tr,
   type KluisContext,
@@ -199,9 +200,19 @@ export default function KluisKaart({
           ? 'is-warn'
           : 'is-ok';
 
+  const dienstId = losDienstOp({ dienst: record.dienst, doel: record.doel, naam: record.naam });
+  const dienstNaam = kies(lang, (DIENSTEN[dienstId] ?? DIENSTEN.overig).naam);
   const doelLabel = isVaultDoel(record.doel)
     ? kies(lang, DOEL_INFO[record.doel].naam)
     : record.gebruiktDoor || record.doel;
+  const kaartTitel = cluster
+    ? kies(lang, cluster.label)
+    : dienstId !== 'overig' && dienstId !== 'site'
+      ? dienstNaam
+      : doelLabel && doelLabel.toLowerCase() !== record.naam.toLowerCase()
+        ? doelLabel
+        : record.naam;
+  const toonCodeNaastTitel = kaartTitel.trim().toLowerCase() !== record.naam.trim().toLowerCase();
 
   const notitiesSleutel = cluster?.clusterKey || record.clusterId || record.naam || record.id;
   const toonNotities = onNotitieToggle ?? record.bron === 'vault';
@@ -218,10 +229,14 @@ export default function KluisKaart({
           <KluisDienstLogo dienst={record.dienst} doel={record.doel} naam={record.naam} grootte={40} />
           <div className='kl-kaart-tekst'>
             <div className='kl-kaart-naam-rij'>
-              <span className='kl-kaart-naam'>
-                {cluster ? kies(lang, cluster.label) : record.naam}
-              </span>
-              <code>{record.naam}</code>
+              {toonCodeNaastTitel ? (
+                <>
+                  <span className='kl-kaart-naam'>{kaartTitel}</span>
+                  <code>{record.naam}</code>
+                </>
+              ) : (
+                <code className='kl-kaart-naam'>{record.naam}</code>
+              )}
               <span className={`kl-badge ${staatClass}`}>
                 {staatClass === 'is-ok' ? (
                   <ShieldCheck aria-hidden='true' size={13} />

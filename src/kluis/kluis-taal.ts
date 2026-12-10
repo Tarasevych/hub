@@ -346,6 +346,37 @@ export function kluisFoutTekst(code: string, lang: Lang): string {
   return code;
 }
 
+async function schrijfNaarKlembord(tekst: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(tekst);
+      return;
+    } catch {
+      /* terugval naar execCommand('copy') wanneer het document geen focus heeft of HTTP zonder HTTPS */
+    }
+  }
+  if (typeof document !== 'undefined' && document.body) {
+    const ta = document.createElement('textarea');
+    ta.value = tekst;
+    ta.setAttribute('readonly', '');
+    ta.setAttribute('aria-hidden', 'true');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, tekst.length);
+      if (document.execCommand('copy')) return;
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+  throw new Error('NO_CLIPBOARD');
+}
+
 export async function kopieerMetMelding(
   waarde: string,
   onderwerpUk: string,
@@ -355,10 +386,7 @@ export async function kopieerMetMelding(
   const schoon = String(waarde || '');
   if (!schoon) return false;
   try {
-    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-      throw new Error('NO_CLIPBOARD');
-    }
-    await navigator.clipboard.writeText(schoon);
+    await schrijfNaarKlembord(schoon);
     emitCanonicalNotice({
       kind: 'success',
       source: 'kluis.kopie',
