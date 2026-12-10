@@ -55,13 +55,15 @@ export async function main(): Promise<number> {
     const verplaats = await call('POST /api/mcp/board', OWNER, { kind: 'move', id: uBoard.data.tasks[0].id, status: 'done' });
     check('de eigenaar kan een taak van U niet verplaatsen', verplaats.status === 404);
 
-    const zonder = await call('POST /api/mcp/tokens', USER, { name: 'robot' });
+    const zonder = await call('POST /api/mcp/tokens', USER, { name: 'robot', termijn: '30d' });
     steppedUp = true;
-    const met = await call('POST /api/mcp/tokens', USER, { name: 'robot' });
+    const geenKeuze = await call('POST /api/mcp/tokens', USER, { name: 'robot' });
+    check('token zonder gekozen termijn: 400 TERMIJN_KEUZE_NODIG (geen stille 30 dagen)', geenKeuze.status === 400 && geenKeuze.data?.error === 'TERMIJN_KEUZE_NODIG', JSON.stringify(geenKeuze.data));
+    const met = await call('POST /api/mcp/tokens', USER, { name: 'robot', termijn: '30d' });
     steppedUp = false;
     const raw = met.data?.token?.token as string;
     const opgeslagen = (await sys.query('SELECT token_hash, expires_at FROM app.mcp_console_tokens WHERE user_id = $1', [USER])).rows;
-    check('token uitgeven: zonder step-up geweigerd; met step-up één keer zichtbaar, alleen als hash bewaard, 30 dagen geldig',
+    check('token uitgeven: zonder step-up geweigerd; met step-up één keer zichtbaar, alleen als hash bewaard, gekozen 30 dagen geldig',
       zonder.status === 403 && /^tvh_/.test(raw) && opgeslagen.length === 1 && opgeslagen[0].token_hash !== raw && !JSON.stringify(opgeslagen).includes(raw)
       && Math.abs((new Date(opgeslagen[0].expires_at).getTime() - Date.now()) / 86400000 - 30) < 0.1);
     check('tokenlijst per gebruiker', (await call('POST /api/mcp/tokens/list', OWNER)).data.tokens.every((t: any) => t.name !== 'robot') && (await call('POST /api/mcp/tokens/list', USER)).data.tokens.length === 1);
@@ -126,14 +128,14 @@ export async function main(): Promise<number> {
       eerst.status === 200 && eerst.filePath === path.join(uit, 'archief-laatste.tar.age') && nogmaals.status === 403 && zonderId.status === 403);
     // Wie staat er in het verkeerslog? Via MCP: de AI-verbinding vóór het account (transport mcp); rechtstreeks: de console.
     steppedUp = true;
-    await metNamens({ client: 'Claude', grantId: '1234567890abcdef' }, () => call('POST /api/mcp/tokens', USER, { name: 'via-mcp' }));
-    await call('POST /api/mcp/tokens', USER, { name: 'rechtstreeks' });
+    await metNamens({ client: 'Claude', grantId: '1234567890abcdef' }, () => call('POST /api/mcp/tokens', USER, { name: 'via-mcp', termijn: '7d' }));
+    await call('POST /api/mcp/tokens', USER, { name: 'rechtstreeks', termijn: '7d' });
     steppedUp = false;
     const log = ((await call('POST /api/mcp/traffic', USER)).data?.log ?? []) as Array<{ method: string; detail: string; transport: string; agent: string }>;
     const viaMcp = log.find((r) => r.method === 'token.issue' && r.detail === 'via-mcp'), direct = log.find((r) => r.method === 'token.issue' && r.detail === 'rechtstreeks');
     check('verkeerslog: actie via MCP staat op naam van de AI («Claude #12345678 → u@x», transport mcp); rechtstreeks op de console',
       viaMcp?.transport === 'mcp' && viaMcp.agent === 'Claude #12345678 → u@x' && direct?.transport === 'console' && direct.agent === 'u@x', JSON.stringify([viaMcp, direct]));
-    const gedelegeerd = await call('POST /api/mcp/tokens', USER, { name: 'zonder-namens' });
+    const gedelegeerd = await call('POST /api/mcp/tokens', USER, { name: 'zonder-namens', termijn: '7d' });
     check('(controle) zonder step-up blijft de route geweigerd, ook binnen dezelfde test', gedelegeerd.status === 403);
   } catch (err) {
     check('onverwachte fout', false, String((err as Error)?.stack || err).slice(0, 400));

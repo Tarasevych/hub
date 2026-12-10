@@ -403,7 +403,7 @@ export async function toegang(u: tp.Gebruiker, s: SiteSessie, tab: string) {
   const delegatieJson = (d: ReturnType<typeof dk.voorVerbinding>, eigen: boolean) => d ? ({
     eigen, sleutel: d.verbindingId, technisch: d.technisch, termijn: d.termijn, eindTijd: iso(d.eindOp), regels: d.regels, gezetOp: iso(d.gezetOp), laatstGebruiktOp: iso(d.laatstGebruiktOp),
     ingetrokkenOp: iso(d.ingetrokkenOp), ...uitkomst(d) }) : null;
-  const ai = await deel('ai', async () => (await sys().query(`SELECT id, client_name, agent, refresh_expires_at FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now() ORDER BY created_at DESC LIMIT 100`, [u.id])).rows.map((r: any) => {
+  const ai = await deel('ai', async () => (await sys().query(`SELECT id, client_name, agent, refresh_expires_at FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()) ORDER BY created_at DESC LIMIT 100`, [u.id])).rows.map((r: any) => {
     const d = dk.voorVerbinding(delegaties, String(r.id), r.agent ? String(r.agent) : agentSlugUitNaam(r.client_name));
     const ruimtes = d && d.technisch && !d.ingetrokkenOp ? ['prive', 'technisch'] : ['prive'];
     return { verbindingId: String(r.id), naam: String(r.client_name || ''), agent: r.agent ?? agentSlugUitNaam(r.client_name), ruimtes, termijn: d && d.technisch && !d.ingetrokkenOp ? d.termijn : null, eindTijd: d ? iso(d.eindOp) : null,

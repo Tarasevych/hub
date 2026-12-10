@@ -66,6 +66,11 @@ export const TOEGESTANE_ROUTES = new Set<string>([
   'POST /api/owner/betalingen/stripe',
   'POST /api/owner/apps/eigen-domein',
   'POST /api/mcp/board/list',
+  // PROACTIEF-002: ПАІ-hulpmiddelen (alleen lezen + concept-regel, zie site-hulpmiddelen.ts)
+  'POST /api/owner/proactief/overzicht',
+  'POST /api/owner/proactief/voorstellen',
+  'POST /api/owner/proactief/regel/opslaan',
+  'POST /api/owner/meldingen/ecosysteem/stroom',
   'POST /api/mcp/board/search',
   'POST /api/mcp/board',
   'PATCH /api/mcp/board',

@@ -244,6 +244,7 @@ export function kanaalLabel(kanaal: MeldingKanaal, lang: 'uk' | 'nl'): string {
     systeem: ['Платформа і сервер', 'Platform en server'],
     app: ['Вебзастосунки', 'Webtoepassingen'],
     pagina: ['Сигнали сторінок', 'Paginasignalen'],
+    proactief: ['AI-асистент', 'AI-assistent'],
   };
   return lang === 'nl' ? labels[kanaal][1] : labels[kanaal][0];
 }

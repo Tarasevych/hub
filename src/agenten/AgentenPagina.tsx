@@ -27,7 +27,7 @@ import { PairCard, PendingList } from '../ApparatenWeergave';
 import { ToolApprovals } from '../McpHulpmiddelenPaneel';
 import { AiStopKnop } from '../AiToestemmingen';
 import { welcomePending } from '../extensie-welkom-opslag';
-import { aiTeller, inRuimte, isoMs, useDeurTokens, useJournaal, useOverzicht, useV2Overzicht } from './gegevens';
+import { aiTeller, inRuimte, useDeurTokens, useJournaal, useOverzicht, useV2Overzicht, tokenLevend } from './gegevens';
 import Journaal, { JournaalLijst } from './Journaal';
 import TabAi from './TabAi';
 import TabApparaten from './TabApparaten';
@@ -346,7 +346,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   }), [v2.data]);
   const nu = Date.now();
   const oauthActief = (overzicht?.oauth ?? []).filter((g) => g.status === 'active').length;
-  const tokensActief = (tokens ?? []).filter((t) => !t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu).length;
+  const tokensActief = (tokens ?? []).filter((t) => tokenLevend(t, nu)).length;
   // HUB-02: één teller voor «ШІ підключено» (verschillende AI-clients), overal dezelfde.
   const aiVerbonden = aiTeller(overzicht?.oauth, tokens, nu, v2.data?.agenten);
   const toolPending = calls.filter((c) => c.status === 'pending_approval');
@@ -371,7 +371,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   const techProfiel = livePrive.techProfiel ?? (tech.geladen ? !!tech.profiel : false);
   const matrix = useMemo(() => {
     const isActief = (x: { status?: string }) => x.status === 'active';
-    const tokOk = (x: { revokedAt?: string; expiresAt?: string }) => !x.revokedAt && (isoMs(x.expiresAt) ?? 0) > Date.now();
+    const tokOk = (x: { revokedAt?: string; expiresAt?: string | null }) => tokenLevend(x);
     // Matrix uit echte gegevens: alle pc-agenten die dit account nu kan zien (privé, plus technisch met een technisch profiel).
     const pcs = (techProfiel ? alleAgents : agents).filter((a) => a.platform !== 'browser');
     return matrixInvoer({

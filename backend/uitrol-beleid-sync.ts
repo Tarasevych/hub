@@ -113,7 +113,7 @@ export async function agentTegels(eigenaarId: string, nu = Date.now(), voorafBel
      WHERE soort = 'agent' AND account_id = $1 AND (ingetrokken_op IS NOT NULL OR verloopt_op <= now())
      ORDER BY onderwerp, COALESCE(ingetrokken_op, verloopt_op) DESC`, [eigenaarId]),
     sys().query(`SELECT agent, ruimte, count(*)::int AS n, max(last_used_at) AS laatst FROM app.mcp_oauth_tokens
-       WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now() GROUP BY agent, ruimte`, [eigenaarId]).catch(() => ({ rows: [] as any[] })),
+       WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()) GROUP BY agent, ruimte`, [eigenaarId]).catch(() => ({ rows: [] as any[] })),
   ]);
   const rechten = rechtenRes.rows as any[];
   const einden = eindenRes.rows as any[];

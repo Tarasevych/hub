@@ -6,7 +6,7 @@ import { KeyRound, Trash2 } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
 import { Logo, type Tr } from '../mcp-ui';
-import { aiLogo, inRuimte, isoMs, type DeurToken } from './gegevens';
+import { aiLogo, inRuimte, isoMs, type DeurToken, tokenLevend } from './gegevens';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Melding, Rij, Tech, useActies } from './ui';
 import AiVerbinden from './AiVerbinden';
 import type { KlantId } from '../../shared/ai-verbinding';
@@ -24,7 +24,7 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
   const nu = Date.now();
   // Alleen tokens van de privéruimte: technische tokens (server) staan op mcp.*/verbindingen.
   const eigen = inRuimte(data?.tokens, 'prive');
-  const actief = eigen.filter((t) => !t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu);
+  const actief = eigen.filter((t) => tokenLevend(t, nu));
   const weg = eigen.filter((t) => !actief.includes(t));
 
   const intrekken = (t: DeurToken) => acties.voerUit(`tok:${t.id}`, async () => {
@@ -42,13 +42,13 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
         badges={historisch ? <Badge toon='bad' data='historie'>{t.revokedAt ? tr('Відкликано', 'Ingetrokken') : tr('Закінчився', 'Verlopen')}</Badge> : null}
         status={historisch
           ? <>{t.revokedAt ? tr(`Відкликано ${datum(isoMs(t.revokedAt))}`, `Ingetrokken op ${datum(isoMs(t.revokedAt))}`) : tr(`Закінчився ${datum(isoMs(t.expiresAt))}`, `Verlopen op ${datum(isoMs(t.expiresAt))}`)} · <code>{t.prefix}…</code></>
-          : <>{gebruiktBinnen(isoMs(t.lastSeenAt), tr)} · <code>{t.prefix}…</code> · {tr(`викликів: ${t.calls}`, `aanroepen: ${t.calls}`)} · {tr(`діє до ${datum(isoMs(t.expiresAt))}`, `geldig tot ${datum(isoMs(t.expiresAt))}`)}</>}
+          : <>{gebruiktBinnen(isoMs(t.lastSeenAt), tr)} · <code>{t.prefix}…</code> · {tr(`викликів: ${t.calls}`, `aanroepen: ${t.calls}`)} · {t.expiresAt === null ? tr('діє завжди — до відкликання або «Стоп»', 'altijd geldig — tot intrekken of «Stop»') : tr(`діє до ${datum(isoMs(t.expiresAt))}`, `geldig tot ${datum(isoMs(t.expiresAt))}`)}</>}
         acties={historisch ? undefined : <GevaarKnop tr={tr} sleutel={sleutel} label={tr('Відкликати', 'Intrekken')} ja={tr('Так, відкликати', 'Ja, intrekken')} acties={acties} icoon={<Trash2 />} klein vraag={tr(`Агент із токеном «${t.name}» одразу втратить доступ.`, `Een agent met token «${t.name}» verliest meteen de toegang.`)} onJa={() => void intrekken(t)} />}>
         <Tech rijen={[
           [tr('ID токена', 'Token-id'), <code>{t.id}</code>], [tr('Префікс', 'Voorvoegsel'), <code>{t.prefix}…</code>],
           [tr('Дозволи', 'Rechten'), <code>{Array.isArray(t.scopes) ? t.scopes.join(' ') : String(t.scopes ?? '—')}</code>],
           [tr('Викликів', 'Aanroepen'), String(t.calls)], [tr('Створено', 'Gemaakt'), exact(isoMs(t.createdAt))], [tr('Остання активність', 'Laatste activiteit'), exact(isoMs(t.lastSeenAt))],
-          [tr('Діє до', 'Geldig tot'), exact(isoMs(t.expiresAt))], t.revokedAt ? [tr('Відкликано', 'Ingetrokken'), exact(isoMs(t.revokedAt))] : null,
+          [tr('Діє до', 'Geldig tot'), t.expiresAt === null ? tr('Завжди (без кінця)', 'Altijd (zonder einde)') : exact(isoMs(t.expiresAt))], t.revokedAt ? [tr('Відкликано', 'Ingetrokken'), exact(isoMs(t.revokedAt))] : null,
           [tr('Як користуватися', 'Gebruik'), <code>Authorization: Bearer {t.prefix}…</code>],
         ]} />
       </Rij>

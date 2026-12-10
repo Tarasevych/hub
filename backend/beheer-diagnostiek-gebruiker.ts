@@ -117,7 +117,7 @@ export async function gebruikerControle(id: string, laatste: Record<string, { st
   });
   const oauth = await probeer('oauth', async () => (await sys().query(
     `SELECT client_name, count(*)::int AS n, max(last_used_at) AS laatst FROM app.mcp_oauth_tokens
-      WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now() GROUP BY client_name ORDER BY n DESC LIMIT 6`, [id])).rows
+      WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()) GROUP BY client_name ORDER BY n DESC LIMIT 6`, [id])).rows
     .map((r) => ({ client: String(r.client_name).replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 30), n: Number(r.n), laatst: r.laatst ? new Date(r.laatst).getTime() : 0 })), [] as GebruikerCheck['koppelingen']['oauth'], bronFouten);
   const ag = await probeer('agents', async () => (await sys().query(
     `SELECT count(*) FILTER (WHERE status = 'connected')::int AS v, count(*)::int AS t,

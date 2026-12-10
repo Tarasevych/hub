@@ -114,9 +114,11 @@ function naarApp(req, res, pad) {
   req.pipe(uit);
 }
 /** Duur per verbinding [toegang s, refresh dagen]; 0 = tot intrekken. Zelfde ids als shared/ai-verbinding.ts. */
-const DUREN = Object.freeze({ "1u": [3600, 14], "8u": [8 * 3600, 30], "1d": [86400, 30], "7d": [7 * 86400, 90], "30d": [30 * 86400, 180], altijd: [0, 0] });
-const NOOIT_MS = 100 * 365 * 86_400_000;
-const duurMs = (id) => { const [a, r] = DUREN[id] || DUREN["1u"]; return { access: a ? a * 1000 : NOOIT_MS, refresh: r ? r * 86_400_000 : NOOIT_MS }; };
+const DUREN = Object.freeze({ "1u": [3600, 14], "8u": [8 * 3600, 30], "1d": [86400, 30], "7d": [7 * 86400, 90], "30d": [30 * 86400, 180], "90d": [90 * 86400, 365], altijd: [0, 0] });
+// TERMIJN-001 (10.12.2026): «altijd» is echt zonder einde (exp null), niet meer «100 jaar». Vernieuwen (rotatie) blijft gewoon werken.
+const duurMs = (id) => { const [a, r] = DUREN[id] || DUREN["1u"]; return { access: a ? a * 1000 : null, refresh: r ? r * 86_400_000 : null }; };
+/** exp null = zonder einde; anders geldig zolang exp in de toekomst ligt. */
+const nogGeldig = (exp, now) => exp === null || exp > now;
 
 export const LIMIETEN = Object.freeze({
   MAX_BODY: 1024 * 1024,
@@ -185,13 +187,15 @@ function loadState() {
     return;
   }
   state = { clients: data.clients || {}, access: data.access || {}, refresh: data.refresh || {}, families: data.families || {}, grants: data.grants || {} };
+  // TERMIJN-001: tokens van een «altijd»-verbinding van vóór deze versie hadden «nu + 100 jaar»; nu echt zonder einde (null).
+  for (const bag of [state.access, state.refresh]) for (const t of Object.values(bag)) if (t && state.grants[t.fam]?.duur === "altijd") t.exp = null;
 }
 function revokedBefore() {
   try { const n = Number(readFileSync(INTREKKEN_FILE, "utf8").trim()); return Number.isFinite(n) ? n : 0; } catch { return 0; }
 }
 function prune() {
   const now = Date.now();
-  for (const bag of [state.access, state.refresh]) for (const [k, v] of Object.entries(bag)) if (!(v.exp > now)) delete bag[k];
+  for (const bag of [state.access, state.refresh]) for (const [k, v] of Object.entries(bag)) if (!nogGeldig(v.exp, now)) delete bag[k];
   for (const [k, v] of codes) if (!(v.exp > now)) codes.delete(k);
   for (const [k, v] of verzoeken) if (!(v.exp > now)) verzoeken.delete(k);
   // grantgegevens zonder enig levend token zijn klaar
@@ -199,7 +203,7 @@ function prune() {
   for (const fam of Object.keys(state.grants)) if (!levend.has(fam)) delete state.grants[fam];
 }
 function tokenValid(row) {
-  if (!row || !(row.exp > Date.now())) return false;
+  if (!row || !nogGeldig(row.exp, Date.now())) return false;
   if (row.iat < revokedBefore()) return false;
   if (state.families[row.fam]) return false;
   return Boolean(state.clients[row.clientId]);
@@ -580,12 +584,12 @@ function issuePair(clientId, fam, duurId, door) {
   const g = state.grants[family];
   if (g && !g.vensterVanaf) g.vensterVanaf = now;
   const begin = g?.vensterVanaf || now;
-  const refreshExp = Math.min(now + d.refresh, begin + d.refresh);
-  const accessExp = Math.min(now + d.access, refreshExp);
+  const refreshExp = d.refresh === null ? null : Math.min(now + d.refresh, begin + d.refresh);
+  const accessExp = d.access === null ? refreshExp : refreshExp === null ? now + d.access : Math.min(now + d.access, refreshExp);
   state.access[sha(access)] = { exp: accessExp, clientId, fam: family, iat: now, ...(door ? { door } : {}) };
   state.refresh[sha(refresh)] = { exp: refreshExp, clientId, fam: family, iat: now, ...(door ? { door } : {}) };
   prune(); saveState();
-  return { access_token: access, token_type: "Bearer", expires_in: Math.max(0, Math.floor((accessExp - now) / 1000)), refresh_token: refresh, scope: "read" };
+  return { access_token: access, token_type: "Bearer", ...(accessExp === null ? {} : { expires_in: Math.max(0, Math.floor((accessExp - now) / 1000)) }), refresh_token: refresh, scope: "read" };
 }
 function revokeFamily(fam) {
   if (!fam) return;
@@ -638,7 +642,7 @@ function verbindingen() {
   for (const bag of [state.access, state.refresh]) for (const t of Object.values(bag)) {
     if (!tokenValid(t)) continue;
     const r = per.get(t.fam) || { accessTot: 0, refreshTot: 0, clientId: t.clientId, door: t.door || "" };
-    if (bag === state.access) r.accessTot = Math.max(r.accessTot, t.exp); else if (!t.used) r.refreshTot = Math.max(r.refreshTot, t.exp);
+    if (bag === state.access) r.accessTot = r.accessTot === null || t.exp === null ? null : Math.max(r.accessTot, t.exp); else if (!t.used) r.refreshTot = r.refreshTot === null || t.exp === null ? null : Math.max(r.refreshTot, t.exp);
     per.set(t.fam, r);
   }
   return [...per.entries()].map(([fam, r]) => {
@@ -795,7 +799,8 @@ export const server = createServer(async (req, res) => {
         // verbruikte tokens onthouden (als "used") zodat een tweede gebruik de familie intrekt
         // SEC-002 (toets g10e-toets-3): het absolute venster is voorbij → nieuwe toestemming nodig; geen 200 met al verlopen tokens.
         const gr = state.grants[row.fam];
-        if (gr?.vensterVanaf && gr.vensterVanaf + duurMs(gr.duur || "1u").refresh <= Date.now()) { revokeFamily(row.fam); saveState(); send(res, 400, { error: "invalid_grant" }); return; }
+        const venster = duurMs(gr?.duur || "1u").refresh;
+        if (gr?.vensterVanaf && venster !== null && gr.vensterVanaf + venster <= Date.now()) { revokeFamily(row.fam); saveState(); send(res, 400, { error: "invalid_grant" }); return; }
         state.refresh[key] = { ...row, used: true };
         send(res, 200, issuePair(id, row.fam, state.grants[row.fam]?.duur || "1u", row.door || "")); return;
       }

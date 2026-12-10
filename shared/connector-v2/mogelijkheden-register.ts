@@ -184,6 +184,10 @@ const ROUTE_EN_BRON: Readonly<Record<string, { route: string; bron: string; resu
   payments_list: { route: 'POST /api/owner/betalingen/stripe', bron: 'backend/betalingen-stripe.ts', resultaat: 'json:stripe_overzicht' },
 
   // Екосистема, Знання, Навички, Пам'ять, Взаємодія й Автоматизація
+  pai_list_rules: { route: 'POST /api/owner/proactief/overzicht', bron: 'backend/proactief/routes.ts', resultaat: 'json:pai_regels' },
+  pai_list_insights: { route: 'POST /api/owner/meldingen/ecosysteem/stroom', bron: 'backend/meldingen-ecosysteem.ts', resultaat: 'json:pai_vondsten' },
+  pai_list_proposals: { route: 'POST /api/owner/proactief/voorstellen', bron: 'backend/proactief/voorstellen.ts', resultaat: 'json:pai_voorstellen' },
+  pai_create_rule_draft: { route: 'POST /api/owner/proactief/regel/opslaan', bron: 'backend/proactief/regels.ts', resultaat: 'json:pai_concept_regel' },
   ecosysteem_context_list: { route: 'POST /api/owner/ai/ecosysteem/context/lijst', bron: 'backend/ai-ecosysteem.ts', resultaat: 'json:context_items' },
   ecosysteem_context_save: { route: 'POST /api/owner/ai/ecosysteem/context/opslaan', bron: 'backend/ai-ecosysteem.ts', resultaat: 'json:context_item' },
   ecosysteem_agent_overdracht: { route: 'POST /api/owner/ai/ecosysteem/overdracht/aanmaken', bron: 'backend/ai-ecosysteem.ts', resultaat: 'json:overdracht' },

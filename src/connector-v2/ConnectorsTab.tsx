@@ -38,7 +38,7 @@ export type AgentStand = {
   actief: Keuze | null;
   /** 20.10.2026 — de WARE stand (shared/connector-v2/stand.ts): ook het oude /mcp (erfenis) en de serverdeur tellen mee. */
   erfenis?: Array<{ id: string; clientName: string; ruimte: 'prive' | 'technisch'; createdAt: number; lastUsedAt: number | null; expiresAt: number }>;
-  deur?: Array<{ id: string; klant: string; deur: string; laatst: number; refreshTot: number }> | null;
+  deur?: Array<{ id: string; klant: string; deur: string; laatst: number; refreshTot: number | null }> | null;
   laatst?: number | null;
   /** 01.11.2026 (MCP-ACCESS-001) — exacte oorzakelijke diagnose en echt zichtbaar aantal hulpmiddelen uit v2Lijst. */
   diagnose?: AgentToegangDiagnose;

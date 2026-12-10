@@ -13,10 +13,14 @@ import type { AgentSlug } from '../../shared/connector-v2/agenten';
 import type { AgentToegangDiagnose } from '../../shared/ai-toegang-diagnose';
 import { isRechtFout } from './fouten';
 
-export type OauthVerbinding = { id: string; clientId: string; clientName: string; scope: string; createdAt: number; lastUsedAt: number | null; expiresAt: number; accessExpiresAt: number; revokedAt: number | null; status: 'active' | 'revoked' | 'expired'; ruimte?: AiRuimte };
+export type OauthVerbinding = { id: string; clientId: string; clientName: string; scope: string; createdAt: number; lastUsedAt: number | null; expiresAt: number | null; accessExpiresAt: number | null; revokedAt: number | null; status: 'active' | 'revoked' | 'expired'; ruimte?: AiRuimte };
 export type Losgekoppeld = { id: string; name: string; platform: string | null; version: string | null; createdAt: number | null; revokedAt: number | null; lastSeenAt: number | null; reason: string; pairingId: string | null };
 export type Overzicht = { oauth: OauthVerbinding[]; losgekoppeld: Losgekoppeld[]; toestemmingen: Record<string, { actief: number; altijd: number; eersteEinde: number | null }>; mcpUrl: string; now: number };
-export type DeurToken = { id: string; name: string; prefix: string; scopes?: string[] | string | null; createdAt: string; expiresAt: string; revokedAt: string; calls: number; lastSeenAt: string; ruimte?: AiRuimte };
+/** TERMIJN-001: expiresAt null = «Завжди» (zonder einde, tot intrekken of «Стоп»). */
+export function tokenLevend(t: { revokedAt?: string | null; expiresAt?: string | null }, nu = Date.now()): boolean {
+  return !t.revokedAt && (t.expiresAt === null || (isoMs(t.expiresAt) ?? 0) > nu);
+}
+export type DeurToken = { id: string; name: string; prefix: string; scopes?: string[] | string | null; createdAt: string; expiresAt: string | null; revokedAt: string; calls: number; lastSeenAt: string; ruimte?: AiRuimte };
 /** Alleen de rijen van één ruimte (shared/ai-ruimte.ts): de accountruimte toont nooit technische verbindingen, en omgekeerd. */
 export const inRuimte = <T extends { ruimte?: unknown }>(lijst: readonly T[] | null | undefined, ruimte: AiRuimte): T[] => (lijst ?? []).filter((x) => ruimteOf(x.ruimte) === ruimte);
 export type JournaalItem = {
@@ -311,7 +315,7 @@ export function aiTeller(
   const sleutel = (naam: string) => { const k = aiLogo(naam); return k === 'aiclient' ? `naam:${naam.trim().toLowerCase()}` : k; };
   const s = new Set<string>();
   for (const g of oauth ?? []) if (g.status === undefined || g.status === 'active') s.add(sleutel(g.clientName));
-  for (const t of tokens ?? []) if (!t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu && aiLogo(t.name) !== 'aiclient') s.add(sleutel(t.name));
+  for (const t of tokens ?? []) if (tokenLevend(t, nu) && aiLogo(t.name) !== 'aiclient') s.add(sleutel(t.name));
   for (const a of v2Agenten ?? []) {
     if ((Array.isArray(a.koppelingen) && a.koppelingen.length > 0) || (Array.isArray(a.deur) && a.deur.length > 0)) {
       s.add(sleutel(a.slug));

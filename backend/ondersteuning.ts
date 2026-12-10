@@ -135,7 +135,7 @@ export async function overzicht(u: Gebruiker, tab: string, id: string) {
   const [acc, agenten, ai, diag, acties, tech] = await Promise.all([
     sys().query(`SELECT data->>'email' AS email, COALESCE(data->>'name', '') AS naam, data->>'status' AS status, data->>'role' AS rol, (data->>'createdAt')::numeric AS aangemaakt FROM app.records WHERE tbl='users' AND id=$1`, [d]),
     sys().query(`SELECT name, platform, status, last_seen_at, browser_enabled, agent_version FROM app.agents WHERE user_id = $1 AND revoked_at IS NULL ORDER BY last_seen_at DESC NULLS LAST LIMIT 20`, [d]),
-    sys().query(`SELECT client_name, max(last_used_at) AS laatst, max(refresh_expires_at) AS tot, count(*)::int AS n FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now() GROUP BY client_name ORDER BY 2 DESC NULLS LAST LIMIT 20`, [d]).catch(() => ({ rows: [] })),
+    sys().query(`SELECT client_name, max(last_used_at) AS laatst, CASE WHEN bool_or(refresh_expires_at IS NULL) THEN NULL ELSE max(refresh_expires_at) END AS tot, count(*)::int AS n FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()) GROUP BY client_name ORDER BY 2 DESC NULLS LAST LIMIT 20`, [d]).catch(() => ({ rows: [] })),
     sys().query(`SELECT oordeel, dienst, uitslagen, aangemaakt_op FROM app.diagnose_meldingen WHERE user_id = $1 ORDER BY aangemaakt_op DESC LIMIT 5`, [d]),
     sys().query(`SELECT action, result, service, created_at FROM app.audit WHERE owner_id = $1 AND action NOT LIKE 'owner.ondersteuning.%' ORDER BY id DESC LIMIT 20`, [d]),
     sys().query(`SELECT rollen FROM app.tech_profielen WHERE user_id = $1 AND ingetrokken_op IS NULL`, [d]),
