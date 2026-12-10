@@ -215,6 +215,8 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   geheugen_taak_lezen: 'site.read', geheugen_taak_opslaan: 'board.write', geheugen_taak_overdracht: 'board.write',
   // сервер
   mcp_board_list: 'board.read',
+  // PROACTIEF-002: ПАІ — lezen via site.read, concept-regel (altijd uit) via board.write (bestaande rechten, geen nieuwe).
+  pai_list_rules: 'site.read', pai_list_insights: 'site.read', pai_list_proposals: 'site.read', pai_create_rule_draft: 'board.write',
   mcp_board_add: 'board.write',
   mcp_archive_status: 'server.read',
   mcp_backups_list: 'server.read',

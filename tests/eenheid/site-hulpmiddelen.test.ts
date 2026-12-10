@@ -35,8 +35,8 @@ export async function main(): Promise<number> {
     // screenshot_design, payments_list) + 4 ecosysteem + 7 GitHub-werkruimtehulpmiddelen + 2 vaardigheden + uitrol_github_ophalen — alleen via connector v2.
     // 15.11.2026: +3 hulpmiddelen voor Stroom van geheugen + 2 voor agentbots Telegram (geheugen_agent_bots_*) + 3 voor taakoverdracht (geheugen_taak_*).
     // AGENTEN-001 + GITHUB-001: +5 GitHub-werkruimtehulpmiddelen (GITHUB-001) en +15 hulpmiddelen voor eigen fotobibliotheek, eigen-schijfmutaties, e-mailgesprekken, agendabeschikbaarheid en centraal agentensysteem (alleen via connector v2).
-    check('catalogus: 103 site-hulpmiddelen (incl. get_admin_view, audit K1, agenda-schrijven, v2-ontwikkel-, ecosysteem-, vaardigheden-, GitHub-werkruimte-, uitrol_github_ophalen-, geheugenstroom-, agentbot-, taakoverdracht-, eigen-schijf-, foto- en agentensysteem-hulpmiddelen), unieke namen, elk met titel en annotaties; lezen is readOnly, wijzigen niet',
-      SITE_TOOLS.length === 103 && new Set(namen).size === 103 && SITE_TOOLS.every((s) => !!s.tool.title && !!s.tool.annotations)
+    check('catalogus: 107 site-hulpmiddelen (incl. ПАІ-lezen en concept-regel, get_admin_view, audit K1, agenda-schrijven, v2-ontwikkel-, ecosysteem-, vaardigheden-, GitHub-werkruimte-, uitrol_github_ophalen-, geheugenstroom-, agentbot-, taakoverdracht-, eigen-schijf-, foto- en agentensysteem-hulpmiddelen), unieke namen, elk met titel en annotaties; lezen is readOnly, wijzigen niet',
+      SITE_TOOLS.length === 107 && new Set(namen).size === 107 && SITE_TOOLS.every((s) => !!s.tool.title && !!s.tool.annotations)
       && SITE_TOOLS.filter((s) => !s.write).every((s) => s.tool.annotations?.readOnlyHint === true) && SITE_TOOLS.filter((s) => s.write).every((s) => s.tool.annotations?.readOnlyHint === false), namen.join(','));
     const voorbeeld = (schema: any) => {
       const args: Record<string, unknown> = {};
@@ -126,8 +126,8 @@ export async function main(): Promise<number> {
     const info = await describeTools(A);
     const exec = info.find((t) => t.name === 'machine_exec')!;
     check('modus off: weg uit de lijst en geweigerd; riskant staat standaard uit en "always" wordt gehonoreerd (geen begrenzing meer)',
-      weg.isError === true && /turned off/.test(weg.content[0].text as string) && !lijst.includes('mail_search_messages') && lijst.length === 100 && lijst.includes('machine_exec') && !lijst.includes('click') && !lijst.includes('browser_click')
-      && exec.mode === 'always' && exec.risky === true && info.find((t) => t.name === 'browser_click')!.mode === 'off' && info.find((t) => t.name === 'mail_search_messages')!.mode === 'off' && info.length === 115); // + 8x geheugen_*, + browser_local_ai, + 3x eigen-schijf/bordopmerking, + 5x GITHUB-001
+      weg.isError === true && /turned off/.test(weg.content[0].text as string) && !lijst.includes('mail_search_messages') && lijst.length === 104 && lijst.includes('machine_exec') && !lijst.includes('click') && !lijst.includes('browser_click')
+      && exec.mode === 'always' && exec.risky === true && info.find((t) => t.name === 'browser_click')!.mode === 'off' && info.find((t) => t.name === 'mail_search_messages')!.mode === 'off' && info.length === 119); // + 4x ПАІ (pai_*), + 8x geheugen_*, + browser_local_ai, + 3x eigen-schijf/bordopmerking, + 5x GITHUB-001
     check('groepen in het overzicht: apparaten, browser, mail, agenda, schijf, zoeken',
       ['devices', 'browser', 'mail', 'calendar', 'drive', 'site'].every((g) => info.some((t) => t.group === g)) && info.filter((t) => t.group === 'mail').length === 7 && info.filter((t) => t.group === 'browser').length === 21);
     await store.setToolModes(A, { mail_search_messages: null, machine_exec: null, mail_modify_message: null });
