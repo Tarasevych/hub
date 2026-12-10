@@ -19,7 +19,8 @@
 .sh { border: 1px solid var(--line); border-left: 3px solid var(--warn); background: var(--panel); border-radius: 8px; padding: 6px 10px; display: grid; gap: 6px; }
 .sh[data-sh-soort='onbeschikbaar'] { border-left-color: var(--danger); }
 .sh-kop { display: flex; align-items: center; gap: 8px; min-height: var(--tik-hoogte, 36px); background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; width: 100%; }
-.sh-kop > span { flex: 1 1 auto; min-width: 0; }
+.sh-kop > span:not(.tk-uitroep):not(.sh-pijl) { flex: 1 1 auto; min-width: 0; }
+.sh-kop > .tk-uitroep { flex: 0 0 auto; }
 .sh-pijl { color: var(--muted); flex: 0 0 auto; }
 .sh-inhoud { display: grid; gap: 6px; font-size: .86rem; line-height: 1.4; }
 .sh-inhoud p { margin: 0; }
