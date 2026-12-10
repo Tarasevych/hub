@@ -101,7 +101,7 @@ export async function main(): Promise<number> {
     check('volgende hoog-risico toestemming vraagt opnieuw een bevestiging', nogEens.status === 403 && nogEens.data.error === 'STEP_UP_STRONG_REQUIRED');
     const scheef = await roep('toestemming/verlenen', { bron: 'agenda:google', recht: 'mail.verzenden', termijn: '1d' });
     check('recht dat niet bij de bron past → 400 PROACTIEF_TOESTEMMING_ONGELDIG', scheef.status === 400 && scheef.data.error === 'PROACTIEF_TOESTEMMING_ONGELDIG');
-    const termijn = await roep('toestemming/verlenen', { bron: 'mail:gmail:acc1', recht: 'lezen.koppen', termijn: '90d' });
+    const termijn = await roep('toestemming/verlenen', { bron: 'mail:gmail:acc1', recht: 'lezen.koppen', termijn: '5j' });
     check('onbekende termijn → 400 PROACTIEF_TERMIJN_ONGELDIG', termijn.status === 400 && termijn.data.error === 'PROACTIEF_TERMIJN_ONGELDIG');
     const oB = await roep('overzicht', {}, 'B');
     check('B ziet geen enkele toestemming of instelling van A', oB.status === 200 && oB.data.toestemmingen.length === 0 && oB.data.instelling.motor === null);
