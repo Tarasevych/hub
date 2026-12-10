@@ -1,6 +1,7 @@
 // PCKOP-001 (etappe B): methoden om een pc te koppelen en de zuivere opdrachtgeneratoren erachter.
 // Принцип: один протокол (одноразовий код → agent.mjs pair --code - → підписані команди), різні обгортки. Тут лише чисті функції;
 // тест: tests/eenheid/pc-koppelen-20261204.test.ts. Gedrag op een echte Windows-/macOS-/Linux-machine moet nog in een aanvaardingstest worden bevestigd.
+import { vergelijkVersie } from './extensie-bijwerken';
 export type PcOs = 'windows' | 'macos' | 'linux';
 /**
  * PAI-BROWSER (крок 3): geen «binnenkort» meer. beschikbaar = werkt nu (opdracht of echt gebouwd pakket);
@@ -159,4 +160,48 @@ function unixOpdracht(o: OpdrachtOpties, naam: string, sessie: boolean, os: PcOs
   }
   r.push(`echo "Klaar: de agent draait en start bij elke aanmelding. / Готово: агент працює й стартує при кожному вході."`);
   return r.join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------- ПАІ-БРАУЗЕР крок 4: власна модель на ПК
+// Розширено наявне: стан локальних моделей (Ollama) береться з того, що pc-агент сам повідомляє у capabilities.llm (agent.mjs ≥ 0.9.0).
+// Ніякої окремої таблиці: агенти — наявні app.agents, право — наявне ai_grants 'llm.run'. Лише приватний простір: технічний ПК сюди не входить.
+
+export const PC_AGENT_VERSIE_LLM = '0.9.0';
+export type PcModelAgent = {
+  id: string; name?: string | null; platform: string | null; status: 'connected' | 'disconnected'; revoked_at?: unknown;
+  agent_version?: string | null; capabilities?: Record<string, unknown> | null; ruimte?: string | null;
+};
+export type PcModelVoorwaarde = {
+  id: 'agent' | 'versie' | 'llm-aan' | 'online';
+  vervuld: boolean;
+  uk: string; nl: string;
+  /** Wat de mens doet: een plek op de site (pad) of één opdracht op de pc (opdracht). */
+  actie?: { pad?: string; opdracht?: string; uk: string; nl: string };
+};
+export type PcModelStand = { code: 'werkt' | 'niet-ingericht' | 'geen-verbinding'; agentId: string | null; naam: string | null; url: string | null; voorwaarden: PcModelVoorwaarde[] };
+
+const llmVan = (a: PcModelAgent): { aan: boolean; url: string | null } => {
+  const l = (a.capabilities ?? {})['llm'] as { aan?: unknown; url?: unknown } | undefined;
+  return { aan: l?.aan === true, url: typeof l?.url === 'string' ? l.url : null };
+};
+
+/** Pure regel: kan ПАІ nu een model op een eigen pc gebruiken? Elke niet-vervulde voorwaarde krijgt één gewone zin en één actie. */
+export function pcModelStand(agents: readonly PcModelAgent[]): PcModelStand {
+  const pcs = agents.filter((a) => !a.revoked_at && a.platform !== 'browser' && (a.ruimte ?? 'prive') === 'prive');
+  const rang = (a: PcModelAgent) => (llmVan(a).aan ? 4 : 0) + (vergelijkVersie(a.agent_version, PC_AGENT_VERSIE_LLM) >= 0 ? 2 : 0) + (a.status === 'connected' ? 1 : 0);
+  const beste = [...pcs].sort((x, y) => rang(y) - rang(x))[0] ?? null;
+  const versieOk = !!beste && vergelijkVersie(beste.agent_version, PC_AGENT_VERSIE_LLM) >= 0;
+  const llm = beste ? llmVan(beste) : { aan: false, url: null };
+  const v: PcModelVoorwaarde[] = [
+    { id: 'agent', vervuld: !!beste, uk: 'ПК підключено до приватного простору.', nl: 'Een pc is gekoppeld aan de privéruimte.',
+      actie: { pad: '#apparaten', uk: 'Підключити ПК', nl: 'Pc koppelen' } },
+    { id: 'versie', vervuld: versieOk, uk: 'Агент на ПК версії ' + PC_AGENT_VERSIE_LLM + ' або новішої.', nl: 'Agent op de pc versie ' + PC_AGENT_VERSIE_LLM + ' of nieuwer.',
+      actie: { pad: beste ? '#apparaten/dev:' + beste.id : '#apparaten', uk: 'Оновити агента', nl: 'Agent bijwerken' } },
+    { id: 'llm-aan', vervuld: llm.aan, uk: 'Локальні моделі ввімкнено на самому ПК (Ollama встановлено).', nl: 'Lokale modellen staan aan op de pc zelf (Ollama geïnstalleerd).',
+      actie: { opdracht: 'node agent.mjs llm-config on', uk: 'На ПК у теці агента виконайте цю команду. Ollama: https://ollama.com, потім «ollama pull llama3.2».', nl: 'Voer op de pc in de map van de agent deze opdracht uit. Ollama: https://ollama.com, daarna «ollama pull llama3.2».' } },
+    { id: 'online', vervuld: beste?.status === 'connected', uk: 'ПК увімкнено й агент на зв’язку.', nl: 'De pc staat aan en de agent is verbonden.',
+      actie: { pad: beste ? '#apparaten/dev:' + beste.id : '#apparaten', uk: 'Переглянути пристрій', nl: 'Apparaat bekijken' } },
+  ];
+  const ingericht = v.slice(0, 3).every((x) => x.vervuld);
+  return { code: !ingericht ? 'niet-ingericht' : beste!.status === 'connected' ? 'werkt' : 'geen-verbinding', agentId: beste?.id ?? null, naam: beste?.name ?? null, url: llm.url, voorwaarden: v };
 }

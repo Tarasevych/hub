@@ -121,7 +121,7 @@ const RIJEN: Rij[] = [
   ['mistral', 'Mistral AI', 'ai', ['apikey'], 'binnenkort', 'mistralai', 'https://mistral.ai'],
   ['perplexity', 'Perplexity', 'ai', ['apikey'], 'binnenkort', 'perplexity', 'https://www.perplexity.ai'],
   ['huggingface', 'Hugging Face', 'ai', ['apikey'], 'binnenkort', 'huggingface', 'https://huggingface.co'],
-  ['ollama', 'Ollama', 'ai', ['handmatig'], 'binnenkort', 'ollama', 'https://ollama.com', { uk: 'Локальні моделі на вашому комп’ютері.', nl: 'Lokale modellen op uw eigen computer.' }],
+  ['ollama', 'Ollama', 'ai', ['handmatig'], 'klaar', 'ollama', 'https://ollama.com', { uk: 'Власні моделі на вашому ПК через агента ПК: текст не залишає ваш пристрій; право «llm.run» видаєте окремо.', nl: 'Eigen modellen op uw pc via de pc-agent: de tekst verlaat uw apparaat niet; het recht «llm.run» geeft u apart.', doel: P('mcp', 'agents'), levend: 'pc-llm' }],
   ['mcp-server', 'Власний MCP-клієнт', 'ai', ['mcp'], 'klaar', 'modelcontextprotocol', 'https://modelcontextprotocol.io', { uk: 'Будь-який клієнт MCP може підключитися за адресою вашого сервера.', nl: 'Elke MCP-client kan verbinden met het adres van uw server.', doel: P('mcp', 'connect'), levend: 'mcp' }],
   // — Код —
   // 20.10.2026: drie echte wegen — OAuth-app van de eigenaar, GitHub App, of een persoonlijke token in de kluis.

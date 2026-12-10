@@ -158,6 +158,8 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   machine_file_info: 'device.read',
   machine_search_files: 'device.read',
   system_metrics: 'device.read',
+  machine_llm_models: 'device.read',
+  machine_llm_chat: 'device.read',
   docker_list_containers: 'device.read',
   machine_write_file: 'device.write',
   machine_exec: 'device.exec',

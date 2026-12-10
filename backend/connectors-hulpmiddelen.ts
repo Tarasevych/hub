@@ -195,6 +195,30 @@ const MACHINE_TOOLS: ToolDef[] = [
     description: 'Show current CPU load, memory use and disk space of a device (on Windows measured with a fixed PowerShell script, elsewhere with the operating system\'s own counters). Read-only; takes a few seconds.',
     inputSchema: { type: 'object', properties: { machine: machineProp }, additionalProperties: false },
   },
+  // PAI-BROWSER (0.9.0 van de agent): lokale taalmodellen (Ollama) op het EIGEN apparaat van de gebruiker. Alleen een adres op dat
+  // apparaat zelf; de eigenaar van het apparaat zet het aan met «node agent.mjs llm-config on». Recht 'llm.run' (ai_grants).
+  {
+    name: 'machine_llm_models',
+    description: 'List the local language models (Ollama) installed on a device, with their size. Shows whether local models are switched on there and reachable. Reads no files; sends no text.',
+    inputSchema: { type: 'object', properties: { machine: machineProp }, additionalProperties: false },
+  },
+  {
+    name: 'machine_llm_chat',
+    description: 'Ask a local language model (Ollama) on the own device of the user one question and get the answer back. The text goes only to that device (localhost there), never to an external AI service. Use a model name from machine_llm_models.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        machine: machineProp,
+        model: { type: 'string', description: p('Назва моделі, як у machine_llm_models (наприклад llama3.2).', 'Naam van het model, zoals in machine_llm_models (bijvoorbeeld llama3.2).') },
+        berichten: {
+          type: 'array', maxItems: 50, description: p('Розмова: список повідомлень {rol: system|user|assistant, tekst}.', 'Gesprek: lijst berichten {rol: system|user|assistant, tekst}.'),
+          items: { type: 'object', properties: { rol: { type: 'string', enum: ['system', 'user', 'assistant'] }, tekst: { type: 'string' } }, required: ['rol', 'tekst'], additionalProperties: false },
+        },
+        temperatuur: { type: 'number', minimum: 0, maximum: 2, description: p('Необовʼязково: 0 = точніше, 1 = вільніше.', 'Optioneel: 0 = nauwkeuriger, 1 = vrijer.') },
+      },
+      required: ['model', 'berichten'], additionalProperties: false,
+    },
+  },
 ];
 const APPROVAL_NOTE_DEVICE = 'The user must approve this on the website unless they allowed it permanently, so the call can wait up to a minute; if it reports that approval is pending, tell the user and do not retry.';
 // «Додатки» (BYOS-PaaS): webapps bouwen en draaien op het EIGEN apparaat van de gebruiker (deploy/agent/agent.mjs apps.*), in een
@@ -629,6 +653,8 @@ const ANNOTATIONS: Record<string, ToolAnnotations> = {
   // start/stop zijn idempotent, restart niet: dus geen idempotentHint.
   docker_manage_container: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   system_metrics: { readOnlyHint: true, openWorldHint: false },
+  machine_llm_models: { readOnlyHint: true, openWorldHint: false },
+  machine_llm_chat: { readOnlyHint: true, openWorldHint: false },
   browser_snapshot: { readOnlyHint: true, openWorldHint: false },
   browser_get_diagnostics: { readOnlyHint: true, openWorldHint: false },
   browser_audit: { readOnlyHint: true, openWorldHint: false },
@@ -672,7 +698,7 @@ export const TOOL_TO_COMMAND: Record<string, string> = {
   machine_info: 'sys.info', machine_list_dir: 'fs.list', machine_read_file: 'fs.read',
   machine_file_info: 'fs.stat', machine_search_files: 'fs.search',
   machine_write_file: 'fs.write', machine_exec: 'exec',
-  docker_list_containers: 'docker.ps', docker_manage_container: 'docker.manage', system_metrics: 'sys.metrics',
+  docker_list_containers: 'docker.ps', docker_manage_container: 'docker.manage', system_metrics: 'sys.metrics', machine_llm_models: 'llm.models', machine_llm_chat: 'llm.chat',
   browser_snapshot: 'browser.snapshot', browser_get_diagnostics: 'browser.diagnostics', browser_audit: 'browser.audit', browser_open: 'browser.navigate',
   browser_list_tabs: 'browser.tabs', browser_scroll: 'browser.scroll', browser_wait_for_text: 'browser.wait', browser_history: 'browser.history',
   browser_select_option: 'browser.select', browser_press_key: 'browser.key', browser_screenshot: 'browser.screenshot', browser_get_deep_diagnostics: 'browser.deep_diagnostics', browser_invoke_action: 'browser.invoke',

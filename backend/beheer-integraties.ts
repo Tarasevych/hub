@@ -30,6 +30,8 @@ import type { MailImapKoppelingPubliek } from '../shared/mail-aanbieders';
 import { aanbiedersVoorToegangsSnapshot } from './aanmeld-koppel';
 import { webdavOverzichtDeel } from './cloud-vnext-webdav';
 import { heeftApiRecht } from './api-recht';
+import { listAgents } from './connectors-opslag';
+import { pcModelStand } from '../shared/pc-koppelen';
 
 type AdminAuth = { user: { id: string; email?: string; name?: string }; capabilities?: string[] };
 export type AdminGate = (ctx: { event: Record<string, unknown>; body: unknown }, capability: string) => Promise<AdminAuth | { errorCode: string }>;
@@ -82,6 +84,14 @@ export async function levendVoor(i: Integratie, userId: string, email: string, c
     const laatste = lijst.reduce((m, x) => Math.max(m, x.lastUsedAt ?? 0), 0);
     const tot = lijst.reduce((m, x) => Math.max(m, x.expiresAt), 0);
     return { toestand: 'verbonden', code: 'AGENT_ACTIEF', n: lijst.length, detail: `${lijst.length} actieve koppeling(en).`, tot, laatstGebruikt: laatste || null };
+  }
+  if (k === 'pc-llm') {
+    // ПАІ-БРАУЗЕР: власна модель на ПК — стан з capabilities.llm, які pc-агент сам повідомляє (лише приватний простір).
+    const s = pcModelStand(await listAgents(userId));
+    const open = s.voorwaarden.filter((v) => !v.vervuld).map((v) => v.nl);
+    if (s.code === 'werkt') return { toestand: 'verbonden', code: 'PC_LLM_AAN', detail: 'Lokale modellen aan op ' + (s.naam || 'de pc') + '.' };
+    if (s.code === 'geen-verbinding') return { toestand: 'ingesteld', code: 'PC_LLM_OFFLINE', detail: 'Ingesteld; de pc is nu niet verbonden.' };
+    return { toestand: 'niet', code: 'PC_LLM_NIET_INGERICHT', detail: open.join(' ').slice(0, 180) };
   }
   const vaultId = VAULT_ID[k];
   if (vaultId) {

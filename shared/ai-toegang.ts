@@ -166,7 +166,7 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
     gevoelig: false, standaardAan: true, agents: ['*'],
     tools: [
       'machine_list', 'machine_info', 'machine_list_dir', 'machine_read_file', 'machine_file_info',
-      'machine_search_files', 'system_metrics', 'docker_list_containers',
+      'machine_search_files', 'system_metrics', 'docker_list_containers', 'machine_llm_models', 'machine_llm_chat',
       'app_list', 'app_deploy_status', 'app_logs', 'app_versions', 'app_secret_list',
       'browser_snapshot', 'browser_list_tabs', 'browser_console', 'browser_network',
       'browser_get_diagnostics', 'browser_audit', 'browser_wait_for_text', 'browser_scroll',
@@ -700,6 +700,7 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   new_page: 'browser.navigate', navigate_page: 'browser.navigate', close_page: 'browser.navigate', browser_scroll: 'browser.navigate', hover: 'browser.navigate',
   click: 'browser.act', fill: 'browser.act', fill_form: 'browser.act', press_key: 'browser.act', browser_select_option: 'browser.act', browser_invoke_action: 'browser.act',
   machine_info: 'device.read', machine_list: 'device.read', machine_list_dir: 'device.read', machine_read_file: 'device.read', system_metrics: 'device.read', docker_list_containers: 'device.read',
+  machine_llm_models: 'device.read', machine_llm_chat: 'device.read',
   machine_write_file: 'device.write', machine_exec: 'device.exec', docker_manage_container: 'docker.manage',
   mail_list_accounts: 'mail.read', mail_list_labels: 'mail.read', mail_read_message: 'mail.read', mail_search_messages: 'mail.read', mail_modify_message: 'mail.modify',
   calendar_list_calendars: 'calendar.read', calendar_list_events: 'calendar.read', drive_browse: 'drive.read', drive_read_file: 'drive.read',
@@ -772,7 +773,7 @@ const TOOL_KIND: Readonly<Record<string, ActionKind>> = {
   take_screenshot: 'screenshot', browser_get_diagnostics: 'diagnose', browser_get_deep_diagnostics: 'diagnose',
   new_page: 'navigate', navigate_page: 'navigate', close_page: 'navigate', browser_scroll: 'navigate', hover: 'navigate',
   click: 'input', fill: 'input', fill_form: 'input', press_key: 'input', browser_select_option: 'input', browser_invoke_action: 'input',
-  machine_info: 'metrics', system_metrics: 'metrics', machine_list: 'metrics',
+  machine_info: 'metrics', system_metrics: 'metrics', machine_list: 'metrics', machine_llm_models: 'metrics', machine_llm_chat: 'metrics',
   machine_list_dir: 'file_read', machine_read_file: 'file_read', machine_write_file: 'file_write', machine_exec: 'command',
   docker_list_containers: 'docker', docker_manage_container: 'docker',
   mail_list_accounts: 'mail', mail_list_labels: 'mail', mail_read_message: 'mail', mail_search_messages: 'mail', mail_modify_message: 'mail',
@@ -860,6 +861,8 @@ export function describeAction(tool: string, args?: Args): ActionDescription {
     case 'machine_info': return mk('Подивився відомості про ПК');
     case 'machine_list': return mk('Переглянув список підключених пристроїв');
     case 'system_metrics': return mk('Перевірив навантаження ПК');
+    case 'machine_llm_models': return mk('Переглянув локальні моделі на ПК');
+    case 'machine_llm_chat': return mk('Запитав локальну модель на ПК');
     case 'machine_list_dir': return mk(p ? `Переглянув каталог ${clip(p, 70)}` : 'Переглянув каталог', p);
     case 'machine_read_file': return mk(p ? `Прочитав файл ${clip(p, 70)}` : 'Прочитав файл', p);
     case 'machine_write_file': return mk(p ? `Записав файл ${clip(p, 70)}` : 'Записав файл', p);

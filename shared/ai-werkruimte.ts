@@ -295,7 +295,7 @@ export const aanbiederFout = (status: number): string => `${WERKRUIMTE_FOUTEN.aa
 export const APPARAAT_HULPMIDDELEN_MET_MACHINE: ReadonlySet<string> = new Set([
   'machine_info', 'machine_list_dir', 'machine_read_file', 'machine_file_info',
   'machine_search_files', 'machine_write_file', 'machine_exec',
-  'docker_list_containers', 'docker_manage_container', 'system_metrics',
+  'docker_list_containers', 'docker_manage_container', 'system_metrics', 'machine_llm_models', 'machine_llm_chat',
   'app_deploy', 'app_deploy_status', 'app_list', 'app_logs', 'app_versions',
   'app_rollback', 'app_control', 'app_route', 'app_secret_request',
   'app_secret_list', 'app_secret_delete',

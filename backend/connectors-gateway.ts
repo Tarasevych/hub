@@ -39,6 +39,7 @@ import { jsonbVeilig, knipTekst, tekstVeilig } from '../server/platform/json-vei
 const veiligeJson = (v: unknown): unknown => { if (v === undefined) return v; try { return JSON.parse(jsonbVeilig(JSON.stringify(v))); } catch { return v; } };
 
 export const COMMAND_TYPES = ['fs.read', 'fs.list', 'fs.stat', 'fs.search', 'fs.write', 'exec', 'sys.info', 'docker.ps', 'docker.manage', 'sys.metrics',
+  'llm.models', 'llm.chat', // PAI-BROWSER: lokale modellen (Ollama) op het eigen apparaat, agent ≥ 0.9.0
   'browser.snapshot', 'browser.navigate', 'browser.invoke', 'browser.click', 'browser.type', 'browser.diagnostics',
   'browser.screenshot', 'browser.tabs', 'browser.history', 'browser.scroll', 'browser.wait', 'browser.select', 'browser.key', 'browser.deep_diagnostics',
   'browser.console', 'browser.network', 'browser.hover', 'browser.fill_form', 'browser.pages', 'browser.self_test', 'browser.audit',

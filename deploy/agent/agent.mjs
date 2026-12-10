@@ -5,6 +5,7 @@
 //                       --root C:\projects --root D:\notes --allow git,node,python
 //   node agent.mjs run
 //   node agent.mjs terminal-config on --opdrachten [--powershell] [--geen-container]   командний термінал на сайті (0.8.0)
+//   node agent.mjs llm-config on [--url http://127.0.0.1:11434] [--modellen llama3.2]   локальні моделі Ollama для ПАІ (0.9.0)
 //
 // Агент сам підключається до сайту (вихідне з'єднання) — відкривати порти не потрібно.
 // Обмеження (root-и, allow-list команд) перевіряються ТУТ, незалежно від того, що дозволив сервер.
@@ -18,7 +19,7 @@ import net from 'node:net';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const CONFIG_PATH = process.env.HUB_AGENT_CONFIG ?? path.join(os.homedir(), '.hub-agent', 'config.json');
 const RECHTEN_PATH = path.join(path.dirname(CONFIG_PATH), 'rechten.json');
 const MAX_READ = 2 * 1024 * 1024;
@@ -80,13 +81,16 @@ async function pair(args) {
 }
 
 // De lijst komt uit de handlers zelf, zodat hij nooit achterloopt op wat de agent kan.
-const capabilities = (roots, allow, readonlyRoots = [], apps = null, terminal = null) => {
+const capabilities = (roots, allow, readonlyRoots = [], apps = null, terminal = null, llm = null) => {
   const t = terminalDefaults(terminal ?? {});
+  const llmAan = llmDefaults(llm ?? {}).enabled, llmUrl = llmDefaults(llm ?? {}).url;
   return { version: VERSION, roots, readonlyRoots, allowCommands: allow, apps: Boolean(apps?.enabled),
     // 0.8.0: wie en waar (statusregel «підключено як beheer@host» van de opdracht-terminal). Geen geheimen, geen paden buiten de roots.
     gebruiker: (() => { try { return os.userInfo().username; } catch { return ''; } })(), host: os.hostname(),
     terminal: t.enabled ? { enabled: true, container: t.container, opdrachten: t.opdrachten, powershell: t.powershell, image: t.image, maxMinuten: t.maxMinuten, test: t.test === true } : { enabled: false },
-    commands: Object.keys(handlers).filter((k) => (!k.startsWith('apps.') || apps?.enabled) && (k !== 'term.open' || (t.enabled && t.container)) && (k !== 'term.exec' || (t.enabled && (t.opdrachten || t.powershell))) && rechtAan(k)) };
+    commands: Object.keys(handlers).filter((k) => (!k.startsWith('apps.') || apps?.enabled) && (k !== 'term.open' || (t.enabled && t.container)) && (k !== 'term.exec' || (t.enabled && (t.opdrachten || t.powershell))) && (!k.startsWith('llm.') || llmAan) && rechtAan(k)),
+    // 0.9.0: lokale modellen — alleen aan/uit en het adres op deze machine (nooit modelinhoud of tekst).
+    llm: { aan: llmAan, url: llmAan ? llmUrl : null } };
 };
 
 // ---------- opdrachten: alleen ondertekend, geen code-als-argument (audit H3) ----------
@@ -133,7 +137,7 @@ function checkInterpreterArgs(name, args) {
 // ---------- rechten per opdracht (0.7.0) ----------
 /** Alle opdrachten die je met rechten.json per stuk aan of uit kunt zetten. Een ontbrekende sleutel = aan (zoals vóór 0.7.0).
  *  Nooit aanzetbaar, ook niet met rechten.json: shells, sudo en het wijzigen van de dienst zelf (zie SHELLS en de agent-regels). */
-const RECHT_SLEUTELS = ['sys.info', 'sys.metrics', 'fs.list', 'fs.stat', 'fs.search', 'fs.read', 'fs.write', 'exec', 'docker.ps', 'docker.manage', 'nahaduvannya.sync'];
+const RECHT_SLEUTELS = ['sys.info', 'sys.metrics', 'fs.list', 'fs.stat', 'fs.search', 'fs.read', 'fs.write', 'exec', 'docker.ps', 'docker.manage', 'nahaduvannya.sync', 'llm.models', 'llm.chat'];
 let REC = {};
 /** Leest rechten.json naast de config. Geen bestand of kapot bestand = alles zoals voorheen; een ongeldige sleutel wordt genegeerd. */
 function laadRechten() {
@@ -962,6 +966,85 @@ async function terminalConfig(args) {
   regels.push('Перезапустіть агента (node agent.mjs run).');
   console.log(regels.join('\n'));
 }
+// ---------- lokale taalmodellen (0.9.0, PAI-BROWSER): Ollama op DIT apparaat ----------
+// Aan te zetten alleen HIER: node agent.mjs llm-config on [--url http://127.0.0.1:11434] [--modellen llama3.2,qwen2.5] (uit: off).
+// Alleen een adres op deze machine zelf (127.0.0.1, localhost, ::1): de agent stuurt nooit tekst naar een ander apparaat of naar internet.
+// De site stuurt alleen ONDERTEKENDE opdrachten 'llm.models' en 'llm.chat' (recht 'llm.run' in ai_grants); per apparaat uit te zetten met
+// node agent.mjs rechten set llm.chat off. Tekst van de vraag en het antwoord worden niet opgeslagen of gelogd door de agent.
+const LLM_STANDAARD_URL = 'http://127.0.0.1:11434';
+const LLM_GRENZEN = Object.freeze({ berichten: 50, tekens: 200_000, antwoordTekens: 100_000, msChat: 180_000, msLijst: 8_000 });
+export function llmUrlOk(u) {
+  try {
+    const x = new URL(String(u));
+    return (x.protocol === 'http:' || x.protocol === 'https:') && ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(x.hostname) && !x.username && !x.password && (x.pathname === '/' || x.pathname === '');
+  } catch { return false; }
+}
+const llmDefaults = (l = {}) => ({
+  enabled: l.enabled === true,
+  url: llmUrlOk(l.url) ? String(l.url).replace(/\/+$/, '') : LLM_STANDAARD_URL,
+  modellen: Array.isArray(l.modellen) ? l.modellen.filter((m) => typeof m === 'string' && /^[A-Za-z0-9._:\/-]{1,120}$/.test(m)).slice(0, 50) : [],
+});
+const MODEL_RE = /^[A-Za-z0-9._:\/-]{1,120}$/;
+async function llmFetch(cfg, pad, body, ms) {
+  const l = llmDefaults(cfg.llm);
+  if (!l.enabled) throw new Error('refused: local models are switched off on this device (node agent.mjs llm-config on)');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(l.url + pad, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, redirect: 'error' });
+    const tekst = await res.text();
+    if (!res.ok) throw new Error('ollama ' + res.status + ': ' + tekst.slice(0, 200));
+    return JSON.parse(tekst);
+  } catch (e) {
+    if (e?.name === 'AbortError') throw new Error('ollama: timeout');
+    if (/ECONNREFUSED|fetch failed/i.test(String(e?.message) + String(e?.cause?.code))) throw new Error('ollama: not running at ' + l.url);
+    throw e;
+  } finally { clearTimeout(t); }
+}
+const llmHandlers = {
+  /** Wat er op dit apparaat staat (geen tekst): aan/uit, adres, modellen met grootte, en welke de eigenaar van het apparaat toeliet. */
+  async 'llm.models'(cfg) {
+    const l = llmDefaults(cfg.llm);
+    if (!l.enabled) return { aan: false, url: l.url, bereikbaar: false, modellen: [], toegestaan: l.modellen };
+    try {
+      const j = await llmFetch(cfg, '/api/tags', null, LLM_GRENZEN.msLijst);
+      const modellen = (Array.isArray(j?.models) ? j.models : []).map((m) => ({ naam: String(m.name ?? m.model ?? ''), grootte: Number(m.size) || 0, familie: String(m.details?.family ?? '') }))
+        .filter((m) => MODEL_RE.test(m.naam)).slice(0, 100);
+      return { aan: true, url: l.url, bereikbaar: true, modellen, toegestaan: l.modellen };
+    } catch (e) { return { aan: true, url: l.url, bereikbaar: false, fout: String(e.message).slice(0, 200), modellen: [], toegestaan: l.modellen }; }
+  },
+  /** Eén vraag aan een lokaal model. Geen streaming, vaste grenzen; het antwoord gaat alleen terug over het ondertekende kanaal. */
+  async 'llm.chat'(cfg, { model, berichten, temperatuur } = {}) {
+    const l = llmDefaults(cfg.llm);
+    if (typeof model !== 'string' || !MODEL_RE.test(model)) throw new Error('bad llm.chat params: model');
+    if (l.modellen.length && !l.modellen.includes(model)) throw new Error('refused: model "' + model + '" is not allowed on this device (llm-config --modellen)');
+    if (!Array.isArray(berichten) || !berichten.length || berichten.length > LLM_GRENZEN.berichten) throw new Error('bad llm.chat params: berichten (1-' + LLM_GRENZEN.berichten + ')');
+    const msgs = berichten.map((b) => ({ role: ['system', 'user', 'assistant'].includes(b?.rol) ? b.rol : null, content: typeof b?.tekst === 'string' ? b.tekst : null }));
+    if (msgs.some((m) => !m.role || m.content === null)) throw new Error('bad llm.chat params: elk bericht {rol: system|user|assistant, tekst}');
+    if (msgs.reduce((n, m) => n + m.content.length, 0) > LLM_GRENZEN.tekens) throw new Error('bad llm.chat params: te veel tekst (max ' + LLM_GRENZEN.tekens + ' tekens)');
+    const t = Number(temperatuur);
+    const begin = Date.now();
+    const j = await llmFetch(cfg, '/api/chat', { model, messages: msgs, stream: false, options: Number.isFinite(t) ? { temperature: Math.min(2, Math.max(0, t)) } : {} }, LLM_GRENZEN.msChat);
+    const antwoord = String(j?.message?.content ?? '').slice(0, LLM_GRENZEN.antwoordTekens);
+    return { model, antwoord, ingekort: String(j?.message?.content ?? '').length > LLM_GRENZEN.antwoordTekens, duurMs: Date.now() - begin, tokens: { vraag: Number(j?.prompt_eval_count) || 0, antwoord: Number(j?.eval_count) || 0 } };
+  },
+};
+async function llmConfig(args) {
+  let cfg; try { cfg = loadConfig(); } catch { die('спершу pair'); }
+  const stand = args._[1];
+  if (stand === 'off') { cfg.llm = { ...llmDefaults(cfg.llm), enabled: false }; saveConfig(cfg); console.log('Локальні моделі вимкнено. / Lokale modellen uit. Перезапустіть агента.'); return; }
+  if (stand !== 'on') die('usage: llm-config on [--url http://127.0.0.1:11434] [--modellen naam1,naam2] | llm-config off');
+  if (args.url && !llmUrlOk(args.url)) die('--url: лише адреса цього ПК (127.0.0.1, localhost або ::1) / alleen een adres op deze pc');
+  const modellen = typeof args.modellen === 'string' ? args.modellen.split(',').map((m) => m.trim()).filter(Boolean) : [];
+  if (modellen.some((m) => !MODEL_RE.test(m))) die('--modellen: лише літери, цифри та . _ : / -');
+  cfg.llm = llmDefaults({ enabled: true, url: args.url ?? cfg.llm?.url, modellen });
+  saveConfig(cfg);
+  const proef = await llmHandlers['llm.models'](cfg).catch((e) => ({ bereikbaar: false, fout: e.message, modellen: [] }));
+  console.log(proef.bereikbaar
+    ? 'Локальні моделі увімкнено: ' + cfg.llm.url + ' · знайдено моделей: ' + proef.modellen.length + (proef.modellen.length ? ' (' + proef.modellen.map((m) => m.naam).join(', ') + ')' : ' — завантажте модель: ollama pull llama3.2')
+    : 'Увімкнено, але Ollama не відповідає за адресою ' + cfg.llm.url + ' (' + (proef.fout || '') + '). Встановіть Ollama з https://ollama.com і запустіть його.');
+  console.log(modellen.length ? 'Дозволені моделі: ' + modellen.join(', ') : 'Дозволені всі встановлені моделі (обмежити: --modellen naam1,naam2).');
+  console.log('Перезапустіть агента (node agent.mjs run).');
+}
 // ---------- command handlers ----------
 const handlers = {
   async 'sys.info'(cfg) {
@@ -1384,6 +1467,7 @@ const handlers = {
   },
 };
 Object.assign(handlers, appHandlers);
+Object.assign(handlers, llmHandlers);
 handlers['term.open'] = termOpen;
 handlers['term.exec'] = termExec;
 export { handlers, autoDockerfile as _autoDockerfile, termBericht as _termBericht, termSessies as _termSessies };
@@ -1532,6 +1616,14 @@ async function selftest(args) {
     check('rechten: uitgezette opdracht is uit, andere blijven aan', !rechtAan('exec') && !rechtAan('fs.search') && rechtAan('fs.read'));
     check('rechten: uitgezette opdracht komt niet in capabilities', !capabilities([work], []).commands.includes('exec') && capabilities([work], []).commands.includes('fs.stat'));
     REC = {};
+    // 0.9.0: lokale modellen — standaard uit, alleen een adres op deze machine, uit = geen llm.* in capabilities.
+    check('llm: standaard uit, geen llm.* in capabilities', !capabilities([work], []).commands.some((c) => c.startsWith('llm.')) && capabilities([work], []).llm.aan === false);
+    check('llm: aan → llm.models en llm.chat in capabilities', ['llm.models', 'llm.chat'].every((c) => capabilities([work], [], [], null, null, { enabled: true }).commands.includes(c)));
+    check('llm: alleen adressen op deze machine', llmUrlOk('http://127.0.0.1:11434') && llmUrlOk('http://localhost:11434') && llmUrlOk('http://[::1]:11434')
+      && !llmUrlOk('http://192.168.1.5:11434') && !llmUrlOk('https://ollama.example.com') && !llmUrlOk('http://127.0.0.1.nip.io:11434') && !llmUrlOk('http://u:p@127.0.0.1:11434') && !llmUrlOk('file:///etc/passwd'));
+    check('llm: uit → llm.chat geweigerd', (await geweigerd(() => handlers['llm.chat']({ llm: { enabled: false } }, { model: 'x', berichten: [{ rol: 'user', tekst: 'hoi' }] }), /switched off/)) === true);
+    check('llm: model buiten de lijst geweigerd', (await geweigerd(() => handlers['llm.chat']({ llm: { enabled: true, modellen: ['a'] } }, { model: 'b', berichten: [{ rol: 'user', tekst: 'hoi' }] }), /not allowed/)) === true);
+    check('llm: ongeldige berichten geweigerd', (await geweigerd(() => handlers['llm.chat']({ llm: { enabled: true } }, { model: 'a', berichten: [{ rol: 'tool', tekst: 'x' }] }), /bad llm\.chat/)) === true);
   } catch (e) {
     check('onverwachte fout', false, e.message);
   } finally {
@@ -1572,8 +1664,8 @@ function run() {
     termKanaal = ws;
     let pinger = null;
     ws.onopen = () => {
-      ws.send(JSON.stringify({ t: 'auth', ...(t ? { ticket: t } : { token: cfg.token }), version: VERSION, capabilities: capabilities(cfg.roots, cfg.allow, cfg.readonlyRoots, cfg.apps, cfg.terminal) }));
-      pinger = setInterval(() => { try { ws.send(JSON.stringify({ t: 'pong', version: VERSION, capabilities: capabilities(cfg.roots, cfg.allow, cfg.readonlyRoots, cfg.apps, cfg.terminal) })); } catch { /* dicht */ } }, 20_000);
+      ws.send(JSON.stringify({ t: 'auth', ...(t ? { ticket: t } : { token: cfg.token }), version: VERSION, capabilities: capabilities(cfg.roots, cfg.allow, cfg.readonlyRoots, cfg.apps, cfg.terminal, cfg.llm) }));
+      pinger = setInterval(() => { try { ws.send(JSON.stringify({ t: 'pong', version: VERSION, capabilities: capabilities(cfg.roots, cfg.allow, cfg.readonlyRoots, cfg.apps, cfg.terminal, cfg.llm) })); } catch { /* dicht */ } }, 20_000);
     };
     const stuurMelding = (data) => {
       if (ws.readyState !== 1) return;
@@ -1604,7 +1696,7 @@ function run() {
           bericht: `Вільно ОЗП: ${vrijMb} MB · Дозволених тек: ${cfg.roots?.length || 0} / Vrij RAM: ${vrijMb} MB · Mappen: ${cfg.roots?.length || 0}`,
         });
       }
-      else if (msg.t === 'ping') ws.send(JSON.stringify({ t: 'pong', version: VERSION, capabilities: capabilities(cfg.roots, cfg.allow, cfg.readonlyRoots, cfg.apps, cfg.terminal) }));
+      else if (msg.t === 'ping') ws.send(JSON.stringify({ t: 'pong', version: VERSION, capabilities: capabilities(cfg.roots, cfg.allow, cfg.readonlyRoots, cfg.apps, cfg.terminal, cfg.llm) }));
       else if (msg.t === 'stop' || msg.type === 'noodstop') {
         console.log('[agent] Стоп: усі дозволи відкликано на сайті');
         stuurMelding({ sleutel: `pc-agent:stop:${Date.now()}`, soort: 'beveiliging', ernst: 'warning', titel: 'Аварійна зупинка ПК-агента / Noodstop van pc-agent', bericht: 'Усі дозволи відкликано на сайті. / Alle machtigingen ingetrokken op de site.' });
@@ -1684,5 +1776,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   else if (cmd === 'apps-config') await appsConfig(args);
   else if (cmd === 'terminal-config') await terminalConfig(args);
   else if (cmd === 'rechten') rechtenCmd(args);
-  else die('usage: node agent.mjs <pair|run|selftest|apps-config|terminal-config|rechten>');
+  else if (cmd === 'llm-config') await llmConfig(args);
+  else die('usage: node agent.mjs <pair|run|selftest|apps-config|terminal-config|llm-config|rechten>');
 }

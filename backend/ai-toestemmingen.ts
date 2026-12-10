@@ -23,6 +23,8 @@ export const CAPABILITIES = [
   // 0110 (zone E): 'browser.console' (console + netwerk, tot dan onder browser.read) en 'browser.script' (evaluate_script via de debugger).
   'browser.read', 'browser.navigate', 'browser.interact', 'browser.screenshot', 'browser.console', 'browser.debug', 'browser.script',
   'machine.read', 'machine.write', 'machine.exec', 'machine.docker',
+  // PAI-BROWSER (0391): een lokaal taalmodel op het eigen apparaat laten rekenen (Ollama via de pc-agent). Leest geen bestanden.
+  'llm.run',
 ] as const;
 export type Capability = typeof CAPABILITIES[number];
 export const isCapability = (v: unknown): v is Capability => typeof v === 'string' && (CAPABILITIES as readonly string[]).includes(v);
@@ -46,6 +48,7 @@ export const TYPE_CAPABILITY: Readonly<Record<string, Capability>> = Object.free
   'browser.screenshot': 'browser.screenshot', 'browser.deep_diagnostics': 'browser.debug', 'browser.script': 'browser.script',
   'fs.read': 'machine.read', 'fs.list': 'machine.read', 'fs.stat': 'machine.read', 'fs.search': 'machine.read', 'sys.info': 'machine.read', 'sys.metrics': 'machine.read', 'docker.ps': 'machine.read',
   'fs.write': 'machine.write', 'exec': 'machine.exec', 'docker.manage': 'machine.docker',
+  'llm.models': 'llm.run', 'llm.chat': 'llm.run',
   // «Додатки»: bekijken = lezen; uitrollen, terugdraaien, stoppen, route en geheimen = containerbeheer (destructief, verse goedkeuring).
   'apps.list': 'machine.read', 'apps.status': 'machine.read', 'apps.logs': 'machine.read', 'apps.versions': 'machine.read', 'apps.secret.list': 'machine.read',
   'apps.deploy': 'machine.docker', 'apps.rollback': 'machine.docker', 'apps.control': 'machine.docker', 'apps.route': 'machine.docker',

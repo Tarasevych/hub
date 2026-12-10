@@ -29,6 +29,7 @@ export const sessionBody = (service = standaardAgentenService()) => ({ service, 
 export const COMMAND_LABELS: Record<string, [string, string]> = {
   'fs.read': ['Читання файлу', 'Bestand lezen'], 'fs.list': ['Перегляд теки', 'Map bekijken'], 'fs.write': ['Запис файлу', 'Bestand schrijven'],
   exec: ['Виконання команди', 'Commando uitvoeren'], 'sys.info': ['Інформація про пристрій', 'Apparaatinformatie'], 'sys.metrics': ['Метрики системи', 'Systeemmetrics'],
+  'llm.models': ['Локальні моделі', 'Lokale modellen'], 'llm.chat': ['Запит до локальної моделі', 'Vraag aan het lokale model'],
   'docker.ps': ['Список контейнерів', 'Containerlijst'], 'docker.manage': ['Керування контейнером', 'Container beheren'],
   'apps.deploy': ['Розгортання додатка', 'App uitrollen'], 'apps.status': ['Хід розгортання', 'Voortgang uitrol'], 'apps.list': ['Список додатків', 'Lijst van apps'],
   'apps.logs': ['Журнал додатка', 'Logboek van een app'], 'apps.versions': ['Версії додатка', 'Versies van een app'], 'apps.rollback': ['Відкат додатка', 'App terugdraaien'],
