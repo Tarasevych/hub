@@ -156,7 +156,7 @@ import { remoteRoutes } from './extern-routes';
 import { sshCaRoutes } from './ssh-ca-routes';
 import { beheerJournaalRoutes } from './beheer-journaal-routes'; import { eenKeerPer as journaalEenKeerPer, maskeerDetailsVoorKijker } from './beheer-journaal';
 // 21.10.2026 — «Запити ШІ на підтвердження» (één wachtrij, migratie 0098) en de zes privé-rechten die «у розробці» stonden.
-import { aiBevestigingRoutes } from './ai-bevestiging-routes'; import { devRechtenGebruikerRoutes } from './dev-rechten-gebruiker'; import { proactiefRoutes } from './proactief';
+import { aiBevestigingRoutes } from './ai-bevestiging-routes'; import { devRechtenGebruikerRoutes } from './dev-rechten-gebruiker'; import { proactiefRoutes } from './proactief'; import { samenhangRoutes } from './samenhang/routes';
 import { uitrolGoedkeuringRoutes, isEigenaar as uitrolIsEigenaar } from './uitrol-goedkeuring'; import { uitrolStroomRoutes } from './uitrol-stroom'; import { uitrolDiagnoseRunRoutes } from './uitrol-diagnose-run'; import { uitrolBronRoutes } from './uitrol-bron'; import { uitrolGithubRoutes } from './uitrol-github'; import { uitrolTelegramRoutes } from './uitrol-telegram'; import { uitrolGithubOntvangenRoutes } from './uitrol-github-ontvangen';
 import { aiBeleidRoutes } from './ai-beleid';
 import { eigenaarBesluitRoutes } from './eigenaar-besluit'; // besluiten van de eigenaar met passkey (zone B 22.10.2026, §15)
@@ -993,6 +993,7 @@ export const handler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuim
   // Bevestigen of weigeren wat een AI voorstelde (mail verzenden, delen, …): alleen de mens zelf, in de ruimte van het verzoek; hoog risico = verse passkey.
   ...aiBevestigingRoutes({ requireSession: ownerRequireSession as never, sterkeStapOp: sterkeStapOpVereist as never, stapOp: stapOpVereist as never }),
   ...proactiefRoutes({ requireSession: ownerRequireSession as never, sterkeStapOp: sterkeStapOpVereist as never }),  // PROACTIEF-002: /api/owner/proactief/…
+  ...samenhangRoutes({ requireSession: ownerRequireSession as never }),  // SAMENHANG-002: /api/owner/proactief/samenhang (hele site)
   // «Надати доступ» bij Google (incrementele toestemming), de stand per dienst en de fotokiezer voor één verzoek.
   ...devRechtenGebruikerRoutes({ requireSession: ownerRequireSession as never }),
   ...uitrolDiagnoseRunRoutes({ requireSession: ownerRequireSession as never }),

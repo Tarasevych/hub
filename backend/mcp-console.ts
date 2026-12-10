@@ -27,7 +27,7 @@ import { aiPoortNu, ruimteUitVerzoek } from "./ai-ruimte-poort";
 import { veiligeToolFout } from "./mcp-console-fout"; /* SEC-002 toets-g10d №5 */
 import { leesStaat } from "./ai-site-schakelaars";
 import { connectGeweigerd, klantUit, verbindingGeweigerd } from "../shared/ai-agent-bord";
-import { geefStandaard, isOntbrekendeTabel, magTool, verwijderToegang } from "./ai-toegang";
+import { geefStandaard, isOntbrekendeTabel, leesToegang, magTool, verwijderToegang, zetToegang } from "./ai-toegang";
 import { RUIMTE_GESCHEIDEN, ruimteOf, toolInRuimte, type AiRuimte } from "../shared/ai-ruimte";
 import { scopeVoorTool } from "../shared/ai-toegang";
 import { beslissing, weigerTekst } from "./ai-beleid";
@@ -191,6 +191,47 @@ export async function issuePriveToken(userId: string, name: string, agent: 'zcod
 }
 
 /** Agenttoken van deze gebruiker (voor de toegangs-tab «Доступ ШІ»): id + naam + ruimte, nooit het geheim. */
+/**
+ * TERMIJN-001 / SAMENHANG (t529u): een bestaand tvh_-token opnieuw uitgeven met een gekozen termijn (1/7/30/90 dagen of «Завжди»).
+ * Zelfde naam, ruimte, binding (agent) en rechten (ai_toegang wordt gekopieerd); het oude token werkt meteen niet meer. Het nieuwe
+ * geheim komt één keer terug. Dit is de route van de sleutelpagina zelf; de samenhangmelding roept precies deze aan.
+ * Перевипуск ключа tvh_ з обраним строком: та сама назва, простір, прив'язка й права; старий ключ одразу перестає діяти.
+ */
+export async function vernieuwPriveToken(userId: string, id: string, termijn: SiteTermijn, ruimte: AiRuimte | null = null): Promise<{ oud: Record<string, unknown>; nieuw: Record<string, unknown>; token: string }> {
+  const minuten = termijnMinuten(termijn);
+  const raw = `tvh_${randomBytes(24).toString("base64url")}`;
+  const uit = await alsGebruiker(userId, async (q) => {
+    const oud = (await q("SELECT * FROM app.mcp_console_tokens WHERE id::text = $1 AND user_id = $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) FOR UPDATE", [id, userId])).rows[0];
+    if (!oud) return null;
+    if (ruimte && oud.ruimte !== ruimte) throw new Error("RUIMTE_ANDERS");
+    await q("UPDATE app.mcp_console_tokens SET revoked_at = now() WHERE id = $1", [oud.id]);
+    const nieuw = (await q(`INSERT INTO app.mcp_console_tokens (user_id, name, prefix, token_hash, expires_at, ruimte, agent, scopes)
+      VALUES ($1, $2, $3, $4, ${EINDE_SQL.split('@MIN@').join('$5')}, $6, $7, $8) RETURNING *`,
+      [userId, oud.name, raw.slice(0, 12), sha(raw), minuten, oud.ruimte, oud.agent ?? null, oud.scopes])).rows[0];
+    return { oud, nieuw };
+  });
+  if (!uit) throw new Error("TOKEN_NOT_FOUND");
+  // Rechten (app.ai_toegang, alleen via de systeemlezer van ai-toegang.ts) meenemen naar de nieuwe sleutel.
+  const rechten = await leesToegang({ soort: 'agenttoken', id: String(uit.oud.id) }).catch(() => [] as string[]);
+  if (rechten.length) await zetToegang(userId, { soort: 'agenttoken', id: String(uit.nieuw.id) }, rechten);
+  try {
+    await auditToevoegen({ ownerId: userId, actorId: userId, action: "mcp_console_token_reissued", type: "ai", result: "ok",
+      details: { oudTokenId: uit.oud.id, tokenId: uit.nieuw.id, name: uit.oud.name, ruimte: uit.oud.ruimte, termijn } });
+  } catch (err) {
+    // Geen journaalregel → alles terug zoals het was (oude sleutel blijft werken, de nieuwe bestaat niet).
+    console.error("[mcp-console] vernieuwen teruggedraaid, journaalregel mislukt:", String((err as Error)?.message || err).slice(0, 200));
+    await alsGebruiker(userId, async (q) => {
+      await q("UPDATE app.mcp_console_tokens SET revoked_at = now() WHERE id = $1", [uit.nieuw.id]);
+      await q("UPDATE app.mcp_console_tokens SET revoked_at = NULL WHERE id = $1", [uit.oud.id]);
+    }).catch(() => undefined);
+    await verwijderToegang({ soort: 'agenttoken', id: String(uit.nieuw.id) }).catch(() => undefined);
+    throw new Error("JOURNAAL_NIET_BESCHIKBAAR");
+  }
+  await verwijderToegang({ soort: 'agenttoken', id: String(uit.oud.id) }).catch(() => undefined);
+  await meldBeveiligingsWijziging(userId, "ai-token", { naam: String(uit.oud.name || "") }).catch(() => undefined);
+  return { oud: tokenOut(uit.oud), nieuw: tokenOut(uit.nieuw), token: raw };
+}
+
 export async function agentTokenVanGebruiker(userId: string, id: string): Promise<{ id: string; name: string; ruimte: AiRuimte } | null> {
   const { rows } = await getPool("systeem").query(
     `SELECT id::text AS id, name, ruimte FROM app.mcp_console_tokens
@@ -790,6 +831,24 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       await auditToevoegen({ ownerId: auth.user.id, actorId: auth.user.id, action: "mcp_console_token_revoked", type: "ai", result: "ok", details: { tokenId: String(bodyOf(ctx.body).id || ""), name: String(weg.name || ""), prefix: String(weg.prefix || "") } }).catch(() => undefined);
       await meldBeveiligingsWijziging(auth.user.id, "ai-token-ingetrokken", { naam: String(weg.name || "") }); /* SEC-002 privacy-logboek-03 */
       return json({ ok: true });
+    })],
+    // TERMIJN-001 / SAMENHANG: sleutel opnieuw uitgeven met de gekozen termijn (knop «Перевипустити» en de samenhangmelding).
+    "POST /api/mcp/tokens/vernieuwen": [gate("member", { stepUp: true }, async (ctx, auth) => {
+      const b = bodyOf(ctx.body);
+      if (!isSiteTermijn(b.termijn)) return error("TERMIJN_KEUZE_NODIG", 400);
+      const poort = await ruimteUitVerzoek(auth.user, b);
+      if ("fout" in poort) return error(poort.fout, poort.status);
+      try {
+        const uit = await vernieuwPriveToken(auth.user.id, String(b.id || ""), b.termijn, poort.ruimte);
+        await logCall(auth.user.id, { method: "token.reissue", detail: String(uit.nieuw.name || ""), ...wie(ctx, auth), ok: true, ms: 0 });
+        return json({ ok: true, vervangen: uit.oud.id, token: { ...uit.nieuw, token: uit.token } });
+      } catch (err) {
+        const code = (err as Error).message;
+        if (code === "TOKEN_NOT_FOUND") return error(code, 404);
+        if (code === "RUIMTE_ANDERS") return error(code, 409);
+        if (code === "JOURNAAL_NIET_BESCHIKBAAR") return error(code, 503, { retryAfter: 60 });
+        throw err;
+      }
     })],
     "POST /api/mcp/call": [gate("member", {}, async (ctx, auth) => {
       const data = bodyOf(ctx.body);
