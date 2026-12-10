@@ -72,13 +72,13 @@ export async function actieveKoppelingen(userId: string, agent?: AgentSlug) {
   const { rows } = await q(
     `SELECT t.id::text AS id, t.agent, t.client_name, t.created_at, t.last_used_at, t.refresh_expires_at, t.duur, r.kanten, r.sleutels
        FROM app.mcp_oauth_tokens t LEFT JOIN app.connector_v2_rechten r ON r.grant_id = t.id
-      WHERE t.user_id = $1 AND t.agent IS NOT NULL AND t.revoked_at IS NULL AND t.refresh_expires_at > now() AND ($2::text IS NULL OR t.agent = $2)
+      WHERE t.user_id = $1 AND t.agent IS NOT NULL AND t.revoked_at IS NULL AND (t.refresh_expires_at IS NULL OR t.refresh_expires_at > now()) AND ($2::text IS NULL OR t.agent = $2)
       ORDER BY t.created_at DESC`, [userId, agent ?? null]);
   return rows.filter((r) => isAgentSlug(r.agent)).map((r) => {
     const kanten = ((r.kanten as string[] | null) ?? []).filter(isKant);
     return {
       id: String(r.id), agent: r.agent as AgentSlug, clientName: String(r.client_name), createdAt: new Date(r.created_at).getTime(),
-      lastUsedAt: r.last_used_at ? new Date(r.last_used_at).getTime() : null, expiresAt: new Date(r.refresh_expires_at).getTime(), duur: r.duur ?? null,
+      lastUsedAt: r.last_used_at ? new Date(r.last_used_at).getTime() : null, expiresAt: r.refresh_expires_at ? new Date(r.refresh_expires_at).getTime() : null, duur: r.duur ?? null,
       kanten, sleutels: schoon((r.sleutels as string[] | null) ?? [], kanten),
     };
   });

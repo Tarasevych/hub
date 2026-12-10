@@ -259,7 +259,7 @@ export type WerkbladAiToegangOverzicht = {
     browsersActief: number;
   };
   verbindingen: Array<{ id: string; naam: string; scope: string; laatstGebruiktOp: number }>;
-  toestemmingen: Array<{ id: string; agentId: string; mogelijkheid: string; altijd: boolean; verlooptOp: number }>;
+  toestemmingen: Array<{ id: string; agentId: string; mogelijkheid: string; altijd: boolean; verlooptOp: number | null }>;
   apparaten: Array<{ id: string; naam: string; platform: string; online: boolean; laatstGezienOp: number }>;
   browser: { totaal: number; actief: number };
 };
@@ -281,7 +281,7 @@ export async function werkbladAiToegangSamenvatting(lade: Lade): Promise<Werkbla
       ? (await q(
           `SELECT id, agent_id, capability, always, expires_at
              FROM app.ai_grants
-            WHERE user_id = $1 AND agent_id = ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at > now()
+            WHERE user_id = $1 AND agent_id = ANY($2::uuid[]) AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
             ORDER BY granted_at DESC
             LIMIT 30`,
           [lade.userId, ids],
@@ -297,7 +297,7 @@ export async function werkbladAiToegangSamenvatting(lade: Lade): Promise<Werkbla
     sysPool.query(
       `SELECT id, client_name, scope, last_used_at, created_at
          FROM app.mcp_oauth_tokens
-        WHERE ${agentWaar} AND revoked_at IS NULL AND refresh_expires_at > now()
+        WHERE ${agentWaar} AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())
         ORDER BY created_at DESC
         LIMIT 20`,
       [lade.userId],
@@ -338,7 +338,7 @@ export async function werkbladAiToegangSamenvatting(lade: Lade): Promise<Werkbla
     agentId: String(g.agent_id),
     mogelijkheid: String(g.capability || '').slice(0, 48),
     altijd: g.always === true,
-    verlooptOp: g.expires_at ? new Date(String(g.expires_at)).getTime() : 0,
+    verlooptOp: g.expires_at ? new Date(String(g.expires_at)).getTime() : null, // null = zonder einde (TERMIJN-001)
   }));
 
   return {

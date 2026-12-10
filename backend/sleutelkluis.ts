@@ -124,7 +124,7 @@ let houderLeeft: (h: Houder) => Promise<boolean> = async (h) => {
       return true;
     }
     if (h.soort === 'grant') {
-      const r = await sys().query(`SELECT 1 FROM app.mcp_oauth_tokens WHERE id::text = $1 AND revoked_at IS NULL AND refresh_expires_at > now()`, [h.id]);
+      const r = await sys().query(`SELECT 1 FROM app.mcp_oauth_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, [h.id]);
       return (r.rowCount ?? 0) > 0;
     }
     return true;
@@ -416,10 +416,10 @@ export async function ontgrendelMetPasskey(lade: KluisLade, passkeyId: string, d
 // ------------------------------------------------------------------------------------------------ AI-verbinding (grant)
 const GRANT_DELEN = ['toegang', 'vernieuw'] as const;
 type GrantDeel = typeof GRANT_DELEN[number];
-async function grantLade(grantId: string): Promise<(KluisLade & { tot: number }) | null> {
-  const r = await sys().query(`SELECT user_id, ruimte, refresh_expires_at FROM app.mcp_oauth_tokens WHERE id::text = $1 AND revoked_at IS NULL AND refresh_expires_at > now()`, [grantId]);
+async function grantLade(grantId: string): Promise<(KluisLade & { tot: number | null }) | null> {
+  const r = await sys().query(`SELECT user_id, ruimte, refresh_expires_at FROM app.mcp_oauth_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, [grantId]);
   const rij = r.rows[0];
-  return rij ? { userId: String(rij.user_id), ruimte: ruimteOf(rij.ruimte), tot: new Date(rij.refresh_expires_at).getTime() } : null;
+  return rij ? { userId: String(rij.user_id), ruimte: ruimteOf(rij.ruimte), tot: rij.refresh_expires_at ? new Date(rij.refresh_expires_at).getTime() : null } : null;
 }
 /**
  * Bij uitgifte van een AI-verbinding (mens aanwezig, sleutel open): twee omslagen onder het token. Staat de sleutel niet open of
@@ -440,7 +440,7 @@ export async function grantVerzegelen(grantId: string, tokens: { toegang: string
       nul(kek);
     }
     // De verbinding zelf houdt de sleutel open zolang zij geldig is (besluit van de eigenaar: agenten werken zonder sessie).
-    await sleutelOpenen(lade, dek, { soort: 'grant', id: grantId, tot: lade.tot });
+    await sleutelOpenen(lade, dek, { soort: 'grant', id: grantId, tot: lade.tot ?? Number.POSITIVE_INFINITY });
   } finally { nul(dek); }
   return true;
 }
@@ -458,7 +458,7 @@ export async function grantOpenen(grantId: string, deel: GrantDeel, token: strin
     const kek = kekUitToken(token, p);
     const dek = omslagOpenen(kek, rij.envelop, omslagAad(lade.userId, lade.ruimte, 'grant', grantId, deel));
     nul(kek);
-    await sleutelOpenen(lade, dek, { soort: 'grant', id: grantId, tot: lade.tot });
+    await sleutelOpenen(lade, dek, { soort: 'grant', id: grantId, tot: lade.tot ?? Number.POSITIVE_INFINITY });
     nul(dek);
     void omslagGebruikt(rij.id);
     return true;
@@ -480,7 +480,7 @@ export async function grantRoteren(grantId: string, oudVernieuw: string, nieuw: 
       await omslagSchrijven(lade, 'grant', grantId, deel, { kdf: 'hkdf' }, omslaan(kek, dek, omslagAad(lade.userId, lade.ruimte, 'grant', grantId, deel)));
       nul(kek);
     }
-    await sleutelOpenen(lade, dek, { soort: 'grant', id: grantId, tot: lade.tot });
+    await sleutelOpenen(lade, dek, { soort: 'grant', id: grantId, tot: lade.tot ?? Number.POSITIVE_INFINITY });
   } finally { nul(dek); }
   return true;
 }

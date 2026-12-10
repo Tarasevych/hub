@@ -357,11 +357,12 @@ export function createAgentRoutes(deps: Deps) {
       const nu = Date.now();
       const tellers: Record<string, { actief: number; altijd: number; eersteEinde: number | null }> = {};
       for (const g of lijst) {
-        const eind = new Date(g.expires_at).getTime();
-        if (g.revoked_at || eind <= nu) continue;
+        // TERMIJN-001: expires_at NULL = zonder einde; telt als actief en geeft geen «eerste einde».
+        const eind = g.expires_at ? new Date(g.expires_at).getTime() : null;
+        if (g.revoked_at || (eind !== null && eind <= nu)) continue;
         const t = (tellers[g.agent_id] ??= { actief: 0, altijd: 0, eersteEinde: null });
         t.actief += 1; if (g.always) t.altijd += 1;
-        t.eersteEinde = t.eersteEinde === null ? eind : Math.min(t.eersteEinde, eind);
+        if (eind !== null) t.eersteEinde = t.eersteEinde === null ? eind : Math.min(t.eersteEinde, eind);
       }
       return deps.respond({
         oauth,
@@ -395,13 +396,14 @@ export function createAgentRoutes(deps: Deps) {
       if (!voor) {
         // Verlopen (niet ingetrokken) in de laatste 90 dagen: als gebeurtenis op het moment van verlopen.
         for (const g of alle) {
+          if (!g.expires_at) continue; // zonder einde verloopt nooit
           const eind = new Date(g.expires_at).getTime();
           if (g.revoked_at || eind > nu || eind < nu - 90 * 86_400_000) continue;
           const a = namen.agents.get(g.agent_id);
           items.push({ id: `verlopen:${g.id}`, at: eind, actie: 'ai_grant_expired', soort: 'toestemming', resultaat: 'ok', onderwerp: { id: g.agent_id, naam: a?.name ?? '', soort: 'apparaat', platform: a?.platform ?? null }, details: { grantId: g.id, capability: g.capability, always: g.always, preset: g.preset }, ipHash: null, apparaat: null, dienst: null });
         }
         for (const g of oauth) {
-          if (g.status !== 'expired' || g.expiresAt < nu - 90 * 86_400_000) continue;
+          if (g.status !== 'expired' || g.expiresAt === null || g.expiresAt < nu - 90 * 86_400_000) continue;
           items.push({ id: `verlopen-oauth:${g.id}`, at: g.expiresAt, actie: 'owner.mcp.grant.expired', soort: 'ai', resultaat: 'ok', onderwerp: { id: g.id, naam: g.clientName, soort: 'ai', platform: null }, details: { grantId: g.id, clientName: g.clientName, scope: g.scope }, ipHash: null, apparaat: null, dienst: null });
         }
       }
@@ -563,10 +565,10 @@ export function createAgentRoutes(deps: Deps) {
       return deps.respond({
         settings: { capabilities: settings.capabilities, epoch: settings.epoch, blocked: !!settings.blocked_at },
         grants: list.map((g) => ({ id: g.id, agentId: g.agent_id, capability: g.capability, domains: g.scope?.domains ?? [], always: g.always, preset: g.preset,
-          grantedAt: new Date(g.granted_at).getTime(), expiresAt: new Date(g.expires_at).getTime(), revokedAt: g.revoked_at ? new Date(g.revoked_at).getTime() : null })),
+          grantedAt: new Date(g.granted_at).getTime(), expiresAt: g.expires_at ? new Date(g.expires_at).getTime() : null, termijn: g.termijn ?? null, revokedAt: g.revoked_at ? new Date(g.revoked_at).getTime() : null })),
         agents: agents.map((a) => ({ id: a.id, name: a.name, platform: a.platform, online: agentOnline(a.id), version: a.agent_version ?? null,
           lastSeenAt: a.last_seen_at ? new Date(a.last_seen_at).getTime() : null, tokenExpiresAt: a.token_expires_at ? new Date(a.token_expires_at).getTime() : null })),
-        catalog: { capabilities: grants.CAPABILITIES, destructive: [...grants.DESTRUCTIVE], presets: grants.PRESETS, limits: grants.GRANT_LIMITS },
+        catalog: { capabilities: grants.CAPABILITIES.filter((c) => !grants.isProactiefCapability(c)), destructive: [...grants.DESTRUCTIVE], presets: grants.PRESETS, limits: grants.GRANT_LIMITS, termijnen: grants.GRANT_LIMITS.termijnen },
       });
     }],
     'POST /api/owner/ai/grants/add': [async (ctx: any) => {
@@ -575,13 +577,13 @@ export function createAgentRoutes(deps: Deps) {
       const b = deps.body(ctx.body);
       const list = Array.isArray(b.grants) ? b.grants as any[] : [b];
       if (!list.length || list.length > 20) return deps.fail('GRANTS_INVALID', 400);
-      // 'altijd' krijgt daarbij nog een vervaldatum (zie ai-grants).
+      // TERMIJN-001: de mens kiest de termijn (1/7/30/90 dagen of «Завжди» = zonder einde); geen verborgen vervaldatum.
       // SEC-002 extensie-02 (na de toets g10a-2): ELK nieuw AI-recht vraagt een verse bevestiging van de mens — ook machine.read of
       // browser.read. Vroeger alleen «altijd»/destructief: een AI met «Клік і введення» gaf zichzelf zo leesrechten op de pc met één
       // (script)klik. Het pad /ai/grants/… wordt nooit «onthouden» (actieVoorPad = 'onbekend').
       { const su = await stepUp(ctx, auth); if (su) return su; }
       try {
-        const out = await grants.addGrants(auth.user.id, auth.user.id, list.map((g) => ({ agentId: String(g.agentId || ''), capability: g.capability, domains: g.domains, always: g.always === true, minutes: g.minutes == null ? undefined : Number(g.minutes) })), { steppedUp: true });
+        const out = await grants.addGrants(auth.user.id, auth.user.id, list.map((g) => ({ agentId: String(g.agentId || ''), capability: g.capability, domains: g.domains, always: g.always === true, ...(g.termijn !== undefined ? { termijn: g.termijn } : {}), minutes: g.minutes == null ? undefined : Number(g.minutes) })).filter((g) => !grants.isProactiefCapability(g.capability)), { steppedUp: true });
         return deps.respond({ ok: true, epoch: out.epoch, ids: out.grants.map((g) => g.id) });
       } catch (err) { return deps.fail((err as Error).message, 400); }
     }],

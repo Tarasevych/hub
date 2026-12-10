@@ -1652,8 +1652,8 @@ export async function leesBeheerOverzicht(userId: string, lade: Lade) {
     leesDienstenGereedheid(lade),
     externMcp.store.lijst(userId, lade.ruimte).catch(() => []),
     getPool('systeem').query(
-      `SELECT count(*) FILTER (WHERE revoked_at IS NULL AND refresh_expires_at > now())::int AS actief,
-              count(*) FILTER (WHERE agent IS NOT NULL AND revoked_at IS NULL AND refresh_expires_at > now())::int AS v2_actief,
+      `SELECT count(*) FILTER (WHERE revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()))::int AS actief,
+              count(*) FILTER (WHERE agent IS NOT NULL AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now()))::int AS v2_actief,
               count(*) FILTER (WHERE revoked_at IS NOT NULL)::int AS ingetrokken
        FROM app.mcp_oauth_tokens WHERE user_id = $1`,
       [userId],

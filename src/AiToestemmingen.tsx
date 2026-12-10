@@ -9,12 +9,13 @@ import { Help, IconButton, type Tr } from './mcp-ui';
 import { foutTekst } from './agenten/fouten';
 // SEC-002 extensie-02 (g10a-2): rechten geven mag alleen de mens — zone voor de brug van de extensie + alleen een echte klik.
 import { alleenMens, geenAi } from './menselijke-actie';
+import { SITE_TERMIJNEN, SITE_TERMIJN_DAGEN, SITE_TERMIJN_NAAM, isSiteTermijn, type SiteTermijn } from '../shared/termijnen';
 import './ai-bevestiging/ai-bevestigingen-maquette.css';
 
 type Capability = 'browser.read' | 'browser.navigate' | 'browser.interact' | 'browser.screenshot' | 'browser.console' | 'browser.debug' | 'browser.script' | 'machine.read' | 'machine.write' | 'machine.exec' | 'machine.docker';
-type Grant = { id: string; agentId: string; capability: Capability; domains: string[]; always: boolean; preset: string | null; grantedAt: number; expiresAt: number; revokedAt: number | null };
+type Grant = { id: string; agentId: string; capability: Capability; domains: string[]; always: boolean; preset: string | null; grantedAt: number; /** null = zonder einde («Завжди», TERMIJN-001) */ expiresAt: number | null; termijn?: string | null; revokedAt: number | null };
 type Preset = { uk: string; nl: string; minutes: number; browser: Capability[]; machine: Capability[] };
-type ListResponse = { settings: { blocked: boolean; epoch: number }; grants: Grant[]; catalog: { destructive: Capability[]; presets: Record<string, Preset>; limits: { maxDays: number; alwaysDefaultDays: number } } };
+type ListResponse = { settings: { blocked: boolean; epoch: number }; grants: Grant[]; catalog: { destructive: Capability[]; presets: Record<string, Preset>; limits: { maxDays: number; termijnen?: readonly string[] }; termijnen?: readonly string[] } };
 
 const body = () => ({ service: 'mcp', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
 export const CAP_TEXT: Record<Capability, [string, string, string, string]> = {
@@ -30,7 +31,15 @@ export const CAP_TEXT: Record<Capability, [string, string, string, string]> = {
   'machine.exec': ['Запускати програми', 'Programma\'s starten', 'лише дозволені агентом програми, без оболонки й без -e/-c', 'alleen door de agent toegestane programma\'s, zonder shell en zonder -e/-c'],
   'machine.docker': ['Керувати Docker', 'Docker beheren', 'запуск і зупинка контейнерів', 'containers starten en stoppen'],
 };
-const DURATIONS: Array<[number, string, string]> = [[60, '1 година', '1 uur'], [1440, '1 день', '1 dag'], [10080, '7 днів', '7 dagen'], [43200, '30 днів', '30 dagen'], [129600, '90 днів', '90 dagen']];
+// TERMIJN-001 (10.12.2026): строки, які вибирає людина. «Завжди» = справді без кінця (сервер зберігає expires_at NULL); 1 година — додатково.
+type Keuze = '' | 'u1' | SiteTermijn;
+const KEUZE_NAAM = (k: Exclude<Keuze, ''>): readonly [string, string] => (k === 'u1' ? ['1 година', '1 uur'] as const : SITE_TERMIJN_NAAM[k]);
+const nogActief = (g: { revokedAt: number | null; expiresAt: number | null }) => !g.revokedAt && (g.expiresAt === null || g.expiresAt > Date.now());
+const naamVanMinuten = (m: number): readonly [string, string] | null => {
+  if (m === 60) return KEUZE_NAAM('u1');
+  const t = (Object.keys(SITE_TERMIJN_DAGEN) as Array<keyof typeof SITE_TERMIJN_DAGEN>).find((x) => SITE_TERMIJN_DAGEN[x] * 1440 === m);
+  return t ? SITE_TERMIJN_NAAM[t] : null;
+};
 const when = (ms: number) => new Intl.DateTimeFormat(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms));
 const errText = (tr: Tr, e: unknown, wat?: [string, string]) => foutTekst(e, tr, wat);
 
@@ -99,7 +108,7 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const caps = (Object.keys(CAP_TEXT) as Capability[]).filter((c) => c.startsWith(platform === 'browser' ? 'browser.' : 'machine.'));
   const [cap, setCap] = useState<Capability>(caps[0]);
-  const [minutes, setMinutes] = useState(1440);
+  const [keuze, setKeuze] = useState<Keuze>('');
   const [domains, setDomains] = useState('');
   const [always, setAlways] = useState(false);
   // onChange via een ref: een nieuwe functie per render van de ouder mag NIET opnieuw laden. Dat gaf een eindeloze lus van
@@ -111,7 +120,7 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
     const res = await api.post('/api/owner/ai/grants/list', body());
     const d = res.data as ListResponse;
     setData(d);
-    onChangeRef.current?.(d.grants.filter((g) => g.agentId === agentId && !g.revokedAt && g.expiresAt > Date.now()).length, !!d.settings.blocked);
+    onChangeRef.current?.(d.grants.filter((g) => g.agentId === agentId && nogActief(g)).length, !!d.settings.blocked);
   }, [agentId]);
   useEffect(() => { void load().catch((e) => setNote({ ok: false, text: errText(tr, e, ['Не вдалося завантажити дозволи', 'Toestemmingen laden mislukt']) })); }, [load, versie]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -122,12 +131,13 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
   };
   if (!data) return <p className='hub-meta'>{note?.text || tr('Завантаження дозволів…', 'Toestemmingen laden…')}</p>;
   const destructive = new Set(data.catalog.destructive);
-  const mine = data.grants.filter((g) => g.agentId === agentId && !g.revokedAt && g.expiresAt > Date.now()).sort((a, b) => a.expiresAt - b.expiresAt);
-  const maxDays = data.catalog.limits.maxDays;
+  const mine = data.grants.filter((g) => g.agentId === agentId && nogActief(g)).sort((a, b) => (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity));
+  const termijnen = (data.catalog.termijnen ?? data.catalog.limits.termijnen ?? SITE_TERMIJNEN).filter(isSiteTermijn);
   const domainList = domains.split(/[\s,]+/).map((d) => d.trim().toLowerCase()).filter(Boolean);
   const presets = Object.entries(data.catalog.presets);
   const huidig = mine.length && mine.every((g) => g.preset === mine[0].preset) && data.catalog.presets[mine[0].preset ?? ''] ? String(mine[0].preset) : '';
-  const duur = (m: number) => { const d = DURATIONS.find((x) => x[0] === m); return d ? tr(d[1], d[2]) : tr(`${m} хв`, `${m} min`); };
+  const duur = (m: number) => { const d = naamVanMinuten(m); return d ? tr(d[0], d[1]) : tr(`${m} хв`, `${m} min`); };
+  const keuzeNaam = (k: Keuze) => (k ? tr(...KEUZE_NAAM(k)) : '');
   const capNaam = (c: Capability) => tr(CAP_TEXT[c][0], CAP_TEXT[c][1]);
   const geblokkeerd = data.settings.blocked;
 
@@ -170,7 +180,7 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
                 <tr key={g.id} data-grant={g.capability}>
                   <td><b>{capNaam(g.capability)}</b>{g.always ? <span className='ag-badge ag-warn'><AlwaysIcon size={12} aria-hidden='true' /> {tr('завжди', 'altijd')}</span> : null}</td>
                   <td className='hub-meta'>{g.domains.length ? g.domains.join(', ') : platform === 'browser' ? tr('сайти tarasevych.com', 'sites van tarasevych.com') : tr('дозволені теки й програми', 'toegestane mappen en programma\'s')}{destructive.has(g.capability) && !g.always ? ` · ${tr('кожна дія з підтвердженням', 'elke actie met akkoord')}` : ''}</td>
-                  <td><time dateTime={new Date(g.expiresAt).toISOString()} title={when(g.expiresAt)}>{when(g.expiresAt)}</time></td>
+                  <td>{g.expiresAt === null ? <span>{tr('Завжди — до відкликання або «Стоп»', 'Altijd — tot intrekken of «Стоп»')}</span> : <time dateTime={new Date(g.expiresAt).toISOString()} title={when(g.expiresAt)}>{when(g.expiresAt)}</time>}</td>
                   <td className='ai-tabel-actie'><IconButton tone='danger' icon={busy === g.id ? <Loader2 className='ag-spin' /> : <Square />} disabled={!!busy} onClick={() => void act(g.id, () => api.post('/api/owner/ai/grants/revoke', { ...body(), grantId: g.id }), () => tr(`Дозвіл «${capNaam(g.capability)}» зупинено.`, `Toestemming "${capNaam(g.capability)}" gestopt.`), ['Не вдалося зупинити дозвіл', 'Stoppen mislukt'])}>{tr('Стоп', 'Stop')}</IconButton></td>
                 </tr>
               ))}
@@ -181,15 +191,17 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
 
       <div className='ai-blok' {...geenAi}>
         <div className='ai-blok-kop'><h4>{tr('Окремий дозвіл', 'Losse toestemming')}</h4></div>
-        <form className='ai-grant-form' onSubmit={alleenMens((e: { preventDefault: () => void }) => { e.preventDefault(); void act('add', () => api.post('/api/owner/ai/grants/add', { ...body(), agentId, capability: cap, minutes: always && minutes > maxDays * 1440 ? maxDays * 1440 : minutes, always, ...(platform === 'browser' && domainList.length ? { domains: domainList } : {}) }), () => tr(`Дозвіл «${capNaam(cap)}» додано на ${duur(minutes)}.`, `Toestemming "${capNaam(cap)}" toegevoegd voor ${duur(minutes)}.`), ['Не вдалося додати дозвіл', 'Toevoegen mislukt']);})}>
+        <form className='ai-grant-form' onSubmit={alleenMens((e: { preventDefault: () => void }) => { e.preventDefault(); if (!keuze) { setNote({ ok: false, text: tr('Оберіть строк дозволу.', 'Kies hoe lang de toestemming geldt.') }); return; } void act('add', () => api.post('/api/owner/ai/grants/add', { ...body(), agentId, capability: cap, ...(keuze === 'u1' ? { minutes: 60 } : { termijn: keuze }), always, ...(platform === 'browser' && domainList.length ? { domains: domainList } : {}) }), () => tr(`Дозвіл «${capNaam(cap)}» додано: ${keuzeNaam(keuze)}.`, `Toestemming "${capNaam(cap)}" toegevoegd: ${keuzeNaam(keuze)}.`), ['Не вдалося додати дозвіл', 'Toevoegen mislukt']);})}>
           <label className='ai-veld'><span>{tr('Що', 'Wat')}</span>
             <select value={cap} onChange={(e) => setCap(e.target.value as Capability)} disabled={!!busy}>
               {caps.map((c) => <option key={c} value={c}>{capNaam(c)}</option>)}
             </select>
           </label>
           <label className='ai-veld'><span>{tr('Скільки', 'Hoe lang')}</span>
-            <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} disabled={!!busy}>
-              {DURATIONS.filter((d) => d[0] <= maxDays * 1440).map(([m, uk, nl]) => <option key={m} value={m}>{tr(uk, nl)}</option>)}
+            <select value={keuze} onChange={(e) => setKeuze(e.target.value as Keuze)} disabled={!!busy} required>
+              <option value='' disabled>{tr('Оберіть строк…', 'Kies een termijn…')}</option>
+              <option value='u1'>{tr(...KEUZE_NAAM('u1'))}</option>
+              {termijnen.map((t) => <option key={t} value={t}>{tr(...SITE_TERMIJN_NAAM[t])}</option>)}
             </select>
           </label>
           {platform === 'browser' ? (
@@ -197,12 +209,12 @@ export default function AiToestemmingen({ tr, agentId, platform, onChange, versi
               <input value={domains} onChange={(e) => setDomains(e.target.value)} placeholder='mail.tarasevych.com' disabled={!!busy} />
             </label>
           ) : null}
-          <span className='ai-veld ai-veld-knop'><span aria-hidden='true'>&nbsp;</span><IconButton type='submit' tone='primary' icon={busy === 'add' ? <Loader2 className='ag-spin' /> : <ShieldCheck />} disabled={!!busy || geblokkeerd}>{tr('Дозволити', 'Toestaan')}</IconButton></span>
+          <span className='ai-veld ai-veld-knop'><span aria-hidden='true'>&nbsp;</span><IconButton type='submit' tone='primary' icon={busy === 'add' ? <Loader2 className='ag-spin' /> : <ShieldCheck />} disabled={!!busy || geblokkeerd || !keuze}>{tr('Дозволити', 'Toestaan')}</IconButton></span>
           <small className='hub-meta ai-veld-uitleg'>{tr(CAP_TEXT[cap][2], CAP_TEXT[cap][3])}</small>
           {destructive.has(cap) ? (
             <label className='ai-always'>
               <input type='checkbox' checked={always} onChange={(e) => setAlways(e.target.checked)} disabled={!!busy} />
-              {tr(`Завжди, без підтвердження кожної дії (максимум ${maxDays} днів; потрібне повторне підтвердження входу; записується в журнал)`, `Altijd, zonder akkoord per actie (maximaal ${maxDays} dagen; vraagt een nieuwe bevestiging van de aanmelding; komt in het logboek)`)}
+              {tr('Без підтвердження кожної дії — на весь вибраний строк (потрібне повторне підтвердження входу; записується в журнал; «Стоп» зупиняє одразу)', 'Zonder akkoord per actie — voor de hele gekozen termijn (vraagt een nieuwe bevestiging van de aanmelding; komt in het logboek; «Стоп» stopt meteen)')}
             </label>
           ) : null}
         </form>

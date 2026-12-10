@@ -18,12 +18,18 @@ import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import { grantsSluitenVoorGebruiker } from './sleutelkluis-opruimen';
 import { deurIntrekkenVoorGebruiker } from './mcp-deur-brug';
+import { SITE_TERMIJNEN, isSiteTermijn, termijnMinuten, type SiteTermijn } from '../shared/termijnen';
 
 export const CAPABILITIES = [
   // 0110 (zone E): 'browser.console' (console + netwerk, tot dan onder browser.read) en 'browser.script' (evaluate_script via de debugger).
   'browser.read', 'browser.navigate', 'browser.interact', 'browser.screenshot', 'browser.console', 'browser.debug', 'browser.script',
   'machine.read', 'machine.write', 'machine.exec', 'machine.docker',
+  // PROACTIEF-003 (10.12.2026): mogelijkheden van de agent «ПАІ» (platform 'proactief', één per mens). Geen opdrachttype hoort erbij
+  // (TYPE_CAPABILITY): alleen de server van ПАІ zelf vraagt ze na. Zelfde namen als in de AI-politiek (shared/ai-beleid/catalogus.ts).
+  'mail.read', 'mail.draft', 'mail.send', 'calendar.read', 'calendar.write', 'ai.extern',
 ] as const;
+export const PROACTIEF_CAPABILITIES = ['mail.read', 'mail.draft', 'mail.send', 'calendar.read', 'calendar.write', 'ai.extern'] as const;
+export const isProactiefCapability = (v: unknown): boolean => typeof v === 'string' && (PROACTIEF_CAPABILITIES as readonly string[]).includes(v);
 export type Capability = typeof CAPABILITIES[number];
 export const isCapability = (v: unknown): v is Capability => typeof v === 'string' && (CAPABILITIES as readonly string[]).includes(v);
 
@@ -55,8 +61,10 @@ export const capabilityFor = (type: string): Capability | null => TYPE_CAPABILIT
 
 /** Plafondconstanten. Tests falen als een van deze ruimer wordt. */
 export const GRANT_LIMITS = Object.freeze({
+  /** Hoogste EINDIGE termijn in dagen. «Завжди» (termijn 'altijd') heeft geen einde: expires_at NULL (TERMIJN-001). */
   maxDays: 90,
-  alwaysDefaultDays: 30,
+  /** De termijnen die de mens kan kiezen (shared/termijnen.ts). Geen verborgen standaard: zonder keuze geen toestemming. */
+  termijnen: SITE_TERMIJNEN,
   freshApprovalMinutes: 5,
   commandsPerAgentPerMinute: 60,
   destructivePerUserPerHour: 30,
@@ -72,7 +80,9 @@ export const PRESETS: Readonly<Record<PresetId, { uk: string; nl: string; minute
 
 export interface GrantRow {
   id: string; user_id: string; agent_id: string; capability: Capability; scope: { domains: string[] }; always: boolean;
-  preset: string | null; granted_by: string | null; granted_at: Date; expires_at: Date; revoked_at: Date | null;
+  preset: string | null; granted_by: string | null; granted_at: Date;
+  /** null = zonder einde («Завжди», termijn 'altijd'). */
+  expires_at: Date | null; revoked_at: Date | null; termijn?: SiteTermijn | null;
 }
 export interface Settings { capabilities: Partial<Record<Capability, boolean>>; epoch: number; blocked_at: Date | null; blocked_reason: string | null }
 
@@ -184,7 +194,7 @@ export async function listGrants(userId: string, opts: { agentId?: string; inclu
   return alsGebruiker(userId, async (q) => {
     const { rows } = await q(
       `SELECT * FROM app.ai_grants WHERE user_id = $1 AND ($2::uuid IS NULL OR agent_id = $2)
-          AND ($3 OR (revoked_at IS NULL AND expires_at > now())) ORDER BY granted_at DESC LIMIT 500`,
+          AND ($3 OR (revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()))) ORDER BY granted_at DESC LIMIT 500`,
       [userId, opts.agentId ?? null, !!opts.includeInactive]);
     return rows as GrantRow[];
   });
@@ -194,16 +204,16 @@ export async function listGrants(userId: string, opts: { agentId?: string; inclu
 export async function effectiveCaps(userId: string, agentId: string, q?: Q) {
   const run = async (qq: Q) => {
     const settings = await getSettings(userId, qq);
-    if (settings.blocked_at) return { epoch: settings.epoch, blocked: true, caps: [] as { capability: Capability; domains: string[]; always: boolean; expiresAt: string }[] };
+    if (settings.blocked_at) return { epoch: settings.epoch, blocked: true, caps: [] as { capability: Capability; domains: string[]; always: boolean; expiresAt: string | null }[] };
     const { rows } = await qq(
       `SELECT capability, scope, always, expires_at FROM app.ai_grants
-        WHERE user_id = $1 AND agent_id = $2 AND revoked_at IS NULL AND expires_at > now() ORDER BY always DESC, expires_at DESC`, [userId, agentId]);
-    const seen = new Map<string, { capability: Capability; domains: string[]; always: boolean; expiresAt: string }>();
+        WHERE user_id = $1 AND agent_id = $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) ORDER BY always DESC, expires_at DESC NULLS FIRST`, [userId, agentId]);
+    const seen = new Map<string, { capability: Capability; domains: string[]; always: boolean; expiresAt: string | null }>();
     for (const r of rows) {
       if (settings.capabilities[r.capability as Capability] === false) continue;
       const cur = seen.get(r.capability);
       const domains = (r.scope?.domains ?? []) as string[];
-      if (!cur) seen.set(r.capability, { capability: r.capability, domains, always: !!r.always, expiresAt: new Date(r.expires_at).toISOString() });
+      if (!cur) seen.set(r.capability, { capability: r.capability, domains, always: !!r.always, expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null });
       else if (!domains.length || cur.domains.length) cur.domains = domains.length && cur.domains.length ? [...new Set([...cur.domains, ...domains])].sort() : [];
     }
     // 0110: de matrix «Браузер і агенти» telt mee (unie over alle agenten), zodat de extensie «settings.caps» ook zonder grant-rij
@@ -238,8 +248,8 @@ export async function checkCommand(agent: { id: string; user_id: string }, type:
     if (settings.capabilities[capability] === false) return { ok: false, code: 'CAPABILITY_OFF' };
     const { rows } = await q(
       `SELECT id, scope, always FROM app.ai_grants
-        WHERE user_id = $1 AND agent_id = $2 AND capability = $3 AND revoked_at IS NULL AND expires_at > now()
-        ORDER BY always DESC, expires_at DESC`, [agent.user_id, agent.id, capability]);
+        WHERE user_id = $1 AND agent_id = $2 AND capability = $3 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
+        ORDER BY always DESC, expires_at DESC NULLS FIRST`, [agent.user_id, agent.id, capability]);
     const urls = commandUrls(params);
     // 0110: de matrix «Браузер і агенти» telt als toestemming voor een browseragent (geen grant-rij nodig); de domeinen bewaakt
     // dan de ontgrendeling (controleerBrowserOpdracht). Staat de matrix voor deze agent op «niet» → NO_GRANT, ook mét grant.
@@ -284,14 +294,29 @@ export async function pushSettings(userId: string, agentIds?: string[]): Promise
   }
 }
 
-export interface NewGrant { agentId: string; capability: Capability; domains?: unknown; always?: boolean; minutes?: number; preset?: PresetId | 'handmatig' }
+export interface NewGrant {
+  agentId: string; capability: Capability; domains?: unknown; always?: boolean; minutes?: number; preset?: PresetId | 'handmatig';
+  /** TERMIJN-001: de gekozen termijn (gaat vóór minutes). 'altijd' = geen einde. */
+  termijn?: SiteTermijn; scope?: Record<string, unknown>;
+}
 
-function durationMinutes(g: NewGrant): number {
-  const def = g.always ? GRANT_LIMITS.alwaysDefaultDays * 24 * 60 : 30 * 24 * 60;
-  const m = g.minutes == null ? def : Math.floor(Number(g.minutes));
+/**
+ * TERMIJN-001: duur in minuten, of null = zonder einde. Vroeger kreeg «altijd» stil 30 dagen (alwaysDefaultDays) en een grant zonder
+ * duur stil 30 dagen; nu is er geen verborgen standaard meer: zonder termijn of minuten → TERMIJN_KEUZE_NODIG.
+ */
+export function durationMinutes(g: Pick<NewGrant, 'termijn' | 'minutes'>): number | null {
+  if (g.termijn !== undefined) {
+    if (!isSiteTermijn(g.termijn)) throw new Error('TERMIJN_ONGELDIG');
+    return termijnMinuten(g.termijn);
+  }
+  if (g.minutes == null) throw new Error('TERMIJN_KEUZE_NODIG');
+  const m = Math.floor(Number(g.minutes));
   if (!Number.isFinite(m) || m < 5 || m > GRANT_LIMITS.maxDays * 24 * 60) throw new Error('DURATION_INVALID');
   return m;
 }
+/** Bij welke soort agent hoort een mogelijkheid? */
+const familieVan = (c: string): 'browser' | 'proactief' | 'machine' => (c.startsWith('browser.') ? 'browser' : isProactiefCapability(c) ? 'proactief' : 'machine');
+const familieVanPlatform = (p: unknown): 'browser' | 'proactief' | 'machine' => (p === 'browser' ? 'browser' : p === 'proactief' ? 'proactief' : 'machine');
 
 /**
  * Grants toevoegen (één transactie, epoch + 1). `always` mag alleen als de route step-up heeft gecontroleerd (`steppedUp`);
@@ -311,20 +336,25 @@ export async function addGrants(userId: string, actorId: string, grants: NewGran
       const { rows: agent } = await q('SELECT id, platform FROM app.agents WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [g.agentId, userId]);
       if (!agent.length) throw new Error('AGENT_NOT_FOUND');
       const isBrowser = agent[0].platform === 'browser';
-      if (isBrowser !== g.capability.startsWith('browser.')) throw new Error('CAPABILITY_WRONG_AGENT');
+      if (familieVanPlatform(agent[0].platform) !== familieVan(g.capability)) throw new Error('CAPABILITY_WRONG_AGENT');
       const domains = isBrowser ? normalizeDomains(g.domains) : [];
+      const minuten = durationMinutes(g);
       const { rows } = await q(
-        `INSERT INTO app.ai_grants (user_id, agent_id, capability, scope, always, preset, granted_by, expires_at)
-         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, now() + make_interval(mins => $8)) RETURNING *`,
-        [userId, g.agentId, g.capability, JSON.stringify({ domains }), !!g.always, g.preset ?? 'handmatig', actorId, durationMinutes(g)]);
+        `INSERT INTO app.ai_grants (user_id, agent_id, capability, scope, always, preset, granted_by, expires_at, termijn)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, CASE WHEN $8::int IS NULL THEN NULL ELSE now() + make_interval(mins => $8::int) END, $9) RETURNING *`,
+        [userId, g.agentId, g.capability, JSON.stringify({ ...(g.scope ?? {}), domains }), !!g.always, g.preset ?? 'handmatig', actorId, minuten, g.termijn ?? null]);
       saved.push(rows[0] as GrantRow);
+      // TERMIJN-001: het agenttoken (vast 30 dagen, AGENT_LIMITS.tokenTtlDays) mag een gekozen termijn niet stil inkorten. Het leeft
+      // minstens zo lang als de langste geldige toestemming; bij «Завжди» zonder einde (NULL). «Стоп» en intrekken blijven direct werken.
+      await q(`UPDATE app.agents SET token_expires_at = CASE WHEN $3::int IS NULL THEN NULL ELSE GREATEST(token_expires_at, now() + make_interval(mins => $3::int)) END
+                WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND token_expires_at IS NOT NULL`, [g.agentId, userId, minuten]);
     }
     const epoch = await bumpEpoch(q, userId);
     return { epoch, grants: saved };
   });
   for (const g of out.grants) {
     await auditToevoegen({ ownerId: userId, actorId, action: g.always ? 'ai_grant_always_enabled' : 'ai_grant_added', type: 'ai', result: 'ok',
-      details: { grantId: g.id, agentId: g.agent_id, capability: g.capability, always: g.always, expiresAt: new Date(g.expires_at).toISOString(), domains: g.scope.domains, preset: g.preset } }).catch(() => undefined);
+      details: { grantId: g.id, agentId: g.agent_id, capability: g.capability, always: g.always, expiresAt: g.expires_at ? new Date(g.expires_at).toISOString() : null, termijn: g.termijn ?? null, domains: g.scope.domains, preset: g.preset } }).catch(() => undefined);
   }
   await pushSettings(userId, [...new Set(out.grants.map((g) => g.agent_id))]);
   return out;

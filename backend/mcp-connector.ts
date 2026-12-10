@@ -443,7 +443,8 @@ async function issue(userId: string, clientId: string, clientName: string, scope
 }
 
 const tokenResponse = (access: string, refresh: string, scope: string, duur: string | null | undefined) => respond(200, {
-  access_token: access, token_type: 'Bearer', expires_in: st.levensduur(duur).accessSec, refresh_token: refresh, scope,
+  // TERMIJN-001: «Безстроково» → geen expires_in (het token verloopt niet; RFC 6749 §5.1 maakt het veld optioneel).
+  access_token: access, token_type: 'Bearer', ...(st.levensduur(duur).accessSec === null ? {} : { expires_in: st.levensduur(duur).accessSec }), refresh_token: refresh, scope,
 }, { Pragma: 'no-cache' });
 
 export async function token(rawBody: string): Promise<RouterResponse> {
@@ -938,7 +939,7 @@ export const rpcOptions = (): RouterResponse => respond(204, undefined, {
 export async function listUserGrants(userId: string) {
   return (await st.listGrants(userId)).map((g) => ({
     id: g.id, clientName: g.client_name, scope: g.scope, createdAt: new Date(g.created_at).getTime(), duur: g.duur ?? null, ruimte: ruimteOf(g.ruimte),
-    lastUsedAt: g.last_used_at ? new Date(g.last_used_at).getTime() : null, expiresAt: new Date(g.refresh_expires_at).getTime(),
+    lastUsedAt: g.last_used_at ? new Date(g.last_used_at).getTime() : null, expiresAt: g.refresh_expires_at ? new Date(g.refresh_expires_at).getTime() : null, // null = zonder einde (TERMIJN-001)
     // Connector v2 (0045): de agent van de koppeling; null = oude /mcp. «Доступ ШІ» (bord) raakt alleen oude privégrants.
     agent: g.agent ?? null,
   }));
@@ -950,11 +951,11 @@ export async function listUserGrantHistory(userId: string) {
   const now = Date.now();
   return (await st.listGrantHistory(userId)).map((g) => {
     const revokedAt = g.revoked_at ? new Date(g.revoked_at).getTime() : null;
-    const expiresAt = new Date(g.refresh_expires_at).getTime();
+    const expiresAt = g.refresh_expires_at ? new Date(g.refresh_expires_at).getTime() : null;
     return {
       id: g.id, clientId: g.client_id, clientName: g.client_name, scope: g.scope, createdAt: new Date(g.created_at).getTime(), duur: g.duur ?? null, ruimte: ruimteOf(g.ruimte), agent: g.agent ?? null,
-      lastUsedAt: g.last_used_at ? new Date(g.last_used_at).getTime() : null, expiresAt, accessExpiresAt: new Date(g.access_expires_at).getTime(), revokedAt,
-      status: revokedAt ? 'revoked' as const : expiresAt <= now ? 'expired' as const : 'active' as const,
+      lastUsedAt: g.last_used_at ? new Date(g.last_used_at).getTime() : null, expiresAt, accessExpiresAt: g.access_expires_at ? new Date(g.access_expires_at).getTime() : null, revokedAt,
+      status: revokedAt ? 'revoked' as const : expiresAt !== null && expiresAt <= now ? 'expired' as const : 'active' as const,
     };
   });
 }
