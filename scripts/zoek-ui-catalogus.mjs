@@ -99,6 +99,8 @@ export const PLEKKEN = [
   // Het tabblad «Технічне» van de hub toont deze alleen met een ACTIEF technisch profiel (TabTechnisch → techActief).
   ['agenten/RuimteScheiding', 'mcp', 'agents', 'technisch'], ['agenten/TechVerbindingen', 'mcp', 'agents', 'technisch'],
   ['agenten/SiteSchakelaars', 'mcp', 'agents', 'technisch'],
+  // PROACTIEF-003: tabblad «Асистент» (ПАІ) op mcp.*/agents#asistent (src/proactief/*, src/agenten/TabAssistent.tsx, voorkant-branch).
+  ['proactief/', 'mcp', 'agents', 'iedereen'],
   ['agenten/', 'mcp', 'agents', 'iedereen'], ['connector-v2/', 'mcp', 'agents', 'iedereen'], ['ai-bevestiging/', 'mcp', 'agents', 'iedereen'],
   ['extensie/', 'mcp', 'agents', 'iedereen'], ['McpAgentenHub', 'mcp', 'agents', 'iedereen'], ['McpConnectorPaneel', 'mcp', 'agents', 'iedereen'],
   // McpToestemmingVenster (ZOEKDIEP-001): verschijnt alleen met ?consent=<id> van een lopende OAuth-aanvraag van een AI — geen plek
@@ -147,6 +149,7 @@ export const HASH_REGELS = [
   ['extensie/', 'mcp', 'agents', 'extensie'], ['BrowserExtensiePaneel', 'mcp', 'agents', 'extensie'], ['ExtensieWizard', 'mcp', 'agents', 'extensie'],
   ['agenten/TabApparaten', 'mcp', 'agents', 'apparaten'], ['ApparatenWeergave', 'mcp', 'agents', 'apparaten'], ['AgentInrichtingWizard', 'mcp', 'agents', 'apparaten'],
   ['agenten/TabTokens', 'mcp', 'agents', 'tokens'], ['agenten/AiVerbinden', 'mcp', 'agents', 'tokens'],
+  ['agenten/TabAssistent', 'mcp', 'agents', 'asistent'], ['proactief/', 'mcp', 'agents', 'asistent'],
   ['agenten/TabToegang', 'mcp', 'agents', 'toegang'], ['agenten/Journaal', 'mcp', 'agents', 'journaal'], ['agenten/HubMatrix', 'mcp', 'agents', 'overzicht'],
   ['ai-bevestiging/', 'mcp', 'agents', 'overzicht'], ['connector-v2/', 'mcp', 'agents', 'connectors'],
   ['agenten/AgentPagina', 'mcp', 'agents', 'agent/claude'], ['agenten/AgentVerbinden', 'mcp', 'agents', 'agent/claude'],
