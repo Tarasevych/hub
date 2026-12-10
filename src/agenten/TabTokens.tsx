@@ -2,6 +2,7 @@
 // agenttokens als rijen. Alles van de serverdeur (verbindingen, schakelaars, technische tokens) is sitebeheer en staat op
 // mcp.*/verbindingen en mcp.*/dashboard (technisch profiel), niet hier in de accountruimte.
 import { resterendTekst } from '../../shared/toestemming-termijn';
+import { SamenhangBlok } from '../gedeeld/Samenhang';
 import { useId } from 'react';
 import { KeyRound, Trash2 } from 'lucide-react';
 import { api } from '../platform/client';
@@ -60,6 +61,7 @@ export default function TabTokens({ tr, data, naActie, item, kies, vastKlant }: 
   // teller, de lijst of een lege staat, en ingeklapt de geschiedenis.
   return (
     <div className='ag-tab ag2-blokken' data-tab-inhoud='tokens'>
+      <SamenhangBlok plek='sleutels' taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} />
       <AiVerbinden tr={tr} magTokens={mag} naActie={naActie} ruimte='prive' vastKlant={vastKlant} />
       <section className='ag-blok' data-ag-blok='tokens' aria-labelledby={kopId}>
         <header className='ag-blok-kop'>

@@ -2,6 +2,7 @@
 // Забезпечує суворе розмежування просторів `prive` та `technisch`, реактивну синхронізацію режиму порталу,
 // живий тренажер змахів, перегляд усіх форматів вкладень і генератор тестових подій.
 
+import { SamenhangBlok } from '../../gedeeld/Samenhang';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -424,6 +425,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
 
   return (
     <div className='mp-pagina' data-ruimte-actief={ruimte}>
+      <SamenhangBlok plek='meldingen' taal={uk ? 'uk' : 'nl'} />
       <div className='mp-ruimte-balk'>
         <div className='mp-ruimte-info'>
           <strong>

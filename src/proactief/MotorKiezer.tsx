@@ -12,6 +12,8 @@ import { TermijnKiezer, VoortgangTekst } from './TermijnKiezer';
 import { motorStatusBruikbaar } from '../../shared/proactief/model';
 import { MOTOR_STATUS_NAAM, MOTOR_STATUS_UITLEG, UI } from '../../shared/proactief/teksten';
 import type { ProactiefStaat } from './useProactief';
+import type { SamenhangItem } from '../../shared/samenhang';
+import { SamenhangRij } from '../gedeeld/Samenhang';
 
 /** Kan deze motor nu gekozen worden? Server zegt «beschikbaar» én (als gemeten) de status is «werkt». */
 export function motorKiesbaar(s: ProactiefStaat, m: MotorId): boolean {
@@ -20,7 +22,9 @@ export function motorKiesbaar(s: ProactiefStaat, m: MotorId): boolean {
   return info?.beschikbaarheid === 'beschikbaar' && (st ? motorStatusBruikbaar(st) : true);
 }
 
-export function MotorKiezer({ s, taal, gekozen, onKies }: { s: ProactiefStaat; taal: Taal; gekozen: MotorId | null; onKies: (m: MotorId) => void }) {
+/** Een motor die niet werkt of niet beschikbaar is, krijgt GEEN keuzeknop (besluit t527u): de samenhangrij van de server met reden,
+ *  «Перейти» (of «лише власник»), plussen en minnen; zonder samenhangantwoord de status van motor/status met «Налаштувати». */
+export function MotorKiezer({ s, taal, gekozen, onKies, items = [], herlaadSamenhang }: { s: ProactiefStaat; taal: Taal; gekozen: MotorId | null; onKies: (m: MotorId) => void; items?: readonly SamenhangItem[]; herlaadSamenhang?: () => Promise<void> }) {
   return <div className='pai-motoren' role='radiogroup' aria-label={pt(UI.kiezen, taal)}>
     {MOTOREN.map((m) => {
       const info = s.overzicht?.motoren.find((x) => x.id === m);
@@ -29,8 +33,13 @@ export function MotorKiezer({ s, taal, gekozen, onKies }: { s: ProactiefStaat; t
       const tekst = MOTOR_TEKST[m];
       const badge = st ? pt(MOTOR_STATUS_NAAM[st.code], taal) : info ? pt(BESCHIKBAARHEID_TEKST[info.beschikbaarheid], taal) : pt(UI.statusOnbekend, taal);
       const soort = st ? (st.code === 'werkt' ? 'goed' : 'let') : info?.beschikbaarheid === 'beschikbaar' ? 'goed' : 'let';
+      const item = items.find((i) => i.id === 'motor.' + m);
+      if (!kan && item && item.staat === 'onbeschikbaar') return <div key={m} className='pai-motor-wrap' data-pai-motor={m} data-pai-motor-onbeschikbaar>
+        <SamenhangRij taal={taal} item={item} isEigenaar={false} onVernieuwd={herlaadSamenhang ?? (async () => undefined)} />
+        <span className='pai-data'><b>{pt(UI.dataWaarheen, taal)}:</b> {pt(tekst.dataWaarheen, taal)}</span>
+      </div>;
       return <div key={m} className='pai-motor-wrap' data-pai-motor={m}>
-        <div role='radio' tabIndex={0} className='pai-motor' aria-checked={gekozen === m} aria-disabled={!kan}
+        <div role={kan ? 'radio' : undefined} tabIndex={kan ? 0 : undefined} className='pai-motor' aria-checked={kan ? gekozen === m : undefined}
           onClick={() => kan && onKies(m)} onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && kan) { e.preventDefault(); onKies(m); } }}>
           <span className='pai-rij'><strong className='pai-groei'>{pt(tekst.naam, taal)}</strong>
             <span className='pai-badge' data-soort={soort} data-pai-motorstatus={st?.code ?? info?.beschikbaarheid}>{badge}</span></span>

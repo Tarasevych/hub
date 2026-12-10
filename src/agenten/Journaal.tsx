@@ -1,7 +1,7 @@
 // Журнал: één tijdlijn van alles rond agents (tokens, apparaten, extensie, toestemmingen, AI aan/uit, noodstop), uit app.audit.
 // Dicht: één zin + onderwerp + relatieve tijd (exacte tijd bij aanwijzen). Open: actiecode, id's, ip-hash, apparaat, ruwe details.
 import { duur as duurVan } from '../../shared/ai-verbinding';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Activity, Bot, Boxes, Brain, Calendar, Camera, CircleHelp, Compass, Container, Eye, FilePen, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Kanban, KeyRound, Mail, Monitor, MousePointerClick, OctagonX, Rocket, Search, Server, ShieldCheck, Sparkles, Stethoscope, Terminal, Wrench } from 'lucide-react';
 import { SOORT_INFO, actieSoort, actieZin, groepeerWerk, telling, type ActieSoort, type WerkSessie } from '../../shared/mcp-acties';
 import type { Tr } from '../mcp-ui';
@@ -18,6 +18,8 @@ export const SOORTEN: Array<[string, string, string]> = [
   ['', 'Усі події', 'Alle gebeurtenissen'], ['werk', 'Дії ШІ (що робив агент)', 'Acties van AI (wat de agent deed)'], ['ai', 'Підключення ШІ', 'AI-verbindingen'], ['token', 'Токени', 'Tokens'], ['apparaat', 'Пристрої', 'Apparaten'],
   ['browser', 'Браузер (ШІ увімк./вимк.)', 'Browser (AI aan/uit)'], ['toestemming', 'Дозволи', 'Toestemmingen'], ['noodstop', 'Стоп і блокування', 'Stop en blokkeren'], ['hulpmiddelen', 'Інструменти', 'Hulpmiddelen'],
   ['toegang', 'Права й ключі', 'Rechten en sleutels'],
+  // PROACTIEF-003: wat de AI-assistent deed (server: soort «proactief»; adres #journaal/proactief kiest dit filter meteen).
+  ['proactief', 'AI-асистент', 'AI-assistent'],
 ];
 const ICOON: Record<string, ReactElement> = { werk: <Bot />, ai: <Sparkles />, token: <KeyRound />, apparaat: <Monitor />, browser: <Globe />, toestemming: <ShieldCheck />, noodstop: <OctagonX />, hulpmiddelen: <Wrench />, toegang: <Fingerprint /> };
 const s = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
@@ -210,8 +212,9 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
   );
 }
 
-export default function Journaal({ tr, onderwerpen, versie, actief }: { tr: Tr; onderwerpen: Array<{ id: string; naam: string; groep: string }>; versie: number; actief: boolean }) {
-  const [soort, setSoort] = useState('');
+export default function Journaal({ tr, onderwerpen, versie, actief, beginSoort = '' }: { tr: Tr; onderwerpen: Array<{ id: string; naam: string; groep: string }>; versie: number; actief: boolean; beginSoort?: string }) {
+  const [soort, setSoort] = useState(SOORTEN.some(([id]) => id && id === beginSoort) ? beginSoort : '');
+  useEffect(() => { if (beginSoort && SOORTEN.some(([id]) => id === beginSoort)) setSoort(beginSoort); }, [beginSoort]);
   const [onderwerp, setOnderwerp] = useState('');
   const filter = useMemo(() => ({ soort, onderwerp, limit: 100 }), [soort, onderwerp]);
   const j = useJournaal(filter, actief, versie);

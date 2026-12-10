@@ -10,7 +10,8 @@ import { UI } from '../../shared/proactief/teksten';
 import { resterendTekst } from '../../shared/toestemming-termijn';
 import type { ProactiefStaat } from './useProactief';
 
-export function ToestemmingBlok({ s, taal, bron, recht }: { s: ProactiefStaat; taal: Taal; bron: ProactiefBron; recht: Recht }) {
+/** voorUit: wie dit blok toont, mag het intrekken eerst laten bevestigen als er iets anders mee uitgaat (UitschakelWaarschuwing). */
+export function ToestemmingBlok({ s, taal, bron, recht, voorUit }: { s: ProactiefStaat; taal: Taal; bron: ProactiefBron; recht: Recht; voorUit?: (doe: () => Promise<unknown>) => void }) {
   const t = s.overzicht?.toestemmingen ?? [];
   const nu = Date.now();
   const waarde = huidigeTermijnKeuze(t, bron.id, recht, nu);
@@ -21,6 +22,7 @@ export function ToestemmingBlok({ s, taal, bron, recht }: { s: ProactiefStaat; t
     const vz = termijnNaarVerzoek(t, bron.id, recht, k, nu);
     if (!vz) return;
     if (vz.naam === 'toestemming/verlenen') void s.doe(sleutel, 'toestemming/verlenen', vz.invoer);
+    else if (voorUit) voorUit(() => s.doe(sleutel, 'toestemming/intrekken', vz.invoer));
     else void s.doe(sleutel, 'toestemming/intrekken', vz.invoer);
   };
   return <div className='pai-toestemming' data-pai-recht={recht} data-pai-bron={bron.id}>

@@ -4,6 +4,7 @@
 //   • de zes knoppen «Підключити <ШІ>» herhaalden de lijst «Конектори»; de weg per AI loopt nu via het bord «Картки підключення»
 //     (AgentBord, met «Сторінка цього ШІ» → #agent/<slug>), dat hier in «Підключити ШІ» zit in plaats van als los blok erboven;
 //   • de kop van het tabblad staat in de rand van de pagina (AgentenPagina), dus hier geen tweede titel.
+import { SamenhangBlok } from '../gedeeld/Samenhang';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, Copy, ExternalLink, KeyRound, SlidersHorizontal, Sparkles, Trash2, Wrench } from 'lucide-react';
 import { api } from '../platform/client';
@@ -127,6 +128,7 @@ export default function TabAi({ tr, overzicht, tokens, naActie, item, kies, call
 
   return (
     <div className='ag-tab' data-tab-inhoud='ai'>
+      <SamenhangBlok plek='mcp' taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} />
       {toolPending.length ? (
         <p className='ag-melding ag-melding-wacht' role='status' data-ai-wacht={toolPending.length}>
           <AlertTriangle aria-hidden='true' />
