@@ -69,7 +69,6 @@ export const RECHT_NAAM: Record<Recht, Tweetalig> = {
   'concept.mail': ['Створювати чернетки листів', 'Conceptmails maken'],
   'mail.verzenden': ['Надсилати листи без питання', 'E-mails versturen zonder te vragen'],
   'agenda.verplaatsen': ['Переносити події без питання', 'Afspraken verplaatsen zonder te vragen'],
-  'kanaal.telegram': ['Надсилати брифінг у Telegram', 'Briefing naar Telegram sturen'],
   'analyse.extern': ['Передавати дані зовнішньому AI', 'Gegevens aan externe AI geven'],
 };
 
@@ -94,10 +93,6 @@ const RECHT_WAT: Record<Recht, Tweetalig> = {
   'agenda.verplaatsen': [
     'самому переносити події у вашому календарі, не питаючи щоразу',
     'zelf afspraken in uw agenda verplaatsen zonder elke keer te vragen',
-  ],
-  'kanaal.telegram': [
-    'надсилати ранковий брифінг у ваші прив\u2019язані чати Telegram (за замовчуванням лише кількості й часи)',
-    'de ochtendbriefing naar uw gekoppelde Telegram-chats sturen (standaard alleen aantallen en tijden)',
   ],
   'analyse.extern': [
     'передавати вибраному зовнішньому AI тему, домен відправника, суми й час подій; вміст листів не передається ніколи',
@@ -129,10 +124,6 @@ const RECHT_RISICO: Record<Recht, Tweetalig> = {
   'agenda.verplaatsen': [
     'Події зміняться в календарі й запрошені побачать нові часи. Перенесення можна повернути, але інші вже могли його побачити.',
     'Afspraken veranderen in de agenda en genodigden zien de nieuwe tijden. U kunt het terugdraaien, maar anderen hebben het misschien al gezien.',
-  ],
-  'kanaal.telegram': [
-    'Брифінг піде на сервери Telegram. За замовчуванням там лише кількості й часи; назви подій і тем листів додаються тільки якщо ви це ввімкнете.',
-    'De briefing gaat via de servers van Telegram. Standaard staan er alleen aantallen en tijden in; titels van afspraken en onderwerpen komen er alleen bij als u dat aanzet.',
   ],
   'analyse.extern': [
     'Тема, домен відправника, суми й часи подій підуть на сервери зовнішнього постачальника AI за його правилами. Тіло листа не надсилається; ключі й паролі вирізаються. Повернути надіслане неможливо.',
@@ -225,7 +216,6 @@ export const MOTOR_TEKST: Record<MotorId, MotorTekst> = {
 export const BESCHIKBAARHEID_TEKST: Record<MotorBeschikbaarheid, Tweetalig> = {
   beschikbaar: ['Доступно', 'Beschikbaar'],
   'niet-ingericht': ['Власник сайту ще не налаштував цей рушій', 'De eigenaar van de site heeft deze motor nog niet ingesteld'],
-  binnenkort: ['Скоро: ще не готово', 'Binnenkort: nog niet klaar'],
 };
 export const motorInfoMet = (beschikbaarheid: Readonly<Record<MotorId, MotorBeschikbaarheid>>): MotorInfo[] =>
   MOTOREN.map((id) => ({ ...MOTOR_TEKST[id], beschikbaarheid: beschikbaarheid[id] }));
@@ -482,17 +472,17 @@ export const UI = {
   telegramStatus: {
     'niet-gevraagd': ['У Telegram не надсилається: ви цього не вмикали.', 'Niet naar Telegram: u heeft dat niet aangezet.'] as Tweetalig,
     verstuurd: ['Надіслано в Telegram', 'Naar Telegram gestuurd'] as Tweetalig,
-    'geen-recht': ['У Telegram не надіслано: немає дозволу «Надсилати брифінг у Telegram».', 'Niet naar Telegram: er is geen toestemming «Briefing naar Telegram sturen».'] as Tweetalig,
+    'geen-recht': ['У Telegram не надіслано: жоден прив\u2019язаний чат не має права «Сповіщення».', 'Niet naar Telegram: geen gekoppelde chat heeft het recht «Meldingen».'] as Tweetalig,
     'geen-chat': ['У Telegram не надіслано: немає прив\u2019язаного чату.', 'Niet naar Telegram: er is geen gekoppelde chat.'] as Tweetalig,
     'vlag-uit': ['У Telegram не надіслано: ця можливість ще не ввімкнена.', 'Niet naar Telegram: deze functie is nog niet ingeschakeld.'] as Tweetalig,
-    'geen-toestemming': ['У Telegram не надіслано: ви не дали згоди.', 'Niet naar Telegram: u gaf geen toestemming.'] as Tweetalig,
+    'stille-uren': ['Тихі години: брифінг піде в Telegram, щойно вони скінчаться.', 'Stille uren: de briefing gaat naar Telegram zodra die voorbij zijn.'] as Tweetalig,
   },
   journaalLink: ['Журнал активності', 'Activiteitenlogboek'] as Tweetalig,
   privacyLink: ['Центр конфіденційності', 'Privacycentrum'] as Tweetalig,
   wachtend: (n: number): Tweetalig => ['Чекають вашого рішення: ' + n, 'Wachten op uw besluit: ' + n],
   stopVraag: ['Зупинити все?', 'Alles stoppen?'] as Tweetalig,
-  wisVraag: ['Видалити запис із журналу?', 'Record uit het logboek wissen?'] as Tweetalig,
-  wisUitleg: ['Запис зникне з журналу назавжди. На саму дію це не впливає.', 'Het record verdwijnt definitief uit het logboek. De actie zelf verandert niet.'] as Tweetalig,
+  wisVraag: ['Видалити дані асистента?', 'Gegevens van de assistent wissen?'] as Tweetalig,
+  wisUitleg: ['Буде видалено правила, знахідки асистента в центрі сповіщень і збережені брифінги. Записи журналу активності лишаються: це спільний захищений журнал сайту, його не можна змінити чи стерти — так видно, що й коли сталося.', 'Regels, bevindingen van de assistent in het meldingencentrum en bewaarde briefings worden gewist. De records in het activiteitenlogboek blijven: dat is het gedeelde, beveiligde logboek van de site, dat niet te wijzigen of te wissen is — zo blijft zichtbaar wat er wanneer gebeurde.'] as Tweetalig,
   annuleren: ['Скасувати', 'Annuleren'] as Tweetalig,
   regelAnnuleren: ['Скасувати правило', 'Regel annuleren'] as Tweetalig,
   voorstelAnnuleren: ['Скасувати пропозицію', 'Voorstel annuleren'] as Tweetalig,
@@ -508,9 +498,9 @@ export const HULP = {
   motor: ['Від рушія залежить, куди йдуть дані для аналізу. Правила на сервері нічого не передають назовні; Ollama працює на вашому сервері; зовнішній AI отримує тему, домен відправника, суми й часи, але ніколи вміст листів.', 'De motor bepaalt waar de gegevens voor de analyse heen gaan. Regels op de server sturen niets naar buiten; Ollama draait op uw server; een externe AI krijgt onderwerp, afzenderdomein, bedragen en tijden, maar nooit de inhoud van e-mails.'] as Tweetalig,
   bronnen: ['Без дозволу на читання асистент це джерело не бачить. Строк визначає, коли дозвіл вимкнеться сам; «Завжди» не вимикається, доки ви не зупините.', 'Zonder leestoestemming ziet de assistent deze bron niet. De periode bepaalt wanneer de toestemming vanzelf uitgaat; «Altijd» gaat niet uit totdat u stopt.'] as Tweetalig,
   acties: ['Без дозволу кожна дія чекає вашого «Схвалити». З дозволом асистент робить її сам і записує в журнал; помилку не завжди можна скасувати, тому біля кожного такого дозволу є «!» і «Зупинити».', 'Zonder toestemming wacht elke actie op uw «Goedkeuren». Met toestemming doet de assistent haar zelf en schrijft het in het logboek; een fout is niet altijd terug te draaien, daarom staat bij elke zulke toestemming een «!» en «Stoppen».'] as Tweetalig,
-  briefing: ['Брифінг збирається щодня у вибраний час і з\u2019являється на головній сторінці. У Telegram він іде лише з окремим дозволом.', 'De briefing wordt elke dag op het gekozen tijdstip gemaakt en verschijnt op de startpagina. Naar Telegram gaat hij alleen met een aparte toestemming.'] as Tweetalig,
+  briefing: ['Брифінг збирається щодня у вибраний час і з\u2019являється на головній сторінці. У Telegram він іде лише в прив\u2019язані чати з правом «Сповіщення», не в тихі години.', 'De briefing wordt elke dag op het gekozen tijdstip gemaakt en verschijnt op de startpagina. Naar Telegram gaat hij alleen naar gekoppelde chats met het recht «Meldingen», niet tijdens de stille uren.'] as Tweetalig,
   samenvatting: ['Після «Завершити й увімкнути» асистент почне перевіряти вибрані джерела. Усе тут можна змінити пізніше у вкладці «AI-асистент».', 'Na «Afronden en inschakelen» begint de assistent de gekozen bronnen te controleren. Alles kunt u later wijzigen in het tabblad «AI-assistent».'] as Tweetalig,
-  journaal: ['Кожна перевірка, знахідка й дія записується сюди. Скасування правила зупиняє подальші перевірки; видалення запису не скасовує дію.', 'Elke controle, bevinding en actie komt hier. Een regel annuleren stopt verdere controles; een record wissen maakt de actie niet ongedaan.'] as Tweetalig,
+  journaal: ['Кожна перевірка, знахідка й дія записується в спільний журнал сайту. Записи не можна змінити чи видалити. Скасування правила зупиняє подальші перевірки; перенесену подію можна повернути кнопкою «Скасувати».', 'Elke controle, bevinding en actie komt in het gedeelde logboek van de site. Records zijn niet te wijzigen of te wissen. Een regel annuleren stopt verdere controles; een verplaatste afspraak zet u terug met «Ongedaan maken».'] as Tweetalig,
   privacy: ['«Відключити» знімає всі дозволи джерела одразу. Підключення самої пошти чи календаря на сайті лишається, асистент лише перестає їх читати.', '«Loskoppelen» trekt alle toestemmingen van de bron meteen in. De koppeling van de mailbox of agenda op de site blijft; de assistent leest ze alleen niet meer.'] as Tweetalig,
   advertenties: ['Асистент дивиться лише на листи-сповіщення від вибраних сайтів у вашій пошті. Що вужчі умови, то менше зайвих карток.', 'De assistent kijkt alleen naar meldingsmails van de gekozen sites in uw mailbox. Hoe nauwer de voorwaarden, hoe minder overbodige kaarten.'] as Tweetalig,
   briefingKaart: ['Брифінг складено з вашого календаря, важливих листів і пропозицій, що чекають. Вимкнути його можна у вкладці «AI-асистент».', 'De briefing komt uit uw agenda, belangrijke e-mails en wachtende voorstellen. Uitzetten kan in het tabblad «AI-assistent».'] as Tweetalig,
