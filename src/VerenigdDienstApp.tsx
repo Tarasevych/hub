@@ -462,9 +462,12 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       void bootstrap(true);
       if(gewisseld){void techVernieuwen();void ruimtesVernieuwen()}
     };
+    const meldingVervers=()=>{if(!huidigUserIdRef.current)return;laatsteSync.current=Date.now();void bootstrap(true)};
+    const meldingInterval=window.setInterval(()=>{if(document.visibilityState==='visible'&&huidigUserIdRef.current)meldingVervers()},30_000);
     window.addEventListener(CANONICAL_AUTH_CHANGE,sync);
+    window.addEventListener('mijn-ruimte:meldingen-ververs',meldingVervers);
     document.addEventListener('visibilitychange',zichtbaar);
-    return()=>{window.removeEventListener(CANONICAL_AUTH_CHANGE,sync);document.removeEventListener('visibilitychange',zichtbaar)};
+    return()=>{window.removeEventListener(CANONICAL_AUTH_CHANGE,sync);window.removeEventListener('mijn-ruimte:meldingen-ververs',meldingVervers);document.removeEventListener('visibilitychange',zichtbaar);window.clearInterval(meldingInterval)};
   },[]);
 
   const clearFlow=()=>{loginStartInFlight.current=false;setAuthActive(false)};

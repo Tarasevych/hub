@@ -13,6 +13,7 @@ import { getPool } from '../server/platform/pg';
 import { parseRootGebeurtenissen, type RootGebeurtenis } from './server-beheer';
 import { RUN_STIL_MINUTEN } from '../shared/uitrol-tijden';
 import { stapDurenUitRegels, verwachtUitRuns, type VerwachtDuren } from '../shared/uitrol-duur';
+import { ketenPctVoorSub, ketenSubVanRegel, type KetenSub } from '../shared/uitrol-keten';
 
 const statusDir = () => process.env.OPDRACHT_STATUS_DIR || '/var/lib/mijn-ruimte-uitrol-status';
 const sys = () => getPool('systeem');
@@ -25,12 +26,9 @@ const METHODEN = ['passkey', 'handtekening', 'gitops', 'opdracht', 'ssh', 'nazor
 export type Methode = (typeof METHODEN)[number];
 export type RunStaat = 'bezig' | 'klaar' | 'mislukt' | 'geweigerd' | 'afgebroken';
 export const RUN_STATEN: readonly RunStaat[] = ['bezig', 'klaar', 'mislukt', 'geweigerd', 'afgebroken'];
-export type Sub = '' | 'bron' | 'bouwen' | 'backup' | 'migraties' | 'actief';
+export type Sub = KetenSub;
 /** Een run zonder nieuwe stap- of logregel langer dan dit (en niet «bezig» volgens status.json) is vastgelopen. */
 // 60 min (> systemd-limiet 45 min; een gestopte run meldt zichzelf via de trap als ONDERBROKEN): zie shared/uitrol-tijden.ts.
-/** Voortgang binnen «installeren» (42 → 97 %) per onderdeel; de installatiescripts melden alleen deze mijlpalen. */
-const SUB_PCT: Record<Exclude<Sub, ''>, number> = { bron: 5, bouwen: 20, backup: 62, migraties: 72, actief: 96 };
-const INSTALLEREN_VAN = 42, INSTALLEREN_TOT = 97;
 
 const tekst = (v: unknown, n: number) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : '');
@@ -57,18 +55,9 @@ export function parseStappen(raw: string): StapRegel[] {
   return uit;
 }
 
-/** Welk onderdeel van de installatie? De mijlpalen staan in de meldingen van deploy/installeer-app.sh. */
+/** Welk onderdeel van de installatie? Afgeleid van shared/uitrol-keten.ts. */
 export function subVanRegel(regel: string): Sub | 'klaar' | '' {
-  // Voortgangsregels van installeer-app.sh (audit 18.10.2026, punt 6): «[installeer] stap: <id> (<pct>%) …».
-  const st = /^\[installeer\] stap: ([a-z]+) \(/.exec(regel);
-  if (st) return ({ kopie: 'bron', npm: 'bouwen', bouwen: 'bouwen', backup: 'backup', migraties: 'migraties', activeren: 'actief', gezondheid: 'actief', nabewaken: 'actief', rook: 'actief' } as Record<string, Sub>)[st[1]] || '';   // rook (22.10): rendercontrole, hoort bij «actief»
-  if (/^\[installeer\] actief:/.test(regel)) return 'actief';
-  if (/^\[installeer\] klaar: release/.test(regel)) return 'klaar';
-  if (/^\[installeer\] migraties uitvoeren/.test(regel)) return 'migraties';
-  if (/^\[installeer\] back-up vóór migratie/.test(regel)) return 'backup';
-  if (/^\[installeer\] bouwen \(/.test(regel)) return 'bouwen';
-  if (/^\[installeer\] bron kopiëren/.test(regel)) return 'bron';
-  return '';
+  return ketenSubVanRegel(regel);
 }
 export function niveauVanRegel(regel: string): 'info' | 'ok' | 'warn' | 'error' {
   if (/FOUT|\berror\b|ERR!|mislukt|failed|GEWEIGERD|Traceback|exception/i.test(regel) && !/^\[installeer\] (actief|klaar)/.test(regel)) return 'error';
@@ -76,7 +65,7 @@ export function niveauVanRegel(regel: string): 'info' | 'ok' | 'warn' | 'error' 
   if (/^\[installeer\] (actief|klaar)|geldig|\bOK\b|gezond/i.test(regel)) return 'ok';
   return 'info';
 }
-const procentVoor = (sub: Sub): number => (sub ? Math.round(INSTALLEREN_VAN + (SUB_PCT[sub] / 100) * (INSTALLEREN_TOT - INSTALLEREN_VAN)) : INSTALLEREN_VAN);
+const procentVoor = (sub: Sub): number => ketenPctVoorSub(sub);
 
 async function leesTekst(naam: string): Promise<string> {
   try { return await readFile(path.join(statusDir(), naam), 'utf8'); } catch { return ''; }
@@ -565,10 +554,33 @@ export async function verwachteDuren(): Promise<VerwachtDuren> {
 /** Eén poll voor de levende kaart: de gekozen (of lopende, of laatste) run met de nieuwe logregels sinds `na`. */
 export async function liveStand(runId: unknown, na: unknown) {
   await runsSynchroniseren();
+  // UITROL-005 (А4): живий огляд має негайно фіналізувати завершені пропозиції, не чекаючи повного overzicht().
+  await import('./uitrol-goedkeuring').then((m) => m.rootUitkomstenOpnemen()).catch(() => undefined);
   let id = String(runId || '');
   if (!id) {
     const bezig = (await sys().query(`SELECT id FROM app.uitrol_runs WHERE staat = 'bezig' ORDER BY gestart_op DESC LIMIT 1`)).rows[0];
-    id = bezig ? String(bezig.id) : String((await sys().query('SELECT id FROM app.uitrol_runs ORDER BY gestart_op DESC LIMIT 1')).rows[0]?.id || '');
+    if (bezig) {
+      id = String(bezig.id);
+    } else {
+      // UITROL-005 (А4): якщо щойно схвалена пропозиція чекає старту root, НЕ показуємо старий завершений run.
+      const goed = (await sys().query(
+        `SELECT id, versie, beslist_op, beslist_door FROM app.uitrol_voorstellen WHERE status = 'goedgekeurd' ORDER BY beslist_op DESC LIMIT 1`,
+      )).rows[0];
+      if (goed) {
+        return {
+          run: null,
+          regels: [] as Awaited<ReturnType<typeof runRegels>>,
+          nu: new Date().toISOString(),
+          wachtOpRoot: {
+            id: String(goed.id),
+            versie: String(goed.versie || ''),
+            beslistOp: iso(goed.beslist_op),
+            beslistDoor: String(goed.beslist_door || ''),
+          },
+        };
+      }
+      id = String((await sys().query('SELECT id FROM app.uitrol_runs ORDER BY gestart_op DESC LIMIT 1')).rows[0]?.id || '');
+    }
   }
   if (!id) return { run: null, regels: [] as Awaited<ReturnType<typeof runRegels>>, nu: new Date().toISOString() };
   const { rows } = await sys().query('SELECT * FROM app.uitrol_runs WHERE id = $1', [id]);

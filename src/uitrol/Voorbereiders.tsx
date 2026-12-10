@@ -50,7 +50,7 @@ const resterend = (lang: Lang, tot: string) => {
 
 export default function Voorbereiders({ lang, data, busy, geven, intrekken, termijn, rechten, zoekAccounts }: Props) {
   const [intrek, setIntrek] = useState<{ id: string; reden: string } | null>(null);
-  const [venster, setVenster] = useState(false);
+  const [venster, setVenster] = useState<string | null>(null);
   const [wijzig, setWijzig] = useState<{ id: string; dagen: number; onbepaald: boolean } | null>(null);
   const [rechtenEdit, setRechtenEdit] = useState<{ id: string; toegangNiveau: ToegangNiveau; limietModus: LimietModus; maxAantal: number; resetTeller: boolean } | null>(null);
   const max = data.limieten?.voorbereiderMaxDagen || 30;
@@ -143,7 +143,7 @@ export default function Voorbereiders({ lang, data, busy, geven, intrekken, term
   return <section className='ut-kaart ut-voorb' data-ut-voorbereiders aria-labelledby='ut-voorb-titel' tabIndex={-1}>
     <header className='ut-kaart-kop'><div><h2 id='ut-voorb-titel'><UserCheck aria-hidden='true' /> {tr(lang, 'Хто готує оновлення', 'Wie bereidt updates voor')}</h2>
       <p className='ut-sub'>{tr(lang, 'Керуйте правами агентів: лише завантаження в чергу або делеговане встановлення, з обмеженням за періодом, одноразово, за кількістю чи з підтвердженням щоразу.', 'Beheer de rechten van agenten: alleen uploaden naar de wachtrij of gedelegeerd installeren, beperkt per periode, eenmalig, op aantal of met bevestiging per keer.')}</p></div>
-      <button ref={knop} type='button' className='ut-knop ut-knop-primair' disabled={!!busy} onClick={() => setVenster(true)} data-agent-toevoegen><Plus aria-hidden='true' />{tr(lang, 'Додати агента', 'Agent toevoegen')}</button>
+      <button ref={knop} type='button' className='ut-knop ut-knop-primair' disabled={!!busy} onClick={() => setVenster('')} data-agent-toevoegen><Plus aria-hidden='true' />{tr(lang, 'Додати агента', 'Agent toevoegen')}</button>
     </header>
 
     <ul className='ut-voorb-lijst'>
@@ -157,7 +157,7 @@ export default function Voorbereiders({ lang, data, busy, geven, intrekken, term
 
     {uitgezet.length > 0 && <details className='ut-voorb-oud' data-uitgezet open><summary>{tr(lang, `Вимкнено вами, хоча політика ШІ дозволяє (${uitgezet.length})`, `Door u uitgezet, hoewel het AI-beleid het toestaat (${uitgezet.length})`)}</summary>
       <ul className='ut-lijst'>{uitgezet.map((t) => <li key={t.slug} data-uitgezet-agent={t.slug}><span><AgentLogo agent={t.slug} size={22} /> <b>{t.naam}</b> · {tr(lang, `вимкнено ${datum(lang, t.uitgezetDoorEigenaar || '')}. Політика ШІ не повертає доступ сама — лише ви.`, `uitgezet op ${datum(lang, t.uitgezetDoorEigenaar || '')}. Het AI-beleid geeft de toegang niet vanzelf terug — alleen u.`)}</span>
-        <button type='button' className='ut-knop ut-knop-zacht' disabled={!!busy} data-opnieuw-toestaan={t.slug} title={tr(lang, 'Відкриває вибір терміну для цього агента. Нічого не змінюється, доки ви не підтвердите.', 'Opent de termijnkeuze voor deze agent. Er verandert niets tot u bevestigt.')} onClick={() => setVenster(true)}><Plus aria-hidden='true' />{tr(lang, 'Дозволити знову', 'Opnieuw toestaan')}</button></li>)}</ul></details>}
+        <button type='button' className='ut-knop ut-knop-zacht' disabled={!!busy} data-opnieuw-toestaan={t.slug} title={tr(lang, 'Відкриває вибір терміну для цього агента. Нічого не змінюється, доки ви не підтвердите.', 'Opent de termijnkeuze voor deze agent. Er verandert niets tot u bevestigt.')} onClick={() => setVenster(t.slug)}><Plus aria-hidden='true' />{tr(lang, 'Дозволити знову', 'Opnieuw toestaan')}</button></li>)}</ul></details>}
 
     {oud.length > 0 && <details className='ut-voorb-oud'><summary>{tr(lang, `Вимкнені, вичерпані та прострочені (${oud.length})`, `Uitgezet, verbruikt en verlopen (${oud.length})`)}</summary>
       <ul className='ut-lijst'>{oud.map((g) => <li key={g.id} data-status={g.status}><span><b>{g.label}</b> · {tr(lang, SOORT[g.soort][0], SOORT[g.soort][1])} · {g.status === 'verlopen' ? tr(lang, 'термін минув ', 'verlopen ') + datum(lang, g.verlooptOp) : g.status === 'uitgeput' ? tr(lang, `ліміт вичерпано (${g.gebruiktAantal ?? 0}/${g.maxAantal ?? 1})`, `limiet verbruikt (${g.gebruiktAantal ?? 0}/${g.maxAantal ?? 1})`) : tr(lang, 'вимкнено ', 'uitgezet ') + datum(lang, g.ingetrokkenOp)}</span></li>)}</ul></details>}
@@ -171,6 +171,6 @@ export default function Voorbereiders({ lang, data, busy, geven, intrekken, term
         <li>{tr(lang, 'Схвалення завжди робите ви: passkey (відбиток / обличчя / PIN). Вхід через Google, пароль, SMS чи 2FA оновлення не схвалює — так задумано.', 'Goedkeuren doet altijd u: met een passkey (vingerafdruk / gezicht / pincode). Inloggen met Google, wachtwoord, sms of 2FA keurt geen update goed — dat is bewust zo.')}</li>
       </ol></details>
 
-    {venster && <AgentToevoegen lang={lang} data={data} busy={busy} geven={geven} termijn={termijn} onSluit={sluit} zoekAccounts={zoekAccounts} />}
+    {venster !== null && <AgentToevoegen lang={lang} data={data} busy={busy} geven={geven} termijn={termijn} voorkeurAgent={venster || undefined} onSluit={sluit} zoekAccounts={zoekAccounts} />}
   </section>;
 }

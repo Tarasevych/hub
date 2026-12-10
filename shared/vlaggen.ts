@@ -867,6 +867,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen brengt onmiddellijk de vorige weergave terug zonder verlies van geheimen, conflictstatus of notities. Step-up-bescherming, formaatcontroles en .age-voorback-ups blijven actief.',
     ],
   },
+  // UITROL-005 (10.12.2026, міграція 0381): єдиний автомат станів системи оновлення, спокійний індикатор рестарту і живі сповіщення.
+  'uitrol-keten-v1': {
+    naam: ['Єдиний ланцюжок оновлень', 'Uniforme updateketen'],
+    wat: [
+      'Узгоджує кроки майстра, конвеєр і термінал із єдиним контрактом етапів, перетворює очікуваний перезапуск на 90% на спокійний індикатор замість аварійних банерів і доставляє живі сповіщення про завершення чи збій просто у відкриту вкладку.',
+      'Stemmt wizardstappen, conveyor en terminal af op één fasencontract, toont tijdens de verwachte herstart bij 90% een rustige herstartstatus in plaats van foutstroken en levert live meldingen direct in het geopende tabblad.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення» й перевірте цикл оновлення, перехід рестарту та сповіщення.',
+      'Schakel eerst voor uzelf in, open «Beheer → Updates» en controleer een volledige updatecyclus, herstartovergang en meldingen.',
+    ],
+    gevolg: [
+      'Вимкнення повертає попередні текстові індикатори поверх вже виправленої цілісності кроків, прав і бази даних.',
+      'Uitschakelen brengt de eerdere weergavestroken terug boven op de al herstelde gegevens- en stapintegriteit.',
+    ],
+  },
 };
 
 
@@ -1601,6 +1617,11 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Сховище секретів, підключення й майстер', 'Geheimenkluis, verbindingen en koppelwizard'],
     groep: 'integraties-api',
     status: 'actief',
+  },
+  'uitrol-keten-v1': {
+    functie: ['Ланцюжок оновлень сайту', 'Updateketen van de site'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
   },
 };
 

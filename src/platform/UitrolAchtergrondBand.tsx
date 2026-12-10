@@ -9,8 +9,9 @@
 //    перше натискання на «✕» розширює вузьку овальну капсулу підтвердження («Скасувати завантаження? [Так (5с)] [Ні]» або
 //    для вже запущеного серверного встановлення — «Сховати індикатор? [Так (5с)] [Ні]»), і лише повторне підтвердження виконує дію.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, ChevronUp, CloudDownload, GripVertical, Loader2, Rocket, RotateCcw, UploadCloud, X } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, CloudDownload, Fingerprint, GripVertical, Loader2, Rocket, RotateCcw, UploadCloud, X, XCircle } from 'lucide-react';
 import { routeLang } from '../canoniek-navigatie';
+import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { api } from './client';
 import {
   annuleerGithubAchtergrondUpload,
@@ -78,6 +79,7 @@ export default function UitrolAchtergrondBand() {
   // Vensterbehoud: tussen twee fasen (ophalen → wachten op de passkey → root pakt op → installeren → klaar) is er soms even geen
   // «lopend» item. Het venster mag dan NIET verdwijnen: het houdt de laatste stand vast met «volgende fase», tot echt alles klaar is.
   const laatsteRef = useRef<{ titel: string; kortTitel: string; pct: number | null; soort: 'upload' | 'github' | 'installatie'; ts: number } | null>(null);
+  const vorigWachtendRef = useRef(0);
   const [, setTik] = useState(0);
   const heeftLopendOfVast = Boolean(
     snap.lokaal.bezigUpload
@@ -96,6 +98,60 @@ export default function UitrolAchtergrondBand() {
   }, [heeftLopendOfVast]);
 
   useEffect(() => startUitrolAchtergrondPolling(), []);
+
+  // UITROL-005 (Б5): живі сповіщення та оновлення дзвіночка на будь-якому маршруті (включно з /updates).
+  const gemeldGebeurtenissen = useRef<Set<string>>(new Set());
+  const vorigeRunStaat = useRef<{ id: string; staat: string }>({ id: '', staat: '' });
+  useEffect(() => {
+    const srv = snap.server;
+    if (!srv) return;
+    const r = srv.run;
+    const wachtVer = srv.laatsteWachtendVersie || '';
+    if ((srv.wachtend || 0) > 0 && wachtVer) {
+      const wSleutel = `wacht:${wachtVer}`;
+      if (!gemeldGebeurtenissen.current.has(wSleutel)) {
+        gemeldGebeurtenissen.current.add(wSleutel);
+        emitCanonicalNotice({
+          text: lang === 'uk' ? `Оновлення ${wachtVer} чекає схвалення` : `Update ${wachtVer} wacht op goedkeuring`,
+          kind: 'info',
+          source: 'uitrol',
+          kanaal: 'systeem',
+          subdomein: 'systeem',
+          topic: `uitrol|wacht|${wachtVer}`,
+          meldingId: `uitrol:${wSleutel}`,
+          dedupeSeconds: 120,
+          link: { href: UPDATES_URL, label: lang === 'uk' ? 'Схвалити' : 'Goedkeuren' },
+        });
+        window.dispatchEvent(new Event('mijn-ruimte:meldingen-ververs'));
+      }
+    }
+    if (r) {
+      const nieuwEinde = r.staat !== 'bezig' && (vorigeRunStaat.current.id === r.id && vorigeRunStaat.current.staat === 'bezig' || Date.now() - Date.parse(r.bijgewerkt) < 45_000);
+      vorigeRunStaat.current = { id: r.id, staat: r.staat };
+      if (nieuwEinde) {
+        const eindSleutel = `run:${r.id}:${r.staat}`;
+        if (!gemeldGebeurtenissen.current.has(eindSleutel)) {
+          gemeldGebeurtenissen.current.add(eindSleutel);
+          const ok = r.staat === 'klaar';
+          emitCanonicalNotice({
+            text: ok
+              ? (lang === 'uk' ? `Оновлення ${r.versie || ''} встановлено`.trim() : `Update ${r.versie || ''} geïnstalleerd`.trim())
+              : (lang === 'uk' ? `Оновлення ${r.versie || ''} не встановлено`.trim() : `Update ${r.versie || ''} mislukt`.trim()),
+            explain: (lang === 'uk' ? r.uk : r.nl) || undefined,
+            kind: ok ? 'success' : 'error',
+            source: 'uitrol',
+            kanaal: 'systeem',
+            subdomein: 'systeem',
+            topic: `uitrol|run|${r.versie || r.id}`,
+            meldingId: `uitrol:${eindSleutel}`,
+            dedupeSeconds: 120,
+            link: { href: UPDATES_URL, label: lang === 'uk' ? 'Деталі' : 'Details' },
+          });
+          window.dispatchEvent(new Event('mijn-ruimte:meldingen-ververs'));
+        }
+      }
+    }
+  }, [lang, snap.server?.run?.id, snap.server?.run?.staat, snap.server?.wachtend, snap.server?.laatsteWachtendVersie]);
 
   // При зміні розміру екрана утримуємо переміщений боксик у видимих межах вікна.
   useEffect(() => {
@@ -137,6 +193,10 @@ export default function UitrolAchtergrondBand() {
   const goedgekeurd = snap.server?.goedgekeurd?.[0] || null;
   const ghBezig = snap.server?.githubBezig?.[0] || null;
   const srvUpload = !lokaal && !extern ? snap.server?.lopendeUploads?.[0] || null : null;
+  if (vorigWachtendRef.current > 0 && (snap.server?.wachtend || 0) === 0 && !goedgekeurd && !run && !lokaal && !ghBezig && !srvUpload) {
+    laatsteRef.current = null;
+  }
+  vorigWachtendRef.current = snap.server?.wachtend || 0;
 
   let titel = '';
   let kortTitel = '';
@@ -236,7 +296,9 @@ export default function UitrolAchtergrondBand() {
   }
   if (!vastgehouden && titel && !(snap.server?.run && snap.server.run.staat !== 'bezig' && !run)) laatsteRef.current = { titel, kortTitel, pct, soort, ts: Date.now() };
 
-  const Icoon = soort === 'github' ? CloudDownload : soort === 'upload' ? UploadCloud : Rocket;
+  const isMensenWacht = !vastgehouden && !run && !goedgekeurd && !lokaal && !extern && !ghBezig && !srvUpload && (snap.server?.wachtend || 0) > 0;
+  const isAfgerond = !vastgehouden && !run && !goedgekeurd && !lokaal && !extern && !ghBezig && !srvUpload && (snap.server?.wachtend || 0) === 0 && Boolean(snap.server?.run && snap.server.run.staat !== 'bezig');
+  const Icoon = isMensenWacht ? Fingerprint : isAfgerond ? (snap.server?.run?.staat === 'klaar' ? CheckCircle2 : XCircle) : soort === 'github' ? CloudDownload : soort === 'upload' ? UploadCloud : Rocket;
   const opUpdatesPagina = typeof window !== 'undefined'
     && window.location.hostname.startsWith('admin.')
     && window.location.pathname.startsWith('/updates');
@@ -314,6 +376,7 @@ export default function UitrolAchtergrondBand() {
   const voerBevestigdeSluitActieUit = async () => {
     if (bezigAnnuleer) return;
     setBezigAnnuleer(true);
+    laatsteRef.current = null;
     try {
       if (lokaal) {
         vraagUploadAfbreken();
@@ -415,7 +478,11 @@ export default function UitrolAchtergrondBand() {
               aria-label={t('Розгорнути стан оновлення', 'Updatestatus uitklappen')}
               title={titel}
             >
-              <Loader2 className='ut-bg-icoon ut-bg-draai' aria-hidden='true' />
+              {isMensenWacht
+                ? <Fingerprint className='ut-bg-icoon' aria-hidden='true' />
+                : isAfgerond
+                  ? (snap.server?.run?.staat === 'klaar' ? <CheckCircle2 className='ut-bg-icoon' aria-hidden='true' /> : <XCircle className='ut-bg-icoon' aria-hidden='true' />)
+                  : <Loader2 className='ut-bg-icoon ut-bg-draai' aria-hidden='true' />}
               <span className='ut-bg-chip-tekst'>{kortTitel || titel}</span>
               {pct !== null && <span className='ut-bg-pct'>{pct}%</span>}
               <ChevronUp size={14} aria-hidden='true' />
@@ -477,7 +544,13 @@ export default function UitrolAchtergrondBand() {
         </span>
         <Icoon className='ut-bg-icoon' aria-hidden='true' />
         <span className='ut-bg-titel' title={titel}>{kortTitel || titel}</span>
-        {pct !== null ? <span className='ut-bg-pct'>{pct}%</span> : <Loader2 className='ut-bg-icoon ut-bg-draai' aria-hidden='true' />}
+        {pct !== null
+          ? <span className='ut-bg-pct'>{pct}%</span>
+          : isMensenWacht
+            ? <Fingerprint className='ut-bg-icoon' aria-hidden='true' />
+            : isAfgerond
+              ? (snap.server?.run?.staat === 'klaar' ? <CheckCircle2 className='ut-bg-icoon' aria-hidden='true' /> : <XCircle className='ut-bg-icoon' aria-hidden='true' />)
+              : <Loader2 className='ut-bg-icoon ut-bg-draai' aria-hidden='true' />}
         {plek && (
           <button
             type='button'

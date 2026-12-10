@@ -2,7 +2,7 @@ import { datumInZone, tijdInZone, zoneKeuze } from './tijdzone';
 // Gedeelde types en hulpfuncties van het «Оновлення»-paneel. De vorm komt 1-op-1 uit backend/uitrol-runs.ts (runUit, liveStand, diagnose).
 export type Lang = 'uk' | 'nl';
 export type RunStaat = 'bezig' | 'klaar' | 'mislukt' | 'geweigerd' | 'afgebroken';
-export type Methode = 'passkey' | 'handtekening' | 'gitops' | 'opdracht' | 'ssh';
+export type Methode = 'passkey' | 'handtekening' | 'gitops' | 'opdracht' | 'nazorg' | 'ssh';
 export type StapStaat = 'bezig' | 'ok' | 'fout';
 export type RunStap = { stap: string; staat: StapStaat; pct: number; tijd: string; uk: string; nl: string };
 export type Run = {
@@ -54,7 +54,7 @@ export const STAAT: Record<RunStaat, [string, string]> = {
   bezig: ['Триває', 'Bezig'], klaar: ['Успішно', 'Gelukt'], mislukt: ['Помилка', 'Mislukt'], geweigerd: ['Відхилено сервером', 'Geweigerd door de server'], afgebroken: ['Перервано', 'Afgebroken'],
 };
 export const METHODE: Record<Methode, [string, string]> = {
-  passkey: ['Passkey (з сайту)', 'Passkey (via de site)'], handtekening: ['Підпис випуску', 'Release-handtekening'], gitops: ['GitOps', 'GitOps'], opdracht: ['Опрацювання завдання', 'Opdracht'], ssh: ['SSH', 'SSH'],
+  passkey: ['Passkey (з сайту)', 'Passkey (via de site)'], handtekening: ['Підпис випуску', 'Release-handtekening'], gitops: ['GitOps', 'GitOps'], opdracht: ['Опрацювання завдання', 'Opdracht'], nazorg: ['Автоматичний нагляд (відкат)', 'Automatische nabewaking (terugdraai)'], ssh: ['SSH', 'SSH'],
 };
 export const staatTekst = (lang: Lang, s: string) => { const t = STAAT[s as RunStaat]; return t ? tr(lang, t[0], t[1]) : s; };
 export const methodeTekst = (lang: Lang, m: string) => { const t = METHODE[m as Methode]; return t ? tr(lang, t[0], t[1]) : m; };

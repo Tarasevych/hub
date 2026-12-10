@@ -34,6 +34,7 @@ import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gatewa
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
 import { purgeExpiredDiagnostics } from '../backend/browser-diag-archief';
 import { neemRootGebeurtenissenOp } from '../backend/server-beheer';
+import { synchroniseer as uitrolSynchroniseer } from '../backend/uitrol-goedkeuring';
 import { statusRonde as telegramStatusRonde } from '../backend/telegram-aanmelden/status';
 import { siemConfig, siemRonde } from '../backend/siem';
 import { TECH_ASSET_KOPPEN, assetToegestaan } from '../backend/tech-bundels';
@@ -1198,6 +1199,11 @@ if (isMain) {
     cronWerker.voerUit('root-audit', () => neemRootGebeurtenissenOp()),
   ).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
   planPeriodiek(45_000 + jitter(10_000), 5 * 60_000, rootAudit);
+  // UITROL-005 (А8): Періодична фонова синхронізація стану розгортань і сповіщень навіть без відкритої вкладки /updates.
+  const uitrolSyncRonde = () => achtergrond('uitrol-sync', () =>
+    uitrolSynchroniseer(),
+  ).catch((err) => console.error('[uitrol-sync] synchronisatie mislukt:', (err as Error).message));
+  planPeriodiek(20_000 + jitter(5_000), 15_000, uitrolSyncRonde);
   // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
   const telegramRonde = () => achtergrond('telegram-aanmelden', () =>
     cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),

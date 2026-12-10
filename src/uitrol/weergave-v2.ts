@@ -65,11 +65,12 @@ export function groepeer(items: readonly TijdlijnItem[]): Groep[] {
   return uit;
 }
 
-export function recenteProblemen(pogingen: readonly PogingUit[], runs: readonly Run[], actieveVersie: string, nu = Date.now(), dagen = 7): PogingUit[] {
+export function recenteProblemen(pogingen: readonly PogingUit[], runs: readonly Run[], actieveVersie: string, nu = Date.now(), dagen = 7, ghBezigVersie = ''): PogingUit[] {
   const grens = nu - dagen * 86400_000;
   return pogingen.filter((p) => {
     const t = Date.parse(p.tijd); if (!(t > grens)) return false;
     if (actieveVersie && p.versie && p.versie <= actieveVersie) return false;
-    return !runs.some((r) => r.staat === 'klaar' && r.versie && p.versie && r.versie >= p.versie && Date.parse(r.geeindigd || r.gestart) > t);
+    if (ghBezigVersie && p.versie && ghBezigVersie >= p.versie) return false;
+    return !runs.some((r) => (r.staat === 'klaar' || r.staat === 'bezig') && r.versie && p.versie && r.versie >= p.versie && (r.staat === 'bezig' || Date.parse(r.geeindigd || r.gestart) > t));
   });
 }

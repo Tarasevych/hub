@@ -29,6 +29,8 @@ if [ "$IS_ROOT" -eq 1 ]; then
 fi
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 exec </dev/null
+if [ "$IS_ROOT" -eq 1 ]; then unset OPDRACHT_UITROL_LOCK 2>/dev/null || true; fi
+UITROL_LOCK="${OPDRACHT_UITROL_LOCK:-/run/lock/mijn-ruimte-uitrol.lock}"
 
 RECHTEN="${OPDRACHT_RECHTEN:-/etc/mijn-ruimte/mcp-rechten.json}"
 STATUS_DIR="${OPDRACHT_STATUS_DIR:-/var/lib/mijn-ruimte-uitrol-status}"
@@ -201,6 +203,12 @@ PY
     gebeurtenis UITROL_NU info "Запущено перевірку підписаних випусків." "Controle op ondertekende releases gestart." uitrol-nu ;;
 
   terugdraaien)
+    exec 9>"$UITROL_LOCK"
+    if ! flock -n 9; then
+      resultaat geweigerd UITROL_BEZIG "Зараз триває інше встановлення — відкат відхилено до завершення." "Er loopt nu een installatie — terugdraaien geweigerd tot die klaar is."
+      gebeurtenis UITROL_BEZIG waarschuwing "Відкат відхилено: триває встановлення." "Terugdraaien geweigerd: installatie is bezig." terugdraaien
+      exit 4
+    fi
     stempel="$STAAT/terugdraaien.stempel"
     nu="$(date +%s)"
     if [ -f "$stempel" ]; then

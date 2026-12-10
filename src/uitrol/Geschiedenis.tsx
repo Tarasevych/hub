@@ -4,7 +4,7 @@
 // afgebroken poging; de reden van een afwijzing). «Спробувати знову» staat UIT met uitleg als na die poging een nieuwere release is
 // geïnstalleerd of als de poging ouder is dan de actieve versie (src/uitrol/geschiedenis-tijdlijn.ts). Mobiel: kaarten, tap ≥ 44 px.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { AlertTriangle, Archive, Bot, ChevronDown, ChevronLeft, ChevronRight, FolderArchive, Globe, PlayCircle, RotateCcw, Search, Server, UserCheck } from 'lucide-react';
+import { AlertTriangle, Archive, ChevronDown, ChevronLeft, ChevronRight, FolderArchive, Globe, HardDrive, PlayCircle, RotateCcw, Search, Server, UserCheck } from 'lucide-react';
 import { api } from '../platform/client';
 import RunDetail from './RunDetail';
 import CommitTekst from './CommitTekst';
@@ -207,11 +207,11 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
           <button type='button' className={`ut-knop${it.opnieuw.kan ? ' ut-knop-primair' : ''}`} data-ut-tl-hervat-archief disabled={!it.opnieuw.kan} aria-describedby={it.opnieuw.kan ? undefined : `${detailId}-waarom`} onClick={() => naarUpload(true, doelVoorstelId)} title={tr(lang, 'Використати вже завантажений на сервер архів без повторного завантаження', 'Het al op de server geladen archief gebruiken zonder opnieuw te uploaden')}>
             <PlayCircle aria-hidden='true' />{tr(lang, `Спробувати знову з цим завантаженим архівом (${it.versie || 'без завантаження'})`, `Opnieuw proberen met dit geladen archief (${it.versie || 'zonder upload'})`)}
           </button>
-          <button type='button' className='ut-knop' data-ut-tl-nieuw-pakket disabled={!it.opnieuw.kan} onClick={() => naarUpload(false, '')} title={tr(lang, 'Не брати збережений архів, а обрати новий пакет із пристрою чи GitHub', 'Het bewaarde archief niet gebruiken, maar een nieuw pakket kiezen vanaf apparaat of GitHub')}>
+          <button type='button' className='ut-knop' data-ut-tl-nieuw-pakket disabled={it.opnieuw.reden === 'BEZIG'} onClick={() => naarUpload(false, '')} title={tr(lang, 'Не брати збережений архів, а обрати новий пакет із пристрою чи GitHub', 'Het bewaarde archief niet gebruiken, maar een nieuw pakket kiezen vanaf apparaat of GitHub')}>
             <FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}
           </button>
         </> : (
-          <button type='button' className={`ut-knop${it.opnieuw.kan ? ' ut-knop-primair' : ''}`} data-ut-tl-nieuw-pakket disabled={!it.opnieuw.kan} aria-describedby={it.opnieuw.kan ? undefined : `${detailId}-waarom`} onClick={() => naarUpload(false, doelVoorstelId)}>
+          <button type='button' className={`ut-knop${it.opnieuw.kan ? ' ut-knop-primair' : ''}`} data-ut-tl-nieuw-pakket disabled={it.opnieuw.reden === 'BEZIG'} aria-describedby={it.opnieuw.kan ? undefined : `${detailId}-waarom`} onClick={() => naarUpload(false, doelVoorstelId)}>
             <RotateCcw aria-hidden='true' />{tr(lang, 'Спробувати знову (обрати пакет)', 'Opnieuw proberen (pakket kiezen)')}
           </button>
         )}
@@ -231,7 +231,7 @@ function PogingDetail({ lang, p }: { lang: Lang; p: PogingUit }) {
     {p.voorbereider && <><dt>{tr(lang, 'Підготував', 'Voorbereid door')}</dt><dd><UserCheck aria-hidden='true' className='ut-inline-icoon' />{p.voorbereider}</dd></>}
     {p.bestand && <><dt>{tr(lang, 'Файл', 'Bestand')}</dt><dd>{p.bestand}</dd></>}
     {p.poging > 1 && <><dt>{tr(lang, 'Спроба', 'Poging')}</dt><dd>{p.poging}</dd></>}
-    {p.hervatbaar && p.ontvangen > 0 && <><dt>{tr(lang, 'На сервері', 'Op de server')}</dt><dd><Bot aria-hidden='true' className='ut-inline-icoon' />{tr(lang, `отримано ${mb(p.ontvangen)} — можна продовжити`, `${mb(p.ontvangen)} ontvangen — hervatten kan`)}</dd></>}
+    {p.hervatbaar && p.ontvangen > 0 && <><dt>{tr(lang, 'На сервері', 'Op de server')}</dt><dd><HardDrive aria-hidden='true' className='ut-inline-icoon' />{tr(lang, `отримано ${mb(p.ontvangen)} — можна продовжити`, `${mb(p.ontvangen)} ontvangen — hervatten kan`)}</dd></>}
   </dl>;
 }
 

@@ -622,7 +622,7 @@ export default function UitrolStroom({ lang, context, versie, onVersie }: Props)
                       />
                     </label>
                     <div className='ut-stroom-punt-acties'>
-                      <button type='button' className='ut-knop ut-knop-primair' disabled={!!actie} onClick={() => void zetControle(item.id, 'overgeslagen', skipItem.reden)}>
+                      <button type='button' className='ut-knop ut-knop-primair' disabled={!!actie || (item.verplicht && [...skipItem.reden.trim()].length < 10)} onClick={() => void zetControle(item.id, 'overgeslagen', skipItem.reden)}>
                         {tr(lang, 'Підтвердити пропуск', 'Overslaan opslaan')}
                       </button>
                       <button type='button' className='ut-knop' onClick={() => setSkipItem(null)}>{tr(lang, 'Скасувати', 'Annuleren')}</button>
@@ -753,7 +753,7 @@ export default function UitrolStroom({ lang, context, versie, onVersie }: Props)
             <li key={n.id} className='ut-stroom-notitie' data-gepind={n.vastgepind}>
               <div className='ut-stroom-punt-boven'>
                 <div className='ut-stroom-punt-titel'>
-                  <strong>{n.vastgepind ? '📌 ' : ''}{lang === 'uk' ? n.titelUk : n.titelNl}</strong>
+                  <strong>{n.vastgepind ? <Pin size={13} aria-hidden='true' className='ut-inline-icoon' /> : null}{n.vastgepind ? ' ' : ''}{lang === 'uk' ? n.titelUk : n.titelNl}</strong>
                   <small>{n.soort === 'ai-duiding' ? tr(lang, 'Автоматичний аналіз системи', 'Automatische systeemanalyse') : `${n.auteur} · ${datumLang(lang, n.bijgewerktOp)}`}</small>
                 </div>
                 <span className='ut-stroom-risico' data-risico={n.risico}>{risicoTekst(lang, n.risico)}</span>

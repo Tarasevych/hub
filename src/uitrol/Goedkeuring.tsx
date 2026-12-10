@@ -13,9 +13,10 @@ import { datum, lopendTekst, mb, tr, type Lang, type LopendeInstallatie, type Ov
 export { afwijsRedenGeldig } from './AfwijsVenster';
 
 type Props = { lang: Lang; context?: Record<string, unknown>; data: Overzicht; busy: string; klaar: boolean; goedkeuren: (v: Voorstel, risicoBevestigd?: boolean) => void; afwijzen: (v: Voorstel, reden: string) => void; verberg?: string; naarStroom?: (versie: string) => void;
-  /** UITROL-002: er loopt al een installatie (run bezig of goedgekeurd pakket wacht op root) — goedkeuren staat dan uit. */ lopend?: LopendeInstallatie | null };
+  /** UITROL-002: er loopt al een installatie (run bezig of goedgekeurd pakket wacht op root) — goedkeuren staat dan uit. */ lopend?: LopendeInstallatie | null;
+  /** UITROL-005 (В2): Telegram-archiefblokkade blokkeert goedkeuren tot de huidige release gearchiveerd is. */ tgGeblokkeerd?: boolean };
 
-export default function Goedkeuring({ lang, context = {}, data, busy, klaar, goedkeuren, afwijzen, verberg, naarStroom, lopend }: Props) {
+export default function Goedkeuring({ lang, context = {}, data, busy, klaar, goedkeuren, afwijzen, verberg, naarStroom, lopend, tgGeblokkeerd = false }: Props) {
   // Het pakket dat de wizard «Нове оновлення» zelf net uploadde wordt daar (stap 4) getoond; hier alleen de rest (bv. door een agent voorbereid).
   const wachtrij = bouwCumulatieveWachtrij(data.voorstellen, verberg);
   const [afwijs, setAfwijs] = useState<{ id: string; reden: string } | null>(null);
@@ -40,8 +41,8 @@ export default function Goedkeuring({ lang, context = {}, data, busy, klaar, goe
           type='button'
           className='ut-knop ut-knop-primair'
           data-ut-installeer-laatste
-          disabled={!klaar || !!busy || !!lopend || !nieuwsteRvOk}
-          title={lopend ? lopendTekst(lang, lopend) : !nieuwsteRvOk ? tr(lang, 'Спершу перегляньте червоні прапорці найновішої версії нижче.', 'Bekijk eerst de rode vlaggen van de nieuwste versie hieronder.') : undefined}
+          disabled={!klaar || !!busy || !!lopend || !!tgGeblokkeerd || (nieuwste.voorstel.voorcontrole ? !nieuwste.voorstel.voorcontrole.ok : false) || !nieuwsteRvOk}
+          title={lopend ? lopendTekst(lang, lopend) : tgGeblokkeerd ? tr(lang, 'Спочатку заархівуйте поточний випуск у Telegram.', 'Archiveer eerst de huidige release in Telegram.') : nieuwste.voorstel.voorcontrole && !nieuwste.voorstel.voorcontrole.ok ? tr(lang, 'Пакет не пройшов перевірку сайту — схвалення заборонено.', 'Pakket afgekeurd in de voorcontrole — goedkeuren geblokkeerd.') : !nieuwsteRvOk ? tr(lang, 'Спершу перегляньте червоні прапорці найновішої версії нижче.', 'Bekijk eerst de rode vlaggen van de nieuwste versie hieronder.') : undefined}
           onClick={() => goedkeuren(nieuwste.voorstel, nieuwsteVlaggen ? true : undefined)}
         >
           <Fingerprint aria-hidden='true' />
@@ -81,7 +82,7 @@ export default function Goedkeuring({ lang, context = {}, data, busy, klaar, goe
       {v.diffSamenvatting && <details><summary>{tr(lang, 'Зміни у файлах', 'Gewijzigde bestanden')}</summary><pre className='ut-pre'>{v.diffSamenvatting}</pre></details>}
       {vlaggen && <RodeVlaggen lang={lang} id={v.id} vlaggen={vlaggen} bevestigd={!!bevestigd[v.id]} onBevestig={(b) => setBevestigd((x) => ({ ...x, [v.id]: b }))} disabled={!!busy} />}
       <div className='ut-acties'>
-        <button type='button' className='ut-knop ut-knop-primair' disabled={!klaar || !!busy || !!lopend || !rvOk} title={lopend ? lopendTekst(lang, lopend) : !rvOk ? tr(lang, 'Спершу перегляньте червоні прапорці й поставте позначку.', 'Bekijk eerst de rode vlaggen en zet het vinkje.') : undefined} onClick={() => goedkeuren(v, vlaggen ? true : undefined)}><Fingerprint aria-hidden='true' />{busy === `ok-${v.id}` ? tr(lang, 'Підтвердіть на телефоні…', 'Bevestig op uw telefoon…') : omvatVersies.length > 0 ? tr(lang, `Схвалити й встановити (+${omvatVersies.length} попер.)`, `Goedkeuren en installeren (+${omvatVersies.length} eerdere)`) : tr(lang, 'Схвалити й встановити', 'Goedkeuren en installeren')}</button>
+        <button type='button' className='ut-knop ut-knop-primair' disabled={!klaar || !!busy || !!lopend || !!tgGeblokkeerd || (v.voorcontrole ? !v.voorcontrole.ok : false) || !rvOk} title={lopend ? lopendTekst(lang, lopend) : tgGeblokkeerd ? tr(lang, 'Спочатку заархівуйте поточний випуск у Telegram.', 'Archiveer eerst de huidige release in Telegram.') : v.voorcontrole && !v.voorcontrole.ok ? tr(lang, 'Пакет не пройшов перевірку сайту — схвалення заборонено.', 'Pakket afgekeurd in de voorcontrole — goedkeuren geblokkeerd.') : !rvOk ? tr(lang, 'Спершу перегляньте червоні прапорці й поставте позначку.', 'Bekijk eerst de rode vlaggen en zet het vinkje.') : undefined} onClick={() => goedkeuren(v, vlaggen ? true : undefined)}><Fingerprint aria-hidden='true' />{busy === `ok-${v.id}` ? tr(lang, 'Підтвердіть на телефоні…', 'Bevestig op uw telefoon…') : omvatVersies.length > 0 ? tr(lang, `Схвалити й встановити (+${omvatVersies.length} попер.)`, `Goedkeuren en installeren (+${omvatVersies.length} eerdere)`) : tr(lang, 'Схвалити й встановити', 'Goedkeuren en installeren')}</button>
         {afwijs?.id !== v.id && <button type='button' className='ut-knop ut-knop-gevaar' disabled={!!busy} onClick={() => setAfwijs({ id: v.id, reden: '' })}><X aria-hidden='true' />{tr(lang, 'Відхилити', 'Afwijzen')}</button>}
       </div>
       {afwijs?.id === v.id && <AfwijsVenster lang={lang} v={v} reden={afwijs.reden} setReden={(r) => setAfwijs({ id: v.id, reden: r })} busy={!!busy}

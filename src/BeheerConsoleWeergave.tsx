@@ -493,7 +493,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   },[actieveTab,aiStand,apparaatAan,auditStand,data.deviceEvents.length,data.directories.length,data.oauth.clients.length,data.requests.length,data.retiredAccounts.length,data.users.length,diagStand,geheimenStand,groepering.groepen.length,integratiesStand,lang,load,overviewStand,telegramAan,uitrolStand]);
 
   const actiefAnker=useMemo(()=>{
-    if(actiefSubAnker)return actiefSubAnker;
+    if(actiefSubAnker&&actieveTab==='updates'&&uitrolStand.tab==='overzicht')return actiefSubAnker;
     switch(actieveTab){
       case'updates':return`upd-tab:${uitrolStand.tab}`;
       case'ai':return`ai-filter:${aiStand.filter}`;
@@ -509,6 +509,8 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
       case'overview':return'ov-anker:.ov-balk';
     }
   },[actiefSubAnker,actieveTab,aiStand.filter,auditStand.periode,diagStand.tab,geheimenStand.staat,geheimenStand.weergave,integratiesStand.weergave,uitrolStand.tab]);
+
+  useEffect(()=>{setActiefSubAnker('')},[actieveTab,uitrolStand.tab]);
 
   // Прокручування сторінки «Оновлення»: активний пункт меню (і згорнута капсула) слідує за розділом, який зараз видно.
   useEffect(()=>{
@@ -531,7 +533,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   },[actieveTab,uitrolStand.tab]);
 
   const gaNaarAdminAnker=useCallback((doelId:string)=>{
-    setActiefSubAnker(doelId);
+    if(!doelId.includes('-actie:'))setActiefSubAnker(doelId);
     if(doelId.startsWith('anchor:')){scrollToSelector(doelId.slice('anchor:'.length));return;}
     if(doelId.startsWith('upd-tab:')){window.dispatchEvent(new CustomEvent('tsv:uitrol-nav',{detail:{tab:doelId.slice('upd-tab:'.length)}}));return;}
     if(doelId.startsWith('upd-anker:')){window.dispatchEvent(new CustomEvent('tsv:uitrol-nav',{detail:{tab:'overzicht',anker:doelId.slice('upd-anker:'.length)}}));return;}

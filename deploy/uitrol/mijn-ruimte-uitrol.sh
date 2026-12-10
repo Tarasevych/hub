@@ -26,6 +26,15 @@
 #   Stappen 4–6 (inhoud, versie, installeren) zijn voor beide modi gelijk. Een .sig in de goedkeur-inbox telt niet, en een
 #   goedkeuring in de gewone inbox ook niet: de twee wegen blijven gescheiden.
 set -euo pipefail
+# UITROL-005: Laad het canonieke percentagecontract uit uitrol-keten.env (nooit uit onvertrouwd $BRON).
+for _keten_pad in "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/uitrol-keten.env" /usr/local/lib/mijn-ruimte/uitrol-keten.env /srv/mijn-ruimte/current/deploy/uitrol/uitrol-keten.env; do
+  if [ -f "$_keten_pad" ] && [ ! -L "$_keten_pad" ]; then
+    # shellcheck disable=SC1090
+    source "$_keten_pad"
+    break
+  fi
+done
+unset _keten_pad
 MODUS=handtekening
 if [ "${1:-}" = "--goedkeuring" ]; then MODUS=passkey; fi
 umask 077
@@ -198,24 +207,27 @@ installeer_stappen() {
   local al regel id pct uk nl
   [ -n "${WERK:-}" ] && [ -f "$WERK/installeer.log" ] || return 0
   al="$(cat "$WERK/stap-teller" 2>/dev/null || echo 0)"; [[ "$al" =~ ^[0-9]+$ ]] || al=0
-  mapfile -t nieuw < <(grep -aE '^\[installeer\] stap: [a-z]+ \([0-9]{1,3}%\)' "$WERK/installeer.log" 2>/dev/null | tail -n +"$((al + 1))" || true)
+  mapfile -t nieuw < <(grep -aE '^\[installeer\] stap: [a-z-]+ \([0-9]{1,3}%\)' "$WERK/installeer.log" 2>/dev/null | tail -n +"$((al + 1))" || true)
   [ "${#nieuw[@]}" -gt 0 ] || return 0
   printf '%s\n' "$((al + ${#nieuw[@]}))" > "$WERK/stap-teller" 2>/dev/null || true
   for regel in "${nieuw[@]}"; do
-    [[ "$regel" =~ ^\[installeer\]\ stap:\ ([a-z]+)\ \(([0-9]{1,3})%\) ]] || continue
+    [[ "$regel" =~ ^\[installeer\]\ stap:\ ([a-z-]+)\ \(([0-9]{1,3})%\) ]] || continue
     id="${BASH_REMATCH[1]}"; pct="${BASH_REMATCH[2]}"
     case "$id" in
-      proef) uk="Проба нових міграцій на тимчасовій копії схеми (робоча база не змінюється)."; nl="Nieuwe migraties worden geprobeerd op een wegwerpkopie van het schema (productie blijft onaangeroerd)." ;;
-      pgversie) uk="Перевіряю версію PostgreSQL."; nl="PostgreSQL-versie wordt gecontroleerd." ;;
-      kopie) uk="Копіюю код випуску в нову теку релізу."; nl="Broncode wordt naar een nieuwe releasemap gekopieerd." ;;
-      npm) uk="Встановлюю залежності (npm ci)."; nl="Afhankelijkheden worden geïnstalleerd (npm ci)." ;;
-      bouwen) uk="Збираю сайт і сервер (vite + серверна збірка)."; nl="Site en server worden gebouwd (vite + serverbundel)." ;;
-      backup) uk="Роблю резервну копію бази перед міграціями."; nl="Back-up van de database vóór de migraties." ;;
-      migraties) uk="Застосовую міграції бази даних."; nl="Databasemigraties worden uitgevoerd." ;;
-      activeren) uk="Перемикаю на новий випуск і перезапускаю службу."; nl="Overschakelen naar de nieuwe release en de dienst herstarten." ;;
-      gezondheid) uk="Перевіряю, чи сайт відповідає (health-check)."; nl="Controleren of de site antwoordt (health-check)." ;;
-      nabewaken) uk="Нагляд за новим випуском — за збою автоматичний відкат."; nl="Nieuwe release onder toezicht — bij een storing automatisch terug." ;;
-      rook) uk="Рендер-контроль: сторінки відкриваються в браузері на сервері — біла сторінка = автоматичний відкат."; nl="Rendercontrole: pagina's openen in een browser op de server — witte pagina = automatisch terug." ;;
+      geheimen) uk="${UITROL_KETEN_STAP_UK_GEHEIMEN:-Перевірка серверних секретів і змінних середовища…}"; nl="${UITROL_KETEN_STAP_NL_GEHEIMEN:-Servergeheimen en omgevingsvariabelen controleren…}" ;;
+      proef) uk="${UITROL_KETEN_STAP_UK_PROEF:-Проба нових міграцій на тимчасовій копії схеми (робоча база не змінюється).}"; nl="${UITROL_KETEN_STAP_NL_PROEF:-Nieuwe migraties worden geprobeerd op een wegwerpkopie van het schema (productie blijft onaangeroerd).}" ;;
+      pgversie) uk="${UITROL_KETEN_STAP_UK_PGVERSIE:-Перевіряю версію PostgreSQL.}"; nl="${UITROL_KETEN_STAP_NL_PGVERSIE:-PostgreSQL-versie wordt gecontroleerd.}" ;;
+      kopie) uk="${UITROL_KETEN_STAP_UK_KOPIE:-Копіюю код випуску в нову теку релізу.}"; nl="${UITROL_KETEN_STAP_NL_KOPIE:-Broncode wordt naar een nieuwe releasemap gekopieerd.}" ;;
+      npm) uk="${UITROL_KETEN_STAP_UK_NPM:-Встановлюю залежності (npm ci).}"; nl="${UITROL_KETEN_STAP_NL_NPM:-Afhankelijkheden worden geïnstalleerd (npm ci).}" ;;
+      bouwen) uk="${UITROL_KETEN_STAP_UK_BOUWEN:-Збираю сайт і сервер (vite + серверна збірка).}"; nl="${UITROL_KETEN_STAP_NL_BOUWEN:-Site en server worden gebouwd (vite + serverbundel).}" ;;
+      backup) uk="${UITROL_KETEN_STAP_UK_BACKUP:-Роблю резервну копію бази перед міграціями.}"; nl="${UITROL_KETEN_STAP_NL_BACKUP:-Back-up van de database vóór de migraties.}" ;;
+      migraties) uk="${UITROL_KETEN_STAP_UK_MIGRATIES:-Застосовую міграції бази даних.}"; nl="${UITROL_KETEN_STAP_NL_MIGRATIES:-Databasemigraties worden uitgevoerd.}" ;;
+      activeren) uk="${UITROL_KETEN_STAP_UK_ACTIVEREN:-Перемикаю на новий випуск і перезапускаю службу.}"; nl="${UITROL_KETEN_STAP_NL_ACTIVEREN:-Overschakelen naar de nieuwe release en de dienst herstarten.}" ;;
+      gezondheid) uk="${UITROL_KETEN_STAP_UK_GEZONDHEID:-Перевіряю, чи сайт відповідає (health-check).}"; nl="${UITROL_KETEN_STAP_NL_GEZONDHEID:-Controleren of de site antwoordt (health-check).}" ;;
+      nabewaken) uk="${UITROL_KETEN_STAP_UK_NABEWAKEN:-Нагляд за новим випуском — за збою автоматичний відкат.}"; nl="${UITROL_KETEN_STAP_NL_NABEWAKEN:-Nieuwe release onder toezicht — bij een storing automatisch terug.}" ;;
+      rook) uk="${UITROL_KETEN_STAP_UK_ROOK:-Рендер-контроль: сторінки відкриваються в браузері на сервері — біла сторінка = автоматичний відкат.}"; nl="Rendercontrole: pagina's openen in een browser op de server — witte pagina = automatisch terug."; nl="${UITROL_KETEN_STAP_NL_ROOK:-$nl}" ;;
+      afronden) uk="${UITROL_KETEN_STAP_UK_AFRONDEN:-Завершення налаштування служб і очищення…}"; nl="${UITROL_KETEN_STAP_NL_AFRONDEN:-Systeemdiensten bijwerken en afronden…}" ;;
+      gestopt) uk="${UITROL_KETEN_STAP_UK_GESTOPT:-Встановлення зупинено власником.}"; nl="${UITROL_KETEN_STAP_NL_GESTOPT:-Installatie gestopt door de eigenaar.}" ;;
       *) uk="Встановлення: $id."; nl="Installatie: $id." ;;
     esac
     stap installeren bezig "$pct" "$uk" "$nl"
@@ -321,13 +333,13 @@ nieuwe_release_bevestigd() {
 }
 log_pct() {
   local p
-  p="$(grep -aoE '^\[installeer\] stap: [a-z]+ \([0-9]{1,3}%\)' "$WERK/installeer.log" 2>/dev/null | tail -n 1 | grep -oE '[0-9]{1,3}%' | tr -d '%' || true)"
+  p="$(grep -aoE '^\[installeer\] stap: [a-z-]+ \([0-9]{1,3}%\)' "$WERK/installeer.log" 2>/dev/null | tail -n 1 | grep -oE '[0-9]{1,3}%' | tr -d '%' || true)"
   [[ "$p" =~ ^[0-9]{1,3}$ ]] && printf '%s' "$p" || printf '0'
 }
 afsluiten() {
   local rc=$? code uk nl
   trap - ERR
-  if [ "$AFGEROND" -ne 1 ] && [ -n "${RUN:-}" ]; then
+  if [ "$AFGEROND" -ne 1 ] && { [ -n "${RUN:-}" ] || [ -n "${NAAM:-}" ]; }; then
     if [ "$ONDERBROKEN" -eq 1 ] && nieuwe_release_actief && nieuwe_release_bevestigd; then
       code=ONDERBROKEN
       uk="! Встановлення перервано ззовні (зупинка служби, тайм-аут systemd або сигнал) на кроці «${HUIDIGE_STAP:-ontvangen}». Новий випуск ${VERSIE} уже активний і ПЕРЕВІРЕНИЙ (здоров'я, нагляд, рендеринг), але наступні кроки налаштування не завершено. Повторіть установлення або за потреби поверніть попередній випуск."
@@ -377,7 +389,7 @@ done < <(find "$INBOX" -maxdepth 1 -mindepth 1 -type f -printf '%f\n' | LC_ALL=C
 if [ -z "$NAAM" ]; then log "geen pakket in de inbox"; exit 0; fi
 RUN="$(date -u +%Y%m%dT%H%M%SZ)-$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 log "run $RUN: pakket $NAAM ontvangen ($MODUS)"
-stap ontvangen ok 5 "Сервер отримав запит на встановлення $VERSIE." "De server heeft het installatieverzoek voor $VERSIE ontvangen."
+stap ontvangen ok "${UITROL_KETEN_ROOT_ONTVANGEN_PCT:-5}" "Сервер отримав запит на встановлення $VERSIE." "De server heeft het installatieverzoek voor $VERSIE ontvangen."
 if [ "$MODUS" = passkey ]; then
   [ -f "$INBOX/$NAAM.goedkeuring.json" ] && [ ! -L "$INBOX/$NAAM.goedkeuring.json" ] || weiger GOEDKEURING_ONTBREEKT "Немає файлу схвалення passkey." "Het goedkeuringsbestand (passkey) ontbreekt."
 else
@@ -390,14 +402,14 @@ fi
 status bezig CONTROLE "Перевіряю пакет $VERSIE." "Pakket $VERSIE wordt gecontroleerd." "$VERSIE"
 # Alleen tests (als root gewist, zie boven): een onverwachte fout na «bezig CONTROLE» nabootsen; de trap moet die als AFGEBROKEN melden.
 [ "${UITROL_TEST_BREEK:-}" = controle ] && false
-stap kopie bezig 8 "Копіюю пакет у закриту теку root." "Het pakket wordt naar de afgesloten root-map gekopieerd."
+stap kopie bezig "${UITROL_KETEN_ROOT_KOPIE_BEZIG_PCT:-8}" "Копіюю пакет у закриту теку root." "Het pakket wordt naar de afgesloten root-map gekopieerd."
 
 # ---- 2. kopie naar de eigen root-map; vanaf hier telt alleen de kopie ----
 timeout 120 head -c "$((MAX_BYTES + 1))" < "$INBOX/$NAAM" > "$WERK/pakket.tar.gz" || weiger KOPIE "Не вдалося скопіювати пакет." "Kopiëren van het pakket mislukt."
 [ "$(stat -c %s "$WERK/pakket.tar.gz")" -le "$MAX_BYTES" ] || weiger TE_GROOT "Пакет завеликий." "Het pakket is te groot."
-stap kopie ok 12 "Пакет скопійовано." "Pakket gekopieerd."
+stap kopie ok "${UITROL_KETEN_ROOT_KOPIE_PCT:-12}" "Пакет скопійовано." "Pakket gekopieerd."
 if [ "$MODUS" = passkey ]; then
-  stap echtheid bezig 15 "Перевіряю схвалення passkey (root перевіряє сам)." "De passkey-goedkeuring wordt gecontroleerd (root controleert zelf)."
+  stap echtheid bezig "${UITROL_KETEN_ROOT_ECHTHEID_BEZIG_PCT:-15}" "Перевіряю схвалення passkey (root перевіряє сам)." "De passkey-goedkeuring wordt gecontroleerd (root controleert zelf)."
   timeout 10 head -c 65537 < "$INBOX/$NAAM.goedkeuring.json" > "$WERK/goedkeuring.json" || weiger KOPIE "Не вдалося скопіювати схвалення." "Kopiëren van de goedkeuring mislukt."
   [ "$(stat -c %s "$WERK/goedkeuring.json")" -le 65536 ] || weiger GOEDKEURING_ONGELDIG "Файл схвалення завеликий." "Het goedkeuringsbestand is te groot."
 
@@ -420,10 +432,10 @@ print(schoon(d.get("nl") or "De passkey-goedkeuring is geweigerd.", 300))' "$uit
     weiger "${melding[0]:-GOEDKEURING_ONGELDIG}" "${melding[1]:-Схвалення passkey відхилено.}" "${melding[2]:-De passkey-goedkeuring is geweigerd.}"
   fi
   log "passkey-goedkeuring geldig voor $NAAM"
-  stap echtheid ok 25 "Схвалення passkey дійсне для цього пакета." "De passkey-goedkeuring is geldig voor dit pakket."
+  stap echtheid ok "${UITROL_KETEN_ROOT_ECHTHEID_PCT:-25}" "Схвалення passkey дійсне для цього пакета." "De passkey-goedkeuring is geldig voor dit pakket."
   gebeurtenis GOEDGEKEURD info "Пакет $VERSIE схвалено passkey власника; починаю перевірку вмісту." "Pakket $VERSIE goedgekeurd met de passkey van de eigenaar; inhoud wordt gecontroleerd."
 else
-stap echtheid bezig 15 "Перевіряю цифровий підпис пакета." "De digitale handtekening van het pakket wordt gecontroleerd."
+stap echtheid bezig "${UITROL_KETEN_ROOT_ECHTHEID_BEZIG_PCT:-15}" "Перевіряю цифровий підпис пакета." "De digitale handtekening van het pakket wordt gecontroleerd."
 timeout 10 head -c 8193 < "$INBOX/$NAAM.sig" > "$WERK/pakket.tar.gz.sig" || weiger KOPIE "Не вдалося скопіювати підпис." "Kopiëren van de handtekening mislukt."
 [ "$(stat -c %s "$WERK/pakket.tar.gz.sig")" -le 8192 ] || weiger SIG_ONGELDIG "Підпис має неправильний розмір." "De handtekening heeft een onjuiste grootte."
 
@@ -439,10 +451,10 @@ if ! ssh-keygen -Y verify -f "$ONDERTEKENAARS" -I "$IDENTITEIT" -n "$NAAMRUIMTE"
   weiger HANDTEKENING_ONGELDIG "Підпис недійсний: пакет змінено або підписано чужим ключем." "Ongeldige handtekening: het pakket is gewijzigd of met een andere sleutel ondertekend."
 fi
 log "handtekening geldig voor $NAAM"
-stap echtheid ok 25 "Підпис дійсний." "De handtekening is geldig."
+stap echtheid ok "${UITROL_KETEN_ROOT_ECHTHEID_PCT:-25}" "Підпис дійсний." "De handtekening is geldig."
 fi
 
-stap inhoud bezig 28 "Перевіряю вміст архіву та метадані випуску." "De inhoud van het archief en de release-metadata worden gecontroleerd."
+stap inhoud bezig "${UITROL_KETEN_ROOT_INHOUD_BEZIG_PCT:-28}" "Перевіряю вміст архіву та метадані випуску." "De inhoud van het archief en de release-metadata worden gecontroleerd."
 # ---- 4. inhoud: alleen gewone bestanden en mappen; daarna uitpakken met het 'data'-filter ----
 mkdir "$WERK/bron"
 if ! python3 - "$WERK/pakket.tar.gz" "$WERK/bron" "$MAX_BYTES" > "$WERK/tar.log" 2>&1 <<'PY'
@@ -802,7 +814,7 @@ PY
   esac
 fi
 log "метадані випуску: автор=$AUTEUR агент=$AGENT commit=${COMMIT_TEKST}"
-stap inhoud ok 40 "Вміст і метадані в порядку (автор: $AUTEUR, агент: $AGENT)." "Inhoud en metadata zijn in orde (auteur: $AUTEUR, agent: $AGENT)."
+stap inhoud ok "${UITROL_KETEN_ROOT_INHOUD_PCT:-40}" "Вміст і метадані в порядку (автор: $AUTEUR, агент: $AGENT)." "Inhoud en metadata zijn in orde (auteur: $AUTEUR, agent: $AGENT)."
 publiceer_log
 
 # Blijvend archief van het pakket: $PAKKETTEN_DIR/mijn-ruimte-<versie>.tar.gz (+ .sha256), map root:$GROEP 0750, bestanden 0640.
@@ -853,7 +865,7 @@ pakket_bewaren() {
 # ---- 5. installeren (alleen ondertekende code) ----
 rm -f -- "$INBOX/$NAAM" "$INBOX/$NAAM.sig" "$INBOX/$NAAM.goedkeuring.json"
 status bezig INSTALLEREN "Встановлюю випуск $VERSIE." "Release $VERSIE wordt geïnstalleerd." "$VERSIE"
-stap installeren bezig 42 "Встановлюю: копіювання, збірка, міграції, перезапуск, перевірка роботи." "Installeren: kopiëren, bouwen, migraties, herstart, gezondheidscontrole."
+stap installeren bezig "${UITROL_KETEN_INSTALLEREN_START_PCT:-42}" "Встановлюю: копіювання, збірка, міграції, перезапуск, перевірка роботи." "Installeren: kopiëren, bouwen, migraties, herstart, gezondheidscontrole."
 export MIJN_RUIMTE_UITROL_MODUS="$MODUS"
 # UITROL-002: de sha256 van root's EIGEN kopie van het archief gaat mee, zodat installeer-app.sh een al gebouwde release van ditzelfde
 # archief kan hervatten (kopie, npm ci en bouwen overslaan). Nooit een waarde van de app: root rekent hem hier zelf uit.
@@ -909,8 +921,8 @@ if [ "$INSTALL_RC" -eq 0 ]; then
   set +e; pakket_bewaren; set -e
   status klaar OK "Випуск $VERSIE встановлено." "Release $VERSIE is geïnstalleerd." "$VERSIE"
   AFGEROND=1   # vanaf hier is de uitkomst geschreven; de trap mag haar niet meer overschrijven
-  stap installeren ok 98 "Встановлення й перевірка роботи завершені." "Installatie en gezondheidscontrole zijn klaar."
-  stap klaar ok 100 "Випуск $VERSIE активний." "Release $VERSIE is actief."
+  stap installeren ok "${UITROL_KETEN_PCT_AFRONDEN:-99}" "Встановлення й перевірка роботи завершені." "Installatie en gezondheidscontrole zijn klaar."
+  stap klaar ok "${UITROL_KETEN_KLAAR_PCT:-100}" "Випуск $VERSIE активний." "Release $VERSIE is actief."
   if [ "$MODUS" = passkey ]; then
     gebeurtenis OK info "Випуск $VERSIE встановлено (схвалено passkey). Автор: $AUTEUR, агент: $AGENT." "Release $VERSIE geïnstalleerd (passkey). Auteur: $AUTEUR, agent: $AGENT."
   else
@@ -956,7 +968,7 @@ try:
     regels = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", r).rstrip() for r in open(log, encoding="utf-8", errors="replace").read().splitlines()]
 except OSError:
     regels = []
-STAP = re.compile(r"^\[installeer\] stap: ([a-z]+) \(")
+STAP = re.compile(r"^\[installeer\] stap: ([a-z-]+) \(")
 FOUT = re.compile(r"(\berror\b|\bERR!|^\[installeer\] FOUT:|psql:.*\bERROR\b|\bFATAL\b|Traceback \(most recent|^fatal:)", re.I)
 def is_fout(r):
     return bool(r.strip()) and not r.startswith("[uitrol]") and "LET OP" not in r and FOUT.search(r) is not None
@@ -981,6 +993,7 @@ PY
 )
   FOUT_STAP="${oorzaak[0]:-}"; REDEN_TEKST="${oorzaak[1]:-onbekende fout}"
   case "$FOUT_STAP" in
+    geheimen) STAP_UK="перевірка секретів і змінних"; STAP_NL="controle van geheimen en variabelen" ;;
     proef) STAP_UK="проба міграцій на копії схеми (нічого не змінено)"; STAP_NL="migratieproef op een schemakopie (niets gewijzigd)" ;;
     pgversie) STAP_UK="перевірка версії PostgreSQL"; STAP_NL="controle PostgreSQL-versie" ;;
     kopie) STAP_UK="копіювання коду"; STAP_NL="broncode kopiëren" ;;
@@ -992,6 +1005,7 @@ PY
     gezondheid) STAP_UK="перевірка роботи"; STAP_NL="gezondheidscontrole" ;;
     nabewaken) STAP_UK="нагляд після активації"; STAP_NL="nabewaking" ;;
     rook) STAP_UK="рендер-контроль (сторінка не рендериться, відкочено автоматично)"; STAP_NL="rendercontrole (pagina rendert niet, automatisch teruggedraaid)" ;;
+    afronden) STAP_UK="завершення налаштування служб"; STAP_NL="systeemdiensten bijwerken en afronden" ;;
     *) STAP_UK="встановлення"; STAP_NL="installatie" ;;
   esac
   REDEN="$REDEN_TEKST"

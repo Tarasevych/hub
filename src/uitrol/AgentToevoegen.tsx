@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Bot, CalendarClock, Check, Clock, ExternalLink, Info, KeyRound, Link2, Plug, ShieldAlert, ShieldCheck, UserRound, X } from 'lucide-react';
 import AgentLogo from '../agenten/AgentLogo';
+import Persoon from './Persoon';
 import { SOORT, tr, type AgentTegel, type Grant, type GrantSoort, type Keuze, type Lang, type Overzicht } from './types';
 import type { LimietModus, ToegangNiveau } from '../../shared/uitrol-wachtrij';
 import './agent-toevoegen.css';
@@ -21,7 +22,7 @@ export type GevenInvoer = {
   maxAantal?: number | null;
   bevestigingPerKeer?: boolean;
 };
-type Props = { lang: Lang; data: Overzicht; busy: string; geven: (g: GevenInvoer) => void; termijn?: (g: Grant, t: { dagen: number; onbepaald: boolean }) => void; onSluit: () => void; zoekAccounts?: (zoek: string) => Promise<{ accounts?: Keuze[]; accountsTotaal?: number }> };
+type Props = { lang: Lang; data: Overzicht; busy: string; geven: (g: GevenInvoer) => void; termijn?: (g: Grant, t: { dagen: number; onbepaald: boolean }) => void; voorkeurAgent?: string; onSluit: () => void; zoekAccounts?: (zoek: string) => Promise<{ accounts?: Keuze[]; accountsTotaal?: number }> };
 type Weergave = { v: 'agents' } | { v: 'duur'; soort: GrantSoort; onderwerp: string; naam: string; logo: string | null } | { v: 'ander' };
 
 const DAGEN = [1, 7, 30];
@@ -36,14 +37,21 @@ function beleidChip(lang: Lang, t: AgentTegel | undefined, staat: string) {
   return { toon: 'ok', tekst: tr(lang, `«Розгортати сайт»: ${t.modus === 'always' ? 'завжди' : 'питати щоразу'}`, `«Site uitrollen»: ${t.modus === 'always' ? 'altijd' : 'vragen'}`) };
 }
 
-export default function AgentToevoegen({ lang, data, busy, geven, termijn, onSluit, zoekAccounts }: Props) {
-  const [w, setW] = useState<Weergave>({ v: 'agents' });
+export default function AgentToevoegen({ lang, data, busy, geven, termijn, voorkeurAgent, onSluit, zoekAccounts }: Props) {
+  const initTegel = voorkeurAgent
+    ? (data.beleid?.tegels?.find((t) => t.slug === voorkeurAgent)
+      || (data.kandidaten.agents || []).find((a) => a.id === voorkeurAgent))
+    : undefined;
+  const initNaam = initTegel ? ('naam' in initTegel ? initTegel.naam : initTegel.label) : (voorkeurAgent || '');
+  const [w, setW] = useState<Weergave>(() => (
+    voorkeurAgent ? { v: 'duur', soort: 'agent', onderwerp: voorkeurAgent, naam: initNaam, logo: voorkeurAgent } : { v: 'agents' }
+  ));
   const [dagen, setDagen] = useState(30);
   const [onbepaald, setOnbepaald] = useState(false);
   const [toegangNiveau, setToegangNiveau] = useState<ToegangNiveau>('uploaden');
   const [limietModus, setLimietModus] = useState<LimietModus>('periode');
   const [maxAantal, setMaxAantal] = useState(3);
-  const [naam, setNaam] = useState('');
+  const [naam, setNaam] = useState(initNaam);
   const [wijzig, setWijzig] = useState<string | null>(null); // grant-id waarvan de termijn wordt gewijzigd
   const [wDagen, setWDagen] = useState(30);
   const [wOnb, setWOnb] = useState(false);
@@ -195,7 +203,7 @@ export default function AgentToevoegen({ lang, data, busy, geven, termijn, onSlu
         </div>}
         <ul className='ut-keuzekaarten' role='radiogroup' aria-label={tr(lang, SOORT[ander][0], SOORT[ander][1])}>
           {anderLijst.map((k) => <li key={k.id}><button data-hulp-vrij='keuze' type='button' role='radio' aria-checked={keuze === k.id} disabled={bezet(k.id)} data-gekozen={keuze === k.id || undefined} className='ut-keuzekaart' onClick={() => setKeuze(k.id)}>
-            <AgentLogo agent={k.label} naam={k.label} size={32} /><span><b>{k.label}</b>{bezet(k.id) && <small><Check aria-hidden='true' />{tr(lang, 'вже дозволено', 'al toegestaan')}</small>}</span></button></li>)}
+            {ander === 'account' ? <Persoon naam={k.label} id={k.id} klein /> : <AgentLogo agent={k.label} naam={k.label} size={32} />}<span><b>{k.label}</b>{bezet(k.id) && <small><Check aria-hidden='true' />{tr(lang, 'вже дозволено', 'al toegestaan')}</small>}</span></button></li>)}
           {anderLijst.length === 0 && <li className='ut-keuze-leeg'><Info aria-hidden='true' /><div>
             <b>{ander === 'account' ? tr(lang, 'Немає схвалених облікових записів', 'Geen goedgekeurde accounts') : ander === 'agenttoken' ? tr(lang, 'Немає активних токенів агента з технічного простору', 'Geen actieve agenttokens uit de technische ruimte') : tr(lang, 'Немає активних MCP-підключень з технічного простору', 'Geen actieve MCP-koppelingen uit de technische ruimte')}</b>
             <p>{prive > 0 ? tr(lang, `Є ${prive} приватних підключень, але вони не можуть торкатися сервера — це навмисно. Підключіть ШІ в технічному просторі (технічний профіль → «Підключення») або виберіть «Агент» у першому кроці: він працює для всіх підключень агента.`, `Er zijn ${prive} privéverbindingen, maar die kunnen de server nooit raken — dat is bewust. Verbind de AI in de technische ruimte (technisch profiel → «Koppelingen») of kies «Agent» in de eerste stap: die geldt voor al zijn koppelingen.`)

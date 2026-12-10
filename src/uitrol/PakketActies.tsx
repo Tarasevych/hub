@@ -3,7 +3,8 @@
 // na het downloaden wordt de sha256 in de browser gecontroleerd tegen wat de server bewaarde. Geen archief (runs van vóór 18.10.2026):
 // een uitleg in plaats van een knop.
 import { useState } from 'react';
-import { Archive, CheckCircle2, Download, ExternalLink, Github, Loader2, TriangleAlert } from 'lucide-react';
+import { Archive, CheckCircle2, Download, ExternalLink, Loader2, TriangleAlert } from 'lucide-react';
+import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { leesSha256 } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
@@ -118,9 +119,9 @@ export default function PakketActies({ lang, context, run, onGewijzigd }: { lang
       <button type='button' className='ut-knop ut-knop-primair' data-ut-download disabled={!bewaard || Boolean(bezig)} onClick={() => void downloaden()}>
         {bezig === 'download' ? <Loader2 aria-hidden='true' className='ut-draai' /> : <Download aria-hidden='true' />}{tr(lang, 'Завантажити цей випуск', 'Deze release downloaden')}</button>
       {run.github?.url
-        ? <a className='ut-knop' href={run.github.url} target='_blank' rel='noopener noreferrer' data-ut-github-link><Github aria-hidden='true' />{tr(lang, 'Реліз на GitHub', 'Release op GitHub')}<ExternalLink aria-hidden='true' /></a>
+        ? <a className='ut-knop' href={run.github.url} target='_blank' rel='noopener noreferrer' data-ut-github-link><Merk merk='github' maat={15} vorm='gliefje' />{tr(lang, 'Реліз на GitHub', 'Release op GitHub')}<ExternalLink aria-hidden='true' /></a>
         : <button type='button' className='ut-knop' data-ut-publiceer disabled={!bewaard || run.staat !== 'klaar' || Boolean(bezig)} onClick={() => void publiceren()}>
-          {bezig === 'github' ? <Loader2 aria-hidden='true' className='ut-draai' /> : <Github aria-hidden='true' />}{tr(lang, 'Опублікувати на GitHub', 'Publiceren op GitHub')}</button>}
+          {bezig === 'github' ? <Loader2 aria-hidden='true' className='ut-draai' /> : <Merk merk='github' maat={15} vorm='gliefje' />}{tr(lang, 'Опублікувати на GitHub', 'Publiceren op GitHub')}</button>}
       <button type='button' className='ut-knop' data-ut-tg-publiceer-run disabled={run.staat !== 'klaar' || Boolean(bezig)} onClick={() => void publicerenTelegram()}>
         {bezig === 'tg-publiceer' ? <Loader2 aria-hidden='true' className='ut-draai' /> : null}
         {tr(lang, 'Опублікувати звіт у Telegram (Де результат + До/Після)', 'Rapport in Telegram publiceren (Resultaat + Vóór/Na)')}

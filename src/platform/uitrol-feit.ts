@@ -10,6 +10,62 @@
 import { dienstVanHostnaam, uitrolFeitUitLive, uitrolFeitUitVersie, type UitrolFeit } from '../../shared/foutuitleg';
 
 const TIJDSLIMIET_MS = 4_000;
+const ACTIEF_FEIT_SLEUTEL = 'mr-actief-uitrol-feit';
+const ACTIEF_FEIT_TTL_MS = 180_000;
+let geheugenActiefFeit: { feit: UitrolFeit; ts: number } | null = null;
+
+/** Onthoudt of wist het laatst gemeten lopende uitrolfeit voor snelle 502/NETWORK_ERROR-terugval tijdens systemctl restart. */
+export function onthoudActieveUitrolFeit(info: {
+  staat?: string;
+  versie?: string;
+  stap?: string;
+  sub?: string;
+  pct?: number;
+  uk?: string;
+  nl?: string;
+} | null): void {
+  if (!info || info.staat !== 'bezig' || !info.versie) {
+    geheugenActiefFeit = null;
+    try { typeof sessionStorage !== 'undefined' && sessionStorage.removeItem(ACTIEF_FEIT_SLEUTEL); } catch { /* privé */ }
+    return;
+  }
+  const stapNu = String(info.sub || info.stap || ((info.pct ?? 0) >= 90 ? 'overschakelen' : 'installeren'));
+  const opgeslagen = {
+    ts: Date.now(),
+    feit: {
+      actief: true,
+      versie: String(info.versie),
+      stap: stapNu,
+      stapUk: String(info.uk || ''),
+      stapNl: String(info.nl || ''),
+      pct: typeof info.pct === 'number' && Number.isFinite(info.pct) ? info.pct : undefined,
+      bron: 'actieve-uitrol-cache',
+    } satisfies UitrolFeit,
+  };
+  geheugenActiefFeit = opgeslagen;
+  try { typeof sessionStorage !== 'undefined' && sessionStorage.setItem(ACTIEF_FEIT_SLEUTEL, JSON.stringify(opgeslagen)); } catch { /* privé */ }
+}
+
+/** Leest een nog vers gecacht actief uitrolfeit (TTL 3 min) of geeft null terug. */
+export function leesActiefUitrolFeit(nu = Date.now()): UitrolFeit | null {
+  if (geheugenActiefFeit) {
+    if (nu - geheugenActiefFeit.ts <= ACTIEF_FEIT_TTL_MS) return geheugenActiefFeit.feit;
+    geheugenActiefFeit = null;
+  }
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(ACTIEF_FEIT_SLEUTEL);
+    if (!raw) return null;
+    const obj = JSON.parse(raw) as { ts?: number; feit?: UitrolFeit } | null;
+    if (!obj || typeof obj.ts !== 'number' || !obj.feit || nu - obj.ts > ACTIEF_FEIT_TTL_MS) {
+      sessionStorage.removeItem(ACTIEF_FEIT_SLEUTEL);
+      return null;
+    }
+    return obj.feit;
+  } catch {
+    return null;
+  }
+}
 
 async function vraag(url: string, methode: 'GET' | 'POST'): Promise<unknown | null> {
   const afbreken = new AbortController();
@@ -38,9 +94,18 @@ export async function draaiendeVersie(): Promise<string> {
 export async function uitrolFeit(versieVoor = ''): Promise<UitrolFeit | null> {
   if (typeof window === 'undefined') return null;
   if (dienstVanHostnaam(location.hostname) === 'admin') {
-    const feit = uitrolFeitUitLive(await vraag('/api/owner/uitrol/live', 'POST'));
-    if (feit) return feit;
+    const live = await vraag('/api/owner/uitrol/live', 'POST');
+    const feit = uitrolFeitUitLive(live);
+    if (feit) {
+      if (feit.actief) onthoudActieveUitrolFeit({ staat: 'bezig', versie: feit.versie, stap: feit.stap, pct: feit.pct, uk: feit.stapUk, nl: feit.stapNl });
+      else onthoudActieveUitrolFeit(null);
+      return feit;
+    }
   }
+  const gecacht = leesActiefUitrolFeit();
   const nu = await draaiendeVersie();
-  return uitrolFeitUitVersie(versieVoor, nu);
+  const versieFeit = uitrolFeitUitVersie(versieVoor, nu);
+  if (versieFeit && !(gecacht && (gecacht.pct ?? 0) >= 85)) return versieFeit;
+  if (gecacht) return gecacht;
+  return versieFeit;
 }

@@ -60,6 +60,16 @@
 #                      BOUW_GEHEUGEN_MAX (3000M), BOUW_SWAP_MAX (2G), BOUW_HEAP_MB (2560) voor de build.
 set -euo pipefail
 
+# UITROL-005: Laad het canonieke percentagecontract uit deploy/uitrol/uitrol-keten.env (indien aanwezig).
+for _keten_pad in "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/uitrol/uitrol-keten.env" /usr/local/lib/mijn-ruimte/uitrol-keten.env /srv/mijn-ruimte/current/deploy/uitrol/uitrol-keten.env; do
+  if [ -f "$_keten_pad" ] && [ ! -L "$_keten_pad" ]; then
+    # shellcheck disable=SC1090
+    source "$_keten_pad"
+    break
+  fi
+done
+unset _keten_pad
+
 APP_ROOT=/srv/mijn-ruimte
 RELEASES="$APP_ROOT/releases"
 HUIDIG="$APP_ROOT/current"
@@ -72,8 +82,9 @@ GEBRUIKER=mijnruimte
 BACKUP_GROEP=mijnruimte-backup
 # Audit van een handmatige installatie. GitOps, de ondertekende inbox en de site-opdracht «terugdraaien»
 # zetten MIJN_RUIMTE_UITROL_MODUS en schrijven zelf; als root nooit een ander statuspad (tests wel).
-if [ "$(id -u)" -eq 0 ]; then unset MIJN_RUIMTE_STATUS_DIR MIJN_RUIMTE_STATUS_GROEP; fi
+if [ "$(id -u)" -eq 0 ]; then unset MIJN_RUIMTE_STATUS_DIR MIJN_RUIMTE_STATUS_GROEP MIJN_RUIMTE_UITROL_STAAT_DIR; fi
 STATUS_GEBEURTENISSEN="${MIJN_RUIMTE_STATUS_DIR:-/var/lib/mijn-ruimte-uitrol-status}"
+UITROL_STAAT_DIR="${MIJN_RUIMTE_UITROL_STAAT_DIR:-/var/lib/mijn-ruimte-uitrol}"
 STATUS_GROEP="${MIJN_RUIMTE_STATUS_GROEP:-$GEBRUIKER}"
 NODE="${NODE:-/usr/bin/node}"
 PORT="${PORT:-8080}"
@@ -511,6 +522,10 @@ veilige_uitrol_inrichten() {
   local doel="$1"
   [ -s "$doel/deploy/uitrol/mijn-ruimte-uitrol.sh" ] || return 0
   install -m 0755 -o root -g root "$doel/deploy/uitrol/mijn-ruimte-uitrol.sh" /usr/local/sbin/mijn-ruimte-uitrol
+  if [ -s "$doel/deploy/uitrol/uitrol-keten.env" ]; then
+    install -d -o root -g root -m 0755 /usr/local/lib/mijn-ruimte
+    install -m 0644 -o root -g root "$doel/deploy/uitrol/uitrol-keten.env" /usr/local/lib/mijn-ruimte/uitrol-keten.env
+  fi
   # Diagnose van de uitrol-keten (alleen lezen, elke minuut) en het vangnet dat een liggend goedgekeurd pakket alsnog laat verwerken.
   if [ -s "$doel/deploy/uitrol/mijn-ruimte-uitrol-diagnose.sh" ]; then
     install -m 0755 -o root -g root "$doel/deploy/uitrol/mijn-ruimte-uitrol-diagnose.sh" /usr/local/sbin/mijn-ruimte-uitrol-diagnose
@@ -827,7 +842,7 @@ BOUW_GEBRUIKER=mijnruimte-bouw
 BOUW_CACHE=/var/cache/mijn-ruimte-bouw
 BOUW_THUIS=/var/lib/mijn-ruimte-bouw
 BOUW_AFSCHERMING_UIT=/etc/mijn-ruimte/bouw-afscherming.uit
-BOUW_OPDRACHT='set -euo pipefail; echo "[installeer] stap: npm (55%) npm ci"; npm ci --ignore-scripts --no-audit --no-fund; npm rebuild esbuild --no-audit --no-fund || echo "[installeer] LET OP: npm rebuild esbuild mislukt; esbuild werkt ook zonder zijn installatiescript"; echo "[installeer] stap: bouwen (70%) npm run build"; NODE_ENV=production npm run build; npm prune --omit=dev --ignore-scripts --no-audit --no-fund'
+BOUW_OPDRACHT="set -euo pipefail; echo \"[installeer] stap: npm (\${UITROL_KETEN_PCT_NPM:-58}%) npm ci\"; npm ci --ignore-scripts --no-audit --no-fund; npm rebuild esbuild --no-audit --no-fund || echo \"[installeer] LET OP: npm rebuild esbuild mislukt; esbuild werkt ook zonder zijn installatiescript\"; echo \"[installeer] stap: bouwen (\${UITROL_KETEN_PCT_BOUWEN:-70}%) npm run build\"; NODE_ENV=production npm run build; npm prune --omit=dev --ignore-scripts --no-audit --no-fund"
 # Eigenschappen van de afgeschermde bouw-unit, één per regel (ook gelezen door de eenheidstest; alleen eigenschappen die systemd 255 kent).
 bouw_afscherming() { # bouw_afscherming <releasemap>
   local doel="$1" p
@@ -912,7 +927,7 @@ bouwen() {
 # Zelfde rol, omgeving en afscherming als de migratiestap; verandert niets aan de database.
 pg_versie_controleren() {
   local doel="$1" uit rc=0
-  voortgang pgversie 74 "PostgreSQL-versie controleren"
+  voortgang pgversie "${UITROL_KETEN_PCT_PGVERSIE:-74}" "PostgreSQL-versie controleren"
   uit="$(systemd-run --quiet --wait --pipe --collect \
     -p User="$GEBRUIKER" -p Group="$GEBRUIKER" -p EnvironmentFile="$GEHEIMEN" -p EnvironmentFile=-"$MIGRATIE_ENV" -p WorkingDirectory="$doel" \
     -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
@@ -939,7 +954,7 @@ migratie_proef() {
   script="$bron/deploy/uitrol/mijn-ruimte-migratie-proef.sh"
   [ -s "$script" ] || script=/usr/local/sbin/mijn-ruimte-migratie-proef
   [ -s "$script" ] || { waarschuwing "migratieproef: script ontbreekt; overgeslagen"; return 0; }
-  voortgang proef 44 "nieuwe migraties proberen op een kopie van het schema"
+  voortgang proef "${UITROL_KETEN_PCT_PROEF:-45}" "nieuwe migraties proberen op een kopie van het schema"
   uit="$(mktemp)"
   bash "$script" --map "$bron/migrations" --uit "$uit" --script "$HUIDIG/dist-server/migratie-proef.mjs" 2>&1 | sed 's/^/[installeer] /' || rc=${PIPESTATUS[0]}
   if [ "$rc" -eq 4 ]; then
@@ -966,7 +981,7 @@ migreren() {
   local doel="$1"
   pg_versie_controleren "$doel"
   if [ "${ZONDER_BACKUP:-0}" != "1" ] && [ -e "$HUIDIG" ] && systemctl cat mijn-ruimte-backup.service >/dev/null 2>&1; then
-    voortgang backup 75 "back-up van de database"
+    voortgang backup "${UITROL_KETEN_PCT_BACKUP:-76}" "back-up van de database"
     melding "back-up vóór migratie…"
     chmod 750 /srv/mijn-ruimte/current/deploy/backup-maken.sh 2>/dev/null || true
     # Mislukt de back-up, dan de echte oorzaak tonen (laatste regels van de dienst, niet alleen «Job … failed») en één keer opnieuw
@@ -988,7 +1003,7 @@ migreren() {
     # zonder /etc/mijn-ruimte/backup-doel.env doet de dienst niets. / Викликається лише встановленням: надіслати свіжу копію на ПК, без блокування.
     if systemctl start --no-block mijn-ruimte-backup-doorsturen.service > /dev/null 2>&1; then melding "doorsturen van back-ups naar de doelcomputer gestart (resultaat: journalctl -u mijn-ruimte-backup-doorsturen)"; fi
   fi
-  voortgang migraties 80 "databasemigraties"
+  voortgang migraties "${UITROL_KETEN_PCT_MIGRATIES:-82}" "databasemigraties"
   melding "migraties uitvoeren…"
   systemd-run --quiet --wait --pipe --collect \
     -p User="$GEBRUIKER" -p Group="$GEBRUIKER" -p EnvironmentFile="$GEHEIMEN" -p EnvironmentFile=-"$MIGRATIE_ENV" -p WorkingDirectory="$doel" \
@@ -1012,7 +1027,7 @@ nabewaken() {
   [[ "$sec" =~ ^[0-9]+$ ]] || sec=40
   [ "$sec" -gt 0 ] || return 0
   pid0="$(systemctl show -p MainPID --value "$DIENST" 2>/dev/null || echo 0)"
-  voortgang nabewaken 98 "nieuwe release $sec s onder toezicht"
+  voortgang nabewaken "${UITROL_KETEN_PCT_NABEWAKEN:-95}" "nieuwe release $sec s onder toezicht"
   melding "nabewaking: nieuwe release $sec s onder toezicht…"
   while [ "$t" -lt "$sec" ]; do
     sleep 2; t=$((t + 2))
@@ -1030,15 +1045,30 @@ nabewaken() {
 # Dode-mansschakelaar (deploy/uitrol/mijn-ruimte-nazorg.sh): NAZORG_MIN minuten (standaard 30, 0 = uit) na een geslaagde activering draait een
 # aparte root-timer zelf terug naar de vorige release als de site dan toch niet meer gezond is. Los van de app, dus ook als de site down is.
 nazorg_markeren() {
-  local doel="$1" min="${NAZORG_MIN:-30}" vorige
+  local doel="$1" min="${NAZORG_MIN:-30}" vorige staat="${UITROL_STAAT_DIR:-${MIJN_RUIMTE_UITROL_STAAT_DIR:-/var/lib/mijn-ruimte-uitrol}}"
   [[ "$min" =~ ^[0-9]+$ ]] || min=30
   [ "$min" -gt 0 ] || return 0
   vorige="$(cat "$VORIGE_BESTAND" 2>/dev/null || true)"
   [ -n "$vorige" ] && [ -d "$vorige" ] && [ "$vorige" != "$doel" ] || return 0
-  install -d -o root -g root -m 0700 /var/lib/mijn-ruimte-uitrol
-  printf '%s %s %s\n' "$(( $(date +%s) + min * 60 ))" "$doel" "$vorige" > /var/lib/mijn-ruimte-uitrol/nazorg
-  chmod 0600 /var/lib/mijn-ruimte-uitrol/nazorg
+  install -d -o root -g root -m 0700 "$staat"
+  rm -f -- "$staat/nazorg" "$staat/nazorg-fouten" "$staat/nazorg-rook"
+  printf '%s %s %s\n' "$(( $(date +%s) + min * 60 ))" "$doel" "$vorige" > "$staat/nazorg"
+  chmod 0600 "$staat/nazorg"
   melding "nazorg: ${min} min lang wordt automatisch teruggedraaid als de site faalt"
+}
+
+# UITROL-005 (А7): Houd laatste-versie en laatste-commit synchroon met de werkelijk actieve release na terugdraaien/nazorg.
+uitrol_staat_bijwerken() {
+  local doel="$1" staat="${UITROL_STAAT_DIR:-${MIJN_RUIMTE_UITROL_STAAT_DIR:-/var/lib/mijn-ruimte-uitrol}}" v="" c=""
+  [ -d "$staat" ] || return 0
+  v="$(pakket_versie "$doel" || true)"
+  c="$(commit_van "$doel" || true)"
+  [ -n "$v" ] && printf '%s\n' "$v" > "$staat/laatste-versie"
+  if [[ "$c" =~ ^[0-9a-f]{40}$ ]]; then
+    printf '%s\n' "$c" > "$staat/laatste-commit"
+  else
+    rm -f -- "$staat/laatste-commit"
+  fi
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -1110,7 +1140,7 @@ rook_controleren() {
   local omgeving=(-E ROOK_ZONE=installer)
   [ -z "$db" ] || omgeving+=(-E "ROOK_DB=$db")
   [ -z "$chromium" ] || omgeving+=(-E "ROOK_CHROMIUM=$chromium")
-  voortgang rook 97 "rendercontrole: $soort"
+  voortgang rook "${UITROL_KETEN_PCT_ROOK:-97}" "rendercontrole: $soort"
   melding "rendercontrole ($soort)…"
   set +e
   systemd-run --quiet --wait --pipe --collect --unit="mijn-ruimte-rook-$(date +%s)-$$" \
@@ -1230,16 +1260,19 @@ rook_opdracht() {
 }
 
 activeren() {
-  local doel="$1" vorige
+  local doel="$1" vorige vorige_bewaard=""
   vorige="$(actieve_release)"
-  voortgang activeren 90 "overschakelen en de dienst herstarten"
+  if [ -f "$VORIGE_BESTAND" ] && [ ! -L "$VORIGE_BESTAND" ]; then
+    vorige_bewaard="$(cat "$VORIGE_BESTAND" 2>/dev/null || true)"
+  fi
+  voortgang activeren "${UITROL_KETEN_PCT_ACTIVEREN:-90}" "overschakelen en de dienst herstarten"
   # SEC-002 (server-uitrol-08): vanaf hier tot «actief» is de nieuwe release ingeschakeld maar niet bevestigd; een signaal zet de
   # vorige terug (bij_signaal). De variabelen worden vóór het omzetten gezet: liever één keer te veel terug dan één keer te weinig.
   OVERGESCHAKELD_VAN="$vorige"; OVERGESCHAKELD_NAAR="$doel"
   omzetten "$doel"
   [ -n "$vorige" ] && [ "$vorige" != "$doel" ] && echo "$vorige" > "$VORIGE_BESTAND"
   systemctl restart "$DIENST"
-  voortgang gezondheid 95 "gezondheidscontrole"
+  voortgang gezondheid "${UITROL_KETEN_PCT_GEZONDHEID:-93}" "gezondheidscontrole"
   local rrc=0
   local drc=0
   if gezond && { diep_gezond || drc=$?; [ "$drc" -ne 1 ]; }; then
@@ -1262,6 +1295,11 @@ activeren() {
   if [ -n "$vorige" ] && [ -d "$vorige" ] && [ "$vorige" != "$doel" ]; then
     waarschuwing "automatisch terug naar $vorige"
     omzetten "$vorige"
+    if [ -n "$vorige_bewaard" ] && [ -d "$vorige_bewaard" ] && [ "$vorige_bewaard" != "$vorige" ]; then
+      printf '%s\n' "$vorige_bewaard" > "$VORIGE_BESTAND"
+    else
+      rm -f -- "$VORIGE_BESTAND"
+    fi
     OVERGESCHAKELD_NAAR=""   # het script heeft zelf teruggezet; een signaal hoeft dat niet nog eens te doen
     systemctl restart "$DIENST"
     gezond && melding "vorige release draait weer" || waarschuwing "ook de vorige release is niet gezond!"
@@ -1325,7 +1363,7 @@ opa_inrichten() {
 geheimen_controleren() {
   local bron="$1" script="$1/deploy/geheimen-aanmaken.sh"
   [ -s "$script" ] || { waarschuwing "deploy/geheimen-aanmaken.sh ontbreekt in $bron; geheimen niet gecontroleerd"; return 0; }
-  voortgang geheimen 5 "ontbrekende geheimen aanmaken"
+  voortgang geheimen "${UITROL_KETEN_PCT_GEHEIMEN:-43}" "ontbrekende geheimen aanmaken"
   bash "$script" --stil "$GEHEIMEN" || fout "server-geheimen onvolledig (zie hierboven; ENV-VARS.md)"
 }
 # Pad van een hulpscript: de actieve release, anders de kopie in /usr/local/sbin (van een vorige installatie).
@@ -1345,9 +1383,9 @@ hulpscripts_installeren() {
 }
 
 installeren() {
-  local bron="${1:?bronmap ontbreekt}" datum doel
+  local bron="${1:?bronmap ontbreekt}" datum doel staat="${UITROL_STAAT_DIR:-${MIJN_RUIMTE_UITROL_STAAT_DIR:-/var/lib/mijn-ruimte-uitrol}}"
   vereis_root; vereis_node; vergrendel
-  rm -f /var/lib/mijn-ruimte-uitrol/nazorg /var/lib/mijn-ruimte-uitrol/nazorg-fouten   # een lopende installatie mag niet door de nazorg worden teruggedraaid
+  rm -f "$staat/nazorg" "$staat/nazorg-fouten" "$staat/nazorg-rook"   # een lopende installatie mag niet door de nazorg worden teruggedraaid
   [ -s "$GEHEIMEN" ] || fout "$GEHEIMEN ontbreekt (zie ENV-VARS.md)"
   geheimen_controleren "$(readlink -f "$bron")"
   # Audit-fix 10: de app start niet zonder eigen IP-pepper; liever hier stoppen dan na het omzetten.
@@ -1373,9 +1411,9 @@ installeren() {
     ONVOLTOOID="$doel"; ONVOLTOOID_BEWAAR=1
     melding "hervatten: release $datum is al gebouwd uit hetzelfde archief (sha256 ${MIJN_RUIMTE_PAKKET_SHA256:0:12}…) — kopie, npm ci en bouwen worden overgeslagen / продовження: випуск уже зібрано з цього самого архіву"
     migratie_proef "$bron"
-    voortgang kopie 45 "overgeslagen: broncode al gekopieerd (hervat) / пропущено: код уже скопійовано"
-    echo "[installeer] stap: npm (55%) overgeslagen: afhankelijkheden al geïnstalleerd (hervat) / пропущено: залежності вже встановлено"
-    echo "[installeer] stap: bouwen (70%) overgeslagen: al gebouwd (hervat) / пропущено: уже зібрано"
+    voortgang kopie "${UITROL_KETEN_PCT_KOPIE:-48}" "overgeslagen: broncode al gekopieerd (hervat) / пропущено: код уже скопійовано"
+    echo "[installeer] stap: npm (${UITROL_KETEN_PCT_NPM:-58}%) overgeslagen: afhankelijkheden al geïnstalleerd (hervat) / пропущено: залежності вже встановлено"
+    echo "[installeer] stap: bouwen (${UITROL_KETEN_PCT_BOUWEN:-70}%) overgeslagen: al gebouwd (hervat) / пропущено: уже зібрано"
   else
     datum="$(date +%Y%m%d-%H%M%S)"
     doel="$RELEASES/$datum"
@@ -1383,7 +1421,7 @@ installeren() {
     install -d -o root -g "$GEBRUIKER" -m 0750 "$doel"
     ONVOLTOOID="$doel"
     migratie_proef "$bron"
-    voortgang kopie 45 "broncode kopiëren"; melding "bron kopiëren naar $doel…"; bron_kopieren "$bron" "$doel"
+    voortgang kopie "${UITROL_KETEN_PCT_KOPIE:-48}" "broncode kopiëren"; melding "bron kopiëren naar $doel…"; bron_kopieren "$bron" "$doel"
     # Geen patch-scripts meer tijdens het installeren (vroeger o.a. een base64-blob die als root werd uitgevoerd): wat in de bron
     # staat, is wat er gebouwd wordt. Zie deploy/RUNBOOK-VEILIGE-UITROL.md.
     melding "bouwen (npm ci, audit, vite, server-bundel)…"
@@ -1402,6 +1440,7 @@ installeren() {
   units_installeren "$doel"
   hulpscripts_installeren "$doel"
   activeren "$doel"
+  voortgang afronden "${UITROL_KETEN_PCT_AFRONDEN:-99}" "systeemdiensten bijwerken en afronden"
   nazorg_markeren "$doel"
   oude_deur_opruimen
   veilige_uitrol_inrichten "$doel"
@@ -1471,6 +1510,7 @@ terugdraaien() {
   echo "$actief" > "$VORIGE_BESTAND"
   systemctl restart "$DIENST"
   gezond || fout "release $doel start niet gezond; journalctl -u $DIENST -n 50"
+  uitrol_staat_bijwerken "$doel"
   melding "teruggedraaid naar $(basename "$doel")"
   noteer_ssh SSH_TERUG "$(basename "$doel")" "$(pakket_versie "$doel")" "$(commit_van "$doel")" || waarschuwing "auditregel voor dit terugdraaien niet geschreven"
   # Na de audit en niet-fataal: de hoofdapp is terug en gezond (zie mcp_deur_bijwerken).

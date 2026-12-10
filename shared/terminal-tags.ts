@@ -2,12 +2,15 @@
 // database, systemd, gezondheid…) — zodat de lezer in één oogopslag ziet wat bij wat hoort. Puur (geen React/DOM), getest in
 // tests/eenheid/terminal-tags.test.ts. De labels veranderen de tekst niet: kopiëren/downloaden blijven het origineel.
 // Кольорові мітки рядків термінала: до якого етапу/інструмента належить рядок. Текст рядка не змінюється.
-export type TagId = 'root' | 'installer' | 'proef' | 'kopie' | 'npm' | 'bouwen' | 'pgversie' | 'backup' | 'migraties' | 'activeren' | 'gezondheid' | 'nabewaken' | 'stop' | 'systemd' | 'db' | 'vite' | 'fout';
+import { ketenTagVanStapId, parseInstalleerStapRegel, type KetenTagId } from './uitrol-keten';
+
+export type TagId = KetenTagId;
 export type Tag = { id: TagId; uk: string; nl: string };
 
 export const TAGS: Record<TagId, Tag> = {
   root: { id: 'root', uk: 'root', nl: 'root' },
   installer: { id: 'installer', uk: 'інсталятор', nl: 'installer' },
+  geheimen: { id: 'geheimen', uk: 'секрети', nl: 'geheimen' },
   proef: { id: 'proef', uk: 'проба', nl: 'proef' },
   kopie: { id: 'kopie', uk: 'копія', nl: 'kopie' },
   npm: { id: 'npm', uk: 'npm', nl: 'npm' },
@@ -18,6 +21,8 @@ export const TAGS: Record<TagId, Tag> = {
   activeren: { id: 'activeren', uk: 'перемикання', nl: 'omschakelen' },
   gezondheid: { id: 'gezondheid', uk: 'здоров’я', nl: 'gezondheid' },
   nabewaken: { id: 'nabewaken', uk: 'нагляд', nl: 'nabewaking' },
+  rook: { id: 'rook', uk: 'рендер', nl: 'rendercontrole' },
+  afronden: { id: 'afronden', uk: 'завершення', nl: 'afronden' },
   stop: { id: 'stop', uk: 'зупинка', nl: 'stop' },
   systemd: { id: 'systemd', uk: 'systemd', nl: 'systemd' },
   db: { id: 'db', uk: 'БД', nl: 'database' },
@@ -25,10 +30,6 @@ export const TAGS: Record<TagId, Tag> = {
   fout: { id: 'fout', uk: 'помилка', nl: 'fout' },
 };
 
-/** Onderdelen van installeer-app.sh («[installeer] stap: <id> (<pct>%)») die als doorlopend label gelden voor de regels erna. */
-const STAP_TAGS: Partial<Record<string, TagId>> = { proef: 'proef', kopie: 'kopie', npm: 'npm', bouwen: 'bouwen', pgversie: 'pgversie', backup: 'backup', migraties: 'migraties', activeren: 'activeren', gezondheid: 'gezondheid', nabewaken: 'nabewaken', gestopt: 'stop' };
-
-const STAP = /^\[installeer\] stap: (\S+) \((\d+)%\)/;
 // eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
 
@@ -42,8 +43,8 @@ export function regelTags(teksten: string[]): Tag[][] {
     const t = ruw.replace(ANSI, '').trim();
     const uit: Tag[] = [];
     const duw = (id: TagId) => { if (!uit.some((x) => x.id === id)) uit.push(TAGS[id]); };
-    const stap = STAP.exec(t);
-    if (stap) { lopend = STAP_TAGS[stap[1]] ?? null; duw('installer'); if (lopend) duw(lopend); return uit; }
+    const stap = parseInstalleerStapRegel(t);
+    if (stap) { lopend = ketenTagVanStapId(stap.id); duw('installer'); if (lopend) duw(lopend); return uit; }
     if (/^\[uitrol\]/.test(t)) {
       duw('root');
       if (/^\[uitrol\] (STOP:|installatie gestopt door de eigenaar|stopverzoek)/.test(t)) duw('stop');

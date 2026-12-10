@@ -9,8 +9,9 @@ import type { Knoop, KnoopId, KnoopStand } from './conveyor-stand';
 
 const ICOON: Record<KnoopId, typeof Package> = { vereisten: ShieldCheck, upload: UploadCloud, controle: Package, goedkeuring: Fingerprint, voorbereiding: Wrench, database: DatabaseIcoon, overschakelen: Repeat, gezondheid: HeartPulse };
 
-function Stand({ stand }: { stand: KnoopStand }) {
+function Stand({ stand, knoopId }: { stand: KnoopStand; knoopId?: KnoopId }) {
   if (stand === 'ok') return <CheckCircle2 aria-hidden='true' />;
+  if (stand === 'actief' && knoopId === 'goedkeuring') return <Fingerprint aria-hidden='true' />;
   if (stand === 'actief') return <Loader2 aria-hidden='true' className='ut-draai' />;
   if (stand === 'fout') return <XCircle aria-hidden='true' />;
   if (stand === 'gestopt') return <OctagonX aria-hidden='true' />;
@@ -30,11 +31,11 @@ export default function Conveyor({ lang, knopen, compact }: Props) {
   const pctKlaar = Math.round((knopen.filter((k) => k.stand === 'ok' || k.stand === 'overgeslagen').length / knopen.length) * 100);
   return <div className='ut-conv' data-leeg={knopen.every((k) => k.stand === 'wacht') || undefined} data-ut-conveyor data-actief={actief?.id} data-stand={actief?.stand || (pctKlaar === 100 ? 'ok' : 'wacht')}>
     <ol className='ut-conv-rij' aria-label={tr(lang, 'Етапи розгортання', 'Fasen van de uitrol')} style={{ ['--ut-conv-vooruit' as string]: `${pctKlaar}%` }}>
-      {knopen.map((k, i) => { const I = ICOON[k.id]; const isOpen = open === k.id; const kanOpen = !compact && k.stand !== 'wacht' && (k.onderdelen.length > 0 || !!k.sub || true);
+      {knopen.map((k, i) => { const I = ICOON[k.id]; const isOpen = open === k.id; const kanOpen = !compact && k.stand !== 'wacht' && (k.onderdelen.length > 0 || !!k.sub);
         return <li key={k.id} data-stand={k.stand} data-knoop={k.id} aria-current={k.stand === 'actief' ? 'step' : undefined} style={{ ['--ut-conv-i' as string]: i }}>
           <button type='button' className='ut-conv-knoop' disabled={!kanOpen} aria-expanded={kanOpen ? isOpen : undefined} aria-controls={kanOpen ? `ut-conv-detail-${k.id}` : undefined} onClick={() => setOpen(isOpen ? null : k.id)}
             title={`${tr(lang, k.hulpUk, k.hulpNl)}${kanOpen ? tr(lang, ' — натисніть, щоб розгорнути підетапи', ' — klik om de onderdelen te tonen') : ''}`}>
-            <span className='ut-conv-bol'><I aria-hidden='true' className='ut-conv-pict' /><span className='ut-conv-stand'><Stand stand={k.stand} /></span></span>
+            <span className='ut-conv-bol'><I aria-hidden='true' className='ut-conv-pict' /><span className='ut-conv-stand'><Stand stand={k.stand} knoopId={k.id} /></span></span>
             <span className='ut-conv-tekst'><b>{tr(lang, k.uk, k.nl)}</b>
               {k.stand !== 'wacht' && <small className='ut-conv-sub'>{k.stand === 'actief' && k.sub ? tr(lang, k.sub, k.subNl) : k.duurMs !== null ? duur(k.duurMs, lang) : tr(lang, STAND_TEKST[k.stand][0], STAND_TEKST[k.stand][1])}</small>}</span>
             {kanOpen && <ChevronDown aria-hidden='true' className='ut-conv-pijl' />}
@@ -42,7 +43,7 @@ export default function Conveyor({ lang, knopen, compact }: Props) {
         </li>; })}
     </ol>
     {gekozen && <div className='ut-conv-detail' id={`ut-conv-detail-${gekozen.id}`} data-stand={gekozen.stand} role='region' aria-label={tr(lang, gekozen.uk, gekozen.nl)}>
-      <div className='ut-conv-detail-kop'><Stand stand={gekozen.stand} /><div><b>{tr(lang, gekozen.uk, gekozen.nl)} · {tr(lang, STAND_TEKST[gekozen.stand][0], STAND_TEKST[gekozen.stand][1])}{gekozen.duurMs !== null ? ` · ${duur(gekozen.duurMs, lang)}` : ''}</b><p>{tr(lang, gekozen.hulpUk, gekozen.hulpNl)}</p>{gekozen.sub && gekozen.stand !== 'actief' ? <p className='ut-conv-sub-tekst'>{tr(lang, gekozen.sub, gekozen.subNl)}</p> : null}</div></div>
+      <div className='ut-conv-detail-kop'><Stand stand={gekozen.stand} knoopId={gekozen.id} /><div><b>{tr(lang, gekozen.uk, gekozen.nl)} · {tr(lang, STAND_TEKST[gekozen.stand][0], STAND_TEKST[gekozen.stand][1])}{gekozen.duurMs !== null ? ` · ${duur(gekozen.duurMs, lang)}` : ''}</b><p>{tr(lang, gekozen.hulpUk, gekozen.hulpNl)}</p>{gekozen.sub && gekozen.stand !== 'actief' ? <p className='ut-conv-sub-tekst'>{tr(lang, gekozen.sub, gekozen.subNl)}</p> : null}</div></div>
       {gekozen.onderdelen.length > 0 ? <ol className='ut-conv-onderdelen'>
         {gekozen.onderdelen.map((o) => <li key={o.id} data-stand={o.stand}><Stand stand={o.stand} /><span className='ut-conv-ond-naam'>{tr(lang, o.uk, o.nl)}{typeof o.pct === 'number' && o.pct > 0 && o.id !== 'gestopt' ? <small> · {o.pct}%</small> : null}</span><span className='ut-conv-ond-tijd'>{o.tijd ? tijdKort(lang, o.tijd) : ''}{o.duurMs !== null ? <b> {duur(o.duurMs, lang)}</b> : o.stand === 'actief' ? <b className='ut-conv-tikt'> …</b> : null}</span></li>)}
       </ol> : <p className='ut-conv-leeg'>{gekozen.stand === 'wacht' ? tr(lang, 'Цей етап ще не почався.', 'Deze fase is nog niet begonnen.') : gekozen.stand === 'overgeslagen' ? tr(lang, 'Для цього способу встановлення етап не застосовується (наприклад, SSH).', 'Voor deze installatiewijze is de fase niet van toepassing (bv. SSH).') : tr(lang, 'Деталей для цього етапу сервер не записав.', 'De server schreef geen details voor deze fase.')}</p>}

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock, Cpu, Database, Download, FileCode2, FolderOpen,
   Gauge, Globe, HardDrive, HeartPulse, Inbox, Info, KeyRound, Layers, ListChecks, Loader2, Lock, MemoryStick, Package, Play, Radio, RefreshCw, Rocket, ScrollText,
-  Search, Server, ShieldCheck, Terminal, Workflow, X, XCircle,
+  Search, Server, ShieldCheck, Target, Terminal, Workflow, X, XCircle,
 } from 'lucide-react';
 import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
@@ -91,9 +91,9 @@ const ACTIEF_TEKST: Record<string, [string, string]> = {
 };
 
 // ------------------------------------------------------------------------------------------------ journaal-kijker
-const NIVEAUS: Array<{ id: Niveau; uk: string; nl: string; emoji: string }> = [
-  { id: 'fout', uk: 'Помилки', nl: 'Fouten', emoji: '❌' }, { id: 'let-op', uk: 'Попередження', nl: 'Waarschuwingen', emoji: '⚠️' },
-  { id: 'ok', uk: 'Успіх', nl: 'Gelukt', emoji: '✅' }, { id: 'info', uk: 'Інформація', nl: 'Informatie', emoji: 'ℹ️' },
+const NIVEAUS: Array<{ id: Niveau; uk: string; nl: string; Icoon: typeof XCircle }> = [
+  { id: 'fout', uk: 'Помилки', nl: 'Fouten', Icoon: XCircle }, { id: 'let-op', uk: 'Попередження', nl: 'Waarschuwingen', Icoon: AlertTriangle },
+  { id: 'ok', uk: 'Успіх', nl: 'Gelukt', Icoon: CheckCircle2 }, { id: 'info', uk: 'Інформація', nl: 'Informatie', Icoon: Info },
 ];
 function Gemarkeerd({ tekst, zoek }: { tekst: string; zoek: string }) {
   return <>{markeer(tekst, zoek).map(([t, hit], i) => (hit ? <mark key={i}>{t}</mark> : <span key={i}>{t}</span>))}</>;
@@ -152,7 +152,7 @@ function JournaalKijker({ lang, ctx, root }: { lang: Lang; ctx: Ctx; root: RootD
         {zoek && <button type='button' className='ud-wis' aria-label={tr(lang, 'Очистити пошук', 'Zoekopdracht wissen')} onClick={() => setZoek('')}><X aria-hidden='true' /></button>}</label>
       <div className='ud-chips' role='group' aria-label={tr(lang, 'Фільтр за рівнем', 'Filter op niveau')}>
         {NIVEAUS.map((n) => <button key={n.id} type='button' className='ud-chip' data-niveau={n.id} aria-pressed={actief.has(n.id)} onClick={() => wissel(n.id)}>
-          <span aria-hidden='true'>{n.emoji}</span>{uk ? n.uk : n.nl}<b>{tellers[n.id]}</b></button>)}
+          <n.Icoon size={14} aria-hidden='true' />{uk ? n.uk : n.nl}<b>{tellers[n.id]}</b></button>)}
       </div>
       <div className='ud-acties'>
         <button type='button' className='ut-knop' aria-pressed={nieuwsteEerst} onClick={() => setNieuwsteEerst((v) => !v)} title={tr(lang, 'Змінити порядок', 'Volgorde omdraaien')}>
@@ -172,7 +172,7 @@ function JournaalKijker({ lang, ctx, root }: { lang: Lang; ctx: Ctx; root: RootD
             {open ? <ChevronDown aria-hidden='true' /> : <ChevronRight aria-hidden='true' />}
             <b>{g.run ? tr(lang, `Запуск ${g.run}`, `Run ${g.run}`) : tr(lang, `Запуск о ${g.tijd || '—'}`, `Run om ${g.tijd || '—'}`)}</b>
             {eerste && <i className='ud-nieuw'>{tr(lang, 'найновіший', 'nieuwste')}</i>}
-            <span className='ud-groep-tel'>{g.regels.length} {tr(lang, 'рядків', 'regels')}{g.fouten > 0 && <em data-n='fout'>❌ {g.fouten}</em>}{g.waarschuwingen > 0 && <em data-n='let-op'>⚠️ {g.waarschuwingen}</em>}</span>
+            <span className='ud-groep-tel'>{g.regels.length} {tr(lang, 'рядків', 'regels')}{g.fouten > 0 && <em data-n='fout'><XCircle size={13} aria-hidden='true' /> {g.fouten}</em>}{g.waarschuwingen > 0 && <em data-n='let-op'><AlertTriangle size={13} aria-hidden='true' /> {g.waarschuwingen}</em>}</span>
           </button>
           {open && <ol className='ud-regels'>{g.regels.map((r) => <JournaalRegel key={r.nr} r={r} zoek={zoek} />)}</ol>}
         </div>;
@@ -201,11 +201,11 @@ function UitvoerBlok({ tekst }: { tekst: string }) {
 function Hulp({ lang, c }: { lang: Lang; c: CheckInfo }) {
   return <div className='ud-hulp' role='region' aria-label={tr(lang, `Довідка: ${c.titel[0]}`, `Uitleg: ${c.titel[1]}`)}>
     <dl>
-      <dt>🎯 {tr(lang, 'Навіщо', 'Waarvoor')}</dt><dd>{tr(lang, c.doel[0], c.doel[1])}</dd>
-      <dt>✅ {tr(lang, 'Як виглядає справний результат', 'Zo ziet een gezond resultaat eruit')}</dt><dd>{tr(lang, c.gezond[0], c.gezond[1])}</dd>
-      <dt>⚠️ {tr(lang, 'Типові відхилення', 'Veelvoorkomende afwijkingen')}</dt>
+      <dt><Target size={14} aria-hidden='true' /> {tr(lang, 'Навіщо', 'Waarvoor')}</dt><dd>{tr(lang, c.doel[0], c.doel[1])}</dd>
+      <dt><CheckCircle2 size={14} aria-hidden='true' /> {tr(lang, 'Як виглядає справний результат', 'Zo ziet een gezond resultaat eruit')}</dt><dd>{tr(lang, c.gezond[0], c.gezond[1])}</dd>
+      <dt><AlertTriangle size={14} aria-hidden='true' /> {tr(lang, 'Типові відхилення', 'Veelvoorkomende afwijkingen')}</dt>
       <dd><ul>{c.fouten.map((f, i) => <li key={i}><b>{tr(lang, f.teken[0], f.teken[1])}</b> — {tr(lang, f.betekenis[0], f.betekenis[1])}</li>)}</ul></dd>
-      <dt>🛰️ {tr(lang, 'Звідки дані', 'Waar komt het vandaan')}</dt><dd>{tr(lang, BRON_BELOFTE[c.bron][0], BRON_BELOFTE[c.bron][1])}</dd>
+      <dt><Radio size={14} aria-hidden='true' /> {tr(lang, 'Звідки дані', 'Waar komt het vandaan')}</dt><dd>{tr(lang, BRON_BELOFTE[c.bron][0], BRON_BELOFTE[c.bron][1])}</dd>
     </dl>
     {c.ssh ? <div className='ud-ssh'><span>{tr(lang, 'Те саме через SSH (лише читання):', 'Hetzelfde via SSH (alleen lezen):')}</span><code>{c.ssh}</code><Kopieerknop lang={lang} tekst={c.ssh} klein /></div>
       : <p className='ut-hint'>{tr(lang, 'Цю перевірку можна виконати лише тут: вона читає базу даних сайту.', 'Deze controle kan alleen hier: ze leest de database van de site.')}</p>}
@@ -278,7 +278,7 @@ function Controles({ lang, ctx }: { lang: Lang; ctx: Ctx }) {
           : <button type='button' className='ut-knop ut-knop-primair' onClick={() => void alleUitvoeren()} data-ud-alle><Play aria-hidden='true' />{tr(lang, `Запустити всі (${lijst.length})`, `Alles uitvoeren (${lijst.length})`)}</button>}
       </>} />
     {uitgevoerd.length > 0 && <p className='ud-totaal' role='status'>
-      <span data-s='ok'>✅ {telling('ok')}</span><span data-s='info'>ℹ️ {telling('info')}</span><span data-s='let-op'>⚠️ {telling('let-op')}</span><span data-s='fout'>❌ {telling('fout')}</span>
+      <span data-s='ok'><CheckCircle2 size={14} aria-hidden='true' /> {telling('ok')}</span><span data-s='info'><Info size={14} aria-hidden='true' /> {telling('info')}</span><span data-s='let-op'><AlertTriangle size={14} aria-hidden='true' /> {telling('let-op')}</span><span data-s='fout'><XCircle size={14} aria-hidden='true' /> {telling('fout')}</span>
       <small>{tr(lang, `виконано ${uitgevoerd.length} з ${CHECKS.length}`, `${uitgevoerd.length} van ${CHECKS.length} uitgevoerd`)}</small></p>}
     <div className='ud-gereedschap'>
       <label className='ud-zoek'><Search aria-hidden='true' /><span className='ud-sr'>{tr(lang, 'Пошук перевірок', 'Controles zoeken')}</span>

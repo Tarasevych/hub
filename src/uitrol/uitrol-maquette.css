@@ -765,11 +765,11 @@ html.palet-maquette .ut-root .ut-tag {
   border-color: color-mix(in srgb, var(--ut-tag) 42%, transparent);
 }
 
-html.palet-maquette .ut-root .ut-tag:is([data-tag="root"], [data-tag="kopie"], [data-tag="pgversie"], [data-tag="db"]) {
+html.palet-maquette .ut-root .ut-tag:is([data-tag="root"], [data-tag="geheimen"], [data-tag="kopie"], [data-tag="pgversie"], [data-tag="db"]) {
   --ut-tag: var(--mq-satelliet-tekst);
 }
 
-html.palet-maquette .ut-root .ut-tag:is([data-tag="backup"], [data-tag="migraties"], [data-tag="gezondheid"], [data-tag="nabewaken"]) {
+html.palet-maquette .ut-root .ut-tag:is([data-tag="backup"], [data-tag="migraties"], [data-tag="gezondheid"], [data-tag="nabewaken"], [data-tag="rook"], [data-tag="afronden"]) {
   --ut-tag: var(--mq-ut-term-goed);
 }
 
@@ -798,7 +798,7 @@ html.palet-maquette .ut-root .ut-zoek:focus-within {
   box-shadow: 0 0 0 3px var(--mq-ut-halo);
 }
 
-html.palet-maquette .ut-root .ut-chip {
+html.palet-maquette .ut-root button.ut-chip {
   min-height: 36px;
   padding: 6px 13px;
   border-radius: 999px;
@@ -809,17 +809,17 @@ html.palet-maquette .ut-root .ut-chip {
   font-weight: 630;
 }
 
-html.palet-maquette .ut-root .ut-chip[aria-pressed="true"] {
+html.palet-maquette .ut-root button.ut-chip[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--mq-ut-accent) 70%, var(--mq-wit) 14%);
   background: linear-gradient(155deg, var(--mq-ut-accent) 0%, color-mix(in srgb, var(--mq-ut-accent) 82%, var(--mq-ut-accent-diep) 18%) 100%);
   color: var(--mq-ut-accent-op);
 }
 
-html.palet-maquette .ut-root .ut-chip[aria-pressed="true"] b {
+html.palet-maquette .ut-root button.ut-chip[aria-pressed="true"] b {
   color: var(--mq-ut-accent-op);
 }
 
-html.palet-maquette .ut-root [id="ut-paneel-historie"] .ut-chip {
+html.palet-maquette .ut-root [id="ut-paneel-historie"] button.ut-chip {
   min-height: 44px;
 }
 
@@ -1497,7 +1497,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tag {
   border-color: var(--ut-tag);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tag:is([data-tag="root"], [data-tag="kopie"], [data-tag="pgversie"], [data-tag="db"], [data-tag="installer"], [data-tag="proef"], [data-tag="vite"]) {
+html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tag:is([data-tag="root"], [data-tag="geheimen"], [data-tag="kopie"], [data-tag="pgversie"], [data-tag="db"], [data-tag="installer"], [data-tag="proef"], [data-tag="vite"]) {
   --ut-tag: var(--info);
 }
 
@@ -1505,7 +1505,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tag[data-tag="s
   --ut-tag: var(--mq-gedempt);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tag:is([data-tag="backup"], [data-tag="migraties"], [data-tag="gezondheid"], [data-tag="nabewaken"]) {
+html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tag:is([data-tag="backup"], [data-tag="migraties"], [data-tag="gezondheid"], [data-tag="nabewaken"], [data-tag="rook"], [data-tag="afronden"]) {
   --ut-tag: var(--ok);
 }
 

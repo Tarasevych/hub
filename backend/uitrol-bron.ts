@@ -248,10 +248,17 @@ function afwijkingenVan(bronnen: BronStand[], hoofd: BronStand): Afwijking[] {
   const per = Object.fromEntries(bronnen.map((b) => [b.id, b])) as Record<BronId, BronStand>;
   const zeg = (bron: BronId, veld: Afwijking['veld'], waarde: string, verwacht: string, uk: string, nl: string, ernst: Afwijking['ernst'] = 'warn') => uit.push({ bron, veld, waarde, verwacht, uk, nl, ernst });
   const hoofdNaam = hoofd.id;
+  // UITROL-005 (А6): під час штатного активного встановлення (90–99%) releasemap і versie закономірно розходяться зі старою laatsteKlaar.
+  const runsBezigVersie = per.runs?.staat === 'bezig' ? String((per.runs.detail as Record<string, unknown>)?.bezigVersie || '') : '';
   for (const b of bronnen) {
     if (b.id === hoofd.id || !b.beschikbaar) continue;
     if (['vorige', 'nazorg', 'github', 'backups'].includes(b.id)) continue;
     if (b.versie && hoofd.versie && b.versie !== hoofd.versie) {
+      const overgangTijdensBezig = Boolean(runsBezigVersie) && (
+        (b.id === 'releasemap' && b.versie === runsBezigVersie)
+        || (b.id === 'versie' && (b.versie === runsBezigVersie || per.releasemap?.versie === runsBezigVersie))
+      );
+      if (overgangTijdensBezig) continue;
       const nieuwer = b.versie > hoofd.versie;
       const nietKlaar = b.staat && b.staat !== 'klaar';
       zeg(b.id, 'versie', b.versie, hoofd.versie,

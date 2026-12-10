@@ -20,7 +20,8 @@ export type Besluit = 'niets' | 'toon' | 'herlaad';
  * - De gebruiker zei «Пізніше» voor precies deze serverversie → niets (pas weer bij een volgende versie).
  * - Anders → strook tonen (nooit vanzelf herladen terwijl de gebruiker kijkt of iets invult).
  */
-export function beslis(i: { ingebouwd: string; server: string; zichtbaar: boolean; onopgeslagen: boolean; uitgesteld: string }): Besluit {
+export function beslis(i: { ingebouwd: string; server: string; zichtbaar: boolean; onopgeslagen: boolean; uitgesteld: string; uitrolActief?: boolean }): Besluit {
+  if (i.uitrolActief) return 'niets';
   if (!VERSIE_RE.test(i.ingebouwd) || !VERSIE_RE.test(i.server) || i.ingebouwd === i.server) return 'niets';
   if (!i.zichtbaar && !i.onopgeslagen) return 'herlaad';
   if (i.uitgesteld === i.server) return 'niets';
@@ -55,7 +56,7 @@ export function heeftOnopgeslagen(doc: { querySelectorAll: (s: string) => ArrayL
 // maar ZONDER feiten en MET een gok («Імовірно, встановлюється оновлення») — punt 3 van de eigenaar. Nu meldt elke API-respons
 // (client.ts) en de versie-poll (NieuweVersieBand) hier de FEITEN: status, code, route, dienst, tijdstip, nummer van de poging en het
 // rauwe antwoordlichaam. CanonicalConnectionBanner laat ze zien via shared/foutuitleg.ts; niets wordt verzonnen.
-export const isServerStoring = (status: number) => status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530);
+export const isServerStoring = (status: number, code = '') => status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530) || (status === 0 && code === 'NETWORK_ERROR');
 /** Bij storing vaker pollen, zodat de strook snel weer weggaat. */
 export const STORING_POLL_MS = 5_000;
 
@@ -87,7 +88,7 @@ export const serverStoring = () => storing;
 export const serverStoringFeiten = (): StoringFeiten | null => (storing ? feiten : null);
 
 export function meldServerAntwoord(status: number, info: AntwoordInfo = {}) {
-  const nu = isServerStoring(status);
+  const nu = isServerStoring(status, info.code);
   if (nu) {
     opRij += 1;
     feiten = {

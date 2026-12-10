@@ -4,8 +4,14 @@
 // (stappen.jsonl + de voortgangsregels «[installeer] stap: <id> (<pct>%)» in het logboek, met tijdstip en duur per onderdeel).
 // Стан восьми вузлів конвеєра розгортання; тривалості — з реальних рядків журналу.
 import type { Flow, Regel, Run } from './types';
+import {
+  INSTALLEER_KETEN_ONDERDELEN,
+  ROOT_KETEN_MAP,
+  parseInstalleerStapRegel,
+  type KetenKnoopId,
+} from '../../shared/uitrol-keten';
 
-export type KnoopId = 'vereisten' | 'upload' | 'controle' | 'goedkeuring' | 'voorbereiding' | 'database' | 'overschakelen' | 'gezondheid';
+export type KnoopId = KetenKnoopId;
 export type KnoopStand = 'wacht' | 'actief' | 'ok' | 'fout' | 'gestopt' | 'overgeslagen';
 export type Onderdeel = { id: string; uk: string; nl: string; knoop: KnoopId; tijd?: string; duurMs: number | null; stand: KnoopStand; pct?: number };
 export type Knoop = { id: KnoopId; uk: string; nl: string; hulpUk: string; hulpNl: string; stand: KnoopStand; sub: string; subNl: string; duurMs: number | null; onderdelen: Onderdeel[] };
@@ -22,36 +28,25 @@ export const KNOPEN: Array<{ id: KnoopId; uk: string; nl: string; hulpUk: string
   { id: 'gezondheid', uk: 'Здоров’я', nl: 'Gezondheid', hulpUk: 'Перевірка роботи сайту й нагляд; у разі збою — автоматичний відкат на попередній випуск', hulpNl: 'Gezondheidscontrole en nabewaking; bij een storing automatische terugdraai naar de vorige release' },
 ];
 
-/** Onderdelen van installeer-app.sh («stap: <id> (<pct>%)») → knoop en leesbare naam. */
-export const ONDERDELEN: Record<string, { uk: string; nl: string; knoop: KnoopId }> = {
-  proef: { uk: 'проба міграцій на копії схеми', nl: 'migratieproef op een kopie van het schema', knoop: 'voorbereiding' },
-  kopie: { uk: 'копіювання коду', nl: 'broncode kopiëren', knoop: 'voorbereiding' },
-  npm: { uk: 'npm ci (залежності)', nl: 'npm ci (afhankelijkheden)', knoop: 'voorbereiding' },
-  bouwen: { uk: 'збірка (vite, сервер)', nl: 'bouwen (vite, server)', knoop: 'voorbereiding' },
-  pgversie: { uk: 'перевірка версії PostgreSQL', nl: 'PostgreSQL-versie controleren', knoop: 'database' },
-  backup: { uk: 'резервна копія бази', nl: 'back-up van de database', knoop: 'database' },
-  migraties: { uk: 'міграції бази даних', nl: 'databasemigraties', knoop: 'database' },
-  activeren: { uk: 'перемикання й перезапуск служби', nl: 'overschakelen en de dienst herstarten', knoop: 'overschakelen' },
-  gezondheid: { uk: 'перевірка роботи сайту', nl: 'gezondheidscontrole', knoop: 'gezondheid' },
-  nabewaken: { uk: 'нагляд за новим випуском', nl: 'nabewaking van de nieuwe release', knoop: 'gezondheid' },
-  gestopt: { uk: 'зупинено власником', nl: 'gestopt door de eigenaar', knoop: 'voorbereiding' },
-};
-export const ROOT_STAPPEN: Record<string, { uk: string; nl: string }> = {
-  ontvangen: { uk: 'пакет отримано', nl: 'pakket ontvangen' }, kopie: { uk: 'копія в робочу теку root', nl: 'kopie naar de werkmap van root' },
-  echtheid: { uk: 'перевірка ключа доступу і sha256', nl: 'passkey en sha256 controleren' }, inhoud: { uk: 'перевірка вмісту', nl: 'inhoud controleren' },
-};
-const STAP_REGEL = /^\[installeer\] stap: (\S+) \((\d+)%\)/;
+/** Onderdelen van installeer-app.sh («stap: <id> (<pct>%)») → knoop en leesbare naam (shared/uitrol-keten.ts). */
+export const ONDERDELEN: Record<string, { uk: string; nl: string; knoop: KnoopId }> = Object.fromEntries(
+  INSTALLEER_KETEN_ONDERDELEN.map((o) => [o.id, { uk: o.uk, nl: o.nl, knoop: (o.knoop ?? 'voorbereiding') as KnoopId }]),
+);
+export const ROOT_STAPPEN: Record<string, { uk: string; nl: string }> = Object.fromEntries(
+  Object.entries(ROOT_KETEN_MAP).map(([id, def]) => [id, { uk: def.uk, nl: def.nl }]),
+);
 const VOLGORDE: KnoopId[] = KNOPEN.map((k) => k.id);
 
 /** Onderdelen van de installer uit de logregels, met begintijd en duur (tot het volgende onderdeel, of tot `eind`/nu als het nog loopt). */
 export function installerOnderdelen(regels: Regel[], eind?: string, nu = Date.now()): Onderdeel[] {
   const uit: Onderdeel[] = [];
   for (const r of regels) {
-    const m = STAP_REGEL.exec(r.tekst);
+    const m = parseInstalleerStapRegel(r.tekst);
     if (!m) continue;
-    const id = m[1]; const def = ONDERDELEN[id];
+    const id = m.id; const def = ONDERDELEN[id];
     if (!def || uit.some((o) => o.id === id)) continue;
-    uit.push({ id, uk: def.uk, nl: def.nl, knoop: def.knoop, tijd: r.tijd, duurMs: null, stand: 'actief', pct: Number(m[2]) || 0 });
+    const knoop: KnoopId = id === 'gestopt' && uit.length ? uit[uit.length - 1].knoop : def.knoop;
+    uit.push({ id, uk: def.uk, nl: def.nl, knoop, tijd: r.tijd, duurMs: null, stand: 'actief', pct: m.pct });
   }
   uit.forEach((o, i) => {
     const volgende = uit[i + 1];
@@ -107,9 +102,19 @@ export function conveyorStand({ run, regels, flow, nieuweFlow, wachtend, goedgek
     const lopend: KnoopId = laatste ? laatste.knoop : 'voorbereiding';
     const lopendIdx = VOLGORDE.indexOf(lopend);
     knopen.forEach((k, i) => { if (i >= 4 && i < lopendIdx) k.stand = 'ok'; });
-    if (run.staat === 'klaar') { for (const k of knopen) if (k.stand === 'wacht' || k.stand === 'actief') k.stand = 'ok'; }
-    else if (run.staat === 'bezig') { K(lopend).stand = 'actief'; if (!laatste) { const r = stap('inhoud') ? ROOT_STAPPEN.inhoud : stap('echtheid') ? ROOT_STAPPEN.echtheid : stap('kopie') ? ROOT_STAPPEN.kopie : ROOT_STAPPEN.ontvangen; zetSub(lopend, r.uk, r.nl); } }
-    else { K(lopend).stand = run.code === 'GESTOPT' || onderdelen.some((o) => o.id === 'gestopt') ? 'gestopt' : 'fout'; }
+    if (run.staat === 'klaar') {
+      for (const k of knopen) {
+        if (k.stand === 'wacht' || k.stand === 'actief') k.stand = 'ok';
+        for (const o of k.onderdelen) if (o.stand === 'actief') o.stand = 'ok';
+      }
+    } else if (run.staat === 'bezig') {
+      K(lopend).stand = 'actief';
+      if (!laatste) { const r = stap('inhoud') ? ROOT_STAPPEN.inhoud : stap('echtheid') ? ROOT_STAPPEN.echtheid : stap('kopie') ? ROOT_STAPPEN.kopie : ROOT_STAPPEN.ontvangen; zetSub(lopend, r.uk, r.nl); }
+    } else {
+      const eindStand = run.code === 'GESTOPT' || onderdelen.some((o) => o.id === 'gestopt') ? 'gestopt' : 'fout';
+      K(lopend).stand = eindStand;
+      for (const k of knopen) for (const o of k.onderdelen) if (o.stand === 'actief') o.stand = eindStand;
+    }
     if (laatste && K(lopend).stand === 'actief') zetSub(lopend, laatste.uk, laatste.nl);
     // Duur per knoop = som van de onderdelen (root-controles én installer-onderdelen met een bekende duur).
     for (const k of knopen) { const d = k.onderdelen.filter((o) => o.duurMs !== null); k.duurMs = d.length ? d.reduce((s, o) => s + (o.duurMs || 0), 0) : null; }

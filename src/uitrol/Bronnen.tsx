@@ -9,7 +9,8 @@ import { weergaveScopeNu } from '../gedeelde-voorkeuren';
 const BRON_BASIS = 'ut-bron-weergave';
 const BRON_WEERGAVE = () => `${BRON_BASIS}:${weergaveScopeNu()}`;
 try { if (localStorage.getItem(BRON_BASIS) !== null) localStorage.removeItem(BRON_BASIS); } catch { /* opslag geblokkeerd */ }
-import { AlertTriangle, Archive, Bot, CheckCircle2, Clock, Cpu, Database, FileJson, Folder, Github, HelpCircle, History, Inbox, List, Map as MapIcon, Monitor, RefreshCw, ScrollText, Server, Settings2, ShieldCheck, Table, Undo2 } from 'lucide-react';
+import { AlertTriangle, Archive, Bot, CheckCircle2, Clock, Cpu, Database, FileJson, Folder, HelpCircle, History, Inbox, List, Map as MapIcon, Monitor, RefreshCw, ScrollText, Server, Settings2, ShieldCheck, Table, Undo2 } from 'lucide-react';
+import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { datum, duur, tr, type Afwijking, type BronId, type BronStand, type BronToestand, type Hoofdbron, type KaartKnoop, type Lang, type Stand } from './types';
 import './bronnen.css';
@@ -20,8 +21,9 @@ type KnoopId = KaartKnoop['id'];
 
 const ICOON: Record<KnoopId, typeof Database> = {
   root: ShieldCheck, installer: Cpu, nazorg: Undo2, status: FileJson, events: ScrollText, releasemap: Folder, vorige: History, voorstellen: Inbox, runs: Database, versie: Server,
-  github: Github, backups: Archive, app: Server, ui: Monitor, mcp: Bot,
+  github: Archive, backups: Archive, app: Server, ui: Monitor, mcp: Bot,
 };
+const knoopIcoon = (id: KnoopId) => (id === 'github' ? <Merk merk='github' maat={16} vorm='gliefje' /> : (() => { const I = ICOON[id]; return <I aria-hidden='true' />; })());
 // Vaste plaatsen op de kaart (viewBox 1080×560): links de processen, midden de bronnen, rechts de samenvoeging en de uitgangen.
 const POS: Record<KnoopId, { x: number; y: number; w: number }> = {
   root: { x: 20, y: 70, w: 190 }, installer: { x: 20, y: 250, w: 190 }, nazorg: { x: 20, y: 430, w: 190 },
@@ -156,12 +158,12 @@ export default function Bronnen({ lang, context, kort = false }: { lang: Lang; c
         <text x='975' y='140' className='ut-bron-kolom' textAnchor='middle'>{tr(lang, 'Показ', 'Weergave')}</text>
         {randen.map((r, i) => { const a = POS[r.van], b = POS[r.naar]; if (!a || !b) return null; const actief = gekozen === r.van || gekozen === r.naar; const dim = gekozen && !actief;
           return <g key={i} className={`ut-bron-rand${actief ? ' actief' : ''}${dim ? ' dim' : ''}`}><path d={randPad(a, b)} markerEnd={`url(#ut-bron-pijl${actief ? '-actief' : ''})`} /><title>{naam(knopen.find((k) => k.id === r.van)!)} → {naam(knopen.find((k) => k.id === r.naar)!)}: {lang === 'uk' ? r.uk : r.nl}</title></g>; })}
-        {knopen.map((k) => { const p = POS[k.id]; if (!p) return null; const t = TOESTAND[toestandVan(k.id)]; const I = ICOON[k.id]; const hoofd = isHoofd(k.id); const b = perBron[k.id as BronId];
+        {knopen.map((k) => { const p = POS[k.id]; if (!p) return null; const t = TOESTAND[toestandVan(k.id)]; const hoofd = isHoofd(k.id); const b = perBron[k.id as BronId];
           return <g key={k.id} className={`ut-bron-knoop ${t.cls}${gekozen === k.id ? ' gekozen' : ''}${hoofd ? ' hoofd' : ''}`} transform={`translate(${p.x},${p.y})`} tabIndex={0} role='button' aria-pressed={gekozen === k.id}
             aria-label={`${naam(k)}: ${tr(lang, t.uk, t.nl)}${b?.versie ? `, ${b.versie}` : ''}${hoofd ? tr(lang, ' (основне)', ' (hoofdbron)') : ''}`}
             onClick={() => setGekozen(gekozen === k.id ? null : k.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setGekozen(gekozen === k.id ? null : k.id); } }}>
             <rect width={p.w} height={H} rx='9' />
-            <foreignObject x='8' y='7' width='22' height='22'><span className='ut-bron-ico'><I aria-hidden='true' /></span></foreignObject>
+            <foreignObject x='8' y='7' width='22' height='22'><span className='ut-bron-ico'>{knoopIcoon(k.id)}</span></foreignObject>
             <text x='36' y='18' className='ut-bron-naam'>{(() => { const n = naam(k), max = hoofd ? Math.round(p.w / 8.6) - 9 : Math.round(p.w / 8.6) - 2; return n.length > max ? `${n.slice(0, max - 1)}…` : n; })()}</text>
             <text x='36' y='33' className='ut-bron-waarde'>{k.soort === 'bron' ? (b?.beschikbaar ? (b.versie || b.release || b.staat || '—') : tr(lang, 'немає даних', 'geen gegevens')) : (k.soort === 'proces' ? tr(lang, 'пише', 'schrijft') : tr(lang, 'читає стан', 'leest de stand'))}</text>
             {hoofd && <text x={p.w - 8} y='18' textAnchor='end' className='ut-bron-tag'>★ {tr(lang, 'основне', 'hoofd')}</text>}
@@ -172,9 +174,9 @@ export default function Bronnen({ lang, context, kort = false }: { lang: Lang; c
     </div>}
 
     {weergave === 'lijst' && <ul className='ut-bron-lijst'>
-      {knopen.map((k) => { const t = TOESTAND[toestandVan(k.id)]; const I = ICOON[k.id]; const b = perBron[k.id as BronId]; const uit = randen.filter((r) => r.van === k.id); const inn = randen.filter((r) => r.naar === k.id);
+      {knopen.map((k) => { const t = TOESTAND[toestandVan(k.id)]; const b = perBron[k.id as BronId]; const uit = randen.filter((r) => r.van === k.id); const inn = randen.filter((r) => r.naar === k.id);
         return <li key={k.id} className={`ut-bron-rij ${t.cls}${isHoofd(k.id) ? ' hoofd' : ''}`}><button type='button' onClick={() => setGekozen(gekozen === k.id ? null : k.id)} aria-expanded={gekozen === k.id}>
-          <span className='ut-bron-ico'><I aria-hidden='true' /></span>
+          <span className='ut-bron-ico'>{knoopIcoon(k.id)}</span>
           <span className='ut-bron-rij-tekst'><b>{naam(k)}{isHoofd(k.id) ? ` ★ ${tr(lang, 'основне', 'hoofdbron')}` : ''}</b><small>{b?.beschikbaar ? [b.versie, b.release && b.release !== b.versie ? b.release : '', b.staat].filter(Boolean).join(' · ') || '—' : (k.soort === 'bron' ? tr(lang, 'немає даних', 'geen gegevens') : (lang === 'uk' ? k.uk : k.nl))}{b?.tijd ? ` · ${datum(lang, b.tijd)}` : ''}</small></span>
           <span className={`ut-bron-toestand ${t.cls}`}><t.Icoon aria-hidden='true' />{tr(lang, t.uk, t.nl)}</span></button>
           {gekozen === k.id && <div className='ut-bron-rij-detail'>
@@ -190,10 +192,10 @@ export default function Bronnen({ lang, context, kort = false }: { lang: Lang; c
         return <tr key={b.id} className={isHoofd(b.id) ? 'hoofd' : ''}><td>{naam(k)}{isHoofd(b.id) ? ' ★' : ''}</td><td className='ut-mono'>{b.versie || '—'}</td><td className='ut-mono'>{b.release || '—'}</td><td>{b.staat || '—'}</td><td>{b.tijd ? datum(lang, b.tijd) : '—'}</td><td><span className={`ut-bron-toestand ${t.cls}`}><t.Icoon aria-hidden='true' />{tr(lang, t.uk, t.nl)}</span></td></tr>; })}</tbody>
     </table></div>}
 
-    {gekozenKnoop && weergave !== 'lijst' && (() => { const b = perBron[gekozenKnoop.id as BronId]; const t = TOESTAND[toestandVan(gekozenKnoop.id)]; const I = ICOON[gekozenKnoop.id];
+    {gekozenKnoop && weergave !== 'lijst' && (() => { const b = perBron[gekozenKnoop.id as BronId]; const t = TOESTAND[toestandVan(gekozenKnoop.id)];
       const uit = randen.filter((r) => r.van === gekozenKnoop.id), inn = randen.filter((r) => r.naar === gekozenKnoop.id); const afw = afwPer.get(gekozenKnoop.id as BronId) || [];
       return <div className='ut-bron-detail' role='region' aria-live='polite'>
-        <header><span className='ut-bron-ico'><I aria-hidden='true' /></span><div><h3>{naam(gekozenKnoop)}{isHoofd(gekozenKnoop.id) ? ` ★ ${tr(lang, 'основне джерело', 'hoofdbron')}` : ''}</h3>{gekozenKnoop.pad && <code>{gekozenKnoop.pad}</code>}</div><span className={`ut-bron-toestand ${t.cls}`}><t.Icoon aria-hidden='true' />{tr(lang, t.uk, t.nl)}</span></header>
+        <header><span className='ut-bron-ico'>{knoopIcoon(gekozenKnoop.id)}</span><div><h3>{naam(gekozenKnoop)}{isHoofd(gekozenKnoop.id) ? ` ★ ${tr(lang, 'основне джерело', 'hoofdbron')}` : ''}</h3>{gekozenKnoop.pad && <code>{gekozenKnoop.pad}</code>}</div><span className={`ut-bron-toestand ${t.cls}`}><t.Icoon aria-hidden='true' />{tr(lang, t.uk, t.nl)}</span></header>
         {b && <p className='ut-hint'>{lang === 'uk' ? b.uk : b.nl}</p>}
         {b && b.beschikbaar && <dl className='ut-dl'>
           {b.versie && <><dt>{tr(lang, 'Версія', 'Versie')}</dt><dd className='ut-mono'>{b.versie}</dd></>}

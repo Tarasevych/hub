@@ -1,7 +1,8 @@
 // Rechterkolom: «Стан системи» (live release, keten van goedkeuring, schijf), «Швидкі дії» en «Хто готує оновлення» (kort).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ExternalLink, Fingerprint, ScrollText, Settings2, Stethoscope, Upload, XCircle } from 'lucide-react';
 import { api } from '../platform/client';
+import { moetZijkantVersieHerladen } from '../platform/uitrol-achtergrond-beheer';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import AgentLogo from '../agenten/AgentLogo';
 import Persoon from './Persoon';
@@ -26,13 +27,18 @@ export default function Zijkant({ actiefTab = true, lang, context, data, kanPass
   const [versie, setVersie] = useState<Versie | null>(null);
   const v2 = useUitrolV2() === true;
   const [diag, setDiag] = useState<DiagnoseAntwoord | null>(null);
-  // UITROL-003: /api/version (~50 КБ через повний маніфест) підвантажуємо лише за потребою (коли розгорнуто «Про цей випуск» або бракує stand.versie).
+  // UITROL-003 / UITROL-005 (Б1): /api/version підвантажується за потребою і перечитується при зміні data.stand.versie після оновлення.
   const [versieGevraagd, setVersieGevraagd] = useState(false);
+  const laatstGevraagdVoorVersie = useRef('');
   useEffect(() => {
-    if (!versieGevraagd && data.stand?.versie) return;
-    if (versie) return;
-    void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => undefined);
-  }, [versieGevraagd, data.stand?.versie, versie]);
+    const standV = data.stand?.versie || '';
+    if (versie?.versie && standV && versie.versie !== standV) setVersie(null);
+    if (!moetZijkantVersieHerladen(versieGevraagd, standV, versie?.versie, laatstGevraagdVoorVersie.current)) return;
+    laatstGevraagdVoorVersie.current = standV || '__init__';
+    void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => {
+      laatstGevraagdVoorVersie.current = '';
+    });
+  }, [versieGevraagd, data.stand?.versie, versie?.versie]);
   useEffect(() => {
     if (!actiefTab) return undefined;
     let weg = false;

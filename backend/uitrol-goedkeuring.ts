@@ -406,8 +406,12 @@ export async function grantIntrekken(door: { id: string; email?: string }, id: u
   try { reden = redenVan(meta.reden); } catch (e) { fout((e as ToegangFout).code || 'REDEN_TE_KORT'); }
   const { rows } = await sys().query(`UPDATE app.uitrol_voorbereiders SET ingetrokken_op = now(), ingetrokken_door = $2 WHERE id = $1 AND ingetrokken_op IS NULL RETURNING *`, [String(id), door.email || door.id]);
   if (!rows[0]) fout('NIET_GEVONDEN', 404);
-  // Lopende uploads van deze voorbereider stoppen; wat al wacht, blijft zichtbaar voor de eigenaar (die kan afwijzen).
-  await sys().query(`UPDATE app.uitrol_voorstellen SET status = 'afgebroken', bijgewerkt_op = now() WHERE voorbereider_id = $1 AND status = 'uploaden'`, [String(id)]);
+  // Lopende uploads van deze voorbereider stoppen en залишкові .tar.gz/.deel-файли видаляти; wat al wacht, blijft zichtbaar voor de eigenaar.
+  const afgebroken = await sys().query(`UPDATE app.uitrol_voorstellen SET status = 'afgebroken', bijgewerkt_op = now() WHERE voorbereider_id = $1 AND status = 'uploaden' RETURNING id`, [String(id)]);
+  for (const r of afgebroken.rows) {
+    await rm(pakketPad(String(r.id)), { force: true }).catch(() => undefined);
+    await rm(`${pakketPad(String(r.id))}.deel`, { force: true }).catch(() => undefined);
+  }
   const getroffen = String(rows[0].account_id);
   const wijziging = await wijzigingVastleggen({ userId: getroffen, actor: door, soort: 'voorbereider-ingetrokken', sleutel: String(id), label: String(rows[0].label || ''), reden: reden!, auth: meta.auth });
   const details = { id: String(id), soort: rows[0].soort, onderwerp: rows[0].onderwerp, label: String(rows[0].label || ''), reden: reden!, wijziging, door: door.email || door.id };
@@ -888,17 +892,24 @@ const laatsteBeleidSyncVingerafdruk = new Map<string, string>();
 export async function synchroniseer(forceer = false) {
   try {
     const st = JSON.parse(await readFile(path.join(statusDir(), 'status.json'), 'utf8')) as Record<string, string>;
-    if (st && st.methode === 'passkey' && VERSIE.test(String(st.versie || ''))) {
+    const stTijdMs = Date.parse(String(st?.tijd || ''));
+    if (st && st.methode === 'passkey' && VERSIE.test(String(st.versie || '')) && Number.isFinite(stTijdMs)) {
       const nieuw = st.staat === 'klaar' ? 'geinstalleerd' : st.staat === 'geweigerd' ? 'geweigerd' : st.staat === 'mislukt' ? 'mislukt' : '';
       if (nieuw) {
-        const { rows } = await sys().query(`UPDATE app.uitrol_voorstellen SET status = $2, uitkomst_code = $3, uitkomst = COALESCE(uitkomst, '{}'::jsonb) || $4::jsonb, bijgewerkt_op = now()
-          WHERE versie = $1 AND status = 'goedgekeurd' RETURNING id, versie`, [st.versie, nieuw, tekst(st.code, 40), JSON.stringify({ uk: tekst(st.uk, 300), nl: tekst(st.nl, 300), tijd: tekst(st.tijd, 40) })]);
-        // UITROL-002: na een technische fout blijft het archief liggen (hervatten zonder upload); na een weigering om de inhoud niet.
+        // UITROL-005 (А2): застарілий status.json (tijd < beslist_op - 2 с) не може закрити щойно схвалену спробу тієї ж версії.
+        // UITROL-005 (А1): закриття йде через єдиний фіналізатор voorstelAfrondenMetUitkomst(), щоб ніколи не губити сповіщення.
+        const { rows } = await sys().query(
+          `SELECT id, versie, beslist_door FROM app.uitrol_voorstellen
+            WHERE versie = $1 AND status = 'goedgekeurd' AND (beslist_op IS NULL OR beslist_op <= $2::timestamptz)`,
+          [st.versie, new Date(stTijdMs + 2000).toISOString()],
+        );
         for (const r of rows) {
-          if (!pakketBewarenNaUitkomst(nieuw, String(st.code || ''))) await rm(pakketPad(r.id), { force: true });
-          await wachtMeldingSluiten(r.versie);
-          geslotenWachtVersies.add(String(r.versie));
-          if (nieuw === 'geinstalleerd') await sluitIngehaaldeVoorstellen(String(r.versie));
+          await voorstelAfrondenMetUitkomst(r, nieuw, {
+            code: tekst(st.code || (nieuw === 'geinstalleerd' ? 'OK' : 'INSTALLATIE_MISLUKT'), 40),
+            uk: tekst(st.uk, 300),
+            nl: tekst(st.nl, 300),
+            tijd: tekst(st.tijd, 40),
+          });
         }
       }
     }
@@ -952,6 +963,33 @@ export async function opruimenVoorstellen() {
  * «verlopen» (GEEN_UITKOMST): een installatie via SSH wijzigt het voorstel bewust niet, dat staat dan apart in de geschiedenis.
  */
 // 50 min (> systemd-limiet 45 min van het root-script): zie shared/uitrol-tijden.ts voor het waarom.
+async function voorstelAfrondenMetUitkomst(
+  v: { id: unknown; versie?: unknown; beslist_door?: unknown },
+  nieuw: 'geinstalleerd' | 'mislukt' | 'geweigerd' | 'verlopen',
+  uitkomst: { code: string; uk: string; nl: string; tijd: string },
+) {
+  const upd = await sys().query(
+    `UPDATE app.uitrol_voorstellen
+        SET status = $2,
+            uitkomst_code = $3,
+            uitkomst = COALESCE(uitkomst, '{}'::jsonb) || $4::jsonb,
+            bijgewerkt_op = now()
+      WHERE id = $1 AND status = 'goedgekeurd'
+      RETURNING id, versie, beslist_door`,
+    [String(v.id), nieuw, tekst(uitkomst.code, 40), JSON.stringify({ uk: tekst(uitkomst.uk, 300), nl: tekst(uitkomst.nl, 300), tijd: tekst(uitkomst.tijd, 40) })],
+  );
+  const row = upd.rows[0];
+  if (!row) return;
+  if (!pakketBewarenNaUitkomst(nieuw, uitkomst.code)) await rm(pakketPad(String(row.id)), { force: true }).catch(() => undefined);
+  await wachtMeldingSluiten(row.versie);
+  geslotenWachtVersies.add(String(row.versie));
+  if (nieuw === 'mislukt' || nieuw === 'verlopen') await meldMislukt(row, uitkomst.uk, uitkomst.nl);
+  if (nieuw === 'geinstalleerd') {
+    await sluitIngehaaldeVoorstellen(String(row.versie));
+    await meldGeinstalleerd(row);
+  }
+}
+
 export async function rootUitkomstenOpnemen() {
   const { rows: open } = await sys().query(`SELECT id, versie, beslist_op, beslist_door FROM app.uitrol_voorstellen WHERE status = 'goedgekeurd'`);
   if (!open.length) return;
@@ -959,7 +997,14 @@ export async function rootUitkomstenOpnemen() {
   try { ruw = await readFile(path.join(statusDir(), 'gebeurtenissen.jsonl'), 'utf8'); } catch { ruw = ''; }
   const events = parseRootGebeurtenissen(ruw).filter((g) => g.bron === 'uitrol' && g.herkomst === 'passkey');
   let bezigVersie = '';
-  try { const st = JSON.parse(await readFile(path.join(statusDir(), 'status.json'), 'utf8')) as Record<string, string>; if (st.staat === 'bezig') bezigVersie = String(st.versie || ''); } catch { /* geen status */ }
+  let bezigTijdMs = 0;
+  try {
+    const st = JSON.parse(await readFile(path.join(statusDir(), 'status.json'), 'utf8')) as Record<string, string>;
+    if (st.staat === 'bezig') {
+      bezigVersie = String(st.versie || '');
+      bezigTijdMs = Date.parse(String(st.tijd || '')) || 0;
+    }
+  } catch { /* geen status */ }
   for (const v of open) {
     const sinds = v.beslist_op ? new Date(v.beslist_op).getTime() : 0;
     // 1. Een run met stappen (root schrijft ze sinds deze versie) is de betrouwbaarste bron: hij zegt ook wanneer root BEZIG is.
@@ -967,30 +1012,27 @@ export async function rootUitkomstenOpnemen() {
     if (run && run.staat === 'bezig') continue;
     if (run) {
       const nieuwRun = run.staat === 'klaar' ? 'geinstalleerd' : run.staat === 'geweigerd' ? 'geweigerd' : 'mislukt';
-      const upd = await sys().query(`UPDATE app.uitrol_voorstellen SET status = $2, uitkomst_code = $3, uitkomst = $4::jsonb, bijgewerkt_op = now() WHERE id = $1 AND status = 'goedgekeurd' RETURNING id`,
-        [v.id, nieuwRun, tekst(run.code || (run.staat === 'klaar' ? 'OK' : 'INSTALLATIE_MISLUKT'), 40), JSON.stringify({ uk: tekst(run.uk, 300), nl: tekst(run.nl, 300), tijd: tekst(iso(run.geeindigd_op), 40) })]);
-      if (upd.rows[0]) { if (!pakketBewarenNaUitkomst(nieuwRun, String(run.code || 'INSTALLATIE_MISLUKT'))) await rm(pakketPad(String(v.id)), { force: true }); await wachtMeldingSluiten(v.versie); }
-      if (upd.rows[0] && nieuwRun === 'mislukt') await meldMislukt(v, String(run.uk || ''), String(run.nl || ''));
-      if (upd.rows[0] && nieuwRun === 'geinstalleerd') { await sluitIngehaaldeVoorstellen(String(v.versie)); await meldGeinstalleerd(v); }
+      await voorstelAfrondenMetUitkomst(v, nieuwRun, {
+        code: tekst(run.code || (run.staat === 'klaar' ? 'OK' : 'INSTALLATIE_MISLUKT'), 40),
+        uk: tekst(run.uk, 300),
+        nl: tekst(run.nl, 300),
+        tijd: tekst(iso(run.geeindigd_op), 40),
+      });
       continue;
     }
     // 2. Zonder run (root-script van vóór deze versie): de uitkomstregels in gebeurtenissen.jsonl.
     const eind = events.filter((g) => g.tag === v.versie && Date.parse(g.tijd) >= sinds - 5000 && (g.code === 'OK' || g.code === 'INSTALLATIE_MISLUKT' || g.niveau !== 'info')).pop();
-    let nieuw = ''; let code = ''; let uk = ''; let nl = ''; let tijd = '';
+    let nieuw: 'geinstalleerd' | 'mislukt' | 'geweigerd' | 'verlopen' | '' = ''; let code = ''; let uk = ''; let nl = ''; let tijd = '';
     if (eind) {
       nieuw = eind.code === 'OK' ? 'geinstalleerd' : eind.code === 'INSTALLATIE_MISLUKT' ? 'mislukt' : 'geweigerd';
       code = eind.code; uk = eind.uk; nl = eind.nl; tijd = eind.tijd;
-    } else if (sinds && Date.now() - sinds > GOEDGEKEURD_WACHT_MINUTEN * 60_000 && bezigVersie !== v.versie) {
+    } else if (sinds && Date.now() - sinds > GOEDGEKEURD_WACHT_MINUTEN * 60_000 && !(bezigVersie === v.versie && (!bezigTijdMs || bezigTijdMs >= sinds - 2000))) {
       nieuw = 'verlopen'; code = 'GEEN_UITKOMST'; tijd = new Date().toISOString();
       uk = 'Сервер (root) не почав обробку після схвалення й не залишив жодного запису. Відкрийте вкладку «Діагностика» — там видно, на якому місці ланцюжок обірвався. Якщо ви встановили цей пакет через SSH — дивіться історію; інакше завантажте пакет знову.';
       nl = 'De server (root) begon na de goedkeuring niet met verwerken en liet geen enkele regel achter. Open het tabblad «Діагностика»: daar staat waar de keten stokt. Is dit pakket via SSH geïnstalleerd, zie de geschiedenis; anders upload het opnieuw.';
     }
     if (!nieuw) continue;
-    const upd = await sys().query(`UPDATE app.uitrol_voorstellen SET status = $2, uitkomst_code = $3, uitkomst = $4::jsonb, bijgewerkt_op = now() WHERE id = $1 AND status = 'goedgekeurd' RETURNING id`,
-      [v.id, nieuw, tekst(code, 40), JSON.stringify({ uk: tekst(uk, 300), nl: tekst(nl, 300), tijd: tekst(tijd, 40) })]);
-    if (upd.rows[0]) { if (!pakketBewarenNaUitkomst(nieuw, code)) await rm(pakketPad(String(v.id)), { force: true }); await wachtMeldingSluiten(v.versie); }
-    if (upd.rows[0] && (nieuw === 'mislukt' || nieuw === 'verlopen')) await meldMislukt(v, uk, nl);
-    if (upd.rows[0] && nieuw === 'geinstalleerd') { await sluitIngehaaldeVoorstellen(String(v.versie)); await meldGeinstalleerd(v); }
+    await voorstelAfrondenMetUitkomst(v, nieuw, { code, uk, nl, tijd });
   }
 }
 /**
@@ -1005,6 +1047,7 @@ async function meldGeinstalleerd(v: { versie?: unknown; beslist_door?: unknown }
     const { rows } = await sys().query(`SELECT id FROM app.records WHERE tbl = 'users' AND (id = $1 OR lower(data->>'email') = lower($1)) ORDER BY (data->>'role') = 'owner' DESC LIMIT 1`, [wie]);
     if (!rows[0]) return;
     const versie = tekst(v.versie, 40);
+    await releaseWijzigingVastleggen({ versie, status: 'geinstalleerd', geinstalleerdOp: new Date().toISOString() }).catch(() => undefined);
     await meld(String(rows[0].id), 'uitrol', `Оновлення ${versie} встановлено / Update ${versie} geïnstalleerd`,
       `Схвалив: ${wie}. Якщо щось не так — на сторінці оновлень є відкат. / Goedgekeurd door: ${wie}. Gaat er iets mis: op de updatepagina kunt u terugdraaien.`, 'https://admin.tarasevych.com/updates');
   } catch (err) { console.error('[uitrol-goedkeuring] melding geslaagde uitrol:', (err as Error).message); }
@@ -1106,6 +1149,8 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
   // Het pakket nog eens tegen de vastgelegde sha256 houden (root doet dat straks op zijn eigen kopie).
   if ((await sha256Bestand(pakketPad(String(v.id))).catch(() => '')) !== String(v.sha256)) fout('PAKKET_GEWIJZIGD', 409);
   const inbox = goedkeurInbox();
+  // UITROL-005 (А8): прибрати старий stop.json перед записом нового схвалення, щоб він не зірвав щойно схвалений запуск.
+  await rm(path.join(inbox, 'stop.json'), { force: true }).catch(() => undefined);
   const naam = `mijn-ruimte-${v.versie}.tar.gz`;
   const tmp = path.join(inbox, `.${naam}.${randomBytes(4).toString('hex')}.deel`);
   await copyFile(pakketPad(String(v.id)), tmp);
@@ -1575,6 +1620,32 @@ export async function achtergrondStand(eigenaarId: string) {
     }
   } catch { /* опційно */ }
 
+  // UITROL-005 (А5): осиротілі 'ontvangen'-записи без активного завантаження в пам'яті (після рестарту або збою >3 хв) переводимо в 'fout', щоб не світилися фантомами 30 хв.
+  const nuMs = Date.now();
+  const verlatenIds: string[] = [];
+  const levendeGithubRows = githubRows.filter((r) => {
+    const id = String(r.id);
+    if (actieveGhMap.has(id)) return true;
+    const bijgMs = Date.parse(String(r.bijgewerkt_op || ''));
+    if (!Number.isFinite(bijgMs) || nuMs - bijgMs > 3 * 60_000) {
+      verlatenIds.push(id);
+      return false;
+    }
+    return true;
+  });
+  if (verlatenIds.length) {
+    await sys().query(
+      `UPDATE app.uitrol_github_ontvangen
+          SET status = 'fout',
+              fout_code = CASE WHEN fout_code = '' THEN 'DOWNLOAD_ONDERBROKEN' ELSE fout_code END,
+              samenvatting_uk = CASE WHEN samenvatting_uk = '' THEN 'Фонове завантаження з GitHub перервано.' ELSE samenvatting_uk END,
+              samenvatting_nl = CASE WHEN samenvatting_nl = '' THEN 'Ophalen uit GitHub op de achtergrond is onderbroken.' ELSE samenvatting_nl END,
+              bijgewerkt_op = now()
+        WHERE id = ANY($1::uuid[]) AND status = 'ontvangen'`,
+      [verlatenIds],
+    ).catch(() => undefined);
+  }
+
   const run = live.run ? {
     id: live.run.id,
     versie: live.run.versie || live.run.release || '',
@@ -1588,9 +1659,12 @@ export async function achtergrondStand(eigenaarId: string) {
     bijgewerkt: live.run.bijgewerkt || '',
   } : null;
 
+  // UITROL-005 (А6): узгодити actieveVersie із поточною системою (huidigeStand -> releaseInfo fallback).
+  const standVersie = await huidigeStand({ vers: false }).then((s) => s.versie).catch(() => '');
+
   return {
     nu: new Date().toISOString(),
-    actieveVersie: releaseInfo().versie || '',
+    actieveVersie: standVersie || releaseInfo().versie || '',
     run,
     goedgekeurd: goedgekeurdRows.map((r) => ({
       id: String(r.id),
@@ -1611,7 +1685,7 @@ export async function achtergrondStand(eigenaarId: string) {
         bijgewerktOp: iso(r.bijgewerkt_op),
       };
     }),
-    githubBezig: githubRows.map((r) => {
+    githubBezig: levendeGithubRows.map((r) => {
       const id = String(r.id);
       const actief = actieveGhMap.get(id);
       return {

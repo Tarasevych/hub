@@ -36,17 +36,27 @@ export function voortgangStand(run: Run | null, regels: Regel[], verwacht: Verwa
   const totaalMs = Number.isFinite(gestart) && Number.isFinite(eind) && eind >= gestart ? eind - gestart : null;
   let id: string; let uk: string; let nl: string; let pct: number; let stapMs: number | null; let verwachtStapMs: number | null = null;
   if (laatste) {
-    id = laatste.id; uk = ONDERDELEN[id]?.uk || id; nl = ONDERDELEN[id]?.nl || id; pct = laatste.pct ?? run.pct;
+    id = laatste.id; uk = ONDERDELEN[id]?.uk || id; nl = ONDERDELEN[id]?.nl || id;
+    pct = !klaar && run.stap === 'installeren' && run.pct > (laatste.pct ?? 0) ? run.pct : (laatste.pct ?? run.pct);
     const van = ms(laatste.tijd);
     stapMs = Number.isFinite(van) && Number.isFinite(eind) && eind >= van ? eind - van : null;
     verwachtStapMs = verwacht?.stappen[id] ?? null;
   } else {
-    // Vóór de installer: de controles van root (stappen.jsonl); het laatste «bezig»-stapje, anders de laatste stap.
+    // Vóór de installer (of als het logboek van 24 KB boven de «stap:»-regels is weggeschoven): bij stap='installeren' wint altijd actuele run.pct + run.sub.
     const s = [...run.stappen].reverse().find((x) => x.staat === 'bezig') || run.stappen[run.stappen.length - 1];
-    const rid = s?.stap || 'ontvangen';
-    id = `root-${rid}`; uk = ROOT_STAPPEN[rid]?.uk || (s?.uk ?? rid); nl = ROOT_STAPPEN[rid]?.nl || (s?.nl ?? rid); pct = s?.pct ?? run.pct;
-    const van = ms(s?.tijd);
-    stapMs = Number.isFinite(van) && Number.isFinite(eind) && eind >= van ? eind - van : null;
+    const rootBezig = s?.staat === 'bezig' && ['ontvangen', 'kopie', 'echtheid', 'inhoud'].includes(s.stap);
+    const inInstallatie = !rootBezig && run.stap === 'installeren' && run.pct > (s?.pct ?? 0);
+    const rid = (inInstallatie ? run.sub : '') || s?.stap || 'ontvangen';
+    if (inInstallatie && ONDERDELEN[rid]) {
+      id = rid; uk = ONDERDELEN[rid].uk; nl = ONDERDELEN[rid].nl; pct = run.pct;
+      stapMs = totaalMs;
+      verwachtStapMs = verwacht?.stappen[id] ?? null;
+    } else {
+      id = `root-${rid}`; uk = ROOT_STAPPEN[rid]?.uk || (s?.uk ?? rid); nl = ROOT_STAPPEN[rid]?.nl || (s?.nl ?? rid);
+      pct = inInstallatie ? run.pct : (s?.pct ?? run.pct);
+      const van = ms(s?.tijd);
+      stapMs = Number.isFinite(van) && Number.isFinite(eind) && eind >= van ? eind - van : null;
+    }
   }
   if (klaar && run.staat === 'klaar') pct = 100;
   const verwachtTotaalMs = verwacht?.totaalMs ?? null;

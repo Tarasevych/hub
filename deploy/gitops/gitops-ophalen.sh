@@ -32,7 +32,7 @@ export LC_ALL=C
 # Pad-overrides alleen in tests (niet als root).
 if [ "$(id -u)" -eq 0 ]; then
   unset GITOPS_RECHTEN GITOPS_ENV GITOPS_ONDERTEKENAARS GITOPS_STAAT GITOPS_STATUS_DIR GITOPS_INSTALLEER GITOPS_LOCK GITOPS_GROEP \
-        GITOPS_KNOWN_HOSTS GITOPS_MAX_BYTES GITOPS_INSTALLEER_LOCK GITOPS_ORCH_BEVESTIGD GITOPS_EIGENAAR_ONDERTEKENAARS 2>/dev/null || true
+        GITOPS_KNOWN_HOSTS GITOPS_MAX_BYTES GITOPS_INSTALLEER_LOCK GITOPS_UITROL_LOCK GITOPS_ORCH_BEVESTIGD GITOPS_EIGENAAR_ONDERTEKENAARS 2>/dev/null || true
 fi
 # ORCH-001 етап 3: root-журнал підтверджень правил (пише лише mijn-ruimte-besluit, soort orch-regels) та root-файл ключів власника для правил. Override alleen in tests.
 ORCH_BEVESTIGD="${GITOPS_ORCH_BEVESTIGD:-/var/lib/mijn-ruimte/besluit/orch-regels-bevestigd.jsonl}"
@@ -48,6 +48,7 @@ LOCK="${GITOPS_LOCK:-/run/lock/mijn-ruimte-gitops.lock}"
 GROEP="${GITOPS_GROEP:-mijnruimte}"
 MAX_BYTES="${GITOPS_MAX_BYTES:-314572800}"
 INSTALLEER_LOCK="${GITOPS_INSTALLEER_LOCK:-/run/lock/mijn-ruimte-installeer.lock}"
+UITROL_LOCK="${GITOPS_UITROL_LOCK:-/run/lock/mijn-ruimte-uitrol.lock}"
 IDENTITEIT="uitrol@mijn-ruimte"
 TAGPATROON='^uitrol-[0-9]{8}-[0-9]{4}$'
 SPIEGEL="$STAAT/spiegel.git"
@@ -397,8 +398,12 @@ status bezig INSTALLEREN "Встановлюю випуск $KIES." "Release $KI
 gebeurtenis INSTALLEREN info "Встановлюю підписаний тег $KIES." "Ondertekende tag $KIES wordt geïnstalleerd." "$KIES"
 export MIJN_RUIMTE_UITROL_MODUS=gitops
 if [ -n "$INSTALLEER" ]; then cmd=( "$INSTALLEER" installeren "$BRON" ); else cmd=( bash "$BRON/deploy/installeer-app.sh" installeren "$BRON" ); fi
-# Loopt er al een installatie (methode 2 of handmatig), dan eerst wachten; die ronde telt dan niet als mislukt.
-flock -w 2700 "$INSTALLEER_LOCK" true 2>/dev/null || true
+# UITROL-005 (А8): тримати UITROL_LOCK на весь час виконання ${cmd[@]}, щоб passkey/SSH/GitOps не перекривалися (замість `flock ... true`).
+exec 9>"$UITROL_LOCK"
+if ! flock -w 2700 9; then
+  status bezig WACHT "Триває інше встановлення; спробую пізніше." "Er loopt al een andere installatie; later opnieuw." "$KIES"
+  exit 0
+fi
 if "${cmd[@]}" > "$WERK/installeer.log" 2>&1; then
   printf '%s\n' "$KIES" > "$STAAT/laatste-tag"
   status klaar OK "Випуск $KIES встановлено." "Release $KIES is geïnstalleerd." "$KIES"

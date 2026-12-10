@@ -40,6 +40,7 @@ const SelectiefTerugdraaien = lazyTech(() => import('./uitrol/SelectiefTerugdraa
 const VerdeeldeOpslagPaneel = lazyTech(() => import('./uitrol/VerdeeldeOpslagPaneel'));
 import { foutTekst, isHerstart } from './uitrol/fouten';
 import { telPoging, wisPoging } from '../shared/foutuitleg';
+import { leesActiefUitrolFeit, onthoudActieveUitrolFeit } from './platform/uitrol-feit';
 import { datum, methodeTekst, runDuur, staatTekst, tr, type Flow, type Grant, type Keuze, type Lang, type LopendeInstallatie, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from './uitrol/types';
 import { etappeTekst, pogingActie, pogingOorzaak } from '../shared/uitrol-pogingen';
 import { AlertTriangle, PlayCircle, RotateCcw } from 'lucide-react';
@@ -77,9 +78,13 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   // zo'n poging volledig onzichtbaar en leek alleen de geslaagde tweede poging ooit te hebben bestaan.
   const [pogingen, setPogingen] = useState<PogingUit[]>([]);
   const lopendeRun = useRef('');
+  const ladenSeq = useRef(0);
+  const recentSeq = useRef(0);
   const [flow, setFlow] = useState<Flow>({ fase: 'leeg', versie: '', detail: '' });
   const [nieuwId, setNieuwId] = useState('');
   const [tgBlokkade, setTgBlokkade] = useState<{ geblokkeerd: boolean; huidigeVersie?: string; huidigeRunId?: string; klaar?: boolean } | null>(null);
+  const [actieveRun, setActieveRun] = useState<Run | null>(null);
+  const [herstartGaande, setHerstartGaande] = useState(false);
   const kanPasskey = passkeyMogelijk();
   const v2 = useUitrolV2() === true;
 
@@ -90,48 +95,79 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     } catch { /* опційно */ }
   }, [context]);
 
+  const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
+  const heeftLopendeRun = recent.some((r) => r.staat === 'bezig') || actieveRun?.staat === 'bezig';
+
   const laden = useCallback(async (forceerSync = false) => {
+    const seq = ++ladenSeq.current;
     try {
       const ov = (await neemVoorgeladenOverzicht(context, forceerSync)).data as Overzicht;
+      if (seq !== ladenSeq.current) return;
       setData(ov);
       wisPoging('admin|POST /api/owner/uitrol/overzicht');
+      setHerstartGaande(false);
       setNotice((n) => (n?.herstart ? null : n));
       // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
       if (ov.voorstellen.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
     }
-    catch (c) { const code = foutCode(c); setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart: isHerstart(code) }); }
-  }, [context, lang, tgStandLaden]);
-  const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
-  useEffect(() => { void laden(); const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart ? 3000 : actiefGoedgekeurd ? 4000 : 25000); return () => window.clearInterval(t); }, [laden, actiefGoedgekeurd, notice?.herstart]);
+    catch (c) {
+      if (seq !== ladenSeq.current) return;
+      const code = foutCode(c);
+      const herstart = isHerstart(code);
+      if (herstart && (heeftLopendeRun || actiefGoedgekeurd || leesActiefUitrolFeit()?.actief)) {
+        setHerstartGaande(true);
+        return;
+      }
+      setHerstartGaande(false);
+      setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart });
+    }
+  }, [context, lang, tgStandLaden, heeftLopendeRun, actiefGoedgekeurd]);
+  useEffect(() => {
+    void laden();
+    const opZicht = () => { if (document.visibilityState === 'visible') { void laden(true); } };
+    document.addEventListener('visibilitychange', opZicht);
+    const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart || herstartGaande ? 3000 : actiefGoedgekeurd ? 4000 : 25000);
+    return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
+  }, [laden, actiefGoedgekeurd, notice?.herstart, herstartGaande]);
 
   // Een succesmelding verdwijnt na 12 s; een herstartmelding (502) ook zodra de volgende poging slaagt (zie laden()).
   useEffect(() => { if (!notice?.ok) return; const t = window.setTimeout(() => setNotice(null), 12000); return () => window.clearTimeout(t); }, [notice]);
 
   const recenteLaden = useCallback(async (aantal = 5) => {
+    const seq = ++recentSeq.current;
     await Promise.all([
       neemVoorgeladenRuns(context, aantal)
-        .then((r) => setRecent((r.data as RunsAntwoord).runs))
+        .then((r) => { if (seq === recentSeq.current) setRecent((r.data as RunsAntwoord).runs); })
         .catch(() => undefined),
       neemVoorgeladenPogingen(context, Math.max(5, aantal))
-        .then((r) => setPogingen((r.data as PogingenAntwoord).pogingen))
+        .then((r) => { if (seq === recentSeq.current) setPogingen((r.data as PogingenAntwoord).pogingen); })
         .catch(() => undefined),
     ]);
   }, [context]);
-  const heeftLopendeRun = recent.some((r) => r.staat === 'bezig');
   useEffect(() => {
     const aantal = tab === 'log' ? 50 : 5;
     void recenteLaden(aantal);
+    const opZicht = () => { if (document.visibilityState === 'visible') void recenteLaden(aantal); };
+    document.addEventListener('visibilitychange', opZicht);
     const ms = heeftLopendeRun || actiefGoedgekeurd ? 5000 : 30000;
     const t = window.setInterval(() => { if (!document.hidden) void recenteLaden(aantal); }, ms);
-    return () => window.clearInterval(t);
+    return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
   }, [recenteLaden, tab, heeftLopendeRun, actiefGoedgekeurd]);
 
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
     setBusy(sleutel); setNotice(null); setHerhaal(null); wisUitrolVoorlaad();
-    try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(); }
-    catch (c) { const code = foutCode(c); setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, sleutel)), herstart: isHerstart(code) }); }
+    try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(true); }
+    catch (c) {
+      const code = foutCode(c);
+      const herstart = isHerstart(code);
+      if (herstart && (heeftLopendeRun || actiefGoedgekeurd || leesActiefUitrolFeit()?.actief)) {
+        setHerstartGaande(true);
+      } else {
+        setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, sleutel)), herstart });
+      }
+    }
     finally { setBusy(''); }
-  }, [laden, lang]);
+  }, [laden, lang, heeftLopendeRun, actiefGoedgekeurd]);
 
   const metPasskey = async <T,>(maak: () => Promise<T>, vervolg: (r: T) => Promise<string | void>) => {
     try { return await vervolg(await maak()); }
@@ -185,7 +221,15 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     window.setTimeout(() => { const el = document.getElementById('ut-voorb-titel'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); (el?.closest('[data-ut-voorbereiders]') as HTMLElement | null)?.focus({ preventScroll: true }); }, 80);
   }, []);
   const naarLive = useCallback(() => { document.getElementById('ut-live-titel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, []);
-  const onRunVerandert = useCallback((r: Run | null) => { lopendeRun.current = r?.id || ''; }, []);
+  const onRunVerandert = useCallback((r: Run | null) => {
+    lopendeRun.current = r?.id || '';
+    setActieveRun(r);
+    onthoudActieveUitrolFeit(r);
+    if (typeof window !== 'undefined') {
+      if (r?.staat === 'bezig') window.dispatchEvent(new CustomEvent('mijn-ruimte:uitrol-bezig', { detail: { versie: r.versie, pct: r.pct } }));
+      else if (r?.staat === 'klaar') window.dispatchEvent(new CustomEvent('mijn-ruimte:uitrol-klaar', { detail: { versie: r.versie } }));
+    }
+  }, []);
 
   // Beide useMemo's staan vóór de vroege return hieronder: hooks mogen nooit achter een conditionele return komen.
   // UITROL-002: wat er nu loopt of op root wacht (voor de wizard en de goedkeurkaart: één installatie tegelijk).
@@ -312,10 +356,10 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
             </section>
           )}
           {/* Eerst de handeling (uploaden); daarna de levende kaart en de goedkeuring, die alleen iets tonen als er echt iets loopt of wacht. */}
-          <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
+          <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} actieveRunPct={actieveRun?.staat === 'bezig' ? actieveRun.pct : undefined} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
           <LiveKaart actiefTab={tab === 'overzicht'} lang={lang} context={context} wachtendOpGoedkeuring={wachtend} goedgekeurd={goedgekeurd} openLog={openLog} openDiagnose={() => setTab('diagnose')} onRunVerandert={onRunVerandert} flow={flow} stoppen={stoppen} busy={busy} />
-          <Goedkeuring lang={lang} data={data} busy={busy} klaar={klaar} goedkeuren={(v, risicoBevestigd) => void goedkeuren(v, risicoBevestigd)} afwijzen={afwijzen} verberg={nieuwId} naarStroom={naarStroom} lopend={lopendeInstallatie} />
-          <UitrolStroomKaart lang={lang} context={context} versie={data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}`} naarStroom={naarStroom} />
+          <Goedkeuring lang={lang} data={data} busy={busy} klaar={klaar} goedkeuren={(v, risicoBevestigd) => void goedkeuren(v, risicoBevestigd)} afwijzen={afwijzen} verberg={nieuwId} naarStroom={naarStroom} lopend={lopendeInstallatie} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} />
+          <UitrolStroomKaart lang={lang} context={context} versie={actieveRun?.versie || data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} lopend={Boolean(actieveRun?.staat === 'bezig' || actiefGoedgekeurd)} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}:${actieveRun?.id || ''}:${actieveRun?.staat || ''}:${actieveRun?.pct || 0}`} naarStroom={naarStroom} />
           <section className='ut-kaart' aria-labelledby='ut-recent-titel'>
             <header className='ut-kaart-kop'><h2 id='ut-recent-titel'>{tr(lang, 'Останні розгортання', 'Laatste uitrollen')}</h2><button type='button' className='ut-knop' onClick={() => setTab('historie')}>{tr(lang, 'Уся історія', 'Volledige geschiedenis')}</button></header>
             <ul className='ut-lijst ut-recent'>
