@@ -851,6 +851,37 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het tabblad en de routes /api/owner/postkwantum/* en /api/owner/identity/postkwantum/*; opgeslagen beleid, sleutels en audits blijven bewaard.',
     ],
   },
+  // PROACTIEF-001 (10.12.2026, ontwerp docs/proactieve-assistent/ADR-001.uk.md): ПАІ. Alle vlaggen standaard UIT; de migratie van stap B zet ze uit.
+  'proactief-v1': {
+    naam: ["AI-асистент (проактивний помічник)", "AI-assistent (proactieve helper)"],
+    wat: ["Головний перемикач: показує вкладку «AI-асистент», журнал, центр конфіденційності та майстер першого налаштування. Сам по собі нічого не читає й не робить, доки людина не завершить майстер і не дасть дозволів.", "Hoofdschakelaar: toont het tabblad «AI-assistent», het logboek, het privacycentrum en de wizard voor de eerste inrichting. Leest en doet zelf niets zolang de mens de wizard niet afrondt en geen toestemming geeft."],
+    wanneer: ["Увімкніть спершу лише для себе, пройдіть майстер і перевірте на тестових даних.", "Zet eerst alleen voor uzelf aan, doorloop de wizard en controleer met testgegevens."],
+    gevolg: ["Вимкнення негайно ховає екрани й зупиняє фонові перевірки; налаштування, дозволи й журнал не видаляються.", "Uitschakelen verbergt meteen de schermen en stopt de achtergrondcontroles; instellingen, toestemmingen en logboek blijven bestaan."],
+  },
+  'proactief-prijs-mail-v1': {
+    naam: ["Стеження за зміною ціни з листів", "Prijswijzigingen uit e-mails volgen"],
+    wat: ["Дозволяє правило, що за заголовками нових листів помічає повідомлення про нову ціну підписки чи тарифу.", "Staat de regel toe die aan de hand van de kopteksten van nieuwe e-mails een melding over een nieuwe prijs van een abonnement of tarief opmerkt."],
+    wanneer: ["Увімкніть після головного перемикача, коли потрібно стежити за підписками.", "Zet aan na de hoofdschakelaar wanneer u abonnementen wilt volgen."],
+    gevolg: ["Вимкнення зупиняє це правило; знайдені раніше сповіщення лишаються.", "Uitschakelen stopt deze regel; eerder gevonden meldingen blijven staan."],
+  },
+  'proactief-agenda-overlap-v1': {
+    naam: ["Накладки в календарі", "Overlappende afspraken"],
+    wat: ["Дозволяє правило, що знаходить зустрічі, які перетинаються, і пропонує інший час.", "Staat de regel toe die overlappende afspraken vindt en een andere tijd voorstelt."],
+    wanneer: ["Увімкніть після головного перемикача, коли календар підключено.", "Zet aan na de hoofdschakelaar wanneer de agenda is gekoppeld."],
+    gevolg: ["Вимкнення зупиняє це правило; уже підготовлені пропозиції лишаються до строку.", "Uitschakelen stopt deze regel; reeds opgestelde voorstellen blijven tot hun einddatum."],
+  },
+  'proactief-briefing-v1': {
+    naam: ["Ранковий брифінг", "Ochtendbriefing"],
+    wat: ["Дозволяє щоденний короткий план із календаря, важливих листів і пропозицій, що чекають, на сайті.", "Staat een dagelijks kort plan toe uit agenda, belangrijke e-mails en wachtende voorstellen, op de site."],
+    wanneer: ["Увімкніть після головного перемикача.", "Zet aan na de hoofdschakelaar."],
+    gevolg: ["Вимкнення прибирає картку брифінгу; журнал лишається.", "Uitschakelen haalt de briefingkaart weg; het logboek blijft."],
+  },
+  'proactief-briefing-telegram-v1': {
+    naam: ["Брифінг у Telegram", "Briefing in Telegram"],
+    wat: ["Дозволяє надсилати ранковий брифінг у прив’язані чати Telegram через наявну інтеграцію. Потребує окремого дозволу людини; за замовчуванням лише кількості й часи.", "Staat toe de ochtendbriefing via de bestaande integratie naar gekoppelde Telegram-chats te sturen. Vraagt een aparte toestemming van de mens; standaard alleen aantallen en tijden."],
+    wanneer: ["Увімкніть після брифінгу на сайті, коли хочете отримувати його й у Telegram.", "Zet aan na de briefing op de site wanneer u hem ook in Telegram wilt ontvangen."],
+    gevolg: ["Вимкнення зупиняє надсилання в Telegram; брифінг на сайті працює далі.", "Uitschakelen stopt het versturen naar Telegram; de briefing op de site blijft werken."],
+  },
 };
 
 
@@ -1580,6 +1611,36 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Постквантовий щит і аудит', 'Postkwantumschild en audit'],
     groep: 'identiteit',
     status: 'experimenteel',
+  },
+  // PROACTIEF-001: ПАІ, alle vijf standaard uit.
+  'proactief-v1': {
+    functie: ['AI-асистент', 'AI-assistent'],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+  },
+  'proactief-prijs-mail-v1': {
+    functie: ["Стеження за ціною з листів", "Prijsvolging uit e-mails"],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+    vereist: ['proactief-v1'],
+  },
+  'proactief-agenda-overlap-v1': {
+    functie: ["Накладки в календарі", "Agenda-overlap"],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+    vereist: ['proactief-v1'],
+  },
+  'proactief-briefing-v1': {
+    functie: ["Ранковий брифінг", "Ochtendbriefing"],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+    vereist: ['proactief-v1'],
+  },
+  'proactief-briefing-telegram-v1': {
+    functie: ["Брифінг у Telegram", "Briefing in Telegram"],
+    groep: 'meldingen-zoek',
+    status: 'experimenteel',
+    vereist: ['proactief-briefing-v1'],
   },
 };
 
