@@ -25,7 +25,11 @@ export async function main(): Promise<number> {
     const s = readFileSync(join(map, f), 'utf8');
     return /getPool\s*\(|alsSysteem\s*\(|opts\s*:\s*\{\s*systeem|systeem\s*:\s*true/.test(s);
   });
-  check('geen bestand in backend/proactief/ gebruikt getPool(…), alsSysteem(…) of { systeem: true } (BYPASSRLS)', overtreders.length === 0, overtreders.join(', '));
+  // Eén uitzondering: kandidaten.ts leest met de systeemrol ALLEEN app.records (welke accounts goedgekeurd zijn), nooit app.proactief_*.
+  const echteOvertreders = overtreders.filter((f) => f !== 'kandidaten.ts');
+  check('geen bestand in backend/proactief/ gebruikt getPool(…), alsSysteem(…) of { systeem: true } (BYPASSRLS), behalve kandidaten.ts', echteOvertreders.length === 0, echteOvertreders.join(', '));
+  const kand = existsSync(join(map, 'kandidaten.ts')) ? readFileSync(join(map, 'kandidaten.ts'), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n') : '';
+  check('kandidaten.ts raakt met de systeemrol geen tabel van de assistent (alleen app.records)', !/proactief_/.test(kand) && (!kand || /app\.records/.test(kand)));
   const migratie = readFileSync(join(process.cwd(), 'migrations/0380_proactief_v1.sql'), 'utf8');
   const zonderCommentaar = migratie.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
   check('migratie 0380 kent geen uitzondering «current_user <> mijnruimte_app» (buiten commentaar)', !/current_user\s*<>/i.test(zonderCommentaar));
