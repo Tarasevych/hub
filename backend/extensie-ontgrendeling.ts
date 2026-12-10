@@ -34,7 +34,7 @@ import { stapOpGeldig, stapOpMethode, type StapOpAuth } from './stap-op';
 import * as tp from './tech-profiel';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
 import {
-  ADMIN_HOSTS_STANDAARD, AI_ACTIEF_MS, BROWSER_CAPS, BROWSER_CAPS_OUD, capsVoorRollen, EXTENSIE_VERSIE_MATRIX, EXTENSIE_VERSIE_LOKALE_AI, isBrowserCap, isDiagRechtStand, isEindeSoort, isPriveOfAiHost, isAiSiteHost, AI_SITE_TYPES, AI_SITE_HOSTS, isToegestaneHost,
+  ADMIN_HOSTS_STANDAARD, AI_ACTIEF_MS, BROWSER_CAPS, BROWSER_CAPS_OUD, capsVoorRollen, EXTENSIE_VERSIE_MATRIX, EXTENSIE_VERSIE_LOKALE_AI, isBrowserCap, isDiagRechtStand, EXP_ZONDER_EINDE, EXTENSIE_VERSIE_ZONDER_EINDE, isEindeSoort, isPriveOfAiHost, isAiSiteHost, AI_SITE_TYPES, AI_SITE_HOSTS, isToegestaneHost,
   KLOK_SPELING_MS, MAX_DUUR_MS, MAX_MINUTEN, MAX_MINUTEN_OUD, MIN_EXTENSIE_VERSIE, PRIVE_DAGEN_KEUZES, PRIVE_HOSTS, PRIVE_MAX_DAGEN_OUD, PRIVE_STANDAARD_DAGEN, weigerUitleg,
   type BrowserCap, type DiagRechtStand, type EindeSoort, type ExtensieAgentStatus, type ExtensieBeleid, type ExtensieBrowser, type ExtensieStaat, type ExtensieStatusAntwoord, type Ontgrendeling,
   type OntgrendelingWeergave, type RechtPrive, type RechtTechnisch, type VergrendelReden, type Weigercode,
@@ -62,6 +62,7 @@ const STATUS: Record<Weigercode, number> = {
   UITDAGING_ONGELDIG: 403, PASSKEY_ONGELDIG: 403, TE_VEEL_POGINGEN: 429,
   STEP_UP_REQUIRED: 403, BELEID_UIT: 403, VERKEERDE_RUIMTE: 409, GEEN_BEHEERRECHT: 403, GEBRUIKER_ONBEKEND: 404, EIGENAAR_ONAANTASTBAAR: 403,
   NIET_AAN_JEZELF: 403, BUITEN_BELEID: 409, ONTGRENDELING_ONBEKEND: 404, ONGELDIG: 400, RUIMTE_DIENST_UIT: 403, TERMIJN_VEREIST_UPDATE: 409,
+  TERMIJN_BOVEN_BELEID: 409, TERMIJN_LANGER_DAN_TOESTEMMING: 409,
 };
 export class Weigering extends Error {
   constructor(public code: Weigercode, public detail = '', public ruimte: AiRuimte | null = null) { super(code); }
@@ -209,7 +210,7 @@ export function aiActiviteit(agentId: string, userId: string, naam?: string): vo
 // ---------------------------------------------------------------- DB-rijen
 export type Rij = {
   id: string; agent_id: string; user_id: string; activatie_id: string | null; caps: string[]; domeinen: string[]; lokaal: boolean; rollen: string[];
-  nonce: string; begin_op: Date; eind_op: Date; ruimte: AiRuimte; bevestigd_met: string | null;
+  nonce: string; begin_op: Date; eind_op: Date | null; ruimte: AiRuimte; bevestigd_met: string | null;
   /** 0110: hoe de rij eindigt en of ze de technische activering overleeft (keuze van de eigenaar, shared/extensie-matrix.ts). */
   einde_soort?: string | null; overleeft_activatie?: boolean | null;
   /** 0111: browsersessie waaraan de rij hangt (NULL = niet gebonden, '?' = bindt bij de eerste verbinding). */
@@ -221,7 +222,7 @@ export type Rij = {
  * Een rij die de activering overleeft, opent op zichzelf niets technisch: elk technisch hulpmiddel eist bij gebruik een lopende
  * activering (connector v2 TECH_PROFILE_OFF, backend/browser-technisch.ts). De rij bespaart alleen de passkey-stap.
  */
-export const ACTIEF = `o.ingetrokken_op IS NULL AND o.eind_op > now()
+export const ACTIEF = `o.ingetrokken_op IS NULL AND (o.eind_op IS NULL OR o.eind_op > now())
   AND (o.activatie_id IS NULL OR COALESCE(o.overleeft_activatie, false) OR EXISTS (SELECT 1 FROM app.tech_activaties a WHERE a.id::text = o.activatie_id AND a.user_id = o.user_id AND a.beeindigd_op IS NULL AND a.eind_op > now()))
   AND EXISTS (SELECT 1 FROM app.agents g WHERE g.id::text = o.agent_id AND g.user_id = o.user_id AND g.revoked_at IS NULL AND COALESCE(g.ruimte, 'prive') = o.ruimte)`;
 export async function actieveOntgrendeling(agentId: string, userId: string): Promise<Rij | null> {
@@ -234,7 +235,7 @@ export async function lopendeRijen(userIds: string[]): Promise<Rij[]> {
   return (await sys().query(`SELECT o.* FROM app.extensie_ontgrendelingen o WHERE o.user_id = ANY($1) AND ${ACTIEF} ORDER BY o.begin_op DESC`, [userIds])).rows as Rij[];
 }
 export const ontgrendelingVan = (r: Rij): OntgrendelingWeergave => ({
-  gid: String(r.id), ruimte: ruimteOf(r.ruimte), caps: r.caps.filter(isBrowserCap), domeinen: [...r.domeinen], lokaal: !!r.lokaal, begin: ms(r.begin_op), eind: ms(r.eind_op),
+  gid: String(r.id), ruimte: ruimteOf(r.ruimte), caps: r.caps.filter(isBrowserCap), domeinen: [...r.domeinen], lokaal: !!r.lokaal, begin: ms(r.begin_op), eind: r.eind_op ? ms(r.eind_op) : null,
   rollen: [...(r.rollen || [])], bevestigdMet: r.bevestigd_met ? String(r.bevestigd_met) : (r.activatie_id ? 'passkey' : null),
   eindeSoort: isEindeSoort(r.einde_soort) ? r.einde_soort : (r.activatie_id ? 'tech-einde' : 'duur'), overleeftActivatie: r.overleeft_activatie === true,
 });
@@ -246,7 +247,7 @@ export const capsVoorVersie = (caps: readonly string[], versie: string | null | 
   BROWSER_CAPS.filter((c) => caps.includes(c) && (versieMinstens(versie, EXTENSIE_VERSIE_MATRIX) || BROWSER_CAPS_OUD.includes(c)));
 export const grantVan = (r: Rij): Ontgrendeling => ({
   v: 2, gid: String(r.id), agentId: String(r.agent_id), userId: String(r.user_id), ruimte: ruimteOf(r.ruimte), caps: capsVoorVersie(r.caps, liveVersie(String(r.agent_id))),
-  domeinen: [...r.domeinen].sort(), lokaal: !!r.lokaal, iat: ms(r.begin_op), exp: ms(r.eind_op), nonce: String(r.nonce),
+  domeinen: [...r.domeinen].sort(), lokaal: !!r.lokaal, iat: ms(r.begin_op), exp: r.eind_op ? ms(r.eind_op) : EXP_ZONDER_EINDE, nonce: String(r.nonce),
 });
 
 /** Opdrachtsleutel van de koppeling (alleen hier en in de extensie bekend). null = oude koppeling zonder sleutel. */
@@ -281,7 +282,7 @@ export async function intrekkenRijen(userId: string, wie: { agentId?: string | n
   const ruimte = wie.ruimte === 'prive' || wie.ruimte === 'technisch' ? wie.ruimte : null;
   if (!wie.alles && !agentId && !gid && !ruimte) return [];
   const rows = (await sys().query(`UPDATE app.extensie_ontgrendelingen o SET ingetrokken_op = now(), ingetrokken_door = $4, reden_einde = $5
-     WHERE o.user_id = $1 AND o.ingetrokken_op IS NULL AND o.eind_op > now() AND ($2::text IS NULL OR o.agent_id = $2) AND ($3::uuid IS NULL OR o.id = $3)
+     WHERE o.user_id = $1 AND o.ingetrokken_op IS NULL AND (o.eind_op IS NULL OR o.eind_op > now()) AND ($2::text IS NULL OR o.agent_id = $2) AND ($3::uuid IS NULL OR o.id = $3)
        AND ($6::text IS NULL OR o.ruimte = $6)
      RETURNING o.id, o.agent_id, o.user_id, o.reden_einde, o.ruimte`, [userId, agentId, gid, door.slice(0, 40), reden, ruimte])).rows as Ingetrokken[];
   await naIntrekken(rows, door, actorId);
@@ -323,7 +324,7 @@ export async function naUitloggen(userId: string, tabContext?: string): Promise<
       if (await v2Aan(userId)) return 0;
     }
     const rows = (await sys().query(`UPDATE app.extensie_ontgrendelingen o SET ingetrokken_op = now(), ingetrokken_door = 'systeem', reden_einde = 'uitgelogd'
-       WHERE o.user_id = $1 AND o.ingetrokken_op IS NULL AND o.eind_op > now()
+       WHERE o.user_id = $1 AND o.ingetrokken_op IS NULL AND (o.eind_op IS NULL OR o.eind_op > now())
        RETURNING o.id, o.agent_id, o.user_id, o.reden_einde, o.ruimte`, [userId])).rows as Ingetrokken[];
     await naIntrekken(rows, 'systeem', null);
     return rows.length;
@@ -343,7 +344,7 @@ export async function vernieuwOnbeperkt(): Promise<number> {
        SELECT 1 FROM app.extensie_ontgrendelingen n WHERE n.agent_id = o.agent_id AND n.user_id = o.user_id
          AND n.ingetrokken_op IS NULL AND n.id <> o.id AND n.begin_op > o.begin_op)`);
   const kandidaten = (await sys().query(`SELECT o.* FROM app.extensie_ontgrendelingen o
-     WHERE o.ingetrokken_op IS NULL AND o.einde_soort = 'handmatig' AND o.eind_op > now() AND o.eind_op < now() + interval '30 days'
+     WHERE o.ingetrokken_op IS NULL AND o.einde_soort = 'handmatig' AND (o.eind_op IS NULL OR o.eind_op > now()) AND o.eind_op < now() + interval '30 days'
        AND NOT EXISTS (SELECT 1 FROM app.extensie_ontgrendelingen n WHERE n.agent_id = o.agent_id AND n.user_id = o.user_id
          AND n.ingetrokken_op IS NULL AND n.einde_soort = 'handmatig' AND n.begin_op > o.begin_op)`)).rows as Rij[];
   let n = 0;
@@ -365,7 +366,9 @@ async function vernieuwEen(r: Rij): Promise<boolean> {
   const eind = ms(r.eind_op);
   const plafond = Math.min(maxDuurMs(beleid, ruimte), TERMIJN_ACHTERVANG_MS);
   const caps = capsBinnenBeleid(beleid, ruimte, r.caps);
-  const mag = ruimteAan(beleid, ruimte) && caps.length === r.caps.filter(isBrowserCap).length && (!r.lokaal || beleid.lokaalAan) && moetVernieuwen('handmatig', eind, nu, plafond);
+  // PAI-BROWSER (0390): zonder grens in het beleid en met extensie ≥ 0.9.8 wordt de oude jaarrij omgezet naar «zonder einde» (NULL).
+  const zonderEinde = !Number.isFinite(maxDuurMs(beleid, ruimte)) && versieMinstens(verbindingen.get(r.agent_id)?.versie || '', EXTENSIE_VERSIE_ZONDER_EINDE);
+  const mag = ruimteAan(beleid, ruimte) && caps.length === r.caps.filter(isBrowserCap).length && (!r.lokaal || beleid.lokaalAan) && (zonderEinde || moetVernieuwen('handmatig', eind, nu, plafond));
   if (!mag) {
     const venster: '30d' | '1d' = eind - nu < 86_400_000 ? '1d' : '30d';
     if (await vernieuwingGemeld(r.user_id, String(r.id), venster)) return false;
@@ -375,7 +378,7 @@ async function vernieuwEen(r: Rij): Promise<boolean> {
       'https://mcp.tarasevych.com/agents#browser');
     return false;
   }
-  const nieuwEind = vernieuwEinde(nu, plafond);
+  const nieuwEind: number | null = zonderEinde ? null : vernieuwEinde(nu, plafond);
   const client = await sys().connect();
   let nieuw: Rij;
   try {
@@ -383,7 +386,7 @@ async function vernieuwEen(r: Rij): Promise<boolean> {
     const nog = (await client.query(`SELECT id FROM app.extensie_ontgrendelingen WHERE id = $1 AND ingetrokken_op IS NULL AND einde_soort = 'handmatig' FOR UPDATE`, [r.id])).rows[0];
     if (!nog) { await client.query('ROLLBACK'); return false; }
     nieuw = (await client.query(`INSERT INTO app.extensie_ontgrendelingen (agent_id, user_id, activatie_id, caps, domeinen, lokaal, rollen, nonce, eind_op, passkey_vinger, ruimte, bevestigd_met, einde_soort, overleeft_activatie, browser_sessie)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, LEAST(to_timestamp($9::double precision / 1000), now() + interval '366 days'), $10, $11, $12, 'handmatig', $13, NULL) RETURNING *`,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9::double precision IS NULL THEN NULL ELSE LEAST(to_timestamp($9::double precision / 1000), now() + interval '366 days') END, $10, $11, $12, 'handmatig', $13, NULL) RETURNING *`,
       [r.agent_id, r.user_id, r.activatie_id, r.caps, r.domeinen, r.lokaal, r.rollen, randomBytes(16).toString('base64url'), nieuwEind, null, ruimte, r.bevestigd_met, r.overleeft_activatie === true])).rows[0] as Rij;
     await client.query('COMMIT');
   } catch (err) {
@@ -394,7 +397,7 @@ async function vernieuwEen(r: Rij): Promise<boolean> {
   if (bericht) grants.pushNaarAgent(r.user_id, r.agent_id, bericht);
   await sys().query(`UPDATE app.extensie_ontgrendelingen SET ingetrokken_op = now(), ingetrokken_door = 'systeem', reden_einde = 'vernieuwd' WHERE id = $1 AND ingetrokken_op IS NULL`, [r.id]);
   await store.setBrowserEnabled(r.user_id, r.agent_id, true, null).catch(() => false);
-  await audit(r.user_id, 'owner.extensie.vernieuwd', 'success', { gid: String(nieuw!.id), vorige: String(r.id), agentId: r.agent_id, ruimte, tot: new Date(ms(nieuw!.eind_op)).toISOString() });
+  await audit(r.user_id, 'owner.extensie.vernieuwd', 'success', { gid: String(nieuw!.id), vorige: String(r.id), agentId: r.agent_id, ruimte, tot: (nieuw!.eind_op ? new Date(ms(nieuw!.eind_op)).toISOString() : null) });
   return true;
 }
 
@@ -425,7 +428,7 @@ export async function vergrendelVerzoek(agentId: string, userId: string, input: 
   const gid = typeof input.gid === 'string' && UUID.test(input.gid) ? input.gid : null;
   // Met gid alleen die rij (als hij van deze agent is); zonder gid alles van deze agent — intrekken is de veilige richting.
   const rows = (await sys().query(`UPDATE app.extensie_ontgrendelingen o SET ingetrokken_op = now(), ingetrokken_door = 'extensie', reden_einde = $4
-     WHERE o.user_id = $1 AND o.agent_id = $2 AND o.ingetrokken_op IS NULL AND o.eind_op > now() AND ($3::uuid IS NULL OR o.id = $3)
+     WHERE o.user_id = $1 AND o.agent_id = $2 AND o.ingetrokken_op IS NULL AND (o.eind_op IS NULL OR o.eind_op > now()) AND ($3::uuid IS NULL OR o.id = $3)
      RETURNING o.id, o.agent_id, o.user_id, o.reden_einde, o.ruimte`, [userId, agentId, gid, reden])).rows as Ingetrokken[];
   await naIntrekken(rows, 'extensie', null);
   return rows.length;
@@ -455,7 +458,7 @@ export async function browserSessieAfstemmen(agentId: string, userId: string): P
   if (sessie) await sys().query(`UPDATE app.extensie_ontgrendelingen o SET browser_sessie = $3
      WHERE o.agent_id = $1 AND o.user_id = $2 AND o.ingetrokken_op IS NULL AND o.browser_sessie = '?'`, [agentId, userId, sessie]);
   const rows = (await sys().query(`UPDATE app.extensie_ontgrendelingen o SET ingetrokken_op = now(), ingetrokken_door = 'systeem', reden_einde = 'browser-gesloten'
-     WHERE o.agent_id = $1 AND o.user_id = $2 AND o.ingetrokken_op IS NULL AND o.eind_op > now()
+     WHERE o.agent_id = $1 AND o.user_id = $2 AND o.ingetrokken_op IS NULL AND (o.eind_op IS NULL OR o.eind_op > now())
        AND o.browser_sessie IS NOT NULL AND o.browser_sessie <> '?' AND o.browser_sessie IS DISTINCT FROM $3::text
      RETURNING o.id, o.agent_id, o.user_id, o.reden_einde, o.ruimte`, [agentId, userId, sessie])).rows as Ingetrokken[];
   await naIntrekken(rows, 'systeem', null);
@@ -614,8 +617,10 @@ export async function priveToestemming(userId: string, agentId: string, beleid: 
   // 0110: de matrix «Браузер і агенти» (unie over alle agenten) telt mee naast de toestemmingen per browser (erfenis).
   const unie = await matrix.unieVan(userId, 'prive').catch(() => null);
   const caps = capsBinnenBeleid(beleid, 'prive', [...eff.caps.map((c) => c.capability), ...(unie ?? [])]);
-  const totGrants = eff.caps.filter((c) => caps.includes(c.capability as BrowserCap)).reduce((m, c) => Math.max(m, ms(c.expiresAt)), 0);
-  const tot = unie && unie.length ? Math.max(totGrants, Date.now() + MAX_DUUR_MS.prive) : totGrants;
+  // PAI-BROWSER: een toestemming zonder einde (ai_grants.expires_at NULL, termijn «altijd») telt als Infinity.
+  const totGrants = eff.caps.filter((c) => caps.includes(c.capability as BrowserCap)).reduce((m, c) => Math.max(m, c.expiresAt ? ms(c.expiresAt) : Infinity), 0);
+  // De matrix «Браузер і агенти» heeft geen eigen einde: dan bepaalt alleen de gekozen termijn het einde.
+  const tot = unie && unie.length ? Infinity : totGrants;
   return { caps, tot: tot || null };
 }
 
@@ -696,7 +701,7 @@ const stapOpAuth = (a: Aanroep): StapOpAuth => ({
   tabSession: a.tabSession?.id ? { id: String(a.tabSession.id), createdAt: Number(a.tabSession.createdAt) || 0 } : null,
 });
 
-type Binding = { agentId: string; caps: BrowserCap[]; domeinen: string[]; lokaal: boolean; eind: number; nonce: string; activatieId: string; rollen: string[];
+type Binding = { agentId: string; caps: BrowserCap[]; domeinen: string[]; lokaal: boolean; eind: number | null; nonce: string; activatieId: string; rollen: string[];
   /** 0110: gekozen termijn (null = oude vorm «minuten»), hoe de rij eindigt en of ze de activering overleeft — mee in de challenge. */
   termijn?: TermijnId | null; eindeSoort?: EindeSoort; overleeft?: boolean };
 /** De challenge is de sha256 van precies deze binding (base64url, 43 tekens): wie hem ondertekent, keurt precies dit voorstel goed. */
@@ -711,7 +716,7 @@ export function uitdagingVoor(userId: string, b: Binding): string {
  * wat een extensie < 0.7.0 aanvaardt (8 u technisch / 30 d privé) gaat alleen naar een extensie die hem kan controleren
  * (TERMIJN_VEREIST_UPDATE); de bovengrens van het beleid kapt stil (het voorstel toont het werkelijke einde).
  */
-function termijnKiezen(input: Record<string, unknown>, ruimte: AiRuimte, o: { nu: number; activatieEind: number | null; plafondMs: number; versie: string; oudMs: number }): { eind: number; soort: EindeSoort; overleeft: boolean; termijn: TermijnId | null } {
+function termijnKiezen(input: Record<string, unknown>, ruimte: AiRuimte, o: { nu: number; activatieEind: number | null; plafondMs: number; versie: string; oudMs: number }): { eind: number | null; soort: EindeSoort; overleeft: boolean; termijn: TermijnId | null } {
   const t: Termijn | null = input.termijn === undefined || input.termijn === null ? null : termijnVan(input.termijn);
   if (input.termijn !== undefined && input.termijn !== null && !t) weiger('DUUR_ONGELDIG', 'termijn', ruimte);
   if (t?.alleenTechnisch && ruimte !== 'technisch') weiger('DUUR_ONGELDIG', 'termijn-technisch', ruimte);
@@ -737,7 +742,10 @@ function termijnKiezen(input: Record<string, unknown>, ruimte: AiRuimte, o: { nu
   }
   const u = termijnEinde(t, o.nu, { ruimte, activatieEind: o.activatieEind, plafondMs: o.plafondMs });
   // 0111: «до закриття браузера» kan alleen een extensie die haar browsersessie meldt (≥ 0.7.0).
-  if ((u.eind - o.nu > o.oudMs || t.soort === 'browser') && !versieMinstens(o.versie, EXTENSIE_VERSIE_MATRIX)) weiger('TERMIJN_VEREIST_UPDATE', o.versie, ruimte);
+  // PAI-BROWSER (0382): een keuze boven het beleid wordt geweigerd met de reden (geen stille inkorting); «Завжди» vraagt extensie ≥ 0.9.8.
+  if (u.bovenBeleid) weiger('TERMIJN_BOVEN_BELEID', String(Number.isFinite(o.plafondMs) ? Math.round(o.plafondMs / 60_000) : ''), ruimte);
+  if (u.eind === null && !versieMinstens(o.versie, EXTENSIE_VERSIE_ZONDER_EINDE)) weiger('TERMIJN_VEREIST_UPDATE', o.versie, ruimte);
+  if ((u.eind === null || u.eind - o.nu > o.oudMs || t.soort === 'browser') && !versieMinstens(o.versie, EXTENSIE_VERSIE_MATRIX)) weiger('TERMIJN_VEREIST_UPDATE', o.versie, ruimte);
   return { eind: u.eind, soort: u.soort, overleeft: u.overleeftActivatie, termijn: t.id };
 }
 
@@ -783,23 +791,25 @@ async function metAudit<T>(u: tp.Gebruiker, agentId: unknown, ruimte: AiRuimte, 
 }
 
 /** Vorige rij(en) van deze agent intrekken ('nieuw') en de nieuwe rij invoegen, in één transactie; daarna duwen en vastleggen. */
-async function nieuweRij(userId: string, agentId: string, waarden: { ruimte: AiRuimte; activatieId: string | null; caps: BrowserCap[]; domeinen: string[]; lokaal: boolean; rollen: string[]; nonce: string; eind: number; vinger: string | null; bevestigdMet: string; eindeSoort?: EindeSoort; overleeftActivatie?: boolean; versie?: string }) {
+async function nieuweRij(userId: string, agentId: string, waarden: { ruimte: AiRuimte; activatieId: string | null; caps: BrowserCap[]; domeinen: string[]; lokaal: boolean; rollen: string[]; nonce: string; eind: number | null; vinger: string | null; bevestigdMet: string; eindeSoort?: EindeSoort; overleeftActivatie?: boolean; versie?: string }) {
   const soort: EindeSoort = waarden.eindeSoort ?? (waarden.activatieId ? 'tech-einde' : 'duur');
-  const browserSessie = sessieVoorRij(agentId, userId, soort, waarden.eind - Date.now(), waarden.versie ?? '');
+  // PAI-BROWSER (0382): eind null = «Завжди» zonder einde; alleen bij einde 'handmatig' (DB-CHECK extensie_ontgrendelingen_zonder_einde).
+  if (waarden.eind === null && soort !== 'handmatig') throw new Weigering('DUUR_ONGELDIG', 'zonder-einde', waarden.ruimte);
+  const browserSessie = sessieVoorRij(agentId, userId, soort, waarden.eind === null ? Infinity : waarden.eind - Date.now(), waarden.versie ?? '');
   const client = await sys().connect();
   let nieuw: Rij; let vervangen: Ingetrokken[];
-  // 0110: één bovengrens van 366 dagen in beide ruimtes (de termijn zelf is al op beleid en keuze gekapt).
+  // 0110: één bovengrens van 366 dagen voor elk eindig einde; 0382: NULL (zonder einde) blijft NULL.
   const grens = "interval '366 days'";
   try {
     await client.query('BEGIN');
     vervangen = (await client.query(`UPDATE app.extensie_ontgrendelingen SET ingetrokken_op = now(), ingetrokken_door = 'site',
-        reden_einde = CASE WHEN eind_op > now() THEN 'nieuw' ELSE 'verlopen' END WHERE agent_id = $1 AND user_id = $2 AND ingetrokken_op IS NULL
+        reden_einde = CASE WHEN eind_op IS NULL OR eind_op > now() THEN 'nieuw' ELSE 'verlopen' END WHERE agent_id = $1 AND user_id = $2 AND ingetrokken_op IS NULL
         RETURNING id, agent_id, user_id, reden_einde, ruimte`, [agentId, userId])).rows as Ingetrokken[];
     nieuw = (await client.query(`INSERT INTO app.extensie_ontgrendelingen (agent_id, user_id, activatie_id, caps, domeinen, lokaal, rollen, nonce, eind_op, passkey_vinger, ruimte, bevestigd_met, einde_soort, overleeft_activatie, browser_sessie)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, LEAST(to_timestamp($9::double precision / 1000), now() + ${grens}), $10, $11, $12, $13, $14, $15) RETURNING *`,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9::double precision IS NULL THEN NULL ELSE LEAST(to_timestamp($9::double precision / 1000), now() + ${grens}) END, $10, $11, $12, $13, $14, $15) RETURNING *`,
       [agentId, userId, waarden.activatieId, waarden.caps, waarden.domeinen, waarden.lokaal, waarden.rollen, waarden.nonce, waarden.eind, waarden.vinger, waarden.ruimte, waarden.bevestigdMet,
         soort, waarden.overleeftActivatie === true, browserSessie])).rows[0] as Rij;
-    if (ms(nieuw.eind_op) <= ms(nieuw.begin_op)) throw new Weigering(waarden.ruimte === 'prive' ? 'DUUR_ONGELDIG' : 'TECH_NIET_ACTIEF', '', waarden.ruimte);
+    if (nieuw.eind_op && ms(nieuw.eind_op) <= ms(nieuw.begin_op)) throw new Weigering(waarden.ruimte === 'prive' ? 'DUUR_ONGELDIG' : 'TECH_NIET_ACTIEF', '', waarden.ruimte);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);
@@ -812,7 +822,7 @@ async function nieuweRij(userId: string, agentId: string, waarden: { ruimte: AiR
   // HUB-05 (één bron voor de termijn): de ontgrendeling zet de browser ook AAN tot precies haar einde, zodat de hoofdschakelaar
   // («AI mag deze browser gebruiken», 0.4) nooit een andere datum toont dan de ontgrendeling. Intrekken laat de schakelaar met rust:
   // zonder lopende ontgrendeling gaat er toch niets naar de extensie (connectors-gateway).
-  const minuten = Math.max(1, Math.min(store.BROWSER_MAX_MINUTEN, Math.ceil((ms(nieuw.eind_op) - Date.now()) / 60_000)));
+  const minuten = Math.max(1, Math.min(store.BROWSER_MAX_MINUTEN, Math.ceil(((nieuw.eind_op ? ms(nieuw.eind_op) : Infinity) - Date.now()) / 60_000)));
   // «Без обмеження»: de hoofdschakelaar heeft geen einddatum (sentinel 2999). Een minuten-arm zou de browser eerder uitzetten dan de rij.
   await store.setBrowserEnabled(userId, agentId, true, soort === 'handmatig' ? null : minuten).catch(() => false);
   const bericht = await ondertekend(nieuw);
@@ -837,9 +847,9 @@ export async function uitdaging(a: Aanroep, input: Record<string, unknown>) {
     // Beleid kapt de duur (geen fout: het voorstel toont het werkelijke einde). 0110: termijn naar keuze; de activering is geen
     // grens meer als de eigenaar zelf langer koos (overleeft) — technische hulpmiddelen eisen bij gebruik toch een lopende activering.
     const activatieEind = act.modus === 'tijd' ? act.eind : null;
-    const keuze = termijnKiezen(input, 'technisch', { nu, activatieEind, plafondMs: Math.min(r.maxMinuten, MAX_MINUTEN) * 60_000, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: MAX_MINUTEN_OUD * 60_000 });
+    const keuze = termijnKiezen(input, 'technisch', { nu, activatieEind, plafondMs: r.maxMinuten >= MAX_MINUTEN ? Infinity : r.maxMinuten * 60_000, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: MAX_MINUTEN_OUD * 60_000 });
     const eind = keuze.eind;
-    if (eind <= nu + 60_000) weiger('TECH_NIET_ACTIEF');
+    if (eind !== null && eind <= nu + 60_000) weiger('TECH_NIET_ACTIEF');
     const binding: Binding = { agentId: agent.id, caps: r.caps, domeinen, lokaal, eind, nonce: randomBytes(16).toString('base64url'), activatieId: act.id, rollen: r.rollen,
       ...(keuze.termijn || keuze.overleeft ? { termijn: keuze.termijn, eindeSoort: keuze.soort, overleeft: keuze.overleeft } : {}) };
     const challenge = uitdagingVoor(a.user.id, binding);
@@ -905,7 +915,7 @@ export async function ontgrendelen(a: Aanroep, input: Record<string, unknown>): 
     const { nieuw, verzonden } = await nieuweRij(a.user.id, b.agentId, { ruimte: 'technisch', activatieId: b.activatieId, caps: b.caps, domeinen: b.domeinen, lokaal: b.lokaal, rollen: b.rollen, nonce: b.nonce, eind: b.eind, vinger, bevestigdMet: 'passkey',
       eindeSoort: b.eindeSoort ?? 'tech-einde', overleeftActivatie: b.overleeft === true, versie: verbindingen.get(b.agentId)?.versie || ag.agent_version || '' });
     await audit(a.user.id, 'owner.extensie.ontgrendeld', 'success', {
-      ruimte: 'technisch', agentId: b.agentId, gid: String(nieuw.id), caps: b.caps, domeinen: b.domeinen, lokaal: b.lokaal, rollen: b.rollen, eind: new Date(ms(nieuw.eind_op)).toISOString(),
+      ruimte: 'technisch', agentId: b.agentId, gid: String(nieuw.id), caps: b.caps, domeinen: b.domeinen, lokaal: b.lokaal, rollen: b.rollen, eind: (nieuw.eind_op ? new Date(ms(nieuw.eind_op)).toISOString() : null),
       activatie: b.activatieId, passkey: vinger, verzonden, dienst: a.service, termijn: b.termijn ?? null, eindeSoort: b.eindeSoort ?? 'tech-einde', overleeftActivatie: b.overleeft === true,
     });
     return { ontgrendeling: ontgrendelingVan(nieuw), verzonden };
@@ -930,17 +940,19 @@ export async function priveOntgrendelen(a: Aanroep, input: Record<string, unknow
     if (!caps.length || !tot) weiger('GEEN_BROWSER_RECHTEN', '', 'prive');
     // 0110: de termijn (en of deze extensie hem kan controleren) vóór de step-up: geen venster voor iets dat toch geweigerd wordt.
     const nu = Date.now();
-    const keuze = termijnKiezen(input, 'prive', { nu, activatieEind: null, plafondMs: Math.min(maxDuurMs(beleid, 'prive'), MAX_DUUR_MS.prive), versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: PRIVE_MAX_DAGEN_OUD * 86_400_000 });
+    const keuze = termijnKiezen(input, 'prive', { nu, activatieEind: null, plafondMs: maxDuurMs(beleid, 'prive'), versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: PRIVE_MAX_DAGEN_OUD * 86_400_000 });
     // Pas nu (alles is verder in orde) de bevestiging van deze sessie: geen venster voor iets dat toch geweigerd wordt.
     const sa = stapOpAuth(a);
     if (!(await stapOpGeldig(sa, Date.now(), { onthoud: false }))) weiger('STEP_UP_REQUIRED'); // ontgrendelen van de extensie vraagt altijd
     const methode = (await stapOpMethode(sa).catch(() => '')) || 'stap-op';
-    const eind = Math.min(tot!, keuze.eind);
-    if (eind <= nu + 60_000) weiger('GEEN_BROWSER_RECHTEN', 'toestemming eindigt', 'prive');
+    // PAI-BROWSER (0382): «Завжди» kan alleen als ook de toestemmingen zelf geen einde hebben; anders de reden, niet stil inkorten.
+    if (keuze.eind === null && Number.isFinite(tot!)) weiger('TERMIJN_LANGER_DAN_TOESTEMMING', String(tot), 'prive');
+    const eind = keuze.eind === null ? null : Math.min(tot!, keuze.eind);
+    if (eind !== null && eind <= nu + 60_000) weiger('GEEN_BROWSER_RECHTEN', 'toestemming eindigt', 'prive');
     const { nieuw, verzonden } = await nieuweRij(a.user.id, agent.id, { ruimte: 'prive', activatieId: null, caps, domeinen, lokaal, rollen: [], nonce: randomBytes(16).toString('base64url'), eind, vinger: null, bevestigdMet: methode.slice(0, 20),
       eindeSoort: keuze.soort, overleeftActivatie: false, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '' });
     await audit(a.user.id, 'owner.extensie.ontgrendeld', 'success', {
-      ruimte: 'prive', agentId: agent.id, gid: String(nieuw.id), caps, domeinen, lokaal, termijn: keuze.termijn ?? input.dagen ?? PRIVE_STANDAARD_DAGEN, eindeSoort: keuze.soort, eind: new Date(ms(nieuw.eind_op)).toISOString(), bevestigdMet: methode, verzonden, dienst: a.service,
+      ruimte: 'prive', agentId: agent.id, gid: String(nieuw.id), caps, domeinen, lokaal, termijn: keuze.termijn ?? input.dagen ?? PRIVE_STANDAARD_DAGEN, eindeSoort: keuze.soort, eind: (nieuw.eind_op ? new Date(ms(nieuw.eind_op)).toISOString() : null), bevestigdMet: methode, verzonden, dienst: a.service,
     });
     return { ontgrendeling: ontgrendelingVan(nieuw), verzonden };
   });

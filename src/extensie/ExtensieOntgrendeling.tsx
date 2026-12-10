@@ -242,7 +242,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
       <ShieldOff aria-hidden='true' /><p>{uk ? w.uk : w.nl}</p>{actieKnop(w)}
     </div>
   );
-  const rest = o ? Math.max(0, o.eind - nuServer) : 0;
+  const rest = o ? Math.max(0, (o.eind ?? Infinity) - nuServer) : 0;
   const stapTekst = bezig === 'uitdaging' ? tr('Готую запит…', 'Verzoek voorbereiden…') : bezig === 'passkey' ? tr('Підтвердьте passkey на пристрої…', 'Bevestig de passkey op uw apparaat…') : bezig === 'bevestigen' ? tr('Перевіряю…', 'Controleren…') : '';
   const huidigeMin = o?.minuten ?? 0;
   const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
@@ -258,7 +258,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
         <span className='eo-icoon' aria-hidden='true'>{staat === 'agent' ? <Bot /> : open ? <LockOpen /> : <Lock />}</span>
         <div className='eo-kaart-tekst'>
           <b data-eo-staattekst='1'>{uk ? STAAT_TEKST[staat][0] : STAAT_TEKST[staat][1]}</b>
-          {open && o ? <span className='eo-rest' data-eo-rest={Math.ceil(rest / 60000)}>{(() => { const w = eindeWeergave(o.eindeSoort, { uk: `ще ${restTekst(rest, true)} · до ${tijd(o.eind - live.scheef, true)}`, nl: `nog ${restTekst(rest, false)} · tot ${tijd(o.eind - live.scheef, false)}` }, tijd(o.eind - live.scheef, uk)); return uk ? w.uk : w.nl; })()}</span> : null}
+          {open && o ? <span className='eo-rest' data-eo-rest={Math.ceil(rest / 60000)}>{(() => { const w = eindeWeergave(o.eindeSoort, { uk: `ще ${restTekst(rest, true)} · до ${tijd((o.eind ?? Infinity) - live.scheef, true)}`, nl: `nog ${restTekst(rest, false)} · tot ${tijd((o.eind ?? Infinity) - live.scheef, false)}` }, tijd((o.eind ?? Infinity) - live.scheef, uk)); return uk ? w.uk : w.nl; })()}</span> : null}
           {!open && staat === 'vergrendeld' ? <span className='eo-meta'>{tr('ШІ не може нічого робити в цьому браузері, розширення нічого не збирає.', 'De AI kan niets in deze browser, de extensie verzamelt niets.')}</span> : null}
           {!live.online ? <span className='eo-meta'>{tr('Розширення зараз не з’єднане із сервером.', 'De extensie is nu niet met de server verbonden.')}</span> : null}
         </div>

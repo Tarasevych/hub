@@ -10,7 +10,7 @@
 //  - Twee sloten per browser (= twee koppelingen, elk een eigen agent met een eigen ruimte, shared/ai-ruimte.ts):
 //      'prive'     — de gebruiker geeft zijn EIGEN AI toegang tot zijn eigen diensten (PRIVE_HOSTS, nooit admin.*). Ontgrendelen =
 //                    ingelogd + verse step-up van DEZE sessie (passkey, TOTP of Google-herbevestiging); caps = actieve AI-toestemmingen
-//                    (ai-grants) van die browser ∩ beleid; ≤ 30 dagen.
+//                    (ai-grants) van die browser ∩ beleid; termijn naar keuze, ook «Завжди» zonder einde (0382, extensie ≥ 0.9.8).
 //      'technisch' — beheer: lopende technische activering + verse assertie (UV) van een EIGEN passkey; caps = rollen; ≤ 8 uur.
 //  - De server ondertekent de ontgrendeling met de opdrachtsleutel van de koppeling (HMAC-SHA256); alleen de server en deze extensie
 //    kennen die sleutel. De site (JavaScript op de pagina) ziet hem nooit en kan dus geen ontgrendeling vervalsen.
@@ -67,6 +67,15 @@ export const BROWSER_CAPS_OUD: readonly BrowserCap[] = Object.freeze(['browser.r
 export const EXTENSIE_VERSIE_MATRIX = '0.7.0';
 /** LAI-CON-001: eerste extensieversie met browser.lokale_ai (connector → ingebouwde AI van Chrome) en het beleid lokaleAi (0287). */
 export const EXTENSIE_VERSIE_LOKALE_AI = '0.9.6';
+/**
+ * PAI-BROWSER (0382, besluit van de eigenaar): «Завжди» = echt zonder einde. De rij heeft eind_op NULL en de
+ * ondertekende grant exp = EXP_ZONDER_EINDE (0). Alleen een extensie vanaf deze versie kent dat; een oudere krijgt
+ * TERMIJN_VEREIST_UPDATE met de uitleg (nooit stil een verborgen jaar).
+ */
+export const EXTENSIE_VERSIE_ZONDER_EINDE = '0.9.8';
+export const EXP_ZONDER_EINDE = 0;
+/** PAI-BROWSER: eerste extensieversie die de stand van de lokale AI en de Chrome-rechten aan de server meldt. */
+export const EXTENSIE_VERSIE_STAND = '0.9.8';
 export const isBrowserCap = (v: unknown): v is BrowserCap => typeof v === 'string' && (BROWSER_CAPS as readonly string[]).includes(v);
 
 /** Mogelijkheden per technische rol (shared/tech-rollen.ts). Unie over alle rollen van de activering. */
@@ -172,7 +181,7 @@ export type Ontgrendeling = {
   domeinen: string[];   // hostnamen (exact), ⊂ hostsVoorRuimte(ruimte), niet leeg
   lokaal: boolean;      // lokale agent via Native Messaging toegestaan (alleen LOKAAL_CAPS)
   iat: number;          // ms
-  exp: number;          // ms, ≤ iat + MAX_DUUR_MS[ruimte]
+  exp: number;          // ms, ≤ iat + MAX_DUUR_MS[ruimte]; 0 = zonder einde (alleen einde 'handmatig', extensie ≥ 0.9.8)
   nonce: string;        // base64url, 16 bytes
 };
 /** Alleen weergave (niet ondertekend). */
@@ -212,7 +221,11 @@ export type Weigercode =
   // bestaat er geen technische kant om te ontgrendelen. Dit maakt de zes voorwaarden niet losser: het is er een zevende bij.
   | 'RUIMTE_DIENST_UIT'
   // 0110 (zone E): een termijn langer dan 8 u (technisch) / 30 d (privé) kan alleen een extensie ≥ 0.7.0 controleren.
-  | 'TERMIJN_VEREIST_UPDATE';
+  | 'TERMIJN_VEREIST_UPDATE'
+  // PAI-BROWSER (0382): de gekozen termijn is langer dan het beleid toelaat — geweigerd met de reden, nooit stil ingekort.
+  | 'TERMIJN_BOVEN_BELEID'
+  // PAI-BROWSER (0382): «Завжди» terwijl de toestemmingen van deze browser zelf een einde hebben.
+  | 'TERMIJN_LANGER_DAN_TOESTEMMING';
 type Uitleg = { uk: string; nl: string; actie?: { uk: string; nl: string; url: string } };
 const HUB_EXTENSIE = 'https://mcp.tarasevych.com/agents#extensie';
 export const WEIGER_UITLEG: Readonly<Record<Weigercode, Uitleg>> = Object.freeze({
@@ -254,6 +267,16 @@ export const WEIGER_UITLEG: Readonly<Record<Weigercode, Uitleg>> = Object.freeze
     uk: `Такий довгий строк може перевірити лише розширення ${EXTENSIE_VERSIE_MATRIX} або новіше; у цьому браузері стоїть старіше. Оновіть розширення або оберіть строк до 4 годин (технічний) чи до 30 днів (приватний).`,
     nl: `Zo’n lange termijn kan alleen extensie ${EXTENSIE_VERSIE_MATRIX} of nieuwer controleren; in deze browser staat een oudere. Werk de extensie bij of kies een termijn tot 4 uur (technisch) of 30 dagen (privé).`,
     actie: { uk: 'Як оновити розширення', nl: 'Extensie bijwerken', url: 'https://mcp.tarasevych.com/agents?extension=update#extensie' },
+  },
+  TERMIJN_BOVEN_BELEID: {
+    uk: 'Цей строк довший, ніж дозволяють правила доступу розширення для вашого облікового запису. Оберіть коротший строк або змініть межу в правилах (вкладка «Розширення», блок «Правила доступу»).',
+    nl: 'Deze termijn is langer dan het toegangsbeleid van de extensie voor uw account toelaat. Kies een kortere termijn of verander de grens in het beleid (tabblad «Extensie», blok «Toegangsbeleid»).',
+    actie: { uk: 'Правила доступу', nl: 'Toegangsbeleid', url: 'https://mcp.tarasevych.com/agents#toegang' },
+  },
+  TERMIJN_LANGER_DAN_TOESTEMMING: {
+    uk: '«Завжди» можна обрати, лише коли дозволи цього браузера теж без кінця. Зараз вони мають кінцеву дату. Змініть строк дозволів на «Завжди» або оберіть для розблокування строк із датою.',
+    nl: '«Altijd» kan alleen als de rechten van deze browser ook geen einde hebben. Nu hebben ze een einddatum. Zet de termijn van de rechten op «Altijd» of kies voor de ontgrendeling een termijn met een datum.',
+    actie: { uk: 'Дозволи браузера', nl: 'Rechten van de browser', url: 'https://mcp.tarasevych.com/agents#browser' },
   },
 });
 /** Andere uitleg voor het slot 'prive' (zelfde code, andere oorzaak). */
@@ -302,7 +325,7 @@ export function lokaleAiBeleidVan(b: ExtensieBeleid): LokaleAiBeleid {
 
 // ---------------------------------------------------------------- status (site)
 /** Ontgrendeling zoals de site hem ziet (niet ondertekend). */
-export type OntgrendelingWeergave = Pick<Ontgrendeling, 'gid' | 'caps' | 'domeinen' | 'lokaal' | 'ruimte'> & { begin: number; eind: number; rollen: string[]; bevestigdMet: string | null;
+export type OntgrendelingWeergave = Pick<Ontgrendeling, 'gid' | 'caps' | 'domeinen' | 'lokaal' | 'ruimte'> & { begin: number; /** null = «Завжди», zonder einde (0382). */ eind: number | null; rollen: string[]; bevestigdMet: string | null;
   /** 0.7.0: hoe de ontgrendeling eindigt en of ze de technische activering overleeft (zie EINDE_SOORTEN). Oude rijen: 'duur'/'tech-einde'. */
   eindeSoort?: EindeSoort; overleeftActivatie?: boolean };
 

@@ -56,7 +56,13 @@ export function capsBinnenBeleid(b: ExtensieBeleid, ruimte: AiRuimte, caps: read
   return BROWSER_CAPS.filter((c) => caps.includes(c) && (!plafond || plafond.includes(c)));
 }
 /** Langste duur (ms) die het beleid voor één ontgrendeling in deze ruimte toelaat. */
-export const maxDuurMs = (b: ExtensieBeleid, ruimte: AiRuimte) => (ruimte === 'prive' ? b.priveMaxDagen * 86_400_000 : b.technischMaxMinuten * 60_000);
+/**
+ * PAI-BROWSER (0382): het maximum van de schuif (366 dagen / 527040 minuten) betekent «beleid zet geen grens» = Infinity, zodat
+ * «Завжди» echt zonder einde kan. Een kleinere waarde is een echte grens: een langere keuze wordt geweigerd met de reden, niet ingekort.
+ */
+export const maxDuurMs = (b: ExtensieBeleid, ruimte: AiRuimte) => (ruimte === 'prive'
+  ? (b.priveMaxDagen >= PRIVE_MAX_DAGEN ? Infinity : b.priveMaxDagen * 86_400_000)
+  : (b.technischMaxMinuten >= MAX_MINUTEN ? Infinity : b.technischMaxMinuten * 60_000));
 
 export class BeleidFout extends Error { constructor(public veld: string) { super(`BELEID_ONGELDIG:${veld}`); } }
 

@@ -235,10 +235,11 @@ async function accountUserId() {
 const AFSTEM_MS = 5_000;
 const MAX_INGETROKKEN = 200;
 
-const eindeLokaal = (o) => Math.min(o.grant.exp, o.ontvangenOp + (o.grant.exp - o.grant.iat));
+// 0.9.8: exp 0 = zonder einde («Завжди»); dan is er geen lokaal einde (alleen intrekken, «Стоп» of uitloggen sluit).
+const eindeLokaal = (o) => (o.grant.exp === 0 ? Infinity : Math.min(o.grant.exp, o.ontvangenOp + (o.grant.exp - o.grant.iat)));
 /** Geldige ontgrendeling van slot r in het geheugen (alleen tijd). Tijdens de afstemming na 'ready' telt hij niet. */
 const huidigeGrant = (r, now = Date.now()) => { const s = sloten[r]; return s.ontgrendeling && !s.afstemming && eindeLokaal(s.ontgrendeling) > now ? s.ontgrendeling.grant : null; };
-const huidigEinde = (r) => (sloten[r].ontgrendeling ? eindeLokaal(sloten[r].ontgrendeling) : null);
+const huidigEinde = (r) => { if (!sloten[r].ontgrendeling) return null; const e = eindeLokaal(sloten[r].ontgrendeling); return Number.isFinite(e) ? e : 0; };
 const eigenVan = (st, r) => ({ agentId: st.agentId, userId: st.userId, ruimte: r });
 
 /** Volledige controle opnieuw (handtekening, eigen koppeling + ruimte, tijd, intrekking). Ongeldig → slot vergrendelen. */
@@ -255,6 +256,7 @@ async function geldigeOntgrendeling(r, st) {
 function planEinde(r, einde) {
   const s = sloten[r];
   clearTimeout(s.eindeTimer);
+  if (!Number.isFinite(einde)) { void stil(() => chrome.alarms.clear(K.alarm(r))); return; } // zonder einde: geen wekker
   const over = einde - Date.now();
   if (over <= 0) return;
   void stil(() => chrome.alarms.create(K.alarm(r), { when: einde }));
@@ -1602,7 +1604,7 @@ async function selfTest(r) {
     add(`${x}.connected`, s.ready, s.lastError);
     add(`${x}.settings`, s.settings.epoch >= 0, `epoch ${s.settings.epoch}, ${s.settings.caps.length} capabilities`);
     const g = huidigeGrant(x);
-    add(`${x}.unlocked`, !!g, g ? `till ${new Date(huidigEinde(x)).toISOString().slice(11, 16)} UTC, ${g.caps.length} caps` : 'locked');
+    add(`${x}.unlocked`, !!g, g ? `${huidigEinde(x) ? `till ${new Date(huidigEinde(x)).toISOString().slice(11, 16)} UTC` : 'no end'}, ${g.caps.length} caps` : 'locked');
     info.push(`${x}.unlocked`);
   }
   const ds = await diagStand();

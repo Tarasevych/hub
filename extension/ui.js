@@ -176,6 +176,7 @@
   // 0.7.1: «Без обмеження» noemt geen «найпізніше» — de server opent een nieuwe rij vóór de 366 dagen. Andere soorten zonder vaste duur tonen de achtervang.
   const EINDE_TEKST = { uitloggen: ['До виходу з акаунта', 'Tot uitloggen'], browser: ['До закриття браузера', 'Tot de browser sluit'] };
   function resttijdTekst(exp, nu, einde) {
+    if (einde === 'handmatig' && !Number(exp)) return t('Завжди — без кінця, доки ви не відкличете', 'Altijd — zonder einde, tot u intrekt');
     const ms = Number(exp) - nu;
     if (!(ms > 0)) return t('Час вийшов — доступ закривається', 'Tijd om — de toegang gaat dicht');
     if (einde === 'handmatig') return t('Без обмеження — доки не відкличете', 'Onbeperkt — tot u intrekt');
@@ -518,11 +519,11 @@
     const nu = Date.now();
     for (const el of document.querySelectorAll('[data-exp]')) {
       const exp = Number(el.getAttribute('data-exp'));
-      if (!exp) { el.hidden = true; continue; }
+      if (!exp && el.getAttribute('data-einde') !== 'handmatig') { el.hidden = true; continue; }
       el.hidden = false;
       el.textContent = resttijdTekst(exp, nu, el.getAttribute('data-einde'));
       el.classList.toggle('bijna', exp - nu < 5 * 60_000);
-      if (exp <= nu && !verlopenGemeld) { verlopenGemeld = true; void ververs(); }
+      if (exp && exp <= nu && !verlopenGemeld) { verlopenGemeld = true; void ververs(); }
     }
   }
 

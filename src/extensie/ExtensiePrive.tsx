@@ -103,7 +103,7 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
     setBezig('');
     setMelding(r.ok ? { ok: true, tekst: tr('Доступ відкликано. Слот «як користувач» заблоковано.', 'Toegang ingetrokken. Het slot «als gebruiker» is vergrendeld.') } : { ok: false, tekst: uk ? r.weigering.uk : r.weigering.nl, weigering: r.weigering });
   };
-  const rest = o ? Math.max(0, o.eind - nuServer) : 0;
+  const rest = o ? Math.max(0, (o.eind ?? Infinity) - nuServer) : 0;
 
   return (
     <section className='eo' id={live.agentId ? `extensie-ontgrendeling-${live.agentId}` : 'extensie-prive'} data-eo-slot='prive' data-eo-staat={staat} data-eo-bron={live.bron} aria-labelledby={kopId}>
@@ -112,7 +112,7 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
         <span className='eo-icoon' aria-hidden='true'>{staat === 'agent' ? <Bot /> : open ? <LockOpen /> : <Lock />}</span>
         <div className='eo-kaart-tekst'>
           <b data-eo-staattekst='1'>{uk ? STAAT_TEKST[staat][0] : STAAT_TEKST[staat][1]}</b>
-          {open && o ? <span className='eo-rest' data-eo-rest-uur={Math.ceil(rest / 3_600_000)}>{(() => { const datum = datumTijd(o.eind - live.scheef, true), w = eindeWeergave(o.eindeSoort, { uk: `ще ${restLang(rest, true)} · до ${datum}`, nl: `nog ${restLang(rest, false)} · tot ${datumTijd(o.eind - live.scheef, false)}` }, uk ? datum : datumTijd(o.eind - live.scheef, false)); return uk ? w.uk : w.nl; })()}</span> : null}
+          {open && o ? <span className='eo-rest' data-eo-rest-uur={Math.ceil(rest / 3_600_000)}>{(() => { const datum = datumTijd((o.eind ?? Infinity) - live.scheef, true), w = eindeWeergave(o.eindeSoort, { uk: `ще ${restLang(rest, true)} · до ${datum}`, nl: `nog ${restLang(rest, false)} · tot ${datumTijd((o.eind ?? Infinity) - live.scheef, false)}` }, uk ? datum : datumTijd((o.eind ?? Infinity) - live.scheef, false)); return uk ? w.uk : w.nl; })()}</span> : null}
           {!open ? <span className='eo-meta'>{tr('ШІ не може нічого робити через розширення в цьому слоті, нічого не збирається.', 'De AI kan via de extensie in dit slot niets, er wordt niets verzameld.')}</span> : null}
           {!live.online ? <span className='eo-meta'>{tr('Розширення зараз не з’єднане із сервером.', 'De extensie is nu niet met de server verbonden.')}</span> : null}
         </div>

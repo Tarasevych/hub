@@ -406,7 +406,7 @@ function SlotKaart({ tr, uk, ruimte, live, nu, stand, techProfiel, techActief: a
   const staat: ExtensieStaat = live.staat === 'onbekend' ? 'vergrendeld' : live.staat;
   const o = live.ontgrendeling;
   const open = (staat === 'ontgrendeld' || staat === 'agent') && !!o;
-  const rest = o ? Math.max(0, o.eind - (nu + live.scheef)) : 0;
+  const rest = o ? Math.max(0, (o.eind ?? Infinity) - (nu + live.scheef)) : 0;
   const gekozen = termijnen.find((x) => x.id === termijn) ?? termijnen[0];
   const kan = live.heeftBrowser && !!live.agentId && (ruimte === 'prive' || (techProfiel && actief));
 
@@ -439,7 +439,7 @@ function SlotKaart({ tr, uk, ruimte, live, nu, stand, techProfiel, techActief: a
         <div className='eo-kaart-tekst'>
           <b>{uk ? STAAT_TEKST[staat][0] : STAAT_TEKST[staat][1]}</b>
           {open && o ? <span className='eo-rest' data-bea-rest='1'>{(() => {
-            const datum = datumTijd(o.eind - live.scheef, uk);
+            const datum = datumTijd((o.eind ?? Infinity) - live.scheef, uk);
             const w = eindeWeergave(o.eindeSoort, { uk: `ще ${restLang(rest, true)} · до ${datum}`, nl: `nog ${restLang(rest, false)} · tot ${datum}` }, datum);
             return `${uk ? w.uk : w.nl}${o.overleeftActivatie ? tr(' · переживає активацію', ' · overleeft de activering') : ''}`;
           })()}</span> : null}

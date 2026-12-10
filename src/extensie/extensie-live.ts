@@ -263,7 +263,7 @@ export function combineer(t: LiveToestand, agentId?: string, nu = Date.now(), ru
   // Server weet een actieve ontgrendeling, de extensie meldde (nog) niets: de server is dan de bron.
   if (staat === 'onbekend' && ontgrendeling) staat = 'ontgrendeld';
   // Verlopen telt meteen als vergrendeld (de extensie doet hetzelfde met haar alarm); tijd in servertijd.
-  if (ontgrendeling && ontgrendeling.eind > 0 && ontgrendeling.eind <= nu + t.scheef) {
+  if (ontgrendeling && ontgrendeling.eind !== null && ontgrendeling.eind > 0 && ontgrendeling.eind <= nu + t.scheef) {
     ontgrendeling = null;
     if (staat === 'ontgrendeld' || staat === 'agent') staat = 'vergrendeld';
   }
@@ -471,9 +471,9 @@ export type ExtensieRegel = { staat: ExtensieStaat; tekst: string; uitleg: strin
 export function regelVan(live: ExtensieLive, uk: boolean, nu = Date.now(), host = typeof location !== 'undefined' ? location.host : ''): ExtensieRegel | null {
   if (!live.heeftBrowser) return null;
   const staat: ExtensieStaat = live.staat === 'onbekend' ? 'vergrendeld' : live.staat;
-  const rest = live.ontgrendeling ? live.ontgrendeling.eind - (nu + live.scheef) : 0;
+  const rest = live.ontgrendeling ? (live.ontgrendeling.eind ?? Infinity) - (nu + live.scheef) : 0;
   const naam = uk ? STAAT_TEKST[staat][0] : STAAT_TEKST[staat][1];
-  const tekst = `${uk ? 'Розширення' : 'Extensie'}: ${naam}${(staat === 'ontgrendeld' || staat === 'agent') && rest > 0 ? ` · ${restTekst(rest, uk)}` : ''}`;
+  const tekst = `${uk ? 'Розширення' : 'Extensie'}: ${naam}${(staat === 'ontgrendeld' || staat === 'agent') && rest > 0 ? ` · ${Number.isFinite(rest) ? restTekst(rest, uk) : (uk ? 'завжди' : 'altijd')}` : ''}`;
   const uitleg = staat === 'vergrendeld' ? (uk ? 'Розблокувати ключем доступу' : 'Ontgrendelen met passkey') : staat === 'niet-gekoppeld' ? (uk ? 'Підключити розширення' : 'Extensie koppelen') : (uk ? 'Стан і відкликання' : 'Stand en intrekken');
   // Hub «Підключення ШІ» → tab «Розширення браузера» (oude #extension blijft werken).
   const pad = '/agents?ontgrendelen=1#extensie';

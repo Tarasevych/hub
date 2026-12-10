@@ -341,6 +341,8 @@ export function adresInRuimte(ruimte, url, domeinen) {
  * Canonieke tekst die de server ondertekent (identiek aan ontgrendelTekst in shared/extensie-ontgrendeling.ts, v2):
  * mr-ontgrendeling-v2, gid, agentId, userId, ruimte, caps, domeinen, lokaal, iat, exp, nonce — lijsten gesorteerd, komma-gescheiden.
  */
+/** 0.9.8: exp 0 in een ondertekende ontgrendeling = zonder einde (zelfde waarde als shared/extensie-ontgrendeling.ts). */
+export const EXP_ZONDER_EINDE = 0;
 export function ontgrendelTekst(g) {
   const lijst = (a) => [...a].map(String).sort().join(',');
   return ['mr-ontgrendeling-v2', g.gid, g.agentId, g.userId, g.ruimte, lijst(g.caps), lijst(g.domeinen), g.lokaal ? '1' : '0', String(g.iat), String(g.exp), g.nonce].join('\n');
@@ -367,7 +369,7 @@ function vormOntgrendeling(g) {
     && isRuimte(g.ruimte)
     && Array.isArray(g.caps) && g.caps.length > 0 && g.caps.length <= BROWSER_CAPS.length && g.caps.every((c) => typeof c === 'string') && UNIEK(g.caps)
     && Array.isArray(g.domeinen) && g.domeinen.length > 0 && g.domeinen.length <= ADMIN_HOSTS_TOEGESTAAN.length && g.domeinen.every((d) => typeof d === 'string') && UNIEK(g.domeinen)
-    && typeof g.lokaal === 'boolean' && Number.isSafeInteger(g.iat) && g.iat > 0 && Number.isSafeInteger(g.exp) && g.exp > 0
+    && typeof g.lokaal === 'boolean' && Number.isSafeInteger(g.iat) && g.iat > 0 && Number.isSafeInteger(g.exp) && g.exp >= 0
     && typeof g.nonce === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(g.nonce);
   if (!ok) return { code: 'VORM' };
   return { grant: { v: 2, gid: g.gid, agentId: g.agentId, userId: g.userId, ruimte: g.ruimte, caps: [...g.caps], domeinen: [...g.domeinen], lokaal: g.lokaal, iat: g.iat, exp: g.exp, nonce: g.nonce } };
@@ -395,8 +397,11 @@ export async function verifyOntgrendeling(keyB64url, grant, sig, eigen, now = Da
   if (typeof eigen.userId !== 'string' || !eigen.userId || g.userId !== eigen.userId) return { ok: false, code: 'GEBRUIKER' };
   if (!isRuimte(eigen.ruimte) || g.ruimte !== eigen.ruimte) return { ok: false, code: 'RUIMTE' };
   if (g.iat > now + KLOK_SPELING_MS) return { ok: false, code: 'TOEKOMST' };
-  if (g.exp <= now) return { ok: false, code: 'VERLOPEN' };
-  if (g.exp <= g.iat || g.exp - g.iat > maxMinutenVoorRuimte(g.ruimte) * 60_000) return { ok: false, code: 'TE_LANG' };
+  // 0.9.8 (PAI-BROWSER, 0382): exp 0 = «Завжди», zonder einde. Alleen intrekken, «Стоп», uitloggen of strenger beleid sluit dan.
+  if (g.exp !== EXP_ZONDER_EINDE) {
+    if (g.exp <= now) return { ok: false, code: 'VERLOPEN' };
+    if (g.exp <= g.iat || g.exp - g.iat > maxMinutenVoorRuimte(g.ruimte) * 60_000) return { ok: false, code: 'TE_LANG' };
+  }
   if (!g.caps.every((c) => BROWSER_CAPS.includes(c))) return { ok: false, code: 'CAPS' };
   if (!g.domeinen.every((d) => ondertekendeHostsVoorRuimte(g.ruimte).includes(d))) return { ok: false, code: 'DOMEINEN' };
   return { ok: true, grant: g };

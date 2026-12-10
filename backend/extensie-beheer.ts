@@ -57,7 +57,8 @@ export function buitenBeleid(r: eo.Rij, b: ExtensieBeleid): boolean {
   const ruimte = ruimteOf(r.ruimte);
   if (!ruimteAan(b, ruimte)) return true;
   if (r.caps.some((c) => !capsBinnenBeleid(b, ruimte, [c]).length)) return true;
-  if (ms(r.eind_op) - ms(r.begin_op) > maxDuurMs(b, ruimte) + 1000) return true;
+  // 0390: een rij zonder einde («Завжди») valt buiten elk beleid met een grens.
+  if ((r.eind_op ? ms(r.eind_op) : Infinity) - ms(r.begin_op) > maxDuurMs(b, ruimte) + 1000) return true;
   return !!r.lokaal && !b.lokaalAan;
 }
 
@@ -279,6 +280,8 @@ export async function verlengen(a: eo.Aanroep, input: Record<string, unknown>, p
   const beleid = await leesBeleid(doel.id);
   if (!ruimteAan(beleid, ruimte)) weiger('BELEID_UIT');
   if (buitenBeleid(rij, beleid)) weiger('BUITEN_BELEID', 'rij');
+  // 0390: «Завжди» heeft geen einde om te verlengen.
+  if (!rij.eind_op) weiger('BUITEN_BELEID', 'zonder-einde');
   const begin = ms(rij.begin_op), eind = ms(rij.eind_op);
   const gevraagd = eind + n * (heeftMin ? 60_000 : 86_400_000);
   const grenzen = [begin + maxDuurMs(beleid, ruimte), begin + MAX_DUUR_MS[ruimte] - 1000];

@@ -87,10 +87,14 @@ export const SNEL_SETS: Readonly<Record<'alles' | 'lezen' | 'niets', { uk: strin
 });
 
 // ---------------------------------------------------------------- termijnen (klacht 2: «не кожні чотири години»)
-export type TermijnId = '15m' | '1u' | '4u' | 'tech-einde' | 'browser' | 'uitloggen' | 'handmatig' | '1d' | '7d' | '30d' | '182d' | '365d';
+export type TermijnId = '15m' | '1u' | '4u' | 'tech-einde' | 'browser' | 'uitloggen' | 'handmatig' | '1d' | '7d' | '30d' | '90d' | '182d' | '365d';
 export type Termijn = { id: TermijnId; uk: string; nl: string; ms: number | null; soort: EindeSoort; alleenTechnisch?: boolean; risico: { uk: string; nl: string } };
 const D = 86_400_000, U = 3_600_000;
-/** Achtervang voor termijnen zonder vaste duur ('uitloggen', 'browser'): een jaar. 'handmatig' («Без обмеження») gebruikt dezelfde rijgrens, maar de server opent een nieuwe rij vóór het einde (vernieuwEinde) — nooit eindeZetten op dezelfde gid. */
+/**
+ * Achtervang voor termijnen met een gebeurtenis als einde ('uitloggen', 'browser'): een jaar, en de UI toont die datum («найпізніше»).
+ * PAI-BROWSER (0382): 'handmatig' («Завжди») heeft GEEN rijgrens meer: eind_op NULL, grant exp 0 (extensie ≥ 0.9.8). Alleen oude rijen
+ * (van vóór 0382 of een oudere extensie) hebben nog een einde; die vernieuwt de server zoals vroeger (vernieuwEinde).
+ */
 export const TERMIJN_ACHTERVANG_MS = 366 * D;
 /** «Без обмеження»: nieuwe rij zodra er minder dan dit over is én het beleid de rij écht langer laat worden. */
 export const VERNIEUW_VOOR_MS = 30 * D;
@@ -112,12 +116,13 @@ export const ONTGRENDEL_TERMIJNEN: readonly Termijn[] = Object.freeze([
   { id: 'tech-einde', uk: 'До кінця технічної активації', nl: 'Tot het einde van de technische activering', ms: null, soort: 'tech-einde', alleenTechnisch: true, risico: { uk: 'Як у 0.6: закінчується разом із технічним профілем у вкладці (і з закриттям браузера).', nl: 'Zoals 0.6: eindigt samen met het technische profiel in het tabblad (en als de browser sluit).' } },
   { id: 'browser', uk: 'До закриття браузера', nl: 'Tot de browser sluit', ms: null, soort: 'browser', risico: { uk: 'Закінчується, щойно ви закриєте браузер (а також при оновленні розширення). Якщо Chrome працює у фоні після закриття вікон, браузер ще не закрито. Потрібне розширення 0.7.0.', nl: 'Eindigt zodra u de browser sluit (en bij een update van de extensie). Draait Chrome na het sluiten van de vensters op de achtergrond door, dan is de browser nog niet gesloten. Vereist extensie 0.7.0.' } },
   { id: 'uitloggen', uk: 'До виходу з облікового запису', nl: 'Tot uitloggen', ms: null, soort: 'uitloggen', risico: { uk: 'Переживає перезапуск браузера; будь-який вихід з облікового запису на сайті скидає.', nl: 'Overleeft een herstart van de browser; elk uitloggen op de site maakt een einde.' } },
-  { id: 'handmatig', uk: 'Без обмеження', nl: 'Onbeperkt', ms: null, soort: 'handmatig', risico: { uk: 'Доступ не гасне сам: сервер поновлює його, доки ви не натиснете «Заблокувати». Вихід з облікового запису все одно скидає. Найзручніше й найризикованіше.', nl: 'De toegang dooft niet vanzelf: de server verlengt hem tot u «Blokkeren» klikt. Uitloggen maakt toch een einde. Het handigst en het riskantst.' } },
+  { id: 'handmatig', uk: 'Завжди (без кінця)', nl: 'Altijd (zonder einde)', ms: null, soort: 'handmatig', risico: { uk: 'Доступ не має кінцевої дати: він діє, доки ви не натиснете «Заблокувати» або «Стоп». Вихід з облікового запису все одно скидає. Найзручніше й найризикованіше.', nl: 'De toegang heeft geen einddatum: hij geldt tot u «Blokkeren» of «Stop» klikt. Uitloggen maakt toch een einde. Het handigst en het riskantst.' } },
   { id: '1d', uk: '1 день', nl: '1 dag', ms: D, soort: 'duur', risico: { uk: 'Забутий доступ живе одну добу і переживає перезапуск браузера.', nl: 'Vergeten toegang leeft een dag en overleeft een herstart van de browser.' } },
   { id: '7d', uk: '1 тиждень', nl: '1 week', ms: 7 * D, soort: 'duur', risico: { uk: 'Забутий доступ живе тиждень.', nl: 'Vergeten toegang leeft een week.' } },
   { id: '30d', uk: '1 місяць', nl: '1 maand', ms: 30 * D, soort: 'duur', risico: { uk: 'Забутий доступ живе місяць.', nl: 'Vergeten toegang leeft een maand.' } },
+  { id: '90d', uk: '3 місяці', nl: '3 maanden', ms: 90 * D, soort: 'duur', risico: { uk: 'Забутий доступ живе три місяці.', nl: 'Vergeten toegang leeft drie maanden.' } },
   { id: '182d', uk: 'Пів року', nl: 'Een half jaar', ms: 182 * D, soort: 'duur', risico: { uk: 'Дуже довго для доступу до особистого.', nl: 'Heel lang voor toegang tot het persoonlijke.' } },
-  { id: '365d', uk: '1 рік', nl: '1 jaar', ms: 365 * D, soort: 'duur', risico: { uk: 'Рік — максимум; перевірте, що ви цього справді хочете.', nl: 'Een jaar is het maximum; weet zeker dat u dit wilt.' } },
+  { id: '365d', uk: '1 рік', nl: '1 jaar', ms: 365 * D, soort: 'duur', risico: { uk: 'Найдовший строк із кінцевою датою; довше — лише «Завжди».', nl: 'De langste termijn met een einddatum; langer kan alleen met «Altijd».' } },
 ]);
 export const termijnVan = (id: unknown): Termijn | null => ONTGRENDEL_TERMIJNEN.find((t) => t.id === id) ?? null;
 export const isTermijnId = (v: unknown): v is TermijnId => termijnVan(v) !== null;
@@ -134,16 +139,24 @@ export function termijnUitMinuten(minuten: number): TermijnId | null {
  * dan `overleeftActivatie` = true — de ontgrendeling blijft, maar elk technisch hulpmiddel eist bij gebruik toch een lopende
  * activering (connector v2: TECH_PROFILE_OFF; backend/browser-technisch.ts). Dat is de grens, en ze staat ook in de UI.
  */
-export function termijnEinde(t: Termijn, nu: number, o: { ruimte: AiRuimte; activatieEind: number | null; plafondMs: number }): { eind: number; soort: EindeSoort; overleeftActivatie: boolean } {
+export function termijnEinde(t: Termijn, nu: number, o: { ruimte: AiRuimte; activatieEind: number | null; plafondMs: number }): { eind: number | null; soort: EindeSoort; overleeftActivatie: boolean; bovenBeleid: boolean } {
+  // PAI-BROWSER (0382): plafondMs = Infinity als het beleid geen grens zet. Een keuze boven het beleid wordt NIET stil ingekort:
+  // bovenBeleid = true, de server weigert met de reden (TERMIJN_BOVEN_BELEID) en de UI wijst naar de instelling van het beleid.
   const plafond = Math.max(60_000, Math.min(o.plafondMs, TERMIJN_ACHTERVANG_MS));
   if (t.soort === 'tech-einde') {
     const e = o.activatieEind ?? nu + plafond;
-    return { eind: Math.min(e, nu + plafond), soort: 'tech-einde', overleeftActivatie: false };
+    return { eind: Math.min(e, nu + plafond), soort: 'tech-einde', overleeftActivatie: false, bovenBeleid: false };
+  }
+  if (t.soort === 'handmatig') {
+    const bovenBeleid = Number.isFinite(o.plafondMs);
+    const eind = bovenBeleid ? nu + plafond : null;
+    return { eind, soort: 'handmatig', overleeftActivatie: o.ruimte === 'technisch', bovenBeleid };
   }
   const gewenst = t.ms === null ? TERMIJN_ACHTERVANG_MS : t.ms;
+  const bovenBeleid = t.ms !== null && t.ms > o.plafondMs + 1000;
   const eind = nu + Math.min(gewenst, plafond);
   const overleeft = o.ruimte === 'technisch' && (o.activatieEind === null || eind > o.activatieEind);
-  return { eind, soort: t.soort, overleeftActivatie: overleeft };
+  return { eind, soort: t.soort, overleeftActivatie: overleeft, bovenBeleid };
 }
 
 /**
@@ -165,7 +178,7 @@ export function moetVernieuwen(soort: string, eindMs: number, nu: number, plafon
 }
 /** Tekst van een lopend einde. «handmatig» noemt geen datum: die is alleen de rijgrens, de server verlengt. */
 export function eindeWeergave(soort: string | null | undefined, rest: { uk: string; nl: string }, datum: string): { uk: string; nl: string } {
-  if (soort === 'handmatig') return { uk: 'без обмеження — доки ви не відкличете', nl: 'onbeperkt — tot u intrekt' };
+  if (soort === 'handmatig') return { uk: 'завжди — без кінця, доки ви не відкличете', nl: 'altijd — zonder einde, tot u intrekt' };
   if (soort === 'uitloggen') return { uk: `до виходу з облікового запису · найпізніше ${datum}`, nl: `tot uitloggen · uiterlijk ${datum}` };
   if (soort === 'browser') return { uk: `до закриття браузера · найпізніше ${datum}`, nl: `tot de browser sluit · uiterlijk ${datum}` };
   return rest;
