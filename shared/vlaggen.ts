@@ -878,7 +878,7 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
   },
   'proactief-briefing-telegram-v1': {
     naam: ["Брифінг у Telegram", "Briefing in Telegram"],
-    wat: ["Дозволяє надсилати ранковий брифінг у прив’язані чати Telegram через наявну інтеграцію. Потребує окремого дозволу людини; за замовчуванням лише кількості й часи.", "Staat toe de ochtendbriefing via de bestaande integratie naar gekoppelde Telegram-chats te sturen. Vraagt een aparte toestemming van de mens; standaard alleen aantallen en tijden."],
+    wat: ["Дозволяє надсилати ранковий брифінг у прив’язані чати Telegram через наявну інтеграцію. Лише в чати з правом «Сповіщення», не в тихі години; потребує також прапорця Telegram (telegram-v2). За замовчуванням лише кількості й часи.", "Staat toe de ochtendbriefing via de bestaande integratie naar gekoppelde Telegram-chats te sturen. Alleen naar chats met het recht «Meldingen», niet tijdens de stille uren; vraagt ook de Telegram-vlag (telegram-v2). Standaard alleen aantallen en tijden."],
     wanneer: ["Увімкніть після брифінгу на сайті, коли хочете отримувати його й у Telegram.", "Zet aan na de briefing op de site wanneer u hem ook in Telegram wilt ontvangen."],
     gevolg: ["Вимкнення зупиняє надсилання в Telegram; брифінг на сайті працює далі.", "Uitschakelen stopt het versturen naar Telegram; de briefing op de site blijft werken."],
   },
@@ -1640,7 +1640,7 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ["Брифінг у Telegram", "Briefing in Telegram"],
     groep: 'meldingen-zoek',
     status: 'experimenteel',
-    vereist: ['proactief-briefing-v1'],
+    vereist: ['proactief-briefing-v1', 'telegram-v2'],
   },
 };
 

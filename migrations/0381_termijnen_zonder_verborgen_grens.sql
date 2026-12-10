@@ -50,16 +50,3 @@ DO $$ BEGIN
     ALTER TABLE app.mcp_console_tokens ALTER COLUMN expires_at DROP NOT NULL;
   END IF;
 END $$;
-
--- ПАІ (0380): ook de termijn 90 dagen (shared/proactief/model.ts TERMIJNEN = SITE_TERMIJNEN).
-DO $$
-DECLARE c text;
-BEGIN
-  IF to_regclass('app.proactief_toestemming') IS NOT NULL THEN
-    FOR c IN SELECT conname FROM pg_constraint WHERE conrelid = 'app.proactief_toestemming'::regclass AND contype = 'c'
-               AND pg_get_constraintdef(oid) LIKE '%termijn = ANY%' AND pg_get_constraintdef(oid) NOT LIKE '%verloopt_op%' LOOP
-      EXECUTE format('ALTER TABLE app.proactief_toestemming DROP CONSTRAINT %I', c);
-    END LOOP;
-    ALTER TABLE app.proactief_toestemming ADD CONSTRAINT proactief_toestemming_termijn_id CHECK (termijn IN ('1d', '7d', '30d', '90d', 'altijd'));
-  END IF;
-END $$;

@@ -18,6 +18,8 @@ import {
   WIZARD_TEKST, motorInfoMet, rechtRisicoTekst, toestemmingUitleg,
 } from '../../shared/proactief/teksten';
 import { VLAG_REGELS, VLAG_UITLEG } from '../../shared/vlaggen';
+import { SITE_TERMIJNEN } from '../../shared/termijnen';
+import { MOTOR_BESCHIKBAARHEDEN } from '../../shared/proactief/model';
 
 const VERBODEN = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]|(?:учий|ючий|ачий|ячий)(?![\p{L}])/iu;
 const DAG = 24 * 3600_000;
@@ -29,7 +31,7 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- 1. termijnen
   check('«altijd» geeft verloopt = null (zonder einde)', verlooptOpVan('altijd', nu) === null);
   check('1d / 7d / 30d geven precies 1 / 7 / 30 dagen', verlooptOpVan('1d', nu) === nu + DAG && verlooptOpVan('7d', nu) === nu + 7 * DAG && verlooptOpVan('30d', nu) === nu + 30 * DAG);
-  check('termijnen: 1d, 7d, 30d, 90d, altijd (dezelfde als de rest van de site)', TERMIJNEN.join(',') === '1d,7d,30d,90d,altijd');
+  check('termijnen: 1d, 7d, 30d, 90d, altijd uit de gedeelde bron (shared/termijnen.ts), niets anders', TERMIJNEN.join(',') === '1d,7d,30d,90d,altijd' && TERMIJNEN === SITE_TERMIJNEN);
   const altijd = { termijn: 'altijd' as const, verlooptOp: null, ingetrokkenOp: null };
   check('toestemming «altijd» blijft actief, ook na tien jaar', toestemmingActief(altijd, nu + 3650 * DAG) && toestemmingStand(altijd, nu + 3650 * DAG) === 'altijd');
   const week = { termijn: '7d' as const, verlooptOp: nu + 7 * DAG, ingetrokkenOp: null };
@@ -43,8 +45,9 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- 3. motoren
   check('alle drie de motoren in het contract', MOTOREN.join(',') === 'regels,ollama,extern');
-  const alles: Record<MotorId, MotorBeschikbaarheid> = { regels: 'beschikbaar', ollama: 'niet-ingericht', extern: 'binnenkort' };
-  check('motorInfoMet geeft drie kaarten, ook voor niet-beschikbare motoren', motorInfoMet(alles).length === 3 && motorInfoMet(alles).find((m) => m.id === 'extern')?.beschikbaarheid === 'binnenkort');
+  const alles: Record<MotorId, MotorBeschikbaarheid> = { regels: 'beschikbaar', ollama: 'niet-ingericht', extern: 'niet-ingericht' };
+  check('geen stand «binnenkort»: alleen beschikbaar of niet-ingericht (met echte statuscontrole)', MOTOR_BESCHIKBAARHEDEN.join(',') === 'beschikbaar,niet-ingericht');
+  check('motorInfoMet geeft drie kaarten, ook voor niet-beschikbare motoren', motorInfoMet(alles).length === 3 && motorInfoMet(alles).find((m) => m.id === 'extern')?.beschikbaarheid === 'niet-ingericht');
   check('alleen externe AI vraagt een aparte toestemming', MOTOR_TEKST.extern.vraagtToestemming && !MOTOR_TEKST.regels.vraagtToestemming && !MOTOR_TEKST.ollama.vraagtToestemming);
   check('afronden zonder motor: PROACTIEF_MOTOR_NIET_GEKOZEN', afrondenBlokkade({ motor: null, externAanbieder: null }, [], alles, nu) === 'PROACTIEF_MOTOR_NIET_GEKOZEN');
   check('afronden met niet-beschikbare motor: PROACTIEF_MOTOR_NIET_BESCHIKBAAR', afrondenBlokkade({ motor: 'ollama', externAanbieder: null }, [], alles, nu) === 'PROACTIEF_MOTOR_NIET_BESCHIKBAAR');
@@ -56,10 +59,11 @@ export async function main(): Promise<number> {
   check('extern met verlopen toestemming: geblokkeerd', afrondenBlokkade({ motor: 'extern', externAanbieder: 'anthropic' }, [{ recht: 'analyse.extern', ...week }], extAan, nu + 9 * DAG) === 'PROACTIEF_EXTERN_ZONDER_TOESTEMMING');
 
   // ---------------------------------------------------------------- 4. rechten
-  check('alle zeven rechten bestaan', RECHTEN.length === 7);
-  check('acties naar buiten en extern: verse login-bevestiging en «!»', (['mail.verzenden', 'agenda.verplaatsen', 'analyse.extern', 'kanaal.telegram'] as const).every((r) => RECHT_INFO[r].stapOp && RECHT_INFO[r].uitroepteken));
+  check('zes rechten; geen apart recht «kanaal.telegram» (de briefing gebruikt het recht «Сповіщення» van de Telegram-koppeling)', RECHTEN.length === 6 && !(RECHTEN as readonly string[]).includes('kanaal.telegram'));
+  check('briefing in Telegram vereist ook de vlag telegram-v2', (VLAG_REGELS['proactief-briefing-telegram-v1'].vereist || []).includes('telegram-v2'));
+  check('acties naar buiten en extern: verse login-bevestiging en «!»', (['mail.verzenden', 'agenda.verplaatsen', 'analyse.extern'] as const).every((r) => RECHT_INFO[r].stapOp && RECHT_INFO[r].uitroepteken));
   check('alleen «lezen.koppen» is zonder bevestiging en zonder «!»', RECHTEN.filter((r) => !RECHT_INFO[r].stapOp && !RECHT_INFO[r].uitroepteken).join(',') === 'lezen.koppen');
-  check('recht past alleen bij de juiste bron', rechtPastBijBron('agenda.verplaatsen', 'agenda:abc') && !rechtPastBijBron('agenda.verplaatsen', 'mail:abc') && rechtPastBijBron('kanaal.telegram', 'telegram') && !rechtPastBijBron('mail.verzenden', 'telegram') && rechtPastBijBron('analyse.extern', 'analyse'));
+  check('recht past alleen bij de juiste bron', rechtPastBijBron('agenda.verplaatsen', 'agenda:abc') && !rechtPastBijBron('agenda.verplaatsen', 'mail:abc') && !rechtPastBijBron('mail.verzenden', 'telegram') && rechtPastBijBron('analyse.extern', 'analyse'));
   check('bron-id: ongeldige vormen worden geweigerd', !BRON_RE.test('mail:') && !BRON_RE.test('mail:a b') && !BRON_RE.test('../etc') && BRON_RE.test('mail:google-1'));
   check('elk voorstelsoort heeft een recht', VOORSTEL_SOORTEN.every((s) => RECHTEN.includes(RECHT_VAN_VOORSTEL[s])));
 
@@ -89,7 +93,7 @@ export async function main(): Promise<number> {
   check('routes zonder wizard bestaan allemaal, en «alles-stoppen» hoort erbij', ROUTES_ZONDER_WIZARD.every((n) => PROACTIEF_ROUTE_NAMEN.includes(n)) && ROUTES_ZONDER_WIZARD.includes('alles-stoppen'));
   check('alle vijf vlaggen staan in het register', PROACTIEF_VLAGGEN.every((k) => !!VLAG_REGELS[k] && !!VLAG_UITLEG[k]));
   check('geen vlag heeft een Oekraïense/Nederlandse tekst die leeg is', PROACTIEF_VLAGGEN.every((k) => VLAG_UITLEG[k].naam.every(Boolean) && VLAG_UITLEG[k].wat.every(Boolean) && VLAG_UITLEG[k].wanneer.every(Boolean) && VLAG_UITLEG[k].gevolg.every(Boolean)));
-  check('elke regelsoort heeft een vlag die bestaat; subvlaggen vereisen de hoofdvlag', REGEL_SOORTEN.every((s) => PROACTIEF_VLAGGEN.includes(VLAG_VAN_REGEL[s])) && PROACTIEF_VLAGGEN.filter((k) => k !== 'proactief-v1').every((k) => (VLAG_REGELS[k].vereist ?? []).length === 1));
+  check('elke regelsoort heeft een vlag die bestaat; subvlaggen vereisen de hoofdvlag', REGEL_SOORTEN.every((s) => PROACTIEF_VLAGGEN.includes(VLAG_VAN_REGEL[s])) && PROACTIEF_VLAGGEN.filter((k) => k !== 'proactief-v1').every((k) => { let h: string | undefined = k; for (let i = 0; i < 5 && h && h !== 'proactief-v1'; i++) h = (VLAG_REGELS[h].vereist ?? []).find((x) => x.startsWith('proactief-')); return h === 'proactief-v1'; }));
   check('inzichtsleutel is stabiel en hoogstens 180 tekens', inzichtSleutel('prijs-mail', 'abc') === 'proactief:prijs-mail:abc' && inzichtSleutel('prijs-mail', 'x'.repeat(500)).length === 180);
 
   return einde();

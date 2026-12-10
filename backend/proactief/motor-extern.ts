@@ -11,6 +11,8 @@ import type { AnalyseMotor, AnalysePakket, AnalyseUitslag } from '../../shared/p
 import { analyseerOverlap } from './agenda-overlap';
 import { leverancierVan } from './prijs-herkenning';
 import { MotorNietBruikbaar, OLLAMA_SYSTEEM, leesModelAntwoord, pakketVoorModel } from './motor-ollama';
+import { gebruikSleutelEigen } from '../../shared/ai-dienst-motor';
+import { reserveerGebruik } from '../ai-dienst-motoren';
 
 type ExternDeps = { fetch: typeof fetch; sleutel: (userId: string, a: AiAanbiederId) => Promise<string | null>; heeftSleutel: (userId: string, a: AiAanbiederId) => Promise<boolean> };
 const standaard: ExternDeps = {
@@ -72,6 +74,8 @@ export function externMotor(userId: string, aanbieder: AiAanbiederId | null, mag
       try { tekst = await vraagAanbieder(sleutel, aanbieder, OLLAMA_SYSTEEM, pakketVoorModel(p)); }
       catch (e) { await bijAanroep(aanbieder, false); throw e instanceof MotorNietBruikbaar ? e : new MotorNietBruikbaar('onbereikbaar'); }
       await bijAanroep(aanbieder, true);
+      // Zelfde teller als vertaling met een eigen sleutel («sleutel:<aanbieder>», zonder plafond van de site): het gebruik is zichtbaar.
+      await reserveerGebruik(userId, gebruikSleutelEigen(aanbieder), null);
       const a = leesModelAntwoord(tekst);
       if (!a) throw new MotorNietBruikbaar('antwoord-ongeldig');
       return { soort: 'prijs-mail', leverancier: leverancierVan(p.afzenderDomein), ...a, gewijzigd: a.gewijzigd && a.nieuw != null };

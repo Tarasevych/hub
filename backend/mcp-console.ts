@@ -82,12 +82,12 @@ const SERVICE_ROLE: Record<string, string> = {
   mcp: "This connector and its console.",
 };
 
-/** tokenDays = termijn als de mens niets kiest (zichtbaar: «діє 30 днів»). Met termijn (shared/termijnen.ts) kiest de mens 1/7/30/90 dagen
- *  of «Завжди» = expires_at NULL (TERMIJN-001). */
+/** tokenDays: alleen nog voor de eenmalige overname van het oude gedeelde bestand. Nieuwe sleutels: de mens kiest ALTIJD zelf de termijn
+ *  (shared/termijnen.ts: 1/7/30/90 dagen of «Завжди» = expires_at NULL); zonder keuze → TERMIJN_KEUZE_NODIG (besluit 10.12.2026). */
 export const MCP_CONSOLE_LIMITS = Object.freeze({ tokenDays: 30, downloadIdMinutes: 5, logPerUser: 200, tokensPerUser: 20 });
 /** Einde van een nieuw tvh_-token in minuten; null = zonder einde. */
 export function tokenMinuten(termijn: unknown): number | null {
-  if (termijn === undefined || termijn === null || termijn === '') return MCP_CONSOLE_LIMITS.tokenDays * 1440;
+  if (termijn === undefined || termijn === null || termijn === '') throw new Error('TERMIJN_KEUZE_NODIG');
   if (!isSiteTermijn(termijn)) throw new Error('TERMIJN_ONGELDIG');
   return termijnMinuten(termijn);
 }
@@ -172,7 +172,7 @@ const tokenOut = (r: any) => ({ id: r.id, name: r.name, prefix: r.prefix, scopes
  * KOPPELAARS-001: `agent = 'zcode'` прив'язує ключ до адреси /zcode (колонка agent, міграція 0354); такий ключ ніде більше не діє.
  * KOPPELAAR-CURSOR-001: так само `agent = 'cursor'` — лише адреса /cursor (міграція 0355, прапорець koppelaar-cursor-v1).
  */
-export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | 'cursor' | null = null, termijn?: SiteTermijn) {
+export async function issuePriveToken(userId: string, name: string, agent: 'zcode' | 'cursor' | null, termijn: SiteTermijn) {
   const minuten = tokenMinuten(termijn);
   const raw = `tvh_${randomBytes(24).toString("base64url")}`;
   const row = await alsGebruiker(userId, async (q) => {
@@ -788,9 +788,9 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
       json({ tokens: await alsGebruiker(auth.user.id, async (q) => (await q("SELECT * FROM app.mcp_console_tokens WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100", [auth.user.id])).rows.map(tokenOut)) }))],
     "POST /api/mcp/tokens": [gate("member", { stepUp: true }, async (ctx, auth) => {
       const name = String(bodyOf(ctx.body).name || "Agent").slice(0, 80);
-      // TERMIJN-001: de mens kiest de termijn (1/7/30/90 dagen of «Завжди» = zonder einde); zonder keuze de zichtbare 30 dagen.
+      // TERMIJN-001: de mens kiest de termijn (1/7/30/90 dagen of «Завжди» = zonder einde); zonder keuze geen sleutel.
       let minuten: number | null;
-      try { minuten = tokenMinuten(bodyOf(ctx.body).termijn); } catch { return error("TERMIJN_ONGELDIG", 400); }
+      try { minuten = tokenMinuten(bodyOf(ctx.body).termijn); } catch (e) { return error((e as Error).message === 'TERMIJN_KEUZE_NODIG' ? 'TERMIJN_KEUZE_NODIG' : 'TERMIJN_ONGELDIG', 400); }
       // Ruimte van het token (0042): 'prive' (eigen ruimte) of 'technisch' (alleen eigenaar met actief technisch profiel). De AI kiest dit nooit zelf.
       const poort = await ruimteUitVerzoek(auth.user, bodyOf(ctx.body));
       if ("fout" in poort) return error(poort.fout, poort.status);

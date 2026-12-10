@@ -2,6 +2,14 @@
 
 Джерело істини для типів — `shared/proactief/contract.ts` (маршрути, входи й виходи) і `shared/proactief/model.ts` (перелічення, правила, коди помилок). Цей документ лише пояснює їх простими словами і показує приклади. Усі дані в прикладах вигадані.
 
+## Зміни 10.12.2026 (рішення власника)
+- Права ПАІ — у `app.ai_grants`, пропозиції — у `app.ai_bevestiging`, журнал — спільний `app.audit`. Таблиць `proactief_toestemming`, `proactief_voorstel`, `proactief_journaal` більше немає (міграція `0383`).
+- `journaal/wissen` замінено на `gegevens/wissen` (п. 9): журнал лише додається.
+- Стан рушія «binnenkort» прибрано: лише `beschikbaar` і `niet-ingericht` (зі справжньою перевіркою в `motor/status`).
+- Права `kanaal.telegram` немає; брифінг у Telegram — п. 14.
+- `Voorstel.bevestigingId` і `VoorstelBesluitUit.bevestigingId` — завжди.
+- Поза ПАІ, для фронтенду: `POST /api/mcp/tokens` і `POST /api/owner/ai-bord/token` тепер **вимагають** `termijn` (`1d · 7d · 30d · 90d · altijd`), без нього `400 TERMIJN_KEUZE_NODIG` (тихих 30 днів більше немає). Строки MCP-підключень — один список `MCP_TERMIJNEN` у `shared/termijnen.ts`: `1u · 8u · 1d · 7d · 30d · 90d · altijd` (через `DUREN` у `shared/ai-verbinding.ts`).
+
 ## Загальні правила
 
 - Усі маршрути — `POST`, префікс `/api/owner/proactief/`, JSON на вході й виході.
@@ -33,8 +41,9 @@
 | `concept.mail` | дія | середній | так | так |
 | `mail.verzenden` | дія | високий | так | так |
 | `agenda.verplaatsen` | дія | високий | так | так |
-| `kanaal.telegram` | канал | середній | так | так |
 | `analyse.extern` | аналіз | високий | так | так |
+
+Кожне право — це звичайний дозвіл у спільній таблиці `app.ai_grants` (агент «ПАІ», платформа `proactief`): `lezen.koppen`/`lezen.inhoud` → `mail.read`, `concept.mail` → `mail.draft`, `mail.verzenden` → `mail.send`, `agenda.verplaatsen` → `calendar.write`, `analyse.extern` → `ai.extern`, з `scope: { bron, recht }`. Тому ті самі строки, «Стоп» і відкликання, що й для будь-якого іншого ШІ на сайті; `toestemming.id` = `ai_grants.id`. Окремого права «Telegram» немає (див. п. 14).
 
 Правило: без активного права на дію асистент лише пропонує, і кожну пропозицію власник схвалює вручну. З активним правом асистент виконує сам, пише в журнал «автоматично за дозволом» і показує кнопку «Скасувати», якщо дію можна скасувати.
 
@@ -143,7 +152,7 @@
         "…",
         "…"
       ],
-      "beschikbaarheid": "binnenkort",
+      "beschikbaarheid": "niet-ingericht",
       "vraagtToestemming": true
     }
   ],
@@ -301,9 +310,15 @@
 }
 ```
 
-### 9. `journaal/wissen`
+### 9. `gegevens/wissen` (замість `journaal/wissen`, 10.12.2026)
 
-Вхід: `{ "ids": ["…"] }`. Вихід: `{ "ok": true, "gewist": 1 }`. Видаляє лише записи цієї людини.
+Журнал ПАІ — це спільний журнал сайту (`app.audit`, дії `owner.proactief.*`): записи лише додаються, їх не можна змінити чи стерти (ланцюжок хешів). Тому «Видалити» в центрі конфіденційності видаляє **дані асистента**, а не записи журналу.
+
+Вхід: `{ "wat": ["regels", "inzichten", "samenvattingen"] }` (будь-яка непорожня підмножина). Вихід: `{ "ok": true, "regels": 2, "inzichten": 5, "samenvattingen": 1 }`.
+- `regels` — правила ПАІ цієї людини (разом зі станом перевірок);
+- `inzichten` — картки ПАІ в центрі сповіщень (`kanaal = 'proactief'`);
+- `samenvattingen` — збережені брифінги.
+Порожній чи невідомий `wat` → `400 PROACTIEF_INVOER_ONGELDIG`. Сама дія записується в журнал (`owner.proactief.journaal.stop`).
 
 ### 10. `voorstellen`
 
@@ -350,7 +365,7 @@
 
 ### 11. `voorstel/besluit`
 
-Вхід: `{ "id", "keuze": "goedkeuren" | "afwijzen", "hash" }`. `hash` має збігатися з тим, що показано (інакше `PROACTIEF_HASH_KLOPT_NIET`). Для високого ризику повертається `bevestigingId` наявного підтвердження на сайті, яке клієнт відкриває; сама дія виконується лише після нього.
+Вхід: `{ "id", "keuze": "goedkeuren" | "afwijzen", "hash" }`. `hash` має збігатися з тим, що показано (інакше `PROACTIEF_HASH_KLOPT_NIET`). Кожна пропозиція — це запит у спільній черзі `app.ai_bevestiging` (вид `proactief.agenda-verplaatsen`, `proactief.mail-concept`, `proactief.mail-verzenden`; агент `proactief`, клієнт «ПАІ»), тому `voorstel.id` = `voorstel.bevestigingId`, і відповідь **завжди** має `bevestigingId`. Ці види чекають власника до 7 днів (`VOORSTEL_WACHT_DAGEN`), а не 30 хв, як звичайні запити ШІ. «Схвалити» йде тим самим шляхом, що й «Підтвердити» на сторінці підтверджень: для високого ризику (`mail.verzenden`, `agenda.verplaatsen`) потрібне свіже сильне підтвердження входу — інакше `403 STEP_UP_STRONG_REQUIRED`, після підтвердження клієнт повторює той самий запит.
 
 ```json
 {
@@ -483,7 +498,9 @@
 }
 ```
 
-`telegram.status`: `niet-gevraagd`, `verstuurd` (з `chats`), `overgeslagen` із причиною `geen-recht · geen-chat · vlag-uit · geen-toestemming`.
+`telegram.status`: `niet-gevraagd`, `verstuurd` (з `chats`), `uitgesteld` із причиною `stille-uren` і `tot` (мс), `overgeslagen` із причиною `geen-recht · geen-chat · vlag-uit`.
+
+Telegram (10.12.2026): лише наявним шляхом `naarTelegrams()` — у прив’язані чати з правом «Сповіщення» (`geen-recht`, якщо такого чату немає), з тихими годинами людини (`meldingVoorkeurenVan` + `stilNu`) і прапорцями `proactief-briefing-telegram-v1` → `proactief-briefing-v1` + `telegram-v2` (`vlag-uit`). Окремого права `kanaal.telegram` більше немає.
 
 ### 15. `motor/status` (додано 10.12.2026, PROACTIEF-002/003)
 Справжній стан кожного рушія аналізу, щойно виміряний сервером (не «Скоро»). Працює й до завершення майстра.

@@ -37,11 +37,11 @@ export const ADVERTENTIE_PLATFORMEN: readonly { id: string; naam: string; domein
 // ---------------------------------------------------------------------------------------------- metingen van de motoren
 /** Fijnere meting dan het contract: «uitgeschakeld» (beheerder zette de motor uit) en «geen-toestemming» (extern: sleutel er,
  * toestemming «analyse.extern» nog niet). Naar buiten gaat altijd de contractcode (contractCode). */
-export const INTERNE_MOTOR_STATUSSEN = ['klaar', 'niet-ingericht', 'onbereikbaar', 'model-ontbreekt', 'geen-toestemming', 'uitgeschakeld', 'geen-sleutel'] as const;
+export const INTERNE_MOTOR_STATUSSEN = ['klaar', 'niet-ingericht', 'onbereikbaar', 'model-ontbreekt', 'geen-toestemming', 'uitgeschakeld', 'geen-sleutel', 'privacy-modus', 'limiet'] as const;
 export type InterneMotorStatus = (typeof INTERNE_MOTOR_STATUSSEN)[number];
 export function contractCode(s: InterneMotorStatus): MotorStatusCode {
   switch (s) {
-    case 'klaar': case 'geen-toestemming': return 'werkt';
+    case 'klaar': case 'geen-toestemming': case 'limiet': return 'werkt';
     case 'onbereikbaar': return 'geen-verbinding';
     case 'model-ontbreekt': return 'model-ontbreekt';
     case 'geen-sleutel': return 'geen-sleutel';
@@ -56,5 +56,7 @@ export const INTERNE_STATUS_TEKST: Record<InterneMotorStatus, Tweetalig> = {
   'geen-toestemming': ['Ключ є. Перед першим запитом потрібна ваша окрема згода; доти назовні нічого не йде.', 'Er is een sleutel. Voor het eerste verzoek is uw aparte toestemming nodig; tot dan gaat er niets naar buiten.'],
   uitgeschakeld: ['Власник сайту вимкнув цей рушій.', 'De eigenaar van de site heeft deze motor uitgezet.'],
   'geen-sleutel': ['Немає вашого ключа постачальника AI.', 'Er is geen sleutel van u bij een AI-aanbieder.'],
+  'privacy-modus': ['Режим приватності цього рушія дозволяє надсилати текст назовні; асистентові потрібен режим «Лише локально» або «Лише власний сервер». Змініть режим у налаштуваннях рушія.', 'De privacymodus van deze motor laat verzending naar buiten toe; de assistent vraagt «Alleen lokaal» of «Alleen eigen server». Wijzig de modus bij de motor.'],
+  limiet: ['Денну межу запитів цього спільного рушія для вас на сьогодні вичерпано; наступна спроба завтра. Правило не зупинено.', 'De daglimiet van verzoeken van deze gedeelde motor is voor vandaag bereikt; morgen opnieuw. De regel is niet gestopt.'],
 };
 export const isMotor = (v: unknown, m: MotorId): boolean => v === m;

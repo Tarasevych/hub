@@ -31,6 +31,9 @@ export const fout = (code: ProactiefFoutCode, reden?: string): never => { throw 
 type PoortDeps = {
   rollenGescheiden: () => boolean;
   vlaggen: (userId: string) => Promise<Partial<Record<ProactiefVlag, boolean>>>;
+  /** De vlag telegram-v2 van de bestaande Telegram-integratie (vereist door proactief-briefing-telegram-v1). Niet in het register = aan,
+   *  zoals backend/samenhang/kern.ts het leest. */
+  telegramV2: (userId: string) => Promise<boolean>;
   nu: () => number;
 };
 const standaard: PoortDeps = {
@@ -44,6 +47,11 @@ const standaard: PoortDeps = {
     }
     return uit;
   },
+  telegramV2: async (userId) => {
+    const rijen = (await berekenen({ id: userId } as never, ['telegram-v2'])) as Array<{ key?: string; sleutel?: string; value?: unknown }>;
+    const r = rijen.find((x) => String(x.key ?? x.sleutel ?? '') === 'telegram-v2');
+    return r ? r.value === true : true;
+  },
   nu: () => Date.now(),
 };
 let deps: PoortDeps = standaard;
@@ -51,6 +59,7 @@ let deps: PoortDeps = standaard;
 export function zetPoortDeps(d: Partial<PoortDeps> | null): void { deps = d ? { ...standaard, ...d } : standaard; }
 export const nu = (): number => deps.nu();
 export const rollenGescheiden = (): boolean => deps.rollenGescheiden();
+export const telegramV2Aan = (userId: string): Promise<boolean> => deps.telegramV2(userId).catch(() => false);
 
 /**
  * Vlaggen voor deze mens, met de afhankelijkheden van het register toegepast: een deelvlag telt alleen als de hoofdvlag aan staat,

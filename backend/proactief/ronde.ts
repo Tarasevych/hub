@@ -11,7 +11,8 @@ import { auditToevoegen } from '../../server/platform/audit';
 import { ProactiefFout, inGebruikersContext, metGebruiker, nu as nuNu, rollenGescheiden, vlaggenVoor, type Q } from './poort';
 import { leesInstelling } from './instellen';
 import { regelsVan, type RegelRij } from './opslag';
-import { ruimJournaalOp, schrijfJournaal } from './journaal';
+import { schrijfJournaal } from './journaal';
+import { getSettings } from '../ai-toestemmingen';
 import { actieveToestemming } from './toestemming';
 import { regelsMotor } from './motor-regels';
 import { MotorNietBruikbaar, ollamaMotor } from './motor-ollama';
@@ -44,7 +45,7 @@ export function registreerBriefingHaak(h: BriefingHaak | null): void { briefingH
 type Aanroep = { aanbieder: AiAanbiederId; ok: boolean };
 /** De motor die de mens koos — nooit een andere. Agenda en zoekertjes zijn bij elke motor deterministisch (gegevensminimalisatie). */
 export function motorVoor(userId: string, i: Instelling, extraWoorden: readonly string[], aanroepen: Aanroep[], nu: number): AnalyseMotor {
-  if (i.motor === 'ollama') return ollamaMotor();
+  if (i.motor === 'ollama') return ollamaMotor(userId);
   if (i.motor === 'extern') {
     return externMotor(userId, i.externAanbieder,
       () => metGebruiker(userId, async (q) => !!(await actieveToestemming(q, userId, 'analyse', 'analyse.extern', nu))),
@@ -200,14 +201,17 @@ export async function voerRegelUit(userId: string, regel: RegelRij, i: Instellin
         '«' + naam[0] + '»: перевірено ' + uit.gecontroleerd + ', знайдено ' + uit.gevonden + (uit.voorstellen ? ', пропозицій ' + uit.voorstellen : '') + (uit.fouten ? ', помилок ' + uit.fouten : '') + '.',
         '«' + naam[1] + '»: gecontroleerd ' + uit.gecontroleerd + ', gevonden ' + uit.gevonden + (uit.voorstellen ? ', voorstellen ' + uit.voorstellen : '') + (uit.fouten ? ', fouten ' + uit.fouten : '') + '.'] });
     }
-    if (motorFout) {
+    if (motorFout === 'limiet') {
+      // Daglimiet van de gedeelde motor: GEEN stop en geen andere motor; alleen een eerlijke regel in het journaal, morgen verder.
+      await schrijfJournaal(q, userId, { soort: 'fout', regelId: regel.id, samenvatting: [...INTERNE_STATUS_TEKST.limiet] as unknown as Tweetalig });
+    } else if (motorFout) {
       const code = motorFout as string;
       const tekst: Tweetalig = (INTERNE_STATUS_TEKST as Record<string, Tweetalig>)[code] ?? ['Рушій аналізу відповів неправильно.', 'De analysemotor gaf een ongeldig antwoord.'];
       await stopRegel(q, userId, regel.id, ['рушій аналізу недоступний (' + tekst[0] + '). Інший рушій не підставлено. Відкрийте налаштування асистента.', 'de analysemotor is niet bruikbaar (' + tekst[1] + '). Er is geen andere motor ingezet. Open de instellingen van de assistent.']);
     }
   });
 
-  if (motorFout) {
+  if (motorFout && motorFout !== 'limiet') {
     uit.fouten++;
     await schrijfInzicht(userId, {
       soort: 'motor', sleutel: korteHash(regel.id, motorFout, new Date(nu).toISOString().slice(0, 10)), regelId: regel.id, ernst: 'waarschuwing', knoppen: false, bronLink: '/proactief',
@@ -234,7 +238,8 @@ export async function rondeVoorGebruiker(userId: string, vlaggen: Record<Proacti
       }
       return { klaar: false, i: null, regels: [] };
     }
-    await ruimJournaalOp(q, userId);
+    // «Стоп» / blokkeren (app.user_ai_settings.blocked_at, dezelfde stand als voor elke AI op de site): ПАІ leest en doet niets.
+    if ((await getSettings(userId)).blocked_at) return { klaar: false, i: null, regels: [] };
     const i = await leesInstelling(q, userId);
     const regels = (await regelsVan(q, userId)).filter((r) => r.aan && (r.volgendeOp == null || r.volgendeOp <= nu) && vlaggen[vlagVanRegel(r.soort)]);
     return { klaar: true, i, regels };

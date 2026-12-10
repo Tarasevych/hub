@@ -2,5 +2,7 @@
 // Modules van latere stappen registreren hun handlers via registreerHandlers en worden hier geïmporteerd (volgorde telt niet:
 // proactiefRoutes zoekt de handler pas bij elk verzoek op).
 import './routes-regels';
+import './voorstellen';
+import './briefing';
 export { proactiefRoutes } from './routes';
 export { proactiefCron } from './ronde';

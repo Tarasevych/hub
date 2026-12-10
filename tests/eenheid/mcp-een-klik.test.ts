@@ -30,7 +30,7 @@ export async function main(): Promise<number> {
   check('redirectPast: loopback zonder poort, verder exact', redirectPast(['http://127.0.0.1/cb'], 'http://127.0.0.1:5555/cb') && !redirectPast(['http://127.0.0.1/cb'], 'http://localhost:5555/cb') && !redirectPast(['https://grok.com/cb'], 'https://grok.com/cb2'));
   check('klantVan: namen van klanten', klantVan('Grok') === 'grok' && klantVan('Claude Code') === 'claude' && klantVan('Cursor (через сайт)') === 'cursor' && klantVan('OpenAI ChatGPT') === 'chatgpt' && klantVan('Visual Studio Code') === 'copilot' && klantVan('iets') === 'overig' && klantVan('') === 'overig');
   check('duur: standaard 1 uur; onbekend → standaard; «altijd» = zonder einde (null, TERMIJN-001)', duurVoorKlant({}, 'grok') === '1u' && duurVoorKlant({ grok: '7d' }, 'grok') === '7d' && duurVoorKlant({ grok: 'nooit' }, 'grok') === '1u' && duurVoorKlant({ '*': '8u' }, 'cursor') === '8u' && accessSeconden(duur('altijd')) === null && refreshSeconden(duur('altijd')) === null && accessSeconden(duur('1u')) === 3600);
-  check('duur: lange keuzes vragen een verse aanmelding', DUREN.filter((d) => d.lang).map((d) => d.id).join(',') === '7d,30d,altijd');
+  check('duur: lange keuzes vragen een verse aanmelding', DUREN.filter((d) => d.lang).map((d) => d.id).join(',') === '7d,30d,90d,altijd');
 
   // ---------------------------------------------------------------- keep-alive tegen 502 via cloudflared (90 s)
   const start = readFileSync('server/start.ts', 'utf8');

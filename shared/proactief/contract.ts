@@ -21,7 +21,7 @@ import {
   PROACTIEF_ROUTE_VOORVOEGSEL,
   type BronSoort, type Instelling, type MotorStatus, type JournaalSoort, type MotorId, type MotorInfo, type ProactiefVlag, type Recht, type RegelCriteria,
   type RegelSoort, type Risico, type Termijn, type ToestemmingRij, type ToestemmingStand, type Tweetalig, type VoorstelSoort,
-  type VoorstelStatus, type WizardStap,
+  type VoorstelStatus, type WizardStap, type PaiGegeven,
 } from './model';
 
 export { PROACTIEF_ROUTE_VOORVOEGSEL };
@@ -63,7 +63,10 @@ export type ProactiefToestemming = ToestemmingRij & {
 };
 
 export type JournaalRij = {
+  /** = id van het record in het gedeelde journaal (app.audit). Records zijn alleen-toevoegen: er is geen wissen. */
   id: string;
+  /** Waar het record over gaat: bij een voorstel de bevestiging (app.ai_bevestiging.id), anders null. Nodig voor journaal/terugdraaien. */
+  proactiefId: string | null;
   regelId: string | null;
   soort: JournaalSoort;
   /** Beide talen, zonder inhoud van brieven. */
@@ -71,9 +74,10 @@ export type JournaalRij = {
   aantal: number;
   /** Verwijzing naar de melding in het meldingencentrum, als er een is. */
   gebeurtenisId: string | null;
+  /** = bevestigingId van het voorstel (app.ai_bevestiging.id), als er een is. */
   voorstelId: string | null;
   op: number;
-  /** Alleen bij soort «automatisch»: de toestemming waaronder de assistent handelde. */
+  /** Alleen bij soort «automatisch»: de toestemming (app.ai_grants.id) waaronder de assistent handelde. */
   toestemmingId: string | null;
   /** Kan de mens dit nog terugdraaien? (bv. een verplaatste afspraak wel, een verzonden brief niet) */
   terugdraaibaar: boolean;
@@ -81,7 +85,9 @@ export type JournaalRij = {
 
 export type VoorstelDetail = { label: Tweetalig; waarde: string };
 export type Voorstel = {
+  /** = bevestigingId: elk voorstel IS een verzoek in de gedeelde wachtrij app.ai_bevestiging (soort proactief.*). */
   id: string;
+  bevestigingId: string;
   regelId: string;
   gebeurtenisId: string | null;
   soort: VoorstelSoort;
@@ -103,7 +109,8 @@ export type BriefingBlok = { soort: BriefingBlokSoort; titel: Tweetalig; items: 
 export type TelegramUitkomst =
   | { status: 'niet-gevraagd' }
   | { status: 'verstuurd'; chats: number }
-  | { status: 'overgeslagen'; reden: 'geen-recht' | 'geen-chat' | 'vlag-uit' | 'geen-toestemming' };
+  | { status: 'uitgesteld'; reden: 'stille-uren'; tot: number }
+  | { status: 'overgeslagen'; reden: 'geen-recht' | 'geen-chat' | 'vlag-uit' };
 export type Briefing = { datum: string; gegenereerdOp: number; blokken: BriefingBlok[]; telegram: TelegramUitkomst };
 
 export type RondeUitslag = { gecontroleerd: number; gevonden: number; voorstellen: number; fouten: number; motor: MotorId; duurMs: number };
@@ -159,8 +166,10 @@ export type AllesStoppenUit = { regelsGestopt: number; toestemmingenIngetrokken:
 export type JournaalIn = { regelId?: string; voor?: number; limiet?: number };
 export type JournaalUit = { rijen: JournaalRij[]; volgendeVoor: number | null };
 
-export type JournaalWissenIn = { ids: string[] };
-export type JournaalWissenUit = { gewist: number };
+/** «Видалити дані асистента» (privacycentrum): wist de gegevens van ПАІ — regels, inzichten (kaarten in het meldingencentrum) en bewaarde
+ *  samenvattingen (briefings). Journaalrecords blijven: het gedeelde journaal is alleen-toevoegen. Geen lijst = niets gewist (400). */
+export type GegevensWissenIn = { wat: PaiGegeven[] };
+export type GegevensWissenUit = { regels: number; inzichten: number; samenvattingen: number };
 
 export type VoorstellenIn = { status?: VoorstelStatus };
 export type VoorstellenUit = { voorstellen: Voorstel[] };
@@ -168,8 +177,8 @@ export type VoorstellenUit = { voorstellen: Voorstel[] };
 export type VoorstelBesluitIn = { id: string; keuze: 'goedkeuren' | 'afwijzen'; hash: string };
 export type VoorstelBesluitUit = {
   voorstel: Voorstel;
-  /** Alleen als de uitvoering nog een bestaande bevestiging vraagt (ai-bevestiging, hoog risico): de client opent die. */
-  bevestigingId?: string;
+  /** Altijd: het verzoek in app.ai_bevestiging waarop het besluit viel (zelfde wachtrij als «Підтвердження на сайті»). */
+  bevestigingId: string;
 };
 
 export type ToestemmingVerlenenIn = { bron: string; recht: Recht; termijn: Termijn };
@@ -198,7 +207,7 @@ export type ProactiefRoutes = {
   'regel/nu': { in: RegelNuIn; uit: RegelNuUit };
   'alles-stoppen': { in: AllesStoppenIn; uit: AllesStoppenUit };
   journaal: { in: JournaalIn; uit: JournaalUit };
-  'journaal/wissen': { in: JournaalWissenIn; uit: JournaalWissenUit };
+  'gegevens/wissen': { in: GegevensWissenIn; uit: GegevensWissenUit };
   voorstellen: { in: VoorstellenIn; uit: VoorstellenUit };
   'voorstel/besluit': { in: VoorstelBesluitIn; uit: VoorstelBesluitUit };
   'toestemming/verlenen': { in: ToestemmingVerlenenIn; uit: ToestemmingVerlenenUit };
@@ -211,7 +220,7 @@ export type ProactiefRouteNaam = keyof ProactiefRoutes;
 
 export const PROACTIEF_ROUTE_NAMEN: readonly ProactiefRouteNaam[] = [
   'overzicht', 'instellen/opslaan', 'instellen/afronden', 'regel/opslaan', 'regel/stoppen', 'regel/nu', 'alles-stoppen',
-  'journaal', 'journaal/wissen', 'voorstellen', 'voorstel/besluit', 'toestemming/verlenen', 'toestemming/intrekken', 'briefing',
+  'journaal', 'gegevens/wissen', 'voorstellen', 'voorstel/besluit', 'toestemming/verlenen', 'toestemming/intrekken', 'briefing',
   'motor/status', 'journaal/terugdraaien',
 ];
 export const proactiefPad = (naam: ProactiefRouteNaam): string => PROACTIEF_ROUTE_VOORVOEGSEL + naam;

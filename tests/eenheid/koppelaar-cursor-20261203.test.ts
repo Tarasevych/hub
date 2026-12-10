@@ -64,7 +64,7 @@ export async function main(): Promise<number> {
   check('без прапорця tvh_ на /cursor дає 401 invalid_token (як і раніше)', 'statusCode' in відповідь && відповідь.statusCode === 401 && /invalid_token/.test(String((відповідь as any).headers?.['WWW-Authenticate'] ?? '')));
   check('права ключа cursor = ті самі безпечні права, що й у zcode', v2.GEBONDEN_SLEUTEL_RECHTEN === v2.ZCODE_SLEUTEL_RECHTEN && v2.ZCODE_SLEUTEL_RECHTEN.kanten.join() === 'gebruiker');
   check('видача ключа cursor лише на прохання gebonden і лише з прапорцем', /const cursor = body\.klant === 'cursor' && body\.gebonden === true;/.test(маршрути) && /if \(cursor && !\(await cursorKoppelaarAan\(\)\)\) return deps\.fail\('KOPPELAAR_UIT', 404\);/.test(маршрути) && /zcode \? 'zcode' : cursor \? 'cursor' : null/.test(маршрути));
-  check('ключ cursor записується з agent = cursor у приватному просторі', /agent: 'zcode' \| 'cursor' \| null = null/.test(консоль));
+  check('ключ cursor записується з agent = cursor у приватному просторі', /agent: 'zcode' \| 'cursor' \| null, termijn: SiteTermijn\)/.test(консоль));
   check('консоль /api/mcp/agent і далі відкидає будь-який прив\'язаний ключ', /AND to_jsonb\(t\)->>'agent' IS NULL/.test(консоль));
   check('тип прив\'язаних агентів: zcode і cursor', /export type GebondenAgent = 'zcode' \| 'cursor';/.test(конектор));
 
@@ -115,7 +115,7 @@ export async function main(): Promise<number> {
     const id = `cursor-proef-${Date.now()}`;
     await pool.query(`INSERT INTO app.records (tbl, id, data) VALUES ('users', $1, $2::jsonb)`, [id, JSON.stringify({ status: 'approved', role: 'member', email: `${id}@voorbeeld.invalid`, entitlements: ['api-platform'] })]);
     try {
-      const t = await issuePriveToken(id, 'Cursor', 'cursor');
+      const t = await issuePriveToken(id, 'Cursor', 'cursor', '30d');
       const сирий = String((t as any)?.token ?? '');
       check('база: ключ для cursor видано (agent = cursor)', /^tvh_/.test(сирий) && (await pool.query(`SELECT agent FROM app.mcp_console_tokens WHERE user_id = $1`, [id])).rows[0]?.agent === 'cursor');
       check('база: прив\'язаний ключ не діє як звичайний і не діє для zcode', (await agentToken(сирий)) === null && (await agentToken(сирий, 'zcode')) === null);
