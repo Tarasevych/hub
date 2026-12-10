@@ -764,7 +764,7 @@ inrichten() {
   if ! command -v age >/dev/null 2>&1; then
     waarschuwing "age ontbreekt (apt install age): de back-up (ook die vóór elke installatie) weigert zonder."
   fi
-  if ! grep -Eqs '^age1[0-9a-z]{58}$' /etc/mijn-ruimte/backup-ontvanger.age.pub; then
+  if ! grep -Eqs '^(age1[0-9a-z]{58}|age1pq1[0-9a-z]{1400,2600})$' /etc/mijn-ruimte/backup-ontvanger.age.pub; then
     waarschuwing "/etc/mijn-ruimte/backup-ontvanger.age.pub ontbreekt: zet daar de PUBLIEKE age-sleutel (0644). Zie HERSTEL.md."
   fi
   if [ ! -s "$GEHEIMEN" ]; then

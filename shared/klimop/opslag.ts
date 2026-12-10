@@ -162,13 +162,14 @@ function ontsleutelAead(
   tag: Buffer,
   aad: Buffer,
 ): Buffer {
+  if (iv.length !== 12 || tag.length !== 16) throw new Error('ONGELDIGE_AEAD_LENGTE');
   if (algoritme === 'chacha20-poly1305') {
     const d = createDecipheriv('chacha20-poly1305', sleutel, iv, { authTagLength: 16 });
     d.setAAD(aad, { plaintextLength: cijfertekst.length });
     d.setAuthTag(tag);
     return Buffer.concat([d.update(cijfertekst), d.final()]);
   }
-  const d = createDecipheriv('aes-256-gcm', sleutel, iv);
+  const d = createDecipheriv('aes-256-gcm', sleutel, iv, { authTagLength: 16 });
   d.setAAD(aad);
   d.setAuthTag(tag);
   return Buffer.concat([d.update(cijfertekst), d.final()]);

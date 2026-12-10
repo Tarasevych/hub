@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "versie": "20261210-064800",
+  "aangemaakt": "2026-12-10T06:48:00+01:00",
+  "herkomst": "git: feature/pqc-001-20261210-061118 (основа 20261210-002034 @ e61e57f0d700c1db17c46f0e85eb4e1bd542a26f / basis fff11a8b698e3c3b8112fb6b43ca630f619d34e4)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 3.1 Pro",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    { "sleutel": "postkwantum-schild-v1", "migratie": "0379_postkwantum_schild_v1.sql" }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "PQC-001 · Постквантовий криптографічний щит (ML-KEM-768 + ML-DSA-65), паралельний аудит піддоменів і вузлів",
+      "samenvatting": "Комплексне постквантове оновлення *.tarasevych.com: гібридні капсули даних X25519 + ML-KEM-768 + HKDF-SHA-384 + AES-256-GCM (pqc1), гібридні підписи Ed25519 + ML-DSA-65 (pqa1), підтримка WebAuthn COSE ML-DSA-44/65/87 (-48/-49/-50), паралельний аудит усіх 13 піддоменів і 6 контурів безпеки, діагностичний тест net-pqc, виправлення маршруту кореневого домену tarasevych.com і CSP, примусовий --post-quantum у cloudflared, профіль OpenSSH 10.2 (mlkem768x25519-sha256), бекапи age1pq1… та нові інтерфейси під прапорцем postkwantum-schild-v1.",
+      "wijzigingen": [
+        "Міграція 0379_postkwantum_schild_v1.sql (FORCE RLS на app.postkwantum_beleid, app.postkwantum_sleutels, app.postkwantum_audits + прапорець postkwantum-schild-v1 типово вимкнений).",
+        "Криптоядро backend/postkwantum-beveiliging.ts і 10 захищених маршрутів у backend/postkwantum-routes.ts із passkey step-up та журналом аудиту.",
+        "Нова вкладка «Діагностика → Постквантовий щит», квантові фільтри у «Карті ключів», розділ «Постквантовий захист даних» у «Безпеці» акаунта та перевірка net-pqc.",
+        "Загартування інфраструктури: deploy/cloudflared-config.yml + cloudflared.service (--post-quantum та tarasevych.com), deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf + verharden.sh (ssh-pqc), backup-maken.sh / archief-maken.sh (age1pq1) та webauthn-kern.mjs (COSE ML-DSA -48/-49/-50)."
+      ],
+      "fixes": [
+        "Усунено 522 на кореневому домені tarasevych.com через маршрут у cloudflared-config.yml та безпечний 302 з CSP і Cache-Control: no-store у server/start.ts.",
+        "Додано строгий Content-Security-Policy на редірект dashboard.tarasevych.com та видалено порожній рядок із LOOPBACK_SOCKET у server/start.ts.",
+        "Додано явний { authTagLength: 16 }, перевірку довжини IV/tag і AAD у backend/aanmelden-methoden.ts, shared/klimop/opslag.ts і shared/klimop/stengels.ts."
+      ],
+      "beperkingen": [
+        "Прапорець postkwantum-schild-v1 постачається вимкненим (aan=false, standaard=false) і вмикається власником у меню перемикачів функцій після встановлення.",
+        "Повне загартування живих SSH/Cloudflare Tunnel/DNS/age1pq1 потребує виконання кроків на ВМ (ssh-pqc, cloudflared post-quantum, DNS CNAME для apex) після оновлення."
+      ],
+      "instructies": "Перед встановленням зробіть резервну копію. Встановіть випуск через Адміністрування → Оновлення ключем доступу, увімкніть postkwantum-schild-v1 спершу для себе й виконайте паралельну перевірку у вкладці «Постквантовий щит»."
+    },
+    "nl": {
+      "titel": "PQC-001 · Postkwantumschild (ML-KEM-768 + ML-DSA-65) en parallelle subdomein- en knooppuntaudit",
+      "samenvatting": "Integrale postkwantum-beveiligingsupdate voor *.tarasevych.com: hybride gegevenscapsules X25519 + ML-KEM-768 + HKDF-SHA-384 + AES-256-GCM (pqc1), dubbele handtekeningen Ed25519 + ML-DSA-65 (pqa1), WebAuthn COSE ML-DSA (-48/-49/-50), parallelle live-audits voor 13 subdomeinen en 6 knooppunten, nieuwe beheer- en accountschermen onder vlag postkwantum-schild-v1 en verharding van SSH, Cloudflare Tunnel en age1pq1-back-ups.",
+      "wijzigingen": [
+        "Migratie 0379_postkwantum_schild_v1.sql met FORCE RLS en functievlag postkwantum-schild-v1 (standaard uit).",
+        "backend/postkwantum-beveiliging.ts en backend/postkwantum-routes.ts (10 routes met passkey step-up).",
+        "Tabblad «Postkwantumschild» in Diagnostiek, kwantumfilters in Sleutelkaart en sectie «Postkwantumgegevensbescherming» in Accountbeveiliging.",
+        "Verharding voor cloudflared (--post-quantum + hoofddomein), OpenSSH 10.2 (20-mijn-ruimte-postkwantum.conf), age1pq1-back-ups en WebAuthn COSE ML-DSA."
+      ],
+      "fixes": [
+        "522 op tarasevych.com opgelost met cloudflared-route en veilige 302 met CSP in server/start.ts.",
+        "Strenge CSP op dashboard-302 en lege loopback-invoer verwijderd in server/start.ts.",
+        "Strikte 16B GCM authTagLength en AAD toegevoegd in aanmelden-methoden.ts en klimop/opslag|stengels.ts."
+      ],
+      "beperkingen": [
+        "postkwantum-schild-v1 staat na migratie standaard uit (aan=false, standaard=false).",
+        "Live VM-stappen (ssh-pqc, tunnelherstart, apex DNS CNAME en age1pq1-sleutel) worden na installatie door de eigenaar uitgevoerd."
+      ],
+      "instructies": "Installeer via Beheer → Updates met uw eigenaarspasskey en schakel daarna postkwantum-schild-v1 in."
+    }
+  }
+}

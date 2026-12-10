@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "taakId": "PQC-001",
+  "datum": "2026-12-10",
+  "taal": "uk",
+  "titel": "PQC-001 · Постквантовий криптографічний щит (ML-KEM-768 + ML-DSA-65) і паралельний аудит безпеки",
+  "opdracht": "Посилити захист сайту, піддоменів, проксі, тунелю, SSH, цифрових підписів і даних у спокої від загроз постквантового та ШІ-криптоаналізу RSA/ECC поверх живої версії 20261210-002034 (fff11a8b698e3c3b8112fb6b43ca630f619d34e4), розробити відповідні інтерфейси, кнопки, опції, код і дані під прапорцем postkwantum-schild-v1 та провести паралельну перевірку на кожен піддомен і вузол окремо.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/pqc-001-20261210-061118",
+    "basisCommit": "fff11a8b698e3c3b8112fb6b43ca630f619d34e4",
+    "basisVersie": "20261210-002034",
+    "geinstalleerdeBasis": "e61e57f0d700c1db17c46f0e85eb4e1bd542a26f",
+    "geinstalleerdeVersie": "20261210-002034",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Звірено живу версію 20261210-002034 та проведено 3 паралельні дослідження DeepInvestigator (13 піддоменів TLS/DNS/HTTP, SSH/Tunnel/Proxy/VPN, криптографія коду та даних).",
+      "resultaat": "Зафіксовано X25519MLKEM768 і TLS 1.3 на всіх 13 хостах, але виявлено 522 на tarasevych.com, відсутність CSP на 302 dashboard, класичні NIST/CTR/SHA-1 у SSH 10.2.0p1, відсутність --post-quantum у cloudflared і відхилення ключів age1pq1… у скриптах бекапів."
+    },
+    {
+      "stap": "Створено міграцію 0379_postkwantum_schild_v1.sql (FORCE RLS + прапорець postkwantum-schild-v1), спільну модель shared/postkwantum-beveiliging-model.ts, криптоядро ML-KEM-768 + ML-DSA-65 (pqc1/pqa1), 10 захищених маршрутів і перевірку net-pqc.",
+      "resultaat": "Оновлено також deploy/backup-maken.sh, deploy/archief-maken.sh, deploy/cloudflared-config.yml, deploy/cloudflared.service, deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf, deploy/goedkeuring/webauthn-kern.mjs, backend/aanmelden-methoden.ts, shared/klimop/{opslag,stengels}.ts та server/start.ts."
+    },
+    {
+      "stap": "Створено та підʼєднано інтерфейси в «Діагностиці → Постквантовий щит», «Карті ключів» і «Безпеці» облікового запису + оновлено всі реєстри (stap-op, journaal, hulp-register, site-activiteit).",
+      "resultaat": "Технічні та публічні бандли розділено чисто (27 технічних бандлів у assets/tech/, 896 публічних)."
+    },
+    {
+      "stap": "Проведено повну перевірку типів, модульних випробувань і 16 шлюзів виробничої збірки та живого паралельного аудиту 13 піддоменів + 6 вузлів.",
+      "resultaat": "11/11 тестів postkwantum-001-beveiliging.test.ts, 33/33 slkaart-001, 20/20 trace-001, typecheck:server, усі 16 кроків npm run build пройшли з кодом 0."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Гібридна криптографія X25519 + ML-KEM-768 (FIPS 203) і Ed25519 + ML-DSA-65 (FIPS 204) на базі вбудованого Node.js v26 / OpenSSL 3.5.9 без сторонніх npm-пакетів.",
+      "reden": "Нульові зовнішні залежності, сумісність із KLIMOP-012 та чесний захист від втрати будь-якого з двох алгоритмів."
+    },
+    {
+      "besluit": "Збереження curve25519-sha256 у пріоритеті після mlkem768x25519-sha256 та sntrup761x25519-sha512 у профілі OpenSSH із 5-хвилинним запобіжником у verharden.sh.",
+      "reden": "Windows OpenSSH 9.5 не має PQC KEX, тому миттєве вимкнення curve25519 зламало б сценарій резервного копіювання на ПК власника."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0379_postkwantum_schild_v1.sql", "omschrijving": "Функціональний прапорець postkwantum-schild-v1 (типово false) та таблиці app.postkwantum_{beleid,sleutels,audits} під FORCE RLS." },
+    { "soort": "toegevoegd", "pad": "shared/postkwantum-beveiliging-model.ts", "omschrijving": "Чиста спільна модель 13 піддоменів, 6 вузлів, політики, підрахунку готовності та профілів загартування." },
+    { "soort": "toegevoegd", "pad": "backend/postkwantum-beveiliging.ts", "omschrijving": "Серверне криптоядро pqc1/pqa1, RFC 4253 SSH KEXINIT парсер, паралельні живі аудитори та FORCE RLS." },
+    { "soort": "toegevoegd", "pad": "backend/postkwantum-routes.ts", "omschrijving": "10 захищених API-маршрутів із перевіркою прапорця, rate-limit, passkey step-up і журналом аудиту." },
+    { "soort": "gewijzigd", "pad": "backend/beheer-diagnostiek.ts", "omschrijving": "Додано виконавець діагностики net-pqc для перевірки X25519MLKEM768 на всіх 9 службах." },
+    { "soort": "gewijzigd", "pad": "deploy/goedkeuring/webauthn-kern.mjs", "omschrijving": "Підтримка WebAuthn COSE ML-DSA-44/65/87 (-48/-49/-50) зі збереженням регресії ES256/EdDSA/RS256." },
+    { "soort": "gewijzigd", "pad": "deploy/backup-maken.sh", "omschrijving": "Підтримка постквантових ключів age1pq1… та запис ontvanger_postkwantum у метадані бекапу." },
+    { "soort": "gewijzigd", "pad": "deploy/cloudflared-config.yml", "omschrijving": "Увімкнено post-quantum: true та маршрут кореневого домену tarasevych.com." },
+    { "soort": "gewijzigd", "pad": "server/start.ts", "omschrijving": "Безпечне переспрямування tarasevych.com з CSP/no-store, CSP на 302 dashboard і видалення порожнього LOOPBACK_SOCKET." },
+    { "soort": "toegevoegd", "pad": "src/diagnostiek/PostkwantumTab.tsx", "omschrijving": "Адмін-інтерфейс «Постквантовий щит» з окремими і паралельними кнопками перевірки, політикою та ротацією ключів." },
+    { "soort": "toegevoegd", "pad": "src/postkwantum/AccountPostkwantumSectie.tsx", "omschrijving": "Інтерфейс «Постквантовий захист даних» в акаунті з генерацією ключів і капсулою pqc1." },
+    { "soort": "gewijzigd", "pad": "src/geheimen/Sleutelkaart.tsx", "omschrijving": "Квантові позначки й фільтри по всіх рядках карти ключів під прапорцем postkwantum-schild-v1." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/postkwantum-001-beveiliging.test.ts", "omschrijving": "Модульні випробування PQC-001 (11/11 пройдено)." }
+  ],
+  "controles": [
+    { "opdracht": "npm run typecheck:server", "resultaat": "Пройдено чисто (exit 0)." },
+    { "opdracht": "node scripts/eenheidstests.mjs postkwantum-001-beveiliging.test.ts", "resultaat": "11/11 пройдено (ML-KEM-768, ML-DSA-65, COSE -48/-49/-50, SSH KEXINIT, age1pq1)." },
+    { "opdracht": "NODE_ENV=production npm run build", "resultaat": "Усі 16 шлюзів перевірки, клієнтська і серверна збірка пройшли чисто (exit 0)." }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "orchestratie/onderwerpen/postkwantum-beveiliging.json",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Пакет ніколи не встановлюється автоматично — встановлення на сервер виконує виключно власник із passkey у Адміністрування → Оновлення.",
+    "Кросоверні налаштування ВМ (ssh-pqc, DNS CNAME для apex, age1pq1) потребують явного застосування власником після релізу."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

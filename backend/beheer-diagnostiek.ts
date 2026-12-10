@@ -325,6 +325,41 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     return { ...tlsStand(min.dagen), detail: `Найближче спливає ${min.host.split('.')[0]}: через ${Math.floor(min.dagen)} дн.` };
   },
 
+  'net-pqc': async () => {
+    const proef = (host: string) => new Promise<{ host: string; protocol: string; kem: string; fout?: string }>((res) => {
+      const s = tls.connect({ host, port: 443, servername: host, minVersion: 'TLSv1.3', rejectUnauthorized: true, timeout: 5000 }, () => {
+        const protocol = String(s.getProtocol() || '');
+        const info = typeof (s as unknown as { getEphemeralKeyInfo?: () => Record<string, unknown> }).getEphemeralKeyInfo === 'function'
+          ? (s as unknown as { getEphemeralKeyInfo: () => Record<string, unknown> }).getEphemeralKeyInfo()
+          : {};
+        const kem = String(info?.name || info?.type || '');
+        s.end();
+        res({ host, protocol, kem });
+      });
+      s.on('error', (err) => { res({ host, protocol: '', kem: '', fout: String((err as Error).message || 'VERBINDING').slice(0, 40) }); });
+      s.on('timeout', () => { s.destroy(); res({ host, protocol: '', kem: '', fout: 'TIJD_OM' }); });
+    });
+    const lijst = await Promise.all(DIENST_HOSTS.map((h) => proef(hostVan(h))));
+    const stuk = lijst.filter((x) => x.fout);
+    if (stuk.length) {
+      return { stand: 'fout', code: 'TLS_FOUT', detail: `Помилка PQC TLS: ${stuk.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
+    }
+    const zonderTls13 = lijst.filter((x) => x.protocol !== 'TLSv1.3');
+    if (zonderTls13.length) {
+      return { stand: 'fout', code: 'TLS_GEEN_1_3', detail: `Немає TLS 1.3: ${zonderTls13.map((x) => x.host.split('.')[0]).join(', ')}` };
+    }
+    const zonderPqc = lijst.filter((x) => !/mlkem|kyber|sntrup/i.test(x.kem));
+    if (zonderPqc.length) {
+      return {
+        stand: 'let-op',
+        code: 'PQC_KLASSIEK_ALLEEN',
+        detail: `Лише класичний KEX без ML-KEM: ${zonderPqc.map((x) => `${x.host.split('.')[0]} (${x.kem || 'onbekend'})`).join(', ')}`,
+      };
+    }
+    const groepen = [...new Set(lijst.map((x) => x.kem || 'X25519MLKEM768'))].join(', ');
+    return { stand: 'ok', detail: `Усі ${lijst.length}/${lijst.length} служб: TLS 1.3 + ${groepen}.` };
+  },
+
   'taak-mail': uitServer('mail-onderhoud'),
   'taak-cron': async () => {
     const rows = (await sys().query(

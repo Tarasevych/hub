@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "PQC-001/20261210-054741-antigravity",
+  "taakId": "PQC-001",
+  "tijd": "2026-12-10T05:47:41.944Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Постквантовий щит (ML-KEM-768 + ML-DSA-65), паралельний аудит 13 піддоменів і 6 вузлів, капсули pqc1, COSE -48/-49/-50, SSH PQC і age1pq1"
+  },
+  "waarom": {
+    "uk": "Захист сайту, тунелю, SSH, підписів і даних від квантового та ШІ-криптоаналізу RSA/ECC"
+  },
+  "tak": "feature/pqc-001-20261210-061118",
+  "pr": null,
+  "onderwerpen": [
+    "postkwantum-beveiliging"
+  ]
+}

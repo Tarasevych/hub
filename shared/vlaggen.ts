@@ -835,6 +835,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het aanbodpaneel in de studio en sluit /api/owner/sitebouwer/aanbod/* en /api/vitrine/aanbod/*; opgeslagen kaarten blijven in de database bewaard.',
     ],
   },
+  // PQC-001 (10.12.2026, міграція 0379): постквантовий криптографічний щит, капсули ML-KEM-768, підписи ML-DSA-65 та паралельний аудит.
+  'postkwantum-schild-v1': {
+    naam: ['Постквантовий криптографічний щит', 'Postkwantum-cryptografisch schild'],
+    wat: [
+      'Вмикає вкладку «Постквантовий щит» у Діагностиці (паралельна перевірка всіх 13 піддоменів і 6 вузлів, політика захисту, ротація гібридних ключів ML-KEM-768 + ML-DSA-65, генератор профілів SSH/Tunnel/VPN/age-pq) та розділ особистих постквантових капсул у «Безпеці» облікового запису.',
+      'Schakelt het tabblad «Postkwantumschild» in Diagnostiek (parallelle controle van alle 13 subdomeinen en 6 knooppunten, beleid, sleutelrotatie ML-KEM-768 + ML-DSA-65, profielgenerator) en persoonlijke postkwantumcapsules onder «Beveiliging» in.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, запустіть паралельну перевірку піддоменів і вузлів у Діагностиці та перевірте створення й розпечатування капсули в обліковому записі.',
+      'Schakel eerst voor uzelf in, start de parallelle controle van subdomeinen en knooppunten in Diagnostiek en test het verzegelen en openen van een capsule in uw account.',
+    ],
+    gevolg: [
+      'Вимкнення приховує вкладку й маршрути /api/owner/postkwantum/* та /api/owner/identity/postkwantum/*; збережені політики, ключі та історія аудитів залишаються в базі даних.',
+      'Uitschakelen verbergt het tabblad en de routes /api/owner/postkwantum/* en /api/owner/identity/postkwantum/*; opgeslagen beleid, sleutels en audits blijven bewaard.',
+    ],
+  },
 };
 
 
@@ -1559,6 +1575,11 @@ const VLAG_META: Record<string, VlagMeta> = {
     groep: 'schil',
     status: 'experimenteel',
     vereist: ['sitebouwer-v1'],
+  },
+  'postkwantum-schild-v1': {
+    functie: ['Постквантовий щит і аудит', 'Postkwantumschild en audit'],
+    groep: 'identiteit',
+    status: 'experimenteel',
   },
 };
 

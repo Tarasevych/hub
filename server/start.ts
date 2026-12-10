@@ -18,7 +18,7 @@ import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platform/statisch-comprimeren';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
+import { DASHBOARD_HOST, PUBLIC_DOMAIN, SERVICE_HOSTS } from '../backend/deployment-identiteit';
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
@@ -137,7 +137,7 @@ const MIME: Record<string, string> = {
 // ---------------------------------------------------------------------------------------------
 const hostOf = (req: http.IncomingMessage) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
 
-const LOOPBACK_SOCKET = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1', '']);
+const LOOPBACK_SOCKET = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /** Client-IP: alleen cf-connecting-ip wanneer het verzoek via de lokale tunnel (loopback) binnenkomt; anders het socket-adres. */
 export function clientIp(req: http.IncomingMessage): string {
   const rawRemote = String(req.socket?.remoteAddress || '');
@@ -792,8 +792,13 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (host === DASHBOARD_HOST) {
     if (url.pathname.startsWith('/api/')) return sendText(res, 404, 'Niet gevonden');
     // Geen open beheerpagina zonder aanmelding (diagnose Б6/С4): naar Beheer → Діагностика, waar de eigenaar zich aanmeldt.
-    if (DASHBOARD_MODE === 'beheer') return send(res, 302, { Location: DASHBOARD_NAAR, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }, `Verplaatst naar ${DASHBOARD_NAAR}`);
+    if (DASHBOARD_MODE === 'beheer') return send(res, 302, { Location: DASHBOARD_NAAR, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" }, `Verplaatst naar ${DASHBOARD_NAAR}`);
     return serveStatic(req, res, url, DASHBOARD_DIR, false, DASHBOARD_CSP);
+  }
+  if (host === PUBLIC_DOMAIN) {
+    if (url.pathname.startsWith('/api/')) return sendText(res, 404, 'Niet gevonden');
+    const doel = `https://${SERVICE_HOSTS.hub}${url.pathname}${url.search}`;
+    return send(res, 302, { Location: doel, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" }, `Verplaatst naar ${doel}`);
   }
   if (!APP_HOSTS.has(host)) {
     // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.

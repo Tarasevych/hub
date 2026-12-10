@@ -189,6 +189,13 @@ const PER_PAD: readonly Regel[] = [
     'Цим passkey більше не можна буде відкрити зашифровані дані; лишаться інші ключі й код відновлення.', 'Met deze passkey kunnen de versleutelde gegevens niet meer geopend worden; andere sleutels en de herstelcode blijven.', true],
   [/\/sleutelkluis\/herversleutelen$/, 'Перешифрувати збережені дані', 'Opgeslagen gegevens opnieuw versleutelen',
     'Наявні дані буде поступово зашифровано вашим ключем; під час роботи не закривайте вкладку.', 'Bestaande gegevens worden stap voor stap met uw sleutel versleuteld; sluit het tabblad niet tijdens het werk.', true],
+  // Постквантовий щит (PQC-001).
+  [/\/postkwantum\/sleutel-roteren$/, 'Ротувати гібридний постквантовий ключ атестації', 'Hybride postkwantumsleutel voor attestatie roteren',
+    'Буде створено нову пару X25519 + ML-KEM-768 та Ed25519 + ML-DSA-65 для підписання аудитів; старі перевірки залишаться читабельними.', 'Er wordt een nieuw sleutelpaar X25519 + ML-KEM-768 en Ed25519 + ML-DSA-65 aangemaakt voor auditverklaringen; oudere verklaringen blijven controleerbaar.', true],
+  [/\/identity\/postkwantum\/sleutel-maken$/, 'Створити або ротувати особистий постквантовий ключ', 'Persoonlijke postkwantumsleutel aanmaken of roteren',
+    'Буде згенеровано новий особистий ключ X25519 + ML-KEM-768 / Ed25519 + ML-DSA-65 для постквантових капсул даних.', 'Er wordt een nieuwe persoonlijke sleutel X25519 + ML-KEM-768 / Ed25519 + ML-DSA-65 aangemaakt voor postkwantumgegevenscapsules.', true],
+  [/\/identity\/postkwantum\/capsule-openen$/, 'Розшифрувати постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) openen',
+    'Зміст зашифрованої капсули буде розшифровано за допомогою ваших ключів X25519 та ML-KEM-768 і показано на екрані.', 'De inhoud van de versleutelde capsule wordt ontsleuteld met uw X25519- en ML-KEM-768-sleutels en getoond op het scherm.', true],
   // Технічний простір і сервер.
   [/\/hub\/tech\/ruimtes\/starten$/, 'Запустити технічний сеанс', 'Een technische sessie starten',
     'У цій вкладці відкриються технічні функції сайту й сервера на вибраний строк.', 'In dit tabblad gaan technische functies van site en server open voor de gekozen termijn.', true],

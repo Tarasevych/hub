@@ -14,6 +14,8 @@ credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
 
 # Geen automatische updates van cloudflared vanuit de dienst zelf (via de pakketbeheerder bijwerken).
 no-autoupdate: true
+# PQC-001: dwing hybride postkwantum-sleuteluitwisseling (X25519MLKEM768) af tussen de tunnel en Cloudflare Edge (geen stille terugval).
+post-quantum: true
 
 originRequest:
   connectTimeout: 10s
@@ -22,6 +24,9 @@ originRequest:
   noHappyEyeballs: true
 
 ingress:
+  # PQC-001: кореневий домен спрямовується у головний застосунок (там — безпечний 302 на hub.<domein> з HSTS і CSP замість 522).
+  - hostname: tarasevych.com
+    service: http://127.0.0.1:8080
   - hostname: hub.tarasevych.com
     service: http://127.0.0.1:8080
   - hostname: id.tarasevych.com

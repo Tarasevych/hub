@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "PQC-001",
+  "agent": "antigravity",
+  "tak": "feature/pqc-001-20261210-061118",
+  "basisCommit": "fff11a8b698e3c3b8112fb6b43ca630f619d34e4",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-10T05:11:18.865Z",
+  "bijgewerkt": "2026-12-10T05:11:18.866Z",
+  "omschrijving": "",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

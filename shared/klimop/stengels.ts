@@ -563,6 +563,9 @@ export function ontsleutelStengelKader(
   const iv = maakDeterministischeIv(richting, kader.volgnummer);
   const ct = Buffer.from(kader.cijfertekstB64u, 'base64url');
   const tag = Buffer.from(kader.authenticatieTagB64u, 'base64url');
+  if (tag.length !== 16) {
+    return { ok: false, fout: 'KADER_AUTHENTICATIE_MISLUKT' };
+  }
   const aad = kaderAad(
     kader.sessieId,
     kader.vanKnooppuntId,
@@ -580,7 +583,7 @@ export function ontsleutelStengelKader(
       decipher.setAuthTag(tag);
       opgevuld = Buffer.concat([decipher.update(ct), decipher.final()]);
     } else {
-      const decipher = createDecipheriv('aes-256-gcm', sessie.ontvangSleutel, iv);
+      const decipher = createDecipheriv('aes-256-gcm', sessie.ontvangSleutel, iv, { authTagLength: 16 });
       decipher.setAAD(aad);
       decipher.setAuthTag(tag);
       opgevuld = Buffer.concat([decipher.update(ct), decipher.final()]);

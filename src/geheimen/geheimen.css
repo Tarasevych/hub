@@ -170,6 +170,12 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
 .gm-sk-soort.is-gebruiker{border-color:color-mix(in srgb,var(--gm-ok) 45%,var(--gm-line));color:var(--gm-text)}
 .gm-sk-soort.is-offline{border-color:color-mix(in srgb,var(--gm-warn) 50%,var(--gm-line));color:var(--gm-text)}
 .gm-sk-soort.is-handtekening{border-color:color-mix(in srgb,var(--gm-accent) 45%,var(--gm-line));color:var(--gm-text)}
+.gm-sk-kwantum.is-q-pqc-bestand{border-color:color-mix(in srgb,var(--gm-ok) 55%,var(--gm-line));color:var(--gm-ok)}
+.gm-sk-kwantum.is-q-pqc-hybride{border-color:color-mix(in srgb,var(--gm-accent) 55%,var(--gm-line));color:var(--gm-text)}
+.gm-sk-kwantum.is-q-migratie-gepland{border-color:color-mix(in srgb,var(--gm-warn) 60%,var(--gm-line));color:var(--gm-warn)}
+.gm-sk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.gm-sk-chip{min-height:32px;padding:4px 10px;font-size:.8rem}
+.gm-sk-chip.is-actief{border-color:var(--gm-accent);background:color-mix(in srgb,var(--gm-accent) 16%,var(--gm-bg))}
 .gm-sk-rij dl{display:grid;gap:7px;margin:0;padding:0 12px 11px}
 .gm-sk-rij dl>div{display:grid;gap:1px}
 .gm-sk-rij dt{font-size:.74rem;color:var(--gm-muted)}

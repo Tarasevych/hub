@@ -14,8 +14,14 @@ import { createHash, createPublicKey, timingSafeEqual, verify as cryptoVerify } 
 export const KERN_VERSIE = 1;
 export const UITDAGING_MAX_MS = 5 * 60 * 1000;   // challenge hooguit 5 minuten geldig
 export const KLOK_SPELING_MS = 60 * 1000;          // speling tussen app- en rootklok
-export const ALGORITMEN = Object.freeze({ ES256: -7, EdDSA: -8, RS256: -257 });
-const TOEGESTANE_ALG = new Set([-7, -8, -257]);
+export const ALGORITMEN = Object.freeze({ ES256: -7, EdDSA: -8, RS256: -257, MLDSA44: -48, MLDSA65: -49, MLDSA87: -50 });
+const TOEGESTANE_ALG = new Set([-7, -8, -257, -48, -49, -50]);
+export const isPostkwantumCoseAlg = (alg) => alg === -48 || alg === -49 || alg === -50;
+const MLDSA_META = Object.freeze({
+  [-48]: { jwkAlg: "ML-DSA-44", rawLen: 1312, spkiPrefix: Buffer.from("30820532300b06096086480165030403110382052100", "hex") },
+  [-49]: { jwkAlg: "ML-DSA-65", rawLen: 1952, spkiPrefix: Buffer.from("308207b2300b0609608648016503040312038207a100", "hex") },
+  [-50]: { jwkAlg: "ML-DSA-87", rawLen: 2592, spkiPrefix: Buffer.from("30820a32300b060960864801650304031303820a2100", "hex") },
+});
 const DOELEN = new Set(["goedkeuren", "sleutel-toevoegen", "sleutel-verwijderen", "ai-beleid", "ssh-ca", "eigenaar-besluit"]);
 /** SSH-CA (18.10.2026): alleen de handelingen die toegang GEVEN vragen een root-passkey; uitzetten en intrekken niet. */
 export const SSH_CA_ACTIES = Object.freeze(["inrichten", "aan"]);
@@ -109,7 +115,7 @@ export function leesAuthData(buf) {
   return uit;
 }
 
-/** COSE_Key → { alg, jwk }. Alleen ES256 (P-256), EdDSA (Ed25519) en RS256 (≥ 2048 bit). */
+/** COSE_Key → { alg, jwk }. Ondersteunt ES256 (P-256), EdDSA (Ed25519), RS256 (≥ 2048 bit) en ML-DSA-44/65/87 (COSE kty=7 AKP). */
 export function coseNaarJwk(cose) {
   if (!(cose instanceof Map)) throw new Error("COSE_ONGELDIG");
   const kty = cose.get(1); const alg = cose.get(3);
@@ -123,6 +129,11 @@ export function coseNaarJwk(cose) {
     const crv = cose.get(-1); const x = cose.get(-2);
     if (kty !== 1 || crv !== 6 || !Buffer.isBuffer(x) || x.length !== 32) throw new Error("COSE_OKP");
     jwk = { kty: "OKP", crv: "Ed25519", x: b64u(x) };
+  } else if (isPostkwantumCoseAlg(alg)) {
+    const meta = MLDSA_META[alg];
+    const pub = cose.get(-1);
+    if (kty !== 7 || !Buffer.isBuffer(pub) || pub.length !== meta.rawLen) throw new Error("COSE_AKP");
+    jwk = { kty: "AKP", alg: meta.jwkAlg, pub: b64u(pub) };
   } else {
     const n = cose.get(-1); const e = cose.get(-2);
     if (kty !== 3 || !Buffer.isBuffer(n) || !Buffer.isBuffer(e) || n.length < 256 || n.length > 512 || e.length > 8) throw new Error("COSE_RSA");
@@ -136,6 +147,14 @@ export function coseNaarJwk(cose) {
 export function sleutelObject(sleutel) {
   const { alg, jwk } = sleutel || {};
   if (!TOEGESTANE_ALG.has(alg) || !jwk || typeof jwk !== "object") throw new Error("SLEUTEL_ONGELDIG");
+  if (isPostkwantumCoseAlg(alg)) {
+    const meta = MLDSA_META[alg];
+    if (jwk.kty !== "AKP" || jwk.alg !== meta.jwkAlg || typeof jwk.pub !== "string") throw new Error("SLEUTEL_ONGELDIG");
+    const raw = vanB64u(jwk.pub, 8192);
+    if (raw.length !== meta.rawLen) throw new Error("SLEUTEL_ONGELDIG");
+    const spki = Buffer.concat([meta.spkiPrefix, raw]);
+    return createPublicKey({ key: spki, format: "der", type: "spki" });
+  }
   const schoon = alg === -7 ? { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } : alg === -8 ? { kty: "OKP", crv: "Ed25519", x: jwk.x } : { kty: "RSA", n: jwk.n, e: jwk.e };
   if ((alg === -7 && (jwk.kty !== "EC" || jwk.crv !== "P-256")) || (alg === -8 && (jwk.kty !== "OKP" || jwk.crv !== "Ed25519")) || (alg === -257 && jwk.kty !== "RSA")) throw new Error("SLEUTEL_ONGELDIG");
   const obj = createPublicKey({ key: schoon, format: "jwk" });
@@ -277,12 +296,12 @@ export function verifieerAssertie({ assertie, verwachteUitdaging, rpId, origins,
     if (!rpIdOk(ad.rpIdHash, rpId)) return { ok: false, code: "RPID_ONJUIST" };
     if (!(ad.vlaggen & VLAG.UP)) return { ok: false, code: "GEEN_AANWEZIGHEID" };
     if (!(ad.vlaggen & VLAG.UV)) return { ok: false, code: "GEEN_VERIFICATIE" };
-    const handtekening = vanB64u(a.signature, 2048);
+    const handtekening = vanB64u(a.signature, isPostkwantumCoseAlg(sleutel.alg) ? 8192 : 2048);
     const sleutelObj = sleutelObject(sleutel);
     const data = Buffer.concat([authData, sha256(c.raw)]);
     let geldig = false;
     if (sleutel.alg === -7) geldig = cryptoVerify("sha256", data, { key: sleutelObj, dsaEncoding: "der" }, handtekening);
-    else if (sleutel.alg === -8) geldig = cryptoVerify(null, data, sleutelObj, handtekening);
+    else if (sleutel.alg === -8 || isPostkwantumCoseAlg(sleutel.alg)) geldig = cryptoVerify(null, data, sleutelObj, handtekening);
     else geldig = cryptoVerify("sha256", data, sleutelObj, handtekening);
     if (!geldig) return { ok: false, code: "HANDTEKENING_ONGELDIG" };
     return { ok: true, credentialId: sleutel.credentialId, vingerafdruk: vingerafdruk(sleutel), signCount: ad.signCount, vlaggen: ad.vlaggen, label: sleutel.label };

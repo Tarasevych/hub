@@ -26,6 +26,7 @@ import type {HerstelSectie} from './herstel/reserve';
 import {AanmeldWegenExtra} from './aanmelden/AanmeldWegenExtra'; /* IDENTITEIT-015 (aanmelden): «Повернути спосіб входу» і телефон (SMS) */
 const AanbiederCatalogus=lazy(()=>import('./aanmeld-vnext/onderdelen/CatalogusMetStijl')); /* IDENTITEIT-014: лише в розділі «Вхід» */
 const AndereMethoden=lazy(()=>import('./AndereAanmeldMethodenLaden')); /* IDENTITEIT-014: Telegram і розміщення; модуль конфігу читає window під час завантаження */
+const AccountPostkwantumSectie=lazy(()=>import('./postkwantum/AccountPostkwantumSectie')); /* PQC-001: постквантовий захист облікового запису (під прапорцем postkwantum-schild-v1) */
 
 type Method={id:string;kind?:string;enabled:boolean;configured:boolean;bound?:boolean;status:string;honest?:string};
 type Factor={id:string;enabled:boolean;enrolled:boolean;status:string;honest?:string;remaining?:number;phone?:string;count?:number;createdAt?:number;bekekenOp?:number};
@@ -271,6 +272,7 @@ export function AccessPlanePanels(p:Props){
     {(toonHerstel||(toonBeveiliging&&recovery.length>0))&&<HerstelcodesSectie lang={lang} context={p.context} codes={recovery} busy={busy} nieuweHerstelcodes={p.nieuweHerstelcodes} recoverySaved={p.recoverySaved} onChange={()=>void p.load()}/>}
     {toonHerstel&&<Scenarios lang={lang} context={p.context} data={data} busy={busy} onKies={kies} totpUitschakelen={p.totpUitschakelen} nieuweHerstelcodes={p.nieuweHerstelcodes}/>}
     {toonBeveiliging&&<SleutelkluisSectie lang={lang} context={p.context}/>}
+    {toonBeveiliging&&<Suspense fallback={null}><AccountPostkwantumSectie lang={lang} context={p.context}/></Suspense>}
     {toonBeveiliging&&<Toegangscodes lang={lang} context={p.context}/>}
     {toonHerstel&&p.tempPassword&&<div className='access-plane-subrow access-plane-recovery-codes' {...verborgenVoorAi}><strong>{tr(lang,'Тимчасовий пароль','Tijdelijk wachtwoord')}</strong><code className='access-plane-mono'>{p.tempPassword}</code></div>}
   </div>;

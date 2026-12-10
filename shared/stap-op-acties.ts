@@ -20,6 +20,7 @@ export const ACTIE_PER_PAD: ReadonlyArray<readonly [RegExp, string]> = [
   [/\/totp\/(disable|uitschakelen)/, 'totp-uitschakelen'], [/\/totp\//, 'totp-wijzigen'], [/\/(password|codewoord)\b/, 'wachtwoord'],
   [/export/, 'export'], [/(account|user)s?\/(delete|verwijder)/, 'account-verwijderen'], [/\/admin\b|\/beheer\b/, 'beheer'],
   [/\/(geheim|geheimen|secret|secrets|vault|sleutel|sleutels|sleutelkluis)\b/, 'onbekend'],
+  [/\/postkwantum\/(sleutel-roteren|sleutel-maken|capsule-openen)\b/, 'onbekend'],
   [/\/profiel\/(verwantschap\/(samenvoegen|herstellen|verwijder-extra)|inactiviteit\/instellen)$/, 'onbekend'],
   [/\/(verwijderen|verwijder|delete|intrekken|revoke|wissen)\b/, 'onbekend'],
   [/\/(ssh|ssh-ca|terminal|impersonatie|ondersteuning|tech-ruimtes|remote|bureaublad|ontgrendel|ontgrendeling)\b/, 'onbekend'],

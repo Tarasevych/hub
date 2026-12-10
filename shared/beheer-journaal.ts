@@ -21,7 +21,7 @@ export type Categorie = { id: CategorieId; uk: string; nl: string; patroon: stri
 export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'uitrol', uk: 'Оновлення сайту', nl: 'Uitrol', patroon: '^(uitrol_|uitrol\\.|owner\\.uitrol\\.|goedkeur_|owner\\.admin\\.updates|mcp_server_opdracht_|server\\.)' },
   { id: 'tech', uk: 'Технічний профіль', nl: 'Technisch profiel', patroon: '^(owner\\.tech\\.|owner\\.ruimte\\.|owner\\.flags\\.|owner\\.ondersteuning\\.|owner\\.impersonatie\\.|klimop_|verdeelde_opslag\\.|orch_|eigenaar_besluit_|owner\\.beleid\\.|owner\\.domein\\.(dns|rdap)\\.)' },
-  { id: 'geheimen', uk: 'Секрети та ключі', nl: 'Geheimen en sleutels', patroon: '(^secret\\.|^sleutelkluis\\.|vault|google-contour|owner\\.app\\.geheim|owner\\.api\\.|api-platform|mcp_(console|backup|archive))' },
+  { id: 'geheimen', uk: 'Секрети та ключі', nl: 'Geheimen en sleutels', patroon: '(^secret\\.|^sleutelkluis\\.|vault|google-contour|owner\\.app\\.geheim|owner\\.api\\.|api-platform|mcp_(console|backup|archive)|owner\\.postkwantum\\.)' },
   { id: 'ai', uk: 'ШІ та агенти', nl: 'AI en agenten', patroon: '^(ai_|owner\\.mcp\\.|externe-mcp\\.|owner\\.ai\\.|owner\\.agent\\.|agent\\.(grant|policy)\\.|owner\\.connector|agent_|agent\\.|beheer\\.agent\\.|browser\\.invoke|ai_beleid|owner\\.extensie\\.|owner\\.vaardigheden\\.|koppeling_gewijzigd$)' },
   { id: 'apparaten', uk: 'Пристрої та термінал', nl: 'Apparaten en terminal', patroon: '^(owner\\.terminal\\.|owner\\.remote\\.|owner\\.apparaat\\.|apparaat\\.|owner\\.ssh-ca\\.|owner\\.browser\\.(enabled|grant)|owner\\.admin\\.device)' },
   { id: 'diagnose', uk: 'Діагностика', nl: 'Diagnose', patroon: '^(diag\\.|admin\\.diagnostiek|owner\\.diagnose|owner\\.admin\\.diagnostics|owner\\.siem|zoek\\.index\\.|owner\\.zoek\\.|owner\\.systeem\\.verbinding\\.|server_storing$|netwerk_offline$|verbinding_hersteld$)' },
@@ -950,6 +950,14 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'vitrine.aanbod.bestelling': ['Оформлено замовлення з картки вітрини в CRM', 'Bestelling via aanbodkaart vastgelegd in CRM'],
   'vitrine.aanbod.afspraak_doorverwezen': ['Переведено відвідувача з картки вітрини на бронювання зустрічі', 'Bezoeker vanuit aanbodkaart doorgestuurd naar afspraak'],
   'owner.meldingen.kritiek.telegram': ['Надіслано критичне сповіщення в Telegram (за згодою)', 'Kritieke melding naar Telegram verzonden (opt-in)'],
+  'owner.postkwantum.audit.uitgevoerd': ['Виконано паралельний постквантовий аудит піддоменів і вузлів', 'Parallelle postkwantum-audit van subdomeinen en knooppunten uitgevoerd'],
+  'owner.postkwantum.beleid.opgeslagen': ['Оновлено політику постквантового захисту сайту', 'Postkwantum-beveiligingsbeleid van de site bijgewerkt'],
+  'owner.postkwantum.sleutel.geroteerd': ['Ротовано гібридний ключ атестації щита (X25519 + ML-KEM-768 / Ed25519 + ML-DSA-65)', 'Hybride attestatiesleutel geroteerd (X25519 + ML-KEM-768 / Ed25519 + ML-DSA-65)'],
+  'owner.postkwantum.account_beleid.opgeslagen': ['Оновлено особисту постквантову політику облікового запису', 'Persoonlijk postkwantumbeleid van het account bijgewerkt'],
+  'owner.postkwantum.account_sleutel.aangemaakt': ['Створено особистий гібридний ключ для постквантових капсул', 'Persoonlijke hybride sleutel voor postkwantumcapsules aangemaakt'],
+  'owner.postkwantum.capsule.verzegeld': ['Запечатано постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) verzegeld'],
+  'owner.postkwantum.capsule.geopend': ['Розшифровано постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) geopend'],
+  'owner.postkwantum.geweigerd': ['Відхилено дію постквантового щита без потрібного підтвердження', 'Actie van het postkwantumschild geweigerd bij gebrek aan bevestiging'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

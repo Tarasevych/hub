@@ -151,7 +151,11 @@ async function uitdagingBestaat(soort: string, sleutel: string, aanbieder: strin
 }
 
 function externKeuzeSleutel(): Buffer {
-  const bron = String(process.env.SESSION_SECRET || process.env.OWNER_VAULT_ENCRYPTION_KEY_V1 || 'mijn-ruimte-dev-keuze').trim();
+  const bron = String(process.env.SESSION_SECRET || process.env.OWNER_VAULT_ENCRYPTION_KEY_V1 || '').trim();
+  if (!bron) {
+    if (process.env.NODE_ENV === 'production') throw new Error('EXTERN_KEUZE_SLEUTEL_ONTBREEKT');
+    return createHash('sha256').update('extern-keuze:mijn-ruimte-dev-keuze').digest();
+  }
   return createHash('sha256').update(`extern-keuze:${bron}`).digest();
 }
 
@@ -221,6 +225,7 @@ async function externKeuzeInnemen(sleutel: string): Promise<{ aanbieder: string;
 function zegelKeuze(obj: unknown): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', externKeuzeSleutel(), iv);
+  cipher.setAAD(Buffer.from('aanmelden-extern-keuze-v1', 'utf8'));
   const ct = Buffer.concat([cipher.update(JSON.stringify(obj), 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString('base64url')}.${ct.toString('base64url')}.${tag.toString('base64url')}`;
@@ -228,10 +233,16 @@ function zegelKeuze(obj: unknown): string {
 
 function ontzegelKeuze<T>(pak: string): T | null {
   try {
-    const [ivB, ctB, tagB] = String(pak || '').split('.');
+    const delen = String(pak || '').split('.');
+    if (delen.length !== 3) return null;
+    const [ivB, ctB, tagB] = delen;
     if (!ivB || !ctB || !tagB) return null;
-    const dec = createDecipheriv('aes-256-gcm', externKeuzeSleutel(), Buffer.from(ivB, 'base64url'));
-    dec.setAuthTag(Buffer.from(tagB, 'base64url'));
+    const iv = Buffer.from(ivB, 'base64url');
+    const tag = Buffer.from(tagB, 'base64url');
+    if (iv.length !== 12 || tag.length !== 16) return null;
+    const dec = createDecipheriv('aes-256-gcm', externKeuzeSleutel(), iv, { authTagLength: 16 });
+    dec.setAAD(Buffer.from('aanmelden-extern-keuze-v1', 'utf8'));
+    dec.setAuthTag(tag);
     const raw = Buffer.concat([dec.update(Buffer.from(ctB, 'base64url')), dec.final()]).toString('utf8');
     return JSON.parse(raw) as T;
   } catch {
