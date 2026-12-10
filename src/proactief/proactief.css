@@ -1,0 +1,70 @@
+/* PROACTIEF-003 (10.12.2026) — ПАІ-schermen. Alleen tokens van de site (src/ontwerp/tokens.css), geen eigen kleuren.
+   Telefoon eerst: alles in één kolom, raakvlakken minstens var(--tik-hoogte); slanke schakelaars met kleine opvulling. */
+.pai { display: grid; gap: 12px; color: var(--text); max-width: 760px; }
+.pai-kop { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.pai-sub { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.pai-blok { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.pai-blok > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: var(--tik-hoogte); font-weight: 600; }
+.pai-blok > summary::-webkit-details-marker { display: none; }
+.pai-blok > summary::after { content: '\25BE'; margin-left: auto; color: var(--muted); }
+.pai-blok:not([open]) > summary::after { content: '\25B8'; }
+.pai-blok h3, .pai-blok h4 { margin: 0; font-size: .98rem; display: flex; align-items: center; gap: 6px; }
+.pai-rij { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pai-rij > .pai-groei { flex: 1 1 180px; min-width: 0; }
+.pai-klein { font-size: .85rem; color: var(--muted); line-height: 1.35; margin: 0; }
+.pai-knop { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: var(--tik-hoogte); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
+.pai-knop:disabled { opacity: .55; cursor: not-allowed; }
+.pai-knop.hoofd { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.pai-knop.gevaar { border-color: var(--danger); color: var(--danger); }
+.pai-knop:focus-visible, .pai-chip:focus-visible, .pai-schakel:focus-visible, .pai-motor:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* strijk met vijf termijnen: compact, één regel op de telefoon met scrollen als het niet past */
+.pai-strijk { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0; }
+.pai-chip { flex: 0 0 auto; min-height: var(--tik-hoogte); padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
+.pai-chip[aria-checked='true'] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+/* slanke schakelaar: 34×18, maar het raakvlak (label) is de hele rij */
+.pai-schakel { appearance: none; width: 34px; height: 18px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; margin: 0; flex: 0 0 auto; transition: background .15s; }
+.pai-schakel::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: transform .15s; }
+.pai-schakel:checked { background: var(--accent); }
+.pai-schakel:checked::after { transform: translateX(16px); }
+.pai-schakel-rij { display: flex; align-items: center; gap: 10px; min-height: var(--tik-hoogte); cursor: pointer; }
+.pai-uitroep { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--warn); color: var(--text-on-vlak); font-weight: 700; font-size: .8rem; flex: 0 0 auto; }
+.pai-risico { border-left: 3px solid var(--warn); padding: 6px 8px; background: var(--surface); border-radius: 6px; font-size: .85rem; line-height: 1.4; margin: 0; }
+.pai-status { font-size: .85rem; margin: 0; min-height: 1.2em; }
+.pai-status[data-stand='mislukt'] { color: var(--danger); }
+.pai-status[data-stand='gelukt'] { color: var(--ok); }
+.pai-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: .78rem; border: 1px solid var(--line); background: var(--surface); }
+.pai-badge[data-soort='goed'] { border-color: var(--ok); }
+.pai-badge[data-soort='let'] { border-color: var(--warn); }
+.pai-badge[data-soort='fout'] { border-color: var(--danger); }
+/* motorkaarten */
+.pai-motoren { display: grid; gap: 8px; }
+@media (min-width: 720px) { .pai-motoren { grid-template-columns: repeat(3, 1fr); } }
+.pai-motor { text-align: left; display: grid; gap: 6px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.pai-motor[aria-checked='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.pai-motor[aria-disabled='true'] { cursor: not-allowed; }
+.pai-motor strong { font-size: .95rem; }
+.pai-motor .pai-data { font-size: .82rem; color: var(--muted); line-height: 1.35; }
+.pai-veld { display: grid; gap: 4px; font-size: .88rem; }
+.pai-veld input, .pai-veld select, .pai-veld textarea { min-height: var(--tik-hoogte); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--surface); color: var(--text); font: inherit; }
+.pai-veld textarea { padding: 8px 10px; min-height: 80px; resize: vertical; }
+.pai-velden { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+/* wizard: volledig scherm (venster, geen knop; staat in scripts/plaatsing-vaste-elementen.json) */
+.pai-wizard-laag { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: grid; place-items: stretch; }
+.pai-wizard { background: var(--panel); color: var(--text); display: grid; grid-template-rows: auto 1fr auto; height: 100%; max-height: 100dvh; width: 100%; max-width: 760px; margin: 0 auto; }
+.pai-wizard-kop { padding: 12px 14px 8px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.pai-wizard-balk { height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.pai-wizard-balk > span { display: block; height: 100%; background: var(--accent); }
+.pai-wizard-inhoud { overflow-y: auto; padding: 12px 14px; display: grid; gap: 12px; align-content: start; }
+.pai-wizard-voet { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+/* kaarten (meldingen, journaal, briefing) */
+.pai-kaart { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.pai-kaart-kop { display: flex; gap: 8px; align-items: flex-start; }
+.pai-kaart-kop svg { flex: 0 0 auto; margin-top: 2px; }
+.pai-kaart-titel { font-weight: 600; font-size: .95rem; line-height: 1.3; margin: 0; }
+.pai-knoppen { display: flex; flex-wrap: wrap; gap: 6px; }
+.pai-details { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; font-size: .85rem; margin: 0; }
+.pai-details dt { color: var(--muted); }
+.pai-details dd { margin: 0; overflow-wrap: anywhere; }
+.pai-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pai-filter { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (max-width: 400px) { .pai-blok { padding: 8px 10px; } .pai-knop { padding: 0 10px; } }

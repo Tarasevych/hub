@@ -21,7 +21,8 @@ export const LIMITS = {
 
 export interface TokenRow {
   id: string; user_id: string; client_id: string; client_name: string; scope: string;
-  access_expires_at: Date; refresh_expires_at: Date; created_at: Date; last_used_at: Date | null; revoked_at: Date | null;
+  /** null = zonder einde (duur 'altijd', TERMIJN-001). */
+  access_expires_at: Date | null; refresh_expires_at: Date | null; created_at: Date; last_used_at: Date | null; revoked_at: Date | null;
   duur?: string | null;
   /** Ruimte van de verbinding (0042, shared/ai-ruimte.ts): 'prive' of 'technisch'; oud = prive. */
   ruimte?: string | null;
@@ -124,12 +125,12 @@ export async function consumeCode(codeHash: string): Promise<(AuthRow & { client
 
 export async function countActiveGrants(userId: string): Promise<number> {
   return (await q(
-    `SELECT count(*)::int AS n FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now()`,
+    `SELECT count(*)::int AS n FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`,
     [userId])).rows[0].n;
 }
 
 /** Levensduur in seconden: gekozen duur (shared/ai-verbinding.ts), of de oude vaste waarden voor grants zonder keuze (NULL). */
-export function levensduur(duur: string | null | undefined): { accessSec: number; refreshSec: number } {
+export function levensduur(duur: string | null | undefined): { accessSec: number | null; refreshSec: number | null } {
   if (!isDuurId(duur)) return { accessSec: LIMITS.accessTtlSec, refreshSec: LIMITS.refreshTtlDays * 86400 };
   const d = duurVan(duur);
   return { accessSec: accessSeconden(d), refreshSec: refreshSeconden(d) };
@@ -142,7 +143,8 @@ export async function insertToken(t: {
   const r = await q(
     `INSERT INTO app.mcp_oauth_tokens
        (user_id, client_id, client_name, scope, access_hash, refresh_hash, access_expires_at, refresh_expires_at, duur, ruimte, agent)
-     VALUES ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7), now() + make_interval(secs => $8), $9, $10, $11) RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::int IS NULL THEN NULL ELSE now() + make_interval(secs => $7::int) END,
+             CASE WHEN $8::int IS NULL THEN NULL ELSE now() + make_interval(secs => $8::int) END, $9, $10, $11) RETURNING id`,
     [t.userId, t.clientId, t.clientName, t.scope, t.accessHash, t.refreshHash, l.accessSec, l.refreshSec, isDuurId(t.duur) ? t.duur : null, ruimteOf(t.ruimte), t.agent ?? null]);
   return String(r.rows[0]?.id ?? '');
 }
@@ -163,7 +165,7 @@ export async function userMayUseConnector(userId: string): Promise<boolean> {
 export async function findByAccessHash(accessHash: string): Promise<TokenRow | null> {
   const { rows } = await q(
     `UPDATE app.mcp_oauth_tokens SET last_used_at = now()
-      WHERE access_hash = $1 AND revoked_at IS NULL AND access_expires_at > now() AND refresh_expires_at > now()
+      WHERE access_hash = $1 AND revoked_at IS NULL AND (access_expires_at IS NULL OR access_expires_at > now()) AND (refresh_expires_at IS NULL OR refresh_expires_at > now())
       RETURNING id, user_id, client_id, client_name, scope, access_expires_at, refresh_expires_at, created_at, last_used_at, revoked_at, ruimte, agent`,
     [accessHash]);
   return rows[0] ?? null;
@@ -183,11 +185,14 @@ export async function rotateRefresh(clientId: string, oldHash: string, newRefres
   const { rows } = await q(
     `UPDATE app.mcp_oauth_tokens
         SET prev_refresh_hash = refresh_hash, refresh_hash = $3, access_hash = $4,
-            refresh_expires_at = LEAST(now() + make_interval(secs => $6), venster_vanaf + make_interval(secs => $6)),
-            access_expires_at = LEAST(now() + make_interval(secs => $5), venster_vanaf + make_interval(secs => $6)),
+            -- TERMIJN-001: $6 NULL («Безстроково») = geen einde en geen venster; vernieuwen (rotatie) blijft gewoon werken.
+            refresh_expires_at = CASE WHEN $6::int IS NULL THEN NULL ELSE LEAST(now() + make_interval(secs => $6::int), venster_vanaf + make_interval(secs => $6::int)) END,
+            access_expires_at = CASE WHEN $5::int IS NULL THEN (CASE WHEN $6::int IS NULL THEN NULL ELSE venster_vanaf + make_interval(secs => $6::int) END)
+                                     WHEN $6::int IS NULL THEN now() + make_interval(secs => $5::int)
+                                     ELSE LEAST(now() + make_interval(secs => $5::int), venster_vanaf + make_interval(secs => $6::int)) END,
             last_used_at = now()
-      WHERE refresh_hash = $2 AND client_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now()
-        AND venster_vanaf + make_interval(secs => $6) > now()
+      WHERE refresh_hash = $2 AND client_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())
+        AND ($6::int IS NULL OR venster_vanaf + make_interval(secs => $6::int) > now())
       RETURNING id, user_id, scope, duur`,
     [clientId, oldHash, newRefreshHash, newAccessHash, l.accessSec, l.refreshSec]);
   return rows[0] as { id: string; user_id: string; scope: string; duur: string | null } | undefined ?? null;
@@ -212,7 +217,7 @@ export async function revokeByToken(clientId: string, tokenHash: string): Promis
 export async function listGrants(userId: string): Promise<TokenRow[]> {
   const { rows } = await q(
     `SELECT id, user_id, client_id, client_name, scope, access_expires_at, refresh_expires_at, created_at, last_used_at, revoked_at, duur, ruimte, agent
-       FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND refresh_expires_at > now()
+       FROM app.mcp_oauth_tokens WHERE user_id = $1 AND revoked_at IS NULL AND (refresh_expires_at IS NULL OR refresh_expires_at > now())
       ORDER BY created_at DESC`, [userId]);
   return rows;
 }
@@ -222,7 +227,7 @@ export async function listGrantHistory(userId: string, dagen = 90): Promise<Toke
   const { rows } = await q(
     `SELECT id, user_id, client_id, client_name, scope, access_expires_at, refresh_expires_at, created_at, last_used_at, revoked_at, duur, ruimte, agent
        FROM app.mcp_oauth_tokens WHERE user_id = $1 AND (revoked_at IS NULL OR revoked_at > now() - make_interval(days => $2))
-        AND (refresh_expires_at > now() - make_interval(days => $2))
+        AND (refresh_expires_at IS NULL OR refresh_expires_at > now() - make_interval(days => $2))
       ORDER BY created_at DESC LIMIT 100`, [userId, dagen]);
   return rows;
 }

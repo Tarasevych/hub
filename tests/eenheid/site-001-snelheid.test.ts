@@ -1005,7 +1005,7 @@ export async function main(): Promise<number> {
     };
 
     check('Тонкі капсульні кнопки фільтрів сповіщень (25 px), згортана палітра всіх 15 видів/служб з автозгортанням при виборі та брендове оформлення кнопок GitHub/Telegram/Gmail (MeldingenPortaal.tsx / meldingen-ecosysteem.css / shared/meldingen-puls/kern.ts): 1) за замовчуванням панель фільтрів згорнута в один тонкий рядок (typeFilterOpen=false, data-type-lade-open, data-qa-id="puls-type-trekker") із компактною капсулою сортування (width: auto; max-width: 122px; min-height: 25px) та капсулою очищення прочитаних (height: 25px); 2) розкривна палітра PULS_TYPE_FILTERS (15 видів і служб: alle, beveiliging, telegram, github, uitrol, mail, ai, systeem, cloud, mcp, huis, pc_agent, extensie, app, pagina) використовує офіційні логотипи <Merk> (github, telegram, gmail, gemini, docker, googledrive, homeassistant, passkey) та автоматично згортається після вибору будь-якого фільтра (setTypeFilterOpen(false)); 3) селектори підвищеної специфічності (.mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab) захищають кнопки-капсули та кнопку Спокійного зведення (.puls-knop-overzicht) від роздування до 44 px на мобільному екрані',
-      PULS_TYPE_FILTERS.length === 15
+      PULS_TYPE_FILTERS.length === 16 // PROACTIEF-003: + «AI-асистент» (kanaal proactief)
       && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'github' && f.merkSleutel === 'github' && f.stijl === 'github')
       && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'telegram' && f.merkSleutel === 'telegram' && f.stijl === 'telegram')
       && PULS_TYPE_FILTERS.some((f) => f.sleutel === 'uitrol' && f.stijl === 'uitrol')

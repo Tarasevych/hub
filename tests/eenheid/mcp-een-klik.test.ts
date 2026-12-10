@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DUREN, accessSeconden, duur, duurVoorKlant, klantVan, redirectPast, redirectSoort } from '../../shared/ai-verbinding';
+import { DUREN, accessSeconden, refreshSeconden, duur, duurVoorKlant, klantVan, redirectPast, redirectSoort } from '../../shared/ai-verbinding';
 import { checker } from './hulp/nep-google';
 
 const ISS = 'https://mcp.example.test';
@@ -29,8 +29,8 @@ export async function main(): Promise<number> {
   check('redirectSoort: extra adres van de eigenaar (exact en voorvoegsel /)', redirectSoort('https://ai.example.org/cb', ['https://ai.example.org/cb']) === 'web' && redirectSoort('https://ai.example.org/x/y', ['https://ai.example.org/x/']) === 'web' && redirectSoort('https://ai.example.org/z', ['https://ai.example.org/x/']) === null && redirectSoort('http://ai.example.org/cb', ['http://ai.example.org/cb']) === null);
   check('redirectPast: loopback zonder poort, verder exact', redirectPast(['http://127.0.0.1/cb'], 'http://127.0.0.1:5555/cb') && !redirectPast(['http://127.0.0.1/cb'], 'http://localhost:5555/cb') && !redirectPast(['https://grok.com/cb'], 'https://grok.com/cb2'));
   check('klantVan: namen van klanten', klantVan('Grok') === 'grok' && klantVan('Claude Code') === 'claude' && klantVan('Cursor (через сайт)') === 'cursor' && klantVan('OpenAI ChatGPT') === 'chatgpt' && klantVan('Visual Studio Code') === 'copilot' && klantVan('iets') === 'overig' && klantVan('') === 'overig');
-  check('duur: standaard 1 uur; onbekend → standaard; «altijd» = 100 jaar', duurVoorKlant({}, 'grok') === '1u' && duurVoorKlant({ grok: '7d' }, 'grok') === '7d' && duurVoorKlant({ grok: 'nooit' }, 'grok') === '1u' && duurVoorKlant({ '*': '8u' }, 'cursor') === '8u' && accessSeconden(duur('altijd')) > 99 * 365 * 86400 && accessSeconden(duur('1u')) === 3600);
-  check('duur: lange keuzes vragen een verse aanmelding', DUREN.filter((d) => d.lang).map((d) => d.id).join(',') === '7d,30d,altijd');
+  check('duur: standaard 1 uur; onbekend → standaard; «altijd» = zonder einde (null, TERMIJN-001)', duurVoorKlant({}, 'grok') === '1u' && duurVoorKlant({ grok: '7d' }, 'grok') === '7d' && duurVoorKlant({ grok: 'nooit' }, 'grok') === '1u' && duurVoorKlant({ '*': '8u' }, 'cursor') === '8u' && accessSeconden(duur('altijd')) === null && refreshSeconden(duur('altijd')) === null && accessSeconden(duur('1u')) === 3600);
+  check('duur: lange keuzes vragen een verse aanmelding', DUREN.filter((d) => d.lang).map((d) => d.id).join(',') === '7d,30d,90d,altijd');
 
   // ---------------------------------------------------------------- keep-alive tegen 502 via cloudflared (90 s)
   const start = readFileSync('server/start.ts', 'utf8');
@@ -196,7 +196,7 @@ export async function main(): Promise<number> {
     j = await json(await intern('/intern/besluit', { rid: rid3, approve: true, duur: 'altijd', wie: { id: 'u1' } }));
     const code3 = new URL(j.redirect).searchParams.get('code') || '';
     const t3 = await json(await post('/oauth/token', form({ grant_type: 'authorization_code', client_id: cursor.client_id, code: code3, redirect_uri: 'cursor://anysphere.cursor-mcp/oauth/callback', code_verifier: p2.v })));
-    check('«безстроково»: toegangstoken van ~100 jaar, werkt op elke deur (geen resource gevraagd)', t3?.expires_in > 99 * 365 * 86400 && (await rpc('/Grok', t3.access_token, { jsonrpc: '2.0', id: 1, method: 'ping' })).status === 200);
+    check('«безстроково»: toegangstoken zonder einde (geen expires_in), werkt op elke deur (geen resource gevraagd)', t3?.access_token && t3.expires_in === undefined && (await rpc('/Grok', t3.access_token, { jsonrpc: '2.0', id: 1, method: 'ping' })).status === 200);
 
     // ---- handmatig met het deurtoken (de oude weg blijft)
     const p4 = pk();
@@ -286,7 +286,7 @@ async function connectorDeel(check: (n: string, ok: boolean, i?: string) => void
     const dec2 = await c.consentDecide(U, rid2, true, 'altijd');
     const code2 = 'redirect' in dec2 ? new URL(dec2.redirect).searchParams.get('code') || '' : '';
     const t3 = body(await c.token(new URLSearchParams({ grant_type: 'authorization_code', code: code2, code_verifier: v, client_id: reg.client_id, redirect_uri: red }).toString()));
-    check('connector: «безстроково» in het venster → ~100 jaar', t3.expires_in > 99 * 365 * 86400);
+    check('connector: «безстроково» in het venster → zonder einde (geen expires_in)', !!t3.access_token && t3.expires_in === undefined);
     const r = await c.rpcPost(`Bearer ${t3.access_token}`, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }));
     check('connector: dat token werkt', r.statusCode === 200);
 

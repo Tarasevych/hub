@@ -4,6 +4,7 @@
 //   • de zes knoppen «Підключити <ШІ>» herhaalden de lijst «Конектори»; de weg per AI loopt nu via het bord «Картки підключення»
 //     (AgentBord, met «Сторінка цього ШІ» → #agent/<slug>), dat hier in «Підключити ШІ» zit in plaats van als los blok erboven;
 //   • de kop van het tabblad staat in de rand van de pagina (AgentenPagina), dus hier geen tweede titel.
+import { SamenhangBlok } from '../gedeeld/Samenhang';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, Copy, ExternalLink, KeyRound, SlidersHorizontal, Sparkles, Trash2, Wrench } from 'lucide-react';
 import { api } from '../platform/client';
@@ -13,7 +14,7 @@ import { Logo, Section, type Tr } from '../mcp-ui';
 import McpToolsPanel from '../McpHulpmiddelenPaneel';
 import AiToegangTab from './AiToegangTab';
 import AgentBord from './AgentBord';
-import { aiEigenaar, aiLogo, isoMs, type DeurToken, type OauthVerbinding, type Overzicht } from './gegevens';
+import { aiEigenaar, aiLogo, isoMs, type DeurToken, type OauthVerbinding, type Overzicht, tokenLevend } from './gegevens';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Knop, Melding, Rij, Tech, Tijd, useActies } from './ui';
 import { CLAUDE_CONNECTORS_URL } from './verbind-recepten';
 import './agenten-kern-maquette.css';
@@ -33,7 +34,7 @@ export default function TabAi({ tr, overzicht, tokens, naActie, item, kies, call
   const [gekopieerd, setGekopieerd] = useState(false);
   const alle: Item[] = useMemo(() => [
     ...(overzicht?.oauth ?? []).map((g) => ({ sleutel: `oauth:${g.id}`, soort: 'oauth' as const, naam: g.clientName, laatst: g.lastUsedAt, sinds: g.createdAt, actief: g.status === 'active', oauth: g })),
-    ...(tokens ?? []).map((t) => ({ sleutel: `token:${t.id}`, soort: 'token' as const, naam: t.name, laatst: isoMs(t.lastSeenAt), sinds: isoMs(t.createdAt), actief: !t.revokedAt && (isoMs(t.expiresAt) ?? 0) > Date.now(), token: t })),
+    ...(tokens ?? []).map((t) => ({ sleutel: `token:${t.id}`, soort: 'token' as const, naam: t.name, laatst: isoMs(t.lastSeenAt), sinds: isoMs(t.createdAt), actief: tokenLevend(t), token: t })),
   ], [overzicht, tokens]);
   const sorteren = (l: Item[]) => [...l].sort((a, b) => sorteer === 'naam' ? a.naam.localeCompare(b.naam) : sorteer === 'datum' ? (b.sinds ?? 0) - (a.sinds ?? 0) : (b.laatst ?? 0) - (a.laatst ?? 0));
   const actief = sorteren(alle.filter((x) => x.actief));
@@ -95,7 +96,7 @@ export default function TabAi({ tr, overzicht, tokens, naActie, item, kies, call
             [tr('Що саме дозволено', 'Wat precies mag'), tr('інструменти сайту за налаштуваннями нижче («Що ШІ може робити»); дії на пристроях — лише за дозволами пристрою', 'hulpmiddelen van de site volgens de instellingen hieronder ("Wat de AI mag"); acties op apparaten alleen met de toestemmingen van het apparaat')],
             [tr('Підключено', 'Verbonden'), exact(g.createdAt)],
             [tr('Остання активність', 'Laatste activiteit'), g.lastUsedAt ? <>{exact(g.lastUsedAt)} (<Tijd ms={g.lastUsedAt} tr={tr} />)</> : tr('ще ні разу', 'nog nooit')],
-            [tr('Маркер доступу діє до', 'Toegangstoken geldig tot'), exact(g.accessExpiresAt)],
+            [tr('Маркер доступу діє до', 'Toegangstoken geldig tot'), g.accessExpiresAt === null ? tr('Завжди (без кінця)', 'Altijd (zonder einde)') : exact(g.accessExpiresAt)],
             [tr('Підключення діє до', 'Verbinding geldig tot'), exact(g.expiresAt)],
             g.revokedAt ? [tr('Відкликано', 'Ingetrokken'), exact(g.revokedAt)] : null,
             [tr('Стан', 'Stand'), g.status === 'active' ? tr('активне', 'actief') : g.status === 'revoked' ? tr('відкликано', 'ingetrokken') : g.status === 'expired' ? tr('строк минув', 'verlopen') : g.status],
@@ -109,7 +110,7 @@ export default function TabAi({ tr, overzicht, tokens, naActie, item, kies, call
             [tr('Викликів', 'Aanroepen'), String(t.calls)],
             [tr('Створено', 'Gemaakt'), exact(isoMs(t.createdAt))],
             [tr('Остання активність', 'Laatste activiteit'), exact(isoMs(t.lastSeenAt))],
-            [tr('Діє до', 'Geldig tot'), exact(isoMs(t.expiresAt))],
+            [tr('Діє до', 'Geldig tot'), t.expiresAt == null ? tr('безстроково', 'zonder einde') : exact(isoMs(t.expiresAt))],
             t.revokedAt ? [tr('Відкликано', 'Ingetrokken'), exact(isoMs(t.revokedAt))] : null,
           ]} />
         ) : null}
@@ -127,6 +128,7 @@ export default function TabAi({ tr, overzicht, tokens, naActie, item, kies, call
 
   return (
     <div className='ag-tab' data-tab-inhoud='ai'>
+      <SamenhangBlok plek='mcp' taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} />
       {toolPending.length ? (
         <p className='ag-melding ag-melding-wacht' role='status' data-ai-wacht={toolPending.length}>
           <AlertTriangle aria-hidden='true' />

@@ -1,5 +1,8 @@
 // Дошка підключення ШІ на ai.*/connections. Картка розгортається панеллю з горизонтальними вкладками.
 // MCP — лише спосіб, якщо каталог клієнта його має. Двері сервера й технічні інструменти сюди не входять.
+import { TokenTermijnKiezer } from '../gedeeld/TokenTermijn';
+import { useTokenTermijnen } from '../gedeeld/useServerTermijnen';
+import { resterendTekst } from '../../shared/toestemming-termijn';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy, Plug } from 'lucide-react';
 import { api } from '../platform/client';
@@ -84,6 +87,8 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
   const [open, setOpen] = useState<BordKlantId | ''>('');
   const [tab, setTab] = useState<TabId>('kaart');
   const [token, setToken] = useState('');
+  const [termijn, setTermijn] = useState('');
+  const tokenOpties = useTokenTermijnen();
   const [melding, setMelding] = useState('');
   const [bezig, setBezig] = useState('');
   const rooster = useRef<HTMLDivElement>(null);
@@ -109,6 +114,7 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
   const openKaart = (id: BordKlantId, aan: boolean) => {
     if (!aan) return;
     setToken('');
+    setTermijn('');
     setMelding('');
     if (open === id) { setOpen(''); return; }
     setOpen(id);
@@ -130,10 +136,11 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
 
   const maakToken = () => {
     if (!gekozen) return;
+    if (!termijn) { setMelding(tr('Оберіть строк дії ключа.', 'Kies hoe lang de sleutel geldt.')); return; }
     setBezig('token');
     setMelding('');
-    api.post('/api/owner/ai-bord/token', { ...sessionBody(dienst()), klant: gekozen.id, naam: gekozen.naam })
-      .then((r) => { setToken(String(r.data?.token?.token || '')); setMelding(tr('Ключ підключення MCP показано один раз. Скопіюйте його зараз.', 'Het token wordt één keer getoond. Kopieer het nu.')); })
+    api.post('/api/owner/ai-bord/token', { ...sessionBody(dienst()), klant: gekozen.id, naam: gekozen.naam, termijn })
+      .then((r) => { setToken(String(r.data?.token?.token || '')); const e = r.data?.token?.expiresAt as string | null | undefined; setMelding(tr('Ключ підключення MCP показано один раз. Скопіюйте його зараз. Діє: ', 'Het token wordt één keer getoond. Kopieer het nu. Geldt: ') + resterendTekst(e ? Date.parse(e) : null, Date.now(), tr('uk', 'nl') === 'uk' ? 'uk' : 'nl') + '.'); })
       .catch((e) => setMelding(foutTekst(e, tr, ['Не вдалося випустити ключ підключення MCP', 'Token uitgeven mislukt'])))
       .finally(() => setBezig(''));
   };
@@ -208,7 +215,8 @@ export default function AgentBord({ tr, ingebed = false }: { tr: Tr; ingebed?: b
                 {tab === 'token' ? (
                   <div className='ag-bord-blad' data-blad='token'>
                     <p>{gekozen.tokenUk}</p>
-                    <Knop toon='primary' data='token' bezig={bezig === 'token'} onClick={alleenMens(() => maakToken())}>{tr('Випустити ключ підключення MCP', 'Token uitgeven')}</Knop>
+                    <TokenTermijnKiezer taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} opties={tokenOpties} waarde={termijn} onKies={setTermijn} bezig={bezig === 'token'} data='bord-token-termijn' />
+                    <Knop toon='primary' data='token' bezig={bezig === 'token'} disabled={!termijn} onClick={alleenMens(() => maakToken())}>{tr('Випустити ключ підключення MCP', 'Token uitgeven')}</Knop>
                     {token ? <p className='ag-bord-url' {...verborgenVoorAi}><code data-token-eenmaal='1'>{token}</code></p> : null}
                     {token ? <Kopieer tekst={token} tr={tr} /> : null}
                   </div>

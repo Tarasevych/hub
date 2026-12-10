@@ -5,6 +5,7 @@
 //    onderdeel niet gerenderd (niet verborgen, niet geladen); de server weigert de route bovendien met 403 (toegang/AlleGebruikers.tsx).
 // INTEG-001 (agpag2, 03.11.2026): geen eigen h2 «Доступи» meer — die naam staat al in de kop van de sectie op de hub. Bovenaan blijft
 // één regel met wat hier staat en de (?) «toegang.overzicht»; daaronder twee blokken (.ag-blok): «Мої доступи» en «Усі користувачі».
+import { SamenhangBlok } from '../gedeeld/Samenhang';
 import type { Tr } from '../mcp-ui';
 import HulpVraag from '../hulp/HulpVraag';
 import { techActief, techMag, useTech } from '../tech/tech-opslag';
@@ -27,6 +28,7 @@ export default function TabToegang({ tr }: { tr: Tr }) {
   const ikEigenaar = beheer && (!!t.activatie?.rollen.includes('eigenaar') || !techActief(t));
   return (
     <div className='ag-tab tg ag2-blokken' data-tab-inhoud='toegang'>
+      <SamenhangBlok plek='toegang' taal={uk ? 'uk' : 'nl'} />
       <p className='ag2-intro' data-tg-intro=''>
         {tr(
           'Тут зібрано все, що ви дозволили ШІ: конектори, токени, пристрої, розширення браузера й локальний агент — що саме, де і до коли. Будь-що можна одразу відкликати, а продовжити чи звузити — лише з повторним підтвердженням.',

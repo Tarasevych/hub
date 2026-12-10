@@ -10,7 +10,7 @@
 //   * elke widget laadt haar gegevens LUI (pas in beeld) via useZichtbaar() en de zware widgets komen als aparte chunks (React.lazy);
 //   * geen nieuwe afhankelijkheden: slepen op pointer events, zoals het oude bureaublad en het menu (src/menu-slepen.ts).
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowDown, ArrowUp, Bot, CalendarDays, Check, CheckSquare, Clock, Cpu, FolderOpen, GripVertical, HardDrive, Image, LayoutGrid, Link2, Mail, Minus, NotebookPen, Package, Plus, RefreshCw, RotateCcw, Settings2, SquareKanban, Stethoscope, Sun, Trash2, X, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bot, Sunrise, CalendarDays, Check, CheckSquare, Clock, Cpu, FolderOpen, GripVertical, HardDrive, Image, LayoutGrid, Link2, Mail, Minus, NotebookPen, Package, Plus, RefreshCw, RotateCcw, Settings2, SquareKanban, Stethoscope, Sun, Trash2, X, Zap, type LucideIcon } from 'lucide-react';
 import { Venster } from '../platform/vensters';
 import HulpVraag from '../hulp/HulpVraag';
 import { canonicalNavigationUrl, type HubTabId } from '../canoniek-navigatie';
@@ -50,10 +50,11 @@ const Tech = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.Tec
 const OudBlokW = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.OudBlokWidget })));
 const Snelkoppeling = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.SnelkoppelingWidget })));
 const GitHubWidget = lazy(() => import('./widgets/GitHubWidget'));
+const BriefingW = lazy(() => import('./widgets/Briefing')); // PROACTIEF-003
 
 export const WIDGET_ICOON: Record<WerkbladWidgetId, LucideIcon> = {
   begroeting: Sun, 'snel-toegang': LayoutGrid, 'snelle-acties': Zap, tip: Sun, post: Mail, agenda: CalendarDays, taken: CheckSquare, notities: NotebookPen, bord: SquareKanban,
-  bestanden: FolderOpen, opslag: HardDrive, 'zoek-recent': Clock, diensten: Cpu, ai: Bot, systeem: Cpu, github: Package, 'tech-server': Cpu, 'tech-updates': Package, 'tech-diagnostiek': Stethoscope,
+  bestanden: FolderOpen, opslag: HardDrive, 'zoek-recent': Clock, diensten: Cpu, ai: Bot, systeem: Cpu, github: Package, briefing: Sunrise, 'tech-server': Cpu, 'tech-updates': Package, 'tech-diagnostiek': Stethoscope,
   'oud-blok': LayoutGrid, snelkoppeling: Link2,
 };
 /** Widgets zonder kaart (op de achtergrond zelf): begroeting en de tip-strook. */
@@ -74,6 +75,7 @@ export function Inhoud(p: WidgetProps) {
     case 'diensten': return <Diensten {...p} />;
     case 'systeem': return <Systeem {...p} />;
     case 'github': return <GitHubWidget {...p} />;
+    case 'briefing': return <BriefingW {...p} />;
     case 'tech-server': case 'tech-updates': case 'tech-diagnostiek': return <Tech {...p} />;
     case 'oud-blok': return <OudBlokW {...p} />;
     case 'snelkoppeling': return <Snelkoppeling {...p} />;

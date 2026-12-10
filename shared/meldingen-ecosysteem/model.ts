@@ -7,7 +7,7 @@ import { isMeldingType, voorkeurVoor, type MeldingType, type TypeVoorkeur } from
 export const SUBDOMEINEN = ['hub', 'id', 'ai', 'mail', 'cloud', 'github', 'huis', 'mcp', 'api', 'admin', 'systeem'] as const;
 export type MeldingSubdomein = (typeof SUBDOMEINEN)[number];
 
-export const KANALEN = ['beveiliging', 'mail', 'cloud', 'ai', 'mcp', 'github', 'huis', 'pc_agent', 'extensie', 'systeem', 'app', 'pagina'] as const;
+export const KANALEN = ['beveiliging', 'mail', 'cloud', 'ai', 'mcp', 'github', 'huis', 'pc_agent', 'extensie', 'systeem', 'app', 'pagina', 'proactief'] as const;
 export type MeldingKanaal = (typeof KANALEN)[number];
 
 export const PRIORITEITEN = ['kritiek', 'hoog', 'normaal', 'laag'] as const;
@@ -243,6 +243,8 @@ export function standaardKanaalVoorkeuren(): Record<MeldingKanaal, KanaalVoorkeu
     systeem: base('normaal', true, false),
     app: base('normaal', true, false),
     pagina: base('hoog', false, false),
+    // PROACTIEF-002: kanaal van de Proactieve AI-assistent; standaard zonder geluid, de mens kiest zelf.
+    proactief: base('normaal', true, false),
   };
 }
 

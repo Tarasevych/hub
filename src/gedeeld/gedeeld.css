@@ -1,0 +1,37 @@
+/* Gedeelde bouwstenen (10.12.2026): termijnkeuze (.tk-*), samenhangmelding (.sh-*) en «Повернутися» (.terug-*).
+   Alleen tokens van de site; telefoon eerst; slank. */
+.tk { display: grid; gap: 6px; }
+.tk-strijk { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0; }
+.tk-chip { flex: 0 0 auto; min-height: var(--tik-hoogte, 36px); padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
+.tk-chip[aria-checked='true'] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.tk-chip:disabled { opacity: .55; cursor: not-allowed; }
+.tk-chip:focus-visible, .tk-knop:focus-visible, .sh-kop:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tk-stand { margin: 0; font-size: .85rem; color: var(--muted); }
+.tk-stand strong { color: var(--text); font-weight: 600; }
+.tk-rij { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tk-risico { flex: 1 1 200px; margin: 0; border-left: 3px solid var(--warn); padding: 6px 8px; background: var(--surface); border-radius: 6px; font-size: .85rem; line-height: 1.4; }
+.tk-uitroep { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--warn); color: var(--text-on-vlak); font-weight: 700; font-size: .8rem; }
+.tk-knop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; min-height: var(--tik-hoogte, 36px); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .88rem; cursor: pointer; }
+.tk-knop.hoofd { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.tk-knop.gevaar { border-color: var(--danger); color: var(--danger); }
+.tk-knop:disabled { opacity: .55; cursor: not-allowed; }
+
+.sh { border: 1px solid var(--line); border-left: 3px solid var(--warn); background: var(--panel); border-radius: 8px; padding: 6px 10px; display: grid; gap: 6px; }
+.sh[data-sh-soort='onbeschikbaar'] { border-left-color: var(--danger); }
+.sh-kop { display: flex; align-items: center; gap: 8px; min-height: var(--tik-hoogte, 36px); background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; width: 100%; }
+.sh-kop > span:not(.tk-uitroep):not(.sh-pijl) { flex: 1 1 auto; min-width: 0; }
+.sh-kop > .tk-uitroep { flex: 0 0 auto; }
+.sh-pijl { color: var(--muted); flex: 0 0 auto; }
+.sh-inhoud { display: grid; gap: 6px; font-size: .86rem; line-height: 1.4; }
+.sh-inhoud p { margin: 0; }
+.sh-lijst { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.sh-plus { color: var(--ok); }
+.sh-min { color: var(--danger); }
+.sh-gevolgen { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; background: var(--surface); display: grid; gap: 4px; }
+.sh-knoppen { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-status { margin: 0; font-size: .85rem; min-height: 1.2em; }
+.sh-status[data-stand='mislukt'] { color: var(--danger); }
+.sh-status[data-stand='gelukt'] { color: var(--ok); }
+
+.terug-balk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 10px; margin: 0 0 10px; font-size: .88rem; }
+.terug-balk > span { flex: 1 1 160px; min-width: 0; color: var(--muted); }

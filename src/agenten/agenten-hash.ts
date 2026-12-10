@@ -1,7 +1,7 @@
 // Читання адреси хаба «Підключення ШІ». Окремо від AgentenPagina.tsx: той файл тягне CSS, а тести — ні.
 // ORCH-001 етап 3 (31.10.2026): 'orch' = «Координація» — правила, задачі, черга й передачі всіх ШІ-агентів (src/agenten/TabOrch.tsx).
-export type TabId = 'overzicht' | 'connectors' | 'agent' | 'ai' | 'extern' | 'orch' | 'extensie' | 'browser' | 'apparaten' | 'tokens' | 'toegang' | 'technisch' | 'journaal';
-export const TABS: TabId[] = ['overzicht', 'connectors', 'ai', 'extern', 'orch', 'extensie', 'browser', 'apparaten', 'tokens', 'toegang', 'technisch', 'journaal'];
+export type TabId = 'overzicht' | 'connectors' | 'agent' | 'ai' | 'extern' | 'orch' | 'extensie' | 'browser' | 'apparaten' | 'tokens' | 'toegang' | 'asistent' | 'technisch' | 'journaal';
+export const TABS: TabId[] = ['overzicht', 'connectors', 'ai', 'extern', 'orch', 'extensie', 'browser', 'apparaten', 'tokens', 'toegang', 'asistent', 'technisch', 'journaal'];
 export const PLEKKEN: TabId[] = [...TABS, 'agent'];
 export const ALLEEN_TECHNISCH: readonly TabId[] = ['technisch'];
 export const zichtbareTabs = (technisch: boolean): TabId[] => TABS.filter((t) => technisch || !ALLEEN_TECHNISCH.includes(t));
@@ -12,6 +12,8 @@ export const OUDE_HASH: Record<string, string> = {
   'apparaten/extensie': 'extensie', verbindingen: 'technisch', tech: 'technisch', bord: 'ai', dostupy: 'toegang', toegangen: 'toegang',
   'extension-lokaal': 'extensie', ruimte: 'technisch',
   'integraties/apparaten': 'apparaten', integraties: 'overzicht',
+  // PROACTIEF-003: de assistent woont in «Асистент» (#asistent); oude/andere spellingen leiden daarheen.
+  proactief: 'asistent', assistent: 'asistent', 'ai-asistent': 'asistent',
 };
 export type HashPlek = { tab: TabId; item: string; oud: boolean; vraag: URLSearchParams; anker: string };
 export function leesHash(hash: string): HashPlek {

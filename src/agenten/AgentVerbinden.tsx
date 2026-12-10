@@ -1,6 +1,9 @@
 // «Підключити <ШІ>» — het blok bovenaan de pagina van één agent (20.10.2026): ÉÉN grote knop (de weg die de maker echt heeft),
 // het eigen adres met kopieerknop, de stappen voor juist deze client en — eerlijk — de grens waar de maker geen eigen MCP-server
 // toelaat. Het recept komt uit src/agenten/verbind-recepten.ts (puur); hier staat alleen de weergave.
+import { TokenTermijnKiezer } from '../gedeeld/TokenTermijn';
+import { useTokenTermijnen } from '../gedeeld/useServerTermijnen';
+import { resterendTekst } from '../../shared/toestemming-termijn';
 import { useState } from 'react';
 import { Check, ClipboardCopy, Copy, ExternalLink, Info, KeyRound, Plug, TriangleAlert } from 'lucide-react';
 import { agentUrl, v2Agent, type AgentSlug } from '../../shared/connector-v2/agenten';
@@ -32,17 +35,21 @@ function SleutelKnop({ tr, slug, k, hoofd }: { tr: Tr; slug: AgentSlug; k: Recep
   const [sleutel, setSleutel] = useState('');
   const [bezig, setBezig] = useState(false);
   const [melding, setMelding] = useState('');
+  const [termijn, setTermijn] = useState('');
+  const opties = useTokenTermijnen();
   const { welke, kopieer } = useKopieer();
   const maak = () => {
+    if (!termijn) { setMelding(tr('Оберіть строк дії ключа.', 'Kies hoe lang de sleutel geldt.')); return; }
     setBezig(true); setMelding('');
-    api.post('/api/owner/ai-bord/token', { ...sessionBody(), klant: slug, naam: v2Agent(slug).naam, ...(slug === 'cursor' ? { gebonden: true } : {}) })
-      .then((r) => { setSleutel(String(r.data?.token?.token || '')); setMelding(tr('Ключ показано один раз. Скопіюйте його зараз.', 'De sleutel wordt één keer getoond. Kopieer hem nu.')); })
+    api.post('/api/owner/ai-bord/token', { ...sessionBody(), klant: slug, naam: v2Agent(slug).naam, termijn, ...(slug === 'cursor' ? { gebonden: true } : {}) })
+      .then((r) => { setSleutel(String(r.data?.token?.token || '')); const e = r.data?.token?.expiresAt as string | null | undefined; setMelding(tr('Ключ показано один раз. Скопіюйте його зараз. Діє: ', 'De sleutel wordt één keer getoond. Kopieer hem nu. Geldt: ') + resterendTekst(e ? Date.parse(e) : null, Date.now(), uk ? 'uk' : 'nl') + '.'); })
       .catch((e) => setMelding(foutTekst(e, tr, ['Не вдалося створити ключ', 'Sleutel maken mislukt'])))
       .finally(() => setBezig(false));
   };
   return (
     <div className='ag-verbind-sleutel' data-verbind-sleutel={slug} {...geenAi}>
-      <Knop toon={hoofd ? 'primary' : 'default'} icoon={<KeyRound />} data='verbind-sleutel' bezig={bezig} onClick={alleenMens(() => maak())}>{uk ? k.label[0] : k.label[1]}</Knop>
+      <TokenTermijnKiezer taal={uk ? 'uk' : 'nl'} opties={opties} waarde={termijn} onKies={setTermijn} bezig={bezig} data='verbind-sleutel-termijn' />
+      <Knop toon={hoofd ? 'primary' : 'default'} icoon={<KeyRound />} data='verbind-sleutel' bezig={bezig} disabled={!termijn} onClick={alleenMens(() => maak())}>{uk ? k.label[0] : k.label[1]}</Knop>
       {melding ? <p className='hub-meta' role='status'>{melding}</p> : null}
       {sleutel ? (
         <div {...verborgenVoorAi}>

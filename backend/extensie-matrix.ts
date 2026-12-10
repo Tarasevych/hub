@@ -186,7 +186,7 @@ export function snelleInvoer(ruimte: AiRuimte, set: keyof typeof SNEL_SETS, best
 /** Voor de stand: is de matrix ingesteld, en zo niet, wat geeft de erfenis (toestemmingen per browser) nu? */
 export async function erfenisCaps(userId: string, ruimte: AiRuimte): Promise<BrowserCap[]> {
   const { rows } = await sys().query(`SELECT DISTINCT g.capability FROM app.ai_grants g JOIN app.agents a ON a.id = g.agent_id AND a.user_id = g.user_id
-     WHERE g.user_id = $1 AND a.platform = 'browser' AND a.revoked_at IS NULL AND COALESCE(a.ruimte, 'prive') = $2 AND g.revoked_at IS NULL AND g.expires_at > now()`, [userId, ruimte]);
+     WHERE g.user_id = $1 AND a.platform = 'browser' AND a.revoked_at IS NULL AND COALESCE(a.ruimte, 'prive') = $2 AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())`, [userId, ruimte]);
   const s = new Set(rows.map((r: { capability: string }) => r.capability));
   return BROWSER_CAPS.filter((c) => s.has(c));
 }

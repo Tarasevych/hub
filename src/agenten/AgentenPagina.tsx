@@ -27,7 +27,7 @@ import { PairCard, PendingList } from '../ApparatenWeergave';
 import { ToolApprovals } from '../McpHulpmiddelenPaneel';
 import { AiStopKnop } from '../AiToestemmingen';
 import { welcomePending } from '../extensie-welkom-opslag';
-import { aiTeller, inRuimte, isoMs, useDeurTokens, useJournaal, useOverzicht, useV2Overzicht } from './gegevens';
+import { aiTeller, inRuimte, useDeurTokens, useJournaal, useOverzicht, useV2Overzicht, tokenLevend } from './gegevens';
 import Journaal, { JournaalLijst } from './Journaal';
 import TabAi from './TabAi';
 import TabApparaten from './TabApparaten';
@@ -41,6 +41,8 @@ import TabExternMcp from './TabExternMcp';
 import TabOrch from './TabOrch';
 import TabTechnisch from './TabTechnisch';
 import TabToegang from './TabToegang';
+import { useProactiefVlag } from '../proactief/useProactief';
+import { TerugBalk } from '../gedeeld/Samenhang';
 import HubMatrix from './HubMatrix';
 import type { MatrixInvoer } from './matrix';
 import { techActief, useTech } from '../tech/tech-opslag';
@@ -63,6 +65,8 @@ import { useVlag } from '../functievlag-lezen';
 import { AGENTEN_SYSTEEM_VLAG } from '../../shared/agenten-systeem-model';
 import { TABS, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs, type TabId } from './agenten-hash';
 
+// PROACTIEF-003: tabblad «Асистент» (ПАІ), lui geladen; zonder vlag proactief-v1 verschijnt het niet.
+const TabAssistent = lazy(() => import('./TabAssistent'));
 const AgentenCentraalSysteem = lazy(() => import('./centraal/AgentenCentraalSysteem'));
 export { ALLEEN_TECHNISCH, OUDE_HASH, PLEKKEN, TABS, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs } from './agenten-hash';
 export type { HashPlek, TabId } from './agenten-hash';
@@ -97,6 +101,7 @@ const SECTIE_HINT: Partial<Record<TabId, [string, string]>> = {
   tokens: ['Ключі, за якими ШІ або пристрій увійде. Відкликати можна будь-коли.', 'Sleutels waarmee een AI of apparaat inlogt. Intrekken kan altijd.'],
   toegang: ['Хто має який доступ до цієї сторінки та до ваших даних.', 'Wie welke toegang heeft tot deze pagina en tot uw gegevens.'],
   technisch: ['Технічні підключення сервера. Видно лише за наявності технічного профілю.', 'Technische verbindingen van de server. Alleen zichtbaar met een technisch profiel.'],
+  asistent: ['AI-асистент: що він помічає, що йому дозволено, від чого залежить і що його обмежує.', 'De AI-assistent: wat hij opmerkt, wat hij mag, waar hij van afhangt en wat hem beperkt.'],
   journaal: ['Усе, що тут відбувається, по порядку. Нічого не видаляється.', 'Alles wat hier gebeurt, in volgorde. Niets wordt gewist.'],
 };
 
@@ -346,7 +351,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   }), [v2.data]);
   const nu = Date.now();
   const oauthActief = (overzicht?.oauth ?? []).filter((g) => g.status === 'active').length;
-  const tokensActief = (tokens ?? []).filter((t) => !t.revokedAt && (isoMs(t.expiresAt) ?? 0) > nu).length;
+  const tokensActief = (tokens ?? []).filter((t) => tokenLevend(t, nu)).length;
   // HUB-02: één teller voor «ШІ підключено» (verschillende AI-clients), overal dezelfde.
   const aiVerbonden = aiTeller(overzicht?.oauth, tokens, nu, v2.data?.agenten);
   const toolPending = calls.filter((c) => c.status === 'pending_approval');
@@ -371,7 +376,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   const techProfiel = livePrive.techProfiel ?? (tech.geladen ? !!tech.profiel : false);
   const matrix = useMemo(() => {
     const isActief = (x: { status?: string }) => x.status === 'active';
-    const tokOk = (x: { revokedAt?: string; expiresAt?: string }) => !x.revokedAt && (isoMs(x.expiresAt) ?? 0) > Date.now();
+    const tokOk = (x: { revokedAt?: string; expiresAt?: string | null }) => tokenLevend(x);
     // Matrix uit echte gegevens: alle pc-agenten die dit account nu kan zien (privé, plus technisch met een technisch profiel).
     const pcs = (techProfiel ? alleAgents : agents).filter((a) => a.platform !== 'browser');
     return matrixInvoer({
@@ -394,6 +399,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
     apparaten: { uk: 'Пристрої', nl: 'Apparaten', icoon: <Monitor />, teller: apparaten.length },
     tokens: { uk: 'Маркери доступу', nl: 'Toegangsbewijzen', icoon: <KeyRound />, teller: tokensActief },
     toegang: { uk: 'Доступи', nl: 'Toegang', icoon: <ListChecks /> },
+    asistent: { uk: 'Асистент', nl: 'Assistent', icoon: <Sparkles /> },
     agent: { uk: 'Один ШІ', nl: 'Eén AI', icoon: <Sparkles /> },
     technisch: { uk: 'Технічне', nl: 'Technisch', icoon: <Wrench /> },
     journaal: { uk: 'Журнал', nl: 'Logboek', icoon: <Activity /> },
@@ -421,11 +427,12 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
   };
   const rij = zichtbareTabs(techAan);
   // #ruimte hoort bij «Технічне», ook als dat anker niet in de rij staat (profiel nog niet actief).
+  const paiVlag = useProactiefVlag();
   const toon = useMemo(() => {
-    const lijst = zichtbareTabs(techAan);
+    const lijst = zichtbareTabs(techAan).filter((t) => t !== 'asistent' || paiVlag);
     if ((plek.tab === 'technisch' || plek.anker === 'ruimte') && !lijst.includes('technisch')) lijst.push('technisch');
     return lijst;
-  }, [techAan, plek.tab, plek.anker]);
+  }, [techAan, plek.tab, plek.anker, paiVlag]);
   const huidig: TabId = inBeeld ?? plek.tab;
   // Audit 19.10 (U-03/MCP-01): geldige sessie zonder het recht «API-платформа» → één vriendelijke muur, geen tabbladen, geen «Стоп»,
   // geen pollers (gegevens.ts / agenten-gegevens.ts stoppen zelf bij API_RECHT_VEREIST). #extensie krijgt dezelfde uitleg i.p.v. «код підключення».
@@ -533,6 +540,7 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
         <AiStopKnop tr={tr} onDone={() => void naActie()} />
       </header>
 
+      <TerugBalk taal={tr('uk', 'nl') === 'uk' ? 'uk' : 'nl'} />
       <section id='ag-paneel' className='ag-paneel' aria-label={tr('Розділи підключення ШІ', 'Onderdelen van AI-koppelingen')}>
         {laadFout ? <p className='ag-melding ag-melding-fout' role='alert' data-ag-melding='laden'>{foutTekst(laadFout, tr, ['Не всі дані вдалося завантажити', 'Niet alle gegevens konden worden geladen'])}</p> : null}
         {plek.tab !== 'agent' && geblokkeerdeAgenten.length > 0 ? (
@@ -593,8 +601,9 @@ function KlassiekeAgentenPagina({ tr }: { tr: Tr }) {
                 {t === 'apparaten' ? <TabApparaten tr={tr} agents={apparaten} pending={apparatenPending} last={last} overzicht={overzicht} naActie={naActie} reload={reload} item={plek.item} kies={kies} versie={versie} naarExtensie={() => ga('extensie')} /> : null}
                 {t === 'tokens' ? <TabTokens tr={tr} data={tok.data ? { ...tok.data, tokens: tokens ?? [] } : null} naActie={naActie} item={plek.item} kies={kies} /> : null}
                 {t === 'toegang' ? <TabToegang tr={tr} /> : null}
+                {t === 'asistent' ? <Suspense fallback={null}><TabAssistent tr={tr} /></Suspense> : null}
                 {t === 'technisch' ? <TabTechnisch tr={tr} /> : null}
-                {t === 'journaal' ? <Journaal tr={tr} onderwerpen={onderwerpen} versie={versie} actief={!dicht.has('journaal') && (plek.tab === 'journaal' || inBeeld === 'journaal')} /> : null}
+                {t === 'journaal' ? <Journaal tr={tr} beginSoort={plek.tab === 'journaal' ? plek.item : ''} onderwerpen={onderwerpen} versie={versie} actief={!dicht.has('journaal') && (plek.tab === 'journaal' || inBeeld === 'journaal')} /> : null}
               </LuieSectie>
             ))}
           </div>

@@ -60,7 +60,8 @@ export function isVertaalPrivacyModus(waarde: unknown): waarde is VertaalPrivacy
 
 export type DienstSoort = 'aanbieder' | 'libretranslate' | 'ollama' | 'google-translate' | 'deepl' | 'eigen-vertaal-knoop';
 export type UitgebreideDienstSoort = DienstSoort | 'microsoft-translate';
-export type DienstFunctie = 'translate' | 'summary' | 'purpose' | 'context' | 'acties';
+/** PROACTIEF-002 (10.12.2026): «proactief» = de analyse van de Proactieve AI-assistent (ПАІ) met een gedeelde motor van de site. */
+export type DienstFunctie = 'translate' | 'summary' | 'purpose' | 'context' | 'acties' | 'proactief';
 export const DIENST_SOORTEN: readonly DienstSoort[] = [
   'aanbieder',
   'libretranslate',
@@ -73,7 +74,19 @@ export const UITGEBREIDE_DIENST_SOORTEN: readonly UitgebreideDienstSoort[] = [
   ...DIENST_SOORTEN,
   'microsoft-translate',
 ];
+/** De functies van de lezer van post (MotorKiezer toont ze). «proactief» staat hier bewust niet in: dat is geen modus van de lezer;
+ *  of een motor het kan, zegt dienstMagFunctie (elke motor die meer dan vertalen kan, met de juiste privacymodus). */
 export const DIENST_ALLE_FUNCTIES: readonly DienstFunctie[] = ['translate', 'summary', 'purpose', 'context', 'acties'];
+/** ПАІ belooft bij de motor «Локальна модель» dat het analysepakket op de eigen server blijft: alleen deze privacymodi passen daarbij.
+ *  Een motor in «extern-*» wordt NIET stil gebruikt; de status zegt waarom en verwijst naar de instelling van die motor. */
+export const PROACTIEF_PRIVACY_MODI: readonly VertaalPrivacyModus[] = Object.freeze(['lokaal-alleen', 'eigen-server']);
+/** Mag deze gedeelde motor de functie doen? «functie» = de motor kan het niet (bv. alleen vertalen); «privacy-modus» = de gekozen
+ *  privacymodus van de motor staat het niet toe. Eén plek voor alle functies, zodat vertaling en ПАІ dezelfde regel volgen. */
+export function dienstMagFunctie(m: { soort: UitgebreideDienstSoort; privacyModus?: VertaalPrivacyModus }, f: DienstFunctie): 'ok' | 'functie' | 'privacy-modus' {
+  if (!dienstFuncties(m.soort).includes(f === 'proactief' ? 'summary' : f)) return 'functie';
+  if (f === 'proactief' && !PROACTIEF_PRIVACY_MODI.includes(m.privacyModus ?? standaardPrivacyModus(m.soort))) return 'privacy-modus';
+  return 'ok';
+}
 export const DIENST_ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
 export const DIENST_VOORVOEGSEL = 'dienst:';
 /** Назва ключа у «Сховищі ключів» власника. Призначення такого ключа — «other», а не постачальник: особистий пошук його не знаходить. */

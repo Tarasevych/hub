@@ -26,7 +26,7 @@ export async function grantsSluitenVoorGebruiker(userId: string, _ruimte?: AiRui
     const r = await sys().query(
       `DELETE FROM app.sleutelkluis_omslag o
         WHERE o.user_id = $1 AND o.soort = 'grant'
-          AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.id::text = o.houder AND t.revoked_at IS NULL AND t.refresh_expires_at > now())
+          AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.id::text = o.houder AND t.revoked_at IS NULL AND (t.refresh_expires_at IS NULL OR t.refresh_expires_at > now()))
         RETURNING o.houder`, [userId]);
     const houders = new Set<string>(r.rows.map((x: { houder: unknown }) => String(x.houder)));
     // Ook verbindingen ZONDER omslag kunnen houder zijn (uitgegeven terwijl de sleutel open stond, omslag al eerder weg).
@@ -66,7 +66,7 @@ export async function omslagenOpruimen(): Promise<{ grant: number; passkey: numb
     const g = await sys().query(
       `DELETE FROM app.sleutelkluis_omslag o
         WHERE o.soort = 'grant'
-          AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.id::text = o.houder AND t.revoked_at IS NULL AND t.refresh_expires_at > now())
+          AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.id::text = o.houder AND t.revoked_at IS NULL AND (t.refresh_expires_at IS NULL OR t.refresh_expires_at > now()))
         RETURNING o.houder`);
     uit.grant = g.rowCount ?? 0;
     for (const id of new Set<string>(g.rows.map((x: { houder: unknown }) => String(x.houder)))) sleutelSluitenVoorHouder('grant', id);

@@ -66,8 +66,9 @@ export async function main(): Promise<number> {
 
   // Plafondconstanten: deze test faalt als iemand een grens ruimer maakt.
   const L = grants.GRANT_LIMITS;
-  check('plafonds: grant max 90 d, altijd standaard 30 d, verse goedkeuring 5 min, snelheidsgrenzen, max 20 domeinen; bevroren',
-    L.maxDays <= 90 && L.alwaysDefaultDays <= 30 && L.freshApprovalMinutes <= 5 && L.commandsPerAgentPerMinute <= 60 && L.destructivePerUserPerHour <= 30 && L.maxDomains <= 20 && Object.isFrozen(L));
+  // TERMIJN-001 (10.12.2026): geen verborgen standaard meer voor «altijd»; de keuzes zijn 1/7/30/90 dagen of «altijd» (zonder einde).
+  check('plafonds: eindige grant max 90 d, termijnen 1/7/30/90/altijd, verse goedkeuring 5 min, snelheidsgrenzen, max 20 domeinen; bevroren',
+    L.maxDays <= 90 && JSON.stringify(L.termijnen) === '["1d","7d","30d","90d","altijd"]' && !('alwaysDefaultDays' in L) && L.freshApprovalMinutes <= 5 && L.commandsPerAgentPerMinute <= 60 && L.destructivePerUserPerHour <= 30 && L.maxDomains <= 20 && Object.isFrozen(L));
   check('plafonds: presets nooit langer dan 30 dagen; Разово ≤ 60 min; Спостерігач alleen lezen',
     Object.values(grants.PRESETS).every((p) => p.minutes <= 30 * 24 * 60) && grants.PRESETS.razovo.minutes <= 60
     && JSON.stringify(grants.PRESETS.spostericach.browser) === '["browser.read"]' && JSON.stringify(grants.PRESETS.spostericach.machine) === '["machine.read"]');
@@ -93,8 +94,8 @@ export async function main(): Promise<number> {
 
     // 2. domeinbereik
     await grants.addGrants(A, A, [
-      { agentId: br.agent.id, capability: 'browser.read', domains: ['mcp.tarasevych.com'] },
-      { agentId: br.agent.id, capability: 'browser.navigate', domains: ['mail.tarasevych.com'] },
+      { agentId: br.agent.id, capability: 'browser.read', domains: ['mcp.tarasevych.com'], termijn: '30d' },
+      { agentId: br.agent.id, capability: 'browser.navigate', domains: ['mail.tarasevych.com'], termijn: '30d' },
     ], { steppedUp: false });
     const binnen = await submitCommand(br.agent, A, 'browser.navigate', { url: 'https://mail.tarasevych.com/inbox' });
     const buiten = await refusedCode(submitCommand(br.agent, A, 'browser.navigate', { url: 'https://agenda.tarasevych.com/' }));
@@ -109,7 +110,7 @@ export async function main(): Promise<number> {
           && (await verifyCommand(newCommandKey(), m)) === false; })());
 
     // 3. destructief = verse goedkeuring
-    await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.interact', domains: [] }], { steppedUp: false });
+    await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.interact', domains: [], termijn: '7d' }], { steppedUp: false });
     const klik = await submitCommand(br.agent, A, 'browser.click', { name: 'Opslaan' });
     check('3. destructief met gewone grant: wacht op goedkeuring, niets verstuurd', klik.auto === false && klik.command.status === 'pending_approval'
       && !ext.berichten.some((m) => m.t === 'cmd' && m.type === 'browser.click'));
@@ -122,23 +123,24 @@ export async function main(): Promise<number> {
     check('3. verse goedkeuring binnen de termijn: verstuurd en uitgevoerd',
       !!opTijd && await until(async () => (await store.getCommand(A, klik2.command.id))?.status === 'succeeded'));
 
-    // 4. 'altijd' vraagt step-up en vervalt
-    const zonderStepUp = await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.screenshot', always: true }], { steppedUp: false }).then(() => 'OK', (e) => e.message);
-    const met = await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.screenshot', always: true }], { steppedUp: true });
-    const dagen = (new Date(met.grants[0].expires_at).getTime() - Date.now()) / 86400000;
+    // 4. 'altijd' (zonder akkoord per actie) vraagt step-up; de termijn kiest de mens (TERMIJN-001): geen verborgen 30 dagen meer
+    const zonderStepUp = await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.screenshot', always: true, termijn: 'altijd' }], { steppedUp: false }).then(() => 'OK', (e) => e.message);
+    const zonderKeuze = await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.screenshot', always: true }], { steppedUp: true }).then(() => 'OK', (e) => e.message);
+    const met = await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.screenshot', always: true, termijn: 'altijd' }], { steppedUp: true });
     const teLang = await grants.addGrants(A, A, [{ agentId: br.agent.id, capability: 'browser.screenshot', always: true, minutes: 91 * 24 * 60 }], { steppedUp: true }).then(() => 'OK', (e) => e.message);
     const dbZonderVervaldatum = await sys.query(`INSERT INTO app.ai_grants (user_id, agent_id, capability, always, granted_by, expires_at) VALUES ($1, $2, 'browser.read', true, $1, NULL)`, [A, br.agent.id]).then(() => 'OK', () => 'GEWEIGERD');
     const dbTeLang = await sys.query(`INSERT INTO app.ai_grants (user_id, agent_id, capability, always, granted_by, expires_at) VALUES ($1, $2, 'browser.read', true, $1, now() + interval '120 days')`, [A, br.agent.id]).then(() => 'OK', () => 'GEWEIGERD');
-    check("4. 'altijd' zonder step-up geweigerd; met step-up standaard 30 dagen; langer dan 90 dagen geweigerd (code én database)",
-      zonderStepUp === 'STEP_UP_REQUIRED' && met.grants[0].always === true && Math.abs(dagen - 30) < 0.1 && teLang === 'DURATION_INVALID' && dbZonderVervaldatum === 'GEWEIGERD' && dbTeLang === 'GEWEIGERD',
-      `${zonderStepUp} ${dagen.toFixed(2)} ${teLang} ${dbZonderVervaldatum} ${dbTeLang}`);
+    check("4. 'altijd' zonder step-up geweigerd; zonder gekozen termijn geweigerd; «Завжди» = geen einde (NULL); eindig > 90 dagen geweigerd; NULL zonder termijn 'altijd' geweigerd door de database",
+      zonderStepUp === 'STEP_UP_REQUIRED' && zonderKeuze === 'TERMIJN_KEUZE_NODIG' && met.grants[0].always === true && met.grants[0].expires_at === null && met.grants[0].termijn === 'altijd'
+      && teLang === 'DURATION_INVALID' && dbZonderVervaldatum === 'GEWEIGERD' && dbTeLang === 'GEWEIGERD',
+      `${zonderStepUp} ${zonderKeuze} ${String(met.grants[0].expires_at)} ${teLang} ${dbZonderVervaldatum} ${dbTeLang}`);
     const audit = { rows: [{ n: (await auditLijst({ ownerId: A, action: 'ai_grant_always_enabled' })).items.length }] };
     const shot = await submitCommand(br.agent, A, 'browser.screenshot', {});
     check("4. met 'altijd'-grant gaat een screenshot zonder klik; zichtbaar in de lijst met stopknop-gegevens; geaudit",
-      shot.auto === true && (await grants.listAlwaysGrants(A)).some((g) => g.capability === 'browser.screenshot' && !!g.expires_at) && audit.rows[0].n >= 1, `audit=${audit.rows[0].n}`);
-    await sys.query(`UPDATE app.ai_grants SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 second' WHERE id = $1`, [met.grants[0].id]);
+      shot.auto === true && (await grants.listAlwaysGrants(A)).some((g) => g.capability === 'browser.screenshot' && g.expires_at === null) && audit.rows[0].n >= 1, `audit=${audit.rows[0].n}`);
+    await sys.query(`UPDATE app.ai_grants SET termijn = '7d', granted_at = now() - interval '8 days', expires_at = now() - interval '1 second' WHERE id = $1`, [met.grants[0].id]);
     const verlopen = await submitCommand(br.agent, A, 'browser.screenshot', {}).then((r) => r.auto ? 'auto' : 'vraagt', (e) => e.code);
-    check("4. verlopen 'altijd'-grant: niets meer zonder klik", verlopen !== 'auto', verlopen);
+    check("4. verlopen grant met termijn 7 dagen (zonder akkoord per actie): niets meer zonder klik", verlopen !== 'auto', verlopen);
 
     // 5. epoch + push
     const voor = (await grants.getSettings(A)).epoch;
@@ -199,7 +201,7 @@ export async function main(): Promise<number> {
       actieveAgents === 0 && actieveGrants === 0 && (await store.getCommand(A, hangend.command.id))?.status === 'rejected'
       && blok.epoch > 0 && await until(() => gesloten === 4403) && await until(() => !agentOnline(ander.agent.id)) && wacht === null, `gesloten=${gesloten}`);
     check('6. na blokkeren: geen ticket- of tokenverbinding en geen nieuwe grant', (await store.findAgentByTokenHash(sha256(nieuw.token))) === null
-      && (await grants.addGrants(A, A, [{ agentId: nieuw.agent.id, capability: 'browser.read' }], { steppedUp: true }).then(() => 'OK', (e) => e.message)) === 'USER_BLOCKED');
+      && (await grants.addGrants(A, A, [{ agentId: nieuw.agent.id, capability: 'browser.read', termijn: '1d' }], { steppedUp: true }).then(() => 'OK', (e) => e.message)) === 'USER_BLOCKED');
     check('isolatie: B is niet geraakt door de blokkade van A', (await grants.getSettings(B)).blocked_at === null);
   } catch (err) {
     check('onverwachte fout', false, String((err as Error)?.stack || err).slice(0, 400));

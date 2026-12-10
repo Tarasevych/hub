@@ -1,16 +1,18 @@
 // Журнал: één tijdlijn van alles rond agents (tokens, apparaten, extensie, toestemmingen, AI aan/uit, noodstop), uit app.audit.
 // Dicht: één zin + onderwerp + relatieve tijd (exacte tijd bij aanwijzen). Open: actiecode, id's, ip-hash, apparaat, ruwe details.
 import { duur as duurVan } from '../../shared/ai-verbinding';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Activity, Bot, Boxes, Brain, Calendar, Camera, CircleHelp, Compass, Container, Eye, FilePen, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Kanban, KeyRound, Mail, Monitor, MousePointerClick, OctagonX, Rocket, Search, Server, ShieldCheck, Sparkles, Stethoscope, Terminal, Wrench } from 'lucide-react';
 import { SOORT_INFO, actieSoort, actieZin, groepeerWerk, telling, type ActieSoort, type WerkSessie } from '../../shared/mcp-acties';
 import type { Tr } from '../mcp-ui';
 import { CAP_TEXT } from '../AiToestemmingen';
 import { CAP_TEKST } from '../extensie/ExtensieOntgrendeling';
 import { isWeigercode, weigerUitleg } from '../../shared/extensie-ontgrendeling';
+import { ACTIE_LABELS } from '../../shared/beheer-journaal';
 import { datum, Knop, Rij, Tech, Tijd, exact } from './ui';
 import { foutTekst } from './fouten';
 import { useJournaal, type JournaalItem } from './gegevens';
+import { proactiefAanroep } from '../proactief/proactief-client';
 import './agenten-tabs-2.css';
 import './agenten-toegang-maquette.css';
 
@@ -18,8 +20,10 @@ export const SOORTEN: Array<[string, string, string]> = [
   ['', 'Усі події', 'Alle gebeurtenissen'], ['werk', 'Дії ШІ (що робив агент)', 'Acties van AI (wat de agent deed)'], ['ai', 'Підключення ШІ', 'AI-verbindingen'], ['token', 'Токени', 'Tokens'], ['apparaat', 'Пристрої', 'Apparaten'],
   ['browser', 'Браузер (ШІ увімк./вимк.)', 'Browser (AI aan/uit)'], ['toestemming', 'Дозволи', 'Toestemmingen'], ['noodstop', 'Стоп і блокування', 'Stop en blokkeren'], ['hulpmiddelen', 'Інструменти', 'Hulpmiddelen'],
   ['toegang', 'Права й ключі', 'Rechten en sleutels'],
+  // PROACTIEF-003: wat de AI-assistent deed (server: soort «proactief»; adres #journaal/proactief kiest dit filter meteen).
+  ['proactief', 'AI-асистент', 'AI-assistent'],
 ];
-const ICOON: Record<string, ReactElement> = { werk: <Bot />, ai: <Sparkles />, token: <KeyRound />, apparaat: <Monitor />, browser: <Globe />, toestemming: <ShieldCheck />, noodstop: <OctagonX />, hulpmiddelen: <Wrench />, toegang: <Fingerprint /> };
+const ICOON: Record<string, ReactElement> = { proactief: <Sparkles />, werk: <Bot />, ai: <Sparkles />, token: <KeyRound />, apparaat: <Monitor />, browser: <Globe />, toestemming: <ShieldCheck />, noodstop: <OctagonX />, hulpmiddelen: <Wrench />, toegang: <Fingerprint /> };
 const s = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 /** Icoon per soort actie van een AI (zelfde soorten als shared/mcp-acties.ts). */
 const ACTIE_ICOON: Record<ActieSoort, ReactElement> = {
@@ -50,6 +54,14 @@ const weigerKort = (code: unknown, tr: Tr) => { const c = s(code); const w = isW
 const capsLijst = (v: unknown, tr: Tr) => (Array.isArray(v) ? v.map((c) => { const t = CAP_TEKST[String(c) as keyof typeof CAP_TEKST]; return t ? tr(t[0], t[1]) : String(c); }).join(', ') : '');
 /** Eén zin in gewone taal voor een journaalregel. */
 export function zin(e: JournaalItem, tr: Tr): string {
+  // ПАІ (kind «proactief»): de server schrijft zelf een korte samenvatting in beide talen (details.samenvatting, zonder tekst van brieven);
+  // zonder die samenvatting geldt de naam van de actie.
+  if (e.soort === 'proactief' || e.actie.startsWith('owner.proactief.')) {
+    const sm = e.details.samenvatting;
+    if (Array.isArray(sm) && typeof sm[0] === 'string' && typeof sm[1] === 'string' && sm[0]) return tr(sm[0], sm[1]);
+    const l = ACTIE_LABELS[e.actie];
+    if (l) return tr(l[0], l[1]);
+  }
   const d = e.details, n = e.onderwerp?.naam || s(d.name) || s(d.clientName) || '—';
   const reden = (r: unknown) => { const x = REDEN[s(r)] ?? (s(r).startsWith('preset:') ? ['замінено набором', 'vervangen door een set'] as [string, string] : null); return x ? ` (${tr(x[0], x[1])})` : ''; };
   switch (e.actie) {
@@ -158,6 +170,23 @@ const toon = (e: JournaalItem) => (/revoked|stop_all|blocked|expired|disabled|de
 /** Etap E: context van de regel (details._ctx, onder de hashketen). */
 const ctxVan = (e: JournaalItem): { profiel?: string; namens?: string; ruimte?: string } => { const c = (e.details as Record<string, unknown>)._ctx; return c && typeof c === 'object' ? c as { profiel?: string; namens?: string; ruimte?: string } : {}; };
 
+/** ПАІ: автоматичну дію, яку ще можна скасувати (details.terugdraaibaar), скасовують тут же — тим самим маршрутом, що й на вкладці «Асистент».
+ *  Ідентифікатор запису ПАІ: details.proactiefId (як домовлено з бекендом), інакше id рядка журналу. */
+function TerugdraaiKnop({ e, tr }: { e: JournaalItem; tr: Tr }) {
+  const [stand, setStand] = useState<{ s: 'bezig' | 'ok' | 'fout'; t: string } | null>(null);
+  if (e.soort !== 'proactief' || e.details.terugdraaibaar !== true) return null;
+  const doe = async () => {
+    setStand({ s: 'bezig', t: tr('Скасовую дію…', 'Actie wordt teruggedraaid…') });
+    const u = await proactiefAanroep('journaal/terugdraaien', { id: s(e.details.proactiefId) || e.id });
+    if (u.ok && u.teruggedraaid) setStand({ s: 'ok', t: tr('Дію скасовано. Новий запис з’явиться в журналі.', 'Actie teruggedraaid. Er verschijnt een nieuwe regel in het journaal.') });
+    else setStand({ s: 'fout', t: u.ok ? tr('Сервер не зміг скасувати цю дію.', 'De server kon deze actie niet terugdraaien.') : tr('Не вдалося скасувати: ', 'Terugdraaien mislukt: ') + u.code });
+  };
+  return <p className='ag-terugdraai' data-journaal-terugdraai={stand?.s ?? 'klaar'}>
+    <Knop onClick={() => void doe()} bezig={stand?.s === 'bezig'} disabled={stand?.s === 'bezig' || stand?.s === 'ok'}>{tr('Скасувати цю дію', 'Deze actie terugdraaien')}</Knop>
+    {stand ? <span role='status' className={'ag-klein ' + (stand.s === 'fout' ? 'is-fout' : '')}> {stand.t}</span> : null}
+  </p>;
+}
+
 export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: JournaalItem[]; compact?: boolean }) {
   const [open, setOpen] = useState('');
   const regels = useMemo(() => groepeerWerk(items), [items]);
@@ -201,8 +230,12 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
             ctxVan(e).profiel ? [tr('Технічний профіль', 'Technisch profiel'), <code>{ctxVan(e).profiel}</code>] : null,
             ctxVan(e).namens ? [tr('Від імені (запит підтримки)', 'Namens (ondersteuningsverzoek)'), <code>{ctxVan(e).namens}</code>] : null,
             ctxVan(e).ruimte ? [tr('Простір', 'Werkruimte'), <code>{ctxVan(e).ruimte}</code>] : null,
+            s(e.details.regelId) ? [tr('Правило асистента', 'Regel van de assistent'), <code>{s(e.details.regelId)}</code>] : null,
+            s(e.details.voorstelId) ? [tr('Пропозиція', 'Voorstel'), <code>{s(e.details.voorstelId)}</code>] : null,
+            s(e.details.toestemmingId) ? [tr('Дозвіл асистента', 'Toestemming van de assistent'), <code>{s(e.details.toestemmingId)}</code>] : null,
             [tr('Запис журналу', 'Logregel'), <code>{e.id}</code>],
           ]} />
+          <TerugdraaiKnop e={e} tr={tr} />
           {Object.keys(e.details).length ? <pre className='ag-ruw' aria-label={tr('Технічні дані', 'Technische gegevens')}>{JSON.stringify(e.details, null, 2)}</pre> : null}
         </Rij>
       ); })())}
@@ -210,8 +243,9 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
   );
 }
 
-export default function Journaal({ tr, onderwerpen, versie, actief }: { tr: Tr; onderwerpen: Array<{ id: string; naam: string; groep: string }>; versie: number; actief: boolean }) {
-  const [soort, setSoort] = useState('');
+export default function Journaal({ tr, onderwerpen, versie, actief, beginSoort = '' }: { tr: Tr; onderwerpen: Array<{ id: string; naam: string; groep: string }>; versie: number; actief: boolean; beginSoort?: string }) {
+  const [soort, setSoort] = useState(SOORTEN.some(([id]) => id && id === beginSoort) ? beginSoort : '');
+  useEffect(() => { if (beginSoort && SOORTEN.some(([id]) => id === beginSoort)) setSoort(beginSoort); }, [beginSoort]);
   const [onderwerp, setOnderwerp] = useState('');
   const filter = useMemo(() => ({ soort, onderwerp, limit: 100 }), [soort, onderwerp]);
   const j = useJournaal(filter, actief, versie);

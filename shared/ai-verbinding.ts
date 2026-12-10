@@ -14,10 +14,9 @@ export const DUREN: readonly Duur[] = Object.freeze(MCP_TERMIJNEN.map((t) => ({ 
 export const STANDAARD_DUUR: DuurId = '1u';
 export const isDuurId = (v: unknown): v is DuurId => typeof v === 'string' && DUREN.some((d) => d.id === v);
 export const duur = (id: unknown): Duur => DUREN.find((d) => d.id === id) ?? DUREN[0];
-/** «Nooit» als concrete grens (100 jaar): databasevelden en JSON blijven gewone tijdstempels. */
-export const NOOIT_SEC = 100 * 365 * 86400;
-export const accessSeconden = (d: Duur) => (d.accessSec > 0 ? d.accessSec : NOOIT_SEC);
-export const refreshSeconden = (d: Duur) => (d.refreshDagen > 0 ? d.refreshDagen * 86400 : NOOIT_SEC);
+/** TERMIJN-001 (10.12.2026): «Безстроково» is echt zonder einde — null (in de database NULL), niet meer «100 jaar». */
+export const accessSeconden = (d: Duur): number | null => (d.accessSec > 0 ? d.accessSec : null);
+export const refreshSeconden = (d: Duur): number | null => (d.refreshDagen > 0 ? d.refreshDagen * 86400 : null);
 
 // ---------------------------------------------------------------- welke AI-klant
 export type KlantId =
