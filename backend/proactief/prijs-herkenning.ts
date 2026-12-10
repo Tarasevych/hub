@@ -55,7 +55,7 @@ export const PRIJS_WOORDEN: readonly string[] = [
 ];
 
 /** Woorden waarna het OUDE bedrag volgt. */
-const OMGEKEERD_RE = /(i\.?p\.?v\.?|in plaats van|instead of|au lieu de|замість|was\s)/i;
+const OMGEKEERD_RE = /(\bi\.?p\.?v\.?|in plaats van|instead of|au lieu de|замість|was\s)/i;
 
 const normaal = (s: string) => s.toLowerCase().normalize('NFC');
 
@@ -89,14 +89,22 @@ export const verschilProcent = (oud: number | undefined, nieuw: number | undefin
  * De regel zelf. Twee bedragen in het onderwerp → oud en nieuw (in volgorde). Eén bedrag → nieuw, oud = vorigBedrag (laatst gezien
  * bij deze leverancier, in dezelfde munt). Zonder prijswoord of zonder bedrag: niet gewijzigd.
  */
+/** Bedragen in de volgorde [oud, nieuw, …]: staat er «i.p.v.» / «instead of» / «au lieu de» / «замість» / «was», dan is het bedrag
+ * erna het oude. Gebeurt lokaal op de server, ook met het begin van de e-mail; naar een motor gaan daarna alleen de bedragen. */
+export function bedragenInVolgorde(tekst: string): Bedrag[] {
+  const b = bedragenUit(tekst);
+  if (b.length >= 2 && OMGEKEERD_RE.test(tekst)) return [b[1], b[0], ...b.slice(2)];
+  return b;
+}
+
+/** pakket.bedragen staan al in de volgorde [oud, nieuw] (bedragenInVolgorde); zonder bedragen leest de functie het onderwerp. */
 export function analyseerPrijs(pakket: Extract<AnalysePakket, { soort: 'prijs-mail' }>, extraWoorden: readonly string[] = []): Extract<AnalyseUitslag, { soort: 'prijs-mail' }> {
   const leverancier = leverancierVan(pakket.afzenderDomein);
-  const bedragen = pakket.bedragen.length ? pakket.bedragen : bedragenUit(pakket.onderwerp);
+  const bedragen = pakket.bedragen.length ? pakket.bedragen : bedragenInVolgorde(pakket.onderwerp);
   if (!isPrijsOnderwerp(pakket.onderwerp, extraWoorden) || bedragen.length === 0) return { soort: 'prijs-mail', gewijzigd: false, leverancier, zekerheid: 0 };
   if (bedragen.length >= 2 && bedragen[0].valuta === bedragen[1].valuta && bedragen[0].waarde !== bedragen[1].waarde) {
     // «€ 59,99 i.p.v. € 54,99» / «instead of» / «au lieu de» / «замість»: het bedrag NA zo'n woord is het oude; anders «van … naar …».
-    const omgekeerd = OMGEKEERD_RE.test(pakket.onderwerp);
-    const [oud, nieuw] = omgekeerd ? [bedragen[1], bedragen[0]] : [bedragen[0], bedragen[1]];
+    const [oud, nieuw] = [bedragen[0], bedragen[1]];
     return { soort: 'prijs-mail', gewijzigd: true, leverancier, oud: oud.waarde, nieuw: nieuw.waarde, valuta: oud.valuta, zekerheid: 0.8 };
   }
   const nieuw = bedragen[0];

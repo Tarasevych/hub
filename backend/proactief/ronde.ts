@@ -18,7 +18,7 @@ import { MotorNietBruikbaar, ollamaMotor } from './motor-ollama';
 import { externMotor } from './motor-extern';
 import { mailKoppen, type MailKop } from './bronnen-mail';
 import { agendaVakken, type AgendaVak } from './bronnen-agenda';
-import { bedragenUit, isPrijsOnderwerp, leverancierVan, verschilProcent } from './prijs-herkenning';
+import { bedragenInVolgorde, isPrijsOnderwerp, leverancierVan, verschilProcent } from './prijs-herkenning';
 import { analyseerAdvertentie } from './advertentie-herkenning';
 import { korteHash, schrijfInzicht } from './inzichten';
 import { regelNaam, stopRegel, vlagVanRegel } from './regels';
@@ -105,7 +105,7 @@ export async function voerRegelUit(userId: string, regel: RegelRij, i: Instellin
         if ((toestand.gezien || []).includes(h)) continue;
         uit.gecontroleerd++;
         if (!isPrijsOnderwerp(k.onderwerp, trefwoorden)) { gezienToevoegen(toestand, h); continue; }
-        const bedragen = bedragenUit(k.onderwerp + ' ' + (k.begin || ''));
+        const bedragen = bedragenInVolgorde(k.onderwerp + ' ' + (k.begin || ''));
         if (!bedragen.length) { gezienToevoegen(toestand, h); continue; }
         const lev = leverancierVan(k.afzenderDomein);
         const vorig = toestand.prijzen?.[lev];
