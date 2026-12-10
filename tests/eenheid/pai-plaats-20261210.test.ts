@@ -30,5 +30,8 @@ export async function main(): Promise<number> {
   const tokens = lees('src/agenten/TabTokens.tsx');
   check('sleutelpagina: knop «Перевипустити» met dezelfde route als de samenhangmelding', tokens.includes('SleutelVernieuwen') && lees('src/gedeeld/sleutel-client.ts').includes("'/api/mcp/tokens/vernieuwen'") && lees('src/agenten/SleutelVernieuwen.tsx').includes('vernieuwSleutel'));
   check('geen macket van de samenhang meer in de app', !lees('src/gedeeld/samenhang-client.ts').includes('samenhang-mock') && (() => { try { lees('src/gedeeld/samenhang-mock.ts'); return false; } catch { return true; } })());
+  check('journaal: ПАІ-regel toont de samenvatting van de server (details.samenvatting), anders de naam van de actie, nooit de kale code', journaal.includes('e.details.samenvatting') && journaal.includes('ACTIE_LABELS[e.actie]') && journaal.includes('regelId') && journaal.includes('toestemmingId'));
+  const labels = lees('shared/beheer-journaal.ts');
+  check('journaal: de server kent de acties owner.proactief.journaal.* (labels aanwezig)', ['controle', 'vondst', 'voorstel', 'besluit', 'automatisch', 'telegram', 'instelling', 'fout', 'stop'].every((x) => labels.includes("'owner.proactief.journaal." + x + "'")));
   return einde();
 }

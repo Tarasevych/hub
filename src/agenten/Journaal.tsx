@@ -8,6 +8,7 @@ import type { Tr } from '../mcp-ui';
 import { CAP_TEXT } from '../AiToestemmingen';
 import { CAP_TEKST } from '../extensie/ExtensieOntgrendeling';
 import { isWeigercode, weigerUitleg } from '../../shared/extensie-ontgrendeling';
+import { ACTIE_LABELS } from '../../shared/beheer-journaal';
 import { datum, Knop, Rij, Tech, Tijd, exact } from './ui';
 import { foutTekst } from './fouten';
 import { useJournaal, type JournaalItem } from './gegevens';
@@ -22,7 +23,7 @@ export const SOORTEN: Array<[string, string, string]> = [
   // PROACTIEF-003: wat de AI-assistent deed (server: soort «proactief»; adres #journaal/proactief kiest dit filter meteen).
   ['proactief', 'AI-асистент', 'AI-assistent'],
 ];
-const ICOON: Record<string, ReactElement> = { werk: <Bot />, ai: <Sparkles />, token: <KeyRound />, apparaat: <Monitor />, browser: <Globe />, toestemming: <ShieldCheck />, noodstop: <OctagonX />, hulpmiddelen: <Wrench />, toegang: <Fingerprint /> };
+const ICOON: Record<string, ReactElement> = { proactief: <Sparkles />, werk: <Bot />, ai: <Sparkles />, token: <KeyRound />, apparaat: <Monitor />, browser: <Globe />, toestemming: <ShieldCheck />, noodstop: <OctagonX />, hulpmiddelen: <Wrench />, toegang: <Fingerprint /> };
 const s = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 /** Icoon per soort actie van een AI (zelfde soorten als shared/mcp-acties.ts). */
 const ACTIE_ICOON: Record<ActieSoort, ReactElement> = {
@@ -53,6 +54,14 @@ const weigerKort = (code: unknown, tr: Tr) => { const c = s(code); const w = isW
 const capsLijst = (v: unknown, tr: Tr) => (Array.isArray(v) ? v.map((c) => { const t = CAP_TEKST[String(c) as keyof typeof CAP_TEKST]; return t ? tr(t[0], t[1]) : String(c); }).join(', ') : '');
 /** Eén zin in gewone taal voor een journaalregel. */
 export function zin(e: JournaalItem, tr: Tr): string {
+  // ПАІ (kind «proactief»): de server schrijft zelf een korte samenvatting in beide talen (details.samenvatting, zonder tekst van brieven);
+  // zonder die samenvatting geldt de naam van de actie.
+  if (e.soort === 'proactief' || e.actie.startsWith('owner.proactief.')) {
+    const sm = e.details.samenvatting;
+    if (Array.isArray(sm) && typeof sm[0] === 'string' && typeof sm[1] === 'string' && sm[0]) return tr(sm[0], sm[1]);
+    const l = ACTIE_LABELS[e.actie];
+    if (l) return tr(l[0], l[1]);
+  }
   const d = e.details, n = e.onderwerp?.naam || s(d.name) || s(d.clientName) || '—';
   const reden = (r: unknown) => { const x = REDEN[s(r)] ?? (s(r).startsWith('preset:') ? ['замінено набором', 'vervangen door een set'] as [string, string] : null); return x ? ` (${tr(x[0], x[1])})` : ''; };
   switch (e.actie) {
@@ -221,6 +230,9 @@ export function JournaalLijst({ tr, items, compact = false }: { tr: Tr; items: J
             ctxVan(e).profiel ? [tr('Технічний профіль', 'Technisch profiel'), <code>{ctxVan(e).profiel}</code>] : null,
             ctxVan(e).namens ? [tr('Від імені (запит підтримки)', 'Namens (ondersteuningsverzoek)'), <code>{ctxVan(e).namens}</code>] : null,
             ctxVan(e).ruimte ? [tr('Простір', 'Werkruimte'), <code>{ctxVan(e).ruimte}</code>] : null,
+            s(e.details.regelId) ? [tr('Правило асистента', 'Regel van de assistent'), <code>{s(e.details.regelId)}</code>] : null,
+            s(e.details.voorstelId) ? [tr('Пропозиція', 'Voorstel'), <code>{s(e.details.voorstelId)}</code>] : null,
+            s(e.details.toestemmingId) ? [tr('Дозвіл асистента', 'Toestemming van de assistent'), <code>{s(e.details.toestemmingId)}</code>] : null,
             [tr('Запис журналу', 'Logregel'), <code>{e.id}</code>],
           ]} />
           <TerugdraaiKnop e={e} tr={tr} />

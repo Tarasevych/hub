@@ -44,10 +44,10 @@ export function termijnOptiesVanServer(cat: ServerTermijnCatalogus): TermijnOpti
   return KANDIDATEN.filter((k) => k.minuten === null ? zonderEinde : (max == null || k.minuten <= max * 1440));
 }
 
-/** Een termijn-id van de server: 'altijd' = zonder einde, '<n>d' = n dagen, '<n>u' = n uur; iets anders wordt niet getoond. */
+/** Een termijn-id van de server: 'altijd' = zonder einde, '<n>d' = n dagen, '<n>h' of '<n>u' = n uur; iets anders wordt niet getoond. */
 export function optieUitId(id: string): TermijnOptie | null {
   if (id === 'altijd') return { id, minuten: null };
-  const m = /^([1-9][0-9]{0,4})(d|u)$/.exec(id);
+  const m = /^([1-9][0-9]{0,4})(d|u|h)$/.exec(id);
   return m ? { id, minuten: Number(m[1]) * (m[2] === 'd' ? 1440 : 60) } : null;
 }
 
