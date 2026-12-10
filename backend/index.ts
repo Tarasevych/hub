@@ -1631,6 +1631,7 @@ export {eigenDomeinControleCron} from './eigen-domein-controle';
 export {huisRegelsCron} from './huis-regels-uitvoerder';
 export {ecosysteemBusCron} from './ecosysteem-webhooks';
 export {ecosysteemWerkstromenCron} from './ecosysteem-werkstromen';
+export { proactiefCron } from './proactief';  // PROACTIEF-002: cron «proactief-ronde»
 
 /** Cron-taak (elke minuut): uitgestelde mail uit app.mail_queue versturen. Zie backend/mail-opstel.ts en migratie 0016. */
 export const mailQueueCron = async (): Promise<{ statusCode: number; body: string }> => {

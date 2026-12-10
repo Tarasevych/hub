@@ -2,14 +2,16 @@
 //   • Gmail: verbondenAccounts/tokenVoor (backend/mail-afzender-bronnen.ts), format=metadata met From, Subject, Date — nooit de tekst;
 //   • IMAP: mailImapLijst/mailImapBerichten (backend/mail-imap*.ts), hoogstens 50 koppen per ronde.
 // Bron-id's: «mail:gmail:<accountId>» en «mail:imap:<koppelingId>». Uit elke kop maakt de assistent een klein pakket (onderwerp,
-// afzenderdomein, datum); het adres van de afzender, de ontvangers en de tekst gaan nergens heen en worden niet bewaard.
+// afzenderdomein, datum, hoogstens 200 tekens begin); het adres van de afzender, de ontvangers en de tekst gaan nergens heen en worden niet bewaard.
 import { fetchMetTijd, gmailFoutVan, tokenVoor, verbondenAccounts } from '../mail-afzender-bronnen';
 import { mailImapBerichten } from '../mail-imap-lezen';
 import { mailImapLijst } from '../mail-imap';
 import { domeinVanAfzender } from './prijs-herkenning';
 import type { ProactiefBron } from '../../shared/proactief/contract';
 
-export type MailKop = { id: string; onderwerp: string; afzenderDomein: string; datum: number };
+/** begin: hoogstens 200 tekens van het begin (Gmail «snippet»), alleen in het geheugen voor bedragen; nooit bewaard of gelogd.
+ * Valt onder «lezen.koppen» (zie de uitleg van dat recht in shared/proactief/teksten.ts). */
+export type MailKop = { id: string; onderwerp: string; afzenderDomein: string; datum: number; begin?: string };
 export const MAIL_KOPPEN_MAX = 50;
 const GELDIG = /^[A-Za-z0-9_.:@-]{1,120}$/;
 
@@ -39,13 +41,13 @@ async function gmailKoppen(userId: string, accountId: string, sinds: number, max
   const ids = (((await r.json()) as { messages?: Array<{ id?: string }> }).messages || []).map((m) => String(m.id || '')).filter((id) => /^[A-Za-z0-9_-]{1,200}$/.test(id)).slice(0, max);
   const uit: MailKop[] = [];
   for (const id of ids) {
-    const q = new URLSearchParams({ format: 'metadata', fields: 'id,internalDate,payload/headers' });
+    const q = new URLSearchParams({ format: 'metadata', fields: 'id,internalDate,snippet,payload/headers' });
     for (const naam of ['From', 'Subject']) q.append('metadataHeaders', naam);
     const k = await fetchMetTijd('https://gmail.googleapis.com/gmail/v1/users/me/messages/' + encodeURIComponent(id) + '?' + q, { headers: { Authorization: 'Bearer ' + token } });
     if (!k.ok) continue;
-    const d = (await k.json()) as { internalDate?: string; payload?: { headers?: Array<{ name?: string; value?: string }> } };
+    const d = (await k.json()) as { internalDate?: string; snippet?: string; payload?: { headers?: Array<{ name?: string; value?: string }> } };
     const h = (n: string) => String((d.payload?.headers || []).find((x) => String(x.name || '').toLowerCase() === n)?.value || '');
-    uit.push({ id: 'gmail:' + id, onderwerp: h('subject').slice(0, 300), afzenderDomein: domeinVanAfzender(h('from')), datum: Number(d.internalDate || 0) || Date.now() });
+    uit.push({ id: 'gmail:' + id, onderwerp: h('subject').slice(0, 300), afzenderDomein: domeinVanAfzender(h('from')), datum: Number(d.internalDate || 0) || Date.now(), begin: String(d.snippet || '').slice(0, 200) });
   }
   return uit;
 }

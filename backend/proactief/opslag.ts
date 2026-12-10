@@ -31,11 +31,11 @@ export async function leesInstellingRij(q: Q, userId: string): Promise<Record<st
 }
 
 // ---------------------------------------------------------------------------------------------- regels
-export type RegelRij = ProactiefRegel & { soort: RegelSoortUitgebreid; toestand: Record<string, unknown> };
+export type RegelRij = Omit<ProactiefRegel, 'soort'> & { soort: RegelSoortUitgebreid; toestand: Record<string, unknown> };
 export function regelVan(r: Record<string, unknown>): RegelRij {
   return {
     id: String(r.id),
-    soort: (isRegelSoortUitgebreid(r.soort) ? r.soort : 'prijs-mail') as RegelSoortUitgebreid as never,
+    soort: (isRegelSoortUitgebreid(r.soort) ? r.soort : 'prijs-mail') as RegelSoortUitgebreid,
     aan: r.aan === true,
     bronnen: Array.isArray(r.bronnen) ? (r.bronnen as unknown[]).map(String) : [],
     criteria: (r.criteria && typeof r.criteria === 'object' ? r.criteria : {}) as ProactiefRegel['criteria'],
