@@ -4,6 +4,7 @@ import type { Q } from './poort';
 import { JOURNAAL_BEWAAR_DAGEN, type JournaalSoort, type Tweetalig } from '../../shared/proactief/model';
 import type { JournaalRij } from '../../shared/proactief/contract';
 import { UUID_RE, journaalVan } from './opslag';
+import { auditToevoegen } from '../../server/platform/audit';
 
 export type JournaalInvoer = {
   soort: JournaalSoort; samenvatting: Tweetalig; aantal?: number; regelId?: string | null; gebeurtenisId?: string | null;
@@ -16,7 +17,14 @@ export async function schrijfJournaal(q: Q, userId: string, j: JournaalInvoer): 
     [userId, j.regelId ?? null, j.soort, JSON.stringify([String(j.samenvatting[0]).slice(0, 500), String(j.samenvatting[1]).slice(0, 500)]), Math.max(0, Math.floor(j.aantal ?? 0)),
       j.gebeurtenisId && UUID_RE.test(j.gebeurtenisId) ? j.gebeurtenisId : null, j.voorstelId ?? null, j.toestemmingId ?? null, j.terugdraaibaar === true],
   );
-  return String(r.rows[0].id);
+  const id = String(r.rows[0].id);
+  // Спільний журнал (app.audit, фільтр «proactief» у #journaal): той самий запис, без тексту листів. proactiefId — для скасування
+  // через journaal/terugdraaien; terugdraaibaar — чи можна скасувати.
+  await auditToevoegen({ ownerId: userId, actorId: null, action: 'owner.proactief.journaal.' + j.soort, type: 'ai', result: j.soort === 'fout' ? 'failure' : 'success',
+    details: { proactiefId: id, terugdraaibaar: j.terugdraaibaar === true, samenvatting: [String(j.samenvatting[0]).slice(0, 500), String(j.samenvatting[1]).slice(0, 500)],
+      aantal: Math.max(0, Math.floor(j.aantal ?? 0)), regelId: j.regelId ?? null, voorstelId: j.voorstelId ?? null, toestemmingId: j.toestemmingId ?? null } })
+    .catch((e) => console.error('[proactief] спільний журнал недоступний:', (e as Error)?.message || 'fout'));
+  return id;
 }
 
 export async function lijstJournaal(q: Q, userId: string, f: { regelId?: string; voor?: number; limiet?: number }): Promise<{ rijen: JournaalRij[]; volgendeVoor: number | null }> {

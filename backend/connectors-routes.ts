@@ -35,12 +35,14 @@ export const ALLEEN_BEHEER_HULPMIDDELEN: ReadonlySet<string> = (() => {
 })();
 
 // ---- journaal (/agents → Журнал) ----
-export const JOURNAAL_SOORTEN = ['werk', 'ai', 'token', 'apparaat', 'browser', 'toestemming', 'noodstop', 'hulpmiddelen', 'toegang'] as const;
+export const JOURNAAL_SOORTEN = ['werk', 'ai', 'token', 'apparaat', 'browser', 'toestemming', 'noodstop', 'hulpmiddelen', 'toegang', 'proactief'] as const;
 export type JournaalSoort = typeof JOURNAAL_SOORTEN[number];
 /** Welke auditacties in het journaal komen, met hun soort. Alles wat hier niet staat (mail, inloggen, …) blijft buiten deze pagina. */
 export const JOURNAAL_ACTIES: Record<string, JournaalSoort> = {
   // Elke aanroep van een MCP-hulpmiddel door een AI (Claude, Grok, …): wie (verbinding), wat (hulpmiddel, soort, veilig doel).
   'owner.mcp.tool': 'werk',
+  // PROACTIEF (t527u п. 8): AI-асистент у спільному журналі — фільтр «proactief». details.proactiefId, details.terugdraaibaar.
+  'owner.proactief.instelling.opgeslagen': 'proactief', 'owner.proactief.instelling.afgerond': 'proactief', 'owner.proactief.regel.opgeslagen': 'proactief', 'owner.proactief.regel.gestopt': 'proactief', 'owner.proactief.toestemming.verleend': 'proactief', 'owner.proactief.toestemming.ingetrokken': 'proactief', 'owner.proactief.alles.gestopt': 'proactief', 'owner.proactief.voorstel.besloten': 'proactief', 'owner.proactief.voorstel.automatisch': 'proactief', 'owner.proactief.extern.aanroep': 'proactief', 'owner.proactief.journaal.controle': 'proactief', 'owner.proactief.journaal.vondst': 'proactief', 'owner.proactief.journaal.voorstel': 'proactief', 'owner.proactief.journaal.besluit': 'proactief', 'owner.proactief.journaal.automatisch': 'proactief', 'owner.proactief.journaal.telegram': 'proactief', 'owner.proactief.journaal.instelling': 'proactief', 'owner.proactief.journaal.fout': 'proactief', 'owner.proactief.journaal.stop': 'proactief',
   'owner.mcp.grant.approved': 'ai', 'owner.mcp.grant.denied': 'ai', 'owner.mcp.grant.connected': 'ai', 'owner.mcp.grant.revoked': 'ai',
   // MCP-deur (/Grok, /claude, …) «в один клік» via het venster van de site, en de duur per AI (13.10.2026).
   'owner.mcp.deur.approved': 'ai', 'owner.mcp.deur.denied': 'ai', 'owner.mcp.deur.revoked': 'ai', 'owner.mcp.duur.setting': 'ai',
