@@ -64,6 +64,8 @@ import MeldingAiPaneel from './MeldingAiPaneel';
 import MeldingBijlageSpeler from './MeldingBijlageSpeler';
 import { useVlag } from '../../functievlag-lezen';
 import { WEERGAVE_VLAG } from '../../bijlage-weergave/soort';
+import { voorstelUitMeta } from '../../proactief/proactief-client'; // PROACTIEF-003
+const VoorstelMeldingKaart = lazy(() => import('../../proactief/VoorstelKaart'));
 
 export type PulsKaartStaat = 'goed' | 'let' | 'fout' | 'neutraal';
 
@@ -223,6 +225,7 @@ export default function MeldingVeegKaart({
   onOpenActie,
 }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
+  const proactiefVoorstel = gebeurtenis.kanaal === 'proactief' ? voorstelUitMeta(gebeurtenis.meta) : null;
   const [open, setOpen] = useState(() => standaardOpen || Boolean(profiel.standaardUitgeklapt));
   const [aiOpen, setAiOpen] = useState(Boolean(gebeurtenis.aiSamenvatting));
   const [inlineBijlageIdx, setInlineBijlageIdx] = useState<number | null>(null);
@@ -757,6 +760,10 @@ export default function MeldingVeegKaart({
 
           {/* Повні подробиці, вкладення, квитанція часу доставки/прочитання та дії: приховані за замовчуванням у капсулі, розкриваються за натиском */}
         <div className='mel-kaart-details' hidden={!open} data-geen-veeg='1' onClick={(e) => e.stopPropagation()}>
+          {/* PROACTIEF-003: voorstel van de AI-assistent met «Схвалити» / «Відхилити» in de kaart zelf */}
+          {gebeurtenis.kanaal === 'proactief' && proactiefVoorstel && open && (
+            <Suspense fallback={null}><VoorstelMeldingKaart taal={lang} voorstelId={proactiefVoorstel.voorstelId} /></Suspense>
+          )}
           <div className='mel-kaart-meta puls-meta-slank'>
             <span className='puls-meta-onderdeel' title={subdomeinMenselijkLabel(gebeurtenis.subdomein, lang)}>
               {kortOnderdeel}

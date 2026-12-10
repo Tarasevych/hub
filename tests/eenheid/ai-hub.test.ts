@@ -62,7 +62,7 @@ export async function main(): Promise<number> {
     // backend/mcp-klant/*). Het blijft dezelfde ÉNE hub van §4: er komt geen pagina bij.
     // + orch: de coördinatie-tab (ORCH-001, src/agenten/TabOrch.tsx) hoort bij dezelfde hub.
     check('tabbladen volgens §4 (+ extern, + orch): overzicht, connectors, ai, extern, orch, extensie, browser, apparaten, tokens, toegang, technisch, journaal',
-      TABS.join() === 'overzicht,connectors,ai,extern,orch,extensie,browser,apparaten,tokens,toegang,technisch,journaal');
+      TABS.join() === 'overzicht,connectors,ai,extern,orch,extensie,browser,apparaten,tokens,toegang,asistent,technisch,journaal');
     check('«Технічне» alleen in de rij met actief technisch profiel', !zichtbareTabs(false).includes('technisch') && zichtbareTabs(true).includes('technisch') && zichtbareTabs(false).includes('extensie'));
     const h = (x: string) => { const p = leesHash(x); return `${p.tab}|${p.item}|${p.oud ? 1 : 0}`; };
     check('#apparaten/extensie → extensie (oud)', h('#apparaten/extensie') === 'extensie||1');

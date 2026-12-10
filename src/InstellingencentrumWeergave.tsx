@@ -35,6 +35,8 @@ import { ecosystemTabContext } from './tab-context';
 import { sessieDienst } from './canoniek-navigatie';
 import { bewaarKeuze, HEROPEN_GEBEURTENIS, leesKeuze as leesToestemming, meldKeuzeAanServer, TOESTEMMING_GEBEURTENIS } from './toestemming/toestemming';
 
+// PROACTIEF-003: de assistent woont nu in «Підключення ШІ» → «Асистент» (/agents#asistent); hier geen tweede blok. «Повернутися» na «Перейти».
+import { TerugBalk } from './gedeeld/Samenhang';
 type Lang='uk'|'nl';
 type Theme=ThemePreference;
 export type SettingsUser={id:string;email:string;name:string;picture:string;customPicture?:boolean;geenFoto?:boolean;role:'owner'|'admin'|'member'|'viewer';status:string;accessLevel:'full'|'limited';recoveryDays?:number};
@@ -123,7 +125,7 @@ function SettingsCenterInhoud(p:Props){
   else if(p.tab==='methods'||p.tab==='security'||p.tab==='recovery')body=<AccessPlaneView tab={p.tab} lang={p.lang} mode='identity' onKies={p.onNavigate}/>;
   else body=<section className='settings-future'><Clock/><h2>{p.tab}</h2><p>{tr('Каркас розділу створено. Реальні дії з’являться лише після наявності відповідного програмного мосту.','Het sectiekader is klaar. Echte acties verschijnen pas wanneer de bijbehorende API beschikbaar is.')}</p></section>;
 
-  return <div className='settings-center ia-inline'>{body}</div>;
+  return <div className='settings-center ia-inline'><TerugBalk taal={p.lang==='uk'?'uk':'nl'}/>{body}</div>;
 }
 
 export default function SettingsCenterView(p:Props){
