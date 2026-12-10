@@ -86,14 +86,14 @@ export type RegelCriteria = {
 
 // ---------------------------------------------------------------------------------------------- termijnen en rechten
 /** Keuze van de mens voor één toestemming. «uit» = geen toestemming. «altijd» = zonder einde. */
-export const TERMIJN_KEUZES = ['uit', '1d', '7d', '30d', 'altijd'] as const;
+export const TERMIJN_KEUZES = ['uit', '1d', '7d', '30d', '90d', 'altijd'] as const;
 export type TermijnKeuze = (typeof TERMIJN_KEUZES)[number];
 /** Een toestemming die bestaat heeft een van deze termijnen. */
-export const TERMIJNEN = ['1d', '7d', '30d', 'altijd'] as const;
+export const TERMIJNEN = ['1d', '7d', '30d', '90d', 'altijd'] as const;
 export type Termijn = (typeof TERMIJNEN)[number];
 
 const DAG_MS = 24 * 3600_000;
-export const TERMIJN_DAGEN: Readonly<Record<Exclude<Termijn, 'altijd'>, number>> = { '1d': 1, '7d': 7, '30d': 30 };
+export const TERMIJN_DAGEN: Readonly<Record<Exclude<Termijn, 'altijd'>, number>> = { '1d': 1, '7d': 7, '30d': 30, '90d': 90 };
 
 export const isTermijn = (v: unknown): v is Termijn => typeof v === 'string' && (TERMIJNEN as readonly string[]).includes(v);
 export const isTermijnKeuze = (v: unknown): v is TermijnKeuze => typeof v === 'string' && (TERMIJN_KEUZES as readonly string[]).includes(v);
@@ -272,7 +272,8 @@ export type VoorstelStatus = (typeof VOORSTEL_STATUSSEN)[number];
 export const isVoorstelStatus = (v: unknown): v is VoorstelStatus => typeof v === 'string' && (VOORSTEL_STATUSSEN as readonly string[]).includes(v);
 /** Na deze standen verandert er niets meer. */
 export const voorstelIsAfgerond = (s: VoorstelStatus): boolean => s === 'uitgevoerd' || s === 'mislukt' || s === 'afgewezen' || s === 'verlopen';
-/** Een voorstel wacht hooguit zo lang op de eigenaar (dagen). De bevestiging zelf loopt via het bestaande ai-bevestiging (31 min). */
+/** Een voorstel wacht hooguit zo lang op de eigenaar (dagen). De bevestiging loopt via de bestaande wachtrij ai-bevestiging, met een
+ *  eigen, langere termijn voor de soorten proactief.* (de korte termijn van gewone AI-bevestigingen geldt daar niet). */
 export const VOORSTEL_WACHT_DAGEN = 7;
 
 export const VOORSTEL_SOORTEN = ['mail.concept', 'mail.verzenden', 'agenda.verplaatsen'] as const;
