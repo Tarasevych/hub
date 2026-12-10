@@ -7,6 +7,7 @@ import type { Recht, Taal } from '../../shared/proactief/model';
 import { huidigeTermijnKeuze, termijnNaarVerzoek, vraagtStapOp } from './proactief-client';
 import { TermijnKiezer, VoortgangTekst } from './TermijnKiezer';
 import { UI } from '../../shared/proactief/teksten';
+import { resterendTekst } from '../../shared/toestemming-termijn';
 import type { ProactiefStaat } from './useProactief';
 
 export function ToestemmingBlok({ s, taal, bron, recht }: { s: ProactiefStaat; taal: Taal; bron: ProactiefBron; recht: Recht }) {
@@ -29,7 +30,8 @@ export function ToestemmingBlok({ s, taal, bron, recht }: { s: ProactiefStaat; t
       {!bron.bruikbaar && <span className='pai-badge' data-soort='let'>{pt(UI.bronNietBruikbaar, taal)}</span>}
     </div>
     <p className='pai-klein'>{rij ? pt(rij.uitleg, taal) : pt(rechtToelichting(recht), taal)}</p>
-    <TermijnKiezer taal={taal} recht={recht} waarde={waarde} onKies={kies} bezig={v?.stand === 'bezig'} label={pt(RECHT_NAAM[recht], taal) + ' \u00b7 ' + bron.label} />
+    <TermijnKiezer taal={taal} recht={recht} waarde={waarde} onKies={kies} bezig={v?.stand === 'bezig'} label={pt(RECHT_NAAM[recht], taal) + ' \u00b7 ' + bron.label}
+      stand={rij && waarde !== 'uit' ? resterendTekst(rij.verlooptOp, nu, taal) : undefined} />
     {waarde === 'uit' && vraagtStapOp(recht, '7d') && <p className='pai-klein'>{pt(UI.stapOp, taal)}</p>}
     {!bron.bruikbaar && bron.reden && <p className='pai-klein'>{pt(bron.reden, taal)}</p>}
     <VoortgangTekst v={v} />

@@ -16,6 +16,7 @@ import { agentVoorKlant, oudAgentUrl, OUD_GEDEELD_URL } from '../../shared/conne
 import { aiLogo } from './gegevens';
 import { adressen, EenKlikFout, verbindInEenKlik, type Doel } from './een-klik';
 import { Knop, Melding, Segment, useActies } from './ui';
+import { resterendTekst } from '../../shared/toestemming-termijn';
 // SEC-002 extensie-02/-09 (g10a-2/-3): een AI geeft zichzelf geen token (zone + alleen een echte klik) en leest het verse token niet.
 import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
 import './agenten-toegang-maquette.css';
@@ -99,9 +100,13 @@ export default function AiVerbinden({ tr, magTokens, naActie, ruimte = 'prive', 
   const handmatig = () => acties.voerUit('handmatig', async () => {
     const r = await api.post('/api/mcp/tokens', { ...sessionBody(), name: tokenNaam.trim().slice(0, 80) || (k.id === 'overig' ? 'agent' : k.id), klant: k.id, ...(technisch ? { ruimte: 'technisch' } : {}) });
     const tok = String(r.data?.token?.token || '');
-    setRes({ soort: 'token', token: tok, verloopt: Date.now() + 30 * 86_400_000, endpoint: adres, naam: k.naam });
+    // De vervaldatum komt van de server (token.expiresAt; null = zonder einde), nooit een vaste waarde van deze pagina.
+    const ruw = r.data?.token?.expiresAt;
+    const verloopt = ruw === null ? null : typeof ruw === 'string' || typeof ruw === 'number' ? new Date(ruw).getTime() : NaN;
+    setRes({ soort: 'token', token: tok, verloopt: Number.isFinite(verloopt) ? verloopt : null, endpoint: adres, naam: k.naam });
     await naActie();
-    return tr(`Токен для ${k.naam} випущено: діє 30 днів. Скопіюйте його зараз — потім буде видно лише префікс.`, `Token voor ${k.naam} uitgegeven: 30 dagen geldig. Kopieer het nu — daarna is alleen het voorvoegsel zichtbaar.`);
+    const stand = resterendTekst(Number.isFinite(verloopt) || verloopt === null ? verloopt : undefined, Date.now(), tr('uk', 'nl') === 'uk' ? 'uk' : 'nl');
+    return tr(`Токен для ${k.naam} випущено. Діє: ${stand || '—'}. Скопіюйте його зараз — потім буде видно лише префікс.`, `Token voor ${k.naam} uitgegeven. Geldt: ${stand || '—'}. Kopieer het nu — daarna is alleen het voorvoegsel zichtbaar.`);
   }, ['Не вдалося випустити токен', 'Token uitgeven mislukt']);
 
   const config = res ? JSON.stringify({ mcpServers: { 'mijn-ruimte': { url: res.endpoint, headers: { Authorization: `Bearer ${res.token}` } } } }, null, 2) : '';

@@ -11,6 +11,8 @@ import { foutTekst } from './agenten/fouten';
 import './mcp-apps.css';
 import './mcp-uitrol-maquette.css';
 import { alleenMens, geenAi, verborgenVoorAi } from './menselijke-actie';
+import { TermijnKiezer } from './gedeeld/TermijnKiezer';
+import { termijnVelden, useServerTermijnen } from './gedeeld/useServerTermijnen';
 
 type Lang = 'uk' | 'nl';
 type Apparaat = { id: string; name: string; online: boolean; apps: boolean };
@@ -90,10 +92,17 @@ export default function ServerKoppelen({ lang, apparaten, onGekoppeld }: { lang:
   async function kopieer() {
     try { await navigator.clipboard.writeText(commando.replace(/ && \\\n {2}/g, ' && ')); setGekopieerd(true); } catch { setGekopieerd(false); }
   }
+  // Termijn: de gedeelde keuze met de opties van de server; geen vaste 30 dagen meer (besluit t528u).
+  const termijnen = useServerTermijnen(lang === 'uk' ? 'uk' : 'nl');
+  const [termijn, setTermijn] = useState('');
+  const [stand, setStand] = useState('');
+  const optie = termijnen.opties?.find((o) => o.id === termijn) ?? null;
   async function geef(agentId: string, caps: string[], label: string) {
+    if (!optie) return;
     setToestemming(label);
     try {
-      await api.post('/api/owner/ai/grants/add', { ...sessionBody(), grants: caps.map((capability) => ({ agentId, capability, minutes: 30 * 24 * 60 })) });
+      await api.post('/api/owner/ai/grants/add', { ...sessionBody(), grants: caps.map((capability) => ({ agentId, capability, ...termijnVelden(optie) })) });
+      setStand(await termijnen.standNa(agentId, caps));
       setFout(''); setToestemming(`ok:${label}`);
     } catch (e) { setFout(foutTekst(e, tr, ['Не вдалося дати дозвіл', 'Toestemming geven mislukt'])); setToestemming(''); }
   }
@@ -152,12 +161,13 @@ export default function ServerKoppelen({ lang, apparaten, onGekoppeld }: { lang:
           {!nieuw.length ? <p className='mapps-dim' role='status'>{resterend > 0 ? tr('Чекаю на підключення…', 'Wachten op de koppeling…') : tr('Коди прострочені — створіть нові.', 'De codes zijn verlopen — maak nieuwe.')}</p> : null}
           {nieuw.map((a) => (
             <div key={a.id} className='mapps-melding mapps-ok' data-gekoppeld={a.name} role='status'>
-              <span>{tr(`Підключено: «${a.name}».`, `Gekoppeld: «${a.name}».`)} {tr('Тепер вирішіть, що дозволено (30 днів; змінити чи відкликати — «Агенти»):', 'Beslis nu wat mag (30 dagen; wijzigen of intrekken: «Agenten»):')}</span>
+              <span>{tr(`Підключено: «${a.name}».`, `Gekoppeld: «${a.name}».`)} {tr('Оберіть строк і що дозволено (змінити чи відкликати — «Агенти» → «Доступи»):', 'Kies de looptijd en wat mag (wijzigen of intrekken: «Agenten» → «Toegang»):')}</span>
+              {termijnen.opties ? <TermijnKiezer taal={lang === 'uk' ? 'uk' : 'nl'} opties={termijnen.opties} waarde={termijn || null} onKies={setTermijn} label={tr('Строк дозволу', 'Looptijd van de toestemming')} stand={toestemming.startsWith('ok:') ? stand : undefined} data='server-koppelen' /> : <span className='mapps-dim'>{termijnen.fout ? tr('Не вдалося отримати строки від сервера.', 'De looptijden van de server konden niet geladen worden.') : tr('Завантаження строків…', 'Looptijden laden…')}</span>}
               <div className='mapps-knoppen'>
-                <button type='button' disabled={!!toestemming && !toestemming.startsWith('ok:')} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.read'], 'lezen'))}>{toestemming === 'ok:lezen' ? <Check aria-hidden='true' /> : null}{tr('Читати', 'Lezen')}</button>
-                {!a.apps ? <button type='button' disabled={!!toestemming && !toestemming.startsWith('ok:')} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.read', 'machine.write'], 'schrijven'))}>{toestemming === 'ok:schrijven' ? <Check aria-hidden='true' /> : null}{tr('Читати й записувати', 'Lezen en schrijven')}</button> : null}
-                {!a.apps ? <button type='button' disabled={!!toestemming && !toestemming.startsWith('ok:')} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.exec'], 'uitvoeren'))}>{toestemming === 'ok:uitvoeren' ? <Check aria-hidden='true' /> : null}{tr('Виконувати дозволені програми', 'Toegestane programma\'s uitvoeren')}</button> : null}
-                {a.apps ? <button type='button' disabled={!!toestemming && !toestemming.startsWith('ok:')} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.read', 'machine.docker'], 'apps'))}>{toestemming === 'ok:apps' ? <Check aria-hidden='true' /> : null}{tr('Бачити й керувати додатками', 'Apps zien en beheren')}</button> : null}
+                <button type='button' disabled={!optie || (!!toestemming && !toestemming.startsWith('ok:'))} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.read'], 'lezen'))}>{toestemming === 'ok:lezen' ? <Check aria-hidden='true' /> : null}{tr('Читати', 'Lezen')}</button>
+                {!a.apps ? <button type='button' disabled={!optie || (!!toestemming && !toestemming.startsWith('ok:'))} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.read', 'machine.write'], 'schrijven'))}>{toestemming === 'ok:schrijven' ? <Check aria-hidden='true' /> : null}{tr('Читати й записувати', 'Lezen en schrijven')}</button> : null}
+                {!a.apps ? <button type='button' disabled={!optie || (!!toestemming && !toestemming.startsWith('ok:'))} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.exec'], 'uitvoeren'))}>{toestemming === 'ok:uitvoeren' ? <Check aria-hidden='true' /> : null}{tr('Виконувати дозволені програми', 'Toegestane programma\'s uitvoeren')}</button> : null}
+                {a.apps ? <button type='button' disabled={!optie || (!!toestemming && !toestemming.startsWith('ok:'))} {...geenAi} onClick={alleenMens(() => void geef(a.id, ['machine.read', 'machine.docker'], 'apps'))}>{toestemming === 'ok:apps' ? <Check aria-hidden='true' /> : null}{tr('Бачити й керувати додатками', 'Apps zien en beheren')}</button> : null}
               </div>
             </div>
           ))}

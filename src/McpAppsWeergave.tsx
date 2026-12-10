@@ -17,6 +17,8 @@ import { veiligeWebUrl } from '../shared/adres-controle';
 import './mcp-apps.css';
 import './mcp-uitrol-maquette.css';
 import GeheimInvoer from './geheim/GeheimInvoer';
+import { TermijnKiezer } from './gedeeld/TermijnKiezer';
+import { termijnVelden, useServerTermijnen } from './gedeeld/useServerTermijnen';
 
 type Lang = 'uk' | 'nl';
 type Verzoek = { id: string; app: string; sleutel: string; uitleg: string; apparaat: string; status: 'open' | 'ingevuld' | 'verlopen'; verloopt: number };
@@ -119,21 +121,30 @@ export default function McpAppsView({ lang }: { lang: Lang }) {
   }
 
   // Toestemming geven zonder de pagina te verlaten (zelfde route als «Агенти» → Пристрої; bevestiging van toegang vraagt de site zelf).
+  // Termijn: de gedeelde keuze met de opties van de server; geen vaste 30 dagen meer (besluit t528u). Wat daarna geldt, komt van de server.
+  const termijnen = useServerTermijnen(lang === 'uk' ? 'uk' : 'nl');
+  const [termijn, setTermijn] = useState('');
+  const optie = termijnen.opties?.find((o) => o.id === termijn) ?? null;
   async function geefToestemming(agentId: string, cap: 'machine.read' | 'machine.docker') {
+    if (!optie) return;
     setBezig('toestemming');
     try {
-      await api.post('/api/owner/ai/grants/add', { ...sessionBody(), grants: [{ agentId, capability: cap, minutes: 30 * 24 * 60 }] });
+      await api.post('/api/owner/ai/grants/add', { ...sessionBody(), grants: [{ agentId, capability: cap, ...termijnVelden(optie) }] });
+      const stand = await termijnen.standNa(agentId, [cap]);
       setMelding({ soort: 'ok', tekst: cap === 'machine.read'
-        ? tr('Дозволено бачити додатки на цьому пристрої (30 днів). Змінити чи відкликати — «Агенти» → «Пристрої».', 'Apps op dit apparaat bekijken is toegestaan (30 dagen). Wijzigen of intrekken: «Agenten» → «Apparaten».')
-        : tr('Дозволено керувати контейнерами на цьому пристрої (30 днів). Кожна дія все одно потребує вашого підтвердження. Відкликати — «Агенти» → «Пристрої».', 'Containers beheren op dit apparaat is toegestaan (30 dagen). Elke actie vraagt nog steeds uw bevestiging. Intrekken: «Agenten» → «Apparaten».') });
+        ? tr(`Дозволено бачити додатки на цьому пристрої. Діє: ${stand || '—'}. Змінити чи відкликати — «Агенти» → «Доступи».`, `Apps op dit apparaat bekijken is toegestaan. Geldt: ${stand || '—'}. Wijzigen of intrekken: «Agenten» → «Toegang».`)
+        : tr(`Дозволено керувати контейнерами на цьому пристрої. Діє: ${stand || '—'}. Кожна дія все одно потребує вашого підтвердження.`, `Containers beheren op dit apparaat is toegestaan. Geldt: ${stand || '—'}. Elke actie vraagt nog steeds uw bevestiging.`) });
       await laadApps(true);
     } catch (e) { setMelding({ soort: 'fout', tekst: foutTekst(e, tr, ['Не вдалося дати дозвіл', 'Toestemming geven mislukt']) }); }
     finally { setBezig(''); }
   }
   const toestemmingKnop = (agentId: string, cap: 'machine.read' | 'machine.docker') => (
-    <button type='button' disabled={bezig === 'toestemming'} onClick={() => void geefToestemming(agentId, cap)} data-toestemming={cap}>
-      <ShieldCheck aria-hidden='true' />{cap === 'machine.read' ? tr('Дозволити бачити додатки (30 днів)', 'Apps laten zien toestaan (30 dagen)') : tr('Дозволити керувати контейнерами (30 днів)', 'Containers beheren toestaan (30 dagen)')}
-    </button>
+    <span className='mapps-toestemming' data-toestemming-keuze={cap}>
+      {termijnen.opties ? <TermijnKiezer taal={lang === 'uk' ? 'uk' : 'nl'} opties={termijnen.opties} waarde={termijn || null} onKies={setTermijn} label={tr('Строк дозволу', 'Looptijd van de toestemming')} data='mcp-apps' /> : null}
+      <button type='button' disabled={bezig === 'toestemming' || !optie} onClick={() => void geefToestemming(agentId, cap)} data-toestemming={cap}>
+        <ShieldCheck aria-hidden='true' />{cap === 'machine.read' ? tr('Дозволити бачити додатки', 'Apps laten zien toestaan') : tr('Дозволити керувати контейнерами', 'Containers beheren toestaan')}
+      </button>
+    </span>
   );
 
   const metApps = (apparaten ?? []).filter((a) => a.apps);
