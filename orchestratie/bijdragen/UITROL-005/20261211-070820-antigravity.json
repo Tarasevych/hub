@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "UITROL-005/20261211-070820-antigravity",
+  "taakId": "UITROL-005",
+  "tijd": "2026-12-11T07:08:20.575Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено UITROL-005 (А1–В4): перебазовано на живу основу 20261211-050500 (8550bafe), перенумеровано міграцію на 0381_uitrol_keten_v1.sql, заповнено повне TRACE-001 досьє з доказами Червоний→Зелений та SEC-PAKKET-001 risicoUitleg",
+    "nl": "UITROL-005 (A1–V4) afgerond: gerebased op live basis 20261211-050500 (8550bafe), migratie hernummerd naar 0381_uitrol_keten_v1.sql en volledig TRACE-001-dossier met SEC-PAKKET-001 risicoUitleg vastgelegd"
+  },
+  "waarom": {
+    "uk": "Доказова фіналізація всіх 18 пунктів аудиту А1–В4 та приведення міграції і досьє у відповідність до актуальної живої версії 20261211-050500",
+    "nl": "Bewijsgedreven afronding van alle 18 auditpunten A1–V4 en uitlijning op de live versie 20261211-050500"
+  },
+  "bouwtVoortOp": [
+    "UITROL-005/20261210-080602-antigravity"
+  ],
+  "tak": "fix/uitrol-005-20261210-090000",
+  "pr": null,
+  "commits": [
+    "0050823bf452abce45e9fc19052e197040c6ba06",
+    "1b640cc9bba043ea166f46bb925499c8e42d6a61",
+    "12692aa55e71737b080bc657a9db466bbf055d69",
+    "24b66725cd9cd9ba809a360096e00a43f5ff4981",
+    "3a592aec45a0bde18ac8cbd57b47bc11d44df94b"
+  ],
+  "onderwerpen": [
+    "uitrol"
+  ]
+}

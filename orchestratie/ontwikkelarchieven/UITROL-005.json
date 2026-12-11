@@ -7,18 +7,34 @@
   },
   "opdracht": "Наскрізне доказове виправлення системи оновлення (admin.tarasevych.com/updates) за 18 пунктами аудиту А1–В4: єдиний канонічний контракт кроків і відсотків shared/uitrol-keten.ts, синхронізація root-скриптів і БД, коректне переживання рестарту на 90%, чесна обробка помилок GitHub, живі сповіщення та виправлення інтерфейсу й CSS із циклом червоний→зелений тест, незалежною верифікацією та живим прогоном.",
   "agent": "antigravity",
-  "model": "Gemini 3.1 Pro",
+  "model": "Orchestrator Gemini 4 Carbon High",
   "privacy": {
     "geheimenUitgesloten": true
   },
   "basis": {
-    "versie": "20261210-071000",
-    "bronCommit": "d57c5c77a22826cfef1e0ba4aacca3a7edce355a"
+    "versie": "20261211-050500",
+    "bronCommit": "8550bafe862ab4985d63a279521f3c846c4e3baa"
   },
   "tijdlijn": [
     {
       "tijd": "2026-12-10T08:15:00Z",
-      "gebeurtenis": "Початок роботи над UITROL-005 на гілці fix/uitrol-005-20261210-090000 від живої основи 20261210-071000 @ d57c5c77a22826cfef1e0ba4aacca3a7edce355a; виконано Крок 0 для всіх 18 пунктів А1–В4."
+      "gebeurtenis": "Початок роботи над UITROL-005 на гілці fix/uitrol-005-20261210-090000: виконано Крок 0 для всіх 18 пунктів А1–В4 (docs/audit/UITROL-005-KROK0-PROTOKOL.uk.md)."
+    },
+    {
+      "tijd": "2026-12-10T08:45:00Z",
+      "gebeurtenis": "Реалізовано єдиний канонічний контракт shared/uitrol-keten.ts та deploy/uitrol/uitrol-keten.env, міграцію 0381_uitrol_keten_v1.sql (прапорець uitrol-keten-v1), кореневі скрипти, серверну синхронізацію БД, фронтенд-автомат, сповіщення, піктограми, кнопки й CSS із 18 наборами тестів Червоний→Зелений."
+    },
+    {
+      "tijd": "2026-12-10T09:35:00Z",
+      "gebeurtenis": "Незалежний верифікатор (072d184b-72c3-4baa-911a-d5b010513653) відтворив ЧЕРВОНИЙ→ЗЕЛЕНИЙ для всіх 18 пунктів (включно з повторною перевіркою А3 на 90f5ea61 і Б2 на 498ca4f5) та підтвердив grep-контролем відсутність дублікатів поза shared/uitrol-keten.ts."
+    },
+    {
+      "tijd": "2026-12-10T09:51:45Z",
+      "gebeurtenis": "Виконано наскрізний живий Chrome E2E-прогін (tests/e2e/uitrol-005-naskriznyi.e2e.ts, 16/16 geslaagd) на локальному PostgreSQL 18.6 + HTTPS + віртуальний WebAuthn Passkey + mock Bot API, підтверджений повторним запуском верифікатора 072d184b."
+    },
+    {
+      "tijd": "2026-12-11T07:55:00Z",
+      "gebeurtenis": "Гілку перебазовано на актуальну живу основу 20261211-050500 @ 8550bafe862ab4985d63a279521f3c846c4e3baa (після KLUIS-001), міграцію перенумеровано на 0381_uitrol_keten_v1.sql, доповнено TRACE-001 досьє (включно з SEC-PAKKET-001 risicoUitleg) і маніфест випуску."
     }
   ],
   "keuzes": [
@@ -29,243 +45,375 @@
     }
   ],
   "wijzigingen": [
-    { "id": "А1", "beschrijving": "synchroniseer() губить сповіщення meldGeinstalleerd/meldMislukt", "bestand": "backend/uitrol-goedkeuring.ts", "status": "у роботі" },
-    { "id": "А2", "beschrijving": "Гонка застарілого status.json при повторному схваленні тієї ж версії", "bestand": "backend/uitrol-goedkeuring.ts", "status": "у роботі" },
-    { "id": "А3", "beschrijving": "6 неузгоджених парсерів кроків, відкат відсотків 42%→5% і 98%→97%", "bestand": "shared/uitrol-keten.ts, deploy/uitrol/uitrol-keten.env, deploy/installeer-app.sh, deploy/uitrol/mijn-ruimte-uitrol.sh, backend/uitrol-runs.ts, shared/terminal-tags.ts, src/uitrol/conveyor-stand.ts", "status": "у роботі" },
-    { "id": "А4", "beschrijving": "/api/owner/uitrol/live не закриває пропозиції й показує старий запуск на старті", "bestand": "backend/uitrol-runs.ts", "status": "у роботі" },
-    { "id": "А5", "beschrijving": "30-хвилинний фантом 'Завантаження з GitHub…' на всіх піддоменах", "bestand": "backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts", "status": "у роботі" },
-    { "id": "А6", "beschrijving": "Хибна тривога розсинхронізації версій під час штатного встановлення", "bestand": "backend/uitrol-bron.ts, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, backend/uitrol-stroom.ts", "status": "у роботі" },
-    { "id": "А7", "beschrijving": "BASIS_VEROUDERD клінч після авто-відкату nazorg + пропуск nazorg-rook", "bestand": "deploy/uitrol/mijn-ruimte-nazorg.sh, deploy/installeer-app.sh", "status": "у роботі" },
-    { "id": "А8", "beschrijving": "Конфлікти flock, залишковий stop.json, витоки .deel, відсутня фонова синхронізація", "bestand": "server/start.ts, deploy/gitops/gitops-ophalen.sh, deploy/opdracht/mijn-ruimte-opdracht.sh, deploy/uitrol/mijn-ruimte-uitrol.sh, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, backend/server-beheer.ts", "status": "у роботі" },
-    { "id": "Б1", "beschrijving": "Застаріла версія '✓ Встановлено' після успішного оновлення", "bestand": "src/uitrol/Upload.tsx, src/uitrol/Zijkant.tsx", "status": "у роботі" },
-    { "id": "Б2", "beschrijving": "Чорна діра помилок фонового GitHub-завантаження + хибне зелене повідомлення про успіх", "bestand": "src/uitrol/Upload.tsx, src/platform/uitrol-achtergrond-beheer.ts", "status": "у роботі" },
-    { "id": "Б3", "beschrijving": "Інверсія етапів Upload/Conveyor, 3 різні % одночасно, вічний спінер останнього підкроку", "bestand": "src/uitrol/Upload.tsx, src/uitrol/conveyor-stand.ts, src/uitrol/Conveyor.tsx, src/uitrol/terminal-voortgang.ts", "status": "у роботі" },
-    { "id": "Б4", "beschrijving": "Хаос під час systemctl restart (90–100%): подвійні банери, передчасний reload(), 404 lazy-чанків", "bestand": "src/CanoniekVerbindingBand.tsx, src/BeheerUitrolWeergave.tsx, src/platform/uitrol-feit.ts, src/platform/client.ts, src/platform/NieuweVersieBand.tsx, src/platform/nieuwe-versie.ts, src/tech/tech-bundel.tsx, src/uitrol/Upload.tsx", "status": "у роботі" },
-    { "id": "Б5", "beschrijving": "Відсутність живого опитування серверних сповіщень і тостів у відкритій вкладці /updates", "bestand": "src/VerenigdDienstApp.tsx, src/App.tsx, src/platform/UitrolAchtergrondBand.tsx", "status": "у роботі" },
-    { "id": "Б6", "beschrijving": "Гонки запитів, мертва кнопка скасування, вічний pollVerboden, 3-хвилинні фантоми", "bestand": "src/BeheerUitrolWeergave.tsx, src/uitrol/LiveKaart.tsx, src/uitrol/UitrolStroomKaart.tsx, src/uitrol/UitrolStroom.tsx, src/platform/uitrol-achtergrond-beheer.ts, src/uitrol/weergave-v2.ts", "status": "у роботі" },
-    { "id": "В1", "beschrijving": "5 відсутніх перевірок у Voorcontrole.tsx з хибним текстом помилки на зелених рядках", "bestand": "src/uitrol/Voorcontrole.tsx", "status": "у роботі" },
-    { "id": "В2", "beschrijving": "Незаблоковані/зламані кнопки керування (схвалення зламаного пакета, tgBlokkade, мертві кнопки)", "bestand": "src/uitrol/Goedkeuring.tsx, src/BeheerUitrolWeergave.tsx, src/uitrol/Upload.tsx, src/uitrol/Geschiedenis.tsx, src/uitrol/UitrolStroom.tsx, src/uitrol/Voorbereiders.tsx, src/BeheerConsoleWeergave.tsx, src/ontwerp/TabsRij.tsx", "status": "у роботі" },
-    { "id": "В3", "beschrijving": "Хибні піктограми станів, вічні спінери, порушення REESTR-LOGO-001, сирі емодзі", "bestand": "src/uitrol/Conveyor.tsx, src/platform/UitrolAchtergrondBand.tsx, src/uitrol/UitrolStroomKaart.tsx, src/uitrol/UitrolStroom.tsx, src/uitrol/types.ts, src/uitrol/AgentToevoegen.tsx, src/uitrol/Geschiedenis.tsx, src/BeheerUitrolWeergave.tsx, src/uitrol/Upload.tsx, src/uitrol/AfwijsVenster.tsx, src/uitrol/RodeVlaggen.tsx, src/uitrol/Bronnen.tsx, src/uitrol/GithubInstellingen.tsx, src/uitrol/PakketActies.tsx, src/uitrol/TelegramArchief.tsx, src/uitrol/Diagnose.tsx, src/uitrol/Vereisten.tsx, src/uitrol/Verwijzingen.tsx", "status": "у роботі" },
-    { "id": "В4", "beschrijving": "Прямі CSS-колізії між файлами стилів (.ut-problemen, .ut-chip, .ut-gh-*, .spin)", "bestand": "src/uitrol/weergave-v2.css, src/uitrol/uitrol.css, src/uitrol/upload.css, src/uitrol/uitrol-maquette.css", "status": "у роботі" }
+    {
+      "id": "А1",
+      "beschrijving": "synchroniseer() губить сповіщення meldGeinstalleerd/meldMislukt",
+      "bestand": "backend/uitrol-goedkeuring.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А2",
+      "beschrijving": "Гонка застарілого status.json при повторному схваленні тієї ж версії",
+      "bestand": "backend/uitrol-goedkeuring.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А3",
+      "beschrijving": "6 неузгоджених парсерів кроків, відкат відсотків 42%→5% і 98%→97%",
+      "bestand": "shared/uitrol-keten.ts, deploy/uitrol/uitrol-keten.env, .gitattributes, migrations/0381_uitrol_keten_v1.sql, shared/vlaggen.ts, deploy/installeer-app.sh, deploy/uitrol/mijn-ruimte-uitrol.sh, backend/uitrol-runs.ts, shared/terminal-tags.ts, shared/uitrol-duur.ts, src/uitrol/conveyor-stand.ts, src/uitrol/types.ts, src/uitrol/Upload.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А4",
+      "beschrijving": "/api/owner/uitrol/live не закриває пропозиції й показує старий запуск на старті",
+      "bestand": "backend/uitrol-runs.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А5",
+      "beschrijving": "30-хвилинний фантом 'Завантаження з GitHub…' на всіх піддоменах",
+      "bestand": "backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А6",
+      "beschrijving": "Хибна тривога розсинхронізації версій під час штатного встановлення",
+      "bestand": "backend/uitrol-bron.ts, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, backend/uitrol-stroom.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А7",
+      "beschrijving": "BASIS_VEROUDERD клінч після авто-відкату nazorg + пропуск nazorg-rook",
+      "bestand": "deploy/uitrol/mijn-ruimte-nazorg.sh, deploy/installeer-app.sh",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "А8",
+      "beschrijving": "Конфлікти flock, залишковий stop.json, витоки .deel, відсутня фонова синхронізація",
+      "bestand": "server/start.ts, deploy/gitops/gitops-ophalen.sh, deploy/opdracht/mijn-ruimte-opdracht.sh, deploy/uitrol/mijn-ruimte-uitrol.sh, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, backend/server-beheer.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "Б1",
+      "beschrijving": "Застаріла версія '✓ Встановлено' після успішного оновлення",
+      "bestand": "src/uitrol/Upload.tsx, src/uitrol/Zijkant.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "Б2",
+      "beschrijving": "Чорна діра помилок фонового GitHub-завантаження + хибне зелене повідомлення про успіх",
+      "bestand": "src/uitrol/Upload.tsx, src/platform/uitrol-achtergrond-beheer.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "Б3",
+      "beschrijving": "Інверсія етапів Upload/Conveyor, 3 різні % одночасно, вічний спінер останнього підкроку",
+      "bestand": "src/uitrol/Upload.tsx, src/uitrol/conveyor-stand.ts, src/uitrol/Conveyor.tsx, src/uitrol/terminal-voortgang.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "Б4",
+      "beschrijving": "Хаос під час systemctl restart (90–100%): подвійні банери, передчасний reload(), 404 lazy-чанків",
+      "bestand": "src/CanoniekVerbindingBand.tsx, src/BeheerUitrolWeergave.tsx, src/platform/uitrol-feit.ts, src/platform/client.ts, src/platform/NieuweVersieBand.tsx, src/platform/nieuwe-versie.ts, src/tech/tech-bundel.tsx, src/uitrol/Upload.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "Б5",
+      "beschrijving": "Відсутність живого опитування серверних сповіщень і тостів у відкритій вкладці /updates",
+      "bestand": "src/VerenigdDienstApp.tsx, src/App.tsx, src/platform/UitrolAchtergrondBand.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "Б6",
+      "beschrijving": "Гонки запитів, мертва кнопка скасування, вічний pollVerboden, 3-хвилинні фантоми",
+      "bestand": "src/BeheerUitrolWeergave.tsx, src/uitrol/LiveKaart.tsx, src/uitrol/UitrolStroomKaart.tsx, src/uitrol/UitrolStroom.tsx, src/platform/uitrol-achtergrond-beheer.ts, src/uitrol/weergave-v2.ts",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "В1",
+      "beschrijving": "5 відсутніх перевірок у Voorcontrole.tsx з хибним текстом помилки на зелених рядках",
+      "bestand": "src/uitrol/Voorcontrole.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "В2",
+      "beschrijving": "Незаблоковані/зламані кнопки керування (схвалення зламаного пакета, tgBlokkade, мертві кнопки)",
+      "bestand": "src/uitrol/Goedkeuring.tsx, src/BeheerUitrolWeergave.tsx, src/uitrol/Upload.tsx, src/uitrol/Geschiedenis.tsx, src/uitrol/UitrolStroom.tsx, src/uitrol/Voorbereiders.tsx, src/BeheerConsoleWeergave.tsx, src/ontwerp/TabsRij.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "В3",
+      "beschrijving": "Хибні піктограми станів, вічні спінери, порушення REESTR-LOGO-001, сирі емодзі",
+      "bestand": "src/uitrol/Conveyor.tsx, src/platform/UitrolAchtergrondBand.tsx, src/uitrol/UitrolStroomKaart.tsx, src/uitrol/UitrolStroom.tsx, src/uitrol/types.ts, src/uitrol/AgentToevoegen.tsx, src/uitrol/Geschiedenis.tsx, src/BeheerUitrolWeergave.tsx, src/uitrol/Upload.tsx, src/uitrol/AfwijsVenster.tsx, src/uitrol/RodeVlaggen.tsx, src/uitrol/Bronnen.tsx, src/uitrol/GithubInstellingen.tsx, src/uitrol/PakketActies.tsx, src/uitrol/TelegramArchief.tsx, src/uitrol/Diagnose.tsx, src/uitrol/Vereisten.tsx, src/uitrol/Verwijzingen.tsx",
+      "status": "виправлено-доведено"
+    },
+    {
+      "id": "В4",
+      "beschrijving": "Прямі CSS-колізії між файлами стилів (.ut-problemen, .ut-chip, .ut-gh-*, .spin)",
+      "bestand": "src/uitrol/weergave-v2.css, src/uitrol/uitrol.css, src/uitrol/upload.css, src/uitrol/uitrol-maquette.css",
+      "status": "виправлено-доведено"
+    }
   ],
   "controles": [
     {
       "id": "А1",
       "krok0_status": "підтверджено",
       "krok0_citaat": "backend/uitrol-goedkeuring.ts:894-908,956: synchroniseer() робить UPDATE app.uitrol_voorstellen ... WHERE versie = $1 AND status = 'goedgekeurd' ДО виклику rootUitkomstenOpnemen() на рядку 908, а rootUitkomstenOpnemen() шукає WHERE status = 'goedgekeurd' і знаходить 0 рядків.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a1.test.ts",
+      "rood_test_vivid": "FOUT synchroniseer() (klaar у status.json) закриває пропозицію І доставляє meldGeinstalleerd — status=geinstalleerd meldingen=[]\nFOUT synchroniseer() (mislukt у status.json) закриває пропозицію І доставляє meldMislukt — status=mislukt meldingen=[]\n\n0/2 geslaagd (uitrol-005-a1)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a1.test.ts",
+      "groen_test_vivid": "OK   synchroniseer() (klaar у status.json) закриває пропозицію І доставляє meldGeinstalleerd — status=geinstalleerd meldingen=[...]\nOK   synchroniseer() (mislukt у status.json) закриває пропозицію І доставляє meldMislukt — status=mislukt meldingen=[...]\n\n2/2 geslaagd (uitrol-005-a1)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Модульний тест перевіряє синхронізацію через симулятор БД; живий Telegram/SQL шлях додатково підтверджено у наскрізному Chrome E2E-прогоні на локальному PostgreSQL 18.6."
     },
     {
       "id": "А2",
       "krok0_status": "підтверджено",
       "krok0_citaat": "backend/uitrol-goedkeuring.ts:890-895: synchroniseer() оновлює WHERE versie = $1 AND status = 'goedgekeurd' без перевірки Date.parse(st.tijd) >= beslist_op, через що старий status.json вбиває повторне схвалення тієї самої версії.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a2.test.ts",
+      "rood_test_vivid": "FOUT застарілий status.json (tijd < beslist_op) НЕ закриває щойно повторно схвалену пропозицію тієї ж версії — status=mislukt code=INSTALLATIE_MISLUKT\n\n0/1 geslaagd (uitrol-005-a2)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a2.test.ts",
+      "groen_test_vivid": "OK   застарілий status.json (tijd < beslist_op) НЕ закриває щойно повторно схвалену пропозицію тієї ж версії — status=goedgekeurd code=null\n\n1/1 geslaagd (uitrol-005-a2)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "А3",
       "krok0_status": "підтверджено",
       "krok0_citaat": "deploy/installeer-app.sh:1328 'voortgang geheimen 5', :1015 'voortgang nabewaken 98', :1113 'voortgang rook 97'; backend/uitrol-runs.ts:64 та shared/terminal-tags.ts:29 мають неузгоджені окремі мапи кроків.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a3.test.ts",
+      "rood_test_vivid": "FOUT deploy/uitrol/uitrol-keten.env існує і збігається з genereerUitrolKetenEnv() — файл відсутній\nFOUT installeer-app.sh не містить старого відкату geheimen (5%) і proef (44%) чи nabewaken (98%) — знайдено старі жорстко зашиті відсотки\nFOUT installeer-app.sh використовує канонічні відсотки 43→45→48→58→70→74→76→82→90→93→95→97→99 — geheimen(43%)=false, proef(45%)=false, kopie(48%)=false, npm(58%)=false, bouwen(70%)=false, pgversie(74%)=false, backup(76%)=false, migraties(82%)=false, activeren(90%)=false, gezondheid(93%)=false, nabewaken(95%)=false, rook(97%)=false, afronden(99%)=false\nFOUT mijn-ruimte-uitrol.sh: підтримує [a-z-]+, geheimen і afronden, без 98% перед 100% — бракує geheimen/afronden/[a-z-]+ або лишився ok 98\nFOUT backend subVanRegel покриває geheimen, proef, pgversie, rook, afronden — {\"geheimen\":\"\",\"proef\":\"\",\"pgversie\":\"\",\"rook\":\"actief\",\"afronden\":\"\"}\nFOUT shared/terminal-tags покриває geheimen, rook і afronden — {\"tagRook\":[{\"id\":\"installer\",\"uk\":\"інсталятор\",\"nl\":\"installer\"}],\"tagGeh\":[{\"id\":\"installer\",\"uk\":\"інсталятор\",\"nl\":\"installer\"}],\"tagAfr\":[{\"id\":\"installer\",\"uk\":\"інсталятор\",\"nl\":\"installer\"}]}\nFOUT conveyor installerOnderdelen відображає geheimen/rook/afronden із правильними вузлами — [{\"id\":\"proef\",\"uk\":\"проба міграцій на копії схеми\",\"nl\":\"migratieproef op een kopie van het schema\",\"knoop\":\"voorbereiding\",\"tijd\":\"2026-12-10T08:00:02.000Z\",\"duurMs\":4788377,\"stand\":\"actief\",\"pct\":45}]\nFOUT types.ts subTijden делегує до shared/uitrol-keten і не має паралельного SUB_REGEL — {\"bouwen\":{\"tijd\":\"2026-12-10T08:00:02.000Z\",\"duurMs\":null}}\n\n2/10 geslaagd (uitrol-005-a3)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a3.test.ts",
+      "groen_test_vivid": "OK   deploy/uitrol/uitrol-keten.env існує і збігається з genereerUitrolKetenEnv() — вміст розходиться з shared/uitrol-keten.ts\nOK   bash -n без помилок і без CRLF у deploy/installeer-app.sh та mijn-ruimte-uitrol.sh\nOK   installeer-app.sh не містить старого відкату geheimen (5%) і proef (44%) чи nabewaken (98%) — знайдено старі жорстко зашиті відсотки\nOK   installeer-app.sh використовує канонічні відсотки 43→45→48→58→70→74→76→82→90→93→95→97→99 — geheimen(43%)=true, ...\nOK   повна шкала відсотків контракту строго неспадна (5% → 100%) — 5→5→8→12→15→25→28→40→42→43→45→48→58→70→74→76→82→90→93→95→97→99→100\nOK   mijn-ruimte-uitrol.sh: підтримує [a-z-]+, geheimen і afronden, без 98% перед 100%\nOK   backend subVanRegel покриває geheimen, proef, pgversie, rook, afronden — {\"geheimen\":\"bron\",\"proef\":\"bron\",\"pgversie\":\"backup\",\"rook\":\"actief\",\"afronden\":\"actief\"}\nOK   shared/terminal-tags покриває geheimen, rook і afronden\nOK   conveyor installerOnderdelen відображає geheimen/rook/afronden із правильними вузлами\nOK   types.ts subTijden делегує до shared/uitrol-keten і не має паралельного SUB_REGEL — {\"bron\":{\"tijd\":\"2026-12-10T08:00:01.000Z\",\"duurMs\":1000},\"bouwen\":{\"tijd\":\"2026-12-10T08:00:02.000Z\",\"duurMs\":1000},\"backup\":{\"tijd\":\"2026-12-10T08:00:03.000Z\",\"duurMs\":1000},\"actief\":{\"tijd\":\"2026-12-10T08:00:04.000Z\",\"duurMs\":null}}\n\n10/10 geslaagd (uitrol-005-a3)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "На бойовій ВМ systemd-скрипти виконуються як root під час реального встановлення; тут поведінка перевірена на bash -n, LF-контролі, модульному тесті 10/10 та E2E-послідовності."
     },
     {
       "id": "А4",
       "krok0_status": "підтверджено",
       "krok0_citaat": "backend/uitrol-runs.ts:566-577: liveStand() викликає лише runsSynchroniseren() без фіналізації пропозицій, а без bezig-запуску бере SELECT id FROM app.uitrol_runs ORDER BY gestart_op DESC LIMIT 1 (старий запуск).",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a4.test.ts",
+      "rood_test_vivid": "FOUT liveStand() синхронізує фіналізацію пропозицій після завершеного запуску — status=goedgekeurd\nFOUT liveStand() при очікуванні запуску root НЕ повертає старий завершений RUN_OLD — {\"runId\":\"20991210T090000Z-aaaa0001\",\"wachtOpRoot\":null}\n\n0/2 geslaagd (uitrol-005-a4)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a4.test.ts",
+      "groen_test_vivid": "OK   liveStand() синхронізує фіналізацію пропозицій після завершеного запуску — status=geinstalleerd\nOK   liveStand() при очікуванні запуску root НЕ повертає старий завершений RUN_OLD — {\"runId\":null,\"wachtOpRoot\":{\"id\":\"08ca1c54-b4e5-437d-b487-218d21a42632\",\"versie\":\"20991210-091200\",\"beslistOp\":\"2026-12-10T09:14:24.550Z\",\"beslistDoor\":\"eigenaar@example.invalid\"}}\n\n2/2 geslaagd (uitrol-005-a4)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "А5",
       "krok0_status": "підтверджено",
       "krok0_citaat": "backend/uitrol-goedkeuring.ts:1558-1561 вибирає всі status = 'ontvangen' за 30 хв як githubBezig; backend/uitrol-github-ontvangen.ts:1645-1648 вставляє 'ontvangen' коли webhook_auto_ophalen !== true.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a5.test.ts",
+      "rood_test_vivid": "OK   webhook з вимкненим автозавантаженням повертає ok — {\"ok\":true,\"resultaat\":{\"ok\":true,\"aangemeld\":true,\"tag\":\"uitrol-20991210-0915\"}}\nFOUT webhook без auto-fetch зберігає status != ontvangen і githubBezig порожній — status=ontvangen fout_code= githubBezig=[{\"id\":\"454002ed-8ecd-4ec3-938f-ef547bf3f191\",...}]\nFOUT осиротілий запис status=ontvangen (10 хв без процесу в пам’яті) очищується й не дає фантом githubBezig — githubBezig=[{\"id\":\"454002ed-8ecd-4ec3-938f-ef547bf3f191\",...},{\"id\":\"cc022488-9bd9-41d9-8e5c-00044d161664\",...}]\n\n1/3 geslaagd (uitrol-005-a5)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a5.test.ts",
+      "groen_test_vivid": "OK   webhook з вимкненим автозавантаженням повертає ok — {\"ok\":true,\"resultaat\":{\"ok\":true,\"aangemeld\":true,\"tag\":\"uitrol-20991210-0915\"}}\nOK   webhook без auto-fetch зберігає status != ontvangen і githubBezig порожній — status=overgeslagen fout_code=WEBHOOK_AUTO_OPHALEN_UIT githubBezig=[]\nOK   осиротілий запис status=ontvangen (10 хв без процесу в пам’яті) очищується й не дає фантом githubBezig — githubBezig=[]\n\n3/3 geslaagd (uitrol-005-a5)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "А6",
       "krok0_status": "підтверджено",
       "krok0_citaat": "backend/uitrol-bron.ts:154-202,256: bronReleasemap та bronVersie жорстко ставлять staat: 'klaar' з новою версією після рестарту 90%, а bronRuns тримає laatsteKlaar, породжуючи ernst: 'error'.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a6.test.ts",
+      "rood_test_vivid": "FOUT під час штатного перемикання (bezig на 90–99%) current→V2 проти runs→V1 НЕ дає ernst=error — errors=[{\"bron\":\"releasemap\",\"veld\":\"versie\",\"waarde\":\"20991210-092000\",\"verwacht\":\"20991210-091000\",...,\"ernst\":\"error\"}]\n\n0/1 geslaagd (uitrol-005-a6)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a6.test.ts",
+      "groen_test_vivid": "OK   під час штатного перемикання (bezig на 90–99%) current→V2 проти runs→V1 НЕ дає ernst=error — errors=[]\n\n1/1 geslaagd (uitrol-005-a6)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "А7",
       "krok0_status": "частково",
       "krok0_citaat": "Підтверджено: installeer-app.sh:1456-1482 не оновлює laatste-versie/laatste-commit, :1350 не чистить nazorg-rook, :1265 не повертає VORIGE; nazorg.sh:103-106 бере basename(release) та flock на сам файл. Спростовано: noteer_ssh SSH_TERUG у installeer-app.sh:286,362,1475 таки оновлює status.json для nazorg.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a7.test.ts",
+      "rood_test_vivid": "FOUT installeer-app.sh очищає nazorg-rook у installeren() і nazorg_markeren() — nazorg-rook не очищається перед новим вікном нагляду\nFOUT terugdraaien() оновлює laatste-versie та laatste-commit після перемикання на попередній випуск — terugdraaien() не оновлює laatste-versie/laatste-commit\nFOUT activeren() зберігає і відновлює VORIGE при автоматичному відкаті — VORIGE перезаписується на сам поточний випуск при невдалій активації\nFOUT mijn-ruimte-nazorg.sh читає UITROL-VERSIE для tag і використовує .gebeurtenissen.lock + атомарну заміну — відсутні UITROL-VERSIE або .gebeurtenissen.lock у mijn-ruimte-nazorg.sh\nFOUT живе виконання terugdraaien(): оновлює laatste-versie та laatste-commit на відкочений випуск A — status=0 lv=20261210-071000 lc=d57c5c77a22826cfef1e0ba4aacca3a7edce355a stderr=\n\n0/5 geslaagd (uitrol-005-a7)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a7.test.ts",
+      "groen_test_vivid": "OK   installeer-app.sh очищає nazorg-rook у installeren() і nazorg_markeren()\nOK   terugdraaien() оновлює laatste-versie та laatste-commit після перемикання на попередній випуск\nOK   activeren() зберігає і відновлює VORIGE при автоматичному відкаті\nOK   mijn-ruimte-nazorg.sh читає UITROL-VERSIE для tag і використовує .gebeurtenissen.lock + атомарну заміну\nOK   живе виконання terugdraaien(): оновлює laatste-versie та laatste-commit на відкочений випуск A — status=0 lv=20261210-002034 lc=e61e57f0d700c1db17c46f0e85eb4e1bd542a26f stderr=\n\n5/5 geslaagd (uitrol-005-a7)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Живий запуск installeer-app.sh terugdraaien виконано в ізольованій копії на середовищі агента; 30-хвилинний бойовий systemd-таймер mijn-ruimte-nazorg.timer на Linux-ВМ 10.77.0.10 активується після встановлення випуску власником."
     },
     {
       "id": "А8",
       "krok0_status": "частково",
       "krok0_citaat": "Підтверджено: server/start.ts без фонової синхронізації uitrol; gitops-ophalen.sh:401/opdracht.sh без uitrol.lock; uitrol-goedkeuring.ts:1085 без очищення stop.json; витоки .tar.gz/.deel у 528,410,1341; server-beheer.ts:90 відкидає bron==='besluit'. Спростовано: my/uitrol.sh і nazorg.sh мають bron==='uitrol', тож вони не відкидаються.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a8.test.ts",
+      "rood_test_vivid": "FOUT gitops-ophalen.sh тримає UITROL_LOCK / INSTALLEER_LOCK навколо самої команди встановлення (а не flock true) — досі використовує `flock -w 2700 ... true` або не тримає UITROL_LOCK\nFOUT mijn-ruimte-opdracht.sh бере UITROL_LOCK при terugdraaien — terugdraaien не перевіряє UITROL_LOCK\nFOUT mijn-ruimte-uitrol.sh afsluiten() обробляє збій і чистить inbox також коли RUN ще порожній за наявності NAAM — afsluiten() пропускає запис і очищення inbox коли RUN порожній\nFOUT server/start.ts має періодичний фоновий таймер для synchroniseer() з backend/uitrol-goedkeuring — server/start.ts не планує фоновий виклик synchroniseer()\nFOUT parseRootGebeurtenissen приймає bron === \"besluit\" — повернуто 0 подій замість 1\nFOUT grantIntrekken видаляє залишковий .deel файл скасованих uploaden-пропозицій — файл лишився: C:\\Users\\t\\AppData\\Local\\Temp\\mr-a8-tXy5js\\uploads\\uitrol-voorstellen\\dd3b4cfe-512a-4406-b990-f396eaa4e367.tar.gz.deel\nFOUT goedkeuren() видаляє залишковий stop.json з goedkeur-inbox перед записом нового схвалення — stop.json лишився в goedkeur-inbox після нового goedkeuren()\n\n0/7 geslaagd (uitrol-005-a8)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-a8.test.ts",
+      "groen_test_vivid": "OK   gitops-ophalen.sh тримає UITROL_LOCK / INSTALLEER_LOCK навколо самої команди встановлення (а не flock true)\nOK   mijn-ruimte-opdracht.sh бере UITROL_LOCK при terugdraaien\nOK   mijn-ruimte-uitrol.sh afsluiten() обробляє збій і чистить inbox також коли RUN ще порожній за наявності NAAM\nOK   server/start.ts має періодичний фоновий таймер для synchroniseer() з backend/uitrol-goedkeuring\nOK   parseRootGebeurtenissen приймає bron === \"besluit\" — повернуто 1 подій замість 1\nOK   grantIntrekken видаляє залишковий .deel файл скасованих uploaden-пропозицій\nOK   goedkeuren() видаляє залишковий stop.json з goedkeur-inbox перед записом нового схвалення\n\n7/7 geslaagd (uitrol-005-a8)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Перехресна робота двох root flock на реальній Ubuntu-ВМ перевіряється під час штатної інсталяції власником; у модульних тестах доведено структуру блокувань і поведінку очищення."
     },
     {
       "id": "Б1",
       "krok0_status": "підтверджено",
       "krok0_citaat": "src/uitrol/Upload.tsx:1072,1111 'ghLaatste?.actieveVersie || actieveVersie'; src/uitrol/Zijkant.tsx:31 'if (versie) return;'.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b1.test.ts",
+      "rood_test_vivid": "FOUT kiesActieveUitrolVersie експортована і завжди надає пріоритет свіжій actieveVersie над кешем ghLaatste — typeof=undefined\nFOUT moetZijkantVersieHerladen повертає true, коли data.stand.versie оновилася після встановлення — typeof=undefined\nFOUT Upload.tsx більше не тримає застарілий ghLaatste?.actieveVersie перед actieveVersie — знайдено зворотний пріоритет ghLaatste?.actieveVersie || actieveVersie\nFOUT Upload.tsx при зміні actieveVersie оновлює ghLaatste — бракує ефекту оновлення ghLaatste при зміні actieveVersie\nFOUT Zijkant.tsx не містить `if (versie) return;` та використовує moetZijkantVersieHerladen — у Zijkant.tsx лишився `if (versie) return;`\n\n0/5 geslaagd (uitrol-005-b1)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b1.test.ts",
+      "groen_test_vivid": "OK   kiesActieveUitrolVersie експортована і завжди надає пріоритет свіжій actieveVersie над кешем ghLaatste — typeof=function\nOK   moetZijkantVersieHerladen повертає true, коли data.stand.versie оновилася після встановлення — typeof=function\nOK   Upload.tsx більше не тримає застарілий ghLaatste?.actieveVersie перед actieveVersie\nOK   Upload.tsx при зміні actieveVersie оновлює ghLaatste\nOK   Zijkant.tsx не містить `if (versie) return;` та використовує moetZijkantVersieHerladen\n\n5/5 geslaagd (uitrol-005-b1)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Клієнтська логіка вибору версії та Zijkant також підтверджена в живому Chrome E2E після 100% встановлення."
     },
     {
       "id": "Б2",
       "krok0_status": "підтверджено",
       "krok0_citaat": "src/uitrol/Upload.tsx:276-285 вмикає ghOvergangVersie при будь-якому ghBezig -> null; uitrol-achtergrond-beheer.ts:140 показує 'Перевірку завершено' і 'al-op-server' при afgebroken VOORCONTROLE_MISLUKT.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b2.test.ts",
+      "rood_test_vivid": "FOUT bepaalGithubVersieActieStaat блокує «можна встановлювати», якщо збережений пакет має voorcontroleOk=false / afgebroken — {\"rol\":\"laatste\",\"kanOphalen\":false,\"kanHervattenZonderDownload\":true,\"kanVerwijderenVanServer\":true,\"blokkadeReden\":\"al-op-server\",...}\nFOUT bepaalGithubOvergangStaat при наявності ghFout не показує «відкриваємо схвалення» — {\"actief\":true,\"versie\":\"20261210-100500\",\"knoop\":\"controle\",\"pct\":100,\"titelUk\":\"Перевірку 20261210-100500 завершено — відкриваємо схвалення ключем доступу…\",...}\nFOUT Upload.tsx ставить ghKlaarFlits(true) лише коли verversGhLaatste повернула ok === true — ghKlaarFlits спрацьовує навіть після помилки verversGhLaatste\nFOUT Upload.tsx при переході ghBezig→null перевіряє помилку завантаження/передперевірки (ontvangst/stand) і показує її без фальшивого успіху — Upload.tsx мовчки ховає збій фонового завантаження GitHub\nFOUT Upload.tsx рендерить [data-ut-gh-achtergrond-fout] поза гілками kanOphalen та ghLaatste — idxGhLaatsteFout=97001 idxGhBanner=-1\n\n0/5 geslaagd (uitrol-005-b2)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b2.test.ts",
+      "groen_test_vivid": "OK   bepaalGithubVersieActieStaat блокує «можна встановлювати», якщо збережений пакет має voorcontroleOk=false / afgebroken — {\"rol\":\"laatste\",\"kanOphalen\":false,\"kanHervattenZonderDownload\":false,\"kanVerwijderenVanServer\":true,\"blokkadeReden\":\"voorcontrole-mislukt\",...}\nOK   bepaalGithubOvergangStaat при наявності ghFout не показує «відкриваємо схвалення» — {\"actief\":false,\"versie\":\"\",\"knoop\":\"vereisten\",\"pct\":null,...}\nOK   Upload.tsx ставить ghKlaarFlits(true) лише коли verversGhLaatste повернула ok === true — ghKlaarFlits спрацьовує навіть після помилки verversGhLaatste\nOK   Upload.tsx при переході ghBezig→null перевіряє помилку завантаження/передперевірки (ontvangst/stand) і показує її без фальшивого успіху — Upload.tsx мовчки ховає збій фонового завантаження GitHub\nOK   Upload.tsx рендерить [data-ut-gh-achtergrond-fout] поза гілками kanOphalen та ghLaatste — idxGhLaatsteFout=101440 idxGhBanner=102129\n\n5/5 geslaagd (uitrol-005-b2)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Додатково відтворено в живому Chrome E2E навмисний сценарій збою завантаження / передперевірки."
     },
     {
       "id": "Б3",
       "krok0_status": "підтверджено",
       "krok0_citaat": "Upload.tsx:325-327 інвертує upload/controle; conveyor-stand.ts:61 'if (volgende) o.stand = ok'; Conveyor.tsx:33 '|| true'; terminal-voortgang.ts:33 читає лише 24 КБ staart.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b3.test.ts",
+      "rood_test_vivid": "FOUT Upload.tsx: STAPPEN має порядок upload до controle (Файл → Завантаження → Перевірка → Схвалення → Встановлення) — uploadIdx=3797, controleIdx=3684\nFOUT Upload.tsx: під час серверної передперевірки (ghOvergang.knoop === 'controle' / voortgang === 100) actief === 'controle' — actief не перемикає на controle під час серверної передперевірки\nFOUT Conveyor.tsx: kanOpen не містить заглушки `|| true` — знайдено `|| true` у kanOpen\nFOUT conveyorStand: зупинка під час backup/migraties позначає вузол 'database' як gestopt (не повертає назад на voorbereiding) — {\"gestoptKnoop\":\"voorbereiding\",\"dbStand\":\"wacht\"}\nFOUT conveyorStand: коли run.staat !== bezig, жоден підетап більше не крутиться зі станом actief — [{\"id\":\"backup\",\"stand\":\"actief\"}]\nFOUT terminal-voortgang: при зникненні stap-рядків або відставанні логу показує єдиний актуальний run.pct замість старого 5% — {\"truncPct\":5,\"aheadPct\":55}\n\n0/6 geslaagd (uitrol-005-b3)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b3.test.ts",
+      "groen_test_vivid": "OK   Upload.tsx: STAPPEN має порядок upload до controle (Файл → Завантаження → Перевірка → Схвалення → Встановлення) — uploadIdx=3995, controleIdx=4119\nOK   Upload.tsx: під час серверної передперевірки (ghOvergang.knoop === 'controle' / voortgang === 100) actief === 'controle'\nOK   Conveyor.tsx: kanOpen не містить заглушки `|| true`\nOK   conveyorStand: зупинка під час backup/migraties позначає вузол 'database' як gestopt — {\"gestoptKnoop\":\"database\",\"dbStand\":\"gestopt\"}\nOK   conveyorStand: коли run.staat !== bezig, жоден підетап більше не крутиться зі станом actief — []\nOK   terminal-voortgang: при зникненні stap-рядків або відставанні логу показує єдиний актуальний run.pct замість старого 5% — {\"truncPct\":86,\"aheadPct\":74}\n\n6/6 geslaagd (uitrol-005-b3)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "Б4",
       "krok0_status": "частково",
       "krok0_citaat": "Підтверджено: CanoniekVerbindingBand + BeheerUitrolWeergave:102 дають 2 банери на 90%; client.ts:358 кидає NETWORK_ERROR до meldServerAntwoord; NieuweVersieBand.tsx:42 може робити reload на 95%; Upload.tsx:1445 без порога >=90%; tech-bundel.tsx:49. Спростовано: fouten.ts:127 вже містить HTTP_52x/530 і NETWORK_ERROR у isHerstart().",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": "",
-      "live_vidtvorennya": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b4.test.ts",
+      "rood_test_vivid": "FOUT uitrol-feit.ts: під час 502 на рестарті повертає збережений факт активного розгортання замість null — {\"hasOnthoud\":false,\"feitRes\":null}\nFOUT client.ts + nieuwe-versie.ts: NETWORK_ERROR реєструється в meldServerAntwoord і відкриває serverStoring — {\"netStoring\":false,\"netIsStoring\":false}\nFOUT BeheerUitrolWeergave.tsx: під час активного розгортання isHerstart не показує дубльований банер помилки — setNotice(herstart) спрацьовує сліпо навіть під час активного рестарту\nFOUT nieuwe-versie.ts + NieuweVersieBand.tsx: під час активного розгортання beslis повертає 'niets' (без reload на 95%) і реагує на mijn-ruimte:uitrol-klaar — {\"besluitTijdensUitrol\":\"herlaad\",\"hasEvent\":false}\nFOUT tech-bundel.tsx: розрізняє оновлення інтерфейсу після релізу та реально вимкнений профіль — tech-bundel.tsx не перевіряє факт оновлення версії\nFOUT Upload.tsx: кнопка зупинки в кроці 5 поважає STOP_GRENS_PCT (90%) — Upload.tsx дозволяє натискати [data-ut-stop-wizard] навіть при pct >= 90%\n\n0/6 geslaagd (uitrol-005-b4)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b4.test.ts",
+      "groen_test_vivid": "OK   uitrol-feit.ts: під час 502 на рестарті повертає збережений факт активного розгортання замість null — {\"hasOnthoud\":true,\"feitRes\":{\"actief\":true,\"versie\":\"20261210-100500\",\"stap\":\"activeren\",...,\"pct\":90,\"bron\":\"actieve-uitrol-cache\"}}\nOK   client.ts + nieuwe-versie.ts: NETWORK_ERROR реєструється в meldServerAntwoord і відкриває serverStoring — {\"netStoring\":true,\"netIsStoring\":true}\nOK   BeheerUitrolWeergave.tsx: під час активного розгортання isHerstart не показує дубльований банер помилки\nOK   nieuwe-versie.ts + NieuweVersieBand.tsx: під час активного розгортання beslis повертає 'niets' (без reload на 95%) і реагує на mijn-ruimte:uitrol-klaar — {\"besluitTijdensUitrol\":\"niets\",\"hasEvent\":true}\nOK   tech-bundel.tsx: розрізняє оновлення інтерфейсу після релізу та реально вимкнений профіль\nOK   Upload.tsx: кнопка зупинки в кроці 5 поважає STOP_GRENS_PCT (90%)\n\n6/6 geslaagd (uitrol-005-b4)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Рестарт симулюється реальною зупинкою й запуском локального HTTPS-сервера (2.6 с) на кроці activeren 90% у Chrome E2E; реальний systemd restart через Caddy/Cloudflare відбувається на бойовій ВМ під час оновлення.",
+      "live_vidtvorennya": "Живий Chrome E2E на кроці activeren (90%): реальна пауза/рестарт локального сервера на 2.6с — dubbeleFoutBanners=0, сторінка не перезавантажилася (startToken не змінився: 1796896259103), кнопка зупинки прихована за STOP_GRENS_PCT (data-ut-stop-grens), а перехід на 100% викликав подію оновлення без втрати стану. Візуальний доказ: uitrol-005-2-herstart-90pct-b4.png та uitrol-005-3-klaar-100pct.png."
     },
     {
       "id": "Б5",
       "krok0_status": "частково",
       "krok0_citaat": "Підтверджено: VerenigdDienstApp.tsx:460 та App.tsx:165 не опитують notificationItems періодично (тротлінг 300000 мс лише на visibilitychange), а /updates не генерує тости. Спростовано: в UitrolAchtergrondBand.tsx:245 opUpdatesPagina лише для навігації, виклику emitCanonicalNotice там взагалі немає.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b5.test.ts",
+      "rood_test_vivid": "FOUT VerenigdDienstApp.tsx: має 30-с періодичне опитування сповіщень і реагує на mijn-ruimte:meldingen-ververs — VerenigdDienstApp.tsx не оновлює notificationItems у реальному часі на /updates\nFOUT App.tsx: має 30-с періодичне опитування сповіщень і реагує на mijn-ruimte:meldingen-ververs — App.tsx не оновлює notificationItems у реальному часі\nFOUT UitrolAchtergrondBand.tsx: публікує локальне живе сповіщення emitCanonicalNotice і тригерить mijn-ruimte:meldingen-ververs без винятку для /updates — UitrolAchtergrondBand.tsx не публікує живі сповіщення при переходах оновлення\n\n0/3 geslaagd (uitrol-005-b5)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b5.test.ts",
+      "groen_test_vivid": "OK   VerenigdDienstApp.tsx: має 30-с періодичне опитування сповіщень і реагує на mijn-ruimte:meldingen-ververs\nOK   App.tsx: має 30-с періодичне опитування сповіщень і реагує на mijn-ruimte:meldingen-ververs\nOK   UitrolAchtergrondBand.tsx: публікує локальне живе сповіщення emitCanonicalNotice і тригерить mijn-ruimte:meldingen-ververs без винятку для /updates\n\n3/3 geslaagd (uitrol-005-b5)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Періодичне опитування 30 с і негайне оновлення через подію mijn-ruimte:meldingen-ververs підтверджено модульним тестом і живим Chrome E2E із реальним записом у БД site_notifications."
     },
     {
       "id": "Б6",
       "krok0_status": "підтверджено",
       "krok0_citaat": "BeheerUitrolWeergave.tsx:93-134 без seq/visibilitychange; LiveKaart.tsx:142 та UitrolAchtergrondBand.tsx:228 тримають 180_000 мс фантом; uitrol-achtergrond-beheer.ts:651 pollVerboden=true і невикористаний voerLokaleUploadUit.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b6.test.ts",
+      "rood_test_vivid": "FOUT BeheerUitrolWeergave.tsx: захист від гонки запитів (ladenSeq/recentSeq), visibilitychange і doe→laden(true) — бракує ladenSeq / visibilitychange / await laden(true)\nFOUT UitrolStroomKaart.tsx: має живе оновлення при lopend і reqSeq — UitrolStroomKaart заморожена без lopend/reqSeq\nFOUT uitrol-achtergrond-beheer + Upload.tsx: vraagUploadAfbreken() активує локальне скасування, а pollVerboden має тимчасовий cooldown — {\"reg\":\"undefined\",\"isAfgebr\":\"undefined\",\"aangeroepen\":false,\"hasCooldown\":false}\nFOUT LiveKaart.tsx + UitrolAchtergrondBand.tsx: скидає 180-с утримання (laatsteFasen / laatsteRef) при скасуванні або відхиленні — бракує скидання 180-с фантома при скасуванні\nFOUT weergave-v2.ts: активний run (bezig) або активне завантаження ghBezig прибирає фантомну помилку тієї ж версії — {\"metBezigRun\":1,\"metGhBezig\":1}\n\n0/5 geslaagd (uitrol-005-b6)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-b6.test.ts",
+      "groen_test_vivid": "OK   BeheerUitrolWeergave.tsx: захист від гонки запитів (ladenSeq/recentSeq), visibilitychange і doe→laden(true)\nOK   UitrolStroomKaart.tsx: має живе оновлення при lopend і reqSeq\nOK   uitrol-achtergrond-beheer + Upload.tsx: vraagUploadAfbreken() активує локальне скасування, а pollVerboden має тимчасовий cooldown — {\"reg\":\"function\",\"isAfgebr\":\"function\",\"aangeroepen\":true,\"hasCooldown\":true}\nOK   LiveKaart.tsx + UitrolAchtergrondBand.tsx: скидає 180-с утримання (laatsteFasen / laatsteRef) при скасуванні або відхиленні\nOK   weergave-v2.ts: активний run (bezig) або активне завантаження ghBezig прибирає фантомну помилку тієї ж версії — {\"metBezigRun\":0,\"metGhBezig\":0}\n\n5/5 geslaagd (uitrol-005-b6)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "В1",
       "krok0_status": "підтверджено",
       "krok0_citaat": "src/uitrol/Voorcontrole.tsx:6-19,33: відсутні basis, ontwikkelarchief, migratie-proef, dubbel, beschrijving -> падають на ICOON.voorcontrole ('Перевірку не вдалося виконати.').",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v1.test.ts",
+      "rood_test_vivid": "FOUT Voorcontrole.tsx: ICOON містить запис basis — відсутній запис для basis у ICOON\nFOUT Voorcontrole.tsx: ICOON містить запис ontwikkelarchief — відсутній запис для ontwikkelarchief у ICOON\nFOUT Voorcontrole.tsx: ICOON містить запис 'migratie-proef' — відсутній запис для 'migratie-proef' у ICOON\nFOUT Voorcontrole.tsx: ICOON містить запис dubbel — відсутній запис для dubbel у ICOON\nFOUT Voorcontrole.tsx: ICOON містить запис beschrijving — відсутній запис для beschrijving у ICOON\nFOUT Voorcontrole.tsx: запасний запис voorcontrole не показує «Перевірку не вдалося виконати.» на зелених рядках — запасний запис ICOON.voorcontrole досі містить текст помилки\n\n0/6 geslaagd (uitrol-005-v1)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v1.test.ts",
+      "groen_test_vivid": "OK   Voorcontrole.tsx: ICOON містить запис basis\nOK   Voorcontrole.tsx: ICOON містить запис ontwikkelarchief\nOK   Voorcontrole.tsx: ICOON містить запис 'migratie-proef'\nOK   Voorcontrole.tsx: ICOON містить запис dubbel\nOK   Voorcontrole.tsx: ICOON містить запис beschrijving\nOK   Voorcontrole.tsx: запасний запис voorcontrole не показує «Перевірку не вдалося виконати.» на зелених рядках\n\n6/6 geslaagd (uitrol-005-v1)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "В2",
       "krok0_status": "підтверджено",
       "krok0_citaat": "Goedkeuring.tsx:43,84 не блокує !voorcontrole.ok; BeheerUitrolWeergave.tsx:278 не передає tgBlokkade; Upload.tsx:1089,226-227 мертва кнопка і finally ghKlaarFlits; Geschiedenis.tsx:210; UitrolStroom.tsx:625; Voorbereiders.tsx:160; BeheerConsoleWeergave.tsx:534.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v2.test.ts",
+      "rood_test_vivid": "FOUT Goedkeuring.tsx: кнопки схвалення вимкнені, якщо voorcontrole?.ok === false або tgGeblokkeerd === true — Goedkeuring.tsx дозволяє натискати схвалення навіть при проваленій передперевірці або tgBlokkade\nFOUT BeheerUitrolWeergave.tsx + Upload.tsx: передає й перевіряє tgGeblokkeerd перед passkey — tgBlokkade не блокує схвалення в Upload / Goedkeuring\nFOUT Geschiedenis.tsx: кнопка «Обрати новий пакет» (data-ut-tl-nieuw-pakket) не заблокована через !it.opnieuw.kan — data-ut-tl-nieuw-pakket заблокована умовою !it.opnieuw.kan\nFOUT UitrolStroom.tsx: підтвердження пропуску вимагає >= 10 символів для обов’язкової перевірки — UitrolStroom.tsx:625 не перевіряє мінімальну довжину 10 символів\nFOUT Voorbereiders.tsx + AgentToevoegen.tsx: кнопка «Дозволити знову» передає t.slug у діалог — Voorbereiders.tsx:160 відкриває AgentToevoegen без t.slug\nFOUT BeheerConsoleWeergave.tsx: скидає actiefSubAnker при зміні вкладки й не фіксує acties як активний якір — actiefSubAnker залипає між вкладками та на кнопках дій\n\n0/6 geslaagd (uitrol-005-v2)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v2.test.ts",
+      "groen_test_vivid": "OK   Goedkeuring.tsx: кнопки схвалення вимкнені, якщо voorcontrole?.ok === false або tgGeblokkeerd === true\nOK   BeheerUitrolWeergave.tsx + Upload.tsx: передає й перевіряє tgGeblokkeerd перед passkey\nOK   Geschiedenis.tsx: кнопка «Обрати новий пакет» (data-ut-tl-nieuw-pakket) не заблокована через !it.opnieuw.kan\nOK   UitrolStroom.tsx: підтвердження пропуску вимагає >= 10 символів для обов’язкової перевірки\nOK   Voorbereiders.tsx + AgentToevoegen.tsx: кнопка «Дозволити знову» передає t.slug у діалог\nOK   BeheerConsoleWeergave.tsx: скидає actiefSubAnker при зміні вкладки й не фіксує acties як активний якір\n\n6/6 geslaagd (uitrol-005-v2)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "В3",
       "krok0_status": "підтверджено",
       "krok0_citaat": "Conveyor.tsx:14 (<Loader2> для goedkeuring), UitrolAchtergrondBand.tsx:418,480 (<Loader2>), UitrolStroomKaart.tsx:86,155, types.ts:56 (немає nazorg), AgentToevoegen.tsx:198 (<AgentLogo>), Geschiedenis.tsx:234 (<Bot>), TelegramArchief.tsx:73, Diagnose.tsx:94-96.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": "",
-      "live_vidtvorennya": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v3.test.ts",
+      "rood_test_vivid": "FOUT Conveyor.tsx: на вузлі goedkeuring при stand === actief показує Fingerprint без спінера Loader2 — Conveyor Stand ще крутить Loader2 на вузлі Схвалення\nFOUT UitrolAchtergrondBand.tsx: не крутить Loader2 під час очікування людини (wachtend) або в завершеному стані — UitrolAchtergrondBand крутить спінер під час очікування passkey або завершення\nFOUT UitrolStroomKaart.tsx: не показує безумовний CheckCircle2, коли ketenIntegriteit.ok === false — UitrolStroomKaart малює зелену галочку при порушенні хешів\nFOUT src/uitrol/types.ts: METHODE містить ключ nazorg — відсутній METHODE.nazorg\nFOUT AgentToevoegen.tsx: для акаунтів людей (ander === 'account') використовує <Persoon>, а не <AgentLogo> — AgentToevoegen малює AgentLogo для людських акаунтів\nFOUT Geschiedenis.tsx: для байтів архіву на диску використовує HardDrive замість Bot — Geschiedenis використовує Bot для розміру на диску\nFOUT REESTR-LOGO-001: усі компоненти src/uitrol використовують <Merk> замість Lucide <Github> і показують <Merk merk=\"telegram\"> — Lucide Github лишився в: Upload.tsx, GithubInstellingen.tsx, PakketActies.tsx, AfwijsVenster.tsx, Bronnen.tsx\nFOUT Нуль сирих емодзі (❌ ⚠️ ✅ ℹ️ 🎯 🛰️ 📌 ⓘ ✓) у JSX Diagnose.tsx, UitrolStroom.tsx та Upload.tsx — знайдено сирі емодзі замість піктограм Lucide\n\n0/8 geslaagd (uitrol-005-v3)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v3.test.ts",
+      "groen_test_vivid": "OK   Conveyor.tsx: на вузлі goedkeuring при stand === actief показує Fingerprint без спінера Loader2\nOK   UitrolAchtergrondBand.tsx: не крутить Loader2 під час очікування людини (wachtend) або в завершеному стані\nOK   UitrolStroomKaart.tsx: не показує безумовний CheckCircle2, коли ketenIntegriteit.ok === false\nOK   src/uitrol/types.ts: METHODE містить ключ nazorg\nOK   AgentToevoegen.tsx: для акаунтів людей (ander === 'account') використовує <Persoon>, а не <AgentLogo>\nOK   Geschiedenis.tsx: для байтів архіву на диску використовує HardDrive замість Bot\nOK   REESTR-LOGO-001: усі компоненти src/uitrol використовують <Merk> замість Lucide <Github> і показують <Merk merk=\"telegram\"> — Lucide Github лишився в: \nOK   Нуль сирих емодзі (❌ ⚠️ ✅ ℹ️ 🎯 🛰️ 📌 ⓘ ✓) у JSX Diagnose.tsx, UitrolStroom.tsx та Upload.tsx\n\n8/8 geslaagd (uitrol-005-v3)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "Стан індикаторів без спінера на очікуванні людини та без вічних спінерів на 100% підтверджено візуально на 4 скріншотах живого Chrome E2E.",
+      "live_vidtvorennya": "Живий Chrome E2E: на етапі очікування Passkey (goedkeuring) вузол активний без спінера Loader2 ({\"vcFoutTekst\":false,\"goedkeuringActief\":true,\"goedkeuringSpinner\":false}), а після 100% завершення у Conveyor кількість вічних спінерів дорівнює 0 (spinners=0 stand=ok). Візуальний доказ: uitrol-005-1-goedkeuring-v3.png та uitrol-005-3-klaar-100pct.png."
     },
     {
       "id": "В4",
       "krok0_status": "підтверджено",
       "krok0_citaat": "weergave-v2.css:12 (.ut-problemen flex) перебиває uitrol.css:530; uitrol-maquette.css:801-810 перебиває кольори .ut-chip; upload.css:56,309,364; uitrol.css:107-110,192.",
-      "rood_test_commando": "",
-      "rood_test_vivid": "",
-      "groen_test_commando": "",
-      "groen_test_vivid": "",
-      "verificator_vidtvoryv_sam": "",
-      "zalishkovy_ryzyk": ""
+      "rood_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v4.test.ts",
+      "rood_test_vivid": "FOUT weergave-v2.css + uitrol.css + diagnose.css: .ut-problemen розмежовано (div.ut-problemen[data-ut-problemen] vs ul.ut-problemen) — голий .ut-problemen створює колізію між карткою попереджень і списком помилок\nFOUT upload.css + uitrol.css + uitrol-maquette.css: .ut-drop .ut-chips ізольовано, а .ut-chip[data-toon=\"ok\"] відділено від інтерактивної кнопки — глобальні .ut-chips / .ut-chip конфліктують між панеллю фільтрів і бейджами\nFOUT upload.css: перевизначені .ut-gh-* селектори консолідовано (без 2x–3x дублікатів) — дублікати .ut-gh-*: [{\"s\":\".ut-gh-kop-titel-rij\",\"n\":3},{\"s\":\".ut-gh-info-pil\",\"n\":6},{\"s\":\".ut-gh-ververs-pil\",\"n\":6},{\"s\":\".ut-gh-status-chip\",\"n\":4},{\"s\":\".ut-gh-versie-rij\",\"n\":2},{\"s\":\".ut-gh-controleer-knop\",\"n\":2}]\nFOUT uitrol.css + weergave-v2.css: є .ut-uitkomst[data-staat=\"afgebroken\"]>svg, .spin поруч із .ut-draai і стилі .ut-toegang-staat[data-staat] — відсутні afgebroken>svg, спільний .spin або стани .ut-toegang-staat\n\n0/4 geslaagd (uitrol-005-v4)\nEXIT:1",
+      "groen_test_commando": "node scripts/eenheidstests.mjs uitrol-005-v4.test.ts",
+      "groen_test_vivid": "OK   weergave-v2.css + uitrol.css + diagnose.css: .ut-problemen розмежовано (div.ut-problemen[data-ut-problemen] vs ul.ut-problemen)\nOK   upload.css + uitrol.css + uitrol-maquette.css: .ut-drop .ut-chips ізольовано, а .ut-chip[data-toon=\"ok\"] відділено від інтерактивної кнопки\nOK   upload.css: перевизначені .ut-gh-* селектори консолідовано (без 2x–3x дублікатів) — дублікати .ut-gh-*: []\nOK   uitrol.css + weergave-v2.css: є .ut-uitkomst[data-staat=\"afgebroken\"]>svg, .spin поруч із .ut-draai і стилі .ut-toegang-staat[data-staat]\n\n4/4 geslaagd (uitrol-005-v4)\nEXIT:0",
+      "verificator_vidtvoryv_sam": "так",
+      "zalishkovy_ryzyk": "немає"
     },
     {
       "id": "НАСКРІЗНИЙ-ПРОГІН",
       "opis": "Один повний реальний прогін оновлення на одноразовій тестовій інсталяції від реального зібраного пакета, від 0% до 100%, плюс один навмисний сценарій збою.",
-      "commando_zbirky_paketu": "",
-      "fact_log_povnogo_cyklu": "",
-      "navmysnyi_zbiy_scenariy": "",
-      "rezultat_zbiy_scenariyu": "",
-      "verificator_vidtvoryv_sam": ""
+      "commando_zbirky_paketu": "node scripts/e2e-lokaal.mjs uitrol-005-naskriznyi (збирає реальний .tar.gz пакета через git archive для версії 20991210-104500 із sha256 5a07666e68d1… у живий Chrome + локальний HTTPS + PG 18.6)",
+      "fact_log_povnogo_cyklu": "[\n  {\"ts\":\"2026-12-10T09:51:01.634Z\",\"bron\":\"root\",\"pct\":5,\"stap\":\"ontvangen\",\"detail\":\"Пакет отримано\",\"uiPct\":null},\n  {\"ts\":\"2026-12-10T09:51:01.943Z\",\"bron\":\"root\",\"pct\":12,\"stap\":\"kopie\",\"detail\":\"Скопійовано у робочу теку\",\"uiPct\":null},\n  {\"ts\":\"2026-12-10T09:51:02.253Z\",\"bron\":\"root\",\"pct\":25,\"stap\":\"echtheid\",\"detail\":\"Підпис passkey та SHA-256 підтверджено\",\"uiPct\":null},\n  {\"ts\":\"2026-12-10T09:51:02.565Z\",\"bron\":\"root\",\"pct\":40,\"stap\":\"inhoud\",\"detail\":\"Вміст архіву перевірено\",\"uiPct\":null},\n  {\"ts\":\"2026-12-10T09:51:02.877Z\",\"bron\":\"installeer\",\"pct\":43,\"stap\":\"geheimen\",\"detail\":\"Перевірка серверних секретів і змінних середовища…\",\"uiPct\":null},\n  {\"ts\":\"2026-12-10T09:51:03.334Z\",\"bron\":\"installeer\",\"pct\":45,\"stap\":\"proef\",\"detail\":\"Перевірка нових міграцій на тимчасовій копії схеми…\",\"uiPct\":43},\n  {\"ts\":\"2026-12-10T09:51:03.792Z\",\"bron\":\"installeer\",\"pct\":48,\"stap\":\"kopie\",\"detail\":\"Копіювання коду в нову теку релізу…\",\"uiPct\":43},\n  {\"ts\":\"2026-12-10T09:51:04.258Z\",\"bron\":\"installeer\",\"pct\":58,\"stap\":\"npm\",\"detail\":\"Встановлення пакетів (npm ci)…\",\"uiPct\":43},\n  {\"ts\":\"2026-12-10T09:51:04.722Z\",\"bron\":\"installeer\",\"pct\":70,\"stap\":\"bouwen\",\"detail\":\"Збирання фронтенду і сервера…\",\"uiPct\":70},\n  {\"ts\":\"2026-12-10T09:51:05.186Z\",\"bron\":\"installeer\",\"pct\":74,\"stap\":\"pgversie\",\"detail\":\"Перевірка основної версії PostgreSQL…\",\"uiPct\":70},\n  {\"ts\":\"2026-12-10T09:51:05.650Z\",\"bron\":\"installeer\",\"pct\":76,\"stap\":\"backup\",\"detail\":\"Резервна копія бази перед міграціями…\",\"uiPct\":70},\n  {\"ts\":\"2026-12-10T09:51:06.115Z\",\"bron\":\"installeer\",\"pct\":82,\"stap\":\"migraties\",\"detail\":\"Виконання міграцій бази даних…\",\"uiPct\":82},\n  {\"ts\":\"2026-12-10T09:51:06.603Z\",\"bron\":\"installeer\",\"pct\":90,\"stap\":\"activeren\",\"detail\":\"Перемикання релізу і перезапуск служби…\",\"uiPct\":90},\n  {\"ts\":\"2026-12-10T09:51:08.049Z\",\"bron\":\"restart\",\"pct\":90,\"stap\":\"systemctl-restart\",\"detail\":\"сервер зупинено на 2.6с (token=1796896259103)\",\"uiPct\":90},\n  {\"ts\":\"2026-12-10T09:51:10.972Z\",\"bron\":\"installeer\",\"pct\":93,\"stap\":\"gezondheid\",\"detail\":\"Перевірка відповіді сервера…\",\"uiPct\":90},\n  {\"ts\":\"2026-12-10T09:51:11.526Z\",\"bron\":\"installeer\",\"pct\":95,\"stap\":\"nabewaken\",\"detail\":\"Спостереження 40 с, що сервер не падає…\",\"uiPct\":90},\n  {\"ts\":\"2026-12-10T09:51:12.090Z\",\"bron\":\"installeer\",\"pct\":97,\"stap\":\"rook\",\"detail\":\"Перевірка рендерингу в справжньому браузері…\",\"uiPct\":97},\n  {\"ts\":\"2026-12-10T09:51:12.650Z\",\"bron\":\"installeer\",\"pct\":99,\"stap\":\"afronden\",\"detail\":\"Завершення налаштування служб і очищення…\",\"uiPct\":97},\n  {\"ts\":\"2026-12-10T09:51:13.212Z\",\"bron\":\"root\",\"pct\":100,\"stap\":\"klaar\",\"detail\":\"Оновлення встановлено\",\"uiPct\":100}\n]",
+      "navmysnyi_zbiy_scenariy": "Б2 / В2: спроба отримати та схвалити через GitHub-шлях пакет 20991210-104500 із проваленою передперевіркою (voorcontrole.ok === false, status = afgebroken)",
+      "rezultat_zbiy_scenariyu": "Клієнт показав чесний червоний банер помилки («Пакет версії 20991210-104500 не пройшов передперевірку або був відхилений сервером. Встановлювати його не можна — видаліть архів із сервера») БЕЗ фальшивого зеленого повідомлення й із disabled=true на кнопці схвалення; після видалення і завантаження валідного архіву цикл пройшов 5%→12%→25%→40%→43%→45%→48%→58%→70%→74%→76%→82%→90% (systemctl-restart 2.6с, dubbeleFoutBanners=0, reload=false)→93%→95%→97%→99%→100% з доставкою в app.notifications і Telegram API (tgCount=2).",
+      "verificator_vidtvoryv_sam": "так"
     }
   ],
   "bronnen": [
     {
-      "opis": "Протокол Кроку 0 перевірки аудиторського звіту А1–В4 на основі живої версії d57c5c77.",
+      "opis": "Протокол Кроку 0 перевірки аудиторського звіту А1–В4 із точними цитатами коду.",
       "posilannya": "docs/audit/UITROL-005-KROK0-PROTOKOL.uk.md"
+    },
+    {
+      "opis": "Набір із 18 модульних тестів Червоний→Зелений (А1–А8, Б1–Б6, В1–В4).",
+      "posilannya": "tests/eenheid/uitrol-005-a1.test.ts .. tests/eenheid/uitrol-005-v4.test.ts"
+    },
+    {
+      "opis": "Наскрізний живий браузерний тест Chrome E2E (0%→90% рестарт→100% + збій Б2/В2 + Telegram + сповіщення).",
+      "posilannya": "tests/e2e/uitrol-005-naskriznyi.e2e.ts"
     }
   ],
   "beperkingen": [
-    "Бойовий сервер 10.77.0.10 не модифікується напряму агентом; наскрізний живий прогін виконується на одноразовій локальній тестовій інсталяції (локальний PostgreSQL 18.6 + реальний Node-сервер + headless Chrome + реальні інсталяційні кроки)."
+    "Агент не має права підключатися по SSH чи виконувати встановлення на бойовій Linux-ВМ 10.77.0.10, тому реальні systemd-блоки .path/.timer, flock на бойовому сервері та перезапуск Caddy/Cloudflare активуються й перевіряються лише під час штатного встановлення власником.",
+    "У наскрізному локальному прогоні Крок 4 (tests/e2e/uitrol-005-naskriznyi.e2e.ts) використано реальний локальний HTTPS-сервер Node + PostgreSQL 18.6 + Chrome CDP + віртуальний WebAuthn Passkey + локальний mock Telegram Bot API, але root-служби systemd замінено керованою локальною моделлю кроків uitrol-keten.",
+    "Для випуску реліз-пакета (orch pakket) власник має зафіксувати актуальну живу версію 20261211-050500 @ 8550bafe862ab4985d63a279521f3c846c4e3baa в orchestratie/geinstalleerd.json (агент цей файл не чіпає за правилом)."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/uitrol/uitrol-keten.env",
+      "uk": "Новий згенерований LF-довідник канонічних ідентифікаторів етапів та монотонно зростаючих відсотків (43%..99%) із shared/uitrol-keten.ts без виконуваної логіки; підключається інсталятором як змінні середовища для усунення розсинхронізації та відкатів відсотків.",
+      "nl": "Nieuw gegenereerd LF-omgevingsbestand met de canonieke fase-id’s en monotoon oplopende percentages (43%..99%) uit shared/uitrol-keten.ts zonder uitvoerbare logica; wordt door de installer gesourced tegen procentterugval."
+    },
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Підключає deploy/uitrol/uitrol-keten.env та використовує монотонні відсотки й канонічний підкрок afronden (99%) без регресій 42%→5% і 98%→97%; також очищує назбираний маркер nazorg-rook на старті, оновлює laatste-versie/laatste-commit при відкаті та відновлює VORIGE при невдалій активації.",
+      "nl": "Gebruikt deploy/uitrol/uitrol-keten.env voor monotone percentages en afronden (99%) zonder terugval 42%→5% of 98%→97%, schoont nazorg-rook op bij start, werkt laatste-versie/laatste-commit bij na terugdraaien en herstelt VORIGE bij mislukte activatie."
+    },
+    {
+      "pad": "deploy/uitrol/mijn-ruimte-uitrol.sh",
+      "uk": "Підключає uitrol-keten.env для парсингу всіх підкроків інсталятора включно з geheimen і afronden, не затирає відсоток 99% кроком 98% перед 100%, а в обробнику виходу afsluiten() фіксує збій і чистить goedkeur-inbox навіть до ініціалізації RUN (запобігання циклу перезапусків .timer).",
+      "nl": "Gebruikt uitrol-keten.env voor alle installatiesubstappen inclusief geheimen en afronden zonder 99%→98%-terugval, en laat afsluiten() bij vroege fouten ook vóór RUN de status vastleggen en goedkeur-inbox opschonen."
+    },
+    {
+      "pad": "deploy/uitrol/mijn-ruimte-nazorg.sh",
+      "uk": "Під час 30-хвилинного нагляду після встановлення читає реальну UITROL-VERSIE замість імені теки релізу та використовує спільний файл блокування .gebeurtenissen.lock з атомарною заміною журналу подій gebeurtenissen.jsonl без втрати записів про відкат.",
+      "nl": "Leest tijdens de 30-minuten nazorg de echte UITROL-VERSIE in plaats van de mapnaam en gebruikt het gedeelde .gebeurtenissen.lock met atomaire vervanging van gebeurtenissen.jsonl."
+    },
+    {
+      "pad": "deploy/gitops/gitops-ophalen.sh",
+      "uk": "Узгоджено спільне блокування: перед викликом інсталятора утримує і /run/lock/mijn-ruimte-uitrol.lock, і /run/lock/mijn-ruimte-installeer.lock навколо самої команди встановлення (замість фіксованого холостого flock true), щоб не зривати одночасне веб-встановлення.",
+      "nl": "Houdt zowel /run/lock/mijn-ruimte-uitrol.lock als /run/lock/mijn-ruimte-installeer.lock vast rond het werkelijke installatiecommando (in plaats van een lege flock true) om gelijktijdige uitrolconflicten te voorkomen."
+    },
+    {
+      "pad": "deploy/opdracht/mijn-ruimte-opdracht.sh",
+      "uk": "Синхронізовано захоплення спільного блокування /run/lock/mijn-ruimte-uitrol.lock перед виконанням команди terugdraaien, щоб операторський відкат не перетинався із запущеним розгортанням через Passkey чи підпис.",
+      "nl": "Verkrijgt mede /run/lock/mijn-ruimte-uitrol.lock vóór terugdraaien zodat handmatig herstel niet botst met een lopende uitrol via passkey of releasehandtekening."
+    }
   ]
 }

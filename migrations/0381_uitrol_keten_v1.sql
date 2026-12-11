@@ -1,5 +1,5 @@
--- 0380 — UITROL-005: прапорець єдиного автомата станів і наскрізної телеметрії оновлень (типово вимкнений за VLAG-001).
--- 0380 — UITROL-005: functievlag voor de uniforme toestandsmachine en end-to-end updatetelemetrie (standaard uit conform VLAG-001).
+-- 0381 — UITROL-005: прапорець єдиного автомата станів і наскрізної телеметрії оновлень (типово вимкнений за VLAG-001).
+-- 0381 — UITROL-005: functievlag voor de uniforme toestandsmachine en end-to-end updatetelemetrie (standaard uit conform VLAG-001).
 
 INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard)
 VALUES (

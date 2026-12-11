@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "versie": "20261211-083000",
+  "aangemaakt": "2026-12-11T08:30:00+01:00",
+  "herkomst": "git: fix/uitrol-005-20261210-090000 (основа 20261211-050500 @ 8550bafe862ab4985d63a279521f3c846c4e3baa)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 3.1 Pro",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "uitrol-keten-v1",
+      "migratie": "0381_uitrol_keten_v1.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-005 · Єдиний канонічний автомат станів оновлення та синхронізація root / БД / інтерфейсу",
+      "samenvatting": "Комплексне доказове виправлення системи оновлення (admin.tarasevych.com/updates) за всіма 18 знахідками наскрізного аудиту А1–В4 поверх живої основи 20261211-050500: створено єдине джерело правди кроків і відсотків shared/uitrol-keten.ts (та deploy/uitrol/uitrol-keten.env без жодного відкату 42%→5% чи 98%→97%), синхронізовано кореневі скрипти інсталяції/відкату/блокувань flock і базу даних (доставка сповіщень через єдину фіналізацію, фільтрація застарілих status.json, очищення осиротілих GitHub-записів і залишків .deel/stop.json), виправлено поведінку фронтенду під час рестарту на 90%, відображення помилок фонового GitHub-завантаження, живі сповіщення на /updates, піктограми, блокування кнопок та CSS-колізії.",
+      "wijzigingen": [
+        "Міграція 0381_uitrol_keten_v1.sql (прапорець uitrol-keten-v1 типово вимкнений за VLAG-001) і єдиний канонічний контракт shared/uitrol-keten.ts + deploy/uitrol/uitrol-keten.env (LF).",
+        "Переведено всі парсери та послідовності (deploy/installeer-app.sh, deploy/uitrol/mijn-ruimte-uitrol.sh, backend/uitrol-runs.ts, shared/terminal-tags.ts, shared/uitrol-duur.ts, src/uitrol/conveyor-stand.ts, src/uitrol/types.ts, src/uitrol/Upload.tsx) на єдиний контракт без паралельних таблиць.",
+        "Синхронізовано root-скрипти (deploy/uitrol/mijn-ruimte-nazorg.sh, deploy/gitops/gitops-ophalen.sh, deploy/opdracht/mijn-ruimte-opdracht.sh) та серверну логіку (backend/uitrol-goedkeuring.ts, backend/uitrol-runs.ts, backend/uitrol-bron.ts, backend/uitrol-github-ontvangen.ts, backend/server-beheer.ts, server/start.ts).",
+        "Виправлено фронтенд-автомат станів, сповіщення, піктограми та CSS (src/uitrol/{Upload,Conveyor,Voorcontrole,Goedkeuring,Geschiedenis,LiveKaart,UitrolStroom,UitrolStroomKaart,Voorbereiders,AgentToevoegen,Diagnose,Zijkant,terminal-voortgang,weergave-v2}.*, src/Beheer{Uitrol,Console}Weergave.tsx, src/platform/{uitrol-achtergrond-beheer,uitrol-feit,nieuwe-versie,UitrolAchtergrondBand,NieuweVersieBand}.*, src/{App,VerenigdDienstApp,CanoniekVerbindingBand}.tsx, src/tech/tech-bundel.tsx)."
+      ],
+      "fixes": [
+        "Усунено втрату сповіщень про встановлення (А1), гонку застарілого status.json при повторному схваленні (А2), відкат відсотків і розсинхрон 6 парсерів (А3), повернення старого запуску в /live (А4) та 30-хвилинний фантом GitHub (А5).",
+        "Усунено хибну тривогу розсинхронізації версій на 90–99% (А6), клінч BASIS_VEROUDERD і пропуск nazorg-rook (А7), конфлікти flock, залишковий stop.json і .deel (А8).",
+        "Виправлено застарілу версію у Zijkant (Б1), невидиму помилку GitHub-завантаження в Upload.tsx (Б2), інверсію етапів і розходження відсотків (Б3), хаос і передчасний reload під час рестарту на 90% (Б4), живі сповіщення на /updates (Б5) і гонки запитів / мертве скасування (Б6).",
+        "Додано 5 відсутніх перевірок у Voorcontrole (В1), виправлено блокування кнопок (В2), прибрано спінери очікування людини й сирі емодзі з приведенням логотипів до <Merk> (В3), усунено CSS-колізії .ut-problemen/.ut-chip/.ut-gh-* (В4)."
+      ],
+      "beperkingen": [
+        "Міграція 0381_uitrol_keten_v1.sql створює прапорець uitrol-keten-v1 типово вимкненим (aan=false, standaard=false за VLAG-001); візуальні налаштування активуються в Адміністрування → Прапорці функцій.",
+        "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через Адміністрування → Оновлення."
+      ],
+      "instructies": "Зробіть резервну копію на R:\\, перевірте пояснення risicoUitleg на сторінці передконтролю, встановіть випуск ключем доступу через Адміністрування → Оновлення та увімкніть прапорець uitrol-keten-v1 у Прапорцях функцій."
+    },
+    "nl": {
+      "titel": "UITROL-005 · Eén canonieke toestandsmachine van het updatesysteem en synchronisatie van root, database en UI",
+      "samenvatting": "Integrale, bewijsgedreven oplossing van alle 18 auditbevindingen A1–V4 rond admin.tarasevych.com/updates boven op de live basis 20261211-050500: één canoniek contract voor fasen en percentages in shared/uitrol-keten.ts (plus deploy/uitrol/uitrol-keten.env met LF, zonder terugval 42%→5% of 98%→97%), synchronisatie van root-scripts, flock-vergrendelingen en database (meldingen bij één finalisatiepunt, beveiliging tegen verouderde status.json, opschoning van verweesde GitHub-rijen en .deel/stop.json), kalm gedrag tijdens herstart op 90%, eerlijke foutweergave, live meldingen op /updates, pictogrammen en CSS.",
+      "wijzigingen": [
+        "Migratie 0381_uitrol_keten_v1.sql (functievlag uitrol-keten-v1 standaard uit conform VLAG-001), canoniek contract shared/uitrol-keten.ts en deploy/uitrol/uitrol-keten.env (LF).",
+        "Alle parsers en reeksen in deploy/, backend/, shared/ en src/uitrol/ (inclusief conveyor-stand.ts en types.ts) afgeleid uit één bron zonder parallelle lijsten.",
+        "Synchronisatie van nazorg/gitops/opdracht-scripts, achtergrond-synchronisatie in server/start.ts, liveStand, versiecontrole (bezig op 90–99%) en GitHub-ontvangst.",
+        "Herstel van Zijkant-versieverversing (B1), foutweergave GitHub-ophalen buiten kanOphalen-tak in Upload.tsx (B2), stapvolgorde en percentages (B3), herstart op 90% (B4), live meldingen (B5), request-races en annuleren (B6), Voorcontrole-iconen en besturingsknoppen/CSS (V1–V4)."
+      ],
+      "fixes": [
+        "Verloren installatiemeldingen (A1), race met oude status.json (A2), procentterugval (A3), oude run in /live (A4) en 30-minuten GitHub-fantoom (A5) verholpen.",
+        "Valse versie-alarmen tijdens 90–99% (A6), BASIS_VEROUDERD-impasse na nazorg-terugdraaien (A7) en flock/.deel/stop.json-resten (A8) opgelost.",
+        "Verouderde versie in Zijkant (B1), verborgen GitHub-achtergrondfout in Upload.tsx (B2), omgedraaide stappen (B3), voortijdige reload op 90% (B4), live meldingen (B5) en races (B6) hersteld.",
+        "Ontbrekende 5 controles in Voorcontrole (V1), geblokkeerde besturingsknoppen (V2), foutieve spinners/pictogrammen/emoji's met <Merk> (V3) en CSS-botsingen (V4) opgelost."
+      ],
+      "beperkingen": [
+        "Migratie 0381_uitrol_keten_v1.sql zet functievlag uitrol-keten-v1 standaard UIT (aan=false, standaard=false conform VLAG-001).",
+        "De agent installeert of keurt niets zelf goed; installatie verloopt uitsluitend via de eigenaar met passkey op Beheer → Updates."
+      ],
+      "instructies": "Maak eerst een back-up op R:\\, controleer alle risicoUitleg-items in de voorcontrole, installeer via Beheer → Updates met uw passkey en schakel uitrol-keten-v1 in bij Functievlaggen."
+    }
+  }
+}
