@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-10T08:05:50.654Z",
-  "bijgewerkt": "2026-12-10T08:05:50.656Z",
+  "bijgewerkt": "2026-12-11T07:49:22.781Z",
   "omschrijving": "UITROL-005: єдиний автомат станів системи оновлення, синхронізація root/БД/UI, рестарт і сповіщення",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261211-085000",
+  "releaseSha256": "7c33c85fdd44884f253f26fac563b015f43de8cb7a3dceb8e0a5ac79fab9cc2f",
+  "releaseCommit": "7aff3caaa0c797323574b9d09d82b6ada7dc11f6",
+  "releaseZip": "mijn-ruimte-20261211-085000-antigravity-overdracht.zip"
 }
