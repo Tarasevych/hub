@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "versie": "20261211-083000",
-  "aangemaakt": "2026-12-11T08:30:00+01:00",
+  "versie": "20261211-085000",
+  "aangemaakt": "2026-12-11T08:50:00+01:00",
   "herkomst": "git: fix/uitrol-005-20261210-090000 (основа 20261211-050500 @ 8550bafe862ab4985d63a279521f3c846c4e3baa)",
   "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
   "zonderAi": false,

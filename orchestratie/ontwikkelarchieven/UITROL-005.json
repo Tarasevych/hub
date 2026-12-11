@@ -382,7 +382,7 @@
   "beperkingen": [
     "Агент не має права підключатися по SSH чи виконувати встановлення на бойовій Linux-ВМ 10.77.0.10, тому реальні systemd-блоки .path/.timer, flock на бойовому сервері та перезапуск Caddy/Cloudflare активуються й перевіряються лише під час штатного встановлення власником.",
     "У наскрізному локальному прогоні Крок 4 (tests/e2e/uitrol-005-naskriznyi.e2e.ts) використано реальний локальний HTTPS-сервер Node + PostgreSQL 18.6 + Chrome CDP + віртуальний WebAuthn Passkey + локальний mock Telegram Bot API, але root-служби systemd замінено керованою локальною моделлю кроків uitrol-keten.",
-    "Для випуску реліз-пакета (orch pakket) власник має зафіксувати актуальну живу версію 20261211-050500 @ 8550bafe862ab4985d63a279521f3c846c4e3baa в orchestratie/geinstalleerd.json (агент цей файл не чіпає за правилом)."
+    "За явним дорученням власника синхронізовано orchestratie/geinstalleerd.json із живою версією 20261211-050500 @ 8550bafe862ab4985d63a279521f3c846c4e3baa перед збиранням пакета (node scripts/orch.mjs levende-basis)."
   ],
   "risicoUitleg": [
     {
