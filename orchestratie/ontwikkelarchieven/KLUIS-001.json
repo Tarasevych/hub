@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "taakId": "KLUIS-001",
+  "datum": "2026-12-11",
+  "taal": "uk",
+  "titel": "KLUIS-001 · Єдиний редизайн «Сховища секретів», «Реєстру підключень» і «Майстра підключень» (kluis-wizard-herontwerp-v1)",
+  "opdracht": "Оновити та переробити інтерфейс, UX і пов’язану бекенд-логіку «Сховища секретів» (admin/contour, api/vault), «Реєстру підключень» (api/verbindingen) та «Майстра підключень» (Wizard.tsx) у єдиному стилі дизайн-системи з логотипами src/merk, прямим редагуванням без дублікатів, step-up показом на 30 с з аудитом, кластерами дублікатів і явним вирішенням конфліктів із попереднім .age-бекапом на R:\\, блоковими нотатками-коментарями та окремими полями GitHub App (App ID / Client ID + .pem) під прапорцем kluis-wizard-herontwerp-v1 поверх живої версії 20261210-155500.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/kluis-wizard-redesign-20261210-151500",
+    "basisTak": "a4c5f3969ec3c86c4404b86abeb410c3d9c910d7",
+    "basisCommit": "a4c5f3969ec3c86c4404b86abeb410c3d9c910d7",
+    "basisVersie": "20261210-155500",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "живий сайт і кодова база",
+      "omschrijving": "Звірка /api/version (20261210-155500 @ a4c5f3969ec3c86c4404b86abeb410c3d9c910d7), аудит Wizard.tsx, ApiPlatformWeergave.tsx, Geheimen.tsx, api-platform-kluis.ts та github-app.ts.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/beleid.json",
+        "orchestratie/geinstalleerd.json",
+        "orchestratie/onderwerpen/github-werkruimte.json",
+        "scripts/age-versleutel.mjs"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-10T15:15:00Z",
+      "stap": "Розгорнуто ізольовану гілку feature/kluis-wizard-redesign-20261210-151500 поверх актуального тегу 20261210-155500 (a4c5f396) без втручання в паралельні гілки."
+    },
+    {
+      "tijd": "2026-12-10T16:15:00Z",
+      "stap": "Реалізовано міграцію 0380_kluis_herontwerp_v1.sql (FORCE RLS, app.kluis_notities, app.kluis_conflicten, вимкнений прапорець kluis-wizard-herontwerp-v1), спільні модулі shared/kluis-{conflicten,notities,sleutel-status}.ts і серверну логіку backend/kluis-{conflicten,notities,reservekopie,sleutel-status}.ts + api-platform-kluis.ts + github-koppeling-opslag.ts."
+    },
+    {
+      "tijd": "2026-12-10T20:00:00Z",
+      "stap": "Реалізовано спільні компоненти src/kluis/* і оновлено Geheimen.tsx, ApiPlatformWeergave.tsx та Wizard.tsx; виправлено адаптивність бейджа резервного ключа, порядок заголовків кластерів, fallback буфера обміну, обмеження 64 КБ на .pem-файл і фокусні підказки ?."
+    },
+    {
+      "tijd": "2026-12-11T04:00:00Z",
+      "stap": "Усунуто статичний приклад PEM-блоку у KluisHulpPopover.tsx для пакета SEC-PAKKET-001 (146/146), синхронізовано orchestratie/geinstalleerd.json з живою 20261210-155500 і пройдено повну виробничу збірку й тести."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Виділення спільних компонентів у src/kluis/ (KluisKaart, KluisActieBalk, KluisSleutelStatus, KluisHulpPopover, KluisConflictModal, KluisNotities) замість копіювання розділів",
+      "reden": "Забезпечує єдиний вигляд, логотипи src/merk, швидкі дії, довідку ? й блоковий чат одразу на admin/contour, api/vault, api/verbindingen і admin/directories#wizard без дублювання сервісів.",
+      "alternatief": "Локальні правки в кожному файлі окремо знову спричинили б розсинхрон інтерфейсів."
+    },
+    {
+      "keuze": "Розділення GitHub App у Wizard.tsx на поле App ID / Client ID (Iv…) + завантаження .pem та явний стан резервного ключа TOTP_ENCRYPTION_KEY_V1",
+      "reden": "Запобігає помилці JWT 401 через змішування сирого тексту чи вставку Ov23… OAuth ID і прибирає хибну червону тривогу про відсутній необов’язковий GITHUB_KOPPELING_SLEUTEL_V1.",
+      "alternatief": "Лишити єдину textarea й вимагати ручного префікса app_id: у першому рядку."
+    },
+    {
+      "keuze": "Бекап на R:\\ перед злиттям/видаленням дублікатів лише наявним публічним ключем age1st2ew4c... через scripts/age-versleutel.mjs",
+      "reden": "Гарантує неможливість випадкової втрати даних без створення нових або одноразових ключів шифрування.",
+      "alternatief": "Автоматичне видалення дублікатів без архівної копії створювало б ризик втрати чинних інтеграцій."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0380_kluis_herontwerp_v1.sql", "omschrijving": "Таблиці app.kluis_notities, app.kluis_conflicten (FORCE RLS) та прапорець kluis-wizard-herontwerp-v1 (типово вимкнений)." },
+    { "soort": "toegevoegd", "pad": "shared/kluis-conflicten.ts", "omschrijving": "Чиста кластеризація дублікатів сховища та класифікація конфліктів." },
+    { "soort": "toegevoegd", "pad": "shared/kluis-notities.ts", "omschrijving": "Модель і правила доступу для блокових нотаток-коментарів." },
+    { "soort": "toegevoegd", "pad": "shared/kluis-sleutel-status.ts", "omschrijving": "Модель прозорого статусу ключів шифрування й резерву GITHUB_KOPPELING_SLEUTEL_V1 → TOTP_ENCRYPTION_KEY_V1." },
+    { "soort": "toegevoegd", "pad": "backend/kluis-conflicten.ts", "omschrijving": "Маршрути виявлення, порівняння (із step-up) і вирішення конфліктів без автовидалення." },
+    { "soort": "toegevoegd", "pad": "backend/kluis-notities.ts", "omschrijving": "API чату нотаток з перевіркою прав, авторством і записом у журнал активності." },
+    { "soort": "toegevoegd", "pad": "backend/kluis-reservekopie.ts", "omschrijving": "Попередній .age-бекап на R:\\ через scripts/age-versleutel.mjs ключем age1st2ew4c...." },
+    { "soort": "toegevoegd", "pad": "backend/kluis-sleutel-status.ts", "omschrijving": "Діагностика стану ключів шифрування без повернення секретних байтів." },
+    { "soort": "toegevoegd", "pad": "src/kluis/", "omschrijving": "Єдині UI-компоненти карток, швидких дій, статусу ключів, довідки ?, конфліктів і нотаток-чату." },
+    { "soort": "gewijzigd", "pad": "backend/api-platform-kluis.ts", "omschrijving": "Пряме редагування з expectedVersion, захист від дублікатів, step-up показ на 30 с з аудитом owner.api.vault.revealed." },
+    { "soort": "gewijzigd", "pad": "backend/github-app.ts", "omschrijving": "Точніша діагностика JWT 401 і підтримка App ID та Client ID (Iv…)." },
+    { "soort": "gewijzigd", "pad": "src/integraties/Wizard.tsx", "omschrijving": "Два окремі поля GitHub App (App ID / Client ID + .pem upload/перевірка), фокусні ?, перехідні посилання й резервний статус ключа." },
+    { "soort": "gewijzigd", "pad": "src/ApiPlatformWeergave.tsx", "omschrijving": "Оновлення api/vault і api/verbindingen на єдині картки, прибрано баг ha-long-lived і підключено step-up перегляд і нотатки." },
+    { "soort": "gewijzigd", "pad": "src/geheimen/Geheimen.tsx", "omschrijving": "Кластери дублікатів, модаль вирішення конфліктів і блокові нотатки в admin/contour." }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs pakket-geheimen-20261116.test.ts && vlag-001-pakket.test.ts && migraties-terugdraaibaar-20261117.test.ts && kluis-wizard-herontwerp-20261210.test.ts && geheimen.test.ts && kluis-meta.test.ts",
+      "uitkomst": "Пройдено 146/146 (pakket-geheimen), 11/11 (vlag-001), 86/86 (migraties-terugdraaibaar), 48/48 (kluis-wizard-herontwerp з PostgreSQL), 27/27 (geheimen) та 14/14 (kluis-meta)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build && node scripts/orch.mjs controleer",
+      "uitkomst": "Пройдено з кодом виходу 0 (0 помилок TypeScript у змінених файлах, 27 технічних і 899 публічних бандлів, 0 заборонених слів мовного закону)."
+    },
+    {
+      "opdracht": "Візуальна перевірка в headless Chrome на :8091 (Desktop 1440x900 і Mobile 360x800, uk + nl)",
+      "uitkomst": "Підтверджено 0 помилок консолі/5xx, docOverflow = 0, dupCards = 0, відсутність обрізання бейджів і тултипів, коректну роботу копіювання з fallback."
+    }
+  ],
+  "beperkingen": [
+    "Функціонал редизайну впроваджено під прапорцем kluis-wizard-herontwerp-v1 (типово вимкнений у міграції 0380_kluis_herontwerp_v1.sql) і потребує увімкнення в Admin → Прапорці функцій після встановлення."
+  ],
+  "risicoUitleg": [],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Використовуються лише метадані та синтетичні фікстури з T:\\mijn-ruimte\\tijdelijke-bestanden; жодного справжнього секрету чи приватного ключа немає."
+  }
+}

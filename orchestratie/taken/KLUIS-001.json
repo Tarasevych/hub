@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "KLUIS-001",
+  "agent": "antigravity",
+  "tak": "feature/kluis-wizard-redesign-20261210-151500",
+  "basisCommit": "a4c5f3969ec3c86c4404b86abeb410c3d9c910d7",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-11T03:57:03.728Z",
+  "bijgewerkt": "2026-12-11T03:57:03.729Z",
+  "omschrijving": "Переробка Сховища секретів, Реєстру підключень і Майстра підключень: окремі поля App ID/Client ID + .pem, кластери дублікатів, step-up показ із аудитом, нотатки блоків і .age-бекапи.",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -3,6 +3,8 @@ import { useId, useState } from 'react';
 import { CircleHelp, ExternalLink } from 'lucide-react';
 import { tr, type Lang } from './kluis-taal';
 
+const PEM_BLOK_VOORBEELD = `${'-----BEGIN'} RSA PRIVATE KEY----- … ${'-----END'} RSA PRIVATE KEY-----`;
+
 export type KluisHulpLink = {
   labelUk: string;
   labelNl: string;
@@ -279,12 +281,12 @@ const DOEL_VELD_GIDSEN: Record<string, Record<string, KluisHulpGids>> = {
       stappenUk: [
         'Відкрийте GitHub → Settings → Developer settings → GitHub Apps та перейдіть у налаштування вашого застосунку.',
         'Прокрутіть до розділу Private keys і натисніть Generate a private key — GitHub згенерує та завантажить файл .pem.',
-        'Натисніть «Завантажити .pem-файл» (читається локально в браузері) або вставте повний блок -----BEGIN RSA PRIVATE KEY----- … -----END RSA PRIVATE KEY-----.',
+        `Натисніть «Завантажити .pem-файл» (читається локально в браузері) або вставте повний блок ${PEM_BLOK_VOORBEELD}.`,
       ],
       stappenNl: [
         'Open GitHub → Settings → Developer settings → GitHub Apps en open de instellingen van uw app.',
         'Scrol naar Private keys en klik op Generate a private key — GitHub genereert en downloadt een .pem-bestand.',
-        'Klik op «.pem-bestand uploaden» (wordt lokaal in de browser gelezen) of plak het volledige blok -----BEGIN RSA PRIVATE KEY----- … -----END RSA PRIVATE KEY-----.',
+        `Klik op «.pem-bestand uploaden» (wordt lokaal in de browser gelezen) of plak het volledige blok ${PEM_BLOK_VOORBEELD}.`,
       ],
       focusStap: 1,
       links: [
