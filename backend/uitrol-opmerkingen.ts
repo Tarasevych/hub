@@ -1,0 +1,1093 @@
+// Адміністративний чат коментарів випусків оновлення сервера (UITROL-006, R1–R14, міграція 0382).
+// Administratieve bespreking bij uitrollen (UITROL-006, R1–R14, migratie 0382):
+//   - R7: пошук у межах одного випуску та впоперек усіх випусків;
+//   - R8: повна історія попередніх версій тексту та підписаний SHA-256 запис прочитання;
+//   - R9: ефемерний стан присутності й набору тексту (у пам’яті) та синхронізація чернеток між пристроями;
+//   - R10: ковзне обмеження частоти, сповільнений режим гілки, приглушення учасника та позначка на модерацію;
+//   - R11 + R12: контроль SLA критичних коментарів, ескалація moderator → admin → owner та сповіщення сайту;
+//   - R13: вибірковий експорт історії за датою, учасником і тоном.
+
+import { createHash, randomUUID } from 'node:crypto';
+import { auditToevoegen } from '../server/platform/audit';
+import { getPool } from '../server/platform/pg';
+import {
+  berekenSlaEnEscalatie,
+  bouwCanoniekeLeesbewijsString,
+  evalueerFrequentieLimiet,
+  evalueerVertraagdeModus,
+  filterOpmerkingenZoekopdracht,
+  STANDAARD_SLA_DREMPEL_MS,
+  vindVermeldingenInTekst,
+  type EscalatieRol,
+  type OndertekendLeesBewijs,
+  type UitrolAanwezigheid,
+  type UitrolBijlage,
+  type UitrolDiscussieInstellingen,
+  type UitrolOpmerking,
+  type UitrolOpmerkingGelezen,
+  type UitrolOpmerkingReactie,
+  type UitrolOpmerkingVersie,
+  type UitrolRol,
+  type UitrolTakenlijst,
+  type UitrolToon,
+} from '../shared/uitrol-opmerkingen';
+import { meld } from './melder';
+
+export class UitrolOpmerkingFout extends Error {
+  constructor(
+    public code: string,
+    public status = 400,
+    public extra?: Record<string, unknown>,
+  ) {
+    super(code);
+  }
+}
+
+function fout(code: string, status = 400, extra?: Record<string, unknown>): never {
+  throw new UitrolOpmerkingFout(code, status, extra);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TONEN: readonly UitrolToon[] = ['note', 'ok', 'warn', 'danger', 'idea'];
+const ROLLEN: readonly UitrolRol[] = ['owner', 'admin', 'moderator', 'user'];
+const VERTRAAGD_OPTIES = [0, 10, 30, 60, 120] as const;
+
+const schoon = (v: unknown, max: number) =>
+  String(v ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    .trim()
+    .slice(0, max);
+
+const sys = () => getPool('systeem');
+
+export type OpmerkingActeur = {
+  id: string;
+  email?: string;
+  naam?: string;
+  rol?: UitrolRol;
+};
+
+// Ефемерний стан присутності, набору тексту та ковзних лімітів частоти (не записується в історію повідомлень).
+const aanwezigheidGeheugen = new Map<string, UitrolAanwezigheid>();
+const berichtFrequentieMap = new Map<string, number[]>();
+const reactieFrequentieMap = new Map<string, number[]>();
+const laatsteBerichtPerDiscussie = new Map<string, number>();
+
+// Резервне сховище в пам’яті для середовищ модульних випробувань без підключеної PostgreSQL.
+const geheugenOpmerkingen = new Map<string, UitrolOpmerking>();
+const geheugenVersies = new Map<string, UitrolOpmerkingVersie[]>();
+const geheugenGeheimWaarden = new Map<string, string>();
+const geheugenDiscussies = new Map<string, UitrolDiscussieInstellingen & { concepten: Record<string, string> }>();
+
+async function heeftPgTabel(): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return false;
+  try {
+    const { rows } = await sys().query(`SELECT to_regclass('app.uitrol_opmerkingen') AS tbl`);
+    return Boolean(rows[0]?.tbl);
+  } catch {
+    return false;
+  }
+}
+
+async function auditeer(
+  acteurId: string,
+  actie: string,
+  details: Record<string, unknown>,
+): Promise<void> {
+  await auditToevoegen({
+    ownerId: acteurId,
+    actorId: acteurId,
+    action: actie,
+    type: 'beveiliging',
+    result: 'ok',
+    details,
+    service: 'admin',
+  }).catch(() => undefined);
+}
+
+function maskeerGeheimeBijlagen(
+  opmerkingId: string,
+  bijlagen: readonly UitrolBijlage[],
+): UitrolBijlage[] {
+  return bijlagen.map((b) => {
+    if (b.soort !== 'geheim') return b;
+    const ruwe = String(b.inhoud ?? '');
+    if (ruwe && !ruwe.includes('••••')) {
+      geheugenGeheimWaarden.set(`${opmerkingId}:${b.id}`, ruwe);
+    }
+    const voorv = ruwe.length > 8 ? `${ruwe.slice(0, 4)}••••••${ruwe.slice(-3)}` : '••••••••';
+    return {
+      ...b,
+      inhoud: voorv,
+      gemaskeerd: true,
+    };
+  });
+}
+
+function normaliseerBijlagen(raw: unknown): UitrolBijlage[] {
+  if (!Array.isArray(raw)) return [];
+  const uit: UitrolBijlage[] = [];
+  for (const item of raw.slice(0, 12)) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const soortRaw = String(r.soort ?? 'bestand');
+    const soort: UitrolBijlage['soort'] = (
+      ['bestand', 'afbeelding', 'code', 'geheim', 'koppeling'] as const
+    ).includes(soortRaw as UitrolBijlage['soort'])
+      ? (soortRaw as UitrolBijlage['soort'])
+      : 'bestand';
+    uit.push({
+      id: schoon(r.id || randomUUID(), 64),
+      naam: schoon(r.naam || 'bijlage', 180) || 'bijlage',
+      soort,
+      omvangTekst: schoon(r.omvangTekst, 48) || undefined,
+      inhoud: schoon(r.inhoud, 6000) || undefined,
+      gemaskeerd: soort === 'geheim' ? true : Boolean(r.gemaskeerd),
+    });
+  }
+  return uit;
+}
+
+function normaliseerTakenlijst(raw: unknown): UitrolTakenlijst | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const titel = schoon(r.titel, 180);
+  const puntenRaw = Array.isArray(r.punten) ? r.punten : [];
+  if (!titel && puntenRaw.length === 0) return null;
+  return {
+    titel: titel || 'Перелік завдань випуску',
+    punten: puntenRaw.slice(0, 30).map((p, idx) => {
+      const pr = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>;
+      return {
+        id: schoon(pr.id || `pt-${idx + 1}`, 48),
+        tekst: schoon(pr.tekst, 300) || `Завдання ${idx + 1}`,
+        klaar: Boolean(pr.klaar),
+        doorNaam: schoon(pr.doorNaam, 120) || undefined,
+        tijdcodeSec:
+          typeof pr.tijdcodeSec === 'number' && Number.isFinite(pr.tijdcodeSec)
+            ? Math.max(0, Math.trunc(pr.tijdcodeSec))
+            : undefined,
+      };
+    }),
+  };
+}
+
+function standaardInstellingen(uitrolSleutel: string): UitrolDiscussieInstellingen & { concepten: Record<string, string> } {
+  return {
+    uitrolSleutel,
+    vertraagdSeconden: 0,
+    gedempteDeelnemers: [],
+    kopieerBeveiligd: false,
+    concepten: {},
+  };
+}
+
+async function laadDiscussieInstellingen(
+  uitrolSleutel: string,
+): Promise<UitrolDiscussieInstellingen & { concepten: Record<string, string> }> {
+  if (await heeftPgTabel()) {
+    const { rows } = await sys().query(
+      `SELECT vertraagd_seconden, gedempte_deelnemers, kopieer_beveiligd, concepten
+         FROM app.uitrol_discussie_instellingen
+        WHERE uitrol_sleutel = $1`,
+      [uitrolSleutel],
+    );
+    if (rows[0]) {
+      const r = rows[0];
+      const vSec = Number(r.vertraagd_seconden || 0);
+      return {
+        uitrolSleutel,
+        vertraagdSeconden: (VERTRAAGD_OPTIES as readonly number[]).includes(vSec)
+          ? (vSec as UitrolDiscussieInstellingen['vertraagdSeconden'])
+          : 0,
+        gedempteDeelnemers: Array.isArray(r.gedempte_deelnemers)
+          ? r.gedempte_deelnemers.map((x: unknown) => String(x))
+          : [],
+        kopieerBeveiligd: Boolean(r.kopieer_beveiligd),
+        concepten:
+          r.concepten && typeof r.concepten === 'object' && !Array.isArray(r.concepten)
+            ? (r.concepten as Record<string, string>)
+            : {},
+      };
+    }
+  }
+  return geheugenDiscussies.get(uitrolSleutel) ?? standaardInstellingen(uitrolSleutel);
+}
+
+async function bewaarDiscussieInstellingen(
+  inst: UitrolDiscussieInstellingen & { concepten: Record<string, string> },
+): Promise<void> {
+  geheugenDiscussies.set(inst.uitrolSleutel, inst);
+  if (await heeftPgTabel()) {
+    await sys().query(
+      `INSERT INTO app.uitrol_discussie_instellingen
+        (uitrol_sleutel, vertraagd_seconden, gedempte_deelnemers, kopieer_beveiligd, concepten, bijgewerkt_op)
+       VALUES ($1, $2, $3::jsonb, $4, $5::jsonb, now())
+       ON CONFLICT (uitrol_sleutel) DO UPDATE
+          SET vertraagd_seconden = EXCLUDED.vertraagd_seconden,
+              gedempte_deelnemers = EXCLUDED.gedempte_deelnemers,
+              kopieer_beveiligd = EXCLUDED.kopieer_beveiligd,
+              concepten = EXCLUDED.concepten,
+              bijgewerkt_op = now()`,
+      [
+        inst.uitrolSleutel,
+        inst.vertraagdSeconden,
+        JSON.stringify(inst.gedempteDeelnemers),
+        inst.kopieerBeveiligd,
+        JSON.stringify(inst.concepten),
+      ],
+    );
+  }
+}
+
+async function laadOpmerkingenUitOpslag(uitrolSleutel?: string): Promise<UitrolOpmerking[]> {
+  const nuIso = new Date().toISOString();
+  if (await heeftPgTabel()) {
+    // Автоматична доставка запланованих коментарів, час яких настав.
+    await sys().query(
+      `UPDATE app.uitrol_opmerkingen
+          SET geplaatst_op = gepland_voor, gepland_voor = NULL
+        WHERE gepland_voor IS NOT NULL AND gepland_voor <= now()`,
+    );
+    const params: unknown[] = [];
+    const waar = uitrolSleutel ? `WHERE o.uitrol_sleutel = $1` : '';
+    if (uitrolSleutel) params.push(uitrolSleutel);
+    const { rows } = await sys().query(
+      `SELECT o.*,
+              COALESCE((SELECT count(*)::int FROM app.uitrol_opmerking_versies v WHERE v.opmerking_id = o.id), 0) AS versies_aantal,
+              COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                  'gebruikerId', r.gebruiker_id,
+                  'gebruikerNaam', r.gebruiker_naam,
+                  'emoji', r.emoji,
+                  'aangemaaktOp', r.aangemaakt_op
+                ) ORDER BY r.aangemaakt_op ASC)
+                FROM app.uitrol_opmerking_reacties r WHERE r.opmerking_id = o.id
+              ), '[]'::jsonb) AS reacties_json,
+              COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                  'gebruikerId', g.gebruiker_id,
+                  'gebruikerNaam', g.gebruiker_naam,
+                  'gebruikerRol', g.gebruiker_rol,
+                  'gelezenOp', g.gelezen_op
+                ) ORDER BY g.gelezen_op ASC)
+                FROM app.uitrol_opmerking_gelezen g WHERE g.opmerking_id = o.id
+              ), '[]'::jsonb) AS gelezen_json
+         FROM app.uitrol_opmerkingen o
+         ${waar}
+        ORDER BY o.geplaatst_op ASC`,
+      params,
+    );
+    return rows.map((r: Record<string, unknown>) => {
+      const id = String(r.id);
+      const ruweBijlagen = normaliseerBijlagen(r.bijlagen);
+      return {
+        id,
+        uitrolSleutel: String(r.uitrol_sleutel),
+        versie: String(r.versie || ''),
+        auteurId: String(r.auteur_id),
+        auteurNaam: String(r.auteur_naam || ''),
+        auteurRol: (ROLLEN.includes(r.auteur_rol as UitrolRol) ? r.auteur_rol : 'owner') as UitrolRol,
+        toon: (TONEN.includes(r.toon as UitrolToon) ? r.toon : 'note') as UitrolToon,
+        tekst: r.verwijderd_op ? '' : String(r.tekst || ''),
+        antwoordOpId: r.antwoord_op_id ? String(r.antwoord_op_id) : null,
+        citaatTekst: String(r.citaat_tekst || ''),
+        bijlagen: r.verwijderd_op ? [] : maskeerGeheimeBijlagen(id, ruweBijlagen),
+        takenlijst: r.verwijderd_op ? null : normaliseerTakenlijst(r.takenlijst),
+        vastgezet: Boolean(r.vastgezet),
+        geplandVoor: r.gepland_voor ? new Date(r.gepland_voor as string).toISOString() : null,
+        geplaatstOp: r.geplaatst_op ? new Date(r.geplaatst_op as string).toISOString() : nuIso,
+        bewerktOp: r.bewerkt_op ? new Date(r.bewerkt_op as string).toISOString() : null,
+        verwijderdOp: r.verwijderd_op ? new Date(r.verwijderd_op as string).toISOString() : null,
+        verwijderdDoor: r.verwijderd_door ? String(r.verwijderd_door) : null,
+        moderatieVlag: Boolean(r.moderatie_vlag),
+        moderatieDoor: r.moderatie_door ? String(r.moderatie_door) : null,
+        slaAfgehandeldDoor: r.sla_afgehandeld_door ? String(r.sla_afgehandeld_door) : null,
+        slaAfgehandeldOp: r.sla_afgehandeld_op ? new Date(r.sla_afgehandeld_op as string).toISOString() : null,
+        escalatieRol: (r.escalatie_rol as EscalatieRol | null) || null,
+        escalatieOp: r.escalatie_op ? new Date(r.escalatie_op as string).toISOString() : null,
+        versiesAantal: Number(r.versies_aantal || 0),
+        reacties: Array.isArray(r.reacties_json) ? (r.reacties_json as UitrolOpmerkingReactie[]) : [],
+        gelezenDoor: Array.isArray(r.gelezen_json) ? (r.gelezen_json as UitrolOpmerkingGelezen[]) : [],
+      };
+    });
+  }
+
+  const nuMs = Date.now();
+  const lijst = [...geheugenOpmerkingen.values()]
+    .map((c) => {
+      if (c.geplandVoor && Date.parse(c.geplandVoor) <= nuMs) {
+        const bij = { ...c, geplaatstOp: c.geplandVoor, geplandVoor: null };
+        geheugenOpmerkingen.set(c.id, bij);
+        return bij;
+      }
+      return c;
+    })
+    .filter((c) => !uitrolSleutel || c.uitrolSleutel === uitrolSleutel)
+    .sort((a, b) => Date.parse(a.geplaatstOp) - Date.parse(b.geplaatstOp));
+
+  return lijst.map((c) => ({
+    ...c,
+    tekst: c.verwijderdOp ? '' : c.tekst,
+    bijlagen: c.verwijderdOp ? [] : maskeerGeheimeBijlagen(c.id, c.bijlagen),
+  }));
+}
+
+function actieveAanwezigheidLijst(uitrolSleutel: string, nuMs = Date.now()): UitrolAanwezigheid[] {
+  const uit: UitrolAanwezigheid[] = [];
+  for (const [k, rec] of aanwezigheidGeheugen.entries()) {
+    if (nuMs - rec.laatstGezienMs > 120_000) {
+      aanwezigheidGeheugen.delete(k);
+      continue;
+    }
+    const aanHetTypen = rec.aanHetTypen && rec.uitrolSleutel === uitrolSleutel && nuMs - rec.laatstGezienMs <= 4500;
+    uit.push({
+      ...rec,
+      aanHetTypen,
+      online: nuMs - rec.laatstGezienMs <= 90_000,
+    });
+  }
+  return uit;
+}
+
+/** POST /api/owner/uitrol/opmerkingen/lijst */
+export async function opmerkingenLijst(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
+  if (!uitrolSleutel) fout('SLEUTEL_VEREIST', 400);
+  const [opmerkingen, inst] = await Promise.all([
+    laadOpmerkingenUitOpslag(uitrolSleutel),
+    laadDiscussieInstellingen(uitrolSleutel),
+  ]);
+  return {
+    uitrolSleutel,
+    opmerkingen,
+    instellingen: {
+      uitrolSleutel,
+      vertraagdSeconden: inst.vertraagdSeconden,
+      gedempteDeelnemers: inst.gedempteDeelnemers,
+      kopieerBeveiligd: inst.kopieerBeveiligd,
+    },
+    concept: inst.concepten[acteur.id] || '',
+    aanwezigheid: actieveAanwezigheidLijst(uitrolSleutel),
+  };
+}
+
+/** R7: POST /api/owner/uitrol/opmerkingen/zoeken */
+export async function opmerkingenZoeken(invoer: Record<string, unknown>) {
+  const bereik = invoer.bereik === 'alle' ? 'alle' : 'huidig';
+  const huidigeSleutel = schoon(invoer.uitrolSleutel, 120);
+  const bronLijst = await laadOpmerkingenUitOpslag(bereik === 'huidig' && huidigeSleutel ? huidigeSleutel : undefined);
+  const resultaten = filterOpmerkingenZoekopdracht(
+    bronLijst.filter((c) => !c.geplandVoor),
+    {
+      zoekterm: schoon(invoer.zoekterm, 160),
+      bereik,
+      huidigeSleutel,
+      auteurId: schoon(invoer.auteurId, 80) || 'alle',
+      toon: TONEN.includes(invoer.toon as UitrolToon) ? (invoer.toon as UitrolToon) : 'alle',
+      vanDatum: schoon(invoer.vanDatum, 20),
+      totDatum: schoon(invoer.totDatum, 20),
+    },
+  );
+  return {
+    bereik,
+    totaal: resultaten.length,
+    resultaten: resultaten.slice(0, 100),
+  };
+}
+
+/** R1 / R10 / R12: POST /api/owner/uitrol/opmerkingen/plaatsen */
+export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
+  if (!uitrolSleutel) fout('SLEUTEL_VEREIST', 400);
+  const versie = schoon(invoer.versie, 64);
+  const tekstVal = schoon(invoer.tekst, 12000);
+  const bijlagen = normaliseerBijlagen(invoer.bijlagen);
+  const takenlijst = normaliseerTakenlijst(invoer.takenlijst);
+  if (!tekstVal && bijlagen.length === 0 && !takenlijst) fout('TEKST_LEEG', 400);
+
+  const rol: UitrolRol = ROLLEN.includes(acteur.rol as UitrolRol) ? (acteur.rol as UitrolRol) : 'owner';
+  const toon: UitrolToon = TONEN.includes(invoer.toon as UitrolToon) ? (invoer.toon as UitrolToon) : 'note';
+  const inst = await laadDiscussieInstellingen(uitrolSleutel);
+
+  if (inst.gedempteDeelnemers.includes(acteur.id)) {
+    fout('DEELNEMER_GEDEMPT', 403);
+  }
+
+  const nuMs = Date.now();
+  const vertraagdSleutel = `${uitrolSleutel}:${acteur.id}`;
+  const vertraagdCheck = evalueerVertraagdeModus(
+    laatsteBerichtPerDiscussie.get(vertraagdSleutel),
+    nuMs,
+    inst.vertraagdSeconden,
+    rol,
+  );
+  if (!vertraagdCheck.toegestaan) {
+    fout('VERTRAAGDE_MODUS_ACTIEF', 429, { wachtSeconden: vertraagdCheck.wachtSeconden });
+  }
+
+  const freqCheck = evalueerFrequentieLimiet(berichtFrequentieMap.get(acteur.id) ?? [], nuMs);
+  if (!freqCheck.toegestaan) {
+    fout('FREQUENTIE_BEGRENSD', 429, { wachtSeconden: freqCheck.wachtSeconden });
+  }
+  berichtFrequentieMap.set(acteur.id, freqCheck.nieuweStempels);
+  laatsteBerichtPerDiscussie.set(vertraagdSleutel, nuMs);
+
+  const geplandRaw = schoon(invoer.geplandVoor, 40);
+  const geplandMs = geplandRaw ? Date.parse(geplandRaw) : 0;
+  const geplandVoor = geplandMs > nuMs + 5000 ? new Date(geplandMs).toISOString() : null;
+
+  const id = randomUUID();
+  const auteurNaam = schoon(acteur.naam || acteur.email || 'Власник', 160);
+  const antwoordOpId = UUID_RE.test(String(invoer.antwoordOpId ?? '')) ? String(invoer.antwoordOpId) : null;
+  const citaatTekst = schoon(invoer.citaatTekst, 2000);
+  const uiteindelijkeTekst = tekstVal || takenlijst?.titel || bijlagen[0]?.naam || '—';
+
+  for (const b of bijlagen) {
+    if (b.soort === 'geheim' && b.inhoud) {
+      geheugenGeheimWaarden.set(`${id}:${b.id}`, b.inhoud);
+    }
+  }
+
+  const nuIso = new Date(nuMs).toISOString();
+  if (await heeftPgTabel()) {
+    await sys().query(
+      `INSERT INTO app.uitrol_opmerkingen
+        (id, uitrol_sleutel, versie, auteur_id, auteur_naam, auteur_rol, toon, tekst, antwoord_op_id, citaat_tekst, bijlagen, takenlijst, gepland_voor, geplaatst_op)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13, $14)`,
+      [
+        id,
+        uitrolSleutel,
+        versie,
+        acteur.id,
+        auteurNaam,
+        rol,
+        toon,
+        uiteindelijkeTekst,
+        antwoordOpId,
+        citaatTekst,
+        JSON.stringify(maskeerGeheimeBijlagen(id, bijlagen)),
+        takenlijst ? JSON.stringify(takenlijst) : null,
+        geplandVoor,
+        nuIso,
+      ],
+    );
+    await sys().query(
+      `INSERT INTO app.uitrol_opmerking_gelezen (opmerking_id, gebruiker_id, gebruiker_naam, gebruiker_rol, gelezen_op)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT DO NOTHING`,
+      [id, acteur.id, auteurNaam, rol, nuIso],
+    );
+  } else {
+    geheugenOpmerkingen.set(id, {
+      id,
+      uitrolSleutel,
+      versie,
+      auteurId: acteur.id,
+      auteurNaam,
+      auteurRol: rol,
+      toon,
+      tekst: uiteindelijkeTekst,
+      antwoordOpId,
+      citaatTekst,
+      bijlagen: maskeerGeheimeBijlagen(id, bijlagen),
+      takenlijst,
+      vastgezet: false,
+      geplandVoor,
+      geplaatstOp: nuIso,
+      bewerktOp: null,
+      verwijderdOp: null,
+      verwijderdDoor: null,
+      moderatieVlag: false,
+      moderatieDoor: null,
+      slaAfgehandeldDoor: null,
+      slaAfgehandeldOp: null,
+      escalatieRol: null,
+      escalatieOp: null,
+      versiesAantal: 0,
+      reacties: [],
+      gelezenDoor: [{ gebruikerId: acteur.id, gebruikerNaam: auteurNaam, gebruikerRol: rol, gelezenOp: nuIso }],
+    });
+  }
+
+  // Очищення чернетки після публікації.
+  if (inst.concepten[acteur.id]) {
+    delete inst.concepten[acteur.id];
+    await bewaarDiscussieInstellingen(inst);
+  }
+
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.plaatsen', {
+    uitrolSleutel,
+    versie,
+    opmerkingId: id,
+    toon,
+    gepland: Boolean(geplandVoor),
+  });
+
+  // R12: Запис у загальносайтовий центр сповіщень при новій згадці або критичному коментарі.
+  if (!geplandVoor) {
+    const vermeldingen = vindVermeldingenInTekst(uiteindelijkeTekst);
+    const labelVersie = versie || uitrolSleutel;
+    if (toon === 'danger') {
+      await meld(
+        acteur.id,
+        'uitrol.mislukt',
+        `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`,
+        `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
+        '/updates?tab=historie',
+      ).catch(() => undefined);
+    } else if (vermeldingen.heeftGroep || vermeldingen.termen.length > 0) {
+      await meld(
+        acteur.id,
+        'uitrol',
+        `Нова згадка в обговоренні випуску ${labelVersie} / Nieuwe vermelding in uitgave ${labelVersie}`,
+        `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
+        '/updates?tab=historie',
+      ).catch(() => undefined);
+    }
+  }
+
+  const lijst = await laadOpmerkingenUitOpslag(uitrolSleutel);
+  return {
+    opmerking: lijst.find((x) => x.id === id) || null,
+    frequentieWaarschuwing: freqCheck.waarschuwing,
+  };
+}
+
+/** R8: POST /api/owner/uitrol/opmerkingen/bewerken (із повним збереженням кожної попередньої версії тексту). */
+export async function opmerkingBewerken(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  const nieuweTekst = schoon(invoer.tekst, 12000);
+  if (!UUID_RE.test(opmerkingId) || !nieuweTekst) fout('ONGELDIGE_INVOER', 400);
+  const nieuweToon: UitrolToon | undefined = TONEN.includes(invoer.toon as UitrolToon)
+    ? (invoer.toon as UitrolToon)
+    : undefined;
+  const nuIso = new Date().toISOString();
+
+  if (await heeftPgTabel()) {
+    const { rows } = await sys().query(
+      `SELECT id, uitrol_sleutel, auteur_id, tekst, toon, verwijderd_op FROM app.uitrol_opmerkingen WHERE id = $1`,
+      [opmerkingId],
+    );
+    const cur = rows[0];
+    if (!cur || cur.verwijderd_op) fout('NIET_GEVONDEN', 404);
+    if (String(cur.auteur_id) !== acteur.id && acteur.rol !== 'owner') fout('GEEN_TOEGANG', 403);
+
+    const { rows: vRows } = await sys().query(
+      `SELECT COALESCE(max(versie_nr), 0)::int + 1 AS volgende FROM app.uitrol_opmerking_versies WHERE opmerking_id = $1`,
+      [opmerkingId],
+    );
+    const volgendeNr = Number(vRows[0]?.volgende || 1);
+    await sys().query(
+      `INSERT INTO app.uitrol_opmerking_versies (opmerking_id, versie_nr, oude_tekst, oude_toon, bewerkt_door, bewaard_op)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [opmerkingId, volgendeNr, String(cur.tekst), String(cur.toon || 'note'), acteur.id, nuIso],
+    );
+    await sys().query(
+      `UPDATE app.uitrol_opmerkingen
+          SET tekst = $2, toon = COALESCE($3, toon), bewerkt_op = $4
+        WHERE id = $1`,
+      [opmerkingId, nieuweTekst, nieuweToon ?? null, nuIso],
+    );
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.bewerken', {
+      opmerkingId,
+      versieNr: volgendeNr,
+      uitrolSleutel: String(cur.uitrol_sleutel),
+    });
+    const lijst = await laadOpmerkingenUitOpslag(String(cur.uitrol_sleutel));
+    return { opmerking: lijst.find((x) => x.id === opmerkingId) || null };
+  }
+
+  const mem = geheugenOpmerkingen.get(opmerkingId);
+  if (!mem || mem.verwijderdOp) fout('NIET_GEVONDEN', 404);
+  const hist = geheugenVersies.get(opmerkingId) ?? [];
+  hist.push({
+    id: randomUUID(),
+    versieNr: hist.length + 1,
+    oudeTekst: mem.tekst,
+    oudeToon: mem.toon,
+    bewerktDoor: acteur.id,
+    bewaardOp: nuIso,
+  });
+  geheugenVersies.set(opmerkingId, hist);
+  mem.tekst = nieuweTekst;
+  if (nieuweToon) mem.toon = nieuweToon;
+  mem.bewerktOp = nuIso;
+  mem.versiesAantal = hist.length;
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.bewerken', {
+    opmerkingId,
+    versieNr: hist.length,
+    uitrolSleutel: mem.uitrolSleutel,
+  });
+  return { opmerking: { ...mem } };
+}
+
+/** R8: POST /api/owner/uitrol/opmerkingen/versies */
+export async function opmerkingVersiesLijst(invoer: Record<string, unknown>) {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
+
+  if (await heeftPgTabel()) {
+    const [curRes, verRes] = await Promise.all([
+      sys().query(
+        `SELECT id, tekst, toon, auteur_naam, geplaatst_op, bewerkt_op FROM app.uitrol_opmerkingen WHERE id = $1`,
+        [opmerkingId],
+      ),
+      sys().query(
+        `SELECT id, versie_nr, oude_tekst, oude_toon, bewerkt_door, bewaard_op
+           FROM app.uitrol_opmerking_versies
+          WHERE opmerking_id = $1
+          ORDER BY versie_nr ASC`,
+        [opmerkingId],
+      ),
+    ]);
+    if (!curRes.rows[0]) fout('NIET_GEVONDEN', 404);
+    const c = curRes.rows[0];
+    return {
+      opmerkingId,
+      vorigeVersies: verRes.rows.map((r: Record<string, unknown>) => ({
+        id: String(r.id),
+        versieNr: Number(r.versie_nr),
+        oudeTekst: String(r.oude_tekst),
+        oudeToon: String(r.oude_toon || 'note') as UitrolToon,
+        bewerktDoor: String(r.bewerkt_door),
+        bewaardOp: new Date(r.bewaard_op as string).toISOString(),
+      })),
+      huidig: {
+        tekst: String(c.tekst || ''),
+        toon: String(c.toon || 'note') as UitrolToon,
+        auteurNaam: String(c.auteur_naam || ''),
+        tijd: c.bewerkt_op
+          ? new Date(c.bewerkt_op as string).toISOString()
+          : new Date(c.geplaatst_op as string).toISOString(),
+      },
+    };
+  }
+
+  const mem = geheugenOpmerkingen.get(opmerkingId);
+  if (!mem) fout('NIET_GEVONDEN', 404);
+  return {
+    opmerkingId,
+    vorigeVersies: geheugenVersies.get(opmerkingId) ?? [],
+    huidig: {
+      tekst: mem.tekst,
+      toon: mem.toon,
+      auteurNaam: mem.auteurNaam,
+      tijd: mem.bewerktOp || mem.geplaatstOp,
+    },
+  };
+}
+
+/** М’яке видалення з аудит-позначкою (без фізичного стирання запису): POST /api/owner/uitrol/opmerkingen/verwijderen */
+export async function opmerkingVerwijderen(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
+  const doorNaam = schoon(acteur.naam || acteur.email || 'Власник', 160);
+  const nuIso = new Date().toISOString();
+
+  if (await heeftPgTabel()) {
+    const { rows } = await sys().query(
+      `UPDATE app.uitrol_opmerkingen
+          SET verwijderd_op = $2, verwijderd_door = $3, vastgezet = false
+        WHERE id = $1 AND verwijderd_op IS NULL
+        RETURNING uitrol_sleutel`,
+      [opmerkingId, nuIso, doorNaam],
+    );
+    if (!rows[0]) fout('NIET_GEVONDEN', 404);
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.verwijderen', {
+      opmerkingId,
+      uitrolSleutel: String(rows[0].uitrol_sleutel),
+    });
+    return { verwijderd: true, opmerkingId, verwijderdOp: nuIso, verwijderdDoor: doorNaam };
+  }
+
+  const mem = geheugenOpmerkingen.get(opmerkingId);
+  if (!mem) fout('NIET_GEVONDEN', 404);
+  mem.verwijderdOp = nuIso;
+  mem.verwijderdDoor = doorNaam;
+  mem.vastgezet = false;
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.verwijderen', {
+    opmerkingId,
+    uitrolSleutel: mem.uitrolSleutel,
+  });
+  return { verwijderd: true, opmerkingId, verwijderdOp: nuIso, verwijderdDoor: doorNaam };
+}
+
+/** Закріплення / відкріплення коментаря: POST /api/owner/uitrol/opmerkingen/vastzetten */
+export async function opmerkingVastzetten(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
+  const vastgezet = Boolean(invoer.vastgezet);
+
+  if (await heeftPgTabel()) {
+    const { rows } = await sys().query(
+      `UPDATE app.uitrol_opmerkingen SET vastgezet = $2 WHERE id = $1 RETURNING uitrol_sleutel`,
+      [opmerkingId, vastgezet],
+    );
+    if (!rows[0]) fout('NIET_GEVONDEN', 404);
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.vastzetten', { opmerkingId, vastgezet });
+    return { opmerkingId, vastgezet };
+  }
+
+  const mem = geheugenOpmerkingen.get(opmerkingId);
+  if (!mem) fout('NIET_GEVONDEN', 404);
+  mem.vastgezet = vastgezet;
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.vastzetten', { opmerkingId, vastgezet });
+  return { opmerkingId, vastgezet };
+}
+
+/** Реакція емодзі з захистом від спаму: POST /api/owner/uitrol/opmerkingen/reactie */
+export async function opmerkingReactieWisselen(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  const emoji = schoon(invoer.emoji, 24);
+  if (!UUID_RE.test(opmerkingId) || !emoji) fout('ONGELDIGE_INVOER', 400);
+
+  const nuMs = Date.now();
+  const rCheck = evalueerFrequentieLimiet(reactieFrequentieMap.get(acteur.id) ?? [], nuMs, 6000, 7, 10);
+  if (!rCheck.toegestaan) {
+    fout('REACTIE_BEGRENSD', 429, { wachtSeconden: rCheck.wachtSeconden });
+  }
+  reactieFrequentieMap.set(acteur.id, rCheck.nieuweStempels);
+  const naam = schoon(acteur.naam || acteur.email || 'Власник', 160);
+
+  if (await heeftPgTabel()) {
+    const del = await sys().query(
+      `DELETE FROM app.uitrol_opmerking_reacties WHERE opmerking_id = $1 AND gebruiker_id = $2 AND emoji = $3`,
+      [opmerkingId, acteur.id, emoji],
+    );
+    if ((del.rowCount ?? 0) === 0) {
+      await sys().query(
+        `INSERT INTO app.uitrol_opmerking_reacties (opmerking_id, gebruiker_id, gebruiker_naam, emoji)
+         VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+        [opmerkingId, acteur.id, naam, emoji],
+      );
+    }
+    const { rows } = await sys().query(
+      `SELECT gebruiker_id AS "gebruikerId", gebruiker_naam AS "gebruikerNaam", emoji, aangemaakt_op AS "aangemaaktOp"
+         FROM app.uitrol_opmerking_reacties WHERE opmerking_id = $1 ORDER BY aangemaakt_op ASC`,
+      [opmerkingId],
+    );
+    return { opmerkingId, reacties: rows };
+  }
+
+  const mem = geheugenOpmerkingen.get(opmerkingId);
+  if (!mem) fout('NIET_GEVONDEN', 404);
+  const idx = mem.reacties.findIndex((r) => r.gebruikerId === acteur.id && r.emoji === emoji);
+  if (idx >= 0) mem.reacties.splice(idx, 1);
+  else mem.reacties.push({ gebruikerId: acteur.id, gebruikerNaam: naam, emoji, aangemaaktOp: new Date(nuMs).toISOString() });
+  return { opmerkingId, reacties: [...mem.reacties] };
+}
+
+/** R8: Фіксація квитанції прочитання: POST /api/owner/uitrol/opmerkingen/gelezen */
+export async function opmerkingGelezenMarkeren(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const ids = Array.isArray(invoer.opmerkingIds)
+    ? invoer.opmerkingIds.map((x) => schoon(x, 64)).filter((x) => UUID_RE.test(x)).slice(0, 100)
+    : [];
+  const naam = schoon(acteur.naam || acteur.email || 'Власник', 160);
+  const rol: UitrolRol = ROLLEN.includes(acteur.rol as UitrolRol) ? (acteur.rol as UitrolRol) : 'owner';
+  const nuIso = new Date().toISOString();
+
+  if (await heeftPgTabel()) {
+    for (const id of ids) {
+      await sys().query(
+        `INSERT INTO app.uitrol_opmerking_gelezen (opmerking_id, gebruiker_id, gebruiker_naam, gebruiker_rol, gelezen_op)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+        [id, acteur.id, naam, rol, nuIso],
+      );
+    }
+    return { gemarkeerd: ids.length };
+  }
+
+  for (const id of ids) {
+    const mem = geheugenOpmerkingen.get(id);
+    if (mem && !mem.gelezenDoor.some((g) => g.gebruikerId === acteur.id)) {
+      mem.gelezenDoor.push({ gebruikerId: acteur.id, gebruikerNaam: naam, gebruikerRol: rol, gelezenOp: nuIso });
+    }
+  }
+  return { gemarkeerd: ids.length };
+}
+
+/** R8: Експорт підписаного SHA-256 запису прочитання коментаря: POST /api/owner/uitrol/opmerkingen/gelezen-export */
+export async function opmerkingGelezenExporteren(
+  acteur: OpmerkingActeur,
+  invoer: Record<string, unknown>,
+): Promise<OndertekendLeesBewijs> {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
+
+  const alle = await laadOpmerkingenUitOpslag();
+  const c = alle.find((x) => x.id === opmerkingId);
+  if (!c) fout('NIET_GEVONDEN', 404);
+
+  const basis = {
+    uitrolSleutel: c.uitrolSleutel,
+    versie: c.versie,
+    opmerkingId: c.id,
+    auteurId: c.auteurId,
+    geplaatstOp: c.geplaatstOp,
+    bewerktOp: c.bewerktOp,
+    lezers: c.gelezenDoor,
+  };
+  const canoniek = bouwCanoniekeLeesbewijsString(basis);
+  const sha256 = createHash('sha256').update(canoniek, 'utf8').digest('hex');
+
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.gelezen_export', {
+    opmerkingId,
+    uitrolSleutel: c.uitrolSleutel,
+    sha256,
+  });
+
+  return {
+    schema: 'mijn-ruimte.uitrol.leesbewijs.v1',
+    ...basis,
+    sha256,
+    uitgevoerdOp: new Date().toISOString(),
+  };
+}
+
+/** R9: Ефемерна присутність і стан набору тексту: POST /api/owner/uitrol/opmerkingen/aanwezigheid */
+export async function opmerkingAanwezigheidBijwerken(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
+  if (!uitrolSleutel) fout('SLEUTEL_VEREIST', 400);
+  const nuMs = Date.now();
+  const rol: UitrolRol = ROLLEN.includes(acteur.rol as UitrolRol) ? (acteur.rol as UitrolRol) : 'owner';
+  aanwezigheidGeheugen.set(acteur.id, {
+    gebruikerId: acteur.id,
+    gebruikerNaam: schoon(acteur.naam || acteur.email || 'Власник', 160),
+    gebruikerRol: rol,
+    uitrolSleutel,
+    aanHetTypen: Boolean(invoer.aanHetTypen),
+    laatstGezienMs: nuMs,
+    online: true,
+  });
+  return { aanwezigheid: actieveAanwezigheidLijst(uitrolSleutel, nuMs) };
+}
+
+/** R9: Синхронізація чернетки між вкладками й пристроями: POST /api/owner/uitrol/opmerkingen/concept */
+export async function opmerkingConceptOpslaan(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
+  if (!uitrolSleutel) fout('SLEUTEL_VEREIST', 400);
+  const tekstConcept = schoon(invoer.tekst, 12000);
+  const inst = await laadDiscussieInstellingen(uitrolSleutel);
+  if (tekstConcept) inst.concepten[acteur.id] = tekstConcept;
+  else delete inst.concepten[acteur.id];
+  await bewaarDiscussieInstellingen(inst);
+  return { opgeslagen: true, tekst: tekstConcept };
+}
+
+/** R10 + R11: Налаштування сповільненого режиму, приглушення учасника, позначки модерації та опрацювання SLA. */
+export async function opmerkingModeratieUitvoeren(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
+  const handeling = schoon(invoer.handeling, 40);
+  if (!uitrolSleutel || !handeling) fout('ONGELDIGE_INVOER', 400);
+
+  if (handeling === 'vertraagde-modus') {
+    const sec = Number(invoer.vertraagdSeconden || 0);
+    if (!(VERTRAAGD_OPTIES as readonly number[]).includes(sec)) fout('ONGELDIGE_WAARDE', 400);
+    const inst = await laadDiscussieInstellingen(uitrolSleutel);
+    inst.vertraagdSeconden = sec as UitrolDiscussieInstellingen['vertraagdSeconden'];
+    await bewaarDiscussieInstellingen(inst);
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.moderatie', { uitrolSleutel, handeling, vertraagdSeconden: sec });
+    return { ok: true, instellingen: inst };
+  }
+
+  if (handeling === 'deelnemer-dempen') {
+    const doelGebruikerId = schoon(invoer.doelGebruikerId, 120);
+    if (!doelGebruikerId) fout('ONGELDIGE_INVOER', 400);
+    const inst = await laadDiscussieInstellingen(uitrolSleutel);
+    const bestaat = inst.gedempteDeelnemers.includes(doelGebruikerId);
+    inst.gedempteDeelnemers = bestaat
+      ? inst.gedempteDeelnemers.filter((x) => x !== doelGebruikerId)
+      : [...inst.gedempteDeelnemers, doelGebruikerId];
+    await bewaarDiscussieInstellingen(inst);
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.moderatie', {
+      uitrolSleutel,
+      handeling,
+      doelGebruikerId,
+      gedempt: !bestaat,
+    });
+    return { ok: true, gedempt: !bestaat, instellingen: inst };
+  }
+
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
+  const doorNaam = schoon(acteur.naam || acteur.email || 'Власник', 160);
+  const nuIso = new Date().toISOString();
+
+  if (handeling === 'markeer-moderatie') {
+    if (await heeftPgTabel()) {
+      await sys().query(
+        `UPDATE app.uitrol_opmerkingen
+            SET moderatie_vlag = NOT moderatie_vlag,
+                moderatie_door = CASE WHEN moderatie_vlag THEN NULL ELSE $2 END
+          WHERE id = $1`,
+        [opmerkingId, doorNaam],
+      );
+    } else {
+      const mem = geheugenOpmerkingen.get(opmerkingId);
+      if (!mem) fout('NIET_GEVONDEN', 404);
+      mem.moderatieVlag = !mem.moderatieVlag;
+      mem.moderatieDoor = mem.moderatieVlag ? doorNaam : null;
+    }
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.moderatie', { uitrolSleutel, handeling, opmerkingId });
+    return { ok: true, opmerkingId };
+  }
+
+  if (handeling === 'sla-afhandelen') {
+    if (await heeftPgTabel()) {
+      await sys().query(
+        `UPDATE app.uitrol_opmerkingen
+            SET sla_afgehandeld_door = $2, sla_afgehandeld_op = $3
+          WHERE id = $1`,
+        [opmerkingId, doorNaam, nuIso],
+      );
+    } else {
+      const mem = geheugenOpmerkingen.get(opmerkingId);
+      if (!mem) fout('NIET_GEVONDEN', 404);
+      mem.slaAfgehandeldDoor = doorNaam;
+      mem.slaAfgehandeldOp = nuIso;
+    }
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.moderatie', { uitrolSleutel, handeling, opmerkingId });
+    return { ok: true, opmerkingId, slaAfgehandeldDoor: doorNaam, slaAfgehandeldOp: nuIso };
+  }
+
+  fout('ONBEKENDE_HANDELING', 400);
+}
+
+/** R11 + R12: Перевірка прострочених критичних коментарів та ескалація moderator → admin → owner. */
+export async function opmerkingenEscalatieControle(
+  acteur: OpmerkingActeur,
+  invoer: Record<string, unknown>,
+) {
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120) || undefined;
+  const drempelMs = Math.max(
+    1000,
+    Number(invoer.drempelMs || STANDAARD_SLA_DREMPEL_MS) || STANDAARD_SLA_DREMPEL_MS,
+  );
+  const lijst = await laadOpmerkingenUitOpslag(uitrolSleutel);
+  const nuMs = Date.now();
+  const nuIso = new Date(nuMs).toISOString();
+  const geescaleerd: Array<{ opmerkingId: string; uitrolSleutel: string; doelRol: EscalatieRol }> = [];
+
+  for (let i = 0; i < lijst.length; i++) {
+    const c = lijst[i];
+    const latere = lijst.slice(i + 1).filter((nx) => nx.uitrolSleutel === c.uitrolSleutel);
+    const sla = berekenSlaEnEscalatie(c, latere, nuMs, drempelMs);
+    if (sla.staat === 'wacht_antwoord' && c.escalatieRol !== sla.doelRol) {
+      if (await heeftPgTabel()) {
+        await sys().query(
+          `UPDATE app.uitrol_opmerkingen SET escalatie_rol = $2, escalatie_op = $3 WHERE id = $1`,
+          [c.id, sla.doelRol, nuIso],
+        );
+      } else {
+        const mem = geheugenOpmerkingen.get(c.id);
+        if (mem) {
+          mem.escalatieRol = sla.doelRol;
+          mem.escalatieOp = nuIso;
+        }
+      }
+      geescaleerd.push({ opmerkingId: c.id, uitrolSleutel: c.uitrolSleutel, doelRol: sla.doelRol });
+      await meld(
+        acteur.id,
+        'uitrol.mislukt',
+        `Ескалація коментаря випуску (${sla.doelRol}) / Escalatie uitrolopmerking (${sla.doelRol})`,
+        `${c.auteurNaam} (${c.versie || c.uitrolSleutel}): ${c.tekst.slice(0, 130)}`,
+        '/updates?tab=historie',
+      ).catch(() => undefined);
+    }
+  }
+
+  return { gecontroleerd: lijst.length, geescaleerd };
+}
+
+/** R13: Вибірковий експорт історії за датою, учасником і тоном + зведення непрочитаних згадок. */
+export async function opmerkingenExporteren(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const bereik = invoer.bereik === 'alle' ? 'alle' : 'huidig';
+  const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
+  const formaat = invoer.formaat === 'tekst' ? 'tekst' : 'json';
+  const bron = await laadOpmerkingenUitOpslag(bereik === 'huidig' && uitrolSleutel ? uitrolSleutel : undefined);
+  const gefilterd = filterOpmerkingenZoekopdracht(bron, {
+    zoekterm: schoon(invoer.zoekterm, 160),
+    bereik,
+    huidigeSleutel: uitrolSleutel,
+    auteurId: schoon(invoer.auteurId, 80) || 'alle',
+    toon: TONEN.includes(invoer.toon as UitrolToon) ? (invoer.toon as UitrolToon) : 'alle',
+    vanDatum: schoon(invoer.vanDatum, 20),
+    totDatum: schoon(invoer.totDatum, 20),
+  });
+
+  const ongelezenVermeldingen = gefilterd.filter((c) => {
+    const heeftGelezen = c.gelezenDoor.some((g) => g.gebruikerId === acteur.id);
+    if (heeftGelezen) return false;
+    const v = vindVermeldingenInTekst(c.tekst);
+    return v.heeftGroep || v.termen.length > 0;
+  });
+
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.exporteren', {
+    uitrolSleutel,
+    bereik,
+    formaat,
+    aantal: gefilterd.length,
+  });
+
+  const inhoud =
+    formaat === 'tekst'
+      ? gefilterd
+          .map(
+            (c) =>
+              `[${c.geplaatstOp}] (${c.versie || c.uitrolSleutel}) ${c.auteurNaam} [${c.toon}]: ${c.tekst}`,
+          )
+          .join('\n')
+      : JSON.stringify(
+          {
+            schema: 'mijn-ruimte.uitrol.opmerkingen-export.v1',
+            uitgevoerdOp: new Date().toISOString(),
+            bereik,
+            uitrolSleutel,
+            totaal: gefilterd.length,
+            ongelezenVermeldingenAantal: ongelezenVermeldingen.length,
+            opmerkingen: gefilterd,
+          },
+          null,
+          2,
+        );
+
+  return {
+    formaat,
+    totaal: gefilterd.length,
+    ongelezenVermeldingenAantal: ongelezenVermeldingen.length,
+    bestandsnaam: `uitrol-opmerkingen-${uitrolSleutel || 'alle'}.${formaat === 'tekst' ? 'txt' : 'json'}`,
+    inhoud,
+  };
+}
+
+/** R1: Розкриття замаскованого секрету в чаті випуску після підтвердження доступу (stepUp: true). */
+export async function opmerkingGeheimTonen(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const opmerkingId = schoon(invoer.opmerkingId, 64);
+  const bijlageId = schoon(invoer.bijlageId, 64);
+  if (!UUID_RE.test(opmerkingId) || !bijlageId) fout('ONGELDIGE_INVOER', 400);
+
+  const waarde = geheugenGeheimWaarden.get(`${opmerkingId}:${bijlageId}`) || '';
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.geheim_tonen', {
+    opmerkingId,
+    bijlageId,
+  });
+  return {
+    opmerkingId,
+    bijlageId,
+    waarde: waarde || '(значення доступне лише у сховищі ключів)',
+    ttlSeconden: 15,
+  };
+}
+
+/** Допоміжне очищення пам’яті для модульних випробувань. */
+export function resetUitrolOpmerkingenGeheugenVoorTests(): void {
+  aanwezigheidGeheugen.clear();
+  berichtFrequentieMap.clear();
+  reactieFrequentieMap.clear();
+  laatsteBerichtPerDiscussie.clear();
+  geheugenOpmerkingen.clear();
+  geheugenVersies.clear();
+  geheugenGeheimWaarden.clear();
+  geheugenDiscussies.clear();
+}

@@ -240,6 +240,27 @@ const DOEL_GIDSEN: Record<string, KluisHulpGids> = {
       { labelUk: 'Рекомендації щодо Webhook HMAC', labelNl: 'Richtlijnen voor Webhook HMAC', href: 'https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries' },
     ],
   },
+  'uitrol-opmerkingen-sneltoetsen': {
+    titelUk: 'Клавіатурні скорочення та довідка обговорення випусків',
+    titelNl: 'Sneltoetsen en hulp bij uitrolbesprekingen',
+    samenvattingUk:
+      'Скорочення працюють, коли курсор не перебуває в полі введення тексту, без перехоплення системних комбінацій оглядача. Натискання Escape закриває лише один верхній відкритий шар.',
+    samenvattingNl:
+      'Sneltoetsen werken wanneer de cursor niet in een tekstveld staat, zonder systeemtoetsen van de browser te onderscheppen. Escape sluit telkens alleen het bovenste geopende venster.',
+    stappenUk: [
+      '«/» — відкрити повнотекстовий пошук у поточному випуску або в усіх випусках;',
+      '«j» / «k» — перейти до наступного або попереднього непрочитаного чи активного коментаря;',
+      '«r» — поставити швидку реакцію на вибраний коментар; «a» — позначити критичний коментар опрацьованим;',
+      '«?» — відкрити або закрити цю довідку; утримання кнопки видалення впродовж 1,2 с захищає від випадкового натискання.',
+    ],
+    stappenNl: [
+      '«/» — open zoeken in de huidige uitgave of over alle uitgaven heen;',
+      '«j» / «k» — ga naar de volgende of vorige ongelezen of actieve opmerking;',
+      '«r» — plaats een snelle reactie op de gekozen opmerking; «a» — markeer een kritieke opmerking als afgehandeld;',
+      '«?» — open of sluit deze hulp; 1,2 s ingedrukt houden bij verwijderen voorkomt een ongelukkige tik.',
+    ],
+    links: [],
+  },
 };
 
 const DOEL_VELD_GIDSEN: Record<string, Record<string, KluisHulpGids>> = {

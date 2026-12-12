@@ -3,10 +3,13 @@
 // (afgewezen, verlopen). Een klik op een regel klapt de details open (stappen, oorzaak, volledig logboek; etappe en percentage van een
 // afgebroken poging; de reden van een afwijzing). «Спробувати знову» staat UIT met uitleg als na die poging een nieuwere release is
 // geïnstalleerd of als de poging ouder is dan de actieve versie (src/uitrol/geschiedenis-tijdlijn.ts). Mobiel: kaarten, tap ≥ 44 px.
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AlertTriangle, Archive, ChevronDown, ChevronLeft, ChevronRight, FolderArchive, Globe, HardDrive, PlayCircle, RotateCcw, Search, Server, UserCheck } from 'lucide-react';
 import { api } from '../platform/client';
+import { lazyTech } from '../tech/tech-bundel';
 import RunDetail from './RunDetail';
+import { useUitrolOpmerkingen } from './uitrol-vlag';
+const UitrolOpmerkingenPaneel = lazyTech(() => import('./UitrolOpmerkingenPaneel'));
 import CommitTekst from './CommitTekst';
 import Voorcontrole from './Voorcontrole';
 import { etappeTekst, pogingOorzaak, type PogingUit, type PogingenAntwoord } from '../../shared/uitrol-pogingen';
@@ -41,6 +44,7 @@ const hoofdDeelnemer = (v?: Voorstel): string => { const m = manifestVan(v); con
 
 export default function Geschiedenis({ lang, context, openId, onOpenId, naarUpload, data, v2 = false, naarLog, naarDiagnose, naarStroom }: Props) {
   const [agent, setAgent] = useState(''); const [model, setModel] = useState('');
+  const opmerkingenAan = useUitrolOpmerkingen();
   const [groepOpen, setGroepOpen] = useState('');
   const [f, setF] = useState<Filter>(LEEG);
   const [zoek, setZoek] = useState('');
@@ -134,9 +138,9 @@ export default function Geschiedenis({ lang, context, openId, onOpenId, naarUplo
 
     {fout && <p className='ut-fout' role='alert'>{fout}</p>}
     <ol className='ut-tl' aria-label={tr(lang, 'Історія розгортань', 'Geschiedenis van uitrollen')} aria-busy={laadt} data-ut-tijdlijn={tijdlijn.length}>
-      {!v2 && tijdlijn.map((it) => { const v = voorstelVan(it, data?.voorstellen || []); return <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} naarUpload={naarUpload} voorstel={v} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />; })}
+      {!v2 && tijdlijn.map((it) => { const v = voorstelVan(it, data?.voorstellen || []); return <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} onSpringNaarUitrol={(doelId) => { setOpen(doelId); window.setTimeout(() => document.querySelector(`[data-tl-id="${doelId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); }} opmerkingenAan={opmerkingenAan} naarUpload={naarUpload} voorstel={v} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />; })}
       {v2 && groepeer(tijdlijn).map((g) => {
-        const regel = (it: TijdlijnItem) => { const v = voorstelVan(it, data?.voorstellen || []); return <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} naarUpload={naarUpload} v2 voorstel={v} hoofd={hoofdDeelnemer(v)} naarLog={naarLog} naarDiagnose={naarDiagnose} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />; };
+        const regel = (it: TijdlijnItem) => { const v = voorstelVan(it, data?.voorstellen || []); return <TijdlijnRegel key={it.id} lang={lang} context={context} item={it} open={open === it.id} onToggle={() => kies(it.id)} onSpringNaarUitrol={(doelId) => { setOpen(doelId); window.setTimeout(() => document.querySelector(`[data-tl-id="${doelId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); }} opmerkingenAan={opmerkingenAan} naarUpload={naarUpload} v2 voorstel={v} hoofd={hoofdDeelnemer(v)} naarLog={naarLog} naarDiagnose={naarDiagnose} naarStroom={naarStroom} account={data?.ik} accounts={data?.kandidaten?.accounts} />; };
         if (g.items.length === 1) return regel(g.items[0]);
         const isOpen = groepOpen === g.sleutel || g.items.some((x) => x.id === open);
         return <li key={g.sleutel} className='ut-tl-groep' data-tl-groep={g.items.length} data-open={isOpen || undefined}>
@@ -158,7 +162,7 @@ export default function Geschiedenis({ lang, context, openId, onOpenId, naarUplo
 }
 
 /** Eén regel van de tijdlijn + (opengeklapt) de details en de knop «Спробувати знову». */
-function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = false, voorstel, hoofd, naarLog, naarDiagnose, naarStroom, account, accounts }: { lang: Lang; context: Record<string, unknown>; item: TijdlijnItem; open: boolean; onToggle: () => void; naarUpload?: (hervat: boolean, voorstelId?: string) => void; v2?: boolean; voorstel?: Voorstel; hoofd?: string; naarLog?: (runId: string) => void; naarDiagnose?: () => void; naarStroom?: (versie: string) => void; account?: Overzicht['ik']; accounts?: Overzicht['kandidaten']['accounts'] }) {
+function TijdlijnRegel({ lang, context, item, open, onToggle, onSpringNaarUitrol, opmerkingenAan = false, naarUpload, v2 = false, voorstel, hoofd, naarLog, naarDiagnose, naarStroom, account, accounts }: { lang: Lang; context: Record<string, unknown>; item: TijdlijnItem; open: boolean; onToggle: () => void; onSpringNaarUitrol?: (doelId: string) => void; opmerkingenAan?: boolean; naarUpload?: (hervat: boolean, voorstelId?: string) => void; v2?: boolean; voorstel?: Voorstel; hoofd?: string; naarLog?: (runId: string) => void; naarDiagnose?: () => void; naarStroom?: (versie: string) => void; account?: Overzicht['ik']; accounts?: Overzicht['kandidaten']['accounts'] }) {
   const it = item;
   const samenvatting = it.soort === 'poging' && it.poging ? pogingOorzaak(lang, it.poging.code, it.poging.redenBekend).waarom : (lang === 'uk' ? it.uk : it.nl);
   const vg = it.poging ? voortgang(it.poging) : null;
@@ -217,6 +221,17 @@ function TijdlijnRegel({ lang, context, item, open, onToggle, naarUpload, v2 = f
         )}
         {!it.opnieuw.kan && it.opnieuw.reden && <p id={`${detailId}-waarom`} className='ut-tl-waarom'><AlertTriangle aria-hidden='true' /><span>{opnieuwRedenTekst(lang, it.opnieuw.reden)}</span></p>}
       </div>}
+      {opmerkingenAan && <Suspense fallback={null}>
+        <UitrolOpmerkingenPaneel
+          lang={lang}
+          context={context}
+          uitrolSleutel={it.id}
+          versie={it.versie || ''}
+          huidigeGebruikerId={account?.id || ''}
+          huidigeGebruikerNaam={account?.naam || account?.email || ''}
+          onSpringNaarUitrol={onSpringNaarUitrol}
+        />
+      </Suspense>}
     </div>}
   </li>;
 }

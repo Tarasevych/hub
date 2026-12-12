@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "UITROL-006/20261212-021750-antigravity",
+  "taakId": "UITROL-006",
+  "tijd": "2026-12-12T02:17:50.805Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено реалізацію та перевірку адміністративного чату коментарів випусків R1–R14 (міграція 0382, FORCE RLS, 16 маршрутів, UitrolOpmerkingenPaneel, 18/18 модульних перевірок, PostgreSQL 18.6 та живий Chromium)"
+  },
+  "waarom": {
+    "uk": "Повна готовність випуску UITROL-006 під прапорцем uitrol-opmerkingen-v1 поверх живої основи 20261211-085000"
+  },
+  "bouwtVoortOp": [
+    "UITROL-006/20261212-013246-antigravity"
+  ],
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "pr": null
+}

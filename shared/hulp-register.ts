@@ -845,6 +845,26 @@ hulpRegistreren({
       'EC- / DSA- / OpenSSH-sleutels worden direct geweigerd omdat RS256 voor GitHub App alleen RSA ondersteunt; deel uw .pem nooit met derden.'),
     T('Випускається на github.com/settings/apps → Private keys → Generate a private key; перевірка GITHUB_APP_RSA_PEM_RE у shared/github-koppeling.ts.',
       'Aangemaakt via github.com/settings/apps → Private keys → Generate a private key; validatie GITHUB_APP_RSA_PEM_RE in shared/github-koppeling.ts.')),
+
+  'uitrol.opmerkingen.vertraagd': item('src/uitrol/UitrolOpmerkingenPaneel.tsx',
+    T('Сповільнений режим обговорення випуску: задає мінімальний інтервал між повідомленнями учасника в активній гілці.',
+      'Vertraagde modus van de uitrolbespreking: stelt het minimale interval tussen berichten van een deelnemer in.'),
+    T('Учасники з ролями нижче власника бачать зворотний відлік до наступного повідомлення; власник простору не обмежується.',
+      'Deelnemers onder de rol van eigenaar zien een aftelling tot hun volgende bericht; de eigenaar wordt niet beperkt.'),
+    T('Занадто довгий інтервал під час гарячого інциденту може сповільнити зворотний зв’язок від чергових учасників команди.',
+      'Een te lang interval tijdens een actief incident kan terugkoppeling van teamleden vertragen.'),
+    T('Поле vertraagd_seconden у app.uitrol_discussie_instellingen (міграція 0382); перевіряється в evalueerVertraagdeModus (shared/uitrol-opmerkingen.ts).',
+      'Veld vertraagd_seconden in app.uitrol_discussie_instellingen (migratie 0382); gecontroleerd door evalueerVertraagdeModus (shared/uitrol-opmerkingen.ts).')),
+
+  'uitrol.opmerkingen.knoplabels': item('src/uitrol/UitrolOpmerkingenPaneel.tsx',
+    T('Показ видимих текстових підписів поруч із піктограмами основних дій у кожному коментарі випуску без наведення миші.',
+      'Zichtbare tekstlabels naast de pictogrammen van de hoofdacties bij elke uitrolopmerking tonen zonder aanwijzen.'),
+    T('Коли увімкнено, кнопки «Реакція», «Відповісти» та «Ще» показують короткі підписи постійно на комп’ютері й телефоні.',
+      'Ingeschakeld tonen de knoppen «Reactie», «Antwoorden» en «Meer» altijd korte tekstlabels op computer en telefoon.'),
+    T('Не змінює жодних прав чи даних на сервері; трохи розширює панель дій коментаря на вузькому екрані.',
+      'Verandert geen rechten of servergegevens; maakt de actiebalk bij een opmerking iets breder op smalle schermen.'),
+    T('Локальне налаштування зручності сприйняття в src/uitrol/UitrolOpmerkingenPaneel.tsx (вимога R14 без перевантаження інтерфейсу).',
+      'Lokale toegankelijkheidsvoorkeur in src/uitrol/UitrolOpmerkingenPaneel.tsx (vereiste R14 zonder visuele overbelasting).')),
 });
 
 /** Alleen-lezen weergave van het hele register (voor de test en het «?»-onderdeel). */

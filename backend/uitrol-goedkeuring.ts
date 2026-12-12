@@ -79,6 +79,25 @@ import {
   verdeeldeOpslagOefenHerstel,
   verdeeldeOpslagOverzicht,
 } from './verdeelde-opslag-beheer';
+import {
+  UitrolOpmerkingFout,
+  opmerkingAanwezigheidBijwerken,
+  opmerkingBewerken,
+  opmerkingConceptOpslaan,
+  opmerkingenEscalatieControle,
+  opmerkingenExporteren,
+  opmerkingenLijst,
+  opmerkingenZoeken,
+  opmerkingGeheimTonen,
+  opmerkingGelezenExporteren,
+  opmerkingGelezenMarkeren,
+  opmerkingModeratieUitvoeren,
+  opmerkingPlaatsen,
+  opmerkingReactieWisselen,
+  opmerkingVastzetten,
+  opmerkingVersiesLijst,
+  opmerkingVerwijderen,
+} from './uitrol-opmerkingen';
 
 export const UITROL_LIMIETEN = Object.freeze({
   maxBytes: 300 * 1024 * 1024,
@@ -1720,6 +1739,9 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       if (err instanceof VerdeeldeOpslagFout) {
         return err.details ? json({ error: err.code, ...err.details }, err.status) : error(err.code, err.status);
       }
+      if (err instanceof UitrolOpmerkingFout) {
+        return err.extra ? json({ error: err.code, ...err.extra }, err.status) : error(err.code, err.status);
+      }
       if (err instanceof UitrolFout || err instanceof VereistenFout || err instanceof SleutelFout || err instanceof SelectiefFout) return error(err.code, err.status);
       console.error('[uitrol-goedkeuring]', (err as Error).message);
       return error('UITROL_FOUT', 500);
@@ -1894,6 +1916,23 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/verdeelde-opslag/controleer': [eigenaar({}, async (ctx, auth) => verdeeldeOpslagControleer(wie(auth), body(ctx.body)))],
     'POST /api/owner/verdeelde-opslag/oefen-herstel': [eigenaar({}, async (ctx, auth) => verdeeldeOpslagOefenHerstel(wie(auth), body(ctx.body)))],
     'GET /api/owner/verdeelde-opslag/manifest': [eigenaar({}, async (ctx, auth) => verdeeldeOpslagManifest(auth.user.id, ctx.query || {}))],
+    // UITROL-006: адміністративний чат коментарів випусків R1–R14 (пошук між випусками, історія правок, підписаний журнал прочитання, присутність, SLA).
+    'POST /api/owner/uitrol/opmerkingen/lijst': [eigenaar({}, async (ctx, auth) => opmerkingenLijst({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/zoeken': [eigenaar({}, async (ctx) => opmerkingenZoeken(body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/plaatsen': [eigenaar({}, async (ctx, auth) => opmerkingPlaatsen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/bewerken': [eigenaar({}, async (ctx, auth) => opmerkingBewerken({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/versies': [eigenaar({}, async (ctx) => opmerkingVersiesLijst(body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/verwijderen': [eigenaar({}, async (ctx, auth) => opmerkingVerwijderen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/vastzetten': [eigenaar({}, async (ctx, auth) => opmerkingVastzetten({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/reactie': [eigenaar({}, async (ctx, auth) => opmerkingReactieWisselen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/gelezen': [eigenaar({}, async (ctx, auth) => opmerkingGelezenMarkeren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/gelezen-export': [eigenaar({}, async (ctx, auth) => opmerkingGelezenExporteren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/aanwezigheid': [eigenaar({}, async (ctx, auth) => opmerkingAanwezigheidBijwerken({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/concept': [eigenaar({}, async (ctx, auth) => opmerkingConceptOpslaan({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/moderatie': [eigenaar({}, async (ctx, auth) => opmerkingModeratieUitvoeren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/escalatie-controle': [eigenaar({}, async (ctx, auth) => opmerkingenEscalatieControle({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/exporteren': [eigenaar({}, async (ctx, auth) => opmerkingenExporteren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/geheim-tonen': [eigenaar({ stepUp: true }, async (ctx, auth) => opmerkingGeheimTonen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     // Passkeys (registreren, «Може схвалювати оновлення сервера», intrekken): backend/toegangssleutels.ts → Instellingen → «Способи входу».
     // Voorbereiden met een gewone sessie (account-grant). Agents gebruiken de MCP-hulpmiddelen hierboven.
     'POST /api/uitrol/voorstel/begin': [voorbereider(voorstelBegin)],

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "versie": "20261212-031800",
+  "aangemaakt": "2026-12-12T03:18:00+01:00",
+  "herkomst": "git: feature/uitrol-006-opmerkingen-20261212-023500 (основа 20261211-085000 @ 7aff3caaa0c797323574b9d09d82b6ada7dc11f6)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Claude Opus 4.6",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "uitrol-opmerkingen-v1",
+      "migratie": "0382_uitrol_opmerkingen_v1.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-006 · Адміністративний чат коментарів випусків оновлення сервера (R1–R14)",
+      "samenvatting": "Повноцінний двомовний (uk/nl) адміністративний контур обговорення випусків для розділу «Адміністрування → Оновлення» під прапорцем uitrol-opmerkingen-v1 поверх живої основи 20261211-085000: повнотекстовий пошук у межах поточного випуску та між усіма випусками (R7), повна історія попередніх версій коментаря та підписаний SHA-256 журнал прочитання (R8), індикатори присутності й набору тексту та синхронізація чернетки між вкладками (R9), захист від спаму, сповільнений режим і приглушення в гілці (R10), контроль строку відповіді та ескалація критичних коментарів moderator → admin → owner (R11), зв’язок із загальносайтовим центром сповіщень (R12), клавіатурні скорочення з довідкою «?» і вибірковий експорт (R13) та стримана візуальна ергономіка (R14).",
+      "wijzigingen": [
+        "Міграція 0382_uitrol_opmerkingen_v1.sql (прапорець uitrol-opmerkingen-v1 типово вимкнений згідно з VLAG-001 та 5 таблиць під примусовим FORCE ROW LEVEL SECURITY) і правила доступу в migrations/rechten.sql.",
+        "Спільне ядро shared/uitrol-opmerkingen.ts та серверна служба backend/uitrol-opmerkingen.ts із 16 маршрутами POST /api/owner/uitrol/opmerkingen/* у backend/uitrol-goedkeuring.ts (включно з підтвердженням особи stepUp для показу секретів на 15 с).",
+        "Ліниво завантажуваний компонент src/uitrol/UitrolOpmerkingenPaneel.tsx та стилі src/uitrol/uitrol-opmerkingen.css із нативними вікнами <dialog>, підказками HulpVraag і KluisHulpPopover, логотипами <Merk> і сповіщеннями emitCanonicalNotice.",
+        "18 модульних випробувань у tests/eenheid/uitrol-opmerkingen-r7-r14.test.ts, перевірка міграції на PostgreSQL 18.6 та наскрізна перевірка у живому браузері Chromium (1280px і 360px, uk та nl)."
+      ],
+      "fixes": [
+        "Додано пошук коментарів упоперек закритих та активних випусків із переходом до знайденого випуску (R7).",
+        "Забезпечено незмінне збереження всіх попередніх редакцій тексту коментаря та криптографічно підписаний SHA-256 експорт квитанцій прочитання (R8).",
+        "Додано живу присутність, індикатор набору тексту, синхронізацію чернетки, захист від флуду, сповільнений режим та ескалацію критичних зауважень зі сповіщеннями сайту (R9–R12).",
+        "Впроваджено клавіатурні скорочення (/, j/k, r, a, ?), вибірковий експорт і охайну розкладку з максимум 4 видимими кнопками дій та 1,2-секундним утриманням для видалення (R13–R14)."
+      ],
+      "beperkingen": [
+        "Міграція 0382_uitrol_opmerkingen_v1.sql створює прапорець uitrol-opmerkingen-v1 типово вимкненим (aan=false, standaard=false за VLAG-001); панель обговорення вмикається власником у «Адміністрування → Прапорці функцій».",
+        "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Перевірте свіжу запасну копію на R:\\mijn-ruimte-reservekopie\\, встановіть випуск ключем доступу на сторінці «Адміністрування → Оновлення» та увімкніть прапорець uitrol-opmerkingen-v1 у «Адміністрування → Прапорці функцій»."
+    },
+    "nl": {
+      "titel": "UITROL-006 · Administratieve bespreking per uitrol van het updatesysteem (R1–R14)",
+      "samenvatting": "Volledig tweetalig (uk/nl) administratief besprekingspaneel per uitrol voor «Beheer → Updates» achter functievlag uitrol-opmerkingen-v1 boven op de live basis 20261211-085000: volttekstzoeken binnen de huidige uitgave en over alle uitgaven heen (R7), volledige revisiegeschiedenis en met SHA-256 ondertekend leesbewijs (R8), aanwezigheid, typstatus en conceptsynchronisatie tussen tabbladen (R9), frequentiebegrenzing, vertraagde modus en dempen per discussie (R10), responstijdbewaking en escalatie moderator → admin → owner (R11), koppeling met het sitebrede meldingencentrum (R12), sneltoetsen met «?»-hulp en selectieve export (R13) en rustige visuele ergonomie (R14).",
+      "wijzigingen": [
+        "Migratie 0382_uitrol_opmerkingen_v1.sql (functievlag uitrol-opmerkingen-v1 standaard uit conform VLAG-001 en 5 tabellen onder FORCE ROW LEVEL SECURITY) plus rechten in migrations/rechten.sql.",
+        "Gedeelde kern shared/uitrol-opmerkingen.ts en backenddienst backend/uitrol-opmerkingen.ts met 16 beschermde routes POST /api/owner/uitrol/opmerkingen/* in backend/uitrol-goedkeuring.ts (inclusief stepUp-verificatie voor 15 s geheimweergave).",
+        "Lui geladen paneel src/uitrol/UitrolOpmerkingenPaneel.tsx en stijlen src/uitrol/uitrol-opmerkingen.css met native <dialog>-vensters, HulpVraag, KluisHulpPopover, <Merk>-logo's en emitCanonicalNotice.",
+        "18 eenheidstests in tests/eenheid/uitrol-opmerkingen-r7-r14.test.ts, migratieproef op PostgreSQL 18.6 en live Chromium-verificatie (1280px en 360px, uk en nl)."
+      ],
+      "fixes": [
+        "Zoeken in opmerkingen binnen één uitrol én over eerdere uitrollen heen met directe sprong toegevoegd (R7).",
+        "Onveranderlijke opslag van alle eerdere tekstversies en SHA-256-ondertekende leesbewijsexport toegevoegd (R8).",
+        "Live aanwezigheid, typ-indicator, conceptsynchronisatie, anti-spam, vertraagde modus en SLA-escalatie met sitemeldingen toegevoegd (R9–R12).",
+        "Sneltoetsen (/, j/k, r, a, ?), selectieve export en minimalistische kaartacties met maximaal 4 knoppen en 1,2 s vasthouden voor verwijderen toegevoegd (R13–R14)."
+      ],
+      "beperkingen": [
+        "Migratie 0382_uitrol_opmerkingen_v1.sql registreert functievlag uitrol-opmerkingen-v1 standaard UIT (aan=false, standaard=false conform VLAG-001).",
+        "De agent installeert of keurt niets zelf goed; installatie verloopt uitsluitend via de eigenaar met passkey op «Beheer → Updates»."
+      ],
+      "instructies": "Controleer eerst een recente back-up op R:\\mijn-ruimte-reservekopie\\, installeer de uitgave met uw passkey via «Beheer → Updates» en schakel uitrol-opmerkingen-v1 in bij «Beheer → Functievlaggen»."
+    }
+  }
+}

@@ -883,6 +883,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen brengt de eerdere weergavestroken terug boven op de al herstelde gegevens- en stapintegriteit.',
     ],
   },
+  // UITROL-006 (12.12.2026, міграція 0382): адміністративний чат коментарів випусків R1–R14.
+  'uitrol-opmerkingen-v1': {
+    naam: ['Адміністративний чат коментарів випусків', 'Administratieve uitrolopmerkingen'],
+    wat: [
+      'Додає до кожного запису історії розгортань повноцінну стрічку обговорення з ролями, реакціями, повнотекстовим пошуком у межах випуску та по всіх випусках, повною історією правок, підписаним журналом прочитання, живою присутністю, захистом від спаму, ескалацією критичних повідомлень і швидкими клавішами.',
+      'Voegt aan elke uitrol in de geschiedenis een volledige bespreking toe met rollen, reacties, zoeken binnen één uitgave of over alle uitgaven heen, volledige bewerkingsgeschiedenis, ondertekend leeslogboek, aanwezigheid, spambeveiliging, SLA-escalatie en sneltoetsen.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення → Історія», розгорніть будь-який випуск і перевірте пошук, редагування, підписаний журнал прочитання та сповіщення.',
+      'Schakel eerst voor uzelf in, open «Beheer → Updates → Geschiedenis», klap een uitrol open en controleer zoeken, bewerkingsgeschiedenis, leesbewijs en meldingen.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панель обговорення у стрічці випусків без видалення збережених коментарів, історії правок і квитанцій прочитання в базі даних.',
+      'Uitschakelen verbergt het besprekingspaneel in de uitrolgeschiedenis zonder opgeslagen opmerkingen, versies of leesbewijzen te wissen.',
+    ],
+  },
 };
 
 
@@ -1620,6 +1636,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   },
   'uitrol-keten-v1': {
     functie: ['Ланцюжок оновлень сайту', 'Updateketen van de site'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'uitrol-opmerkingen-v1': {
+    functie: ['Обговорення випусків оновлень', 'Bespreking van site-uitgaven'],
     groep: 'tech-ai',
     status: 'experimenteel',
   },

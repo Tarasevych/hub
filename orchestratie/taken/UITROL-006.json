@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "UITROL-006",
+  "agent": "antigravity",
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "basisCommit": "7aff3caaa0c797323574b9d09d82b6ada7dc11f6",
+  "basisVersie": "20261211-085000",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-12T01:32:46.086Z",
+  "bijgewerkt": "2026-12-12T01:32:46.087Z",
+  "omschrijving": "UITROL-006: адміністративний чат коментарів випусків R1–R14, пошук між випусками, історія правок, присутність, SLA та сповіщення",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "taakId": "UITROL-006",
+  "datum": "2026-12-12",
+  "taal": "uk",
+  "titel": {
+    "uk": "UITROL-006 · Адміністративний чат коментарів випусків R1–R14 (uitrol-opmerkingen-v1)",
+    "nl": "UITROL-006 · Administratieve bespreking van uitgaven R1–R14 (uitrol-opmerkingen-v1)"
+  },
+  "opdracht": "Впровадити повноцінний адміністративний контур обговорення випусків оновлення сервера (вимоги R1–R14) на екрані «Адміністрування → Оновлення» під прапорцем можливості uitrol-opmerkingen-v1 поверх живої основи 20261211-085000: повнотекстовий пошук у межах поточного випуску та між усіма випусками (R7), збереження кожної попередньої версії при редагуванні й підписаний SHA-256 журнал прочитання (R8), індикатори присутності й набору тексту та синхронізація чернетки між вкладками (R9), захист від надмірної частоти повідомлень, сповільнений режим і приглушення учасника в гілці (R10), контроль строку відповіді та ескалація критичних коментарів moderator → admin → owner (R11), інтеграція із загальносайтовим центром сповіщень (R12), клавіатурні скорочення з довідкою «?» і вибірковий експорт історії (R13), а також виважена візуальна ергономіка без перевантаження інтерфейсу (R14).",
+  "agent": "antigravity",
+  "model": "Claude Opus 4.6",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Використовуються лише синтетичні приклади для перевірок; жодних справжніх ключів, маркерів доступу чи паролів у коді та тестах немає."
+  },
+  "basis": {
+    "versie": "20261211-085000",
+    "bronCommit": "7aff3caaa0c797323574b9d09d82b6ada7dc11f6"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+    "basisTak": "7aff3caaa0c797323574b9d09d82b6ada7dc11f6",
+    "basisCommit": "7aff3caaa0c797323574b9d09d82b6ada7dc11f6",
+    "basisVersie": "20261211-085000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "живий сайт і кодова база",
+      "omschrijving": "Звірка /api/version (20261211-085000 @ 7aff3caaa0c797323574b9d09d82b6ada7dc11f6), аналіз контуру оновлень (src/uitrol/*, backend/uitrol-goedkeuring.ts), реєстру сповіщень (shared/meldingen-catalogus.ts), довідок «?» (shared/hulp-register.ts, src/kluis/KluisHulpPopover.tsx) та правил міграцій і прав доступу (migrations/rechten.sql).",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/geinstalleerd.json",
+        "backend/uitrol-goedkeuring.ts",
+        "shared/meldingen-catalogus.ts",
+        "shared/hulp-register.ts",
+        "migrations/rechten.sql"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-12T00:50:00Z",
+      "gebeurtenis": "Завершено й перевірено всі вимоги R7–R14 у макеті-прототипі (22/22 перевірок у живому браузері Chrome, 16 тем оформлення, 0 помилок консолі, 0 мовних прогалин у нідерландському режимі)."
+    },
+    {
+      "tijd": "2026-12-12T01:32:46Z",
+      "gebeurtenis": "Створено гілку feature/uitrol-006-opmerkingen-20261212-023500 від живої основи 7aff3caaa0c797323574b9d09d82b6ada7dc11f6 (20261211-085000), зареєстровано завдання UITROL-006 та перевірено levende-basis."
+    },
+    {
+      "tijd": "2026-12-12T01:48:00Z",
+      "gebeurtenis": "Реалізовано міграцію 0382_uitrol_opmerkingen_v1.sql (5 таблиць під примусовим FORCE ROW LEVEL SECURITY і прапорець uitrol-opmerkingen-v1 у стані false/false), правила в migrations/rechten.sql, чисту логіку shared/uitrol-opmerkingen.ts, серверну службу backend/uitrol-opmerkingen.ts і 16 маршрутів у backend/uitrol-goedkeuring.ts."
+    },
+    {
+      "tijd": "2026-12-12T02:03:00Z",
+      "gebeurtenis": "Підтверджено ідемпотентність міграції 0382 та блокування ролі mijnruimte_app під примусовим FORCE RLS на одноразовому кластері PostgreSQL 18.6, пройдено виробниче збирання npm run build і 18/18 модульних випробувань."
+    },
+    {
+      "tijd": "2026-12-12T02:11:57Z",
+      "gebeurtenis": "Виконано наскрізну браузерну перевірку компонента UitrolOpmerkingenPaneel у живому Chromium (1280px uk/nl у світлій і темній темах та 360px мобільний екран): виправлено ізольовані стилі підказки KluisHulpPopover і підтверджено 0 помилок консолі та 0 горизонтального переповнення."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як забезпечити ізоляцію адміністративного чату випусків без ризику для звичайних користувачів і без змін живої поведінки до рішення власника?",
+      "keuze": "Виділено 5 окремих таблиць app.uitrol_* із примусовим FORCE ROW LEVEL SECURITY та REVOKE ALL FROM mijnruimte_app (доступ виключно через системну роль адміністративного контуру), а інтерфейс підключено ліниво за прапорцем uitrol-opmerkingen-v1 (типово вимкнений у міграції 0382).",
+      "reden": "Дотримується вимог VLAG-001 / VLAG-002 та гарантує, що жоден запит поза маршрутами власника не має доступу до обговорення випусків чи історії правок."
+    },
+    {
+      "vraag": "Як поєднати розширені адміністративні інструменти R7–R13 із чистотою карток і доступністю без візуального перевантаження (R14)?",
+      "keuze": "У заголовку картки залишено щонайбільше 4 компактні кнопки дій (реакція, відповідь, утримання 1,2 с для видалення та меню «⋯»), другорядні дії перенесено в меню «⋯», а історію правок і підписаний журнал прочитання винесено в нативні модальні вікна <dialog> із коректним закриттям одного шару за клавішею Escape.",
+      "reden": "Зберігає високу щільність і охайність стрічки випусків, водночас даючи миттєвий доступ до аудиту, пошуку між випусками та швидких клавіш (/, j/k, r, a, ?)."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0382_uitrol_opmerkingen_v1.sql",
+      "omschrijving": "Міграція 0382: вимкнений прапорець uitrol-opmerkingen-v1 та 5 таблиць (uitrol_opmerkingen, uitrol_opmerking_versies, uitrol_opmerking_reacties, uitrol_opmerking_gelezen, uitrol_discussie_instellingen) під FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql",
+      "omschrijving": "Відкликано всі права для mijnruimte_app і надано права DML лише системній ролі mijnruimte_system для таблиць 0382."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/uitrol-opmerkingen.ts",
+      "omschrijving": "Чисті типи та алгоритми R7–R14: пошук між випусками, ковзне вікно обмеження частоти, сповільнений режим, обчислення строку відповіді та ескалації moderator → admin → owner, канонічний рядок для SHA-256 підпису журналу прочитання."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/uitrol-opmerkingen.ts",
+      "omschrijving": "Серверна служба коментарів випусків із підтримкою PostgreSQL та резервним зберіганням у пам’яті, повною історією правок, підписаним експортом прочитання, ефемерною присутністю, маскуванням секретів із 15-с розкриттям після підтвердження особи, сповіщеннями meld та журналом аудиту."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/uitrol-goedkeuring.ts",
+      "omschrijving": "Підключено 16 захищених маршрутів POST /api/owner/uitrol/opmerkingen/* (включно з обов’язковим підтвердженням stepUp для /geheim-tonen)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/uitrol/UitrolOpmerkingenPaneel.tsx",
+      "omschrijving": "Двомовний (uk/nl) адміністративний компонент обговорення випуску R1–R14 з нативними <dialog>, клавіатурними скороченнями, довідкою KluisHulpPopover, HulpVraag і живими сповіщеннями."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/uitrol/uitrol-opmerkingen.css",
+      "omschrijving": "Адаптивні стилі панелі коментарів для всіх тем сайту та екранів від 360px без горизонтального переповнення."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/uitrol-vlag.ts, src/uitrol/Geschiedenis.tsx, src/BeheerUitrolWeergave.tsx",
+      "omschrijving": "Перевірка прапорця uitrol-opmerkingen-v1 та ліниве монтування панелі обговорення для поточного й історичних випусків."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts, shared/hulp-register.ts, shared/meldingen-catalogus.ts, shared/stap-op-beschrijving.ts, shared/beheer-journaal.ts, src/kluis/KluisHulpPopover.tsx",
+      "omschrijving": "Зареєстровано описи прапорця, довідки «?», коди сповіщень, опис підтвердження особи для розкриття секрету, підписи дій журналу аудиту та довідку клавіатурних скорочень."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/uitrol-opmerkingen-r7-r14.test.ts",
+      "omschrijving": "18 модульних перевірок для вимог R1 та R7–R14, міграції 0382 (VLAG-001 + FORCE RLS) та мовного закону."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs uitrol-opmerkingen-r7-r14 consol-m5b-vlaggen-20261123 pakket-geheimen-20261116 vlag-001-pakket migraties-terugdraaibaar-20261117",
+      "uitkomst": "Пройдено 18/18 (uitrol-opmerkingen-r7-r14, 0 мовних помилок), 9/9 (consol-m5b-vlaggen), 146/146 (pakket-geheimen) та всі перевірки зворотних міграцій і прапорців."
+    },
+    {
+      "opdracht": "Одноразовий кластер PostgreSQL 18.6: дворазове виконання migrations/0382_uitrol_opmerkingen_v1.sql + migrations/rechten.sql із живими даними та перевіркою ролей",
+      "uitkomst": "Підтверджено ідемпотентність без втрати даних (1|1|1|1|1), стан uitrol-opmerkingen-v1 (false|false), relrowsecurity=true і relforcerowsecurity=true на всіх 5 таблицях та сувору відмову permission denied для mijnruimte_app."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build && жива перевірка UitrolOpmerkingenPaneel у Chromium (1280px uk/nl світла й темна теми + 360px)",
+      "uitkomst": "Пройдено з кодом виходу 0 (28 технічних і 901 публічний пакунок, 0 помилок консолі чи сторінки, 0 горизонтального переповнення на 360px, 0 кириличних прогалин у нідерландському інтерфейсі)."
+    }
+  ],
+  "beperkingen": [
+    "Новий адміністративний чат коментарів випусків закритий прапорцем uitrol-opmerkingen-v1 (типово вимкнений у міграції 0382_uitrol_opmerkingen_v1.sql) і стає видимим лише після увімкнення власником у розділі «Адміністрування → Прапорці функцій».",
+    "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення» після перевірки свіжої запасної копії на R:\\."
+  ],
+  "risicoUitleg": []
+}

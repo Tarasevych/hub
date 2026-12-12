@@ -255,6 +255,8 @@ const PER_PAD: readonly Regel[] = [
     'Значення конфліктних записів буде розшифровано виключно для разового перегляду в модальному вікні порівняння; кожен перегляд записується в журнал аудиту.', 'De waarden van conflicterende records worden uitsluitend voor eenmalige weergave in het vergelijkingsvenster ontsleuteld; elke weergave wordt vastgelegd in het auditlogboek.', true],
   [/\/kluis\/conflicten\/oplossen$/, 'Вирішити конфлікт дублікатів у сховищі (після .age-резервної копії)', 'Een duplicaatconflict in de kluis oplossen (na .age-voorback-up)',
     'Буде зафіксовано канонічний запис, позначено або очищено застарілі дублікати та попередньо збережено зашифровану резервну копію розділу сховища на R:\\.', 'Het canonieke record wordt vastgelegd, verouderde duplicaten worden gemarkeerd of verwijderd en vooraf wordt een versleutelde .age-reservekopie van het kluisdeel opgeslagen.', true],
+  [/\/uitrol\/opmerkingen\/geheim-tonen$/, 'Тимчасово розкрити замаскований секрет у коментарі випуску', 'Een gemaskeerd geheim in een uitrolopmerking tijdelijk tonen',
+    'Значення буде показано лише на 15 секунд у поточній вкладці та записано в журнал аудиту безпеки.', 'De waarde wordt slechts 15 seconden in dit tabblad getoond en vastgelegd in het beveiligingslogboek.', true],
 ];
 
 /** Per code van actieVoorPad (dezelfde lijst als de server). */

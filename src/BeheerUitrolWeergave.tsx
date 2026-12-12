@@ -7,7 +7,7 @@
 // Passkeys zelf beheer je in Instellingen → «Способи входу». De browser maakt alleen de WebAuthn-assertie; server en root controleren alles opnieuw.
 import ProblemenSamenvatting from './uitrol/ProblemenSamenvatting';
 import { Deelnemers } from './uitrol/UitgaveBeschrijving';
-import { useUitrolV2 } from './uitrol/uitrol-vlag';
+import { useUitrolOpmerkingen, useUitrolV2 } from './uitrol/uitrol-vlag';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './platform/client';
 import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
@@ -38,6 +38,7 @@ const TelegramArchief = lazyTech(() => import('./uitrol/TelegramArchief'));
 const SleutelsDrieFactoren = lazyTech(() => import('./uitrol/SleutelsDrieFactoren'));
 const SelectiefTerugdraaien = lazyTech(() => import('./uitrol/SelectiefTerugdraaien'));
 const VerdeeldeOpslagPaneel = lazyTech(() => import('./uitrol/VerdeeldeOpslagPaneel'));
+const UitrolOpmerkingenPaneel = lazyTech(() => import('./uitrol/UitrolOpmerkingenPaneel'));
 import { foutTekst, isHerstart } from './uitrol/fouten';
 import { telPoging, wisPoging } from '../shared/foutuitleg';
 import { leesActiefUitrolFeit, onthoudActieveUitrolFeit } from './platform/uitrol-feit';
@@ -87,6 +88,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const [herstartGaande, setHerstartGaande] = useState(false);
   const kanPasskey = passkeyMogelijk();
   const v2 = useUitrolV2() === true;
+  const opmerkingenAan = useUitrolOpmerkingen();
 
   const tgStandLaden = useCallback(async () => {
     try {
@@ -388,6 +390,20 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
             {/* UI-010 (vlag uitrol-weergave-v2): hier alleen een korte samenvatting; de volledige lijst staat in «Історія». */}
             {v2 ? <ProblemenSamenvatting lang={lang} pogingen={pogingen} runs={recent} actieveVersie={data.actieveVersie || ''} naarGeschiedenis={(id) => { setOpenRun(`poging:${id}`); setTab('historie'); }} />
               : <Pogingen lang={lang} pogingen={pogingen.slice(0, 5)} naarUpload={naarUploadPoging} compact />}
+            {opmerkingenAan && (recent[0] || data.actieveVersie) && <Suspense fallback={null}>
+              <UitrolOpmerkingenPaneel
+                lang={lang}
+                context={context}
+                uitrolSleutel={recent[0] ? `run:${recent[0].id}` : `versie:${data.actieveVersie}`}
+                versie={recent[0]?.versie || data.actieveVersie || ''}
+                huidigeGebruikerId={data.ik?.id || ''}
+                huidigeGebruikerNaam={data.ik?.naam || data.ik?.email || ''}
+                onSpringNaarUitrol={(doelSleutel) => {
+                  setOpenRun(doelSleutel);
+                  setTab('historie');
+                }}
+              />
+            </Suspense>}
           </section>
         </div>
         <Zijkant actiefTab={tab === 'overzicht'} lang={lang} context={context} data={data} kanPasskey={kanPasskey} naarUpload={naarUpload} naarLog={() => openLog(lopendeRun.current || recent[0]?.id || '')} naarDiagnose={() => setTab('diagnose')} naarInstellen={() => setTab('instellen')} naarToegang={naarToegang} />

@@ -29,3 +29,12 @@ export function useUitrolV2(): boolean | null {
   if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_V2_VLAG, false) : leesHint();
   return aan;
 }
+
+export const UITROL_OPMERKINGEN_VLAG = 'uitrol-opmerkingen-v1';
+
+/** UITROL-006 (міграція 0382): прапорець адміністративного чату коментарів випусків R1–R14 (типово вимкнений). */
+export function useUitrolOpmerkingen(): boolean {
+  const { aan, klaar } = useVlagStaat(UITROL_OPMERKINGEN_VLAG, false);
+  if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_OPMERKINGEN_VLAG, false) : false;
+  return aan;
+}
