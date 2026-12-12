@@ -97,6 +97,8 @@ import {
   opmerkingVastzetten,
   opmerkingVersiesLijst,
   opmerkingVerwijderen,
+  verkennenArtefactAanpassen,
+  verkennenArtefactenLijst,
 } from './uitrol-opmerkingen';
 
 export const UITROL_LIMIETEN = Object.freeze({
@@ -1933,6 +1935,8 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/uitrol/opmerkingen/escalatie-controle': [eigenaar({}, async (ctx, auth) => opmerkingenEscalatieControle({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/exporteren': [eigenaar({}, async (ctx, auth) => opmerkingenExporteren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/geheim-tonen': [eigenaar({ stepUp: true }, async (ctx, auth) => opmerkingGeheimTonen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/verkennen': [eigenaar({}, async () => verkennenArtefactenLijst())],
+    'POST /api/owner/uitrol/opmerkingen/verkennen-aanpassen': [eigenaar({}, async (ctx, auth) => verkennenArtefactAanpassen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     // Passkeys (registreren, «Може схвалювати оновлення сервера», intrekken): backend/toegangssleutels.ts → Instellingen → «Способи входу».
     // Voorbereiden met een gewone sessie (account-grant). Agents gebruiken de MCP-hulpmiddelen hierboven.
     'POST /api/uitrol/voorstel/begin': [voorbereider(voorstelBegin)],

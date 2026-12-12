@@ -38,3 +38,12 @@ export function useUitrolOpmerkingen(): boolean {
   if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_OPMERKINGEN_VLAG, false) : false;
   return aan;
 }
+
+export const UITROL_RECENT_V3_VLAG = 'uitrol-recent-v3';
+
+/** UITROL-007 (міграція 0383): повна заміна розділу «Останні розгортання» за еталоном власника (типово вимкнений). */
+export function useUitrolRecentV3(): boolean {
+  const { aan, klaar } = useVlagStaat(UITROL_RECENT_V3_VLAG, false);
+  if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_RECENT_V3_VLAG, false) : false;
+  return aan;
+}

@@ -899,6 +899,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het besprekingspaneel in de uitrolgeschiedenis zonder opgeslagen opmerkingen, versies of leesbewijzen te wissen.',
     ],
   },
+  // UITROL-007 (12.12.2026, міграція 0383): повна заміна блоку «Останні розгортання» за затвердженим еталоном власника.
+  'uitrol-recent-v3': {
+    naam: ['Новий блок «Останні розгортання» з конвеєром і творчим чатом', 'Nieuw blok «Laatste uitrollen» met stappenband en creatieve chat'],
+    wat: [
+      'Повністю замінює старий список «Останні розгортання» на вкладці «Огляд» єдиним робочим простором випусків: режими черги й групування збоїв, 8-етапний конвеєр, дошка коментарів R1–R14 із творчим редактором-полотном, розумними таблицями, аудіохвилею, оглядом архівів, вкладкою напрацювань колег та мобільним підтвердженням дій розширенням кнопки замість утримання.',
+      'Vervangt de oude lijst «Laatste uitrollen» op het tabblad «Overzicht» door één werkruimte voor uitgaven: wachtrijmodi en foutgroepering, 8-stappenband, besprekingsbord R1–R14 met creatieve werkveldeditor, slimme tabellen, audiogolfvorm, archiefverkenner, collega-artefacten en mobiele bevestiging via een zwevende uitklapknop.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення → Огляд», розгорніть останній випуск і перевірте конвеєр, творчий редактор, пошук між випусками та мобільне підтвердження розширенням кнопки.',
+      'Schakel eerst voor uzelf in, open «Beheer → Updates → Overzicht», klap de laatste uitgave open en controleer stappenband, creatieve editor, zoeken over uitgaven en mobiele bevestiging.',
+    ],
+    gevolg: [
+      'Вимкнення повертає попередній вигляд картки «Останні розгортання» без видалення збережених коментарів, вкладень чи адаптованих напрацювань у базі даних.',
+      'Uitschakelen herstelt de vorige kaart «Laatste uitrollen» zonder opgeslagen opmerkingen, bijlagen of aangepaste artefacten in de database te wissen.',
+    ],
+  },
 };
 
 
@@ -1641,6 +1657,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   },
   'uitrol-opmerkingen-v1': {
     functie: ['Обговорення випусків оновлень', 'Bespreking van site-uitgaven'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'uitrol-recent-v3': {
+    functie: ['Новий простір «Останні розгортання»', 'Nieuwe werkruimte «Laatste uitrollen»'],
     groep: 'tech-ai',
     status: 'experimenteel',
   },

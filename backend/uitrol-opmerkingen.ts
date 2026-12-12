@@ -30,6 +30,7 @@ import {
   type UitrolRol,
   type UitrolTakenlijst,
   type UitrolToon,
+  type UitrolVerkennenArtefact,
 } from '../shared/uitrol-opmerkingen';
 import { meld } from './melder';
 
@@ -78,6 +79,40 @@ const geheugenOpmerkingen = new Map<string, UitrolOpmerking>();
 const geheugenVersies = new Map<string, UitrolOpmerkingVersie[]>();
 const geheugenGeheimWaarden = new Map<string, string>();
 const geheugenDiscussies = new Map<string, UitrolDiscussieInstellingen & { concepten: Record<string, string> }>();
+const geheugenVerkennen = new Map<string, UitrolVerkennenArtefact>();
+
+function normaliseerRijkeStaat(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  try {
+    const json = JSON.stringify(raw);
+    if (!json || json.length > 96_000) return {};
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+async function heeftRijkeStaatKolom(): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return false;
+  try {
+    const { rows } = await sys().query(
+      `SELECT 1 FROM information_schema.columns WHERE table_schema = 'app' AND table_name = 'uitrol_opmerkingen' AND column_name = 'rijke_staat'`,
+    );
+    return Boolean(rows[0]);
+  } catch {
+    return false;
+  }
+}
+
+async function heeftVerkennenTabel(): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return false;
+  try {
+    const { rows } = await sys().query(`SELECT to_regclass('app.uitrol_verkennen_artefacten') AS tbl`);
+    return Boolean(rows[0]?.tbl);
+  } catch {
+    return false;
+  }
+}
 
 async function heeftPgTabel(): Promise<boolean> {
   if (!process.env.DATABASE_URL) return false;
@@ -309,6 +344,7 @@ async function laadOpmerkingenUitOpslag(uitrolSleutel?: string): Promise<UitrolO
         versiesAantal: Number(r.versies_aantal || 0),
         reacties: Array.isArray(r.reacties_json) ? (r.reacties_json as UitrolOpmerkingReactie[]) : [],
         gelezenDoor: Array.isArray(r.gelezen_json) ? (r.gelezen_json as UitrolOpmerkingGelezen[]) : [],
+        rijkeStaat: r.verwijderd_op ? {} : normaliseerRijkeStaat(r.rijke_staat),
       };
     });
   }
@@ -449,29 +485,55 @@ export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<
     }
   }
 
+  const rijkeStaat = normaliseerRijkeStaat(invoer.rijkeStaat);
   const nuIso = new Date(nuMs).toISOString();
   if (await heeftPgTabel()) {
-    await sys().query(
-      `INSERT INTO app.uitrol_opmerkingen
-        (id, uitrol_sleutel, versie, auteur_id, auteur_naam, auteur_rol, toon, tekst, antwoord_op_id, citaat_tekst, bijlagen, takenlijst, gepland_voor, geplaatst_op)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13, $14)`,
-      [
-        id,
-        uitrolSleutel,
-        versie,
-        acteur.id,
-        auteurNaam,
-        rol,
-        toon,
-        uiteindelijkeTekst,
-        antwoordOpId,
-        citaatTekst,
-        JSON.stringify(maskeerGeheimeBijlagen(id, bijlagen)),
-        takenlijst ? JSON.stringify(takenlijst) : null,
-        geplandVoor,
-        nuIso,
-      ],
-    );
+    if (await heeftRijkeStaatKolom()) {
+      await sys().query(
+        `INSERT INTO app.uitrol_opmerkingen
+          (id, uitrol_sleutel, versie, auteur_id, auteur_naam, auteur_rol, toon, tekst, antwoord_op_id, citaat_tekst, bijlagen, takenlijst, rijke_staat, gepland_voor, geplaatst_op)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15)`,
+        [
+          id,
+          uitrolSleutel,
+          versie,
+          acteur.id,
+          auteurNaam,
+          rol,
+          toon,
+          uiteindelijkeTekst,
+          antwoordOpId,
+          citaatTekst,
+          JSON.stringify(maskeerGeheimeBijlagen(id, bijlagen)),
+          takenlijst ? JSON.stringify(takenlijst) : null,
+          JSON.stringify(rijkeStaat),
+          geplandVoor,
+          nuIso,
+        ],
+      );
+    } else {
+      await sys().query(
+        `INSERT INTO app.uitrol_opmerkingen
+          (id, uitrol_sleutel, versie, auteur_id, auteur_naam, auteur_rol, toon, tekst, antwoord_op_id, citaat_tekst, bijlagen, takenlijst, gepland_voor, geplaatst_op)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13, $14)`,
+        [
+          id,
+          uitrolSleutel,
+          versie,
+          acteur.id,
+          auteurNaam,
+          rol,
+          toon,
+          uiteindelijkeTekst,
+          antwoordOpId,
+          citaatTekst,
+          JSON.stringify(maskeerGeheimeBijlagen(id, bijlagen)),
+          takenlijst ? JSON.stringify(takenlijst) : null,
+          geplandVoor,
+          nuIso,
+        ],
+      );
+    }
     await sys().query(
       `INSERT INTO app.uitrol_opmerking_gelezen (opmerking_id, gebruiker_id, gebruiker_naam, gebruiker_rol, gelezen_op)
        VALUES ($1, $2, $3, $4, $5)
@@ -507,6 +569,7 @@ export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<
       versiesAantal: 0,
       reacties: [],
       gelezenDoor: [{ gebruikerId: acteur.id, gebruikerNaam: auteurNaam, gebruikerRol: rol, gelezenOp: nuIso }],
+      rijkeStaat,
     });
   }
 
@@ -1080,6 +1143,144 @@ export async function opmerkingGeheimTonen(acteur: OpmerkingActeur, invoer: Reco
   };
 }
 
+const STANDAARD_VERKENNEN_ARTEFACTEN: ReadonlyArray<Omit<UitrolVerkennenArtefact, 'id' | 'bijgewerktOp'>> = [
+  {
+    sleutel: 'pqc-sshd-dropin',
+    soort: 'config',
+    titelUk: 'Постквантовий обмін ключами OpenSSH 10.2 (mlkem768x25519-sha256)',
+    titelNl: 'Postkwantum-sleuteluitwisseling OpenSSH 10.2 (mlkem768x25519-sha256)',
+    samenvattingUk: 'Перевірений конфігураційний файл 20-mijn-ruimte-postkwantum.conf зі збереженням сумісності curve25519-sha256.',
+    samenvattingNl: 'Geverifieerd configuratiebestand 20-mijn-ruimte-postkwantum.conf met behoud van curve25519-sha256.',
+    inhoud: 'KexAlgorithms mlkem768x25519-sha256,curve25519-sha256\nCiphers chacha20-poly1305@openssh.com',
+    auteurId: 'owner',
+    auteurNaam: 'Павло Тарасевич',
+    etiketten: ['ssh', 'pqc', 'безпека'],
+    aanpassingenTeller: 4,
+  },
+  {
+    sleutel: 'pg18-migratie-proef-lijst',
+    soort: 'checklist',
+    titelUk: 'Список перевірки міграцій PostgreSQL 18.6 перед випуском',
+    titelNl: 'Controlelijst PostgreSQL 18.6-migraties vóór uitgave',
+    samenvattingUk: 'Послідовна перевірка ідемпотентності, обмежень таблиці feature_flags (<= 300) та FORCE ROW LEVEL SECURITY.',
+    samenvattingNl: 'Stapsgewijze controle van idempotentie, feature_flags-grenzen (<= 300) en FORCE ROW LEVEL SECURITY.',
+    inhoud: '1. Два послідовні прогони міграції на чистій схемі\n2. Перевірка char_length(omschrijving) <= 300\n3. Відмова доступу для ролі mijnruimte_app',
+    auteurId: 'admin',
+    auteurNaam: 'Олександр Коваль',
+    etiketten: ['postgresql', 'rls', 'міграції'],
+    aanpassingenTeller: 7,
+  },
+  {
+    sleutel: 'cloudflared-pqc-gezondheid',
+    soort: 'script',
+    titelUk: 'Перевірка здоров’я тунелю cloudflared --post-quantum та /api/version',
+    titelNl: 'Gezondheidscontrole cloudflared --post-quantum en /api/version',
+    samenvattingUk: 'Швидка діагностика готових з’єднань тунелю, статусу служби systemd та відповіді живої версії.',
+    samenvattingNl: 'Snelle diagnose van actieve tunnelverbindingen, systemd-status en antwoord van de live versie.',
+    inhoud: 'cloudflared tunnel ingress validate\nsystemctl is-active cloudflared mijn-ruimte\ncurl -fsS https://hub.tarasevych.com/api/version',
+    auteurId: 'moderator',
+    auteurNaam: 'Марія Сидоренко',
+    etiketten: ['cloudflared', 'systemd', 'здоров’я'],
+    aanpassingenTeller: 5,
+  },
+];
+
+/** UITROL-007: Перелік напрацювань колег для вкладки «Огляд · Напрацювання колег»: POST /api/owner/uitrol/opmerkingen/verkennen */
+export async function verkennenArtefactenLijst(): Promise<{ artefacten: UitrolVerkennenArtefact[] }> {
+  const nuIso = new Date().toISOString();
+  if (await heeftVerkennenTabel()) {
+    const { rows: cntRows } = await sys().query(`SELECT count(*)::int AS cnt FROM app.uitrol_verkennen_artefacten`);
+    if (Number(cntRows[0]?.cnt || 0) === 0) {
+      for (const st of STANDAARD_VERKENNEN_ARTEFACTEN) {
+        await sys().query(
+          `INSERT INTO app.uitrol_verkennen_artefacten
+            (sleutel, soort, titel_uk, titel_nl, samenvatting_uk, samenvatting_nl, inhoud, auteur_id, auteur_naam, etiketten, aanpassingen_teller)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11)
+           ON CONFLICT (sleutel) DO NOTHING`,
+          [
+            st.sleutel,
+            st.soort,
+            st.titelUk,
+            st.titelNl,
+            st.samenvattingUk,
+            st.samenvattingNl,
+            st.inhoud,
+            st.auteurId,
+            st.auteurNaam,
+            JSON.stringify(st.etiketten),
+            st.aanpassingenTeller,
+          ],
+        );
+      }
+    }
+    const { rows } = await sys().query(
+      `SELECT * FROM app.uitrol_verkennen_artefacten ORDER BY aanpassingen_teller DESC, aangemaakt_op ASC`,
+    );
+    return {
+      artefacten: rows.map((r: Record<string, unknown>) => ({
+        id: String(r.id),
+        sleutel: String(r.sleutel),
+        soort: (['config', 'checklist', 'prompt', 'script'].includes(String(r.soort))
+          ? String(r.soort)
+          : 'config') as UitrolVerkennenArtefact['soort'],
+        titelUk: String(r.titel_uk || ''),
+        titelNl: String(r.titel_nl || ''),
+        samenvattingUk: String(r.samenvatting_uk || ''),
+        samenvattingNl: String(r.samenvatting_nl || ''),
+        inhoud: String(r.inhoud || ''),
+        auteurId: String(r.auteur_id || 'owner'),
+        auteurNaam: String(r.auteur_naam || ''),
+        etiketten: Array.isArray(r.etiketten) ? r.etiketten.map((x: unknown) => String(x)) : [],
+        aanpassingenTeller: Number(r.aanpassingen_teller || 0),
+        bijgewerktOp: r.bijgewerkt_op ? new Date(r.bijgewerkt_op as string).toISOString() : nuIso,
+      })),
+    };
+  }
+  if (geheugenVerkennen.size === 0) {
+    for (const st of STANDAARD_VERKENNEN_ARTEFACTEN) {
+      geheugenVerkennen.set(st.sleutel, {
+        ...st,
+        id: randomUUID(),
+        bijgewerktOp: nuIso,
+      });
+    }
+  }
+  return { artefacten: [...geheugenVerkennen.values()] };
+}
+
+/** UITROL-007: Фіксація адаптації напрацювання колеги під обраний випуск: POST /api/owner/uitrol/opmerkingen/verkennen-aanpassen */
+export async function verkennenArtefactAanpassen(
+  acteur: OpmerkingActeur,
+  invoer: Record<string, unknown>,
+): Promise<{ ok: boolean; sleutel: string; aanpassingenTeller: number }> {
+  const sleutel = schoon(invoer.sleutel, 120);
+  if (!sleutel) fout('SLEUTEL_VEREIST', 400);
+  let teller = 1;
+  if (await heeftVerkennenTabel()) {
+    const { rows } = await sys().query(
+      `UPDATE app.uitrol_verkennen_artefacten
+          SET aanpassingen_teller = aanpassingen_teller + 1, bijgewerkt_op = now()
+        WHERE sleutel = $1
+        RETURNING aanpassingen_teller`,
+      [sleutel],
+    );
+    teller = Number(rows[0]?.aanpassingen_teller || 1);
+  } else {
+    const cur = geheugenVerkennen.get(sleutel);
+    if (cur) {
+      cur.aanpassingenTeller += 1;
+      cur.bijgewerktOp = new Date().toISOString();
+      teller = cur.aanpassingenTeller;
+    }
+  }
+  await auditeer(acteur.id, 'owner.uitrol.verkennen.aanpassen', {
+    sleutel,
+    doelUitrol: schoon(invoer.uitrolSleutel, 120),
+    aanpassingenTeller: teller,
+  });
+  return { ok: true, sleutel, aanpassingenTeller: teller };
+}
+
 /** Допоміжне очищення пам’яті для модульних випробувань. */
 export function resetUitrolOpmerkingenGeheugenVoorTests(): void {
   aanwezigheidGeheugen.clear();
@@ -1090,4 +1291,5 @@ export function resetUitrolOpmerkingenGeheugenVoorTests(): void {
   geheugenVersies.clear();
   geheugenGeheimWaarden.clear();
   geheugenDiscussies.clear();
+  geheugenVerkennen.clear();
 }

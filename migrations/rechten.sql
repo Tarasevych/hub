@@ -418,7 +418,7 @@ BEGIN
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;
     END IF;
-    -- 0382 (uitrol-opmerkingen-v1): administratieve uitrolopmerkingen gaan uitsluitend via de systeemrol onder FORCE RLS.
+    -- 0382/0383 (uitrol-opmerkingen-v1 / uitrol-recent-v3): administratieve uitrolopmerkingen en verkenning gaan uitsluitend via de systeemrol onder FORCE RLS.
     IF to_regclass('app.uitrol_opmerkingen') IS NOT NULL THEN
       REVOKE ALL ON
         app.uitrol_opmerkingen,
@@ -427,6 +427,9 @@ BEGIN
         app.uitrol_opmerking_gelezen,
         app.uitrol_discussie_instellingen
       FROM mijnruimte_app;
+    END IF;
+    IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
+      REVOKE ALL ON app.uitrol_verkennen_artefacten FROM mijnruimte_app;
     END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
@@ -616,6 +619,9 @@ BEGIN
         app.uitrol_opmerking_gelezen,
         app.uitrol_discussie_instellingen
       TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.uitrol_verkennen_artefacten TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

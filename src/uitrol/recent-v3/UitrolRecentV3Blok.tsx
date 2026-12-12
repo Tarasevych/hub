@@ -1,0 +1,558 @@
+// Повноцінний блок «Останні розгортання» v3 (UITROL-007, прапорець uitrol-recent-v3).
+// Повністю замінює стару картку <section class="ut-kaart" aria-labelledby="ut-recent-titel"> на вкладці «Огляд» /updates,
+// вбудовуючи затверджений власником інтерфейс (R1–R14, 5.1–5.8, мобільне спливне розширення кнопок підтвердження #ut-mob-expand-confirm)
+// із підключенням до справжніх даних сервера, журналів встановлення, PostgreSQL 18.6 та єдиного реєстру логотипів <Merk>.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../../platform/client';
+import type { UitrolToon } from '../../../shared/uitrol-opmerkingen';
+import type { PogingUit, PogingenAntwoord } from '../../../shared/uitrol-pogingen';
+import { tr, type Lang, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from '../types';
+import {
+  bouwServerReleaseItems,
+  haalRunVolledigLogboek,
+  uitrolOpmerkingenApi,
+  type RuntimeReleaseItem,
+} from './uitrol-recent-v3-adapter';
+import {
+  renderMerkAvatarDataUri,
+  renderMerkBadgeHtml,
+  renderMerkGliefjeHtml,
+  voorlaadUitrolMerken,
+} from './uitrol-recent-v3-merk';
+import {
+  mountUitrolRecentV3Runtime,
+  type UitrolRecentV3Bridge,
+  type UitrolRecentV3Handle,
+} from './uitrol-recent-v3-runtime';
+import './uitrol-recent-v3.css';
+
+const WORKSPACE_SHELL_HTML = `
+  <nav id="ut-ws-nav" class="ut-ws-nav flex-wrap gap-2 justify-between" aria-label="Розділи робочого простору">
+    <div class="ut-ws-tabs" role="tablist">
+      <button type="button" role="tab" class="ut-ws-tab" data-ws-tab="releases" data-active="true" aria-selected="true">
+        <span>🚀 Розгортання і чати</span>
+        <span id="ws-rel-count" class="ut-ws-badge">0</span>
+      </button>
+      <button type="button" role="tab" class="ut-ws-tab" data-ws-tab="explore" data-active="false" aria-selected="false">
+        <span id="ws-tab-explore-label">🧭 Огляд · Напрацювання колег</span>
+        <span id="ws-exp-count" class="ut-ws-badge">8</span>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 ml-auto">
+      <button id="btn-site-notif-bell" type="button" class="ut-site-notif-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="ut-site-notif-pop" aria-label="Центр сповіщень сайту">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="site-notif-btn-label">Центр сповіщень</span>
+        <span id="site-notif-badge" class="ut-site-notif-badge">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <section id="view-explore-panel" class="hidden space-y-3" aria-label="Огляд · Пошук та адаптація напрацювань колег"></section>
+
+  <section id="view-releases-panel" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl" aria-labelledby="ut-recent-heading">
+    <header class="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 border-b border-[var(--border)] rounded-t-2xl">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <h2 id="ut-recent-heading" class="text-[15px] font-semibold tracking-tight m-0">Останні розгортання</h2>
+        <span id="visible-summary" class="ut-hdr-count ut-tip-target" data-tip-align="left" data-tip-tone="neutral"></span>
+        <span id="active-counter-pill" class="ut-p-badge-blue px-2.5 py-0.5 rounded-full text-xs font-medium hidden"></span>
+        <span id="queued-counter-pill" class="ut-p-badge-warn px-2.5 py-0.5 rounded-full text-xs font-medium hidden"></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div id="queue-mode-group" class="ut-hdr-seg" role="group" aria-label="Режим черги встановлення">
+          <button type="button" data-queue-mode="smart" data-tip-align="center" data-tip-tone="blue" data-tip-title="Розумна черга" data-tip-meta="Нова версія довантажує архів у фоні; важкі етапи йдуть по черзі" class="ut-hdr-seg-btn">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7z"/></svg>
+            <span>Розумна</span>
+          </button>
+          <button type="button" data-queue-mode="strict" data-tip-align="center" data-tip-tone="neutral" data-tip-title="Послідовно по 1" data-tip-meta="Суворо по одному випуску від початку до кінця" class="ut-hdr-seg-btn">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            <span>По 1</span>
+          </button>
+          <button type="button" data-queue-mode="parallel" data-tip-align="center" data-tip-tone="warn" data-tip-title="Одночасно всі" data-tip-meta="Вибір адміністратора: виконувати всі випуски без очікування" class="ut-hdr-seg-btn">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h12"/><path d="m12 3 4 4-4 4"/><path d="M4 17h12"/><path d="m12 13 4 4-4 4"/></svg>
+            <span>Разом</span>
+          </button>
+        </div>
+        <button id="btn-group-fails" type="button" data-tip-align="center" data-tip-tone="err" data-tip-title="Групувати серії збоїв" data-tip-meta="Згортати 2+ сусідніх обірваних чи невдалих випуски в 1 рядок" class="ut-hdr-pill ut-tip-target">
+          <svg viewBox="0 0 24 24" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+          <span class="ut-hdr-lbl">Збої в групі</span>
+        </button>
+        <button id="btn-full-history" type="button" data-tip-align="right" data-tip-tone="blue" class="ut-hdr-pill ut-tip-target">
+          <svg viewBox="0 0 24 24" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+          <span class="ut-hdr-lbl">Уся історія</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="rows-container" class="divide-y divide-[var(--border)]"></div>
+
+    <footer id="block-footer" class="ut-footer-bar">
+      <div id="rows-pagination-bar" class="flex flex-wrap items-center gap-1.5 min-w-0">
+        <span id="rows-pagination-meter" class="ut-footer-meter ut-tip-target" data-tip-align="left" data-tip-tone="neutral">
+          <span id="rows-pagination-info" class="font-semibold text-[var(--foreground)]"></span>
+          <span class="ut-footer-meter-track" aria-hidden="true"><span id="rows-pagination-fill" class="ut-footer-meter-fill" style="width:30%"></span></span>
+        </span>
+        <div id="rows-page-nav" class="ut-page-nav">
+          <button id="btn-page-first" type="button" class="ut-page-btn ut-tip-target" data-tip-align="center" data-tip-tone="neutral" data-tip-title="На першу сторінку" aria-label="Перша сторінка">⇤</button>
+          <button id="btn-page-prev" type="button" class="ut-page-btn ut-tip-target" data-tip-align="center" data-tip-tone="neutral" data-tip-title="Попередня сторінка" aria-label="Попередня сторінка">‹</button>
+          <label class="inline-flex items-center gap-1 px-0.5 text-xs text-[var(--muted-foreground)]">
+            <span class="hidden sm:inline">Стор.</span>
+            <input id="page-jump-input" type="number" min="1" step="1" value="1" class="ut-page-input ut-tip-target" data-tip-align="center" data-tip-tone="blue" data-tip-title="Перейти на будь-яку сторінку" data-tip-meta="Введіть номер сторінки (напр. останню) і натисніть Enter — покаже лише обрану порцію" aria-label="Номер сторінки" />
+            <span id="page-total-label" class="font-semibold text-[var(--foreground)]">/ 1</span>
+          </label>
+          <button id="btn-page-next" type="button" class="ut-page-btn ut-tip-target" data-tip-align="center" data-tip-tone="neutral" data-tip-title="Наступна сторінка" aria-label="Наступна сторінка">›</button>
+          <button id="btn-page-last" type="button" class="ut-page-btn ut-tip-target" data-tip-align="center" data-tip-tone="blue" data-tip-title="На останню сторінку" aria-label="Остання сторінка">⇥</button>
+        </div>
+        <button id="btn-rows-more" type="button" class="ut-footer-pill" data-tip-align="center" data-tip-tone="blue"></button>
+        <button id="btn-rows-all" type="button" class="ut-footer-pill ut-footer-pill--muted" data-tip-align="center" data-tip-tone="blue"></button>
+        <button id="btn-rows-collapse" type="button" class="hidden ut-footer-pill ut-footer-pill--muted" data-tip-align="center" data-tip-tone="neutral">▴ По 5</button>
+      </div>
+      <span id="footer-feedback" class="text-xs font-medium text-[var(--muted-foreground)] truncate max-w-full ml-auto"></span>
+    </footer>
+
+    <div id="clipboard-fallback" class="hidden px-4 py-3 border-t border-[#d97706]/35 bg-[#d97706]/10 rounded-b-2xl space-y-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold text-[var(--warn)]">Вікно попереднього перегляду блокує прямий запис у буфер — текст уже виділено (натисніть Ctrl+C):</span>
+        <button id="btn-close-clip-fallback" type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-85 cursor-pointer">Закрити</button>
+      </div>
+      <textarea id="clipboard-fallback-text" readonly rows="5" class="w-full ut-p-mono text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] p-2 resize-y focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_40%,transparent)]"></textarea>
+    </div>
+  </section>
+`;
+
+const PORTAL_OVERLAYS_HTML = `
+  <div id="ut-float-tip" class="ut-float-tip" data-tone="neutral" data-open="false" role="tooltip" aria-hidden="true"></div>
+  <div id="ut-hold-done-pop" class="ut-hold-done-pop" data-tone="ok" data-open="false" data-expanded="false" data-placement="top" role="status" aria-live="polite" aria-hidden="true"></div>
+  <div id="ut-mention-pop" class="ut-mention-pop" data-open="false" role="listbox" aria-hidden="true"></div>
+  <div id="ut-quote-sel-pop" class="ut-quote-sel-pop" data-open="false" role="toolbar" aria-label="Дії з виділеним текстом" aria-hidden="true"></div>
+  <div id="ut-fmt-pop" class="ut-fmt-pop" data-open="false" role="dialog" aria-label="Редагування і стилі тексту" aria-hidden="true"></div>
+  <div id="ut-emoji-pop" class="ut-emoji-pop" data-open="false" role="dialog" aria-label="Вибір реакції емодзі" aria-hidden="true"></div>
+  <div id="ut-react-picker-pop" class="ut-react-picker-pop" data-open="false" role="dialog" aria-label="Швидкі реакції смайлом" aria-hidden="true"></div>
+  <div id="ut-emoji-drag-ghost" class="ut-emoji-drag-ghost" aria-hidden="true"></div>
+  <div id="ut-react-who-pop" class="ut-react-who-pop" data-open="false" role="dialog" aria-label="Хто і коли відреагував" aria-hidden="true"></div>
+  <div id="ut-tone-quick-pop" class="ut-tone-quick-pop" data-open="false" role="dialog" aria-label="Швидкі реакції та тон повідомлення" aria-hidden="true"></div>
+  <div id="ut-actor-switch-pop" class="ut-actor-switch-pop" data-open="false" role="dialog" aria-label="Вибір акаунту для відповіді" aria-hidden="true"></div>
+  <div id="ut-schedule-send-pop" class="ut-schedule-send-pop" data-open="false" role="dialog" aria-label="Відкласти надсилання коментаря" aria-hidden="true"></div>
+  <div id="ut-link-attach-pop" class="ut-link-attach-pop" data-open="false" role="dialog" aria-label="Прив’язати посилання або файл" aria-hidden="true"></div>
+  <div id="ut-attach-source-pop" class="ut-attach-source-pop" data-open="false" role="dialog" aria-label="Прикріпити або процитувати із джерела" aria-hidden="true"></div>
+  <div id="ut-att-preview-backdrop" class="ut-att-preview-backdrop" data-open="false" aria-hidden="true">
+    <div id="ut-att-preview-modal" class="ut-att-preview-modal" role="dialog" aria-modal="true" aria-labelledby="ut-att-preview-title"></div>
+  </div>
+  <div id="ut-thread-menu-pop" class="ut-tg-ctx-menu" data-open="false" role="menu" aria-label="Меню обговорення" aria-hidden="true"></div>
+  <div id="ut-profile-info-backdrop" class="ut-att-preview-backdrop" data-open="false" aria-hidden="true">
+    <div id="ut-profile-info-modal" class="ut-tg-prof-modal" role="dialog" aria-modal="true" aria-labelledby="ut-tg-prof-title"></div>
+  </div>
+  <div id="ut-tasklist-backdrop" class="ut-att-preview-backdrop" data-open="false" aria-hidden="true">
+    <div id="ut-tasklist-modal" class="ut-tl-modal" role="dialog" aria-modal="true" aria-labelledby="ut-tl-modal-title"></div>
+  </div>
+  <div id="ut-adapt-backdrop" class="ut-att-preview-backdrop" data-open="false" aria-hidden="true">
+    <div id="ut-adapt-modal" class="ut-adapt-modal" role="dialog" aria-modal="true" aria-labelledby="ut-adapt-modal-title"></div>
+  </div>
+  <div id="ut-msg-ctx-pop" class="ut-tg-ctx-menu" data-open="false" role="menu" aria-label="Меню повідомлення" aria-hidden="true"></div>
+  <div id="ut-fmt-bar-subpop" class="ut-fmt-subpop" data-open="false" role="menu" aria-label="Підменю форматування" aria-hidden="true"></div>
+  <div id="ut-ntbl-menu-pop" class="ut-ntbl-menu-pop" data-open="false" role="menu" aria-label="Параметри таблиці" aria-hidden="true"></div>
+  <div id="ut-send-menu-pop" class="ut-send-menu-pop" data-open="false" role="dialog" aria-label="Варіанти надсилання коментаря" aria-hidden="true"></div>
+  <div id="ut-formula-backdrop" class="ut-att-preview-backdrop" data-open="false" aria-hidden="true">
+    <div id="ut-formula-modal" class="ut-formula-modal" role="dialog" aria-modal="true" aria-labelledby="ut-formula-title"></div>
+  </div>
+  <div id="ut-export-backdrop" class="ut-att-preview-backdrop" data-open="false" aria-hidden="true">
+    <div id="ut-export-modal" class="ut-export-modal" role="dialog" aria-modal="true" aria-labelledby="ut-export-title"></div>
+  </div>
+  <div id="ut-export-live-dock" class="ut-exp-live-dock" data-open="false" role="status" aria-live="polite" aria-hidden="true"></div>
+  <div id="ut-jump-return-pill" class="ut-jump-return-pill" data-open="false" aria-hidden="true"></div>
+  <div id="ut-print-sheet" class="ut-print-sheet" aria-hidden="true"></div>
+  <div id="ut-site-notif-pop" class="ut-site-notif-pop" data-open="false" role="dialog" aria-label="Центр сповіщень сайту" aria-hidden="true"></div>
+  <div id="ut-site-toast-stack" class="ut-site-toast-stack" role="region" aria-label="Миттєві сповіщення сайту"></div>
+  <div id="ut-shortcuts-help-pop" class="ut-shortcuts-help-pop" data-open="false" role="dialog" aria-label="Клавіатурні скорочення та довідка чату" aria-hidden="true"></div>
+  <div id="ut-cmt-more-pop" class="ut-tg-ctx-menu" data-open="false" role="menu" aria-label="Додаткові дії з коментарем" aria-hidden="true"></div>
+  <dialog id="ut-edit-history-dialog" class="ut-native-dialog" aria-labelledby="ut-edit-history-title"></dialog>
+  <dialog id="ut-receipt-audit-dialog" class="ut-native-dialog" aria-labelledby="ut-receipt-audit-title"></dialog>
+  <div id="ut-a11y-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+`;
+
+function detecteerDonkereModus(): boolean {
+  if (typeof document === 'undefined') return false;
+  const root = document.documentElement;
+  const chrome = document.querySelector('.canonical-chrome');
+  return (
+    root.classList.contains('theme-dark') ||
+    root.classList.contains('theme-plum-dark') ||
+    root.classList.contains('dark') ||
+    Boolean(chrome && (chrome.classList.contains('theme-dark') || chrome.classList.contains('theme-plum-dark')))
+  );
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type UitrolRecentV3BlokProps = {
+  lang: Lang;
+  context: Record<string, unknown>;
+  data: Overzicht;
+  recent: readonly Run[];
+  pogingen: readonly PogingUit[];
+  actieveRun: Run | null;
+  onOpenHistorie: (openId?: string) => void;
+  onResumePackage: (hervat: boolean, voorstelId?: string) => void;
+  onApproveVoorstel: (voorstelId: string) => void;
+  onStoppen: (v: { id: string; versie: string; run: string; reden: string }) => void;
+  onAfwijzen: (v: Voorstel, reden: string) => void;
+};
+
+export default function UitrolRecentV3Blok({
+  lang,
+  context,
+  data,
+  recent,
+  pogingen,
+  actieveRun,
+  onOpenHistorie,
+  onResumePackage,
+  onApproveVoorstel,
+  onStoppen,
+  onAfwijzen,
+}: UitrolRecentV3BlokProps) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const handleRef = useRef<UitrolRecentV3Handle | null>(null);
+  const loadedLogsRef = useRef<Set<string>>(new Set());
+  const loadedCommentsRef = useRef<Set<string>>(new Set());
+  const [extraRuns, setExtraRuns] = useState<Run[]>([]);
+  const [extraPogingen, setExtraPogingen] = useState<PogingUit[]>([]);
+
+  useEffect(() => {
+    let stop = false;
+    const t = window.setTimeout(() => {
+      Promise.all([
+        api.post('/api/owner/uitrol/runs', { ...context, perPagina: 25 }).catch(() => null),
+        api.post('/api/owner/uitrol/pogingen', { ...context, limiet: 25 }).catch(() => null),
+      ]).then(([rRes, pRes]) => {
+        if (stop) return;
+        const rList = (rRes?.data as RunsAntwoord | undefined)?.runs;
+        const pList = (pRes?.data as PogingenAntwoord | undefined)?.pogingen;
+        if (Array.isArray(rList) && rList.length) setExtraRuns(rList);
+        if (Array.isArray(pList) && pList.length) setExtraPogingen(pList);
+      });
+    }, 600);
+    return () => {
+      stop = true;
+      window.clearTimeout(t);
+    };
+  }, [context]);
+
+  const samengevoegdRecent = useMemo(() => {
+    const map = new Map<string, Run>();
+    for (const r of recent) map.set(r.id, r);
+    for (const r of extraRuns) if (!map.has(r.id)) map.set(r.id, r);
+    return Array.from(map.values());
+  }, [recent, extraRuns]);
+
+  const samengevoegdPogingen = useMemo(() => {
+    const map = new Map<string, PogingUit>();
+    for (const p of pogingen) map.set(p.id, p);
+    for (const p of extraPogingen) if (!map.has(p.id)) map.set(p.id, p);
+    return Array.from(map.values());
+  }, [pogingen, extraPogingen]);
+
+  const latestRef = useRef({
+    lang,
+    context,
+    data,
+    recent: samengevoegdRecent,
+    onOpenHistorie,
+    onResumePackage,
+    onApproveVoorstel,
+    onStoppen,
+    onAfwijzen,
+  });
+  latestRef.current = {
+    lang,
+    context,
+    data,
+    recent: samengevoegdRecent,
+    onOpenHistorie,
+    onResumePackage,
+    onApproveVoorstel,
+    onStoppen,
+    onAfwijzen,
+  };
+
+  const serverItems = useMemo(
+    () => bouwServerReleaseItems({ lang, recent: samengevoegdRecent, pogingen: samengevoegdPogingen, data, actieveRun }),
+    [lang, samengevoegdRecent, samengevoegdPogingen, data, actieveRun],
+  );
+  const serverItemsRef = useRef<RuntimeReleaseItem[]>(serverItems);
+  serverItemsRef.current = serverItems;
+
+  const laadDetailsVoorItem = async (item: RuntimeReleaseItem) => {
+    const cur = latestRef.current;
+    const h = handleRef.current;
+    if (!h) return;
+
+    if (item.rawRunId && !loadedLogsRef.current.has(item.id)) {
+      loadedLogsRef.current.add(item.id);
+      const runObj = cur.recent.find((r) => r.id === item.rawRunId);
+      haalRunVolledigLogboek(cur.context, item.rawRunId, runObj?.geeindigd, cur.lang)
+        .then((res) => {
+          if (res.logLines.length > 0) {
+            handleRef.current?.setRunLogLines(item.id, res.logLines, res.stepTimes, res.stepDurs);
+          }
+        })
+        .catch(() => {
+          loadedLogsRef.current.delete(item.id);
+        });
+    }
+
+    if (item.uitrolSleutel && !loadedCommentsRef.current.has(item.id)) {
+      loadedCommentsRef.current.add(item.id);
+      uitrolOpmerkingenApi
+        .lijst(cur.context, item.uitrolSleutel)
+        .then((res) => {
+          handleRef.current?.mergeServerComments(item.id, res.opmerkingen, res.instellingen, res.concept);
+        })
+        .catch(() => {
+          loadedCommentsRef.current.delete(item.id);
+        });
+    }
+  };
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return undefined;
+
+    host.innerHTML = WORKSPACE_SHELL_HTML;
+    const portalHost = document.createElement('div');
+    portalHost.className = 'ut-recent-v3-portal';
+    portalHost.innerHTML = PORTAL_OVERLAYS_HTML;
+    document.body.appendChild(portalHost);
+
+    const bridge: UitrolRecentV3Bridge = {
+      getLang: () => latestRef.current.lang,
+      isDarkMode: () => detecteerDonkereModus(),
+      getCurrentUserId: () => latestRef.current.data.ik?.id || 'owner',
+      renderMerkBadgeHtml: (key, sizePx) => renderMerkBadgeHtml(key, sizePx),
+      renderMerkGliefjeHtml: (key, sizePx) => renderMerkGliefjeHtml(key, sizePx),
+      renderMerkAvatarDataUri: (key, accentHex) => renderMerkAvatarDataUri(key, accentHex),
+      onOpenHistorie: () => latestRef.current.onOpenHistorie(),
+      onItemExpanded: (item) => {
+        void laadDetailsVoorItem(item);
+      },
+      onResumePackage: (hervat, voorstelId) => {
+        latestRef.current.onResumePackage(hervat, voorstelId || undefined);
+      },
+      onApproveVoorstel: (voorstelId) => {
+        if (voorstelId) latestRef.current.onApproveVoorstel(voorstelId);
+      },
+      onStopOrReject: (item, holdKind) => {
+        const cur = latestRef.current;
+        if (holdKind === 'reject' && item.voorstelId) {
+          const v = cur.data.voorstellen.find((x) => x.id === item.voorstelId);
+          if (v) {
+            cur.onAfwijzen(
+              v,
+              tr(
+                cur.lang,
+                'Відхилено адміністратором із панелі «Останні розгортання»',
+                'Afgewezen door beheerder vanuit «Recente uitrollen»',
+              ),
+            );
+            return;
+          }
+        }
+        cur.onStoppen({
+          id: item.voorstelId || item.rawRunId || '',
+          versie: item.version,
+          run: item.rawRunId || '',
+          reden: tr(
+            cur.lang,
+            'Зупинено адміністратором із панелі «Останні розгортання»',
+            'Gestopt door beheerder vanuit «Recente uitrollen»',
+          ),
+        });
+      },
+      onCommentPosted: (item, comment) => {
+        const cur = latestRef.current;
+        if (!item.uitrolSleutel) return;
+        const rawAtts = Array.isArray(comment.attachments) ? comment.attachments : [];
+        const bijlagen = rawAtts.map((att: Record<string, unknown>, idx: number) => ({
+          id: String(att.id || `att-${Date.now()}-${idx}`),
+          naam: String(att.name || att.title || 'bijlage'),
+          soort:
+            att.kind === 'secret'
+              ? 'geheim'
+              : att.kind === 'audio'
+                ? 'audio'
+                : att.kind === 'video'
+                  ? 'video'
+                  : att.kind === 'image'
+                    ? 'afbeelding'
+                    : att.kind === 'archive'
+                      ? 'archief'
+                      : 'log',
+          mime: String(att.mime || 'application/octet-stream'),
+          omvangTekst: String(att.size || ''),
+          geheimSleutel: att.kind === 'secret' ? String(att.keyName || att.name || 'SECRET') : undefined,
+          geheimMasker: att.kind === 'secret' ? String(att.masked || '••••••') : undefined,
+        }));
+        void uitrolOpmerkingenApi
+          .plaatsen(cur.context, {
+            uitrolSleutel: item.uitrolSleutel,
+            versie: item.version,
+            tekst: String(comment.text || ''),
+            toon: ((comment.tone as string) || 'note') as UitrolToon,
+            bijlagen,
+            takenlijst: comment.taskList || undefined,
+            rijkeStaat: {
+              attachments: rawAtts,
+              taskList: comment.taskList || null,
+              replyTo: comment.replyTo || null,
+              replyList: comment.replyList || null,
+              editHistory: Array.isArray(comment.editHistory) ? comment.editHistory : [],
+            },
+          })
+          .then((res) => {
+            if (res?.opmerking?.id) {
+              comment.serverUuid = res.opmerking.id;
+            }
+          })
+          .catch(() => undefined);
+      },
+      onCommentEdited: (_item, comment) => {
+        const srvId = String(comment.serverUuid || comment.id || '');
+        if (!UUID_RE.test(srvId)) return;
+        void uitrolOpmerkingenApi
+          .bewerken(
+            latestRef.current.context,
+            srvId,
+            String(comment.text || ''),
+            ((comment.tone as string) || 'note') as UitrolToon,
+          )
+          .catch(() => undefined);
+      },
+      onCommentsDeleted: (_item, comments) => {
+        const cur = latestRef.current;
+        for (const c of comments) {
+          const srvId = String(c.serverUuid || c.id || '');
+          if (UUID_RE.test(srvId)) {
+            void uitrolOpmerkingenApi.verwijderen(cur.context, srvId).catch(() => undefined);
+          }
+        }
+      },
+      onCommentPinned: (_item, comment, pinned) => {
+        const srvId = String(comment.serverUuid || comment.id || '');
+        if (!UUID_RE.test(srvId)) return;
+        void uitrolOpmerkingenApi.vastzetten(latestRef.current.context, srvId, pinned).catch(() => undefined);
+      },
+      onReactionToggled: (_item, comment, emoji) => {
+        const srvId = String(comment.serverUuid || comment.id || '');
+        if (!UUID_RE.test(srvId)) return;
+        void uitrolOpmerkingenApi.reactie(latestRef.current.context, srvId, emoji).catch(() => undefined);
+      },
+      onRevealSecret: async (opmerkingId, bijlageId) => {
+        if (!UUID_RE.test(opmerkingId)) return null;
+        try {
+          return await uitrolOpmerkingenApi.geheimTonen(latestRef.current.context, opmerkingId, bijlageId);
+        } catch {
+          return null;
+        }
+      },
+      onExploreAdapted: (entry, sourceArt, relObj) => {
+        const sleutel = String(sourceArt?.id || entry?.id || '');
+        const uitrolSleutel = relObj?.uitrolSleutel || serverItemsRef.current[0]?.uitrolSleutel || 'algemeen';
+        if (!sleutel) return;
+        void uitrolOpmerkingenApi
+          .verkennenAanpassen(latestRef.current.context, sleutel, uitrolSleutel)
+          .catch(() => undefined);
+      },
+    };
+
+    const handle = mountUitrolRecentV3Runtime(host, portalHost, bridge);
+    handleRef.current = handle;
+    handle.setCurrentUser(latestRef.current.data.ik || null);
+    handle.setLang(latestRef.current.lang);
+    handle.setServerReleases(serverItemsRef.current);
+
+    for (const topItem of serverItemsRef.current.slice(0, 3)) {
+      if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
+        loadedCommentsRef.current.add(topItem.id);
+        uitrolOpmerkingenApi
+          .lijst(latestRef.current.context, topItem.uitrolSleutel)
+          .then((res) => {
+            handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+          })
+          .catch(() => {
+            loadedCommentsRef.current.delete(topItem.id);
+          });
+      }
+    }
+
+    uitrolOpmerkingenApi
+      .verkennenLijst(latestRef.current.context)
+      .then((res) => {
+        if (res?.artefacten?.length) {
+          handleRef.current?.mergeServerExploreArtifacts(res.artefacten);
+        }
+      })
+      .catch(() => undefined);
+
+    const stopMerken = voorlaadUitrolMerken(() => {
+      handleRef.current?.syncTheme();
+    });
+
+    const mo = new MutationObserver(() => {
+      handleRef.current?.syncTheme();
+    });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+    const chromeEl = document.querySelector('.canonical-chrome');
+    if (chromeEl) {
+      mo.observe(chromeEl, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'style'],
+      });
+    }
+
+    return () => {
+      mo.disconnect();
+      stopMerken();
+      handleRef.current = null;
+      handle.destroy();
+      host.innerHTML = '';
+      if (portalHost.parentNode) portalHost.parentNode.removeChild(portalHost);
+    };
+  }, []);
+
+  useEffect(() => {
+    handleRef.current?.setLang(lang);
+  }, [lang]);
+
+  useEffect(() => {
+    handleRef.current?.setCurrentUser(data.ik || null);
+  }, [data.ik]);
+
+  useEffect(() => {
+    handleRef.current?.setServerReleases(serverItems);
+    for (const topItem of serverItems.slice(0, 2)) {
+      if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
+        loadedCommentsRef.current.add(topItem.id);
+        uitrolOpmerkingenApi
+          .lijst(context, topItem.uitrolSleutel)
+          .then((res) => {
+            handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+          })
+          .catch(() => {
+            loadedCommentsRef.current.delete(topItem.id);
+          });
+      }
+    }
+  }, [serverItems, context]);
+
+  return (
+    <div
+      id='ut-app'
+      ref={hostRef}
+      className='ut-recent-v3-root ut-p-shell space-y-3 min-w-0'
+      data-ut-recent-v3='true'
+    />
+  );
+}

@@ -89,6 +89,23 @@ export type UitrolOpmerking = {
   versiesAantal: number;
   reacties: UitrolOpmerkingReactie[];
   gelezenDoor: UitrolOpmerkingGelezen[];
+  rijkeStaat?: Record<string, unknown>;
+};
+
+export type UitrolVerkennenArtefact = {
+  id: string;
+  sleutel: string;
+  soort: 'config' | 'checklist' | 'prompt' | 'script';
+  titelUk: string;
+  titelNl: string;
+  samenvattingUk: string;
+  samenvattingNl: string;
+  inhoud: string;
+  auteurId: string;
+  auteurNaam: string;
+  etiketten: string[];
+  aanpassingenTeller: number;
+  bijgewerktOp: string;
 };
 
 export type UitrolDiscussieInstellingen = {
