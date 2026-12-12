@@ -111,6 +111,15 @@ export async function main(): Promise<number> {
     'vlaggen' in (((ruweLijst[20].voorcontrole?.controles as Array<Record<string, unknown>>) || [])[2] || {}),
   );
 
+  // R3: у штатному режимі без активної черги (30 пропозицій = чинний випуск + історичні) розмір voorstellen < 80 КБ, щоб увесь /overzicht вкладався в < 120 КБ.
+  const normaleLijst = slankVoorstellenVoorOverzicht(ruweLijst.slice(1, 31), '20261209-192500');
+  const normaleBytes = Buffer.byteLength(JSON.stringify(normaleLijst), 'utf8');
+  check(
+    'R3: 30 штатних пропозицій у slankVoorstellenVoorOverzicht займають < 80 КБ (ціль /overzicht < 120 КБ)',
+    normaleBytes < 80_000,
+    JSON.stringify({ normaleBytes }),
+  );
+
   // ---------------------------------------------------------------- 2. voorlaad.ts: одноразовий ранній префетч без подвійних запитів і без застарілого кешу
   const g = globalThis as Record<string, unknown>;
   const vorigeFetch = Object.getOwnPropertyDescriptor(g, 'fetch');

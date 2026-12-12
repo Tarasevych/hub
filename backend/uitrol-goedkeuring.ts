@@ -1451,46 +1451,118 @@ export function slankVoorstellenVoorOverzicht<
     id: string;
     versie: string;
     status: string;
+    wijzigingen?: string;
     pakketAanwezig?: boolean;
     voorcontrole: Record<string, unknown> | null;
     pakketMeta: Record<string, unknown> | null;
   },
 >(lijst: T[], actieveVersie = ''): T[] {
   let actieveGezetGezien = false;
-  return lijst.map((v, idx) => {
+  return lijst.map((v) => {
     const isActief = ACTIEVE_VOORSTEL_STATUSSEN.has(v.status);
     const isHuidigeGezet = Boolean(
       !actieveGezetGezien && actieveVersie && v.versie === actieveVersie && v.status === 'geinstalleerd',
     );
     if (isHuidigeGezet) actieveGezetGezien = true;
+    const isHervatbaar = v.pakketAanwezig === true && v.status !== 'geinstalleerd';
     // Активні/очікуючі пропозиції зберігають повний voorcontrole (з vlaggen для RodeVlaggen) і повний manifest.
     if (isActief) return v;
 
     let voorcontrole = v.voorcontrole;
-    if (voorcontrole && Array.isArray(voorcontrole.controles)) {
+    if (v.status === 'geinstalleerd' && !isHuidigeGezet) {
+      voorcontrole = null;
+    } else if (voorcontrole && Array.isArray(voorcontrole.controles)) {
       let gewijzigd = false;
       const controles = (voorcontrole.controles as Array<Record<string, unknown>>).map((c) => {
-        if (!c || typeof c !== 'object' || !('vlaggen' in c)) return c;
+        if (!c || typeof c !== 'object') return c;
+        const heeftVlaggen = 'vlaggen' in c;
+        const isOk = !isHervatbaar && c.niveau === 'ok';
+        const isOkMetDetails = isOk && 'details' in c;
+        const isOkLangeTekst =
+          isOk &&
+          ((typeof c.uk === 'string' && c.uk.length > 80) || (typeof c.nl === 'string' && c.nl.length > 80));
+        const heeftLangeDetails =
+          !isHervatbaar && c.niveau !== 'ok' && Array.isArray(c.details) && c.details.length > 5;
+        if (!heeftVlaggen && !isOkMetDetails && !isOkLangeTekst && !heeftLangeDetails) return c;
         gewijzigd = true;
-        const { vlaggen: _vlaggen, ...zonderVlaggen } = c;
-        return zonderVlaggen;
+        const { vlaggen: _vlaggen, ...rest } = c;
+        if (isOk) {
+          const { details: _details, ...zonderDetails } = rest;
+          return {
+            ...zonderDetails,
+            ...(typeof zonderDetails.uk === 'string' && zonderDetails.uk.length > 80
+              ? { uk: `${zonderDetails.uk.slice(0, 80)}…` }
+              : {}),
+            ...(typeof zonderDetails.nl === 'string' && zonderDetails.nl.length > 80
+              ? { nl: `${zonderDetails.nl.slice(0, 80)}…` }
+              : {}),
+          };
+        }
+        if (heeftLangeDetails && Array.isArray(rest.details)) {
+          return { ...rest, details: rest.details.slice(0, 5).map((d) => String(d).slice(0, 160)) };
+        }
+        return rest;
       });
       if (gewijzigd) voorcontrole = { ...voorcontrole, controles };
     }
 
     let pakketMeta = v.pakketMeta;
-    const behoudVolledigManifest = idx === 0 || isHuidigeGezet || v.pakketAanwezig === true;
-    if (!behoudVolledigManifest && pakketMeta && typeof pakketMeta.manifest === 'object' && pakketMeta.manifest !== null) {
-      const manifest = pakketMeta.manifest as Record<string, unknown>;
-      if ('verwijzingen' in manifest) {
-        const { verwijzingen: _verwijzingen, ...manifestZonderVerwijzingen } = manifest;
-        pakketMeta = { ...pakketMeta, manifest: manifestZonderVerwijzingen };
+    if (pakketMeta && typeof pakketMeta === 'object') {
+      let metaGewijzigd = false;
+      let nieuwMeta: Record<string, unknown> = pakketMeta;
+      if (!isHervatbaar && typeof pakketMeta.samenvatting === 'string' && pakketMeta.samenvatting.length > 200) {
+        nieuwMeta = { ...nieuwMeta, samenvatting: `${pakketMeta.samenvatting.slice(0, 200)}…` };
+        metaGewijzigd = true;
       }
+      if (typeof pakketMeta.manifest === 'object' && pakketMeta.manifest !== null) {
+        const manifest = pakketMeta.manifest as Record<string, unknown>;
+        const { bijdragen: _bijdragen, herkomst: _herkomst, verwijzingen, beschrijving, ...basisManifest } = manifest;
+        const behoudBeschrijving = isHuidigeGezet || isHervatbaar;
+        let slankBeschrijving: unknown = undefined;
+        if (behoudBeschrijving && beschrijving && typeof beschrijving === 'object') {
+          const bObj = beschrijving as Record<string, unknown>;
+          const kortTaal = (t: unknown) => {
+            if (!t || typeof t !== 'object') return t;
+            const rec = t as Record<string, unknown>;
+            return {
+              ...(typeof rec.titel === 'string' ? { titel: rec.titel.slice(0, 180) } : {}),
+              ...(typeof rec.samenvatting === 'string' ? { samenvatting: rec.samenvatting.slice(0, 320) } : {}),
+            };
+          };
+          slankBeschrijving = {
+            ...(bObj.uk ? { uk: kortTaal(bObj.uk) } : {}),
+            ...(bObj.nl ? { nl: kortTaal(bObj.nl) } : {}),
+          };
+        }
+        // Поточна встановлена версія та відновлювані архіви зберігають компактний масив verwijzingen (без розлогих абзаців waarom); Zijkant читає повний маніфест через /api/version.
+        const slankeVerwijzingen = (isHuidigeGezet || isHervatbaar) && Array.isArray(verwijzingen)
+          ? verwijzingen.slice(0, 15).map((vw) => {
+              if (!vw || typeof vw !== 'object') return vw;
+              const { waarom: _waarom, ...kortVw } = vw as Record<string, unknown>;
+              return kortVw;
+            })
+          : undefined;
+        nieuwMeta = {
+          ...nieuwMeta,
+          manifest: {
+            ...basisManifest,
+            ...(slankBeschrijving !== undefined ? { beschrijving: slankBeschrijving } : {}),
+            ...(slankeVerwijzingen !== undefined ? { verwijzingen: slankeVerwijzingen } : {}),
+          },
+        };
+        metaGewijzigd = true;
+      }
+      if (metaGewijzigd) pakketMeta = nieuwMeta;
     }
 
-    return voorcontrole === v.voorcontrole && pakketMeta === v.pakketMeta
+    const wijzigingen =
+      !isHervatbaar && !isHuidigeGezet && typeof v.wijzigingen === 'string' && v.wijzigingen.length > 320
+        ? `${v.wijzigingen.slice(0, 320)}…`
+        : v.wijzigingen;
+
+    return voorcontrole === v.voorcontrole && pakketMeta === v.pakketMeta && wijzigingen === v.wijzigingen
       ? v
-      : { ...v, voorcontrole, pakketMeta };
+      : { ...v, voorcontrole, pakketMeta, ...(wijzigingen !== undefined ? { wijzigingen } : {}) };
   });
 }
 
@@ -1514,11 +1586,12 @@ const OVERZICHT_VOORSTELLEN_SQL = `
          END AS voorcontrole,
          pakket_meta
     FROM app.uitrol_voorstellen
-   ORDER BY aangemaakt_op DESC
-   LIMIT 50
+   ORDER BY (status IN ('wacht-op-goedkeuring', 'goedgekeurd', 'uploaden')) DESC, aangemaakt_op DESC
+   LIMIT $1
 `;
 
-export async function overzicht(eigenaar?: { id: string; email?: string }, opties?: { forceer?: boolean }) {
+export async function overzicht(eigenaar?: { id: string; email?: string }, opties?: { forceer?: boolean; limiet?: number }) {
+  const voorstelLimiet = Math.max(10, Math.min(50, Math.round(Number(opties?.limiet) || 15)));
   await synchroniseer(opties?.forceer === true);
   // Beleid → rechten: heeft de eigenaar in «Доступ ШІ» «Розгортати сайт» voor een agent aangezet, dan staat die agent hier ook (en andersom).
   // UITROL-003: beleidPerAgent() рахується ОДИН раз замість трьох, а 15 SQL-записів synchroniseerGrants виконуються лише при реальній зміні політики або forceer.
@@ -1539,7 +1612,7 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
   // UITROL-003 + UITROL-004: усі незалежні читання виконуємо паралельно, а voorstellen одразу полегшуємо від мертвих 4+ МБ diff-ів.
   const [b, voorstelRows, rootStatus, sleutelStatus, ruw, stand, schakelaar, wachtendLijst, voorbereiders, kand] = await Promise.all([
     leesSleutels(),
-    sys().query(OVERZICHT_VOORSTELLEN_SQL).then((r) => metPakketAanwezig(r.rows.map(voorstelUit))),
+    sys().query(OVERZICHT_VOORSTELLEN_SQL, [voorstelLimiet]).then((r) => metPakketAanwezig(r.rows.map(voorstelUit))),
     readFile(path.join(statusDir(), 'status.json'), 'utf8').then((s) => JSON.parse(s) as unknown).catch(() => null),
     readFile(path.join(statusDir(), 'goedkeur-sleutels.json'), 'utf8').then((s) => JSON.parse(s) as unknown).catch(() => null),
     readFile(path.join(statusDir(), 'gebeurtenissen.jsonl'), 'utf8').catch(() => ''),
@@ -1552,7 +1625,7 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
   const actieveVersie = stand.versie || releaseInfo().versie || '';
   const voorstellen = slankVoorstellenVoorOverzicht(voorstelRows, actieveVersie);
   const gezet = voorstellen.filter((v) => v.status === 'geinstalleerd').map((v) => v.versie);
-  const installaties = toonbareInstallaties(parseRootGebeurtenissen(ruw), gezet).slice(-50).reverse().map((g) => ({
+  const installaties = toonbareInstallaties(parseRootGebeurtenissen(ruw), gezet).slice(-voorstelLimiet).reverse().map((g) => ({
     id: g.id, tijd: g.tijd, code: g.code, herkomst: g.herkomst || '', wie: g.wie || '', pakket: g.pakket || '', release: g.release || g.tag || '',
     commit: g.commit || '', adres: g.adres || '', uk: g.uk, nl: g.nl,
   }));
@@ -1810,7 +1883,8 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/uitrol/achtergrond': [eigenaarOveral(async (_ctx, auth) => achtergrondStand(auth.user.id))],
     // `ik`: wie de pagina bekijkt (voor «Розгорнути з цього пристрою»: de eigenaar als voorbereider van zijn eigen pakket).
     'POST /api/owner/uitrol/overzicht': [eigenaar({}, async (ctx, auth) => {
-      const ov = await overzicht({ id: auth.user.id, email: auth.user.email }, { forceer: body(ctx.body).forceer === true });
+      const b = body(ctx.body);
+      const ov = await overzicht({ id: auth.user.id, email: auth.user.email }, { forceer: b.forceer === true, limiet: typeof b.limiet === 'number' ? b.limiet : undefined });
       const eig = (await eigenaren([auth.user.id])).get(auth.user.id);
       const userRec = auth.user as unknown as Record<string, unknown>;
       return { ...ov, ik: { id: auth.user.id, email: auth.user.email || eig?.email || '', naam: eig?.naam || tekst(userRec.name || '', 120), foto: eig?.foto || kiesAccountFoto(userRec) } };

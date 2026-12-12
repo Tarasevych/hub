@@ -23,12 +23,137 @@ import {
   renderMerkGliefjeHtml,
   voorlaadUitrolMerken,
 } from './uitrol-recent-v3-merk';
-import {
-  mountUitrolRecentV3Runtime,
-  type UitrolRecentV3Bridge,
-  type UitrolRecentV3Handle,
+import type {
+  UitrolRecentV3Bridge,
+  UitrolRecentV3Handle,
 } from './uitrol-recent-v3-runtime';
 import './uitrol-recent-v3.css';
+
+function escHtml(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function snelleBadgeKlas(it: RuntimeReleaseItem): string {
+  if (it.kind === 'klaar') return 'ut-p-badge-green';
+  if (it.kind === 'bezig') return 'ut-p-badge-blue';
+  if (it.kind === 'wacht' || it.kind === 'wachtrij' || it.kind === 'pauze') return 'ut-p-badge-warn';
+  if (it.kind === 'mislukt' || it.kind === 'afgebroken') return 'ut-p-badge-red';
+  return 'ut-p-badge-muted';
+}
+
+function tekenSnelleRijen(host: HTMLElement | null, items: readonly RuntimeReleaseItem[], lang: Lang, donker: boolean): void {
+  if (!host) return;
+  host.classList.toggle('dark', donker);
+  host.setAttribute('data-dark', donker ? 'true' : 'false');
+
+  const nl = lang === 'nl';
+  const heading = host.querySelector('#ut-recent-heading');
+  if (heading) heading.textContent = nl ? 'Recente uitrollen' : 'Останні розгортання';
+  const expLbl = host.querySelector('#ws-tab-explore-label');
+  if (expLbl) expLbl.textContent = nl ? '🧭 Verkennen · Werk van collega’s' : '🧭 Огляд · Напрацювання колег';
+  const notifLbl = host.querySelector('#site-notif-btn-label');
+  if (notifLbl) notifLbl.textContent = nl ? 'Meldingencentrum' : 'Центр сповіщень';
+  const histLbl = host.querySelector('#btn-full-history .ut-hdr-lbl');
+  if (histLbl) histLbl.textContent = nl ? 'Volledige historie' : 'Уся історія';
+  const failLbl = host.querySelector('#btn-group-fails .ut-hdr-lbl');
+  if (failLbl) failLbl.textContent = nl ? 'Fouten groeperen' : 'Збої в групі';
+
+  const relCount = host.querySelector('#ws-rel-count');
+  if (relCount) relCount.textContent = String(items.length);
+
+  const getoond = items.slice(0, 5);
+  const visSummary = host.querySelector('#visible-summary');
+  if (visSummary) {
+    visSummary.textContent = items.length
+      ? `${getoond.length} ${nl ? 'van' : 'з'} ${items.length}`
+      : nl ? '0 items' : '0 записів';
+  }
+  const pgInfo = host.querySelector('#rows-pagination-info');
+  if (pgInfo) {
+    pgInfo.textContent = items.length
+      ? `${nl ? 'Getoond' : 'Показано'} 1–${getoond.length} ${nl ? 'van' : 'з'} ${items.length}`
+      : nl ? 'Geen uitrollen' : 'Немає записів';
+  }
+  const pgTotal = host.querySelector('#page-total-label');
+  const totaalPaginas = Math.max(1, Math.ceil(items.length / 5));
+  if (pgTotal) pgTotal.textContent = `/ ${totaalPaginas}`;
+  const pgFill = host.querySelector<HTMLElement>('#rows-pagination-fill');
+  if (pgFill) {
+    const pct = items.length ? Math.min(100, Math.round((getoond.length / items.length) * 100)) : 100;
+    pgFill.style.width = `${pct}%`;
+  }
+
+  const rowsEl = host.querySelector('#rows-container');
+  if (!rowsEl) return;
+  if (!getoond.length) {
+    rowsEl.innerHTML = `<div class="px-4 py-6 text-xs text-[var(--muted-foreground)]">${escHtml(
+      nl ? 'Nog geen recente uitrollen gevonden.' : 'Останніх розгортань ще немає.',
+    )}</div>`;
+    return;
+  }
+
+  rowsEl.innerHTML = getoond
+    .map((it, idx) => {
+      const isLive = idx === 0 && it.kind === 'klaar';
+      const rowTone =
+        it.kind === 'bezig'
+          ? 'ut-p-row-live'
+          : it.kind === 'wacht'
+            ? 'ut-p-row-wait'
+            : isLive
+              ? 'ut-p-row-active-site'
+              : '';
+      const segs = Array.from({ length: 8 }, (_, sIdx) => {
+        const klaar = it.kind === 'klaar' || sIdx < it.stageIndex;
+        const actief = sIdx === it.stageIndex && (it.kind === 'bezig' || it.kind === 'wacht');
+        const fout = sIdx === it.stageIndex && (it.kind === 'mislukt' || it.kind === 'afgebroken');
+        const bg = fout
+          ? '#dc2626'
+          : actief
+            ? '#2563eb'
+            : klaar
+              ? '#16a34a'
+              : 'color-mix(in srgb, var(--muted-foreground) 25%, transparent)';
+        return `<span style="display:inline-block;width:7px;height:5px;border-radius:2px;background:${bg}"></span>`;
+      }).join('');
+      const merkHtml = renderMerkBadgeHtml(it.sourceBrand || 'github', 20);
+      const actieKnop =
+        it.kind === 'wacht' && it.voorstelId
+          ? `<button type="button" data-quick-approve="${escHtml(it.voorstelId)}" class="ut-hdr-pill" aria-label="${escHtml(
+              `${nl ? 'Goedkeuren' : 'Схвалити'} ${it.version}`,
+            )}">✓ ${escHtml(nl ? 'Goedkeuren' : 'Схвалити')}</button>`
+          : it.resumable && it.voorstelId
+            ? `<button type="button" data-quick-resume="${escHtml(it.voorstelId)}" class="ut-hdr-pill" aria-label="${escHtml(
+                `${nl ? 'Hervatten' : 'Продовжити'} ${it.version}`,
+              )}">↻ ${escHtml(nl ? 'Hervatten' : 'Продовжити')}</button>`
+            : '';
+      return `<div class="ut-p-row ${rowTone}" data-id="${escHtml(it.id)}" data-expanded="false">
+        <div class="ut-p-row-head flex items-center gap-2 px-2.5 sm:px-3 py-2 min-w-0">
+          <button type="button" data-action="toggle" data-id="${escHtml(it.id)}" aria-expanded="false" class="ut-p-row-btn flex-1 min-w-0 flex flex-nowrap items-center gap-1.5 text-left rounded-lg py-1 px-1 cursor-pointer">
+            <span class="inline-flex items-center gap-1.5 shrink-0">
+              ${isLive ? '<span class="w-2 h-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>' : ''}
+              <span class="inline-flex items-center justify-center px-1.5 py-[1px] rounded-md border border-[var(--border)] bg-[var(--background)] text-xs leading-[1.3] font-semibold tabular-nums text-[var(--muted-foreground)]">#${it.seq}</span>
+              <span class="inline-flex items-center shrink-0" aria-hidden="true">${merkHtml}</span>
+              <span role="button" tabindex="0" data-action="copy-ver" data-id="${escHtml(it.id)}" data-ver="${escHtml(it.version)}" class="ut-ver-copy ut-p-mono tracking-tight rounded-md">${escHtml(it.version)}</span>
+            </span>
+            <span class="${snelleBadgeKlas(it)} px-2 py-0.5 rounded-full text-xs font-semibold shrink-0">${escHtml(it.statusLabel)}</span>
+            <span class="hidden md:inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">${segs}</span>
+            <span class="text-xs text-[var(--muted-foreground)] truncate flex-1 min-w-0">${escHtml(it.stageSub || it.summary)}</span>
+            <span class="hidden sm:inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] shrink-0 ut-p-mono">${escHtml(it.when)}${it.duration ? ` · ${escHtml(it.duration)}` : ''}</span>
+          </button>
+          ${actieKnop}
+          <button type="button" data-action="toggle" data-id="${escHtml(it.id)}" aria-label="${escHtml(
+            `${nl ? 'Details en bespreking openen voor' : 'Відкрити деталі й обговорення випуску'} ${it.version}`,
+          )}" class="ut-page-btn shrink-0">▾</button>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
 
 const WORKSPACE_SHELL_HTML = `
   <nav id="ut-ws-nav" class="ut-ws-nav flex-wrap gap-2 justify-between" aria-label="Розділи робочого простору">
@@ -346,11 +471,12 @@ export default function UitrolRecentV3Blok({
     const host = hostRef.current;
     if (!host) return undefined;
 
+    let vernietigd = false;
+    let portalHost: HTMLDivElement | null = null;
+    let runtimeLaden: Promise<UitrolRecentV3Handle | null> | null = null;
+
     host.innerHTML = WORKSPACE_SHELL_HTML;
-    const portalHost = document.createElement('div');
-    portalHost.className = 'ut-recent-v3-portal';
-    portalHost.innerHTML = PORTAL_OVERLAYS_HTML;
-    document.body.appendChild(portalHost);
+    tekenSnelleRijen(host, serverItemsRef.current, latestRef.current.lang, detecteerDonkereModus());
 
     const bridge: UitrolRecentV3Bridge = {
       getLang: () => latestRef.current.lang,
@@ -674,43 +800,122 @@ export default function UitrolRecentV3Blok({
       },
     };
 
-    const handle = mountUitrolRecentV3Runtime(host, portalHost, bridge);
-    handleRef.current = handle;
-    handle.setRealAccounts(bouwReeleDeelnemers(latestRef.current.data));
-    handle.setCurrentUser(latestRef.current.data.ik || null);
-    handle.setLang(latestRef.current.lang);
-    lastAppliedFingerprintRef.current = serverItemsFingerprint;
-    handle.setServerReleases(serverItemsRef.current);
+    const activeerVolledigeRuntime = (naLaden?: (h: UitrolRecentV3Handle) => void) => {
+      if (handleRef.current) {
+        naLaden?.(handleRef.current);
+        return;
+      }
+      if (!runtimeLaden) {
+        runtimeLaden = import('./uitrol-recent-v3-runtime')
+          .then((mod) => {
+            if (vernietigd) return null;
+            host.innerHTML = WORKSPACE_SHELL_HTML;
+            portalHost = document.createElement('div');
+            portalHost.className = 'ut-recent-v3-portal';
+            portalHost.innerHTML = PORTAL_OVERLAYS_HTML;
+            document.body.appendChild(portalHost);
 
-    for (const topItem of serverItemsRef.current.slice(0, 3)) {
-      if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
-        loadedCommentsRef.current.add(topItem.id);
-        uitrolOpmerkingenApi
-          .lijst(latestRef.current.context, topItem.uitrolSleutel)
-          .then((res) => {
-            handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+            const handle = mod.mountUitrolRecentV3Runtime(host, portalHost, bridge);
+            handleRef.current = handle;
+            handle.setRealAccounts(bouwReeleDeelnemers(latestRef.current.data));
+            handle.setCurrentUser(latestRef.current.data.ik || null);
+            handle.setLang(latestRef.current.lang);
+            lastAppliedFingerprintRef.current = serverItemsFingerprint;
+            handle.setServerReleases(serverItemsRef.current);
+
+            for (const topItem of serverItemsRef.current.slice(0, 3)) {
+              if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
+                loadedCommentsRef.current.add(topItem.id);
+                uitrolOpmerkingenApi
+                  .lijst(latestRef.current.context, topItem.uitrolSleutel)
+                  .then((res) => {
+                    handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+                  })
+                  .catch(() => {
+                    loadedCommentsRef.current.delete(topItem.id);
+                  });
+              }
+            }
+
+            uitrolOpmerkingenApi
+              .verkennenLijst(latestRef.current.context)
+              .then((res) => {
+                if (res?.artefacten?.length) {
+                  handleRef.current?.mergeServerExploreArtifacts(res.artefacten);
+                }
+              })
+              .catch(() => undefined);
+
+            return handle;
           })
           .catch(() => {
-            loadedCommentsRef.current.delete(topItem.id);
+            runtimeLaden = null;
+            return null;
           });
       }
-    }
+      void runtimeLaden.then((h) => {
+        if (h && !vernietigd) naLaden?.(h);
+      });
+    };
 
-    uitrolOpmerkingenApi
-      .verkennenLijst(latestRef.current.context)
-      .then((res) => {
-        if (res?.artefacten?.length) {
-          handleRef.current?.mergeServerExploreArtifacts(res.artefacten);
+    const opSnelleKlik = (e: Event) => {
+      if (handleRef.current) return;
+      const doel = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+        '[data-action="copy-ver"], [data-quick-approve], [data-quick-resume], #btn-full-history, [data-ws-tab="explore"], [data-action="toggle"], #btn-site-notif-bell, #queue-mode-group button, #btn-group-fails, #rows-page-nav button, #btn-rows-more, #btn-rows-all, #btn-rows-collapse',
+      );
+      if (!doel) return;
+      if (doel.id === 'btn-full-history') {
+        e.preventDefault();
+        latestRef.current.onOpenHistorie();
+        return;
+      }
+      if (doel.getAttribute('data-action') === 'copy-ver') {
+        e.preventDefault();
+        e.stopPropagation();
+        const ver = doel.getAttribute('data-ver') || '';
+        if (ver && navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(ver).then(() => {
+            doel.textContent = `✓ ${ver}`;
+            window.setTimeout(() => {
+              if (!handleRef.current) doel.textContent = ver;
+            }, 1400);
+          }).catch(() => undefined);
         }
-      })
-      .catch(() => undefined);
+        return;
+      }
+      const approveId = doel.getAttribute('data-quick-approve');
+      if (approveId) {
+        e.preventDefault();
+        e.stopPropagation();
+        latestRef.current.onApproveVoorstel(approveId);
+        return;
+      }
+      const resumeId = doel.getAttribute('data-quick-resume');
+      if (resumeId) {
+        e.preventDefault();
+        e.stopPropagation();
+        latestRef.current.onResumePackage(true, resumeId);
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const isExplore = doel.getAttribute('data-ws-tab') === 'explore';
+      const toggleId = doel.getAttribute('data-id') || doel.closest<HTMLElement>('.ut-p-row')?.getAttribute('data-id') || '';
+      activeerVolledigeRuntime((h) => {
+        if (isExplore) h.openExplore?.();
+        else if (toggleId) h.expandItem?.(toggleId);
+      });
+    };
+    host.addEventListener('click', opSnelleKlik);
 
     const stopMerken = voorlaadUitrolMerken(() => {
-      handleRef.current?.syncTheme(true);
+      if (handleRef.current) handleRef.current.syncTheme(true);
+      else tekenSnelleRijen(host, serverItemsRef.current, latestRef.current.lang, detecteerDonkereModus());
     });
 
     const mo = new MutationObserver(() => {
-      handleRef.current?.syncTheme(false);
+      if (handleRef.current) handleRef.current.syncTheme(false);
+      else tekenSnelleRijen(host, serverItemsRef.current, latestRef.current.lang, detecteerDonkereModus());
     });
     mo.observe(document.documentElement, {
       attributes: true,
@@ -725,17 +930,21 @@ export default function UitrolRecentV3Blok({
     }
 
     return () => {
+      vernietigd = true;
+      host.removeEventListener('click', opSnelleKlik);
       mo.disconnect();
       stopMerken();
+      const actieveHandle = handleRef.current;
       handleRef.current = null;
-      handle.destroy();
+      actieveHandle?.destroy();
       host.innerHTML = '';
-      if (portalHost.parentNode) portalHost.parentNode.removeChild(portalHost);
+      if (portalHost && portalHost.parentNode) portalHost.parentNode.removeChild(portalHost);
     };
   }, []);
 
   useEffect(() => {
-    handleRef.current?.setLang(lang);
+    if (handleRef.current) handleRef.current.setLang(lang);
+    else tekenSnelleRijen(hostRef.current, serverItemsRef.current, lang, detecteerDonkereModus());
   }, [lang]);
 
   useEffect(() => {
@@ -746,22 +955,28 @@ export default function UitrolRecentV3Blok({
   useEffect(() => {
     if (lastAppliedFingerprintRef.current !== serverItemsFingerprint) {
       lastAppliedFingerprintRef.current = serverItemsFingerprint;
-      handleRef.current?.setServerReleases(serverItems);
-    }
-    for (const topItem of serverItems.slice(0, 2)) {
-      if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
-        loadedCommentsRef.current.add(topItem.id);
-        uitrolOpmerkingenApi
-          .lijst(context, topItem.uitrolSleutel)
-          .then((res) => {
-            handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
-          })
-          .catch(() => {
-            loadedCommentsRef.current.delete(topItem.id);
-          });
+      if (handleRef.current) {
+        handleRef.current.setServerReleases(serverItems);
+      } else {
+        tekenSnelleRijen(hostRef.current, serverItems, lang, detecteerDonkereModus());
       }
     }
-  }, [serverItems, serverItemsFingerprint, context]);
+    if (handleRef.current) {
+      for (const topItem of serverItems.slice(0, 2)) {
+        if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
+          loadedCommentsRef.current.add(topItem.id);
+          uitrolOpmerkingenApi
+            .lijst(context, topItem.uitrolSleutel)
+            .then((res) => {
+              handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+            })
+            .catch(() => {
+              loadedCommentsRef.current.delete(topItem.id);
+            });
+        }
+      }
+    }
+  }, [serverItems, serverItemsFingerprint, context, lang]);
 
   return (
     <div
