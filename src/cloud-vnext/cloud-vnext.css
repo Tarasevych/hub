@@ -8,7 +8,7 @@
 .cvn button, .cvn-laag button { font: inherit; color: inherit; cursor: pointer; }
 .cvn button:disabled, .cvn-laag button:disabled { opacity: .55; cursor: not-allowed; }
 .cvn svg, .cvn-laag svg { width: 16px; height: 16px; flex: none; }
-.cvn h2, .cvn h3, .cvn h4, .cvn-laag h2, .cvn-laag h3, .cvn-laag h4 { font-family: inherit; color: inherit; }
+.cvn h1, .cvn h2, .cvn h3, .cvn h4, .cvn-laag h2, .cvn-laag h3, .cvn-laag h4 { font-family: inherit; color: inherit; }
 .cvn input, .cvn select, .cvn textarea, .cvn-laag input, .cvn-laag select, .cvn-laag textarea { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--straal-m); min-height: var(--tik-hoogte); padding: 6px 10px; max-width: 100%; }
 .cvn input[type='checkbox'], .cvn-laag input[type='checkbox'] { min-height: 0; width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
 .cvn code, .cvn-laag code { font: 500 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
@@ -16,8 +16,8 @@
 
 /* ---- kop, meldingen, bouwstenen (gedeeld door alle onderdelen) ---- */
 .cvn-kop { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--ruimte-3); flex-wrap: wrap; }
-.cvn-kop h2 { display: flex; align-items: center; gap: var(--ruimte-2); margin: 0; font-size: 24px; line-height: 1.2; }
-.cvn-kop h2 svg { width: 22px; height: 22px; color: var(--accent); }
+.cvn-kop :is(h1, h2) { display: flex; align-items: center; gap: var(--ruimte-2); margin: 0; font-size: 24px; line-height: 1.2; }
+.cvn-kop :is(h1, h2) svg { width: 22px; height: 22px; color: var(--accent); }
 .cvn-hint { margin: 0; color: var(--muted); font-size: var(--tekst-klein); display: inline-flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
 .cvn-melding { display: flex; align-items: flex-start; gap: var(--ruimte-2); flex-wrap: wrap; margin: 0; padding: 10px 12px; border-radius: var(--straal-m); font-size: var(--tekst-klein); }
 .cvn-melding.is-fout { background: var(--fout-zacht); color: var(--fout); }

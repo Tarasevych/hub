@@ -8,7 +8,7 @@
 .hv button, .hv-laag button { font: inherit; color: inherit; cursor: pointer; }
 .hv button:disabled, .hv-laag button:disabled { opacity: .55; cursor: not-allowed; }
 .hv svg:not(.hv-plan):not(.hv-lijn), .hv-laag svg:not(.hv-plan):not(.hv-lijn) { width: 16px; height: 16px; flex: none; }
-.hv h2, .hv h3, .hv h4, .hv-laag h2, .hv-laag h3, .hv-laag h4 { font-family: inherit; color: inherit; }
+.hv h1, .hv h2, .hv h3, .hv h4, .hv-laag h2, .hv-laag h3, .hv-laag h4 { font-family: inherit; color: inherit; }
 .hv input, .hv select, .hv textarea, .hv-laag input, .hv-laag select, .hv-laag textarea { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--straal-m); min-height: var(--tik-hoogte); padding: 6px 10px; max-width: 100%; }
 .hv input[type='checkbox'], .hv-laag input[type='checkbox'] { min-height: 0; width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
 .hv input[type='range'], .hv-laag input[type='range'] { padding: 0; border: 0; background: transparent; accent-color: var(--accent); min-width: 0; }
@@ -44,8 +44,8 @@
 /* ---- kop, meldingen ---- */
 .hv-kop { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--ruimte-3); flex-wrap: wrap; }
 .hv-kop-tekst { display: grid; gap: 6px; min-width: 0; flex: 1; }
-.hv-kop h2 { display: flex; align-items: center; gap: var(--ruimte-2); margin: 0; font-size: 24px; line-height: 1.2; }
-.hv-kop h2 svg { width: 22px; height: 22px; color: var(--accent); }
+.hv-kop :is(h1, h2) { display: flex; align-items: center; gap: var(--ruimte-2); margin: 0; font-size: 24px; line-height: 1.2; }
+.hv-kop :is(h1, h2) svg { width: 22px; height: 22px; color: var(--accent); }
 .hv-kop-woning { display: flex; align-items: center; gap: var(--ruimte-2); flex-wrap: wrap; }
 .hv-kop-naam { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
 .hv-kiezer { position: relative; }

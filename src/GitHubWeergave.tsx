@@ -1926,11 +1926,20 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     />
   ) : null;
 
-  if (status.loading && !status.data) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root"><Busy tr={tr} /></div></GhMaquetteSchil>;
+  const klassiekeHoofdkop = (titel: string) => (
+    <header className="gh-pagina-kop">
+      <h1 className="gh-pagina-titel"><Github size={20} aria-hidden="true" /><span>{titel}</span></h1>
+    </header>
+  );
+  const standaardPaginaTitel = tab === 'accounts'
+    ? tr('Підключення GitHub', 'GitHub-koppeling')
+    : tr('Сховища та розробка GitHub', 'GitHub-opslagplaatsen en code');
+
+  if (status.loading && !status.data) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root">{klassiekeHoofdkop(standaardPaginaTitel)}<Busy tr={tr} /></div></GhMaquetteSchil>;
   // Poort dicht: geen «koppel GitHub»-uitnodiging (die zou liegen), maar de echte reden uit de kern.
-  if (status.gesloten) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root"><RuimteGeslotenVlak gesloten={status.gesloten} lang={ruimteLang} /></div></GhMaquetteSchil>;
+  if (status.gesloten) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root">{klassiekeHoofdkop(standaardPaginaTitel)}<RuimteGeslotenVlak gesloten={status.gesloten} lang={ruimteLang} /></div></GhMaquetteSchil>;
   // Het tabblad «Облікові записи» is er juist voor het koppelen: het toont de kaart ook als er nog geen token is of GitHub hem weigerde.
-  if (tab === 'accounts') return <GhMaquetteSchil actief={isMaquette} voor={accountsHeldNode}><div className="gh-root"><IntegratieStrook dienst='github' />
+  if (tab === 'accounts') return <GhMaquetteSchil actief={isMaquette} voor={accountsHeldNode}><div className="gh-root">{!accountsHeldNode ? klassiekeHoofdkop(standaardPaginaTitel) : null}<IntegratieStrook dienst='github' />
     <RuimteStrook feiten={koppeling.ruimte ?? null} lang={ruimteLang} />
     <section className="gh-card gh-repo-balk"><GhAfdelingNav tab={tab} tr={tr} onGaNaarTab={gaNaarTab} /></section>
     {koppeling.gesloten ? <RuimteGeslotenVlak gesloten={koppeling.gesloten} lang={ruimteLang} /> : <>
@@ -1940,8 +1949,9 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
       <AccountProfielenEnRechtenKaart tr={tr} gekoppeld={Boolean(koppeling.data?.connected)} onGewisseld={koppeling.reload} />
     </>}
   </div></GhMaquetteSchil>;
-  if (status.error) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root"><Notice kind="error">{status.error}</Notice><div className="gh-actions">{status.code === 'SLEUTELKLUIS_GESLOTEN' ? <a className="gh-btn gh-primary" href={sleutelkluisOntgrendelAdres(window.location.origin)}><KeyRound size={14} />{tr('Відкрити сховище ключів', 'Sleutelkluis ontgrendelen')}</a> : null}<button className="gh-btn" onClick={status.reload}><RefreshCw size={14} />{tr('Повторити', 'Opnieuw')}</button></div></div></GhMaquetteSchil>;
+  if (status.error) return <GhMaquetteSchil actief={isMaquette}><div className="gh-root">{klassiekeHoofdkop(standaardPaginaTitel)}<Notice kind="error">{status.error}</Notice><div className="gh-actions">{status.code === 'SLEUTELKLUIS_GESLOTEN' ? <a className="gh-btn gh-primary" href={sleutelkluisOntgrendelAdres(window.location.origin)}><KeyRound size={14} />{tr('Відкрити сховище ключів', 'Sleutelkluis ontgrendelen')}</a> : null}<button className="gh-btn" onClick={status.reload}><RefreshCw size={14} />{tr('Повторити', 'Opnieuw')}</button></div></div></GhMaquetteSchil>;
   if (!connected) return <GhMaquetteSchil actief={isMaquette} voor={nietGekoppeldHeldNode}><div className="gh-root">
+    {!nietGekoppeldHeldNode ? klassiekeHoofdkop(standaardPaginaTitel) : null}
     <section className="gh-card gh-repo-balk"><GhAfdelingNav tab={tab} tr={tr} onGaNaarTab={gaNaarTab} /></section>
     <EenklikKoppelPaneel tr={tr} gekoppeld={false} eenklik={status.data?.eenklik} onGekoppeld={status.reload} />
     <section className="gh-card gh-connect">
@@ -2013,6 +2023,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     : <section className="gh-card"><Empty>{tr('Оберіть сховище у верхній панелі або створіть перше натиском на «Нове сховище».', 'Kies een opslagplaats in de bovenbalk of maak uw eerste aan met «Nieuwe opslagplaats».')}</Empty></section>;
 
   return <GhMaquetteSchil actief={isMaquette} voor={isMaquette ? <>{werkruimteHeldNode}{ankerRailNode}</> : null}><div id="gh-boven" className="gh-root">
+    {!werkruimteHeldNode ? klassiekeHoofdkop(standaardPaginaTitel) : null}
     {Header}
     {WERKRUIMTE_TABS.has(tab) ? (
       <RepoWerkbalk

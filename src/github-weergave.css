@@ -1,5 +1,8 @@
 .gh-root{container-type:inline-size;container-name:gh-root;display:grid;gap:14px;padding:4px 0;max-width:1280px;margin:0 auto;width:100%;min-width:0;box-sizing:border-box}
-.gh-root :is(section,article,div,header,footer,nav,aside,form,fieldset,label,ul,ol,li,dl,dt,dd,pre,p,h3,h4,summary,details){min-width:0;box-sizing:border-box}
+.gh-root :is(section,article,div,header,footer,nav,aside,form,fieldset,label,ul,ol,li,dl,dt,dd,pre,p,h1,h2,h3,h4,summary,details){min-width:0;box-sizing:border-box}
+.gh-pagina-kop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gh-pagina-titel{display:flex;align-items:center;gap:8px;margin:0;font-size:1.38rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.gh-pagina-titel svg{color:var(--accent);flex-shrink:0}
 
 /* Захист карток розділу GitHub від глобального правила flat-content у canoniek-omlijsting.css */
 .canonical-chrome[data-surface-model='flat-content'] .canonical-content .gh-root :is(.gh-card,.gh-me,.gh-uitgave-kaart,.gh-subkaart,.gh-stat-kaart,.gh-veld,.gh-pad,.gh-vastleg-kaart,.gh-editor-voet,.gh-reactie,.gh-diff-bestand,.gh-code-tabel-wikkel,.gh-diff-wikkel,.gh-logboek-vak,.gh-pijler,.gh-zaak-tekst):not([role='dialog']):not(.auth-card):not([data-gh-a]):not([data-gh-b]):not([data-gh-c]):not([data-gh-d]){border:1px solid var(--line);border-radius:14px}
@@ -151,8 +154,8 @@ a.gh-item:hover{background:var(--soft)}
 .gh-select-wikkel{display:inline-flex;align-items:center;gap:7px;padding:0 10px;min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);max-width:100%;min-width:0;flex:1 1 200px}
 .gh-select-wikkel svg{flex-shrink:0;color:var(--muted)}
 .gh-select-wikkel select{border:0;background:transparent;color:inherit;font:inherit;font-size:.86rem;font-weight:600;min-height:34px;padding:0 4px;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;outline:none}
-.gh-snel-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;max-width:100%}
-.gh-snel-pil{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:.82rem;font-weight:500;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.gh-snel-nav{display:flex;flex-wrap:wrap;gap:6px;overflow-x:visible;padding-bottom:2px;max-width:100%}
+.gh-snel-pil{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:.82rem;font-weight:500;white-space:nowrap;cursor:pointer;flex:0 1 auto;max-width:100%}
 .gh-snel-pil:hover{background:var(--soft)}
 .gh-snel-pil.is-actief{background:color-mix(in srgb,var(--accent) 15%,transparent);border-color:var(--accent);color:var(--accent);font-weight:700}
 
@@ -297,7 +300,9 @@ a.gh-item:hover{background:var(--soft)}
   .gh-split[data-mobiel-paneel='detail']>.gh-split-lijst,.gh-split[data-mobiel-paneel='lijst']>.gh-split-detail{display:none}
 }
 
-@container gh-root (max-width: 620px){
+@container gh-root (max-width: 640px){
+  .gh-snel-nav{flex-wrap:wrap;overflow-x:visible;padding-bottom:0}
+  .gh-snel-pil{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left}
   .gh-werkbalk{flex-direction:column;align-items:stretch}
   .gh-werkbalk-groep{width:100%;justify-content:space-between}
   .gh-werkbalk-groep>.gh-btn,.gh-werkbalk-groep>.gh-segment{flex:1 1 auto}
@@ -365,6 +370,13 @@ a.gh-item:hover{background:var(--soft)}
   .gh-run-rij{flex-direction:column;align-items:stretch;gap:8px}
   .gh-run-rij>.gh-actions{width:100%}
   .gh-run-rij>.gh-actions>.gh-btn{flex:1 1 auto}
+}
+
+@media (max-width:640px){
+  .gh-snel-nav,
+  html.palet-maquette .gh-maquette-wikkel .gh-snel-nav{flex-wrap:wrap;overflow-x:visible;padding-bottom:0;gap:6px}
+  .gh-snel-pil,
+  html.palet-maquette .gh-maquette-wikkel .gh-snel-pil{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left;padding:5px 10px;font-size:.8rem}
 }
 
 @media (max-width:420px){
