@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-12T16:16:01.360Z",
-  "bijgewerkt": "2026-12-12T16:16:01.361Z",
+  "bijgewerkt": "2026-12-12T16:19:48.784Z",
   "omschrijving": "UITROL-008: повна двомовність uk/nl (0 прогалин), усунення гальмування, чиста верстка у колонці 606 пкс і 360 пкс, логотипи месенджерів <Merk> та реальні серверні дії в Останні розгортання",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261212-172000",
+  "releaseSha256": "68ce75effc4c29b7ba88afc51a17c3372a9755eb0bb7164bed598eb9f5eb3720",
+  "releaseCommit": "eb0fcfccf8f738a242e98c10dd5e110b29f00074",
+  "releaseZip": "mijn-ruimte-20261212-172000-antigravity-overdracht.zip"
 }
