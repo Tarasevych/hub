@@ -7,7 +7,7 @@ import { checker } from './hulp/nep-google';
 // @ts-expect-error — .mjs zonder typen
 import { kiesVaardigheden, laadCatalogus, leesVaardigheid, leesVoorbeeld } from '../../scripts/vaardigheden/kies.mjs';
 // @ts-expect-error — .mjs zonder typen
-import { valideerVaardigheden } from '../../scripts/vaardigheden/valideer.mjs';
+import { parseerFrontmatter, valideerVaardigheden } from '../../scripts/vaardigheden/valideer.mjs';
 // @ts-expect-error — .mjs zonder typen
 import { controleer as controleerKaart } from '../../scripts/kaart-controle.mjs';
 import { valideerOntwikkelDossier } from '../../shared/ontwikkelarchief';
@@ -29,6 +29,8 @@ const VERWACHTE_VAARDIGHEDEN = [
   'bijdragen-vastleggen', // BIJDRAGE-001 (18.11.2026): облік авторства, досьє функцій, злиття без утрат
   'klimop-architectuur', // KLIMOP-001 (20.11.2026): архітектурний маніфест «Плющ» / «Klimop» для всіх 14 агентів
   'movnyi-zakon', // KLIMOP-018 (21.11.2026): спільна навичка Абсолютного мовного закону для всіх 14 агентів
+  'github-workspace-engineer', // Робочий простір GitHub для інженерних агентів
+  'mijn-ruimte-agent-platform', // Платформа агентів ШІ Mijn Ruimte
 ] as const;
 
 const MET_VOORBEELD = [
@@ -225,6 +227,16 @@ export async function main(): Promise<number> {
     let errRegel1 = '';
     try { leesVaardigheid('nep-kaart', nepCat, tijdelijk); } catch (e) { errRegel1 = (e as Error).message; }
     check('YAML frontmatter не на 1-му рядку → VAARD_INHOUD_ONGELDIG', errRegel1 === 'VAARD_INHOUD_ONGELDIG');
+
+    const crlfSkill = '---\r\nname: nep-kaart\r\ndescription: Перевірка закінчень рядків Windows · CRLF-regelafbreking\r\n---\r\nІнструкція після шапки.\r\n';
+    writeFileSync(join(tijdelijk, '.agents/skills/nep-kaart/SKILL.md'), crlfSkill);
+    const fmCrlf = parseerFrontmatter(crlfSkill);
+    const gelezenCrlf = leesVaardigheid('nep-kaart', nepCat, tijdelijk);
+    check('CRLF-закінчення рядків (Windows) коректно розбираються у parseerFrontmatter і leesVaardigheid',
+      fmCrlf !== null
+      && fmCrlf.meta.name === 'nep-kaart'
+      && fmCrlf.inhoudNaKop.trim() === 'Інструкція після шапки.'
+      && gelezenCrlf.includes('name: nep-kaart\n'));
   } finally {
     rmSync(tijdelijk, { recursive: true, force: true });
   }
