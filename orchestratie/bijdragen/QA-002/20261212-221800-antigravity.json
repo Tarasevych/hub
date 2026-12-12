@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "QA-002/20261212-221800-antigravity",
+  "taakId": "QA-002",
+  "tijd": "2026-12-12T22:18:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "bouwtVoortOp": ["UITROL-008/20261212-161606-antigravity"],
+  "wat": {
+    "uk": "Усунено всі дефекти R1–R11 за звітами Циклів №2 та №3 погодинного QA-нагляду, пройдено 509/509 модульних випробувань, перевірку Gitleaks 8.30.1 (0 знахідок) та наскрізну перевірку в Google Chrome на 1280×800 і 360×800",
+    "nl": "Alle gebreken R1–R11 uit de rapporten van QA-cyclus #2 en #3 verholpen, 509/509 eenheidstests, Gitleaks 8.30.1-controle (0 bevindingen) en volledige Google Chrome-controle op 1280×800 en 360×800 geslaagd"
+  },
+  "waarom": {
+    "uk": "Усунення одинадцяти дефектів стабільності, швидкодії, безпеки та доступності, виявлених погодинним QA-наглядом поверх випуску 20261212-172000",
+    "nl": "Verhelpen van elf stabiliteits-, snelheids-, beveiligings- en toegankelijkheidsgebreken vastgesteld door het uurlijkse QA-toezicht boven op uitgave 20261212-172000"
+  },
+  "tak": "fix/qa-002-20261212-232000",
+  "pr": null
+}
