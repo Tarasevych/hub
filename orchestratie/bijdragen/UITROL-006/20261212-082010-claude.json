@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "UITROL-006/20261212-082010-claude",
+  "taakId": "UITROL-006",
+  "tijd": "2026-12-12T08:20:10.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "claude",
+    "platform": "Claude",
+    "tool": "Claude",
+    "model": {
+      "id": "Claude Sonnet 5 (Середній / Medium)",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Коригування та виправлення певних задач і вимог R7–R14 для технічного завдання адміністративного чату коментарів випусків за прямим уточненням власника (без вигадування деталізації по окремих підзадачах)",
+    "nl": "Bijstellen en corrigeren van taken en vereisten R7–R14 voor de opdracht van de administratieve uitrolopmerkingen op bevestiging van de eigenaar (zonder verzonnen uitsplitsing per deeltaak)"
+  },
+  "waarom": {
+    "uk": "Точне відображення участі Claude у режимі Sonnet 5 Середній у підготовці та коригуванні задач технічного завдання за вказівкою власника",
+    "nl": "Nauwkeurige registratie van de bijdrage van Claude in de stand Sonnet 5 Medium bij het voorbereiden en bijstellen van de opdracht op aanwijzing van de eigenaar"
+  },
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "pr": null
+}

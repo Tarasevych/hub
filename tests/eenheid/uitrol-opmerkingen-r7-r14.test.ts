@@ -250,11 +250,15 @@ export async function main(): Promise<number> {
       verw.verwijderd && Boolean(verwijderdeKaart?.verwijderdOp) && verwijderdeKaart?.tekst === '',
     );
 
-    // ── Міграція 0382 (VLAG-001 + FORCE RLS) та мовний закон (taalFouten)
+    // ── Міграція 0382 (VLAG-001 + feature_flags_omschrijving_check <= 300 + FORCE RLS) та мовний закон (taalFouten)
     const mig0382 = readFileSync(join(process.cwd(), 'migrations/0382_uitrol_opmerkingen_v1.sql'), 'utf8');
+    const omschrijvingMatch = /'uitrol-opmerkingen-v1'\s*,\s*'([^']+)'/.exec(mig0382);
+    const omschrijvingLen = omschrijvingMatch ? omschrijvingMatch[1].length : 999;
     check(
-      'VLAG-001 + RLS: міграція 0382 реєструє uitrol-opmerkingen-v1 вимкненим і вмикає FORCE ROW LEVEL SECURITY',
+      'VLAG-001 + RLS: міграція 0382 реєструє uitrol-opmerkingen-v1 вимкненим, omschrijving <= 300 і вмикає FORCE ROW LEVEL SECURITY',
       /'uitrol-opmerkingen-v1'/.test(mig0382) &&
+        omschrijvingLen > 20 &&
+        omschrijvingLen <= 300 &&
         /false,\s*false/.test(mig0382) &&
         (mig0382.match(/FORCE ROW LEVEL SECURITY/g) || []).length === 5,
     );

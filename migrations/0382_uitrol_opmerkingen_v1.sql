@@ -5,7 +5,7 @@
 INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard)
 VALUES (
   'uitrol-opmerkingen-v1',
-  'Адміністративний чат коментарів випусків: повнотекстовий пошук між випусками, повна історія правок, підписаний журнал прочитання, присутність, захист від спаму, ескалація за строком відповіді та клавіатурні скорочення. | Administratieve uitrolopmerkingen met zoeken over uitrollen, volledige bewerkingsgeschiedenis, ondertekend leesbewijs, aanwezigheid, spambeveiliging, SLA-escalatie en sneltoetsen.',
+  'Адміністративний чат коментарів випусків: пошук між випусками, історія правок, журнал прочитання, присутність, SLA та швидкі клавіші. | Administratieve uitrolopmerkingen met zoeken over uitrollen, bewerkingsgeschiedenis, leesbewijs, aanwezigheid, SLA en sneltoetsen.',
   false,
   false
 )
