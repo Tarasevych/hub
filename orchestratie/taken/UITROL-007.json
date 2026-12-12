@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-12T11:05:38.896Z",
-  "bijgewerkt": "2026-12-12T11:05:38.898Z",
+  "bijgewerkt": "2026-12-12T12:37:10.075Z",
   "omschrijving": "UITROL-007: повна заміна розділу Останні розгортання за еталоном uitrol-recent-prototype.html (R1–R14, 5.1–5.8, мобільне підтвердження розширенням) під прапорцем uitrol-recent-v3",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261212-125500",
+  "releaseSha256": "4c1415d90ebd4a1983ac66a46eada1f1e214cbce38187eed18a00ec27162d9ed",
+  "releaseCommit": "9264d2f251c8525675f7a36e555805c766664fa4",
+  "releaseZip": "mijn-ruimte-20261212-125500-antigravity-overdracht.zip"
 }
