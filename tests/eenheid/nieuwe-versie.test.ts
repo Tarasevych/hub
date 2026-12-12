@@ -4,6 +4,7 @@
 // geeft (het scherm blijft) en daarna op de achtergrond ververst. /api/ blijft buiten de cache.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { checker } from './hulp/nep-google';
 import { INTERVAL_MS, MIN_TUSSEN_MS, beslis, heeftOnopgeslagen, isServerStoring, meldServerAntwoord, opServerStoring, serverStoring, veldGewijzigd } from '../../src/platform/nieuwe-versie';
 
@@ -36,7 +37,80 @@ export async function main(): Promise<number> {
   check('strook start als eigen root (na de app)', main.includes("import('./platform/NieuweVersieBand')"));
   check('controle bij terugkeer naar het tabblad + interval alleen als zichtbaar', /visibilitychange/.test(band) && /document\.visibilityState === 'visible'\) void controleer\(\)/.test(band));
   check('/api/version zonder cache (no-store)', /fetch\('\/api\/version', \{ cache: 'no-store'/.test(band));
-  check('service worker: navigatie eerst uit de eigen cache als die plaats mag vragen, anders het netwerk; /api/ nooit uit de cache; skipWaiting + clients.claim', /request\.mode==='navigate'\)\{[\s\S]{0,1200}?geolocation=\\\(self\\\)/.test(sw) && /fetch\(request,\{cache:'no-cache'\}\)/.test(sw) && /pathname\.startsWith\('\/api\/'\)/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw));
+  check('service worker: navigatie netwerk-eerst met terugval op eigen cache (geolocation=(self)) zonder verbinding; /api/ nooit uit de cache; skipWaiting + clients.claim', /request\.mode==='navigate'\)\{[\s\S]{0,1200}?geolocation=\\\(self\\\)/.test(sw) && sw.indexOf('const fresh=await netwerk;if(fresh)return fresh') < sw.indexOf('cache.match(stableRequest)') && /fetch\(request,\{cache:'no-cache'\}\)/.test(sw) && /pathname\.startsWith\('\/api\/'\)/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw));
+  check('build vult bouwstempel in dist/service-worker.js in (serviceWorkerBuildPlugin → __MR_SW_BUILD__)', sw.includes("BUILD_STAMP='__MR_SW_BUILD__'") && vite.includes('serviceWorkerBuildPlugin'));
+
+  // R2: поведінкова симуляція service-worker.js (застаріле HTML після 5+ випусків, очищення Cloudflare JSD, автономний режим, інвалідація за відбитком складання).
+  {
+    const opslag = new Map<string, Map<string, Response>>();
+    opslag.set('tsv-canonical-shell-v10', new Map([
+      ['https://huis.tarasevych.com/', new Response('<!doctype html><script type="module" src="./assets/index-CThUxtw_.js"></script>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Permissions-Policy': 'geolocation=(self)' },
+      })],
+    ]));
+    const gestempeldeSw = sw.replace('__MR_SW_BUILD__', '20261212-172000-abcdef123456');
+    const luisteraars: Record<string, (ev: Record<string, unknown>) => void> = {};
+    let online = true;
+    const nepCaches = {
+      async open(naam: string) {
+        let m = opslag.get(naam);
+        if (!m) { m = new Map(); opslag.set(naam, m); }
+        const sleutel = (r: Request | string) => typeof r === 'string' ? r : r.url;
+        return {
+          async match(r: Request | string) { const hit = m!.get(sleutel(r)); return hit ? hit.clone() : undefined; },
+          async put(r: Request | string, resp: Response) { m!.set(sleutel(r), resp.clone()); },
+          async addAll() { /* niet nodig voor fetch/activate-proef */ },
+        };
+      },
+      async keys() { return [...opslag.keys()]; },
+      async delete(naam: string) { return opslag.delete(naam); },
+    };
+    const nepSelf = {
+      location: { href: 'https://huis.tarasevych.com/service-worker.js', origin: 'https://huis.tarasevych.com' },
+      addEventListener(type: string, fn: (ev: Record<string, unknown>) => void) { luisteraars[type] = fn; },
+      skipWaiting: async () => undefined,
+      clients: { claim: async () => undefined },
+    };
+    runInNewContext(gestempeldeSw, {
+      self: nepSelf,
+      caches: nepCaches,
+      URL,
+      Request,
+      Response,
+      Headers,
+      fetch: async () => {
+        if (!online) throw new TypeError('Failed to fetch');
+        return new Response(
+          '<!doctype html><head><script src="./canonical-security.js"></script></head><body><script type="module" src="./assets/index-NIEUW999.js"></script><script>(function(){window.__CF$cv$params={r:"1"};var a=document.createElement("script");a.src="/cdn-cgi/challenge-platform/scripts/jsd/main.js";})();</script></body>',
+          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Permissions-Policy': 'geolocation=(self)' } },
+        );
+      },
+    });
+    // 1. Навіть якщо старе проміжне сховище ще присутнє до activate, навігація в мережі віддає свіжий пакунок і вирізає вбудований сценарій Cloudflare JSD.
+    let antwoordPromise: Promise<Response> | null = null;
+    const navReq = Object.assign(new Request('https://huis.tarasevych.com/overzicht', { method: 'GET' }), {});
+    Object.defineProperty(navReq, 'mode', { value: 'navigate' });
+    luisteraars.fetch({ request: navReq, waitUntil: () => undefined, respondWith: (p: Promise<Response>) => { antwoordPromise = p; } });
+    const onlineHtml = await (await antwoordPromise!).text();
+    check('R2: online navigatie op huis.tarasevych.com geeft verse index-NIEUW999.js (nooit verouderde index-CThUxtw_.js) en verwijdert inline Cloudflare-JSD',
+      onlineHtml.includes('index-NIEUW999.js') && !onlineHtml.includes('index-CThUxtw_.js') && !onlineHtml.includes('__CF$cv$params'));
+
+    // 2. Автономний режим: повертає збережену оболонку без помилки мережі.
+    online = false;
+    antwoordPromise = null;
+    luisteraars.fetch({ request: navReq, waitUntil: () => undefined, respondWith: (p: Promise<Response>) => { antwoordPromise = p; } });
+    const offlineHtml = await (await antwoordPromise!).text();
+    check('R2: offline navigatie valt veilig terug op de laatst bewaarde en opgeschoonde shell',
+      offlineHtml.includes('index-NIEUW999.js') && !offlineHtml.includes('__CF$cv$params'));
+
+    // 3. Подія activate із новим відбитком складання видаляє старе проміжне сховище tsv-canonical-shell-v10.
+    let actPromise: Promise<unknown> | null = null;
+    luisteraars.activate({ waitUntil: (p: Promise<unknown>) => { actPromise = p; } });
+    await actPromise;
+    check('R2: activate met nieuwe bouwstempel verwijdert oude tsv-canonical-shell-v10-cache gegarandeerd',
+      !opslag.has('tsv-canonical-shell-v10') && opslag.has('tsv-canonical-shell-v10-20261212-172000-abcdef123456'));
+  }
   check('bij een nieuwe versie wordt ook de service worker bijgewerkt', /getRegistration\?\.\(\)\.then\(\(reg\) => reg\?\.update\(\)\)/.test(band));
   // G4 (audit 19.10.2026): strook «Сервер тимчасово недоступний» bij 502/503/504/520–530, weg bij de volgende geslaagde respons.
   check('G4: isServerStoring: 502/503/504/520/530 ja; 200/401/404/500 nee', [502, 503, 504, 520, 530].every(isServerStoring) && ![200, 401, 404, 500, 429].some(isServerStoring));
