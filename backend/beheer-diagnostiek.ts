@@ -111,14 +111,32 @@ export function haalLokaal(pad: string, ms = 3000, host = hostVan('admin')): Pro
     req.end();
   });
 }
+async function metLimiet<T, R>(items: readonly T[], max: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const uit: R[] = new Array(items.length);
+  let idx = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(Math.max(1, max), items.length) }, async () => {
+      while (idx < items.length) {
+        const n = idx++;
+        uit[n] = await fn(items[n]);
+      }
+    }),
+  );
+  return uit;
+}
 const netFout = (e: unknown): Res => {
   const naam = (e as { name?: string })?.name;
-  return naam === 'TimeoutError' || naam === 'AbortError' ? { stand: 'fout', code: 'TIJD_OM', detail: 'Тайм-аут запиту' } : { stand: 'fout', code: 'NIET_BEREIKBAAR', detail: 'З’єднання не вдалося' };
+  return naam === 'TimeoutError' || naam === 'AbortError' ? { stand: 'fout', code: 'TIJD_OM', detail: 'Час очікування запиту вичерпано' } : { stand: 'fout', code: 'NIET_BEREIKBAAR', detail: 'З’єднання не вдалося' };
 };
 async function http(host: string, pad = '/', html = false): Promise<Res> {
   try {
-    const r = await haal(`https://${host}${pad}`);
-    const s = httpStand(r.status, r.ms);
+    let r = await haal(`https://${host}${pad}`);
+    let s = httpStand(r.status, r.ms);
+    // R8: одноразова повторна спроба при TRAAG відсікає випадкову затримку одночасного TLS-рукостискання через тунель.
+    if (s.code === 'TRAAG') {
+      const r2 = await haal(`https://${host}${pad}`).catch(() => null);
+      if (r2) { r = r2; s = httpStand(r2.status, r2.ms); }
+    }
     if (html && s.stand === 'ok' && r.status === 200) {
       const kop = (await r.tekst()).slice(0, 4096).toLowerCase();
       if (!kop.includes('<html') && !kop.includes('<!doctype')) return { stand: 'fout', code: 'GEEN_HTML', detail: `${s.detail} · не HTML` };
@@ -179,7 +197,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     } catch (e) { s = netFout(e); }
     let n = -1;
     try { n = Number((await sys().query(`SELECT count(*) AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND refresh_expires_at > now()`)).rows[0]?.n); } catch { /* geen toegang → zonder aantal */ }
-    return { ...s, detail: `${s.detail || ''}${n >= 0 ? ` · активних токенів: ${n}` : ''}`.replace(/^ · /, '') };
+    return { ...s, detail: `${s.detail || ''}${n >= 0 ? ` · активних маркерів доступу: ${n}` : ''}`.replace(/^ · /, '') };
   },
   'verb-mcp': uitServer('mcp-deur'),
 
@@ -297,7 +315,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
   'server-proces': async () => {
     const t0 = Date.now(); await new Promise((r) => setTimeout(r, 50)); const lag = Math.max(0, Date.now() - t0 - 50);
     const m = process.memoryUsage();
-    return { ...lagStand(lag), detail: `Лаг ${lag} мс · RSS ${(m.rss / 1048576).toFixed(0)} МБ · аптайм ${(process.uptime() / 3600).toFixed(1)} год` };
+    return { ...lagStand(lag), detail: `Затримка ${lag} мс · RSS ${(m.rss / 1048576).toFixed(0)} МБ · час роботи ${(process.uptime() / 3600).toFixed(1)} год` };
   },
 
   'net-dns': async () => {
@@ -316,7 +334,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
       s.on('error', () => { res({ host, dagen: NaN, fout: 'VERBINDING' }); });
       s.on('timeout', () => { s.destroy(); res({ host, dagen: NaN, fout: 'TIJD_OM' }); });
     });
-    const r = await Promise.all(DIENST_HOSTS.map((h) => eind(hostVan(h))));
+    const r = await metLimiet(DIENST_HOSTS, 3, (h) => eind(hostVan(h)));
     const stuk = r.filter((x) => !Number.isFinite(x.dagen));
     if (stuk.length) return { stand: 'fout', code: 'TLS_FOUT', detail: `Не вдалося: ${stuk.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
     const slecht = r.filter((x) => x.fout);
@@ -339,7 +357,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
       s.on('error', (err) => { res({ host, protocol: '', kem: '', fout: String((err as Error).message || 'VERBINDING').slice(0, 40) }); });
       s.on('timeout', () => { s.destroy(); res({ host, protocol: '', kem: '', fout: 'TIJD_OM' }); });
     });
-    const lijst = await Promise.all(DIENST_HOSTS.map((h) => proef(hostVan(h))));
+    const lijst = await metLimiet(DIENST_HOSTS, 3, (h) => proef(hostVan(h)));
     const stuk = lijst.filter((x) => x.fout);
     if (stuk.length) {
       return { stand: 'fout', code: 'TLS_FOUT', detail: `Помилка PQC TLS: ${stuk.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
@@ -423,7 +441,7 @@ export async function voerUit(id: string, batch: Batch = {}): Promise<Uitslag> {
 }
 
 /** Een paar tegelijk (niet alle 30 op één moment: dat vervuilt de meting en belast de server). */
-export async function voerLijstUit(ids: string[], parallel = 5): Promise<Uitslag[]> {
+export async function voerLijstUit(ids: string[], parallel = 4): Promise<Uitslag[]> {
   const batch: Batch = {}; const uit: Uitslag[] = new Array(ids.length); let i = 0;
   await Promise.all(Array.from({ length: Math.min(parallel, ids.length) }, async () => { while (i < ids.length) { const n = i++; uit[n] = await voerUit(ids[n], batch); } }));
   return uit;
