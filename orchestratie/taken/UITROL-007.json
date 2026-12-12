@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "UITROL-007",
+  "agent": "antigravity",
+  "tak": "feature/uitrol-007-recent-v3-20261212-120500",
+  "basisCommit": "d51ad3324c131dc7e0bf3ba7035300b1987f43a0",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-12T11:05:38.896Z",
+  "bijgewerkt": "2026-12-12T11:05:38.898Z",
+  "omschrijving": "UITROL-007: повна заміна розділу Останні розгортання за еталоном uitrol-recent-prototype.html (R1–R14, 5.1–5.8, мобільне підтвердження розширенням) під прапорцем uitrol-recent-v3",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
