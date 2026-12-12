@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "versie": "20261212-172000",
+  "aangemaakt": "2026-12-12T17:20:00+01:00",
+  "herkomst": "git: fix/uitrol-008-recent-v3-volledig-20261212-171000 (основа 20261212-125500 @ 9264d2f251c8525675f7a36e555805c766664fa4)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "claude",
+      "platform": "Claude",
+      "tool": "Claude",
+      "model": {
+        "id": "Claude Sonnet 5 (Середній / Medium)",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Hydrogen (Thinking effort: Medium / High / Extra High)",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Neon (Thinking effort: Medium / High / Extra High)",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator Carbon",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Carbon (High)",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "uitrol-recent-v3",
+      "migratie": "0383_uitrol_recent_v3.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-008 · Повна двомовність uk/nl, швидкодія, адаптація під колонку 606 пкс і справжні серверні дії в «Останні розгортання»",
+      "samenvatting": "Комплексне доопрацювання робочого простору «Останні розгортання» (UitrolRecentV3Blok) поверх живої версії 20261212-125500 за всіма зауваженнями власника: 100% двомовність uk/nl без жодних неперекладених рядків в оглядачах медіа, аудіо, архівів і поштових вкладень, власний двомовний календар і 24-годинний вибір часу у вікні планування з необрізаною кнопкою «✓ Застосувати / ✓ Instellen», український переклад рядків [installeer] у терміналі з перемикачем «Оригінал», усунення гальмування від зайвих перемальовувань DOM, повна ізоляція primitieven.css і чиста верстка у двоколонковій сітці 606 пкс та на мобільному 360 пкс, офіційні емблеми Telegram/WhatsApp/Slack/Microsoft Teams через <Merk>, робота винятково з реальними обліковими записами й серверними маршрутами та утримання спливних сповіщень під курсором.",
+      "wijzigingen": [
+        "100% переклад на нідерландську мову всіх вікон попереднього перегляду вкладень (відео YouTube, диктофонний запис .amr із мітками часу, внутрішній провідник архівів .tar.gz, поштове вкладення, полотно анотацій), серій збоїв і повідомлень, а також переклад рядків [installeer] українською через vertaalRegel із перемикачем «Оригінал» у шапці термінала.",
+        "Власний двомовний (uk/nl) інтерактивний календар і 24-годинна сітка вибору часу у вікні «Запланувати надсилання / Verzending plannen» замість залежних від локалі ОС системних полів, із необрізаною кнопкою «✓ Застосувати / ✓ Instellen» та автоматичним утриманням вікна в межах екрана.",
+        "Усунення гальмування сторінки (MutationObserver стежить лише за class і data-theme без style, відбиток serverItemsFingerprint пропускає зайве переписування списку при 25-секундному опитуванні) та повна ізоляція глобальних стилів primitieven.css із контейнерними правилами @container ut-v3 (max-width: 780px) для колонки ~606 пкс і мобільного 360 пкс (0 пкс переповнення, без подвійних стрілок summary::after).",
+        "Попереднє завантаження всіх офіційних емблем <Merk> включно з месенджерами Telegram, WhatsApp, Slack і Microsoft Teams у вікні експорту, робота лише з реальними обліковими записами та підключеними ШІ-агентами сайту, реальні серверні дії (2-крокове завантаження .tar.gz із перевіркою SHA-256, вибіркове відкочування з передаванням версії, видалення серверного архіву, перехід у «Потік і докази», збереження в «Огляд», синхронізація з канонічним центром сповіщень) та заморожування спливних вікон при наведенні курсора."
+      ],
+      "fixes": [
+        "Усунено всі українські рядки, що залишалися при виборі нідерландської мови інтерфейсу у вікнах перегляду вкладень, планування відкладеного надсилання, серіях збоїв і картках учасників, а також перекладено голландські технічні рядки [installeer] в українському режимі.",
+        "Виправлено обрізання кнопки встановлення дати/часу у вікні планування, вилазіння елементів у вузькій основній колонці (~606 пкс поруч із бічною панеллю 320 пкс), роздування дрібних кнопок до 44 пкс і подвійні стрілки розкриття.",
+        "Прибрано підгальмовування живого сайту, замінено демонстраційні профілі й дії на реальні серверні маршрути, додано офіційні логотипи месенджерів та забезпечено непорушне утримання спливних сповіщень поки курсор наведено на них."
+      ],
+      "beperkingen": [
+        "Вже встановлені міграції 0382_uitrol_opmerkingen_v1.sql і 0383_uitrol_recent_v3.sql не змінювалися; пакет містить лише оновлення коду під чинним прапорцем uitrol-recent-v3.",
+        "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Перевірте свіжу запасну копію на R:\\mijn-ruimte-reservekopie\\ та встановіть випуск 20261212-172000 ключем доступу на сторінці «Адміністрування → Оновлення»."
+    },
+    "nl": {
+      "titel": "UITROL-008 · Volledige tweetaligheid uk/nl, snelheid, 606px-indeling en echte serveracties in «Laatste uitrollen»",
+      "samenvatting": "Volledig herstel van de werkruimte «Laatste uitrollen» (UitrolRecentV3Blok) boven op de actieve versie 20261212-125500 op basis van alle opmerkingen van de eigenaar: 100% tweetaligheid uk/nl zonder onvertaalde regels in media-, audio-, archief- en e-mailvoorbeelden, eigen tweetalige kalender en 24-uurskiezer in «Verzending plannen» met niet-afgesneden knop «✓ Instellen», Oekraïense vertaling van [installeer]-regels met «Origineel»-schakelaar, verhelpen van DOM-vertraging, volledige isolatie van primitieven.css en foutloze weergave in de 606px-tweekolomsindeling en op 360px mobiel, officiële logo's van Telegram/WhatsApp/Slack/Microsoft Teams via <Merk>, uitsluitend echte site-accounts en serverroutes, en bevriezing van meldingen zolang de muis erboven zweeft.",
+      "wijzigingen": [
+        "100% Nederlandse vertaling van alle bijlagevoorbeelden (YouTube-video, .amr-audio met tijdstempels, interne .tar.gz-archiefverkenner, e-mailbijlage, annotatiecanvas), foutreeksen en meldingen, plus Oekraïense vertaling van [installeer]-regels via vertaalRegel met een knop om de ruwe serverregel te tonen.",
+        "Eigen tweetalige (uk/nl) interactieve kalender en 24-uurskiezer in «Verzending plannen» ter vervanging van systeemvelden die de OS-taal toonden en werden afgesneden, inclusief volledig zichtbare knop «✓ Instellen» binnen het scherm.",
+        "Vertraging op de live pagina verholpen (MutationObserver volgt alleen class en data-theme zonder style; serverItemsFingerprint slaat onnodig herschrijven bij achtergrondpolling over) en volledige CSS-isolatie ten opzichte van primitieven.css met @container ut-v3 (max-width: 780px) voor de ~606px-hoofdkolom en 360px mobiel (0 px horizontale overloop, geen dubbele summary::after-pijltjes).",
+        "Vooraf laden van alle officiële <Merk>-logo's inclusief Telegram, WhatsApp, Slack en Microsoft Teams in het exportvenster, uitsluitend echte gebruikers en gekoppelde AI-agenten, echte serveracties (ondertekende .tar.gz-download met SHA-256-controle, selectief terugdraaien met voorgeselecteerde versie, serverarchief verwijderen, doorgaan naar «Stroom en bewijzen», opslaan in «Verkennen», koppeling met het canonieke meldingencentrum) en vasthouden van zwevende meldingen onder de cursor."
+      ],
+      "fixes": [
+        "Alle Oekraïense tekstresten in de Nederlandse modus verwijderd uit bijlagevoorbeelden, het planningsvenster, foutreeksen en deelnemerskaarten, en Nederlandse [installeer]-logregels vertaald in de Oekraïense modus.",
+        "Afsnijden van de instelknop in het planningsvenster, overloop in de smalle hoofdkolom (~606 px naast de 320px-zijbalk), opgeblazen 44px-velden en dubbele uitklappijltjes opgelost.",
+        "Vertraging op de live site verholpen, demoprofielen en -acties vervangen door echte serverroutes, officiële messengerlogo's toegevoegd en verdwijnen van meldingen onder de muiscursor voorkomen."
+      ],
+      "beperkingen": [
+        "De reeds toegepaste migraties 0382_uitrol_opmerkingen_v1.sql en 0383_uitrol_recent_v3.sql zijn ongewijzigd gebleven; het pakket bevat uitsluitend codeherstel onder de bestaande vlag uitrol-recent-v3.",
+        "De agent installeert of keurt niets zelf goed; installatie op de productieserver verloopt uitsluitend via de eigenaar met passkey op «Beheer → Updates»."
+      ],
+      "instructies": "Controleer eerst een recente back-up op R:\\mijn-ruimte-reservekopie\\ en installeer uitgave 20261212-172000 met uw passkey op «Beheer → Updates»."
+    }
+  }
+}

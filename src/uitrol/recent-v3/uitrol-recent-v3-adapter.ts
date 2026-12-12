@@ -1,8 +1,11 @@
-// Міст даних між живими маршрутами сервера Mijn Ruimte та блоком «Останні розгортання» v3 (UITROL-007).
+// Міст даних між живими маршрутами сервера Mijn Ruimte та блоком «Останні розгортання» v3 (UITROL-008).
 // Перетворює справжні запуски (Run), обірвані спроби (PogingUit), пропозиції (Voorstel), журнали встановлення
-// (/api/owner/uitrol/run/regels) та коментарі (/api/owner/uitrol/opmerkingen/*) у живу модель робочого простору.
+// (/api/owner/uitrol/run/regels, перекладені через shared/terminal-taal.ts) та коментарі (/api/owner/uitrol/opmerkingen/*)
+// у живу модель робочого простору винятково зі справжніми обліковими записами сайту.
 
 import { api } from '../../platform/client';
+import { vertaalRegel } from '../../../shared/terminal-taal';
+import { regelTags } from '../../../shared/terminal-tags';
 import type {
   OndertekendLeesBewijs,
   UitrolDiscussieInstellingen,
@@ -34,6 +37,24 @@ export type RuntimeLogRegel = {
   tag: string;
   lvl: 'info' | 'ok' | 'warn' | 'error';
   text: string;
+  rawText?: string;
+  vertaald?: boolean;
+};
+
+export type ReeleDeelnemer = {
+  id: string;
+  name: string;
+  short: string;
+  roleUk: string;
+  roleNl: string;
+  effectiveRole: 'owner' | 'admin' | 'moderator' | 'user';
+  provider: string;
+  providerLabelUk: string;
+  providerLabelNl: string;
+  avatar: string;
+  color: string;
+  initials: string;
+  isAiAgent?: boolean;
 };
 
 export type RuntimeReleaseItem = {
@@ -42,6 +63,8 @@ export type RuntimeReleaseItem = {
   rawRunId?: string;
   voorstelId?: string;
   isRealServerItem: boolean;
+  pakketBewaard?: boolean;
+  githubReleaseUrl?: string;
   seq: number;
   version: string;
   kind: 'klaar' | 'bezig' | 'wacht' | 'wachtrij' | 'pauze' | 'mislukt' | 'afgebroken' | 'ingehaald';
@@ -79,7 +102,7 @@ export type RuntimeReleaseItem = {
   attemptNumber?: number;
 };
 
-function bepaalBronMerk(voorbereider: string, methode: string): { source: string; sourceBrand: string } {
+function bepaalBronMerk(voorbereider: string, methode: string, lang: Lang): { source: string; sourceBrand: string } {
   const v = `${voorbereider} ${methode}`.toLowerCase();
   if (v.includes('github') || methode === 'gitops') return { source: 'GitHub', sourceBrand: 'github' };
   if (v.includes('googledrive') || v.includes('google')) return { source: 'Google Drive', sourceBrand: 'google' };
@@ -87,10 +110,13 @@ function bepaalBronMerk(voorbereider: string, methode: string): { source: string
   if (v.includes('onedrive')) return { source: 'OneDrive', sourceBrand: 'onedrive' };
   if (v.includes('icloud')) return { source: 'iCloud Drive', sourceBrand: 'icloud' };
   if (v.includes('iphone') || v.includes('android') || v.includes('telefoon') || v.includes('телефон')) {
-    return { source: 'Телефон', sourceBrand: 'phone' };
+    return { source: tr(lang, 'Телефон', 'Telefoon'), sourceBrand: 'phone' };
   }
-  if (methode === 'ssh' || methode === 'nazorg') return { source: 'Сервер', sourceBrand: 'server' };
-  return { source: voorbereider ? 'ПК / Сайт' : 'GitHub', sourceBrand: voorbereider ? 'pc' : 'github' };
+  if (methode === 'ssh' || methode === 'nazorg') return { source: tr(lang, 'Сервер', 'Server'), sourceBrand: 'server' };
+  return {
+    source: voorbereider ? tr(lang, 'ПК / Сайт', 'Pc / Site') : 'GitHub',
+    sourceBrand: voorbereider ? 'pc' : 'github',
+  };
 }
 
 function bepaalAgentMerk(rawAgent: string): { agent: string; agentLabel: string } {
@@ -137,13 +163,135 @@ function tagUitLogTekst(tekst: string): string {
 }
 
 export function converteerServerRegels(regels: readonly Regel[], lang: Lang): RuntimeLogRegel[] {
-  return regels.map((r) => ({
-    nr: r.nr,
-    time: r.tijd ? tijdKort(lang, r.tijd) : '--:--:--',
-    tag: tagUitLogTekst(r.tekst),
-    lvl: r.niveau === 'ok' ? 'ok' : r.niveau === 'warn' ? 'warn' : r.niveau === 'error' ? 'error' : 'info',
-    text: r.tekst,
-  }));
+  const alleTags = regelTags(regels.map((r) => r.tekst));
+  return regels.map((r, idx) => {
+    const vert = vertaalRegel(r.tekst, lang);
+    const tList = alleTags[idx] || [];
+    const primaryTag = tList[tList.length - 1]?.id || tagUitLogTekst(r.tekst);
+    return {
+      nr: r.nr,
+      time: r.tijd ? tijdKort(lang, r.tijd) : '--:--:--',
+      tag: primaryTag,
+      lvl: r.niveau === 'ok' ? 'ok' : r.niveau === 'warn' ? 'warn' : r.niveau === 'error' ? 'error' : 'info',
+      text: vert.tekst,
+      rawText: r.tekst,
+      vertaald: vert.vertaald,
+    };
+  });
+}
+
+function maakKorteNaam(naam: string): { short: string; initials: string } {
+  const clean = String(naam || '').trim();
+  if (!clean) return { short: '—', initials: 'МР' };
+  const base = clean.includes('@') ? clean.split('@')[0].replace(/[._-]+/g, ' ') : clean;
+  const parts = base.split(/\s+/).filter(Boolean);
+  const short = parts.length >= 2 ? `${parts[0]} ${parts[1][0].toUpperCase()}.` : parts[0] || clean;
+  const initials =
+    parts.length >= 2
+      ? `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase()
+      : clean.slice(0, 2).toUpperCase();
+  return { short, initials: initials || 'МР' };
+}
+
+const DEELNEMER_KLEUREN = ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#059669', '#d97706', '#4f46e5'];
+
+/** Побудова списку винятково справжніх акаунтів сайту та підключених ШІ-агентів із Overzicht (без жодних макетних профілів). */
+export function bouwReeleDeelnemers(data: Overzicht): ReeleDeelnemer[] {
+  const map = new Map<string, ReeleDeelnemer>();
+  const ik = data.ik;
+  const ownerNaam = String(ik?.naam || ik?.email || 'Павло Тарасевич').trim();
+  const ownerKort = maakKorteNaam(ownerNaam);
+  map.set('owner', {
+    id: 'owner',
+    name: ownerNaam,
+    short: ownerKort.short,
+    roleUk: 'Власник',
+    roleNl: 'Eigenaar',
+    effectiveRole: 'owner',
+    provider: 'passkey',
+    providerLabelUk: ik?.email || 'Ключ доступу власника',
+    providerLabelNl: ik?.email || 'Toegangssleutel eigenaar',
+    avatar: ik?.foto || '',
+    color: '#2563eb',
+    initials: ownerKort.initials,
+  });
+
+  let colorIdx = 1;
+  // Реальні вповноважені підготовники (акаунти з активним правом розгортання)
+  for (const g of data.voorbereiders || []) {
+    if (g.status !== 'actief' || g.soort !== 'account') continue;
+    const accNaam = String(g.eigenaar?.naam || g.label || g.eigenaar?.email || '').trim();
+    if (!accNaam || accNaam === ownerNaam || (ik?.email && g.eigenaar?.email === ik.email)) continue;
+    const key = `acc_${g.onderwerp || accNaam.toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi, '_')}`;
+    if (map.has(key)) continue;
+    const kort = maakKorteNaam(accNaam);
+    const isAdminGrant = g.toegangNiveau === 'installeren';
+    map.set(key, {
+      id: key,
+      name: accNaam,
+      short: kort.short,
+      roleUk: isAdminGrant ? 'Адмін' : 'Підготовник',
+      roleNl: isAdminGrant ? 'Beheerder' : 'Voorbereider',
+      effectiveRole: isAdminGrant ? 'admin' : 'moderator',
+      provider: 'browser',
+      providerLabelUk: g.eigenaar?.email || 'Обліковий запис сайту',
+      providerLabelNl: g.eigenaar?.email || 'Siteaccount',
+      avatar: g.eigenaar?.foto || '',
+      color: DEELNEMER_KLEUREN[colorIdx++ % DEELNEMER_KLEUREN.length],
+      initials: kort.initials,
+    });
+  }
+
+  // Реальні схвалені облікові записи сайту з data.kandidaten.accounts
+  for (const acc of data.kandidaten?.accounts || []) {
+    const rawNaam = String(acc.naam || acc.label || '').replace(/\s*\([^)]*@[^)]*\)\s*$/, '').trim();
+    if (!rawNaam || rawNaam === ownerNaam || (ik?.id && acc.id === ik.id)) continue;
+    const key = `acc_${acc.id}`;
+    if (map.has(key)) continue;
+    const kort = maakKorteNaam(rawNaam);
+    map.set(key, {
+      id: key,
+      name: rawNaam,
+      short: kort.short,
+      roleUk: 'Учасник сайту',
+      roleNl: 'Sitedeelnemer',
+      effectiveRole: 'user',
+      provider: 'browser',
+      providerLabelUk: acc.label || 'Обліковий запис сайту',
+      providerLabelNl: acc.label || 'Siteaccount',
+      avatar: acc.foto || '',
+      color: DEELNEMER_KLEUREN[colorIdx++ % DEELNEMER_KLEUREN.length],
+      initials: kort.initials,
+    });
+  }
+
+  // Підключені ШІ-агенти з підписаної політики data.beleid?.tegels (ті, що мають активні з'єднання або дозвіл)
+  for (const tegel of data.beleid?.tegels || []) {
+    const heeftKoppeling = (tegel.verbindingen?.technisch || 0) > 0 || Boolean(tegel.recht) || tegel.modus === 'always' || tegel.modus === 'ask';
+    if (!heeftKoppeling) continue;
+    const slug = String(tegel.slug || '').toLowerCase();
+    if (!slug) continue;
+    const key = `ai_${slug}`;
+    if (map.has(key)) continue;
+    const kort = maakKorteNaam(tegel.naam || slug);
+    map.set(key, {
+      id: key,
+      name: tegel.naam || slug,
+      short: tegel.naam || slug,
+      roleUk: tegel.modus === 'always' ? 'ШІ-агент · Авто' : 'ШІ-агент',
+      roleNl: tegel.modus === 'always' ? 'AI-agent · Auto' : 'AI-agent',
+      effectiveRole: tegel.modus === 'always' ? 'moderator' : 'user',
+      provider: slug,
+      providerLabelUk: 'Підключений ШІ-агент (MCP)',
+      providerLabelNl: 'Gekoppelde AI-agent (MCP)',
+      avatar: '',
+      color: DEELNEMER_KLEUREN[colorIdx++ % DEELNEMER_KLEUREN.length],
+      initials: kort.initials,
+      isAiAgent: true,
+    });
+  }
+
+  return Array.from(map.values());
 }
 
 export function bouwServerReleaseItems(opts: {
@@ -164,7 +312,6 @@ export function bouwServerReleaseItems(opts: {
 
   const entries: RuwEntry[] = [];
 
-  // Очікуючі або щойно схвалені пропозиції, які ще не мають запуску в recent
   for (const v of voorstellen) {
     if (v.status !== 'wacht-op-goedkeuring' && v.status !== 'goedgekeurd') continue;
     const heeftRun = recent.some((r) => r.voorstelId === v.id || (v.versie && r.versie === v.versie && r.staat === 'bezig'));
@@ -213,30 +360,38 @@ export function bouwServerReleaseItems(opts: {
     if (entry.soort === 'voorstel') {
       const v = entry.voorstel;
       const meta = v.pakketMeta;
-      const bron = bepaalBronMerk(v.voorbereider || '', 'passkey');
+      const bron = bepaalBronMerk(v.voorbereider || '', 'passkey', lang);
       const ag = bepaalAgentMerk(meta?.agent || 'antigravity');
       const isGoedgekeurd = v.status === 'goedgekeurd';
       const stIdx = isGoedgekeurd ? 5 : 4;
       const testsTxt =
         meta && typeof v.tests?.geslaagd === 'number'
-          ? `${v.tests.geslaagd}/${(v.tests.geslaagd || 0) + (v.tests.mislukt || 0)} пройдено`
-          : v.tests?.samenvatting || 'Перевірено передконтролем';
+          ? `${v.tests.geslaagd}/${(v.tests.geslaagd || 0) + (v.tests.mislukt || 0)} ${tr(lang, 'пройдено', 'geslaagd')}`
+          : v.tests?.samenvatting || tr(lang, 'Перевірено передконтролем', 'Gecontroleerd bij voorcontrole');
       const riskTxt = v.voorcontrole
         ? v.voorcontrole.fouten > 0
-          ? `Критичний · помилок: ${v.voorcontrole.fouten}`
+          ? `${tr(lang, 'Критичний · помилок:', 'Kritiek · fouten:')} ${v.voorcontrole.fouten}`
           : v.voorcontrole.waarschuwingen > 0
-            ? `Помірний · попереджень: ${v.voorcontrole.waarschuwingen}`
-            : 'Низький · 0 зауважень'
-        : 'Низький';
+            ? `${tr(lang, 'Помірний · попереджень:', 'Matig · waarschuwingen:')} ${v.voorcontrole.waarschuwingen}`
+            : tr(lang, 'Низький · 0 зауважень', 'Laag · 0 opmerkingen')
+        : tr(lang, 'Низький', 'Laag');
+      const logMsg = tr(
+        lang,
+        `[voorcontrole] Пакет ${v.versie} (${v.bytes > 0 ? mb(v.bytes) : 'архів'}) підготовлено: ${v.voorbereider || 'GitHub'}`,
+        `[voorcontrole] Pakket ${v.versie} (${v.bytes > 0 ? mb(v.bytes) : 'archief'}) voorbereid: ${v.voorbereider || 'GitHub'}`,
+      );
       return {
         id: `voorstel-${v.id}`,
         uitrolSleutel: `voorstel:${v.id}`,
         voorstelId: v.id,
         isRealServerItem: true,
+        pakketBewaard: Boolean(v.pakketAanwezig),
         seq,
         version: v.versie || '—',
         kind: isGoedgekeurd ? 'bezig' : 'wacht',
-        statusLabel: isGoedgekeurd ? 'Готується · 54%' : 'Чекає Passkey',
+        statusLabel: isGoedgekeurd
+          ? tr(lang, 'Готується · 54%', 'Wordt voorbereid · 54%')
+          : tr(lang, 'Чекає Passkey', 'Wacht op Passkey'),
         stageIndex: stIdx,
         stageSub: isGoedgekeurd
           ? tr(lang, 'Схвалено, очікує запуску служби встановлення', 'Goedgekeurd, wacht op installatieservice')
@@ -245,8 +400,8 @@ export function bouwServerReleaseItems(opts: {
         source: bron.source,
         sourceBrand: bron.sourceBrand,
         method: 'Passkey',
-        preparer: v.voorbereider || meta?.auteur || 'Власник',
-        author: meta?.auteur || v.voorbereider || 'Павло Тарасевич',
+        preparer: v.voorbereider || meta?.auteur || tr(lang, 'Власник', 'Eigenaar'),
+        author: meta?.auteur || v.voorbereider || data.ik?.naam || 'Павло Тарасевич',
         agent: ag.agent,
         agentLabel: ag.agentLabel,
         approver: v.beslistDoor || '—',
@@ -272,7 +427,8 @@ export function bouwServerReleaseItems(opts: {
             time: tijdKort(lang, v.aangemaaktOp),
             tag: 'voorcontrole',
             lvl: v.voorcontrole?.ok === false ? 'error' : 'ok',
-            text: `[voorcontrole] Пакет ${v.versie} (${v.bytes > 0 ? mb(v.bytes) : 'архів'}) підготовлено: ${v.voorbereider || 'GitHub'}`,
+            text: logMsg,
+            rawText: logMsg,
           },
         ],
         resumable: Boolean(v.pakketAanwezig),
@@ -286,18 +442,20 @@ export function bouwServerReleaseItems(opts: {
       const bewaardV = voorstellen.find((v) => (v.id === p.voorstelId || (p.versie && v.versie === p.versie)) && v.pakketAanwezig === true);
       const hervat = pogingActie(p) === 'hervatten' || Boolean(bewaardV);
       const stIdx = bepaalConveyorIndexVanPoging(p.etappe);
-      const bron = bepaalBronMerk(p.voorbereider || '', 'passkey');
+      const bron = bepaalBronMerk(p.voorbereider || '', 'passkey', lang);
       const ag = bepaalAgentMerk(bewaardV?.pakketMeta?.agent || 'antigravity');
       const pct = Math.max(5, Math.min(95, Number(p.procent || 0) || (stIdx + 1) * 12));
       const stepTimes = ['', '', '', '', '', '', '', ''];
       const stepDurs = ['', '', '', '', '', '', '', ''];
       stepTimes[stIdx] = tijdKort(lang, p.tijd);
       stepDurs[stIdx] = tr(lang, 'обрив', 'afgebroken');
+      const rawLine = `[${p.etappe || 'poging'}] ${oorzaak.waarom}`;
       return {
         id: `poging-${p.id}`,
         uitrolSleutel: `poging:${p.id}`,
         voorstelId: bewaardV?.id || p.voorstelId || '',
         isRealServerItem: true,
+        pakketBewaard: Boolean(bewaardV?.pakketAanwezig),
         seq,
         version: p.versie || tr(lang, 'версія невідома', 'versie onbekend'),
         kind: 'afgebroken',
@@ -308,8 +466,8 @@ export function bouwServerReleaseItems(opts: {
         source: bron.source,
         sourceBrand: bron.sourceBrand,
         method: etappeTekst(lang, p.etappe),
-        preparer: p.voorbereider || 'Власник',
-        author: bewaardV?.pakketMeta?.auteur || p.voorbereider || 'Павло Тарасевич',
+        preparer: p.voorbereider || tr(lang, 'Власник', 'Eigenaar'),
+        author: bewaardV?.pakketMeta?.auteur || p.voorbereider || data.ik?.naam || 'Павло Тарасевич',
         agent: ag.agent,
         agentLabel: ag.agentLabel,
         approver: '—',
@@ -335,7 +493,8 @@ export function bouwServerReleaseItems(opts: {
             time: tijdKort(lang, p.tijd),
             tag: 'stop',
             lvl: 'warn',
-            text: `[${p.etappe || 'poging'}] ${oorzaak.waarom}`,
+            text: rawLine,
+            rawText: rawLine,
           },
         ],
         resumable: hervat,
@@ -347,20 +506,22 @@ export function bouwServerReleaseItems(opts: {
     const r = entry.run;
     const v = voorstellen.find((x) => (r.voorstelId && x.id === r.voorstelId) || (r.versie && x.versie === r.versie));
     const meta = v?.pakketMeta;
-    const bron = bepaalBronMerk(r.voorbereider || v?.voorbereider || '', r.methode);
+    const bron = bepaalBronMerk(r.voorbereider || v?.voorbereider || '', r.methode, lang);
     const ag = bepaalAgentMerk(meta?.agent || 'antigravity');
     const stIdx = bepaalConveyorIndexVanRun(r);
     const isActieveVersie = r.staat === 'klaar' && (!klaarGezien && (!actieveVersie || r.versie === actieveVersie));
     if (r.staat === 'klaar') klaarGezien = true;
 
     let kind: RuntimeReleaseItem['kind'] = 'klaar';
-    let statusLabel = 'На сайті зараз';
+    let statusLabel = tr(lang, 'На сайті зараз', 'Live op de site');
     if (r.staat === 'bezig') {
       kind = 'bezig';
       statusLabel = `${tr(lang, 'Триває', 'Bezig')} · ${Math.round(r.pct || 0)}%`;
     } else if (r.staat === 'klaar') {
       kind = 'klaar';
-      statusLabel = isActieveVersie ? 'На сайті зараз' : 'Замінено новішим';
+      statusLabel = isActieveVersie
+        ? tr(lang, 'На сайті зараз', 'Live op de site')
+        : tr(lang, 'Замінено новішим', 'Vervangen door nieuwere');
     } else if (r.staat === 'afgebroken') {
       kind = 'afgebroken';
       statusLabel = `${tr(lang, 'Перервано', 'Afgebroken')} · ${Math.round(r.pct || 0)}%`;
@@ -394,32 +555,40 @@ export function bouwServerReleaseItems(opts: {
 
     const basisLogs: RuntimeLogRegel[] = [];
     if (r.reden) {
+      const vertReden = vertaalRegel(r.reden, lang);
       basisLogs.push({
         nr: 1,
         time: tijdKort(lang, r.geeindigd || r.bijgewerkt || r.gestart),
-        tag: 'installeer',
+        tag: tagUitLogTekst(r.reden),
         lvl: r.staat === 'klaar' ? 'ok' : 'error',
-        text: r.reden,
+        text: vertReden.tekst,
+        rawText: r.reden,
+        vertaald: vertReden.vertaald,
       });
     }
     if (Array.isArray(r.context)) {
       r.context.forEach((regelTekst, cIdx) => {
+        const vertCtx = vertaalRegel(regelTekst, lang);
         basisLogs.push({
           nr: cIdx + 2,
           time: tijdKort(lang, r.bijgewerkt || r.gestart),
           tag: tagUitLogTekst(regelTekst),
           lvl: /FOUT|ERROR/i.test(regelTekst) ? 'error' : 'info',
-          text: regelTekst,
+          text: vertCtx.tekst,
+          rawText: regelTekst,
+          vertaald: vertCtx.vertaald,
         });
       });
     }
     if (basisLogs.length === 0) {
+      const defLine = (lang === 'uk' ? r.uk : r.nl) || tr(lang, `Випуск ${r.versie || r.id}`, `Release ${r.versie || r.id}`);
       basisLogs.push({
         nr: 1,
         time: tijdKort(lang, r.gestart),
         tag: 'installeer',
         lvl: r.staat === 'klaar' ? 'ok' : r.staat === 'mislukt' ? 'error' : 'info',
-        text: (lang === 'uk' ? r.uk : r.nl) || `Випуск ${r.versie || r.id}`,
+        text: defLine,
+        rawText: defLine,
       });
     }
 
@@ -429,15 +598,19 @@ export function bouwServerReleaseItems(opts: {
 
     const testsTxt =
       v && typeof v.tests?.geslaagd === 'number'
-        ? `${v.tests.geslaagd}/${(v.tests.geslaagd || 0) + (v.tests.mislukt || 0)} пройдено`
-        : v?.tests?.samenvatting || (r.staat === 'klaar' ? 'Перевірено' : '—');
+        ? `${v.tests.geslaagd}/${(v.tests.geslaagd || 0) + (v.tests.mislukt || 0)} ${tr(lang, 'пройдено', 'geslaagd')}`
+        : v?.tests?.samenvatting || (r.staat === 'klaar' ? tr(lang, 'Перевірено', 'Gecontroleerd') : '—');
     const riskTxt = v?.voorcontrole
       ? v.voorcontrole.fouten > 0
-        ? `Критичний · помилок: ${v.voorcontrole.fouten}`
+        ? `${tr(lang, 'Критичний · помилок:', 'Kritiek · fouten:')} ${v.voorcontrole.fouten}`
         : v.voorcontrole.waarschuwingen > 0
-          ? `Помірний · попереджень: ${v.voorcontrole.waarschuwingen}`
-          : 'Низький · 0 зауважень'
-      : 'Низький';
+          ? `${tr(lang, 'Помірний · попереджень:', 'Matig · waarschuwingen:')} ${v.voorcontrole.waarschuwingen}`
+          : tr(lang, 'Низький · 0 зауважень', 'Laag · 0 opmerkingen')
+      : tr(lang, 'Низький', 'Laag');
+
+    const rawSub = isActieveVersie
+      ? tr(lang, 'Активна версія на сервері', 'Actieve versie op de server')
+      : (lang === 'uk' ? r.uk : r.nl) || (r.reden ? vertaalRegel(r.reden, lang).tekst : '');
 
     return {
       id: `run-${r.id}`,
@@ -445,23 +618,23 @@ export function bouwServerReleaseItems(opts: {
       rawRunId: r.id,
       voorstelId: bewaardVoorstel?.id || r.voorstelId || v?.id || '',
       isRealServerItem: true,
+      pakketBewaard: Boolean(r.pakket?.bewaard || bewaardVoorstel?.pakketAanwezig),
+      githubReleaseUrl: r.github?.url || '',
       seq,
       version: r.versie || r.release || '—',
       kind,
       statusLabel,
       stageIndex: stIdx,
-      stageSub: isActieveVersie
-        ? 'Активна версія на сервері'
-        : (lang === 'uk' ? r.uk : r.nl) || (r.reden ?? ''),
+      stageSub: rawSub,
       pct: r.staat === 'klaar' ? 100 : Math.max(0, Math.min(100, Math.round(r.pct || 0))),
       source: bron.source,
       sourceBrand: bron.sourceBrand,
       method: methodeTekst(lang, r.methode),
       preparer: r.voorbereider || v?.voorbereider || 'GitHub',
-      author: meta?.auteur || r.voorbereider || 'Павло Тарасевич',
+      author: meta?.auteur || r.voorbereider || data.ik?.naam || 'Павло Тарасевич',
       agent: ag.agent,
       agentLabel: ag.agentLabel,
-      approver: r.goedgekeurdDoor || v?.beslistDoor || r.wie || 'Павло Тарасевич',
+      approver: r.goedgekeurdDoor || v?.beslistDoor || r.wie || data.ik?.naam || 'Павло Тарасевич',
       when: datum(lang, r.gestart),
       duration: runDuur(r, lang),
       size: (r.bytes || r.pakket?.grootte || v?.bytes || 0) > 0 ? mb(r.bytes || r.pakket?.grootte || v?.bytes || 0) : '—',
@@ -652,5 +825,26 @@ export const uitrolOpmerkingenApi = {
         uitrolSleutel,
       })
     ).data as { ok: boolean; aanpassingenTeller: number };
+  },
+
+  async verkennenOpslaan(
+    context: Record<string, unknown>,
+    payload: {
+      sleutel?: string;
+      soort?: string;
+      titelUk: string;
+      titelNl?: string;
+      samenvattingUk?: string;
+      samenvattingNl?: string;
+      inhoud: string;
+      etiketten?: string[];
+    },
+  ) {
+    return (
+      await api.post('/api/owner/uitrol/opmerkingen/verkennen-opslaan', {
+        ...context,
+        ...payload,
+      })
+    ).data as { ok: boolean; artefact: UitrolVerkennenArtefact };
   },
 };

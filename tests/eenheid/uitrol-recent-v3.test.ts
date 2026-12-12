@@ -11,9 +11,14 @@ import {
   opmerkingPlaatsen,
   resetUitrolOpmerkingenGeheugenVoorTests,
   verkennenArtefactAanpassen,
+  verkennenArtefactOpslaan,
   verkennenArtefactenLijst,
 } from '../../backend/uitrol-opmerkingen';
-import { bouwServerReleaseItems, converteerServerRegels } from '../../src/uitrol/recent-v3/uitrol-recent-v3-adapter';
+import {
+  bouwReeleDeelnemers,
+  bouwServerReleaseItems,
+  converteerServerRegels,
+} from '../../src/uitrol/recent-v3/uitrol-recent-v3-adapter';
 import type { Overzicht, Run } from '../../src/uitrol/types';
 import type { PogingUit } from '../../shared/uitrol-pogingen';
 
@@ -196,12 +201,66 @@ export async function main(): Promise<number> {
     );
 
     const logRegels = converteerServerRegels(
-      [{ nr: 7, tijd: '2026-12-12T09:00:00Z', niveau: 'ok', tekst: '[migraties] 0383_uitrol_recent_v3 voltooid' }],
+      [
+        { nr: 7, tijd: '2026-12-12T09:00:00Z', niveau: 'ok', tekst: '[migraties] 0383_uitrol_recent_v3 voltooid' },
+        { nr: 8, tijd: '2026-12-12T09:00:05Z', niveau: 'ok', tekst: '[installeer] migraties uitvoeren…' },
+      ],
       'uk',
     );
     check(
-      'converteerServerRegels витягує тег [migraties] і рівень ok',
-      logRegels.length === 1 && logRegels[0].tag === 'migraties' && logRegels[0].lvl === 'ok',
+      'converteerServerRegels витягує тег, перекладає [installeer] українською через vertaalRegel і зберігає оригінал у .rawText',
+      logRegels.length === 2 &&
+        logRegels[0].tag === 'migraties' &&
+        logRegels[0].lvl === 'ok' &&
+        logRegels[1].vertaald === true &&
+        logRegels[1].text.includes('виконання міграцій') &&
+        Boolean(logRegels[1].rawText && logRegels[1].rawText.includes('migraties uitvoeren')),
+    );
+
+    // 3b. UITROL-008: Чиста нідерландська локалізація адаптера (0 кирилиці в статусних підписах) та реальні учасники без демо-персонажів
+    const itemsNl = bouwServerReleaseItems({
+      lang: 'nl',
+      recent: nepRuns,
+      pogingen: nepPogingen,
+      data: nepOverzicht,
+      actieveRun: null,
+    });
+    check(
+      'bouwServerReleaseItems (nl): статуси випусків чисто нідерландською без кирилиці',
+      itemsNl[0].statusLabel === 'Wacht op Passkey' &&
+        itemsNl[1].statusLabel === 'Live op de site' &&
+        !/[А-Яа-яІіЇїЄєҐґ]/.test(`${itemsNl[0].statusLabel} ${itemsNl[1].statusLabel} ${itemsNl[1].risk} ${itemsNl[1].tests}`),
+    );
+    const reeleDeelnemers = bouwReeleDeelnemers({
+      ...nepOverzicht,
+      beleid: {
+        tegels: [
+          { slug: 'antigravity', naam: 'Antigravity', modus: 'always', verbindingen: { technisch: 1, algemeen: 1 } } as never,
+        ],
+      } as never,
+    });
+    check(
+      'bouwReeleDeelnemers повертає лише реального власника й активних агентів без жодних вигаданих профілів',
+      reeleDeelnemers.length === 2 &&
+        reeleDeelnemers[0].name === 'Павло Тарасевич' &&
+        reeleDeelnemers[1].isAiAgent === true &&
+        !JSON.stringify(reeleDeelnemers).includes('Марія') &&
+        !JSON.stringify(reeleDeelnemers).includes('Олександр') &&
+        !JSON.stringify(reeleDeelnemers).includes('Іван'),
+    );
+
+    const opgeslagenArt = await verkennenArtefactOpslaan(eigenaar, {
+      soort: 'checklist',
+      titelUk: 'Перевірка цілісності релізу UITROL-008',
+      titelNl: 'Integriteitscontrole release UITROL-008',
+      inhoud: '1. Перевірити SHA-256\n2. Звірити health-check',
+      etiketten: ['uitrol-008', 'sha256'],
+    });
+    check(
+      'verkennenArtefactOpslaan зберігає нове напрацювання в каталозі «Огляд» і стартовий каталог не містить вигаданих імен',
+      Boolean(opgeslagenArt.artefact.id) &&
+        !JSON.stringify(verkennenVoor.artefacten).includes('Марія Сидоренко') &&
+        !JSON.stringify(verkennenVoor.artefacten).includes('Олександр Коваль'),
     );
 
     // 4. Перевірка повної заміни старого блоку в BeheerUitrolWeergave.tsx, REESTR-LOGO-001 та мобільного спливного розширення #ut-mob-expand-confirm
@@ -232,6 +291,42 @@ export async function main(): Promise<number> {
         recentCss.includes('#ut-mob-expand-confirm') &&
         recentCss.includes('z-index: 10055') &&
         recentCss.includes('#ut-mob-expand-confirm[data-state="success"]'),
+    );
+
+    // 5. UITROL-008: Кастомний двомовний календар/час (без системних <input type="date|time">), ізоляція CSS, контейнер 606px, продуктивність і месенджери
+    const v3BlokTsx = readFileSync(join(root, 'src/uitrol/recent-v3/UitrolRecentV3Blok.tsx'), 'utf8');
+    check(
+      'UITROL-008: #ut-schedule-send-pop використовує власний двомовний календар і 24-год пікер часу з кнопкою Застосувати / Instellen (без системних input[type=date|time])',
+      runtimeTs.includes('ut-sched-picker-card') &&
+        runtimeTs.includes('data-sched-picker-apply="true"') &&
+        runtimeTs.includes("uiText('Застосувати', 'Instellen')") &&
+        !runtimeTs.includes('id="ut-sched-date-inp"') &&
+        !runtimeTs.includes('id="ut-sched-time-inp"'),
+    );
+    check(
+      'UITROL-008: термінал має перемикач «Оригінал» (term-orig-toggle), месенджери Telegram/WhatsApp/Slack/Microsoft Teams проходять через <Merk>, а спливні вікна заморожують позицію при наведенні',
+      runtimeTs.includes('data-action="term-orig-toggle"') &&
+        runtimeTs.includes("id: 'telegram', lbl: 'Telegram'") &&
+        runtimeTs.includes("id: 'whatsapp', lbl: 'WhatsApp'") &&
+        runtimeTs.includes("id: 'slack', lbl: 'Slack'") &&
+        runtimeTs.includes("id: 'teams', lbl: 'Microsoft Teams'") &&
+        merkBridgeTsx.includes("teams: { slug: 'microsoftteams'") &&
+        runtimeTs.includes('ctx.lockedPlacement'),
+    );
+    check(
+      'UITROL-008: CSS ізолює primitieven.css (details > summary::after, min-height: 0), ховає дубль дзвіночка в реальному хабі та має @container ut-v3 (max-width: 780px)',
+      recentCss.includes('details > summary::after') &&
+        recentCss.includes('container-name: ut-v3') &&
+        recentCss.includes('@container ut-v3 (max-width: 780px)') &&
+        recentCss.includes('[data-real-hub="true"] #btn-site-notif-bell'),
+    );
+    check(
+      'UITROL-008: UitrolRecentV3Blok спостерігає лише class і data-theme (без style), дедуплікує опитування через serverItemsFingerprint і синхронізується з CANONICAL_NOTICE_EVENT',
+      v3BlokTsx.includes("attributeFilter: ['class', 'data-theme']") &&
+        !v3BlokTsx.includes("'style'") &&
+        v3BlokTsx.includes('serverItemsFingerprint') &&
+        v3BlokTsx.includes('CANONICAL_NOTICE_EVENT') &&
+        v3BlokTsx.includes('isRealHubMode: true'),
     );
   } finally {
     if (oudeDbUrl !== undefined) process.env.DATABASE_URL = oudeDbUrl;

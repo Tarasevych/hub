@@ -10,9 +10,10 @@ import type { ReleaseVergelijking, ReleaseWijzigingItem, SelectiefTerugdraaiPlan
 type Props = {
   lang: Lang;
   context: Record<string, unknown>;
+  initVersie?: string;
 };
 
-export default function SelectiefTerugdraaien({ lang, context }: Props) {
+export default function SelectiefTerugdraaien({ lang, context, initVersie }: Props) {
   const [actieveVersie, setActieveVersie] = useState('');
   const [releases, setReleases] = useState<ReleaseWijzigingItem[]>([]);
   const [laadt, setLaadt] = useState(false);
@@ -47,6 +48,15 @@ export default function SelectiefTerugdraaien({ lang, context }: Props) {
   }, [context, lang]);
 
   useEffect(() => { void laden(); }, [laden]);
+
+  useEffect(() => {
+    if (!initVersie) return;
+    void openVergelijk(initVersie);
+    window.setTimeout(() => {
+      document.getElementById('ut-sel-titel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 90);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initVersie]);
 
   const openVergelijk = async (versie: string) => {
     setGekozen(versie);

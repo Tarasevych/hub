@@ -1165,8 +1165,8 @@ const STANDAARD_VERKENNEN_ARTEFACTEN: ReadonlyArray<Omit<UitrolVerkennenArtefact
     samenvattingUk: 'Послідовна перевірка ідемпотентності, обмежень таблиці feature_flags (<= 300) та FORCE ROW LEVEL SECURITY.',
     samenvattingNl: 'Stapsgewijze controle van idempotentie, feature_flags-grenzen (<= 300) en FORCE ROW LEVEL SECURITY.',
     inhoud: '1. Два послідовні прогони міграції на чистій схемі\n2. Перевірка char_length(omschrijving) <= 300\n3. Відмова доступу для ролі mijnruimte_app',
-    auteurId: 'admin',
-    auteurNaam: 'Олександр Коваль',
+    auteurId: 'owner',
+    auteurNaam: 'Павло Тарасевич',
     etiketten: ['postgresql', 'rls', 'міграції'],
     aanpassingenTeller: 7,
   },
@@ -1178,8 +1178,8 @@ const STANDAARD_VERKENNEN_ARTEFACTEN: ReadonlyArray<Omit<UitrolVerkennenArtefact
     samenvattingUk: 'Швидка діагностика готових з’єднань тунелю, статусу служби systemd та відповіді живої версії.',
     samenvattingNl: 'Snelle diagnose van actieve tunnelverbindingen, systemd-status en antwoord van de live versie.',
     inhoud: 'cloudflared tunnel ingress validate\nsystemctl is-active cloudflared mijn-ruimte\ncurl -fsS https://hub.tarasevych.com/api/version',
-    auteurId: 'moderator',
-    auteurNaam: 'Марія Сидоренко',
+    auteurId: 'antigravity',
+    auteurNaam: 'Antigravity',
     etiketten: ['cloudflared', 'systemd', 'здоров’я'],
     aanpassingenTeller: 5,
   },
@@ -1228,8 +1228,12 @@ export async function verkennenArtefactenLijst(): Promise<{ artefacten: UitrolVe
         samenvattingUk: String(r.samenvatting_uk || ''),
         samenvattingNl: String(r.samenvatting_nl || ''),
         inhoud: String(r.inhoud || ''),
-        auteurId: String(r.auteur_id || 'owner'),
-        auteurNaam: String(r.auteur_naam || ''),
+        auteurId: ['admin', 'moderator', 'user'].includes(String(r.auteur_id || '')) && ['Олександр Коваль', 'Марія Сидоренко', 'Іван Мельник'].includes(String(r.auteur_naam || ''))
+          ? 'owner'
+          : String(r.auteur_id || 'owner'),
+        auteurNaam: ['Олександр Коваль', 'Марія Сидоренко', 'Іван Мельник'].includes(String(r.auteur_naam || ''))
+          ? 'Павло Тарасевич'
+          : String(r.auteur_naam || 'Павло Тарасевич'),
         etiketten: Array.isArray(r.etiketten) ? r.etiketten.map((x: unknown) => String(x)) : [],
         aanpassingenTeller: Number(r.aanpassingen_teller || 0),
         bijgewerktOp: r.bijgewerkt_op ? new Date(r.bijgewerkt_op as string).toISOString() : nuIso,
@@ -1279,6 +1283,84 @@ export async function verkennenArtefactAanpassen(
     aanpassingenTeller: teller,
   });
   return { ok: true, sleutel, aanpassingenTeller: teller };
+}
+
+/** UITROL-008: Збереження нового або адаптованого напрацювання у БД: POST /api/owner/uitrol/opmerkingen/verkennen-opslaan */
+export async function verkennenArtefactOpslaan(
+  acteur: OpmerkingActeur,
+  invoer: Record<string, unknown>,
+): Promise<{ ok: boolean; artefact: UitrolVerkennenArtefact }> {
+  const titelUk = schoon(invoer.titelUk || invoer.titel, 220);
+  const titelNl = schoon(invoer.titelNl || titelUk, 220);
+  const inhoud = schoon(invoer.inhoud, 16000);
+  if (!titelUk || !inhoud) fout('ONGELDIGE_INVOER', 400);
+  const soortRaw = String(invoer.soort || 'config');
+  const soort = (['config', 'checklist', 'prompt', 'script'].includes(soortRaw) ? soortRaw : 'config') as UitrolVerkennenArtefact['soort'];
+  const samenvattingUk = schoon(invoer.samenvattingUk || invoer.samenvatting || titelUk, 600);
+  const samenvattingNl = schoon(invoer.samenvattingNl || samenvattingUk, 600);
+  const sleutel = schoon(invoer.sleutel, 120) || `art-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
+  const auteurNaam = schoon(acteur.naam || acteur.email || 'Павло Тарасевич', 160);
+  const etiketten = Array.isArray(invoer.etiketten)
+    ? invoer.etiketten.map((x) => schoon(x, 36)).filter(Boolean).slice(0, 8)
+    : [];
+  const nuIso = new Date().toISOString();
+
+  let id: string = randomUUID();
+  let aanpassingenTeller = 1;
+  if (await heeftVerkennenTabel()) {
+    const { rows } = await sys().query(
+      `INSERT INTO app.uitrol_verkennen_artefacten
+        (sleutel, soort, titel_uk, titel_nl, samenvatting_uk, samenvatting_nl, inhoud, auteur_id, auteur_naam, etiketten, aanpassingen_teller)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, 1)
+       ON CONFLICT (sleutel) DO UPDATE
+         SET titel_uk = EXCLUDED.titel_uk,
+             titel_nl = EXCLUDED.titel_nl,
+             samenvatting_uk = EXCLUDED.samenvatting_uk,
+             samenvatting_nl = EXCLUDED.samenvatting_nl,
+             inhoud = EXCLUDED.inhoud,
+             bijgewerkt_op = now(),
+             aanpassingen_teller = app.uitrol_verkennen_artefacten.aanpassingen_teller + 1
+       RETURNING id, aanpassingen_teller`,
+      [sleutel, soort, titelUk, titelNl, samenvattingUk, samenvattingNl, inhoud, acteur.id, auteurNaam, JSON.stringify(etiketten)],
+    );
+    if (rows[0]?.id) id = String(rows[0].id);
+    if (rows[0]?.aanpassingen_teller) aanpassingenTeller = Number(rows[0].aanpassingen_teller);
+  } else {
+    geheugenVerkennen.set(sleutel, {
+      id,
+      sleutel,
+      soort,
+      titelUk,
+      titelNl,
+      samenvattingUk,
+      samenvattingNl,
+      inhoud,
+      auteurId: acteur.id,
+      auteurNaam,
+      etiketten,
+      aanpassingenTeller,
+      bijgewerktOp: nuIso,
+    });
+  }
+  await auditeer(acteur.id, 'owner.uitrol.verkennen.opslaan', { sleutel, soort });
+  return {
+    ok: true,
+    artefact: {
+      id,
+      sleutel,
+      soort,
+      titelUk,
+      titelNl,
+      samenvattingUk,
+      samenvattingNl,
+      inhoud,
+      auteurId: acteur.id,
+      auteurNaam,
+      etiketten,
+      aanpassingenTeller,
+      bijgewerktOp: nuIso,
+    },
+  };
 }
 
 /** Допоміжне очищення пам’яті для модульних випробувань. */

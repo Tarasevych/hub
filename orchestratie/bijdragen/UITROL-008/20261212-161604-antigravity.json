@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "UITROL-008/20261212-161604-antigravity",
+  "taakId": "UITROL-008",
+  "tijd": "2026-12-12T16:16:04.853Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Neon (Thinking effort: Medium / High / Extra High)",
+      "bron": "auteur"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Усунено гальмування MutationObserver і фонового опитування, ізольовано primitieven.css із контейнерними правилами @container ut-v3 для колонки 606 пкс і мобільного 360 пкс, підключено емблеми месенджерів <Merk>, реальні облікові записи, серверні маршрути та заморожування спливних вікон під курсором",
+    "nl": "Vertraging van MutationObserver en achtergrondpolling verholpen, primitieven.css geïsoleerd met @container ut-v3 voor 606 px en 360 px, messengerlogo's via <Merk>, echte serverroutes en bevriezing van meldingen onder de cursor gekoppeld"
+  },
+  "tak": "fix/uitrol-008-recent-v3-volledig-20261212-171000",
+  "pr": null
+}

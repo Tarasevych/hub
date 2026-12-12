@@ -300,6 +300,33 @@ export async function archievenOpruimen(eigenaar: { id: string; email?: string }
   return { ...(await archiefOverzicht()), verwijderd: weg.length, verwijderdBytes: bytes };
 }
 
+/** Verwijdert het bewaarde archief van één specifieke run (nooit de actieve release). Run-rij en sha256 blijven in de geschiedenis. */
+export async function archiefVanRunVerwijderen(eigenaar: { id: string; email?: string }, runId: string) {
+  if (!RUN_ID.test(runId)) throw new GithubFout('RUN_ONGELDIG', 400);
+  const run = await runRij(runId);
+  if (!run) throw new GithubFout('RUN_ONBEKEND', 404);
+  const actief = await sys().query(`SELECT versie FROM app.uitrol_runs WHERE staat = 'klaar' AND versie <> '' ORDER BY geeindigd_op DESC NULLS LAST LIMIT 1`).then((r) => String(r.rows[0]?.versie || '')).catch(() => '');
+  if (run.versie && actief && run.versie === actief) {
+    throw new GithubFout('ACTIEVE_RELEASE_BESCHERMD', 409);
+  }
+  const arch = await archiefVanRun(runId);
+  if (!arch) {
+    await sys().query(`UPDATE app.uitrol_runs SET pakket_pad = '' WHERE id = $1`, [run.id]);
+    throw new GithubFout('ARCHIEF_NIET_BEWAARD', 404);
+  }
+  await unlink(arch.pad).catch(() => undefined);
+  await unlink(`${arch.pad}.sha256`).catch(() => undefined);
+  await sys().query(`UPDATE app.uitrol_runs SET pakket_pad = '' WHERE id = $1 OR pakket_pad = $2`, [run.id, arch.pad]);
+  await schrijfBeheerAudit({
+    actor: eigenaar,
+    actie: 'owner.uitrol.pakket.opgeruimd',
+    doel: { soort: 'release', id: arch.versie },
+    details: { run: runId, verwijderd: [arch.versie], bytes: arch.grootte },
+    service: 'admin',
+  });
+  return { ok: true, versie: arch.versie, verwijderdBytes: arch.grootte, archief: await archiefOverzicht() };
+}
+
 // ------------------------------------------------------------------------------------------------ eenmalige downloadlinks
 export const DOWNLOAD_SEC = 300;
 const links = new Map<string, { userId: string; runId: string; tot: number }>();
@@ -383,6 +410,7 @@ export function uitrolGithubRoutes(deps: GithubRouteDeps): Record<string, Router
       r.headers = { ...r.headers, 'X-Pakket-Sha256': arch.sha256 };
       return r;
     })],
+    'POST /api/owner/uitrol/pakket/:runId/verwijderen': [eigenaar({ sterk: true }, async (c, a) => archiefVanRunVerwijderen(wie(a), String(c.params?.runId || '')))],
     'POST /api/owner/uitrol/pakketten/opruimen': [eigenaar({ sterk: true }, async (c, a) => archievenOpruimen(wie(a), lichaam(c.body).bewaar))],
   };
 }

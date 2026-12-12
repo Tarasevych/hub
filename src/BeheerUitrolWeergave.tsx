@@ -73,6 +73,8 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const [openRun, setOpenRun] = useState('');
   const [logRun, setLogRun] = useState('');
   const [stroomVersie, setStroomVersie] = useState('');
+  const [selectiefVersie, setSelectiefVersie] = useState('');
+  const [noticeHover, setNoticeHover] = useState(false);
   const [recent, setRecent] = useState<Run[]>([]);
   // Pogingen die niet tot een installatie kwamen (migratie 0081). Ze staan NIET in app.uitrol_runs: een afbreking in de browser
   // (leesfout van de schijf, netwerk weg, tabblad gesloten) heeft nooit een run op de server gestart. Zonder deze lijst bleef
@@ -133,8 +135,12 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
   }, [laden, actiefGoedgekeurd, notice?.herstart, herstartGaande]);
 
-  // Een succesmelding verdwijnt na 12 s; een herstartmelding (502) ook zodra de volgende poging slaagt (zie laden()).
-  useEffect(() => { if (!notice?.ok) return; const t = window.setTimeout(() => setNotice(null), 12000); return () => window.clearTimeout(t); }, [notice]);
+  // Een succesmelding verdwijnt na 12 s (gepauzeerd zolang de cursor of focus op .ut-notice staat); een herstartmelding (502) zodra de volgende poging slaagt.
+  useEffect(() => {
+    if (!notice?.ok || noticeHover) return undefined;
+    const t = window.setTimeout(() => setNotice(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [notice, noticeHover]);
 
   const recenteLaden = useCallback(async (aantal = 5) => {
     const seq = ++recentSeq.current;
@@ -314,7 +320,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
       <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(tab === 'log' ? 50 : 5); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
     </header>
 
-    {(notice || herhaal) && <div className='ut-melding' role='status'>
+    {(notice || herhaal) && <div className='ut-melding' role='status' onMouseEnter={() => setNoticeHover(true)} onMouseLeave={() => setNoticeHover(false)} onFocus={() => setNoticeHover(true)} onBlur={() => setNoticeHover(false)}>
       {notice && <p className='ut-notice' data-ok={notice.ok} data-herstart={notice.herstart || undefined}><span>{notice.text}</span><button type='button' className='ut-notice-x' aria-label={tr(lang, 'Закрити повідомлення', 'Melding sluiten')} onClick={() => setNotice(null)}><X aria-hidden='true' /></button></p>}
       {herhaal && <button type='button' className='ut-knop ut-knop-primair' disabled={!!busy} onClick={() => { const run = herhaal; void doe('herhaal', run); }}><Fingerprint aria-hidden='true' />{tr(lang, 'Підтвердити ключем доступу ще раз', 'Passkey opnieuw bevestigen')}</button>}
     </div>}
@@ -376,6 +382,15 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
                   if (id) setOpenRun(id);
                   setTab('historie');
                 }}
+                onOpenStroom={(versie) => naarStroom(versie)}
+                onOpenRollback={(versie) => {
+                  setSelectiefVersie(versie);
+                  setTab('historie');
+                }}
+                onChanged={() => {
+                  void laden(true);
+                  void recenteLaden(5);
+                }}
                 onResumePackage={(hervat, voorstelId) => naarUploadPoging(hervat, voorstelId || '')}
                 onApproveVoorstel={(voorstelId) => goedkeurenId(voorstelId)}
                 onStoppen={stoppen}
@@ -422,7 +437,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
       {/* Eén tijdlijn (22.10.2026): runs, afgebroken pogingen én pakketten die niet tot installatie kwamen staan samen op datum (src/uitrol/Geschiedenis.tsx). */}
       {tab === 'historie' && <>
-        <SelectiefTerugdraaien lang={lang} context={context} />
+        <SelectiefTerugdraaien lang={lang} context={context} initVersie={selectiefVersie} />
         <Geschiedenis lang={lang} context={context} openId={openRun} onOpenId={setOpenRun} naarUpload={naarUploadPoging} data={data} v2={v2} naarLog={openLog} naarDiagnose={() => setTab('diagnose')} naarStroom={naarStroom} />
       </>}
 

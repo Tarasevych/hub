@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "UITROL-008/20261212-161601-claude",
+  "taakId": "UITROL-008",
+  "tijd": "2026-12-12T16:16:01.658Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "claude",
+    "platform": "Claude",
+    "model": {
+      "id": "Claude Sonnet 5 (Середній / Medium)",
+      "bron": "auteur"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Коригування й уточнення задач промпту, вимог двомовності uk/nl та критеріїв приймання для доопрацювання UITROL-008",
+    "nl": "Bijstelling van prompttaken, tweetaligheidseisen uk/nl en acceptatiecriteria voor UITROL-008"
+  },
+  "tak": "fix/uitrol-008-recent-v3-volledig-20261212-171000",
+  "pr": null
+}

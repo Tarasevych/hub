@@ -54,9 +54,40 @@
   box-shadow: none;
   transform: none;
 }
+.ut-recent-v3-root {
+  container-type: inline-size;
+  container-name: ut-v3;
+  min-width: 0;
+  max-width: 100%;
+}
+.ut-recent-v3-root[data-real-hub="true"] #btn-site-notif-bell {
+  display: none !important;
+}
 .ut-recent-v3-root #block-footer.ut-footer-bar {
   margin: 0;
   width: 100%;
+  max-width: none;
+}
+/* Ізоляція від глобальних правил src/ontwerp/primitieven.css (min-height: 44px/88px, подвійні шеврони details > summary::after) та src/index.css (.badge, footer) */
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
+  min-height: 0;
+}
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) details > summary {
+  min-height: 0;
+  list-style: none;
+}
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) details > summary::after,
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) details > summary::-webkit-details-marker,
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) details > summary::marker {
+  display: none !important;
+  content: none !important;
+}
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) .badge {
+  margin-top: 0;
+}
+:is(.ut-recent-v3-root, .ut-recent-v3-portal) footer:not(.ut-footer-bar) {
+  margin: 0;
+  width: auto;
   max-width: none;
 }
 .ut-recent-v3-root :is(h1, h2, h3, h4),
@@ -9823,3 +9854,162 @@
       transform: scaleX(var(--mob-exp-prog, 1));
     }
     #ut-mob-expand-confirm[data-state="success"] .ut-mob-exp-timer { opacity: 0; }
+
+    /* UITROL-008: Контейнерна адаптивність для двоколонкової сітки сайту (.ut-hoofdkolom ~606px при 1440px десктопі + бічна колонка 320px) */
+    .ut-recent-v3-root {
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: clip;
+    }
+    @container ut-v3 (max-width: 780px) {
+      #ut-ws-nav,
+      #view-releases-panel > header,
+      #block-footer,
+      #rows-pagination-bar {
+        flex-wrap: wrap !important;
+        max-width: 100%;
+      }
+      .ut-p-row-head {
+        align-items: center;
+        max-width: 100%;
+        overflow-x: clip;
+      }
+      .ut-p-row-btn {
+        flex-wrap: wrap !important;
+        row-gap: 5px !important;
+        column-gap: 6px !important;
+        max-width: 100%;
+      }
+      .ut-p-row-btn > span.truncate.flex-1 {
+        flex: 1 1 150px !important;
+        min-width: 120px !important;
+        max-width: 100%;
+      }
+      .ut-ver-copy {
+        min-width: 112px;
+        min-height: 24px !important;
+        max-height: 28px;
+      }
+      .ut-cmt-hdr-acts,
+      .ut-cmt-composer-toolbar,
+      .ut-cmt-composer-side,
+      .ut-cmt-bottom-row,
+      .ut-cmt-bulk-bar {
+        flex-wrap: wrap !important;
+        max-width: 100%;
+      }
+    }
+
+    /* UITROL-008: Двомовний календар і 24-годинний вибір часу у вікні відкладеного надсилання (#ut-schedule-send-pop) без системного обрізання */
+    #ut-schedule-send-pop {
+      width: min(356px, calc(100vw - 16px));
+      max-height: min(620px, calc(100dvh - 20px));
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+    .ut-sched-dt-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+      gap: 6px;
+    }
+    .ut-sched-field-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      min-height: 32px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 130ms ease, box-shadow 130ms ease;
+    }
+    .ut-sched-field-btn:hover,
+    .ut-sched-field-btn[data-active="true"] {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .ut-sched-picker-card {
+      margin-top: 6px;
+      padding: 9px;
+      border-radius: 11px;
+      border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border));
+      background: color-mix(in srgb, var(--card) 96%, var(--background));
+      box-shadow: 0 8px 22px rgba(2, 6, 23, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ut-sched-time-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ut-sched-hm-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 3px;
+      max-height: 148px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .ut-sched-hm-btn {
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: color-mix(in srgb, var(--foreground) 4%, var(--background));
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ut-sched-hm-btn:hover {
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: color-mix(in srgb, var(--primary) 10%, var(--background));
+    }
+    .ut-sched-hm-btn[data-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground, #ffffff);
+      font-weight: 700;
+    }
+    .ut-sched-apply-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .ut-sched-apply-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 28px;
+      padding: 4px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground, #ffffff);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      margin-left: auto;
+    }
+    .ut-sched-apply-btn:hover {
+      filter: brightness(1.06);
+    }
+    .ut-recent-v3-root [data-action="term-orig-toggle"] {
+      min-height: 24px !important;
+      max-height: 28px;
+    }

@@ -147,6 +147,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.uitrol.opmerking.exporteren': ['Виконано вибірковий експорт історії обговорення випуску', 'Selectieve export van uitrolbespreking uitgevoerd'],
   'owner.uitrol.opmerking.geheim_tonen': ['Тимчасово розкрито замасковане значення в обговоренні випуску', 'Gemaskeerde waarde in uitrolbespreking tijdelijk getoond'],
   'owner.uitrol.verkennen.aanpassen': ['Адаптовано напрацювання з огляду до випуску оновлення', 'Artefact uit verkenning aangepast voor uitrol'],
+  'owner.uitrol.verkennen.opslaan': ['Збережено напрацювання в каталозі огляду оновлень', 'Artefact opgeslagen in de verkenningscatalogus van uitrol'],
   'owner.uitrol.pakket.gedownload': ['Завантажено архів випуску', 'Release-archief gedownload'],
   'owner.uitrol.pakket.opgeruimd': ['Видалено старі архіви випусків', 'Oude release-archieven verwijderd'],
   'owner.uitrol.github.gepubliceerd': ['Випуск опубліковано на GitHub', 'Release gepubliceerd op GitHub'],

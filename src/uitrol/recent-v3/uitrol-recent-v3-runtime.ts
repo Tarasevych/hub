@@ -9,20 +9,26 @@ import type {
   UitrolVerkennenArtefact,
 } from '../../../shared/uitrol-opmerkingen';
 import type { Lang } from '../types';
-import type { RuntimeLogRegel, RuntimeReleaseItem } from './uitrol-recent-v3-adapter';
+import type { ReeleDeelnemer, RuntimeLogRegel, RuntimeReleaseItem } from './uitrol-recent-v3-adapter';
 
 export type UitrolRecentV3Bridge = {
   getLang: () => Lang;
   isDarkMode: () => boolean;
   getCurrentUserId: () => string;
+  isRealHubMode?: boolean;
   renderMerkBadgeHtml: (key: string, sizePx: number) => string;
   renderMerkGliefjeHtml: (key: string, sizePx: number) => string;
   renderMerkAvatarDataUri: (key: string, accentHex?: string) => string;
   onOpenHistorie?: () => void;
+  onOpenStroom?: (versie: string) => void;
   onItemExpanded?: (item: RuntimeReleaseItem) => void;
   onResumePackage?: (hervat: boolean, voorstelId: string) => void;
   onApproveVoorstel?: (voorstelId: string) => void;
   onStopOrReject?: (item: RuntimeReleaseItem, holdKind: string) => void;
+  onDownloadRelease?: (item: RuntimeReleaseItem) => Promise<{ ok: boolean; naam?: string; grootteMb?: number; fout?: string; fallbackUrl?: string }>;
+  onRollbackRelease?: (item: RuntimeReleaseItem) => void;
+  onDeleteServerArchive?: (item: RuntimeReleaseItem) => Promise<{ ok: boolean; bytes?: number; fout?: string }>;
+  onPublishCanonicalNotice?: (notif: Record<string, unknown>) => void;
   onCommentPosted?: (item: RuntimeReleaseItem, comment: Record<string, unknown>) => void;
   onCommentEdited?: (item: RuntimeReleaseItem, comment: Record<string, unknown>) => void;
   onCommentsDeleted?: (item: RuntimeReleaseItem, comments: Array<Record<string, unknown>>) => void;
@@ -34,8 +40,9 @@ export type UitrolRecentV3Bridge = {
 
 export type UitrolRecentV3Handle = {
   setLang: (lang: Lang) => void;
-  syncTheme: () => void;
+  syncTheme: (force?: boolean) => void;
   setCurrentUser: (user?: { id?: string; email?: string; naam?: string; foto?: string } | null) => void;
+  setRealAccounts: (accounts: ReeleDeelnemer[]) => void;
   setServerReleases: (items: RuntimeReleaseItem[]) => void;
   setRunLogLines: (
     itemId: string,
@@ -223,8 +230,6 @@ export function mountUitrolRecentV3Runtime(
         'Відповідальний інженер': 'Verantwoordelijke',
         'Оцінка ризику': 'Risicobeoordeling',
         'Мінімальний': 'Laag',
-        'Помірний': 'Matig',
-        'Високий': 'Hoog',
         'Готовність до проду': 'Productie-gereedheid',
         'Підтверджено бекап': 'Back-up geverifieerd',
         'Надіслати відповідь': 'Antwoord verzenden',
@@ -246,8 +251,11 @@ export function mountUitrolRecentV3Runtime(
         'Комбінована · PQC': 'Combo · PQC',
         'Ієрархічна · PQC': 'Hiërarchie · PQC',
         'Воронка · PQC': 'Trechter · PQC',
-        'Стовпець 1': 'Kolom 1',
         'Пн': 'Ma', 'Вт': 'Di', 'Ср': 'Wo', 'Чт': 'Do', 'Пт': 'Vr',
+        'Павло Тарасевич': 'Pavlo Tarasevych',
+        'Тарасевич Павло': 'Pavlo Tarasevych',
+        'Павло Т.': 'Pavlo T.',
+        'Можна перемикати «Групувати збої» у шапці або скопіювати всю серію одним кліком.': 'U kunt «Fouten groeperen» in de kop wisselen of de hele foutreeks met één klik kopiëren.',
         'Сервіс / ВМ': 'Service / VM',
         'Стабільність': 'Stabiliteit',
         'Перевірено вручну': 'Handmatig getest',
@@ -431,7 +439,34 @@ export function mountUitrolRecentV3Runtime(
         [/Обрати новий пакет/g, 'Nieuw pakket kiezen'],
         [/Опції рядка випуску/g, 'Opties voor uitgaveregel'],
         [/Артефакт GitHub Actions · /g, 'GitHub Actions-artefact · '],
+        [/PQC-001 · Демо тунелю (?:й перевірки здоров’я|та health-check) \(YouTube\)/g, 'PQC-001 · Tunnel- & gezondheidscontroledemo (YouTube)'],
         [/PQC-001 · Перевірка тунелю й Passkey \(YouTube\)/g, 'PQC-001 · Tunnel- & Passkey-controle (YouTube)'],
+        [/Потрібне схвалення \(діє 5 хв\)/g, 'Goedkeuring vereist (5 min geldig)'],
+        [/Повернуто на версію ([^\s(]+)/g, 'Teruggezet naar versie $1'],
+        [/Повернуто на ([^\s(]+)\s*\(діє до завершення #(\d+)\)/g, 'Teruggezet naar $1 (actief tot #$2 klaar is)'],
+        [/Повернуто на ([^\s(]+)/g, 'Teruggezet naar $1'],
+        [/Чернетка випуску #(\d+) \(ще не надіслано\)/g, 'Concept van release #$1 (nog niet verzonden)'],
+        [/Перехід із посилання в чаті/g, 'Geopend via link in chat'],
+        [/Перехід на мітку полотна/g, 'Geopend naar canvasmarkering'],
+        [/Відеопосилання/g, 'Videolink'],
+        [/Джерело інтеграції/g, 'Integratiebron'],
+        [/Вкладення листа/g, 'E-mailbijlage'],
+        [/Лист пошти/g, 'E-mailbericht'],
+        [/Вкладений лист/g, 'Ingesloten e-mail'],
+        [/Гілка GitHub/g, 'GitHub-branch'],
+        [/Журнал ключів GitHub App/g, 'Sleutellogboek GitHub App'],
+        [/Випуск #(\d+)/g, 'Release #$1'],
+        [/Звірка тунелю й лімітів сховища/g, 'Controle van tunnel en opslaglimieten'],
+        [/Підготовка постквантового ключа age1pq1 на тест/g, 'Voorbereiding postkwantumsleutel age1pq1 voor test'],
+        [/початок сесії обговорення безпеки/g, 'start van beveiligingsbespreking'],
+        [/при закінченні згадали тебе/g, 'aan het einde werd je vermeld'],
+        [/Замір \/api\/version та Passkey для/g, 'Meting /api/version en Passkey voor'],
+        [/Журнали cloudflared і systemd без помилок/g, 'Cloudflared- en systemd-logboeken zonder fouten'],
+        [/@Павло Т\./g, '@Pavlo T.'],
+        [/@Олександр К\./g, '@Oleksandr K.'],
+        [/@Марія С\./g, '@Mariia S.'],
+        [/@Іван М\./g, '@Ivan M.'],
+        [/@Всім/g, '@Iedereen'],
         [/Швидке перемикання symlink без даунтайму \(TikTok\)/g, 'Snelle symlink-omschakeling zonder downtime (TikTok)'],
         [/Огляд інтерфейсу розгортань v2 \(Instagram Reels\)/g, 'Overzicht uitrolinterface v2 (Instagram Reels)'],
         [/Стрім релізу та перевірка бекапів \(Facebook Watch\)/g, 'Releasestream en back-upcontrole (Facebook Watch)'],
@@ -454,7 +489,19 @@ export function mountUitrolRecentV3Runtime(
         [/^Параметр$/i, 'Parameter'],
         [/^Значення$/i, 'Waarde'],
         [/^Статус$/i, 'Status'],
-        [/^Зображення$/i, 'Afbeelding']
+        [/^Зображення$/i, 'Afbeelding'],
+        [/Павло Тарасевич/g, 'Pavlo Tarasevych'],
+        [/Тарасевич Павло/g, 'Pavlo Tarasevych'],
+        [/Павло Т\./g, 'Pavlo T.'],
+        [/^Сесія підготовки\s+/i, 'Voorbereidingssessie '],
+        [/^Скопійовано SHA-256\s*\(/i, 'SHA-256 gekopieerd ('],
+        [/^Скопійовано коміт\s*\(/i, 'Commit gekopieerd ('],
+        [/^Скопійовано версію\s+/i, 'Versie gekopieerd: '],
+        [/^Скопійовано\s+/i, 'Gekopieerd: '],
+        [/^Зімітовано серію збоїв\s+#(\d+)–#(\d+)\s+під лінією відкату\s+#(\d+):.*$/i, 'Foutreeks #$1–#$2 gesimuleerd onder terugdraairegel #$3: samengevouwen tot 1 regel. Klik om alle pogingen te tonen.'],
+        [/^Випуск\s+#(\d+)\s*·/i, 'Release #$1 ·'],
+        [/^Чернетка випуску\s+#(\d+)\s*\(ще не надіслано\)$/i, 'Concept van release #$1 (nog niet verzonden)'],
+        [/^Перехід із посилання в чаті$/i, 'Geopend vanuit chatkoppeling']
       ];
 
       function trDyn(str) {
@@ -525,10 +572,29 @@ export function mountUitrolRecentV3Runtime(
         gpt: _mkBrand('gpt', 'OpenAI GPT', '#10A37F', '#ffffff'),
         codex: _mkBrand('codex', 'Codex', '#111827', '#ffffff'),
         grok: _mkBrand('grok', 'Grok', '#111827', '#f8fafc'),
+        telegram: _mkBrand('telegram', 'Telegram', '#24A1DE', '#ffffff'),
+        whatsapp: _mkBrand('whatsapp', 'WhatsApp', '#25D366', '#ffffff'),
+        slack: _mkBrand('slack', 'Slack', '#4A154B', '#ffffff'),
+        teams: _mkBrand('teams', 'Microsoft Teams', '#5059C9', '#ffffff'),
+        mail: _mkBrand('mail', 'Mijn Ruimte Mail', '#2563EB', '#ffffff'),
       };
 
       function svgBrandAvatarData(brandKey, accentHex) {
         return bridge.renderMerkAvatarDataUri(brandKey, accentHex);
+      }
+
+      function _renderBrandGlyphSized(b, px, vbFallback) {
+        const raw = b && b.svgRaw ? String(b.svgRaw).trim() : '';
+        if (raw) {
+          if (raw.startsWith('<img') || raw.startsWith('<svg')) {
+            return '<span style="width:' + px + 'px;height:' + px + 'px;display:inline-flex;align-items:center;justify-content:center;line-height:0">' + raw + '</span>';
+          }
+          return '<svg width="' + px + '" height="' + px + '" viewBox="' + (b.viewBox || vbFallback || '0 0 24 24') + '">' + raw + '</svg>';
+        }
+        if (b && b.stroke) {
+          return '<svg width="' + px + '" height="' + px + '" viewBox="' + (b.viewBox || vbFallback || '0 0 24 24') + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + b.svg + '</svg>';
+        }
+        return '<svg width="' + px + '" height="' + px + '" viewBox="' + (b.viewBox || vbFallback || '0 0 24 24') + '" fill="currentColor"><path d="' + ((b && b.d) || '') + '"/></svg>';
       }
 
       const SOURCE_PRESETS = {
@@ -909,9 +975,9 @@ export function mountUitrolRecentV3Runtime(
         const tone = opts.tone || 'neutral';
         let out = ' data-tip-align="' + escAttr(align) + '" data-tip-tone="' + escAttr(tone) + '"';
         if (opts.kind) out += ' data-tip-kind="' + escAttr(opts.kind) + '"';
-        if (opts.tipHtml) out += ' data-tip-html="' + escAttr(opts.tipHtml) + '"';
-        if (opts.title) out += ' data-tip-title="' + escAttr(opts.title) + '"';
-        if (opts.meta) out += ' data-tip-meta="' + escAttr(opts.meta) + '"';
+        if (opts.tipHtml) out += ' data-tip-html="' + escAttr(trDyn(opts.tipHtml)) + '"';
+        if (opts.title) out += ' data-tip-title="' + escAttr(trDyn(opts.title)) + '"';
+        if (opts.meta) out += ' data-tip-meta="' + escAttr(trDyn(opts.meta)) + '"';
         return out;
       }
 
@@ -1354,9 +1420,26 @@ export function mountUitrolRecentV3Runtime(
         edit_any_comment: 'редагування чужих повідомлень'
       };
 
+      const CAPABILITY_LABELS_NL = {
+        deploy: 'starten en uitvoeren van een uitrol',
+        advance: 'doorgaan naar de volgende uitrolfase',
+        approve: 'goedkeuren van release (Passkey)',
+        pause: 'pauzeren van actief proces',
+        resume: 'hervatten van gestopt of gepauzeerd proces',
+        retry: 'opnieuw starten na fout',
+        cancel: 'annuleren, stoppen of afwijzen van release',
+        rollback: 'terugdraaien naar vorige versie',
+        delete_any_comment: 'verwijderen van opmerkingen van anderen',
+        delete_all_comments: 'alle opmerkingen in één keer wissen',
+        delete_server_archive: 'verwijderen van releasearchief van server',
+        promote_queue: 'release op prioriteit #1 plaatsen',
+        stage_cap_bypass: 'wachtrijlimiet beheren / buiten wachtrij',
+        edit_any_comment: 'bewerken van berichten van anderen'
+      };
+
       function hasActorCapability(actor, cap, ctx) {
         const a = actor || currentActor();
-        const role = resolveEffectiveRole(a);
+        const role = a && a._effectiveRole ? a._effectiveRole : resolveEffectiveRole(a);
         const targetActorId = ctx && ctx.targetActorId;
         if (cap === 'comment' || cap === 'react' || cap === 'reply' || cap === 'quote' || cap === 'tasklist') return true;
         if (cap === 'edit_own' || cap === 'delete_own_comment') {
@@ -1377,18 +1460,24 @@ export function mountUitrolRecentV3Runtime(
       function ensureActorCapability(actor, cap, itemForToast, ctx) {
         const a = actor || currentActor();
         if (hasActorCapability(a, cap, ctx)) return true;
-        const capDesc = CAPABILITY_LABELS_UK[cap] || cap;
-        const reason = 'Поточний статус «' + a.role + '» не дозволяє дію: ' + capDesc + '. Надайте права «Модератор» або «Адмін»' + (cap === 'delete_all_comments' || cap === 'delete_server_archive' || cap === 'stage_cap_bypass' ? ' (для цього потрібен «Адмін»).' : '.');
-        setNotice('⛔ Доступ обмежено (' + a.short + '): ' + reason);
-        setFooterNote('⛔ Потрібні вищі повноваження для: ' + capDesc + '.');
+        const capDesc = siteLang === 'nl' ? (CAPABILITY_LABELS_NL[cap] || cap) : (CAPABILITY_LABELS_UK[cap] || cap);
+        const needAdmin = cap === 'delete_all_comments' || cap === 'delete_server_archive' || cap === 'stage_cap_bypass';
+        const roleTxt = trDyn(a.role);
+        const shortTxt = actorDisplayShort(a);
+        const reason = uiText(
+          'Поточний статус «' + roleTxt + '» не дозволяє дію: ' + capDesc + '. Надайте права «Модератор» або «Адмін»' + (needAdmin ? ' (для цього потрібен «Адмін»).' : '.'),
+          'De huidige rol «' + roleTxt + '» staat deze actie niet toe: ' + capDesc + '. Verleen rechten «Moderator» of «Beheerder»' + (needAdmin ? ' (hiervoor is «Beheerder» vereist).' : '.')
+        );
+        setNotice(uiText('⛔ Доступ обмежено (' + shortTxt + '): ', '⛔ Toegang beperkt (' + shortTxt + '): ') + reason);
+        setFooterNote(uiText('⛔ Потрібні вищі повноваження для: ', '⛔ Hogere rechten vereist voor: ') + capDesc + '.');
         if (typeof showActionResultNearItem === 'function') {
           showActionResultNearItem(itemForToast || items[0], {
             tone: 'err',
             icon: 'stop',
             actor: a,
-            pill: a.role,
-            tag: 'Повноваження',
-            title: 'Недостатньо прав: ' + a.short,
+            pill: roleTxt,
+            tag: uiText('Повноваження', 'Rechten'),
+            title: uiText('Недостатньо прав: ', 'Onvoldoende rechten: ') + shortTxt,
             detail: reason
           }, itemForToast && itemForToast.id ? ['.ut-status-act[data-id="' + itemForToast.id + '"]', '[data-id="' + itemForToast.id + '"]'] : []);
         }
@@ -1447,11 +1536,7 @@ export function mountUitrolRecentV3Runtime(
         const provB = BRANDS[a.provider] || BRANDS.github;
         const cornerSz = Math.max(10, Math.round(sz * 0.38));
         const icoSz = Math.max(6, Math.round(cornerSz * 0.62));
-        const provSvg = provB.svgRaw
-          ? '<svg width="' + icoSz + '" height="' + icoSz + '" viewBox="0 0 24 24">' + provB.svgRaw + '</svg>'
-          : provB.stroke
-            ? '<svg width="' + icoSz + '" height="' + icoSz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' + provB.svg + '</svg>'
-            : '<svg width="' + icoSz + '" height="' + icoSz + '" viewBox="0 0 24 24" fill="currentColor"><path d="' + provB.d + '"/></svg>';
+        const provSvg = _renderBrandGlyphSized(provB, icoSz, '0 0 24 24');
         const core = imgSrc
           ? '<img src="' + imgSrc + '" alt="' + escAttr(a.name || a.short) + '" width="' + sz + '" height="' + sz + '" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:9999px;object-fit:cover;display:block;box-shadow:0 0 0 1.8px ' + a.color + '" />'
           : '<span style="width:' + sz + 'px;height:' + sz + 'px;border-radius:9999px;background:' + a.color + ';color:#fff;font-size:' + Math.round(sz * 0.36) + 'px;font-weight:700;display:inline-grid;place-items:center;line-height:1;box-shadow:0 0 0 1.5px var(--card)">' + esc(a.initials) + '</span>';
@@ -2394,6 +2479,8 @@ export function mountUitrolRecentV3Runtime(
       }
       function getShownReleases() {
         const fullPool = [...items, ...earliestItems];
+        const wsRelBadgeEl = _findEl('ws-rel-count');
+        if (wsRelBadgeEl) wsRelBadgeEl.textContent = String(fullPool.length);
         const pg = getPaginationState(fullPool.length);
         currentPage = pg.safePage;
         if (showEarliestHistory && pg.totalPages <= 1) return fullPool;
@@ -3168,7 +3255,7 @@ export function mountUitrolRecentV3Runtime(
         ['user', { online: false, lastSeenMs: Date.now() - 48 * 60 * 1000 }]
       ]);
       const ephemeralTypingMap = new Map();
-      const siteNotifications = [
+      const siteNotifications = bridge.isRealHubMode ? [] : [
         {
           id: 'sn-seed-1',
           kind: 'mention',
@@ -3638,10 +3725,11 @@ export function mountUitrolRecentV3Runtime(
         stack.appendChild(tEl);
         announceA11yPolite(title + '. ' + body);
         let paused = false;
-        tEl.addEventListener('focusin', () => { paused = true; });
-        tEl.addEventListener('focusout', () => { paused = false; });
-        tEl.addEventListener('mouseenter', () => { paused = true; });
-        tEl.addEventListener('mouseleave', () => { paused = false; });
+        let remainingMs = 5800;
+        tEl.addEventListener('focusin', () => { paused = true; tEl.setAttribute('data-paused', 'true'); });
+        tEl.addEventListener('focusout', () => { paused = false; tEl.removeAttribute('data-paused'); });
+        tEl.addEventListener('mouseenter', () => { paused = true; tEl.setAttribute('data-paused', 'true'); });
+        tEl.addEventListener('mouseleave', () => { paused = false; tEl.removeAttribute('data-paused'); });
         tEl.addEventListener('click', (ev) => {
           if (ev.target.closest('[data-toast-dismiss]')) {
             tEl.remove();
@@ -3657,16 +3745,22 @@ export function mountUitrolRecentV3Runtime(
         });
         const iv = _setInterval(() => {
           if (!tEl.isConnected) { clearInterval(iv); return; }
-          if (!paused) {
+          if (paused) return;
+          remainingMs -= 150;
+          if (remainingMs <= 0) {
             clearInterval(iv);
             tEl.remove();
           }
-        }, 5800);
+        }, 150);
       }
 
       function pushSiteNotification(notif, opts) {
         if (!notif || siteNotifications.some((x) => x.id === notif.id)) return;
         siteNotifications.unshift(notif);
+        if (bridge.isRealHubMode && bridge.onPublishCanonicalNotice) {
+          bridge.onPublishCanonicalNotice(notif);
+          return;
+        }
         renderSiteNotifBellBadge();
         if (siteNotifSession.open) renderSiteNotifPop();
         const relObj = allReleasesPool().find((r) => r.id === notif.itemId);
@@ -4867,6 +4961,8 @@ export function mountUitrolRecentV3Runtime(
       }
 
       function setFooterNote(msg) {
+        if (!footerFeedback) return;
+        footerFeedback._rawMsg = msg;
         footerFeedback.textContent = trDyn(msg);
       }
 
@@ -6479,8 +6575,9 @@ export function mountUitrolRecentV3Runtime(
         if (!item) return '';
         if (item.archiveDeletedInfo) {
           const info = item.archiveDeletedInfo;
-          return '<button type="button" class="ut-p-act opacity-65" disabled data-tone="neutral" aria-label="Архів уже видалено з сервера"'
-            + tipAttrs({ title: 'Архів уже видалено з сервера', meta: 'Видалив: ' + info.name + ' (' + info.role + ') · ' + info.when + ' · звільнено ' + info.size, align: 'right', tone: 'neutral' })
+          const alrdLbl = uiText('Архів уже видалено з сервера', 'Archief al verwijderd van server');
+          return '<button type="button" class="ut-p-act opacity-65" disabled data-tone="neutral" aria-label="' + escAttr(alrdLbl) + '"'
+            + tipAttrs({ title: alrdLbl, meta: uiText('Видалив: ', 'Door: ') + trDyn(info.name) + ' (' + trDyn(info.role) + ') · ' + info.when + uiText(' · звільнено ', ' · vrijgemaakt ') + info.size, align: 'right', tone: 'neutral' })
             + '>' + ICONS.trash + '</button>';
         }
         if (!canDeleteServerArchive(item)) return '';
@@ -6489,8 +6586,8 @@ export function mountUitrolRecentV3Runtime(
           id: item.id,
           tone: 'err',
           ringColor: '#dc2626',
-          tipTitle: 'Видалити архів випуску з сервера',
-          tipMeta: 'Звільнить ' + (item.size || '~87 MB') + ' пам’яті сервера · вікно і запис аудиту лишаться · утримуйте 1.2 с',
+          tipTitle: uiText('Видалити архів випуску з сервера', 'Uitgave-archief van server verwijderen'),
+          tipMeta: uiText('Звільнить ', 'Maakt ') + (item.size || '~87 MB') + uiText(' пам’яті сервера · вікно і запис аудиту лишаться · утримуйте 1.2 с', ' vrij op de server · auditrecord blijft bewaard · houd 1,2 s ingedrukt'),
           svg: ICONS.trash,
           ringKey: 'del-arch'
         });
@@ -6498,17 +6595,17 @@ export function mountUitrolRecentV3Runtime(
 
       function renderHoldAbortBtn(item, holdKind) {
         const titleText = holdKind === 'reject'
-          ? 'Відхилити оновлення'
+          ? uiText('Відхилити оновлення', 'Update afwijzen')
           : holdKind === 'cancel-rollback'
-            ? 'Скасувати відкочування (<90%)'
+            ? uiText('Скасувати відкочування (<90%)', 'Rollback annuleren (<90%)')
             : holdKind === 'interrupt'
-              ? 'Перервати підготовку'
-              : 'Зупинити встановлення (<90%)';
+              ? uiText('Перервати підготовку', 'Voorbereiding afbreken')
+              : uiText('Зупинити встановлення (<90%)', 'Installatie stoppen (<90%)');
         const tipMetaText = holdKind === 'cancel-rollback'
-          ? 'Утримуйте 1.2 с — чинна робоча версія на сайті продовжить роботу'
-          : 'Натисніть і утримуйте 1.2 с';
+          ? uiText('Утримуйте 1.2 с — чинна робоча версія на сайті продовжить роботу', 'Houd 1,2 s ingedrukt — de huidige versie op de site blijft actief')
+          : uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt');
         const iconSvg = holdKind === 'reject' ? ICONS.reject : ICONS.stop;
-        const baseAria = titleText + ' (натисніть і тримайте 1.2 с)';
+        const baseAria = titleText + uiText(' (натисніть і тримайте 1.2 с)', ' (houd 1,2 s ingedrukt)');
         return '<button type="button" class="ut-p-act ut-dl-btn" data-hold-action="' + holdKind + '" data-id="' + item.id + '" data-tone="err" aria-label="' + escAttr(baseAria) + '"'
           + tipAttrs({ title: titleText, meta: tipMetaText, align: 'right', tone: 'err', kind: 'hold' })
           + '>'
@@ -6525,17 +6622,17 @@ export function mountUitrolRecentV3Runtime(
         const ringFilter = dlRingFilter(pct, col, !isPaused);
         const curTitle = (stagesFor(item)[item.stageIndex] || stagesFor(item)[0]).title;
         const ariaTip = isPaused
-          ? ('Процес на паузі · ' + pct + '% · Натисніть, щоб продовжити')
-          : ('Призупинити процес · ' + pct + '% (' + curTitle + ')');
-        const tipTitle = isPaused ? ('Процес на паузі · ' + pct + '%') : ('Призупинити процес · ' + pct + '%');
+          ? (uiText('Процес на паузі · ', 'Proces gepauzeerd · ') + pct + uiText('% · Натисніть, щоб продовжити', '% · Klik om te hervatten'))
+          : (uiText('Призупинити процес · ', 'Proces pauzeren · ') + pct + '% (' + curTitle + ')');
+        const tipTitle = isPaused ? (uiText('Процес на паузі · ', 'Proces gepauzeerd · ') + pct + '%') : (uiText('Призупинити процес · ', 'Proces pauzeren · ') + pct + '%');
         const tipMeta = isPaused
-          ? ('Натисніть і утримуйте 1.2 с, щоб продовжити («' + curTitle + '»)')
-          : ('Крок ' + (item.stageIndex + 1) + '/' + stagesFor(item).length + ' · ' + curTitle + ' · утримуйте 1.2 с для паузи');
+          ? (uiText('Натисніть і утримуйте 1.2 с, щоб продовжити («', 'Houd 1,2 s ingedrukt om te hervatten («') + curTitle + '»)')
+          : (uiText('Крок ', 'Stap ') + (item.stageIndex + 1) + '/' + stagesFor(item).length + ' · ' + curTitle + uiText(' · утримуйте 1.2 с для паузи', ' · houd 1,2 s ingedrukt om te pauzeren'));
         const btnTone = isPaused ? 'blue' : 'pause';
 
         const ringSvg = circularRingSvg(pct, col, sw, '100', ringFilter, '');
 
-        return '<button type="button" class="ut-p-act ut-dl-btn" data-hold-action="' + (isPaused ? 'resume-run' : 'pause-run') + '" data-id="' + item.id + '" data-tone="' + btnTone + '" data-dl-active="true" aria-label="' + escAttr(ariaTip + ' (утримувати 1.2 с)') + '"'
+        return '<button type="button" class="ut-p-act ut-dl-btn" data-hold-action="' + (isPaused ? 'resume-run' : 'pause-run') + '" data-id="' + item.id + '" data-tone="' + btnTone + '" data-dl-active="true" aria-label="' + escAttr(ariaTip + uiText(' (утримувати 1.2 с)', ' (1,2 s ingedrukt houden)')) + '"'
           + tipAttrs({ title: tipTitle, meta: tipMeta, align: 'right', tone: btnTone, kind: 'hold' })
           + '>'
           + ringSvg
@@ -6978,6 +7075,13 @@ export function mountUitrolRecentV3Runtime(
         if (termRunBtns.length > 0) {
           html += '<div class="inline-flex items-center gap-1 pr-1.5 mr-0.5 border-r border-current/20" data-term-run-controls="' + item.id + '">' + termRunBtns.join('') + '</div>';
         }
+        const hasRawDiff = siteLang === 'uk' && Array.isArray(item.logLines) && item.logLines.some((l) => l.rawText && l.rawText !== l.text);
+        if (hasRawDiff) {
+          const origOn = Boolean(item._showRawTerm);
+          html += '<button type="button" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ' + (origOn ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] text-[var(--primary)]' : 'border-current/25 opacity-80 hover:opacity-100') + '" data-action="term-orig-toggle" data-id="' + item.id + '" aria-pressed="' + (origOn ? 'true' : 'false') + '"'
+            + tipAttrs({ title: origOn ? 'Показати український переклад журналу' : 'Показати сирий вивід сервера (Оригінал)', meta: 'Перемикає між перекладом [installeer] та оригінальним рядком сервера', align: 'center', tone: origOn ? 'blue' : 'neutral' })
+            + '>Оригінал</button>';
+        }
         html += iconBtn({
           action: 'term-copy',
           id: item.id,
@@ -7057,12 +7161,18 @@ export function mountUitrolRecentV3Runtime(
           : '';
         html += '<div class="ut-term-body ut-p-mono" data-term-body="' + item.id + '" role="log"' + bodyStyle + '>';
         for (const l of item.logLines) {
-          const tCol = TAG_COLORS[l.tag] || '#94a3b8';
-          const logTxtOut = siteLang === 'nl' ? trDyn(l.text) : l.text;
+          const cleanTag = String(l.tag || '').replace(/^\[|\]$/g, '');
+          const tCol = TAG_COLORS[cleanTag] || TAG_COLORS[l.tag] || '#94a3b8';
+          const rawLogOut = siteLang === 'nl'
+            ? (l.rawText ? trDyn(l.rawText) : trDyn(l.text))
+            : (item._showRawTerm && l.rawText ? l.rawText : l.text);
+          const logTxtOut = String(rawLogOut || '').replace(/^\s*\[([a-z0-9_.-]+)\]\s*/i, (m, g1) => (
+            g1.toLowerCase() === cleanTag.toLowerCase() || g1.toLowerCase() === 'installeer' ? '' : m
+          ));
           html += '<div class="ut-term-line" data-lvl="' + l.lvl + '">';
           html += '<span class="ut-term-nr">' + String(l.nr).padStart(4, '0') + '</span>';
           html += '<span class="ut-term-time">' + l.time + '</span>';
-          html += '<span class="ut-term-tag" style="color:' + tCol + '">[' + l.tag + ']</span>';
+          html += '<span class="ut-term-tag" style="color:' + tCol + '">[' + cleanTag + ']</span>';
           html += '<span class="min-w-0 break-words">' + colorizeText(logTxtOut) + '</span>';
           html += '</div>';
         }
@@ -7644,11 +7754,7 @@ export function mountUitrolRecentV3Runtime(
         const sz = sizePx || 14;
         const provB = BRANDS[a.provider] || BRANDS.github;
         const imgSrc = a.avatar || a.photo || '';
-        const microSvg = provB.svgRaw
-          ? '<svg width="5" height="5" viewBox="0 0 24 24">' + provB.svgRaw + '</svg>'
-          : provB.stroke
-            ? '<svg width="5" height="5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + provB.svg + '</svg>'
-            : '<svg width="5" height="5" viewBox="0 0 24 24" fill="currentColor"><path d="' + provB.d + '"/></svg>';
+        const microSvg = _renderBrandGlyphSized(provB, 5, '0 0 24 24');
         const core = imgSrc
           ? '<img src="' + imgSrc + '" alt="" width="' + sz + '" height="' + sz + '" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:9999px;object-fit:cover;display:block" />'
           : '<span style="width:' + sz + 'px;height:' + sz + 'px;border-radius:9999px;background:' + a.color + ';color:#fff;font-size:7.5px;font-weight:700;display:inline-grid;place-items:center;line-height:1">' + esc(a.initials) + '</span>';
@@ -8782,31 +8888,31 @@ export function mountUitrolRecentV3Runtime(
         }
         html += '</div>';
         html += '<div class="inline-flex items-center gap-1 shrink-0">';
-        html += '<button type="button" class="ut-exp-filter-pill" data-exp-view-mode="tree" data-active="' + (viewMode === 'tree' ? 'true' : 'false') + '">Дерево</button>';
-        html += '<button type="button" class="ut-exp-filter-pill" data-exp-view-mode="flat" data-active="' + (viewMode === 'flat' ? 'true' : 'false') + '">Усі (' + entries.length + ')</button>';
+        html += '<button type="button" class="ut-exp-filter-pill" data-exp-view-mode="tree" data-active="' + (viewMode === 'tree' ? 'true' : 'false') + '">' + esc(uiText('Дерево', 'Boom')) + '</button>';
+        html += '<button type="button" class="ut-exp-filter-pill" data-exp-view-mode="flat" data-active="' + (viewMode === 'flat' ? 'true' : 'false') + '">' + esc(uiText('Усі', 'Alle')) + ' (' + entries.length + ')</button>';
         html += '</div></div>';
 
         html += '<div class="flex flex-wrap items-center gap-1.5">';
-        html += '<input type="search" data-exp-search-input="true" value="' + escAttr(query) + '" placeholder="Пошук файлу чи шляху всередині…" class="flex-1 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />';
+        html += '<input type="search" data-exp-search-input="true" value="' + escAttr(query) + '" placeholder="' + escAttr(uiText('Пошук файлу чи шляху всередині…', 'Bestand of pad binnenin zoeken…')) + '" class="flex-1 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />';
         html += '<div class="inline-flex flex-wrap items-center gap-1">';
         for (const fk of [
-          { k: 'all', lbl: 'Усі' },
-          { k: 'dirs', lbl: 'Теки' },
-          { k: 'code', lbl: 'Код / логи' },
-          { k: 'media', lbl: 'Медіа' },
-          { k: 'archives', lbl: 'Архіви' }
+          { k: 'all', lbl: uiText('Усі', 'Alle') },
+          { k: 'dirs', lbl: uiText('Теки', 'Mappen') },
+          { k: 'code', lbl: uiText('Код / логи', 'Code / logs') },
+          { k: 'media', lbl: uiText('Медіа', 'Media') },
+          { k: 'archives', lbl: uiText('Архіви', 'Archieven') }
         ]) {
-          html += '<button type="button" class="ut-exp-filter-pill" data-exp-filter="' + fk.k + '" data-active="' + (filterKind === fk.k ? 'true' : 'false') + '">' + fk.lbl + '</button>';
+          html += '<button type="button" class="ut-exp-filter-pill" data-exp-filter="' + fk.k + '" data-active="' + (filterKind === fk.k ? 'true' : 'false') + '">' + esc(fk.lbl) + '</button>';
         }
         html += '</div></div></div>';
 
         html += '<div class="ut-exp-list">';
         if (o.isArchive && att._archiveParsingState === 'parsing') {
-          html += '<div class="text-xs text-[var(--muted-foreground)] px-2 py-4 text-center">⏳ Читаємо структуру архіву в памʼяті без розпакування…</div>';
+          html += '<div class="text-xs text-[var(--muted-foreground)] px-2 py-4 text-center">' + esc(uiText('⏳ Читаємо структуру архіву в памʼяті без розпакування…', '⏳ Archiefstructuur in het geheugen lezen zonder uitpakken…')) + '</div>';
         } else if (o.isArchive && att._archiveUnsupportedFormat) {
-          html += '<div class="text-xs text-[var(--muted-foreground)] px-3 py-3 text-center">Формат <b>.' + esc(att.ext) + '</b> не підтримує пряме читання в браузері без сервера (вбудовано підтримуються .zip, .tar.gz, .tgz, .tar, .gz).</div>';
+          html += '<div class="text-xs text-[var(--muted-foreground)] px-3 py-3 text-center">' + uiText('Формат <b>.' + esc(att.ext) + '</b> не підтримує пряме читання в браузері без сервера (вбудовано підтримуються .zip, .tar.gz, .tgz, .tar, .gz).', 'Formaat <b>.' + esc(att.ext) + '</b> ondersteunt geen directe browserlezing (ondersteund: .zip, .tar.gz, .tgz, .tar, .gz).') + '</div>';
         } else if (!dirs.length && !files.length) {
-          html += '<div class="text-xs text-[var(--muted-foreground)] px-2 py-4 text-center">' + (entries.length ? 'За цим фільтром або запитом нічого не знайдено.' : (o.isArchive ? 'Архів порожній — файлів усередині немає.' : 'Тека порожня — файлів усередині немає.')) + '</div>';
+          html += '<div class="text-xs text-[var(--muted-foreground)] px-2 py-4 text-center">' + esc(entries.length ? uiText('За цим фільтром або запитом нічого не знайдено.', 'Niets gevonden voor dit filter of deze zoekopdracht.') : (o.isArchive ? uiText('Архів порожній — файлів усередині немає.', 'Archief is leeg — geen bestanden binnenin.') : uiText('Тека порожня — файлів усередині немає.', 'Map is leeg — geen bestanden binnenin.'))) + '</div>';
         } else {
           for (const d of dirs) {
             html += '<div class="ut-exp-row" data-exp-nav-path="' + escAttr(d.relPath) + '" role="button" tabindex="0">'
@@ -8814,9 +8920,9 @@ export function mountUitrolRecentV3Runtime(
               + '<span class="text-[14px] leading-none shrink-0">📁</span>'
               + '<div class="min-w-0 flex-1">'
               + '<div class="text-xs font-semibold text-[var(--foreground)] truncate">' + esc(d.name) + '/</div>'
-              + '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono">' + d.count + ' ф. · ' + esc(formatBytesShort(d.sizeBytes)) + '</div>'
+              + '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono">' + d.count + ' ' + esc(uiText('ф.', 'best.')) + ' · ' + esc(formatBytesShort(d.sizeBytes)) + '</div>'
               + '</div></div>'
-              + '<span class="text-xs font-semibold text-[var(--primary)] shrink-0">Відкрити →</span>'
+              + '<span class="text-xs font-semibold text-[var(--primary)] shrink-0">' + esc(uiText('Відкрити →', 'Openen →')) + '</span>'
               + '</div>';
           }
           for (const f of files) {
@@ -8828,7 +8934,7 @@ export function mountUitrolRecentV3Runtime(
               : '';
             const rowTitle = (viewMode === 'flat' || query) ? (f.relPath || f.name) : f.name;
             html += '<div class="ut-exp-row" data-fm-file-row="' + escAttr(f.id) + '" data-exp-select-file="' + escAttr(f.id) + '" data-selected="' + (isSel ? 'true' : 'false') + '" data-status="' + escAttr(f.status || 'done') + '" role="button" tabindex="0"'
-              + tipAttrs({ title: f.relPath || f.name, meta: f.kindLabel + ' · ' + f.sizeLabel + ' · клік відкриє миттєвий перегляд тут', align: 'left', tone: 'neutral' })
+              + tipAttrs({ title: f.relPath || f.name, meta: trDyn(f.kindLabel) + ' · ' + f.sizeLabel + uiText(' · клік відкриє миттєвий перегляд тут', ' · klik voor direct voorbeeld'), align: 'left', tone: 'neutral' })
               + '>';
             if (o.showUploadStatus) {
               html += '<div class="ut-folder-file-fill" style="width:' + fPct + '%"></div>';
@@ -8837,13 +8943,13 @@ export function mountUitrolRecentV3Runtime(
               + '<span class="text-[14px] leading-none shrink-0">' + (f.icon || '📄') + '</span>'
               + '<div class="min-w-0 flex-1">'
               + '<div class="text-xs font-semibold text-[var(--foreground)] truncate">' + esc(rowTitle) + '</div>'
-              + '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono truncate">' + esc(f.kindLabel + ' · ' + f.sizeLabel) + (stLbl ? (' · ' + stLbl) : '') + '</div>'
+              + '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono truncate">' + esc(trDyn(f.kindLabel) + ' · ' + f.sizeLabel) + (stLbl ? (' · ' + stLbl) : '') + '</div>'
               + '</div></div>'
               + '<div class="ut-exp-row-acts">'
-              + '<button type="button" class="ut-exp-mini-btn" data-exp-copy-file="' + escAttr(f.id) + '" title="Копіювати вміст або шлях">' + ICONS.copy + '</button>'
-              + '<button type="button" class="ut-exp-mini-btn" data-exp-extract-file="' + escAttr(f.id) + '" title="Витягти / завантажити лише цей файл">' + ICONS.download + '</button>'
-              + '<button type="button" class="ut-exp-mini-btn" data-exp-quote-file="' + escAttr(f.id) + '" title="Процитувати цей файл у чат">💬</button>'
-              + '<button type="button" class="ut-exp-mini-btn" data-exp-open-full="' + escAttr(f.id) + '" title="' + (isArcEntry ? 'Відкрити вкладений архів' : 'Відкрити у повному вікні з мітками') + '">' + (isArcEntry ? '📦 Відкрити' : '↗') + '</button>'
+              + '<button type="button" class="ut-exp-mini-btn" data-exp-copy-file="' + escAttr(f.id) + '" title="' + escAttr(uiText('Копіювати вміст або шлях', 'Inhoud of pad kopiëren')) + '">' + ICONS.copy + '</button>'
+              + '<button type="button" class="ut-exp-mini-btn" data-exp-extract-file="' + escAttr(f.id) + '" title="' + escAttr(uiText('Витягти / завантажити лише цей файл', 'Alleen dit bestand downloaden')) + '">' + ICONS.download + '</button>'
+              + '<button type="button" class="ut-exp-mini-btn" data-exp-quote-file="' + escAttr(f.id) + '" title="' + escAttr(uiText('Процитувати цей файл у чат', 'Dit bestand citeren in chat')) + '">💬</button>'
+              + '<button type="button" class="ut-exp-mini-btn" data-exp-open-full="' + escAttr(f.id) + '" title="' + escAttr(isArcEntry ? uiText('Відкрити вкладений архів', 'Ingesloten archief openen') : uiText('Відкрити у повному вікні з мітками', 'In volledig venster met markeringen openen')) + '">' + (isArcEntry ? ('📦 ' + esc(uiText('Відкрити', 'Openen'))) : '↗') + '</button>'
               + '</div></div>';
           }
         }
@@ -8865,17 +8971,17 @@ export function mountUitrolRecentV3Runtime(
             + '<span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-full text-xs ut-p-mono shrink-0">' + esc(sa.sizeLabel) + '</span>'
             + '</div>'
             + '<div class="inline-flex items-center gap-1 shrink-0">'
-            + '<button type="button" class="ut-exp-mini-btn" data-exp-copy-file="' + escAttr(selEntry.id) + '">📋 Копіювати</button>'
-            + '<button type="button" class="ut-exp-mini-btn" data-exp-extract-file="' + escAttr(selEntry.id) + '">⬇ Витягти</button>'
-            + '<button type="button" class="ut-exp-mini-btn" data-exp-quote-file="' + escAttr(selEntry.id) + '">💬 В чат</button>'
-            + '<button type="button" class="ut-exp-mini-btn" style="color:var(--primary);border-color:color-mix(in srgb,var(--primary) 35%,transparent)" data-exp-open-full="' + escAttr(selEntry.id) + '">' + (isArcP ? '📦 Відкрити архів →' : '↗ Повний перегляд') + '</button>'
-            + '<button type="button" class="ut-exp-mini-btn" data-exp-close-preview="true" aria-label="Закрити панель перегляду">✕</button>'
+            + '<button type="button" class="ut-exp-mini-btn" data-exp-copy-file="' + escAttr(selEntry.id) + '">📋 ' + esc(uiText('Копіювати', 'Kopiëren')) + '</button>'
+            + '<button type="button" class="ut-exp-mini-btn" data-exp-extract-file="' + escAttr(selEntry.id) + '">⬇ ' + esc(uiText('Витягти', 'Uitpakken')) + '</button>'
+            + '<button type="button" class="ut-exp-mini-btn" data-exp-quote-file="' + escAttr(selEntry.id) + '">💬 ' + esc(uiText('В чат', 'In chat')) + '</button>'
+            + '<button type="button" class="ut-exp-mini-btn" style="color:var(--primary);border-color:color-mix(in srgb,var(--primary) 35%,transparent)" data-exp-open-full="' + escAttr(selEntry.id) + '">' + (isArcP ? ('📦 ' + esc(uiText('Відкрити архів →', 'Archief openen →'))) : ('↗ ' + esc(uiText('Повний перегляд', 'Volledig voorbeeld')))) + '</button>'
+            + '<button type="button" class="ut-exp-mini-btn" data-exp-close-preview="true" aria-label="' + escAttr(uiText('Закрити панель перегляду', 'Voorbeeldpaneel sluiten')) + '">✕</button>'
             + '</div></div>';
           if (isImgP) {
             html += '<div class="p-3 flex items-center justify-center bg-[var(--background)]"><img src="' + escAttr(sa.url) + '" alt="' + escAttr(sa.name) + '" class="max-w-full max-h-[240px] rounded-lg object-contain" /></div>';
           } else if (isTxtP) {
             const linesCnt = sa.previewText ? sa.previewText.split(/\r?\n/).length : 0;
-            html += '<div class="px-3 py-1 bg-[var(--background)]/60 border-b border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)] ut-p-mono"><span>Вміст без розпакування</span><span>' + linesCnt + ' рядк.</span></div>';
+            html += '<div class="px-3 py-1 bg-[var(--background)]/60 border-b border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)] ut-p-mono"><span>' + esc(uiText('Вміст без розпакування', 'Inhoud zonder uitpakken')) + '</span><span>' + linesCnt + ' ' + esc(uiText('рядк.', 'r.')) + '</span></div>';
             html += '<pre class="m-0 p-3 text-xs leading-[1.48] ut-p-mono overflow-auto max-h-[220px] whitespace-pre-wrap break-words bg-[var(--background)]">' + esc(sa.previewText) + '</pre>';
           } else if (isAudP && sa.url) {
             html += '<div class="p-3 bg-[var(--background)]"><audio controls class="w-full" src="' + escAttr(sa.url) + '"></audio></div>';
@@ -8884,11 +8990,11 @@ export function mountUitrolRecentV3Runtime(
           } else if (isArcP) {
             const subEntries = Array.isArray(sa.archiveEntries) ? sa.archiveEntries : [];
             html += '<div class="p-3 flex flex-wrap items-center justify-between gap-2 bg-[var(--background)] text-xs">'
-              + '<span class="text-[var(--muted-foreground)]">Вкладений архів' + (subEntries.length ? (' · усередині ' + subEntries.length + ' ф.') : '') + ' — можна відкрити одразу без розпакування.</span>'
-              + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[#b45309] text-white font-semibold cursor-pointer hover:opacity-90" data-exp-open-full="' + escAttr(selEntry.id) + '">📦 Відкрити всередині →</button>'
+              + '<span class="text-[var(--muted-foreground)]">' + esc(uiText('Вкладений архів', 'Ingesloten archief') + (subEntries.length ? (uiText(' · усередині ', ' · bevat ') + subEntries.length + uiText(' ф.', ' best.')) : '') + uiText(' — можна відкрити одразу без розпакування.', ' — direct te openen zonder uitpakken.')) + '</span>'
+              + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[#b45309] text-white font-semibold cursor-pointer hover:opacity-90" data-exp-open-full="' + escAttr(selEntry.id) + '">📦 ' + esc(uiText('Відкрити всередині →', 'Binnenin openen →')) + '</button>'
               + '</div>';
           } else {
-            html += '<div class="p-3 text-xs text-[var(--muted-foreground)] bg-[var(--background)]">Двійковий або невідомий текстовий формат (' + esc(sa.mime || sa.ext || 'binary') + '). Натисніть «⬇ Витягти» для збереження лише цього файлу або «↗ Повний перегляд».</div>';
+            html += '<div class="p-3 text-xs text-[var(--muted-foreground)] bg-[var(--background)]">' + esc(uiText('Двійковий або невідомий текстовий формат (', 'Binair of onbekend tekstformaat (') + (sa.mime || sa.ext || 'binary') + uiText('). Натисніть «⬇ Витягти» для збереження лише цього файлу або «↗ Повний перегляд».', '). Klik op «⬇ Uitpakken» om dit bestand op te slaan of «↗ Volledig voorbeeld».')) + '</div>';
           }
           html += '</div>';
         }
@@ -8916,13 +9022,13 @@ export function mountUitrolRecentV3Runtime(
         html += '<div class="min-w-0">';
         html += '<div class="text-[12.5px] font-bold text-[var(--foreground)] truncate">' + esc(att.name) + '</div>';
         html += '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono">'
-          + entries.length + ' файлів · ' + folderSet.size + ' тек · розпаковано в памʼяті: ' + formatBytesShort(totalUncomp || att.sizeBytes)
-          + (savedPct > 0 ? (' · стиснення ' + savedPct + '%') : '')
+          + entries.length + ' ' + esc(uiText('файлів', 'bestanden')) + ' · ' + folderSet.size + ' ' + esc(uiText('тек · розпаковано в памʼяті: ', 'mappen · in geheugen gelezen: ')) + formatBytesShort(totalUncomp || att.sizeBytes)
+          + (savedPct > 0 ? (uiText(' · стиснення ', ' · compressie ') + savedPct + '%') : '')
           + '</div>';
         html += '</div></div>';
         html += '<div class="inline-flex items-center gap-1.5 shrink-0">';
         html += '<span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-[#d97706]/14 text-[var(--warn)] border border-[#d97706]/30">' + esc(att.ext || 'ARCHIVE') + '</span>';
-        html += '<span class="ut-p-badge-muted px-2 py-0.5 rounded-full text-xs font-semibold">Без розпакування</span>';
+        html += '<span class="ut-p-badge-muted px-2 py-0.5 rounded-full text-xs font-semibold">' + esc(uiText('Без розпакування', 'Zonder uitpakken')) + '</span>';
         html += '</div></div>';
         html += renderExplorerBodyHtml(att, sess, entries, { isArchive: true, showUploadStatus: false });
         html += '</div>';
@@ -8944,30 +9050,30 @@ export function mountUitrolRecentV3Runtime(
         html += '<span class="text-[18px] leading-none" aria-hidden="true">📁</span>';
         html += '<div class="min-w-0">';
         html += '<div class="text-[12.5px] font-bold text-[var(--foreground)] truncate">' + esc(att.name) + '</div>';
-        html += '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono" data-fm-done-count="true">' + m.doneCount + ' з ' + m.totalFiles + ' файлів · ' + formatBytesShort(m.uploadedBytes) + ' / ' + formatBytesShort(m.totalBytes) + '</div>';
+        html += '<div class="text-xs text-[var(--muted-foreground)] ut-p-mono" data-fm-done-count="true">' + m.doneCount + ' ' + esc(uiText('з', 'van')) + ' ' + m.totalFiles + ' ' + esc(uiText('файлів', 'bestanden')) + ' · ' + formatBytesShort(m.uploadedBytes) + ' / ' + formatBytesShort(m.totalBytes) + '</div>';
         html += '</div></div>';
         html += '<div class="flex items-center gap-2 shrink-0">';
         html += '<span class="ut-p-badge-muted px-2 py-0.5 rounded-full text-xs font-bold tabular-nums" data-fm-overall-pct="true">' + m.pct + '%</span>';
-        html += '<span class="text-xs font-semibold text-[var(--info)] ut-p-mono" data-fm-speed="true">' + (isDone ? '✓ Завантажено' : isPaused ? '⏸ Пауза' : ('⚡ ' + (st.measuredMbps || 18).toFixed(1) + ' Мбіт/с')) + '</span>';
+        html += '<span class="text-xs font-semibold text-[var(--info)] ut-p-mono" data-fm-speed="true">' + (isDone ? esc(uiText('✓ Завантажено', '✓ Geladen')) : isPaused ? esc(uiText('⏸ Пауза', '⏸ Gepauzeerd')) : ('⚡ ' + (st.measuredMbps || 18).toFixed(1) + ' ' + esc(uiText('Мбіт/с', 'Mbit/s')))) + '</span>';
         html += '</div></div>';
 
         html += '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">';
         html += '<div class="inline-flex flex-wrap items-center gap-1">';
-        html += '<span class="text-[var(--muted-foreground)] mr-0.5">Мережа / потоки:</span>';
+        html += '<span class="text-[var(--muted-foreground)] mr-0.5">' + esc(uiText('Мережа / потоки:', 'Netwerk / stromen:')) + '</span>';
         for (const mk of ['auto', 'slow', 'medium', 'fast']) {
           const mp = FOLDER_NET_PROFILES[mk];
           const activeMode = (st.netMode || 'auto') === mk;
           html += '<button type="button" class="px-2 py-0.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors ' + (activeMode ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]') + '" data-fm-net-mode="' + mk + '"'
-            + tipAttrs({ title: mp.label, meta: mp.desc, align: 'center', tone: activeMode ? 'blue' : 'neutral' })
-            + '>' + esc(mp.label) + '</button>';
+            + tipAttrs({ title: trDyn(mp.label), meta: trDyn(mp.desc), align: 'center', tone: activeMode ? 'blue' : 'neutral' })
+            + '>' + esc(trDyn(mp.label)) + '</button>';
         }
         html += '</div>';
         html += '<div class="inline-flex items-center gap-1.5">';
-        html += '<span class="text-xs text-[var(--muted-foreground)] ut-p-mono" data-fm-slots="true">' + (isDone ? 'Завершено' : ('Потоків: ' + m.activeCount + ' / ' + Math.max(1, st.concurrency || 1))) + '</span>';
+        html += '<span class="text-xs text-[var(--muted-foreground)] ut-p-mono" data-fm-slots="true">' + (isDone ? esc(uiText('Завершено', 'Voltooid')) : (esc(uiText('Потоків: ', 'Stromen: ')) + m.activeCount + ' / ' + Math.max(1, st.concurrency || 1))) + '</span>';
         if (!isDone) {
-          html += '<button type="button" class="px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)]" data-fm-toggle-pause="true">' + (isUp ? '⏸ Пауза' : '▶ Продовжити') + '</button>';
+          html += '<button type="button" class="px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)]" data-fm-toggle-pause="true">' + esc(isUp ? uiText('⏸ Пауза', '⏸ Pauzeren') : uiText('▶ Продовжити', '▶ Hervatten')) + '</button>';
         } else {
-          html += '<button type="button" class="px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)]" data-fm-restart="true" title="Перевірити адаптивне паралельне завантаження ще раз">↻ Повторити тест</button>';
+          html += '<button type="button" class="px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)]" data-fm-restart="true" title="' + escAttr(uiText('Перевірити адаптивне паралельне завантаження ще раз', 'Adaptieve parallelle upload opnieuw testen')) + '">' + esc(uiText('↻ Повторити тест', '↻ Test herhalen')) + '</button>';
         }
         html += '</div></div>';
         html += '</div></div>';
@@ -9367,11 +9473,7 @@ export function mountUitrolRecentV3Runtime(
         if (!b) return '';
         const vb = b.viewBox || '0 0 24 24';
         const innerSz = Math.round(sz * 0.72);
-        const svg = b.svgRaw
-          ? '<svg width="' + innerSz + '" height="' + innerSz + '" viewBox="' + vb + '">' + b.svgRaw + '</svg>'
-          : b.stroke
-            ? '<svg width="' + innerSz + '" height="' + innerSz + '" viewBox="' + vb + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + b.svg + '</svg>'
-            : '<svg width="' + innerSz + '" height="' + innerSz + '" viewBox="' + vb + '" fill="currentColor"><path d="' + b.d + '"/></svg>';
+        const svg = _renderBrandGlyphSized(b, innerSz, vb);
         return '<span class="inline-grid place-items-center rounded-full shrink-0 border border-black/15" style="width:' + sz + 'px;height:' + sz + 'px;background:' + b.bg + ';color:' + b.fg + '" aria-hidden="true">' + svg + '</span>';
       }
 
@@ -9887,9 +9989,9 @@ export function mountUitrolRecentV3Runtime(
         jumpReturnPillEl.innerHTML = ''
           + '<button type="button" class="inline-flex items-center gap-1.5 cursor-pointer hover:underline" data-jump-return-go="true">'
           + ICONS.rollback
-          + '<span class="truncate">Назад до чату #' + st.fromSeq + ' (' + esc(st.fromVersion) + ')</span>'
+          + '<span class="truncate">' + esc(uiText('Назад до чату #', 'Terug naar chat #')) + st.fromSeq + ' (' + esc(st.fromVersion) + ')</span>'
           + '</button>'
-          + '<button type="button" class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[var(--muted-foreground)] hover:bg-[#dc2626]/14 hover:text-[var(--fout)] cursor-pointer shrink-0" data-jump-return-close="true" aria-label="Сховати кнопку повернення">&times;</button>';
+          + '<button type="button" class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[var(--muted-foreground)] hover:bg-[#dc2626]/14 hover:text-[var(--fout)] cursor-pointer shrink-0" data-jump-return-close="true" aria-label="' + escAttr(uiText('Сховати кнопку повернення', 'Terugknop verbergen')) + '">&times;</button>';
         jumpReturnPillEl.setAttribute('data-open', 'true');
         jumpReturnPillEl.setAttribute('aria-hidden', 'false');
       }
@@ -10623,17 +10725,17 @@ export function mountUitrolRecentV3Runtime(
         }
         const tone = isDl ? 'blue' : isPaused ? 'blue' : isSaved ? 'ok' : 'blue';
         const tipTitle = isDl
-          ? ('Завантаження: ' + pct + '%')
+          ? (uiText('Завантаження: ', 'Downloaden: ') + pct + '%')
           : isPaused
-            ? ('Завантаження на паузі (' + pct + '%)')
+            ? (uiText('Завантаження на паузі (', 'Download gepauzeerd (') + pct + '%)')
             : isSaved
-              ? 'Файл завантажено ✓ (клік — ще раз)'
-              : 'Завантажити';
+              ? uiText('Файл завантажено ✓ (клік — ще раз)', 'Bestand gedownload ✓ (klik — opnieuw)')
+              : uiText('Завантажити', 'Downloaden');
         const tipMeta = isDl
-          ? (att.name + ' (' + att.sizeLabel + ') · клік поставить на паузу')
+          ? (trDyn(att.name) + ' (' + trDyn(att.sizeLabel) + ')' + uiText(' · клік поставить на паузу', ' · klik om te pauzeren'))
           : isPaused
-            ? (att.name + ' · клік продовжить із ' + pct + '%')
-            : (att.name + ' (' + att.sizeLabel + ')');
+            ? (trDyn(att.name) + uiText(' · клік продовжить із ', ' · klik om te hervatten vanaf ') + pct + '%')
+            : (trDyn(att.name) + ' (' + trDyn(att.sizeLabel) + ')');
         return '<button type="button" class="ut-p-act ut-dl-btn" style="width:30px;height:30px" data-att-modal-action="download" data-att-dl-btn="' + escAttr(att.id) + '" data-tone="' + tone + '" data-dl-active="' + (isActiveRing ? 'true' : 'false') + '" data-dl-downloading="' + (isDl ? 'true' : 'false') + '" data-dl-saved="' + (isSaved ? 'true' : 'false') + '" aria-label="' + escAttr(tipTitle) + '"'
           + tipAttrs({ title: tipTitle, meta: tipMeta, align: 'left', tone })
           + '>' + ringSvg + inner + '</button>';
@@ -10834,6 +10936,27 @@ export function mountUitrolRecentV3Runtime(
         point: 'Точка',
         eraser: 'Ластик'
       };
+      const ANN_SHAPE_LABELS_NL = {
+        rect: 'Rechthoek',
+        square: 'Vierkant',
+        circle: 'Cirkel',
+        oval: 'Ovaal',
+        freehand: 'Potlood',
+        highlighter: 'Markeerstift',
+        arrow: 'Pijl',
+        blur: 'Vervagen',
+        star: 'Ster',
+        callout: 'Tekstballon',
+        text: 'Tekst',
+        sticker: 'Sticker',
+        point: 'Punt',
+        eraser: 'Gum'
+      };
+      function annShapeLabel(k) {
+        return siteLang === 'nl'
+          ? (ANN_SHAPE_LABELS_NL[k] || ANN_SHAPE_LABELS[k] || k)
+          : (ANN_SHAPE_LABELS[k] || k);
+      }
       function annShapeIconSvg(kind) {
         if (kind === 'square') {
           return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
@@ -12254,27 +12377,27 @@ export function mountUitrolRecentV3Runtime(
           const phase = attPreviewSession.streamPhase || (isComplete ? 'complete' : 'priority-forward');
           if (attPreviewSession.streamError) {
             chip.setAttribute('data-state', 'error');
-            chip.innerHTML = '<span>⚠ Збій ' + formatSecondsTimecode(attPreviewSession.streamError.atSec) + '</span>';
+            chip.innerHTML = '<span>⚠ ' + esc(uiText('Збій ', 'Fout ')) + formatSecondsTimecode(attPreviewSession.streamError.atSec) + '</span>';
           } else if (isComplete) {
             chip.setAttribute('data-state', 'complete');
             chip.setAttribute('data-cache-origin', attPreviewSession.cacheOrigin === 'device-full' ? 'device-full' : 'device-saved');
             chip.innerHTML = attPreviewSession.cacheOrigin === 'device-full'
-              ? '<span>💾 Пристрій · 0 KB</span>'
-              : '<span>✓ 💾 Збережено</span>';
+              ? ('<span>💾 ' + esc(uiText('Пристрій · 0 KB', 'Apparaat · 0 KB')) + '</span>')
+              : ('<span>✓ 💾 ' + esc(uiText('Збережено', 'Opgeslagen')) + '</span>');
           } else {
             chip.setAttribute('data-state', 'streaming');
             chip.setAttribute('data-cache-origin', attPreviewSession.cacheOrigin || 'server');
             chip.innerHTML = '<span class="ut-stream-dot"></span><span>' + (attPreviewSession.cacheOrigin === 'device-partial' ? ('💾 ' + bufTotalPct + '%') : (phase === 'backfill' ? ('↩ ' + bufTotalPct + '%') : (bufTotalPct + '%'))) + '</span>';
           }
           const phaseTip = phase === 'backfill'
-            ? ('Фоновий добір ранньої частини · усього ' + bufTotalPct + '%')
-            : ('Пріоритет із ' + formatSecondsTimecode(attPreviewSession.streamPriorityAnchorSec ?? cur) + ' → до кінця · усього ' + bufTotalPct + '%');
+            ? (uiText('Фоновий добір ранньої частини · усього ', 'Achtergrondladen vroege deel · totaal ') + bufTotalPct + '%')
+            : (uiText('Пріоритет із ', 'Prioriteit vanaf ') + formatSecondsTimecode(attPreviewSession.streamPriorityAnchorSec ?? cur) + uiText(' → до кінця · усього ', ' → tot einde · totaal ') + bufTotalPct + '%');
           chip.setAttribute('data-tip-title', attPreviewSession.streamError
-            ? attPreviewSession.streamError.title
+            ? trDyn(attPreviewSession.streamError.title)
             : (isComplete
               ? (attPreviewSession.cacheOrigin === 'device-full'
-                ? ('💾 Відкрито з кешу пристрою (0 KB · SHA-256 ✓ ' + shaShort + '…)')
-                : ('✓ Завантажено й збережено на пристрої (' + shaShort + '…)'))
+                ? (uiText('💾 Відкрито з кешу пристрою (0 KB · SHA-256 ✓ ', '💾 Geopend uit apparaatcache (0 KB · SHA-256 ✓ ') + shaShort + '…)')
+                : (uiText('✓ Завантажено й збережено на пристрої (', '✓ Geladen en opgeslagen op apparaat (') + shaShort + '…)'))
               : phaseTip));
         }
         const exactSec = Math.max(0, Number(attPreviewSession.mediaExactSec ?? cur));
@@ -12327,11 +12450,11 @@ export function mountUitrolRecentV3Runtime(
         if (syncBtn) {
           syncBtn.setAttribute('data-pinned', hasAnchor ? 'true' : 'false');
           syncBtn.innerHTML = hasAnchor
-            ? ('<span>📍 ' + anchorStr + '</span><span class="opacity-70">· Авто</span>')
-            : ('<span>● Авто</span>');
+            ? ('<span>📍 ' + anchorStr + '</span><span class="opacity-70">' + esc(uiText('· Авто', '· Auto')) + '</span>')
+            : ('<span>' + esc(uiText('● Авто', '● Auto')) + '</span>');
           syncBtn.setAttribute('data-tip-title', hasAnchor
-            ? ('Полоска зафіксована на ' + anchorStr + ' (слухання йде далі)')
-            : ('Автоматично береться поточний час (' + anchorStr + ')'));
+            ? (uiText('Полоска зафіксована на ', 'Tijdlijn vastgezet op ') + anchorStr + uiText(' (слухання йде далі)', ' (afspelen loopt door)'))
+            : (uiText('Автоматично береться поточний час (', 'Huidige tijd wordt automatisch gevolgd (') + anchorStr + ')'));
         }
       }
 
@@ -12559,22 +12682,22 @@ export function mountUitrolRecentV3Runtime(
         const extUrlBanner = (att.url && /^https?:\/\//i.test(att.url))
           ? ('<div class="mb-2.5 px-2.5 py-1.5 rounded-xl border border-[color:color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[color-mix(in_srgb,var(--primary)_6%,transparent)] flex flex-wrap items-center justify-between gap-2 text-xs">'
             + '<span class="truncate text-[var(--muted-foreground)]">' + esc(att.url) + '</span>'
-            + '<a href="' + escAttr(att.url) + '" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--primary)] hover:underline shrink-0 inline-flex items-center gap-1">Відкрити в джерелі ' + ICONS.extLink + '</a>'
+            + '<a href="' + escAttr(att.url) + '" target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--primary)] hover:underline shrink-0 inline-flex items-center gap-1">' + esc(uiText('Відкрити в джерелі', 'Openen in bron')) + ' ' + ICONS.extLink + '</a>'
             + '</div>')
           : '';
         const nestedList = Array.isArray(att.nestedAttachments) ? att.nestedAttachments : [];
         let nestedHtml = '';
         if (nestedList.length > 0) {
           nestedHtml = '<div class="mt-3 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)]">'
-            + '<div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">📎 Вкладення всередині (' + nestedList.length + ') — клік відкриє перегляд цього вкладення:</div>'
+            + '<div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">' + esc(uiText('📎 Вкладення всередині (' + nestedList.length + ') — клік відкриє перегляд цього вкладення:', '📎 Ingesloten bijlagen (' + nestedList.length + ') — klik om deze bijlage te bekijken:')) + '</div>'
             + '<div class="ut-cmt-att-row" style="margin-top:0">';
           for (let ni = 0; ni < nestedList.length; ni++) {
             const na = nestedList[ni];
             nestedHtml += '<div class="ut-cmt-att-card" role="button" tabindex="0" data-att-modal-nested="' + ni + '" style="--att-col:' + escAttr(na.color || '#2563eb') + '">'
               + renderAttachmentThumbnailHtml(na)
               + '<div class="ut-cmt-att-meta">'
-              + '<span class="font-semibold truncate text-[var(--foreground)]">' + esc(na.name) + '</span>'
-              + '<span class="ut-p-mono text-xs text-[var(--muted-foreground)] truncate">' + esc(na.kindLabel + ' · ' + na.sizeLabel) + '</span>'
+              + '<span class="font-semibold truncate text-[var(--foreground)]">' + esc(trDyn(na.name)) + '</span>'
+              + '<span class="ut-p-mono text-xs text-[var(--muted-foreground)] truncate">' + esc(trDyn(na.kindLabel) + ' · ' + trDyn(na.sizeLabel)) + '</span>'
               + '</div>'
               + '<span class="text-[var(--muted-foreground)] opacity-75 shrink-0" aria-hidden="true">' + ICONS.eye + '</span>'
               + '</div>';
@@ -12589,14 +12712,14 @@ export function mountUitrolRecentV3Runtime(
           : [];
         if (att.gitBranch && !att.isBranch) {
           bodyHtml += '<div class="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs">'
-            + '<span class="text-[var(--muted-foreground)]">Гілка випуску:</span>'
+            + '<span class="text-[var(--muted-foreground)]">' + esc(uiText('Гілка випуску:', 'Release-branch:')) + '</span>'
             + '<button type="button" class="ut-cmt-src-pill" data-att-modal-branch="' + escAttr(att.gitBranch) + '" style="--src-col:#16a34a">'
             + sourceMicroBadgeHtml('github', true, 14) + '<span>' + esc(att.gitBranch) + '</span>'
             + '</button></div>';
         }
         if (branchRelList.length > 0) {
           bodyHtml += '<div class="mb-2.5 p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center gap-1.5">'
-            + '<span class="text-xs font-semibold text-[var(--muted-foreground)] mr-0.5">Випуски з гілки ' + esc(branchNameForPreview) + ':</span>';
+            + '<span class="text-xs font-semibold text-[var(--muted-foreground)] mr-0.5">' + esc(uiText('Випуски з гілки ', 'Releases uit branch ') + branchNameForPreview + ':') + '</span>';
           for (const brRel of branchRelList.slice(0, 6)) {
             bodyHtml += '<button type="button" class="ut-rel-ref-chip" data-att-modal-open-rel="' + escAttr(brRel.id) + '" style="color:#16a34a;background:rgba(22,163,74,0.11)">#' + brRel.seq + ' · ' + esc(brRel.version) + '</button>';
           }
@@ -12633,39 +12756,39 @@ export function mountUitrolRecentV3Runtime(
           bodyHtml += '<video controls playsinline data-native-media="true" class="w-full max-h-[54dvh] rounded-xl border border-[var(--border)] bg-black" src="' + escAttr(att.url) + '"></video>';
         } else if (isVideoAttachment(att)) {
           const vm = att.videoMeta || {};
-          const pName = vm.platform || att.kindLabel || 'Відео';
+          const pName = trDyn(vm.platform || att.kindLabel || uiText('Відео', 'Video'));
           const pBrand = att.sourceBrand || vm.sourceBrand || 'video';
           const pColor = att.color || '#dc2626';
-          const posterSrc = vm.posterUrl || svgVideoPosterData(pName, pColor, att.name, vm.duration || att.sizeLabel);
+          const posterSrc = vm.posterUrl || svgVideoPosterData(pName, pColor, trDyn(att.name), vm.duration || trDyn(att.sizeLabel));
           const isSimPlaying = Boolean(sess.mediaPlaying || sess.videoPlaying);
           const useEmbed = Boolean(sess.videoUseEmbed && vm.embedUrl);
           bodyHtml += '<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">';
           bodyHtml += '<div class="px-3 py-1.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">'
-            + '<span class="inline-flex items-center gap-1.5 font-semibold">' + sourceMicroBadgeHtml(pBrand, false, 16) + '<span>Платформа: ' + esc(pName) + '</span></span>'
+            + '<span class="inline-flex items-center gap-1.5 font-semibold">' + sourceMicroBadgeHtml(pBrand, false, 16) + '<span>' + esc(uiText('Платформа: ', 'Platform: ') + pName) + '</span></span>'
             + '<div class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)]">'
             + (vm.channel ? ('<span>' + esc(vm.channel) + '</span>') : '')
-            + '<span class="ut-p-mono">' + esc(vm.duration || att.sizeLabel || 'Відео') + '</span>'
+            + '<span class="ut-p-mono">' + esc(vm.duration || trDyn(att.sizeLabel) || uiText('Відео', 'Video')) + '</span>'
             + '</div></div>';
           if (useEmbed) {
-            bodyHtml += '<div class="ut-video-stage"><iframe src="' + escAttr(vm.embedUrl + (sess.mediaCurrentSec ? ('?start=' + sess.mediaCurrentSec) : '')) + '" title="' + escAttr(att.name) + '" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+            bodyHtml += '<div class="ut-video-stage"><iframe src="' + escAttr(vm.embedUrl + (sess.mediaCurrentSec ? ('?start=' + sess.mediaCurrentSec) : '')) + '" title="' + escAttr(trDyn(att.name)) + '" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
           } else {
             bodyHtml += '<div class="ut-video-stage" data-video-stage="true">'
-              + '<img src="' + escAttr(posterSrc) + '" alt="' + escAttr(att.name) + '" class="w-full h-full object-cover opacity-90" />'
+              + '<img src="' + escAttr(posterSrc) + '" alt="' + escAttr(trDyn(att.name)) + '" class="w-full h-full object-cover opacity-90" />'
               + '<div class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 p-3 text-center">'
               + '<button type="button" data-media-play-toggle="true" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-white text-xs font-bold shadow-lg cursor-pointer transition-transform hover:scale-105" style="background:' + escAttr(pColor) + '"'
-              + tipAttrs({ title: isSimPlaying ? '⏸ Поставити на паузу' : '▶ Відтворити прев’ю', meta: isSimPlaying ? ('Зупинити на ' + formatSecondsTimecode(sess.mediaCurrentSec || 0)) : ('Продовжити з ' + formatSecondsTimecode(sess.mediaCurrentSec || 0)), align: 'center', tone: isSimPlaying ? 'amber' : 'ok' })
+              + tipAttrs({ title: isSimPlaying ? uiText('⏸ Поставити на паузу', '⏸ Pauzeren') : uiText('▶ Відтворити прев’ю', '▶ Voorbeeld afspelen'), meta: isSimPlaying ? (uiText('Зупинити на ', 'Stoppen op ') + formatSecondsTimecode(sess.mediaCurrentSec || 0)) : (uiText('Продовжити з ', 'Hervatten vanaf ') + formatSecondsTimecode(sess.mediaCurrentSec || 0)), align: 'center', tone: isSimPlaying ? 'amber' : 'ok' })
               + '>'
-              + (isSimPlaying ? '⏸ Поставити на паузу' : '▶ Відтворити прев’ю · ' + esc(pName))
+              + esc(isSimPlaying ? uiText('⏸ Поставити на паузу', '⏸ Pauzeren') : (uiText('▶ Відтворити прев’ю · ', '▶ Voorbeeld afspelen · ') + pName))
               + '</button>'
               + '<div class="px-2.5 py-1 rounded-full bg-black/65 text-white text-xs ut-p-mono">'
-              + (isSimPlaying ? ('▶ Програється прев’ю ' + esc(pName) + ' · ' + formatSecondsTimecode(sess.mediaCurrentSec || 0)) : ('Позиція: ' + formatSecondsTimecode(sess.mediaCurrentSec || 0) + ' · готово'))
+              + esc(isSimPlaying ? (uiText('▶ Програється прев’ю ', '▶ Voorbeeld speelt af ') + pName + ' · ' + formatSecondsTimecode(sess.mediaCurrentSec || 0)) : (uiText('Позиція: ', 'Positie: ') + formatSecondsTimecode(sess.mediaCurrentSec || 0) + uiText(' · готово', ' · gereed')))
               + '</div>'
               + '</div>'
               + '</div>';
           }
           bodyHtml += '<div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs bg-[var(--background)]">'
-            + '<span class="text-[var(--muted-foreground)]">' + (vm.embedUrl ? 'Можна увімкнути вбудований плеєр або перейти за міткою нижче.' : 'Попередній перегляд платформи ' + esc(pName) + '.') + '</span>'
-            + (vm.embedUrl ? ('<button type="button" class="px-2 py-0.5 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] font-semibold cursor-pointer" data-att-video-embed="true">' + (useEmbed ? '◀ Назад до прев’ю' : '🌐 Вбудований плеєр') + '</button>') : '')
+            + '<span class="text-[var(--muted-foreground)]">' + esc(vm.embedUrl ? uiText('Можна увімкнути вбудований плеєр або перейти за міткою нижче.', 'Schakel de ingebouwde speler in of spring naar een tijdstempel hieronder.') : (uiText('Попередній перегляд платформи ', 'Platformvoorbeeld ') + pName + '.')) + '</span>'
+            + (vm.embedUrl ? ('<button type="button" class="px-2 py-0.5 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] font-semibold cursor-pointer" data-att-video-embed="true">' + esc(useEmbed ? uiText('◀ Назад до прев’ю', '◀ Terug naar voorbeeld') : uiText('🌐 Вбудований плеєр', '🌐 Ingebouwde speler')) + '</button>') : '')
             + '</div></div>';
         } else if (isAudioAttachment(att)) {
           const isAmr = extLower === 'amr' || mimeLower === 'audio/amr';
@@ -12693,8 +12816,8 @@ export function mountUitrolRecentV3Runtime(
           const lineCount = att.previewText ? att.previewText.split(/\r?\n/).length : 0;
           innerPreviewHtml = '<div class="bg-[var(--card)]">'
             + '<div class="px-3 py-1.5 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">'
-            + '<span>' + (att.isBranch ? 'Відомості гілки GitHub' : att.kindLabel === 'Лист пошти' || att.kindLabel === 'Вкладений лист' ? 'Вміст електронного листа' : 'Вміст файлу / документа') + '</span>'
-            + '<span class="ut-p-mono">' + lineCount + ' рядк. · ' + esc(att.sizeLabel) + '</span>'
+            + '<span>' + esc(att.isBranch ? uiText('Відомості гілки GitHub', 'GitHub-branchgegevens') : (att.kindLabel === 'Лист пошти' || att.kindLabel === 'Вкладений лист') ? uiText('Вміст електронного листа', 'Inhoud van e-mailbericht') : uiText('Вміст файлу / документа', 'Inhoud van bestand / document')) + '</span>'
+            + '<span class="ut-p-mono">' + lineCount + ' ' + esc(uiText('рядк.', 'r.')) + ' · ' + esc(trDyn(att.sizeLabel)) + '</span>'
             + '</div>'
             + '<pre class="m-0 p-3 text-xs leading-[1.5] ut-p-mono overflow-auto max-h-[44dvh] whitespace-pre-wrap break-words">' + esc(att.previewText) + '</pre>'
             + '</div>';
@@ -12703,14 +12826,14 @@ export function mountUitrolRecentV3Runtime(
             + '<div class="flex items-center gap-3">'
             + '<div class="w-11 h-11 rounded-xl flex items-center justify-center text-[22px] shrink-0" style="background:color-mix(in srgb,' + escAttr(att.color || '#2563eb') + ' 14%,transparent);border:1px solid color-mix(in srgb,' + escAttr(att.color || '#2563eb') + ' 35%,var(--border))">' + att.icon + '</div>'
             + '<div class="min-w-0 flex-1 overflow-hidden">'
-            + '<div class="font-semibold text-[13px] break-words" style="overflow-wrap:anywhere">' + esc(att.name) + '</div>'
-            + '<div class="text-xs text-[var(--muted-foreground)]">' + esc(att.kindLabel + ' · ' + att.sizeLabel + (att.mime ? (' · ' + att.mime) : '')) + '</div>'
+            + '<div class="font-semibold text-[13px] break-words" style="overflow-wrap:anywhere">' + esc(trDyn(att.name)) + '</div>'
+            + '<div class="text-xs text-[var(--muted-foreground)]">' + esc(trDyn(att.kindLabel) + ' · ' + trDyn(att.sizeLabel) + (att.mime ? (' · ' + att.mime) : '')) + '</div>'
             + '</div>'
             + '</div>'
             + (att.previewSummary
-              ? ('<pre class="m-0 mt-1 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs leading-[1.45] ut-p-mono whitespace-pre-wrap break-words">' + esc(att.previewSummary) + '</pre>')
+              ? ('<pre class="m-0 mt-1 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs leading-[1.45] ut-p-mono whitespace-pre-wrap break-words">' + esc(trDyn(att.previewSummary)) + '</pre>')
               : '')
-            + '<div class="text-xs text-[var(--muted-foreground)]">Доступне миттєве завантаження, друк картки, поширення або цитування у переписці випуску.</div>'
+            + '<div class="text-xs text-[var(--muted-foreground)]">' + esc(uiText('Доступне миттєве завантаження, друк картки, поширення або цитування у переписці випуску.', 'Direct downloaden, afdrukken, delen of citeren in de releasebespreking is beschikbaar.')) + '</div>'
             + '</div>';
         }
 
@@ -12728,21 +12851,21 @@ export function mountUitrolRecentV3Runtime(
           bodyHtml += '<div class="ut-ann-toolbar" data-ann-toolbar="true">'
             + '<div class="flex flex-wrap items-center gap-1.5 min-w-0 text-xs">'
             + (isToolOn && !annFormTarget
-                ? ('<span class="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">' + annShapeIconSvg(sess.annTool) + '<span>Інструмент: <b>' + esc(ANN_SHAPE_LABELS[sess.annTool] || sess.annTool) + '</b>' + (sess.annTool === 'eraser' ? ' — клікніть по мітці, щоб стерти' : (sess.annTool === 'text' ? ' — клікніть на полотні' : ' — тягніть по полотну')) + '</span></span>')
+                ? ('<span class="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">' + annShapeIconSvg(sess.annTool) + '<span>' + esc(uiText('Інструмент: ', 'Gereedschap: ')) + '<b>' + esc(annShapeLabel(sess.annTool)) + '</b>' + esc(sess.annTool === 'eraser' ? uiText(' — клікніть по мітці, щоб стерти', ' — klik op markering om te wissen') : (sess.annTool === 'text' ? uiText(' — клікніть на полотні', ' — klik op het canvas') : uiText(' — тягніть по полотну', ' — sleep over het canvas'))) + '</span></span>')
                 : (edMode === 'transform'
-                    ? ('<span class="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">' + annShapeIconSvg('transform') + '<span>Поворот / кадрування: <b>' + Math.round(curTf.rotateDeg || 0) + '°</b>' + (curTf.flipX ? ' · дзеркало' : '') + (curTf.cropPreset && curTf.cropPreset !== 'free' ? (' · ' + esc(curTf.cropPreset)) : '') + '</span></span>')
+                    ? ('<span class="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">' + annShapeIconSvg('transform') + '<span>' + esc(uiText('Поворот / кадрування: ', 'Draaien / bijsnijden: ')) + '<b>' + Math.round(curTf.rotateDeg || 0) + '°</b>' + (curTf.flipX ? esc(uiText(' · дзеркало', ' · gespiegeld')) : '') + (curTf.cropPreset && curTf.cropPreset !== 'free' ? (' · ' + esc(curTf.cropPreset)) : '') + '</span></span>')
                     : (sess.annCleanView
-                        ? '<span class="inline-flex items-center gap-1.5 font-semibold text-[#0d9488]">' + annShapeIconSvg('eye') + '<span>Чистий перегляд · позначки сховано (' + annList.length + ')</span></span>'
-                        : '<span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)] font-medium">' + annShapeIconSvg('brush') + '<span>Полотно й інструменти' + (annList.length > 0 ? (' · <b>' + annList.length + '</b>') : '') + '</span></span>')))
+                        ? '<span class="inline-flex items-center gap-1.5 font-semibold text-[#0d9488]">' + annShapeIconSvg('eye') + '<span>' + esc(uiText('Чистий перегляд · позначки сховано (', 'Schone weergave · markeringen verborgen (') + annList.length + ')') + '</span></span>'
+                        : '<span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)] font-medium">' + annShapeIconSvg('brush') + '<span>' + esc(uiText('Полотно й інструменти', 'Canvas en gereedschappen')) + (annList.length > 0 ? (' · <b>' + annList.length + '</b>') : '') + '</span></span>')))
             + '</div>'
             + '<div class="inline-flex flex-wrap items-center gap-1">'
             + (selectedAnnObj && !annFormTarget && selectedAnnObj.id
-                ? ('<button type="button" class="ut-ann-btn" data-ann-edit-id="' + escAttr(selectedAnnObj.id) + '" style="opacity:1;color:#2563eb;border-color:rgba(37,99,235,0.45)">' + ICONS.chatBubble + '<span>Коментувати вибране</span></button>')
+                ? ('<button type="button" class="ut-ann-btn" data-ann-edit-id="' + escAttr(selectedAnnObj.id) + '" style="opacity:1;color:#2563eb;border-color:rgba(37,99,235,0.45)">' + ICONS.chatBubble + '<span>' + esc(uiText('Коментувати вибране', 'Selectie becommentariëren')) + '</span></button>')
                 : '')
             + (hasTfChanged && isImgMode
-                ? '<button type="button" class="ut-ann-btn" data-ann-tf-reset="true" title="Скинути поворот і кадрування">↺ Скинути вид</button>'
+                ? '<button type="button" class="ut-ann-btn" data-ann-tf-reset="true" title="' + escAttr(uiText('Скинути поворот і кадрування', 'Draaien en bijsnijden herstellen')) + '">↺ ' + esc(uiText('Скинути вид', 'Weergave herstellen')) + '</button>'
                 : '')
-            + '<button type="button" class="ut-ann-btn" data-ann-clean-toggle="true" data-ann-clean-btn="true" data-active="' + (sess.annCleanView ? 'true' : 'false') + '" title="' + (sess.annCleanView ? 'Показати позначки' : 'Чистий перегляд без позначок') + '">' + annShapeIconSvg('eye') + '<span>' + (sess.annCleanView ? 'Показати' : 'Чисто') + '</span></button>'
+            + '<button type="button" class="ut-ann-btn" data-ann-clean-toggle="true" data-ann-clean-btn="true" data-active="' + (sess.annCleanView ? 'true' : 'false') + '" title="' + escAttr(sess.annCleanView ? uiText('Показати позначки', 'Markeringen tonen') : uiText('Чистий перегляд без позначок', 'Schone weergave zonder markeringen')) + '">' + annShapeIconSvg('eye') + '<span>' + esc(sess.annCleanView ? uiText('Показати', 'Tonen') : uiText('Чисто', 'Schoon')) + '</span></button>'
             + '</div>'
             + '</div>';
 
@@ -12761,35 +12884,35 @@ export function mountUitrolRecentV3Runtime(
           let popHtml = '';
           if (sess.annSubMenu === 'color') {
             popHtml = '<div class="ut-tg-ed-pop" data-ann-pop="true" style="min-width:236px;padding:8px 10px">'
-              + '<div class="text-xs font-bold opacity-80 mb-1.5">Колір та товщина</div>'
+              + '<div class="text-xs font-bold opacity-80 mb-1.5">' + esc(uiText('Колір та товщина', 'Kleur en lijndikte')) + '</div>'
               + '<div class="flex flex-wrap items-center gap-1.5 mb-2.5">'
-              + ANN_PALETTE_COLORS.map((hex) => '<button type="button" data-ann-color-pick="' + hex + '" aria-label="Колір ' + hex + '" style="width:20px;height:20px;border-radius:9999px;background:' + hex + ';border:' + (annCol === hex ? '2.5px solid #38bdf8' : '1.5px solid rgba(255,255,255,0.28)') + ';cursor:pointer;transform:' + (annCol === hex ? 'scale(1.14)' : 'none') + '"></button>').join('')
+              + ANN_PALETTE_COLORS.map((hex) => '<button type="button" data-ann-color-pick="' + hex + '" aria-label="' + escAttr(uiText('Колір ', 'Kleur ') + hex) + '" style="width:20px;height:20px;border-radius:9999px;background:' + hex + ';border:' + (annCol === hex ? '2.5px solid #38bdf8' : '1.5px solid rgba(255,255,255,0.28)') + ';cursor:pointer;transform:' + (annCol === hex ? 'scale(1.14)' : 'none') + '"></button>').join('')
               + '</div>'
               + '<div class="flex items-center justify-between gap-1 mb-2">'
               + [{ w: 2, l: '2px' }, { w: 3.5, l: '4px' }, { w: 6, l: '6px' }, { w: 9, l: '9px' }].map((swOpt) => '<button type="button" class="ut-tg-menu-item justify-center py-1 px-2 text-xs" data-ann-stroke-pick="' + swOpt.w + '" data-active="' + (Math.abs((sess.annStrokeW || 3) - swOpt.w) < 0.6 ? 'true' : 'false') + '" style="width:auto;flex:1">' + swOpt.l + '</button>').join('')
               + '</div>'
               + '<button type="button" class="ut-tg-menu-item" data-ann-filled-toggle="true" data-active="' + (sess.annFilled ? 'true' : 'false') + '">'
               + '<span style="width:14px;height:14px;border-radius:9999px;border:2px solid currentColor;background:' + (sess.annFilled ? 'currentColor' : 'transparent') + ';display:inline-block"></span>'
-              + '<span>Заповнені фігури</span></button>'
+              + '<span>' + esc(uiText('Заповнені фігури', 'Gevulde vormen')) + '</span></button>'
               + '</div>';
           } else if (sess.annSubMenu === 'shapes') {
             const shapeMenuItems = [
-              { k: 'circle', l: 'Коло' },
-              { k: 'rect', l: 'Прямокутник' },
-              { k: 'square', l: 'Квадрат' },
-              { k: 'oval', l: 'Овал' },
-              { k: 'star', l: 'Зірка' },
-              { k: 'callout', l: 'Бульбашка' },
-              { k: 'arrow', l: 'Стрілка' },
-              { k: 'point', l: 'Точка / Пін' }
+              { k: 'circle', l: annShapeLabel('circle') },
+              { k: 'rect', l: annShapeLabel('rect') },
+              { k: 'square', l: annShapeLabel('square') },
+              { k: 'oval', l: annShapeLabel('oval') },
+              { k: 'star', l: annShapeLabel('star') },
+              { k: 'callout', l: annShapeLabel('callout') },
+              { k: 'arrow', l: annShapeLabel('arrow') },
+              { k: 'point', l: uiText('Точка / Пін', 'Punt / Pin') }
             ];
             popHtml = '<div class="ut-tg-ed-pop" data-ann-pop="true">'
               + shapeMenuItems.map((sm) => '<button type="button" class="ut-tg-menu-item" data-ann-tool-pick="' + sm.k + '" data-active="' + (sess.annTool === sm.k ? 'true' : 'false') + '">'
-                + '<span class="shrink-0">' + annShapeIconSvg(sm.k) + '</span><span>' + sm.l + '</span></button>').join('')
+                + '<span class="shrink-0">' + annShapeIconSvg(sm.k) + '</span><span>' + esc(sm.l) + '</span></button>').join('')
               + '<div class="ut-tg-menu-div"></div>'
               + '<button type="button" class="ut-tg-menu-item" data-ann-filled-toggle="true" data-active="' + (sess.annFilled ? 'true' : 'false') + '">'
               + '<span style="width:14px;height:14px;border-radius:9999px;border:2px solid ' + (sess.annFilled ? '#38bdf8' : 'rgba(255,255,255,0.45)') + ';background:' + (sess.annFilled ? '#38bdf8' : 'transparent') + ';display:inline-block"></span>'
-              + '<span>Заповнені</span></button>'
+              + '<span>' + esc(uiText('Заповнені', 'Gevuld')) + '</span></button>'
               + '</div>';
           } else if (sess.annSubMenu === 'stickers') {
             const stQ = String(sess.annStickerQuery || '').trim().toLowerCase();
@@ -12800,7 +12923,7 @@ export function mountUitrolRecentV3Runtime(
               return true;
             });
             const catTabs = [
-              { id: 'all', label: 'Усі' },
+              { id: 'all', label: uiText('Усі', 'Alle') },
               { id: 'heart', label: '❤️' },
               { id: 'like', label: '👍' },
               { id: 'dislike', label: '👎' },
@@ -12810,59 +12933,59 @@ export function mountUitrolRecentV3Runtime(
             ];
             popHtml = '<div class="ut-tg-ed-pop" data-ann-pop="true" style="min-width:264px;padding:8px">'
               + '<div class="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-white/10 text-xs font-bold">'
-              + '<span class="text-[#38bdf8]">Наліпки та позначки</span>'
+              + '<span class="text-[#38bdf8]">' + esc(uiText('Наліпки та позначки', 'Stickers en markeringen')) + '</span>'
               + '<button type="button" class="opacity-70 hover:opacity-100 cursor-pointer text-[12px] px-1" data-ann-pop-close="true">✕</button>'
               + '</div>'
               + '<input type="text" data-ann-sticker-search="true" value="' + escAttr(sess.annStickerQuery || '') + '" placeholder="' + escAttr(uiText('Пошук наліпки (напр. вогонь, ремонт, добре)…', 'Sticker zoeken (bijv. vuur, herstel, goed)…')) + '" class="w-full mt-1.5 mb-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-xs text-white placeholder:text-white/50 focus:outline-none focus:border-[#38bdf8]/60" />'
               + '<div class="flex items-center gap-1 mb-1.5 overflow-x-auto pb-0.5">'
-              + catTabs.map((ct) => '<button type="button" data-ann-sticker-cat="' + ct.id + '" class="px-2 py-0.5 rounded-full text-xs cursor-pointer shrink-0 ' + (stCat === ct.id ? 'bg-[#38bdf8]/25 text-[#38bdf8] font-bold' : 'text-white/75 hover:bg-white/10') + '">' + ct.label + '</button>').join('')
+              + catTabs.map((ct) => '<button type="button" data-ann-sticker-cat="' + ct.id + '" class="px-2 py-0.5 rounded-full text-xs cursor-pointer shrink-0 ' + (stCat === ct.id ? 'bg-[#38bdf8]/25 text-[#38bdf8] font-bold' : 'text-white/75 hover:bg-white/10') + '">' + esc(ct.label) + '</button>').join('')
               + '</div>'
               + (filteredStickers.length
-                  ? '<div class="ut-tg-sticker-grid">' + filteredStickers.map((st) => '<button type="button" class="ut-tg-sticker-cell" data-ann-stamp-sticker="' + escAttr(st.e) + '" title="Додати на полотно">' + esc(st.e) + '</button>').join('') + '</div>'
-                  : '<div class="py-4 text-center text-xs text-white/60">Нічого не знайдено</div>')
+                  ? '<div class="ut-tg-sticker-grid">' + filteredStickers.map((st) => '<button type="button" class="ut-tg-sticker-cell" data-ann-stamp-sticker="' + escAttr(st.e) + '" title="' + escAttr(uiText('Додати на полотно', 'Op canvas plaatsen')) + '">' + esc(st.e) + '</button>').join('') + '</div>'
+                  : '<div class="py-4 text-center text-xs text-white/60">' + esc(uiText('Нічого не знайдено', 'Niets gevonden')) + '</div>')
               + '</div>';
           }
 
           bodyHtml += '<div class="ut-tg-ed-dock" data-ann-ed-dock="true">' + popHtml;
           if (edMode === 'draw') {
             const drawStripTools = [
-              { k: 'freehand', t: 'Олівець / Пензель' },
-              { k: 'arrow', t: 'Стрілка' },
-              { k: 'highlighter', t: 'Маркер (напівпрозорий)' },
-              { k: 'blur', t: 'Розмити область (Blur)' },
-              { k: 'eraser', t: 'Ластик (клік стирає позначку)' }
+              { k: 'freehand', t: uiText('Олівець / Пензель', 'Potlood / Penseel') },
+              { k: 'arrow', t: uiText('Стрілка', 'Pijl') },
+              { k: 'highlighter', t: uiText('Маркер (напівпрозорий)', 'Markeerstift (halfdoorzichtig)') },
+              { k: 'blur', t: uiText('Розмити область (Blur)', 'Gebied vervagen') },
+              { k: 'eraser', t: uiText('Ластик (клік стирає позначку)', 'Gum (klik om markering te wissen)') }
             ];
-            bodyHtml += '<div class="ut-tg-ed-pill" role="toolbar" aria-label="Інструменти малювання">'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-undo="true"' + (canUndo ? '' : ' disabled') + ' title="Скасувати (Undo)">' + annShapeIconSvg('undo') + '</button>'
-              + '<button type="button" class="ut-tg-color-ring" data-ann-pop-toggle="color" title="Вибрати колір і товщину"><span class="ut-tg-color-core" style="background:' + escAttr(annCol) + '"></span></button>'
+            bodyHtml += '<div class="ut-tg-ed-pill" role="toolbar" aria-label="' + escAttr(uiText('Інструменти малювання', 'Tekengereedschappen')) + '">'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-undo="true"' + (canUndo ? '' : ' disabled') + ' title="' + escAttr(uiText('Скасувати', 'Ongedaan maken')) + '">' + annShapeIconSvg('undo') + '</button>'
+              + '<button type="button" class="ut-tg-color-ring" data-ann-pop-toggle="color" title="' + escAttr(uiText('Вибрати колір і товщину', 'Kleur en dikte kiezen')) + '"><span class="ut-tg-color-core" style="background:' + escAttr(annCol) + '"></span></button>'
               + drawStripTools.map((dt) => '<button type="button" class="ut-tg-ed-btn" data-ann-tool-pick="' + dt.k + '" data-active="' + (sess.annTool === dt.k ? 'true' : 'false') + '" title="' + escAttr(dt.t) + '">' + annShapeIconSvg(dt.k) + '</button>').join('')
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-redo="true"' + (canRedo ? '' : ' disabled') + ' title="Повернути (Redo)">' + annShapeIconSvg('redo') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-redo="true"' + (canRedo ? '' : ' disabled') + ' title="' + escAttr(uiText('Повернути', 'Opnieuw uitvoeren')) + '">' + annShapeIconSvg('redo') + '</button>'
               + '</div>';
           }
 
           if (edMode === 'transform' && isImgMode) {
-            bodyHtml += '<div class="ut-tg-ed-pill" role="toolbar" aria-label="Поворот та кадрування">'
-              + '<button type="button" class="ut-tg-ed-txt-btn" data-ann-tf-cancel="true">Скасувати</button>'
+            bodyHtml += '<div class="ut-tg-ed-pill" role="toolbar" aria-label="' + escAttr(uiText('Поворот та кадрування', 'Draaien en bijsnijden')) + '">'
+              + '<button type="button" class="ut-tg-ed-txt-btn" data-ann-tf-cancel="true">' + esc(uiText('Скасувати', 'Annuleren')) + '</button>'
               + '<div class="ut-tg-ed-sep"></div>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-tf-flip="true" data-active="' + (curTf.flipX ? 'true' : 'false') + '" title="Віддзеркалити горизонтально">' + annShapeIconSvg('flip') + '</button>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-tf-rotate="true" title="Повернути на 90°">' + annShapeIconSvg('rotate') + '</button>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-mode-pick="draw" title="Перейти до малювання">' + annShapeIconSvg('brush') + '</button>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-tf-crop="true" data-active="' + ((curTf.cropPreset && curTf.cropPreset !== 'free') ? 'true' : 'false') + '" title="Співвідношення кадру (' + escAttr(curTf.cropPreset || 'Вільно') + ')">' + annShapeIconSvg('transform') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-tf-flip="true" data-active="' + (curTf.flipX ? 'true' : 'false') + '" title="' + escAttr(uiText('Віддзеркалити горизонтально', 'Horizontaal spiegelen')) + '">' + annShapeIconSvg('flip') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-tf-rotate="true" title="' + escAttr(uiText('Повернути на 90°', '90° draaien')) + '">' + annShapeIconSvg('rotate') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-mode-pick="draw" title="' + escAttr(uiText('Перейти до малювання', 'Naar tekenen')) + '">' + annShapeIconSvg('brush') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-tf-crop="true" data-active="' + ((curTf.cropPreset && curTf.cropPreset !== 'free') ? 'true' : 'false') + '" title="' + escAttr(uiText('Співвідношення кадру (', 'Beeldverhouding (') + (curTf.cropPreset && curTf.cropPreset !== 'free' ? curTf.cropPreset : uiText('Вільно', 'Vrij')) + ')') + '">' + annShapeIconSvg('transform') + '</button>'
               + '<div class="ut-tg-ed-sep"></div>'
-              + '<button type="button" class="ut-tg-ed-txt-btn" data-tone="primary" data-ann-done-btn="true">Готово</button>'
+              + '<button type="button" class="ut-tg-ed-txt-btn" data-tone="primary" data-ann-done-btn="true">' + esc(uiText('Готово', 'Klaar')) + '</button>'
               + '</div>';
           } else {
-            bodyHtml += '<div class="ut-tg-ed-pill" role="toolbar" aria-label="Головна панель редактора полотна">'
-              + '<button type="button" class="ut-tg-ed-txt-btn" data-ann-cancel-session="true" title="Скасувати режим або зміни">Скасувати</button>'
+            bodyHtml += '<div class="ut-tg-ed-pill" role="toolbar" aria-label="' + escAttr(uiText('Головна панель редактора полотна', 'Hoofdbalk canvaseditor')) + '">'
+              + '<button type="button" class="ut-tg-ed-txt-btn" data-ann-cancel-session="true" title="' + escAttr(uiText('Скасувати режим або зміни', 'Modus of wijzigingen annuleren')) + '">' + esc(uiText('Скасувати', 'Annuleren')) + '</button>'
               + '<div class="ut-tg-ed-sep"></div>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-mode-pick="draw" data-soft-accent="true" data-active="' + (edMode === 'draw' ? 'true' : 'false') + '" title="Малювання (Пензель, Стрілка, Маркер, Blur, Ластик)">' + annShapeIconSvg('brush') + '</button>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-pop-toggle="stickers" data-soft-accent="true" data-active="' + (sess.annSubMenu === 'stickers' || sess.annTool === 'sticker' ? 'true' : 'false') + '" title="Наліпки та позначки">' + annShapeIconSvg('sticker') + '</button>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-tool-pick="text" data-soft-accent="true" data-active="' + (sess.annTool === 'text' ? 'true' : 'false') + '" title="Текст на полотні">' + annShapeIconSvg('text') + '</button>'
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-pop-toggle="shapes" data-soft-accent="true" data-active="' + (sess.annSubMenu === 'shapes' || ['circle', 'rect', 'square', 'oval', 'star', 'callout', 'point'].includes(sess.annTool) ? 'true' : 'false') + '" title="Фігури (Коло, Прямокутник, Зірка, Бульбашка, Стрілка)">' + annShapeIconSvg('shapes') + '</button>'
-              + (isImgMode ? ('<button type="button" class="ut-tg-ed-btn" data-ann-mode-pick="transform" title="Поворот, дзеркало, кадрування">' + annShapeIconSvg('transform') + '</button>') : '')
-              + '<button type="button" class="ut-tg-ed-btn" data-ann-quick-comment="true" data-soft-accent="true" data-active="' + (annFormTarget ? 'true' : 'false') + '" title="Швидкий коментар-пін на полотні">' + ICONS.chatBubble + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-mode-pick="draw" data-soft-accent="true" data-active="' + (edMode === 'draw' ? 'true' : 'false') + '" title="' + escAttr(uiText('Малювання (Пензель, Стрілка, Маркер, Розмиття, Ластик)', 'Tekenen (Penseel, Pijl, Markeerstift, Vervagen, Gum)')) + '">' + annShapeIconSvg('brush') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-pop-toggle="stickers" data-soft-accent="true" data-active="' + (sess.annSubMenu === 'stickers' || sess.annTool === 'sticker' ? 'true' : 'false') + '" title="' + escAttr(uiText('Наліпки та позначки', 'Stickers en markeringen')) + '">' + annShapeIconSvg('sticker') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-tool-pick="text" data-soft-accent="true" data-active="' + (sess.annTool === 'text' ? 'true' : 'false') + '" title="' + escAttr(uiText('Текст на полотні', 'Tekst op canvas')) + '">' + annShapeIconSvg('text') + '</button>'
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-pop-toggle="shapes" data-soft-accent="true" data-active="' + (sess.annSubMenu === 'shapes' || ['circle', 'rect', 'square', 'oval', 'star', 'callout', 'point'].includes(sess.annTool) ? 'true' : 'false') + '" title="' + escAttr(uiText('Фігури (Коло, Прямокутник, Зірка, Бульбашка, Стрілка)', 'Vormen (Cirkel, Rechthoek, Ster, Tekstballon, Pijl)')) + '">' + annShapeIconSvg('shapes') + '</button>'
+              + (isImgMode ? ('<button type="button" class="ut-tg-ed-btn" data-ann-mode-pick="transform" title="' + escAttr(uiText('Поворот, дзеркало, кадрування', 'Draaien, spiegelen, bijsnijden')) + '">' + annShapeIconSvg('transform') + '</button>') : '')
+              + '<button type="button" class="ut-tg-ed-btn" data-ann-quick-comment="true" data-soft-accent="true" data-active="' + (annFormTarget ? 'true' : 'false') + '" title="' + escAttr(uiText('Швидкий коментар-пін на полотні', 'Snelle opmerking op canvas')) + '">' + ICONS.chatBubble + '</button>'
               + '<div class="ut-tg-ed-sep"></div>'
-              + '<button type="button" class="ut-tg-ed-txt-btn" data-tone="primary" data-ann-done-btn="true">Готово</button>'
+              + '<button type="button" class="ut-tg-ed-txt-btn" data-tone="primary" data-ann-done-btn="true">' + esc(uiText('Готово', 'Klaar')) + '</button>'
               + '</div>';
           }
           bodyHtml += '</div>';
@@ -12872,21 +12995,21 @@ export function mountUitrolRecentV3Runtime(
             const isTextTarget = annFormTarget.shape === 'text';
             bodyHtml += '<div class="p-2.5 rounded-xl border border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] bg-[var(--card)] space-y-2" data-ann-editor-box="true">'
               + '<div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">'
-              + '<span class="font-bold text-[var(--primary)]">' + (isEd ? '✏️ Редагування мітки на полотні' : '💬 Нова мітка на полотні') + '</span>'
-              + '<span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--muted-foreground)]">' + esc(ANN_SHAPE_LABELS[annFormTarget.shape] || 'Мітка') + '</span>'
+              + '<span class="font-bold text-[var(--primary)]">' + esc(isEd ? uiText('✏️ Редагування мітки на полотні', '✏️ Markering op canvas bewerken') : uiText('💬 Нова мітка на полотні', '💬 Nieuwe markering op canvas')) + '</span>'
+              + '<span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--muted-foreground)]">' + esc(annShapeLabel(annFormTarget.shape)) + '</span>'
               + '</div>'
-              + '<div class="text-xs text-[var(--muted-foreground)]">Тягніть рамку за центр, краї або кути (або пересувайте точку) · Координати: <span class="ut-p-mono" data-ann-coords-readout="true">' + Math.round(annFormTarget.xPct || 0) + '%, ' + Math.round(annFormTarget.yPct || 0) + '%' + (annFormTarget.shape !== 'point' ? (' · ' + Math.round(annFormTarget.wPct || 0) + '×' + Math.round(annFormTarget.hPct || 0) + '%') : '') + '</span></div>'
+              + '<div class="text-xs text-[var(--muted-foreground)]">' + esc(uiText('Тягніть рамку за центр, краї або кути (або пересувайте точку) · Координати: ', 'Versleep het kader of punt · Coördinaten: ')) + '<span class="ut-p-mono" data-ann-coords-readout="true">' + Math.round(annFormTarget.xPct || 0) + '%, ' + Math.round(annFormTarget.yPct || 0) + '%' + (annFormTarget.shape !== 'point' ? (' · ' + Math.round(annFormTarget.wPct || 0) + '×' + Math.round(annFormTarget.hPct || 0) + '%') : '') + '</span></div>'
               + (isTextTarget
                   ? ('<div class="flex items-center gap-2">'
-                    + '<input type="text" data-ann-text-value="true" value="' + escAttr(annFormTarget.labelText || '') + '" placeholder="Напис на фото / матеріалі…" class="flex-1 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-                    + '<button type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer" data-ann-target-filled-toggle="true">' + (annFormTarget.filled ? '■ Фон: Так' : '□ Фон: Ні') + '</button>'
+                    + '<input type="text" data-ann-text-value="true" value="' + escAttr(annFormTarget.labelText || '') + '" placeholder="' + escAttr(uiText('Напис на фото / матеріалі…', 'Bijschrift op afbeelding…')) + '" class="flex-1 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
+                    + '<button type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer" data-ann-target-filled-toggle="true">' + esc(annFormTarget.filled ? uiText('■ Фон: Так', '■ Achtergrond: Ja') : uiText('□ Фон: Ні', '□ Achtergrond: Nee')) + '</button>'
                     + '</div>')
                   : '')
-              + '<input type="text" data-ann-comment-input="true" value="' + escAttr(annFormTarget.text || '') + '" placeholder="Коментар до виділеної області або в чат…" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
+              + '<input type="text" data-ann-comment-input="true" value="' + escAttr(annFormTarget.text || '') + '" placeholder="' + escAttr(uiText('Коментар до виділеної області або в чат…', 'Opmerking bij geselecteerd gebied of voor chat…')) + '" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
               + '<div class="flex flex-wrap items-center justify-end gap-1.5">'
-              + '<button type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:opacity-85" data-ann-form-cancel="true">✕ Скасувати</button>'
-              + '<button type="button" class="px-2.5 py-1 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]" data-ann-form-save="true" data-ann-also-chat="true" title="Зберегти мітку й одразу додати коментар у чат випуску">' + ICONS.chatBubble + '<span>У чат + мітка</span></button>'
-              + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer hover:opacity-90" data-ann-form-save="true">✓ ' + (isEd ? 'Зберегти зміни' : 'Зберегти мітку') + '</button>'
+              + '<button type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:opacity-85" data-ann-form-cancel="true">✕ ' + esc(uiText('Скасувати', 'Annuleren')) + '</button>'
+              + '<button type="button" class="px-2.5 py-1 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]" data-ann-form-save="true" data-ann-also-chat="true" title="' + escAttr(uiText('Зберегти мітку й одразу додати коментар у чат випуску', 'Markering opslaan en direct toevoegen aan releasechat')) + '">' + ICONS.chatBubble + '<span>' + esc(uiText('У чат + мітка', 'In chat + markering')) + '</span></button>'
+              + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer hover:opacity-90" data-ann-form-save="true">✓ ' + esc(isEd ? uiText('Зберегти зміни', 'Wijzigingen opslaan') : uiText('Зберегти мітку', 'Markering opslaan')) + '</button>'
               + '</div>'
               + '</div>';
           }
@@ -12907,20 +13030,20 @@ export function mountUitrolRecentV3Runtime(
             bodyHtml += '<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 space-y-1.5" data-ann-list-box="true">'
               + '<button type="button" class="w-full flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer" data-ann-list-toggle="true" aria-expanded="' + (isAnnListOpen ? 'true' : 'false') + '">'
               + '<span class="inline-flex items-center gap-1.5 min-w-0">'
-              + '<span class="text-xs font-bold">📌 Мітки та коментарі на полотні</span>'
+              + '<span class="text-xs font-bold">' + esc(uiText('📌 Мітки та коментарі на полотні', '📌 Markeringen en opmerkingen op canvas')) + '</span>'
               + '<span class="px-1.5 py-[0.5px] rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)] tabular-nums">' + annList.length + '</span>'
-              + (!isAnnListOpen && annAuthors.length > 0 ? renderAvatarStackHtml(annAuthors.map((aa) => aa.actor), 3, 14, 'Автор мітки').html : '')
+              + (!isAnnListOpen && annAuthors.length > 0 ? renderAvatarStackHtml(annAuthors.map((aa) => aa.actor), 3, 14, uiText('Автор мітки', 'Auteur van markering')).html : '')
               + '</span>'
-              + '<span class="text-xs font-semibold text-[var(--primary)] shrink-0">' + (isAnnListOpen ? 'Згорнути ▴' : 'Розгорнути ▾') + '</span>'
+              + '<span class="text-xs font-semibold text-[var(--primary)] shrink-0">' + esc(isAnnListOpen ? uiText('Згорнути ▴', 'Inklappen ▴') : uiText('Розгорнути ▾', 'Uitklappen ▾')) + '</span>'
               + '</button>';
             if (isAnnListOpen) {
               if (annAuthors.length > 1) {
                 bodyHtml += '<div class="ut-tc-filter-bar">'
-                  + '<button type="button" class="ut-tc-filter-pill" data-ann-filter-actor="" data-active="' + (!annFilterId ? 'true' : 'false') + '" style="--pill-col:#2563eb">Усі (' + annList.length + ')</button>';
+                  + '<button type="button" class="ut-tc-filter-pill" data-ann-filter-actor="" data-active="' + (!annFilterId ? 'true' : 'false') + '" style="--pill-col:#2563eb">' + esc(uiText('Усі', 'Alle')) + ' (' + annList.length + ')</button>';
                 for (const aa of annAuthors) {
                   bodyHtml += '<button type="button" class="ut-tc-filter-pill" data-ann-filter-actor="' + escAttr(aa.actorId) + '" data-active="' + (annFilterId === aa.actorId ? 'true' : 'false') + '" style="--pill-col:' + escAttr(aa.actor.color) + '">'
                     + '<span class="inline-block w-3.5 h-3.5 rounded-full overflow-hidden shrink-0">' + renderMediaPinAvatar(aa.actor, 14) + '</span>'
-                    + '<span>' + esc(aa.actor.short) + ' (' + aa.count + ')</span></button>';
+                    + '<span>' + esc(actorDisplayShort(aa.actor)) + ' (' + aa.count + ')</span></button>';
                 }
                 bodyHtml += '</div>';
               }
@@ -12931,23 +13054,23 @@ export function mountUitrolRecentV3Runtime(
                   + '<div class="flex items-center justify-between gap-2 flex-wrap">'
                   + '<div class="inline-flex items-center gap-1.5 min-w-0">'
                   + '<span class="w-4 h-4 rounded-full overflow-hidden shrink-0 border" style="border-color:' + escAttr(ac.color) + '">' + renderMediaPinAvatar(ac, 16) + '</span>'
-                  + '<span class="font-bold text-xs" style="color:' + escAttr(ac.color) + '">' + esc(ac.short) + '</span>'
-                  + '<span class="px-1.5 py-[1px] rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)]">#' + (idx + 1) + ' · ' + esc(ANN_SHAPE_LABELS[an.shape] || 'Мітка') + '</span>'
-                  + '<span class="text-xs text-[var(--muted-foreground)] ut-p-mono">' + esc(an.when || '') + '</span>'
+                  + '<span class="font-bold text-xs" style="color:' + escAttr(ac.color) + '">' + esc(actorDisplayShort(ac)) + '</span>'
+                  + '<span class="px-1.5 py-[1px] rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)]">#' + (idx + 1) + ' · ' + esc(annShapeLabel(an.shape)) + '</span>'
+                  + '<span class="text-xs text-[var(--muted-foreground)] ut-p-mono">' + esc(trDyn(an.when || '')) + '</span>'
                   + '</div>'
                   + '<div class="inline-flex items-center gap-1 shrink-0">'
-                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-send-chat-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="Залишити коментар у чаті за цією міткою"'
-                  + tipAttrs({ title: '💬 Обговорити в чаті', meta: 'Вставить посилання на цю мітку й текст у поле коментаря випуску', align: 'right', tone: 'blue' })
+                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-send-chat-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Залишити коментар у чаті за цією міткою', 'Opmerking in chat plaatsen bij deze markering')) + '"'
+                  + tipAttrs({ title: uiText('💬 Обговорити в чаті', '💬 Bespreken in chat'), meta: uiText('Вставить посилання на цю мітку й текст у поле коментаря випуску', 'Voegt verwijzing naar deze markering in het reactieveld in'), align: 'right', tone: 'blue' })
                   + '>' + ICONS.chatBubble + '</button>'
-                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-edit-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="Редагувати мітку або змінити позицію"'
-                  + tipAttrs({ title: '✏️ Редагувати мітку', meta: 'Одразу відкриє форму редагування й рамку на полотні', align: 'right', tone: 'blue' })
+                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-edit-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або змінити позицію', 'Markering bewerken of verplaatsen')) + '"'
+                  + tipAttrs({ title: uiText('✏️ Редагувати мітку', '✏️ Markering bewerken'), meta: uiText('Одразу відкриє форму редагування й рамку на полотні', 'Opent bewerkingsformulier en kader op canvas'), align: 'right', tone: 'blue' })
                   + '>' + ICONS.editPencil + '</button>'
-                  + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-ann" data-ann-id="' + escAttr(an.id) + '" data-tone="err" aria-label="Видалити мітку полотна (утримувати 1.2 с)"'
-                  + tipAttrs({ title: '🗑 Видалити мітку (' + esc(ac.short) + ')', meta: 'Натисніть і утримуйте 1.2 с', align: 'right', tone: 'err', kind: 'hold' })
+                  + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-ann" data-ann-id="' + escAttr(an.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку полотна (утримувати 1.2 с)', 'Canvasmarkering verwijderen (1,2 s ingedrukt houden)')) + '"'
+                  + tipAttrs({ title: uiText('🗑 Видалити мітку (', '🗑 Markering verwijderen (') + actorDisplayShort(ac) + ')', meta: uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt'), align: 'right', tone: 'err', kind: 'hold' })
                   + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="ann:' + escAttr(an.id) + '"') + ICONS.trash + '</button>'
                   + '</div>'
                   + '</div>'
-                  + '<div class="text-xs leading-snug break-words">' + renderCommentTextWithMentions(an.text || '', false, {}) + '</div>'
+                  + '<div class="text-xs leading-snug break-words">' + renderCommentTextWithMentions(trDyn(an.text || ''), false, {}) + '</div>'
                   + '</div>';
               });
               bodyHtml += '</div>';
@@ -13016,7 +13139,7 @@ export function mountUitrolRecentV3Runtime(
               + buildAudioWaveSvg(modalWaveHeights, 'ut-media-wave-svg ut-media-wave-svg-hover', 'data-media-hover-fill="true"')
               + buildAudioWaveSvg(modalWaveHeights, 'ut-media-wave-svg ut-media-wave-svg-fill', 'data-media-fill="true"')
               + '</div>'
-              + (streamErr ? ('<button type="button" class="ut-media-break-marker ut-tip-target" data-media-break-marker="true" style="left:' + Math.min(98, Math.max(2, (streamErr.atSec / durSec) * 100)).toFixed(2) + '%;background:' + (streamErr.recoverable ? '#d97706' : '#ef4444') + '"' + tipAttrs({ title: streamErr.title, meta: streamErr.recoverable ? 'Натисніть, щоб відновити з ' + formatSecondsTimecode(streamErr.atSec) : 'Джерело втрачено — потрібний перезапуск з 00:00', align: 'center', tone: streamErr.recoverable ? 'amber' : 'err' }) + ' aria-label="Точка збою потоку"></button>') : '')
+              + (streamErr ? ('<button type="button" class="ut-media-break-marker ut-tip-target" data-media-break-marker="true" style="left:' + Math.min(98, Math.max(2, (streamErr.atSec / durSec) * 100)).toFixed(2) + '%;background:' + (streamErr.recoverable ? '#d97706' : '#ef4444') + '"' + tipAttrs({ title: trDyn(streamErr.title), meta: streamErr.recoverable ? (uiText('Натисніть, щоб відновити з ', 'Klik om te hervatten vanaf ') + formatSecondsTimecode(streamErr.atSec)) : uiText('Джерело втрачено — потрібний перезапуск з 00:00', 'Bron verloren — opnieuw starten vanaf 00:00 vereist'), align: 'center', tone: streamErr.recoverable ? 'amber' : 'err' }) + ' aria-label="' + escAttr(uiText('Точка збою потоку', 'Stroomonderbrekingspunt')) + '"></button>') : '')
               + '<span class="ut-media-wave-head" data-media-scrub-thumb="true" style="left:' + fillPct.toFixed(2) + '%"></span>';
           } else {
             bodyHtml += '<div class="w-full" style="padding-top:2px">'
@@ -13024,7 +13147,7 @@ export function mountUitrolRecentV3Runtime(
               + '<div class="ut-media-buf-layer" data-media-buf-layer="true">' + buildMediaBufferLayerHtml(rangesNow, durSec, activeRangeIdx, Boolean(streamErr), isDeviceSaved) + '</div>'
               + '<div class="ut-media-hover-fill" data-media-hover-fill="true"></div>'
               + '<div class="ut-media-fill" data-media-fill="true" style="width:' + fillPct.toFixed(2) + '%"></div>'
-              + (streamErr ? ('<button type="button" class="ut-media-break-marker ut-tip-target" data-media-break-marker="true" style="left:' + Math.min(98, Math.max(2, (streamErr.atSec / durSec) * 100)).toFixed(2) + '%;background:' + (streamErr.recoverable ? '#d97706' : '#ef4444') + '"' + tipAttrs({ title: streamErr.title, meta: streamErr.recoverable ? 'Натисніть, щоб відновити з ' + formatSecondsTimecode(streamErr.atSec) : 'Джерело втрачено — потрібний перезапуск з 00:00', align: 'center', tone: streamErr.recoverable ? 'amber' : 'err' }) + ' aria-label="Точка збою потоку"></button>') : '')
+              + (streamErr ? ('<button type="button" class="ut-media-break-marker ut-tip-target" data-media-break-marker="true" style="left:' + Math.min(98, Math.max(2, (streamErr.atSec / durSec) * 100)).toFixed(2) + '%;background:' + (streamErr.recoverable ? '#d97706' : '#ef4444') + '"' + tipAttrs({ title: trDyn(streamErr.title), meta: streamErr.recoverable ? (uiText('Натисніть, щоб відновити з ', 'Klik om te hervatten vanaf ') + formatSecondsTimecode(streamErr.atSec)) : uiText('Джерело втрачено — потрібний перезапуск з 00:00', 'Bron verloren — opnieuw starten vanaf 00:00 vereist'), align: 'center', tone: streamErr.recoverable ? 'amber' : 'err' }) + ' aria-label="' + escAttr(uiText('Точка збою потоку', 'Stroomonderbrekingspunt')) + '"></button>') : '')
               + '<span class="ut-media-scrub-thumb" data-media-scrub-thumb="true" style="left:' + fillPct.toFixed(2) + '%"></span>';
           }
           for (const tc of tcs) {
@@ -13038,20 +13161,20 @@ export function mountUitrolRecentV3Runtime(
                   actorObj: tcActor,
                   avatarSize: 28,
                   when: '⏱ ' + formatSecondsTimecode(tc.sec),
-                  commentText: stripRichTokensForPlainText(tc.label || '')
+                  commentText: stripRichTokensForPlainText(trDyn(tc.label || ''))
                 })
-              + '<div class="ut-act-tip-foot"><span>▶ Клік — перейти на ' + formatSecondsTimecode(tc.sec) + '</span><span>ПКМ — фільтр автора</span></div>'
+              + '<div class="ut-act-tip-foot"><span>' + esc(uiText('▶ Клік — перейти на ', '▶ Klik — spring naar ') + formatSecondsTimecode(tc.sec)) + '</span><span>' + esc(uiText('ПКМ — фільтр автора', 'Rechtsklik — auteurfilter')) + '</span></div>'
               + '</div>';
-            bodyHtml += '<button type="button" class="ut-media-pin ut-tip-target" data-media-pin-sec="' + Number(tc.sec || 0) + '" data-media-pin-actor="' + escAttr(tcAid) + '" data-active="' + (isNear ? 'true' : 'false') + '" data-filter-state="' + filterSt + '" style="left:' + leftPct.toFixed(2) + '%;--pin-col:' + escAttr(tcActor.color) + '" aria-label="' + escAttr(tcActor.short + ' · ' + formatSecondsTimecode(tc.sec)) + '"'
+            bodyHtml += '<button type="button" class="ut-media-pin ut-tip-target" data-media-pin-sec="' + Number(tc.sec || 0) + '" data-media-pin-actor="' + escAttr(tcAid) + '" data-active="' + (isNear ? 'true' : 'false') + '" data-filter-state="' + filterSt + '" style="left:' + leftPct.toFixed(2) + '%;--pin-col:' + escAttr(tcActor.color) + '" aria-label="' + escAttr(actorDisplayShort(tcActor) + ' · ' + formatSecondsTimecode(tc.sec)) + '"'
               + tipAttrs({ tipHtml: pinTipHtml, align: 'center', tone: filterSt === 'dim' ? 'neutral' : 'blue' })
               + '>' + renderMediaPinAvatar(tcActor, 15) + '</button>';
-            bodyHtml += '<button type="button" class="ut-media-dot" data-media-dot-sec="' + Number(tc.sec || 0) + '" data-media-dot-actor="' + escAttr(tcAid) + '" data-active="' + (isNear ? 'true' : 'false') + '" data-filter-state="' + filterSt + '" style="left:' + leftPct.toFixed(2) + '%;border-color:' + escAttr(tcActor.color) + '" title="' + escAttr(tcActor.short + ' · ' + formatSecondsTimecode(tc.sec) + ' · ' + tc.label) + '"></button>';
+            bodyHtml += '<button type="button" class="ut-media-dot" data-media-dot-sec="' + Number(tc.sec || 0) + '" data-media-dot-actor="' + escAttr(tcAid) + '" data-active="' + (isNear ? 'true' : 'false') + '" data-filter-state="' + filterSt + '" style="left:' + leftPct.toFixed(2) + '%;border-color:' + escAttr(tcActor.color) + '" title="' + escAttr(actorDisplayShort(tcActor) + ' · ' + formatSecondsTimecode(tc.sec) + ' · ' + trDyn(tc.label)) + '"></button>';
           }
           if (sess.tcEditingId) {
             const edSec = Math.max(0, Math.min(durSec, Number(sess.tcEditSec ?? parseTimecodeToSeconds(sess.tcEditTimeStr) ?? 0)));
             const edPct = Math.min(98.5, Math.max(1.5, (edSec / durSec) * 100));
-            bodyHtml += '<button type="button" class="ut-media-drag-tc-pin" data-tc-drag-pin="true" style="left:' + edPct.toFixed(2) + '%" aria-label="Перетягніть мітку вздовж полоси"'
-              + tipAttrs({ title: '↔ Тягніть по полосі для вибору часу', meta: 'Поточна позиція: ' + formatSecondsTimecode(edSec), align: 'center', tone: 'blue' })
+            bodyHtml += '<button type="button" class="ut-media-drag-tc-pin" data-tc-drag-pin="true" style="left:' + edPct.toFixed(2) + '%" aria-label="' + escAttr(uiText('Перетягніть мітку вздовж полоси', 'Versleep tijdstempel over de balk')) + '"'
+              + tipAttrs({ title: uiText('↔ Тягніть по полосі для вибору часу', '↔ Versleep om tijd te kiezen'), meta: uiText('Поточна позиція: ', 'Huidige positie: ') + formatSecondsTimecode(edSec), align: 'center', tone: 'blue' })
               + '>📍 <span data-tc-drag-pin-label="true">' + formatSecondsTimecode(edSec) + '</span></button>';
           }
           const hasDraftAnchor = typeof sess.tcDraftAnchorSec === 'number' && !Number.isNaN(sess.tcDraftAnchorSec);
@@ -13064,27 +13187,27 @@ export function mountUitrolRecentV3Runtime(
           bodyHtml += '</div></div>';
 
           const playTipTitle = streamErr
-            ? (streamErr.recoverable ? ('↻ Продовжити прослуховування з ' + formatSecondsTimecode(streamErr.atSec)) : '⟲ Неможливо продовжити — почніть з 00:00')
+            ? (streamErr.recoverable ? (uiText('↻ Продовжити прослуховування з ', '↻ Afspelen hervatten vanaf ') + formatSecondsTimecode(streamErr.atSec)) : uiText('⟲ Неможливо продовжити — почніть з 00:00', '⟲ Kan niet hervatten — start vanaf 00:00'))
             : sess.mediaPlaying
-              ? '⏸ Поставити на паузу'
-              : (curSec > 0 ? ('▶ Продовжити з ' + formatSecondsTimecode(curSec)) : '▶ Програти');
+              ? uiText('⏸ Поставити на паузу', '⏸ Pauzeren')
+              : (curSec > 0 ? (uiText('▶ Продовжити з ', '▶ Hervatten vanaf ') + formatSecondsTimecode(curSec)) : uiText('▶ Програти', '▶ Afspelen'));
           const playTipMeta = streamErr
-            ? streamErr.code
+            ? trDyn(streamErr.code)
             : sess.mediaPlaying
-              ? ('Пауза без втрати буфера (' + formatSecondsTimecode(curSec) + ')')
-              : 'Потокове відтворення з буферизацією попереду';
+              ? (uiText('Пауза без втрати буфера (', 'Pauzeren zonder bufferverlies (') + formatSecondsTimecode(curSec) + ')')
+              : uiText('Потокове відтворення з буферизацією попереду', 'Streamweergave met vooruitbufferen');
           const streamChipTitle = streamErr
-            ? streamErr.title
+            ? trDyn(streamErr.title)
             : (!isBufferingNow
               ? (isDeviceFullHit
-                ? ('💾 Відкрито з кешу пристрою (0 KB трафіку · зекономлено ' + formatSavedDataSummary(att, 1) + ')')
-                : ('✓ Провантажено й збережено локально на пристрої (' + formatSavedDataSummary(att, 1) + ')'))
+                ? (uiText('💾 Відкрито з кешу пристрою (0 KB трафіку · зекономлено ', '💾 Geopend uit apparaatcache (0 KB verkeer · bespaard ') + formatSavedDataSummary(att, 1) + ')')
+                : (uiText('✓ Провантажено й збережено локально на пристрої (', '✓ Geladen en lokaal opgeslagen op apparaat (') + formatSavedDataSummary(att, 1) + ')'))
               : (sess.streamPhase === 'backfill'
-                ? ('↩ Кінець уже провантажено — довантажуємо ранню частину (' + bufTotalPct + '%)')
-                : ('⚡ Пріоритет з ' + formatSecondsTimecode(sess.streamPriorityAnchorSec ?? curSec) + ' → до кінця (' + bufTotalPct + '% · без очікування всього файлу)')));
+                ? (uiText('↩ Кінець уже провантажено — довантажуємо ранню частину (', '↩ Einde al geladen — vroege deel aanvullen (') + bufTotalPct + '%)')
+                : (uiText('⚡ Пріоритет з ', '⚡ Prioriteit vanaf ') + formatSecondsTimecode(sess.streamPriorityAnchorSec ?? curSec) + uiText(' → до кінця (', ' → tot einde (') + bufTotalPct + uiText('% · без очікування всього файлу)', '% · zonder op hele bestand te wachten)'))));
           const streamChipMeta = streamErr
-            ? 'HTTP Range перервано'
-            : ('SHA-256: ' + (shaShort || 'verified') + '… · збережено навіть після закриття сторінки/браузера');
+            ? uiText('HTTP Range перервано', 'HTTP Range onderbroken')
+            : ('SHA-256: ' + (shaShort || 'verified') + uiText('… · збережено навіть після закриття сторінки/браузера', '… · blijft bewaard na sluiten van pagina/browser'));
           bodyHtml += '<div class="flex flex-wrap items-center justify-between gap-2">'
             + '<div class="inline-flex items-center gap-1.5 min-w-0">'
             + '<button type="button" class="ut-media-play-btn" data-media-play-toggle="true" data-playing="' + (sess.mediaPlaying ? 'true' : 'false') + '" data-disabled="' + ((streamErr && !streamErr.recoverable) ? 'true' : 'false') + '" aria-label="' + escAttr(playTipTitle) + '"'
@@ -13097,14 +13220,14 @@ export function mountUitrolRecentV3Runtime(
             + tipAttrs({ title: streamChipTitle, meta: streamChipMeta, align: 'center', tone: streamErr ? 'err' : isDeviceFullHit ? 'ok' : 'neutral' })
             + '>'
             + (streamErr
-              ? ('<span>⚠ Збій ' + formatSecondsTimecode(streamErr.atSec) + '</span>')
+              ? ('<span>⚠ ' + esc(uiText('Збій ', 'Fout ')) + formatSecondsTimecode(streamErr.atSec) + '</span>')
               : (isBufferingNow
                 ? ('<span class="ut-stream-dot"></span><span>' + (sess.cacheOrigin === 'device-partial' ? ('💾 ' + bufTotalPct + '%') : (bufTotalPct + '%')) + '</span>')
-                : (isDeviceFullHit ? '<span>💾 Пристрій · 0 KB</span>' : '<span>✓ 💾 Збережено</span>')))
+                : (isDeviceFullHit ? ('<span>💾 ' + esc(uiText('Пристрій · 0 KB', 'Apparaat · 0 KB')) + '</span>') : ('<span>✓ 💾 ' + esc(uiText('Збережено', 'Opgeslagen')) + '</span>'))))
             + '</span>'
             + ((isDeviceSaved || bufTotalPct > 0 || sess.cacheOrigin !== 'server')
-              ? ('<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="clear-media-cache" data-tone="err" aria-label="Очистити завантаження на пристрої (утримувати 1.2 с)"'
-                + tipAttrs({ title: '🧹 Очистити завантажений файл з пристрою', meta: 'Утримуйте 1.2 с — зітре кеш і почне завантаження заново з 0%', align: 'center', tone: 'err', kind: 'hold' })
+              ? ('<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="clear-media-cache" data-tone="err" aria-label="' + escAttr(uiText('Очистити завантаження на пристрої (утримувати 1.2 с)', 'Apparaatcache wissen (1,2 s ingedrukt houden)')) + '"'
+                + tipAttrs({ title: uiText('🧹 Очистити завантажений файл з пристрою', '🧹 Geladen bestand van apparaat wissen'), meta: uiText('Утримуйте 1.2 с — зітре кеш і почне завантаження заново з 0%', 'Houd 1,2 s ingedrukt — wist cache en herlaadt vanaf 0%'), align: 'center', tone: 'err', kind: 'hold' })
                 + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="clear-cache"') + ICONS.trash + '</button>')
               : '')
             + '</div>'
@@ -13113,29 +13236,29 @@ export function mountUitrolRecentV3Runtime(
           // Volume control: Speaker toggles mute; floating borderless vertical 0..100 slider with contextual tips
           bodyHtml += '<div class="ut-media-ctrl-group ut-media-vol-wrap" data-media-vol-wrap="true">'
             + '<div class="ut-media-pill-shell">'
-            + '<button type="button" class="ut-media-ico-btn" data-media-vol-btn="true" data-active="' + (isMuted ? 'true' : 'false') + '" aria-label="' + (isMuted ? 'Увімкнути звук' : 'Вимкнути звук') + '"'
-            + tipAttrs({ title: isMuted ? ('🔊 Увімкнути звук (' + (sess.lastNonZeroVolume || 80) + '%)') : '🔇 Вимкнути звук', meta: 'Клік: вкл/вимк · наведення/свайп ↑↓: змінити гучність', align: 'center', tone: isMuted ? 'err' : 'neutral' })
+            + '<button type="button" class="ut-media-ico-btn" data-media-vol-btn="true" data-active="' + (isMuted ? 'true' : 'false') + '" aria-label="' + escAttr(isMuted ? uiText('Увімкнути звук', 'Geluid inschakelen') : uiText('Вимкнути звук', 'Geluid dempen')) + '"'
+            + tipAttrs({ title: isMuted ? (uiText('🔊 Увімкнути звук (', '🔊 Geluid inschakelen (') + (sess.lastNonZeroVolume || 80) + '%)') : uiText('🔇 Вимкнути звук', '🔇 Geluid dempen'), meta: uiText('Клік: вкл/вимк · наведення/свайп ↑↓: змінити гучність', 'Klik: aan/uit · aanwijzen/vegen ↑↓: volume aanpassen'), align: 'center', tone: isMuted ? 'err' : 'neutral' })
             + '>'
             + speakerSvgForVol(effVol, isMuted)
             + '</button>'
-            + '<button type="button" class="ut-media-vol-num-btn" data-media-vol-toggle-pop="true" data-open="' + (sess.volPopOpen ? 'true' : 'false') + '" aria-label="Шкала гучності 0–100"'
-            + tipAttrs({ title: 'Гучність: ' + (isMuted ? 'вимкнено (0%)' : (effVol + '%')), meta: 'Тягніть, крутіть ролик чи ведіть 2 пальцями в межах боксу', align: 'center', tone: 'neutral' })
+            + '<button type="button" class="ut-media-vol-num-btn" data-media-vol-toggle-pop="true" data-open="' + (sess.volPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Шкала гучності 0–100', 'Volumeschaal 0–100')) + '"'
+            + tipAttrs({ title: uiText('Гучність: ', 'Volume: ') + (isMuted ? uiText('вимкнено (0%)', 'gedempt (0%)') : (effVol + '%')), meta: uiText('Тягніть, крутіть ролик чи ведіть 2 пальцями в межах боксу', 'Sleep of gebruik het muiswiel'), align: 'center', tone: 'neutral' })
             + '>'
             + (isMuted ? '0' : String(effVol))
             + '</button>'
             + '</div>'
-            + '<div class="ut-media-pop" data-media-vol-pop="true" data-open="' + (sess.volPopOpen ? 'true' : 'false') + '" role="group" aria-label="Регулятор гучності">'
+            + '<div class="ut-media-pop" data-media-vol-pop="true" data-open="' + (sess.volPopOpen ? 'true' : 'false') + '" role="group" aria-label="' + escAttr(uiText('Регулятор гучності', 'Volumeregelaar')) + '">'
             + '<div class="ut-vol-pop-body">'
             + '<button type="button" class="ut-vol-scale-btn" data-media-vol-snap="100" data-active="' + (effVol === 100 ? 'true' : 'false') + '"'
-            + tipAttrs({ title: '🔊 Збільшити гучність до 100%', align: 'center', tone: 'ok' })
+            + tipAttrs({ title: uiText('🔊 Збільшити гучність до 100%', '🔊 Volume naar 100%'), align: 'center', tone: 'ok' })
             + '>100</button>'
-            + '<div class="ut-vslider-track" data-vol-track="true" role="slider" aria-label="Гучність" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + effVol + '">'
+            + '<div class="ut-vslider-track" data-vol-track="true" role="slider" aria-label="' + escAttr(uiText('Гучність', 'Volume')) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + effVol + '">'
             + '<div class="ut-vslider-fill" data-vol-fill="true" style="height:' + effVol + '%"></div>'
             + '<span class="ut-vslider-dot-rest" data-vol-rest="true" style="bottom:' + effVol + '%"></span>'
             + '<span class="ut-vslider-num-thumb" data-vol-thumb="true" style="bottom:' + effVol + '%;border-color:' + vThumbCol + '">' + effVol + '</span>'
             + '</div>'
             + '<button type="button" class="ut-vol-scale-btn" data-media-vol-snap="0" data-active="' + (effVol === 0 ? 'true' : 'false') + '"'
-            + tipAttrs({ title: '🔇 Вимкнути звук (0%)', align: 'center', tone: 'err' })
+            + tipAttrs({ title: uiText('🔇 Вимкнути звук (0%)', '🔇 Dempen (0%)'), align: 'center', tone: 'err' })
             + '>🔇 0</button>'
             + '</div>'
             + '</div>'
@@ -13144,27 +13267,27 @@ export function mountUitrolRecentV3Runtime(
           // Playback speed control: borderless floating slider + dynamic gait SVG silhouettes
           bodyHtml += '<div class="ut-media-ctrl-group ut-media-speed-wrap" data-media-speed-wrap="true">'
             + '<div class="ut-media-pill-shell">'
-            + '<button type="button" class="ut-media-ico-btn" data-media-speed-trigger="true" data-speed-mode="' + smNow.mode + '" data-speed-gait="' + smNow.gait + '" data-active="' + ((curRate !== 1 || sess.speedPopOpen) ? 'true' : 'false') + '" aria-label="Швидкість відтворення ' + formatRateLabel(curRate) + ' (' + smNow.word + ')"'
-            + tipAttrs({ title: smNow.word + ' (' + formatRateLabel(curRate) + ')', meta: 'Клік змінює темп · наведення/▾: шкала швидкості', align: 'center', tone: smNow.mode === 'fast' ? 'blue' : smNow.mode === 'slow' ? 'ok' : 'neutral' })
+            + '<button type="button" class="ut-media-ico-btn" data-media-speed-trigger="true" data-speed-mode="' + smNow.mode + '" data-speed-gait="' + smNow.gait + '" data-active="' + ((curRate !== 1 || sess.speedPopOpen) ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкість відтворення ', 'Afspeelsnelheid ') + formatRateLabel(curRate) + ' (' + smNow.word + ')') + '"'
+            + tipAttrs({ title: smNow.word + ' (' + formatRateLabel(curRate) + ')', meta: uiText('Клік змінює темп · наведення/▾: шкала швидкості', 'Klik wijzigt tempo · ▾: snelheidsschaal'), align: 'center', tone: smNow.mode === 'fast' ? 'blue' : smNow.mode === 'slow' ? 'ok' : 'neutral' })
             + '>'
             + speedIconSvgForRate(curRate, 22, 16) + '<span>' + formatRateLabel(curRate) + '</span>'
             + '</button>'
-            + '<button type="button" class="ut-media-vol-num-btn" style="min-width:15px;padding:0 3px" data-media-speed-pop-toggle="true" data-open="' + (sess.speedPopOpen ? 'true' : 'false') + '" aria-label="Відкрити шкалу швидкості" title="Шкала швидкості">▾</button>'
+            + '<button type="button" class="ut-media-vol-num-btn" style="min-width:15px;padding:0 3px" data-media-speed-pop-toggle="true" data-open="' + (sess.speedPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Відкрити шкалу швидкості', 'Snelheidsschaal openen')) + '" title="' + escAttr(uiText('Шкала швидкості', 'Snelheidsschaal')) + '">▾</button>'
             + '</div>'
-            + '<div class="ut-media-pop" data-media-speed-pop="true" data-open="' + (sess.speedPopOpen ? 'true' : 'false') + '" role="group" aria-label="Швидкість відтворення">'
+            + '<div class="ut-media-pop" data-media-speed-pop="true" data-open="' + (sess.speedPopOpen ? 'true' : 'false') + '" role="group" aria-label="' + escAttr(uiText('Швидкість відтворення', 'Afspeelsnelheid')) + '">'
             + '<div class="ut-spd-pop-layout">'
             + '<div class="ut-vol-pop-body">'
             + '<button type="button" class="ut-vol-scale-btn" data-media-speed-preset="2.5" data-speed-cap="fast" data-active="' + (curRate > 1.01 ? 'true' : 'false') + '" style="color:#7c3aed"'
-            + tipAttrs({ title: 'Заєць мчить галопом · 2.5×', align: 'center', tone: 'blue' })
+            + tipAttrs({ title: uiText('Заєць мчить галопом · 2.5×', 'Haas sprint · 2.5×'), align: 'center', tone: 'blue' })
             + '>' + speedIconSvgForRate(2.5, 22, 16) + '<span>2.5×</span></button>'
-            + '<div class="ut-vslider-track" data-speed-track="true" role="slider" aria-label="Швидкість" aria-valuemin="0.5" aria-valuemax="2.5" aria-valuenow="' + curRate + '">'
-            + '<span class="ut-spd-norm-tick" title="Нормальна швидкість (1×)"></span>'
+            + '<div class="ut-vslider-track" data-speed-track="true" role="slider" aria-label="' + escAttr(uiText('Швидкість', 'Snelheid')) + '" aria-valuemin="0.5" aria-valuemax="2.5" aria-valuenow="' + curRate + '">'
+            + '<span class="ut-spd-norm-tick" title="' + escAttr(uiText('Нормальна швидкість (1×)', 'Normale snelheid (1×)')) + '"></span>'
             + '<div class="ut-vslider-fill ut-spd-fill" data-speed-fill="true" style="height:' + spdPct + '%"></div>'
             + '<span class="ut-vslider-dot-rest" data-speed-rest="true" style="bottom:' + spdPct + '%;border-color:var(--primary)"></span>'
             + '<span class="ut-vslider-num-thumb" data-speed-thumb="true" style="bottom:' + spdPct + '%;border-color:var(--primary);min-width:26px">' + formatRateLabel(curRate) + '</span>'
             + '</div>'
             + '<button type="button" class="ut-vol-scale-btn" data-media-speed-preset="0.5" data-speed-cap="slow" data-active="' + (curRate < 0.99 ? 'true' : 'false') + '" style="color:#0d9488"'
-            + tipAttrs({ title: 'Черепаха дрімає · 0.5×', align: 'center', tone: 'ok' })
+            + tipAttrs({ title: uiText('Черепаха дрімає · 0.5×', 'Schildpad dut · 0.5×'), align: 'center', tone: 'ok' })
             + '>' + speedIconSvgForRate(0.5, 22, 16) + '<span>0.5×</span></button>'
             + '</div>'
             + '<div class="ut-spd-presets">'
@@ -13177,19 +13300,19 @@ export function mountUitrolRecentV3Runtime(
             + '</div>'
             + '</div>'
             + '</div>'
-            + '<button type="button" class="ut-media-ico-btn rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]" style="height:24px;min-width:24px" data-media-stream-sim-toggle="true" data-active="' + (sess.streamSimMenuOpen ? 'true' : 'false') + '" aria-label="Симуляція збою потоку"'
-            + tipAttrs({ title: '⚡ Зімітувати збій потокового завантаження', meta: 'Перевірити обрив мережі (з продовженням) або втрату джерела (спочатку)', align: 'right', tone: 'amber' })
+            + '<button type="button" class="ut-media-ico-btn rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]" style="height:24px;min-width:24px" data-media-stream-sim-toggle="true" data-active="' + (sess.streamSimMenuOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Симуляція збою потоку', 'Stroomonderbreking testen')) + '"'
+            + tipAttrs({ title: uiText('⚡ Зімітувати збій потокового завантаження', '⚡ Stroomonderbreking simuleren'), meta: uiText('Перевірити обрив мережі (з продовженням) або втрату джерела (спочатку)', 'Test netwerkonderbreking (met hervatten) of bronverlies (vanaf 00:00)'), align: 'right', tone: 'amber' })
             + '>⚡</button>'
             + '</div></div>';
 
           if (sess.streamSimMenuOpen) {
             bodyHtml += '<div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" data-media-stream-sim-panel="true">'
-              + '<span class="font-semibold text-[var(--muted-foreground)]">Тест збоїв і розумного кешу (SHA-256: <span class="ut-p-mono">' + esc(shaShort) + '…</span>):</span>'
+              + '<span class="font-semibold text-[var(--muted-foreground)]">' + esc(uiText('Тест збоїв і розумного кешу (SHA-256: ', 'Test van fouten en slimme cache (SHA-256: ')) + '<span class="ut-p-mono">' + esc(shaShort) + '…</span>):</span>'
               + '<div class="inline-flex flex-wrap items-center gap-1.5">'
-              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[#d97706]/45 bg-[#d97706]/10 text-[var(--warn)] font-semibold cursor-pointer" data-media-sim-err="network">📡 Обрив інтернету (відновимо з ' + formatSecondsTimecode(curSec) + ')</button>'
-              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[#ef4444]/45 bg-[#ef4444]/10 text-[var(--fout)] font-semibold cursor-pointer" data-media-sim-err="lost">🗑 Втрата джерела (лише 00:00)</button>'
-              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] font-semibold cursor-pointer" data-media-sim-cache="sender-changed">🧬 Змінити файл у відправника (новий SHA)</button>'
-              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-semibold cursor-pointer" data-media-sim-cache="clear-device">🧹 Очистити кеш пристрою</button>'
+              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[#d97706]/45 bg-[#d97706]/10 text-[var(--warn)] font-semibold cursor-pointer" data-media-sim-err="network">' + esc(uiText('📡 Обрив інтернету (відновимо з ', '📡 Netwerkonderbreking (hervatten vanaf ') + formatSecondsTimecode(curSec) + ')') + '</button>'
+              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[#ef4444]/45 bg-[#ef4444]/10 text-[var(--fout)] font-semibold cursor-pointer" data-media-sim-err="lost">' + esc(uiText('🗑 Втрата джерела (лише 00:00)', '🗑 Bron verloren (alleen 00:00)')) + '</button>'
+              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] font-semibold cursor-pointer" data-media-sim-cache="sender-changed">' + esc(uiText('🧬 Змінити файл у відправника (новий SHA)', '🧬 Bestand bij afzender wijzigen (nieuwe SHA)')) + '</button>'
+              + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-semibold cursor-pointer" data-media-sim-cache="clear-device">' + esc(uiText('🧹 Очистити кеш пристрою', '🧹 Apparaatcache wissen')) + '</button>'
               + '</div>'
               + '</div>';
           }
@@ -13197,8 +13320,8 @@ export function mountUitrolRecentV3Runtime(
           if (sess.cacheNotice && sess.cacheNotice.type === 'changed') {
             bodyHtml += '<div class="px-2.5 py-1.5 rounded-lg border border-[color:color-mix(in_srgb,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-xs flex items-start justify-between gap-2 flex-wrap" data-media-cache-notice="changed">'
               + '<div class="min-w-0 flex-1">'
-              + '<div class="font-bold text-[var(--primary)]">🔄 Файл змінено відправником — локальний кеш анульовано</div>'
-              + '<div class="text-[var(--muted-foreground)] mt-0.5">Старий кеш (<span class="ut-p-mono">' + esc(sess.cacheNotice.oldSha.slice(0, 10)) + '…</span>) не збігається з новим (<span class="ut-p-mono">' + esc(sess.cacheNotice.newSha.slice(0, 10)) + '…</span>) — завантажуємо актуальну 100% ідентичну версію.</div>'
+              + '<div class="font-bold text-[var(--primary)]">' + esc(uiText('🔄 Файл змінено відправником — локальний кеш анульовано', '🔄 Bestand gewijzigd door afzender — lokale cache vernieuwd')) + '</div>'
+              + '<div class="text-[var(--muted-foreground)] mt-0.5">' + esc(uiText('Старий кеш (', 'Oude cache (')) + '<span class="ut-p-mono">' + esc(sess.cacheNotice.oldSha.slice(0, 10)) + '…</span>' + esc(uiText(') не збігається з новим (', ') komt niet overeen met nieuwe (')) + '<span class="ut-p-mono">' + esc(sess.cacheNotice.newSha.slice(0, 10)) + '…</span>' + esc(uiText(') — завантажуємо актуальну 100% ідентичну версію.', ') — actuele versie wordt geladen.')) + '</div>'
               + '</div>'
               + '<button type="button" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs cursor-pointer" data-media-dismiss-cache-notice="true">×</button>'
               + '</div>';
@@ -13208,17 +13331,17 @@ export function mountUitrolRecentV3Runtime(
             bodyHtml += '<div class="ut-stream-err-card" data-media-stream-alert="true" data-recoverable="' + (streamErr.recoverable ? 'true' : 'false') + '">'
               + '<div class="flex items-start justify-between gap-2 flex-wrap">'
               + '<div class="min-w-0 flex-1">'
-              + '<div class="text-xs font-bold ' + (streamErr.recoverable ? 'text-[var(--warn)]' : 'text-[var(--fout)]') + '">' + (streamErr.recoverable ? '⚠ ' : '⛔ ') + esc(streamErr.title) + '</div>'
-              + '<div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug">' + esc(streamErr.detail) + '</div>'
+              + '<div class="text-xs font-bold ' + (streamErr.recoverable ? 'text-[var(--warn)]' : 'text-[var(--fout)]') + '">' + (streamErr.recoverable ? '⚠ ' : '⛔ ') + esc(trDyn(streamErr.title)) + '</div>'
+              + '<div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug">' + esc(trDyn(streamErr.detail)) + '</div>'
               + '</div>'
-              + '<span class="ut-p-mono text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">' + esc(streamErr.code) + '</span>'
+              + '<span class="ut-p-mono text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">' + esc(trDyn(streamErr.code)) + '</span>'
               + '</div>'
               + '<div class="flex flex-wrap items-center gap-1.5 pt-0.5">'
               + (streamErr.recoverable
-                ? ('<button type="button" class="px-2.5 py-1 rounded-lg bg-[#b45309] text-white text-xs font-bold cursor-pointer hover:opacity-90" data-media-stream-retry="true">↻ Продовжити провантаження з ' + formatSecondsTimecode(streamErr.atSec) + '</button>'
-                  + '<button type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xs font-semibold cursor-pointer" data-media-stream-restart="true">⟲ Почати з 00:00</button>')
-                : ('<button type="button" class="px-2.5 py-1 rounded-lg bg-[#dc2626] text-white text-xs font-bold cursor-pointer hover:opacity-90" data-media-stream-restart="true">⟲ Почати з початку (00:00 · новий запит)</button>'
-                  + '<span class="text-xs text-[var(--muted-foreground)]">Продовжити з ' + formatSecondsTimecode(streamErr.atSec) + ' неможливо через втрату фрагмента</span>'))
+                ? ('<button type="button" class="px-2.5 py-1 rounded-lg bg-[#b45309] text-white text-xs font-bold cursor-pointer hover:opacity-90" data-media-stream-retry="true">' + esc(uiText('↻ Продовжити провантаження з ', '↻ Laden hervatten vanaf ') + formatSecondsTimecode(streamErr.atSec)) + '</button>'
+                  + '<button type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xs font-semibold cursor-pointer" data-media-stream-restart="true">' + esc(uiText('⟲ Почати з 00:00', '⟲ Start vanaf 00:00')) + '</button>')
+                : ('<button type="button" class="px-2.5 py-1 rounded-lg bg-[#dc2626] text-white text-xs font-bold cursor-pointer hover:opacity-90" data-media-stream-restart="true">' + esc(uiText('⟲ Почати з початку (00:00 · новий запит)', '⟲ Opnieuw starten vanaf 00:00')) + '</button>'
+                  + '<span class="text-xs text-[var(--muted-foreground)]">' + esc(uiText('Продовжити з ', 'Hervatten vanaf ') + formatSecondsTimecode(streamErr.atSec) + uiText(' неможливо через втрату фрагмента', ' niet mogelijk wegens verloren fragment')) + '</span>'))
               + '</div>'
               + '</div>';
           }
@@ -13228,34 +13351,34 @@ export function mountUitrolRecentV3Runtime(
           bodyHtml += '<div class="flex flex-col gap-1.5 pt-1 border-t border-[var(--border)]" data-tc-section="true">'
             + '<div class="flex flex-wrap items-center justify-between gap-2">'
             + '<button type="button" class="inline-flex items-center gap-1.5 min-w-0 text-left cursor-pointer" data-tc-list-toggle="true" aria-expanded="' + (isTcListOpen ? 'true' : 'false') + '">'
-            + '<span class="text-xs font-bold">⏱ Мітки часу</span>'
-            + '<span class="px-1.5 py-[0.5px] rounded-full text-xs font-semibold bg-[var(--card)] border border-[var(--border)] tabular-nums">' + (filterActorId ? (visibleTcs.length + ' з ' + tcs.length) : tcs.length) + ' міт.</span>'
-            + (!isTcListOpen && tcAuthors.length > 0 ? renderAvatarStackHtml(tcAuthors.map((ta) => ta.actor), 3, 14, 'Автор мітки часу').html : '')
-            + '<span class="text-xs font-semibold text-[var(--primary)] ml-0.5">' + (isTcListOpen ? 'Згорнути ▴' : 'Розгорнути ▾') + '</span>'
+            + '<span class="text-xs font-bold">' + esc(uiText('⏱ Мітки часу', '⏱ Tijdstempels')) + '</span>'
+            + '<span class="px-1.5 py-[0.5px] rounded-full text-xs font-semibold bg-[var(--card)] border border-[var(--border)] tabular-nums">' + (filterActorId ? (visibleTcs.length + ' ' + esc(uiText('з', 'van')) + ' ' + tcs.length) : tcs.length) + ' ' + esc(uiText('міт.', 'tijdst.')) + '</span>'
+            + (!isTcListOpen && tcAuthors.length > 0 ? renderAvatarStackHtml(tcAuthors.map((ta) => ta.actor), 3, 14, uiText('Автор мітки часу', 'Auteur van tijdstempel')).html : '')
+            + '<span class="text-xs font-semibold text-[var(--primary)] ml-0.5">' + esc(isTcListOpen ? uiText('Згорнути ▴', 'Inklappen ▴') : uiText('Розгорнути ▾', 'Uitklappen ▾')) + '</span>'
             + '</button>'
             + '<div class="inline-flex items-center gap-1.5">'
             + (isTcListOpen && visibleTcs.length > 0
-              ? ('<button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#dc2626]/35 bg-[#dc2626]/8 text-[var(--fout)] text-xs font-semibold cursor-pointer hover:bg-[#dc2626]/14" data-media-hold="delete-tc-batch" data-tone="err" aria-label="' + escAttr(filterActorObj ? ('Видалити всі мітки ' + filterActorObj.short) : 'Видалити всі мітки') + '"'
-                + tipAttrs({ title: filterActorObj ? ('🗑 Видалити мітки: ' + filterActorObj.name + ' (' + visibleTcs.length + ')') : ('🗑 Очистити всі мітки (' + visibleTcs.length + ')'), meta: 'Утримуйте 1.2 с для підтвердження видалення', align: 'right', tone: 'err', kind: 'hold' })
-                + '>' + ICONS.trash + '<span>' + (filterActorObj ? ('Очистити ' + esc(filterActorObj.short) + ' (' + visibleTcs.length + ')') : ('Очистити (' + visibleTcs.length + ')')) + '</span></button>')
+              ? ('<button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#dc2626]/35 bg-[#dc2626]/8 text-[var(--fout)] text-xs font-semibold cursor-pointer hover:bg-[#dc2626]/14" data-media-hold="delete-tc-batch" data-tone="err" aria-label="' + escAttr(filterActorObj ? (uiText('Видалити всі мітки ', 'Alle tijdstempels wissen van ') + actorDisplayShort(filterActorObj)) : uiText('Видалити всі мітки', 'Alle tijdstempels wissen')) + '"'
+                + tipAttrs({ title: filterActorObj ? (uiText('🗑 Видалити мітки: ', '🗑 Tijdstempels wissen: ') + actorDisplayName(filterActorObj) + ' (' + visibleTcs.length + ')') : (uiText('🗑 Очистити всі мітки (', '🗑 Alle tijdstempels wissen (') + visibleTcs.length + ')'), meta: uiText('Утримуйте 1.2 с для підтвердження видалення', 'Houd 1,2 s ingedrukt om te bevestigen'), align: 'right', tone: 'err', kind: 'hold' })
+                + '>' + ICONS.trash + '<span>' + esc(filterActorObj ? (uiText('Очистити ', 'Wissen ') + actorDisplayShort(filterActorObj) + ' (' + visibleTcs.length + ')') : (uiText('Очистити (', 'Wissen (') + visibleTcs.length + ')')) + '</span></button>')
               : '')
             + '</div></div>';
           if (isTcListOpen) {
           if (tcAuthors.length > 0) {
             bodyHtml += '<div class="ut-tc-filter-bar" data-tc-filter-bar="true">'
-              + '<button type="button" class="ut-tc-filter-pill" data-tc-filter-actor="" data-active="' + (!filterActorId ? 'true' : 'false') + '" style="--pill-col:#2563eb">Усі (' + tcs.length + ')</button>';
+              + '<button type="button" class="ut-tc-filter-pill" data-tc-filter-actor="" data-active="' + (!filterActorId ? 'true' : 'false') + '" style="--pill-col:#2563eb">' + esc(uiText('Усі', 'Alle')) + ' (' + tcs.length + ')</button>';
             for (const ta of tcAuthors) {
               const isAct = filterActorId === ta.actorId;
-              bodyHtml += '<button type="button" class="ut-tc-filter-pill" data-tc-filter-actor="' + escAttr(ta.actorId) + '" data-active="' + (isAct ? 'true' : 'false') + '" style="--pill-col:' + escAttr(ta.actor.color) + '" title="' + escAttr(isAct ? 'Показати мітки всіх учасників' : ('Показати лише мітки: ' + ta.actor.name)) + '">'
+              bodyHtml += '<button type="button" class="ut-tc-filter-pill" data-tc-filter-actor="' + escAttr(ta.actorId) + '" data-active="' + (isAct ? 'true' : 'false') + '" style="--pill-col:' + escAttr(ta.actor.color) + '" title="' + escAttr(isAct ? uiText('Показати мітки всіх учасників', 'Tijdstempels van alle deelnemers tonen') : (uiText('Показати лише мітки: ', 'Alleen tijdstempels van: ') + actorDisplayName(ta.actor))) + '">'
                 + '<span class="inline-block w-3.5 h-3.5 rounded-full overflow-hidden shrink-0">' + renderMediaPinAvatar(ta.actor, 14) + '</span>'
-                + '<span>' + esc(ta.actor.short) + '</span>'
+                + '<span>' + esc(actorDisplayShort(ta.actor)) + '</span>'
                 + '<span class="opacity-75 tabular-nums">(' + ta.count + ')</span>'
                 + '</button>';
             }
             bodyHtml += '</div>';
           }
           if (tcs.length === 0) {
-            bodyHtml += '<div class="text-xs text-[var(--muted-foreground)]">Поки немає міток — додайте час нижче (напр. 12:44 «початок сесії»).</div>';
+            bodyHtml += '<div class="text-xs text-[var(--muted-foreground)]">' + esc(uiText('Поки немає міток — додайте час нижче (напр. 12:44 «початок сесії»).', 'Nog geen tijdstempels — voeg hieronder een tijdstip toe (bijv. 12:44 «start van sessie»).')) + '</div>';
           } else {
             bodyHtml += '<div class="flex flex-col gap-1" data-tc-list="true">';
             const exactCur = Math.max(0, Number(sess.mediaExactSec ?? curSec));
@@ -13277,36 +13400,36 @@ export function mountUitrolRecentV3Runtime(
                   + '<div class="flex flex-wrap items-center justify-between gap-1.5">'
                   + '<span class="text-xs font-bold text-[var(--primary)] inline-flex items-center gap-1.5">'
                   + '<span class="inline-block w-3.5 h-3.5 rounded-full overflow-hidden shrink-0 border" style="border-color:' + escAttr(tcActor.color) + '">' + renderMediaPinAvatar(tcActor, 14) + '</span>'
-                  + 'Редагування мітки · ' + esc(tcActor.short) + '</span>'
+                  + esc(uiText('Редагування мітки · ', 'Tijdstempel bewerken · ') + actorDisplayShort(tcActor)) + '</span>'
                   + '<div class="inline-flex flex-wrap items-center gap-1">'
-                  + '<button type="button" class="px-1.5 py-0.5 rounded border text-xs font-semibold cursor-pointer ' + (sess.tcPickBarActive ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]') + '" data-tc-pick-bar-toggle="true" title="Тягніть мітку на полосі вгорі або клікніть будь-де на смужці, щоб зафіксувати новий час">🎯 На полосі</button>'
-                  + '<button type="button" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:border-[var(--primary)]" data-tc-edit-shift="-5" title="Зсунути на 5 с назад">-5с</button>'
-                  + '<button type="button" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:border-[var(--primary)]" data-tc-edit-shift="5" title="Зсунути на 5 с вперед">+5с</button>'
-                  + '<button type="button" class="px-1.5 py-0.5 rounded border border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold cursor-pointer" data-tc-edit-cur="true" title="Перенести на поточний час плеєра">📍 Зараз (' + formatSecondsTimecode(curSec) + ')</button>'
+                  + '<button type="button" class="px-1.5 py-0.5 rounded border text-xs font-semibold cursor-pointer ' + (sess.tcPickBarActive ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]') + '" data-tc-pick-bar-toggle="true" title="' + escAttr(uiText('Тягніть мітку на полосі вгорі або клікніть будь-де на смужці, щоб зафіксувати новий час', 'Versleep of klik op de balk hierboven om een nieuw tijdstip te kiezen')) + '">' + esc(uiText('🎯 На полосі', '🎯 Op balk')) + '</button>'
+                  + '<button type="button" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:border-[var(--primary)]" data-tc-edit-shift="-5" title="' + escAttr(uiText('Зсунути на 5 с назад', '5 s terugzetten')) + '">' + esc(uiText('-5с', '-5s')) + '</button>'
+                  + '<button type="button" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:border-[var(--primary)]" data-tc-edit-shift="5" title="' + escAttr(uiText('Зсунути на 5 с вперед', '5 s vooruitzetten')) + '">' + esc(uiText('+5с', '+5s')) + '</button>'
+                  + '<button type="button" class="px-1.5 py-0.5 rounded border border-[color:color-mix(in_srgb,var(--primary)_40%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold cursor-pointer" data-tc-edit-cur="true" title="' + escAttr(uiText('Перенести на поточний час плеєра', 'Op huidige afspeeltijd zetten')) + '">' + esc(uiText('📍 Зараз (', '📍 Nu (') + formatSecondsTimecode(curSec) + ')') + '</button>'
                   + '</div></div>'
-                  + '<div class="text-xs text-[var(--muted-foreground)]">Можна перетягувати синю мітку <span class="font-semibold text-[var(--primary)]">📍</span> прямо на смужці прогресу вище або змінити час вручну нижче.</div>'
+                  + '<div class="text-xs text-[var(--muted-foreground)]">' + esc(uiText('Можна перетягувати синю мітку 📍 прямо на смужці прогресу вище або змінити час вручну нижче.', 'Versleep de blauwe markering 📍 op de voortgangsbalk of pas het tijdstip hieronder handmatig aan.')) + '</div>'
                   + '<div class="flex flex-wrap items-center gap-1.5">'
                   + '<input type="text" data-tc-edit-time-input="true" value="' + escAttr(draftT) + '" placeholder="12:44" class="w-[74px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs ut-p-mono text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-                  + '<input type="text" data-tc-edit-label-input="true" value="' + escAttr(draftL) + '" placeholder="Коментар або назва моменту…" class="flex-1 min-w-[150px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-                  + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90" data-tc-edit-save="true">✓ Зберегти</button>'
-                  + '<button type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] text-xs font-medium cursor-pointer" data-tc-edit-cancel="true">Скасувати</button>'
+                  + '<input type="text" data-tc-edit-label-input="true" value="' + escAttr(draftL) + '" placeholder="' + escAttr(uiText('Коментар або назва моменту…', 'Opmerking of naam van het moment…')) + '" class="flex-1 min-w-[150px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
+                  + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90" data-tc-edit-save="true">✓ ' + esc(uiText('Зберегти', 'Opslaan')) + '</button>'
+                  + '<button type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] text-xs font-medium cursor-pointer" data-tc-edit-cancel="true">' + esc(uiText('Скасувати', 'Annuleren')) + '</button>'
                   + '</div></div>';
                 continue;
               }
               bodyHtml += '<div class="ut-tc-row" role="button" tabindex="0" data-tc-seek-sec="' + segStart + '" data-tc-end-sec="' + segEnd + '" data-tc-row-actor="' + escAttr(tc.actorId || 'owner') + '" data-active="' + (inSeg ? 'true' : 'false') + '" data-playing="' + (isRowPlaying ? 'true' : 'false') + '" data-tc-passed="' + (isPassed ? 'true' : 'false') + '">'
                 + '<span class="ut-tc-row-prog" data-tc-row-prog="true" style="width:' + rowProgPct.toFixed(2) + '%"></span>'
                 + '<div class="flex items-center gap-2 min-w-0 flex-1">'
-                + '<span class="inline-block w-4 h-4 rounded-full overflow-hidden shrink-0 border" style="border-color:' + escAttr(tcActor.color) + '" title="' + escAttr(tcActor.name) + '">' + renderMediaPinAvatar(tcActor, 16) + '</span>'
+                + '<span class="inline-block w-4 h-4 rounded-full overflow-hidden shrink-0 border" style="border-color:' + escAttr(tcActor.color) + '" title="' + escAttr(actorDisplayName(tcActor)) + '">' + renderMediaPinAvatar(tcActor, 16) + '</span>'
                 + '<span class="ut-tc-badge" data-tc-badge="true">' + tcBadgeIconHtml(isRowPlaying) + '<span>' + formatSecondsTimecode(segStart) + '</span></span>'
-                + '<span class="text-xs break-words min-w-0">' + renderCommentTextWithMentions(tc.label, false, {}) + '</span>'
+                + '<span class="text-xs break-words min-w-0">' + renderCommentTextWithMentions(trDyn(tc.label), false, {}) + '</span>'
                 + '</div>'
                 + '<div class="inline-flex items-center gap-1 shrink-0">'
-                + '<button type="button" class="px-1.5 py-0.5 rounded-md border border-[color:color-mix(in_srgb,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold cursor-pointer" data-tc-insert-chat="' + escAttr(tc.id) + '" title="Вставити цю мітку в чат">💬 В чат</button>'
-                + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-tc-edit-id="' + escAttr(tc.id) + '" data-tone="blue" aria-label="Редагувати мітку або пересунути час"'
-                + tipAttrs({ title: '✏️ Редагувати або перенести час мітки', meta: esc(tcActor.short) + ' · ' + formatSecondsTimecode(segStart), align: 'right', tone: 'blue' })
+                + '<button type="button" class="px-1.5 py-0.5 rounded-md border border-[color:color-mix(in_srgb,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold cursor-pointer" data-tc-insert-chat="' + escAttr(tc.id) + '" title="' + escAttr(uiText('Вставити цю мітку в чат', 'Dit tijdstempel invoegen in chat')) + '">💬 ' + esc(uiText('В чат', 'In chat')) + '</button>'
+                + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-tc-edit-id="' + escAttr(tc.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або пересунути час', 'Tijdstempel bewerken of verplaatsen')) + '"'
+                + tipAttrs({ title: uiText('✏️ Редагувати або перенести час мітки', '✏️ Tijdstempel bewerken of verplaatsen'), meta: esc(actorDisplayShort(tcActor)) + ' · ' + formatSecondsTimecode(segStart), align: 'right', tone: 'blue' })
                 + '>' + ICONS.editPencil + '</button>'
-                + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-tc" data-tc-id="' + escAttr(tc.id) + '" data-tone="err" aria-label="Видалити мітку ' + escAttr(tcActor.short) + ' (утримувати 1.2 с)"'
-                + tipAttrs({ title: '🗑 Видалити мітку (' + esc(tcActor.short) + ')', meta: 'Натисніть і утримуйте 1.2 с', align: 'right', tone: 'err', kind: 'hold' })
+                + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-tc" data-tc-id="' + escAttr(tc.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку ', 'Tijdstempel verwijderen ') + actorDisplayShort(tcActor) + uiText(' (утримувати 1.2 с)', ' (1,2 s ingedrukt houden)')) + '"'
+                + tipAttrs({ title: uiText('🗑 Видалити мітку (', '🗑 Tijdstempel verwijderen (') + esc(actorDisplayShort(tcActor)) + ')', meta: uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt'), align: 'right', tone: 'err', kind: 'hold' })
                 + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="tc:' + escAttr(tc.id) + '"') + ICONS.trash + '</button>'
                 + '</div></div>';
             }
@@ -13320,14 +13443,14 @@ export function mountUitrolRecentV3Runtime(
             + '<input type="text" data-tc-time-input="true" value="' + escAttr(sess.tcDraftTime !== undefined && sess.tcDraftTime !== '' ? sess.tcDraftTime : draftAnchorFormStr) + '" placeholder="12:44" class="w-[70px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs ut-p-mono text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
             + '<button type="button" class="ut-tc-anchor-btn" data-tc-sync-cur="true" data-pinned="' + (hasDraftAnchorForm ? 'true' : 'false') + '"'
             + tipAttrs({
-                title: hasDraftAnchorForm ? ('Полоска зафіксована на ' + draftAnchorFormStr + ' (слухання йде далі)') : ('Автоматично береться поточний час (' + draftAnchorFormStr + ')'),
-                meta: hasDraftAnchorForm ? 'Клік — знову автоматично брати поточний час плеєра' : 'Клік — зафіксувати полоску тут, поки відтворення йде далі',
+                title: hasDraftAnchorForm ? (uiText('Полоска зафіксована на ', 'Tijdlijn vastgezet op ') + draftAnchorFormStr + uiText(' (слухання йде далі)', ' (afspelen loopt door)')) : (uiText('Автоматично береться поточний час (', 'Huidige tijd wordt automatisch gevolgd (') + draftAnchorFormStr + ')'),
+                meta: hasDraftAnchorForm ? uiText('Клік — знову автоматично брати поточний час плеєра', 'Klik — huidige afspeeltijd weer automatisch volgen') : uiText('Клік — зафіксувати полоску тут, поки відтворення йде далі', 'Klik — dit tijdstip vastzetten terwijl het afspelen doorloopt'),
                 align: 'center',
                 tone: 'amber'
               })
-            + '>' + (hasDraftAnchorForm ? ('<span>📍 ' + draftAnchorFormStr + '</span><span class="opacity-70">· Авто</span>') : '<span>● Авто</span>') + '</button>'
-            + '<input type="text" data-tc-label-input="true" value="' + escAttr(sess.tcDraftText || '') + '" placeholder="Позначка моменту (напр. обговорення безпеки @Павло Т.)" class="flex-1 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-            + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90 shrink-0" data-tc-add-btn="true">+ Додати мітку</button>'
+            + '>' + (hasDraftAnchorForm ? ('<span>📍 ' + draftAnchorFormStr + '</span><span class="opacity-70">' + esc(uiText('· Авто', '· Auto')) + '</span>') : ('<span>' + esc(uiText('● Авто', '● Auto')) + '</span>')) + '</button>'
+            + '<input type="text" data-tc-label-input="true" value="' + escAttr(sess.tcDraftText || '') + '" placeholder="' + escAttr(uiText('Позначка моменту (напр. обговорення безпеки)', 'Beschrijving van het moment (bijv. beveiligingsbespreking)')) + '" class="flex-1 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
+            + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90 shrink-0" data-tc-add-btn="true">' + esc(uiText('+ Додати мітку', '+ Tijdstempel toevoegen')) + '</button>'
             + '</div>';
           }
           bodyHtml += '</div></div>';
@@ -13336,31 +13459,31 @@ export function mountUitrolRecentV3Runtime(
 
         const printStrip = sess.printFallbackShown && sess.printDocUrl
           ? ('<div class="mb-2 p-2 rounded-xl border border-[#16a34a]/35 bg-[#16a34a]/8 flex flex-wrap items-center justify-between gap-2 text-xs" data-att-print-fallback="true">'
-            + '<span class="font-semibold text-[var(--ok)]">🖨 Друк підготовлено (якщо системний діалог заблоковано на пристрої/у вікні):</span>'
+            + '<span class="font-semibold text-[var(--ok)]">' + esc(uiText('🖨 Друк підготовлено (якщо системний діалог заблоковано на пристрої/у вікні):', '🖨 Afdruk voorbereid (als systeemvenster geblokkeerd is):')) + '</span>'
             + '<div class="inline-flex items-center gap-1.5">'
-            + '<a href="' + escAttr(sess.printDocUrl) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg border border-[#16a34a]/45 bg-[var(--card)] text-[var(--ok)] font-semibold hover:opacity-85">Відкрити лист друку ↗</a>'
-            + '<a href="' + escAttr(sess.printDocUrl) + '" download="' + escAttr((att.name || 'document') + '-print.html') + '" class="px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold hover:opacity-85">Зберегти HTML для друку</a>'
+            + '<a href="' + escAttr(sess.printDocUrl) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg border border-[#16a34a]/45 bg-[var(--card)] text-[var(--ok)] font-semibold hover:opacity-85">' + esc(uiText('Відкрити лист друку ↗', 'Afdrukblad openen ↗')) + '</a>'
+            + '<a href="' + escAttr(sess.printDocUrl) + '" download="' + escAttr((att.name || 'document') + '-print.html') + '" class="px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold hover:opacity-85">' + esc(uiText('Зберегти HTML для друку', 'HTML voor afdruk opslaan')) + '</a>'
             + '</div></div>')
           : '';
 
         const shareStrip = sess.shareOpen
           ? ('<div class="mb-2.5 p-2 rounded-xl border border-[color:color-mix(in_srgb,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_6%,transparent)] flex flex-wrap items-center gap-1.5">'
-            + '<span class="text-xs font-semibold text-[var(--primary)] mr-1">Поділитися:</span>'
-            + '<button type="button" class="ut-att-act-btn" data-att-modal-share="copy" data-active="' + (sess.copiedFlag ? 'true' : 'false') + '">' + (sess.copiedFlag ? ICONS.check : ICONS.copy) + '<span>' + (sess.copiedFlag ? 'Скопійовано' : 'Копіювати посилання/опис') + '</span></button>'
-            + '<button type="button" class="ut-att-act-btn" data-att-modal-share="mail">' + ICONS.mail + '<span>Пошта</span></button>'
-            + '<button type="button" class="ut-att-act-btn" data-att-modal-share="native">' + ICONS.share + '<span>Меню ОС / Месенджер</span></button>'
+            + '<span class="text-xs font-semibold text-[var(--primary)] mr-1">' + esc(uiText('Поділитися:', 'Delen:')) + '</span>'
+            + '<button type="button" class="ut-att-act-btn" data-att-modal-share="copy" data-active="' + (sess.copiedFlag ? 'true' : 'false') + '">' + (sess.copiedFlag ? ICONS.check : ICONS.copy) + '<span>' + esc(sess.copiedFlag ? uiText('Скопійовано', 'Gekopieerd') : uiText('Копіювати посилання/опис', 'Link/beschrijving kopiëren')) + '</span></button>'
+            + '<button type="button" class="ut-att-act-btn" data-att-modal-share="mail">' + ICONS.mail + '<span>' + esc(uiText('Пошта', 'E-mail')) + '</span></button>'
+            + '<button type="button" class="ut-att-act-btn" data-att-modal-share="native">' + ICONS.share + '<span>' + esc(uiText('Меню ОС / Месенджер', 'Systeemmenu / Messenger')) + '</span></button>'
             + '</div>')
           : '';
 
         const backNestedBtn = sess.stack && sess.stack.length > 0
-          ? '<button type="button" class="px-2 py-0.5 rounded-lg border border-[var(--border)] text-xs font-semibold hover:border-[color:color-mix(in_srgb,var(--primary)_50%,transparent)] cursor-pointer shrink-0" data-att-modal-back="true">← Назад</button>'
+          ? '<button type="button" class="px-2 py-0.5 rounded-lg border border-[var(--border)] text-xs font-semibold hover:border-[color:color-mix(in_srgb,var(--primary)_50%,transparent)] cursor-pointer shrink-0" data-att-modal-back="true">' + esc(uiText('← Назад', '← Terug')) + '</button>'
           : '';
 
         const targetRelJumpId = sess.targetReleaseId || att.targetReleaseId || '';
         const targetRelObj = targetRelJumpId ? allReleasesPool().find((r) => r.id === targetRelJumpId) : null;
         const jumpToRowBtn = targetRelObj
-          ? '<button type="button" class="ut-p-act px-2 gap-1" style="width:auto;min-width:30px;height:30px" data-att-modal-jump-release="' + escAttr(targetRelObj.id) + '" data-tone="blue" aria-label="Перейти у стрічці до випуску #' + targetRelObj.seq + '"'
-            + tipAttrs({ title: 'Перейти у стрічці до #' + targetRelObj.seq, meta: 'Розгорне випуск ' + targetRelObj.version + ' та прокрутить сторінку', align: 'left', tone: 'blue' })
+          ? '<button type="button" class="ut-p-act px-2 gap-1" style="width:auto;min-width:30px;height:30px" data-att-modal-jump-release="' + escAttr(targetRelObj.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Перейти у стрічці до випуску #', 'Spring in tijdlijn naar release #') + targetRelObj.seq) + '"'
+            + tipAttrs({ title: uiText('Перейти у стрічці до #', 'Spring in tijdlijn naar #') + targetRelObj.seq, meta: uiText('Розгорне випуск ', 'Opent release ') + targetRelObj.version + uiText(' та прокрутить сторінку', ' en scrolt naar de regel'), align: 'left', tone: 'blue' })
             + '>' + ICONS.rollback + '<span class="text-xs font-bold tabular-nums">#' + targetRelObj.seq + '</span></button>'
           : '';
 
@@ -13370,12 +13493,12 @@ export function mountUitrolRecentV3Runtime(
           + backNestedBtn
           + headerBadge
           + '<div class="min-w-0 flex-1 overflow-hidden">'
-          + '<div id="ut-att-preview-title" class="font-bold text-[13px] break-words" style="overflow-wrap:anywhere">' + esc(att.name) + '</div>'
-          + '<div class="text-xs text-[var(--muted-foreground)] truncate">' + esc(att.kindLabel + ' · ' + att.sizeLabel + (sess.sourceLabel ? (' · ' + sess.sourceLabel) : '')) + '</div>'
+          + '<div id="ut-att-preview-title" class="font-bold text-[13px] break-words" style="overflow-wrap:anywhere">' + esc(trDyn(att.name)) + '</div>'
+          + '<div class="text-xs text-[var(--muted-foreground)] truncate">' + esc(trDyn(att.kindLabel) + ' · ' + trDyn(att.sizeLabel) + (sess.sourceLabel ? (' · ' + trDyn(sess.sourceLabel)) : '')) + '</div>'
           + '</div>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" data-att-modal-close="true" aria-label="Закрити (Esc)"'
-          + tipAttrs({ title: 'Закрити (Esc)', meta: 'Закрити вікно перегляду', align: 'right', tone: 'neutral' })
+          + '<button type="button" class="ut-p-act shrink-0" data-att-modal-close="true" aria-label="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '"'
+          + tipAttrs({ title: uiText('Закрити (Esc)', 'Sluiten (Esc)'), meta: uiText('Закрити вікно перегляду', 'Voorbeeldvenster sluiten'), align: 'right', tone: 'neutral' })
           + '>' + ICONS.closeX + '</button>'
           + '</div>'
           + '<div class="ut-att-preview-body">' + bodyHtml + '</div>'
@@ -13386,17 +13509,17 @@ export function mountUitrolRecentV3Runtime(
           + '<div class="flex flex-wrap items-center gap-1.5">'
           + jumpToRowBtn
           + renderAttModalDownloadBtnHtml(att, sess)
-          + '<button type="button" class="ut-p-act" style="width:30px;height:30px" data-att-modal-action="print" data-tone="neutral" aria-label="Друк"'
-          + tipAttrs({ title: 'Друк', meta: 'Роздрукувати або зберегти в PDF', align: 'center', tone: 'neutral' })
+          + '<button type="button" class="ut-p-act" style="width:30px;height:30px" data-att-modal-action="print" data-tone="neutral" aria-label="' + escAttr(uiText('Друк', 'Afdrukken')) + '"'
+          + tipAttrs({ title: uiText('Друк', 'Afdrukken'), meta: uiText('Роздрукувати або зберегти в PDF', 'Afdrukken of opslaan als PDF'), align: 'center', tone: 'neutral' })
           + '>' + ICONS.printer + '</button>'
-          + '<button type="button" class="ut-p-act" style="width:30px;height:30px" data-att-modal-action="share" data-tone="' + (sess.shareOpen ? 'blue' : 'neutral') + '" data-active="' + (sess.shareOpen ? 'true' : 'false') + '" aria-label="Поділитися"'
-          + tipAttrs({ title: 'Поділитися', meta: 'Копіювати посилання, Пошта або назовні', align: 'center', tone: sess.shareOpen ? 'blue' : 'neutral' })
+          + '<button type="button" class="ut-p-act" style="width:30px;height:30px" data-att-modal-action="share" data-tone="' + (sess.shareOpen ? 'blue' : 'neutral') + '" data-active="' + (sess.shareOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Поділитися', 'Delen')) + '"'
+          + tipAttrs({ title: uiText('Поділитися', 'Delen'), meta: uiText('Копіювати посилання, Пошта або назовні', 'Link kopiëren, E-mail of extern delen'), align: 'center', tone: sess.shareOpen ? 'blue' : 'neutral' })
           + '>' + ICONS.share + '</button>'
-          + '<button type="button" class="ut-p-act" style="width:30px;height:30px" data-att-modal-action="quote" data-tone="blue" aria-label="Цитувати в чаті"'
-          + tipAttrs({ title: 'Цитувати в чаті', meta: 'Вставити посилання на цей матеріал у поле відповіді', align: 'center', tone: 'blue' })
+          + '<button type="button" class="ut-p-act" style="width:30px;height:30px" data-att-modal-action="quote" data-tone="blue" aria-label="' + escAttr(uiText('Цитувати в чаті', 'Citeren in chat')) + '"'
+          + tipAttrs({ title: uiText('Цитувати в чаті', 'Citeren in chat'), meta: uiText('Вставити посилання на цей матеріал у поле відповіді', 'Verwijzing naar dit materiaal in het antwoordveld invoegen'), align: 'center', tone: 'blue' })
           + '>' + ICONS.chatBubble + '</button>'
           + '</div>'
-          + '<span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">Esc або × вгорі — закрити</span>'
+          + '<span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">' + esc(uiText('Esc або × вгорі — закрити', 'Esc of × bovenaan — sluiten')) + '</span>'
           + '</div>'
           + '</div>';
         if (isAnnotatable) syncAnnLiveOverlay();
@@ -16472,14 +16595,20 @@ export function mountUitrolRecentV3Runtime(
         const tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
         const isTomorrow = d.getFullYear() === tom.getFullYear() && d.getMonth() === tom.getMonth() && d.getDate() === tom.getDate();
         const hm = formatLocalTimeInput(d);
-        if (sameDay) return 'Сьогодні о ' + hm;
-        if (isTomorrow) return 'Завтра о ' + hm;
+        if (sameDay) return uiText('Сьогодні о ', 'Vandaag om ') + hm;
+        if (isTomorrow) return uiText('Завтра о ', 'Morgen om ') + hm;
         return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear() + ' ' + hm;
+      }
+
+      function formatSchedDateDisplay(isoDate) {
+        const parts = String(isoDate || '').split('-');
+        if (parts.length !== 3) return isoDate || '—';
+        return parts[2] + '.' + parts[1] + '.' + parts[0];
       }
 
       function renderScheduleSendPop() {
         if (!scheduleSendPopEl || !scheduleSendSession) return;
-        const { itemId, dateStr, timeStr } = scheduleSendSession;
+        const { itemId, dateStr, timeStr, openPicker } = scheduleSendSession;
         const actor = currentActor();
         const cTone = commentDraftTone.get(itemId) || 'note';
         const tc = COMMENT_TONES[cTone] || COMMENT_TONES.note;
@@ -16488,7 +16617,7 @@ export function mountUitrolRecentV3Runtime(
         const draftAtts = commentDraftAttachments.get(itemId) || [];
         const previewStr = rawTxt
           ? (stripRichTokensForPlainText(rawTxt).slice(0, 56) + (rawTxt.length > 56 ? '…' : ''))
-          : (draftAtts.length ? ('Вкладено файлів: ' + draftAtts.length) : tc.quickText);
+          : (draftAtts.length ? (uiText('Вкладено файлів: ', 'Bijgevoegde bestanden: ') + draftAtts.length) : tc.quickText);
         const targetMs = new Date(dateStr + 'T' + (timeStr || '09:00') + ':00').getTime();
         const isPast = Number.isNaN(targetMs) || targetMs <= Date.now() + 5000;
 
@@ -16511,31 +16640,110 @@ export function mountUitrolRecentV3Runtime(
         }
         html += '</div>';
 
-        html += '<div class="grid grid-cols-2 gap-1.5">'
-          + '<label class="flex flex-col gap-0.5 text-xs font-semibold text-[var(--muted-foreground)]">'
+        html += '<div class="ut-sched-dt-row">'
+          + '<div class="flex flex-col gap-0.5 text-xs font-semibold text-[var(--muted-foreground)]">'
           + '<span>' + esc(uiText('Дата', 'Datum')) + '</span>'
-          + '<input type="date" data-sched-date="true" value="' + escAttr(dateStr) + '" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs font-semibold text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-          + '</label>'
-          + '<label class="flex flex-col gap-0.5 text-xs font-semibold text-[var(--muted-foreground)]">'
+          + '<button type="button" class="ut-sched-field-btn" data-sched-toggle-picker="date" data-active="' + (openPicker === 'date' ? 'true' : 'false') + '" aria-expanded="' + (openPicker === 'date' ? 'true' : 'false') + '">'
+          + '<span class="ut-p-mono">' + esc(formatSchedDateDisplay(dateStr)) + '</span>'
+          + '<span class="text-[var(--primary)] text-[11px]" aria-hidden="true">📅</span>'
+          + '</button>'
+          + '</div>'
+          + '<div class="flex flex-col gap-0.5 text-xs font-semibold text-[var(--muted-foreground)]">'
           + '<span>' + esc(uiText('Час', 'Tijd')) + '</span>'
-          + '<input type="time" data-sched-time="true" value="' + escAttr(timeStr) + '" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs font-semibold text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-          + '</label>'
+          + '<button type="button" class="ut-sched-field-btn" data-sched-toggle-picker="time" data-active="' + (openPicker === 'time' ? 'true' : 'false') + '" aria-expanded="' + (openPicker === 'time' ? 'true' : 'false') + '">'
+          + '<span class="ut-p-mono">' + esc(timeStr || '09:00') + '</span>'
+          + '<span class="text-[var(--primary)] text-[11px]" aria-hidden="true">🕒</span>'
+          + '</button>'
+          + '</div>'
           + '</div>';
 
+        if (openPicker === 'date') {
+          const dParts = String(dateStr || '').split('-').map((n) => Number(n));
+          const viewYear = typeof scheduleSendSession.calYear === 'number' ? scheduleSendSession.calYear : (dParts[0] || new Date().getFullYear());
+          const viewMonth = typeof scheduleSendSession.calMonth === 'number' ? scheduleSendSession.calMonth : ((dParts[1] ? dParts[1] - 1 : new Date().getMonth()));
+          const mNames = siteLang === 'nl'
+            ? ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December']
+            : ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+          const wNames = siteLang === 'nl' ? ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+          const firstDay = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+          const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+          const todayIso = formatLocalDateInput(new Date());
+          let cells = wNames.map((w) => '<span class="ut-cal-dow">' + w + '</span>').join('');
+          for (let b = 0; b < firstDay; b++) cells += '<button type="button" class="ut-cal-day" data-empty="true" disabled></button>';
+          for (let d = 1; d <= daysInMonth; d++) {
+            const iso = viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            const isSel = dateStr === iso;
+            const isPastDay = iso < todayIso;
+            cells += '<button type="button" class="ut-cal-day" data-sched-cal-day="' + iso + '" data-selected="' + (isSel ? 'true' : 'false') + '"' + (isPastDay ? ' style="opacity:0.42"' : '') + '>' + d + '</button>';
+          }
+          html += '<div class="ut-sched-picker-card" data-sched-date-panel="true">'
+            + '<div class="flex items-center justify-between gap-2">'
+            + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-sched-cal-nav="-1" aria-label="' + escAttr(uiText('Попередній місяць', 'Vorige maand')) + '">‹</button>'
+            + '<span class="text-xs font-bold">' + esc(mNames[viewMonth] + ' ' + viewYear) + '</span>'
+            + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-sched-cal-nav="1" aria-label="' + escAttr(uiText('Наступний місяць', 'Volgende maand')) + '">›</button>'
+            + '</div>'
+            + '<div class="ut-cal-grid">' + cells + '</div>'
+            + '<div class="ut-sched-apply-row">'
+            + '<button type="button" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer" data-sched-cal-today="true">' + esc(uiText('Сьогодні', 'Vandaag')) + '</button>'
+            + '<button type="button" class="ut-sched-apply-btn" data-sched-picker-apply="true">✓ ' + esc(uiText('Застосувати', 'Instellen')) + '</button>'
+            + '</div>'
+            + '</div>';
+        } else if (openPicker === 'time') {
+          const hmParts = String(timeStr || '09:00').split(':');
+          const curH = Math.max(0, Math.min(23, Number(hmParts[0]) || 0));
+          const curM = Math.max(0, Math.min(59, Number(hmParts[1]) || 0));
+          let hBtns = '';
+          for (let h = 0; h < 24; h++) {
+            const hs = String(h).padStart(2, '0');
+            hBtns += '<button type="button" class="ut-sched-hm-btn ut-p-mono" data-sched-pick-hour="' + hs + '" data-selected="' + (h === curH ? 'true' : 'false') + '">' + hs + '</button>';
+          }
+          let mBtns = '';
+          for (let m = 0; m < 60; m += 5) {
+            const ms = String(m).padStart(2, '0');
+            mBtns += '<button type="button" class="ut-sched-hm-btn ut-p-mono" data-sched-pick-min="' + ms + '" data-selected="' + (m === curM ? 'true' : 'false') + '">' + ms + '</button>';
+          }
+          if (curM % 5 !== 0) {
+            const exactMs = String(curM).padStart(2, '0');
+            mBtns += '<button type="button" class="ut-sched-hm-btn ut-p-mono" data-sched-pick-min="' + exactMs + '" data-selected="true">' + exactMs + '</button>';
+          }
+          html += '<div class="ut-sched-picker-card" data-sched-time-panel="true">'
+            + '<div class="ut-sched-time-cols">'
+            + '<div><div class="text-[11px] font-bold text-[var(--muted-foreground)] mb-1">' + esc(uiText('Години (00–23)', 'Uur (00–23)')) + '</div><div class="ut-sched-hm-grid">' + hBtns + '</div></div>'
+            + '<div><div class="text-[11px] font-bold text-[var(--muted-foreground)] mb-1">' + esc(uiText('Хвилини', 'Minuten')) + '</div><div class="ut-sched-hm-grid">' + mBtns + '</div></div>'
+            + '</div>'
+            + '<div class="ut-sched-apply-row">'
+            + '<span class="ut-p-mono text-xs font-semibold text-[var(--foreground)]">' + esc(formatSchedDateDisplay(dateStr) + ' · ' + String(curH).padStart(2, '0') + ':' + String(curM).padStart(2, '0')) + '</span>'
+            + '<button type="button" class="ut-sched-apply-btn" data-sched-picker-apply="true">✓ ' + esc(uiText('Застосувати', 'Instellen')) + '</button>'
+            + '</div>'
+            + '</div>';
+        }
+
         html += '<div class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs space-y-0.5">'
-          + '<div class="flex items-center justify-between gap-2">'
+          + '<div class="flex items-center justify-between gap-2 flex-wrap">'
           + '<span class="font-semibold text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + ' · <span style="color:' + actor.color + '">' + esc(trDyn(actor.role)) + '</span> · ' + esc(tc.label) + '</span>'
           + '<span class="text-xs font-semibold ' + (isPast ? 'text-[var(--fout)]' : 'text-[var(--primary)]') + '">' + (isPast ? esc(uiText('Оберіть майбутній час', 'Kies toekomstig tijdstip')) : esc(formatScheduledWhenLabel(targetMs))) + '</span>'
           + '</div>'
           + '<div class="text-xs text-[var(--muted-foreground)] truncate">” ' + esc(previewStr) + '</div>'
           + '</div>';
 
-        html += '<div class="flex items-center justify-end gap-1.5">'
+        html += '<div class="flex items-center justify-end gap-1.5 flex-wrap">'
           + '<button type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:opacity-85" data-sched-close="true">' + esc(uiText('Скасувати', 'Annuleren')) + '</button>'
-          + '<button type="button" class="px-2.5 py-1 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-45" data-sched-confirm="true"' + (isPast ? ' disabled' : '') + '>' + esc(uiText('🕒 Запланувати', '🕒 Plannen')) + '</button>'
+          + '<button type="button" class="px-3 py-1 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-45 whitespace-nowrap" data-sched-confirm="true"' + (isPast ? ' disabled' : '') + '>' + esc(uiText('🕒 Запланувати', '🕒 Plannen')) + '</button>'
           + '</div>';
 
         scheduleSendPopEl.innerHTML = html;
+        if (scheduleSendPopEl.getAttribute('data-open') === 'true' && scheduleSendSession.anchorEl) {
+          const aRect = scheduleSendSession.anchorEl.getBoundingClientRect();
+          const popW = Math.min(356, window.innerWidth - 16);
+          scheduleSendPopEl.style.width = popW + 'px';
+          const measuredH = Math.max(240, scheduleSendPopEl.offsetHeight || 285);
+          positionPopoverBelowFirst(scheduleSendPopEl, aRect, popW, measuredH, 120, 8, false);
+          const pRect = scheduleSendPopEl.getBoundingClientRect();
+          if (pRect.bottom > window.innerHeight - 10) {
+            const clampedTop = Math.max(10, window.innerHeight - pRect.height - 10);
+            scheduleSendPopEl.style.top = clampedTop + 'px';
+          }
+        }
       }
 
       function openScheduleSendPop(anchorEl, itemId) {
@@ -16553,14 +16761,17 @@ export function mountUitrolRecentV3Runtime(
           anchorEl,
           itemId,
           dateStr: formatLocalDateInput(defDt),
-          timeStr: formatLocalTimeInput(defDt)
+          timeStr: formatLocalTimeInput(defDt),
+          openPicker: null,
+          calYear: defDt.getFullYear(),
+          calMonth: defDt.getMonth()
         };
         renderScheduleSendPop();
         scheduleSendPopEl.setAttribute('data-open', 'true');
         scheduleSendPopEl.setAttribute('aria-hidden', 'false');
         const rect = anchorEl.getBoundingClientRect();
         const vw = window.innerWidth || 1280;
-        positionPopoverBelowFirst(scheduleSendPopEl, rect, Math.min(318, vw - 16), 230, 140, 10, false);
+        positionPopoverBelowFirst(scheduleSendPopEl, rect, Math.min(356, vw - 16), 260, 140, 10, false);
       }
 
       function publishCommentFromPayload(itemId, payload) {
@@ -18262,8 +18473,8 @@ export function mountUitrolRecentV3Runtime(
             html += '<div class="ut-cmt-main">';
             html += '<span class="inline-flex items-center gap-2 whitespace-nowrap shrink-0">';
             html += renderCommentAvatar(a, { selectable: true, selected: isSelected, itemId: item.id, cid: c.id });
-            html += '<button type="button" class="text-[13px] font-semibold whitespace-nowrap text-[var(--foreground)] hover:text-[var(--primary)] hover:underline cursor-pointer inline-flex items-center gap-1.5" data-action="open-actor-profile" data-id="' + item.id + '" data-actor-id="' + escAttr(c.actorId) + '" title="' + escAttr(uiText('Профіль і присутність учасника ', 'Profiel en aanwezigheid van ') + a.name) + '"><span class="ut-presence-dot" data-online="' + (isActorOnlineNow(c.actorId) ? 'true' : 'false') + '" aria-hidden="true"></span><span>' + esc(a.short) + '</span></button>';
-            html += '<span class="ut-cmt-role-pill">' + esc(a.role) + '</span>';
+            html += '<button type="button" class="text-[13px] font-semibold whitespace-nowrap text-[var(--foreground)] hover:text-[var(--primary)] hover:underline cursor-pointer inline-flex items-center gap-1.5" data-action="open-actor-profile" data-id="' + item.id + '" data-actor-id="' + escAttr(c.actorId) + '" title="' + escAttr(uiText('Профіль і присутність учасника ', 'Profiel en aanwezigheid van ') + actorDisplayName(a)) + '"><span class="ut-presence-dot" data-online="' + (isActorOnlineNow(c.actorId) ? 'true' : 'false') + '" aria-hidden="true"></span><span>' + esc(actorDisplayShort(a)) + '</span></button>';
+            html += '<span class="ut-cmt-role-pill">' + esc(trDyn(a.role)) + '</span>';
             html += '<span class="ut-tip-target ut-cmt-tone-shell" style="color:' + tCfg.fg + '"'
               + tipAttrs({ title: uiText('Тип відгуку: ', 'Type opmerking: ') + tCfg.label, meta: fullDate + uiText(' · подвійний клік = ❤️', ' · dubbelklik = ❤️'), align: 'center', tone: c.tone === 'ok' ? 'ok' : c.tone === 'warn' ? 'warn' : c.tone === 'danger' ? 'err' : c.tone === 'idea' ? 'blue' : 'neutral' })
               + '>' + tCfg.icon + '</span>';
@@ -18795,7 +19006,7 @@ export function mountUitrolRecentV3Runtime(
           html += renderLiveCanvasHtml(item.id);
         }
         html += '<div class="ut-cmt-input-box">';
-        html += '<div contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="draft" data-comment-input="' + item.id + '" data-placeholder="' + escAttr(uiText('Написати коментар як ', 'Opmerking schrijven als ') + actor.short + uiText('… (@ згадка, # випуск)', '… (@ vermelding, # uitgave)')) + '" class="ut-cmt-rich-input"' + (compInputStyle ? (' style="' + compInputStyle + '"') : '') + '>' + renderCommentTextWithMentions(commentDraftText.get(item.id) || '', true, { itemId: item.id, attachments: draftAtts }) + '</div>';
+        html += '<div contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="draft" data-comment-input="' + item.id + '" data-placeholder="' + escAttr(uiText('Написати коментар як ', 'Opmerking schrijven als ') + actorDisplayShort(actor) + uiText('… (@ згадка, # випуск)', '… (@ vermelding, # uitgave)')) + '" class="ut-cmt-rich-input"' + (compInputStyle ? (' style="' + compInputStyle + '"') : '') + '>' + renderCommentTextWithMentions(commentDraftText.get(item.id) || '', true, { itemId: item.id, attachments: draftAtts }) + '</div>';
         html += '</div>';
         const draftRawNow = commentDraftText.get(item.id) || '';
         const hiddenDraftUrls = draftHiddenPreviewUrls.get(item.id) || new Set();
@@ -18807,9 +19018,9 @@ export function mountUitrolRecentV3Runtime(
         html += '</div>';
         html += '<div class="ut-cmt-composer-toolbar">';
         html += '<div class="ut-cmt-composer-side">';
-        html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити акаунт для відповіді (', 'Account voor antwoord wisselen (') + actor.name + ')') + '"'
-          + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actor.name + ' (' + actor.role + ')', meta: uiText('Натисніть, щоб перемкнути акаунт (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
-          + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actor.short) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(actor.role) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
+        html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити акаунт для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
+          + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути акаунт (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
+          + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
         html += '<button type="button" class="ut-p-act relative" style="width:24px;height:24px;background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
           + tipAttrs({
               title: hasReplyTargets ? (uiText('Швидкі реакції на ', 'Snelle reactie op ') + firstReplyActor.short + ' (' + selTone.label + ')') : (uiText('Швидкі реакції та тон · ', 'Snelle reacties en toon · ') + selTone.label),
@@ -18949,7 +19160,9 @@ export function mountUitrolRecentV3Runtime(
         const seqs = groupItems.map((x) => x.seq || 0).filter((n) => n > 0);
         const minSeq = seqs.length ? Math.min(...seqs) : 0;
         const maxSeq = seqs.length ? Math.max(...seqs) : 0;
-        const mixNote = rbFails > 0 && depFails > 0 ? (' (' + depFails + ' встан. + ' + rbFails + ' відк.)') : '';
+        const mixNote = rbFails > 0 && depFails > 0
+          ? (' (' + depFails + uiText(' встан. + ', ' inst. + ') + rbFails + uiText(' відк.)', ' terugdr.)'))
+          : '';
         return {
           totalFails,
           stageSummary,
@@ -18963,12 +19176,12 @@ export function mountUitrolRecentV3Runtime(
       function formatFailGroupCopy(unit) {
         const info = summarizeFailGroup(unit.items);
         const lines = [
-          'Серія збоїв (' + info.rangeLabel + ' · ' + unit.items.length + ' вип., усього збоїв: !' + info.totalFails + ') — ' + info.stageSummary
+          uiText('Серія збоїв (', 'Foutreeks (') + info.rangeLabel + ' · ' + unit.items.length + uiText(' вип., усього збоїв: !', ' rel., totaal fouten: !') + info.totalFails + ') — ' + info.stageSummary
         ];
         for (const it of unit.items) {
           const defs = stagesFor(it);
           const stTitle = (defs[it.stageIndex] || defs[0]).title;
-          lines.push('- #' + it.seq + ' · ' + it.version + ' [' + it.statusLabel + '] · ' + stTitle + ': ' + it.stageSub + ' (' + it.when + ')');
+          lines.push('- #' + it.seq + ' · ' + it.version + ' [' + trDyn(it.statusLabel) + '] · ' + stTitle + ': ' + trDyn(it.stageSub) + ' (' + it.when + ')');
         }
         return lines.join('\n');
       }
@@ -19060,11 +19273,11 @@ export function mountUitrolRecentV3Runtime(
           );
         }
 
-        html += '<span class="text-xs text-[var(--muted-foreground)] truncate flex-1 min-w-0">' + (unit.isExpanded ? 'Клікніть, щоб згорнути серію' : 'Клікніть, щоб розкрити всі ' + unit.items.length + ' випусків (' + info.seqListStr + ')') + '</span>';
+        html += '<span class="text-xs text-[var(--muted-foreground)] truncate flex-1 min-w-0">' + esc(unit.isExpanded ? uiText('Клікніть, щоб згорнути серію', 'Klik om reeks in te klappen') : (uiText('Клікніть, щоб розкрити всі ', 'Klik om alle ') + unit.items.length + uiText(' випусків (', ' releases te tonen (') + info.seqListStr + ')')) + '</span>';
         html += '<span class="hidden sm:inline-flex flex-col items-end justify-center leading-[1.18] pl-2 border-l border-[var(--border)]/70 shrink-0 min-w-[68px] text-right"'
           + tipAttrs({
-            title: 'Період серії збоїв',
-            meta: 'Від ' + formatFullWhenWithWeekday(earliest.when) + ' до ' + formatFullWhenWithWeekday(latest.when),
+            title: uiText('Період серії збоїв', 'Periode van foutreeks'),
+            meta: uiText('Від ', 'Van ') + formatFullWhenWithWeekday(earliest.when) + uiText(' до ', ' tot ') + formatFullWhenWithWeekday(latest.when),
             align: 'right',
             tone: 'err'
           })
@@ -19076,17 +19289,17 @@ export function mountUitrolRecentV3Runtime(
 
         html += '<div class="ut-tray-wrap">';
         html += '<div class="ut-tray-items">';
-        html += '<button type="button" class="ut-p-act" data-action="copy-fail-group" data-gid="' + unit.gid + '" data-tone="' + (isGroupCopied ? 'ok' : 'neutral') + '" aria-label="Копіювати всю серію збоїв"'
+        html += '<button type="button" class="ut-p-act" data-action="copy-fail-group" data-gid="' + unit.gid + '" data-tone="' + (isGroupCopied ? 'ok' : 'neutral') + '" aria-label="' + escAttr(uiText('Копіювати всю серію збоїв', 'Volledige foutreeks kopiëren')) + '"'
           + tipAttrs({
-            title: isGroupCopied ? 'Скопійовано серію збоїв' : 'Копіювати всю серію',
-            meta: isGroupCopied ? ('Усі ' + unit.items.length + ' випуски серії у буфері') : (info.rangeLabel + ' · ' + unit.items.length + ' вип. одним кліком'),
+            title: isGroupCopied ? uiText('Скопійовано серію збоїв', 'Foutreeks gekopieerd') : uiText('Копіювати всю серію', 'Volledige reeks kopiëren'),
+            meta: isGroupCopied ? (uiText('Усі ', 'Alle ') + unit.items.length + uiText(' випуски серії у буфері', ' releases op klembord')) : (info.rangeLabel + ' · ' + unit.items.length + uiText(' вип. одним кліком', ' rel. met één klik')),
             align: 'right',
             tone: isGroupCopied ? 'ok' : 'neutral'
           })
           + '>'
           + (isGroupCopied ? ICONS.check : ICONS.copy)
           + '</button>';
-        const grpTip = unit.isExpanded ? ('Згорнути серію (' + unit.items.length + ')') : ('Розгорнути серію (' + unit.items.length + ')');
+        const grpTip = unit.isExpanded ? (uiText('Згорнути серію (', 'Reeks inklappen (') + unit.items.length + ')') : (uiText('Розгорнути серію (', 'Reeks uitklappen (') + unit.items.length + ')');
         html += '<button type="button" class="ut-p-act" data-action="toggle-fail-group" data-gid="' + unit.gid + '" data-tone="neutral" aria-label="' + escAttr(grpTip) + '" aria-expanded="' + (unit.isExpanded ? 'true' : 'false') + '"'
           + tipAttrs({ title: grpTip, align: 'right', tone: 'neutral' })
           + '>'
@@ -19094,8 +19307,8 @@ export function mountUitrolRecentV3Runtime(
           + '</button>';
         html += '</div>';
         const grpTrayTone = isGroupCopied ? 'ok' : isGrpPinned ? 'blue' : 'err';
-        const grpTrayTitle = isGrpPinned ? 'Дії серії закріплено (клік — згорнути)' : ('Дії серії ' + info.rangeLabel + ' (клік — закріпити)');
-        const grpTrayMeta = 'Копіювати всю серію одним кліком або розкрити ' + unit.items.length + ' вип.';
+        const grpTrayTitle = isGrpPinned ? uiText('Дії серії закріплено (клік — згорнути)', 'Acties vastgezet (klik — inklappen)') : (uiText('Дії серії ', 'Acties reeks ') + info.rangeLabel + uiText(' (клік — закріпити)', ' (klik — vastzetten)'));
+        const grpTrayMeta = uiText('Копіювати всю серію одним кліком або розкрити ', 'Volledige reeks kopiëren of uitklappen: ') + unit.items.length + uiText(' вип.', ' rel.');
         html += '<button type="button" class="ut-p-act ut-dl-btn ut-tray-trigger" data-action="toggle-tray" data-tray-type="group" data-gid="' + unit.gid + '" data-tray-pinned="' + (isGrpPinned ? 'true' : 'false') + '" data-tone="' + grpTrayTone + '" aria-expanded="' + (isGrpPinned ? 'true' : 'false') + '" aria-label="' + escAttr(grpTrayTitle) + '"'
           + tipAttrs({ title: grpTrayTitle, meta: grpTrayMeta, align: 'right', tone: grpTrayTone })
           + '>'
@@ -19146,6 +19359,8 @@ export function mountUitrolRecentV3Runtime(
         }
 
         const fullPool = [...items, ...earliestItems];
+        const wsRelBadgeEl = _findEl('ws-rel-count');
+        if (wsRelBadgeEl) wsRelBadgeEl.textContent = String(fullPool.length);
         const maxSeq = Math.max(nextSeq - 1, ...fullPool.map((x) => x.seq || 0));
         const pg = getPaginationState(fullPool.length);
         const shownItems = getShownReleases();
@@ -20790,6 +21005,13 @@ export function mountUitrolRecentV3Runtime(
           });
           return;
         }
+        if (action === 'term-orig-toggle') {
+          if (e) e.stopPropagation();
+          item._showRawTerm = !item._showRawTerm;
+          setFooterNote(item._showRawTerm ? 'Показано сирий вивід сервера (Оригінал).' : 'Показано український переклад журналу встановлення.');
+          render();
+          return;
+        }
         if (action === 'term-theme') {
           termTheme = termTheme === 'auto' ? 'donker' : termTheme === 'donker' ? 'licht' : 'auto';
           const curTxt = termTheme === 'auto'
@@ -21471,6 +21693,8 @@ export function mountUitrolRecentV3Runtime(
             const targetRel = allPool.find((r) => r.id === termId) || item;
             if (targetRel) {
               const fullPool = [...items, ...earliestItems];
+        const wsRelBadgeEl = _findEl('ws-rel-count');
+        if (wsRelBadgeEl) wsRelBadgeEl.textContent = String(fullPool.length);
               const idxRel = fullPool.findIndex((x) => x.id === targetRel.id);
               if (idxRel >= 0) {
                 const pg = getPaginationState(fullPool.length);
@@ -22482,6 +22706,11 @@ export function mountUitrolRecentV3Runtime(
         }
         if (action === 'rollback-to') {
           if (!ensureActorCapability(currentActor(), 'rollback', item)) return;
+          if ((bridge.isRealHubMode || item.isRealServerItem) && bridge.onRollbackRelease) {
+            bridge.onRollbackRelease(item);
+            setFooterNote(uiText('Відкрито реєстр вибіркового відкликання для версії ' + item.version + '.', 'Selectief terugdraairegister geopend voor versie ' + item.version + '.'));
+            return;
+          }
           const activeProc = findActiveProcess();
           if (activeProc) {
             const what = activeProc.isRollback ? ('відкочування до ' + activeProc.version) : ('розгортання ' + activeProc.version);
@@ -22493,7 +22722,29 @@ export function mountUitrolRecentV3Runtime(
           spawnRollbackRow(item, 'Ручний відкат до стабільного випуску', true, { isAutoRecovery: false });
           return;
         }
-        if (action === 'download') {
+        if (action === 'download' || (action === 'download-restart' && (bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease)) {
+          if ((bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease) {
+            const cur = downloadStates.get(item.id);
+            if (cur && cur.state === 'downloading') return;
+            downloadStates.set(item.id, { state: 'downloading', pct: 38, savedCount: (cur && cur.savedCount) || 0, resumable: false });
+            setFooterNote(uiText('Запитуємо підписане посилання та перевіряємо SHA-256 архіву ' + item.version + '…', 'Ondertekende link ophalen en SHA-256 van archief ' + item.version + ' controleren…'));
+            render();
+            bridge.onDownloadRelease(item).then((res) => {
+              if (res && res.ok) {
+                const prevCnt = (downloadStates.get(item.id) && downloadStates.get(item.id).savedCount) || 0;
+                downloadStates.set(item.id, { state: 'saved', pct: 100, savedCount: prevCnt + 1, justDone: true, resumable: false });
+                setFooterNote(uiText('✓ Завантажено ' + (res.naam || (item.version + '.tar.gz')) + ' (SHA-256 підтверджено).', '✓ ' + (res.naam || (item.version + '.tar.gz')) + ' gedownload (SHA-256 bevestigd).'));
+              } else {
+                downloadStates.delete(item.id);
+                setFooterNote(res && res.fout ? res.fout : uiText('Не вдалося завантажити архів випуску.', 'Downloaden van releasearchief mislukt.'));
+              }
+              render();
+            }).catch(() => {
+              downloadStates.delete(item.id);
+              render();
+            });
+            return;
+          }
           const cur = downloadStates.get(item.id);
           if (cur && cur.state === 'downloading') {
             pauseDownload(item);
@@ -22615,7 +22866,10 @@ export function mountUitrolRecentV3Runtime(
           return;
         }
         if (action === 'stream') {
-          setFooterNote('Відкрито «Потік і докази» для версії ' + item.version + '.');
+          if (bridge.onOpenStroom) {
+            bridge.onOpenStroom(item.version);
+          }
+          setFooterNote(uiText('Відкрито «Потік і докази» для версії ', '«Stroom en bewijzen» geopend voor versie ') + item.version + '.');
         }
       }
 
@@ -27033,18 +27287,25 @@ export function mountUitrolRecentV3Runtime(
         const gap = 10;
         let placement = ctx.lockedPlacement || 'top';
         if (!ctx.lockedPlacement) {
-          placement = (topEdge - popH - gap >= margin) ? 'top' : 'bottom';
+          const estExpandedH = Math.min(vh - margin * 2, popH + 92);
+          placement = (topEdge - estExpandedH - gap >= margin || topEdge > vh - bottomEdge) ? 'top' : 'bottom';
           ctx.lockedPlacement = placement;
+          ctx.lockedAnchorEdge = placement === 'top' ? topEdge : bottomEdge;
         }
-        let top = placement === 'top' ? (topEdge - popH - gap) : (bottomEdge + gap);
-        if (placement === 'top' && top < margin && (bottomEdge + popH + gap <= vh - margin)) {
-          placement = 'bottom';
-          top = bottomEdge + gap;
-        }
+        const anchorEdge = typeof ctx.lockedAnchorEdge === 'number'
+          ? ctx.lockedAnchorEdge
+          : (placement === 'top' ? topEdge : bottomEdge);
+        let top = placement === 'top' ? (anchorEdge - popH - gap) : (anchorEdge + gap);
         top = Math.max(margin, Math.min(vh - popH - margin, top));
-        let left = ax - popW / 2;
+        let left;
+        if (typeof ctx.lockedCenterX === 'number') {
+          left = ctx.lockedCenterX - popW / 2;
+        } else {
+          ctx.lockedCenterX = ax;
+          left = ax - popW / 2;
+        }
         left = Math.max(margin, Math.min(vw - popW - margin, left));
-        const arrowX = Math.max(16, Math.min(popW - 16, Math.round(ax - left)));
+        const arrowX = Math.max(16, Math.min(popW - 16, Math.round(ctx.lockedCenterX - left)));
 
         holdDonePopEl.style.left = Math.round(left) + 'px';
         holdDonePopEl.style.top = Math.round(top) + 'px';
@@ -27100,11 +27361,20 @@ export function mountUitrolRecentV3Runtime(
           }
         });
         holdDonePopEl.addEventListener('mouseenter', () => {
+          pauseHoldDoneHideTimer();
           setHoldDoneExpanded(true);
         });
         holdDonePopEl.addEventListener('mouseleave', () => {
           if (holdDonePinnedExpanded) return;
           setHoldDoneExpanded(false);
+          resumeHoldDoneHideTimer();
+        });
+        holdDonePopEl.addEventListener('focusin', () => {
+          pauseHoldDoneHideTimer();
+        });
+        holdDonePopEl.addEventListener('focusout', () => {
+          if (holdDonePinnedExpanded) return;
+          if (!holdDonePopEl.matches(':hover')) resumeHoldDoneHideTimer();
         });
       }
 
@@ -27646,7 +27916,7 @@ export function mountUitrolRecentV3Runtime(
       }, { capture: true, passive: true });
 
       function executeHoldAction(item, holdKind, btn, anchorSnapshot, execOpts) {
-        if (item && item.isRealServerItem) {
+        if (item && (item.isRealServerItem || bridge.isRealHubMode)) {
           if (holdKind === 'resume' && bridge.onResumePackage) {
             bridge.onResumePackage(true, item.voorstelId || '');
             return;
@@ -27661,6 +27931,51 @@ export function mountUitrolRecentV3Runtime(
           }
           if ((holdKind === 'stop' || holdKind === 'interrupt' || holdKind === 'reject' || holdKind === 'cancel-rollback') && bridge.onStopOrReject) {
             bridge.onStopOrReject(item, holdKind);
+            return;
+          }
+          if (holdKind === 'rollback-to' && bridge.onRollbackRelease) {
+            if (!ensureActorCapability(currentActor(), 'rollback', item)) return;
+            bridge.onRollbackRelease(item);
+            return;
+          }
+          if (holdKind === 'delete-server-archive' && bridge.onDeleteServerArchive) {
+            if (!item || item.archiveDeletedInfo) return;
+            const actor = currentActor();
+            if (!ensureActorCapability(actor, 'delete_server_archive', item)) return;
+            setFooterNote(uiText('Видаляємо збережений архів ' + item.version + ' із сервера…', 'Bewaard archief ' + item.version + ' van server verwijderen…'));
+            bridge.onDeleteServerArchive(item).then((res) => {
+              if (!res || !res.ok) {
+                setFooterNote((res && res.fout) || uiText('Не вдалося видалити архів із сервера.', 'Verwijderen van archief van server mislukt.'));
+                return;
+              }
+              const freedSize = res.bytes ? ((res.bytes / (1024 * 1024)).toFixed(1) + ' MB') : (item.size || '—');
+              const whenStr = nowDateTimeStr();
+              downloadStates.delete(item.id);
+              item.archiveDeletedInfo = {
+                actorId: actor.id,
+                name: actor.name,
+                short: actor.short,
+                role: actor.role,
+                when: whenStr,
+                size: freedSize
+              };
+              item.serverPurged = true;
+              item.pakketBewaard = false;
+              item.resumable = false;
+              setFooterNote(uiText('Архів випуску #' + (item.seq || '') + ' (' + item.version + ') видалено з сервера — звільнено ' + freedSize + '.', 'Archief van release #' + (item.seq || '') + ' (' + item.version + ') verwijderd van server — ' + freedSize + ' vrijgemaakt.'));
+              render();
+              const outcome = buildHoldCompleteOutcome(item, holdKind, { itemsLen: items.length, hadActiveProc: false, activeComments: 0, alreadyDeletedArchive: false });
+              if (outcome && !(execOpts && execOpts.fromMobileExpand)) {
+                showHoldCompleteFeedbackPop({
+                  ...outcome,
+                  anchorRect: anchorSnapshot && anchorSnapshot.rect,
+                  anchorX: anchorSnapshot && anchorSnapshot.x,
+                  anchorY: anchorSnapshot && anchorSnapshot.y
+                });
+              }
+            }).catch(() => {
+              setFooterNote(uiText('Не вдалося видалити архів із сервера (потрібне підтвердження Passkey).', 'Verwijderen van archief mislukt (Passkey-bevestiging vereist).'));
+            });
             return;
           }
         }
@@ -28327,16 +28642,6 @@ export function mountUitrolRecentV3Runtime(
       }
 
       if (scheduleSendPopEl) {
-        scheduleSendPopEl.addEventListener('input', (e) => {
-          if (!scheduleSendSession) return;
-          if (e.target.matches('[data-sched-date="true"]')) {
-            scheduleSendSession.dateStr = e.target.value || scheduleSendSession.dateStr;
-            renderScheduleSendPop();
-          } else if (e.target.matches('[data-sched-time="true"]')) {
-            scheduleSendSession.timeStr = e.target.value || scheduleSendSession.timeStr;
-            renderScheduleSendPop();
-          }
-        });
         scheduleSendPopEl.addEventListener('click', (e) => {
           e.stopPropagation();
           if (e.target.closest('[data-sched-close="true"]')) {
@@ -28344,6 +28649,66 @@ export function mountUitrolRecentV3Runtime(
             return;
           }
           if (!scheduleSendSession) return;
+          const togBtn = e.target.closest('[data-sched-toggle-picker]');
+          if (togBtn) {
+            const kind = togBtn.getAttribute('data-sched-toggle-picker');
+            scheduleSendSession.openPicker = scheduleSendSession.openPicker === kind ? null : kind;
+            if (scheduleSendSession.openPicker === 'date') {
+              const dp = String(scheduleSendSession.dateStr || '').split('-').map((n) => Number(n));
+              scheduleSendSession.calYear = dp[0] || new Date().getFullYear();
+              scheduleSendSession.calMonth = dp[1] ? dp[1] - 1 : new Date().getMonth();
+            }
+            renderScheduleSendPop();
+            return;
+          }
+          const navBtn = e.target.closest('[data-sched-cal-nav]');
+          if (navBtn) {
+            const step = Number(navBtn.getAttribute('data-sched-cal-nav') || '0');
+            let m = (typeof scheduleSendSession.calMonth === 'number' ? scheduleSendSession.calMonth : new Date().getMonth()) + step;
+            let y = typeof scheduleSendSession.calYear === 'number' ? scheduleSendSession.calYear : new Date().getFullYear();
+            if (m < 0) { m = 11; y -= 1; }
+            if (m > 11) { m = 0; y += 1; }
+            scheduleSendSession.calMonth = m;
+            scheduleSendSession.calYear = y;
+            renderScheduleSendPop();
+            return;
+          }
+          const dayBtn = e.target.closest('[data-sched-cal-day]');
+          if (dayBtn) {
+            const iso = dayBtn.getAttribute('data-sched-cal-day');
+            if (iso) scheduleSendSession.dateStr = iso;
+            renderScheduleSendPop();
+            return;
+          }
+          if (e.target.closest('[data-sched-cal-today="true"]')) {
+            const td = new Date();
+            scheduleSendSession.dateStr = formatLocalDateInput(td);
+            scheduleSendSession.calYear = td.getFullYear();
+            scheduleSendSession.calMonth = td.getMonth();
+            renderScheduleSendPop();
+            return;
+          }
+          const hrBtn = e.target.closest('[data-sched-pick-hour]');
+          if (hrBtn) {
+            const hh = hrBtn.getAttribute('data-sched-pick-hour') || '09';
+            const curMm = String(scheduleSendSession.timeStr || '09:00').split(':')[1] || '00';
+            scheduleSendSession.timeStr = hh + ':' + curMm;
+            renderScheduleSendPop();
+            return;
+          }
+          const minBtn = e.target.closest('[data-sched-pick-min]');
+          if (minBtn) {
+            const mm = minBtn.getAttribute('data-sched-pick-min') || '00';
+            const curHh = String(scheduleSendSession.timeStr || '09:00').split(':')[0] || '09';
+            scheduleSendSession.timeStr = curHh + ':' + mm;
+            renderScheduleSendPop();
+            return;
+          }
+          if (e.target.closest('[data-sched-picker-apply="true"]')) {
+            scheduleSendSession.openPicker = null;
+            renderScheduleSendPop();
+            return;
+          }
           const pBtn = e.target.closest('[data-sched-preset]');
           if (pBtn) {
             const pKey = pBtn.getAttribute('data-sched-preset');
@@ -28359,6 +28724,9 @@ export function mountUitrolRecentV3Runtime(
             }
             scheduleSendSession.dateStr = formatLocalDateInput(base);
             scheduleSendSession.timeStr = formatLocalTimeInput(base);
+            scheduleSendSession.calYear = base.getFullYear();
+            scheduleSendSession.calMonth = base.getMonth();
+            scheduleSendSession.openPicker = null;
             renderScheduleSendPop();
             return;
           }
@@ -32446,6 +32814,7 @@ export function mountUitrolRecentV3Runtime(
       let adaptSession = null;
 
       function getExplorePool() {
+        if (bridge.isRealHubMode) return [...adaptedArtifacts];
         return [...adaptedArtifacts, ...EXPLORE_ARTIFACTS_CATALOG];
       }
 
@@ -32460,7 +32829,9 @@ export function mountUitrolRecentV3Runtime(
           if (exploreState.author !== 'all' && art.authorId !== exploreState.author) return false;
           if (!q) return true;
           const au = accountById(art.authorId);
-          return (art.title + ' ' + art.desc + ' ' + art.content + ' ' + art.tags.join(' ') + ' ' + au.name + ' ' + art.service).toLowerCase().includes(q);
+          const tOut = (siteLang === 'nl' && art.titleNl) ? art.titleNl : art.title;
+          const dOut = (siteLang === 'nl' && art.descNl) ? art.descNl : art.desc;
+          return (tOut + ' ' + dOut + ' ' + art.content + ' ' + art.tags.join(' ') + ' ' + au.name + ' ' + art.service).toLowerCase().includes(q);
         });
 
         const kinds = [
@@ -32472,7 +32843,7 @@ export function mountUitrolRecentV3Runtime(
           { id: 'diagram', label: uiText('Схеми / SVG', 'Diagrammen / SVG') },
           { id: 'archive', label: uiText('Архіви', 'Archieven') }
         ];
-        const authors = ['all', 'owner', 'admin', 'moderator', 'user'];
+        const authors = ['all', ...Object.keys(TEAM_ACCOUNTS)];
 
         let html = '<div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">';
         html += '<div class="flex flex-wrap items-center justify-between gap-2">';
@@ -32517,10 +32888,12 @@ export function mountUitrolRecentV3Runtime(
             html += '</div>';
 
             if (art.adaptedFromTitle) {
-              html += '<div class="text-xs font-semibold text-[var(--ok)]">🔀 ' + esc(uiText('Адаптовано з: ', 'Aangepast van: ')) + esc(trDyn(art.adaptedFromTitle)) + ' (' + esc(art.targetReleaseLabel || '#46') + ')</div>';
+              html += '<div class="text-xs font-semibold text-[var(--ok)]">🔀 ' + esc(uiText('Адаптовано з: ', 'Aangepast van: ')) + esc(trDyn(art.adaptedFromTitle)) + ' (' + esc(art.targetReleaseLabel || '#1') + ')</div>';
             }
-            html += '<h3 class="text-[13.5px] font-bold m-0 leading-snug">' + esc(trDyn(art.title)) + '</h3>';
-            html += '<p class="text-xs text-[var(--muted-foreground)] m-0 leading-relaxed">' + esc(trDyn(art.desc)) + '</p>';
+            const artTitleOut = (siteLang === 'nl' && art.titleNl) ? art.titleNl : trDyn(art.title);
+            const artDescOut = (siteLang === 'nl' && art.descNl) ? art.descNl : trDyn(art.desc);
+            html += '<h3 class="text-[13.5px] font-bold m-0 leading-snug">' + esc(artTitleOut) + '</h3>';
+            html += '<p class="text-xs text-[var(--muted-foreground)] m-0 leading-relaxed">' + esc(artDescOut) + '</p>';
             html += '<pre class="ut-exp-code-pre">' + esc(art.content) + '</pre>';
             html += '<div class="flex flex-wrap items-center gap-1">';
             for (const tag of art.tags) {
@@ -34179,7 +34552,7 @@ export function mountUitrolRecentV3Runtime(
           return '✉ ' + (s.emailTo || 'team@tarasevych.com') + ' (' + fileName + ')';
         }
         if (s.destMode === 'messenger') {
-          const appLbl = s.msgApp === 'whatsapp' ? 'WhatsApp' : s.msgApp === 'slack' ? 'Slack' : 'Telegram';
+          const appLbl = s.msgApp === 'whatsapp' ? 'WhatsApp' : s.msgApp === 'slack' ? 'Slack' : s.msgApp === 'teams' ? 'Microsoft Teams' : 'Telegram';
           return '💬 ' + appLbl + ' (' + fileName + ')';
         }
         const folder = String(s.customPath || 'Downloads\\MijnRuimte_Export').replace(/[\\/]+$/, '');
@@ -35180,9 +35553,18 @@ export function mountUitrolRecentV3Runtime(
               + '<input type="email" data-exp-email-to="true" value="' + escAttr(s.emailTo || 'team@tarasevych.com') + '" placeholder="name@example.com" class="w-full px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs" />'
               + '</div>';
           } else if (s.destMode === 'messenger') {
+            const msgApps = [
+              { id: 'telegram', lbl: 'Telegram' },
+              { id: 'whatsapp', lbl: 'WhatsApp' },
+              { id: 'slack', lbl: 'Slack' },
+              { id: 'teams', lbl: 'Microsoft Teams' }
+            ];
             html += '<div class="flex flex-wrap items-center gap-1.5">'
               + '<span class="text-xs text-[var(--muted-foreground)]">' + esc(uiText('Надіслати через:', 'Delen via:')) + '</span>'
-              + ['telegram', 'whatsapp', 'slack'].map((ap) => '<button type="button" class="ut-exp-dest-tab" data-exp-msg-app="' + ap + '" data-active="' + (s.msgApp === ap ? 'true' : 'false') + '">' + (ap === 'telegram' ? 'Telegram' : ap === 'whatsapp' ? 'WhatsApp' : 'Slack / Teams') + '</button>').join('')
+              + msgApps.map((ap) => '<button type="button" class="ut-exp-dest-tab inline-flex items-center gap-1.5" data-exp-msg-app="' + ap.id + '" data-active="' + (s.msgApp === ap.id ? 'true' : 'false') + '">'
+                + bridge.renderMerkBadgeHtml(ap.id, 15)
+                + '<span>' + esc(ap.lbl) + '</span>'
+                + '</button>').join('')
               + '</div>';
           }
           html += '</div>';
@@ -36459,7 +36841,27 @@ export function mountUitrolRecentV3Runtime(
       }, 1000);
       setTimeout(() => { renderSiteNotifBellBadge(); checkOverdueSlaEscalations(); }, 60);
 
-      const restoredFeedbacks = restoreLiveContinuityIfAny();
+      const restoredFeedbacks = bridge.isRealHubMode ? [] : restoreLiveContinuityIfAny();
+      if (bridge.isRealHubMode) {
+        items = [];
+        earliestItems = [];
+        releaseComments.clear();
+        pinnedCommentsMap.clear();
+        for (const k of Object.keys(EXTRA_REACTOR_PROFILES)) {
+          delete EXTRA_REACTOR_PROFILES[k];
+        }
+        for (const fk of ['admin', 'moderator', 'user']) {
+          delete TEAM_ACCOUNTS[fk];
+        }
+        if (TEAM_ACCOUNTS.owner) {
+          TEAM_ACCOUNTS.owner._isRealAccount = true;
+          TEAM_ACCOUNTS.owner._effectiveRole = 'owner';
+          TEAM_ACCOUNTS.owner.roleUk = 'Власник';
+          TEAM_ACCOUNTS.owner.roleNl = 'Eigenaar';
+          TEAM_ACCOUNTS.owner.providerLabelUk = 'GitHub (@Tarasevych)';
+          TEAM_ACCOUNTS.owner.providerLabelNl = 'GitHub (@Tarasevych)';
+        }
+      }
 
       // Перемикач усіх реальних тем та палітр сайту (palet-kleur, maquette, klassiek-wit/zwart, plum, акценти, прозорість)
       const SITE_THEME_STORAGE_KEY = 'ut_proto_site_theme_v1';
@@ -36656,9 +37058,22 @@ export function mountUitrolRecentV3Runtime(
           user: { name: 'Ivan Melnyk', short: 'Ivan M.', genShort: 'Ivan M.', role: 'Gebruiker', genRole: 'gebruiker', providerLabel: 'Siteaccount', verbStopped: 'Gestopt door gebruiker', verbAborted: 'Afgebroken door gebruiker', verbRejected: 'Afgewezen door gebruiker', verbPaused: 'Gepauzeerd door gebruiker', verbDeleted: 'heeft verwijderd', verbCleared: 'heeft gewist' }
         };
         for (const [k, acc] of Object.entries(TEAM_ACCOUNTS)) {
+          if (acc._isRealAccount) {
+            acc.role = nl ? (acc.roleNl || trDyn(acc.roleUk || acc.role)) : (acc.roleUk || acc.role);
+            acc.providerLabel = nl ? (acc.providerLabelNl || trDyn(acc.providerLabelUk || acc.providerLabel)) : (acc.providerLabelUk || acc.providerLabel);
+            continue;
+          }
           if (!acc._uk) acc._uk = { name: acc.name, short: acc.short, genShort: acc.genShort, role: acc.role, genRole: acc.genRole, providerLabel: acc.providerLabel, verbStopped: acc.verbStopped, verbAborted: acc.verbAborted, verbRejected: acc.verbRejected, verbPaused: acc.verbPaused, verbDeleted: acc.verbDeleted, verbCleared: acc.verbCleared };
           const src = nl ? taNl[k] : acc._uk;
-          Object.assign(acc, src);
+          if (src) Object.assign(acc, src);
+        }
+        for (const art of adaptedArtifacts) {
+          if (art.titleUk || art.titleNl) {
+            art.title = nl ? (art.titleNl || art.titleUk) : (art.titleUk || art.titleNl);
+          }
+          if (art.descUk || art.descNl) {
+            art.desc = nl ? (art.descNl || art.descUk) : (art.descUk || art.descNl);
+          }
         }
         const tnNl = {
           note: { label: 'Notitie', quickLabel: '💬 Notitie', quickText: 'Observatie bij release vastgelegd' },
@@ -36723,7 +37138,7 @@ export function mountUitrolRecentV3Runtime(
       const siteLangSelectEl = _findEl('sim-lang-select');
       function applySiteLangState(opts) {
         siteLang = siteLang === 'nl' ? 'nl' : 'uk';
-        /* site controls html[lang] */
+        if (!bridge.isRealHubMode) document.documentElement.lang = siteLang === 'nl' ? 'nl' : 'uk';
         if (siteLangSelectEl && siteLangSelectEl.value !== siteLang) siteLangSelectEl.value = siteLang;
         try {
           if (window.localStorage) window.localStorage.setItem(SITE_LANG_STORAGE_KEY, siteLang);
@@ -36755,6 +37170,7 @@ export function mountUitrolRecentV3Runtime(
           grpFailBtnLbl.textContent = groupConsecutiveFailures ? uiText('Збої в групі', 'Fouten groeperen') : uiText('Без груп', 'Niet groeperen');
         }
         if (siteThemeModeLabelEl) siteThemeModeLabelEl.textContent = siteThemeState.dark ? uiText('Темна', 'Donker') : uiText('Світла', 'Licht');
+        if (footerFeedback && footerFeedback._rawMsg) footerFeedback.textContent = trDyn(footerFeedback._rawMsg);
 
         if (!opts || opts.reRender !== false) {
           setNotice(uiText('Усі рядки згорнуті. Клікніть будь-який рядок, щоб побачити 8-етапний конвеєр, фото профілів, логотипи агентів, дошку коментарів і живий кольоровий термінал.', 'Alle regels zijn ingeklapt. Klik op een regel om de 8-stappen pipeline, profielfoto’s, agentlogo’s, discussies en live kleurterminal te bekijken.'));
@@ -36788,6 +37204,51 @@ export function mountUitrolRecentV3Runtime(
       }
 
 
+      function registerDynamicRealAuthor(uid, naam, foto, rol) {
+        if (!uid) return 'owner';
+        const curUid = bridge.getCurrentUserId();
+        if (uid === curUid || uid === 'owner') {
+          if (naam && TEAM_ACCOUNTS.owner) {
+            const parts = String(naam).trim().split(/\s+/);
+            TEAM_ACCOUNTS.owner.name = String(naam).trim();
+            TEAM_ACCOUNTS.owner.short = parts.length >= 2 ? (parts[0] + ' ' + parts[1].charAt(0) + '.') : String(naam).trim();
+            if (foto) TEAM_ACCOUNTS.owner.avatar = foto;
+          }
+          return 'owner';
+        }
+        if (TEAM_ACCOUNTS[uid] || EXTRA_REACTOR_PROFILES[uid]) {
+          const ex = TEAM_ACCOUNTS[uid] || EXTRA_REACTOR_PROFILES[uid];
+          if (foto && !ex.avatar) ex.avatar = foto;
+          return uid;
+        }
+        const cleanName = String(naam || uid).trim();
+        const parts = cleanName.split(/\s+/).filter(Boolean);
+        const shortName = parts.length >= 2 ? (parts[0] + ' ' + parts[1].charAt(0) + '.') : cleanName;
+        const initials = parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : cleanName.slice(0, 2).toUpperCase();
+        const effRole = rol === 'admin' || rol === 'moderator' || rol === 'owner' ? rol : 'user';
+        const roleUk = effRole === 'owner' ? 'Власник' : effRole === 'admin' ? 'Адмін' : effRole === 'moderator' ? 'Модератор' : 'Учасник';
+        const roleNl = effRole === 'owner' ? 'Eigenaar' : effRole === 'admin' ? 'Beheerder' : effRole === 'moderator' ? 'Moderator' : 'Deelnemer';
+        EXTRA_REACTOR_PROFILES[uid] = {
+          id: uid,
+          _isRealAccount: true,
+          _effectiveRole: effRole,
+          name: cleanName,
+          short: shortName,
+          genShort: shortName,
+          role: siteLang === 'nl' ? roleNl : roleUk,
+          roleUk,
+          roleNl,
+          color: effRole === 'admin' ? '#0d9488' : effRole === 'moderator' ? '#7c3aed' : '#0284c7',
+          provider: 'browser',
+          providerLabel: siteLang === 'nl' ? 'Siteaccount' : 'Акаунт сайту',
+          providerLabelUk: 'Акаунт сайту',
+          providerLabelNl: 'Siteaccount',
+          avatar: foto || '',
+          initials
+        };
+        return uid;
+      }
+
       return {
         setLang(nextLang) {
           const clean = nextLang === 'nl' ? 'nl' : 'uk';
@@ -36795,8 +37256,10 @@ export function mountUitrolRecentV3Runtime(
           siteLang = clean;
           applySiteLangState();
         },
-        syncTheme() {
-          siteThemeState.dark = bridge.isDarkMode();
+        syncTheme(force) {
+          const nextDark = bridge.isDarkMode();
+          if (!force && siteThemeState.dark === nextDark) return;
+          siteThemeState.dark = nextDark;
           render();
         },
         setCurrentUser(user) {
@@ -36805,10 +37268,72 @@ export function mountUitrolRecentV3Runtime(
           if (fullName && TEAM_ACCOUNTS.owner) {
             const parts = fullName.split(/\s+/);
             const shortName = parts.length >= 2 ? (parts[0] + ' ' + parts[1].charAt(0) + '.') : fullName;
+            const initials = parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : fullName.slice(0, 2).toUpperCase();
+            const trNlName = (s) => String(s || '').replace(/Павло Тарасевич|Тарасевич Павло/g, 'Pavlo Tarasevych').replace(/Павло Т\./g, 'Pavlo T.');
+            TEAM_ACCOUNTS.owner._isRealAccount = true;
             TEAM_ACCOUNTS.owner.name = fullName;
+            TEAM_ACCOUNTS.owner.nameNl = trNlName(fullName);
             TEAM_ACCOUNTS.owner.short = shortName;
+            TEAM_ACCOUNTS.owner.shortNl = trNlName(shortName);
+            TEAM_ACCOUNTS.owner.genShort = shortName;
+            TEAM_ACCOUNTS.owner.initials = initials;
             if (user.foto) TEAM_ACCOUNTS.owner.avatar = user.foto;
           }
+        },
+        setRealAccounts(accounts) {
+          if (!Array.isArray(accounts) || !accounts.length) return;
+          const nl = siteLang === 'nl';
+          const prevOwnerAvatar = (TEAM_ACCOUNTS.owner && TEAM_ACCOUNTS.owner.avatar) || '';
+          for (const k of Object.keys(TEAM_ACCOUNTS)) {
+            delete TEAM_ACCOUNTS[k];
+          }
+          for (const k of Object.keys(EXTRA_REACTOR_PROFILES)) {
+            delete EXTRA_REACTOR_PROFILES[k];
+          }
+          actorPresenceMap.clear();
+          const translitNl = (s) => String(s || '').replace(/Павло Тарасевич|Тарасевич Павло/g, 'Pavlo Tarasevych').replace(/Павло Т\./g, 'Pavlo T.');
+          accounts.forEach((acc, idx) => {
+            const key = idx === 0 || acc.id === 'owner' ? 'owner' : acc.id;
+            const isAi = Boolean(acc.isAiAgent || acc.isAi);
+            const effRole = acc.effectiveRole || (key === 'owner' ? 'owner' : isAi ? 'moderator' : 'admin');
+            const avatarSrc = acc.avatar
+              || (key === 'owner' ? prevOwnerAvatar : '')
+              || (isAi ? bridge.renderMerkAvatarDataUri(acc.provider || 'antigravity', acc.color) : '');
+            TEAM_ACCOUNTS[key] = {
+              id: key,
+              realId: acc.id,
+              _isRealAccount: true,
+              _effectiveRole: effRole,
+              isAi,
+              name: acc.name,
+              nameNl: translitNl(acc.name),
+              short: acc.short,
+              shortNl: translitNl(acc.short),
+              genShort: acc.short,
+              role: nl ? acc.roleNl : acc.roleUk,
+              roleUk: acc.roleUk,
+              roleNl: acc.roleNl,
+              genRole: nl ? acc.roleNl.toLowerCase() : acc.roleUk.toLowerCase(),
+              verbStopped: nl ? ('Gestopt door ' + acc.short) : ('Зупинив ' + acc.short),
+              verbAborted: nl ? ('Afgebroken door ' + acc.short) : ('Перервав ' + acc.short),
+              verbRejected: nl ? ('Afgewezen door ' + acc.short) : ('Відхилив ' + acc.short),
+              verbPaused: nl ? ('Gepauzeerd door ' + acc.short) : ('Призупинив ' + acc.short),
+              verbDeleted: nl ? 'heeft verwijderd' : 'видалив',
+              verbCleared: nl ? 'heeft gewist' : 'очистив',
+              color: acc.color || '#2563eb',
+              provider: acc.provider || 'browser',
+              providerLabel: nl ? acc.providerLabelNl : acc.providerLabelUk,
+              providerLabelUk: acc.providerLabelUk,
+              providerLabelNl: acc.providerLabelNl,
+              avatar: avatarSrc,
+              photo: avatarSrc,
+              initials: acc.initials || 'MR',
+            };
+            ROLE_SORT_ORDER[key] = idx;
+            actorPresenceMap.set(key, { online: idx === 0 || isAi, lastSeenMs: Date.now() - idx * 30000 });
+          });
+          if (!TEAM_ACCOUNTS[currentActorId]) currentActorId = 'owner';
+          render();
         },
         setServerReleases(serverItems) {
           if (!Array.isArray(serverItems)) return;
@@ -36853,11 +37378,13 @@ export function mountUitrolRecentV3Runtime(
             const rxMap = {};
             for (const r of (sc.reacties || [])) {
               if (!rxMap[r.emoji]) rxMap[r.emoji] = [];
-              const mappedUid = r.gebruikerId === bridge.getCurrentUserId() ? 'owner' : r.gebruikerId;
+              const mappedUid = registerDynamicRealAuthor(r.gebruikerId, r.gebruikerNaam || r.gebruikerId, '', 'user');
               if (!rxMap[r.emoji].includes(mappedUid)) rxMap[r.emoji].push(mappedUid);
             }
             const rijke = (sc.rijkeStaat && typeof sc.rijkeStaat === 'object') ? sc.rijkeStaat : {};
-            const actorId = sc.auteurRol === 'admin' ? 'admin' : sc.auteurRol === 'moderator' ? 'moderator' : sc.auteurRol === 'user' ? 'user' : 'owner';
+            const actorId = bridge.isRealHubMode
+              ? registerDynamicRealAuthor(sc.auteurId, sc.auteurNaam, sc.auteurFoto, sc.auteurRol)
+              : (sc.auteurRol === 'admin' ? 'admin' : sc.auteurRol === 'moderator' ? 'moderator' : sc.auteurRol === 'user' ? 'user' : 'owner');
             return {
               id: sc.id,
               serverUuid: sc.id,
@@ -36902,16 +37429,23 @@ export function mountUitrolRecentV3Runtime(
             const artId = sa.sleutel || sa.id;
             if (existingIds.has(artId)) continue;
             const nl = siteLang === 'nl';
+            const mappedAuthorId = bridge.isRealHubMode
+              ? registerDynamicRealAuthor(sa.auteurId || 'owner', sa.auteurNaam || 'Mijn Ruimte', '', 'owner')
+              : (sa.auteurId === 'admin' || sa.auteurId === 'moderator' || sa.auteurId === 'user' ? sa.auteurId : 'owner');
             adaptedArtifacts.push({
               id: artId,
               isAdapted: false,
               title: (nl ? sa.titelNl : sa.titelUk) || sa.titelUk || artId,
+              titleUk: sa.titelUk || artId,
+              titleNl: sa.titelNl || sa.titelUk || artId,
               kind: sa.soort === 'checklist' ? 'tasklist' : sa.soort === 'script' ? 'config' : (sa.soort || 'config'),
               kindLabel: sa.soort || 'config',
-              authorId: sa.auteurId === 'admin' || sa.auteurId === 'moderator' || sa.auteurId === 'user' ? sa.auteurId : 'owner',
+              authorId: mappedAuthorId,
               service: 'Mijn Ruimte',
-              sourceRelease: '#1',
+              sourceRelease: sa.doelVersie || 'Mijn Ruimte',
               desc: (nl ? sa.samenvattingNl : sa.samenvattingUk) || sa.samenvattingUk || '',
+              descUk: sa.samenvattingUk || '',
+              descNl: sa.samenvattingNl || sa.samenvattingUk || '',
               tags: Array.isArray(sa.etiketten) ? sa.etiketten : [],
               adaptsCount: Number(sa.aanpassingenTeller || 0),
               content: sa.inhoud || '',

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "UITROL-008",
+  "agent": "antigravity",
+  "tak": "fix/uitrol-008-recent-v3-volledig-20261212-171000",
+  "basisCommit": "9264d2f251c8525675f7a36e555805c766664fa4",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-12T16:16:01.360Z",
+  "bijgewerkt": "2026-12-12T16:16:01.361Z",
+  "omschrijving": "UITROL-008: повна двомовність uk/nl (0 прогалин), усунення гальмування, чиста верстка у колонці 606 пкс і 360 пкс, логотипи месенджерів <Merk> та реальні серверні дії в Останні розгортання",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

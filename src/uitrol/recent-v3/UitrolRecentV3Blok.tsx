@@ -4,11 +4,14 @@
 // із підключенням до справжніх даних сервера, журналів встановлення, PostgreSQL 18.6 та єдиного реєстру логотипів <Merk>.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CANONICAL_NOTICE_EVENT, publiceerPaginaSignaal, type CanonicalNoticeInput } from '../../canoniek-meldingen';
 import { api } from '../../platform/client';
+import { leesSha256 } from '../../../shared/bestand-lezen';
 import type { UitrolToon } from '../../../shared/uitrol-opmerkingen';
 import type { PogingUit, PogingenAntwoord } from '../../../shared/uitrol-pogingen';
 import { tr, type Lang, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from '../types';
 import {
+  bouwReeleDeelnemers,
   bouwServerReleaseItems,
   haalRunVolledigLogboek,
   uitrolOpmerkingenApi,
@@ -192,6 +195,9 @@ export type UitrolRecentV3BlokProps = {
   pogingen: readonly PogingUit[];
   actieveRun: Run | null;
   onOpenHistorie: (openId?: string) => void;
+  onOpenStroom?: (versie: string) => void;
+  onOpenRollback?: (versie: string) => void;
+  onChanged?: () => void;
   onResumePackage: (hervat: boolean, voorstelId?: string) => void;
   onApproveVoorstel: (voorstelId: string) => void;
   onStoppen: (v: { id: string; versie: string; run: string; reden: string }) => void;
@@ -206,6 +212,9 @@ export default function UitrolRecentV3Blok({
   pogingen,
   actieveRun,
   onOpenHistorie,
+  onOpenStroom,
+  onOpenRollback,
+  onChanged,
   onResumePackage,
   onApproveVoorstel,
   onStoppen,
@@ -258,6 +267,9 @@ export default function UitrolRecentV3Blok({
     data,
     recent: samengevoegdRecent,
     onOpenHistorie,
+    onOpenStroom,
+    onOpenRollback,
+    onChanged,
     onResumePackage,
     onApproveVoorstel,
     onStoppen,
@@ -269,16 +281,32 @@ export default function UitrolRecentV3Blok({
     data,
     recent: samengevoegdRecent,
     onOpenHistorie,
+    onOpenStroom,
+    onOpenRollback,
+    onChanged,
     onResumePackage,
     onApproveVoorstel,
     onStoppen,
     onAfwijzen,
   };
 
+  const reeleDeelnemers = useMemo(() => bouwReeleDeelnemers(data), [data]);
+
   const serverItems = useMemo(
     () => bouwServerReleaseItems({ lang, recent: samengevoegdRecent, pogingen: samengevoegdPogingen, data, actieveRun }),
     [lang, samengevoegdRecent, samengevoegdPogingen, data, actieveRun],
   );
+  const serverItemsFingerprint = useMemo(
+    () =>
+      serverItems
+        .map(
+          (it) =>
+            `${it.id}|${it.kind}|${it.pct}|${it.stageIndex}|${it.statusLabel}|${it.stageSub}|${it.duration}|${it.pakketBewaard ? '1' : '0'}|${it.logLines.length}`,
+        )
+        .join(';;'),
+    [serverItems],
+  );
+  const lastAppliedFingerprintRef = useRef<string>('');
   const serverItemsRef = useRef<RuntimeReleaseItem[]>(serverItems);
   serverItemsRef.current = serverItems;
 
@@ -328,10 +356,170 @@ export default function UitrolRecentV3Blok({
       getLang: () => latestRef.current.lang,
       isDarkMode: () => detecteerDonkereModus(),
       getCurrentUserId: () => latestRef.current.data.ik?.id || 'owner',
+      isRealHubMode: true,
       renderMerkBadgeHtml: (key, sizePx) => renderMerkBadgeHtml(key, sizePx),
       renderMerkGliefjeHtml: (key, sizePx) => renderMerkGliefjeHtml(key, sizePx),
       renderMerkAvatarDataUri: (key, accentHex) => renderMerkAvatarDataUri(key, accentHex),
       onOpenHistorie: () => latestRef.current.onOpenHistorie(),
+      onOpenStroom: (versie) => {
+        if (latestRef.current.onOpenStroom) {
+          latestRef.current.onOpenStroom(versie);
+        } else {
+          latestRef.current.onOpenHistorie();
+        }
+      },
+      onRollbackRelease: (item) => {
+        if (latestRef.current.onOpenRollback) {
+          latestRef.current.onOpenRollback(item.version);
+        } else {
+          latestRef.current.onOpenHistorie(item.rawRunId || item.id);
+        }
+      },
+      onDownloadRelease: async (item) => {
+        const cur = latestRef.current;
+        if (!item.rawRunId) {
+          if (item.githubReleaseUrl) {
+            window.open(item.githubReleaseUrl, '_blank', 'noopener,noreferrer');
+            return { ok: true, naam: `${item.version} (GitHub)` };
+          }
+          return {
+            ok: false,
+            fout: tr(
+              cur.lang,
+              'Архів цього випуску на сервері не збережено.',
+              'Het archief van deze release is niet op de server bewaard.',
+            ),
+          };
+        }
+        try {
+          const link = (
+            await api.post(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}/link`, cur.context)
+          ).data as { downloadId: string; naam: string; sha256: string };
+          const res = await fetch(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...cur.context, downloadId: link.downloadId }),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          const blob = await res.blob();
+          const echt = await leesSha256(blob).catch(() => '');
+          if (echt && link.sha256 && echt !== link.sha256) {
+            return {
+              ok: false,
+              fout: tr(
+                cur.lang,
+                'Увага: SHA-256 завантаженого архіву не збігається зі збереженим на сервері.',
+                'Let op: SHA-256 van het gedownloade archief komt niet overeen met de bewaarde waarde.',
+              ),
+            };
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = link.naam || `mijn-ruimte-${item.version}.tar.gz`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          return { ok: true, naam: link.naam, grootteMb: blob.size / (1024 * 1024) };
+        } catch (err) {
+          const code = (err as { message?: string })?.message || '';
+          if ((code === 'ARCHIEF_NIET_BEWAARD' || code === '404') && item.githubReleaseUrl) {
+            window.open(item.githubReleaseUrl, '_blank', 'noopener,noreferrer');
+            return { ok: true, naam: `${item.version} (GitHub)` };
+          }
+          return {
+            ok: false,
+            fout:
+              code === 'ARCHIEF_NIET_BEWAARD'
+                ? tr(
+                    cur.lang,
+                    'Архів цього випуску на сервері не знайдено.',
+                    'Het archief van deze release staat niet op de server.',
+                  )
+                : tr(
+                    cur.lang,
+                    'Не вдалося завантажити архів (потрібне підтвердження ключем доступу).',
+                    'Downloaden van archief mislukt (bevestiging met passkey vereist).',
+                  ),
+          };
+        }
+      },
+      onDeleteServerArchive: async (item) => {
+        const cur = latestRef.current;
+        if (!item.rawRunId) {
+          return {
+            ok: false,
+            fout: tr(
+              cur.lang,
+              'На сервері немає локального архіву цього запуску.',
+              'Er staat geen lokaal archief van deze run op de server.',
+            ),
+          };
+        }
+        try {
+          const r = (
+            await api.post(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}/verwijderen`, cur.context)
+          ).data as { ok?: boolean; code?: string; bytes?: number };
+          if (!r?.ok) {
+            const msg =
+              r?.code === 'ACTIEVE_VERSIE_BESCHERMD'
+                ? tr(
+                    cur.lang,
+                    'Активний випуск захищено від видалення архіву.',
+                    'De actieve release is beschermd tegen verwijdering van het archief.',
+                  )
+                : tr(
+                    cur.lang,
+                    'Архів уже відсутній на сервері.',
+                    'Het archief staat niet meer op de server.',
+                  );
+            return { ok: false, fout: msg };
+          }
+          cur.onChanged?.();
+          return { ok: true, bytes: r.bytes || 0 };
+        } catch {
+          return {
+            ok: false,
+            fout: tr(
+              cur.lang,
+              'Не вдалося видалити архів (потрібне підтвердження ключем доступу).',
+              'Verwijderen mislukt (bevestiging met passkey vereist).',
+            ),
+          };
+        }
+      },
+      onPublishCanonicalNotice: (notif) => {
+        const cur = latestRef.current;
+        const isCritical = notif.kind === 'critical';
+        const titelUk = String(notif.titleUk || 'Оновлення у випуску');
+        const titelNl = String(notif.titleNl || 'Update in release');
+        const berichtUk = String(notif.bodyUk || '');
+        const berichtNl = String(notif.bodyNl || berichtUk);
+        publiceerPaginaSignaal({
+          id: String(notif.id || `uitrol-opm-${Date.now()}`),
+          bron: 'uitrol-opmerkingen',
+          ruimte: 'technisch',
+          subdomein: 'admin',
+          soort: isCritical ? 'uitrol-kritiek' : 'uitrol-vermelding',
+          ernst: isCritical ? 'kritiek' : 'info',
+          titelUk,
+          titelNl,
+          berichtUk,
+          berichtNl,
+        });
+        if (typeof window !== 'undefined') {
+          const detail: CanonicalNoticeInput = {
+            text: cur.lang === 'nl' ? `${titelNl} — ${berichtNl}` : `${titelUk} — ${berichtUk}`,
+            kind: isCritical ? 'warning' : 'info',
+            source: 'admin-uitrol',
+            subdomein: 'admin',
+            topic: `admin|uitrol-opmerkingen|${String(notif.version || '')}`,
+          };
+          window.dispatchEvent(new CustomEvent(CANONICAL_NOTICE_EVENT, { detail }));
+        }
+      },
       onItemExpanded: (item) => {
         void laadDetailsVoorItem(item);
       },
@@ -455,19 +643,43 @@ export default function UitrolRecentV3Blok({
         }
       },
       onExploreAdapted: (entry, sourceArt, relObj) => {
+        const cur = latestRef.current;
         const sleutel = String(sourceArt?.id || entry?.id || '');
         const uitrolSleutel = relObj?.uitrolSleutel || serverItemsRef.current[0]?.uitrolSleutel || 'algemeen';
-        if (!sleutel) return;
-        void uitrolOpmerkingenApi
-          .verkennenAanpassen(latestRef.current.context, sleutel, uitrolSleutel)
-          .catch(() => undefined);
+        if (sleutel) {
+          void uitrolOpmerkingenApi.verkennenAanpassen(cur.context, sleutel, uitrolSleutel).catch(() => undefined);
+        }
+        if (entry?.title && entry?.content) {
+          const rawKind = String(entry.kind || 'config');
+          const soort =
+            rawKind === 'tasklist'
+              ? 'checklist'
+              : rawKind === 'prompt' || rawKind === 'log' || rawKind === 'diagram' || rawKind === 'archive'
+                ? rawKind
+                : 'config';
+          void uitrolOpmerkingenApi
+            .verkennenOpslaan(cur.context, {
+              sleutel: String(entry.id || `adapt-${Date.now()}`),
+              soort,
+              titelUk: String(entry.title),
+              titelNl: String(entry.title),
+              samenvattingUk: String(entry.desc || ''),
+              samenvattingNl: String(entry.desc || ''),
+              inhoud: String(entry.content),
+              doelVersie: relObj?.version || '',
+              etiketten: Array.isArray(entry.tags) ? (entry.tags as string[]) : [],
+            })
+            .catch(() => undefined);
+        }
       },
     };
 
     const handle = mountUitrolRecentV3Runtime(host, portalHost, bridge);
     handleRef.current = handle;
+    handle.setRealAccounts(bouwReeleDeelnemers(latestRef.current.data));
     handle.setCurrentUser(latestRef.current.data.ik || null);
     handle.setLang(latestRef.current.lang);
+    lastAppliedFingerprintRef.current = serverItemsFingerprint;
     handle.setServerReleases(serverItemsRef.current);
 
     for (const topItem of serverItemsRef.current.slice(0, 3)) {
@@ -494,21 +706,21 @@ export default function UitrolRecentV3Blok({
       .catch(() => undefined);
 
     const stopMerken = voorlaadUitrolMerken(() => {
-      handleRef.current?.syncTheme();
+      handleRef.current?.syncTheme(true);
     });
 
     const mo = new MutationObserver(() => {
-      handleRef.current?.syncTheme();
+      handleRef.current?.syncTheme(false);
     });
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'data-theme', 'style'],
+      attributeFilter: ['class', 'data-theme'],
     });
     const chromeEl = document.querySelector('.canonical-chrome');
     if (chromeEl) {
       mo.observe(chromeEl, {
         attributes: true,
-        attributeFilter: ['class', 'data-theme', 'style'],
+        attributeFilter: ['class', 'data-theme'],
       });
     }
 
@@ -527,11 +739,15 @@ export default function UitrolRecentV3Blok({
   }, [lang]);
 
   useEffect(() => {
+    handleRef.current?.setRealAccounts(reeleDeelnemers);
     handleRef.current?.setCurrentUser(data.ik || null);
-  }, [data.ik]);
+  }, [reeleDeelnemers, data.ik]);
 
   useEffect(() => {
-    handleRef.current?.setServerReleases(serverItems);
+    if (lastAppliedFingerprintRef.current !== serverItemsFingerprint) {
+      lastAppliedFingerprintRef.current = serverItemsFingerprint;
+      handleRef.current?.setServerReleases(serverItems);
+    }
     for (const topItem of serverItems.slice(0, 2)) {
       if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
         loadedCommentsRef.current.add(topItem.id);
@@ -545,7 +761,7 @@ export default function UitrolRecentV3Blok({
           });
       }
     }
-  }, [serverItems, context]);
+  }, [serverItems, serverItemsFingerprint, context]);
 
   return (
     <div
@@ -553,6 +769,7 @@ export default function UitrolRecentV3Blok({
       ref={hostRef}
       className='ut-recent-v3-root ut-p-shell space-y-3 min-w-0'
       data-ut-recent-v3='true'
+      data-real-hub='true'
     />
   );
 }
