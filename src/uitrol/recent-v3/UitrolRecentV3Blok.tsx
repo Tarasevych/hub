@@ -106,8 +106,8 @@ const WORKSPACE_SHELL_HTML = `
           <button id="btn-page-next" type="button" class="ut-page-btn ut-tip-target" data-tip-align="center" data-tip-tone="neutral" data-tip-title="Наступна сторінка" aria-label="Наступна сторінка">›</button>
           <button id="btn-page-last" type="button" class="ut-page-btn ut-tip-target" data-tip-align="center" data-tip-tone="blue" data-tip-title="На останню сторінку" aria-label="Остання сторінка">⇥</button>
         </div>
-        <button id="btn-rows-more" type="button" class="ut-footer-pill" data-tip-align="center" data-tip-tone="blue"></button>
-        <button id="btn-rows-all" type="button" class="ut-footer-pill ut-footer-pill--muted" data-tip-align="center" data-tip-tone="blue"></button>
+        <button id="btn-rows-more" type="button" class="hidden ut-footer-pill" data-tip-align="center" data-tip-tone="blue" aria-label="Показувати більше рядків на сторінці"></button>
+        <button id="btn-rows-all" type="button" class="hidden ut-footer-pill ut-footer-pill--muted" data-tip-align="center" data-tip-tone="blue" aria-label="Розгорнути всі випуски одразу"></button>
         <button id="btn-rows-collapse" type="button" class="hidden ut-footer-pill ut-footer-pill--muted" data-tip-align="center" data-tip-tone="neutral">▴ По 5</button>
       </div>
       <span id="footer-feedback" class="text-xs font-medium text-[var(--muted-foreground)] truncate max-w-full ml-auto"></span>

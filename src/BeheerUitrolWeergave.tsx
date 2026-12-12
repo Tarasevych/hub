@@ -315,8 +315,8 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
   return <div className='admin-uitrol ut-root' data-admin-uitrol data-ut-tab={tab}>
     <header className='ut-hoofd'>
-      <div><h1><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h1>
-        <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключ доступу і дивіться установку крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
+      <div><h2 className='ut-hoofd-titel'><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h2>
+        <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключем доступу і стежте за встановленням крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
       <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(tab === 'log' ? 50 : 5); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
     </header>
 

@@ -56,7 +56,7 @@ export async function main(): Promise<number> {
     const gezond = join(T, 'gezond'); maakDist(gezond);
     let r = draai(gezond, join(T, 'gezond.json')); let j = lees(join(T, 'gezond.json'));
     check('script zonder browser: gezonde dist → exit 0, modus modules, uitgevoerd, 5/5 modules (wees telt niet mee als kapot)', r.status === 0 && j.code === 0 && j.modus === 'modules' && j.uitgevoerd && !j.kapot && j.bundels.aantal === 6 && j.bundels.ok >= 5, `${r.status} ${JSON.stringify(j.bundels)} ${r.stderr.slice(-300)}`);
-    check('script zonder browser: samenvatting zegt eerlijk «рендеринг НЕ перевірено» (uk+nl) en noemt browser-controle', /рендеринг НЕ перевірено/.test(j.samenvatting.uk) && /rendering NIET gecontroleerd/.test(j.samenvatting.nl) && /browser-controle/.test(j.samenvatting.uk));
+    check('script zonder browser: samenvatting zegt eerlijk «відмальовування НЕ перевірено» (uk+nl) en noemt browser-controle', /відмальовування НЕ перевірено/.test(j.samenvatting.uk) && /rendering NIET gecontroleerd/.test(j.samenvatting.nl) && /browser-controle/.test(j.samenvatting.uk));
     check('script: wees-chunk (require) is «onbeoordeelbaar», geen kapot', j.bundels.onbeoordeelbaar.some((x) => x.includes('wees-EEEE')) && !j.bundels.kapot.length);
 
     const kapot = join(T, 'kapot'); maakDist(kapot, { bufferInTech: true });
@@ -77,9 +77,9 @@ export async function main(): Promise<number> {
     check('script: Buffer in een lazy route van het eerste niveau (App → View) = paginaskelet → kapot', r.status === 1 && /View-BBBB/.test(j.bundels.kapot[0] || ''), JSON.stringify(j.bundels.kapot));
 
     // ------------------------------------------------------------------ 3. skelet en wezen
-    const sk = [...m.skeletChunks(gezond)].map((p) => p.replace(/.*assets\//, ''));
+    const sk = [...m.skeletChunks(gezond)].map((p) => p.replace(/\\/g, '/').replace(/.*assets\//, ''));
     check('skeletChunks: entry + gedeeld (statisch) + lazy route + tech-chunk; lazy bibliotheek en wees niet', sk.includes('index-AAAA.js') && sk.includes('gedeeld-FFFF.js') && sk.includes('View-BBBB.js') && sk.includes('tech/Admin-CCCC.js') && !sk.includes('lib-DDDD.js') && !sk.includes('wees-EEEE.js'), sk.join(','));
-    const wz = [...m.weesChunks(gezond)].map((p) => p.replace(/.*assets\//, ''));
+    const wz = [...m.weesChunks(gezond)].map((p) => p.replace(/\\/g, '/').replace(/.*assets\//, ''));
     check('weesChunks: alleen wees-EEEE', wz.length === 1 && wz[0] === 'wees-EEEE.js', wz.join(','));
     check('klassiekeScripts: ./canonical-boot.js uit index.html', m.klassiekeScripts(gezond).join() === 'canonical-boot.js');
     check('zoekChromium: expliciet pad dat niet bestaat → leeg (geen gok), ROOK_CHROMIUN leeg → lijst', m.zoekChromium('/bestaat/niet') === '' || typeof m.zoekChromium('/bestaat/niet') === 'string');
@@ -99,7 +99,7 @@ export async function main(): Promise<number> {
     check('beoordeelRook: modus modules (geen browser) = let-op ROOK_NIET_GECONTROLEERD; met kapotte bundel = fout', beoordeelRook(uit({ modus: 'modules', chromium: '' }), nu, null, '').code === 'ROOK_NIET_GECONTROLEERD' && beoordeelRook(uit({ modus: 'modules', chromium: '', bundels: { aantal: 3, ok: 2, kapot: ['assets/tech/a.js: Buffer is not defined'], modus: 'node-vm' } }), nu, null, '').code === 'ROOK_KAPOT');
     check('beoordeelRook: niet uitgevoerd (infrastructuur) = let-op ROOK_NIET_UITGEVOERD, nooit fout', beoordeelRook(uit({ uitgevoerd: false, fouten: ['Chromium stopte'] }), nu, null, '/x').code === 'ROOK_NIET_UITGEVOERD');
     check('beoordeelRook: lazy waarschuwing = let-op ROOK_WAARSCHUWING', beoordeelRook(uit({ bundels: { aantal: 3, ok: 2, kapot: [], waarschuwingen: ['lib: process is not defined'], modus: 'browser' } }), nu, '20261022-121416', '/x').code === 'ROOK_WAARSCHUWING');
-    check('paginaUitRook: zonder browser «лише HTTP, рендеринг не перевірено»; met uitslag ok «рендеринг ок»; kapot → kapot', /лише HTTP, рендеринг не перевірено/.test(paginaUitRook(null, 'updates', nu, null).tekst) && !paginaUitRook(null, 'updates', nu, null).gecontroleerd
+    check('paginaUitRook: zonder browser «лише HTTP, відмальовування не перевірено»; met uitslag ok «відмальовування ок»; kapot → kapot', /лише HTTP, відмальовування не перевірено/.test(paginaUitRook(null, 'updates', nu, null).tekst) && !paginaUitRook(null, 'updates', nu, null).gecontroleerd
       && paginaUitRook(uit({}), 'updates', nu, '20261022-121416').gecontroleerd && paginaUitRook(uit({ paginas: [{ naam: 'admin-updates', url: 'u', stand: 'kapot', fouten: ['#root leeg'], http: 200, ms: 1 }] }), 'updates', nu, null).kapot
       && !paginaUitRook(uit({}), 'audit', nu, null).gecontroleerd);
 
@@ -121,7 +121,7 @@ export async function main(): Promise<number> {
     check('installer: subopdrachten browser-controle en rook-controle', /^\s+browser-controle\) vereis_root;/m.test(inst) && /^\s+rook-controle\) rook_opdracht "\$@" ;;/m.test(inst));
     check('browser-controle-installeren.sh: vastgepinde versie + SHA-256, geen curl|bash', (() => { const b = readFileSync(join(W, 'deploy/browser-controle-installeren.sh'), 'utf8'); const code = b.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'); return /^VERSIE='\d+\.\d+\.\d+\.\d+'$/m.test(b) && /^SHA256='[0-9a-f]{64}'$/m.test(b) && /sha256sum/.test(code) && !/curl[^\n]*\|\s*(ba)?sh/.test(code); })());
     check('shared/uitrol-codes: ROOK_TERUGGEDRAAID/ROOK_MISLUKT/ROOK_KAPOT/ROOK_WAARSCHUWING vertaald (uk+nl)', (() => { const c = UITROL_CODES; return ['ROOK_TERUGGEDRAAID', 'ROOK_MISLUKT', 'ROOK_KAPOT', 'ROOK_WAARSCHUWING'].every((k) => c[k] && c[k].uk.length > 5 && c[k].nl.length > 5 && c[k].uk !== c[k].nl); })());
-    check('bash-syntaxis van de drie scripts', ['deploy/installeer-app.sh', 'deploy/browser-controle-installeren.sh', 'deploy/uitrol/mijn-ruimte-nazorg.sh'].every((f) => { try { execFileSync('bash', ['-n', join(W, f)]); return true; } catch { return false; } }));
+    check('bash-syntaxis van de drie scripts', ['deploy/installeer-app.sh', 'deploy/browser-controle-installeren.sh', 'deploy/uitrol/mijn-ruimte-nazorg.sh'].every((f) => { try { execFileSync('bash', ['-n', f], { cwd: W }); return true; } catch { return false; } }));
   } finally { rmSync(T, { recursive: true, force: true }); }
   return einde();
 }

@@ -35,7 +35,7 @@ export async function main(): Promise<number> {
     process.env.ROOK_CHROMIUM = '/bestaat/niet';
     globalThis.fetch = (async () => new Response('<!doctype html><html><div id="root"></div></html>', { status: 200 })) as typeof fetch;
     let pu = await m.voerUit('pagina-updates');
-    check('pagina-updates zonder enige rook-uitslag: HTTP ok, maar detail zegt «лише HTTP, рендеринг не перевірено (встановіть browser-controle)»', pu.stand === 'ok' && /HTTP 200/.test(pu.detail) && /лише HTTP, рендеринг не перевірено/.test(pu.detail), JSON.stringify(pu));
+    check('pagina-updates zonder enige rook-uitslag: HTTP ok, maar detail zegt «лише HTTP, відмальовування не перевірено (встановіть browser-controle)»', pu.stand === 'ok' && /HTTP 200/.test(pu.detail) && /лише HTTP, відмальовування не перевірено/.test(pu.detail), JSON.stringify(pu));
     let pr = await m.voerUit('pagina-rendering');
     // de browserlijst bevat vaste paden; op een machine zonder /usr/bin/chromium is er geen browser → let-op
     const browserOpDezeMachine = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/lib/chromium/chromium', '/srv/mijn-ruimte/browser/chrome-headless-shell'].some((p) => { try { statSync(p); return true; } catch { return false; } });
@@ -51,7 +51,7 @@ export async function main(): Promise<number> {
     // gezonde uitslag
     writeFileSync(join(status, 'rook-controle.json'), JSON.stringify({ ...basisJson, kapot: false, paginas: basisJson.paginas.map((p) => ({ ...p, stand: 'ok', fouten: [] })), bundels: { aantal: 490, ok: 490, kapot: [], waarschuwingen: [] }, code: 0 }));
     pu = await m.voerUit('pagina-updates'); pr = await m.voerUit('pagina-rendering');
-    check('gezonde uitslag: pagina-updates ok met «рендеринг ок у браузері»; pagina-rendering ok met aantallen', pu.stand === 'ok' && /рендеринг ок/.test(pu.detail) && pr.stand === 'ok' && /3 сторінок/.test(pr.detail) && /490\/490/.test(pr.detail), JSON.stringify([pu, pr]));
+    check('gezonde uitslag: pagina-updates ok met «відмальовування ок у браузері»; pagina-rendering ok met aantallen', pu.stand === 'ok' && /відмальовування ок/.test(pu.detail) && pr.stand === 'ok' && /3 сторінок/.test(pr.detail) && /490\/490/.test(pr.detail), JSON.stringify([pu, pr]));
     // andere release → verouderd
     writeFileSync(join(status, 'rook-controle.json'), JSON.stringify({ ...basisJson, kapot: false, release: '20261001-000000', paginas: basisJson.paginas.map((p) => ({ ...p, stand: 'ok', fouten: [] })), bundels: { aantal: 1, ok: 1, kapot: [] }, code: 0 }));
     pr = await m.voerUit('pagina-rendering');

@@ -51,17 +51,17 @@ export default function RenderingKnop({ lang, ctx, onKlaar }: { lang: Lang; ctx:
         <button type='button' className='adg-knop' data-adg-rendering-knop disabled={!stand || !stand.browser || bezig || stand.wachtend} onClick={() => void aanvragen()}
           title={stand && !stand.browser ? tr(lang, 'Немає браузера на сервері', 'Geen browser op de server') : undefined}>
           {bezig || stand?.wachtend ? <Loader2 className='adg-spin' /> : <MonitorCheck />}
-          {stand?.wachtend ? tr(lang, 'Root виконує перевірку…', 'Root voert de controle uit…') : tr(lang, 'Перевірити рендеринг (браузер на сервері)', 'Rendering controleren (browser op de server)')}
+          {stand?.wachtend ? tr(lang, 'Root виконує перевірку…', 'Root voert de controle uit…') : tr(lang, 'Перевірити відмальовування (браузер на сервері)', 'Rendering controleren (browser op de server)')}
         </button>
         <HulpVraag k='diagnostiek.rendering-aanvragen' lang={lang} />
         {l && <button type='button' className='adg-knop adg-knop-stil' onClick={() => setToon((v) => !v)}>{toon ? tr(lang, 'Сховати сторінки', 'Pagina’s verbergen') : tr(lang, `Сторінки останнього прогону (${l.paginas.length})`, `Pagina’s van de laatste run (${l.paginas.length})`)}</button>}
       </div>
-      {stand && !stand.browser && <p className='adg-niet'>{tr(lang, 'Лише HTTP, рендеринг не перевірено: на сервері немає браузера. Установіть: sudo mijn-ruimte-installeer browser-controle (Chrome for Testing, закріплена версія, SHA-256, ~125 МБ).', 'Alleen HTTP, rendering niet gecontroleerd: er is geen browser op de server. Installeer: sudo mijn-ruimte-installeer browser-controle (Chrome for Testing, vastgepinde versie, SHA-256, ~125 MB).')}</p>}
+      {stand && !stand.browser && <p className='adg-niet'>{tr(lang, 'Лише HTTP, відмальовування не перевірено: на сервері немає браузера. Установіть: sudo mijn-ruimte-installeer browser-controle (Chrome for Testing, закріплена версія, SHA-256, ~125 МБ).', 'Alleen HTTP, rendering niet gecontroleerd: er is geen browser op de server. Installeer: sudo mijn-ruimte-installeer browser-controle (Chrome for Testing, vastgepinde versie, SHA-256, ~125 MB).')}</p>}
       {melding && <p className='adg-melding' data-soort='let-op' role='status'>{melding}<button type='button' aria-label={tr(lang, 'Закрити', 'Sluiten')} onClick={() => setMelding('')}><X /></button></p>}
       {toon && l && (
         <ul className='adg-rendering-lijst'>
-          {l.paginas.map((p) => <li key={p.naam} data-stand={p.stand}><code>{p.naam}</code> <span>{p.stand === 'ok' ? tr(lang, 'рендериться', 'rendert') : tr(lang, 'ЗЛАМАНО', 'KAPOT')}{p.http ? ` · HTTP ${p.http}` : ''}{p.ms ? ` · ${p.ms} ${tr(lang, 'мс', 'ms')}` : ''}</span>{p.fouten.length > 0 && <small>{p.fouten.join(' | ')}</small>}</li>)}
-          <li data-stand={l.bundels.kapot.length ? 'kapot' : 'ok'}><code>{tr(lang, 'бандли', 'bundels')}</code> <span>{l.bundels.ok}/{l.bundels.aantal}</span>{l.bundels.kapot.length > 0 && <small>{l.bundels.kapot.join(' | ')}</small>}{l.bundels.waarschuwingen.length > 0 && <small>{tr(lang, 'попередження: ', 'waarschuwing: ')}{l.bundels.waarschuwingen.join(' | ')}</small>}</li>
+          {l.paginas.map((p) => <li key={p.naam} data-stand={p.stand}><code>{p.naam}</code> <span>{p.stand === 'ok' ? tr(lang, 'відмальовується', 'rendert') : tr(lang, 'ЗЛАМАНО', 'KAPOT')}{p.http ? ` · HTTP ${p.http}` : ''}{p.ms ? ` · ${p.ms} ${tr(lang, 'мс', 'ms')}` : ''}</span>{p.fouten.length > 0 && <small>{p.fouten.join(' | ')}</small>}</li>)}
+          <li data-stand={l.bundels.kapot.length ? 'kapot' : 'ok'}><code>{tr(lang, 'пакунки', 'bundels')}</code> <span>{l.bundels.ok}/{l.bundels.aantal}</span>{l.bundels.kapot.length > 0 && <small>{l.bundels.kapot.join(' | ')}</small>}{l.bundels.waarschuwingen.length > 0 && <small>{tr(lang, 'попередження: ', 'waarschuwing: ')}{l.bundels.waarschuwingen.join(' | ')}</small>}</li>
         </ul>
       )}
     </div>

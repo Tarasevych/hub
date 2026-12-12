@@ -165,7 +165,7 @@ html.palet-maquette .ut-root .ut-hoofd {
     var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette .ut-root .ut-hoofd h1 {
+html.palet-maquette .ut-root .ut-hoofd :is(h1, h2) {
   font-size: clamp(1.36rem, 2.3vw, 1.78rem);
   font-weight: 680;
   letter-spacing: -0.025em;
@@ -1564,7 +1564,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root :is(.ut-modal > hea
   border-bottom: 1px solid var(--mq-rand);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root :is(.ut-hoofd h1, .ut-kaart-kop h2, .ut-kaart > h2, .ut-kaart h3, .uitrol-meester-vast h3, .uitrol-meester-kop, .ut-vr-kop h4, .ut-vr-modal h3, .ut-modal h3, .ut-lade > header h2, .ut-lade > header h3, .ut-toegang-titel) {
+html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root :is(.ut-hoofd h1, .ut-hoofd h2, .ut-kaart-kop h2, .ut-kaart > h2, .ut-kaart h3, .uitrol-meester-vast h3, .uitrol-meester-kop, .ut-vr-kop h4, .ut-vr-modal h3, .ut-modal h3, .ut-lade > header h2, .ut-lade > header h3, .ut-toegang-titel) {
   font-family: var(--mq-font-ui, Inter, system-ui, sans-serif);
   font-style: normal;
 }

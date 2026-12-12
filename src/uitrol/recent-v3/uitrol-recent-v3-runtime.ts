@@ -19496,7 +19496,9 @@ export function mountUitrolRecentV3Runtime(
               btnRowsMore.classList.remove('hidden');
               btnRowsMore.style.display = '';
               btnRowsMore.textContent = '+' + stepDelta + ' ' + uiText('на ст.', 'p/pag');
-              btnRowsMore.setAttribute('data-tip-title', uiText('Показувати по ', 'Toon ') + nextPortion + ' ' + uiText('на сторінці', 'per pagina'));
+              const moreTip = uiText('Показувати по ', 'Toon ') + nextPortion + ' ' + uiText('на сторінці', 'per pagina');
+              btnRowsMore.setAttribute('data-tip-title', moreTip);
+              btnRowsMore.setAttribute('aria-label', moreTip);
               btnRowsMore.setAttribute('data-tip-meta', uiText('Зараз по ', 'Nu ') + pg.effSize + ' ' + uiText('вип.', 'items'));
             } else {
               btnRowsMore.classList.add('hidden');
@@ -19508,7 +19510,9 @@ export function mountUitrolRecentV3Runtime(
               btnRowsAll.classList.remove('hidden');
               btnRowsAll.style.display = '';
               btnRowsAll.textContent = uiText('Усі ', 'Alles ') + pg.total;
-              btnRowsAll.setAttribute('data-tip-title', uiText('Розгорнути всі ', 'Toon alle ') + pg.total + ' ' + uiText('випусків одразу', 'releases direct'));
+              const allTip = uiText('Розгорнути всі ', 'Toon alle ') + pg.total + ' ' + uiText('випусків одразу', 'releases direct');
+              btnRowsAll.setAttribute('data-tip-title', allTip);
+              btnRowsAll.setAttribute('aria-label', allTip);
               btnRowsAll.setAttribute('data-tip-meta', uiText('Відключить поділ на сторінки доки не згорнете', 'Schakelt paginering uit'));
             } else {
               btnRowsAll.classList.add('hidden');
