@@ -6892,7 +6892,7 @@ export function mountUitrolRecentV3Runtime(
               + '<div class="flex items-center gap-2 font-medium min-w-0">'
               + avatarImg(item.preparer, 24, uiText('Підготував', 'Voorbereid door'), 'left', uiText('Ініціатор передачі випуску #', 'Initiatiefnemer van release #') + item.seq, { sourceKey: item.sourceBrand || 'github', sourceLabel: trDyn(item.source), agentKey: item.agent || 'antigravity', agentLabel: item.agentLabel, hideMetaRow: true })
               + renderSourceDeviceBadge(item, 22, 'left')
-              + '<span class="truncate"><a href="' + escAttr(prepGhUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-meta-link"'
+              + '<span class="truncate"><a href="' + escAttr(prepGhUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link"'
               + tipAttrs({ title: uiText('Акаунт користувача', 'Gebruikersaccount'), meta: prepGhUrl + ' · ' + uiText('джерело: ', 'bron: ') + trDyn(item.source), align: 'left', tone: 'neutral' })
               + '>' + esc(trDyn(item.preparer)) + ICONS.extLink + '</a>'
               + ' · <span class="text-[var(--muted-foreground)] font-normal">' + esc(trDyn(item.source)) + '</span></span></div></div>';
@@ -6901,11 +6901,11 @@ export function mountUitrolRecentV3Runtime(
               + '<div class="flex items-center gap-2 font-medium min-w-0">'
               + avatarImg(item.author, 24, uiText('Автор змін', 'Auteur'), 'center', uiText('Автор коду випуску #', 'Auteur van release #') + item.seq, { agentKey: item.agent || 'antigravity', agentLabel: item.agentLabel, sourceKey: item.sourceBrand || 'github', sourceLabel: trDyn(item.source), hideMetaRow: true })
               + brandBadge(item.agent, 20, uiText('ШІ-агент: ', 'AI-agent: ') + item.agentLabel, 'center')
-              + '<a href="' + escAttr(aiProv.agentUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-meta-link truncate"'
+              + '<a href="' + escAttr(aiProv.agentUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link truncate"'
               + tipAttrs({ title: uiText('Сторінка ШІ-агента ', 'Pagina van AI-agent ') + item.agentLabel, meta: aiProv.agentUrl, align: 'center', tone: 'blue' })
               + '>' + esc(item.agentLabel) + ICONS.extLink + '</a></div>'
               + '<div class="flex items-center gap-1 min-w-0">'
-              + '<a href="' + escAttr(aiProv.chatUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-meta-link text-xs text-[var(--muted-foreground)] truncate"'
+              + '<a href="' + escAttr(aiProv.chatUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link text-xs text-[var(--muted-foreground)] truncate"'
               + tipAttrs({ title: uiText('Чат: ', 'Sessie: ') + trDyn(aiProv.chatTitle), meta: uiText('Група: ', 'Groep: ') + trDyn(aiProv.groupName) + ' · ID: ' + aiProv.chatId, align: 'center', tone: 'blue' })
               + '>' + ICONS.chatBubble + '<span class="truncate">' + esc(trDyn(aiProv.chatTitle)) + ' · ' + esc(trDyn(aiProv.groupName)) + '</span>' + ICONS.extLink + '</a></div></div>';
 
@@ -6914,7 +6914,7 @@ export function mountUitrolRecentV3Runtime(
               : isAppAuto
                 ? tipWrap('<span class="w-6 h-6 rounded-full border border-[#8b5cf6]/35 bg-[#8b5cf6]/12 text-[var(--st-purple)] inline-grid place-items-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></span>', uiText('Система захисту сайту', 'Automatische sitebeveiliging'), uiText('Автоматичне рішення при порушенні health-check', 'Automatische maatregel bij fout in gezondheidscontrole'), 'center', 'rb')
                 : avatarImg(cleanApprover, 24, uiText('Схвалив на сайті', 'Goedgekeurd op site'), 'center', uiText('Підтверджено для випуску #', 'Bevestigd voor release #') + item.seq, { methodLabel: trDyn(item.method || appInfo.label), hideMetaRow: true });
-            const methodLinkHtml = '<a href="' + escAttr(appInfo.settingsUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-meta-link font-normal text-[var(--muted-foreground)]"'
+            const methodLinkHtml = '<a href="' + escAttr(appInfo.settingsUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link font-normal text-[var(--muted-foreground)]"'
               + tipAttrs({ title: trDyn(appInfo.settingsLabel), meta: uiText('Налаштування методу: ', 'Methode-instellingen: ') + appInfo.settingsUrl, align: 'center', tone: appInfo.tone || 'neutral' })
               + '>' + esc(trDyn(appMethodLabel)) + ICONS.settingsGear + '</a>';
             const appText = isAppPendingOrNone
@@ -6923,7 +6923,7 @@ export function mountUitrolRecentV3Runtime(
             html += '<div class="space-y-1"><div class="text-[var(--muted-foreground)]">' + esc(uiText('Схвалив на сайті', 'Goedgekeurd op site')) + '</div><div class="flex items-center gap-2 font-medium min-w-0">' + appAvatar + approvalMethodBadge(item, 20, 'center') + '<span class="truncate">' + appText + '</span></div></div>';
 
             const commitEl = gitProv.isCommitRemote
-              ? ('<a href="' + escAttr(gitProv.commitUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-meta-link"'
+              ? ('<a href="' + escAttr(gitProv.commitUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link"'
                 + tipAttrs({ title: uiText('Перевірений коміт ', 'Geverifieerde commit ') + gitProv.commit + ' op GitHub', meta: uiText('Гілка: ', 'Branch: ') + gitProv.branch + ' · ' + gitProv.commitUrl, align: 'right', tone: 'neutral' })
                 + '>' + esc(gitProv.commit) + ICONS.extLink + '</a>')
               : ('<span class="ut-tip-target inline-flex items-center gap-1 text-[var(--muted-foreground)]"'
@@ -12878,7 +12878,7 @@ export function mountUitrolRecentV3Runtime(
             + '<span>' + viewLabelHtml + '</span>'
             + '</button>';
         }
-        return '<a href="' + escAttr(target) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-cmt-inline-link ut-cmt-inline-url"'
+        return '<a href="' + escAttr(target) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-cmt-inline-link ut-cmt-inline-url"'
           + tipAttrs({ title: uiText('Прикріплене посилання', 'Bijgevoegde koppeling'), meta: target + ' · ' + uiText('відкриється в новій вкладці', 'opent in nieuw tabblad'), align: 'center', tone: 'blue' })
           + '><span>' + viewLabelHtml + '</span><span class="text-xs opacity-80">↗</span></a>';
       }
@@ -13959,7 +13959,7 @@ export function mountUitrolRecentV3Runtime(
           + '<div class="p-2.5 space-y-1 text-xs">'
           + '<div class="font-bold">' + esc(em.title || uiText('Інтерактивний блок', 'Interactief blok')) + '</div>'
           + (kind === 'site'
-            ? ('<div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2"><span class="ut-p-mono text-xs truncate text-[var(--primary)]">' + esc(em.url || 'https://hub.tarasevych.com') + '</span><a href="' + escAttr(normalizeSafeUrl(em.url || 'https://hub.tarasevych.com') || '#') + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">' + esc(uiText('Відкрити ↗', 'Openen ↗')) + '</a></div>')
+            ? ('<div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2"><span class="ut-p-mono text-xs truncate text-[var(--primary)]">' + esc(em.url || 'https://hub.tarasevych.com') + '</span><a href="' + escAttr(normalizeSafeUrl(em.url || 'https://hub.tarasevych.com') || '#') + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">' + esc(uiText('Відкрити ↗', 'Openen ↗')) + '</a></div>')
             : ('<pre class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs ut-p-mono overflow-x-auto">' + esc(em.html || '<div>Mijn Ruimte Live Widget</div>') + '</pre>'))
           + '</div></div>';
         return h;
@@ -14013,7 +14013,7 @@ export function mountUitrolRecentV3Runtime(
             + '</span>';
         }
         const safe = normalizeSafeUrl(rawUrl) || '#';
-        return '<a href="' + escAttr(safe) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="ut-msg-cta-btn"><span>' + innerHtml + '</span><span aria-hidden="true">↗</span></a>';
+        return '<a href="' + escAttr(safe) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-msg-cta-btn"><span>' + innerHtml + '</span><span aria-hidden="true">↗</span></a>';
       }
 
       function stripRichTokensForPlainText(rawText) {
@@ -23218,6 +23218,10 @@ export function mountUitrolRecentV3Runtime(
       }
 
       rowsContainer.addEventListener('click', (e) => {
+        if (e.target.closest && e.target.closest('[data-stop-prop="1"]')) {
+          e.stopPropagation();
+          return;
+        }
         const inlineWidget = e.target.closest('[data-inline-widget-interactive="true"]');
         if (inlineWidget) {
           const dotsHandle = e.target.closest('[data-ntbl-handle="table"]');
