@@ -17,6 +17,7 @@ Environment=HUB_AGENT_CONFIG=@HOME@/.hub-agent/config.json
 ExecStart=@NODE@ @AGENT_DIR@/agent.mjs run
 Restart=always
 RestartSec=10
+RestartPreventExitStatus=78
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=@SCHRIJF@

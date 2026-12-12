@@ -1609,6 +1609,7 @@ Environment=XDG_RUNTIME_DIR=/run/user/$uid
 ExecStart=$NODE $APPS_AGENT_DIR/agent.mjs run
 Restart=always
 RestartSec=10
+RestartPreventExitStatus=78
 ProtectSystem=full
 ProtectHome=true
 PrivateTmp=true
@@ -1833,6 +1834,7 @@ Environment=HUB_AGENT_CONFIG=$home/.hub-agent/config.json
 ExecStart=$NODE $APPS_AGENT_DIR/agent.mjs run
 Restart=always
 RestartSec=10
+RestartPreventExitStatus=78
 # Geen sudo/setuid voor de agent en alles wat hij start; schrijven alleen in de gekozen mappen.
 NoNewPrivileges=yes
 ProtectSystem=strict
@@ -1841,7 +1843,7 @@ PrivateTmp=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
-RestrictSUIDSGID=true
+RestrictSUIDSGID=no
 LockPersonality=true
 
 [Install]

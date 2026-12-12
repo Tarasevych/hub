@@ -64,18 +64,22 @@ async function pair(args) {
 
   const refused = allow.filter((c) => SHELLS.has(c.toLowerCase().replace(/\.exe$/, '')));
   if (refused.length) die(`ці програми не можна дозволити (оболонки обходять усі обмеження): ${refused.join(', ')}`);
-  // Одна й та сама установка зберігає pairingId: повторне підключення відкликає попередній токен на сервері.
-  let pairingId = null;
-  try { pairingId = loadConfig().pairingId ?? null; } catch { /* перше підключення */ }
-  pairingId = pairingId || `pc-${randomUUID()}`;
+  // Одна й та сама установка зберігає pairingId, apps і terminal: повторне підключення відкликає попередній маркер на сервері без втрати налаштувань.
+  let prevCfg = {};
+  try { prevCfg = loadConfig() ?? {}; } catch { /* перше підключення */ }
+  const pairingId = prevCfg.pairingId || `pc-${randomUUID()}`;
   const res = await fetch(`${server}/api/owner/agents/pair`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code: args.code, name, platform: `${os.platform()}-${os.arch()}`, pairingId, version: VERSION, capabilities: capabilities(roots, allow, readonlyRoots) }),
+    body: JSON.stringify({ code: args.code, name, platform: `${os.platform()}-${os.arch()}`, pairingId, version: VERSION, capabilities: capabilities(roots, allow, readonlyRoots, prevCfg.apps ?? null, prevCfg.terminal ?? null) }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) die(`pairing failed: ${body.error ?? res.status}`);
   if (!body.commandKey) die('сервер не надав ключ підпису команд; оновіть сервер (потрібна версія з підписаними командами)');
-  saveConfig({ server, agentId: body.agentId, token: body.token, commandKey: body.commandKey, tokenExpiresAt: body.tokenExpiresAt ?? null, pairingId, roots, readonlyRoots, allow });
+  saveConfig({
+    server, agentId: body.agentId, token: body.token, commandKey: body.commandKey, tokenExpiresAt: body.tokenExpiresAt ?? null, pairingId, roots, readonlyRoots, allow,
+    ...(prevCfg.apps ? { apps: prevCfg.apps } : {}),
+    ...(prevCfg.terminal ? { terminal: prevCfg.terminal } : {}),
+  });
   console.log(`Paired. Конфіг: ${CONFIG_PATH}\nТепер запустіть: node agent.mjs run`);
 }
 
@@ -1542,10 +1546,14 @@ async function selftest(args) {
   process.exit(fouten ? 1 : 0);
 }
 
+// Код 78 (EX_CONFIG) означає постійну відмову конфігурації або маркера доступу: systemd із RestartPreventExitStatus=78 зупиняє цикл перезапусків.
+// Code 78 (EX_CONFIG) betekent een blijvende configuratie- of toegangsfout: systemd met RestartPreventExitStatus=78 stopt de herstartlus.
+const EXIT_BLIJVEND = 78;
+
 // ---------- run ----------
 function run() {
   let cfg;
-  try { cfg = loadConfig(); } catch { die(`немає конфігу ${CONFIG_PATH}. Спершу: node agent.mjs pair ...`); }
+  try { cfg = loadConfig(); } catch { die(`немає налаштувань ${CONFIG_PATH}. Спершу виконайте прив’язування: node agent.mjs pair ...`, EXIT_BLIJVEND); }
   if (cfg.apps?.enabled && cfg.apps?.caddyAdmin) {
     const herstel = () => routesHerstellen(cfg).then((n) => { if (n) console.log(`[apps] ${n} Caddy-route(s) hersteld`); }, () => {});
     setTimeout(herstel, 5_000).unref?.(); setInterval(herstel, 5 * 60_000).unref?.();
@@ -1556,13 +1564,13 @@ function run() {
   // Eerst een eenmalig ticket (60 s) met het token in de Authorization-header; het token gaat nooit over het WebSocket-kanaal of in een URL.
   const ticket = async () => {
     const res = await fetch(`${cfg.server}/api/owner/agents/ws-ticket`, { headers: { Authorization: `Bearer ${cfg.token}` }, cache: 'no-store' });
-    if (res.status === 401) die('токен відкликано, недійсний або прострочений. Виконайте pair заново.');
+    if (res.status === 401) die('маркер доступу відкликано, недійсний або прострочений. Виконайте повторне прив’язування (node agent.mjs pair).', EXIT_BLIJVEND);
     if (res.status === 404) return null; // oude server zonder tickets
     if (!res.ok) throw new Error(`ticket ${res.status}`);
     return (await res.json()).ticket;
   };
-  if (cfg.tokenExpiresAt && Number(cfg.tokenExpiresAt) < Date.now()) die('термін дії токена минув. Виконайте pair заново.');
-  if (!cfg.commandKey && process.env.HUB_AGENT_ALLOW_UNSIGNED !== '1') console.warn('[agent] увага: немає ключа підпису (старе підключення). Команди буде відхилено; виконайте pair заново.');
+  if (cfg.tokenExpiresAt && Number(cfg.tokenExpiresAt) < Date.now()) die('строк дії маркера доступу минув. Виконайте повторне прив’язування (node agent.mjs pair).', EXIT_BLIJVEND);
+  if (!cfg.commandKey && process.env.HUB_AGENT_ALLOW_UNSIGNED !== '1') console.warn('[agent] увага: немає ключа підпису (старе підключення). Команди буде відхилено; виконайте повторне прив’язування (node agent.mjs pair).');
 
   const connect = async () => {
     laadRechten();
@@ -1637,10 +1645,10 @@ function run() {
     ws.onclose = (ev) => {
       clearInterval(pinger);
       termAllesSluiten('verbinding');
-      if (ev.code === 4403) die('токен відкликано або недійсний. Виконайте pair заново.');
+      if (ev.code === 4403) die('маркер доступу відкликано або недійсний. Виконайте повторне прив’язування (node agent.mjs pair).', EXIT_BLIJVEND);
       if (ev.code === 4410) {
         stopActieveProcessen('noodstop');
-        die('аварійна зупинка на сайті (код 4410): усі дозволи відкликано, повторне підключення зупинено. Запустіть агент знову вручну після видачі дозволів.');
+        die('аварійна зупинка на сайті (код 4410): усі дозволи відкликано, повторне підключення зупинено. Запустіть агент знову вручну після видачі дозволів.', EXIT_BLIJVEND);
       }
       console.log(`[agent] disconnected (${ev.code}), retry in ${delay / 1000}s`);
       setTimeout(connect, delay);
@@ -1672,7 +1680,7 @@ function rechtenCmd(args) {
   console.log(`${sleutel}: ${stand === 'on' ? 'aan' : 'uit'}. Herstart de agent (node agent.mjs run) om het door te voeren.`);
 }
 
-function die(msg) { console.error(msg); process.exit(1); }
+function die(msg, code = 1) { console.error(msg); process.exit(code); }
 
 // Alleen als programma starten (niet bij import in tests).
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
