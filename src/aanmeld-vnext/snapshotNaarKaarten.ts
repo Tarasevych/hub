@@ -100,18 +100,25 @@ export function snapshotNaarKaarten(data: SnapshotLike): MethodeUi[] {
     });
   }
 
-  // De kluis en de toegangscodes dragen hun LEVENDE staat in hun eigen secties (eigen API): de kaart verzint geen badge.
+  // Сховище ключів і коди доступу несуть свій живий стан у власних розділах (окремі маршрути API); якщо знімок не передав їхній фактор, показуємо нейтральне «У деталях», а не хибну помилку «Не вдалося перевірити».
+  // De kluis en de toegangscodes dragen hun LEVENDE staat in hun eigen secties (eigen API): zonder factor in de snapshot tonen we neutraal 'details' i.p.v. foutstatus 'unknown'.
+  const kluisFactor = factor('vault');
+  const kluisStaat: MethodeStaat = kluisFactor ? stilleStaat(kluisFactor.status, kluisFactor.enrolled ? 'active' : 'not-configured') : 'details';
   uit.push({
     id: 'vault', titel: T('Шифрування моїх даних', 'Versleuteling van mijn gegevens'),
     ondertitel: T('Ключ приватних даних і стан сховища — у деталях', 'De sleutel van uw privégegevens en de kluisstatus — in de details'),
-    icoon: 'vault', staat: 'unknown', staatReden: T('Живий стан видно в деталях', 'De levende status staat in de details'),
+    icoon: 'vault', staat: kluisStaat, staatReden: T('Живий стан видно в деталях', 'De levende status staat in de details'),
     hoofdActie: 'details', vermogen: 'encryption',
+    ...(typeof kluisFactor?.count === 'number' && kluisFactor.enrolled ? { teller: kluisFactor.count } : {}),
   });
+  const gastFactor = factor('guest-code');
+  const gastStaat: MethodeStaat = gastFactor ? stilleStaat(gastFactor.status, gastFactor.enrolled ? 'active' : 'not-configured') : 'details';
   uit.push({
     id: 'guest-code', titel: T('Коди доступу для інших', 'Toegangscodes voor anderen'),
     ondertitel: T('Контрольований гостьовий доступ із визначеним строком', 'Gecontroleerde gasttoegang met een vaste looptijd'),
-    icoon: 'guest-code', staat: 'unknown', staatReden: T('Живий стан видно в деталях', 'De levende status staat in de details'),
+    icoon: 'guest-code', staat: gastStaat, staatReden: T('Живий стан видно в деталях', 'De levende status staat in de details'),
     hoofdActie: 'details', vermogen: 'delegation',
+    ...(typeof gastFactor?.count === 'number' && gastFactor.enrolled ? { teller: gastFactor.count } : {}),
   });
   return uit;
 }

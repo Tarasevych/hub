@@ -66,8 +66,10 @@
 .amv-staat.is-ready { color: var(--info); }
 .amv-staat.is-attention { color: var(--warn); }
 .amv-staat.is-unknown { color: var(--warn); }
-.amv-staat.is-unavailable, .amv-staat.is-loading, .amv-staat.is-not-configured { color: var(--muted); }
+.amv-staat.is-unavailable, .amv-staat.is-loading, .amv-staat.is-not-configured, .amv-staat.is-details { color: var(--muted); }
 .amv-staat.is-catalogus { gap: 0; margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); font-weight: 600; }
+.amv-staat.is-catalogus.is-active { color: var(--ok); }
+.amv-staat.is-catalogus.is-ready { background: var(--info-zacht); color: var(--info); }
 .amv-staat.is-catalogus i { display: none; }
 
 /* —— knoppen: tik-hoogte volgt het token (44px op aanraakschermen). */
