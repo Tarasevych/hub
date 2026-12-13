@@ -137,11 +137,23 @@ export async function main(): Promise<number> {
     for (const [k, v] of Object.entries({ GOOGLE_OAUTH_CLIENT_ID: oudGoogle.a, GOOGLE_SUITE_CLIENT_ID: oudGoogle.b, GOOGLE_OAUTH_CLIENT_SECRET: oudGoogle.c, GOOGLE_SUITE_CLIENT_SECRET: oudGoogle.d, GOOGLE_OAUTH_GRANT_ENCRYPTION_KEY_V1: oudGoogle.e })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 
     // ---- echte lokale controles (database, server)
+    // QA-003 R18: zonder MCP_DEUR_URL vraagt «Двері MCP» het standaardadres http://127.0.0.1:8091/health op (zelfde standaard als
+    // backend/mcp-deur-brug.ts). Groen alleen bij een echt antwoord; onbereikbaar → «onbekend» (geen verzonnen groen).
+    // Без MCP_DEUR_URL перевірка опитує типову адресу; «справно» — лише за справжньої відповіді /health.
+    const oudeDeur = process.env.MCP_DEUR_URL; delete process.env.MCP_DEUR_URL;
+    const deurGezien: string[] = [];
+    tegel = async (url) => { if (url.startsWith('http://127.0.0.1:8091/')) deurGezien.push(url); return new Response('{}', { status: 200 }); };
+    const deurOk = await m.voerUit('verb-mcp');
+    tegel = async (url) => { if (url.startsWith('http://127.0.0.1:8091/')) throw new TypeError('fetch failed'); return new Response('{}', { status: 200 }); };
+    const deurWeg = await m.voerUit('verb-mcp');
+    if (oudeDeur === undefined) delete process.env.MCP_DEUR_URL; else process.env.MCP_DEUR_URL = oudeDeur;
+    check('R18: MCP-deur zonder MCP_DEUR_URL vraagt http://127.0.0.1:8091/health op en is ok bij een echt antwoord', deurOk.stand === 'ok' && deurGezien.includes('http://127.0.0.1:8091/health'), JSON.stringify({ deurOk, deurGezien }));
+    check('R18: MCP-deur zonder MCP_DEUR_URL en onbereikbaar = onbekend (geen verzonnen groen)', deurWeg.stand === 'onbekend', JSON.stringify(deurWeg));
     const lokaal = await m.voerLijstUit(['data-database', 'data-schema', 'data-audit', 'server-schijf', 'server-geheugen', 'server-cpu', 'server-tijd', 'server-proces', 'taak-cron', 'taak-uitrol', 'taak-mail', 'verb-mcp']);
     check('lokaal: elke uitslag is geldig (id, stand, getallen) en bevat geen gooi', lokaal.length === 12 && lokaal.every((x) => schoonUitslag(x) !== null));
     check('lokaal: database antwoordt', lokaal[0].stand === 'ok' || lokaal[0].stand === 'let-op', JSON.stringify(lokaal[0]));
     check('lokaal: geheugen/cpu/schijf/proces geven een meetwaarde in de detailtekst', ['server-schijf', 'server-geheugen', 'server-cpu', 'server-proces'].every((id) => /\d/.test(lokaal.find((x) => x.id === id)!.detail)));
-    check('lokaal: MCP-deur zonder MCP_DEUR_URL = onbekend (geen verzonnen groen)', lokaal[11].stand === 'onbekend' || process.env.MCP_DEUR_URL !== undefined, JSON.stringify(lokaal[11]));
+    check('lokaal: MCP-deur geeft ok of onbekend, nooit een fout zonder MCP_DEUR_URL', lokaal[11].stand === 'ok' || lokaal[11].stand === 'onbekend' || process.env.MCP_DEUR_URL !== undefined, JSON.stringify(lokaal[11]));
     check('lokaal: parallel max. 5 en volgorde blijft gelijk aan de invoer', lokaal.map((x) => x.id).join() === 'data-database,data-schema,data-audit,server-schijf,server-geheugen,server-cpu,server-tijd,server-proces,taak-cron,taak-uitrol,taak-mail,verb-mcp');
 
     // ---- geschiedenis in de database

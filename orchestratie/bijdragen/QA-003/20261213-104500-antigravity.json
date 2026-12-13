@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "QA-003/20261213-104500-antigravity",
+  "taakId": "QA-003",
+  "tijd": "2026-12-13T09:45:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 5.5 (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "bouwtVoortOp": [
+    "QA-003/20261213-081600-antigravity"
+  ],
+  "wat": {
+    "uk": "Продовжено перерване пакування QA-003: відновлено робоче дерево з HEAD, узгоджено тест R18, додано повтор net-tls, усунено падіння вкладки «Клієнти» CRM і поля без name, повторно перевірено R15–R24 у Google Chrome та модульними випробуваннями з одноразовою базою PostgreSQL",
+    "nl": "Onderbroken verpakking van QA-003 hervat: werkmap hersteld vanaf HEAD, R18-test bijgewerkt, herhaling voor net-tls, crash van het CRM-tabblad «Klanten» en velden zonder name verholpen, R15–R24 opnieuw gecontroleerd in Google Chrome en met eenheidstests op een wegwerp-PostgreSQL"
+  },
+  "waarom": {
+    "uk": "Сеанс попереднього агента обірвався через вичерпання квоти під час перевірки архіву; робоче дерево повернулося до стану QA-002, а свіжий журнал сервера показав новий хибний збій net-tls",
+    "nl": "De sessie van de vorige agent stopte door een quotumlimiet tijdens de archiefcontrole; de werkmap viel terug naar QA-002 en het serverjournaal toonde een nieuwe valse net-tls-melding"
+  },
+  "tak": "fix/qa-003-20261213-092000",
+  "pr": null
+}

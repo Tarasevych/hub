@@ -381,6 +381,8 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
           <label key={keuze.id} data-api-scope-optie={keuze.id}>
             <input
               type='checkbox'
+              name='apiScope'
+              value={keuze.id}
               checked={gekozenScopes.includes(keuze.id)}
               disabled={busy}
               onChange={()=>wisselScope(keuze.id)}
@@ -494,7 +496,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       </div>)}</div>:<ul id='api-vault-list' className='api-platform-tokens' data-api-vault-list='true'>{vault.map(item=><li key={item.id} data-api-vault-id={item.id} data-api-vault-name={item.name}>
         <div><code>{item.name}</code> · {isVaultDoel(item.purpose)?kies(lang,DOEL_INFO[item.purpose].naam):(item.usedBy||item.purpose)} · {tr('оновлено','bijgewerkt')} {when(item.updatedAt)}<VaultMetaRegel lang={lang} meta={item.meta} staat={item.staat}/><VaultMetaBewerker lang={lang} id={item.id} meta={item.meta} context={sessionBody} onOpgeslagen={load}/></div>
         <div className='api-platform-secret-actions'>
-          <input aria-label={tr('Нова назва','Nieuwe naam')} value={renameDraft[item.id]??item.name} onChange={event=>setRenameDraft(current=>({...current,[item.id]:event.target.value}))} />
+          <input name={`kluisNieuweNaam_${item.id}`} aria-label={tr('Нова назва','Nieuwe naam')} value={renameDraft[item.id]??item.name} onChange={event=>setRenameDraft(current=>({...current,[item.id]:event.target.value}))} />
           <button type='button' onClick={()=>void renameVault(item.id)} disabled={busy}>{tr('Перейменувати','Hernoemen')}</button>
           <button type='button' onClick={()=>void deleteVault(item.id,item.name)} disabled={busy}>{tr('Видалити','Verwijderen')}</button>
         </div>
